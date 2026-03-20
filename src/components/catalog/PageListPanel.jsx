@@ -213,28 +213,33 @@ export default function PageListPanel({ onEditPage, tocCategories }) {
   return (
     <div>
       {/* Front Page checkbox */}
-      <label className="flex items-center gap-2 text-xs text-gray-600 mb-1">
+      <div className="flex items-center gap-2 text-xs text-gray-600 mb-1">
         <input
           type="checkbox"
           checked={specialPages.page_front?.enabled || false}
           onChange={() => togglePage('page_front')}
           className="rounded"
         />
-        Front Page
-        {specialPages.page_front?.enabled && (
-          <button
-            onClick={() => onEditPage('page_front')}
-            className="text-gray-400 hover:text-indigo-600 ml-auto"
-            title="Edit page"
-          >
-            <svg width="12" height="12" viewBox="0 0 16 16" fill="currentColor"><path d="M12.146.854a.5.5 0 0 1 .708 0l2.292 2.292a.5.5 0 0 1 0 .708l-9.5 9.5a.5.5 0 0 1-.168.11l-3.5 1.5a.5.5 0 0 1-.65-.65l1.5-3.5a.5.5 0 0 1 .11-.168l9.5-9.5zM11.207 2.5 13.5 4.793 14.793 3.5 12.5 1.207 11.207 2.5zm1.586 3L10.5 3.207 3 10.707V11h.5a.5.5 0 0 1 .5.5v.5h.5a.5.5 0 0 1 .5.5v.5h.293l7.5-7.5z"/></svg>
-          </button>
-        )}
-      </label>
+        <details className="flex-1 group/front" open>
+          <summary className="cursor-pointer select-none flex items-center gap-1 hover:text-gray-900 list-none">
+            <svg width="10" height="10" viewBox="0 0 16 16" fill="none" className="shrink-0 text-gray-400 transition-transform duration-150 -rotate-90 group-open/front:rotate-0">
+              <path d="M4 6l4 4 4-4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+            Front Page
+            {specialPages.page_front?.enabled && (
+              <button
+                onClick={(e) => { e.preventDefault(); onEditPage('page_front'); }}
+                className="text-gray-400 hover:text-indigo-600 ml-auto"
+                title="Edit page"
+              >
+                <svg width="12" height="12" viewBox="0 0 16 16" fill="currentColor"><path d="M12.146.854a.5.5 0 0 1 .708 0l2.292 2.292a.5.5 0 0 1 0 .708l-9.5 9.5a.5.5 0 0 1-.168.11l-3.5 1.5a.5.5 0 0 1-.65-.65l1.5-3.5a.5.5 0 0 1 .11-.168l9.5-9.5zM11.207 2.5 13.5 4.793 14.793 3.5 12.5 1.207 11.207 2.5zm1.586 3L10.5 3.207 3 10.707V11h.5a.5.5 0 0 1 .5.5v.5h.5a.5.5 0 0 1 .5.5v.5h.293l7.5-7.5z"/></svg>
+              </button>
+            )}
+          </summary>
 
       {/* Front Page quick-add options */}
       {specialPages.page_front?.enabled && (
-        <div className="ml-6 mb-1 flex flex-col gap-1.5">
+        <div className="ml-3 mt-1 mb-1 flex flex-col gap-1.5">
           {/* Logo checkbox */}
           <label className="flex items-center gap-2 text-xs text-gray-500">
             <input
@@ -286,11 +291,8 @@ export default function PageListPanel({ onEditPage, tocCategories }) {
             )}
           </label>
 
-          {/* Brand fields */}
-          {renderTextCheckboxes(brandQuickAdds)}
-
-          {/* Company Details (collapsed) */}
-          <details className="group">
+          {/* Company Details (collapsed, includes brand fields) */}
+          <details className="group" open>
             <summary className="text-xs font-medium text-gray-500 cursor-pointer select-none flex items-center gap-1 hover:text-gray-700">
               <svg width="10" height="10" viewBox="0 0 16 16" fill="none" className="shrink-0 text-gray-400 transition-transform duration-150 -rotate-90 group-open:rotate-0">
                 <path d="M4 6l4 4 4-4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
@@ -298,24 +300,27 @@ export default function PageListPanel({ onEditPage, tocCategories }) {
               Company Details
             </summary>
             <div className="ml-3 mt-1 flex flex-col gap-1.5">
+              {renderTextCheckboxes(brandQuickAdds)}
               {renderTextCheckboxes(companyDetailAdds)}
+            </div>
+          </details>
 
-              {/* Social Media (nested collapsed) */}
-              <details className="group/social">
-                <summary className="text-xs font-medium text-gray-500 cursor-pointer select-none flex items-center gap-1 hover:text-gray-700">
-                  <svg width="10" height="10" viewBox="0 0 16 16" fill="none" className="shrink-0 text-gray-400 transition-transform duration-150 -rotate-90 group-open/social:rotate-0">
-                    <path d="M4 6l4 4 4-4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-                  </svg>
-                  Social Media
-                </summary>
-                <div className="ml-3 mt-1 flex flex-col gap-1.5">
-                  {renderTextCheckboxes(socialQuickAdds)}
-                </div>
-              </details>
+          {/* Social Media */}
+          <details className="group/social">
+            <summary className="text-xs font-medium text-gray-500 cursor-pointer select-none flex items-center gap-1 hover:text-gray-700">
+              <svg width="10" height="10" viewBox="0 0 16 16" fill="none" className="shrink-0 text-gray-400 transition-transform duration-150 -rotate-90 group-open/social:rotate-0">
+                <path d="M4 6l4 4 4-4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+              Social Media
+            </summary>
+            <div className="ml-3 mt-1 flex flex-col gap-1.5">
+              {renderTextCheckboxes(socialQuickAdds)}
             </div>
           </details>
         </div>
       )}
+        </details>
+      </div>
 
       {/* TOC checkbox */}
       <label className="flex items-center gap-2 text-xs text-gray-600 mb-3">

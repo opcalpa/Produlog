@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { saveStore } from '../lib/cloudStorage';
 
 const STORAGE_KEY = 'produlog-images';
 
@@ -93,7 +94,9 @@ function loadFromStorage() {
 
 function persist(get) {
   const { folders } = get();
-  localStorage.setItem(STORAGE_KEY, JSON.stringify({ folders }));
+  const data = { folders };
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+  saveStore(STORAGE_KEY, data);
 }
 
 function updateFolderById(folders, id, updater) {

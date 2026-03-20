@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { saveStore } from '../lib/cloudStorage';
 
 const STORAGE_KEY = 'produlog-catalog-pages';
 
@@ -47,10 +48,9 @@ function loadFromStorage() {
 
 function persist(get) {
   const { specialPages, pageOrder, _nextId, documentStyles } = get();
-  localStorage.setItem(
-    STORAGE_KEY,
-    JSON.stringify({ specialPages, pageOrder, _nextId, documentStyles })
-  );
+  const data = { specialPages, pageOrder, _nextId, documentStyles };
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+  saveStore(STORAGE_KEY, data);
 }
 
 const defaultSpecialPages = {

@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { defaultHeaders, defaultRows } from '../data/sampleData';
+import { saveStore } from '../lib/cloudStorage';
 
 const STORAGE_KEY = 'produlog-data';
 
@@ -18,10 +19,9 @@ function loadFromStorage() {
 
 function persist(get) {
   const { headers, rows, categoryImages, categoryDescriptions } = get();
-  localStorage.setItem(
-    STORAGE_KEY,
-    JSON.stringify({ headers, rows, categoryImages, categoryDescriptions })
-  );
+  const data = { headers, rows, categoryImages, categoryDescriptions };
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+  saveStore(STORAGE_KEY, data);
 }
 
 let nextId = Date.now();

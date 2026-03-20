@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { saveStore } from '../lib/cloudStorage';
 
 const STORAGE_KEY = 'produlog-profile';
 
@@ -17,13 +18,12 @@ function persist(get) {
     companyName, companyAddress, brandName, brandLogo,
     websiteUrl, instagram, facebook, twitter, linkedin, youtube, tiktok, pinterest,
   } = get();
-  localStorage.setItem(
-    STORAGE_KEY,
-    JSON.stringify({
-      companyName, companyAddress, brandName, brandLogo,
-      websiteUrl, instagram, facebook, twitter, linkedin, youtube, tiktok, pinterest,
-    })
-  );
+  const data = {
+    companyName, companyAddress, brandName, brandLogo,
+    websiteUrl, instagram, facebook, twitter, linkedin, youtube, tiktok, pinterest,
+  };
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+  saveStore(STORAGE_KEY, data);
 }
 
 const stored = loadFromStorage();
