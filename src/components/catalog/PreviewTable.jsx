@@ -1,0 +1,165 @@
+import { forwardRef } from 'react';
+
+const PreviewTable = forwardRef(function PreviewTable(
+  { headers, rows, selectedColumns, documentStyles, imageLookup, skuColumnIndex },
+  ref
+) {
+  const visibleHeaders = selectedColumns.map((i) => headers[i]).filter(Boolean);
+  const colCount = visibleHeaders.length + (imageLookup?.hasProductImages ? 1 : 0);
+
+  const ds = documentStyles || {};
+  const tableStyle = {
+    fontFamily: ds.fontFamily,
+    fontSize: ds.fontSize ? `${ds.fontSize}px` : undefined,
+    borderColor: ds.borderColor,
+  };
+  const thStyle = {
+    fontFamily: ds.headerFontFamily,
+    fontSize: ds.headerFontSize ? `${ds.headerFontSize}px` : undefined,
+    fontWeight: ds.headerBold === false ? 'normal' : 'bold',
+    backgroundColor: ds.headerBg,
+    color: ds.headerColor,
+    borderColor: ds.borderColor,
+  };
+  const tdStyle = {
+    color: ds.cellColor,
+    borderColor: ds.borderColor,
+  };
+  const groupStyle = {
+    backgroundColor: ds.groupHeaderBg,
+    color: ds.groupHeaderColor,
+    borderColor: ds.borderColor,
+  };
+  const productImgSize = ds.productImageSize ?? 40;
+  const categoryImgSize = ds.categoryImageSize ?? 32;
+
+  return (
+    <table
+      ref={ref}
+      className="border-collapse border w-full text-sm"
+      style={tableStyle}
+    >
+      {!ds.hideColumnHeaders && (
+        <thead>
+          <tr>
+            {imageLookup?.hasProductImages && (
+              <th className="border px-2 py-2 text-left" style={{ ...thStyle, width: productImgSize + 16 }}>
+                Bild
+              </th>
+            )}
+            {visibleHeaders.map((h) => (
+              <th
+                key={h.id}
+                className="border px-3 py-2 text-left"
+                style={thStyle}
+              >
+                {h.name}
+              </th>
+            ))}
+          </tr>
+        </thead>
+      )}
+      <tbody>
+        {rows.map((row) => {
+          // Group header row
+          if (row._groupHeader) {
+            // Try to get category image from image library
+            const libraryCategoryImage = imageLookup?.getCategoryImage(row.categoryName);
+            const categoryImage = libraryCategoryImage || row.categoryImage;
+
+            return (
+              <tr key={row.id}>
+                <td
+                  colSpan={colCount}
+                  className="border px-3 py-2"
+                  style={groupStyle}
+                >
+                  <div className="flex items-center gap-3">
+                    {categoryImage && (
+                      <img
+                        src={categoryImage}
+                        alt={row.categoryName}
+                        className="object-cover rounded"
+                        style={{ width: categoryImgSize, height: categoryImgSize }}
+                      />
+                    )}
+                    <div>
+                      <span className="font-semibold">
+                        {row.categoryName}
+                      </span>
+                      {row.categoryDescription && (
+                        <div style={{ fontWeight: 'normal', fontSize: '0.85em', opacity: 0.8, marginTop: 1 }}>
+                          {row.categoryDescription}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                </td>
+              </tr>
+            );
+          }
+
+          // Get product image from library via SKU
+          const sku = skuColumnIndex >= 0 ? row.cells[skuColumnIndex] : null;
+          const libraryProductImage = sku ? imageLookup?.getProductImage(sku) : null;
+
+          // Regular data row
+          return (
+            <tr key={row.id}>
+              {imageLookup?.hasProductImages && (
+                <td className="border px-2 py-1 text-center" style={tdStyle}>
+                  {libraryProductImage ? (
+                    <img
+                      src={libraryProductImage}
+                      alt=""
+                      className="object-cover rounded"
+                      style={{ width: productImgSize, height: productImgSize }}
+                    />
+                  ) : (
+                    <div
+                      className="bg-gray-100 rounded flex items-center justify-center"
+                      style={{ width: productImgSize, height: productImgSize }}
+                    >
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#d1d5db" strokeWidth="1.5">
+                        <rect x="3" y="3" width="18" height="18" rx="2" ry="2" />
+                        <circle cx="8.5" cy="8.5" r="1.5" />
+                        <polyline points="21 15 16 10 5 21" />
+                      </svg>
+                    </div>
+                  )}
+                </td>
+              )}
+              {selectedColumns.map((ci) => {
+                const header = headers[ci];
+                if (!header) return null;
+                const value = row.cells[ci] ?? '';
+                return (
+                  <td key={header.id} className="border px-3 py-1" style={tdStyle}>
+                    {header.type === 'image' && value ? (
+                      <img src={value} alt="" className="object-cover rounded" style={{ width: productImgSize, height: productImgSize }} />
+                    ) : (
+                      value
+                    )}
+                  </td>
+                );
+              })}
+            </tr>
+          );
+        })}
+        {rows.length === 0 && (
+          <tr>
+            <td
+              colSpan={colCount}
+              className="border px-3 py-4 text-center text-gray-400"
+              style={{ borderColor: ds.borderColor }}
+            >
+              No data to display
+            </td>
+          </tr>
+        )}
+      </tbody>
+    </table>
+  );
+});
+
+export default PreviewTable;

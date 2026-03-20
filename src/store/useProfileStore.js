@@ -1,0 +1,61 @@
+import { create } from 'zustand';
+
+const STORAGE_KEY = 'produlog-profile';
+
+function loadFromStorage() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) return JSON.parse(raw);
+  } catch {
+    // ignore parse errors
+  }
+  return null;
+}
+
+function persist(get) {
+  const {
+    companyName, companyAddress, brandName, brandLogo,
+    websiteUrl, instagram, facebook, twitter, linkedin, youtube, tiktok, pinterest,
+  } = get();
+  localStorage.setItem(
+    STORAGE_KEY,
+    JSON.stringify({
+      companyName, companyAddress, brandName, brandLogo,
+      websiteUrl, instagram, facebook, twitter, linkedin, youtube, tiktok, pinterest,
+    })
+  );
+}
+
+const stored = loadFromStorage();
+
+const useProfileStore = create((set, get) => ({
+  companyName: stored?.companyName ?? '',
+  companyAddress: stored?.companyAddress ?? '',
+  brandName: stored?.brandName ?? '',
+  brandLogo: stored?.brandLogo ?? '',
+  websiteUrl: stored?.websiteUrl ?? '',
+  instagram: stored?.instagram ?? '',
+  facebook: stored?.facebook ?? '',
+  twitter: stored?.twitter ?? '',
+  linkedin: stored?.linkedin ?? '',
+  youtube: stored?.youtube ?? '',
+  tiktok: stored?.tiktok ?? '',
+  pinterest: stored?.pinterest ?? '',
+
+  setField(field, value) {
+    set({ [field]: value });
+    persist(get);
+  },
+
+  setBrandLogo(dataUrl) {
+    set({ brandLogo: dataUrl });
+    persist(get);
+  },
+
+  clearBrandLogo() {
+    set({ brandLogo: '' });
+    persist(get);
+  },
+}));
+
+export default useProfileStore;

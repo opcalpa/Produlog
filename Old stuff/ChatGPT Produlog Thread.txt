@@ -1,0 +1,4696 @@
+﻿You said:
+Give me a detailed guide on how to build a web application that is based on letting users create their own product sheets/tables, either from adding data directly under different titles, or uploading a csv file with product data
+
+
+You said:
+whats the easiest and quickest way tp build a web app that lets users create dynamic tables? the table should have the following features:
+- fixed headers that can be renamed
+- remove row
+- remove column
+
+
+You said:
+is there a free web app that lets me test above code?
+
+
+You said:
+give me a step by step guide of how to use above code in CodePen
+
+
+You said:
+Step by step guide to Easy and quick Build a web app in CodePen that lets users create dynamic tables. Include any relevant javascript imports in the code. the table should have the following features:
+- column headers that can be renamed
+- remove row
+- remove column
+- editing cell values
+- Filtering columns From title row
+
+
+You said:
+Why do I get a error code " Unexpected token (1:0)"
+
+
+You said:
+still get the "Unexpected token (1:0)"
+
+
+You said:
+why do i get " Uncaught ReferenceError: React is not defined"
+
+
+You said:
+ive used this code, but its a blanc page: "import React from "https://esm.sh/react";
+import reactDoom from "https://esm.sh/react-doom";
+// JavaScript (React)
+const { useState, useEffect } = React;
+const { render } = ReactDOM;
+
+
+const DynamicTable = () => {
+  const [headers, setHeaders] = useState(['Column 1', 'Column 2']);
+  const [rows, setRows] = useState([
+    ['Data 1', 'Data 2'],
+    ['Data 3', 'Data 4']
+  ]);
+
+
+  const handleHeaderChange = (index, value) => {
+    const updatedHeaders = [...headers];
+    updatedHeaders[index] = value;
+    setHeaders(updatedHeaders);
+  };
+
+
+  const handleRemoveHeader = (index) => {
+    const updatedHeaders = [...headers];
+    updatedHeaders.splice(index, 1);
+    setHeaders(updatedHeaders);
+  };
+
+
+  const handleRemoveRow = (index) => {
+    const updatedRows = [...rows];
+    updatedRows.splice(index, 1);
+    setRows(updatedRows);
+  };
+
+
+  const handleRemoveColumn = (index) => {
+    const updatedRows = rows.map(row => {
+      const newRow = [...row];
+      newRow.splice(index, 1);
+      return newRow;
+    });
+    setRows(updatedRows);
+  };
+
+
+  const handleCellChange = (rowIndex, colIndex, value) => {
+    const updatedRows = [...rows];
+    updatedRows[rowIndex][colIndex] = value;
+    setRows(updatedRows);
+  };
+
+
+  const filterColumn = (index) => {
+    const columnName = headers[index];
+    const filterValue = prompt(Enter value to filter for ${columnName});
+    if (filterValue === null) return; // If user cancels
+    const updatedRows = rows.filter(row => row[index].toLowerCase().includes(filterValue.toLowerCase()));
+    setRows(updatedRows);
+  };
+
+
+  return (
+    <div>
+      <button onClick={() => setHeaders([...headers, Column ${headers.length + 1}])}>
+        Add Column
+      </button>
+      <table>
+        <thead>
+          <tr>
+            {headers.map((header, index) => (
+              <th key={index}>
+                <input 
+                  type="text" 
+                  value={header} 
+                  onChange={(e) => handleHeaderChange(index, e.target.value)} 
+                />
+                <button onClick={() => handleRemoveHeader(index)}>Remove</button>
+                <button onClick={() => filterColumn(index)}>Filter</button>
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((row, rowIndex) => (
+            <tr key={rowIndex}>
+              {row.map((data, colIndex) => (
+                <td key={colIndex}>
+                  <input 
+                    type="text" 
+                    value={data} 
+                    onChange={(e) => handleCellChange(rowIndex, colIndex, e.target.value)} 
+                  />
+                </td>
+              ))}
+              <td>
+                <button onClick={() => handleRemoveRow(rowIndex)}>Remove Row</button>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+        <tfoot>
+          <tr>
+            <td colSpan={headers.length}>
+              <button onClick={() => setRows([...rows, new Array(headers.length).fill('')])}>
+                Add Row
+              </button>
+            </td>
+          </tr>
+        </tfoot>
+      </table>
+    </div>
+  );
+};
+
+
+render(<DynamicTable />, document.getElementById('root'));
+"
+
+
+You said:
+create a header menu that links above code to a subpage called Table
+
+
+You said:
+the home link should be a blank page only showing the header menu and the title PRODULOG
+
+
+You said:
+the table filter should be a dropdown selector
+
+
+You said:
+The remove Row button and add row button  should be placed outside of the table cells
+
+
+You said:
+Filter should have a default blank value that is not filtering anything
+
+
+You said:
+when adding a new column, it should add as menu rows as in previous column
+
+
+You said:
+when removing a column, it should remove any rows in that column
+
+
+You said:
+when adding columns, it should autopopulate empty value cells on the same amount of rows as in the column to the left
+
+
+You said:
+add this to the start of the above code: 
+import React from "https://esm.sh/react";
+import ReactDOM from "https://esm.sh/react-dom";
+
+
+You said:
+turn the Remove column button into a small round icon with an x in it
+
+
+You said:
+place the "Remove column" button and the column filtering dropdown on the same row as the column title
+
+
+You said:
+why do I get this error: "Unexpected token, expected "jsxTagEnd" (136:0)"
+
+
+You said:
+update the csv so that the Remove column button has a typical delete icon
+
+
+You said:
+change the Remove last row button into a remove row button to the right of each row, instead of text, use a typical Delete icon
+
+
+You said:
+for the delete Row and Delete column buttons, use a "-" sign
+
+
+You said:
+make the Delete Column button look the same as Delete Row button
+
+
+You said:
+make the column filter dropdown dynamically showcase any value beneath inside the table
+
+
+You said:
+make it impossible to delete the column most to the left
+
+
+You said:
+why does the Add column button delete the whole table?
+
+
+You said:
+adjust the Add column button so that the whole table doesnt dissapear
+
+
+You said:
+Place the add column button outside the table, to the right of the column title farthest to the right
+
+
+You said:
+place the Add column button above the first row's Delete row button
+
+
+You said:
+move the "Add column" button above the first Remove row button, in the same vertical line outside the table
+
+
+You said:
+are the remove row button inside cells that belong to the main table?
+
+
+You said:
+revert back to when those buttons where in the table again
+
+
+You said:
+when choosing Filter in the row filtering dropdown, the filtering should be inactive
+
+
+You said:
+the row filter should be a dropdown with a tickbox
+
+
+You said:
+the row filter should be a clickable tickbox, so that I can untick an active filter to remove all filtering from the table
+
+
+You said:
+make it possible to save the table values
+
+
+You said:
+update the style of the app to look modern
+
+
+You said:
+place the add column button in the table title row 1, above the first Remove row button
+
+
+You said:
+add column button cell should have the same max width as remove row button cells
+
+
+You said:
+remove column button should look the same as remove row button
+
+
+You said:
+make all title and cell values locked, and you need to double click the value to be able to edit it
+
+
+You said:
+make it so I can double click each cell to edit its value, to lock the value again I click Enter button
+
+
+You said:
+what are the different objects in above JS code?
+
+
+You said:
+how many default rows are in above table code?
+
+
+You said:
+why cant I no longer see two rows in above code?
+
+
+
+
+You said:
+why do I get this error: Uncaught ReferenceError: useState is not defined
+
+
+You said:
+why cant I see the two default rows when adding above code?
+
+
+You said:
+I get following error code: Uncaught TypeError: Cannot read properties of undefined (reading 'map')
+
+
+You said:
+move the Add row button so that it is placed just below the Add Column button
+
+
+You said:
+decrease the width of the column title text field, so that the Filter column drop down fits just to the right of the title text field
+
+
+You said:
+improve the filtering drop down, so that the whole table only shows the selected filter value, and add a filter reset option inside the drop down
+
+
+You said:
+why dont the hidden rows show up again after I reset the drop down filter?
+
+
+You said:
+correct the drop down filter so that the table only displays the rows with the filtered value
+
+
+You said:
+in the title row, separate the title text field and the filter drop down in two separate columns next to eachother, inside each column title cell
+
+
+You said:
+is there a way to change the code or css so that objects float horizontally next to eachother instead of vertically above/below eachother?
+
+
+You said:
+is it best to keep javascript inside the HTML code or separated? asking because codepen has a separated window for adding javascript
+
+
+You said:
+but didnt you just include the javascript to the HTML in most recent code block?
+
+
+You said:
+give me a new complete javascript code that has all the latest updates you did for me when you included it to the HTML section
+
+
+You said:
+can you include css in the html section as well as javascript?
+
+
+You said:
+separate the html and the css and the javascript please
+
+
+You said:
+How can I add a database to the above code, so that table data can be saved and stored?
+
+
+You said:
+can I connect a test database in codepen? if yes, give a step by step guide
+
+
+You said:
+is the CodePen plus MongoDB combination a good one, or could I work smarter to test a new web app from another free service like Github?
+
+
+You said:
+so theres not any combined one app solutions that handles front end and back end and database management?
+
+
+You said:
+can I build a  working webb app in Firebase for free, that includes front end, back end and database?
+
+
+You said:
+from this code javascript code, change add row button to a + sign:
+
+
+import React, { useState, useEffect } from "https://esm.sh/react";
+import ReactDOM from "https://esm.sh/react-dom";
+
+
+const DynamicTable = () => {
+  const [headers, setHeaders] = useState(['Column 1', 'Column 2']);
+  const [rows, setRows] = useState([
+    ['Data 1', 'Data 2'],
+    ['Data 3', 'Data 4']
+  ]);
+
+
+  const getColumnValues = (index) => {
+    const values = new Set();
+    rows.forEach(row => values.add(row[index]));
+    return Array.from(values);
+  };
+
+
+  const [filterOptions, setFilterOptions] = useState([]);
+  const [filters, setFilters] = useState([]);
+
+
+  useEffect(() => {
+    const options = headers.map((header, index) => getColumnValues(index).map(value => ({ label: value, value })));
+    setFilterOptions(options);
+    setFilters(Array.from({ length: headers.length }, () => ''));
+  }, [headers, rows]);
+
+
+  useEffect(() => {
+    const storedHeaders = localStorage.getItem('tableHeaders');
+    const storedRows = localStorage.getItem('tableRows');
+    if (storedHeaders && storedRows) {
+      setHeaders(JSON.parse(storedHeaders));
+      setRows(JSON.parse(storedRows));
+    }
+  }, []);
+
+
+  useEffect(() => {
+    localStorage.setItem('tableHeaders', JSON.stringify(headers));
+    localStorage.setItem('tableRows', JSON.stringify(rows));
+  }, [headers, rows]);
+
+
+  const applyFilters = () => {
+    let filteredRows = rows;
+    filters.forEach((filter, index) => {
+      if (filter !== '') {
+        filteredRows = filteredRows.filter(row => row[index] === filter);
+      }
+    });
+    setRows(filteredRows);
+  };
+
+
+  const handleHeaderChange = (index, value) => {
+    const updatedHeaders = [...headers];
+    updatedHeaders[index] = value;
+    setHeaders(updatedHeaders);
+  };
+
+
+  const handleRemoveHeader = (index) => {
+    if (index === 0) return; // Prevent deletion of the leftmost column
+    const updatedHeaders = [...headers];
+    updatedHeaders.splice(index, 1);
+    setHeaders(updatedHeaders);
+    const updatedRows = rows.map(row => {
+      const newRow = [...row];
+      newRow.splice(index, 1);
+      return newRow;
+    });
+    setRows(updatedRows);
+    setFilterOptions(filterOptions.slice(0, index).concat(filterOptions.slice(index + 1)));
+    setFilters(filters.slice(0, index).concat(filters.slice(index + 1)));
+  };
+
+
+  const handleRemoveRow = (index) => {
+    const updatedRows = [...rows];
+    updatedRows.splice(index, 1);
+    setRows(updatedRows);
+  };
+
+
+  const handleRemoveColumn = (index) => {
+    if (index === 0) return; // Prevent deletion of the leftmost column
+    const updatedHeaders = [...headers];
+    updatedHeaders.splice(index, 1);
+    setHeaders(updatedHeaders);
+    const updatedRows = rows.map(row => {
+      const newRow = [...row];
+      newRow.splice(index, 1);
+      return newRow;
+    });
+    setRows(updatedRows);
+    setFilterOptions(filterOptions.slice(0, index).concat(filterOptions.slice(index + 1)));
+    setFilters(filters.slice(0, index).concat(filters.slice(index + 1)));
+  };
+
+
+  const handleCellChange = (rowIndex, colIndex, value) => {
+    const updatedRows = [...rows];
+    updatedRows[rowIndex][colIndex] = value;
+    setRows(updatedRows);
+  };
+
+
+  const handleFilter = (index, filterValue) => {
+    const updatedFilters = [...filters];
+    updatedFilters[index] = filterValue;
+    setFilters(updatedFilters);
+    applyFilters();
+  };
+
+
+  const handleClearFilter = (index) => {
+    const updatedFilters = [...filters];
+    updatedFilters[index] = '';
+    setFilters(updatedFilters);
+    applyFilters();
+  };
+
+
+  const handleAddRow = () => {
+    setRows([...rows, new Array(headers.length).fill('')]);
+  };
+
+
+  const handleAddColumn = () => {
+    const newHeaders = [...headers, Column ${headers.length + 1}];
+    const updatedRows = rows.map(row => [...row, '']);
+    setHeaders(newHeaders);
+    setRows(updatedRows);
+    const options = getColumnValues(newHeaders.length - 1).map(value => ({ label: value, value }));
+    setFilterOptions([...filterOptions, options]);
+    setFilters([...filters, '']);
+  };
+
+
+  return (
+    <div>
+      <table className="table">
+        <thead>
+          <tr>
+            <th style={{ width: '40px' }}>
+              <button onClick={handleAddColumn} className="btn add-column">+</button>
+            </th>
+            {headers.map((header, index) => (
+              <th key={index}>
+                <div className="header-content">
+                  <input 
+                    type="text" 
+                    value={header} 
+                    onChange={(e) => handleHeaderChange(index, e.target.value)} 
+                    onBlur={() => localStorage.setItem('tableHeaders', JSON.stringify(headers))}
+                    style={{ width: '50%', marginRight: '5px' }}
+                  />
+                  <select
+                    value={filters[index]}
+                    onChange={(e) => handleFilter(index, e.target.value)}
+                  >
+                    <option value="">Filter</option>
+                    {filterOptions[index]?.map((option, i) => (
+                      <option key={i} value={option.value}>{option.label}</option>
+                    ))}
+                  </select>
+                  {index !== 0 && (
+                    <button onClick={() => handleRemoveHeader(index)} className="btn remove">-</button>
+                  )}
+                </div>
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((row, rowIndex) => {
+            // Check if every cell in the row matches the filter
+            const shouldShowRow = row.every((cell, colIndex) => {
+              if (filters[colIndex] === '') return true; // If filter is empty, show all rows
+              return cell === filters[colIndex];
+            });
+            if (!shouldShowRow) return null; // If row doesn't match filter, don't render it
+            return (
+              <tr key={rowIndex}>
+                <td>
+                  <button onClick={() => handleRemoveRow(rowIndex)} className="btn remove">-</button>
+                </td>
+                {row.map((data, colIndex) => (
+                  <td key={colIndex}>
+                    <input 
+                      type="text" 
+                      value={data} 
+                      onChange={(e) => handleCellChange(rowIndex, colIndex, e.target.value)} 
+                      onBlur={() => localStorage.setItem('tableRows', JSON.stringify(rows))}
+                    />
+                  </td>
+                ))}
+              </tr>
+            );
+          })}
+          <tr>
+            <td>
+              <button onClick={handleAddRow} className="btn add-row">Add Row</button>
+            </td>
+            {headers.map((header, index) => (
+              <td key={index}></td>
+            ))}
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  );
+};
+
+
+ReactDOM.render(<DynamicTable />, document.getElementById('root'));
+
+
+
+
+You said:
+from this previous reply:
+"Yes, you can build a working web app in Firebase for free. Firebase offers a generous free tier that includes hosting, backend services, and database storage. Here's how you can do it:
+
+
+Create a Firebase Project:
+Go to the Firebase Console and create a new project.
+Follow the prompts to set up your project.
+Set up Firebase Hosting:
+After creating your project, click on "Hosting" in the Firebase Console.
+Follow the instructions to set up Firebase Hosting. You'll need to install the Firebase CLI and run firebase init in your project directory to set up hosting.
+Develop Your Front-End Application:
+Write your front-end code using HTML, CSS, and JavaScript.
+If you're using a framework like React, Vue.js, or Angular, you can also integrate Firebase directly into your project using Firebase SDKs.
+Deploy Your Front-End:
+Once you've written your front-end code, deploy it to Firebase Hosting using the Firebase CLI: firebase deploy.
+Set up Firebase Realtime Database or Firestore:
+In the Firebase Console, navigate to the "Database" section.
+Choose either Firebase Realtime Database or Firestore (Firestore is recommended for new projects).
+Set up your database and define your data structure.
+Connect Your Front-End to the Database:
+Use Firebase SDKs in your front-end code to connect to the Firebase database.
+Firebase provides libraries for JavaScript, so you can easily interact with the database from your web app.
+Develop Your Back-End (Optional):
+Firebase offers Cloud Functions, which allow you to run server-side logic in response to events triggered by Firebase features and HTTPS requests.
+If you need to implement custom back-end logic, you can write Cloud Functions using JavaScript or TypeScript.
+Deploy Your Back-End (Optional):
+If you have Cloud Functions, deploy them using the Firebase CLI: firebase deploy --only functions.
+Test Your Web App:
+Once everything is deployed, you can test your web app live.
+Monitor Usage and Analytics:
+Firebase provides analytics and monitoring tools to help you track usage and performance of your web app.
+With Firebase, you get hosting, backend services, and database storage in one platform, making it convenient for building and deploying web apps. The free tier includes generous usage limits, but be aware of potential charges if you exceed those limits or upgrade to paid features.
+"
+how do I start writing code?
+
+
+You said:
+give a step to step guide on point 3, where and How do I start writing html, css and JS?
+
+
+You said:
+IF I installed a Firebase app and hosting, how do I start write HTML?
+
+
+You said:
+how do I control where I initialized Firebase?
+
+
+You said:
+is there terminal prompt to see what directory I chose for Firebase?
+
+
+You said:
+can I control where I chose my project directory?
+
+
+You said:
+is firebase installed on my local computer
+
+
+You said:
+does it matter where on my computer firebase is installed?
+
+
+You said:
+does firebase installation decide anything around where on my local computer the web project is installed?
+
+
+You said:
+can I chance the local directory of a web project by dragging and dropping folders into new subfolders? or do I have to move or change directory through using terminal commands?
+
+
+You said:
+which are the typical main folders to include in a web project folder?
+
+
+You said:
+how do I connect my html file with a separate CSS file and a separate javascript file?
+
+
+
+
+You said:
+when I try to firebase deploy in terminal, why do I get this error message: "Error: functions predeploy error: Command terminated with non-zero exit code 2"
+
+
+You said:
+How do I check my Cloud Functions code?
+
+
+You said:
+how should the text in the firebase.json file look like?
+
+
+You said:
+give me an SPA example of the full text in the firebase.json file, when the public folder is placed inside another folder called Produlog
+
+
+You said:
+when trying to use firebase to deploy i get this terminal response:
+"=== Deploying to 'produlog-8c949'...
+
+
+i  deploying functions, hosting
+Running command: npm --prefix "$RESOURCE_DIR" run lint
+
+
+> lint
+> eslint .
+
+
+/bin/sh: --: invalid option
+Usage:        /bin/sh [GNU long option] [option] ...
+        /bin/sh [GNU long option] [option] script-file ...
+GNU long options:
+        --debug
+        --debugger
+        --dump-po-strings
+        --dump-strings
+        --help
+        --init-file
+        --login
+        --noediting
+        --noprofile
+        --norc
+        --posix
+        --protected
+        --rcfile
+        --restricted
+        --verbose
+        --version
+        --wordexp
+Shell options:
+        -irsD or -c command or -O shopt_option                (invocation only)
+        -abefhkmnptuvxBCHP or -o option
+
+
+Error: functions predeploy error: Command terminated with non-zero exit code 2"
+How can I fix this?
+
+
+
+
+You said:
+give me a step to step guide on above no 3 and how to install ESLint?
+
+
+You said:
+I dont seem to have npm installed, how do I do that?
+
+
+You said:
+what is ESLint used for?
+
+
+You said:
+from which directory should i use Firebase deploy?
+
+
+You said:
+I tried to deploy without functions and got this terminal code: 
+=== Deploying to 'produlog-8c949'...
+
+
+i  deploying functions
+Running command: npm --prefix "$RESOURCE_DIR" run lint
+
+
+> lint
+> eslint .
+
+
+/bin/sh: --: invalid option
+Usage:        /bin/sh [GNU long option] [option] ...
+        /bin/sh [GNU long option] [option] script-file ...
+GNU long options:
+        --debug
+        --debugger
+        --dump-po-strings
+        --dump-strings
+        --help
+        --init-file
+        --login
+        --noediting
+        --noprofile
+        --norc
+        --posix
+        --protected
+        --rcfile
+        --restricted
+        --verbose
+        --version
+        --wordexp
+Shell options:
+        -irsD or -c command or -O shopt_option                (invocation only)
+        -abefhkmnptuvxBCHP or -o option
+
+
+Error: functions predeploy error: Command terminated with non-zero exit code 2
+carl.palmquist@Carls-MacBook-Air Produlog %
+
+
+You said:
+How can I disable ESLint completely from my project=
+
+
+You said:
+Tried to deploy again and got this terminal code:
+=== Deploying to 'produlog-8c949'...
+
+
+i  deploying functions, hosting
+Running command: npm --prefix "$RESOURCE_DIR" run lint
+npm ERR! Missing script: "lint"
+npm ERR! 
+npm ERR! Did you mean this?
+npm ERR!     npm link # Symlink a package folder
+npm ERR! 
+npm ERR! To see a list of scripts, run:
+npm ERR!   npm run
+
+
+npm ERR! A complete log of this run can be found in:
+npm ERR!     /Users/carl.palmquist/.npm/_logs/2024-05-07T19_56_12_710Z-debug-0.log
+
+
+Error: functions predeploy error: Command terminated with non-zero exit code 1
+
+
+
+
+You said:
+when trying to deploy I get this error, how should I solve? 
+Error: Directory '/Users/carl.palmquist/Produlog/public' for Hosting does not exist.
+carl.palmquist@Carls-MacBook-Air Produlog % 
+
+
+
+
+You said:
+why does my deployd html site look like jsut html code?
+
+
+You said:
+explain in more detail no 2?
+
+
+You said:
+do i have to add firebase data inside my index html file?
+
+
+You said:
+how can I quickly preview web apps before deploying=
+
+
+You said:
+how do I setup a local server?
+
+
+
+
+You said:
+why do I get following error >>> python -m SimpleHTTPServer 8000
+  File "<stdin>", line 1
+    python -m SimpleHTTPServer 8000
+              ^^^^^^^^^^^^^^^^
+SyntaxError: invalid syntax
+
+
+
+
+You said:
+do i need to run above from specific directory?
+
+
+You said:
+how do i install python to my specific project?
+
+
+You said:
+Why do I get this terminal response? 
+carl.palmquist@Carls-MacBook-Air Produlog % python -m SimpleHTTPServer 8000
+zsh: command not found: python
+
+
+
+
+You said:
+how do I change environment for my local server created with previous answer?
+
+
+
+
+You said:
+sorry I meant change location, not environment
+
+
+You said:
+why does my html page show like this:
+<!DOCTYPE html>
+
+
+<html lang="en">
+
+
+<head>
+
+
+  <meta charset="UTF-8">
+
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+
+  <title>Dynamic Table</title>
+
+
+  <link rel="stylesheet" href="styles.css">
+
+
+</head>
+
+
+<body>
+
+
+  <div id="root"></div>
+
+
+  <script src="script.js" type="module"></script>
+
+
+</body>
+
+
+</html>
+
+
+You said:
+expand on no 2
+
+
+You said:
+my index.html is still showing this in the browser:
+<!DOCTYPE html>
+
+
+<html lang="en">
+
+
+<head>
+
+
+    <meta charset="UTF-8">
+
+
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+
+    <title>Test Page</title>
+
+
+</head>
+
+
+<body>
+
+
+    <h1>Hello, World!</h1>
+
+
+    <p>This is a test page.</p>
+
+
+</body>
+
+
+</html>
+
+
+You said:
+Why do I get this error when trying to preview my firebase site? 
+carl.palmquist@Carls-MacBook-Air produlog % firebase emulators:start
+i  emulators: Starting emulators: functions, hosting
+⚠  hosting: Hosting Emulator unable to start on port 5000, starting on 5002 instead.
+⚠  functions: The following emulators are not running, calls to these services from the Functions emulator will affect production: auth, firestore, database, pubsub, storage, dataconnect
+i  hosting[produlog-8c949]: Serving hosting files from: public
+✔  hosting[produlog-8c949]: Local server: http://127.0.0.1:5002
+i  ui: downloading ui-v1.11.8.zip...
+Progress: =======================================================> (100% of 4MB
+i  ui: Emulator UI logging to ui-debug.log
+⚠  ui: Fatal error occurred: 
+   Emulator UI has exited with code: 1,
+
+
+You said:
+This is my HTML coce:
+"
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dynamic Table</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div id="root"></div>
+  <script src="script.js" type="module"></script>
+</body>
+</html>
+"
+This is my CSS code:
+"
+.table {
+  border-collapse: collapse;
+  width: 100%;
+}
+
+
+.table th, .table td {
+  border: 1px solid #ddd;
+  padding: 8px;
+  text-align: left;
+}
+
+
+.table th {
+  background-color: #f2f2f2;
+}
+
+
+.btn {
+  background-color: #4CAF50;
+  color: white;
+  border: none;
+  padding: 5px 10px;
+  text-align: center;
+  text-decoration: none;
+  display: inline-block;
+  font-size: 14px;
+  margin-right: 5px;
+}
+
+
+.add-column, .add-row {
+  margin-bottom: 10px;
+}
+
+
+.header-content {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+
+.header-content input[type="text"] {
+  width: 50%;
+}
+
+
+.header-content select {
+  width: 45%;
+  margin-left: 5px;
+}
+
+
+.remove {
+  background-color: #f44336;
+}
+
+
+.remove:hover {
+  background-color: #da190b;
+}
+
+
+.add-row {
+  float: right;
+}
+
+
+.add-column {
+  float: left;
+}
+"
+
+
+This is my javascript code:
+"
+import React, { useState, useEffect } from "https://esm.sh/react";
+import ReactDOM from "https://esm.sh/react-dom";
+
+
+const DynamicTable = () => {
+  const [headers, setHeaders] = useState(['Column 1', 'Column 2']);
+  const [rows, setRows] = useState([
+    ['Data 1', 'Data 2'],
+    ['Data 3', 'Data 4']
+  ]);
+
+
+  const getColumnValues = (index) => {
+    const values = new Set();
+    rows.forEach(row => values.add(row[index]));
+    return Array.from(values);
+  };
+
+
+  const [filterOptions, setFilterOptions] = useState([]);
+  const [filters, setFilters] = useState([]);
+
+
+  useEffect(() => {
+    const options = headers.map((header, index) => getColumnValues(index).map(value => ({ label: value, value })));
+    setFilterOptions(options);
+    setFilters(Array.from({ length: headers.length }, () => ''));
+  }, [headers, rows]);
+
+
+  useEffect(() => {
+    const storedHeaders = localStorage.getItem('tableHeaders');
+    const storedRows = localStorage.getItem('tableRows');
+    if (storedHeaders && storedRows) {
+      setHeaders(JSON.parse(storedHeaders));
+      setRows(JSON.parse(storedRows));
+    }
+  }, []);
+
+
+  useEffect(() => {
+    localStorage.setItem('tableHeaders', JSON.stringify(headers));
+    localStorage.setItem('tableRows', JSON.stringify(rows));
+  }, [headers, rows]);
+
+
+  const applyFilters = () => {
+    let filteredRows = rows;
+    filters.forEach((filter, index) => {
+      if (filter !== '') {
+        filteredRows = filteredRows.filter(row => row[index] === filter);
+      }
+    });
+    setRows(filteredRows);
+  };
+
+
+  const handleHeaderChange = (index, value) => {
+    const updatedHeaders = [...headers];
+    updatedHeaders[index] = value;
+    setHeaders(updatedHeaders);
+  };
+
+
+  const handleRemoveHeader = (index) => {
+    if (index === 0) return; // Prevent deletion of the leftmost column
+    const updatedHeaders = [...headers];
+    updatedHeaders.splice(index, 1);
+    setHeaders(updatedHeaders);
+    const updatedRows = rows.map(row => {
+      const newRow = [...row];
+      newRow.splice(index, 1);
+      return newRow;
+    });
+    setRows(updatedRows);
+    setFilterOptions(filterOptions.slice(0, index).concat(filterOptions.slice(index + 1)));
+    setFilters(filters.slice(0, index).concat(filters.slice(index + 1)));
+  };
+
+
+  const handleRemoveRow = (index) => {
+    const updatedRows = [...rows];
+    updatedRows.splice(index, 1);
+    setRows(updatedRows);
+  };
+
+
+  const handleRemoveColumn = (index) => {
+    if (index === 0) return; // Prevent deletion of the leftmost column
+    const updatedHeaders = [...headers];
+    updatedHeaders.splice(index, 1);
+    setHeaders(updatedHeaders);
+    const updatedRows = rows.map(row => {
+      const newRow = [...row];
+      newRow.splice(index, 1);
+      return newRow;
+    });
+    setRows(updatedRows);
+    setFilterOptions(filterOptions.slice(0, index).concat(filterOptions.slice(index + 1)));
+    setFilters(filters.slice(0, index).concat(filters.slice(index + 1)));
+  };
+
+
+  const handleCellChange = (rowIndex, colIndex, value) => {
+    const updatedRows = [...rows];
+    updatedRows[rowIndex][colIndex] = value;
+    setRows(updatedRows);
+  };
+
+
+  const handleFilter = (index, filterValue) => {
+    const updatedFilters = [...filters];
+    updatedFilters[index] = filterValue;
+    setFilters(updatedFilters);
+    applyFilters();
+  };
+
+
+  const handleClearFilter = (index) => {
+    const updatedFilters = [...filters];
+    updatedFilters[index] = '';
+    setFilters(updatedFilters);
+    applyFilters();
+  };
+
+
+  const handleAddRow = () => {
+    setRows([...rows, new Array(headers.length).fill('')]);
+  };
+
+
+  const handleAddColumn = () => {
+    const newHeaders = [...headers, Column ${headers.length + 1}];
+    const updatedRows = rows.map(row => [...row, '']);
+    setHeaders(newHeaders);
+    setRows(updatedRows);
+    const options = getColumnValues(newHeaders.length - 1).map(value => ({ label: value, value }));
+    setFilterOptions([...filterOptions, options]);
+    setFilters([...filters, '']);
+  };
+
+
+  return (
+    <div>
+      <table className="table">
+        <thead>
+          <tr>
+            <th style={{ width: '40px' }}>
+              <button onClick={handleAddColumn} className="btn add-column">+</button>
+            </th>
+            {headers.map((header, index) => (
+              <th key={index}>
+                <div className="header-content">
+                  <input 
+                    type="text" 
+                    value={header} 
+                    onChange={(e) => handleHeaderChange(index, e.target.value)} 
+                    onBlur={() => localStorage.setItem('tableHeaders', JSON.stringify(headers))}
+                    style={{ width: '50%', marginRight: '5px' }}
+                  />
+                  <select
+                    value={filters[index]}
+                    onChange={(e) => handleFilter(index, e.target.value)}
+                  >
+                    <option value="">Filter</option>
+                    {filterOptions[index]?.map((option, i) => (
+                      <option key={i} value={option.value}>{option.label}</option>
+                    ))}
+                  </select>
+                  {index !== 0 && (
+                    <button onClick={() => handleRemoveHeader(index)} className="btn remove">-</button>
+                  )}
+                </div>
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((row, rowIndex) => {
+            // Check if every cell in the row matches the filter
+            const shouldShowRow = row.every((cell, colIndex) => {
+              if (filters[colIndex] === '') return true; // If filter is empty, show all rows
+              return cell === filters[colIndex];
+            });
+            if (!shouldShowRow) return null; // If row doesn't match filter, don't render it
+            return (
+              <tr key={rowIndex}>
+                <td>
+                  <button onClick={() => handleRemoveRow(rowIndex)} className="btn remove">-</button>
+                </td>
+                {row.map((data, colIndex) => (
+                  <td key={colIndex}>
+                    <input 
+                      type="text" 
+                      value={data} 
+                      onChange={(e) => handleCellChange(rowIndex, colIndex, e.target.value)} 
+                      onBlur={() => localStorage.setItem('tableRows', JSON.stringify(rows))}
+                    />
+                  </td>
+                ))}
+              </tr>
+            );
+          })}
+          <tr>
+            <td>
+              <button onClick={handleAddRow} className="btn add-row">Add Row</button>
+            </td>
+            {headers.map((header, index) => (
+              <td key={index}></td>
+            ))}
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  );
+};
+
+
+ReactDOM.render(<DynamicTable />, document.getElementById('root'));
+"
+Move the whole column with the remove rows buttons and add column button (in title), to always be on the furthest right side of the table. give me the necessary code for this switch
+
+
+You said:
+revert to my original version in previous message
+
+
+You said:
+is there any code in above that should be moved into the css code?
+
+
+You said:
+make it possible to revert back to unfiltered table version from the drop down filtering
+
+
+You said:
+combine above modification with the previous full javascript code
+
+
+You said:
+make it possible to save the values in each cell
+
+
+You said:
+combine above code from previous answer with previous full javascript code
+
+
+You said:
+make cell values locked on each row, but add an Edit button next to remove rows button for each row, that unlocks all the cells on that specific row for editing, when the Edit cells mode is activated, the Edit button for that Edit activated row is changed into a Save button, that lets users save the new values entered into the editable cells
+
+
+You said:
+why is it that in codepen with above code, when I choose a dropdown filter, I cant revert back to the original or previous rows that were shown from start? can you fix it so this is possible, because now it seems like the non filtered rows that were shown from start, are gone after another filter has been chosen
+
+
+You said:
+before using any of the Delete rows or Delete Columns buttons, a popup should ask to confirm deletion or cancel the deletion
+
+
+You said:
+it seems like the table doesnt refresh itself when switching different filters, or when confirming to remove rows. can you make the table more dynamic and responsive so that it always reflects which filters are active or not?
+
+
+You said:
+move the Edit row buttons to the same column as Delete rows buttons, also add an Edit button for the title row, with the same logic as Edit row values
+
+
+You said:
+it doesnt seem like the first column to the left has locked values that responds to the rows Edit buttons, fix this
+
+
+You said:
+place the edit title row button inside the same column or container as the Add column button
+
+
+You said:
+Create gridlines showing the structure of the table
+
+
+You said:
+place the Edit row button in the first column to the left
+
+
+You said:
+rename the Edit title row button into just Edit, and place it in the first column to the left so that the button gets next to Add column button
+
+
+You said:
+The Edit (Title row) button is still placed the the second column to the left, it should be placed in the same container or cell as the Add column button
+
+
+You said:
+The Remove column button seems to have dissapeared, get it back in there, only shown as a "-" button
+
+
+You said:
+remove the logic that handles the first column differently than the rest
+
+
+You said:
+add an Edit button next to Add column button in the first cell on the top to the left, that enables editing of the all the top cells in the title row
+
+
+You said:
+Apply the same logic to the Edit button in first title row, as the Edit buttons below. The Title cell values in each column should be locked for editing as default, until clicking the top left Edit button on the title row, then values in titles can be changed, during this mode the Edit button is changed into a Save button, when clicking Save, the new values in the title cells in each column are saved
+
+
+You said:
+The Add column is gone, take it back into the top left cell, but rename it to "+"
+
+
+You said:
+the Edit title row values button got dissapeared now, add it back in next to the + button for adding new columns
+
+
+You said:
+Theres two identical Remove row buttons, remove one of them so that theres one remove row button
+
+
+You said:
+Add a button that says "+" next to the remove rows buttons "-", when this new + button on each row is clicked, it creates a duplicate row below
+
+
+You said:
+add a top menu bar on the page, with the first page named "Table" and the second named "Generator"
+
+
+You said:
+revert back to previous code, and add back the Add row button furthest down to the left
+
+
+You said:
+can you make the whole table belong and be shown on a subpage called Table, this subpage is available from a header menu
+
+
+You said:
+does above code contain all the table code?
+
+
+You said:
+revert back to this previous code:
+import React, { useState, useEffect } from "https://esm.sh/react";
+import ReactDOM from "https://esm.sh/react-dom";
+
+
+const DynamicTable = () => {
+  const [headers, setHeaders] = useState(['Column 1', 'Column 2']);
+  const [originalRows, setOriginalRows] = useState([
+    ['Data 1', 'Data 2'],
+    ['Data 3', 'Data 4']
+  ]);
+  const [rows, setRows] = useState([...originalRows]);
+  const [editMode, setEditMode] = useState([]);
+  const [editTitleMode, setEditTitleMode] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [deleteRowIndex, setDeleteRowIndex] = useState(null);
+  const [deleteColumnIndex, setDeleteColumnIndex] = useState(null);
+  const [filterOptions, setFilterOptions] = useState([]);
+  const [filters, setFilters] = useState([]);
+
+
+  useEffect(() => {
+    const options = headers.map((header, index) => getColumnValues(index).map(value => ({ label: value, value })));
+    setFilterOptions(options);
+    setFilters(Array.from({ length: headers.length }, () => ''));
+  }, [headers, originalRows]);
+
+
+  useEffect(() => {
+    localStorage.setItem('tableHeaders', JSON.stringify(headers));
+    localStorage.setItem('tableRows', JSON.stringify(originalRows));
+  }, [headers, originalRows]);
+
+
+  useEffect(() => {
+    applyFilters();
+  }, [filters, originalRows]);
+
+
+  const getColumnValues = (index) => {
+    const values = new Set();
+    originalRows.forEach(row => values.add(row[index]));
+    return Array.from(values);
+  };
+
+
+  const applyFilters = () => {
+    let filteredRows = [...originalRows];
+    filters.forEach((filter, index) => {
+      if (filter !== '') {
+        filteredRows = filteredRows.filter(row => row[index] === filter);
+      }
+    });
+    setRows(filteredRows);
+  };
+
+
+  const handleHeaderChange = (index, value) => {
+    const updatedHeaders = [...headers];
+    updatedHeaders[index] = value;
+    setHeaders(updatedHeaders);
+  };
+
+
+  const handleRemoveHeader = (index) => {
+    const shouldDelete = window.confirm("Are you sure you want to delete this column?");
+    if (shouldDelete) {
+      const updatedHeaders = [...headers];
+      updatedHeaders.splice(index, 1);
+      setHeaders(updatedHeaders);
+      const updatedOriginalRows = originalRows.map(row => {
+        const newRow = [...row];
+        newRow.splice(index, 1);
+        return newRow;
+      });
+      setOriginalRows(updatedOriginalRows);
+      setFilterOptions(filterOptions.slice(0, index).concat(filterOptions.slice(index + 1)));
+      setFilters(filters.slice(0, index).concat(filters.slice(index + 1)));
+    }
+  };
+
+
+  const handleRemoveRow = (index) => {
+    const shouldDelete = window.confirm("Are you sure you want to delete this row?");
+    if (shouldDelete) {
+      const updatedOriginalRows = [...originalRows];
+      updatedOriginalRows.splice(index, 1);
+      setOriginalRows(updatedOriginalRows);
+      applyFilters();
+    }
+  };
+
+
+  const handleRemoveColumn = (index) => {
+    const shouldDelete = window.confirm("Are you sure you want to delete this column?");
+    if (shouldDelete) {
+      const updatedHeaders = [...headers];
+      updatedHeaders.splice(index, 1);
+      setHeaders(updatedHeaders);
+      const updatedOriginalRows = originalRows.map(row => {
+        const newRow = [...row];
+        newRow.splice(index, 1);
+        return newRow;
+      });
+      setOriginalRows(updatedOriginalRows);
+      setFilterOptions(filterOptions.slice(0, index).concat(filterOptions.slice(index + 1)));
+      setFilters(filters.slice(0, index).concat(filters.slice(index + 1)));
+      applyFilters();
+    }
+  };
+
+
+  const handleCellChange = (rowIndex, colIndex, value) => {
+    const updatedOriginalRows = [...originalRows];
+    updatedOriginalRows[rowIndex][colIndex] = value;
+    setOriginalRows(updatedOriginalRows);
+    localStorage.setItem('tableRows', JSON.stringify(updatedOriginalRows));
+  };
+
+
+  const handleFilter = (index, filterValue) => {
+    const updatedFilters = [...filters];
+    updatedFilters[index] = filterValue;
+    setFilters(updatedFilters);
+  };
+
+
+  const handleClearFilter = (index) => {
+    const updatedFilters = [...filters];
+    updatedFilters[index] = '';
+    setFilters(updatedFilters);
+  };
+
+
+  const handleAddRow = () => {
+    const newRow = new Array(headers.length).fill('');
+    const updatedOriginalRows = [...originalRows, newRow];
+    setOriginalRows(updatedOriginalRows);
+  };
+
+
+  const handleAddColumn = () => {
+    const newHeaders = [...headers, Column ${headers.length + 1}];
+    const updatedOriginalRows = originalRows.map(row => [...row, '']);
+    setHeaders(newHeaders);
+    setOriginalRows(updatedOriginalRows);
+    const options = getColumnValues(newHeaders.length - 1).map(value => ({ label: value, value }));
+    setFilterOptions([...filterOptions, options]);
+    setFilters([...filters, '']);
+  };
+
+
+  const handlePageChange = (page) => {
+    if (page === "Table") {
+      setEditMode([]);
+      setEditTitleMode(false);
+      setOriginalRows([...rows]);
+    }
+  };
+
+
+  const duplicateRow = (index) => {
+    const newRow = [...originalRows[index]];
+    const updatedOriginalRows = [...originalRows];
+    updatedOriginalRows.splice(index + 1, 0, newRow);
+    setOriginalRows(updatedOriginalRows);
+  };
+
+
+  const toggleEditMode = (index) => {
+    const updatedEditMode = [...editMode];
+    updatedEditMode[index] = !updatedEditMode[index];
+    setEditMode(updatedEditMode);
+  };
+
+
+  const toggleTitleEditMode = () => {
+    setEditTitleMode(!editTitleMode);
+  };
+
+
+  return (
+    <div>
+      <div className="menu">
+        <button onClick={() => handlePageChange("Table")} className={menu-btn ${!editTitleMode ? "active" : ""}}>Table</button>
+        <button onClick={() => handlePageChange("Generator")} className={menu-btn ${editTitleMode ? "active" : ""}}>Generator</button>
+      </div>
+      <table className="table">
+        <thead>
+          <tr>
+            <th>
+              <button onClick={handleAddColumn} className="btn add-column">+</button>
+              <button onClick={toggleTitleEditMode} className="btn add-column">{editTitleMode ? 'Save' : 'Edit'}</button>
+            </th>
+            {headers.map((header, index) => (
+              <th key={index}>
+                <div className="header-content">
+                  <input 
+                    type="text" 
+                    value={header} 
+                    onChange={(e) => handleHeaderChange(index, e.target.value)} 
+                    onBlur={() => localStorage.setItem('tableHeaders', JSON.stringify(headers))}
+                    readOnly={!editTitleMode}
+                  />
+                  {index !== 0 && (
+                    <button onClick={() => handleRemoveHeader(index)} className="btn remove">-</button>
+                  )}
+                </div>
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((row, rowIndex) => (
+            <tr key={rowIndex}>
+              <td>
+                <button onClick={() => duplicateRow(rowIndex)} className="btn add-column">+</button>
+                <button onClick={() => toggleEditMode(rowIndex)} className="btn add-column">{editMode[rowIndex] ? 'Save' : 'Edit'}</button>
+                <button onClick={() => handleRemoveRow(rowIndex)} className="btn remove">-</button>
+              </td>
+              {row.map((data, colIndex) => (
+                <td key={colIndex}>
+                  <input 
+                    type="text" 
+                    value={data} 
+                    onChange={(e) => handleCellChange(rowIndex, colIndex, e.target.value)} 
+                    readOnly={!editMode[rowIndex]}
+                  />
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <button onClick={handleAddRow} className="btn add-row">Add Row</button>
+    </div>
+  );
+};
+
+
+ReactDOM.render(<DynamicTable />, document.getElementById('root'));
+"
+
+
+And if i wanted to create a header menu with two pages: Table, Generator. Should that menu be placed in the javascript code or in the HTML code?
+
+
+You said:
+For the Generator page, can you create a new dynamic table, that is linked to the first table and showing the same linked values, which columns to link should be selected from a tickbox to the left of the generator table
+
+
+You said:
+for the Generator Table, remove the tickboxes and have it showing the linked values from the original table
+
+
+You said:
+in the Generator page, above the linked table, create a Filter table with tickboxes that shows each column's title row cell value from original table, this Filter table should decide which columns to show, and which to hide, in the below Generator table, so that it only includes and shows the columns that is ticked in the Filter table
+
+
+You said:
+include this code in the full javascript code, dont duplicate if unnecessary:
+import React, { useState, useEffect } from "https://esm.sh/react";
+import ReactDOM from "https://esm.sh/react-dom";
+
+
+const DynamicTable = () => {
+  const [headers, setHeaders] = useState(['Column 1', 'Column 2']);
+  const [originalRows, setOriginalRows] = useState([
+    ['Data 1', 'Data 2'],
+    ['Data 3', 'Data 4']
+  ]);
+  const [rows, setRows] = useState([...originalRows]);
+  const [editMode, setEditMode] = useState([]);
+  const [editTitleMode, setEditTitleMode] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [deleteRowIndex, setDeleteRowIndex] = useState(null);
+  const [deleteColumnIndex, setDeleteColumnIndex] = useState(null);
+  const [filterOptions, setFilterOptions] = useState([]);
+  const [filters, setFilters] = useState([]);
+  const [currentPage, setCurrentPage] = useState("Table");
+
+
+  useEffect(() => {
+    const options = headers.map((header, index) => getColumnValues(index).map(value => ({ label: value, value })));
+    setFilterOptions(options);
+    setFilters(Array.from({ length: headers.length }, () => ''));
+  }, [headers, originalRows]);
+
+
+  useEffect(() => {
+    localStorage.setItem('tableHeaders', JSON.stringify(headers));
+    localStorage.setItem('tableRows', JSON.stringify(originalRows));
+  }, [headers, originalRows]);
+
+
+  useEffect(() => {
+    applyFilters();
+  }, [filters, originalRows]);
+
+
+  const getColumnValues = (index) => {
+    const values = new Set();
+    originalRows.forEach(row => values.add(row[index]));
+    return Array.from(values);
+  };
+
+
+  const applyFilters = () => {
+    let filteredRows = [...originalRows];
+    filters.forEach((filter, index) => {
+      if (filter !== '') {
+        filteredRows = filteredRows.filter(row => row[index] === filter);
+      }
+    });
+    setRows(filteredRows);
+  };
+
+
+  const handleHeaderChange = (index, value) => {
+    const updatedHeaders = [...headers];
+    updatedHeaders[index] = value;
+    setHeaders(updatedHeaders);
+  };
+
+
+  const handleRemoveHeader = (index) => {
+    const shouldDelete = window.confirm("Are you sure you want to delete this column?");
+    if (shouldDelete) {
+      const updatedHeaders = [...headers];
+      updatedHeaders.splice(index, 1);
+      setHeaders(updatedHeaders);
+      const updatedOriginalRows = originalRows.map(row => {
+        const newRow = [...row];
+        newRow.splice(index, 1);
+        return newRow;
+      });
+      setOriginalRows(updatedOriginalRows);
+      setFilterOptions(filterOptions.slice(0, index).concat(filterOptions.slice(index + 1)));
+      setFilters(filters.slice(0, index).concat(filters.slice(index + 1)));
+    }
+  };
+
+
+  const handleRemoveRow = (index) => {
+    const shouldDelete = window.confirm("Are you sure you want to delete this row?");
+    if (shouldDelete) {
+      const updatedOriginalRows = [...originalRows];
+      updatedOriginalRows.splice(index, 1);
+      setOriginalRows(updatedOriginalRows);
+      applyFilters();
+    }
+  };
+
+
+  const handleRemoveColumn = (index) => {
+    const shouldDelete = window.confirm("Are you sure you want to delete this column?");
+    if (shouldDelete) {
+      const updatedHeaders = [...headers];
+      updatedHeaders.splice(index, 1);
+      setHeaders(updatedHeaders);
+      const updatedOriginalRows = originalRows.map(row => {
+        const newRow = [...row];
+        newRow.splice(index, 1);
+        return newRow;
+      });
+      setOriginalRows(updatedOriginalRows);
+      setFilterOptions(filterOptions.slice(0, index).concat(filterOptions.slice(index + 1)));
+      setFilters(filters.slice(0, index).concat(filters.slice(index + 1)));
+      applyFilters();
+    }
+  };
+
+
+  const handleCellChange = (rowIndex, colIndex, value) => {
+    const updatedOriginalRows = [...originalRows];
+    updatedOriginalRows[rowIndex][colIndex] = value;
+    setOriginalRows(updatedOriginalRows);
+    localStorage.setItem('tableRows', JSON.stringify(updatedOriginalRows));
+  };
+
+
+  const handleFilter = (index, filterValue) => {
+    const updatedFilters = [...filters];
+    updatedFilters[index] = filterValue;
+    setFilters(updatedFilters);
+  };
+
+
+  const handleClearFilter = (index) => {
+    const updatedFilters = [...filters];
+    updatedFilters[index] = '';
+    setFilters(updatedFilters);
+  };
+
+
+  const handleAddRow = () => {
+    const newRow = new Array(headers.length).fill('');
+    const updatedOriginalRows = [...originalRows, newRow];
+    setOriginalRows(updatedOriginalRows);
+  };
+
+
+  const handleAddColumn = () => {
+    const newHeaders = [...headers, Column ${headers.length + 1}];
+    const updatedOriginalRows = originalRows.map(row => [...row, '']);
+    setHeaders(newHeaders);
+    setOriginalRows(updatedOriginalRows);
+    const options = getColumnValues(newHeaders.length - 1).map(value => ({ label: value, value }));
+    setFilterOptions([...filterOptions, options]);
+    setFilters([...filters, '']);
+  };
+
+
+  const duplicateRow = (index) => {
+    const newRow = [...originalRows[index]];
+    const updatedOriginalRows = [...originalRows];
+    updatedOriginalRows.splice(index + 1, 0, newRow);
+    setOriginalRows(updatedOriginalRows);
+  };
+
+
+  const toggleEditMode = (index) => {
+    const updatedEditMode = [...editMode];
+    updatedEditMode[index] = !updatedEditMode[index];
+    setEditMode(updatedEditMode);
+  };
+
+
+  const toggleTitleEditMode = () => {
+    setEditTitleMode(!editTitleMode);
+  };
+
+
+  const handlePageChange = (page) => {
+    setCurrentPage(page);
+    if (page === "Table") {
+      setEditMode([]);
+      setEditTitleMode(false);
+      setOriginalRows([...rows]);
+    }
+  };
+
+
+  return (
+    <div>
+      <div className="menu">
+        <button onClick={() => handlePageChange("Table")} className={menu-btn ${currentPage === "Table" ? "active" : ""}}>Table</button>
+        <button onClick={() => handlePageChange("Generator")} className={menu-btn ${currentPage === "Generator" ? "active" : ""}}>Generator</button>
+      </div>
+      {currentPage === "Table" && (
+        <table className="table">
+          <thead>
+            <tr>
+              <th>
+                <button onClick={handleAddColumn} className="btn add-column">+</button>
+                <button onClick={toggleTitleEditMode} className="btn add-column">{editTitleMode ? 'Save' : 'Edit'}</button>
+              </th>
+              {headers.map((header, index) => (
+                <th key={index}>
+                  <div className="header-content">
+                    <input 
+                      type="text" 
+                      value={header} 
+                      onChange={(e) => handleHeaderChange(index, e.target.value)} 
+                      onBlur={() => localStorage.setItem('tableHeaders', JSON.stringify(headers))}
+                      readOnly={!editTitleMode}
+                    />
+                    {index !== 0 && (
+                      <button onClick={() => handleRemoveHeader(index)} className="btn remove">-</button>
+                    )}
+                  </div>
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((row, rowIndex) => (
+              <tr key={rowIndex}>
+                <td>
+                  <button onClick={() => duplicateRow(rowIndex)} className="btn add-column">+</button>
+                  <button onClick={() => toggleEditMode(rowIndex)} className="btn add-column">{editMode[rowIndex] ? 'Save' : 'Edit'}</button>
+                  <button onClick={() => handleRemoveRow(rowIndex)} className="btn remove">-</button>
+                </td>
+                {row.map((data, colIndex) => (
+                  <td key={colIndex}>
+                    <input 
+                      type="text" 
+                      value={data} 
+                      onChange={(e) => handleCellChange(rowIndex, colIndex, e.target.value)} 
+                      readOnly={!editMode[rowIndex]}
+                    />
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+      {currentPage === "Generator" && (
+        <div>
+          <h2>Generator Page</h2>
+          <GeneratorTable headers={headers} originalRows={originalRows} />
+        </div>
+      )}
+      {currentPage === "Table" && <button onClick={handleAddRow} className="btn add-row">Add Row</button>}
+    </div>
+  );
+};
+
+
+const GeneratorTable = ({ headers, originalRows }) => {
+  const [generatorRows, setGeneratorRows] = useState([...originalRows]);
+
+
+  useEffect(() => {
+    setGeneratorRows([...originalRows]);
+  }, [originalRows]);
+
+
+  return (
+    <table className="table">
+      <thead>
+        <tr>
+          {headers.map((header, index) => (
+            <th key={index}>{header}</th>
+          ))}
+        </tr>
+      </thead>
+      <tbody>
+        {generatorRows.map((row, rowIndex) => (
+          <tr key={rowIndex}>
+            {row.map((data, colIndex) => (
+              <td key={colIndex}>{data}</td>
+            ))}
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+};
+
+
+ReactDOM.render(<DynamicTable />, document.getElementById('root'));
+
+
+
+
+You said:
+The generator table doesnt show row values, it should link to the corresponding value from the dynamic table
+
+
+You said:
+the row cells in the Generator table should be linked to the Dynamic table and show the same values
+
+
+You said:
+the generator table rows is still not showing the values from Dynamic table, Generator table cells should be linked to the dynamic table cells and show the same values
+
+
+You said:
+the filter table filters should activate which columns to include in the generator table, so that the rows belongs to the right column title from the dynamic table
+
+
+You said:
+there should be only one place to filter which columns to include, have it under filter table
+
+
+You said:
+Change so that its only one Filter table that decides which columns to reflect in the Generator table
+
+
+You said:
+I use this code :
+import React, { useState, useEffect } from "https://esm.sh/react";
+import ReactDOM from "https://esm.sh/react-dom";
+
+
+const DynamicTable = () => {
+  const [headers, setHeaders] = useState(['Column 1', 'Column 2']);
+  const [originalRows, setOriginalRows] = useState([
+    ['Data 1', 'Data 2'],
+    ['Data 3', 'Data 4']
+  ]);
+  const [rows, setRows] = useState([...originalRows]);
+  const [editMode, setEditMode] = useState([]);
+  const [editTitleMode, setEditTitleMode] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [deleteRowIndex, setDeleteRowIndex] = useState(null);
+  const [deleteColumnIndex, setDeleteColumnIndex] = useState(null);
+  const [filterOptions, setFilterOptions] = useState([]);
+  const [filters, setFilters] = useState([]);
+  const [currentPage, setCurrentPage] = useState("Table");
+
+
+  useEffect(() => {
+    const options = headers.map((header, index) => getColumnValues(index).map(value => ({ label: value, value })));
+    setFilterOptions(options);
+    setFilters(Array.from({ length: headers.length }, () => ''));
+  }, [headers, originalRows]);
+
+
+  useEffect(() => {
+    localStorage.setItem('tableHeaders', JSON.stringify(headers));
+    localStorage.setItem('tableRows', JSON.stringify(originalRows));
+  }, [headers, originalRows]);
+
+
+  useEffect(() => {
+    applyFilters();
+  }, [filters, originalRows]);
+
+
+  const getColumnValues = (index) => {
+    const values = new Set();
+    originalRows.forEach(row => values.add(row[index]));
+    return Array.from(values);
+  };
+
+
+  const applyFilters = () => {
+    let filteredRows = [...originalRows];
+    filters.forEach((filter, index) => {
+      if (filter !== '') {
+        filteredRows = filteredRows.filter(row => row[index] === filter);
+      }
+    });
+    setRows(filteredRows);
+  };
+
+
+  const handleHeaderChange = (index, value) => {
+    const updatedHeaders = [...headers];
+    updatedHeaders[index] = value;
+    setHeaders(updatedHeaders);
+  };
+
+
+  const handleRemoveHeader = (index) => {
+    const shouldDelete = window.confirm("Are you sure you want to delete this column?");
+    if (shouldDelete) {
+      const updatedHeaders = [...headers];
+      updatedHeaders.splice(index, 1);
+      setHeaders(updatedHeaders);
+      const updatedOriginalRows = originalRows.map(row => {
+        const newRow = [...row];
+        newRow.splice(index, 1);
+        return newRow;
+      });
+      setOriginalRows(updatedOriginalRows);
+      setFilterOptions(filterOptions.slice(0, index).concat(filterOptions.slice(index + 1)));
+      setFilters(filters.slice(0, index).concat(filters.slice(index + 1)));
+    }
+  };
+
+
+  const handleRemoveRow = (index) => {
+    const shouldDelete = window.confirm("Are you sure you want to delete this row?");
+    if (shouldDelete) {
+      const updatedOriginalRows = [...originalRows];
+      updatedOriginalRows.splice(index, 1);
+      setOriginalRows(updatedOriginalRows);
+      applyFilters();
+    }
+  };
+
+
+  const handleRemoveColumn = (index) => {
+    const shouldDelete = window.confirm("Are you sure you want to delete this column?");
+    if (shouldDelete) {
+      const updatedHeaders = [...headers];
+      updatedHeaders.splice(index, 1);
+      setHeaders(updatedHeaders);
+      const updatedOriginalRows = originalRows.map(row => {
+        const newRow = [...row];
+        newRow.splice(index, 1);
+        return newRow;
+      });
+      setOriginalRows(updatedOriginalRows);
+      setFilterOptions(filterOptions.slice(0, index).concat(filterOptions.slice(index + 1)));
+      setFilters(filters.slice(0, index).concat(filters.slice(index + 1)));
+      applyFilters();
+    }
+  };
+
+
+  const handleCellChange = (rowIndex, colIndex, value) => {
+    const updatedOriginalRows = [...originalRows];
+    updatedOriginalRows[rowIndex][colIndex] = value;
+    setOriginalRows(updatedOriginalRows);
+    localStorage.setItem('tableRows', JSON.stringify(updatedOriginalRows));
+  };
+
+
+  const handleFilter = (index, filterValue) => {
+    const updatedFilters = [...filters];
+    updatedFilters[index] = filterValue;
+    setFilters(updatedFilters);
+  };
+
+
+  const handleClearFilter = (index) => {
+    const updatedFilters = [...filters];
+    updatedFilters[index] = '';
+    setFilters(updatedFilters);
+  };
+
+
+  const handleAddRow = () => {
+    const newRow = new Array(headers.length).fill('');
+    const updatedOriginalRows = [...originalRows, newRow];
+    setOriginalRows(updatedOriginalRows);
+  };
+
+
+  const handleAddColumn = () => {
+    const newHeaders = [...headers, Column ${headers.length + 1}];
+    const updatedOriginalRows = originalRows.map(row => [...row, '']);
+    setHeaders(newHeaders);
+    setOriginalRows(updatedOriginalRows);
+    const options = getColumnValues(newHeaders.length - 1).map(value => ({ label: value, value }));
+    setFilterOptions([...filterOptions, options]);
+    setFilters([...filters, '']);
+  };
+
+
+  const duplicateRow = (index) => {
+    const newRow = [...originalRows[index]];
+    const updatedOriginalRows = [...originalRows];
+    updatedOriginalRows.splice(index + 1, 0, newRow);
+    setOriginalRows(updatedOriginalRows);
+  };
+
+
+  const toggleEditMode = (index) => {
+    const updatedEditMode = [...editMode];
+    updatedEditMode[index] = !updatedEditMode[index];
+    setEditMode(updatedEditMode);
+  };
+
+
+  const toggleTitleEditMode = () => {
+    setEditTitleMode(!editTitleMode);
+  };
+
+
+  const handlePageChange = (page) => {
+    setCurrentPage(page);
+    if (page === "Table") {
+      setEditMode([]);
+      setEditTitleMode(false);
+      setOriginalRows([...rows]);
+    }
+  };
+
+
+  return (
+    <div>
+      <div className="menu">
+        <button onClick={() => handlePageChange("Table")} className={menu-btn ${currentPage === "Table" ? "active" : ""}}>Table</button>
+        <button onClick={() => handlePageChange("Generator")} className={menu-btn ${currentPage === "Generator" ? "active" : ""}}>Generator</button>
+      </div>
+      {currentPage === "Table" && (
+        <table className="table">
+          <thead>
+            <tr>
+              <th>
+                <button onClick={handleAddColumn} className="btn add-column">+</button>
+                <button onClick={toggleTitleEditMode} className="btn add-column">{editTitleMode ? 'Save' : 'Edit'}</button>
+              </th>
+              {headers.map((header, index) => (
+                <th key={index}>
+                  <div className="header-content">
+                    <input 
+                      type="text" 
+                      value={header} 
+                      onChange={(e) => handleHeaderChange(index, e.target.value)} 
+                      onBlur={() => localStorage.setItem('tableHeaders', JSON.stringify(headers))}
+                      readOnly={!editTitleMode}
+                    />
+                    {index !== 0 && (
+                      <button onClick={() => handleRemoveHeader(index)} className="btn remove">-</button>
+                    )}
+                  </div>
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((row, rowIndex) => (
+              <tr key={rowIndex}>
+                <td>
+                  <button onClick={() => duplicateRow(rowIndex)} className="btn add-column">+</button>
+                  <button onClick={() => toggleEditMode(rowIndex)} className="btn add-column">{editMode[rowIndex] ? 'Save' : 'Edit'}</button>
+                  <button onClick={() => handleRemoveRow(rowIndex)} className="btn remove">-</button>
+                </td>
+                {row.map((data, colIndex) => (
+                  <td key={colIndex}>
+                    <input 
+                      type="text" 
+                      value={data} 
+                      onChange={(e) => handleCellChange(rowIndex, colIndex, e.target.value)} 
+                      readOnly={!editMode[rowIndex]}
+                    />
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+      {currentPage === "Generator" && (
+        <GeneratorPage headers={headers} originalRows={originalRows} />
+      )}
+      {currentPage === "Table" && <button onClick={handleAddRow} className="btn add-row">Add Row</button>}
+    </div>
+  );
+};
+
+
+const GeneratorPage = ({ headers, originalRows }) => {
+  const [generatorRows, setGeneratorRows] = useState([...originalRows]);
+  const [selectedColumns, setSelectedColumns] = useState(
+    Array.from({ length: headers.length }, (_, index) => index)
+  );
+
+
+  useEffect(() => {
+    setGeneratorRows([...originalRows]);
+  }, [originalRows]);
+
+
+  const handleColumnToggle = (index) => {
+    const updatedColumns = [...selectedColumns];
+    if (updatedColumns.includes(index)) {
+      const columnIndex = updatedColumns.indexOf(index);
+      updatedColumns.splice(columnIndex, 1);
+    } else {
+      updatedColumns.push(index);
+    }
+    setSelectedColumns(updatedColumns);
+  };
+
+
+ 
+      <h2>Generator Table</h2>
+      <GeneratorTable
+        headers={headers.filter((_, index) => selectedColumns.includes(index))}
+        originalRows={originalRows}
+      />
+    </div>
+  );
+};
+
+
+const GeneratorTable = ({ headers, originalRows }) => {
+  const [selectedColumns, setSelectedColumns] = useState(new Array(headers.length).fill(true));
+  const [generatorRows, setGeneratorRows] = useState([]);
+
+
+  useEffect(() => {
+    const generateLinkedRows = () => {
+      return originalRows.map((row) => {
+        // Map over headers and only include values from selected columns
+        return headers
+          .filter((_, index) => selectedColumns[index])
+          .map((header) => {
+            const headerIndex = headers.indexOf(header);
+            return row[headerIndex];
+          });
+      });
+    };
+
+
+    setGeneratorRows(generateLinkedRows());
+  }, [headers, originalRows, selectedColumns]);
+
+
+  const handleToggleColumn = (index) => {
+    const newSelectedColumns = [...selectedColumns];
+    newSelectedColumns[index] = !newSelectedColumns[index];
+    setSelectedColumns(newSelectedColumns);
+  };
+
+
+  return (
+    <div>
+      <table className="filter-table">
+        <thead>
+          <tr>
+            <th>Column</th>
+            <th>Include</th>
+          </tr>
+        </thead>
+        <tbody>
+          {headers.map((header, index) => (
+            <tr key={index}>
+              <td>{header}</td>
+              <td>
+                <input
+                  type="checkbox"
+                  checked={selectedColumns[index]}
+                  onChange={() => handleToggleColumn(index)}
+                />
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <table className="table">
+        <thead>
+          <tr>
+            {headers.map((header, index) => (
+              // Only render the header if its column is selected
+              selectedColumns[index] && <th key={index}>{header}</th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {generatorRows.map((row, rowIndex) => (
+            <tr key={rowIndex}>
+              {row.map((data, colIndex) => (
+                // Only render the cell if its column is selected
+                selectedColumns[colIndex] && <td key={colIndex}>{data}</td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+};
+
+
+
+
+
+
+
+
+ReactDOM.render(<DynamicTable />, document.getElementById('root'));
+"
+Change so that its only one place to filter tickbox which columns to include/show in the Generator table
+
+
+You said:
+When I tick to show only Column 2 in the generator table, now rows are visible, it should show all the available rows under Column 2 title from original table
+
+
+You said:
+In the Dynamic table, make it possible to drag and drop the columns to rearrange their horizontal order
+
+
+You said:
+my whole page went blank after posting this js code
+
+
+You said:
+codepen preview page is still completely blank
+
+
+You said:
+is that the whole new html code, if not, merge it and show the full html code
+
+
+You said:
+separate html, css and js
+
+
+You said:
+With below code:
+HTML
+"<!DOCTYPE html>
+<html lang=""en"">
+<head>
+  <meta charset=""UTF-8"">
+  <meta name=""viewport"" content=""width=device-width, initial-scale=1.0"">
+  <title>Dynamic Table</title>
+  <link rel=""stylesheet"" href=""styles.css"">
+</head>
+<body>
+  <div id=""root""></div>
+  <script src=""script.js"" type=""module""></script>
+</body>
+</html>
+"
+CSS
+".table {
+  border-collapse: collapse;
+  width: 100%;
+}
+
+
+.table th, .table td {
+  border: 1px solid #ddd;
+  padding: 8px;
+  text-align: left;
+}
+
+
+.table th {
+  background-color: #f2f2f2;
+}
+
+
+.btn {
+  background-color: #4CAF50;
+  color: white;
+  border: none;
+  padding: 5px 10px;
+  text-align: center;
+  text-decoration: none;
+  display: inline-block;
+  font-size: 14px;
+  margin-right: 5px;
+}
+
+
+.add-column, .add-row {
+  margin-bottom: 10px;
+}
+
+
+.header-content {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+
+.header-content input[type=""text""] {
+  width: 50%;
+}
+
+
+.header-content select {
+  width: 45%;
+  margin-left: 5px;
+}
+
+
+.remove {
+  background-color: #f44336;
+}
+
+
+.remove:hover {
+  background-color: #da190b;
+}
+
+
+.add-row {
+  float: left;
+}
+
+
+.add-column {
+  float: left;
+}
+"
+JS
+"import React, { useState, useEffect } from ""https://esm.sh/react"";
+import ReactDOM from ""https://esm.sh/react-dom"";
+
+
+const DynamicTable = () => {
+  const [headers, setHeaders] = useState(['Column 1', 'Column 2']);
+  const [originalRows, setOriginalRows] = useState([
+    ['Data 1', 'Data 2'],
+    ['Data 3', 'Data 4']
+  ]);
+  const [editMode, setEditMode] = useState([]);
+  const [editTitleMode, setEditTitleMode] = useState(false);
+  const [currentPage, setCurrentPage] = useState(""Table"");
+
+
+  useEffect(() => {
+    localStorage.setItem('tableHeaders', JSON.stringify(headers));
+    localStorage.setItem('tableRows', JSON.stringify(originalRows));
+  }, [headers, originalRows]);
+
+
+  const handleHeaderChange = (index, value) => {
+    const updatedHeaders = [...headers];
+    updatedHeaders[index] = value;
+    setHeaders(updatedHeaders);
+  };
+
+
+  const handleRemoveHeader = (index) => {
+    const shouldDelete = window.confirm(""Are you sure you want to delete this column?"");
+    if (shouldDelete) {
+      const updatedHeaders = [...headers];
+      updatedHeaders.splice(index, 1);
+      setHeaders(updatedHeaders);
+      const updatedOriginalRows = originalRows.map(row => {
+        const newRow = [...row];
+        newRow.splice(index, 1);
+        return newRow;
+      });
+      setOriginalRows(updatedOriginalRows);
+    }
+  };
+
+
+  const handleRemoveRow = (index) => {
+    const shouldDelete = window.confirm(""Are you sure you want to delete this row?"");
+    if (shouldDelete) {
+      const updatedOriginalRows = [...originalRows];
+      updatedOriginalRows.splice(index, 1);
+      setOriginalRows(updatedOriginalRows);
+    }
+  };
+
+
+  const handleAddRow = () => {
+    const newRow = new Array(headers.length).fill('');
+    const updatedOriginalRows = [...originalRows, newRow];
+    setOriginalRows(updatedOriginalRows);
+  };
+
+
+  const handleAddColumn = () => {
+    const newHeaders = [...headers, Column ${headers.length + 1}];
+    const updatedOriginalRows = originalRows.map(row => [...row, '']);
+    setHeaders(newHeaders);
+    setOriginalRows(updatedOriginalRows);
+  };
+
+
+  const duplicateRow = (index) => {
+    const newRow = [...originalRows[index]];
+    const updatedOriginalRows = [...originalRows];
+    updatedOriginalRows.splice(index + 1, 0, newRow);
+    setOriginalRows(updatedOriginalRows);
+  };
+
+
+  const toggleEditMode = (index) => {
+    const updatedEditMode = [...editMode];
+    updatedEditMode[index] = !updatedEditMode[index];
+    setEditMode(updatedEditMode);
+  };
+
+
+  const toggleTitleEditMode = () => {
+    setEditTitleMode(!editTitleMode);
+  };
+
+
+  const handlePageChange = (page) => {
+    setCurrentPage(page);
+  };
+
+
+  return (
+    <div>
+      <div className=""menu"">
+        <button onClick={() => handlePageChange(""Table"")} className={menu-btn ${currentPage === ""Table"" ? ""active"" : """"}}>Table</button>
+        <button onClick={() => handlePageChange(""Generator"")} className={menu-btn ${currentPage === ""Generator"" ? ""active"" : """"}}>Generator</button>
+      </div>
+      {currentPage === ""Table"" && (
+        <table className=""table"">
+          <thead>
+            <tr>
+              <th>
+                <button onClick={handleAddColumn} className=""btn add-column"">+</button>
+                <button onClick={toggleTitleEditMode} className=""btn add-column"">{editTitleMode ? 'Save' : 'Edit'}</button>
+              </th>
+              {headers.map((header, index) => (
+                <th key={index}>
+                  <div className=""header-content"">
+                    <input 
+                      type=""text"" 
+                      value={header} 
+                      onChange={(e) => handleHeaderChange(index, e.target.value)} 
+                      onBlur={() => localStorage.setItem('tableHeaders', JSON.stringify(headers))}
+                      readOnly={!editTitleMode}
+                    />
+                    {index !== 0 && (
+                      <button onClick={() => handleRemoveHeader(index)} className=""btn remove"">-</button>
+                    )}
+                  </div>
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {originalRows.map((row, rowIndex) => (
+              <tr key={rowIndex}>
+                <td>
+                  <button onClick={() => duplicateRow(rowIndex)} className=""btn add-column"">+</button>
+                  <button onClick={() => toggleEditMode(rowIndex)} className=""btn add-column"">{editMode[rowIndex] ? 'Save' : 'Edit'}</button>
+                  <button onClick={() => handleRemoveRow(rowIndex)} className=""btn remove"">-</button>
+                </td>
+                {row.map((data, colIndex) => (
+                  <td key={colIndex}>
+                    <input 
+                      type=""text"" 
+                      value={data} 
+                      onChange={(e) => {
+                        const updatedOriginalRows = [...originalRows];
+                        updatedOriginalRows[rowIndex][colIndex] = e.target.value;
+                        setOriginalRows(updatedOriginalRows);
+                      }}
+                      readOnly={!editMode[rowIndex]}
+                    />
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+      {currentPage === ""Generator"" && (
+        <GeneratorPage headers={headers} originalRows={originalRows} />
+      )}
+      {currentPage === ""Table"" && <button onClick={handleAddRow} className=""btn add-row"">Add Row</button>}
+    </div>
+  );
+};
+
+
+const GeneratorPage = ({ headers, originalRows }) => {
+  const [selectedColumns, setSelectedColumns] = useState(
+    Array.from({ length: headers.length }, () => true)
+  );
+
+
+  const handleToggleColumn = (index) => {
+    setSelectedColumns((prevSelected) => {
+      const newSelected = [...prevSelected];
+      newSelected[index] = !prevSelected[index];
+      return newSelected;
+    });
+  };
+
+
+  return (
+    <div>
+      <h2>Generator Table</h2>
+      <FilterTable headers={headers} selectedColumns={selectedColumns} handleToggleColumn={handleToggleColumn} />
+      <GeneratorTable headers={headers} originalRows={originalRows} selectedColumns={selectedColumns} />
+    </div>
+  );
+};
+
+
+const FilterTable = ({ headers, selectedColumns, handleToggleColumn }) => {
+  return (
+    <table className=""filter-table"">
+      <thead>
+        <tr>
+          <th>Column</th>
+          <th>Include</th>
+        </tr>
+      </thead>
+      <tbody>
+        {headers.map((header, index) => (
+          <tr key={index}>
+            <td>{header}</td>
+            <td>
+              <input
+                type=""checkbox""
+                checked={selectedColumns[index]}
+                onChange={() => handleToggleColumn(index)}
+              />
+            </td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+};
+
+
+const GeneratorTable = ({ headers, originalRows, selectedColumns }) => {
+  return (
+    <table className=""table"">
+      <thead>
+        <tr>
+          {headers.map((header, index) => (
+            selectedColumns[index] && <th key={index}>{header}</th>
+          ))}
+        </tr>
+      </thead>
+      <tbody>
+        {originalRows.map((row, rowIndex) => (
+          <tr key={rowIndex}>
+            {row.map((data, colIndex) => (
+              selectedColumns[colIndex] && <td key={colIndex}>{data}</td>
+            ))}
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+};
+
+
+ReactDOM.render(<DynamicTable />, document.getElementById('root'));"
+
+
+place the whole Generator table inside a size adjustable container, the size of the container can be customised by input fields next to the table filter section, inside a Generator Size container. Input values should be in millimeter for Height and Width
+
+
+You said:
+the size of the Generator Table Container should adjust according to the input values in the Generator-Size, change those input values to be in px instead
+
+
+You said:
+next to the Generator size input fields, add tickboxes with 4 different standard document size options (A4 should be one of them, and also standard horisontal dimensions). When ticking one of these standard size options, the Input px values are changed accordingly
+
+
+You said:
+above the Generator table container, add a print button that lets users print the whole generator table container
+
+
+You said:
+Next to the Standard sizes tickboxes, add another tickbox option named Landscape, and when ticked, swaps the input values between Width and Height, when Landscape is ticked off again, the input values are reversed back to previous values
+
+
+You said:
+merge this with previous full JS code
+
+
+You said:
+the standard size tick boxes should only be allowed to be ticked one at a time.
+When ticking off the landscape tickbox, the Input values should be switched again
+
+
+You said:
+The standard sizes should have the text field "Templates: " to the left of the tickboxes.
+
+
+Landscape tickbox should be placed below standard size tickboxes
+
+
+The previous included Print button disappeared, put it back in the to the Generator Table container, like before
+
+
+You said:
+the Input size values can be custom inputs, and when custom added values, the "Templates:" tickboxes becomes all inactive
+
+
+When Landscape tickbox is ticked, the input vales are changed so that the highest value is placed in the width input, and when Landscape is ticked off, the input values are changed so that the highest number is placed in the Height input field
+
+
+You said:
+when standard size tickboxes are active (only one at a time), it overrides the input values with the standard sizes values. when input values are changes manually, all the standard size tickboxes are ticked off
+
+
+You said:
+Fix the standard size tickboxes so that they can be changed
+
+
+You said:
+the standard size tickboxes cant be changed I activate one of them, I want to be able to change tickbox, or untick all options if the Input values are changed manually
+
+
+You said:
+allow the standard size tickboxes to be ticked even after a first tickbox has been ticked. Only one standard size tickbox can be ticked at a time
+
+
+You said:
+Allow me to activate another standard size tickbox after the first one has been ticked
+
+
+You said:
+why cant I tick another standard size box after a first one is picked?
+
+
+You said:
+Update the Standard Size tickboxes so that the available size options can be changed by clicking each tickbox
+
+
+You said:
+Make the Landscape tickbox always tickable, and un-tickable. When ticked, it will change the Input field values so that the highest number is in the Width input field, and when ticking it off, it reverses back so that the highest number is in the height input field
+
+
+You said:
+can you make so that the print button only prints the area within Generator Table container?
+
+
+You said:
+based on this js code:
+
+
+import React, { useState, useEffect } from "https://esm.sh/react";
+import ReactDOM from "https://esm.sh/react-dom";
+
+
+const DynamicTable = () => {
+  const [headers, setHeaders] = useState(["Column 1", "Column 2"]);
+  const [originalRows, setOriginalRows] = useState([
+    ["Data 1", "Data 2"],
+    ["Data 3", "Data 4"]
+  ]);
+  const [editMode, setEditMode] = useState([]);
+  const [editTitleMode, setEditTitleMode] = useState(false);
+  const [currentPage, setCurrentPage] = useState("Table");
+  const [generatorSize, setGeneratorSize] = useState({ width: "", height: "" });
+  const [standardSizes, setStandardSizes] = useState({
+    A4: { width: 2480, height: 3508 },
+    "16:9": { width: 1920, height: 1080 },
+    "Wholesale Catalog": { width: 816, height: 1054 },
+  });
+  const [selectedStandardSize, setSelectedStandardSize] = useState("");
+  const [landscape, setLandscape] = useState(false);
+  const [customSizeActive, setCustomSizeActive] = useState(false);
+
+
+  useEffect(() => {
+    localStorage.setItem("tableHeaders", JSON.stringify(headers));
+    localStorage.setItem("tableRows", JSON.stringify(originalRows));
+  }, [headers, originalRows]);
+
+
+  const handleHeaderChange = (index, value) => {
+    const updatedHeaders = [...headers];
+    updatedHeaders[index] = value;
+    setHeaders(updatedHeaders);
+  };
+
+
+  const handleRemoveHeader = (index) => {
+    const shouldDelete = window.confirm("Are you sure you want to delete this column?");
+    if (shouldDelete) {
+      const updatedHeaders = [...headers];
+      updatedHeaders.splice(index, 1);
+      setHeaders(updatedHeaders);
+      const updatedOriginalRows = originalRows.map(row => {
+        const newRow = [...row];
+        newRow.splice(index, 1);
+        return newRow;
+      });
+      setOriginalRows(updatedOriginalRows);
+    }
+  };
+
+
+  const handleRemoveRow = (index) => {
+    const shouldDelete = window.confirm("Are you sure you want to delete this row?");
+    if (shouldDelete) {
+      const updatedOriginalRows = [...originalRows];
+      updatedOriginalRows.splice(index, 1);
+      setOriginalRows(updatedOriginalRows);
+    }
+  };
+
+
+  const handleAddRow = () => {
+    const newRow = new Array(headers.length).fill("");
+    const updatedOriginalRows = [...originalRows, newRow];
+    setOriginalRows(updatedOriginalRows);
+  };
+
+
+  const handleAddColumn = () => {
+    const newHeaders = [...headers, Column ${headers.length + 1}];
+    const updatedOriginalRows = originalRows.map(row => [...row, ""]);
+    setHeaders(newHeaders);
+    setOriginalRows(updatedOriginalRows);
+  };
+
+
+  const duplicateRow = (index) => {
+    const newRow = [...originalRows[index]];
+    const updatedOriginalRows = [...originalRows];
+    updatedOriginalRows.splice(index + 1, 0, newRow);
+    setOriginalRows(updatedOriginalRows);
+  };
+
+
+  const toggleEditMode = (index) => {
+    const updatedEditMode = [...editMode];
+    updatedEditMode[index] = !updatedEditMode[index];
+    setEditMode(updatedEditMode);
+  };
+
+
+  const toggleTitleEditMode = () => {
+    setEditTitleMode(!editTitleMode);
+  };
+
+
+  const handlePageChange = (page) => {
+    setCurrentPage(page);
+  };
+
+
+  const handleCustomSizeChange = (e, type) => {
+    const value = e.target.value;
+    if (isNaN(value) || parseInt(value) < 0) return;
+    setGeneratorSize({ ...generatorSize, [type]: value });
+    setSelectedStandardSize("");
+  };
+
+
+  const handleStandardSizeSelect = (size) => {
+    setGeneratorSize({ width: standardSizes[size].width.toString(), height: standardSizes[size].height.toString() });
+    setSelectedStandardSize(size);
+    setCustomSizeActive(false);
+  };
+
+
+  const handleLandscapeToggle = () => {
+    const updatedLandscape = !landscape;
+    const { width, height } = generatorSize;
+    if (updatedLandscape) {
+      setGeneratorSize({
+        width: Math.max(parseInt(width), parseInt(height)).toString(),
+        height: Math.min(parseInt(width), parseInt(height)).toString()
+      });
+    } else {
+      setGeneratorSize({
+        width: Math.min(parseInt(width), parseInt(height)).toString(),
+        height: Math.max(parseInt(width), parseInt(height)).toString()
+      });
+    }
+    setLandscape(updatedLandscape);
+  };
+
+
+  const handlePrint = () => {
+    window.print();
+  };
+
+
+  const handleStandardSizeChange = (e) => {
+    const value = e.target.value;
+    if (value in standardSizes) {
+      setGeneratorSize({
+        width: standardSizes[value].width.toString(),
+        height: standardSizes[value].height.toString()
+      });
+      setSelectedStandardSize(value);
+      setCustomSizeActive(false);
+    } else {
+      setGeneratorSize({ ...generatorSize, [e.target.name]: e.target.value });
+      setSelectedStandardSize("");
+      setCustomSizeActive(true);
+    }
+  };
+
+
+  return (
+    <div>
+      <div className="menu">
+        <button onClick={() => handlePageChange("Table")} className={menu-btn ${currentPage === "Table" ? "active" : ""}}>Table</button>
+        <button onClick={() => handlePageChange("Generator")} className={menu-btn ${currentPage === "Generator" ? "active" : ""}}>Generator</button>
+      </div>
+      {currentPage === "Table" && (
+        <table className="table">
+          <thead>
+            <tr>
+              <th>
+                <button onClick={handleAddColumn} className="btn add-column">+</button>
+                <button onClick={toggleTitleEditMode} className="btn add-column">{editTitleMode ? 'Save' : 'Edit'}</button>
+              </th>
+              {headers.map((header, index) => (
+                <th key={index}>
+                  <div className="header-content">
+                    <input 
+                      type="text" 
+                      value={header} 
+                      onChange={(e) => handleHeaderChange(index, e.target.value)} 
+                      onBlur={() => localStorage.setItem("tableHeaders", JSON.stringify(headers))}
+                      readOnly={!editTitleMode}
+                    />
+                    {index !== 0 && (
+                      <button onClick={() => handleRemoveHeader(index)} className="btn remove">-</button>
+                    )}
+                  </div>
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {originalRows.map((row, rowIndex) => (
+              <tr key={rowIndex}>
+                <td>
+                  <button onClick={() => duplicateRow(rowIndex)} className="btn add-column">+</button>
+                  <button onClick={() => toggleEditMode(rowIndex)} className="btn add-column">{editMode[rowIndex] ? 'Save' : 'Edit'}</button>
+                  <button onClick={() => handleRemoveRow(rowIndex)} className="btn remove">-</button>
+                </td>
+                {row.map((data, colIndex) => (
+                  <td key={colIndex}>
+                    <input 
+                      type="text" 
+                      value={data} 
+                      onChange={(e) => {
+                        const updatedOriginalRows = [...originalRows];
+                        updatedOriginalRows[rowIndex][colIndex] = e.target.value;
+                        setOriginalRows(updatedOriginalRows);
+                      }}
+                      readOnly={!editMode[rowIndex]}
+                    />
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+      {currentPage === "Generator" && (
+        <div>
+          <div className="generator-size">
+            <div>
+              <label>Width:</label>
+              <input
+                type="number"
+                value={generatorSize.width}
+                onChange={(e) => handleCustomSizeChange(e, "width")}
+              />
+            </div>
+            <div>
+              <label>Height:</label>
+              <input
+                type="number"
+                value={generatorSize.height}
+                onChange={(e) => handleCustomSizeChange(e, "height")}
+              />
+            </div>
+            <div>
+              <label>Templates:</label>
+
+
+              {Object.keys(standardSizes).map((size, index) => (
+                <div key={index}>
+                  <input 
+                    type="radio" 
+                    name="standardSize" 
+                    checked={size === selectedStandardSize} 
+                    onChange={() => handleStandardSizeSelect(size)} 
+                    disabled={customSizeActive}
+                  />
+                  <span>{size}</span>
+                </div>
+              ))}
+              <div>
+                <input 
+                  type="checkbox" 
+                  checked={landscape} 
+                  onChange={handleLandscapeToggle} 
+                />
+                <span>Landscape</span>
+              </div>
+            </div>
+          </div>
+          <div className="generator-table-container" style={{ width: ${generatorSize.width}px, height: ${generatorSize.height}px }}>
+            <GeneratorPage headers={headers} originalRows={originalRows} />
+            <button onClick={handlePrint} className="btn print-btn">Print</button>
+          </div>
+        </div>
+      )}
+      {currentPage === "Table" && <button onClick={handleAddRow} className="btn add-row">Add Row</button>}
+    </div>
+  );
+};
+
+
+const GeneratorPage = ({ headers, originalRows }) => {
+  const [selectedColumns, setSelectedColumns] = useState(Array.from({ length: headers.length }, () => true));
+
+
+  const handleToggleColumn = (index) => {
+    setSelectedColumns((prevSelected) => {
+      const newSelected = [...prevSelected];
+      newSelected[index] = !prevSelected[index];
+      return newSelected;
+    });
+  };
+
+
+  return (
+    <div>
+      <h2>Generator Table</h2>
+      <FilterTable headers={headers} selectedColumns={selectedColumns} handleToggleColumn={handleToggleColumn} />
+      <GeneratorTable headers={headers} originalRows={originalRows} selectedColumns={selectedColumns} />
+    </div>
+  );
+};
+
+
+const FilterTable = ({ headers, selectedColumns, handleToggleColumn }) => {
+  return (
+    <table className="filter-table">
+      <thead>
+        <tr>
+          <th>Column</th>
+          <th>Include</th>
+        </tr>
+      </thead>
+      <tbody>
+        {headers.map((header, index) => (
+          <tr key={index}>
+            <td>{header}</td>
+            <td>
+              <input
+                type="checkbox"
+                checked={selectedColumns[index]}
+                onChange={() => handleToggleColumn(index)}
+              />
+            </td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+};
+
+
+const GeneratorTable = ({ headers, originalRows, selectedColumns }) => {
+  return (
+    <table className="table">
+      <thead>
+        <tr>
+          {headers.map((header, index) => (
+            selectedColumns[index] && <th key={index}>{header}</th>
+          ))}
+        </tr>
+      </thead>
+      <tbody>
+        {originalRows.map((row, rowIndex) => (
+          <tr key={rowIndex}>
+            {row.map((data, colIndex) => (
+              selectedColumns[colIndex] && <td key={colIndex}>{data}</td>
+            ))}
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+};
+
+
+ReactDOM.render(<DynamicTable />, document.getElementById("root"));
+
+
+
+
+Make it so that the Print button only prints the full table within the Generator table container
+
+
+You said:
+change it so that the Print button is above the GeneratorTable, and when clicking the print button, it only prints the GeneratorTable content
+
+
+You said:
+Move the Filter-Table outside and above the GeneratorTable container
+
+
+You said:
+This is my new code:
+import React, { useState, useEffect } from "https://esm.sh/react";
+import ReactDOM from "https://esm.sh/react-dom";
+
+
+const DynamicTable = () => {
+  const [headers, setHeaders] = useState(["Name", "Size", "Scent", "Price", "SKU", "Category 1" ,"Category 2"]);
+  const [originalRows, setOriginalRows] = useState([
+    ["Green Pepper Hand Wash 250ml", "250ml", "Green Pepper", "199", "166058", "Hand Wash", "Body"],
+    ["Oyster Fresh Hand Wash 250ml", "250ml", "Oyster Fresh", "199", "166058", "Hand Wash", "Body"],
+    ["Night Lavender Hand Wash 250ml", "250ml", "Night Lavender", "199", "166058", "Hand Wash", "Body"],
+    ["Red Musk Conditioner 180ml", "180ml", "Red Musk", "299", "166058", "Conditioner", "Hair"],
+    ["Vanilla Sky Shampoo 180ml", "180ml", "Vanilla Sky", "299", "166058", "Shampoo", "Hair"],
+    ["Spring Bloom Hand Cream 250ml", "300ml", "Spring Bloom", "349", "166058", "Hand Cream", "Body"],
+  ]);
+  const [editMode, setEditMode] = useState([]);
+  const [editTitleMode, setEditTitleMode] = useState(false);
+  const [currentPage, setCurrentPage] = useState("Table");
+  const [generatorSize, setGeneratorSize] = useState({ width: "", height: "" });
+  const [standardSizes, setStandardSizes] = useState({
+    A4: { width: 2480, height: 3508 },
+    "16:9": { width: 1920, height: 1080 },
+    "Wholesale Catalog": { width: 816, height: 1054 },
+  });
+  const [selectedStandardSize, setSelectedStandardSize] = useState("");
+  const [landscape, setLandscape] = useState(false);
+  const [customSizeActive, setCustomSizeActive] = useState(false);
+  const [selectedColumns, setSelectedColumns] = useState(Array.from({ length: headers.length }, () => true));
+
+
+  useEffect(() => {
+    localStorage.setItem("tableHeaders", JSON.stringify(headers));
+    localStorage.setItem("tableRows", JSON.stringify(originalRows));
+  }, [headers, originalRows]);
+
+
+  const handleHeaderChange = (index, value) => {
+    const updatedHeaders = [...headers];
+    updatedHeaders[index] = value;
+    setHeaders(updatedHeaders);
+  };
+
+
+  const handleRemoveHeader = (index) => {
+    const shouldDelete = window.confirm("Are you sure you want to delete this column?");
+    if (shouldDelete) {
+      const updatedHeaders = [...headers];
+      updatedHeaders.splice(index, 1);
+      setHeaders(updatedHeaders);
+      const updatedOriginalRows = originalRows.map(row => {
+        const newRow = [...row];
+        newRow.splice(index, 1);
+        return newRow;
+      });
+      setOriginalRows(updatedOriginalRows);
+    }
+  };
+
+
+  const handleRemoveRow = (index) => {
+    const shouldDelete = window.confirm("Are you sure you want to delete this row?");
+    if (shouldDelete) {
+      const updatedOriginalRows = [...originalRows];
+      updatedOriginalRows.splice(index, 1);
+      setOriginalRows(updatedOriginalRows);
+    }
+  };
+
+
+  const handleAddRow = () => {
+    const newRow = new Array(headers.length).fill("");
+    const updatedOriginalRows = [...originalRows, newRow];
+    setOriginalRows(updatedOriginalRows);
+  };
+
+
+  const handleAddColumn = () => {
+    const newHeaders = [...headers, Column ${headers.length + 1}];
+    const updatedOriginalRows = originalRows.map(row => [...row, ""]);
+    setHeaders(newHeaders);
+    setOriginalRows(updatedOriginalRows);
+    setSelectedColumns([...selectedColumns, true]);
+  };
+
+
+  const duplicateRow = (index) => {
+    const newRow = [...originalRows[index]];
+    const updatedOriginalRows = [...originalRows];
+    updatedOriginalRows.splice(index + 1, 0, newRow);
+    setOriginalRows(updatedOriginalRows);
+  };
+
+
+  const toggleEditMode = (index) => {
+    const updatedEditMode = [...editMode];
+    updatedEditMode[index] = !updatedEditMode[index];
+    setEditMode(updatedEditMode);
+  };
+
+
+  const toggleTitleEditMode = () => {
+    setEditTitleMode(!editTitleMode);
+  };
+
+
+  const handlePageChange = (page) => {
+    setCurrentPage(page);
+  };
+
+
+  const handleCustomSizeChange = (e, type) => {
+    const value = e.target.value;
+    if (isNaN(value) || parseInt(value) < 0) return;
+    setGeneratorSize({ ...generatorSize, [type]: value });
+    setSelectedStandardSize("");
+  };
+
+
+  const handleStandardSizeSelect = (size) => {
+    setGeneratorSize({ width: standardSizes[size].width.toString(), height: standardSizes[size].height.toString() });
+    setSelectedStandardSize(size);
+    setCustomSizeActive(false);
+  };
+
+
+  const handleLandscapeToggle = () => {
+    const updatedLandscape = !landscape;
+    const { width, height } = generatorSize;
+    if (updatedLandscape) {
+      setGeneratorSize({
+        width: Math.max(parseInt(width), parseInt(height)).toString(),
+        height: Math.min(parseInt(width), parseInt(height)).toString()
+      });
+    } else {
+      setGeneratorSize({
+        width: Math.min(parseInt(width), parseInt(height)).toString(),
+        height: Math.max(parseInt(width), parseInt(height)).toString()
+      });
+    }
+    setLandscape(updatedLandscape);
+  };
+
+
+  const handlePrint = () => {
+    const printableArea = document.getElementById("generator-table-container");
+    const printWindow = window.open("", "_blank");
+    printWindow.document.write(
+      <html>
+        <head>
+          <title>Print</title>
+          <style>
+            @media print {
+              body * {
+                visibility: hidden;
+              }
+              #generator-table-container, #generator-table-container * {
+                visibility: visible;
+              }
+              #generator-table-container {
+                position: absolute;
+                left: 0;
+                top: 0;
+                width: 100%;
+                height: 100%;
+              }
+            }
+          </style>
+        </head>
+        <body>
+          ${printableArea.innerHTML}
+        </body>
+      </html>
+    );
+    printWindow.document.close();
+    printWindow.print();
+  };
+
+
+  const handleStandardSizeChange = (e) => {
+    const value = e.target.value;
+    if (value in standardSizes) {
+      setGeneratorSize({
+        width: standardSizes[value].width.toString(),
+        height: standardSizes[value].height.toString()
+      });
+      setSelectedStandardSize(value);
+      setCustomSizeActive(false);
+    } else {
+      setGeneratorSize({ ...generatorSize, [e.target.name]: e.target.value });
+      setSelectedStandardSize("");
+      setCustomSizeActive(true);
+    }
+  };
+
+
+  const handleToggleColumn = (index) => {
+    setSelectedColumns((prevSelected) => {
+      const newSelected = [...prevSelected];
+      newSelected[index] = !prevSelected[index];
+      return newSelected;
+    });
+  };
+
+
+  return (
+    <div>
+      <div className="menu">
+        <button onClick={() => handlePageChange("Table")} className={menu-btn ${currentPage === "Table" ? "active" : ""}}>Table</button>
+        <button onClick={() => handlePageChange("Generator")} className={menu-btn ${currentPage === "Generator" ? "active" : ""}}>Generator</button>
+      </div>
+      {currentPage === "Table" && (
+        <table className="table">
+          <thead>
+            <tr>
+              <th>
+                <button onClick={handleAddColumn} className="btn add-column">+</button>
+                <button onClick={toggleTitleEditMode} className="btn add-column">{editTitleMode ? 'Save' : 'Edit'}</button>
+              </th>
+              {headers.map((header, index) => (
+                <th key={index}>
+                  <div className="header-content">
+                    <input 
+                      type="text" 
+                      value={header} 
+                      onChange={(e) => handleHeaderChange(index, e.target.value)} 
+                      onBlur={() => localStorage.setItem("tableHeaders", JSON.stringify(headers))}
+                      readOnly={!editTitleMode}
+                    />
+                    {index !== 0 && (
+                      <button onClick={() => handleRemoveHeader(index)} className="btn remove">-</button>
+                    )}
+                  </div>
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {originalRows.map((row, rowIndex) => (
+              <tr key={rowIndex}>
+                <td>
+                  <button onClick={() => duplicateRow(rowIndex)} className="btn add-column">+</button>
+                  <button onClick={() => toggleEditMode(rowIndex)} className="btn add-column">{editMode[rowIndex] ? 'Save' : 'Edit'}</button>
+                  <button onClick={() => handleRemoveRow(rowIndex)} className="btn remove">-</button>
+                </td>
+                {row.map((data, colIndex) => (
+                  <td key={colIndex}>
+                    <input 
+                      type="text" 
+                      value={data} 
+                      onChange={(e) => {
+                        const updatedOriginalRows = [...originalRows];
+                        updatedOriginalRows[rowIndex][colIndex] = e.target.value;
+                        setOriginalRows(updatedOriginalRows);
+                      }}
+                      readOnly={!editMode[rowIndex]}
+                    />
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+      {currentPage === "Generator" && (
+        <div>
+          <div className="generator-size">
+            <div>
+              <label>Width:</label>
+              <input
+                type="number"
+                value={generatorSize.width}
+                onChange={(e) => handleCustomSizeChange(e, "width")}
+              />
+            </div>
+            <div>
+              <label>Height:</label>
+              <input
+                type="number"
+                value={generatorSize.height}
+                onChange={(e) => handleCustomSizeChange(e, "height")}
+              />
+            </div>
+            <div>
+              <label>Templates:</label>
+              <input 
+                type="text"
+                value={selectedStandardSize}
+                onChange={handleStandardSizeChange}
+                disabled={customSizeActive}
+              />
+              {Object.keys(standardSizes).map((size, index) => (
+                <div key={index}>
+                  <input 
+                    type="radio" 
+                    name="standardSize" 
+                    checked={size === selectedStandardSize} 
+                    onChange={() => handleStandardSizeSelect(size)} 
+                    disabled={customSizeActive}
+                  />
+                  <span>{size}</span>
+                </div>
+              ))}
+              <div>
+                <input 
+                  type="checkbox" 
+                  checked={landscape} 
+                  onChange={handleLandscapeToggle} 
+                />
+                <span>Landscape</span>
+              </div>
+            </div>
+          </div>
+          <div className="filter-table">
+            <h2>Filter Table</h2>
+            <table>
+              <thead>
+                <tr>
+                  <th>Column</th>
+                  <th>Include</th>
+                </tr>
+              </thead>
+              <tbody>
+                {headers.map((header, index) => (
+                  <tr key={index}>
+                    <td>{header}</td>
+                    <td>
+                      <input
+                        type="checkbox"
+                        checked={selectedColumns[index]}
+                        onChange={() => handleToggleColumn(index)}
+                      />
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <div id="generator-table-container" className="generator-table-container" style={{ width: ${generatorSize.width}px, height: ${generatorSize.height}px }}>
+            <GeneratorPage headers={headers} originalRows={originalRows} selectedColumns={selectedColumns} />
+          </div>
+          <button onClick={handlePrint} className="btn print-btn">Print</button>
+        </div>
+      )}
+      {currentPage === "Table" && <button onClick={handleAddRow} className="btn add-row">Add Row</button>}
+    </div>
+  );
+};
+   <h2>Preview</h2>
+const GeneratorPage = ({ headers, originalRows, selectedColumns }) => {
+  return (
+    <div>
+   
+      <GeneratorTable headers={headers} originalRows={originalRows} selectedColumns={selectedColumns} />
+    </div>
+  );
+};
+
+
+const GeneratorTable = ({ headers, originalRows, selectedColumns }) => {
+  return (
+    <table className="table">
+      <thead>
+        <tr>
+          {headers.map((header, index) => (
+            selectedColumns[index] && <th key={index}>{header}</th>
+          ))}
+        </tr>
+      </thead>
+      <tbody>
+        {originalRows.map((row, rowIndex) => (
+          <tr key={rowIndex}>
+            {row.map((data, colIndex) => (
+              selectedColumns[colIndex] && <td key={colIndex}>{data}</td>
+            ))}
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+};
+
+
+ReactDOM.render(<DynamicTable />, document.getElementById("root"));
+
+
+
+
+Place the GeneratorTable inside a typical Document / presentation editor on a blank page, that resembles the layout of a Google Slides page, the document size should be equivalent to Input values
+
+
+You said:
+In the filter table, add  a new filter table with tickboxes that contains only the unique values from the Category 1 column, when a unique value is ticked, only include rows that matches that filter value in the Generator table
+
+
+You said:
+change the Print button into a Save PDF button, that saves a PDF with the Generator table inside it, the PDF should match the Input values in size
+
+
+You said:
+Can you put the GeneratorTable inside a document editor, similar to how it looks to write a word document, containing the actual document and a grey background around it. The document should include the Generator Table and the document size should match the Input values
+
+
+You said:
+exchange the Generator Table for a complete new table, that reflects the columns and rows that matches the activated tickboxes in the FilterTable, and picks the values from the original Dynamic Table
+
+
+You said:
+change it so that the Document Container only contains the filtered Generator Table values
+
+
+You said:
+Below the Generator Table, add a Document Editor space with a grey div that stretches across the window
+
+
+You said:
+inside the grey document editor space, add a white working area in the proportions of an typical A4 document.  Inside this white working area I should be able to write text and copy paste images into it, I should also be able to reflect a copy of the Generator table. I should be able to resize all of these objects
+
+
+You said:
+Place the Generator Table within the Contenteditable, and make the size of the table adjustable so that it fits within the contenteditable white space
+
+
+You said:
+Revert so that its only the another new version of the Generator Table that is placed within the white working area of the document editor
+
+
+You said:
+the whole Generator page becomes blank
+
+
+You said:
+Something is still making the whole Generator page blank, adjust it so that whatever makes the whole screen white, is contained to fixed reasonable measures and so that I can see the various components again
+
+
+You said:
+the page goes blank after switching from Table to Generator page. It seems to be something with html body code maybe, that makes the vertical size too short. Fix it so that the full page and all components are visible when switching to the Generator page
+
+
+You said:
+Lets go back to this code:
+import React, { useState, useEffect } from "https://esm.sh/react";
+import ReactDOM from "https://esm.sh/react-dom";
+
+
+const DynamicTable = () => {
+  const [headers, setHeaders] = useState(["Name", "Size", "Scent", "Price", "SKU", "Category 1", "Category 2"]);
+  const [originalRows, setOriginalRows] = useState([
+    ["Green Pepper Hand Wash 250ml", "250ml", "Green Pepper", "199", "166058", "Hand Wash", "Body"],
+    ["Oyster Fresh Hand Wash 250ml", "250ml", "Oyster Fresh", "199", "166058", "Hand Wash", "Body"],
+    ["Night Lavender Hand Wash 250ml", "250ml", "Night Lavender", "199", "166058", "Hand Wash", "Body"],
+    ["Red Musk Conditioner 180ml", "180ml", "Red Musk", "299", "166058", "Conditioner", "Hair"],
+    ["Vanilla Sky Shampoo 180ml", "180ml", "Vanilla Sky", "299", "166058", "Shampoo", "Hair"],
+    ["Spring Bloom Hand Cream 250ml", "300ml", "Spring Bloom", "349", "166058", "Hand Cream", "Body"],
+  ]);
+  const [editMode, setEditMode] = useState([]);
+  const [editTitleMode, setEditTitleMode] = useState(false);
+  const [currentPage, setCurrentPage] = useState("Table");
+  const [generatorSize, setGeneratorSize] = useState({ width: "", height: "" });
+  const [standardSizes, setStandardSizes] = useState({
+    A4: { width: 2480, height: 3508 },
+    "16:9": { width: 1920, height: 1080 },
+    "Wholesale Catalog": { width: 816, height: 1054 },
+  });
+  const [selectedStandardSize, setSelectedStandardSize] = useState("");
+  const [landscape, setLandscape] = useState(false);
+  const [customSizeActive, setCustomSizeActive] = useState(false);
+  const [selectedColumns, setSelectedColumns] = useState(Array.from({ length: headers.length }, () => true));
+  const [categoryFilters, setCategoryFilters] = useState([]);
+  const [documentContent, setDocumentContent] = useState("");
+  const [generatorTableSize, setGeneratorTableSize] = useState({ width: 200, height: 200 });
+  const [generatorTablePosition, setGeneratorTablePosition] = useState({ x: 100, y: 100 });
+  const [generatorTableVisible, setGeneratorTableVisible] = useState(true);
+
+
+  useEffect(() => {
+    localStorage.setItem("tableHeaders", JSON.stringify(headers));
+    localStorage.setItem("tableRows", JSON.stringify(originalRows));
+  }, [headers, originalRows]);
+
+
+  const handleHeaderChange = (index, value) => {
+    const updatedHeaders = [...headers];
+    updatedHeaders[index] = value;
+    setHeaders(updatedHeaders);
+  };
+
+
+  const handleRemoveHeader = (index) => {
+    const shouldDelete = window.confirm("Are you sure you want to delete this column?");
+    if (shouldDelete) {
+      const updatedHeaders = [...headers];
+      updatedHeaders.splice(index, 1);
+      setHeaders(updatedHeaders);
+      const updatedOriginalRows = originalRows.map(row => {
+        const newRow = [...row];
+        newRow.splice(index, 1);
+        return newRow;
+      });
+      setOriginalRows(updatedOriginalRows);
+    }
+  };
+
+
+  const handleRemoveRow = (index) => {
+    const shouldDelete = window.confirm("Are you sure you want to delete this row?");
+    if (shouldDelete) {
+      const updatedOriginalRows = [...originalRows];
+      updatedOriginalRows.splice(index, 1);
+      setOriginalRows(updatedOriginalRows);
+    }
+  };
+
+
+  const handleAddRow = () => {
+    const newRow = new Array(headers.length).fill("");
+    const updatedOriginalRows = [...originalRows, newRow];
+    setOriginalRows(updatedOriginalRows);
+  };
+
+
+  const handleAddColumn = () => {
+    const newHeaders = [...headers, Column ${headers.length + 1}];
+    const updatedOriginalRows = originalRows.map(row => [...row, ""]);
+    setHeaders(newHeaders);
+    setOriginalRows(updatedOriginalRows);
+    setSelectedColumns([...selectedColumns, true]);
+  };
+
+
+  const duplicateRow = (index) => {
+    const newRow = [...originalRows[index]];
+    const updatedOriginalRows = [...originalRows];
+    updatedOriginalRows.splice(index + 1, 0, newRow);
+    setOriginalRows(updatedOriginalRows);
+  };
+
+
+  const toggleEditMode = (index) => {
+    const updatedEditMode = [...editMode];
+    updatedEditMode[index] = !updatedEditMode[index];
+    setEditMode(updatedEditMode);
+  };
+
+
+  const toggleTitleEditMode = () => {
+    setEditTitleMode(!editTitleMode);
+  };
+
+
+  const handlePageChange = (page) => {
+    setCurrentPage(page);
+  };
+
+
+  const handleCustomSizeChange = (e, type) => {
+    const value = e.target.value;
+    if (isNaN(value) || parseInt(value) < 0) return;
+    setGeneratorSize({ ...generatorSize, [type]: value });
+    setSelectedStandardSize("");
+  };
+
+
+  const handleStandardSizeSelect = (size) => {
+    setGeneratorSize({ width: standardSizes[size].width.toString(), height: standardSizes[size].height.toString() });
+    setSelectedStandardSize(size);
+    setCustomSizeActive(false);
+  };
+
+
+  const handleLandscapeToggle = () => {
+    const updatedLandscape = !landscape;
+    const { width, height } = generatorSize;
+    if (updatedLandscape) {
+      setGeneratorSize({
+        width: Math.max(parseInt(width), parseInt(height)).toString(),
+        height: Math.min(parseInt(width), parseInt(height)).toString()
+      });
+    } else {
+      setGeneratorSize({
+        width: Math.min(parseInt(width), parseInt(height)).toString(),
+        height: Math.max(parseInt(width), parseInt(height)).toString()
+      });
+    }
+    setLandscape(updatedLandscape);
+  };
+
+
+  const handleSavePDF = () => {
+    const element = document.getElementById("document-container");
+    html2pdf().from(element).save();
+  };
+
+
+  const handleStandardSizeChange = (e) => {
+    const value = e.target.value;
+    if (value in standardSizes) {
+      setGeneratorSize({
+        width: standardSizes[value].width.toString(),
+        height: standardSizes[value].height.toString()
+      });
+      setSelectedStandardSize(value);
+      setCustomSizeActive(false);
+    } else {
+      setGeneratorSize({ ...generatorSize, [e.target.name]: e.target.value });
+      setSelectedStandardSize("");
+      setCustomSizeActive(true);
+    }
+  };
+
+
+  const handleToggleColumn = (index) => {
+    setSelectedColumns((prevSelected) => {
+      const newSelected = [...prevSelected];
+      newSelected[index] = !prevSelected[index];
+      return newSelected;
+    });
+  };
+
+
+  const handleCategoryFilterChange = (category) => {
+    if (categoryFilters.includes(category)) {
+      setCategoryFilters(categoryFilters.filter((cat) => cat !== category));
+    } else {
+      setCategoryFilters([...categoryFilters, category]);
+    }
+  };
+
+
+  const handleGeneratorTableResize = (width, height) => {
+    setGeneratorTableSize({ width, height });
+  };
+
+
+  const handleGeneratorTableDrag = (e, ui) => {
+    const { x, y } = generatorTablePosition;
+    setGeneratorTablePosition({ x: x + ui.deltaX, y: y + ui.deltaY });
+  };
+
+
+  return (
+    <div>
+      <div className="menu">
+        <button onClick={() => handlePageChange("Table")} className={menu-btn ${currentPage === "Table" ? "active" : ""}}>Table</button>
+        <button onClick={() => handlePageChange("Generator")} className={menu-btn ${currentPage === "Generator" ? "active" : ""}}>Generator</button>
+      </div>
+      {currentPage === "Table" && (
+        <table className="table">
+          <thead>
+            <tr>
+              <th>
+                <button onClick={handleAddColumn} className="btn add-column">+</button>
+                <button onClick={toggleTitleEditMode} className="btn add-column">{editTitleMode ? 'Save' : 'Edit'}</button>
+              </th>
+              {headers.map((header, index) => (
+                <th key={index}>
+                  <div className="header-content">
+                    <input
+                      type="text"
+                      value={header}
+                      onChange={(e) => handleHeaderChange(index, e.target.value)}
+                      onBlur={() => localStorage.setItem("tableHeaders", JSON.stringify(headers))}
+                      readOnly={!editTitleMode}
+                    />
+                    {index !== 0 && (
+                      <button onClick={() => handleRemoveHeader(index)} className="btn remove">-</button>
+                    )}
+                  </div>
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {originalRows.map((row, rowIndex) => (
+              <tr key={rowIndex}>
+                <td>
+                  <button onClick={() => duplicateRow(rowIndex)} className="btn add-column">+</button>
+                  <button onClick={() => toggleEditMode(rowIndex)} className="btn add-column">{editMode[rowIndex] ? 'Save' : 'Edit'}</button>
+                  <button onClick={() => handleRemoveRow(rowIndex)} className="btn remove">-</button>
+                </td>
+                {row.map((data, colIndex) => (
+                  <td key={colIndex}>
+                    <input
+                      type="text"
+                      value={data}
+                      onChange={(e) => {
+                        const updatedOriginalRows = [...originalRows];
+                        updatedOriginalRows[rowIndex][colIndex] = e.target.value;
+                        setOriginalRows(updatedOriginalRows);
+                      }}
+                      readOnly={!editMode[rowIndex]}
+                    />
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+      {currentPage === "Generator" && (
+        <div>
+          <div className="generator-size">
+            <div>
+              <label>Width:</label>
+              <input
+                type="number"
+                value={generatorSize.width}
+                onChange={(e) => handleCustomSizeChange(e, "width")}
+              />
+            </div>
+            <div>
+              <label>Height:</label>
+              <input
+                type="number"
+                value={generatorSize.height}
+                onChange={(e) => handleCustomSizeChange(e, "height")}
+              />
+            </div>
+            <div>
+              <label>Templates:</label>
+              <input
+                type="text"
+                value={selectedStandardSize}
+                onChange={handleStandardSizeChange}
+                disabled={customSizeActive}
+              />
+              {Object.keys(standardSizes).map((size, index) => (
+                <div key={index}>
+                  <input
+                    type="radio"
+                    name="standardSize"
+                    checked={size === selectedStandardSize}
+                    onChange={() => handleStandardSizeSelect(size)}
+                    disabled={customSizeActive}
+                  />
+                  <span>{size}</span>
+                </div>
+              ))}
+              <div>
+                <input
+                  type="checkbox"
+                  checked={landscape}
+                  onChange={handleLandscapeToggle}
+                />
+                <span>Landscape</span>
+              </div>
+            </div>
+          </div>
+          <div className="filter-table">
+            <h2>Filter Table</h2>
+            <table>
+              <thead>
+                <tr>
+                  <th>Column</th>
+                  <th>Include</th>
+                </tr>
+              </thead>
+              <tbody>
+                {headers.map((header, index) => (
+                  <tr key={index}>
+                    <td>{header}</td>
+                    <td>
+                      <input
+                        type="checkbox"
+                        checked={selectedColumns[index]}
+                        onChange={() => handleToggleColumn(index)}
+                      />
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <div className="category-filter">
+            <h2>Category Filter</h2>
+            <table>
+              <thead>
+                <tr>
+                  <th>Category</th>
+                  <th>Filter</th>
+                </tr>
+              </thead>
+              <tbody>
+                {Array.from(new Set(originalRows.map(row => row[5]))).map((category, index) => (
+                  <tr key={index}>
+                    <td>{category}</td>
+                    <td>
+                      <input
+                        type="checkbox"
+                        checked={categoryFilters.includes(category)}
+                        onChange={() => handleCategoryFilterChange(category)}
+                      />
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <div id="document-container" className="document-container" style={{ width: ${generatorSize.width}px, height: ${generatorSize.height}px, position: "relative" }}>
+            <div className="generator-table-container" style={{ position: "absolute", left: ${generatorTablePosition.x}px, top: ${generatorTablePosition.y}px, width: ${generatorTableSize.width}px, height: ${generatorTableSize.height}px, background: "#fff", padding: "10px", border: "1px solid #ddd", resize: "both", overflow: "auto" }}>
+              {generatorTableVisible && <FilteredTable headers={headers} originalRows={originalRows} selectedColumns={selectedColumns} categoryFilters={categoryFilters} />}
+            </div>
+            <div className="document-editor-space" style={{ width: "100%", height: "100%", background: "#f2f2f2", position: "absolute", top: 0, left: 0 }}>
+              <div contentEditable="true" style={{ width: "210mm", height: "297mm", margin: "0 auto", backgroundColor: "#fff", border: "1px solid #ddd", overflow: "auto" }}></div>
+            </div>
+          </div>
+        </div>
+      )}
+      {currentPage === "Table" && <button onClick={handleAddRow} className="btn add-row">Add Row</button>}
+      <button onClick={handleSavePDF} className="btn save-pdf-btn">Save PDF</button>
+    </div>
+  );
+};
+
+
+const FilteredTable = ({ headers, originalRows, selectedColumns, categoryFilters }) => {
+  const filteredRows = originalRows.filter(row => categoryFilters.includes(row[5]));
+  return (
+    <table className="table">
+      <thead>
+        <tr>
+          {headers.map((header, index) => (
+            selectedColumns[index] && <th key={index}>{header}</th>
+          ))}
+        </tr>
+      </thead>
+      <tbody>
+        {filteredRows.map((row, rowIndex) => (
+          <tr key={rowIndex}>
+            {row.map((data, colIndex) => (
+              selectedColumns[colIndex] && <td key={colIndex}>{data}</td>
+            ))}
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+};
+
+
+ReactDOM.render(<DynamicTable />, document.getElementById("root"));
+
+
+
+
+Make it so that it is the contenteditable that adjusts to the Input values, and not the document-container. the document-container should adjust to the size of the contenteditable but also with a margin of 50px to each side
+
+
+You said:
+remove the Div "document-editor-space" and  the contenteditable inside of it
+
+
+You said:
+make it so that the document-container does not adapt the Input values in size, it should only have 100% as width and height. it should be that the generator-table-container adapts the Input values size, and has a margin of 100px on each side to the document-container
+
+
+You said:
+make the id="document-container" always be larger than the class="generator-table-container" with a padding between them of 100px
+
+
+You said:
+this is my JS code below, but make it so that I can drag and drop columns to switch horizontal order of them, by click and holding each columns header row:
+
+
+
+
+JS CODE:
+import React, { useState, useEffect } from "https://esm.sh/react";
+import ReactDOM from "https://esm.sh/react-dom";
+
+
+const DynamicTable = () => {
+  const [headers, setHeaders] = useState([
+    { name: "Name", type: "text" },
+    { name: "Size", type: "text" },
+    { name: "Scent", type: "text" },
+    { name: "Price", type: "text" },
+    { name: "SKU", type: "text" },
+    { name: "Category 1", type: "text" },
+    { name: "Category 2", type: "text" },
+    { name: "Product1", type: "image" }
+  ]);
+
+
+  const [originalRows, setOriginalRows] = useState([
+    ["Green Pepper Hand Wash 250ml", "250ml", "Green Pepper", "199", "166058", "Body", "Hand Wash", "https://cdn.nordiskagalleriet.se/221ec0f8-009a-4b32-a910-64ec4bb822be?w=1280&q=80"],
+    ["Oyster Fresh Hand Wash 250ml", "250ml", "Oyster Fresh", "199", "166058", "Body", "Hand Wash", "https://cdn.nordiskagalleriet.se/aa76e40c-40b3-49ba-9c82-a28ea7499eac?w=1280&q=80"],
+    ["Night Lavender Hand Wash 250ml", "250ml", "Night Lavender", "199", "166058", "Body", "Hand Wash", "https://cdn.no-ga.com/ff5c5374-aede-4625-9e74-ff966ab7d730?w=1280&q=80"],
+    ["Red Musk Conditioner 180ml", "180ml", "Red Musk", "299", "166058", "Hair", "Conditioner", "https://cdn.no-ga.com/b06abafc-0d75-48f1-8888-4feb7aac2381?w=1280&q=80"],
+    ["Vanilla Sky Shampoo 180ml", "180ml", "Vanilla Sky", "299", "166058", "Hair", "Shampoo", "https://cdn.nordiskagalleriet.no/0c52004e-d879-450c-8eda-a4d80e553c72?w=1280&q=80"],
+    ["Spring Bloom Hand Cream 250ml", "300ml", "Spring Bloom", "349", "166058", "Body", "Hand Cream", "https://cdn.nordiskagalleriet.se/c774571d-fd7c-4fd3-bea8-69aedaffa970?w=1280&q=80"],
+  ]);
+
+
+  const [editMode, setEditMode] = useState([]);
+  const [editTitleMode, setEditTitleMode] = useState(false);
+  const [currentPage, setCurrentPage] = useState("Table");
+  const [generatorSize, setGeneratorSize] = useState({ width: "794px", height: "1123px" }); // Default A4 size
+  const [standardSizes, setStandardSizes] = useState({
+    A4: { width: 794, height: 1123 },
+    "Wholesale Catalog": { width: 816, height: 1054 },
+  });
+  const [selectedStandardSize, setSelectedStandardSize] = useState("");
+  const [landscape, setLandscape] = useState(false);
+  const [customSizeActive, setCustomSizeActive] = useState(false);
+  const [selectedColumns, setSelectedColumns] = useState(Array.from({ length: headers.length }, () => true));
+  const [categoryFilters, setCategoryFilters] = useState([]);
+  const [generatorTablePosition, setGeneratorTablePosition] = useState({ x: 50, y: 50 });
+  const [generatorTableVisible, setGeneratorTableVisible] = useState(true);
+
+
+  useEffect(() => {
+    localStorage.setItem("tableHeaders", JSON.stringify(headers));
+    localStorage.setItem("tableRows", JSON.stringify(originalRows));
+  }, [headers, originalRows]);
+
+
+  const handleHeaderChange = (index, value) => {
+    const updatedHeaders = [...headers];
+    updatedHeaders[index].name = value;
+    setHeaders(updatedHeaders);
+  };
+
+
+  const handleHeaderTypeChange = (index, type) => {
+    const updatedHeaders = [...headers];
+    updatedHeaders[index].type = type;
+    setHeaders(updatedHeaders);
+  };
+
+
+  const handleRemoveHeader = (index) => {
+    const shouldDelete = window.confirm("Are you sure you want to delete this column?");
+    if (shouldDelete) {
+      const updatedHeaders = [...headers];
+      updatedHeaders.splice(index, 1);
+      setHeaders(updatedHeaders);
+      const updatedOriginalRows = originalRows.map(row => {
+        const newRow = [...row];
+        newRow.splice(index, 1);
+        return newRow;
+      });
+      setOriginalRows(updatedOriginalRows);
+    }
+  };
+
+
+  const handleRemoveRow = (index) => {
+    const shouldDelete = window.confirm("Are you sure you want to delete this row?");
+    if (shouldDelete) {
+      const updatedOriginalRows = [...originalRows];
+      updatedOriginalRows.splice(index, 1);
+      setOriginalRows(updatedOriginalRows);
+    }
+  };
+
+
+  const handleAddRow = () => {
+    const newRow = new Array(headers.length).fill("");
+    const updatedOriginalRows = [...originalRows, newRow];
+    setOriginalRows(updatedOriginalRows);
+  };
+
+
+  const handleAddColumn = () => {
+    const newHeaders = [...headers, { name: Column ${headers.length + 1}, type: "text" }];
+    const updatedOriginalRows = originalRows.map(row => [...row, ""]);
+    setHeaders(newHeaders);
+    setOriginalRows(updatedOriginalRows);
+    setSelectedColumns([...selectedColumns, true]);
+  };
+
+
+  const duplicateRow = (index) => {
+    const newRow = [...originalRows[index]];
+    const updatedOriginalRows = [...originalRows];
+    updatedOriginalRows.splice(index + 1, 0, newRow);
+    setOriginalRows(updatedOriginalRows);
+  };
+
+
+  const toggleEditMode = (index) => {
+    const updatedEditMode = [...editMode];
+    updatedEditMode[index] = !updatedEditMode[index];
+    setEditMode(updatedEditMode);
+  };
+
+
+  const toggleTitleEditMode = () => {
+    setEditTitleMode(!editTitleMode);
+  };
+
+
+  const handlePageChange = (page) => {
+    setCurrentPage(page);
+  };
+
+
+  const handleCustomSizeChange = (e, type) => {
+    const value = e.target.value;
+    if (isNaN(value) || parseInt(value) < 0) return;
+    setGeneratorSize({ ...generatorSize, [type]: ${value}px });
+    setSelectedStandardSize("");
+  };
+
+
+  const handleStandardSizeChange = (e) => {
+    const size = e.target.value;
+    if (standardSizes[size]) {
+      setGeneratorSize({ width: ${standardSizes[size].width}px, height: ${standardSizes[size].height}px });
+      setSelectedStandardSize(size);
+      setCustomSizeActive(false);
+    }
+  };
+
+
+  const handleStandardSizeSelect = (size) => {
+    setGeneratorSize({ width: ${standardSizes[size].width}px, height: ${standardSizes[size].height}px });
+    setSelectedStandardSize(size);
+    setCustomSizeActive(false);
+  };
+
+
+  const handleLandscapeToggle = () => {
+    const updatedLandscape = !landscape;
+    const { width, height } = generatorSize;
+    if (updatedLandscape) {
+      setGeneratorSize({
+        width: height,
+        height: width
+      });
+    } else {
+      setGeneratorSize({
+        width: width,
+        height: height
+      });
+    }
+    setLandscape(updatedLandscape);
+  };
+
+
+  const handlePrintSelection = () => {
+    const container = document.getElementById("document-container");
+    if (!container) {
+      console.error("Container not found");
+      return;
+    }
+
+
+    const printWindow = window.open("", "_blank");
+    if (!printWindow) {
+      console.error("Failed to open print window");
+      return;
+    }
+
+
+    printWindow.document.write(
+      <!DOCTYPE html>
+      <html lang="en">
+      <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>Print</title>
+        <style>
+          body { margin: 0; font-family: Arial, sans-serif; }
+          .document-container {
+            width: ${generatorSize.width};
+            height: ${generatorSize.height};
+            position: relative;
+          }
+        </style>
+      </head>
+      <body>
+        <div class="document-container">${container.innerHTML}</div>
+      </body>
+      </html>
+    );
+    printWindow.document.close();
+
+
+    printWindow.onload = () => {
+      printWindow.focus();
+      printWindow.print();
+      printWindow.close();
+    };
+  };
+
+
+  const handleToggleColumn = (index) => {
+    setSelectedColumns(prevSelected => {
+      const newSelected = [...prevSelected];
+      newSelected[index] = !prevSelected[index];
+      return newSelected;
+    });
+  };
+
+
+  const handleCategoryFilterChange = (category) => {
+    if (categoryFilters.includes(category)) {
+      setCategoryFilters(categoryFilters.filter(cat => cat !== category));
+    } else {
+      setCategoryFilters([...categoryFilters, category]);
+    }
+  };
+
+
+  const handleSelectAllFilter = () => {
+    const allSelected = selectedColumns.every(Boolean);
+    setSelectedColumns(Array.from({ length: headers.length }, () => !allSelected));
+  };
+
+
+  const handleSelectAllCategory = () => {
+    const allCategories = Array.from(new Set(originalRows.map(row => row[5]))).filter(Boolean);
+    const allSelected = categoryFilters.length === allCategories.length;
+    if (allSelected) {
+      setCategoryFilters([]);
+    } else {
+      setCategoryFilters(allCategories);
+    }
+  };
+
+
+  return (
+    <div>
+      <div className="menu">
+        <button onClick={() => handlePageChange("Table")} className={menu-btn ${currentPage === "Table" ? "active" : ""}}>Table</button>
+        <button onClick={() => handlePageChange("Generator")} className={menu-btn ${currentPage === "Generator" ? "active" : ""}}>Generator</button>
+      </div>
+      {currentPage === "Table" && (
+        <table className="table">
+          <thead>
+            <tr>
+              <th>
+                <button onClick={handleAddColumn} className="btn add-column">+</button>
+                <button onClick={toggleTitleEditMode} className="btn add-column">{editTitleMode ? 'Save' : 'Edit'}</button>
+              </th>
+              {headers.map((header, index) => (
+                <th key={index}>
+                  <div className="header-content">
+                    <input
+                      type="text"
+                      value={header.name}
+                      onChange={(e) => handleHeaderChange(index, e.target.value)}
+                      onBlur={() => localStorage.setItem("tableHeaders", JSON.stringify(headers))}
+                      readOnly={!editTitleMode}
+                    />
+                    <select
+                      value={header.type}
+                      onChange={(e) => handleHeaderTypeChange(index, e.target.value)}
+                      disabled={!editTitleMode}
+                    >
+                      <option value="text">Text</option>
+                      <option value="image">Image</option>
+                    </select>
+                    {index !== 0 && (
+                      <button onClick={() => handleRemoveHeader(index)} className="btn remove">-</button>
+                    )}
+                  </div>
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {originalRows.map((row, rowIndex) => (
+              <tr key={rowIndex}>
+                <td>
+                  <button onClick={() => duplicateRow(rowIndex)} className="btn add-column">+</button>
+                  <button onClick={() => toggleEditMode(rowIndex)} className="btn add-column">{editMode[rowIndex] ? 'Save' : 'Edit'}</button>
+                  <button onClick={() => handleRemoveRow(rowIndex)} className="btn remove">-</button>
+                </td>
+                {row.map((data, colIndex) => (
+                  <td key={colIndex}>
+                    {headers[colIndex].type === "text" ? (
+                      <input
+                        type="text"
+                        value={data}
+                        onChange={(e) => {
+                          const updatedOriginalRows = [...originalRows];
+                          updatedOriginalRows[rowIndex][colIndex] = e.target.value;
+                          setOriginalRows(updatedOriginalRows);
+                        }}
+                        readOnly={!editMode[rowIndex]}
+                      />
+                    ) : (
+                      <div>
+                        <input
+                          type="file"
+                          accept="image/*"
+                          onChange={(e) => {
+                            const file = e.target.files[0];
+                            const reader = new FileReader();
+                            reader.onload = (event) => {
+                              const imageUrl = event.target.result;
+                              const updatedOriginalRows = [...originalRows];
+                              updatedOriginalRows[rowIndex][colIndex] = imageUrl;
+                              setOriginalRows(updatedOriginalRows);
+                            };
+                            reader.readAsDataURL(file);
+                          }}
+                          disabled={!editMode[rowIndex]}
+                        />
+                        <br />
+                        <input
+                          type="text"
+                          value={data}
+                          onChange={(e) => {
+                            const updatedOriginalRows = [...originalRows];
+                            updatedOriginalRows[rowIndex][colIndex] = e.target.value;
+                            setOriginalRows(updatedOriginalRows);
+                          }}
+                          placeholder="Image URL"
+                          disabled={!editMode[rowIndex]}
+                        />
+                        <br />
+                        {data && (
+                          <img
+                            src={data}
+                            alt="Preview"
+                            style={{ maxWidth: "100px", maxHeight: "100px" }}
+                          />
+                        )}
+                      </div>
+                    )}
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+
+
+{currentPage === "Generator" && (
+        <div className="generator-settings">
+          <div className="generator-size">
+            <div>
+              <label>Width:</label>
+              <input
+                type="number"
+                value={generatorSize.width.replace('px', '')}
+                onChange={(e) => handleCustomSizeChange(e, "width")}
+              />
+              <label>Height:</label>
+              <input
+                type="number"
+                value={generatorSize.height.replace('px', '')}
+                onChange={(e) => handleCustomSizeChange(e, "height")}
+ /><br />
+            <label>Templates:</label>
+
+
+              {Object.keys(standardSizes).map((size, index) => (
+                <div key={index}>
+                  <input
+                    type="radio"
+                    name="standardSize"
+                    checked={size === selectedStandardSize}
+                    onChange={() => handleStandardSizeSelect(size)}
+                    disabled={customSizeActive}
+                  />
+                  <span>{size}</span>
+                </div>
+
+
+              ))}
+              <div>
+                <input
+                  type="checkbox"
+                  checked={landscape}
+                  onChange={handleLandscapeToggle}
+                />
+                <span>Landscape</span>
+              </div>
+            </div>
+          </div>
+          <div className="filter-table">
+            <table>
+              <thead>
+                <tr>
+                  <th>Include data:</th>
+                </tr>
+              </thead>
+              <tbody>
+                <input 
+                  type="checkbox"
+                  onChange={handleSelectAllFilter}
+                  checked={selectedColumns.every(Boolean)}
+                /><b> Select all</b>
+                {headers.map((header, index) => (
+                  <tr key={index}>
+                    <td>
+                      <input
+                        type="checkbox"
+                        checked={selectedColumns[index]}
+                        onChange={() => handleToggleColumn(index)}
+                      /> {header.name}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            
+                      <div className="category-filter">
+
+
+            <table>
+              <thead>
+                <tr>            <th>Include items:</th>       </tr>
+              </thead>
+              <tbody>
+                
+                
+                
+              
+                
+                <input
+                  type="checkbox"
+                  onChange={handleSelectAllCategory}
+                  checked={categoryFilters.length === Array.from(new Set(originalRows.map(row => row[5]))).filter(Boolean).length}
+                /><b> Select all</b>
+                {Array.from(new Set(originalRows.map(row => row[5]))).map((category, index) => (
+                  <tr key={index}>
+                    <td>{category}</td>
+                    <td>
+                      <input
+                        type="checkbox"
+                        checked={categoryFilters.includes(category)}
+                        onChange={() => handleCategoryFilterChange(category)}
+                      />
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+            
+          </div>
+
+
+          <div 
+            id="document-container" 
+            className="document-container" 
+            style={{ width: '120%', height: '120%', position: 'relative', overflow: '100%' }}
+          >
+            <div 
+              id="generator-table-container" 
+              className="generator-table-container" 
+              style={{
+                width: ${generatorSize.width}, 
+                height: ${generatorSize.height}, 
+                position: 'absolute',
+                left: ${generatorTablePosition.x}px, 
+                top: ${generatorTablePosition.y}px, 
+                background: "#fff", 
+                padding: "10px", 
+                border: "1px solid #ddd", 
+                cursor: 'grab',
+                boxSizing: 'border-box'
+              }}
+              draggable="true"
+              onDragStart={(e) => {
+                e.dataTransfer.setData('text/plain', ''); // for Firefox compatibility
+                e.dataTransfer.effectAllowed = 'move';
+              }}
+              onDragOver={(e) => {
+                e.preventDefault();
+              }}
+              onDrop={(e) => {
+                e.preventDefault();
+                const rect = document.getElementById('document-container').getBoundingClientRect();
+                setGeneratorTablePosition({
+                  x: e.clientX - rect.left,
+                  y: e.clientY - rect.top
+                });
+              }}
+            >
+              {generatorTableVisible && <FilteredTable headers={headers} originalRows={originalRows} selectedColumns={selectedColumns} categoryFilters={categoryFilters} />}
+            </div>
+          </div>
+        </div>
+      )}
+      <button onClick={handlePrintSelection} className="btn print-btn">Print Selection</button>
+    </div>
+  );
+};
+
+
+const FilteredTable = ({ headers, originalRows, selectedColumns, categoryFilters }) => {
+  const filteredRows = originalRows.filter(row => categoryFilters.includes(row[5]));
+  return (
+    <table className="table">
+      <thead>
+        <tr>
+          {headers.map((header, index) => (
+            selectedColumns[index] && <th key={index}>{header.name}</th>
+          ))}
+        </tr>
+      </thead>
+      <tbody>
+        {filteredRows.map((row, rowIndex) => (
+          <tr key={rowIndex}>
+            {row.map((data, colIndex) => (
+              selectedColumns[colIndex] && (
+                <td key={colIndex}>
+                  {headers[colIndex].type === "image" ? (
+                    data && (
+                      <img
+                        src={data}
+                        alt="Image"
+                        style={{ maxWidth: "100px", maxHeight: "100px" }}
+                      />
+                    )
+                  ) : (
+                    data
+                  )}
+                </td>
+              )
+            ))}
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+};
+
+
+ReactDOM.render(<DynamicTable />, document.getElementById("root"));
+
+
+
+
+You said:
+what is const in JS code
+
+
+You said:
+can you give me JS code (and CSS) for something that I describe through uploading an Image, that represents the service Im trying to build?
+
+
+You said:
+
+Give me the necessary JS, CSS and HTML code to create a web app that resembles the attached image. Its a document editor where I can import images and table data from the left side menu, into the document that is under construction in the middle of the page. Its a catalog maker
+
+
+You said:
+
+Make it so that if I click the Tables in header menu, I get to a page that looks like this, where I can add data to the table through the buttons and fields that are showed, It supposed to be a very dynamic table that I can adjust and tailor exactly to my needs, just like how easy I can customise and excel or google sheet. 
+
+
+All the data that is added inside the table under Tables, can then be retrieved into the Document editor, that is found when you click Catalog from head menu
+
+
+You said:
+combine the previous code for the document editor, so that the table data that will be shown in the document editor, is selected through Data filters in the previous Document editor page left side menu bar
+
+
+You said:
+Add a similar "Data filter" tickbox, but that reflects each column header from the table, that decides which column data to include in the Document editor for each selected product category
+
+
+You said:
+Can I chat with you through my AirPods?
+
+
+You said:
+Det här kan funka, jag ville bara kolla om jag behövde...
+
+
+You said:
+Good day.
+
+
+You said:
+My tool produlog is in its current form a webtool that can:
+- handle a wide product table in the main page called Table, table is called main table, where companies can store all their product data in one table, that being text, numbers, images and more.
+the table itself has many smart features like sorting, filtering, duplicating rows, deleting rows, Search all table, Add rows, Add Columns, Duplicate column, place selected columns under a parent category column, hide columns or rows, rearrange columns or rows, Export table to excel or CSV, Import existing table from excel or csv to populate produlog table with existing data
+- below main table is another table called category images, which reflects the unique rows from the main table in columns that are called Category 1, and Category 2 etc which represents product's main and sub categories. in the second column in this table, user can add images that will be linked to that unique category
+- second page is called Catalog, this is a document editor and preview tool similar to one handles documents in google slides, with a smart side panel menu bar, where users have many drop down menus with tick boxes from where users can choose to reflect a better looking version of their product table data, so that user chooses which column data to include, which products to include (rows from the main table), user can also add free text fields and images (either from file uploads or URLs or the user accounts storage folder on the platform, user can choose to have background colors or images, typical format options for the canvas page size and orientation, options to print or Save as PDF or other well used file formats for external sharing and presentations 
+- users can login to this platform to keep their saved table data and catalog styles
+
+
+You said:
+add all your suggested features into a summarised list of all features under relevant categories and show me
+
+
+You said:
+in the catalog page, it seems hard for the replit ai assistant to understand and build me a nice and easy a4 page editor canvas where I can adjust my table and move around objects easily, help me give new prompt that creates a printable canvas in a4 size, that can add new pages beneath it when the table is too big for one page, and when I add new text fields or images that doesnt fit into one page it creates a following page beneath where those overflowing objects are moved to. The table and added objects can be moved in any direction within the printable canvas area with simple arrows up, down, left and right, center align horizontally on canvas, left align on canvas or right align on canvas

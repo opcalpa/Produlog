@@ -1,0 +1,165 @@
+import { create } from 'zustand';
+import { defaultHeaders, defaultRows } from '../data/sampleData';
+
+const STORAGE_KEY = 'produlog-data';
+
+function loadFromStorage() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed.headers && parsed.rows) return parsed;
+    }
+  } catch {
+    // ignore parse errors
+  }
+  return null;
+}
+
+function persist(get) {
+  const { headers, rows, categoryImages, categoryDescriptions } = get();
+  localStorage.setItem(
+    STORAGE_KEY,
+    JSON.stringify({ headers, rows, categoryImages, categoryDescriptions })
+  );
+}
+
+let nextId = Date.now();
+function genId() {
+  return `col_${nextId++}`;
+}
+
+const stored = loadFromStorage();
+
+const useTableStore = create((set, get) => ({
+  headers: stored?.headers ?? defaultHeaders,
+  rows: stored?.rows ?? defaultRows,
+  categoryImages: stored?.categoryImages ?? {},
+  categoryDescriptions: stored?.categoryDescriptions ?? {},
+
+  setHeaders(headers) {
+    set({ headers });
+    persist(get);
+  },
+
+  setRows(rows) {
+    set({ rows });
+    persist(get);
+  },
+
+  addRow() {
+    const { headers, rows } = get();
+    const newRow = { id: genId(), cells: headers.map(() => '') };
+    const next = [...rows, newRow];
+    set({ rows: next });
+    persist(get);
+  },
+
+  removeRow(rowId) {
+    const next = get().rows.filter((r) => r.id !== rowId);
+    set({ rows: next });
+    persist(get);
+  },
+
+  duplicateRow(rowId) {
+    const { rows } = get();
+    const idx = rows.findIndex((r) => r.id === rowId);
+    if (idx === -1) return;
+    const clone = { id: genId(), cells: [...rows[idx].cells] };
+    const next = [...rows];
+    next.splice(idx + 1, 0, clone);
+    set({ rows: next });
+    persist(get);
+  },
+
+  updateCell(rowId, colIndex, value) {
+    const next = get().rows.map((r) => {
+      if (r.id !== rowId) return r;
+      const cells = [...r.cells];
+      cells[colIndex] = value;
+      return { ...r, cells };
+    });
+    set({ rows: next });
+    persist(get);
+  },
+
+  addColumn() {
+    const { headers, rows } = get();
+    const newHeader = { id: genId(), name: `Column ${headers.length + 1}`, type: 'text' };
+    const nextHeaders = [...headers, newHeader];
+    const nextRows = rows.map((r) => ({ ...r, cells: [...r.cells, ''] }));
+    set({ headers: nextHeaders, rows: nextRows });
+    persist(get);
+  },
+
+  addTypedColumn(name, type, imageType) {
+    const { headers, rows } = get();
+    const newHeader = { id: genId(), name, type, ...(imageType ? { imageType } : {}) };
+    const nextHeaders = [...headers, newHeader];
+    const nextRows = rows.map((r) => ({ ...r, cells: [...r.cells, ''] }));
+    set({ headers: nextHeaders, rows: nextRows });
+    persist(get);
+  },
+
+  removeColumn(colIndex) {
+    const { headers, rows } = get();
+    const nextHeaders = headers.filter((_, i) => i !== colIndex);
+    const nextRows = rows.map((r) => ({
+      ...r,
+      cells: r.cells.filter((_, i) => i !== colIndex),
+    }));
+    set({ headers: nextHeaders, rows: nextRows });
+    persist(get);
+  },
+
+  reorderColumn(fromIndex, toIndex) {
+    if (fromIndex === toIndex) return;
+    const { headers, rows } = get();
+    const nextHeaders = [...headers];
+    const [moved] = nextHeaders.splice(fromIndex, 1);
+    nextHeaders.splice(toIndex, 0, moved);
+    const nextRows = rows.map((r) => {
+      const cells = [...r.cells];
+      const [movedCell] = cells.splice(fromIndex, 1);
+      cells.splice(toIndex, 0, movedCell);
+      return { ...r, cells };
+    });
+    set({ headers: nextHeaders, rows: nextRows });
+    persist(get);
+  },
+
+  updateHeader(colIndex, name) {
+    const nextHeaders = get().headers.map((h, i) =>
+      i === colIndex ? { ...h, name } : h
+    );
+    set({ headers: nextHeaders });
+    persist(get);
+  },
+
+  updateHeaderType(colIndex, type) {
+    const nextHeaders = get().headers.map((h, i) =>
+      i === colIndex ? { ...h, type } : h
+    );
+    set({ headers: nextHeaders });
+    persist(get);
+  },
+
+  updateCategoryImage(key, value) {
+    const next = { ...get().categoryImages, [key]: value };
+    set({ categoryImages: next });
+    persist(get);
+  },
+
+  updateCategoryDescription(key, value) {
+    const next = { ...get().categoryDescriptions, [key]: value };
+    set({ categoryDescriptions: next });
+    persist(get);
+  },
+
+  importData(headers, rows) {
+    set({ headers, rows });
+    persist(get);
+  },
+}));
+
+export default useTableStore;

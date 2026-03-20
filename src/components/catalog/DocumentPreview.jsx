@@ -1,0 +1,394 @@
+import { useEffect, useCallback, useMemo, useRef } from 'react';
+import PreviewTable from './PreviewTable';
+import PreviewCards from './PreviewCards';
+import SpecialPagePreview from './SpecialPagePreview';
+import CanvasElement from './CanvasElement';
+import { HorizontalRuler, VerticalRuler } from './Rulers';
+import usePagination from './usePagination';
+import useCardPagination from './useCardPagination';
+import useCatalogPageStore from '../../store/useCatalogPageStore';
+
+const MM_TO_PX = 3.78;
+const PAGE_GAP = 32;
+
+export default function DocumentPreview({
+  headers,
+  rows,
+  selectedColumns,
+  size,
+  zoom,
+  containerRef,
+  onPageInfo,
+  tocCategories,
+  documentStyles,
+  onEditPage,
+  // Inline editing props
+  editingPageId,
+  selectedElementIds,
+  guides,
+  bgEditMode,
+  onSelectElement,
+  onUpdateElement,
+  onMoveStart,
+  onMoveEnd,
+  onContextMenu,
+  onBgDoubleClick,
+  onBgPointerDown,
+  onClearBackground,
+  imageLookup,
+  skuColumnIndex,
+  showGrid,
+}) {
+  const widthPx = size.width * MM_TO_PX;
+  const heightPx = size.height * MM_TO_PX;
+  const pageMargin = documentStyles?.pageMargin ?? 24;
+
+  const specialPages = useCatalogPageStore((s) => s.specialPages);
+  const pageOrder = useCatalogPageStore((s) => s.pageOrder);
+  const editingPageRef = useRef(null);
+
+  const isCards = documentStyles?.layout === 'cards';
+
+  // Always call both hooks (React rules of hooks)
+  const tablePagination = usePagination({
+    headers,
+    rows,
+    selectedColumns,
+    pageWidthPx: widthPx,
+    pageHeightPx: heightPx,
+    pagePadding: pageMargin,
+  });
+
+  const cardPagination = useCardPagination({
+    headers,
+    rows,
+    selectedColumns,
+    pageWidthPx: widthPx,
+    pageHeightPx: heightPx,
+    pagePadding: pageMargin,
+    cardsPerRow: documentStyles?.cardsPerRow ?? 3,
+    fontSize: documentStyles?.fontSize,
+    headerFontSize: documentStyles?.headerFontSize,
+    productImageSize: documentStyles?.productImageSize,
+  });
+
+  const { pages, measuring, measureRef } = isCards
+    ? { ...cardPagination, measureRef: undefined }
+    : tablePagination;
+
+  const allPages = useMemo(() => {
+    const result = [];
+    for (const entry of pageOrder) {
+      if (entry.type === 'data') {
+        for (let i = 0; i < pages.length; i++) {
+          result.push({ type: 'data', dataIndex: i, rows: pages[i] });
+        }
+      } else if (entry.type === 'special') {
+        const page = specialPages[entry.id];
+        if (page && page.enabled) {
+          result.push({ type: 'special', page });
+        }
+      }
+    }
+    return result;
+  }, [pageOrder, specialPages, pages]);
+
+  useEffect(() => {
+    onPageInfo?.((prev) => ({ ...prev, total: allPages.length }));
+  }, [allPages.length, onPageInfo]);
+
+  const handleScroll = useCallback(() => {
+    const container = containerRef?.current;
+    if (!container) return;
+    const containerMid = container.scrollTop + container.clientHeight / 2;
+    const pageElements = container.querySelectorAll('[data-page]');
+    let closest = 1;
+    let minDist = Infinity;
+    pageElements.forEach((el) => {
+      const elMid = el.offsetTop + el.offsetHeight / 2;
+      const dist = Math.abs(elMid - containerMid);
+      if (dist < minDist) { minDist = dist; closest = Number(el.dataset.page) + 1; }
+    });
+    onPageInfo?.((prev) => ({ ...prev, current: closest }));
+  }, [containerRef, onPageInfo]);
+
+  useEffect(() => {
+    const el = containerRef?.current;
+    if (!el) return;
+    el.addEventListener('scroll', handleScroll, { passive: true });
+    return () => el.removeEventListener('scroll', handleScroll);
+  }, [containerRef, handleScroll]);
+
+  const totalHeight = allPages.length * heightPx + (allPages.length - 1) * PAGE_GAP;
+
+  function handleEditingPageClick(e) {
+    // Only deselect if clicking the page background, not an element
+    if (e.target === e.currentTarget) {
+      if (bgEditMode) return; // bg image handles its own clicks
+      onSelectElement?.(null);
+    }
+  }
+
+  function handleEditingPageDoubleClick(e) {
+    if (e.target !== e.currentTarget) return;
+    onBgDoubleClick?.();
+  }
+
+  function handleEditingContextMenu(e) {
+    e.preventDefault();
+    if (bgEditMode) return;
+    const rect = editingPageRef.current?.getBoundingClientRect();
+    if (!rect) return;
+    const canvasX = (e.clientX - rect.left) / zoom;
+    const canvasY = (e.clientY - rect.top) / zoom;
+    onContextMenu?.(canvasX, canvasY, e.clientX, e.clientY);
+  }
+
+  function handleEditingKeyDown(e) {
+    if (e.key === 'Delete' || e.key === 'Backspace') {
+      if (bgEditMode) {
+        e.preventDefault();
+        onClearBackground?.();
+        return;
+      }
+      if (selectedElementIds && selectedElementIds.length > 0) {
+        e.preventDefault();
+        onSelectElement?.(null, 'delete');
+      }
+      return;
+    }
+    if (e.key === 'Escape') {
+      onSelectElement?.(null);
+    }
+  }
+
+  return (
+    <div
+      ref={containerRef}
+      className="flex-1 preview-canvas p-8 overflow-auto flex flex-col items-center min-h-0"
+    >
+      {!isCards && measuring && (
+        <div style={{ position: 'absolute', left: '-9999px', top: 0, width: `${widthPx - pageMargin * 2}px`, visibility: 'hidden' }}>
+          <PreviewTable ref={measureRef} headers={headers} rows={rows} selectedColumns={selectedColumns} documentStyles={documentStyles} imageLookup={imageLookup} skuColumnIndex={skuColumnIndex} />
+        </div>
+      )}
+
+      <style>{`@page { size: ${size.width}mm ${size.height}mm; margin: 0; }`}</style>
+
+      <div style={{ width: `${widthPx * zoom}px`, minHeight: `${totalHeight * zoom}px` }}>
+        <div
+          id="print-area"
+          className="flex flex-col gap-8"
+          style={{ transform: `scale(${zoom})`, transformOrigin: 'top left', width: `${widthPx}px` }}
+        >
+          {allPages.map((entry, i) => {
+            const isEditing = entry.type === 'special' && entry.page?.id === editingPageId;
+            const editingPage = isEditing ? specialPages[editingPageId] : null;
+            const bgPosX = editingPage?.bgPositionX ?? 50;
+            const bgPosY = editingPage?.bgPositionY ?? 50;
+            const bgOpacity = editingPage?.bgOpacity ?? 1;
+
+            return (
+              <div
+                key={entry.type === 'special' ? entry.page.id : `data-${entry.dataIndex}`}
+                data-page={i}
+                className="bg-white shadow-lg"
+                style={{
+                  width: `${widthPx}px`,
+                  height: `${heightPx}px`,
+                  padding: `${pageMargin}px`,
+                  overflow: 'hidden',
+                  position: 'relative',
+                }}
+              >
+                {/* Background image */}
+                {entry.type === 'special' && entry.page.backgroundImage && (
+                  <img
+                    src={entry.page.backgroundImage}
+                    alt=""
+                    onPointerDown={isEditing && bgEditMode ? (e) => onBgPointerDown?.(e, zoom) : undefined}
+                    style={{
+                      position: 'absolute',
+                      top: 0, left: 0, width: '100%', height: '100%',
+                      objectFit: 'cover',
+                      objectPosition: isEditing
+                        ? `${bgPosX}% ${bgPosY}%`
+                        : `${entry.page.bgPositionX ?? 50}% ${entry.page.bgPositionY ?? 50}%`,
+                      opacity: isEditing ? bgOpacity : (entry.page.bgOpacity ?? 1),
+                      pointerEvents: isEditing && bgEditMode ? 'auto' : 'none',
+                      cursor: isEditing && bgEditMode ? 'grab' : undefined,
+                      zIndex: isEditing && bgEditMode ? 30 : 0,
+                      outline: isEditing && bgEditMode ? '2px dashed #6366f1' : 'none',
+                      outlineOffset: -2,
+                    }}
+                  />
+                )}
+
+                {/* Bg edit hint */}
+                {isEditing && bgEditMode && (
+                  <div style={{ position: 'absolute', bottom: 12, left: '50%', transform: 'translateX(-50%)', zIndex: 40, pointerEvents: 'none' }}>
+                    <span className="bg-black/70 text-white text-xs px-3 py-1.5 rounded-full">
+                      Drag to reposition — click outside or press Esc to finish
+                    </span>
+                  </div>
+                )}
+
+                {/* Master header (on data pages) */}
+                {entry.type === 'data' && documentStyles?.showHeader && documentStyles.headerContent && (
+                  <div style={{
+                    position: 'absolute', top: 4, left: pageMargin, right: pageMargin,
+                    height: documentStyles.headerHeight || 24,
+                    display: 'flex', alignItems: 'center', justifyContent: 'center',
+                    fontFamily: documentStyles.fontFamily, fontSize: 9, color: '#9ca3af',
+                    zIndex: 2, borderBottom: '0.5px solid #e5e7eb',
+                  }}>
+                    {documentStyles.headerContent}
+                  </div>
+                )}
+
+                {/* Master footer (on data pages) */}
+                {entry.type === 'data' && documentStyles?.showFooter && documentStyles.footerContent && (
+                  <div style={{
+                    position: 'absolute', bottom: 4, left: pageMargin, right: pageMargin,
+                    height: documentStyles.footerHeight || 24,
+                    display: 'flex', alignItems: 'center', justifyContent: 'center',
+                    fontFamily: documentStyles.fontFamily, fontSize: 9, color: '#9ca3af',
+                    zIndex: 2, borderTop: '0.5px solid #e5e7eb',
+                  }}>
+                    {documentStyles.footerContent}
+                  </div>
+                )}
+
+                {/* Page number */}
+                {documentStyles?.showPageNumbers && (
+                  <div style={{
+                    position: 'absolute',
+                    bottom: 8,
+                    left: documentStyles.pageNumberPosition === 'bottom-left' ? pageMargin : undefined,
+                    right: documentStyles.pageNumberPosition === 'bottom-right' ? pageMargin : undefined,
+                    ...(documentStyles.pageNumberPosition === 'bottom-center' || !documentStyles.pageNumberPosition
+                      ? { left: 0, right: 0, textAlign: 'center' }
+                      : {}),
+                    fontFamily: documentStyles.fontFamily, fontSize: 9, color: '#9ca3af',
+                    zIndex: 2,
+                  }}>
+                    {documentStyles.pageNumberFormat === 'dash'
+                      ? `— ${i + 1} —`
+                      : documentStyles.pageNumberFormat === 'of-total'
+                        ? `${i + 1} of ${allPages.length}`
+                        : `${i + 1}`}
+                  </div>
+                )}
+
+                {/* Rulers for editing page */}
+                {isEditing && (
+                  <>
+                    <div style={{ position: 'absolute', top: -22, left: 0, zIndex: 10 }}>
+                      <HorizontalRuler
+                        widthMm={size.width}
+                        zoom={1}
+                        marginMm={(documentStyles?.pageMargin || 24) / MM_TO_PX}
+                      />
+                    </div>
+                    <div style={{ position: 'absolute', top: 0, left: -22, zIndex: 10 }}>
+                      <VerticalRuler
+                        heightMm={size.height}
+                        zoom={1}
+                        marginMm={(documentStyles?.pageMargin || 24) / MM_TO_PX}
+                      />
+                    </div>
+                  </>
+                )}
+
+                {/* Grid overlay */}
+                {isEditing && showGrid && (
+                  <div
+                    className="absolute inset-0 pointer-events-none"
+                    style={{
+                      zIndex: 4,
+                      backgroundImage: `
+                        linear-gradient(rgba(99, 102, 241, 0.06) 1px, transparent 1px),
+                        linear-gradient(90deg, rgba(99, 102, 241, 0.06) 1px, transparent 1px)
+                      `,
+                      backgroundSize: `${10 * MM_TO_PX}px ${10 * MM_TO_PX}px`,
+                    }}
+                  />
+                )}
+
+                {/* Margin guides on editing page */}
+                {isEditing && documentStyles?.pageMargin > 0 && (
+                  <div className="absolute inset-0 pointer-events-none" style={{ zIndex: 5 }}>
+                    <div className="absolute border-b border-dashed border-indigo-200" style={{ top: pageMargin, left: 0, right: 0 }} />
+                    <div className="absolute border-t border-dashed border-indigo-200" style={{ bottom: pageMargin, left: 0, right: 0 }} />
+                    <div className="absolute border-r border-dashed border-indigo-200" style={{ left: pageMargin, top: 0, bottom: 0 }} />
+                    <div className="absolute border-l border-dashed border-indigo-200" style={{ right: pageMargin, top: 0, bottom: 0 }} />
+                  </div>
+                )}
+
+                {/* Page content */}
+                {isEditing ? (
+                  <div
+                    ref={editingPageRef}
+                    tabIndex={0}
+                    style={{ position: 'relative', zIndex: 1, width: '100%', height: '100%', outline: 'none' }}
+                    onClick={handleEditingPageClick}
+                    onDoubleClick={handleEditingPageDoubleClick}
+                    onContextMenu={handleEditingContextMenu}
+                    onKeyDown={handleEditingKeyDown}
+                  >
+                    {!bgEditMode && editingPage?.elements.map((el) => (
+                      <CanvasElement
+                        key={el.id}
+                        element={el}
+                        selected={selectedElementIds?.includes(el.id) || false}
+                        onSelect={onSelectElement}
+                        onUpdate={onUpdateElement}
+                        onMoveStart={onMoveStart}
+                        onMoveEnd={onMoveEnd}
+                        zoom={zoom}
+                      />
+                    ))}
+
+                    {/* Snap guides */}
+                    {guides?.map((g, gi) =>
+                      g.axis === 'v' ? (
+                        <div key={gi} style={{ position: 'absolute', left: g.pos, top: 0, width: 0, height: '100%', borderLeft: '1px dashed #f43f5e', pointerEvents: 'none', zIndex: 50 }} />
+                      ) : (
+                        <div key={gi} style={{ position: 'absolute', left: 0, top: g.pos, width: '100%', height: 0, borderTop: '1px dashed #f43f5e', pointerEvents: 'none', zIndex: 50 }} />
+                      )
+                    )}
+
+                    {editingPage?.elements.length === 0 && !bgEditMode && (
+                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100%', color: '#94a3b8' }}>
+                        {editingPage.type === 'front' ? 'Front Page — add elements above' : 'Empty page — add elements above'}
+                      </div>
+                    )}
+                  </div>
+                ) : (
+                  <div
+                    style={{
+                      position: 'relative', zIndex: 1, width: '100%', height: '100%',
+                      cursor: entry.type === 'special' && onEditPage ? 'pointer' : undefined,
+                    }}
+                    onClick={entry.type === 'special' && onEditPage ? () => onEditPage(entry.page.id) : undefined}
+                    title={entry.type === 'special' && onEditPage ? 'Click to edit' : undefined}
+                  >
+                    {entry.type === 'data' ? (
+                      isCards ? (
+                        <PreviewCards headers={headers} rows={entry.rows} selectedColumns={selectedColumns} documentStyles={documentStyles} imageLookup={imageLookup} skuColumnIndex={skuColumnIndex} />
+                      ) : (
+                        <PreviewTable headers={headers} rows={entry.rows} selectedColumns={selectedColumns} documentStyles={documentStyles} imageLookup={imageLookup} skuColumnIndex={skuColumnIndex} />
+                      )
+                    ) : (
+                      <SpecialPagePreview page={entry.page} tocCategories={tocCategories} />
+                    )}
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    </div>
+  );
+}

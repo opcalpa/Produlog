@@ -1,0 +1,96 @@
+import { useState } from 'react';
+import useImageStore from '../../store/useImageStore';
+import FolderView from './FolderView';
+import TableView from './TableView';
+import ImagePreviewModal from './ImagePreviewModal';
+
+export default function ImagesPage() {
+  const [viewMode, setViewMode] = useState('folders'); // 'folders' | 'table'
+  const [currentFolderId, setCurrentFolderId] = useState(null);
+  const [previewImage, setPreviewImage] = useState(null);
+  const folders = useImageStore((s) => s.folders);
+  const addFolder = useImageStore((s) => s.addFolder);
+
+  function handleAddRootFolder() {
+    const name = prompt('Namn på ny mapp:');
+    if (name?.trim()) addFolder(null, name.trim());
+  }
+
+  return (
+    <div className="h-full flex flex-col overflow-hidden">
+      {/* Header */}
+      <div className="bg-white border-b border-gray-200 px-6 py-4 flex items-center justify-between flex-shrink-0">
+        <div className="flex items-center gap-4">
+          <h1 className="text-xl font-bold text-gray-900">Images</h1>
+          <span className="text-sm text-gray-500">
+            Bildbibliotek
+          </span>
+        </div>
+        <div className="flex items-center gap-3">
+          <button
+            onClick={handleAddRootFolder}
+            className="px-3 py-1.5 text-sm border border-gray-300 rounded-md hover:bg-gray-50 flex items-center gap-1.5"
+          >
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z" />
+              <line x1="12" y1="11" x2="12" y2="17" />
+              <line x1="9" y1="14" x2="15" y2="14" />
+            </svg>
+            Ny mapp
+          </button>
+
+          {/* View toggle */}
+          <div className="flex border border-gray-300 rounded-md overflow-hidden">
+            <button
+              onClick={() => setViewMode('folders')}
+              className={`px-3 py-1.5 text-sm ${viewMode === 'folders' ? 'bg-indigo-600 text-white' : 'bg-white text-gray-600 hover:bg-gray-50'}`}
+              title="Mappvy"
+            >
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <rect x="3" y="3" width="7" height="7" />
+                <rect x="14" y="3" width="7" height="7" />
+                <rect x="3" y="14" width="7" height="7" />
+                <rect x="14" y="14" width="7" height="7" />
+              </svg>
+            </button>
+            <button
+              onClick={() => setViewMode('table')}
+              className={`px-3 py-1.5 text-sm ${viewMode === 'table' ? 'bg-indigo-600 text-white' : 'bg-white text-gray-600 hover:bg-gray-50'}`}
+              title="Tabellvy"
+            >
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <line x1="8" y1="6" x2="21" y2="6" />
+                <line x1="8" y1="12" x2="21" y2="12" />
+                <line x1="8" y1="18" x2="21" y2="18" />
+                <line x1="3" y1="6" x2="3.01" y2="6" />
+                <line x1="3" y1="12" x2="3.01" y2="12" />
+                <line x1="3" y1="18" x2="3.01" y2="18" />
+              </svg>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {/* Content */}
+      <div className="flex-1 overflow-auto p-6">
+        {viewMode === 'folders' ? (
+          <FolderView
+            currentFolderId={currentFolderId}
+            onNavigate={setCurrentFolderId}
+            onPreview={setPreviewImage}
+          />
+        ) : (
+          <TableView onPreview={setPreviewImage} />
+        )}
+      </div>
+
+      {/* Image preview modal */}
+      {previewImage && (
+        <ImagePreviewModal
+          image={previewImage}
+          onClose={() => setPreviewImage(null)}
+        />
+      )}
+    </div>
+  );
+}

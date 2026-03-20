@@ -1,0 +1,235 @@
+import { FONT_LIST } from '../../hooks/useGoogleFonts';
+
+export function resizeImage(file, maxSize = 1200) {
+  return new Promise((resolve) => {
+    const img = new Image();
+    const url = URL.createObjectURL(file);
+    img.onload = () => {
+      URL.revokeObjectURL(url);
+      let { width, height } = img;
+      if (width > maxSize || height > maxSize) {
+        if (width > height) {
+          height = Math.round((height / width) * maxSize);
+          width = maxSize;
+        } else {
+          width = Math.round((width / height) * maxSize);
+          height = maxSize;
+        }
+      }
+      const canvas = document.createElement('canvas');
+      canvas.width = width;
+      canvas.height = height;
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(img, 0, 0, width, height);
+      const isJpeg = file.type === 'image/jpeg';
+      const dataUrl = isJpeg
+        ? canvas.toDataURL('image/jpeg', 0.8)
+        : canvas.toDataURL('image/png');
+      resolve({ dataUrl, width, height });
+    };
+    img.src = url;
+  });
+}
+
+export default function EditorToolbar({
+  selectedElement,
+  selectedCount = 0,
+  onDone,
+  onAddText,
+  onAddImage,
+  onDelete,
+  onUpdateElement,
+  pageType,
+  backgroundImage,
+  onSetBackground,
+  onClearBackground,
+  bgEditMode,
+  bgOpacity,
+  onBgOpacityChange,
+}) {
+  async function handleAddImage() {
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.accept = 'image/*';
+    input.onchange = async (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const { dataUrl, width, height } = await resizeImage(file);
+      // Scale to fit within 300px
+      const scale = Math.min(300 / width, 300 / height, 1);
+      onAddImage({
+        src: dataUrl,
+        width: Math.round(width * scale),
+        height: Math.round(height * scale),
+      });
+    };
+    input.click();
+  }
+
+  const isText = selectedElement?.type === 'text';
+
+  return (
+    <div className="flex items-center gap-2 px-4 py-2 bg-white border-b border-gray-200 flex-wrap">
+      <button
+        onClick={onDone}
+        className="bg-indigo-500 text-white text-sm px-4 py-1.5 rounded hover:bg-indigo-600"
+      >
+        Done
+      </button>
+
+      <div className="w-px h-6 bg-gray-300 mx-1" />
+
+      <button
+        onClick={onAddText}
+        className="text-sm px-3 py-1.5 rounded border border-gray-300 hover:bg-gray-50"
+      >
+        Add Text
+      </button>
+      <button
+        onClick={handleAddImage}
+        className="text-sm px-3 py-1.5 rounded border border-gray-300 hover:bg-gray-50"
+      >
+        Add Image
+      </button>
+
+      {pageType === 'front' && (
+        <>
+          <button
+            onClick={async () => {
+              const input = document.createElement('input');
+              input.type = 'file';
+              input.accept = 'image/*';
+              input.onchange = async (e) => {
+                const file = e.target.files?.[0];
+                if (!file) return;
+                const { dataUrl, width, height } = await resizeImage(file, 1600);
+                onSetBackground(dataUrl, width, height);
+              };
+              input.click();
+            }}
+            className="text-sm px-3 py-1.5 rounded border border-gray-300 hover:bg-gray-50"
+          >
+            Set Background
+          </button>
+          {backgroundImage && (
+            <button
+              onClick={onClearBackground}
+              className="text-sm px-3 py-1.5 rounded border border-red-300 text-red-600 hover:bg-red-50"
+            >
+              Clear BG
+            </button>
+          )}
+        </>
+      )}
+
+      {/* Background opacity (when bg edit mode active) */}
+      {bgEditMode && (
+        <>
+          <div className="w-px h-6 bg-gray-300 mx-1" />
+          <span className="text-xs text-gray-500">BG Opacity</span>
+          <input
+            type="range"
+            min={0}
+            max={100}
+            value={Math.round((bgOpacity ?? 1) * 100)}
+            onChange={(e) => onBgOpacityChange(Number(e.target.value) / 100)}
+            className="w-20 accent-indigo-500"
+          />
+          <span className="text-xs text-gray-500 w-8">{Math.round((bgOpacity ?? 1) * 100)}%</span>
+        </>
+      )}
+
+      {(selectedElement || selectedCount > 0) && (
+        <button
+          onClick={onDelete}
+          className="text-sm px-3 py-1.5 rounded border border-red-300 text-red-600 hover:bg-red-50"
+        >
+          Delete{selectedCount > 1 ? ` (${selectedCount})` : ''}
+        </button>
+      )}
+
+      {/* Element opacity */}
+      {selectedElement && (
+        <>
+          <div className="w-px h-6 bg-gray-300 mx-1" />
+          <span className="text-xs text-gray-500">Opacity</span>
+          <input
+            type="range"
+            min={0}
+            max={100}
+            value={Math.round((selectedElement.opacity ?? 1) * 100)}
+            onChange={(e) => onUpdateElement({ opacity: Number(e.target.value) / 100 })}
+            className="w-20 accent-indigo-500"
+          />
+          <span className="text-xs text-gray-500 w-8">{Math.round((selectedElement.opacity ?? 1) * 100)}%</span>
+        </>
+      )}
+
+      {isText && (
+        <>
+          <div className="w-px h-6 bg-gray-300 mx-1" />
+
+          <select
+            value={selectedElement.fontFamily || 'Arial'}
+            onChange={(e) => onUpdateElement({ fontFamily: e.target.value })}
+            className="text-xs border rounded px-1 py-1"
+          >
+            <optgroup label="System Fonts">
+              {FONT_LIST.filter((f) => f.isSystem).map((f) => (
+                <option key={f.value} value={f.value}>{f.name}</option>
+              ))}
+            </optgroup>
+            <optgroup label="Google Fonts">
+              {FONT_LIST.filter((f) => !f.isSystem).map((f) => (
+                <option key={f.value} value={f.value}>{f.name}</option>
+              ))}
+            </optgroup>
+          </select>
+
+          <input
+            type="number"
+            min={8}
+            max={120}
+            value={selectedElement.fontSize || 16}
+            onChange={(e) => onUpdateElement({ fontSize: Number(e.target.value) })}
+            className="text-xs border rounded px-1 py-1 w-14"
+          />
+
+          <button
+            onClick={() => onUpdateElement({ fontWeight: selectedElement.fontWeight === 'bold' ? 'normal' : 'bold' })}
+            className={`text-sm px-2 py-1 rounded border ${selectedElement.fontWeight === 'bold' ? 'bg-gray-200 border-gray-400' : 'border-gray-300'}`}
+            style={{ fontWeight: 'bold' }}
+          >
+            B
+          </button>
+
+          <button
+            onClick={() => onUpdateElement({ fontStyle: selectedElement.fontStyle === 'italic' ? 'normal' : 'italic' })}
+            className={`text-sm px-2 py-1 rounded border ${selectedElement.fontStyle === 'italic' ? 'bg-gray-200 border-gray-400' : 'border-gray-300'}`}
+            style={{ fontStyle: 'italic' }}
+          >
+            I
+          </button>
+
+          {['left', 'center', 'right'].map((align) => (
+            <button
+              key={align}
+              onClick={() => onUpdateElement({ textAlign: align })}
+              className={`text-xs px-2 py-1 rounded border ${selectedElement.textAlign === align ? 'bg-gray-200 border-gray-400' : 'border-gray-300'}`}
+            >
+              {align === 'left' ? '⫷' : align === 'center' ? '⫸' : '⫸'}
+              {align[0].toUpperCase()}
+            </button>
+          ))}
+
+          <input
+            type="color"
+            value={selectedElement.color || '#000000'}
+            onChange={(e) => onUpdateElement({ color: e.target.value })}
+            className="w-8 h-8 p-0 border rounded cursor-pointer"
+          />
+        </>
+      )}
+    </div>
+  );
+}

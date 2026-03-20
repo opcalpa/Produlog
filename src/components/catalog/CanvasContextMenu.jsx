@@ -1,0 +1,312 @@
+import { useState } from 'react';
+import { useShallow } from 'zustand/react/shallow';
+import useProfileStore from '../../store/useProfileStore';
+import useCatalogPageStore from '../../store/useCatalogPageStore';
+import { socialIcons } from '../icons/SocialIcons';
+
+function SubMenu({ label, children }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <div
+      className="relative"
+      onMouseEnter={() => setOpen(true)}
+      onMouseLeave={() => setOpen(false)}
+    >
+      <button className="w-full text-left px-3 py-1.5 text-sm text-gray-700 hover:bg-gray-50 flex items-center justify-between">
+        {label}
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="ml-2 text-gray-400">
+          <polyline points="9 18 15 12 9 6" />
+        </svg>
+      </button>
+      {open && (
+        <div className="absolute left-full top-0 -ml-1 bg-white rounded-lg shadow-lg border border-gray-200 py-1 min-w-[200px] z-50">
+          {children}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function MenuItem({ label, onClick, icon, disabled }) {
+  return (
+    <button
+      className={`w-full text-left px-3 py-1.5 text-sm flex items-center gap-2 ${disabled ? 'text-gray-300 cursor-default' : 'text-gray-700 hover:bg-gray-50'}`}
+      onClick={disabled ? undefined : onClick}
+    >
+      {icon && <span className="w-4 h-4 flex items-center justify-center text-gray-400">{icon}</span>}
+      {label}
+    </button>
+  );
+}
+
+function Divider() {
+  return <div className="border-t border-gray-100 my-1" />;
+}
+
+function SectionLabel({ label }) {
+  return <div className="px-3 py-1 text-[10px] font-medium text-gray-400 uppercase tracking-wider">{label}</div>;
+}
+
+export default function CanvasContextMenu({
+  contextMenu,
+  editor,
+  onClose,
+}) {
+  const profileFields = useProfileStore(useShallow((s) => ({
+    companyName: s.companyName,
+    companyAddress: s.companyAddress,
+    brandName: s.brandName,
+    brandLogo: s.brandLogo,
+    websiteUrl: s.websiteUrl,
+    instagram: s.instagram,
+    facebook: s.facebook,
+    twitter: s.twitter,
+    linkedin: s.linkedin,
+    youtube: s.youtube,
+    tiktok: s.tiktok,
+    pinterest: s.pinterest,
+  })));
+
+  if (!contextMenu) return null;
+
+  const ctxIds = contextMenu.effectiveIds ?? [];
+  const ctxHasSelection = ctxIds.length > 0;
+  const ctxMultiSelect = ctxIds.length >= 2;
+  const { canvasX, canvasY } = contextMenu;
+
+  function addTextElement(content, opts = {}) {
+    const { addElement } = useCatalogPageStore.getState();
+    const pageId = editor.page?.id;
+    if (!pageId) return;
+    addElement(pageId, {
+      type: 'text',
+      content,
+      x: canvasX,
+      y: canvasY,
+      width: 320,
+      height: Math.round((opts.fontSize || 14) * 1.8),
+      fontFamily: opts.fontFamily || 'Georgia',
+      fontSize: opts.fontSize || 14,
+      fontWeight: opts.fontWeight || 'normal',
+      fontStyle: 'normal',
+      textAlign: opts.textAlign || 'center',
+      color: opts.color || '#1e293b',
+      ...(opts._source ? { _source: opts._source } : {}),
+    });
+    onClose();
+  }
+
+  function addProfileText(source, fontSize = 14, fontWeight = 'normal') {
+    const value = profileFields[source];
+    if (!value) return;
+    addTextElement(value, { fontSize, fontWeight, _source: source });
+  }
+
+  function handleAddBackgroundImage() {
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.accept = 'image/*';
+    input.onchange = (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (re) => {
+        const img = new Image();
+        img.onload = () => {
+          editor.setBackground(re.target.result, img.width, img.height);
+        };
+        img.src = re.target.result;
+      };
+      reader.readAsDataURL(file);
+    };
+    input.click();
+    onClose();
+  }
+
+  const socialItems = [
+    { source: 'websiteUrl', label: 'Website', icon: 'websiteUrl' },
+    { source: 'instagram', label: 'Instagram', icon: 'instagram' },
+    { source: 'facebook', label: 'Facebook', icon: 'facebook' },
+    { source: 'twitter', label: 'X (Twitter)', icon: 'twitter' },
+    { source: 'linkedin', label: 'LinkedIn', icon: 'linkedin' },
+    { source: 'youtube', label: 'YouTube', icon: 'youtube' },
+    { source: 'tiktok', label: 'TikTok', icon: 'tiktok' },
+    { source: 'pinterest', label: 'Pinterest', icon: 'pinterest' },
+  ];
+
+  return (
+    <>
+      <div
+        className="fixed inset-0 z-50"
+        onClick={onClose}
+        onContextMenu={(e) => { e.preventDefault(); onClose(); }}
+      />
+      <div
+        className="fixed z-50 bg-white rounded-lg shadow-lg border border-gray-200 py-1 min-w-[200px]"
+        style={{
+          left: Math.min(contextMenu.clientX, window.innerWidth - 240),
+          top: Math.min(contextMenu.clientY, window.innerHeight - 500),
+        }}
+      >
+        {/* Add elements */}
+        <MenuItem
+          label="Add Text"
+          onClick={() => { editor.handleAddTextAt(canvasX, canvasY); onClose(); }}
+          icon={<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M4 7V4h16v3M9 20h6M12 4v16" /></svg>}
+        />
+        <MenuItem
+          label="Add Image"
+          onClick={() => { editor.handleAddImageAt(canvasX, canvasY); onClose(); }}
+          icon={<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="3" y="3" width="18" height="18" rx="2" /><circle cx="8.5" cy="8.5" r="1.5" /><polyline points="21 15 16 10 5 21" /></svg>}
+        />
+        <MenuItem
+          label="Set Background Image"
+          onClick={handleAddBackgroundImage}
+          icon={<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="3" y="3" width="18" height="18" rx="2" /><path d="M3 16l5-5 5 5" /><path d="M14 14l3-3 4 4" /></svg>}
+        />
+
+        <Divider />
+
+        {/* Company Details submenu */}
+        <SubMenu label="Company Details">
+          <MenuItem
+            label="Company Name"
+            onClick={() => addProfileText('companyName', 24, 'bold')}
+            disabled={!profileFields.companyName}
+          />
+          <MenuItem
+            label="Brand Name"
+            onClick={() => addProfileText('brandName', 32, 'bold')}
+            disabled={!profileFields.brandName}
+          />
+          <MenuItem
+            label="Company Address"
+            onClick={() => addProfileText('companyAddress', 12)}
+            disabled={!profileFields.companyAddress}
+          />
+
+          <Divider />
+          <SectionLabel label="Social Media" />
+
+          {socialItems.map(({ source, label, icon }) => {
+            const Icon = socialIcons[icon];
+            return (
+              <MenuItem
+                key={source}
+                label={label}
+                onClick={() => addProfileText(source, 12)}
+                disabled={!profileFields[source]}
+                icon={Icon ? <Icon className="w-3.5 h-3.5" /> : null}
+              />
+            );
+          })}
+        </SubMenu>
+
+        {/* Brand Logo */}
+        {profileFields.brandLogo && (
+          <MenuItem
+            label="Add Brand Logo"
+            onClick={() => {
+              const { addElement } = useCatalogPageStore.getState();
+              const pageId = editor.page?.id;
+              if (!pageId) return;
+              addElement(pageId, {
+                type: 'image',
+                _source: 'brandLogo',
+                src: profileFields.brandLogo,
+                x: canvasX, y: canvasY,
+                width: 160, height: 100,
+              });
+              onClose();
+            }}
+            icon={<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M12 2L2 7l10 5 10-5-10-5z" /><path d="M2 17l10 5 10-5" /><path d="M2 12l10 5 10-5" /></svg>}
+          />
+        )}
+
+        {/* Selection-dependent options */}
+        {ctxHasSelection && (
+          <>
+            <Divider />
+            <SectionLabel label="Align to Page" />
+            <div className="px-2 py-1 flex gap-1">
+              {[
+                { dir: 'left', label: 'Left', icon: 'M4 4v16M7 6h10M7 12h7' },
+                { dir: 'centerH', label: 'Center', icon: 'M12 4v16M6 6h12M7 12h10' },
+                { dir: 'right', label: 'Right', icon: 'M20 4v16M7 6h10M10 12h7' },
+              ].map(({ dir, label, icon }) => (
+                <button
+                  key={dir}
+                  title={label}
+                  onClick={() => editor.alignToPage(dir)}
+                  className="flex-1 py-1 rounded border border-gray-200 hover:bg-indigo-50 hover:border-indigo-300 text-gray-600 flex items-center justify-center"
+                >
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d={icon} /></svg>
+                </button>
+              ))}
+            </div>
+            <div className="px-2 pb-1 flex gap-1">
+              {[
+                { dir: 'top', label: 'Top', icon: 'M4 4h16M6 7v10M12 7v7' },
+                { dir: 'centerV', label: 'Middle', icon: 'M4 12h16M6 6v12M12 7v10' },
+                { dir: 'bottom', label: 'Bottom', icon: 'M4 20h16M6 7v10M12 10v7' },
+              ].map(({ dir, label, icon }) => (
+                <button
+                  key={dir}
+                  title={label}
+                  onClick={() => editor.alignToPage(dir)}
+                  className="flex-1 py-1 rounded border border-gray-200 hover:bg-indigo-50 hover:border-indigo-300 text-gray-600 flex items-center justify-center"
+                >
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d={icon} /></svg>
+                </button>
+              ))}
+            </div>
+          </>
+        )}
+
+        {ctxMultiSelect && (
+          <>
+            <Divider />
+            <SectionLabel label="Align to Each Other" />
+            <div className="px-2 py-1 flex gap-1">
+              {['left', 'centerH', 'right'].map((dir) => (
+                <button
+                  key={dir}
+                  title={dir}
+                  onClick={() => editor.alignToSelection(dir)}
+                  className="flex-1 py-1 rounded border border-gray-200 hover:bg-indigo-50 hover:border-indigo-300 text-xs text-gray-600"
+                >
+                  {dir === 'centerH' ? 'Center' : dir.charAt(0).toUpperCase() + dir.slice(1)}
+                </button>
+              ))}
+            </div>
+            <div className="px-2 pb-1 flex gap-1">
+              {['top', 'centerV', 'bottom'].map((dir) => (
+                <button
+                  key={dir}
+                  title={dir}
+                  onClick={() => editor.alignToSelection(dir)}
+                  className="flex-1 py-1 rounded border border-gray-200 hover:bg-indigo-50 hover:border-indigo-300 text-xs text-gray-600"
+                >
+                  {dir === 'centerV' ? 'Middle' : dir.charAt(0).toUpperCase() + dir.slice(1)}
+                </button>
+              ))}
+            </div>
+          </>
+        )}
+
+        {ctxHasSelection && (
+          <>
+            <Divider />
+            <button
+              className="w-full text-left px-3 py-1.5 text-sm text-red-600 hover:bg-red-50 flex items-center gap-2"
+              onClick={() => { editor.handleDelete(); onClose(); }}
+            >
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="3 6 5 6 21 6" /><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" /></svg>
+              Delete{ctxIds.length > 1 ? ` (${ctxIds.length})` : ''}
+            </button>
+          </>
+        )}
+      </div>
+    </>
+  );
+}

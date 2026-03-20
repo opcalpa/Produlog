@@ -1,0 +1,256 @@
+import { FONT_LIST } from '../../hooks/useGoogleFonts';
+
+function FontSelect({ value, onChange }) {
+  const systemFonts = FONT_LIST.filter((f) => f.isSystem);
+  const googleFonts = FONT_LIST.filter((f) => !f.isSystem);
+
+  return (
+    <select
+      value={value}
+      onChange={(e) => onChange(e.target.value)}
+      className="text-xs border rounded px-1 py-1 w-full"
+    >
+      <optgroup label="System Fonts">
+        {systemFonts.map((f) => (
+          <option key={f.value} value={f.value}>
+            {f.name}
+          </option>
+        ))}
+      </optgroup>
+      <optgroup label="Google Fonts">
+        {googleFonts.map((f) => (
+          <option key={f.value} value={f.value}>
+            {f.name}
+          </option>
+        ))}
+      </optgroup>
+    </select>
+  );
+}
+
+export default function DocumentStylePanel({ documentStyles, onDocumentStyleChange }) {
+  const s = documentStyles;
+  const set = (key, val) => onDocumentStyleChange({ [key]: val });
+
+  const isCards = s.layout === 'cards';
+  const productMin = isCards ? 60 : 20;
+  const productMax = isCards ? 300 : 120;
+  const productVal = s.productImageSize ?? (isCards ? 140 : 40);
+
+  const imagesSection = (
+    <div className="flex flex-col gap-1.5">
+      <span className="text-xs text-gray-500 font-medium">Images</span>
+      <label className="text-xs text-gray-600 flex items-center gap-2">
+        {isCards ? 'Hero' : 'Product'}
+        <input
+          type="range"
+          min={productMin}
+          max={productMax}
+          value={productVal}
+          onChange={(e) => set('productImageSize', Number(e.target.value))}
+          className="flex-1 accent-indigo-500"
+        />
+        <span className="w-8 text-right text-[10px] text-gray-500">{productVal}px</span>
+      </label>
+      <label className="text-xs text-gray-600 flex items-center gap-2">
+        {isCards ? 'Column' : 'Category'}
+        <input
+          type="range"
+          min={16}
+          max={120}
+          value={s.categoryImageSize ?? 32}
+          onChange={(e) => set('categoryImageSize', Number(e.target.value))}
+          className="flex-1 accent-indigo-500"
+        />
+        <span className="w-8 text-right text-[10px] text-gray-500">{s.categoryImageSize ?? 32}px</span>
+      </label>
+    </div>
+  );
+
+  return (
+    <div>
+      <div className="flex flex-col gap-3">
+        {/* Layout */}
+        <div className="flex flex-col gap-1.5">
+          <span className="text-xs text-gray-500 font-medium">Layout</span>
+          <div className="flex gap-1">
+            <button
+              onClick={() => set('layout', 'table')}
+              className={`flex-1 text-xs px-2 py-1 rounded border ${
+                !isCards
+                  ? 'bg-indigo-500 text-white border-indigo-500'
+                  : 'bg-white text-gray-600 border-gray-300 hover:border-gray-400'
+              }`}
+            >
+              Table
+            </button>
+            <button
+              onClick={() => set('layout', 'cards')}
+              className={`flex-1 text-xs px-2 py-1 rounded border ${
+                isCards
+                  ? 'bg-indigo-500 text-white border-indigo-500'
+                  : 'bg-white text-gray-600 border-gray-300 hover:border-gray-400'
+              }`}
+            >
+              Product Cards
+            </button>
+          </div>
+          {isCards && (
+            <label className="text-xs text-gray-600 flex items-center gap-2">
+              Cards per row
+              <select
+                value={s.cardsPerRow ?? 3}
+                onChange={(e) => set('cardsPerRow', Number(e.target.value))}
+                className="text-xs border rounded px-1 py-1 flex-1"
+              >
+                <option value={2}>2</option>
+                <option value={3}>3</option>
+                <option value={4}>4</option>
+              </select>
+            </label>
+          )}
+        </div>
+
+        {/* Images — shown here (near Layout) in cards mode */}
+        {isCards && imagesSection}
+
+        {/* Page margin */}
+        <div className="flex flex-col gap-1.5">
+          <span className="text-xs text-gray-500 font-medium">Page</span>
+          <label className="text-xs text-gray-600 flex items-center gap-2">
+            Margin
+            <input
+              type="range"
+              min={0}
+              max={60}
+              value={s.pageMargin ?? 24}
+              onChange={(e) => set('pageMargin', Number(e.target.value))}
+              className="flex-1 accent-indigo-500"
+            />
+            <span className="w-8 text-right text-[10px] text-gray-500">{s.pageMargin ?? 24}px</span>
+          </label>
+        </div>
+
+        {/* Body section */}
+        <div className="flex flex-col gap-1.5">
+          <span className="text-xs text-gray-500 font-medium">Body</span>
+          <label className="text-xs text-gray-600 flex items-center gap-2">
+            Font
+            <FontSelect value={s.fontFamily} onChange={(v) => set('fontFamily', v)} />
+          </label>
+          <div className="flex items-center gap-2">
+            <label className="text-xs text-gray-600 flex items-center gap-1">
+              Size
+              <input
+                type="number"
+                min={8}
+                max={24}
+                value={s.fontSize}
+                onChange={(e) => set('fontSize', Number(e.target.value))}
+                className="border rounded px-1 py-0.5 text-xs w-14"
+              />
+            </label>
+            <label className="text-xs text-gray-600 flex items-center gap-1">
+              Color
+              <input
+                type="color"
+                value={s.cellColor}
+                onChange={(e) => set('cellColor', e.target.value)}
+                className="w-6 h-6 p-0 border rounded cursor-pointer"
+              />
+            </label>
+          </div>
+        </div>
+
+        {/* Header section */}
+        <div className="flex flex-col gap-1.5">
+          <span className="text-xs text-gray-500 font-medium">Header</span>
+          <label className="text-xs text-gray-600 flex items-center gap-2">
+            Font
+            <FontSelect value={s.headerFontFamily} onChange={(v) => set('headerFontFamily', v)} />
+          </label>
+          <div className="flex items-center gap-2">
+            <label className="text-xs text-gray-600 flex items-center gap-1">
+              Size
+              <input
+                type="number"
+                min={8}
+                max={24}
+                value={s.headerFontSize}
+                onChange={(e) => set('headerFontSize', Number(e.target.value))}
+                className="border rounded px-1 py-0.5 text-xs w-14"
+              />
+            </label>
+            <label className="text-xs text-gray-600 flex items-center gap-1">
+              <input
+                type="checkbox"
+                checked={s.headerBold}
+                onChange={(e) => set('headerBold', e.target.checked)}
+                className="rounded"
+              />
+              Bold
+            </label>
+          </div>
+          <div className="flex items-center gap-2">
+            <label className="text-xs text-gray-600 flex items-center gap-1">
+              Bg
+              <input
+                type="color"
+                value={s.headerBg}
+                onChange={(e) => set('headerBg', e.target.value)}
+                className="w-6 h-6 p-0 border rounded cursor-pointer"
+              />
+            </label>
+            <label className="text-xs text-gray-600 flex items-center gap-1">
+              Text
+              <input
+                type="color"
+                value={s.headerColor}
+                onChange={(e) => set('headerColor', e.target.value)}
+                className="w-6 h-6 p-0 border rounded cursor-pointer"
+              />
+            </label>
+          </div>
+        </div>
+
+        {/* Border */}
+        <label className="text-xs text-gray-600 flex items-center gap-2">
+          Border Color
+          <input
+            type="color"
+            value={s.borderColor}
+            onChange={(e) => set('borderColor', e.target.value)}
+            className="w-6 h-6 p-0 border rounded cursor-pointer"
+          />
+        </label>
+
+        {/* Group header section */}
+        <div className="flex flex-col gap-1.5">
+          <span className="text-xs text-gray-500 font-medium">Group Header</span>
+          <div className="flex items-center gap-2">
+            <label className="text-xs text-gray-600 flex items-center gap-1">
+              Bg
+              <input
+                type="color"
+                value={s.groupHeaderBg}
+                onChange={(e) => set('groupHeaderBg', e.target.value)}
+                className="w-6 h-6 p-0 border rounded cursor-pointer"
+              />
+            </label>
+            <label className="text-xs text-gray-600 flex items-center gap-1">
+              Text
+              <input
+                type="color"
+                value={s.groupHeaderColor}
+                onChange={(e) => set('groupHeaderColor', e.target.value)}
+                className="w-6 h-6 p-0 border rounded cursor-pointer"
+              />
+            </label>
+          </div>
+        </div>
+        {/* Images — shown here (at bottom) in table mode */}
+        {!isCards && imagesSection}
+      </div>
+    </div>
+  );
+}
