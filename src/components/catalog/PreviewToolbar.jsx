@@ -1,3 +1,4 @@
+import { useState, useRef, useEffect } from 'react';
 import { FONT_LIST } from '../../hooks/useGoogleFonts';
 import { resizeImage } from './EditorToolbar';
 
@@ -197,22 +198,11 @@ export default function PreviewToolbar({
           {isText && (
             <>
               <div className="w-px h-5 bg-gray-200 mx-1" />
-              <select
+              <FontPicker
                 value={selectedElement.fontFamily || 'Arial'}
-                onChange={(e) => onUpdateElement({ fontFamily: e.target.value })}
-                className="text-xs border rounded px-1 py-0.5"
-              >
-                <optgroup label="System Fonts">
-                  {FONT_LIST.filter((f) => f.isSystem).map((f) => (
-                    <option key={f.value} value={f.value}>{f.name}</option>
-                  ))}
-                </optgroup>
-                <optgroup label="Google Fonts">
-                  {FONT_LIST.filter((f) => !f.isSystem).map((f) => (
-                    <option key={f.value} value={f.value}>{f.name}</option>
-                  ))}
-                </optgroup>
-              </select>
+                onChange={(v) => onUpdateElement({ fontFamily: v })}
+                previewText={selectedElement.content}
+              />
               <input
                 type="number" min={8} max={120}
                 value={selectedElement.fontSize || 16}
@@ -235,6 +225,34 @@ export default function PreviewToolbar({
                 onChange={(e) => onUpdateElement({ color: e.target.value })}
                 className="w-6 h-6 p-0 border rounded cursor-pointer"
               />
+
+              <div className="w-px h-5 bg-gray-200 mx-1" />
+
+              {/* Line height */}
+              <div className="flex items-center gap-1" title="Line height">
+                <svg className="w-3.5 h-3.5 text-gray-400 shrink-0" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor">
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M3.75 6.75h16.5M3.75 12h16.5M3.75 17.25h16.5" />
+                </svg>
+                <input
+                  type="number" min={0.5} max={4} step={0.1}
+                  value={selectedElement.lineHeight ?? 1.4}
+                  onChange={(e) => onUpdateElement({ lineHeight: Number(e.target.value) })}
+                  className="text-xs border rounded px-1 py-0.5 w-12"
+                />
+              </div>
+
+              {/* Letter spacing */}
+              <div className="flex items-center gap-1" title="Letter spacing (px)">
+                <svg className="w-3.5 h-3.5 text-gray-400 shrink-0" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor">
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M7.5 21 3 16.5m0 0L7.5 12M3 16.5h13.5m0-13.5L21 7.5m0 0L16.5 12M21 7.5H7.5" />
+                </svg>
+                <input
+                  type="number" min={-5} max={20} step={0.5}
+                  value={selectedElement.letterSpacing ?? 0}
+                  onChange={(e) => onUpdateElement({ letterSpacing: Number(e.target.value) })}
+                  className="text-xs border rounded px-1 py-0.5 w-12"
+                />
+              </div>
             </>
           )}
         </>
@@ -269,6 +287,97 @@ export default function PreviewToolbar({
         <span className="text-xs text-gray-500">
           Page {pageInfo.current} of {pageInfo.total}
         </span>
+      )}
+    </div>
+  );
+}
+
+function FontPicker({ value, onChange, previewText }) {
+  const [open, setOpen] = useState(false);
+  const [search, setSearch] = useState('');
+  const ref = useRef(null);
+
+  useEffect(() => {
+    function handleClick(e) {
+      if (ref.current && !ref.current.contains(e.target)) setOpen(false);
+    }
+    if (open) document.addEventListener('mousedown', handleClick);
+    return () => document.removeEventListener('mousedown', handleClick);
+  }, [open]);
+
+  const preview = previewText?.slice(0, 20) || 'AaBbCc';
+  const systemFonts = FONT_LIST.filter((f) => f.isSystem);
+  const googleFonts = FONT_LIST.filter((f) => !f.isSystem);
+  const filter = (list) =>
+    search ? list.filter((f) => f.name.toLowerCase().includes(search.toLowerCase())) : list;
+
+  return (
+    <div className="relative" ref={ref}>
+      <button
+        onClick={() => setOpen(!open)}
+        className="text-xs border rounded px-2 py-0.5 min-w-[110px] text-left flex items-center justify-between gap-1 hover:bg-gray-50"
+        style={{ fontFamily: value }}
+      >
+        <span className="truncate">{FONT_LIST.find((f) => f.value === value)?.name || value}</span>
+        <svg className="w-3 h-3 text-gray-400 shrink-0" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor">
+          <path strokeLinecap="round" strokeLinejoin="round" d="m19.5 8.25-7.5 7.5-7.5-7.5" />
+        </svg>
+      </button>
+
+      {open && (
+        <div className="absolute top-full left-0 mt-1 z-50 bg-white border border-gray-200 rounded-lg shadow-xl w-72 max-h-80 overflow-hidden flex flex-col">
+          <div className="p-2 border-b border-gray-100">
+            <input
+              type="text"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Search fonts..."
+              className="w-full text-xs border border-gray-200 rounded px-2 py-1.5 outline-none focus:ring-1 focus:ring-blue-300"
+              autoFocus
+            />
+          </div>
+          <div className="overflow-auto flex-1">
+            {filter(systemFonts).length > 0 && (
+              <>
+                <div className="px-3 py-1.5 text-[10px] font-semibold text-gray-400 uppercase tracking-wider bg-gray-50 sticky top-0">System Fonts</div>
+                {filter(systemFonts).map((f) => (
+                  <button
+                    key={f.value}
+                    onClick={() => { onChange(f.value); setOpen(false); setSearch(''); }}
+                    className={`w-full text-left px-3 py-2 hover:bg-blue-50 transition-colors ${value === f.value ? 'bg-blue-50' : ''}`}
+                  >
+                    <div className="text-xs text-gray-700 flex items-center gap-1.5">
+                      {value === f.value && <span className="text-blue-600">✓</span>}
+                      {f.name}
+                    </div>
+                    <div className="text-sm text-gray-400 truncate mt-0.5" style={{ fontFamily: f.value }}>{preview}</div>
+                  </button>
+                ))}
+              </>
+            )}
+            {filter(googleFonts).length > 0 && (
+              <>
+                <div className="px-3 py-1.5 text-[10px] font-semibold text-gray-400 uppercase tracking-wider bg-gray-50 sticky top-0">Google Fonts</div>
+                {filter(googleFonts).map((f) => (
+                  <button
+                    key={f.value}
+                    onClick={() => { onChange(f.value); setOpen(false); setSearch(''); }}
+                    className={`w-full text-left px-3 py-2 hover:bg-blue-50 transition-colors ${value === f.value ? 'bg-blue-50' : ''}`}
+                  >
+                    <div className="text-xs text-gray-700 flex items-center gap-1.5">
+                      {value === f.value && <span className="text-blue-600">✓</span>}
+                      {f.name}
+                    </div>
+                    <div className="text-sm text-gray-400 truncate mt-0.5" style={{ fontFamily: f.value }}>{preview}</div>
+                  </button>
+                ))}
+              </>
+            )}
+            {filter(systemFonts).length === 0 && filter(googleFonts).length === 0 && (
+              <div className="px-3 py-4 text-xs text-gray-400 text-center">No fonts found</div>
+            )}
+          </div>
+        </div>
       )}
     </div>
   );

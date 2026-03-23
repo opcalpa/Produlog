@@ -148,6 +148,8 @@ export default function CanvasElement({ element, selected, onSelect, onUpdate, o
             fontStyle: element.fontStyle || 'normal',
             textAlign: element.textAlign || 'left',
             color: element.color || '#000000',
+            lineHeight: element.lineHeight ?? 1.4,
+            letterSpacing: element.letterSpacing ? `${element.letterSpacing}px` : undefined,
             outline: 'none',
             cursor: editing ? 'text' : 'inherit',
             whiteSpace: 'pre-wrap',

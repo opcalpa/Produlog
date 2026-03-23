@@ -29,7 +29,7 @@ export default function AuthGuard({ children }) {
   async function handleForgotPassword(email) {
     setError('')
     const { error } = await supabase.auth.resetPasswordForEmail(email, {
-      redirectTo: `${window.location.origin}/reset-password`,
+      redirectTo: `${window.location.origin}/profile`,
     })
     if (error) setError(error.message)
   }

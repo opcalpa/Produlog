@@ -1,7 +1,8 @@
-import { useRef } from 'react';
+import { useRef, useState } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import useProfileStore from '../../store/useProfileStore';
 import { socialIcons, socialFieldLabels } from '../icons/SocialIcons';
+import { supabase } from '../../lib/supabase';
 
 const socialFields = [
   'websiteUrl', 'instagram', 'facebook', 'twitter',
@@ -39,6 +40,9 @@ function resizeImage(file, maxSize = 600) {
 export default function ProfilePage() {
   const companyName = useProfileStore((s) => s.companyName);
   const companyAddress = useProfileStore((s) => s.companyAddress);
+  const postalCode = useProfileStore((s) => s.postalCode);
+  const city = useProfileStore((s) => s.city);
+  const country = useProfileStore((s) => s.country);
   const brandName = useProfileStore((s) => s.brandName);
   const brandLogo = useProfileStore((s) => s.brandLogo);
   const socialValues = useProfileStore(useShallow((s) =>
@@ -72,13 +76,45 @@ export default function ProfilePage() {
           placeholder="Acme Corp"
         />
 
-        <label className="block text-sm font-medium text-gray-700 mb-1">Company Address</label>
+        <label className="block text-sm font-medium text-gray-700 mb-1">Street Address</label>
         <input
           type="text"
           value={companyAddress}
           onChange={(e) => setField('companyAddress', e.target.value)}
-          className="w-full border border-gray-300 rounded px-3 py-2 text-sm mb-4 focus:outline-none focus:ring-2 focus:ring-indigo-500"
-          placeholder="123 Main St, City, Country"
+          className="w-full border border-gray-300 rounded px-3 py-2 text-sm mb-4 focus:outline-none focus:ring-2 focus:ring-blue-500"
+          placeholder="123 Main St"
+        />
+
+        <div className="flex gap-3 mb-4">
+          <div className="w-1/3">
+            <label className="block text-sm font-medium text-gray-700 mb-1">Postal Code</label>
+            <input
+              type="text"
+              value={postalCode}
+              onChange={(e) => setField('postalCode', e.target.value)}
+              className="w-full border border-gray-300 rounded px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+              placeholder="12345"
+            />
+          </div>
+          <div className="flex-1">
+            <label className="block text-sm font-medium text-gray-700 mb-1">City</label>
+            <input
+              type="text"
+              value={city}
+              onChange={(e) => setField('city', e.target.value)}
+              className="w-full border border-gray-300 rounded px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+              placeholder="Stockholm"
+            />
+          </div>
+        </div>
+
+        <label className="block text-sm font-medium text-gray-700 mb-1">Country</label>
+        <input
+          type="text"
+          value={country}
+          onChange={(e) => setField('country', e.target.value)}
+          className="w-full border border-gray-300 rounded px-3 py-2 text-sm mb-4 focus:outline-none focus:ring-2 focus:ring-blue-500"
+          placeholder="Sweden"
         />
 
         <label className="block text-sm font-medium text-gray-700 mb-1">Brand Name</label>
@@ -131,6 +167,9 @@ export default function ProfilePage() {
         />
 
         <hr className="my-4 border-gray-200" />
+        <ChangePassword />
+
+        <hr className="my-4 border-gray-200" />
         <h3 className="text-sm font-semibold text-gray-700 mb-3">Social Media & Website</h3>
 
         {socialFields.map((key) => {
@@ -154,6 +193,62 @@ export default function ProfilePage() {
           );
         })}
       </div>
+    </div>
+  );
+}
+
+function ChangePassword() {
+  const [newPassword, setNewPassword] = useState('');
+  const [status, setStatus] = useState(''); // 'success' | 'error'
+  const [message, setMessage] = useState('');
+  const [loading, setLoading] = useState(false);
+
+  async function handleChangePassword(e) {
+    e.preventDefault();
+    if (newPassword.length < 6) {
+      setStatus('error');
+      setMessage('Password must be at least 6 characters');
+      return;
+    }
+    setLoading(true);
+    const { error } = await supabase.auth.updateUser({ password: newPassword });
+    setLoading(false);
+    if (error) {
+      setStatus('error');
+      setMessage(error.message);
+    } else {
+      setStatus('success');
+      setMessage('Password updated!');
+      setNewPassword('');
+    }
+  }
+
+  return (
+    <div>
+      <h3 className="text-sm font-semibold text-gray-700 mb-3">Change Password</h3>
+      <form onSubmit={handleChangePassword} className="flex gap-2">
+        <input
+          type="password"
+          value={newPassword}
+          onChange={(e) => setNewPassword(e.target.value)}
+          placeholder="New password (min 6 characters)"
+          className="flex-1 border border-gray-300 rounded px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+          required
+          minLength={6}
+        />
+        <button
+          type="submit"
+          disabled={loading}
+          className="px-4 py-2 bg-gray-900 text-white text-sm rounded hover:bg-gray-800 transition-colors disabled:opacity-50"
+        >
+          {loading ? 'Saving...' : 'Update'}
+        </button>
+      </form>
+      {message && (
+        <p className={`text-xs mt-2 ${status === 'success' ? 'text-green-600' : 'text-red-500'}`}>
+          {message}
+        </p>
+      )}
     </div>
   );
 }

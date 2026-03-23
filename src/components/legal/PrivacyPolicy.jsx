@@ -67,7 +67,7 @@ export default function PrivacyPolicy() {
         </Section>
 
         <Section title="9. Contact">
-          <p>If you have any questions about this privacy policy, please contact us at <a href="mailto:privacy@getprodulog.com" className="text-blue-600 hover:text-blue-700 underline">privacy@getprodulog.com</a>.</p>
+          <p>If you have any questions about this privacy policy, please contact us at <a href="mailto:hello@getprodulog.com" className="text-blue-600 hover:text-blue-700 underline">hello@getprodulog.com</a>.</p>
         </Section>
       </div>
     </div>

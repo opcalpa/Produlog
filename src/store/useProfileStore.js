@@ -15,11 +15,11 @@ function loadFromStorage() {
 
 function persist(get) {
   const {
-    companyName, companyAddress, brandName, brandLogo,
+    companyName, companyAddress, postalCode, city, country, brandName, brandLogo,
     websiteUrl, instagram, facebook, twitter, linkedin, youtube, tiktok, pinterest,
   } = get();
   const data = {
-    companyName, companyAddress, brandName, brandLogo,
+    companyName, companyAddress, postalCode, city, country, brandName, brandLogo,
     websiteUrl, instagram, facebook, twitter, linkedin, youtube, tiktok, pinterest,
   };
   localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
@@ -31,6 +31,9 @@ const stored = loadFromStorage();
 const useProfileStore = create((set, get) => ({
   companyName: stored?.companyName ?? '',
   companyAddress: stored?.companyAddress ?? '',
+  postalCode: stored?.postalCode ?? '',
+  city: stored?.city ?? '',
+  country: stored?.country ?? '',
   brandName: stored?.brandName ?? '',
   brandLogo: stored?.brandLogo ?? '',
   websiteUrl: stored?.websiteUrl ?? '',

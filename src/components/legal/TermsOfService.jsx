@@ -69,7 +69,7 @@ export default function TermsOfService() {
         </Section>
 
         <Section title="12. Contact">
-          <p>If you have any questions about these terms, please contact us at <a href="mailto:legal@getprodulog.com" className="text-blue-600 hover:text-blue-700 underline">legal@getprodulog.com</a>.</p>
+          <p>If you have any questions about these terms, please contact us at <a href="mailto:hello@getprodulog.com" className="text-blue-600 hover:text-blue-700 underline">hello@getprodulog.com</a>.</p>
         </Section>
       </div>
     </div>

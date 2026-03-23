@@ -4,13 +4,14 @@ export async function loadStore(storeKey) {
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return null
 
-  const { data } = await supabase
+  const { data, error } = await supabase
     .from('user_data')
     .select('data')
     .eq('user_id', user.id)
     .eq('store_key', storeKey)
-    .single()
+    .maybeSingle()
 
+  if (error) return null
   return data?.data || null
 }
 
