@@ -1,10 +1,11 @@
 import { useState } from 'react'
 
-export default function LandingPage({ onGoogleLogin, onSubmit, error }) {
+export default function LandingPage({ onGoogleLogin, onSubmit, onForgotPassword, error }) {
   const [showLogin, setShowLogin] = useState(false)
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [isSignUp, setIsSignUp] = useState(false)
+  const [resetSent, setResetSent] = useState(false)
 
   function handleSubmit(e) {
     e.preventDefault()
@@ -17,9 +18,7 @@ export default function LandingPage({ onGoogleLogin, onSubmit, error }) {
       <nav className="fixed top-0 w-full z-50 bg-white/80 backdrop-blur-md border-b border-gray-100">
         <div className="max-w-7xl mx-auto px-6 h-16 flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <div className="w-8 h-8 bg-indigo-600 rounded-lg flex items-center justify-center">
-              <span className="text-white font-bold text-sm">P</span>
-            </div>
+            <img src="/logo.png" alt="Produlog" className="w-8 h-8" />
             <span className="text-xl font-semibold tracking-tight">Produlog</span>
           </div>
           <div className="flex items-center gap-3">
@@ -42,14 +41,14 @@ export default function LandingPage({ onGoogleLogin, onSubmit, error }) {
       {/* Hero */}
       <section className="pt-40 pb-24 px-6">
         <div className="max-w-5xl mx-auto">
-          <div className="inline-flex items-center gap-2 px-3 py-1.5 bg-indigo-50 text-indigo-700 rounded-full text-xs font-medium mb-8">
-            <span className="w-1.5 h-1.5 bg-indigo-500 rounded-full animate-pulse" />
+          <div className="inline-flex items-center gap-2 px-3 py-1.5 bg-blue-50 text-blue-700 rounded-full text-xs font-medium mb-8">
+            <span className="w-1.5 h-1.5 bg-blue-500 rounded-full animate-pulse" />
             AI-powered product management
           </div>
           <h1 className="text-6xl sm:text-7xl lg:text-8xl font-semibold tracking-tight leading-[0.95] mb-8">
             Product catalogs,
             <br />
-            <span className="text-indigo-600">instantly.</span>
+            <span className="text-blue-600">instantly.</span>
           </h1>
           <p className="text-xl sm:text-2xl text-gray-500 max-w-2xl leading-relaxed mb-12">
             Gather all your product data in one place. Create brand-aligned catalogs in seconds. Share with anyone, anywhere.
@@ -76,7 +75,7 @@ export default function LandingPage({ onGoogleLogin, onSubmit, error }) {
       <section className="px-6 pb-32">
         <div className="max-w-6xl mx-auto">
           <div className="relative rounded-2xl overflow-hidden bg-gradient-to-br from-gray-50 to-gray-100 border border-gray-200 shadow-2xl shadow-gray-200/50">
-            <div className="absolute inset-0 bg-gradient-to-tr from-indigo-50/50 via-transparent to-purple-50/30" />
+            <div className="absolute inset-0 bg-gradient-to-tr from-blue-50/50 via-transparent to-purple-50/30" />
             <div className="relative p-8 sm:p-12">
               {/* Mock UI */}
               <div className="bg-white rounded-xl shadow-lg border border-gray-100 overflow-hidden">
@@ -88,7 +87,7 @@ export default function LandingPage({ onGoogleLogin, onSubmit, error }) {
                     <div className="w-3 h-3 rounded-full bg-green-400" />
                   </div>
                   <div className="flex gap-6 ml-4">
-                    <span className="text-xs font-medium text-indigo-600">Tables</span>
+                    <span className="text-xs font-medium text-blue-600">Tables</span>
                     <span className="text-xs text-gray-400">Catalog</span>
                     <span className="text-xs text-gray-400">Images</span>
                   </div>
@@ -124,7 +123,7 @@ export default function LandingPage({ onGoogleLogin, onSubmit, error }) {
       {/* Features */}
       <section id="features" className="px-6 pb-32">
         <div className="max-w-6xl mx-auto">
-          <p className="text-xs font-semibold uppercase tracking-widest text-indigo-600 mb-4">Everything you need</p>
+          <p className="text-xs font-semibold uppercase tracking-widest text-blue-600 mb-4">Everything you need</p>
           <h2 className="text-4xl sm:text-5xl font-semibold tracking-tight mb-20">
             From data to catalog
             <br />in one workflow.
@@ -161,7 +160,7 @@ export default function LandingPage({ onGoogleLogin, onSubmit, error }) {
               },
             ].map(({ icon, title, desc }) => (
               <div key={title} className="group">
-                <div className="w-12 h-12 rounded-xl bg-gray-100 flex items-center justify-center text-gray-600 mb-5 group-hover:bg-indigo-50 group-hover:text-indigo-600 transition-colors">
+                <div className="w-12 h-12 rounded-xl bg-gray-100 flex items-center justify-center text-gray-600 mb-5 group-hover:bg-blue-50 group-hover:text-blue-600 transition-colors">
                   {icon}
                 </div>
                 <h3 className="text-lg font-semibold mb-2">{title}</h3>
@@ -176,7 +175,7 @@ export default function LandingPage({ onGoogleLogin, onSubmit, error }) {
       <section className="px-6 pb-32">
         <div className="max-w-6xl mx-auto">
           <div className="bg-gray-950 rounded-3xl p-12 sm:p-16 text-white">
-            <p className="text-xs font-semibold uppercase tracking-widest text-indigo-400 mb-4">How it works</p>
+            <p className="text-xs font-semibold uppercase tracking-widest text-blue-400 mb-4">How it works</p>
             <h2 className="text-3xl sm:text-4xl font-semibold tracking-tight mb-16">Three steps to your catalog.</h2>
             <div className="grid sm:grid-cols-3 gap-12">
               {[
@@ -185,7 +184,7 @@ export default function LandingPage({ onGoogleLogin, onSubmit, error }) {
                 { step: '03', title: 'Export & share', desc: 'Export as PDF or share via link. Your catalog stays updated as your data changes.' },
               ].map(({ step, title, desc }) => (
                 <div key={step}>
-                  <span className="text-sm font-mono text-indigo-400 mb-4 block">{step}</span>
+                  <span className="text-sm font-mono text-blue-400 mb-4 block">{step}</span>
                   <h3 className="text-lg font-semibold mb-3">{title}</h3>
                   <p className="text-gray-400 leading-relaxed text-sm">{desc}</p>
                 </div>
@@ -205,7 +204,7 @@ export default function LandingPage({ onGoogleLogin, onSubmit, error }) {
           <p className="text-xl text-gray-500 mb-10">Start free. No credit card required.</p>
           <button
             onClick={() => { setShowLogin(true); setIsSignUp(true); }}
-            className="group bg-indigo-600 text-white px-10 py-4 rounded-full text-base font-medium hover:bg-indigo-700 transition-all hover:shadow-lg hover:shadow-indigo-600/25"
+            className="group bg-blue-600 text-white px-10 py-4 rounded-full text-base font-medium hover:bg-blue-700 transition-all hover:shadow-lg hover:shadow-blue-600/25"
           >
             Get started now
             <span className="inline-block ml-2 transition-transform group-hover:translate-x-1">&rarr;</span>
@@ -217,9 +216,7 @@ export default function LandingPage({ onGoogleLogin, onSubmit, error }) {
       <footer className="border-t border-gray-100 px-6 py-12">
         <div className="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4">
           <div className="flex items-center gap-2">
-            <div className="w-6 h-6 bg-indigo-600 rounded-md flex items-center justify-center">
-              <span className="text-white font-bold text-xs">P</span>
-            </div>
+            <img src="/logo.png" alt="Produlog" className="w-6 h-6" />
             <span className="text-sm font-medium text-gray-500">Produlog</span>
           </div>
           <div className="flex items-center gap-4">
@@ -249,9 +246,7 @@ export default function LandingPage({ onGoogleLogin, onSubmit, error }) {
             </button>
 
             <div className="text-center mb-6">
-              <div className="w-12 h-12 bg-indigo-600 rounded-xl flex items-center justify-center mx-auto mb-4">
-                <span className="text-white font-bold text-lg">P</span>
-              </div>
+              <img src="/logo.png" alt="Produlog" className="w-12 h-12 mx-auto mb-4" />
               <h2 className="text-2xl font-semibold">
                 {isSignUp ? 'Create your account' : 'Welcome back'}
               </h2>
@@ -285,24 +280,38 @@ export default function LandingPage({ onGoogleLogin, onSubmit, error }) {
               type="email" value={email}
               onChange={e => setEmail(e.target.value)}
               placeholder="Email"
-              className="w-full border border-gray-200 rounded-xl px-4 py-3 text-sm focus:ring-2 focus:ring-indigo-200 focus:border-indigo-400 outline-none transition-all"
+              className="w-full border border-gray-200 rounded-xl px-4 py-3 text-sm focus:ring-2 focus:ring-blue-200 focus:border-blue-400 outline-none transition-all"
               required
             />
             <input
               type="password" value={password}
               onChange={e => setPassword(e.target.value)}
               placeholder="Password"
-              className="w-full border border-gray-200 rounded-xl px-4 py-3 text-sm focus:ring-2 focus:ring-indigo-200 focus:border-indigo-400 outline-none transition-all"
+              className="w-full border border-gray-200 rounded-xl px-4 py-3 text-sm focus:ring-2 focus:ring-blue-200 focus:border-blue-400 outline-none transition-all"
               required
             />
             {error && <p className="text-red-500 text-xs bg-red-50 p-3 rounded-xl">{error}</p>}
+            {resetSent && <p className="text-green-600 text-xs bg-green-50 p-3 rounded-xl">Password reset email sent! Check your inbox.</p>}
+            {!isSignUp && (
+              <button
+                type="button"
+                onClick={async () => {
+                  if (!email) return
+                  await onForgotPassword(email)
+                  setResetSent(true)
+                }}
+                className="text-xs text-gray-500 hover:text-blue-600 transition-colors"
+              >
+                Forgot password?
+              </button>
+            )}
             <button className="w-full bg-gray-900 text-white py-3 rounded-xl hover:bg-gray-800 text-sm font-medium transition-colors">
               {isSignUp ? 'Create account' : 'Sign in'}
             </button>
             <button
               type="button"
-              onClick={() => { setIsSignUp(!isSignUp); }}
-              className="w-full text-xs text-gray-500 hover:text-indigo-600 py-1 transition-colors"
+              onClick={() => { setIsSignUp(!isSignUp); setResetSent(false); }}
+              className="w-full text-xs text-gray-500 hover:text-blue-600 py-1 transition-colors"
             >
               {isSignUp ? 'Already have an account? Sign in' : "Don't have an account? Create one"}
             </button>

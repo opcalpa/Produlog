@@ -5,6 +5,7 @@ import App from './App';
 import AuthGuard from './components/auth/AuthGuard';
 import PrivacyPolicy from './components/legal/PrivacyPolicy';
 import TermsOfService from './components/legal/TermsOfService';
+import ResetPassword from './components/auth/ResetPassword';
 import './index.css';
 
 ReactDOM.createRoot(document.getElementById('root')).render(
@@ -13,6 +14,7 @@ ReactDOM.createRoot(document.getElementById('root')).render(
       <Routes>
         <Route path="/privacy-policy" element={<PrivacyPolicy />} />
         <Route path="/tos" element={<TermsOfService />} />
+        <Route path="/reset-password" element={<ResetPassword />} />
         <Route path="/*" element={
           <AuthGuard>
             <App />

@@ -3,9 +3,7 @@ export default function TermsOfService() {
     <div className="min-h-screen bg-white">
       <nav className="border-b border-gray-100 px-6 h-16 flex items-center">
         <a href="/" className="flex items-center gap-2">
-          <div className="w-8 h-8 bg-indigo-600 rounded-lg flex items-center justify-center">
-            <span className="text-white font-bold text-sm">P</span>
-          </div>
+          <img src="/logo.png" alt="Produlog" className="w-8 h-8" />
           <span className="text-xl font-semibold tracking-tight">Produlog</span>
         </a>
       </nav>
@@ -51,7 +49,7 @@ export default function TermsOfService() {
         </Section>
 
         <Section title="7. Data & Privacy">
-          <p>Your use of the Service is also governed by our <a href="/privacy-policy" className="text-indigo-600 hover:text-indigo-700 underline">Privacy Policy</a>, which describes how we collect, use, and protect your data.</p>
+          <p>Your use of the Service is also governed by our <a href="/privacy-policy" className="text-blue-600 hover:text-blue-700 underline">Privacy Policy</a>, which describes how we collect, use, and protect your data.</p>
         </Section>
 
         <Section title="8. Termination">
@@ -71,7 +69,7 @@ export default function TermsOfService() {
         </Section>
 
         <Section title="12. Contact">
-          <p>If you have any questions about these terms, please contact us at <a href="mailto:legal@getprodulog.com" className="text-indigo-600 hover:text-indigo-700 underline">legal@getprodulog.com</a>.</p>
+          <p>If you have any questions about these terms, please contact us at <a href="mailto:legal@getprodulog.com" className="text-blue-600 hover:text-blue-700 underline">legal@getprodulog.com</a>.</p>
         </Section>
       </div>
     </div>

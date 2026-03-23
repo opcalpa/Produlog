@@ -26,6 +26,14 @@ export default function AuthGuard({ children }) {
     if (error) setError(error.message)
   }
 
+  async function handleForgotPassword(email) {
+    setError('')
+    const { error } = await supabase.auth.resetPasswordForEmail(email, {
+      redirectTo: `${window.location.origin}/reset-password`,
+    })
+    if (error) setError(error.message)
+  }
+
   async function handleGoogleLogin() {
     setError('')
     const { error } = await supabase.auth.signInWithOAuth({
@@ -38,7 +46,7 @@ export default function AuthGuard({ children }) {
   if (loading) {
     return (
       <div className="h-screen flex items-center justify-center bg-white">
-        <div className="animate-spin w-8 h-8 border-4 border-indigo-200 border-t-indigo-600 rounded-full" />
+        <div className="animate-spin w-8 h-8 border-4 border-blue-200 border-t-blue-600 rounded-full" />
       </div>
     )
   }
@@ -48,6 +56,7 @@ export default function AuthGuard({ children }) {
       <LandingPage
         onGoogleLogin={handleGoogleLogin}
         onSubmit={handleSubmit}
+        onForgotPassword={handleForgotPassword}
         error={error}
       />
     )
