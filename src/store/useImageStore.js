@@ -3,15 +3,20 @@ import { saveStore } from '../lib/cloudStorage';
 
 const STORAGE_KEY = 'produlog-images';
 
-// Folder type definitions — what role the images in a folder serve
+// 4 core image purposes — determines where images appear in the app
 export const FOLDER_TYPES = {
-  product: { label: 'Produktbilder', color: 'bg-blue-100 text-blue-700' },
-  category: { label: 'Kategoribilder', color: 'bg-amber-100 text-amber-700' },
-  lifestyle: { label: 'Miljöbilder', color: 'bg-green-100 text-green-700' },
-  campaign: { label: 'Kampanjbilder', color: 'bg-red-100 text-red-700' },
-  brand: { label: 'Varumärke', color: 'bg-purple-100 text-purple-700' },
-  catalog: { label: 'Katalogmaterial', color: 'bg-pink-100 text-pink-700' },
-  inspiration: { label: 'Inspiration', color: 'bg-teal-100 text-teal-700' },
+  product: { label: 'Product Images', color: 'bg-blue-100 text-blue-700', description: 'Matched to products via SKU or name. Shown in product table columns and catalog.' },
+  category: { label: 'Category Images', color: 'bg-amber-100 text-amber-700', description: 'Matched to categories. Shown in category table and catalog group headers.' },
+  catalog: { label: 'Catalog Assets', color: 'bg-pink-100 text-pink-700', description: 'Backgrounds, banners, logos and decorative elements for the catalog.' },
+  general: { label: 'General', color: 'bg-gray-100 text-gray-600', description: 'Uncategorized images. Not automatically linked to tables or catalog.' },
+};
+
+// Legacy type mapping — maps old types to new 4-type system
+const LEGACY_TYPE_MAP = {
+  lifestyle: 'general',
+  campaign: 'general',
+  brand: 'catalog',
+  inspiration: 'general',
 };
 
 const defaultFolders = [
@@ -21,42 +26,27 @@ const defaultFolders = [
     types: [],
     children: [
       {
-        id: 'produktbilder', name: 'Produktbilder', types: ['product'],
+        id: 'produktbilder', name: 'Product Images', types: ['product'],
         children: [
           { id: 'webshop', name: 'Webshop', types: ['product'], children: [], images: [] },
-          { id: 'lookbook', name: 'Lookbook', types: ['product', 'lifestyle'], children: [], images: [] },
-          { id: 'detaljbilder', name: 'Detaljbilder', types: ['product'], children: [], images: [] },
-        ],
-        images: [],
-      },
-      { id: 'miljobilder', name: 'Miljöbilder / Lifestyle', types: ['lifestyle'], children: [], images: [] },
-      {
-        id: 'kampanjbilder', name: 'Kampanjbilder', types: ['campaign'],
-        children: [
-          { id: 'sasong', name: 'Säsong', types: ['campaign'], children: [], images: [] },
-          { id: 'sociala-medier', name: 'Sociala Medier', types: ['campaign'], children: [], images: [] },
+          { id: 'detaljbilder', name: 'Detail Shots', types: ['product'], children: [], images: [] },
         ],
         images: [],
       },
       {
-        id: 'logos', name: 'Logos & Varumärke', types: ['brand'],
-        children: [
-          { id: 'logotyper', name: 'Logotyper', types: ['brand'], children: [], images: [] },
-          { id: 'ikoner', name: 'Ikoner', types: ['brand'], children: [], images: [] },
-          { id: 'grafiska-element', name: 'Grafiska Element', types: ['brand'], children: [], images: [] },
-        ],
+        id: 'kategoribilder', name: 'Category Images', types: ['category'],
+        children: [],
         images: [],
       },
       {
-        id: 'katalogmaterial', name: 'Katalogmaterial', types: ['catalog'],
+        id: 'katalogmaterial', name: 'Catalog Assets', types: ['catalog'],
         children: [
-          { id: 'framsidor', name: 'Framsidor', types: ['catalog'], children: [], images: [] },
-          { id: 'bakgrunder', name: 'Bakgrunder', types: ['catalog'], children: [], images: [] },
-          { id: 'kategoribanners', name: 'Kategoribanners', types: ['category', 'catalog'], children: [], images: [] },
+          { id: 'bakgrunder', name: 'Backgrounds', types: ['catalog'], children: [], images: [] },
+          { id: 'logos', name: 'Logos & Brand', types: ['catalog'], children: [], images: [] },
         ],
         images: [],
       },
-      { id: 'inspirationsbilder', name: 'Inspirationsbilder', types: ['inspiration'], children: [], images: [] },
+      { id: 'general', name: 'General', types: ['general'], children: [], images: [] },
     ],
     images: [],
   },
@@ -67,12 +57,34 @@ function genId() {
   return String(nextId++);
 }
 
+// Normalize legacy types in folder tree
+function normalizeFolderTypes(folders) {
+  return folders.map((f) => ({
+    ...f,
+    types: (f.types || []).map((t) => LEGACY_TYPE_MAP[t] || t).filter((t) => FOLDER_TYPES[t]),
+    children: normalizeFolderTypes(f.children || []),
+  }));
+}
+
+// Get effective type for an image (own type or inherited from folder)
+export function getEffectiveImageType(image, folderTypes) {
+  const ownType = image?.tags?.type;
+  if (ownType && ownType !== 'uncategorized' && FOLDER_TYPES[ownType]) return ownType;
+  // Legacy mapping
+  if (ownType && LEGACY_TYPE_MAP[ownType]) return LEGACY_TYPE_MAP[ownType];
+  // Inherit from folder
+  if (folderTypes?.length > 0) return folderTypes[0];
+  return 'general';
+}
+
 function loadFromStorage() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (raw) {
       const parsed = JSON.parse(raw);
-      if (parsed.folders) return parsed;
+      if (parsed.folders) {
+        return { folders: normalizeFolderTypes(parsed.folders) };
+      }
     }
   } catch {
     // ignore

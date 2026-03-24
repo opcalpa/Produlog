@@ -3,6 +3,7 @@ import useImageStore from '../../store/useImageStore';
 import FolderView from './FolderView';
 import TableView from './TableView';
 import ImagePreviewModal from './ImagePreviewModal';
+import ImageLibraryGuide from './ImageLibraryGuide';
 
 export default function ImagesPage() {
   const [viewMode, setViewMode] = useState('folders'); // 'folders' | 'table'
@@ -22,9 +23,7 @@ export default function ImagesPage() {
       <div className="bg-white border-b border-gray-200 px-6 py-4 flex items-center justify-between flex-shrink-0">
         <div className="flex items-center gap-4">
           <h1 className="text-xl font-bold text-gray-900">Images</h1>
-          <span className="text-sm text-gray-500">
-            Bildbibliotek
-          </span>
+          <ImageLibraryGuide />
         </div>
         <div className="flex items-center gap-3">
           <button

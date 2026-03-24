@@ -1,6 +1,5 @@
 import { useState, useMemo, useRef, useEffect } from 'react';
-import useImageStore from '../../store/useImageStore';
-import { FOLDER_TYPES } from '../../store/useImageStore';
+import useImageStore, { FOLDER_TYPES, getEffectiveImageType } from '../../store/useImageStore';
 import TagBadge, { SkuBadge, CategoryBadge } from './TagBadge';
 
 function flattenFolders(folders, depth = 0, parentPath = '') {
@@ -126,9 +125,7 @@ function FolderRow({ folder, depth, expanded, onToggle, onPreview, onRemoveImage
       {/* Image rows */}
       {expanded &&
         folder.images.map((image) => {
-          const tags = image.tags || {};
-          // Image inherits folder type if not individually overridden
-          const effectiveType = (tags.type && tags.type !== 'uncategorized') ? tags.type : folderType;
+          const effectiveType = getEffectiveImageType(image, folder.types);
 
           return (
             <tr key={image.id} className="border-b border-gray-50 hover:bg-gray-50/30">
