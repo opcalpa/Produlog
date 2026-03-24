@@ -28,6 +28,7 @@ export default function PreviewToolbar({
   onAddImage,
   onDelete,
   onUpdateElement,
+  onAlignToPage,
   pageType,
   onSetBackground,
   bgEditMode,
@@ -180,6 +181,34 @@ export default function PreviewToolbar({
                 className="w-16 accent-indigo-500"
               />
               <span className="text-[10px] text-gray-500 w-7">{Math.round((selectedElement.opacity ?? 1) * 100)}%</span>
+            </>
+          )}
+
+          {/* Align to page */}
+          {selectedElement && onAlignToPage && (
+            <>
+              <div className="w-px h-5 bg-gray-200 mx-1" />
+              <div className="flex gap-0.5">
+                {[
+                  { dir: 'left', title: 'Align left', path: 'M4 2v20M8 6h12M8 12h8M8 18h12' },
+                  { dir: 'center-h', title: 'Center horizontally', path: 'M12 2v20M6 6h12M8 12h8M6 18h12' },
+                  { dir: 'right', title: 'Align right', path: 'M20 2v20M4 6h12M8 12h8M4 18h12' },
+                  { dir: 'top', title: 'Align top', path: 'M2 4h20M6 8v12M12 8v8M18 8v12' },
+                  { dir: 'center-v', title: 'Center vertically', path: 'M2 12h20M6 6v12M12 8v8M18 6v12' },
+                  { dir: 'bottom', title: 'Align bottom', path: 'M2 20h20M6 4v12M12 8v8M18 4v12' },
+                ].map(({ dir, title, path }) => (
+                  <button
+                    key={dir}
+                    onClick={() => onAlignToPage(dir)}
+                    className="w-6 h-6 flex items-center justify-center rounded hover:bg-blue-50 text-gray-400 hover:text-blue-600 transition-colors"
+                    title={title}
+                  >
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                      <path d={path} />
+                    </svg>
+                  </button>
+                ))}
+              </div>
             </>
           )}
 

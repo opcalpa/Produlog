@@ -291,6 +291,7 @@ export default function CatalogPage() {
           onAddImage={editor.handleAddImage}
           onDelete={editor.handleDelete}
           onUpdateElement={editor.handleToolbarUpdate}
+          onAlignToPage={editor.alignToPage}
           pageType={editor.page?.type}
           onSetBackground={editor.setBackground}
           bgEditMode={editor.bgEditMode}
