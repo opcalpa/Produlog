@@ -21,7 +21,7 @@ export default function ImageLibraryGuide() {
       {open && (
         <>
           <div className="fixed inset-0 z-40" onClick={() => setOpen(false)} />
-          <div className="absolute right-0 top-full mt-2 z-50 bg-white rounded-xl border border-gray-200 shadow-xl ring-1 ring-black/5 w-80 p-4 space-y-3">
+          <div className="absolute left-0 top-full mt-2 z-50 bg-white rounded-xl border border-gray-200 shadow-xl ring-1 ring-black/5 w-80 p-4 space-y-3">
             <h3 className="text-[13px] font-semibold text-gray-900">How Image Types Work</h3>
 
             <p className="text-xs text-gray-500 leading-relaxed">
