@@ -84,6 +84,7 @@ export default function CatalogPage() {
   const [editingPageId, setEditingPageId] = useState(null);
   const [previewMode, setPreviewMode] = useState('desktop');
   const [showGrid, setShowGrid] = useState(false);
+  const [sidebarOpen, setSidebarOpen] = useState(() => window.innerWidth > 768);
   const [productImageType, setProductImageType] = useState(null);
   const [categoryImageType, setCategoryImageType] = useState(null);
   const imageLookup = useImageLookup(productImageType, categoryImageType);
@@ -232,7 +233,19 @@ export default function CatalogPage() {
 
   return (
     <div className="flex flex-1 overflow-hidden" style={{ height: 'calc(100vh - 57px)' }}>
-      <CatalogSidebar
+      {/* Sidebar toggle for mobile / collapsed state */}
+      {!sidebarOpen && (
+        <button
+          onClick={() => setSidebarOpen(true)}
+          className="shrink-0 w-8 bg-gray-50 border-r border-gray-200 flex items-center justify-center hover:bg-gray-100 transition-colors group"
+          title="Show sidebar"
+        >
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="text-gray-400 group-hover:text-gray-600" strokeLinecap="round" strokeLinejoin="round">
+            <polyline points="9 18 15 12 9 6" />
+          </svg>
+        </button>
+      )}
+      {sidebarOpen && <CatalogSidebar
         headers={headers}
         rows={rows}
         selectedColumns={selectedColumns}
@@ -266,7 +279,8 @@ export default function CatalogPage() {
           const target = pages[idx];
           if (target) target.scrollIntoView({ behavior: 'smooth', block: 'center' });
         }}
-      />
+        onCollapse={() => setSidebarOpen(false)}
+      />}
       <div className="flex-1 flex flex-col min-w-0">
         <PreviewToolbar
           zoom={zoom}

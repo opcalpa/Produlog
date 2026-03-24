@@ -44,6 +44,7 @@ export default function CatalogSidebar({
   onProductImageTypeChange,
   onCategoryImageTypeChange,
   onScrollToPage,
+  onCollapse,
 }) {
   const [activeTab, setActiveTab] = useState('content');
 
@@ -56,7 +57,21 @@ export default function CatalogSidebar({
       style={{ width }}
     >
       {/* Tab bar — segmented control */}
-      <div className="px-4 pt-4 pb-2 flex-shrink-0">
+      <div className="px-4 pt-3 pb-2 flex-shrink-0">
+        <div className="flex items-center gap-2 mb-2">
+          <div className="flex-1" />
+          {onCollapse && (
+            <button
+              onClick={onCollapse}
+              className="w-6 h-6 rounded-md flex items-center justify-center text-gray-300 hover:text-gray-500 hover:bg-gray-100 transition-colors"
+              title="Collapse sidebar"
+            >
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <polyline points="15 18 9 12 15 6" />
+              </svg>
+            </button>
+          )}
+        </div>
         <div className="flex bg-gray-100 rounded-lg p-1 gap-0.5">
           {TABS.map((tab) => (
             <button
