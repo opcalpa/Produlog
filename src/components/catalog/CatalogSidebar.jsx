@@ -135,6 +135,15 @@ export default function CatalogSidebar({
 
             <hr className="border-gray-100" />
 
+            <CollapsibleSection title="Typography & Colors" icon="M4 7V4h16v3M9 20h6M12 4v16">
+              <DocumentStylePanel
+                documentStyles={documentStyles}
+                onDocumentStyleChange={onDocumentStyleChange}
+              />
+            </CollapsibleSection>
+
+            <hr className="border-gray-100" />
+
             <CollapsibleSection title="Table Style" icon="M3 10h18M3 14h18M3 18h18M3 6h18">
               <TableStylePresets
                 documentStyles={documentStyles}
@@ -155,15 +164,6 @@ export default function CatalogSidebar({
 
             <CollapsibleSection title="Brand Kit" icon="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z" defaultOpen={false}>
               <BrandKit
-                documentStyles={documentStyles}
-                onDocumentStyleChange={onDocumentStyleChange}
-              />
-            </CollapsibleSection>
-
-            <hr className="border-gray-100" />
-
-            <CollapsibleSection title="Typography & Colors" icon="M4 7V4h16v3M9 20h6M12 4v16" defaultOpen={false}>
-              <DocumentStylePanel
                 documentStyles={documentStyles}
                 onDocumentStyleChange={onDocumentStyleChange}
               />
