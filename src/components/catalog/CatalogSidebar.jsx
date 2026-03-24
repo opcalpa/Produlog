@@ -1,7 +1,6 @@
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 import ColumnFilter from './ColumnFilter';
-import CategoryFilter from './CategoryFilter';
-import ProductFilter from './ProductFilter';
+import { FilterDropdown } from './FilterDropdown';
 import SizeControls from './SizeControls';
 import PageListPanel from './PageListPanel';
 import DocumentStylePanel from './DocumentStylePanel';
@@ -118,47 +117,16 @@ export default function CatalogSidebar({
             <hr className="border-gray-100" />
 
             <CollapsibleSection title="Filters" icon="M3 4a1 1 0 0 1 1-1h16a1 1 0 0 1 1 1v2.586a1 1 0 0 1-.293.707l-6.414 6.414a1 1 0 0 0-.293.707V17l-4 4v-6.586a1 1 0 0 0-.293-.707L3.293 7.293A1 1 0 0 1 3 6.586V4z" defaultOpen={false}>
-              <div className="space-y-3">
-                <CategoryFilter
-                  headers={headers}
-                  rows={rows}
-                  categoryFilters={categoryFilters}
-                  onToggle={onCategoryToggle}
-                />
-                {categoryColumns.length > 0 && (
-                  <div className="pt-2 border-t border-gray-100">
-                    <label className="flex items-center gap-2 text-xs text-gray-600 mb-2">
-                      <input
-                        type="checkbox"
-                        checked={groupBy.enabled}
-                        onChange={handleGroupToggle}
-                        className="rounded"
-                      />
-                      Group by category
-                    </label>
-                    {groupBy.enabled && categoryColumns.length > 1 && (
-                      <select
-                        value={groupBy.columnIndex ?? ''}
-                        onChange={handleGroupColumnChange}
-                        className="text-xs border rounded px-2 py-1 w-full"
-                      >
-                        {categoryColumns.map(({ header, index }) => (
-                          <option key={header.id} value={index}>
-                            {header.name}
-                          </option>
-                        ))}
-                      </select>
-                    )}
-                  </div>
-                )}
-              </div>
-            </CollapsibleSection>
-
-            <hr className="border-gray-100" />
-
-            <CollapsibleSection title="Products" icon="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" defaultOpen={false}>
-              <ProductFilter
-                rows={filteredByCategory}
+              <ConsolidatedFilters
+                headers={headers}
+                rows={rows}
+                categoryFilters={categoryFilters}
+                onCategoryToggle={onCategoryToggle}
+                categoryColumns={categoryColumns}
+                groupBy={groupBy}
+                onGroupToggle={handleGroupToggle}
+                onGroupColumnChange={handleGroupColumnChange}
+                filteredByCategory={filteredByCategory}
                 nameColumnIndex={nameColumnIndex}
                 excludedProductIds={excludedProductIds}
                 onExcludedProductsChange={onExcludedProductsChange}
@@ -262,5 +230,111 @@ export default function CatalogSidebar({
         className="absolute top-0 right-0 w-1.5 h-full cursor-col-resize hover:bg-indigo-400 transition-colors"
       />
     </aside>
+  );
+}
+
+function ConsolidatedFilters({
+  headers, rows, categoryFilters, onCategoryToggle,
+  categoryColumns, groupBy, onGroupToggle, onGroupColumnChange,
+  filteredByCategory, nameColumnIndex, excludedProductIds, onExcludedProductsChange,
+}) {
+  // Build category filter dropdowns
+  const catColumns = headers
+    .map((h, i) => ({ header: h, index: i }))
+    .filter(({ header }) => /category/i.test(header.name));
+
+  // Build product items
+  const productItems = useMemo(() => {
+    return filteredByCategory.map((row) => ({
+      id: row.id,
+      label: row.cells[nameColumnIndex] ?? `Row ${row.id}`,
+    }));
+  }, [filteredByCategory, nameColumnIndex]);
+
+  const includedProductIds = useMemo(() => {
+    const set = new Set();
+    filteredByCategory.forEach((row) => {
+      if (!excludedProductIds.has(row.id)) set.add(row.id);
+    });
+    return set;
+  }, [filteredByCategory, excludedProductIds]);
+
+  return (
+    <div className="space-y-1">
+      {/* Category dropdowns */}
+      {catColumns.map(({ header, index }) => {
+        const uniqueValues = [...new Set(rows.map((r) => r.cells[index]).filter(Boolean))].sort();
+        const selected = categoryFilters[header.id] ?? uniqueValues;
+        const selectedSet = new Set(selected);
+        const items = uniqueValues.map((v) => ({ id: v, label: v }));
+
+        return (
+          <FilterDropdown
+            key={header.id}
+            label={header.name}
+            items={items}
+            selected={selectedSet}
+            onToggle={(ids, add) => {
+              if (add) {
+                onCategoryToggle(header.id, [...new Set([...selected, ...ids])]);
+              } else {
+                onCategoryToggle(header.id, selected.filter((v) => !ids.includes(v)));
+              }
+            }}
+          />
+        );
+      })}
+
+      {/* Products dropdown */}
+      <FilterDropdown
+        label="Products"
+        items={productItems}
+        selected={includedProductIds}
+        showSearch
+        onToggle={(ids, add) => {
+          const next = new Set(excludedProductIds);
+          ids.forEach((id) => {
+            if (add) {
+              next.delete(id);
+            } else {
+              next.add(id);
+            }
+          });
+          onExcludedProductsChange(next);
+        }}
+      />
+
+      {/* Group by category */}
+      {categoryColumns.length > 0 && (
+        <div className="pt-2 mt-1 border-t border-gray-100">
+          <label className="flex items-center gap-2 text-xs text-gray-600 mb-2 px-2">
+            <input
+              type="checkbox"
+              checked={groupBy.enabled}
+              onChange={onGroupToggle}
+              className="rounded"
+            />
+            Group by category
+          </label>
+          {groupBy.enabled && categoryColumns.length > 1 && (
+            <select
+              value={groupBy.columnIndex ?? ''}
+              onChange={onGroupColumnChange}
+              className="text-xs border rounded px-2 py-1 w-full"
+            >
+              {categoryColumns.map(({ header, index }) => (
+                <option key={header.id} value={index}>
+                  {header.name}
+                </option>
+              ))}
+            </select>
+          )}
+        </div>
+      )}
+
+      {catColumns.length === 0 && productItems.length === 0 && (
+        <p className="text-xs text-gray-400 px-2">No filters available</p>
+      )}
+    </div>
   );
 }
