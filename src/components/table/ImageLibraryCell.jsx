@@ -1,7 +1,6 @@
-import { useMemo } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import useImageStore from '../../store/useImageStore';
 
-// Collect all images from a folder and its children
 function collectFromFolder(folder) {
   let result = [...folder.images];
   for (const child of folder.children) {
@@ -23,6 +22,10 @@ function findFolder(folders, id) {
 
 export default function ImageLibraryCell({ matchValue, folderId, matchField = 'sku', onPreview }) {
   const folders = useImageStore((s) => s.folders);
+  const addImage = useImageStore((s) => s.addImage);
+  const [showInput, setShowInput] = useState(false);
+  const [urlValue, setUrlValue] = useState('');
+  const fileRef = useRef(null);
 
   const matchedImage = useMemo(() => {
     if (!matchValue || !folderId) return null;
@@ -48,33 +51,98 @@ export default function ImageLibraryCell({ matchValue, folderId, matchField = 's
     return null;
   }, [folders, matchValue, folderId, matchField]);
 
+  function addToLibrary(src, name) {
+    if (!folderId || !matchValue) return;
+    const tags = matchField === 'category'
+      ? { productCategory: matchValue, autoTagged: false }
+      : { productSku: matchValue, autoTagged: false };
+    addImage(folderId, { name, src, tags });
+    setShowInput(false);
+    setUrlValue('');
+  }
+
+  function handleFileUpload(e) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => addToLibrary(reader.result, file.name);
+    reader.readAsDataURL(file);
+    e.target.value = '';
+  }
+
+  function handleUrlSubmit() {
+    if (!urlValue.trim()) return;
+    const name = urlValue.split('/').pop()?.split('?')[0] || 'image';
+    addToLibrary(urlValue.trim(), name);
+  }
+
   if (!matchValue) {
     return <span className="text-gray-300 text-xs">—</span>;
   }
 
-  if (!matchedImage) {
+  if (matchedImage) {
     return (
-      <div className="flex items-center justify-center w-10 h-10 bg-gray-50 rounded border border-dashed border-gray-200" title="Ingen bild kopplad">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#d1d5db" strokeWidth="1.5">
-          <rect x="3" y="3" width="18" height="18" rx="2" ry="2" />
-          <circle cx="8.5" cy="8.5" r="1.5" />
-          <polyline points="21 15 16 10 5 21" />
-        </svg>
-      </div>
+      <button
+        onClick={() => onPreview?.(matchedImage)}
+        className="flex-shrink-0 w-10 h-10 rounded border border-gray-200 overflow-hidden hover:ring-2 hover:ring-indigo-300 transition-all cursor-pointer"
+        title={matchedImage.name}
+      >
+        <img
+          src={matchedImage.src}
+          alt={matchedImage.name}
+          className="w-full h-full object-cover"
+        />
+      </button>
     );
   }
 
+  // No matched image — show upload/link options
   return (
-    <button
-      onClick={() => onPreview?.(matchedImage)}
-      className="flex-shrink-0 w-10 h-10 rounded border border-gray-200 overflow-hidden hover:ring-2 hover:ring-indigo-300 transition-all cursor-pointer"
-      title={matchedImage.name}
-    >
-      <img
-        src={matchedImage.src}
-        alt={matchedImage.name}
-        className="w-full h-full object-cover"
-      />
-    </button>
+    <div className="relative">
+      <input ref={fileRef} type="file" accept="image/*" onChange={handleFileUpload} className="hidden" />
+
+      {!showInput ? (
+        <div
+          className="flex items-center justify-center w-10 h-10 bg-gray-50 rounded border border-dashed border-gray-200 cursor-pointer hover:border-indigo-300 hover:bg-indigo-50/50 transition-colors group"
+          onClick={() => setShowInput(true)}
+          title="Click to add image"
+        >
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" className="text-gray-300 group-hover:text-indigo-400">
+            <path d="M12 5v14M5 12h14" strokeLinecap="round" />
+          </svg>
+        </div>
+      ) : (
+        <div className="absolute z-20 top-0 left-0 bg-white border border-gray-200 rounded-lg shadow-lg p-2 w-48 space-y-1.5">
+          <div className="flex gap-1">
+            <input
+              type="text"
+              value={urlValue}
+              onChange={(e) => setUrlValue(e.target.value)}
+              onKeyDown={(e) => e.key === 'Enter' && handleUrlSubmit()}
+              placeholder="Paste image URL"
+              className="flex-1 border border-gray-200 rounded px-1.5 py-1 text-xs outline-none focus:border-indigo-300"
+              autoFocus
+            />
+            {urlValue && (
+              <button onClick={handleUrlSubmit} className="text-xs text-indigo-500 hover:text-indigo-700 px-1">
+                Add
+              </button>
+            )}
+          </div>
+          <button
+            onClick={() => fileRef.current?.click()}
+            className="w-full text-xs text-indigo-500 hover:text-indigo-700 py-1 hover:bg-indigo-50 rounded transition-colors"
+          >
+            Upload file
+          </button>
+          <button
+            onClick={() => { setShowInput(false); setUrlValue(''); }}
+            className="w-full text-xs text-gray-400 hover:text-gray-600 py-0.5"
+          >
+            Cancel
+          </button>
+        </div>
+      )}
+    </div>
   );
 }
