@@ -150,8 +150,8 @@ function FolderRow({ folder, depth, expanded, onToggle, onPreview, onRemoveImage
               <td className="py-1.5 px-3 text-xs text-gray-400">{folder.path}</td>
               <td className="py-1.5 px-3">
                 <div className="flex flex-wrap gap-1">
-                  {tags.productSku && <SkuBadge sku={tags.productSku} size="xs" />}
-                  {tags.productCategory && <CategoryBadge category={tags.productCategory} size="xs" />}
+                  {image.tags?.productSku && <SkuBadge sku={image.tags.productSku} size="xs" />}
+                  {image.tags?.productCategory && <CategoryBadge category={image.tags.productCategory} size="xs" />}
                 </div>
               </td>
               <td className="py-1.5 px-3" />
