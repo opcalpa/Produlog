@@ -80,7 +80,7 @@ export default function CatalogPage() {
   });
 
   const [pageInfo, setPageInfo] = useState({ current: 1, total: 0 });
-  const [groupBy, setGroupBy] = useState({ enabled: false, columnIndex: null });
+  const [groupBy, setGroupBy] = useState({ enabled: false, columnIndex: null, secondaryColumnIndex: null });
   const [editingPageId, setEditingPageId] = useState(null);
   const [previewMode, setPreviewMode] = useState('desktop');
   const [showGrid, setShowGrid] = useState(false);
@@ -163,26 +163,50 @@ export default function CatalogPage() {
     const colHeader = headers[colIdx];
     if (!colHeader) return filteredRows;
 
-    // Sort rows by the group column value
-    const sorted = [...filteredRows].sort((a, b) =>
-      (a.cells[colIdx] ?? '').localeCompare(b.cells[colIdx] ?? '')
-    );
+    const subColIdx = groupBy.secondaryColumnIndex ?? null;
+    const subColHeader = subColIdx !== null ? headers[subColIdx] : null;
+
+    // Sort rows by primary group, then secondary group
+    const sorted = [...filteredRows].sort((a, b) => {
+      const cmp1 = (a.cells[colIdx] ?? '').localeCompare(b.cells[colIdx] ?? '');
+      if (cmp1 !== 0 || subColIdx === null) return cmp1;
+      return (a.cells[subColIdx] ?? '').localeCompare(b.cells[subColIdx] ?? '');
+    });
 
     const result = [];
     let lastGroup = null;
+    let lastSubGroup = null;
     for (const row of sorted) {
       const groupVal = (row.cells[colIdx] ?? '').trim();
       if (groupVal !== lastGroup) {
         lastGroup = groupVal;
+        lastSubGroup = null;
         const catKey = `${colHeader.name}::${groupVal}`;
         result.push({
           id: `_group_${colHeader.name}_${groupVal}`,
           _groupHeader: true,
+          _groupLevel: 0,
           categoryName: groupVal || '(Uncategorized)',
           categoryType: colHeader.name,
           categoryImage: categoryImages[catKey] || '',
           categoryDescription: categoryDescriptions[catKey] || '',
         });
+      }
+      if (subColHeader && subColIdx !== null) {
+        const subVal = (row.cells[subColIdx] ?? '').trim();
+        if (subVal !== lastSubGroup) {
+          lastSubGroup = subVal;
+          const catKey = `${subColHeader.name}::${subVal}`;
+          result.push({
+            id: `_group_${colHeader.name}_${groupVal}_sub_${subVal}`,
+            _groupHeader: true,
+            _groupLevel: 1,
+            categoryName: subVal || '(Uncategorized)',
+            categoryType: subColHeader.name,
+            categoryImage: categoryImages[catKey] || '',
+            categoryDescription: categoryDescriptions[catKey] || '',
+          });
+        }
       }
       result.push(row);
     }

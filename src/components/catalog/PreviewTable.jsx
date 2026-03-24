@@ -63,16 +63,24 @@ const PreviewTable = forwardRef(function PreviewTable(
         {rows.map((row) => {
           // Group header row
           if (row._groupHeader) {
+            const isSubGroup = row._groupLevel === 1;
             // Try to get category image from image library
             const libraryCategoryImage = imageLookup?.getCategoryImage(row.categoryName);
             const categoryImage = libraryCategoryImage || row.categoryImage;
+
+            const subGroupStyle = isSubGroup ? {
+              ...groupStyle,
+              fontSize: (parseFloat(groupStyle?.fontSize) || 14) * 0.85,
+              paddingLeft: '1.5rem',
+              opacity: 0.9,
+            } : groupStyle;
 
             return (
               <tr key={row.id}>
                 <td
                   colSpan={colCount}
                   className="border px-3 py-2"
-                  style={groupStyle}
+                  style={subGroupStyle}
                 >
                   <div className="flex items-center gap-3">
                     {categoryImage && (
@@ -80,11 +88,14 @@ const PreviewTable = forwardRef(function PreviewTable(
                         src={categoryImage}
                         alt={row.categoryName}
                         className="object-cover rounded"
-                        style={{ width: categoryImgSize, height: categoryImgSize }}
+                        style={{
+                          width: isSubGroup ? Math.round(categoryImgSize * 0.75) : categoryImgSize,
+                          height: isSubGroup ? Math.round(categoryImgSize * 0.75) : categoryImgSize,
+                        }}
                       />
                     )}
                     <div>
-                      <span className="font-semibold">
+                      <span className={isSubGroup ? 'font-medium' : 'font-semibold'}>
                         {row.categoryName}
                       </span>
                       {row.categoryDescription && (

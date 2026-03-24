@@ -46,25 +46,6 @@ export default function CatalogSidebar({
 }) {
   const [activeTab, setActiveTab] = useState('content');
 
-  function handleGroupToggle() {
-    if (groupBy.enabled) {
-      onGroupByChange({ enabled: false, columnIndex: null });
-    } else {
-      const first = categoryColumns[0];
-      onGroupByChange({
-        enabled: true,
-        columnIndex: first ? first.index : null,
-      });
-    }
-  }
-
-  function handleGroupColumnChange(e) {
-    onGroupByChange({
-      enabled: true,
-      columnIndex: Number(e.target.value),
-    });
-  }
-
   // Filter out image-library columns from column picker
   const displayHeaders = headers.filter((h) => h.type !== 'image-library');
 
@@ -124,8 +105,7 @@ export default function CatalogSidebar({
                 onCategoryToggle={onCategoryToggle}
                 categoryColumns={categoryColumns}
                 groupBy={groupBy}
-                onGroupToggle={handleGroupToggle}
-                onGroupColumnChange={handleGroupColumnChange}
+                onGroupByChange={onGroupByChange}
                 filteredByCategory={filteredByCategory}
                 nameColumnIndex={nameColumnIndex}
                 excludedProductIds={excludedProductIds}
@@ -235,7 +215,7 @@ export default function CatalogSidebar({
 
 function ConsolidatedFilters({
   headers, rows, categoryFilters, onCategoryToggle,
-  categoryColumns, groupBy, onGroupToggle, onGroupColumnChange,
+  categoryColumns, groupBy, onGroupByChange,
   filteredByCategory, nameColumnIndex, excludedProductIds, onExcludedProductsChange,
 }) {
   // Build category filter dropdowns
@@ -306,29 +286,48 @@ function ConsolidatedFilters({
 
       {/* Group by category */}
       {categoryColumns.length > 0 && (
-        <div className="pt-2 mt-1 border-t border-gray-100">
-          <label className="flex items-center gap-2 text-xs text-gray-600 mb-2 px-2">
-            <input
-              type="checkbox"
-              checked={groupBy.enabled}
-              onChange={onGroupToggle}
-              className="rounded"
-            />
-            Group by category
-          </label>
-          {groupBy.enabled && categoryColumns.length > 1 && (
-            <select
-              value={groupBy.columnIndex ?? ''}
-              onChange={onGroupColumnChange}
-              className="text-xs border rounded px-2 py-1 w-full"
-            >
-              {categoryColumns.map(({ header, index }) => (
-                <option key={header.id} value={index}>
-                  {header.name}
-                </option>
-              ))}
-            </select>
-          )}
+        <div className="pt-2 mt-1 border-t border-gray-100 space-y-1.5">
+          <p className="text-[10px] font-semibold text-gray-400 uppercase tracking-wider px-2">Group by</p>
+          {categoryColumns.map(({ header, index }) => {
+            const isPrimary = groupBy.enabled && groupBy.columnIndex === index;
+            const isSecondary = groupBy.enabled && groupBy.secondaryColumnIndex === index;
+            const isActive = isPrimary || isSecondary;
+            const otherIsSet = groupBy.enabled && groupBy.columnIndex !== null && groupBy.columnIndex !== index;
+
+            return (
+              <div key={header.id} className="px-2">
+                <label className="flex items-center gap-2 text-xs text-gray-600 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={isActive}
+                    onChange={() => {
+                      if (isPrimary) {
+                        // Turning off primary: promote secondary to primary if exists
+                        if (groupBy.secondaryColumnIndex !== null && groupBy.secondaryColumnIndex !== undefined) {
+                          onGroupByChange({ enabled: true, columnIndex: groupBy.secondaryColumnIndex, secondaryColumnIndex: null });
+                        } else {
+                          onGroupByChange({ enabled: false, columnIndex: null, secondaryColumnIndex: null });
+                        }
+                      } else if (isSecondary) {
+                        // Turning off secondary
+                        onGroupByChange({ ...groupBy, secondaryColumnIndex: null });
+                      } else if (!groupBy.enabled || groupBy.columnIndex === null) {
+                        // Nothing active yet — set as primary
+                        onGroupByChange({ enabled: true, columnIndex: index, secondaryColumnIndex: null });
+                      } else {
+                        // Primary already set — set this as secondary
+                        onGroupByChange({ ...groupBy, secondaryColumnIndex: index });
+                      }
+                    }}
+                    className="rounded"
+                  />
+                  <span>{header.name}</span>
+                  {isPrimary && <span className="text-[10px] text-blue-500 ml-auto">Primary</span>}
+                  {isSecondary && <span className="text-[10px] text-gray-400 ml-auto">Sub-group</span>}
+                </label>
+              </div>
+            );
+          })}
         </div>
       )}
 
