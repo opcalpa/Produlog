@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect } from 'react';
 import { FONT_LIST } from '../../hooks/useGoogleFonts';
 import { resizeImage } from './EditorToolbar';
+import FontPicker from './FontPicker';
 
 export default function PreviewToolbar({
   zoom,
@@ -23,6 +24,7 @@ export default function PreviewToolbar({
   selectedElement,
   selectedCount,
   onAddText,
+  onAddShape,
   onAddImage,
   onDelete,
   onUpdateElement,
@@ -69,6 +71,7 @@ export default function PreviewToolbar({
 
   const pct = Math.round(zoom * 100);
   const isText = selectedElement?.type === 'text';
+  const isShape = selectedElement?.type === 'shape';
 
   return (
     <div className="shrink-0 bg-white border-b border-gray-200 flex items-center px-3 gap-2 text-sm select-none flex-wrap min-h-[40px] py-1">
@@ -118,6 +121,7 @@ export default function PreviewToolbar({
           <button onClick={onAddText} className="w-7 h-7 flex items-center justify-center rounded border border-gray-300 hover:bg-gray-50 text-gray-600" title="Add Text">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="4 7 4 4 20 4 20 7" /><line x1="9" y1="20" x2="15" y2="20" /><line x1="12" y1="4" x2="12" y2="20" /></svg>
           </button>
+          <ShapeMenu onAddShape={onAddShape} />
           <button onClick={handleAddImage} className="w-7 h-7 flex items-center justify-center rounded border border-gray-300 hover:bg-gray-50 text-gray-600" title="Add Image">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" /><circle cx="8.5" cy="8.5" r="1.5" /><polyline points="21 15 16 10 5 21" /></svg>
           </button>
@@ -255,6 +259,51 @@ export default function PreviewToolbar({
               </div>
             </>
           )}
+
+          {/* Shape properties */}
+          {isShape && (
+            <>
+              <div className="w-px h-5 bg-gray-200 mx-1" />
+              <div className="flex items-center gap-1" title="Fill color">
+                <span className="text-[10px] text-gray-400">Fill</span>
+                <input
+                  type="color"
+                  value={selectedElement.fill || '#3B82F6'}
+                  onChange={(e) => onUpdateElement({ fill: e.target.value })}
+                  className="w-6 h-6 p-0 border rounded cursor-pointer"
+                />
+              </div>
+              <div className="flex items-center gap-1" title="Border color">
+                <span className="text-[10px] text-gray-400">Border</span>
+                <input
+                  type="color"
+                  value={selectedElement.stroke || '#000000'}
+                  onChange={(e) => onUpdateElement({ stroke: e.target.value })}
+                  className="w-6 h-6 p-0 border rounded cursor-pointer"
+                />
+              </div>
+              <div className="flex items-center gap-1" title="Border width">
+                <input
+                  type="number" min={0} max={20} step={1}
+                  value={selectedElement.strokeWidth ?? 0}
+                  onChange={(e) => onUpdateElement({ strokeWidth: Number(e.target.value) })}
+                  className="text-xs border rounded px-1 py-0.5 w-10"
+                />
+                <span className="text-[10px] text-gray-400">px</span>
+              </div>
+              {selectedElement.shape === 'rectangle' && (
+                <div className="flex items-center gap-1" title="Corner radius">
+                  <span className="text-[10px] text-gray-400">Radius</span>
+                  <input
+                    type="number" min={0} max={100} step={1}
+                    value={selectedElement.borderRadius ?? 0}
+                    onChange={(e) => onUpdateElement({ borderRadius: Number(e.target.value) })}
+                    className="text-xs border rounded px-1 py-0.5 w-10"
+                  />
+                </div>
+              )}
+            </>
+          )}
         </>
       )}
 
@@ -292,9 +341,21 @@ export default function PreviewToolbar({
   );
 }
 
-function FontPicker({ value, onChange, previewText }) {
+const SHAPES = [
+  { key: 'rectangle', label: 'Rectangle', preview: <rect x="2" y="2" width="20" height="20" rx="2" /> },
+  { key: 'circle', label: 'Circle', preview: <circle cx="12" cy="12" r="10" /> },
+  { key: 'triangle', label: 'Triangle', preview: <polygon points="12,2 22,22 2,22" /> },
+  { key: 'diamond', label: 'Diamond', preview: <polygon points="12,2 22,12 12,22 2,12" /> },
+  { key: 'pentagon', label: 'Pentagon', preview: <polygon points="12,2 22,9 19,22 5,22 2,9" /> },
+  { key: 'hexagon', label: 'Hexagon', preview: <polygon points="6,2 18,2 23,12 18,22 6,22 1,12" /> },
+  { key: 'star', label: 'Star', preview: <polygon points="12,2 14.5,9 22,9 16,14 18,22 12,17.5 6,22 8,14 2,9 9.5,9" /> },
+  { key: 'arrow', label: 'Arrow', preview: <polygon points="12,2 20,10 15,10 15,22 9,22 9,10 4,10" /> },
+  { key: 'heart', label: 'Heart', preview: <path d="M12,21 C8,17 2,13 2,8 C2,4 5,2 8,2 C9.5,2 11,3 12,5 C13,3 14.5,2 16,2 C19,2 22,4 22,8 C22,13 16,17 12,21 Z" /> },
+  { key: 'cross', label: 'Cross', preview: <polygon points="8,2 16,2 16,8 22,8 22,16 16,16 16,22 8,22 8,16 2,16 2,8 8,8" /> },
+];
+
+function ShapeMenu({ onAddShape }) {
   const [open, setOpen] = useState(false);
-  const [search, setSearch] = useState('');
   const ref = useRef(null);
 
   useEffect(() => {
@@ -305,80 +366,38 @@ function FontPicker({ value, onChange, previewText }) {
     return () => document.removeEventListener('mousedown', handleClick);
   }, [open]);
 
-  const preview = previewText?.slice(0, 20) || 'AaBbCc';
-  const systemFonts = FONT_LIST.filter((f) => f.isSystem);
-  const googleFonts = FONT_LIST.filter((f) => !f.isSystem);
-  const filter = (list) =>
-    search ? list.filter((f) => f.name.toLowerCase().includes(search.toLowerCase())) : list;
-
   return (
     <div className="relative" ref={ref}>
       <button
         onClick={() => setOpen(!open)}
-        className="text-xs border rounded px-2 py-0.5 min-w-[110px] text-left flex items-center justify-between gap-1 hover:bg-gray-50"
-        style={{ fontFamily: value }}
+        className="w-7 h-7 flex items-center justify-center rounded border border-gray-300 hover:bg-gray-50 text-gray-600"
+        title="Add Shape"
       >
-        <span className="truncate">{FONT_LIST.find((f) => f.value === value)?.name || value}</span>
-        <svg className="w-3 h-3 text-gray-400 shrink-0" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor">
-          <path strokeLinecap="round" strokeLinejoin="round" d="m19.5 8.25-7.5 7.5-7.5-7.5" />
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          <rect x="3" y="3" width="18" height="18" rx="2" />
         </svg>
       </button>
 
       {open && (
-        <div className="absolute top-full left-0 mt-1 z-50 bg-white border border-gray-200 rounded-lg shadow-xl w-72 max-h-80 overflow-hidden flex flex-col">
-          <div className="p-2 border-b border-gray-100">
-            <input
-              type="text"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search fonts..."
-              className="w-full text-xs border border-gray-200 rounded px-2 py-1.5 outline-none focus:ring-1 focus:ring-blue-300"
-              autoFocus
-            />
-          </div>
-          <div className="overflow-auto flex-1">
-            {filter(systemFonts).length > 0 && (
-              <>
-                <div className="px-3 py-1.5 text-[10px] font-semibold text-gray-400 uppercase tracking-wider bg-gray-50 sticky top-0">System Fonts</div>
-                {filter(systemFonts).map((f) => (
-                  <button
-                    key={f.value}
-                    onClick={() => { onChange(f.value); setOpen(false); setSearch(''); }}
-                    className={`w-full text-left px-3 py-2 hover:bg-blue-50 transition-colors ${value === f.value ? 'bg-blue-50' : ''}`}
-                  >
-                    <div className="text-xs text-gray-700 flex items-center gap-1.5">
-                      {value === f.value && <span className="text-blue-600">✓</span>}
-                      {f.name}
-                    </div>
-                    <div className="text-sm text-gray-400 truncate mt-0.5" style={{ fontFamily: f.value }}>{preview}</div>
-                  </button>
-                ))}
-              </>
-            )}
-            {filter(googleFonts).length > 0 && (
-              <>
-                <div className="px-3 py-1.5 text-[10px] font-semibold text-gray-400 uppercase tracking-wider bg-gray-50 sticky top-0">Google Fonts</div>
-                {filter(googleFonts).map((f) => (
-                  <button
-                    key={f.value}
-                    onClick={() => { onChange(f.value); setOpen(false); setSearch(''); }}
-                    className={`w-full text-left px-3 py-2 hover:bg-blue-50 transition-colors ${value === f.value ? 'bg-blue-50' : ''}`}
-                  >
-                    <div className="text-xs text-gray-700 flex items-center gap-1.5">
-                      {value === f.value && <span className="text-blue-600">✓</span>}
-                      {f.name}
-                    </div>
-                    <div className="text-sm text-gray-400 truncate mt-0.5" style={{ fontFamily: f.value }}>{preview}</div>
-                  </button>
-                ))}
-              </>
-            )}
-            {filter(systemFonts).length === 0 && filter(googleFonts).length === 0 && (
-              <div className="px-3 py-4 text-xs text-gray-400 text-center">No fonts found</div>
-            )}
+        <div className="absolute top-full left-0 mt-1 z-50 bg-white border border-gray-200 rounded-lg shadow-xl p-2 w-52">
+          <div className="text-[10px] font-semibold text-gray-400 uppercase tracking-wider px-1 pb-1.5">Shapes</div>
+          <div className="grid grid-cols-5 gap-1">
+            {SHAPES.map(({ key, label, preview }) => (
+              <button
+                key={key}
+                onClick={() => { onAddShape(key); setOpen(false); }}
+                className="w-9 h-9 flex items-center justify-center rounded hover:bg-blue-50 transition-colors"
+                title={label}
+              >
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="#CBD5E1" stroke="#64748B" strokeWidth="1.5" strokeLinejoin="round">
+                  {preview}
+                </svg>
+              </button>
+            ))}
           </div>
         </div>
       )}
     </div>
   );
 }
+

@@ -160,6 +160,10 @@ export default function CanvasElement({ element, selected, onSelect, onUpdate, o
         </div>
       )}
 
+      {element.type === 'shape' && (
+        <ShapeRenderer element={element} />
+      )}
+
       {element.type === 'image' && (
         <img
           src={element.src}
@@ -182,5 +186,61 @@ export default function CanvasElement({ element, selected, onSelect, onUpdate, o
           />
         ))}
     </div>
+  );
+}
+
+const SHAPE_PATHS = {
+  rectangle: null,
+  circle: null,
+  triangle: 'M50,5 L95,95 L5,95 Z',
+  diamond: 'M50,2 L98,50 L50,98 L2,50 Z',
+  pentagon: 'M50,2 L97,36 L79,95 L21,95 L3,36 Z',
+  hexagon: 'M25,2 L75,2 L98,50 L75,98 L25,98 L2,50 Z',
+  star: 'M50,2 L61,38 L98,38 L68,60 L79,96 L50,74 L21,96 L32,60 L2,38 L39,38 Z',
+  arrow: 'M50,2 L90,40 L65,40 L65,98 L35,98 L35,40 L10,40 Z',
+  heart: 'M50,88 C25,70 2,50 2,30 C2,14 14,2 30,2 C38,2 46,6 50,14 C54,6 62,2 70,2 C86,2 98,14 98,30 C98,50 75,70 50,88 Z',
+  cross: 'M35,2 L65,2 L65,35 L98,35 L98,65 L65,65 L65,98 L35,98 L35,65 L2,65 L2,35 L35,35 Z',
+};
+
+function ShapeRenderer({ element }) {
+  const { shape = 'rectangle', fill = '#3B82F6', stroke = '#000000', strokeWidth = 0, borderRadius = 0 } = element;
+
+  if (shape === 'rectangle') {
+    return (
+      <div style={{
+        width: '100%', height: '100%',
+        backgroundColor: fill,
+        border: strokeWidth > 0 ? `${strokeWidth}px solid ${stroke}` : 'none',
+        borderRadius: borderRadius,
+        boxSizing: 'border-box',
+      }} />
+    );
+  }
+
+  if (shape === 'circle') {
+    return (
+      <div style={{
+        width: '100%', height: '100%',
+        backgroundColor: fill,
+        border: strokeWidth > 0 ? `${strokeWidth}px solid ${stroke}` : 'none',
+        borderRadius: '50%',
+        boxSizing: 'border-box',
+      }} />
+    );
+  }
+
+  const path = SHAPE_PATHS[shape];
+  if (!path) return null;
+
+  return (
+    <svg viewBox="0 0 100 100" preserveAspectRatio="none" style={{ width: '100%', height: '100%' }}>
+      <path
+        d={path}
+        fill={fill}
+        stroke={strokeWidth > 0 ? stroke : 'none'}
+        strokeWidth={strokeWidth * (100 / Math.min(element.width || 100, element.height || 100))}
+        strokeLinejoin="round"
+      />
+    </svg>
   );
 }

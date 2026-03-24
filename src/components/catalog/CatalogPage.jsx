@@ -256,6 +256,7 @@ export default function CatalogPage() {
           selectedElement={editor.primarySelected}
           selectedCount={editor.selectedIds.length}
           onAddText={editor.handleAddText}
+          onAddShape={editor.handleAddShape}
           onAddImage={editor.handleAddImage}
           onDelete={editor.handleDelete}
           onUpdateElement={editor.handleToolbarUpdate}

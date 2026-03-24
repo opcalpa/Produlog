@@ -187,6 +187,14 @@ export default function usePageEditor(pageId, pageWidthPx, pageHeightPx) {
     setSelectedIds(id ? [id] : []);
   }
 
+  function handleAddShape(shape = 'rectangle') {
+    const id = addElement(pageId, {
+      type: 'shape', x: 40, y: 40, width: 120, height: 120,
+      shape, fill: '#3B82F6', stroke: '#000000', strokeWidth: 0, borderRadius: 0,
+    });
+    setSelectedIds(id ? [id] : []);
+  }
+
   function handleAddImage({ src, width, height }) {
     const id = addElement(pageId, { type: 'image', x: 40, y: 40, width, height, src });
     setSelectedIds(id ? [id] : []);
@@ -321,7 +329,7 @@ export default function usePageEditor(pageId, pageWidthPx, pageHeightPx) {
     page, selectedIds, selectedElements, primarySelected, guides,
     contextMenu, setContextMenu, bgEditMode, setBgEditMode,
     handleSelectElement, handleMoveStart, handleMoveEnd, handleUpdateElement,
-    handleAddText, handleAddTextAt, handleAddImage, handleAddImageAt,
+    handleAddText, handleAddTextAt, handleAddShape, handleAddImage, handleAddImageAt,
     handleDelete, handleToolbarUpdate, handleContextMenu,
     alignToPage, alignToSelection, handleBgPointerDown,
     setBackground: (url, w, h) => setPageBackground(pageId, url, w, h),

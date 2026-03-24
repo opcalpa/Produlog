@@ -15,11 +15,11 @@ function loadFromStorage() {
 
 function persist(get) {
   const {
-    companyName, companyAddress, postalCode, city, country, brandName, brandLogo,
+    companyName, companyAddress, postalCode, city, country, brandName, brandLogo, customFonts,
     websiteUrl, instagram, facebook, twitter, linkedin, youtube, tiktok, pinterest,
   } = get();
   const data = {
-    companyName, companyAddress, postalCode, city, country, brandName, brandLogo,
+    companyName, companyAddress, postalCode, city, country, brandName, brandLogo, customFonts,
     websiteUrl, instagram, facebook, twitter, linkedin, youtube, tiktok, pinterest,
   };
   localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
@@ -36,6 +36,7 @@ const useProfileStore = create((set, get) => ({
   country: stored?.country ?? '',
   brandName: stored?.brandName ?? '',
   brandLogo: stored?.brandLogo ?? '',
+  customFonts: stored?.customFonts ?? [],
   websiteUrl: stored?.websiteUrl ?? '',
   instagram: stored?.instagram ?? '',
   facebook: stored?.facebook ?? '',
@@ -57,6 +58,19 @@ const useProfileStore = create((set, get) => ({
 
   clearBrandLogo() {
     set({ brandLogo: '' });
+    persist(get);
+  },
+
+  addCustomFont(font) {
+    const current = get().customFonts || [];
+    if (current.some((f) => f.name === font.name)) return;
+    set({ customFonts: [...current, font] });
+    persist(get);
+  },
+
+  removeCustomFont(fontName) {
+    const current = get().customFonts || [];
+    set({ customFonts: current.filter((f) => f.name !== fontName) });
     persist(get);
   },
 }));
