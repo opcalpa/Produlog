@@ -1,26 +1,41 @@
 import { useState, useRef } from 'react';
-import useImageStore from '../../store/useImageStore';
+import useImageStore, { FOLDER_TYPES } from '../../store/useImageStore';
 import useTableStore from '../../store/useTableStore';
 import { analyzeImage, extractProductData } from '../../utils/imageAnalyzer';
 import TagBadge, { SkuBadge, CategoryBadge } from './TagBadge';
+import FolderContextMenu from './FolderContextMenu';
 
-function FolderCard({ folder, onClick }) {
+function FolderCard({ folder, onClick, onContextMenu }) {
   const imageCount = countImages(folder);
   return (
     <button
       onClick={() => onClick(folder.id)}
-      className="group flex flex-col items-center gap-2 p-4 rounded-lg border border-gray-200 hover:border-indigo-300 hover:bg-indigo-50/50 transition-colors cursor-pointer text-left w-full"
+      onContextMenu={(e) => {
+        e.preventDefault();
+        onContextMenu?.(folder.id, { x: e.clientX, y: e.clientY });
+      }}
+      className="group flex flex-col items-center gap-2 p-4 rounded-xl border border-gray-100 hover:border-gray-200 hover:shadow-sm transition-all cursor-pointer text-left w-full bg-white"
     >
-      <svg width="48" height="48" viewBox="0 0 24 24" fill="none" className="text-indigo-400 group-hover:text-indigo-500 transition-colors">
-        <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z" fill="currentColor" opacity="0.2" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+      <svg width="44" height="44" viewBox="0 0 24 24" fill="none" className="text-indigo-400 group-hover:text-indigo-500 transition-colors">
+        <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z" fill="currentColor" opacity="0.15" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
       </svg>
-      <span className="text-sm font-medium text-gray-800 text-center truncate w-full">{folder.name}</span>
-      <span className="text-xs text-gray-400">
-        {folder.children.length > 0 && `${folder.children.length} mappar`}
-        {folder.children.length > 0 && imageCount > 0 && ' · '}
-        {imageCount > 0 && `${imageCount} bilder`}
-        {folder.children.length === 0 && imageCount === 0 && 'Tom'}
-      </span>
+      <span className="text-[13px] font-medium text-gray-800 text-center truncate w-full">{folder.name}</span>
+      <div className="flex flex-col items-center gap-1">
+        <span className="text-xs text-gray-400">
+          {folder.children.length > 0 && `${folder.children.length} mappar`}
+          {folder.children.length > 0 && imageCount > 0 && ' · '}
+          {imageCount > 0 && `${imageCount} bilder`}
+          {folder.children.length === 0 && imageCount === 0 && 'Tom'}
+        </span>
+        {folder.types?.length > 0 && (
+          <div className="flex flex-wrap gap-0.5 justify-center">
+            {folder.types.map((t) => {
+              const ft = FOLDER_TYPES[t];
+              return ft ? <span key={t} className={`text-2xs px-1 py-px rounded font-medium ${ft.color}`}>{ft.label}</span> : null;
+            })}
+          </div>
+        )}
+      </div>
     </button>
   );
 }
@@ -112,6 +127,7 @@ export default function FolderView({ currentFolderId, onNavigate, onPreview }) {
   const renameFolder = useImageStore((s) => s.renameFolder);
   const headers = useTableStore((s) => s.headers);
   const rows = useTableStore((s) => s.rows);
+  const [contextMenu, setContextMenu] = useState(null);
   const fileInputRef = useRef(null);
   const [dragOver, setDragOver] = useState(false);
   const [importProgress, setImportProgress] = useState(null);
@@ -436,7 +452,7 @@ export default function FolderView({ currentFolderId, onNavigate, onPreview }) {
           )}
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 xl:grid-cols-8 gap-3">
             {displayFolders.map((folder) => (
-              <FolderCard key={folder.id} folder={folder} onClick={onNavigate} />
+              <FolderCard key={folder.id} folder={folder} onClick={onNavigate} onContextMenu={(id, pos) => setContextMenu({ folderId: id, position: pos })} />
             ))}
           </div>
         </div>
@@ -471,6 +487,16 @@ export default function FolderView({ currentFolderId, onNavigate, onPreview }) {
           </svg>
           <p className="text-sm">Dra och släpp bilder här, eller klicka "Ladda upp bilder"</p>
         </div>
+      )}
+
+      {/* Folder context menu */}
+      {contextMenu && (
+        <FolderContextMenu
+          folderId={contextMenu.folderId}
+          position={contextMenu.position}
+          onClose={() => setContextMenu(null)}
+          onNavigate={(id) => { setContextMenu(null); onNavigate(id); }}
+        />
       )}
     </div>
   );
