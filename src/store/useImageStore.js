@@ -16,60 +16,48 @@ export const FOLDER_TYPES = {
 
 const defaultFolders = [
   {
-    id: 'produktbilder',
-    name: 'Produktbilder',
-    types: ['product'],
+    id: '_templates',
+    name: 'Templates (example folders)',
+    types: [],
     children: [
-      { id: 'webshop', name: 'Webshop', types: ['product'], children: [], images: [] },
-      { id: 'lookbook', name: 'Lookbook', types: ['product', 'lifestyle'], children: [], images: [] },
-      { id: 'detaljbilder', name: 'Detaljbilder', types: ['product'], children: [], images: [] },
+      {
+        id: 'produktbilder', name: 'Produktbilder', types: ['product'],
+        children: [
+          { id: 'webshop', name: 'Webshop', types: ['product'], children: [], images: [] },
+          { id: 'lookbook', name: 'Lookbook', types: ['product', 'lifestyle'], children: [], images: [] },
+          { id: 'detaljbilder', name: 'Detaljbilder', types: ['product'], children: [], images: [] },
+        ],
+        images: [],
+      },
+      { id: 'miljobilder', name: 'Miljöbilder / Lifestyle', types: ['lifestyle'], children: [], images: [] },
+      {
+        id: 'kampanjbilder', name: 'Kampanjbilder', types: ['campaign'],
+        children: [
+          { id: 'sasong', name: 'Säsong', types: ['campaign'], children: [], images: [] },
+          { id: 'sociala-medier', name: 'Sociala Medier', types: ['campaign'], children: [], images: [] },
+        ],
+        images: [],
+      },
+      {
+        id: 'logos', name: 'Logos & Varumärke', types: ['brand'],
+        children: [
+          { id: 'logotyper', name: 'Logotyper', types: ['brand'], children: [], images: [] },
+          { id: 'ikoner', name: 'Ikoner', types: ['brand'], children: [], images: [] },
+          { id: 'grafiska-element', name: 'Grafiska Element', types: ['brand'], children: [], images: [] },
+        ],
+        images: [],
+      },
+      {
+        id: 'katalogmaterial', name: 'Katalogmaterial', types: ['catalog'],
+        children: [
+          { id: 'framsidor', name: 'Framsidor', types: ['catalog'], children: [], images: [] },
+          { id: 'bakgrunder', name: 'Bakgrunder', types: ['catalog'], children: [], images: [] },
+          { id: 'kategoribanners', name: 'Kategoribanners', types: ['category', 'catalog'], children: [], images: [] },
+        ],
+        images: [],
+      },
+      { id: 'inspirationsbilder', name: 'Inspirationsbilder', types: ['inspiration'], children: [], images: [] },
     ],
-    images: [],
-  },
-  {
-    id: 'miljobilder',
-    name: 'Miljöbilder / Lifestyle',
-    types: ['lifestyle'],
-    children: [],
-    images: [],
-  },
-  {
-    id: 'kampanjbilder',
-    name: 'Kampanjbilder',
-    types: ['campaign'],
-    children: [
-      { id: 'sasong', name: 'Säsong', types: ['campaign'], children: [], images: [] },
-      { id: 'sociala-medier', name: 'Sociala Medier', types: ['campaign'], children: [], images: [] },
-    ],
-    images: [],
-  },
-  {
-    id: 'logos',
-    name: 'Logos & Varumärke',
-    types: ['brand'],
-    children: [
-      { id: 'logotyper', name: 'Logotyper', types: ['brand'], children: [], images: [] },
-      { id: 'ikoner', name: 'Ikoner', types: ['brand'], children: [], images: [] },
-      { id: 'grafiska-element', name: 'Grafiska Element', types: ['brand'], children: [], images: [] },
-    ],
-    images: [],
-  },
-  {
-    id: 'katalogmaterial',
-    name: 'Katalogmaterial',
-    types: ['catalog'],
-    children: [
-      { id: 'framsidor', name: 'Framsidor', types: ['catalog'], children: [], images: [] },
-      { id: 'bakgrunder', name: 'Bakgrunder', types: ['catalog'], children: [], images: [] },
-      { id: 'kategoribanners', name: 'Kategoribanners', types: ['category', 'catalog'], children: [], images: [] },
-    ],
-    images: [],
-  },
-  {
-    id: 'inspirationsbilder',
-    name: 'Inspirationsbilder',
-    types: ['inspiration'],
-    children: [],
     images: [],
   },
 ];

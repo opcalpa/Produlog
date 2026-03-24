@@ -4,6 +4,7 @@ import useTableStore from '../../store/useTableStore';
 import { analyzeImage, extractProductData } from '../../utils/imageAnalyzer';
 import TagBadge, { SkuBadge, CategoryBadge } from './TagBadge';
 import FolderContextMenu from './FolderContextMenu';
+import TypeAssignmentWizard from './TypeAssignmentWizard';
 
 function FolderCard({ folder, onClick, onContextMenu }) {
   const imageCount = countImages(folder);
@@ -128,6 +129,7 @@ export default function FolderView({ currentFolderId, onNavigate, onPreview }) {
   const headers = useTableStore((s) => s.headers);
   const rows = useTableStore((s) => s.rows);
   const [contextMenu, setContextMenu] = useState(null);
+  const [importedFolderIds, setImportedFolderIds] = useState(null);
   const fileInputRef = useRef(null);
   const [dragOver, setDragOver] = useState(false);
   const [importProgress, setImportProgress] = useState(null);
@@ -210,10 +212,12 @@ export default function FolderView({ currentFolderId, onNavigate, onPreview }) {
   async function handleFolderDrop(entries) {
     const parentId = currentFolderId || null;
     setImportProgress({ total: 0, done: 0, tagged: 0, scanning: true });
+    const newFolderIds = [];
 
     for (const entry of entries) {
       if (entry.isDirectory) {
-        await processDirectoryEntry(entry, parentId);
+        const folderId = await processDirectoryEntry(entry, parentId);
+        if (folderId) newFolderIds.push(folderId);
       } else if (entry.isFile) {
         // Single file at root level
         const file = await getFileFromEntry(entry);
@@ -225,6 +229,11 @@ export default function FolderView({ currentFolderId, onNavigate, onPreview }) {
       }
     }
     setTimeout(() => setImportProgress(null), 3000);
+
+    // Show type assignment wizard for imported folders
+    if (newFolderIds.length > 0) {
+      setImportedFolderIds(newFolderIds);
+    }
   }
 
   async function processDirectoryEntry(dirEntry, parentId) {
@@ -237,7 +246,7 @@ export default function FolderView({ currentFolderId, onNavigate, onPreview }) {
     const parentFolder = parentId ? findFolder(updatedFolders, parentId) : null;
     const children = parentFolder ? parentFolder.children : updatedFolders;
     const newFolder = children.find((f) => f.name === dirEntry.name);
-    if (!newFolder) return;
+    if (!newFolder) return null;
 
     const entries = await readDirectoryEntries(dirEntry);
     const fileEntries = entries.filter((e) => e.isFile);
@@ -276,6 +285,8 @@ export default function FolderView({ currentFolderId, onNavigate, onPreview }) {
     for (const de of dirEntries) {
       await processDirectoryEntry(de, newFolder.id);
     }
+
+    return newFolder.id;
   }
 
   function readDirectoryEntries(dirEntry) {
@@ -487,6 +498,14 @@ export default function FolderView({ currentFolderId, onNavigate, onPreview }) {
           </svg>
           <p className="text-sm">Dra och släpp bilder här, eller klicka "Ladda upp bilder"</p>
         </div>
+      )}
+
+      {/* Type assignment wizard after folder import */}
+      {importedFolderIds && (
+        <TypeAssignmentWizard
+          folderIds={importedFolderIds}
+          onDone={() => setImportedFolderIds(null)}
+        />
       )}
 
       {/* Folder context menu */}
