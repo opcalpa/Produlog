@@ -79,7 +79,7 @@ const socialQuickAdds = [
   { source: 'pinterest', label: 'Pinterest', fontSize: 12, fontWeight: 'normal', y: 460, icon: 'pinterest' },
 ];
 
-export default function PageListPanel({ onEditPage, tocCategories }) {
+export default function PageListPanel({ onEditPage, tocCategories, onScrollToPage }) {
   const specialPages = useCatalogPageStore((s) => s.specialPages);
   const pageOrder = useCatalogPageStore((s) => s.pageOrder);
   const togglePage = useCatalogPageStore((s) => s.togglePage);
@@ -343,66 +343,14 @@ export default function PageListPanel({ onEditPage, tocCategories }) {
       </label>
 
       {/* Page order list — drag & drop */}
-      <div className="border border-gray-200 rounded divide-y divide-gray-100">
-        {visibleEntries.map((entry, idx) => {
-          const isData = entry.type === 'data';
-          const page = isData ? null : specialPages[entry.id];
-          const entryId = isData ? '__data_pages__' : entry.id;
-
-          return (
-            <div
-              key={entryId}
-              draggable
-              onDragStart={(e) => { e.dataTransfer.setData('text/plain', String(idx)); e.dataTransfer.effectAllowed = 'move'; }}
-              onDragOver={(e) => { e.preventDefault(); e.currentTarget.classList.add('bg-indigo-50'); }}
-              onDragLeave={(e) => { e.currentTarget.classList.remove('bg-indigo-50'); }}
-              onDrop={(e) => {
-                e.preventDefault();
-                e.currentTarget.classList.remove('bg-indigo-50');
-                const fromIdx = parseInt(e.dataTransfer.getData('text/plain'));
-                if (isNaN(fromIdx) || fromIdx === idx) return;
-                // Reorder via store
-                const order = [...pageOrder];
-                const [moved] = order.splice(fromIdx, 1);
-                order.splice(idx, 0, moved);
-                useCatalogPageStore.getState().setPageOrder?.(order) ||
-                  (() => { for (let i = 0; i < Math.abs(fromIdx - idx); i++) reorderPage(entryId, fromIdx < idx ? 'down' : 'up'); })();
-              }}
-              className={`flex items-center gap-1 px-2 py-1.5 text-xs cursor-grab active:cursor-grabbing transition-colors ${isData ? 'bg-gray-50' : ''}`}
-            >
-              {/* Drag handle */}
-              <svg width="10" height="10" viewBox="0 0 16 16" fill="currentColor" className="text-gray-300 flex-shrink-0 mr-1">
-                <circle cx="5" cy="4" r="1.5" /><circle cx="11" cy="4" r="1.5" />
-                <circle cx="5" cy="8" r="1.5" /><circle cx="11" cy="8" r="1.5" />
-                <circle cx="5" cy="12" r="1.5" /><circle cx="11" cy="12" r="1.5" />
-              </svg>
-              <span className={`flex-1 truncate ${isData ? 'text-gray-500 font-medium' : ''}`}>
-                {isData ? 'Data Pages' : page?.label}
-              </span>
-              {!isData && (
-                <>
-                  <button
-                    onClick={() => onEditPage(entry.id)}
-                    className="text-gray-400 hover:text-indigo-600 px-1"
-                    title="Edit page"
-                  >
-                    <svg width="12" height="12" viewBox="0 0 16 16" fill="currentColor"><path d="M12.146.854a.5.5 0 0 1 .708 0l2.292 2.292a.5.5 0 0 1 0 .708l-9.5 9.5a.5.5 0 0 1-.168.11l-3.5 1.5a.5.5 0 0 1-.65-.65l1.5-3.5a.5.5 0 0 1 .11-.168l9.5-9.5zM11.207 2.5 13.5 4.793 14.793 3.5 12.5 1.207 11.207 2.5zm1.586 3L10.5 3.207 3 10.707V11h.5a.5.5 0 0 1 .5.5v.5h.5a.5.5 0 0 1 .5.5v.5h.293l7.5-7.5z"/></svg>
-                  </button>
-                  {page?.type === 'free' && (
-                    <button
-                      onClick={() => removeFreePage(entry.id)}
-                      className="text-red-400 hover:text-red-600 px-1"
-                      title="Delete page"
-                    >
-                      <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" /></svg>
-                    </button>
-                  )}
-                </>
-              )}
-            </div>
-          );
-        })}
-      </div>
+      <DraggablePageList
+        entries={visibleEntries}
+        specialPages={specialPages}
+        pageOrder={pageOrder}
+        onEditPage={onEditPage}
+        onScrollToPage={onScrollToPage}
+        removeFreePage={removeFreePage}
+      />
 
       <button
         onClick={() => addFreePage()}
@@ -410,6 +358,122 @@ export default function PageListPanel({ onEditPage, tocCategories }) {
       >
         + Add Free Page
       </button>
+    </div>
+  );
+}
+
+function DraggablePageList({ entries, specialPages, pageOrder, onEditPage, onScrollToPage, removeFreePage }) {
+  const [dragIdx, setDragIdx] = useState(null);
+  const [dropIdx, setDropIdx] = useState(null);
+  const dragStartY = useRef(null);
+
+  function handleDragStart(e, idx) {
+    setDragIdx(idx);
+    e.dataTransfer.effectAllowed = 'move';
+    e.dataTransfer.setData('text/plain', String(idx));
+    // Make drag image slightly transparent
+    if (e.target) {
+      setTimeout(() => e.target.style.opacity = '0.5', 0);
+    }
+  }
+
+  function handleDragEnd(e) {
+    if (e.target) e.target.style.opacity = '1';
+    if (dragIdx !== null && dropIdx !== null && dragIdx !== dropIdx) {
+      const order = [...pageOrder];
+      const [moved] = order.splice(dragIdx, 1);
+      order.splice(dropIdx > dragIdx ? dropIdx - 1 : dropIdx, 0, moved);
+      useCatalogPageStore.getState().setPageOrder?.(order);
+    }
+    setDragIdx(null);
+    setDropIdx(null);
+  }
+
+  function handleDragOver(e, idx) {
+    e.preventDefault();
+    e.dataTransfer.dropEffect = 'move';
+    // Determine if we're in the top or bottom half of the item
+    const rect = e.currentTarget.getBoundingClientRect();
+    const midY = rect.top + rect.height / 2;
+    const insertIdx = e.clientY < midY ? idx : idx + 1;
+    setDropIdx(insertIdx);
+  }
+
+  function handleClick(e, idx, entry) {
+    // Only handle clicks on the row itself, not on buttons
+    if (e.target.closest('button')) return;
+    if (onScrollToPage) onScrollToPage(idx);
+  }
+
+  return (
+    <div
+      className="border border-gray-200 rounded overflow-hidden"
+      onDragLeave={(e) => {
+        // Only clear if leaving the container entirely
+        if (!e.currentTarget.contains(e.relatedTarget)) setDropIdx(null);
+      }}
+    >
+      {entries.map((entry, idx) => {
+        const isData = entry.type === 'data';
+        const page = isData ? null : specialPages[entry.id];
+        const isDragging = dragIdx === idx;
+
+        return (
+          <div key={isData ? '__data_pages__' : entry.id}>
+            {/* Drop indicator line — before this item */}
+            {dropIdx === idx && dragIdx !== idx && dragIdx !== idx - 1 && (
+              <div className="h-0.5 bg-blue-500 mx-1 rounded-full" />
+            )}
+            <div
+              draggable
+              onDragStart={(e) => handleDragStart(e, idx)}
+              onDragEnd={handleDragEnd}
+              onDragOver={(e) => handleDragOver(e, idx)}
+              onClick={(e) => handleClick(e, idx, entry)}
+              className={`flex items-center gap-1 px-2 py-2 text-xs transition-all border-b border-gray-100 last:border-b-0
+                ${isDragging ? 'opacity-50' : ''}
+                ${isData ? 'bg-gray-50' : 'hover:bg-gray-50 cursor-pointer'}
+                group/item`}
+            >
+              {/* Drag handle */}
+              <div className="cursor-grab active:cursor-grabbing p-0.5 -ml-0.5 mr-0.5 rounded hover:bg-gray-200 transition-colors">
+                <svg width="12" height="12" viewBox="0 0 16 16" fill="currentColor" className="text-gray-300 group-hover/item:text-gray-400">
+                  <circle cx="5" cy="3" r="1.3" /><circle cx="11" cy="3" r="1.3" />
+                  <circle cx="5" cy="8" r="1.3" /><circle cx="11" cy="8" r="1.3" />
+                  <circle cx="5" cy="13" r="1.3" /><circle cx="11" cy="13" r="1.3" />
+                </svg>
+              </div>
+              <span className={`flex-1 truncate select-none ${isData ? 'text-gray-500 font-medium' : ''}`}>
+                {isData ? 'Data Pages' : page?.label}
+              </span>
+              {!isData && (
+                <div className="flex items-center gap-0.5 opacity-0 group-hover/item:opacity-100 transition-opacity">
+                  <button
+                    onClick={(e) => { e.stopPropagation(); onEditPage(entry.id); }}
+                    className="text-gray-400 hover:text-blue-600 p-1 rounded hover:bg-blue-50"
+                    title="Edit page"
+                  >
+                    <svg width="12" height="12" viewBox="0 0 16 16" fill="currentColor"><path d="M12.146.854a.5.5 0 0 1 .708 0l2.292 2.292a.5.5 0 0 1 0 .708l-9.5 9.5a.5.5 0 0 1-.168.11l-3.5 1.5a.5.5 0 0 1-.65-.65l1.5-3.5a.5.5 0 0 1 .11-.168l9.5-9.5zM11.207 2.5 13.5 4.793 14.793 3.5 12.5 1.207 11.207 2.5zm1.586 3L10.5 3.207 3 10.707V11h.5a.5.5 0 0 1 .5.5v.5h.5a.5.5 0 0 1 .5.5v.5h.293l7.5-7.5z"/></svg>
+                  </button>
+                  {page?.type === 'free' && (
+                    <button
+                      onClick={(e) => { e.stopPropagation(); removeFreePage(entry.id); }}
+                      className="text-gray-400 hover:text-red-600 p-1 rounded hover:bg-red-50"
+                      title="Delete page"
+                    >
+                      <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" /></svg>
+                    </button>
+                  )}
+                </div>
+              )}
+            </div>
+            {/* Drop indicator line — after last item */}
+            {idx === entries.length - 1 && dropIdx === entries.length && dragIdx !== idx && (
+              <div className="h-0.5 bg-blue-500 mx-1 rounded-full" />
+            )}
+          </div>
+        );
+      })}
     </div>
   );
 }
