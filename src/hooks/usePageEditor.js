@@ -173,7 +173,7 @@ export default function usePageEditor(pageId, pageWidthPx, pageHeightPx) {
     const id = addElement(pageId, {
       type: 'text', x: 40, y: 40, width: 200, height: 60,
       content: '', fontFamily: 'Arial', fontSize: 16,
-      fontWeight: 'normal', fontStyle: 'normal', textAlign: 'left', color: '#000000',
+      fontWeight: 400, fontStyle: 'normal', textAlign: 'left', color: '#000000',
     });
     setSelectedIds(id ? [id] : []);
   }
@@ -182,7 +182,7 @@ export default function usePageEditor(pageId, pageWidthPx, pageHeightPx) {
     const id = addElement(pageId, {
       type: 'text', x, y, width: 200, height: 60,
       content: '', fontFamily: 'Arial', fontSize: 16,
-      fontWeight: 'normal', fontStyle: 'normal', textAlign: 'left', color: '#000000',
+      fontWeight: 400, fontStyle: 'normal', textAlign: 'left', color: '#000000',
     });
     setSelectedIds(id ? [id] : []);
   }

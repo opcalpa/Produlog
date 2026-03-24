@@ -1,4 +1,4 @@
-import { FONT_LIST } from '../../hooks/useGoogleFonts';
+import { FONT_LIST, FONT_WEIGHTS } from '../../hooks/useGoogleFonts';
 import FontPicker from './FontPicker';
 
 export function resizeImage(file, maxSize = 1200) {
@@ -185,13 +185,18 @@ export default function EditorToolbar({
             className="text-xs border rounded px-1 py-1 w-14"
           />
 
-          <button
-            onClick={() => onUpdateElement({ fontWeight: selectedElement.fontWeight === 'bold' ? 'normal' : 'bold' })}
-            className={`text-sm px-2 py-1 rounded border ${selectedElement.fontWeight === 'bold' ? 'bg-gray-200 border-gray-400' : 'border-gray-300'}`}
-            style={{ fontWeight: 'bold' }}
+          <select
+            value={selectedElement.fontWeight || 400}
+            onChange={(e) => onUpdateElement({ fontWeight: Number(e.target.value) })}
+            className="text-xs border rounded px-1 py-1"
+            style={{ fontFamily: selectedElement.fontFamily, fontWeight: selectedElement.fontWeight || 400 }}
           >
-            B
-          </button>
+            {FONT_WEIGHTS.map((w) => (
+              <option key={w.value} value={w.value} style={{ fontWeight: w.value }}>
+                {w.label}
+              </option>
+            ))}
+          </select>
 
           <button
             onClick={() => onUpdateElement({ fontStyle: selectedElement.fontStyle === 'italic' ? 'normal' : 'italic' })}

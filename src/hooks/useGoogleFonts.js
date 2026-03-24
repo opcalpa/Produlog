@@ -1,5 +1,17 @@
 import { useEffect, useRef } from 'react';
 
+export const FONT_WEIGHTS = [
+  { value: 100, label: 'Thin' },
+  { value: 200, label: 'Extra Light' },
+  { value: 300, label: 'Light' },
+  { value: 400, label: 'Regular' },
+  { value: 500, label: 'Medium' },
+  { value: 600, label: 'Semi Bold' },
+  { value: 700, label: 'Bold' },
+  { value: 800, label: 'Extra Bold' },
+  { value: 900, label: 'Black' },
+];
+
 export const FONT_LIST = [
   // System fonts
   { name: 'Arial', value: 'Arial', isSystem: true },
@@ -98,7 +110,7 @@ function buildGoogleFontsUrl(fontNames) {
   const googleFonts = fontNames.filter((f) => !SYSTEM_FONTS.has(f));
   if (googleFonts.length === 0) return null;
   const families = googleFonts
-    .map((f) => `family=${f.replace(/ /g, '+')}:wght@400;700`)
+    .map((f) => `family=${f.replace(/ /g, '+')}:wght@100;200;300;400;500;600;700;800;900`)
     .join('&');
   return `https://fonts.googleapis.com/css2?${families}&display=swap`;
 }
@@ -110,7 +122,7 @@ export function preloadAllFonts() {
   _preloaded = true;
   const googleFonts = FONT_LIST.filter((f) => !f.isSystem);
   const families = googleFonts
-    .map((f) => `family=${f.value.replace(/ /g, '+')}:wght@400;700`)
+    .map((f) => `family=${f.value.replace(/ /g, '+')}:wght@100;200;300;400;500;600;700;800;900`)
     .join('&');
   const link = document.createElement('link');
   link.rel = 'stylesheet';

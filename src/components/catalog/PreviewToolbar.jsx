@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect } from 'react';
-import { FONT_LIST } from '../../hooks/useGoogleFonts';
+import { FONT_LIST, FONT_WEIGHTS } from '../../hooks/useGoogleFonts';
 import { resizeImage } from './EditorToolbar';
 import FontPicker from './FontPicker';
 
@@ -213,11 +213,18 @@ export default function PreviewToolbar({
                 onChange={(e) => onUpdateElement({ fontSize: Number(e.target.value) })}
                 className="text-xs border rounded px-1 py-0.5 w-12"
               />
-              <button
-                onClick={() => onUpdateElement({ fontWeight: selectedElement.fontWeight === 'bold' ? 'normal' : 'bold' })}
-                className={`text-xs px-1.5 py-0.5 rounded border ${selectedElement.fontWeight === 'bold' ? 'bg-gray-200 border-gray-400' : 'border-gray-300'}`}
-                style={{ fontWeight: 'bold' }}
-              >B</button>
+              <select
+                value={selectedElement.fontWeight || 400}
+                onChange={(e) => onUpdateElement({ fontWeight: Number(e.target.value) })}
+                className="text-xs border rounded px-1 py-0.5"
+                style={{ fontFamily: selectedElement.fontFamily, fontWeight: selectedElement.fontWeight || 400 }}
+              >
+                {FONT_WEIGHTS.map((w) => (
+                  <option key={w.value} value={w.value} style={{ fontWeight: w.value }}>
+                    {w.label}
+                  </option>
+                ))}
+              </select>
               <button
                 onClick={() => onUpdateElement({ fontStyle: selectedElement.fontStyle === 'italic' ? 'normal' : 'italic' })}
                 className={`text-xs px-1.5 py-0.5 rounded border ${selectedElement.fontStyle === 'italic' ? 'bg-gray-200 border-gray-400' : 'border-gray-300'}`}
