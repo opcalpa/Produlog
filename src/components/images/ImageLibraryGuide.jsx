@@ -33,12 +33,12 @@ export default function ImageLibraryGuide() {
               Folders have a <strong>type</strong> that controls where images appear. Images inherit their folder's type.
             </p>
 
-            {/* Types grid — 2 columns */}
+            {/* Types grid — 2 columns, stacked label + description */}
             <div className="grid grid-cols-2 gap-2 mb-3">
               {Object.entries(FOLDER_TYPES).map(([key, { label, color, description }]) => (
-                <div key={key} className="flex items-start gap-2 bg-gray-50 rounded-lg p-2">
-                  <span className={`text-2xs px-1.5 py-0.5 rounded-md font-medium shrink-0 ${color}`}>{label}</span>
-                  <p className="text-2xs text-gray-400 leading-snug">{description}</p>
+                <div key={key} className="bg-gray-50 rounded-lg p-2.5">
+                  <span className={`text-2xs px-1.5 py-0.5 rounded-md font-medium inline-block mb-1 ${color}`}>{label}</span>
+                  <p className="text-2xs text-gray-400 leading-relaxed">{description}</p>
                 </div>
               ))}
             </div>
