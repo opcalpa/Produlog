@@ -8,7 +8,7 @@ export default function SpecialPagePreview({ page, tocCategories }) {
   // Render free-form elements (non-interactive preview)
   return (
     <div className="group/page" style={{ position: 'relative', width: '100%', height: '100%' }}>
-      {page.elements.map((el) => (
+      {page.elements.filter((el) => !el.hidden).map((el) => (
         <div
           key={el.id}
           style={{

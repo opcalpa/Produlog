@@ -106,6 +106,8 @@ export default function PageListPanel({ onEditPage, tocCategories, onScrollToPag
     pinterest: s.pinterest,
   })));
 
+  const updateElement = useCatalogPageStore((s) => s.updateElement);
+
   const frontElements = specialPages.page_front?.elements || [];
   const elementBySource = {};
   for (const el of frontElements) {
@@ -116,33 +118,40 @@ export default function PageListPanel({ onEditPage, tocCategories, onScrollToPag
     return items.map(({ source, label, fontSize, fontWeight, y, icon }) => {
       const Icon = icon ? socialIcons[icon] : null;
       const value = profileFields[source];
-      const exists = !!elementBySource[source];
+      const el = elementBySource[source];
+      const isVisible = el && !el.hidden;
       return (
         <label key={source} className="flex items-center gap-2 text-xs text-gray-500">
           <input
             type="checkbox"
-            checked={exists}
+            checked={isVisible}
             disabled={!value}
             onChange={(e) => {
               if (e.target.checked) {
-                addElement('page_front', {
-                  type: 'text',
-                  _source: source,
-                  content: value,
-                  x: 80,
-                  y,
-                  width: 320,
-                  height: Math.round(fontSize * 1.8),
-                  fontFamily: 'Georgia',
-                  fontSize,
-                  fontWeight,
-                  fontStyle: 'normal',
-                  textAlign: 'center',
-                  color: '#1e293b',
-                });
+                if (el) {
+                  // Un-hide existing element (preserves all user customizations)
+                  updateElement('page_front', el.id, { hidden: false, content: value });
+                } else {
+                  // First time — create with defaults
+                  addElement('page_front', {
+                    type: 'text',
+                    _source: source,
+                    content: value,
+                    x: 80,
+                    y,
+                    width: 320,
+                    height: Math.round(fontSize * 1.8),
+                    fontFamily: 'Georgia',
+                    fontSize,
+                    fontWeight,
+                    fontStyle: 'normal',
+                    textAlign: 'center',
+                    color: '#1e293b',
+                  });
+                }
               } else {
-                const els = frontElements.filter((el) => el._source === source);
-                els.forEach((el) => removeElement('page_front', el.id));
+                // Hide instead of delete — preserves position, font, size, etc.
+                if (el) updateElement('page_front', el.id, { hidden: true });
               }
             }}
             className="rounded"
@@ -244,22 +253,26 @@ export default function PageListPanel({ onEditPage, tocCategories, onScrollToPag
           <label className="flex items-center gap-2 text-xs text-gray-500">
             <input
               type="checkbox"
-              checked={!!elementBySource.brandLogo}
+              checked={!!elementBySource.brandLogo && !elementBySource.brandLogo.hidden}
               disabled={!profileFields.brandLogo}
               onChange={(e) => {
+                const el = elementBySource.brandLogo;
                 if (e.target.checked) {
-                  addElement('page_front', {
-                    type: 'image',
-                    _source: 'brandLogo',
-                    src: profileFields.brandLogo,
-                    x: 160,
-                    y: 80,
-                    width: 160,
-                    height: 100,
-                  });
+                  if (el) {
+                    updateElement('page_front', el.id, { hidden: false, src: profileFields.brandLogo });
+                  } else {
+                    addElement('page_front', {
+                      type: 'image',
+                      _source: 'brandLogo',
+                      src: profileFields.brandLogo,
+                      x: 160,
+                      y: 80,
+                      width: 160,
+                      height: 100,
+                    });
+                  }
                 } else {
-                  const els = frontElements.filter((el) => el._source === 'brandLogo');
-                  els.forEach((el) => removeElement('page_front', el.id));
+                  if (el) updateElement('page_front', el.id, { hidden: true });
                 }
               }}
               className="rounded"

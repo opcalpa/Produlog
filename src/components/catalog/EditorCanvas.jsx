@@ -296,7 +296,7 @@ export default function EditorCanvas({
           </div>
         )}
 
-        {!bgEditMode && page?.elements.map((el) => (
+        {!bgEditMode && page?.elements.filter((el) => !el.hidden).map((el) => (
           <CanvasElement
             key={el.id}
             element={el}
