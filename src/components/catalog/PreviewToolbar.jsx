@@ -75,7 +75,7 @@ export default function PreviewToolbar({
   const isShape = selectedElement?.type === 'shape';
 
   return (
-    <div className="shrink-0 bg-white border-b border-gray-200 flex items-center px-3 gap-2 text-sm select-none flex-wrap min-h-[40px] py-1">
+    <div className="shrink-0 bg-white/80 backdrop-blur-sm border-b border-gray-100 flex items-center px-4 gap-3 text-sm select-none flex-wrap min-h-[44px] py-1.5">
       {/* Zoom controls */}
       <button onClick={onZoomOut} className="w-7 h-7 flex items-center justify-center rounded hover:bg-gray-100 text-gray-600" title="Zoom out">&minus;</button>
       <span className="w-12 text-center text-gray-700 text-xs font-medium">{pct}%</span>
@@ -115,7 +115,7 @@ export default function PreviewToolbar({
           <div className="w-px h-5 bg-gray-200 mx-1" />
           <button
             onClick={onDoneEditing}
-            className="bg-indigo-500 text-white text-xs px-3 py-1 rounded hover:bg-indigo-600"
+            className="bg-gray-900 text-white text-xs px-4 py-1.5 rounded-lg hover:bg-gray-800 font-medium tracking-wide transition-colors"
           >
             Done
           </button>

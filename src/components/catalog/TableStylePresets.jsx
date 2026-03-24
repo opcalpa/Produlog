@@ -227,15 +227,15 @@ function PresetSwatch({ preset, isActive, onClick }) {
   return (
     <button
       onClick={onClick}
-      className={`flex flex-col items-center gap-1 p-1.5 rounded-lg border-2 transition-all ${
+      className={`flex flex-col items-center gap-1 p-2 rounded-lg transition-all duration-200 ${
         isActive
-          ? 'border-indigo-500 bg-indigo-50'
-          : 'border-transparent hover:border-gray-200 hover:bg-gray-50'
+          ? 'ring-2 ring-indigo-500 ring-offset-2 bg-white'
+          : 'border border-gray-100 hover:shadow-md hover:border-gray-200'
       }`}
       title={preset.name}
     >
       {/* Mini preview */}
-      <div className="w-full h-10 rounded overflow-hidden border border-gray-200 flex flex-col">
+      <div className="w-full h-14 rounded-md overflow-hidden border border-gray-100 flex flex-col">
         <div
           className="h-3 w-full"
           style={{ backgroundColor: preview.headerBg || '#f3f4f6' }}
@@ -266,7 +266,7 @@ export default function TableStylePresets({ documentStyles, onDocumentStyleChang
 
   return (
     <div>
-      <div className="grid grid-cols-4 gap-1 mb-3">
+      <div className="grid grid-cols-3 gap-2 mb-3">
         {PRESETS.map((preset) => (
           <PresetSwatch
             key={preset.id}

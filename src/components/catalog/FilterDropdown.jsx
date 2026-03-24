@@ -50,7 +50,7 @@ export function FilterDropdown({ label, items, selected, onToggle, showSearch = 
     <div className="relative" ref={ref}>
       <button
         onClick={() => setOpen(!open)}
-        className="w-full flex items-center justify-between px-2 py-1.5 rounded hover:bg-gray-50 transition-colors text-left"
+        className="w-full flex items-center justify-between px-3 py-2 rounded-lg hover:bg-gray-50/80 transition-colors text-left"
       >
         <div className="flex items-center gap-2 min-w-0">
           <svg
@@ -59,19 +59,19 @@ export function FilterDropdown({ label, items, selected, onToggle, showSearch = 
           >
             <path strokeLinecap="round" strokeLinejoin="round" d="m8.25 4.5 7.5 7.5-7.5 7.5" />
           </svg>
-          <span className="text-xs font-medium text-gray-700 truncate">{label}</span>
+          <span className="text-[13px] font-medium text-gray-700 truncate">{label}</span>
         </div>
-        <span className={`text-[10px] px-1.5 py-0.5 rounded-full shrink-0 ${
+        <span className={`text-2xs px-2 py-0.5 rounded-md shrink-0 font-medium ${
           selectedCount === totalCount
             ? 'bg-gray-100 text-gray-500'
-            : 'bg-blue-100 text-blue-700'
+            : 'bg-indigo-50 text-indigo-600'
         }`}>
           {summary}
         </span>
       </button>
 
       {open && (
-        <div className="mt-1 ml-5 bg-white border border-gray-200 rounded-lg shadow-lg overflow-hidden">
+        <div className="mt-1 ml-5 bg-white border border-gray-200 rounded-xl shadow-xl ring-1 ring-black/5 overflow-hidden">
           {showSearch && (
             <div className="p-1.5 border-b border-gray-100">
               <input

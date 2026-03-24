@@ -55,35 +55,35 @@ export default function CatalogSidebar({
       className="shrink-0 bg-white border-r border-gray-200 flex flex-col relative"
       style={{ width }}
     >
-      {/* Tab bar */}
-      <div className="flex border-b border-gray-200 flex-shrink-0">
-        {TABS.map((tab) => (
-          <button
-            key={tab.id}
-            onClick={() => setActiveTab(tab.id)}
-            className={`flex-1 flex flex-col items-center gap-0.5 py-2.5 text-[10px] font-medium transition-colors ${
-              activeTab === tab.id
-                ? 'text-indigo-600 border-b-2 border-indigo-600 bg-indigo-50/50'
-                : 'text-gray-500 hover:text-gray-700 hover:bg-gray-50'
-            }`}
-          >
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <path d={tab.icon} />
-            </svg>
-            {tab.label}
-          </button>
-        ))}
+      {/* Tab bar — segmented control */}
+      <div className="px-4 pt-4 pb-2 flex-shrink-0">
+        <div className="flex bg-gray-100 rounded-lg p-1 gap-0.5">
+          {TABS.map((tab) => (
+            <button
+              key={tab.id}
+              onClick={() => setActiveTab(tab.id)}
+              className={`flex-1 flex items-center justify-center gap-1.5 py-2 rounded-md text-[11px] font-medium transition-all duration-200 ${
+                activeTab === tab.id
+                  ? 'bg-white text-gray-800 shadow-sm'
+                  : 'text-gray-500 hover:text-gray-700'
+              }`}
+            >
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d={tab.icon} />
+              </svg>
+              {tab.label}
+            </button>
+          ))}
+        </div>
       </div>
 
       {/* Tab content */}
-      <div className="flex-1 overflow-y-auto p-4 flex flex-col gap-3">
+      <div className="flex-1 overflow-y-auto sidebar-scroll p-5 flex flex-col gap-5">
         {activeTab === 'content' && (
           <>
             <CollapsibleSection title="Pages" icon="M9 12h6m-6 4h6m2 5H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5.586a1 1 0 0 1 .707.293l5.414 5.414a1 1 0 0 1 .293.707V19a2 2 0 0 1-2 2z">
               <PageListPanel onEditPage={onEditPage} tocCategories={tocCategories} onScrollToPage={onScrollToPage} />
             </CollapsibleSection>
-
-            <hr className="border-gray-100" />
 
             <CollapsibleSection title="Columns" icon="M9 4v16M15 4v16M3 8h18M3 16h18">
               <ColumnFilter
@@ -95,8 +95,6 @@ export default function CatalogSidebar({
                 onHideColumnHeadersChange={(v) => onDocumentStyleChange({ hideColumnHeaders: v })}
               />
             </CollapsibleSection>
-
-            <hr className="border-gray-100" />
 
             <CollapsibleSection title="Filters" icon="M3 4a1 1 0 0 1 1-1h16a1 1 0 0 1 1 1v2.586a1 1 0 0 1-.293.707l-6.414 6.414a1 1 0 0 0-.293.707V17l-4 4v-6.586a1 1 0 0 0-.293-.707L3.293 7.293A1 1 0 0 1 3 6.586V4z" defaultOpen={false}>
               <ConsolidatedFilters
@@ -113,8 +111,6 @@ export default function CatalogSidebar({
                 onExcludedProductsChange={onExcludedProductsChange}
               />
             </CollapsibleSection>
-
-            <hr className="border-gray-100" />
 
             <CollapsibleSection title="Image Library" icon="M4 16l4.586-4.586a2 2 0 0 1 2.828 0L16 16m-2-2l1.586-1.586a2 2 0 0 1 2.828 0L20 14m-6-6h.01M6 20h12a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2z" defaultOpen={false}>
               <ImageTypeSelector
@@ -133,16 +129,12 @@ export default function CatalogSidebar({
               <SizeControls size={size} onSizeChange={onSizeChange} />
             </CollapsibleSection>
 
-            <hr className="border-gray-100" />
-
             <CollapsibleSection title="Typography & Colors" icon="M4 7V4h16v3M9 20h6M12 4v16">
               <DocumentStylePanel
                 documentStyles={documentStyles}
                 onDocumentStyleChange={onDocumentStyleChange}
               />
             </CollapsibleSection>
-
-            <hr className="border-gray-100" />
 
             <CollapsibleSection title="Table Style" icon="M3 10h18M3 14h18M3 18h18M3 6h18">
               <TableStylePresets
@@ -151,16 +143,12 @@ export default function CatalogSidebar({
               />
             </CollapsibleSection>
 
-            <hr className="border-gray-100" />
-
             <CollapsibleSection title="Page Elements" icon="M4 5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v4a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5zM14 5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v4a1 1 0 0 1-1 1h-4a1 1 0 0 1-1-1V5zM4 15a1 1 0 0 1 1-1h14a1 1 0 0 1 1 1v4a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-4z">
               <MasterElementsPanel
                 documentStyles={documentStyles}
                 onDocumentStyleChange={onDocumentStyleChange}
               />
             </CollapsibleSection>
-
-            <hr className="border-gray-100" />
 
             <CollapsibleSection title="Brand Kit" icon="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z" defaultOpen={false}>
               <BrandKit
@@ -177,7 +165,7 @@ export default function CatalogSidebar({
 
             <button
               onClick={onPrint}
-              className="w-full bg-indigo-600 text-white text-sm px-4 py-2.5 rounded-lg hover:bg-indigo-700 flex items-center justify-center gap-2 font-medium"
+              className="w-full bg-gray-900 text-white text-[13px] px-4 py-3 rounded-xl hover:bg-gray-800 flex items-center justify-center gap-2 font-medium tracking-wide transition-colors"
             >
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                 <polyline points="6 9 6 2 18 2 18 9" />
@@ -190,8 +178,6 @@ export default function CatalogSidebar({
             <div className="text-[10px] text-gray-400 text-center">
               Use your browser's "Save as PDF" option for high-quality export
             </div>
-
-            <hr className="border-gray-100" />
 
             <div className="text-xs text-gray-500">
               <p className="font-medium mb-1">Tips for best results:</p>

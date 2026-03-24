@@ -3,6 +3,7 @@ import { useShallow } from 'zustand/react/shallow';
 import useCatalogPageStore from '../../store/useCatalogPageStore';
 import useProfileStore from '../../store/useProfileStore';
 import { socialIcons } from '../icons/SocialIcons';
+import ToggleSwitch from './ToggleSwitch';
 
 function InlineField({ value, field, placeholder }) {
   const setField = useProfileStore((s) => s.setField);
@@ -221,30 +222,27 @@ export default function PageListPanel({ onEditPage, tocCategories, onScrollToPag
 
   return (
     <div>
-      {/* Front Page checkbox */}
-      <div className="flex items-center gap-2 text-xs text-gray-600 mb-1">
-        <input
-          type="checkbox"
-          checked={specialPages.page_front?.enabled || false}
-          onChange={() => togglePage('page_front')}
-          className="rounded"
-        />
-        <details className="flex-1 group/front" open>
-          <summary className="cursor-pointer select-none flex items-center gap-1 hover:text-gray-900 list-none">
-            <svg width="10" height="10" viewBox="0 0 16 16" fill="none" className="shrink-0 text-gray-400 transition-transform duration-150 -rotate-90 group-open/front:rotate-0">
-              <path d="M4 6l4 4 4-4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-            </svg>
-            Front Page
+      {/* Front Page card */}
+      <div className="bg-white rounded-xl border border-gray-100 p-3 mb-3">
+        <div className="flex items-center justify-between mb-1">
+          <div className="flex items-center gap-2">
+            <span className="text-[13px] font-medium text-gray-800">Front Page</span>
             {specialPages.page_front?.enabled && (
               <button
-                onClick={(e) => { e.preventDefault(); onEditPage('page_front'); }}
-                className="text-gray-400 hover:text-indigo-600 ml-auto"
+                onClick={() => onEditPage('page_front')}
+                className="text-gray-300 hover:text-indigo-500 transition-colors"
                 title="Edit page"
               >
                 <svg width="12" height="12" viewBox="0 0 16 16" fill="currentColor"><path d="M12.146.854a.5.5 0 0 1 .708 0l2.292 2.292a.5.5 0 0 1 0 .708l-9.5 9.5a.5.5 0 0 1-.168.11l-3.5 1.5a.5.5 0 0 1-.65-.65l1.5-3.5a.5.5 0 0 1 .11-.168l9.5-9.5zM11.207 2.5 13.5 4.793 14.793 3.5 12.5 1.207 11.207 2.5zm1.586 3L10.5 3.207 3 10.707V11h.5a.5.5 0 0 1 .5.5v.5h.5a.5.5 0 0 1 .5.5v.5h.293l7.5-7.5z"/></svg>
               </button>
             )}
-          </summary>
+          </div>
+          <ToggleSwitch
+            checked={specialPages.page_front?.enabled || false}
+            onChange={() => togglePage('page_front')}
+          />
+        </div>
+        <details className="group/front" open>
 
       {/* Front Page quick-add options */}
       {specialPages.page_front?.enabled && (
@@ -335,25 +333,27 @@ export default function PageListPanel({ onEditPage, tocCategories, onScrollToPag
         </details>
       </div>
 
-      {/* TOC checkbox */}
-      <label className="flex items-center gap-2 text-xs text-gray-600 mb-3">
-        <input
-          type="checkbox"
-          checked={specialPages.page_toc?.enabled || false}
-          onChange={() => togglePage('page_toc')}
-          className="rounded"
-        />
-        Table of Contents
-        {specialPages.page_toc?.enabled && (
-          <button
-            onClick={handleTocEdit}
-            className="text-gray-400 hover:text-indigo-600 ml-auto"
-            title="Edit page"
-          >
-            <svg width="12" height="12" viewBox="0 0 16 16" fill="currentColor"><path d="M12.146.854a.5.5 0 0 1 .708 0l2.292 2.292a.5.5 0 0 1 0 .708l-9.5 9.5a.5.5 0 0 1-.168.11l-3.5 1.5a.5.5 0 0 1-.65-.65l1.5-3.5a.5.5 0 0 1 .11-.168l9.5-9.5zM11.207 2.5 13.5 4.793 14.793 3.5 12.5 1.207 11.207 2.5zm1.586 3L10.5 3.207 3 10.707V11h.5a.5.5 0 0 1 .5.5v.5h.5a.5.5 0 0 1 .5.5v.5h.293l7.5-7.5z"/></svg>
-          </button>
-        )}
-      </label>
+      {/* TOC card */}
+      <div className="bg-white rounded-xl border border-gray-100 p-3 mb-3">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <span className="text-[13px] font-medium text-gray-800">Table of Contents</span>
+            {specialPages.page_toc?.enabled && (
+              <button
+                onClick={handleTocEdit}
+                className="text-gray-300 hover:text-indigo-500 transition-colors"
+                title="Edit page"
+              >
+                <svg width="12" height="12" viewBox="0 0 16 16" fill="currentColor"><path d="M12.146.854a.5.5 0 0 1 .708 0l2.292 2.292a.5.5 0 0 1 0 .708l-9.5 9.5a.5.5 0 0 1-.168.11l-3.5 1.5a.5.5 0 0 1-.65-.65l1.5-3.5a.5.5 0 0 1 .11-.168l9.5-9.5zM11.207 2.5 13.5 4.793 14.793 3.5 12.5 1.207 11.207 2.5zm1.586 3L10.5 3.207 3 10.707V11h.5a.5.5 0 0 1 .5.5v.5h.5a.5.5 0 0 1 .5.5v.5h.293l7.5-7.5z"/></svg>
+              </button>
+            )}
+          </div>
+          <ToggleSwitch
+            checked={specialPages.page_toc?.enabled || false}
+            onChange={() => togglePage('page_toc')}
+          />
+        </div>
+      </div>
 
       {/* Page order list — drag & drop */}
       <DraggablePageList
@@ -367,7 +367,7 @@ export default function PageListPanel({ onEditPage, tocCategories, onScrollToPag
 
       <button
         onClick={() => addFreePage()}
-        className="mt-2 text-xs text-indigo-500 hover:text-indigo-700"
+        className="mt-2 w-full border-2 border-dashed border-gray-200 rounded-lg py-2.5 text-[13px] text-gray-400 hover:border-indigo-300 hover:text-indigo-500 transition-all"
       >
         + Add Free Page
       </button>
@@ -420,7 +420,7 @@ function DraggablePageList({ entries, specialPages, pageOrder, onEditPage, onScr
 
   return (
     <div
-      className="border border-gray-200 rounded overflow-hidden"
+      className="flex flex-col gap-1.5"
       onDragLeave={(e) => {
         // Only clear if leaving the container entirely
         if (!e.currentTarget.contains(e.relatedTarget)) setDropIdx(null);
@@ -443,9 +443,9 @@ function DraggablePageList({ entries, specialPages, pageOrder, onEditPage, onScr
               onDragEnd={handleDragEnd}
               onDragOver={(e) => handleDragOver(e, idx)}
               onClick={(e) => handleClick(e, idx, entry)}
-              className={`flex items-center gap-1 px-2 py-2 text-xs transition-all border-b border-gray-100 last:border-b-0
+              className={`flex items-center gap-1 px-3 py-2.5 text-xs transition-all rounded-lg border border-gray-100
                 ${isDragging ? 'opacity-50' : ''}
-                ${isData ? 'bg-gray-50' : 'hover:bg-gray-50 cursor-pointer'}
+                ${isData ? 'bg-gray-50' : 'bg-white hover:border-gray-200 hover:shadow-sm cursor-pointer'}
                 group/item`}
             >
               {/* Drag handle */}
