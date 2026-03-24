@@ -46,17 +46,17 @@ function FolderTypeSelector({ folderId, types = [] }) {
           types.map((t) => {
             const config = FOLDER_TYPES[t];
             return config ? (
-              <span key={t} className={`text-[10px] px-1.5 py-0 rounded-full ${config.color}`}>
+              <span key={t} className={`text-2xs px-1.5 py-0.5 rounded-md font-medium ${config.color}`}>
                 {config.label}
               </span>
             ) : null;
           })
         ) : (
-          <span className="text-xs text-gray-400 italic">Välj typ...</span>
+          <span className="text-xs text-gray-400 italic">Choose type...</span>
         )}
       </button>
       {open && (
-        <div className="absolute left-0 top-full mt-1 bg-white border border-gray-200 rounded-lg shadow-lg py-1 min-w-[180px] z-50">
+        <div className="absolute left-0 top-full mt-1 bg-white border border-gray-200 rounded-xl shadow-xl ring-1 ring-black/5 py-1 min-w-[180px] z-50">
           {Object.entries(FOLDER_TYPES).map(([key, { label, color }]) => (
             <label
               key={key}
@@ -68,7 +68,7 @@ function FolderTypeSelector({ folderId, types = [] }) {
                 onChange={() => toggle(key)}
                 className="rounded"
               />
-              <span className={`text-[10px] px-1.5 py-0.5 rounded-full ${color}`}>{label}</span>
+              <span className={`text-2xs px-1.5 py-0.5 rounded-md font-medium ${color}`}>{label}</span>
             </label>
           ))}
         </div>
@@ -81,14 +81,17 @@ function FolderRow({ folder, depth, expanded, onToggle, onPreview, onRemoveImage
   const hasContent = folder.images.length > 0 || folder.children.length > 0;
   const imageCount = folder.images.length;
 
+  // Effective type for images in this folder
+  const folderType = folder.types?.[0] || null;
+
   return (
     <>
       {/* Folder header row */}
-      <tr className="border-b border-gray-100 hover:bg-gray-50">
+      <tr className="border-b border-gray-100 hover:bg-gray-50/50">
         <td className="py-2 px-3" style={{ paddingLeft: `${depth * 24 + 12}px` }}>
           <button
             onClick={() => onToggle(folder.id)}
-            className="flex items-center gap-2 text-sm font-medium text-gray-800 w-full"
+            className="flex items-center gap-2 text-[13px] font-medium text-gray-800 w-full"
           >
             {hasContent ? (
               <svg
@@ -102,7 +105,7 @@ function FolderRow({ folder, depth, expanded, onToggle, onPreview, onRemoveImage
               <span className="w-3.5" />
             )}
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" className="text-indigo-400 flex-shrink-0">
-              <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z" fill="currentColor" opacity="0.2" stroke="currentColor" strokeWidth="1.5" />
+              <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z" fill="currentColor" opacity="0.15" stroke="currentColor" strokeWidth="1.5" />
             </svg>
             <span>{folder.name}</span>
           </button>
@@ -110,10 +113,13 @@ function FolderRow({ folder, depth, expanded, onToggle, onPreview, onRemoveImage
         <td className="py-2 px-3">
           <FolderTypeSelector folderId={folder.id} types={folder.types || []} />
         </td>
-        <td className="py-2 px-3 text-sm text-gray-500">{folder.path}</td>
-        <td className="py-2 px-3" />
-        <td className="py-2 px-3" />
-        <td className="py-2 px-3 text-sm text-gray-500 text-right">{imageCount}</td>
+        <td className="py-2 px-3 text-xs text-gray-400">{folder.path}</td>
+        <td className="py-2 px-3">
+          <div className="flex flex-wrap gap-1">
+            {/* Product links show here for folder-level */}
+          </div>
+        </td>
+        <td className="py-2 px-3 text-xs text-gray-500 text-right">{imageCount}</td>
         <td className="py-2 px-3" />
       </tr>
 
@@ -121,24 +127,30 @@ function FolderRow({ folder, depth, expanded, onToggle, onPreview, onRemoveImage
       {expanded &&
         folder.images.map((image) => {
           const tags = image.tags || {};
+          // Image inherits folder type if not individually overridden
+          const effectiveType = (tags.type && tags.type !== 'uncategorized') ? tags.type : folderType;
+
           return (
-            <tr key={image.id} className="border-b border-gray-50 hover:bg-gray-50/50">
+            <tr key={image.id} className="border-b border-gray-50 hover:bg-gray-50/30">
               <td className="py-1.5 px-3" style={{ paddingLeft: `${(depth + 1) * 24 + 12}px` }}>
                 <div className="flex items-center gap-3">
                   <button
                     onClick={() => onPreview(image)}
-                    className="flex-shrink-0 w-10 h-10 rounded border border-gray-200 overflow-hidden hover:ring-2 hover:ring-indigo-300 transition-all cursor-pointer"
+                    className="flex-shrink-0 w-10 h-10 rounded-lg border border-gray-100 overflow-hidden hover:ring-2 hover:ring-indigo-300 transition-all cursor-pointer"
                   >
                     <img src={image.src} alt={image.name} className="w-full h-full object-cover" />
                   </button>
-                  <span className="text-sm text-gray-700 truncate">{image.name}</span>
+                  <span className="text-xs text-gray-700 truncate">{image.name}</span>
                 </div>
               </td>
-              <td className="py-1.5 px-3" />
-              <td className="py-1.5 px-3 text-sm text-gray-400">{folder.path}</td>
               <td className="py-1.5 px-3">
-                <TagBadge type={tags.type || 'uncategorized'} size="xs" />
+                {effectiveType ? (
+                  <TagBadge type={effectiveType} size="xs" />
+                ) : (
+                  <span className="text-2xs text-gray-300 italic">Inherited</span>
+                )}
               </td>
+              <td className="py-1.5 px-3 text-xs text-gray-400">{folder.path}</td>
               <td className="py-1.5 px-3">
                 <div className="flex flex-wrap gap-1">
                   {tags.productSku && <SkuBadge sku={tags.productSku} size="xs" />}
@@ -150,7 +162,7 @@ function FolderRow({ folder, depth, expanded, onToggle, onPreview, onRemoveImage
                 <button
                   onClick={() => onRemoveImage(image.id)}
                   className="text-gray-300 hover:text-red-500 transition-colors"
-                  title="Ta bort"
+                  title="Remove"
                 >
                   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                     <polyline points="3 6 5 6 21 6" />
@@ -208,24 +220,23 @@ export default function TableView({ onPreview }) {
     <div>
       <div className="flex items-center gap-2 mb-3">
         <button onClick={expandAll} className="text-xs text-indigo-600 hover:underline">
-          Expandera alla
+          Expand all
         </button>
         <span className="text-gray-300">|</span>
         <button onClick={collapseAll} className="text-xs text-indigo-600 hover:underline">
-          Minimera alla
+          Collapse all
         </button>
       </div>
-      <div className="bg-white rounded-lg border border-gray-200 overflow-hidden">
+      <div className="bg-white rounded-xl border border-gray-100 overflow-hidden">
         <table className="w-full">
           <thead>
-            <tr className="bg-gray-50 border-b border-gray-200">
-              <th className="text-left py-2.5 px-3 text-xs font-semibold text-gray-500 uppercase tracking-wider">Namn</th>
-              <th className="text-left py-2.5 px-3 text-xs font-semibold text-gray-500 uppercase tracking-wider w-48">Typ</th>
-              <th className="text-left py-2.5 px-3 text-xs font-semibold text-gray-500 uppercase tracking-wider">Sökväg</th>
-              <th className="text-left py-2.5 px-3 text-xs font-semibold text-gray-500 uppercase tracking-wider w-28">Bild-typ</th>
-              <th className="text-left py-2.5 px-3 text-xs font-semibold text-gray-500 uppercase tracking-wider w-40">Koppling</th>
-              <th className="text-right py-2.5 px-3 text-xs font-semibold text-gray-500 uppercase tracking-wider w-20">Bilder</th>
-              <th className="py-2.5 px-3 w-12" />
+            <tr className="bg-gray-50 border-b border-gray-100">
+              <th className="text-left py-2.5 px-3 text-2xs font-semibold text-gray-400 uppercase tracking-wider">Name</th>
+              <th className="text-left py-2.5 px-3 text-2xs font-semibold text-gray-400 uppercase tracking-wider w-44">Type</th>
+              <th className="text-left py-2.5 px-3 text-2xs font-semibold text-gray-400 uppercase tracking-wider">Path</th>
+              <th className="text-left py-2.5 px-3 text-2xs font-semibold text-gray-400 uppercase tracking-wider w-36">Links</th>
+              <th className="text-right py-2.5 px-3 text-2xs font-semibold text-gray-400 uppercase tracking-wider w-16">Img</th>
+              <th className="py-2.5 px-3 w-10" />
             </tr>
           </thead>
           <tbody>
