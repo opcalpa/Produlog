@@ -235,17 +235,7 @@ export default function CategoryTable({ hideTitle = false }) {
 }
 
 function CategoryRow({ cat, image, onImageChange, description, onDescriptionChange, extraColumns, extraData, onExtraDataChange, onPreviewImage }) {
-  const fileRef = useRef(null);
   const [editing, setEditing] = useState(false);
-
-  function handleFile(e) {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => onImageChange(reader.result);
-    reader.readAsDataURL(file);
-    e.target.value = '';
-  }
 
   return (
     <tr>
@@ -289,51 +279,12 @@ function CategoryRow({ cat, image, onImageChange, description, onDescriptionChan
         )}
       </td>
       <td className="border border-gray-300 px-3 py-2">
-        <div className="flex items-center gap-2">
-          {image ? (
-            <img
-              src={image}
-              alt={cat.name}
-              className="h-10 w-10 object-cover rounded shrink-0"
-            />
-          ) : (
-            <div className="h-10 w-10 rounded bg-gray-100 border border-dashed border-gray-300 flex items-center justify-center shrink-0">
-              <span className="text-gray-400 text-xs">No img</span>
-            </div>
-          )}
-          <div className="flex flex-col gap-1 min-w-0">
-            <input
-              type="text"
-              value={image}
-              onChange={(e) => onImageChange(e.target.value)}
-              placeholder="Paste image URL"
-              className="border rounded px-1.5 py-0.5 text-xs w-full"
-            />
-            <div className="flex gap-2">
-              <button
-                onClick={() => fileRef.current?.click()}
-                className="text-xs text-indigo-500 hover:text-indigo-700"
-              >
-                Upload file
-              </button>
-              {image && (
-                <button
-                  onClick={() => onImageChange('')}
-                  className="text-xs text-red-400 hover:text-red-600"
-                >
-                  Remove
-                </button>
-              )}
-            </div>
-            <input
-              ref={fileRef}
-              type="file"
-              accept="image/*"
-              onChange={handleFile}
-              className="hidden"
-            />
-          </div>
-        </div>
+        <CategoryImageCell
+          image={image}
+          onImageChange={onImageChange}
+          catName={cat.name}
+          editing={editing}
+        />
       </td>
       {extraColumns.map((col) => (
         <td key={col.id} className="border border-gray-300 px-3 py-2">
@@ -357,5 +308,100 @@ function CategoryRow({ cat, image, onImageChange, description, onDescriptionChan
       ))}
       <td className="border border-gray-300" />
     </tr>
+  );
+}
+
+function CategoryImageCell({ image, onImageChange, catName, editing }) {
+  const [showInput, setShowInput] = useState(false);
+  const [urlValue, setUrlValue] = useState('');
+  const fileRef = useRef(null);
+
+  function handleFileUpload(e) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      onImageChange(reader.result);
+      setShowInput(false);
+    };
+    reader.readAsDataURL(file);
+    e.target.value = '';
+  }
+
+  function handleUrlSubmit() {
+    if (!urlValue.trim()) return;
+    onImageChange(urlValue.trim());
+    setShowInput(false);
+    setUrlValue('');
+  }
+
+  if (image) {
+    return (
+      <div className="relative group/img">
+        <img
+          src={image}
+          alt={catName}
+          className="h-10 w-10 object-cover rounded border border-gray-200 cursor-pointer hover:ring-2 hover:ring-indigo-300 transition-all"
+        />
+        {editing && (
+          <button
+            onClick={() => onImageChange('')}
+            className="absolute -top-1.5 -right-1.5 w-5 h-5 bg-red-500 text-white rounded-full flex items-center justify-center opacity-0 group-hover/img:opacity-100 transition-opacity shadow-sm"
+            title="Remove image"
+          >
+            <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3"><line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" /></svg>
+          </button>
+        )}
+      </div>
+    );
+  }
+
+  return (
+    <div className="relative">
+      <input ref={fileRef} type="file" accept="image/*" onChange={handleFileUpload} className="hidden" />
+
+      {!showInput ? (
+        <div
+          className="flex items-center justify-center w-10 h-10 bg-gray-50 rounded border border-dashed border-gray-200 cursor-pointer hover:border-indigo-300 hover:bg-indigo-50/50 transition-colors group"
+          onClick={() => setShowInput(true)}
+          title="Click to add image"
+        >
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" className="text-gray-300 group-hover:text-indigo-400">
+            <path d="M12 5v14M5 12h14" strokeLinecap="round" />
+          </svg>
+        </div>
+      ) : (
+        <div className="absolute z-20 top-0 left-0 bg-white border border-gray-200 rounded-lg shadow-lg p-2 w-48 space-y-1.5">
+          <div className="flex gap-1">
+            <input
+              type="text"
+              value={urlValue}
+              onChange={(e) => setUrlValue(e.target.value)}
+              onKeyDown={(e) => e.key === 'Enter' && handleUrlSubmit()}
+              placeholder="Paste image URL"
+              className="flex-1 border border-gray-200 rounded px-1.5 py-1 text-xs outline-none focus:border-indigo-300"
+              autoFocus
+            />
+            {urlValue && (
+              <button onClick={handleUrlSubmit} className="text-xs text-indigo-500 hover:text-indigo-700 px-1">
+                Add
+              </button>
+            )}
+          </div>
+          <button
+            onClick={() => fileRef.current?.click()}
+            className="w-full text-xs text-indigo-500 hover:text-indigo-700 py-1 hover:bg-indigo-50 rounded transition-colors"
+          >
+            Upload file
+          </button>
+          <button
+            onClick={() => { setShowInput(false); setUrlValue(''); }}
+            className="w-full text-xs text-gray-400 hover:text-gray-600 py-0.5"
+          >
+            Cancel
+          </button>
+        </div>
+      )}
+    </div>
   );
 }
