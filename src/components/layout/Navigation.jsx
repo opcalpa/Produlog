@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect } from 'react';
-import { NavLink, useLocation, useNavigate } from 'react-router-dom';
+import { NavLink, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { supabase } from '../../lib/supabase';
 
 export default function Navigation() {
@@ -7,8 +7,10 @@ export default function Navigation() {
   const dropdownRef = useRef(null);
   const location = useLocation();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
 
   const isTable = location.pathname === '/';
+  const currentView = searchParams.get('view') || 'all';
 
   // Close dropdown on outside click
   useEffect(() => {
@@ -22,29 +24,9 @@ export default function Navigation() {
     return () => document.removeEventListener('mousedown', handleClick);
   }, [open]);
 
-  function handleCategoryImages(e) {
-    e.preventDefault();
+  function handleNav(view) {
     setOpen(false);
-    if (!isTable) {
-      navigate('/');
-      // Scroll after navigation settles
-      setTimeout(() => {
-        document.getElementById('category-images')?.scrollIntoView({ behavior: 'smooth' });
-      }, 100);
-    } else {
-      document.getElementById('category-images')?.scrollIntoView({ behavior: 'smooth' });
-    }
-  }
-
-  function handleProductTable(e) {
-    e.preventDefault();
-    setOpen(false);
-    if (!isTable) {
-      navigate('/');
-    } else {
-      // Scroll to top of the table scrollable area
-      document.querySelector('.flex-1.overflow-auto')?.scrollTo({ top: 0, behavior: 'smooth' });
-    }
+    navigate(view === 'all' ? '/' : `/?view=${view}`);
   }
 
   const linkClass = (active) =>
@@ -53,6 +35,10 @@ export default function Navigation() {
         ? 'bg-indigo-600 text-white'
         : 'text-gray-600 hover:bg-gray-100'
     }`;
+
+  const viewLabel = isTable && currentView !== 'all'
+    ? currentView === 'products' ? 'Products' : 'Categories'
+    : 'Tables';
 
   return (
     <nav className="bg-white border-b border-gray-200 px-6 py-3 flex items-center gap-2 sticky top-0 z-40">
@@ -64,27 +50,40 @@ export default function Navigation() {
           onClick={() => setOpen(!open)}
           className={`${linkClass(isTable)} inline-flex items-center gap-1`}
         >
-          Table
+          {viewLabel}
           <svg width="12" height="12" viewBox="0 0 16 16" fill="currentColor" className={`transition-transform ${open ? 'rotate-180' : ''}`}>
             <path d="M4.427 6.427a.75.75 0 0 1 1.06-.073L8 8.572l2.513-2.218a.75.75 0 1 1 .994 1.125l-3 2.647a.75.75 0 0 1-.994 0l-3-2.647a.75.75 0 0 1-.086-1.052z" />
           </svg>
         </button>
         {open && (
           <div className="absolute left-0 top-full mt-1 bg-white border border-gray-200 rounded-md shadow-lg py-1 min-w-[180px] z-50">
-            <a
-              href="/"
-              onClick={handleProductTable}
-              className="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-50"
+            <button
+              onClick={() => handleNav('all')}
+              className={`w-full text-left px-4 py-2 text-sm hover:bg-gray-50 flex items-center justify-between ${
+                isTable && currentView === 'all' ? 'text-indigo-600 font-medium' : 'text-gray-700'
+              }`}
+            >
+              All Tables
+              {isTable && currentView === 'all' && <span className="text-indigo-500">✓</span>}
+            </button>
+            <button
+              onClick={() => handleNav('products')}
+              className={`w-full text-left px-4 py-2 text-sm hover:bg-gray-50 flex items-center justify-between ${
+                isTable && currentView === 'products' ? 'text-indigo-600 font-medium' : 'text-gray-700'
+              }`}
             >
               Product Table
-            </a>
-            <a
-              href="/#category-images"
-              onClick={handleCategoryImages}
-              className="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-50"
+              {isTable && currentView === 'products' && <span className="text-indigo-500">✓</span>}
+            </button>
+            <button
+              onClick={() => handleNav('categories')}
+              className={`w-full text-left px-4 py-2 text-sm hover:bg-gray-50 flex items-center justify-between ${
+                isTable && currentView === 'categories' ? 'text-indigo-600 font-medium' : 'text-gray-700'
+              }`}
             >
-              Category Images
-            </a>
+              Category Table
+              {isTable && currentView === 'categories' && <span className="text-indigo-500">✓</span>}
+            </button>
           </div>
         )}
       </div>

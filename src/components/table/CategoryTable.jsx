@@ -114,6 +114,9 @@ export default function CategoryTable() {
         <table className="border-collapse border border-gray-300 w-full text-sm">
           <thead>
             <tr>
+              <th className="border border-gray-300 bg-gray-100 px-2 py-2 text-center font-semibold text-gray-700 w-16">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="mx-auto text-gray-400"><path d="M12 20h9" /><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z" /></svg>
+              </th>
               <th className="border border-gray-300 bg-gray-100 px-3 py-2 text-left font-semibold text-gray-700">
                 Category Name
               </th>
@@ -233,6 +236,7 @@ export default function CategoryTable() {
 
 function CategoryRow({ cat, image, onImageChange, description, onDescriptionChange, extraColumns, extraData, onExtraDataChange, onPreviewImage }) {
   const fileRef = useRef(null);
+  const [editing, setEditing] = useState(false);
 
   function handleFile(e) {
     const file = e.target.files?.[0];
@@ -245,6 +249,22 @@ function CategoryRow({ cat, image, onImageChange, description, onDescriptionChan
 
   return (
     <tr>
+      {/* Actions column */}
+      <td className="border border-gray-300 px-2 py-1 text-center w-16">
+        <div className="flex items-center justify-center gap-1">
+          <button
+            onClick={() => setEditing(!editing)}
+            className={`p-1 rounded transition-colors ${editing ? 'text-green-600 hover:bg-green-50' : 'text-gray-400 hover:text-indigo-600 hover:bg-indigo-50'}`}
+            title={editing ? 'Done editing' : 'Edit category'}
+          >
+            {editing ? (
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="20 6 9 17 4 12" /></svg>
+            ) : (
+              <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor"><path d="M12.146.854a.5.5 0 0 1 .708 0l2.292 2.292a.5.5 0 0 1 0 .708l-9.5 9.5a.5.5 0 0 1-.168.11l-3.5 1.5a.5.5 0 0 1-.65-.65l1.5-3.5a.5.5 0 0 1 .11-.168l9.5-9.5zM11.207 2.5 13.5 4.793 14.793 3.5 12.5 1.207 11.207 2.5zm1.586 3L10.5 3.207 3 10.707V11h.5a.5.5 0 0 1 .5.5v.5h.5a.5.5 0 0 1 .5.5v.5h.293l7.5-7.5z"/></svg>
+            )}
+          </button>
+        </div>
+      </td>
       <td className="border border-gray-300 px-3 py-2 font-medium">
         {cat.name}
       </td>
@@ -255,13 +275,18 @@ function CategoryRow({ cat, image, onImageChange, description, onDescriptionChan
         {cat.count}
       </td>
       <td className="border border-gray-300 px-3 py-2">
-        <input
-          type="text"
-          value={description}
-          onChange={(e) => onDescriptionChange(e.target.value)}
-          placeholder="Category description"
-          className="border rounded px-1.5 py-0.5 text-xs w-full"
-        />
+        {editing ? (
+          <input
+            type="text"
+            value={description}
+            onChange={(e) => onDescriptionChange(e.target.value)}
+            placeholder="Category description"
+            className="border rounded px-1.5 py-0.5 text-xs w-full focus:outline-none focus:ring-2 focus:ring-blue-300"
+            autoFocus
+          />
+        ) : (
+          <span className="text-xs text-gray-600">{description || <span className="text-gray-300 italic">No description</span>}</span>
+        )}
       </td>
       <td className="border border-gray-300 px-3 py-2">
         <div className="flex items-center gap-2">
