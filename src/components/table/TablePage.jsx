@@ -105,7 +105,7 @@ export default function TablePage() {
       {/* Scrollable content area */}
       <div className="flex-1 overflow-auto px-6 py-4">
         {showProducts && <DataTable editingTitle={editingTitle} searchQuery={searchQuery} />}
-        {showCategories && <CategoryTable />}
+        {showCategories && <CategoryTable hideTitle={view === 'categories'} />}
       </div>
     </div>
   );

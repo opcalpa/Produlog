@@ -14,7 +14,7 @@ function collectFoldersByType(folders, filterType) {
   return result;
 }
 
-export default function CategoryTable() {
+export default function CategoryTable({ hideTitle = false }) {
   const { headers, rows, categoryImages, updateCategoryImage, categoryDescriptions, updateCategoryDescription } =
     useTableStore();
   const folders = useImageStore((s) => s.folders);
@@ -109,7 +109,7 @@ export default function CategoryTable() {
 
   return (
     <div id="category-images" className="mt-8 scroll-mt-4">
-      <h2 className="text-lg font-bold text-gray-800 mb-3">Category Table</h2>
+      {!hideTitle && <h2 className="text-lg font-bold text-gray-800 mb-3">Category Table</h2>}
       <div className="overflow-x-auto">
         <table className="border-collapse border border-gray-300 w-full text-sm">
           <thead>
