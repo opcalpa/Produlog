@@ -206,12 +206,12 @@ export default function DataTable({ editingTitle, searchQuery = '' }) {
     Object.values(columnFilters).some((v) => v && v.trim());
 
   return (
-    <div className="overflow-x-auto">
+    <div className="overflow-x-auto -mx-3 px-3 md:mx-0 md:px-0">
       <table className="border-collapse border border-gray-300 w-full">
         <thead>
           {/* Header row */}
           <tr>
-            <th className="border border-gray-300 bg-gray-100 px-3 py-2 text-sm font-semibold text-gray-700 sticky top-0 z-20">
+            <th className="border border-gray-300 bg-gray-100 px-3 py-2 text-sm font-semibold text-gray-700 sticky top-0 left-0 z-30">
               Actions
             </th>
             {headers.map((header, i) => (

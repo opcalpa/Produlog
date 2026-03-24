@@ -11,7 +11,7 @@ export default function TableRow({ row, headers, skuColumnIndex, onPreviewImage 
 
   return (
     <tr className="hover:bg-gray-50">
-      <td className="border border-gray-300 px-2 py-1 text-center whitespace-nowrap">
+      <td className="border border-gray-300 px-2 py-1 text-center whitespace-nowrap sticky left-0 z-10 bg-white">
         <div className="flex items-center gap-1 justify-center">
           <button
             onClick={() => setEditing(!editing)}

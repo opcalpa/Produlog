@@ -7,6 +7,7 @@ import useGoogleFonts from '../../hooks/useGoogleFonts';
 import usePageEditor from '../../hooks/usePageEditor';
 import useImageLookup from '../../hooks/useImageLookup';
 import useUndoRedo from '../../hooks/useUndoRedo';
+import useIsMobile from '../../hooks/useIsMobile';
 import CatalogSidebar from './CatalogSidebar';
 import DocumentPreview from './DocumentPreview';
 import PreviewToolbar from './PreviewToolbar';
@@ -84,6 +85,7 @@ export default function CatalogPage() {
   const [editingPageId, setEditingPageId] = useState(null);
   const [previewMode, setPreviewMode] = useState('desktop');
   const [showGrid, setShowGrid] = useState(false);
+  const isMobile = useIsMobile();
   const [sidebarOpen, setSidebarOpen] = useState(() => window.innerWidth > 768);
   const [productImageType, setProductImageType] = useState(null);
   const [categoryImageType, setCategoryImageType] = useState(null);
