@@ -21,39 +21,35 @@ export default function ImageLibraryGuide() {
       {open && (
         <>
           <div className="fixed inset-0 z-40" onClick={() => setOpen(false)} />
-          <div className="absolute left-0 top-full mt-2 z-50 bg-white rounded-xl border border-gray-200 shadow-xl ring-1 ring-black/5 w-80 p-4 space-y-3">
-            <h3 className="text-[13px] font-semibold text-gray-900">How Image Types Work</h3>
+          <div className="absolute left-0 top-full mt-2 z-50 bg-white rounded-xl border border-gray-200 shadow-xl ring-1 ring-black/5 w-[480px] p-5">
+            <div className="flex items-start justify-between mb-3">
+              <h3 className="text-[13px] font-semibold text-gray-900">How Image Types Work</h3>
+              <button onClick={() => setOpen(false)} className="text-gray-300 hover:text-gray-500 -mt-1">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M18 6 6 18M6 6l12 12" /></svg>
+              </button>
+            </div>
 
-            <p className="text-xs text-gray-500 leading-relaxed">
-              Every folder has a <strong>type</strong> that tells Produlog where to use its images.
-              Images inherit their folder's type automatically.
+            <p className="text-xs text-gray-500 mb-3">
+              Folders have a <strong>type</strong> that controls where images appear. Images inherit their folder's type.
             </p>
 
-            <div className="space-y-2">
+            {/* Types grid — 2 columns */}
+            <div className="grid grid-cols-2 gap-2 mb-3">
               {Object.entries(FOLDER_TYPES).map(([key, { label, color, description }]) => (
-                <div key={key} className="flex gap-2">
-                  <span className={`text-2xs px-1.5 py-0.5 rounded-md font-medium shrink-0 mt-0.5 ${color}`}>{label}</span>
-                  <p className="text-2xs text-gray-400 leading-relaxed">{description}</p>
+                <div key={key} className="flex items-start gap-2 bg-gray-50 rounded-lg p-2">
+                  <span className={`text-2xs px-1.5 py-0.5 rounded-md font-medium shrink-0 ${color}`}>{label}</span>
+                  <p className="text-2xs text-gray-400 leading-snug">{description}</p>
                 </div>
               ))}
             </div>
 
-            <div className="border-t border-gray-100 pt-3 space-y-1.5">
-              <p className="text-2xs text-gray-500 font-medium">Tips:</p>
-              <ul className="text-2xs text-gray-400 space-y-1 list-disc pl-3.5">
-                <li>Right-click any folder to change its type</li>
-                <li>Drag & drop your own folders — a wizard helps you assign types</li>
-                <li>Name files with SKU/product name for auto-matching</li>
-                <li>You can rename and reorganize folders freely — the type is what matters</li>
-              </ul>
+            {/* Tips — inline */}
+            <div className="text-2xs text-gray-400 flex flex-wrap gap-x-4 gap-y-1">
+              <span>Right-click folder → change type</span>
+              <span>Drag & drop folders → type wizard</span>
+              <span>SKU in filename → auto-match</span>
+              <span>Rename freely — type is what matters</span>
             </div>
-
-            <button
-              onClick={() => setOpen(false)}
-              className="w-full text-xs text-gray-400 hover:text-gray-600 py-1 transition-colors"
-            >
-              Got it
-            </button>
           </div>
         </>
       )}
