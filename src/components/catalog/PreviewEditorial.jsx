@@ -126,11 +126,11 @@ export default function PreviewEditorial({
       <div
         style={{
           flex: '0 0 35%',
-          padding: '20px 24px 16px',
+          padding: `${ds.imageTextGap ?? 16}px 24px 16px`,
           display: 'flex',
           flexDirection: 'column',
-          justifyContent: 'center',
-          gap: '8px',
+          justifyContent: 'flex-start',
+          gap: '6px',
           overflow: 'hidden',
         }}
       >
@@ -205,8 +205,8 @@ export default function PreviewEditorial({
           <div
             style={{
               display: 'flex',
-              flexWrap: 'wrap',
-              gap: '6px 20px',
+              flexDirection: 'column',
+              gap: '4px',
               marginTop: '4px',
             }}
           >

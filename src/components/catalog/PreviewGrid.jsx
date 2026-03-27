@@ -98,39 +98,39 @@ const PreviewGrid = forwardRef(function PreviewGrid(
               )
             )}
 
-            {/* Text area — minimal, elegant */}
-            <div style={{ paddingTop: '10px' }}>
-              {nameValue && (
-                <div
-                  style={{
-                    fontFamily: ds.headerFontFamily || ds.fontFamily,
-                    fontSize: `${nameFontSize}px`,
-                    fontWeight: 400,
-                    color: ds.headerColor || '#1a1a1a',
-                    lineHeight: 1.3,
-                    letterSpacing: '0.01em',
-                    whiteSpace: 'nowrap',
-                    overflow: 'hidden',
-                    textOverflow: 'ellipsis',
-                  }}
-                >
-                  {nameValue}
-                </div>
-              )}
-              {priceValue && (
-                <div
-                  style={{
-                    fontFamily: ds.fontFamily,
-                    fontSize: ds.fontSize ? `${ds.fontSize}px` : '11px',
-                    color: ds.cellColor || '#737373',
-                    lineHeight: 1.4,
-                    marginTop: '2px',
-                    opacity: 0.75,
-                  }}
-                >
-                  {priceValue}
-                </div>
-              )}
+            {/* Text area — all selected columns, one per row */}
+            <div style={{ paddingTop: `${ds.imageTextGap ?? 10}px`, display: 'flex', flexDirection: 'column', gap: '2px' }}>
+              {selectedColumns.map((ci, vi) => {
+                const header = headers[ci];
+                if (!header || header.type === 'image' || header.type === 'image-library') return null;
+                const val = row.cells[ci] ?? '';
+                if (!val) return null;
+                const isName = /^(name|namn|product)/i.test(header.name);
+                const hiddenTitle = (ds.hiddenColumnTitles || []).includes(ci);
+                return (
+                  <div
+                    key={ci}
+                    style={{
+                      fontFamily: isName ? (ds.headerFontFamily || ds.fontFamily) : ds.fontFamily,
+                      fontSize: isName ? `${nameFontSize}px` : (ds.fontSize ? `${ds.fontSize}px` : '11px'),
+                      fontWeight: isName ? 400 : 'normal',
+                      color: isName ? (ds.headerColor || '#1a1a1a') : (ds.cellColor || '#737373'),
+                      lineHeight: 1.3,
+                      whiteSpace: 'nowrap',
+                      overflow: 'hidden',
+                      textOverflow: 'ellipsis',
+                      opacity: isName ? 1 : 0.75,
+                    }}
+                  >
+                    {!hiddenTitle && !isName && !ds.hideColumnHeaders && (
+                      <span style={{ fontSize: '0.85em', textTransform: 'uppercase', letterSpacing: '0.05em', marginRight: 4, opacity: 0.6 }}>
+                        {header.name}
+                      </span>
+                    )}
+                    {val}
+                  </div>
+                );
+              })}
             </div>
           </div>
         );

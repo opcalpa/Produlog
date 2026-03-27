@@ -10,6 +10,7 @@ export default function useGridPagination({
   cardsPerRow,
   fontSize,
   headerFontSize,
+  imageTextGap,
 }) {
   const pages = useMemo(() => {
     const dataRows = rows.filter((row) => !row._groupHeader);
@@ -27,7 +28,7 @@ export default function useGridPagination({
     const nameFontSize = Math.round((headerFontSize || 13) * 1.2);
     const nameLineHeight = nameFontSize * 1.3;
     const priceLineHeight = (fontSize || 11) * 1.4;
-    const textPaddingTop = 10;
+    const textPaddingTop = imageTextGap ?? 10;
     const textGap = 2;
     const textHeight = textPaddingTop + nameLineHeight + textGap + priceLineHeight;
 
@@ -43,7 +44,7 @@ export default function useGridPagination({
     }
 
     return chunks.length ? chunks : [[]];
-  }, [headers, rows, selectedColumns, pageWidthPx, pageHeightPx, pagePadding, cardsPerRow, fontSize, headerFontSize]);
+  }, [headers, rows, selectedColumns, pageWidthPx, pageHeightPx, pagePadding, cardsPerRow, fontSize, headerFontSize, imageTextGap]);
 
   return { pages, measuring: false };
 }

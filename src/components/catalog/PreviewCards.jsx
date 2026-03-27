@@ -52,8 +52,9 @@ const PreviewCards = forwardRef(function PreviewCards(
     backgroundColor: ds.productImageBg || '#f3f4f6',
   };
 
+  const imageTextGap = ds.imageTextGap ?? 10;
   const fieldContainerStyle = {
-    padding: '8px 10px',
+    padding: `${imageTextGap}px 10px 8px`,
     display: 'flex',
     flexDirection: 'column',
     gap: '4px',

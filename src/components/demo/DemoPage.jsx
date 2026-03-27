@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Routes, Route } from 'react-router-dom';
 import Navigation from '../layout/Navigation';
 import TablePage from '../table/TablePage';
@@ -9,12 +9,16 @@ import useTableStore from '../../store/useTableStore';
 import useProfileStore from '../../store/useProfileStore';
 import useImageStore from '../../store/useImageStore';
 import useUiPrefsStore from '../../store/useUiPrefsStore';
+import useCatalogPageStore from '../../store/useCatalogPageStore';
+import { supabase } from '../../lib/supabase';
 import { defaultHeaders, defaultRows } from '../../data/sampleData';
 import { sampleImageFolders } from '../../data/sampleImages';
 import { DemoProvider } from './DemoContext';
 import DemoBanner from './DemoBanner';
 
-// Snapshot keys we back up and restore
+// Demo account email — data from this account is loaded for public visitors
+const DEMO_ACCOUNT_EMAIL = 'demo@getprodulog.com';
+
 const STORAGE_KEYS = [
   'produlog-data',
   'produlog-catalog-pages',
@@ -24,8 +28,47 @@ const STORAGE_KEYS = [
   'produlog-ui-prefs',
 ];
 
+/**
+ * Load demo account's saved data from Supabase.
+ * Falls back to hardcoded sample data if unavailable.
+ */
+async function loadDemoAccountData() {
+  try {
+    // Find demo user ID
+    // We can't query auth.users directly, so we query user_data table
+    // which has user_id. We look for any user_data entry and check.
+    // Alternative: hardcode the demo user ID.
+
+    // Try loading all store keys from user_data where the data exists
+    const storeKeys = ['produlog-data', 'produlog-catalog-pages', 'produlog-profile', 'produlog-images', 'produlog-ui-prefs'];
+    const results = {};
+
+    // Query without auth — we need a different approach.
+    // Since user_data has RLS, we can't read other users' data.
+    // Solution: create a public_demo_data table or use a Supabase function.
+    // For now: try to load via the anon key with a special demo endpoint.
+
+    // Simplest approach: store demo data in a public table
+    const { data, error } = await supabase
+      .from('demo_data')
+      .select('store_key, data')
+      .order('updated_at', { ascending: false });
+
+    if (error || !data || data.length === 0) return null;
+
+    for (const row of data) {
+      results[row.store_key] = row.data;
+    }
+
+    return results;
+  } catch {
+    return null;
+  }
+}
+
 export default function DemoPage() {
   const backupRef = useRef(null);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     // 1. Back up current localStorage
@@ -34,96 +77,116 @@ export default function DemoPage() {
       backup[key] = localStorage.getItem(key);
     });
     backupRef.current = backup;
-
-    // 2. Mark onboarding as done so it doesn't show
     localStorage.setItem('produlog-onboarding-done', '1');
 
-    // 3. Load sample data into stores
-    const sampleTableData = {
-      headers: defaultHeaders,
-      rows: defaultRows,
-      categoryImages: {},
-      categoryDescriptions: {},
-    };
-    useTableStore.setState(sampleTableData);
-    localStorage.setItem('produlog-data', JSON.stringify(sampleTableData));
+    async function init() {
+      // 2. Try loading demo account data from Supabase
+      const cloudData = await loadDemoAccountData();
 
-    const sampleProfile = {
-      companyName: 'Nordic Botanics',
-      brandName: 'Nordic Botanics',
-      companyAddress: 'Storgatan 12',
-      postalCode: '114 51',
-      city: 'Stockholm',
-      country: 'Sweden',
-      websiteUrl: 'https://nordicbotanics.se',
-      brandColors: [
-        { name: 'Primary', hex: '#1a5c3a' },
-        { name: 'Secondary', hex: '#f5e6d3' },
-        { name: 'Accent', hex: '#d4a574' },
-      ],
-    };
-    const profileState = useProfileStore.getState();
-    Object.entries(sampleProfile).forEach(([key, value]) => {
-      if (typeof profileState[key] !== 'function') {
-        profileState.setField?.(key, value);
+      if (cloudData) {
+        // Use cloud data from demo account
+        if (cloudData['produlog-data']?.headers) {
+          useTableStore.setState({
+            headers: cloudData['produlog-data'].headers,
+            rows: cloudData['produlog-data'].rows || [],
+            categoryImages: cloudData['produlog-data'].categoryImages || {},
+            categoryDescriptions: cloudData['produlog-data'].categoryDescriptions || {},
+          });
+          localStorage.setItem('produlog-data', JSON.stringify(cloudData['produlog-data']));
+        }
+
+        if (cloudData['produlog-profile']) {
+          const state = useProfileStore.getState();
+          Object.entries(cloudData['produlog-profile']).forEach(([k, v]) => {
+            if (v && typeof state[k] !== 'function') state.setField?.(k, v);
+          });
+        }
+
+        if (cloudData['produlog-images']?.folders) {
+          useImageStore.setState({ folders: cloudData['produlog-images'].folders });
+          localStorage.setItem('produlog-images', JSON.stringify(cloudData['produlog-images']));
+        }
+
+        if (cloudData['produlog-catalog-pages']?.specialPages) {
+          useCatalogPageStore.setState({
+            specialPages: cloudData['produlog-catalog-pages'].specialPages,
+            pageOrder: cloudData['produlog-catalog-pages'].pageOrder || useCatalogPageStore.getState().pageOrder,
+            documentStyles: { ...useCatalogPageStore.getState().documentStyles, ...cloudData['produlog-catalog-pages'].documentStyles },
+            ...(cloudData['produlog-catalog-pages']._nextId ? { _nextId: cloudData['produlog-catalog-pages']._nextId } : {}),
+          });
+          localStorage.setItem('produlog-catalog-pages', JSON.stringify(cloudData['produlog-catalog-pages']));
+        }
+
+        if (cloudData['produlog-ui-prefs']) {
+          useUiPrefsStore.getState().setPrefs(cloudData['produlog-ui-prefs']);
+        }
+      } else {
+        // 3. Fallback to hardcoded sample data
+        const sampleTableData = { headers: defaultHeaders, rows: defaultRows, categoryImages: {}, categoryDescriptions: {} };
+        useTableStore.setState(sampleTableData);
+        localStorage.setItem('produlog-data', JSON.stringify(sampleTableData));
+
+        const sampleProfile = {
+          companyName: 'Nordic Botanics', brandName: 'Nordic Botanics',
+          companyAddress: 'Storgatan 12', postalCode: '114 51', city: 'Stockholm', country: 'Sweden',
+          websiteUrl: 'https://nordicbotanics.se',
+          brandColors: [{ name: 'Primary', hex: '#1a5c3a' }, { name: 'Secondary', hex: '#f5e6d3' }, { name: 'Accent', hex: '#d4a574' }],
+        };
+        const profileState = useProfileStore.getState();
+        Object.entries(sampleProfile).forEach(([key, value]) => {
+          if (typeof profileState[key] !== 'function') profileState.setField?.(key, value);
+        });
+
+        useImageStore.setState({ folders: sampleImageFolders });
+        localStorage.setItem('produlog-images', JSON.stringify({ folders: sampleImageFolders }));
       }
-    });
 
-    // 4. Load sample images
-    useImageStore.setState({ folders: sampleImageFolders });
-    localStorage.setItem('produlog-images', JSON.stringify({ folders: sampleImageFolders }));
+      setLoading(false);
+    }
 
-    // 5. Return cleanup: restore original localStorage and store states
+    init();
+
+    // Cleanup: restore original localStorage
     return () => {
       if (backupRef.current) {
         STORAGE_KEYS.forEach((key) => {
           const original = backupRef.current[key];
-          if (original === null) {
-            localStorage.removeItem(key);
-          } else {
-            localStorage.setItem(key, original);
-          }
+          if (original === null) localStorage.removeItem(key);
+          else localStorage.setItem(key, original);
         });
-
-        // Restore store states from backed-up localStorage
         try {
           const tableRaw = backupRef.current['produlog-data'];
           if (tableRaw) {
             const parsed = JSON.parse(tableRaw);
-            if (parsed.headers && parsed.rows) {
-              useTableStore.setState({
-                headers: parsed.headers,
-                rows: parsed.rows,
-                categoryImages: parsed.categoryImages || {},
-                categoryDescriptions: parsed.categoryDescriptions || {},
-              });
-            }
+            if (parsed.headers && parsed.rows) useTableStore.setState(parsed);
           }
         } catch {}
-
         try {
           const profileRaw = backupRef.current['produlog-profile'];
           if (profileRaw) {
             const parsed = JSON.parse(profileRaw);
             const state = useProfileStore.getState();
-            Object.entries(parsed).forEach(([k, v]) => {
-              if (typeof state[k] !== 'function' && state.setField) {
-                state.setField(k, v);
-              }
-            });
+            Object.entries(parsed).forEach(([k, v]) => { if (typeof state[k] !== 'function') state.setField?.(k, v); });
           }
         } catch {}
-
         try {
           const uiPrefsRaw = backupRef.current['produlog-ui-prefs'];
-          if (uiPrefsRaw) {
-            const parsed = JSON.parse(uiPrefsRaw);
-            useUiPrefsStore.getState().setPrefs(parsed);
-          }
+          if (uiPrefsRaw) useUiPrefsStore.getState().setPrefs(JSON.parse(uiPrefsRaw));
         } catch {}
       }
     };
   }, []);
+
+  if (loading) {
+    return (
+      <div className="h-screen flex items-center justify-center bg-gray-50">
+        <div className="text-center">
+          <div className="w-8 h-8 border-2 border-indigo-600 border-t-transparent rounded-full animate-spin mx-auto mb-3" />
+          <p className="text-sm text-gray-500">Loading demo...</p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <DemoProvider>

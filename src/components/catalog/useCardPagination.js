@@ -11,27 +11,30 @@ export default function useCardPagination({
   fontSize,
   headerFontSize,
   productImageSize,
+  imageTextGap,
+  hasImages,
 }) {
   const pages = useMemo(() => {
     // Filter out group header rows
     const dataRows = rows.filter((row) => !row._groupHeader);
     if (dataRows.length === 0) return [[]];
 
-    // Count text fields (non-hero columns)
+    // Count text fields (non-image columns)
     let hasHero = false;
     let textFieldCount = 0;
     for (const ci of selectedColumns) {
       const header = headers[ci];
       if (!header) continue;
-      if (!hasHero && header.type === 'image') {
+      if (!hasHero && (header.type === 'image' || header.type === 'image-library')) {
         hasHero = true;
-      } else {
+      } else if (header.type !== 'image' && header.type !== 'image-library') {
         textFieldCount++;
       }
     }
+    // Also count hero from imageLookup (even if no image column in selectedColumns)
+    if (!hasHero && hasImages) hasHero = true;
 
     const gap = 12;
-    const contentWidth = pageWidthPx - pagePadding * 2;
     const contentHeight = pageHeightPx - pagePadding * 2;
 
     // Card dimensions
@@ -40,7 +43,7 @@ export default function useCardPagination({
     const labelLineHeight = (headerFontSize || 13) * 1.4;
     const fieldHeight = Math.max(lineHeight, labelLineHeight);
     const fieldGap = 4;
-    const fieldPadding = 8 * 2; // top+bottom padding (8px each)
+    const fieldPadding = (imageTextGap ?? 10) + 8; // top gap (imageTextGap) + bottom padding (8px)
     const textHeight = fieldPadding + textFieldCount * fieldHeight + Math.max(0, textFieldCount - 1) * fieldGap;
     const borderWidth = 2; // 1px top + 1px bottom
     const cardHeight = heroHeight + textHeight + borderWidth;
@@ -56,7 +59,7 @@ export default function useCardPagination({
     }
 
     return chunks.length ? chunks : [[]];
-  }, [headers, rows, selectedColumns, pageWidthPx, pageHeightPx, pagePadding, cardsPerRow, fontSize, headerFontSize, productImageSize]);
+  }, [headers, rows, selectedColumns, pageWidthPx, pageHeightPx, pagePadding, cardsPerRow, fontSize, headerFontSize, productImageSize, imageTextGap, hasImages]);
 
   return { pages, measuring: false };
 }

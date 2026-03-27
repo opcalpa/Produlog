@@ -57,6 +57,20 @@ export default function DocumentStylePanel({ documentStyles, onDocumentStyleChan
           <button onClick={() => set('productImageBg', '')} className="text-[10px] text-gray-400 hover:text-gray-600">reset</button>
         )}
       </label>
+      {(isCards || isGrid || isEditorial) && (
+        <label className="text-xs text-gray-600 flex items-center gap-2">
+          Text gap
+          <input
+            type="range"
+            min={0}
+            max={40}
+            value={s.imageTextGap ?? 10}
+            onChange={(e) => set('imageTextGap', Number(e.target.value))}
+            className="flex-1 accent-indigo-500"
+          />
+          <span className="w-8 text-right text-[10px] text-gray-500">{s.imageTextGap ?? 10}px</span>
+        </label>
+      )}
     </div>
   );
 
@@ -209,7 +223,7 @@ export default function DocumentStylePanel({ documentStyles, onDocumentStyleChan
               Bg
               <input
                 type="color"
-                value={s.headerBg}
+                value={s.headerBg && s.headerBg !== 'transparent' ? s.headerBg : '#f3f4f6'}
                 onChange={(e) => set('headerBg', e.target.value)}
                 className="w-6 h-6 p-0 border rounded cursor-pointer"
               />

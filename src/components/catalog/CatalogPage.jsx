@@ -73,19 +73,19 @@ export default function CatalogPage() {
   }, [catalogSelectedColumns, headers]);
 
   // Keep selectedColumns in sync when headers are added/removed
+  // Only remove invalid indices — do NOT auto-add new columns (that would override user's choice)
   const headerCount = headers.length;
+  const prevHeaderCount = useRef(headerCount);
   useEffect(() => {
-    const prev = selectedColumns;
-    // Remove indices that no longer exist
-    const valid = prev.filter((i) => i < headerCount);
-    // Auto-include any new columns
-    const newIndices = [];
-    for (let i = 0; i < headerCount; i++) {
-      if (!valid.includes(i)) newIndices.push(i);
+    if (catalogSelectedColumns === null) return; // auto-detect mode, no sync needed
+    if (headerCount === prevHeaderCount.current) return; // no change
+    prevHeaderCount.current = headerCount;
+
+    const valid = catalogSelectedColumns.filter((i) => i < headerCount);
+    if (valid.length !== catalogSelectedColumns.length) {
+      setPref('catalogSelectedColumns', valid);
     }
-    if (newIndices.length === 0 && valid.length === prev.length) return;
-    setPref('catalogSelectedColumns', [...valid, ...newIndices].sort((a, b) => a - b));
-  }, [headerCount]);
+  }, [headerCount, catalogSelectedColumns, setPref]);
 
   function setSelectedColumns(val) {
     const next = typeof val === 'function' ? val(selectedColumns) : val;
@@ -180,7 +180,7 @@ export default function CatalogPage() {
     () =>
       headers
         .map((h, i) => ({ header: h, index: i }))
-        .filter(({ header }) => /category/i.test(header.name)),
+        .filter(({ header }) => /category|kategori/i.test(header.name)),
     [headers]
   );
 

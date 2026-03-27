@@ -64,6 +64,19 @@ export async function saveStore(storeKey, storeData) {
           data,
           updated_at: new Date().toISOString(),
         }, { onConflict: 'user_id,store_key' });
+
+      // If this is the demo account, also sync to public demo_data table
+      if (user.email === 'demo@getprodulog.com') {
+        await supabase
+          .from('demo_data')
+          .upsert({
+            store_key: storeKey,
+            data,
+            updated_at: new Date().toISOString(),
+          }, { onConflict: 'store_key' })
+          .then(() => {})
+          .catch(() => {}); // silently ignore if table doesn't exist yet
+      }
     } catch (e) {
       console.warn('[cloudStorage] Save failed:', e.message);
     }

@@ -4,7 +4,8 @@
  * categorization, tagging, and product matching.
  */
 
-const OPENAI_API_KEY = import.meta.env.VITE_OPENAI_API_KEY;
+const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL;
+const SUPABASE_ANON_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY;
 
 // Cache to avoid re-analyzing the same image
 const analysisCache = new Map();
@@ -69,87 +70,56 @@ Return ONLY valid JSON, no markdown formatting:
 {"imageRole":"...","productSku":"...or null","productCategory":"...or null","description":"...","confidence":0.0}`;
 
 /**
- * Analyze a single image using OpenAI Vision API
+ * Analyze a single image via Supabase Edge Function (server-side OpenAI proxy)
  */
 export async function analyzeImage(imageBase64, fileName, context = {}) {
-  if (!OPENAI_API_KEY) return fallbackAnalysis(fileName, context);
+  if (!SUPABASE_URL || !SUPABASE_ANON_KEY) return fallbackAnalysis(fileName, context);
 
   // Check cache
   const cacheKey = `${fileName}_${imageBase64.slice(-40)}`;
   if (analysisCache.has(cacheKey)) return analysisCache.get(cacheKey);
 
-  const productList = context.products?.length
-    ? context.products.slice(0, 50).map(p => `- SKU ${p.sku}: ${p.name}${p.category ? ` [${p.category}]` : ''}`).join('\n')
-    : '(No products registered yet)';
-  const categoryList = context.categories?.length
-    ? context.categories.join(', ')
-    : '(No categories)';
-  const folderHint = context.folderName
-    ? `\nThe user is uploading to folder: "${context.folderName}"`
-    : '';
-
-  const userPrompt = `Analyze this product image.
-
-Filename: "${fileName}"${folderHint}
-
-Available products in the catalog:
-${productList}
-
-Available categories: ${categoryList}
-
-Classify this image and return JSON.`;
-
   let lastError = null;
   for (let attempt = 0; attempt < 2; attempt++) {
     try {
-      const response = await fetch('https://api.openai.com/v1/chat/completions', {
+      const response = await fetch(`${SUPABASE_URL}/functions/v1/analyze-image`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': `Bearer ${OPENAI_API_KEY}`,
+          'Authorization': `Bearer ${SUPABASE_ANON_KEY}`,
         },
         body: JSON.stringify({
-          model: 'gpt-4o-mini',
-          messages: [
-            { role: 'system', content: SYSTEM_PROMPT },
-            {
-              role: 'user',
-              content: [
-                { type: 'text', text: userPrompt },
-                { type: 'image_url', image_url: { url: imageBase64, detail: 'low' } },
-              ],
-            },
-          ],
-          max_tokens: 250,
-          temperature: 0.1,
+          imageBase64,
+          fileName,
+          context,
+          systemPrompt: SYSTEM_PROMPT,
         }),
       });
 
       if (!response.ok) {
         const errBody = await response.text();
-        throw new Error(`API ${response.status}: ${errBody.slice(0, 200)}`);
+        throw new Error(`Edge function ${response.status}: ${errBody.slice(0, 200)}`);
       }
 
       const data = await response.json();
-      const content = data.choices?.[0]?.message?.content;
-      if (!content) throw new Error('Empty response from API');
+      if (data.error) throw new Error(data.error);
+
+      const content = data.content;
+      if (!content) throw new Error('Empty response from edge function');
 
       const cleaned = content.replace(/```json\n?|\n?```/g, '').trim();
       const result = JSON.parse(cleaned);
 
-      // Validate and normalize
       const validated = validateResult(result, context);
       analysisCache.set(cacheKey, validated);
       return validated;
     } catch (err) {
       lastError = err;
-      // Retry once after a short delay
       if (attempt === 0) await new Promise((r) => setTimeout(r, 500));
     }
   }
 
   console.warn(`[AI] Analysis failed for ${fileName}:`, lastError?.message);
-  // Fallback to filename-based analysis
   const fb = fallbackAnalysis(fileName, context);
   fb._aiError = lastError?.message;
   return fb;
@@ -284,7 +254,7 @@ export async function analyzeImageBatch(images, context, onProgress) {
 }
 
 export function hasAiKey() {
-  return !!OPENAI_API_KEY;
+  return !!SUPABASE_URL && !!SUPABASE_ANON_KEY;
 }
 
 /**

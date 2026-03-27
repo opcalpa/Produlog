@@ -79,6 +79,8 @@ export default function DocumentPreview({
     fontSize: documentStyles?.fontSize,
     headerFontSize: documentStyles?.headerFontSize,
     productImageSize: documentStyles?.productImageSize,
+    imageTextGap: documentStyles?.imageTextGap,
+    hasImages: imageLookup?.hasProductImages,
   });
 
   const gridPagination = useGridPagination({
@@ -91,6 +93,7 @@ export default function DocumentPreview({
     cardsPerRow: documentStyles?.cardsPerRow ?? 3,
     fontSize: documentStyles?.fontSize,
     headerFontSize: documentStyles?.headerFontSize,
+    imageTextGap: documentStyles?.imageTextGap,
   });
 
   // Editorial layout: one product per page, no complex pagination needed
@@ -123,6 +126,27 @@ export default function DocumentPreview({
     }
     return result;
   }, [pageOrder, specialPages, pages]);
+
+  // Build category → page number map for TOC
+  const categoryPageMap = useMemo(() => {
+    const map = {};
+    if (!tocCategories || tocCategories.length === 0) return map;
+    // Find the category column index
+    const catColIdx = headers.findIndex((h) => /category|kategori/i.test(h.name));
+    if (catColIdx < 0) return map;
+
+    allPages.forEach((entry, pageIdx) => {
+      if (entry.type !== 'data' || !entry.rows) return;
+      for (const row of entry.rows) {
+        if (row._groupHeader) continue;
+        const catVal = (row.cells?.[catColIdx] ?? '').trim();
+        if (catVal && !map[catVal]) {
+          map[catVal] = pageIdx + 1; // 1-based page number
+        }
+      }
+    });
+    return map;
+  }, [allPages, tocCategories, headers]);
 
   useEffect(() => {
     onPageInfo?.((prev) => ({ ...prev, total: allPages.length }));
@@ -199,7 +223,7 @@ export default function DocumentPreview({
       className="flex-1 preview-canvas p-8 overflow-auto flex flex-col items-center min-h-0"
     >
       {!isCards && !isGrid && !isEditorial && measuring && (
-        <div style={{ position: 'absolute', left: '-9999px', top: 0, width: `${widthPx - pageMargin * 2}px`, visibility: 'hidden' }}>
+        <div style={{ position: 'absolute', left: '-9999px', top: 0, width: `${widthPx - pageMargin * 2}px`, visibility: 'hidden', overflow: 'visible' }}>
           <PreviewTable ref={measureRef} headers={headers} rows={rows} selectedColumns={selectedColumns} documentStyles={documentStyles} imageLookup={imageLookup} skuColumnIndex={skuColumnIndex} />
         </div>
       )}
@@ -280,7 +304,9 @@ export default function DocumentPreview({
                 {/* Master footer (on data pages) */}
                 {entry.type === 'data' && documentStyles?.showFooter && documentStyles.footerContent && (
                   <div style={{
-                    position: 'absolute', bottom: 4, left: pageMargin, right: pageMargin,
+                    position: 'absolute',
+                    bottom: documentStyles?.showPageNumbers ? 22 : 4,
+                    left: pageMargin, right: pageMargin,
                     height: documentStyles.footerHeight || 24,
                     display: 'flex', alignItems: 'center', justifyContent: 'center',
                     fontFamily: documentStyles.fontFamily, fontSize: 9, color: '#9ca3af',
@@ -415,7 +441,7 @@ export default function DocumentPreview({
                         <PreviewTable headers={headers} rows={entry.rows} selectedColumns={selectedColumns} documentStyles={documentStyles} imageLookup={imageLookup} skuColumnIndex={skuColumnIndex} />
                       )
                     ) : (
-                      <SpecialPagePreview page={entry.page} tocCategories={tocCategories} />
+                      <SpecialPagePreview page={entry.page} tocCategories={tocCategories} documentStyles={documentStyles} categoryPageMap={categoryPageMap} />
                     )}
                   </div>
                 )}

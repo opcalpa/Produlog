@@ -1,16 +1,25 @@
-export default function TocAutoContent({ categories }) {
+import { useT } from '../../i18n/useI18n';
+
+export default function TocAutoContent({ categories, documentStyles, categoryPageMap = {} }) {
+  const t = useT();
+  const ds = documentStyles || {};
+  const font = ds.headerFontFamily || ds.fontFamily || 'Georgia, serif';
+  const color = ds.cellColor || '#334155';
+  const headingColor = ds.headerColor || '#1e293b';
+  const borderColor = ds.borderColor || '#e2e8f0';
+
   return (
-    <div style={{ padding: 40, fontFamily: 'Georgia, serif' }}>
+    <div style={{ padding: 40, fontFamily: font }}>
       <h1
         style={{
           fontSize: 28,
           fontWeight: 'bold',
           textAlign: 'center',
           marginBottom: 40,
-          color: '#1e293b',
+          color: headingColor,
         }}
       >
-        Table of Contents
+        {t('tableOfContents')}
       </h1>
       <ul style={{ listStyle: 'none', padding: 0, margin: 0 }}>
         {categories.map((name, i) => (
@@ -18,18 +27,25 @@ export default function TocAutoContent({ categories }) {
             key={i}
             style={{
               fontSize: 16,
-              padding: '8px 0',
-              borderBottom: '1px solid #e2e8f0',
-              color: '#334155',
+              padding: '12px 0',
+              borderBottom: `1px solid ${borderColor}`,
+              color,
+              display: 'flex',
+              alignItems: 'baseline',
+              gap: 8,
             }}
           >
-            {name}
+            <span>{name}</span>
+            <span style={{ flex: 1, borderBottom: `1px dotted ${borderColor}`, minWidth: 20, marginBottom: 4 }} />
+            <span style={{ fontSize: 14, color: headingColor, fontVariantNumeric: 'tabular-nums' }}>
+              {categoryPageMap[name] || ''}
+            </span>
           </li>
         ))}
       </ul>
       {categories.length === 0 && (
-        <p style={{ color: '#94a3b8', textAlign: 'center', marginTop: 20 }}>
-          Enable "Group by Category" to populate this list.
+        <p style={{ color: '#94a3b8', textAlign: 'center', marginTop: 20, fontSize: 14 }}>
+          {t('catalogNeedsProducts')}
         </p>
       )}
     </div>
