@@ -49,7 +49,7 @@ const PreviewCards = forwardRef(function PreviewCards(
     width: '100%',
     objectFit: 'cover',
     display: 'block',
-    backgroundColor: '#f3f4f6',
+    backgroundColor: ds.productImageBg || '#f3f4f6',
   };
 
   const fieldContainerStyle = {
@@ -105,7 +105,7 @@ const PreviewCards = forwardRef(function PreviewCards(
                       textOverflow: 'ellipsis',
                     }}
                   >
-                    {!ds.hideColumnHeaders && (
+                    {!ds.hideColumnHeaders && !(ds.hiddenColumnTitles || []).includes(ci) && (
                       <>
                         <span
                           style={{
@@ -146,7 +146,7 @@ const PreviewCards = forwardRef(function PreviewCards(
             color: '#9ca3af',
           }}
         >
-          No data to display
+          —
         </div>
       )}
     </div>

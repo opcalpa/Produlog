@@ -1,4 +1,4 @@
-import { IMAGE_TYPES } from '../../utils/imageAnalyzer';
+import { IMAGE_TYPES, IMAGE_ROLES, getRoleInfo } from '../../utils/imageAnalyzer';
 import { FOLDER_TYPES } from '../../store/useImageStore';
 
 // Merge both type systems for badge rendering
@@ -41,6 +41,21 @@ export function CategoryBadge({ category, size = 'sm' }) {
   return (
     <span className={`inline-flex items-center rounded-md bg-amber-50 text-amber-700 ${sizeClass}`}>
       {category}
+    </span>
+  );
+}
+
+export function RoleBadge({ role, size = 'sm' }) {
+  if (!role || role === 'other') return null;
+  const config = getRoleInfo(role);
+  if (!config) return null;
+  const sizeClass = size === 'xs'
+    ? 'text-2xs px-1.5 py-0.5'
+    : 'text-xs px-2 py-0.5';
+
+  return (
+    <span className={`inline-flex items-center rounded-md font-medium ${config.color} ${sizeClass}`}>
+      {config.label}
     </span>
   );
 }

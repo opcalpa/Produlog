@@ -18,8 +18,13 @@ export default function FreeFormEditor({ pageId, size, onDone }) {
   const removeElement = useCatalogPageStore((s) => s.removeElement);
   const setPageBackground = useCatalogPageStore((s) => s.setPageBackground);
   const clearPageBackground = useCatalogPageStore((s) => s.clearPageBackground);
+  const snapshot = useCatalogPageStore((s) => s.snapshot);
   const setPageBgPosition = useCatalogPageStore((s) => s.setPageBgPosition);
   const setPageBgOpacity = useCatalogPageStore((s) => s.setPageBgOpacity);
+  const bringToFront = useCatalogPageStore((s) => s.bringToFront);
+  const sendToBack = useCatalogPageStore((s) => s.sendToBack);
+  const moveForward = useCatalogPageStore((s) => s.moveForward);
+  const moveBack = useCatalogPageStore((s) => s.moveBack);
 
   const pageWidthPx = size.width * MM_TO_PX;
   const pageHeightPx = size.height * MM_TO_PX;
@@ -68,6 +73,8 @@ export default function FreeFormEditor({ pageId, size, onDone }) {
   // --- Multi-drag ---
   const handleMoveStart = useCallback(
     (elId) => {
+      // Snapshot before move for undo support
+      useCatalogPageStore.getState().snapshot();
       // Capture initial positions of all elements that will move
       const ids = selectedIds.includes(elId) ? selectedIds : [elId];
       const positions = {};
@@ -296,6 +303,18 @@ export default function FreeFormEditor({ pageId, size, onDone }) {
         bgEditMode={bgEditMode}
         onBgEditModeChange={setBgEditMode}
         onBgPositionChange={(x, y) => setPageBgPosition(pageId, x, y)}
+        onDropAsset={({ src, name, x, y }) => {
+          const id = addElement(pageId, {
+            type: 'image',
+            src,
+            name,
+            x,
+            y,
+            width: 200,
+            height: 200,
+          });
+          setSelectedIds(id ? [id] : []);
+        }}
       />
 
       {/* Context menu */}
@@ -406,6 +425,28 @@ export default function FreeFormEditor({ pageId, size, onDone }) {
                     </button>
                   ))}
                 </div>
+              </>
+            )}
+
+            {/* Layer ordering — single element only */}
+            {ctxHasSelection && !ctxMultiSelect && (
+              <>
+                <div className="border-t border-gray-100 my-1" />
+                <div className="px-3 py-1 text-[10px] font-medium text-gray-400 uppercase tracking-wider">Lager</div>
+                {[
+                  { label: 'Flytta längst fram', action: () => bringToFront(pageId, ctxIds[0]) },
+                  { label: 'Flytta fram', action: () => moveForward(pageId, ctxIds[0]) },
+                  { label: 'Flytta bak', action: () => moveBack(pageId, ctxIds[0]) },
+                  { label: 'Flytta längst bak', action: () => sendToBack(pageId, ctxIds[0]) },
+                ].map(({ label, action }) => (
+                  <button
+                    key={label}
+                    className="w-full text-left px-3 py-1.5 text-sm text-gray-700 hover:bg-gray-50"
+                    onClick={() => { action(); setContextMenu(null); }}
+                  >
+                    {label}
+                  </button>
+                ))}
               </>
             )}
 

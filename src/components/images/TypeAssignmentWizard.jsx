@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import useImageStore, { FOLDER_TYPES } from '../../store/useImageStore';
+import RoleSelect from '../images/RoleSelect';
 
 function findFolder(folders, id) {
   for (const f of folders) {
@@ -27,13 +28,30 @@ function guessType(name) {
   return null;
 }
 
+function guessRole(name) {
+  const n = name.toLowerCase();
+  if (/webshop|shop|e-handel|huvud|main|hero/i.test(n)) return 'main';
+  if (/detalj|detail|closeup|close-up/i.test(n)) return 'detail';
+  if (/packshot/i.test(n)) return 'packshot';
+  if (/livsstil|lifestyle|miljö|miljo|lookbook/i.test(n)) return 'lifestyle';
+  if (/variant|färg|color/i.test(n)) return 'variant';
+  if (/vinkel|angle|sida|back/i.test(n)) return 'angle';
+  if (/grupp|group|set/i.test(n)) return 'group';
+  if (/kampanj|campaign|säsong|season/i.test(n)) return 'campaign';
+  if (/logo|logotyp|brand|varumärke|ikon/i.test(n)) return 'logo';
+  if (/banner|bakgrund|background|cover/i.test(n)) return 'banner';
+  return null;
+}
+
 // Recursively build flat assignment list from folder tree
 function buildAssignments(folder, depth = 0) {
   const guess = guessType(folder.name);
+  const roleGuess = guessRole(folder.name);
   let list = [{
     id: folder.id,
     name: folder.name,
     type: guess || '',
+    role: roleGuess || '',
     depth,
     childCount: folder.children.length,
     imageCount: folder.images.length,
@@ -49,6 +67,7 @@ const typesWithLabels = Object.entries(FOLDER_TYPES);
 export default function TypeAssignmentWizard({ folderIds, onDone }) {
   const folders = useImageStore((s) => s.folders);
   const updateFolderTypes = useImageStore((s) => s.updateFolderTypes);
+  const updateFolderDefaultRole = useImageStore((s) => s.updateFolderDefaultRole);
 
   // Build recursive list from all imported root folders
   const [assignments, setAssignments] = useState(() => {
@@ -77,6 +96,10 @@ export default function TypeAssignmentWizard({ folderIds, onDone }) {
     setAssignments((prev) => prev.map((a) => a.id === id ? { ...a, type } : a));
   }
 
+  function setRole(id, role) {
+    setAssignments((prev) => prev.map((a) => a.id === id ? { ...a, role } : a));
+  }
+
   function applyToAllChildren(parentId, type) {
     const folder = findFolder(useImageStore.getState().folders, parentId);
     if (!folder) return;
@@ -88,8 +111,8 @@ export default function TypeAssignmentWizard({ folderIds, onDone }) {
 
   function handleApply() {
     for (const a of assignments) {
-      if (!a.type) continue;
-      updateFolderTypes(a.id, [a.type]);
+      if (a.type) updateFolderTypes(a.id, [a.type]);
+      if (a.role) updateFolderDefaultRole(a.id, a.role);
     }
     onDone();
   }
@@ -123,8 +146,9 @@ export default function TypeAssignmentWizard({ folderIds, onDone }) {
 
         {/* Column headers */}
         <div className="flex items-center px-6 py-2 border-b border-gray-50 text-2xs uppercase tracking-wider text-gray-400 font-semibold">
-          <div className="flex-1">Folder</div>
-          <div className="w-48">Type</div>
+          <div className="flex-1">Mapp</div>
+          <div className="w-40">Kategori</div>
+          <div className="w-40 ml-2">Standardroll</div>
         </div>
 
         {/* Folder tree */}
@@ -167,7 +191,7 @@ export default function TypeAssignmentWizard({ folderIds, onDone }) {
                 </div>
 
                 {/* Type selector */}
-                <div className="w-48 flex items-center gap-1.5">
+                <div className="w-40 flex items-center gap-1">
                   <select
                     value={a.type}
                     onChange={(e) => setType(a.id, e.target.value)}
@@ -175,7 +199,7 @@ export default function TypeAssignmentWizard({ folderIds, onDone }) {
                       a.type ? 'border-indigo-200 bg-indigo-50/50 text-gray-800' : 'border-gray-200 text-gray-400'
                     } focus:border-indigo-300`}
                   >
-                    <option value="">Unassigned</option>
+                    <option value="">—</option>
                     {typesWithLabels.map(([key, { label }]) => (
                       <option key={key} value={key}>{label}</option>
                     ))}
@@ -184,11 +208,22 @@ export default function TypeAssignmentWizard({ folderIds, onDone }) {
                     <button
                       onClick={() => applyToAllChildren(a.id, a.type)}
                       className="text-2xs text-indigo-500 hover:text-indigo-700 whitespace-nowrap px-1 py-1 rounded hover:bg-indigo-50 transition-colors"
-                      title={`Apply "${FOLDER_TYPES[a.type]?.label}" to all subfolders`}
+                      title={`Applicera på alla undermappar`}
                     >
-                      Apply ↓
+                      ↓
                     </button>
                   )}
+                </div>
+
+                {/* Role selector */}
+                <div className="w-40 ml-2">
+                  <RoleSelect
+                    value={a.role}
+                    onChange={(val) => setRole(a.id, val)}
+                    className={`w-full border rounded-lg px-2 py-1.5 text-xs outline-none transition-colors ${
+                      a.role ? 'border-indigo-200 bg-indigo-50/50 text-gray-800' : 'border-gray-200 text-gray-400'
+                    } focus:border-indigo-300`}
+                  />
                 </div>
               </div>
             );

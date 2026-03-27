@@ -1,5 +1,6 @@
 import { useMemo, useRef, useState } from 'react';
 import useImageStore from '../../store/useImageStore';
+import { useT } from '../../i18n/useI18n';
 
 function collectFromFolder(folder) {
   let result = [...folder.images];
@@ -20,7 +21,8 @@ function findFolder(folders, id) {
   return null;
 }
 
-export default function ImageLibraryCell({ matchValue, folderId, matchField = 'sku', onPreview }) {
+export default function ImageLibraryCell({ matchValue, folderId, matchField = 'sku', roleFilter, onPreview }) {
+  const t = useT();
   const folders = useImageStore((s) => s.folders);
   const addImage = useImageStore((s) => s.addImage);
   const [showInput, setShowInput] = useState(false);
@@ -35,7 +37,17 @@ export default function ImageLibraryCell({ matchValue, folderId, matchField = 's
     const allImages = collectFromFolder(folder);
     const valueLower = matchValue.toLowerCase();
 
-    // Try exact tag match first
+    // Try exact tag + role match first (if roleFilter is set)
+    if (roleFilter) {
+      for (const img of allImages) {
+        if (!img.tags) continue;
+        if (img.tags.imageRole !== roleFilter) continue;
+        if (matchField === 'sku' && img.tags.productSku === matchValue) return img;
+        if (matchField === 'category' && img.tags.productCategory === matchValue) return img;
+      }
+    }
+
+    // Try exact tag match (any role)
     for (const img of allImages) {
       if (!img.tags) continue;
       if (matchField === 'sku' && img.tags.productSku === matchValue) return img;
@@ -49,7 +61,7 @@ export default function ImageLibraryCell({ matchValue, folderId, matchField = 's
     }
 
     return null;
-  }, [folders, matchValue, folderId, matchField]);
+  }, [folders, matchValue, folderId, matchField, roleFilter]);
 
   function addToLibrary(src, name) {
     if (!folderId || !matchValue) return;
@@ -105,7 +117,7 @@ export default function ImageLibraryCell({ matchValue, folderId, matchField = 's
         <div
           className="flex items-center justify-center w-10 h-10 bg-gray-50 rounded border border-dashed border-gray-200 cursor-pointer hover:border-indigo-300 hover:bg-indigo-50/50 transition-colors group"
           onClick={() => setShowInput(true)}
-          title="Click to add image"
+          title={t('addImage')}
         >
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" className="text-gray-300 group-hover:text-indigo-400">
             <path d="M12 5v14M5 12h14" strokeLinecap="round" />
@@ -119,13 +131,13 @@ export default function ImageLibraryCell({ matchValue, folderId, matchField = 's
               value={urlValue}
               onChange={(e) => setUrlValue(e.target.value)}
               onKeyDown={(e) => e.key === 'Enter' && handleUrlSubmit()}
-              placeholder="Paste image URL"
+              placeholder={t('pasteImageUrl')}
               className="flex-1 border border-gray-200 rounded px-1.5 py-1 text-xs outline-none focus:border-indigo-300"
               autoFocus
             />
             {urlValue && (
               <button onClick={handleUrlSubmit} className="text-xs text-indigo-500 hover:text-indigo-700 px-1">
-                Add
+                {t('add')}
               </button>
             )}
           </div>
@@ -133,13 +145,13 @@ export default function ImageLibraryCell({ matchValue, folderId, matchField = 's
             onClick={() => fileRef.current?.click()}
             className="w-full text-xs text-indigo-500 hover:text-indigo-700 py-1 hover:bg-indigo-50 rounded transition-colors"
           >
-            Upload file
+            {t('uploadFile')}
           </button>
           <button
             onClick={() => { setShowInput(false); setUrlValue(''); }}
             className="w-full text-xs text-gray-400 hover:text-gray-600 py-0.5"
           >
-            Cancel
+            {t('cancel')}
           </button>
         </div>
       )}

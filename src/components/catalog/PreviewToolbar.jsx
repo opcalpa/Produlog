@@ -29,6 +29,7 @@ export default function PreviewToolbar({
   onDelete,
   onUpdateElement,
   onAlignToPage,
+  onLayerAction,
   pageType,
   onSetBackground,
   bgEditMode,
@@ -75,7 +76,7 @@ export default function PreviewToolbar({
   const isShape = selectedElement?.type === 'shape';
 
   return (
-    <div className="shrink-0 bg-white/80 backdrop-blur-sm border-b border-gray-100 flex items-center px-4 gap-3 text-sm select-none flex-wrap min-h-[44px] py-1.5">
+    <div className="shrink-0 bg-white/80 backdrop-blur-sm border-b border-gray-100 flex items-center px-4 gap-3 text-sm select-none flex-wrap min-h-[44px] py-1.5 relative z-40">
       {/* Zoom controls */}
       <button onClick={onZoomOut} className="w-7 h-7 flex items-center justify-center rounded hover:bg-gray-100 text-gray-600" title="Zoom out">&minus;</button>
       <span className="w-12 text-center text-gray-700 text-xs font-medium">{pct}%</span>
@@ -201,6 +202,32 @@ export default function PreviewToolbar({
                     key={dir}
                     onClick={() => onAlignToPage(dir)}
                     className="w-6 h-6 flex items-center justify-center rounded hover:bg-blue-50 text-gray-400 hover:text-blue-600 transition-colors"
+                    title={title}
+                  >
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                      <path d={path} />
+                    </svg>
+                  </button>
+                ))}
+              </div>
+            </>
+          )}
+
+          {/* Layer ordering */}
+          {selectedElement && selectedCount === 1 && onLayerAction && (
+            <>
+              <div className="w-px h-5 bg-gray-200 mx-1" />
+              <div className="flex gap-0.5">
+                {[
+                  { action: 'sendToBack', title: 'Flytta längst bak', path: 'M3 21h18M3 17h18M3 9h18M3 5h8' },
+                  { action: 'moveBack', title: 'Flytta bak', path: 'M3 17h18M3 13h18M3 5h10' },
+                  { action: 'moveForward', title: 'Flytta fram', path: 'M3 17h10M3 9h18M3 5h18' },
+                  { action: 'bringToFront', title: 'Flytta längst fram', path: 'M3 21h8M3 9h18M3 5h18M3 1h18' },
+                ].map(({ action, title, path }) => (
+                  <button
+                    key={action}
+                    onClick={() => onLayerAction(action)}
+                    className="w-6 h-6 flex items-center justify-center rounded hover:bg-indigo-50 text-gray-400 hover:text-indigo-600 transition-colors"
                     title={title}
                   >
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">

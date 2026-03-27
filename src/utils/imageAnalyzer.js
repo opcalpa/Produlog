@@ -1,9 +1,9 @@
 /**
- * Smart image analyzer — auto-detects image type, product SKU, and category
- * by analyzing filename and folder path against the product table data.
+ * Smart image analyzer — auto-detects image type, product SKU, category,
+ * and image role by analyzing filename and folder path against product data.
  */
 
-// Image type definitions with display labels
+// Image type definitions with display labels (legacy — kept for backward compat)
 export const IMAGE_TYPES = {
   webshop: { label: 'Webshop', color: 'bg-blue-100 text-blue-700' },
   lifestyle: { label: 'Lifestyle', color: 'bg-green-100 text-green-700' },
@@ -16,7 +16,103 @@ export const IMAGE_TYPES = {
   uncategorized: { label: 'Okategoriserad', color: 'bg-gray-100 text-gray-600' },
 };
 
-// Folder name → image type mapping
+// --- Image Roles: describes what kind of photo it is ---
+export const IMAGE_ROLES = {
+  main:      { label: 'Huvudbild',    color: 'bg-blue-100 text-blue-700',    description: 'Primär produktbild som visas i listor och webshop', group: 'product' },
+  detail:    { label: 'Detalj',       color: 'bg-purple-100 text-purple-700', description: 'Närbild på material, textur eller detalj', group: 'product' },
+  packshot:  { label: 'Packshot',     color: 'bg-orange-100 text-orange-700', description: 'Produkt med förpackning, ren bakgrund', group: 'product' },
+  variant:   { label: 'Variant',      color: 'bg-cyan-100 text-cyan-700',    description: 'Alternativ färg, storlek eller material', group: 'product' },
+  angle:     { label: 'Vinkel',       color: 'bg-slate-100 text-slate-700',  description: 'Sida, baksida, ovanifrån eller annan vy', group: 'product' },
+  lifestyle: { label: 'Miljöbild',    color: 'bg-green-100 text-green-700',  description: 'Produkten i användning eller i en stylad miljö', group: 'marketing' },
+  campaign:  { label: 'Kampanj',      color: 'bg-red-100 text-red-700',      description: 'Säsongs-, kampanj- eller marknadsföringsbild', group: 'marketing' },
+  group:     { label: 'Grupp',        color: 'bg-teal-100 text-teal-700',    description: 'Flera produkter visas tillsammans', group: 'marketing' },
+  logo:      { label: 'Logotyp',      color: 'bg-yellow-100 text-yellow-700', description: 'Varumärkeslogotyp eller ikon', group: 'brand' },
+  banner:    { label: 'Banner',       color: 'bg-pink-100 text-pink-700',    description: 'Bakgrundsbilder och dekorativa element', group: 'brand' },
+  other:     { label: 'Övrigt',       color: 'bg-gray-100 text-gray-600',    description: 'Passar inte in i andra kategorier', group: 'other' },
+};
+
+// Grouped roles for hierarchical UI
+export const IMAGE_ROLE_GROUPS = [
+  { key: 'product', label: 'Produktbilder', roles: ['main', 'detail', 'packshot', 'variant', 'angle'] },
+  { key: 'marketing', label: 'Miljö & Marknadsföring', roles: ['lifestyle', 'campaign', 'group'] },
+  { key: 'brand', label: 'Varumärke & Design', roles: ['logo', 'banner'] },
+  { key: 'other', label: 'Övrigt', roles: ['other'] },
+];
+
+// Group-level roles — allows tagging at group level without picking a specific sub-role
+// e.g., "product" means "some kind of product image, not further specified"
+export const GROUP_ROLES = {
+  product:   { label: 'Produktbild', color: 'bg-blue-50 text-blue-600', description: 'Produktbild (ospecificerad typ)' },
+  marketing: { label: 'Miljö/Marknad', color: 'bg-green-50 text-green-600', description: 'Miljö- eller marknadsföringsbild (ospecificerad typ)' },
+  brand:     { label: 'Varumärke', color: 'bg-yellow-50 text-yellow-600', description: 'Varumärkes- eller designmaterial (ospecificerad typ)' },
+};
+
+// Check if a role value is a group-level role
+export function isGroupRole(role) {
+  return role in GROUP_ROLES;
+}
+
+// Get display info for any role (specific or group-level)
+export function getRoleInfo(role) {
+  if (!role) return null;
+  if (IMAGE_ROLES[role]) return IMAGE_ROLES[role];
+  if (GROUP_ROLES[role]) return GROUP_ROLES[role];
+  return null;
+}
+
+// Check if a role belongs to a group (works for both specific and group-level roles)
+export function roleMatchesGroup(role, groupKey) {
+  if (role === groupKey) return true; // group-level role
+  const group = IMAGE_ROLE_GROUPS.find((g) => g.key === groupKey);
+  return group ? group.roles.includes(role) : false;
+}
+
+// Map old IMAGE_TYPES values to new roles
+export const LEGACY_TYPE_TO_ROLE = {
+  webshop: 'main',
+  detail: 'detail',
+  packshot: 'packshot',
+  lifestyle: 'lifestyle',
+  banner: 'banner',
+  logo: 'logo',
+  campaign: 'campaign',
+  inspiration: 'lifestyle',
+};
+
+// Folder name → image role mapping
+const FOLDER_ROLE_MAP = {
+  webshop: 'main', 'e-handel': 'main', ecommerce: 'main', 'e-commerce': 'main', shop: 'main', produktbilder: 'main',
+  lookbook: 'lifestyle', lifestyle: 'lifestyle', miljöbilder: 'lifestyle', 'miljö': 'lifestyle', miljobilder: 'lifestyle', miljo: 'lifestyle',
+  detaljbilder: 'detail', detalj: 'detail', detail: 'detail', closeup: 'detail', 'close-up': 'detail',
+  packshot: 'packshot', packshots: 'packshot',
+  vinklar: 'angle', angles: 'angle', sidor: 'angle',
+  varianter: 'variant', variants: 'variant', färger: 'variant',
+  grupp: 'group', grupperingar: 'group', set: 'group',
+  framsidor: 'banner', framsida: 'banner', cover: 'banner', bakgrunder: 'banner', background: 'banner', backgrounds: 'banner',
+  kategoribanners: 'banner', banners: 'banner', banner: 'banner',
+  logotyper: 'logo', logos: 'logo', logo: 'logo', logga: 'logo', ikoner: 'logo', icons: 'logo', 'grafiska element': 'logo',
+  kampanj: 'campaign', kampanjbilder: 'campaign', campaign: 'campaign',
+  'säsong': 'campaign', sasong: 'campaign', season: 'campaign',
+  'sociala medier': 'campaign', social: 'campaign', 'social media': 'campaign',
+  inspirationsbilder: 'lifestyle', inspiration: 'lifestyle', moodboard: 'lifestyle',
+};
+
+// Filename keywords → image role
+const FILENAME_ROLE_KEYWORDS = {
+  main: 'main', hero: 'main', primary: 'main', huvud: 'main',
+  webshop: 'main', web: 'main', shop: 'main', ecom: 'main', front: 'main',
+  lifestyle: 'lifestyle', miljö: 'lifestyle', miljo: 'lifestyle', mood: 'lifestyle', ambient: 'lifestyle',
+  detail: 'detail', detalj: 'detail', closeup: 'detail', close_up: 'detail', macro: 'detail',
+  packshot: 'packshot', pack: 'packshot',
+  variant: 'variant', color: 'variant', colour: 'variant', färg: 'variant',
+  angle: 'angle', side: 'angle', back: 'angle', top: 'angle', vinkel: 'angle',
+  group: 'group', set: 'group', bundle: 'group', grupp: 'group',
+  banner: 'banner', header: 'banner', cover: 'banner', bg: 'banner', background: 'banner',
+  logo: 'logo', logotype: 'logo', logga: 'logo', icon: 'logo',
+  campaign: 'campaign', kampanj: 'campaign', promo: 'campaign', sale: 'campaign',
+};
+
+// Folder name → image type mapping (legacy)
 const FOLDER_TYPE_MAP = {
   webshop: 'webshop',
   'e-handel': 'webshop',
@@ -118,7 +214,31 @@ function extractTokens(str) {
 }
 
 /**
- * Detect image type from folder path and filename
+ * Detect image role from folder path and filename
+ */
+function detectRole(fileName, folderPath) {
+  // 1. Check folder path first
+  if (folderPath) {
+    const folderParts = folderPath.split('/').map((p) => p.trim().toLowerCase());
+    for (const part of folderParts) {
+      if (FOLDER_ROLE_MAP[part]) return FOLDER_ROLE_MAP[part];
+      const normalized = normalize(part);
+      if (FOLDER_ROLE_MAP[normalized]) return FOLDER_ROLE_MAP[normalized];
+    }
+  }
+
+  // 2. Check filename keywords
+  const nameWithoutExt = fileName.replace(/\.[^.]+$/, '');
+  const tokens = extractTokens(nameWithoutExt);
+  for (const token of tokens) {
+    if (FILENAME_ROLE_KEYWORDS[token]) return FILENAME_ROLE_KEYWORDS[token];
+  }
+
+  return null; // no role detected
+}
+
+/**
+ * Detect image type from folder path and filename (legacy)
  */
 function detectType(fileName, folderPath) {
   // 1. Check folder path first (strongest signal)
@@ -222,6 +342,7 @@ function matchCategory(fileName, categories) {
 export function analyzeImage(fileName, folderPath, productData) {
   const tags = {
     type: detectType(fileName, folderPath),
+    imageRole: detectRole(fileName, folderPath),
     productSku: null,
     productName: null,
     productCategory: null,

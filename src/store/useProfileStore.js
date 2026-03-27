@@ -15,11 +15,11 @@ function loadFromStorage() {
 
 function persist(get) {
   const {
-    companyName, companyAddress, postalCode, city, country, brandName, brandLogo, customFonts,
+    companyName, companyAddress, addressLine2, postalCode, city, country, brandName, brandLogo, customFonts, brandColors,
     websiteUrl, instagram, facebook, twitter, linkedin, youtube, tiktok, pinterest,
   } = get();
   const data = {
-    companyName, companyAddress, postalCode, city, country, brandName, brandLogo, customFonts,
+    companyName, companyAddress, addressLine2, postalCode, city, country, brandName, brandLogo, customFonts, brandColors,
     websiteUrl, instagram, facebook, twitter, linkedin, youtube, tiktok, pinterest,
   };
   localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
@@ -31,12 +31,18 @@ const stored = loadFromStorage();
 const useProfileStore = create((set, get) => ({
   companyName: stored?.companyName ?? '',
   companyAddress: stored?.companyAddress ?? '',
+  addressLine2: stored?.addressLine2 ?? '',
   postalCode: stored?.postalCode ?? '',
   city: stored?.city ?? '',
   country: stored?.country ?? '',
   brandName: stored?.brandName ?? '',
   brandLogo: stored?.brandLogo ?? '',
   customFonts: stored?.customFonts ?? [],
+  brandColors: stored?.brandColors ?? [
+    { name: 'Primary', hex: '#1a1a2e' },
+    { name: 'Secondary', hex: '#c9a96e' },
+    { name: 'Accent', hex: '#e94560' },
+  ],
   websiteUrl: stored?.websiteUrl ?? '',
   instagram: stored?.instagram ?? '',
   facebook: stored?.facebook ?? '',
@@ -71,6 +77,11 @@ const useProfileStore = create((set, get) => ({
   removeCustomFont(fontName) {
     const current = get().customFonts || [];
     set({ customFonts: current.filter((f) => f.name !== fontName) });
+    persist(get);
+  },
+
+  setBrandColors(colors) {
+    set({ brandColors: colors });
     persist(get);
   },
 }));

@@ -7,6 +7,8 @@ export default function usePagination({
   pageWidthPx,
   pageHeightPx,
   pagePadding,
+  productImageSize,
+  hasImages,
 }) {
   const [pages, setPages] = useState(rows.length ? [rows] : [[]]);
   const [measuring, setMeasuring] = useState(true);
@@ -47,8 +49,12 @@ export default function usePagination({
       let currentChunk = [];
       let usedHeight = headerHeight;
 
+      // Minimum row height accounts for product images that may not have loaded yet
+      const minRowHeight = hasImages ? Math.max((productImageSize || 40) + 8, 30) : 30;
+
       tbodyRows.forEach((tr, i) => {
-        const rowHeight = tr.getBoundingClientRect().height;
+        const measuredHeight = tr.getBoundingClientRect().height;
+        const rowHeight = Math.max(measuredHeight, minRowHeight);
 
         if (currentChunk.length > 0 && usedHeight + rowHeight > contentHeight) {
           chunks.push(currentChunk);
@@ -69,7 +75,7 @@ export default function usePagination({
     });
 
     return () => cancelAnimationFrame(raf);
-  }, [measuring, rows, pageHeightPx, pagePadding]);
+  }, [measuring, rows, pageHeightPx, pagePadding, productImageSize, hasImages]);
 
   return { pages, measuring, measureRef };
 }

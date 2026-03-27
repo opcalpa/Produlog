@@ -1,4 +1,5 @@
 import { useState, useMemo, useRef, useEffect, useCallback } from 'react';
+import { useNavigate } from 'react-router-dom';
 import useTableStore from '../../store/useTableStore';
 import useCatalogPageStore from '../../store/useCatalogPageStore';
 import useZoom from '../../hooks/useZoom';
@@ -8,6 +9,9 @@ import usePageEditor from '../../hooks/usePageEditor';
 import useImageLookup from '../../hooks/useImageLookup';
 import useUndoRedo from '../../hooks/useUndoRedo';
 import useIsMobile from '../../hooks/useIsMobile';
+import useImageStore from '../../store/useImageStore';
+import useUiPrefsStore from '../../store/useUiPrefsStore';
+import { useT } from '../../i18n/useI18n';
 import CatalogSidebar from './CatalogSidebar';
 import DocumentPreview from './DocumentPreview';
 import PreviewToolbar from './PreviewToolbar';
@@ -16,6 +20,8 @@ import CanvasContextMenu from './CanvasContextMenu';
 const MM_TO_PX = 3.78;
 
 export default function CatalogPage() {
+  const t = useT();
+  const navigate = useNavigate();
   const { headers, rows, categoryImages, categoryDescriptions } = useTableStore();
   const documentStyles = useCatalogPageStore((s) => s.documentStyles);
   const setDocumentStyle = useCatalogPageStore((s) => s.setDocumentStyle);
@@ -50,25 +56,41 @@ export default function CatalogPage() {
 
   useGoogleFonts(fontsInUse);
 
-  const [selectedColumns, setSelectedColumns] = useState(() =>
-    headers.map((_, i) => i)
-  );
+  const catalogSelectedColumns = useUiPrefsStore((s) => s.catalogSelectedColumns);
+  const setPref = useUiPrefsStore((s) => s.setPref);
+
+  // Auto-detect columns when prefs store has null (first visit)
+  // Always exclude image-library columns — those are handled by imageLookup, not selectedColumns
+  const selectedColumns = useMemo(() => {
+    const nonImageIndices = headers.map((h, i) => ({ h, i })).filter(({ h }) => h.type !== 'image-library').map(({ i }) => i);
+    if (catalogSelectedColumns !== null) {
+      // Filter out any image-library columns that snuck in
+      return catalogSelectedColumns.filter((i) => nonImageIndices.includes(i));
+    }
+    const keyNames = ['name', 'namn', 'product', 'size', 'storlek', 'price', 'pris', 'sku', 'artikelnr'];
+    const keyIndices = nonImageIndices.filter((i) => keyNames.includes(headers[i]?.name?.toLowerCase()));
+    return keyIndices.length >= 2 ? keyIndices : nonImageIndices;
+  }, [catalogSelectedColumns, headers]);
 
   // Keep selectedColumns in sync when headers are added/removed
   const headerCount = headers.length;
   useEffect(() => {
-    setSelectedColumns((prev) => {
-      // Remove indices that no longer exist
-      const valid = prev.filter((i) => i < headerCount);
-      // Auto-include any new columns
-      const newIndices = [];
-      for (let i = 0; i < headerCount; i++) {
-        if (!valid.includes(i)) newIndices.push(i);
-      }
-      if (newIndices.length === 0 && valid.length === prev.length) return prev;
-      return [...valid, ...newIndices].sort((a, b) => a - b);
-    });
+    const prev = selectedColumns;
+    // Remove indices that no longer exist
+    const valid = prev.filter((i) => i < headerCount);
+    // Auto-include any new columns
+    const newIndices = [];
+    for (let i = 0; i < headerCount; i++) {
+      if (!valid.includes(i)) newIndices.push(i);
+    }
+    if (newIndices.length === 0 && valid.length === prev.length) return;
+    setPref('catalogSelectedColumns', [...valid, ...newIndices].sort((a, b) => a - b));
   }, [headerCount]);
+
+  function setSelectedColumns(val) {
+    const next = typeof val === 'function' ? val(selectedColumns) : val;
+    setPref('catalogSelectedColumns', next);
+  }
 
   const [categoryFilters, setCategoryFilters] = useState({});
   const [excludedProductIds, setExcludedProductIds] = useState(() => new Set());
@@ -87,8 +109,40 @@ export default function CatalogPage() {
   const [showGrid, setShowGrid] = useState(false);
   const isMobile = useIsMobile();
   const [sidebarOpen, setSidebarOpen] = useState(() => window.innerWidth > 768);
-  const [productImageType, setProductImageType] = useState(null);
-  const [categoryImageType, setCategoryImageType] = useState(null);
+  // Auto-detect first product image folder
+  const imageFolders = useImageStore((s) => s.folders);
+  const productImageType = useUiPrefsStore((s) => s.catalogProductImageType);
+  const categoryImageType = useUiPrefsStore((s) => s.catalogCategoryImageType);
+
+  function setProductImageType(val) { setPref('catalogProductImageType', val); }
+  function setCategoryImageType(val) { setPref('catalogCategoryImageType', val); }
+
+  // Auto-set productImageType ONLY on first visit (when pref is undefined/null, not empty array)
+  // Empty array [] means user intentionally cleared all — don't override
+  const autoDetectRan = useRef(false);
+  useEffect(() => {
+    if (autoDetectRan.current) return;
+    // null/undefined = never set by user → auto-detect
+    // [] = user cleared all → respect their choice
+    const raw = useUiPrefsStore.getState().catalogProductImageType;
+    if (raw !== null && raw !== undefined) { autoDetectRan.current = true; return; }
+    function findProductFolder(folders) {
+      for (const f of folders) {
+        if (f.types?.includes('product') && f.images?.length > 0) return f.id;
+        if (f.children?.length > 0) {
+          const found = findProductFolder(f.children);
+          if (found) return found;
+        }
+      }
+      return null;
+    }
+    const found = findProductFolder(imageFolders);
+    if (found) {
+      setProductImageType([found]);
+      autoDetectRan.current = true;
+    }
+  }, [imageFolders]);
+
   const imageLookup = useImageLookup(productImageType, categoryImageType);
 
   const skuColumnIndex = useMemo(() => {
@@ -233,6 +287,33 @@ export default function CatalogPage() {
     return [];
   }, [displayRows, groupBy, categoryColumns, filteredRows]);
 
+  // Empty state when no products exist
+  if (rows.length === 0) {
+    return (
+      <div className="flex flex-1 items-center justify-center" style={{ height: 'calc(100vh - 57px)' }}>
+        <div className="flex flex-col items-center text-center max-w-sm">
+          <svg width="64" height="64" viewBox="0 0 24 24" fill="none" className="text-gray-300 mb-4" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M4 4h16v16H4z" stroke="currentColor" fill="currentColor" fillOpacity="0.08" rx="2" />
+            <path d="M8 2v4M16 2v4M2 8h20" stroke="currentColor" />
+            <line x1="8" y1="12" x2="16" y2="12" stroke="currentColor" />
+            <line x1="8" y1="16" x2="13" y2="16" stroke="currentColor" />
+          </svg>
+          <h2 className="text-lg font-semibold text-gray-700 mb-1">{t('addProductsFirst')}</h2>
+          <p className="text-sm text-gray-400 mb-5">{t('catalogNeedsProducts')}</p>
+          <button
+            onClick={() => navigate('/')}
+            className="px-5 py-2.5 text-sm bg-gray-800 text-white rounded-lg hover:bg-gray-700 font-medium flex items-center gap-2"
+          >
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M9 3H5a2 2 0 0 0-2 2v4m6-6h10a2 2 0 0 1 2 2v4M9 3v6m0 0H3m6 0h12M3 9v10a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V9m0 0H3" />
+            </svg>
+            {t('goToTables')}
+          </button>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="flex flex-1 overflow-hidden" style={{ height: 'calc(100vh - 57px)' }}>
       {/* Sidebar toggle for mobile / collapsed state */}
@@ -282,6 +363,25 @@ export default function CatalogPage() {
           if (target) target.scrollIntoView({ behavior: 'smooth', block: 'center' });
         }}
         onCollapse={() => setSidebarOpen(false)}
+        onPlaceAssetOnPage={(image) => {
+          if (!editingPageId) return alert(t('openPageFirst'));
+          const addElement = useCatalogPageStore.getState().addElement;
+          addElement(editingPageId, {
+            type: 'image',
+            src: image.src,
+            x: 50,
+            y: 50,
+            width: 200,
+            height: 200,
+          });
+        }}
+        onSetAssetAsBackground={(image) => {
+          if (!editingPageId) return alert(t('openPageFirst'));
+          const setPageBackground = useCatalogPageStore.getState().setPageBackground;
+          const img = new Image();
+          img.onload = () => setPageBackground(editingPageId, image.src, img.naturalWidth, img.naturalHeight);
+          img.src = image.src;
+        }}
       />}
       <div className="flex-1 flex flex-col min-w-0">
         <PreviewToolbar
@@ -308,6 +408,7 @@ export default function CatalogPage() {
           onDelete={editor.handleDelete}
           onUpdateElement={editor.handleToolbarUpdate}
           onAlignToPage={editor.alignToPage}
+          onLayerAction={editor.handleLayerAction}
           pageType={editor.page?.type}
           onSetBackground={editor.setBackground}
           bgEditMode={editor.bgEditMode}

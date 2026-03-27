@@ -9,6 +9,10 @@ import TableStylePresets from './TableStylePresets';
 import MasterElementsPanel from './MasterElementsPanel';
 import BrandKit from './BrandKit';
 import CatalogAssetsPanel from './CatalogAssetsPanel';
+import TemplatePickerPanel from './TemplatePickerPanel';
+import DesignInspector from './DesignInspector';
+import SharePanel from './SharePanel';
+import { useT } from '../../i18n/useI18n';
 
 const TABS = [
   { id: 'content', label: 'Content', icon: 'M4 6h16M4 12h16M4 18h16' },
@@ -45,8 +49,12 @@ export default function CatalogSidebar({
   onCategoryImageTypeChange,
   onScrollToPage,
   onCollapse,
+  onPlaceAssetOnPage,
+  onSetAssetAsBackground,
 }) {
   const [activeTab, setActiveTab] = useState('content');
+  const [showInspector, setShowInspector] = useState(false);
+  const t = useT();
 
   // Filter out image-library columns from column picker
   const displayHeaders = headers.filter((h) => h.type !== 'image-library');
@@ -108,10 +116,14 @@ export default function CatalogSidebar({
                 onToggle={onColumnsChange}
                 hideColumnHeaders={documentStyles?.hideColumnHeaders || false}
                 onHideColumnHeadersChange={(v) => onDocumentStyleChange({ hideColumnHeaders: v })}
+                hiddenColumnTitles={documentStyles?.hiddenColumnTitles || []}
+                onHiddenColumnTitlesChange={(v) => onDocumentStyleChange({ hiddenColumnTitles: v })}
                 productImageType={productImageType}
                 onProductImageTypeChange={onProductImageTypeChange}
                 categoryImageType={categoryImageType}
                 onCategoryImageTypeChange={onCategoryImageTypeChange}
+                imageColumnPosition={documentStyles?.imageColumnPosition ?? 0}
+                onImageColumnPositionChange={(v) => onDocumentStyleChange({ imageColumnPosition: v })}
               />
             </CollapsibleSection>
 
@@ -132,13 +144,36 @@ export default function CatalogSidebar({
             </CollapsibleSection>
 
             <CollapsibleSection title="Catalog Assets" icon="M4 16l4.586-4.586a2 2 0 0 1 2.828 0L16 16m-2-2l1.586-1.586a2 2 0 0 1 2.828 0L20 14m-6-6h.01M6 20h12a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2z" defaultOpen={false}>
-              <CatalogAssetsPanel />
+              <CatalogAssetsPanel onPlaceOnPage={onPlaceAssetOnPage} onSetAsBackground={onSetAssetAsBackground} />
             </CollapsibleSection>
           </>
         )}
 
         {activeTab === 'design' && (
           <>
+            {/* Design Inspector trigger */}
+            <button
+              onClick={() => setShowInspector(true)}
+              className="w-full flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl bg-gradient-to-r from-violet-50 to-fuchsia-50 border border-violet-200/60 text-violet-700 hover:from-violet-100 hover:to-fuchsia-100 transition-all group"
+            >
+              <div className="w-7 h-7 rounded-lg bg-gradient-to-br from-violet-500 to-fuchsia-500 flex items-center justify-center flex-shrink-0 shadow-sm">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M15 4V2M15 16v-2M8 9h2M20 9h2M17.8 11.8L19 13M17.8 6.2L19 5M3 21l9-9M12.2 6.2L11 5" />
+                </svg>
+              </div>
+              <span className="text-[12px] font-medium">{t('inspiredBy')}</span>
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="ml-auto opacity-40 group-hover:opacity-70 transition-opacity">
+                <path d="M9 18l6-6-6-6" />
+              </svg>
+            </button>
+
+            <CollapsibleSection title="Templates" icon="M15 4V2M15 16v-2M8 9h2M20 9h2M17.8 11.8L19 13M17.8 6.2L19 5M3 21l9-9M12.2 6.2L11 5">
+              <TemplatePickerPanel
+                documentStyles={documentStyles}
+                onApply={onDocumentStyleChange}
+              />
+            </CollapsibleSection>
+
             <CollapsibleSection title="Page Size" icon="M4 5a1 1 0 0 1 1-1h14a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5z">
               <SizeControls size={size} onSizeChange={onSizeChange} />
             </CollapsibleSection>
@@ -201,6 +236,10 @@ export default function CatalogSidebar({
                 <li>• Choose "Save as PDF" as destination</li>
               </ul>
             </div>
+
+            <div className="border-t border-gray-100 pt-3 mt-1">
+              <SharePanel />
+            </div>
           </div>
         )}
       </div>
@@ -210,6 +249,14 @@ export default function CatalogSidebar({
         onMouseDown={onDragHandle}
         className="absolute top-0 right-0 w-1.5 h-full cursor-col-resize hover:bg-indigo-400 transition-colors"
       />
+
+      {/* Design Inspector modal */}
+      {showInspector && (
+        <DesignInspector
+          onApply={onDocumentStyleChange}
+          onClose={() => setShowInspector(false)}
+        />
+      )}
     </aside>
   );
 }

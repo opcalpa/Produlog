@@ -1,8 +1,9 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import useProfileStore from '../../store/useProfileStore';
 import { socialIcons, socialFieldLabels } from '../icons/SocialIcons';
 import { supabase } from '../../lib/supabase';
+import { useT } from '../../i18n/useI18n';
 
 const socialFields = [
   'websiteUrl', 'instagram', 'facebook', 'twitter',
@@ -37,174 +38,85 @@ function resizeImage(file, maxSize = 600) {
   });
 }
 
-export default function ProfilePage() {
-  const companyName = useProfileStore((s) => s.companyName);
-  const companyAddress = useProfileStore((s) => s.companyAddress);
-  const postalCode = useProfileStore((s) => s.postalCode);
-  const city = useProfileStore((s) => s.city);
-  const country = useProfileStore((s) => s.country);
-  const brandName = useProfileStore((s) => s.brandName);
-  const brandLogo = useProfileStore((s) => s.brandLogo);
-  const socialValues = useProfileStore(useShallow((s) =>
-    Object.fromEntries(socialFields.map((k) => [k, s[k]]))
-  ));
-  const setField = useProfileStore((s) => s.setField);
-  const setBrandLogo = useProfileStore((s) => s.setBrandLogo);
-  const clearBrandLogo = useProfileStore((s) => s.clearBrandLogo);
-
-  const fileInputRef = useRef(null);
-
-  async function handleLogoUpload(e) {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    const dataUrl = await resizeImage(file);
-    setBrandLogo(dataUrl);
-    if (fileInputRef.current) fileInputRef.current.value = '';
-  }
+/* ── Collapsible Section ── */
+function CollapsibleProfileSection({ title, defaultOpen = false, children }) {
+  const [open, setOpen] = useState(defaultOpen);
 
   return (
-    <div className="h-full overflow-auto p-8">
-      <div className="max-w-md mx-auto bg-white rounded-lg shadow p-6">
-        <h2 className="text-lg font-semibold text-gray-800 mb-4">Company Profile</h2>
-
-        <label className="block text-sm font-medium text-gray-700 mb-1">Company Name</label>
-        <input
-          type="text"
-          value={companyName}
-          onChange={(e) => setField('companyName', e.target.value)}
-          className="w-full border border-gray-300 rounded px-3 py-2 text-sm mb-4 focus:outline-none focus:ring-2 focus:ring-indigo-500"
-          placeholder="Acme Corp"
-        />
-
-        <label className="block text-sm font-medium text-gray-700 mb-1">Street Address</label>
-        <input
-          type="text"
-          value={companyAddress}
-          onChange={(e) => setField('companyAddress', e.target.value)}
-          className="w-full border border-gray-300 rounded px-3 py-2 text-sm mb-4 focus:outline-none focus:ring-2 focus:ring-blue-500"
-          placeholder="123 Main St"
-        />
-
-        <div className="flex gap-3 mb-4">
-          <div className="w-1/3">
-            <label className="block text-sm font-medium text-gray-700 mb-1">Postal Code</label>
-            <input
-              type="text"
-              value={postalCode}
-              onChange={(e) => setField('postalCode', e.target.value)}
-              className="w-full border border-gray-300 rounded px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-              placeholder="12345"
-            />
-          </div>
-          <div className="flex-1">
-            <label className="block text-sm font-medium text-gray-700 mb-1">City</label>
-            <input
-              type="text"
-              value={city}
-              onChange={(e) => setField('city', e.target.value)}
-              className="w-full border border-gray-300 rounded px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-              placeholder="Stockholm"
-            />
-          </div>
+    <div className="bg-white rounded-lg shadow">
+      <button
+        type="button"
+        onClick={() => setOpen((v) => !v)}
+        className="w-full flex items-center justify-between px-6 py-4 text-left focus:outline-none"
+      >
+        <h2 className="text-lg font-semibold text-gray-800">{title}</h2>
+        <svg
+          className={`w-5 h-5 text-gray-500 transition-transform duration-200 ${open ? 'rotate-180' : ''}`}
+          fill="none"
+          viewBox="0 0 24 24"
+          stroke="currentColor"
+          strokeWidth={2}
+        >
+          <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
+        </svg>
+      </button>
+      <div
+        className="overflow-hidden transition-all duration-200"
+        style={{ maxHeight: open ? '2000px' : '0px', opacity: open ? 1 : 0 }}
+      >
+        <div className="px-6 pb-6">
+          {children}
         </div>
-
-        <label className="block text-sm font-medium text-gray-700 mb-1">Country</label>
-        <input
-          type="text"
-          value={country}
-          onChange={(e) => setField('country', e.target.value)}
-          className="w-full border border-gray-300 rounded px-3 py-2 text-sm mb-4 focus:outline-none focus:ring-2 focus:ring-blue-500"
-          placeholder="Sweden"
-        />
-
-        <label className="block text-sm font-medium text-gray-700 mb-1">Brand Name</label>
-        <input
-          type="text"
-          value={brandName}
-          onChange={(e) => setField('brandName', e.target.value)}
-          className="w-full border border-gray-300 rounded px-3 py-2 text-sm mb-4 focus:outline-none focus:ring-2 focus:ring-indigo-500"
-          placeholder="Acme"
-        />
-
-        <label className="block text-sm font-medium text-gray-700 mb-2">Brand Logo</label>
-        {brandLogo ? (
-          <div className="mb-4">
-            <img
-              src={brandLogo}
-              alt="Brand logo"
-              className="max-h-32 rounded border border-gray-200 mb-2"
-            />
-            <div className="flex gap-2">
-              <button
-                onClick={() => fileInputRef.current?.click()}
-                className="text-xs px-3 py-1.5 rounded border border-gray-300 hover:bg-gray-50"
-              >
-                Replace
-              </button>
-              <button
-                onClick={clearBrandLogo}
-                className="text-xs px-3 py-1.5 rounded border border-red-300 text-red-600 hover:bg-red-50"
-              >
-                Remove
-              </button>
-            </div>
-          </div>
-        ) : (
-          <button
-            onClick={() => fileInputRef.current?.click()}
-            className="mb-4 text-sm px-4 py-2 rounded border border-dashed border-gray-300 text-gray-500 hover:bg-gray-50 w-full"
-          >
-            Upload Logo
-          </button>
-        )}
-
-        <input
-          ref={fileInputRef}
-          type="file"
-          accept="image/*"
-          onChange={handleLogoUpload}
-          className="hidden"
-        />
-
-        <hr className="my-4 border-gray-200" />
-        <ChangePassword />
-
-        <hr className="my-4 border-gray-200" />
-        <h3 className="text-sm font-semibold text-gray-700 mb-3">Social Media & Website</h3>
-
-        {socialFields.map((key) => {
-          const Icon = socialIcons[key];
-          return (
-            <div key={key} className="flex items-center gap-2 mb-3">
-              <span className="w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center text-gray-500 shrink-0">
-                <Icon className="w-4 h-4" />
-              </span>
-              <div className="flex-1">
-                <label className="block text-xs font-medium text-gray-600 mb-0.5">{socialFieldLabels[key]}</label>
-                <input
-                  type="text"
-                  value={socialValues[key]}
-                  onChange={(e) => setField(key, e.target.value)}
-                  className="w-full border border-gray-300 rounded px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
-                  placeholder={key === 'websiteUrl' ? 'https://example.com' : `@handle`}
-                />
-              </div>
-            </div>
-          );
-        })}
       </div>
     </div>
   );
 }
 
+/* ── Personal Account Section (stateless — draft values come from parent) ── */
+function PersonalAccount({ displayName, onDisplayNameChange, email }) {
+  const t = useT();
+
+  return (
+    <div>
+      <label className="block text-sm font-medium text-gray-700 mb-1">{t('displayName')}</label>
+      <input
+        type="text"
+        value={displayName}
+        onChange={(e) => onDisplayNameChange(e.target.value)}
+        className="w-full border border-gray-300 rounded px-3 py-2 text-sm mb-4 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+        placeholder="Jane Doe"
+      />
+
+      <label className="block text-sm font-medium text-gray-700 mb-1">{t('email')}</label>
+      <input
+        type="email"
+        value={email}
+        readOnly
+        className="w-full border border-gray-200 bg-gray-50 rounded px-3 py-2 text-sm mb-4 text-gray-500 cursor-not-allowed"
+      />
+
+      <ChangePassword />
+    </div>
+  );
+}
+
+/* ── Change Password ── */
 function ChangePassword() {
+  const t = useT();
   const [newPassword, setNewPassword] = useState('');
-  const [status, setStatus] = useState(''); // 'success' | 'error'
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [showForm, setShowForm] = useState(false);
+  const [status, setStatus] = useState('');
   const [message, setMessage] = useState('');
   const [loading, setLoading] = useState(false);
 
   async function handleChangePassword(e) {
     e.preventDefault();
+    if (newPassword !== confirmPassword) {
+      setStatus('error');
+      setMessage(t('passwordMismatch'));
+      return;
+    }
     if (newPassword.length < 6) {
       setStatus('error');
       setMessage('Password must be at least 6 characters');
@@ -218,36 +130,392 @@ function ChangePassword() {
       setMessage(error.message);
     } else {
       setStatus('success');
-      setMessage('Password updated!');
+      setMessage(t('passwordChanged'));
       setNewPassword('');
+      setConfirmPassword('');
+      setTimeout(() => setShowForm(false), 2000);
     }
+  }
+
+  if (!showForm) {
+    return (
+      <button
+        onClick={() => setShowForm(true)}
+        className="text-sm text-indigo-600 hover:text-indigo-800 font-medium"
+      >
+        {t('changePassword')}
+      </button>
+    );
   }
 
   return (
     <div>
-      <h3 className="text-sm font-semibold text-gray-700 mb-3">Change Password</h3>
-      <form onSubmit={handleChangePassword} className="flex gap-2">
+      <h3 className="text-sm font-semibold text-gray-700 mb-3">{t('changePassword')}</h3>
+      <form onSubmit={handleChangePassword} className="space-y-2">
         <input
           type="password"
           value={newPassword}
           onChange={(e) => setNewPassword(e.target.value)}
-          placeholder="New password (min 6 characters)"
-          className="flex-1 border border-gray-300 rounded px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+          placeholder={t('newPassword')}
+          className="w-full border border-gray-300 rounded px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
           required
           minLength={6}
         />
-        <button
-          type="submit"
-          disabled={loading}
-          className="px-4 py-2 bg-gray-900 text-white text-sm rounded hover:bg-gray-800 transition-colors disabled:opacity-50"
-        >
-          {loading ? 'Saving...' : 'Update'}
-        </button>
+        <input
+          type="password"
+          value={confirmPassword}
+          onChange={(e) => setConfirmPassword(e.target.value)}
+          placeholder={t('confirmPassword')}
+          className="w-full border border-gray-300 rounded px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+          required
+          minLength={6}
+        />
+        <div className="flex gap-2">
+          <button
+            type="submit"
+            disabled={loading}
+            className="px-4 py-2 bg-gray-900 text-white text-sm rounded hover:bg-gray-800 transition-colors disabled:opacity-50"
+          >
+            {loading ? '...' : t('save')}
+          </button>
+          <button
+            type="button"
+            onClick={() => { setShowForm(false); setMessage(''); }}
+            className="px-4 py-2 text-sm rounded border border-gray-300 hover:bg-gray-50"
+          >
+            {t('cancel')}
+          </button>
+        </div>
       </form>
       {message && (
         <p className={`text-xs mt-2 ${status === 'success' ? 'text-green-600' : 'text-red-500'}`}>
           {message}
         </p>
+      )}
+    </div>
+  );
+}
+
+/* ── Brand Color Palette ── */
+function BrandColorPalette() {
+  const t = useT();
+  const brandColors = useProfileStore((s) => s.brandColors);
+  const setBrandColors = useProfileStore((s) => s.setBrandColors);
+
+  const colorLabels = {
+    Primary: t('primaryColor'),
+    Secondary: t('secondaryColor'),
+    Accent: t('accentColor'),
+  };
+
+  function updateColor(index, hex) {
+    const next = brandColors.map((c, i) => (i === index ? { ...c, hex } : c));
+    setBrandColors(next);
+  }
+
+  function removeColor(index) {
+    if (brandColors.length <= 1) return;
+    setBrandColors(brandColors.filter((_, i) => i !== index));
+  }
+
+  function addColor() {
+    if (brandColors.length >= 6) return;
+    setBrandColors([...brandColors, { name: `Color ${brandColors.length + 1}`, hex: '#888888' }]);
+  }
+
+  return (
+    <div>
+      <label className="block text-sm font-medium text-gray-700 mb-2">{t('brandColors')}</label>
+      <div className="space-y-2 mb-3">
+        {brandColors.map((color, i) => (
+          <div key={i} className="flex items-center gap-3">
+            <input
+              type="color"
+              value={color.hex}
+              onChange={(e) => updateColor(i, e.target.value)}
+              className="w-9 h-9 rounded border border-gray-300 cursor-pointer p-0.5"
+            />
+            <span className="text-sm text-gray-700 flex-1">
+              {colorLabels[color.name] || color.name}
+            </span>
+            <span className="text-xs text-gray-400 font-mono">{color.hex}</span>
+            {brandColors.length > 1 && (
+              <button
+                onClick={() => removeColor(i)}
+                className="text-gray-400 hover:text-red-500 text-sm leading-none px-1"
+                title="Remove"
+              >
+                &times;
+              </button>
+            )}
+          </div>
+        ))}
+      </div>
+      {brandColors.length < 6 && (
+        <button
+          onClick={addColor}
+          className="text-sm text-indigo-600 hover:text-indigo-800 font-medium"
+        >
+          + {t('addColor')}
+        </button>
+      )}
+    </div>
+  );
+}
+
+/* ── Team Placeholder Section ── */
+function TeamSection() {
+  const t = useT();
+  const roles = [
+    { key: 'admin', color: 'bg-purple-100 text-purple-700', desc: t('roleAdminDesc') },
+    { key: 'tableEditor', color: 'bg-blue-100 text-blue-700', desc: t('roleTableEditorDesc') },
+    { key: 'catalogAccess', color: 'bg-green-100 text-green-700', desc: t('roleCatalogAccessDesc') },
+  ];
+
+  return (
+    <div>
+      <p className="text-sm text-gray-500 mb-4">{t('teamComingSoon')}</p>
+
+      <div className="space-y-2">
+        {roles.map((r) => (
+          <div key={r.key} className="flex items-start gap-3">
+            <span className={`inline-block px-2.5 py-0.5 rounded-full text-xs font-medium whitespace-nowrap ${r.color}`}>
+              {t('role_' + r.key)}
+            </span>
+            <span className="text-sm text-gray-600">{r.desc}</span>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/* ── Profile field keys that map to useProfileStore ── */
+const profileFieldKeys = [
+  'companyName', 'brandName', 'companyAddress', 'addressLine2',
+  'postalCode', 'city', 'country', ...socialFields,
+];
+
+/* ── Main Profile Page ── */
+export default function ProfilePage() {
+  const t = useT();
+
+  // Read stored values
+  const storedValues = useProfileStore(useShallow((s) =>
+    Object.fromEntries(profileFieldKeys.map((k) => [k, s[k]]))
+  ));
+  const brandLogo = useProfileStore((s) => s.brandLogo);
+  const setField = useProfileStore((s) => s.setField);
+  const setBrandLogo = useProfileStore((s) => s.setBrandLogo);
+  const clearBrandLogo = useProfileStore((s) => s.clearBrandLogo);
+
+  // Draft state for all fields
+  const [draft, setDraft] = useState({ ...storedValues });
+  const [displayName, setDisplayName] = useState('');
+  const [email, setEmail] = useState('');
+  const [saving, setSaving] = useState(false);
+  const [saveMsg, setSaveMsg] = useState('');
+  const fileInputRef = useRef(null);
+
+  // Load Supabase user data
+  useEffect(() => {
+    supabase.auth.getUser().then(({ data }) => {
+      if (data?.user) {
+        setEmail(data.user.email ?? '');
+        setDisplayName(data.user.user_metadata?.display_name ?? '');
+      }
+    });
+  }, []);
+
+  // Sync draft when store changes externally
+  useEffect(() => {
+    setDraft((prev) => {
+      const next = { ...prev };
+      let changed = false;
+      for (const k of profileFieldKeys) {
+        if (prev[k] === undefined && storedValues[k] !== undefined) {
+          next[k] = storedValues[k];
+          changed = true;
+        }
+      }
+      return changed ? next : prev;
+    });
+  }, [storedValues]);
+
+  function updateDraft(key, value) {
+    setDraft((prev) => ({ ...prev, [key]: value }));
+  }
+
+  // Detect unsaved changes
+  const hasChanges = profileFieldKeys.some((k) => (draft[k] ?? '') !== (storedValues[k] ?? ''));
+  const displayNameChanged = (() => {
+    // Compare against what Supabase has
+    return false; // We track this via a ref below
+  })();
+  const [initialDisplayName, setInitialDisplayName] = useState('');
+  useEffect(() => {
+    supabase.auth.getUser().then(({ data }) => {
+      const name = data?.user?.user_metadata?.display_name ?? '';
+      setInitialDisplayName(name);
+      setDisplayName(name);
+    });
+  }, []);
+  const nameChanged = displayName !== initialDisplayName;
+  const isDirty = hasChanges || nameChanged;
+
+  async function handleSaveAll() {
+    setSaving(true);
+    setSaveMsg('');
+
+    // Save profile fields
+    for (const key of profileFieldKeys) {
+      if ((draft[key] ?? '') !== (storedValues[key] ?? '')) {
+        setField(key, draft[key] ?? '');
+      }
+    }
+
+    // Save display name to Supabase
+    if (nameChanged) {
+      const { error } = await supabase.auth.updateUser({
+        data: { display_name: displayName },
+      });
+      if (error) {
+        setSaving(false);
+        setSaveMsg(error.message);
+        return;
+      }
+      setInitialDisplayName(displayName);
+    }
+
+    setSaving(false);
+    setSaveMsg(t('save') + ' OK');
+    setTimeout(() => setSaveMsg(''), 2000);
+  }
+
+  async function handleLogoUpload(e) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const dataUrl = await resizeImage(file);
+    setBrandLogo(dataUrl);
+    if (fileInputRef.current) fileInputRef.current.value = '';
+  }
+
+  const inputCls = 'w-full border border-gray-300 rounded px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500';
+
+  return (
+    <div className="h-full overflow-auto p-8 pb-24">
+      <div className="max-w-md mx-auto space-y-4">
+
+        {/* ── A. Personal Account ── */}
+        <CollapsibleProfileSection title={t('personalAccount')} defaultOpen>
+          <PersonalAccount
+            displayName={displayName}
+            onDisplayNameChange={setDisplayName}
+            email={email}
+          />
+        </CollapsibleProfileSection>
+
+        {/* ── B. Company Details ── */}
+        <CollapsibleProfileSection title={t('companyDetails')}>
+          <label className="block text-sm font-medium text-gray-700 mb-1">{t('companyName')}</label>
+          <input type="text" value={draft.companyName ?? ''} onChange={(e) => updateDraft('companyName', e.target.value)} className={`${inputCls} mb-4`} placeholder="Acme Corp" />
+
+          <label className="block text-sm font-medium text-gray-700 mb-1">{t('brandName')}</label>
+          <input type="text" value={draft.brandName ?? ''} onChange={(e) => updateDraft('brandName', e.target.value)} className={`${inputCls} mb-4`} placeholder="Acme" />
+
+          <label className="block text-sm font-medium text-gray-700 mb-1">{t('streetAddress')}</label>
+          <input type="text" value={draft.companyAddress ?? ''} onChange={(e) => updateDraft('companyAddress', e.target.value)} className={`${inputCls} mb-4`} placeholder="123 Main St" />
+
+          <label className="block text-sm font-medium text-gray-700 mb-1">{t('addressLine2')}</label>
+          <input type="text" value={draft.addressLine2 ?? ''} onChange={(e) => updateDraft('addressLine2', e.target.value)} className={`${inputCls} mb-4`} />
+
+          <div className="flex gap-3 mb-4">
+            <div className="w-1/3">
+              <label className="block text-sm font-medium text-gray-700 mb-1">{t('postalCode')}</label>
+              <input type="text" value={draft.postalCode ?? ''} onChange={(e) => updateDraft('postalCode', e.target.value)} className={inputCls} placeholder="12345" />
+            </div>
+            <div className="flex-1">
+              <label className="block text-sm font-medium text-gray-700 mb-1">{t('city')}</label>
+              <input type="text" value={draft.city ?? ''} onChange={(e) => updateDraft('city', e.target.value)} className={inputCls} placeholder="Stockholm" />
+            </div>
+          </div>
+
+          <label className="block text-sm font-medium text-gray-700 mb-1">{t('country')}</label>
+          <input type="text" value={draft.country ?? ''} onChange={(e) => updateDraft('country', e.target.value)} className={inputCls} placeholder="Sweden" />
+        </CollapsibleProfileSection>
+
+        {/* ── C. Graphics ── */}
+        <CollapsibleProfileSection title={t('graphics')}>
+          <label className="block text-sm font-medium text-gray-700 mb-2">{t('brandLogo')}</label>
+          {brandLogo ? (
+            <div className="mb-4">
+              <img src={brandLogo} alt="Brand logo" className="max-h-32 rounded border border-gray-200 mb-2" />
+              <div className="flex gap-2">
+                <button onClick={() => fileInputRef.current?.click()} className="text-xs px-3 py-1.5 rounded border border-gray-300 hover:bg-gray-50">
+                  {t('replace')}
+                </button>
+                <button onClick={clearBrandLogo} className="text-xs px-3 py-1.5 rounded border border-red-300 text-red-600 hover:bg-red-50">
+                  {t('remove')}
+                </button>
+              </div>
+            </div>
+          ) : (
+            <button onClick={() => fileInputRef.current?.click()} className="mb-4 text-sm px-4 py-2 rounded border border-dashed border-gray-300 text-gray-500 hover:bg-gray-50 w-full">
+              {t('uploadLogo')}
+            </button>
+          )}
+          <input ref={fileInputRef} type="file" accept="image/*" onChange={handleLogoUpload} className="hidden" />
+          <hr className="my-4 border-gray-200" />
+          <BrandColorPalette />
+        </CollapsibleProfileSection>
+
+        {/* ── D. Team ── */}
+        <CollapsibleProfileSection title={t('teamManagement')}>
+          <TeamSection />
+        </CollapsibleProfileSection>
+
+        {/* ── E. Channels ── */}
+        <CollapsibleProfileSection title={t('channels')}>
+          {socialFields.map((key) => {
+            const Icon = socialIcons[key];
+            return (
+              <div key={key} className="flex items-center gap-2 mb-3">
+                <span className="w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center text-gray-500 shrink-0">
+                  <Icon className="w-4 h-4" />
+                </span>
+                <div className="flex-1">
+                  <label className="block text-xs font-medium text-gray-600 mb-0.5">{socialFieldLabels[key]}</label>
+                  <input
+                    type="text"
+                    value={draft[key] ?? ''}
+                    onChange={(e) => updateDraft(key, e.target.value)}
+                    className="w-full border border-gray-300 rounded px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                    placeholder={key === 'websiteUrl' ? 'https://example.com' : '@handle'}
+                  />
+                </div>
+              </div>
+            );
+          })}
+        </CollapsibleProfileSection>
+
+      </div>
+
+      {/* ── Sticky save bar ── */}
+      {isDirty && (
+        <div className="fixed bottom-0 left-0 right-0 z-[60] bg-white border-t border-gray-200 shadow-lg">
+          <div className="max-w-md mx-auto flex items-center justify-between px-6 py-3">
+            <span className="text-sm text-gray-500">
+              {saveMsg || t('unsavedChanges')}
+            </span>
+            <button
+              onClick={handleSaveAll}
+              disabled={saving}
+              className="px-6 py-2 bg-gray-900 text-white text-sm font-medium rounded-lg hover:bg-gray-800 transition-colors disabled:opacity-50"
+            >
+              {saving ? '...' : t('save')}
+            </button>
+          </div>
+        </div>
       )}
     </div>
   );

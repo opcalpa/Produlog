@@ -5,9 +5,20 @@ const PreviewTable = forwardRef(function PreviewTable(
   ref
 ) {
   const visibleHeaders = selectedColumns.map((i) => headers[i]).filter(Boolean);
-  const colCount = visibleHeaders.length + (imageLookup?.hasProductImages ? 1 : 0);
-
   const ds = documentStyles || {};
+  const hasImages = !!imageLookup?.hasProductImages;
+  const imgPos = Math.min(ds.imageColumnPosition ?? 0, visibleHeaders.length);
+
+  // Build unified column list with image column at the correct position
+  const columns = [];
+  visibleHeaders.forEach((h, vi) => {
+    columns.push({ type: 'data', header: h, realIndex: selectedColumns[vi] });
+  });
+  if (hasImages) {
+    columns.splice(imgPos, 0, { type: 'image' });
+  }
+  const colCount = columns.length;
+
   const tableStyle = {
     fontFamily: ds.fontFamily,
     fontSize: ds.fontSize ? `${ds.fontSize}px` : undefined,
@@ -42,20 +53,25 @@ const PreviewTable = forwardRef(function PreviewTable(
       {!ds.hideColumnHeaders && (
         <thead>
           <tr>
-            {imageLookup?.hasProductImages && (
-              <th className="border px-2 py-2 text-left" style={{ ...thStyle, width: productImgSize + 16 }}>
-                Bild
-              </th>
-            )}
-            {visibleHeaders.map((h) => (
-              <th
-                key={h.id}
-                className="border px-3 py-2 text-left"
-                style={thStyle}
-              >
-                {h.name}
-              </th>
-            ))}
+            {columns.map((col, ci) => {
+              if (col.type === 'image') {
+                return (
+                  <th key="__img" className="border px-2 py-2 text-left" style={{ ...thStyle, width: productImgSize + 16 }}>
+                    {''}
+                  </th>
+                );
+              }
+              const titleHidden = (ds.hiddenColumnTitles || []).includes(col.realIndex);
+              return (
+                <th
+                  key={col.header.id}
+                  className="border px-3 py-2 text-left"
+                  style={thStyle}
+                >
+                  {titleHidden ? '' : col.header.name}
+                </th>
+              );
+            })}
           </tr>
         </thead>
       )}
@@ -117,33 +133,35 @@ const PreviewTable = forwardRef(function PreviewTable(
           // Regular data row
           return (
             <tr key={row.id}>
-              {imageLookup?.hasProductImages && (
-                <td className="border px-2 py-1 text-center" style={tdStyle}>
-                  {libraryProductImage ? (
-                    <img
-                      src={libraryProductImage}
-                      alt=""
-                      className="object-cover rounded"
-                      style={{ width: productImgSize, height: productImgSize }}
-                    />
-                  ) : (
-                    <div
-                      className="bg-gray-100 rounded flex items-center justify-center"
-                      style={{ width: productImgSize, height: productImgSize }}
-                    >
-                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#d1d5db" strokeWidth="1.5">
-                        <rect x="3" y="3" width="18" height="18" rx="2" ry="2" />
-                        <circle cx="8.5" cy="8.5" r="1.5" />
-                        <polyline points="21 15 16 10 5 21" />
-                      </svg>
-                    </div>
-                  )}
-                </td>
-              )}
-              {selectedColumns.map((ci) => {
-                const header = headers[ci];
+              {columns.map((col, ci) => {
+                if (col.type === 'image') {
+                  return (
+                    <td key="__img" className="border px-2 py-1 text-center" style={tdStyle}>
+                      {libraryProductImage ? (
+                        <img
+                          src={libraryProductImage}
+                          alt=""
+                          className="object-cover rounded"
+                          style={{ width: productImgSize, height: productImgSize, backgroundColor: ds.productImageBg || '#f3f4f6' }}
+                        />
+                      ) : (
+                        <div
+                          className="rounded flex items-center justify-center"
+                          style={{ width: productImgSize, height: productImgSize, backgroundColor: ds.productImageBg || '#f3f4f6' }}
+                        >
+                          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#d1d5db" strokeWidth="1.5">
+                            <rect x="3" y="3" width="18" height="18" rx="2" ry="2" />
+                            <circle cx="8.5" cy="8.5" r="1.5" />
+                            <polyline points="21 15 16 10 5 21" />
+                          </svg>
+                        </div>
+                      )}
+                    </td>
+                  );
+                }
+                const header = col.header;
                 if (!header) return null;
-                const value = row.cells[ci] ?? '';
+                const value = row.cells[col.realIndex] ?? '';
                 return (
                   <td key={header.id} className="border px-3 py-1" style={tdStyle}>
                     {header.type === 'image' && value ? (
@@ -164,7 +182,7 @@ const PreviewTable = forwardRef(function PreviewTable(
               className="border px-3 py-4 text-center text-gray-400"
               style={{ borderColor: ds.borderColor }}
             >
-              No data to display
+              —
             </td>
           </tr>
         )}

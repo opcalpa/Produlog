@@ -79,11 +79,55 @@ const defaultPageOrder = [
 
 const stored = loadFromStorage();
 
+const MAX_UNDO = 50;
+
 const useCatalogPageStore = create((set, get) => ({
   specialPages: stored?.specialPages ?? { ...defaultSpecialPages },
   pageOrder: stored?.pageOrder ?? [...defaultPageOrder],
   _nextId: stored?._nextId ?? 1,
   documentStyles: { ...defaultDocumentStyles, ...stored?.documentStyles },
+
+  // --- Undo / Redo ---
+  _undoStack: [],
+  _redoStack: [],
+
+  snapshot() {
+    const { specialPages, pageOrder, _nextId, _undoStack } = get();
+    const snap = JSON.parse(JSON.stringify({ specialPages, pageOrder, _nextId }));
+    const next = [..._undoStack, snap];
+    if (next.length > MAX_UNDO) next.shift();
+    set({ _undoStack: next, _redoStack: [] });
+  },
+
+  undo() {
+    const { _undoStack, _redoStack, specialPages, pageOrder, _nextId } = get();
+    if (_undoStack.length === 0) return;
+    const current = JSON.parse(JSON.stringify({ specialPages, pageOrder, _nextId }));
+    const prev = _undoStack[_undoStack.length - 1];
+    set({
+      specialPages: prev.specialPages,
+      pageOrder: prev.pageOrder,
+      _nextId: prev._nextId,
+      _undoStack: _undoStack.slice(0, -1),
+      _redoStack: [..._redoStack, current],
+    });
+    persist(get);
+  },
+
+  redo() {
+    const { _undoStack, _redoStack, specialPages, pageOrder, _nextId } = get();
+    if (_redoStack.length === 0) return;
+    const current = JSON.parse(JSON.stringify({ specialPages, pageOrder, _nextId }));
+    const next = _redoStack[_redoStack.length - 1];
+    set({
+      specialPages: next.specialPages,
+      pageOrder: next.pageOrder,
+      _nextId: next._nextId,
+      _undoStack: [..._undoStack, current],
+      _redoStack: _redoStack.slice(0, -1),
+    });
+    persist(get);
+  },
 
   togglePage(id) {
     const pages = { ...get().specialPages };
@@ -242,6 +286,59 @@ const useCatalogPageStore = create((set, get) => ({
     if (!page) return;
     const { backgroundImage, bgNaturalWidth, bgNaturalHeight, bgPositionX, bgPositionY, bgOpacity, ...rest } = page;
     pages[pageId] = rest;
+    set({ specialPages: pages });
+    persist(get);
+  },
+
+  // --- Layer ordering (z-order) ---
+  bringToFront(pageId, elementId) {
+    const pages = { ...get().specialPages };
+    const page = pages[pageId];
+    if (!page) return;
+    const idx = page.elements.findIndex((el) => el.id === elementId);
+    if (idx === -1 || idx === page.elements.length - 1) return;
+    const next = page.elements.filter((el) => el.id !== elementId);
+    next.push(page.elements[idx]);
+    pages[pageId] = { ...page, elements: next };
+    set({ specialPages: pages });
+    persist(get);
+  },
+
+  sendToBack(pageId, elementId) {
+    const pages = { ...get().specialPages };
+    const page = pages[pageId];
+    if (!page) return;
+    const idx = page.elements.findIndex((el) => el.id === elementId);
+    if (idx === -1 || idx === 0) return;
+    const next = page.elements.filter((el) => el.id !== elementId);
+    next.unshift(page.elements[idx]);
+    pages[pageId] = { ...page, elements: next };
+    set({ specialPages: pages });
+    persist(get);
+  },
+
+  moveForward(pageId, elementId) {
+    const pages = { ...get().specialPages };
+    const page = pages[pageId];
+    if (!page) return;
+    const els = [...page.elements];
+    const idx = els.findIndex((el) => el.id === elementId);
+    if (idx === -1 || idx === els.length - 1) return;
+    [els[idx], els[idx + 1]] = [els[idx + 1], els[idx]];
+    pages[pageId] = { ...page, elements: els };
+    set({ specialPages: pages });
+    persist(get);
+  },
+
+  moveBack(pageId, elementId) {
+    const pages = { ...get().specialPages };
+    const page = pages[pageId];
+    if (!page) return;
+    const els = [...page.elements];
+    const idx = els.findIndex((el) => el.id === elementId);
+    if (idx <= 0) return;
+    [els[idx], els[idx - 1]] = [els[idx - 1], els[idx]];
+    pages[pageId] = { ...page, elements: els };
     set({ specialPages: pages });
     persist(get);
   },

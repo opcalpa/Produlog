@@ -1,20 +1,52 @@
 import { useState, useRef, useEffect } from 'react';
-import { NavLink, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { supabase } from '../../lib/supabase';
 import useIsMobile from '../../hooks/useIsMobile';
+import { useT, useLang, useSetLang } from '../../i18n/useI18n';
+import { useDemoMode } from '../demo/DemoContext';
+
+function LangToggle() {
+  const lang = useLang();
+  const setLang = useSetLang();
+  return (
+    <button
+      onClick={() => setLang(lang === 'en' ? 'sv' : 'en')}
+      className="text-xs font-medium px-2 py-1 rounded-md text-gray-500 hover:bg-gray-100 transition-colors uppercase tracking-wider"
+      title={lang === 'en' ? 'Byt till svenska' : 'Switch to English'}
+    >
+      {lang === 'en' ? 'SV' : 'EN'}
+    </button>
+  );
+}
 
 export default function Navigation() {
+  const t = useT();
   const [open, setOpen] = useState(false);
   const dropdownRef = useRef(null);
   const location = useLocation();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const isMobile = useIsMobile();
+  const isDemo = useDemoMode();
 
-  const isTable = location.pathname === '/';
-  const isCatalog = location.pathname === '/catalog';
-  const isImages = location.pathname === '/images';
-  const isProfile = location.pathname === '/profile';
+  // In demo mode, paths are prefixed with /demo
+  const pathname = isDemo ? location.pathname.replace(/^\/demo/, '') || '/' : location.pathname;
+  const isTable = pathname === '/';
+  const isCatalog = pathname === '/catalog';
+  const isImages = pathname === '/images';
+  const isProfile = pathname === '/profile';
+
+  // Prefix for links — in demo mode all app routes live under /demo
+  const base = isDemo ? '/demo' : '';
+  const p = (path) => `${base}${path}`;
+
+  function handleSignOut() {
+    if (isDemo) {
+      navigate('/');
+    } else {
+      supabase.auth.signOut();
+    }
+  }
   const currentView = searchParams.get('view') || 'all';
 
   useEffect(() => {
@@ -28,7 +60,7 @@ export default function Navigation() {
 
   function handleNav(view) {
     setOpen(false);
-    navigate(view === 'all' ? '/' : `/?view=${view}`);
+    navigate(view === 'all' ? p('/') : `${p('/')}?view=${view}`);
   }
 
   // ── MOBILE: Bottom nav ──
@@ -39,7 +71,7 @@ export default function Navigation() {
         <nav className="bg-white border-b border-gray-100 px-4 py-2.5 flex items-center justify-between sticky top-0 z-40">
           <span className="text-base font-bold text-indigo-600">Produlog</span>
           <button
-            onClick={() => supabase.auth.signOut()}
+            onClick={handleSignOut}
             className="text-gray-400 hover:text-red-500 p-1 transition-colors"
             title="Sign out"
           >
@@ -55,7 +87,7 @@ export default function Navigation() {
         <nav className="fixed bottom-0 left-0 right-0 z-50 border-t border-gray-200 bg-white pb-[env(safe-area-inset-bottom)]">
           <div className="flex justify-around h-14">
             <button
-              onClick={() => navigate('/')}
+              onClick={() => navigate(p('/'))}
               className={`flex flex-col items-center justify-center gap-0.5 flex-1 min-h-[48px] transition-colors ${
                 isTable ? 'text-indigo-600' : 'text-gray-400'
               }`}
@@ -63,10 +95,10 @@ export default function Navigation() {
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
                 <path d="M3 10h18M3 14h18M3 18h18M3 6h18" />
               </svg>
-              <span className="text-[10px] font-medium">Tables</span>
+              <span className="text-[10px] font-medium">{t('navTables')}</span>
             </button>
             <button
-              onClick={() => navigate('/catalog')}
+              onClick={() => navigate(p('/catalog'))}
               className={`flex flex-col items-center justify-center gap-0.5 flex-1 min-h-[48px] transition-colors ${
                 isCatalog ? 'text-indigo-600' : 'text-gray-400'
               }`}
@@ -75,10 +107,10 @@ export default function Navigation() {
                 <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" />
                 <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" />
               </svg>
-              <span className="text-[10px] font-medium">Catalog</span>
+              <span className="text-[10px] font-medium">{t('navCatalog')}</span>
             </button>
             <button
-              onClick={() => navigate('/images')}
+              onClick={() => navigate(p('/images'))}
               className={`flex flex-col items-center justify-center gap-0.5 flex-1 min-h-[48px] transition-colors ${
                 isImages ? 'text-indigo-600' : 'text-gray-400'
               }`}
@@ -88,10 +120,10 @@ export default function Navigation() {
                 <circle cx="8.5" cy="8.5" r="1.5" />
                 <polyline points="21 15 16 10 5 21" />
               </svg>
-              <span className="text-[10px] font-medium">Images</span>
+              <span className="text-[10px] font-medium">{t('navImages')}</span>
             </button>
             <button
-              onClick={() => navigate('/profile')}
+              onClick={() => navigate(p('/profile'))}
               className={`flex flex-col items-center justify-center gap-0.5 flex-1 min-h-[48px] transition-colors ${
                 isProfile ? 'text-indigo-600' : 'text-gray-400'
               }`}
@@ -100,7 +132,7 @@ export default function Navigation() {
                 <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
                 <circle cx="12" cy="7" r="4" />
               </svg>
-              <span className="text-[10px] font-medium">Profile</span>
+              <span className="text-[10px] font-medium">{t('navProfile')}</span>
             </button>
           </div>
         </nav>
@@ -115,8 +147,8 @@ export default function Navigation() {
     }`;
 
   const viewLabel = isTable && currentView !== 'all'
-    ? currentView === 'products' ? 'Products' : 'Categories'
-    : 'Tables';
+    ? currentView === 'products' ? t('navProductTable') : t('navCategoryTable')
+    : t('navTables');
 
   return (
     <nav className="bg-white border-b border-gray-200 px-6 py-3 flex items-center gap-2 sticky top-0 z-40">
@@ -136,9 +168,9 @@ export default function Navigation() {
         {open && (
           <div className="absolute left-0 top-full mt-1 bg-white border border-gray-200 rounded-md shadow-lg py-1 min-w-[180px] z-50">
             {[
-              { view: 'all', label: 'All Tables' },
-              { view: 'products', label: 'Product Table' },
-              { view: 'categories', label: 'Category Table' },
+              { view: 'all', label: t('navAllTables') },
+              { view: 'products', label: t('navProductTable') },
+              { view: 'categories', label: t('navCategoryTable') },
             ].map(({ view, label }) => (
               <button
                 key={view}
@@ -155,18 +187,19 @@ export default function Navigation() {
         )}
       </div>
 
-      <NavLink to="/catalog" className={({ isActive }) => linkClass(isActive)}>Catalog</NavLink>
-      <NavLink to="/images" className={({ isActive }) => linkClass(isActive)}>Images</NavLink>
+      <button onClick={() => navigate(p('/catalog'))} className={linkClass(isCatalog)}>{t('navCatalog')}</button>
+      <button onClick={() => navigate(p('/images'))} className={linkClass(isImages)}>{t('navImages')}</button>
 
       <div className="ml-auto flex items-center gap-2">
-        <NavLink to="/profile" className={({ isActive }) => linkClass(isActive)} title="Profile">
+        <LangToggle />
+        <button onClick={() => navigate(p('/profile'))} className={linkClass(isProfile)} title={t('navProfile')}>
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
             <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
             <circle cx="12" cy="7" r="4" />
           </svg>
-        </NavLink>
+        </button>
         <button
-          onClick={() => supabase.auth.signOut()}
+          onClick={handleSignOut}
           className="text-xs text-gray-400 hover:text-red-500 px-2 py-1 transition-colors"
           title="Sign out"
         >

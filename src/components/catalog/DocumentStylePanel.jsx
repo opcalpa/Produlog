@@ -10,15 +10,18 @@ export default function DocumentStylePanel({ documentStyles, onDocumentStyleChan
   const set = (key, val) => onDocumentStyleChange({ [key]: val });
 
   const isCards = s.layout === 'cards';
-  const productMin = isCards ? 60 : 20;
-  const productMax = isCards ? 300 : 120;
-  const productVal = s.productImageSize ?? (isCards ? 140 : 40);
+  const isGrid = s.layout === 'grid';
+  const isEditorial = s.layout === 'editorial';
+  const isCardLike = isCards || isGrid;
+  const productMin = isCardLike ? 60 : 20;
+  const productMax = isCardLike ? 300 : 120;
+  const productVal = s.productImageSize ?? (isCardLike ? 140 : 40);
 
   const imagesSection = (
     <div className="flex flex-col gap-1.5">
       <span className="text-xs text-gray-500 font-medium">Images</span>
       <label className="text-xs text-gray-600 flex items-center gap-2">
-        {isCards ? 'Hero' : 'Product'}
+        {isCardLike ? 'Hero' : 'Product'}
         <input
           type="range"
           min={productMin}
@@ -30,7 +33,7 @@ export default function DocumentStylePanel({ documentStyles, onDocumentStyleChan
         <span className="w-8 text-right text-[10px] text-gray-500">{productVal}px</span>
       </label>
       <label className="text-xs text-gray-600 flex items-center gap-2">
-        {isCards ? 'Column' : 'Category'}
+        {isCardLike ? 'Column' : 'Category'}
         <input
           type="range"
           min={16}
@@ -40,6 +43,19 @@ export default function DocumentStylePanel({ documentStyles, onDocumentStyleChan
           className="flex-1 accent-indigo-500"
         />
         <span className="w-8 text-right text-[10px] text-gray-500">{s.categoryImageSize ?? 32}px</span>
+      </label>
+      <label className="text-xs text-gray-600 flex items-center gap-2">
+        Bg
+        <input
+          type="color"
+          value={s.productImageBg || '#f3f4f6'}
+          onChange={(e) => set('productImageBg', e.target.value)}
+          className="w-6 h-6 rounded border border-gray-300 cursor-pointer p-0.5"
+        />
+        <span className="text-[10px] text-gray-400 flex-1">{s.productImageBg || '#f3f4f6'}</span>
+        {s.productImageBg && s.productImageBg !== '#f3f4f6' && (
+          <button onClick={() => set('productImageBg', '')} className="text-[10px] text-gray-400 hover:text-gray-600">reset</button>
+        )}
       </label>
     </div>
   );
@@ -54,7 +70,7 @@ export default function DocumentStylePanel({ documentStyles, onDocumentStyleChan
             <button
               onClick={() => set('layout', 'table')}
               className={`flex-1 text-xs px-2 py-1 rounded border ${
-                !isCards
+                !isCards && !isGrid && !isEditorial
                   ? 'bg-indigo-500 text-white border-indigo-500'
                   : 'bg-white text-gray-600 border-gray-300 hover:border-gray-400'
               }`}
@@ -69,12 +85,32 @@ export default function DocumentStylePanel({ documentStyles, onDocumentStyleChan
                   : 'bg-white text-gray-600 border-gray-300 hover:border-gray-400'
               }`}
             >
-              Product Cards
+              Cards
+            </button>
+            <button
+              onClick={() => set('layout', 'grid')}
+              className={`flex-1 text-xs px-2 py-1 rounded border ${
+                isGrid
+                  ? 'bg-indigo-500 text-white border-indigo-500'
+                  : 'bg-white text-gray-600 border-gray-300 hover:border-gray-400'
+              }`}
+            >
+              Lookbook
+            </button>
+            <button
+              onClick={() => set('layout', 'editorial')}
+              className={`flex-1 text-xs px-2 py-1 rounded border ${
+                isEditorial
+                  ? 'bg-indigo-500 text-white border-indigo-500'
+                  : 'bg-white text-gray-600 border-gray-300 hover:border-gray-400'
+              }`}
+            >
+              Editorial
             </button>
           </div>
-          {isCards && (
+          {isCardLike && (
             <label className="text-xs text-gray-600 flex items-center gap-2">
-              Cards per row
+              {isGrid ? 'Items' : 'Cards'} per row
               <select
                 value={s.cardsPerRow ?? 3}
                 onChange={(e) => set('cardsPerRow', Number(e.target.value))}
@@ -88,8 +124,8 @@ export default function DocumentStylePanel({ documentStyles, onDocumentStyleChan
           )}
         </div>
 
-        {/* Images — shown here (near Layout) in cards mode */}
-        {isCards && imagesSection}
+        {/* Images — shown here (near Layout) in cards/grid/editorial mode */}
+        {(isCardLike || isEditorial) && imagesSection}
 
         {/* Page margin */}
         <div className="flex flex-col gap-1.5">
@@ -226,7 +262,7 @@ export default function DocumentStylePanel({ documentStyles, onDocumentStyleChan
           </div>
         </div>
         {/* Images — shown here (at bottom) in table mode */}
-        {!isCards && imagesSection}
+        {!isCardLike && !isEditorial && imagesSection}
       </div>
     </div>
   );

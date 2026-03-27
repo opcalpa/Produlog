@@ -92,9 +92,9 @@ const useTableStore = create((set, get) => ({
     persist(get);
   },
 
-  addTypedColumn(name, type, imageType) {
+  addTypedColumn(name, type, imageType, imageRole) {
     const { headers, rows } = get();
-    const newHeader = { id: genId(), name, type, ...(imageType ? { imageType } : {}) };
+    const newHeader = { id: genId(), name, type, ...(imageType ? { imageType } : {}), ...(imageRole ? { imageRole } : {}) };
     const nextHeaders = [...headers, newHeader];
     const nextRows = rows.map((r) => ({ ...r, cells: [...r.cells, ''] }));
     set({ headers: nextHeaders, rows: nextRows });

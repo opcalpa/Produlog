@@ -1,62 +1,252 @@
-import { useState, useRef, useEffect } from 'react';
+import { useState, useRef, useEffect, useMemo } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import useCatalogPageStore from '../../store/useCatalogPageStore';
 import useProfileStore from '../../store/useProfileStore';
 import { socialIcons } from '../icons/SocialIcons';
 import ToggleSwitch from './ToggleSwitch';
+import { useT } from '../../i18n/useI18n';
 
-function InlineField({ value, field, placeholder }) {
+function EditPopover({ label, value, field, onClose }) {
   const setField = useProfileStore((s) => s.setField);
-  const [editing, setEditing] = useState(false);
-  const [draft, setDraft] = useState(value);
+  const [draft, setDraft] = useState(value || '');
   const inputRef = useRef(null);
+  const popoverRef = useRef(null);
 
   useEffect(() => {
-    if (editing) {
-      setDraft(value);
-      setTimeout(() => inputRef.current?.focus(), 0);
-    }
-  }, [editing, value]);
+    setTimeout(() => inputRef.current?.focus(), 0);
+  }, []);
 
-  if (!editing) {
-    return value ? (
-      <span
-        className="text-gray-500 cursor-pointer hover:text-indigo-600 hover:underline truncate max-w-[110px] inline-block align-bottom"
-        onClick={(e) => { e.preventDefault(); e.stopPropagation(); setEditing(true); }}
-        title={`${value} — klicka för att redigera`}
-      >
-        {value}
-      </span>
-    ) : (
-      <button
-        className="text-gray-400 italic hover:text-indigo-500 text-xs"
-        onClick={(e) => { e.preventDefault(); e.stopPropagation(); setEditing(true); }}
-      >
-        {placeholder || 'Ange...'}
-      </button>
-    );
-  }
+  // Close on click outside
+  useEffect(() => {
+    function handleClick(e) {
+      if (popoverRef.current && !popoverRef.current.contains(e.target)) {
+        onClose();
+      }
+    }
+    document.addEventListener('mousedown', handleClick);
+    return () => document.removeEventListener('mousedown', handleClick);
+  }, [onClose]);
 
   function save() {
     setField(field, draft.trim());
-    setEditing(false);
+    onClose();
   }
 
   return (
-    <input
-      ref={inputRef}
-      type="text"
-      value={draft}
-      onChange={(e) => setDraft(e.target.value)}
-      onBlur={save}
-      onKeyDown={(e) => {
-        if (e.key === 'Enter') save();
-        if (e.key === 'Escape') { setDraft(value); setEditing(false); }
-      }}
+    <div
+      ref={popoverRef}
+      className="absolute left-0 top-full mt-1 z-50 bg-white rounded-xl shadow-lg border border-gray-200 p-3 w-56"
       onClick={(e) => e.stopPropagation()}
-      className="text-xs border border-indigo-300 rounded px-1.5 py-0.5 w-full max-w-[120px] outline-none focus:ring-1 focus:ring-indigo-400"
-      placeholder={placeholder}
-    />
+    >
+      <div className="text-xs font-medium text-gray-700 mb-1.5">{label}</div>
+      <input
+        ref={inputRef}
+        type="text"
+        value={draft}
+        onChange={(e) => setDraft(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter') save();
+          if (e.key === 'Escape') onClose();
+        }}
+        className="text-xs border border-gray-200 rounded-lg px-2 py-1.5 w-full outline-none focus:ring-1 focus:ring-indigo-400 focus:border-indigo-300"
+        placeholder="Enter value..."
+      />
+      <div className="flex justify-end gap-1.5 mt-2">
+        <button
+          onClick={onClose}
+          className="text-xs px-2.5 py-1 rounded-lg text-gray-500 hover:bg-gray-100 transition-colors"
+        >
+          Cancel
+        </button>
+        <button
+          onClick={save}
+          className="text-xs px-2.5 py-1 rounded-lg bg-indigo-500 text-white hover:bg-indigo-600 transition-colors"
+        >
+          Save
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function AddressEditPopover({ onClose }) {
+  const setField = useProfileStore((s) => s.setField);
+  const companyAddress = useProfileStore((s) => s.companyAddress);
+  const addressLine2 = useProfileStore((s) => s.addressLine2);
+  const postalCode = useProfileStore((s) => s.postalCode);
+  const city = useProfileStore((s) => s.city);
+  const country = useProfileStore((s) => s.country);
+
+  const [form, setForm] = useState({
+    companyAddress: companyAddress || '',
+    addressLine2: addressLine2 || '',
+    postalCode: postalCode || '',
+    city: city || '',
+    country: country || '',
+  });
+  const popoverRef = useRef(null);
+
+  useEffect(() => {
+    function handleClick(e) {
+      if (popoverRef.current && !popoverRef.current.contains(e.target)) onClose();
+    }
+    document.addEventListener('mousedown', handleClick);
+    return () => document.removeEventListener('mousedown', handleClick);
+  }, [onClose]);
+
+  function save() {
+    setField('companyAddress', form.companyAddress.trim());
+    setField('addressLine2', form.addressLine2.trim());
+    setField('postalCode', form.postalCode.trim());
+    setField('city', form.city.trim());
+    setField('country', form.country.trim());
+    onClose();
+  }
+
+  const inputCls = 'text-xs border border-gray-200 rounded-lg px-2 py-1.5 w-full outline-none focus:ring-1 focus:ring-indigo-400 focus:border-indigo-300';
+
+  return (
+    <div
+      ref={popoverRef}
+      className="absolute left-0 top-full mt-1 z-50 bg-white rounded-xl shadow-lg border border-gray-200 p-3 w-64"
+      onClick={(e) => e.stopPropagation()}
+    >
+      <div className="text-xs font-medium text-gray-700 mb-2">Company Address</div>
+      <div className="space-y-1.5">
+        <input
+          type="text"
+          value={form.companyAddress}
+          onChange={(e) => setForm({ ...form, companyAddress: e.target.value })}
+          className={inputCls}
+          placeholder="Gatuadress"
+          autoFocus
+        />
+        <input
+          type="text"
+          value={form.addressLine2}
+          onChange={(e) => setForm({ ...form, addressLine2: e.target.value })}
+          className={inputCls}
+          placeholder="Gatuadress rad 2 (valfritt)"
+        />
+        <div className="flex gap-1.5">
+          <input
+            type="text"
+            value={form.postalCode}
+            onChange={(e) => setForm({ ...form, postalCode: e.target.value })}
+            className={`${inputCls} w-24`}
+            placeholder="Postnr"
+          />
+          <input
+            type="text"
+            value={form.city}
+            onChange={(e) => setForm({ ...form, city: e.target.value })}
+            className={`${inputCls} flex-1`}
+            placeholder="Stad"
+          />
+        </div>
+        <input
+          type="text"
+          value={form.country}
+          onChange={(e) => setForm({ ...form, country: e.target.value })}
+          className={inputCls}
+          placeholder="Land"
+        />
+      </div>
+      <div className="flex justify-end gap-1.5 mt-2">
+        <button onClick={onClose} className="text-xs px-2.5 py-1 rounded-lg text-gray-500 hover:bg-gray-100 transition-colors">
+          Cancel
+        </button>
+        <button onClick={save} className="text-xs px-2.5 py-1 rounded-lg bg-indigo-500 text-white hover:bg-indigo-600 transition-colors">
+          Save
+        </button>
+      </div>
+    </div>
+  );
+}
+
+// Format the full address from profile fields for display on the page
+function formatAddress(profile) {
+  const lines = [];
+  if (profile.companyAddress) lines.push(profile.companyAddress);
+  if (profile.addressLine2) lines.push(profile.addressLine2);
+  const cityLine = [profile.postalCode, profile.city].filter(Boolean).join(' ');
+  if (cityLine) lines.push(cityLine);
+  if (profile.country) lines.push(profile.country);
+  return lines.join('\n');
+}
+
+function CheckboxRow({ source, label, fontSize, fontWeight, y, icon, profileFields, elementBySource, updateElement, addElement }) {
+  const [popoverOpen, setPopoverOpen] = useState(false);
+  const Icon = icon ? socialIcons[icon] : null;
+  const isAddress = source === 'companyAddress';
+  const value = isAddress ? formatAddress(profileFields) : profileFields[source];
+  const hasValue = isAddress
+    ? Boolean(profileFields.companyAddress || profileFields.postalCode || profileFields.city)
+    : Boolean(value);
+  const el = elementBySource[source];
+  const isVisible = el ? !el.hidden : false;
+
+  return (
+    <div key={source} className="relative flex items-center gap-2 text-xs text-gray-500">
+      <input
+        type="checkbox"
+        checked={!!isVisible}
+        disabled={!hasValue}
+        onChange={(e) => {
+          const store = useCatalogPageStore.getState();
+          store.snapshot();
+          const currentEl = store.specialPages.page_front?.elements.find((x) => x._source === source);
+          const content = isAddress ? formatAddress(profileFields) : value;
+          if (e.target.checked) {
+            if (currentEl) {
+              store.updateElement('page_front', currentEl.id, { hidden: false, content });
+            } else {
+              store.addElement('page_front', {
+                type: 'text',
+                _source: source,
+                content,
+                x: 24,
+                y,
+                width: 746,
+                height: isAddress ? Math.round(fontSize * 1.8 * 3) : Math.round(fontSize * 1.8),
+                fontFamily: 'Georgia',
+                fontSize,
+                fontWeight,
+                fontStyle: 'normal',
+                textAlign: 'center',
+                color: '#1e293b',
+              });
+            }
+          } else {
+            if (currentEl) store.updateElement('page_front', currentEl.id, { hidden: true });
+          }
+        }}
+        className="rounded"
+      />
+      {Icon && <Icon className="w-3.5 h-3.5 text-gray-400" />}
+      <span
+        className="cursor-pointer hover:text-indigo-600 hover:underline select-none"
+        onClick={(e) => { e.preventDefault(); e.stopPropagation(); setPopoverOpen(true); }}
+        title={hasValue ? 'Klicka för att redigera' : 'Klicka för att ange värde'}
+      >
+        {label}
+      </span>
+      {hasValue && (
+        <span className="w-1.5 h-1.5 rounded-full bg-indigo-400 shrink-0" title="Har värde" />
+      )}
+      {popoverOpen && (
+        isAddress ? (
+          <AddressEditPopover onClose={() => setPopoverOpen(false)} />
+        ) : (
+          <EditPopover
+            label={label}
+            value={profileFields[source]}
+            field={source}
+            onClose={() => setPopoverOpen(false)}
+          />
+        )
+      )}
+    </div>
   );
 }
 
@@ -81,6 +271,7 @@ const socialQuickAdds = [
 ];
 
 export default function PageListPanel({ onEditPage, tocCategories, onScrollToPage }) {
+  const t = useT();
   const specialPages = useCatalogPageStore((s) => s.specialPages);
   const pageOrder = useCatalogPageStore((s) => s.pageOrder);
   const togglePage = useCatalogPageStore((s) => s.togglePage);
@@ -95,6 +286,10 @@ export default function PageListPanel({ onEditPage, tocCategories, onScrollToPag
   const profileFields = useProfileStore(useShallow((s) => ({
     companyName: s.companyName,
     companyAddress: s.companyAddress,
+    addressLine2: s.addressLine2,
+    postalCode: s.postalCode,
+    city: s.city,
+    country: s.country,
     brandName: s.brandName,
     brandLogo: s.brandLogo,
     websiteUrl: s.websiteUrl,
@@ -110,59 +305,30 @@ export default function PageListPanel({ onEditPage, tocCategories, onScrollToPag
   const updateElement = useCatalogPageStore((s) => s.updateElement);
 
   const frontElements = specialPages.page_front?.elements || [];
-  const elementBySource = {};
-  for (const el of frontElements) {
-    if (el._source) elementBySource[el._source] = el;
-  }
+  const elementBySource = useMemo(() => {
+    const map = {};
+    for (const el of frontElements) {
+      if (el._source) map[el._source] = el;
+    }
+    return map;
+  }, [frontElements]);
 
   function renderTextCheckboxes(items) {
-    return items.map(({ source, label, fontSize, fontWeight, y, icon }) => {
-      const Icon = icon ? socialIcons[icon] : null;
-      const value = profileFields[source];
-      const el = elementBySource[source];
-      const isVisible = el && !el.hidden;
-      return (
-        <label key={source} className="flex items-center gap-2 text-xs text-gray-500">
-          <input
-            type="checkbox"
-            checked={isVisible}
-            disabled={!value}
-            onChange={(e) => {
-              if (e.target.checked) {
-                if (el) {
-                  // Un-hide existing element (preserves all user customizations)
-                  updateElement('page_front', el.id, { hidden: false, content: value });
-                } else {
-                  // First time — create with defaults
-                  addElement('page_front', {
-                    type: 'text',
-                    _source: source,
-                    content: value,
-                    x: 80,
-                    y,
-                    width: 320,
-                    height: Math.round(fontSize * 1.8),
-                    fontFamily: 'Georgia',
-                    fontSize,
-                    fontWeight,
-                    fontStyle: 'normal',
-                    textAlign: 'center',
-                    color: '#1e293b',
-                  });
-                }
-              } else {
-                // Hide instead of delete — preserves position, font, size, etc.
-                if (el) updateElement('page_front', el.id, { hidden: true });
-              }
-            }}
-            className="rounded"
-          />
-          {Icon && <Icon className="w-3.5 h-3.5 text-gray-400" />}
-          {label}
-          <InlineField value={value} field={source} placeholder="Ange..." />
-        </label>
-      );
-    });
+    return items.map(({ source, label, fontSize, fontWeight, y, icon }) => (
+      <CheckboxRow
+        key={source}
+        source={source}
+        label={label}
+        fontSize={fontSize}
+        fontWeight={fontWeight}
+        y={y}
+        icon={icon}
+        profileFields={profileFields}
+        elementBySource={elementBySource}
+        updateElement={updateElement}
+        addElement={addElement}
+      />
+    ));
   }
 
   function handleTocEdit() {
@@ -226,7 +392,7 @@ export default function PageListPanel({ onEditPage, tocCategories, onScrollToPag
       <div className="bg-white rounded-xl border border-gray-100 p-3 mb-3">
         <div className="flex items-center justify-between mb-1">
           <div className="flex items-center gap-2">
-            <span className="text-[13px] font-medium text-gray-800">Front Page</span>
+            <span className="text-[13px] font-medium text-gray-800">{t('frontPage')}</span>
             {specialPages.page_front?.enabled && (
               <button
                 onClick={() => onEditPage('page_front')}
@@ -254,23 +420,25 @@ export default function PageListPanel({ onEditPage, tocCategories, onScrollToPag
               checked={!!elementBySource.brandLogo && !elementBySource.brandLogo.hidden}
               disabled={!profileFields.brandLogo}
               onChange={(e) => {
-                const el = elementBySource.brandLogo;
+                const store = useCatalogPageStore.getState();
+                store.snapshot();
+                const currentEl = store.specialPages.page_front?.elements.find((x) => x._source === 'brandLogo');
                 if (e.target.checked) {
-                  if (el) {
-                    updateElement('page_front', el.id, { hidden: false, src: profileFields.brandLogo });
+                  if (currentEl) {
+                    store.updateElement('page_front', currentEl.id, { hidden: false, src: profileFields.brandLogo });
                   } else {
-                    addElement('page_front', {
+                    store.addElement('page_front', {
                       type: 'image',
                       _source: 'brandLogo',
                       src: profileFields.brandLogo,
-                      x: 160,
+                      x: 317,
                       y: 80,
                       width: 160,
                       height: 100,
                     });
                   }
                 } else {
-                  if (el) updateElement('page_front', el.id, { hidden: true });
+                  if (currentEl) store.updateElement('page_front', currentEl.id, { hidden: true });
                 }
               }}
               className="rounded"
@@ -337,7 +505,7 @@ export default function PageListPanel({ onEditPage, tocCategories, onScrollToPag
       <div className="bg-white rounded-xl border border-gray-100 p-3 mb-3">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <span className="text-[13px] font-medium text-gray-800">Table of Contents</span>
+            <span className="text-[13px] font-medium text-gray-800">{t('tableOfContents')}</span>
             {specialPages.page_toc?.enabled && (
               <button
                 onClick={handleTocEdit}
@@ -376,6 +544,7 @@ export default function PageListPanel({ onEditPage, tocCategories, onScrollToPag
 }
 
 function DraggablePageList({ entries, specialPages, pageOrder, onEditPage, onScrollToPage, removeFreePage }) {
+  const t = useT();
   const [dragIdx, setDragIdx] = useState(null);
   const [dropIdx, setDropIdx] = useState(null);
   const dragStartY = useRef(null);
@@ -457,7 +626,7 @@ function DraggablePageList({ entries, specialPages, pageOrder, onEditPage, onScr
                 </svg>
               </div>
               <span className={`flex-1 truncate select-none ${isData ? 'text-gray-500 font-medium' : ''}`}>
-                {isData ? 'Data Pages' : page?.label}
+                {isData ? t('dataPages') : page?.label}
               </span>
               {!isData && (
                 <div className="flex items-center gap-0.5 opacity-0 group-hover/item:opacity-100 transition-opacity">

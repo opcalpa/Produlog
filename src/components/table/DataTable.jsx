@@ -1,9 +1,10 @@
 import { useState, useMemo, useRef, useEffect } from 'react';
 import useTableStore from '../../store/useTableStore';
-import useImageStore, { FOLDER_TYPES } from '../../store/useImageStore';
+import useImageStore, { FOLDER_TYPES, IMAGE_ROLES } from '../../store/useImageStore';
 import TableHeader from './TableHeader';
 import TableRow from './TableRow';
 import ImagePreviewModal from '../images/ImagePreviewModal';
+import { useT } from '../../i18n/useI18n';
 
 // Collect all folders (flat) that match a given type, or all if no filter
 function collectFoldersByType(folders, filterType) {
@@ -20,12 +21,68 @@ function collectFoldersByType(folders, filterType) {
   return result;
 }
 
-function FolderMenuGrouped({ folders, filterType, onSelect }) {
-  // Show folders matching the filter type first, then "Alla mappar" with the rest
+function FolderMenuGrouped({ folders, filterType, activeFolderIds, onToggle, onAdd }) {
+  const t = useT();
+  const [rolePickFolder, setRolePickFolder] = useState(null);
   const matching = collectFoldersByType(folders, filterType);
   const allFlat = collectFoldersByType(folders, null);
   const nonMatching = allFlat.filter((f) => !matching.some((m) => m.id === f.id));
   const typeLabel = filterType ? FOLDER_TYPES[filterType]?.label : null;
+
+  // Show role picker sub-menu when adding a folder
+  if (rolePickFolder) {
+    return (
+      <div className="py-1">
+        <button
+          onClick={() => setRolePickFolder(null)}
+          className="w-full text-left px-3 py-1.5 text-xs text-gray-500 hover:bg-gray-50 flex items-center gap-1.5"
+        >
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M15 18l-6-6 6-6" /></svg>
+          {t('back')}
+        </button>
+        <div className="px-3 py-1 text-[9px] font-semibold text-gray-400 uppercase tracking-wider">
+          {rolePickFolder.name} — {t('chooseRole')}
+        </div>
+        <button
+          onClick={() => { onAdd(rolePickFolder, null); setRolePickFolder(null); }}
+          className="w-full text-left px-3 py-1.5 text-sm text-gray-700 hover:bg-gray-50"
+        >
+          {t('allRoles')}
+        </button>
+        {Object.entries(IMAGE_ROLES).filter(([k]) => k !== 'other').map(([key, { label, color }]) => (
+          <button
+            key={key}
+            onClick={() => { onAdd(rolePickFolder, key); setRolePickFolder(null); }}
+            className="w-full text-left px-3 py-1.5 text-sm hover:bg-gray-50 flex items-center gap-2"
+          >
+            <span className={`text-2xs px-1.5 py-0.5 rounded-md font-medium ${color}`}>{label}</span>
+          </button>
+        ))}
+      </div>
+    );
+  }
+
+  function FolderToggleItem({ folder, muted }) {
+    const isActive = activeFolderIds.has(folder.id);
+    return (
+      <button
+        onClick={() => isActive ? onToggle(folder) : setRolePickFolder(folder)}
+        className={`w-full text-left px-3 py-1.5 text-sm hover:bg-gray-50 flex items-center justify-between gap-2 ${muted ? 'text-gray-600' : 'text-gray-700'}`}
+      >
+        <div className="flex items-center gap-2 min-w-0">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" className={`flex-shrink-0 ${isActive ? 'text-indigo-500' : muted ? 'text-gray-300' : 'text-indigo-400'}`}>
+            <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z" fill="currentColor" opacity={isActive ? '0.3' : '0.15'} stroke="currentColor" strokeWidth="1.5" />
+          </svg>
+          <span className="truncate">{folder.name}</span>
+        </div>
+        {isActive && (
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" className="text-indigo-500 flex-shrink-0">
+            <polyline points="20 6 9 17 4 12" />
+          </svg>
+        )}
+      </button>
+    );
+  }
 
   return (
     <>
@@ -33,68 +90,68 @@ function FolderMenuGrouped({ folders, filterType, onSelect }) {
         <div className="px-3 py-0.5 text-[9px] font-semibold text-gray-400 uppercase tracking-wider">{typeLabel}</div>
       )}
       {matching.map((f) => (
-        <button
-          key={f.id}
-          onClick={() => onSelect(f)}
-          className="w-full text-left px-3 py-1.5 text-sm text-gray-700 hover:bg-gray-50 flex items-center gap-2"
-        >
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" className="text-indigo-400 flex-shrink-0">
-            <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z" fill="currentColor" opacity="0.2" stroke="currentColor" strokeWidth="1.5" />
-          </svg>
-          {f.name}
-        </button>
+        <FolderToggleItem key={f.id} folder={f} />
       ))}
       {nonMatching.length > 0 && (
         <>
           <div className="border-t border-gray-100 my-1" />
-          <div className="px-3 py-0.5 text-[9px] font-semibold text-gray-400 uppercase tracking-wider">Alla mappar</div>
+          <div className="px-3 py-0.5 text-[9px] font-semibold text-gray-400 uppercase tracking-wider">{t('allFolders')}</div>
           {nonMatching.map((f) => (
-            <button
-              key={f.id}
-              onClick={() => onSelect(f)}
-              className="w-full text-left px-3 py-1.5 text-sm text-gray-600 hover:bg-gray-50 flex items-center gap-2"
-            >
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" className="text-gray-300 flex-shrink-0">
-                <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z" fill="currentColor" opacity="0.15" stroke="currentColor" strokeWidth="1.5" />
-              </svg>
-              {f.name}
-            </button>
+            <FolderToggleItem key={f.id} folder={f} muted />
           ))}
         </>
       )}
       {matching.length === 0 && nonMatching.length === 0 && (
-        <div className="px-3 py-2 text-xs text-gray-400 italic">Inga mappar i bildbiblioteket</div>
+        <div className="px-3 py-2 text-xs text-gray-400 italic">{t('noData')}</div>
       )}
     </>
   );
 }
 
-function FolderMenuItem({ folder, depth, onSelect }) {
-  return (
-    <>
-      <button
-        onClick={() => onSelect(folder)}
-        className="w-full text-left px-3 py-1.5 text-sm text-gray-700 hover:bg-gray-50 flex items-center gap-2"
-        style={{ paddingLeft: `${depth * 12 + 12}px` }}
-      >
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" className="text-indigo-400 flex-shrink-0">
-          <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z" fill="currentColor" opacity="0.2" stroke="currentColor" strokeWidth="1.5" />
-        </svg>
-        {folder.name}
-      </button>
-      {folder.children.map((child) => (
-        <FolderMenuItem key={child.id} folder={child} depth={depth + 1} onSelect={onSelect} />
-      ))}
-    </>
-  );
-}
 
-export default function DataTable({ editingTitle, searchQuery = '' }) {
-  const { headers, rows, addColumn, addTypedColumn, reorderColumn } = useTableStore();
+export default function DataTable({ searchQuery = '', compact, onImportCsv }) {
+  const t = useT();
+  const { headers, rows, addColumn, addRow, addTypedColumn, removeColumn, reorderColumn } = useTableStore();
   const folders = useImageStore((s) => s.folders);
+
+  // Track which folder IDs are already added as image-library columns
+  const activeFolderIds = useMemo(() => {
+    return new Set(headers.filter((h) => h.type === 'image-library').map((h) => h.imageType));
+  }, [headers]);
   const [showAddMenu, setShowAddMenu] = useState(false);
+  const [editingTitle, setEditingTitle] = useState(false);
+  const [headerMenuOpen, setHeaderMenuOpen] = useState(false);
   const addMenuRef = useRef(null);
+  const headerMenuRef = useRef(null);
   const [previewImage, setPreviewImage] = useState(null);
+  const [columnWidths, setColumnWidths] = useState({});
+  const [pinnedColumn, setPinnedColumn] = useState(0); // default: first data column (Name)
+  const resizingRef = useRef(null);
+  const tableRef = useRef(null);
+
+  // Column resize handlers
+  function handleResizeStart(e, colIndex) {
+    e.preventDefault();
+    e.stopPropagation();
+    const startX = e.clientX;
+    const th = e.target.parentElement;
+    const startWidth = th.getBoundingClientRect().width;
+    resizingRef.current = { colIndex, startX, startWidth };
+
+    function onMouseMove(ev) {
+      if (!resizingRef.current) return;
+      const diff = ev.clientX - resizingRef.current.startX;
+      const newWidth = Math.max(50, resizingRef.current.startWidth + diff);
+      setColumnWidths((prev) => ({ ...prev, [resizingRef.current.colIndex]: newWidth }));
+    }
+    function onMouseUp() {
+      resizingRef.current = null;
+      document.removeEventListener('mousemove', onMouseMove);
+      document.removeEventListener('mouseup', onMouseUp);
+    }
+    document.addEventListener('mousemove', onMouseMove);
+    document.addEventListener('mouseup', onMouseUp);
+  }
 
   // Close add menu on outside click
   useEffect(() => {
@@ -107,6 +164,18 @@ export default function DataTable({ editingTitle, searchQuery = '' }) {
     document.addEventListener('mousedown', handleClick);
     return () => document.removeEventListener('mousedown', handleClick);
   }, [showAddMenu]);
+
+  // Close header menu on outside click
+  useEffect(() => {
+    if (!headerMenuOpen) return;
+    function handleClick(e) {
+      if (headerMenuRef.current && !headerMenuRef.current.contains(e.target)) {
+        setHeaderMenuOpen(false);
+      }
+    }
+    document.addEventListener('mousedown', handleClick);
+    return () => document.removeEventListener('mousedown', handleClick);
+  }, [headerMenuOpen]);
 
   // Find SKU column index for image-library lookups
   const skuColumnIndex = useMemo(() => {
@@ -207,37 +276,79 @@ export default function DataTable({ editingTitle, searchQuery = '' }) {
 
   return (
     <div className="overflow-x-auto -mx-3 px-3 md:mx-0 md:px-0">
-      <table className="border-collapse border border-gray-300 w-full">
+      <table className={`border-collapse border border-gray-300 ${compact ? 'table-fixed' : 'w-full'}`} style={compact ? { width: 'max-content', minWidth: '100%' } : undefined}>
         <thead>
           {/* Header row */}
           <tr>
-            <th className="border border-gray-300 bg-gray-100 px-3 py-2 text-sm font-semibold text-gray-700 sticky top-0 left-0 z-30">
-              Actions
+            <th className={`border border-gray-300 bg-gray-100 ${compact ? 'px-1 py-1' : 'px-1 py-1.5'} font-semibold text-gray-700 sticky top-0 z-20`} style={{ width: 40 }} ref={headerMenuRef}>
+              <div className="relative flex items-center justify-center">
+                <button
+                  onClick={() => setHeaderMenuOpen(!headerMenuOpen)}
+                  className={`p-1 rounded transition-colors ${editingTitle ? 'text-indigo-600 bg-indigo-50' : 'text-gray-400 hover:text-gray-600 hover:bg-gray-200'}`}
+                  title={t('editHeaders')}
+                >
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+                    <circle cx="12" cy="5" r="2" />
+                    <circle cx="12" cy="12" r="2" />
+                    <circle cx="12" cy="19" r="2" />
+                  </svg>
+                </button>
+                {headerMenuOpen && (
+                  <div className="absolute left-full top-1/2 -translate-y-1/2 ml-1 bg-white border border-gray-200 rounded-lg shadow-lg py-1 w-48 z-50 text-[13px]">
+                    <button
+                      onClick={() => { setEditingTitle(!editingTitle); setHeaderMenuOpen(false); }}
+                      className="w-full text-left px-3 py-1.5 hover:bg-gray-50 flex items-center gap-2 text-gray-700"
+                    >
+                      {editingTitle ? (
+                        <>
+                          <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor" className="text-green-600"><path d="M13.854 3.646a.5.5 0 0 1 0 .708l-7 7a.5.5 0 0 1-.708 0l-3.5-3.5a.5.5 0 1 1 .708-.708L6.5 10.293l6.646-6.647a.5.5 0 0 1 .708 0z"/></svg>
+                          {t('doneEditingHeaders')}
+                        </>
+                      ) : (
+                        <>
+                          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5"><path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z" /></svg>
+                          {t('editHeaders')}
+                        </>
+                      )}
+                    </button>
+                  </div>
+                )}
+              </div>
             </th>
-            {headers.map((header, i) => (
-              <TableHeader
-                key={header.id}
-                header={header}
-                colIndex={i}
-                editingTitle={editingTitle}
-                sortDirection={sortConfig.colIndex === i ? sortConfig.direction : null}
-                onSort={() => handleSort(i)}
-                isDragOver={dragOverIndex === i}
-                onDragStart={() => handleDragStart(i)}
-                onDragOver={() => handleDragOver(i)}
-                onDrop={() => handleDrop(i)}
-                onDragEnd={handleDragEnd}
-              />
-            ))}
+            {headers.map((header, i) => {
+              const isPinned = pinnedColumn === i;
+              return (
+                <TableHeader
+                  key={header.id}
+                  header={header}
+                  colIndex={i}
+                  editingTitle={editingTitle}
+                  compact={compact}
+                  width={columnWidths[i]}
+                  sortDirection={sortConfig.colIndex === i ? sortConfig.direction : null}
+                  onSort={() => handleSort(i)}
+                  onResizeStart={(e) => handleResizeStart(e, i)}
+                  isPinned={isPinned}
+                  onTogglePin={() => setPinnedColumn(isPinned ? null : i)}
+                  filterValue={columnFilters[i]}
+                  onFilterChange={(v) => handleColumnFilter(i, v)}
+                  isDragOver={dragOverIndex === i}
+                  onDragStart={() => handleDragStart(i)}
+                  onDragOver={() => handleDragOver(i)}
+                  onDrop={() => handleDrop(i)}
+                  onDragEnd={handleDragEnd}
+                  pinStyle={isPinned ? { position: 'sticky', left: 40, zIndex: 30, backgroundColor: '#f3f4f6' } : undefined}
+                />
+              );
+            })}
             <th
-              className="border border-gray-300 bg-gray-50 px-1 py-2 sticky top-0 z-20 relative"
-              rowSpan={2}
+              className="border border-gray-300 bg-gray-50 px-1 py-1.5 sticky top-0 z-20 relative"
               ref={addMenuRef}
             >
               <button
                 onClick={() => setShowAddMenu(!showAddMenu)}
-                className="w-8 h-8 flex items-center justify-center rounded-full bg-indigo-50 hover:bg-indigo-100 text-indigo-600 text-lg font-bold transition-colors"
-                title="Add column"
+                className="w-8 h-8 flex items-center justify-center rounded-full bg-gray-100 hover:bg-gray-200 text-gray-500 text-lg font-bold transition-colors"
+                title={t('addColumn')}
               >
                 +
               </button>
@@ -248,18 +359,24 @@ export default function DataTable({ editingTitle, searchQuery = '' }) {
                     className="w-full text-left px-3 py-2 text-sm text-gray-700 hover:bg-gray-50 flex items-center gap-2"
                   >
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><line x1="12" y1="5" x2="12" y2="19" /><line x1="5" y1="12" x2="19" y2="12" /></svg>
-                    Textkolumn
+                    {t('textColumn')}
                   </button>
                   {folders.length > 0 && (
                     <>
                       <div className="border-t border-gray-100 my-1" />
-                      <div className="px-3 py-1 text-[10px] font-semibold text-gray-400 uppercase tracking-wider">Bildbibliotek</div>
+                      <div className="px-3 py-1 text-[10px] font-semibold text-gray-400 uppercase tracking-wider">{t('imageLibrary')}</div>
                       <FolderMenuGrouped
                         folders={folders}
                         filterType="product"
-                        onSelect={(f) => {
-                          addTypedColumn(f.name, 'image-library', f.id);
-                          setShowAddMenu(false);
+                        activeFolderIds={activeFolderIds}
+                        onToggle={(f) => {
+                          // Remove the column for this folder
+                          const colIndex = headers.findIndex((h) => h.type === 'image-library' && h.imageType === f.id);
+                          if (colIndex !== -1) removeColumn(colIndex);
+                        }}
+                        onAdd={(f, role) => {
+                          const colName = role ? `${f.name} (${IMAGE_ROLES[role]?.label || role})` : f.name;
+                          addTypedColumn(colName, 'image-library', f.id, role);
                         }}
                       />
                     </>
@@ -268,43 +385,74 @@ export default function DataTable({ editingTitle, searchQuery = '' }) {
               )}
             </th>
           </tr>
-          {/* Column filter row */}
-          <tr>
-            <th className="border border-gray-300 bg-gray-50 px-1 py-1 sticky z-20" style={{ top: 37 }} />
-            {headers.map((header, i) => (
-              <th key={header.id} className="border border-gray-300 bg-gray-50 px-1 py-1 sticky z-20" style={{ top: 37 }}>
-                {header.type !== 'image' && (
-                  <input
-                    type="text"
-                    value={columnFilters[i] ?? ''}
-                    onChange={(e) => handleColumnFilter(i, e.target.value)}
-                    placeholder="Filter..."
-                    className="border border-gray-200 rounded px-1.5 py-0.5 text-xs w-full focus:outline-none focus:ring-1 focus:ring-indigo-300"
-                  />
-                )}
-              </th>
-            ))}
-          </tr>
         </thead>
         <tbody>
           {filteredAndSortedRows.map((row) => (
-            <TableRow key={row.id} row={row} headers={headers} skuColumnIndex={skuColumnIndex} onPreviewImage={setPreviewImage} />
+            <TableRow key={row.id} row={row} headers={headers} skuColumnIndex={skuColumnIndex} compact={compact} columnWidths={columnWidths} pinnedColumn={pinnedColumn} onPreviewImage={setPreviewImage} />
           ))}
           {filteredAndSortedRows.length === 0 && (
             <tr>
               <td
                 colSpan={headers.length + 2}
-                className="border border-gray-300 px-3 py-4 text-center text-gray-400 text-sm"
+                className="border border-gray-300 px-3 py-4 text-center"
               >
-                {hasActiveFilters ? 'No rows match your filters' : 'No data'}
+                {hasActiveFilters ? (
+                  <span className="text-gray-400 text-sm">{t('noRowsMatch')}</span>
+                ) : (
+                  <div className="flex flex-col items-center py-8">
+                    <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.2" className="text-gray-300 mb-3" strokeLinecap="round" strokeLinejoin="round">
+                      <path d="M9 3H5a2 2 0 0 0-2 2v4m6-6h10a2 2 0 0 1 2 2v4M9 3v6m0 0H3m6 0h12M3 9v10a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V9m0 0H3" />
+                    </svg>
+                    <h3 className="text-base font-semibold text-gray-700 mb-1">{t('noProductsYet')}</h3>
+                    <p className="text-sm text-gray-400 mb-4 max-w-xs">{t('noProductsDesc')}</p>
+                    <div className="flex items-center gap-2">
+                      {onImportCsv && (
+                        <button
+                          onClick={onImportCsv}
+                          className="px-4 py-2 text-sm bg-gray-800 text-white rounded-lg hover:bg-gray-700 font-medium flex items-center gap-1.5"
+                        >
+                          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                            <polyline points="17 8 12 3 7 8" />
+                            <line x1="12" y1="3" x2="12" y2="15" />
+                          </svg>
+                          {t('importCsv')}
+                        </button>
+                      )}
+                      <button
+                        onClick={addRow}
+                        className="px-4 py-2 text-sm border border-gray-300 rounded-lg hover:bg-gray-50 text-gray-700 font-medium flex items-center gap-1.5"
+                      >
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><line x1="12" y1="5" x2="12" y2="19" /><line x1="5" y1="12" x2="19" y2="12" /></svg>
+                        {t('addFirstRow')}
+                      </button>
+                    </div>
+                  </div>
+                )}
               </td>
             </tr>
           )}
         </tbody>
+        <tfoot>
+          <tr>
+            <td
+              colSpan={headers.length + 2}
+              className="border border-gray-300 bg-gray-50 px-1 py-1"
+            >
+              <button
+                onClick={addRow}
+                className="w-8 h-8 flex items-center justify-center rounded-full bg-gray-100 hover:bg-gray-200 text-gray-500 text-lg font-bold transition-colors mx-auto"
+                title={t('addRow')}
+              >
+                +
+              </button>
+            </td>
+          </tr>
+        </tfoot>
       </table>
       {hasActiveFilters && (
         <div className="mt-1 text-xs text-gray-400">
-          Showing {filteredAndSortedRows.length} of {rows.length} rows
+          {t('showingXofY', filteredAndSortedRows.length, rows.length)}
         </div>
       )}
       {previewImage && (

@@ -1,4 +1,6 @@
-import useImageStore, { FOLDER_TYPES } from '../../store/useImageStore';
+import { useRef, useState } from 'react';
+import useImageStore from '../../store/useImageStore';
+import { useT } from '../../i18n/useI18n';
 
 function collectFoldersByType(folders, type) {
   let result = [];
@@ -9,12 +11,21 @@ function collectFoldersByType(folders, type) {
   return result;
 }
 
+function normalizeToArray(val) {
+  if (Array.isArray(val)) return val;
+  if (val) return [val];
+  return [];
+}
+
 export default function ColumnFilter({
   headers, allHeaders, selectedColumns, onToggle,
   hideColumnHeaders, onHideColumnHeadersChange,
+  hiddenColumnTitles = [], onHiddenColumnTitlesChange,
   productImageType, onProductImageTypeChange,
   categoryImageType, onCategoryImageTypeChange,
+  imageColumnPosition, onImageColumnPositionChange,
 }) {
+  const t = useT();
   const folders = useImageStore((s) => s.folders);
   const realHeaders = allHeaders || headers;
   const displayItems = headers.map((h) => {
@@ -34,99 +45,207 @@ export default function ColumnFilter({
     }
   }
 
-  // Get image folders by type
+  // Drag state
+  const dragFrom = useRef(null);
+  const [dragOverIdx, setDragOverIdx] = useState(null);
+
+  // Image folders
   const productFolders = collectFoldersByType(folders, 'product');
   const categoryFolders = collectFoldersByType(folders, 'category');
+  const productArr = normalizeToArray(productImageType);
+  const categoryArr = normalizeToArray(categoryImageType);
+  const hasActiveImages = productArr.length > 0 || categoryArr.length > 0;
 
-  const NONE = '__none__';
+  function toggleProductFolder(folderId) {
+    const next = productArr.includes(folderId)
+      ? productArr.filter((id) => id !== folderId)
+      : [...productArr, folderId];
+    onProductImageTypeChange(next);
+  }
+
+  function toggleCategoryFolder(folderId) {
+    const next = categoryArr.includes(folderId)
+      ? categoryArr.filter((id) => id !== folderId)
+      : [...categoryArr, folderId];
+    onCategoryImageTypeChange(next);
+  }
+
+  // Build unified selected items list: data columns + image pseudo-column
+  const selectedDataItems = selectedColumns
+    .map((idx) => displayItems.find((d) => d.index === idx))
+    .filter(Boolean)
+    .map((d) => ({ ...d, _type: 'data' }));
+
+  const imgPos = hasActiveImages ? Math.min(typeof imageColumnPosition === 'number' ? imageColumnPosition : 0, selectedDataItems.length) : -1;
+
+  let unifiedSelected = [...selectedDataItems];
+  if (hasActiveImages) {
+    unifiedSelected.splice(imgPos, 0, { _type: 'image', _key: '_img' });
+  }
+
+  const unselectedItems = displayItems.filter(({ index }) => !selectedColumns.includes(index));
+
+  // Handle unified drag-and-drop
+  function handleDrop(toIdx) {
+    const fromIdx = dragFrom.current;
+    if (fromIdx === null || fromIdx === toIdx) return;
+
+    const items = [...unifiedSelected];
+    const [moved] = items.splice(fromIdx, 1);
+    items.splice(toIdx, 0, moved);
+
+    // Extract new data column order and image position
+    const newDataOrder = [];
+    let newImgPos = 0;
+    items.forEach((item, i) => {
+      if (item._type === 'image') {
+        newImgPos = newDataOrder.length; // position among data items
+      } else {
+        newDataOrder.push(item.index);
+      }
+    });
+
+    onToggle(newDataOrder);
+    if (hasActiveImages) onImageColumnPositionChange?.(newImgPos);
+    dragFrom.current = null;
+    setDragOverIdx(null);
+  }
 
   return (
     <div>
-      {/* Data columns */}
       <label className="flex items-center gap-2 text-xs text-gray-600 mb-1">
         <input type="checkbox" checked={allSelected} onChange={toggleAll} className="rounded" />
         Select All
       </label>
-      {displayItems.map(({ header, index }) => (
-        <label key={header.id} className="flex items-center gap-2 text-xs text-gray-600 mb-1">
+
+      {/* Unified selected list (data + images, draggable) */}
+      {unifiedSelected.map((item, listIdx) => {
+        const isDragOver = dragOverIdx === listIdx;
+
+        if (item._type === 'image') {
+          return (
+            <div
+              key="_img_col"
+              className={`flex items-center gap-1.5 text-xs text-indigo-600 font-medium mb-1 py-0.5 rounded transition-all ${isDragOver ? 'border-l-2 border-indigo-400 pl-0.5' : 'border-l-2 border-transparent pl-0.5'}`}
+              draggable
+              onDragStart={() => { dragFrom.current = listIdx; }}
+              onDragOver={(e) => { e.preventDefault(); setDragOverIdx(listIdx); }}
+              onDrop={() => handleDrop(listIdx)}
+              onDragEnd={() => { dragFrom.current = null; setDragOverIdx(null); }}
+            >
+              <span className="cursor-grab text-indigo-300 hover:text-indigo-500 select-none text-[10px] leading-none">⠿</span>
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" className="flex-shrink-0">
+                <rect x="3" y="3" width="18" height="18" rx="2" />
+                <circle cx="8.5" cy="8.5" r="1.5" />
+                <polyline points="21 15 16 10 5 21" />
+              </svg>
+              <span>Images</span>
+            </div>
+          );
+        }
+
+        const { header, index } = item;
+        const isSelected = true; // all items here are selected
+        const titleHidden = hiddenColumnTitles.includes(index);
+
+        return (
+          <div
+            key={header.id}
+            className={`flex items-center gap-1 text-xs text-gray-600 mb-1 rounded transition-all ${isDragOver ? 'border-l-2 border-indigo-400 pl-0.5' : 'border-l-2 border-transparent pl-0.5'}`}
+            draggable
+            onDragStart={() => { dragFrom.current = listIdx; }}
+            onDragOver={(e) => { e.preventDefault(); setDragOverIdx(listIdx); }}
+            onDrop={() => handleDrop(listIdx)}
+            onDragEnd={() => { dragFrom.current = null; setDragOverIdx(null); }}
+          >
+            <span className="cursor-grab text-gray-300 hover:text-gray-500 select-none text-[10px] leading-none" title="Drag to reorder">⠿</span>
+            <input
+              type="checkbox"
+              checked={isSelected}
+              onChange={() => onToggle(selectedColumns.filter((c) => c !== index))}
+              className="rounded"
+            />
+            <span className="flex-1">{header.name}</span>
+            <button
+              onClick={() => {
+                const next = titleHidden
+                  ? hiddenColumnTitles.filter((i) => i !== index)
+                  : [...hiddenColumnTitles, index];
+                onHiddenColumnTitlesChange?.(next);
+              }}
+              className={`p-0.5 rounded transition-colors ${titleHidden ? 'text-indigo-500' : 'text-gray-300 hover:text-gray-500'}`}
+              title={titleHidden ? 'Show title' : 'Hide title'}
+            >
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                {titleHidden ? (
+                  <><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94" /><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19" /><line x1="1" y1="1" x2="23" y2="23" /></>
+                ) : (
+                  <><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" /><circle cx="12" cy="12" r="3" /></>
+                )}
+              </svg>
+            </button>
+          </div>
+        );
+      })}
+
+      {/* Unselected data columns */}
+      {unselectedItems.map(({ header, index }) => (
+        <div key={header.id} className="flex items-center gap-1 text-xs text-gray-600 mb-1 border-l-2 border-transparent pl-0.5">
+          <div className="w-[10px]" /> {/* spacer matching drag handle */}
           <input
             type="checkbox"
-            checked={selectedColumns.includes(index)}
-            onChange={() => {
-              onToggle(
-                selectedColumns.includes(index)
-                  ? selectedColumns.filter((c) => c !== index)
-                  : [...selectedColumns, index].sort((a, b) => a - b)
-              );
-            }}
+            checked={false}
+            onChange={() => onToggle([...selectedColumns, index])}
             className="rounded"
           />
-          {header.name}
-        </label>
+          <span className="flex-1">{header.name}</span>
+        </div>
       ))}
 
-      {/* Image columns */}
+      {/* Image folder selection */}
       {(productFolders.length > 0 || categoryFolders.length > 0) && (
         <>
           <div className="mt-3 mb-2 pt-2 border-t border-gray-100">
             <span className="text-2xs uppercase tracking-wider text-gray-400 font-semibold">Images</span>
           </div>
 
-          {/* Product images */}
           {productFolders.length > 0 && (
-            <div className="flex items-center gap-2 mb-1.5">
-              <span className="text-2xs px-1.5 py-0.5 rounded-md font-medium bg-blue-100 text-blue-700">📷</span>
-              <span className="text-xs text-gray-600 flex-1">Product Images</span>
-              {productFolders.length === 1 ? (
-                <label className="flex items-center">
+            <div className="mb-2">
+              <div className="flex items-center gap-2 mb-1">
+                <span className="text-2xs px-1.5 py-0.5 rounded-md font-medium bg-blue-100 text-blue-700">📷</span>
+                <span className="text-xs text-gray-600 flex-1">Product Images</span>
+              </div>
+              {productFolders.map((f) => (
+                <label key={f.id} className="flex items-center gap-2 text-xs text-gray-600 mb-0.5 ml-5 cursor-pointer">
                   <input
                     type="checkbox"
-                    checked={productImageType === productFolders[0].id}
-                    onChange={(e) => onProductImageTypeChange(e.target.checked ? productFolders[0].id : null)}
+                    checked={productArr.includes(f.id)}
+                    onChange={() => toggleProductFolder(f.id)}
                     className="rounded"
                   />
+                  {f.name}
                 </label>
-              ) : (
-                <select
-                  value={productImageType || NONE}
-                  onChange={(e) => onProductImageTypeChange(e.target.value === NONE ? null : e.target.value)}
-                  className="text-xs border border-gray-200 rounded-lg px-2 py-1 outline-none focus:border-indigo-300"
-                >
-                  <option value={NONE}>Off</option>
-                  {productFolders.map((f) => (
-                    <option key={f.id} value={f.id}>{f.name}</option>
-                  ))}
-                </select>
-              )}
+              ))}
             </div>
           )}
 
-          {/* Category images */}
           {categoryFolders.length > 0 && (
-            <div className="flex items-center gap-2 mb-1.5">
-              <span className="text-2xs px-1.5 py-0.5 rounded-md font-medium bg-amber-100 text-amber-700">📷</span>
-              <span className="text-xs text-gray-600 flex-1">Category Images</span>
-              {categoryFolders.length === 1 ? (
-                <label className="flex items-center">
+            <div className="mb-2">
+              <div className="flex items-center gap-2 mb-1">
+                <span className="text-2xs px-1.5 py-0.5 rounded-md font-medium bg-amber-100 text-amber-700">📷</span>
+                <span className="text-xs text-gray-600 flex-1">Category Images</span>
+              </div>
+              {categoryFolders.map((f) => (
+                <label key={f.id} className="flex items-center gap-2 text-xs text-gray-600 mb-0.5 ml-5 cursor-pointer">
                   <input
                     type="checkbox"
-                    checked={categoryImageType === categoryFolders[0].id}
-                    onChange={(e) => onCategoryImageTypeChange(e.target.checked ? categoryFolders[0].id : null)}
+                    checked={categoryArr.includes(f.id)}
+                    onChange={() => toggleCategoryFolder(f.id)}
                     className="rounded"
                   />
+                  {f.name}
                 </label>
-              ) : (
-                <select
-                  value={categoryImageType || NONE}
-                  onChange={(e) => onCategoryImageTypeChange(e.target.value === NONE ? null : e.target.value)}
-                  className="text-xs border border-gray-200 rounded-lg px-2 py-1 outline-none focus:border-indigo-300"
-                >
-                  <option value={NONE}>Off</option>
-                  {categoryFolders.map((f) => (
-                    <option key={f.id} value={f.id}>{f.name}</option>
-                  ))}
-                </select>
-              )}
+              ))}
             </div>
           )}
         </>

@@ -2,12 +2,19 @@ import { useState, useRef } from 'react';
 import useImageStore, { FOLDER_TYPES } from '../../store/useImageStore';
 import useTableStore from '../../store/useTableStore';
 import { analyzeImage, extractProductData } from '../../utils/imageAnalyzer';
-import TagBadge, { SkuBadge, CategoryBadge } from './TagBadge';
+import RoleSelect from './RoleSelect';
+import { hasAiKey } from '../../utils/aiImageAnalyzer';
+import TagBadge, { SkuBadge, CategoryBadge, RoleBadge } from './TagBadge';
 import FolderContextMenu from './FolderContextMenu';
+import ImageContextMenu from './ImageContextMenu';
 import TypeAssignmentWizard from './TypeAssignmentWizard';
+import AiAnalysisDialog from './AiAnalysisDialog';
+import { useT } from '../../i18n/useI18n';
 
 function FolderCard({ folder, onClick, onContextMenu }) {
+  const t = useT();
   const imageCount = countImages(folder);
+  const taggedCount = countProductTagged(folder);
   return (
     <button
       onClick={() => onClick(folder.id)}
@@ -23,11 +30,14 @@ function FolderCard({ folder, onClick, onContextMenu }) {
       <span className="text-[13px] font-medium text-gray-800 text-center truncate w-full">{folder.name}</span>
       <div className="flex flex-col items-center gap-1">
         <span className="text-xs text-gray-400">
-          {folder.children.length > 0 && `${folder.children.length} mappar`}
+          {folder.children.length > 0 && t('foldersCount', folder.children.length)}
           {folder.children.length > 0 && imageCount > 0 && ' · '}
-          {imageCount > 0 && `${imageCount} bilder`}
-          {folder.children.length === 0 && imageCount === 0 && 'Tom'}
+          {imageCount > 0 && t('imagesCount', imageCount)}
+          {folder.children.length === 0 && imageCount === 0 && t('empty')}
         </span>
+        {taggedCount > 0 && (
+          <span className="text-2xs text-indigo-500 font-medium">{t('products', taggedCount)}</span>
+        )}
         {folder.types?.length > 0 && (
           <div className="flex flex-wrap gap-0.5 justify-center">
             {folder.types.map((t) => {
@@ -49,12 +59,63 @@ function countImages(folder) {
   return count;
 }
 
-function ImageCard({ image, onPreview, onRemove }) {
+function countProductTagged(folder) {
+  const skus = new Set();
+  function collect(f) {
+    for (const img of f.images) {
+      if (img.tags?.productSku) skus.add(img.tags.productSku);
+    }
+    for (const child of f.children) collect(child);
+  }
+  collect(folder);
+  return skus.size;
+}
+
+function ImageCard({ image, folderId, onPreview, onRemove, onContextMenu, isSelecting, isSelected, onToggleSelect }) {
+  const t = useT();
+  const [editing, setEditing] = useState(false);
+  const [editName, setEditName] = useState(image.name);
+  const renameImage = useImageStore((s) => s.renameImage);
+  const inputRef = useRef(null);
   const tags = image.tags || {};
+
+  function handleStartRename(e) {
+    e.stopPropagation();
+    setEditName(image.name);
+    setEditing(true);
+    setTimeout(() => {
+      if (inputRef.current) {
+        inputRef.current.focus();
+        // Select filename without extension
+        const dotIndex = image.name.lastIndexOf('.');
+        inputRef.current.setSelectionRange(0, dotIndex > 0 ? dotIndex : image.name.length);
+      }
+    }, 0);
+  }
+
+  function handleConfirmRename() {
+    const trimmed = editName.trim();
+    if (trimmed && trimmed !== image.name) {
+      renameImage(folderId, image.id, trimmed);
+    }
+    setEditing(false);
+  }
+
+  function handleKeyDown(e) {
+    if (e.key === 'Enter') handleConfirmRename();
+    if (e.key === 'Escape') setEditing(false);
+  }
+
   return (
-    <div className="group relative rounded-lg border border-gray-200 overflow-hidden hover:border-indigo-300 transition-colors">
+    <div
+      className={`group relative rounded-lg border overflow-hidden transition-colors ${isSelected ? 'border-indigo-500 ring-2 ring-indigo-300' : 'border-gray-200 hover:border-indigo-300'}`}
+      onContextMenu={(e) => {
+        e.preventDefault();
+        if (!isSelecting) onContextMenu?.(image, { x: e.clientX, y: e.clientY });
+      }}
+    >
       <button
-        onClick={() => onPreview(image)}
+        onClick={() => isSelecting ? onToggleSelect?.(image.id) : onPreview({ ...image, folderId })}
         className="block w-full aspect-square bg-gray-100 cursor-pointer relative"
       >
         <img
@@ -62,18 +123,46 @@ function ImageCard({ image, onPreview, onRemove }) {
           alt={image.name}
           className="w-full h-full object-cover"
         />
+        {/* Selection checkbox overlay */}
+        {isSelecting && (
+          <span className={`absolute top-2 left-2 w-5 h-5 rounded border-2 flex items-center justify-center ${isSelected ? 'bg-indigo-600 border-indigo-600' : 'bg-white/80 border-gray-400'}`}>
+            {isSelected && (
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
+                <polyline points="20 6 9 17 4 12" />
+              </svg>
+            )}
+          </span>
+        )}
         {/* Auto-tag indicator */}
-        {tags.autoTagged && (
-          <span className="absolute top-1 right-1 w-2 h-2 bg-indigo-500 rounded-full" title="Auto-taggad" />
+        {!isSelecting && tags.autoTagged && (
+          <span className="absolute top-1 right-1 w-2 h-2 bg-indigo-500 rounded-full" title={t('autoTagged')} />
         )}
       </button>
       <div className="p-2">
         <div className="flex items-center justify-between gap-1 mb-1">
-          <span className="text-xs text-gray-600 truncate flex-1">{image.name}</span>
+          {editing ? (
+            <input
+              ref={inputRef}
+              type="text"
+              value={editName}
+              onChange={(e) => setEditName(e.target.value)}
+              onKeyDown={handleKeyDown}
+              onBlur={handleConfirmRename}
+              className="text-xs text-gray-600 flex-1 min-w-0 border border-indigo-300 rounded px-1 py-0.5 outline-none focus:ring-1 focus:ring-indigo-200"
+            />
+          ) : (
+            <button
+              onClick={handleStartRename}
+              className="text-xs text-gray-600 truncate flex-1 text-left hover:text-indigo-600 cursor-text"
+              title={t('clickToRename')}
+            >
+              {image.name}
+            </button>
+          )}
           <button
             onClick={() => onRemove(image.id)}
             className="opacity-0 group-hover:opacity-100 text-gray-400 hover:text-red-500 transition-all p-0.5 flex-shrink-0"
-            title="Ta bort"
+            title={t('delete')}
           >
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
               <polyline points="3 6 5 6 21 6" />
@@ -82,13 +171,22 @@ function ImageCard({ image, onPreview, onRemove }) {
           </button>
         </div>
         <div className="flex flex-wrap gap-1">
-          <TagBadge type={tags.type || 'uncategorized'} size="xs" />
+          {tags.imageRole && <RoleBadge role={tags.imageRole} size="xs" />}
+          {!tags.imageRole && <TagBadge type={tags.type || 'uncategorized'} size="xs" />}
           {tags.productSku && <SkuBadge sku={tags.productSku} size="xs" />}
           {tags.productCategory && !tags.productSku && <CategoryBadge category={tags.productCategory} size="xs" />}
         </div>
       </div>
     </div>
   );
+}
+
+function collectAllImages(folder) {
+  let imgs = folder.images.map((img) => ({ ...img, _folderId: folder.id }));
+  for (const child of folder.children) {
+    imgs = imgs.concat(collectAllImages(child));
+  }
+  return imgs;
 }
 
 function findFolder(folders, id) {
@@ -118,7 +216,8 @@ function getFolderPath(folders, folderId) {
   return crumbs ? crumbs.map((c) => c.name).join('/') : '';
 }
 
-export default function FolderView({ currentFolderId, onNavigate, onPreview }) {
+export default function FolderView({ currentFolderId, onNavigate, onPreview, imageFilter }) {
+  const t = useT();
   const folders = useImageStore((s) => s.folders);
   const addFolder = useImageStore((s) => s.addFolder);
   const addImage = useImageStore((s) => s.addImage);
@@ -128,15 +227,37 @@ export default function FolderView({ currentFolderId, onNavigate, onPreview }) {
   const renameFolder = useImageStore((s) => s.renameFolder);
   const headers = useTableStore((s) => s.headers);
   const rows = useTableStore((s) => s.rows);
+  const updateImageTags = useImageStore((s) => s.updateImageTags);
   const [contextMenu, setContextMenu] = useState(null);
+  const [imageContextMenu, setImageContextMenu] = useState(null);
   const [importedFolderIds, setImportedFolderIds] = useState(null);
+  const [pendingAiFolderIds, setPendingAiFolderIds] = useState(null); // folders to AI-analyze after wizard
   const fileInputRef = useRef(null);
   const [dragOver, setDragOver] = useState(false);
   const [importProgress, setImportProgress] = useState(null);
+  const [selectMode, setSelectMode] = useState(false);
+  const [selectedImages, setSelectedImages] = useState(new Set());
+  const [bulkRole, setBulkRole] = useState('');
+  const [aiPromptFiles, setAiPromptFiles] = useState(null); // files pending AI prompt
+  const [aiPromptFolderId, setAiPromptFolderId] = useState(null);
+  const [aiDialogFiles, setAiDialogFiles] = useState(null); // files sent to AI dialog
+  const [aiDialogFolderId, setAiDialogFolderId] = useState(null);
+  const [aiSkipMode, setAiSkipMode] = useState(false);
 
   const currentFolder = currentFolderId ? findFolder(folders, currentFolderId) : null;
   const displayFolders = currentFolder ? currentFolder.children : folders;
-  const displayImages = currentFolder ? currentFolder.images : [];
+  const displayImages = (currentFolder ? currentFolder.images : []).filter((img) => {
+    if (imageFilter?.search) {
+      const q = imageFilter.search.toLowerCase();
+      const nameMatch = img.name.toLowerCase().includes(q);
+      const skuMatch = img.tags?.productSku?.toLowerCase().includes(q);
+      if (!nameMatch && !skuMatch) return false;
+    }
+    if (imageFilter?.role) {
+      if (img.tags?.imageRole !== imageFilter.role) return false;
+    }
+    return true;
+  });
   const breadcrumbs = currentFolderId ? getBreadcrumbs(folders, currentFolderId) : null;
 
   function getProductData() {
@@ -151,13 +272,24 @@ export default function FolderView({ currentFolderId, onNavigate, onPreview }) {
   function handleFileUpload(files, targetFolderId) {
     const folderId = targetFolderId || currentFolderId;
     if (!folderId) {
-      alert('Välj en mapp först innan du laddar upp bilder.');
+      alert(t('selectFolderFirst'));
       return;
     }
 
     const imageFiles = Array.from(files).filter((f) => f.type.startsWith('image/'));
     if (imageFiles.length === 0) return;
 
+    // If AI key is available, show prompt before uploading
+    if (hasAiKey()) {
+      setAiPromptFiles(imageFiles);
+      setAiPromptFolderId(folderId);
+      return;
+    }
+
+    uploadFilesNormally(imageFiles, folderId);
+  }
+
+  function uploadFilesNormally(imageFiles, folderId) {
     setImportProgress({ total: imageFiles.length, done: 0, tagged: 0 });
     let done = 0;
     let tagged = 0;
@@ -181,6 +313,67 @@ export default function FolderView({ currentFolderId, onNavigate, onPreview }) {
         }
       };
       reader.readAsDataURL(file);
+    }
+  }
+
+  function handleAiPromptYes() {
+    const files = aiPromptFiles;
+    const folderId = aiPromptFolderId;
+    setAiPromptFiles(null);
+    setAiPromptFolderId(null);
+    setAiDialogFiles(files);
+    setAiDialogFolderId(folderId);
+  }
+
+  function handleAiPromptNo() {
+    const files = aiPromptFiles;
+    const folderId = aiPromptFolderId;
+    setAiPromptFiles(null);
+    setAiPromptFolderId(null);
+    uploadFilesNormally(files, folderId);
+  }
+
+  function handleAiApply(analyzedImages) {
+    const folderId = aiDialogFolderId;
+    setAiDialogFiles(null);
+    setAiDialogFolderId(null);
+
+    // Check if images already exist (folder import path) or need to be added (file upload path)
+    const existingIds = new Set();
+    if (analyzedImages[0]?.imageId) {
+      // Update existing images' tags
+      for (const img of analyzedImages) {
+        if (img.imageId) {
+          existingIds.add(img.imageId);
+          updateImageTags(img.imageId, {
+            imageRole: img.tags?.imageRole || null,
+            productSku: img.tags?.productSku || null,
+            productName: img.tags?.productName || null,
+            productCategory: img.tags?.productCategory || null,
+          });
+        }
+      }
+    }
+
+    // Add new images (file upload path)
+    const newImages = analyzedImages.filter((img) => !img.imageId);
+    if (newImages.length > 0 && folderId) {
+      addImages(folderId, newImages);
+    }
+
+    const total = analyzedImages.length;
+    setImportProgress({ total, done: total, tagged: total });
+    setTimeout(() => setImportProgress(null), 3000);
+  }
+
+  function handleAiDialogClose() {
+    // User closed AI dialog — fall back to normal upload
+    const files = aiDialogFiles;
+    const folderId = aiDialogFolderId;
+    setAiDialogFiles(null);
+    setAiDialogFolderId(null);
+    if (files && folderId) {
+      uploadFilesNormally(files, folderId);
     }
   }
 
@@ -322,24 +515,49 @@ export default function FolderView({ currentFolderId, onNavigate, onPreview }) {
   }
 
   function handleAddSubfolder() {
-    const name = prompt('Namn på ny undermapp:');
+    const name = prompt(t('folderNamePrompt'));
     if (name?.trim()) addFolder(currentFolderId, name.trim());
   }
 
   function handleRenameFolder(folderId) {
     const folder = findFolder(folders, folderId);
     if (!folder) return;
-    const name = prompt('Nytt namn:', folder.name);
+    const name = prompt(t('newNamePrompt'), folder.name);
     if (name?.trim() && name.trim() !== folder.name) {
       renameFolder(folderId, name.trim());
     }
   }
 
   function handleRemoveFolder(folderId) {
-    if (confirm('Ta bort denna mapp och alla bilder i den?')) {
+    if (confirm(t('deleteConfirm'))) {
       removeFolder(folderId);
       if (currentFolderId === folderId) onNavigate(null);
     }
+  }
+
+  function toggleImageSelection(imageId) {
+    setSelectedImages((prev) => {
+      const next = new Set(prev);
+      if (next.has(imageId)) next.delete(imageId);
+      else next.add(imageId);
+      return next;
+    });
+  }
+
+  function handleBulkAssignRole() {
+    if (!bulkRole || selectedImages.size === 0) return;
+    for (const imageId of selectedImages) {
+      updateImageTags(imageId, { imageRole: bulkRole });
+    }
+    setSelectedImages(new Set());
+    setSelectMode(false);
+    setBulkRole('');
+  }
+
+  function handleCancelSelect() {
+    setSelectMode(false);
+    setSelectedImages(new Set());
+    setBulkRole('');
   }
 
   return (
@@ -353,7 +571,7 @@ export default function FolderView({ currentFolderId, onNavigate, onPreview }) {
       {importProgress && (
         <div className="mb-4 bg-indigo-50 border border-indigo-200 rounded-lg p-3 flex items-center gap-3">
           {importProgress.scanning ? (
-            <span className="text-sm text-indigo-700">Skannar mappar...</span>
+            <span className="text-sm text-indigo-700">{t('scanning')}</span>
           ) : importProgress.done < importProgress.total ? (
             <>
               <div className="flex-1 bg-indigo-100 rounded-full h-2">
@@ -363,12 +581,12 @@ export default function FolderView({ currentFolderId, onNavigate, onPreview }) {
                 />
               </div>
               <span className="text-sm text-indigo-700">
-                {importProgress.done}/{importProgress.total} bilder
+                {importProgress.done}/{importProgress.total} {t('images').toLowerCase()}
               </span>
             </>
           ) : (
             <span className="text-sm text-indigo-700">
-              Klart! {importProgress.done} bilder importerade, {importProgress.tagged} auto-taggade
+              {t('importDone', importProgress.done, importProgress.tagged)}
             </span>
           )}
         </div>
@@ -380,7 +598,7 @@ export default function FolderView({ currentFolderId, onNavigate, onPreview }) {
           onClick={() => onNavigate(null)}
           className={`hover:text-indigo-600 transition-colors ${!currentFolderId ? 'font-semibold text-gray-900' : 'text-gray-500'}`}
         >
-          Bildbibliotek
+          {t('imageLibrary')}
         </button>
         {breadcrumbs?.map((bc) => (
           <span key={bc.id} className="flex items-center gap-1.5">
@@ -407,7 +625,7 @@ export default function FolderView({ currentFolderId, onNavigate, onPreview }) {
               <line x1="12" y1="11" x2="12" y2="17" />
               <line x1="9" y1="14" x2="15" y2="14" />
             </svg>
-            Undermapp
+            {t('subfolder')}
           </button>
           <button
             onClick={() => fileInputRef.current?.click()}
@@ -418,7 +636,7 @@ export default function FolderView({ currentFolderId, onNavigate, onPreview }) {
               <polyline points="17 8 12 3 7 8" />
               <line x1="12" y1="3" x2="12" y2="15" />
             </svg>
-            Ladda upp bilder
+            {t('uploadImages')}
           </button>
           <input
             ref={fileInputRef}
@@ -432,14 +650,26 @@ export default function FolderView({ currentFolderId, onNavigate, onPreview }) {
             onClick={() => handleRenameFolder(currentFolderId)}
             className="px-3 py-1.5 text-sm border border-gray-300 rounded-md hover:bg-gray-50 text-gray-600"
           >
-            Byt namn
+            {t('rename')}
           </button>
           <button
             onClick={() => handleRemoveFolder(currentFolderId)}
             className="px-3 py-1.5 text-sm border border-red-200 text-red-600 rounded-md hover:bg-red-50"
           >
-            Ta bort
+            {t('delete')}
           </button>
+          {displayImages.length > 0 && !selectMode && (
+            <button
+              onClick={() => setSelectMode(true)}
+              className="px-3 py-1.5 text-sm border border-gray-300 rounded-md hover:bg-gray-50 flex items-center gap-1.5 ml-auto"
+            >
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <polyline points="9 11 12 14 22 4" />
+                <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11" />
+              </svg>
+              {t('selectMode')}
+            </button>
+          )}
         </div>
       )}
 
@@ -451,7 +681,7 @@ export default function FolderView({ currentFolderId, onNavigate, onPreview }) {
             <polyline points="17 8 12 3 7 8" />
             <line x1="12" y1="3" x2="12" y2="15" />
           </svg>
-          Dra och släpp hela mappar hit för smart bulk-import med auto-taggning
+          {t('dragDropHint')}
         </div>
       )}
 
@@ -459,7 +689,7 @@ export default function FolderView({ currentFolderId, onNavigate, onPreview }) {
       {displayFolders.length > 0 && (
         <div className="mb-6">
           {currentFolderId && (
-            <h3 className="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-3">Mappar</h3>
+            <h3 className="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-3">{t('foldersLabel')}</h3>
           )}
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 xl:grid-cols-8 gap-3">
             {displayFolders.map((folder) => (
@@ -469,34 +699,117 @@ export default function FolderView({ currentFolderId, onNavigate, onPreview }) {
         </div>
       )}
 
+      {/* Bulk selection toolbar */}
+      {selectMode && displayImages.length > 0 && (
+        <div className="mb-4 bg-indigo-50 border border-indigo-200 rounded-lg p-3 flex items-center gap-3 flex-wrap">
+          <span className="text-sm font-medium text-indigo-700">
+            {t('selected', selectedImages.size)}
+          </span>
+          <RoleSelect
+            value={bulkRole}
+            onChange={setBulkRole}
+            className="text-sm border border-indigo-300 rounded-md px-2 py-1 bg-white focus:ring-1 focus:ring-indigo-400 outline-none"
+          />
+          <button
+            onClick={handleBulkAssignRole}
+            disabled={!bulkRole || selectedImages.size === 0}
+            className="px-3 py-1 text-sm bg-indigo-600 text-white rounded-md hover:bg-indigo-700 disabled:opacity-40 disabled:cursor-not-allowed"
+          >
+            {t('assignRole')}
+          </button>
+          <button
+            onClick={() => setSelectedImages(new Set(displayImages.map((img) => img.id)))}
+            className="px-3 py-1 text-sm border border-indigo-300 text-indigo-700 rounded-md hover:bg-indigo-100"
+          >
+            {t('selectAll')}
+          </button>
+          <button
+            onClick={() => setSelectedImages(new Set())}
+            className="px-3 py-1 text-sm border border-indigo-300 text-indigo-700 rounded-md hover:bg-indigo-100"
+          >
+            {t('deselectAll')}
+          </button>
+          <button
+            onClick={handleCancelSelect}
+            className="px-3 py-1 text-sm text-gray-600 hover:text-gray-800 ml-auto"
+          >
+            {t('cancel')}
+          </button>
+        </div>
+      )}
+
       {/* Images grid */}
       {displayImages.length > 0 && (
         <div>
           <h3 className="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-3">
-            Bilder ({displayImages.length})
+            {t('imagesCount', displayImages.length)}
           </h3>
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 xl:grid-cols-8 gap-3">
             {displayImages.map((image) => (
               <ImageCard
                 key={image.id}
                 image={image}
+                folderId={currentFolderId}
                 onPreview={onPreview}
                 onRemove={removeImage}
+                onContextMenu={(img, pos) => setImageContextMenu({ image: img, folderId: currentFolderId, position: pos })}
+                isSelecting={selectMode}
+                isSelected={selectedImages.has(image.id)}
+                onToggleSelect={toggleImageSelection}
               />
             ))}
           </div>
         </div>
       )}
 
-      {/* Empty state */}
-      {displayFolders.length === 0 && displayImages.length === 0 && (
-        <div className="flex flex-col items-center justify-center py-20 text-gray-400">
-          <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" className="mb-3">
-            <rect x="3" y="3" width="18" height="18" rx="2" ry="2" />
-            <circle cx="8.5" cy="8.5" r="1.5" />
-            <polyline points="21 15 16 10 5 21" />
+      {/* Empty state — root level (no folders) */}
+      {!currentFolderId && displayFolders.length === 0 && (
+        <div className="flex flex-col items-center justify-center py-20">
+          <svg width="56" height="56" viewBox="0 0 24 24" fill="none" className="text-gray-300 mb-4">
+            <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z" fill="currentColor" opacity="0.13" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" />
+            <circle cx="8.5" cy="13.5" r="1.5" stroke="currentColor" strokeWidth="1.3" />
+            <polyline points="21 17 16 12 9 19" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" />
           </svg>
-          <p className="text-sm">Dra och släpp bilder här, eller klicka "Ladda upp bilder"</p>
+          <h3 className="text-base font-semibold text-gray-700 mb-1">{t('noFoldersYet')}</h3>
+          <p className="text-sm text-gray-400 mb-4 max-w-xs text-center">{t('noFoldersDesc')}</p>
+          <button
+            onClick={() => {
+              const name = prompt(t('newRootFolderPrompt'));
+              if (name?.trim()) addFolder(null, name.trim());
+            }}
+            className="px-4 py-2 text-sm bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 font-medium flex items-center gap-1.5"
+          >
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z" />
+              <line x1="12" y1="11" x2="12" y2="17" />
+              <line x1="9" y1="14" x2="15" y2="14" />
+            </svg>
+            {t('createFolder')}
+          </button>
+        </div>
+      )}
+
+      {/* Empty state — inside a folder (no images, no subfolders) */}
+      {currentFolderId && displayFolders.length === 0 && displayImages.length === 0 && (
+        <div className="flex flex-col items-center justify-center py-20">
+          <svg width="56" height="56" viewBox="0 0 24 24" fill="none" className="text-gray-300 mb-4" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round">
+            <rect x="3" y="3" width="18" height="18" rx="2" ry="2" stroke="currentColor" />
+            <circle cx="8.5" cy="8.5" r="1.5" stroke="currentColor" />
+            <polyline points="21 15 16 10 5 21" stroke="currentColor" />
+          </svg>
+          <h3 className="text-base font-semibold text-gray-700 mb-1">{t('noImagesInFolder')}</h3>
+          <p className="text-sm text-gray-400 mb-4 max-w-xs text-center">{t('noImagesInFolderDesc')}</p>
+          <button
+            onClick={() => fileInputRef.current?.click()}
+            className="px-4 py-2 text-sm bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 font-medium flex items-center gap-1.5"
+          >
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+              <polyline points="17 8 12 3 7 8" />
+              <line x1="12" y1="3" x2="12" y2="15" />
+            </svg>
+            {t('uploadImages')}
+          </button>
         </div>
       )}
 
@@ -504,9 +817,76 @@ export default function FolderView({ currentFolderId, onNavigate, onPreview }) {
       {importedFolderIds && (
         <TypeAssignmentWizard
           folderIds={importedFolderIds}
-          onDone={() => setImportedFolderIds(null)}
+          onDone={() => {
+            const folderIds = importedFolderIds;
+            setImportedFolderIds(null);
+            // After folder types are set, offer AI analysis if key exists
+            if (hasAiKey()) {
+              setPendingAiFolderIds(folderIds);
+            }
+          }}
         />
       )}
+
+      {/* Tag images prompt after folder import wizard */}
+      {pendingAiFolderIds && (() => {
+        function collectAndOpenDialog(useAi) {
+          const allFolders = useImageStore.getState().folders;
+          const allImages = [];
+          for (const fid of pendingAiFolderIds) {
+            const folder = findFolder(allFolders, fid);
+            if (folder) allImages.push(...collectAllImages(folder));
+          }
+          if (allImages.length > 0) {
+            const filesForDialog = allImages.map((img) => ({
+              base64: img.src,
+              fileName: img.name,
+              imageId: img.id,
+              folderId: img._folderId,
+            }));
+            setAiDialogFiles(filesForDialog);
+            setAiDialogFolderId(pendingAiFolderIds[0]);
+            if (!useAi) setAiSkipMode(true);
+          }
+          setPendingAiFolderIds(null);
+        }
+        return (
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/30">
+            <div className="bg-white rounded-xl shadow-xl p-6 max-w-md mx-4 text-center space-y-4">
+              <div className="w-12 h-12 mx-auto rounded-full bg-indigo-50 flex items-center justify-center">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#6366f1" strokeWidth="2">
+                  <path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z" />
+                  <line x1="7" y1="7" x2="7.01" y2="7" />
+                </svg>
+              </div>
+              <h3 className="text-lg font-semibold text-gray-800">{t('aiReview')}</h3>
+              <p className="text-sm text-gray-500">{t('aiAnalyzePrompt')}</p>
+              <div className="flex flex-col gap-2">
+                {hasAiKey() && (
+                  <button
+                    onClick={() => collectAndOpenDialog(true)}
+                    className="w-full px-4 py-2.5 text-sm bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 font-medium"
+                  >
+                    {t('aiAnalyze')}
+                  </button>
+                )}
+                <button
+                  onClick={() => collectAndOpenDialog(false)}
+                  className="w-full px-4 py-2.5 text-sm border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 font-medium"
+                >
+                  {t('selectMode')} — {t('editTags')}
+                </button>
+                <button
+                  onClick={() => setPendingAiFolderIds(null)}
+                  className="w-full px-4 py-2 text-sm text-gray-400 hover:text-gray-600"
+                >
+                  {t('aiSkip')}
+                </button>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
 
       {/* Folder context menu */}
       {contextMenu && (
@@ -515,6 +895,63 @@ export default function FolderView({ currentFolderId, onNavigate, onPreview }) {
           position={contextMenu.position}
           onClose={() => setContextMenu(null)}
           onNavigate={(id) => { setContextMenu(null); onNavigate(id); }}
+        />
+      )}
+
+      {/* Image context menu */}
+      {imageContextMenu && (
+        <ImageContextMenu
+          image={imageContextMenu.image}
+          folderId={imageContextMenu.folderId}
+          position={imageContextMenu.position}
+          onClose={() => setImageContextMenu(null)}
+          onPreview={(img) => { setImageContextMenu(null); onPreview(img); }}
+        />
+      )}
+
+      {/* AI analysis prompt */}
+      {aiPromptFiles && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 backdrop-blur-sm">
+          <div className="bg-white rounded-2xl shadow-2xl p-6 max-w-sm mx-4 text-center">
+            <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-violet-500 to-indigo-600 flex items-center justify-center mx-auto mb-4">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M12 2a4 4 0 0 1 4 4c0 1.95-1.4 3.58-3.25 3.93" />
+                <path d="M8.24 4.47A4 4 0 0 1 12 2" />
+                <circle cx="12" cy="12" r="3" />
+                <path d="M17.66 17.66A8 8 0 1 1 6.34 6.34" />
+                <path d="M12 22a8 8 0 0 0 5.66-2.34" />
+              </svg>
+            </div>
+            <h3 className="text-base font-semibold text-gray-900 mb-1">{t('aiAnalyze')}</h3>
+            <p className="text-sm text-gray-500 mb-5">{t('aiAnalyzePrompt')}</p>
+            <p className="text-xs text-gray-400 mb-5">{aiPromptFiles.length} {t('images').toLowerCase()}</p>
+            <div className="flex gap-3 justify-center">
+              <button
+                onClick={handleAiPromptNo}
+                className="px-5 py-2 text-sm font-medium text-gray-600 border border-gray-200 rounded-lg hover:bg-gray-50 transition-colors"
+              >
+                {t('aiSkip')}
+              </button>
+              <button
+                onClick={handleAiPromptYes}
+                className="px-5 py-2 text-sm font-semibold text-white bg-gradient-to-r from-indigo-600 to-violet-600 rounded-lg hover:from-indigo-700 hover:to-violet-700 shadow-sm transition-all"
+              >
+                {t('yes')}, {t('aiAnalyze').toLowerCase()}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* AI analysis dialog */}
+      {aiDialogFiles && (
+        <AiAnalysisDialog
+          images={aiDialogFiles}
+          context={getProductData()}
+          folderName={currentFolder?.name || ''}
+          skipAi={aiSkipMode}
+          onApply={(results) => { setAiSkipMode(false); handleAiApply(results); }}
+          onClose={() => { setAiSkipMode(false); handleAiDialogClose(); }}
         />
       )}
     </div>

@@ -4,6 +4,9 @@ import { resizeImage } from '../components/catalog/EditorToolbar';
 
 const SNAP_THRESHOLD = 5;
 
+// Module-level clipboard to avoid re-renders
+let clipboardElements = [];
+
 function computeGuides(elId, rect, allElements, pageW, pageH) {
   const guides = [];
   const snapped = { ...rect };
@@ -88,9 +91,125 @@ export default function usePageEditor(pageId, pageWidthPx, pageHeightPx) {
   const clearPageBackground = useCatalogPageStore((s) => s.clearPageBackground);
   const setPageBgPosition = useCatalogPageStore((s) => s.setPageBgPosition);
   const setPageBgOpacity = useCatalogPageStore((s) => s.setPageBgOpacity);
+  const bringToFront = useCatalogPageStore((s) => s.bringToFront);
+  const sendToBack = useCatalogPageStore((s) => s.sendToBack);
+  const moveForward = useCatalogPageStore((s) => s.moveForward);
+  const moveBack = useCatalogPageStore((s) => s.moveBack);
+  const snapshot = useCatalogPageStore((s) => s.snapshot);
+  const undo = useCatalogPageStore((s) => s.undo);
+  const redo = useCatalogPageStore((s) => s.redo);
 
   const selectedElements = page?.elements.filter((el) => selectedIds.includes(el.id)) || [];
   const primarySelected = selectedElements[0] || null;
+
+  // --- Keyboard shortcuts ---
+  useEffect(() => {
+    function handleKeyDown(e) {
+      // Don't intercept when typing in inputs
+      if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || e.target.isContentEditable) return;
+
+      const isMod = e.metaKey || e.ctrlKey;
+      const store = useCatalogPageStore.getState();
+
+      // Undo / Redo — always available in catalog
+      if (isMod && e.key === 'z' && !e.shiftKey) {
+        e.preventDefault();
+        store.undo();
+        return;
+      }
+      if (isMod && e.key === 'z' && e.shiftKey) {
+        e.preventDefault();
+        store.redo();
+        return;
+      }
+
+      // Everything below requires an active editing page
+      if (!pageId) return;
+      // Copy
+      if (isMod && e.key === 'c') {
+        const sel = store.specialPages[pageId]?.elements.filter(
+          (el) => selectedIds.includes(el.id)
+        );
+        if (sel && sel.length > 0) {
+          e.preventDefault();
+          clipboardElements = JSON.parse(JSON.stringify(sel));
+        }
+        return;
+      }
+      // Cut
+      if (isMod && e.key === 'x') {
+        const sel = store.specialPages[pageId]?.elements.filter(
+          (el) => selectedIds.includes(el.id)
+        );
+        if (sel && sel.length > 0) {
+          e.preventDefault();
+          clipboardElements = JSON.parse(JSON.stringify(sel));
+          store.snapshot();
+          for (const el of sel) store.removeElement(pageId, el.id);
+          setSelectedIds([]);
+        }
+        return;
+      }
+      // Paste
+      if (isMod && e.key === 'v') {
+        if (clipboardElements.length > 0) {
+          e.preventDefault();
+          store.snapshot();
+          const newIds = [];
+          for (const el of clipboardElements) {
+            const { id, ...rest } = el;
+            const newId = store.addElement(pageId, { ...rest, x: (rest.x || 0) + 20, y: (rest.y || 0) + 20 });
+            if (newId) newIds.push(newId);
+          }
+          // Update clipboard positions so subsequent pastes cascade
+          clipboardElements = clipboardElements.map((el) => ({
+            ...el, x: (el.x || 0) + 20, y: (el.y || 0) + 20,
+          }));
+          setSelectedIds(newIds);
+        }
+        return;
+      }
+      // Duplicate
+      if (isMod && e.key === 'd') {
+        const sel = store.specialPages[pageId]?.elements.filter(
+          (el) => selectedIds.includes(el.id)
+        );
+        if (sel && sel.length > 0) {
+          e.preventDefault();
+          store.snapshot();
+          const newIds = [];
+          for (const el of sel) {
+            const { id, ...rest } = el;
+            const newId = store.addElement(pageId, { ...rest, x: (rest.x || 0) + 20, y: (rest.y || 0) + 20 });
+            if (newId) newIds.push(newId);
+          }
+          setSelectedIds(newIds);
+        }
+        return;
+      }
+      // Delete / Backspace — source elements get hidden, others get deleted
+      if (e.key === 'Delete' || e.key === 'Backspace') {
+        if (selectedIds.length > 0) {
+          e.preventDefault();
+          store.snapshot();
+          const page = store.specialPages[pageId];
+          for (const sid of selectedIds) {
+            const el = page?.elements.find((e) => e.id === sid);
+            if (el?._source) {
+              store.updateElement(pageId, sid, { hidden: true });
+            } else {
+              store.removeElement(pageId, sid);
+            }
+          }
+          setSelectedIds([]);
+        }
+        return;
+      }
+    }
+
+    document.addEventListener('keydown', handleKeyDown);
+    return () => document.removeEventListener('keydown', handleKeyDown);
+  }, [pageId, selectedIds]);
 
   // --- Selection ---
   const handleSelectElement = useCallback(
@@ -104,6 +223,14 @@ export default function usePageEditor(pageId, pageWidthPx, pageHeightPx) {
         setSelectedIds((prev) =>
           prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]
         );
+        return;
+      }
+      if (action === 'add') {
+        setSelectedIds((prev) => prev.includes(id) ? prev : [...prev, id]);
+        return;
+      }
+      if (action === 'set') {
+        setSelectedIds(id ? [id] : []);
         return;
       }
       if (!id && Date.now() - lastSelectTime.current < 300) return;
@@ -219,7 +346,16 @@ export default function usePageEditor(pageId, pageWidthPx, pageHeightPx) {
   }
 
   function handleDelete() {
-    for (const sid of selectedIds) removeElement(pageId, sid);
+    if (selectedIds.length > 0) snapshot();
+    const page = useCatalogPageStore.getState().specialPages[pageId];
+    for (const sid of selectedIds) {
+      const el = page?.elements.find((e) => e.id === sid);
+      if (el?._source) {
+        updateElement(pageId, sid, { hidden: true });
+      } else {
+        removeElement(pageId, sid);
+      }
+    }
     setSelectedIds([]);
   }
 
@@ -286,6 +422,18 @@ export default function usePageEditor(pageId, pageWidthPx, pageHeightPx) {
     setContextMenu(null);
   }
 
+  // --- Layer ordering ---
+  function handleLayerAction(action) {
+    if (!primarySelected) return;
+    const elId = primarySelected.id;
+    switch (action) {
+      case 'bringToFront': bringToFront(pageId, elId); break;
+      case 'sendToBack': sendToBack(pageId, elId); break;
+      case 'moveForward': moveForward(pageId, elId); break;
+      case 'moveBack': moveBack(pageId, elId); break;
+    }
+  }
+
   // --- Background drag ---
   function handleBgPointerDown(e, zoom) {
     if (!bgEditMode) return;
@@ -331,7 +479,8 @@ export default function usePageEditor(pageId, pageWidthPx, pageHeightPx) {
     handleSelectElement, handleMoveStart, handleMoveEnd, handleUpdateElement,
     handleAddText, handleAddTextAt, handleAddShape, handleAddImage, handleAddImageAt,
     handleDelete, handleToolbarUpdate, handleContextMenu,
-    alignToPage, alignToSelection, handleBgPointerDown,
+    alignToPage, alignToSelection, handleLayerAction, handleBgPointerDown,
+    undo, redo, snapshot,
     setBackground: (url, w, h) => setPageBackground(pageId, url, w, h),
     clearBackground: () => { clearPageBackground(pageId); setBgEditMode(false); },
     setBgPosition: (x, y) => setPageBgPosition(pageId, x, y),

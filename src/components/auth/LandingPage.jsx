@@ -1,11 +1,18 @@
-import { useState } from 'react'
+import { useState, useRef } from 'react'
+import { useNavigate } from 'react-router-dom'
 
 export default function LandingPage({ onGoogleLogin, onSubmit, onForgotPassword, error }) {
+  const navigate = useNavigate()
   const [showLogin, setShowLogin] = useState(false)
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [isSignUp, setIsSignUp] = useState(false)
   const [resetSent, setResetSent] = useState(false)
+  const [contactEmail, setContactEmail] = useState('')
+  const [contactMessage, setContactMessage] = useState('')
+  const [contactSent, setContactSent] = useState(false)
+  const [contactSending, setContactSending] = useState(false)
+  const contactRef = useRef(null)
 
   function handleSubmit(e) {
     e.preventDefault()
@@ -22,6 +29,12 @@ export default function LandingPage({ onGoogleLogin, onSubmit, onForgotPassword,
             <span className="text-xl font-semibold tracking-tight">Produlog</span>
           </div>
           <div className="flex items-center gap-3">
+            <button
+              onClick={() => contactRef.current?.scrollIntoView({ behavior: 'smooth' })}
+              className="text-sm text-gray-500 hover:text-gray-900 transition-colors px-3 py-2"
+            >
+              Contact
+            </button>
             <button
               onClick={() => setShowLogin(true)}
               className="text-sm text-gray-600 hover:text-gray-900 transition-colors px-4 py-2"
@@ -60,6 +73,12 @@ export default function LandingPage({ onGoogleLogin, onSubmit, onForgotPassword,
             >
               Start for free
               <span className="inline-block ml-2 transition-transform group-hover:translate-x-1">&rarr;</span>
+            </button>
+            <button
+              onClick={() => navigate('/demo')}
+              className="px-8 py-4 rounded-full text-base font-medium text-blue-600 border border-blue-200 hover:border-blue-300 hover:bg-blue-50 transition-all"
+            >
+              Try Demo
             </button>
             <a
               href="#features"
@@ -212,6 +231,85 @@ export default function LandingPage({ onGoogleLogin, onSubmit, onForgotPassword,
         </div>
       </section>
 
+      {/* Contact */}
+      <section ref={contactRef} id="contact" className="px-6 py-24 bg-gray-50">
+        <div className="max-w-lg mx-auto">
+          <h2 className="text-3xl font-semibold tracking-tight text-center mb-3">Get in touch</h2>
+          <p className="text-gray-500 text-center mb-8">Questions, feedback, or just want to say hello? We'd love to hear from you.</p>
+
+          {contactSent ? (
+            <div className="text-center py-12">
+              <div className="w-14 h-14 mx-auto mb-4 rounded-full bg-green-50 flex items-center justify-center">
+                <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#22c55e" strokeWidth="2"><polyline points="20 6 9 17 4 12" /></svg>
+              </div>
+              <h3 className="text-lg font-semibold text-gray-800 mb-2">Message sent!</h3>
+              <p className="text-sm text-gray-500">We'll get back to you at <strong>{contactEmail}</strong> as soon as possible.</p>
+            </div>
+          ) : (
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                if (!contactEmail || !contactMessage) return;
+                setContactSending(true);
+                // Send via mailto fallback (works without backend)
+                // In production, replace with Supabase Edge Function or email API
+                try {
+                  const subject = encodeURIComponent(`Produlog Contact: ${contactEmail}`);
+                  const body = encodeURIComponent(`From: ${contactEmail}\n\n${contactMessage}`);
+                  window.location.href = `mailto:hello@getprodulog.com?subject=${subject}&body=${body}`;
+                  // Also try to store in Supabase if available
+                  try {
+                    const { supabase } = await import('../../lib/supabase');
+                    await supabase.from('contact_messages').insert({
+                      email: contactEmail,
+                      message: contactMessage,
+                    });
+                  } catch {}
+                  setContactSent(true);
+                } catch {
+                  setContactSent(true);
+                }
+                setContactSending(false);
+              }}
+              className="space-y-4"
+            >
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">Email</label>
+                <input
+                  type="email"
+                  required
+                  value={contactEmail}
+                  onChange={(e) => setContactEmail(e.target.value)}
+                  placeholder="you@example.com"
+                  className="w-full border border-gray-300 rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">Message</label>
+                <textarea
+                  required
+                  value={contactMessage}
+                  onChange={(e) => setContactMessage(e.target.value)}
+                  placeholder="Tell us what's on your mind..."
+                  rows={4}
+                  className="w-full border border-gray-300 rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 resize-none"
+                />
+              </div>
+              <button
+                type="submit"
+                disabled={contactSending}
+                className="w-full bg-gray-900 text-white py-3 rounded-xl text-sm font-medium hover:bg-gray-800 transition-colors disabled:opacity-50"
+              >
+                {contactSending ? 'Sending...' : 'Send message'}
+              </button>
+              <p className="text-center text-xs text-gray-400">
+                Or email us directly at <a href="mailto:hello@getprodulog.com" className="text-blue-600 hover:underline">hello@getprodulog.com</a>
+              </p>
+            </form>
+          )}
+        </div>
+      </section>
+
       {/* Footer */}
       <footer className="border-t border-gray-100 px-6 py-12">
         <div className="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4">
@@ -220,6 +318,7 @@ export default function LandingPage({ onGoogleLogin, onSubmit, onForgotPassword,
             <span className="text-sm font-medium text-gray-500">Produlog</span>
           </div>
           <div className="flex items-center gap-4">
+            <a href="#contact" onClick={(e) => { e.preventDefault(); contactRef.current?.scrollIntoView({ behavior: 'smooth' }); }} className="text-xs text-gray-400 hover:text-gray-600 transition-colors">Contact</a>
             <a href="/privacy-policy" className="text-xs text-gray-400 hover:text-gray-600 transition-colors">Privacy Policy</a>
             <a href="/tos" className="text-xs text-gray-400 hover:text-gray-600 transition-colors">Terms of Service</a>
             <span className="text-xs text-gray-400">&copy; {new Date().getFullYear()} Produlog</span>

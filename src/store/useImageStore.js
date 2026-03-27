@@ -1,5 +1,8 @@
 import { create } from 'zustand';
 import { saveStore } from '../lib/cloudStorage';
+import { IMAGE_ROLES, LEGACY_TYPE_TO_ROLE } from '../utils/imageAnalyzer';
+
+export { IMAGE_ROLES };
 
 const STORAGE_KEY = 'produlog-images';
 
@@ -57,11 +60,20 @@ function genId() {
   return String(nextId++);
 }
 
-// Normalize legacy types in folder tree
+// Normalize legacy types in folder tree and migrate imageRole
 function normalizeFolderTypes(folders) {
   return folders.map((f) => ({
     ...f,
     types: (f.types || []).map((t) => LEGACY_TYPE_MAP[t] || t).filter((t) => FOLDER_TYPES[t]),
+    images: (f.images || []).map((img) => {
+      if (img.tags && !img.tags.imageRole && img.tags.type) {
+        const migratedRole = LEGACY_TYPE_TO_ROLE[img.tags.type];
+        if (migratedRole) {
+          return { ...img, tags: { ...img.tags, imageRole: migratedRole } };
+        }
+      }
+      return img;
+    }),
     children: normalizeFolderTypes(f.children || []),
   }));
 }
@@ -205,19 +217,32 @@ const useImageStore = create((set, get) => ({
     persist(get);
   },
 
+  updateFolderDefaultRole(folderId, defaultImageRole) {
+    set({
+      folders: updateFolderById(get().folders, folderId, (f) => ({ ...f, defaultImageRole })),
+    });
+    persist(get);
+  },
+
   removeFolder(folderId) {
     set({ folders: removeFolderById(get().folders, folderId) });
     persist(get);
   },
 
-  // imageData: { name, src, tags: { type, productSku, productName, productCategory, autoTagged } }
+  // imageData: { name, src, tags: { type, imageRole, productSku, productName, productCategory, autoTagged } }
   addImage(folderId, imageData) {
+    const folder = findFolder(get().folders, folderId);
+    const defaultRole = folder?.defaultImageRole || null;
     const image = {
       id: genId(),
       createdAt: Date.now(),
-      tags: { type: 'uncategorized', autoTagged: false },
+      tags: { type: 'uncategorized', imageRole: null, autoTagged: false },
       ...imageData,
     };
+    // Apply folder default role if image has no role
+    if (!image.tags.imageRole && defaultRole) {
+      image.tags = { ...image.tags, imageRole: defaultRole };
+    }
     set({
       folders: updateFolderById(get().folders, folderId, (f) => ({
         ...f,
@@ -229,10 +254,12 @@ const useImageStore = create((set, get) => ({
 
   // Add multiple images at once (for bulk import)
   addImages(folderId, imagesData) {
+    const folder = findFolder(get().folders, folderId);
+    const defaultRole = folder?.defaultImageRole || null;
     const images = imagesData.map((data) => ({
       id: genId(),
       createdAt: Date.now(),
-      tags: { type: 'uncategorized', autoTagged: false },
+      tags: { type: 'uncategorized', imageRole: defaultRole, autoTagged: false },
       ...data,
     }));
     set({

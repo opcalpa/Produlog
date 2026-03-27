@@ -1,11 +1,15 @@
 import { useEffect, useCallback, useMemo, useRef } from 'react';
+import { useT } from '../../i18n/useI18n';
 import PreviewTable from './PreviewTable';
 import PreviewCards from './PreviewCards';
+import PreviewGrid from './PreviewGrid';
+import PreviewEditorial from './PreviewEditorial';
 import SpecialPagePreview from './SpecialPagePreview';
 import CanvasElement from './CanvasElement';
 import { HorizontalRuler, VerticalRuler } from './Rulers';
 import usePagination from './usePagination';
 import useCardPagination from './useCardPagination';
+import useGridPagination from './useGridPagination';
 import useCatalogPageStore from '../../store/useCatalogPageStore';
 
 const MM_TO_PX = 3.78;
@@ -39,6 +43,7 @@ export default function DocumentPreview({
   skuColumnIndex,
   showGrid,
 }) {
+  const t = useT();
   const widthPx = size.width * MM_TO_PX;
   const heightPx = size.height * MM_TO_PX;
   const pageMargin = documentStyles?.pageMargin ?? 24;
@@ -48,6 +53,8 @@ export default function DocumentPreview({
   const editingPageRef = useRef(null);
 
   const isCards = documentStyles?.layout === 'cards';
+  const isGrid = documentStyles?.layout === 'grid';
+  const isEditorial = documentStyles?.layout === 'editorial';
 
   // Always call both hooks (React rules of hooks)
   const tablePagination = usePagination({
@@ -57,6 +64,8 @@ export default function DocumentPreview({
     pageWidthPx: widthPx,
     pageHeightPx: heightPx,
     pagePadding: pageMargin,
+    productImageSize: documentStyles?.productImageSize ?? 40,
+    hasImages: imageLookup?.hasProductImages,
   });
 
   const cardPagination = useCardPagination({
@@ -72,9 +81,31 @@ export default function DocumentPreview({
     productImageSize: documentStyles?.productImageSize,
   });
 
-  const { pages, measuring, measureRef } = isCards
-    ? { ...cardPagination, measureRef: undefined }
-    : tablePagination;
+  const gridPagination = useGridPagination({
+    headers,
+    rows,
+    selectedColumns,
+    pageWidthPx: widthPx,
+    pageHeightPx: heightPx,
+    pagePadding: pageMargin,
+    cardsPerRow: documentStyles?.cardsPerRow ?? 3,
+    fontSize: documentStyles?.fontSize,
+    headerFontSize: documentStyles?.headerFontSize,
+  });
+
+  // Editorial layout: one product per page, no complex pagination needed
+  const editorialPagination = useMemo(() => ({
+    pages: rows.filter(r => !r._groupHeader).map(r => [r]),
+    measuring: false,
+  }), [rows]);
+
+  const { pages, measuring, measureRef } = isEditorial
+    ? { ...editorialPagination, measureRef: undefined }
+    : isGrid
+      ? { ...gridPagination, measureRef: undefined }
+      : isCards
+        ? { ...cardPagination, measureRef: undefined }
+        : tablePagination;
 
   const allPages = useMemo(() => {
     const result = [];
@@ -167,7 +198,7 @@ export default function DocumentPreview({
       ref={containerRef}
       className="flex-1 preview-canvas p-8 overflow-auto flex flex-col items-center min-h-0"
     >
-      {!isCards && measuring && (
+      {!isCards && !isGrid && !isEditorial && measuring && (
         <div style={{ position: 'absolute', left: '-9999px', top: 0, width: `${widthPx - pageMargin * 2}px`, visibility: 'hidden' }}>
           <PreviewTable ref={measureRef} headers={headers} rows={rows} selectedColumns={selectedColumns} documentStyles={documentStyles} imageLookup={imageLookup} skuColumnIndex={skuColumnIndex} />
         </div>
@@ -228,7 +259,7 @@ export default function DocumentPreview({
                 {isEditing && bgEditMode && (
                   <div style={{ position: 'absolute', bottom: 12, left: '50%', transform: 'translateX(-50%)', zIndex: 40, pointerEvents: 'none' }}>
                     <span className="bg-black/70 text-white text-xs px-3 py-1.5 rounded-full">
-                      Drag to reposition — click outside or press Esc to finish
+                      {t('bgDragHint')}
                     </span>
                   </div>
                 )}
@@ -336,7 +367,7 @@ export default function DocumentPreview({
                     onContextMenu={handleEditingContextMenu}
                     onKeyDown={handleEditingKeyDown}
                   >
-                    {!bgEditMode && editingPage?.elements.map((el) => (
+                    {!bgEditMode && editingPage?.elements.filter((el) => !el.hidden).map((el) => (
                       <CanvasElement
                         key={el.id}
                         element={el}
@@ -360,7 +391,7 @@ export default function DocumentPreview({
 
                     {editingPage?.elements.length === 0 && !bgEditMode && (
                       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100%', color: '#94a3b8' }}>
-                        {editingPage.type === 'front' ? 'Front Page — add elements above' : 'Empty page — add elements above'}
+                        {editingPage.type === 'front' ? t('frontPageAddHint') : t('emptyPageAddHint')}
                       </div>
                     )}
                   </div>
@@ -374,7 +405,11 @@ export default function DocumentPreview({
                     title={entry.type === 'special' && onEditPage ? 'Click to edit' : undefined}
                   >
                     {entry.type === 'data' ? (
-                      isCards ? (
+                      isEditorial ? (
+                        <PreviewEditorial headers={headers} rows={entry.rows} selectedColumns={selectedColumns} documentStyles={documentStyles} imageLookup={imageLookup} skuColumnIndex={skuColumnIndex} />
+                      ) : isGrid ? (
+                        <PreviewGrid headers={headers} rows={entry.rows} selectedColumns={selectedColumns} documentStyles={documentStyles} imageLookup={imageLookup} skuColumnIndex={skuColumnIndex} />
+                      ) : isCards ? (
                         <PreviewCards headers={headers} rows={entry.rows} selectedColumns={selectedColumns} documentStyles={documentStyles} imageLookup={imageLookup} skuColumnIndex={skuColumnIndex} />
                       ) : (
                         <PreviewTable headers={headers} rows={entry.rows} selectedColumns={selectedColumns} documentStyles={documentStyles} imageLookup={imageLookup} skuColumnIndex={skuColumnIndex} />

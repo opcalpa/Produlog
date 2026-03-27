@@ -1,4 +1,5 @@
 import { useRef, useState, useCallback, useEffect } from 'react';
+import { useT } from '../../i18n/useI18n';
 import CanvasElement from './CanvasElement';
 
 const PAGE_PADDING = 24;
@@ -94,9 +95,41 @@ export default function EditorCanvas({
   bgEditMode,
   onBgEditModeChange,
   onBgPositionChange,
+  onDropAsset,
 }) {
+  const t = useT();
   const pageRef = useRef(null);
   const [guides, setGuides] = useState([]);
+  const [dragOver, setDragOver] = useState(false);
+  const [marquee, setMarquee] = useState(null); // { startX, startY, currentX, currentY }
+  const marqueeRef = useRef(null);
+
+  function handleDragOver(e) {
+    if (!e.dataTransfer.types.includes('application/x-catalog-asset')) return;
+    e.preventDefault();
+    e.dataTransfer.dropEffect = 'copy';
+    setDragOver(true);
+  }
+
+  function handleDragLeave(e) {
+    // Only clear when leaving the page element itself
+    if (e.currentTarget.contains(e.relatedTarget)) return;
+    setDragOver(false);
+  }
+
+  function handleDrop(e) {
+    setDragOver(false);
+    const raw = e.dataTransfer.getData('application/x-catalog-asset');
+    if (!raw) return;
+    e.preventDefault();
+    try {
+      const { src, name } = JSON.parse(raw);
+      const rect = pageRef.current.getBoundingClientRect();
+      const x = e.clientX - rect.left;
+      const y = e.clientY - rect.top;
+      onDropAsset?.({ src, name, x, y });
+    } catch { /* ignore malformed data */ }
+  }
 
   // Background drag state
   const bgDrag = useRef(null);
@@ -196,14 +229,76 @@ export default function EditorCanvas({
     onSelectElement(null);
   }
 
+  // --- Marquee selection ---
+  useEffect(() => {
+    if (!marquee) return;
+    function onPointerMove(e) {
+      const pageRect = pageRef.current?.getBoundingClientRect();
+      if (!pageRect) return;
+      setMarquee((prev) => prev ? {
+        ...prev,
+        currentX: e.clientX - pageRect.left,
+        currentY: e.clientY - pageRect.top,
+      } : null);
+    }
+    function onPointerUp() {
+      setMarquee((prev) => {
+        if (!prev || !page) return null;
+        // Calculate marquee rect
+        const x1 = Math.min(prev.startX, prev.currentX);
+        const y1 = Math.min(prev.startY, prev.currentY);
+        const x2 = Math.max(prev.startX, prev.currentX);
+        const y2 = Math.max(prev.startY, prev.currentY);
+        // Only select if drag was meaningful (> 5px)
+        if (x2 - x1 > 5 || y2 - y1 > 5) {
+          const hitIds = page.elements
+            .filter((el) => !el.hidden)
+            .filter((el) => {
+              const ex1 = el.x, ey1 = el.y;
+              const ex2 = el.x + el.width, ey2 = el.y + el.height;
+              return ex1 < x2 && ex2 > x1 && ey1 < y2 && ey2 > y1;
+            })
+            .map((el) => el.id);
+          if (hitIds.length > 0) {
+            onSelectElement(hitIds[0], 'set');
+            // Select all hit elements via multi-select
+            for (let i = 1; i < hitIds.length; i++) {
+              onSelectElement(hitIds[i], 'add');
+            }
+          }
+        }
+        return null;
+      });
+      document.body.style.userSelect = '';
+    }
+    document.addEventListener('pointermove', onPointerMove);
+    document.addEventListener('pointerup', onPointerUp);
+    return () => {
+      document.removeEventListener('pointermove', onPointerMove);
+      document.removeEventListener('pointerup', onPointerUp);
+    };
+  }, [marquee, page, onSelectElement]);
+
+  function handlePagePointerDown(e) {
+    // Only start marquee when clicking on empty canvas area (not elements)
+    if (e.target !== e.currentTarget && !e.target.classList.contains('marquee-area')) return;
+    if (bgEditMode) return;
+    const pageRect = pageRef.current?.getBoundingClientRect();
+    if (!pageRect) return;
+    const x = e.clientX - pageRect.left;
+    const y = e.clientY - pageRect.top;
+    setMarquee({ startX: x, startY: y, currentX: x, currentY: y });
+    document.body.style.userSelect = 'none';
+  }
+
   function handleBackground(e) {
-    if (e.target === e.currentTarget) {
+    if (e.target === e.currentTarget || e.target.classList?.contains('marquee-area')) {
       if (bgEditMode) {
-        // Click on background while in bg edit exits the mode
         onBgEditModeChange?.(false);
         return;
       }
-      onSelectElement(null);
+      // Don't deselect if we just finished a marquee
+      if (!marquee) onSelectElement(null);
     }
   }
 
@@ -249,11 +344,17 @@ export default function EditorCanvas({
           height: pageHeightPx,
           padding: PAGE_PADDING,
           position: 'relative',
+          outline: dragOver ? '2px solid #6366f1' : undefined,
+          outlineOffset: -2,
         }}
         onClick={handleBackground}
+        onPointerDown={handlePagePointerDown}
         onDoubleClick={handleBgDoubleClick}
         onContextMenu={handleContextMenu}
         onKeyDown={handleKeyDown}
+        onDragOver={handleDragOver}
+        onDragLeave={handleDragLeave}
+        onDrop={handleDrop}
       >
         {page?.backgroundImage && (
           <img
@@ -291,7 +392,7 @@ export default function EditorCanvas({
             }}
           >
             <span className="bg-black/70 text-white text-xs px-3 py-1.5 rounded-full">
-              Drag to reposition — click outside or press Esc to finish
+              {t('bgDragHint')}
             </span>
           </div>
         )}
@@ -307,6 +408,23 @@ export default function EditorCanvas({
             onMoveEnd={wrappedMoveEnd}
           />
         ))}
+
+        {/* Marquee selection rectangle */}
+        {marquee && (
+          <div
+            style={{
+              position: 'absolute',
+              left: Math.min(marquee.startX, marquee.currentX),
+              top: Math.min(marquee.startY, marquee.currentY),
+              width: Math.abs(marquee.currentX - marquee.startX),
+              height: Math.abs(marquee.currentY - marquee.startY),
+              border: '1px solid #6366f1',
+              backgroundColor: 'rgba(99, 102, 241, 0.08)',
+              pointerEvents: 'none',
+              zIndex: 45,
+            }}
+          />
+        )}
 
         {/* Snap guide lines */}
         {guides.map((g, i) =>
