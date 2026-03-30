@@ -7,8 +7,19 @@ export default function PreviewEditorial({
   skuColumnIndex,
 }) {
   const ds = documentStyles || {};
-  const row = rows[0];
-  if (!row || row._groupHeader) return null;
+
+  // Find first group header (if any) and first data row
+  let groupHeader = null;
+  let row = null;
+  for (const r of rows) {
+    if (r._groupHeader && !groupHeader) {
+      groupHeader = r;
+    } else if (!r._groupHeader && !row) {
+      row = r;
+    }
+    if (row) break;
+  }
+  if (!row) return null;
 
   const headerFontSize = ds.headerFontSize || 12;
   const nameFontSize = headerFontSize * 2;
@@ -74,6 +85,25 @@ export default function PreviewEditorial({
         overflow: 'hidden',
       }}
     >
+      {/* Group header — category name above product */}
+      {groupHeader && (
+        <div
+          data-style-target="group"
+          style={{
+            padding: '8px 12px',
+            fontFamily: ds.headerFontFamily || ds.fontFamily,
+            fontSize: `${(ds.headerFontSize || 12) * 1.1}px`,
+            fontWeight: 600,
+            color: ds.groupHeaderColor || ds.headerColor || '#1a1a1a',
+            borderBottom: `1px solid ${ds.borderColor || '#e5e7eb'}`,
+            letterSpacing: '-0.01em',
+            flexShrink: 0,
+          }}
+        >
+          {groupHeader.categoryName}
+        </div>
+      )}
+
       {/* Hero image — top 65% */}
       <div
         style={{

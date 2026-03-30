@@ -25,9 +25,6 @@ const PreviewCards = forwardRef(function PreviewCards(
   // If we have library product images, use those as hero even without an image column
   const useLibraryHero = !heroColIndex && imageLookup?.hasProductImages;
 
-  // Filter out group header rows
-  const dataRows = rows.filter((row) => !row._groupHeader);
-
   const gridStyle = {
     display: 'grid',
     gridTemplateColumns: `repeat(${cardsPerRow}, 1fr)`,
@@ -62,12 +59,66 @@ const PreviewCards = forwardRef(function PreviewCards(
 
   return (
     <div ref={ref} style={gridStyle}>
-      {dataRows.map((row) => {
-        // Try to get library image via SKU
+      {rows.map((row) => {
+        // Group header row — full-width category break
+        if (row._groupHeader) {
+          const isSubGroup = row._groupLevel === 1;
+          const libraryCategoryImage = imageLookup?.getCategoryImage(row.categoryName);
+          const categoryImage = libraryCategoryImage || row.categoryImage;
+
+          return (
+            <div
+              key={row.id}
+              data-style-target="group"
+              style={{
+                gridColumn: '1 / -1',
+                backgroundColor: isSubGroup ? 'transparent' : (ds.groupHeaderBg || 'transparent'),
+                color: isSubGroup ? (ds.groupHeaderColor || '#1e293b') : (ds.groupHeaderColor || '#1e293b'),
+                borderBottom: `1px solid ${ds.borderColor || '#e2e8f0'}`,
+                padding: isSubGroup ? '6px 4px 6px 16px' : '14px 4px 8px',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '10px',
+                marginTop: isSubGroup ? 0 : '8px',
+              }}
+            >
+              {categoryImage && (
+                <img
+                  src={categoryImage}
+                  alt={row.categoryName}
+                  style={{
+                    width: isSubGroup ? Math.round(categoryImgSize * 0.75) : categoryImgSize,
+                    height: isSubGroup ? Math.round(categoryImgSize * 0.75) : categoryImgSize,
+                    objectFit: 'cover',
+                    borderRadius: '4px',
+                  }}
+                />
+              )}
+              <div>
+                <div
+                  style={{
+                    fontFamily: ds.headerFontFamily || ds.fontFamily,
+                    fontSize: isSubGroup ? `${(ds.headerFontSize || 13) * 0.9}px` : `${(ds.headerFontSize || 13) * 1.1}px`,
+                    fontWeight: isSubGroup ? 500 : 600,
+                    lineHeight: 1.3,
+                  }}
+                >
+                  {row.categoryName}
+                </div>
+                {row.categoryDescription && (
+                  <div style={{ fontSize: '0.85em', opacity: 0.7, marginTop: 2 }}>
+                    {row.categoryDescription}
+                  </div>
+                )}
+              </div>
+            </div>
+          );
+        }
+
+        // Regular product card
         const sku = skuColumnIndex >= 0 ? row.cells[skuColumnIndex] : null;
         const libraryImage = sku ? imageLookup?.getProductImage(sku) : null;
 
-        // Determine hero image source
         const heroSrc = heroColIndex !== null
           ? row.cells[heroColIndex]
           : libraryImage;
@@ -139,7 +190,7 @@ const PreviewCards = forwardRef(function PreviewCards(
           </div>
         );
       })}
-      {dataRows.length === 0 && (
+      {rows.length === 0 && (
         <div
           style={{
             gridColumn: `1 / -1`,

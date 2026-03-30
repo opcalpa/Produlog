@@ -31,7 +31,6 @@ const PreviewGrid = forwardRef(function PreviewGrid(
   }
 
   const useLibraryHero = heroColIndex === null && imageLookup?.hasProductImages;
-  const dataRows = rows.filter((row) => !row._groupHeader);
 
   const gap = 24;
   const nameFontSize = Math.round((ds.headerFontSize || 13) * 1.2);
@@ -56,16 +55,74 @@ const PreviewGrid = forwardRef(function PreviewGrid(
 
   return (
     <div ref={ref} style={gridStyle}>
-      {dataRows.map((row) => {
+      {rows.map((row) => {
+        // Group header row — full-width category break
+        if (row._groupHeader) {
+          const isSubGroup = row._groupLevel === 1;
+          const libraryCategoryImage = imageLookup?.getCategoryImage(row.categoryName);
+          const categoryImage = libraryCategoryImage || row.categoryImage;
+
+          return (
+            <div
+              key={row.id}
+              data-style-target="group"
+              style={{
+                gridColumn: '1 / -1',
+                padding: isSubGroup ? '4px 0 4px 12px' : '16px 0 8px',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '10px',
+                borderBottom: isSubGroup ? 'none' : `1px solid ${ds.borderColor || '#e5e7eb'}`,
+              }}
+            >
+              {categoryImage && (
+                <img
+                  src={categoryImage}
+                  alt={row.categoryName}
+                  style={{
+                    width: isSubGroup ? 24 : 32,
+                    height: isSubGroup ? 24 : 32,
+                    objectFit: 'cover',
+                    borderRadius: '4px',
+                  }}
+                />
+              )}
+              <div>
+                <div
+                  style={{
+                    fontFamily: ds.headerFontFamily || ds.fontFamily,
+                    fontSize: isSubGroup ? `${nameFontSize * 0.8}px` : `${nameFontSize}px`,
+                    fontWeight: isSubGroup ? 400 : 500,
+                    color: ds.groupHeaderColor || ds.headerColor || '#1a1a1a',
+                    letterSpacing: '-0.01em',
+                    lineHeight: 1.3,
+                  }}
+                >
+                  {row.categoryName}
+                </div>
+                {row.categoryDescription && (
+                  <div style={{
+                    fontFamily: ds.fontFamily,
+                    fontSize: `${(ds.fontSize || 11) * 0.85}px`,
+                    color: ds.cellColor || '#737373',
+                    opacity: 0.7,
+                    marginTop: 1,
+                  }}>
+                    {row.categoryDescription}
+                  </div>
+                )}
+              </div>
+            </div>
+          );
+        }
+
+        // Regular product item
         const sku = skuColumnIndex >= 0 ? row.cells[skuColumnIndex] : null;
         const libraryImage = sku ? imageLookup?.getProductImage?.(sku) : null;
 
         const heroSrc =
           heroColIndex !== null ? row.cells[heroColIndex] : libraryImage;
         const showHero = heroColIndex !== null || useLibraryHero;
-
-        const nameValue = nameColIndex !== null ? row.cells[nameColIndex] ?? '' : '';
-        const priceValue = priceColIndex !== null ? row.cells[priceColIndex] ?? '' : '';
 
         return (
           <div key={row.id} style={{ display: 'flex', flexDirection: 'column' }}>
@@ -101,7 +158,7 @@ const PreviewGrid = forwardRef(function PreviewGrid(
 
             {/* Text area — all selected columns, one per row */}
             <div style={{ paddingTop: `${ds.imageTextGap ?? 10}px`, display: 'flex', flexDirection: 'column', gap: '2px' }}>
-              {selectedColumns.map((ci, vi) => {
+              {selectedColumns.map((ci) => {
                 const header = headers[ci];
                 if (!header || header.type === 'image' || header.type === 'image-library') return null;
                 const val = row.cells[ci] ?? '';
@@ -137,7 +194,7 @@ const PreviewGrid = forwardRef(function PreviewGrid(
           </div>
         );
       })}
-      {dataRows.length === 0 && (
+      {rows.length === 0 && (
         <div
           style={{
             gridColumn: '1 / -1',
