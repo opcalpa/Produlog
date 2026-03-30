@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect, useCallback, useImperativeHandle, forwardRef } from 'react';
 import ColumnFilter from './ColumnFilter';
 import { FilterDropdown } from './FilterDropdown';
 import SizeControls from './SizeControls';
@@ -20,7 +20,7 @@ const TABS = [
   { id: 'export', label: 'Export', icon: 'M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3' },
 ];
 
-export default function CatalogSidebar({
+export default forwardRef(function CatalogSidebar({
   headers,
   rows,
   selectedColumns,
@@ -51,10 +51,31 @@ export default function CatalogSidebar({
   onCollapse,
   onPlaceAssetOnPage,
   onSetAssetAsBackground,
-}) {
+}, ref) {
   const [activeTab, setActiveTab] = useState('content');
   const [showInspector, setShowInspector] = useState(false);
   const t = useT();
+
+  const focusStyleSection = useCallback((target) => {
+    // Switch to design tab
+    setActiveTab('design');
+    // After React renders the design tab, scroll to the right section and highlight
+    requestAnimationFrame(() => {
+      setTimeout(() => {
+        const sectionId = target === 'header' ? 'style-section-header'
+          : target === 'group' ? 'style-section-group'
+          : 'style-section-body';
+        const el = document.getElementById(sectionId);
+        if (el) {
+          el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          el.classList.add('style-highlight');
+          setTimeout(() => el.classList.remove('style-highlight'), 2000);
+        }
+      }, 100);
+    });
+  }, []);
+
+  useImperativeHandle(ref, () => ({ focusStyleSection }), [focusStyleSection]);
 
   // Filter out image-library columns from column picker
   const displayHeaders = headers.filter((h) => h.type !== 'image-library');
@@ -259,7 +280,7 @@ export default function CatalogSidebar({
       )}
     </aside>
   );
-}
+});
 
 function ConsolidatedFilters({
   headers, rows, categoryFilters, onCategoryToggle,

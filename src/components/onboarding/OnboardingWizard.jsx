@@ -9,6 +9,74 @@ import { parseCSV } from '../../utils/csv';
 
 const TOTAL_STEPS = 3;
 
+/* Mini catalog preview for onboarding template cards */
+function MiniOnboardingPreview({ styles: s }) {
+  const isDark = (hex) => {
+    const r = parseInt(hex.slice(1, 3), 16);
+    const g = parseInt(hex.slice(3, 5), 16);
+    const b = parseInt(hex.slice(5, 7), 16);
+    return (r * 299 + g * 587 + b * 114) / 1000 < 128;
+  };
+  const dark = isDark(s.bgColor);
+  const imgBg = dark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.06)';
+  const br = s.imageStyle === 'rounded' ? '3px' : '1px';
+
+  return (
+    <div
+      className="w-full aspect-[3/4] rounded-lg mb-2 shadow-sm overflow-hidden relative"
+      style={{ backgroundColor: s.bgColor, padding: '8px 7px 6px' }}
+    >
+      <div
+        style={{
+          fontFamily: `"${s.headingFont}", serif`,
+          fontSize: '9px',
+          fontWeight: 700,
+          color: s.headingColor,
+          letterSpacing: s.headingFont === 'Bebas Neue' || s.headingFont === 'Archivo Black' ? '1px' : '-0.01em',
+          textTransform: s.headingFont === 'Bebas Neue' || s.headingFont === 'Archivo Black' ? 'uppercase' : 'none',
+          lineHeight: 1.1,
+          marginBottom: '4px',
+        }}
+      >
+        Collection
+      </div>
+      <div style={{ height: '1px', width: '14px', backgroundColor: s.accentColor, marginBottom: '4px' }} />
+      <div
+        style={{
+          backgroundColor: s.tableHeaderBg,
+          border: `0.5px solid ${s.tableBorderColor}`,
+          borderRadius: '1px',
+          padding: '1.5px 3px',
+          marginBottom: '1px',
+        }}
+      >
+        <div style={{ fontFamily: `"${s.fontFamily}", sans-serif`, fontSize: '4px', fontWeight: 600, color: s.tableHeaderColor, textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+          Product
+        </div>
+      </div>
+      {[0, 1].map((i) => (
+        <div
+          key={i}
+          className="flex items-center gap-1"
+          style={{
+            backgroundColor: i % 2 === 1 ? s.tableStripeBg : 'transparent',
+            borderLeft: `0.5px solid ${s.tableBorderColor}`,
+            borderRight: `0.5px solid ${s.tableBorderColor}`,
+            borderBottom: `0.5px solid ${s.tableBorderColor}`,
+            padding: '2px 3px',
+          }}
+        >
+          <div style={{ width: '6px', height: '6px', backgroundColor: imgBg, borderRadius: br, flexShrink: 0 }} />
+          <div style={{ fontFamily: `"${s.fontFamily}", sans-serif`, fontSize: '4px', color: s.color }}>
+            {['Silk Blazer', 'Linen Trouser'][i]}
+          </div>
+        </div>
+      ))}
+      <div className="absolute bottom-0 left-0 right-0" style={{ height: '2px', backgroundColor: s.accentColor, opacity: 0.8 }} />
+    </div>
+  );
+}
+
 /* ──────────────────────────────────────────────── Step indicators ── */
 function StepDots({ current }) {
   return (
@@ -252,10 +320,7 @@ function StepTemplate({ t, onSelectTemplate }) {
                 : 'border-gray-200 hover:border-gray-300 bg-white'
             }`}
           >
-            <div
-              className="w-full aspect-[3/4] rounded-lg mb-2 shadow-sm"
-              style={{ background: tmpl.preview }}
-            />
+            <MiniOnboardingPreview styles={tmpl.styles} />
             <span className="text-xs font-medium text-gray-700 text-center leading-tight">{tmpl.name}</span>
             <span className="text-[10px] text-gray-400 text-center leading-tight mt-0.5">{tmpl.description}</span>
           </button>

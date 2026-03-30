@@ -5,6 +5,7 @@ import PreviewCards from './PreviewCards';
 import PreviewGrid from './PreviewGrid';
 import PreviewEditorial from './PreviewEditorial';
 import SpecialPagePreview from './SpecialPagePreview';
+import TocAutoContent from './TocAutoContent';
 import CanvasElement from './CanvasElement';
 import { HorizontalRuler, VerticalRuler } from './Rulers';
 import usePagination from './usePagination';
@@ -42,6 +43,7 @@ export default function DocumentPreview({
   imageLookup,
   skuColumnIndex,
   showGrid,
+  onTextStyleClick,
 }) {
   const t = useT();
   const widthPx = size.width * MM_TO_PX;
@@ -221,6 +223,7 @@ export default function DocumentPreview({
     <div
       ref={containerRef}
       className="flex-1 preview-canvas p-8 overflow-auto flex flex-col items-center min-h-0"
+      onClick={onTextStyleClick}
     >
       {!isCards && !isGrid && !isEditorial && measuring && (
         <div style={{ position: 'absolute', left: '-9999px', top: 0, width: `${widthPx - pageMargin * 2}px`, visibility: 'hidden', overflow: 'visible' }}>
@@ -290,45 +293,54 @@ export default function DocumentPreview({
 
                 {/* Master header (on data pages) */}
                 {entry.type === 'data' && documentStyles?.showHeader && documentStyles.headerContent && (
-                  <div style={{
-                    position: 'absolute', top: 4, left: pageMargin, right: pageMargin,
-                    height: documentStyles.headerHeight || 24,
-                    display: 'flex', alignItems: 'center', justifyContent: 'center',
-                    fontFamily: documentStyles.fontFamily, fontSize: 9, color: '#9ca3af',
-                    zIndex: 2, borderBottom: '0.5px solid #e5e7eb',
-                  }}>
+                  <div
+                    data-style-target="body"
+                    style={{
+                      position: 'absolute', top: 4, left: pageMargin, right: pageMargin,
+                      height: documentStyles.headerHeight || 24,
+                      display: 'flex', alignItems: 'center', justifyContent: 'center',
+                      fontFamily: documentStyles.fontFamily, fontSize: documentStyles.pageElementFontSize || 9, color: documentStyles.pageElementColor || '#9ca3af',
+                      zIndex: 2, borderBottom: '0.5px solid #e5e7eb',
+                    }}
+                  >
                     {documentStyles.headerContent}
                   </div>
                 )}
 
                 {/* Master footer (on data pages) */}
                 {entry.type === 'data' && documentStyles?.showFooter && documentStyles.footerContent && (
-                  <div style={{
-                    position: 'absolute',
-                    bottom: documentStyles?.showPageNumbers ? 22 : 4,
-                    left: pageMargin, right: pageMargin,
-                    height: documentStyles.footerHeight || 24,
-                    display: 'flex', alignItems: 'center', justifyContent: 'center',
-                    fontFamily: documentStyles.fontFamily, fontSize: 9, color: '#9ca3af',
-                    zIndex: 2, borderTop: '0.5px solid #e5e7eb',
-                  }}>
+                  <div
+                    data-style-target="body"
+                    style={{
+                      position: 'absolute',
+                      bottom: documentStyles?.showPageNumbers ? 22 : 4,
+                      left: pageMargin, right: pageMargin,
+                      height: documentStyles.footerHeight || 24,
+                      display: 'flex', alignItems: 'center', justifyContent: 'center',
+                      fontFamily: documentStyles.fontFamily, fontSize: documentStyles.pageElementFontSize || 9, color: documentStyles.pageElementColor || '#9ca3af',
+                      zIndex: 2, borderTop: '0.5px solid #e5e7eb',
+                    }}
+                  >
                     {documentStyles.footerContent}
                   </div>
                 )}
 
                 {/* Page number */}
                 {documentStyles?.showPageNumbers && (
-                  <div style={{
-                    position: 'absolute',
-                    bottom: 8,
-                    left: documentStyles.pageNumberPosition === 'bottom-left' ? pageMargin : undefined,
-                    right: documentStyles.pageNumberPosition === 'bottom-right' ? pageMargin : undefined,
-                    ...(documentStyles.pageNumberPosition === 'bottom-center' || !documentStyles.pageNumberPosition
-                      ? { left: 0, right: 0, textAlign: 'center' }
-                      : {}),
-                    fontFamily: documentStyles.fontFamily, fontSize: 9, color: '#9ca3af',
-                    zIndex: 2,
-                  }}>
+                  <div
+                    data-style-target="body"
+                    style={{
+                      position: 'absolute',
+                      bottom: 8,
+                      left: documentStyles.pageNumberPosition === 'bottom-left' ? pageMargin : undefined,
+                      right: documentStyles.pageNumberPosition === 'bottom-right' ? pageMargin : undefined,
+                      ...(documentStyles.pageNumberPosition === 'bottom-center' || !documentStyles.pageNumberPosition
+                        ? { left: 0, right: 0, textAlign: 'center' }
+                        : {}),
+                      fontFamily: documentStyles.fontFamily, fontSize: documentStyles.pageElementFontSize || 9, color: documentStyles.pageElementColor || '#9ca3af',
+                      zIndex: 2,
+                    }}
+                  >
                     {documentStyles.pageNumberFormat === 'dash'
                       ? `— ${i + 1} —`
                       : documentStyles.pageNumberFormat === 'of-total'
@@ -383,7 +395,33 @@ export default function DocumentPreview({
                 )}
 
                 {/* Page content */}
-                {isEditing ? (
+                {isEditing && editingPage?.type === 'toc' && editingPage?.tocAutoGenerated ? (
+                  /* TOC auto-generated: show live preview with editing overlay */
+                  <div
+                    style={{ position: 'relative', zIndex: 1, width: '100%', height: '100%' }}
+                  >
+                    <TocAutoContent
+                      categories={tocCategories || []}
+                      documentStyles={documentStyles}
+                      categoryPageMap={categoryPageMap}
+                    />
+                    {/* Editing indicator */}
+                    <div
+                      className="absolute top-3 right-3 flex items-center gap-2"
+                      style={{ zIndex: 10 }}
+                    >
+                      <span className="text-[11px] text-indigo-500 bg-indigo-50 px-2.5 py-1 rounded-full font-medium">
+                        {t('tocEditingHint') || 'Style via Design panel'}
+                      </span>
+                      <button
+                        onClick={(e) => { e.stopPropagation(); onEditPage?.(null); }}
+                        className="text-[11px] text-gray-400 hover:text-gray-600 bg-gray-100 hover:bg-gray-200 px-2 py-1 rounded-full transition-colors"
+                      >
+                        ✕
+                      </button>
+                    </div>
+                  </div>
+                ) : isEditing ? (
                   <div
                     ref={editingPageRef}
                     tabIndex={0}

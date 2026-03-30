@@ -11,6 +11,7 @@ export default function TocAutoContent({ categories, documentStyles, categoryPag
   return (
     <div style={{ padding: 40, fontFamily: font }}>
       <h1
+        data-style-target="header"
         style={{
           fontSize: 28,
           fontWeight: 'bold',
@@ -35,7 +36,7 @@ export default function TocAutoContent({ categories, documentStyles, categoryPag
               gap: 8,
             }}
           >
-            <span>{name}</span>
+            <span data-style-target="body">{name}</span>
             <span style={{ flex: 1, borderBottom: `1px dotted ${borderColor}`, minWidth: 20, marginBottom: 4 }} />
             <span style={{ fontSize: 14, color: headingColor, fontVariantNumeric: 'tabular-nums' }}>
               {categoryPageMap[name] || ''}

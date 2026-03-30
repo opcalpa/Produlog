@@ -115,12 +115,13 @@ const PreviewCards = forwardRef(function PreviewCards(
                             fontWeight: ds.headerBold === false ? 'normal' : 'bold',
                             color: ds.headerColor,
                           }}
+                          data-style-target="header"
                         >
                           {header.name}:
                         </span>{' '}
                       </>
                     )}
-                    <span style={{ color: ds.cellColor }}>
+                    <span style={{ color: ds.cellColor }} data-style-target="body">
                       {header.type === 'image' && value ? (
                         <img
                           src={value}

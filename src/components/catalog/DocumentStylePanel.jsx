@@ -159,7 +159,7 @@ export default function DocumentStylePanel({ documentStyles, onDocumentStyleChan
         </div>
 
         {/* Body section */}
-        <div className="flex flex-col gap-1.5">
+        <div id="style-section-body" className="flex flex-col gap-1.5">
           <span className="text-xs text-gray-500 font-medium">Body</span>
           <label className="text-xs text-gray-600 flex items-center gap-2">
             Font
@@ -190,7 +190,7 @@ export default function DocumentStylePanel({ documentStyles, onDocumentStyleChan
         </div>
 
         {/* Header section */}
-        <div className="flex flex-col gap-1.5">
+        <div id="style-section-header" className="flex flex-col gap-1.5">
           <span className="text-xs text-gray-500 font-medium">Header</span>
           <label className="text-xs text-gray-600 flex items-center gap-2">
             Font
@@ -252,7 +252,7 @@ export default function DocumentStylePanel({ documentStyles, onDocumentStyleChan
         </label>
 
         {/* Group header section */}
-        <div className="flex flex-col gap-1.5">
+        <div id="style-section-group" className="flex flex-col gap-1.5">
           <span className="text-xs text-gray-500 font-medium">Group Header</span>
           <div className="flex items-center gap-2">
             <label className="text-xs text-gray-600 flex items-center gap-1">

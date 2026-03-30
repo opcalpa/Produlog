@@ -154,6 +154,18 @@ export default function CatalogPage() {
   const { zoom, zoomIn, zoomOut, resetZoom, setZoom, bindPinchZoom } = useZoom(1.0);
   const { width: sidebarWidth, onMouseDown: onSidebarDrag } = useResizable();
   const previewContainerRef = useRef(null);
+  const sidebarRef = useRef(null);
+
+  // Click on styled text in preview → focus the matching style section in sidebar
+  const handlePreviewClick = useCallback((e) => {
+    if (editingPageId) return; // don't interfere with page editing
+    const target = e.target.closest('[data-style-target]');
+    if (!target) return;
+    const styleTarget = target.dataset.styleTarget;
+    if (sidebarRef.current?.focusStyleSection) {
+      sidebarRef.current.focusStyleSection(styleTarget);
+    }
+  }, [editingPageId]);
 
   // Bind pinch-to-zoom on the preview container
   useEffect(() => {
@@ -329,6 +341,7 @@ export default function CatalogPage() {
         </button>
       )}
       {sidebarOpen && <CatalogSidebar
+        ref={sidebarRef}
         headers={headers}
         rows={rows}
         selectedColumns={selectedColumns}
@@ -445,6 +458,7 @@ export default function CatalogPage() {
           showGrid={showGrid}
           imageLookup={imageLookup}
           skuColumnIndex={skuColumnIndex}
+          onTextStyleClick={handlePreviewClick}
         />
 
         {/* Context menu */}

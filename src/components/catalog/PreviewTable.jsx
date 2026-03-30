@@ -67,6 +67,7 @@ const PreviewTable = forwardRef(function PreviewTable(
                   key={col.header.id}
                   className="border px-3 py-2 text-left"
                   style={thStyle}
+                  data-style-target="header"
                 >
                   {titleHidden ? '' : col.header.name}
                 </th>
@@ -97,6 +98,7 @@ const PreviewTable = forwardRef(function PreviewTable(
                   colSpan={colCount}
                   className="border px-3 py-2"
                   style={subGroupStyle}
+                  data-style-target="group"
                 >
                   <div className="flex items-center gap-3">
                     {categoryImage && (
@@ -163,7 +165,7 @@ const PreviewTable = forwardRef(function PreviewTable(
                 if (!header) return null;
                 const value = row.cells[col.realIndex] ?? '';
                 return (
-                  <td key={header.id} className="border px-3 py-1" style={tdStyle}>
+                  <td key={header.id} className="border px-3 py-1" style={tdStyle} data-style-target="body">
                     {header.type === 'image' && value ? (
                       <img src={value} alt="" className="object-cover rounded" style={{ width: productImgSize, height: productImgSize }} />
                     ) : (

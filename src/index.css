@@ -2,6 +2,27 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Click text in catalog preview → highlight matching style section */
+[data-style-target] {
+  cursor: pointer;
+  transition: outline-color 0.15s;
+  outline: 2px solid transparent;
+  outline-offset: 1px;
+  border-radius: 2px;
+}
+[data-style-target]:hover {
+  outline-color: rgba(99, 102, 241, 0.3);
+}
+@keyframes style-pulse {
+  0% { background-color: transparent; }
+  15% { background-color: rgba(99, 102, 241, 0.12); }
+  100% { background-color: transparent; }
+}
+.style-highlight {
+  animation: style-pulse 2s ease-out;
+  border-radius: 8px;
+}
+
 @layer components {
   /* Premium range slider */
   input[type="range"] {

@@ -38,11 +38,12 @@ const PreviewGrid = forwardRef(function PreviewGrid(
 
   const gridStyle = {
     display: 'grid',
-    gridTemplateColumns: `repeat(${cardsPerRow}, 1fr)`,
+    gridTemplateColumns: `repeat(${cardsPerRow}, minmax(0, 1fr))`,
     gap: `${gap}px`,
     width: '100%',
     height: '100%',
     alignContent: 'start',
+    overflow: 'hidden',
   };
 
   const placeholderIcon = (
@@ -110,6 +111,7 @@ const PreviewGrid = forwardRef(function PreviewGrid(
                 return (
                   <div
                     key={ci}
+                    data-style-target={isName ? 'header' : 'body'}
                     style={{
                       fontFamily: isName ? (ds.headerFontFamily || ds.fontFamily) : ds.fontFamily,
                       fontSize: isName ? `${nameFontSize}px` : (ds.fontSize ? `${ds.fontSize}px` : '11px'),

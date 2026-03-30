@@ -146,6 +146,7 @@ export default function PreviewEditorial({
         >
           {productName && (
             <div
+              data-style-target="header"
               style={{
                 fontFamily: ds.headerFontFamily || ds.fontFamily,
                 fontSize: `${nameFontSize}px`,
@@ -218,6 +219,7 @@ export default function PreviewEditorial({
               return (
                 <div key={header.id} style={{ lineHeight: 1.4 }}>
                   <span
+                    data-style-target="header"
                     style={{
                       fontFamily: ds.headerFontFamily,
                       fontSize: ds.headerFontSize
@@ -232,7 +234,7 @@ export default function PreviewEditorial({
                     {header.name}
                   </span>
                   {'  '}
-                  <span style={{ color: ds.cellColor || '#374151' }}>
+                  <span data-style-target="body" style={{ color: ds.cellColor || '#374151' }}>
                     {header.type === 'image' && value ? (
                       <img
                         src={value}
