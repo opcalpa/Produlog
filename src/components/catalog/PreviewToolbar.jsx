@@ -76,17 +76,16 @@ export default function PreviewToolbar({
   const isShape = selectedElement?.type === 'shape';
 
   return (
-    <div className="shrink-0 bg-white/80 backdrop-blur-sm border-b border-gray-100 flex items-center px-4 gap-3 text-sm select-none flex-wrap min-h-[44px] py-1.5 relative z-40">
-      {/* Zoom controls */}
+    <div className="shrink-0 bg-white/80 backdrop-blur-sm border-b border-gray-100 flex items-center px-2 md:px-4 gap-1.5 md:gap-3 text-sm select-none flex-wrap min-h-[40px] md:min-h-[44px] py-1 md:py-1.5 relative z-40">
+      {/* Zoom controls — compact on mobile */}
       <button onClick={onZoomOut} className="w-7 h-7 flex items-center justify-center rounded hover:bg-gray-100 text-gray-600" title="Zoom out">&minus;</button>
-      <span className="w-12 text-center text-gray-700 text-xs font-medium">{pct}%</span>
+      <button onClick={fitPage} className="min-w-[40px] text-center text-gray-700 text-xs font-medium rounded hover:bg-gray-100 px-1 py-0.5" title="Click to fit page">{pct}%</button>
       <button onClick={onZoomIn} className="w-7 h-7 flex items-center justify-center rounded hover:bg-gray-100 text-gray-600" title="Zoom in">+</button>
-      <div className="w-px h-5 bg-gray-200 mx-1" />
-      <button onClick={fitWidth} className="px-2 py-1 rounded text-xs text-gray-600 hover:bg-gray-100">Fit Width</button>
-      <button onClick={fitPage} className="px-2 py-1 rounded text-xs text-gray-600 hover:bg-gray-100">Fit Page</button>
+      <button onClick={fitWidth} className="hidden md:inline-flex px-2 py-1 rounded text-xs text-gray-600 hover:bg-gray-100">Fit Width</button>
+      <button onClick={fitPage} className="hidden md:inline-flex px-2 py-1 rounded text-xs text-gray-600 hover:bg-gray-100">Fit Page</button>
 
       {/* Undo/Redo */}
-      <div className="w-px h-5 bg-gray-200 mx-1" />
+      <div className="w-px h-5 bg-gray-200 mx-0.5 md:mx-1" />
       <button
         onClick={onUndo}
         disabled={!canUndo}
@@ -373,9 +372,9 @@ export default function PreviewToolbar({
       {/* Spacer + page info */}
       <div className="flex-1" />
 
-      {/* Preview mode (Desktop/Tablet/Mobile) */}
+      {/* Preview mode (Desktop/Tablet/Mobile) — hidden on mobile */}
       {!editingPageId && onPreviewMode && (
-        <div className="flex border border-gray-200 rounded overflow-hidden mr-2">
+        <div className="hidden md:flex border border-gray-200 rounded overflow-hidden mr-2">
           {[
             { mode: 'desktop', icon: 'M2 6a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6zM6 20h12', title: 'Desktop' },
             { mode: 'tablet', icon: 'M6 2h12a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zM12 18h.01', title: 'Tablet' },

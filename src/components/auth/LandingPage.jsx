@@ -111,12 +111,14 @@ export default function LandingPage({ onGoogleLogin, onSubmit, onForgotPassword,
                     <span className="text-xs text-gray-400">Images</span>
                   </div>
                 </div>
-                {/* Mock table */}
-                <div className="p-6">
-                  <div className="grid grid-cols-5 gap-3 mb-3">
-                    {['SKU', 'Product Name', 'Category', 'Price', 'Status'].map((h) => (
-                      <div key={h} className="text-xs font-semibold text-gray-400 uppercase tracking-wider">{h}</div>
-                    ))}
+                {/* Mock table — responsive: hide SKU + Category on mobile */}
+                <div className="p-4 sm:p-6 overflow-x-auto">
+                  <div className="grid grid-cols-3 sm:grid-cols-5 gap-2 sm:gap-3 mb-3 min-w-0">
+                    <div className="hidden sm:block text-xs font-semibold text-gray-400 uppercase tracking-wider">SKU</div>
+                    <div className="text-xs font-semibold text-gray-400 uppercase tracking-wider">Product</div>
+                    <div className="hidden sm:block text-xs font-semibold text-gray-400 uppercase tracking-wider">Category</div>
+                    <div className="text-xs font-semibold text-gray-400 uppercase tracking-wider">Price</div>
+                    <div className="text-xs font-semibold text-gray-400 uppercase tracking-wider">Status</div>
                   </div>
                   {[
                     ['PL-001', 'Minimal Desk Lamp', 'Lighting', '$129', 'Active'],
@@ -124,10 +126,10 @@ export default function LandingPage({ onGoogleLogin, onSubmit, onForgotPassword,
                     ['PL-003', 'Ceramic Vase Set', 'Decor', '$89', 'Draft'],
                     ['PL-004', 'Linen Throw Pillow', 'Textiles', '$59', 'Active'],
                   ].map(([sku, name, cat, price, status]) => (
-                    <div key={sku} className="grid grid-cols-5 gap-3 py-2.5 border-t border-gray-50">
-                      <span className="text-xs text-gray-400 font-mono">{sku}</span>
-                      <span className="text-sm text-gray-800 font-medium">{name}</span>
-                      <span className="text-xs text-gray-500">{cat}</span>
+                    <div key={sku} className="grid grid-cols-3 sm:grid-cols-5 gap-2 sm:gap-3 py-2.5 border-t border-gray-50 min-w-0">
+                      <span className="hidden sm:block text-xs text-gray-400 font-mono truncate">{sku}</span>
+                      <span className="text-sm text-gray-800 font-medium truncate">{name}</span>
+                      <span className="hidden sm:block text-xs text-gray-500 truncate">{cat}</span>
                       <span className="text-sm text-gray-700">{price}</span>
                       <span className={`text-xs font-medium ${status === 'Active' ? 'text-emerald-600' : 'text-amber-500'}`}>{status}</span>
                     </div>

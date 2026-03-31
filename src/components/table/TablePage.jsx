@@ -267,12 +267,12 @@ export default function TablePage() {
   }
 
   return (
-    <div className="flex flex-col" style={{ height: 'calc(100vh - 57px)' }}>
+    <div className="flex flex-col" style={{ height: 'calc(100dvh - 57px)' }}>
       {/* Sticky toolbar area */}
       {showProducts && (
-        <div className="sticky top-0 z-30 bg-gray-50 px-6 pt-6 pb-3 border-b border-gray-200">
-          <div className="flex items-center gap-3 mb-3 flex-wrap">
-            <h1 className="text-xl font-bold text-gray-800">{t('productTable')}</h1>
+        <div className="sticky top-0 z-30 bg-gray-50 px-3 sm:px-6 pt-3 sm:pt-6 pb-2 sm:pb-3 border-b border-gray-200">
+          <div className="flex items-center gap-2 sm:gap-3 mb-2 sm:mb-3 flex-wrap">
+            <h1 className="text-base sm:text-xl font-bold text-gray-800">{t('productTable')}</h1>
 
             {/* Import */}
             <button
@@ -369,7 +369,7 @@ export default function TablePage() {
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder={t('searchAllColumns')}
-            className="border border-gray-300 rounded px-3 py-1.5 text-sm w-full max-w-md focus:outline-none focus:ring-2 focus:ring-indigo-300 focus:border-indigo-400"
+            className="border border-gray-300 rounded px-3 py-1 sm:py-1.5 text-sm w-full max-w-md focus:outline-none focus:ring-2 focus:ring-indigo-300 focus:border-indigo-400"
           />
         </div>
       )}

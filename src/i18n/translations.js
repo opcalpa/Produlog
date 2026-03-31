@@ -176,8 +176,8 @@ export const translations = {
     pageSize: 'Page Size',
     catalogAssets: 'Catalog Assets',
     noAssetsYet: 'No catalog assets yet.',
-    assetsHelp: 'Go to Images and set folder type to Catalog Assets to make backgrounds, banners and logos available here.',
-    clickAssetHelp: 'Click an image to place it on the page or use as background.',
+    assetsHelp: 'To add assets: go to Images tab, create or select a folder, then set its type to "Catalog Assets". Images in that folder appear here for use as page backgrounds, banners, and decorative elements.',
+    clickAssetHelp: 'Click to place on page, or drag onto a page. Works best when editing a page (Front, Back, Free pages).',
     openPageFirst: 'Open a page in editing mode first.',
 
     // Layer ordering
@@ -515,8 +515,8 @@ export const translations = {
     pageSize: 'Sidstorlek',
     catalogAssets: 'Katalogmaterial',
     noAssetsYet: 'Inga katalogmaterial ännu.',
-    assetsHelp: 'Gå till Bilder och sätt mapptyp till Katalogmaterial för att göra bakgrunder, banners och logotyper tillgängliga här.',
-    clickAssetHelp: 'Klicka på en bild för att placera den på sidan eller använda som bakgrund.',
+    assetsHelp: 'Gå till Bilder-fliken, skapa eller välj en mapp och sätt dess typ till "Katalogmaterial". Bilder i den mappen visas här som bakgrunder, banners och dekorativa element.',
+    clickAssetHelp: 'Klicka för att placera på sidan, eller dra till en sida. Fungerar bäst vid redigering av sidor (Framsida, Baksida, Fria sidor).',
     openPageFirst: 'Öppna en sida i redigeringsläge först.',
 
     // Layer ordering

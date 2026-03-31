@@ -68,7 +68,7 @@ export default function Navigation() {
     return (
       <>
         {/* Slim top bar — just logo + sign out */}
-        <nav className="bg-white border-b border-gray-100 px-4 py-2.5 flex items-center justify-between sticky top-0 z-40">
+        <nav className="bg-white border-b border-gray-100 px-4 py-2.5 flex items-center justify-between sticky top-0 z-[60]">
           <span className="text-base font-bold text-indigo-600">Produlog</span>
           <button
             onClick={handleSignOut}
@@ -151,7 +151,7 @@ export default function Navigation() {
     : t('navTables');
 
   return (
-    <nav className="bg-white border-b border-gray-200 px-6 py-3 flex items-center gap-2 sticky top-0 z-40">
+    <nav className="bg-white border-b border-gray-200 px-6 py-3 flex items-center gap-2 sticky top-0 z-[60]">
       <span className="text-lg font-bold text-indigo-600 mr-6">Produlog</span>
 
       {/* Table dropdown */}
