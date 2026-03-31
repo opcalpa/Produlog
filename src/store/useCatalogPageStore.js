@@ -88,23 +88,53 @@ const defaultSpecialPages = {
     enabled: false,
     elements: [],
   },
+  page_brand: {
+    id: 'page_brand',
+    type: 'brand',
+    label: 'Brand Introduction',
+    enabled: false,
+    elements: [],
+  },
+  page_season: {
+    id: 'page_season',
+    type: 'season',
+    label: 'Collection',
+    enabled: false,
+    elements: [],
+  },
 };
 
 const defaultPageOrder = [
   { id: 'page_front', type: 'special' },
   { id: 'page_toc', type: 'special' },
+  { id: 'page_brand', type: 'special' },
+  { id: 'page_season', type: 'special' },
   { id: '__data_pages__', type: 'data' },
   { id: 'page_back', type: 'special' },
 ];
 
 const stored = loadFromStorage();
 
-// Migrate: add page_back if missing from existing stored data
-if (stored?.specialPages && !stored.specialPages.page_back) {
-  stored.specialPages.page_back = defaultSpecialPages.page_back;
+// Migrate: add missing special pages for existing stored data
+for (const key of ['page_back', 'page_brand', 'page_season']) {
+  if (stored?.specialPages && !stored.specialPages[key]) {
+    stored.specialPages[key] = defaultSpecialPages[key];
+  }
 }
-if (stored?.pageOrder && !stored.pageOrder.some((e) => e.id === 'page_back')) {
-  stored.pageOrder.push({ id: 'page_back', type: 'special' });
+if (stored?.pageOrder) {
+  const dataIdx = stored.pageOrder.findIndex((e) => e.id === '__data_pages__');
+  if (!stored.pageOrder.some((e) => e.id === 'page_back')) {
+    stored.pageOrder.push({ id: 'page_back', type: 'special' });
+  }
+  if (!stored.pageOrder.some((e) => e.id === 'page_brand')) {
+    const insertAt = dataIdx >= 0 ? dataIdx : stored.pageOrder.length;
+    stored.pageOrder.splice(insertAt, 0, { id: 'page_brand', type: 'special' });
+  }
+  if (!stored.pageOrder.some((e) => e.id === 'page_season')) {
+    const brandIdx = stored.pageOrder.findIndex((e) => e.id === 'page_brand');
+    const insertAt = brandIdx >= 0 ? brandIdx + 1 : (dataIdx >= 0 ? dataIdx : stored.pageOrder.length);
+    stored.pageOrder.splice(insertAt, 0, { id: 'page_season', type: 'special' });
+  }
 }
 
 const MAX_UNDO = 50;

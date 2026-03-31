@@ -250,6 +250,38 @@ function CheckboxRow({ source, label, fontSize, fontWeight, y, icon, profileFiel
   );
 }
 
+function ImageUploadButton({ hasImage, onUpload, onClear }) {
+  return (
+    <span className="flex items-center gap-1.5">
+      {hasImage ? (
+        <>
+          <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" title="Image set" />
+          <button onClick={onClear} className="text-[10px] text-red-400 hover:text-red-600">Remove</button>
+        </>
+      ) : (
+        <button
+          className="text-[10px] text-indigo-500 hover:text-indigo-700 italic"
+          onClick={() => {
+            const input = document.createElement('input');
+            input.type = 'file';
+            input.accept = 'image/*';
+            input.onchange = (e) => {
+              const file = e.target.files?.[0];
+              if (!file) return;
+              const reader = new FileReader();
+              reader.onload = () => onUpload(reader.result);
+              reader.readAsDataURL(file);
+            };
+            input.click();
+          }}
+        >
+          Upload...
+        </button>
+      )}
+    </span>
+  );
+}
+
 const brandQuickAdds = [
   { source: 'companyName', label: 'Company Name', fontSize: 24, fontWeight: 'bold', y: 160 },
   { source: 'brandName', label: 'Brand Name', fontSize: 32, fontWeight: 'bold', y: 200 },
@@ -313,6 +345,12 @@ export default function PageListPanel({ onEditPage, tocCategories, onScrollToPag
     youtube: s.youtube,
     tiktok: s.tiktok,
     pinterest: s.pinterest,
+    brandStory: s.brandStory,
+    brandImage: s.brandImage,
+    seasonTitle: s.seasonTitle,
+    seasonSubtitle: s.seasonSubtitle,
+    seasonImage: s.seasonImage,
+    seasonDescription: s.seasonDescription,
   })));
 
   const updateElement = useCatalogPageStore((s) => s.updateElement);
@@ -557,6 +595,105 @@ export default function PageListPanel({ onEditPage, tocCategories, onScrollToPag
             onChange={() => togglePage('page_toc')}
           />
         </div>
+      </div>
+
+      {/* Brand Introduction card */}
+      <div className="bg-white rounded-xl border border-gray-100 p-3 mb-3">
+        <div className="flex items-center justify-between mb-1">
+          <div className="flex items-center gap-2">
+            <span className="text-[13px] font-medium text-gray-800">Brand Introduction</span>
+            {specialPages.page_brand?.enabled && (
+              <button
+                onClick={() => onEditPage('page_brand')}
+                className="text-gray-300 hover:text-indigo-500 transition-colors"
+                title="Edit page"
+              >
+                <svg width="12" height="12" viewBox="0 0 16 16" fill="currentColor"><path d="M12.146.854a.5.5 0 0 1 .708 0l2.292 2.292a.5.5 0 0 1 0 .708l-9.5 9.5a.5.5 0 0 1-.168.11l-3.5 1.5a.5.5 0 0 1-.65-.65l1.5-3.5a.5.5 0 0 1 .11-.168l9.5-9.5zM11.207 2.5 13.5 4.793 14.793 3.5 12.5 1.207 11.207 2.5zm1.586 3L10.5 3.207 3 10.707V11h.5a.5.5 0 0 1 .5.5v.5h.5a.5.5 0 0 1 .5.5v.5h.293l7.5-7.5z"/></svg>
+              </button>
+            )}
+          </div>
+          <ToggleSwitch
+            checked={specialPages.page_brand?.enabled || false}
+            onChange={() => togglePage('page_brand')}
+          />
+        </div>
+        {specialPages.page_brand?.enabled && (
+          <div className="ml-3 mt-1 flex flex-col gap-1.5">
+            <label className="flex items-center gap-2 text-xs text-gray-500">
+              Brand Image
+              <ImageUploadButton
+                hasImage={!!profileFields.brandImage}
+                onUpload={(dataUrl) => useProfileStore.getState().setField('brandImage', dataUrl)}
+                onClear={() => useProfileStore.getState().setField('brandImage', '')}
+              />
+            </label>
+            <label className="text-xs text-gray-500 flex flex-col gap-1">
+              Brand Story
+              <textarea
+                value={profileFields.brandStory || ''}
+                onChange={(e) => useProfileStore.getState().setField('brandStory', e.target.value)}
+                placeholder="Tell your brand's story..."
+                rows={3}
+                className="w-full border border-gray-200 rounded-lg px-2 py-1.5 text-xs outline-none focus:ring-1 focus:ring-indigo-400 focus:border-indigo-300 resize-none"
+              />
+            </label>
+          </div>
+        )}
+      </div>
+
+      {/* Season / Collection card */}
+      <div className="bg-white rounded-xl border border-gray-100 p-3 mb-3">
+        <div className="flex items-center justify-between mb-1">
+          <div className="flex items-center gap-2">
+            <span className="text-[13px] font-medium text-gray-800">Collection</span>
+            {specialPages.page_season?.enabled && (
+              <button
+                onClick={() => onEditPage('page_season')}
+                className="text-gray-300 hover:text-indigo-500 transition-colors"
+                title="Edit page"
+              >
+                <svg width="12" height="12" viewBox="0 0 16 16" fill="currentColor"><path d="M12.146.854a.5.5 0 0 1 .708 0l2.292 2.292a.5.5 0 0 1 0 .708l-9.5 9.5a.5.5 0 0 1-.168.11l-3.5 1.5a.5.5 0 0 1-.65-.65l1.5-3.5a.5.5 0 0 1 .11-.168l9.5-9.5zM11.207 2.5 13.5 4.793 14.793 3.5 12.5 1.207 11.207 2.5zm1.586 3L10.5 3.207 3 10.707V11h.5a.5.5 0 0 1 .5.5v.5h.5a.5.5 0 0 1 .5.5v.5h.293l7.5-7.5z"/></svg>
+              </button>
+            )}
+          </div>
+          <ToggleSwitch
+            checked={specialPages.page_season?.enabled || false}
+            onChange={() => togglePage('page_season')}
+          />
+        </div>
+        {specialPages.page_season?.enabled && (
+          <div className="ml-3 mt-1 flex flex-col gap-1.5">
+            <input
+              type="text"
+              value={profileFields.seasonTitle || ''}
+              onChange={(e) => useProfileStore.getState().setField('seasonTitle', e.target.value)}
+              placeholder="Spring / Summer 2026"
+              className="w-full border border-gray-200 rounded-lg px-2 py-1.5 text-xs outline-none focus:ring-1 focus:ring-indigo-400"
+            />
+            <input
+              type="text"
+              value={profileFields.seasonSubtitle || ''}
+              onChange={(e) => useProfileStore.getState().setField('seasonSubtitle', e.target.value)}
+              placeholder="New Collection"
+              className="w-full border border-gray-200 rounded-lg px-2 py-1.5 text-xs outline-none focus:ring-1 focus:ring-indigo-400"
+            />
+            <label className="flex items-center gap-2 text-xs text-gray-500">
+              Hero Image
+              <ImageUploadButton
+                hasImage={!!profileFields.seasonImage}
+                onUpload={(dataUrl) => useProfileStore.getState().setField('seasonImage', dataUrl)}
+                onClear={() => useProfileStore.getState().setField('seasonImage', '')}
+              />
+            </label>
+            <textarea
+              value={profileFields.seasonDescription || ''}
+              onChange={(e) => useProfileStore.getState().setField('seasonDescription', e.target.value)}
+              placeholder="Describe this collection..."
+              rows={2}
+              className="w-full border border-gray-200 rounded-lg px-2 py-1.5 text-xs outline-none focus:ring-1 focus:ring-indigo-400 resize-none"
+            />
+          </div>
+        )}
       </div>
 
       {/* Page order list — drag & drop */}
