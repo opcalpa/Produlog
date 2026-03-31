@@ -1,0 +1,457 @@
+/**
+ * Editorial-quality category header component.
+ * Renders category breaks in four styles: inline, banner, editorial, overlay.
+ */
+export default function CategoryHeader({ row, documentStyles, imageLookup, isSubGroup }) {
+  const ds = documentStyles || {};
+  const style = isSubGroup ? 'inline' : (ds.categoryHeaderStyle || 'inline');
+  const categoryImgSize = ds.categoryImageSize ?? 32;
+
+  const libraryCategoryImage = imageLookup?.getCategoryImage(row.categoryName);
+  const categoryImage = libraryCategoryImage || row.categoryImage;
+
+  const headerFont = ds.headerFontFamily || ds.fontFamily || 'Arial';
+  const bodyFont = ds.fontFamily || 'Arial';
+  const headerColor = ds.groupHeaderColor || ds.headerColor || '#1a1a1a';
+  const headerBg = ds.groupHeaderBg || 'transparent';
+  const borderColor = ds.borderColor || '#e5e7eb';
+  const baseFontSize = ds.headerFontSize || 13;
+
+  // Subgroups always use inline
+  if (isSubGroup) {
+    return (
+      <div
+        data-style-target="group"
+        style={{
+          gridColumn: '1 / -1',
+          padding: '6px 4px 6px 16px',
+          display: 'flex',
+          alignItems: 'center',
+          gap: '10px',
+        }}
+      >
+        {categoryImage && (
+          <img
+            src={categoryImage}
+            alt={row.categoryName}
+            style={{
+              width: Math.round(categoryImgSize * 0.75),
+              height: Math.round(categoryImgSize * 0.75),
+              objectFit: 'cover',
+              borderRadius: '4px',
+            }}
+          />
+        )}
+        <div>
+          <div
+            style={{
+              fontFamily: headerFont,
+              fontSize: `${baseFontSize * 0.9}px`,
+              fontWeight: 500,
+              color: headerColor,
+              lineHeight: 1.3,
+            }}
+          >
+            {row.categoryName}
+          </div>
+          {row.categoryDescription && (
+            <div style={{ fontFamily: bodyFont, fontSize: '0.85em', opacity: 0.7, marginTop: 2 }}>
+              {row.categoryDescription}
+            </div>
+          )}
+        </div>
+      </div>
+    );
+  }
+
+  // --- INLINE (original compact style) ---
+  if (style === 'inline') {
+    return (
+      <div
+        data-style-target="group"
+        style={{
+          gridColumn: '1 / -1',
+          backgroundColor: headerBg,
+          color: headerColor,
+          borderBottom: `1px solid ${borderColor}`,
+          padding: '14px 4px 8px',
+          display: 'flex',
+          alignItems: 'center',
+          gap: '10px',
+          marginTop: '8px',
+        }}
+      >
+        {categoryImage && (
+          <img
+            src={categoryImage}
+            alt={row.categoryName}
+            style={{
+              width: categoryImgSize,
+              height: categoryImgSize,
+              objectFit: 'cover',
+              borderRadius: '4px',
+            }}
+          />
+        )}
+        <div>
+          <div
+            style={{
+              fontFamily: headerFont,
+              fontSize: `${baseFontSize * 1.1}px`,
+              fontWeight: 600,
+              color: headerColor,
+              lineHeight: 1.3,
+            }}
+          >
+            {row.categoryName}
+          </div>
+          {row.categoryDescription && (
+            <div style={{ fontFamily: bodyFont, fontSize: '0.85em', opacity: 0.7, marginTop: 2 }}>
+              {row.categoryDescription}
+            </div>
+          )}
+        </div>
+      </div>
+    );
+  }
+
+  // --- BANNER (full-width hero image + centered text below) ---
+  if (style === 'banner') {
+    return (
+      <div
+        data-style-target="group"
+        style={{
+          gridColumn: '1 / -1',
+          marginTop: '16px',
+          marginBottom: '8px',
+        }}
+      >
+        {categoryImage && (
+          <div style={{ width: '100%', overflow: 'hidden', borderRadius: '4px' }}>
+            <img
+              src={categoryImage}
+              alt={row.categoryName}
+              style={{
+                width: '100%',
+                height: '180px',
+                objectFit: 'cover',
+                display: 'block',
+              }}
+            />
+          </div>
+        )}
+        <div
+          style={{
+            padding: categoryImage ? '16px 0 8px' : '8px 0',
+            textAlign: 'center',
+          }}
+        >
+          <div
+            style={{
+              fontFamily: headerFont,
+              fontSize: `${baseFontSize * 1.8}px`,
+              fontWeight: 300,
+              color: headerColor,
+              letterSpacing: '0.08em',
+              textTransform: 'uppercase',
+              lineHeight: 1.2,
+            }}
+          >
+            {row.categoryName}
+          </div>
+          {row.categoryDescription && (
+            <div
+              style={{
+                fontFamily: bodyFont,
+                fontSize: `${(ds.fontSize || 11) * 1.05}px`,
+                color: ds.cellColor || '#6b7280',
+                marginTop: '8px',
+                lineHeight: 1.6,
+                maxWidth: '480px',
+                marginLeft: 'auto',
+                marginRight: 'auto',
+                fontStyle: 'italic',
+              }}
+            >
+              {row.categoryDescription}
+            </div>
+          )}
+          <div
+            style={{
+              width: '40px',
+              height: '1px',
+              backgroundColor: borderColor,
+              margin: '12px auto 0',
+            }}
+          />
+        </div>
+      </div>
+    );
+  }
+
+  // --- EDITORIAL (split layout: image left 55%, text right 45%) ---
+  if (style === 'editorial') {
+    return (
+      <div
+        data-style-target="group"
+        style={{
+          gridColumn: '1 / -1',
+          display: 'flex',
+          alignItems: 'stretch',
+          marginTop: '16px',
+          marginBottom: '8px',
+          minHeight: '160px',
+          overflow: 'hidden',
+          borderRadius: '4px',
+          backgroundColor: headerBg,
+        }}
+      >
+        {categoryImage && (
+          <div style={{ flex: '0 0 55%', overflow: 'hidden' }}>
+            <img
+              src={categoryImage}
+              alt={row.categoryName}
+              style={{
+                width: '100%',
+                height: '100%',
+                minHeight: '160px',
+                objectFit: 'cover',
+                display: 'block',
+              }}
+            />
+          </div>
+        )}
+        <div
+          style={{
+            flex: 1,
+            display: 'flex',
+            flexDirection: 'column',
+            justifyContent: 'center',
+            padding: categoryImage ? '24px 28px' : '24px 4px',
+          }}
+        >
+          <div
+            style={{
+              fontFamily: headerFont,
+              fontSize: `${baseFontSize * 1.6}px`,
+              fontWeight: 300,
+              color: headerColor,
+              letterSpacing: '0.04em',
+              textTransform: 'uppercase',
+              lineHeight: 1.25,
+              marginBottom: row.categoryDescription ? '10px' : 0,
+            }}
+          >
+            {row.categoryName}
+          </div>
+          {row.categoryDescription && (
+            <div
+              style={{
+                fontFamily: bodyFont,
+                fontSize: `${(ds.fontSize || 11)}px`,
+                color: ds.cellColor || '#6b7280',
+                lineHeight: 1.65,
+              }}
+            >
+              {row.categoryDescription}
+            </div>
+          )}
+        </div>
+      </div>
+    );
+  }
+
+  // --- OVERLAY (full-width image with gradient + text overlay) ---
+  if (style === 'overlay') {
+    return (
+      <div
+        data-style-target="group"
+        style={{
+          gridColumn: '1 / -1',
+          position: 'relative',
+          marginTop: '16px',
+          marginBottom: '8px',
+          borderRadius: '4px',
+          overflow: 'hidden',
+          minHeight: categoryImage ? '180px' : '80px',
+          backgroundColor: categoryImage ? undefined : headerBg,
+          display: 'flex',
+          alignItems: 'flex-end',
+        }}
+      >
+        {categoryImage && (
+          <img
+            src={categoryImage}
+            alt={row.categoryName}
+            style={{
+              position: 'absolute',
+              inset: 0,
+              width: '100%',
+              height: '100%',
+              objectFit: 'cover',
+              display: 'block',
+            }}
+          />
+        )}
+        {categoryImage && (
+          <div
+            style={{
+              position: 'absolute',
+              inset: 0,
+              background: 'linear-gradient(0deg, rgba(0,0,0,0.65) 0%, rgba(0,0,0,0.15) 50%, rgba(0,0,0,0.0) 100%)',
+            }}
+          />
+        )}
+        <div
+          style={{
+            position: 'relative',
+            padding: '20px 24px',
+            width: '100%',
+          }}
+        >
+          <div
+            style={{
+              fontFamily: headerFont,
+              fontSize: `${baseFontSize * 1.8}px`,
+              fontWeight: 400,
+              color: categoryImage ? '#ffffff' : headerColor,
+              letterSpacing: '0.06em',
+              textTransform: 'uppercase',
+              lineHeight: 1.2,
+              textShadow: categoryImage ? '0 1px 4px rgba(0,0,0,0.3)' : undefined,
+            }}
+          >
+            {row.categoryName}
+          </div>
+          {row.categoryDescription && (
+            <div
+              style={{
+                fontFamily: bodyFont,
+                fontSize: `${(ds.fontSize || 11)}px`,
+                color: categoryImage ? 'rgba(255,255,255,0.85)' : (ds.cellColor || '#6b7280'),
+                lineHeight: 1.6,
+                marginTop: '6px',
+                maxWidth: '70%',
+                textShadow: categoryImage ? '0 1px 3px rgba(0,0,0,0.3)' : undefined,
+              }}
+            >
+              {row.categoryDescription}
+            </div>
+          )}
+        </div>
+      </div>
+    );
+  }
+
+  // --- FULL PAGE (chapter opener — takes entire page) ---
+  if (style === 'full-page') {
+    return (
+      <div
+        data-style-target="group"
+        data-category-full-page
+        style={{
+          gridColumn: '1 / -1',
+          width: '100%',
+          height: '100%',
+          position: 'relative',
+          display: 'flex',
+          flexDirection: 'column',
+          justifyContent: 'flex-end',
+          overflow: 'hidden',
+        }}
+      >
+        {categoryImage && (
+          <img
+            src={categoryImage}
+            alt={row.categoryName}
+            style={{
+              position: 'absolute',
+              inset: 0,
+              width: '100%',
+              height: '100%',
+              objectFit: 'cover',
+              display: 'block',
+            }}
+          />
+        )}
+        {categoryImage && (
+          <div
+            style={{
+              position: 'absolute',
+              inset: 0,
+              background: 'linear-gradient(0deg, rgba(0,0,0,0.7) 0%, rgba(0,0,0,0.2) 40%, rgba(0,0,0,0.0) 70%)',
+            }}
+          />
+        )}
+        {!categoryImage && (
+          <div
+            style={{
+              position: 'absolute',
+              inset: 0,
+              backgroundColor: headerBg,
+            }}
+          />
+        )}
+        <div
+          style={{
+            position: 'relative',
+            padding: '48px 40px',
+            width: '100%',
+          }}
+        >
+          <div
+            style={{
+              fontFamily: headerFont,
+              fontSize: `${baseFontSize * 3}px`,
+              fontWeight: 300,
+              color: categoryImage ? '#ffffff' : headerColor,
+              letterSpacing: '0.06em',
+              textTransform: 'uppercase',
+              lineHeight: 1.1,
+              textShadow: categoryImage ? '0 2px 8px rgba(0,0,0,0.3)' : undefined,
+            }}
+          >
+            {row.categoryName}
+          </div>
+          {row.categoryDescription && (
+            <div
+              style={{
+                fontFamily: bodyFont,
+                fontSize: `${(ds.fontSize || 11) * 1.2}px`,
+                color: categoryImage ? 'rgba(255,255,255,0.85)' : (ds.cellColor || '#6b7280'),
+                lineHeight: 1.7,
+                marginTop: '16px',
+                maxWidth: '60%',
+                textShadow: categoryImage ? '0 1px 4px rgba(0,0,0,0.3)' : undefined,
+              }}
+            >
+              {row.categoryDescription}
+            </div>
+          )}
+          <div
+            style={{
+              width: '50px',
+              height: '2px',
+              backgroundColor: categoryImage ? 'rgba(255,255,255,0.5)' : borderColor,
+              marginTop: '20px',
+            }}
+          />
+        </div>
+      </div>
+    );
+  }
+
+  return null;
+}
+
+/** Returns the estimated height in px for a category header, used by pagination. */
+export function getCategoryHeaderHeight(style, isSubGroup) {
+  if (isSubGroup) return 36;
+  switch (style) {
+    case 'banner': return 260;
+    case 'editorial': return 180;
+    case 'overlay': return 200;
+    case 'full-page': return Infinity; // triggers page break in pagination
+    default: return 44;
+  }
+}

@@ -283,18 +283,19 @@ export default function CatalogPage() {
   }, [filteredRows, groupBy, headers, categoryImages, categoryDescriptions]);
 
   // Compute TOC categories from display rows group headers or first category column
+  // Each entry is { name, level } where level 0 = primary, 1 = subcategory
   const tocCategories = useMemo(() => {
     if (groupBy.enabled && groupBy.columnIndex !== null) {
       return displayRows
         .filter((r) => r._groupHeader)
-        .map((r) => r.categoryName);
+        .map((r) => ({ name: r.categoryName, level: r._groupLevel ?? 0 }));
     }
     // Fallback: unique values from first category column
     if (categoryColumns.length > 0) {
       const colIdx = categoryColumns[0].index;
       const unique = [...new Set(filteredRows.map((r) => (r.cells[colIdx] ?? '').trim()).filter(Boolean))];
       unique.sort();
-      return unique;
+      return unique.map((name) => ({ name, level: 0 }));
     }
     return [];
   }, [displayRows, groupBy, categoryColumns, filteredRows]);

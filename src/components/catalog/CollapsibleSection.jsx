@@ -1,6 +1,6 @@
 import { useState } from 'react';
 
-export default function CollapsibleSection({ title, icon, defaultOpen = true, children }) {
+export default function CollapsibleSection({ title, icon, defaultOpen = false, children }) {
   const [open, setOpen] = useState(defaultOpen);
 
   return (

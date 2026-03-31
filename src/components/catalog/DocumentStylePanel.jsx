@@ -13,66 +13,6 @@ export default function DocumentStylePanel({ documentStyles, onDocumentStyleChan
   const isGrid = s.layout === 'grid';
   const isEditorial = s.layout === 'editorial';
   const isCardLike = isCards || isGrid;
-  const productMin = isCardLike ? 60 : 20;
-  const productMax = isCardLike ? 300 : 120;
-  const productVal = s.productImageSize ?? (isCardLike ? 140 : 40);
-
-  const imagesSection = (
-    <div className="flex flex-col gap-1.5">
-      <span className="text-xs text-gray-500 font-medium">Images</span>
-      <label className="text-xs text-gray-600 flex items-center gap-2">
-        {isCardLike ? 'Hero' : 'Product'}
-        <input
-          type="range"
-          min={productMin}
-          max={productMax}
-          value={productVal}
-          onChange={(e) => set('productImageSize', Number(e.target.value))}
-          className="flex-1 accent-indigo-500"
-        />
-        <span className="w-8 text-right text-[10px] text-gray-500">{productVal}px</span>
-      </label>
-      <label className="text-xs text-gray-600 flex items-center gap-2">
-        {isCardLike ? 'Column' : 'Category'}
-        <input
-          type="range"
-          min={16}
-          max={120}
-          value={s.categoryImageSize ?? 32}
-          onChange={(e) => set('categoryImageSize', Number(e.target.value))}
-          className="flex-1 accent-indigo-500"
-        />
-        <span className="w-8 text-right text-[10px] text-gray-500">{s.categoryImageSize ?? 32}px</span>
-      </label>
-      <label className="text-xs text-gray-600 flex items-center gap-2">
-        Bg
-        <input
-          type="color"
-          value={s.productImageBg || '#f3f4f6'}
-          onChange={(e) => set('productImageBg', e.target.value)}
-          className="w-6 h-6 rounded border border-gray-300 cursor-pointer p-0.5"
-        />
-        <span className="text-[10px] text-gray-400 flex-1">{s.productImageBg || '#f3f4f6'}</span>
-        {s.productImageBg && s.productImageBg !== '#f3f4f6' && (
-          <button onClick={() => set('productImageBg', '')} className="text-[10px] text-gray-400 hover:text-gray-600">reset</button>
-        )}
-      </label>
-      {(isCards || isGrid || isEditorial) && (
-        <label className="text-xs text-gray-600 flex items-center gap-2">
-          Text gap
-          <input
-            type="range"
-            min={0}
-            max={40}
-            value={s.imageTextGap ?? 10}
-            onChange={(e) => set('imageTextGap', Number(e.target.value))}
-            className="flex-1 accent-indigo-500"
-          />
-          <span className="w-8 text-right text-[10px] text-gray-500">{s.imageTextGap ?? 10}px</span>
-        </label>
-      )}
-    </div>
-  );
 
   return (
     <div>
@@ -136,10 +76,122 @@ export default function DocumentStylePanel({ documentStyles, onDocumentStyleChan
               </select>
             </label>
           )}
+          {isCardLike && (
+            <>
+              <label className="text-xs text-gray-600 flex items-center gap-2">
+                Density
+                <select
+                  value={s.cardDensity ?? 'normal'}
+                  onChange={(e) => set('cardDensity', e.target.value)}
+                  className="text-xs border rounded px-1 py-1 flex-1"
+                >
+                  <option value="normal">Normal</option>
+                  <option value="minimal">Minimal (image + name)</option>
+                </select>
+              </label>
+              <label className="text-xs text-gray-600 flex items-center gap-2">
+                Featured
+                <select
+                  value={s.featuredMode ?? 'none'}
+                  onChange={(e) => set('featuredMode', e.target.value)}
+                  className="text-xs border rounded px-1 py-1 flex-1"
+                >
+                  <option value="none">None</option>
+                  <option value="first-in-category">First in category</option>
+                  <option value="every-nth">Every Nth product</option>
+                </select>
+              </label>
+              {s.featuredMode === 'every-nth' && (
+                <label className="text-xs text-gray-600 flex items-center gap-2">
+                  Every
+                  <select
+                    value={s.featuredNth ?? 5}
+                    onChange={(e) => set('featuredNth', Number(e.target.value))}
+                    className="text-xs border rounded px-1 py-1 flex-1"
+                  >
+                    <option value={3}>3rd</option>
+                    <option value={4}>4th</option>
+                    <option value={5}>5th</option>
+                    <option value={6}>6th</option>
+                  </select>
+                </label>
+              )}
+            </>
+          )}
         </div>
 
         {/* Images — shown here (near Layout) in cards/grid/editorial mode */}
-        {(isCardLike || isEditorial) && imagesSection}
+        {(isCardLike || isEditorial) && (
+          <div className="flex flex-col gap-1.5">
+            <span className="text-xs text-gray-500 font-medium">Images</span>
+            <label className="text-xs text-gray-600 flex items-center gap-2">
+              {isCardLike ? 'Hero' : 'Product'}
+              <input
+                type="range"
+                min={isCardLike ? 60 : 20}
+                max={isCardLike ? 300 : 120}
+                value={s.productImageSize ?? (isCardLike ? 140 : 40)}
+                onChange={(e) => set('productImageSize', Number(e.target.value))}
+                className="flex-1 accent-indigo-500"
+              />
+              <span className="w-8 text-right text-[10px] text-gray-500">{s.productImageSize ?? (isCardLike ? 140 : 40)}px</span>
+            </label>
+            {isCardLike && (
+              <label className="text-xs text-gray-600 flex items-center gap-2">
+                Ratio
+                <select
+                  value={s.productImageRatio ?? '3:4'}
+                  onChange={(e) => set('productImageRatio', e.target.value)}
+                  className="text-xs border rounded px-1 py-1 flex-1"
+                >
+                  <option value="1:1">1:1 Square</option>
+                  <option value="3:4">3:4 Portrait</option>
+                  <option value="4:3">4:3 Landscape</option>
+                  <option value="16:9">16:9 Wide</option>
+                </select>
+              </label>
+            )}
+            <label className="text-xs text-gray-600 flex items-center gap-2">
+              {isCardLike ? 'Column' : 'Category'}
+              <input
+                type="range"
+                min={16}
+                max={120}
+                value={s.categoryImageSize ?? 32}
+                onChange={(e) => set('categoryImageSize', Number(e.target.value))}
+                className="flex-1 accent-indigo-500"
+              />
+              <span className="w-8 text-right text-[10px] text-gray-500">{s.categoryImageSize ?? 32}px</span>
+            </label>
+            <label className="text-xs text-gray-600 flex items-center gap-2">
+              Bg
+              <input
+                type="color"
+                value={s.productImageBg || '#f3f4f6'}
+                onChange={(e) => set('productImageBg', e.target.value)}
+                className="w-6 h-6 rounded border border-gray-300 cursor-pointer p-0.5"
+              />
+              <span className="text-[10px] text-gray-400 flex-1">{s.productImageBg || '#f3f4f6'}</span>
+              {s.productImageBg && s.productImageBg !== '#f3f4f6' && (
+                <button onClick={() => set('productImageBg', '')} className="text-[10px] text-gray-400 hover:text-gray-600">reset</button>
+              )}
+            </label>
+            {(isCards || isGrid || isEditorial) && (
+              <label className="text-xs text-gray-600 flex items-center gap-2">
+                Text gap
+                <input
+                  type="range"
+                  min={0}
+                  max={40}
+                  value={s.imageTextGap ?? 10}
+                  onChange={(e) => set('imageTextGap', Number(e.target.value))}
+                  className="flex-1 accent-indigo-500"
+                />
+                <span className="w-8 text-right text-[10px] text-gray-500">{s.imageTextGap ?? 10}px</span>
+              </label>
+            )}
+          </div>
+        )}
 
         {/* Page margin */}
         <div className="flex flex-col gap-1.5">
@@ -240,6 +292,37 @@ export default function DocumentStylePanel({ documentStyles, onDocumentStyleChan
           </div>
         </div>
 
+        {/* Product Name Style — text transform + letterspacing */}
+        {isCardLike && (
+          <div className="flex flex-col gap-1.5">
+            <span className="text-xs text-gray-500 font-medium">Product Name</span>
+            <label className="text-xs text-gray-600 flex items-center gap-2">
+              Transform
+              <select
+                value={s.productNameTransform ?? 'none'}
+                onChange={(e) => set('productNameTransform', e.target.value)}
+                className="text-xs border rounded px-1 py-1 flex-1"
+              >
+                <option value="none">None</option>
+                <option value="uppercase">UPPERCASE</option>
+                <option value="capitalize">Capitalize</option>
+              </select>
+            </label>
+            <label className="text-xs text-gray-600 flex items-center gap-2">
+              Spacing
+              <input
+                type="range"
+                min={0}
+                max={20}
+                value={s.productNameSpacing ?? 0}
+                onChange={(e) => set('productNameSpacing', Number(e.target.value))}
+                className="flex-1 accent-indigo-500"
+              />
+              <span className="w-10 text-right text-[10px] text-gray-500">{((s.productNameSpacing ?? 0) / 100).toFixed(2)}em</span>
+            </label>
+          </div>
+        )}
+
         {/* Border */}
         <label className="text-xs text-gray-600 flex items-center gap-2">
           Border Color
@@ -253,7 +336,23 @@ export default function DocumentStylePanel({ documentStyles, onDocumentStyleChan
 
         {/* Group header section */}
         <div id="style-section-group" className="flex flex-col gap-1.5">
-          <span className="text-xs text-gray-500 font-medium">Group Header</span>
+          <span className="text-xs text-gray-500 font-medium">Category Header</span>
+          {(isCardLike || isEditorial) && (
+            <label className="text-xs text-gray-600 flex items-center gap-2">
+              Style
+              <select
+                value={s.categoryHeaderStyle ?? 'inline'}
+                onChange={(e) => set('categoryHeaderStyle', e.target.value)}
+                className="text-xs border rounded px-1 py-1 flex-1"
+              >
+                <option value="inline">Inline</option>
+                <option value="banner">Banner</option>
+                <option value="editorial">Editorial</option>
+                <option value="overlay">Overlay</option>
+                <option value="full-page">Full Page</option>
+              </select>
+            </label>
+          )}
           <div className="flex items-center gap-2">
             <label className="text-xs text-gray-600 flex items-center gap-1">
               Bg
@@ -275,8 +374,24 @@ export default function DocumentStylePanel({ documentStyles, onDocumentStyleChan
             </label>
           </div>
         </div>
-        {/* Images — shown here (at bottom) in table mode */}
-        {!isCardLike && !isEditorial && imagesSection}
+        {/* Images — shown in table mode */}
+        {!isCardLike && !isEditorial && (
+          <div className="flex flex-col gap-1.5">
+            <span className="text-xs text-gray-500 font-medium">Images</span>
+            <label className="text-xs text-gray-600 flex items-center gap-2">
+              Product
+              <input type="range" min={20} max={120} value={s.productImageSize ?? 40}
+                onChange={(e) => set('productImageSize', Number(e.target.value))} className="flex-1 accent-indigo-500" />
+              <span className="w-8 text-right text-[10px] text-gray-500">{s.productImageSize ?? 40}px</span>
+            </label>
+            <label className="text-xs text-gray-600 flex items-center gap-2">
+              Category
+              <input type="range" min={16} max={120} value={s.categoryImageSize ?? 32}
+                onChange={(e) => set('categoryImageSize', Number(e.target.value))} className="flex-1 accent-indigo-500" />
+              <span className="w-8 text-right text-[10px] text-gray-500">{s.categoryImageSize ?? 32}px</span>
+            </label>
+          </div>
+        )}
       </div>
     </div>
   );

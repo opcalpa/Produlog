@@ -53,6 +53,7 @@ export const CATALOG_TEMPLATES = [
       tableStripeBg: '#fffdf8',
       spacing: 'relaxed',
       imageStyle: 'square',
+      categoryHeaderStyle: 'editorial',
     },
   },
 
@@ -99,6 +100,7 @@ export const CATALOG_TEMPLATES = [
       tableStripeBg: '#f0e9df',
       spacing: 'relaxed',
       imageStyle: 'square',
+      categoryHeaderStyle: 'banner',
     },
   },
 
@@ -122,6 +124,7 @@ export const CATALOG_TEMPLATES = [
       tableStripeBg: '#1f1f1f',
       spacing: 'normal',
       imageStyle: 'square',
+      categoryHeaderStyle: 'overlay',
     },
   },
 
@@ -239,6 +242,126 @@ export const CATALOG_TEMPLATES = [
       imageStyle: 'square',
     },
   },
+
+  // 11. BOTANICAL — Sage green, earthy wellness, organic brands
+  {
+    id: 'botanical',
+    name: 'Botanical',
+    description: 'Sage greens, organic warmth, wellness-inspired clarity',
+    styles: {
+      fontFamily: 'Lora',
+      headingFont: 'Cormorant Garamond',
+      fontSize: 9,
+      headingSize: 15,
+      color: '#4a5548',
+      headingColor: '#2a3a28',
+      bgColor: '#f7f9f5',
+      accentColor: '#7a9a6e',
+      tableBorderColor: '#d4dece',
+      tableHeaderBg: '#f7f9f5',
+      tableHeaderColor: '#7a9a6e',
+      tableStripeBg: '#f0f4ec',
+      spacing: 'relaxed',
+      imageStyle: 'rounded',
+      categoryHeaderStyle: 'banner',
+    },
+  },
+
+  // 12. ROSE GOLD — Blush pink, gold accents, beauty & jewelry
+  {
+    id: 'rose-gold',
+    name: 'Rose Gold',
+    description: 'Soft blush with gold accents, refined beauty aesthetic',
+    styles: {
+      fontFamily: 'DM Sans',
+      headingFont: 'Playfair Display',
+      fontSize: 9,
+      headingSize: 14,
+      color: '#5a4a50',
+      headingColor: '#2d1f26',
+      bgColor: '#fdf8f6',
+      accentColor: '#c4956a',
+      tableBorderColor: '#edddd5',
+      tableHeaderBg: '#fdf8f6',
+      tableHeaderColor: '#c4956a',
+      tableStripeBg: '#faf3ef',
+      spacing: 'relaxed',
+      imageStyle: 'square',
+      categoryHeaderStyle: 'editorial',
+    },
+  },
+
+  // 13. NEO BRUTALIST — Bold, geometric, high contrast, modern brands
+  {
+    id: 'neo-brutalist',
+    name: 'Brutalist',
+    description: 'Bold geometry, raw contrast, unapologetic impact',
+    styles: {
+      fontFamily: 'Space Grotesk',
+      headingFont: 'Bebas Neue',
+      fontSize: 9,
+      headingSize: 18,
+      color: '#1a1a1a',
+      headingColor: '#000000',
+      bgColor: '#f5f5f0',
+      accentColor: '#e63946',
+      tableBorderColor: '#1a1a1a',
+      tableHeaderBg: '#1a1a1a',
+      tableHeaderColor: '#f5f5f0',
+      tableStripeBg: '#ededea',
+      spacing: 'compact',
+      imageStyle: 'square',
+      categoryHeaderStyle: 'overlay',
+    },
+  },
+
+  // 14. IVORY CLASSIC — Timeless cream, elegant serif, fine goods
+  {
+    id: 'ivory-classic',
+    name: 'Ivory',
+    description: 'Timeless cream palette, elegant serifs, quiet luxury',
+    styles: {
+      fontFamily: 'Libre Baskerville',
+      headingFont: 'Playfair Display',
+      fontSize: 10,
+      headingSize: 15,
+      color: '#3d3530',
+      headingColor: '#1e1810',
+      bgColor: '#faf7f2',
+      accentColor: '#8a7560',
+      tableBorderColor: '#e0d8cc',
+      tableHeaderBg: '#faf7f2',
+      tableHeaderColor: '#8a7560',
+      tableStripeBg: '#f4efe8',
+      spacing: 'relaxed',
+      imageStyle: 'square',
+      categoryHeaderStyle: 'editorial',
+    },
+  },
+
+  // 15. MIDNIGHT LUXE — Deep navy, silver accents, premium tech
+  {
+    id: 'midnight-luxe',
+    name: 'Midnight',
+    description: 'Deep navy with silver accents, cinematic depth',
+    styles: {
+      fontFamily: 'Inter',
+      headingFont: 'Playfair Display',
+      fontSize: 9,
+      headingSize: 15,
+      color: '#b0b8c8',
+      headingColor: '#d4dae6',
+      bgColor: '#0f1724',
+      accentColor: '#8a9ab5',
+      tableBorderColor: '#1e2a3e',
+      tableHeaderBg: '#0a1018',
+      tableHeaderColor: '#8a9ab5',
+      tableStripeBg: '#141f30',
+      spacing: 'normal',
+      imageStyle: 'square',
+      categoryHeaderStyle: 'overlay',
+    },
+  },
 ];
 
 /**
@@ -250,7 +373,7 @@ export function mapTemplateToDocumentStyles(template) {
   const spacingMap = { compact: 14, normal: 20, relaxed: 28 };
   const pageMargin = spacingMap[s.spacing] ?? 20;
 
-  return {
+  const result = {
     fontFamily: s.fontFamily,
     fontSize: s.fontSize,
     headerFontFamily: s.headingFont,
@@ -264,4 +387,10 @@ export function mapTemplateToDocumentStyles(template) {
     groupHeaderColor: s.bgColor === '#ffffff' || s.bgColor === '#fffdf8' || s.bgColor === '#f8fbfd' ? '#ffffff' : s.headingColor,
     pageMargin,
   };
+
+  if (s.categoryHeaderStyle) {
+    result.categoryHeaderStyle = s.categoryHeaderStyle;
+  }
+
+  return result;
 }

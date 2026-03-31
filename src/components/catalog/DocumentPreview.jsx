@@ -12,6 +12,7 @@ import usePagination from './usePagination';
 import useCardPagination from './useCardPagination';
 import useGridPagination from './useGridPagination';
 import useCatalogPageStore from '../../store/useCatalogPageStore';
+import useProfileStore from '../../store/useProfileStore';
 
 const MM_TO_PX = 3.78;
 const PAGE_GAP = 32;
@@ -46,6 +47,7 @@ export default function DocumentPreview({
   onTextStyleClick,
 }) {
   const t = useT();
+  const brandLogo = useProfileStore((s) => s.brandLogo);
   const widthPx = size.width * MM_TO_PX;
   const heightPx = size.height * MM_TO_PX;
   const pageMargin = documentStyles?.pageMargin ?? 24;
@@ -58,10 +60,31 @@ export default function DocumentPreview({
   const isGrid = documentStyles?.layout === 'grid';
   const isEditorial = documentStyles?.layout === 'editorial';
 
+  // Decorate rows with _featured flag based on featuredMode
+  const decoratedRows = useMemo(() => {
+    const mode = documentStyles?.featuredMode || 'none';
+    if (mode === 'none') return rows;
+    const nth = documentStyles?.featuredNth ?? 5;
+    let productCount = 0;
+    let afterGroupHeader = false;
+    return rows.map((row) => {
+      if (row._groupHeader) {
+        afterGroupHeader = true;
+        return row;
+      }
+      productCount++;
+      const isFeatured =
+        (mode === 'first-in-category' && afterGroupHeader) ||
+        (mode === 'every-nth' && productCount % nth === 1);
+      afterGroupHeader = false;
+      return isFeatured ? { ...row, _featured: true } : row;
+    });
+  }, [rows, documentStyles?.featuredMode, documentStyles?.featuredNth]);
+
   // Always call both hooks (React rules of hooks)
   const tablePagination = usePagination({
     headers,
-    rows,
+    rows: decoratedRows,
     selectedColumns,
     pageWidthPx: widthPx,
     pageHeightPx: heightPx,
@@ -72,7 +95,7 @@ export default function DocumentPreview({
 
   const cardPagination = useCardPagination({
     headers,
-    rows,
+    rows: decoratedRows,
     selectedColumns,
     pageWidthPx: widthPx,
     pageHeightPx: heightPx,
@@ -83,11 +106,12 @@ export default function DocumentPreview({
     productImageSize: documentStyles?.productImageSize,
     imageTextGap: documentStyles?.imageTextGap,
     hasImages: imageLookup?.hasProductImages,
+    categoryHeaderStyle: documentStyles?.categoryHeaderStyle,
   });
 
   const gridPagination = useGridPagination({
     headers,
-    rows,
+    rows: decoratedRows,
     selectedColumns,
     pageWidthPx: widthPx,
     pageHeightPx: heightPx,
@@ -96,13 +120,14 @@ export default function DocumentPreview({
     fontSize: documentStyles?.fontSize,
     headerFontSize: documentStyles?.headerFontSize,
     imageTextGap: documentStyles?.imageTextGap,
+    categoryHeaderStyle: documentStyles?.categoryHeaderStyle,
   });
 
   // Editorial layout: one product per page, no complex pagination needed
   const editorialPagination = useMemo(() => ({
-    pages: rows.filter(r => !r._groupHeader).map(r => [r]),
+    pages: decoratedRows.filter(r => !r._groupHeader).map(r => [r]),
     measuring: false,
-  }), [rows]);
+  }), [decoratedRows]);
 
   const { pages, measuring, measureRef } = isEditorial
     ? { ...editorialPagination, measureRef: undefined }
@@ -129,21 +154,26 @@ export default function DocumentPreview({
     return result;
   }, [pageOrder, specialPages, pages]);
 
-  // Build category → page number map for TOC
+  // Build category → page number map for TOC (both primary and subcategory)
   const categoryPageMap = useMemo(() => {
     const map = {};
     if (!tocCategories || tocCategories.length === 0) return map;
-    // Find the category column index
-    const catColIdx = headers.findIndex((h) => /category|kategori/i.test(h.name));
-    if (catColIdx < 0) return map;
+    // Find all category column indices
+    const catColIndices = headers
+      .map((h, i) => /category|kategori/i.test(h.name) ? i : -1)
+      .filter((i) => i >= 0);
+    if (catColIndices.length === 0) return map;
 
     allPages.forEach((entry, pageIdx) => {
       if (entry.type !== 'data' || !entry.rows) return;
       for (const row of entry.rows) {
         if (row._groupHeader) continue;
-        const catVal = (row.cells?.[catColIdx] ?? '').trim();
-        if (catVal && !map[catVal]) {
-          map[catVal] = pageIdx + 1; // 1-based page number
+        // Map all category column values to page numbers
+        for (const colIdx of catColIndices) {
+          const catVal = (row.cells?.[colIdx] ?? '').trim();
+          if (catVal && !map[catVal]) {
+            map[catVal] = pageIdx + 1;
+          }
         }
       }
     });
@@ -292,18 +322,37 @@ export default function DocumentPreview({
                 )}
 
                 {/* Master header (on data pages) */}
-                {entry.type === 'data' && documentStyles?.showHeader && documentStyles.headerContent && (
+                {entry.type === 'data' && documentStyles?.showHeader && (documentStyles.headerContent || documentStyles.headerLogoEnabled) && (
                   <div
                     data-style-target="body"
                     style={{
                       position: 'absolute', top: 4, left: pageMargin, right: pageMargin,
                       height: documentStyles.headerHeight || 24,
-                      display: 'flex', alignItems: 'center', justifyContent: 'center',
+                      display: 'flex', alignItems: 'center',
+                      justifyContent: documentStyles.headerLayout === 'space-between' ? 'space-between'
+                        : documentStyles.headerLayout === 'left' ? 'flex-start'
+                        : documentStyles.headerLayout === 'right' ? 'flex-end'
+                        : 'center',
+                      gap: '8px',
                       fontFamily: documentStyles.fontFamily, fontSize: documentStyles.pageElementFontSize || 9, color: documentStyles.pageElementColor || '#9ca3af',
                       zIndex: 2, borderBottom: '0.5px solid #e5e7eb',
                     }}
                   >
-                    {documentStyles.headerContent}
+                    {documentStyles.headerLogoEnabled && brandLogo && (
+                      <img
+                        src={brandLogo}
+                        alt=""
+                        style={{
+                          height: Math.min((documentStyles.headerHeight || 24) - 4, 20),
+                          width: 'auto',
+                          objectFit: 'contain',
+                          flexShrink: 0,
+                        }}
+                      />
+                    )}
+                    {documentStyles.headerContent && (
+                      <span style={{ letterSpacing: '0.04em' }}>{documentStyles.headerContent}</span>
+                    )}
                   </div>
                 )}
 
@@ -316,7 +365,10 @@ export default function DocumentPreview({
                       bottom: documentStyles?.showPageNumbers ? 22 : 4,
                       left: pageMargin, right: pageMargin,
                       height: documentStyles.footerHeight || 24,
-                      display: 'flex', alignItems: 'center', justifyContent: 'center',
+                      display: 'flex', alignItems: 'center',
+                      justifyContent: documentStyles.footerLayout === 'left' ? 'flex-start'
+                        : documentStyles.footerLayout === 'right' ? 'flex-end'
+                        : 'center',
                       fontFamily: documentStyles.fontFamily, fontSize: documentStyles.pageElementFontSize || 9, color: documentStyles.pageElementColor || '#9ca3af',
                       zIndex: 2, borderTop: '0.5px solid #e5e7eb',
                     }}

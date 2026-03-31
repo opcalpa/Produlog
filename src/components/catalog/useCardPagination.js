@@ -13,6 +13,7 @@ export default function useCardPagination({
   productImageSize,
   imageTextGap,
   hasImages,
+  categoryHeaderStyle,
 }) {
   const pages = useMemo(() => {
     if (rows.length === 0) return [[]];
@@ -46,8 +47,10 @@ export default function useCardPagination({
     const cardHeight = heroHeight + textHeight + borderWidth;
     const cardRowHeight = cardHeight + gap;
 
-    // Group header height (category label row)
-    const groupHeaderHeight = 40 + gap; // padding + text + gap
+    // Group header height depends on style
+    const style = categoryHeaderStyle || 'inline';
+    const groupHeaderBaseHeight = style === 'banner' ? 260 : style === 'editorial' ? 180 : style === 'overlay' ? 200 : 40;
+    const groupHeaderHeight = groupHeaderBaseHeight + gap;
 
     // Paginate with group headers breaking rows
     const chunks = [];
@@ -55,24 +58,35 @@ export default function useCardPagination({
     let usedHeight = 0;
     let colPos = 0; // position within current grid row (0..cardsPerRow-1)
 
+    const isFullPage = style === 'full-page';
+
     for (const row of rows) {
       if (row._groupHeader) {
-        // If we're mid-row, the group header needs to start on a new line
-        // Close out the current grid row's remaining height
+        // Close out current grid row
         if (colPos > 0) {
           usedHeight += cardRowHeight;
           colPos = 0;
         }
 
-        // Check if group header fits on current page
-        if (usedHeight + groupHeaderHeight > contentHeight && currentPage.length > 0) {
-          chunks.push(currentPage);
+        if (isFullPage && row._groupLevel !== 1) {
+          // Full-page: flush current, put header alone on its own page
+          if (currentPage.length > 0) {
+            chunks.push(currentPage);
+          }
+          chunks.push([row]);
           currentPage = [];
           usedHeight = 0;
+          colPos = 0;
+        } else {
+          // Check if group header fits on current page
+          if (usedHeight + groupHeaderHeight > contentHeight && currentPage.length > 0) {
+            chunks.push(currentPage);
+            currentPage = [];
+            usedHeight = 0;
+          }
+          currentPage.push(row);
+          usedHeight += groupHeaderHeight;
         }
-
-        currentPage.push(row);
-        usedHeight += groupHeaderHeight;
         colPos = 0;
       } else {
         // Start a new grid row if needed
@@ -101,7 +115,7 @@ export default function useCardPagination({
     }
 
     return chunks.length ? chunks : [[]];
-  }, [headers, rows, selectedColumns, pageWidthPx, pageHeightPx, pagePadding, cardsPerRow, fontSize, headerFontSize, productImageSize, imageTextGap, hasImages]);
+  }, [headers, rows, selectedColumns, pageWidthPx, pageHeightPx, pagePadding, cardsPerRow, fontSize, headerFontSize, productImageSize, imageTextGap, hasImages, categoryHeaderStyle]);
 
   return { pages, measuring: false };
 }

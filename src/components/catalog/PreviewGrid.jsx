@@ -1,7 +1,16 @@
 import { forwardRef } from 'react';
+import CategoryHeader from './CategoryHeader';
 
 const NAME_PATTERNS = /^(name|namn|product|produkt|title|titel|item)$/i;
 const PRICE_PATTERNS = /^(price|pris|cost|kostnad|retail|rek\.?\s*pris)$/i;
+const DESC_PATTERNS = /desc|about|detail/i;
+
+const RATIO_MAP = {
+  '1:1': '1 / 1',
+  '3:4': '3 / 4',
+  '4:3': '4 / 3',
+  '16:9': '16 / 9',
+};
 
 const PreviewGrid = forwardRef(function PreviewGrid(
   { headers, rows, selectedColumns, documentStyles, imageLookup, skuColumnIndex },
@@ -9,11 +18,15 @@ const PreviewGrid = forwardRef(function PreviewGrid(
 ) {
   const ds = documentStyles || {};
   const cardsPerRow = ds.cardsPerRow ?? 3;
+  const isMinimal = ds.cardDensity === 'minimal';
+  const nameTransform = ds.productNameTransform || 'none';
+  const nameSpacing = ds.productNameSpacing ? `${ds.productNameSpacing / 100}em` : undefined;
+  const aspectRatio = RATIO_MAP[ds.productImageRatio] || RATIO_MAP['3:4'];
 
-  // Find name and price columns
   let nameColIndex = null;
   let priceColIndex = null;
   let heroColIndex = null;
+  let descColIndex = null;
 
   for (const ci of selectedColumns) {
     const header = headers[ci];
@@ -27,6 +40,9 @@ const PreviewGrid = forwardRef(function PreviewGrid(
     }
     if (priceColIndex === null && PRICE_PATTERNS.test(header.name.trim())) {
       priceColIndex = ci;
+    }
+    if (descColIndex === null && DESC_PATTERNS.test(header.name.trim())) {
+      descColIndex = ci;
     }
   }
 
@@ -56,77 +72,34 @@ const PreviewGrid = forwardRef(function PreviewGrid(
   return (
     <div ref={ref} style={gridStyle}>
       {rows.map((row) => {
-        // Group header row — full-width category break
         if (row._groupHeader) {
-          const isSubGroup = row._groupLevel === 1;
-          const libraryCategoryImage = imageLookup?.getCategoryImage(row.categoryName);
-          const categoryImage = libraryCategoryImage || row.categoryImage;
-
           return (
-            <div
+            <CategoryHeader
               key={row.id}
-              data-style-target="group"
-              style={{
-                gridColumn: '1 / -1',
-                padding: isSubGroup ? '4px 0 4px 12px' : '16px 0 8px',
-                display: 'flex',
-                alignItems: 'center',
-                gap: '10px',
-                borderBottom: isSubGroup ? 'none' : `1px solid ${ds.borderColor || '#e5e7eb'}`,
-              }}
-            >
-              {categoryImage && (
-                <img
-                  src={categoryImage}
-                  alt={row.categoryName}
-                  style={{
-                    width: isSubGroup ? 24 : 32,
-                    height: isSubGroup ? 24 : 32,
-                    objectFit: 'cover',
-                    borderRadius: '4px',
-                  }}
-                />
-              )}
-              <div>
-                <div
-                  style={{
-                    fontFamily: ds.headerFontFamily || ds.fontFamily,
-                    fontSize: isSubGroup ? `${nameFontSize * 0.8}px` : `${nameFontSize}px`,
-                    fontWeight: isSubGroup ? 400 : 500,
-                    color: ds.groupHeaderColor || ds.headerColor || '#1a1a1a',
-                    letterSpacing: '-0.01em',
-                    lineHeight: 1.3,
-                  }}
-                >
-                  {row.categoryName}
-                </div>
-                {row.categoryDescription && (
-                  <div style={{
-                    fontFamily: ds.fontFamily,
-                    fontSize: `${(ds.fontSize || 11) * 0.85}px`,
-                    color: ds.cellColor || '#737373',
-                    opacity: 0.7,
-                    marginTop: 1,
-                  }}>
-                    {row.categoryDescription}
-                  </div>
-                )}
-              </div>
-            </div>
+              row={row}
+              documentStyles={ds}
+              imageLookup={imageLookup}
+              isSubGroup={row._groupLevel === 1}
+            />
           );
         }
 
-        // Regular product item
         const sku = skuColumnIndex >= 0 ? row.cells[skuColumnIndex] : null;
         const libraryImage = sku ? imageLookup?.getProductImage?.(sku) : null;
-
-        const heroSrc =
-          heroColIndex !== null ? row.cells[heroColIndex] : libraryImage;
+        const heroSrc = heroColIndex !== null ? row.cells[heroColIndex] : libraryImage;
         const showHero = heroColIndex !== null || useLibraryHero;
+        const isFeatured = row._featured;
 
         return (
-          <div key={row.id} style={{ display: 'flex', flexDirection: 'column' }}>
-            {/* Image area — 3:4 aspect ratio */}
+          <div
+            key={row.id}
+            style={{
+              display: 'flex',
+              flexDirection: 'column',
+              ...(isFeatured ? { gridColumn: 'span 2', gridRow: 'span 2' } : {}),
+            }}
+          >
+            {/* Image area with configurable aspect ratio */}
             {showHero && (
               heroSrc ? (
                 <img
@@ -134,7 +107,7 @@ const PreviewGrid = forwardRef(function PreviewGrid(
                   alt=""
                   style={{
                     width: '100%',
-                    aspectRatio: '3 / 4',
+                    aspectRatio,
                     objectFit: 'cover',
                     display: 'block',
                     backgroundColor: ds.productImageBg || '#f5f5f4',
@@ -144,7 +117,7 @@ const PreviewGrid = forwardRef(function PreviewGrid(
                 <div
                   style={{
                     width: '100%',
-                    aspectRatio: '3 / 4',
+                    aspectRatio,
                     backgroundColor: ds.productImageBg || '#f5f5f4',
                     display: 'flex',
                     alignItems: 'center',
@@ -156,55 +129,100 @@ const PreviewGrid = forwardRef(function PreviewGrid(
               )
             )}
 
-            {/* Text area — all selected columns, one per row */}
+            {/* Text area */}
             <div style={{ paddingTop: `${ds.imageTextGap ?? 10}px`, display: 'flex', flexDirection: 'column', gap: '2px' }}>
-              {selectedColumns.map((ci) => {
-                const header = headers[ci];
-                if (!header || header.type === 'image' || header.type === 'image-library') return null;
-                const val = row.cells[ci] ?? '';
-                if (!val) return null;
-                const isName = /^(name|namn|product)/i.test(header.name);
-                const hiddenTitle = (ds.hiddenColumnTitles || []).includes(ci);
-                return (
-                  <div
-                    key={ci}
-                    data-style-target={isName ? 'header' : 'body'}
-                    style={{
-                      fontFamily: isName ? (ds.headerFontFamily || ds.fontFamily) : ds.fontFamily,
-                      fontSize: isName ? `${nameFontSize}px` : (ds.fontSize ? `${ds.fontSize}px` : '11px'),
-                      fontWeight: isName ? 400 : 'normal',
-                      color: isName ? (ds.headerColor || '#1a1a1a') : (ds.cellColor || '#737373'),
-                      lineHeight: 1.3,
-                      whiteSpace: 'nowrap',
-                      overflow: 'hidden',
-                      textOverflow: 'ellipsis',
-                      opacity: isName ? 1 : 0.75,
-                    }}
-                  >
-                    {!hiddenTitle && !isName && !ds.hideColumnHeaders && (
-                      <span style={{ fontSize: '0.85em', textTransform: 'uppercase', letterSpacing: '0.05em', marginRight: 4, opacity: 0.6 }}>
-                        {header.name}
-                      </span>
-                    )}
-                    {val}
-                  </div>
-                );
-              })}
+              {isMinimal ? (
+                // Minimal: name only (+ optional price)
+                <>
+                  {nameColIndex !== null && (
+                    <div
+                      data-style-target="header"
+                      style={{
+                        fontFamily: ds.headerFontFamily || ds.fontFamily,
+                        fontSize: `${nameFontSize}px`,
+                        fontWeight: 400,
+                        color: ds.headerColor || '#1a1a1a',
+                        letterSpacing: nameSpacing || '-0.01em',
+                        textTransform: nameTransform !== 'none' ? nameTransform : undefined,
+                        lineHeight: 1.3,
+                        whiteSpace: 'nowrap',
+                        overflow: 'hidden',
+                        textOverflow: 'ellipsis',
+                      }}
+                    >
+                      {row.cells[nameColIndex] ?? ''}
+                    </div>
+                  )}
+                  {priceColIndex !== null && (
+                    <div
+                      data-style-target="body"
+                      style={{
+                        fontFamily: ds.fontFamily,
+                        fontSize: ds.fontSize ? `${ds.fontSize}px` : '11px',
+                        color: ds.cellColor || '#737373',
+                        opacity: 0.75,
+                      }}
+                    >
+                      {row.cells[priceColIndex] ?? ''}
+                    </div>
+                  )}
+                </>
+              ) : (
+                // Normal: all columns
+                selectedColumns.map((ci) => {
+                  const header = headers[ci];
+                  if (!header || header.type === 'image' || header.type === 'image-library') return null;
+                  const val = row.cells[ci] ?? '';
+                  if (!val) return null;
+                  const isName = ci === nameColIndex || NAME_PATTERNS.test(header.name);
+                  const isDesc = ci === descColIndex;
+                  const hiddenTitle = (ds.hiddenColumnTitles || []).includes(ci);
+                  return (
+                    <div
+                      key={ci}
+                      data-style-target={isName ? 'header' : 'body'}
+                      style={isDesc ? {
+                        fontFamily: ds.fontFamily,
+                        fontSize: `${((ds.fontSize || 11)) * 0.85}px`,
+                        fontStyle: 'italic',
+                        color: ds.cellColor || '#737373',
+                        lineHeight: 1.55,
+                        opacity: 0.7,
+                        overflow: 'hidden',
+                        display: '-webkit-box',
+                        WebkitLineClamp: 2,
+                        WebkitBoxOrient: 'vertical',
+                        marginTop: '2px',
+                      } : {
+                        fontFamily: isName ? (ds.headerFontFamily || ds.fontFamily) : ds.fontFamily,
+                        fontSize: isName ? `${nameFontSize}px` : (ds.fontSize ? `${ds.fontSize}px` : '11px'),
+                        fontWeight: isName ? 400 : 'normal',
+                        color: isName ? (ds.headerColor || '#1a1a1a') : (ds.cellColor || '#737373'),
+                        lineHeight: 1.3,
+                        whiteSpace: 'nowrap',
+                        overflow: 'hidden',
+                        textOverflow: 'ellipsis',
+                        opacity: isName ? 1 : 0.75,
+                        textTransform: isName && nameTransform !== 'none' ? nameTransform : undefined,
+                        letterSpacing: isName ? (nameSpacing || '-0.01em') : undefined,
+                      }}
+                    >
+                      {!isDesc && !hiddenTitle && !isName && !ds.hideColumnHeaders && (
+                        <span style={{ fontSize: '0.85em', textTransform: 'uppercase', letterSpacing: '0.05em', marginRight: 4, opacity: 0.6 }}>
+                          {header.name}
+                        </span>
+                      )}
+                      {val}
+                    </div>
+                  );
+                })
+              )}
             </div>
           </div>
         );
       })}
       {rows.length === 0 && (
-        <div
-          style={{
-            gridColumn: '1 / -1',
-            textAlign: 'center',
-            padding: '48px 24px',
-            color: '#9ca3af',
-            fontFamily: ds.fontFamily,
-            fontSize: '13px',
-          }}
-        >
+        <div style={{ gridColumn: '1 / -1', textAlign: 'center', padding: '48px 24px', color: '#9ca3af', fontFamily: ds.fontFamily, fontSize: '13px' }}>
           —
         </div>
       )}

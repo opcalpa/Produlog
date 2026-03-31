@@ -11,6 +11,7 @@ export default function useGridPagination({
   fontSize,
   headerFontSize,
   imageTextGap,
+  categoryHeaderStyle,
 }) {
   const pages = useMemo(() => {
     if (rows.length === 0) return [[]];
@@ -34,8 +35,10 @@ export default function useGridPagination({
     const cardHeight = imageHeight + textHeight;
     const cardRowHeight = cardHeight + gap;
 
-    // Group header height
-    const groupHeaderHeight = 44 + gap; // padding + text + border + gap
+    // Group header height depends on style
+    const style = categoryHeaderStyle || 'inline';
+    const groupHeaderBaseHeight = style === 'banner' ? 260 : style === 'editorial' ? 180 : style === 'overlay' ? 200 : 44;
+    const groupHeaderHeight = groupHeaderBaseHeight + gap;
 
     // Paginate with group headers breaking rows
     const chunks = [];
@@ -43,23 +46,31 @@ export default function useGridPagination({
     let usedHeight = 0;
     let colPos = 0;
 
+    const isFullPage = style === 'full-page';
+
     for (const row of rows) {
       if (row._groupHeader) {
-        // Close out current grid row
         if (colPos > 0) {
           usedHeight += cardRowHeight;
           colPos = 0;
         }
 
-        // Check if group header fits
-        if (usedHeight + groupHeaderHeight > contentHeight && currentPage.length > 0) {
-          chunks.push(currentPage);
+        if (isFullPage && row._groupLevel !== 1) {
+          if (currentPage.length > 0) {
+            chunks.push(currentPage);
+          }
+          chunks.push([row]);
           currentPage = [];
           usedHeight = 0;
+        } else {
+          if (usedHeight + groupHeaderHeight > contentHeight && currentPage.length > 0) {
+            chunks.push(currentPage);
+            currentPage = [];
+            usedHeight = 0;
+          }
+          currentPage.push(row);
+          usedHeight += groupHeaderHeight;
         }
-
-        currentPage.push(row);
-        usedHeight += groupHeaderHeight;
         colPos = 0;
       } else {
         if (colPos === 0) {
@@ -85,7 +96,7 @@ export default function useGridPagination({
     }
 
     return chunks.length ? chunks : [[]];
-  }, [headers, rows, selectedColumns, pageWidthPx, pageHeightPx, pagePadding, cardsPerRow, fontSize, headerFontSize, imageTextGap]);
+  }, [headers, rows, selectedColumns, pageWidthPx, pageHeightPx, pagePadding, cardsPerRow, fontSize, headerFontSize, imageTextGap, categoryHeaderStyle]);
 
   return { pages, measuring: false };
 }

@@ -270,6 +270,21 @@ const socialQuickAdds = [
   { source: 'pinterest', label: 'Pinterest', fontSize: 12, fontWeight: 'normal', y: 460, icon: 'pinterest' },
 ];
 
+// Back page quick-adds — contact / CTA elements positioned for a closing page
+const backCtaAdds = [
+  { source: '_cta_headline', label: 'CTA Headline', fontSize: 28, fontWeight: 'bold', y: 180, defaultContent: 'Get in Touch' },
+  { source: '_cta_body', label: 'CTA Body Text', fontSize: 14, fontWeight: 'normal', y: 230, defaultContent: 'We would love to hear from you. Reach out for orders, partnerships, or inquiries.' },
+];
+
+const backContactAdds = [
+  { source: 'companyName', label: 'Company Name', fontSize: 18, fontWeight: 'bold', y: 320 },
+  { source: 'companyAddress', label: 'Company Address', fontSize: 12, fontWeight: 'normal', y: 350 },
+  { source: 'websiteUrl', label: 'Website', fontSize: 12, fontWeight: 'normal', y: 420, icon: 'websiteUrl' },
+  { source: 'instagram', label: 'Instagram', fontSize: 12, fontWeight: 'normal', y: 445, icon: 'instagram' },
+  { source: 'facebook', label: 'Facebook', fontSize: 12, fontWeight: 'normal', y: 465, icon: 'facebook' },
+  { source: 'linkedin', label: 'LinkedIn', fontSize: 12, fontWeight: 'normal', y: 485, icon: 'linkedin' },
+];
+
 export default function PageListPanel({ onEditPage, tocCategories, onScrollToPage }) {
   const t = useT();
   const specialPages = useCatalogPageStore((s) => s.specialPages);
@@ -311,6 +326,15 @@ export default function PageListPanel({ onEditPage, tocCategories, onScrollToPag
     return map;
   }, [frontElements]);
 
+  const backElements = specialPages.page_back?.elements || [];
+  const backElementBySource = useMemo(() => {
+    const map = {};
+    for (const el of backElements) {
+      if (el._source) map[el._source] = el;
+    }
+    return map;
+  }, [backElements]);
+
   function renderTextCheckboxes(items) {
     return items.map(({ source, label, fontSize, fontWeight, y, icon }) => (
       <CheckboxRow
@@ -327,6 +351,62 @@ export default function PageListPanel({ onEditPage, tocCategories, onScrollToPag
         addElement={addElement}
       />
     ));
+  }
+
+  function renderBackPageCheckboxes(items) {
+    return items.map(({ source, label, fontSize, fontWeight, y, icon, defaultContent }) => {
+      const isCta = source.startsWith('_cta_');
+      const isAddress = source === 'companyAddress';
+      const value = isCta ? defaultContent : (isAddress ? formatAddress(profileFields) : profileFields[source]);
+      const hasValue = isCta ? true : (isAddress
+        ? Boolean(profileFields.companyAddress || profileFields.postalCode || profileFields.city)
+        : Boolean(value));
+      const el = backElementBySource[source];
+      const isVisible = el ? !el.hidden : false;
+      const Icon = icon ? socialIcons[icon] : null;
+
+      return (
+        <label key={source} className="flex items-center gap-2 text-xs text-gray-500">
+          <input
+            type="checkbox"
+            checked={!!isVisible}
+            disabled={!hasValue}
+            onChange={(e) => {
+              const store = useCatalogPageStore.getState();
+              store.snapshot();
+              const currentEl = store.specialPages.page_back?.elements.find((x) => x._source === source);
+              const content = isCta ? defaultContent : (isAddress ? formatAddress(profileFields) : value);
+              if (e.target.checked) {
+                if (currentEl) {
+                  store.updateElement('page_back', currentEl.id, { hidden: false, content });
+                } else {
+                  store.addElement('page_back', {
+                    type: 'text',
+                    _source: source,
+                    content,
+                    x: 24,
+                    y,
+                    width: 746,
+                    height: isAddress ? Math.round(fontSize * 1.8 * 3) : Math.round(fontSize * 1.8),
+                    fontFamily: 'Georgia',
+                    fontSize,
+                    fontWeight,
+                    fontStyle: 'normal',
+                    textAlign: 'center',
+                    color: '#1e293b',
+                  });
+                }
+              } else {
+                if (currentEl) store.updateElement('page_back', currentEl.id, { hidden: true });
+              }
+            }}
+            className="rounded"
+          />
+          {Icon && <Icon className="w-3.5 h-3.5 text-gray-400" />}
+          {label}
+        </label>
+      );
+    });
   }
 
   function handleTocEdit() {
@@ -364,7 +444,7 @@ export default function PageListPanel({ onEditPage, tocCategories, onScrollToPag
             onChange={() => togglePage('page_front')}
           />
         </div>
-        <details className="group/front" open>
+        <div>
 
       {/* Front Page quick-add options */}
       {specialPages.page_front?.enabled && (
@@ -454,7 +534,7 @@ export default function PageListPanel({ onEditPage, tocCategories, onScrollToPag
           </details>
         </div>
       )}
-        </details>
+        </div>
       </div>
 
       {/* TOC card */}
@@ -495,6 +575,92 @@ export default function PageListPanel({ onEditPage, tocCategories, onScrollToPag
       >
         + Add Free Page
       </button>
+
+      {/* Back Page card */}
+      <div className="bg-white rounded-xl border border-gray-100 p-3 mt-3">
+        <div className="flex items-center justify-between mb-1">
+          <div className="flex items-center gap-2">
+            <span className="text-[13px] font-medium text-gray-800">Back Page</span>
+            {specialPages.page_back?.enabled && (
+              <button
+                onClick={() => onEditPage('page_back')}
+                className="text-gray-300 hover:text-indigo-500 transition-colors"
+                title="Edit page"
+              >
+                <svg width="12" height="12" viewBox="0 0 16 16" fill="currentColor"><path d="M12.146.854a.5.5 0 0 1 .708 0l2.292 2.292a.5.5 0 0 1 0 .708l-9.5 9.5a.5.5 0 0 1-.168.11l-3.5 1.5a.5.5 0 0 1-.65-.65l1.5-3.5a.5.5 0 0 1 .11-.168l9.5-9.5zM11.207 2.5 13.5 4.793 14.793 3.5 12.5 1.207 11.207 2.5zm1.586 3L10.5 3.207 3 10.707V11h.5a.5.5 0 0 1 .5.5v.5h.5a.5.5 0 0 1 .5.5v.5h.293l7.5-7.5z"/></svg>
+              </button>
+            )}
+          </div>
+          <ToggleSwitch
+            checked={specialPages.page_back?.enabled || false}
+            onChange={() => togglePage('page_back')}
+          />
+        </div>
+        {specialPages.page_back?.enabled && (
+          <div>
+            <div className="ml-3 mt-1 mb-1 flex flex-col gap-1.5">
+              {/* Logo on back page */}
+              <label className="flex items-center gap-2 text-xs text-gray-500">
+                <input
+                  type="checkbox"
+                  checked={!!backElementBySource.brandLogo && !backElementBySource.brandLogo.hidden}
+                  disabled={!profileFields.brandLogo}
+                  onChange={(e) => {
+                    const store = useCatalogPageStore.getState();
+                    store.snapshot();
+                    const currentEl = store.specialPages.page_back?.elements.find((x) => x._source === 'brandLogo');
+                    if (e.target.checked) {
+                      if (currentEl) {
+                        store.updateElement('page_back', currentEl.id, { hidden: false, src: profileFields.brandLogo });
+                      } else {
+                        store.addElement('page_back', {
+                          type: 'image',
+                          _source: 'brandLogo',
+                          src: profileFields.brandLogo,
+                          x: 317,
+                          y: 60,
+                          width: 160,
+                          height: 100,
+                        });
+                      }
+                    } else {
+                      if (currentEl) store.updateElement('page_back', currentEl.id, { hidden: true });
+                    }
+                  }}
+                  className="rounded"
+                />
+                Include Logo
+              </label>
+
+              {/* CTA Elements */}
+              <details className="group" open>
+                <summary className="text-xs font-medium text-gray-500 cursor-pointer select-none flex items-center gap-1 hover:text-gray-700">
+                  <svg width="10" height="10" viewBox="0 0 16 16" fill="none" className="shrink-0 text-gray-400 transition-transform duration-150 -rotate-90 group-open:rotate-0">
+                    <path d="M4 6l4 4 4-4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                  </svg>
+                  Call to Action
+                </summary>
+                <div className="ml-3 mt-1 flex flex-col gap-1.5">
+                  {renderBackPageCheckboxes(backCtaAdds)}
+                </div>
+              </details>
+
+              {/* Contact Details */}
+              <details className="group/contact">
+                <summary className="text-xs font-medium text-gray-500 cursor-pointer select-none flex items-center gap-1 hover:text-gray-700">
+                  <svg width="10" height="10" viewBox="0 0 16 16" fill="none" className="shrink-0 text-gray-400 transition-transform duration-150 -rotate-90 group-open/contact:rotate-0">
+                    <path d="M4 6l4 4 4-4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                  </svg>
+                  Contact & Social
+                </summary>
+                <div className="ml-3 mt-1 flex flex-col gap-1.5">
+                  {renderBackPageCheckboxes(backContactAdds)}
+                </div>
+              </details>
+            </div>
+          </div>
+        )}
+      </div>
     </div>
   );
 }

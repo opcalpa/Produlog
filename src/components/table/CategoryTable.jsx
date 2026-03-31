@@ -3,6 +3,7 @@ import useTableStore from '../../store/useTableStore';
 import useImageStore, { FOLDER_TYPES } from '../../store/useImageStore';
 import ImageLibraryCell from './ImageLibraryCell';
 import ImagePreviewModal from '../images/ImagePreviewModal';
+import StockImagePicker from '../catalog/StockImagePicker';
 
 function collectFoldersByType(folders, filterType) {
   let result = [];
@@ -314,6 +315,7 @@ function CategoryRow({ cat, image, onImageChange, description, onDescriptionChan
 function CategoryImageCell({ image, onImageChange, catName, editing }) {
   const [showInput, setShowInput] = useState(false);
   const [urlValue, setUrlValue] = useState('');
+  const [stockOpen, setStockOpen] = useState(false);
   const fileRef = useRef(null);
 
   function handleFileUpload(e) {
@@ -395,6 +397,12 @@ function CategoryImageCell({ image, onImageChange, catName, editing }) {
             Upload file
           </button>
           <button
+            onClick={() => { setStockOpen(true); setShowInput(false); }}
+            className="w-full text-xs text-emerald-600 hover:text-emerald-700 py-1 hover:bg-emerald-50 rounded transition-colors"
+          >
+            Stock photos
+          </button>
+          <button
             onClick={() => { setShowInput(false); setUrlValue(''); }}
             className="w-full text-xs text-gray-400 hover:text-gray-600 py-0.5"
           >
@@ -402,6 +410,13 @@ function CategoryImageCell({ image, onImageChange, catName, editing }) {
           </button>
         </div>
       )}
+      <StockImagePicker
+        open={stockOpen}
+        onClose={() => setStockOpen(false)}
+        onSelect={({ url }) => { onImageChange(url); setStockOpen(false); }}
+        defaultQuery={catName}
+        preferOrientation="landscape"
+      />
     </div>
   );
 }

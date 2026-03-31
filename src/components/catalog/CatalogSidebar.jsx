@@ -172,27 +172,23 @@ export default forwardRef(function CatalogSidebar({
 
         {activeTab === 'design' && (
           <>
-            {/* Design Inspector trigger */}
-            <button
-              onClick={() => setShowInspector(true)}
-              className="w-full flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl bg-gradient-to-r from-violet-50 to-fuchsia-50 border border-violet-200/60 text-violet-700 hover:from-violet-100 hover:to-fuchsia-100 transition-all group"
-            >
-              <div className="w-7 h-7 rounded-lg bg-gradient-to-br from-violet-500 to-fuchsia-500 flex items-center justify-center flex-shrink-0 shadow-sm">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="M15 4V2M15 16v-2M8 9h2M20 9h2M17.8 11.8L19 13M17.8 6.2L19 5M3 21l9-9M12.2 6.2L11 5" />
-                </svg>
-              </div>
-              <span className="text-[12px] font-medium">{t('inspiredBy')}</span>
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="ml-auto opacity-40 group-hover:opacity-70 transition-opacity">
-                <path d="M9 18l6-6-6-6" />
-              </svg>
-            </button>
-
             <CollapsibleSection title="Templates" icon="M15 4V2M15 16v-2M8 9h2M20 9h2M17.8 11.8L19 13M17.8 6.2L19 5M3 21l9-9M12.2 6.2L11 5">
               <TemplatePickerPanel
                 documentStyles={documentStyles}
                 onApply={onDocumentStyleChange}
               />
+              <button
+                onClick={() => setShowInspector(true)}
+                className="w-full mt-2 flex items-center gap-2 px-3 py-2 rounded-lg bg-gradient-to-r from-violet-50 to-fuchsia-50 border border-violet-200/60 text-violet-600 hover:from-violet-100 hover:to-fuchsia-100 transition-all group"
+              >
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-violet-400 shrink-0">
+                  <path d="M15 4V2M15 16v-2M8 9h2M20 9h2M17.8 11.8L19 13M17.8 6.2L19 5M3 21l9-9M12.2 6.2L11 5" />
+                </svg>
+                <span className="text-[11px] font-medium">{t('inspiredBy')}</span>
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="ml-auto opacity-40 group-hover:opacity-70">
+                  <path d="M9 18l6-6-6-6" />
+                </svg>
+              </button>
             </CollapsibleSection>
 
             <CollapsibleSection title="Page Size" icon="M4 5a1 1 0 0 1 1-1h14a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5z">
