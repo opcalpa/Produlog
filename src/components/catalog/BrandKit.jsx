@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import useProfileStore from '../../store/useProfileStore';
 
 const STORAGE_KEY = 'produlog-brand-kits';
 
@@ -13,7 +14,17 @@ function saveKits(kits) {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(kits));
 }
 
+function isDark(hex) {
+  const c = hex.replace('#', '');
+  if (c.length < 6) return false;
+  const r = parseInt(c.slice(0, 2), 16);
+  const g = parseInt(c.slice(2, 4), 16);
+  const b = parseInt(c.slice(4, 6), 16);
+  return (r * 299 + g * 587 + b * 114) / 1000 < 128;
+}
+
 export default function BrandKit({ documentStyles, onDocumentStyleChange }) {
+  const brandColors = useProfileStore((s) => s.brandColors);
   const [kits, setKits] = useState(loadKits);
   const [showSave, setShowSave] = useState(false);
   const [name, setName] = useState('');
@@ -41,8 +52,54 @@ export default function BrandKit({ documentStyles, onDocumentStyleChange }) {
     setKits((prev) => prev.filter((k) => k.id !== kitId));
   }
 
+  const primary = brandColors?.[0]?.hex;
+  const secondary = brandColors?.[1]?.hex;
+  const accent = brandColors?.[2]?.hex;
+  const hasBrandColors = Boolean(primary);
+
+  function applyBrandColors() {
+    if (!primary) return;
+    const styles = {};
+    // Primary → main text colors
+    styles.cellColor = primary;
+    styles.headerColor = primary;
+    // Secondary → header backgrounds, category header bg
+    if (secondary) {
+      styles.headerBg = secondary;
+      styles.groupHeaderBg = secondary;
+      styles.groupHeaderColor = isDark(secondary) ? '#ffffff' : primary;
+    }
+    // Accent → border accent, used sparingly
+    if (accent) {
+      styles.borderColor = accent + '40'; // 25% opacity
+    }
+    onDocumentStyleChange(styles);
+  }
+
   return (
     <div className="space-y-2">
+      {/* Apply brand colors from profile */}
+      {hasBrandColors && (
+        <div className="flex items-center gap-2 pb-2 border-b border-gray-100">
+          <div className="flex gap-1">
+            {brandColors.slice(0, 4).map((c, i) => (
+              <div key={i} className="w-5 h-5 rounded-full border border-gray-200" style={{ backgroundColor: c.hex }} title={c.name} />
+            ))}
+          </div>
+          <button
+            onClick={applyBrandColors}
+            className="ml-auto text-xs px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-600 hover:bg-indigo-100 font-medium transition-colors"
+          >
+            Apply to catalog
+          </button>
+        </div>
+      )}
+      {!hasBrandColors && (
+        <p className="text-[10px] text-gray-400">
+          Set brand colors in Profile → Brand Assets to apply them here.
+        </p>
+      )}
+
       {kits.length > 0 && (
         <div className="space-y-1">
           {kits.map((kit) => (
