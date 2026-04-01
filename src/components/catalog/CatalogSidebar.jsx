@@ -172,11 +172,25 @@ export default forwardRef(function CatalogSidebar({
 
         {activeTab === 'design' && (
           <>
-            <CollapsibleSection title="Templates" icon="M15 4V2M15 16v-2M8 9h2M20 9h2M17.8 11.8L19 13M17.8 6.2L19 5M3 21l9-9M12.2 6.2L11 5">
+            <CollapsibleSection title="Templates & Styles" icon="M15 4V2M15 16v-2M8 9h2M20 9h2M17.8 11.8L19 13M17.8 6.2L19 5M3 21l9-9M12.2 6.2L11 5">
               <TemplatePickerPanel
                 documentStyles={documentStyles}
                 onApply={onDocumentStyleChange}
               />
+              <details className="mt-3 group/table">
+                <summary className="text-xs font-medium text-gray-500 cursor-pointer select-none flex items-center gap-1.5 hover:text-gray-700 py-1">
+                  <svg width="10" height="10" viewBox="0 0 16 16" fill="none" className="shrink-0 text-gray-400 transition-transform duration-150 -rotate-90 group-open/table:rotate-0">
+                    <path d="M4 6l4 4 4-4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                  </svg>
+                  Table Presets
+                </summary>
+                <div className="mt-1">
+                  <TableStylePresets
+                    documentStyles={documentStyles}
+                    onDocumentStyleChange={onDocumentStyleChange}
+                  />
+                </div>
+              </details>
               <button
                 onClick={() => setShowInspector(true)}
                 className="w-full mt-2 flex items-center gap-2 px-3 py-2 rounded-lg bg-gradient-to-r from-violet-50 to-fuchsia-50 border border-violet-200/60 text-violet-600 hover:from-violet-100 hover:to-fuchsia-100 transition-all group"
@@ -197,13 +211,6 @@ export default forwardRef(function CatalogSidebar({
 
             <CollapsibleSection title="Typography & Colors" icon="M4 7V4h16v3M9 20h6M12 4v16">
               <DocumentStylePanel
-                documentStyles={documentStyles}
-                onDocumentStyleChange={onDocumentStyleChange}
-              />
-            </CollapsibleSection>
-
-            <CollapsibleSection title="Table Style" icon="M3 10h18M3 14h18M3 18h18M3 6h18">
-              <TableStylePresets
                 documentStyles={documentStyles}
                 onDocumentStyleChange={onDocumentStyleChange}
               />
