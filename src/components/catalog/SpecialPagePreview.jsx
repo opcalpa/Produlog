@@ -9,10 +9,10 @@ export default function SpecialPagePreview({ page, tocCategories, documentStyles
     return <TocAutoContent categories={tocCategories || []} documentStyles={documentStyles} categoryPageMap={categoryPageMap} />;
   }
   if (page.type === 'brand' && page.elements.length === 0) {
-    return <BrandIntroContent documentStyles={documentStyles} />;
+    return <BrandIntroContent documentStyles={documentStyles} pageColors={page} />;
   }
   if (page.type === 'season' && page.elements.length === 0) {
-    return <SeasonContent documentStyles={documentStyles} />;
+    return <SeasonContent documentStyles={documentStyles} pageColors={page} />;
   }
 
   // Render free-form elements (non-interactive preview)

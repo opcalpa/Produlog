@@ -8,6 +8,7 @@ import SpecialPagePreview from './SpecialPagePreview';
 import TocAutoContent from './TocAutoContent';
 import BrandIntroContent from './BrandIntroContent';
 import SeasonContent from './SeasonContent';
+import PageColorBar from './PageColorBar';
 import CanvasElement from './CanvasElement';
 import { HorizontalRuler, VerticalRuler } from './Rulers';
 import usePagination from './usePagination';
@@ -282,12 +283,13 @@ export default function DocumentPreview({
               <div
                 key={entry.type === 'special' ? entry.page.id : `data-${entry.dataIndex}`}
                 data-page={i}
-                className="bg-white shadow-lg"
+                className="shadow-lg"
                 style={{
                   width: `${widthPx}px`,
                   height: `${heightPx}px`,
                   padding: `${pageMargin}px`,
                   overflow: 'hidden',
+                  backgroundColor: (entry.type === 'special' && entry.page?.customBg) || '#ffffff',
                   position: 'relative',
                 }}
               >
@@ -458,17 +460,20 @@ export default function DocumentPreview({
                     style={{ position: 'relative', zIndex: 1, width: '100%', height: '100%' }}
                   >
                     {editingPage.type === 'toc' && (
-                      <TocAutoContent categories={tocCategories || []} documentStyles={documentStyles} categoryPageMap={categoryPageMap} />
+                      <TocAutoContent categories={tocCategories || []} documentStyles={documentStyles} categoryPageMap={categoryPageMap} pageColors={editingPage} />
                     )}
                     {editingPage.type === 'brand' && (
-                      <BrandIntroContent documentStyles={documentStyles} />
+                      <BrandIntroContent documentStyles={documentStyles} pageColors={editingPage} />
                     )}
                     {editingPage.type === 'season' && (
-                      <SeasonContent documentStyles={documentStyles} />
+                      <SeasonContent documentStyles={documentStyles} pageColors={editingPage} />
                     )}
-                    {/* Editing indicator */}
+                    {/* Page color bar + editing indicator */}
+                    <div className="absolute top-0 left-0 right-0" style={{ zIndex: 10 }}>
+                      <PageColorBar pageId={editingPageId} />
+                    </div>
                     <div
-                      className="absolute top-3 right-3 flex items-center gap-2"
+                      className="absolute top-10 right-3 flex items-center gap-2"
                       style={{ zIndex: 10 }}
                     >
                       <span className="text-[11px] text-indigo-500 bg-indigo-50 px-2.5 py-1 rounded-full font-medium">

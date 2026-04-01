@@ -4,7 +4,7 @@ import useProfileStore from '../../store/useProfileStore';
  * Auto-rendered Season/Collection page content.
  * Full-page hero with text overlay, styled from documentStyles.
  */
-export default function SeasonContent({ documentStyles }) {
+export default function SeasonContent({ documentStyles, pageColors = {} }) {
   const ds = documentStyles || {};
   const seasonTitle = useProfileStore((s) => s.seasonTitle);
   const seasonSubtitle = useProfileStore((s) => s.seasonSubtitle);
@@ -14,9 +14,9 @@ export default function SeasonContent({ documentStyles }) {
 
   const headerFont = ds.headerFontFamily || ds.fontFamily || 'Georgia, serif';
   const bodyFont = ds.fontFamily || 'Arial, sans-serif';
-  const headingColor = ds.headerColor || '#1e293b';
-  const bodyColor = ds.cellColor || '#475569';
-  const bgColor = seasonBgColor || ds.groupHeaderBg || '#1e293b';
+  const headingColor = pageColors.customTextColor || ds.headerColor || '#1e293b';
+  const bodyColor = pageColors.customTextColor || ds.cellColor || '#475569';
+  const bgColor = pageColors.customBg || seasonBgColor || ds.groupHeaderBg || '#1e293b';
 
   // Detect if bg is dark to choose light/dark text
   const isDarkBg = (() => {

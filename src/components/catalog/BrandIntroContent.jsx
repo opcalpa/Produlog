@@ -4,7 +4,7 @@ import useProfileStore from '../../store/useProfileStore';
  * Auto-rendered Brand Introduction page content.
  * Pulls data from profile store and styles from documentStyles.
  */
-export default function BrandIntroContent({ documentStyles }) {
+export default function BrandIntroContent({ documentStyles, pageColors = {} }) {
   const ds = documentStyles || {};
   const companyName = useProfileStore((s) => s.companyName);
   const brandName = useProfileStore((s) => s.brandName);
@@ -14,10 +14,11 @@ export default function BrandIntroContent({ documentStyles }) {
 
   const headerFont = ds.headerFontFamily || ds.fontFamily || 'Georgia, serif';
   const bodyFont = ds.fontFamily || 'Arial, sans-serif';
-  const headingColor = ds.headerColor || '#1e293b';
-  const bodyColor = ds.cellColor || '#475569';
-  const accentColor = ds.groupHeaderColor || ds.headerColor || '#64748b';
+  const headingColor = pageColors.customTextColor || ds.headerColor || '#1e293b';
+  const bodyColor = pageColors.customTextColor || ds.cellColor || '#475569';
+  const accentColor = pageColors.customTextColor || ds.groupHeaderColor || ds.headerColor || '#64748b';
   const borderColor = ds.borderColor || '#e2e8f0';
+  const pageBg = pageColors.customBg || '';
   const displayName = brandName || companyName || 'Our Story';
 
   const hasImage = Boolean(brandImage);
@@ -44,6 +45,7 @@ export default function BrandIntroContent({ documentStyles }) {
         flexDirection: 'column',
         overflow: 'hidden',
         fontFamily: bodyFont,
+        backgroundColor: pageBg || undefined,
       }}
     >
       {/* Hero image area */}

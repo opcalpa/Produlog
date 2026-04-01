@@ -348,6 +348,16 @@ const useCatalogPageStore = create((set, get) => ({
     persist(get);
   },
 
+  // --- Page-level color overrides ---
+  setPageColors(pageId, colors) {
+    const pages = { ...get().specialPages };
+    const page = pages[pageId];
+    if (!page) return;
+    pages[pageId] = { ...page, ...colors };
+    set({ specialPages: pages });
+    persist(get);
+  },
+
   // --- Layer ordering (z-order) ---
   bringToFront(pageId, elementId) {
     const pages = { ...get().specialPages };
