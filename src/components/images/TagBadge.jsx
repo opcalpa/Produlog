@@ -26,7 +26,7 @@ export function SkuBadge({ sku, size = 'sm' }) {
     : 'text-xs px-2 py-0.5';
 
   return (
-    <span className={`inline-flex items-center rounded-md font-mono bg-indigo-50 text-indigo-600 ${sizeClass}`}>
+    <span className={`inline-flex items-center rounded-md font-mono bg-gray-50 text-gray-900 ${sizeClass}`}>
       SKU: {sku}
     </span>
   );

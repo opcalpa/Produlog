@@ -71,7 +71,7 @@ function ImageField({ header, value, onChange }) {
           value={value || ''}
           onChange={(e) => onChange(e.target.value)}
           placeholder={t('pasteImageUrl')}
-          className="flex-1 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-300 focus:border-indigo-400"
+          className="flex-1 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-gray-300 focus:border-gray-400"
         />
         <button
           onClick={() => fileRef.current?.click()}
@@ -215,7 +215,7 @@ export default function ProductFormView({ searchQuery }) {
                   type="text"
                   value={cellValue}
                   onChange={(e) => handleCellChange(colIndex, e.target.value)}
-                  className="w-full border border-gray-300 rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-300 focus:border-indigo-400 transition-colors"
+                  className="w-full border border-gray-300 rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-gray-300 focus:border-gray-400 transition-colors"
                   placeholder={header.name}
                 />
               )}

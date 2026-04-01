@@ -96,7 +96,7 @@ export default function ImageLibraryCell({ matchValue, folderId, matchField = 's
     return (
       <button
         onClick={() => onPreview?.(matchedImage)}
-        className="flex-shrink-0 w-10 h-10 rounded border border-gray-200 overflow-hidden hover:ring-2 hover:ring-indigo-300 transition-all cursor-pointer"
+        className="flex-shrink-0 w-10 h-10 rounded border border-gray-200 overflow-hidden hover:ring-2 hover:ring-gray-300 transition-all cursor-pointer"
         title={matchedImage.name}
       >
         <img
@@ -115,11 +115,11 @@ export default function ImageLibraryCell({ matchValue, folderId, matchField = 's
 
       {!showInput ? (
         <div
-          className="flex items-center justify-center w-10 h-10 bg-gray-50 rounded border border-dashed border-gray-200 cursor-pointer hover:border-indigo-300 hover:bg-indigo-50/50 transition-colors group"
+          className="flex items-center justify-center w-10 h-10 bg-gray-50 rounded border border-dashed border-gray-200 cursor-pointer hover:border-gray-300 hover:bg-gray-50/50 transition-colors group"
           onClick={() => setShowInput(true)}
           title={t('addImage')}
         >
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" className="text-gray-300 group-hover:text-indigo-400">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" className="text-gray-300 group-hover:text-gray-400">
             <path d="M12 5v14M5 12h14" strokeLinecap="round" />
           </svg>
         </div>
@@ -132,18 +132,18 @@ export default function ImageLibraryCell({ matchValue, folderId, matchField = 's
               onChange={(e) => setUrlValue(e.target.value)}
               onKeyDown={(e) => e.key === 'Enter' && handleUrlSubmit()}
               placeholder={t('pasteImageUrl')}
-              className="flex-1 border border-gray-200 rounded px-1.5 py-1 text-xs outline-none focus:border-indigo-300"
+              className="flex-1 border border-gray-200 rounded px-1.5 py-1 text-xs outline-none focus:border-gray-300"
               autoFocus
             />
             {urlValue && (
-              <button onClick={handleUrlSubmit} className="text-xs text-indigo-500 hover:text-indigo-700 px-1">
+              <button onClick={handleUrlSubmit} className="text-xs text-gray-700 hover:text-gray-700 px-1">
                 {t('add')}
               </button>
             )}
           </div>
           <button
             onClick={() => fileRef.current?.click()}
-            className="w-full text-xs text-indigo-500 hover:text-indigo-700 py-1 hover:bg-indigo-50 rounded transition-colors"
+            className="w-full text-xs text-gray-700 hover:text-gray-700 py-1 hover:bg-gray-50 rounded transition-colors"
           >
             {t('uploadFile')}
           </button>

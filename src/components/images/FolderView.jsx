@@ -24,7 +24,7 @@ function FolderCard({ folder, onClick, onContextMenu }) {
       }}
       className="group flex flex-col items-center gap-2 p-4 rounded-xl border border-gray-100 hover:border-gray-200 hover:shadow-sm transition-all cursor-pointer text-left w-full bg-white"
     >
-      <svg width="44" height="44" viewBox="0 0 24 24" fill="none" className="text-indigo-400 group-hover:text-indigo-500 transition-colors">
+      <svg width="44" height="44" viewBox="0 0 24 24" fill="none" className="text-gray-400 group-hover:text-gray-700 transition-colors">
         <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z" fill="currentColor" opacity="0.15" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
       </svg>
       <span className="text-[13px] font-medium text-gray-800 text-center truncate w-full">{folder.name}</span>
@@ -36,7 +36,7 @@ function FolderCard({ folder, onClick, onContextMenu }) {
           {folder.children.length === 0 && imageCount === 0 && t('empty')}
         </span>
         {taggedCount > 0 && (
-          <span className="text-2xs text-indigo-500 font-medium">{t('products', taggedCount)}</span>
+          <span className="text-2xs text-gray-700 font-medium">{t('products', taggedCount)}</span>
         )}
         {folder.types?.length > 0 && (
           <div className="flex flex-wrap gap-0.5 justify-center">
@@ -108,7 +108,7 @@ function ImageCard({ image, folderId, onPreview, onRemove, onContextMenu, isSele
 
   return (
     <div
-      className={`group relative rounded-lg border overflow-hidden transition-colors ${isSelected ? 'border-indigo-500 ring-2 ring-indigo-300' : 'border-gray-200 hover:border-indigo-300'}`}
+      className={`group relative rounded-lg border overflow-hidden transition-colors ${isSelected ? 'border-gray-500 ring-2 ring-gray-300' : 'border-gray-200 hover:border-gray-300'}`}
       onContextMenu={(e) => {
         e.preventDefault();
         if (!isSelecting) onContextMenu?.(image, { x: e.clientX, y: e.clientY });
@@ -125,7 +125,7 @@ function ImageCard({ image, folderId, onPreview, onRemove, onContextMenu, isSele
         />
         {/* Selection checkbox overlay */}
         {isSelecting && (
-          <span className={`absolute top-2 left-2 w-5 h-5 rounded border-2 flex items-center justify-center ${isSelected ? 'bg-indigo-600 border-indigo-600' : 'bg-white/80 border-gray-400'}`}>
+          <span className={`absolute top-2 left-2 w-5 h-5 rounded border-2 flex items-center justify-center ${isSelected ? 'bg-gray-900 border-gray-600' : 'bg-white/80 border-gray-400'}`}>
             {isSelected && (
               <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
                 <polyline points="20 6 9 17 4 12" />
@@ -135,7 +135,7 @@ function ImageCard({ image, folderId, onPreview, onRemove, onContextMenu, isSele
         )}
         {/* Auto-tag indicator */}
         {!isSelecting && tags.autoTagged && (
-          <span className="absolute top-1 right-1 w-2 h-2 bg-indigo-500 rounded-full" title={t('autoTagged')} />
+          <span className="absolute top-1 right-1 w-2 h-2 bg-gray-900 rounded-full" title={t('autoTagged')} />
         )}
       </button>
       <div className="p-2">
@@ -148,12 +148,12 @@ function ImageCard({ image, folderId, onPreview, onRemove, onContextMenu, isSele
               onChange={(e) => setEditName(e.target.value)}
               onKeyDown={handleKeyDown}
               onBlur={handleConfirmRename}
-              className="text-xs text-gray-600 flex-1 min-w-0 border border-indigo-300 rounded px-1 py-0.5 outline-none focus:ring-1 focus:ring-indigo-200"
+              className="text-xs text-gray-600 flex-1 min-w-0 border border-gray-300 rounded px-1 py-0.5 outline-none focus:ring-1 focus:ring-gray-200"
             />
           ) : (
             <button
               onClick={handleStartRename}
-              className="text-xs text-gray-600 truncate flex-1 text-left hover:text-indigo-600 cursor-text"
+              className="text-xs text-gray-600 truncate flex-1 text-left hover:text-gray-900 cursor-text"
               title={t('clickToRename')}
             >
               {image.name}
@@ -565,27 +565,27 @@ export default function FolderView({ currentFolderId, onNavigate, onPreview, ima
       onDragOver={(e) => { e.preventDefault(); setDragOver(true); }}
       onDragLeave={() => setDragOver(false)}
       onDrop={handleDrop}
-      className={`min-h-full ${dragOver ? 'ring-2 ring-indigo-400 ring-inset bg-indigo-50/30 rounded-lg' : ''}`}
+      className={`min-h-full ${dragOver ? 'ring-2 ring-gray-400 ring-inset bg-gray-50/30 rounded-lg' : ''}`}
     >
       {/* Import progress */}
       {importProgress && (
-        <div className="mb-4 bg-indigo-50 border border-indigo-200 rounded-lg p-3 flex items-center gap-3">
+        <div className="mb-4 bg-gray-50 border border-gray-200 rounded-lg p-3 flex items-center gap-3">
           {importProgress.scanning ? (
-            <span className="text-sm text-indigo-700">{t('scanning')}</span>
+            <span className="text-sm text-gray-700">{t('scanning')}</span>
           ) : importProgress.done < importProgress.total ? (
             <>
-              <div className="flex-1 bg-indigo-100 rounded-full h-2">
+              <div className="flex-1 bg-gray-200 rounded-full h-2">
                 <div
-                  className="bg-indigo-500 rounded-full h-2 transition-all"
+                  className="bg-gray-900 rounded-full h-2 transition-all"
                   style={{ width: `${(importProgress.done / importProgress.total) * 100}%` }}
                 />
               </div>
-              <span className="text-sm text-indigo-700">
+              <span className="text-sm text-gray-700">
                 {importProgress.done}/{importProgress.total} {t('images').toLowerCase()}
               </span>
             </>
           ) : (
-            <span className="text-sm text-indigo-700">
+            <span className="text-sm text-gray-700">
               {t('importDone', importProgress.done, importProgress.tagged)}
             </span>
           )}
@@ -596,7 +596,7 @@ export default function FolderView({ currentFolderId, onNavigate, onPreview, ima
       <div className="flex items-center gap-1.5 mb-4 text-sm">
         <button
           onClick={() => onNavigate(null)}
-          className={`hover:text-indigo-600 transition-colors ${!currentFolderId ? 'font-semibold text-gray-900' : 'text-gray-500'}`}
+          className={`hover:text-gray-900 transition-colors ${!currentFolderId ? 'font-semibold text-gray-900' : 'text-gray-500'}`}
         >
           {t('imageLibrary')}
         </button>
@@ -605,7 +605,7 @@ export default function FolderView({ currentFolderId, onNavigate, onPreview, ima
             <span className="text-gray-300">/</span>
             <button
               onClick={() => onNavigate(bc.id)}
-              className={`hover:text-indigo-600 transition-colors ${bc.id === currentFolderId ? 'font-semibold text-gray-900' : 'text-gray-500'}`}
+              className={`hover:text-gray-900 transition-colors ${bc.id === currentFolderId ? 'font-semibold text-gray-900' : 'text-gray-500'}`}
             >
               {bc.name}
             </button>
@@ -629,7 +629,7 @@ export default function FolderView({ currentFolderId, onNavigate, onPreview, ima
           </button>
           <button
             onClick={() => fileInputRef.current?.click()}
-            className="px-3 py-1.5 text-sm bg-indigo-600 text-white rounded-md hover:bg-indigo-700 flex items-center gap-1.5"
+            className="px-3 py-1.5 text-sm bg-gray-900 text-white rounded-md hover:bg-gray-800 flex items-center gap-1.5"
           >
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
               <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
@@ -701,31 +701,31 @@ export default function FolderView({ currentFolderId, onNavigate, onPreview, ima
 
       {/* Bulk selection toolbar */}
       {selectMode && displayImages.length > 0 && (
-        <div className="mb-4 bg-indigo-50 border border-indigo-200 rounded-lg p-3 flex items-center gap-3 flex-wrap">
-          <span className="text-sm font-medium text-indigo-700">
+        <div className="mb-4 bg-gray-50 border border-gray-200 rounded-lg p-3 flex items-center gap-3 flex-wrap">
+          <span className="text-sm font-medium text-gray-700">
             {t('selected', selectedImages.size)}
           </span>
           <RoleSelect
             value={bulkRole}
             onChange={setBulkRole}
-            className="text-sm border border-indigo-300 rounded-md px-2 py-1 bg-white focus:ring-1 focus:ring-indigo-400 outline-none"
+            className="text-sm border border-gray-300 rounded-md px-2 py-1 bg-white focus:ring-1 focus:ring-gray-400 outline-none"
           />
           <button
             onClick={handleBulkAssignRole}
             disabled={!bulkRole || selectedImages.size === 0}
-            className="px-3 py-1 text-sm bg-indigo-600 text-white rounded-md hover:bg-indigo-700 disabled:opacity-40 disabled:cursor-not-allowed"
+            className="px-3 py-1 text-sm bg-gray-900 text-white rounded-md hover:bg-gray-800 disabled:opacity-40 disabled:cursor-not-allowed"
           >
             {t('assignRole')}
           </button>
           <button
             onClick={() => setSelectedImages(new Set(displayImages.map((img) => img.id)))}
-            className="px-3 py-1 text-sm border border-indigo-300 text-indigo-700 rounded-md hover:bg-indigo-100"
+            className="px-3 py-1 text-sm border border-gray-300 text-gray-700 rounded-md hover:bg-gray-100"
           >
             {t('selectAll')}
           </button>
           <button
             onClick={() => setSelectedImages(new Set())}
-            className="px-3 py-1 text-sm border border-indigo-300 text-indigo-700 rounded-md hover:bg-indigo-100"
+            className="px-3 py-1 text-sm border border-gray-300 text-gray-700 rounded-md hover:bg-gray-100"
           >
             {t('deselectAll')}
           </button>
@@ -777,7 +777,7 @@ export default function FolderView({ currentFolderId, onNavigate, onPreview, ima
               const name = prompt(t('newRootFolderPrompt'));
               if (name?.trim()) addFolder(null, name.trim());
             }}
-            className="px-4 py-2 text-sm bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 font-medium flex items-center gap-1.5"
+            className="px-4 py-2 text-sm bg-gray-900 text-white rounded-lg hover:bg-gray-800 font-medium flex items-center gap-1.5"
           >
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
               <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z" />
@@ -801,7 +801,7 @@ export default function FolderView({ currentFolderId, onNavigate, onPreview, ima
           <p className="text-sm text-gray-400 mb-4 max-w-xs text-center">{t('noImagesInFolderDesc')}</p>
           <button
             onClick={() => fileInputRef.current?.click()}
-            className="px-4 py-2 text-sm bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 font-medium flex items-center gap-1.5"
+            className="px-4 py-2 text-sm bg-gray-900 text-white rounded-lg hover:bg-gray-800 font-medium flex items-center gap-1.5"
           >
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
               <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
@@ -853,7 +853,7 @@ export default function FolderView({ currentFolderId, onNavigate, onPreview, ima
         return (
           <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/30">
             <div className="bg-white rounded-xl shadow-xl p-6 max-w-md mx-4 text-center space-y-4">
-              <div className="w-12 h-12 mx-auto rounded-full bg-indigo-50 flex items-center justify-center">
+              <div className="w-12 h-12 mx-auto rounded-full bg-gray-50 flex items-center justify-center">
                 <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#6366f1" strokeWidth="2">
                   <path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z" />
                   <line x1="7" y1="7" x2="7.01" y2="7" />
@@ -865,7 +865,7 @@ export default function FolderView({ currentFolderId, onNavigate, onPreview, ima
                 {hasAiKey() && (
                   <button
                     onClick={() => collectAndOpenDialog(true)}
-                    className="w-full px-4 py-2.5 text-sm bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 font-medium"
+                    className="w-full px-4 py-2.5 text-sm bg-gray-900 text-white rounded-lg hover:bg-gray-800 font-medium"
                   >
                     {t('aiAnalyze')}
                   </button>
@@ -913,7 +913,7 @@ export default function FolderView({ currentFolderId, onNavigate, onPreview, ima
       {aiPromptFiles && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 backdrop-blur-sm">
           <div className="bg-white rounded-2xl shadow-2xl p-6 max-w-sm mx-4 text-center">
-            <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-violet-500 to-indigo-600 flex items-center justify-center mx-auto mb-4">
+            <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-violet-500 to-gray-800 flex items-center justify-center mx-auto mb-4">
               <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                 <path d="M12 2a4 4 0 0 1 4 4c0 1.95-1.4 3.58-3.25 3.93" />
                 <path d="M8.24 4.47A4 4 0 0 1 12 2" />
@@ -934,7 +934,7 @@ export default function FolderView({ currentFolderId, onNavigate, onPreview, ima
               </button>
               <button
                 onClick={handleAiPromptYes}
-                className="px-5 py-2 text-sm font-semibold text-white bg-gradient-to-r from-indigo-600 to-violet-600 rounded-lg hover:from-indigo-700 hover:to-violet-700 shadow-sm transition-all"
+                className="px-5 py-2 text-sm font-semibold text-white bg-gradient-to-r from-gray-700 to-violet-600 rounded-lg hover:from-gray-800 hover:to-violet-700 shadow-sm transition-all"
               >
                 {t('yes')}, {t('aiAnalyze').toLowerCase()}
               </button>

@@ -103,7 +103,7 @@ export default function ImageContextMenu({ image, folderId, position, onClose, o
           <div className="border-t border-gray-100 my-1" />
           <button
             onClick={() => handleSetRole(null)}
-            className={`w-full text-left px-3 py-1.5 hover:bg-gray-50 flex items-center justify-between ${!currentRole ? 'text-indigo-600 font-medium' : 'text-gray-600'}`}
+            className={`w-full text-left px-3 py-1.5 hover:bg-gray-50 flex items-center justify-between ${!currentRole ? 'text-gray-900 font-medium' : 'text-gray-600'}`}
           >
             {t('noRole')}
             {!currentRole && <CheckIcon />}
@@ -122,13 +122,13 @@ export default function ImageContextMenu({ image, folderId, position, onClose, o
               value={skuSearch}
               onChange={(e) => setSkuSearch(e.target.value)}
               placeholder={t('search') + '...'}
-              className="w-full border border-gray-200 rounded px-2 py-1 text-xs outline-none focus:border-indigo-300"
+              className="w-full border border-gray-200 rounded px-2 py-1 text-xs outline-none focus:border-gray-300"
               autoFocus
             />
           </div>
           <button
             onClick={() => handleSetSku(null, null)}
-            className={`w-full text-left px-3 py-1.5 hover:bg-gray-50 flex items-center justify-between ${!currentSku ? 'text-indigo-600 font-medium' : 'text-gray-600'}`}
+            className={`w-full text-left px-3 py-1.5 hover:bg-gray-50 flex items-center justify-between ${!currentSku ? 'text-gray-900 font-medium' : 'text-gray-600'}`}
           >
             {t('noLink')}
             {!currentSku && <CheckIcon />}
@@ -140,7 +140,7 @@ export default function ImageContextMenu({ image, folderId, position, onClose, o
               className="w-full text-left px-3 py-1.5 hover:bg-gray-50 flex items-center justify-between gap-2"
             >
               <div className="min-w-0">
-                <span className="text-xs font-mono text-indigo-600">{p.sku}</span>
+                <span className="text-xs font-mono text-gray-900">{p.sku}</span>
                 {p.name && <span className="text-xs text-gray-500 ml-1.5 truncate">{p.name}</span>}
               </div>
               {currentSku === p.sku && <CheckIcon />}
@@ -159,7 +159,7 @@ export default function ImageContextMenu({ image, folderId, position, onClose, o
             value={renameValue}
             onChange={(e) => setRenameValue(e.target.value)}
             onKeyDown={(e) => e.key === 'Enter' && handleRename()}
-            className="w-full border border-gray-200 rounded-lg px-2.5 py-1.5 text-[13px] outline-none focus:border-indigo-300 focus:ring-1 focus:ring-indigo-100"
+            className="w-full border border-gray-200 rounded-lg px-2.5 py-1.5 text-[13px] outline-none focus:border-gray-300 focus:ring-1 focus:ring-gray-200"
             autoFocus
             placeholder={image.name}
           />
@@ -230,7 +230,7 @@ export default function ImageContextMenu({ image, folderId, position, onClose, o
             </div>
             <div className="flex items-center gap-1.5">
               {currentSku && (
-                <span className="text-2xs font-mono text-indigo-600">{currentSku}</span>
+                <span className="text-2xs font-mono text-gray-900">{currentSku}</span>
               )}
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M9 18l6-6-6-6" /></svg>
             </div>
@@ -255,7 +255,7 @@ export default function ImageContextMenu({ image, folderId, position, onClose, o
 
 function CheckIcon() {
   return (
-    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" className="text-indigo-500 flex-shrink-0">
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" className="text-gray-700 flex-shrink-0">
       <polyline points="20 6 9 17 4 12" />
     </svg>
   );

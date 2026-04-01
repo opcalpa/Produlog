@@ -91,7 +91,7 @@ export default function FolderContextMenu({ folderId, position, onClose, onNavig
                 <span className={`text-2xs px-1.5 py-0.5 rounded-md font-medium ${color}`}>{label}</span>
               </div>
               {currentTypes.includes(key) && (
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" className="text-indigo-500">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" className="text-gray-700">
                   <polyline points="20 6 9 17 4 12" />
                 </svg>
               )}
@@ -106,7 +106,7 @@ export default function FolderContextMenu({ folderId, position, onClose, onNavig
             value={renameValue}
             onChange={(e) => setRenameValue(e.target.value)}
             onKeyDown={(e) => e.key === 'Enter' && handleRename()}
-            className="w-full border border-gray-200 rounded-lg px-2.5 py-1.5 text-[13px] outline-none focus:border-indigo-300 focus:ring-1 focus:ring-indigo-100"
+            className="w-full border border-gray-200 rounded-lg px-2.5 py-1.5 text-[13px] outline-none focus:border-gray-300 focus:ring-1 focus:ring-gray-200"
             autoFocus
             placeholder={folder.name}
           />

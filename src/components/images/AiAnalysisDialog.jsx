@@ -120,7 +120,7 @@ export default function AiAnalysisDialog({ images, context, folderName, onApply,
         {/* Header */}
         <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100">
           <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-lg bg-gradient-to-br from-violet-500 to-indigo-600 flex items-center justify-center">
+            <div className="w-9 h-9 rounded-lg bg-gradient-to-br from-violet-500 to-gray-800 flex items-center justify-center">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                 <path d="M12 2a4 4 0 0 1 4 4c0 1.95-1.4 3.58-3.25 3.93" />
                 <path d="M8.24 4.47A4 4 0 0 1 12 2" />
@@ -160,7 +160,7 @@ export default function AiAnalysisDialog({ images, context, folderName, onApply,
                 <circle cx="25" cy="25" r="20" fill="none" stroke="#e0e7ff" strokeWidth="4" />
                 <circle cx="25" cy="25" r="20" fill="none" stroke="#6366f1" strokeWidth="4" strokeDasharray={`${(progress.done / progress.total) * 125.6} 125.6`} strokeLinecap="round" transform="rotate(-90 25 25)" />
               </svg>
-              <span className="absolute inset-0 flex items-center justify-center text-sm font-semibold text-indigo-600">
+              <span className="absolute inset-0 flex items-center justify-center text-sm font-semibold text-gray-900">
                 {progress.done}/{progress.total}
               </span>
             </div>
@@ -209,7 +209,7 @@ export default function AiAnalysisDialog({ images, context, folderName, onApply,
                       <RoleSelect
                         value={row.imageRole}
                         onChange={(val) => updateResult(i, 'imageRole', val)}
-                        className="text-xs border border-gray-200 rounded-md px-2 py-1.5 bg-white focus:ring-1 focus:ring-indigo-400 focus:border-indigo-400 outline-none w-full max-w-[130px]"
+                        className="text-xs border border-gray-200 rounded-md px-2 py-1.5 bg-white focus:ring-1 focus:ring-gray-400 focus:border-gray-400 outline-none w-full max-w-[130px]"
                       />
                     </td>
                     {/* SKU dropdown */}
@@ -217,7 +217,7 @@ export default function AiAnalysisDialog({ images, context, folderName, onApply,
                       <select
                         value={row.productSku}
                         onChange={(e) => updateResult(i, 'productSku', e.target.value)}
-                        className="text-xs border border-gray-200 rounded-md px-2 py-1.5 bg-white focus:ring-1 focus:ring-indigo-400 focus:border-indigo-400 outline-none w-full max-w-[130px]"
+                        className="text-xs border border-gray-200 rounded-md px-2 py-1.5 bg-white focus:ring-1 focus:ring-gray-400 focus:border-gray-400 outline-none w-full max-w-[130px]"
                       >
                         <option value="">--</option>
                         {productOptions.map((p) => (
@@ -230,7 +230,7 @@ export default function AiAnalysisDialog({ images, context, folderName, onApply,
                       <select
                         value={row.productCategory}
                         onChange={(e) => updateResult(i, 'productCategory', e.target.value)}
-                        className="text-xs border border-gray-200 rounded-md px-2 py-1.5 bg-white focus:ring-1 focus:ring-indigo-400 focus:border-indigo-400 outline-none w-full max-w-[130px]"
+                        className="text-xs border border-gray-200 rounded-md px-2 py-1.5 bg-white focus:ring-1 focus:ring-gray-400 focus:border-gray-400 outline-none w-full max-w-[130px]"
                       >
                         <option value="">--</option>
                         {categoryOptions.map((cat) => (
@@ -244,7 +244,7 @@ export default function AiAnalysisDialog({ images, context, folderName, onApply,
                         type="text"
                         value={row.description}
                         onChange={(e) => updateResult(i, 'description', e.target.value)}
-                        className="text-xs border border-gray-200 rounded-md px-2 py-1.5 bg-white focus:ring-1 focus:ring-indigo-400 focus:border-indigo-400 outline-none w-full"
+                        className="text-xs border border-gray-200 rounded-md px-2 py-1.5 bg-white focus:ring-1 focus:ring-gray-400 focus:border-gray-400 outline-none w-full"
                         placeholder="..."
                       />
                     </td>
@@ -270,7 +270,7 @@ export default function AiAnalysisDialog({ images, context, folderName, onApply,
           {phase === 'review' && (
             <button
               onClick={handleApply}
-              className="px-5 py-2 text-sm font-semibold text-white bg-gradient-to-r from-indigo-600 to-violet-600 rounded-lg hover:from-indigo-700 hover:to-violet-700 shadow-sm transition-all flex items-center gap-2"
+              className="px-5 py-2 text-sm font-semibold text-white bg-gradient-to-r from-gray-700 to-violet-600 rounded-lg hover:from-gray-800 hover:to-violet-700 shadow-sm transition-all flex items-center gap-2"
             >
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
                 <polyline points="20 6 9 17 4 12" />

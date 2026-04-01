@@ -90,12 +90,12 @@ export default function ImagePreviewModal({ image, onClose }) {
                 if (e.key === 'Escape') setEditingName(false);
               }}
               onBlur={handleSaveName}
-              className="text-sm font-medium text-gray-800 flex-1 mr-3 border border-indigo-300 rounded px-2 py-1 outline-none focus:ring-1 focus:ring-indigo-200"
+              className="text-sm font-medium text-gray-800 flex-1 mr-3 border border-gray-300 rounded px-2 py-1 outline-none focus:ring-1 focus:ring-gray-200"
             />
           ) : (
             <button
               onClick={handleStartRename}
-              className="text-sm font-medium text-gray-800 truncate hover:text-indigo-600 transition-colors flex items-center gap-1.5"
+              className="text-sm font-medium text-gray-800 truncate hover:text-gray-900 transition-colors flex items-center gap-1.5"
               title={t('clickToRename')}
             >
               {image.name}
@@ -130,7 +130,7 @@ export default function ImagePreviewModal({ image, onClose }) {
             <div className="flex items-center justify-between mb-3">
               <h3 className="text-sm font-semibold text-gray-700">{t('tags')}</h3>
               {tags.autoTagged && (
-                <span className="text-[10px] bg-indigo-50 text-indigo-600 px-1.5 py-0.5 rounded-full">
+                <span className="text-[10px] bg-gray-50 text-gray-900 px-1.5 py-0.5 rounded-full">
                   {t('autoTagged')}
                 </span>
               )}
@@ -162,7 +162,7 @@ export default function ImagePreviewModal({ image, onClose }) {
                 {tags.productSku && (
                   <div>
                     <label className="text-xs text-gray-400 uppercase tracking-wider">{t('productSku')}</label>
-                    <p className="mt-1 text-sm font-mono text-indigo-600">{tags.productSku}</p>
+                    <p className="mt-1 text-sm font-mono text-gray-900">{tags.productSku}</p>
                     {tags.productName && (
                       <p className="text-xs text-gray-500 mt-0.5">{tags.productName}</p>
                     )}
@@ -248,7 +248,7 @@ export default function ImagePreviewModal({ image, onClose }) {
                 <div className="flex gap-2 mt-2">
                   <button
                     onClick={handleSaveTags}
-                    className="flex-1 px-3 py-1.5 text-sm bg-indigo-600 text-white rounded-md hover:bg-indigo-700"
+                    className="flex-1 px-3 py-1.5 text-sm bg-gray-900 text-white rounded-md hover:bg-gray-800"
                   >
                     {t('save')}
                   </button>
@@ -267,7 +267,7 @@ export default function ImagePreviewModal({ image, onClose }) {
               <label className="text-xs text-gray-400 uppercase tracking-wider">{t('filename')}</label>
               <button
                 onClick={handleStartRename}
-                className="text-xs text-gray-600 mt-1 break-all hover:text-indigo-600 transition-colors flex items-center gap-1 w-full text-left"
+                className="text-xs text-gray-600 mt-1 break-all hover:text-gray-900 transition-colors flex items-center gap-1 w-full text-left"
               >
                 {image.name}
                 <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="text-gray-400 flex-shrink-0">

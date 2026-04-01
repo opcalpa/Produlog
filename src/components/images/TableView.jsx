@@ -103,7 +103,7 @@ function FolderRow({ folder, depth, expanded, onToggle, onPreview, onRemoveImage
             ) : (
               <span className="w-3.5" />
             )}
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" className="text-indigo-400 flex-shrink-0">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" className="text-gray-400 flex-shrink-0">
               <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z" fill="currentColor" opacity="0.15" stroke="currentColor" strokeWidth="1.5" />
             </svg>
             <span>{folder.name}</span>
@@ -133,7 +133,7 @@ function FolderRow({ folder, depth, expanded, onToggle, onPreview, onRemoveImage
                 <div className="flex items-center gap-3">
                   <button
                     onClick={() => onPreview(image)}
-                    className="flex-shrink-0 w-10 h-10 rounded-lg border border-gray-100 overflow-hidden hover:ring-2 hover:ring-indigo-300 transition-all cursor-pointer"
+                    className="flex-shrink-0 w-10 h-10 rounded-lg border border-gray-100 overflow-hidden hover:ring-2 hover:ring-gray-300 transition-all cursor-pointer"
                   >
                     <img src={image.src} alt={image.name} className="w-full h-full object-cover" />
                   </button>
@@ -216,11 +216,11 @@ export default function TableView({ onPreview }) {
   return (
     <div>
       <div className="flex items-center gap-2 mb-3">
-        <button onClick={expandAll} className="text-xs text-indigo-600 hover:underline">
+        <button onClick={expandAll} className="text-xs text-gray-900 hover:underline">
           Expand all
         </button>
         <span className="text-gray-300">|</span>
-        <button onClick={collapseAll} className="text-xs text-indigo-600 hover:underline">
+        <button onClick={collapseAll} className="text-xs text-gray-900 hover:underline">
           Collapse all
         </button>
       </div>

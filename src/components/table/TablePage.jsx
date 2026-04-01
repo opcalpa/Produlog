@@ -127,7 +127,7 @@ function ImportDialog({ csvText, onClose }) {
                 type="checkbox"
                 checked={hasHeaders}
                 onChange={(e) => setHasHeaders(e.target.checked)}
-                className="rounded border-gray-300 text-indigo-600 focus:ring-indigo-500"
+                className="rounded border-gray-300 text-gray-900 focus:ring-gray-400"
               />
               {t('firstRowHeaders')}
             </label>
@@ -138,15 +138,15 @@ function ImportDialog({ csvText, onClose }) {
             <div className="space-y-2">
               <p className="text-sm font-medium text-gray-700">{t('importMode')}</p>
               <div className="flex gap-3">
-                <label className={`flex-1 flex items-start gap-3 p-3 rounded-lg border cursor-pointer transition-colors ${mode === 'replace' ? 'border-indigo-300 bg-indigo-50/50' : 'border-gray-200 hover:border-gray-300'}`}>
-                  <input type="radio" name="importMode" value="replace" checked={mode === 'replace'} onChange={() => setMode('replace')} className="mt-0.5 text-indigo-600" />
+                <label className={`flex-1 flex items-start gap-3 p-3 rounded-lg border cursor-pointer transition-colors ${mode === 'replace' ? 'border-gray-300 bg-gray-50/50' : 'border-gray-200 hover:border-gray-300'}`}>
+                  <input type="radio" name="importMode" value="replace" checked={mode === 'replace'} onChange={() => setMode('replace')} className="mt-0.5 text-gray-900" />
                   <div>
                     <div className="text-sm font-medium text-gray-800">{t('replaceAll')}</div>
                     <div className="text-xs text-gray-500">{t('replaceAllDesc')}</div>
                   </div>
                 </label>
-                <label className={`flex-1 flex items-start gap-3 p-3 rounded-lg border cursor-pointer transition-colors ${mode === 'merge' ? 'border-indigo-300 bg-indigo-50/50' : 'border-gray-200 hover:border-gray-300'}`}>
-                  <input type="radio" name="importMode" value="merge" checked={mode === 'merge'} onChange={() => setMode('merge')} className="mt-0.5 text-indigo-600" />
+                <label className={`flex-1 flex items-start gap-3 p-3 rounded-lg border cursor-pointer transition-colors ${mode === 'merge' ? 'border-gray-300 bg-gray-50/50' : 'border-gray-200 hover:border-gray-300'}`}>
+                  <input type="radio" name="importMode" value="merge" checked={mode === 'merge'} onChange={() => setMode('merge')} className="mt-0.5 text-gray-900" />
                   <div>
                     <div className="text-sm font-medium text-gray-800">{t('addRows')}</div>
                     <div className="text-xs text-gray-500">{t('addRowsDesc')}</div>
@@ -369,7 +369,7 @@ export default function TablePage() {
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder={t('searchAllColumns')}
-            className="border border-gray-300 rounded px-3 py-1 sm:py-1.5 text-sm w-full max-w-md focus:outline-none focus:ring-2 focus:ring-indigo-300 focus:border-indigo-400"
+            className="border border-gray-300 rounded px-3 py-1 sm:py-1.5 text-sm w-full max-w-md focus:outline-none focus:ring-2 focus:ring-gray-300 focus:border-gray-400"
           />
         </div>
       )}

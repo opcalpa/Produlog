@@ -175,7 +175,7 @@ export default function TypeAssignmentWizard({ folderIds, onDone }) {
                   ) : (
                     <div className="w-5" />
                   )}
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" className="text-indigo-400 shrink-0">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" className="text-gray-400 shrink-0">
                     <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z" fill="currentColor" opacity="0.15" stroke="currentColor" strokeWidth="1.5" />
                   </svg>
                   <div className="min-w-0">
@@ -196,8 +196,8 @@ export default function TypeAssignmentWizard({ folderIds, onDone }) {
                     value={a.type}
                     onChange={(e) => setType(a.id, e.target.value)}
                     className={`flex-1 border rounded-lg px-2 py-1.5 text-xs outline-none transition-colors ${
-                      a.type ? 'border-indigo-200 bg-indigo-50/50 text-gray-800' : 'border-gray-200 text-gray-400'
-                    } focus:border-indigo-300`}
+                      a.type ? 'border-gray-200 bg-gray-50/50 text-gray-800' : 'border-gray-200 text-gray-400'
+                    } focus:border-gray-300`}
                   >
                     <option value="">—</option>
                     {typesWithLabels.map(([key, { label }]) => (
@@ -207,7 +207,7 @@ export default function TypeAssignmentWizard({ folderIds, onDone }) {
                   {hasChildren && a.type && (
                     <button
                       onClick={() => applyToAllChildren(a.id, a.type)}
-                      className="text-2xs text-indigo-500 hover:text-indigo-700 whitespace-nowrap px-1 py-1 rounded hover:bg-indigo-50 transition-colors"
+                      className="text-2xs text-gray-700 hover:text-gray-700 whitespace-nowrap px-1 py-1 rounded hover:bg-gray-50 transition-colors"
                       title={`Applicera på alla undermappar`}
                     >
                       ↓
@@ -221,8 +221,8 @@ export default function TypeAssignmentWizard({ folderIds, onDone }) {
                     value={a.role}
                     onChange={(val) => setRole(a.id, val)}
                     className={`w-full border rounded-lg px-2 py-1.5 text-xs outline-none transition-colors ${
-                      a.role ? 'border-indigo-200 bg-indigo-50/50 text-gray-800' : 'border-gray-200 text-gray-400'
-                    } focus:border-indigo-300`}
+                      a.role ? 'border-gray-200 bg-gray-50/50 text-gray-800' : 'border-gray-200 text-gray-400'
+                    } focus:border-gray-300`}
                   />
                 </div>
               </div>

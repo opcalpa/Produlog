@@ -83,7 +83,7 @@ function PersonalAccount({ displayName, onDisplayNameChange, email }) {
         type="text"
         value={displayName}
         onChange={(e) => onDisplayNameChange(e.target.value)}
-        className="w-full border border-gray-300 rounded px-3 py-2 text-sm mb-4 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+        className="w-full border border-gray-300 rounded px-3 py-2 text-sm mb-4 focus:outline-none focus:ring-2 focus:ring-gray-400"
         placeholder="Jane Doe"
       />
 
@@ -141,7 +141,7 @@ function ChangePassword() {
     return (
       <button
         onClick={() => setShowForm(true)}
-        className="text-sm text-indigo-600 hover:text-indigo-800 font-medium"
+        className="text-sm text-gray-900 hover:text-gray-600 font-medium"
       >
         {t('changePassword')}
       </button>
@@ -254,7 +254,7 @@ function BrandColorPalette() {
       {brandColors.length < 6 && (
         <button
           onClick={addColor}
-          className="text-sm text-indigo-600 hover:text-indigo-800 font-medium"
+          className="text-sm text-gray-900 hover:text-gray-600 font-medium"
         >
           + {t('addColor')}
         </button>
@@ -400,7 +400,7 @@ export default function ProfilePage() {
     if (fileInputRef.current) fileInputRef.current.value = '';
   }
 
-  const inputCls = 'w-full border border-gray-300 rounded px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500';
+  const inputCls = 'w-full border border-gray-300 rounded px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-gray-400';
 
   return (
     <div className="h-full overflow-auto p-8 pb-24">
@@ -524,7 +524,7 @@ export default function ProfilePage() {
             onChange={(e) => updateDraft('brandStory', e.target.value)}
             placeholder={t('brandStoryPlaceholder')}
             rows={5}
-            className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-indigo-300 focus:border-indigo-400 resize-none mb-4"
+            className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-gray-300 focus:border-gray-400 resize-none mb-4"
           />
 
           <hr className="my-4 border-gray-200" />
@@ -551,7 +551,7 @@ export default function ProfilePage() {
                     type="text"
                     value={draft[key] ?? ''}
                     onChange={(e) => updateDraft(key, e.target.value)}
-                    className="w-full border border-gray-300 rounded px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                    className="w-full border border-gray-300 rounded px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-gray-400"
                     placeholder={key === 'websiteUrl' ? 'https://example.com' : '@handle'}
                   />
                 </div>

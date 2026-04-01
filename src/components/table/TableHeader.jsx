@@ -71,7 +71,7 @@ export default function TableHeader({
       onDragEnd={onDragEnd}
       className={`group border border-gray-300 bg-gray-100 ${compact ? 'px-2 py-1 text-xs' : 'px-2 py-1.5 text-sm'} text-left font-semibold text-gray-700 whitespace-nowrap sticky top-0 z-20 relative ${
         isPinned ? 'z-30' : ''
-      } ${!editingTitle ? 'cursor-grab active:cursor-grabbing' : ''} ${isDragOver ? 'border-l-2 border-l-indigo-500' : ''}`}
+      } ${!editingTitle ? 'cursor-grab active:cursor-grabbing' : ''} ${isDragOver ? 'border-l-2 border-l-gray-900' : ''}`}
       style={{
         ...(width ? { width, minWidth: width, maxWidth: width } : {}),
         ...(pinStyle || {}),
@@ -90,12 +90,12 @@ export default function TableHeader({
         ) : (
           <button
             onClick={onSort}
-            className="hover:text-indigo-600 cursor-pointer select-none truncate flex-1 text-left"
+            className="hover:text-gray-900 cursor-pointer select-none truncate flex-1 text-left"
             title={t('clickToSort')}
           >
             {header.name}
             {arrow && (
-              <span className="text-indigo-500 ml-0.5">{arrow}</span>
+              <span className="text-gray-700 ml-0.5">{arrow}</span>
             )}
           </button>
         )}
@@ -124,7 +124,7 @@ export default function TableHeader({
               <div className="relative" ref={filterRef}>
                 <button
                   onClick={(e) => { e.stopPropagation(); setShowFilter(!showFilter); }}
-                  className={`p-0.5 rounded transition-colors ${hasFilter ? 'text-indigo-600' : 'text-gray-400 opacity-0 group-hover:opacity-100 hover:text-gray-600'}`}
+                  className={`p-0.5 rounded transition-colors ${hasFilter ? 'text-gray-900' : 'text-gray-400 opacity-0 group-hover:opacity-100 hover:text-gray-600'}`}
                   title={t('filter')}
                 >
                   <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
@@ -138,7 +138,7 @@ export default function TableHeader({
                       value={filterValue ?? ''}
                       onChange={(e) => onFilterChange(e.target.value)}
                       placeholder={`${t('filter')}...`}
-                      className="border border-gray-200 rounded px-2 py-1 text-xs w-full focus:outline-none focus:ring-1 focus:ring-indigo-300"
+                      className="border border-gray-200 rounded px-2 py-1 text-xs w-full focus:outline-none focus:ring-1 focus:ring-gray-300"
                       autoFocus
                       onKeyDown={(e) => { if (e.key === 'Escape') setShowFilter(false); }}
                     />
@@ -177,7 +177,7 @@ export default function TableHeader({
       {/* Resize handle */}
       <div
         onMouseDown={onResizeStart}
-        className="absolute top-0 right-0 w-1.5 h-full cursor-col-resize hover:bg-indigo-400/40 active:bg-indigo-500/50 z-10"
+        className="absolute top-0 right-0 w-1.5 h-full cursor-col-resize hover:bg-gray-400/40 active:bg-gray-900/50 z-10"
       />
     </th>
   );

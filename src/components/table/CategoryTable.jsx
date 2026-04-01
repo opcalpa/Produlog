@@ -152,7 +152,7 @@ export default function CategoryTable({ hideTitle = false }) {
               <th className="border border-gray-300 bg-gray-50 px-1 py-2 relative" ref={addMenuRef}>
                 <button
                   onClick={() => setShowAddMenu(!showAddMenu)}
-                  className="w-8 h-8 flex items-center justify-center rounded-full bg-indigo-50 hover:bg-indigo-100 text-indigo-600 text-lg font-bold transition-colors"
+                  className="w-8 h-8 flex items-center justify-center rounded-full bg-gray-50 hover:bg-gray-100 text-gray-900 text-lg font-bold transition-colors"
                   title="Add column"
                 >
                   +
@@ -179,7 +179,7 @@ export default function CategoryTable({ hideTitle = false }) {
                           )}
                           {catFolders.map((f) => (
                             <button key={f.id} onClick={() => addImageLibraryColumn(f)} className="w-full text-left px-3 py-1.5 text-sm text-gray-700 hover:bg-gray-50 flex items-center gap-2">
-                              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" className="text-indigo-400 flex-shrink-0">
+                              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" className="text-gray-400 flex-shrink-0">
                                 <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z" fill="currentColor" opacity="0.2" stroke="currentColor" strokeWidth="1.5" />
                               </svg>
                               {f.name}
@@ -245,7 +245,7 @@ function CategoryRow({ cat, image, onImageChange, description, onDescriptionChan
         <div className="flex items-center justify-center gap-1">
           <button
             onClick={() => setEditing(!editing)}
-            className={`p-1 rounded transition-colors ${editing ? 'text-green-600 hover:bg-green-50' : 'text-gray-400 hover:text-indigo-600 hover:bg-indigo-50'}`}
+            className={`p-1 rounded transition-colors ${editing ? 'text-green-600 hover:bg-green-50' : 'text-gray-400 hover:text-gray-900 hover:bg-gray-50'}`}
             title={editing ? 'Done editing' : 'Edit category'}
           >
             {editing ? (
@@ -343,7 +343,7 @@ function CategoryImageCell({ image, onImageChange, catName, editing }) {
         <img
           src={image}
           alt={catName}
-          className="h-10 w-10 object-cover rounded border border-gray-200 cursor-pointer hover:ring-2 hover:ring-indigo-300 transition-all"
+          className="h-10 w-10 object-cover rounded border border-gray-200 cursor-pointer hover:ring-2 hover:ring-gray-300 transition-all"
         />
         {editing && (
           <button
@@ -364,11 +364,11 @@ function CategoryImageCell({ image, onImageChange, catName, editing }) {
 
       {!showInput ? (
         <div
-          className="flex items-center justify-center w-10 h-10 bg-gray-50 rounded border border-dashed border-gray-200 cursor-pointer hover:border-indigo-300 hover:bg-indigo-50/50 transition-colors group"
+          className="flex items-center justify-center w-10 h-10 bg-gray-50 rounded border border-dashed border-gray-200 cursor-pointer hover:border-gray-300 hover:bg-gray-50/50 transition-colors group"
           onClick={() => setShowInput(true)}
           title="Click to add image"
         >
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" className="text-gray-300 group-hover:text-indigo-400">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" className="text-gray-300 group-hover:text-gray-400">
             <path d="M12 5v14M5 12h14" strokeLinecap="round" />
           </svg>
         </div>
@@ -381,18 +381,18 @@ function CategoryImageCell({ image, onImageChange, catName, editing }) {
               onChange={(e) => setUrlValue(e.target.value)}
               onKeyDown={(e) => e.key === 'Enter' && handleUrlSubmit()}
               placeholder="Paste image URL"
-              className="flex-1 border border-gray-200 rounded px-1.5 py-1 text-xs outline-none focus:border-indigo-300"
+              className="flex-1 border border-gray-200 rounded px-1.5 py-1 text-xs outline-none focus:border-gray-300"
               autoFocus
             />
             {urlValue && (
-              <button onClick={handleUrlSubmit} className="text-xs text-indigo-500 hover:text-indigo-700 px-1">
+              <button onClick={handleUrlSubmit} className="text-xs text-gray-700 hover:text-gray-700 px-1">
                 Add
               </button>
             )}
           </div>
           <button
             onClick={() => fileRef.current?.click()}
-            className="w-full text-xs text-indigo-500 hover:text-indigo-700 py-1 hover:bg-indigo-50 rounded transition-colors"
+            className="w-full text-xs text-gray-700 hover:text-gray-700 py-1 hover:bg-gray-50 rounded transition-colors"
           >
             Upload file
           </button>

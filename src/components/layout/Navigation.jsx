@@ -69,7 +69,7 @@ export default function Navigation() {
       <>
         {/* Slim top bar — just logo + sign out */}
         <nav className="bg-white border-b border-gray-100 px-4 py-2.5 flex items-center justify-between sticky top-0 z-[60]">
-          <span className="text-base font-bold text-indigo-600">Produlog</span>
+          <span className="text-base font-bold text-gray-900">Produlog</span>
           <button
             onClick={handleSignOut}
             className="text-gray-400 hover:text-red-500 p-1 transition-colors"
@@ -89,7 +89,7 @@ export default function Navigation() {
             <button
               onClick={() => navigate(p('/'))}
               className={`flex flex-col items-center justify-center gap-0.5 flex-1 min-h-[48px] transition-colors ${
-                isTable ? 'text-indigo-600' : 'text-gray-400'
+                isTable ? 'text-gray-900' : 'text-gray-400'
               }`}
             >
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
@@ -100,7 +100,7 @@ export default function Navigation() {
             <button
               onClick={() => navigate(p('/catalog'))}
               className={`flex flex-col items-center justify-center gap-0.5 flex-1 min-h-[48px] transition-colors ${
-                isCatalog ? 'text-indigo-600' : 'text-gray-400'
+                isCatalog ? 'text-gray-900' : 'text-gray-400'
               }`}
             >
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
@@ -112,7 +112,7 @@ export default function Navigation() {
             <button
               onClick={() => navigate(p('/images'))}
               className={`flex flex-col items-center justify-center gap-0.5 flex-1 min-h-[48px] transition-colors ${
-                isImages ? 'text-indigo-600' : 'text-gray-400'
+                isImages ? 'text-gray-900' : 'text-gray-400'
               }`}
             >
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
@@ -125,7 +125,7 @@ export default function Navigation() {
             <button
               onClick={() => navigate(p('/profile'))}
               className={`flex flex-col items-center justify-center gap-0.5 flex-1 min-h-[48px] transition-colors ${
-                isProfile ? 'text-indigo-600' : 'text-gray-400'
+                isProfile ? 'text-gray-900' : 'text-gray-400'
               }`}
             >
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
@@ -143,7 +143,7 @@ export default function Navigation() {
   // ── DESKTOP: Top nav ──
   const linkClass = (active) =>
     `px-4 py-2 rounded-md text-sm font-medium transition-colors ${
-      active ? 'bg-indigo-600 text-white' : 'text-gray-600 hover:bg-gray-100'
+      active ? 'bg-gray-900 text-white' : 'text-gray-600 hover:bg-gray-100'
     }`;
 
   const viewLabel = isTable && currentView !== 'all'
@@ -152,7 +152,7 @@ export default function Navigation() {
 
   return (
     <nav className="bg-white border-b border-gray-200 px-6 py-3 flex items-center gap-2 sticky top-0 z-[60]">
-      <span className="text-lg font-bold text-indigo-600 mr-6">Produlog</span>
+      <span className="text-lg font-bold text-gray-900 mr-6">Produlog</span>
 
       {/* Table dropdown */}
       <div className="relative" ref={dropdownRef}>
@@ -176,11 +176,11 @@ export default function Navigation() {
                 key={view}
                 onClick={() => handleNav(view)}
                 className={`w-full text-left px-4 py-2 text-sm hover:bg-gray-50 flex items-center justify-between ${
-                  isTable && currentView === view ? 'text-indigo-600 font-medium' : 'text-gray-700'
+                  isTable && currentView === view ? 'text-gray-900 font-medium' : 'text-gray-700'
                 }`}
               >
                 {label}
-                {isTable && currentView === view && <span className="text-indigo-500">✓</span>}
+                {isTable && currentView === view && <span className="text-gray-900">✓</span>}
               </button>
             ))}
           </div>

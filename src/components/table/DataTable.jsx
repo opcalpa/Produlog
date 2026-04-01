@@ -70,13 +70,13 @@ function FolderMenuGrouped({ folders, filterType, activeFolderIds, onToggle, onA
         className={`w-full text-left px-3 py-1.5 text-sm hover:bg-gray-50 flex items-center justify-between gap-2 ${muted ? 'text-gray-600' : 'text-gray-700'}`}
       >
         <div className="flex items-center gap-2 min-w-0">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" className={`flex-shrink-0 ${isActive ? 'text-indigo-500' : muted ? 'text-gray-300' : 'text-indigo-400'}`}>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" className={`flex-shrink-0 ${isActive ? 'text-gray-700' : muted ? 'text-gray-300' : 'text-gray-400'}`}>
             <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z" fill="currentColor" opacity={isActive ? '0.3' : '0.15'} stroke="currentColor" strokeWidth="1.5" />
           </svg>
           <span className="truncate">{folder.name}</span>
         </div>
         {isActive && (
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" className="text-indigo-500 flex-shrink-0">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" className="text-gray-700 flex-shrink-0">
             <polyline points="20 6 9 17 4 12" />
           </svg>
         )}
@@ -284,7 +284,7 @@ export default function DataTable({ searchQuery = '', compact, onImportCsv }) {
               <div className="relative flex items-center justify-center">
                 <button
                   onClick={() => setHeaderMenuOpen(!headerMenuOpen)}
-                  className={`p-1 rounded transition-colors ${editingTitle ? 'text-indigo-600 bg-indigo-50' : 'text-gray-400 hover:text-gray-600 hover:bg-gray-200'}`}
+                  className={`p-1 rounded transition-colors ${editingTitle ? 'text-gray-900 bg-gray-50' : 'text-gray-400 hover:text-gray-600 hover:bg-gray-200'}`}
                   title={t('editHeaders')}
                 >
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
