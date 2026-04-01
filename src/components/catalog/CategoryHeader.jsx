@@ -17,8 +17,59 @@ export default function CategoryHeader({ row, documentStyles, imageLookup, isSub
   const borderColor = ds.borderColor || '#e5e7eb';
   const baseFontSize = ds.headerFontSize || 13;
 
-  // Subgroups always use inline
+  // Subgroups — elegant text divider that adapts to parent style
   if (isSubGroup) {
+    const isEditorialParent = style === 'overlay' || style === 'editorial' || style === 'banner' || style === 'full-page';
+
+    // For editorial/overlay/banner: clean centered divider (no image)
+    if (isEditorialParent) {
+      return (
+        <div
+          data-style-target="group"
+          style={{
+            gridColumn: '1 / -1',
+            padding: '16px 0 8px',
+            display: 'flex',
+            alignItems: 'center',
+            gap: '12px',
+          }}
+        >
+          <div style={{ flex: 1, height: '1px', backgroundColor: borderColor }} />
+          <div style={{ textAlign: 'center', flexShrink: 0 }}>
+            <div
+              style={{
+                fontFamily: headerFont,
+                fontSize: `${baseFontSize * 0.8}px`,
+                fontWeight: 400,
+                color: ds.cellColor || '#6b7280',
+                letterSpacing: '0.1em',
+                textTransform: 'uppercase',
+                lineHeight: 1.3,
+              }}
+            >
+              {row.categoryName}
+            </div>
+            {row.categoryDescription && (
+              <div
+                style={{
+                  fontFamily: bodyFont,
+                  fontSize: `${(ds.fontSize || 11) * 0.8}px`,
+                  fontStyle: 'italic',
+                  color: ds.cellColor || '#9ca3af',
+                  opacity: 0.6,
+                  marginTop: 3,
+                }}
+              >
+                {row.categoryDescription}
+              </div>
+            )}
+          </div>
+          <div style={{ flex: 1, height: '1px', backgroundColor: borderColor }} />
+        </div>
+      );
+    }
+
+    // For inline: compact indented row (original behavior)
     return (
       <div
         data-style-target="group"
