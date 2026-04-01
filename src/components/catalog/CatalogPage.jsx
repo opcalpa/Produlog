@@ -16,6 +16,7 @@ import CatalogSidebar from './CatalogSidebar';
 import DocumentPreview from './DocumentPreview';
 import PreviewToolbar from './PreviewToolbar';
 import CanvasContextMenu from './CanvasContextMenu';
+import PresentationMode from './PresentationMode';
 
 const MM_TO_PX = 3.78;
 
@@ -107,6 +108,7 @@ export default function CatalogPage() {
   const [editingPageId, setEditingPageId] = useState(null);
   const [previewMode, setPreviewMode] = useState('desktop');
   const [showGrid, setShowGrid] = useState(false);
+  const [presentationMode, setPresentationMode] = useState(false);
   const isMobile = useIsMobile();
   const [sidebarOpen, setSidebarOpen] = useState(() => window.innerWidth > 768);
   // Auto-detect first product image folder
@@ -432,6 +434,7 @@ export default function CatalogPage() {
           onPreviewMode={setPreviewMode}
           showGrid={showGrid}
           onToggleGrid={() => setShowGrid((v) => !v)}
+          onPresentation={() => setPresentationMode(true)}
         />
         <DocumentPreview
           headers={headers}
@@ -460,6 +463,8 @@ export default function CatalogPage() {
           imageLookup={imageLookup}
           skuColumnIndex={skuColumnIndex}
           onTextStyleClick={handlePreviewClick}
+          presentationMode={presentationMode}
+          onClosePresentation={() => setPresentationMode(false)}
         />
 
         {/* Context menu */}

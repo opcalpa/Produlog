@@ -39,6 +39,7 @@ export default function PreviewToolbar({
   onPreviewMode,
   showGrid,
   onToggleGrid,
+  onPresentation,
 }) {
   function fitWidth() {
     if (!containerRef?.current) return;
@@ -398,6 +399,19 @@ export default function PreviewToolbar({
         <span className="text-xs text-gray-500">
           Page {pageInfo.current} of {pageInfo.total}
         </span>
+      )}
+
+      {/* Presentation mode button */}
+      {!editingPageId && onPresentation && pageInfo.total > 0 && (
+        <button
+          onClick={onPresentation}
+          className="w-8 h-8 flex items-center justify-center rounded-lg bg-gray-900 hover:bg-gray-800 text-white transition-colors"
+          title="Present catalog"
+        >
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
+            <polygon points="5,3 19,12 5,21" />
+          </svg>
+        </button>
       )}
     </div>
   );

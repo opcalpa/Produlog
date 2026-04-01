@@ -9,6 +9,7 @@ import TocAutoContent from './TocAutoContent';
 import BrandIntroContent from './BrandIntroContent';
 import SeasonContent from './SeasonContent';
 import PageColorBar from './PageColorBar';
+import PresentationMode from './PresentationMode';
 import CanvasElement from './CanvasElement';
 import { HorizontalRuler, VerticalRuler } from './Rulers';
 import usePagination from './usePagination';
@@ -48,6 +49,8 @@ export default function DocumentPreview({
   skuColumnIndex,
   showGrid,
   onTextStyleClick,
+  presentationMode,
+  onClosePresentation,
 }) {
   const t = useT();
   const brandLogo = useProfileStore((s) => s.brandLogo);
@@ -556,6 +559,63 @@ export default function DocumentPreview({
           })}
         </div>
       </div>
+
+      {/* Presentation mode overlay */}
+      {presentationMode && (
+        <PresentationMode
+          pages={allPages}
+          size={size}
+          onClose={onClosePresentation}
+          startPage={0}
+          renderPage={(idx) => {
+            const entry = allPages[idx];
+            if (!entry) return null;
+            return (
+              <div style={{ width: '100%', height: '100%', padding: `${pageMargin}px`, overflow: 'hidden', backgroundColor: (entry.type === 'special' && entry.page?.customBg) || '#ffffff' }}>
+                {entry.type === 'data' ? (
+                  isEditorial ? (
+                    <PreviewEditorial headers={headers} rows={entry.rows} selectedColumns={selectedColumns} documentStyles={documentStyles} imageLookup={imageLookup} skuColumnIndex={skuColumnIndex} />
+                  ) : isGrid ? (
+                    <PreviewGrid headers={headers} rows={entry.rows} selectedColumns={selectedColumns} documentStyles={documentStyles} imageLookup={imageLookup} skuColumnIndex={skuColumnIndex} />
+                  ) : isCards ? (
+                    <PreviewCards headers={headers} rows={entry.rows} selectedColumns={selectedColumns} documentStyles={documentStyles} imageLookup={imageLookup} skuColumnIndex={skuColumnIndex} />
+                  ) : (
+                    <PreviewTable headers={headers} rows={entry.rows} selectedColumns={selectedColumns} documentStyles={documentStyles} imageLookup={imageLookup} skuColumnIndex={skuColumnIndex} />
+                  )
+                ) : (
+                  <SpecialPagePreview page={entry.page} tocCategories={tocCategories} documentStyles={documentStyles} categoryPageMap={categoryPageMap} />
+                )}
+                {/* Master header */}
+                {entry.type === 'data' && documentStyles?.showHeader && (documentStyles.headerContent || documentStyles.headerLogoEnabled) && (
+                  <div style={{
+                    position: 'absolute', top: 4, left: pageMargin, right: pageMargin, height: documentStyles.headerHeight || 24,
+                    display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
+                    fontFamily: documentStyles.fontFamily, fontSize: documentStyles.pageElementFontSize || 9, color: documentStyles.pageElementColor || '#9ca3af',
+                    borderBottom: '0.5px solid #e5e7eb',
+                  }}>
+                    {documentStyles.headerLogoEnabled && brandLogo && (
+                      <img src={brandLogo} alt="" style={{ height: Math.min((documentStyles.headerHeight || 24) - 4, 20), width: 'auto', objectFit: 'contain' }} />
+                    )}
+                    {documentStyles.headerContent && <span style={{ letterSpacing: '0.04em' }}>{documentStyles.headerContent}</span>}
+                  </div>
+                )}
+                {/* Page number */}
+                {documentStyles?.showPageNumbers && (
+                  <div style={{
+                    position: 'absolute', bottom: 8,
+                    ...(documentStyles.pageNumberPosition === 'bottom-center' || !documentStyles.pageNumberPosition ? { left: 0, right: 0, textAlign: 'center' } : {}),
+                    left: documentStyles.pageNumberPosition === 'bottom-left' ? pageMargin : undefined,
+                    right: documentStyles.pageNumberPosition === 'bottom-right' ? pageMargin : undefined,
+                    fontFamily: documentStyles.fontFamily, fontSize: documentStyles.pageElementFontSize || 9, color: documentStyles.pageElementColor || '#9ca3af',
+                  }}>
+                    {documentStyles.pageNumberFormat === 'dash' ? `— ${idx + 1} —` : documentStyles.pageNumberFormat === 'of-total' ? `${idx + 1} of ${allPages.length}` : `${idx + 1}`}
+                  </div>
+                )}
+              </div>
+            );
+          }}
+        />
+      )}
     </div>
   );
 }
