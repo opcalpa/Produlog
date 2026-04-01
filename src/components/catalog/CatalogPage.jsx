@@ -108,6 +108,7 @@ export default function CatalogPage() {
   const [previewMode, setPreviewMode] = useState('desktop');
   const [showGrid, setShowGrid] = useState(false);
   const [presentationMode, setPresentationMode] = useState(false);
+  const [spacingMode, setSpacingMode] = useState(false);
   const isMobile = useIsMobile();
   const [sidebarOpen, setSidebarOpen] = useState(() => window.innerWidth > 768);
   // Auto-detect first product image folder
@@ -437,6 +438,8 @@ export default function CatalogPage() {
           showGrid={showGrid}
           onToggleGrid={() => setShowGrid((v) => !v)}
           onPresentation={() => setPresentationMode(true)}
+          spacingMode={spacingMode}
+          onToggleSpacing={() => setSpacingMode((v) => !v)}
         />
         <DocumentPreview
           headers={headers}
@@ -467,6 +470,8 @@ export default function CatalogPage() {
           onTextStyleClick={handlePreviewClick}
           presentationMode={presentationMode}
           onClosePresentation={() => setPresentationMode(false)}
+          spacingMode={spacingMode}
+          onDocumentStyleChange={setDocumentStyle}
         />
 
         {/* Context menu */}

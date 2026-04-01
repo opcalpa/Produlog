@@ -10,6 +10,7 @@ import BrandIntroContent from './BrandIntroContent';
 import SeasonContent from './SeasonContent';
 import PageColorBar from './PageColorBar';
 import PresentationMode from './PresentationMode';
+import SpacingOverlay from './SpacingOverlay';
 import CanvasElement from './CanvasElement';
 import { HorizontalRuler, VerticalRuler } from './Rulers';
 import usePagination from './usePagination';
@@ -51,6 +52,8 @@ export default function DocumentPreview({
   onTextStyleClick,
   presentationMode,
   onClosePresentation,
+  spacingMode,
+  onDocumentStyleChange,
 }) {
   const t = useT();
   const brandLogo = useProfileStore((s) => s.brandLogo);
@@ -488,6 +491,22 @@ export default function DocumentPreview({
                         ? `${i + 1} of ${allPages.length}`
                         : `${i + 1}`}
                   </div>
+                )}
+
+                {/* Spacing overlay */}
+                {spacingMode && entry.type === 'data' && entry.dataIndex === 0 && !isEditing && (
+                  <SpacingOverlay
+                    pageWidth={widthPx}
+                    pageHeight={heightPx}
+                    pageMargin={pageMargin}
+                    imageTextGap={documentStyles?.imageTextGap ?? 10}
+                    gridGap={12}
+                    productImageSize={documentStyles?.productImageSize ?? 140}
+                    zoom={zoom}
+                    onChangeMargin={(v) => onDocumentStyleChange?.({ pageMargin: v })}
+                    onChangeImageTextGap={(v) => onDocumentStyleChange?.({ imageTextGap: v })}
+                    onChangeProductImageSize={(v) => onDocumentStyleChange?.({ productImageSize: v })}
+                  />
                 )}
 
                 {/* Rulers for editing page */}

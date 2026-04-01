@@ -40,6 +40,8 @@ export default function PreviewToolbar({
   showGrid,
   onToggleGrid,
   onPresentation,
+  spacingMode,
+  onToggleSpacing,
 }) {
   function fitWidth() {
     if (!containerRef?.current) return;
@@ -399,6 +401,23 @@ export default function PreviewToolbar({
         <span className="text-xs text-gray-500">
           Page {pageInfo.current} of {pageInfo.total}
         </span>
+      )}
+
+      {/* Spacing inspector toggle */}
+      {!editingPageId && onToggleSpacing && (
+        <button
+          onClick={onToggleSpacing}
+          className={`w-8 h-8 flex items-center justify-center rounded-lg border transition-colors ${
+            spacingMode
+              ? 'bg-indigo-50 border-indigo-400 text-indigo-600'
+              : 'border-gray-200 text-gray-400 hover:text-gray-600 hover:bg-gray-50'
+          }`}
+          title={spacingMode ? 'Hide spacing guides' : 'Show spacing guides'}
+        >
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M21 3H3M21 21H3M12 7v10M8 7l4-4 4 4M8 17l4 4 4-4" />
+          </svg>
+        </button>
       )}
 
       {/* Presentation mode button */}
