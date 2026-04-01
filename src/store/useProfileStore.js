@@ -18,13 +18,13 @@ function persist(get) {
     companyName, companyAddress, addressLine2, postalCode, city, country, brandName, brandLogo, customFonts, brandColors,
     websiteUrl, instagram, facebook, twitter, linkedin, youtube, tiktok, pinterest,
     brandStory, brandImage,
-    seasonTitle, seasonSubtitle, seasonImage, seasonDescription,
+    seasonTitle, seasonSubtitle, seasonImage, seasonDescription, seasonBgColor,
   } = get();
   const data = {
     companyName, companyAddress, addressLine2, postalCode, city, country, brandName, brandLogo, customFonts, brandColors,
     websiteUrl, instagram, facebook, twitter, linkedin, youtube, tiktok, pinterest,
     brandStory, brandImage,
-    seasonTitle, seasonSubtitle, seasonImage, seasonDescription,
+    seasonTitle, seasonSubtitle, seasonImage, seasonDescription, seasonBgColor,
   };
   localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
   saveStore(STORAGE_KEY, data);
@@ -63,6 +63,7 @@ const useProfileStore = create((set, get) => ({
   seasonSubtitle: stored?.seasonSubtitle ?? '',
   seasonImage: stored?.seasonImage ?? '',
   seasonDescription: stored?.seasonDescription ?? '',
+  seasonBgColor: stored?.seasonBgColor ?? '',
 
   setField(field, value) {
     set({ [field]: value });

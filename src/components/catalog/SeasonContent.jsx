@@ -10,11 +10,23 @@ export default function SeasonContent({ documentStyles }) {
   const seasonSubtitle = useProfileStore((s) => s.seasonSubtitle);
   const seasonImage = useProfileStore((s) => s.seasonImage);
   const seasonDescription = useProfileStore((s) => s.seasonDescription);
+  const seasonBgColor = useProfileStore((s) => s.seasonBgColor);
 
   const headerFont = ds.headerFontFamily || ds.fontFamily || 'Georgia, serif';
   const bodyFont = ds.fontFamily || 'Arial, sans-serif';
   const headingColor = ds.headerColor || '#1e293b';
   const bodyColor = ds.cellColor || '#475569';
+  const bgColor = seasonBgColor || ds.groupHeaderBg || '#1e293b';
+
+  // Detect if bg is dark to choose light/dark text
+  const isDarkBg = (() => {
+    const hex = bgColor.replace('#', '');
+    if (hex.length < 6) return true;
+    const r = parseInt(hex.slice(0, 2), 16);
+    const g = parseInt(hex.slice(2, 4), 16);
+    const b = parseInt(hex.slice(4, 6), 16);
+    return (r * 299 + g * 587 + b * 114) / 1000 < 128;
+  })();
 
   const hasImage = Boolean(seasonImage);
   const hasContent = Boolean(seasonTitle || seasonSubtitle);
@@ -73,7 +85,7 @@ export default function SeasonContent({ documentStyles }) {
           style={{
             position: 'absolute',
             inset: 0,
-            backgroundColor: ds.groupHeaderBg || '#f1f5f9',
+            backgroundColor: bgColor,
           }}
         />
       )}
@@ -94,11 +106,11 @@ export default function SeasonContent({ documentStyles }) {
               fontFamily: bodyFont,
               fontSize: 12,
               fontWeight: 500,
-              color: hasImage ? 'rgba(255,255,255,0.8)' : bodyColor,
+              color: (hasImage || isDarkBg) ? 'rgba(255,255,255,0.8)' : bodyColor,
               letterSpacing: '0.15em',
               textTransform: 'uppercase',
               marginBottom: 12,
-              textShadow: hasImage ? '0 1px 4px rgba(0,0,0,0.3)' : undefined,
+              textShadow: (hasImage || isDarkBg) ? '0 1px 4px rgba(0,0,0,0.3)' : undefined,
             }}
           >
             {seasonSubtitle}
@@ -112,11 +124,11 @@ export default function SeasonContent({ documentStyles }) {
               fontFamily: headerFont,
               fontSize: 36,
               fontWeight: 300,
-              color: hasImage ? '#ffffff' : headingColor,
+              color: (hasImage || isDarkBg) ? '#ffffff' : headingColor,
               letterSpacing: '0.06em',
               textTransform: 'uppercase',
               lineHeight: 1.15,
-              textShadow: hasImage ? '0 2px 8px rgba(0,0,0,0.3)' : undefined,
+              textShadow: (hasImage || isDarkBg) ? '0 2px 8px rgba(0,0,0,0.3)' : undefined,
             }}
           >
             {seasonTitle}
@@ -128,7 +140,7 @@ export default function SeasonContent({ documentStyles }) {
           style={{
             width: 50,
             height: 2,
-            backgroundColor: hasImage ? 'rgba(255,255,255,0.5)' : (ds.borderColor || '#cbd5e1'),
+            backgroundColor: (hasImage || isDarkBg) ? 'rgba(255,255,255,0.4)' : (ds.borderColor || '#cbd5e1'),
             margin: '20px auto',
           }}
         />
@@ -139,11 +151,11 @@ export default function SeasonContent({ documentStyles }) {
             style={{
               fontFamily: bodyFont,
               fontSize: ds.fontSize ? ds.fontSize + 1 : 12,
-              color: hasImage ? 'rgba(255,255,255,0.85)' : bodyColor,
+              color: (hasImage || isDarkBg) ? 'rgba(255,255,255,0.85)' : bodyColor,
               lineHeight: 1.7,
               maxWidth: 400,
               margin: '0 auto',
-              textShadow: hasImage ? '0 1px 3px rgba(0,0,0,0.3)' : undefined,
+              textShadow: (hasImage || isDarkBg) ? '0 1px 3px rgba(0,0,0,0.3)' : undefined,
             }}
           >
             {seasonDescription}

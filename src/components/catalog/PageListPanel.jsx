@@ -356,6 +356,7 @@ export default function PageListPanel({ onEditPage, tocCategories, onScrollToPag
     seasonSubtitle: s.seasonSubtitle,
     seasonImage: s.seasonImage,
     seasonDescription: s.seasonDescription,
+    seasonBgColor: s.seasonBgColor,
   })));
 
   const updateElement = useCatalogPageStore((s) => s.updateElement);
@@ -853,6 +854,18 @@ function SeasonCard({ specialPages, profileFields, onEditPage, togglePage, navig
             rows={2}
             className="w-full border border-gray-200 rounded-lg px-2 py-1.5 text-xs outline-none focus:ring-1 focus:ring-indigo-400 resize-none"
           />
+          <label className="flex items-center gap-2 text-xs text-gray-500">
+            Background
+            <input
+              type="color"
+              value={profileFields.seasonBgColor || '#1e293b'}
+              onChange={(e) => useProfileStore.getState().setField('seasonBgColor', e.target.value)}
+              className="w-5 h-5 p-0 border rounded cursor-pointer"
+            />
+            {profileFields.seasonBgColor && (
+              <button onClick={() => useProfileStore.getState().setField('seasonBgColor', '')} className="text-[10px] text-gray-400 hover:text-gray-600">reset</button>
+            )}
+          </label>
         </div>
       )}
     </div>
