@@ -19,7 +19,8 @@ export default function CategoryHeader({ row, documentStyles, imageLookup, isSub
 
   // Subgroups — elegant text divider that adapts to parent style
   if (isSubGroup) {
-    const isEditorialParent = style === 'overlay' || style === 'editorial' || style === 'banner' || style === 'full-page';
+    const parentStyle = ds.categoryHeaderStyle || 'inline';
+    const isEditorialParent = parentStyle === 'overlay' || parentStyle === 'editorial' || parentStyle === 'banner' || parentStyle === 'full-page';
 
     // For editorial/overlay/banner: clean centered divider (no image)
     if (isEditorialParent) {

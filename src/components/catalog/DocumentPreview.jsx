@@ -571,7 +571,7 @@ export default function DocumentPreview({
             const entry = allPages[idx];
             if (!entry) return null;
             return (
-              <div style={{ width: '100%', height: '100%', padding: `${pageMargin}px`, overflow: 'hidden', backgroundColor: (entry.type === 'special' && entry.page?.customBg) || '#ffffff' }}>
+              <div style={{ position: 'relative', width: '100%', height: '100%', padding: `${pageMargin}px`, overflow: 'hidden', backgroundColor: (entry.type === 'special' && entry.page?.customBg) || '#ffffff' }}>
                 {entry.type === 'data' ? (
                   isEditorial ? (
                     <PreviewEditorial headers={headers} rows={entry.rows} selectedColumns={selectedColumns} documentStyles={documentStyles} imageLookup={imageLookup} skuColumnIndex={skuColumnIndex} />
