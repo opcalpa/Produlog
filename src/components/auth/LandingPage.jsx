@@ -17,21 +17,31 @@ export default function LandingPage({ onGoogleLogin, onSubmit, onForgotPassword,
   const previewRef = useRef(null)
   const contactRef = useRef(null)
 
-  // Auto-switch to catalog tab when scrolling past the preview
+  // Auto-switch to catalog tab when scrolling the preview into view
   useEffect(() => {
-    if (hasUserClickedTab) return; // don't override manual tab selection
+    if (hasUserClickedTab) return;
     const el = previewRef.current;
     if (!el) return;
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        if (!entry.isIntersecting && entry.boundingClientRect.top < 0) {
-          setPreviewTab('catalog');
-        }
-      },
-      { threshold: 0, rootMargin: '-60% 0px 0px 0px' }
-    );
-    observer.observe(el);
-    return () => observer.disconnect();
+    let switched = false;
+    function handleScroll() {
+      if (switched || hasUserClickedTab) return;
+      const rect = el.getBoundingClientRect();
+      const viewH = window.innerHeight;
+      // Trigger when the top of the preview reaches the upper 40% of the viewport
+      if (rect.top < viewH * 0.4 && rect.bottom > 0) {
+        switched = true;
+        setPreviewTab('catalog');
+        // Switch to images after another 1.5s if still auto
+        setTimeout(() => {
+          if (!hasUserClickedTab) setPreviewTab('images');
+          setTimeout(() => {
+            if (!hasUserClickedTab) setPreviewTab('catalog');
+          }, 1500);
+        }, 1500);
+      }
+    }
+    window.addEventListener('scroll', handleScroll, { passive: true });
+    return () => window.removeEventListener('scroll', handleScroll);
   }, [hasUserClickedTab]);
 
   const handleTabClick = useCallback((tab) => {
