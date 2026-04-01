@@ -104,7 +104,7 @@ export default function CatalogPage() {
   });
 
   const [pageInfo, setPageInfo] = useState({ current: 1, total: 0 });
-  const [groupBy, setGroupBy] = useState({ enabled: false, columnIndex: null, secondaryColumnIndex: null });
+  const [groupBy, setGroupBy] = useState({ enabled: false, columnIndex: null, secondaryColumnIndex: null, showPrimaryImage: true, showSecondaryImage: true });
   const [editingPageId, setEditingPageId] = useState(null);
   const [previewMode, setPreviewMode] = useState('desktop');
   const [showGrid, setShowGrid] = useState(false);
@@ -236,6 +236,9 @@ export default function CatalogPage() {
 
     const subColIdx = groupBy.secondaryColumnIndex ?? null;
     const subColHeader = subColIdx !== null ? headers[subColIdx] : null;
+    const hidePrimaryImage = groupBy.showPrimaryImage === false;
+    const hideSecondaryImage = groupBy.showSecondaryImage === false;
+    const hasBothLevels = subColHeader !== null;
 
     // Sort rows by primary group, then secondary group
     const sorted = [...filteredRows].sort((a, b) => {
@@ -259,7 +262,7 @@ export default function CatalogPage() {
           _groupLevel: 0,
           categoryName: groupVal || '(Uncategorized)',
           categoryType: colHeader.name,
-          categoryImage: categoryImages[catKey] || '',
+          categoryImage: hidePrimaryImage ? '' : (categoryImages[catKey] || ''),
           categoryDescription: categoryDescriptions[catKey] || '',
         });
       }
@@ -274,7 +277,7 @@ export default function CatalogPage() {
             _groupLevel: 1,
             categoryName: subVal || '(Uncategorized)',
             categoryType: subColHeader.name,
-            categoryImage: categoryImages[catKey] || '',
+            categoryImage: hideSecondaryImage ? '' : (categoryImages[catKey] || ''),
             categoryDescription: categoryDescriptions[catKey] || '',
           });
         }

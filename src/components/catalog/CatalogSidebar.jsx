@@ -379,8 +379,30 @@ function ConsolidatedFilters({
                     className="rounded"
                   />
                   <span>{header.name}</span>
-                  {isPrimary && <span className="text-[10px] text-blue-500 ml-auto">Primary</span>}
-                  {isSecondary && <span className="text-[10px] text-gray-400 ml-auto">Sub-group</span>}
+                  {isPrimary && (
+                    <span className="ml-auto flex items-center gap-1.5">
+                      <span className="text-[10px] text-blue-500">Primary</span>
+                      <button
+                        onClick={(e) => { e.preventDefault(); e.stopPropagation(); onGroupByChange({ ...groupBy, showPrimaryImage: !(groupBy.showPrimaryImage ?? true) }); }}
+                        className={`text-[9px] px-1.5 py-0.5 rounded border transition-colors ${(groupBy.showPrimaryImage ?? true) ? 'border-blue-300 bg-blue-50 text-blue-600' : 'border-gray-200 text-gray-400'}`}
+                        title="Toggle category image"
+                      >
+                        Img
+                      </button>
+                    </span>
+                  )}
+                  {isSecondary && (
+                    <span className="ml-auto flex items-center gap-1.5">
+                      <span className="text-[10px] text-gray-400">Sub-group</span>
+                      <button
+                        onClick={(e) => { e.preventDefault(); e.stopPropagation(); onGroupByChange({ ...groupBy, showSecondaryImage: !(groupBy.showSecondaryImage ?? true) }); }}
+                        className={`text-[9px] px-1.5 py-0.5 rounded border transition-colors ${(groupBy.showSecondaryImage ?? true) ? 'border-blue-300 bg-blue-50 text-blue-600' : 'border-gray-200 text-gray-400'}`}
+                        title="Toggle category image"
+                      >
+                        Img
+                      </button>
+                    </span>
+                  )}
                 </label>
               </div>
             );
