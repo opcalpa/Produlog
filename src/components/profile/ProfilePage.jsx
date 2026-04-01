@@ -293,7 +293,7 @@ function TeamSection() {
 /* ── Profile field keys that map to useProfileStore ── */
 const profileFieldKeys = [
   'companyName', 'brandName', 'companyAddress', 'addressLine2',
-  'postalCode', 'city', 'country', ...socialFields,
+  'postalCode', 'city', 'country', 'brandImage', 'brandStory', ...socialFields,
 ];
 
 /* ── Main Profile Page ── */
@@ -407,7 +407,7 @@ export default function ProfilePage() {
       <div className="max-w-md mx-auto space-y-4">
 
         {/* ── A. Personal Account ── */}
-        <CollapsibleProfileSection title={t('personalAccount')} defaultOpen>
+        <CollapsibleProfileSection title={t('personalAccount')}>
           <PersonalAccount
             displayName={displayName}
             onDisplayNameChange={setDisplayName}
@@ -444,8 +444,9 @@ export default function ProfilePage() {
           <input type="text" value={draft.country ?? ''} onChange={(e) => updateDraft('country', e.target.value)} className={inputCls} placeholder="Sweden" />
         </CollapsibleProfileSection>
 
-        {/* ── C. Graphics ── */}
-        <CollapsibleProfileSection title={t('graphics')}>
+        {/* ── C. Brand Assets ── */}
+        <CollapsibleProfileSection title={t('brandAssets')}>
+          {/* Logo */}
           <label className="block text-sm font-medium text-gray-700 mb-2">{t('brandLogo')}</label>
           {brandLogo ? (
             <div className="mb-4">
@@ -465,6 +466,67 @@ export default function ProfilePage() {
             </button>
           )}
           <input ref={fileInputRef} type="file" accept="image/*" onChange={handleLogoUpload} className="hidden" />
+
+          <hr className="my-4 border-gray-200" />
+
+          {/* Brand Image (founder / team / storefront) */}
+          <label className="block text-sm font-medium text-gray-700 mb-2">{t('brandImage')}</label>
+          {draft.brandImage ? (
+            <div className="mb-4">
+              <img src={draft.brandImage} alt="Brand" className="max-h-40 w-full object-cover rounded border border-gray-200 mb-2" />
+              <div className="flex gap-2">
+                <button
+                  onClick={() => {
+                    const input = document.createElement('input');
+                    input.type = 'file'; input.accept = 'image/*';
+                    input.onchange = (e) => {
+                      const file = e.target.files?.[0]; if (!file) return;
+                      const reader = new FileReader();
+                      reader.onload = () => updateDraft('brandImage', reader.result);
+                      reader.readAsDataURL(file);
+                    };
+                    input.click();
+                  }}
+                  className="text-xs px-3 py-1.5 rounded border border-gray-300 hover:bg-gray-50"
+                >
+                  {t('replace')}
+                </button>
+                <button onClick={() => updateDraft('brandImage', '')} className="text-xs px-3 py-1.5 rounded border border-red-300 text-red-600 hover:bg-red-50">
+                  {t('remove')}
+                </button>
+              </div>
+            </div>
+          ) : (
+            <button
+              onClick={() => {
+                const input = document.createElement('input');
+                input.type = 'file'; input.accept = 'image/*';
+                input.onchange = (e) => {
+                  const file = e.target.files?.[0]; if (!file) return;
+                  const reader = new FileReader();
+                  reader.onload = () => updateDraft('brandImage', reader.result);
+                  reader.readAsDataURL(file);
+                };
+                input.click();
+              }}
+              className="mb-4 text-sm px-4 py-2 rounded border border-dashed border-gray-300 text-gray-500 hover:bg-gray-50 w-full"
+            >
+              {t('uploadBrandImage')}
+            </button>
+          )}
+
+          <hr className="my-4 border-gray-200" />
+
+          {/* Brand Story */}
+          <label className="block text-sm font-medium text-gray-700 mb-2">{t('brandStory')}</label>
+          <textarea
+            value={draft.brandStory ?? ''}
+            onChange={(e) => updateDraft('brandStory', e.target.value)}
+            placeholder={t('brandStoryPlaceholder')}
+            rows={5}
+            className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-indigo-300 focus:border-indigo-400 resize-none mb-4"
+          />
+
           <hr className="my-4 border-gray-200" />
           <BrandColorPalette />
         </CollapsibleProfileSection>
