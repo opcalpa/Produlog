@@ -146,9 +146,10 @@ const PreviewCards = forwardRef(function PreviewCards(
                       textTransform: nameTransform !== 'none' ? nameTransform : undefined,
                       letterSpacing: nameSpacing,
                       lineHeight: 1.3,
-                      whiteSpace: 'nowrap',
                       overflow: 'hidden',
-                      textOverflow: 'ellipsis',
+                      display: '-webkit-box',
+                      WebkitLineClamp: 2,
+                      WebkitBoxOrient: 'vertical',
                     }}
                   >
                     {row.cells[nameColIndex] ?? ''}
@@ -176,15 +177,19 @@ const PreviewCards = forwardRef(function PreviewCards(
                         WebkitLineClamp: 3,
                         WebkitBoxOrient: 'vertical',
                         marginTop: '2px',
+                      } : isName ? {
+                        lineHeight: 1.3,
+                        overflow: 'hidden',
+                        display: '-webkit-box',
+                        WebkitLineClamp: 2,
+                        WebkitBoxOrient: 'vertical',
+                        textTransform: nameTransform !== 'none' ? nameTransform : undefined,
+                        letterSpacing: nameSpacing,
                       } : {
                         lineHeight: 1.4,
                         whiteSpace: 'nowrap',
                         overflow: 'hidden',
                         textOverflow: 'ellipsis',
-                        ...(isName ? {
-                          textTransform: nameTransform !== 'none' ? nameTransform : undefined,
-                          letterSpacing: nameSpacing,
-                        } : {}),
                       }}
                     >
                       {!isDesc && !ds.hideColumnHeaders && !(ds.hiddenColumnTitles || []).includes(ci) && (

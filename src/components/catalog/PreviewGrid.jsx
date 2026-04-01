@@ -147,9 +147,10 @@ const PreviewGrid = forwardRef(function PreviewGrid(
                         letterSpacing: nameSpacing || '-0.01em',
                         textTransform: nameTransform !== 'none' ? nameTransform : undefined,
                         lineHeight: 1.3,
-                        whiteSpace: 'nowrap',
                         overflow: 'hidden',
-                        textOverflow: 'ellipsis',
+                        display: '-webkit-box',
+                        WebkitLineClamp: 2,
+                        WebkitBoxOrient: 'vertical',
                       }}
                     >
                       {row.cells[nameColIndex] ?? ''}
@@ -195,18 +196,28 @@ const PreviewGrid = forwardRef(function PreviewGrid(
                         WebkitLineClamp: 2,
                         WebkitBoxOrient: 'vertical',
                         marginTop: '2px',
+                      } : isName ? {
+                        fontFamily: ds.headerFontFamily || ds.fontFamily,
+                        fontSize: `${nameFontSize}px`,
+                        fontWeight: 400,
+                        color: ds.headerColor || '#1a1a1a',
+                        lineHeight: 1.3,
+                        overflow: 'hidden',
+                        display: '-webkit-box',
+                        WebkitLineClamp: 2,
+                        WebkitBoxOrient: 'vertical',
+                        textTransform: nameTransform !== 'none' ? nameTransform : undefined,
+                        letterSpacing: nameSpacing || '-0.01em',
                       } : {
-                        fontFamily: isName ? (ds.headerFontFamily || ds.fontFamily) : ds.fontFamily,
-                        fontSize: isName ? `${nameFontSize}px` : (ds.fontSize ? `${ds.fontSize}px` : '11px'),
-                        fontWeight: isName ? 400 : 'normal',
-                        color: isName ? (ds.headerColor || '#1a1a1a') : (ds.cellColor || '#737373'),
+                        fontFamily: ds.fontFamily,
+                        fontSize: ds.fontSize ? `${ds.fontSize}px` : '11px',
+                        fontWeight: 'normal',
+                        color: ds.cellColor || '#737373',
                         lineHeight: 1.3,
                         whiteSpace: 'nowrap',
                         overflow: 'hidden',
                         textOverflow: 'ellipsis',
-                        opacity: isName ? 1 : 0.75,
-                        textTransform: isName && nameTransform !== 'none' ? nameTransform : undefined,
-                        letterSpacing: isName ? (nameSpacing || '-0.01em') : undefined,
+                        opacity: 0.75,
                       }}
                     >
                       {!isDesc && !hiddenTitle && !isName && !ds.hideColumnHeaders && (
