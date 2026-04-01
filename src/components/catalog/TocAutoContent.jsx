@@ -11,7 +11,7 @@ export default function TocAutoContent({ categories, documentStyles, categoryPag
   return (
     <div style={{ padding: 40, fontFamily: font }}>
       <h1
-        data-style-target="header"
+        data-style-target="header" data-style-label="Header font & size"
         style={{
           fontSize: 28,
           fontWeight: 'bold',
@@ -44,7 +44,7 @@ export default function TocAutoContent({ categories, documentStyles, categoryPag
               }}
             >
               <span
-                data-style-target="body"
+                data-style-target="body" data-style-label="Body text"
                 style={{
                   fontWeight: isSub ? 400 : 500,
                   letterSpacing: isSub ? '0.01em' : undefined,

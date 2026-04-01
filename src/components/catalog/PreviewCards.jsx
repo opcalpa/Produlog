@@ -135,7 +135,7 @@ const PreviewCards = forwardRef(function PreviewCards(
                 // Minimal mode: only product name
                 nameColIndex !== null && (
                   <div
-                    data-style-target="header"
+                    data-style-target="header" data-style-label="Header font & size"
                     style={{
                       fontFamily: ds.headerFontFamily || ds.fontFamily,
                       fontSize: ds.headerFontSize ? `${ds.headerFontSize}px` : undefined,
@@ -194,13 +194,13 @@ const PreviewCards = forwardRef(function PreviewCards(
                               fontWeight: ds.headerBold === false ? 'normal' : 'bold',
                               color: ds.headerColor,
                             }}
-                            data-style-target="header"
+                            data-style-target="header" data-style-label="Header font & size"
                           >
                             {header.name}:
                           </span>{' '}
                         </>
                       )}
-                      <span style={{ color: isDesc ? undefined : ds.cellColor }} data-style-target="body">
+                      <span style={{ color: isDesc ? undefined : ds.cellColor }} data-style-target="body" data-style-label="Body text">
                         {header.type === 'image' && value ? (
                           <img
                             src={value}

@@ -136,7 +136,7 @@ const PreviewGrid = forwardRef(function PreviewGrid(
                 <>
                   {nameColIndex !== null && (
                     <div
-                      data-style-target="header"
+                      data-style-target="header" data-style-label="Header font & size"
                       style={{
                         fontFamily: ds.headerFontFamily || ds.fontFamily,
                         fontSize: `${nameFontSize}px`,
@@ -155,7 +155,7 @@ const PreviewGrid = forwardRef(function PreviewGrid(
                   )}
                   {priceColIndex !== null && (
                     <div
-                      data-style-target="body"
+                      data-style-target="body" data-style-label="Body text"
                       style={{
                         fontFamily: ds.fontFamily,
                         fontSize: ds.fontSize ? `${ds.fontSize}px` : '11px',

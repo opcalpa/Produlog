@@ -56,19 +56,24 @@ export default forwardRef(function CatalogSidebar({
   const t = useT();
 
   const focusStyleSection = useCallback((target) => {
-    // Switch to design tab
     setActiveTab('design');
-    // After React renders the design tab, scroll to the right section and highlight
     requestAnimationFrame(() => {
       setTimeout(() => {
-        const sectionId = target === 'header' ? 'style-section-header'
+        const sectionId = target === 'header' ? 'style-section-typography'
+          : target === 'body' ? 'style-section-typography'
           : target === 'group' ? 'style-section-group'
-          : 'style-section-body';
+          : 'style-section-colors';
         const el = document.getElementById(sectionId);
         if (el) {
-          el.scrollIntoView({ behavior: 'smooth', block: 'center' });
-          el.classList.add('style-highlight');
-          setTimeout(() => el.classList.remove('style-highlight'), 2000);
+          // Expand the StyleGroup if collapsed (click its button)
+          const btn = el.querySelector('button');
+          const isCollapsed = !el.querySelector('.pb-3');
+          if (isCollapsed && btn) btn.click();
+          setTimeout(() => {
+            el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            el.classList.add('style-highlight');
+            setTimeout(() => el.classList.remove('style-highlight'), 2000);
+          }, 50);
         }
       }, 100);
     });

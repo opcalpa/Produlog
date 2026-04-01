@@ -88,7 +88,7 @@ export default function PreviewEditorial({
       {/* Group header — category name above product */}
       {groupHeader && (
         <div
-          data-style-target="group"
+          data-style-target="group" data-style-label="Category header"
           style={{
             padding: '8px 12px',
             fontFamily: ds.headerFontFamily || ds.fontFamily,
@@ -176,7 +176,7 @@ export default function PreviewEditorial({
         >
           {productName && (
             <div
-              data-style-target="header"
+              data-style-target="header" data-style-label="Header font & size"
               style={{
                 fontFamily: ds.headerFontFamily || ds.fontFamily,
                 fontSize: `${nameFontSize}px`,
@@ -249,7 +249,7 @@ export default function PreviewEditorial({
               return (
                 <div key={header.id} style={{ lineHeight: 1.4 }}>
                   <span
-                    data-style-target="header"
+                    data-style-target="header" data-style-label="Header font & size"
                     style={{
                       fontFamily: ds.headerFontFamily,
                       fontSize: ds.headerFontSize
@@ -264,7 +264,7 @@ export default function PreviewEditorial({
                     {header.name}
                   </span>
                   {'  '}
-                  <span data-style-target="body" style={{ color: ds.cellColor || '#374151' }}>
+                  <span data-style-target="body" data-style-label="Body text" style={{ color: ds.cellColor || '#374151' }}>
                     {header.type === 'image' && value ? (
                       <img
                         src={value}

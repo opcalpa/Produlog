@@ -6,10 +6,10 @@ function FontSelect({ value, onChange }) {
 }
 
 /** Compact collapsible group within the style panel */
-function StyleGroup({ label, defaultOpen = false, children }) {
+function StyleGroup({ id, label, defaultOpen = false, children }) {
   const [open, setOpen] = useState(defaultOpen);
   return (
-    <div className="border-b border-gray-100 last:border-0">
+    <div id={id} className="border-b border-gray-100 last:border-0">
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
@@ -103,7 +103,7 @@ export default function DocumentStylePanel({ documentStyles, onDocumentStyleChan
       </div>
 
       {/* Images */}
-      <StyleGroup label="Images">
+      <StyleGroup id="style-section-images" label="Images">
         <label className="text-xs text-gray-600 flex items-center gap-2">
           {isCardLike ? 'Hero' : 'Product'}
           <input type="range" min={isCardLike ? 60 : 20} max={isCardLike ? 300 : 120}
@@ -147,7 +147,7 @@ export default function DocumentStylePanel({ documentStyles, onDocumentStyleChan
       </StyleGroup>
 
       {/* Typography */}
-      <StyleGroup label="Typography">
+      <StyleGroup id="style-section-typography" label="Typography">
         {/* Body */}
         <div className="flex items-center gap-2">
           <span className="text-[10px] text-gray-400 w-8 shrink-0">Body</span>
@@ -189,7 +189,7 @@ export default function DocumentStylePanel({ documentStyles, onDocumentStyleChan
       </StyleGroup>
 
       {/* Colors */}
-      <StyleGroup label="Colors">
+      <StyleGroup id="style-section-colors" label="Colors">
         <div className="grid grid-cols-2 gap-x-4 gap-y-1.5">
           <label className="text-xs text-gray-600 flex items-center gap-1.5">
             <input type="color" value={s.cellColor} onChange={(e) => set('cellColor', e.target.value)}
@@ -216,7 +216,7 @@ export default function DocumentStylePanel({ documentStyles, onDocumentStyleChan
       </StyleGroup>
 
       {/* Page */}
-      <StyleGroup label="Page">
+      <StyleGroup id="style-section-page" label="Page">
         <label className="text-xs text-gray-600 flex items-center gap-2">
           Margin
           <input type="range" min={0} max={60} value={s.pageMargin ?? 24}
@@ -226,7 +226,7 @@ export default function DocumentStylePanel({ documentStyles, onDocumentStyleChan
       </StyleGroup>
 
       {/* Category Header */}
-      <StyleGroup label="Category Header">
+      <StyleGroup id="style-section-group" label="Category Header">
         {(isCardLike || isEditorial) && (
           <label className="text-xs text-gray-600 flex items-center gap-2">
             Style

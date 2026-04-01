@@ -5,14 +5,38 @@
 /* Click text in catalog preview → highlight matching style section */
 [data-style-target] {
   cursor: pointer;
-  transition: outline-color 0.15s;
-  outline: 2px solid transparent;
-  outline-offset: 1px;
+  transition: outline-color 0.15s, background-color 0.15s;
+  outline: 1.5px dashed transparent;
+  outline-offset: 2px;
   border-radius: 2px;
 }
 [data-style-target]:hover {
-  outline-color: rgba(99, 102, 241, 0.3);
+  outline-color: rgba(99, 102, 241, 0.5);
+  background-color: rgba(99, 102, 241, 0.04);
 }
+[data-style-target]::after {
+  content: attr(data-style-label);
+  position: absolute;
+  top: -18px;
+  left: 0;
+  font-size: 9px;
+  font-family: system-ui, sans-serif;
+  color: #6366f1;
+  background: white;
+  padding: 1px 5px;
+  border-radius: 3px;
+  border: 1px solid rgba(99, 102, 241, 0.2);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.15s;
+  white-space: nowrap;
+  z-index: 100;
+}
+[data-style-target]:hover::after {
+  opacity: 1;
+}
+/* Only show label tooltip on elements with position relative parent */
+[data-style-target] { position: relative; }
 @keyframes style-pulse {
   0% { background-color: transparent; }
   15% { background-color: rgba(99, 102, 241, 0.12); }

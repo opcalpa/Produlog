@@ -26,7 +26,7 @@ export default function CategoryHeader({ row, documentStyles, imageLookup, isSub
     if (isEditorialParent) {
       return (
         <div
-          data-style-target="group"
+          data-style-target="group" data-style-label="Category header"
           style={{
             gridColumn: '1 / -1',
             padding: '16px 0 8px',
@@ -73,7 +73,7 @@ export default function CategoryHeader({ row, documentStyles, imageLookup, isSub
     // For inline: compact indented row (original behavior)
     return (
       <div
-        data-style-target="group"
+        data-style-target="group" data-style-label="Category header"
         style={{
           gridColumn: '1 / -1',
           padding: '6px 4px 6px 16px',
@@ -120,7 +120,7 @@ export default function CategoryHeader({ row, documentStyles, imageLookup, isSub
   if (style === 'inline') {
     return (
       <div
-        data-style-target="group"
+        data-style-target="group" data-style-label="Category header"
         style={{
           gridColumn: '1 / -1',
           backgroundColor: headerBg,
@@ -171,7 +171,7 @@ export default function CategoryHeader({ row, documentStyles, imageLookup, isSub
   if (style === 'banner') {
     return (
       <div
-        data-style-target="group"
+        data-style-target="group" data-style-label="Category header"
         style={{
           gridColumn: '1 / -1',
           marginTop: '16px',
@@ -245,7 +245,7 @@ export default function CategoryHeader({ row, documentStyles, imageLookup, isSub
   if (style === 'editorial') {
     return (
       <div
-        data-style-target="group"
+        data-style-target="group" data-style-label="Category header"
         style={{
           gridColumn: '1 / -1',
           display: 'flex',
@@ -317,7 +317,7 @@ export default function CategoryHeader({ row, documentStyles, imageLookup, isSub
   if (style === 'overlay') {
     return (
       <div
-        data-style-target="group"
+        data-style-target="group" data-style-label="Category header"
         style={{
           gridColumn: '1 / -1',
           position: 'relative',
@@ -399,7 +399,7 @@ export default function CategoryHeader({ row, documentStyles, imageLookup, isSub
   if (style === 'full-page') {
     return (
       <div
-        data-style-target="group"
+        data-style-target="group" data-style-label="Category header"
         data-category-full-page
         style={{
           gridColumn: '1 / -1',
