@@ -16,7 +16,6 @@ import CatalogSidebar from './CatalogSidebar';
 import DocumentPreview from './DocumentPreview';
 import PreviewToolbar from './PreviewToolbar';
 import CanvasContextMenu from './CanvasContextMenu';
-import PresentationMode from './PresentationMode';
 
 const MM_TO_PX = 3.78;
 

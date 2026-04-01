@@ -891,10 +891,24 @@ function DraggablePageList({ entries, specialPages, pageOrder, onEditPage, onScr
   function handleDragEnd(e) {
     if (e.target) e.target.style.opacity = '1';
     if (dragIdx !== null && dropIdx !== null && dragIdx !== dropIdx) {
-      const order = [...pageOrder];
-      const [moved] = order.splice(dragIdx, 1);
-      order.splice(dropIdx > dragIdx ? dropIdx - 1 : dropIdx, 0, moved);
-      useCatalogPageStore.getState().setPageOrder?.(order);
+      // Map visible entry indices back to pageOrder indices
+      const fromEntry = entries[dragIdx];
+      const toEntry = entries[dropIdx] || entries[entries.length - 1];
+      const fromId = fromEntry?.type === 'data' ? '__data_pages__' : fromEntry?.id;
+      const toId = toEntry?.type === 'data' ? '__data_pages__' : toEntry?.id;
+      if (fromId && toId) {
+        const order = [...pageOrder];
+        const fromOrderIdx = order.findIndex((e) => e.id === fromId);
+        let toOrderIdx = order.findIndex((e) => e.id === toId);
+        if (fromOrderIdx >= 0 && toOrderIdx >= 0 && fromOrderIdx !== toOrderIdx) {
+          const [moved] = order.splice(fromOrderIdx, 1);
+          // Adjust target index after removal
+          if (toOrderIdx > fromOrderIdx) toOrderIdx--;
+          const insertAt = dropIdx > dragIdx ? toOrderIdx + 1 : toOrderIdx;
+          order.splice(insertAt, 0, moved);
+          useCatalogPageStore.getState().setPageOrder?.(order);
+        }
+      }
     }
     setDragIdx(null);
     setDropIdx(null);
