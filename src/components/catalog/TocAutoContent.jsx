@@ -1,11 +1,11 @@
 import { useT } from '../../i18n/useI18n';
 
-export default function TocAutoContent({ categories, documentStyles, categoryPageMap = {} }) {
+export default function TocAutoContent({ categories, documentStyles, categoryPageMap = {}, pageColors = {} }) {
   const t = useT();
   const ds = documentStyles || {};
   const font = ds.headerFontFamily || ds.fontFamily || 'Georgia, serif';
-  const color = ds.cellColor || '#334155';
-  const headingColor = ds.headerColor || '#1e293b';
+  const color = pageColors.customTextColor || ds.cellColor || '#334155';
+  const headingColor = pageColors.customTextColor || ds.headerColor || '#1e293b';
   const borderColor = ds.borderColor || '#e2e8f0';
 
   return (
