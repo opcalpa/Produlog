@@ -59,22 +59,34 @@ export default forwardRef(function CatalogSidebar({
     setActiveTab('design');
     requestAnimationFrame(() => {
       setTimeout(() => {
-        const sectionId = target === 'header' ? 'style-section-typography'
-          : target === 'body' ? 'style-section-typography'
-          : target === 'group' ? 'style-section-group'
-          : 'style-section-colors';
-        const el = document.getElementById(sectionId);
-        if (el) {
-          // Expand the StyleGroup if collapsed (click its button)
-          const btn = el.querySelector('button');
-          const isCollapsed = !el.querySelector('.pb-3');
-          if (isCollapsed && btn) btn.click();
-          setTimeout(() => {
-            el.scrollIntoView({ behavior: 'smooth', block: 'center' });
-            el.classList.add('style-highlight');
-            setTimeout(() => el.classList.remove('style-highlight'), 2000);
-          }, 50);
+        // 1. Open the parent CollapsibleSection ("Typography & Colors") if closed
+        const parentSection = document.getElementById('collapsible-typography');
+        if (parentSection && parentSection.dataset.collapsible === 'closed') {
+          const btn = parentSection.querySelector('button');
+          if (btn) btn.click();
         }
+
+        setTimeout(() => {
+          // 2. Find and open the target StyleGroup
+          const sectionId = target === 'header' ? 'style-section-typography'
+            : target === 'body' ? 'style-section-typography'
+            : target === 'group' ? 'style-section-group'
+            : 'style-section-colors';
+          const el = document.getElementById(sectionId);
+          if (el) {
+            // Expand StyleGroup if collapsed
+            const content = el.querySelector('.pb-3');
+            if (!content) {
+              const btn = el.querySelector('button');
+              if (btn) btn.click();
+            }
+            setTimeout(() => {
+              el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+              el.classList.add('style-highlight');
+              setTimeout(() => el.classList.remove('style-highlight'), 2000);
+            }, 100);
+          }
+        }, 150);
       }, 100);
     });
   }, []);
@@ -199,7 +211,7 @@ export default forwardRef(function CatalogSidebar({
               <SizeControls size={size} onSizeChange={onSizeChange} />
             </CollapsibleSection>
 
-            <CollapsibleSection title="Typography & Colors" icon="M4 7V4h16v3M9 20h6M12 4v16">
+            <CollapsibleSection id="collapsible-typography" title="Typography & Colors" icon="M4 7V4h16v3M9 20h6M12 4v16">
               <DocumentStylePanel
                 documentStyles={documentStyles}
                 onDocumentStyleChange={onDocumentStyleChange}

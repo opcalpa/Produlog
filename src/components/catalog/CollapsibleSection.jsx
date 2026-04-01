@@ -1,10 +1,10 @@
 import { useState } from 'react';
 
-export default function CollapsibleSection({ title, icon, defaultOpen = false, children }) {
+export default function CollapsibleSection({ id, title, icon, defaultOpen = false, children }) {
   const [open, setOpen] = useState(defaultOpen);
 
   return (
-    <div>
+    <div id={id} data-collapsible={open ? 'open' : 'closed'}>
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}

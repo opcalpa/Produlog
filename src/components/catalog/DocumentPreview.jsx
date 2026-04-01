@@ -494,7 +494,7 @@ export default function DocumentPreview({
                 )}
 
                 {/* Spacing overlay */}
-                {spacingMode && entry.type === 'data' && entry.dataIndex === 0 && !isEditing && (
+                {spacingMode && entry.type === 'data' && !isEditing && (
                   <SpacingOverlay
                     pageWidth={widthPx}
                     pageHeight={heightPx}
