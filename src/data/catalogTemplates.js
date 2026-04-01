@@ -434,6 +434,30 @@ export const CATALOG_TEMPLATES = [
       categoryHeaderStyle: 'overlay',
     },
   },
+
+  // 19. VOGUE — Didot serif, pure black/white, maximum editorial contrast
+  {
+    id: 'vogue',
+    name: 'Vogue',
+    description: 'Pure black & white, Didot serif, editorial maximalism',
+    styles: {
+      fontFamily: 'Inter',
+      headingFont: 'Playfair Display',
+      fontSize: 9,
+      headingSize: 18,
+      color: '#1a1a1a',
+      headingColor: '#000000',
+      bgColor: '#ffffff',
+      accentColor: '#000000',
+      tableBorderColor: '#e5e5e5',
+      tableHeaderBg: '#000000',
+      tableHeaderColor: '#ffffff',
+      tableStripeBg: '#fafafa',
+      spacing: 'relaxed',
+      imageStyle: 'square',
+      categoryHeaderStyle: 'overlay',
+    },
+  },
 ];
 
 /**
