@@ -105,6 +105,7 @@ const PreviewGrid = forwardRef(function PreviewGrid(
                 <img
                   src={heroSrc}
                   alt=""
+                  data-style-target="image" data-style-label="Image size & ratio"
                   style={{
                     width: '100%',
                     aspectRatio,
@@ -115,6 +116,7 @@ const PreviewGrid = forwardRef(function PreviewGrid(
                 />
               ) : (
                 <div
+                  data-style-target="image" data-style-label="Image size & ratio"
                   style={{
                     width: '100%',
                     aspectRatio,

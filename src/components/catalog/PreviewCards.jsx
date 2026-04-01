@@ -101,6 +101,7 @@ const PreviewCards = forwardRef(function PreviewCards(
                 <img
                   src={heroSrc}
                   alt=""
+                  data-style-target="image" data-style-label="Image size & ratio"
                   style={{
                     width: '100%',
                     aspectRatio,
@@ -111,6 +112,7 @@ const PreviewCards = forwardRef(function PreviewCards(
                 />
               ) : (
                 <div
+                  data-style-target="image" data-style-label="Image size & ratio"
                   style={{
                     width: '100%',
                     aspectRatio,

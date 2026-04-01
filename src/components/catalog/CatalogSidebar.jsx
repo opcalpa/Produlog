@@ -70,6 +70,7 @@ export default forwardRef(function CatalogSidebar({
           // 2. Find and open the target StyleGroup
           const sectionId = target === 'header' ? 'style-section-typography'
             : target === 'body' ? 'style-section-typography'
+            : target === 'image' ? 'style-section-images'
             : target === 'group' ? 'style-section-group'
             : 'style-section-colors';
           const el = document.getElementById(sectionId);

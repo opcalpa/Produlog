@@ -500,7 +500,8 @@ export default function DocumentPreview({
                     pageHeight={heightPx}
                     pageMargin={pageMargin}
                     imageTextGap={documentStyles?.imageTextGap ?? 10}
-                    gridGap={12}
+                    gridGap={isCards ? 12 : isGrid ? 24 : 0}
+                    cardsPerRow={documentStyles?.cardsPerRow ?? 3}
                     productImageSize={documentStyles?.productImageSize ?? 140}
                     zoom={zoom}
                     onChangeMargin={(v) => onDocumentStyleChange?.({ pageMargin: v })}

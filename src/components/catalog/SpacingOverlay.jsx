@@ -10,11 +10,13 @@ export default function SpacingOverlay({
   pageMargin,
   imageTextGap,
   gridGap,
+  cardsPerRow,
   productImageSize,
   zoom,
   onChangeMargin,
   onChangeImageTextGap,
   onChangeProductImageSize,
+  onChangeGridGap,
 }) {
   const [dragging, setDragging] = useState(null); // 'margin-top' | 'margin-left' | 'gap' | 'imgsize'
   const [hovered, setHovered] = useState(null);
@@ -40,6 +42,9 @@ export default function SpacingOverlay({
       } else if (type === 'imgsize') {
         const newVal = Math.max(40, Math.min(400, Math.round(startRef.current.value + dy)));
         onChangeProductImageSize(newVal);
+      } else if (type === 'gridgap') {
+        const newVal = Math.max(0, Math.min(48, Math.round(startRef.current.value + dx)));
+        onChangeGridGap?.(newVal);
       }
     }
 
@@ -191,6 +196,41 @@ export default function SpacingOverlay({
           )}
         </div>
       )}
+
+      {/* Grid gap indicator — vertical bar between first two card columns */}
+      {gridGap > 0 && cardsPerRow > 1 && (() => {
+        const contentW = pageWidth - pageMargin * 2;
+        const colW = (contentW - (cardsPerRow - 1) * gridGap) / cardsPerRow;
+        const gapX = pageMargin + colW;
+        return (
+          <div
+            style={{
+              position: 'absolute',
+              top: pageMargin,
+              left: gapX,
+              width: Math.max(gridGap, 6),
+              height: productImageSize || 140,
+              background: hovered === 'gridgap' || dragging === 'gridgap' ? guideColorFaint : 'transparent',
+              borderLeft: `1px dashed ${hovered === 'gridgap' || dragging === 'gridgap' ? guideColor : 'transparent'}`,
+              borderRight: `1px dashed ${hovered === 'gridgap' || dragging === 'gridgap' ? guideColor : 'transparent'}`,
+              pointerEvents: 'auto',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}
+            className={dragHandleH}
+            onPointerEnter={() => setHovered('gridgap')}
+            onPointerLeave={() => !dragging && setHovered(null)}
+            onPointerDown={handlePointerDown('gridgap', gridGap)}
+          >
+            {(hovered === 'gridgap' || dragging === 'gridgap') && (
+              <div style={{ ...labelStyle, transform: 'rotate(-90deg)', transformOrigin: 'center' }}>
+                Gap: {gridGap}px
+              </div>
+            )}
+          </div>
+        );
+      })()}
 
       {/* Product image size indicator */}
       {productImageSize && (
