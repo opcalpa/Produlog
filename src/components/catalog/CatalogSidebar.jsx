@@ -359,20 +359,16 @@ function ConsolidatedFilters({
                     checked={isActive}
                     onChange={() => {
                       if (isPrimary) {
-                        // Turning off primary: promote secondary to primary if exists
                         if (groupBy.secondaryColumnIndex !== null && groupBy.secondaryColumnIndex !== undefined) {
-                          onGroupByChange({ enabled: true, columnIndex: groupBy.secondaryColumnIndex, secondaryColumnIndex: null });
+                          onGroupByChange({ ...groupBy, enabled: true, columnIndex: groupBy.secondaryColumnIndex, secondaryColumnIndex: null });
                         } else {
-                          onGroupByChange({ enabled: false, columnIndex: null, secondaryColumnIndex: null });
+                          onGroupByChange({ ...groupBy, enabled: false, columnIndex: null, secondaryColumnIndex: null });
                         }
                       } else if (isSecondary) {
-                        // Turning off secondary
                         onGroupByChange({ ...groupBy, secondaryColumnIndex: null });
                       } else if (!groupBy.enabled || groupBy.columnIndex === null) {
-                        // Nothing active yet — set as primary
-                        onGroupByChange({ enabled: true, columnIndex: index, secondaryColumnIndex: null });
+                        onGroupByChange({ ...groupBy, enabled: true, columnIndex: index, secondaryColumnIndex: null });
                       } else {
-                        // Primary already set — set this as secondary
                         onGroupByChange({ ...groupBy, secondaryColumnIndex: index });
                       }
                     }}
