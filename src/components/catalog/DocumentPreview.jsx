@@ -54,9 +54,12 @@ export default function DocumentPreview({
 }) {
   const t = useT();
   const brandLogo = useProfileStore((s) => s.brandLogo);
+  const profileStore = useProfileStore;
   const widthPx = size.width * MM_TO_PX;
   const heightPx = size.height * MM_TO_PX;
   const pageMargin = documentStyles?.pageMargin ?? 24;
+  const contentW = widthPx - pageMargin * 2;
+  const contentH = heightPx - pageMargin * 2;
 
   const specialPages = useCatalogPageStore((s) => s.specialPages);
   const pageOrder = useCatalogPageStore((s) => s.pageOrder);
@@ -189,6 +192,85 @@ export default function DocumentPreview({
   useEffect(() => {
     onPageInfo?.((prev) => ({ ...prev, total: allPages.length }));
   }, [allPages.length, onPageInfo]);
+
+  // Convert auto-generated brand/season content into editable free-form elements
+  const convertAutoToElements = useCallback((pageId, pageType) => {
+    const store = useCatalogPageStore.getState();
+    const profile = profileStore.getState();
+    store.snapshot();
+
+    const ds = documentStyles || {};
+    const headerFont = ds.headerFontFamily || ds.fontFamily || 'Georgia';
+    const bodyFont = ds.fontFamily || 'Arial';
+
+    if (pageType === 'brand') {
+      const hasImg = Boolean(profile.brandImage);
+      const imgH = hasImg ? Math.round(contentH * 0.55) : 0;
+      const textY = hasImg ? imgH + 8 : 0;
+
+      if (hasImg) {
+        store.addElement(pageId, {
+          type: 'image', src: profile.brandImage,
+          x: 0, y: 0, width: Math.round(contentW), height: imgH,
+        });
+      }
+      if (profile.brandName || profile.companyName) {
+        store.addElement(pageId, {
+          type: 'text', content: profile.brandName || profile.companyName,
+          x: 0, y: textY + 16, width: Math.round(contentW), height: 36,
+          fontFamily: headerFont, fontSize: 22, fontWeight: 300,
+          textAlign: 'left', color: ds.headerColor || '#1e293b',
+          letterSpacing: 1.5,
+        });
+      }
+      if (profile.brandStory) {
+        store.addElement(pageId, {
+          type: 'text', content: profile.brandStory,
+          x: 0, y: textY + 64, width: Math.round(contentW), height: Math.round(contentH - textY - 80),
+          fontFamily: bodyFont, fontSize: ds.fontSize ? ds.fontSize + 1 : 12, fontWeight: 'normal',
+          textAlign: 'left', color: ds.cellColor || '#475569',
+          lineHeight: 1.75,
+        });
+      }
+    }
+
+    if (pageType === 'season') {
+      if (profile.seasonImage) {
+        store.addElement(pageId, {
+          type: 'image', src: profile.seasonImage,
+          x: 0, y: 0, width: Math.round(contentW), height: Math.round(contentH),
+        });
+      }
+      const centerY = Math.round(contentH * 0.4);
+      if (profile.seasonSubtitle) {
+        store.addElement(pageId, {
+          type: 'text', content: profile.seasonSubtitle,
+          x: Math.round(contentW * 0.1), y: centerY - 30, width: Math.round(contentW * 0.8), height: 24,
+          fontFamily: bodyFont, fontSize: 12, fontWeight: 500,
+          textAlign: 'center', color: '#ffffff',
+          letterSpacing: 3,
+        });
+      }
+      if (profile.seasonTitle) {
+        store.addElement(pageId, {
+          type: 'text', content: profile.seasonTitle,
+          x: Math.round(contentW * 0.1), y: centerY, width: Math.round(contentW * 0.8), height: 50,
+          fontFamily: headerFont, fontSize: 36, fontWeight: 300,
+          textAlign: 'center', color: '#ffffff',
+          letterSpacing: 2,
+        });
+      }
+      if (profile.seasonDescription) {
+        store.addElement(pageId, {
+          type: 'text', content: profile.seasonDescription,
+          x: Math.round(contentW * 0.2), y: centerY + 70, width: Math.round(contentW * 0.6), height: 60,
+          fontFamily: bodyFont, fontSize: ds.fontSize ? ds.fontSize + 1 : 12, fontWeight: 'normal',
+          textAlign: 'center', color: 'rgba(255,255,255,0.85)',
+          lineHeight: 1.7,
+        });
+      }
+    }
+  }, [documentStyles, contentW, contentH]);
 
   const handleScroll = useCallback(() => {
     const container = containerRef?.current;
@@ -479,6 +561,17 @@ export default function DocumentPreview({
                       className="absolute top-10 right-3 flex items-center gap-2"
                       style={{ zIndex: 10 }}
                     >
+                      {(editingPage.type === 'brand' || editingPage.type === 'season') && (
+                        <button
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            convertAutoToElements(editingPageId, editingPage.type);
+                          }}
+                          className="text-[11px] text-white bg-indigo-500 hover:bg-indigo-600 px-2.5 py-1 rounded-full font-medium transition-colors"
+                        >
+                          Make editable
+                        </button>
+                      )}
                       <span className="text-[11px] text-indigo-500 bg-indigo-50 px-2.5 py-1 rounded-full font-medium">
                         {editingPage.type === 'toc'
                           ? (t('tocEditingHint') || 'Style via Design panel')
