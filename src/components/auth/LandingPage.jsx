@@ -1,4 +1,4 @@
-import { useState, useRef } from 'react'
+import { useState, useRef, useEffect, useCallback } from 'react'
 import { useNavigate } from 'react-router-dom'
 
 export default function LandingPage({ onGoogleLogin, onSubmit, onForgotPassword, error }) {
@@ -13,7 +13,31 @@ export default function LandingPage({ onGoogleLogin, onSubmit, onForgotPassword,
   const [contactSent, setContactSent] = useState(false)
   const [contactSending, setContactSending] = useState(false)
   const [previewTab, setPreviewTab] = useState('tables')
+  const [hasUserClickedTab, setHasUserClickedTab] = useState(false)
+  const previewRef = useRef(null)
   const contactRef = useRef(null)
+
+  // Auto-switch to catalog tab when scrolling past the preview
+  useEffect(() => {
+    if (hasUserClickedTab) return; // don't override manual tab selection
+    const el = previewRef.current;
+    if (!el) return;
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (!entry.isIntersecting && entry.boundingClientRect.top < 0) {
+          setPreviewTab('catalog');
+        }
+      },
+      { threshold: 0, rootMargin: '-60% 0px 0px 0px' }
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [hasUserClickedTab]);
+
+  const handleTabClick = useCallback((tab) => {
+    setPreviewTab(tab);
+    setHasUserClickedTab(true);
+  }, []);
 
   function handleSubmit(e) {
     e.preventDefault()
@@ -81,7 +105,7 @@ export default function LandingPage({ onGoogleLogin, onSubmit, onForgotPassword,
       </section>
 
       {/* Interactive product preview */}
-      <section className="px-6 pb-24 sm:pb-32">
+      <section ref={previewRef} className="px-6 pb-24 sm:pb-32">
         <div className="max-w-5xl mx-auto">
           <div className="border border-gray-200 overflow-hidden transition-all duration-500">
             {/* Tab bar */}
@@ -95,7 +119,7 @@ export default function LandingPage({ onGoogleLogin, onSubmit, onForgotPassword,
                 {['tables', 'catalog', 'images'].map((tab) => (
                   <button
                     key={tab}
-                    onClick={() => setPreviewTab(tab)}
+                    onClick={() => handleTabClick(tab)}
                     className={`text-[10px] uppercase tracking-[0.12em] transition-colors ${
                       previewTab === tab ? 'font-medium text-gray-900' : 'text-gray-400 hover:text-gray-600'
                     }`}
