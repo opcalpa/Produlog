@@ -12,6 +12,7 @@ export default function LandingPage({ onGoogleLogin, onSubmit, onForgotPassword,
   const [contactMessage, setContactMessage] = useState('')
   const [contactSent, setContactSent] = useState(false)
   const [contactSending, setContactSending] = useState(false)
+  const [previewTab, setPreviewTab] = useState('tables')
   const contactRef = useRef(null)
 
   function handleSubmit(e) {
@@ -79,44 +80,114 @@ export default function LandingPage({ onGoogleLogin, onSubmit, onForgotPassword,
         </div>
       </section>
 
-      {/* Product preview — clean, no rounded corners (editorial) */}
+      {/* Interactive product preview */}
       <section className="px-6 pb-24 sm:pb-32">
         <div className="max-w-5xl mx-auto">
-          <div className="border border-gray-200 overflow-hidden">
+          <div className="border border-gray-200 overflow-hidden transition-all duration-500">
+            {/* Tab bar */}
             <div className="border-b border-gray-100 px-6 py-3 flex items-center gap-4">
               <div className="flex gap-1.5">
-                <div className="w-2.5 h-2.5 rounded-full bg-gray-300" />
-                <div className="w-2.5 h-2.5 rounded-full bg-gray-300" />
-                <div className="w-2.5 h-2.5 rounded-full bg-gray-300" />
+                <div className="w-2.5 h-2.5 rounded-full bg-red-400 hover:bg-red-500 transition-colors cursor-default" />
+                <div className="w-2.5 h-2.5 rounded-full bg-yellow-400 hover:bg-yellow-500 transition-colors cursor-default" />
+                <div className="w-2.5 h-2.5 rounded-full bg-green-400 hover:bg-green-500 transition-colors cursor-default" />
               </div>
               <div className="flex gap-6 ml-4">
-                <span className="text-[10px] uppercase tracking-[0.12em] font-medium text-gray-900">Tables</span>
-                <span className="text-[10px] uppercase tracking-[0.12em] text-gray-400">Catalog</span>
-                <span className="text-[10px] uppercase tracking-[0.12em] text-gray-400">Images</span>
+                {['tables', 'catalog', 'images'].map((tab) => (
+                  <button
+                    key={tab}
+                    onClick={() => setPreviewTab(tab)}
+                    className={`text-[10px] uppercase tracking-[0.12em] transition-colors ${
+                      previewTab === tab ? 'font-medium text-gray-900' : 'text-gray-400 hover:text-gray-600'
+                    }`}
+                  >
+                    {tab}
+                  </button>
+                ))}
               </div>
             </div>
-            <div className="p-4 sm:p-6 overflow-x-auto">
-              <div className="grid grid-cols-3 sm:grid-cols-5 gap-2 sm:gap-3 mb-3 min-w-0">
-                <div className="hidden sm:block text-[10px] uppercase tracking-[0.12em] text-gray-400">SKU</div>
-                <div className="text-[10px] uppercase tracking-[0.12em] text-gray-400">Product</div>
-                <div className="hidden sm:block text-[10px] uppercase tracking-[0.12em] text-gray-400">Category</div>
-                <div className="text-[10px] uppercase tracking-[0.12em] text-gray-400">Price</div>
-                <div className="text-[10px] uppercase tracking-[0.12em] text-gray-400">Status</div>
-              </div>
-              {[
-                ['PL-001', 'Minimal Desk Lamp', 'Lighting', '$129', 'Active'],
-                ['PL-002', 'Oak Coffee Table', 'Furniture', '$449', 'Active'],
-                ['PL-003', 'Ceramic Vase Set', 'Decor', '$89', 'Draft'],
-                ['PL-004', 'Linen Throw Pillow', 'Textiles', '$59', 'Active'],
-              ].map(([sku, name, cat, price, status]) => (
-                <div key={sku} className="grid grid-cols-3 sm:grid-cols-5 gap-2 sm:gap-3 py-3 border-t border-gray-100 min-w-0">
-                  <span className="hidden sm:block text-xs text-gray-400 font-mono truncate">{sku}</span>
-                  <span className="text-sm text-gray-900 truncate">{name}</span>
-                  <span className="hidden sm:block text-xs text-gray-500 truncate">{cat}</span>
-                  <span className="text-sm text-gray-700">{price}</span>
-                  <span className={`text-[10px] uppercase tracking-wider font-medium ${status === 'Active' ? 'text-gray-900' : 'text-gray-400'}`}>{status}</span>
+
+            {/* Tab content with transition */}
+            <div className="transition-all duration-300 ease-out">
+              {/* TABLES tab */}
+              {previewTab === 'tables' && (
+                <div className="p-4 sm:p-6 overflow-x-auto">
+                  <div className="grid grid-cols-3 sm:grid-cols-5 gap-2 sm:gap-3 mb-3 min-w-0">
+                    {['SKU', 'Product', 'Category', 'Price', 'Status'].map((h, i) => (
+                      <div key={h} className={`text-[10px] uppercase tracking-[0.12em] text-gray-400 ${i === 0 || i === 2 ? 'hidden sm:block' : ''}`}>{h}</div>
+                    ))}
+                  </div>
+                  {[
+                    ['PL-001', 'Minimal Desk Lamp', 'Lighting', '$129', 'Active'],
+                    ['PL-002', 'Oak Coffee Table', 'Furniture', '$449', 'Active'],
+                    ['PL-003', 'Ceramic Vase Set', 'Decor', '$89', 'Draft'],
+                    ['PL-004', 'Linen Throw Pillow', 'Textiles', '$59', 'Active'],
+                  ].map(([sku, name, cat, price, status]) => (
+                    <div key={sku} className="grid grid-cols-3 sm:grid-cols-5 gap-2 sm:gap-3 py-3 border-t border-gray-100 min-w-0 hover:bg-gray-50 transition-colors cursor-default group">
+                      <span className="hidden sm:block text-xs text-gray-400 font-mono truncate group-hover:text-gray-600 transition-colors">{sku}</span>
+                      <span className="text-sm text-gray-900 truncate">{name}</span>
+                      <span className="hidden sm:block text-xs text-gray-500 truncate">{cat}</span>
+                      <span className="text-sm text-gray-700 group-hover:font-medium transition-all">{price}</span>
+                      <span className={`text-[10px] uppercase tracking-wider font-medium ${status === 'Active' ? 'text-gray-900' : 'text-gray-400'}`}>{status}</span>
+                    </div>
+                  ))}
                 </div>
-              ))}
+              )}
+
+              {/* CATALOG tab — editorial lookbook preview */}
+              {previewTab === 'catalog' && (
+                <div className="p-6 sm:p-8">
+                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-6">
+                    {[
+                      { name: 'Minimal Desk Lamp', price: '$129', bg: '#f5f0eb' },
+                      { name: 'Oak Coffee Table', price: '$449', bg: '#ede8e0' },
+                      { name: 'Ceramic Vase Set', price: '$89', bg: '#e8ede8' },
+                      { name: 'Linen Throw Pillow', price: '$59', bg: '#eae8f0' },
+                      { name: 'Marble Bookends', price: '$199', bg: '#f0ebe5' },
+                      { name: 'Brass Wall Sconce', price: '$179', bg: '#e5e8ed' },
+                    ].map(({ name, price, bg }) => (
+                      <div key={name} className="group cursor-default">
+                        <div
+                          className="aspect-[3/4] mb-3 overflow-hidden transition-transform duration-500 group-hover:scale-[1.02]"
+                          style={{ backgroundColor: bg }}
+                        >
+                          <div className="w-full h-full flex items-center justify-center">
+                            <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#c0b8ae" strokeWidth="0.75" className="opacity-40">
+                              <rect x="3" y="3" width="18" height="18" rx="2" /><circle cx="8.5" cy="8.5" r="1.5" /><polyline points="21 15 16 10 5 21" />
+                            </svg>
+                          </div>
+                        </div>
+                        <p className="text-sm text-gray-900 group-hover:tracking-wide transition-all duration-300" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>{name}</p>
+                        <p className="text-xs text-gray-400 mt-0.5">{price}</p>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* IMAGES tab — image grid preview */}
+              {previewTab === 'images' && (
+                <div className="p-6 sm:p-8">
+                  <div className="grid grid-cols-4 sm:grid-cols-6 gap-2">
+                    {Array.from({ length: 12 }).map((_, i) => {
+                      const hues = ['#f5f0eb', '#ede8e0', '#e8ede8', '#eae8f0', '#f0ebe5', '#e5e8ed', '#f2ece4', '#e6ebe8', '#ede6f0', '#f0ede5', '#e8ebed', '#eee8e2'];
+                      return (
+                        <div
+                          key={i}
+                          className="aspect-square overflow-hidden group cursor-default transition-transform duration-300 hover:scale-105"
+                          style={{ backgroundColor: hues[i] }}
+                        >
+                          <div className="w-full h-full flex items-center justify-center opacity-30 group-hover:opacity-50 transition-opacity">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1" className="text-gray-400">
+                              <rect x="3" y="3" width="18" height="18" rx="2" /><circle cx="8.5" cy="8.5" r="1.5" /><polyline points="21 15 16 10 5 21" />
+                            </svg>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                  <p className="text-center text-[10px] uppercase tracking-[0.15em] text-gray-400 mt-4">12 assets in library</p>
+                </div>
+              )}
             </div>
           </div>
         </div>
