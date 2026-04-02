@@ -2,6 +2,43 @@
 @tailwind components;
 @tailwind utilities;
 
+/* App-wide theme skin system */
+[data-theme] {
+  background-color: var(--app-bg) !important;
+  color: var(--app-text) !important;
+  font-family: var(--app-body-font) !important;
+}
+[data-theme] nav {
+  background-color: var(--app-surface) !important;
+  border-color: var(--app-border) !important;
+}
+[data-theme] table {
+  border-color: var(--app-border) !important;
+}
+[data-theme] th {
+  background-color: var(--app-header-bg) !important;
+  color: var(--app-header-text) !important;
+  border-color: var(--app-border) !important;
+}
+[data-theme] td {
+  border-color: var(--app-border) !important;
+}
+[data-theme] .bg-white {
+  background-color: var(--app-surface) !important;
+}
+[data-theme] .bg-gray-50, [data-theme] .bg-gray-100 {
+  background-color: color-mix(in srgb, var(--app-bg) 90%, var(--app-text) 10%) !important;
+}
+[data-theme] .border-gray-100, [data-theme] .border-gray-200, [data-theme] .border-gray-300 {
+  border-color: var(--app-border) !important;
+}
+[data-theme] .text-gray-900 {
+  color: var(--app-text) !important;
+}
+[data-theme] .text-gray-400, [data-theme] .text-gray-500 {
+  color: var(--app-muted) !important;
+}
+
 /* Click text in catalog preview → highlight matching style section */
 [data-style-target] {
   cursor: pointer;

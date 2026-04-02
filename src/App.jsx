@@ -12,8 +12,10 @@ import useCatalogPageStore from './store/useCatalogPageStore';
 import useProfileStore from './store/useProfileStore';
 import useImageStore from './store/useImageStore';
 import useUiPrefsStore from './store/useUiPrefsStore';
+import useAppTheme from './hooks/useAppTheme';
 
 export default function App() {
+  useAppTheme(); // Apply active theme CSS variables
   const [synced, setSynced] = useState(false);
   const [showOnboarding, setShowOnboarding] = useState(
     () => !localStorage.getItem('produlog-onboarding-done')

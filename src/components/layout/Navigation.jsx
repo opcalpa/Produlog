@@ -2,6 +2,8 @@ import { useState, useRef, useEffect } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { supabase } from '../../lib/supabase';
 import useIsMobile from '../../hooks/useIsMobile';
+import useUiPrefsStore from '../../store/useUiPrefsStore';
+import { getAppThemes } from '../../hooks/useAppTheme';
 import { useT, useLang, useSetLang } from '../../i18n/useI18n';
 import { useDemoMode } from '../demo/DemoContext';
 
@@ -16,6 +18,63 @@ function LangToggle() {
     >
       {lang === 'en' ? 'SV' : 'EN'}
     </button>
+  );
+}
+
+function ThemeToggle() {
+  const [open, setOpen] = useState(false);
+  const ref = useRef(null);
+  const currentId = useUiPrefsStore((s) => s.appThemeId);
+  const setPref = useUiPrefsStore((s) => s.setPref);
+  const themes = getAppThemes();
+
+  useEffect(() => {
+    if (!open) return;
+    function close(e) { if (ref.current && !ref.current.contains(e.target)) setOpen(false); }
+    document.addEventListener('mousedown', close);
+    return () => document.removeEventListener('mousedown', close);
+  }, [open]);
+
+  return (
+    <div className="relative" ref={ref}>
+      <button
+        onClick={() => setOpen(!open)}
+        className="text-xs font-medium px-2 py-1 rounded-md text-gray-500 hover:bg-gray-100 transition-colors flex items-center gap-1"
+        title="App theme"
+      >
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+          <circle cx="12" cy="12" r="10" />
+          <path d="M12 2a10 10 0 0 1 0 20" fill="currentColor" opacity="0.15" />
+        </svg>
+      </button>
+      {open && (
+        <div className="absolute right-0 top-full mt-1 bg-white border border-gray-200 rounded-lg shadow-xl py-1 w-48 z-50 max-h-80 overflow-y-auto">
+          <button
+            onClick={() => { setPref('appThemeId', ''); setOpen(false); }}
+            className={`w-full text-left px-3 py-1.5 text-[12px] hover:bg-gray-50 flex items-center gap-2 ${!currentId ? 'font-medium text-gray-900' : 'text-gray-600'}`}
+          >
+            <span className="w-3 h-3 rounded-full border border-gray-300 bg-white shrink-0" />
+            Default
+            {!currentId && <span className="ml-auto text-[10px] text-gray-400">active</span>}
+          </button>
+          <div className="border-t border-gray-100 my-1" />
+          {themes.map((t) => (
+            <button
+              key={t.id}
+              onClick={() => { setPref('appThemeId', t.id); setOpen(false); }}
+              className={`w-full text-left px-3 py-1.5 text-[12px] hover:bg-gray-50 flex items-center gap-2 ${currentId === t.id ? 'font-medium text-gray-900' : 'text-gray-600'}`}
+            >
+              <span
+                className="w-3 h-3 rounded-full shrink-0 border border-gray-200"
+                style={{ backgroundColor: t.styles.bgColor === '#ffffff' ? t.styles.accentColor : t.styles.bgColor }}
+              />
+              {t.name}
+              {currentId === t.id && <span className="ml-auto text-[10px] text-gray-400">active</span>}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
   );
 }
 
@@ -191,6 +250,7 @@ export default function Navigation() {
       <button onClick={() => navigate(p('/images'))} className={linkClass(isImages)}>{t('navImages')}</button>
 
       <div className="ml-auto flex items-center gap-2">
+        <ThemeToggle />
         <LangToggle />
         <button onClick={() => navigate(p('/profile'))} className={linkClass(isProfile)} title={t('navProfile')}>
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">

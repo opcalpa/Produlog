@@ -37,6 +37,9 @@ const useUiPrefsStore = create((set, get) => ({
   catalogProductImageType: stored?.catalogProductImageType !== undefined ? stored.catalogProductImageType : null, // null = auto-detect, [] = user cleared
   catalogCategoryImageType: stored?.catalogCategoryImageType !== undefined ? stored.catalogCategoryImageType : null,
 
+  // App-wide theme skin
+  appThemeId: stored?.appThemeId ?? '', // '' = default (no theme), or template id
+
   // Image library preferences
   imageViewMode: stored?.imageViewMode ?? 'folders', // 'folders' | 'table'
   imageFilter: stored?.imageFilter ?? { search: '', role: '' },

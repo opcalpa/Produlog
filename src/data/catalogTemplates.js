@@ -181,7 +181,7 @@ export const CATALOG_TEMPLATES = [
     description: 'Ocean blue palette, breezy typography, natural light',
     styles: {
       fontFamily: 'Lora',
-      headingFont: 'Playfair Display',
+      headingFont: 'Josefin Sans',
       fontSize: 9,
       headingSize: 13,
       color: '#3d4f5f',
@@ -243,31 +243,7 @@ export const CATALOG_TEMPLATES = [
     },
   },
 
-  // 11. BOTANICAL — Sage green, earthy wellness, organic brands
-  {
-    id: 'botanical',
-    name: 'Botanical',
-    description: 'Sage greens, organic warmth, wellness-inspired clarity',
-    styles: {
-      fontFamily: 'Lora',
-      headingFont: 'Cormorant Garamond',
-      fontSize: 9,
-      headingSize: 15,
-      color: '#4a5548',
-      headingColor: '#2a3a28',
-      bgColor: '#f7f9f5',
-      accentColor: '#7a9a6e',
-      tableBorderColor: '#d4dece',
-      tableHeaderBg: '#f7f9f5',
-      tableHeaderColor: '#7a9a6e',
-      tableStripeBg: '#f0f4ec',
-      spacing: 'relaxed',
-      imageStyle: 'rounded',
-      categoryHeaderStyle: 'banner',
-    },
-  },
-
-  // 12. ROSE GOLD — Blush pink, gold accents, beauty & jewelry
+  // 11. ROSE GOLD — Blush pink, gold accents, beauty & jewelry
   {
     id: 'rose-gold',
     name: 'Rose Gold',
