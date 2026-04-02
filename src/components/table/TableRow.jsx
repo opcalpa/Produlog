@@ -103,7 +103,7 @@ export default function TableRow({ row, headers, skuColumnIndex, compact, column
         return (
           <td
             key={header.id}
-            className={`border border-gray-300 ${compact ? 'px-2 py-0.5 text-xs' : 'px-3 py-1 text-sm'} ${isPinned ? 'z-10' : ''} relative`}
+            className={`border border-gray-300 ${compact ? 'px-2 py-0.5 text-xs' : 'px-3 py-1 text-sm'} ${isPinned ? 'z-10' : ''} relative group/cell`}
             style={{
               ...(hasWidth ? { maxWidth: hasWidth, width: hasWidth } : {}),
               ...(isPinned ? { position: 'sticky', left: 40, backgroundColor: 'white' } : {}),
@@ -135,7 +135,7 @@ export default function TableRow({ row, headers, skuColumnIndex, compact, column
               <>
                 <span className={`block ${hasWidth ? 'truncate' : ''}`}>{row.cells[ci] ?? ''}</span>
                 {/* Hover edit icon */}
-                <span className="absolute top-1 right-1 opacity-0 group-hover/row:opacity-40 hover:!opacity-100 cursor-pointer transition-opacity" onClick={() => setEditing(true)} title={t('editRow')}>
+                <span className="absolute top-1 right-1 opacity-0 group-hover/cell:opacity-40 hover:!opacity-100 cursor-pointer transition-opacity" onClick={() => setEditing(true)} title={t('editRow')}>
                   <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z" /></svg>
                 </span>
               </>
