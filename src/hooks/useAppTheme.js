@@ -2,6 +2,15 @@ import { useEffect, useMemo } from 'react';
 import useUiPrefsStore from '../store/useUiPrefsStore';
 import { CATALOG_TEMPLATES } from '../data/catalogTemplates';
 
+function isLightColor(hex) {
+  const c = (hex || '#fff').replace('#', '');
+  if (c.length < 6) return true;
+  const r = parseInt(c.slice(0, 2), 16);
+  const g = parseInt(c.slice(2, 4), 16);
+  const b = parseInt(c.slice(4, 6), 16);
+  return (r * 299 + g * 587 + b * 114) / 1000 > 128;
+}
+
 /**
  * Maps a catalog template to app-wide CSS variables and applies them to <html>.
  * Returns the active theme object (or null for default).
@@ -35,19 +44,22 @@ export default function useAppTheme() {
 
     const s = theme.styles;
 
-    // Determine if this is a dark theme
-    const isDark = ['#1a1a1a', '#09090b', '#0f1724'].includes(s.bgColor);
+    const isDarkBg = !isLightColor(s.bgColor);
+    const isDarkHeaderBg = !isLightColor(s.tableHeaderBg);
+
+    // Auto-detect header text color: light text only on dark header backgrounds
+    const headerText = isDarkHeaderBg ? s.tableHeaderColor : s.color;
 
     root.setAttribute('data-theme', theme.id);
     root.style.setProperty('--app-bg', s.bgColor);
     root.style.setProperty('--app-text', s.color);
-    root.style.setProperty('--app-muted', isDark ? '#71717a' : '#9ca3af');
+    root.style.setProperty('--app-muted', isDarkBg ? '#71717a' : '#9ca3af');
     root.style.setProperty('--app-heading-font', `'${s.headingFont}', Georgia, serif`);
     root.style.setProperty('--app-body-font', `'${s.fontFamily}', system-ui, sans-serif`);
     root.style.setProperty('--app-border', s.tableBorderColor);
-    root.style.setProperty('--app-surface', isDark ? '#18181b' : '#ffffff');
+    root.style.setProperty('--app-surface', isDarkBg ? '#18181b' : '#ffffff');
     root.style.setProperty('--app-header-bg', s.tableHeaderBg);
-    root.style.setProperty('--app-header-text', s.tableHeaderColor);
+    root.style.setProperty('--app-header-text', headerText);
     root.style.setProperty('--app-accent', s.accentColor);
   }, [theme]);
 

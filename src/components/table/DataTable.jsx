@@ -358,7 +358,7 @@ export default function DataTable({ searchQuery = '', compact, onImportCsv }) {
                   onDragOver={() => handleDragOver(i)}
                   onDrop={() => handleDrop(i)}
                   onDragEnd={handleDragEnd}
-                  pinStyle={isPinned ? { position: 'sticky', left: 0, zIndex: 30, backgroundColor: '#f3f4f6' } : undefined}
+                  pinStyle={isPinned ? { position: 'sticky', left: 0, zIndex: 30, backgroundColor: 'var(--app-header-bg, #f3f4f6)' } : undefined}
                   onDoubleClick={() => setEditingTitle(!editingTitle)}
                 />
               );

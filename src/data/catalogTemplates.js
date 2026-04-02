@@ -436,6 +436,15 @@ export const CATALOG_TEMPLATES = [
   },
 ];
 
+function isLight(hex) {
+  const c = (hex || '#fff').replace('#', '');
+  if (c.length < 6) return true;
+  const r = parseInt(c.slice(0, 2), 16);
+  const g = parseInt(c.slice(2, 4), 16);
+  const b = parseInt(c.slice(4, 6), 16);
+  return (r * 299 + g * 587 + b * 114) / 1000 > 128;
+}
+
 /**
  * Maps a catalog template's styles to the documentStyles keys used by the store.
  */
@@ -445,6 +454,10 @@ export function mapTemplateToDocumentStyles(template) {
   const spacingMap = { compact: 14, normal: 20, relaxed: 28 };
   const pageMargin = spacingMap[s.spacing] ?? 20;
 
+  // Auto-detect text colors based on background luminance
+  const headerTextColor = isLight(s.tableHeaderBg) ? s.color : s.tableHeaderColor;
+  const groupTextColor = isLight(s.accentColor) ? s.headingColor : '#ffffff';
+
   const result = {
     fontFamily: s.fontFamily,
     fontSize: s.fontSize,
@@ -452,11 +465,11 @@ export function mapTemplateToDocumentStyles(template) {
     headerFontSize: s.headingSize,
     headerBold: true,
     headerBg: s.tableHeaderBg,
-    headerColor: s.tableHeaderColor,
+    headerColor: headerTextColor,
     cellColor: s.color,
     borderColor: s.tableBorderColor,
     groupHeaderBg: s.accentColor,
-    groupHeaderColor: s.bgColor === '#ffffff' || s.bgColor === '#fffdf8' || s.bgColor === '#f8fbfd' ? '#ffffff' : s.headingColor,
+    groupHeaderColor: groupTextColor,
     pageMargin,
   };
 
