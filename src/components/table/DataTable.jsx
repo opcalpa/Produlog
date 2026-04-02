@@ -122,6 +122,8 @@ export default function DataTable({ searchQuery = '', compact, onImportCsv }) {
   const [editingTitle, setEditingTitle] = useState(false);
   const addMenuRef = useRef(null);
   const [previewImage, setPreviewImage] = useState(null);
+  const [selectedRows, setSelectedRows] = useState(new Set());
+  const [bulkValues, setBulkValues] = useState({});
   const [columnWidths, setColumnWidths] = useState({});
   const [pinnedColumn, setPinnedColumn] = useState(0); // default: first data column (Name)
   const resizingRef = useRef(null);
@@ -260,12 +262,80 @@ export default function DataTable({ searchQuery = '', compact, onImportCsv }) {
     searchQuery.trim() ||
     Object.values(columnFilters).some((v) => v && v.trim());
 
+  const allVisibleIds = useMemo(() => new Set(filteredAndSortedRows.map((r) => r.id)), [filteredAndSortedRows]);
+  const allSelected = selectedRows.size > 0 && selectedRows.size === allVisibleIds.size;
+  const someSelected = selectedRows.size > 0;
+
+  function toggleSelectAll() {
+    if (allSelected) {
+      setSelectedRows(new Set());
+    } else {
+      setSelectedRows(new Set(allVisibleIds));
+    }
+  }
+
+  function toggleSelectRow(rowId) {
+    setSelectedRows((prev) => {
+      const next = new Set(prev);
+      if (next.has(rowId)) next.delete(rowId); else next.add(rowId);
+      return next;
+    });
+  }
+
+  function applyBulkEdit(colIndex) {
+    const value = bulkValues[colIndex];
+    if (value === undefined || value === '') return;
+    const { updateCell } = useTableStore.getState();
+    for (const rowId of selectedRows) {
+      updateCell(rowId, colIndex, value);
+    }
+    setBulkValues((prev) => { const next = { ...prev }; delete next[colIndex]; return next; });
+  }
+
+  function clearSelection() {
+    setSelectedRows(new Set());
+    setBulkValues({});
+  }
+
   return (
     <div className="overflow-x-auto -mx-3 px-3 md:mx-0 md:px-0">
+      {/* Bulk edit bar */}
+      {someSelected && (
+        <div className="flex items-center gap-3 px-4 py-2 mb-2 bg-gray-900 text-white text-xs">
+          <span className="font-medium">{selectedRows.size} {selectedRows.size === 1 ? 'row' : 'rows'} selected</span>
+          <button onClick={clearSelection} className="text-gray-400 hover:text-white transition-colors">
+            Clear
+          </button>
+          <div className="flex-1" />
+          <button
+            onClick={() => {
+              if (confirm(t('deleteRow'))) {
+                const { removeRow } = useTableStore.getState();
+                for (const id of selectedRows) removeRow(id);
+                clearSelection();
+              }
+            }}
+            className="text-red-400 hover:text-red-300 transition-colors"
+          >
+            Delete selected
+          </button>
+        </div>
+      )}
+
       <table className={`border-collapse border border-gray-300 ${compact ? 'table-fixed' : 'w-full'}`} style={compact ? { width: 'max-content', minWidth: '100%' } : undefined}>
         <thead>
           {/* Header row */}
           <tr>
+            {/* Select all checkbox */}
+            <th className={`border border-gray-300 bg-gray-100 ${compact ? 'px-1 py-1' : 'px-2 py-1.5'} sticky top-0 z-20 text-center`} style={{ width: 36 }}>
+              <input
+                type="checkbox"
+                checked={allSelected}
+                ref={(el) => { if (el) el.indeterminate = someSelected && !allSelected; }}
+                onChange={toggleSelectAll}
+                className="rounded border-gray-300 text-gray-900 focus:ring-gray-400"
+              />
+            </th>
             {headers.map((header, i) => {
               const isPinned = pinnedColumn === i;
               return (
@@ -339,13 +409,45 @@ export default function DataTable({ searchQuery = '', compact, onImportCsv }) {
           </tr>
         </thead>
         <tbody>
+          {/* Bulk edit row — shown when rows are selected */}
+          {someSelected && (
+            <tr className="bg-amber-50">
+              <td className="border border-gray-300 px-2 py-1 text-center">
+                <span className="text-[9px] uppercase tracking-wider text-amber-600 font-semibold">Bulk</span>
+              </td>
+              {headers.map((header, ci) => (
+                <td key={header.id} className="border border-gray-300 px-1 py-1">
+                  {header.type === 'text' && (
+                    <div className="flex gap-1">
+                      <input
+                        type="text"
+                        value={bulkValues[ci] ?? ''}
+                        onChange={(e) => setBulkValues((prev) => ({ ...prev, [ci]: e.target.value }))}
+                        placeholder={`All ${header.name}...`}
+                        className="flex-1 border border-amber-200 rounded px-1.5 py-0.5 text-xs outline-none focus:border-amber-400 min-w-0"
+                      />
+                      {bulkValues[ci] && (
+                        <button
+                          onClick={() => applyBulkEdit(ci)}
+                          className="text-[9px] uppercase tracking-wider px-2 py-0.5 bg-gray-900 text-white rounded hover:bg-gray-800 font-medium shrink-0"
+                        >
+                          Apply
+                        </button>
+                      )}
+                    </div>
+                  )}
+                </td>
+              ))}
+              <td className="border border-gray-300" />
+            </tr>
+          )}
           {filteredAndSortedRows.map((row) => (
-            <TableRow key={row.id} row={row} headers={headers} skuColumnIndex={skuColumnIndex} compact={compact} columnWidths={columnWidths} pinnedColumn={pinnedColumn} onPreviewImage={setPreviewImage} />
+            <TableRow key={row.id} row={row} headers={headers} skuColumnIndex={skuColumnIndex} compact={compact} columnWidths={columnWidths} pinnedColumn={pinnedColumn} onPreviewImage={setPreviewImage} selected={selectedRows.has(row.id)} onToggleSelect={() => toggleSelectRow(row.id)} />
           ))}
           {filteredAndSortedRows.length === 0 && (
             <tr>
               <td
-                colSpan={headers.length + 1}
+                colSpan={headers.length + 2}
                 className="border border-gray-300 px-3 py-4 text-center"
               >
                 {hasActiveFilters ? (
@@ -388,7 +490,7 @@ export default function DataTable({ searchQuery = '', compact, onImportCsv }) {
         <tfoot>
           <tr>
             <td
-              colSpan={headers.length + 1}
+              colSpan={headers.length + 2}
               className="border border-gray-300 bg-gray-50 px-1 py-1"
             >
               <button

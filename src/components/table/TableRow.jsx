@@ -4,7 +4,7 @@ import ImageCell from './ImageCell';
 import ImageLibraryCell from './ImageLibraryCell';
 import { useT } from '../../i18n/useI18n';
 
-export default function TableRow({ row, headers, skuColumnIndex, compact, columnWidths, pinnedColumn, onPreviewImage }) {
+export default function TableRow({ row, headers, skuColumnIndex, compact, columnWidths, pinnedColumn, onPreviewImage, selected, onToggleSelect }) {
   const t = useT();
   const { updateCell, removeRow, duplicateRow } = useTableStore();
   const [editing, setEditing] = useState(false);
@@ -73,9 +73,19 @@ export default function TableRow({ row, headers, skuColumnIndex, compact, column
   return (
     <tr
       ref={rowRef}
-      className="hover:bg-gray-50 group/row"
+      className={`group/row ${selected ? 'bg-amber-50/50' : 'hover:bg-gray-50'}`}
       onContextMenu={handleContextMenu}
     >
+      {/* Select checkbox */}
+      <td className={`border border-gray-300 ${compact ? 'px-1 py-0.5' : 'px-2 py-1'} text-center bg-white`} style={{ width: 36 }}>
+        <input
+          type="checkbox"
+          checked={!!selected}
+          onChange={onToggleSelect}
+          className="rounded border-gray-300 text-gray-900 focus:ring-gray-400"
+        />
+      </td>
+
       {/* Data cells */}
       {headers.map((header, ci) => {
         const hasWidth = columnWidths?.[ci];
