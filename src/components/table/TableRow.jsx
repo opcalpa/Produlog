@@ -76,26 +76,6 @@ export default function TableRow({ row, headers, skuColumnIndex, compact, column
       className="hover:bg-gray-50 group/row"
       onContextMenu={handleContextMenu}
     >
-      {/* Row action column — kebab menu */}
-      <td className={`border border-gray-300 ${compact ? 'px-1 py-0.5' : 'px-1 py-1'} text-center whitespace-nowrap bg-white`}>
-        <div className="relative flex items-center justify-center">
-          <button
-            onClick={() => setContextMenu(contextMenu ? null : (() => {
-              const rect = rowRef.current?.getBoundingClientRect();
-              return rect ? { x: rect.left + 40, y: rect.top + rect.height / 2 } : { x: 100, y: 100 };
-            })())}
-            className="p-1 rounded text-gray-400 hover:text-gray-600 hover:bg-gray-100 transition-colors"
-            title={t('edit')}
-          >
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
-              <circle cx="12" cy="5" r="2" />
-              <circle cx="12" cy="12" r="2" />
-              <circle cx="12" cy="19" r="2" />
-            </svg>
-          </button>
-        </div>
-      </td>
-
       {/* Data cells */}
       {headers.map((header, ci) => {
         const hasWidth = columnWidths?.[ci];
@@ -106,7 +86,7 @@ export default function TableRow({ row, headers, skuColumnIndex, compact, column
             className={`border border-gray-300 ${compact ? 'px-2 py-0.5 text-xs' : 'px-3 py-1 text-sm'} ${isPinned ? 'z-10' : ''} relative group/cell`}
             style={{
               ...(hasWidth ? { maxWidth: hasWidth, width: hasWidth } : {}),
-              ...(isPinned ? { position: 'sticky', left: 40, backgroundColor: 'white' } : {}),
+              ...(isPinned ? { position: 'sticky', left: 0, backgroundColor: 'white' } : {}),
             }}
             onDoubleClick={() => { if (!editing) setEditing(true); }}
           >

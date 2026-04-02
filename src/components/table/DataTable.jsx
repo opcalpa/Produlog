@@ -120,9 +120,7 @@ export default function DataTable({ searchQuery = '', compact, onImportCsv }) {
   }, [headers]);
   const [showAddMenu, setShowAddMenu] = useState(false);
   const [editingTitle, setEditingTitle] = useState(false);
-  const [headerMenuOpen, setHeaderMenuOpen] = useState(false);
   const addMenuRef = useRef(null);
-  const headerMenuRef = useRef(null);
   const [previewImage, setPreviewImage] = useState(null);
   const [columnWidths, setColumnWidths] = useState({});
   const [pinnedColumn, setPinnedColumn] = useState(0); // default: first data column (Name)
@@ -164,18 +162,6 @@ export default function DataTable({ searchQuery = '', compact, onImportCsv }) {
     document.addEventListener('mousedown', handleClick);
     return () => document.removeEventListener('mousedown', handleClick);
   }, [showAddMenu]);
-
-  // Close header menu on outside click
-  useEffect(() => {
-    if (!headerMenuOpen) return;
-    function handleClick(e) {
-      if (headerMenuRef.current && !headerMenuRef.current.contains(e.target)) {
-        setHeaderMenuOpen(false);
-      }
-    }
-    document.addEventListener('mousedown', handleClick);
-    return () => document.removeEventListener('mousedown', handleClick);
-  }, [headerMenuOpen]);
 
   // Find SKU column index for image-library lookups
   const skuColumnIndex = useMemo(() => {
@@ -280,41 +266,6 @@ export default function DataTable({ searchQuery = '', compact, onImportCsv }) {
         <thead>
           {/* Header row */}
           <tr>
-            <th className={`border border-gray-300 bg-gray-100 ${compact ? 'px-1 py-1' : 'px-1 py-1.5'} font-semibold text-gray-700 sticky top-0 z-20`} style={{ width: 40 }} ref={headerMenuRef}>
-              <div className="relative flex items-center justify-center">
-                <button
-                  onClick={() => setHeaderMenuOpen(!headerMenuOpen)}
-                  className={`p-1 rounded transition-colors ${editingTitle ? 'text-gray-900 bg-gray-50' : 'text-gray-400 hover:text-gray-600 hover:bg-gray-200'}`}
-                  title={t('editHeaders')}
-                >
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
-                    <circle cx="12" cy="5" r="2" />
-                    <circle cx="12" cy="12" r="2" />
-                    <circle cx="12" cy="19" r="2" />
-                  </svg>
-                </button>
-                {headerMenuOpen && (
-                  <div className="absolute left-full top-1/2 -translate-y-1/2 ml-1 bg-white border border-gray-200 rounded-lg shadow-lg py-1 w-48 z-50 text-[13px]">
-                    <button
-                      onClick={() => { setEditingTitle(!editingTitle); setHeaderMenuOpen(false); }}
-                      className="w-full text-left px-3 py-1.5 hover:bg-gray-50 flex items-center gap-2 text-gray-700"
-                    >
-                      {editingTitle ? (
-                        <>
-                          <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor" className="text-green-600"><path d="M13.854 3.646a.5.5 0 0 1 0 .708l-7 7a.5.5 0 0 1-.708 0l-3.5-3.5a.5.5 0 1 1 .708-.708L6.5 10.293l6.646-6.647a.5.5 0 0 1 .708 0z"/></svg>
-                          {t('doneEditingHeaders')}
-                        </>
-                      ) : (
-                        <>
-                          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5"><path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z" /></svg>
-                          {t('editHeaders')}
-                        </>
-                      )}
-                    </button>
-                  </div>
-                )}
-              </div>
-            </th>
             {headers.map((header, i) => {
               const isPinned = pinnedColumn === i;
               return (
@@ -337,7 +288,8 @@ export default function DataTable({ searchQuery = '', compact, onImportCsv }) {
                   onDragOver={() => handleDragOver(i)}
                   onDrop={() => handleDrop(i)}
                   onDragEnd={handleDragEnd}
-                  pinStyle={isPinned ? { position: 'sticky', left: 40, zIndex: 30, backgroundColor: '#f3f4f6' } : undefined}
+                  pinStyle={isPinned ? { position: 'sticky', left: 0, zIndex: 30, backgroundColor: '#f3f4f6' } : undefined}
+                  onDoubleClick={() => setEditingTitle(!editingTitle)}
                 />
               );
             })}
@@ -393,7 +345,7 @@ export default function DataTable({ searchQuery = '', compact, onImportCsv }) {
           {filteredAndSortedRows.length === 0 && (
             <tr>
               <td
-                colSpan={headers.length + 2}
+                colSpan={headers.length + 1}
                 className="border border-gray-300 px-3 py-4 text-center"
               >
                 {hasActiveFilters ? (
@@ -436,7 +388,7 @@ export default function DataTable({ searchQuery = '', compact, onImportCsv }) {
         <tfoot>
           <tr>
             <td
-              colSpan={headers.length + 2}
+              colSpan={headers.length + 1}
               className="border border-gray-300 bg-gray-50 px-1 py-1"
             >
               <button

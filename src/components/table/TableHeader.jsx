@@ -21,6 +21,7 @@ export default function TableHeader({
   onDrop,
   onDragEnd,
   pinStyle,
+  onDoubleClick,
 }) {
   const t = useT();
   const { updateHeader, updateHeaderType, removeColumn } = useTableStore();
@@ -69,6 +70,7 @@ export default function TableHeader({
         onDrop?.();
       }}
       onDragEnd={onDragEnd}
+      onDoubleClick={onDoubleClick}
       className={`group border border-gray-300 bg-gray-100 ${compact ? 'px-2 py-1 text-xs' : 'px-2 py-1.5 text-sm'} text-left font-semibold text-gray-700 whitespace-nowrap sticky top-0 z-20 relative ${
         isPinned ? 'z-30' : ''
       } ${!editingTitle ? 'cursor-grab active:cursor-grabbing' : ''} ${isDragOver ? 'border-l-2 border-l-gray-900' : ''}`}
