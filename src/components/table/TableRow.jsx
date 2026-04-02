@@ -77,7 +77,7 @@ export default function TableRow({ row, headers, skuColumnIndex, compact, column
       onContextMenu={handleContextMenu}
     >
       {/* Select checkbox */}
-      <td className={`border border-gray-300 ${compact ? 'px-1 py-0.5' : 'px-2 py-1'} text-center bg-white`} style={{ width: 36 }}>
+      <td className={`border border-gray-300 ${compact ? 'px-1 py-0.5' : 'px-2 py-1'} text-center`} style={{ width: 36, backgroundColor: 'var(--app-surface, white)' }}>
         <input
           type="checkbox"
           checked={!!selected}

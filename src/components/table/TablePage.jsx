@@ -377,7 +377,15 @@ export default function TablePage() {
       {/* Categories-only header */}
       {!showProducts && showCategories && (
         <div className="sticky top-0 z-30 bg-gray-50 px-6 pt-6 pb-3 border-b border-gray-200">
-          <h1 className="text-xl font-bold text-gray-800">{t('categoryTable')}</h1>
+          <h1 className="text-base sm:text-xl font-bold text-gray-800 flex items-center gap-2">
+            {t('categoryTable')}
+            <span className="relative group/info">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="text-gray-400 cursor-help" strokeLinecap="round"><circle cx="12" cy="12" r="10" /><line x1="12" y1="16" x2="12" y2="12" /><line x1="12" y1="8" x2="12.01" y2="8" /></svg>
+              <span className="absolute left-full top-1/2 -translate-y-1/2 ml-2 px-3 py-1.5 bg-gray-900 text-white text-[11px] rounded-lg opacity-0 pointer-events-none group-hover/info:opacity-100 transition-opacity z-50 max-w-[240px] whitespace-normal leading-relaxed">
+                {t('categoryTableInfo')}
+              </span>
+            </span>
+          </h1>
         </div>
       )}
 

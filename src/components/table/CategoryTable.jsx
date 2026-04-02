@@ -110,7 +110,17 @@ export default function CategoryTable({ hideTitle = false }) {
 
   return (
     <div id="category-images" className="mt-8 scroll-mt-4">
-      {!hideTitle && <h2 className="text-lg font-bold text-gray-800 mb-3">Category Table</h2>}
+      {!hideTitle && (
+        <h2 className="text-lg font-bold text-gray-800 mb-3 flex items-center gap-2">
+          {t('categoryTable')}
+          <span className="relative group/info">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="text-gray-400 cursor-help" strokeLinecap="round"><circle cx="12" cy="12" r="10" /><line x1="12" y1="16" x2="12" y2="12" /><line x1="12" y1="8" x2="12.01" y2="8" /></svg>
+            <span className="absolute left-full top-1/2 -translate-y-1/2 ml-2 px-3 py-1.5 bg-gray-900 text-white text-[11px] rounded-lg opacity-0 pointer-events-none group-hover/info:opacity-100 transition-opacity z-50 max-w-[240px] whitespace-normal leading-relaxed">
+              {t('categoryTableInfo')}
+            </span>
+          </span>
+        </h2>
+      )}
       <div className="overflow-x-auto">
         <table className="border-collapse border border-gray-300 w-full text-sm">
           <thead>

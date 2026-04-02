@@ -32,12 +32,13 @@ export const translations = {
     navImages: 'Images',
     navProfile: 'Profile',
     navAllTables: 'All Tables',
-    navProductTable: 'Product Table',
-    navCategoryTable: 'Category Table',
+    navProductTable: 'Products',
+    navCategoryTable: 'Categories',
 
     // Tables
-    productTable: 'Product Table',
-    categoryTable: 'Category Table',
+    productTable: 'Products',
+    categoryTable: 'Categories',
+    categoryTableInfo: 'Categories are created automatically from your product table columns marked as category.',
     addRow: 'Add row',
     addColumn: 'Add column',
     textColumn: 'Text column',
@@ -376,12 +377,13 @@ export const translations = {
     navImages: 'Bilder',
     navProfile: 'Profil',
     navAllTables: 'Alla tabeller',
-    navProductTable: 'Produkttabell',
+    navProductTable: 'Produkter',
     navCategoryTable: 'Kategorier',
 
     // Tables
-    productTable: 'Produkttabell',
+    productTable: 'Produkter',
     categoryTable: 'Kategorier',
+    categoryTableInfo: 'Kategorier skapas automatiskt från produkttabellens kolumner markerade som kategori.',
     addRow: 'Lägg till rad',
     addColumn: 'Lägg till kolumn',
     textColumn: 'Textkolumn',

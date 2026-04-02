@@ -57,7 +57,7 @@ export default function useAppTheme() {
     root.style.setProperty('--app-heading-font', `'${s.headingFont}', Georgia, serif`);
     root.style.setProperty('--app-body-font', `'${s.fontFamily}', system-ui, sans-serif`);
     root.style.setProperty('--app-border', s.tableBorderColor);
-    root.style.setProperty('--app-surface', isDarkBg ? '#18181b' : '#ffffff');
+    root.style.setProperty('--app-surface', isDarkBg ? '#18181b' : s.bgColor);
     root.style.setProperty('--app-header-bg', s.tableHeaderBg);
     root.style.setProperty('--app-header-text', headerText);
     root.style.setProperty('--app-accent', s.accentColor);
