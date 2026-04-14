@@ -1,10 +1,10 @@
 import { useState, useRef } from 'react';
-import useImageStore, { FOLDER_TYPES } from '../../store/useImageStore';
+import useImageStore from '../../store/useImageStore';
 import useTableStore from '../../store/useTableStore';
 import { analyzeImage, extractProductData } from '../../utils/imageAnalyzer';
 import RoleSelect from './RoleSelect';
 import { hasAiKey } from '../../utils/aiImageAnalyzer';
-import TagBadge, { SkuBadge, CategoryBadge, RoleBadge } from './TagBadge';
+import { SkuBadge, CategoryBadge, RoleBadge } from './TagBadge';
 import FolderContextMenu from './FolderContextMenu';
 import ImageContextMenu from './ImageContextMenu';
 import TypeAssignmentWizard from './TypeAssignmentWizard';
@@ -38,12 +38,9 @@ function FolderCard({ folder, onClick, onContextMenu }) {
         {taggedCount > 0 && (
           <span className="text-2xs text-gray-700 font-medium">{t('products', taggedCount)}</span>
         )}
-        {folder.types?.length > 0 && (
+        {folder.defaults?.roles?.length > 0 && (
           <div className="flex flex-wrap gap-0.5 justify-center">
-            {folder.types.map((t) => {
-              const ft = FOLDER_TYPES[t];
-              return ft ? <span key={t} className={`text-2xs px-1 py-px rounded font-medium ${ft.color}`}>{ft.label}</span> : null;
-            })}
+            {folder.defaults.roles.map((r) => <RoleBadge key={r} role={r} size="xs" />)}
           </div>
         )}
       </div>
@@ -63,7 +60,7 @@ function countProductTagged(folder) {
   const skus = new Set();
   function collect(f) {
     for (const img of f.images) {
-      if (img.tags?.productSku) skus.add(img.tags.productSku);
+      for (const sku of img.tags?.skus || []) skus.add(sku);
     }
     for (const child of f.children) collect(child);
   }
@@ -171,10 +168,29 @@ function ImageCard({ image, folderId, onPreview, onRemove, onContextMenu, isSele
           </button>
         </div>
         <div className="flex flex-wrap gap-1">
-          {tags.imageRole && <RoleBadge role={tags.imageRole} size="xs" />}
-          {!tags.imageRole && <TagBadge type={tags.type || 'uncategorized'} size="xs" />}
-          {tags.productSku && <SkuBadge sku={tags.productSku} size="xs" />}
-          {tags.productCategory && !tags.productSku && <CategoryBadge category={tags.productCategory} size="xs" />}
+          {[
+            (tags.roles?.[0])
+              ? <RoleBadge key="role" role={tags.roles[0]} size="xs" />
+              : null,
+            (tags.skus?.[0])
+              ? <SkuBadge key="sku" sku={tags.skus[0]} size="xs" />
+              : (tags.categories?.[0])
+                ? <CategoryBadge key="sku" category={tags.categories[0]} size="xs" />
+                : null,
+          ].filter(Boolean).map((el) => (
+            <button
+              key={el.key}
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                onContextMenu?.(image, { x: e.clientX, y: e.clientY });
+              }}
+              className="cursor-pointer hover:opacity-80 transition-opacity"
+              title={t('clickToEdit') || 'Klicka för att redigera'}
+            >
+              {el}
+            </button>
+          ))}
         </div>
       </div>
     </div>
@@ -250,11 +266,11 @@ export default function FolderView({ currentFolderId, onNavigate, onPreview, ima
     if (imageFilter?.search) {
       const q = imageFilter.search.toLowerCase();
       const nameMatch = img.name.toLowerCase().includes(q);
-      const skuMatch = img.tags?.productSku?.toLowerCase().includes(q);
+      const skuMatch = (img.tags?.skus || []).some((s) => String(s).toLowerCase().includes(q));
       if (!nameMatch && !skuMatch) return false;
     }
     if (imageFilter?.role) {
-      if (img.tags?.imageRole !== imageFilter.role) return false;
+      if (!(img.tags?.roles || []).includes(imageFilter.role)) return false;
     }
     return true;
   });
@@ -298,7 +314,7 @@ export default function FolderView({ currentFolderId, onNavigate, onPreview, ima
       const reader = new FileReader();
       reader.onload = (e) => {
         const tags = autoTag(file.name, folderId);
-        if (tags.type !== 'uncategorized' || tags.productSku || tags.productCategory) {
+        if ((tags.roles?.length || 0) > 0 || (tags.skus?.length || 0) > 0 || (tags.categories?.length || 0) > 0) {
           tagged++;
         }
         addImage(folderId, {
@@ -346,10 +362,9 @@ export default function FolderView({ currentFolderId, onNavigate, onPreview, ima
         if (img.imageId) {
           existingIds.add(img.imageId);
           updateImageTags(img.imageId, {
-            imageRole: img.tags?.imageRole || null,
-            productSku: img.tags?.productSku || null,
-            productName: img.tags?.productName || null,
-            productCategory: img.tags?.productCategory || null,
+            roles: img.tags?.roles || [],
+            skus: img.tags?.skus || [],
+            categories: img.tags?.categories || [],
           });
         }
       }
@@ -468,7 +483,7 @@ export default function FolderView({ currentFolderId, onNavigate, onPreview, ima
           total: (prev?.total || 0) + files.length,
           done: (prev?.done || 0) + files.length,
           tagged: (prev?.tagged || 0) + imagesData.filter((d) =>
-            d.tags.type !== 'uncategorized' || d.tags.productSku || d.tags.productCategory
+            (d.tags?.roles?.length || 0) > 0 || (d.tags?.skus?.length || 0) > 0 || (d.tags?.categories?.length || 0) > 0
           ).length,
         }));
       }
@@ -547,7 +562,7 @@ export default function FolderView({ currentFolderId, onNavigate, onPreview, ima
   function handleBulkAssignRole() {
     if (!bulkRole || selectedImages.size === 0) return;
     for (const imageId of selectedImages) {
-      updateImageTags(imageId, { imageRole: bulkRole });
+      updateImageTags(imageId, { roles: [bulkRole] });
     }
     setSelectedImages(new Set());
     setSelectMode(false);
@@ -616,17 +631,6 @@ export default function FolderView({ currentFolderId, onNavigate, onPreview, ima
       {/* Actions when inside a folder */}
       {currentFolderId && (
         <div className="flex items-center gap-2 mb-4">
-          <button
-            onClick={handleAddSubfolder}
-            className="px-3 py-1.5 text-sm border border-gray-300 rounded-md hover:bg-gray-50 flex items-center gap-1.5"
-          >
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z" />
-              <line x1="12" y1="11" x2="12" y2="17" />
-              <line x1="9" y1="14" x2="15" y2="14" />
-            </svg>
-            {t('subfolder')}
-          </button>
           <button
             onClick={() => fileInputRef.current?.click()}
             className="px-3 py-1.5 text-sm bg-gray-900 text-white rounded-md hover:bg-gray-800 flex items-center gap-1.5"

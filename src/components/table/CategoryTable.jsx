@@ -1,21 +1,32 @@
 import { useMemo, useRef, useState, useEffect } from 'react';
 import useTableStore from '../../store/useTableStore';
-import useImageStore, { FOLDER_TYPES } from '../../store/useImageStore';
+import useImageStore from '../../store/useImageStore';
 import ImageLibraryCell from './ImageLibraryCell';
 import ImagePreviewModal from '../images/ImagePreviewModal';
 import StockImagePicker from '../catalog/StockImagePicker';
+import { useT } from '../../i18n/useI18n';
 
-function collectFoldersByType(folders, filterType) {
+function collectAllFolders(folders) {
   let result = [];
   for (const f of folders) {
-    const types = f.types || [];
-    if (!filterType || types.includes(filterType)) result.push(f);
-    if (f.children.length > 0) result = result.concat(collectFoldersByType(f.children, filterType));
+    result.push(f);
+    if (f.children.length > 0) result = result.concat(collectAllFolders(f.children));
   }
   return result;
 }
 
+function folderHasCategoryImages(folder) {
+  for (const img of folder.images || []) {
+    if ((img.tags?.categories?.length || 0) > 0) return true;
+  }
+  for (const child of folder.children || []) {
+    if (folderHasCategoryImages(child)) return true;
+  }
+  return false;
+}
+
 export default function CategoryTable({ hideTitle = false }) {
+  const t = useT();
   const { headers, rows, categoryImages, updateCategoryImage, categoryDescriptions, updateCategoryDescription } =
     useTableStore();
   const folders = useImageStore((s) => s.folders);
@@ -177,8 +188,8 @@ export default function CategoryTable({ hideTitle = false }) {
                       Textkolumn
                     </button>
                     {folders.length > 0 && (() => {
-                      const catFolders = collectFoldersByType(folders, 'category');
-                      const allFolders = collectFoldersByType(folders, null);
+                      const allFolders = collectAllFolders(folders);
+                      const catFolders = allFolders.filter(folderHasCategoryImages);
                       const otherFolders = allFolders.filter((f) => !catFolders.some((c) => c.id === f.id));
                       return (
                         <>

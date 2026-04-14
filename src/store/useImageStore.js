@@ -5,51 +5,137 @@ import { IMAGE_ROLES, LEGACY_TYPE_TO_ROLE } from '../utils/imageAnalyzer';
 export { IMAGE_ROLES };
 
 const STORAGE_KEY = 'produlog-images';
+const SCHEMA_VERSION = 2;
 
-// 4 core image purposes — determines where images appear in the app
-export const FOLDER_TYPES = {
-  product: { label: 'Product Images', color: 'bg-blue-100 text-blue-700', description: 'Matched to products via SKU or name. Shown in product table columns and catalog.' },
-  category: { label: 'Category Images', color: 'bg-amber-100 text-amber-700', description: 'Matched to categories. Shown in category table and catalog group headers.' },
-  catalog: { label: 'Catalog Assets', color: 'bg-pink-100 text-pink-700', description: 'Backgrounds, banners, logos and decorative elements for the catalog.' },
-  general: { label: 'General', color: 'bg-gray-100 text-gray-600', description: 'Uncategorized images. Not automatically linked to tables or catalog.' },
-};
+let customRoleCounter = Date.now();
+function genCustomRoleId() {
+  return `custom_${customRoleCounter++}`;
+}
 
-// Legacy type mapping — maps old types to new 4-type system
-const LEGACY_TYPE_MAP = {
-  lifestyle: 'general',
-  campaign: 'general',
-  brand: 'catalog',
-  inspiration: 'general',
-};
+// ─── Schema helpers ─────────────────────────────────────────────────
+// Canonical image.tags shape (v2):
+//   { roles: string[], skus: string[], categories: string[], tags: string[], autoTagged: boolean }
+// Canonical folder shape (v2):
+//   { id, name, children, images, defaults: { roles[], skus[], categories[], tags[] } }
 
+export function emptyTags() {
+  return { roles: [], skus: [], categories: [], tags: [], autoTagged: false };
+}
+
+export function emptyDefaults() {
+  return { roles: [], skus: [], categories: [], tags: [] };
+}
+
+// Primary-value accessors for single-value UI consumers
+export function primaryRole(img) { return img?.tags?.roles?.[0] || null; }
+export function primarySku(img) { return img?.tags?.skus?.[0] || null; }
+export function primaryCategory(img) { return img?.tags?.categories?.[0] || null; }
+
+// ─── Migration v1 → v2 ──────────────────────────────────────────────
+// Legacy folder.types → drop (organization ≠ linking)
+// image.tags.type → drop (legacy, mapped to imageRole before v2)
+// image.tags.imageRole → roles[]
+// image.tags.productSku → skus[]
+// image.tags.productCategory → categories[]
+// image.tags.productName → drop (derive from SKU)
+
+function migrateImageTags(oldTags) {
+  if (!oldTags) return emptyTags();
+
+  // Already v2
+  if (Array.isArray(oldTags.roles)) {
+    return {
+      roles: oldTags.roles || [],
+      skus: oldTags.skus || [],
+      categories: oldTags.categories || [],
+      tags: oldTags.tags || [],
+      autoTagged: !!oldTags.autoTagged,
+    };
+  }
+
+  // v1 → v2
+  let role = oldTags.imageRole;
+  if (!role && oldTags.type && LEGACY_TYPE_TO_ROLE[oldTags.type]) {
+    role = LEGACY_TYPE_TO_ROLE[oldTags.type];
+  }
+
+  return {
+    roles: role ? [role] : [],
+    skus: oldTags.productSku ? [String(oldTags.productSku)] : [],
+    categories: oldTags.productCategory ? [String(oldTags.productCategory)] : [],
+    tags: [],
+    autoTagged: !!oldTags.autoTagged,
+  };
+}
+
+function migrateFolder(folder) {
+  const migratedImages = (folder.images || []).map((img) => ({
+    ...img,
+    tags: migrateImageTags(img.tags),
+  }));
+
+  // Preserve existing v2 defaults if present, else start empty
+  const defaults = folder.defaults && Array.isArray(folder.defaults.roles)
+    ? folder.defaults
+    : {
+        // Migrate defaultImageRole (v1) into defaults.roles (v2)
+        roles: folder.defaultImageRole ? [folder.defaultImageRole] : [],
+        skus: [],
+        categories: [],
+        tags: [],
+      };
+
+  return {
+    id: folder.id,
+    name: folder.name,
+    defaults,
+    children: (folder.children || []).map(migrateFolder),
+    images: migratedImages,
+  };
+}
+
+function migrateStoreState(state) {
+  if (!state) return state;
+  const needsMigration = state.schemaVersion !== SCHEMA_VERSION;
+  return {
+    schemaVersion: SCHEMA_VERSION,
+    folders: needsMigration ? (state.folders || []).map(migrateFolder) : state.folders,
+    customRoles: Array.isArray(state.customRoles) ? state.customRoles : [],
+  };
+}
+
+// ─── Default folder tree ────────────────────────────────────────────
 const defaultFolders = [
   {
     id: '_templates',
     name: 'Templates (example folders)',
-    types: [],
+    defaults: emptyDefaults(),
     children: [
       {
-        id: 'produktbilder', name: 'Product Images', types: ['product'],
+        id: 'produktbilder', name: 'Product Images',
+        defaults: { roles: ['main'], skus: [], categories: [], tags: [] },
         children: [
-          { id: 'webshop', name: 'Webshop', types: ['product'], children: [], images: [] },
-          { id: 'detaljbilder', name: 'Detail Shots', types: ['product'], children: [], images: [] },
+          { id: 'webshop', name: 'Webshop', defaults: { roles: ['main'], skus: [], categories: [], tags: [] }, children: [], images: [] },
+          { id: 'detaljbilder', name: 'Detail Shots', defaults: { roles: ['detail'], skus: [], categories: [], tags: [] }, children: [], images: [] },
         ],
         images: [],
       },
       {
-        id: 'kategoribilder', name: 'Category Images', types: ['category'],
+        id: 'kategoribilder', name: 'Category Images',
+        defaults: emptyDefaults(),
         children: [],
         images: [],
       },
       {
-        id: 'katalogmaterial', name: 'Catalog Assets', types: ['catalog'],
+        id: 'katalogmaterial', name: 'Catalog Assets',
+        defaults: emptyDefaults(),
         children: [
-          { id: 'bakgrunder', name: 'Backgrounds', types: ['catalog'], children: [], images: [] },
-          { id: 'logos', name: 'Logos & Brand', types: ['catalog'], children: [], images: [] },
+          { id: 'bakgrunder', name: 'Backgrounds', defaults: { roles: ['banner'], skus: [], categories: [], tags: [] }, children: [], images: [] },
+          { id: 'logos', name: 'Logos & Brand', defaults: { roles: ['logo'], skus: [], categories: [], tags: [] }, children: [], images: [] },
         ],
         images: [],
       },
-      { id: 'general', name: 'General', types: ['general'], children: [], images: [] },
+      { id: 'general', name: 'General', defaults: emptyDefaults(), children: [], images: [] },
     ],
     images: [],
   },
@@ -60,42 +146,13 @@ function genId() {
   return String(nextId++);
 }
 
-// Normalize legacy types in folder tree and migrate imageRole
-function normalizeFolderTypes(folders) {
-  return folders.map((f) => ({
-    ...f,
-    types: (f.types || []).map((t) => LEGACY_TYPE_MAP[t] || t).filter((t) => FOLDER_TYPES[t]),
-    images: (f.images || []).map((img) => {
-      if (img.tags && !img.tags.imageRole && img.tags.type) {
-        const migratedRole = LEGACY_TYPE_TO_ROLE[img.tags.type];
-        if (migratedRole) {
-          return { ...img, tags: { ...img.tags, imageRole: migratedRole } };
-        }
-      }
-      return img;
-    }),
-    children: normalizeFolderTypes(f.children || []),
-  }));
-}
-
-// Get effective type for an image (own type or inherited from folder)
-export function getEffectiveImageType(image, folderTypes) {
-  const ownType = image?.tags?.type;
-  if (ownType && ownType !== 'uncategorized' && FOLDER_TYPES[ownType]) return ownType;
-  // Legacy mapping
-  if (ownType && LEGACY_TYPE_MAP[ownType]) return LEGACY_TYPE_MAP[ownType];
-  // Inherit from folder
-  if (folderTypes?.length > 0) return folderTypes[0];
-  return 'general';
-}
-
 function loadFromStorage() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (raw) {
       const parsed = JSON.parse(raw);
       if (parsed.folders) {
-        return { folders: normalizeFolderTypes(parsed.folders) };
+        return migrateStoreState(parsed);
       }
     }
   } catch {
@@ -105,12 +162,13 @@ function loadFromStorage() {
 }
 
 function persist(get) {
-  const { folders } = get();
-  const data = { folders };
+  const { folders, customRoles } = get();
+  const data = { schemaVersion: SCHEMA_VERSION, folders, customRoles };
   localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
   saveStore(STORAGE_KEY, data);
 }
 
+// ─── Tree utilities ─────────────────────────────────────────────────
 function updateFolderById(folders, id, updater) {
   return folders.map((f) => {
     if (f.id === id) return updater(f);
@@ -171,6 +229,14 @@ function collectAllImages(folders, parentPath = '') {
   return result;
 }
 
+function collectImagesInFolder(folder) {
+  let result = folder.images.map((img) => ({ ...img }));
+  for (const child of folder.children) {
+    result = result.concat(collectImagesInFolder(child));
+  }
+  return result;
+}
+
 function getFolderPath(folders, folderId, path = '') {
   for (const f of folders) {
     const currentPath = path ? `${path}/${f.name}` : f.name;
@@ -183,13 +249,87 @@ function getFolderPath(folders, folderId, path = '') {
   return null;
 }
 
+// Merge arrays: union unique, preserving first-seen order
+function unionArray(a, b) {
+  const seen = new Set();
+  const out = [];
+  for (const x of [...(a || []), ...(b || [])]) {
+    if (x == null || x === '') continue;
+    const key = String(x);
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push(key);
+  }
+  return out;
+}
+
 const stored = loadFromStorage();
 
 const useImageStore = create((set, get) => ({
+  schemaVersion: SCHEMA_VERSION,
   folders: stored?.folders ?? defaultFolders,
+  customRoles: stored?.customRoles ?? [],
+
+  // ─── Custom roles ─────────────────────────────────────────────────
+  addCustomRole({ label, color, description }) {
+    const trimmed = (label || '').trim();
+    if (!trimmed) return null;
+    const existing = get().customRoles.find((r) => r.label.toLowerCase() === trimmed.toLowerCase());
+    if (existing) return existing.id;
+    const id = genCustomRoleId();
+    const role = { id, label: trimmed, color: color || 'bg-slate-100 text-slate-700', description: description || '' };
+    set({ customRoles: [...get().customRoles, role] });
+    persist(get);
+    return id;
+  },
+
+  updateCustomRole(id, patch) {
+    set({
+      customRoles: get().customRoles.map((r) => (r.id === id ? { ...r, ...patch } : r)),
+    });
+    persist(get);
+  },
+
+  removeCustomRole(id) {
+    // Cascade: strip the role from every image AND folder defaults
+    const folders = get().folders;
+    function strip(f) {
+      const defaults = f.defaults || emptyDefaults();
+      return {
+        ...f,
+        defaults: {
+          ...defaults,
+          roles: (defaults.roles || []).filter((r) => r !== id),
+        },
+        images: f.images.map((img) => {
+          const roles = img.tags?.roles || [];
+          if (!roles.includes(id)) return img;
+          return { ...img, tags: { ...img.tags, roles: roles.filter((r) => r !== id) } };
+        }),
+        children: f.children.map(strip),
+      };
+    }
+    set({
+      customRoles: get().customRoles.filter((r) => r.id !== id),
+      folders: folders.map(strip),
+    });
+    persist(get);
+  },
+
+  countRoleUsage(roleKey) {
+    let count = 0;
+    function walk(f) {
+      for (const img of f.images) {
+        if ((img.tags?.roles || []).includes(roleKey)) count += 1;
+      }
+      for (const c of f.children) walk(c);
+    }
+    for (const f of get().folders) walk(f);
+    return count;
+  },
 
   addFolder(parentId, name) {
-    const newFolder = { id: genId(), name, types: [], children: [], images: [] };
+    const newFolder = { id: genId(), name, defaults: emptyDefaults(), children: [], images: [] };
     if (!parentId) {
       set({ folders: [...get().folders, newFolder] });
     } else {
@@ -210,16 +350,13 @@ const useImageStore = create((set, get) => ({
     persist(get);
   },
 
-  updateFolderTypes(folderId, types) {
+  // Update folder defaults (roles/skus/categories/tags). Partial merge.
+  updateFolderDefaults(folderId, partial) {
     set({
-      folders: updateFolderById(get().folders, folderId, (f) => ({ ...f, types })),
-    });
-    persist(get);
-  },
-
-  updateFolderDefaultRole(folderId, defaultImageRole) {
-    set({
-      folders: updateFolderById(get().folders, folderId, (f) => ({ ...f, defaultImageRole })),
+      folders: updateFolderById(get().folders, folderId, (f) => ({
+        ...f,
+        defaults: { ...emptyDefaults(), ...f.defaults, ...partial },
+      })),
     });
     persist(get);
   },
@@ -229,20 +366,25 @@ const useImageStore = create((set, get) => ({
     persist(get);
   },
 
-  // imageData: { name, src, tags: { type, imageRole, productSku, productName, productCategory, autoTagged } }
+  // imageData: { name, src, tags?: v2 tags }
   addImage(folderId, imageData) {
     const folder = findFolder(get().folders, folderId);
-    const defaultRole = folder?.defaultImageRole || null;
+    const defaults = folder?.defaults || emptyDefaults();
+    const incomingTags = imageData.tags || {};
     const image = {
       id: genId(),
       createdAt: Date.now(),
-      tags: { type: 'uncategorized', imageRole: null, autoTagged: false },
       ...imageData,
+      tags: {
+        ...emptyTags(),
+        // Inherit folder defaults on empty fields
+        roles: incomingTags.roles?.length ? incomingTags.roles : [...defaults.roles],
+        skus: incomingTags.skus?.length ? incomingTags.skus : [...defaults.skus],
+        categories: incomingTags.categories?.length ? incomingTags.categories : [...defaults.categories],
+        tags: incomingTags.tags?.length ? incomingTags.tags : [...defaults.tags],
+        autoTagged: !!incomingTags.autoTagged,
+      },
     };
-    // Apply folder default role if image has no role
-    if (!image.tags.imageRole && defaultRole) {
-      image.tags = { ...image.tags, imageRole: defaultRole };
-    }
     set({
       folders: updateFolderById(get().folders, folderId, (f) => ({
         ...f,
@@ -252,16 +394,25 @@ const useImageStore = create((set, get) => ({
     persist(get);
   },
 
-  // Add multiple images at once (for bulk import)
   addImages(folderId, imagesData) {
     const folder = findFolder(get().folders, folderId);
-    const defaultRole = folder?.defaultImageRole || null;
-    const images = imagesData.map((data) => ({
-      id: genId(),
-      createdAt: Date.now(),
-      tags: { type: 'uncategorized', imageRole: defaultRole, autoTagged: false },
-      ...data,
-    }));
+    const defaults = folder?.defaults || emptyDefaults();
+    const images = imagesData.map((data) => {
+      const incomingTags = data.tags || {};
+      return {
+        id: genId(),
+        createdAt: Date.now(),
+        ...data,
+        tags: {
+          ...emptyTags(),
+          roles: incomingTags.roles?.length ? incomingTags.roles : [...defaults.roles],
+          skus: incomingTags.skus?.length ? incomingTags.skus : [...defaults.skus],
+          categories: incomingTags.categories?.length ? incomingTags.categories : [...defaults.categories],
+          tags: incomingTags.tags?.length ? incomingTags.tags : [...defaults.tags],
+          autoTagged: !!incomingTags.autoTagged,
+        },
+      };
+    });
     set({
       folders: updateFolderById(get().folders, folderId, (f) => ({
         ...f,
@@ -288,15 +439,70 @@ const useImageStore = create((set, get) => ({
     persist(get);
   },
 
-  // Update tags on a specific image (works across all folders)
-  updateImageTags(imageId, tags) {
+  // Partial tag update. partial = { roles?, skus?, categories?, tags? } arrays replace entirely.
+  updateImageTags(imageId, partial) {
     set({
       folders: updateImageInAll(get().folders, imageId, (img) => ({
         ...img,
-        tags: { ...img.tags, ...tags, autoTagged: false },
+        tags: {
+          ...emptyTags(),
+          ...img.tags,
+          ...partial,
+          autoTagged: false,
+        },
       })),
     });
     persist(get);
+  },
+
+  // Bulk apply folder defaults to all contained images.
+  // mode: 'fill' (only empty fields) | 'overwrite' (replace matching fields)
+  applyFolderDefaults(folderId, mode = 'fill') {
+    const folders = get().folders;
+    const folder = findFolder(folders, folderId);
+    if (!folder) return 0;
+    const defaults = folder.defaults || emptyDefaults();
+    let count = 0;
+
+    function apply(f) {
+      return {
+        ...f,
+        images: f.images.map((img) => {
+          count += 1;
+          const t = img.tags || emptyTags();
+          if (mode === 'overwrite') {
+            return {
+              ...img,
+              tags: {
+                ...t,
+                roles: defaults.roles.length ? [...defaults.roles] : t.roles,
+                skus: defaults.skus.length ? [...defaults.skus] : t.skus,
+                categories: defaults.categories.length ? [...defaults.categories] : t.categories,
+                tags: defaults.tags.length ? [...defaults.tags] : t.tags,
+              },
+            };
+          }
+          // fill mode: merge union
+          return {
+            ...img,
+            tags: {
+              ...t,
+              roles: t.roles.length ? t.roles : [...defaults.roles],
+              skus: unionArray(t.skus, defaults.skus),
+              categories: unionArray(t.categories, defaults.categories),
+              tags: unionArray(t.tags, defaults.tags),
+            },
+          };
+        }),
+        children: f.children.map(apply),
+      };
+    }
+
+    set({
+      folders: updateFolderById(folders, folderId, apply),
+    });
+    persist(get);
+    return count;
   },
 
   moveImage(fromFolderId, toFolderId, imageId) {
@@ -328,25 +534,27 @@ const useImageStore = create((set, get) => ({
     return collectAllImages(get().folders);
   },
 
-  // Get images filtered by type
-  getImagesByType(type) {
-    return collectAllImages(get().folders).filter((img) => img.tags?.type === type);
-  },
-
-  // Get images linked to a specific product SKU
+  // Get images linked to a specific product SKU (multi-SKU aware)
   getImagesForProduct(sku) {
     if (!sku) return [];
-    return collectAllImages(get().folders).filter((img) => img.tags?.productSku === sku);
+    return collectAllImages(get().folders).filter((img) => img.tags?.skus?.includes(sku));
   },
 
   // Get images linked to a specific category
   getImagesForCategory(category) {
     if (!category) return [];
-    return collectAllImages(get().folders).filter((img) => img.tags?.productCategory === category);
+    return collectAllImages(get().folders).filter((img) => img.tags?.categories?.includes(category));
+  },
+
+  // Get images filtered by role
+  getImagesByRole(role) {
+    if (!role) return [];
+    return collectAllImages(get().folders).filter((img) => img.tags?.roles?.includes(role));
   },
 
   setFolders(folders) {
-    set({ folders });
+    // Incoming folders may be legacy shape; normalize.
+    set({ folders: (folders || []).map(migrateFolder) });
     persist(get);
   },
 }));

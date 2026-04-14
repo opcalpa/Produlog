@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import useImageStore, { FOLDER_TYPES } from '../../store/useImageStore';
+import useImageStore from '../../store/useImageStore';
 import RoleSelect from '../images/RoleSelect';
 
 function findFolder(folders, id) {
@@ -10,21 +10,6 @@ function findFolder(folders, id) {
       if (found) return found;
     }
   }
-  return null;
-}
-
-// Guess folder type from name
-function guessType(name) {
-  const n = name.toLowerCase();
-  if (/produkt|product/i.test(n)) return 'product';
-  if (/kategori|category/i.test(n)) return 'category';
-  if (/katalog|catalog|asset/i.test(n)) return 'catalog';
-  if (/inspir/i.test(n)) return 'inspiration';
-  if (/livsstil|lifestyle|miljö/i.test(n)) return 'lifestyle';
-  if (/kampanj|campaign/i.test(n)) return 'campaign';
-  if (/logo|brand|varumärke/i.test(n)) return 'brand';
-  if (/bakgrund|background/i.test(n)) return 'catalog';
-  if (/webshop|shop|e-handel/i.test(n)) return 'product';
   return null;
 }
 
@@ -45,12 +30,10 @@ function guessRole(name) {
 
 // Recursively build flat assignment list from folder tree
 function buildAssignments(folder, depth = 0) {
-  const guess = guessType(folder.name);
   const roleGuess = guessRole(folder.name);
   let list = [{
     id: folder.id,
     name: folder.name,
-    type: guess || '',
     role: roleGuess || '',
     depth,
     childCount: folder.children.length,
@@ -62,12 +45,9 @@ function buildAssignments(folder, depth = 0) {
   return list;
 }
 
-const typesWithLabels = Object.entries(FOLDER_TYPES);
-
 export default function TypeAssignmentWizard({ folderIds, onDone }) {
   const folders = useImageStore((s) => s.folders);
-  const updateFolderTypes = useImageStore((s) => s.updateFolderTypes);
-  const updateFolderDefaultRole = useImageStore((s) => s.updateFolderDefaultRole);
+  const updateFolderDefaults = useImageStore((s) => s.updateFolderDefaults);
 
   // Build recursive list from all imported root folders
   const [assignments, setAssignments] = useState(() => {
@@ -92,27 +72,22 @@ export default function TypeAssignmentWizard({ folderIds, onDone }) {
     });
   }
 
-  function setType(id, type) {
-    setAssignments((prev) => prev.map((a) => a.id === id ? { ...a, type } : a));
-  }
-
   function setRole(id, role) {
     setAssignments((prev) => prev.map((a) => a.id === id ? { ...a, role } : a));
   }
 
-  function applyToAllChildren(parentId, type) {
+  function applyToAllChildren(parentId, role) {
     const folder = findFolder(useImageStore.getState().folders, parentId);
     if (!folder) return;
     const allIds = new Set();
     function collect(f) { allIds.add(f.id); f.children.forEach(collect); }
     folder.children.forEach(collect);
-    setAssignments((prev) => prev.map((a) => allIds.has(a.id) ? { ...a, type } : a));
+    setAssignments((prev) => prev.map((a) => allIds.has(a.id) ? { ...a, role } : a));
   }
 
   function handleApply() {
     for (const a of assignments) {
-      if (a.type) updateFolderTypes(a.id, [a.type]);
-      if (a.role) updateFolderDefaultRole(a.id, a.role);
+      if (a.role) updateFolderDefaults(a.id, { roles: [a.role] });
     }
     onDone();
   }
@@ -147,8 +122,7 @@ export default function TypeAssignmentWizard({ folderIds, onDone }) {
         {/* Column headers */}
         <div className="flex items-center px-6 py-2 border-b border-gray-50 text-2xs uppercase tracking-wider text-gray-400 font-semibold">
           <div className="flex-1">Mapp</div>
-          <div className="w-40">Kategori</div>
-          <div className="w-40 ml-2">Standardroll</div>
+          <div className="w-48 ml-2">Standardroll</div>
         </div>
 
         {/* Folder tree */}
@@ -190,40 +164,24 @@ export default function TypeAssignmentWizard({ folderIds, onDone }) {
                   </div>
                 </div>
 
-                {/* Type selector */}
-                <div className="w-40 flex items-center gap-1">
-                  <select
-                    value={a.type}
-                    onChange={(e) => setType(a.id, e.target.value)}
+                {/* Role selector */}
+                <div className="w-48 ml-2 flex items-center gap-1">
+                  <RoleSelect
+                    value={a.role}
+                    onChange={(val) => setRole(a.id, val)}
                     className={`flex-1 border rounded-lg px-2 py-1.5 text-xs outline-none transition-colors ${
-                      a.type ? 'border-gray-200 bg-gray-50/50 text-gray-800' : 'border-gray-200 text-gray-400'
+                      a.role ? 'border-gray-200 bg-gray-50/50 text-gray-800' : 'border-gray-200 text-gray-400'
                     } focus:border-gray-300`}
-                  >
-                    <option value="">—</option>
-                    {typesWithLabels.map(([key, { label }]) => (
-                      <option key={key} value={key}>{label}</option>
-                    ))}
-                  </select>
-                  {hasChildren && a.type && (
+                  />
+                  {hasChildren && a.role && (
                     <button
-                      onClick={() => applyToAllChildren(a.id, a.type)}
-                      className="text-2xs text-gray-700 hover:text-gray-700 whitespace-nowrap px-1 py-1 rounded hover:bg-gray-50 transition-colors"
-                      title={`Applicera på alla undermappar`}
+                      onClick={() => applyToAllChildren(a.id, a.role)}
+                      className="text-2xs text-gray-700 whitespace-nowrap px-1 py-1 rounded hover:bg-gray-50 transition-colors"
+                      title="Applicera på alla undermappar"
                     >
                       ↓
                     </button>
                   )}
-                </div>
-
-                {/* Role selector */}
-                <div className="w-40 ml-2">
-                  <RoleSelect
-                    value={a.role}
-                    onChange={(val) => setRole(a.id, val)}
-                    className={`w-full border rounded-lg px-2 py-1.5 text-xs outline-none transition-colors ${
-                      a.role ? 'border-gray-200 bg-gray-50/50 text-gray-800' : 'border-gray-200 text-gray-400'
-                    } focus:border-gray-300`}
-                  />
                 </div>
               </div>
             );

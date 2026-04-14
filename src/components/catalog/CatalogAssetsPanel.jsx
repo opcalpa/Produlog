@@ -104,7 +104,13 @@ export default function CatalogAssetsPanel({ onPlaceOnPage, onSetAsBackground })
             title={img.name}
             draggable
             onDragStart={(e) => {
-              e.dataTransfer.setData('application/x-catalog-asset', JSON.stringify({ src: img.src, name: img.name }));
+              e.dataTransfer.setData('application/x-catalog-asset', JSON.stringify({
+                src: img.src,
+                name: img.name,
+                imageId: img.id,
+                role: img.tags?.roles?.[0] || null,
+                folderId: img._folderId || null,
+              }));
               e.dataTransfer.effectAllowed = 'copy';
             }}
             onClick={(e) => setActionMenu({ image: img, position: { x: e.clientX, y: e.clientY } })}

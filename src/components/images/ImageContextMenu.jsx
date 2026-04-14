@@ -1,7 +1,7 @@
 import { useState, useRef, useEffect } from 'react';
 import useImageStore from '../../store/useImageStore';
 import useTableStore from '../../store/useTableStore';
-import { IMAGE_ROLES } from '../../utils/imageAnalyzer';
+import { resolveRole } from '../../utils/imageAnalyzer';
 import { RoleMenuList } from './RoleSelect';
 import { useT } from '../../i18n/useI18n';
 
@@ -14,6 +14,7 @@ export default function ImageContextMenu({ image, folderId, position, onClose, o
   const renameImage = useImageStore((s) => s.renameImage);
   const removeImage = useImageStore((s) => s.removeImage);
   const updateImageTags = useImageStore((s) => s.updateImageTags);
+  const customRoles = useImageStore((s) => s.customRoles);
   const headers = useTableStore((s) => s.headers);
   const rows = useTableStore((s) => s.rows);
 
@@ -56,12 +57,12 @@ export default function ImageContextMenu({ image, folderId, position, onClose, o
   }
 
   function handleSetRole(role) {
-    updateImageTags(image.id, { imageRole: role || null });
+    updateImageTags(image.id, { roles: role ? [role] : [] });
     onClose();
   }
 
-  function handleSetSku(sku, productName) {
-    updateImageTags(image.id, { productSku: sku || null, productName: productName || null });
+  function handleSetSku(sku) {
+    updateImageTags(image.id, { skus: sku ? [sku] : [] });
     onClose();
   }
 
@@ -77,8 +78,8 @@ export default function ImageContextMenu({ image, folderId, position, onClose, o
     left: Math.min(position.x, window.innerWidth - 240),
   };
 
-  const currentRole = image.tags?.imageRole;
-  const currentSku = image.tags?.productSku;
+  const currentRole = image.tags?.roles?.[0] || null;
+  const currentSku = image.tags?.skus?.[0] || null;
 
   const backBtn = (
     <button
@@ -127,7 +128,7 @@ export default function ImageContextMenu({ image, folderId, position, onClose, o
             />
           </div>
           <button
-            onClick={() => handleSetSku(null, null)}
+            onClick={() => handleSetSku(null)}
             className={`w-full text-left px-3 py-1.5 hover:bg-gray-50 flex items-center justify-between ${!currentSku ? 'text-gray-900 font-medium' : 'text-gray-600'}`}
           >
             {t('noLink')}
@@ -136,7 +137,7 @@ export default function ImageContextMenu({ image, folderId, position, onClose, o
           {filteredProducts.slice(0, 15).map((p) => (
             <button
               key={p.sku}
-              onClick={() => handleSetSku(p.sku, p.name)}
+              onClick={() => handleSetSku(p.sku)}
               className="w-full text-left px-3 py-1.5 hover:bg-gray-50 flex items-center justify-between gap-2"
             >
               <div className="min-w-0">
@@ -208,11 +209,12 @@ export default function ImageContextMenu({ image, folderId, position, onClose, o
               {t('role')}
             </div>
             <div className="flex items-center gap-1.5">
-              {currentRole && IMAGE_ROLES[currentRole] && (
-                <span className={`text-2xs px-1 py-px rounded font-medium ${IMAGE_ROLES[currentRole].color}`}>
-                  {IMAGE_ROLES[currentRole].label}
-                </span>
-              )}
+              {currentRole && (() => {
+                const info = resolveRole(currentRole, customRoles, t);
+                return info ? (
+                  <span className={`text-2xs px-1 py-px rounded font-medium ${info.color}`}>{info.label}</span>
+                ) : null;
+              })()}
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M9 18l6-6-6-6" /></svg>
             </div>
           </button>

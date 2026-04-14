@@ -1,13 +1,9 @@
-import { IMAGE_TYPES, IMAGE_ROLES, getRoleInfo } from '../../utils/imageAnalyzer';
-import { FOLDER_TYPES } from '../../store/useImageStore';
-
-// Merge both type systems for badge rendering
-const ALL_TYPES = { ...IMAGE_TYPES, ...Object.fromEntries(
-  Object.entries(FOLDER_TYPES).map(([k, v]) => [k, { label: v.label, color: v.color }])
-)};
+import { IMAGE_TYPES, resolveRole } from '../../utils/imageAnalyzer';
+import useImageStore from '../../store/useImageStore';
+import { useT } from '../../i18n/useI18n';
 
 export default function TagBadge({ type, size = 'sm' }) {
-  const config = ALL_TYPES[type] || ALL_TYPES.uncategorized || { label: type, color: 'bg-gray-100 text-gray-600' };
+  const config = IMAGE_TYPES[type] || IMAGE_TYPES.uncategorized || { label: type, color: 'bg-gray-100 text-gray-600' };
   const sizeClass = size === 'xs'
     ? 'text-2xs px-1.5 py-0.5'
     : 'text-xs px-2 py-0.5';
@@ -45,9 +41,24 @@ export function CategoryBadge({ category, size = 'sm' }) {
   );
 }
 
+export function TagChip({ tag, size = 'sm' }) {
+  if (!tag) return null;
+  const sizeClass = size === 'xs'
+    ? 'text-2xs px-1.5 py-0.5'
+    : 'text-xs px-2 py-0.5';
+
+  return (
+    <span className={`inline-flex items-center rounded-md bg-slate-50 text-slate-600 ${sizeClass}`}>
+      #{tag}
+    </span>
+  );
+}
+
 export function RoleBadge({ role, size = 'sm' }) {
+  const t = useT();
+  const customRoles = useImageStore((s) => s.customRoles);
   if (!role || role === 'other') return null;
-  const config = getRoleInfo(role);
+  const config = resolveRole(role, customRoles, t);
   if (!config) return null;
   const sizeClass = size === 'xs'
     ? 'text-2xs px-1.5 py-0.5'

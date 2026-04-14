@@ -623,23 +623,6 @@ export default function PageListPanel({ onEditPage, tocCategories, onScrollToPag
         basePath={basePath}
       />
 
-      {/* Page order list — drag & drop */}
-      <DraggablePageList
-        entries={visibleEntries}
-        specialPages={specialPages}
-        pageOrder={pageOrder}
-        onEditPage={onEditPage}
-        onScrollToPage={onScrollToPage}
-        removeFreePage={removeFreePage}
-      />
-
-      <button
-        onClick={() => addFreePage()}
-        className="mt-2 w-full border-2 border-dashed border-gray-200 rounded-lg py-2.5 text-[13px] text-gray-400 hover:border-indigo-300 hover:text-indigo-500 transition-all"
-      >
-        + Add Free Page
-      </button>
-
       {/* Back Page card */}
       <div className="bg-white rounded-xl border border-gray-100 p-3 mt-3">
         <div className="flex items-center justify-between mb-1">

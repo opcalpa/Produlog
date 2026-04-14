@@ -1,33 +1,39 @@
 import { useState, useMemo, useRef, useEffect } from 'react';
 import useTableStore from '../../store/useTableStore';
-import useImageStore, { FOLDER_TYPES, IMAGE_ROLES } from '../../store/useImageStore';
+import useImageStore, { IMAGE_ROLES } from '../../store/useImageStore';
 import TableHeader from './TableHeader';
 import TableRow from './TableRow';
 import ImagePreviewModal from '../images/ImagePreviewModal';
 import { useT } from '../../i18n/useI18n';
 
-// Collect all folders (flat) that match a given type, or all if no filter
-function collectFoldersByType(folders, filterType) {
+// Collect all folders flat
+function collectAllFolders(folders) {
   let result = [];
   for (const f of folders) {
-    const types = f.types || [];
-    if (!filterType || types.includes(filterType)) {
-      result.push(f);
-    }
-    if (f.children.length > 0) {
-      result = result.concat(collectFoldersByType(f.children, filterType));
-    }
+    result.push(f);
+    if (f.children.length > 0) result = result.concat(collectAllFolders(f.children));
   }
   return result;
+}
+
+// Heuristic: does this folder (or its subtree) contain images linked to SKUs?
+function folderHasProductLinks(folder) {
+  for (const img of folder.images || []) {
+    if ((img.tags?.skus?.length || 0) > 0) return true;
+  }
+  for (const child of folder.children || []) {
+    if (folderHasProductLinks(child)) return true;
+  }
+  return false;
 }
 
 function FolderMenuGrouped({ folders, filterType, activeFolderIds, onToggle, onAdd }) {
   const t = useT();
   const [rolePickFolder, setRolePickFolder] = useState(null);
-  const matching = collectFoldersByType(folders, filterType);
-  const allFlat = collectFoldersByType(folders, null);
+  const allFlat = collectAllFolders(folders);
+  const matching = filterType === 'product' ? allFlat.filter(folderHasProductLinks) : allFlat;
   const nonMatching = allFlat.filter((f) => !matching.some((m) => m.id === f.id));
-  const typeLabel = filterType ? FOLDER_TYPES[filterType]?.label : null;
+  const typeLabel = filterType === 'product' ? t('productImages') || 'Product Images' : null;
 
   // Show role picker sub-menu when adding a folder
   if (rolePickFolder) {

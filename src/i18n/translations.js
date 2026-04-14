@@ -121,18 +121,123 @@ export const translations = {
     deleteFolderConfirm: 'Delete "{0}" and all its contents?',
     subfolderNamePrompt: 'Subfolder name:',
 
-    // Image roles
-    roleMain: 'Main Image',
+    // Image roles — labels
+    roleMain: 'Main',
     roleDetail: 'Detail',
     rolePackshot: 'Packshot',
     roleLifestyle: 'Lifestyle',
     roleVariant: 'Variant',
     roleAngle: 'Angle',
-    roleGroup: 'Group',
+    roleGroup: 'Group shot',
     roleCampaign: 'Campaign',
     roleLogo: 'Logo',
     roleBanner: 'Banner',
     roleOther: 'Other',
+
+    // Image roles — descriptions
+    roleMainDesc: 'Primary product shot on clean background — the hero image shown in listings and storefronts.',
+    roleDetailDesc: 'Close-up of material, texture, finish or craftsmanship detail.',
+    rolePackshotDesc: 'Product with its packaging visible, on a clean background.',
+    roleVariantDesc: 'Alternate colour, size or material of the same product.',
+    roleAngleDesc: 'Side, back, top or other alternative view of the product.',
+    roleLifestyleDesc: 'Product in context — kitchen, bathroom, outdoor scene — where the product is the focus.',
+    roleCampaignDesc: 'Seasonal or marketing campaign shot. Styled, narrative-driven.',
+    roleGroupDesc: 'Several products shown together on a clean background.',
+    roleLogoDesc: 'Brand logotype or monogram icon.',
+    roleBannerDesc: 'Decorative catalogue element — abstract background, texture, colour panel.',
+    roleOtherDesc: 'Doesn\'t fit any of the above.',
+
+    // Image role groups
+    roleGroupProduct: 'Product shots',
+    roleGroupMarketing: 'Lifestyle & campaign',
+    roleGroupBrand: 'Brand & design',
+    roleGroupOther: 'Other',
+    roleGroupCustom: 'My roles',
+
+    // Group-level quick roles
+    groupRoleProduct: 'Product shot',
+    groupRoleMarketing: 'Lifestyle',
+    groupRoleBrand: 'Brand',
+    groupRoleProductDesc: 'Some kind of product shot, unspecified.',
+    groupRoleMarketingDesc: 'Lifestyle or marketing image, unspecified.',
+    groupRoleBrandDesc: 'Brand or design material, unspecified.',
+    allInGroup: '(all)',
+
+    // Custom roles
+    newRole: 'New role',
+    newRoleDots: 'New role…',
+    editRole: 'Edit role',
+    roleNamePlaceholder: 'Name…',
+    colorLabel: 'Colour',
+    create: 'Create',
+    showSpecificRoles: 'Show specific roles',
+    showMyRoles: 'Show my roles',
+
+    // Role manager
+    manageRoles: 'Manage roles',
+    rolesButton: 'Roles',
+    roleManager: 'Role management',
+    roleManagerIntro: 'Built-in roles are locked. Your own roles can be edited and removed.',
+    myRoles: 'My roles',
+    noCustomRolesYet: 'No custom roles yet. Create one to tag images with your own categories.',
+    noDescription: 'No description',
+    imagesCountOne: '{0} image',
+    imagesCountOther: '{0} images',
+    builtInLocked: 'Built-in (locked)',
+    confirmRemoveRole: 'Remove the role "{0}"?',
+    confirmRemoveRoleUsed: 'The role "{0}" is used on {1}. Remove it from all those images?',
+
+    // Folder defaults / apply
+    standardRole: 'Default role',
+    applyDefaults: 'Apply defaults',
+    applyToAllImages: 'Apply to all images',
+    fillEmpty: 'Fill empty fields',
+    fillEmptyDesc: 'Leave manually set values untouched.',
+    overwriteAll: 'Overwrite all',
+    overwriteAllDesc: 'Replaces manually set values.',
+    appliedFill: 'Filled empty fields on {0}.',
+    appliedOverwrite: 'Overwrote defaults on {0}.',
+
+    // Catalog right-click actions
+    copy: 'Copy',
+    cut: 'Cut',
+    paste: 'Paste',
+    bringToFrontLabel: 'Bring to front',
+    moveForwardLabel: 'Move forward',
+    moveBackLabel: 'Move backward',
+    sendToBackLabel: 'Send to back',
+    orderSection: 'Order',
+    replaceImage: 'Replace image',
+    replaceImageTitle: 'Replace image',
+    replaceImageSearch: 'Search images…',
+    sameRoleFirst: 'Same role first',
+    showAllRoles: 'Show all',
+    noLibraryImages: 'No images in library.',
+    currentlyShowing: 'Currently: {0}',
+
+    // Page rail
+    dataPages: 'Data Pages',
+    brandIntroduction: 'Brand Introduction',
+    seasonCollection: 'Collection',
+    backPage: 'Back Page',
+    freePage: 'Free page',
+    addFreePage: 'Add free page',
+
+    // Sidebar tabs + Export dialog
+    tabContent: 'Content',
+    tabDesign: 'Design',
+    printOrSavePdf: 'Print / Save as PDF',
+    exportTipsTitle: 'Tips for best results:',
+    exportTipMargins: 'Set margins to "None" in print dialog',
+    exportTipBgGraphics: 'Enable "Background graphics"',
+    exportTipSaveAsPdf: 'Choose "Save as PDF" as destination',
+
+    // Image library guide
+    guideTitle: 'Image roles',
+    guideIntro: 'Every image has a <strong>role</strong> (what it is) and can link to one or more <strong>SKUs</strong> or <strong>categories</strong>. Folder structure is only for browsing — it doesn\'t affect matching.',
+    guideTipRightClick: 'Right-click → change role or SKU',
+    guideTipFilename: 'SKU in filename → auto-matched',
+    guideTipDefaults: 'Folder default role is inherited by new images',
 
     // Image actions
     placeOnPage: 'Place on page',
@@ -466,18 +571,123 @@ export const translations = {
     deleteFolderConfirm: 'Ta bort "{0}" och allt innehåll?',
     subfolderNamePrompt: 'Undermappens namn:',
 
-    // Image roles
+    // Image roles — labels
     roleMain: 'Huvudbild',
     roleDetail: 'Detalj',
     rolePackshot: 'Packshot',
     roleLifestyle: 'Miljöbild',
     roleVariant: 'Variant',
     roleAngle: 'Vinkel',
-    roleGroup: 'Grupp',
+    roleGroup: 'Gruppbild',
     roleCampaign: 'Kampanj',
     roleLogo: 'Logotyp',
     roleBanner: 'Banner',
     roleOther: 'Övrigt',
+
+    // Image roles — beskrivningar
+    roleMainDesc: 'Primär produktbild på ren bakgrund — hjältebilden som visas i listor och webshop.',
+    roleDetailDesc: 'Närbild på material, textur, finish eller hantverksdetalj.',
+    rolePackshotDesc: 'Produkt med förpackning synlig, på ren bakgrund.',
+    roleVariantDesc: 'Alternativ färg, storlek eller material av samma produkt.',
+    roleAngleDesc: 'Sida, baksida, ovanifrån eller annan vy av produkten.',
+    roleLifestyleDesc: 'Produkten i sin kontext — kök, badrum, utomhus — där produkten är i fokus.',
+    roleCampaignDesc: 'Säsongs- eller kampanjbild. Stylad och storydriven.',
+    roleGroupDesc: 'Flera produkter visas tillsammans på ren bakgrund.',
+    roleLogoDesc: 'Varumärkets logotyp eller monogram.',
+    roleBannerDesc: 'Dekorativt katalogelement — abstrakt bakgrund, textur, färgplatta.',
+    roleOtherDesc: 'Passar inte in bland de andra rollerna.',
+
+    // Image role groups
+    roleGroupProduct: 'Produktbilder',
+    roleGroupMarketing: 'Miljö & kampanj',
+    roleGroupBrand: 'Varumärke & design',
+    roleGroupOther: 'Övrigt',
+    roleGroupCustom: 'Mina roller',
+
+    // Group-level quick roles
+    groupRoleProduct: 'Produktbild',
+    groupRoleMarketing: 'Miljöbild',
+    groupRoleBrand: 'Varumärke',
+    groupRoleProductDesc: 'Någon typ av produktbild, ospecificerad.',
+    groupRoleMarketingDesc: 'Miljö- eller marknadsföringsbild, ospecificerad.',
+    groupRoleBrandDesc: 'Varumärkes- eller designmaterial, ospecificerad.',
+    allInGroup: '(alla)',
+
+    // Custom roles
+    newRole: 'Ny roll',
+    newRoleDots: 'Ny roll…',
+    editRole: 'Redigera roll',
+    roleNamePlaceholder: 'Namn…',
+    colorLabel: 'Färg',
+    create: 'Skapa',
+    showSpecificRoles: 'Visa specifika roller',
+    showMyRoles: 'Visa mina roller',
+
+    // Role manager
+    manageRoles: 'Hantera roller',
+    rolesButton: 'Roller',
+    roleManager: 'Rollhantering',
+    roleManagerIntro: 'Inbyggda roller är låsta. Egna roller kan redigeras och tas bort.',
+    myRoles: 'Mina roller',
+    noCustomRolesYet: 'Inga egna roller än. Skapa en för att tagga bilder med dina egna kategorier.',
+    noDescription: 'Ingen beskrivning',
+    imagesCountOne: '{0} bild',
+    imagesCountOther: '{0} bilder',
+    builtInLocked: 'Inbyggd (låst)',
+    confirmRemoveRole: 'Ta bort rollen "{0}"?',
+    confirmRemoveRoleUsed: 'Rollen "{0}" används på {1}. Ta bort rollen från alla bilder?',
+
+    // Folder defaults / apply
+    standardRole: 'Standardroll',
+    applyDefaults: 'Applicera standardvärden',
+    applyToAllImages: 'Applicera på alla bilder',
+    fillEmpty: 'Fyll i tomma',
+    fillEmptyDesc: 'Rör inte manuellt satta värden.',
+    overwriteAll: 'Skriv över alla',
+    overwriteAllDesc: 'Ersätter manuellt satta värden.',
+    appliedFill: 'Fyllde i tomma fält på {0}.',
+    appliedOverwrite: 'Skrev över standardvärden på {0}.',
+
+    // Catalog right-click actions
+    copy: 'Kopiera',
+    cut: 'Klipp ut',
+    paste: 'Klistra in',
+    bringToFrontLabel: 'Flytta främst',
+    moveForwardLabel: 'Flytta framåt',
+    moveBackLabel: 'Flytta bakåt',
+    sendToBackLabel: 'Flytta bakerst',
+    orderSection: 'Ordning',
+    replaceImage: 'Ersätt bild',
+    replaceImageTitle: 'Ersätt bild',
+    replaceImageSearch: 'Sök bilder…',
+    sameRoleFirst: 'Samma roll först',
+    showAllRoles: 'Visa alla',
+    noLibraryImages: 'Inga bilder i biblioteket.',
+    currentlyShowing: 'Nuvarande: {0}',
+
+    // Page rail
+    dataPages: 'Datasidor',
+    brandIntroduction: 'Varumärkes­introduktion',
+    seasonCollection: 'Kollektion',
+    backPage: 'Baksida',
+    freePage: 'Fri sida',
+    addFreePage: 'Lägg till fri sida',
+
+    // Sidebar tabs + Export dialog
+    tabContent: 'Innehåll',
+    tabDesign: 'Design',
+    printOrSavePdf: 'Skriv ut / Spara som PDF',
+    exportTipsTitle: 'Tips för bästa resultat:',
+    exportTipMargins: 'Sätt marginaler till "Ingen" i utskriftsdialogen',
+    exportTipBgGraphics: 'Aktivera "Bakgrundsgrafik"',
+    exportTipSaveAsPdf: 'Välj "Spara som PDF" som destination',
+
+    // Image library guide
+    guideTitle: 'Bildroller',
+    guideIntro: 'Varje bild har en <strong>roll</strong> (vad bilden är) och kan kopplas till en eller flera <strong>SKUer</strong> eller <strong>kategorier</strong>. Mappstrukturen är bara för browsing — den påverkar inte matchningen.',
+    guideTipRightClick: 'Högerklicka → ändra roll eller SKU',
+    guideTipFilename: 'SKU i filnamn → auto-matchas',
+    guideTipDefaults: 'Mappens standardroll ärvs av nya bilder',
 
     // Image actions
     placeOnPage: 'Placera på sida',

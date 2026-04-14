@@ -5,6 +5,7 @@ import FolderView from './FolderView';
 import TableView from './TableView';
 import ImagePreviewModal from './ImagePreviewModal';
 import ImageLibraryGuide from './ImageLibraryGuide';
+import RoleManagerModal from './RoleManagerModal';
 import { useT } from '../../i18n/useI18n';
 import RoleSelect from './RoleSelect';
 
@@ -20,12 +21,13 @@ export default function ImagesPage() {
   };
   const [currentFolderId, setCurrentFolderId] = useState(null);
   const [previewImage, setPreviewImage] = useState(null);
+  const [showRoleManager, setShowRoleManager] = useState(false);
   const folders = useImageStore((s) => s.folders);
   const addFolder = useImageStore((s) => s.addFolder);
 
-  function handleAddRootFolder() {
+  function handleAddFolder() {
     const name = prompt(t('newRootFolderPrompt'));
-    if (name?.trim()) addFolder(null, name.trim());
+    if (name?.trim()) addFolder(currentFolderId || null, name.trim());
   }
 
   return (
@@ -38,7 +40,18 @@ export default function ImagesPage() {
         </div>
         <div className="flex items-center gap-3">
           <button
-            onClick={handleAddRootFolder}
+            onClick={() => setShowRoleManager(true)}
+            className="px-3 py-1.5 text-sm border border-gray-300 rounded-md hover:bg-gray-50 flex items-center gap-1.5"
+            title={t('manageRoles')}
+          >
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z" />
+              <line x1="7" y1="7" x2="7.01" y2="7" />
+            </svg>
+            {t('rolesButton')}
+          </button>
+          <button
+            onClick={handleAddFolder}
             className="px-3 py-1.5 text-sm border border-gray-300 rounded-md hover:bg-gray-50 flex items-center gap-1.5"
           >
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -129,6 +142,10 @@ export default function ImagesPage() {
           image={previewImage}
           onClose={() => setPreviewImage(null)}
         />
+      )}
+
+      {showRoleManager && (
+        <RoleManagerModal onClose={() => setShowRoleManager(false)} />
       )}
     </div>
   );

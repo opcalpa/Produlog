@@ -10,13 +10,11 @@ import BrandKit from './BrandKit';
 import CatalogAssetsPanel from './CatalogAssetsPanel';
 import TemplatePickerPanel from './TemplatePickerPanel';
 import DesignInspector from './DesignInspector';
-import SharePanel from './SharePanel';
 import { useT } from '../../i18n/useI18n';
 
 const TABS = [
-  { id: 'content', label: 'Content', icon: 'M4 6h16M4 12h16M4 18h16' },
-  { id: 'design', label: 'Design', icon: 'M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5' },
-  { id: 'export', label: 'Export', icon: 'M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3' },
+  { id: 'content', labelKey: 'tabContent', icon: 'M4 6h16M4 12h16M4 18h16' },
+  { id: 'design', labelKey: 'tabDesign', icon: 'M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5' },
 ];
 
 export default forwardRef(function CatalogSidebar({
@@ -132,7 +130,7 @@ export default forwardRef(function CatalogSidebar({
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                 <path d={tab.icon} />
               </svg>
-              {tab.label}
+              {t(tab.labelKey)}
             </button>
           ))}
         </div>
@@ -235,40 +233,6 @@ export default forwardRef(function CatalogSidebar({
           </>
         )}
 
-        {activeTab === 'export' && (
-          <div className="space-y-3">
-            <div className="text-sm text-gray-600 mb-2">Export your catalog</div>
-
-            <button
-              onClick={onPrint}
-              className="w-full bg-gray-900 text-white text-[13px] px-4 py-3 rounded-xl hover:bg-gray-800 flex items-center justify-center gap-2 font-medium tracking-wide transition-colors"
-            >
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <polyline points="6 9 6 2 18 2 18 9" />
-                <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" />
-                <rect x="6" y="14" width="12" height="8" />
-              </svg>
-              Print / Save as PDF
-            </button>
-
-            <div className="text-[10px] text-gray-400 text-center">
-              Use your browser's "Save as PDF" option for high-quality export
-            </div>
-
-            <div className="text-xs text-gray-500">
-              <p className="font-medium mb-1">Tips for best results:</p>
-              <ul className="space-y-1 text-gray-400">
-                <li>• Set margins to "None" in print dialog</li>
-                <li>• Enable "Background graphics"</li>
-                <li>• Choose "Save as PDF" as destination</li>
-              </ul>
-            </div>
-
-            <div className="border-t border-gray-100 pt-3 mt-1">
-              <SharePanel />
-            </div>
-          </div>
-        )}
       </div>
 
       {/* Drag handle */}

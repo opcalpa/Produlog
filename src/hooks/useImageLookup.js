@@ -58,35 +58,34 @@ export default function useImageLookup(productImageType, categoryImageType) {
     return images;
   }, [folders, categoryImageType]);
 
-  // Build SKU → image map
+  // Build SKU → image map (multi-SKU aware, prefer 'main' role).
   const productImageMap = useMemo(() => {
     const map = {};
+    // First pass: only 'main' role images
     for (const img of productImages) {
-      const sku = img.tags?.productSku;
-      if (sku && !map[sku]) {
-        map[sku] = img.src;
+      const skus = img.tags?.skus || [];
+      if (!(img.tags?.roles || []).includes('main')) continue;
+      for (const sku of skus) {
+        if (!map[sku]) map[sku] = img.src;
       }
     }
-    // Fallback: match by filename containing SKU
-    if (Object.keys(map).length === 0) {
-      for (const img of productImages) {
-        const nameLower = img.name.toLowerCase().replace(/\.[^.]+$/, '');
-        // Try to extract SKU-like patterns from filename
-        for (const img2 of productImages) {
-          if (img2.tags?.productSku) continue; // already handled
-        }
+    // Second pass: any role
+    for (const img of productImages) {
+      const skus = img.tags?.skus || [];
+      for (const sku of skus) {
+        if (!map[sku]) map[sku] = img.src;
       }
     }
     return map;
   }, [productImages]);
 
-  // Build category → image map
+  // Build category → image map (multi-category aware).
   const categoryImageMap = useMemo(() => {
     const map = {};
     for (const img of categoryImages) {
-      const cat = img.tags?.productCategory;
-      if (cat && !map[cat]) {
-        map[cat] = img.src;
+      const cats = img.tags?.categories || [];
+      for (const cat of cats) {
+        if (!map[cat]) map[cat] = img.src;
       }
     }
     return map;

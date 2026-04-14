@@ -1,6 +1,8 @@
-import { useState, useMemo, useRef, useEffect } from 'react';
-import useImageStore, { FOLDER_TYPES, getEffectiveImageType } from '../../store/useImageStore';
-import TagBadge, { SkuBadge, CategoryBadge } from './TagBadge';
+import { useState, useMemo } from 'react';
+import useImageStore from '../../store/useImageStore';
+import { SkuBadge, CategoryBadge, RoleBadge } from './TagBadge';
+import FolderContextMenu from './FolderContextMenu';
+import ImageContextMenu from './ImageContextMenu';
 
 function flattenFolders(folders, depth = 0, parentPath = '') {
   let result = [];
@@ -14,79 +16,21 @@ function flattenFolders(folders, depth = 0, parentPath = '') {
   return result;
 }
 
-function FolderTypeSelector({ folderId, types = [] }) {
-  const updateFolderTypes = useImageStore((s) => s.updateFolderTypes);
-  const [open, setOpen] = useState(false);
-  const ref = useRef(null);
-
-  useEffect(() => {
-    if (!open) return;
-    function handleClick(e) {
-      if (ref.current && !ref.current.contains(e.target)) setOpen(false);
-    }
-    document.addEventListener('mousedown', handleClick);
-    return () => document.removeEventListener('mousedown', handleClick);
-  }, [open]);
-
-  function toggle(typeKey) {
-    const next = types.includes(typeKey)
-      ? types.filter((t) => t !== typeKey)
-      : [...types, typeKey];
-    updateFolderTypes(folderId, next);
-  }
-
-  return (
-    <div className="relative" ref={ref}>
-      <button
-        onClick={(e) => { e.stopPropagation(); setOpen(!open); }}
-        className="flex flex-wrap gap-1 min-h-[24px] items-center cursor-pointer hover:bg-gray-50 rounded px-1 py-0.5 w-full"
-      >
-        {types.length > 0 ? (
-          types.map((t) => {
-            const config = FOLDER_TYPES[t];
-            return config ? (
-              <span key={t} className={`text-2xs px-1.5 py-0.5 rounded-md font-medium ${config.color}`}>
-                {config.label}
-              </span>
-            ) : null;
-          })
-        ) : (
-          <span className="text-xs text-gray-400 italic">Choose type...</span>
-        )}
-      </button>
-      {open && (
-        <div className="absolute left-0 top-full mt-1 bg-white border border-gray-200 rounded-xl shadow-xl ring-1 ring-black/5 py-1 min-w-[180px] z-50">
-          {Object.entries(FOLDER_TYPES).map(([key, { label, color }]) => (
-            <label
-              key={key}
-              className="flex items-center gap-2 px-3 py-1.5 text-sm text-gray-700 hover:bg-gray-50 cursor-pointer"
-            >
-              <input
-                type="checkbox"
-                checked={types.includes(key)}
-                onChange={() => toggle(key)}
-                className="rounded"
-              />
-              <span className={`text-2xs px-1.5 py-0.5 rounded-md font-medium ${color}`}>{label}</span>
-            </label>
-          ))}
-        </div>
-      )}
-    </div>
-  );
-}
-
-function FolderRow({ folder, depth, expanded, onToggle, onPreview, onRemoveImage }) {
+function FolderRow({ folder, depth, expanded, onToggle, onPreview, onRemoveImage, onFolderContextMenu, onImageContextMenu }) {
   const hasContent = folder.images.length > 0 || folder.children.length > 0;
   const imageCount = folder.images.length;
-
-  // Effective type for images in this folder
-  const folderType = folder.types?.[0] || null;
+  const defaults = folder.defaults || { roles: [], skus: [], categories: [], tags: [] };
 
   return (
     <>
       {/* Folder header row */}
-      <tr className="border-b border-gray-100 hover:bg-gray-50/50">
+      <tr
+        className="border-b border-gray-100 hover:bg-gray-50/50"
+        onContextMenu={(e) => {
+          e.preventDefault();
+          onFolderContextMenu?.(folder.id, { x: e.clientX, y: e.clientY });
+        }}
+      >
         <td className="py-2 px-3" style={{ paddingLeft: `${depth * 24 + 12}px` }}>
           <button
             onClick={() => onToggle(folder.id)}
@@ -110,12 +54,16 @@ function FolderRow({ folder, depth, expanded, onToggle, onPreview, onRemoveImage
           </button>
         </td>
         <td className="py-2 px-3">
-          <FolderTypeSelector folderId={folder.id} types={folder.types || []} />
+          <div className="flex flex-wrap gap-1">
+            {defaults.roles.length > 0
+              ? defaults.roles.map((r) => <RoleBadge key={r} role={r} size="xs" />)
+              : <span className="text-2xs text-gray-300 italic">—</span>}
+          </div>
         </td>
         <td className="py-2 px-3 text-xs text-gray-400">{folder.path}</td>
         <td className="py-2 px-3">
           <div className="flex flex-wrap gap-1">
-            {/* Product links show here for folder-level */}
+            {defaults.categories.map((c) => <CategoryBadge key={c} category={c} size="xs" />)}
           </div>
         </td>
         <td className="py-2 px-3 text-xs text-gray-500 text-right">{imageCount}</td>
@@ -125,10 +73,16 @@ function FolderRow({ folder, depth, expanded, onToggle, onPreview, onRemoveImage
       {/* Image rows */}
       {expanded &&
         folder.images.map((image) => {
-          const effectiveType = getEffectiveImageType(image, folder.types);
-
+          const tags = image.tags || {};
           return (
-            <tr key={image.id} className="border-b border-gray-50 hover:bg-gray-50/30">
+            <tr
+              key={image.id}
+              className="border-b border-gray-50 hover:bg-gray-50/30"
+              onContextMenu={(e) => {
+                e.preventDefault();
+                onImageContextMenu?.({ ...image, folderId: folder.id }, { x: e.clientX, y: e.clientY });
+              }}
+            >
               <td className="py-1.5 px-3" style={{ paddingLeft: `${(depth + 1) * 24 + 12}px` }}>
                 <div className="flex items-center gap-3">
                   <button
@@ -141,17 +95,15 @@ function FolderRow({ folder, depth, expanded, onToggle, onPreview, onRemoveImage
                 </div>
               </td>
               <td className="py-1.5 px-3">
-                {effectiveType ? (
-                  <TagBadge type={effectiveType} size="xs" />
-                ) : (
-                  <span className="text-2xs text-gray-300 italic">Inherited</span>
-                )}
+                <div className="flex flex-wrap gap-1">
+                  {(tags.roles || []).map((r) => <RoleBadge key={r} role={r} size="xs" />)}
+                </div>
               </td>
               <td className="py-1.5 px-3 text-xs text-gray-400">{folder.path}</td>
               <td className="py-1.5 px-3">
                 <div className="flex flex-wrap gap-1">
-                  {image.tags?.productSku && <SkuBadge sku={image.tags.productSku} size="xs" />}
-                  {image.tags?.productCategory && <CategoryBadge category={image.tags.productCategory} size="xs" />}
+                  {(tags.skus || []).map((s) => <SkuBadge key={s} sku={s} size="xs" />)}
+                  {(tags.categories || []).map((c) => <CategoryBadge key={c} category={c} size="xs" />)}
                 </div>
               </td>
               <td className="py-1.5 px-3" />
@@ -177,6 +129,8 @@ function FolderRow({ folder, depth, expanded, onToggle, onPreview, onRemoveImage
 export default function TableView({ onPreview }) {
   const folders = useImageStore((s) => s.folders);
   const removeImage = useImageStore((s) => s.removeImage);
+  const [folderCtx, setFolderCtx] = useState(null);
+  const [imageCtx, setImageCtx] = useState(null);
   const [expanded, setExpanded] = useState(() => {
     const initial = {};
     folders.forEach((f) => { initial[f.id] = true; });
@@ -229,9 +183,9 @@ export default function TableView({ onPreview }) {
           <thead>
             <tr className="bg-gray-50 border-b border-gray-100">
               <th className="text-left py-2.5 px-3 text-2xs font-semibold text-gray-400 uppercase tracking-wider">Name</th>
-              <th className="text-left py-2.5 px-3 text-2xs font-semibold text-gray-400 uppercase tracking-wider w-44">Type</th>
+              <th className="text-left py-2.5 px-3 text-2xs font-semibold text-gray-400 uppercase tracking-wider w-44">Role</th>
               <th className="text-left py-2.5 px-3 text-2xs font-semibold text-gray-400 uppercase tracking-wider">Path</th>
-              <th className="text-left py-2.5 px-3 text-2xs font-semibold text-gray-400 uppercase tracking-wider w-36">Links</th>
+              <th className="text-left py-2.5 px-3 text-2xs font-semibold text-gray-400 uppercase tracking-wider w-44">Links</th>
               <th className="text-right py-2.5 px-3 text-2xs font-semibold text-gray-400 uppercase tracking-wider w-16">Img</th>
               <th className="py-2.5 px-3 w-10" />
             </tr>
@@ -246,11 +200,31 @@ export default function TableView({ onPreview }) {
                 onToggle={toggleFolder}
                 onPreview={onPreview}
                 onRemoveImage={removeImage}
+                onFolderContextMenu={(id, pos) => setFolderCtx({ folderId: id, position: pos })}
+                onImageContextMenu={(img, pos) => setImageCtx({ image: img, folderId: img.folderId, position: pos })}
               />
             ))}
           </tbody>
         </table>
       </div>
+
+      {folderCtx && (
+        <FolderContextMenu
+          folderId={folderCtx.folderId}
+          position={folderCtx.position}
+          onClose={() => setFolderCtx(null)}
+          onNavigate={() => setFolderCtx(null)}
+        />
+      )}
+      {imageCtx && (
+        <ImageContextMenu
+          image={imageCtx.image}
+          folderId={imageCtx.folderId}
+          position={imageCtx.position}
+          onClose={() => setImageCtx(null)}
+          onPreview={(img) => { setImageCtx(null); onPreview(img); }}
+        />
+      )}
     </div>
   );
 }

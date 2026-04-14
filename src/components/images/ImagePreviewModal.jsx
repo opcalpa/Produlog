@@ -1,8 +1,8 @@
 import { useEffect, useState, useRef } from 'react';
 import useImageStore from '../../store/useImageStore';
 import useTableStore from '../../store/useTableStore';
-import { IMAGE_TYPES, IMAGE_ROLES, extractProductData } from '../../utils/imageAnalyzer';
-import TagBadge, { RoleBadge } from './TagBadge';
+import { IMAGE_ROLES, extractProductData } from '../../utils/imageAnalyzer';
+import { RoleBadge } from './TagBadge';
 import RoleSelect from './RoleSelect';
 import { useT } from '../../i18n/useI18n';
 
@@ -17,14 +17,19 @@ export default function ImagePreviewModal({ image, onClose }) {
   const [nameValue, setNameValue] = useState(image.name);
   const nameInputRef = useRef(null);
   const [tagForm, setTagForm] = useState({
-    type: image.tags?.type || 'uncategorized',
-    imageRole: image.tags?.imageRole || '',
-    productSku: image.tags?.productSku || '',
-    productCategory: image.tags?.productCategory || '',
+    role: image.tags?.roles?.[0] || '',
+    sku: image.tags?.skus?.[0] || '',
+    category: image.tags?.categories?.[0] || '',
   });
 
   const productData = extractProductData(headers, rows);
   const tags = image.tags || {};
+  const currentRole = tags.roles?.[0] || null;
+  const currentSku = tags.skus?.[0] || null;
+  const currentCategory = tags.categories?.[0] || null;
+  const currentProductName = currentSku
+    ? productData.products.find((p) => p.sku === currentSku)?.name || null
+    : null;
 
   useEffect(() => {
     function handleKey(e) {
@@ -57,13 +62,9 @@ export default function ImagePreviewModal({ image, onClose }) {
 
   function handleSaveTags() {
     updateImageTags(image.id, {
-      type: tagForm.type,
-      imageRole: tagForm.imageRole || null,
-      productSku: tagForm.productSku || null,
-      productName: tagForm.productSku
-        ? productData.products.find((p) => p.sku === tagForm.productSku)?.name || null
-        : null,
-      productCategory: tagForm.productCategory || null,
+      roles: tagForm.role ? [tagForm.role] : [],
+      skus: tagForm.sku ? [tagForm.sku] : [],
+      categories: tagForm.category ? [tagForm.category] : [],
     });
     setEditingTags(false);
   }
@@ -142,38 +143,30 @@ export default function ImagePreviewModal({ image, onClose }) {
                 <div>
                   <label className="text-xs text-gray-400 uppercase tracking-wider">{t('role')}</label>
                   <div className="mt-1">
-                    {tags.imageRole ? (
-                      <RoleBadge role={tags.imageRole} />
+                    {currentRole ? (
+                      <RoleBadge role={currentRole} />
                     ) : (
                       <span className="text-xs text-gray-400 italic">{t('noRoleSelected')}</span>
                     )}
                   </div>
                 </div>
 
-                {/* Type */}
-                <div>
-                  <label className="text-xs text-gray-400 uppercase tracking-wider">{t('folderCategory')}</label>
-                  <div className="mt-1">
-                    <TagBadge type={tags.type || 'uncategorized'} />
-                  </div>
-                </div>
-
                 {/* SKU */}
-                {tags.productSku && (
+                {currentSku && (
                   <div>
                     <label className="text-xs text-gray-400 uppercase tracking-wider">{t('productSku')}</label>
-                    <p className="mt-1 text-sm font-mono text-gray-900">{tags.productSku}</p>
-                    {tags.productName && (
-                      <p className="text-xs text-gray-500 mt-0.5">{tags.productName}</p>
+                    <p className="mt-1 text-sm font-mono text-gray-900">{currentSku}</p>
+                    {currentProductName && (
+                      <p className="text-xs text-gray-500 mt-0.5">{currentProductName}</p>
                     )}
                   </div>
                 )}
 
                 {/* Category */}
-                {tags.productCategory && (
+                {currentCategory && (
                   <div>
                     <label className="text-xs text-gray-400 uppercase tracking-wider">{t('category')}</label>
-                    <p className="mt-1 text-sm text-amber-700">{tags.productCategory}</p>
+                    <p className="mt-1 text-sm text-amber-700">{currentCategory}</p>
                   </div>
                 )}
 
@@ -190,35 +183,21 @@ export default function ImagePreviewModal({ image, onClose }) {
                 <div>
                   <label className="text-xs text-gray-400 uppercase tracking-wider block mb-1">{t('role')}</label>
                   <RoleSelect
-                    value={tagForm.imageRole}
-                    onChange={(v) => setTagForm({ ...tagForm, imageRole: v })}
+                    value={tagForm.role}
+                    onChange={(v) => setTagForm({ ...tagForm, role: v })}
                     className="w-full border border-gray-300 rounded-md px-2 py-1.5 text-sm"
                   />
-                  {tagForm.imageRole && IMAGE_ROLES[tagForm.imageRole] && (
-                    <p className="text-xs text-gray-400 mt-1">{IMAGE_ROLES[tagForm.imageRole].description}</p>
+                  {tagForm.role && IMAGE_ROLES[tagForm.role] && (
+                    <p className="text-xs text-gray-400 mt-1">{t(IMAGE_ROLES[tagForm.role].descKey)}</p>
                   )}
-                </div>
-
-                {/* Type selector */}
-                <div>
-                  <label className="text-xs text-gray-400 uppercase tracking-wider block mb-1">{t('folderCategory')}</label>
-                  <select
-                    value={tagForm.type}
-                    onChange={(e) => setTagForm({ ...tagForm, type: e.target.value })}
-                    className="w-full border border-gray-300 rounded-md px-2 py-1.5 text-sm"
-                  >
-                    {Object.entries(IMAGE_TYPES).map(([key, { label }]) => (
-                      <option key={key} value={key}>{label}</option>
-                    ))}
-                  </select>
                 </div>
 
                 {/* SKU selector */}
                 <div>
                   <label className="text-xs text-gray-400 uppercase tracking-wider block mb-1">{t('productSku')}</label>
                   <select
-                    value={tagForm.productSku}
-                    onChange={(e) => setTagForm({ ...tagForm, productSku: e.target.value })}
+                    value={tagForm.sku}
+                    onChange={(e) => setTagForm({ ...tagForm, sku: e.target.value })}
                     className="w-full border border-gray-300 rounded-md px-2 py-1.5 text-sm"
                   >
                     <option value="">{t('noLink')}</option>
@@ -234,8 +213,8 @@ export default function ImagePreviewModal({ image, onClose }) {
                 <div>
                   <label className="text-xs text-gray-400 uppercase tracking-wider block mb-1">{t('category')}</label>
                   <select
-                    value={tagForm.productCategory}
-                    onChange={(e) => setTagForm({ ...tagForm, productCategory: e.target.value })}
+                    value={tagForm.category}
+                    onChange={(e) => setTagForm({ ...tagForm, category: e.target.value })}
                     className="w-full border border-gray-300 rounded-md px-2 py-1.5 text-sm"
                   >
                     <option value="">{t('noCategory')}</option>

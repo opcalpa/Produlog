@@ -303,7 +303,7 @@ export default function FreeFormEditor({ pageId, size, onDone }) {
         bgEditMode={bgEditMode}
         onBgEditModeChange={setBgEditMode}
         onBgPositionChange={(x, y) => setPageBgPosition(pageId, x, y)}
-        onDropAsset={({ src, name, x, y }) => {
+        onDropAsset={({ src, name, x, y, imageId, role, folderId }) => {
           const id = addElement(pageId, {
             type: 'image',
             src,
@@ -312,6 +312,7 @@ export default function FreeFormEditor({ pageId, size, onDone }) {
             y,
             width: 200,
             height: 200,
+            ...(imageId ? { libraryRef: { imageId, role: role || null, folderId: folderId || null } } : {}),
           });
           setSelectedIds(id ? [id] : []);
         }}

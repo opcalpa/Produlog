@@ -103,13 +103,11 @@ export default function AiAnalysisDialog({ images, context, folderName, onApply,
       imageId: r.imageId || null, // for updating existing images
       folderId: r.folderId || null,
       tags: {
-        imageRole: r.imageRole,
-        productSku: r.productSku || null,
-        productName: r.productName || null,
-        productCategory: r.productCategory || null,
-        description: r.description || null,
+        roles: r.imageRole ? [r.imageRole] : [],
+        skus: r.productSku ? [r.productSku] : [],
+        categories: r.productCategory ? [r.productCategory] : [],
+        tags: [],
         autoTagged: true,
-        aiTagged: true,
       },
     })));
   }

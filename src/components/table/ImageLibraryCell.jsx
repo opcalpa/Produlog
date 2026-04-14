@@ -41,17 +41,17 @@ export default function ImageLibraryCell({ matchValue, folderId, matchField = 's
     if (roleFilter) {
       for (const img of allImages) {
         if (!img.tags) continue;
-        if (img.tags.imageRole !== roleFilter) continue;
-        if (matchField === 'sku' && img.tags.productSku === matchValue) return img;
-        if (matchField === 'category' && img.tags.productCategory === matchValue) return img;
+        if (!(img.tags.roles || []).includes(roleFilter)) continue;
+        if (matchField === 'sku' && (img.tags.skus || []).includes(matchValue)) return img;
+        if (matchField === 'category' && (img.tags.categories || []).includes(matchValue)) return img;
       }
     }
 
     // Try exact tag match (any role)
     for (const img of allImages) {
       if (!img.tags) continue;
-      if (matchField === 'sku' && img.tags.productSku === matchValue) return img;
-      if (matchField === 'category' && img.tags.productCategory === matchValue) return img;
+      if (matchField === 'sku' && (img.tags.skus || []).includes(matchValue)) return img;
+      if (matchField === 'category' && (img.tags.categories || []).includes(matchValue)) return img;
     }
 
     // Fallback: fuzzy filename match
@@ -66,8 +66,8 @@ export default function ImageLibraryCell({ matchValue, folderId, matchField = 's
   function addToLibrary(src, name) {
     if (!folderId || !matchValue) return;
     const tags = matchField === 'category'
-      ? { productCategory: matchValue, autoTagged: false }
-      : { productSku: matchValue, autoTagged: false };
+      ? { categories: [matchValue], autoTagged: false }
+      : { skus: [matchValue], autoTagged: false };
     addImage(folderId, { name, src, tags });
     setShowInput(false);
     setUrlValue('');

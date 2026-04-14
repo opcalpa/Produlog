@@ -16,6 +16,9 @@ import CatalogSidebar from './CatalogSidebar';
 import DocumentPreview from './DocumentPreview';
 import PreviewToolbar from './PreviewToolbar';
 import CanvasContextMenu from './CanvasContextMenu';
+import ImageReplaceDialog from './ImageReplaceDialog';
+import PageRail from './PageRail';
+import ExportDialog from './ExportDialog';
 
 const MM_TO_PX = 3.78;
 
@@ -105,7 +108,16 @@ export default function CatalogPage() {
   const [pageInfo, setPageInfo] = useState({ current: 1, total: 0 });
   const [groupBy, setGroupBy] = useState({ enabled: false, columnIndex: null, secondaryColumnIndex: null, showPrimaryImage: true, showSecondaryImage: true });
   const [editingPageId, setEditingPageId] = useState(null);
+  const [replaceImageTarget, setReplaceImageTarget] = useState(null);
+  const [showExport, setShowExport] = useState(false);
   const [previewMode, setPreviewMode] = useState('desktop');
+
+  // Listen for Export button in top nav
+  useEffect(() => {
+    const handler = () => setShowExport(true);
+    window.addEventListener('produlog:open-export', handler);
+    return () => window.removeEventListener('produlog:open-export', handler);
+  }, []);
   const [showGrid, setShowGrid] = useState(false);
   const [presentationMode, setPresentationMode] = useState(false);
   const [spacingMode, setSpacingMode] = useState(false);
@@ -382,7 +394,7 @@ export default function CatalogPage() {
           if (target) target.scrollIntoView({ behavior: 'smooth', block: 'center' });
         }}
         onCollapse={() => setSidebarOpen(false)}
-        onPlaceAssetOnPage={(image) => {
+        onPlaceAssetOnPage={(image, folderId) => {
           if (!editingPageId) return alert(t('openPageFirst'));
           const addElement = useCatalogPageStore.getState().addElement;
           addElement(editingPageId, {
@@ -392,6 +404,11 @@ export default function CatalogPage() {
             y: 50,
             width: 200,
             height: 200,
+            libraryRef: {
+              imageId: image.id,
+              role: image.tags?.roles?.[0] || null,
+              folderId: folderId || image._folderId || null,
+            },
           });
         }}
         onSetAssetAsBackground={(image) => {
@@ -402,6 +419,20 @@ export default function CatalogPage() {
           img.src = image.src;
         }}
       />}
+      <PageRail
+        currentPageIndex={pageInfo.current ? pageInfo.current - 1 : 0}
+        pageWidthPx={pageWidthPx}
+        pageHeightPx={pageHeightPx}
+        tocCategories={tocCategories}
+        onScrollToPage={(idx) => {
+          const container = previewContainerRef.current;
+          if (!container) return;
+          const pages = container.querySelectorAll('[data-page]');
+          const target = pages[idx];
+          if (target) target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }}
+        onEditPage={setEditingPageId}
+      />
       <div className="flex-1 flex flex-col min-w-0">
         <PreviewToolbar
           zoom={zoom}
@@ -479,7 +510,23 @@ export default function CatalogPage() {
           contextMenu={editor.contextMenu}
           editor={editor}
           onClose={() => editor.setContextMenu(null)}
+          onRequestReplaceImage={(el) => setReplaceImageTarget(el)}
         />
+
+        {replaceImageTarget && (
+          <ImageReplaceDialog
+            element={replaceImageTarget}
+            onReplace={(img) => editor.replaceImageElement(replaceImageTarget.id, img)}
+            onClose={() => setReplaceImageTarget(null)}
+          />
+        )}
+
+        {showExport && (
+          <ExportDialog
+            onPrint={() => window.print()}
+            onClose={() => setShowExport(false)}
+          />
+        )}
       </div>
     </div>
   );

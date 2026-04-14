@@ -17,34 +17,34 @@ export const IMAGE_TYPES = {
 };
 
 // --- Image Roles: describes what kind of photo it is ---
+// Labels + descriptions resolve via i18n keys.
 export const IMAGE_ROLES = {
-  main:      { label: 'Huvudbild',    color: 'bg-blue-100 text-blue-700',    description: 'Primär produktbild som visas i listor och webshop', group: 'product' },
-  detail:    { label: 'Detalj',       color: 'bg-purple-100 text-purple-700', description: 'Närbild på material, textur eller detalj', group: 'product' },
-  packshot:  { label: 'Packshot',     color: 'bg-orange-100 text-orange-700', description: 'Produkt med förpackning, ren bakgrund', group: 'product' },
-  variant:   { label: 'Variant',      color: 'bg-cyan-100 text-cyan-700',    description: 'Alternativ färg, storlek eller material', group: 'product' },
-  angle:     { label: 'Vinkel',       color: 'bg-slate-100 text-slate-700',  description: 'Sida, baksida, ovanifrån eller annan vy', group: 'product' },
-  lifestyle: { label: 'Miljöbild',    color: 'bg-green-100 text-green-700',  description: 'Produkten i användning eller i en stylad miljö', group: 'marketing' },
-  campaign:  { label: 'Kampanj',      color: 'bg-red-100 text-red-700',      description: 'Säsongs-, kampanj- eller marknadsföringsbild', group: 'marketing' },
-  group:     { label: 'Grupp',        color: 'bg-teal-100 text-teal-700',    description: 'Flera produkter visas tillsammans', group: 'marketing' },
-  logo:      { label: 'Logotyp',      color: 'bg-yellow-100 text-yellow-700', description: 'Varumärkeslogotyp eller ikon', group: 'brand' },
-  banner:    { label: 'Banner',       color: 'bg-pink-100 text-pink-700',    description: 'Bakgrundsbilder och dekorativa element', group: 'brand' },
-  other:     { label: 'Övrigt',       color: 'bg-gray-100 text-gray-600',    description: 'Passar inte in i andra kategorier', group: 'other' },
+  main:      { labelKey: 'roleMain',      descKey: 'roleMainDesc',      color: 'bg-blue-100 text-blue-700',    group: 'product' },
+  detail:    { labelKey: 'roleDetail',    descKey: 'roleDetailDesc',    color: 'bg-purple-100 text-purple-700', group: 'product' },
+  packshot:  { labelKey: 'rolePackshot',  descKey: 'rolePackshotDesc',  color: 'bg-orange-100 text-orange-700', group: 'product' },
+  variant:   { labelKey: 'roleVariant',   descKey: 'roleVariantDesc',   color: 'bg-cyan-100 text-cyan-700',     group: 'product' },
+  angle:     { labelKey: 'roleAngle',     descKey: 'roleAngleDesc',     color: 'bg-slate-100 text-slate-700',   group: 'product' },
+  lifestyle: { labelKey: 'roleLifestyle', descKey: 'roleLifestyleDesc', color: 'bg-green-100 text-green-700',   group: 'marketing' },
+  campaign:  { labelKey: 'roleCampaign',  descKey: 'roleCampaignDesc',  color: 'bg-red-100 text-red-700',       group: 'marketing' },
+  group:     { labelKey: 'roleGroup',     descKey: 'roleGroupDesc',     color: 'bg-teal-100 text-teal-700',     group: 'marketing' },
+  logo:      { labelKey: 'roleLogo',      descKey: 'roleLogoDesc',      color: 'bg-yellow-100 text-yellow-700', group: 'brand' },
+  banner:    { labelKey: 'roleBanner',    descKey: 'roleBannerDesc',    color: 'bg-pink-100 text-pink-700',     group: 'brand' },
+  other:     { labelKey: 'roleOther',     descKey: 'roleOtherDesc',     color: 'bg-gray-100 text-gray-600',     group: 'other' },
 };
 
 // Grouped roles for hierarchical UI
 export const IMAGE_ROLE_GROUPS = [
-  { key: 'product', label: 'Produktbilder', roles: ['main', 'detail', 'packshot', 'variant', 'angle'] },
-  { key: 'marketing', label: 'Miljö & Marknadsföring', roles: ['lifestyle', 'campaign', 'group'] },
-  { key: 'brand', label: 'Varumärke & Design', roles: ['logo', 'banner'] },
-  { key: 'other', label: 'Övrigt', roles: ['other'] },
+  { key: 'product',   labelKey: 'roleGroupProduct',   roles: ['main', 'detail', 'packshot', 'variant', 'angle'] },
+  { key: 'marketing', labelKey: 'roleGroupMarketing', roles: ['lifestyle', 'campaign', 'group'] },
+  { key: 'brand',     labelKey: 'roleGroupBrand',     roles: ['logo', 'banner'] },
+  { key: 'other',     labelKey: 'roleGroupOther',     roles: ['other'] },
 ];
 
 // Group-level roles — allows tagging at group level without picking a specific sub-role
-// e.g., "product" means "some kind of product image, not further specified"
 export const GROUP_ROLES = {
-  product:   { label: 'Produktbild', color: 'bg-blue-50 text-blue-600', description: 'Produktbild (ospecificerad typ)' },
-  marketing: { label: 'Miljö/Marknad', color: 'bg-green-50 text-green-600', description: 'Miljö- eller marknadsföringsbild (ospecificerad typ)' },
-  brand:     { label: 'Varumärke', color: 'bg-yellow-50 text-yellow-600', description: 'Varumärkes- eller designmaterial (ospecificerad typ)' },
+  product:   { labelKey: 'groupRoleProduct',   descKey: 'groupRoleProductDesc',   color: 'bg-blue-50 text-blue-600' },
+  marketing: { labelKey: 'groupRoleMarketing', descKey: 'groupRoleMarketingDesc', color: 'bg-green-50 text-green-600' },
+  brand:     { labelKey: 'groupRoleBrand',     descKey: 'groupRoleBrandDesc',     color: 'bg-yellow-50 text-yellow-600' },
 };
 
 // Check if a role value is a group-level role
@@ -52,13 +52,55 @@ export function isGroupRole(role) {
   return role in GROUP_ROLES;
 }
 
-// Get display info for any role (specific or group-level)
-export function getRoleInfo(role) {
+// Raw role metadata (no translation) — use resolveRole when you have t.
+export function getRoleMeta(role) {
   if (!role) return null;
   if (IMAGE_ROLES[role]) return IMAGE_ROLES[role];
   if (GROUP_ROLES[role]) return GROUP_ROLES[role];
   return null;
 }
+
+// Resolve role against built-in + custom roles, with i18n.
+// customRoles: Array<{ id, label, color, description? }>
+// t: translation function (from useT). If omitted, label/description fall back to raw keys.
+// Returns: { label, description, color, group } or null
+export function resolveRole(role, customRoles = [], t = null) {
+  if (!role) return null;
+  const builtin = getRoleMeta(role);
+  if (builtin) {
+    return {
+      label: t && builtin.labelKey ? t(builtin.labelKey) : (builtin.labelKey || ''),
+      description: t && builtin.descKey ? t(builtin.descKey) : '',
+      color: builtin.color,
+      group: builtin.group || (GROUP_ROLES[role] ? role : null),
+    };
+  }
+  const found = (customRoles || []).find((r) => r.id === role);
+  if (found) {
+    return {
+      label: found.label,
+      description: found.description || '',
+      color: found.color,
+      group: 'custom',
+    };
+  }
+  return null;
+}
+
+// Backward-compat alias (to be removed once all callers migrate).
+export const getRoleInfo = getRoleMeta;
+
+// Available color presets for custom roles
+export const CUSTOM_ROLE_COLORS = [
+  { key: 'blue',    label: 'Blå',    class: 'bg-blue-100 text-blue-700' },
+  { key: 'purple',  label: 'Lila',   class: 'bg-purple-100 text-purple-700' },
+  { key: 'green',   label: 'Grön',   class: 'bg-green-100 text-green-700' },
+  { key: 'amber',   label: 'Amber',  class: 'bg-amber-100 text-amber-700' },
+  { key: 'rose',    label: 'Rosa',   class: 'bg-rose-100 text-rose-700' },
+  { key: 'cyan',    label: 'Cyan',   class: 'bg-cyan-100 text-cyan-700' },
+  { key: 'slate',   label: 'Grå',    class: 'bg-slate-100 text-slate-700' },
+  { key: 'lime',    label: 'Lime',   class: 'bg-lime-100 text-lime-700' },
+];
 
 // Check if a role belongs to a group (works for both specific and group-level roles)
 export function roleMatchesGroup(role, groupKey) {
@@ -340,12 +382,12 @@ function matchCategory(fileName, categories) {
  * @returns {object} tags - { type, productSku, productName, productCategory, confidence }
  */
 export function analyzeImage(fileName, folderPath, productData) {
+  const role = detectRole(fileName, folderPath);
   const tags = {
-    type: detectType(fileName, folderPath),
-    imageRole: detectRole(fileName, folderPath),
-    productSku: null,
-    productName: null,
-    productCategory: null,
+    roles: role ? [role] : [],
+    skus: [],
+    categories: [],
+    tags: [],
     autoTagged: true,
   };
 
@@ -354,29 +396,24 @@ export function analyzeImage(fileName, folderPath, productData) {
   // Try SKU match first (strongest product signal)
   const skuMatch = matchSku(fileName, productData.skus);
   if (skuMatch) {
-    tags.productSku = skuMatch;
-    // Find corresponding product name
+    tags.skus = [skuMatch];
     const product = productData.products.find((p) => p.sku === skuMatch);
-    if (product) {
-      tags.productName = product.name;
-      tags.productCategory = product.category;
-    }
+    if (product?.category) tags.categories = [product.category];
     return tags;
   }
 
   // Try product name match
   const productMatch = matchProductName(fileName, productData.products);
   if (productMatch) {
-    tags.productSku = productMatch.sku;
-    tags.productName = productMatch.name;
-    tags.productCategory = productMatch.category;
+    tags.skus = [productMatch.sku];
+    if (productMatch.category) tags.categories = [productMatch.category];
     return tags;
   }
 
   // Try category match
   const categoryMatch = matchCategory(fileName, productData.categories);
   if (categoryMatch) {
-    tags.productCategory = categoryMatch;
+    tags.categories = [categoryMatch];
   }
 
   return tags;

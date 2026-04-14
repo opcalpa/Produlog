@@ -123,11 +123,11 @@ export default function EditorCanvas({
     if (!raw) return;
     e.preventDefault();
     try {
-      const { src, name } = JSON.parse(raw);
+      const { src, name, imageId, role, folderId } = JSON.parse(raw);
       const rect = pageRef.current.getBoundingClientRect();
       const x = e.clientX - rect.left;
       const y = e.clientY - rect.top;
-      onDropAsset?.({ src, name, x, y });
+      onDropAsset?.({ src, name, x, y, imageId, role, folderId });
     } catch { /* ignore malformed data */ }
   }
 

@@ -1,22 +1,25 @@
 import { useState, useRef, useEffect } from 'react';
-import useImageStore, { FOLDER_TYPES } from '../../store/useImageStore';
+import useImageStore from '../../store/useImageStore';
+import { IMAGE_ROLES, resolveRole } from '../../utils/imageAnalyzer';
 import { useT } from '../../i18n/useI18n';
 
 export default function FolderContextMenu({ folderId, position, onClose, onNavigate }) {
   const t = useT();
-  const [subMenu, setSubMenu] = useState(null); // 'type' | 'rename' | null
+  const [subMenu, setSubMenu] = useState(null); // 'role' | 'rename' | 'apply' | null
   const [renameValue, setRenameValue] = useState('');
   const ref = useRef(null);
 
   const folders = useImageStore((s) => s.folders);
+  const customRoles = useImageStore((s) => s.customRoles);
   const renameFolder = useImageStore((s) => s.renameFolder);
   const removeFolder = useImageStore((s) => s.removeFolder);
-  const updateFolderTypes = useImageStore((s) => s.updateFolderTypes);
+  const updateFolderDefaults = useImageStore((s) => s.updateFolderDefaults);
+  const applyFolderDefaults = useImageStore((s) => s.applyFolderDefaults);
   const addFolder = useImageStore((s) => s.addFolder);
 
-  // Find folder to get current types
   const folder = findFolder(folders, folderId);
-  const currentTypes = folder?.types || [];
+  const defaults = folder?.defaults || { roles: [], skus: [], categories: [], tags: [] };
+  const currentRoles = defaults.roles || [];
 
   useEffect(() => {
     function handleClick(e) {
@@ -47,11 +50,20 @@ export default function FolderContextMenu({ folderId, position, onClose, onNavig
     }
   }
 
-  function handleToggleType(type) {
-    const next = currentTypes.includes(type)
-      ? currentTypes.filter((t) => t !== type)
-      : [...currentTypes, type];
-    updateFolderTypes(folderId, next.length > 0 ? next : ['product']);
+  function handleToggleRole(role) {
+    const next = currentRoles.includes(role)
+      ? currentRoles.filter((r) => r !== role)
+      : [...currentRoles, role];
+    updateFolderDefaults(folderId, { roles: next });
+  }
+
+  function handleApply(mode) {
+    const n = applyFolderDefaults(folderId, mode);
+    onClose();
+    if (n > 0) {
+      // eslint-disable-next-line no-alert
+      alert(mode === 'overwrite' ? t('appliedOverwrite', n) : t('appliedFill', n));
+    }
   }
 
   function handleNewSubfolder() {
@@ -67,10 +79,10 @@ export default function FolderContextMenu({ folderId, position, onClose, onNavig
   return (
     <div
       ref={ref}
-      className="fixed z-50 bg-white rounded-xl border border-gray-200 shadow-xl ring-1 ring-black/5 py-1 w-56 text-[13px]"
+      className="fixed z-50 bg-white rounded-xl border border-gray-200 shadow-xl ring-1 ring-black/5 py-1 w-60 text-[13px]"
       style={{ top: position.y, left: position.x }}
     >
-      {subMenu === 'type' ? (
+      {subMenu === 'role' ? (
         <>
           <button
             onClick={() => setSubMenu(null)}
@@ -80,23 +92,47 @@ export default function FolderContextMenu({ folderId, position, onClose, onNavig
             {t('back')}
           </button>
           <div className="border-t border-gray-100 my-1" />
-          <div className="px-3 py-1.5 text-2xs uppercase tracking-wider text-gray-400 font-semibold">{t('imageTypes')}</div>
-          {Object.entries(FOLDER_TYPES).map(([key, { label, color }]) => (
+          <div className="px-3 py-1.5 text-2xs uppercase tracking-wider text-gray-400 font-semibold">{t('standardRole')}</div>
+          {Object.entries(IMAGE_ROLES).filter(([k]) => k !== 'other').map(([key, { labelKey, color }]) => (
             <button
               key={key}
-              onClick={() => handleToggleType(key)}
-              className="w-full text-left px-3 py-2 hover:bg-gray-50 flex items-center justify-between"
+              onClick={() => handleToggleRole(key)}
+              className="w-full text-left px-3 py-1.5 hover:bg-gray-50 flex items-center justify-between"
             >
-              <div className="flex items-center gap-2">
-                <span className={`text-2xs px-1.5 py-0.5 rounded-md font-medium ${color}`}>{label}</span>
-              </div>
-              {currentTypes.includes(key) && (
+              <span className={`text-2xs px-1.5 py-0.5 rounded-md font-medium ${color}`}>{t(labelKey)}</span>
+              {currentRoles.includes(key) && (
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" className="text-gray-700">
                   <polyline points="20 6 9 17 4 12" />
                 </svg>
               )}
             </button>
           ))}
+        </>
+      ) : subMenu === 'apply' ? (
+        <>
+          <button
+            onClick={() => setSubMenu(null)}
+            className="w-full text-left px-3 py-2 text-gray-500 hover:bg-gray-50 flex items-center gap-2"
+          >
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M15 18l-6-6 6-6" /></svg>
+            {t('back')}
+          </button>
+          <div className="border-t border-gray-100 my-1" />
+          <div className="px-3 py-1.5 text-2xs uppercase tracking-wider text-gray-400 font-semibold">{t('applyDefaults')}</div>
+          <button
+            onClick={() => handleApply('fill')}
+            className="w-full text-left px-3 py-2 hover:bg-gray-50 text-gray-700"
+          >
+            <div className="font-medium">{t('fillEmpty')}</div>
+            <div className="text-2xs text-gray-400">{t('fillEmptyDesc')}</div>
+          </button>
+          <button
+            onClick={() => handleApply('overwrite')}
+            className="w-full text-left px-3 py-2 hover:bg-red-50 text-gray-700"
+          >
+            <div className="font-medium">{t('overwriteAll')}</div>
+            <div className="text-2xs text-gray-400">{t('overwriteAllDesc')}</div>
+          </button>
         </>
       ) : subMenu === 'rename' ? (
         <div className="px-3 py-2 space-y-2">
@@ -136,12 +172,22 @@ export default function FolderContextMenu({ folderId, position, onClose, onNavig
             {t('rename')}
           </button>
           <button
-            onClick={() => setSubMenu('type')}
+            onClick={() => setSubMenu('role')}
             className="w-full text-left px-3 py-2 hover:bg-gray-50 flex items-center justify-between text-gray-700"
           >
             <div className="flex items-center gap-2.5">
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z" /><line x1="7" y1="7" x2="7.01" y2="7" /></svg>
-              {t('changeType')}
+              {t('standardRole')}
+            </div>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M9 18l6-6-6-6" /></svg>
+          </button>
+          <button
+            onClick={() => setSubMenu('apply')}
+            className="w-full text-left px-3 py-2 hover:bg-gray-50 flex items-center justify-between text-gray-700"
+          >
+            <div className="flex items-center gap-2.5">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5"><polyline points="20 6 9 17 4 12" /></svg>
+              {t('applyToAllImages')}
             </div>
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M9 18l6-6-6-6" /></svg>
           </button>
@@ -163,15 +209,15 @@ export default function FolderContextMenu({ folderId, position, onClose, onNavig
         </>
       )}
 
-      {/* Current types display */}
-      {subMenu !== 'type' && subMenu !== 'rename' && currentTypes.length > 0 && (
+      {/* Current default roles display */}
+      {!subMenu && currentRoles.length > 0 && (
         <>
           <div className="border-t border-gray-100 my-1" />
           <div className="px-3 py-1.5 flex flex-wrap gap-1">
-            {currentTypes.map((t) => {
-              const ft = FOLDER_TYPES[t];
-              return ft ? (
-                <span key={t} className={`text-2xs px-1.5 py-0.5 rounded-md font-medium ${ft.color}`}>{ft.label}</span>
+            {currentRoles.map((r) => {
+              const info = resolveRole(r, customRoles, t);
+              return info ? (
+                <span key={r} className={`text-2xs px-1.5 py-0.5 rounded-md font-medium ${info.color}`}>{info.label}</span>
               ) : null;
             })}
           </div>

@@ -102,6 +102,65 @@ export default function usePageEditor(pageId, pageWidthPx, pageHeightPx) {
   const selectedElements = page?.elements.filter((el) => selectedIds.includes(el.id)) || [];
   const primarySelected = selectedElements[0] || null;
 
+  // --- Clipboard helpers (shared between keyboard shortcuts and context menu) ---
+  function copySelection(ids = selectedIds) {
+    if (!pageId || ids.length === 0) return false;
+    const store = useCatalogPageStore.getState();
+    const sel = store.specialPages[pageId]?.elements.filter((el) => ids.includes(el.id));
+    if (!sel || sel.length === 0) return false;
+    clipboardElements = JSON.parse(JSON.stringify(sel));
+    return true;
+  }
+
+  function cutSelection(ids = selectedIds) {
+    if (!pageId || ids.length === 0) return false;
+    const store = useCatalogPageStore.getState();
+    const sel = store.specialPages[pageId]?.elements.filter((el) => ids.includes(el.id));
+    if (!sel || sel.length === 0) return false;
+    clipboardElements = JSON.parse(JSON.stringify(sel));
+    store.snapshot();
+    for (const el of sel) store.removeElement(pageId, el.id);
+    setSelectedIds([]);
+    return true;
+  }
+
+  function pasteFromClipboard() {
+    if (!pageId || clipboardElements.length === 0) return false;
+    const store = useCatalogPageStore.getState();
+    store.snapshot();
+    const newIds = [];
+    for (const el of clipboardElements) {
+      const { id, ...rest } = el;
+      const newId = store.addElement(pageId, { ...rest, x: (rest.x || 0) + 20, y: (rest.y || 0) + 20 });
+      if (newId) newIds.push(newId);
+    }
+    clipboardElements = clipboardElements.map((el) => ({
+      ...el, x: (el.x || 0) + 20, y: (el.y || 0) + 20,
+    }));
+    setSelectedIds(newIds);
+    return true;
+  }
+
+  function duplicateSelection(ids = selectedIds) {
+    if (!pageId || ids.length === 0) return false;
+    const store = useCatalogPageStore.getState();
+    const sel = store.specialPages[pageId]?.elements.filter((el) => ids.includes(el.id));
+    if (!sel || sel.length === 0) return false;
+    store.snapshot();
+    const newIds = [];
+    for (const el of sel) {
+      const { id, ...rest } = el;
+      const newId = store.addElement(pageId, { ...rest, x: (rest.x || 0) + 20, y: (rest.y || 0) + 20 });
+      if (newId) newIds.push(newId);
+    }
+    setSelectedIds(newIds);
+    return true;
+  }
+
+  function hasClipboard() {
+    return clipboardElements.length > 0;
+  }
+
   // --- Keyboard shortcuts ---
   useEffect(() => {
     function handleKeyDown(e) {
@@ -123,68 +182,22 @@ export default function usePageEditor(pageId, pageWidthPx, pageHeightPx) {
         return;
       }
 
-      // Everything below requires an active editing page
       if (!pageId) return;
-      // Copy
+
       if (isMod && e.key === 'c') {
-        const sel = store.specialPages[pageId]?.elements.filter(
-          (el) => selectedIds.includes(el.id)
-        );
-        if (sel && sel.length > 0) {
-          e.preventDefault();
-          clipboardElements = JSON.parse(JSON.stringify(sel));
-        }
+        if (copySelection()) e.preventDefault();
         return;
       }
-      // Cut
       if (isMod && e.key === 'x') {
-        const sel = store.specialPages[pageId]?.elements.filter(
-          (el) => selectedIds.includes(el.id)
-        );
-        if (sel && sel.length > 0) {
-          e.preventDefault();
-          clipboardElements = JSON.parse(JSON.stringify(sel));
-          store.snapshot();
-          for (const el of sel) store.removeElement(pageId, el.id);
-          setSelectedIds([]);
-        }
+        if (cutSelection()) e.preventDefault();
         return;
       }
-      // Paste
       if (isMod && e.key === 'v') {
-        if (clipboardElements.length > 0) {
-          e.preventDefault();
-          store.snapshot();
-          const newIds = [];
-          for (const el of clipboardElements) {
-            const { id, ...rest } = el;
-            const newId = store.addElement(pageId, { ...rest, x: (rest.x || 0) + 20, y: (rest.y || 0) + 20 });
-            if (newId) newIds.push(newId);
-          }
-          // Update clipboard positions so subsequent pastes cascade
-          clipboardElements = clipboardElements.map((el) => ({
-            ...el, x: (el.x || 0) + 20, y: (el.y || 0) + 20,
-          }));
-          setSelectedIds(newIds);
-        }
+        if (pasteFromClipboard()) e.preventDefault();
         return;
       }
-      // Duplicate
       if (isMod && e.key === 'd') {
-        const sel = store.specialPages[pageId]?.elements.filter(
-          (el) => selectedIds.includes(el.id)
-        );
-        if (sel && sel.length > 0) {
-          e.preventDefault();
-          store.snapshot();
-          const newIds = [];
-          for (const el of sel) {
-            const { id, ...rest } = el;
-            const newId = store.addElement(pageId, { ...rest, x: (rest.x || 0) + 20, y: (rest.y || 0) + 20 });
-            if (newId) newIds.push(newId);
-          }
-          setSelectedIds(newIds);
-        }
+        if (duplicateSelection()) e.preventDefault();
         return;
       }
       // Delete / Backspace — source elements get hidden, others get deleted
@@ -209,6 +222,7 @@ export default function usePageEditor(pageId, pageWidthPx, pageHeightPx) {
 
     document.addEventListener('keydown', handleKeyDown);
     return () => document.removeEventListener('keydown', handleKeyDown);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pageId, selectedIds]);
 
   // --- Selection ---
@@ -422,6 +436,23 @@ export default function usePageEditor(pageId, pageWidthPx, pageHeightPx) {
     setContextMenu(null);
   }
 
+  // --- Replace image from library ---
+  function replaceImageElement(elId, image, folderId = null) {
+    if (!pageId || !elId || !image) return false;
+    const store = useCatalogPageStore.getState();
+    store.snapshot();
+    store.updateElement(pageId, elId, {
+      src: image.src,
+      name: image.name,
+      libraryRef: {
+        imageId: image.id,
+        role: image.tags?.roles?.[0] || null,
+        folderId: folderId || image._folderId || null,
+      },
+    });
+    return true;
+  }
+
   // --- Layer ordering ---
   function handleLayerAction(action) {
     if (!primarySelected) return;
@@ -480,6 +511,8 @@ export default function usePageEditor(pageId, pageWidthPx, pageHeightPx) {
     handleAddText, handleAddTextAt, handleAddShape, handleAddImage, handleAddImageAt,
     handleDelete, handleToolbarUpdate, handleContextMenu,
     alignToPage, alignToSelection, handleLayerAction, handleBgPointerDown,
+    copySelection, cutSelection, pasteFromClipboard, duplicateSelection, hasClipboard,
+    replaceImageElement,
     undo, redo, snapshot,
     setBackground: (url, w, h) => setPageBackground(pageId, url, w, h),
     clearBackground: () => { clearPageBackground(pageId); setBgEditMode(false); },
