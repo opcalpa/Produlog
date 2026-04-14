@@ -77,9 +77,18 @@ export default function PreviewToolbar({
   const pct = Math.round(zoom * 100);
   const isText = selectedElement?.type === 'text';
   const isShape = selectedElement?.type === 'shape';
+  const isImage = selectedElement?.type === 'image';
+  const hasSelection = !!selectedElement || selectedCount > 0;
+  const selectionType = isText ? 'text' : isShape ? 'shape' : isImage ? 'image' : (selectedCount > 1 ? 'multi' : null);
 
   return (
-    <div className="shrink-0 bg-white/80 backdrop-blur-sm border-b border-gray-100 flex items-center px-2 md:px-4 gap-1.5 md:gap-3 text-sm select-none flex-wrap min-h-[40px] md:min-h-[44px] py-1 md:py-1.5 relative z-40">
+    <div
+      className={`shrink-0 backdrop-blur-sm border-b flex items-center px-2 md:px-4 gap-1.5 md:gap-3 text-sm select-none flex-wrap min-h-[40px] md:min-h-[44px] py-1 md:py-1.5 relative z-40 transition-colors duration-150 ${
+        hasSelection && editingPageId
+          ? 'bg-indigo-50/40 border-indigo-200'
+          : 'bg-white/80 border-gray-100'
+      }`}
+    >
       {/* Zoom controls — compact on mobile */}
       <button onClick={onZoomOut} className="w-7 h-7 flex items-center justify-center rounded hover:bg-gray-100 text-gray-600" title="Zoom out">&minus;</button>
       <button onClick={fitPage} className="min-w-[40px] text-center text-gray-700 text-xs font-medium rounded hover:bg-gray-100 px-1 py-0.5" title="Click to fit page">{pct}%</button>
@@ -122,6 +131,9 @@ export default function PreviewToolbar({
           >
             Done
           </button>
+          {hasSelection && selectionType && (
+            <SelectionChip type={selectionType} count={selectedCount} />
+          )}
           <button onClick={onAddText} className="w-7 h-7 flex items-center justify-center rounded border border-gray-300 hover:bg-gray-50 text-gray-600" title="Add Text">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="4 7 4 4 20 4 20 7" /><line x1="9" y1="20" x2="15" y2="20" /><line x1="12" y1="4" x2="12" y2="20" /></svg>
           </button>
@@ -451,6 +463,26 @@ export default function PreviewToolbar({
         </>
       )}
     </div>
+  );
+}
+
+function SelectionChip({ type, count }) {
+  const TYPE_META = {
+    text: { label: 'Text', icon: 'M4 7V4h16v3M9 20h6M12 4v16' },
+    shape: { label: 'Shape', icon: 'M3 3h18v18H3z' },
+    image: { label: 'Image', icon: 'M3 3h18v18H3zM8.5 8.5v.01M21 15l-5-5L5 21' },
+    multi: { label: '', icon: 'M9 3h6v6H9zM15 9h6v6h-6zM3 15h6v6H3z' },
+  };
+  const meta = TYPE_META[type];
+  if (!meta) return null;
+  const label = type === 'multi' ? `${count} selected` : `Editing ${meta.label}`;
+  return (
+    <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-indigo-700 bg-indigo-100/70 border border-indigo-200/70 rounded-full px-2.5 py-1">
+      <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <path d={meta.icon} />
+      </svg>
+      {label}
+    </span>
   );
 }
 

@@ -100,14 +100,31 @@ export default forwardRef(function CatalogSidebar({
       className="shrink-0 bg-white border-r border-gray-200 flex flex-col relative"
       style={{ width }}
     >
-      {/* Tab bar — segmented control */}
+      {/* Tab bar — segmented control with inline collapse button */}
       <div className="px-4 pt-3 pb-2 flex-shrink-0">
-        <div className="flex items-center gap-2 mb-2">
-          <div className="flex-1" />
+        <div className="flex items-center gap-2">
+          <div className="flex-1 flex bg-gray-100 rounded-lg p-1 gap-0.5">
+            {TABS.map((tab) => (
+              <button
+                key={tab.id}
+                onClick={() => setActiveTab(tab.id)}
+                className={`flex-1 flex items-center justify-center gap-1.5 py-2 rounded-md text-[11px] font-medium transition-all duration-200 ${
+                  activeTab === tab.id
+                    ? 'bg-white text-gray-800 shadow-sm'
+                    : 'text-gray-500 hover:text-gray-700'
+                }`}
+              >
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <path d={tab.icon} />
+                </svg>
+                {t(tab.labelKey)}
+              </button>
+            ))}
+          </div>
           {onCollapse && (
             <button
               onClick={onCollapse}
-              className="w-6 h-6 rounded-md flex items-center justify-center text-gray-300 hover:text-gray-500 hover:bg-gray-100 transition-colors"
+              className="shrink-0 w-7 h-7 rounded-md flex items-center justify-center text-gray-300 hover:text-gray-500 hover:bg-gray-100 transition-colors"
               title="Collapse sidebar"
             >
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -115,24 +132,6 @@ export default forwardRef(function CatalogSidebar({
               </svg>
             </button>
           )}
-        </div>
-        <div className="flex bg-gray-100 rounded-lg p-1 gap-0.5">
-          {TABS.map((tab) => (
-            <button
-              key={tab.id}
-              onClick={() => setActiveTab(tab.id)}
-              className={`flex-1 flex items-center justify-center gap-1.5 py-2 rounded-md text-[11px] font-medium transition-all duration-200 ${
-                activeTab === tab.id
-                  ? 'bg-white text-gray-800 shadow-sm'
-                  : 'text-gray-500 hover:text-gray-700'
-              }`}
-            >
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <path d={tab.icon} />
-              </svg>
-              {t(tab.labelKey)}
-            </button>
-          ))}
         </div>
       </div>
 
