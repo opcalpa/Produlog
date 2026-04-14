@@ -105,6 +105,12 @@ export default function DocumentPreview({
     hasImages: imageLookup?.hasProductImages,
   });
 
+  // Reserve vertical space for master header + footer so paginators don't overflow
+  const hasMasterHeader = !!(documentStyles?.showHeader && (documentStyles.headerContent || documentStyles.headerLogoEnabled));
+  const hasMasterFooter = !!(documentStyles?.showFooter && documentStyles.footerContent);
+  const reserveTop = hasMasterHeader ? (documentStyles.headerHeight || 24) + 8 : 0;
+  const reserveBottom = hasMasterFooter ? (documentStyles.footerHeight || 24) + 8 : 0;
+
   const cardPagination = useCardPagination({
     headers,
     rows: decoratedRows,
@@ -119,6 +125,8 @@ export default function DocumentPreview({
     imageTextGap: documentStyles?.imageTextGap,
     hasImages: imageLookup?.hasProductImages,
     categoryHeaderStyle: documentStyles?.categoryHeaderStyle,
+    reserveTop,
+    reserveBottom,
   });
 
   const gridPagination = useGridPagination({
@@ -133,6 +141,8 @@ export default function DocumentPreview({
     headerFontSize: documentStyles?.headerFontSize,
     imageTextGap: documentStyles?.imageTextGap,
     categoryHeaderStyle: documentStyles?.categoryHeaderStyle,
+    reserveTop,
+    reserveBottom,
   });
 
   // Editorial layout: one product per page, no complex pagination needed
@@ -144,9 +154,9 @@ export default function DocumentPreview({
   const { pages, measuring, measureRef } = isEditorial
     ? { ...editorialPagination, measureRef: undefined }
     : isGrid
-      ? { ...gridPagination, measureRef: undefined }
+      ? gridPagination
       : isCards
-        ? { ...cardPagination, measureRef: undefined }
+        ? cardPagination
         : tablePagination;
 
   const allPages = useMemo(() => {
@@ -349,6 +359,20 @@ export default function DocumentPreview({
       {!isCards && !isGrid && !isEditorial && measuring && (
         <div style={{ position: 'absolute', left: '-9999px', top: 0, width: `${widthPx - pageMargin * 2}px`, visibility: 'hidden', overflow: 'visible' }}>
           <PreviewTable ref={measureRef} headers={headers} rows={rows} selectedColumns={selectedColumns} documentStyles={documentStyles} imageLookup={imageLookup} skuColumnIndex={skuColumnIndex} />
+        </div>
+      )}
+
+      {/* Hidden measurement pass for Cards layout */}
+      {isCards && measuring && (
+        <div style={{ position: 'absolute', left: '-9999px', top: 0, width: `${widthPx - pageMargin * 2}px`, visibility: 'hidden', overflow: 'visible' }}>
+          <PreviewCards ref={measureRef} headers={headers} rows={decoratedRows} selectedColumns={selectedColumns} documentStyles={documentStyles} imageLookup={imageLookup} skuColumnIndex={skuColumnIndex} />
+        </div>
+      )}
+
+      {/* Hidden measurement pass for Grid (Lookbook) layout */}
+      {isGrid && measuring && (
+        <div style={{ position: 'absolute', left: '-9999px', top: 0, width: `${widthPx - pageMargin * 2}px`, visibility: 'hidden', overflow: 'visible' }}>
+          <PreviewGrid ref={measureRef} headers={headers} rows={decoratedRows} selectedColumns={selectedColumns} documentStyles={documentStyles} imageLookup={imageLookup} skuColumnIndex={skuColumnIndex} />
         </div>
       )}
 

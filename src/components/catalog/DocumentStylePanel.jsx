@@ -39,69 +39,6 @@ export default function DocumentStylePanel({ documentStyles, onDocumentStyleChan
 
   return (
     <div className="flex flex-col">
-      {/* Layout — always visible (not collapsible) */}
-      <div className="pb-3 mb-1 border-b border-gray-100">
-        <div className="flex gap-1 mb-1.5">
-          {[
-            { key: 'table', label: 'Table', active: !isCards && !isGrid && !isEditorial },
-            { key: 'cards', label: 'Cards', active: isCards },
-            { key: 'grid', label: 'Lookbook', active: isGrid },
-            { key: 'editorial', label: 'Editorial', active: isEditorial },
-          ].map(({ key, label, active }) => (
-            <button
-              key={key}
-              onClick={() => set('layout', key)}
-              className={`flex-1 text-xs px-2 py-1 rounded border ${
-                active
-                  ? 'bg-indigo-500 text-white border-indigo-500'
-                  : 'bg-white text-gray-600 border-gray-300 hover:border-gray-400'
-              }`}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
-        {isCardLike && (
-          <div className="flex gap-2 mt-1.5">
-            <label className="text-xs text-gray-600 flex items-center gap-1 flex-1">
-              {isGrid ? 'Items' : 'Cards'}/row
-              <select value={s.cardsPerRow ?? 3} onChange={(e) => set('cardsPerRow', Number(e.target.value))} className="text-xs border rounded px-1 py-0.5 flex-1">
-                <option value={2}>2</option>
-                <option value={3}>3</option>
-                <option value={4}>4</option>
-              </select>
-            </label>
-            <label className="text-xs text-gray-600 flex items-center gap-1 flex-1">
-              Density
-              <select value={s.cardDensity ?? 'normal'} onChange={(e) => set('cardDensity', e.target.value)} className="text-xs border rounded px-1 py-0.5 flex-1">
-                <option value="normal">Normal</option>
-                <option value="minimal">Minimal</option>
-              </select>
-            </label>
-          </div>
-        )}
-        {isCardLike && (
-          <div className="flex gap-2 mt-1.5">
-            <label className="text-xs text-gray-600 flex items-center gap-1 flex-1">
-              Featured
-              <select value={s.featuredMode ?? 'none'} onChange={(e) => set('featuredMode', e.target.value)} className="text-xs border rounded px-1 py-0.5 flex-1">
-                <option value="none">None</option>
-                <option value="first-in-category">1st in category</option>
-                <option value="every-nth">Every Nth</option>
-              </select>
-            </label>
-            {s.featuredMode === 'every-nth' && (
-              <label className="text-xs text-gray-600 flex items-center gap-1">
-                N=
-                <select value={s.featuredNth ?? 5} onChange={(e) => set('featuredNth', Number(e.target.value))} className="text-xs border rounded px-1 py-0.5 w-14">
-                  <option value={3}>3</option><option value={4}>4</option><option value={5}>5</option><option value={6}>6</option>
-                </select>
-              </label>
-            )}
-          </div>
-        )}
-      </div>
-
       {/* Images */}
       <StyleGroup id="style-section-images" label="Images">
         <label className="text-xs text-gray-600 flex items-center gap-2">

@@ -1,5 +1,16 @@
-import { useMemo } from 'react';
+import { useState, useLayoutEffect, useCallback, useRef } from 'react';
 
+/**
+ * Card layout pagination using real DOM measurement.
+ *
+ * Strategy:
+ *  - During measurement phase a hidden PreviewCards renders ALL rows.
+ *  - We read each child's offsetTop + offsetHeight from the grid container.
+ *  - Walk through elements, grouping by offsetTop (visual rows in CSS Grid).
+ *  - Whenever the next visual row would extend beyond the content area,
+ *    break *before* it — the entire row (including featured 2×2 cards) moves
+ *    to the next page.
+ */
 export default function useCardPagination({
   headers,
   rows,
@@ -14,108 +25,98 @@ export default function useCardPagination({
   imageTextGap,
   hasImages,
   categoryHeaderStyle,
+  reserveTop = 0,
+  reserveBottom = 0,
 }) {
-  const pages = useMemo(() => {
-    if (rows.length === 0) return [[]];
+  const [pages, setPages] = useState(rows.length ? [rows] : [[]]);
+  const [measuring, setMeasuring] = useState(true);
+  const gridRef = useRef(null);
 
-    // Count text fields (non-image columns)
-    let hasHero = false;
-    let textFieldCount = 0;
-    for (const ci of selectedColumns) {
-      const header = headers[ci];
-      if (!header) continue;
-      if (!hasHero && (header.type === 'image' || header.type === 'image-library')) {
-        hasHero = true;
-      } else if (header.type !== 'image' && header.type !== 'image-library') {
-        textFieldCount++;
+  const measureRef = useCallback((node) => {
+    gridRef.current = node;
+  }, []);
+
+  useLayoutEffect(() => {
+    setMeasuring(true);
+  }, [
+    headers, rows, selectedColumns, pageWidthPx, pageHeightPx, pagePadding,
+    cardsPerRow, fontSize, headerFontSize, productImageSize, imageTextGap,
+    hasImages, categoryHeaderStyle, reserveTop, reserveBottom,
+  ]);
+
+  useLayoutEffect(() => {
+    if (!measuring) return;
+
+    const raf = requestAnimationFrame(() => {
+      const grid = gridRef.current;
+      if (!grid || rows.length === 0) {
+        setPages(rows.length ? [rows] : [[]]);
+        setMeasuring(false);
+        return;
       }
-    }
-    if (!hasHero && hasImages) hasHero = true;
 
-    const gap = 12;
-    const contentHeight = pageHeightPx - pagePadding * 2;
+      const contentHeight = pageHeightPx - pagePadding * 2 - reserveTop - reserveBottom;
+      const children = Array.from(grid.children);
 
-    // Card height calculation
-    const heroHeight = hasHero ? (productImageSize || 140) : 0;
-    const lineHeight = (fontSize || 12) * 1.4;
-    const labelLineHeight = (headerFontSize || 13) * 1.4;
-    const fieldHeight = Math.max(lineHeight, labelLineHeight);
-    const fieldGap = 4;
-    const fieldPadding = (imageTextGap ?? 10) + 8;
-    const textHeight = fieldPadding + textFieldCount * fieldHeight + Math.max(0, textFieldCount - 1) * fieldGap;
-    const borderWidth = 2;
-    const cardHeight = heroHeight + textHeight + borderWidth;
-    const cardRowHeight = cardHeight + gap;
-
-    // Group header height depends on style
-    const style = categoryHeaderStyle || 'inline';
-    const groupHeaderBaseHeight = style === 'banner' ? 260 : style === 'editorial' ? 180 : style === 'overlay' ? 200 : 40;
-    const groupHeaderHeight = groupHeaderBaseHeight + gap;
-
-    // Paginate with group headers breaking rows
-    const chunks = [];
-    let currentPage = [];
-    let usedHeight = 0;
-    let colPos = 0; // position within current grid row (0..cardsPerRow-1)
-
-    const isFullPage = style === 'full-page';
-
-    for (const row of rows) {
-      if (row._groupHeader) {
-        // Close out current grid row
-        if (colPos > 0) {
-          usedHeight += cardRowHeight;
-          colPos = 0;
-        }
-
-        if (isFullPage && row._groupLevel !== 1) {
-          // Full-page: flush current, put header alone on its own page
-          if (currentPage.length > 0) {
-            chunks.push(currentPage);
-          }
-          chunks.push([row]);
-          currentPage = [];
-          usedHeight = 0;
-          colPos = 0;
-        } else {
-          // Check if group header fits on current page
-          if (usedHeight + groupHeaderHeight > contentHeight && currentPage.length > 0) {
-            chunks.push(currentPage);
-            currentPage = [];
-            usedHeight = 0;
-          }
-          currentPage.push(row);
-          usedHeight += groupHeaderHeight;
-        }
-        colPos = 0;
-      } else {
-        // Start a new grid row if needed
-        if (colPos === 0) {
-          // Check if a new card row fits
-          if (usedHeight + cardRowHeight > contentHeight && currentPage.length > 0) {
-            chunks.push(currentPage);
-            currentPage = [];
-            usedHeight = 0;
-          }
-        }
-
-        currentPage.push(row);
-        colPos++;
-
-        if (colPos >= cardsPerRow) {
-          usedHeight += cardRowHeight;
-          colPos = 0;
-        }
+      if (children.length !== rows.length) {
+        // Child count mismatch (shouldn't happen) — fall back to single page
+        setPages([rows]);
+        setMeasuring(false);
+        return;
       }
-    }
 
-    // Flush remaining
-    if (currentPage.length > 0) {
-      chunks.push(currentPage);
-    }
+      // Compute each child's top (relative to grid) and bottom
+      const items = children.map((el, i) => {
+        const top = el.offsetTop;
+        const bottom = top + el.offsetHeight;
+        return { idx: i, top, bottom, row: rows[i] };
+      });
 
-    return chunks.length ? chunks : [[]];
-  }, [headers, rows, selectedColumns, pageWidthPx, pageHeightPx, pagePadding, cardsPerRow, fontSize, headerFontSize, productImageSize, imageTextGap, hasImages, categoryHeaderStyle]);
+      // Walk through items. A "visual row" is defined by top coordinate —
+      // items sharing top (within tolerance) belong to the same grid row.
+      // For a row to fit, its bottom must be within contentHeight from the
+      // current page's "top offset".
+      const chunks = [];
+      let currentChunk = [];
+      let pageTopOffset = items[0].top;
 
-  return { pages, measuring: false };
+      for (let i = 0; i < items.length; ) {
+        // Gather all items that belong to this visual row (same top)
+        const rowTop = items[i].top;
+        let rowBottom = items[i].bottom;
+        let j = i + 1;
+        while (j < items.length && Math.abs(items[j].top - rowTop) < 1) {
+          rowBottom = Math.max(rowBottom, items[j].bottom);
+          j += 1;
+        }
+
+        // Height from current page's top to the bottom of this row
+        const heightIfIncluded = rowBottom - pageTopOffset;
+
+        if (currentChunk.length > 0 && heightIfIncluded > contentHeight) {
+          // Break before this row — push current chunk, start fresh
+          chunks.push(currentChunk);
+          currentChunk = [];
+          pageTopOffset = rowTop;
+        }
+
+        // Add all items of this row to current chunk
+        for (let k = i; k < j; k += 1) {
+          currentChunk.push(items[k].row);
+        }
+        i = j;
+      }
+
+      if (currentChunk.length > 0) {
+        chunks.push(currentChunk);
+      }
+
+      setPages(chunks.length ? chunks : [[]]);
+      setMeasuring(false);
+    });
+
+    return () => cancelAnimationFrame(raf);
+  }, [measuring, rows, pageHeightPx, pagePadding, reserveTop, reserveBottom]);
+
+  return { pages, measuring, measureRef };
 }

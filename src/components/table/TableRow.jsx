@@ -77,7 +77,7 @@ export default function TableRow({ row, headers, skuColumnIndex, compact, column
       onContextMenu={handleContextMenu}
     >
       {/* Select checkbox */}
-      <td className={`border border-gray-300 ${compact ? 'px-1 py-0.5' : 'px-2 py-1'} text-center`} style={{ width: 36, backgroundColor: 'var(--app-surface, white)' }}>
+      <td className={`border border-gray-300 ${compact ? 'px-1 py-0.5' : 'px-2 py-1'} text-center`} style={{ width: 36, backgroundColor: 'var(--app-bg, #f9fafb)' }}>
         <input
           type="checkbox"
           checked={!!selected}
@@ -96,7 +96,7 @@ export default function TableRow({ row, headers, skuColumnIndex, compact, column
             className={`border border-gray-300 ${compact ? 'px-2 py-0.5 text-xs' : 'px-3 py-1 text-sm'} ${isPinned ? 'z-10' : ''} relative group/cell`}
             style={{
               ...(hasWidth ? { maxWidth: hasWidth, width: hasWidth } : {}),
-              ...(isPinned ? { position: 'sticky', left: 0, backgroundColor: 'var(--app-surface, white)' } : {}),
+              ...(isPinned ? { position: 'sticky', left: 0, backgroundColor: 'var(--app-bg, #f9fafb)' } : {}),
             }}
             onDoubleClick={() => { if (!editing) setEditing(true); }}
           >

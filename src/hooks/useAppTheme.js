@@ -17,11 +17,20 @@ function isLightColor(hex) {
  */
 export default function useAppTheme() {
   const themeId = useUiPrefsStore((s) => s.appThemeId);
+  const customThemeStyles = useUiPrefsStore((s) => s.customThemeStyles);
+  const savedCustomThemes = useUiPrefsStore((s) => s.savedCustomThemes);
 
   const theme = useMemo(() => {
     if (!themeId) return null;
+    if (themeId === '__custom__') {
+      return customThemeStyles ? { id: '__custom__', name: 'Custom', styles: customThemeStyles } : null;
+    }
+    if (themeId.startsWith('custom_')) {
+      const saved = (savedCustomThemes || []).find((t) => t.id === themeId);
+      return saved ? { id: saved.id, name: saved.name, styles: saved.styles } : null;
+    }
     return CATALOG_TEMPLATES.find((t) => t.id === themeId) || null;
-  }, [themeId]);
+  }, [themeId, customThemeStyles, savedCustomThemes]);
 
   useEffect(() => {
     const root = document.documentElement;

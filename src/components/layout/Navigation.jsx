@@ -6,6 +6,7 @@ import useUiPrefsStore from '../../store/useUiPrefsStore';
 import { getAppThemes } from '../../hooks/useAppTheme';
 import { useT, useLang, useSetLang } from '../../i18n/useI18n';
 import { useDemoMode } from '../demo/DemoContext';
+import CustomThemeEditor from '../catalog/CustomThemeEditor';
 
 function LangToggle() {
   const lang = useLang();
@@ -23,10 +24,23 @@ function LangToggle() {
 
 function ThemeToggle() {
   const [open, setOpen] = useState(false);
+  const [showEditor, setShowEditor] = useState(false);
   const ref = useRef(null);
   const currentId = useUiPrefsStore((s) => s.appThemeId);
+  const savedCustomThemes = useUiPrefsStore((s) => s.savedCustomThemes) || [];
   const setPref = useUiPrefsStore((s) => s.setPref);
+  const setPrefs = useUiPrefsStore((s) => s.setPrefs);
   const themes = getAppThemes();
+
+  const t = useT();
+  function deleteCustomTheme(id) {
+    // eslint-disable-next-line no-alert
+    if (!confirm(t('deleteThemeConfirm') || 'Delete this custom theme?')) return;
+    const next = savedCustomThemes.filter((x) => x.id !== id);
+    const patch = { savedCustomThemes: next };
+    if (currentId === id) patch.appThemeId = '';
+    setPrefs(patch);
+  }
 
   useEffect(() => {
     if (!open) return;
@@ -48,32 +62,78 @@ function ThemeToggle() {
         </svg>
       </button>
       {open && (
-        <div className="absolute right-0 top-full mt-1 bg-white border border-gray-200 rounded-lg shadow-xl py-1 w-48 z-50 max-h-80 overflow-y-auto">
+        <div className="absolute right-0 top-full mt-1 bg-white border border-gray-200 rounded-lg shadow-xl w-52 z-50 flex flex-col max-h-[70vh]">
+          {/* Customize button — always visible at top */}
           <button
-            onClick={() => { setPref('appThemeId', ''); setOpen(false); }}
-            className={`w-full text-left px-3 py-1.5 text-[12px] hover:bg-gray-50 flex items-center gap-2 ${!currentId ? 'font-medium text-gray-900' : 'text-gray-600'}`}
+            onClick={() => { setShowEditor(true); setOpen(false); }}
+            className="w-full text-left px-3 py-2 text-[12px] font-medium hover:bg-gray-50 flex items-center gap-2 text-gray-800 border-b border-gray-100 flex-shrink-0 rounded-t-lg"
           >
-            <span className="w-3 h-3 rounded-full border border-gray-300 bg-white shrink-0" />
-            Default
-            {!currentId && <span className="ml-auto text-[10px] text-gray-400">active</span>}
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <circle cx="12" cy="12" r="3" />
+              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+            </svg>
+            {t('customize')}
           </button>
-          <div className="border-t border-gray-100 my-1" />
-          {themes.map((t) => (
+
+          {/* Scrollable theme list */}
+          <div className="overflow-y-auto py-1 flex-1">
             <button
-              key={t.id}
-              onClick={() => { setPref('appThemeId', t.id); setOpen(false); }}
-              className={`w-full text-left px-3 py-1.5 text-[12px] hover:bg-gray-50 flex items-center gap-2 ${currentId === t.id ? 'font-medium text-gray-900' : 'text-gray-600'}`}
+              onClick={() => { setPref('appThemeId', ''); setOpen(false); }}
+              className={`w-full text-left px-3 py-1.5 text-[12px] hover:bg-gray-50 flex items-center gap-2 ${!currentId ? 'font-medium text-gray-900' : 'text-gray-600'}`}
             >
-              <span
-                className="w-3 h-3 rounded-full shrink-0 border border-gray-200"
-                style={{ backgroundColor: t.styles.bgColor === '#ffffff' ? t.styles.accentColor : t.styles.bgColor }}
-              />
-              {t.name}
-              {currentId === t.id && <span className="ml-auto text-[10px] text-gray-400">active</span>}
+              <span className="w-3 h-3 rounded-full border border-gray-300 bg-white shrink-0" />
+              Default
+              {!currentId && <span className="ml-auto text-[10px] text-gray-400">active</span>}
             </button>
-          ))}
+            <div className="border-t border-gray-100 my-1" />
+            {themes.map((theme) => (
+              <button
+                key={theme.id}
+                onClick={() => { setPref('appThemeId', theme.id); setOpen(false); }}
+                className={`w-full text-left px-3 py-1.5 text-[12px] hover:bg-gray-50 flex items-center gap-2 ${currentId === theme.id ? 'font-medium text-gray-900' : 'text-gray-600'}`}
+              >
+                <span
+                  className="w-3 h-3 rounded-full shrink-0 border border-gray-200"
+                  style={{ backgroundColor: theme.styles.bgColor === '#ffffff' ? theme.styles.accentColor : theme.styles.bgColor }}
+                />
+                {theme.name}
+                {currentId === theme.id && <span className="ml-auto text-[10px] text-gray-400">active</span>}
+              </button>
+            ))}
+
+            {savedCustomThemes.length > 0 && (
+              <>
+                <div className="border-t border-gray-100 my-1" />
+                <div className="px-3 py-0.5 text-[9px] font-semibold text-gray-400 uppercase tracking-wider">{t('myThemes')}</div>
+                {savedCustomThemes.map((theme) => (
+                  <div key={theme.id} className="group flex items-center">
+                    <button
+                      onClick={() => { setPref('appThemeId', theme.id); setOpen(false); }}
+                      className={`flex-1 text-left px-3 py-1.5 text-[12px] hover:bg-gray-50 flex items-center gap-2 ${currentId === theme.id ? 'font-medium text-gray-900' : 'text-gray-600'}`}
+                    >
+                      <span
+                        className="w-3 h-3 rounded-full shrink-0 border border-gray-200"
+                        style={{ backgroundColor: theme.styles?.accentColor || theme.styles?.bgColor || '#ccc' }}
+                      />
+                      {theme.name}
+                      {currentId === theme.id && <span className="ml-auto text-[10px] text-gray-400">active</span>}
+                    </button>
+                    <button
+                      onClick={(e) => { e.stopPropagation(); deleteCustomTheme(theme.id); }}
+                      className="px-2 text-gray-300 hover:text-red-500 opacity-0 group-hover:opacity-100 transition-opacity"
+                      title="Delete"
+                    >
+                      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" /></svg>
+                    </button>
+                  </div>
+                ))}
+              </>
+            )}
+          </div>
         </div>
       )}
+
+      {showEditor && <CustomThemeEditor onClose={() => setShowEditor(false)} />}
     </div>
   );
 }

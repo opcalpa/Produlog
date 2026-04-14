@@ -232,6 +232,33 @@ export const translations = {
     exportTipBgGraphics: 'Enable "Background graphics"',
     exportTipSaveAsPdf: 'Choose "Save as PDF" as destination',
 
+    // Add column — image role picker
+    imageColumns: 'Image columns',
+    autoMatchBySku: 'Auto-matched by SKU',
+    noImagesYetHint: 'No tagged images yet — upload in the Images page.',
+    coverageCount: '{0} of {1} products',
+    availableCount: '{0} images available',
+    fromSpecificFolder: 'From specific folder…',
+
+    // Custom theme editor
+    customTheme: 'Custom theme',
+    customThemeIntro: 'Edit colors and fonts. Changes apply live. Save to reuse.',
+    typography: 'Typography',
+    colors: 'Colors',
+    headingFont: 'Heading font',
+    bodyFont: 'Body font',
+    pageBackground: 'Page background',
+    bodyText: 'Body text',
+    headerBackground: 'Header background',
+    headerText: 'Header text',
+    cellBorder: 'Cell border',
+    accentColor: 'Accent',
+    saveAsTheme: 'Save as theme',
+    themeName: 'Theme name…',
+    myThemes: 'My themes',
+    customize: 'Customize…',
+    deleteThemeConfirm: 'Delete this custom theme?',
+
     // Image library guide
     guideTitle: 'Image roles',
     guideIntro: 'Every image has a <strong>role</strong> (what it is) and can link to one or more <strong>SKUs</strong> or <strong>categories</strong>. Folder structure is only for browsing — it doesn\'t affect matching.',
@@ -681,6 +708,33 @@ export const translations = {
     exportTipMargins: 'Sätt marginaler till "Ingen" i utskriftsdialogen',
     exportTipBgGraphics: 'Aktivera "Bakgrundsgrafik"',
     exportTipSaveAsPdf: 'Välj "Spara som PDF" som destination',
+
+    // Add column — image role picker
+    imageColumns: 'Bildkolumner',
+    autoMatchBySku: 'Matchas automatiskt via SKU',
+    noImagesYetHint: 'Inga taggade bilder än — ladda upp i Bildbiblioteket.',
+    coverageCount: '{0} av {1} produkter',
+    availableCount: '{0} bilder tillgängliga',
+    fromSpecificFolder: 'Från specifik mapp…',
+
+    // Custom theme editor
+    customTheme: 'Eget tema',
+    customThemeIntro: 'Redigera färger och typsnitt. Ändringar syns live. Spara för att återanvända.',
+    typography: 'Typografi',
+    colors: 'Färger',
+    headingFont: 'Rubrikfont',
+    bodyFont: 'Brödtext-font',
+    pageBackground: 'Sidbakgrund',
+    bodyText: 'Brödtext',
+    headerBackground: 'Rubrik­bakgrund',
+    headerText: 'Rubriktext',
+    cellBorder: 'Cellkant',
+    accentColor: 'Accentfärg',
+    saveAsTheme: 'Spara som tema',
+    themeName: 'Tema-namn…',
+    myThemes: 'Mina teman',
+    customize: 'Anpassa…',
+    deleteThemeConfirm: 'Ta bort detta egna tema?',
 
     // Image library guide
     guideTitle: 'Bildroller',

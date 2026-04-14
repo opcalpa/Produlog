@@ -324,6 +324,21 @@ export default function PageListPanel({ onEditPage, tocCategories, onScrollToPag
   const isDemo = window.location.pathname.startsWith('/demo');
   const basePath = isDemo ? '/demo' : '';
 
+  // Per-card collapse state — collapsed cards hide their body even when enabled
+  const [collapsedCards, setCollapsedCards] = useState(() => {
+    try {
+      const raw = localStorage.getItem('produlog-page-cards-collapsed');
+      return raw ? JSON.parse(raw) : {};
+    } catch { return {}; }
+  });
+  function toggleCollapsed(cardId) {
+    setCollapsedCards((prev) => {
+      const next = { ...prev, [cardId]: !prev[cardId] };
+      try { localStorage.setItem('produlog-page-cards-collapsed', JSON.stringify(next)); } catch { /* ignore */ }
+      return next;
+    });
+  }
+
   const specialPages = useCatalogPageStore((s) => s.specialPages);
   const pageOrder = useCatalogPageStore((s) => s.pageOrder);
   const togglePage = useCatalogPageStore((s) => s.togglePage);
@@ -471,18 +486,30 @@ export default function PageListPanel({ onEditPage, tocCategories, onScrollToPag
       {/* Front Page card */}
       <div className="bg-white rounded-xl border border-gray-100 p-3 mb-3">
         <div className="flex items-center justify-between mb-1">
-          <div className="flex items-center gap-2">
-            <span className="text-[13px] font-medium text-gray-800">{t('frontPage')}</span>
+          <button
+            type="button"
+            onClick={() => toggleCollapsed('page_front')}
+            className="flex items-center gap-2 flex-1 text-left group/cardheader"
+          >
+            <svg
+              width="10" height="10" viewBox="0 0 16 16" fill="none"
+              className={`shrink-0 text-gray-400 transition-transform duration-150 ${collapsedCards.page_front ? '-rotate-90' : ''}`}
+            >
+              <path d="M4 6l4 4 4-4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+            <span className="text-[13px] font-medium text-gray-800 group-hover/cardheader:text-gray-900">{t('frontPage')}</span>
             {specialPages.page_front?.enabled && (
-              <button
-                onClick={() => onEditPage('page_front')}
+              <span
+                role="button"
+                tabIndex={0}
+                onClick={(e) => { e.stopPropagation(); onEditPage('page_front'); }}
                 className="text-gray-300 hover:text-indigo-500 transition-colors"
                 title="Edit page"
               >
                 <svg width="12" height="12" viewBox="0 0 16 16" fill="currentColor"><path d="M12.146.854a.5.5 0 0 1 .708 0l2.292 2.292a.5.5 0 0 1 0 .708l-9.5 9.5a.5.5 0 0 1-.168.11l-3.5 1.5a.5.5 0 0 1-.65-.65l1.5-3.5a.5.5 0 0 1 .11-.168l9.5-9.5zM11.207 2.5 13.5 4.793 14.793 3.5 12.5 1.207 11.207 2.5zm1.586 3L10.5 3.207 3 10.707V11h.5a.5.5 0 0 1 .5.5v.5h.5a.5.5 0 0 1 .5.5v.5h.293l7.5-7.5z"/></svg>
-              </button>
+              </span>
             )}
-          </div>
+          </button>
           <ToggleSwitch
             checked={specialPages.page_front?.enabled || false}
             onChange={() => togglePage('page_front')}
@@ -491,7 +518,7 @@ export default function PageListPanel({ onEditPage, tocCategories, onScrollToPag
         <div>
 
       {/* Front Page quick-add options */}
-      {specialPages.page_front?.enabled && (
+      {specialPages.page_front?.enabled && !collapsedCards.page_front && (
         <div className="ml-3 mt-1 mb-1 flex flex-col gap-1.5">
           {/* Logo checkbox */}
           <label className="flex items-center gap-2 text-xs text-gray-500">
@@ -611,6 +638,8 @@ export default function PageListPanel({ onEditPage, tocCategories, onScrollToPag
         togglePage={togglePage}
         navigate={navigate}
         basePath={basePath}
+        collapsed={!!collapsedCards.page_brand}
+        onToggleCollapsed={() => toggleCollapsed('page_brand')}
       />
 
       {/* Season / Collection card */}
@@ -621,29 +650,43 @@ export default function PageListPanel({ onEditPage, tocCategories, onScrollToPag
         togglePage={togglePage}
         navigate={navigate}
         basePath={basePath}
+        collapsed={!!collapsedCards.page_season}
+        onToggleCollapsed={() => toggleCollapsed('page_season')}
       />
 
       {/* Back Page card */}
       <div className="bg-white rounded-xl border border-gray-100 p-3 mt-3">
         <div className="flex items-center justify-between mb-1">
-          <div className="flex items-center gap-2">
-            <span className="text-[13px] font-medium text-gray-800">Back Page</span>
+          <button
+            type="button"
+            onClick={() => toggleCollapsed('page_back')}
+            className="flex items-center gap-2 flex-1 text-left group/cardheader"
+          >
+            <svg
+              width="10" height="10" viewBox="0 0 16 16" fill="none"
+              className={`shrink-0 text-gray-400 transition-transform duration-150 ${collapsedCards.page_back ? '-rotate-90' : ''}`}
+            >
+              <path d="M4 6l4 4 4-4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+            <span className="text-[13px] font-medium text-gray-800 group-hover/cardheader:text-gray-900">Back Page</span>
             {specialPages.page_back?.enabled && (
-              <button
-                onClick={() => onEditPage('page_back')}
+              <span
+                role="button"
+                tabIndex={0}
+                onClick={(e) => { e.stopPropagation(); onEditPage('page_back'); }}
                 className="text-gray-300 hover:text-indigo-500 transition-colors"
                 title="Edit page"
               >
                 <svg width="12" height="12" viewBox="0 0 16 16" fill="currentColor"><path d="M12.146.854a.5.5 0 0 1 .708 0l2.292 2.292a.5.5 0 0 1 0 .708l-9.5 9.5a.5.5 0 0 1-.168.11l-3.5 1.5a.5.5 0 0 1-.65-.65l1.5-3.5a.5.5 0 0 1 .11-.168l9.5-9.5zM11.207 2.5 13.5 4.793 14.793 3.5 12.5 1.207 11.207 2.5zm1.586 3L10.5 3.207 3 10.707V11h.5a.5.5 0 0 1 .5.5v.5h.5a.5.5 0 0 1 .5.5v.5h.293l7.5-7.5z"/></svg>
-              </button>
+              </span>
             )}
-          </div>
+          </button>
           <ToggleSwitch
             checked={specialPages.page_back?.enabled || false}
             onChange={() => togglePage('page_back')}
           />
         </div>
-        {specialPages.page_back?.enabled && (
+        {specialPages.page_back?.enabled && !collapsedCards.page_back && (
           <div>
             <div className="ml-3 mt-1 mb-1 flex flex-col gap-1.5">
               {/* Logo on back page */}
@@ -723,33 +766,49 @@ function ProfileLink({ navigate, basePath, children }) {
   );
 }
 
-function BrandCard({ specialPages, profileFields, onEditPage, togglePage, navigate, basePath }) {
+function BrandCard({ specialPages, profileFields, onEditPage, togglePage, navigate, basePath, collapsed, onToggleCollapsed }) {
   const hasBrandData = Boolean(profileFields.brandStory || profileFields.brandImage);
   const enabled = specialPages.page_brand?.enabled || false;
 
   return (
     <div className="bg-white rounded-xl border border-gray-100 p-3 mb-3">
       <div className="flex items-center justify-between mb-1">
-        <div className="flex items-center gap-2">
-          <span className="text-[13px] font-medium text-gray-800">Brand Introduction</span>
+        <button
+          type="button"
+          onClick={onToggleCollapsed}
+          className="flex items-center gap-2 flex-1 text-left group/cardheader"
+        >
+          <svg
+            width="10" height="10" viewBox="0 0 16 16" fill="none"
+            className={`shrink-0 text-gray-400 transition-transform duration-150 ${collapsed ? '-rotate-90' : ''}`}
+          >
+            <path d="M4 6l4 4 4-4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+          <span className="text-[13px] font-medium text-gray-800 group-hover/cardheader:text-gray-900">Brand Introduction</span>
           {enabled && (
-            <button onClick={() => onEditPage('page_brand')} className="text-gray-300 hover:text-indigo-500 transition-colors" title="Edit page">
+            <span
+              role="button"
+              tabIndex={0}
+              onClick={(e) => { e.stopPropagation(); onEditPage('page_brand'); }}
+              className="text-gray-300 hover:text-indigo-500 transition-colors"
+              title="Edit page"
+            >
               <svg width="12" height="12" viewBox="0 0 16 16" fill="currentColor"><path d="M12.146.854a.5.5 0 0 1 .708 0l2.292 2.292a.5.5 0 0 1 0 .708l-9.5 9.5a.5.5 0 0 1-.168.11l-3.5 1.5a.5.5 0 0 1-.65-.65l1.5-3.5a.5.5 0 0 1 .11-.168l9.5-9.5zM11.207 2.5 13.5 4.793 14.793 3.5 12.5 1.207 11.207 2.5zm1.586 3L10.5 3.207 3 10.707V11h.5a.5.5 0 0 1 .5.5v.5h.5a.5.5 0 0 1 .5.5v.5h.293l7.5-7.5z"/></svg>
-            </button>
+            </span>
           )}
-        </div>
+        </button>
         <ToggleSwitch checked={enabled} onChange={() => togglePage('page_brand')} />
       </div>
 
       {/* When disabled and no data: show hint to set up profile */}
-      {!enabled && !hasBrandData && (
+      {!enabled && !hasBrandData && !collapsed && (
         <p className="text-[10px] text-gray-400 mt-1">
           <ProfileLink navigate={navigate} basePath={basePath}>Set up in Profile</ProfileLink> to add your brand story and image.
         </p>
       )}
 
       {/* When enabled: show inline edit fields */}
-      {enabled && (
+      {enabled && !collapsed && (
         <div className="ml-1 mt-2 flex flex-col gap-1.5">
           <label className="flex items-center gap-2 text-xs text-gray-500">
             Brand Image
@@ -780,33 +839,49 @@ function BrandCard({ specialPages, profileFields, onEditPage, togglePage, naviga
   );
 }
 
-function SeasonCard({ specialPages, profileFields, onEditPage, togglePage, navigate, basePath }) {
+function SeasonCard({ specialPages, profileFields, onEditPage, togglePage, navigate, basePath, collapsed, onToggleCollapsed }) {
   const hasSeasonData = Boolean(profileFields.seasonTitle || profileFields.seasonImage);
   const enabled = specialPages.page_season?.enabled || false;
 
   return (
     <div className="bg-white rounded-xl border border-gray-100 p-3 mb-3">
       <div className="flex items-center justify-between mb-1">
-        <div className="flex items-center gap-2">
-          <span className="text-[13px] font-medium text-gray-800">Collection</span>
+        <button
+          type="button"
+          onClick={onToggleCollapsed}
+          className="flex items-center gap-2 flex-1 text-left group/cardheader"
+        >
+          <svg
+            width="10" height="10" viewBox="0 0 16 16" fill="none"
+            className={`shrink-0 text-gray-400 transition-transform duration-150 ${collapsed ? '-rotate-90' : ''}`}
+          >
+            <path d="M4 6l4 4 4-4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+          <span className="text-[13px] font-medium text-gray-800 group-hover/cardheader:text-gray-900">Collection</span>
           {enabled && (
-            <button onClick={() => onEditPage('page_season')} className="text-gray-300 hover:text-indigo-500 transition-colors" title="Edit page">
+            <span
+              role="button"
+              tabIndex={0}
+              onClick={(e) => { e.stopPropagation(); onEditPage('page_season'); }}
+              className="text-gray-300 hover:text-indigo-500 transition-colors"
+              title="Edit page"
+            >
               <svg width="12" height="12" viewBox="0 0 16 16" fill="currentColor"><path d="M12.146.854a.5.5 0 0 1 .708 0l2.292 2.292a.5.5 0 0 1 0 .708l-9.5 9.5a.5.5 0 0 1-.168.11l-3.5 1.5a.5.5 0 0 1-.65-.65l1.5-3.5a.5.5 0 0 1 .11-.168l9.5-9.5zM11.207 2.5 13.5 4.793 14.793 3.5 12.5 1.207 11.207 2.5zm1.586 3L10.5 3.207 3 10.707V11h.5a.5.5 0 0 1 .5.5v.5h.5a.5.5 0 0 1 .5.5v.5h.293l7.5-7.5z"/></svg>
-            </button>
+            </span>
           )}
-        </div>
+        </button>
         <ToggleSwitch checked={enabled} onChange={() => togglePage('page_season')} />
       </div>
 
       {/* When disabled and no data: show hint */}
-      {!enabled && !hasSeasonData && (
+      {!enabled && !hasSeasonData && !collapsed && (
         <p className="text-[10px] text-gray-400 mt-1">
           Add a season title, image, and description to showcase your collection.
         </p>
       )}
 
       {/* When enabled: show inline edit fields */}
-      {enabled && (
+      {enabled && !collapsed && (
         <div className="ml-1 mt-2 flex flex-col gap-1.5">
           <input
             type="text"

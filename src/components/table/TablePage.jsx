@@ -267,7 +267,7 @@ export default function TablePage() {
   }
 
   return (
-    <div className="flex flex-col" style={{ height: 'calc(100dvh - 57px)' }}>
+    <div className="flex flex-col min-w-0 overflow-hidden" style={{ height: 'calc(100dvh - 57px)' }}>
       {/* Sticky toolbar area */}
       {showProducts && (
         <div className="sticky top-0 z-30 bg-gray-50 px-3 sm:px-6 pt-3 sm:pt-6 pb-2 sm:pb-3 border-b border-gray-200">
@@ -389,8 +389,8 @@ export default function TablePage() {
         </div>
       )}
 
-      {/* Scrollable content area */}
-      <div className="flex-1 overflow-auto px-6 py-4">
+      {/* Scrollable content area — vertical only; horizontal scroll lives inside DataTable */}
+      <div className="flex-1 overflow-y-auto overflow-x-hidden min-w-0 px-6 py-4">
         {showProducts && viewMode === 'table' && <DataTable searchQuery={searchQuery} compact={compact} onImportCsv={() => fileInputRef.current?.click()} />}
         {showProducts && viewMode === 'form' && <ProductFormView searchQuery={searchQuery} />}
         {showCategories && <CategoryTable hideTitle={view === 'categories'} />}

@@ -387,28 +387,6 @@ export default function PreviewToolbar({
       {/* Spacer + page info */}
       <div className="flex-1" />
 
-      {/* Preview mode (Desktop/Tablet/Mobile) — hidden on mobile */}
-      {!editingPageId && onPreviewMode && (
-        <div className="hidden md:flex border border-gray-200 rounded overflow-hidden mr-2">
-          {[
-            { mode: 'desktop', icon: 'M2 6a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6zM6 20h12', title: 'Desktop' },
-            { mode: 'tablet', icon: 'M6 2h12a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zM12 18h.01', title: 'Tablet' },
-            { mode: 'mobile', icon: 'M8 2h8a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zM12 18h.01', title: 'Mobile' },
-          ].map(({ mode, icon, title }) => (
-            <button
-              key={mode}
-              onClick={() => onPreviewMode(mode)}
-              className={`px-1.5 py-1 ${previewMode === mode ? 'bg-indigo-50 text-indigo-600' : 'text-gray-400 hover:text-gray-600 hover:bg-gray-50'}`}
-              title={title}
-            >
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <path d={icon} />
-              </svg>
-            </button>
-          ))}
-        </div>
-      )}
-
       {pageInfo.total > 0 && (
         <span className="text-xs text-gray-500">
           Page {pageInfo.current} of {pageInfo.total}

@@ -1,5 +1,11 @@
-import { useMemo } from 'react';
+import { useState, useLayoutEffect, useCallback, useRef } from 'react';
 
+/**
+ * Grid (Lookbook) layout pagination using real DOM measurement.
+ * Same strategy as useCardPagination: render all rows hidden, measure each
+ * item's offsetTop/offsetHeight from the grid container, break before rows
+ * that would overflow the content area.
+ */
 export default function useGridPagination({
   headers,
   rows,
@@ -12,91 +18,89 @@ export default function useGridPagination({
   headerFontSize,
   imageTextGap,
   categoryHeaderStyle,
+  reserveTop = 0,
+  reserveBottom = 0,
 }) {
-  const pages = useMemo(() => {
-    if (rows.length === 0) return [[]];
+  const [pages, setPages] = useState(rows.length ? [rows] : [[]]);
+  const [measuring, setMeasuring] = useState(true);
+  const gridRef = useRef(null);
 
-    const gap = 24;
-    const contentWidth = pageWidthPx - pagePadding * 2;
-    const contentHeight = pageHeightPx - pagePadding * 2;
+  const measureRef = useCallback((node) => {
+    gridRef.current = node;
+  }, []);
 
-    // Card width determines the image height via 3:4 aspect ratio
-    const cardWidth = (contentWidth - (cardsPerRow - 1) * gap) / cardsPerRow;
-    const imageHeight = cardWidth * (4 / 3);
+  useLayoutEffect(() => {
+    setMeasuring(true);
+  }, [
+    headers, rows, selectedColumns, pageWidthPx, pageHeightPx, pagePadding,
+    cardsPerRow, fontSize, headerFontSize, imageTextGap, categoryHeaderStyle,
+    reserveTop, reserveBottom,
+  ]);
 
-    // Text area: name line + fields + padding
-    const nameFontSize = Math.round((headerFontSize || 13) * 1.2);
-    const nameLineHeight = nameFontSize * 1.3;
-    const priceLineHeight = (fontSize || 11) * 1.4;
-    const textPaddingTop = imageTextGap ?? 10;
-    const textGap = 2;
-    const textHeight = textPaddingTop + nameLineHeight + textGap + priceLineHeight;
+  useLayoutEffect(() => {
+    if (!measuring) return;
 
-    const cardHeight = imageHeight + textHeight;
-    const cardRowHeight = cardHeight + gap;
-
-    // Group header height depends on style
-    const style = categoryHeaderStyle || 'inline';
-    const groupHeaderBaseHeight = style === 'banner' ? 260 : style === 'editorial' ? 180 : style === 'overlay' ? 200 : 44;
-    const groupHeaderHeight = groupHeaderBaseHeight + gap;
-
-    // Paginate with group headers breaking rows
-    const chunks = [];
-    let currentPage = [];
-    let usedHeight = 0;
-    let colPos = 0;
-
-    const isFullPage = style === 'full-page';
-
-    for (const row of rows) {
-      if (row._groupHeader) {
-        if (colPos > 0) {
-          usedHeight += cardRowHeight;
-          colPos = 0;
-        }
-
-        if (isFullPage && row._groupLevel !== 1) {
-          if (currentPage.length > 0) {
-            chunks.push(currentPage);
-          }
-          chunks.push([row]);
-          currentPage = [];
-          usedHeight = 0;
-        } else {
-          if (usedHeight + groupHeaderHeight > contentHeight && currentPage.length > 0) {
-            chunks.push(currentPage);
-            currentPage = [];
-            usedHeight = 0;
-          }
-          currentPage.push(row);
-          usedHeight += groupHeaderHeight;
-        }
-        colPos = 0;
-      } else {
-        if (colPos === 0) {
-          if (usedHeight + cardRowHeight > contentHeight && currentPage.length > 0) {
-            chunks.push(currentPage);
-            currentPage = [];
-            usedHeight = 0;
-          }
-        }
-
-        currentPage.push(row);
-        colPos++;
-
-        if (colPos >= cardsPerRow) {
-          usedHeight += cardRowHeight;
-          colPos = 0;
-        }
+    const raf = requestAnimationFrame(() => {
+      const grid = gridRef.current;
+      if (!grid || rows.length === 0) {
+        setPages(rows.length ? [rows] : [[]]);
+        setMeasuring(false);
+        return;
       }
-    }
 
-    if (currentPage.length > 0) {
-      chunks.push(currentPage);
-    }
+      const contentHeight = pageHeightPx - pagePadding * 2 - reserveTop - reserveBottom;
+      const children = Array.from(grid.children);
 
-    return chunks.length ? chunks : [[]];
-  }, [headers, rows, selectedColumns, pageWidthPx, pageHeightPx, pagePadding, cardsPerRow, fontSize, headerFontSize, imageTextGap, categoryHeaderStyle]);
+      if (children.length !== rows.length) {
+        setPages([rows]);
+        setMeasuring(false);
+        return;
+      }
 
-  return { pages, measuring: false };
+      const items = children.map((el, i) => ({
+        idx: i,
+        top: el.offsetTop,
+        bottom: el.offsetTop + el.offsetHeight,
+        row: rows[i],
+      }));
+
+      const chunks = [];
+      let currentChunk = [];
+      let pageTopOffset = items[0].top;
+
+      for (let i = 0; i < items.length; ) {
+        const rowTop = items[i].top;
+        let rowBottom = items[i].bottom;
+        let j = i + 1;
+        while (j < items.length && Math.abs(items[j].top - rowTop) < 1) {
+          rowBottom = Math.max(rowBottom, items[j].bottom);
+          j += 1;
+        }
+
+        const heightIfIncluded = rowBottom - pageTopOffset;
+
+        if (currentChunk.length > 0 && heightIfIncluded > contentHeight) {
+          chunks.push(currentChunk);
+          currentChunk = [];
+          pageTopOffset = rowTop;
+        }
+
+        for (let k = i; k < j; k += 1) {
+          currentChunk.push(items[k].row);
+        }
+        i = j;
+      }
+
+      if (currentChunk.length > 0) {
+        chunks.push(currentChunk);
+      }
+
+      setPages(chunks.length ? chunks : [[]]);
+      setMeasuring(false);
+    });
+
+    return () => cancelAnimationFrame(raf);
+  }, [measuring, rows, pageHeightPx, pagePadding, reserveTop, reserveBottom]);
+
+  return { pages, measuring, measureRef };
 }

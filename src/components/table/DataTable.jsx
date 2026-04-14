@@ -1,6 +1,7 @@
 import { useState, useMemo, useRef, useEffect } from 'react';
 import useTableStore from '../../store/useTableStore';
 import useImageStore, { IMAGE_ROLES } from '../../store/useImageStore';
+import { IMAGE_ROLE_GROUPS, resolveRole } from '../../utils/imageAnalyzer';
 import TableHeader from './TableHeader';
 import TableRow from './TableRow';
 import ImagePreviewModal from '../images/ImagePreviewModal';
@@ -115,6 +116,127 @@ function FolderMenuGrouped({ folders, filterType, activeFolderIds, onToggle, onA
 }
 
 
+// Flat collect all images from folder tree
+function collectAllImagesFlat(folders) {
+  const out = [];
+  function walk(list) {
+    for (const f of list) {
+      out.push(...f.images);
+      if (f.children?.length) walk(f.children);
+    }
+  }
+  walk(folders);
+  return out;
+}
+
+// Role-based image column picker (Canva-style)
+function ImageRolePickerMenu({ folders, customRoles, rows, skuColIndex, onPickRole, onOpenFolderPicker }) {
+  const t = useT();
+
+  const stats = useMemo(() => {
+    const allImages = collectAllImagesFlat(folders);
+    const totalSkus = skuColIndex >= 0
+      ? new Set(rows.map((r) => String(r.cells[skuColIndex] || '').trim()).filter(Boolean)).size
+      : 0;
+
+    // Built-in roles in display order, plus custom roles at end
+    const orderedBuiltIn = IMAGE_ROLE_GROUPS
+      .filter((g) => g.key !== 'other')
+      .flatMap((g) => g.roles);
+    const customRoleIds = (customRoles || []).map((r) => r.id);
+    const allRoleKeys = [...orderedBuiltIn, ...customRoleIds];
+
+    return allRoleKeys.map((roleKey) => {
+      const imagesWithRole = allImages.filter((img) => (img.tags?.roles || []).includes(roleKey));
+      const thumb = imagesWithRole[0]?.src || null;
+      const skuSet = new Set();
+      for (const img of imagesWithRole) for (const s of img.tags?.skus || []) skuSet.add(s);
+      // Count rows whose SKU is covered
+      let covered = 0;
+      if (skuColIndex >= 0) {
+        for (const row of rows) {
+          const sku = String(row.cells[skuColIndex] || '').trim();
+          if (sku && skuSet.has(sku)) covered += 1;
+        }
+      }
+      const info = resolveRole(roleKey, customRoles, t);
+      return {
+        roleKey,
+        label: info?.label || roleKey,
+        color: info?.color || 'bg-gray-100 text-gray-700',
+        thumb,
+        available: imagesWithRole.length,
+        covered,
+        totalSkus,
+      };
+    })
+    // Hide roles with zero images to avoid clutter
+    .filter((s) => s.available > 0);
+  }, [folders, customRoles, rows, skuColIndex, t]);
+
+  return (
+    <div className="py-1">
+      <div className="px-3 pt-2 pb-1 flex flex-col">
+        <span className="text-[10px] font-semibold text-gray-400 uppercase tracking-wider">{t('imageColumns')}</span>
+        <span className="text-[10px] text-gray-400">{t('autoMatchBySku')}</span>
+      </div>
+
+      {stats.length === 0 ? (
+        <div className="px-3 py-3 text-xs text-gray-400 italic">
+          {t('noImagesYetHint')}
+        </div>
+      ) : (
+        stats.map((s) => (
+          <button
+            key={s.roleKey}
+            onClick={() => onPickRole(s.roleKey, s.label)}
+            className="w-full flex items-center gap-2.5 px-3 py-2 hover:bg-gray-50 transition-colors text-left group"
+          >
+            <div className="w-10 h-10 rounded-md overflow-hidden bg-gray-100 border border-gray-200 flex-shrink-0">
+              {s.thumb ? (
+                <img src={s.thumb} alt="" className="w-full h-full object-cover" />
+              ) : (
+                <div className="w-full h-full flex items-center justify-center text-gray-300">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
+                    <rect x="3" y="3" width="18" height="18" rx="2" /><circle cx="8.5" cy="8.5" r="1.5" /><polyline points="21 15 16 10 5 21" />
+                  </svg>
+                </div>
+              )}
+            </div>
+            <div className="flex-1 min-w-0">
+              <div className="flex items-center gap-1.5">
+                <span className="text-[13px] font-medium text-gray-800 truncate">{s.label}</span>
+              </div>
+              <div className="text-[10px] text-gray-400">
+                {s.totalSkus > 0
+                  ? t('coverageCount', s.covered, s.totalSkus)
+                  : t('availableCount', s.available)}
+              </div>
+            </div>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="text-gray-300 group-hover:text-gray-500 flex-shrink-0">
+              <line x1="12" y1="5" x2="12" y2="19" /><line x1="5" y1="12" x2="19" y2="12" />
+            </svg>
+          </button>
+        ))
+      )}
+
+      <div className="border-t border-gray-100 my-1" />
+      <button
+        onClick={onOpenFolderPicker}
+        className="w-full text-left px-3 py-2 text-xs text-gray-500 hover:bg-gray-50 flex items-center justify-between"
+      >
+        <span className="flex items-center gap-2">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+            <circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+          </svg>
+          {t('fromSpecificFolder')}
+        </span>
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M9 18l6-6-6-6" /></svg>
+      </button>
+    </div>
+  );
+}
+
 export default function DataTable({ searchQuery = '', compact, onImportCsv }) {
   const t = useT();
   const { headers, rows, addColumn, addRow, addTypedColumn, removeColumn, reorderColumn } = useTableStore();
@@ -125,6 +247,9 @@ export default function DataTable({ searchQuery = '', compact, onImportCsv }) {
     return new Set(headers.filter((h) => h.type === 'image-library').map((h) => h.imageType));
   }, [headers]);
   const [showAddMenu, setShowAddMenu] = useState(false);
+  const [addMenuMode, setAddMenuMode] = useState('main'); // 'main' | 'folder'
+  const customRoles = useImageStore((s) => s.customRoles);
+  const skuColIndex = useMemo(() => headers.findIndex((h) => /^(sku|artikelnr)$/i.test(h.name)), [headers]);
   const [editingTitle, setEditingTitle] = useState(false);
   const addMenuRef = useRef(null);
   const [previewImage, setPreviewImage] = useState(null);
@@ -304,7 +429,7 @@ export default function DataTable({ searchQuery = '', compact, onImportCsv }) {
   }
 
   return (
-    <div className="overflow-x-auto -mx-3 px-3 md:mx-0 md:px-0">
+    <div className="overflow-x-auto -mx-3 px-3 md:mx-0 md:px-0" style={{ overscrollBehaviorX: 'contain' }}>
       {/* Bulk edit bar */}
       {someSelected && (
         <div className="flex items-center gap-3 px-4 py-2 mb-2 bg-gray-900 text-white text-xs">
@@ -381,32 +506,63 @@ export default function DataTable({ searchQuery = '', compact, onImportCsv }) {
                 +
               </button>
               {showAddMenu && (
-                <div className="absolute right-0 top-full mt-1 bg-white border border-gray-200 rounded-lg shadow-lg py-1 min-w-[200px] z-50">
-                  <button
-                    onClick={() => { addColumn(); setShowAddMenu(false); }}
-                    className="w-full text-left px-3 py-2 text-sm text-gray-700 hover:bg-gray-50 flex items-center gap-2"
-                  >
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><line x1="12" y1="5" x2="12" y2="19" /><line x1="5" y1="12" x2="19" y2="12" /></svg>
-                    {t('textColumn')}
-                  </button>
-                  {folders.length > 0 && (
+                <div className="absolute right-0 top-full mt-1 bg-white border border-gray-200 rounded-xl shadow-xl ring-1 ring-black/5 py-1 min-w-[280px] z-50">
+                  {addMenuMode === 'folder' ? (
                     <>
-                      <div className="border-t border-gray-100 my-1" />
-                      <div className="px-3 py-1 text-[10px] font-semibold text-gray-400 uppercase tracking-wider">{t('imageLibrary')}</div>
-                      <FolderMenuGrouped
-                        folders={folders}
-                        filterType="product"
-                        activeFolderIds={activeFolderIds}
-                        onToggle={(f) => {
-                          // Remove the column for this folder
-                          const colIndex = headers.findIndex((h) => h.type === 'image-library' && h.imageType === f.id);
-                          if (colIndex !== -1) removeColumn(colIndex);
-                        }}
-                        onAdd={(f, role) => {
-                          const colName = role ? `${f.name} (${IMAGE_ROLES[role]?.label || role})` : f.name;
-                          addTypedColumn(colName, 'image-library', f.id, role);
-                        }}
-                      />
+                      <button
+                        onClick={() => setAddMenuMode('main')}
+                        className="w-full text-left px-3 py-1.5 text-xs text-gray-500 hover:bg-gray-50 flex items-center gap-1.5"
+                      >
+                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M15 18l-6-6 6-6" /></svg>
+                        {t('back')}
+                      </button>
+                      <div className="border-t border-gray-100 my-0.5" />
+                      <div className="px-3 py-1 text-[10px] font-semibold text-gray-400 uppercase tracking-wider">{t('fromSpecificFolder')}</div>
+                      {folders.length > 0 ? (
+                        <FolderMenuGrouped
+                          folders={folders}
+                          filterType="product"
+                          activeFolderIds={activeFolderIds}
+                          onToggle={(f) => {
+                            const colIndex = headers.findIndex((h) => h.type === 'image-library' && h.imageType === f.id);
+                            if (colIndex !== -1) removeColumn(colIndex);
+                          }}
+                          onAdd={(f, role) => {
+                            const colName = role ? `${f.name} (${IMAGE_ROLES[role]?.label || role})` : f.name;
+                            addTypedColumn(colName, 'image-library', f.id, role);
+                            setShowAddMenu(false);
+                            setAddMenuMode('main');
+                          }}
+                        />
+                      ) : (
+                        <div className="px-3 py-2 text-xs text-gray-400 italic">{t('noData')}</div>
+                      )}
+                    </>
+                  ) : (
+                    <>
+                      <button
+                        onClick={() => { addColumn(); setShowAddMenu(false); }}
+                        className="w-full text-left px-3 py-2 text-sm text-gray-700 hover:bg-gray-50 flex items-center gap-2"
+                      >
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><line x1="12" y1="5" x2="12" y2="19" /><line x1="5" y1="12" x2="19" y2="12" /></svg>
+                        {t('textColumn')}
+                      </button>
+                      {folders.length > 0 && (
+                        <>
+                          <div className="border-t border-gray-100 my-1" />
+                          <ImageRolePickerMenu
+                            folders={folders}
+                            customRoles={customRoles}
+                            rows={rows}
+                            skuColIndex={skuColIndex}
+                            onPickRole={(roleKey, label) => {
+                              addTypedColumn(label, 'image-library', '__all__', roleKey);
+                              setShowAddMenu(false);
+                            }}
+                            onOpenFolderPicker={() => setAddMenuMode('folder')}
+                          />
+                        </>
+                      )}
                     </>
                   )}
                 </div>

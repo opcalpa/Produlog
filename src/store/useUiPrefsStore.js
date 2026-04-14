@@ -38,7 +38,9 @@ const useUiPrefsStore = create((set, get) => ({
   catalogCategoryImageType: stored?.catalogCategoryImageType !== undefined ? stored.catalogCategoryImageType : null,
 
   // App-wide theme skin
-  appThemeId: stored?.appThemeId ?? '', // '' = default (no theme), or template id
+  appThemeId: stored?.appThemeId ?? '', // '' = default, template id, '__custom__' = current custom, or custom_xxx saved
+  customThemeStyles: stored?.customThemeStyles ?? null, // last edited custom styles
+  savedCustomThemes: stored?.savedCustomThemes ?? [], // [{ id, name, styles }]
 
   // Image library preferences
   imageViewMode: stored?.imageViewMode ?? 'folders', // 'folders' | 'table'

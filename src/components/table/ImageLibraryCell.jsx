@@ -30,11 +30,25 @@ export default function ImageLibraryCell({ matchValue, folderId, matchField = 's
   const fileRef = useRef(null);
 
   const matchedImage = useMemo(() => {
-    if (!matchValue || !folderId) return null;
-    const folder = findFolder(folders, folderId);
-    if (!folder) return null;
+    if (!matchValue) return null;
 
-    const allImages = collectFromFolder(folder);
+    // Collect images either from a specific folder or across the whole library (sentinel '__all__')
+    let allImages;
+    if (!folderId || folderId === '__all__') {
+      allImages = [];
+      function walk(list) {
+        for (const f of list) {
+          allImages.push(...f.images);
+          if (f.children?.length) walk(f.children);
+        }
+      }
+      walk(folders);
+    } else {
+      const folder = findFolder(folders, folderId);
+      if (!folder) return null;
+      allImages = collectFromFolder(folder);
+    }
+
     const valueLower = matchValue.toLowerCase();
 
     // Try exact tag + role match first (if roleFilter is set)

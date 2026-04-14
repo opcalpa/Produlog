@@ -4,6 +4,7 @@ import { FilterDropdown } from './FilterDropdown';
 import SizeControls from './SizeControls';
 import PageListPanel from './PageListPanel';
 import DocumentStylePanel from './DocumentStylePanel';
+import LayoutPanel from './LayoutPanel';
 import CollapsibleSection from './CollapsibleSection';
 import MasterElementsPanel from './MasterElementsPanel';
 import BrandKit from './BrandKit';
@@ -203,6 +204,13 @@ export default forwardRef(function CatalogSidebar({
                   <path d="M9 18l6-6-6-6" />
                 </svg>
               </button>
+            </CollapsibleSection>
+
+            <CollapsibleSection title="Layout" icon="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z">
+              <LayoutPanel
+                documentStyles={documentStyles}
+                onDocumentStyleChange={onDocumentStyleChange}
+              />
             </CollapsibleSection>
 
             <CollapsibleSection title="Page Size" icon="M4 5a1 1 0 0 1 1-1h14a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5z">

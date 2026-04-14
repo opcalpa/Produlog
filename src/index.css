@@ -2,6 +2,11 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Prevent horizontal rubber-band / overscroll bounce on macOS trackpads */
+html, body {
+  overscroll-behavior-x: none;
+}
+
 /* App-wide theme skin system */
 [data-theme] {
   background-color: var(--app-bg) !important;

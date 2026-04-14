@@ -96,7 +96,7 @@ export default function App() {
   return (
     <div className="h-screen bg-gray-50 flex flex-col overflow-hidden">
       <Navigation />
-      <main className="flex-1 min-h-0 pb-14 md:pb-0">
+      <main className="flex-1 min-h-0 min-w-0 overflow-x-hidden pb-14 md:pb-0">
         <Routes>
           <Route path="/" element={<TablePage />} />
           <Route path="/catalog" element={<CatalogPage />} />
