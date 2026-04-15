@@ -40,6 +40,11 @@ drop policy if exists "Users can read own data"   on public.user_data;
 drop policy if exists "Users can insert own data" on public.user_data;
 drop policy if exists "Users can update own data" on public.user_data;
 drop policy if exists "Users can delete own data" on public.user_data;
+-- Defensive: older deploys named policies without "can"
+drop policy if exists "Users read own data"   on public.user_data;
+drop policy if exists "Users insert own data" on public.user_data;
+drop policy if exists "Users update own data" on public.user_data;
+drop policy if exists "Users delete own data" on public.user_data;
 
 create policy "Team members can read data"
   on public.user_data for select
