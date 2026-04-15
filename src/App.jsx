@@ -6,13 +6,51 @@ import CatalogPage from './components/catalog/CatalogPage';
 import ImagesPage from './components/images/ImagesPage';
 import ProfilePage from './components/profile/ProfilePage';
 import OnboardingWizard from './components/onboarding/OnboardingWizard';
-import { loadStore } from './lib/cloudStorage';
+import { loadStoreForTeam } from './lib/cloudStorage';
 import useTableStore from './store/useTableStore';
 import useCatalogPageStore from './store/useCatalogPageStore';
 import useProfileStore from './store/useProfileStore';
 import useImageStore from './store/useImageStore';
 import useUiPrefsStore from './store/useUiPrefsStore';
+import useWorkspaceStore from './store/useWorkspaceStore';
 import useAppTheme from './hooks/useAppTheme';
+import { ACTIVE_TEAM_KEY, BASE_KEYS } from './lib/workspaceKey';
+
+// Rename every `ws-<oldId>-*` localStorage cache key to `ws-<newId>-*`
+// so stores that already hydrated with the old prefix still find their
+// data after we reload. Called when we discover the real team UUID
+// differs from whatever the pre-boot prefix resolver used.
+function renameLocalCachePrefix(oldId, newId) {
+  if (!oldId || !newId || oldId === newId) return;
+  const oldPrefix = `ws-${oldId}-`;
+  const newPrefix = `ws-${newId}-`;
+  const keys = Object.keys(localStorage).filter((k) => k.startsWith(oldPrefix));
+  for (const k of keys) {
+    const value = localStorage.getItem(k);
+    if (value !== null) {
+      localStorage.setItem(newPrefix + k.slice(oldPrefix.length), value);
+      localStorage.removeItem(k);
+    }
+  }
+}
+
+// The synchronous resolver in workspaceKey.js may have picked up a
+// legacy 'default' id from `produlog-workspaces`, or nothing at all, when
+// stores first hydrated. Read whatever it landed on so we can migrate from.
+function resolvePreBootActiveId() {
+  try {
+    const direct = localStorage.getItem(ACTIVE_TEAM_KEY);
+    if (direct) return direct;
+    const legacy = localStorage.getItem('produlog-workspaces');
+    if (legacy) {
+      const parsed = JSON.parse(legacy);
+      return parsed?.activeId || null;
+    }
+  } catch {
+    // ignore
+  }
+  return null;
+}
 
 export default function App() {
   useAppTheme(); // Apply active theme CSS variables
@@ -21,20 +59,58 @@ export default function App() {
     () => !localStorage.getItem('produlog-onboarding-done')
   );
 
-  // Sync from cloud on first load — cloud wins if local is empty
+  // Bootstrap: load teams, pick active, migrate legacy cache if needed,
+  // then hydrate stores from cloud for that team.
   useEffect(() => {
     async function doSync() {
       try {
+        const preBootId = resolvePreBootActiveId();
+
+        // Load (or auto-create) the user's teams.
+        let activeId = await useWorkspaceStore.getState().loadTeams();
+        if (!activeId) {
+          activeId = await useWorkspaceStore.getState().createTeam('Min brand');
+          if (activeId) {
+            useWorkspaceStore.getState().setActive(activeId);
+          }
+        }
+        if (!activeId) {
+          // No team and no auth probably — just mark synced and bail.
+          setSynced(true);
+          return;
+        }
+
+        // If the synchronous pre-boot resolver landed on a different id
+        // (e.g. 'default' from the first-gen scheme), migrate local cache
+        // under the real team UUID and reload so stores re-hydrate.
+        if (preBootId && preBootId !== activeId) {
+          renameLocalCachePrefix(preBootId, activeId);
+          localStorage.setItem(ACTIVE_TEAM_KEY, activeId);
+          // Clean up legacy registry key — no longer used.
+          localStorage.removeItem('produlog-workspaces');
+          window.location.reload();
+          return;
+        }
+        if (!preBootId) {
+          localStorage.setItem(ACTIVE_TEAM_KEY, activeId);
+        }
+
+        // Cloud sync — fetch each store_key for the active team.
         const [tableData, catalogData, profileData, imageData, uiPrefsData] = await Promise.all([
-          loadStore('produlog-data'),
-          loadStore('produlog-catalog-pages'),
-          loadStore('produlog-profile'),
-          loadStore('produlog-images'),
-          loadStore('produlog-ui-prefs'),
+          loadStoreForTeam(activeId, BASE_KEYS.table),
+          loadStoreForTeam(activeId, BASE_KEYS.catalog),
+          loadStoreForTeam(activeId, BASE_KEYS.profile),
+          loadStoreForTeam(activeId, BASE_KEYS.images),
+          loadStoreForTeam(activeId, BASE_KEYS.uiPrefs),
         ]);
 
+        const tableKey = `ws-${activeId}-${BASE_KEYS.table}`;
+        const catalogKey = `ws-${activeId}-${BASE_KEYS.catalog}`;
+        const imagesKey = `ws-${activeId}-${BASE_KEYS.images}`;
+        const uiPrefsKey = `ws-${activeId}-${BASE_KEYS.uiPrefs}`;
+
         // Table: only apply cloud if local is empty
-        const localTable = localStorage.getItem('produlog-data');
+        const localTable = localStorage.getItem(tableKey);
         const localTableEmpty = !localTable || (() => { try { const p = JSON.parse(localTable); return !p.rows || p.rows.length === 0; } catch { return true; } })();
         if (tableData?.headers && localTableEmpty) {
           useTableStore.setState({
@@ -43,11 +119,11 @@ export default function App() {
             categoryImages: tableData.categoryImages || {},
             categoryDescriptions: tableData.categoryDescriptions || {},
           });
-          localStorage.setItem('produlog-data', JSON.stringify(tableData));
+          localStorage.setItem(tableKey, JSON.stringify(tableData));
         }
 
         // Catalog: only apply cloud if local is empty
-        const localCatalog = localStorage.getItem('produlog-catalog-pages');
+        const localCatalog = localStorage.getItem(catalogKey);
         if (catalogData?.specialPages && !localCatalog) {
           useCatalogPageStore.setState({
             specialPages: catalogData.specialPages,
@@ -55,7 +131,7 @@ export default function App() {
             documentStyles: { ...useCatalogPageStore.getState().documentStyles, ...catalogData.documentStyles },
             ...(catalogData._nextId ? { _nextId: catalogData._nextId } : {}),
           });
-          localStorage.setItem('produlog-catalog-pages', JSON.stringify(catalogData));
+          localStorage.setItem(catalogKey, JSON.stringify(catalogData));
         }
 
         // Profile: cloud fills in missing fields (non-destructive merge)
@@ -69,15 +145,15 @@ export default function App() {
         }
 
         // Images: only apply cloud if local is empty
-        const localImages = localStorage.getItem('produlog-images');
+        const localImages = localStorage.getItem(imagesKey);
         const localImagesEmpty = !localImages || (() => { try { const p = JSON.parse(localImages); return !p.folders || p.folders.length === 0; } catch { return true; } })();
         if (imageData?.folders && localImagesEmpty) {
           useImageStore.setState({ folders: imageData.folders });
-          localStorage.setItem('produlog-images', JSON.stringify(imageData));
+          localStorage.setItem(imagesKey, JSON.stringify(imageData));
         }
 
         // UI Prefs: only apply cloud if local is empty
-        const localUiPrefs = localStorage.getItem('produlog-ui-prefs');
+        const localUiPrefs = localStorage.getItem(uiPrefsKey);
         if (uiPrefsData && !localUiPrefs) {
           useUiPrefsStore.getState().setPrefs(uiPrefsData);
         }

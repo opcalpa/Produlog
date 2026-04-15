@@ -429,7 +429,7 @@ export default function DataTable({ searchQuery = '', compact, onImportCsv }) {
   }
 
   return (
-    <div className="overflow-x-auto -mx-3 px-3 md:mx-0 md:px-0" style={{ overscrollBehaviorX: 'contain' }}>
+    <div style={{ overscrollBehaviorX: 'contain' }}>
       {/* Bulk edit bar */}
       {someSelected && (
         <div className="flex items-center gap-3 px-4 py-2 mb-2 bg-gray-900 text-white text-xs">

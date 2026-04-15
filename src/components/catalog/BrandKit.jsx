@@ -1,17 +1,16 @@
 import { useState, useEffect } from 'react';
 import useProfileStore from '../../store/useProfileStore';
-
-const STORAGE_KEY = 'produlog-brand-kits';
+import { wsKey, BASE_KEYS } from '../../lib/workspaceKey';
 
 function loadKits() {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
+    const raw = localStorage.getItem(wsKey(BASE_KEYS.brandKits));
     return raw ? JSON.parse(raw) : [];
   } catch { return []; }
 }
 
 function saveKits(kits) {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(kits));
+  localStorage.setItem(wsKey(BASE_KEYS.brandKits), JSON.stringify(kits));
 }
 
 function isDark(hex) {

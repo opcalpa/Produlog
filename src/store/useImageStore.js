@@ -1,10 +1,10 @@
 import { create } from 'zustand';
 import { saveStore } from '../lib/cloudStorage';
+import { wsKey, BASE_KEYS } from '../lib/workspaceKey';
 import { IMAGE_ROLES, LEGACY_TYPE_TO_ROLE } from '../utils/imageAnalyzer';
 
 export { IMAGE_ROLES };
 
-const STORAGE_KEY = 'produlog-images';
 const SCHEMA_VERSION = 2;
 
 let customRoleCounter = Date.now();
@@ -148,7 +148,7 @@ function genId() {
 
 function loadFromStorage() {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
+    const raw = localStorage.getItem(wsKey(BASE_KEYS.images));
     if (raw) {
       const parsed = JSON.parse(raw);
       if (parsed.folders) {
@@ -164,8 +164,9 @@ function loadFromStorage() {
 function persist(get) {
   const { folders, customRoles } = get();
   const data = { schemaVersion: SCHEMA_VERSION, folders, customRoles };
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
-  saveStore(STORAGE_KEY, data);
+  const key = wsKey(BASE_KEYS.images);
+  localStorage.setItem(key, JSON.stringify(data));
+  saveStore(key, data);
 }
 
 // ─── Tree utilities ─────────────────────────────────────────────────

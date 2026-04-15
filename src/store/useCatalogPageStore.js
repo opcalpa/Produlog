@@ -1,7 +1,6 @@
 import { create } from 'zustand';
 import { saveStore } from '../lib/cloudStorage';
-
-const STORAGE_KEY = 'produlog-catalog-pages';
+import { wsKey, BASE_KEYS } from '../lib/workspaceKey';
 
 const defaultDocumentStyles = {
   fontFamily: 'Arial',
@@ -47,7 +46,7 @@ const defaultDocumentStyles = {
 
 function loadFromStorage() {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
+    const raw = localStorage.getItem(wsKey(BASE_KEYS.catalog));
     if (raw) {
       const parsed = JSON.parse(raw);
       if (parsed.specialPages && parsed.pageOrder) return parsed;
@@ -61,8 +60,9 @@ function loadFromStorage() {
 function persist(get) {
   const { specialPages, pageOrder, _nextId, documentStyles } = get();
   const data = { specialPages, pageOrder, _nextId, documentStyles };
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
-  saveStore(STORAGE_KEY, data);
+  const key = wsKey(BASE_KEYS.catalog);
+  localStorage.setItem(key, JSON.stringify(data));
+  saveStore(key, data);
 }
 
 const defaultSpecialPages = {

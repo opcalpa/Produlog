@@ -11,6 +11,7 @@ import useUndoRedo from '../../hooks/useUndoRedo';
 import useIsMobile from '../../hooks/useIsMobile';
 import useImageStore from '../../store/useImageStore';
 import useUiPrefsStore from '../../store/useUiPrefsStore';
+import { wsKey, BASE_KEYS } from '../../lib/workspaceKey';
 import { useT } from '../../i18n/useI18n';
 import CatalogSidebar from './CatalogSidebar';
 import DocumentPreview from './DocumentPreview';
@@ -39,7 +40,7 @@ export default function CatalogPage() {
     useCallback((state) => {
       useCatalogPageStore.setState(state);
       const { specialPages, pageOrder, _nextId, documentStyles } = useCatalogPageStore.getState();
-      localStorage.setItem('produlog-catalog-pages', JSON.stringify({ specialPages, pageOrder, _nextId, documentStyles }));
+      localStorage.setItem(wsKey(BASE_KEYS.catalog), JSON.stringify({ specialPages, pageOrder, _nextId, documentStyles }));
     }, [])
   );
 

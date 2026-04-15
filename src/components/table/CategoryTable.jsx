@@ -5,6 +5,7 @@ import ImageLibraryCell from './ImageLibraryCell';
 import ImagePreviewModal from '../images/ImagePreviewModal';
 import StockImagePicker from '../catalog/StockImagePicker';
 import { useT } from '../../i18n/useI18n';
+import { wsKey, BASE_KEYS } from '../../lib/workspaceKey';
 
 function collectAllFolders(folders) {
   let result = [];
@@ -32,7 +33,7 @@ export default function CategoryTable({ hideTitle = false }) {
   const folders = useImageStore((s) => s.folders);
   const [extraColumns, setExtraColumns] = useState(() => {
     try {
-      const raw = localStorage.getItem('produlog-category-extra-columns');
+      const raw = localStorage.getItem(wsKey(BASE_KEYS.categoryExtraColumns));
       return raw ? JSON.parse(raw) : [];
     } catch { return []; }
   });
@@ -42,7 +43,7 @@ export default function CategoryTable({ hideTitle = false }) {
 
   // Persist extra columns
   useEffect(() => {
-    localStorage.setItem('produlog-category-extra-columns', JSON.stringify(extraColumns));
+    localStorage.setItem(wsKey(BASE_KEYS.categoryExtraColumns), JSON.stringify(extraColumns));
   }, [extraColumns]);
 
   // Close add menu on outside click
@@ -60,13 +61,13 @@ export default function CategoryTable({ hideTitle = false }) {
   // Extra column data stored per category key
   const [extraData, setExtraData] = useState(() => {
     try {
-      const raw = localStorage.getItem('produlog-category-extra-data');
+      const raw = localStorage.getItem(wsKey(BASE_KEYS.categoryExtraData));
       return raw ? JSON.parse(raw) : {};
     } catch { return {}; }
   });
 
   useEffect(() => {
-    localStorage.setItem('produlog-category-extra-data', JSON.stringify(extraData));
+    localStorage.setItem(wsKey(BASE_KEYS.categoryExtraData), JSON.stringify(extraData));
   }, [extraData]);
 
   function updateExtraData(catKey, colId, value) {
@@ -132,30 +133,30 @@ export default function CategoryTable({ hideTitle = false }) {
           </span>
         </h2>
       )}
-      <div className="overflow-x-auto">
+      <div>
         <table className="border-collapse border border-gray-300 w-full text-sm">
           <thead>
             <tr>
-              <th className="border border-gray-300 bg-gray-100 px-2 py-2 text-center font-semibold text-gray-700 w-16">
+              <th className="border border-gray-300 bg-gray-100 px-2 py-2 text-center font-semibold text-gray-700 w-16 sticky top-0 z-20">
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="mx-auto text-gray-400"><path d="M12 20h9" /><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z" /></svg>
               </th>
-              <th className="border border-gray-300 bg-gray-100 px-3 py-2 text-left font-semibold text-gray-700">
+              <th className="border border-gray-300 bg-gray-100 px-3 py-2 text-left font-semibold text-gray-700 sticky top-0 z-20">
                 Category Name
               </th>
-              <th className="border border-gray-300 bg-gray-100 px-3 py-2 text-left font-semibold text-gray-700">
+              <th className="border border-gray-300 bg-gray-100 px-3 py-2 text-left font-semibold text-gray-700 sticky top-0 z-20">
                 Category Type
               </th>
-              <th className="border border-gray-300 bg-gray-100 px-3 py-2 text-left font-semibold text-gray-700">
+              <th className="border border-gray-300 bg-gray-100 px-3 py-2 text-left font-semibold text-gray-700 sticky top-0 z-20">
                 Products
               </th>
-              <th className="border border-gray-300 bg-gray-100 px-3 py-2 text-left font-semibold text-gray-700">
+              <th className="border border-gray-300 bg-gray-100 px-3 py-2 text-left font-semibold text-gray-700 sticky top-0 z-20">
                 Description
               </th>
-              <th className="border border-gray-300 bg-gray-100 px-3 py-2 text-left font-semibold text-gray-700">
+              <th className="border border-gray-300 bg-gray-100 px-3 py-2 text-left font-semibold text-gray-700 sticky top-0 z-20">
                 Image
               </th>
               {extraColumns.map((col) => (
-                <th key={col.id} className="border border-gray-300 bg-gray-100 px-3 py-2 text-left font-semibold text-gray-700">
+                <th key={col.id} className="border border-gray-300 bg-gray-100 px-3 py-2 text-left font-semibold text-gray-700 sticky top-0 z-20">
                   <div className="flex items-center gap-1">
                     <span className="truncate">{col.name}</span>
                     <button
@@ -170,7 +171,7 @@ export default function CategoryTable({ hideTitle = false }) {
                   </div>
                 </th>
               ))}
-              <th className="border border-gray-300 bg-gray-50 px-1 py-2 relative" ref={addMenuRef}>
+              <th className="border border-gray-300 bg-gray-50 px-1 py-2 relative sticky top-0 z-20" ref={addMenuRef}>
                 <button
                   onClick={() => setShowAddMenu(!showAddMenu)}
                   className="w-8 h-8 flex items-center justify-center rounded-full bg-gray-50 hover:bg-gray-100 text-gray-900 text-lg font-bold transition-colors"

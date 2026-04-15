@@ -2,13 +2,35 @@ import { useEffect, useMemo } from 'react';
 import useUiPrefsStore from '../store/useUiPrefsStore';
 import { CATALOG_TEMPLATES } from '../data/catalogTemplates';
 
+function parseHex(hex) {
+  const c = (hex || '#ffffff').replace('#', '');
+  if (c.length < 6) return [255, 255, 255];
+  return [0, 2, 4].map((i) => parseInt(c.slice(i, i + 2), 16));
+}
+function relLuminance(hex) {
+  const [r, g, b] = parseHex(hex).map((v) => {
+    const s = v / 255;
+    return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
+  });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+function contrastRatio(a, b) {
+  const L1 = relLuminance(a);
+  const L2 = relLuminance(b);
+  const [hi, lo] = L1 > L2 ? [L1, L2] : [L2, L1];
+  return (hi + 0.05) / (lo + 0.05);
+}
 function isLightColor(hex) {
-  const c = (hex || '#fff').replace('#', '');
-  if (c.length < 6) return true;
-  const r = parseInt(c.slice(0, 2), 16);
-  const g = parseInt(c.slice(2, 4), 16);
-  const b = parseInt(c.slice(4, 6), 16);
-  return (r * 299 + g * 587 + b * 114) / 1000 > 128;
+  return relLuminance(hex) > 0.5;
+}
+/** Return `text` if it has adequate contrast against `bg`, otherwise force safe black/white. */
+function ensureTextContrast(text, bg, min = 4.5) {
+  return contrastRatio(text, bg) >= min ? text : (isLightColor(bg) ? '#111111' : '#ffffff');
+}
+/** Return `border` if it's visibly distinct from `bg`, otherwise return a safer tone. */
+function ensureBorderContrast(border, bg, min = 1.35) {
+  if (contrastRatio(border, bg) >= min) return border;
+  return isLightColor(bg) ? 'rgba(0,0,0,0.18)' : 'rgba(255,255,255,0.22)';
 }
 
 /**
@@ -56,16 +78,19 @@ export default function useAppTheme() {
     const isDarkBg = !isLightColor(s.bgColor);
     const isDarkHeaderBg = !isLightColor(s.tableHeaderBg);
 
-    // Auto-detect header text color: light text only on dark header backgrounds
-    const headerText = isDarkHeaderBg ? s.tableHeaderColor : s.color;
+    // Guarantee minimum WCAG AA contrast regardless of theme choices
+    const bodyText = ensureTextContrast(s.color, s.bgColor);
+    const headerPreferred = isDarkHeaderBg ? s.tableHeaderColor : s.color;
+    const headerText = ensureTextContrast(headerPreferred, s.tableHeaderBg);
+    const borderColor = ensureBorderContrast(s.tableBorderColor, s.bgColor);
 
     root.setAttribute('data-theme', theme.id);
     root.style.setProperty('--app-bg', s.bgColor);
-    root.style.setProperty('--app-text', s.color);
-    root.style.setProperty('--app-muted', isDarkBg ? '#71717a' : '#9ca3af');
+    root.style.setProperty('--app-text', bodyText);
+    root.style.setProperty('--app-muted', isDarkBg ? '#a1a1aa' : '#6b7280');
     root.style.setProperty('--app-heading-font', `'${s.headingFont}', Georgia, serif`);
     root.style.setProperty('--app-body-font', `'${s.fontFamily}', system-ui, sans-serif`);
-    root.style.setProperty('--app-border', s.tableBorderColor);
+    root.style.setProperty('--app-border', borderColor);
     root.style.setProperty('--app-surface', isDarkBg ? '#18181b' : s.bgColor);
     root.style.setProperty('--app-header-bg', s.tableHeaderBg);
     root.style.setProperty('--app-header-text', headerText);

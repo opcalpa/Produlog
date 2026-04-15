@@ -1,12 +1,11 @@
 import { create } from 'zustand';
 import { defaultHeaders, defaultRows } from '../data/sampleData';
 import { saveStore } from '../lib/cloudStorage';
-
-const STORAGE_KEY = 'produlog-data';
+import { wsKey, BASE_KEYS } from '../lib/workspaceKey';
 
 function loadFromStorage() {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
+    const raw = localStorage.getItem(wsKey(BASE_KEYS.table));
     if (raw) {
       const parsed = JSON.parse(raw);
       if (parsed.headers && parsed.rows) return parsed;
@@ -20,8 +19,9 @@ function loadFromStorage() {
 function persist(get) {
   const { headers, rows, categoryImages, categoryDescriptions } = get();
   const data = { headers, rows, categoryImages, categoryDescriptions };
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
-  saveStore(STORAGE_KEY, data);
+  const key = wsKey(BASE_KEYS.table);
+  localStorage.setItem(key, JSON.stringify(data));
+  saveStore(key, data);
 }
 
 let nextId = Date.now();

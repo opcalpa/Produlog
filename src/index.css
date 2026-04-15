@@ -26,13 +26,20 @@ html, body {
   border-color: var(--app-border) !important;
 }
 [data-theme] td {
+  background-color: var(--app-bg) !important;
   border-color: var(--app-border) !important;
+}
+[data-theme] tbody tr:hover td {
+  background-color: color-mix(in srgb, var(--app-bg) 92%, var(--app-text) 8%) !important;
 }
 [data-theme] .bg-white {
   background-color: var(--app-surface) !important;
 }
-[data-theme] .bg-gray-50, [data-theme] .bg-gray-100 {
+[data-theme] .bg-gray-50:not(th):not(td), [data-theme] .bg-gray-100:not(th):not(td) {
   background-color: color-mix(in srgb, var(--app-bg) 90%, var(--app-text) 10%) !important;
+}
+[data-theme] th.bg-gray-50, [data-theme] th.bg-gray-100 {
+  background-color: var(--app-header-bg) !important;
 }
 [data-theme] .border-gray-100, [data-theme] .border-gray-200, [data-theme] .border-gray-300 {
   border-color: var(--app-border) !important;

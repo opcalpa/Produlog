@@ -1,11 +1,10 @@
 import { create } from 'zustand';
 import { saveStore } from '../lib/cloudStorage';
-
-const STORAGE_KEY = 'produlog-profile';
+import { wsKey, BASE_KEYS } from '../lib/workspaceKey';
 
 function loadFromStorage() {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
+    const raw = localStorage.getItem(wsKey(BASE_KEYS.profile));
     if (raw) return JSON.parse(raw);
   } catch {
     // ignore parse errors
@@ -26,8 +25,9 @@ function persist(get) {
     brandStory, brandImage,
     seasonTitle, seasonSubtitle, seasonImage, seasonDescription, seasonBgColor,
   };
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
-  saveStore(STORAGE_KEY, data);
+  const key = wsKey(BASE_KEYS.profile);
+  localStorage.setItem(key, JSON.stringify(data));
+  saveStore(key, data);
 }
 
 const stored = loadFromStorage();

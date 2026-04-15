@@ -390,7 +390,7 @@ export default function TablePage() {
       )}
 
       {/* Scrollable content area — vertical only; horizontal scroll lives inside DataTable */}
-      <div className="flex-1 overflow-y-auto overflow-x-hidden min-w-0 px-6 py-4">
+      <div className="flex-1 overflow-auto min-w-0 px-6 pb-4">
         {showProducts && viewMode === 'table' && <DataTable searchQuery={searchQuery} compact={compact} onImportCsv={() => fileInputRef.current?.click()} />}
         {showProducts && viewMode === 'form' && <ProductFormView searchQuery={searchQuery} />}
         {showCategories && <CategoryTable hideTitle={view === 'categories'} />}

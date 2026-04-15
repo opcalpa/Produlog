@@ -140,7 +140,7 @@ export default function TableHeader({
                       value={filterValue ?? ''}
                       onChange={(e) => onFilterChange(e.target.value)}
                       placeholder={`${t('filter')}...`}
-                      className="border border-gray-200 rounded px-2 py-1 text-xs w-full focus:outline-none focus:ring-1 focus:ring-gray-300"
+                      className="border border-gray-200 rounded px-2 py-1 text-xs w-full text-gray-900 placeholder-gray-400 bg-white focus:outline-none focus:ring-1 focus:ring-gray-300"
                       autoFocus
                       onKeyDown={(e) => { if (e.key === 'Escape') setShowFilter(false); }}
                     />

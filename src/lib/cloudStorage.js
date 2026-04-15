@@ -1,4 +1,5 @@
 import { supabase } from './supabase'
+import { getActiveWorkspaceId, stripWsPrefix } from './workspaceKey'
 
 // Cache user to avoid repeated auth calls
 let cachedUser = null;
@@ -23,15 +24,28 @@ supabase.auth.onAuthStateChange((event, session) => {
   cachedUser = session?.user || null;
 });
 
+// Active team id is read lazily at each call — cheap synchronous localStorage
+// lookup, but dynamic so a future team switcher takes effect without needing
+// module-level state here.
+function getTeamId() {
+  return getActiveWorkspaceId();
+}
+
 export async function loadStore(storeKey) {
   const user = await getUser();
   if (!user) return null;
 
+  const teamId = getTeamId();
+  if (!teamId) return null;
+
+  // Cloud rows always use the clean base key — team_id is the isolation.
+  const cleanKey = stripWsPrefix(storeKey);
+
   const { data, error } = await supabase
     .from('user_data')
     .select('data')
-    .eq('user_id', user.id)
-    .eq('store_key', storeKey)
+    .eq('team_id', teamId)
+    .eq('store_key', cleanKey)
     .maybeSingle()
 
   if (error) return null;
@@ -56,29 +70,58 @@ export async function saveStore(storeKey, storeData) {
       const user = await getUser();
       if (!user) return;
 
-      await supabase
-        .from('user_data')
-        .upsert({
-          user_id: user.id,
-          store_key: storeKey,
-          data,
-          updated_at: new Date().toISOString(),
-        }, { onConflict: 'user_id,store_key' });
+      const cleanKey = stripWsPrefix(storeKey);
 
-      // If this is the demo account, also sync to public demo_data table
+      // Demo account writes ONLY to the public demo_data table — it never
+      // has a workspace, so it doesn't participate in team-scoped storage.
       if (user.email === 'demo@getprodulog.com') {
         await supabase
           .from('demo_data')
           .upsert({
-            store_key: storeKey,
+            store_key: cleanKey,
             data,
             updated_at: new Date().toISOString(),
           }, { onConflict: 'store_key' })
           .then(() => {})
-          .catch(() => {}); // silently ignore if table doesn't exist yet
+          .catch(() => {});
+        return;
       }
+
+      const teamId = getTeamId();
+      if (!teamId) return;
+
+      await supabase
+        .from('user_data')
+        .upsert({
+          user_id: user.id,
+          team_id: teamId,
+          store_key: cleanKey,
+          data,
+          updated_at: new Date().toISOString(),
+        }, { onConflict: 'team_id,store_key' });
     } catch (e) {
       console.warn('[cloudStorage] Save failed:', e.message);
     }
   }, 1000); // 1 second debounce
+}
+
+// Team-scoped loader that bypasses the active-workspace lookup — used by
+// App bootstrap when it needs to load data for a specific team before the
+// active id is finalized.
+export async function loadStoreForTeam(teamId, storeKey) {
+  const user = await getUser();
+  if (!user) return null;
+  if (!teamId) return null;
+
+  const cleanKey = stripWsPrefix(storeKey);
+
+  const { data, error } = await supabase
+    .from('user_data')
+    .select('data')
+    .eq('team_id', teamId)
+    .eq('store_key', cleanKey)
+    .maybeSingle()
+
+  if (error) return null;
+  return data?.data || null;
 }

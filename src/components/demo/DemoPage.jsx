@@ -15,6 +15,7 @@ import { defaultHeaders, defaultRows } from '../../data/sampleData';
 import { sampleImageFolders } from '../../data/sampleImages';
 import { DemoProvider } from './DemoContext';
 import DemoBanner from './DemoBanner';
+import useAppTheme from '../../hooks/useAppTheme';
 
 // Demo account email — data from this account is loaded for public visitors
 const DEMO_ACCOUNT_EMAIL = 'demo@getprodulog.com';
@@ -67,6 +68,7 @@ async function loadDemoAccountData() {
 }
 
 export default function DemoPage() {
+  useAppTheme();
   const backupRef = useRef(null);
   const [loading, setLoading] = useState(true);
 
