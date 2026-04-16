@@ -6,6 +6,9 @@ import useTableStore from '../../store/useTableStore';
 import useCatalogPageStore from '../../store/useCatalogPageStore';
 import { CATALOG_TEMPLATES, mapTemplateToDocumentStyles } from '../../data/catalogTemplates';
 import { parseCSV } from '../../utils/csv';
+import { inferColumnTypes } from '../../utils/inferColumnTypes';
+import { mirrorCsvImagesToLibrary } from '../../utils/mirrorCsvImages';
+import ColumnReviewStep from './ColumnReviewStep';
 
 const TOTAL_STEPS = 3;
 
@@ -199,6 +202,7 @@ function StepProducts({ t, onComplete }) {
   const fileRef = useRef(null);
   const [importing, setImporting] = useState(false);
   const [importDone, setImportDone] = useState(false);
+  const [pendingImport, setPendingImport] = useState(null); // { headers, rows, suggestions }
 
   const handleCSV = useCallback((e) => {
     const file = e.target.files?.[0];
@@ -208,12 +212,28 @@ function StepProducts({ t, onComplete }) {
     reader.onload = (ev) => {
       const { headers, rows } = parseCSV(ev.target.result);
       if (headers.length) {
-        useTableStore.getState().importData(headers, rows);
-        setImportDone(true);
+        const suggestions = inferColumnTypes(headers, rows);
+        setPendingImport({ headers, rows, suggestions });
       }
       setImporting(false);
     };
     reader.readAsText(file);
+  }, []);
+
+  const handleReviewConfirm = useCallback((finalHeaders) => {
+    if (!pendingImport) return;
+    useTableStore.getState().importData(finalHeaders, pendingImport.rows);
+    try {
+      mirrorCsvImagesToLibrary(finalHeaders, pendingImport.rows);
+    } catch (err) {
+      console.warn('[mirrorCsvImages] failed:', err?.message);
+    }
+    setPendingImport(null);
+    setImportDone(true);
+  }, [pendingImport]);
+
+  const handleReviewCancel = useCallback(() => {
+    setPendingImport(null);
   }, []);
 
   const handleScratch = useCallback(() => {
@@ -226,6 +246,18 @@ function StepProducts({ t, onComplete }) {
     useTableStore.getState().importData(headers, rows);
     onComplete();
   }, [onComplete]);
+
+  if (pendingImport) {
+    return (
+      <ColumnReviewStep
+        headers={pendingImport.headers}
+        rows={pendingImport.rows}
+        suggestions={pendingImport.suggestions}
+        onConfirm={handleReviewConfirm}
+        onCancel={handleReviewCancel}
+      />
+    );
+  }
 
   return (
     <div className="flex flex-col items-center w-full max-w-lg mx-auto animate-fade-in">

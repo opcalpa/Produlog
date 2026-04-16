@@ -100,15 +100,19 @@ export default function TableRow({ row, headers, skuColumnIndex, compact, column
             }}
             onDoubleClick={() => { if (!editing) setEditing(true); }}
           >
-            {header.type === 'image-library' ? (
-              <ImageLibraryCell
-                matchValue={sku}
-                folderId={header.imageType}
-                matchField="sku"
-                roleFilter={header.imageRole || undefined}
-                onPreview={onPreviewImage}
-              />
-            ) : header.type === 'image' ? (
+            {header.type === 'image-library' ? (() => {
+              const cellVal = row.cells[ci] ?? '';
+              const looksLikeUrl = typeof cellVal === 'string' && /^https?:\/\//i.test(cellVal.trim());
+              return (
+                <ImageLibraryCell
+                  matchValue={looksLikeUrl ? cellVal : sku}
+                  folderId={header.imageType}
+                  matchField="sku"
+                  roleFilter={header.imageRole || undefined}
+                  onPreview={onPreviewImage}
+                />
+              );
+            })() : header.type === 'image' ? (
               <ImageCell
                 value={row.cells[ci] ?? ''}
                 editing={editing}

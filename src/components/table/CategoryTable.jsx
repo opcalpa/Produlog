@@ -94,9 +94,17 @@ export default function CategoryTable({ hideTitle = false }) {
   }
 
   const categories = useMemo(() => {
+    // Prefer explicit type === 'category' from header metadata (set by
+    // CSV import review or the column context menu). Fall back to name
+    // regex for headers that pre-date the type system.
+    const hasTypedCategory = headers.some((h) => h.type === 'category');
     const catColumns = headers
       .map((h, i) => ({ header: h, index: i }))
-      .filter(({ header }) => /category/i.test(header.name));
+      .filter(({ header }) =>
+        hasTypedCategory
+          ? header.type === 'category'
+          : /category|kategori/i.test(header.name)
+      );
 
     const result = [];
     for (const { header, index } of catColumns) {
@@ -134,7 +142,7 @@ export default function CategoryTable({ hideTitle = false }) {
         </h2>
       )}
       <div>
-        <table className="border-collapse border border-gray-300 w-full text-sm">
+        <table className="app-themed border-collapse border border-gray-300 w-full text-sm">
           <thead>
             <tr>
               <th className="border border-gray-300 bg-gray-100 px-2 py-2 text-center font-semibold text-gray-700 w-16 sticky top-0 z-20">

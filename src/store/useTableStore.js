@@ -136,10 +136,15 @@ const useTableStore = create((set, get) => ({
     persist(get);
   },
 
-  updateHeaderType(colIndex, type) {
-    const nextHeaders = get().headers.map((h, i) =>
-      i === colIndex ? { ...h, type } : h
-    );
+  updateHeaderType(colIndex, type, meta) {
+    const nextHeaders = get().headers.map((h, i) => {
+      if (i !== colIndex) return h;
+      // Drop stale meta when switching type.
+      const next = { id: h.id, name: h.name, type };
+      if (meta?.imageRole) next.imageRole = meta.imageRole;
+      if (meta?.categoryLevel) next.categoryLevel = meta.categoryLevel;
+      return next;
+    });
     set({ headers: nextHeaders });
     persist(get);
   },

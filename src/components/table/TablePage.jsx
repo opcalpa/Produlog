@@ -6,6 +6,9 @@ import DataTable from './DataTable';
 import ProductFormView from './ProductFormView';
 import CategoryTable from './CategoryTable';
 import { parseCSV, generateCSV } from '../../utils/csv';
+import { inferColumnTypes } from '../../utils/inferColumnTypes';
+import { mirrorCsvImagesToLibrary } from '../../utils/mirrorCsvImages';
+import ColumnReviewStep from '../onboarding/ColumnReviewStep';
 import { useT } from '../../i18n/useI18n';
 
 let mergeNextId = Date.now();
@@ -236,6 +239,7 @@ export default function TablePage() {
   const viewMode = useUiPrefsStore((s) => s.tableViewMode);
   const setPref = useUiPrefsStore((s) => s.setPref);
   const [importDialogCsv, setImportDialogCsv] = useState(null);
+  const [analyzing, setAnalyzing] = useState(null); // { suggestions } or null
   const fileInputRef = useRef(null);
   const [searchParams] = useSearchParams();
 
@@ -284,6 +288,18 @@ export default function TablePage() {
                 <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
                 <polyline points="17 8 12 3 7 8" />
                 <line x1="12" y1="3" x2="12" y2="15" />
+              </svg>
+            </button>
+
+            {/* Analyze columns */}
+            <button
+              onClick={() => setAnalyzing({ suggestions: inferColumnTypes(headers, rows) })}
+              className="p-2 rounded-lg bg-gray-200 text-gray-600 hover:bg-gray-300 hover:text-gray-800 transition-colors"
+              title={t('analyzeColumns')}
+            >
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <circle cx="12" cy="12" r="10" />
+                <path d="M12 6v6l4 2" />
               </svg>
             </button>
 
@@ -402,6 +418,28 @@ export default function TablePage() {
           csvText={importDialogCsv}
           onClose={() => setImportDialogCsv(null)}
         />
+      )}
+
+      {/* Analyze columns modal — re-runs inference on the current table */}
+      {analyzing && (
+        <div
+          className="fixed inset-0 z-[100] bg-black/40 flex items-start justify-center p-4 overflow-y-auto"
+          onMouseDown={(e) => { if (e.target === e.currentTarget) setAnalyzing(null); }}
+        >
+          <div className="bg-white rounded-xl shadow-2xl w-full max-w-4xl my-8 p-6">
+            <ColumnReviewStep
+              headers={headers}
+              rows={rows}
+              suggestions={analyzing.suggestions}
+              onConfirm={(finalHeaders) => {
+                importData(finalHeaders, rows);
+                try { mirrorCsvImagesToLibrary(finalHeaders, rows); } catch { /* ignore */ }
+                setAnalyzing(null);
+              }}
+              onCancel={() => setAnalyzing(null)}
+            />
+          </div>
+        </div>
       )}
     </div>
   );

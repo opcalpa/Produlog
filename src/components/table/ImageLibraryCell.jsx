@@ -21,6 +21,12 @@ function findFolder(folders, id) {
   return null;
 }
 
+// Any http(s) URL. The column is already typed as image-library, so we
+// trust the intent and let the <img> element deal with a broken src via
+// onError. Unsplash-style URLs (no file extension, big query strings)
+// would otherwise fail a strict regex.
+const URL_RE = /^https?:\/\/\S+$/i;
+
 export default function ImageLibraryCell({ matchValue, folderId, matchField = 'sku', roleFilter, onPreview }) {
   const t = useT();
   const folders = useImageStore((s) => s.folders);
@@ -29,8 +35,12 @@ export default function ImageLibraryCell({ matchValue, folderId, matchField = 's
   const [urlValue, setUrlValue] = useState('');
   const fileRef = useRef(null);
 
+  // If the cell value IS a direct image URL (from CSV columns marked as
+  // image-library), render it straight away without a library lookup.
+  const isDirectUrl = typeof matchValue === 'string' && URL_RE.test(matchValue.trim());
+
   const matchedImage = useMemo(() => {
-    if (!matchValue) return null;
+    if (!matchValue || isDirectUrl) return null;
 
     // Collect images either from a specific folder or across the whole library (sentinel '__all__')
     let allImages;
@@ -104,6 +114,25 @@ export default function ImageLibraryCell({ matchValue, folderId, matchField = 's
 
   if (!matchValue) {
     return <span className="text-gray-300 text-xs">—</span>;
+  }
+
+  if (isDirectUrl) {
+    const trimmed = matchValue.trim();
+    return (
+      <button
+        onClick={() => onPreview?.({ src: trimmed, name: trimmed.split('/').pop()?.split('?')[0] || 'image' })}
+        className="flex-shrink-0 w-10 h-10 rounded border border-gray-200 overflow-hidden hover:ring-2 hover:ring-gray-300 transition-all cursor-pointer bg-gray-50"
+        title={trimmed}
+      >
+        <img
+          src={trimmed}
+          alt=""
+          className="w-full h-full object-cover"
+          loading="lazy"
+          onError={(e) => { e.currentTarget.style.opacity = '0.2'; }}
+        />
+      </button>
+    );
   }
 
   if (matchedImage) {

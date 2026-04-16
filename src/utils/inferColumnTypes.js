@@ -1,0 +1,119 @@
+// Heuristics for suggesting a column's semantic type from a CSV import.
+//
+// Returns an array of suggestions parallel to `headers`, each of shape:
+//   { type: 'text' | 'image-library' | 'category',
+//     imageRole?: string,     // when type is image-library
+//     categoryLevel?: number, // when type is category
+//     confidence: 'high' | 'medium' | 'low',
+//     reason: string }
+//
+// v1 is pure heuristic — no LLM. Users confirm every suggestion in a
+// review step, so false positives cost one click instead of silent damage.
+
+// Loose http(s) URL match — we don't require a file extension because
+// real-world image URLs (Unsplash, Shopify, Cloudinary) end on a query
+// string with no suffix. Detection is still name + fraction gated, so a
+// "support ticket URL" column won't get flagged unless the name hints
+// at bild/image.
+const URL_RE = /^https?:\/\/\S+$/i;
+
+const IMAGE_NAME_RE = /\b(bild|image|photo|photo\s*url|foto|picture|img|url.*bild|bild.*url)\b/i;
+
+const CATEGORY_NAME_RE = /\b(kategori|category|kateg|grupp|section|sub)\b/i;
+
+// Hints for which image role a column likely carries, in priority order.
+// First match wins.
+const ROLE_HINTS = [
+  { re: /\b(huvud|main|master|hero|primary)\b/i, role: 'main' },
+  { re: /\b(lifestyle|miljö|miljo|environment|in\s*situ|scene)\b/i, role: 'lifestyle' },
+  { re: /\b(detalj|detail|closeup|close-up|zoom)\b/i, role: 'detail' },
+  { re: /\b(packshot|pack\s*shot|shopify|webshop|ecom|commerce)\b/i, role: 'packshot' },
+  { re: /\b(variant|color|colour|farge|färg)\b/i, role: 'variant' },
+  { re: /\b(angle|vinkel|side|back|front)\b/i, role: 'angle' },
+  { re: /\b(group|grupp|collection)\b/i, role: 'group' },
+  { re: /\b(campaign|kampanj|promo)\b/i, role: 'campaign' },
+  { re: /\b(logo|logga|logotype)\b/i, role: 'logo' },
+  { re: /\b(banner|header|hero\s*banner)\b/i, role: 'banner' },
+];
+
+function sampleValues(rows, colIndex, max = 20) {
+  const out = [];
+  for (let i = 0; i < rows.length && out.length < max; i++) {
+    const v = rows[i]?.cells?.[colIndex];
+    if (v !== undefined && v !== null && String(v).trim() !== '') {
+      out.push(String(v).trim());
+    }
+  }
+  return out;
+}
+
+function urlShare(values) {
+  if (!values.length) return 0;
+  let n = 0;
+  for (const v of values) if (URL_RE.test(v)) n++;
+  return n / values.length;
+}
+
+function inferRoleFromName(name) {
+  for (const hint of ROLE_HINTS) {
+    if (hint.re.test(name)) return hint.role;
+  }
+  return 'main'; // sensible default for product-catalog context
+}
+
+function inferCategoryLevel(name) {
+  // Match trailing digit (Kategori 1, Category 2, Sub 3…)
+  const m = name.match(/(\d+)\s*$/);
+  if (m) return Math.max(1, parseInt(m[1], 10));
+  // Parent/sub hints
+  if (/parent/i.test(name)) return 1;
+  if (/sub/i.test(name)) return 2;
+  return 1;
+}
+
+export function inferColumnTypes(headers, rows) {
+  return headers.map((header, colIndex) => {
+    const name = header.name || '';
+    const values = sampleValues(rows, colIndex);
+
+    // --- Image detection (highest-priority: raw URLs win over name) ---
+    const urlFraction = urlShare(values);
+    if (urlFraction >= 0.5) {
+      return {
+        type: 'image-library',
+        imageRole: inferRoleFromName(name),
+        confidence: 'high',
+        reason: `${Math.round(urlFraction * 100)}% ser ut som bild-URLs`,
+      };
+    }
+    if (IMAGE_NAME_RE.test(name) && urlFraction > 0) {
+      return {
+        type: 'image-library',
+        imageRole: inferRoleFromName(name),
+        confidence: 'medium',
+        reason: 'Namnet tyder på bild och några värden ser ut som URLs',
+      };
+    }
+    if (IMAGE_NAME_RE.test(name)) {
+      return {
+        type: 'image-library',
+        imageRole: inferRoleFromName(name),
+        confidence: 'low',
+        reason: 'Namnet tyder på bild',
+      };
+    }
+
+    // --- Category detection ---
+    if (CATEGORY_NAME_RE.test(name)) {
+      return {
+        type: 'category',
+        categoryLevel: inferCategoryLevel(name),
+        confidence: 'high',
+        reason: 'Namnet tyder på kategori',
+      };
+    }
+
+    // --- Default ---
+    return { type: 'text', confidence: 'high', reason: 'Standard textkolumn' };
+  });
+}

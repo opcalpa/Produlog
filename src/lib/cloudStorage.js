@@ -105,6 +105,66 @@ export async function saveStore(storeKey, storeData) {
   }, 1000); // 1 second debounce
 }
 
+// Flush any debounced saves immediately. Call this before destructive
+// navigation (brand switch, logout, reload) so the user doesn't lose the
+// last typed changes to the 1-second debounce window.
+export async function flushPendingSaves() {
+  const keys = Object.keys(saveTimers);
+  if (keys.length === 0) return;
+
+  const user = await getUser();
+  if (!user) {
+    // Clear timers so they don't fire stale data after reload.
+    for (const key of keys) {
+      clearTimeout(saveTimers[key]);
+      delete saveTimers[key];
+      delete pendingSaves[key];
+    }
+    return;
+  }
+
+  const writes = [];
+  for (const storeKey of keys) {
+    clearTimeout(saveTimers[storeKey]);
+    const data = pendingSaves[storeKey];
+    delete saveTimers[storeKey];
+    delete pendingSaves[storeKey];
+
+    const cleanKey = stripWsPrefix(storeKey);
+    const teamId = getTeamId();
+
+    if (user.email === 'demo@getprodulog.com') {
+      writes.push(
+        supabase.from('demo_data').upsert(
+          { store_key: cleanKey, data, updated_at: new Date().toISOString() },
+          { onConflict: 'store_key' }
+        )
+      );
+      continue;
+    }
+
+    if (!teamId) continue;
+    writes.push(
+      supabase.from('user_data').upsert(
+        {
+          user_id: user.id,
+          team_id: teamId,
+          store_key: cleanKey,
+          data,
+          updated_at: new Date().toISOString(),
+        },
+        { onConflict: 'team_id,store_key' }
+      )
+    );
+  }
+
+  try {
+    await Promise.all(writes);
+  } catch (e) {
+    console.warn('[cloudStorage] flush failed:', e?.message);
+  }
+}
+
 // Team-scoped loader that bypasses the active-workspace lookup — used by
 // App bootstrap when it needs to load data for a specific team before the
 // active id is finalized.

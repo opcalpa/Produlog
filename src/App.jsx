@@ -52,11 +52,17 @@ function resolvePreBootActiveId() {
   return null;
 }
 
+const ONBOARDING_DONE_KEY = 'produlog-onboarding-done';
+
 export default function App() {
   useAppTheme(); // Apply active theme CSS variables
   const [synced, setSynced] = useState(false);
-  const [showOnboarding, setShowOnboarding] = useState(
-    () => !localStorage.getItem('produlog-onboarding-done')
+  // Tristate: true=show wizard, false=skip, null=undecided (wait for cloud sync).
+  // A localStorage flag gives an instant answer for returning users. Incognito
+  // or fresh-device users land on null and we let cloud sync decide, so they
+  // don't get looped through onboarding just because local storage is empty.
+  const [showOnboarding, setShowOnboarding] = useState(() =>
+    localStorage.getItem(ONBOARDING_DONE_KEY) ? false : null
   );
 
   // Bootstrap: load teams, pick active, migrate legacy cache if needed,
@@ -76,6 +82,10 @@ export default function App() {
         }
         if (!activeId) {
           // No team and no auth probably — just mark synced and bail.
+          // Also resolve the onboarding tristate so we don't get stuck on a
+          // loading spinner: default to showing the wizard since we don't
+          // know the user's state.
+          if (showOnboarding === null) setShowOnboarding(true);
           setSynced(true);
           return;
         }
@@ -157,16 +167,51 @@ export default function App() {
         if (uiPrefsData && !localUiPrefs) {
           useUiPrefsStore.getState().setPrefs(uiPrefsData);
         }
+
+        // Derive onboarding state from cloud: if any data already exists for
+        // this team, the user has definitively been through onboarding — don't
+        // show the wizard on a fresh device / incognito session.
+        if (showOnboarding === null) {
+          const hasCloudData =
+            (tableData?.rows?.length ?? 0) > 0 ||
+            !!catalogData?.specialPages ||
+            !!profileData?.brandName ||
+            (imageData?.folders?.length ?? 0) > 0;
+          if (hasCloudData) {
+            try { localStorage.setItem(ONBOARDING_DONE_KEY, '1'); } catch { /* ignore */ }
+            setShowOnboarding(false);
+          } else {
+            setShowOnboarding(true);
+          }
+        }
       } catch (e) {
         console.log('Cloud sync skipped:', e.message);
+        // If cloud sync failed and we don't know, default to showing onboarding
+        // rather than leaving the user on an empty splash forever.
+        if (showOnboarding === null) setShowOnboarding(true);
       }
       setSynced(true);
     }
     doSync();
+    // showOnboarding intentionally omitted — we only want to decide once.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // Waiting for cloud sync to decide if this user needs onboarding.
+  // Only hit on fresh devices / incognito where localStorage is empty.
+  if (showOnboarding === null) {
+    return (
+      <div className="h-screen flex items-center justify-center bg-gray-50">
+        <div className="w-8 h-8 border-2 border-gray-300 border-t-gray-900 rounded-full animate-spin" />
+      </div>
+    );
+  }
+
   if (showOnboarding) {
-    return <OnboardingWizard onComplete={() => setShowOnboarding(false)} />;
+    return <OnboardingWizard onComplete={() => {
+      try { localStorage.setItem(ONBOARDING_DONE_KEY, '1'); } catch { /* ignore */ }
+      setShowOnboarding(false);
+    }} />;
   }
 
   return (

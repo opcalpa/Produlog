@@ -13,6 +13,8 @@ import { create } from 'zustand';
 import { supabase } from '../lib/supabase';
 import { ACTIVE_TEAM_KEY } from '../lib/workspaceKey';
 
+export const MAX_TEAMS = 2;
+
 function readActiveIdFromStorage() {
   try {
     return localStorage.getItem(ACTIVE_TEAM_KEY) || null;
@@ -35,7 +37,9 @@ const useWorkspaceStore = create((set, get) => ({
   activeId: readActiveIdFromStorage(),
   loaded: false,
 
-  // Fetch the user's teams from Supabase. Returns the resolved active team id.
+  // Fetch the user's teams from Supabase, along with each team's brand logo
+  // (pulled from their profile cloud row) so the brand switcher can show a
+  // real identity per brand. Returns the resolved active team id.
   async loadTeams() {
     const { data, error } = await supabase
       .from('teams')
@@ -48,6 +52,28 @@ const useWorkspaceStore = create((set, get) => ({
     }
 
     const teams = data || [];
+
+    // Enrich each team with its brandLogo (and brandName fallback) from the
+    // per-team profile cloud row. Single query, batched by team_id.
+    if (teams.length > 0) {
+      try {
+        const { data: profileRows } = await supabase
+          .from('user_data')
+          .select('team_id, data')
+          .in('team_id', teams.map((t) => t.id))
+          .eq('store_key', 'produlog-profile');
+        const byTeam = {};
+        for (const row of profileRows || []) byTeam[row.team_id] = row.data || {};
+        for (const team of teams) {
+          const p = byTeam[team.id];
+          team.logo = p?.brandLogo || null;
+          team.displayName = p?.brandName || team.name;
+        }
+      } catch {
+        // best-effort — fall back to name/initial avatar on failure
+      }
+    }
+
     let { activeId } = get();
 
     // Validate the cached active id still exists server-side.
@@ -65,7 +91,11 @@ const useWorkspaceStore = create((set, get) => ({
 
   // Create a new team owned by the current user. The DB trigger adds
   // the owner as an admin team_member automatically.
-  async createTeam(name) {
+  // opts.seedTheme — if set, writes `{ appThemeId }` to the new team's
+  // ui-prefs cloud row so the new brand inherits the current theme.
+  async createTeam(name, opts = {}) {
+    if (get().teams.length >= MAX_TEAMS) return null;
+
     const { data: userRes } = await supabase.auth.getUser();
     const user = userRes?.user;
     if (!user) return null;
@@ -79,6 +109,23 @@ const useWorkspaceStore = create((set, get) => ({
     if (error || !data) {
       console.warn('[workspace] createTeam failed:', error?.message);
       return null;
+    }
+
+    if (opts.seedTheme) {
+      try {
+        await supabase.from('user_data').upsert(
+          {
+            user_id: user.id,
+            team_id: data.id,
+            store_key: 'produlog-ui-prefs',
+            data: { appThemeId: opts.seedTheme },
+            updated_at: new Date().toISOString(),
+          },
+          { onConflict: 'team_id,store_key' }
+        );
+      } catch (e) {
+        console.warn('[workspace] seedTheme failed:', e?.message);
+      }
     }
 
     set({ teams: [...get().teams, data] });
@@ -103,6 +150,17 @@ const useWorkspaceStore = create((set, get) => ({
     if (teams.length <= 1) return; // never remove the last workspace
     const { error } = await supabase.from('teams').delete().eq('id', id);
     if (error) return;
+
+    // Clear any localStorage cache keyed to the removed team so we don't
+    // leak dead data (Supabase cascade handles cloud-side cleanup).
+    try {
+      const prefix = `ws-${id}-`;
+      const keys = Object.keys(localStorage).filter((k) => k.startsWith(prefix));
+      for (const k of keys) localStorage.removeItem(k);
+    } catch {
+      // ignore
+    }
+
     const nextTeams = teams.filter((t) => t.id !== id);
     const nextActive = activeId === id ? nextTeams[0].id : activeId;
     writeActiveIdToStorage(nextActive);

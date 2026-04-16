@@ -453,7 +453,7 @@ export default function DataTable({ searchQuery = '', compact, onImportCsv }) {
         </div>
       )}
 
-      <table className={`border-collapse border border-gray-300 ${compact ? 'table-fixed' : 'w-full'}`} style={compact ? { width: 'max-content', minWidth: '100%' } : undefined}>
+      <table className={`app-themed border-collapse border border-gray-300 ${compact ? 'table-fixed' : 'w-full'}`} style={compact ? { width: 'max-content', minWidth: '100%' } : undefined}>
         <thead>
           {/* Header row */}
           <tr>

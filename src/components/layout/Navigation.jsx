@@ -7,6 +7,7 @@ import { getAppThemes } from '../../hooks/useAppTheme';
 import { useT, useLang, useSetLang } from '../../i18n/useI18n';
 import { useDemoMode } from '../demo/DemoContext';
 import CustomThemeEditor from '../catalog/CustomThemeEditor';
+import BrandSwitcher from '../workspace/BrandSwitcher';
 
 function LangToggle() {
   const lang = useLang();
@@ -188,7 +189,11 @@ export default function Navigation() {
       <>
         {/* Slim top bar — just logo + sign out */}
         <nav className="bg-white border-b border-gray-100 px-4 py-2.5 flex items-center justify-between sticky top-0 z-[60]">
-          <span className="text-base font-bold text-gray-900">Produlog</span>
+          {isDemo ? (
+            <span className="text-base font-bold text-gray-900">Produlog</span>
+          ) : (
+            <BrandSwitcher />
+          )}
           <button
             onClick={handleSignOut}
             className="text-gray-400 hover:text-red-500 p-1 transition-colors"
@@ -271,7 +276,11 @@ export default function Navigation() {
 
   return (
     <nav className="bg-white border-b border-gray-200 px-6 py-3 flex items-center gap-2 sticky top-0 z-[60]">
-      <span className="text-lg font-bold text-gray-900 mr-6">Produlog</span>
+      {isDemo ? (
+        <span className="text-lg font-bold text-gray-900 mr-6">Produlog</span>
+      ) : (
+        <div className="mr-4"><BrandSwitcher /></div>
+      )}
 
       {/* Table dropdown */}
       <div className="relative" ref={dropdownRef}>

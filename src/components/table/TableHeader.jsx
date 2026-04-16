@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect } from 'react';
 import useTableStore from '../../store/useTableStore';
 import { useT } from '../../i18n/useI18n';
+import ColumnHeaderMenu from './ColumnHeaderMenu';
 
 export default function TableHeader({
   header,
@@ -27,6 +28,7 @@ export default function TableHeader({
   const { updateHeader, updateHeaderType, removeColumn } = useTableStore();
   const [name, setName] = useState(header.name);
   const [showFilter, setShowFilter] = useState(false);
+  const [menuPosition, setMenuPosition] = useState(null);
   const filterRef = useRef(null);
 
   function handleBlur() {
@@ -71,6 +73,10 @@ export default function TableHeader({
       }}
       onDragEnd={onDragEnd}
       onDoubleClick={onDoubleClick}
+      onContextMenu={(e) => {
+        e.preventDefault();
+        setMenuPosition({ x: e.clientX, y: e.clientY });
+      }}
       className={`group border border-gray-300 bg-gray-100 ${compact ? 'px-2 py-1 text-xs' : 'px-2 py-1.5 text-sm'} text-left font-semibold text-gray-700 whitespace-nowrap sticky top-0 z-20 relative ${
         isPinned ? 'z-30' : ''
       } ${!editingTitle ? 'cursor-grab active:cursor-grabbing' : ''} ${isDragOver ? 'border-l-2 border-l-gray-900' : ''}`}
@@ -181,6 +187,18 @@ export default function TableHeader({
         onMouseDown={onResizeStart}
         className="absolute top-0 right-0 w-1.5 h-full cursor-col-resize hover:bg-gray-400/40 active:bg-gray-900/50 z-10"
       />
+
+      {menuPosition && (
+        <ColumnHeaderMenu
+          header={header}
+          colIndex={colIndex}
+          position={menuPosition}
+          onUpdateType={(ci, type, meta) => updateHeaderType(ci, type, meta)}
+          onRename={() => onDoubleClick?.()}
+          onRemove={(ci) => removeColumn(ci)}
+          onClose={() => setMenuPosition(null)}
+        />
+      )}
     </th>
   );
 }
