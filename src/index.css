@@ -20,16 +20,18 @@ html, body {
 [data-theme] table {
   border-color: var(--app-border) !important;
 }
-[data-theme] th {
+/* App theme only applies to .app-themed tables (product/category tables),
+   never to the catalog preview which has its own document styles. */
+[data-theme] .app-themed th {
   background-color: var(--app-header-bg) !important;
   color: var(--app-header-text) !important;
   border-color: var(--app-border) !important;
 }
-[data-theme] td {
+[data-theme] .app-themed td {
   background-color: var(--app-bg) !important;
   border-color: var(--app-border) !important;
 }
-[data-theme] tbody tr:hover td {
+[data-theme] .app-themed tbody tr:hover td {
   background-color: color-mix(in srgb, var(--app-bg) 92%, var(--app-text) 8%) !important;
 }
 [data-theme] .bg-white {
@@ -38,10 +40,10 @@ html, body {
 [data-theme] .bg-gray-50:not(th):not(td), [data-theme] .bg-gray-100:not(th):not(td) {
   background-color: color-mix(in srgb, var(--app-bg) 90%, var(--app-text) 10%) !important;
 }
-[data-theme] th.bg-gray-50, [data-theme] th.bg-gray-100 {
+[data-theme] .app-themed th.bg-gray-50, [data-theme] .app-themed th.bg-gray-100 {
   background-color: var(--app-header-bg) !important;
 }
-[data-theme] .border-gray-100, [data-theme] .border-gray-200, [data-theme] .border-gray-300 {
+[data-theme] .border-gray-100:not(.catalog-preview *), [data-theme] .border-gray-200:not(.catalog-preview *), [data-theme] .border-gray-300:not(.catalog-preview *) {
   border-color: var(--app-border) !important;
 }
 [data-theme] .text-gray-900 {
@@ -51,38 +53,91 @@ html, body {
   color: var(--app-muted) !important;
 }
 
+/* Catalog preview: enable OpenType features for premium typography */
+[data-page] {
+  font-feature-settings: "kern", "liga";
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+}
+
 /* Click text in catalog preview → highlight matching style section */
 [data-style-target] {
   cursor: pointer;
   transition: outline-color 0.15s, background-color 0.15s;
-  outline: 1.5px dashed transparent;
-  outline-offset: 2px;
+  outline: 2px dashed transparent;
+  outline-offset: 3px;
   border-radius: 2px;
 }
-[data-style-target]:hover {
-  outline-color: rgba(99, 102, 241, 0.5);
-  background-color: rgba(99, 102, 241, 0.04);
+/* Don't show hover outline on large container targets (page, table)
+   — they'd highlight the entire element, which is distracting. The click
+   still works; the label still shows via ::after. */
+[data-style-target]:not(table):not([data-page]):hover {
+  outline-color: rgb(99, 102, 241);
+  background-color: rgba(99, 102, 241, 0.06);
+}
+table[data-style-target]:hover,
+[data-page][data-style-target]:hover,
+[data-style-target^="page-"]:hover {
+  outline-color: rgba(99, 102, 241, 0.25);
 }
 [data-style-target]::after {
   content: attr(data-style-label);
   position: absolute;
-  top: -18px;
+  top: -22px;
   left: 0;
-  font-size: 9px;
-  font-family: system-ui, sans-serif;
-  color: #6366f1;
-  background: white;
-  padding: 1px 5px;
-  border-radius: 3px;
-  border: 1px solid rgba(99, 102, 241, 0.2);
+  font-size: 10px;
+  font-weight: 500;
+  font-family: system-ui, -apple-system, sans-serif;
+  color: white;
+  background: rgb(99, 102, 241);
+  padding: 2px 7px;
+  border-radius: 4px;
   opacity: 0;
   pointer-events: none;
-  transition: opacity 0.15s;
+  transition: opacity 0.12s;
   white-space: nowrap;
   z-index: 100;
+  box-shadow: 0 1px 3px rgba(99, 102, 241, 0.25);
+  letter-spacing: 0.01em;
 }
-[data-style-target]:hover::after {
+[data-style-target]::before {
+  content: '';
+  position: absolute;
+  top: -6px;
+  left: 10px;
+  width: 0;
+  height: 0;
+  border-left: 4px solid transparent;
+  border-right: 4px solid transparent;
+  border-top: 4px solid rgb(99, 102, 241);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.12s;
+  z-index: 100;
+}
+[data-style-target]:hover::after,
+[data-style-target]:hover::before {
   opacity: 1;
+}
+/* Large container targets: only show label when directly hovered (not
+   when a child target is hovered) and position inside instead of above */
+table[data-style-target]::after,
+[data-page][data-style-target]::after,
+[data-style-target^="page-"]::after {
+  top: 4px;
+  left: 4px;
+  font-size: 9px;
+  opacity: 0 !important;
+}
+table[data-style-target]:hover::after,
+[data-page][data-style-target]:hover::after,
+[data-style-target^="page-"]:hover::after {
+  opacity: 0.7 !important;
+}
+table[data-style-target]::before,
+[data-page][data-style-target]::before,
+[data-style-target^="page-"]::before {
+  display: none;
 }
 /* Only show label tooltip on elements with position relative parent */
 [data-style-target] { position: relative; }

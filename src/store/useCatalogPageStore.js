@@ -12,20 +12,44 @@ const defaultDocumentStyles = {
   headerColor: '#374151',
   cellColor: '#000000',
   borderColor: '#d1d5db',
+  tableBorderStyle: 'cells', // 'cells' | 'rows' | 'none'
   groupHeaderBg: '#eef2ff',
   groupHeaderColor: '#3730a3',
   pageMargin: 24,
+  catalogBgColor: '#ffffff', // global page background — per-page customBg overrides this
   productImageSize: 40,
   categoryImageSize: 32,
   categoryHeaderStyle: 'inline', // inline, banner, editorial, overlay, full-page
   productNameTransform: 'none', // none, uppercase, capitalize
   productNameSpacing: 0, // letter-spacing in em * 100 (e.g. 8 = 0.08em)
+  // Per-role typography — null = inherit from global body/header defaults
+  nameFontFamily: null,
+  nameFontSize: null,
+  nameFontWeight: '600',
+  nameColor: null,
+  priceFontFamily: null,
+  priceFontSize: null,
+  priceFontWeight: '400',
+  priceColor: null,
+  priceLetterSpacing: 0,
+  descFontFamily: null,
+  descFontSize: null,
+  descFontWeight: '400',
+  descFontStyle: 'italic', // italic, normal
+  descColor: null,
+  descOpacity: 80, // 0-100
   productImageRatio: '3:4', // 1:1, 3:4, 4:3, 16:9
+  productImageFocalX: 50, // object-position x% (0=left, 100=right)
+  productImageFocalY: 50, // object-position y% (0=top, 100=bottom)
+  heroFullBleed: false,   // remove card padding/borders, image extends to edges
   cardDensity: 'normal', // normal, minimal
   featuredMode: 'none', // none, first-in-category, every-nth
   featuredNth: 5, // when featuredMode is every-nth
   layout: 'table',
   cardsPerRow: 3,
+  rowGap: 12,     // vertical gap between rows/cards (px)
+  columnGap: 12,  // horizontal gap between columns/cards (px)
+  sectionSpacing: 16, // extra space before category headers (px)
   // Master header/footer
   headerLogoEnabled: false,
   headerLogoPosition: 'left', // left, center, right

@@ -23,18 +23,20 @@ const PreviewTable = forwardRef(function PreviewTable(
     fontFamily: ds.fontFamily,
     fontSize: ds.fontSize ? `${ds.fontSize}px` : undefined,
     borderColor: ds.borderColor,
+    backgroundColor: ds.catalogBgColor || '#ffffff',
   };
   const thStyle = {
     fontFamily: ds.headerFontFamily,
     fontSize: ds.headerFontSize ? `${ds.headerFontSize}px` : undefined,
     fontWeight: ds.headerBold === false ? 'normal' : 'bold',
-    backgroundColor: ds.headerBg,
-    color: ds.headerColor,
+    backgroundColor: ds.headerBg || '#f3f4f6',
+    color: ds.headerColor || '#374151',
     borderColor: ds.borderColor,
   };
   const tdStyle = {
     color: ds.cellColor,
     borderColor: ds.borderColor,
+    backgroundColor: ds.cellBg || ds.catalogBgColor || '#ffffff',
   };
   const groupStyle = {
     backgroundColor: ds.groupHeaderBg,
@@ -44,11 +46,17 @@ const PreviewTable = forwardRef(function PreviewTable(
   const productImgSize = ds.productImageSize ?? 40;
   const categoryImgSize = ds.categoryImageSize ?? 32;
 
+  // Border style: 'cells' (all), 'rows' (horizontal only), 'none'
+  const bs = ds.tableBorderStyle || 'cells';
+  const tableBorderClass = bs === 'cells' ? 'border' : '';
+  const cellBorderClass = bs === 'cells' ? 'border' : bs === 'rows' ? 'border-b' : '';
+
   return (
     <table
       ref={ref}
-      className="border-collapse border w-full text-sm"
+      className={`border-collapse ${tableBorderClass} w-full text-sm`}
       style={tableStyle}
+      data-style-target="border" data-style-label="Border style & color"
     >
       {!ds.hideColumnHeaders && (
         <thead>
@@ -56,7 +64,9 @@ const PreviewTable = forwardRef(function PreviewTable(
             {columns.map((col, ci) => {
               if (col.type === 'image') {
                 return (
-                  <th key="__img" className="border px-2 py-2 text-left" style={{ ...thStyle, width: productImgSize + 16 }}>
+                  <th key="__img" className={`${cellBorderClass} px-2 py-2 text-left`} style={{ ...thStyle, width: productImgSize + 16 }}
+                    data-style-target="image" data-style-label="Image size & style"
+                  >
                     {''}
                   </th>
                 );
@@ -65,9 +75,9 @@ const PreviewTable = forwardRef(function PreviewTable(
               return (
                 <th
                   key={col.header.id}
-                  className="border px-3 py-2 text-left"
+                  className={`${cellBorderClass} px-3 py-2 text-left`}
                   style={thStyle}
-                  data-style-target="header" data-style-label="Header font & size"
+                  data-style-target="header-bg" data-style-label="Header bg & color"
                 >
                   {titleHidden ? '' : col.header.name}
                 </th>
@@ -96,8 +106,8 @@ const PreviewTable = forwardRef(function PreviewTable(
               <tr key={row.id}>
                 <td
                   colSpan={colCount}
-                  className="border px-3 py-2"
-                  style={subGroupStyle}
+                  className={`${cellBorderClass} px-3 py-2`}
+                  style={{ ...subGroupStyle, paddingTop: isSubGroup ? undefined : `${ds.sectionSpacing ?? 16}px` }}
                   data-style-target="group" data-style-label="Category header"
                 >
                   <div className="flex items-center gap-3">
@@ -138,7 +148,9 @@ const PreviewTable = forwardRef(function PreviewTable(
               {columns.map((col, ci) => {
                 if (col.type === 'image') {
                   return (
-                    <td key="__img" className="border px-2 py-1 text-center" style={tdStyle}>
+                    <td key="__img" className={`${cellBorderClass} px-2 py-1 text-center`} style={tdStyle}
+                      data-style-target="image" data-style-label="Image size & style"
+                    >
                       {libraryProductImage ? (
                         <img
                           src={libraryProductImage}
@@ -165,8 +177,8 @@ const PreviewTable = forwardRef(function PreviewTable(
                 if (!header) return null;
                 const value = row.cells[col.realIndex] ?? '';
                 return (
-                  <td key={header.id} className="border px-3 py-1" style={tdStyle} data-style-target="body" data-style-label="Body text">
-                    {header.type === 'image' && value ? (
+                  <td key={header.id} className={`${cellBorderClass} px-3 py-1`} style={tdStyle} data-style-target="body" data-style-label="Body text">
+                    {(header.type === 'image' || header.type === 'image-library') && value ? (
                       <img src={value} alt="" className="object-cover rounded" style={{ width: productImgSize, height: productImgSize }} />
                     ) : (
                       value
@@ -181,7 +193,7 @@ const PreviewTable = forwardRef(function PreviewTable(
           <tr>
             <td
               colSpan={colCount}
-              className="border px-3 py-4 text-center text-gray-400"
+              className={`${cellBorderClass} px-3 py-4 text-center text-gray-400`}
               style={{ borderColor: ds.borderColor }}
             >
               —

@@ -484,7 +484,7 @@ export default function PageListPanel({ onEditPage, tocCategories, onScrollToPag
   return (
     <div>
       {/* Front Page card */}
-      <div className="bg-white rounded-xl border border-gray-100 p-3 mb-3">
+      <div id="page-card-front" className="bg-white rounded-xl border border-gray-100 p-3 mb-3">
         <div className="flex items-center justify-between mb-1">
           <button
             type="button"
@@ -609,7 +609,7 @@ export default function PageListPanel({ onEditPage, tocCategories, onScrollToPag
       </div>
 
       {/* TOC card */}
-      <div className="bg-white rounded-xl border border-gray-100 p-3 mb-3">
+      <div id="page-card-toc" className="bg-white rounded-xl border border-gray-100 p-3 mb-3">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
             <span className="text-[13px] font-medium text-gray-800">{t('tableOfContents')}</span>
@@ -655,7 +655,7 @@ export default function PageListPanel({ onEditPage, tocCategories, onScrollToPag
       />
 
       {/* Back Page card */}
-      <div className="bg-white rounded-xl border border-gray-100 p-3 mt-3">
+      <div id="page-card-back" className="bg-white rounded-xl border border-gray-100 p-3 mt-3">
         <div className="flex items-center justify-between mb-1">
           <button
             type="button"
@@ -771,7 +771,7 @@ function BrandCard({ specialPages, profileFields, onEditPage, togglePage, naviga
   const enabled = specialPages.page_brand?.enabled || false;
 
   return (
-    <div className="bg-white rounded-xl border border-gray-100 p-3 mb-3">
+    <div id="page-card-brand" className="bg-white rounded-xl border border-gray-100 p-3 mb-3">
       <div className="flex items-center justify-between mb-1">
         <button
           type="button"
@@ -844,7 +844,7 @@ function SeasonCard({ specialPages, profileFields, onEditPage, togglePage, navig
   const enabled = specialPages.page_season?.enabled || false;
 
   return (
-    <div className="bg-white rounded-xl border border-gray-100 p-3 mb-3">
+    <div id="page-card-season" className="bg-white rounded-xl border border-gray-100 p-3 mb-3">
       <div className="flex items-center justify-between mb-1">
         <button
           type="button"
@@ -882,21 +882,27 @@ function SeasonCard({ specialPages, profileFields, onEditPage, togglePage, navig
 
       {/* When enabled: show inline edit fields */}
       {enabled && !collapsed && (
-        <div className="ml-1 mt-2 flex flex-col gap-1.5">
-          <input
-            type="text"
-            value={profileFields.seasonTitle || ''}
-            onChange={(e) => useProfileStore.getState().setField('seasonTitle', e.target.value)}
-            placeholder="Spring / Summer 2026"
-            className="w-full border border-gray-200 rounded-lg px-2 py-1.5 text-xs outline-none focus:ring-1 focus:ring-indigo-400"
-          />
-          <input
-            type="text"
-            value={profileFields.seasonSubtitle || ''}
-            onChange={(e) => useProfileStore.getState().setField('seasonSubtitle', e.target.value)}
-            placeholder="New Collection"
-            className="w-full border border-gray-200 rounded-lg px-2 py-1.5 text-xs outline-none focus:ring-1 focus:ring-indigo-400"
-          />
+        <div className="ml-1 mt-2 flex flex-col gap-2">
+          <div>
+            <label className="text-[10px] text-gray-400 mb-0.5 block">Eyebrow / subtitle</label>
+            <input
+              type="text"
+              value={profileFields.seasonSubtitle || ''}
+              onChange={(e) => useProfileStore.getState().setField('seasonSubtitle', e.target.value)}
+              placeholder="New Collection"
+              className="w-full border border-gray-200 rounded-lg px-2 py-1.5 text-xs outline-none focus:ring-1 focus:ring-indigo-400"
+            />
+          </div>
+          <div>
+            <label className="text-[10px] text-gray-400 mb-0.5 block">Title</label>
+            <input
+              type="text"
+              value={profileFields.seasonTitle || ''}
+              onChange={(e) => useProfileStore.getState().setField('seasonTitle', e.target.value)}
+              placeholder="Spring / Summer 2026"
+              className="w-full border border-gray-200 rounded-lg px-2 py-1.5 text-xs outline-none focus:ring-1 focus:ring-indigo-400"
+            />
+          </div>
           <label className="flex items-center gap-2 text-xs text-gray-500">
             Hero Image
             <ImageUploadButton
@@ -905,13 +911,16 @@ function SeasonCard({ specialPages, profileFields, onEditPage, togglePage, navig
               onClear={() => useProfileStore.getState().setField('seasonImage', '')}
             />
           </label>
-          <textarea
-            value={profileFields.seasonDescription || ''}
-            onChange={(e) => useProfileStore.getState().setField('seasonDescription', e.target.value)}
-            placeholder="Describe this collection..."
-            rows={2}
-            className="w-full border border-gray-200 rounded-lg px-2 py-1.5 text-xs outline-none focus:ring-1 focus:ring-indigo-400 resize-none"
-          />
+          <div>
+            <label className="text-[10px] text-gray-400 mb-0.5 block">Description</label>
+            <textarea
+              value={profileFields.seasonDescription || ''}
+              onChange={(e) => useProfileStore.getState().setField('seasonDescription', e.target.value)}
+              placeholder="Describe this collection..."
+              rows={2}
+              className="w-full border border-gray-200 rounded-lg px-2 py-1.5 text-xs outline-none focus:ring-1 focus:ring-indigo-400 resize-none"
+            />
+          </div>
           <label className="flex items-center gap-2 text-xs text-gray-500">
             Background
             <input

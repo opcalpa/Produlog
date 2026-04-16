@@ -5,6 +5,40 @@ function FontSelect({ value, onChange }) {
   return <FontPicker value={value} onChange={onChange} />;
 }
 
+const WEIGHT_OPTIONS = [
+  { value: '300', label: 'Light' },
+  { value: '400', label: 'Regular' },
+  { value: '500', label: 'Medium' },
+  { value: '600', label: 'Semibold' },
+  { value: '700', label: 'Bold' },
+];
+
+function TypoRow({ label, fontKey, sizeKey, weightKey, colorKey, s, set, fallbackFont, fallbackSize, fallbackColor, children }) {
+  return (
+    <div className="mb-2">
+      <div className="flex items-center gap-1.5 mb-1">
+        <span className="text-[10px] font-medium text-gray-500 w-10 shrink-0">{label}</span>
+        <FontSelect value={s[fontKey] || fallbackFont} onChange={(v) => set(fontKey, v)} />
+        <input type="number" min={8} max={48} value={s[sizeKey] ?? fallbackSize}
+          onChange={(e) => set(sizeKey, Number(e.target.value))}
+          className="border rounded px-1 py-0.5 text-xs w-11" />
+      </div>
+      <div className="flex items-center gap-1.5 pl-[46px]">
+        <select value={s[weightKey] ?? '400'} onChange={(e) => set(weightKey, e.target.value)}
+          className="text-[10px] border rounded px-1 py-0.5 w-[72px]">
+          {WEIGHT_OPTIONS.map((w) => (
+            <option key={w.value} value={w.value}>{w.label}</option>
+          ))}
+        </select>
+        <input type="color" value={s[colorKey] || fallbackColor}
+          onChange={(e) => set(colorKey, e.target.value)}
+          className="w-4 h-4 p-0 border rounded cursor-pointer" />
+        {children}
+      </div>
+    </div>
+  );
+}
+
 /** Compact collapsible group within the style panel */
 function StyleGroup({ id, label, defaultOpen = false, children }) {
   const [open, setOpen] = useState(defaultOpen);
@@ -50,15 +84,40 @@ export default function DocumentStylePanel({ documentStyles, onDocumentStyleChan
           <span className="w-8 text-right text-[10px] text-gray-500">{s.productImageSize ?? (isCardLike ? 140 : 40)}px</span>
         </label>
         {isCardLike && (
-          <label className="text-xs text-gray-600 flex items-center gap-2">
-            Ratio
-            <select value={s.productImageRatio ?? '3:4'} onChange={(e) => set('productImageRatio', e.target.value)} className="text-xs border rounded px-1 py-0.5 flex-1">
-              <option value="1:1">1:1 Square</option>
-              <option value="3:4">3:4 Portrait</option>
-              <option value="4:3">4:3 Landscape</option>
-              <option value="16:9">16:9 Wide</option>
-            </select>
-          </label>
+          <>
+            <label className="text-xs text-gray-600 flex items-center gap-2">
+              Ratio
+              <select value={s.productImageRatio ?? '3:4'} onChange={(e) => set('productImageRatio', e.target.value)} className="text-xs border rounded px-1 py-0.5 flex-1">
+                <option value="1:1">1:1 Square</option>
+                <option value="3:4">3:4 Portrait</option>
+                <option value="4:3">4:3 Landscape</option>
+                <option value="16:9">16:9 Wide</option>
+              </select>
+            </label>
+            <div className="mt-1">
+              <div className="text-[10px] text-gray-400 mb-1">Focal point</div>
+              <div className="flex items-center gap-2">
+                <label className="text-[10px] text-gray-500 flex items-center gap-1 flex-1">
+                  X
+                  <input type="range" min={0} max={100} value={s.productImageFocalX ?? 50}
+                    onChange={(e) => set('productImageFocalX', Number(e.target.value))}
+                    className="flex-1 accent-indigo-500" />
+                </label>
+                <label className="text-[10px] text-gray-500 flex items-center gap-1 flex-1">
+                  Y
+                  <input type="range" min={0} max={100} value={s.productImageFocalY ?? 50}
+                    onChange={(e) => set('productImageFocalY', Number(e.target.value))}
+                    className="flex-1 accent-indigo-500" />
+                </label>
+              </div>
+            </div>
+            <label className="text-xs text-gray-600 flex items-center gap-2 mt-1">
+              <input type="checkbox" checked={s.heroFullBleed || false}
+                onChange={(e) => set('heroFullBleed', e.target.checked)}
+                className="rounded w-3.5 h-3.5" />
+              Full bleed (no card padding)
+            </label>
+          </>
         )}
         <label className="text-xs text-gray-600 flex items-center gap-2">
           {isCardLike ? 'Column' : 'Category'}
@@ -81,11 +140,35 @@ export default function DocumentStylePanel({ documentStyles, onDocumentStyleChan
             </label>
           )}
         </div>
+        {/* Spacing controls for card/grid layouts */}
+        {isCardLike && (
+          <div className="mt-2 space-y-1.5">
+            <div className="text-[10px] text-gray-400 uppercase tracking-wider mb-1">Spacing</div>
+            <label className="text-xs text-gray-600 flex items-center gap-2">
+              Row gap
+              <input type="range" min={0} max={60} value={s.rowGap ?? 12}
+                onChange={(e) => set('rowGap', Number(e.target.value))} className="flex-1 accent-indigo-500" />
+              <span className="w-6 text-right text-[10px] text-gray-500">{s.rowGap ?? 12}</span>
+            </label>
+            <label className="text-xs text-gray-600 flex items-center gap-2">
+              Col gap
+              <input type="range" min={0} max={60} value={s.columnGap ?? 12}
+                onChange={(e) => set('columnGap', Number(e.target.value))} className="flex-1 accent-indigo-500" />
+              <span className="w-6 text-right text-[10px] text-gray-500">{s.columnGap ?? 12}</span>
+            </label>
+          </div>
+        )}
+        <label className="text-xs text-gray-600 flex items-center gap-2 mt-2">
+          Section gap
+          <input type="range" min={0} max={40} value={s.sectionSpacing ?? 16}
+            onChange={(e) => set('sectionSpacing', Number(e.target.value))} className="flex-1 accent-indigo-500" />
+          <span className="w-6 text-right text-[10px] text-gray-500">{s.sectionSpacing ?? 16}</span>
+        </label>
       </StyleGroup>
 
       {/* Typography */}
       <StyleGroup id="style-section-typography" label="Typography">
-        {/* Body */}
+        {/* Global body */}
         <div className="flex items-center gap-2">
           <span className="text-[10px] text-gray-400 w-8 shrink-0">Body</span>
           <FontSelect value={s.fontFamily} onChange={(v) => set('fontFamily', v)} />
@@ -93,7 +176,7 @@ export default function DocumentStylePanel({ documentStyles, onDocumentStyleChan
             onChange={(e) => set('fontSize', Number(e.target.value))}
             className="border rounded px-1 py-0.5 text-xs w-12" />
         </div>
-        {/* Header */}
+        {/* Global header */}
         <div className="flex items-center gap-2">
           <span className="text-[10px] text-gray-400 w-8 shrink-0">Head</span>
           <FontSelect value={s.headerFontFamily} onChange={(v) => set('headerFontFamily', v)} />
@@ -105,23 +188,60 @@ export default function DocumentStylePanel({ documentStyles, onDocumentStyleChan
             B
           </label>
         </div>
-        {/* Product name transform */}
+
+        {/* Per-role typography — only show for card-like layouts where roles matter */}
         {isCardLike && (
-          <div className="flex items-center gap-2">
-            <span className="text-[10px] text-gray-400 w-8 shrink-0">Name</span>
-            <select value={s.productNameTransform ?? 'none'} onChange={(e) => set('productNameTransform', e.target.value)}
-              className="text-xs border rounded px-1 py-0.5 flex-1">
-              <option value="none">Normal</option>
-              <option value="uppercase">UPPER</option>
-              <option value="capitalize">Capital</option>
-            </select>
-            <label className="text-xs text-gray-500 flex items-center gap-1">
-              Sp
-              <input type="range" min={0} max={20} value={s.productNameSpacing ?? 0}
-                onChange={(e) => set('productNameSpacing', Number(e.target.value))}
-                className="w-14 accent-indigo-500" />
-            </label>
-          </div>
+          <>
+            <div className="border-t border-gray-100 my-2" />
+            <div className="text-[10px] text-gray-400 uppercase tracking-wider mb-1.5">Per field</div>
+
+            {/* Product Name */}
+            <TypoRow label="Name" fontKey="nameFontFamily" sizeKey="nameFontSize" weightKey="nameFontWeight"
+              colorKey="nameColor" s={s} set={set}
+              fallbackFont={s.headerFontFamily} fallbackSize={s.headerFontSize} fallbackColor={s.headerColor} >
+              <select value={s.productNameTransform ?? 'none'} onChange={(e) => set('productNameTransform', e.target.value)}
+                className="text-[10px] border rounded px-1 py-0.5 w-16">
+                <option value="none">Normal</option>
+                <option value="uppercase">UPPER</option>
+                <option value="capitalize">Capital</option>
+              </select>
+              <label className="text-[10px] text-gray-400 flex items-center gap-0.5" title="Letter spacing">
+                Sp
+                <input type="range" min={0} max={20} value={s.productNameSpacing ?? 0}
+                  onChange={(e) => set('productNameSpacing', Number(e.target.value))}
+                  className="w-10 accent-indigo-500" />
+              </label>
+            </TypoRow>
+
+            {/* Price */}
+            <TypoRow label="Price" fontKey="priceFontFamily" sizeKey="priceFontSize" weightKey="priceFontWeight"
+              colorKey="priceColor" s={s} set={set}
+              fallbackFont={s.fontFamily} fallbackSize={s.fontSize} fallbackColor={s.cellColor} >
+              <label className="text-[10px] text-gray-400 flex items-center gap-0.5" title="Letter spacing">
+                Sp
+                <input type="range" min={0} max={20} value={s.priceLetterSpacing ?? 0}
+                  onChange={(e) => set('priceLetterSpacing', Number(e.target.value))}
+                  className="w-10 accent-indigo-500" />
+              </label>
+            </TypoRow>
+
+            {/* Description */}
+            <TypoRow label="Desc" fontKey="descFontFamily" sizeKey="descFontSize" weightKey="descFontWeight"
+              colorKey="descColor" s={s} set={set}
+              fallbackFont={s.fontFamily} fallbackSize={Math.round(s.fontSize * 0.85)} fallbackColor={s.cellColor} >
+              <select value={s.descFontStyle ?? 'italic'} onChange={(e) => set('descFontStyle', e.target.value)}
+                className="text-[10px] border rounded px-1 py-0.5 w-14">
+                <option value="italic">Italic</option>
+                <option value="normal">Normal</option>
+              </select>
+              <label className="text-[10px] text-gray-400 flex items-center gap-0.5" title="Opacity">
+                Op
+                <input type="range" min={30} max={100} value={s.descOpacity ?? 80}
+                  onChange={(e) => set('descOpacity', Number(e.target.value))}
+                  className="w-10 accent-indigo-500" />
+              </label>
+            </TypoRow>
+          </>
         )}
       </StyleGroup>
 
@@ -145,10 +265,37 @@ export default function DocumentStylePanel({ documentStyles, onDocumentStyleChan
             Header bg
           </label>
           <label className="text-xs text-gray-600 flex items-center gap-1.5">
+            <input type="color" value={s.cellBg || '#ffffff'}
+              onChange={(e) => set('cellBg', e.target.value)}
+              className="w-5 h-5 p-0 border rounded cursor-pointer" />
+            Cell bg
+          </label>
+          <label className="text-xs text-gray-600 flex items-center gap-1.5">
             <input type="color" value={s.borderColor} onChange={(e) => set('borderColor', e.target.value)}
               className="w-5 h-5 p-0 border rounded cursor-pointer" />
             Borders
           </label>
+        </div>
+        <div className="mt-2">
+          <div className="text-[10px] text-gray-400 uppercase tracking-wider mb-1">Border style</div>
+          <div className="inline-flex bg-gray-100 rounded-md p-0.5 text-[11px]">
+            {[
+              { value: 'cells', label: 'All cells' },
+              { value: 'rows',  label: 'Rows only' },
+              { value: 'none',  label: 'None' },
+            ].map((opt) => {
+              const active = (s.tableBorderStyle || 'cells') === opt.value;
+              return (
+                <button
+                  key={opt.value}
+                  onClick={() => set('tableBorderStyle', opt.value)}
+                  className={`px-2.5 py-1 rounded transition-colors ${active ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-500 hover:text-gray-700'}`}
+                >
+                  {opt.label}
+                </button>
+              );
+            })}
+          </div>
         </div>
       </StyleGroup>
 
@@ -160,6 +307,16 @@ export default function DocumentStylePanel({ documentStyles, onDocumentStyleChan
             onChange={(e) => set('pageMargin', Number(e.target.value))} className="flex-1 accent-indigo-500" />
           <span className="w-8 text-right text-[10px] text-gray-500">{s.pageMargin ?? 24}px</span>
         </label>
+        <label className="text-xs text-gray-600 flex items-center gap-2 mt-2">
+          <input type="color" value={s.catalogBgColor || '#ffffff'}
+            onChange={(e) => set('catalogBgColor', e.target.value)}
+            className="w-5 h-5 p-0 border rounded cursor-pointer" />
+          Page background
+          {s.catalogBgColor && s.catalogBgColor !== '#ffffff' && (
+            <button onClick={() => set('catalogBgColor', '#ffffff')} className="text-[10px] text-gray-400 hover:text-gray-600 ml-auto">reset</button>
+          )}
+        </label>
+        <p className="text-[9px] text-gray-400 mt-0.5 ml-7">Template pages with their own background override this.</p>
       </StyleGroup>
 
       {/* Category Header */}

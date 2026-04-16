@@ -1,7 +1,63 @@
-import { forwardRef } from 'react';
+import { forwardRef, useState } from 'react';
 import CategoryHeader from './CategoryHeader';
+import { nameStyle, priceStyle, descStyle } from './roleTypography';
 
 const NAME_PATTERNS = /^(name|namn|product|produkt|title|titel|item)$/i;
+
+function HeroImage({ src, aspectRatio, focalX, focalY, bgColor, productName, categoryName, accentColor, font }) {
+  const [failed, setFailed] = useState(false);
+  const showPlaceholder = !src || failed;
+
+  if (!showPlaceholder) {
+    return (
+      <img
+        src={src}
+        alt=""
+        data-style-target="image" data-style-label="Image size & ratio"
+        style={{
+          width: '100%',
+          aspectRatio,
+          objectFit: 'cover',
+          objectPosition: `${focalX}% ${focalY}%`,
+          display: 'block',
+          backgroundColor: bgColor,
+        }}
+        onError={() => setFailed(true)}
+      />
+    );
+  }
+
+  return (
+    <div
+      data-style-target="image" data-style-label="Image size & ratio"
+      style={{
+        width: '100%',
+        aspectRatio,
+        backgroundColor: bgColor,
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        flexDirection: 'column',
+        gap: '6px',
+      }}
+    >
+      <span style={{
+        width: 40, height: 40, borderRadius: '50%',
+        backgroundColor: accentColor,
+        display: 'flex', alignItems: 'center', justifyContent: 'center',
+        fontSize: 16, fontWeight: 500, color: '#ffffff',
+        fontFamily: font,
+      }}>
+        {(productName || '?').charAt(0).toUpperCase()}
+      </span>
+      {categoryName && (
+        <span style={{ fontSize: 8, color: '#9ca3af', letterSpacing: '0.05em', textTransform: 'uppercase' }}>
+          {categoryName}
+        </span>
+      )}
+    </div>
+  );
+}
 
 const RATIO_MAP = {
   '1:1': '1 / 1',
@@ -23,6 +79,8 @@ const PreviewCards = forwardRef(function PreviewCards(
   const aspectRatio = RATIO_MAP[ds.productImageRatio] || RATIO_MAP['3:4'];
 
   // Find first image column for hero, name column, description column, and remaining text fields
+  // Hard rule: only ONE hero image per card. First selected image column wins,
+  // subsequent ones are dropped from the layout entirely.
   let heroColIndex = null;
   let nameColIndex = null;
   let descColIndex = null;
@@ -30,8 +88,12 @@ const PreviewCards = forwardRef(function PreviewCards(
   for (const ci of selectedColumns) {
     const header = headers[ci];
     if (!header) continue;
-    if (heroColIndex === null && header.type === 'image') {
+    const isImageCol = header.type === 'image' || header.type === 'image-library';
+    if (heroColIndex === null && isImageCol) {
       heroColIndex = ci;
+    } else if (isImageCol) {
+      // Additional image columns are ignored in Cards layout (hard rule).
+      continue;
     } else {
       textColumns.push(ci);
       if (nameColIndex === null && NAME_PATTERNS.test(header.name.trim())) {
@@ -51,17 +113,22 @@ const PreviewCards = forwardRef(function PreviewCards(
   const gridStyle = {
     display: 'grid',
     gridTemplateColumns: `repeat(${cardsPerRow}, 1fr)`,
-    gap: '12px',
+    rowGap: `${ds.rowGap ?? 12}px`,
+    columnGap: `${ds.columnGap ?? 12}px`,
     fontFamily: ds.fontFamily,
     fontSize: ds.fontSize ? `${ds.fontSize}px` : undefined,
   };
 
+  const bs = ds.tableBorderStyle || 'cells';
+  const isFullBleed = ds.heroFullBleed;
   const cardStyle = {
-    border: `1px solid ${ds.borderColor || '#d1d5db'}`,
-    borderRadius: '6px',
+    border: (bs === 'none' || isFullBleed) ? 'none' : `1px solid ${ds.borderColor || '#d1d5db'}`,
+    borderRadius: (bs === 'none' || isFullBleed) ? '0' : '6px',
     overflow: 'hidden',
     display: 'flex',
     flexDirection: 'column',
+    position: 'relative',
+    ...(bs === 'rows' && !isFullBleed ? { borderLeft: 'none', borderRight: 'none', borderRadius: '0', borderTop: 'none', borderBottom: `1px solid ${ds.borderColor || '#d1d5db'}` } : {}),
   };
 
   const imageTextGap = ds.imageTextGap ?? 10;
@@ -83,8 +150,13 @@ const PreviewCards = forwardRef(function PreviewCards(
 
         const sku = skuColumnIndex >= 0 ? row.cells[skuColumnIndex] : null;
         const libraryImage = sku ? imageLookup?.getProductImage(sku) : null;
-        const heroSrc = heroColIndex !== null ? row.cells[heroColIndex] : libraryImage;
-        const showHero = heroColIndex !== null || useLibraryHero;
+        // Cascading image fallback: column URL → library match → category image → null
+        const catColIdx = headers.findIndex((h) => h.type === 'category' || /category|kategori/i.test(h.name));
+        const categoryName = catColIdx >= 0 ? (row.cells[catColIdx] ?? '').trim() : '';
+        const categoryImage = categoryName ? imageLookup?.getCategoryImage(categoryName) : null;
+        const heroSrc = (heroColIndex !== null ? row.cells[heroColIndex] : null)
+          || libraryImage || categoryImage || null;
+        const productName = nameColIndex !== null ? (row.cells[nameColIndex] ?? '') : '';
         const isFeatured = row._featured;
 
         return (
@@ -95,56 +167,35 @@ const PreviewCards = forwardRef(function PreviewCards(
               ...(isFeatured ? { gridColumn: 'span 2', gridRow: 'span 2' } : {}),
             }}
           >
-            {/* Hero image with configurable aspect ratio */}
-            {showHero && (
-              heroSrc ? (
-                <img
-                  src={heroSrc}
-                  alt=""
-                  data-style-target="image" data-style-label="Image size & ratio"
-                  style={{
-                    width: '100%',
-                    aspectRatio,
-                    objectFit: 'cover',
-                    display: 'block',
-                    backgroundColor: ds.productImageBg || '#f3f4f6',
-                  }}
-                />
-              ) : (
-                <div
-                  data-style-target="image" data-style-label="Image size & ratio"
-                  style={{
-                    width: '100%',
-                    aspectRatio,
-                    backgroundColor: ds.productImageBg || '#f3f4f6',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                  }}
-                >
-                  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#d1d5db" strokeWidth="1.5">
-                    <rect x="3" y="3" width="18" height="18" rx="2" ry="2" />
-                    <circle cx="8.5" cy="8.5" r="1.5" />
-                    <polyline points="21 15 16 10 5 21" />
-                  </svg>
-                </div>
-              )
-            )}
+            <HeroImage
+              src={heroSrc}
+              aspectRatio={aspectRatio}
+              focalX={ds.productImageFocalX ?? 50}
+              focalY={ds.productImageFocalY ?? 50}
+              bgColor={ds.productImageBg || '#f3f4f6'}
+              productName={productName}
+              categoryName={categoryName}
+              accentColor={ds.borderColor || '#e5e7eb'}
+              font={ds.headerFontFamily || ds.fontFamily || 'Arial'}
+            />
 
             {/* Text fields */}
-            <div style={{ padding: `${imageTextGap}px 10px 8px`, display: 'flex', flexDirection: 'column', gap: '4px' }}>
+            <div style={{
+              padding: ds.heroFullBleed ? '8px 10px' : `${imageTextGap}px 10px 8px`,
+              display: 'flex', flexDirection: 'column', gap: '4px',
+              ...(ds.heroFullBleed ? {
+                position: 'absolute', bottom: 0, left: 0, right: 0,
+                background: 'linear-gradient(to top, rgba(0,0,0,0.7) 0%, rgba(0,0,0,0.3) 60%, transparent 100%)',
+                color: '#ffffff',
+              } : {}),
+            }}>
               {isMinimal ? (
                 // Minimal mode: only product name
                 nameColIndex !== null && (
                   <div
-                    data-style-target="header" data-style-label="Header font & size"
+                    data-style-target="header" data-style-label="Product name"
                     style={{
-                      fontFamily: ds.headerFontFamily || ds.fontFamily,
-                      fontSize: ds.headerFontSize ? `${ds.headerFontSize}px` : undefined,
-                      fontWeight: ds.headerBold === false ? 'normal' : 600,
-                      color: ds.headerColor || '#1a1a1a',
-                      textTransform: nameTransform !== 'none' ? nameTransform : undefined,
-                      letterSpacing: nameSpacing,
+                      ...nameStyle(ds),
                       lineHeight: 1.3,
                       overflow: 'hidden',
                       display: '-webkit-box',
@@ -166,26 +217,25 @@ const PreviewCards = forwardRef(function PreviewCards(
                   return (
                     <div
                       key={header.id}
+                      data-style-target={isName ? 'header' : isDesc ? 'body' : 'body'}
+                      data-style-label={isName ? 'Product name' : isDesc ? 'Description' : 'Body text'}
                       style={isDesc ? {
+                        ...descStyle(ds),
                         lineHeight: 1.5,
-                        fontSize: `${(ds.fontSize || 12) * 0.85}px`,
-                        fontStyle: 'italic',
-                        color: ds.cellColor || '#6b7280',
-                        opacity: 0.8,
                         overflow: 'hidden',
                         display: '-webkit-box',
                         WebkitLineClamp: 3,
                         WebkitBoxOrient: 'vertical',
                         marginTop: '2px',
                       } : isName ? {
+                        ...nameStyle(ds),
                         lineHeight: 1.3,
                         overflow: 'hidden',
                         display: '-webkit-box',
                         WebkitLineClamp: 2,
                         WebkitBoxOrient: 'vertical',
-                        textTransform: nameTransform !== 'none' ? nameTransform : undefined,
-                        letterSpacing: nameSpacing,
                       } : {
+                        ...priceStyle(ds),
                         lineHeight: 1.4,
                         whiteSpace: 'nowrap',
                         overflow: 'hidden',

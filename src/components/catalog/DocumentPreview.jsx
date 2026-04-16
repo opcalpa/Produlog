@@ -395,13 +395,19 @@ export default function DocumentPreview({
               <div
                 key={entry.type === 'special' ? entry.page.id : `data-${entry.dataIndex}`}
                 data-page={i}
-                className="shadow-lg"
+                className="shadow-lg catalog-preview"
+                data-style-target="margin" data-style-label="Page margins"
                 style={{
                   width: `${widthPx}px`,
                   height: `${heightPx}px`,
-                  padding: `${pageMargin}px`,
+                  // Special pages (templates, free-form) handle their own internal
+                  // padding — the page wrapper goes full-bleed so backgrounds cover
+                  // edge to edge. Data pages (product tables) use page margin.
+                  padding: entry.type === 'special' ? 0 : `${pageMargin}px`,
                   overflow: 'hidden',
-                  backgroundColor: (entry.type === 'special' && entry.page?.customBg) || '#ffffff',
+                  backgroundColor: (entry.type === 'special' && entry.page?.customBg)
+                    || documentStyles?.catalogBgColor
+                    || '#ffffff',
                   position: 'relative',
                 }}
               >
@@ -440,9 +446,9 @@ export default function DocumentPreview({
                 {/* Master header (on data pages) */}
                 {entry.type === 'data' && documentStyles?.showHeader && (documentStyles.headerContent || documentStyles.headerLogoEnabled) && (
                   <div
-                    data-style-target="body"
+                    data-style-target="page-header" data-style-label="Page header"
                     style={{
-                      position: 'absolute', top: 4, left: pageMargin, right: pageMargin,
+                      position: 'absolute', top: documentStyles.headerOffset ?? 4, left: pageMargin, right: pageMargin,
                       height: documentStyles.headerHeight || 24,
                       display: 'flex', alignItems: 'center',
                       justifyContent: documentStyles.headerLayout === 'space-between' ? 'space-between'
@@ -475,10 +481,12 @@ export default function DocumentPreview({
                 {/* Master footer (on data pages) */}
                 {entry.type === 'data' && documentStyles?.showFooter && documentStyles.footerContent && (
                   <div
-                    data-style-target="body"
+                    data-style-target="page-footer" data-style-label="Page footer"
                     style={{
                       position: 'absolute',
-                      bottom: documentStyles?.showPageNumbers ? 22 : 4,
+                      bottom: documentStyles?.showPageNumbers
+                        ? (documentStyles.pageNumberOffset ?? 8) + 18
+                        : (documentStyles.footerOffset ?? 4),
                       left: pageMargin, right: pageMargin,
                       height: documentStyles.footerHeight || 24,
                       display: 'flex', alignItems: 'center',
@@ -496,10 +504,10 @@ export default function DocumentPreview({
                 {/* Page number */}
                 {documentStyles?.showPageNumbers && (
                   <div
-                    data-style-target="body"
+                    data-style-target="page-number" data-style-label="Page numbers"
                     style={{
                       position: 'absolute',
-                      bottom: 8,
+                      bottom: documentStyles.pageNumberOffset ?? 8,
                       left: documentStyles.pageNumberPosition === 'bottom-left' ? pageMargin : undefined,
                       right: documentStyles.pageNumberPosition === 'bottom-right' ? pageMargin : undefined,
                       ...(documentStyles.pageNumberPosition === 'bottom-center' || !documentStyles.pageNumberPosition
@@ -675,6 +683,15 @@ export default function DocumentPreview({
                     }}
                     onClick={entry.type === 'special' && onEditPage ? () => onEditPage(entry.page.id) : undefined}
                     title={entry.type === 'special' && onEditPage ? 'Click to edit' : undefined}
+                    {...(entry.type === 'special' && entry.page?.type ? {
+                      'data-style-target': `page-${entry.page.type}`,
+                      'data-style-label': entry.page.type === 'front' ? 'Front page'
+                        : entry.page.type === 'toc' ? 'Table of contents'
+                        : entry.page.type === 'brand' ? 'Brand introduction'
+                        : entry.page.type === 'season' ? 'Collection'
+                        : entry.page.type === 'back' ? 'Back page'
+                        : entry.page.type,
+                    } : {})}
                   >
                     {entry.type === 'data' ? (
                       isEditorial ? (
@@ -708,7 +725,7 @@ export default function DocumentPreview({
             const entry = allPages[idx];
             if (!entry) return null;
             return (
-              <div style={{ position: 'relative', width: '100%', height: '100%', padding: `${pageMargin}px`, overflow: 'hidden', backgroundColor: (entry.type === 'special' && entry.page?.customBg) || '#ffffff' }}>
+              <div style={{ position: 'relative', width: '100%', height: '100%', padding: entry.type === 'special' ? 0 : `${pageMargin}px`, overflow: 'hidden', backgroundColor: (entry.type === 'special' && entry.page?.customBg) || documentStyles?.catalogBgColor || '#ffffff' }}>
                 {entry.type === 'data' ? (
                   isEditorial ? (
                     <PreviewEditorial headers={headers} rows={entry.rows} selectedColumns={selectedColumns} documentStyles={documentStyles} imageLookup={imageLookup} skuColumnIndex={skuColumnIndex} />

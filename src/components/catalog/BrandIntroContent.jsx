@@ -54,6 +54,7 @@ export default function BrandIntroContent({ documentStyles, pageColors = {} }) {
           <img
             src={brandImage}
             alt={displayName}
+            data-style-target="image" data-style-label="Brand image"
             style={{
               width: '100%',
               height: '100%',
@@ -91,6 +92,7 @@ export default function BrandIntroContent({ documentStyles, pageColors = {} }) {
 
         {/* Heading */}
         <div
+          data-style-target="header" data-style-label="Brand name"
           style={{
             fontFamily: headerFont,
             fontSize: hasImage ? 22 : 28,
@@ -119,6 +121,7 @@ export default function BrandIntroContent({ documentStyles, pageColors = {} }) {
         {/* Brand story text */}
         {brandStory && (
           <div
+            data-style-target="body" data-style-label="Brand story"
             style={{
               fontSize: ds.fontSize ? ds.fontSize + 1 : 12,
               color: bodyColor,

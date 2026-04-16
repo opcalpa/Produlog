@@ -1,3 +1,5 @@
+import { nameStyle, priceStyle, descStyle } from './roleTypography';
+
 export default function PreviewEditorial({
   headers,
   rows,
@@ -24,27 +26,27 @@ export default function PreviewEditorial({
   const headerFontSize = ds.headerFontSize || 12;
   const nameFontSize = headerFontSize * 2;
 
-  // Find image column and text columns
+  // Find image column and text columns (hard rule: one hero per product)
   let heroColIndex = null;
   const textColumns = [];
   for (const ci of selectedColumns) {
     const header = headers[ci];
     if (!header) continue;
-    if (heroColIndex === null && header.type === 'image') {
+    const isImageCol = header.type === 'image' || header.type === 'image-library';
+    if (heroColIndex === null && isImageCol) {
       heroColIndex = ci;
+    } else if (isImageCol) {
+      continue; // extra image columns ignored
     } else {
       textColumns.push(ci);
     }
   }
 
-  const useLibraryHero = heroColIndex === null && imageLookup?.hasProductImages;
-
   // Get hero image
   const sku = skuColumnIndex >= 0 ? row.cells[skuColumnIndex] : null;
   const libraryImage = sku ? imageLookup?.getProductImage(sku) : null;
-  const heroSrc =
-    heroColIndex !== null ? row.cells[heroColIndex] : libraryImage;
-  const showHero = heroColIndex !== null || useLibraryHero;
+  const heroSrc = heroColIndex !== null ? (row.cells[heroColIndex] || libraryImage) : libraryImage;
+  const showHero = !!heroSrc;
 
   // Separate name (first text column), price, description, and other columns
   const nameColIndex = textColumns[0] ?? null;
@@ -118,10 +120,12 @@ export default function PreviewEditorial({
           <img
             src={heroSrc}
             alt=""
+            data-style-target="image" data-style-label="Product image"
             style={{
               width: '100%',
               height: '100%',
               objectFit: 'cover',
+              objectPosition: `${ds.productImageFocalX ?? 50}% ${ds.productImageFocalY ?? 50}%`,
               display: 'block',
             }}
           />
@@ -176,14 +180,12 @@ export default function PreviewEditorial({
         >
           {productName && (
             <div
-              data-style-target="header" data-style-label="Header font & size"
+              data-style-target="header" data-style-label="Product name"
               style={{
-                fontFamily: ds.headerFontFamily || ds.fontFamily,
-                fontSize: `${nameFontSize}px`,
-                fontWeight: 600,
-                color: ds.headerColor || '#111827',
+                ...nameStyle(ds),
+                fontSize: `${ds.nameFontSize || Math.round(headerFontSize * 2)}px`,
                 lineHeight: 1.15,
-                letterSpacing: '-0.02em',
+                letterSpacing: ds.productNameSpacing ? `${ds.productNameSpacing / 100}em` : '-0.02em',
                 flex: 1,
                 minWidth: 0,
                 overflow: 'hidden',
@@ -198,11 +200,10 @@ export default function PreviewEditorial({
           )}
           {price && (
             <div
+              data-style-target="body" data-style-label="Price"
               style={{
-                fontFamily: ds.headerFontFamily || ds.fontFamily,
-                fontSize: `${headerFontSize * 1.4}px`,
-                fontWeight: 500,
-                color: ds.headerColor || '#111827',
+                ...priceStyle(ds),
+                fontSize: `${ds.priceFontSize || Math.round(headerFontSize * 1.4)}px`,
                 whiteSpace: 'nowrap',
                 flexShrink: 0,
               }}
@@ -215,11 +216,10 @@ export default function PreviewEditorial({
         {/* Description */}
         {description && (
           <div
+            data-style-target="body" data-style-label="Description"
             style={{
-              fontStyle: 'italic',
-              color: ds.cellColor || '#6b7280',
+              ...descStyle(ds),
               lineHeight: 1.5,
-              fontSize: ds.fontSize ? `${ds.fontSize}px` : '11px',
               overflow: 'hidden',
               textOverflow: 'ellipsis',
               display: '-webkit-box',

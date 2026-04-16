@@ -1,5 +1,17 @@
 import useProfileStore from '../../store/useProfileStore';
 
+function OffsetSlider({ label, value, min, max, onChange }) {
+  return (
+    <div className="flex items-center gap-2">
+      <label className="text-[10px] text-gray-400 w-16 shrink-0">{label}</label>
+      <input type="range" min={min} max={max} value={value}
+        onChange={(e) => onChange(Number(e.target.value))}
+        className="flex-1 accent-indigo-500" />
+      <span className="text-[10px] text-gray-500 w-7 text-right">{value}px</span>
+    </div>
+  );
+}
+
 export default function MasterElementsPanel({ documentStyles, onDocumentStyleChange }) {
   const ds = documentStyles || {};
   const brandLogo = useProfileStore((s) => s.brandLogo);
@@ -63,6 +75,8 @@ export default function MasterElementsPanel({ documentStyles, onDocumentStyleCha
                 ))}
               </div>
             </div>
+            <OffsetSlider label="Bottom offset" value={ds.pageNumberOffset ?? 8} min={0} max={40}
+              onChange={(v) => onDocumentStyleChange({ pageNumberOffset: v })} />
           </div>
         )}
       </div>
@@ -127,6 +141,10 @@ export default function MasterElementsPanel({ documentStyles, onDocumentStyleCha
                 ))}
               </div>
             </div>
+            <OffsetSlider label="Top offset" value={ds.headerOffset ?? 4} min={0} max={40}
+              onChange={(v) => onDocumentStyleChange({ headerOffset: v })} />
+            <OffsetSlider label="Height" value={ds.headerHeight ?? 24} min={16} max={60}
+              onChange={(v) => onDocumentStyleChange({ headerHeight: v })} />
           </div>
         )}
       </div>
@@ -173,9 +191,30 @@ export default function MasterElementsPanel({ documentStyles, onDocumentStyleCha
                 ))}
               </div>
             </div>
+            <OffsetSlider label="Bottom offset" value={ds.footerOffset ?? 4} min={0} max={40}
+              onChange={(v) => onDocumentStyleChange({ footerOffset: v })} />
+            <OffsetSlider label="Height" value={ds.footerHeight ?? 24} min={16} max={60}
+              onChange={(v) => onDocumentStyleChange({ footerHeight: v })} />
           </div>
         )}
       </div>
+
+      {/* Shared font size + color for all page elements */}
+      {(ds.showHeader || ds.showFooter || ds.showPageNumbers) && (
+        <div className="border-t border-gray-100 pt-3 space-y-2">
+          <div className="text-[10px] text-gray-400 uppercase tracking-wider mb-1">Element style</div>
+          <div className="flex items-center gap-2">
+            <label className="text-[10px] text-gray-400 w-10 shrink-0">Size</label>
+            <input type="number" min={6} max={16} value={ds.pageElementFontSize ?? 9}
+              onChange={(e) => onDocumentStyleChange({ pageElementFontSize: Number(e.target.value) })}
+              className="border rounded px-1 py-0.5 text-xs w-12" />
+            <label className="text-[10px] text-gray-400 ml-2">Color</label>
+            <input type="color" value={ds.pageElementColor || '#9ca3af'}
+              onChange={(e) => onDocumentStyleChange({ pageElementColor: e.target.value })}
+              className="w-4 h-4 p-0 border rounded cursor-pointer" />
+          </div>
+        </div>
+      )}
     </div>
   );
 }

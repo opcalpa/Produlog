@@ -15,6 +15,7 @@ import { wsKey, BASE_KEYS } from '../../lib/workspaceKey';
 import { useT } from '../../i18n/useI18n';
 import CatalogSidebar from './CatalogSidebar';
 import DocumentPreview from './DocumentPreview';
+import ClickToEditNudge from './ClickToEditNudge';
 import PreviewToolbar from './PreviewToolbar';
 import CanvasContextMenu from './CanvasContextMenu';
 import ImageReplaceDialog from './ImageReplaceDialog';
@@ -63,17 +64,21 @@ export default function CatalogPage() {
   const catalogSelectedColumns = useUiPrefsStore((s) => s.catalogSelectedColumns);
   const setPref = useUiPrefsStore((s) => s.setPref);
 
-  // Auto-detect columns when prefs store has null (first visit)
-  // Always exclude image-library columns — those are handled by imageLookup, not selectedColumns
+  // Auto-detect columns when prefs store has null (first visit).
+  // Image-library columns are now first-class citizens — they can be
+  // selected and will contribute the card's hero image.
   const selectedColumns = useMemo(() => {
-    const nonImageIndices = headers.map((h, i) => ({ h, i })).filter(({ h }) => h.type !== 'image-library').map(({ i }) => i);
+    const allIndices = headers.map((_, i) => i);
     if (catalogSelectedColumns !== null) {
-      // Filter out any image-library columns that snuck in
-      return catalogSelectedColumns.filter((i) => nonImageIndices.includes(i));
+      return catalogSelectedColumns.filter((i) => i < headers.length);
     }
     const keyNames = ['name', 'namn', 'product', 'size', 'storlek', 'price', 'pris', 'sku', 'artikelnr'];
-    const keyIndices = nonImageIndices.filter((i) => keyNames.includes(headers[i]?.name?.toLowerCase()));
-    return keyIndices.length >= 2 ? keyIndices : nonImageIndices;
+    const textIndices = allIndices.filter((i) => headers[i]?.type !== 'image-library');
+    const keyIndices = textIndices.filter((i) => keyNames.includes(headers[i]?.name?.toLowerCase()));
+    // Prepend the first image-library column as default hero, if any.
+    const firstImage = allIndices.find((i) => headers[i]?.type === 'image-library');
+    const base = keyIndices.length >= 2 ? keyIndices : textIndices;
+    return firstImage != null ? [firstImage, ...base] : base;
   }, [catalogSelectedColumns, headers]);
 
   // Keep selectedColumns in sync when headers are added/removed
@@ -173,9 +178,21 @@ export default function CatalogPage() {
 
   // Click on styled text in preview → focus the matching style section in sidebar
   const handlePreviewClick = useCallback((e) => {
-    if (editingPageId) return; // don't interfere with page editing
     const target = e.target.closest('[data-style-target]');
     if (!target) return;
+
+    if (editingPageId) {
+      // Check if click is inside the page currently being edited.
+      // Template pages have `data-style-target="page-{type}"` on their
+      // content wrapper — if the click landed inside that wrapper, let
+      // edit mode handle it.
+      const pageType = editingPageId.replace('page_', '');
+      const isInsideEditingPage = target.closest(`[data-style-target="page-${pageType}"]`);
+      if (isInsideEditingPage) return;
+      // Click was outside the editing page → close edit mode, then navigate
+      setEditingPageId(null);
+    }
+
     const styleTarget = target.dataset.styleTarget;
     if (sidebarRef.current?.focusStyleSection) {
       sidebarRef.current.focusStyleSection(styleTarget);
@@ -505,6 +522,8 @@ export default function CatalogPage() {
           spacingMode={spacingMode}
           onDocumentStyleChange={setDocumentStyle}
         />
+
+        <ClickToEditNudge />
 
         {/* Context menu */}
         <CanvasContextMenu

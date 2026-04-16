@@ -55,30 +55,27 @@ export default forwardRef(function CatalogSidebar({
   const t = useT();
 
   const focusStyleSection = useCallback((target) => {
-    setActiveTab('design');
-    requestAnimationFrame(() => {
-      setTimeout(() => {
-        // 1. Open the parent CollapsibleSection ("Typography & Colors") if closed
-        const parentSection = document.getElementById('collapsible-typography');
-        if (parentSection && parentSection.dataset.collapsible === 'closed') {
-          const btn = parentSection.querySelector('button');
-          if (btn) btn.click();
-        }
+    // Page-type targets live in the Content tab (Pages section),
+    // all other targets live in the Design tab.
+    const pageCardTargets = {
+      'page-front': 'page-card-front',
+      'page-toc': 'page-card-toc',
+      'page-brand': 'page-card-brand',
+      'page-season': 'page-card-season',
+      'page-back': 'page-card-back',
+    };
 
+    if (pageCardTargets[target]) {
+      setActiveTab('content');
+      requestAnimationFrame(() => {
         setTimeout(() => {
-          // 2. Find and open the target StyleGroup
-          const sectionId = target === 'header' ? 'style-section-typography'
-            : target === 'body' ? 'style-section-typography'
-            : target === 'image' ? 'style-section-images'
-            : target === 'group' ? 'style-section-group'
-            : 'style-section-colors';
-          const el = document.getElementById(sectionId);
+          const el = document.getElementById(pageCardTargets[target]);
           if (el) {
-            // Expand StyleGroup if collapsed
-            const content = el.querySelector('.pb-3');
-            if (!content) {
-              const btn = el.querySelector('button');
-              if (btn) btn.click();
+            // Expand the card if collapsed (click its collapse button)
+            const collapseBtn = el.querySelector('button');
+            const chevron = el.querySelector('svg');
+            if (chevron?.classList?.contains('-rotate-90') && collapseBtn) {
+              collapseBtn.click();
             }
             setTimeout(() => {
               el.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -86,6 +83,58 @@ export default forwardRef(function CatalogSidebar({
               setTimeout(() => el.classList.remove('style-highlight'), 2000);
             }, 100);
           }
+        }, 100);
+      });
+      return;
+    }
+
+    setActiveTab('design');
+    requestAnimationFrame(() => {
+      setTimeout(() => {
+        const targetMap = {
+          header: 'style-section-typography',
+          body: 'style-section-typography',
+          image: 'style-section-images',
+          group: 'style-section-group',
+          'header-bg': 'style-section-colors',
+          margin: 'style-section-page',
+          border: 'style-section-colors',
+          'page-header': 'style-section-page-elements',
+          'page-footer': 'style-section-page-elements',
+          'page-number': 'style-section-page-elements',
+        };
+        const sectionId = targetMap[target] || 'style-section-colors';
+        const el = document.getElementById(sectionId);
+
+        // Open any ancestor CollapsibleSections that are closed
+        let ancestor = el;
+        while (ancestor) {
+          if (ancestor.dataset?.collapsible === 'closed') {
+            const btn = ancestor.querySelector('button');
+            if (btn) btn.click();
+          }
+          ancestor = ancestor.parentElement;
+        }
+
+        setTimeout(() => {
+          // If this is a StyleGroup (inside Typography & Colors), expand it.
+          // Skip if the element is a CollapsibleSection itself — the ancestor
+          // loop above already opened it, and clicking the button again would
+          // toggle it closed.
+          if (el && el.dataset.collapsible === undefined) {
+            const content = el.querySelector('.pb-3');
+            if (!content) {
+              const btn = el.querySelector('button');
+              if (btn) btn.click();
+            }
+          }
+          setTimeout(() => {
+            if (el) {
+              el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+              el.classList.add('style-highlight');
+              setTimeout(() => el.classList.remove('style-highlight'), 2000);
+            }
+          }, 100);
         }, 150);
       }, 100);
     });
@@ -93,8 +142,10 @@ export default forwardRef(function CatalogSidebar({
 
   useImperativeHandle(ref, () => ({ focusStyleSection }), [focusStyleSection]);
 
-  // Filter out image-library columns from column picker
-  const displayHeaders = headers.filter((h) => h.type !== 'image-library');
+  // Image-library columns are now first-class column selections — their
+  // cell value (typically a URL) becomes the product's hero image when
+  // checked. Show them alongside text columns in the picker.
+  const displayHeaders = headers;
 
   return (
     <aside
@@ -224,7 +275,7 @@ export default forwardRef(function CatalogSidebar({
               />
             </CollapsibleSection>
 
-            <CollapsibleSection title="Page Elements" icon="M4 5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v4a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5zM14 5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v4a1 1 0 0 1-1 1h-4a1 1 0 0 1-1-1V5zM4 15a1 1 0 0 1 1-1h14a1 1 0 0 1 1 1v4a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-4z">
+            <CollapsibleSection id="style-section-page-elements" title="Page Elements" icon="M4 5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v4a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5zM14 5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v4a1 1 0 0 1-1 1h-4a1 1 0 0 1-1-1V5zM4 15a1 1 0 0 1 1-1h14a1 1 0 0 1 1 1v4a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-4z">
               <MasterElementsPanel
                 documentStyles={documentStyles}
                 onDocumentStyleChange={onDocumentStyleChange}

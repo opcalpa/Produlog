@@ -60,6 +60,7 @@ export default function SeasonContent({ documentStyles, pageColors = {} }) {
           <img
             src={seasonImage}
             alt={seasonTitle}
+            data-style-target="image" data-style-label="Collection image"
             style={{
               position: 'absolute',
               inset: 0,
@@ -102,6 +103,7 @@ export default function SeasonContent({ documentStyles, pageColors = {} }) {
         {/* Subtitle (e.g. "New Collection") */}
         {seasonSubtitle && (
           <div
+            data-style-target="body" data-style-label="Collection subtitle"
             style={{
               fontFamily: bodyFont,
               fontSize: 12,
@@ -120,6 +122,7 @@ export default function SeasonContent({ documentStyles, pageColors = {} }) {
         {/* Main title (e.g. "Spring / Summer 2026") */}
         {seasonTitle && (
           <div
+            data-style-target="header" data-style-label="Collection title"
             style={{
               fontFamily: headerFont,
               fontSize: 36,
@@ -148,6 +151,7 @@ export default function SeasonContent({ documentStyles, pageColors = {} }) {
         {/* Description */}
         {seasonDescription && (
           <div
+            data-style-target="body" data-style-label="Collection description"
             style={{
               fontFamily: bodyFont,
               fontSize: ds.fontSize ? ds.fontSize + 1 : 12,
