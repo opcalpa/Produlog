@@ -10,8 +10,10 @@ const SYSTEM_FONTS = new Set([
 function preloadTemplateFonts() {
   const fonts = new Set();
   CATALOG_TEMPLATES.forEach((t) => {
-    if (!SYSTEM_FONTS.has(t.styles.fontFamily)) fonts.add(t.styles.fontFamily);
-    if (!SYSTEM_FONTS.has(t.styles.headingFont)) fonts.add(t.styles.headingFont);
+    const s = t.styles;
+    [s.fontFamily, s.headingFont, s.nameFontFamily, s.priceFontFamily, s.descFontFamily].forEach(
+      (f) => f && !SYSTEM_FONTS.has(f) && fonts.add(f),
+    );
   });
   if (fonts.size === 0) return;
   const families = [...fonts]
@@ -26,39 +28,45 @@ function preloadTemplateFonts() {
   document.head.appendChild(link);
 }
 
-/* Mini catalog page preview — renders actual fonts, colors, layout */
 function MiniCatalogPreview({ styles: s }) {
   const isDark = isDarkColor(s.bgColor);
   const imgBg = isDark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.06)';
   const imgIcon = isDark ? 'rgba(255,255,255,0.15)' : 'rgba(0,0,0,0.12)';
-  const borderRadius = s.imageStyle === 'rounded' ? '3px' : '1px';
+  const noBorders = s.tableBorderStyle === 'none';
+  const borderVal = noBorders ? 'none' : `0.5px solid ${s.tableBorderColor}`;
+  const nameFont = s.nameFontFamily || s.fontFamily;
+  const priceFont = s.priceFontFamily || s.fontFamily;
+  const nameWeight = s.nameFontWeight || '600';
+  const priceWeight = s.priceFontWeight || '400';
+  const nameColor = s.nameColor || s.color;
+  const priceColor = s.priceColor || s.color;
+  const nameTransform = s.productNameTransform && s.productNameTransform !== 'none' ? s.productNameTransform : 'none';
+  const gap = s.rowGap ? `${Math.max(1, Math.round(s.rowGap / 6))}px` : '2px';
 
   return (
     <div
       className="w-full relative overflow-hidden"
       style={{
-        backgroundColor: s.bgColor,
+        backgroundColor: s.catalogBgColor || s.bgColor,
         aspectRatio: '3 / 4',
         padding: '10px 9px 8px',
       }}
     >
-      {/* Heading */}
       <div
         style={{
           fontFamily: `"${s.headingFont}", serif`,
           fontSize: '11px',
           fontWeight: 700,
           color: s.headingColor,
-          letterSpacing: s.headingFont === 'Bebas Neue' ? '1.5px' : s.headingFont === 'Archivo Black' ? '0.5px' : '-0.01em',
+          letterSpacing: s.headingFont === 'Bebas Neue' ? '1.5px' : '-0.01em',
           lineHeight: 1.1,
           marginBottom: '6px',
-          textTransform: s.headingFont === 'Bebas Neue' || s.headingFont === 'Archivo Black' ? 'uppercase' : 'none',
+          textTransform: s.headingFont === 'Bebas Neue' ? 'uppercase' : 'none',
         }}
       >
         Collection
       </div>
 
-      {/* Thin accent line */}
       <div
         style={{
           height: '1.5px',
@@ -69,111 +77,113 @@ function MiniCatalogPreview({ styles: s }) {
         }}
       />
 
-      {/* Table header row */}
-      <div
-        className="flex items-center gap-1"
-        style={{
-          backgroundColor: s.tableHeaderBg,
-          border: `0.5px solid ${s.tableBorderColor}`,
-          borderRadius: '1.5px',
-          padding: '2px 3px',
-          marginBottom: '2px',
-        }}
-      >
-        <div style={{ width: '8px' }} />
+      {!noBorders && (
         <div
-          style={{
-            fontFamily: `"${s.fontFamily}", sans-serif`,
-            fontSize: '5px',
-            fontWeight: 600,
-            color: s.tableHeaderColor,
-            letterSpacing: '0.04em',
-            textTransform: 'uppercase',
-            flex: 1,
-          }}
-        >
-          Product
-        </div>
-        <div
-          style={{
-            fontFamily: `"${s.fontFamily}", sans-serif`,
-            fontSize: '5px',
-            fontWeight: 600,
-            color: s.tableHeaderColor,
-            letterSpacing: '0.04em',
-            textTransform: 'uppercase',
-            width: '22px',
-            textAlign: 'right',
-          }}
-        >
-          Price
-        </div>
-      </div>
-
-      {/* Product rows */}
-      {[0, 1, 2].map((i) => (
-        <div
-          key={i}
           className="flex items-center gap-1"
           style={{
-            backgroundColor: i % 2 === 1 ? s.tableStripeBg : 'transparent',
-            borderLeft: `0.5px solid ${s.tableBorderColor}`,
-            borderRight: `0.5px solid ${s.tableBorderColor}`,
-            borderBottom: `0.5px solid ${s.tableBorderColor}`,
-            padding: '2.5px 3px',
+            backgroundColor: s.tableHeaderBg,
+            border: borderVal,
+            borderRadius: '1.5px',
+            padding: '2px 3px',
+            marginBottom: gap,
           }}
         >
-          {/* Mini image placeholder */}
-          <div
-            style={{
-              width: '8px',
-              height: '8px',
-              backgroundColor: imgBg,
-              borderRadius,
-              flexShrink: 0,
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-            }}
-          >
-            <div
-              style={{
-                width: '4px',
-                height: '3px',
-                borderRadius: '0.5px',
-                backgroundColor: imgIcon,
-              }}
-            />
-          </div>
-          {/* Product name */}
+          <div style={{ width: '8px' }} />
           <div
             style={{
               fontFamily: `"${s.fontFamily}", sans-serif`,
               fontSize: '5px',
-              color: s.color,
+              fontWeight: 600,
+              color: s.tableHeaderColor,
+              letterSpacing: '0.04em',
+              textTransform: 'uppercase',
               flex: 1,
-              lineHeight: 1.2,
             }}
           >
-            {['Silk Blazer', 'Linen Trouser', 'Knit Sweater'][i]}
+            Product
           </div>
-          {/* Price */}
           <div
             style={{
               fontFamily: `"${s.fontFamily}", sans-serif`,
               fontSize: '5px',
-              color: s.color,
-              opacity: 0.7,
+              fontWeight: 600,
+              color: s.tableHeaderColor,
+              letterSpacing: '0.04em',
+              textTransform: 'uppercase',
               width: '22px',
               textAlign: 'right',
             }}
           >
-            {['€890', '€420', '€340'][i]}
+            Price
           </div>
         </div>
-      ))}
+      )}
 
-      {/* Bottom brand accent bar */}
+      <div style={{ display: 'flex', flexDirection: 'column', gap }}>
+        {[0, 1, 2].map((i) => (
+          <div
+            key={i}
+            className="flex items-center gap-1"
+            style={{
+              backgroundColor: i % 2 === 1 ? s.tableStripeBg : 'transparent',
+              borderLeft: noBorders ? 'none' : borderVal,
+              borderRight: noBorders ? 'none' : borderVal,
+              borderBottom: noBorders ? 'none' : borderVal,
+              padding: '2.5px 3px',
+            }}
+          >
+            <div
+              style={{
+                width: s.productImageRatio === '3:4' ? '7px' : '8px',
+                height: s.productImageRatio === '3:4' ? '9px' : '8px',
+                backgroundColor: imgBg,
+                borderRadius: '1px',
+                flexShrink: 0,
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}
+            >
+              <div
+                style={{
+                  width: '4px',
+                  height: '3px',
+                  borderRadius: '0.5px',
+                  backgroundColor: imgIcon,
+                }}
+              />
+            </div>
+            <div
+              style={{
+                fontFamily: `"${nameFont}", sans-serif`,
+                fontSize: '5px',
+                fontWeight: nameWeight,
+                color: nameColor,
+                textTransform: nameTransform,
+                flex: 1,
+                lineHeight: 1.2,
+              }}
+            >
+              {['Silk Blazer', 'Linen Trouser', 'Knit Sweater'][i]}
+            </div>
+            <div
+              style={{
+                fontFamily: `"${priceFont}", sans-serif`,
+                fontSize: '5px',
+                fontWeight: priceWeight,
+                color: priceColor,
+                opacity: 0.8,
+                width: '22px',
+                textAlign: 'right',
+                fontFeatureSettings: '"tnum"',
+              }}
+            >
+              {['€890', '€420', '€340'][i]}
+            </div>
+          </div>
+        ))}
+      </div>
+
       <div
         className="absolute bottom-0 left-0 right-0"
         style={{

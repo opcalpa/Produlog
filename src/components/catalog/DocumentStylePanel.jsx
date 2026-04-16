@@ -18,10 +18,12 @@ function TypoRow({ label, fontKey, sizeKey, weightKey, colorKey, s, set, fallbac
     <div className="mb-2">
       <div className="flex items-center gap-1.5 mb-1">
         <span className="text-[10px] font-medium text-gray-500 w-10 shrink-0">{label}</span>
-        <FontSelect value={s[fontKey] || fallbackFont} onChange={(v) => set(fontKey, v)} />
+        <div className="flex-1 min-w-0">
+          <FontSelect value={s[fontKey] || fallbackFont} onChange={(v) => set(fontKey, v)} />
+        </div>
         <input type="number" min={8} max={48} value={s[sizeKey] ?? fallbackSize}
           onChange={(e) => set(sizeKey, Number(e.target.value))}
-          className="border rounded px-1 py-0.5 text-xs w-11" />
+          className="border rounded px-1 py-0.5 text-xs w-11 shrink-0" />
       </div>
       <div className="flex items-center gap-1.5 pl-[46px]">
         <select value={s[weightKey] ?? '400'} onChange={(e) => set(weightKey, e.target.value)}
@@ -171,18 +173,22 @@ export default function DocumentStylePanel({ documentStyles, onDocumentStyleChan
         {/* Global body */}
         <div className="flex items-center gap-2">
           <span className="text-[10px] text-gray-400 w-8 shrink-0">Body</span>
-          <FontSelect value={s.fontFamily} onChange={(v) => set('fontFamily', v)} />
+          <div className="flex-1 min-w-0">
+            <FontSelect value={s.fontFamily} onChange={(v) => set('fontFamily', v)} />
+          </div>
           <input type="number" min={8} max={24} value={s.fontSize}
             onChange={(e) => set('fontSize', Number(e.target.value))}
-            className="border rounded px-1 py-0.5 text-xs w-12" />
+            className="border rounded px-1 py-0.5 text-xs w-12 shrink-0" />
         </div>
         {/* Global header */}
         <div className="flex items-center gap-2">
           <span className="text-[10px] text-gray-400 w-8 shrink-0">Head</span>
-          <FontSelect value={s.headerFontFamily} onChange={(v) => set('headerFontFamily', v)} />
+          <div className="flex-1 min-w-0">
+            <FontSelect value={s.headerFontFamily} onChange={(v) => set('headerFontFamily', v)} />
+          </div>
           <input type="number" min={8} max={24} value={s.headerFontSize}
             onChange={(e) => set('headerFontSize', Number(e.target.value))}
-            className="border rounded px-1 py-0.5 text-xs w-12" />
+            className="border rounded px-1 py-0.5 text-xs w-12 shrink-0" />
           <label className="text-xs text-gray-500 flex items-center gap-0.5">
             <input type="checkbox" checked={s.headerBold} onChange={(e) => set('headerBold', e.target.checked)} className="rounded w-3.5 h-3.5" />
             B

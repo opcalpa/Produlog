@@ -31,7 +31,7 @@ export default function SizeControls({ size, onSizeChange }) {
   }
 
   const btnBase =
-    'flex items-center gap-1.5 text-xs px-2 py-1 rounded border';
+    'flex-1 flex items-center justify-center gap-1.5 text-xs px-1 py-1 rounded border truncate';
   const btnActive = 'bg-indigo-500 text-white border-indigo-500';
   const btnInactive =
     'bg-white text-gray-600 border-gray-300 hover:bg-gray-50';
@@ -39,16 +39,17 @@ export default function SizeControls({ size, onSizeChange }) {
   return (
     <div>
       <div className="flex flex-col gap-2">
-        <div className="flex gap-2">
+        <div className="grid grid-cols-4 gap-1">
           {TEMPLATES.map((t) => (
             <button
               key={t.name}
               onClick={() => selectTemplate(t)}
-              className={`text-xs px-2 py-1 rounded border ${
+              className={`text-xs px-1 py-1 rounded border truncate ${
                 template === t.name
                   ? 'bg-indigo-500 text-white border-indigo-500'
                   : 'bg-white text-gray-600 border-gray-300 hover:bg-gray-50'
               }`}
+              title={t.name}
             >
               {t.name}
             </button>

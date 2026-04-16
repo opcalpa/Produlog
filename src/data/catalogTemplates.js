@@ -1,437 +1,375 @@
 /**
- * Catalog Templates — Art Director Approved
- *
- * Design principles:
- * - Typography hierarchy: clear contrast between heading and body
- * - Font pairing: serif + sans-serif or complementary weights
- * - Color restraint: max 2-3 colors, purposeful use
- * - Whitespace as design element
- * - Grid consistency
+ * Premium Catalog Templates — Reverse-engineered from 19 reference catalogs.
+ * 7 archetypes, each setting full per-role typography + layout + spacing.
  */
 
 export const CATALOG_TEMPLATES = [
-  // 1. SCANDINAVIAN MINIMAL — Acne Studios, COS, Arket
+  // 1. NORDIC MINIMAL — Muuto, HAY, COS, Arket
   {
-    id: 'scandi-minimal',
-    name: 'Scandinavian',
-    description: 'Clean lines, generous whitespace, understated elegance',
+    id: 'nordic-minimal',
+    name: 'Nordic Minimal',
+    description: 'White canvas, serif + sans contrast, extreme whitespace',
     styles: {
-      fontFamily: 'Inter',
-      headingFont: 'Inter',
+      fontFamily: 'DM Sans',
+      headingFont: 'Playfair Display',
       fontSize: 9,
-      headingSize: 11,
-      color: '#3d3d3d',
+      headingSize: 22,
+      color: '#4a4a4a',
       headingColor: '#1a1a1a',
       bgColor: '#ffffff',
       accentColor: '#1a1a1a',
-      tableBorderColor: '#c8c8c5',
+      tableBorderColor: '#e5e5e5',
       tableHeaderBg: '#ffffff',
       tableHeaderColor: '#999999',
       tableStripeBg: '#ffffff',
       spacing: 'relaxed',
-      imageStyle: 'square',
-    },
-  },
-
-  // 2. EDITORIAL LUXURY — Celine, The Row, Bottega
-  {
-    id: 'editorial-luxury',
-    name: 'Editorial',
-    description: 'Serif typography, high contrast, fashion-forward',
-    styles: {
-      fontFamily: 'Cormorant Garamond',
-      headingFont: 'Playfair Display',
-      fontSize: 10,
-      headingSize: 16,
-      color: '#2c2c2c',
-      headingColor: '#111111',
-      bgColor: '#fffdf8',
-      accentColor: '#8a7d6b',
-      tableBorderColor: '#c3bcab',
-      tableHeaderBg: '#fffdf8',
-      tableHeaderColor: '#8a7d6b',
-      tableStripeBg: '#fffdf8',
-      spacing: 'relaxed',
-      imageStyle: 'square',
+      imageStyle: 'portrait',
       categoryHeaderStyle: 'editorial',
+      tableBorderStyle: 'none',
+      catalogBgColor: '#ffffff',
+      // Per-role typography
+      nameFontFamily: 'DM Sans',
+      nameFontSize: 11,
+      nameFontWeight: '500',
+      nameColor: '#2d2d2d',
+      productNameTransform: 'none',
+      productNameSpacing: 0,
+      priceFontFamily: 'DM Sans',
+      priceFontSize: 9,
+      priceFontWeight: '300',
+      priceColor: '#999999',
+      priceLetterSpacing: 2,
+      descFontFamily: 'Playfair Display',
+      descFontSize: 8,
+      descFontWeight: '400',
+      descFontStyle: 'italic',
+      descColor: '#4a4a4a',
+      descOpacity: 65,
+      // Layout
+      layout: 'cards',
+      cardsPerRow: 3,
+      rowGap: 24,
+      columnGap: 20,
+      sectionSpacing: 32,
+      productImageRatio: '3:4',
+      heroFullBleed: false,
+      cardDensity: 'minimal',
     },
   },
 
-  // 3. SWISS GRID — Functional, structured, Helvetica-driven
+  // 2. TOKYO PRECISION — Dieter Rams, Le Corbusier, technical catalogs
   {
-    id: 'swiss-grid',
-    name: 'Swiss Grid',
-    description: 'Structured precision, strong hierarchy, no decoration',
+    id: 'tokyo-precision',
+    name: 'Tokyo Precision',
+    description: 'Strict grid, small text, numbered products, technical elegance',
     styles: {
-      fontFamily: 'Helvetica Neue',
-      headingFont: 'Helvetica Neue',
-      fontSize: 9,
-      headingSize: 11,
+      fontFamily: 'Space Grotesk',
+      headingFont: 'IBM Plex Serif',
+      fontSize: 8,
+      headingSize: 14,
       color: '#333333',
-      headingColor: '#000000',
+      headingColor: '#1a1a1a',
       bgColor: '#ffffff',
-      accentColor: '#ff0000',
-      tableBorderColor: '#a0a0a0',
-      tableHeaderBg: '#000000',
-      tableHeaderColor: '#ffffff',
-      tableStripeBg: '#f8f8f8',
+      accentColor: '#333333',
+      tableBorderColor: '#d4d4d4',
+      tableHeaderBg: '#fafafa',
+      tableHeaderColor: '#666666',
+      tableStripeBg: '#ffffff',
       spacing: 'normal',
       imageStyle: 'square',
+      categoryHeaderStyle: 'inline',
+      tableBorderStyle: 'rows',
+      catalogBgColor: '#ffffff',
+      // Per-role typography
+      nameFontFamily: 'Space Grotesk',
+      nameFontSize: 9,
+      nameFontWeight: '700',
+      nameColor: '#1a1a1a',
+      productNameTransform: 'uppercase',
+      productNameSpacing: 4,
+      priceFontFamily: 'Space Grotesk',
+      priceFontSize: 8,
+      priceFontWeight: '400',
+      priceColor: '#666666',
+      priceLetterSpacing: 0,
+      descFontFamily: 'IBM Plex Serif',
+      descFontSize: 7,
+      descFontWeight: '400',
+      descFontStyle: 'normal',
+      descColor: '#666666',
+      descOpacity: 75,
+      // Layout
+      layout: 'table',
+      rowGap: 8,
+      columnGap: 8,
+      sectionSpacing: 20,
+      productImageRatio: '1:1',
+      heroFullBleed: false,
+      cardDensity: 'normal',
     },
   },
 
-  // 4. WARM ORGANIC — Aesop, Le Labo, Byredo
+  // 3. EDITORIAL RED — Bold portfolio, oversized type, single accent
   {
-    id: 'warm-organic',
-    name: 'Organic',
-    description: 'Warm earth tones, natural feel, artisanal quality',
-    styles: {
-      fontFamily: 'Libre Baskerville',
-      headingFont: 'EB Garamond',
-      fontSize: 9,
-      headingSize: 14,
-      color: '#4a3f35',
-      headingColor: '#2d2418',
-      bgColor: '#f6f1eb',
-      accentColor: '#8b6f4e',
-      tableBorderColor: '#b8a58c',
-      tableHeaderBg: '#f6f1eb',
-      tableHeaderColor: '#8b6f4e',
-      tableStripeBg: '#f0e9df',
-      spacing: 'relaxed',
-      imageStyle: 'square',
-      categoryHeaderStyle: 'banner',
-    },
-  },
-
-  // 5. DARK STUDIO — Luxury tech, Tom Ford, Saint Laurent
-  {
-    id: 'dark-studio',
-    name: 'Dark Studio',
-    description: 'Dark backdrop, gold accents, cinematic presence',
+    id: 'editorial-red',
+    name: 'Editorial Bold',
+    description: 'Oversized type, dramatic red accent, asymmetric layouts',
     styles: {
       fontFamily: 'Inter',
       headingFont: 'Bebas Neue',
       fontSize: 9,
-      headingSize: 16,
-      color: '#a0a0a0',
-      headingColor: '#c9a96e',
-      bgColor: '#1a1a1a',
-      accentColor: '#c9a96e',
-      tableBorderColor: '#3f3f3f',
-      tableHeaderBg: '#111111',
-      tableHeaderColor: '#c9a96e',
-      tableStripeBg: '#1f1f1f',
-      spacing: 'normal',
+      headingSize: 28,
+      color: '#3d3d3d',
+      headingColor: '#1a1a1a',
+      bgColor: '#f5f0eb',
+      accentColor: '#e63b2e',
+      tableBorderColor: '#d6cec4',
+      tableHeaderBg: '#f5f0eb',
+      tableHeaderColor: '#8a7d6b',
+      tableStripeBg: '#f5f0eb',
+      spacing: 'relaxed',
       imageStyle: 'square',
       categoryHeaderStyle: 'overlay',
+      tableBorderStyle: 'none',
+      catalogBgColor: '#f5f0eb',
+      // Per-role typography
+      nameFontFamily: 'Inter',
+      nameFontSize: 10,
+      nameFontWeight: '600',
+      nameColor: '#1a1a1a',
+      productNameTransform: 'none',
+      productNameSpacing: 0,
+      priceFontFamily: 'Inter',
+      priceFontSize: 9,
+      priceFontWeight: '300',
+      priceColor: '#8a7d6b',
+      priceLetterSpacing: 0,
+      descFontFamily: 'Inter',
+      descFontSize: 8,
+      descFontWeight: '400',
+      descFontStyle: 'normal',
+      descColor: '#8a7d6b',
+      descOpacity: 70,
+      // Layout
+      layout: 'grid',
+      cardsPerRow: 2,
+      rowGap: 20,
+      columnGap: 16,
+      sectionSpacing: 36,
+      productImageRatio: '3:4',
+      heroFullBleed: true,
+      cardDensity: 'minimal',
     },
   },
 
-  // 6. SOFT CONTEMPORARY — Glossier, Goop, Kinfolk
+  // 4. LUXURY NOIR — UY Studio, Saint Laurent, Tom Ford
   {
-    id: 'soft-contemporary',
-    name: 'Soft',
-    description: 'Blush tones, rounded edges, approachable luxury',
+    id: 'luxury-noir',
+    name: 'Luxury Noir',
+    description: 'Dark backdrop, warm accents, dramatic studio lighting',
     styles: {
-      fontFamily: 'DM Sans',
-      headingFont: 'Outfit',
+      fontFamily: 'Jost',
+      headingFont: 'Cormorant',
       fontSize: 9,
-      headingSize: 13,
-      color: '#5c5047',
-      headingColor: '#2d2621',
-      bgColor: '#faf8f6',
-      accentColor: '#c4907c',
-      tableBorderColor: '#d3c4b3',
-      tableHeaderBg: '#f3ece6',
-      tableHeaderColor: '#8b7d73',
-      tableStripeBg: '#faf8f6',
+      headingSize: 20,
+      color: '#b0b0b0',
+      headingColor: '#e5e5e5',
+      bgColor: '#1a1a1a',
+      accentColor: '#c4956a',
+      tableBorderColor: '#333333',
+      tableHeaderBg: '#111111',
+      tableHeaderColor: '#c4956a',
+      tableStripeBg: '#1f1f1f',
       spacing: 'relaxed',
-      imageStyle: 'rounded',
+      imageStyle: 'portrait',
+      categoryHeaderStyle: 'overlay',
+      tableBorderStyle: 'none',
+      catalogBgColor: '#1a1a1a',
+      // Per-role typography
+      nameFontFamily: 'Jost',
+      nameFontSize: 10,
+      nameFontWeight: '400',
+      nameColor: '#e5e5e5',
+      productNameTransform: 'uppercase',
+      productNameSpacing: 10,
+      priceFontFamily: 'Jost',
+      priceFontSize: 9,
+      priceFontWeight: '300',
+      priceColor: '#888888',
+      priceLetterSpacing: 2,
+      descFontFamily: 'Cormorant',
+      descFontSize: 9,
+      descFontWeight: '400',
+      descFontStyle: 'italic',
+      descColor: '#888888',
+      descOpacity: 70,
+      // Layout
+      layout: 'grid',
+      cardsPerRow: 2,
+      rowGap: 20,
+      columnGap: 16,
+      sectionSpacing: 28,
+      productImageRatio: '3:4',
+      heroFullBleed: true,
+      cardDensity: 'minimal',
     },
   },
 
-  // 7. MONOCHROME BOLD — Rick Owens, Comme des Garçons
+  // 5. WARM SAND — Furniture catalogs, soft shadows, featured products
   {
-    id: 'monochrome-bold',
-    name: 'Monochrome',
-    description: 'Pure black and white, maximum impact, zero distraction',
+    id: 'warm-sand',
+    name: 'Warm Sand',
+    description: 'Sand tones, soft shadows, featured product emphasis',
     styles: {
-      fontFamily: 'Space Grotesk',
-      headingFont: 'Archivo Black',
-      fontSize: 8,
-      headingSize: 14,
-      color: '#000000',
-      headingColor: '#000000',
-      bgColor: '#ffffff',
-      accentColor: '#000000',
-      tableBorderColor: '#000000',
-      tableHeaderBg: '#000000',
-      tableHeaderColor: '#ffffff',
-      tableStripeBg: '#ffffff',
-      spacing: 'compact',
-      imageStyle: 'square',
-    },
-  },
-
-  // 8. COASTAL BLUE — Marine-inspired, clean, fresh
-  {
-    id: 'coastal-blue',
-    name: 'Coastal',
-    description: 'Ocean blue palette, breezy typography, natural light',
-    styles: {
-      fontFamily: 'Lora',
-      headingFont: 'Josefin Sans',
+      fontFamily: 'Outfit',
+      headingFont: 'Lora',
       fontSize: 9,
-      headingSize: 13,
-      color: '#3d4f5f',
-      headingColor: '#1a3044',
-      bgColor: '#f8fbfd',
-      accentColor: '#2c6e8a',
-      tableBorderColor: '#a8bdce',
-      tableHeaderBg: '#2c6e8a',
-      tableHeaderColor: '#ffffff',
-      tableStripeBg: '#f0f6fa',
+      headingSize: 18,
+      color: '#4a4a4a',
+      headingColor: '#2d2d2d',
+      bgColor: '#e8e4de',
+      accentColor: '#5a4a3a',
+      tableBorderColor: '#ccc5bb',
+      tableHeaderBg: '#e8e4de',
+      tableHeaderColor: '#7a6e60',
+      tableStripeBg: '#e2ddd6',
+      spacing: 'relaxed',
+      imageStyle: 'square',
+      categoryHeaderStyle: 'banner',
+      tableBorderStyle: 'none',
+      catalogBgColor: '#e8e4de',
+      // Per-role typography
+      nameFontFamily: 'Outfit',
+      nameFontSize: 10,
+      nameFontWeight: '500',
+      nameColor: '#2d2d2d',
+      productNameTransform: 'uppercase',
+      productNameSpacing: 6,
+      priceFontFamily: 'Outfit',
+      priceFontSize: 11,
+      priceFontWeight: '700',
+      priceColor: '#2d2d2d',
+      priceLetterSpacing: 0,
+      descFontFamily: 'Lora',
+      descFontSize: 8,
+      descFontWeight: '400',
+      descFontStyle: 'italic',
+      descColor: '#7a6e60',
+      descOpacity: 75,
+      // Layout
+      layout: 'cards',
+      cardsPerRow: 3,
+      rowGap: 16,
+      columnGap: 14,
+      sectionSpacing: 28,
+      productImageRatio: '1:1',
+      heroFullBleed: false,
+      cardDensity: 'normal',
+      featuredMode: 'first-in-category',
+    },
+  },
+
+  // 6. AESOP CLEAN — Category-driven, serif headings, warm grey
+  {
+    id: 'aesop-clean',
+    name: 'Aesop Clean',
+    description: 'Category-driven sections, warm grey, editorial left column',
+    styles: {
+      fontFamily: 'Inter',
+      headingFont: 'Georgia',
+      fontSize: 9,
+      headingSize: 18,
+      color: '#3d3d3d',
+      headingColor: '#2d2d2d',
+      bgColor: '#d4cfc7',
+      accentColor: '#4a4a4a',
+      tableBorderColor: '#b8b3aa',
+      tableHeaderBg: '#d4cfc7',
+      tableHeaderColor: '#5a5a5a',
+      tableStripeBg: '#cec9c1',
       spacing: 'normal',
       imageStyle: 'square',
+      categoryHeaderStyle: 'editorial',
+      tableBorderStyle: 'rows',
+      catalogBgColor: '#d4cfc7',
+      // Per-role typography
+      nameFontFamily: 'Inter',
+      nameFontSize: 9,
+      nameFontWeight: '400',
+      nameColor: '#2d2d2d',
+      productNameTransform: 'none',
+      productNameSpacing: 0,
+      priceFontFamily: 'Inter',
+      priceFontSize: 8,
+      priceFontWeight: '300',
+      priceColor: '#5a5a5a',
+      priceLetterSpacing: 0,
+      descFontFamily: 'Georgia',
+      descFontSize: 8,
+      descFontWeight: '400',
+      descFontStyle: 'italic',
+      descColor: '#5a5a5a',
+      descOpacity: 70,
+      // Layout
+      layout: 'editorial',
+      rowGap: 12,
+      columnGap: 12,
+      sectionSpacing: 24,
+      productImageRatio: '1:1',
+      heroFullBleed: false,
+      cardDensity: 'normal',
     },
   },
 
-  // 9. TERRACOTTA — Mediterranean, warm, architectural
+  // 7. RAYON PRO — Clean white, specs columns, technical but elegant
   {
-    id: 'terracotta',
-    name: 'Terracotta',
-    description: 'Warm clay tones, Mediterranean warmth, tactile quality',
+    id: 'rayon-pro',
+    name: 'Rayon Pro',
+    description: 'Clean white, structured specs, geometric sans, professional',
     styles: {
       fontFamily: 'DM Sans',
       headingFont: 'DM Serif Display',
       fontSize: 9,
-      headingSize: 14,
-      color: '#5a4438',
-      headingColor: '#3d261a',
-      bgColor: '#faf5f0',
-      accentColor: '#c4704a',
-      tableBorderColor: '#c5a98f',
-      tableHeaderBg: '#c4704a',
-      tableHeaderColor: '#ffffff',
-      tableStripeBg: '#f5ede5',
-      spacing: 'normal',
-      imageStyle: 'square',
-    },
-  },
-
-  // 10. FOREST GREEN — Sustainable, premium, nature
-  {
-    id: 'forest-green',
-    name: 'Forest',
-    description: 'Deep greens, natural tones, sustainable luxury feel',
-    styles: {
-      fontFamily: 'Source Serif 4',
-      headingFont: 'Fraunces',
-      fontSize: 9,
-      headingSize: 14,
-      color: '#3a4a3a',
-      headingColor: '#1a2e1a',
-      bgColor: '#f5f7f4',
-      accentColor: '#2d5a3d',
-      tableBorderColor: '#9ab090',
-      tableHeaderBg: '#2d5a3d',
-      tableHeaderColor: '#f0f5ee',
-      tableStripeBg: '#eef2ec',
-      spacing: 'normal',
-      imageStyle: 'square',
-    },
-  },
-
-  // 11. ROSE GOLD — Blush pink, gold accents, beauty & jewelry
-  {
-    id: 'rose-gold',
-    name: 'Rose Gold',
-    description: 'Soft blush with gold accents, refined beauty aesthetic',
-    styles: {
-      fontFamily: 'DM Sans',
-      headingFont: 'Playfair Display',
-      fontSize: 9,
-      headingSize: 14,
-      color: '#5a4a50',
-      headingColor: '#2d1f26',
-      bgColor: '#fdf8f6',
-      accentColor: '#c4956a',
-      tableBorderColor: '#d3b3a3',
-      tableHeaderBg: '#fdf8f6',
-      tableHeaderColor: '#c4956a',
-      tableStripeBg: '#faf3ef',
-      spacing: 'relaxed',
-      imageStyle: 'square',
-      categoryHeaderStyle: 'editorial',
-    },
-  },
-
-  // 13. NEO BRUTALIST — Bold, geometric, high contrast, modern brands
-  {
-    id: 'neo-brutalist',
-    name: 'Brutalist',
-    description: 'Bold geometry, raw contrast, unapologetic impact',
-    styles: {
-      fontFamily: 'Space Grotesk',
-      headingFont: 'Bebas Neue',
-      fontSize: 9,
-      headingSize: 18,
-      color: '#1a1a1a',
-      headingColor: '#000000',
-      bgColor: '#f5f5f0',
-      accentColor: '#e63946',
-      tableBorderColor: '#1a1a1a',
-      tableHeaderBg: '#1a1a1a',
-      tableHeaderColor: '#f5f5f0',
-      tableStripeBg: '#ededea',
-      spacing: 'compact',
-      imageStyle: 'square',
-      categoryHeaderStyle: 'overlay',
-    },
-  },
-
-  // 14. IVORY CLASSIC — Timeless cream, elegant serif, fine goods
-  {
-    id: 'ivory-classic',
-    name: 'Ivory',
-    description: 'Timeless cream palette, elegant serifs, quiet luxury',
-    styles: {
-      fontFamily: 'Libre Baskerville',
-      headingFont: 'Playfair Display',
-      fontSize: 10,
-      headingSize: 15,
-      color: '#3d3530',
-      headingColor: '#1e1810',
-      bgColor: '#faf7f2',
-      accentColor: '#8a7560',
-      tableBorderColor: '#c2b39a',
-      tableHeaderBg: '#faf7f2',
-      tableHeaderColor: '#8a7560',
-      tableStripeBg: '#f4efe8',
-      spacing: 'relaxed',
-      imageStyle: 'square',
-      categoryHeaderStyle: 'editorial',
-    },
-  },
-
-  // 15. MIDNIGHT LUXE — Deep navy, silver accents, premium tech
-  {
-    id: 'midnight-luxe',
-    name: 'Midnight',
-    description: 'Deep navy with silver accents, cinematic depth',
-    styles: {
-      fontFamily: 'Inter',
-      headingFont: 'Playfair Display',
-      fontSize: 9,
-      headingSize: 15,
-      color: '#b0b8c8',
-      headingColor: '#d4dae6',
-      bgColor: '#0f1724',
-      accentColor: '#8a9ab5',
-      tableBorderColor: '#2f4057',
-      tableHeaderBg: '#0a1018',
-      tableHeaderColor: '#8a9ab5',
-      tableStripeBg: '#141f30',
-      spacing: 'normal',
-      imageStyle: 'square',
-      categoryHeaderStyle: 'overlay',
-    },
-  },
-
-  // 16. MAISON — Dark luxury header, gold accents, haute couture
-  {
-    id: 'maison',
-    name: 'Maison',
-    description: 'Dark header with gold, haute couture sophistication',
-    styles: {
-      fontFamily: 'Cormorant Garamond',
-      headingFont: 'Cormorant Garamond',
-      fontSize: 10,
-      headingSize: 14,
+      headingSize: 16,
       color: '#2d2d2d',
-      headingColor: '#c8a96e',
-      bgColor: '#faf9f6',
-      accentColor: '#8b7355',
-      tableBorderColor: '#c4bcad',
-      tableHeaderBg: '#1a1a1a',
-      tableHeaderColor: '#c8a96e',
-      tableStripeBg: '#faf9f6',
-      spacing: 'relaxed',
-      imageStyle: 'square',
-      categoryHeaderStyle: 'overlay',
-    },
-  },
-
-  // 17. HERITAGE — Warm brown leather, cream paper, classic luxury
-  {
-    id: 'heritage',
-    name: 'Heritage',
-    description: 'Warm brown tones, cream paper, timeless luxury goods',
-    styles: {
-      fontFamily: 'EB Garamond',
-      headingFont: 'Playfair Display',
-      fontSize: 10,
-      headingSize: 15,
-      color: '#3c2415',
-      headingColor: '#2a1a0e',
-      bgColor: '#fdf8f0',
-      accentColor: '#6b4c2e',
-      tableBorderColor: '#bfa689',
-      tableHeaderBg: '#3c2415',
-      tableHeaderColor: '#e8d5b5',
-      tableStripeBg: '#f7f0e5',
-      spacing: 'relaxed',
-      imageStyle: 'square',
-      categoryHeaderStyle: 'editorial',
-    },
-  },
-
-  // 18. SLATE — Pure dark mode, zinc palette, modern tech
-  {
-    id: 'slate-dark',
-    name: 'Slate',
-    description: 'Pure dark mode, zinc grays, clean tech aesthetic',
-    styles: {
-      fontFamily: 'Inter',
-      headingFont: 'Inter',
-      fontSize: 9,
-      headingSize: 11,
-      color: '#d4d4d8',
-      headingColor: '#fafafa',
-      bgColor: '#09090b',
-      accentColor: '#3f3f46',
-      tableBorderColor: '#3f3f46',
-      tableHeaderBg: '#18181b',
-      tableHeaderColor: '#a1a1aa',
-      tableStripeBg: '#0f0f11',
+      headingColor: '#1a1a1a',
+      bgColor: '#ffffff',
+      accentColor: '#2d2d2d',
+      tableBorderColor: '#e0e0e0',
+      tableHeaderBg: '#fafafa',
+      tableHeaderColor: '#666666',
+      tableStripeBg: '#ffffff',
       spacing: 'normal',
       imageStyle: 'square',
-      categoryHeaderStyle: 'overlay',
-    },
-  },
-
-  // 19. VOGUE — Didot serif, pure black/white, maximum editorial contrast
-  {
-    id: 'vogue',
-    name: 'Vogue',
-    description: 'Pure black & white, Didot serif, editorial maximalism',
-    styles: {
-      fontFamily: 'Inter',
-      headingFont: 'Playfair Display',
-      fontSize: 9,
-      headingSize: 18,
-      color: '#1a1a1a',
-      headingColor: '#000000',
-      bgColor: '#ffffff',
-      accentColor: '#000000',
-      tableBorderColor: '#b0b0b0',
-      tableHeaderBg: '#000000',
-      tableHeaderColor: '#ffffff',
-      tableStripeBg: '#fafafa',
-      spacing: 'relaxed',
-      imageStyle: 'square',
-      categoryHeaderStyle: 'overlay',
+      categoryHeaderStyle: 'inline',
+      tableBorderStyle: 'cells',
+      catalogBgColor: '#ffffff',
+      // Per-role typography
+      nameFontFamily: 'DM Sans',
+      nameFontSize: 10,
+      nameFontWeight: '700',
+      nameColor: '#1a1a1a',
+      productNameTransform: 'none',
+      productNameSpacing: 0,
+      priceFontFamily: 'DM Sans',
+      priceFontSize: 9,
+      priceFontWeight: '400',
+      priceColor: '#4a4a4a',
+      priceLetterSpacing: 0,
+      descFontFamily: 'DM Sans',
+      descFontSize: 8,
+      descFontWeight: '400',
+      descFontStyle: 'normal',
+      descColor: '#666666',
+      descOpacity: 80,
+      // Layout
+      layout: 'table',
+      rowGap: 10,
+      columnGap: 10,
+      sectionSpacing: 20,
+      productImageRatio: '1:1',
+      heroFullBleed: false,
+      cardDensity: 'normal',
     },
   },
 ];
@@ -445,16 +383,12 @@ function isLight(hex) {
   return (r * 299 + g * 587 + b * 114) / 1000 > 128;
 }
 
-/**
- * Maps a catalog template's styles to the documentStyles keys used by the store.
- */
 export function mapTemplateToDocumentStyles(template) {
   const s = template.styles;
 
   const spacingMap = { compact: 14, normal: 20, relaxed: 28 };
   const pageMargin = spacingMap[s.spacing] ?? 20;
 
-  // Auto-detect text colors based on background luminance
   const headerTextColor = isLight(s.tableHeaderBg) ? s.color : s.tableHeaderColor;
   const groupTextColor = isLight(s.accentColor) ? s.headingColor : '#ffffff';
 
@@ -473,9 +407,41 @@ export function mapTemplateToDocumentStyles(template) {
     pageMargin,
   };
 
-  if (s.categoryHeaderStyle) {
-    result.categoryHeaderStyle = s.categoryHeaderStyle;
-  }
+  if (s.categoryHeaderStyle) result.categoryHeaderStyle = s.categoryHeaderStyle;
+  if (s.tableBorderStyle) result.tableBorderStyle = s.tableBorderStyle;
+  if (s.catalogBgColor) result.catalogBgColor = s.catalogBgColor;
+
+  // Per-role typography
+  if (s.nameFontFamily) result.nameFontFamily = s.nameFontFamily;
+  if (s.nameFontSize) result.nameFontSize = s.nameFontSize;
+  if (s.nameFontWeight) result.nameFontWeight = s.nameFontWeight;
+  if (s.nameColor) result.nameColor = s.nameColor;
+  if (s.productNameTransform) result.productNameTransform = s.productNameTransform;
+  if (s.productNameSpacing != null) result.productNameSpacing = s.productNameSpacing;
+
+  if (s.priceFontFamily) result.priceFontFamily = s.priceFontFamily;
+  if (s.priceFontSize) result.priceFontSize = s.priceFontSize;
+  if (s.priceFontWeight) result.priceFontWeight = s.priceFontWeight;
+  if (s.priceColor) result.priceColor = s.priceColor;
+  if (s.priceLetterSpacing != null) result.priceLetterSpacing = s.priceLetterSpacing;
+
+  if (s.descFontFamily) result.descFontFamily = s.descFontFamily;
+  if (s.descFontSize) result.descFontSize = s.descFontSize;
+  if (s.descFontWeight) result.descFontWeight = s.descFontWeight;
+  if (s.descFontStyle) result.descFontStyle = s.descFontStyle;
+  if (s.descColor) result.descColor = s.descColor;
+  if (s.descOpacity != null) result.descOpacity = s.descOpacity;
+
+  // Layout controls
+  if (s.layout) result.layout = s.layout;
+  if (s.cardsPerRow != null) result.cardsPerRow = s.cardsPerRow;
+  if (s.rowGap != null) result.rowGap = s.rowGap;
+  if (s.columnGap != null) result.columnGap = s.columnGap;
+  if (s.sectionSpacing != null) result.sectionSpacing = s.sectionSpacing;
+  if (s.productImageRatio) result.productImageRatio = s.productImageRatio;
+  if (s.heroFullBleed != null) result.heroFullBleed = s.heroFullBleed;
+  if (s.cardDensity) result.cardDensity = s.cardDensity;
+  if (s.featuredMode) result.featuredMode = s.featuredMode;
 
   return result;
 }

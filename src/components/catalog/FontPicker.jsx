@@ -15,13 +15,15 @@ export default function FontPicker({ value, onChange, previewText }) {
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState('');
   const [category, setCategory] = useState('all');
+  const [dropPos, setDropPos] = useState({ top: 0, left: 0, width: 280 });
   const ref = useRef(null);
+  const dropRef = useRef(null);
   const customFonts = useProfileStore((s) => s.customFonts || []);
   const addCustomFont = useProfileStore((s) => s.addCustomFont);
 
   useEffect(() => {
     function handleClick(e) {
-      if (ref.current && !ref.current.contains(e.target)) setOpen(false);
+      if (ref.current && !ref.current.contains(e.target) && dropRef.current && !dropRef.current.contains(e.target)) setOpen(false);
     }
     if (open) document.addEventListener('mousedown', handleClick);
     return () => document.removeEventListener('mousedown', handleClick);
@@ -29,6 +31,15 @@ export default function FontPicker({ value, onChange, previewText }) {
 
   function handleOpen() {
     preloadAllFonts();
+    if (!open && ref.current) {
+      const rect = ref.current.getBoundingClientRect();
+      const w = Math.min(320, Math.max(240, rect.width + 60));
+      setDropPos({
+        top: rect.bottom + 4,
+        left: Math.max(8, rect.right - w),
+        width: w,
+      });
+    }
     setOpen(!open);
   }
 
@@ -90,7 +101,7 @@ export default function FontPicker({ value, onChange, previewText }) {
     <div className="relative" ref={ref}>
       <button
         onClick={handleOpen}
-        className="text-xs border rounded px-2 py-0.5 min-w-[110px] text-left flex items-center justify-between gap-1 hover:bg-gray-50"
+        className="text-xs border rounded px-2 py-0.5 w-full min-w-0 text-left flex items-center justify-between gap-1 hover:bg-gray-50"
         style={{ fontFamily: value }}
       >
         <span className="truncate">{currentName}</span>
@@ -100,7 +111,7 @@ export default function FontPicker({ value, onChange, previewText }) {
       </button>
 
       {open && (
-        <div className="absolute top-full left-0 mt-1 z-50 bg-white border border-gray-200 rounded-lg shadow-xl w-80 max-h-96 overflow-hidden flex flex-col">
+        <div ref={dropRef} className="fixed z-[9999] bg-white border border-gray-200 rounded-lg shadow-xl max-h-96 overflow-hidden flex flex-col" style={{ top: dropPos.top, left: dropPos.left, width: dropPos.width }}>
           {/* Search */}
           <div className="p-2 border-b border-gray-100">
             <input

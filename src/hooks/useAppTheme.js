@@ -100,14 +100,6 @@ export default function useAppTheme() {
   return theme;
 }
 
-/** Returns curated list of themes suitable as app skins */
 export function getAppThemes() {
-  // Only include templates that work well as full-app skins
-  const skinReady = [
-    'scandi-minimal', 'swiss-grid', 'dark-studio', 'monochrome-bold',
-    'slate-dark', 'midnight-luxe', 'vogue', 'soft-contemporary',
-    'terracotta', 'maison', 'heritage', 'forest-green',
-    'editorial-luxury', 'coastal-blue', 'rose-gold',
-  ];
-  return CATALOG_TEMPLATES.filter((t) => skinReady.includes(t.id));
+  return CATALOG_TEMPLATES;
 }
