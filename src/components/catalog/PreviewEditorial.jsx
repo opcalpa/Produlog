@@ -1,4 +1,75 @@
+import { useState } from 'react';
 import { nameStyle, priceStyle, descStyle } from './roleTypography';
+
+function HeroImage({ src, focalX, focalY, bgColor, productName, categoryName, accentColor, font }) {
+  const [failed, setFailed] = useState(false);
+
+  if (src && !failed) {
+    return (
+      <img
+        src={src}
+        alt=""
+        data-style-target="image" data-style-label="Product image"
+        style={{
+          width: '100%',
+          height: '100%',
+          objectFit: 'cover',
+          objectPosition: `${focalX}% ${focalY}%`,
+          display: 'block',
+        }}
+        onError={() => setFailed(true)}
+      />
+    );
+  }
+
+  return (
+    <div
+      data-style-target="image" data-style-label="Product image"
+      style={{
+        width: '100%',
+        height: '100%',
+        display: 'flex',
+        flexDirection: 'column',
+        alignItems: 'center',
+        justifyContent: 'center',
+        gap: '10px',
+        backgroundColor: bgColor,
+      }}
+    >
+      <span
+        style={{
+          width: 64,
+          height: 64,
+          borderRadius: '50%',
+          backgroundColor: accentColor,
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          fontSize: 28,
+          fontWeight: 500,
+          color: '#ffffff',
+          fontFamily: font,
+          lineHeight: 1,
+        }}
+      >
+        {(productName || '?').charAt(0).toUpperCase()}
+      </span>
+      {categoryName && (
+        <span
+          style={{
+            fontSize: 10,
+            color: '#9ca3af',
+            letterSpacing: '0.08em',
+            textTransform: 'uppercase',
+            fontFamily: font,
+          }}
+        >
+          {categoryName}
+        </span>
+      )}
+    </div>
+  );
+}
 
 export default function PreviewEditorial({
   headers,
@@ -42,11 +113,20 @@ export default function PreviewEditorial({
     }
   }
 
-  // Get hero image
+  // Get hero image with full cascade: column URL → SKU library → category image
   const sku = skuColumnIndex >= 0 ? row.cells[skuColumnIndex] : null;
   const libraryImage = sku ? imageLookup?.getProductImage(sku) : null;
-  const heroSrc = heroColIndex !== null ? (row.cells[heroColIndex] || libraryImage) : libraryImage;
-  const showHero = !!heroSrc;
+  const catColForImage = headers.findIndex(
+    (h) => h && (h.type === 'category' || /category|kategori/i.test(h.name || ''))
+  );
+  const categoryNameForImage = catColForImage >= 0 ? (row.cells[catColForImage] ?? '').trim() : '';
+  const categoryImage = categoryNameForImage
+    ? imageLookup?.getCategoryImage?.(categoryNameForImage)
+    : null;
+  const heroSrc = (heroColIndex !== null ? row.cells[heroColIndex] : null)
+    || libraryImage
+    || categoryImage
+    || null;
 
   // Separate name (first text column), price, description, and other columns
   const nameColIndex = textColumns[0] ?? null;
@@ -116,44 +196,16 @@ export default function PreviewEditorial({
           position: 'relative',
         }}
       >
-        {showHero && heroSrc ? (
-          <img
-            src={heroSrc}
-            alt=""
-            data-style-target="image" data-style-label="Product image"
-            style={{
-              width: '100%',
-              height: '100%',
-              objectFit: 'cover',
-              objectPosition: `${ds.productImageFocalX ?? 50}% ${ds.productImageFocalY ?? 50}%`,
-              display: 'block',
-            }}
-          />
-        ) : (
-          <div
-            style={{
-              width: '100%',
-              height: '100%',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              backgroundColor: ds.productImageBg || '#f3f4f6',
-            }}
-          >
-            <svg
-              width="48"
-              height="48"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="#d1d5db"
-              strokeWidth="1"
-            >
-              <rect x="3" y="3" width="18" height="18" rx="2" ry="2" />
-              <circle cx="8.5" cy="8.5" r="1.5" />
-              <polyline points="21 15 16 10 5 21" />
-            </svg>
-          </div>
-        )}
+        <HeroImage
+          src={heroSrc}
+          focalX={ds.productImageFocalX ?? 50}
+          focalY={ds.productImageFocalY ?? 50}
+          bgColor={ds.productImageBg || '#f3f4f6'}
+          productName={productName}
+          categoryName={categoryNameForImage}
+          accentColor={ds.borderColor || '#cbd5e1'}
+          font={ds.headerFontFamily || ds.fontFamily || 'Arial'}
+        />
       </div>
 
       {/* Product info — bottom 35% */}

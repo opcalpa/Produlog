@@ -1,4 +1,86 @@
-import { forwardRef } from 'react';
+import { forwardRef, useState } from 'react';
+
+const NAME_PATTERNS = /^(name|namn|product|produkt|title|titel|item)$/i;
+
+function FallbackThumbnail({ src, size, bgColor, productName, categoryName, accentColor, font }) {
+  const [failed, setFailed] = useState(false);
+
+  if (src && !failed) {
+    return (
+      <img
+        src={src}
+        alt=""
+        className="object-cover rounded"
+        style={{
+          width: size,
+          height: size,
+          backgroundColor: bgColor,
+          display: 'inline-block',
+          verticalAlign: 'middle',
+        }}
+        onError={() => setFailed(true)}
+      />
+    );
+  }
+
+  const initialSize = Math.max(16, Math.round(size * 0.5));
+  const labelFontSize = Math.max(6, Math.round(size * 0.14));
+  const showLabel = size >= 48 && !!categoryName;
+
+  return (
+    <div
+      className="rounded"
+      style={{
+        width: size,
+        height: size,
+        backgroundColor: bgColor,
+        display: 'inline-flex',
+        flexDirection: 'column',
+        alignItems: 'center',
+        justifyContent: 'center',
+        gap: '3px',
+        verticalAlign: 'middle',
+        overflow: 'hidden',
+      }}
+    >
+      <span
+        style={{
+          width: initialSize,
+          height: initialSize,
+          borderRadius: '50%',
+          backgroundColor: accentColor,
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          fontSize: Math.round(initialSize * 0.45),
+          fontWeight: 500,
+          color: '#ffffff',
+          fontFamily: font,
+          lineHeight: 1,
+        }}
+      >
+        {(productName || '?').charAt(0).toUpperCase()}
+      </span>
+      {showLabel && (
+        <span
+          style={{
+            fontSize: labelFontSize,
+            color: '#9ca3af',
+            letterSpacing: '0.05em',
+            textTransform: 'uppercase',
+            maxWidth: '90%',
+            overflow: 'hidden',
+            textOverflow: 'ellipsis',
+            whiteSpace: 'nowrap',
+            lineHeight: 1,
+          }}
+        >
+          {categoryName}
+        </span>
+      )}
+    </div>
+  );
+}
 
 const PreviewTable = forwardRef(function PreviewTable(
   { headers, rows, selectedColumns, documentStyles, imageLookup, skuColumnIndex },
@@ -8,6 +90,24 @@ const PreviewTable = forwardRef(function PreviewTable(
   const ds = documentStyles || {};
   const hasImages = !!imageLookup?.hasProductImages;
   const imgPos = Math.min(ds.imageColumnPosition ?? 0, visibleHeaders.length);
+
+  const nameColRealIndex = (() => {
+    for (const ci of selectedColumns) {
+      const h = headers[ci];
+      if (h && NAME_PATTERNS.test((h.name || '').trim())) return ci;
+    }
+    for (const ci of selectedColumns) {
+      const h = headers[ci];
+      if (h && h.type !== 'image' && h.type !== 'image-library') return ci;
+    }
+    return -1;
+  })();
+  const catColRealIndex = headers.findIndex(
+    (h) => h && (h.type === 'category' || /category|kategori/i.test(h.name || ''))
+  );
+  const placeholderFont = ds.headerFontFamily || ds.fontFamily || 'Arial';
+  const placeholderAccent = ds.borderColor || '#cbd5e1';
+  const placeholderBg = ds.productImageBg || '#f3f4f6';
 
   // Build unified column list with image column at the correct position
   const columns = [];
@@ -141,6 +241,8 @@ const PreviewTable = forwardRef(function PreviewTable(
           // Get product image from library via SKU
           const sku = skuColumnIndex >= 0 ? row.cells[skuColumnIndex] : null;
           const libraryProductImage = sku ? imageLookup?.getProductImage(sku) : null;
+          const productName = nameColRealIndex >= 0 ? (row.cells[nameColRealIndex] ?? '') : '';
+          const categoryName = catColRealIndex >= 0 ? (row.cells[catColRealIndex] ?? '').trim() : '';
 
           // Regular data row
           return (
@@ -151,35 +253,40 @@ const PreviewTable = forwardRef(function PreviewTable(
                     <td key="__img" className={`${cellBorderClass} px-2 py-1 text-center`} style={tdStyle}
                       data-style-target="image" data-style-label="Image size & style"
                     >
-                      {libraryProductImage ? (
-                        <img
-                          src={libraryProductImage}
-                          alt=""
-                          className="object-cover rounded"
-                          style={{ width: productImgSize, height: productImgSize, backgroundColor: ds.productImageBg || '#f3f4f6' }}
-                        />
-                      ) : (
-                        <div
-                          className="rounded flex items-center justify-center"
-                          style={{ width: productImgSize, height: productImgSize, backgroundColor: ds.productImageBg || '#f3f4f6' }}
-                        >
-                          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#d1d5db" strokeWidth="1.5">
-                            <rect x="3" y="3" width="18" height="18" rx="2" ry="2" />
-                            <circle cx="8.5" cy="8.5" r="1.5" />
-                            <polyline points="21 15 16 10 5 21" />
-                          </svg>
-                        </div>
-                      )}
+                      <FallbackThumbnail
+                        src={libraryProductImage}
+                        size={productImgSize}
+                        bgColor={placeholderBg}
+                        productName={productName}
+                        categoryName={categoryName}
+                        accentColor={placeholderAccent}
+                        font={placeholderFont}
+                      />
                     </td>
                   );
                 }
                 const header = col.header;
                 if (!header) return null;
                 const value = row.cells[col.realIndex] ?? '';
+                const isImageCol = header.type === 'image' || header.type === 'image-library';
                 return (
-                  <td key={header.id} className={`${cellBorderClass} px-3 py-1`} style={tdStyle} data-style-target="body" data-style-label="Body text">
-                    {(header.type === 'image' || header.type === 'image-library') && value ? (
-                      <img src={value} alt="" className="object-cover rounded" style={{ width: productImgSize, height: productImgSize }} />
+                  <td
+                    key={header.id}
+                    className={`${cellBorderClass} px-3 py-1 ${isImageCol ? 'text-center' : ''}`}
+                    style={tdStyle}
+                    data-style-target="body"
+                    data-style-label="Body text"
+                  >
+                    {isImageCol ? (
+                      <FallbackThumbnail
+                        src={value || null}
+                        size={productImgSize}
+                        bgColor={placeholderBg}
+                        productName={productName}
+                        categoryName={categoryName}
+                        accentColor={placeholderAccent}
+                        font={placeholderFont}
+                      />
                     ) : (
                       value
                     )}
