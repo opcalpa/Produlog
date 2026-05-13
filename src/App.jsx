@@ -7,6 +7,7 @@ import ImagesPage from './components/images/ImagesPage';
 import ProfilePage from './components/profile/ProfilePage';
 import OnboardingWizard from './components/onboarding/OnboardingWizard';
 import { loadStoreForTeam } from './lib/cloudStorage';
+import { write as idbWrite } from './lib/idbStorage';
 import useTableStore from './store/useTableStore';
 import useCatalogPageStore from './store/useCatalogPageStore';
 import useProfileStore from './store/useProfileStore';
@@ -70,6 +71,12 @@ export default function App() {
   useEffect(() => {
     async function doSync() {
       try {
+        // Hydrate IndexedDB-backed stores before reading them. Images used to
+        // live in localStorage but hit the ~5-10MB quota for users with many
+        // uploads; IDB has much more headroom. Migration is automatic on first
+        // read inside lib/idbStorage.
+        await useImageStore.getState().hydrate();
+
         const preBootId = resolvePreBootActiveId();
 
         // Load (or auto-create) the user's teams.
@@ -154,12 +161,15 @@ export default function App() {
           }
         }
 
-        // Images: only apply cloud if local is empty
-        const localImages = localStorage.getItem(imagesKey);
-        const localImagesEmpty = !localImages || (() => { try { const p = JSON.parse(localImages); return !p.folders || p.folders.length === 0; } catch { return true; } })();
+        // Images: only apply cloud if local store is empty. We hydrated from
+        // IndexedDB earlier (useImageStore.hydrate()) so reading the in-memory
+        // store is authoritative for "do we have anything?".
+        const localFolders = useImageStore.getState().folders || [];
+        const localImagesEmpty = localFolders.length === 0;
         if (imageData?.folders && localImagesEmpty) {
           useImageStore.setState({ folders: imageData.folders });
-          localStorage.setItem(imagesKey, JSON.stringify(imageData));
+          // Persist to IndexedDB so we don't refetch from Supabase on next boot.
+          idbWrite(imagesKey, imageData);
         }
 
         // UI Prefs: only apply cloud if local is empty

@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { saveStore } from '../lib/cloudStorage';
 import { wsKey, BASE_KEYS } from '../lib/workspaceKey';
+import { read as idbRead, write as idbWrite } from '../lib/idbStorage';
 import { IMAGE_ROLES, LEGACY_TYPE_TO_ROLE } from '../utils/imageAnalyzer';
 
 export { IMAGE_ROLES };
@@ -146,18 +147,10 @@ function genId() {
   return String(nextId++);
 }
 
+// Synchronous boot path retained for the rare case where data was already
+// migrated to IndexedDB AND the consumer can't await — defaults to null so
+// the store seeds with built-in sampleFolders and hydrate() refines later.
 function loadFromStorage() {
-  try {
-    const raw = localStorage.getItem(wsKey(BASE_KEYS.images));
-    if (raw) {
-      const parsed = JSON.parse(raw);
-      if (parsed.folders) {
-        return migrateStoreState(parsed);
-      }
-    }
-  } catch {
-    // ignore
-  }
   return null;
 }
 
@@ -165,7 +158,10 @@ function persist(get) {
   const { folders, customRoles } = get();
   const data = { schemaVersion: SCHEMA_VERSION, folders, customRoles };
   const key = wsKey(BASE_KEYS.images);
-  localStorage.setItem(key, JSON.stringify(data));
+  // Fire-and-forget IndexedDB write — quota is large enough that base64
+  // uploads don't tip over. Falls back silently on errors so a single bad
+  // write never blocks the cloud sync below.
+  idbWrite(key, data);
   saveStore(key, data);
 }
 
@@ -270,6 +266,24 @@ const useImageStore = create((set, get) => ({
   schemaVersion: SCHEMA_VERSION,
   folders: stored?.folders ?? defaultFolders,
   customRoles: stored?.customRoles ?? [],
+  hydrated: false,
+
+  // Pull persisted state from IndexedDB (or migrate from localStorage on first
+  // call). Async; call once at app boot. Safe to call repeatedly — the IDB
+  // read is cheap and the migration is idempotent.
+  async hydrate() {
+    if (get().hydrated) return;
+    const key = wsKey(BASE_KEYS.images);
+    const raw = await idbRead(key);
+    if (raw?.folders) {
+      const migrated = migrateStoreState(raw);
+      set({
+        folders: migrated.folders || get().folders,
+        customRoles: migrated.customRoles ?? get().customRoles,
+      });
+    }
+    set({ hydrated: true });
+  },
 
   // ─── Custom roles ─────────────────────────────────────────────────
   addCustomRole({ label, color, description }) {
