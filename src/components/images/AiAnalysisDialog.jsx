@@ -102,6 +102,7 @@ export default function AiAnalysisDialog({ images, context, folderName, onApply,
       src: r.base64,
       imageId: r.imageId || null, // for updating existing images
       folderId: r.folderId || null,
+      description: r.description || '',
       tags: {
         roles: r.imageRole ? [r.imageRole] : [],
         skus: r.productSku ? [r.productSku] : [],

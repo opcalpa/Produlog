@@ -585,6 +585,66 @@ const useImageStore = create((set, get) => ({
     persist(get);
   },
 
+  // Stamps a free-text description on the image top-level (not in tags).
+  // Used by the AI flow so the analyzed caption — "an amber-glass bottle
+  // labeled meraki, beige backdrop" — can be indexed by global search and
+  // surface as a description in the detail view.
+  updateImageDescription(imageId, description) {
+    if (!imageId) return;
+    set({
+      folders: updateImageInAll(get().folders, imageId, (img) => ({
+        ...img,
+        description: description || '',
+      })),
+    });
+    persist(get);
+  },
+
+  // Atomic bulk variants — single set() + persist so feedback can show
+  // "x of y" honestly and no race exists between consecutive zustand sets.
+  bulkRemoveImages(imageIds) {
+    const idSet = new Set(imageIds);
+    if (idSet.size === 0) return 0;
+    let matched = 0;
+    function walk(list) {
+      return list.map((f) => ({
+        ...f,
+        images: f.images.filter((img) => {
+          if (idSet.has(img.id)) { matched += 1; return false; }
+          return true;
+        }),
+        children: walk(f.children),
+      }));
+    }
+    set({ folders: walk(get().folders) });
+    persist(get);
+    return matched;
+  },
+
+  bulkMoveImages(imageIds, toFolderId) {
+    const idSet = new Set(imageIds);
+    if (idSet.size === 0 || !toFolderId) return 0;
+    const collected = [];
+    function pluck(list) {
+      return list.map((f) => ({
+        ...f,
+        images: f.images.filter((img) => {
+          if (idSet.has(img.id)) { collected.push(img); return false; }
+          return true;
+        }),
+        children: pluck(f.children),
+      }));
+    }
+    let next = pluck(get().folders);
+    next = updateFolderById(next, toFolderId, (f) => ({
+      ...f,
+      images: [...f.images, ...collected],
+    }));
+    set({ folders: next });
+    persist(get);
+    return collected.length;
+  },
+
   getFolder(folderId) {
     return findFolder(get().folders, folderId);
   },

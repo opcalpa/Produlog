@@ -167,6 +167,11 @@ function ImageCard({ image, folderId, onPreview, onRemove, onContextMenu, isSele
             </svg>
           </button>
         </div>
+        {image._folderPath && (
+          <div className="text-[10px] text-gray-400 truncate mb-1" title={image._folderPath}>
+            {image._folderPath}
+          </div>
+        )}
         <div className="flex flex-wrap gap-1">
           {[
             (tags.roles?.[0])
@@ -244,8 +249,14 @@ export default function FolderView({ currentFolderId, onNavigate, onPreview, ima
   const headers = useTableStore((s) => s.headers);
   const rows = useTableStore((s) => s.rows);
   const updateImageTags = useImageStore((s) => s.updateImageTags);
+  const updateImageDescription = useImageStore((s) => s.updateImageDescription);
   const bulkUpdateImageTags = useImageStore((s) => s.bulkUpdateImageTags);
+  const bulkRemoveImages = useImageStore((s) => s.bulkRemoveImages);
+  const bulkMoveImages = useImageStore((s) => s.bulkMoveImages);
   const [bulkAssignResult, setBulkAssignResult] = useState(null);
+  const [bulkActionResult, setBulkActionResult] = useState(null);
+  const [confirmingBulkDelete, setConfirmingBulkDelete] = useState(false);
+  const [showMoveToPicker, setShowMoveToPicker] = useState(false);
   const [contextMenu, setContextMenu] = useState(null);
   const [imageContextMenu, setImageContextMenu] = useState(null);
   const [importedFolderIds, setImportedFolderIds] = useState(null);
@@ -263,19 +274,53 @@ export default function FolderView({ currentFolderId, onNavigate, onPreview, ima
   const [aiSkipMode, setAiSkipMode] = useState(false);
 
   const currentFolder = currentFolderId ? findFolder(folders, currentFolderId) : null;
-  const displayFolders = currentFolder ? currentFolder.children : folders;
-  const displayImages = (currentFolder ? currentFolder.images : []).filter((img) => {
-    if (imageFilter?.search) {
-      const q = imageFilter.search.toLowerCase();
-      const nameMatch = img.name.toLowerCase().includes(q);
-      const skuMatch = (img.tags?.skus || []).some((s) => String(s).toLowerCase().includes(q));
-      if (!nameMatch && !skuMatch) return false;
-    }
+  // Hide folder cards while a global root-level search is active so the user
+  // can scan the flat result list without parallel folder browsing.
+  const displayFolders = isGlobalSearch
+    ? []
+    : currentFolder
+      ? currentFolder.children
+      : folders;
+  // Image matcher used by both per-folder browsing and root-level global search.
+  // Indexes filename + SKUs + categories + custom tags + AI description so the
+  // free-text "meraki" (printed on a bottle) and "lifestyle beige" (caption
+  // language) both surface. Roles are filtered separately via imageFilter.role.
+  function imageMatches(img) {
     if (imageFilter?.role) {
       if (!(img.tags?.roles || []).includes(imageFilter.role)) return false;
     }
+    if (imageFilter?.search) {
+      const q = imageFilter.search.toLowerCase();
+      const fields = [
+        img.name || '',
+        img.description || '',
+        ...(img.tags?.skus || []),
+        ...(img.tags?.categories || []),
+        ...(img.tags?.tags || []),
+      ];
+      if (!fields.some((s) => String(s).toLowerCase().includes(q))) return false;
+    }
     return true;
-  });
+  }
+
+  // At root with an active search/role filter, walk the entire tree and surface
+  // matching images flat (with folder path). Otherwise show only the current
+  // folder's immediate images.
+  const isGlobalSearch = !currentFolderId && (imageFilter?.search || imageFilter?.role);
+  function collectMatchingImages(list, parentPath = '') {
+    const out = [];
+    for (const f of list) {
+      const path = parentPath ? `${parentPath} / ${f.name}` : f.name;
+      for (const img of f.images) {
+        if (imageMatches(img)) out.push({ ...img, _folderPath: path, _folderId: f.id });
+      }
+      if (f.children?.length) out.push(...collectMatchingImages(f.children, path));
+    }
+    return out;
+  }
+  const displayImages = isGlobalSearch
+    ? collectMatchingImages(folders)
+    : (currentFolder ? currentFolder.images : []).filter(imageMatches);
   const breadcrumbs = currentFolderId ? getBreadcrumbs(folders, currentFolderId) : null;
 
   function getProductData() {
@@ -359,7 +404,7 @@ export default function FolderView({ currentFolderId, onNavigate, onPreview, ima
     // Check if images already exist (folder import path) or need to be added (file upload path)
     const existingIds = new Set();
     if (analyzedImages[0]?.imageId) {
-      // Update existing images' tags
+      // Update existing images' tags + description
       for (const img of analyzedImages) {
         if (img.imageId) {
           existingIds.add(img.imageId);
@@ -368,6 +413,7 @@ export default function FolderView({ currentFolderId, onNavigate, onPreview, ima
             skus: img.tags?.skus || [],
             categories: img.tags?.categories || [],
           });
+          if (img.description) updateImageDescription(img.imageId, img.description);
         }
       }
     }
@@ -572,6 +618,32 @@ export default function FolderView({ currentFolderId, onNavigate, onPreview, ima
     setBulkRole('');
   }
 
+  function handleBulkDelete() {
+    if (selectedImages.size === 0) return;
+    if (!confirmingBulkDelete) {
+      setConfirmingBulkDelete(true);
+      return;
+    }
+    const requested = selectedImages.size;
+    const matched = bulkRemoveImages(Array.from(selectedImages));
+    setBulkActionResult({ action: 'delete', matched, requested });
+    setTimeout(() => setBulkActionResult(null), 3500);
+    setSelectedImages(new Set());
+    setSelectMode(false);
+    setConfirmingBulkDelete(false);
+  }
+
+  function handleBulkMove(toFolderId) {
+    if (selectedImages.size === 0 || !toFolderId) return;
+    const requested = selectedImages.size;
+    const matched = bulkMoveImages(Array.from(selectedImages), toFolderId);
+    setBulkActionResult({ action: 'move', matched, requested });
+    setTimeout(() => setBulkActionResult(null), 3500);
+    setSelectedImages(new Set());
+    setSelectMode(false);
+    setShowMoveToPicker(false);
+  }
+
   function handleCancelSelect() {
     setSelectMode(false);
     setSelectedImages(new Set());
@@ -585,6 +657,23 @@ export default function FolderView({ currentFolderId, onNavigate, onPreview, ima
       onDrop={handleDrop}
       className={`min-h-full ${dragOver ? 'ring-2 ring-gray-400 ring-inset bg-gray-50/30 rounded-lg' : ''}`}
     >
+      {/* Bulk delete/move result toast */}
+      {bulkActionResult && (() => {
+        const { action, matched, requested } = bulkActionResult;
+        const message = action === 'delete'
+          ? t('bulkDeleted', matched, requested)
+          : t('bulkMoved', matched, requested);
+        return (
+          <div className="mb-4 bg-green-50 border border-green-200 text-green-900 rounded-lg p-3 flex items-center gap-2">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="flex-shrink-0">
+              <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
+              <polyline points="22 4 12 14.01 9 11.01" />
+            </svg>
+            <span className="text-sm">{message}</span>
+          </div>
+        );
+      })()}
+
       {/* Bulk-assign result toast */}
       {bulkAssignResult && (() => {
         const { matched, requested, role } = bulkAssignResult;
@@ -760,6 +849,24 @@ export default function FolderView({ currentFolderId, onNavigate, onPreview, ima
             {t('assignRole')}
           </button>
           <button
+            onClick={() => setShowMoveToPicker(true)}
+            disabled={selectedImages.size === 0}
+            className="px-3 py-1 text-sm border border-gray-300 text-gray-700 rounded-md hover:bg-gray-100 disabled:opacity-40 disabled:cursor-not-allowed"
+          >
+            {t('bulkMove')}
+          </button>
+          <button
+            onClick={handleBulkDelete}
+            disabled={selectedImages.size === 0}
+            className={`px-3 py-1 text-sm rounded-md border ${
+              confirmingBulkDelete
+                ? 'bg-red-600 text-white border-red-600 hover:bg-red-700'
+                : 'border-red-200 text-red-700 hover:bg-red-50'
+            } disabled:opacity-40 disabled:cursor-not-allowed`}
+          >
+            {confirmingBulkDelete ? t('bulkDeleteConfirm', selectedImages.size) : t('bulkDelete')}
+          </button>
+          <button
             onClick={() => setSelectedImages(new Set(displayImages.map((img) => img.id)))}
             className="px-3 py-1 text-sm border border-gray-300 text-gray-700 rounded-md hover:bg-gray-100"
           >
@@ -772,7 +879,7 @@ export default function FolderView({ currentFolderId, onNavigate, onPreview, ima
             {t('deselectAll')}
           </button>
           <button
-            onClick={handleCancelSelect}
+            onClick={() => { handleCancelSelect(); setConfirmingBulkDelete(false); }}
             className="px-3 py-1 text-sm text-gray-600 hover:text-gray-800 ml-auto"
           >
             {t('cancel')}
@@ -804,8 +911,20 @@ export default function FolderView({ currentFolderId, onNavigate, onPreview, ima
         </div>
       )}
 
-      {/* Empty state — root level (no folders) */}
-      {!currentFolderId && displayFolders.length === 0 && (
+      {/* Empty state — global search returned no hits */}
+      {isGlobalSearch && displayImages.length === 0 && (
+        <div className="flex flex-col items-center justify-center py-20 text-center">
+          <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" className="text-gray-300 mb-3">
+            <circle cx="11" cy="11" r="8" />
+            <line x1="21" y1="21" x2="16.65" y2="16.65" />
+          </svg>
+          <p className="text-sm text-gray-500">{t('noRowsMatch')}</p>
+          <p className="text-xs text-gray-400 mt-1 max-w-xs">{t('searchAcrossFolders')}</p>
+        </div>
+      )}
+
+      {/* Empty state — root level (no folders, no active search) */}
+      {!isGlobalSearch && !currentFolderId && displayFolders.length === 0 && (
         <div className="flex flex-col items-center justify-center py-20">
           <svg width="56" height="56" viewBox="0 0 24 24" fill="none" className="text-gray-300 mb-4">
             <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z" fill="currentColor" opacity="0.13" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" />
@@ -996,6 +1115,69 @@ export default function FolderView({ currentFolderId, onNavigate, onPreview, ima
           onClose={() => { setAiSkipMode(false); handleAiDialogClose(); }}
         />
       )}
+
+      {/* Move-to folder picker */}
+      {showMoveToPicker && (
+        <FolderPickerModal
+          folders={folders}
+          excludeIds={selectedImages}
+          currentFolderId={currentFolderId}
+          onPick={handleBulkMove}
+          onClose={() => setShowMoveToPicker(false)}
+          t={t}
+        />
+      )}
+    </div>
+  );
+}
+
+function FolderPickerModal({ folders, currentFolderId, onPick, onClose, t }) {
+  function FolderRow({ folder, depth }) {
+    const isCurrent = folder.id === currentFolderId;
+    return (
+      <>
+        <button
+          onClick={() => !isCurrent && onPick(folder.id)}
+          disabled={isCurrent}
+          className={`w-full text-left px-3 py-2 text-sm hover:bg-gray-100 disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2 ${
+            isCurrent ? '' : 'cursor-pointer'
+          }`}
+          style={{ paddingLeft: `${12 + depth * 16}px` }}
+        >
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" className="text-gray-400 flex-shrink-0">
+            <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z" />
+          </svg>
+          <span className="truncate">{folder.name}</span>
+          {isCurrent && <span className="text-[10px] text-gray-400 ml-auto">{t('selected', '✓')}</span>}
+        </button>
+        {folder.children?.map((c) => <FolderRow key={c.id} folder={c} depth={depth + 1} />)}
+      </>
+    );
+  }
+
+  return (
+    <div
+      className="fixed inset-0 z-[60] bg-black/50 flex items-center justify-center p-8"
+      onClick={onClose}
+    >
+      <div
+        className="bg-white rounded-xl shadow-2xl w-full max-w-md max-h-[70vh] flex flex-col overflow-hidden"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="px-5 py-3 border-b border-gray-100 flex items-center justify-between">
+          <h3 className="text-sm font-semibold text-gray-900">{t('moveToFolder')}</h3>
+          <button onClick={onClose} className="text-gray-400 hover:text-gray-600">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" /></svg>
+          </button>
+        </div>
+        <div className="flex-1 overflow-y-auto py-2">
+          {folders.length === 0 ? (
+            <p className="text-sm text-gray-400 italic text-center py-8">{t('noFoldersYet')}</p>
+          ) : (
+            folders.map((f) => <FolderRow key={f.id} folder={f} depth={0} />)
+          )}
+        </div>
+      </div>
     </div>
   );
 }
