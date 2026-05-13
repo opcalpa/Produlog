@@ -57,10 +57,13 @@ export async function onRequestPost({ request, env }) {
     // Viewport at A4 96dpi — keeps measured layout consistent with the on-screen preview.
     await page.setViewport({ width: 794, height: 1123, deviceScaleFactor: 2 });
 
-    // Seed Supabase session into localStorage before any script runs so AuthGuard
-    // sees a logged-in user. Without this, private catalogs render the login page.
+    // Seed Supabase session into localStorage so AuthGuard sees a logged-in user.
+    // Pattern: visit the origin first to attach to its localStorage, set the
+    // entry, then navigate to the bare catalog. evaluateOnNewDocument has been
+    // flaky for storage timing in past tests; this two-step is reliable.
     if (auth && typeof auth.storageKey === 'string' && typeof auth.value === 'string') {
-      await page.evaluateOnNewDocument(
+      await page.goto(`${origin}/favicon-32.png`, { waitUntil: 'domcontentloaded', timeout: 15000 }).catch(() => {});
+      await page.evaluate(
         (key, value) => {
           try { localStorage.setItem(key, value); } catch { /* ignore */ }
         },

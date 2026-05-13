@@ -88,7 +88,7 @@ function pageTypeOf(entry, specialPages) {
   return specialPages[entry.id]?.type || 'free';
 }
 
-export default function PageRail({ currentPageIndex, onScrollToPage, onEditPage, pageWidthPx, pageHeightPx, tocCategories }) {
+export default function PageRail({ currentPageIndex, onScrollToPage, onEditPage, pageWidthPx, pageHeightPx, tocCategories, embedded }) {
   const t = useT();
   const { pageOrder, specialPages, documentStyles } = useCatalogPageStore(useShallow((s) => ({
     pageOrder: s.pageOrder,
@@ -153,7 +153,7 @@ export default function PageRail({ currentPageIndex, onScrollToPage, onEditPage,
     setPageOrder?.(next);
   }
 
-  if (collapsed) {
+  if (collapsed && !embedded) {
     return (
       <button
         onClick={toggleCollapsed}
@@ -167,21 +167,32 @@ export default function PageRail({ currentPageIndex, onScrollToPage, onEditPage,
     );
   }
 
+  const wrapperClasses = embedded
+    ? "border-t border-gray-200 bg-gray-50/50 flex flex-col max-h-[40vh]"
+    : "shrink-0 w-[112px] border-r border-gray-200 bg-gray-50/50 flex flex-col h-full";
+
   return (
-    <div className="shrink-0 w-[112px] border-r border-gray-200 bg-gray-50/50 flex flex-col h-full">
-      <div className="px-2 py-2 border-b border-gray-100 flex items-center justify-between">
-        <span className="text-[10px] uppercase tracking-wider text-gray-400 font-semibold">{t('pages')}</span>
-        <button
-          onClick={toggleCollapsed}
-          className="text-gray-300 hover:text-gray-600 transition-colors"
-          title={t('collapse') || 'Collapse'}
-        >
-          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-            <polyline points="15 18 9 12 15 6" />
-          </svg>
-        </button>
-      </div>
-      <div className="flex-1 overflow-y-auto p-2 space-y-2">
+    <div className={wrapperClasses}>
+      {!embedded && (
+        <div className="px-2 py-2 border-b border-gray-100 flex items-center justify-between">
+          <span className="text-[10px] uppercase tracking-wider text-gray-400 font-semibold">{t('pages')}</span>
+          <button
+            onClick={toggleCollapsed}
+            className="text-gray-300 hover:text-gray-600 transition-colors"
+            title={t('collapse') || 'Collapse'}
+          >
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <polyline points="15 18 9 12 15 6" />
+            </svg>
+          </button>
+        </div>
+      )}
+      {embedded && (
+        <div className="px-3 py-2 border-b border-gray-100">
+          <span className="text-[10px] uppercase tracking-wider text-gray-400 font-semibold">{t('pages')}</span>
+        </div>
+      )}
+      <div className={embedded ? "flex-1 overflow-y-auto p-2 grid grid-cols-2 gap-2" : "flex-1 overflow-y-auto p-2 space-y-2"}>
         {visibleEntries.map((entry, idx) => {
           const type = pageTypeOf(entry, specialPages);
           const label = labelForEntry(entry, specialPages, t);
