@@ -29,18 +29,24 @@ async function compressOne(img) {
   try {
     if (!img || !img.complete || !img.naturalWidth) return;
     // Page-background images stretch to fill their container with object-fit:
-    // cover — running them through canvas would either distort aspect (if we
-    // resize to display dims) or be a no-op (if natural ≤ display). Leave
-    // them untouched so the PDF embeds the source as-is.
+    // cover — running them through canvas would be a no-op or destructive.
+    // Leave them so the PDF embeds the source as-is.
     if (img.dataset?.pageBg === 'true') return;
     const dispW = img.offsetWidth || img.naturalWidth;
     const dispH = img.offsetHeight || img.naturalHeight;
     if (dispW < 60 || dispH < 60) return;
-    // 4× display targets print-quality (~200dpi). Capped at the image's
-    // natural size — no upscaling.
-    const targetW = Math.min(img.naturalWidth, Math.round(dispW * 4));
-    const targetH = Math.min(img.naturalHeight, Math.round(dispH * 4));
-    if (img.naturalWidth <= targetW + 10) return; // already at or below target
+
+    // Uniform downscale to preserve source aspect ratio. Stretching the source
+    // into a display-aspect rectangle (the old behavior) silently corrupted
+    // every image where display-aspect ≠ source-aspect — object-fit then
+    // re-letterboxed the distorted JPEG differently than the original source.
+    const targetMaxDim = Math.max(dispW, dispH) * 4; // 4× display = print-grade
+    const naturalMaxDim = Math.max(img.naturalWidth, img.naturalHeight);
+    if (naturalMaxDim <= targetMaxDim + 10) return; // already at or below target
+    const scale = targetMaxDim / naturalMaxDim;
+    const targetW = Math.max(1, Math.round(img.naturalWidth * scale));
+    const targetH = Math.max(1, Math.round(img.naturalHeight * scale));
+
     // Re-fetch with crossOrigin so the canvas isn't tainted.
     const fresh = await new Promise((resolve, reject) => {
       const im = new Image();

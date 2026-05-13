@@ -229,4 +229,16 @@ table[data-style-target]::before,
   .preview-canvas {
     background: none !important;
   }
+  /* Editor scaffolding never reaches the printed PDF — "Double-click to edit"
+     placeholders on empty text/page elements stay hidden. */
+  .produlog-empty-placeholder,
+  .produlog-empty-page-hint {
+    visibility: hidden !important;
+  }
+}
+
+/* Same suppression for the headless PDF renderer (bare mode). */
+[data-bare="1"] .produlog-empty-placeholder,
+[data-bare="1"] .produlog-empty-page-hint {
+  display: none !important;
 }

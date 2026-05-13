@@ -156,7 +156,7 @@ export default function CanvasElement({ element, selected, onSelect, onUpdate, o
             wordBreak: 'break-word',
           }}
         >
-          {element.content || (editing ? '' : 'Double-click to edit')}
+          {element.content || (editing ? '' : <span className="produlog-empty-placeholder">Double-click to edit</span>)}
         </div>
       )}
 

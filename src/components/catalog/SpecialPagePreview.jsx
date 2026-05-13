@@ -63,7 +63,7 @@ export default function SpecialPagePreview({ page, tocCategories, documentStyles
         </div>
       ))}
       {page.elements.length === 0 && !bareMode && (
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100%', color: '#94a3b8' }}>
+        <div className="produlog-empty-page-hint" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100%', color: '#94a3b8' }}>
           {page.type === 'front' ? t('frontPageEditHint') : t('emptyPageEditHint')}
         </div>
       )}
