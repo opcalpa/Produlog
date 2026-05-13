@@ -274,6 +274,10 @@ export default function FolderView({ currentFolderId, onNavigate, onPreview, ima
   const [aiSkipMode, setAiSkipMode] = useState(false);
 
   const currentFolder = currentFolderId ? findFolder(folders, currentFolderId) : null;
+  // At root with an active search/role filter, walk the entire tree and surface
+  // matching images flat (with folder path). Otherwise show only the current
+  // folder's immediate images.
+  const isGlobalSearch = !currentFolderId && (imageFilter?.search || imageFilter?.role);
   // Hide folder cards while a global root-level search is active so the user
   // can scan the flat result list without parallel folder browsing.
   const displayFolders = isGlobalSearch
@@ -303,10 +307,6 @@ export default function FolderView({ currentFolderId, onNavigate, onPreview, ima
     return true;
   }
 
-  // At root with an active search/role filter, walk the entire tree and surface
-  // matching images flat (with folder path). Otherwise show only the current
-  // folder's immediate images.
-  const isGlobalSearch = !currentFolderId && (imageFilter?.search || imageFilter?.role);
   function collectMatchingImages(list, parentPath = '') {
     const out = [];
     for (const f of list) {
