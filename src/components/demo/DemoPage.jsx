@@ -190,12 +190,14 @@ export default function DemoPage() {
     );
   }
 
+  const bare = typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('bare') === '1';
+
   return (
     <DemoProvider>
-      <div className="h-screen bg-gray-50 flex flex-col overflow-hidden">
-        <DemoBanner />
-        <Navigation />
-        <main className="flex-1 min-h-0 pb-14 md:pb-0">
+      <div className={bare ? "min-h-screen bg-white flex flex-col" : "h-screen bg-gray-50 flex flex-col overflow-hidden"}>
+        {!bare && <DemoBanner />}
+        {!bare && <Navigation />}
+        <main className={bare ? "flex-1" : "flex-1 min-h-0 pb-14 md:pb-0"}>
           <Routes>
             <Route path="/" element={<TablePage />} />
             <Route path="/catalog" element={<CatalogPage />} />

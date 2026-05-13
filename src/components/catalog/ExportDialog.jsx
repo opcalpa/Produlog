@@ -1,9 +1,15 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
+import { useLocation } from 'react-router-dom';
 import SharePanel from './SharePanel';
+import useProfileStore from '../../store/useProfileStore';
 import { useT } from '../../i18n/useI18n';
 
 export default function ExportDialog({ onPrint, onClose }) {
   const t = useT();
+  const location = useLocation();
+  const brandName = useProfileStore((s) => s.brandName || s.companyName || '');
+  const [status, setStatus] = useState('idle'); // idle | working | error
+  const [errorMsg, setErrorMsg] = useState('');
 
   useEffect(() => {
     function onKey(e) {
@@ -12,6 +18,40 @@ export default function ExportDialog({ onPrint, onClose }) {
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
   }, [onClose]);
+
+  async function handleDownloadPdf() {
+    setStatus('working');
+    setErrorMsg('');
+    try {
+      const path = location.pathname || '/catalog';
+      const filename = buildFilename(brandName);
+      const res = await fetch('/api/render-pdf', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ path, filename, format: 'A4' }),
+      });
+      if (!res.ok) {
+        const detail = await res.text().catch(() => '');
+        throw new Error(`${res.status} ${detail || res.statusText}`);
+      }
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      setStatus('idle');
+      onClose();
+    } catch (err) {
+      setStatus('error');
+      setErrorMsg(String(err?.message || err));
+    }
+  }
+
+  const working = status === 'working';
 
   return (
     <div
@@ -30,25 +70,57 @@ export default function ExportDialog({ onPrint, onClose }) {
         </div>
 
         <div className="p-6 space-y-4">
-          <button
-            onClick={() => { onPrint?.(); onClose(); }}
-            className="w-full bg-gray-900 text-white text-[13px] px-4 py-3 rounded-xl hover:bg-gray-800 flex items-center justify-center gap-2 font-medium tracking-wide transition-colors"
-          >
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <polyline points="6 9 6 2 18 2 18 9" />
-              <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" />
-              <rect x="6" y="14" width="12" height="8" />
-            </svg>
-            {t('printOrSavePdf') || 'Print / Save as PDF'}
-          </button>
+          <div>
+            <button
+              onClick={handleDownloadPdf}
+              disabled={working}
+              className="w-full bg-gray-900 text-white text-[13px] px-4 py-3 rounded-xl hover:bg-gray-800 disabled:bg-gray-500 disabled:cursor-wait flex items-center justify-center gap-2 font-medium tracking-wide transition-colors"
+            >
+              {working ? (
+                <>
+                  <span className="inline-block w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                  {t('downloadingPdf') || 'Preparing PDF…'}
+                </>
+              ) : (
+                <>
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                    <polyline points="7 10 12 15 17 10" />
+                    <line x1="12" y1="15" x2="12" y2="3" />
+                  </svg>
+                  {t('downloadPdf') || 'Download PDF'}
+                </>
+              )}
+            </button>
+            <p className="text-[11px] text-gray-400 mt-2">{t('downloadPdfHint') || 'Crisp vector text + images, hosted render — best for sending to buyers.'}</p>
+            {status === 'error' && (
+              <p className="text-[12px] text-red-600 mt-2">
+                {t('downloadPdfFailed') || 'PDF download failed.'} {errorMsg && <span className="text-red-400">— {errorMsg}</span>}
+              </p>
+            )}
+          </div>
 
-          <div className="text-xs text-gray-500">
-            <p className="font-medium mb-1">{t('exportTipsTitle') || 'Tips for best results:'}</p>
-            <ul className="space-y-1 text-gray-400">
-              <li>• {t('exportTipMargins') || 'Set margins to "None" in print dialog'}</li>
-              <li>• {t('exportTipBgGraphics') || 'Enable "Background graphics"'}</li>
-              <li>• {t('exportTipSaveAsPdf') || 'Choose "Save as PDF" as destination'}</li>
-            </ul>
+          <div className="border-t border-gray-100 pt-4">
+            <p className="text-[11px] uppercase tracking-wider text-gray-400 mb-2">{t('printFallbackLabel') || 'Fallback'}</p>
+            <button
+              onClick={() => { onPrint?.(); onClose(); }}
+              className="w-full bg-white text-gray-700 border border-gray-300 text-[13px] px-4 py-2.5 rounded-xl hover:bg-gray-50 flex items-center justify-center gap-2 font-medium tracking-wide transition-colors"
+            >
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <polyline points="6 9 6 2 18 2 18 9" />
+                <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" />
+                <rect x="6" y="14" width="12" height="8" />
+              </svg>
+              {t('printOrSavePdf') || 'Print / Save as PDF'}
+            </button>
+            <div className="text-xs text-gray-500 mt-3">
+              <p className="font-medium mb-1">{t('exportTipsTitle') || 'Tips for best results:'}</p>
+              <ul className="space-y-1 text-gray-400">
+                <li>• {t('exportTipMargins') || 'Set margins to "None" in print dialog'}</li>
+                <li>• {t('exportTipBgGraphics') || 'Enable "Background graphics"'}</li>
+                <li>• {t('exportTipSaveAsPdf') || 'Choose "Save as PDF" as destination'}</li>
+              </ul>
+            </div>
           </div>
 
           <div className="border-t border-gray-100 pt-4">
@@ -58,4 +130,10 @@ export default function ExportDialog({ onPrint, onClose }) {
       </div>
     </div>
   );
+}
+
+function buildFilename(brandName) {
+  const date = new Date().toISOString().slice(0, 10);
+  const brand = (brandName || 'catalog').toString().trim().toLowerCase().replace(/[^a-z0-9-]+/g, '-').replace(/^-+|-+$/g, '') || 'catalog';
+  return `${brand}-${date}.pdf`;
 }

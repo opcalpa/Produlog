@@ -1,0 +1,16 @@
+# Cloudflare Pages config for Produlog.
+#
+# Browser Rendering binding lets functions/api/render-pdf.js launch Puppeteer.
+# This requires Browser Rendering to be enabled on the CF account (paid feature).
+#
+# To deploy: this file is read by `wrangler pages deploy`. The Pages project
+# itself is configured in the Cloudflare dashboard; the binding can also be
+# added there under: Settings → Functions → Bindings → Browser Rendering.
+
+name = "produlog"
+compatibility_date = "2025-04-01"
+compatibility_flags = ["nodejs_compat"]
+pages_build_output_dir = "dist"
+
+[browser]
+binding = "BROWSER"

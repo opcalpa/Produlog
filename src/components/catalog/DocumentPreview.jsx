@@ -54,6 +54,7 @@ export default function DocumentPreview({
   onClosePresentation,
   spacingMode,
   onDocumentStyleChange,
+  bareMode,
 }) {
   const t = useT();
   const brandLogo = useProfileStore((s) => s.brandLogo);
@@ -206,6 +207,44 @@ export default function DocumentPreview({
     onPageInfo?.((prev) => ({ ...prev, total: allPages.length }));
   }, [allPages.length, onPageInfo]);
 
+  // Print readiness signal — only emitted in bare mode for CF Browser Rendering.
+  // Goes true once: pagination done (!measuring), pages mounted, all <img> loaded.
+  useEffect(() => {
+    if (!bareMode) return;
+    if (measuring) {
+      try { delete window.__produlog_ready; } catch { /* ignore */ }
+      return;
+    }
+    let cancelled = false;
+    const start = Date.now();
+    function check() {
+      if (cancelled) return;
+      const area = document.getElementById('print-area');
+      if (!area) return requestAnimationFrame(check);
+      const pageEls = area.querySelectorAll('[data-page]');
+      if (pageEls.length === 0) return requestAnimationFrame(check);
+      const imgs = area.querySelectorAll('img');
+      const allLoaded = Array.from(imgs).every((img) => img.complete && img.naturalWidth > 0);
+      const fontsReady = !document.fonts || document.fonts.status === 'loaded';
+      if (allLoaded && fontsReady) {
+        // One extra frame so any post-load layout settles.
+        requestAnimationFrame(() => {
+          if (cancelled) return;
+          window.__produlog_ready = true;
+        });
+        return;
+      }
+      // Hard ceiling so a broken image never hangs forever.
+      if (Date.now() - start > 15000) {
+        window.__produlog_ready = true;
+        return;
+      }
+      setTimeout(check, 100);
+    }
+    check();
+    return () => { cancelled = true; };
+  }, [bareMode, measuring, allPages.length]);
+
   // Convert auto-generated brand/season content into editable free-form elements
   const convertAutoToElements = useCallback((pageId, pageType) => {
     const store = useCatalogPageStore.getState();
@@ -307,7 +346,7 @@ export default function DocumentPreview({
     return () => el.removeEventListener('scroll', handleScroll);
   }, [containerRef, handleScroll]);
 
-  const totalHeight = allPages.length * heightPx + (allPages.length - 1) * PAGE_GAP;
+  const totalHeight = allPages.length * heightPx + (bareMode ? 0 : (allPages.length - 1) * PAGE_GAP);
 
   function handleEditingPageClick(e) {
     // Only deselect if clicking the page background, not an element
@@ -353,7 +392,9 @@ export default function DocumentPreview({
   return (
     <div
       ref={containerRef}
-      className="flex-1 preview-canvas p-8 overflow-auto flex flex-col items-center min-h-0"
+      className={bareMode
+        ? "flex-1 bg-white flex flex-col items-stretch min-h-0"
+        : "flex-1 preview-canvas p-8 overflow-auto flex flex-col items-center min-h-0"}
       onClick={onTextStyleClick}
     >
       {!isCards && !isGrid && !isEditorial && measuring && (
@@ -376,7 +417,7 @@ export default function DocumentPreview({
         </div>
       )}
 
-      <style>{`@page { size: ${size.width}mm ${size.height}mm; margin: 0; }`}</style>
+      <style>{`@page { size: ${size.width}mm ${size.height}mm; margin: 0; }${bareMode ? ` html,body{background:#fff;margin:0;padding:0;} #print-area{gap:0 !important;} [data-page]{box-shadow:none !important;} [data-page]:not(:last-child){break-after:page;page-break-after:always;}` : ''}`}</style>
 
       <div style={{ width: `${widthPx * zoom}px`, minHeight: `${totalHeight * zoom}px` }}>
         <div

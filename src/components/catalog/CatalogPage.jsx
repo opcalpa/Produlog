@@ -27,6 +27,7 @@ const MM_TO_PX = 3.78;
 export default function CatalogPage() {
   const t = useT();
   const navigate = useNavigate();
+  const bare = typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('bare') === '1';
   const { headers, rows, categoryImages, categoryDescriptions } = useTableStore();
   const documentStyles = useCatalogPageStore((s) => s.documentStyles);
   const setDocumentStyle = useCatalogPageStore((s) => s.setDocumentStyle);
@@ -358,6 +359,27 @@ export default function CatalogPage() {
             {t('goToTables')}
           </button>
         </div>
+      </div>
+    );
+  }
+
+  if (bare) {
+    return (
+      <div className="flex flex-1 bg-white">
+        <DocumentPreview
+          headers={headers}
+          rows={displayRows}
+          selectedColumns={selectedColumns}
+          size={size}
+          zoom={1}
+          containerRef={previewContainerRef}
+          onPageInfo={setPageInfo}
+          tocCategories={tocCategories}
+          documentStyles={documentStyles}
+          imageLookup={imageLookup}
+          skuColumnIndex={skuColumnIndex}
+          bareMode
+        />
       </div>
     );
   }
