@@ -520,8 +520,25 @@ export default function DocumentPreview({
                   position: 'relative',
                 }}
               >
-                {/* Background image */}
-                {entry.type === 'special' && entry.page.backgroundImage && (
+                {/* Background image — bare mode uses CSS background-image so
+                    Chrome's PDF pipeline renders cover-fit reliably. <img> with
+                    object-fit:cover sometimes letterboxes in PDF even when it
+                    renders full-bleed on screen. */}
+                {entry.type === 'special' && entry.page.backgroundImage && bareMode && (
+                  <div
+                    style={{
+                      position: 'absolute',
+                      top: 0, left: 0, width: '100%', height: '100%',
+                      backgroundImage: `url(${entry.page.backgroundImage})`,
+                      backgroundSize: 'cover',
+                      backgroundPosition: `${entry.page.bgPositionX ?? 50}% ${entry.page.bgPositionY ?? 50}%`,
+                      backgroundRepeat: 'no-repeat',
+                      opacity: entry.page.bgOpacity ?? 1,
+                      zIndex: 0,
+                    }}
+                  />
+                )}
+                {entry.type === 'special' && entry.page.backgroundImage && !bareMode && (
                   <img
                     src={entry.page.backgroundImage}
                     alt=""
