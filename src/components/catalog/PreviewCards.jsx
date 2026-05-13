@@ -2,6 +2,7 @@ import { forwardRef, useState } from 'react';
 import CategoryHeader from './CategoryHeader';
 import { nameStyle, priceStyle, descStyle } from './roleTypography';
 import { formatCellValue } from '../../utils/formatCell';
+import { pickTextColor, luminance } from '../../utils/contrast';
 
 const NAME_PATTERNS = /^(name|namn|product|produkt|title|titel|item)$/i;
 
@@ -46,7 +47,7 @@ function HeroImage({ src, aspectRatio, focalX, focalY, bgColor, productName, cat
         width: 40, height: 40, borderRadius: '50%',
         backgroundColor: accentColor,
         display: 'flex', alignItems: 'center', justifyContent: 'center',
-        fontSize: 16, fontWeight: 500, color: '#ffffff',
+        fontSize: 16, fontWeight: 500, color: pickTextColor(accentColor),
         fontFamily: font,
       }}>
         {(productName || '?').charAt(0).toUpperCase()}
@@ -78,6 +79,9 @@ const PreviewCards = forwardRef(function PreviewCards(
   const nameTransform = ds.productNameTransform || 'none';
   const nameSpacing = ds.productNameSpacing ? `${ds.productNameSpacing / 100}em` : undefined;
   const aspectRatio = RATIO_MAP[ds.productImageRatio] || RATIO_MAP['3:4'];
+  const isDarkPage = luminance(ds.catalogBgColor || '#ffffff') < 0.35;
+  const placeholderBg = ds.productImageBg || (isDarkPage ? '#2a2a2a' : '#f3f4f6');
+  const placeholderAccent = ds.borderColor || (isDarkPage ? '#4b5563' : '#e5e7eb');
 
   // Find first image column for hero, name column, description column, and remaining text fields
   // Hard rule: only ONE hero image per card. First selected image column wins,
@@ -173,10 +177,10 @@ const PreviewCards = forwardRef(function PreviewCards(
               aspectRatio={aspectRatio}
               focalX={ds.productImageFocalX ?? 50}
               focalY={ds.productImageFocalY ?? 50}
-              bgColor={ds.productImageBg || '#f3f4f6'}
+              bgColor={placeholderBg}
               productName={productName}
               categoryName={categoryName}
-              accentColor={ds.borderColor || '#e5e7eb'}
+              accentColor={placeholderAccent}
               font={ds.headerFontFamily || ds.fontFamily || 'Arial'}
             />
 

@@ -1,5 +1,6 @@
 import { forwardRef, useState } from 'react';
 import { formatCellValue } from '../../utils/formatCell';
+import { pickTextColor, luminance } from '../../utils/contrast';
 
 const NAME_PATTERNS = /^(name|namn|product|produkt|title|titel|item)$/i;
 
@@ -27,6 +28,7 @@ function FallbackThumbnail({ src, size, bgColor, productName, categoryName, acce
   const initialSize = Math.max(16, Math.round(size * 0.5));
   const labelFontSize = Math.max(6, Math.round(size * 0.14));
   const showLabel = size >= 48 && !!categoryName;
+  const letterColor = pickTextColor(accentColor);
 
   return (
     <div
@@ -55,7 +57,7 @@ function FallbackThumbnail({ src, size, bgColor, productName, categoryName, acce
           justifyContent: 'center',
           fontSize: Math.round(initialSize * 0.45),
           fontWeight: 500,
-          color: '#ffffff',
+          color: letterColor,
           fontFamily: font,
           lineHeight: 1,
         }}
@@ -107,8 +109,12 @@ const PreviewTable = forwardRef(function PreviewTable(
     (h) => h && (h.type === 'category' || /category|kategori/i.test(h.name || ''))
   );
   const placeholderFont = ds.headerFontFamily || ds.fontFamily || 'Arial';
-  const placeholderAccent = ds.borderColor || '#cbd5e1';
-  const placeholderBg = ds.productImageBg || '#f3f4f6';
+  // Adapt placeholder colors to page background so the letter-circle reads
+  // on dark templates (Luxury Noir) the same as on light ones.
+  const pageBgLum = luminance(ds.catalogBgColor || '#ffffff');
+  const isDarkPage = pageBgLum < 0.35;
+  const placeholderAccent = ds.borderColor || (isDarkPage ? '#4b5563' : '#cbd5e1');
+  const placeholderBg = ds.productImageBg || (isDarkPage ? '#2a2a2a' : '#f3f4f6');
 
   // Build unified column list with image column at the correct position
   const columns = [];

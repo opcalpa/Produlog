@@ -2,6 +2,7 @@ import { forwardRef, useState } from 'react';
 import CategoryHeader from './CategoryHeader';
 import { nameStyle, priceStyle, descStyle } from './roleTypography';
 import { formatCellValue } from '../../utils/formatCell';
+import { pickTextColor, luminance } from '../../utils/contrast';
 
 function HeroImage({ src, aspectRatio, focalX, focalY, bgColor, productName, categoryName, accentColor, font }) {
   const [failed, setFailed] = useState(false);
@@ -18,7 +19,7 @@ function HeroImage({ src, aspectRatio, focalX, focalY, bgColor, productName, cat
   return (
     <div data-style-target="image" data-style-label="Image size & ratio"
       style={{ width: '100%', aspectRatio, backgroundColor: bgColor, display: 'flex', alignItems: 'center', justifyContent: 'center', flexDirection: 'column', gap: '6px' }}>
-      <span style={{ width: 36, height: 36, borderRadius: '50%', backgroundColor: accentColor, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 14, fontWeight: 500, color: '#fff', fontFamily: font }}>
+      <span style={{ width: 36, height: 36, borderRadius: '50%', backgroundColor: accentColor, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 14, fontWeight: 500, color: pickTextColor(accentColor), fontFamily: font }}>
         {(productName || '?').charAt(0).toUpperCase()}
       </span>
       {categoryName && <span style={{ fontSize: 8, color: '#9ca3af', letterSpacing: '0.05em', textTransform: 'uppercase' }}>{categoryName}</span>}
@@ -47,6 +48,9 @@ const PreviewGrid = forwardRef(function PreviewGrid(
   const nameTransform = ds.productNameTransform || 'none';
   const nameSpacing = ds.productNameSpacing ? `${ds.productNameSpacing / 100}em` : undefined;
   const aspectRatio = RATIO_MAP[ds.productImageRatio] || RATIO_MAP['3:4'];
+  const isDarkPage = luminance(ds.catalogBgColor || '#ffffff') < 0.35;
+  const placeholderBg = ds.productImageBg || (isDarkPage ? '#2a2a2a' : '#f5f5f4');
+  const placeholderAccent = ds.borderColor || (isDarkPage ? '#4b5563' : '#e5e7eb');
 
   let nameColIndex = null;
   let priceColIndex = null;
@@ -140,10 +144,10 @@ const PreviewGrid = forwardRef(function PreviewGrid(
               aspectRatio={aspectRatio}
               focalX={ds.productImageFocalX ?? 50}
               focalY={ds.productImageFocalY ?? 50}
-              bgColor={ds.productImageBg || '#f5f5f4'}
+              bgColor={placeholderBg}
               productName={pName}
               categoryName={categoryName}
-              accentColor={ds.borderColor || '#e5e7eb'}
+              accentColor={placeholderAccent}
               font={ds.headerFontFamily || ds.fontFamily || 'Arial'}
             />
 

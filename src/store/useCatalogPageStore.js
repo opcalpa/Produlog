@@ -59,7 +59,7 @@ const defaultDocumentStyles = {
   headerLayout: 'center', // center, left, right, space-between
   footerLayout: 'center',
   // Page numbers
-  showPageNumbers: false,
+  showPageNumbers: true,
   pageNumberPosition: 'bottom-center', // bottom-left, bottom-center, bottom-right
   pageNumberFormat: 'number', // number, dash, of-total
   // Master elements (repeat on every data page)

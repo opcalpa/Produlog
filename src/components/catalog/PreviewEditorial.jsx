@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { nameStyle, priceStyle, descStyle } from './roleTypography';
 import { formatCellValue } from '../../utils/formatCell';
+import { pickTextColor, luminance } from '../../utils/contrast';
 
 function HeroImage({ src, focalX, focalY, bgColor, productName, categoryName, accentColor, font }) {
   const [failed, setFailed] = useState(false);
@@ -48,7 +49,7 @@ function HeroImage({ src, focalX, focalY, bgColor, productName, categoryName, ac
           justifyContent: 'center',
           fontSize: 28,
           fontWeight: 500,
-          color: '#ffffff',
+          color: pickTextColor(accentColor),
           fontFamily: font,
           lineHeight: 1,
         }}
@@ -156,6 +157,10 @@ export default function PreviewEditorial({
   const price = priceColIndex !== null ? formatCellValue(row.cells[priceColIndex] ?? '', priceHeader) : '';
   const description = descColIndex !== null ? (row.cells[descColIndex] ?? '') : '';
 
+  const isDarkPage = luminance(ds.catalogBgColor || '#ffffff') < 0.35;
+  const placeholderBg = ds.productImageBg || (isDarkPage ? '#2a2a2a' : '#f3f4f6');
+  const placeholderAccent = ds.borderColor || (isDarkPage ? '#4b5563' : '#cbd5e1');
+
   return (
     <div
       style={{
@@ -193,7 +198,7 @@ export default function PreviewEditorial({
         style={{
           flex: '0 0 65%',
           width: '100%',
-          backgroundColor: ds.productImageBg || '#f3f4f6',
+          backgroundColor: placeholderBg,
           overflow: 'hidden',
           position: 'relative',
         }}
@@ -202,10 +207,10 @@ export default function PreviewEditorial({
           src={heroSrc}
           focalX={ds.productImageFocalX ?? 50}
           focalY={ds.productImageFocalY ?? 50}
-          bgColor={ds.productImageBg || '#f3f4f6'}
+          bgColor={placeholderBg}
           productName={productName}
           categoryName={categoryNameForImage}
-          accentColor={ds.borderColor || '#cbd5e1'}
+          accentColor={placeholderAccent}
           font={ds.headerFontFamily || ds.fontFamily || 'Arial'}
         />
       </div>
