@@ -22,6 +22,48 @@ import useProfileStore from '../../store/useProfileStore';
 const MM_TO_PX = 3.78;
 const PAGE_GAP = 32;
 
+// Downscale + JPEG-recompress an <img> in place so headless Chrome embeds
+// reasonably-sized raster data in the PDF instead of the source's natural
+// resolution. Best-effort; skips tiny imgs and CORS-tainted canvases.
+async function compressOne(img) {
+  try {
+    if (!img || !img.complete || !img.naturalWidth) return;
+    const dispW = img.offsetWidth || img.naturalWidth;
+    const dispH = img.offsetHeight || img.naturalHeight;
+    if (dispW < 60 || dispH < 60) return;
+    // 4× display targets print-quality (~200dpi). Capped at the image's
+    // natural size — no upscaling.
+    const targetW = Math.min(img.naturalWidth, Math.round(dispW * 4));
+    const targetH = Math.min(img.naturalHeight, Math.round(dispH * 4));
+    if (img.naturalWidth <= targetW + 10) return; // already at or below target
+    // Re-fetch with crossOrigin so the canvas isn't tainted.
+    const fresh = await new Promise((resolve, reject) => {
+      const im = new Image();
+      im.crossOrigin = 'anonymous';
+      im.onload = () => resolve(im);
+      im.onerror = reject;
+      im.src = img.src;
+    }).catch(() => null);
+    if (!fresh) return;
+    const canvas = document.createElement('canvas');
+    canvas.width = targetW;
+    canvas.height = targetH;
+    const ctx = canvas.getContext('2d');
+    ctx.drawImage(fresh, 0, 0, targetW, targetH);
+    let dataUrl;
+    try { dataUrl = canvas.toDataURL('image/jpeg', 0.85); } catch { return; }
+    // Always swap — the original src is a URL/data-URL that headless Chrome
+    // will embed at the source's natural resolution. The compressed data: URL
+    // embeds at targetW×targetH instead.
+    await new Promise((resolve) => {
+      const probe = new Image();
+      probe.onload = () => { img.src = dataUrl; resolve(); };
+      probe.onerror = () => resolve();
+      probe.src = dataUrl;
+    });
+  } catch { /* ignore — best-effort */ }
+}
+
 export default function DocumentPreview({
   headers,
   rows,
@@ -208,8 +250,8 @@ export default function DocumentPreview({
   }, [allPages.length, onPageInfo]);
 
   // Print readiness signal — only emitted in bare mode for CF Browser Rendering.
-  // Goes true once: data hydrated (__produlog_data_synced from App/DemoPage),
-  // pagination done (!measuring), pages mounted, all <img> loaded.
+  // Phases: data-synced → pagination settled → images loaded → images compressed
+  // → fonts ready → __produlog_ready = true.
   useEffect(() => {
     if (!bareMode) return;
     if (measuring) {
@@ -218,39 +260,54 @@ export default function DocumentPreview({
     }
     let cancelled = false;
     const start = Date.now();
+    let compressionStarted = false;
+
+    async function compressArea() {
+      const area = document.getElementById('print-area');
+      if (!area) return;
+      const imgs = Array.from(area.querySelectorAll('img'));
+      await Promise.all(imgs.map(compressOne));
+    }
+
     function check() {
       if (cancelled) return;
-      // Wait for App/DemoPage to finish cloud-sync hydration first — otherwise
-      // we snapshot an empty catalog before the user's data has loaded.
+      // Phase 1: wait for App/DemoPage cloud-sync hydration.
       if (!window.__produlog_data_synced) {
-        if (Date.now() - start > 25000) {
-          // Data sync truly hung — give up so the worker doesn't dangle forever.
-          window.__produlog_ready = true;
-          return;
-        }
+        if (Date.now() - start > 25000) { window.__produlog_ready = true; return; }
         return setTimeout(check, 100);
       }
       const area = document.getElementById('print-area');
       if (!area) return requestAnimationFrame(check);
+      // Phase 2: wait for paginated pages to mount.
       const pageEls = area.querySelectorAll('[data-page]');
       if (pageEls.length === 0) return requestAnimationFrame(check);
+      // Phase 3: wait for original images to decode (compression needs naturalWidth).
       const imgs = area.querySelectorAll('img');
       const allLoaded = Array.from(imgs).every((img) => img.complete && img.naturalWidth > 0);
-      const fontsReady = !document.fonts || document.fonts.status === 'loaded';
-      if (allLoaded && fontsReady) {
-        // One extra frame so any post-load layout settles.
-        requestAnimationFrame(() => {
+      if (!allLoaded) {
+        if (Date.now() - start > 25000) { window.__produlog_ready = true; return; }
+        return setTimeout(check, 100);
+      }
+      // Phase 4: downscale + recompress images to keep PDF size sane. Runs once.
+      if (!compressionStarted) {
+        compressionStarted = true;
+        compressArea().then(() => {
           if (cancelled) return;
-          window.__produlog_ready = true;
+          // Give the swapped data: URLs one frame to land in the layer tree.
+          requestAnimationFrame(() => requestAnimationFrame(() => {
+            if (cancelled) return;
+            const fontsReady = !document.fonts || document.fonts.status === 'loaded';
+            if (fontsReady) {
+              window.__produlog_ready = true;
+            } else {
+              document.fonts.ready.then(() => { if (!cancelled) window.__produlog_ready = true; });
+            }
+          }));
+        }).catch(() => {
+          // Compression best-effort — never block PDF render on it.
+          if (!cancelled) window.__produlog_ready = true;
         });
-        return;
       }
-      // Hard ceiling so a broken image never hangs forever.
-      if (Date.now() - start > 25000) {
-        window.__produlog_ready = true;
-        return;
-      }
-      setTimeout(check, 100);
     }
     check();
     return () => { cancelled = true; };
