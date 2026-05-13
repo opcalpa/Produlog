@@ -8,6 +8,7 @@
 //   { path: "/demo/catalog",            // relative path on this same origin; ?bare=1 is added automatically
 //     landscape?: boolean,
 //     format?: "A4" | "Letter",         // default A4; preferCSSPageSize honors the in-page @page rule
+//     auth?: { storageKey, value },     // Supabase session lifted from client localStorage; seeded into the headless browser before navigation so AuthGuard passes
 //     cookies?: [{ name, value, domain, path }] }
 //
 // Response: application/pdf, Content-Disposition: attachment; filename="catalog.pdf"
@@ -26,7 +27,7 @@ export async function onRequestPost({ request, env }) {
     return json({ error: 'Body must be JSON.' }, 400);
   }
 
-  const { path = '/demo/catalog', landscape = false, format = 'A4', cookies = [], filename = 'catalog.pdf' } = body || {};
+  const { path = '/demo/catalog', landscape = false, format = 'A4', cookies = [], filename = 'catalog.pdf', auth } = body || {};
   if (typeof path !== 'string' || !path.startsWith('/')) {
     return json({ error: 'path must start with "/"' }, 400);
   }
@@ -55,6 +56,18 @@ export async function onRequestPost({ request, env }) {
 
     // Viewport at A4 96dpi — keeps measured layout consistent with the on-screen preview.
     await page.setViewport({ width: 794, height: 1123, deviceScaleFactor: 2 });
+
+    // Seed Supabase session into localStorage before any script runs so AuthGuard
+    // sees a logged-in user. Without this, private catalogs render the login page.
+    if (auth && typeof auth.storageKey === 'string' && typeof auth.value === 'string') {
+      await page.evaluateOnNewDocument(
+        (key, value) => {
+          try { localStorage.setItem(key, value); } catch { /* ignore */ }
+        },
+        auth.storageKey,
+        auth.value,
+      );
+    }
 
     await page.goto(target.toString(), { waitUntil: 'networkidle0', timeout: 45000 });
 

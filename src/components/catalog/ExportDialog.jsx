@@ -25,10 +25,11 @@ export default function ExportDialog({ onPrint, onClose }) {
     try {
       const path = location.pathname || '/catalog';
       const filename = buildFilename(brandName);
+      const auth = readSupabaseSession();
       const res = await fetch('/api/render-pdf', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ path, filename, format: 'A4' }),
+        body: JSON.stringify({ path, filename, format: 'A4', auth }),
       });
       if (!res.ok) {
         const detail = await res.text().catch(() => '');
@@ -136,4 +137,21 @@ function buildFilename(brandName) {
   const date = new Date().toISOString().slice(0, 10);
   const brand = (brandName || 'catalog').toString().trim().toLowerCase().replace(/[^a-z0-9-]+/g, '-').replace(/^-+|-+$/g, '') || 'catalog';
   return `${brand}-${date}.pdf`;
+}
+
+// Lift the user's current Supabase session out of localStorage so the worker
+// can re-seed it into the headless browser. The worker uses storageKey verbatim
+// — Supabase JS will pick the entry up at boot and AuthGuard passes.
+function readSupabaseSession() {
+  try {
+    const url = import.meta.env.VITE_SUPABASE_URL || '';
+    const ref = new URL(url).hostname.split('.')[0];
+    if (!ref) return null;
+    const storageKey = `sb-${ref}-auth-token`;
+    const raw = localStorage.getItem(storageKey);
+    if (!raw) return null;
+    return { storageKey, value: raw };
+  } catch {
+    return null;
+  }
 }
