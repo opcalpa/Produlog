@@ -126,28 +126,34 @@ const PreviewTable = forwardRef(function PreviewTable(
   }
   const colCount = columns.length;
 
+  // Contrast-aware fallbacks so dark-themed pages don't end up with the default
+  // slate-grey text invisible against a near-black background.
+  const pageBg = ds.catalogBgColor || '#ffffff';
+  const cellBg = ds.cellBg || pageBg;
+  const headerBg = ds.headerBg || '#f3f4f6';
+  const groupBg = ds.groupHeaderBg || pageBg;
   const tableStyle = {
     fontFamily: ds.fontFamily,
     fontSize: ds.fontSize ? `${ds.fontSize}px` : undefined,
     borderColor: ds.borderColor,
-    backgroundColor: ds.catalogBgColor || '#ffffff',
+    backgroundColor: pageBg,
   };
   const thStyle = {
     fontFamily: ds.headerFontFamily,
     fontSize: ds.headerFontSize ? `${ds.headerFontSize}px` : undefined,
     fontWeight: ds.headerBold === false ? 'normal' : 'bold',
-    backgroundColor: ds.headerBg || '#f3f4f6',
-    color: ds.headerColor || '#374151',
+    backgroundColor: headerBg,
+    color: ds.headerColor || pickTextColor(headerBg),
     borderColor: ds.borderColor,
   };
   const tdStyle = {
-    color: ds.cellColor,
+    color: ds.cellColor || pickTextColor(cellBg),
     borderColor: ds.borderColor,
-    backgroundColor: ds.cellBg || ds.catalogBgColor || '#ffffff',
+    backgroundColor: cellBg,
   };
   const groupStyle = {
     backgroundColor: ds.groupHeaderBg,
-    color: ds.groupHeaderColor,
+    color: ds.groupHeaderColor || pickTextColor(groupBg),
     borderColor: ds.borderColor,
   };
   const productImgSize = ds.productImageSize ?? 40;
