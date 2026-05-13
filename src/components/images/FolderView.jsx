@@ -244,6 +244,8 @@ export default function FolderView({ currentFolderId, onNavigate, onPreview, ima
   const headers = useTableStore((s) => s.headers);
   const rows = useTableStore((s) => s.rows);
   const updateImageTags = useImageStore((s) => s.updateImageTags);
+  const bulkUpdateImageTags = useImageStore((s) => s.bulkUpdateImageTags);
+  const [bulkAssignResult, setBulkAssignResult] = useState(null);
   const [contextMenu, setContextMenu] = useState(null);
   const [imageContextMenu, setImageContextMenu] = useState(null);
   const [importedFolderIds, setImportedFolderIds] = useState(null);
@@ -561,9 +563,10 @@ export default function FolderView({ currentFolderId, onNavigate, onPreview, ima
 
   function handleBulkAssignRole() {
     if (!bulkRole || selectedImages.size === 0) return;
-    for (const imageId of selectedImages) {
-      updateImageTags(imageId, { roles: [bulkRole] });
-    }
+    const requested = selectedImages.size;
+    const matched = bulkUpdateImageTags(Array.from(selectedImages), { roles: [bulkRole] });
+    setBulkAssignResult({ matched, requested, role: bulkRole });
+    setTimeout(() => setBulkAssignResult(null), 3500);
     setSelectedImages(new Set());
     setSelectMode(false);
     setBulkRole('');
@@ -582,6 +585,41 @@ export default function FolderView({ currentFolderId, onNavigate, onPreview, ima
       onDrop={handleDrop}
       className={`min-h-full ${dragOver ? 'ring-2 ring-gray-400 ring-inset bg-gray-50/30 rounded-lg' : ''}`}
     >
+      {/* Bulk-assign result toast */}
+      {bulkAssignResult && (() => {
+        const { matched, requested, role } = bulkAssignResult;
+        const skipped = requested - matched;
+        const isPartial = skipped > 0;
+        const message = isPartial
+          ? t('bulkAssignPartial', matched, requested, skipped)
+          : t('bulkAssignSuccess', matched, requested, role);
+        return (
+          <div
+            className={`mb-4 border rounded-lg p-3 flex items-center gap-2 ${
+              isPartial
+                ? 'bg-amber-50 border-amber-200 text-amber-900'
+                : 'bg-green-50 border-green-200 text-green-900'
+            }`}
+          >
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="flex-shrink-0">
+              {isPartial ? (
+                <>
+                  <circle cx="12" cy="12" r="10" />
+                  <line x1="12" y1="8" x2="12" y2="12" />
+                  <line x1="12" y1="16" x2="12.01" y2="16" />
+                </>
+              ) : (
+                <>
+                  <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
+                  <polyline points="22 4 12 14.01 9 11.01" />
+                </>
+              )}
+            </svg>
+            <span className="text-sm">{message}</span>
+          </div>
+        );
+      })()}
+
       {/* Import progress */}
       {importProgress && (
         <div className="mb-4 bg-gray-50 border border-gray-200 rounded-lg p-3 flex items-center gap-3">
@@ -940,7 +978,7 @@ export default function FolderView({ currentFolderId, onNavigate, onPreview, ima
                 onClick={handleAiPromptYes}
                 className="px-5 py-2 text-sm font-semibold text-white bg-gradient-to-r from-gray-700 to-violet-600 rounded-lg hover:from-gray-800 hover:to-violet-700 shadow-sm transition-all"
               >
-                {t('yes')}, {t('aiAnalyze').toLowerCase()}
+                {t('aiAnalyzeConfirm')}
               </button>
             </div>
           </div>

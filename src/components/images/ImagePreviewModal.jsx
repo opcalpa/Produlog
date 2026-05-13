@@ -6,6 +6,34 @@ import { RoleBadge } from './TagBadge';
 import RoleSelect from './RoleSelect';
 import { useT } from '../../i18n/useI18n';
 
+function formatBytes(n) {
+  if (!n || n < 1024) return `${n || 0} B`;
+  if (n < 1024 * 1024) return `${(n / 1024).toFixed(1)} KB`;
+  return `${(n / (1024 * 1024)).toFixed(2)} MB`;
+}
+
+function estimateSrcBytes(src) {
+  if (!src) return null;
+  // Data URL: base64 payload is ~4/3 the size of raw bytes.
+  if (src.startsWith('data:')) {
+    const comma = src.indexOf(',');
+    if (comma < 0) return null;
+    const payload = src.length - comma - 1;
+    return Math.round(payload * 0.75);
+  }
+  // Remote URL — we can't compute without fetching.
+  return null;
+}
+
+function formatDate(ts) {
+  if (!ts) return null;
+  try {
+    return new Date(ts).toLocaleString();
+  } catch {
+    return null;
+  }
+}
+
 export default function ImagePreviewModal({ image, onClose }) {
   const t = useT();
   const updateImageTags = useImageStore((s) => s.updateImageTags);
@@ -15,12 +43,17 @@ export default function ImagePreviewModal({ image, onClose }) {
   const [editingTags, setEditingTags] = useState(false);
   const [editingName, setEditingName] = useState(false);
   const [nameValue, setNameValue] = useState(image.name);
+  const [dimensions, setDimensions] = useState(null);
   const nameInputRef = useRef(null);
   const [tagForm, setTagForm] = useState({
     role: image.tags?.roles?.[0] || '',
     sku: image.tags?.skus?.[0] || '',
     category: image.tags?.categories?.[0] || '',
   });
+
+  const sizeBytes = estimateSrcBytes(image.src);
+  const isRemote = typeof image.src === 'string' && /^https?:/i.test(image.src);
+  const createdAt = image.createdAt ? formatDate(image.createdAt) : null;
 
   const productData = extractProductData(headers, rows);
   const tags = image.tags || {};
@@ -123,6 +156,7 @@ export default function ImagePreviewModal({ image, onClose }) {
               src={image.src}
               alt={image.name}
               className="max-w-full max-h-[60vh] object-contain"
+              onLoad={(e) => setDimensions({ w: e.currentTarget.naturalWidth, h: e.currentTarget.naturalHeight })}
             />
           </div>
 
@@ -242,22 +276,48 @@ export default function ImagePreviewModal({ image, onClose }) {
             )}
 
             {/* File info */}
-            <div className="mt-4 pt-4 border-t border-gray-100">
-              <label className="text-xs text-gray-400 uppercase tracking-wider">{t('filename')}</label>
-              <button
-                onClick={handleStartRename}
-                className="text-xs text-gray-600 mt-1 break-all hover:text-gray-900 transition-colors flex items-center gap-1 w-full text-left"
-              >
-                {image.name}
-                <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="text-gray-400 flex-shrink-0">
-                  <path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z" />
-                </svg>
-              </button>
+            <div className="mt-4 pt-4 border-t border-gray-100 space-y-3">
+              <div>
+                <label className="text-xs text-gray-400 uppercase tracking-wider">{t('filename')}</label>
+                <button
+                  onClick={handleStartRename}
+                  className="text-xs text-gray-600 mt-1 break-all hover:text-gray-900 transition-colors flex items-center gap-1 w-full text-left"
+                >
+                  {image.name}
+                  <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="text-gray-400 flex-shrink-0">
+                    <path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z" />
+                  </svg>
+                </button>
+              </div>
               {image.folderPath && (
-                <>
-                  <label className="text-xs text-gray-400 uppercase tracking-wider mt-2 block">{t('folder')}</label>
+                <div>
+                  <label className="text-xs text-gray-400 uppercase tracking-wider">{t('folder')}</label>
                   <p className="text-xs text-gray-600 mt-1">{image.folderPath}</p>
-                </>
+                </div>
+              )}
+              {dimensions && (
+                <div>
+                  <label className="text-xs text-gray-400 uppercase tracking-wider">{t('dimensions')}</label>
+                  <p className="text-xs text-gray-600 mt-1">{dimensions.w} × {dimensions.h} px</p>
+                </div>
+              )}
+              {sizeBytes != null && (
+                <div>
+                  <label className="text-xs text-gray-400 uppercase tracking-wider">{t('fileSize')}</label>
+                  <p className="text-xs text-gray-600 mt-1">{formatBytes(sizeBytes)}</p>
+                </div>
+              )}
+              {isRemote && (
+                <div>
+                  <label className="text-xs text-gray-400 uppercase tracking-wider">{t('source')}</label>
+                  <p className="text-xs text-gray-600 mt-1 break-all">{image.src}</p>
+                </div>
+              )}
+              {createdAt && (
+                <div>
+                  <label className="text-xs text-gray-400 uppercase tracking-wider">{t('uploaded')}</label>
+                  <p className="text-xs text-gray-600 mt-1">{createdAt}</p>
+                </div>
               )}
             </div>
           </div>

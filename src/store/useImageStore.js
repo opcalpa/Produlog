@@ -456,6 +456,39 @@ const useImageStore = create((set, get) => ({
     persist(get);
   },
 
+  // Atomic bulk variant. Walks the folder tree once and updates every image
+  // whose id is in `imageIds`. Returns the number of images actually matched,
+  // so the caller can surface "x of y applied" feedback. A single set() +
+  // single persist() avoids race conditions from looping over a per-image
+  // mutator that re-reads state on each call.
+  bulkUpdateImageTags(imageIds, partial) {
+    const idSet = new Set(imageIds);
+    if (idSet.size === 0) return 0;
+    let matched = 0;
+    function walk(list) {
+      return list.map((f) => ({
+        ...f,
+        images: f.images.map((img) => {
+          if (!idSet.has(img.id)) return img;
+          matched += 1;
+          return {
+            ...img,
+            tags: {
+              ...emptyTags(),
+              ...img.tags,
+              ...partial,
+              autoTagged: false,
+            },
+          };
+        }),
+        children: walk(f.children),
+      }));
+    }
+    set({ folders: walk(get().folders) });
+    persist(get);
+    return matched;
+  },
+
   // Append a SKU/category to an existing image's tags without replacing the array.
   // Used when picking a library image for a product cell — the lookup needs the
   // SKU to be among the image's tagged SKUs so subsequent renders match.

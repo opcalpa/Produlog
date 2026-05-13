@@ -164,7 +164,7 @@ export default function AiAnalysisDialog({ images, context, folderName, onApply,
             </div>
             <div className="text-center">
               <p className="text-sm font-medium text-gray-700">{t('aiAnalyzing')}</p>
-              <p className="text-xs text-gray-400 mt-1">GPT-4o-mini Vision</p>
+              <p className="text-xs text-gray-400 mt-1">{t('aiPoweredBy')}</p>
             </div>
           </div>
         )}

@@ -257,6 +257,14 @@ export const translations = {
     libraryPickerTitle: 'Pick image from library',
     libraryPickerTagWithSku: 'Tag with SKU {0}',
     libraryPickerTagWithCategory: 'Tag with category {0}',
+    bulkAssignSuccess: 'Tagged {0} of {1} images as {2}',
+    bulkAssignPartial: 'Tagged {0} of {1} images — {2} could not be found',
+    dimensions: 'Dimensions',
+    fileSize: 'File size',
+    source: 'Source',
+    uploaded: 'Uploaded',
+    aiAnalyzeConfirm: 'Yes, run AI analysis',
+    aiPoweredBy: 'Powered by Produlog AI',
 
     // Page rail
     dataPages: 'Data Pages',
@@ -777,6 +785,14 @@ export const translations = {
     libraryPickerTitle: 'Välj bild från bibliotek',
     libraryPickerTagWithSku: 'Tagga med SKU {0}',
     libraryPickerTagWithCategory: 'Tagga med kategori {0}',
+    bulkAssignSuccess: 'Taggade {0} av {1} bilder som {2}',
+    bulkAssignPartial: 'Taggade {0} av {1} bilder — {2} kunde inte hittas',
+    dimensions: 'Dimensioner',
+    fileSize: 'Filstorlek',
+    source: 'Källa',
+    uploaded: 'Uppladdad',
+    aiAnalyzeConfirm: 'Ja, kör AI-analys',
+    aiPoweredBy: 'Drivs av Produlog AI',
 
     // Page rail
     dataPages: 'Datasidor',
