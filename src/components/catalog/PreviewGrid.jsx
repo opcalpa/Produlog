@@ -1,6 +1,7 @@
 import { forwardRef, useState } from 'react';
 import CategoryHeader from './CategoryHeader';
 import { nameStyle, priceStyle, descStyle } from './roleTypography';
+import { formatCellValue } from '../../utils/formatCell';
 
 function HeroImage({ src, aspectRatio, focalX, focalY, bgColor, productName, categoryName, accentColor, font }) {
   const [failed, setFailed] = useState(false);
@@ -51,6 +52,7 @@ const PreviewGrid = forwardRef(function PreviewGrid(
   let priceColIndex = null;
   let heroColIndex = null;
   let descColIndex = null;
+  let firstTextColIndex = null;
 
   for (const ci of selectedColumns) {
     const header = headers[ci];
@@ -61,6 +63,7 @@ const PreviewGrid = forwardRef(function PreviewGrid(
       continue;
     }
     if (isImageCol) continue; // hard rule: one hero per card
+    if (firstTextColIndex === null) firstTextColIndex = ci;
     if (nameColIndex === null && NAME_PATTERNS.test(header.name.trim())) {
       nameColIndex = ci;
     }
@@ -71,6 +74,9 @@ const PreviewGrid = forwardRef(function PreviewGrid(
       descColIndex = ci;
     }
   }
+  // Fallback: first non-image text column as name (so the initial-letter placeholder works
+  // when header names don't match strict NAME_PATTERNS, e.g. Swedish "PRODUKTNAMN").
+  if (nameColIndex === null) nameColIndex = firstTextColIndex;
 
   const useLibraryHero = heroColIndex === null && imageLookup?.hasProductImages;
 
@@ -169,7 +175,7 @@ const PreviewGrid = forwardRef(function PreviewGrid(
                         opacity: 0.75,
                       }}
                     >
-                      {row.cells[priceColIndex] ?? ''}
+                      {formatCellValue(row.cells[priceColIndex] ?? '', headers[priceColIndex])}
                     </div>
                   )}
                 </>
@@ -217,7 +223,7 @@ const PreviewGrid = forwardRef(function PreviewGrid(
                           {header.name}
                         </span>
                       )}
-                      {val}
+                      {formatCellValue(val, header)}
                     </div>
                   );
                 })

@@ -19,6 +19,9 @@ const defaultDocumentStyles = {
   catalogBgColor: '#ffffff', // global page background — per-page customBg overrides this
   productImageSize: 40,
   categoryImageSize: 32,
+  // Hide "PRODUKTNAMN:", "PRIS (SEK):" prefixes from Cards/Grid/Editorial by default.
+  // Table layout always shows headers (it's a table). Users can re-enable in the column panel.
+  hideColumnHeaders: true,
   categoryHeaderStyle: 'inline', // inline, banner, editorial, overlay, full-page
   productNameTransform: 'none', // none, uppercase, capitalize
   productNameSpacing: 0, // letter-spacing in em * 100 (e.g. 8 = 0.08em)

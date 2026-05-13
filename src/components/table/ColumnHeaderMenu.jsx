@@ -47,6 +47,7 @@ export default function ColumnHeaderMenu({
     const patch = {};
     if (type === 'image-library') patch.imageRole = header.imageRole || 'main';
     if (type === 'category') patch.categoryLevel = header.categoryLevel || 1;
+    if (type === 'price') patch.currency = header.currency || 'kr';
     onUpdateType(colIndex, type, patch);
   }
 
@@ -62,6 +63,7 @@ export default function ColumnHeaderMenu({
     { value: 'text',          label: t('columnTypeText') },
     { value: 'image-library', label: t('columnTypeImage') },
     { value: 'category',      label: t('columnTypeCategory') },
+    { value: 'price',         label: t('columnTypePrice') },
   ];
 
   return (
@@ -121,6 +123,25 @@ export default function ColumnHeaderMenu({
             {[1, 2, 3, 4, 5].map((lvl) => (
               <option key={lvl} value={lvl}>{t('reviewLevelPrefix')} {lvl}</option>
             ))}
+          </select>
+        </div>
+      )}
+
+      {header.type === 'price' && (
+        <div className="px-3 py-1.5">
+          <div className="text-[11px] text-gray-500 mb-1">{t('columnCurrencyLabel')}</div>
+          <select
+            value={header.currency || 'kr'}
+            onChange={(e) => onUpdateType(colIndex, 'price', { currency: e.target.value })}
+            className="w-full text-xs border border-gray-200 rounded px-2 py-1 bg-white text-gray-900 focus:outline-none focus:border-gray-900"
+          >
+            <option value="kr">kr (SEK/NOK/DKK)</option>
+            <option value="USD">USD</option>
+            <option value="EUR">EUR</option>
+            <option value="GBP">GBP</option>
+            <option value="$">$</option>
+            <option value="€">€</option>
+            <option value="£">£</option>
           </select>
         </div>
       )}

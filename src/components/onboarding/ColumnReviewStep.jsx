@@ -53,6 +53,7 @@ export default function ColumnReviewStep({ headers, rows, suggestions, onConfirm
       const next = { id: h.id, name: h.name, type: d.type };
       if (d.type === 'image-library' && d.imageRole) next.imageRole = d.imageRole;
       if (d.type === 'category' && d.categoryLevel) next.categoryLevel = d.categoryLevel;
+      if (d.type === 'price') next.currency = d.currency || 'kr';
       return next;
     });
     onConfirm(finalHeaders);
@@ -110,6 +111,7 @@ export default function ColumnReviewStep({ headers, rows, suggestions, onConfirm
                           const patch = { type };
                           if (type === 'image-library' && !d.imageRole) patch.imageRole = 'main';
                           if (type === 'category' && !d.categoryLevel) patch.categoryLevel = 1;
+                          if (type === 'price' && !d.currency) patch.currency = 'kr';
                           setDecision(i, patch);
                         }}
                         className="text-xs border border-gray-200 rounded px-2 py-1 bg-white text-gray-900 focus:outline-none focus:border-gray-900"
@@ -117,6 +119,7 @@ export default function ColumnReviewStep({ headers, rows, suggestions, onConfirm
                         <option value="text">{t('columnTypeText')}</option>
                         <option value="image-library">{t('columnTypeImage')}</option>
                         <option value="category">{t('columnTypeCategory')}</option>
+                        <option value="price">{t('columnTypePrice')}</option>
                       </select>
                     </td>
                     <td className="px-4 py-2.5">
@@ -146,6 +149,21 @@ export default function ColumnReviewStep({ headers, rows, suggestions, onConfirm
                           {[1, 2, 3, 4, 5].map((lvl) => (
                             <option key={lvl} value={lvl}>{t('reviewLevelPrefix')} {lvl}</option>
                           ))}
+                        </select>
+                      )}
+                      {d.type === 'price' && (
+                        <select
+                          value={d.currency || 'kr'}
+                          onChange={(e) => setDecision(i, { currency: e.target.value })}
+                          className="text-xs border border-gray-200 rounded px-2 py-1 bg-white text-gray-900 focus:outline-none focus:border-gray-900"
+                        >
+                          <option value="kr">kr (SEK/NOK/DKK)</option>
+                          <option value="USD">USD</option>
+                          <option value="EUR">EUR</option>
+                          <option value="GBP">GBP</option>
+                          <option value="$">$</option>
+                          <option value="€">€</option>
+                          <option value="£">£</option>
                         </select>
                       )}
                     </td>

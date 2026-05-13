@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { nameStyle, priceStyle, descStyle } from './roleTypography';
+import { formatCellValue } from '../../utils/formatCell';
 
 function HeroImage({ src, focalX, focalY, bgColor, productName, categoryName, accentColor, font }) {
   const [failed, setFailed] = useState(false);
@@ -151,7 +152,8 @@ export default function PreviewEditorial({
     }
   }
 
-  const price = priceColIndex !== null ? (row.cells[priceColIndex] ?? '') : '';
+  const priceHeader = priceColIndex !== null ? headers[priceColIndex] : null;
+  const price = priceColIndex !== null ? formatCellValue(row.cells[priceColIndex] ?? '', priceHeader) : '';
   const description = descColIndex !== null ? (row.cells[descColIndex] ?? '') : '';
 
   return (
@@ -298,24 +300,29 @@ export default function PreviewEditorial({
               if (!header) return null;
               const value = row.cells[ci] ?? '';
               if (!value) return null;
+              const showHeader = !ds.hideColumnHeaders && !(ds.hiddenColumnTitles || []).includes(ci);
               return (
                 <div key={header.id} style={{ lineHeight: 1.4 }}>
-                  <span
-                    data-style-target="header" data-style-label="Header font & size"
-                    style={{
-                      fontFamily: ds.headerFontFamily,
-                      fontSize: ds.headerFontSize
-                        ? `${ds.headerFontSize}px`
-                        : undefined,
-                      fontWeight: 600,
-                      color: ds.headerColor || '#9ca3af',
-                      textTransform: 'uppercase',
-                      letterSpacing: '0.05em',
-                    }}
-                  >
-                    {header.name}
-                  </span>
-                  {'  '}
+                  {showHeader && (
+                    <>
+                      <span
+                        data-style-target="header" data-style-label="Header font & size"
+                        style={{
+                          fontFamily: ds.headerFontFamily,
+                          fontSize: ds.headerFontSize
+                            ? `${ds.headerFontSize}px`
+                            : undefined,
+                          fontWeight: 600,
+                          color: ds.headerColor || '#9ca3af',
+                          textTransform: 'uppercase',
+                          letterSpacing: '0.05em',
+                        }}
+                      >
+                        {header.name}
+                      </span>
+                      {'  '}
+                    </>
+                  )}
                   <span data-style-target="body" data-style-label="Body text" style={{ color: ds.cellColor || '#374151' }}>
                     {header.type === 'image' && value ? (
                       <img
@@ -331,7 +338,7 @@ export default function PreviewEditorial({
                         }}
                       />
                     ) : (
-                      value
+                      formatCellValue(value, header)
                     )}
                   </span>
                 </div>

@@ -53,9 +53,11 @@ export const translations = {
     columnTypeText: 'Text',
     columnTypeImage: 'Image',
     columnTypeCategory: 'Category',
+    columnTypePrice: 'Price',
     columnTypeLabel: 'Column type',
     columnImageRoleLabel: 'Image role',
     columnCategoryLevelLabel: 'Category level',
+    columnCurrencyLabel: 'Currency',
     columnRename: 'Rename column',
     columnDelete: 'Delete column',
 
@@ -567,9 +569,11 @@ export const translations = {
     columnTypeText: 'Text',
     columnTypeImage: 'Bild',
     columnTypeCategory: 'Kategori',
+    columnTypePrice: 'Pris',
     columnTypeLabel: 'Kolumntyp',
     columnImageRoleLabel: 'Bildroll',
     columnCategoryLevelLabel: 'Kategorinivå',
+    columnCurrencyLabel: 'Valuta',
     columnRename: 'Byt namn',
     columnDelete: 'Ta bort kolumn',
 

@@ -21,6 +21,11 @@ const IMAGE_NAME_RE = /\b(bild|image|photo|photo\s*url|foto|picture|img|url.*bil
 
 const CATEGORY_NAME_RE = /\b(kategori|category|kateg|grupp|section|sub)\b/i;
 
+const PRICE_NAME_RE = /\b(price|pris|cost|kostnad|msrp|rrp|retail|amount|sum|belopp)\b/i;
+
+// Patterns to extract a currency from header names like "Pris (SEK)", "Cost USD".
+const CURRENCY_PATTERN = /\b(SEK|NOK|DKK|USD|EUR|GBP|JPY|CHF|CAD|AUD)\b/i;
+
 // Hints for which image role a column likely carries, in priority order.
 // First match wins.
 const ROLE_HINTS = [
@@ -52,6 +57,42 @@ function urlShare(values) {
   let n = 0;
   for (const v of values) if (URL_RE.test(v)) n++;
   return n / values.length;
+}
+
+// Strip whitespace, thousand-separators and known currency symbols/suffixes,
+// then test if the remainder is a plain number. Tolerates "8 995", "8,995",
+// "8995 kr", "$1,200.50".
+function isNumeric(v) {
+  if (v == null) return false;
+  const cleaned = String(v).trim()
+    .replace(/[\$€£¥₹]/g, '')
+    .replace(/\b(kr|sek|usd|eur|gbp|jpy|nok|dkk|chf|cad|aud)\b/gi, '')
+    .replace(/\s/g, '')
+    .replace(/,(?=\d{3}\b)/g, '')
+    .replace(/,/g, '.');
+  return /^-?\d+(\.\d+)?$/.test(cleaned);
+}
+
+function numericShare(values) {
+  if (!values.length) return 0;
+  let n = 0;
+  for (const v of values) if (isNumeric(v)) n++;
+  return n / values.length;
+}
+
+function extractCurrency(name) {
+  if (!name) return null;
+  const m = name.match(CURRENCY_PATTERN);
+  if (m) {
+    const code = m[1].toUpperCase();
+    if (code === 'SEK' || code === 'NOK' || code === 'DKK') return 'kr';
+    return code;
+  }
+  if (/\bkr\b/i.test(name)) return 'kr';
+  if (/\$/.test(name)) return '$';
+  if (/€/.test(name)) return '€';
+  if (/£/.test(name)) return '£';
+  return null;
 }
 
 function inferRoleFromName(name) {
@@ -111,6 +152,21 @@ export function inferColumnTypes(headers, rows) {
         confidence: 'high',
         reason: 'Namnet tyder på kategori',
       };
+    }
+
+    // --- Price detection ---
+    // Requires both: name suggests price AND >=70% of values are numeric.
+    // This avoids tagging SKU/ID columns (all digits but not prices).
+    if (PRICE_NAME_RE.test(name)) {
+      const numFrac = numericShare(values);
+      if (numFrac >= 0.7) {
+        return {
+          type: 'price',
+          currency: extractCurrency(name) || 'kr',
+          confidence: 'high',
+          reason: `${Math.round(numFrac * 100)}% numeriska värden + namn tyder på pris`,
+        };
+      }
     }
 
     // --- Default ---

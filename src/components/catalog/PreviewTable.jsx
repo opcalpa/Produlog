@@ -1,4 +1,5 @@
 import { forwardRef, useState } from 'react';
+import { formatCellValue } from '../../utils/formatCell';
 
 const NAME_PATTERNS = /^(name|namn|product|produkt|title|titel|item)$/i;
 
@@ -288,7 +289,7 @@ const PreviewTable = forwardRef(function PreviewTable(
                         font={placeholderFont}
                       />
                     ) : (
-                      value
+                      formatCellValue(value, header)
                     )}
                   </td>
                 );

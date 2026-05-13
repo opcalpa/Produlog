@@ -1,6 +1,7 @@
 import { forwardRef, useState } from 'react';
 import CategoryHeader from './CategoryHeader';
 import { nameStyle, priceStyle, descStyle } from './roleTypography';
+import { formatCellValue } from '../../utils/formatCell';
 
 const NAME_PATTERNS = /^(name|namn|product|produkt|title|titel|item)$/i;
 
@@ -265,7 +266,7 @@ const PreviewCards = forwardRef(function PreviewCards(
                             style={{ width: categoryImgSize, height: categoryImgSize, objectFit: 'cover', borderRadius: 3, display: 'inline-block', verticalAlign: 'middle' }}
                           />
                         ) : (
-                          value
+                          formatCellValue(value, header)
                         )}
                       </span>
                     </div>
