@@ -28,6 +28,11 @@ const PAGE_GAP = 32;
 async function compressOne(img) {
   try {
     if (!img || !img.complete || !img.naturalWidth) return;
+    // Page-background images stretch to fill their container with object-fit:
+    // cover — running them through canvas would either distort aspect (if we
+    // resize to display dims) or be a no-op (if natural ≤ display). Leave
+    // them untouched so the PDF embeds the source as-is.
+    if (img.dataset?.pageBg === 'true') return;
     const dispW = img.offsetWidth || img.naturalWidth;
     const dispH = img.offsetHeight || img.naturalHeight;
     if (dispW < 60 || dispH < 60) return;
@@ -520,23 +525,25 @@ export default function DocumentPreview({
                   position: 'relative',
                 }}
               >
-                {/* Background image rendered as CSS background on a div in all
-                    modes — Chrome's PDF pipeline letterboxes <img object-fit:cover
-                    position:absolute> even when on-screen renders full-bleed. The
-                    div+background-size:cover approach is reliable both in print
-                    and on screen. Edit-mode drag bindings still work on the div. */}
+                {/* Background image rendered as <img> so browser-direct print
+                    (Cmd+P) includes it without the user having to enable
+                    "Background graphics" — CSS background-images are skipped
+                    when that option is off. data-page-bg tells compressOne to
+                    leave this element alone (no canvas redraw → no aspect
+                    distortion in the PDF). */}
                 {entry.type === 'special' && entry.page.backgroundImage && (
-                  <div
+                  <img
+                    src={entry.page.backgroundImage}
+                    alt=""
+                    data-page-bg="true"
                     onPointerDown={isEditing && bgEditMode ? (e) => onBgPointerDown?.(e, zoom) : undefined}
                     style={{
                       position: 'absolute',
                       top: 0, left: 0, width: '100%', height: '100%',
-                      backgroundImage: `url(${entry.page.backgroundImage})`,
-                      backgroundSize: 'cover',
-                      backgroundPosition: isEditing
+                      objectFit: 'cover',
+                      objectPosition: isEditing
                         ? `${bgPosX}% ${bgPosY}%`
                         : `${entry.page.bgPositionX ?? 50}% ${entry.page.bgPositionY ?? 50}%`,
-                      backgroundRepeat: 'no-repeat',
                       opacity: isEditing ? bgOpacity : (entry.page.bgOpacity ?? 1),
                       pointerEvents: isEditing && bgEditMode ? 'auto' : 'none',
                       cursor: isEditing && bgEditMode ? 'grab' : undefined,
