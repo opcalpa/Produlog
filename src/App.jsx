@@ -191,6 +191,9 @@ export default function App() {
         if (showOnboarding === null) setShowOnboarding(true);
       }
       setSynced(true);
+      // Headless PDF renderer waits on this signal before declaring the page
+      // ready, so it only snapshots after cloud-synced data has hydrated stores.
+      try { window.__produlog_data_synced = true; } catch { /* ignore */ }
     }
     doSync();
     // showOnboarding intentionally omitted — we only want to decide once.

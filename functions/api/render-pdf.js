@@ -72,10 +72,10 @@ export async function onRequestPost({ request, env }) {
       );
     }
 
-    await page.goto(target.toString(), { waitUntil: 'networkidle0', timeout: 45000 });
+    await page.goto(target.toString(), { waitUntil: 'networkidle0', timeout: 60000 });
 
-    // Wait until DocumentPreview signals ready (fonts loaded + images decoded + pagination settled).
-    await page.waitForFunction(() => window.__produlog_ready === true, { timeout: 30000 });
+    // Wait until DocumentPreview signals ready (cloud-sync hydrated + fonts loaded + images decoded + pagination settled).
+    await page.waitForFunction(() => window.__produlog_ready === true, { timeout: 45000 });
 
     const pdf = await page.pdf({
       format,

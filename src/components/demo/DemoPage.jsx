@@ -144,6 +144,8 @@ export default function DemoPage() {
       }
 
       setLoading(false);
+      // Headless PDF renderer waits on this signal before snapshotting.
+      try { window.__produlog_data_synced = true; } catch { /* ignore */ }
     }
 
     init();

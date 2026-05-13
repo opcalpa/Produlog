@@ -208,7 +208,8 @@ export default function DocumentPreview({
   }, [allPages.length, onPageInfo]);
 
   // Print readiness signal — only emitted in bare mode for CF Browser Rendering.
-  // Goes true once: pagination done (!measuring), pages mounted, all <img> loaded.
+  // Goes true once: data hydrated (__produlog_data_synced from App/DemoPage),
+  // pagination done (!measuring), pages mounted, all <img> loaded.
   useEffect(() => {
     if (!bareMode) return;
     if (measuring) {
@@ -219,6 +220,16 @@ export default function DocumentPreview({
     const start = Date.now();
     function check() {
       if (cancelled) return;
+      // Wait for App/DemoPage to finish cloud-sync hydration first — otherwise
+      // we snapshot an empty catalog before the user's data has loaded.
+      if (!window.__produlog_data_synced) {
+        if (Date.now() - start > 25000) {
+          // Data sync truly hung — give up so the worker doesn't dangle forever.
+          window.__produlog_ready = true;
+          return;
+        }
+        return setTimeout(check, 100);
+      }
       const area = document.getElementById('print-area');
       if (!area) return requestAnimationFrame(check);
       const pageEls = area.querySelectorAll('[data-page]');
@@ -235,7 +246,7 @@ export default function DocumentPreview({
         return;
       }
       // Hard ceiling so a broken image never hangs forever.
-      if (Date.now() - start > 15000) {
+      if (Date.now() - start > 25000) {
         window.__produlog_ready = true;
         return;
       }
