@@ -253,6 +253,10 @@ export const translations = {
     showAllRoles: 'Show all',
     noLibraryImages: 'No images in library.',
     currentlyShowing: 'Currently: {0}',
+    pickFromLibrary: 'Pick from library',
+    libraryPickerTitle: 'Pick image from library',
+    libraryPickerTagWithSku: 'Tag with SKU {0}',
+    libraryPickerTagWithCategory: 'Tag with category {0}',
 
     // Page rail
     dataPages: 'Data Pages',
@@ -769,6 +773,10 @@ export const translations = {
     showAllRoles: 'Visa alla',
     noLibraryImages: 'Inga bilder i biblioteket.',
     currentlyShowing: 'Nuvarande: {0}',
+    pickFromLibrary: 'Välj från bibliotek',
+    libraryPickerTitle: 'Välj bild från bibliotek',
+    libraryPickerTagWithSku: 'Tagga med SKU {0}',
+    libraryPickerTagWithCategory: 'Tagga med kategori {0}',
 
     // Page rail
     dataPages: 'Datasidor',

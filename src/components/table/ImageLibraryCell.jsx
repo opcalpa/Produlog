@@ -1,6 +1,7 @@
 import { useMemo, useRef, useState } from 'react';
 import useImageStore from '../../store/useImageStore';
 import { useT } from '../../i18n/useI18n';
+import LibraryPickerModal from '../images/LibraryPickerModal';
 
 function collectFromFolder(folder) {
   let result = [...folder.images];
@@ -31,9 +32,19 @@ export default function ImageLibraryCell({ matchValue, folderId, matchField = 's
   const t = useT();
   const folders = useImageStore((s) => s.folders);
   const addImage = useImageStore((s) => s.addImage);
+  const tagImageWithSku = useImageStore((s) => s.tagImageWithSku);
+  const tagImageWithCategory = useImageStore((s) => s.tagImageWithCategory);
   const [showInput, setShowInput] = useState(false);
+  const [showLibraryPicker, setShowLibraryPicker] = useState(false);
   const [urlValue, setUrlValue] = useState('');
   const fileRef = useRef(null);
+
+  function handleLibraryPick(img) {
+    if (!matchValue) return;
+    if (matchField === 'category') tagImageWithCategory(img.id, matchValue);
+    else tagImageWithSku(img.id, matchValue);
+    setShowInput(false);
+  }
 
   // If the cell value IS a direct image URL (from CSV columns marked as
   // image-library), render it straight away without a library lookup.
@@ -167,7 +178,18 @@ export default function ImageLibraryCell({ matchValue, folderId, matchField = 's
           </svg>
         </div>
       ) : (
-        <div className="absolute z-20 top-0 left-0 bg-white border border-gray-200 rounded-lg shadow-lg p-2 w-48 space-y-1.5">
+        <div className="absolute z-20 top-0 left-0 bg-white border border-gray-200 rounded-lg shadow-lg p-2 w-52 space-y-1.5">
+          <button
+            onClick={() => setShowLibraryPicker(true)}
+            className="w-full flex items-center justify-center gap-1.5 text-xs text-gray-900 font-medium py-1.5 bg-gray-50 hover:bg-gray-100 border border-gray-200 rounded transition-colors"
+          >
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <rect x="3" y="3" width="18" height="18" rx="2" ry="2" />
+              <circle cx="8.5" cy="8.5" r="1.5" />
+              <polyline points="21 15 16 10 5 21" />
+            </svg>
+            {t('pickFromLibrary')}
+          </button>
           <div className="flex gap-1">
             <input
               type="text"
@@ -197,6 +219,19 @@ export default function ImageLibraryCell({ matchValue, folderId, matchField = 's
             {t('cancel')}
           </button>
         </div>
+      )}
+
+      {showLibraryPicker && (
+        <LibraryPickerModal
+          onSelect={handleLibraryPick}
+          onClose={() => setShowLibraryPicker(false)}
+          initialRole={roleFilter}
+          subtitle={
+            matchField === 'category'
+              ? t('libraryPickerTagWithCategory', matchValue)
+              : t('libraryPickerTagWithSku', matchValue)
+          }
+        />
       )}
     </div>
   );

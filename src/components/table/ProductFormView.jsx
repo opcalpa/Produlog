@@ -2,6 +2,7 @@ import { useState, useRef } from 'react';
 import useTableStore from '../../store/useTableStore';
 import useImageStore from '../../store/useImageStore';
 import { useT } from '../../i18n/useI18n';
+import LibraryPickerModal from '../images/LibraryPickerModal';
 
 function collectFromFolder(folder) {
   let result = [...folder.images];
@@ -27,6 +28,7 @@ function ImageField({ header, value, onChange }) {
   const folders = useImageStore((s) => s.folders);
   const addImage = useImageStore((s) => s.addImage);
   const fileRef = useRef(null);
+  const [showLibraryPicker, setShowLibraryPicker] = useState(false);
 
   // Find matched image from linked folder
   const folderId = header.imageType;
@@ -74,7 +76,21 @@ function ImageField({ header, value, onChange }) {
           className="flex-1 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-gray-300 focus:border-gray-400"
         />
         <button
+          type="button"
+          onClick={() => setShowLibraryPicker(true)}
+          title={t('pickFromLibrary')}
+          className="px-3 py-2 text-sm bg-gray-100 hover:bg-gray-200 text-gray-600 rounded-lg transition-colors flex items-center gap-1.5"
+        >
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <rect x="3" y="3" width="18" height="18" rx="2" ry="2" />
+            <circle cx="8.5" cy="8.5" r="1.5" />
+            <polyline points="21 15 16 10 5 21" />
+          </svg>
+        </button>
+        <button
+          type="button"
           onClick={() => fileRef.current?.click()}
+          title={t('uploadFile')}
           className="px-3 py-2 text-sm bg-gray-100 hover:bg-gray-200 text-gray-600 rounded-lg transition-colors flex items-center gap-1.5"
         >
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -85,6 +101,13 @@ function ImageField({ header, value, onChange }) {
         </button>
         <input ref={fileRef} type="file" accept="image/*" onChange={handleFileUpload} className="hidden" />
       </div>
+      {showLibraryPicker && (
+        <LibraryPickerModal
+          onSelect={(img) => onChange(img.src)}
+          onClose={() => setShowLibraryPicker(false)}
+          initialRole={header?.imageRole || null}
+        />
+      )}
     </div>
   );
 }
@@ -196,7 +219,7 @@ export default function ProductFormView({ searchQuery }) {
       {/* Form fields */}
       <div className="bg-white rounded-xl border border-gray-200 shadow-sm p-6 space-y-5">
         {headers.map((header, colIndex) => {
-          const isImage = header.type === 'image';
+          const isImage = header.type === 'image' || header.type === 'image-library';
           const cellValue = row.cells[colIndex] ?? '';
 
           return (

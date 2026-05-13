@@ -456,6 +456,35 @@ const useImageStore = create((set, get) => ({
     persist(get);
   },
 
+  // Append a SKU/category to an existing image's tags without replacing the array.
+  // Used when picking a library image for a product cell — the lookup needs the
+  // SKU to be among the image's tagged SKUs so subsequent renders match.
+  tagImageWithSku(imageId, sku) {
+    if (!sku) return;
+    set({
+      folders: updateImageInAll(get().folders, imageId, (img) => {
+        const t = img.tags || emptyTags();
+        const skus = t.skus || [];
+        if (skus.includes(sku)) return img;
+        return { ...img, tags: { ...emptyTags(), ...t, skus: [...skus, sku] } };
+      }),
+    });
+    persist(get);
+  },
+
+  tagImageWithCategory(imageId, category) {
+    if (!category) return;
+    set({
+      folders: updateImageInAll(get().folders, imageId, (img) => {
+        const t = img.tags || emptyTags();
+        const cats = t.categories || [];
+        if (cats.includes(category)) return img;
+        return { ...img, tags: { ...emptyTags(), ...t, categories: [...cats, category] } };
+      }),
+    });
+    persist(get);
+  },
+
   // Bulk apply folder defaults to all contained images.
   // mode: 'fill' (only empty fields) | 'overwrite' (replace matching fields)
   applyFolderDefaults(folderId, mode = 'fill') {
