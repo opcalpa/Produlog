@@ -520,36 +520,23 @@ export default function DocumentPreview({
                   position: 'relative',
                 }}
               >
-                {/* Background image — bare mode uses CSS background-image so
-                    Chrome's PDF pipeline renders cover-fit reliably. <img> with
-                    object-fit:cover sometimes letterboxes in PDF even when it
-                    renders full-bleed on screen. */}
-                {entry.type === 'special' && entry.page.backgroundImage && bareMode && (
+                {/* Background image rendered as CSS background on a div in all
+                    modes — Chrome's PDF pipeline letterboxes <img object-fit:cover
+                    position:absolute> even when on-screen renders full-bleed. The
+                    div+background-size:cover approach is reliable both in print
+                    and on screen. Edit-mode drag bindings still work on the div. */}
+                {entry.type === 'special' && entry.page.backgroundImage && (
                   <div
+                    onPointerDown={isEditing && bgEditMode ? (e) => onBgPointerDown?.(e, zoom) : undefined}
                     style={{
                       position: 'absolute',
                       top: 0, left: 0, width: '100%', height: '100%',
                       backgroundImage: `url(${entry.page.backgroundImage})`,
                       backgroundSize: 'cover',
-                      backgroundPosition: `${entry.page.bgPositionX ?? 50}% ${entry.page.bgPositionY ?? 50}%`,
-                      backgroundRepeat: 'no-repeat',
-                      opacity: entry.page.bgOpacity ?? 1,
-                      zIndex: 0,
-                    }}
-                  />
-                )}
-                {entry.type === 'special' && entry.page.backgroundImage && !bareMode && (
-                  <img
-                    src={entry.page.backgroundImage}
-                    alt=""
-                    onPointerDown={isEditing && bgEditMode ? (e) => onBgPointerDown?.(e, zoom) : undefined}
-                    style={{
-                      position: 'absolute',
-                      top: 0, left: 0, width: '100%', height: '100%',
-                      objectFit: 'cover',
-                      objectPosition: isEditing
+                      backgroundPosition: isEditing
                         ? `${bgPosX}% ${bgPosY}%`
                         : `${entry.page.bgPositionX ?? 50}% ${entry.page.bgPositionY ?? 50}%`,
+                      backgroundRepeat: 'no-repeat',
                       opacity: isEditing ? bgOpacity : (entry.page.bgOpacity ?? 1),
                       pointerEvents: isEditing && bgEditMode ? 'auto' : 'none',
                       cursor: isEditing && bgEditMode ? 'grab' : undefined,
