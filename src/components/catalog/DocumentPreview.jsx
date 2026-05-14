@@ -536,16 +536,24 @@ export default function DocumentPreview({
                     "Background graphics" — CSS background-images are skipped
                     when that option is off. data-page-bg tells compressOne to
                     leave this element alone (no canvas redraw → no aspect
-                    distortion in the PDF). */}
+                    distortion in the PDF). Explicit pixel width/height (not
+                    100%) — Chrome's print pipeline letterboxes an absolutely-
+                    positioned <img> with width:100%/height:100%+object-fit:cover,
+                    even though the screen renders full-bleed. Fixed-pixel sizing
+                    matches the page wrapper exactly and prints reliably. */}
                 {entry.type === 'special' && entry.page.backgroundImage && (
                   <img
                     src={entry.page.backgroundImage}
                     alt=""
                     data-page-bg="true"
+                    width={Math.round(widthPx)}
+                    height={Math.round(heightPx)}
                     onPointerDown={isEditing && bgEditMode ? (e) => onBgPointerDown?.(e, zoom) : undefined}
                     style={{
                       position: 'absolute',
-                      top: 0, left: 0, width: '100%', height: '100%',
+                      top: 0, left: 0,
+                      width: `${widthPx}px`,
+                      height: `${heightPx}px`,
                       objectFit: 'cover',
                       objectPosition: isEditing
                         ? `${bgPosX}% ${bgPosY}%`
