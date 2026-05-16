@@ -32,7 +32,11 @@ export default function PreviewToolbar({
   onLayerAction,
   pageType,
   onSetBackground,
+  backgroundImage,
+  onClearBackground,
   bgEditMode,
+  onEnterBgEdit,
+  onExitBgEdit,
   bgOpacity,
   onBgOpacityChange,
   previewMode,
@@ -163,6 +167,29 @@ export default function PreviewToolbar({
             </button>
           )}
 
+          {/* Reposition/crop the background — an explicit button replacing the
+              old hidden double-click gesture, which users triggered by accident
+              (two quick clicks while selecting elements) and could only escape
+              via ESC. */}
+          {pageType === 'front' && backgroundImage && !bgEditMode && (
+            <button
+              onClick={onEnterBgEdit}
+              className="w-7 h-7 flex items-center justify-center rounded border border-indigo-300 text-indigo-600 hover:bg-indigo-50"
+              title="Reposition / crop background"
+            >
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M15 3h6v6" /><path d="M9 21H3v-6" /><path d="M21 3l-7 7" /><path d="M3 21l7-7" /></svg>
+            </button>
+          )}
+          {pageType === 'front' && backgroundImage && !bgEditMode && (
+            <button
+              onClick={onClearBackground}
+              className="w-7 h-7 flex items-center justify-center rounded border border-red-300 text-red-500 hover:bg-red-50"
+              title="Remove background image"
+            >
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" /><line x1="3" y1="3" x2="21" y2="21" /></svg>
+            </button>
+          )}
+
           {/* Grid toggle */}
           <button
             onClick={onToggleGrid}
@@ -253,11 +280,13 @@ export default function PreviewToolbar({
             </>
           )}
 
-          {/* BG opacity */}
+          {/* Background edit mode — clear label + obvious exit so users are
+              never trapped in a mode they can only leave via ESC. */}
           {bgEditMode && (
             <>
               <div className="w-px h-5 bg-gray-200 mx-1" />
-              <span className="text-[10px] text-gray-500">BG Opacity</span>
+              <span className="text-[11px] font-medium text-indigo-600">Editing background</span>
+              <span className="text-[10px] text-gray-500">Opacity</span>
               <input
                 type="range" min={0} max={100}
                 value={Math.round((bgOpacity ?? 1) * 100)}
@@ -265,6 +294,12 @@ export default function PreviewToolbar({
                 className="w-16 accent-indigo-500"
               />
               <span className="text-[10px] text-gray-500 w-7">{Math.round((bgOpacity ?? 1) * 100)}%</span>
+              <button
+                onClick={onExitBgEdit}
+                className="text-[11px] px-2.5 py-1 rounded bg-indigo-500 text-white hover:bg-indigo-600"
+              >
+                Done
+              </button>
             </>
           )}
 

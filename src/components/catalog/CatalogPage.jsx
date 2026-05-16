@@ -504,7 +504,11 @@ export default function CatalogPage() {
           onLayerAction={editor.handleLayerAction}
           pageType={editor.page?.type}
           onSetBackground={editor.setBackground}
+          backgroundImage={editor.page?.backgroundImage}
+          onClearBackground={editor.clearBackground}
           bgEditMode={editor.bgEditMode}
+          onEnterBgEdit={() => editor.setBgEditMode(true)}
+          onExitBgEdit={() => editor.setBgEditMode(false)}
           bgOpacity={editor.page?.bgOpacity}
           onBgOpacityChange={editor.setBgOpacity}
           previewMode={previewMode}
@@ -535,7 +539,7 @@ export default function CatalogPage() {
           onMoveStart={editor.handleMoveStart}
           onMoveEnd={editor.handleMoveEnd}
           onContextMenu={editor.handleContextMenu}
-          onBgDoubleClick={() => editor.page?.backgroundImage && editor.setBgEditMode(true)}
+          onBgDoubleClick={undefined}
           onBgPointerDown={editor.handleBgPointerDown}
           onClearBackground={editor.clearBackground}
           showGrid={showGrid}

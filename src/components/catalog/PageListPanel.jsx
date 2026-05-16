@@ -176,7 +176,64 @@ function formatAddress(profile) {
   return lines.join('\n');
 }
 
-function CheckboxRow({ source, label, fontSize, fontWeight, y, icon, profileFields, elementBySource, updateElement, addElement }) {
+// Page-level text-color picker shown at the top of the front/back page cards.
+// One control covers every auto-seeded text element on the page (anything with
+// a _source set) so users don't have to enter edit mode and recolor each text
+// individually. Persists as page.customTextColor; the same value is pushed to
+// existing _source elements so the change is visible immediately.
+function TextColorRow({ pageId, value, themeFallback, setPageColors, page }) {
+  const t = useT();
+  const current = value || themeFallback;
+  function applyColor(newColor) {
+    const store = useCatalogPageStore.getState();
+    store.snapshot();
+    setPageColors(pageId, { customTextColor: newColor });
+    // Mass-update auto-seeded text elements so the change is visible without
+    // the user having to also enter edit mode. Manually-added elements (no
+    // _source) keep their per-element color.
+    const elements = store.specialPages[pageId]?.elements || [];
+    for (const el of elements) {
+      if (el._source && el.type === 'text') {
+        store.updateElement(pageId, el.id, { color: newColor });
+      }
+    }
+  }
+  function clearColor() {
+    setPageColors(pageId, { customTextColor: undefined });
+    const store = useCatalogPageStore.getState();
+    const elements = store.specialPages[pageId]?.elements || [];
+    for (const el of elements) {
+      if (el._source && el.type === 'text') {
+        store.updateElement(pageId, el.id, { color: themeFallback });
+      }
+    }
+  }
+  return (
+    <div className="flex items-center gap-2 text-xs text-gray-500 mb-1">
+      <input
+        type="color"
+        value={current}
+        onChange={(e) => applyColor(e.target.value)}
+        className="w-6 h-6 p-0 border border-gray-200 rounded cursor-pointer shrink-0"
+        title={t('textColor') || 'Text color'}
+      />
+      <span className="select-none">{t('textColor') || 'Text color'}</span>
+      <span className="font-mono text-[10px] text-gray-400">{current}</span>
+      {page?.customTextColor && (
+        <button
+          type="button"
+          onClick={clearColor}
+          className="text-[10px] text-gray-400 hover:text-indigo-600 ml-auto"
+          title="Reset to theme"
+        >
+          {t('reset') || 'Reset'}
+        </button>
+      )}
+    </div>
+  );
+}
+
+function CheckboxRow({ source, label, fontSize, fontWeight, y, icon, profileFields, elementBySource, updateElement, addElement, seedColor }) {
   const [popoverOpen, setPopoverOpen] = useState(false);
   const Icon = icon ? socialIcons[icon] : null;
   const isAddress = source === 'companyAddress';
@@ -215,7 +272,7 @@ function CheckboxRow({ source, label, fontSize, fontWeight, y, icon, profileFiel
                 fontWeight,
                 fontStyle: 'normal',
                 textAlign: 'center',
-                color: '#1e293b',
+                color: seedColor || '#1e293b',
               });
             }
           } else {
@@ -341,12 +398,20 @@ export default function PageListPanel({ onEditPage, tocCategories, onScrollToPag
 
   const specialPages = useCatalogPageStore((s) => s.specialPages);
   const pageOrder = useCatalogPageStore((s) => s.pageOrder);
+  const documentStyles = useCatalogPageStore((s) => s.documentStyles);
   const togglePage = useCatalogPageStore((s) => s.togglePage);
   const addFreePage = useCatalogPageStore((s) => s.addFreePage);
   const removeFreePage = useCatalogPageStore((s) => s.removeFreePage);
   const reorderPage = useCatalogPageStore((s) => s.reorderPage);
   const addElement = useCatalogPageStore((s) => s.addElement);
   const removeElement = useCatalogPageStore((s) => s.removeElement);
+  const setPageColors = useCatalogPageStore((s) => s.setPageColors);
+
+  // Default text color seeded onto new auto-elements — pulled from the document
+  // theme (Design Inspector) so newly-checked front/back items respect the user's
+  // typography choices instead of a hardcoded slate-900. Per-page override
+  // (customTextColor) wins when set via the TextColorRow picker below.
+  const themeTextColor = documentStyles?.headerColor || '#1e293b';
 
   const profileFields = useProfileStore(useShallow((s) => ({
     companyName: s.companyName,
@@ -394,6 +459,12 @@ export default function PageListPanel({ onEditPage, tocCategories, onScrollToPag
     return map;
   }, [backElements]);
 
+  // Effective text color for auto-seeded elements: page override → theme default.
+  // Used both for the picker's initial display value and as the seed color for
+  // newly-added elements so they match the user's intent from the first click.
+  const frontTextColor = specialPages.page_front?.customTextColor || themeTextColor;
+  const backTextColor = specialPages.page_back?.customTextColor || themeTextColor;
+
   function renderTextCheckboxes(items) {
     return items.map(({ source, label, fontSize, fontWeight, y, icon }) => (
       <CheckboxRow
@@ -408,6 +479,7 @@ export default function PageListPanel({ onEditPage, tocCategories, onScrollToPag
         elementBySource={elementBySource}
         updateElement={updateElement}
         addElement={addElement}
+        seedColor={frontTextColor}
       />
     ));
   }
@@ -452,7 +524,7 @@ export default function PageListPanel({ onEditPage, tocCategories, onScrollToPag
                     fontWeight,
                     fontStyle: 'normal',
                     textAlign: 'center',
-                    color: '#1e293b',
+                    color: backTextColor || '#1e293b',
                   });
                 }
               } else {
@@ -520,6 +592,15 @@ export default function PageListPanel({ onEditPage, tocCategories, onScrollToPag
       {/* Front Page quick-add options */}
       {specialPages.page_front?.enabled && !collapsedCards.page_front && (
         <div className="ml-3 mt-1 mb-1 flex flex-col gap-1.5">
+          {/* Page-wide text color — recolors every auto-seeded text below in one shot */}
+          <TextColorRow
+            pageId="page_front"
+            value={specialPages.page_front?.customTextColor}
+            themeFallback={themeTextColor}
+            setPageColors={setPageColors}
+            page={specialPages.page_front}
+          />
+
           {/* Logo checkbox */}
           <label className="flex items-center gap-2 text-xs text-gray-500">
             <input
@@ -689,6 +770,15 @@ export default function PageListPanel({ onEditPage, tocCategories, onScrollToPag
         {specialPages.page_back?.enabled && !collapsedCards.page_back && (
           <div>
             <div className="ml-3 mt-1 mb-1 flex flex-col gap-1.5">
+              {/* Page-wide text color */}
+              <TextColorRow
+                pageId="page_back"
+                value={specialPages.page_back?.customTextColor}
+                themeFallback={themeTextColor}
+                setPageColors={setPageColors}
+                page={specialPages.page_back}
+              />
+
               {/* Logo on back page */}
               <label className="flex items-center gap-2 text-xs text-gray-500">
                 <input
