@@ -13,9 +13,15 @@ import TemplatePickerPanel from './TemplatePickerPanel';
 import DesignInspector from './DesignInspector';
 import { useT } from '../../i18n/useI18n';
 
+// Direction B 6-tab rail. Existing panels are re-bucketed (not rewritten);
+// focusStyleSection's tab targets are kept in sync below.
 const TABS = [
-  { id: 'content', labelKey: 'tabContent', icon: 'M4 6h16M4 12h16M4 18h16' },
-  { id: 'design', labelKey: 'tabDesign', icon: 'M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5' },
+  { id: 'pages', label: 'Pages', icon: 'M9 12h6m-6 4h6m2 5H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5.586a1 1 0 0 1 .707.293l5.414 5.414a1 1 0 0 1 .293.707V19a2 2 0 0 1-2 2z' },
+  { id: 'design', label: 'Design', icon: 'M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5' },
+  { id: 'brand', label: 'Brand', icon: 'M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z' },
+  { id: 'layout', label: 'Layout', icon: 'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z' },
+  { id: 'content', label: 'Content', icon: 'M4 6h16M4 12h16M4 18h16' },
+  { id: 'assets', label: 'Assets', icon: 'M4 16l4.586-4.586a2 2 0 0 1 2.828 0L16 16m-2-2l1.586-1.586a2 2 0 0 1 2.828 0L20 14m-6-6h.01M6 20h12a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2z' },
 ];
 
 export default forwardRef(function CatalogSidebar({
@@ -50,7 +56,7 @@ export default forwardRef(function CatalogSidebar({
   onPlaceAssetOnPage,
   onSetAssetAsBackground,
 }, ref) {
-  const [activeTab, setActiveTab] = useState('content');
+  const [activeTab, setActiveTab] = useState('pages');
   const [showInspector, setShowInspector] = useState(false);
   const t = useT();
 
@@ -66,7 +72,7 @@ export default forwardRef(function CatalogSidebar({
     };
 
     if (pageCardTargets[target]) {
-      setActiveTab('content');
+      setActiveTab('pages');
       requestAnimationFrame(() => {
         setTimeout(() => {
           const el = document.getElementById(pageCardTargets[target]);
@@ -149,91 +155,63 @@ export default forwardRef(function CatalogSidebar({
 
   return (
     <aside
-      className="shrink-0 bg-white border-r border-gray-200 flex flex-col relative"
+      className="shrink-0 bg-white border-r border-gray-200 flex relative"
       style={{ width }}
     >
-      {/* Tab bar — segmented control with inline collapse button */}
-      <div className="px-4 pt-3 pb-2 flex-shrink-0">
-        <div className="flex items-center gap-2">
-          <div className="flex-1 flex bg-gray-100 rounded-lg p-1 gap-0.5">
-            {TABS.map((tab) => (
-              <button
-                key={tab.id}
-                onClick={() => setActiveTab(tab.id)}
-                className={`flex-1 flex items-center justify-center gap-1.5 py-2 rounded-md text-[11px] font-medium transition-all duration-200 ${
-                  activeTab === tab.id
-                    ? 'bg-white text-gray-800 shadow-sm'
-                    : 'text-gray-500 hover:text-gray-700'
-                }`}
-              >
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                  <path d={tab.icon} />
-                </svg>
-                {t(tab.labelKey)}
-              </button>
-            ))}
-          </div>
-          {onCollapse && (
+      {/* Tab rail — Direction B dark chrome (48px icon column) */}
+      <div
+        className="pl-root"
+        style={{ width: 48, flexShrink: 0, background: 'var(--bg-2)', borderRight: '1px solid var(--rule)', display: 'flex', flexDirection: 'column', color: 'var(--fg)' }}
+      >
+        {TABS.map((tab) => {
+          const active = activeTab === tab.id;
+          return (
             <button
-              onClick={onCollapse}
-              className="shrink-0 w-7 h-7 rounded-md flex items-center justify-center text-gray-300 hover:text-gray-500 hover:bg-gray-100 transition-colors"
-              title="Collapse sidebar"
+              key={tab.id}
+              onClick={() => setActiveTab(tab.id)}
+              className="pl-tt"
+              data-tt={tab.label}
+              style={{
+                height: 56,
+                display: 'flex',
+                flexDirection: 'column',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: 4,
+                color: active ? 'var(--accent)' : 'var(--fg-3)',
+                background: active ? 'rgba(212,237,31,0.07)' : 'transparent',
+                borderRight: '2px solid ' + (active ? 'var(--accent)' : 'transparent'),
+                transition: 'all 0.15s',
+              }}
             >
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <polyline points="15 18 9 12 15 6" />
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d={tab.icon} />
               </svg>
+              <span className="pl-mono pl-caps" style={{ fontSize: 8 }}>{tab.label}</span>
             </button>
-          )}
-        </div>
+          );
+        })}
+        <div style={{ flex: 1 }} />
+        {onCollapse && (
+          <button
+            onClick={onCollapse}
+            className="pl-tt"
+            data-tt="Collapse"
+            style={{ height: 44, display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--fg-4)' }}
+          >
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <polyline points="15 18 9 12 15 6" />
+            </svg>
+          </button>
+        )}
       </div>
 
-      {/* Tab content */}
-      <div className="flex-1 overflow-y-auto sidebar-scroll p-5 flex flex-col gap-5">
-        {activeTab === 'content' && (
-          <>
-            <CollapsibleSection title="Pages" icon="M9 12h6m-6 4h6m2 5H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5.586a1 1 0 0 1 .707.293l5.414 5.414a1 1 0 0 1 .293.707V19a2 2 0 0 1-2 2z">
-              <PageListPanel onEditPage={onEditPage} tocCategories={tocCategories} onScrollToPage={onScrollToPage} />
-            </CollapsibleSection>
-
-            <CollapsibleSection title="Columns" icon="M9 4v16M15 4v16M3 8h18M3 16h18">
-              <ColumnFilter
-                headers={displayHeaders}
-                allHeaders={headers}
-                selectedColumns={selectedColumns}
-                onToggle={onColumnsChange}
-                hideColumnHeaders={documentStyles?.hideColumnHeaders || false}
-                onHideColumnHeadersChange={(v) => onDocumentStyleChange({ hideColumnHeaders: v })}
-                hiddenColumnTitles={documentStyles?.hiddenColumnTitles || []}
-                onHiddenColumnTitlesChange={(v) => onDocumentStyleChange({ hiddenColumnTitles: v })}
-                productImageType={productImageType}
-                onProductImageTypeChange={onProductImageTypeChange}
-                categoryImageType={categoryImageType}
-                onCategoryImageTypeChange={onCategoryImageTypeChange}
-                imageColumnPosition={documentStyles?.imageColumnPosition ?? 0}
-                onImageColumnPositionChange={(v) => onDocumentStyleChange({ imageColumnPosition: v })}
-              />
-            </CollapsibleSection>
-
-            <CollapsibleSection title="Filters" icon="M3 4a1 1 0 0 1 1-1h16a1 1 0 0 1 1 1v2.586a1 1 0 0 1-.293.707l-6.414 6.414a1 1 0 0 0-.293.707V17l-4 4v-6.586a1 1 0 0 0-.293-.707L3.293 7.293A1 1 0 0 1 3 6.586V4z" defaultOpen={false}>
-              <ConsolidatedFilters
-                headers={headers}
-                rows={rows}
-                categoryFilters={categoryFilters}
-                onCategoryToggle={onCategoryToggle}
-                categoryColumns={categoryColumns}
-                groupBy={groupBy}
-                onGroupByChange={onGroupByChange}
-                filteredByCategory={filteredByCategory}
-                nameColumnIndex={nameColumnIndex}
-                excludedProductIds={excludedProductIds}
-                onExcludedProductsChange={onExcludedProductsChange}
-              />
-            </CollapsibleSection>
-
-            <CollapsibleSection title="Catalog Assets" icon="M4 16l4.586-4.586a2 2 0 0 1 2.828 0L16 16m-2-2l1.586-1.586a2 2 0 0 1 2.828 0L20 14m-6-6h.01M6 20h12a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2z" defaultOpen={false}>
-              <CatalogAssetsPanel onPlaceOnPage={onPlaceAssetOnPage} onSetAsBackground={onSetAssetAsBackground} />
-            </CollapsibleSection>
-          </>
+      {/* Tab content — existing light Tailwind panels, re-bucketed only */}
+      <div className="flex-1 min-w-0 overflow-y-auto sidebar-scroll p-5 flex flex-col gap-5">
+        {activeTab === 'pages' && (
+          <CollapsibleSection title="Pages" icon="M9 12h6m-6 4h6m2 5H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5.586a1 1 0 0 1 .707.293l5.414 5.414a1 1 0 0 1 .293.707V19a2 2 0 0 1-2 2z">
+            <PageListPanel onEditPage={onEditPage} tocCategories={tocCategories} onScrollToPage={onScrollToPage} />
+          </CollapsibleSection>
         )}
 
         {activeTab === 'design' && (
@@ -257,13 +235,6 @@ export default forwardRef(function CatalogSidebar({
               </button>
             </CollapsibleSection>
 
-            <CollapsibleSection title="Layout" icon="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z">
-              <LayoutPanel
-                documentStyles={documentStyles}
-                onDocumentStyleChange={onDocumentStyleChange}
-              />
-            </CollapsibleSection>
-
             <CollapsibleSection title="Page Size" icon="M4 5a1 1 0 0 1 1-1h14a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5z">
               <SizeControls size={size} onSizeChange={onSizeChange} />
             </CollapsibleSection>
@@ -281,16 +252,71 @@ export default forwardRef(function CatalogSidebar({
                 onDocumentStyleChange={onDocumentStyleChange}
               />
             </CollapsibleSection>
+          </>
+        )}
 
-            <CollapsibleSection title="Brand Kit" icon="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z" defaultOpen={false}>
-              <BrandKit
-                documentStyles={documentStyles}
-                onDocumentStyleChange={onDocumentStyleChange}
+        {activeTab === 'brand' && (
+          <CollapsibleSection title="Brand Kit" icon="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z">
+            <BrandKit
+              documentStyles={documentStyles}
+              onDocumentStyleChange={onDocumentStyleChange}
+            />
+          </CollapsibleSection>
+        )}
+
+        {activeTab === 'layout' && (
+          <CollapsibleSection title="Layout" icon="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z">
+            <LayoutPanel
+              documentStyles={documentStyles}
+              onDocumentStyleChange={onDocumentStyleChange}
+            />
+          </CollapsibleSection>
+        )}
+
+        {activeTab === 'content' && (
+          <>
+            <CollapsibleSection title="Columns" icon="M9 4v16M15 4v16M3 8h18M3 16h18">
+              <ColumnFilter
+                headers={displayHeaders}
+                allHeaders={headers}
+                selectedColumns={selectedColumns}
+                onToggle={onColumnsChange}
+                hideColumnHeaders={documentStyles?.hideColumnHeaders || false}
+                onHideColumnHeadersChange={(v) => onDocumentStyleChange({ hideColumnHeaders: v })}
+                hiddenColumnTitles={documentStyles?.hiddenColumnTitles || []}
+                onHiddenColumnTitlesChange={(v) => onDocumentStyleChange({ hiddenColumnTitles: v })}
+                productImageType={productImageType}
+                onProductImageTypeChange={onProductImageTypeChange}
+                categoryImageType={categoryImageType}
+                onCategoryImageTypeChange={onCategoryImageTypeChange}
+                imageColumnPosition={documentStyles?.imageColumnPosition ?? 0}
+                onImageColumnPositionChange={(v) => onDocumentStyleChange({ imageColumnPosition: v })}
+              />
+            </CollapsibleSection>
+
+            <CollapsibleSection title="Filters" icon="M3 4a1 1 0 0 1 1-1h16a1 1 0 0 1 1 1v2.586a1 1 0 0 1-.293.707l-6.414 6.414a1 1 0 0 0-.293.707V17l-4 4v-6.586a1 1 0 0 0-.293-.707L3.293 7.293A1 1 0 0 1 3 6.586V4z">
+              <ConsolidatedFilters
+                headers={headers}
+                rows={rows}
+                categoryFilters={categoryFilters}
+                onCategoryToggle={onCategoryToggle}
+                categoryColumns={categoryColumns}
+                groupBy={groupBy}
+                onGroupByChange={onGroupByChange}
+                filteredByCategory={filteredByCategory}
+                nameColumnIndex={nameColumnIndex}
+                excludedProductIds={excludedProductIds}
+                onExcludedProductsChange={onExcludedProductsChange}
               />
             </CollapsibleSection>
           </>
         )}
 
+        {activeTab === 'assets' && (
+          <CollapsibleSection title="Catalog Assets" icon="M4 16l4.586-4.586a2 2 0 0 1 2.828 0L16 16m-2-2l1.586-1.586a2 2 0 0 1 2.828 0L20 14m-6-6h.01M6 20h12a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2z">
+            <CatalogAssetsPanel onPlaceOnPage={onPlaceAssetOnPage} onSetAsBackground={onSetAssetAsBackground} />
+          </CollapsibleSection>
+        )}
       </div>
 
       {/* Drag handle */}
