@@ -129,32 +129,30 @@ export default function StockImagePicker({ open, onClose, onSelect, defaultQuery
 
   if (!configured) {
     return (
-      <div ref={backdropRef} onClick={handleBackdropClick} className="fixed inset-0 z-[9999] bg-black/40 flex items-center justify-center p-4">
-        <div className="bg-white rounded-xl shadow-2xl w-full max-w-md p-6">
-          <h3 className="text-sm font-semibold text-gray-800 mb-2">Stock Images</h3>
-          <p className="text-xs text-gray-500 mb-3">
-            To use free stock images, add your Unsplash API key to <code className="bg-gray-100 px-1 rounded">.env.local</code>:
+      <div ref={backdropRef} onClick={handleBackdropClick} className="fixed inset-0 z-[9999] flex items-center justify-center p-4" style={{ background: 'rgba(0,0,0,0.6)', backdropFilter: 'blur(8px)' }}>
+        <div style={{ background: 'var(--bg)', border: '1px solid var(--rule-2)', boxShadow: '0 40px 80px rgba(0,0,0,0.5)', width: '100%', maxWidth: 420, padding: 24, color: 'var(--fg)' }}>
+          <h3 className="pl-display" style={{ fontSize: 16, fontWeight: 700, marginBottom: 8 }}>Stock Images</h3>
+          <p className="pl-fg-2" style={{ fontSize: 12, marginBottom: 12 }}>
+            To use free stock images, add your Unsplash API key to <code className="pl-mono" style={{ background: 'var(--bg-3)', padding: '1px 5px' }}>.env.local</code>:
           </p>
-          <pre className="text-xs bg-gray-50 p-3 rounded-lg text-gray-700 mb-4 overflow-x-auto">VITE_UNSPLASH_ACCESS_KEY=your_key_here</pre>
-          <p className="text-xs text-gray-400 mb-4">
-            Get a free key at <a href="https://unsplash.com/developers" target="_blank" rel="noopener noreferrer" className="text-indigo-500 underline">unsplash.com/developers</a>
+          <pre className="pl-mono" style={{ fontSize: 11, background: 'var(--bg-2)', border: '1px solid var(--rule)', padding: 12, color: 'var(--fg-2)', marginBottom: 16, overflowX: 'auto' }}>VITE_UNSPLASH_ACCESS_KEY=your_key_here</pre>
+          <p className="pl-mono" style={{ fontSize: 11, color: 'var(--fg-3)', marginBottom: 16 }}>
+            Get a free key at <a href="https://unsplash.com/developers" target="_blank" rel="noopener noreferrer" style={{ color: 'var(--accent)', textDecoration: 'underline' }}>unsplash.com/developers</a>
           </p>
-          <button onClick={onClose} className="text-xs px-4 py-2 bg-gray-100 rounded-lg hover:bg-gray-200 text-gray-700">Close</button>
+          <button onClick={onClose} className="pl-mono pl-caps" style={{ fontSize: 10, padding: '8px 14px', background: 'transparent', border: '1px solid var(--rule-2)', color: 'var(--fg-2)', cursor: 'pointer' }}>Close</button>
         </div>
       </div>
     );
   }
 
   return (
-    <div ref={backdropRef} onClick={handleBackdropClick} className="fixed inset-0 z-[9999] bg-black/40 flex items-center justify-center p-4">
-      <div className="bg-white rounded-xl shadow-2xl w-full max-w-2xl max-h-[85vh] flex flex-col overflow-hidden">
+    <div ref={backdropRef} onClick={handleBackdropClick} className="fixed inset-0 z-[9999] flex items-center justify-center p-4" style={{ background: 'rgba(0,0,0,0.6)', backdropFilter: 'blur(8px)' }}>
+      <div style={{ background: 'var(--bg)', border: '1px solid var(--rule-2)', boxShadow: '0 40px 80px rgba(0,0,0,0.5)', width: '100%', maxWidth: 672, maxHeight: '85vh', display: 'flex', flexDirection: 'column', overflow: 'hidden', color: 'var(--fg)' }}>
         {/* Header */}
-        <div className="p-4 border-b border-gray-100 flex-shrink-0">
+        <div style={{ padding: 16, borderBottom: '1px solid var(--rule)', flexShrink: 0 }}>
           <div className="flex items-center justify-between mb-3">
-            <h3 className="text-sm font-semibold text-gray-800">Stock Images</h3>
-            <button onClick={onClose} className="text-gray-400 hover:text-gray-600 p-1">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" /></svg>
-            </button>
+            <h3 className="pl-display" style={{ fontSize: 16, fontWeight: 700 }}>Stock Images</h3>
+            <button onClick={onClose} className="pl-mono" style={{ color: 'var(--fg-3)', background: 'transparent', border: 0, cursor: 'pointer', padding: 4, fontSize: 14 }}>✕</button>
           </div>
 
           {/* Search */}
@@ -165,12 +163,14 @@ export default function StockImagePicker({ open, onClose, onSelect, defaultQuery
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Search free photos..."
-              className="flex-1 text-sm border border-gray-200 rounded-lg px-3 py-2 outline-none focus:ring-2 focus:ring-indigo-300 focus:border-indigo-300"
+              className="pl-mono flex-1"
+              style={{ fontSize: 12, background: 'var(--bg-3)', border: '1px solid var(--rule-2)', padding: '8px 12px', outline: 'none', color: 'var(--fg)' }}
             />
             <button
               type="submit"
               disabled={loading || !query.trim()}
-              className="text-sm px-4 py-2 bg-indigo-500 text-white rounded-lg hover:bg-indigo-600 disabled:opacity-50 transition-colors"
+              className="pl-mono pl-caps"
+              style={{ fontSize: 10, padding: '8px 16px', background: 'var(--accent)', color: 'var(--bg)', border: 0, fontWeight: 600, cursor: 'pointer', opacity: loading || !query.trim() ? 0.5 : 1 }}
             >
               {loading ? '...' : 'Search'}
             </button>
@@ -184,11 +184,8 @@ export default function StockImagePicker({ open, onClose, onSelect, defaultQuery
                 <button
                   key={value}
                   onClick={() => setOrientation(value)}
-                  className={`text-[10px] px-2 py-1 rounded-full border transition-colors ${
-                    orientation === value
-                      ? 'border-indigo-400 bg-indigo-50 text-indigo-700'
-                      : 'border-gray-200 text-gray-500 hover:bg-gray-50'
-                  }`}
+                  className="pl-mono pl-caps"
+                  style={{ fontSize: 9, padding: '4px 8px', border: '1px solid ' + (orientation === value ? 'var(--accent)' : 'var(--rule-2)'), background: orientation === value ? 'rgba(212,237,31,0.08)' : 'transparent', color: orientation === value ? 'var(--accent)' : 'var(--fg-3)', cursor: 'pointer' }}
                 >
                   {label}
                 </button>
@@ -197,23 +194,23 @@ export default function StockImagePicker({ open, onClose, onSelect, defaultQuery
 
             {/* Color swatches */}
             <div className="flex gap-1 items-center">
-              <span className="text-[10px] text-gray-400 mr-1">Color:</span>
+              <span className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--fg-3)', marginRight: 4 }}>Color:</span>
               {COLORS.map(({ value, label, swatch }) => (
                 <button
                   key={value}
                   onClick={() => setColor(value)}
                   title={label || value}
-                  className={`rounded-full border transition-all ${
-                    color === value ? 'ring-2 ring-indigo-400 ring-offset-1' : ''
-                  }`}
                   style={{
                     width: swatch ? 18 : undefined,
                     height: swatch ? 18 : undefined,
-                    background: swatch || undefined,
-                    borderColor: value === 'white' ? '#d1d5db' : 'transparent',
+                    background: swatch || 'transparent',
+                    border: '1px solid ' + (value === 'white' ? 'var(--rule-3)' : 'transparent'),
+                    outline: color === value ? '2px solid var(--accent)' : 'none',
+                    outlineOffset: 1,
+                    cursor: 'pointer',
                   }}
                 >
-                  {!swatch && <span className="text-[10px] px-1.5 py-0.5 text-gray-500">{label}</span>}
+                  {!swatch && <span className="pl-mono" style={{ fontSize: 9, padding: '2px 5px', color: 'var(--fg-3)' }}>{label}</span>}
                 </button>
               ))}
             </div>
@@ -221,13 +218,13 @@ export default function StockImagePicker({ open, onClose, onSelect, defaultQuery
         </div>
 
         {/* Results grid */}
-        <div className="flex-1 overflow-y-auto p-4">
+        <div className="flex-1 overflow-y-auto" style={{ padding: 16 }}>
           {error && (
-            <div className="text-xs text-red-500 bg-red-50 rounded-lg p-3 mb-3">{error}</div>
+            <div className="pl-mono" style={{ fontSize: 11, color: 'var(--warn)', background: 'rgba(255,138,92,0.08)', border: '1px solid rgba(255,138,92,0.3)', padding: 12, marginBottom: 12 }}>{error}</div>
           )}
 
           {results.length === 0 && !loading && !error && (
-            <div className="text-center py-12 text-gray-400 text-sm">
+            <div className="pl-mono" style={{ textAlign: 'center', padding: '48px 0', color: 'var(--fg-3)', fontSize: 12 }}>
               {query ? 'No results found' : 'Search for free high-quality photos'}
             </div>
           )}
@@ -237,8 +234,8 @@ export default function StockImagePicker({ open, onClose, onSelect, defaultQuery
               <button
                 key={photo.id}
                 onClick={() => handleSelect(photo)}
-                className="group relative aspect-[4/3] rounded-lg overflow-hidden bg-gray-100 hover:ring-2 hover:ring-indigo-400 transition-all cursor-pointer"
-                style={{ backgroundColor: photo.color }}
+                className="group relative aspect-[4/3] overflow-hidden transition-all cursor-pointer"
+                style={{ backgroundColor: photo.color || 'var(--bg-3)', border: '1px solid var(--rule)' }}
               >
                 <img
                   src={photo.urls.small}
@@ -249,7 +246,7 @@ export default function StockImagePicker({ open, onClose, onSelect, defaultQuery
                 {/* Hover overlay with attribution */}
                 <div className="absolute inset-0 bg-black/0 group-hover:bg-black/40 transition-colors flex items-end">
                   <div className="w-full px-2 py-1.5 opacity-0 group-hover:opacity-100 transition-opacity">
-                    <div className="text-[10px] text-white truncate">
+                    <div className="pl-mono" style={{ fontSize: 10, color: '#fff', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                       by {photo.user.name}
                     </div>
                   </div>
@@ -264,7 +261,8 @@ export default function StockImagePicker({ open, onClose, onSelect, defaultQuery
               <button
                 onClick={handleLoadMore}
                 disabled={loading}
-                className="text-xs px-6 py-2 border border-gray-200 rounded-lg text-gray-600 hover:bg-gray-50 disabled:opacity-50"
+                className="pl-mono pl-caps"
+                style={{ fontSize: 10, padding: '8px 24px', border: '1px solid var(--rule-2)', color: 'var(--fg-2)', background: 'transparent', cursor: 'pointer', opacity: loading ? 0.5 : 1 }}
               >
                 {loading ? 'Loading...' : 'Load more'}
               </button>
@@ -273,16 +271,16 @@ export default function StockImagePicker({ open, onClose, onSelect, defaultQuery
 
           {loading && results.length === 0 && (
             <div className="text-center py-12">
-              <div className="inline-block w-6 h-6 border-2 border-indigo-300 border-t-transparent rounded-full animate-spin" />
+              <div className="inline-block w-6 h-6 rounded-full animate-spin" style={{ border: '2px solid var(--rule-2)', borderTopColor: 'var(--accent)' }} />
             </div>
           )}
         </div>
 
         {/* Footer with Unsplash attribution */}
-        <div className="p-3 border-t border-gray-100 flex-shrink-0 text-center">
-          <span className="text-[10px] text-gray-400">
+        <div style={{ padding: 12, borderTop: '1px solid var(--rule)', flexShrink: 0, textAlign: 'center' }}>
+          <span className="pl-mono" style={{ fontSize: 9, color: 'var(--fg-4)' }}>
             Photos by{' '}
-            <a href="https://unsplash.com/?utm_source=produlog&utm_medium=referral" target="_blank" rel="noopener noreferrer" className="underline">
+            <a href="https://unsplash.com/?utm_source=produlog&utm_medium=referral" target="_blank" rel="noopener noreferrer" style={{ color: 'var(--fg-3)', textDecoration: 'underline' }}>
               Unsplash
             </a>
           </span>

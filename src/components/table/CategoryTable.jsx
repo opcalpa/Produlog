@@ -129,42 +129,42 @@ export default function CategoryTable({ hideTitle = false }) {
   if (categories.length === 0) return null;
 
   return (
-    <div id="category-images" className="mt-8 scroll-mt-4">
+    <div id="category-images" className="pl-data-grid mt-8 scroll-mt-4">
       {!hideTitle && (
-        <h2 className="text-lg font-bold text-gray-800 mb-3 flex items-center gap-2">
+        <h2 className="pl-display mb-3 flex items-center gap-2" style={{ fontSize: 18, fontWeight: 700, color: 'var(--fg)' }}>
           {t('categoryTable')}
           <span className="relative group/info">
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="text-gray-400 cursor-help" strokeLinecap="round"><circle cx="12" cy="12" r="10" /><line x1="12" y1="16" x2="12" y2="12" /><line x1="12" y1="8" x2="12.01" y2="8" /></svg>
-            <span className="absolute left-full top-1/2 -translate-y-1/2 ml-2 px-3 py-1.5 bg-gray-900 text-white text-[11px] rounded-lg opacity-0 pointer-events-none group-hover/info:opacity-100 transition-opacity z-50 max-w-[240px] whitespace-normal leading-relaxed">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="var(--fg-4)" strokeWidth="2" className="cursor-help" strokeLinecap="round"><circle cx="12" cy="12" r="10" /><line x1="12" y1="16" x2="12" y2="12" /><line x1="12" y1="8" x2="12.01" y2="8" /></svg>
+            <span className="absolute left-full top-1/2 -translate-y-1/2 ml-2 px-3 py-1.5 text-[11px] opacity-0 pointer-events-none group-hover/info:opacity-100 transition-opacity z-50 max-w-[240px] whitespace-normal leading-relaxed" style={{ background: 'var(--bg-3)', color: 'var(--fg)', border: '1px solid var(--rule-2)' }}>
               {t('categoryTableInfo')}
             </span>
           </span>
         </h2>
       )}
       <div>
-        <table className="app-themed border-collapse border border-gray-300 w-full text-sm">
+        <table className="app-themed border-collapse border w-full text-sm">
           <thead>
             <tr>
-              <th className="border border-gray-300 bg-gray-100 px-2 py-2 text-center font-semibold text-gray-700 w-16 sticky top-0 z-20">
+              <th className="border px-2 py-2 text-center w-16 sticky top-0 z-20">
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="mx-auto text-gray-400"><path d="M12 20h9" /><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z" /></svg>
               </th>
-              <th className="border border-gray-300 bg-gray-100 px-3 py-2 text-left font-semibold text-gray-700 sticky top-0 z-20">
+              <th className="border px-3 py-2 text-left sticky top-0 z-20">
                 Category Name
               </th>
-              <th className="border border-gray-300 bg-gray-100 px-3 py-2 text-left font-semibold text-gray-700 sticky top-0 z-20">
+              <th className="border px-3 py-2 text-left sticky top-0 z-20">
                 Category Type
               </th>
-              <th className="border border-gray-300 bg-gray-100 px-3 py-2 text-left font-semibold text-gray-700 sticky top-0 z-20">
+              <th className="border px-3 py-2 text-left sticky top-0 z-20">
                 Products
               </th>
-              <th className="border border-gray-300 bg-gray-100 px-3 py-2 text-left font-semibold text-gray-700 sticky top-0 z-20">
+              <th className="border px-3 py-2 text-left sticky top-0 z-20">
                 Description
               </th>
-              <th className="border border-gray-300 bg-gray-100 px-3 py-2 text-left font-semibold text-gray-700 sticky top-0 z-20">
+              <th className="border px-3 py-2 text-left sticky top-0 z-20">
                 Image
               </th>
               {extraColumns.map((col) => (
-                <th key={col.id} className="border border-gray-300 bg-gray-100 px-3 py-2 text-left font-semibold text-gray-700 sticky top-0 z-20">
+                <th key={col.id} className="border px-3 py-2 text-left sticky top-0 z-20">
                   <div className="flex items-center gap-1">
                     <span className="truncate">{col.name}</span>
                     <button
@@ -179,16 +179,17 @@ export default function CategoryTable({ hideTitle = false }) {
                   </div>
                 </th>
               ))}
-              <th className="border border-gray-300 bg-gray-50 px-1 py-2 relative sticky top-0 z-20" ref={addMenuRef}>
+              <th className="border px-1 py-2 relative sticky top-0 z-20" ref={addMenuRef}>
                 <button
                   onClick={() => setShowAddMenu(!showAddMenu)}
-                  className="w-8 h-8 flex items-center justify-center rounded-full bg-gray-50 hover:bg-gray-100 text-gray-900 text-lg font-bold transition-colors"
+                  className="w-8 h-8 flex items-center justify-center text-lg font-bold transition-colors"
+                  style={{ background: 'var(--bg-3)', color: 'var(--fg-3)', border: '1px solid var(--rule-2)' }}
                   title="Add column"
                 >
                   +
                 </button>
                 {showAddMenu && (
-                  <div className="absolute right-0 top-full mt-1 bg-white border border-gray-200 rounded-lg shadow-lg py-1 min-w-[200px] z-50">
+                  <div className="pl-grid-menu absolute right-0 top-full mt-1 border rounded-lg py-1 min-w-[200px] z-50">
                     <button
                       onClick={addTextColumn}
                       className="w-full text-left px-3 py-2 text-sm text-gray-700 hover:bg-gray-50 flex items-center gap-2"
@@ -271,11 +272,12 @@ function CategoryRow({ cat, image, onImageChange, description, onDescriptionChan
   return (
     <tr>
       {/* Actions column */}
-      <td className="border border-gray-300 px-2 py-1 text-center w-16">
+      <td className="border px-2 py-1 text-center w-16">
         <div className="flex items-center justify-center gap-1">
           <button
             onClick={() => setEditing(!editing)}
-            className={`p-1 rounded transition-colors ${editing ? 'text-green-600 hover:bg-green-50' : 'text-gray-400 hover:text-gray-900 hover:bg-gray-50'}`}
+            className="p-1 rounded transition-colors"
+            style={{ color: editing ? 'var(--accent)' : 'var(--fg-3)' }}
             title={editing ? 'Done editing' : 'Edit category'}
           >
             {editing ? (
@@ -286,30 +288,30 @@ function CategoryRow({ cat, image, onImageChange, description, onDescriptionChan
           </button>
         </div>
       </td>
-      <td className="border border-gray-300 px-3 py-2 font-medium">
+      <td className="border px-3 py-2 font-medium" style={{ color: 'var(--fg)' }}>
         {cat.name}
       </td>
-      <td className="border border-gray-300 px-3 py-2 text-gray-600">
+      <td className="border px-3 py-2" style={{ color: 'var(--fg-2)' }}>
         {cat.type}
       </td>
-      <td className="border border-gray-300 px-3 py-2 text-gray-500 text-center">
+      <td className="border px-3 py-2 pl-mono text-center" style={{ color: 'var(--accent)' }}>
         {cat.count}
       </td>
-      <td className="border border-gray-300 px-3 py-2">
+      <td className="border px-3 py-2">
         {editing ? (
           <input
             type="text"
             value={description}
             onChange={(e) => onDescriptionChange(e.target.value)}
             placeholder="Category description"
-            className="border rounded px-1.5 py-0.5 text-xs w-full focus:outline-none focus:ring-2 focus:ring-blue-300"
+            className="pl-mono px-1.5 py-0.5 text-xs w-full focus:outline-none"
             autoFocus
           />
         ) : (
-          <span className="text-xs text-gray-600">{description || <span className="text-gray-300 italic">No description</span>}</span>
+          <span className="text-xs" style={{ color: 'var(--fg-2)' }}>{description || <span className="italic" style={{ color: 'var(--fg-4)' }}>No description</span>}</span>
         )}
       </td>
-      <td className="border border-gray-300 px-3 py-2">
+      <td className="border px-3 py-2">
         <CategoryImageCell
           image={image}
           onImageChange={onImageChange}
@@ -318,7 +320,7 @@ function CategoryRow({ cat, image, onImageChange, description, onDescriptionChan
         />
       </td>
       {extraColumns.map((col) => (
-        <td key={col.id} className="border border-gray-300 px-3 py-2">
+        <td key={col.id} className="border px-3 py-2">
           {col.type === 'image-library' ? (
             <ImageLibraryCell
               matchValue={cat.name}
@@ -332,12 +334,12 @@ function CategoryRow({ cat, image, onImageChange, description, onDescriptionChan
               value={extraData[col.id] || ''}
               onChange={(e) => onExtraDataChange(col.id, e.target.value)}
               placeholder="..."
-              className="border rounded px-1.5 py-0.5 text-xs w-full"
+              className="pl-mono px-1.5 py-0.5 text-xs w-full"
             />
           )}
         </td>
       ))}
-      <td className="border border-gray-300" />
+      <td className="border" />
     </tr>
   );
 }
@@ -373,7 +375,8 @@ function CategoryImageCell({ image, onImageChange, catName, editing }) {
         <img
           src={image}
           alt={catName}
-          className="h-10 w-10 object-cover rounded border border-gray-200 cursor-pointer hover:ring-2 hover:ring-gray-300 transition-all"
+          className="h-10 w-10 object-cover rounded cursor-pointer transition-all"
+          style={{ border: '1px solid var(--rule-2)' }}
         />
         {editing && (
           <button
@@ -394,16 +397,17 @@ function CategoryImageCell({ image, onImageChange, catName, editing }) {
 
       {!showInput ? (
         <div
-          className="flex items-center justify-center w-10 h-10 bg-gray-50 rounded border border-dashed border-gray-200 cursor-pointer hover:border-gray-300 hover:bg-gray-50/50 transition-colors group"
+          className="flex items-center justify-center w-10 h-10 rounded cursor-pointer transition-colors group"
+          style={{ background: 'var(--bg-3)', border: '1px dashed var(--rule-2)' }}
           onClick={() => setShowInput(true)}
           title="Click to add image"
         >
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" className="text-gray-300 group-hover:text-gray-400">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--fg-4)" strokeWidth="1.5">
             <path d="M12 5v14M5 12h14" strokeLinecap="round" />
           </svg>
         </div>
       ) : (
-        <div className="absolute z-20 top-0 left-0 bg-white border border-gray-200 rounded-lg shadow-lg p-2 w-48 space-y-1.5">
+        <div className="pl-grid-menu absolute z-20 top-0 left-0 border rounded-lg p-2 w-48 space-y-1.5">
           <div className="flex gap-1">
             <input
               type="text"
@@ -411,30 +415,34 @@ function CategoryImageCell({ image, onImageChange, catName, editing }) {
               onChange={(e) => setUrlValue(e.target.value)}
               onKeyDown={(e) => e.key === 'Enter' && handleUrlSubmit()}
               placeholder="Paste image URL"
-              className="flex-1 border border-gray-200 rounded px-1.5 py-1 text-xs outline-none focus:border-gray-300"
+              className="pl-mono flex-1 px-1.5 py-1 text-xs outline-none"
+              style={{ background: 'var(--bg-3)', border: '1px solid var(--rule-2)', color: 'var(--fg)' }}
               autoFocus
             />
             {urlValue && (
-              <button onClick={handleUrlSubmit} className="text-xs text-gray-700 hover:text-gray-700 px-1">
+              <button onClick={handleUrlSubmit} className="text-xs px-1" style={{ color: 'var(--accent)' }}>
                 Add
               </button>
             )}
           </div>
           <button
             onClick={() => fileRef.current?.click()}
-            className="w-full text-xs text-gray-700 hover:text-gray-700 py-1 hover:bg-gray-50 rounded transition-colors"
+            className="w-full text-xs py-1 rounded transition-colors"
+            style={{ color: 'var(--fg-2)' }}
           >
             Upload file
           </button>
           <button
             onClick={() => { setStockOpen(true); setShowInput(false); }}
-            className="w-full text-xs text-emerald-600 hover:text-emerald-700 py-1 hover:bg-emerald-50 rounded transition-colors"
+            className="w-full text-xs py-1 rounded transition-colors"
+            style={{ color: 'var(--accent)' }}
           >
             Stock photos
           </button>
           <button
             onClick={() => { setShowInput(false); setUrlValue(''); }}
-            className="w-full text-xs text-gray-400 hover:text-gray-600 py-0.5"
+            className="w-full text-xs py-0.5"
+            style={{ color: 'var(--fg-3)' }}
           >
             Cancel
           </button>
