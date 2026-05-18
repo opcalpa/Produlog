@@ -230,7 +230,7 @@ export default function App() {
   const bare = typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('bare') === '1';
 
   return (
-    <div className={bare ? "min-h-screen bg-white flex flex-col" : "h-screen bg-gray-50 flex flex-col overflow-hidden"}>
+    <div className={bare ? "min-h-screen bg-white flex flex-col" : "h-screen flex flex-col overflow-hidden"} style={bare ? undefined : { background: 'var(--bg)' }}>
       {!bare && <Navigation />}
       <main className={bare ? "flex-1 min-w-0" : "flex-1 min-h-0 min-w-0 overflow-x-hidden pb-14 md:pb-0"}>
         <Routes>

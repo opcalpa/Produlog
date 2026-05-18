@@ -196,7 +196,7 @@ export default function DemoPage() {
 
   return (
     <DemoProvider>
-      <div className={bare ? "min-h-screen bg-white flex flex-col" : "h-screen bg-gray-50 flex flex-col overflow-hidden"}>
+      <div className={bare ? "min-h-screen bg-white flex flex-col" : "h-screen flex flex-col overflow-hidden"} style={bare ? undefined : { background: 'var(--bg)' }}>
         {!bare && <DemoBanner />}
         {!bare && <Navigation />}
         <main className={bare ? "flex-1" : "flex-1 min-h-0 pb-14 md:pb-0"}>
