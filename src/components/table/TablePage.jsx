@@ -231,6 +231,128 @@ function ImportDialog({ csvText, onClose }) {
   );
 }
 
+// Pull a number out of a cell like "8 995 kr" / "€129" / "12".
+function cellNum(v) {
+  if (v == null) return NaN;
+  const s = String(v).replace(/[^0-9.,-]/g, '').replace(/\s/g, '').replace(',', '.');
+  const n = parseFloat(s);
+  return Number.isFinite(n) ? n : NaN;
+}
+
+// Right rail — selection-aware, dark Direction-B (chunk 5.3).
+// Target: surfaces/data-mode.html Inspector. Real data + real actions
+// only — no fabricated history/activity (per prior inspector feedback).
+function DataInspector({ rows, headers, selectedRows, activeCell, onClearSelection }) {
+  const t = useT();
+  const { duplicateRow, removeRow } = useTableStore();
+  const selCount = selectedRows.size;
+
+  const activeRow = activeCell ? rows.find((r) => r.id === activeCell.rowId) : null;
+  const activeHeader = activeCell ? headers[activeCell.colIndex] : null;
+  const firstSelected = selCount > 0 ? rows.find((r) => selectedRows.has(r.id)) : null;
+  const cardRow = activeRow || firstSelected;
+  const nameIdx = Math.max(0, headers.findIndex((h) => h.type !== 'image' && h.type !== 'image-library'));
+  const cardTitle = cardRow ? (cardRow.cells[nameIdx] || '—') : null;
+
+  const L = { fontSize: 9, color: 'var(--fg-3)' };
+  const sectionPad = { padding: '14px 18px', borderBottom: '1px solid var(--rule)' };
+  const actBtn = { fontSize: 10, padding: '8px 10px', border: '1px solid var(--rule-2)', color: 'var(--fg-2)', background: 'transparent', cursor: 'pointer' };
+
+  return (
+    <aside style={{ width: 280, flexShrink: 0, borderLeft: '1px solid var(--rule)', background: 'var(--bg-2)', display: 'flex', flexDirection: 'column', overflow: 'auto' }}>
+      <div style={sectionPad}>
+        <div className="pl-mono pl-caps" style={{ ...L, marginBottom: 8 }}>
+          {selCount > 1 ? `${selCount} rows selected` : (cardRow ? 'Active row' : 'Nothing selected')}
+        </div>
+        {cardRow ? (
+          <div className="pl-display" style={{ fontSize: 15, fontWeight: 600, letterSpacing: '-0.015em', color: 'var(--fg)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+            {cardTitle}
+          </div>
+        ) : (
+          <div className="pl-mono" style={{ fontSize: 11, color: 'var(--fg-4)' }}>
+            Click a row or cell to inspect it.
+          </div>
+        )}
+      </div>
+
+      {activeHeader && activeRow && (
+        <div style={sectionPad}>
+          <div className="pl-mono pl-caps" style={{ ...L, marginBottom: 10 }}>Cell · {activeHeader.name}</div>
+          <div style={{ display: 'grid', gridTemplateColumns: 'auto 1fr', rowGap: 8, columnGap: 12, fontSize: 11 }}>
+            <span className="pl-mono" style={{ color: 'var(--fg-3)' }}>type</span>
+            <span className="pl-mono" style={{ color: 'var(--accent)' }}>{activeHeader.type || 'text'}</span>
+            <span className="pl-mono" style={{ color: 'var(--fg-3)' }}>value</span>
+            <span className="pl-mono" style={{ color: 'var(--fg)', overflow: 'hidden', textOverflow: 'ellipsis' }}>{String(activeRow.cells[activeCell.colIndex] ?? '') || '—'}</span>
+          </div>
+        </div>
+      )}
+
+      <div style={{ flex: 1 }} />
+
+      {cardRow && (
+        <div style={{ padding: '12px 18px', borderTop: '1px solid var(--rule)', display: 'flex', flexDirection: 'column', gap: 4 }}>
+          <button className="pl-mono pl-caps" style={actBtn} onClick={() => duplicateRow(cardRow.id)}>
+            Duplicate row
+          </button>
+          {selCount > 0 && (
+            <button className="pl-mono pl-caps" style={actBtn} onClick={onClearSelection}>
+              Clear selection
+            </button>
+          )}
+          <button
+            className="pl-mono pl-caps"
+            style={{ fontSize: 10, padding: '8px 10px', border: 0, color: 'var(--warn)', background: 'transparent', cursor: 'pointer' }}
+            onClick={() => {
+              if (confirm(t('deleteRow'))) {
+                if (selCount > 0) { for (const id of selectedRows) removeRow(id); onClearSelection(); }
+                else removeRow(cardRow.id);
+              }
+            }}
+          >
+            {selCount > 1 ? 'Delete selected' : 'Delete row'}
+          </button>
+        </div>
+      )}
+    </aside>
+  );
+}
+
+// Bottom aggregate strip — dark Direction-B (chunk 5.3).
+function DataStatusFooter({ visibleRows, total, headers, selectedRows }) {
+  const priceIdx = headers.findIndex((h) => h.type === 'price' || /pris|price/i.test(h.name));
+  const stockIdx = headers.findIndex((h) => /lager|stock|antal|qty/i.test(h.name));
+  const priceHeader = priceIdx >= 0 ? headers[priceIdx] : null;
+  const stockHeader = stockIdx >= 0 ? headers[stockIdx] : null;
+
+  let priceSum = 0;
+  if (priceIdx >= 0) for (const r of visibleRows) { const n = cellNum(r.cells[priceIdx]); if (!Number.isNaN(n)) priceSum += n; }
+  let stockSum = 0, stockN = 0;
+  if (stockIdx >= 0) for (const r of visibleRows) { const n = cellNum(r.cells[stockIdx]); if (!Number.isNaN(n)) { stockSum += n; stockN += 1; } }
+  const fmt = (n) => n.toLocaleString('sv-SE', { maximumFractionDigits: 0 });
+  const cur = priceHeader?.currency ? ` ${priceHeader.currency}` : '';
+
+  return (
+    <div style={{ height: 30, flexShrink: 0, background: 'var(--bg-2)', borderTop: '1px solid var(--rule)', display: 'flex', alignItems: 'center', padding: '0 14px', fontFamily: 'var(--mono)', fontSize: 10, color: 'var(--fg-3)', gap: 12 }}>
+      <span className="pl-dot" />
+      <span>{selectedRows.size} of {total} selected</span>
+      {priceIdx >= 0 && (
+        <>
+          <span style={{ color: 'var(--fg-4)' }}>·</span>
+          <span>{priceHeader.name}: <span style={{ color: 'var(--accent)' }}>{fmt(priceSum)}{cur}</span></span>
+        </>
+      )}
+      {stockIdx >= 0 && stockN > 0 && (
+        <>
+          <span style={{ color: 'var(--fg-4)' }}>·</span>
+          <span>Avg {stockHeader.name}: {(stockSum / stockN).toLocaleString('sv-SE', { maximumFractionDigits: 1 })}</span>
+        </>
+      )}
+      <span style={{ flex: 1 }} />
+      <span>Auto-saved</span>
+    </div>
+  );
+}
+
 export default function TablePage() {
   const t = useT();
   const { headers, rows, importData } = useTableStore();
@@ -243,10 +365,23 @@ export default function TablePage() {
   const fileInputRef = useRef(null);
   const [searchParams] = useSearchParams();
 
+  // Selection lifted out of DataTable (chunk 5.3) so the right Inspector
+  // and the StatusFooter aggregates can read it.
+  const [selectedRows, setSelectedRows] = useState(new Set());
+  const [activeCell, setActiveCell] = useState(null);
+  const [visibleRows, setVisibleRows] = useState(rows);
+
   // View mode: 'all' | 'products' | 'categories'
   const view = searchParams.get('view') || 'all';
   const showProducts = view === 'all' || view === 'products';
   const showCategories = view === 'all' || view === 'categories';
+  const showInspector = showProducts && viewMode === 'table';
+
+  // Drop stale selection/active cell when the surface changes.
+  useEffect(() => {
+    setSelectedRows(new Set());
+    setActiveCell(null);
+  }, [view, viewMode]);
 
   function handleExport() {
     const csv = generateCSV(headers, rows);
@@ -348,12 +483,42 @@ export default function TablePage() {
         </div>
       )}
 
-      {/* Scrollable content area — vertical only; horizontal scroll lives inside DataTable */}
-      <div className="flex-1 overflow-auto min-w-0 px-6 pb-4">
-        {showProducts && viewMode === 'table' && <DataTable searchQuery={searchQuery} compact={compact} onImportCsv={() => fileInputRef.current?.click()} />}
-        {showProducts && viewMode === 'form' && <ProductFormView searchQuery={searchQuery} />}
-        {showCategories && <CategoryTable hideTitle={view === 'categories'} />}
+      {/* Content row: scrollable surface + (table view) dark right Inspector */}
+      <div className="flex flex-1 min-h-0">
+        <div className="flex-1 overflow-auto min-w-0 px-6 pb-4">
+          {showProducts && viewMode === 'table' && (
+            <DataTable
+              searchQuery={searchQuery}
+              compact={compact}
+              onImportCsv={() => fileInputRef.current?.click()}
+              selectedRows={selectedRows}
+              setSelectedRows={setSelectedRows}
+              activeCell={activeCell}
+              setActiveCell={setActiveCell}
+              onVisibleRowsChange={setVisibleRows}
+            />
+          )}
+          {showProducts && viewMode === 'form' && <ProductFormView searchQuery={searchQuery} />}
+          {showCategories && <CategoryTable hideTitle={view === 'categories'} />}
+        </div>
+        {showInspector && (
+          <DataInspector
+            rows={rows}
+            headers={headers}
+            selectedRows={selectedRows}
+            activeCell={activeCell}
+            onClearSelection={() => { setSelectedRows(new Set()); setActiveCell(null); }}
+          />
+        )}
       </div>
+      {showInspector && (
+        <DataStatusFooter
+          visibleRows={visibleRows}
+          total={rows.length}
+          headers={headers}
+          selectedRows={selectedRows}
+        />
+      )}
 
       {/* Import dialog */}
       {importDialogCsv && (

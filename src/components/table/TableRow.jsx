@@ -4,7 +4,7 @@ import ImageCell from './ImageCell';
 import ImageLibraryCell from './ImageLibraryCell';
 import { useT } from '../../i18n/useI18n';
 
-export default function TableRow({ row, headers, skuColumnIndex, compact, columnWidths, pinnedColumn, onPreviewImage, selected, onToggleSelect }) {
+export default function TableRow({ row, headers, skuColumnIndex, compact, columnWidths, pinnedColumn, onPreviewImage, selected, onToggleSelect, activeCell, onCellActivate }) {
   const t = useT();
   const { updateCell, removeRow, duplicateRow } = useTableStore();
   const [editing, setEditing] = useState(false);
@@ -89,6 +89,7 @@ export default function TableRow({ row, headers, skuColumnIndex, compact, column
       {headers.map((header, ci) => {
         const hasWidth = columnWidths?.[ci];
         const isPinned = pinnedColumn === ci;
+        const isActiveCell = activeCell && activeCell.rowId === row.id && activeCell.colIndex === ci;
         return (
           <td
             key={header.id}
@@ -96,7 +97,9 @@ export default function TableRow({ row, headers, skuColumnIndex, compact, column
             style={{
               ...(hasWidth ? { maxWidth: hasWidth, width: hasWidth } : {}),
               ...(isPinned ? { position: 'sticky', left: 0, backgroundColor: 'var(--app-bg, var(--bg-2))' } : {}),
+              ...(isActiveCell ? { boxShadow: 'inset 0 0 0 1px var(--accent)' } : {}),
             }}
+            onClick={() => onCellActivate?.(ci)}
             onDoubleClick={() => { if (!editing) setEditing(true); }}
           >
             {header.type === 'image-library' ? (() => {

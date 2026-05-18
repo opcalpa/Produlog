@@ -237,7 +237,16 @@ function ImageRolePickerMenu({ folders, customRoles, rows, skuColIndex, onPickRo
   );
 }
 
-export default function DataTable({ searchQuery = '', compact, onImportCsv }) {
+export default function DataTable({
+  searchQuery = '',
+  compact,
+  onImportCsv,
+  selectedRows: selectedRowsProp,
+  setSelectedRows: setSelectedRowsProp,
+  activeCell = null,
+  setActiveCell,
+  onVisibleRowsChange,
+}) {
   const t = useT();
   const { headers, rows, addColumn, addRow, addTypedColumn, removeColumn, reorderColumn } = useTableStore();
   const folders = useImageStore((s) => s.folders);
@@ -253,7 +262,11 @@ export default function DataTable({ searchQuery = '', compact, onImportCsv }) {
   const [editingTitle, setEditingTitle] = useState(false);
   const addMenuRef = useRef(null);
   const [previewImage, setPreviewImage] = useState(null);
-  const [selectedRows, setSelectedRows] = useState(new Set());
+  // Selection is lifted to TablePage (chunk 5.3) so the right Inspector +
+  // StatusFooter can read it; fall back to local state if rendered standalone.
+  const [selectedRowsLocal, setSelectedRowsLocal] = useState(new Set());
+  const selectedRows = selectedRowsProp ?? selectedRowsLocal;
+  const setSelectedRows = setSelectedRowsProp ?? setSelectedRowsLocal;
   const [bulkValues, setBulkValues] = useState({});
   const [columnWidths, setColumnWidths] = useState({});
   const [pinnedColumn, setPinnedColumn] = useState(0); // default: first data column (Name)
@@ -366,6 +379,12 @@ export default function DataTable({ searchQuery = '', compact, onImportCsv }) {
 
     return result;
   }, [rows, searchQuery, columnFilters, sortConfig]);
+
+  // Surface the visible (filtered + sorted) rows up so TablePage's
+  // StatusFooter can aggregate over exactly what the user sees.
+  useEffect(() => {
+    onVisibleRowsChange?.(filteredAndSortedRows);
+  }, [filteredAndSortedRows, onVisibleRowsChange]);
 
   function handleDragStart(colIndex) {
     dragFromIndex.current = colIndex;
@@ -609,7 +628,7 @@ export default function DataTable({ searchQuery = '', compact, onImportCsv }) {
             </tr>
           )}
           {filteredAndSortedRows.map((row) => (
-            <TableRow key={row.id} row={row} headers={headers} skuColumnIndex={skuColumnIndex} compact={compact} columnWidths={columnWidths} pinnedColumn={pinnedColumn} onPreviewImage={setPreviewImage} selected={selectedRows.has(row.id)} onToggleSelect={() => toggleSelectRow(row.id)} />
+            <TableRow key={row.id} row={row} headers={headers} skuColumnIndex={skuColumnIndex} compact={compact} columnWidths={columnWidths} pinnedColumn={pinnedColumn} onPreviewImage={setPreviewImage} selected={selectedRows.has(row.id)} onToggleSelect={() => toggleSelectRow(row.id)} activeCell={activeCell} onCellActivate={setActiveCell ? (ci) => setActiveCell({ rowId: row.id, colIndex: ci }) : undefined} />
           ))}
           {filteredAndSortedRows.length === 0 && (
             <tr>
