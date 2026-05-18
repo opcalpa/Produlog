@@ -695,7 +695,7 @@ export default function CatalogPage() {
           onEditPage={setEditingPageId}
         />
       </div>
-      <EditorInspector />
+      <EditorInspector onSnapshot={snapshot} />
       <CatalogSelectionStyles />
       </div>
       )}

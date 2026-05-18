@@ -14,6 +14,14 @@ import { useState, useEffect, useMemo } from 'react';
 import useCatalogSelectionStore from '../../hooks/useCatalogSelection';
 import useCatalogPageStore from '../../store/useCatalogPageStore';
 import useTableStore from '../../store/useTableStore';
+import { FONT_LIST, FONT_WEIGHTS, preloadAllFonts } from '../../hooks/useGoogleFonts';
+import {
+  TEXT_INSPECTOR_ROLES,
+  supportedFields,
+  effectiveControls,
+  globalPatch,
+  overridePatch,
+} from '../../lib/inspectorTextStyle';
 
 const ROLE_LABEL = {
   productName: 'Product name',
@@ -25,13 +33,11 @@ const ROLE_LABEL = {
   productCard: 'Product card',
 };
 
-const TEXT_ROLES = ['productName', 'productPrice', 'productMeta', 'productDesc', 'sectionTitle'];
-
 function roleLabel(role) {
   return ROLE_LABEL[role] || role || 'Element';
 }
 
-export default function EditorInspector() {
+export default function EditorInspector({ onSnapshot }) {
   const selected = useCatalogSelectionStore((s) => s.selected);
   const overrides = useCatalogPageStore((s) => s.overrides);
 
@@ -95,7 +101,7 @@ export default function EditorInspector() {
       </div>
 
       {single ? (
-        <SelectedBody role={single.role} scope={scope} />
+        <SelectedBody single={single} scope={scope} hasOverride={hasOverride} onSnapshot={onSnapshot} />
       ) : multi ? (
         <MultiBody count={selected.length} />
       ) : (
@@ -160,12 +166,169 @@ function BodyPlaceholder({ kind, phase }) {
   );
 }
 
-function SelectedBody({ role, scope }) {
-  void scope;
-  if (TEXT_ROLES.includes(role)) return <BodyPlaceholder kind="Text" phase="4.5" />;
+function SelectedBody({ single, scope, hasOverride, onSnapshot }) {
+  const role = single.role;
+  if (TEXT_INSPECTOR_ROLES.includes(role)) {
+    return <TextBody single={single} scope={scope} hasOverride={hasOverride} onSnapshot={onSnapshot} />;
+  }
   if (role === 'productImage') return <BodyPlaceholder kind="Image" phase="4.6" />;
   if (role === 'productCard') return <BodyPlaceholder kind="Card" phase="4.7" />;
-  return <BodyPlaceholder kind="Element" phase="4.5" />;
+  // Meta / section-title have no clean per-role global key yet — 4.7.
+  return <BodyPlaceholder kind="Element" phase="4.7" />;
+}
+
+const ROW = { display: 'grid', gridTemplateColumns: '78px 1fr', alignItems: 'center', gap: 8, marginBottom: 8 };
+const LABEL = { fontSize: 9, color: 'var(--fg-3)' };
+const FIELD = {
+  width: '100%', padding: '6px 8px', fontSize: 11, background: 'var(--bg-3)',
+  color: 'var(--fg)', border: '1px solid var(--rule-2)', borderRadius: 0,
+};
+
+function TextBody({ single, scope, hasOverride, onSnapshot }) {
+  const documentStyles = useCatalogPageStore((s) => s.documentStyles);
+  const overrides = useCatalogPageStore((s) => s.overrides);
+  const setDocumentStyle = useCatalogPageStore((s) => s.setDocumentStyle);
+  const setOverride = useCatalogPageStore((s) => s.setOverride);
+  const clearOverride = useCatalogPageStore((s) => s.clearOverride);
+
+  const role = single.role;
+  const overridePartial = overrides[single.id] && overrides[single.id].overrides;
+  const eff = effectiveControls(role, scope, documentStyles, overridePartial);
+  const fields = supportedFields(role, scope);
+  const isOverride = scope === 'override';
+  const accent = isOverride ? 'var(--warn)' : 'var(--accent)';
+
+  const apply = (field, value) => {
+    onSnapshot?.();
+    if (field === 'fontFamily') preloadAllFonts();
+    if (isOverride) {
+      const patch = overridePatch(field, value);
+      if (patch) setOverride(single.id, role, patch);
+    } else {
+      const patch = globalPatch(role, field, value);
+      if (patch) setDocumentStyle(patch);
+    }
+  };
+
+  const onClear = () => {
+    onSnapshot?.();
+    clearOverride(single.id);
+  };
+
+  return (
+    <div style={{ flex: 1, overflow: 'auto' }}>
+      <div style={{ padding: 16 }}>
+        <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--fg-3)', marginBottom: 10 }}>Typography</div>
+
+        {fields.includes('fontFamily') && (
+          <div style={ROW}>
+            <span className="pl-mono pl-caps" style={LABEL}>Family</span>
+            <select className="pl-mono" style={FIELD} value={eff.fontFamily}
+              onChange={(e) => apply('fontFamily', e.target.value)}>
+              {!FONT_LIST.some((f) => f.value === eff.fontFamily) && (
+                <option value={eff.fontFamily}>{eff.fontFamily}</option>
+              )}
+              {FONT_LIST.map((f) => <option key={f.value} value={f.value}>{f.name}</option>)}
+            </select>
+          </div>
+        )}
+
+        {fields.includes('fontSize') && (
+          <div style={ROW}>
+            <span className="pl-mono pl-caps" style={LABEL}>Size</span>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+              <input type="range" min={6} max={72} value={eff.fontSize}
+                onChange={(e) => apply('fontSize', Number(e.target.value))}
+                style={{ flex: 1, accentColor: accent }} />
+              <input type="number" value={eff.fontSize}
+                onChange={(e) => apply('fontSize', Number(e.target.value))}
+                className="pl-mono" style={{ ...FIELD, width: 52 }} />
+            </div>
+          </div>
+        )}
+
+        {fields.includes('fontWeight') && (
+          <div style={ROW}>
+            <span className="pl-mono pl-caps" style={LABEL}>Weight</span>
+            <select className="pl-mono" style={FIELD} value={eff.fontWeight}
+              onChange={(e) => apply('fontWeight', e.target.value)}>
+              {FONT_WEIGHTS.map((w) => (
+                <option key={w.value} value={String(w.value)}>{w.label}</option>
+              ))}
+            </select>
+          </div>
+        )}
+
+        {fields.includes('color') && (
+          <div style={ROW}>
+            <span className="pl-mono pl-caps" style={LABEL}>Color</span>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+              <input type="color" value={/^#[0-9a-f]{6}$/i.test(eff.color) ? eff.color : '#000000'}
+                onChange={(e) => apply('color', e.target.value)}
+                style={{ width: 28, height: 28, padding: 0, border: '1px solid var(--rule-2)', background: 'none', cursor: 'pointer' }} />
+              <input value={eff.color} onChange={(e) => apply('color', e.target.value)}
+                className="pl-mono" style={FIELD} />
+            </div>
+          </div>
+        )}
+
+        {fields.includes('italic') && (
+          <div style={ROW}>
+            <span className="pl-mono pl-caps" style={LABEL}>Italic</span>
+            <button onClick={() => apply('italic', !eff.italic)} className="pl-mono"
+              style={{
+                width: 34, height: 28, fontStyle: 'italic', fontSize: 14, cursor: 'pointer',
+                background: eff.italic ? accent : 'transparent',
+                color: eff.italic ? 'var(--bg)' : 'var(--fg-2)',
+                border: '1px solid ' + (eff.italic ? accent : 'var(--rule-2)'),
+              }}>I</button>
+          </div>
+        )}
+
+        {fields.includes('lineHeight') && (
+          <div style={ROW}>
+            <span className="pl-mono pl-caps" style={LABEL}>Line ht</span>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+              <input type="range" min={0.8} max={2.4} step={0.05} value={eff.lineHeight}
+                onChange={(e) => apply('lineHeight', Number(e.target.value))}
+                style={{ flex: 1, accentColor: accent }} />
+              <span className="pl-mono" style={{ fontSize: 11, width: 32, textAlign: 'right' }}>{Number(eff.lineHeight).toFixed(2)}</span>
+            </div>
+          </div>
+        )}
+
+        {fields.includes('letterSpacing') && (
+          <div style={ROW}>
+            <span className="pl-mono pl-caps" style={LABEL}>Letter</span>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+              <input type="range" min={-3} max={12} step={0.5} value={eff.letterSpacing}
+                onChange={(e) => apply('letterSpacing', Number(e.target.value))}
+                style={{ flex: 1, accentColor: accent }} />
+              <span className="pl-mono" style={{ fontSize: 11, width: 38, textAlign: 'right' }}>{eff.letterSpacing}px</span>
+            </div>
+          </div>
+        )}
+      </div>
+
+      {isOverride && hasOverride && (
+        <div style={{ padding: '14px 16px', borderTop: '1px solid var(--rule)', background: 'rgba(255,138,92,0.05)' }}>
+          <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--warn)', marginBottom: 8 }}>● This element has an override</div>
+          <button onClick={onClear} className="pl-mono pl-caps"
+            style={{ fontSize: 10, width: '100%', padding: 8, cursor: 'pointer', background: 'transparent', color: 'var(--warn)', border: '1px solid var(--warn)' }}>
+            Clear override · revert to global
+          </button>
+        </div>
+      )}
+
+      {!isOverride && (
+        <div style={{ padding: '12px 16px', borderTop: '1px solid var(--rule)' }}>
+          <div className="pl-mono" style={{ fontSize: 9, color: 'var(--fg-4)', lineHeight: 1.5 }}>
+            Editing the global {roleLabel(role).toLowerCase()} style — affects every instance. Switch to <span style={{ color: 'var(--warn)' }}>Just this</span> to override one.
+          </div>
+        </div>
+      )}
+    </div>
+  );
 }
 
 function MultiBody({ count }) {
