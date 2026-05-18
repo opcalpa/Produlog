@@ -12,12 +12,15 @@
 
 import { nameStyle, priceStyle, descStyle } from '../components/catalog/roleTypography';
 
-export const TEXT_INSPECTOR_ROLES = ['productName', 'productPrice', 'productDesc'];
+// productMeta has no clean per-role global key (renderers reuse priceStyle
+// for it), so it is OVERRIDE-only — see supportedFields.
+export const TEXT_INSPECTOR_ROLES = ['productName', 'productPrice', 'productDesc', 'productMeta'];
 
 const ROLE_FN = {
   productName: nameStyle,
   productPrice: priceStyle,
   productDesc: descStyle,
+  productMeta: priceStyle,
 };
 
 // documentStyles keys the renderer honors per role (global scope).
@@ -38,6 +41,9 @@ export function supportedFields(role, scope) {
   if (scope === 'override') {
     return ['fontFamily', 'fontSize', 'fontWeight', 'color', 'italic', 'lineHeight', 'letterSpacing'];
   }
+  // productMeta / sectionTitle have no clean per-role global key → no global
+  // controls (the inspector shows a "use Just this" hint instead).
+  if (role === 'productMeta' || role === 'sectionTitle') return [];
   // global: only the per-role documentStyles keys the renderer reads.
   const base = ['fontFamily', 'fontSize', 'fontWeight', 'color'];
   if (role === 'productDesc') base.push('italic');
