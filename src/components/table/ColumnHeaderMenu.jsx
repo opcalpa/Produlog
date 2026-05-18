@@ -69,7 +69,7 @@ export default function ColumnHeaderMenu({
   return (
     <div
       ref={ref}
-      className="fixed z-[200] bg-white border border-gray-200 rounded-lg shadow-xl text-[13px] w-64 py-1"
+      className="pl-grid-menu fixed z-[200] border rounded-lg text-[13px] w-64 py-1"
       style={{ left: position.x, top: position.y }}
       onMouseDown={(e) => e.stopPropagation()}
       onContextMenu={(e) => e.preventDefault()}

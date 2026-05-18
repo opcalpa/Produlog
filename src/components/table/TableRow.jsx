@@ -73,16 +73,15 @@ export default function TableRow({ row, headers, skuColumnIndex, compact, column
   return (
     <tr
       ref={rowRef}
-      className={`group/row ${selected ? 'bg-amber-50/50' : 'hover:bg-gray-50'}`}
+      className={`group/row${selected ? ' pl-row-sel' : ''}`}
       onContextMenu={handleContextMenu}
     >
       {/* Select checkbox */}
-      <td className={`border border-gray-300 ${compact ? 'px-1 py-0.5' : 'px-2 py-1'} text-center`} style={{ width: 36, backgroundColor: 'var(--app-bg, #f9fafb)' }}>
+      <td className={`border ${compact ? 'px-1 py-0.5' : 'px-2 py-1'} text-center`} style={{ width: 36, backgroundColor: 'var(--app-bg, var(--bg-2))' }}>
         <input
           type="checkbox"
           checked={!!selected}
           onChange={onToggleSelect}
-          className="rounded border-gray-300 text-gray-900 focus:ring-gray-400"
         />
       </td>
 
@@ -93,10 +92,10 @@ export default function TableRow({ row, headers, skuColumnIndex, compact, column
         return (
           <td
             key={header.id}
-            className={`border border-gray-300 ${compact ? 'px-2 py-0.5 text-xs' : 'px-3 py-1 text-sm'} ${isPinned ? 'z-10' : ''} relative group/cell`}
+            className={`border ${compact ? 'px-2 py-0.5 text-xs' : 'px-3 py-1 text-sm'} ${isPinned ? 'z-10' : ''} relative group/cell`}
             style={{
               ...(hasWidth ? { maxWidth: hasWidth, width: hasWidth } : {}),
-              ...(isPinned ? { position: 'sticky', left: 0, backgroundColor: 'var(--app-bg, #f9fafb)' } : {}),
+              ...(isPinned ? { position: 'sticky', left: 0, backgroundColor: 'var(--app-bg, var(--bg-2))' } : {}),
             }}
             onDoubleClick={() => { if (!editing) setEditing(true); }}
           >
@@ -123,7 +122,7 @@ export default function TableRow({ row, headers, skuColumnIndex, compact, column
                 type="text"
                 value={row.cells[ci] ?? ''}
                 onChange={(e) => updateCell(row.id, ci, e.target.value)}
-                className={`border rounded px-1 py-0.5 ${compact ? 'text-xs' : 'text-sm'} w-full`}
+                className={`pl-mono px-1 py-0.5 ${compact ? 'text-xs' : 'text-sm'} w-full`}
               />
             ) : (
               <>
@@ -144,7 +143,7 @@ export default function TableRow({ row, headers, skuColumnIndex, compact, column
         <td className="p-0 border-0" style={{ position: 'relative' }}>
           <div
             ref={menuRef}
-            className="fixed bg-white border border-gray-200 rounded-lg shadow-lg py-1 w-44 z-[100] text-[13px]"
+            className="pl-grid-menu fixed border rounded-lg py-1 w-44 z-[100] text-[13px]"
             style={{ left: contextMenu.x, top: contextMenu.y, transform: 'translateY(-50%)' }}
           >
             {menuItems}

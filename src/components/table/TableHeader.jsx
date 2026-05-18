@@ -3,6 +3,20 @@ import useTableStore from '../../store/useTableStore';
 import { useT } from '../../i18n/useI18n';
 import ColumnHeaderMenu from './ColumnHeaderMenu';
 
+function ColTypeGlyph({ type }) {
+  const map = {
+    image: { g: '▦', img: true },
+    'image-library': { g: '▦', img: true },
+    number: { g: '#' },
+    price: { g: '#' },
+    category: { g: '◇' },
+    date: { g: '◔' },
+    enum: { g: '○' },
+  };
+  const m = map[type] || { g: 'T' };
+  return <span className={`pl-coltype${m.img ? ' img' : ''}`}>{m.g}</span>;
+}
+
 export default function TableHeader({
   header,
   colIndex,
@@ -77,15 +91,17 @@ export default function TableHeader({
         e.preventDefault();
         setMenuPosition({ x: e.clientX, y: e.clientY });
       }}
-      className={`group border border-gray-300 bg-gray-100 ${compact ? 'px-2 py-1 text-xs' : 'px-2 py-1.5 text-sm'} text-left font-semibold text-gray-700 whitespace-nowrap sticky top-0 z-20 relative ${
+      className={`group border ${compact ? 'px-2 py-1 text-xs' : 'px-2 py-1.5 text-sm'} text-left whitespace-nowrap sticky top-0 z-20 relative ${
         isPinned ? 'z-30' : ''
-      } ${!editingTitle ? 'cursor-grab active:cursor-grabbing' : ''} ${isDragOver ? 'border-l-2 border-l-gray-900' : ''}`}
+      } ${!editingTitle ? 'cursor-grab active:cursor-grabbing' : ''}`}
       style={{
         ...(width ? { width, minWidth: width, maxWidth: width } : {}),
         ...(pinStyle || {}),
+        ...(isDragOver ? { boxShadow: 'inset 2px 0 0 0 var(--accent)' } : {}),
       }}
     >
-      <div className="flex items-center gap-1">
+      <div className="flex items-center gap-1.5">
+        {!editingTitle && <ColTypeGlyph type={header.type} />}
         {editingTitle ? (
           <input
             type="text"
@@ -93,17 +109,18 @@ export default function TableHeader({
             onChange={(e) => setName(e.target.value)}
             onBlur={handleBlur}
             onKeyDown={(e) => e.key === 'Enter' && e.target.blur()}
-            className="border rounded px-1 py-0.5 text-sm w-full min-w-[60px]"
+            className="pl-mono px-1 py-0.5 text-sm w-full min-w-[60px]"
           />
         ) : (
           <button
             onClick={onSort}
-            className="hover:text-gray-900 cursor-pointer select-none truncate flex-1 text-left"
+            className="pl-mono cursor-pointer select-none truncate flex-1 text-left"
             title={t('clickToSort')}
+            style={{ color: 'inherit' }}
           >
             {header.name}
             {arrow && (
-              <span className="text-gray-700 ml-0.5">{arrow}</span>
+              <span className="ml-0.5" style={{ color: 'var(--accent)' }}>{arrow}</span>
             )}
           </button>
         )}
@@ -112,14 +129,16 @@ export default function TableHeader({
             <select
               value={header.type}
               onChange={(e) => updateHeaderType(colIndex, e.target.value)}
-              className="border rounded text-xs px-1 py-0.5"
+              className="text-xs px-1 py-0.5"
+              style={{ background: 'var(--bg-3)', color: 'var(--fg)', border: '1px solid var(--rule-2)' }}
             >
               <option value="text">Text</option>
               <option value="image">Image</option>
             </select>
             <button
               onClick={() => removeColumn(colIndex)}
-              className="text-red-500 hover:text-red-700 text-xs font-bold ml-1"
+              className="text-xs font-bold ml-1"
+              style={{ color: 'var(--warn)' }}
               title={t('removeColumn')}
             >
               -
@@ -132,7 +151,8 @@ export default function TableHeader({
               <div className="relative" ref={filterRef}>
                 <button
                   onClick={(e) => { e.stopPropagation(); setShowFilter(!showFilter); }}
-                  className={`p-0.5 rounded transition-colors ${hasFilter ? 'text-gray-900' : 'text-gray-400 opacity-0 group-hover:opacity-100 hover:text-gray-600'}`}
+                  className={`p-0.5 rounded transition-opacity ${hasFilter ? '' : 'opacity-0 group-hover:opacity-100'}`}
+                  style={{ color: hasFilter ? 'var(--accent)' : 'var(--fg-3)' }}
                   title={t('filter')}
                 >
                   <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
@@ -140,20 +160,22 @@ export default function TableHeader({
                   </svg>
                 </button>
                 {showFilter && (
-                  <div className="absolute top-full left-0 mt-1 z-50 bg-white border border-gray-200 rounded-lg shadow-lg p-2 min-w-[180px]">
+                  <div className="pl-grid-menu absolute top-full left-0 mt-1 z-50 border rounded-lg p-2 min-w-[180px]">
                     <input
                       type="text"
                       value={filterValue ?? ''}
                       onChange={(e) => onFilterChange(e.target.value)}
                       placeholder={`${t('filter')}...`}
-                      className="border border-gray-200 rounded px-2 py-1 text-xs w-full text-gray-900 placeholder-gray-400 bg-white focus:outline-none focus:ring-1 focus:ring-gray-300"
+                      className="pl-mono px-2 py-1 text-xs w-full focus:outline-none"
+                      style={{ background: 'var(--bg-3)', border: '1px solid var(--rule-2)', color: 'var(--fg)' }}
                       autoFocus
                       onKeyDown={(e) => { if (e.key === 'Escape') setShowFilter(false); }}
                     />
                     {hasFilter && (
                       <button
                         onClick={() => { onFilterChange(''); setShowFilter(false); }}
-                        className="text-xs text-gray-400 hover:text-gray-600 mt-1"
+                        className="text-xs mt-1"
+                        style={{ color: 'var(--fg-3)' }}
                       >
                         {t('clear')}
                       </button>
@@ -165,7 +187,8 @@ export default function TableHeader({
             {/* Pin button */}
             <button
               onClick={(e) => { e.stopPropagation(); onTogglePin?.(); }}
-              className={`p-0.5 rounded transition-colors ${isPinned ? 'text-gray-500' : 'text-gray-400 opacity-0 group-hover:opacity-100 hover:text-gray-600'}`}
+              className={`p-0.5 rounded transition-opacity ${isPinned ? '' : 'opacity-0 group-hover:opacity-100'}`}
+              style={{ color: isPinned ? 'var(--accent)' : 'var(--fg-3)' }}
               title={isPinned ? t('unpinColumn') : t('pinColumn')}
             >
               {isPinned ? (
@@ -185,7 +208,7 @@ export default function TableHeader({
       {/* Resize handle */}
       <div
         onMouseDown={onResizeStart}
-        className="absolute top-0 right-0 w-1.5 h-full cursor-col-resize hover:bg-gray-400/40 active:bg-gray-900/50 z-10"
+        className="pl-resize-handle absolute top-0 right-0 w-1.5 h-full cursor-col-resize z-10"
       />
 
       {menuPosition && (

@@ -280,3 +280,90 @@
 .pl-section-header::before {
   content: ''; width: 32px; height: 1px; background: var(--accent);
 }
+
+/* -------- DATA GRID — Phase 5.2 dark DataTable repaint -------------------
+   Scoped to .pl-data-grid, deliberately NOT .pl-root: keeping the global
+   button/input reset out means the still-Tailwind add-column menu /
+   ColumnHeaderMenu / modals inside the grid keep working. High specificity
+   + !important so these win over the light Tailwind utility classes that
+   stay in the JSX (bg-gray-*/border-gray-300/text-gray-*). CategoryTable &
+   ProductFormView do NOT carry this wrapper — their dark pass is 5.5/5.6.
+   When a user brand-theme is active the [data-theme] .app-themed !important
+   rules in index.css still override this (pre-existing, intentional). */
+.pl-data-grid { background: var(--bg); color: var(--fg); }
+.pl-data-grid table.app-themed { border-color: var(--rule) !important; color: var(--fg); }
+.pl-data-grid th, .pl-data-grid td { border-color: var(--rule) !important; }
+
+.pl-data-grid thead th {
+  background: var(--bg-2) !important;
+  color: var(--fg-3) !important;
+  border-bottom: 1px solid var(--rule-2) !important;
+  font-family: var(--mono);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  font-weight: 500;
+}
+.pl-data-grid thead th:hover { background: var(--bg-3) !important; }
+
+.pl-data-grid tbody td { background: var(--bg) !important; color: var(--fg-2); font-size: 12px; }
+.pl-data-grid tbody tr:hover td { background: rgba(255, 255, 255, 0.018) !important; }
+.pl-data-grid tbody tr.pl-row-sel td { background: rgba(212, 237, 31, 0.05) !important; }
+.pl-data-grid tbody td:focus-within { box-shadow: inset 0 0 0 1px var(--accent); }
+
+.pl-data-grid tfoot td { background: var(--bg-2) !important; }
+
+.pl-data-grid input[type="checkbox"] { accent-color: var(--accent); }
+.pl-data-grid table input[type="text"] {
+  background: var(--bg-3); border: 1px solid var(--rule-2); color: var(--fg);
+  outline: none; border-radius: 0;
+}
+.pl-data-grid table input[type="text"]:focus { border-color: var(--accent); }
+
+.pl-data-grid ::-webkit-scrollbar { width: 8px; height: 8px; }
+.pl-data-grid ::-webkit-scrollbar-thumb { background: var(--rule); }
+.pl-data-grid ::-webkit-scrollbar-thumb:hover { background: var(--rule-2); }
+.pl-data-grid ::-webkit-scrollbar-track { background: transparent; }
+
+/* col-type glyph in header */
+.pl-coltype { font-family: var(--mono); font-size: 9px; color: var(--fg-3); flex-shrink: 0; }
+.pl-coltype.img { color: var(--accent); }
+
+.pl-data-grid .pl-resize-handle:hover { background: rgba(212, 237, 31, 0.25); }
+.pl-data-grid .pl-resize-handle:active { background: var(--accent); }
+
+/* Dark-skin for the still-Tailwind popovers that live inside the grid
+   (add-column menu, ColumnHeaderMenu, header filter, row context menu).
+   Override the common light grey utilities in one place instead of
+   rewriting every nested element — same scoped-CSS strategy as the grid. */
+.pl-grid-menu {
+  background: var(--bg-2) !important;
+  border-color: var(--rule-2) !important;
+  color: var(--fg);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55) !important;
+}
+.pl-grid-menu .border-t,
+.pl-grid-menu .border-b,
+.pl-grid-menu [class*="border-gray"] { border-color: var(--rule) !important; }
+.pl-grid-menu button:hover,
+.pl-grid-menu label:hover { background: var(--bg-3) !important; }
+.pl-grid-menu .hover\:bg-red-50:hover { background: rgba(255, 138, 92, 0.12) !important; }
+.pl-grid-menu .text-gray-900,
+.pl-grid-menu .text-gray-800,
+.pl-grid-menu .text-gray-700,
+.pl-grid-menu .text-gray-600 { color: var(--fg) !important; }
+.pl-grid-menu .text-gray-500,
+.pl-grid-menu .text-gray-400,
+.pl-grid-menu .text-gray-300 { color: var(--fg-3) !important; }
+.pl-grid-menu .text-red-500,
+.pl-grid-menu .text-red-600 { color: var(--warn) !important; }
+.pl-grid-menu .text-green-600 { color: var(--good) !important; }
+.pl-grid-menu .bg-gray-100,
+.pl-grid-menu .bg-gray-50,
+.pl-grid-menu .bg-white { background: var(--bg-3) !important; }
+.pl-grid-menu select,
+.pl-grid-menu input[type="text"] {
+  background: var(--bg-3) !important;
+  border-color: var(--rule-2) !important;
+  color: var(--fg) !important;
+}
+.pl-grid-menu select option { background: var(--bg-2); color: var(--fg); }

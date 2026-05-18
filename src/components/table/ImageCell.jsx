@@ -19,7 +19,7 @@ export default function ImageCell({ value, editing, onChange }) {
         className="h-10 w-10 object-cover rounded"
       />
     ) : (
-      <span className="text-gray-400 text-xs">No image</span>
+      <span className="pl-mono text-xs" style={{ color: 'var(--fg-4)' }}>No image</span>
     );
   }
 
@@ -33,14 +33,15 @@ export default function ImageCell({ value, editing, onChange }) {
         value={value}
         onChange={(e) => onChange(e.target.value)}
         placeholder="Image URL"
-        className="border rounded px-1 py-0.5 text-xs w-full"
+        className="pl-mono px-1 py-0.5 text-xs w-full"
       />
       <input
         ref={fileRef}
         type="file"
         accept="image/*"
         onChange={handleFile}
-        className="text-xs w-full"
+        className="pl-mono text-xs w-full"
+        style={{ color: 'var(--fg-3)' }}
       />
     </div>
   );

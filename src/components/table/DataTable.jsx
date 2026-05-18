@@ -429,12 +429,15 @@ export default function DataTable({ searchQuery = '', compact, onImportCsv }) {
   }
 
   return (
-    <div style={{ overscrollBehaviorX: 'contain' }}>
+    <div className="pl-data-grid" style={{ overscrollBehaviorX: 'contain' }}>
       {/* Bulk edit bar */}
       {someSelected && (
-        <div className="flex items-center gap-3 px-4 py-2 mb-2 bg-gray-900 text-white text-xs">
-          <span className="font-medium">{selectedRows.size} {selectedRows.size === 1 ? 'row' : 'rows'} selected</span>
-          <button onClick={clearSelection} className="text-gray-400 hover:text-white transition-colors">
+        <div
+          className="pl-mono flex items-center gap-3 px-4 py-2 mb-2 text-xs"
+          style={{ background: 'var(--bg-3)', color: 'var(--fg)', border: '1px solid var(--rule-2)' }}
+        >
+          <span style={{ color: 'var(--accent)' }}>{selectedRows.size} {selectedRows.size === 1 ? 'row' : 'rows'} selected</span>
+          <button onClick={clearSelection} className="transition-colors" style={{ color: 'var(--fg-3)' }}>
             Clear
           </button>
           <div className="flex-1" />
@@ -446,25 +449,25 @@ export default function DataTable({ searchQuery = '', compact, onImportCsv }) {
                 clearSelection();
               }
             }}
-            className="text-red-400 hover:text-red-300 transition-colors"
+            className="transition-colors"
+            style={{ color: 'var(--warn)' }}
           >
             Delete selected
           </button>
         </div>
       )}
 
-      <table className={`app-themed border-collapse border border-gray-300 ${compact ? 'table-fixed' : 'w-full'}`} style={compact ? { width: 'max-content', minWidth: '100%' } : undefined}>
+      <table className={`app-themed border-collapse border ${compact ? 'table-fixed' : 'w-full'}`} style={compact ? { width: 'max-content', minWidth: '100%' } : undefined}>
         <thead>
           {/* Header row */}
           <tr>
             {/* Select all checkbox */}
-            <th className={`border border-gray-300 bg-gray-100 ${compact ? 'px-1 py-1' : 'px-2 py-1.5'} sticky top-0 z-20 text-center`} style={{ width: 36 }}>
+            <th className={`border ${compact ? 'px-1 py-1' : 'px-2 py-1.5'} sticky top-0 z-20 text-center`} style={{ width: 36 }}>
               <input
                 type="checkbox"
                 checked={allSelected}
                 ref={(el) => { if (el) el.indeterminate = someSelected && !allSelected; }}
                 onChange={toggleSelectAll}
-                className="rounded border-gray-300 text-gray-900 focus:ring-gray-400"
               />
             </th>
             {headers.map((header, i) => {
@@ -489,24 +492,25 @@ export default function DataTable({ searchQuery = '', compact, onImportCsv }) {
                   onDragOver={() => handleDragOver(i)}
                   onDrop={() => handleDrop(i)}
                   onDragEnd={handleDragEnd}
-                  pinStyle={isPinned ? { position: 'sticky', left: 0, zIndex: 30, backgroundColor: 'var(--app-header-bg, #f3f4f6)' } : undefined}
+                  pinStyle={isPinned ? { position: 'sticky', left: 0, zIndex: 30, backgroundColor: 'var(--app-header-bg, var(--bg-2))' } : undefined}
                   onDoubleClick={() => setEditingTitle(!editingTitle)}
                 />
               );
             })}
             <th
-              className="border border-gray-300 bg-gray-50 px-1 py-1.5 sticky top-0 z-20 relative"
+              className="border px-1 py-1.5 sticky top-0 z-20 relative"
               ref={addMenuRef}
             >
               <button
                 onClick={() => setShowAddMenu(!showAddMenu)}
-                className="w-8 h-8 flex items-center justify-center rounded-full bg-gray-100 hover:bg-gray-200 text-gray-500 text-lg font-bold transition-colors"
+                className="w-8 h-8 flex items-center justify-center text-lg font-bold transition-colors"
+                style={{ background: 'var(--bg-3)', color: 'var(--fg-3)', border: '1px solid var(--rule-2)' }}
                 title={t('addColumn')}
               >
                 +
               </button>
               {showAddMenu && (
-                <div className="absolute right-0 top-full mt-1 bg-white border border-gray-200 rounded-xl shadow-xl ring-1 ring-black/5 py-1 min-w-[280px] z-50">
+                <div className="pl-grid-menu absolute right-0 top-full mt-1 border rounded-xl py-1 min-w-[280px] z-50">
                   {addMenuMode === 'folder' ? (
                     <>
                       <button
@@ -573,12 +577,12 @@ export default function DataTable({ searchQuery = '', compact, onImportCsv }) {
         <tbody>
           {/* Bulk edit row — shown when rows are selected */}
           {someSelected && (
-            <tr className="bg-amber-50">
-              <td className="border border-gray-300 px-2 py-1 text-center">
-                <span className="text-[9px] uppercase tracking-wider text-amber-600 font-semibold">Bulk</span>
+            <tr style={{ background: 'rgba(212,237,31,0.05)' }}>
+              <td className="border px-2 py-1 text-center">
+                <span className="pl-mono text-[9px] uppercase tracking-wider font-semibold" style={{ color: 'var(--accent)' }}>Bulk</span>
               </td>
               {headers.map((header, ci) => (
-                <td key={header.id} className="border border-gray-300 px-1 py-1">
+                <td key={header.id} className="border px-1 py-1">
                   {header.type === 'text' && (
                     <div className="flex gap-1">
                       <input
@@ -586,12 +590,13 @@ export default function DataTable({ searchQuery = '', compact, onImportCsv }) {
                         value={bulkValues[ci] ?? ''}
                         onChange={(e) => setBulkValues((prev) => ({ ...prev, [ci]: e.target.value }))}
                         placeholder={`All ${header.name}...`}
-                        className="flex-1 border border-amber-200 rounded px-1.5 py-0.5 text-xs outline-none focus:border-amber-400 min-w-0"
+                        className="flex-1 px-1.5 py-0.5 text-xs outline-none min-w-0"
                       />
                       {bulkValues[ci] && (
                         <button
                           onClick={() => applyBulkEdit(ci)}
-                          className="text-[9px] uppercase tracking-wider px-2 py-0.5 bg-gray-900 text-white rounded hover:bg-gray-800 font-medium shrink-0"
+                          className="pl-mono text-[9px] uppercase tracking-wider px-2 py-0.5 font-medium shrink-0"
+                          style={{ background: 'var(--accent)', color: 'var(--bg)' }}
                         >
                           Apply
                         </button>
@@ -600,7 +605,7 @@ export default function DataTable({ searchQuery = '', compact, onImportCsv }) {
                   )}
                 </td>
               ))}
-              <td className="border border-gray-300" />
+              <td className="border" />
             </tr>
           )}
           {filteredAndSortedRows.map((row) => (
@@ -610,22 +615,23 @@ export default function DataTable({ searchQuery = '', compact, onImportCsv }) {
             <tr>
               <td
                 colSpan={headers.length + 2}
-                className="border border-gray-300 px-3 py-4 text-center"
+                className="border px-3 py-4 text-center"
               >
                 {hasActiveFilters ? (
-                  <span className="text-gray-400 text-sm">{t('noRowsMatch')}</span>
+                  <span className="pl-mono text-sm" style={{ color: 'var(--fg-3)' }}>{t('noRowsMatch')}</span>
                 ) : (
                   <div className="flex flex-col items-center py-8">
-                    <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.2" className="text-gray-300 mb-3" strokeLinecap="round" strokeLinejoin="round">
+                    <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.2" className="mb-3" style={{ color: 'var(--fg-4)' }} strokeLinecap="round" strokeLinejoin="round">
                       <path d="M9 3H5a2 2 0 0 0-2 2v4m6-6h10a2 2 0 0 1 2 2v4M9 3v6m0 0H3m6 0h12M3 9v10a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V9m0 0H3" />
                     </svg>
-                    <h3 className="text-base font-semibold text-gray-700 mb-1">{t('noProductsYet')}</h3>
-                    <p className="text-sm text-gray-400 mb-4 max-w-xs">{t('noProductsDesc')}</p>
+                    <h3 className="text-base font-semibold mb-1" style={{ color: 'var(--fg)' }}>{t('noProductsYet')}</h3>
+                    <p className="text-sm mb-4 max-w-xs" style={{ color: 'var(--fg-3)' }}>{t('noProductsDesc')}</p>
                     <div className="flex items-center gap-2">
                       {onImportCsv && (
                         <button
                           onClick={onImportCsv}
-                          className="px-4 py-2 text-sm bg-gray-800 text-white rounded-lg hover:bg-gray-700 font-medium flex items-center gap-1.5"
+                          className="pl-mono pl-caps px-4 py-2 text-xs font-medium flex items-center gap-1.5"
+                          style={{ background: 'var(--accent)', color: 'var(--bg)' }}
                         >
                           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                             <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
@@ -637,7 +643,8 @@ export default function DataTable({ searchQuery = '', compact, onImportCsv }) {
                       )}
                       <button
                         onClick={addRow}
-                        className="px-4 py-2 text-sm border border-gray-300 rounded-lg hover:bg-gray-50 text-gray-700 font-medium flex items-center gap-1.5"
+                        className="pl-mono pl-caps px-4 py-2 text-xs font-medium flex items-center gap-1.5"
+                        style={{ border: '1px solid var(--rule-2)', color: 'var(--fg-2)' }}
                       >
                         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><line x1="12" y1="5" x2="12" y2="19" /><line x1="5" y1="12" x2="19" y2="12" /></svg>
                         {t('addFirstRow')}
@@ -653,11 +660,12 @@ export default function DataTable({ searchQuery = '', compact, onImportCsv }) {
           <tr>
             <td
               colSpan={headers.length + 2}
-              className="border border-gray-300 bg-gray-50 px-1 py-1"
+              className="border px-1 py-1"
             >
               <button
                 onClick={addRow}
-                className="w-8 h-8 flex items-center justify-center rounded-full bg-gray-100 hover:bg-gray-200 text-gray-500 text-lg font-bold transition-colors mx-auto"
+                className="w-8 h-8 flex items-center justify-center text-lg font-bold transition-colors mx-auto"
+                style={{ background: 'var(--bg-3)', color: 'var(--fg-3)', border: '1px solid var(--rule-2)' }}
                 title={t('addRow')}
               >
                 +
