@@ -270,138 +270,81 @@ export default function TablePage() {
     e.target.value = '';
   }
 
+  const TB_BTN = { display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 10, padding: '5px 9px', cursor: 'pointer', background: 'transparent', color: 'var(--fg-2)', border: '1px solid var(--rule-2)', fontFamily: 'var(--mono)', textTransform: 'uppercase', letterSpacing: '0.06em' };
+
   return (
     <div className="flex flex-col min-w-0 overflow-hidden" style={{ height: 'calc(100dvh - 57px)' }}>
-      {/* Sticky toolbar area */}
+      {/* Direction B — Data mode SecondaryBar (chunk 5.1; grid below stays
+          light until 5.2). Every handler preserved 1:1. */}
       {showProducts && (
-        <div className="sticky top-0 z-30 bg-gray-50 px-3 sm:px-6 pt-3 sm:pt-6 pb-2 sm:pb-3 border-b border-gray-200">
-          <div className="flex items-center gap-2 sm:gap-3 mb-2 sm:mb-3 flex-wrap">
-            <h1 className="text-base sm:text-xl font-bold text-gray-800">{t('productTable')}</h1>
+        <div style={{ background: 'var(--bg-2)', borderBottom: '1px solid var(--rule)', display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 8, padding: '0 14px', minHeight: 42, position: 'sticky', top: 0, zIndex: 30 }}>
+          <span className="pl-mono pl-caps" style={{ fontSize: 10, color: 'var(--fg-3)' }}>products / {rows.length} rows</span>
+          <span style={{ width: 1, height: 18, background: 'var(--rule)', margin: '0 4px' }} />
 
-            {/* Import */}
-            <button
-              onClick={() => fileInputRef.current?.click()}
-              className="p-2 rounded-lg bg-gray-200 text-gray-600 hover:bg-gray-300 hover:text-gray-800 transition-colors"
-              title={t('importCsv')}
-            >
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-                <polyline points="17 8 12 3 7 8" />
-                <line x1="12" y1="3" x2="12" y2="15" />
-              </svg>
-            </button>
-
-            {/* Analyze columns */}
-            <button
-              onClick={() => setAnalyzing({ suggestions: inferColumnTypes(headers, rows) })}
-              className="p-2 rounded-lg bg-gray-200 text-gray-600 hover:bg-gray-300 hover:text-gray-800 transition-colors"
-              title={t('analyzeColumns')}
-            >
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <circle cx="12" cy="12" r="10" />
-                <path d="M12 6v6l4 2" />
-              </svg>
-            </button>
-
-            {/* Export */}
-            <button
-              onClick={handleExport}
-              className="p-2 rounded-lg bg-gray-200 text-gray-600 hover:bg-gray-300 hover:text-gray-800 transition-colors"
-              title={t('exportCsv')}
-            >
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-                <polyline points="7 10 12 15 17 10" />
-                <line x1="12" y1="15" x2="12" y2="3" />
-              </svg>
-            </button>
-
-            {/* Compact toggle */}
-            <button
-              onClick={() => setPref('tableCompact', !compact)}
-              className={`p-2 rounded-lg transition-colors ${
-                compact ? 'bg-gray-300 text-gray-800' : 'bg-gray-200 text-gray-600 hover:bg-gray-300 hover:text-gray-800'
-              }`}
-              title={compact ? t('normalView') : t('compactView')}
-            >
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-                {compact ? (
-                  <>
-                    <line x1="3" y1="6" x2="21" y2="6" />
-                    <line x1="3" y1="10" x2="21" y2="10" />
-                    <line x1="3" y1="14" x2="21" y2="14" />
-                    <line x1="3" y1="18" x2="21" y2="18" />
-                  </>
-                ) : (
-                  <>
-                    <line x1="3" y1="5" x2="21" y2="5" />
-                    <line x1="3" y1="12" x2="21" y2="12" />
-                    <line x1="3" y1="19" x2="21" y2="19" />
-                  </>
-                )}
-              </svg>
-            </button>
-
-            {/* View mode toggle: table / form */}
-            <div className="flex rounded-lg border border-gray-300 overflow-hidden ml-1">
-              <button
-                onClick={() => setPref('tableViewMode', 'table')}
-                className={`p-2 transition-colors ${viewMode === 'table' ? 'bg-gray-800 text-white' : 'bg-white text-gray-500 hover:bg-gray-100'}`}
-                title={t('tableViewMode')}
-              >
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-                  <rect x="3" y="3" width="18" height="18" rx="2" />
-                  <line x1="3" y1="9" x2="21" y2="9" />
-                  <line x1="3" y1="15" x2="21" y2="15" />
-                  <line x1="9" y1="3" x2="9" y2="21" />
-                </svg>
-              </button>
-              <button
-                onClick={() => setPref('tableViewMode', 'form')}
-                className={`p-2 transition-colors ${viewMode === 'form' ? 'bg-gray-800 text-white' : 'bg-white text-gray-500 hover:bg-gray-100'}`}
-                title={t('formView')}
-              >
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-                  <rect x="3" y="3" width="18" height="18" rx="2" />
-                  <line x1="7" y1="8" x2="17" y2="8" />
-                  <line x1="7" y1="12" x2="17" y2="12" />
-                  <line x1="7" y1="16" x2="13" y2="16" />
-                </svg>
-              </button>
-            </div>
-
+          {/* Search */}
+          <div style={{ display: 'flex', alignItems: 'center', gap: 6, background: 'var(--bg-3)', padding: '4px 10px', border: '1px solid var(--rule-2)', flex: '0 0 240px' }}>
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="var(--fg-3)" strokeWidth="2" strokeLinecap="round"><circle cx="11" cy="11" r="7" /><line x1="21" y1="21" x2="16.65" y2="16.65" /></svg>
             <input
-              ref={fileInputRef}
-              type="file"
-              accept=".csv"
-              onChange={handleFileSelect}
-              className="hidden"
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder={t('searchAllColumns')}
+              className="pl-mono"
+              style={{ background: 'transparent', border: 0, outline: 'none', fontSize: 11, color: 'var(--fg)', flex: 1, width: '100%' }}
             />
           </div>
 
-          {/* Global search */}
-          <input
-            type="text"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder={t('searchAllColumns')}
-            className="border border-gray-300 rounded px-3 py-1 sm:py-1.5 text-sm w-full max-w-md focus:outline-none focus:ring-2 focus:ring-gray-300 focus:border-gray-400"
-          />
+          <span style={{ flex: 1 }} />
+
+          <button onClick={() => fileInputRef.current?.click()} style={TB_BTN} title={t('importCsv')}>
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><polyline points="17 8 12 3 7 8" /><line x1="12" y1="3" x2="12" y2="15" /></svg>
+            Import CSV
+          </button>
+          <button onClick={() => setAnalyzing({ suggestions: inferColumnTypes(headers, rows) })} style={TB_BTN} title={t('analyzeColumns')}>
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10" /><path d="M12 6v6l4 2" /></svg>
+            Analyze
+          </button>
+          <button onClick={handleExport} style={TB_BTN} title={t('exportCsv')}>
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><polyline points="7 10 12 15 17 10" /><line x1="12" y1="15" x2="12" y2="3" /></svg>
+            Export
+          </button>
+          <button
+            onClick={() => setPref('tableCompact', !compact)}
+            style={{ ...TB_BTN, borderColor: compact ? 'var(--accent)' : 'var(--rule-2)', color: compact ? 'var(--accent)' : 'var(--fg-2)', background: compact ? 'rgba(212,237,31,0.07)' : 'transparent' }}
+            title={compact ? t('normalView') : t('compactView')}
+          >
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+              {compact ? (<><line x1="3" y1="6" x2="21" y2="6" /><line x1="3" y1="10" x2="21" y2="10" /><line x1="3" y1="14" x2="21" y2="14" /><line x1="3" y1="18" x2="21" y2="18" /></>) : (<><line x1="3" y1="5" x2="21" y2="5" /><line x1="3" y1="12" x2="21" y2="12" /><line x1="3" y1="19" x2="21" y2="19" /></>)}
+            </svg>
+            {compact ? 'Compact' : 'Normal'}
+          </button>
+
+          {/* View mode toggle: table / form */}
+          <div style={{ display: 'flex', border: '1px solid var(--rule-2)' }}>
+            <button onClick={() => setPref('tableViewMode', 'table')} title={t('tableViewMode')}
+              style={{ padding: '5px 8px', cursor: 'pointer', background: viewMode === 'table' ? 'var(--accent)' : 'transparent', color: viewMode === 'table' ? 'var(--bg)' : 'var(--fg-3)', border: 0 }}>
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><rect x="3" y="3" width="18" height="18" rx="2" /><line x1="3" y1="9" x2="21" y2="9" /><line x1="3" y1="15" x2="21" y2="15" /><line x1="9" y1="3" x2="9" y2="21" /></svg>
+            </button>
+            <button onClick={() => setPref('tableViewMode', 'form')} title={t('formView')}
+              style={{ padding: '5px 8px', cursor: 'pointer', background: viewMode === 'form' ? 'var(--accent)' : 'transparent', color: viewMode === 'form' ? 'var(--bg)' : 'var(--fg-3)', border: 0, borderLeft: '1px solid var(--rule-2)' }}>
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><rect x="3" y="3" width="18" height="18" rx="2" /><line x1="7" y1="8" x2="17" y2="8" /><line x1="7" y1="12" x2="17" y2="12" /><line x1="7" y1="16" x2="13" y2="16" /></svg>
+            </button>
+          </div>
+
+          <input ref={fileInputRef} type="file" accept=".csv" onChange={handleFileSelect} className="hidden" />
         </div>
       )}
 
       {/* Categories-only header */}
       {!showProducts && showCategories && (
-        <div className="sticky top-0 z-30 bg-gray-50 px-6 pt-6 pb-3 border-b border-gray-200">
-          <h1 className="text-base sm:text-xl font-bold text-gray-800 flex items-center gap-2">
-            {t('categoryTable')}
-            <span className="relative group/info">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="text-gray-400 cursor-help" strokeLinecap="round"><circle cx="12" cy="12" r="10" /><line x1="12" y1="16" x2="12" y2="12" /><line x1="12" y1="8" x2="12.01" y2="8" /></svg>
-              <span className="absolute left-full top-1/2 -translate-y-1/2 ml-2 px-3 py-1.5 bg-gray-900 text-white text-[11px] rounded-lg opacity-0 pointer-events-none group-hover/info:opacity-100 transition-opacity z-50 max-w-[240px] whitespace-normal leading-relaxed">
-                {t('categoryTableInfo')}
-              </span>
+        <div style={{ background: 'var(--bg-2)', borderBottom: '1px solid var(--rule)', display: 'flex', alignItems: 'center', gap: 8, padding: '0 14px', minHeight: 42, position: 'sticky', top: 0, zIndex: 30 }}>
+          <span className="pl-mono pl-caps" style={{ fontSize: 10, color: 'var(--fg-3)' }}>{t('categoryTable')}</span>
+          <span className="relative group/info" style={{ display: 'inline-flex' }}>
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="var(--fg-4)" strokeWidth="2" className="cursor-help" strokeLinecap="round"><circle cx="12" cy="12" r="10" /><line x1="12" y1="16" x2="12" y2="12" /><line x1="12" y1="8" x2="12.01" y2="8" /></svg>
+            <span className="absolute left-full top-1/2 -translate-y-1/2 ml-2 px-3 py-1.5 text-[11px] rounded-lg opacity-0 pointer-events-none group-hover/info:opacity-100 transition-opacity z-50 max-w-[240px] whitespace-normal leading-relaxed" style={{ background: 'var(--bg-3)', color: 'var(--fg)', border: '1px solid var(--rule-2)' }}>
+              {t('categoryTableInfo')}
             </span>
-          </h1>
+          </span>
         </div>
       )}
 
