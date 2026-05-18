@@ -1,9 +1,16 @@
+import { categoryElementId, ROLE } from '../../lib/catalogOverrides';
+
 /**
  * Editorial-quality category header component.
  * Renders category breaks in four styles: inline, banner, editorial, overlay.
  */
 export default function CategoryHeader({ row, documentStyles, imageLookup, isSubGroup }) {
   const ds = documentStyles || {};
+  // Phase 4.7b — make the category break selectable (additive data-* only,
+  // like 4.2 text cells: zero layout/paint change, never reaches bare/PDF
+  // because the hover/badge CSS is scoped to .pl-design-canvas). Stable id
+  // off the category data value so it survives reorder/regroup.
+  const catEid = categoryElementId(isSubGroup ? 'sub' : 'cat', row.categoryName);
   const style = isSubGroup ? 'inline' : (ds.categoryHeaderStyle || 'inline');
   const categoryImgSize = ds.categoryImageSize ?? 32;
 
@@ -27,6 +34,7 @@ export default function CategoryHeader({ row, documentStyles, imageLookup, isSub
       return (
         <div
           data-style-target="group" data-style-label="Category header"
+        data-element-id={catEid} data-role={ROLE.section}
           style={{
             gridColumn: '1 / -1',
             padding: '16px 0 8px',
@@ -74,6 +82,7 @@ export default function CategoryHeader({ row, documentStyles, imageLookup, isSub
     return (
       <div
         data-style-target="group" data-style-label="Category header"
+        data-element-id={catEid} data-role={ROLE.section}
         style={{
           gridColumn: '1 / -1',
           padding: '6px 4px 6px 16px',
@@ -121,6 +130,7 @@ export default function CategoryHeader({ row, documentStyles, imageLookup, isSub
     return (
       <div
         data-style-target="group" data-style-label="Category header"
+        data-element-id={catEid} data-role={ROLE.section}
         style={{
           gridColumn: '1 / -1',
           backgroundColor: headerBg,
@@ -172,6 +182,7 @@ export default function CategoryHeader({ row, documentStyles, imageLookup, isSub
     return (
       <div
         data-style-target="group" data-style-label="Category header"
+        data-element-id={catEid} data-role={ROLE.section}
         style={{
           gridColumn: '1 / -1',
           marginTop: '16px',
@@ -246,6 +257,7 @@ export default function CategoryHeader({ row, documentStyles, imageLookup, isSub
     return (
       <div
         data-style-target="group" data-style-label="Category header"
+        data-element-id={catEid} data-role={ROLE.section}
         style={{
           gridColumn: '1 / -1',
           display: 'flex',
@@ -318,6 +330,7 @@ export default function CategoryHeader({ row, documentStyles, imageLookup, isSub
     return (
       <div
         data-style-target="group" data-style-label="Category header"
+        data-element-id={catEid} data-role={ROLE.section}
         style={{
           gridColumn: '1 / -1',
           position: 'relative',
@@ -400,6 +413,7 @@ export default function CategoryHeader({ row, documentStyles, imageLookup, isSub
     return (
       <div
         data-style-target="group" data-style-label="Category header"
+        data-element-id={catEid} data-role={ROLE.section}
         data-category-full-page
         style={{
           gridColumn: '1 / -1',

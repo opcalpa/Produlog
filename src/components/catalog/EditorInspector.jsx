@@ -105,7 +105,7 @@ export default function EditorInspector({ onSnapshot, onReplaceImage }) {
           </div>
         )}
 
-        {primary && primary.role !== 'productCard' && (
+        {primary && primary.role !== 'productCard' && primary.role !== 'sectionTitle' && (
           <ScopeToggle scope={scope} setScope={setScope} role={primary.role} roleCount={roleCount} multiCount={sameRole ? selected.length : 0} />
         )}
       </div>
@@ -190,7 +190,28 @@ function SelectedBody({ single, extraIds = [], scope, hasOverride, onSnapshot, o
   if (role === 'productCard') {
     return <CardBody single={single} extraIds={extraIds} hasOverride={hasOverride} onSnapshot={onSnapshot} />;
   }
+  if (role === 'sectionTitle') return <SectionBody single={single} />;
   return <BodyPlaceholder kind="Element" phase="4.8" />;
+}
+
+function SectionBody({ single }) {
+  // categoryElementId → `cat-<type>::<value>`; surface the category value.
+  const m = /^(?:cat|sub)-[^:]*::(.*)$/.exec(single.id) || /^cat-(?:cat|sub)::(.*)$/.exec(single.id);
+  const value = m ? m[1] : single.id;
+  return (
+    <div style={{ flex: 1, overflow: 'auto', padding: 20 }}>
+      <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--fg-3)', marginBottom: 10 }}>Category</div>
+      <div style={{ padding: '8px 10px', background: 'var(--bg-3)', border: '1px solid var(--rule-2)', fontSize: 13, color: 'var(--fg)', marginBottom: 16, wordBreak: 'break-word' }}>
+        {value}
+      </div>
+      <div style={{ padding: 14, background: 'var(--bg-3)', border: '1px solid var(--rule)', borderLeft: '2px solid var(--accent)' }}>
+        <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--accent)', marginBottom: 6 }}>↳ Section title</div>
+        <div style={{ fontSize: 12, lineHeight: 1.55, color: 'var(--fg-2)' }}>
+          Category-header layout &amp; typography are document-wide — set them in the <strong>Design</strong> tab (Category header style). Per-section overrides land in a later pass.
+        </div>
+      </div>
+    </div>
+  );
 }
 
 const ROW = { display: 'grid', gridTemplateColumns: '78px 1fr', alignItems: 'center', gap: 8, marginBottom: 8 };
