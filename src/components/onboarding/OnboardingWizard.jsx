@@ -1,19 +1,56 @@
 import { useState, useRef, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useT } from '../../i18n/useI18n';
-import useProfileStore from '../../store/useProfileStore';
 import useTableStore from '../../store/useTableStore';
+import useImageStore from '../../store/useImageStore';
 import useCatalogPageStore from '../../store/useCatalogPageStore';
 import { CATALOG_TEMPLATES, mapTemplateToDocumentStyles } from '../../data/catalogTemplates';
+import {
+  defaultHeaders as sampleHeaders,
+  defaultRows as sampleRows,
+  defaultCategoryImages,
+  defaultCategoryDescriptions,
+} from '../../data/sampleData';
+import { sampleImageFolders } from '../../data/sampleImages';
 import { parseCSV } from '../../utils/csv';
 import { inferColumnTypes } from '../../utils/inferColumnTypes';
 import { mirrorCsvImagesToLibrary } from '../../utils/mirrorCsvImages';
 import ColumnReviewStep from './ColumnReviewStep';
 
-const TOTAL_STEPS = 3;
+/* =========================================================================
+   First-run onboarding — Direction B (Instrument), 4 steps.
+   Ported from Design/20260518/handoff/surfaces/onboarding.html.
+   Role → Industry → Data → Template. Left = question, right = live preview.
+   The Data step keeps the real CSV-review / sample / blank wiring and the
+   Template step keeps CATALOG_TEMPLATES + mapTemplateToDocumentStyles.
+   ========================================================================= */
 
-/* Mini catalog preview for onboarding template cards */
-function MiniOnboardingPreview({ styles: s }) {
+const STEPS = [
+  { id: 'role', label: 'About you', n: 1 },
+  { id: 'industry', label: 'Your industry', n: 2 },
+  { id: 'data', label: 'Your data', n: 3 },
+  { id: 'template', label: 'Your starting point', n: 4 },
+];
+
+const ROLES = [
+  { id: 'founder', label: 'Founder / owner', desc: 'You make the things. You sell the things.' },
+  { id: 'designer', label: 'Designer / studio', desc: 'You make catalogs for clients.' },
+  { id: 'agency', label: 'Sales agent / rep', desc: 'You sell on behalf of brands.' },
+  { id: 'team', label: 'Marketing / brand', desc: 'You ship season decks and look-books.' },
+  { id: 'other', label: 'Something else', desc: 'Tell us in your own words.' },
+];
+
+const INDUSTRIES = [
+  { id: 'fashion', label: 'Fashion & apparel', count: 142, sample: { name: 'Maja Linen Studio', city: 'Falkenberg', accent: '#c47a4a', tagline: 'Heritage linen, woven slowly.' } },
+  { id: 'home', label: 'Home & interior', count: 89, sample: { name: 'Studio Nord', city: 'Stockholm', accent: '#345b7a', tagline: 'Quiet objects for the room.' } },
+  { id: 'lighting', label: 'Lighting & objects', count: 31, sample: { name: 'Nordbrenn', city: 'Stockholm', accent: '#b78a3d', tagline: 'Brass, ceramic, patience.' } },
+  { id: 'ceramics', label: 'Ceramics & craft', count: 24, sample: { name: 'Studio Argile', city: 'Marseille', accent: '#7c4a2b', tagline: 'Earth, thumbed by hand.' } },
+  { id: 'food', label: 'Food & beverage', count: 18, sample: { name: 'Halland Bryggeri', city: 'Halmstad', accent: '#9c5328', tagline: 'Cask-aged, locally hopped.' } },
+  { id: 'other', label: 'Something else', count: null, sample: { name: 'Your studio', city: 'Wherever', accent: '#d4ed1f', tagline: 'You name it.' } },
+];
+
+/* Mini catalog preview for the template cards — renders the real template
+   styles so the choice is honest. */
+function MiniTemplatePreview({ styles: s }) {
   const isDark = (hex) => {
     const r = parseInt(hex.slice(1, 3), 16);
     const g = parseInt(hex.slice(3, 5), 16);
@@ -23,199 +60,350 @@ function MiniOnboardingPreview({ styles: s }) {
   const dark = isDark(s.bgColor);
   const imgBg = dark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.06)';
   const br = s.imageStyle === 'rounded' ? '3px' : '1px';
-
   return (
-    <div
-      className="w-full aspect-[3/4] rounded-lg mb-2 shadow-sm overflow-hidden relative"
-      style={{ backgroundColor: s.bgColor, padding: '8px 7px 6px' }}
-    >
-      <div
-        style={{
-          fontFamily: `"${s.headingFont}", serif`,
-          fontSize: '9px',
-          fontWeight: 700,
-          color: s.headingColor,
-          letterSpacing: s.headingFont === 'Bebas Neue' || s.headingFont === 'Archivo Black' ? '1px' : '-0.01em',
-          textTransform: s.headingFont === 'Bebas Neue' || s.headingFont === 'Archivo Black' ? 'uppercase' : 'none',
-          lineHeight: 1.1,
-          marginBottom: '4px',
-        }}
-      >
+    <div style={{ width: '100%', aspectRatio: '3 / 4', overflow: 'hidden', position: 'relative', backgroundColor: s.bgColor, padding: '10px 9px 8px' }}>
+      <div style={{ fontFamily: `"${s.headingFont}", serif`, fontSize: '11px', fontWeight: 700, color: s.headingColor, letterSpacing: s.headingFont === 'Bebas Neue' || s.headingFont === 'Archivo Black' ? '1px' : '-0.01em', textTransform: s.headingFont === 'Bebas Neue' || s.headingFont === 'Archivo Black' ? 'uppercase' : 'none', lineHeight: 1.1, marginBottom: '5px' }}>
         Collection
       </div>
-      <div style={{ height: '1px', width: '14px', backgroundColor: s.accentColor, marginBottom: '4px' }} />
-      <div
-        style={{
-          backgroundColor: s.tableHeaderBg,
-          border: `0.5px solid ${s.tableBorderColor}`,
-          borderRadius: '1px',
-          padding: '1.5px 3px',
-          marginBottom: '1px',
-        }}
-      >
-        <div style={{ fontFamily: `"${s.fontFamily}", sans-serif`, fontSize: '4px', fontWeight: 600, color: s.tableHeaderColor, textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+      <div style={{ height: '1px', width: '16px', backgroundColor: s.accentColor, marginBottom: '5px' }} />
+      <div style={{ backgroundColor: s.tableHeaderBg, border: `0.5px solid ${s.tableBorderColor}`, padding: '2px 4px', marginBottom: '1px' }}>
+        <div style={{ fontFamily: `"${s.fontFamily}", sans-serif`, fontSize: '5px', fontWeight: 600, color: s.tableHeaderColor, textTransform: 'uppercase', letterSpacing: '0.04em' }}>
           Product
         </div>
       </div>
       {[0, 1].map((i) => (
-        <div
-          key={i}
-          className="flex items-center gap-1"
-          style={{
-            backgroundColor: i % 2 === 1 ? s.tableStripeBg : 'transparent',
-            borderLeft: `0.5px solid ${s.tableBorderColor}`,
-            borderRight: `0.5px solid ${s.tableBorderColor}`,
-            borderBottom: `0.5px solid ${s.tableBorderColor}`,
-            padding: '2px 3px',
-          }}
-        >
-          <div style={{ width: '6px', height: '6px', backgroundColor: imgBg, borderRadius: br, flexShrink: 0 }} />
-          <div style={{ fontFamily: `"${s.fontFamily}", sans-serif`, fontSize: '4px', color: s.color }}>
-            {['Silk Blazer', 'Linen Trouser'][i]}
-          </div>
+        <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 3, backgroundColor: i % 2 === 1 ? s.tableStripeBg : 'transparent', borderLeft: `0.5px solid ${s.tableBorderColor}`, borderRight: `0.5px solid ${s.tableBorderColor}`, borderBottom: `0.5px solid ${s.tableBorderColor}`, padding: '3px 4px' }}>
+          <div style={{ width: '7px', height: '7px', backgroundColor: imgBg, borderRadius: br, flexShrink: 0 }} />
+          <div style={{ fontFamily: `"${s.fontFamily}", sans-serif`, fontSize: '5px', color: s.color }}>{['Silk Blazer', 'Linen Trouser'][i]}</div>
         </div>
       ))}
-      <div className="absolute bottom-0 left-0 right-0" style={{ height: '2px', backgroundColor: s.accentColor, opacity: 0.8 }} />
+      <div style={{ position: 'absolute', bottom: 0, left: 0, right: 0, height: '2px', backgroundColor: s.accentColor, opacity: 0.8 }} />
     </div>
   );
 }
 
-/* ──────────────────────────────────────────────── Step indicators ── */
-function StepDots({ current }) {
+function TopBar({ onSkip }) {
   return (
-    <div className="flex items-center gap-2">
-      {Array.from({ length: TOTAL_STEPS }).map((_, i) => (
-        <div
-          key={i}
-          className={`h-2 rounded-full transition-all duration-500 ${
-            i === current ? 'w-8 bg-indigo-500' : i < current ? 'w-2 bg-indigo-300' : 'w-2 bg-gray-300'
-          }`}
-        />
-      ))}
+    <div style={{ height: 48, background: 'var(--bg-2)', borderBottom: '1px solid var(--rule)', display: 'flex', alignItems: 'center', padding: '0 24px', gap: 12, flexShrink: 0 }}>
+      <span style={{ width: 24, height: 24, background: 'var(--accent)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--bg)', fontFamily: 'var(--mono)', fontSize: 12, fontWeight: 700 }}>P</span>
+      <span className="pl-display" style={{ fontSize: 16, fontWeight: 700 }}>produlog</span>
+      <span className="pl-mono pl-caps pl-fg-3" style={{ fontSize: 9, padding: '3px 6px', border: '1px solid var(--rule)', marginLeft: 6 }}>welcome</span>
+      <span style={{ flex: 1 }} />
+      <button onClick={onSkip} className="pl-btn pl-btn-caps pl-fg-3" style={{ fontSize: 10 }}>Skip setup →</button>
     </div>
   );
 }
 
-function ProgressBar({ current }) {
-  const pct = ((current + 1) / TOTAL_STEPS) * 100;
+function ProgressRail({ step }) {
+  const pct = ((step + 1) / STEPS.length) * 100;
   return (
-    <div className="absolute top-0 left-0 right-0 h-1 bg-gray-200">
-      <div
-        className="h-full bg-gradient-to-r from-indigo-500 to-purple-500 transition-all duration-700 ease-out"
-        style={{ width: `${pct}%` }}
+    <div style={{ background: 'var(--bg-2)', borderBottom: '1px solid var(--rule)', padding: '16px 24px' }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 4, marginBottom: 10 }}>
+        {STEPS.map((s, i) => (
+          <div key={s.id} style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            <span
+              className="pl-mono pl-caps"
+              style={{
+                fontSize: 9,
+                padding: '3px 8px',
+                whiteSpace: 'nowrap',
+                background: i === step ? 'var(--accent)' : 'transparent',
+                border: i === step ? '1px solid var(--accent)' : '1px solid var(--rule-2)',
+                color: i < step ? 'var(--fg-3)' : i === step ? 'var(--bg)' : 'var(--fg-4)',
+                fontWeight: i === step ? 600 : 400,
+              }}
+            >
+              {i < step ? '✓' : String(s.n).padStart(2, '0')} · {s.label}
+            </span>
+            {i < STEPS.length - 1 && <span style={{ color: 'var(--fg-4)', fontSize: 9 }}>—</span>}
+          </div>
+        ))}
+        <span style={{ flex: 1 }} />
+        <span className="pl-mono pl-caps pl-fg-3" style={{ fontSize: 9 }}>{Math.round(pct)}% complete</span>
+      </div>
+      <div style={{ height: 2, background: 'var(--rule)', position: 'relative' }}>
+        <div style={{ height: '100%', background: 'var(--accent)', width: pct + '%', transition: 'width 0.4s cubic-bezier(0.16, 1, 0.3, 1)' }} />
+      </div>
+    </div>
+  );
+}
+
+function StepHeader({ kicker, title, body }) {
+  return (
+    <div style={{ marginBottom: 36 }}>
+      <div className="pl-section-header" style={{ marginBottom: 18 }}>§ {kicker}</div>
+      <h1 className="pl-display" style={{ fontSize: 52, margin: '0 0 16px' }}>{title}</h1>
+      <p className="pl-fg-2" style={{ fontSize: 16, lineHeight: 1.55, fontWeight: 300, margin: 0, maxWidth: 480 }}>{body}</p>
+    </div>
+  );
+}
+
+function RoleStep({ role, setRole }) {
+  return (
+    <>
+      <StepHeader
+        kicker="01 / About you"
+        title={<>What brings you <span className="pl-acid">here</span>?</>}
+        body="So we can pick a starting point that actually fits. You can change this later."
       />
-    </div>
-  );
-}
-
-/* ────────────────────────────────────────────────── Step 1: Brand ── */
-function StepBrand({ t }) {
-  const { companyName, brandName, brandLogo, setField, setBrandLogo } = useProfileStore();
-  const fileRef = useRef(null);
-  const [dragOver, setDragOver] = useState(false);
-
-  const handleLogo = useCallback((file) => {
-    if (!file || !file.type.startsWith('image/')) return;
-    const reader = new FileReader();
-    reader.onload = (e) => setBrandLogo(e.target.result);
-    reader.readAsDataURL(file);
-  }, [setBrandLogo]);
-
-  const onDrop = useCallback((e) => {
-    e.preventDefault();
-    setDragOver(false);
-    const file = e.dataTransfer?.files?.[0];
-    if (file) handleLogo(file);
-  }, [handleLogo]);
-
-  return (
-    <div className="flex flex-col items-center w-full max-w-md mx-auto animate-fade-in">
-      {/* Icon */}
-      <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center mb-6 shadow-lg shadow-indigo-200">
-        <svg className="w-8 h-8 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
-          <path strokeLinecap="round" strokeLinejoin="round" d="M12 21a9.004 9.004 0 0 0 8.716-6.747M12 21a9.004 9.004 0 0 1-8.716-6.747M12 21c2.485 0 4.5-4.03 4.5-9S14.485 3 12 3m0 18c-2.485 0-4.5-4.03-4.5-9S9.515 3 12 3m0 0a8.997 8.997 0 0 1 7.843 4.582M12 3a8.997 8.997 0 0 0-7.843 4.582m15.686 0A11.953 11.953 0 0 1 12 10.5c-2.998 0-5.74-1.1-7.843-2.918m15.686 0A8.959 8.959 0 0 1 21 12c0 .778-.099 1.533-.284 2.253m0 0A17.919 17.919 0 0 1 12 16.5a17.92 17.92 0 0 1-8.716-2.247m0 0A8.966 8.966 0 0 1 3 12c0-1.264.26-2.467.732-3.559" />
-        </svg>
-      </div>
-
-      <h2 className="text-2xl md:text-3xl font-bold text-gray-900 text-center mb-2">
-        {t('onboardingStep1Title')}
-      </h2>
-      <p className="text-gray-500 text-center mb-8">{t('onboardingStep1Desc')}</p>
-
-      <div className="w-full space-y-4">
-        <div>
-          <label className="block text-sm font-medium text-gray-700 mb-1">{t('companyName')}</label>
-          <input
-            type="text"
-            value={companyName}
-            onChange={(e) => setField('companyName', e.target.value)}
-            placeholder={t('onboardingCompanyPlaceholder')}
-            className="w-full px-4 py-3 rounded-xl border border-gray-200 focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100 outline-none transition-all text-gray-900 bg-white"
-          />
-        </div>
-
-        <div>
-          <label className="block text-sm font-medium text-gray-700 mb-1">{t('brandName')}</label>
-          <input
-            type="text"
-            value={brandName}
-            onChange={(e) => setField('brandName', e.target.value)}
-            placeholder={t('onboardingBrandPlaceholder')}
-            className="w-full px-4 py-3 rounded-xl border border-gray-200 focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100 outline-none transition-all text-gray-900 bg-white"
-          />
-        </div>
-
-        {/* Logo upload */}
-        <div>
-          <label className="block text-sm font-medium text-gray-700 mb-1">
-            {t('brandLogo')} <span className="text-gray-400 font-normal">({t('onboardingOptional')})</span>
-          </label>
-          <div
-            onDragOver={(e) => { e.preventDefault(); setDragOver(true); }}
-            onDragLeave={() => setDragOver(false)}
-            onDrop={onDrop}
-            onClick={() => fileRef.current?.click()}
-            className={`relative w-full h-32 rounded-xl border-2 border-dashed flex flex-col items-center justify-center cursor-pointer transition-all ${
-              dragOver ? 'border-indigo-400 bg-indigo-50' : 'border-gray-200 hover:border-gray-300 bg-gray-50'
-            }`}
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+        {ROLES.map((r) => (
+          <button
+            key={r.id}
+            onClick={() => setRole(r.id)}
+            style={{ padding: '16px 18px', border: '1px solid ' + (role === r.id ? 'var(--accent)' : 'var(--rule)'), background: role === r.id ? 'rgba(212,237,31,0.05)' : 'var(--bg-2)', textAlign: 'left', cursor: 'pointer', transition: 'all 0.18s' }}
           >
-            {brandLogo ? (
-              <img src={brandLogo} alt="Logo" className="h-20 object-contain" />
-            ) : (
-              <>
-                <svg className="w-8 h-8 text-gray-400 mb-1" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5m-13.5-9L12 3m0 0 4.5 4.5M12 3v13.5" />
-                </svg>
-                <span className="text-sm text-gray-500">{t('onboardingDropLogo')}</span>
-              </>
-            )}
-            <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={(e) => handleLogo(e.target.files?.[0])} />
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 14, marginBottom: 6 }}>
+              <span className="pl-display" style={{ fontSize: 18, fontWeight: 600, letterSpacing: '-0.02em', lineHeight: 1.15, color: role === r.id ? 'var(--accent)' : 'var(--fg)' }}>{r.label}</span>
+              {role === r.id && <span className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--accent)', whiteSpace: 'nowrap' }}>SELECTED</span>}
+            </div>
+            <div className="pl-fg-2" style={{ fontSize: 13, lineHeight: 1.5 }}>{r.desc}</div>
+          </button>
+        ))}
+      </div>
+    </>
+  );
+}
+
+function IndustryStep({ industry, setIndustry }) {
+  return (
+    <>
+      <StepHeader
+        kicker="02 / Your industry"
+        title={<>What do you <span className="pl-acid">make</span>?</>}
+        body="We'll pick a sample dataset that looks like yours. Switch later — your real products come next."
+      />
+      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+        {INDUSTRIES.map((it) => (
+          <button
+            key={it.id}
+            onClick={() => setIndustry(it.id)}
+            style={{ padding: '16px 18px', border: '1px solid ' + (industry === it.id ? 'var(--accent)' : 'var(--rule)'), background: industry === it.id ? 'rgba(212,237,31,0.05)' : 'var(--bg-2)', textAlign: 'left', cursor: 'pointer', transition: 'all 0.18s' }}
+          >
+            <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', marginBottom: 6 }}>
+              <span style={{ width: 28, height: 28, background: it.sample.accent, display: 'inline-block' }} />
+              {it.count != null && <span className="pl-mono pl-caps pl-fg-4" style={{ fontSize: 9 }}>{it.count} brands</span>}
+            </div>
+            <div className="pl-display" style={{ fontSize: 17, fontWeight: 600, lineHeight: 1.15, color: industry === it.id ? 'var(--accent)' : 'var(--fg)' }}>{it.label}</div>
+            <div className="pl-mono pl-caps pl-fg-3" style={{ fontSize: 9, marginTop: 4 }}>sample · {it.sample.name}</div>
+          </button>
+        ))}
+      </div>
+    </>
+  );
+}
+
+function DataStep({ choice, setChoice, industry }) {
+  const itName = INDUSTRIES.find((i) => i.id === industry)?.sample?.name || 'sample brand';
+  const cards = [
+    { id: 'sample', glyph: '✓', accentGlyph: true, title: 'Use sample data', body: `We pre-fill a ${itName} catalog with products, photos, and a season's worth of layouts. Editable like a fresh doc. Swap in your real data when you're ready.`, recommended: true },
+    { id: 'csv', glyph: '↑', title: 'Import from CSV / Excel', body: "Drag a spreadsheet here. We'll detect columns automatically — you can fix anything that's wrong before it lands." },
+    { id: 'blank', glyph: '○', title: 'Start empty', body: 'Empty database. You add products one by one. Best for very small collections or if you just want to explore.' },
+  ];
+  return (
+    <>
+      <StepHeader
+        kicker="03 / Your data"
+        title={<>How do you want to <span className="pl-acid">start</span>?</>}
+        body={`Most people pick option 1 — you'll see a fully-built ${itName} catalog you can edit. Replace it with your real products in five minutes.`}
+      />
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+        {cards.map((c) => (
+          <button
+            key={c.id}
+            onClick={() => setChoice(c.id)}
+            style={{ padding: 20, border: '1.5px solid ' + (choice === c.id ? 'var(--accent)' : 'var(--rule)'), background: choice === c.id ? 'rgba(212,237,31,0.05)' : 'var(--bg-2)', textAlign: 'left', position: 'relative', cursor: 'pointer', transition: 'all 0.18s' }}
+          >
+            {c.recommended && <span className="pl-chip acid" style={{ position: 'absolute', top: 14, right: 14 }}>recommended</span>}
+            <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 8 }}>
+              <span style={{ width: 36, height: 36, border: '1px solid ' + (c.accentGlyph ? 'var(--accent)' : 'var(--fg-3)'), color: c.accentGlyph ? 'var(--accent)' : 'var(--fg-3)', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontFamily: 'var(--mono)' }}>{c.glyph}</span>
+              <div className="pl-display" style={{ fontSize: 22, fontWeight: 700, letterSpacing: '-0.025em', lineHeight: 1.15 }}>{c.title}</div>
+            </div>
+            <div className="pl-fg-2" style={{ fontSize: 14, lineHeight: 1.55 }}>{c.body}</div>
+          </button>
+        ))}
+      </div>
+    </>
+  );
+}
+
+function TemplateStep({ template, setTemplate }) {
+  return (
+    <>
+      <StepHeader
+        kicker="04 / Your starting point"
+        title={<>A <span className="pl-acid">layout</span> to start from.</>}
+        body="Pick one to begin — you can switch templates anytime and your data stays put."
+      />
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 14 }}>
+        {CATALOG_TEMPLATES.map((tmpl) => (
+          <button
+            key={tmpl.id}
+            onClick={() => setTemplate(tmpl)}
+            style={{ padding: 0, border: '1.5px solid ' + (template?.id === tmpl.id ? 'var(--accent)' : 'var(--rule)'), background: 'var(--bg-2)', display: 'flex', flexDirection: 'column', cursor: 'pointer', transition: 'all 0.18s', textAlign: 'left' }}
+          >
+            <div style={{ position: 'relative' }}>
+              <MiniTemplatePreview styles={tmpl.styles} />
+              {template?.id === tmpl.id && <span className="pl-chip acid" style={{ position: 'absolute', top: 8, left: 8 }}>selected</span>}
+            </div>
+            <div style={{ padding: '10px 12px 14px' }}>
+              <div className="pl-display" style={{ fontSize: 15, fontWeight: 700, color: template?.id === tmpl.id ? 'var(--accent)' : 'var(--fg)' }}>{tmpl.name}</div>
+              <div className="pl-mono pl-caps pl-fg-3" style={{ fontSize: 9, marginTop: 2 }}>{tmpl.description}</div>
+            </div>
+          </button>
+        ))}
+      </div>
+    </>
+  );
+}
+
+function PreviewCover({ brandName, tagline, city, accent, step, templateName }) {
+  const hasContent = step >= 1;
+  const hasData = step >= 2;
+  const isBlank = step === 0;
+  return (
+    <div
+      className="pl-paper"
+      style={{ width: '100%', height: '100%', position: 'relative', background: isBlank ? 'var(--bg-3)' : '#f3eee4', color: '#1a1a1a', border: isBlank ? '1.5px dashed var(--rule-2)' : 'none', boxShadow: isBlank ? 'none' : '0 24px 50px -10px rgba(0,0,0,0.5)', transition: 'all 0.5s cubic-bezier(0.16, 1, 0.3, 1)', overflow: 'hidden' }}
+    >
+      {isBlank ? (
+        <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', flexDirection: 'column', gap: 10 }}>
+          <span style={{ width: 48, height: 48, borderRadius: '50%', border: '1.5px solid var(--fg-4)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 22, color: 'var(--fg-3)' }}>?</span>
+          <span className="pl-mono pl-caps pl-fg-3" style={{ fontSize: 10 }}>Your catalog will appear here</span>
+        </div>
+      ) : (
+        <>
+          <div style={{ position: 'absolute', top: 18, left: 22, right: 22, display: 'flex', justifyContent: 'space-between', fontFamily: "'JetBrains Mono', monospace", fontSize: 8, color: '#736356', letterSpacing: '0.15em', textTransform: 'uppercase' }}>
+            <span>{hasData ? brandName : '— —'}</span>
+            <span>{hasData ? city : ''}</span>
           </div>
+          <div style={{ position: 'absolute', inset: 0, padding: '50px 26px 30px', display: 'flex', flexDirection: 'column' }}>
+            <span className="pl-mono pl-caps" style={{ fontSize: 8, color: '#736356', opacity: 0.7 }}>{hasData ? 'AUTUMN / WINTER 2026' : 'KICKER'}</span>
+            <div style={{ flex: 1 }} />
+            <div style={{ fontFamily: 'Fraunces, serif', fontSize: 40, fontWeight: 400, lineHeight: 0.92, letterSpacing: '-0.035em', marginBottom: 14 }}>
+              {hasData ? (
+                <>
+                  <div>Long days,</div>
+                  <div style={{ fontStyle: 'italic' }}>slow cloth.</div>
+                </>
+              ) : (
+                <div style={{ opacity: 0.25 }}>Title appears<br />here.</div>
+              )}
+            </div>
+            <div style={{ fontFamily: 'Inter Tight, sans-serif', fontSize: 12, color: accent, fontWeight: 300 }}>{hasContent ? tagline : ''}</div>
+            <div style={{ position: 'absolute', bottom: 22, left: 26, right: 26, display: 'flex', justifyContent: 'space-between', fontFamily: "'JetBrains Mono', monospace", fontSize: 7, color: '#736356', opacity: 0.5, letterSpacing: '0.15em', textTransform: 'uppercase' }}>
+              <span>{templateName || ''}</span>
+              <span>{templateName ? '— ISSUE 04 —' : ''}</span>
+            </div>
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
+
+function RightPreview({ industry, dataChoice, template, step }) {
+  const it = INDUSTRIES.find((i) => i.id === industry);
+  const accent = it?.sample.accent || 'var(--accent)';
+  const brandName = it?.sample.name || 'Your studio';
+  const tagline = it?.sample.tagline || '';
+  const city = it?.sample.city || 'Wherever';
+  return (
+    <div style={{ background: 'var(--bg-2)', borderLeft: '1px solid var(--rule)', position: 'relative', overflow: 'hidden', display: 'flex', flexDirection: 'column' }}>
+      <div style={{ padding: '14px 20px', borderBottom: '1px solid var(--rule)', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+        <div className="pl-mono pl-caps pl-fg-3" style={{ fontSize: 10, display: 'flex', alignItems: 'center', gap: 8 }}>
+          <span className="pl-dot" />
+          <span>Live preview</span>
+        </div>
+        <span className="pl-mono pl-fg-4" style={{ fontSize: 10 }}>{step >= 2 ? 'products · pages' : '— products · — pages'}</span>
+      </div>
+      <div className="pl-gridbg" style={{ flex: 1, padding: 32, display: 'flex', alignItems: 'center', justifyContent: 'center', position: 'relative', overflow: 'hidden' }}>
+        <div style={{ position: 'relative', width: 320, height: 432 }}>
+          <PreviewCover brandName={brandName} tagline={tagline} city={city} accent={accent} step={step} templateName={template?.name} />
+        </div>
+      </div>
+      <div className="pl-mono" style={{ padding: '14px 20px', borderTop: '1px solid var(--rule)', background: 'var(--bg)' }}>
+        <div className="pl-caps pl-fg-3" style={{ fontSize: 9, marginBottom: 8 }}>Your selections</div>
+        <div style={{ display: 'grid', gridTemplateColumns: 'auto 1fr', rowGap: 5, columnGap: 12, fontSize: 11 }}>
+          <span className="pl-fg-4">industry</span>
+          <span style={{ color: it ? 'var(--fg)' : 'var(--fg-4)' }}>{it ? it.label.toLowerCase() : '—'}</span>
+          <span className="pl-fg-4">data</span>
+          <span style={{ color: step >= 2 ? 'var(--fg)' : 'var(--fg-4)' }}>{step >= 2 ? (dataChoice === 'sample' ? `${it?.sample.name || 'sample'} (sample)` : dataChoice === 'csv' ? 'CSV import' : 'empty') : '—'}</span>
+          <span className="pl-fg-4">template</span>
+          <span style={{ color: template ? 'var(--accent)' : 'var(--fg-4)' }}>{template?.name || '—'}</span>
         </div>
       </div>
     </div>
   );
 }
 
-/* ─────────────────────────────────────────────── Step 2: Products ── */
-function StepProducts({ t, onComplete }) {
-  const fileRef = useRef(null);
-  const [importing, setImporting] = useState(false);
-  const [importDone, setImportDone] = useState(false);
-  const [pendingImport, setPendingImport] = useState(null); // { headers, rows, suggestions }
+function BottomBar({ step, canNext, onBack, onNext }) {
+  const last = step === STEPS.length - 1;
+  return (
+    <div style={{ height: 64, background: 'var(--bg-2)', borderTop: '1px solid var(--rule)', display: 'flex', alignItems: 'center', padding: '0 24px', gap: 12, flexShrink: 0 }}>
+      <button onClick={onBack} className="pl-btn pl-btn-caps pl-fg-2" style={{ fontSize: 11, opacity: step === 0 ? 0.4 : 1, pointerEvents: step === 0 ? 'none' : 'auto' }}>← Back</button>
+      <span style={{ flex: 1 }} />
+      <span className="pl-mono pl-caps pl-fg-3" style={{ fontSize: 10 }}>{step + 1} of {STEPS.length}</span>
+      <button
+        onClick={onNext}
+        className={canNext ? 'pl-btn pl-btn-acid pl-btn-caps pl-btn-lg' : 'pl-btn pl-btn-line pl-btn-caps pl-btn-lg'}
+        style={{ fontSize: 11, opacity: canNext ? 1 : 0.5, pointerEvents: canNext ? 'auto' : 'none' }}
+      >
+        {last ? 'Open the editor →' : 'Continue →'}
+      </button>
+    </div>
+  );
+}
 
-  const handleCSV = useCallback((e) => {
+export default function OnboardingWizard({ onComplete }) {
+  const navigate = useNavigate();
+  const [step, setStep] = useState(0);
+  const [role, setRole] = useState(null);
+  const [industry, setIndustry] = useState(null);
+  const [dataChoice, setDataChoice] = useState('sample');
+  const [template, setTemplate] = useState(null);
+  const [pendingImport, setPendingImport] = useState(null);
+  const csvInputRef = useRef(null);
+  const csvImported = useRef(false);
+
+  const finish = useCallback(() => {
+    localStorage.setItem('produlog-onboarding-done', '1');
+    onComplete();
+  }, [onComplete]);
+
+  const applySampleData = useCallback(() => {
+    useTableStore.getState().importData(sampleHeaders, sampleRows);
+    useTableStore.setState({
+      categoryImages: { ...defaultCategoryImages },
+      categoryDescriptions: { ...defaultCategoryDescriptions },
+    });
+    try {
+      useImageStore.setState({ folders: sampleImageFolders });
+    } catch (err) {
+      console.warn('[onboarding] sample image load failed:', err?.message);
+    }
+  }, []);
+
+  const applyBlank = useCallback(() => {
+    useTableStore.getState().importData(
+      [
+        { id: 'ob_1', name: 'Name', type: 'text' },
+        { id: 'ob_2', name: 'Price', type: 'text' },
+        { id: 'ob_3', name: 'SKU', type: 'text' },
+      ],
+      [{ id: 'ob_row_1', cells: ['', '', ''] }]
+    );
+  }, []);
+
+  const handleCsvFile = useCallback((e) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    setImporting(true);
     const reader = new FileReader();
     reader.onload = (ev) => {
       const { headers, rows } = parseCSV(ev.target.result);
       if (headers.length) {
-        const suggestions = inferColumnTypes(headers, rows);
-        setPendingImport({ headers, rows, suggestions });
+        setPendingImport({ headers, rows, suggestions: inferColumnTypes(headers, rows) });
       }
-      setImporting(false);
     };
     reader.readAsText(file);
   }, []);
@@ -228,244 +416,79 @@ function StepProducts({ t, onComplete }) {
     } catch (err) {
       console.warn('[mirrorCsvImages] failed:', err?.message);
     }
+    csvImported.current = true;
     setPendingImport(null);
-    setImportDone(true);
+    setStep(3); // CSV handled → advance to Template
   }, [pendingImport]);
 
-  const handleReviewCancel = useCallback(() => {
-    setPendingImport(null);
-  }, []);
+  const canNext = (() => {
+    if (step === 0) return !!role;
+    if (step === 1) return !!industry;
+    if (step === 2) return !!dataChoice;
+    if (step === 3) return !!template;
+    return false;
+  })();
 
-  const handleScratch = useCallback(() => {
-    const headers = [
-      { id: 'ob_1', name: 'Name', type: 'text' },
-      { id: 'ob_2', name: 'Price', type: 'text' },
-      { id: 'ob_3', name: 'SKU', type: 'text' },
-    ];
-    const rows = [{ id: 'ob_row_1', cells: ['', '', ''] }];
-    useTableStore.getState().importData(headers, rows);
-    onComplete();
-  }, [onComplete]);
+  const onNext = useCallback(() => {
+    if (step < 3) {
+      // Leaving the Data step → actually apply the chosen data source.
+      if (step === 2) {
+        if (dataChoice === 'csv') {
+          if (!csvImported.current) {
+            csvInputRef.current?.click(); // review flow advances on confirm
+            return;
+          }
+        } else if (dataChoice === 'sample') {
+          applySampleData();
+        } else {
+          applyBlank();
+        }
+      }
+      setStep((s) => s + 1);
+      return;
+    }
+    // Last step → apply template styles, finish, open editor.
+    if (template) {
+      const docStyles = mapTemplateToDocumentStyles(template);
+      useCatalogPageStore.setState({
+        documentStyles: { ...useCatalogPageStore.getState().documentStyles, ...docStyles },
+      });
+    }
+    finish();
+    navigate('/catalog');
+  }, [step, dataChoice, template, applySampleData, applyBlank, finish, navigate]);
+
+  const onBack = useCallback(() => setStep((s) => Math.max(0, s - 1)), []);
 
   if (pendingImport) {
     return (
-      <ColumnReviewStep
-        headers={pendingImport.headers}
-        rows={pendingImport.rows}
-        suggestions={pendingImport.suggestions}
-        onConfirm={handleReviewConfirm}
-        onCancel={handleReviewCancel}
-      />
+      <div className="pl-root" style={{ position: 'fixed', inset: 0, zIndex: 9999, overflow: 'auto', background: 'var(--bg)' }}>
+        <ColumnReviewStep
+          headers={pendingImport.headers}
+          rows={pendingImport.rows}
+          suggestions={pendingImport.suggestions}
+          onConfirm={handleReviewConfirm}
+          onCancel={() => setPendingImport(null)}
+        />
+      </div>
     );
   }
 
   return (
-    <div className="flex flex-col items-center w-full max-w-lg mx-auto animate-fade-in">
-      {/* Icon */}
-      <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center mb-6 shadow-lg shadow-emerald-200">
-        <svg className="w-8 h-8 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
-          <path strokeLinecap="round" strokeLinejoin="round" d="M20.25 7.5l-.625 10.632a2.25 2.25 0 0 1-2.247 2.118H6.622a2.25 2.25 0 0 1-2.247-2.118L3.75 7.5M10 11.25h4M3.375 7.5h17.25c.621 0 1.125-.504 1.125-1.125v-1.5c0-.621-.504-1.125-1.125-1.125H3.375c-.621 0-1.125.504-1.125 1.125v1.5c0 .621.504 1.125 1.125 1.125z" />
-        </svg>
-      </div>
-
-      <h2 className="text-2xl md:text-3xl font-bold text-gray-900 text-center mb-2">
-        {t('onboardingStep2Title')}
-      </h2>
-      <p className="text-gray-500 text-center mb-8">{t('onboardingStep2Desc')}</p>
-
-      {importDone ? (
-        <div className="w-full p-6 rounded-2xl bg-emerald-50 border border-emerald-200 text-center">
-          <svg className="w-12 h-12 text-emerald-500 mx-auto mb-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-            <path strokeLinecap="round" strokeLinejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0z" />
-          </svg>
-          <p className="text-lg font-semibold text-emerald-700">{t('onboardingImportSuccess')}</p>
+    <div className="pl-root" style={{ position: 'fixed', inset: 0, zIndex: 9999, display: 'flex', flexDirection: 'column' }}>
+      <TopBar onSkip={finish} />
+      <ProgressRail step={step} />
+      <div style={{ flex: 1, display: 'grid', gridTemplateColumns: '1.05fr 1fr', minHeight: 0 }}>
+        <div style={{ padding: '64px 56px', background: 'var(--bg)', overflow: 'auto' }}>
+          {step === 0 && <RoleStep role={role} setRole={setRole} />}
+          {step === 1 && <IndustryStep industry={industry} setIndustry={setIndustry} />}
+          {step === 2 && <DataStep choice={dataChoice} setChoice={setDataChoice} industry={industry} />}
+          {step === 3 && <TemplateStep template={template} setTemplate={setTemplate} />}
         </div>
-      ) : (
-        <div className="w-full grid grid-cols-1 sm:grid-cols-2 gap-4">
-          {/* Import CSV card */}
-          <button
-            onClick={() => fileRef.current?.click()}
-            disabled={importing}
-            className="group relative p-6 rounded-2xl border-2 border-gray-200 hover:border-indigo-400 bg-white hover:bg-indigo-50/30 transition-all text-left cursor-pointer"
-          >
-            <div className="w-12 h-12 rounded-xl bg-indigo-100 group-hover:bg-indigo-200 flex items-center justify-center mb-4 transition-colors">
-              <svg className="w-6 h-6 text-indigo-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
-                <path strokeLinecap="round" strokeLinejoin="round" d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5m-13.5-9L12 3m0 0 4.5 4.5M12 3v13.5" />
-              </svg>
-            </div>
-            <h3 className="font-semibold text-gray-900 mb-1">{t('importCsv')}</h3>
-            <p className="text-sm text-gray-500">{t('onboardingImportDesc')}</p>
-            {importing && (
-              <div className="absolute inset-0 rounded-2xl bg-white/80 flex items-center justify-center">
-                <div className="w-6 h-6 border-2 border-indigo-500 border-t-transparent rounded-full animate-spin" />
-              </div>
-            )}
-          </button>
-
-          {/* Start from scratch card */}
-          <button
-            onClick={handleScratch}
-            className="group p-6 rounded-2xl border-2 border-gray-200 hover:border-emerald-400 bg-white hover:bg-emerald-50/30 transition-all text-left cursor-pointer"
-          >
-            <div className="w-12 h-12 rounded-xl bg-emerald-100 group-hover:bg-emerald-200 flex items-center justify-center mb-4 transition-colors">
-              <svg className="w-6 h-6 text-emerald-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
-                <path strokeLinecap="round" strokeLinejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
-              </svg>
-            </div>
-            <h3 className="font-semibold text-gray-900 mb-1">{t('onboardingStartScratch')}</h3>
-            <p className="text-sm text-gray-500">{t('onboardingScratchDesc')}</p>
-          </button>
-        </div>
-      )}
-
-      <input ref={fileRef} type="file" accept=".csv,text/csv" className="hidden" onChange={handleCSV} />
-    </div>
-  );
-}
-
-/* ─────────────────────────────────────────────── Step 3: Template ── */
-function StepTemplate({ t, onSelectTemplate }) {
-  const [selected, setSelected] = useState(null);
-
-  return (
-    <div className="flex flex-col items-center w-full max-w-2xl mx-auto animate-fade-in">
-      {/* Icon */}
-      <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-amber-500 to-orange-600 flex items-center justify-center mb-6 shadow-lg shadow-amber-200">
-        <svg className="w-8 h-8 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
-          <path strokeLinecap="round" strokeLinejoin="round" d="M12 6.042A8.967 8.967 0 0 0 6 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 0 1 6 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.966 0 0 1 6-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0 0 18 18a8.967 8.967 0 0 0-6 2.292m0-14.25v14.25" />
-        </svg>
+        <RightPreview industry={industry} dataChoice={dataChoice} template={template} step={step} />
       </div>
-
-      <h2 className="text-2xl md:text-3xl font-bold text-gray-900 text-center mb-2">
-        {t('onboardingStep3Title')}
-      </h2>
-      <p className="text-gray-500 text-center mb-8">{t('onboardingStep3Desc')}</p>
-
-      <div className="w-full grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3">
-        {CATALOG_TEMPLATES.map((tmpl) => (
-          <button
-            key={tmpl.id}
-            onClick={() => { setSelected(tmpl.id); onSelectTemplate(tmpl); }}
-            className={`group flex flex-col items-center rounded-2xl border-2 p-3 transition-all cursor-pointer ${
-              selected === tmpl.id
-                ? 'border-indigo-500 ring-2 ring-indigo-200 bg-indigo-50'
-                : 'border-gray-200 hover:border-gray-300 bg-white'
-            }`}
-          >
-            <MiniOnboardingPreview styles={tmpl.styles} />
-            <span className="text-xs font-medium text-gray-700 text-center leading-tight">{tmpl.name}</span>
-            <span className="text-[10px] text-gray-400 text-center leading-tight mt-0.5">{tmpl.description}</span>
-          </button>
-        ))}
-      </div>
-    </div>
-  );
-}
-
-/* ──────────────────────────────────────────── Main Wizard ── */
-export default function OnboardingWizard({ onComplete }) {
-  const t = useT();
-  const navigate = useNavigate();
-  const [step, setStep] = useState(0);
-
-  const finish = useCallback(() => {
-    localStorage.setItem('produlog-onboarding-done', '1');
-    onComplete();
-  }, [onComplete]);
-
-  const next = useCallback(() => {
-    if (step < TOTAL_STEPS - 1) setStep((s) => s + 1);
-    else finish();
-  }, [step, finish]);
-
-  const back = useCallback(() => {
-    if (step > 0) setStep((s) => s - 1);
-  }, [step]);
-
-  const handleSelectTemplate = useCallback((tmpl) => {
-    const docStyles = mapTemplateToDocumentStyles(tmpl);
-    useCatalogPageStore.setState({
-      documentStyles: { ...useCatalogPageStore.getState().documentStyles, ...docStyles },
-    });
-    // Small delay so user sees the selection, then finish and navigate
-    setTimeout(() => {
-      finish();
-      navigate('/catalog');
-    }, 400);
-  }, [finish, navigate]);
-
-  return (
-    <div className="fixed inset-0 z-[9999] flex flex-col bg-white">
-      <ProgressBar current={step} />
-
-      {/* Decorative background gradient */}
-      <div className="absolute inset-0 pointer-events-none overflow-hidden">
-        <div className="absolute -top-40 -right-40 w-96 h-96 bg-gradient-to-br from-indigo-100 to-purple-100 rounded-full blur-3xl opacity-60" />
-        <div className="absolute -bottom-40 -left-40 w-96 h-96 bg-gradient-to-tr from-emerald-100 to-teal-100 rounded-full blur-3xl opacity-60" />
-      </div>
-
-      {/* Content area */}
-      <div className="relative flex-1 flex flex-col items-center justify-center px-6 py-8 overflow-y-auto">
-        {step === 0 && <StepBrand t={t} />}
-        {step === 1 && <StepProducts t={t} onComplete={next} />}
-        {step === 2 && <StepTemplate t={t} onSelectTemplate={handleSelectTemplate} />}
-      </div>
-
-      {/* Footer */}
-      <div className="relative flex items-center justify-between px-6 py-4 border-t border-gray-100 bg-white/80 backdrop-blur-sm">
-        <div>
-          {step > 0 ? (
-            <button
-              onClick={back}
-              className="px-5 py-2.5 text-sm font-medium text-gray-600 hover:text-gray-900 rounded-xl hover:bg-gray-100 transition-colors"
-            >
-              {t('back')}
-            </button>
-          ) : (
-            <div />
-          )}
-        </div>
-
-        <StepDots current={step} />
-
-        <div className="flex items-center gap-3">
-          {step > 0 && (
-            <button
-              onClick={step === TOTAL_STEPS - 1 ? finish : next}
-              className="text-sm text-gray-400 hover:text-gray-600 transition-colors"
-            >
-              {t('skip')}
-            </button>
-          )}
-          {step < TOTAL_STEPS - 1 && (
-            <button
-              onClick={next}
-              className="px-6 py-2.5 text-sm font-semibold text-white bg-gradient-to-r from-indigo-500 to-purple-600 rounded-xl hover:from-indigo-600 hover:to-purple-700 shadow-md shadow-indigo-200 transition-all active:scale-[0.98]"
-            >
-              {t('onboardingNext')}
-            </button>
-          )}
-          {step === TOTAL_STEPS - 1 && (
-            <button
-              onClick={finish}
-              className="px-6 py-2.5 text-sm font-semibold text-white bg-gradient-to-r from-indigo-500 to-purple-600 rounded-xl hover:from-indigo-600 hover:to-purple-700 shadow-md shadow-indigo-200 transition-all active:scale-[0.98]"
-            >
-              {t('onboardingFinish')}
-            </button>
-          )}
-        </div>
-      </div>
-
-      {/* Animation styles */}
-      <style>{`
-        @keyframes fadeIn {
-          from { opacity: 0; transform: translateY(12px); }
-          to { opacity: 1; transform: translateY(0); }
-        }
-        .animate-fade-in {
-          animation: fadeIn 0.5s ease-out both;
-        }
-      `}</style>
+      <BottomBar step={step} canNext={canNext} onBack={onBack} onNext={onNext} />
+      <input ref={csvInputRef} type="file" accept=".csv,text/csv" style={{ display: 'none' }} onChange={handleCsvFile} />
     </div>
   );
 }
