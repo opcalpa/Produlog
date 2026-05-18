@@ -552,7 +552,11 @@ const useCatalogPageStore = create((set, get) => ({
     const next = {};
     let changed = false;
     for (const id of ids) {
-      if (validIds.has(id)) next[id] = prev[id];
+      // Only GC row/column-derived ids (`row-<id>::…`) — those are what
+      // collectValidIds enumerates and the only ones that orphan on
+      // row/column delete. Category overrides (`cat-…`/`sub-…`) are keyed
+      // by data value and must survive a GC pass.
+      if (validIds.has(id) || !id.startsWith('row-')) next[id] = prev[id];
       else changed = true;
     }
     if (!changed) return;

@@ -12,6 +12,7 @@ import useIsMobile from '../../hooks/useIsMobile';
 import useImageStore from '../../store/useImageStore';
 import useUiPrefsStore from '../../store/useUiPrefsStore';
 import { wsKey, BASE_KEYS } from '../../lib/workspaceKey';
+import { collectValidIds } from '../../lib/catalogOverrides';
 import { useT } from '../../i18n/useI18n';
 import useProfileStore from '../../store/useProfileStore';
 import CatalogSidebar from './CatalogSidebar';
@@ -210,7 +211,13 @@ export default function CatalogPage() {
     // select that element (handled by the page's own onClick) — not get
     // hijacked by the page wrapper's data-style-target="margin" and bounce
     // the user to Page Margin settings.
-    if (e.target.closest('[data-el-id]')) return;
+    if (e.target.closest('[data-el-id]')) {
+      // Special-page element → its own canvas machine owns it. Drop any
+      // live data-page selection so the Inspector doesn't show a stale
+      // element while a special-page element is being edited (4.8).
+      useCatalogSelectionStore.getState().clear();
+      return;
+    }
 
     // Data-page element → live Inspector selection (Phase 4). A parallel
     // slice to the special-page machine; resolved off the DOM so the
@@ -296,6 +303,16 @@ export default function CatalogPage() {
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
   }, []);
+
+  // Phase 4.8 — lazy orphan GC: drop per-element overrides whose row/column
+  // was deleted. Debounced + off the hot path (never on row-delete itself);
+  // gcOverrides only touches `row-…` ids so category overrides survive.
+  useEffect(() => {
+    const t = setTimeout(() => {
+      useCatalogPageStore.getState().gcOverrides(collectValidIds(rows, headers));
+    }, 1500);
+    return () => clearTimeout(t);
+  }, [rows, headers]);
 
   const categoryColumns = useMemo(
     () =>

@@ -41,6 +41,7 @@ function roleLabel(role) {
 export default function EditorInspector({ onSnapshot, onReplaceImage }) {
   const selected = useCatalogSelectionStore((s) => s.selected);
   const overrides = useCatalogPageStore((s) => s.overrides);
+  const clearOverridesForRole = useCatalogPageStore((s) => s.clearOverridesForRole);
 
   const multi = selected.length > 1;
   // Same-role multi behaves like single (shared edit applied to all in one
@@ -69,6 +70,16 @@ export default function EditorInspector({ onSnapshot, onReplaceImage }) {
       return 1;
     }
   }, [single]);
+
+  // How many overrides currently target this role → role-bulk reset (4.8).
+  const roleOverrideCount = primary
+    ? Object.values(overrides).filter((o) => o && o.role === primary.role).length
+    : 0;
+  const resetRole = () => {
+    if (!primary) return;
+    onSnapshot?.();
+    clearOverridesForRole(primary.role);
+  };
 
   // Scope is per-selection UI state. Decision: default to "override" when
   // the element already has one, else "global".
@@ -106,7 +117,7 @@ export default function EditorInspector({ onSnapshot, onReplaceImage }) {
         )}
 
         {primary && primary.role !== 'productCard' && primary.role !== 'sectionTitle' && (
-          <ScopeToggle scope={scope} setScope={setScope} role={primary.role} roleCount={roleCount} multiCount={sameRole ? selected.length : 0} />
+          <ScopeToggle scope={scope} setScope={setScope} role={primary.role} roleCount={roleCount} multiCount={sameRole ? selected.length : 0} roleOverrideCount={roleOverrideCount} onResetRole={resetRole} />
         )}
       </div>
 
@@ -121,7 +132,7 @@ export default function EditorInspector({ onSnapshot, onReplaceImage }) {
   );
 }
 
-function ScopeToggle({ scope, setScope, role, roleCount, multiCount = 0 }) {
+function ScopeToggle({ scope, setScope, role, roleCount, multiCount = 0, roleOverrideCount = 0, onResetRole }) {
   const label = roleLabel(role);
   const justN = multiCount > 1 ? multiCount : 1;
   return (
@@ -162,6 +173,12 @@ function ScopeToggle({ scope, setScope, role, roleCount, multiCount = 0 }) {
             ? `Changes override the global style for these ${justN} elements.`
             : 'Changes override the global style for just this element.'}
       </div>
+      {scope === 'override' && roleOverrideCount > 0 && (
+        <button onClick={onResetRole} className="pl-mono pl-caps"
+          style={{ marginTop: 8, width: '100%', padding: '6px 8px', fontSize: 9, cursor: 'pointer', background: 'transparent', color: 'var(--warn)', border: '1px solid var(--rule-2)' }}>
+          Reset all {label.toLowerCase()} overrides · {roleOverrideCount}
+        </button>
+      )}
     </div>
   );
 }
