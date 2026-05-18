@@ -49,7 +49,6 @@ export default forwardRef(function CatalogSidebar({
   onCollapse,
   onPlaceAssetOnPage,
   onSetAssetAsBackground,
-  bottomPanel,
 }, ref) {
   const [activeTab, setActiveTab] = useState('content');
   const [showInspector, setShowInspector] = useState(false);
@@ -293,9 +292,6 @@ export default forwardRef(function CatalogSidebar({
         )}
 
       </div>
-
-      {/* Bottom panel (PageRail when embedded) */}
-      {bottomPanel}
 
       {/* Drag handle */}
       <div

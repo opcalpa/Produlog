@@ -88,7 +88,7 @@ function pageTypeOf(entry, specialPages) {
   return specialPages[entry.id]?.type || 'free';
 }
 
-export default function PageRail({ currentPageIndex, onScrollToPage, onEditPage, pageWidthPx, pageHeightPx, tocCategories, embedded }) {
+export default function PageRail({ currentPageIndex, onScrollToPage, onEditPage, pageWidthPx, pageHeightPx, tocCategories, embedded, bottomRail }) {
   const t = useT();
   const { pageOrder, specialPages, documentStyles } = useCatalogPageStore(useShallow((s) => ({
     pageOrder: s.pageOrder,
@@ -153,7 +153,145 @@ export default function PageRail({ currentPageIndex, onScrollToPage, onEditPage,
     setPageOrder?.(next);
   }
 
-  if (collapsed && !embedded) {
+  // Direction B: always-on horizontal strip docked at the canvas bottom.
+  // Reuses every store/drag/scroll/rename handler; only the wrapper layout
+  // differs. embedded/default variants are left intact (de-risk).
+  const thumbW = bottomRail ? 58 : THUMB_WIDTH;
+
+  function renderThumb(entry, idx) {
+    const type = pageTypeOf(entry, specialPages);
+    const label = labelForEntry(entry, specialPages, t);
+    const isFree = type === 'free';
+    const isData = type === 'data';
+    const isActive = currentPageIndex === idx;
+    const isDragTarget = dragOverIdx === idx;
+    const pageObj = !isData ? specialPages[entry.id] : null;
+
+    const scale = pageWidthPx ? thumbW / pageWidthPx : 0.1;
+    const thumbHeight = pageHeightPx ? Math.round(pageHeightPx * scale) : Math.round(thumbW * 1.414);
+
+    return (
+      <div
+        key={entry.id}
+        draggable
+        onDragStart={() => handleDragStart(idx)}
+        onDragOver={(e) => handleDragOver(idx, e)}
+        onDrop={() => handleDrop(idx)}
+        onDragEnd={() => { dragFrom.current = null; setDragOverIdx(null); }}
+        onClick={() => onScrollToPage?.(idx)}
+        onDoubleClick={() => {
+          if (isFree) setRenamingId(entry.id);
+          else if (!isData) onEditPage?.(entry.id);
+        }}
+        style={bottomRail ? { width: thumbW, flexShrink: 0 } : undefined}
+        className={`group relative rounded-lg border transition-all cursor-pointer select-none ${
+          isActive
+            ? 'border-gray-900 ring-2 ring-gray-900/20 bg-white'
+            : isDragTarget
+              ? 'border-indigo-400 bg-indigo-50/30'
+              : 'border-gray-200 bg-white hover:border-gray-300'
+        }`}
+        title={label}
+      >
+        {/* Thumbnail surface */}
+        {isData ? (
+          <div
+            className="flex items-center justify-center text-gray-300 bg-white rounded-t-lg relative"
+            style={{ height: thumbHeight }}
+          >
+            <TypeIcon type={type} className="w-6 h-6" />
+            {rows.length > 0 && (
+              <span className="absolute top-1 right-1 text-[9px] bg-gray-900 text-white rounded-full px-1.5 py-0.5 font-medium">
+                {rows.length}
+              </span>
+            )}
+          </div>
+        ) : pageObj ? (
+          <div
+            className="relative overflow-hidden bg-white rounded-t-lg"
+            style={{ width: thumbW, height: thumbHeight, pointerEvents: 'none' }}
+          >
+            <div
+              style={{
+                width: pageWidthPx,
+                height: pageHeightPx,
+                transform: `scale(${scale})`,
+                transformOrigin: 'top left',
+                position: 'relative',
+                backgroundColor: pageObj.customBg || '#ffffff',
+                backgroundImage: pageObj.backgroundImage ? `url(${pageObj.backgroundImage})` : undefined,
+                backgroundSize: 'cover',
+                backgroundPosition: `${pageObj.bgPositionX ?? 50}% ${pageObj.bgPositionY ?? 50}%`,
+                opacity: 1,
+              }}
+            >
+              <SpecialPagePreview
+                page={pageObj}
+                tocCategories={tocCategories || []}
+                documentStyles={documentStyles}
+                categoryPageMap={{}}
+              />
+            </div>
+            {/* Type icon badge */}
+            <div className="absolute top-1 right-1 bg-white/90 rounded-full p-0.5 text-gray-400 backdrop-blur-sm" style={{ pointerEvents: 'none' }}>
+              <TypeIcon type={type} className="w-3 h-3" />
+            </div>
+          </div>
+        ) : (
+          <div
+            className="flex items-center justify-center text-gray-300 bg-white rounded-t-lg"
+            style={{ height: thumbHeight }}
+          >
+            <TypeIcon type={type} className="w-6 h-6" />
+          </div>
+        )}
+
+        {/* Label band */}
+        <div className="px-1.5 py-1 border-t border-gray-100 flex items-center gap-1">
+          <span className="text-[9px] text-gray-400 font-mono flex-shrink-0">{idx + 1}</span>
+          {renamingId === entry.id ? (
+            <input
+              type="text"
+              autoFocus
+              defaultValue={label}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  updatePageLabel?.(entry.id, e.target.value.trim() || label);
+                  setRenamingId(null);
+                } else if (e.key === 'Escape') {
+                  setRenamingId(null);
+                }
+              }}
+              onBlur={(e) => {
+                updatePageLabel?.(entry.id, e.target.value.trim() || label);
+                setRenamingId(null);
+              }}
+              onClick={(e) => e.stopPropagation()}
+              className="flex-1 min-w-0 text-[10px] border border-gray-300 rounded px-1 outline-none focus:ring-1 focus:ring-gray-400"
+            />
+          ) : (
+            <span className="text-[10px] text-gray-700 truncate flex-1">{label}</span>
+          )}
+        </div>
+
+        {/* Delete button (free pages only) */}
+        {isFree && renamingId !== entry.id && (
+          <button
+            onClick={(e) => {
+              e.stopPropagation();
+              removeFreePage(entry.id);
+            }}
+            className="absolute top-1 left-1 w-4 h-4 rounded-full bg-white border border-gray-200 text-gray-300 hover:text-red-500 hover:border-red-300 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center"
+            title={t('delete')}
+          >
+            <svg width="8" height="8" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3"><line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" /></svg>
+          </button>
+        )}
+      </div>
+    );
+  }
+
+  if (collapsed && !embedded && !bottomRail) {
     return (
       <button
         onClick={toggleCollapsed}
@@ -164,6 +302,32 @@ export default function PageRail({ currentPageIndex, onScrollToPage, onEditPage,
           <polyline points="9 18 15 12 9 6" />
         </svg>
       </button>
+    );
+  }
+
+  if (bottomRail) {
+    return (
+      <div
+        className="pl-root"
+        style={{ flexShrink: 0, height: 116, background: 'var(--bg-2)', borderTop: '1px solid var(--rule)', display: 'flex', alignItems: 'stretch', color: 'var(--fg)' }}
+      >
+        <div className="pl-mono pl-caps" style={{ writingMode: 'vertical-rl', transform: 'rotate(180deg)', fontSize: 9, color: 'var(--fg-3)', padding: '8px 6px', borderRight: '1px solid var(--rule)', display: 'flex', alignItems: 'center', justifyContent: 'center', letterSpacing: '0.12em' }}>
+          {t('pages') || 'Pages'}
+        </div>
+        <div style={{ flex: 1, overflowX: 'auto', overflowY: 'hidden', display: 'flex', alignItems: 'center', gap: 8, padding: '8px 12px' }}>
+          {visibleEntries.map((entry, idx) => renderThumb(entry, idx))}
+          <button
+            onClick={() => addFreePage()}
+            title={t('addFreePage') || '+ Add free page'}
+            className="pl-iconbtn"
+            style={{ flexShrink: 0, width: thumbW, height: 82, border: '1px dashed var(--rule-2)', color: 'var(--fg-3)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+          >
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <line x1="12" y1="5" x2="12" y2="19" /><line x1="5" y1="12" x2="19" y2="12" />
+            </svg>
+          </button>
+        </div>
+      </div>
     );
   }
 
@@ -193,138 +357,7 @@ export default function PageRail({ currentPageIndex, onScrollToPage, onEditPage,
         </div>
       )}
       <div className={embedded ? "flex-1 overflow-y-auto p-2 grid grid-cols-2 gap-2" : "flex-1 overflow-y-auto p-2 space-y-2"}>
-        {visibleEntries.map((entry, idx) => {
-          const type = pageTypeOf(entry, specialPages);
-          const label = labelForEntry(entry, specialPages, t);
-          const isFree = type === 'free';
-          const isData = type === 'data';
-          const isActive = currentPageIndex === idx;
-          const isDragTarget = dragOverIdx === idx;
-          const pageObj = !isData ? specialPages[entry.id] : null;
-
-          // Thumbnail scale (based on full page width -> THUMB_WIDTH)
-          const scale = pageWidthPx ? THUMB_WIDTH / pageWidthPx : 0.1;
-          const thumbHeight = pageHeightPx ? Math.round(pageHeightPx * scale) : Math.round(THUMB_WIDTH * 1.414);
-
-          return (
-            <div
-              key={entry.id}
-              draggable
-              onDragStart={() => handleDragStart(idx)}
-              onDragOver={(e) => handleDragOver(idx, e)}
-              onDrop={() => handleDrop(idx)}
-              onDragEnd={() => { dragFrom.current = null; setDragOverIdx(null); }}
-              onClick={() => onScrollToPage?.(idx)}
-              onDoubleClick={() => {
-                if (isFree) setRenamingId(entry.id);
-                else if (!isData) onEditPage?.(entry.id);
-              }}
-              className={`group relative rounded-lg border transition-all cursor-pointer select-none ${
-                isActive
-                  ? 'border-gray-900 ring-2 ring-gray-900/20 bg-white'
-                  : isDragTarget
-                    ? 'border-indigo-400 bg-indigo-50/30'
-                    : 'border-gray-200 bg-white hover:border-gray-300'
-              }`}
-              title={label}
-            >
-              {/* Thumbnail surface */}
-              {isData ? (
-                <div
-                  className="flex items-center justify-center text-gray-300 bg-white rounded-t-lg relative"
-                  style={{ height: thumbHeight }}
-                >
-                  <TypeIcon type={type} className="w-6 h-6" />
-                  {rows.length > 0 && (
-                    <span className="absolute top-1 right-1 text-[9px] bg-gray-900 text-white rounded-full px-1.5 py-0.5 font-medium">
-                      {rows.length}
-                    </span>
-                  )}
-                </div>
-              ) : pageObj ? (
-                <div
-                  className="relative overflow-hidden bg-white rounded-t-lg"
-                  style={{ width: THUMB_WIDTH, height: thumbHeight, pointerEvents: 'none' }}
-                >
-                  <div
-                    style={{
-                      width: pageWidthPx,
-                      height: pageHeightPx,
-                      transform: `scale(${scale})`,
-                      transformOrigin: 'top left',
-                      position: 'relative',
-                      backgroundColor: pageObj.customBg || '#ffffff',
-                      backgroundImage: pageObj.backgroundImage ? `url(${pageObj.backgroundImage})` : undefined,
-                      backgroundSize: 'cover',
-                      backgroundPosition: `${pageObj.bgPositionX ?? 50}% ${pageObj.bgPositionY ?? 50}%`,
-                      opacity: 1,
-                    }}
-                  >
-                    <SpecialPagePreview
-                      page={pageObj}
-                      tocCategories={tocCategories || []}
-                      documentStyles={documentStyles}
-                      categoryPageMap={{}}
-                    />
-                  </div>
-                  {/* Type icon badge */}
-                  <div className="absolute top-1 right-1 bg-white/90 rounded-full p-0.5 text-gray-400 backdrop-blur-sm" style={{ pointerEvents: 'none' }}>
-                    <TypeIcon type={type} className="w-3 h-3" />
-                  </div>
-                </div>
-              ) : (
-                <div
-                  className="flex items-center justify-center text-gray-300 bg-white rounded-t-lg"
-                  style={{ height: thumbHeight }}
-                >
-                  <TypeIcon type={type} className="w-6 h-6" />
-                </div>
-              )}
-
-              {/* Label band */}
-              <div className="px-1.5 py-1 border-t border-gray-100 flex items-center gap-1">
-                <span className="text-[9px] text-gray-400 font-mono flex-shrink-0">{idx + 1}</span>
-                {renamingId === entry.id ? (
-                  <input
-                    type="text"
-                    autoFocus
-                    defaultValue={label}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter') {
-                        updatePageLabel?.(entry.id, e.target.value.trim() || label);
-                        setRenamingId(null);
-                      } else if (e.key === 'Escape') {
-                        setRenamingId(null);
-                      }
-                    }}
-                    onBlur={(e) => {
-                      updatePageLabel?.(entry.id, e.target.value.trim() || label);
-                      setRenamingId(null);
-                    }}
-                    onClick={(e) => e.stopPropagation()}
-                    className="flex-1 min-w-0 text-[10px] border border-gray-300 rounded px-1 outline-none focus:ring-1 focus:ring-gray-400"
-                  />
-                ) : (
-                  <span className="text-[10px] text-gray-700 truncate flex-1">{label}</span>
-                )}
-              </div>
-
-              {/* Delete button (free pages only) */}
-              {isFree && renamingId !== entry.id && (
-                <button
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    removeFreePage(entry.id);
-                  }}
-                  className="absolute top-1 left-1 w-4 h-4 rounded-full bg-white border border-gray-200 text-gray-300 hover:text-red-500 hover:border-red-300 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center"
-                  title={t('delete')}
-                >
-                  <svg width="8" height="8" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3"><line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" /></svg>
-                </button>
-              )}
-            </div>
-          );
-        })}
+        {visibleEntries.map((entry, idx) => renderThumb(entry, idx))}
 
         {/* Add free page */}
         <button

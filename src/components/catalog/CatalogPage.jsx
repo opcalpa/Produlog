@@ -522,23 +522,6 @@ export default function CatalogPage() {
           img.onload = () => setPageBackground(editingPageId, image.src, img.naturalWidth, img.naturalHeight);
           img.src = image.src;
         }}
-        bottomPanel={
-          <PageRail
-            embedded
-            currentPageIndex={pageInfo.current ? pageInfo.current - 1 : 0}
-            pageWidthPx={pageWidthPx}
-            pageHeightPx={pageHeightPx}
-            tocCategories={tocCategories}
-            onScrollToPage={(idx) => {
-              const container = previewContainerRef.current;
-              if (!container) return;
-              const pages = container.querySelectorAll('[data-page]');
-              const target = pages[idx];
-              if (target) target.scrollIntoView({ behavior: 'smooth', block: 'center' });
-            }}
-            onEditPage={setEditingPageId}
-          />
-        }
       />}
       <div className="flex-1 flex flex-col min-w-0">
         <PreviewToolbar
@@ -661,6 +644,21 @@ export default function CatalogPage() {
             onClose={() => setShowExport(false)}
           />
         )}
+        <PageRail
+          bottomRail
+          currentPageIndex={pageInfo.current ? pageInfo.current - 1 : 0}
+          pageWidthPx={pageWidthPx}
+          pageHeightPx={pageHeightPx}
+          tocCategories={tocCategories}
+          onScrollToPage={(idx) => {
+            const container = previewContainerRef.current;
+            if (!container) return;
+            const pages = container.querySelectorAll('[data-page]');
+            const target = pages[idx];
+            if (target) target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          }}
+          onEditPage={setEditingPageId}
+        />
       </div>
       <EditorInspector />
       </div>
