@@ -505,6 +505,30 @@ const useCatalogPageStore = create((set, get) => ({
     persist(get);
   },
 
+  // Per-element replaced image source. Lives on the SAME overrides entry as
+  // style overrides (sibling `imgSrc` key) so persist / undo / gcOverrides
+  // cover it for free. Falsy src clears it; an entry with neither style nor
+  // imgSrc is dropped.
+  setImageOverride(elementId, role, src) {
+    const prev = get().overrides;
+    const existing = prev[elementId];
+    const next = { ...prev };
+    if (!src) {
+      if (!existing) return;
+      const styleKeys = Object.keys(existing.overrides || {});
+      if (styleKeys.length === 0) delete next[elementId];
+      else next[elementId] = { role: existing.role ?? role ?? null, overrides: existing.overrides };
+    } else {
+      next[elementId] = {
+        role: role ?? existing?.role ?? null,
+        overrides: existing?.overrides || {},
+        imgSrc: src,
+      };
+    }
+    set({ overrides: next });
+    persist(get);
+  },
+
   clearOverridesForRole(role) {
     const prev = get().overrides;
     const next = {};

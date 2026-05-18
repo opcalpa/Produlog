@@ -28,6 +28,18 @@ export function overrideStyle(overrides, elementId) {
   return (overrides && overrides[elementId] && overrides[elementId].overrides) || undefined;
 }
 
+/** Replaced image src for an element-id (Phase 4.6), or undefined. */
+export function overrideImageSrc(overrides, elementId) {
+  return (overrides && overrides[elementId] && overrides[elementId].imgSrc) || undefined;
+}
+
+/** True if the element has any override at all — style keys OR a replaced image. */
+export function hasAnyOverride(entry) {
+  if (!entry) return false;
+  if (entry.imgSrc) return true;
+  return !!(entry.overrides && Object.keys(entry.overrides).length);
+}
+
 // --- Stable element-id synthesis -----------------------------------------
 // Ids are derived from store-stable ids (row.id, header.id) — never array
 // index — so an override stays attached to the right product across filter,

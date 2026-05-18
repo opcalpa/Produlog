@@ -22,6 +22,7 @@ import {
   globalPatch,
   overridePatch,
 } from '../../lib/inspectorTextStyle';
+import { hasAnyOverride } from '../../lib/catalogOverrides';
 
 const ROLE_LABEL = {
   productName: 'Product name',
@@ -37,16 +38,14 @@ function roleLabel(role) {
   return ROLE_LABEL[role] || role || 'Element';
 }
 
-export default function EditorInspector({ onSnapshot }) {
+export default function EditorInspector({ onSnapshot, onReplaceImage }) {
   const selected = useCatalogSelectionStore((s) => s.selected);
   const overrides = useCatalogPageStore((s) => s.overrides);
 
   const single = selected.length === 1 ? selected[0] : null;
   const multi = selected.length > 1;
 
-  const hasOverride =
-    !!(single && overrides[single.id] && overrides[single.id].overrides &&
-      Object.keys(overrides[single.id].overrides).length);
+  const hasOverride = !!(single && hasAnyOverride(overrides[single.id]));
 
   // Count of sibling elements sharing this role on the canvas → the
   // "All <role>s · N" affordance. Read off the live DOM (renderers tag
@@ -101,7 +100,7 @@ export default function EditorInspector({ onSnapshot }) {
       </div>
 
       {single ? (
-        <SelectedBody single={single} scope={scope} hasOverride={hasOverride} onSnapshot={onSnapshot} />
+        <SelectedBody single={single} scope={scope} hasOverride={hasOverride} onSnapshot={onSnapshot} onReplaceImage={onReplaceImage} />
       ) : multi ? (
         <MultiBody count={selected.length} />
       ) : (
@@ -166,12 +165,14 @@ function BodyPlaceholder({ kind, phase }) {
   );
 }
 
-function SelectedBody({ single, scope, hasOverride, onSnapshot }) {
+function SelectedBody({ single, scope, hasOverride, onSnapshot, onReplaceImage }) {
   const role = single.role;
   if (TEXT_INSPECTOR_ROLES.includes(role)) {
     return <TextBody single={single} scope={scope} hasOverride={hasOverride} onSnapshot={onSnapshot} />;
   }
-  if (role === 'productImage') return <BodyPlaceholder kind="Image" phase="4.6" />;
+  if (role === 'productImage') {
+    return <ImageBody single={single} scope={scope} hasOverride={hasOverride} onSnapshot={onSnapshot} onReplaceImage={onReplaceImage} />;
+  }
   if (role === 'productCard') return <BodyPlaceholder kind="Card" phase="4.7" />;
   // Meta / section-title have no clean per-role global key yet — 4.7.
   return <BodyPlaceholder kind="Element" phase="4.7" />;
@@ -324,6 +325,140 @@ function TextBody({ single, scope, hasOverride, onSnapshot }) {
         <div style={{ padding: '12px 16px', borderTop: '1px solid var(--rule)' }}>
           <div className="pl-mono" style={{ fontSize: 9, color: 'var(--fg-4)', lineHeight: 1.5 }}>
             Editing the global {roleLabel(role).toLowerCase()} style — affects every instance. Switch to <span style={{ color: 'var(--warn)' }}>Just this</span> to override one.
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+const IMG_RATIOS = ['1:1', '3:4', '4:3', '16:9'];
+const RATIO_CSS = { '1:1': '1 / 1', '3:4': '3 / 4', '4:3': '4 / 3', '16:9': '16 / 9' };
+const CSS_RATIO = { '1 / 1': '1:1', '3 / 4': '3:4', '4 / 3': '4:3', '16 / 9': '16:9' };
+
+function ImageBody({ single, scope, hasOverride, onSnapshot, onReplaceImage }) {
+  const documentStyles = useCatalogPageStore((s) => s.documentStyles);
+  const overrides = useCatalogPageStore((s) => s.overrides);
+  const setDocumentStyle = useCatalogPageStore((s) => s.setDocumentStyle);
+  const setOverride = useCatalogPageStore((s) => s.setOverride);
+  const clearOverride = useCatalogPageStore((s) => s.clearOverride);
+
+  const ov = (overrides[single.id] && overrides[single.id].overrides) || {};
+  const isOverride = scope === 'override';
+  const accent = isOverride ? 'var(--warn)' : 'var(--accent)';
+
+  // Effective values (override wins when in override scope).
+  const ratio = isOverride && ov.aspectRatio
+    ? (CSS_RATIO[ov.aspectRatio] || documentStyles.productImageRatio || '3:4')
+    : (documentStyles.productImageRatio || '3:4');
+
+  let fx = documentStyles.productImageFocalX ?? 50;
+  let fy = documentStyles.productImageFocalY ?? 50;
+  if (isOverride && typeof ov.objectPosition === 'string') {
+    const m = ov.objectPosition.match(/(-?\d+(?:\.\d+)?)%\s+(-?\d+(?:\.\d+)?)%/);
+    if (m) { fx = parseFloat(m[1]); fy = parseFloat(m[2]); }
+  }
+  const opacity = ov.opacity != null ? Math.round(Number(ov.opacity) * 100) : 100;
+  const bw = typeof ov.filter === 'string' && ov.filter.includes('grayscale');
+
+  const before = () => onSnapshot?.();
+  const setGlobal = (patch) => { before(); setDocumentStyle(patch); };
+  const setOv = (patch) => { before(); setOverride(single.id, single.role, patch); };
+
+  const onRatio = (v) => {
+    if (isOverride) setOv({ aspectRatio: RATIO_CSS[v] });
+    else setGlobal({ productImageRatio: v });
+  };
+  const onFocus = (nx, ny) => {
+    if (isOverride) setOv({ objectPosition: `${nx}% ${ny}%` });
+    else setGlobal({ productImageFocalX: nx, productImageFocalY: ny });
+  };
+
+  return (
+    <div style={{ flex: 1, overflow: 'auto' }}>
+      <div style={{ padding: 16 }}>
+        <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--fg-3)', marginBottom: 10 }}>Source</div>
+        <button onClick={() => onReplaceImage?.(single.id)} className="pl-mono pl-caps"
+          style={{ fontSize: 10, width: '100%', padding: 9, cursor: 'pointer', background: 'transparent', color: 'var(--fg)', border: '1px solid var(--rule-2)' }}>
+          Replace image…
+        </button>
+
+        <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--fg-3)', margin: '16px 0 10px' }}>Crop &amp; fit</div>
+
+        <div style={ROW}>
+          <span className="pl-mono pl-caps" style={LABEL}>Ratio</span>
+          <div style={{ display: 'flex', gap: 4 }}>
+            {IMG_RATIOS.map((r) => (
+              <button key={r} onClick={() => onRatio(r)} className="pl-mono"
+                style={{
+                  flex: 1, padding: '5px 0', fontSize: 9, cursor: 'pointer',
+                  background: ratio === r ? accent : 'transparent',
+                  color: ratio === r ? 'var(--bg)' : 'var(--fg-3)',
+                  border: '1px solid ' + (ratio === r ? accent : 'var(--rule-2)'),
+                }}>{r}</button>
+            ))}
+          </div>
+        </div>
+
+        <div style={ROW}>
+          <span className="pl-mono pl-caps" style={LABEL}>Focus X</span>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            <input type="range" min={0} max={100} value={fx}
+              onChange={(e) => onFocus(Number(e.target.value), fy)}
+              style={{ flex: 1, accentColor: accent }} />
+            <span className="pl-mono" style={{ fontSize: 11, width: 34, textAlign: 'right' }}>{fx}%</span>
+          </div>
+        </div>
+        <div style={ROW}>
+          <span className="pl-mono pl-caps" style={LABEL}>Focus Y</span>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            <input type="range" min={0} max={100} value={fy}
+              onChange={(e) => onFocus(fx, Number(e.target.value))}
+              style={{ flex: 1, accentColor: accent }} />
+            <span className="pl-mono" style={{ fontSize: 11, width: 34, textAlign: 'right' }}>{fy}%</span>
+          </div>
+        </div>
+
+        {isOverride && (
+          <>
+            <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--fg-3)', margin: '16px 0 10px' }}>Treatment</div>
+            <div style={ROW}>
+              <span className="pl-mono pl-caps" style={LABEL}>Opacity</span>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                <input type="range" min={0} max={100} value={opacity}
+                  onChange={(e) => setOv({ opacity: Number(e.target.value) / 100 })}
+                  style={{ flex: 1, accentColor: accent }} />
+                <span className="pl-mono" style={{ fontSize: 11, width: 34, textAlign: 'right' }}>{opacity}%</span>
+              </div>
+            </div>
+            <div style={ROW}>
+              <span className="pl-mono pl-caps" style={LABEL}>B&amp;W</span>
+              <button onClick={() => setOv({ filter: bw ? null : 'grayscale(1)' })} className="pl-mono pl-caps"
+                style={{
+                  width: 48, height: 28, fontSize: 9, cursor: 'pointer',
+                  background: bw ? accent : 'transparent',
+                  color: bw ? 'var(--bg)' : 'var(--fg-2)',
+                  border: '1px solid ' + (bw ? accent : 'var(--rule-2)'),
+                }}>{bw ? 'On' : 'Off'}</button>
+            </div>
+          </>
+        )}
+      </div>
+
+      {isOverride && hasOverride && (
+        <div style={{ padding: '14px 16px', borderTop: '1px solid var(--rule)', background: 'rgba(255,138,92,0.05)' }}>
+          <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--warn)', marginBottom: 8 }}>● This image has an override</div>
+          <button onClick={() => { before(); clearOverride(single.id); }} className="pl-mono pl-caps"
+            style={{ fontSize: 10, width: '100%', padding: 8, cursor: 'pointer', background: 'transparent', color: 'var(--warn)', border: '1px solid var(--warn)' }}>
+            Clear override · revert to global
+          </button>
+        </div>
+      )}
+
+      {!isOverride && (
+        <div style={{ padding: '12px 16px', borderTop: '1px solid var(--rule)' }}>
+          <div className="pl-mono" style={{ fontSize: 9, color: 'var(--fg-4)', lineHeight: 1.5 }}>
+            Editing the global image style — affects every product image. Switch to <span style={{ color: 'var(--warn)' }}>Just this</span> to override one.
           </div>
         </div>
       )}

@@ -1,11 +1,11 @@
 import { useState } from 'react';
 import useCatalogPageStore from '../../store/useCatalogPageStore';
-import { applyStyle, overrideStyle, nameElementId, cellElementId, ROLE } from '../../lib/catalogOverrides';
+import { applyStyle, overrideStyle, overrideImageSrc, nameElementId, cellElementId, imageElementId, ROLE } from '../../lib/catalogOverrides';
 import { nameStyle, priceStyle, descStyle } from './roleTypography';
 import { formatCellValue } from '../../utils/formatCell';
 import { pickTextColor, luminance } from '../../utils/contrast';
 
-function HeroImage({ src, focalX, focalY, bgColor, productName, categoryName, accentColor, font }) {
+function HeroImage({ src, focalX, focalY, bgColor, productName, categoryName, accentColor, font, elementId, styleOverride }) {
   const [failed, setFailed] = useState(false);
 
   if (src && !failed) {
@@ -14,13 +14,15 @@ function HeroImage({ src, focalX, focalY, bgColor, productName, categoryName, ac
         src={src}
         alt=""
         data-style-target="image" data-style-label="Product image"
-        style={{
+        data-element-id={elementId}
+        data-role={ROLE.image}
+        style={applyStyle({
           width: '100%',
           height: '100%',
           objectFit: 'cover',
           objectPosition: `${focalX}% ${focalY}%`,
           display: 'block',
-        }}
+        }, styleOverride)}
         onError={() => setFailed(true)}
       />
     );
@@ -29,7 +31,9 @@ function HeroImage({ src, focalX, focalY, bgColor, productName, categoryName, ac
   return (
     <div
       data-style-target="image" data-style-label="Product image"
-      style={{
+      data-element-id={elementId}
+      data-role={ROLE.image}
+      style={applyStyle({
         width: '100%',
         height: '100%',
         display: 'flex',
@@ -38,7 +42,7 @@ function HeroImage({ src, focalX, focalY, bgColor, productName, categoryName, ac
         justifyContent: 'center',
         gap: '10px',
         backgroundColor: bgColor,
-      }}
+      }, styleOverride)}
     >
       <span
         style={{
@@ -128,7 +132,9 @@ export default function PreviewEditorial({
   const categoryImage = categoryNameForImage
     ? imageLookup?.getCategoryImage?.(categoryNameForImage)
     : null;
-  const heroSrc = (heroColIndex !== null ? row.cells[heroColIndex] : null)
+  const eImgEid = imageElementId(row.id);
+  const heroSrc = overrideImageSrc(overrides, eImgEid)
+    || (heroColIndex !== null ? row.cells[heroColIndex] : null)
     || libraryImage
     || categoryImage
     || null;
@@ -215,6 +221,8 @@ export default function PreviewEditorial({
           categoryName={categoryNameForImage}
           accentColor={placeholderAccent}
           font={ds.headerFontFamily || ds.fontFamily || 'Arial'}
+          elementId={eImgEid}
+          styleOverride={overrideStyle(overrides, eImgEid)}
         />
       </div>
 

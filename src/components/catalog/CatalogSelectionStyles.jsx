@@ -6,6 +6,7 @@
 import { useMemo } from 'react';
 import useCatalogSelectionStore from '../../hooks/useCatalogSelection';
 import useCatalogPageStore from '../../store/useCatalogPageStore';
+import { hasAnyOverride } from '../../lib/catalogOverrides';
 
 // Element-ids are store-derived (row-<id>::col-<id>, …) — no quotes/backslash
 // — but escape defensively so the attribute-selector string is always valid.
@@ -25,8 +26,7 @@ export default function CatalogSelectionStyles() {
       out.push(`${sel}::after{opacity:1;}`);
     }
     for (const id in overrides) {
-      const ov = overrides[id] && overrides[id].overrides;
-      if (!ov || !Object.keys(ov).length) continue;
+      if (!hasAnyOverride(overrides[id])) continue;
       out.push(
         `.pl-design-canvas [data-element-id="${esc(id)}"]::before{` +
           `content:'';position:absolute;top:-9px;right:-9px;width:13px;height:13px;` +

@@ -1,26 +1,30 @@
 import { forwardRef, useState } from 'react';
 import CategoryHeader from './CategoryHeader';
 import useCatalogPageStore from '../../store/useCatalogPageStore';
-import { applyStyle, overrideStyle, cellElementId, nameElementId, cardElementId, ROLE } from '../../lib/catalogOverrides';
+import { applyStyle, overrideStyle, overrideImageSrc, cellElementId, nameElementId, cardElementId, imageElementId, ROLE } from '../../lib/catalogOverrides';
 import { nameStyle, priceStyle, descStyle } from './roleTypography';
 import { formatCellValue } from '../../utils/formatCell';
 import { pickTextColor, luminance } from '../../utils/contrast';
 
-function HeroImage({ src, aspectRatio, focalX, focalY, bgColor, productName, categoryName, accentColor, font }) {
+function HeroImage({ src, aspectRatio, focalX, focalY, bgColor, productName, categoryName, accentColor, font, elementId, styleOverride }) {
   const [failed, setFailed] = useState(false);
   if (src && !failed) {
     return (
       <img
         src={src} alt=""
         data-style-target="image" data-style-label="Image size & ratio"
-        style={{ width: '100%', aspectRatio, objectFit: 'cover', objectPosition: `${focalX}% ${focalY}%`, display: 'block', backgroundColor: bgColor }}
+        data-element-id={elementId}
+        data-role={ROLE.image}
+        style={applyStyle({ width: '100%', aspectRatio, objectFit: 'cover', objectPosition: `${focalX}% ${focalY}%`, display: 'block', backgroundColor: bgColor }, styleOverride)}
         onError={() => setFailed(true)}
       />
     );
   }
   return (
     <div data-style-target="image" data-style-label="Image size & ratio"
-      style={{ width: '100%', aspectRatio, backgroundColor: bgColor, display: 'flex', alignItems: 'center', justifyContent: 'center', flexDirection: 'column', gap: '6px' }}>
+      data-element-id={elementId}
+      data-role={ROLE.image}
+      style={applyStyle({ width: '100%', aspectRatio, backgroundColor: bgColor, display: 'flex', alignItems: 'center', justifyContent: 'center', flexDirection: 'column', gap: '6px' }, styleOverride)}>
       <span style={{ width: 36, height: 36, borderRadius: '50%', backgroundColor: accentColor, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 14, fontWeight: 500, color: pickTextColor(accentColor), fontFamily: font }}>
         {(productName || '?').charAt(0).toUpperCase()}
       </span>
@@ -129,7 +133,9 @@ const PreviewGrid = forwardRef(function PreviewGrid(
         const catColIdx = headers.findIndex((h) => h.type === 'category' || /category|kategori/i.test(h.name));
         const categoryName = catColIdx >= 0 ? (row.cells[catColIdx] ?? '').trim() : '';
         const categoryImage = categoryName ? imageLookup?.getCategoryImage?.(categoryName) : null;
-        const heroSrc = (heroColIndex !== null ? row.cells[heroColIndex] : null)
+        const gImgEid = imageElementId(row.id);
+        const heroSrc = overrideImageSrc(overrides, gImgEid)
+          || (heroColIndex !== null ? row.cells[heroColIndex] : null)
           || libraryImage || categoryImage || null;
         const pName = nameColIndex !== null ? (row.cells[nameColIndex] ?? '') : '';
         const isFeatured = row._featured;
@@ -156,6 +162,8 @@ const PreviewGrid = forwardRef(function PreviewGrid(
               categoryName={categoryName}
               accentColor={placeholderAccent}
               font={ds.headerFontFamily || ds.fontFamily || 'Arial'}
+              elementId={gImgEid}
+              styleOverride={overrideStyle(overrides, gImgEid)}
             />
 
             {/* Text area */}

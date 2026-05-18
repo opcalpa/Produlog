@@ -130,6 +130,7 @@ export default function CatalogPage() {
     setPendingSelectId(elId || null);
   }, []);
   const [replaceImageTarget, setReplaceImageTarget] = useState(null);
+  const [inspectorImageTarget, setInspectorImageTarget] = useState(null);
   const [showExport, setShowExport] = useState(false);
   const [previewMode, setPreviewMode] = useState('desktop');
 
@@ -673,6 +674,17 @@ export default function CatalogPage() {
           />
         )}
 
+        {inspectorImageTarget && (
+          <ImageReplaceDialog
+            element={{}}
+            onReplace={(img) => {
+              snapshot();
+              useCatalogPageStore.getState().setImageOverride(inspectorImageTarget, 'productImage', img.src);
+            }}
+            onClose={() => setInspectorImageTarget(null)}
+          />
+        )}
+
         {showExport && (
           <ExportDialog
             onPrint={() => window.print()}
@@ -695,7 +707,7 @@ export default function CatalogPage() {
           onEditPage={setEditingPageId}
         />
       </div>
-      <EditorInspector onSnapshot={snapshot} />
+      <EditorInspector onSnapshot={snapshot} onReplaceImage={setInspectorImageTarget} />
       <CatalogSelectionStyles />
       </div>
       )}
