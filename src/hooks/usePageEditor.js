@@ -91,6 +91,8 @@ export default function usePageEditor(pageId, pageWidthPx, pageHeightPx) {
   const clearPageBackground = useCatalogPageStore((s) => s.clearPageBackground);
   const setPageBgPosition = useCatalogPageStore((s) => s.setPageBgPosition);
   const setPageBgOpacity = useCatalogPageStore((s) => s.setPageBgOpacity);
+  const setPageBgScale = useCatalogPageStore((s) => s.setPageBgScale);
+  const setPageBgFit = useCatalogPageStore((s) => s.setPageBgFit);
   const bringToFront = useCatalogPageStore((s) => s.bringToFront);
   const sendToBack = useCatalogPageStore((s) => s.sendToBack);
   const moveForward = useCatalogPageStore((s) => s.moveForward);
@@ -488,7 +490,12 @@ export default function usePageEditor(pageId, pageWidthPx, pageHeightPx) {
       const dy = (e.clientY - d.startY) / z;
       const nw = page?.bgNaturalWidth || pageWidthPx;
       const nh = page?.bgNaturalHeight || pageHeightPx;
-      const sc = Math.max(pageWidthPx / nw, pageHeightPx / nh);
+      // Base fit scale: cover = fill+crop (max), contain = whole image (min).
+      // bgScale is the user's zoom multiplier on top of that.
+      const baseSc = (page?.bgFit === 'contain')
+        ? Math.min(pageWidthPx / nw, pageHeightPx / nh)
+        : Math.max(pageWidthPx / nw, pageHeightPx / nh);
+      const sc = baseSc * (page?.bgScale ?? 1);
       const overflowX = nw * sc - pageWidthPx;
       const overflowY = nh * sc - pageHeightPx;
       let newX = d.startPosX, newY = d.startPosY;
@@ -518,5 +525,8 @@ export default function usePageEditor(pageId, pageWidthPx, pageHeightPx) {
     clearBackground: () => { clearPageBackground(pageId); setBgEditMode(false); },
     setBgPosition: (x, y) => setPageBgPosition(pageId, x, y),
     setBgOpacity: (v) => setPageBgOpacity(pageId, v),
+    setBgScale: (v) => setPageBgScale(pageId, v),
+    setBgFit: (v) => setPageBgFit(pageId, v),
+    recenterBg: () => { setPageBgPosition(pageId, 50, 50); setPageBgScale(pageId, 1); },
   };
 }

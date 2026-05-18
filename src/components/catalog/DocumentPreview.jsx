@@ -510,6 +510,12 @@ export default function DocumentPreview({
             const bgPosX = editingPage?.bgPositionX ?? 50;
             const bgPosY = editingPage?.bgPositionY ?? 50;
             const bgOpacity = editingPage?.bgOpacity ?? 1;
+            // Effective bg fit/zoom — live values while editing, persisted
+            // values otherwise (so preview + PDF render identically).
+            const bgFit = (isEditing ? editingPage : entry.page)?.bgFit || 'cover';
+            const bgScale = (isEditing ? editingPage : entry.page)?.bgScale ?? 1;
+            const bgFocusX = isEditing ? bgPosX : (entry.page?.bgPositionX ?? 50);
+            const bgFocusY = isEditing ? bgPosY : (entry.page?.bgPositionY ?? 50);
 
             return (
               <div
@@ -554,10 +560,13 @@ export default function DocumentPreview({
                       top: 0, left: 0,
                       width: `${widthPx}px`,
                       height: `${heightPx}px`,
-                      objectFit: 'cover',
-                      objectPosition: isEditing
-                        ? `${bgPosX}% ${bgPosY}%`
-                        : `${entry.page.bgPositionX ?? 50}% ${entry.page.bgPositionY ?? 50}%`,
+                      objectFit: bgFit,
+                      objectPosition: `${bgFocusX}% ${bgFocusY}%`,
+                      // Zoom on top of the base fit. transform is print-safe
+                      // (renders in Chrome's PDF pipeline); transformOrigin
+                      // tracks the pan focus so zooming stays centred on it.
+                      transform: bgScale !== 1 ? `scale(${bgScale})` : undefined,
+                      transformOrigin: `${bgFocusX}% ${bgFocusY}%`,
                       opacity: isEditing ? bgOpacity : (entry.page.bgOpacity ?? 1),
                       pointerEvents: isEditing && bgEditMode ? 'auto' : 'none',
                       cursor: isEditing && bgEditMode ? 'grab' : undefined,

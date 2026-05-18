@@ -342,7 +342,27 @@ const useCatalogPageStore = create((set, get) => ({
       bgNaturalHeight: naturalHeight,
       bgPositionX: 50,
       bgPositionY: 50,
+      bgScale: 1,
+      bgFit: 'cover',
     };
+    set({ specialPages: pages });
+    persist(get);
+  },
+
+  setPageBgScale(pageId, scale) {
+    const pages = { ...get().specialPages };
+    const page = pages[pageId];
+    if (!page) return;
+    pages[pageId] = { ...page, bgScale: scale };
+    set({ specialPages: pages });
+    persist(get);
+  },
+
+  setPageBgFit(pageId, fit) {
+    const pages = { ...get().specialPages };
+    const page = pages[pageId];
+    if (!page) return;
+    pages[pageId] = { ...page, bgFit: fit };
     set({ specialPages: pages });
     persist(get);
   },
@@ -369,7 +389,7 @@ const useCatalogPageStore = create((set, get) => ({
     const pages = { ...get().specialPages };
     const page = pages[pageId];
     if (!page) return;
-    const { backgroundImage, bgNaturalWidth, bgNaturalHeight, bgPositionX, bgPositionY, bgOpacity, ...rest } = page;
+    const { backgroundImage, bgNaturalWidth, bgNaturalHeight, bgPositionX, bgPositionY, bgOpacity, bgScale, bgFit, ...rest } = page;
     pages[pageId] = rest;
     set({ specialPages: pages });
     persist(get);

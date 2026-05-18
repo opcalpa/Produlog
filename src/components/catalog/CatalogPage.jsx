@@ -511,6 +511,11 @@ export default function CatalogPage() {
           onExitBgEdit={() => editor.setBgEditMode(false)}
           bgOpacity={editor.page?.bgOpacity}
           onBgOpacityChange={editor.setBgOpacity}
+          bgScale={editor.page?.bgScale ?? 1}
+          onBgScaleChange={editor.setBgScale}
+          bgFit={editor.page?.bgFit || 'cover'}
+          onBgFitChange={editor.setBgFit}
+          onRecenterBg={editor.recenterBg}
           previewMode={previewMode}
           onPreviewMode={setPreviewMode}
           showGrid={showGrid}

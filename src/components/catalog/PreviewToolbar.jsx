@@ -39,6 +39,11 @@ export default function PreviewToolbar({
   onExitBgEdit,
   bgOpacity,
   onBgOpacityChange,
+  bgScale = 1,
+  onBgScaleChange,
+  bgFit = 'cover',
+  onBgFitChange,
+  onRecenterBg,
   previewMode,
   onPreviewMode,
   showGrid,
@@ -286,6 +291,37 @@ export default function PreviewToolbar({
             <>
               <div className="w-px h-5 bg-gray-200 mx-1" />
               <span className="text-[11px] font-medium text-indigo-600">Editing background</span>
+
+              {/* Fill (cover) vs Fit (contain) */}
+              <div className="flex rounded border border-gray-300 overflow-hidden">
+                <button
+                  onClick={() => onBgFitChange?.('cover')}
+                  className={`text-[10px] px-2 py-1 ${bgFit === 'cover' ? 'bg-indigo-500 text-white' : 'text-gray-600 hover:bg-gray-50'}`}
+                  title="Fill the page (crop to cover)"
+                >
+                  Fill
+                </button>
+                <button
+                  onClick={() => onBgFitChange?.('contain')}
+                  className={`text-[10px] px-2 py-1 border-l border-gray-300 ${bgFit === 'contain' ? 'bg-indigo-500 text-white' : 'text-gray-600 hover:bg-gray-50'}`}
+                  title="Fit the whole image on the page"
+                >
+                  Fit
+                </button>
+              </div>
+
+              {/* Zoom */}
+              <span className="text-[10px] text-gray-500">Zoom</span>
+              <input
+                type="range" min={50} max={300}
+                value={Math.round(bgScale * 100)}
+                onChange={(e) => onBgScaleChange?.(Number(e.target.value) / 100)}
+                className="w-20 accent-indigo-500"
+                title="Zoom the background image"
+              />
+              <span className="text-[10px] text-gray-500 w-8">{Math.round(bgScale * 100)}%</span>
+
+              {/* Opacity */}
               <span className="text-[10px] text-gray-500">Opacity</span>
               <input
                 type="range" min={0} max={100}
@@ -294,6 +330,14 @@ export default function PreviewToolbar({
                 className="w-16 accent-indigo-500"
               />
               <span className="text-[10px] text-gray-500 w-7">{Math.round((bgOpacity ?? 1) * 100)}%</span>
+
+              <button
+                onClick={onRecenterBg}
+                className="text-[11px] px-2.5 py-1 rounded border border-gray-300 text-gray-600 hover:bg-gray-50"
+                title="Reset position & zoom"
+              >
+                Recenter
+              </button>
               <button
                 onClick={onExitBgEdit}
                 className="text-[11px] px-2.5 py-1 rounded bg-indigo-500 text-white hover:bg-indigo-600"
