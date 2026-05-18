@@ -449,7 +449,7 @@ export default function TablePage() {
   const TB_BTN = { display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 10, padding: '5px 9px', cursor: 'pointer', background: 'transparent', color: 'var(--fg-2)', border: '1px solid var(--rule-2)', fontFamily: 'var(--mono)', textTransform: 'uppercase', letterSpacing: '0.06em' };
 
   return (
-    <div className="flex flex-col min-w-0 overflow-hidden" style={{ height: 'calc(100dvh - 57px)' }}>
+    <div className="flex flex-col min-w-0 overflow-hidden" style={{ height: 'calc(100dvh - 57px)', background: 'var(--bg)' }}>
       {/* Direction B — Data mode SecondaryBar (chunk 5.1; grid below stays
           light until 5.2). Every handler preserved 1:1. */}
       {showProducts && (
