@@ -1,0 +1,473 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Produlog — Mobile</title>
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Inter+Tight:wght@300;400;500;600;700;800&family=Fraunces:ital,wght@0,400;0,500;1,400&display=swap" />
+<link rel="stylesheet" href="../produlog-system.css" />
+<style>
+  body { background: #0a0a0c; overflow: auto; }
+  .phone {
+    width: 390px; height: 844px;
+    background: #000;
+    border-radius: 50px;
+    padding: 12px;
+    box-shadow: 0 0 0 1px #2a2a2f, 0 60px 100px -20px rgba(0,0,0,0.7);
+    position: relative;
+    flex-shrink: 0;
+  }
+  .phone-screen { width: 100%; height: 100%; background: var(--bg); border-radius: 38px; overflow: hidden; position: relative; }
+  .phone-notch { position: absolute; top: 16px; left: 50%; transform: translateX(-50%); width: 120px; height: 32px; background: #000; border-radius: 18px; z-index: 50; }
+
+  .tablet {
+    width: 1024px; height: 712px;
+    background: #1a1a1d;
+    border-radius: 22px;
+    padding: 14px;
+    box-shadow: 0 0 0 1px #2a2a2f, 0 60px 100px -20px rgba(0,0,0,0.7);
+    position: relative;
+    flex-shrink: 0;
+  }
+  .tablet-screen { width: 100%; height: 100%; background: var(--bg); border-radius: 12px; overflow: hidden; position: relative; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+<script type="text/babel">
+const { useState } = React;
+
+/* =========================================================================
+   Mobile + Tablet — Produlog catalog editor
+   PHILOSOPHY: phone is for browsing, light edits, and sharing. NOT design.
+                tablet (≥ 1024px) is "lite design" — most controls available.
+                desktop ≥ 1280px is the full editor.
+   ========================================================================= */
+
+function App() {
+  return (
+    <div style={{ padding: '40px 56px 80px' }}>
+      <Header />
+      <div style={{ display: 'flex', gap: 56, flexWrap: 'wrap', justifyContent: 'center', alignItems: 'flex-start', marginBottom: 56 }}>
+        <PhoneFrame label="Phone · 390px" subtitle="Browse · light edits · share · review">
+          <PhoneApp />
+        </PhoneFrame>
+        <PhoneFrame label="Phone · open page" subtitle="Tap to view; long-press to edit cell">
+          <PhonePageView />
+        </PhoneFrame>
+        <PhoneFrame label="Phone · share sheet" subtitle="The smart-link share UX">
+          <PhoneShare />
+        </PhoneFrame>
+      </div>
+      <div style={{ display: 'flex', gap: 56, justifyContent: 'center', alignItems: 'flex-start' }}>
+        <TabletFrame label="Tablet · 1024px (landscape)" subtitle="Lite design — collapsing sidebar, on-demand inspector">
+          <TabletApp />
+        </TabletFrame>
+      </div>
+      <div style={{ maxWidth: 980, margin: '80px auto 0' }}>
+        <Notes />
+      </div>
+    </div>
+  );
+}
+
+function Header() {
+  return (
+    <div style={{ maxWidth: 980, margin: '0 auto 56px' }}>
+      <div className="pl-section-header" style={{ marginBottom: 18 }}>§ Mobile · tablet · desktop</div>
+      <h1 className="pl-display" style={{ fontSize: 56, margin: '0 0 14px' }}>
+        Phones browse. Tablets <span className="pl-acid">co-design</span>.
+      </h1>
+      <p className="pl-fg-2" style={{ fontSize: 16, lineHeight: 1.6, fontWeight: 300, maxWidth: 720 }}>
+        Catalog design is a desktop activity — Produlog leans into that on big screens. But sharing, reviewing, light edits and last-minute price tweaks happen on phones constantly. The mobile app is a browser + reviewer; the tablet gets most design controls behind progressive disclosure.
+      </p>
+    </div>
+  );
+}
+
+/* ============== PHONE FRAME =========================================== */
+function PhoneFrame({ label, subtitle, children }) {
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 14 }}>
+      <div className="phone">
+        <div className="phone-notch" />
+        <div className="phone-screen">{children}</div>
+      </div>
+      <div style={{ textAlign: 'center', maxWidth: 380 }}>
+        <div className="pl-mono pl-caps" style={{ fontSize: 10, color: 'var(--fg)' }}>{label}</div>
+        <div className="pl-mono pl-caps pl-fg-3" style={{ fontSize: 9, marginTop: 4 }}>{subtitle}</div>
+      </div>
+    </div>
+  );
+}
+
+/* ============== TABLET FRAME ========================================== */
+function TabletFrame({ label, subtitle, children }) {
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 14 }}>
+      <div className="tablet">
+        <div className="tablet-screen">{children}</div>
+      </div>
+      <div style={{ textAlign: 'center', maxWidth: 980 }}>
+        <div className="pl-mono pl-caps" style={{ fontSize: 10, color: 'var(--fg)' }}>{label}</div>
+        <div className="pl-mono pl-caps pl-fg-3" style={{ fontSize: 9, marginTop: 4 }}>{subtitle}</div>
+      </div>
+    </div>
+  );
+}
+
+/* ============== PHONE APP — catalog list home ========================= */
+function PhoneApp() {
+  return (
+    <div style={{ height: '100%', display: 'flex', flexDirection: 'column' }}>
+      <PhoneStatusbar />
+      {/* Workspace header */}
+      <div style={{ padding: '12px 18px 14px', borderBottom: '1px solid var(--rule)' }}>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            <span style={{ width: 28, height: 28, background: 'var(--accent)', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', color: 'var(--bg)', fontFamily: 'var(--mono)', fontSize: 13, fontWeight: 700 }}>P</span>
+            <div className="pl-mono" style={{ fontSize: 11 }}>
+              <div className="pl-caps pl-fg-3" style={{ fontSize: 8 }}>workspace</div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>Maja Linen ▾</div>
+            </div>
+          </div>
+          <button className="pl-iconbtn"><Bell /></button>
+        </div>
+        <input placeholder="Search catalogs…" className="pl-input" style={{ fontSize: 13 }} />
+      </div>
+
+      {/* Section */}
+      <div style={{ padding: '14px 18px 8px', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+        <span className="pl-mono pl-caps" style={{ fontSize: 10, color: 'var(--fg)' }}>Catalogs</span>
+        <span className="pl-mono pl-caps pl-fg-3" style={{ fontSize: 9 }}>5 docs</span>
+      </div>
+
+      <div style={{ flex: 1, overflow: 'auto', padding: '0 18px' }}>
+        {[
+          { name: 'AW26 · Issue 04', meta: 'Edited 23m ago · 14 pages · 3 comments', tone: 'live',  cover: '#c47a4a' },
+          { name: 'SS26 · Lookbook', meta: 'Edited 2d ago · 22 pages',               tone: null,    cover: '#7a9d8a' },
+          { name: 'Press kit · AW26', meta: 'Edited 1w ago · 8 pages · LOCKED',      tone: 'lock',  cover: '#1a1a1a' },
+          { name: 'Stocklist Q1',    meta: 'Edited 2w ago · 6 pages',                tone: null,    cover: '#d4ed1f' },
+        ].map((c, i) => (
+          <div key={i} style={{ display: 'flex', gap: 12, padding: '12px 0', borderBottom: '1px solid var(--rule)' }}>
+            <div style={{ width: 48, height: 64, background: c.cover, borderRadius: 2, flexShrink: 0, position: 'relative', overflow: 'hidden', backgroundImage: 'repeating-linear-gradient(135deg, transparent 0, transparent 8px, rgba(0,0,0,0.08) 8px, rgba(0,0,0,0.08) 9px)' }} />
+            <div style={{ flex: 1, minWidth: 0 }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                <span className="pl-display" style={{ fontSize: 14, fontWeight: 600, color: 'var(--fg)' }}>{c.name}</span>
+                {c.tone === 'live' && <span className="pl-dot" style={{ background: 'var(--accent)' }} />}
+                {c.tone === 'lock' && <span className="pl-mono pl-caps pl-fg-3" style={{ fontSize: 8 }}>🔒</span>}
+              </div>
+              <div className="pl-mono pl-caps pl-fg-3" style={{ fontSize: 9, marginTop: 4 }}>{c.meta}</div>
+            </div>
+            <button className="pl-iconbtn pl-fg-3"><Chev /></button>
+          </div>
+        ))}
+      </div>
+
+      {/* Floating action */}
+      <button style={{ position: 'absolute', right: 18, bottom: 90, width: 56, height: 56, borderRadius: '50%', background: 'var(--accent)', color: 'var(--bg)', boxShadow: '0 8px 20px rgba(212,237,31,0.3)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 28, fontWeight: 300 }}>+</button>
+
+      {/* Bottom nav */}
+      <BottomNav active="catalogs" />
+    </div>
+  );
+}
+
+function PhoneStatusbar() {
+  return (
+    <div style={{ height: 50, paddingTop: 18, display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '18px 32px 6px', fontFamily: 'var(--mono)', fontSize: 13, color: 'var(--fg)', flexShrink: 0 }}>
+      <span style={{ fontWeight: 600 }}>9:41</span>
+      <span style={{ display: 'flex', gap: 5, alignItems: 'center' }}>
+        <span style={{ width: 14, height: 9, border: '1px solid var(--fg)', borderRadius: 2, position: 'relative' }}>
+          <span style={{ position: 'absolute', inset: 1, background: 'var(--fg)', width: '70%' }} />
+        </span>
+      </span>
+    </div>
+  );
+}
+
+function BottomNav({ active }) {
+  return (
+    <div style={{ borderTop: '1px solid var(--rule)', padding: '8px 0 22px', display: 'flex', justifyContent: 'space-around', background: 'var(--bg-2)' }}>
+      {[
+        { id: 'catalogs', icon: <Book />,   label: 'Catalogs' },
+        { id: 'data',     icon: <TableIcon />, label: 'Data' },
+        { id: 'comments', icon: <Chat />,   label: 'Comments', badge: 3 },
+        { id: 'you',      icon: <User />,   label: 'You' },
+      ].map((t) => (
+        <button key={t.id} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 3, position: 'relative', color: active === t.id ? 'var(--accent)' : 'var(--fg-3)' }}>
+          {t.icon}
+          <span className="pl-mono pl-caps" style={{ fontSize: 8 }}>{t.label}</span>
+          {t.badge && <span style={{ position: 'absolute', top: -2, right: -4, width: 16, height: 16, borderRadius: '50%', background: 'var(--warn)', color: 'var(--bg)', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontFamily: 'var(--mono)', fontSize: 9, fontWeight: 700 }}>{t.badge}</span>}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/* ============== PHONE — open catalog (page view) ===================== */
+function PhonePageView() {
+  return (
+    <div style={{ height: '100%', display: 'flex', flexDirection: 'column' }}>
+      <PhoneStatusbar />
+      {/* Doc header */}
+      <div style={{ padding: '10px 14px 12px', borderBottom: '1px solid var(--rule)', display: 'flex', alignItems: 'center', gap: 10 }}>
+        <button className="pl-iconbtn"><Back /></button>
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <div className="pl-mono pl-caps pl-fg-3" style={{ fontSize: 9 }}>AW26 · ISSUE 04</div>
+          <div className="pl-display" style={{ fontSize: 14, fontWeight: 600 }}>Bedroom · cards</div>
+        </div>
+        <button className="pl-iconbtn"><Share /></button>
+        <button className="pl-iconbtn"><More /></button>
+      </div>
+
+      {/* Page preview */}
+      <div style={{ flex: 1, overflow: 'auto', padding: 18, background: 'var(--bg-3)' }} className="pl-gridbg">
+        <div className="pl-paper" style={{ width: '100%', aspectRatio: '210 / 297', background: '#f3eee4', color: '#1a1a1a', boxShadow: '0 18px 40px -10px rgba(0,0,0,0.5)', position: 'relative', overflow: 'hidden', padding: '38px 22px 32px' }}>
+          <div className="pl-mono pl-caps" style={{ position: 'absolute', top: 12, left: 16, right: 16, display: 'flex', justifyContent: 'space-between', fontSize: 6, color: '#736356', letterSpacing: '0.15em' }}>
+            <span>MAJA LINEN</span><span>AW26</span>
+          </div>
+          <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', marginBottom: 12 }}>
+            <div style={{ fontFamily: 'Fraunces, serif', fontSize: 22, fontStyle: 'italic', letterSpacing: '-0.025em' }}>Bedroom</div>
+            <div className="pl-mono pl-caps" style={{ fontSize: 7, color: '#736356' }}>4 PIECES</div>
+          </div>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 10 }}>
+            {[['L', '€189'], ['A', '€129'], ['H', '€59'], ['S', '€24']].map(([l, p], i) => (
+              <div key={i}>
+                <div style={{ aspectRatio: '1 / 1', background: ['#e8dcc8','#d8c8ae','#b8a888','#9c8868'][i], display: 'flex', alignItems: 'center', justifyContent: 'center', backgroundImage: 'repeating-linear-gradient(135deg, transparent 0, transparent 10px, rgba(0,0,0,0.06) 10px, rgba(0,0,0,0.06) 11px)' }}>
+                  <span style={{ fontFamily: 'Fraunces, serif', fontSize: 22, fontStyle: 'italic', color: '#c47a4a', opacity: 0.85 }}>{l}</span>
+                </div>
+                <div style={{ fontFamily: 'Fraunces, serif', fontSize: 9, marginTop: 4 }}>Product</div>
+                <div className="pl-mono" style={{ fontSize: 8, color: '#c47a4a' }}>{p}</div>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* Hint card */}
+        <div style={{ marginTop: 14, padding: 12, background: 'var(--bg-2)', border: '1px solid var(--rule)', borderLeft: '2px solid var(--accent)', fontSize: 11, color: 'var(--fg-2)' }}>
+          <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--accent)', marginBottom: 4 }}>↳ TIP</div>
+          Long-press any price or product to edit it. Hop to a desktop for full design.
+        </div>
+      </div>
+
+      {/* Page rail (horizontal scroll) */}
+      <div style={{ padding: '10px 0', borderTop: '1px solid var(--rule)', background: 'var(--bg-2)', overflow: 'auto', display: 'flex', gap: 6, paddingLeft: 14 }}>
+        {[1,2,3,4,5,6,7,8,9].map((i) => (
+          <div key={i} style={{ flexShrink: 0, width: 28, height: 38, background: i === 5 ? '#f3eee4' : 'var(--bg-3)', border: '1px solid ' + (i === 5 ? 'var(--accent)' : 'var(--rule-2)'), opacity: i === 5 ? 1 : 0.6 }} />
+        ))}
+      </div>
+
+      {/* Action row */}
+      <div style={{ padding: '10px 14px 24px', display: 'flex', gap: 8, borderTop: '1px solid var(--rule)', background: 'var(--bg-2)' }}>
+        <button className="pl-btn pl-btn-line pl-mono pl-caps" style={{ flex: 1, justifyContent: 'center', fontSize: 10, padding: '12px' }}><Comment /> Comment</button>
+        <button className="pl-btn pl-btn-acid pl-mono pl-caps" style={{ flex: 1, justifyContent: 'center', fontSize: 10, padding: '12px' }}>↗ Share</button>
+      </div>
+    </div>
+  );
+}
+
+/* ============== PHONE — share sheet =================================== */
+function PhoneShare() {
+  return (
+    <div style={{ height: '100%', display: 'flex', flexDirection: 'column' }}>
+      <PhoneStatusbar />
+      <div style={{ padding: '12px 18px', borderBottom: '1px solid var(--rule)', display: 'flex', alignItems: 'center', gap: 10 }}>
+        <button className="pl-iconbtn"><Back /></button>
+        <span className="pl-display" style={{ fontSize: 14, fontWeight: 600 }}>Share catalog</span>
+      </div>
+      <div style={{ flex: 1, overflow: 'auto', padding: 18 }}>
+        <div style={{ background: 'var(--bg-2)', padding: 16, border: '1px solid var(--rule)', marginBottom: 18 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+            <div style={{ width: 36, height: 48, background: '#c47a4a' }} />
+            <div style={{ flex: 1 }}>
+              <div className="pl-display" style={{ fontSize: 14, fontWeight: 600 }}>AW26 · Issue 04</div>
+              <div className="pl-mono pl-caps pl-fg-3" style={{ fontSize: 9, marginTop: 2 }}>14 PAGES · UPDATED 23m</div>
+            </div>
+          </div>
+        </div>
+
+        <div className="pl-mono pl-caps pl-fg-3" style={{ fontSize: 9, marginBottom: 8 }}>Smart link</div>
+        <div style={{ display: 'flex', gap: 4, marginBottom: 6 }}>
+          <input readOnly value="produlog.com/c/maja-aw26" className="pl-input acid" style={{ fontSize: 11, padding: '10px 12px' }} />
+          <button className="pl-btn pl-btn-acid pl-mono pl-caps" style={{ fontSize: 10, padding: '0 14px' }}>Copy</button>
+        </div>
+        <div className="pl-mono pl-caps pl-fg-4" style={{ fontSize: 9 }}>3 VIEWERS · LAST OPENED 2h AGO</div>
+
+        <div style={{ height: 1, background: 'var(--rule)', margin: '20px 0' }} />
+
+        <div className="pl-mono pl-caps pl-fg-3" style={{ fontSize: 9, marginBottom: 12 }}>Permissions</div>
+        {[
+          { label: 'Public — anyone with the link', icon: '⊙', on: true,  acid: true },
+          { label: 'Allow comments',                icon: '◔', on: true },
+          { label: 'Allow PDF download',            icon: '↓', on: true },
+          { label: 'Allow wishlist',                icon: '♡', on: false },
+          { label: 'Password-protect',              icon: '🔒', on: false },
+        ].map((p) => (
+          <div key={p.label} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '10px 0', borderBottom: '1px solid var(--rule)' }}>
+            <span style={{ width: 28, color: p.acid ? 'var(--accent)' : 'var(--fg-3)' }}>{p.icon}</span>
+            <span style={{ fontSize: 13, flex: 1 }}>{p.label}</span>
+            <span className={'pl-toggle' + (p.on ? ' on' : '')} />
+          </div>
+        ))}
+      </div>
+
+      <div style={{ padding: '14px 18px 24px', borderTop: '1px solid var(--rule)', display: 'flex', flexDirection: 'column', gap: 8, background: 'var(--bg-2)' }}>
+        <button className="pl-btn pl-btn-acid pl-mono pl-caps" style={{ justifyContent: 'center', fontSize: 11, padding: '14px' }}>↗ Share via…</button>
+        <button className="pl-btn pl-btn-line pl-mono pl-caps" style={{ justifyContent: 'center', fontSize: 11, padding: '14px' }}>↓ Download PDF</button>
+      </div>
+    </div>
+  );
+}
+
+/* ============== TABLET ================================================ */
+function TabletApp() {
+  return (
+    <div style={{ height: '100%', display: 'flex', flexDirection: 'column' }}>
+      {/* App bar */}
+      <div style={{ height: 44, background: 'var(--bg-2)', borderBottom: '1px solid var(--rule)', display: 'flex', alignItems: 'center', padding: '0 14px', gap: 10 }}>
+        <button className="pl-iconbtn"><Menu /></button>
+        <span style={{ width: 22, height: 22, background: 'var(--accent)', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', color: 'var(--bg)', fontFamily: 'var(--mono)', fontSize: 11, fontWeight: 700 }}>P</span>
+        <span className="pl-mono pl-fg-3" style={{ fontSize: 11 }}>Catalogs / </span>
+        <span style={{ fontSize: 13, fontWeight: 500 }}>AW26 · Issue 04</span>
+        <span className="pl-chip">A4 · 14p</span>
+        <span style={{ flex: 1 }} />
+        <div style={{ display: 'flex' }}>
+          <button className="pl-btn pl-mono pl-caps" style={{ fontSize: 10, color: 'var(--accent)', background: 'rgba(212,237,31,0.07)', borderBottom: '2px solid var(--accent)' }}>Design</button>
+          <button className="pl-btn pl-mono pl-caps pl-fg-3" style={{ fontSize: 10 }}>Data</button>
+          <button className="pl-btn pl-mono pl-caps pl-fg-3" style={{ fontSize: 10 }}>Review</button>
+        </div>
+        <span style={{ width: 1, height: 20, background: 'var(--rule)' }} />
+        <button className="pl-btn pl-btn-acid pl-mono pl-caps" style={{ fontSize: 10 }}>↓ Export</button>
+      </div>
+
+      <div style={{ flex: 1, display: 'flex' }}>
+        {/* Collapsible tabs rail */}
+        <div style={{ width: 50, background: 'var(--bg-2)', borderRight: '1px solid var(--rule)', display: 'flex', flexDirection: 'column' }}>
+          {[
+            { l: 'Pg',  active: true },
+            { l: 'Ds' },
+            { l: 'Br' },
+            { l: 'Ly' },
+            { l: 'Cn' },
+            { l: 'As' },
+          ].map((t, i) => (
+            <button key={i} className="pl-mono pl-caps" style={{ height: 50, fontSize: 11,
+              color: t.active ? 'var(--accent)' : 'var(--fg-3)',
+              background: t.active ? 'rgba(212,237,31,0.07)' : 'transparent',
+              borderRight: '2px solid ' + (t.active ? 'var(--accent)' : 'transparent') }}>{t.l}</button>
+          ))}
+        </div>
+
+        {/* Page list */}
+        <div style={{ width: 180, background: 'var(--bg-2)', borderRight: '1px solid var(--rule)', overflow: 'auto', padding: '10px 0' }}>
+          {['Cover','Inside front','Contents','Bedroom','Bedroom · cards','Bedroom · II','Dining','Editorial','Dining · cards','Living','Kitchen','Stocklist','Back'].map((p, i) => (
+            <button key={i} style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 8, padding: '6px 12px', textAlign: 'left',
+              background: i === 4 ? 'rgba(212,237,31,0.06)' : 'transparent',
+              borderLeft: '2px solid ' + (i === 4 ? 'var(--accent)' : 'transparent') }}>
+              <span className="pl-mono pl-fg-4" style={{ fontSize: 9, width: 14 }}>{String(i + 1).padStart(2, '0')}</span>
+              <span style={{ width: 20, height: 26, background: i === 0 || i === 6 || i === 9 ? '#c47a4a' : '#f3eee4', border: '1px solid var(--rule-2)' }} />
+              <span style={{ flex: 1, fontSize: 10, color: i === 4 ? 'var(--accent)' : 'var(--fg-2)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{p}</span>
+            </button>
+          ))}
+        </div>
+
+        {/* Canvas */}
+        <div style={{ flex: 1, background: 'var(--bg-3)', position: 'relative', overflow: 'hidden', display: 'flex', alignItems: 'flex-start', justifyContent: 'center', padding: '20px' }} className="pl-gridbg">
+          <div className="pl-paper" style={{ width: 340, aspectRatio: '210/297', background: '#f3eee4', color: '#1a1a1a', boxShadow: '0 0 0 2px var(--accent), 0 20px 40px -10px rgba(0,0,0,0.5)', position: 'relative', padding: '36px 20px 24px' }}>
+            <div className="pl-mono pl-caps" style={{ position: 'absolute', top: 14, left: 18, right: 18, display: 'flex', justifyContent: 'space-between', fontSize: 6, color: '#736356', letterSpacing: '0.15em' }}>
+              <span>MAJA LINEN</span><span>AW26</span>
+            </div>
+            <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', marginBottom: 10 }}>
+              <div style={{ fontFamily: 'Fraunces, serif', fontSize: 22, fontStyle: 'italic' }}>Bedroom</div>
+              <div className="pl-mono pl-caps" style={{ fontSize: 7, color: '#736356' }}>4 PIECES</div>
+            </div>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 8 }}>
+              {[1,2,3,4,5,6].map((i) => (
+                <div key={i}>
+                  <div style={{ aspectRatio: '1 / 1', background: '#d8c8ae', display: 'flex', alignItems: 'center', justifyContent: 'center', backgroundImage: 'repeating-linear-gradient(135deg, transparent 0, transparent 10px, rgba(0,0,0,0.06) 10px, rgba(0,0,0,0.06) 11px)' }}>
+                    <span style={{ fontFamily: 'Fraunces, serif', fontSize: 18, fontStyle: 'italic', color: '#c47a4a', opacity: 0.85 }}>L</span>
+                  </div>
+                  <div style={{ fontFamily: 'Fraunces, serif', fontSize: 8, marginTop: 3 }}>Product</div>
+                  <div className="pl-mono" style={{ fontSize: 7, color: '#c47a4a' }}>€129</div>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* Floating selection toolbar */}
+          <div style={{ position: 'absolute', top: 30, left: '50%', transform: 'translateX(-50%)', background: 'var(--bg-2)', border: '1px solid var(--accent)', padding: 4, display: 'flex', gap: 2 }}>
+            <span className="pl-mono pl-caps pl-acid" style={{ fontSize: 8, padding: '4px 6px', background: 'rgba(212,237,31,0.1)' }}>Bedroom · text</span>
+            <span style={{ width: 1, height: 16, background: 'var(--rule)', margin: '0 2px' }} />
+            <button className="pl-btn pl-mono" style={{ fontSize: 10, padding: '3px 5px' }}>Fraunces ▾</button>
+            <span style={{ width: 1, height: 16, background: 'var(--rule)' }} />
+            <button className="pl-iconbtn" style={{ width: 22, height: 22 }}>I</button>
+            <button className="pl-iconbtn" style={{ width: 22, height: 22 }}>B</button>
+            <span style={{ width: 1, height: 16, background: 'var(--rule)' }} />
+            <button className="pl-btn-acid pl-mono pl-caps" style={{ fontSize: 9, padding: '4px 8px' }}>Done</button>
+          </div>
+
+          {/* On-demand inspector hint */}
+          <button style={{ position: 'absolute', right: 14, top: 80, background: 'var(--bg-2)', border: '1px solid var(--rule-2)', padding: '8px 6px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6, color: 'var(--fg-3)' }}>
+            <span style={{ writingMode: 'vertical-rl', transform: 'rotate(180deg)' }} className="pl-mono pl-caps" >Inspector</span>
+            <Chev />
+          </button>
+
+          {/* Bottom strip */}
+          <div style={{ position: 'absolute', bottom: 14, left: '50%', transform: 'translateX(-50%)', background: 'var(--bg-2)', border: '1px solid var(--rule)', padding: 6, display: 'flex', gap: 4 }}>
+            {[1,2,3,4,5].map((i) => (
+              <div key={i} style={{ width: 24, height: 32, background: '#f3eee4', border: '1px solid ' + (i === 3 ? 'var(--accent)' : 'var(--rule-2)') }} />
+            ))}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ============== Notes ================================================= */
+function Notes() {
+  return (
+    <div style={{ padding: 32, border: '1px solid var(--rule)', background: 'var(--bg-2)' }}>
+      <div className="pl-section-header" style={{ marginBottom: 14 }}>§ Responsive principles</div>
+      <h2 className="pl-display" style={{ fontSize: 32, margin: '0 0 18px' }}>The three sizes have three jobs.</h2>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 1, background: 'var(--rule)', border: '1px solid var(--rule)' }}>
+        {[
+          { kicker: 'Phone · ≤768px', t: 'Browse · review · share', d: 'Read catalogs. Comment. Edit a single field (price, name) on the go. Re-order pages by drag. NO design controls.' },
+          { kicker: 'Tablet · 768–1280px', t: 'Lite design',         d: 'Most controls available. Sidebar collapses to rail of icons. Inspector slides in on demand. Touch-first selections. PencilKit support for highlighting on review.' },
+          { kicker: 'Desktop · ≥1280px', t: 'Full editor',           d: 'Everything. Permanent sidebar + inspector. Keyboard shortcuts. Multi-select. Marquee-drag selections. Wireframe / spacing inspector.' },
+        ].map((c) => (
+          <div key={c.kicker} style={{ background: 'var(--bg)', padding: 24 }}>
+            <div className="pl-mono pl-caps pl-acid" style={{ fontSize: 10, marginBottom: 14 }}>{c.kicker}</div>
+            <div className="pl-display" style={{ fontSize: 22, fontWeight: 700, letterSpacing: '-0.025em', marginBottom: 10 }}>{c.t}</div>
+            <div className="pl-fg-2" style={{ fontSize: 13, lineHeight: 1.55 }}>{c.d}</div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/* Icons */
+const I = (p) => <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">{p}</svg>;
+const Chev = () => <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><polyline points="6 9 12 15 18 9" /></svg>;
+const Back = () => I(<><line x1="19" y1="12" x2="5" y2="12" /><polyline points="12 19 5 12 12 5" /></>);
+const Bell = () => I(<><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" /><path d="M13.73 21a2 2 0 0 1-3.46 0" /></>);
+const Share = () => I(<><circle cx="18" cy="5" r="3" /><circle cx="6" cy="12" r="3" /><circle cx="18" cy="19" r="3" /><line x1="8.59" y1="13.51" x2="15.42" y2="17.49" /><line x1="15.41" y1="6.51" x2="8.59" y2="10.49" /></>);
+const More = () => I(<><circle cx="12" cy="12" r="1" /><circle cx="19" cy="12" r="1" /><circle cx="5" cy="12" r="1" /></>);
+const Menu = () => I(<><line x1="3" y1="6" x2="21" y2="6" /><line x1="3" y1="12" x2="21" y2="12" /><line x1="3" y1="18" x2="21" y2="18" /></>);
+const Book = () => I(<><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" /><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" /></>);
+const TableIcon = () => I(<><rect x="3" y="3" width="18" height="18" rx="1" /><line x1="3" y1="9" x2="21" y2="9" /><line x1="9" y1="3" x2="9" y2="21" /></>);
+const Chat = () => I(<><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" /></>);
+const Comment = () => I(<><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" /></>);
+const User = () => I(<><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" /><circle cx="12" cy="7" r="4" /></>);
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+</script>
+</body>
+</html>
