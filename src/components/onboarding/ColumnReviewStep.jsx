@@ -11,6 +11,11 @@ import { IMAGE_ROLES, IMAGE_ROLE_GROUPS } from '../../utils/imageAnalyzer';
 //   suggestions: parallel array of { type, imageRole?, categoryLevel?, confidence, reason }
 //   onConfirm:   (finalHeaders) => void  — called with the user-approved headers
 //   onCancel:    () => void              — back out of review
+//
+// Direction-B dark (chunk 5.4). Styled with inline tokens + pl-* utilities
+// so it renders correctly both standalone (TablePage Analyze / import
+// wizard) and inside the OnboardingWizard's .pl-root (whose button/input
+// reset would otherwise strip Tailwind styling).
 
 function sampleValue(rows, colIndex) {
   for (const row of rows) {
@@ -20,18 +25,29 @@ function sampleValue(rows, colIndex) {
   return '';
 }
 
+const CONF_COLOR = { high: 'var(--good)', medium: 'var(--warn)', low: 'var(--fg-3)' };
+
 function ConfidenceBadge({ level }) {
-  const styles = {
-    high:   'bg-emerald-50 text-emerald-700',
-    medium: 'bg-amber-50 text-amber-700',
-    low:    'bg-gray-100 text-gray-500',
-  };
+  const c = CONF_COLOR[level] || CONF_COLOR.low;
   return (
-    <span className={`text-[10px] font-medium px-1.5 py-0.5 rounded ${styles[level] || styles.low}`}>
+    <span
+      className="pl-mono pl-caps"
+      style={{ fontSize: 9, padding: '2px 6px', color: c, border: `1px solid ${c}`, opacity: 0.9 }}
+    >
       {level}
     </span>
   );
 }
+
+const SELECT_STYLE = {
+  background: 'var(--bg-3)',
+  border: '1px solid var(--rule-2)',
+  color: 'var(--fg)',
+  fontFamily: 'var(--mono)',
+  fontSize: 11,
+  padding: '5px 8px',
+  outline: 'none',
+};
 
 export default function ColumnReviewStep({ headers, rows, suggestions, onConfirm, onCancel }) {
   const t = useT();
@@ -60,31 +76,31 @@ export default function ColumnReviewStep({ headers, rows, suggestions, onConfirm
   }
 
   return (
-    <div className="w-full max-w-3xl mx-auto animate-fade-in">
-      <div className="text-center mb-6">
-        <h2 className="text-2xl font-bold text-gray-900 mb-2">{t('reviewColumnsTitle')}</h2>
-        <p className="text-gray-500 text-sm">{t('reviewColumnsDesc')}</p>
+    <div className="pl-fade-up" style={{ width: '100%', maxWidth: 768, margin: '0 auto', color: 'var(--fg)' }}>
+      <div style={{ textAlign: 'center', marginBottom: 24 }}>
+        <h2 className="pl-display" style={{ fontSize: 24, fontWeight: 700, marginBottom: 8 }}>{t('reviewColumnsTitle')}</h2>
+        <p className="pl-fg-2" style={{ fontSize: 13 }}>{t('reviewColumnsDesc')}</p>
       </div>
 
-      <div className="flex items-center gap-2 mb-4 text-xs text-gray-500">
+      <div className="pl-mono pl-caps" style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 14, fontSize: 10, color: 'var(--fg-3)' }}>
         <span>{headers.length} {t('reviewColumnsTotal')}</span>
-        <span className="text-gray-300">·</span>
+        <span style={{ color: 'var(--fg-4)' }}>·</span>
         <span>{counts.text} text</span>
-        <span className="text-gray-300">·</span>
+        <span style={{ color: 'var(--fg-4)' }}>·</span>
         <span>{counts['image-library']} {t('reviewColumnsImages')}</span>
-        <span className="text-gray-300">·</span>
+        <span style={{ color: 'var(--fg-4)' }}>·</span>
         <span>{counts.category} {t('reviewColumnsCategories')}</span>
       </div>
 
-      <div className="bg-white rounded-xl border border-gray-200 overflow-hidden">
-        <div className="max-h-[50vh] overflow-y-auto">
-          <table className="w-full text-sm">
-            <thead className="bg-gray-50 sticky top-0 z-10">
-              <tr className="text-left text-[11px] uppercase tracking-wider text-gray-500">
-                <th className="px-4 py-2 font-semibold">{t('reviewColumnName')}</th>
-                <th className="px-4 py-2 font-semibold">{t('reviewColumnSample')}</th>
-                <th className="px-4 py-2 font-semibold">{t('reviewColumnType')}</th>
-                <th className="px-4 py-2 font-semibold">{t('reviewColumnDetail')}</th>
+      <div style={{ border: '1px solid var(--rule)', background: 'var(--bg-2)' }}>
+        <div style={{ maxHeight: '50vh', overflowY: 'auto' }}>
+          <table style={{ width: '100%', fontSize: 13, borderCollapse: 'collapse' }}>
+            <thead>
+              <tr className="pl-mono pl-caps" style={{ textAlign: 'left', fontSize: 10, color: 'var(--fg-3)' }}>
+                <th style={{ padding: '10px 16px', fontWeight: 500, background: 'var(--bg-2)', borderBottom: '1px solid var(--rule-2)', position: 'sticky', top: 0 }}>{t('reviewColumnName')}</th>
+                <th style={{ padding: '10px 16px', fontWeight: 500, background: 'var(--bg-2)', borderBottom: '1px solid var(--rule-2)', position: 'sticky', top: 0 }}>{t('reviewColumnSample')}</th>
+                <th style={{ padding: '10px 16px', fontWeight: 500, background: 'var(--bg-2)', borderBottom: '1px solid var(--rule-2)', position: 'sticky', top: 0 }}>{t('reviewColumnType')}</th>
+                <th style={{ padding: '10px 16px', fontWeight: 500, background: 'var(--bg-2)', borderBottom: '1px solid var(--rule-2)', position: 'sticky', top: 0 }}>{t('reviewColumnDetail')}</th>
               </tr>
             </thead>
             <tbody>
@@ -92,18 +108,18 @@ export default function ColumnReviewStep({ headers, rows, suggestions, onConfirm
                 const d = decisions[i];
                 const sample = sampleValue(rows, i);
                 return (
-                  <tr key={h.id} className="border-t border-gray-100">
-                    <td className="px-4 py-2.5">
-                      <div className="font-medium text-gray-900 truncate max-w-[160px]">{h.name}</div>
-                      <div className="text-[10px] text-gray-400 flex items-center gap-1 mt-0.5">
+                  <tr key={h.id} style={{ borderTop: '1px solid var(--rule)' }}>
+                    <td style={{ padding: '10px 16px' }}>
+                      <div style={{ fontWeight: 500, color: 'var(--fg)', maxWidth: 160, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{h.name}</div>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 3 }}>
                         <ConfidenceBadge level={d.confidence} />
-                        <span className="truncate">{d.reason}</span>
+                        <span className="pl-mono" style={{ fontSize: 10, color: 'var(--fg-3)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{d.reason}</span>
                       </div>
                     </td>
-                    <td className="px-4 py-2.5 text-gray-500 text-xs max-w-[180px] truncate" title={sample}>
-                      {sample || <span className="text-gray-300">—</span>}
+                    <td className="pl-mono" style={{ padding: '10px 16px', color: 'var(--fg-3)', fontSize: 11, maxWidth: 180, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={sample}>
+                      {sample || <span style={{ color: 'var(--fg-4)' }}>—</span>}
                     </td>
-                    <td className="px-4 py-2.5">
+                    <td style={{ padding: '10px 16px' }}>
                       <select
                         value={d.type}
                         onChange={(e) => {
@@ -114,7 +130,7 @@ export default function ColumnReviewStep({ headers, rows, suggestions, onConfirm
                           if (type === 'price' && !d.currency) patch.currency = 'kr';
                           setDecision(i, patch);
                         }}
-                        className="text-xs border border-gray-200 rounded px-2 py-1 bg-white text-gray-900 focus:outline-none focus:border-gray-900"
+                        style={SELECT_STYLE}
                       >
                         <option value="text">{t('columnTypeText')}</option>
                         <option value="image-library">{t('columnTypeImage')}</option>
@@ -122,12 +138,12 @@ export default function ColumnReviewStep({ headers, rows, suggestions, onConfirm
                         <option value="price">{t('columnTypePrice')}</option>
                       </select>
                     </td>
-                    <td className="px-4 py-2.5">
+                    <td style={{ padding: '10px 16px' }}>
                       {d.type === 'image-library' && (
                         <select
                           value={d.imageRole || 'main'}
                           onChange={(e) => setDecision(i, { imageRole: e.target.value })}
-                          className="text-xs border border-gray-200 rounded px-2 py-1 bg-white text-gray-900 focus:outline-none focus:border-gray-900"
+                          style={SELECT_STYLE}
                         >
                           {IMAGE_ROLE_GROUPS.map((g) => (
                             <optgroup key={g.key} label={t(g.labelKey)}>
@@ -144,7 +160,7 @@ export default function ColumnReviewStep({ headers, rows, suggestions, onConfirm
                         <select
                           value={d.categoryLevel || 1}
                           onChange={(e) => setDecision(i, { categoryLevel: parseInt(e.target.value, 10) })}
-                          className="text-xs border border-gray-200 rounded px-2 py-1 bg-white text-gray-900 focus:outline-none focus:border-gray-900"
+                          style={SELECT_STYLE}
                         >
                           {[1, 2, 3, 4, 5].map((lvl) => (
                             <option key={lvl} value={lvl}>{t('reviewLevelPrefix')} {lvl}</option>
@@ -155,7 +171,7 @@ export default function ColumnReviewStep({ headers, rows, suggestions, onConfirm
                         <select
                           value={d.currency || 'kr'}
                           onChange={(e) => setDecision(i, { currency: e.target.value })}
-                          className="text-xs border border-gray-200 rounded px-2 py-1 bg-white text-gray-900 focus:outline-none focus:border-gray-900"
+                          style={SELECT_STYLE}
                         >
                           <option value="kr">kr (SEK/NOK/DKK)</option>
                           <option value="USD">USD</option>
@@ -175,16 +191,18 @@ export default function ColumnReviewStep({ headers, rows, suggestions, onConfirm
         </div>
       </div>
 
-      <div className="flex items-center justify-between mt-6">
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: 24 }}>
         <button
           onClick={onCancel}
-          className="px-4 py-2 text-sm text-gray-500 hover:text-gray-900"
+          className="pl-mono pl-caps"
+          style={{ padding: '8px 14px', fontSize: 11, color: 'var(--fg-3)', background: 'transparent', border: 0, cursor: 'pointer' }}
         >
           {t('cancel')}
         </button>
         <button
           onClick={handleConfirm}
-          className="px-5 py-2 text-sm font-medium bg-gray-900 text-white rounded-lg hover:bg-black transition-colors"
+          className="pl-mono pl-caps"
+          style={{ padding: '10px 18px', fontSize: 11, fontWeight: 600, background: 'var(--accent)', color: 'var(--bg)', border: 0, cursor: 'pointer' }}
         >
           {t('reviewConfirm')}
         </button>

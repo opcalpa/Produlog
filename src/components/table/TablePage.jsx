@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect } from 'react';
+import { useState, useRef, useEffect, Fragment } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import useTableStore from '../../store/useTableStore';
 import useUiPrefsStore from '../../store/useUiPrefsStore';
@@ -14,26 +14,37 @@ import { useT } from '../../i18n/useI18n';
 let mergeNextId = Date.now();
 function mergeGenId() { return `merge_${mergeNextId++}`; }
 
-function ImportDialog({ csvText, onClose }) {
+const IMPORT_STEPS = [
+  { id: 'file', label: 'File' },
+  { id: 'preview', label: 'Preview' },
+  { id: 'mode', label: 'Replace or merge' },
+];
+
+function ImportDialog({ csvText, fileName, onClose }) {
   const t = useT();
   const { headers: currentHeaders, rows: currentRows, importData, setHeaders, setRows } = useTableStore();
   const [hasHeaders, setHasHeaders] = useState(true);
   const [mode, setMode] = useState('replace'); // 'replace' | 'merge'
   const [parsed, setParsed] = useState(null);
+  const [step, setStep] = useState(0);
+  const [text, setText] = useState(csvText);
+  const [name, setName] = useState(fileName || 'pasted.csv');
+  const [dragOver, setDragOver] = useState(false);
+  const redropRef = useRef(null);
 
   useEffect(() => {
-    const raw = parseCSV(csvText);
+    const raw = parseCSV(text);
     setParsed(raw);
-  }, [csvText]);
+  }, [text]);
 
   // Re-parse when toggling header row
   useEffect(() => {
-    if (!csvText) return;
+    if (!text) return;
     if (hasHeaders) {
-      setParsed(parseCSV(csvText));
+      setParsed(parseCSV(text));
     } else {
       // Treat first row as data, generate column names
-      const lines = csvText.split(/\r?\n/).filter((l) => l.trim());
+      const lines = text.split(/\r?\n/).filter((l) => l.trim());
       if (lines.length === 0) return;
       const firstRowCells = lines[0].split(',').length;
       const headers = Array.from({ length: firstRowCells }, (_, i) => ({
@@ -41,7 +52,7 @@ function ImportDialog({ csvText, onClose }) {
         name: `Kolumn ${i + 1}`,
         type: 'text',
       }));
-      const parsed = parseCSV(csvText);
+      const parsed = parseCSV(text);
       // Move the "header" row back into data
       const allRows = [
         { id: 'header_as_row', cells: parsed.headers.map((h) => h.name) },
@@ -49,7 +60,14 @@ function ImportDialog({ csvText, onClose }) {
       ];
       setParsed({ headers, rows: allRows });
     }
-  }, [hasHeaders, csvText]);
+  }, [hasHeaders, text]);
+
+  function readFile(file) {
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => { setText(reader.result); setName(file.name); };
+    reader.readAsText(file);
+  }
 
   if (!parsed) return null;
 
@@ -109,122 +127,143 @@ function ImportDialog({ csvText, onClose }) {
     onClose();
   }
 
+  const isLast = step === IMPORT_STEPS.length - 1;
+  const hasExisting = currentHeaders.length > 0 && currentRows.length > 0;
+  const cardBtn = (on) => ({ padding: 22, textAlign: 'left', cursor: 'pointer', border: '2px solid ' + (on ? 'var(--accent)' : 'var(--rule)'), background: on ? 'rgba(212,237,31,0.04)' : 'var(--bg-2)' });
+
   return (
-    <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4" onClick={onClose}>
-      <div className="bg-white rounded-xl shadow-2xl max-w-3xl w-full max-h-[80vh] flex flex-col overflow-hidden" onClick={(e) => e.stopPropagation()}>
+    <div
+      className="fixed inset-0 z-50 flex items-start justify-center p-4 overflow-auto"
+      style={{ background: 'rgba(0,0,0,0.6)', backdropFilter: 'blur(8px)' }}
+      onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}
+    >
+      <div style={{ position: 'relative', maxWidth: 1000, width: '100%', margin: '40px auto', background: 'var(--bg)', border: '1px solid var(--rule-2)', boxShadow: '0 40px 80px rgba(0,0,0,0.5)', display: 'flex', flexDirection: 'column', maxHeight: 'calc(100vh - 80px)' }}>
         {/* Header */}
-        <div className="px-5 py-4 border-b border-gray-200 flex items-center justify-between">
-          <h2 className="text-lg font-semibold text-gray-800">{t('importTitle')}</h2>
-          <button onClick={onClose} className="text-gray-400 hover:text-gray-600">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-              <line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" />
-            </svg>
-          </button>
+        <div style={{ padding: '18px 24px', borderBottom: '1px solid var(--rule)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexShrink: 0 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+            <span style={{ width: 28, height: 28, background: 'var(--accent)', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', color: 'var(--bg)', fontFamily: 'var(--mono)', fontWeight: 700 }}>↑</span>
+            <div>
+              <div className="pl-display" style={{ fontSize: 18, fontWeight: 700, color: 'var(--fg)' }}>{t('importTitle')}</div>
+              <div className="pl-mono" style={{ fontSize: 10, marginTop: 2, color: 'var(--fg-3)' }}>{name} · {parsed.rows.length} rows · {parsed.headers.length} columns</div>
+            </div>
+          </div>
+          <button onClick={onClose} className="pl-mono" style={{ width: 28, height: 28, color: 'var(--fg-3)', background: 'transparent', border: 0, cursor: 'pointer', fontSize: 14 }}>✕</button>
         </div>
 
-        <div className="flex-1 overflow-y-auto px-5 py-4 space-y-4">
-          {/* Options */}
-          <div className="flex items-center gap-6">
-            <label className="flex items-center gap-2 text-sm text-gray-700 cursor-pointer">
-              <input
-                type="checkbox"
-                checked={hasHeaders}
-                onChange={(e) => setHasHeaders(e.target.checked)}
-                className="rounded border-gray-300 text-gray-900 focus:ring-gray-400"
-              />
-              {t('firstRowHeaders')}
-            </label>
-          </div>
+        {/* Step chips */}
+        <div style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '14px 24px', borderBottom: '1px solid var(--rule)', background: 'var(--bg-2)', flexShrink: 0 }}>
+          {IMPORT_STEPS.map((s, i) => (
+            <Fragment key={s.id}>
+              <span className="pl-mono pl-caps" style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '6px 12px', fontSize: 10, border: '1px solid ' + (i === step ? 'var(--accent)' : 'var(--rule-2)'), background: i === step ? 'var(--accent)' : 'transparent', color: i === step ? 'var(--bg)' : 'var(--fg-3)', fontWeight: i === step ? 600 : 400 }}>
+                {i < step ? '✓ ' : ''}{String(i + 1).padStart(2, '0')} · {s.label}
+              </span>
+              {i < IMPORT_STEPS.length - 1 && <span style={{ color: 'var(--fg-4)' }}>—</span>}
+            </Fragment>
+          ))}
+        </div>
 
-          {/* Mode selection */}
-          {currentHeaders.length > 0 && currentRows.length > 0 && (
-            <div className="space-y-2">
-              <p className="text-sm font-medium text-gray-700">{t('importMode')}</p>
-              <div className="flex gap-3">
-                <label className={`flex-1 flex items-start gap-3 p-3 rounded-lg border cursor-pointer transition-colors ${mode === 'replace' ? 'border-gray-300 bg-gray-50/50' : 'border-gray-200 hover:border-gray-300'}`}>
-                  <input type="radio" name="importMode" value="replace" checked={mode === 'replace'} onChange={() => setMode('replace')} className="mt-0.5 text-gray-900" />
-                  <div>
-                    <div className="text-sm font-medium text-gray-800">{t('replaceAll')}</div>
-                    <div className="text-xs text-gray-500">{t('replaceAllDesc')}</div>
-                  </div>
-                </label>
-                <label className={`flex-1 flex items-start gap-3 p-3 rounded-lg border cursor-pointer transition-colors ${mode === 'merge' ? 'border-gray-300 bg-gray-50/50' : 'border-gray-200 hover:border-gray-300'}`}>
-                  <input type="radio" name="importMode" value="merge" checked={mode === 'merge'} onChange={() => setMode('merge')} className="mt-0.5 text-gray-900" />
-                  <div>
-                    <div className="text-sm font-medium text-gray-800">{t('addRows')}</div>
-                    <div className="text-xs text-gray-500">{t('addRowsDesc')}</div>
-                  </div>
-                </label>
+        {/* Body */}
+        <div style={{ flex: 1, overflow: 'auto', padding: '28px 32px', color: 'var(--fg)' }}>
+          {step === 0 && (
+            <div>
+              <div className="pl-section-header" style={{ marginBottom: 16 }}>§ 01 · File</div>
+              <h2 className="pl-display" style={{ fontSize: 26, margin: '0 0 10px', color: 'var(--fg)', wordBreak: 'break-all' }}>{name}</h2>
+              <p className="pl-fg-2" style={{ fontSize: 13, marginBottom: 20 }}>{parsed.rows.length} rows · {parsed.headers.length} columns parsed. Drop a different file to replace, or continue.</p>
+              <div
+                onClick={() => redropRef.current?.click()}
+                onDragOver={(e) => { e.preventDefault(); setDragOver(true); }}
+                onDragLeave={() => setDragOver(false)}
+                onDrop={(e) => { e.preventDefault(); setDragOver(false); readFile(e.dataTransfer.files?.[0]); }}
+                style={{ border: '2px dashed ' + (dragOver ? 'var(--accent)' : 'var(--rule-2)'), padding: '48px 40px', textAlign: 'center', cursor: 'pointer', background: dragOver ? 'rgba(212,237,31,0.04)' : 'transparent' }}
+              >
+                <div style={{ fontSize: 40, color: 'var(--fg-3)', marginBottom: 10 }}>↑</div>
+                <div className="pl-display" style={{ fontSize: 20, fontWeight: 600, color: 'var(--fg)', marginBottom: 6 }}>Drop CSV to replace</div>
+                <div className="pl-mono" style={{ fontSize: 11, color: 'var(--fg-3)' }}>or click to browse</div>
               </div>
+              <input ref={redropRef} type="file" accept=".csv" style={{ display: 'none' }} onChange={(e) => { readFile(e.target.files?.[0]); e.target.value = ''; }} />
             </div>
           )}
 
-          {/* Column matching info for merge mode */}
-          {mode === 'merge' && currentHeaders.length > 0 && (
-            <div className="bg-gray-50 rounded-lg p-3 text-xs space-y-1">
-              {matchingCols.length > 0 && (
-                <p className="text-gray-600">
-                  <span className="text-green-600 font-medium">{t('columnsMatch', matchingCols.length)}</span>{' '}
-                  {matchingCols.join(', ')}
-                </p>
-              )}
-              {newCols.length > 0 && (
-                <p className="text-gray-600">
-                  <span className="text-amber-600 font-medium">{t('newColumnsCreated', newCols.length)}</span>{' '}
-                  {newCols.join(', ')}
-                </p>
-              )}
-            </div>
-          )}
-
-          {/* Preview table */}
-          <div>
-            <p className="text-sm font-medium text-gray-700 mb-2">
-              {t('previewLabel', parsed.rows.length, parsed.headers.length)}
-            </p>
-            <div className="overflow-x-auto border border-gray-200 rounded-lg">
-              <table className="text-xs w-full">
-                <thead>
-                  <tr>
-                    {parsed.headers.map((h, i) => (
-                      <th key={i} className="bg-gray-100 border-b border-gray-200 px-3 py-2 text-left font-semibold text-gray-700 whitespace-nowrap">
-                        {h.name}
-                      </th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  {previewRows.map((row, ri) => (
-                    <tr key={ri} className="hover:bg-gray-50">
-                      {row.cells.map((cell, ci) => (
-                        <td key={ci} className="border-b border-gray-100 px-3 py-1.5 text-gray-600 whitespace-nowrap max-w-[200px] truncate">
-                          {cell || <span className="text-gray-300 italic">tom</span>}
-                        </td>
-                      ))}
-                    </tr>
+          {step === 1 && (
+            <div>
+              <div className="pl-section-header" style={{ marginBottom: 16 }}>§ 02 · Preview</div>
+              <h2 className="pl-display" style={{ fontSize: 24, margin: '0 0 10px', color: 'var(--fg)' }}>This is what we found.</h2>
+              <p className="pl-fg-2" style={{ fontSize: 13, marginBottom: 18 }}>{t('previewLabel', parsed.rows.length, parsed.headers.length)}</p>
+              <label style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 18, cursor: 'pointer' }}>
+                <span className={'pl-toggle' + (hasHeaders ? ' on' : '')} onClick={() => setHasHeaders(!hasHeaders)} />
+                <span style={{ fontSize: 13, color: 'var(--fg)' }}>{t('firstRowHeaders')}</span>
+              </label>
+              <div style={{ border: '1px solid var(--rule)', maxHeight: 340, overflow: 'auto' }}>
+                <div style={{ display: 'grid', gridTemplateColumns: `repeat(${parsed.headers.length}, minmax(120px, 1fr))`, minWidth: 'fit-content' }}>
+                  {parsed.headers.map((h, ci) => (
+                    <div key={'h' + ci} className="pl-mono" style={{ padding: '10px 10px 6px', background: 'var(--bg-2)', color: 'var(--fg)', fontWeight: 600, fontSize: 12, borderRight: '1px solid var(--rule)', borderBottom: '1px solid var(--rule-2)', position: 'sticky', top: 0, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{h.name}</div>
                   ))}
-                </tbody>
-              </table>
+                  {previewRows.map((row, ri) => row.cells.map((cell, ci) => (
+                    <div key={ri + '-' + ci} style={{ padding: '6px 10px', borderRight: '1px solid var(--rule)', borderBottom: '1px solid var(--rule)', fontSize: 12, color: 'var(--fg-2)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: 180 }}>{cell || <span style={{ color: 'var(--fg-4)', fontStyle: 'italic' }}>empty</span>}</div>
+                  )))}
+                </div>
+              </div>
               {parsed.rows.length > 5 && (
-                <div className="px-3 py-1.5 text-xs text-gray-400 bg-gray-50 border-t border-gray-100">
-                  {t('andMore', parsed.rows.length - 5)}
+                <div className="pl-mono" style={{ fontSize: 10, marginTop: 10, textAlign: 'center', color: 'var(--fg-3)' }}>{t('andMore', parsed.rows.length - 5)}</div>
+              )}
+            </div>
+          )}
+
+          {step === 2 && (
+            <div>
+              <div className="pl-section-header" style={{ marginBottom: 16 }}>§ 03 · Replace or merge</div>
+              <h2 className="pl-display" style={{ fontSize: 24, margin: '0 0 10px', color: 'var(--fg)' }}>
+                {hasExisting ? <>You already have <span className="pl-acid">{currentRows.length} products</span>. What now?</> : 'Ready to import.'}
+              </h2>
+              <p className="pl-fg-2" style={{ fontSize: 13, marginBottom: 22 }}>
+                {hasExisting ? 'Replace everything or just add the new rows. Merge matches on column name.' : `${parsed.rows.length} rows will be imported.`}
+              </p>
+              {hasExisting && (
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14 }}>
+                  <button onClick={() => setMode('replace')} style={cardBtn(mode === 'replace')}>
+                    <div className="pl-display" style={{ fontSize: 16, fontWeight: 600, marginBottom: 8, color: mode === 'replace' ? 'var(--accent)' : 'var(--fg)' }}>{t('replaceAll')}</div>
+                    <div className="pl-fg-2" style={{ fontSize: 12, lineHeight: 1.55, marginBottom: 10 }}>{t('replaceAllDesc')}</div>
+                    <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--warn)' }}>⚠ destructive</div>
+                  </button>
+                  <button onClick={() => setMode('merge')} style={cardBtn(mode === 'merge')}>
+                    <div className="pl-display" style={{ fontSize: 16, fontWeight: 600, marginBottom: 8, color: mode === 'merge' ? 'var(--accent)' : 'var(--fg)' }}>{t('addRows')}</div>
+                    <div className="pl-fg-2" style={{ fontSize: 12, lineHeight: 1.55, marginBottom: 10 }}>{t('addRowsDesc')}</div>
+                    <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--good)' }}>✓ {currentRows.length + parsed.rows.length} products</div>
+                  </button>
+                </div>
+              )}
+              {mode === 'merge' && hasExisting && (
+                <div style={{ marginTop: 18, padding: 18, background: 'var(--bg-2)', border: '1px solid var(--rule)' }}>
+                  <div className="pl-mono pl-caps" style={{ fontSize: 10, marginBottom: 12, color: 'var(--fg-3)' }}>Column matching</div>
+                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16 }}>
+                    <div>
+                      <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--good)', marginBottom: 8 }}>✓ {matchingCols.length} matching</div>
+                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4 }}>{matchingCols.map((c) => (<span key={c} className="pl-mono" style={{ fontSize: 10, padding: '3px 7px', color: 'var(--good)', border: '1px solid var(--good)' }}>{c}</span>))}</div>
+                    </div>
+                    <div>
+                      <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--accent)', marginBottom: 8 }}>+ {newCols.length} new</div>
+                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4 }}>{newCols.map((c) => (<span key={c} className="pl-mono" style={{ fontSize: 10, padding: '3px 7px', color: 'var(--accent)', border: '1px solid var(--accent)' }}>{c}</span>))}</div>
+                    </div>
+                  </div>
                 </div>
               )}
             </div>
-          </div>
+          )}
         </div>
 
         {/* Footer */}
-        <div className="px-5 py-3 border-t border-gray-200 flex items-center justify-end gap-3">
-          <button onClick={onClose} className="px-4 py-2 text-sm text-gray-600 hover:bg-gray-100 rounded-lg">
-            {t('cancel')}
+        <div style={{ padding: '14px 24px', borderTop: '1px solid var(--rule)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', background: 'var(--bg-2)', flexShrink: 0 }}>
+          <button onClick={() => (step === 0 ? onClose() : setStep(step - 1))} className="pl-mono pl-caps" style={{ fontSize: 11, color: 'var(--fg-2)', background: 'transparent', border: 0, cursor: 'pointer' }}>
+            {step === 0 ? t('cancel') : '← Back'}
           </button>
-          <button
-            onClick={handleImport}
-            className="px-4 py-2 text-sm bg-gray-800 text-white rounded-lg hover:bg-gray-700 font-medium"
-          >
-            {mode === 'replace' ? t('replaceAndImport') : t('importNRows', parsed.rows.length)}
-          </button>
+          <div className="pl-mono" style={{ fontSize: 10, color: 'var(--fg-3)' }}>Step {step + 1} of {IMPORT_STEPS.length}</div>
+          {!isLast ? (
+            <button onClick={() => setStep(step + 1)} className="pl-mono pl-caps" style={{ fontSize: 11, padding: '10px 18px', background: 'var(--accent)', color: 'var(--bg)', border: 0, fontWeight: 600, cursor: 'pointer' }}>Continue →</button>
+          ) : (
+            <button onClick={handleImport} className="pl-mono pl-caps" style={{ fontSize: 11, padding: '10px 18px', background: 'var(--accent)', color: 'var(--bg)', border: 0, fontWeight: 600, cursor: 'pointer' }}>
+              {mode === 'replace' ? t('replaceAndImport') : t('importNRows', parsed.rows.length)}
+            </button>
+          )}
         </div>
       </div>
     </div>
@@ -361,6 +400,7 @@ export default function TablePage() {
   const viewMode = useUiPrefsStore((s) => s.tableViewMode);
   const setPref = useUiPrefsStore((s) => s.setPref);
   const [importDialogCsv, setImportDialogCsv] = useState(null);
+  const [importFileName, setImportFileName] = useState('');
   const [analyzing, setAnalyzing] = useState(null); // { suggestions } or null
   const fileInputRef = useRef(null);
   const [searchParams] = useSearchParams();
@@ -399,6 +439,7 @@ export default function TablePage() {
     if (!file) return;
     const reader = new FileReader();
     reader.onload = () => {
+      setImportFileName(file.name);
       setImportDialogCsv(reader.result);
     };
     reader.readAsText(file);
@@ -524,17 +565,19 @@ export default function TablePage() {
       {importDialogCsv && (
         <ImportDialog
           csvText={importDialogCsv}
-          onClose={() => setImportDialogCsv(null)}
+          fileName={importFileName}
+          onClose={() => { setImportDialogCsv(null); setImportFileName(''); }}
         />
       )}
 
       {/* Analyze columns modal — re-runs inference on the current table */}
       {analyzing && (
         <div
-          className="fixed inset-0 z-[100] bg-black/40 flex items-start justify-center p-4 overflow-y-auto"
+          className="fixed inset-0 z-[100] flex items-start justify-center p-4 overflow-y-auto"
+          style={{ background: 'rgba(0,0,0,0.6)', backdropFilter: 'blur(8px)' }}
           onMouseDown={(e) => { if (e.target === e.currentTarget) setAnalyzing(null); }}
         >
-          <div className="bg-white rounded-xl shadow-2xl w-full max-w-4xl my-8 p-6">
+          <div className="w-full max-w-4xl my-8 p-6" style={{ background: 'var(--bg)', border: '1px solid var(--rule-2)', boxShadow: '0 40px 80px rgba(0,0,0,0.5)' }}>
             <ColumnReviewStep
               headers={headers}
               rows={rows}
