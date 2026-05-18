@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Routes, Route } from 'react-router-dom';
+import { Routes, Route, useLocation } from 'react-router-dom';
 import Navigation from './components/layout/Navigation';
 import TablePage from './components/table/TablePage';
 import CatalogPage from './components/catalog/CatalogPage';
@@ -57,6 +57,7 @@ const ONBOARDING_DONE_KEY = 'produlog-onboarding-done';
 
 export default function App() {
   useAppTheme(); // Apply active theme CSS variables
+  const location = useLocation();
   const [synced, setSynced] = useState(false);
   // Tristate: true=show wizard, false=skip, null=undecided (wait for cloud sync).
   // A localStorage flag gives an instant answer for returning users. Incognito
@@ -228,10 +229,14 @@ export default function App() {
   }
 
   const bare = typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('bare') === '1';
+  // Per-route dark chrome: the catalog editor owns its full dark bar
+  // (EditorAppBar) so the global Navigation is suppressed there to avoid
+  // a stacked double bar. Other routes use Navigation as their top bar.
+  const onCatalog = location.pathname.replace(/^\/demo/, '').replace(/\/$/, '') === '/catalog';
 
   return (
     <div className={bare ? "min-h-screen bg-white flex flex-col" : "h-screen flex flex-col overflow-hidden"} style={bare ? undefined : { background: 'var(--bg)' }}>
-      {!bare && <Navigation />}
+      {!bare && !onCatalog && <Navigation />}
       <main className={bare ? "flex-1 min-w-0" : "flex-1 min-h-0 min-w-0 overflow-x-hidden pb-14 md:pb-0"}>
         <Routes>
           <Route path="/" element={<TablePage />} />

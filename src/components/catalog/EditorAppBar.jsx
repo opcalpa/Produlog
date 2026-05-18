@@ -6,6 +6,18 @@
    parent's mode, Export dispatches the existing produlog:open-export
    event, Present calls the parent's presentation handler. */
 
+import { useNavigate } from 'react-router-dom';
+import { supabase } from '../../lib/supabase';
+import { useT, useLang, useSetLang } from '../../i18n/useI18n';
+import { useDemoMode } from '../demo/DemoContext';
+
+const NI = {
+  tables: <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 10h18M3 14h18M3 18h18M3 6h18" /></svg>,
+  images: <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" /><circle cx="8.5" cy="8.5" r="1.5" /><polyline points="21 15 16 10 5 21" /></svg>,
+  profile: <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" /><circle cx="12" cy="7" r="4" /></svg>,
+  signout: <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" /><polyline points="16 17 21 12 16 7" /><line x1="21" y1="12" x2="9" y2="12" /></svg>,
+};
+
 const I = {
   design: (
     <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -60,6 +72,16 @@ export default function EditorAppBar({
   onExport,
   userInitial,
 }) {
+  const navigate = useNavigate();
+  const isDemo = useDemoMode();
+  const t = useT();
+  const lang = useLang();
+  const setLang = useSetLang();
+  const base = isDemo ? '/demo' : '';
+  const go = (path) => navigate(`${base}${path}`);
+  function signOut() {
+    if (isDemo) navigate('/'); else supabase.auth.signOut();
+  }
   return (
     <div
       className="pl-root"
@@ -127,6 +149,13 @@ export default function EditorAppBar({
         <button onClick={onExport} className="pl-btn pl-btn-acid pl-btn-caps" style={{ fontSize: 10, padding: '8px 14px' }}>
           {I.download} Export
         </button>
+        <span style={{ width: 1, height: 22, background: 'var(--rule)', margin: '0 6px' }} />
+        {/* App-level nav + account — catalog has no global Navigation bar */}
+        <button onClick={() => go('/')} className="pl-iconbtn pl-tt" data-tt={t('navTables') || 'Tables'}>{NI.tables}</button>
+        <button onClick={() => go('/images')} className="pl-iconbtn pl-tt" data-tt={t('navImages') || 'Images'}>{NI.images}</button>
+        <button onClick={() => go('/profile')} className="pl-iconbtn pl-tt" data-tt={t('navProfile') || 'Profile'}>{NI.profile}</button>
+        <button onClick={() => setLang(lang === 'en' ? 'sv' : 'en')} className="pl-mono pl-caps pl-tt" data-tt={lang === 'en' ? 'Byt till svenska' : 'Switch to English'} style={{ fontSize: 10, color: 'var(--fg-3)', background: 'transparent', border: 0, cursor: 'pointer', padding: '0 4px' }}>{lang === 'en' ? 'SV' : 'EN'}</button>
+        <button onClick={signOut} className="pl-iconbtn pl-tt" data-tt="Sign out">{NI.signout}</button>
         <span style={{ width: 1, height: 22, background: 'var(--rule)', margin: '0 6px' }} />
         <Avatar initial={userInitial} />
       </div>

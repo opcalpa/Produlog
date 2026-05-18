@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Routes, Route } from 'react-router-dom';
+import { Routes, Route, useLocation } from 'react-router-dom';
 import Navigation from '../layout/Navigation';
 import TablePage from '../table/TablePage';
 import CatalogPage from '../catalog/CatalogPage';
@@ -69,6 +69,7 @@ async function loadDemoAccountData() {
 
 export default function DemoPage() {
   useAppTheme();
+  const location = useLocation();
   const backupRef = useRef(null);
   const [loading, setLoading] = useState(true);
 
@@ -198,7 +199,7 @@ export default function DemoPage() {
     <DemoProvider>
       <div className={bare ? "min-h-screen bg-white flex flex-col" : "h-screen flex flex-col overflow-hidden"} style={bare ? undefined : { background: 'var(--bg)' }}>
         {!bare && <DemoBanner />}
-        {!bare && <Navigation />}
+        {!bare && location.pathname.replace(/^\/demo/, '').replace(/\/$/, '') !== '/catalog' && <Navigation />}
         <main className={bare ? "flex-1" : "flex-1 min-h-0 pb-14 md:pb-0"}>
           <Routes>
             <Route path="/" element={<TablePage />} />
