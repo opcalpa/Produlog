@@ -39,13 +39,13 @@ export default function CatalogPage() {
   // Undo/Redo for catalog page store
   const { snapshot, undo, redo, canUndo, canRedo } = useUndoRedo(
     useCallback(() => {
-      const { specialPages, pageOrder, documentStyles } = useCatalogPageStore.getState();
-      return { specialPages, pageOrder, documentStyles };
+      const { specialPages, pageOrder, documentStyles, overrides } = useCatalogPageStore.getState();
+      return { specialPages, pageOrder, documentStyles, overrides };
     }, []),
     useCallback((state) => {
       useCatalogPageStore.setState(state);
-      const { specialPages, pageOrder, _nextId, documentStyles } = useCatalogPageStore.getState();
-      localStorage.setItem(wsKey(BASE_KEYS.catalog), JSON.stringify({ specialPages, pageOrder, _nextId, documentStyles }));
+      const { specialPages, pageOrder, _nextId, documentStyles, overrides } = useCatalogPageStore.getState();
+      localStorage.setItem(wsKey(BASE_KEYS.catalog), JSON.stringify({ specialPages, pageOrder, _nextId, documentStyles, overrides }));
     }, [])
   );
 

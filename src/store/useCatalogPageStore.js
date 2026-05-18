@@ -85,8 +85,8 @@ function loadFromStorage() {
 }
 
 function persist(get) {
-  const { specialPages, pageOrder, _nextId, documentStyles } = get();
-  const data = { specialPages, pageOrder, _nextId, documentStyles };
+  const { specialPages, pageOrder, _nextId, documentStyles, overrides } = get();
+  const data = { specialPages, pageOrder, _nextId, documentStyles, overrides };
   const key = wsKey(BASE_KEYS.catalog);
   localStorage.setItem(key, JSON.stringify(data));
   saveStore(key, data);
@@ -172,27 +172,35 @@ const useCatalogPageStore = create((set, get) => ({
   _nextId: stored?._nextId ?? 1,
   documentStyles: { ...defaultDocumentStyles, ...stored?.documentStyles },
 
+  // Phase 4 — per-element style overrides (Direction B interactive Design
+  // mode). Sidecar map keyed by a synthesized element-id
+  // (`row-<rowId>::col-<headerId>` / `::name` / `::image` / `::card`,
+  // `cat-<type>::<value>`). Each entry: { role, overrides: {...partialStyle} }.
+  // Renderers merge via applyStyle(globalStyle, overrides[id]?.overrides).
+  overrides: stored?.overrides ?? {},
+
   // --- Undo / Redo ---
   _undoStack: [],
   _redoStack: [],
 
   snapshot() {
-    const { specialPages, pageOrder, _nextId, _undoStack } = get();
-    const snap = JSON.parse(JSON.stringify({ specialPages, pageOrder, _nextId }));
+    const { specialPages, pageOrder, _nextId, overrides, _undoStack } = get();
+    const snap = JSON.parse(JSON.stringify({ specialPages, pageOrder, _nextId, overrides }));
     const next = [..._undoStack, snap];
     if (next.length > MAX_UNDO) next.shift();
     set({ _undoStack: next, _redoStack: [] });
   },
 
   undo() {
-    const { _undoStack, _redoStack, specialPages, pageOrder, _nextId } = get();
+    const { _undoStack, _redoStack, specialPages, pageOrder, _nextId, overrides } = get();
     if (_undoStack.length === 0) return;
-    const current = JSON.parse(JSON.stringify({ specialPages, pageOrder, _nextId }));
+    const current = JSON.parse(JSON.stringify({ specialPages, pageOrder, _nextId, overrides }));
     const prev = _undoStack[_undoStack.length - 1];
     set({
       specialPages: prev.specialPages,
       pageOrder: prev.pageOrder,
       _nextId: prev._nextId,
+      overrides: prev.overrides ?? {},
       _undoStack: _undoStack.slice(0, -1),
       _redoStack: [..._redoStack, current],
     });
@@ -200,14 +208,15 @@ const useCatalogPageStore = create((set, get) => ({
   },
 
   redo() {
-    const { _undoStack, _redoStack, specialPages, pageOrder, _nextId } = get();
+    const { _undoStack, _redoStack, specialPages, pageOrder, _nextId, overrides } = get();
     if (_redoStack.length === 0) return;
-    const current = JSON.parse(JSON.stringify({ specialPages, pageOrder, _nextId }));
+    const current = JSON.parse(JSON.stringify({ specialPages, pageOrder, _nextId, overrides }));
     const next = _redoStack[_redoStack.length - 1];
     set({
       specialPages: next.specialPages,
       pageOrder: next.pageOrder,
       _nextId: next._nextId,
+      overrides: next.overrides ?? {},
       _undoStack: [..._undoStack, current],
       _redoStack: _redoStack.slice(0, -1),
     });
@@ -461,6 +470,69 @@ const useCatalogPageStore = create((set, get) => ({
   setDocumentStyle(partial) {
     const next = { ...get().documentStyles, ...partial };
     set({ documentStyles: next });
+    persist(get);
+  },
+
+  // --- Phase 4: per-element style overrides ---
+  // Merge `partial` into the override for `elementId`. `role` records which
+  // global role this element maps to (so "revert to global" / role-bulk ops
+  // know the relationship). Empty merge result removes the entry.
+  setOverride(elementId, role, partial) {
+    const prev = get().overrides;
+    const existing = prev[elementId];
+    const mergedStyle = { ...(existing?.overrides || {}), ...partial };
+    // Drop keys explicitly set back to null/undefined so a fully-cleared
+    // override doesn't linger as an empty object.
+    for (const k of Object.keys(mergedStyle)) {
+      if (mergedStyle[k] === null || mergedStyle[k] === undefined) delete mergedStyle[k];
+    }
+    const next = { ...prev };
+    if (Object.keys(mergedStyle).length === 0) {
+      delete next[elementId];
+    } else {
+      next[elementId] = { role: role ?? existing?.role ?? null, overrides: mergedStyle };
+    }
+    set({ overrides: next });
+    persist(get);
+  },
+
+  clearOverride(elementId) {
+    const prev = get().overrides;
+    if (!prev[elementId]) return;
+    const next = { ...prev };
+    delete next[elementId];
+    set({ overrides: next });
+    persist(get);
+  },
+
+  clearOverridesForRole(role) {
+    const prev = get().overrides;
+    const next = {};
+    let changed = false;
+    for (const [id, v] of Object.entries(prev)) {
+      if (v?.role === role) { changed = true; continue; }
+      next[id] = v;
+    }
+    if (!changed) return;
+    set({ overrides: next });
+    persist(get);
+  },
+
+  // Drop override keys whose underlying row/column no longer exists. Called
+  // lazily (catalog load / debounced) with the set of currently-valid ids —
+  // never on the row-delete hot path.
+  gcOverrides(validIds) {
+    const prev = get().overrides;
+    const ids = Object.keys(prev);
+    if (ids.length === 0) return;
+    const next = {};
+    let changed = false;
+    for (const id of ids) {
+      if (validIds.has(id)) next[id] = prev[id];
+      else changed = true;
+    }
+    if (!changed) return;
+    set({ overrides: next });
     persist(get);
   },
 }));
