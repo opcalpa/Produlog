@@ -12,6 +12,10 @@
 import { create } from 'zustand';
 import { supabase } from '../lib/supabase';
 import { ACTIVE_TEAM_KEY } from '../lib/workspaceKey';
+import useTableStore from './useTableStore';
+import useCatalogPageStore from './useCatalogPageStore';
+import useProfileStore from './useProfileStore';
+import useImageStore from './useImageStore';
 
 export const MAX_TEAMS = 2;
 
@@ -36,6 +40,30 @@ const useWorkspaceStore = create((set, get) => ({
   teams: [],
   activeId: readActiveIdFromStorage(),
   loaded: false,
+
+  // Guest mode (Direction B / spec 02): /demo runs the same app a paying
+  // user sees. Guests hydrate from a demo seed and edit with full fidelity;
+  // persistence is gated by usePersist, which reads this flag. Default false
+  // so the existing member boot path is completely unaffected.
+  isGuest: false,
+
+  // Hydrate the core stores from DEMO_SEEDS[sampleId] and flip into guest
+  // mode. Seeds are code-split (dynamic import) so non-guest users never
+  // pull seed data into the main bundle. Each slice is applied defensively
+  // — a partial/absent seed degrades gracefully rather than throwing, and
+  // nothing here touches Supabase, so member save flow is untouched.
+  async enterGuestMode(sampleId) {
+    const { DEMO_SEEDS, DEFAULT_SAMPLE_ID } = await import('../data/demoSeeds');
+    const id = sampleId || DEFAULT_SAMPLE_ID;
+    const seed = DEMO_SEEDS[id];
+
+    if (seed?.table) useTableStore.setState(seed.table);
+    if (seed?.catalog) useCatalogPageStore.setState(seed.catalog);
+    if (seed?.profile) useProfileStore.setState(seed.profile);
+    if (seed?.imageFolders) useImageStore.setState({ folders: seed.imageFolders });
+
+    set({ isGuest: true, activeId: `demo-${id}` });
+  },
 
   // Fetch the user's teams from Supabase, along with each team's brand logo
   // (pulled from their profile cloud row) so the brand switcher can show a
