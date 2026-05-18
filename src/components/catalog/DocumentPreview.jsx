@@ -12,6 +12,7 @@ import PageColorBar from './PageColorBar';
 import PresentationMode from './PresentationMode';
 import SpacingOverlay from './SpacingOverlay';
 import CanvasElement from './CanvasElement';
+import BgCropOverlay from './BgCropOverlay';
 import { HorizontalRuler, VerticalRuler } from './Rulers';
 import usePagination from './usePagination';
 import useCardPagination from './useCardPagination';
@@ -98,6 +99,7 @@ export default function DocumentPreview({
   onContextMenu,
   onBgDoubleClick,
   onBgPointerDown,
+  onBgCrop,
   onClearBackground,
   imageLookup,
   skuColumnIndex,
@@ -516,6 +518,11 @@ export default function DocumentPreview({
             const bgScale = (isEditing ? editingPage : entry.page)?.bgScale ?? 1;
             const bgFocusX = isEditing ? bgPosX : (entry.page?.bgPositionX ?? 50);
             const bgFocusY = isEditing ? bgPosY : (entry.page?.bgPositionY ?? 50);
+            // Phase-2 crop overlay is strictly an edit-time layer. Never in
+            // bare/print mode (bareMode never sets bgEditMode anyway) so the
+            // print-safe render path stays exactly as Phase 1.
+            const bgCropping = isEditing && bgEditMode && !bareMode
+              && entry.type === 'special' && !!entry.page?.backgroundImage;
 
             return (
               <div
@@ -530,7 +537,9 @@ export default function DocumentPreview({
                   // padding — the page wrapper goes full-bleed so backgrounds cover
                   // edge to edge. Data pages (product tables) use page margin.
                   padding: entry.type === 'special' ? 0 : `${pageMargin}px`,
-                  overflow: 'hidden',
+                  // Lift the clip only while cropping so the dimmed full-image
+                  // ghost can extend past the page edges (Slides-style).
+                  overflow: bgCropping ? 'visible' : 'hidden',
                   backgroundColor: (entry.type === 'special' && entry.page?.customBg)
                     || documentStyles?.catalogBgColor
                     || '#ffffff',
@@ -547,7 +556,7 @@ export default function DocumentPreview({
                     positioned <img> with width:100%/height:100%+object-fit:cover,
                     even though the screen renders full-bleed. Fixed-pixel sizing
                     matches the page wrapper exactly and prints reliably. */}
-                {entry.type === 'special' && entry.page.backgroundImage && (
+                {entry.type === 'special' && entry.page.backgroundImage && !bgCropping && (
                   <img
                     src={entry.page.backgroundImage}
                     alt=""
@@ -574,6 +583,24 @@ export default function DocumentPreview({
                       outline: isEditing && bgEditMode ? '2px dashed #6366f1' : 'none',
                       outlineOffset: -2,
                     }}
+                  />
+                )}
+
+                {/* Phase-2 Slides-style crop overlay (edit-only). */}
+                {bgCropping && (
+                  <BgCropOverlay
+                    src={entry.page.backgroundImage}
+                    pageWidthPx={widthPx}
+                    pageHeightPx={heightPx}
+                    naturalW={entry.page.bgNaturalWidth}
+                    naturalH={entry.page.bgNaturalHeight}
+                    bgFit={bgFit}
+                    bgScale={bgScale}
+                    posX={bgFocusX}
+                    posY={bgFocusY}
+                    opacity={bgOpacity}
+                    zoom={zoom}
+                    onChange={onBgCrop}
                   />
                 )}
 

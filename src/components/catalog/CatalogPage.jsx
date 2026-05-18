@@ -546,6 +546,15 @@ export default function CatalogPage() {
           onContextMenu={editor.handleContextMenu}
           onBgDoubleClick={undefined}
           onBgPointerDown={editor.handleBgPointerDown}
+          onBgCrop={(c) => {
+            if (c.bgScale !== undefined) editor.setBgScale(c.bgScale);
+            if (c.bgPositionX !== undefined || c.bgPositionY !== undefined) {
+              editor.setBgPosition(
+                c.bgPositionX ?? editor.page?.bgPositionX ?? 50,
+                c.bgPositionY ?? editor.page?.bgPositionY ?? 50,
+              );
+            }
+          }}
           onClearBackground={editor.clearBackground}
           showGrid={showGrid}
           imageLookup={imageLookup}
