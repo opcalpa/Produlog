@@ -16,6 +16,7 @@ import { useT } from '../../i18n/useI18n';
 import useProfileStore from '../../store/useProfileStore';
 import CatalogSidebar from './CatalogSidebar';
 import EditorAppBar from './EditorAppBar';
+import EditorInspector from './EditorInspector';
 import DocumentPreview from './DocumentPreview';
 import ClickToEditNudge from './ClickToEditNudge';
 import PreviewToolbar from './PreviewToolbar';
@@ -661,6 +662,7 @@ export default function CatalogPage() {
           />
         )}
       </div>
+      <EditorInspector />
       </div>
       )}
     </div>
