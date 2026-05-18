@@ -495,6 +495,10 @@ export default function CatalogPage() {
           canRedo={canRedo}
           selectedElement={editor.primarySelected}
           selectedCount={editor.selectedIds.length}
+          onEditSource={() => sidebarRef.current?.focusStyleSection(
+            editor.page?.type === 'back' ? 'page-back' : 'page-front'
+          )}
+          onEditText={() => editor.startTextEdit(editor.primarySelected?.id)}
           onAddText={editor.handleAddText}
           onAddShape={editor.handleAddShape}
           onAddImage={editor.handleAddImage}
@@ -544,6 +548,9 @@ export default function CatalogPage() {
           onMoveStart={editor.handleMoveStart}
           onMoveEnd={editor.handleMoveEnd}
           onContextMenu={editor.handleContextMenu}
+          editingElementId={editor.editingElementId}
+          onStartTextEdit={editor.startTextEdit}
+          onStopTextEdit={editor.stopTextEdit}
           onBgDoubleClick={undefined}
           onBgPointerDown={editor.handleBgPointerDown}
           onBgCrop={(c) => {

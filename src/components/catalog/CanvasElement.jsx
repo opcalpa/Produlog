@@ -1,5 +1,6 @@
-import { useRef, useState, useCallback } from 'react';
+import { useRef, useEffect, useCallback } from 'react';
 import useDragResize from '../../hooks/useDragResize';
+import { useT } from '../../i18n/useI18n';
 
 const HANDLE_SIZE = 8;
 const HANDLES = ['nw', 'n', 'ne', 'e', 'se', 's', 'sw', 'w'];
@@ -29,9 +30,25 @@ function handlePosition(dir) {
   return style;
 }
 
-export default function CanvasElement({ element, selected, onSelect, onUpdate, onMoveStart, onMoveEnd, zoom = 1 }) {
-  const [editing, setEditing] = useState(false);
+export default function CanvasElement({ element, selected, onSelect, onUpdate, onMoveStart, onMoveEnd, zoom = 1, editing = false, onStartEdit, onStopEdit }) {
+  const t = useT();
   const contentRef = useRef(null);
+
+  // Editing state is lifted to the page editor so the toolbar's "Edit text"
+  // button and double-click both drive the same thing. Focus + caret-to-end
+  // when this element enters edit mode.
+  useEffect(() => {
+    if (editing && contentRef.current) {
+      const el = contentRef.current;
+      el.focus();
+      const sel = window.getSelection();
+      const range = document.createRange();
+      range.selectNodeContents(el);
+      range.collapse(false);
+      sel?.removeAllRanges();
+      sel?.addRange(range);
+    }
+  }, [editing]);
 
   const rect = { x: element.x, y: element.y, width: element.width, height: element.height };
 
@@ -84,11 +101,8 @@ export default function CanvasElement({ element, selected, onSelect, onUpdate, o
   function handleDoubleClick(e) {
     e.stopPropagation();
     if (element.type === 'text') {
-      setEditing(true);
       onSelect(element.id);
-      setTimeout(() => {
-        contentRef.current?.focus();
-      }, 0);
+      onStartEdit?.(element.id);
     }
   }
 
@@ -96,7 +110,7 @@ export default function CanvasElement({ element, selected, onSelect, onUpdate, o
     if (editing) {
       const text = contentRef.current?.innerText ?? '';
       onUpdate(element.id, { content: text });
-      setEditing(false);
+      onStopEdit?.();
     }
   }
 
@@ -185,6 +199,24 @@ export default function CanvasElement({ element, selected, onSelect, onUpdate, o
             }}
           />
         ))}
+
+      {/* Discoverable hint — teaches the double-click-to-edit gesture so the
+          "Edit text" toolbar button isn't the only way in. Editor-only;
+          CanvasElement never renders in the exported/print path. */}
+      {selected && !editing && element.type === 'text' && (
+        <div
+          style={{
+            position: 'absolute', bottom: '100%', left: '50%',
+            transform: 'translate(-50%, -6px)',
+            background: '#4f46e5', color: '#fff',
+            fontSize: 10, lineHeight: 1, whiteSpace: 'nowrap',
+            padding: '4px 8px', borderRadius: 9999,
+            pointerEvents: 'none', zIndex: 21, fontWeight: 500,
+          }}
+        >
+          {t('dblClickToEditText') || 'Double-click to edit text'}
+        </div>
+      )}
     </div>
   );
 }

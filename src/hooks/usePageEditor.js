@@ -69,6 +69,7 @@ function clamp(v, min, max) {
 
 export default function usePageEditor(pageId, pageWidthPx, pageHeightPx) {
   const [selectedIds, setSelectedIds] = useState([]);
+  const [editingElementId, setEditingElementId] = useState(null);
   const [contextMenu, setContextMenu] = useState(null);
   const [bgEditMode, setBgEditMode] = useState(false);
   const [guides, setGuides] = useState([]);
@@ -78,10 +79,18 @@ export default function usePageEditor(pageId, pageWidthPx, pageHeightPx) {
 
   useEffect(() => {
     setSelectedIds([]);
+    setEditingElementId(null);
     setContextMenu(null);
     setBgEditMode(false);
     setGuides([]);
   }, [pageId]);
+
+  const startTextEdit = useCallback((id) => {
+    if (!id) return;
+    setSelectedIds([id]);
+    setEditingElementId(id);
+  }, []);
+  const stopTextEdit = useCallback(() => setEditingElementId(null), []);
 
   const page = useCatalogPageStore((s) => pageId ? s.specialPages[pageId] : null);
   const addElement = useCatalogPageStore((s) => s.addElement);
@@ -514,6 +523,7 @@ export default function usePageEditor(pageId, pageWidthPx, pageHeightPx) {
   return {
     page, selectedIds, selectedElements, primarySelected, guides,
     contextMenu, setContextMenu, bgEditMode, setBgEditMode,
+    editingElementId, startTextEdit, stopTextEdit,
     handleSelectElement, handleMoveStart, handleMoveEnd, handleUpdateElement,
     handleAddText, handleAddTextAt, handleAddShape, handleAddImage, handleAddImageAt,
     handleDelete, handleToolbarUpdate, handleContextMenu,

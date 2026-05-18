@@ -3,6 +3,27 @@ import { FONT_LIST, FONT_WEIGHTS } from '../../hooks/useGoogleFonts';
 import { resizeImage } from './EditorToolbar';
 import FontPicker from './FontPicker';
 
+// Auto-seeded front/back page elements carry a _source linking them to a
+// profile / Brand Kit field (set when the user ticks the box in the Content
+// panel). Friendly labels so the editor can surface "this text is linked to X"
+// instead of leaving users to wonder why the title behaves specially.
+const SOURCE_LABELS = {
+  brandName: 'Brand name',
+  companyName: 'Company name',
+  companyAddress: 'Address',
+  websiteUrl: 'Website',
+  instagram: 'Instagram',
+  facebook: 'Facebook',
+  twitter: 'X (Twitter)',
+  linkedin: 'LinkedIn',
+  youtube: 'YouTube',
+  tiktok: 'TikTok',
+  pinterest: 'Pinterest',
+  brandLogo: 'Logo',
+  _cta_headline: 'CTA headline',
+  _cta_body: 'CTA text',
+};
+
 export default function PreviewToolbar({
   zoom,
   onZoomIn,
@@ -23,6 +44,8 @@ export default function PreviewToolbar({
   onDoneEditing,
   selectedElement,
   selectedCount,
+  onEditSource,
+  onEditText,
   onAddText,
   onAddShape,
   onAddImage,
@@ -209,6 +232,42 @@ export default function PreviewToolbar({
               <line x1="15" y1="3" x2="15" y2="21" />
             </svg>
           </button>
+
+          {/* Linked-source chip — auto-seeded front/back elements are linked to
+              a Brand Kit / profile field. Surface that link (and a path back to
+              the source) so editing the title doesn't feel like a dead end.
+              Editing the text inline still works and just becomes a per-element
+              override; the source toggle keeps controlling show/hide + initial
+              content. */}
+          {selectedElement?._source && (
+            <>
+              <button
+                onClick={onEditSource}
+                className="flex items-center gap-1.5 h-7 pl-2 pr-2.5 rounded-full border border-indigo-200 bg-indigo-50 text-indigo-700 hover:bg-indigo-100 text-[11px] font-medium"
+                title="This text is linked to your Brand Kit. Click to edit the source."
+              >
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" /><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" /></svg>
+                {SOURCE_LABELS[selectedElement._source] || 'Linked'}
+                <span className="text-indigo-400">↗</span>
+              </button>
+              <div className="w-px h-5 bg-gray-200 mx-1" />
+            </>
+          )}
+
+          {/* Edit text — the explicit way to change WHAT the text says, in the
+              same toolbar as the styling (HOW). Double-click still works and is
+              hinted on the selected element; this button makes it discoverable
+              so the two reinforce each other instead of being a hidden gesture. */}
+          {selectedElement?.type === 'text' && (
+            <button
+              onClick={onEditText}
+              className="flex items-center gap-1.5 h-7 px-2.5 rounded border border-gray-300 text-gray-700 hover:bg-gray-50 text-[11px] font-medium"
+              title="Edit the text content (or double-click the text)"
+            >
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 7V5a1 1 0 0 1 1-1h14a1 1 0 0 1 1 1v2" /><path d="M9 20h6" /><path d="M12 4v16" /></svg>
+              Edit text
+            </button>
+          )}
 
           {(selectedElement || selectedCount > 0) && (
             <button onClick={onDelete} className="w-7 h-7 flex items-center justify-center rounded border border-red-300 text-red-500 hover:bg-red-50" title={`Delete${selectedCount > 1 ? ` (${selectedCount})` : ''}`}>

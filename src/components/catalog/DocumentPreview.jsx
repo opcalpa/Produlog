@@ -100,6 +100,9 @@ export default function DocumentPreview({
   onBgDoubleClick,
   onBgPointerDown,
   onBgCrop,
+  editingElementId,
+  onStartTextEdit,
+  onStopTextEdit,
   onClearBackground,
   imageLookup,
   skuColumnIndex,
@@ -827,6 +830,9 @@ export default function DocumentPreview({
                         onMoveStart={onMoveStart}
                         onMoveEnd={onMoveEnd}
                         zoom={zoom}
+                        editing={el.id === editingElementId}
+                        onStartEdit={onStartTextEdit}
+                        onStopEdit={onStopTextEdit}
                       />
                     ))}
 
