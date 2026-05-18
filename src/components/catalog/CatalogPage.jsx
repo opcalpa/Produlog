@@ -115,6 +115,15 @@ export default function CatalogPage() {
   const [pageInfo, setPageInfo] = useState({ current: 1, total: 0 });
   const [groupBy, setGroupBy] = useState({ enabled: false, columnIndex: null, secondaryColumnIndex: null, showPrimaryImage: true, showSecondaryImage: true });
   const [editingPageId, setEditingPageId] = useState(null);
+  // When the user clicks a specific element on a special page in preview, we
+  // enter edit mode AND pre-select that element so the toolbar immediately
+  // shows its controls — instead of dropping them into edit mode unselected
+  // (which felt like the click was "stolen" by page-level settings).
+  const [pendingSelectId, setPendingSelectId] = useState(null);
+  const handleEditPage = useCallback((pageId, elId) => {
+    setEditingPageId(pageId);
+    setPendingSelectId(elId || null);
+  }, []);
   const [replaceImageTarget, setReplaceImageTarget] = useState(null);
   const [showExport, setShowExport] = useState(false);
   const [previewMode, setPreviewMode] = useState('desktop');
@@ -179,6 +188,11 @@ export default function CatalogPage() {
 
   // Click on styled text in preview → focus the matching style section in sidebar
   const handlePreviewClick = useCallback((e) => {
+    // A click directly on a special-page element should enter edit mode and
+    // select that element (handled by the page's own onClick) — not get
+    // hijacked by the page wrapper's data-style-target="margin" and bounce
+    // the user to Page Margin settings.
+    if (e.target.closest('[data-el-id]')) return;
     const target = e.target.closest('[data-style-target]');
     if (!target) return;
 
@@ -210,6 +224,17 @@ export default function CatalogPage() {
 
   // Inline page editor hook
   const editor = usePageEditor(editingPageId, pageWidthPx, pageHeightPx);
+
+  // Apply a pending element selection once the editor has mounted the target
+  // page (usePageEditor clears selection on pageId change, so this must run
+  // after that reset — an effect keyed on the loaded page does exactly that).
+  useEffect(() => {
+    if (!pendingSelectId) return;
+    if (!editor.page || editor.page.id !== editingPageId) return;
+    const exists = editor.page.elements?.some((el) => el.id === pendingSelectId);
+    if (exists) editor.handleSelectElement(pendingSelectId);
+    setPendingSelectId(null);
+  }, [pendingSelectId, editingPageId, editor.page, editor.handleSelectElement]);
 
   // Close context menu on Escape
   useEffect(() => {
@@ -538,7 +563,7 @@ export default function CatalogPage() {
           onPageInfo={setPageInfo}
           tocCategories={tocCategories}
           documentStyles={documentStyles}
-          onEditPage={setEditingPageId}
+          onEditPage={handleEditPage}
           editingPageId={editingPageId}
           selectedElementIds={editor.selectedIds}
           guides={editor.guides}

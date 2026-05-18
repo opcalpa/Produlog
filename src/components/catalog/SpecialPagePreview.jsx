@@ -25,6 +25,7 @@ export default function SpecialPagePreview({ page, tocCategories, documentStyles
       {page.elements.filter((el) => !el.hidden).map((el) => (
         <div
           key={el.id}
+          data-el-id={el.id}
           style={{
             position: 'absolute',
             left: el.x,

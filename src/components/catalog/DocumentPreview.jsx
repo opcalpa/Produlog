@@ -857,7 +857,13 @@ export default function DocumentPreview({
                       position: 'relative', zIndex: 1, width: '100%', height: '100%',
                       cursor: entry.type === 'special' && onEditPage ? 'pointer' : undefined,
                     }}
-                    onClick={entry.type === 'special' && onEditPage ? () => onEditPage(entry.page.id) : undefined}
+                    onClick={entry.type === 'special' && onEditPage ? (e) => {
+                      // Identify the specific element clicked so edit mode opens
+                      // with it pre-selected (intuitive direct manipulation),
+                      // instead of dropping into the page unselected.
+                      const elId = e.target.closest('[data-el-id]')?.dataset?.elId;
+                      onEditPage(entry.page.id, elId || undefined);
+                    } : undefined}
                     title={entry.type === 'special' && onEditPage ? 'Click to edit' : undefined}
                     {...(entry.type === 'special' && entry.page?.type ? {
                       'data-style-target': `page-${entry.page.type}`,
