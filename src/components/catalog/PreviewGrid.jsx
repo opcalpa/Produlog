@@ -1,5 +1,7 @@
 import { forwardRef, useState } from 'react';
 import CategoryHeader from './CategoryHeader';
+import useCatalogPageStore from '../../store/useCatalogPageStore';
+import { applyStyle, overrideStyle, cellElementId, nameElementId, cardElementId, ROLE } from '../../lib/catalogOverrides';
 import { nameStyle, priceStyle, descStyle } from './roleTypography';
 import { formatCellValue } from '../../utils/formatCell';
 import { pickTextColor, luminance } from '../../utils/contrast';
@@ -105,6 +107,8 @@ const PreviewGrid = forwardRef(function PreviewGrid(
     </svg>
   );
 
+  const overrides = useCatalogPageStore((s) => s.overrides);
+
   return (
     <div ref={ref} style={gridStyle}>
       {rows.map((row) => {
@@ -130,14 +134,17 @@ const PreviewGrid = forwardRef(function PreviewGrid(
         const pName = nameColIndex !== null ? (row.cells[nameColIndex] ?? '') : '';
         const isFeatured = row._featured;
 
+        const gCardEid = cardElementId(row.id);
         return (
           <div
             key={row.id}
-            style={{
+            data-element-id={gCardEid}
+            data-role={ROLE.card}
+            style={applyStyle({
               display: 'flex',
               flexDirection: 'column',
               ...(isFeatured ? { gridColumn: 'span 2', gridRow: 'span 2' } : {}),
-            }}
+            }, overrideStyle(overrides, gCardEid))}
           >
             <HeroImage
               src={heroSrc}
@@ -159,14 +166,16 @@ const PreviewGrid = forwardRef(function PreviewGrid(
                   {nameColIndex !== null && (
                     <div
                       data-style-target="header" data-style-label="Product name"
-                      style={{
+                      data-element-id={nameElementId(row.id)}
+                      data-role={ROLE.name}
+                      style={applyStyle({
                         ...nameStyle(ds),
                         lineHeight: 1.3,
                         overflow: 'hidden',
                         display: '-webkit-box',
                         WebkitLineClamp: 2,
                         WebkitBoxOrient: 'vertical',
-                      }}
+                      }, overrideStyle(overrides, nameElementId(row.id)))}
                     >
                       {row.cells[nameColIndex] ?? ''}
                     </div>
@@ -174,10 +183,12 @@ const PreviewGrid = forwardRef(function PreviewGrid(
                   {priceColIndex !== null && (
                     <div
                       data-style-target="body" data-style-label="Price"
-                      style={{
+                      data-element-id={cellElementId(row.id, headers[priceColIndex]?.id || 'price')}
+                      data-role={ROLE.price}
+                      style={applyStyle({
                         ...priceStyle(ds),
                         opacity: 0.75,
-                      }}
+                      }, overrideStyle(overrides, cellElementId(row.id, headers[priceColIndex]?.id || 'price')))}
                     >
                       {formatCellValue(row.cells[priceColIndex] ?? '', headers[priceColIndex])}
                     </div>
@@ -193,12 +204,15 @@ const PreviewGrid = forwardRef(function PreviewGrid(
                   const isName = ci === nameColIndex || NAME_PATTERNS.test(header.name);
                   const isDesc = ci === descColIndex;
                   const hiddenTitle = (ds.hiddenColumnTitles || []).includes(ci);
+                  const gCellEid = cellElementId(row.id, header.id);
                   return (
                     <div
                       key={ci}
                       data-style-target={isName ? 'header' : isDesc ? 'body' : 'body'}
                       data-style-label={isName ? 'Product name' : isDesc ? 'Description' : 'Price'}
-                      style={isDesc ? {
+                      data-element-id={gCellEid}
+                      data-role={isName ? ROLE.name : isDesc ? ROLE.desc : ROLE.meta}
+                      style={applyStyle(isDesc ? {
                         ...descStyle(ds),
                         lineHeight: 1.55,
                         overflow: 'hidden',
@@ -220,7 +234,7 @@ const PreviewGrid = forwardRef(function PreviewGrid(
                         overflow: 'hidden',
                         textOverflow: 'ellipsis',
                         opacity: 0.75,
-                      }}
+                      }, overrideStyle(overrides, gCellEid))}
                     >
                       {!isDesc && !hiddenTitle && !isName && !ds.hideColumnHeaders && (
                         <span style={{ fontSize: '0.85em', textTransform: 'uppercase', letterSpacing: '0.05em', marginRight: 4, opacity: 0.6 }}>

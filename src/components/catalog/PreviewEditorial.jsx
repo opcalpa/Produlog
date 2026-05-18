@@ -1,4 +1,6 @@
 import { useState } from 'react';
+import useCatalogPageStore from '../../store/useCatalogPageStore';
+import { applyStyle, overrideStyle, nameElementId, cellElementId, ROLE } from '../../lib/catalogOverrides';
 import { nameStyle, priceStyle, descStyle } from './roleTypography';
 import { formatCellValue } from '../../utils/formatCell';
 import { pickTextColor, luminance } from '../../utils/contrast';
@@ -82,6 +84,7 @@ export default function PreviewEditorial({
   skuColumnIndex,
 }) {
   const ds = documentStyles || {};
+  const overrides = useCatalogPageStore((s) => s.overrides);
 
   // Find first group header (if any) and first data row
   let groupHeader = null;
@@ -240,7 +243,9 @@ export default function PreviewEditorial({
           {productName && (
             <div
               data-style-target="header" data-style-label="Product name"
-              style={{
+              data-element-id={nameElementId(row.id)}
+              data-role={ROLE.name}
+              style={applyStyle({
                 ...nameStyle(ds),
                 fontSize: `${ds.nameFontSize || Math.round(headerFontSize * 2)}px`,
                 lineHeight: 1.15,
@@ -252,7 +257,7 @@ export default function PreviewEditorial({
                 display: '-webkit-box',
                 WebkitLineClamp: 2,
                 WebkitBoxOrient: 'vertical',
-              }}
+              }, overrideStyle(overrides, nameElementId(row.id)))}
             >
               {productName}
             </div>
@@ -260,12 +265,14 @@ export default function PreviewEditorial({
           {price && (
             <div
               data-style-target="body" data-style-label="Price"
-              style={{
+              data-element-id={cellElementId(row.id, priceHeader?.id || 'price')}
+              data-role={ROLE.price}
+              style={applyStyle({
                 ...priceStyle(ds),
                 fontSize: `${ds.priceFontSize || Math.round(headerFontSize * 1.4)}px`,
                 whiteSpace: 'nowrap',
                 flexShrink: 0,
-              }}
+              }, overrideStyle(overrides, cellElementId(row.id, priceHeader?.id || 'price')))}
             >
               {price}
             </div>
@@ -276,7 +283,9 @@ export default function PreviewEditorial({
         {description && (
           <div
             data-style-target="body" data-style-label="Description"
-            style={{
+            data-element-id={cellElementId(row.id, 'desc')}
+            data-role={ROLE.desc}
+            style={applyStyle({
               ...descStyle(ds),
               lineHeight: 1.5,
               overflow: 'hidden',
@@ -284,7 +293,7 @@ export default function PreviewEditorial({
               display: '-webkit-box',
               WebkitLineClamp: 3,
               WebkitBoxOrient: 'vertical',
-            }}
+            }, overrideStyle(overrides, cellElementId(row.id, 'desc')))}
           >
             {description}
           </div>

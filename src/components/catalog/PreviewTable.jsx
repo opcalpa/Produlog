@@ -1,6 +1,8 @@
 import { forwardRef, useState } from 'react';
 import { formatCellValue } from '../../utils/formatCell';
 import { pickTextColor, luminance } from '../../utils/contrast';
+import useCatalogPageStore from '../../store/useCatalogPageStore';
+import { applyStyle, overrideStyle, cellElementId, ROLE } from '../../lib/catalogOverrides';
 
 const NAME_PATTERNS = /^(name|namn|product|produkt|title|titel|item)$/i;
 
@@ -91,6 +93,7 @@ const PreviewTable = forwardRef(function PreviewTable(
 ) {
   const visibleHeaders = selectedColumns.map((i) => headers[i]).filter(Boolean);
   const ds = documentStyles || {};
+  const overrides = useCatalogPageStore((s) => s.overrides);
   const hasImages = !!imageLookup?.hasProductImages;
   const imgPos = Math.min(ds.imageColumnPosition ?? 0, visibleHeaders.length);
 
@@ -282,13 +285,16 @@ const PreviewTable = forwardRef(function PreviewTable(
                 if (!header) return null;
                 const value = row.cells[col.realIndex] ?? '';
                 const isImageCol = header.type === 'image' || header.type === 'image-library';
+                const cellEid = cellElementId(row.id, header.id);
                 return (
                   <td
                     key={header.id}
                     className={`${cellBorderClass} px-3 py-1 ${isImageCol ? 'text-center' : ''}`}
-                    style={tdStyle}
+                    style={applyStyle(tdStyle, overrideStyle(overrides, cellEid))}
                     data-style-target="body"
                     data-style-label="Body text"
+                    data-element-id={cellEid}
+                    data-role={col.realIndex === nameColRealIndex ? ROLE.name : ROLE.meta}
                   >
                     {isImageCol ? (
                       <FallbackThumbnail

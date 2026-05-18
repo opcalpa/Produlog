@@ -1,5 +1,7 @@
 import { forwardRef, useState } from 'react';
 import CategoryHeader from './CategoryHeader';
+import useCatalogPageStore from '../../store/useCatalogPageStore';
+import { applyStyle, overrideStyle, cellElementId, nameElementId, cardElementId, ROLE } from '../../lib/catalogOverrides';
 import { nameStyle, priceStyle, descStyle } from './roleTypography';
 import { formatCellValue } from '../../utils/formatCell';
 import { pickTextColor, luminance } from '../../utils/contrast';
@@ -137,6 +139,7 @@ const PreviewCards = forwardRef(function PreviewCards(
   };
 
   const imageTextGap = ds.imageTextGap ?? 10;
+  const overrides = useCatalogPageStore((s) => s.overrides);
 
   return (
     <div ref={ref} style={gridStyle}>
@@ -164,13 +167,16 @@ const PreviewCards = forwardRef(function PreviewCards(
         const productName = nameColIndex !== null ? (row.cells[nameColIndex] ?? '') : '';
         const isFeatured = row._featured;
 
+        const cardEid = cardElementId(row.id);
         return (
           <div
             key={row.id}
-            style={{
+            data-element-id={cardEid}
+            data-role={ROLE.card}
+            style={applyStyle({
               ...cardStyle,
               ...(isFeatured ? { gridColumn: 'span 2', gridRow: 'span 2' } : {}),
-            }}
+            }, overrideStyle(overrides, cardEid))}
           >
             <HeroImage
               src={heroSrc}
@@ -199,14 +205,16 @@ const PreviewCards = forwardRef(function PreviewCards(
                 nameColIndex !== null && (
                   <div
                     data-style-target="header" data-style-label="Product name"
-                    style={{
+                    data-element-id={nameElementId(row.id)}
+                    data-role={ROLE.name}
+                    style={applyStyle({
                       ...nameStyle(ds),
                       lineHeight: 1.3,
                       overflow: 'hidden',
                       display: '-webkit-box',
                       WebkitLineClamp: 2,
                       WebkitBoxOrient: 'vertical',
-                    }}
+                    }, overrideStyle(overrides, nameElementId(row.id)))}
                   >
                     {row.cells[nameColIndex] ?? ''}
                   </div>
@@ -219,12 +227,15 @@ const PreviewCards = forwardRef(function PreviewCards(
                   const value = row.cells[ci] ?? '';
                   const isDesc = ci === descColIndex;
                   const isName = ci === nameColIndex;
+                  const cellEid = cellElementId(row.id, header.id);
                   return (
                     <div
                       key={header.id}
                       data-style-target={isName ? 'header' : isDesc ? 'body' : 'body'}
                       data-style-label={isName ? 'Product name' : isDesc ? 'Description' : 'Body text'}
-                      style={isDesc ? {
+                      data-element-id={cellEid}
+                      data-role={isName ? ROLE.name : isDesc ? ROLE.desc : ROLE.meta}
+                      style={applyStyle(isDesc ? {
                         ...descStyle(ds),
                         lineHeight: 1.5,
                         overflow: 'hidden',
@@ -245,7 +256,7 @@ const PreviewCards = forwardRef(function PreviewCards(
                         whiteSpace: 'nowrap',
                         overflow: 'hidden',
                         textOverflow: 'ellipsis',
-                      }}
+                      }, overrideStyle(overrides, cellEid))}
                     >
                       {!isDesc && !ds.hideColumnHeaders && !(ds.hiddenColumnTitles || []).includes(ci) && (
                         <>
