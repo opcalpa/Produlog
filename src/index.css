@@ -242,3 +242,41 @@ table[data-style-target]::before,
 [data-bare="1"] .produlog-empty-page-hint {
   display: none !important;
 }
+
+/* ===== Phase 4 — interactive Design mode: data-page selection =====
+   Scoped under .pl-design-canvas, which is added to the editor preview
+   container only (never bare/PDF, never presentation). Hover + the role
+   tag are static here; the selected outline and the has-override badge
+   are emitted as dynamic attribute-selector rules by CatalogSelectionStyles
+   so they survive any renderer re-render without touching Preview*.jsx. */
+.pl-design-canvas [data-element-id] {
+  position: relative;
+  cursor: pointer;
+  outline: 2px solid transparent;
+  outline-offset: 3px;
+  transition: outline-color 0.1s, outline-offset 0.1s;
+}
+.pl-design-canvas [data-element-id]:hover {
+  outline-color: rgba(212, 237, 31, 0.4);
+}
+.pl-design-canvas [data-element-id]::after {
+  content: attr(data-role);
+  position: absolute;
+  top: -20px;
+  left: 0;
+  font-family: var(--mono);
+  font-size: 9px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  padding: 2px 6px;
+  background: var(--accent);
+  color: var(--bg);
+  pointer-events: none;
+  white-space: nowrap;
+  opacity: 0;
+  transition: opacity 0.12s;
+  z-index: 6;
+}
+.pl-design-canvas [data-element-id]:hover::after {
+  opacity: 1;
+}

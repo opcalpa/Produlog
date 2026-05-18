@@ -478,7 +478,7 @@ export default function DocumentPreview({
       ref={containerRef}
       className={bareMode
         ? "flex-1 bg-white flex flex-col items-stretch min-h-0"
-        : "flex-1 preview-canvas p-8 overflow-auto flex flex-col items-center min-h-0"}
+        : "flex-1 preview-canvas p-8 overflow-auto flex flex-col items-center min-h-0" + (presentationMode ? "" : " pl-design-canvas")}
       onClick={onTextStyleClick}
     >
       {!isCards && !isGrid && !isEditorial && measuring && (

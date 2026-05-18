@@ -17,6 +17,8 @@ import useProfileStore from '../../store/useProfileStore';
 import CatalogSidebar from './CatalogSidebar';
 import EditorAppBar from './EditorAppBar';
 import EditorInspector from './EditorInspector';
+import CatalogSelectionStyles from './CatalogSelectionStyles';
+import useCatalogSelectionStore from '../../hooks/useCatalogSelection';
 import DocumentPreview from './DocumentPreview';
 import ClickToEditNudge from './ClickToEditNudge';
 import PreviewToolbar from './PreviewToolbar';
@@ -208,8 +210,26 @@ export default function CatalogPage() {
     // hijacked by the page wrapper's data-style-target="margin" and bounce
     // the user to Page Margin settings.
     if (e.target.closest('[data-el-id]')) return;
+
+    // Data-page element → live Inspector selection (Phase 4). A parallel
+    // slice to the special-page machine; resolved off the DOM so the
+    // Preview*.jsx renderers stay dumb. Takes priority over the coarse
+    // data-style-target → sidebar path.
+    const elNode = e.target.closest('[data-element-id]');
+    if (elNode) {
+      const id = elNode.dataset.elementId;
+      const sel = useCatalogSelectionStore.getState();
+      if (e.metaKey || e.ctrlKey) sel.toggle(id);
+      else sel.select(id);
+      return;
+    }
+
     const target = e.target.closest('[data-style-target]');
-    if (!target) return;
+    if (!target) {
+      // Background click on the canvas clears the live selection.
+      useCatalogSelectionStore.getState().clear();
+      return;
+    }
 
     if (editingPageId) {
       // Check if click is inside the page currently being edited.
@@ -223,6 +243,9 @@ export default function CatalogPage() {
       setEditingPageId(null);
     }
 
+    // Focus moved to a coarse sidebar style section — drop any live
+    // element selection so a stale selected outline doesn't linger.
+    useCatalogSelectionStore.getState().clear();
     const styleTarget = target.dataset.styleTarget;
     if (sidebarRef.current?.focusStyleSection) {
       sidebarRef.current.focusStyleSection(styleTarget);
@@ -260,6 +283,17 @@ export default function CatalogPage() {
     document.addEventListener('keydown', handleKey);
     return () => document.removeEventListener('keydown', handleKey);
   }, [editor.contextMenu, editor.setContextMenu]);
+
+  // Esc clears the live data-page element selection (Phase 4).
+  useEffect(() => {
+    function onKey(e) {
+      if (e.key !== 'Escape') return;
+      const sel = useCatalogSelectionStore.getState();
+      if (sel.selectedIds.length) sel.clear();
+    }
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, []);
 
   const categoryColumns = useMemo(
     () =>
@@ -661,6 +695,7 @@ export default function CatalogPage() {
         />
       </div>
       <EditorInspector />
+      <CatalogSelectionStyles />
       </div>
       )}
     </div>
