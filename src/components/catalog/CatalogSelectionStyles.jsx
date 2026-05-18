@@ -14,12 +14,12 @@ function esc(id) {
 }
 
 export default function CatalogSelectionStyles() {
-  const selectedIds = useCatalogSelectionStore((s) => s.selectedIds);
+  const selected = useCatalogSelectionStore((s) => s.selected);
   const overrides = useCatalogPageStore((s) => s.overrides);
 
   const css = useMemo(() => {
     const out = [];
-    for (const id of selectedIds) {
+    for (const { id } of selected) {
       const sel = `.pl-design-canvas [data-element-id="${esc(id)}"]`;
       out.push(`${sel}{outline-color:var(--accent)!important;outline-offset:3px;}`);
       out.push(`${sel}::after{opacity:1;}`);
@@ -35,7 +35,7 @@ export default function CatalogSelectionStyles() {
       );
     }
     return out.join('\n');
-  }, [selectedIds, overrides]);
+  }, [selected, overrides]);
 
   if (!css) return null;
   return <style>{css}</style>;

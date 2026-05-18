@@ -218,9 +218,10 @@ export default function CatalogPage() {
     const elNode = e.target.closest('[data-element-id]');
     if (elNode) {
       const id = elNode.dataset.elementId;
+      const role = elNode.dataset.role;
       const sel = useCatalogSelectionStore.getState();
-      if (e.metaKey || e.ctrlKey) sel.toggle(id);
-      else sel.select(id);
+      if (e.metaKey || e.ctrlKey) sel.toggle(id, role);
+      else sel.select(id, role);
       return;
     }
 
@@ -289,7 +290,7 @@ export default function CatalogPage() {
     function onKey(e) {
       if (e.key !== 'Escape') return;
       const sel = useCatalogSelectionStore.getState();
-      if (sel.selectedIds.length) sel.clear();
+      if (sel.selected.length) sel.clear();
     }
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);

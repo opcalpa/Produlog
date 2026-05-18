@@ -4,28 +4,32 @@
 // persisted. Renderers stay dumb; selection is resolved off the DOM
 // (`e.target.closest('[data-element-id]')`) and reflected back purely via
 // CSS attribute selectors so it survives any renderer re-render.
+//
+// Each entry is { id, role } — role (productName/productPrice/…) is the
+// renderer's data-role, captured at click time so the Inspector never has
+// to re-query the DOM.
 
 import { create } from 'zustand';
 
 const useCatalogSelectionStore = create((set) => ({
-  selectedIds: [],
+  selected: [], // Array<{ id, role }>
 
   // Single select — replaces the whole selection.
-  select: (id) => set({ selectedIds: id ? [id] : [] }),
+  select: (id, role) => set({ selected: id ? [{ id, role }] : [] }),
 
-  // Cmd/Ctrl+click — additive toggle.
-  toggle: (id) =>
+  // Cmd/Ctrl+click — additive toggle (matched by id).
+  toggle: (id, role) =>
     set((s) => {
       if (!id) return s;
-      const has = s.selectedIds.includes(id);
+      const has = s.selected.some((e) => e.id === id);
       return {
-        selectedIds: has
-          ? s.selectedIds.filter((x) => x !== id)
-          : [...s.selectedIds, id],
+        selected: has
+          ? s.selected.filter((e) => e.id !== id)
+          : [...s.selected, { id, role }],
       };
     }),
 
-  clear: () => set((s) => (s.selectedIds.length ? { selectedIds: [] } : s)),
+  clear: () => set((s) => (s.selected.length ? { selected: [] } : s)),
 }));
 
 export default useCatalogSelectionStore;
