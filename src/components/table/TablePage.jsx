@@ -10,6 +10,7 @@ import { inferColumnTypes } from '../../utils/inferColumnTypes';
 import { mirrorCsvImagesToLibrary } from '../../utils/mirrorCsvImages';
 import ColumnReviewStep from '../onboarding/ColumnReviewStep';
 import { useT } from '../../i18n/useI18n';
+import useIsMobile from '../../hooks/useIsMobile';
 
 let mergeNextId = Date.now();
 function mergeGenId() { return `merge_${mergeNextId++}`; }
@@ -415,7 +416,10 @@ export default function TablePage() {
   const view = searchParams.get('view') || 'all';
   const showProducts = view === 'all' || view === 'products';
   const showCategories = view === 'all' || view === 'categories';
-  const showInspector = showProducts && viewMode === 'table';
+  const isMobile = useIsMobile();
+  // Phone is for browsing (per mobile design philosophy) — the 280px inspector
+  // rail would crush the grid below ~640px, so suppress it there.
+  const showInspector = showProducts && viewMode === 'table' && !isMobile;
 
   // Drop stale selection/active cell when the surface changes.
   useEffect(() => {
