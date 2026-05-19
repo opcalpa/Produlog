@@ -276,79 +276,107 @@ export default function Navigation() {
     ? currentView === 'products' ? t('navProductTable') : t('navCategoryTable')
     : t('navTables');
 
+  // Route-adaptive breadcrumb label (the segment after "Workspace /")
+  const sectionLabel = isImages ? t('navImages') : isProfile ? t('navProfile') : t('navTables');
+  // Persistent Design / Data / Review mode toggle — identical to the catalog
+  // EditorAppBar so the top chrome never "switches paradigm" between routes.
+  // On non-catalog routes Data is the active mode (this IS the data surface).
+  const MODES = [
+    { id: 'design', label: 'Design', onClick: () => navigate(p('/catalog')) },
+    { id: 'data', label: 'Data', onClick: () => navigate(p('/')) },
+    { id: 'review', label: 'Review', onClick: () => navigate(p('/catalog')) },
+  ];
+  const activeMode = isTable ? 'data' : null;
+  const iconBtn = { display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 30, height: 30, color: 'var(--fg-3)', background: 'transparent', border: 0, cursor: 'pointer' };
+
   return (
-    <nav className="px-6 py-3 flex items-center gap-2 sticky top-0 z-[60]" style={{ background: 'var(--bg-2)', borderBottom: '1px solid var(--rule)' }}>
-      {isDemo ? (
-        <div className="mr-5" style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-          <span style={{ width: 24, height: 24, background: 'var(--accent)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--bg)', fontFamily: 'var(--mono)', fontSize: 12, fontWeight: 700 }}>P</span>
+    <nav className="pl-root" style={{ height: 48, background: 'var(--bg-2)', borderBottom: '1px solid var(--rule)', display: 'flex', alignItems: 'stretch', flexShrink: 0, color: 'var(--fg)', position: 'sticky', top: 0, zIndex: 60 }}>
+      {/* Workspace */}
+      <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '0 14px', borderRight: '1px solid var(--rule)' }}>
+        <span style={{ width: 24, height: 24, background: 'var(--accent)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--bg)', fontFamily: 'var(--mono)', fontSize: 12, fontWeight: 700 }}>P</span>
+        {isDemo ? (
           <div className="pl-mono" style={{ fontSize: 11 }}>
             <div className="pl-caps" style={{ fontSize: 9, color: 'var(--fg-3)' }}>workspace</div>
             <div style={{ color: 'var(--fg)' }}>Demo</div>
           </div>
-        </div>
-      ) : (
-        <div className="mr-4"><BrandSwitcher /></div>
-      )}
+        ) : (
+          <BrandSwitcher />
+        )}
+      </div>
 
-      {/* Table dropdown */}
-      <div className="relative" ref={dropdownRef}>
-        <button
-          onClick={() => setOpen(!open)}
-          className={`${linkClass(isTable)} inline-flex items-center gap-1`}
-          style={linkStyle(isTable)}
-        >
-          {viewLabel}
-          <svg width="12" height="12" viewBox="0 0 16 16" fill="currentColor" className={`transition-transform ${open ? 'rotate-180' : ''}`}>
-            <path d="M4.427 6.427a.75.75 0 0 1 1.06-.073L8 8.572l2.513-2.218a.75.75 0 1 1 .994 1.125l-3 2.647a.75.75 0 0 1-.994 0l-3-2.647a.75.75 0 0 1-.086-1.052z" />
-          </svg>
-        </button>
-        {open && (
-          <div className="pl-grid-menu absolute left-0 top-full mt-1 border rounded-md py-1 min-w-[180px] z-50">
-            {[
-              { view: 'all', label: t('navAllTables') },
-              { view: 'products', label: t('navProductTable') },
-              { view: 'categories', label: t('navCategoryTable') },
-            ].map(({ view, label }) => {
-              const sel = isTable && currentView === view;
-              return (
-                <button
-                  key={view}
-                  onClick={() => handleNav(view)}
-                  className="w-full text-left px-4 py-2 text-sm flex items-center justify-between"
-                  style={{ color: sel ? 'var(--accent)' : 'var(--fg-2)', background: 'transparent', border: 0, cursor: 'pointer' }}
-                >
-                  {label}
-                  {sel && <span style={{ color: 'var(--accent)' }}>✓</span>}
-                </button>
-              );
-            })}
+      {/* Breadcrumb — section + (on Tables) the All/Products/Categories switcher */}
+      <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '0 16px', flex: 1, minWidth: 0 }}>
+        <span className="pl-mono" style={{ fontSize: 11, color: 'var(--fg-3)', whiteSpace: 'nowrap' }}>{sectionLabel} /</span>
+        {isTable && (
+          <div className="relative" ref={dropdownRef}>
+            <button
+              onClick={() => setOpen(!open)}
+              className="inline-flex items-center gap-1"
+              style={{ fontSize: 14, fontWeight: 500, color: 'var(--fg)', background: 'transparent', border: 0, cursor: 'pointer' }}
+            >
+              {currentView === 'all' ? t('navAllTables') : viewLabel}
+              <svg width="11" height="11" viewBox="0 0 16 16" fill="currentColor" className={`transition-transform ${open ? 'rotate-180' : ''}`}>
+                <path d="M4.427 6.427a.75.75 0 0 1 1.06-.073L8 8.572l2.513-2.218a.75.75 0 1 1 .994 1.125l-3 2.647a.75.75 0 0 1-.994 0l-3-2.647a.75.75 0 0 1-.086-1.052z" />
+              </svg>
+            </button>
+            {open && (
+              <div className="pl-grid-menu absolute left-0 top-full mt-1 border rounded-md py-1 min-w-[180px] z-50">
+                {[
+                  { view: 'all', label: t('navAllTables') },
+                  { view: 'products', label: t('navProductTable') },
+                  { view: 'categories', label: t('navCategoryTable') },
+                ].map(({ view, label }) => {
+                  const sel = isTable && currentView === view;
+                  return (
+                    <button
+                      key={view}
+                      onClick={() => handleNav(view)}
+                      className="w-full text-left px-4 py-2 text-sm flex items-center justify-between"
+                      style={{ color: sel ? 'var(--accent)' : 'var(--fg-2)', background: 'transparent', border: 0, cursor: 'pointer' }}
+                    >
+                      {label}
+                      {sel && <span style={{ color: 'var(--accent)' }}>✓</span>}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
           </div>
         )}
       </div>
 
-      <button onClick={() => navigate(p('/catalog'))} className={linkClass(isCatalog)} style={linkStyle(isCatalog)}>{t('navCatalog')}</button>
-      <button onClick={() => navigate(p('/images'))} className={linkClass(isImages)} style={linkStyle(isImages)}>{t('navImages')}</button>
+      {/* Mode toggle — persistent across Catalog/Data/Review */}
+      <div style={{ display: 'flex', alignItems: 'stretch', borderLeft: '1px solid var(--rule)', borderRight: '1px solid var(--rule)' }}>
+        {MODES.map((m) => {
+          const active = activeMode === m.id;
+          return (
+            <button
+              key={m.id}
+              onClick={m.onClick}
+              style={{ padding: '0 14px', display: 'flex', alignItems: 'center', gap: 8, color: active ? 'var(--accent)' : 'var(--fg-2)', background: active ? 'rgba(212,237,31,0.07)' : 'transparent', borderBottom: '2px solid ' + (active ? 'var(--accent)' : 'transparent'), border: 'none', borderBottomWidth: 2, fontSize: 12, fontWeight: 500, cursor: 'pointer' }}
+            >
+              {m.label}
+            </button>
+          );
+        })}
+      </div>
 
-      <div className="ml-auto flex items-center gap-2">
+      {/* Right cluster — identical to EditorAppBar */}
+      <div style={{ display: 'flex', alignItems: 'center', gap: 4, padding: '0 12px' }}>
+        <button onClick={() => navigate(p('/'))} style={{ ...iconBtn, color: isTable ? 'var(--accent)' : 'var(--fg-3)' }} title={t('navTables')}>
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 10h18M3 14h18M3 18h18M3 6h18" /></svg>
+        </button>
+        <button onClick={() => navigate(p('/images'))} style={{ ...iconBtn, color: isImages ? 'var(--accent)' : 'var(--fg-3)' }} title={t('navImages')}>
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" /><circle cx="8.5" cy="8.5" r="1.5" /><polyline points="21 15 16 10 5 21" /></svg>
+        </button>
+        <button onClick={() => navigate(p('/profile'))} style={{ ...iconBtn, color: isProfile ? 'var(--accent)' : 'var(--fg-3)' }} title={t('navProfile')}>
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" /><circle cx="12" cy="7" r="4" /></svg>
+        </button>
+        <span style={{ width: 1, height: 22, background: 'var(--rule)', margin: '0 4px' }} />
         <ThemeToggle />
         <LangToggle />
-        <button onClick={() => navigate(p('/profile'))} className={linkClass(isProfile)} style={linkStyle(isProfile)} title={t('navProfile')}>
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
-            <circle cx="12" cy="7" r="4" />
-          </svg>
-        </button>
-        <button
-          onClick={handleSignOut}
-          className="text-xs px-2 py-1 transition-colors"
-          style={{ color: 'var(--fg-3)', background: 'transparent', border: 0, cursor: 'pointer' }}
-          title="Sign out"
-        >
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
-            <polyline points="16 17 21 12 16 7" />
-            <line x1="21" y1="12" x2="9" y2="12" />
-          </svg>
+        <button onClick={handleSignOut} style={iconBtn} title="Sign out">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" /><polyline points="16 17 21 12 16 7" /><line x1="21" y1="12" x2="9" y2="12" /></svg>
         </button>
       </div>
     </nav>
