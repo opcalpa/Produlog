@@ -88,7 +88,7 @@ function pageTypeOf(entry, specialPages) {
   return specialPages[entry.id]?.type || 'free';
 }
 
-export default function PageRail({ currentPageIndex, onScrollToPage, onEditPage, pageWidthPx, pageHeightPx, tocCategories, embedded, bottomRail }) {
+export default function PageRail({ currentPageIndex, onScrollToPage, onEditPage, pageWidthPx, pageHeightPx, tocCategories, embedded, bottomRail, sideRail }) {
   const t = useT();
   const { pageOrder, specialPages, documentStyles } = useCatalogPageStore(useShallow((s) => ({
     pageOrder: s.pageOrder,
@@ -156,7 +156,7 @@ export default function PageRail({ currentPageIndex, onScrollToPage, onEditPage,
   // Direction B: always-on horizontal strip docked at the canvas bottom.
   // Reuses every store/drag/scroll/rename handler; only the wrapper layout
   // differs. embedded/default variants are left intact (de-risk).
-  const thumbW = bottomRail ? 58 : THUMB_WIDTH;
+  const thumbW = bottomRail ? 58 : sideRail ? 60 : THUMB_WIDTH;
 
   function renderThumb(entry, idx) {
     const type = pageTypeOf(entry, specialPages);
@@ -183,7 +183,7 @@ export default function PageRail({ currentPageIndex, onScrollToPage, onEditPage,
           if (isFree) setRenamingId(entry.id);
           else if (!isData) onEditPage?.(entry.id);
         }}
-        style={bottomRail ? { width: thumbW, flexShrink: 0 } : undefined}
+        style={(bottomRail || sideRail) ? { width: thumbW, flexShrink: 0 } : undefined}
         className={`group relative rounded-lg border transition-all cursor-pointer select-none ${
           isActive
             ? 'border-gray-900 ring-2 ring-gray-900/20 bg-white'
@@ -302,6 +302,32 @@ export default function PageRail({ currentPageIndex, onScrollToPage, onEditPage,
           <polyline points="9 18 15 12 9 6" />
         </svg>
       </button>
+    );
+  }
+
+  if (sideRail) {
+    return (
+      <div
+        className="pl-root"
+        style={{ flexShrink: 0, width: 92, background: 'var(--bg-2)', borderLeft: '1px solid var(--rule)', display: 'flex', flexDirection: 'column', color: 'var(--fg)', height: '100%' }}
+      >
+        <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--fg-3)', padding: '10px 8px 8px', borderBottom: '1px solid var(--rule)', letterSpacing: '0.12em', textAlign: 'center' }}>
+          {t('pages') || 'Pages'}
+        </div>
+        <div style={{ flex: 1, overflowY: 'auto', overflowX: 'hidden', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8, padding: '10px 0' }}>
+          {visibleEntries.map((entry, idx) => renderThumb(entry, idx))}
+          <button
+            onClick={() => addFreePage()}
+            title={t('addFreePage') || '+ Add free page'}
+            className="pl-iconbtn"
+            style={{ flexShrink: 0, width: thumbW, height: 84, border: '1px dashed var(--rule-2)', color: 'var(--fg-3)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+          >
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <line x1="12" y1="5" x2="12" y2="19" /><line x1="5" y1="12" x2="19" y2="12" />
+            </svg>
+          </button>
+        </div>
+      </div>
     );
   }
 

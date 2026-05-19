@@ -139,6 +139,14 @@ export default function CatalogPage() {
   const [replaceImageTarget, setReplaceImageTarget] = useState(null);
   const [inspectorImageTarget, setInspectorImageTarget] = useState(null);
   const [showExport, setShowExport] = useState(false);
+  // Right gutter: the Inspector is selection-aware. When nothing is
+  // selected it adds little value, so it auto-collapses and the gutter
+  // hosts a slim vertical page filmstrip instead (deliberate handoff
+  // deviation — see memory). 'auto' follows selection; 'open'/'closed'
+  // are manual overrides that reset to 'auto' on the next selection change.
+  const selCount = useCatalogSelectionStore((s) => s.selected.length);
+  const [drawer, setDrawer] = useState('auto');
+  const drawerSelSig = useRef('');
   const [previewMode, setPreviewMode] = useState('desktop');
 
   // Direction B editor chrome: app-bar Mode toggle. 'design' = the editor;
@@ -280,6 +288,14 @@ export default function CatalogPage() {
 
   // Inline page editor hook
   const editor = usePageEditor(editingPageId, pageWidthPx, pageHeightPx);
+
+  // Reset the right-gutter drawer to selection-following whenever the
+  // selection itself changes (a manual open/closed override only lasts
+  // until the next selection change).
+  useEffect(() => {
+    const sig = selCount + '|' + (editor.primarySelected?.id || '');
+    if (sig !== drawerSelSig.current) { drawerSelSig.current = sig; setDrawer('auto'); }
+  }, [selCount, editor.primarySelected?.id]);
 
   // Apply a pending element selection once the editor has mounted the target
   // page (usePageEditor clears selection on pageId change, so this must run
@@ -756,31 +772,57 @@ export default function CatalogPage() {
             onClose={() => setShowExport(false)}
           />
         )}
-        <PageRail
-          bottomRail
-          currentPageIndex={pageInfo.current ? pageInfo.current - 1 : 0}
-          pageWidthPx={pageWidthPx}
-          pageHeightPx={pageHeightPx}
-          tocCategories={tocCategories}
-          onScrollToPage={(idx) => {
-            const container = previewContainerRef.current;
-            if (!container) return;
-            const pages = container.querySelectorAll('[data-page]');
-            const target = pages[idx];
-            if (target) target.scrollIntoView({ behavior: 'smooth', block: 'center' });
-          }}
-          onEditPage={setEditingPageId}
-        />
       </div>
-      {editor.primarySelected?.type === 'shape' ? (
-        <ShapeInspector
-          element={editor.primarySelected}
-          onUpdate={editor.handleToolbarUpdate}
-          onSnapshot={snapshot}
-          onDelete={editor.handleDelete}
-        />
+      {(drawer === 'open' ? true : drawer === 'closed' ? false : (selCount > 0 || !!editor.primarySelected)) ? (
+        <div style={{ display: 'flex', flexShrink: 0, height: '100%' }}>
+          <button
+            onClick={() => setDrawer('closed')}
+            title="Collapse inspector"
+            className="pl-root"
+            style={{ width: 22, flexShrink: 0, background: 'var(--bg-2)', borderTop: 0, borderRight: 0, borderBottom: 0, borderLeft: '1px solid var(--rule)', color: 'var(--fg-3)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+          >
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="9 18 15 12 9 6" /></svg>
+          </button>
+          {editor.primarySelected?.type === 'shape' ? (
+            <ShapeInspector
+              element={editor.primarySelected}
+              onUpdate={editor.handleToolbarUpdate}
+              onSnapshot={snapshot}
+              onDelete={editor.handleDelete}
+            />
+          ) : (
+            <EditorInspector onSnapshot={snapshot} onReplaceImage={setInspectorImageTarget} />
+          )}
+        </div>
       ) : (
-        <EditorInspector onSnapshot={snapshot} onReplaceImage={setInspectorImageTarget} />
+        <div className="pl-root" style={{ display: 'flex', flexDirection: 'column', flexShrink: 0, height: '100%' }}>
+          <button
+            onClick={() => setDrawer('open')}
+            title="Open inspector"
+            className="pl-mono pl-caps"
+            style={{ width: 92, flexShrink: 0, padding: '8px 4px', fontSize: 8, letterSpacing: '0.1em', background: 'var(--bg-2)', borderLeft: '1px solid var(--rule)', borderBottom: '1px solid var(--rule)', color: 'var(--fg-3)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 4 }}
+          >
+            <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="15 18 9 12 15 6" /></svg>
+            Inspector
+          </button>
+          <div style={{ flex: 1, minHeight: 0, display: 'flex' }}>
+            <PageRail
+              sideRail
+              currentPageIndex={pageInfo.current ? pageInfo.current - 1 : 0}
+              pageWidthPx={pageWidthPx}
+              pageHeightPx={pageHeightPx}
+              tocCategories={tocCategories}
+              onScrollToPage={(idx) => {
+                const container = previewContainerRef.current;
+                if (!container) return;
+                const pages = container.querySelectorAll('[data-page]');
+                const target = pages[idx];
+                if (target) target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+              }}
+              onEditPage={setEditingPageId}
+            />
+          </div>
+        </div>
       )}
       <CatalogSelectionStyles />
       </div>
