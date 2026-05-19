@@ -119,7 +119,14 @@ export default function DocumentPreview({
   const profileStore = useProfileStore;
   const widthPx = size.width * MM_TO_PX;
   const heightPx = size.height * MM_TO_PX;
-  const pageMargin = documentStyles?.pageMargin ?? 24;
+  // Clamp the page margin so it can never crush the printable area below a
+  // safe minimum. Without this, an aggressive margin makes content width/height
+  // ≤ 0, which both the pagination hooks and the rendered page box derive from
+  // — the result is content overspilling the page instead of flowing onto new
+  // pages. One clamped value here keeps pagination and render in agreement.
+  const rawMargin = documentStyles?.pageMargin ?? 24;
+  const maxMargin = Math.floor(Math.min(widthPx, heightPx) * 0.4);
+  const pageMargin = Math.max(0, Math.min(rawMargin, maxMargin));
   const contentW = widthPx - pageMargin * 2;
   const contentH = heightPx - pageMargin * 2;
 
