@@ -3,6 +3,7 @@ import { formatCellValue } from '../../utils/formatCell';
 import { pickTextColor, luminance } from '../../utils/contrast';
 import useCatalogPageStore from '../../store/useCatalogPageStore';
 import { applyStyle, overrideStyle, cellElementId, ROLE } from '../../lib/catalogOverrides';
+import { nameStyle } from './roleTypography';
 
 const NAME_PATTERNS = /^(name|namn|product|produkt|title|titel|item)$/i;
 
@@ -286,11 +287,16 @@ const PreviewTable = forwardRef(function PreviewTable(
                 const value = row.cells[col.realIndex] ?? '';
                 const isImageCol = header.type === 'image' || header.type === 'image-library';
                 const cellEid = cellElementId(row.id, header.id);
+                const isNameCol = col.realIndex === nameColRealIndex;
+                // Per-role global typography must render in Table too (not just
+                // Cards/Grid/Editorial). The name column adopts the product-name
+                // role style; overrides still merge on top via applyStyle.
+                const cellBase = isNameCol ? { ...tdStyle, ...nameStyle(ds) } : tdStyle;
                 return (
                   <td
                     key={header.id}
                     className={`${cellBorderClass} px-3 py-1 ${isImageCol ? 'text-center' : ''}`}
-                    style={applyStyle(tdStyle, overrideStyle(overrides, cellEid))}
+                    style={applyStyle(cellBase, overrideStyle(overrides, cellEid))}
                     data-style-target="body"
                     data-style-label="Body text"
                     data-element-id={cellEid}
