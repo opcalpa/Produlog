@@ -217,8 +217,8 @@ export default function DocumentPreview({
     measuring: false,
   }), [decoratedRows]);
 
-  const { pages, measuring, measureRef } = isEditorial
-    ? { ...editorialPagination, measureRef: undefined }
+  const { pages, oversizedPages, measuring, measureRef } = isEditorial
+    ? { ...editorialPagination, oversizedPages: [], measureRef: undefined }
     : isGrid
       ? gridPagination
       : isCards
@@ -230,7 +230,7 @@ export default function DocumentPreview({
     for (const entry of pageOrder) {
       if (entry.type === 'data') {
         for (let i = 0; i < pages.length; i++) {
-          result.push({ type: 'data', dataIndex: i, rows: pages[i] });
+          result.push({ type: 'data', dataIndex: i, rows: pages[i], oversized: !!oversizedPages?.[i] });
         }
       } else if (entry.type === 'special') {
         const page = specialPages[entry.id];
@@ -240,7 +240,7 @@ export default function DocumentPreview({
       }
     }
     return result;
-  }, [pageOrder, specialPages, pages]);
+  }, [pageOrder, specialPages, pages, oversizedPages]);
 
   // Build category → page number map for TOC (both primary and subcategory)
   const categoryPageMap = useMemo(() => {
@@ -547,9 +547,10 @@ export default function DocumentPreview({
                   // padding — the page wrapper goes full-bleed so backgrounds cover
                   // edge to edge. Data pages (product tables) use page margin.
                   padding: entry.type === 'special' ? 0 : `${pageMargin}px`,
-                  // Lift the clip only while cropping so the dimmed full-image
-                  // ghost can extend past the page edges (Slides-style).
-                  overflow: bgCropping ? 'visible' : 'hidden',
+                  // Lift the clip while cropping (Slides-style ghost) OR when
+                  // this data page holds a single unit too tall to fit — let
+                  // it bleed/continue rather than silently truncate.
+                  overflow: (bgCropping || entry.oversized) ? 'visible' : 'hidden',
                   backgroundColor: (entry.type === 'special' && entry.page?.customBg)
                     || documentStyles?.catalogBgColor
                     || '#ffffff',

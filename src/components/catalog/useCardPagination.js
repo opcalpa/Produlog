@@ -29,6 +29,7 @@ export default function useCardPagination({
   reserveBottom = 0,
 }) {
   const [pages, setPages] = useState(rows.length ? [rows] : [[]]);
+  const [oversizedPages, setOversizedPages] = useState([]);
   const [measuring, setMeasuring] = useState(true);
   const gridRef = useRef(null);
 
@@ -77,7 +78,9 @@ export default function useCardPagination({
       // For a row to fit, its bottom must be within contentHeight from the
       // current page's "top offset".
       const chunks = [];
+      const oversized = [];
       let currentChunk = [];
+      let currentOversized = false;
       let pageTopOffset = items[0].top;
 
       for (let i = 0; i < items.length; ) {
@@ -105,9 +108,18 @@ export default function useCardPagination({
           }
           if (currentChunk.length > 0) {
             chunks.push(currentChunk);
+            oversized.push(currentOversized);
           }
           currentChunk = carried;
+          currentOversized = false;
           pageTopOffset = rowTop;
+        }
+
+        // A single visual row taller than the usable page height can't be
+        // split — flag its page so render lifts the clip instead of
+        // silently truncating it.
+        if (currentChunk.length === 0 && rowBottom - rowTop > contentHeight) {
+          currentOversized = true;
         }
 
         // Add all items of this row to current chunk
@@ -119,8 +131,10 @@ export default function useCardPagination({
 
       if (currentChunk.length > 0) {
         chunks.push(currentChunk);
+        oversized.push(currentOversized);
       }
 
+      setOversizedPages(oversized);
       setPages(chunks.length ? chunks : [[]]);
       setMeasuring(false);
     });
@@ -128,5 +142,5 @@ export default function useCardPagination({
     return () => cancelAnimationFrame(raf);
   }, [measuring, rows, pageHeightPx, pagePadding, reserveTop, reserveBottom]);
 
-  return { pages, measuring, measureRef };
+  return { pages, oversizedPages, measuring, measureRef };
 }

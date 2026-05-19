@@ -11,6 +11,7 @@ export default function usePagination({
   hasImages,
 }) {
   const [pages, setPages] = useState(rows.length ? [rows] : [[]]);
+  const [oversizedPages, setOversizedPages] = useState([]);
   const [measuring, setMeasuring] = useState(true);
   const tableRef = useRef(null);
 
@@ -46,7 +47,9 @@ export default function usePagination({
       }
 
       const chunks = [];
+      const oversized = [];
       let currentChunk = [];
+      let currentOversized = false;
       let usedHeight = headerHeight;
 
       // Minimum row height accounts for product images that may not have loaded yet
@@ -69,19 +72,29 @@ export default function usePagination({
           }
           if (currentChunk.length > 0) {
             chunks.push(currentChunk);
+            oversized.push(currentOversized);
           }
           currentChunk = carried;
+          currentOversized = false;
           usedHeight = headerHeight;
         }
 
         currentChunk.push(rows[i]);
         usedHeight += rowHeight;
+        // A lone unit that already exceeds the usable page height can't be
+        // split — flag its page so the render lifts the clip (full-bleed
+        // continuation) instead of silently truncating it.
+        if (currentChunk.length === 1 && usedHeight > contentHeight) {
+          currentOversized = true;
+        }
       });
 
       if (currentChunk.length > 0) {
         chunks.push(currentChunk);
+        oversized.push(currentOversized);
       }
 
+      setOversizedPages(oversized);
       setPages(chunks.length ? chunks : [[]]);
       setMeasuring(false);
     });
@@ -89,5 +102,5 @@ export default function usePagination({
     return () => cancelAnimationFrame(raf);
   }, [measuring, rows, pageHeightPx, pagePadding, productImageSize, hasImages]);
 
-  return { pages, measuring, measureRef };
+  return { pages, oversizedPages, measuring, measureRef };
 }

@@ -22,6 +22,7 @@ export default function useGridPagination({
   reserveBottom = 0,
 }) {
   const [pages, setPages] = useState(rows.length ? [rows] : [[]]);
+  const [oversizedPages, setOversizedPages] = useState([]);
   const [measuring, setMeasuring] = useState(true);
   const gridRef = useRef(null);
 
@@ -65,7 +66,9 @@ export default function useGridPagination({
       }));
 
       const chunks = [];
+      const oversized = [];
       let currentChunk = [];
+      let currentOversized = false;
       let pageTopOffset = items[0].top;
 
       for (let i = 0; i < items.length; ) {
@@ -91,9 +94,15 @@ export default function useGridPagination({
           }
           if (currentChunk.length > 0) {
             chunks.push(currentChunk);
+            oversized.push(currentOversized);
           }
           currentChunk = carried;
+          currentOversized = false;
           pageTopOffset = rowTop;
+        }
+
+        if (currentChunk.length === 0 && rowBottom - rowTop > contentHeight) {
+          currentOversized = true;
         }
 
         for (let k = i; k < j; k += 1) {
@@ -104,8 +113,10 @@ export default function useGridPagination({
 
       if (currentChunk.length > 0) {
         chunks.push(currentChunk);
+        oversized.push(currentOversized);
       }
 
+      setOversizedPages(oversized);
       setPages(chunks.length ? chunks : [[]]);
       setMeasuring(false);
     });
@@ -113,5 +124,5 @@ export default function useGridPagination({
     return () => cancelAnimationFrame(raf);
   }, [measuring, rows, pageHeightPx, pagePadding, reserveTop, reserveBottom]);
 
-  return { pages, measuring, measureRef };
+  return { pages, oversizedPages, measuring, measureRef };
 }
