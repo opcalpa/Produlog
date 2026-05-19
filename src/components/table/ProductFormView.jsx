@@ -171,7 +171,7 @@ export default function ProductFormView({ searchQuery }) {
 
   if (total === 0) {
     return (
-      <div className="max-w-lg mx-auto py-12 text-center">
+      <div className="pl-panel-dark max-w-lg mx-auto py-12 text-center">
         <div className="text-gray-400 mb-4">
           <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" className="mx-auto">
             <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
@@ -182,7 +182,8 @@ export default function ProductFormView({ searchQuery }) {
         {!searchQuery && (
           <button
             onClick={handleNew}
-            className="px-4 py-2 bg-gray-800 text-white rounded-lg hover:bg-gray-700 text-sm font-medium transition-colors"
+            className="pl-mono pl-caps px-4 py-2 text-xs font-medium transition-colors"
+            style={{ background: 'var(--accent)', color: 'var(--bg)', border: 0 }}
           >
             {t('newProduct')}
           </button>
@@ -192,7 +193,7 @@ export default function ProductFormView({ searchQuery }) {
   }
 
   return (
-    <div className="max-w-lg mx-auto py-6">
+    <div className="pl-panel-dark max-w-lg mx-auto py-6">
       {/* Navigation header */}
       <div className="flex justify-between items-center mb-6">
         <h2 className="text-lg font-semibold text-gray-800">
@@ -251,7 +252,8 @@ export default function ProductFormView({ searchQuery }) {
       <div className="flex items-center justify-between mt-6">
         <button
           onClick={handleNew}
-          className="px-4 py-2 bg-gray-800 text-white rounded-lg hover:bg-gray-700 text-sm font-medium transition-colors flex items-center gap-1.5"
+          className="pl-mono pl-caps px-4 py-2 text-xs font-medium transition-colors flex items-center gap-1.5"
+          style={{ background: 'var(--accent)', color: 'var(--bg)', border: 0 }}
         >
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
             <line x1="12" y1="5" x2="12" y2="19" />
