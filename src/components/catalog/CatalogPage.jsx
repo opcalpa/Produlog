@@ -36,10 +36,10 @@ import ExportDialog from './ExportDialog';
 
 const MM_TO_PX = 3.78;
 
-export default function CatalogPage() {
+export default function CatalogPage({ forceBare = false } = {}) {
   const t = useT();
   const navigate = useNavigate();
-  const bare = typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('bare') === '1';
+  const bare = forceBare || (typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('bare') === '1');
   const { headers, rows, categoryImages, categoryDescriptions } = useTableStore();
   const documentStyles = useCatalogPageStore((s) => s.documentStyles);
   const setDocumentStyle = useCatalogPageStore((s) => s.setDocumentStyle);

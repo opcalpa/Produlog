@@ -1,79 +1,189 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useT } from '../../i18n/useI18n';
+import { supabase } from '../../lib/supabase';
+import { publishCatalog, updateShareSettings, revokeShare } from '../../lib/shareCatalog';
 
-function generateShareId() {
-  const chars = 'abcdefghijklmnopqrstuvwxyz0123456789';
-  let id = '';
-  for (let i = 0; i < 12; i++) {
-    id += chars[Math.floor(Math.random() * chars.length)];
-  }
-  return id;
-}
+const emptySettings = {
+  title: '',
+  password: '',
+  expiryDays: 0,
+  recipientName: '',
+  showPoweredBy: true,
+  ogTitle: '',
+};
 
 export default function SharePanel() {
   const t = useT();
-  const [shareUrl, setShareUrl] = useState(null);
+  const [authed, setAuthed] = useState(null); // null = checking
+  const [settings, setSettings] = useState(emptySettings);
+  const [showSettings, setShowSettings] = useState(false);
+  const [published, setPublished] = useState(null); // { id, url, viewCount }
+  const [busy, setBusy] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [error, setError] = useState('');
 
-  const handleGenerate = () => {
-    const id = generateShareId();
-    setShareUrl(`https://produlog.app/share/${id}`);
-    setCopied(false);
-  };
+  useEffect(() => {
+    supabase.auth.getUser().then(({ data }) => setAuthed(!!data?.user));
+  }, []);
 
-  const handleCopy = async () => {
-    if (!shareUrl) return;
+  function set(key, val) {
+    setSettings((s) => ({ ...s, [key]: val }));
+  }
+
+  function toSettingsArg() {
+    const days = Number(settings.expiryDays) || 0;
+    return {
+      title: settings.title || 'Catalog',
+      password: settings.password || null,
+      expiresAt: days > 0 ? new Date(Date.now() + days * 86400000).toISOString() : null,
+      recipientName: settings.recipientName || null,
+      showPoweredBy: settings.showPoweredBy !== false,
+      ogTitle: settings.ogTitle || null,
+    };
+  }
+
+  async function handlePublish() {
+    setBusy(true);
+    setError('');
     try {
-      await navigator.clipboard.writeText(shareUrl);
+      const { id, url } = await publishCatalog(toSettingsArg());
+      setPublished({ id, url, viewCount: 0 });
+    } catch (e) {
+      setError(e?.message || 'Publish failed');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handleUpdate() {
+    if (!published) return;
+    setBusy(true);
+    setError('');
+    try {
+      const a = toSettingsArg();
+      await updateShareSettings(published.id, {
+        title: a.title,
+        password: settings.password || null,
+        clearPassword: !settings.password,
+        expiresAt: a.expiresAt,
+        recipientName: a.recipientName,
+        showPoweredBy: a.showPoweredBy,
+        ogTitle: a.ogTitle,
+      }, true);
+    } catch (e) {
+      setError(e?.message || 'Update failed');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handleRevoke() {
+    if (!published) return;
+    setBusy(true);
+    try {
+      await revokeShare(published.id);
+      setPublished(null);
+      setSettings(emptySettings);
+    } catch (e) {
+      setError(e?.message || 'Revoke failed');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handleCopy() {
+    if (!published) return;
+    try {
+      await navigator.clipboard.writeText(published.url);
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     } catch {
-      // Fallback for older browsers
-      const input = document.createElement('input');
-      input.value = shareUrl;
-      document.body.appendChild(input);
-      input.select();
-      document.execCommand('copy');
-      document.body.removeChild(input);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
+      /* clipboard unavailable */
     }
-  };
+  }
+
+  const headerRow = (
+    <div className="flex items-center gap-2 text-sm text-gray-600">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <circle cx="18" cy="5" r="3" /><circle cx="6" cy="12" r="3" /><circle cx="18" cy="19" r="3" />
+        <line x1="8.59" y1="13.51" x2="15.42" y2="17.49" /><line x1="15.41" y1="6.51" x2="8.59" y2="10.49" />
+      </svg>
+      {t('shareCatalog')}
+    </div>
+  );
+
+  if (authed === null) {
+    return <div className="space-y-3">{headerRow}<div className="h-6 animate-pulse bg-gray-100 rounded" /></div>;
+  }
+
+  if (!authed) {
+    return (
+      <div className="space-y-3">
+        {headerRow}
+        <p className="text-[11px] text-gray-500">{t('shareLoginNeeded')}</p>
+      </div>
+    );
+  }
+
+  const settingsForm = (
+    <div className="space-y-2 border border-gray-100 rounded-lg p-2.5 bg-gray-50/60">
+      <label className="block text-[11px] text-gray-600">
+        {t('sharePassword')}
+        <input type="text" value={settings.password} onChange={(e) => set('password', e.target.value)}
+          className="mt-1 w-full text-xs border border-gray-200 rounded px-2 py-1.5 outline-none focus:border-gray-300" />
+      </label>
+      <label className="block text-[11px] text-gray-600">
+        {t('shareExpiry')}
+        <input type="number" min={0} value={settings.expiryDays} onChange={(e) => set('expiryDays', e.target.value)}
+          className="mt-1 w-full text-xs border border-gray-200 rounded px-2 py-1.5 outline-none focus:border-gray-300" />
+      </label>
+      <label className="block text-[11px] text-gray-600">
+        {t('shareRecipient')}
+        <input type="text" value={settings.recipientName} onChange={(e) => set('recipientName', e.target.value)}
+          className="mt-1 w-full text-xs border border-gray-200 rounded px-2 py-1.5 outline-none focus:border-gray-300" />
+      </label>
+      <label className="block text-[11px] text-gray-600">
+        {t('shareOgTitle')}
+        <input type="text" value={settings.ogTitle} onChange={(e) => set('ogTitle', e.target.value)}
+          className="mt-1 w-full text-xs border border-gray-200 rounded px-2 py-1.5 outline-none focus:border-gray-300" />
+      </label>
+      <label className="flex items-center gap-2 text-[11px] text-gray-600 pt-1">
+        <input type="checkbox" checked={settings.showPoweredBy} onChange={(e) => set('showPoweredBy', e.target.checked)}
+          className="rounded w-3.5 h-3.5" />
+        {t('sharePoweredBy')}
+      </label>
+    </div>
+  );
 
   return (
     <div className="space-y-3">
-      <div className="flex items-center gap-2 text-sm text-gray-600">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-          <circle cx="18" cy="5" r="3" />
-          <circle cx="6" cy="12" r="3" />
-          <circle cx="18" cy="19" r="3" />
-          <line x1="8.59" y1="13.51" x2="15.42" y2="17.49" />
-          <line x1="15.41" y1="6.51" x2="8.59" y2="10.49" />
-        </svg>
-        {t('shareCatalog')}
-      </div>
+      {headerRow}
 
-      {!shareUrl ? (
-        <button
-          onClick={handleGenerate}
-          className="pl-btn pl-btn-acid pl-btn-caps w-full"
-          style={{ fontSize: 11, padding: '12px 16px', justifyContent: 'center' }}
-        >
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
-            <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
-          </svg>
-          {t('generateLink')}
-        </button>
+      {!published ? (
+        <>
+          <button
+            onClick={() => setShowSettings((v) => !v)}
+            className="text-[11px] text-gray-500 hover:text-gray-700"
+          >
+            {showSettings ? '▾ ' : '▸ '}{t('shareSettings')}
+          </button>
+          {showSettings && settingsForm}
+          <button
+            onClick={handlePublish}
+            disabled={busy}
+            className="pl-btn pl-btn-acid pl-btn-caps w-full disabled:opacity-50"
+            style={{ fontSize: 11, padding: '12px 16px', justifyContent: 'center' }}
+          >
+            {busy ? t('sharePublishing') : t('sharePublish')}
+          </button>
+        </>
       ) : (
         <div className="space-y-2">
           <div className="flex gap-1.5">
             <input
-              type="text"
-              readOnly
-              value={shareUrl}
-              className="flex-1 text-xs bg-gray-50 border border-gray-200 rounded-lg px-3 py-2.5 text-gray-700 select-all focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-300"
+              type="text" readOnly value={published.url}
               onClick={(e) => e.target.select()}
+              className="flex-1 text-xs bg-gray-50 border border-gray-200 rounded-lg px-3 py-2.5 text-gray-700 select-all focus:outline-none"
             />
             <button
               onClick={handleCopy}
@@ -82,37 +192,28 @@ export default function SharePanel() {
                 ? { fontSize: 11, padding: '10px 12px', background: 'rgba(74,222,128,0.12)', color: 'var(--good)', border: '1px solid var(--good)' }
                 : { fontSize: 11, padding: '10px 12px', background: 'var(--accent)', color: 'var(--bg)', fontWeight: 600 }}
             >
-              {copied ? (
-                <>
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                    <polyline points="20 6 9 17 4 12" />
-                  </svg>
-                  {t('copied')}
-                </>
-              ) : (
-                <>
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                    <rect x="9" y="9" width="13" height="13" rx="2" ry="2" />
-                    <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
-                  </svg>
-                  {t('copyLink')}
-                </>
-              )}
+              {copied ? t('copied') : t('copyLink')}
             </button>
           </div>
-
-          <p className="text-[10px] text-gray-400 text-center">
-            {t('shareDescription')}
-          </p>
-
-          <button
-            onClick={handleGenerate}
-            className="w-full text-[11px] text-gray-500 hover:text-gray-700 py-1 transition-colors"
-          >
-            {t('generateLink')}
+          <p className="text-[10px] text-gray-400 text-center">{t('shareViews', published.viewCount ?? 0)}</p>
+          {showSettings && settingsForm}
+          <button onClick={() => setShowSettings((v) => !v)} className="text-[11px] text-gray-500 hover:text-gray-700">
+            {showSettings ? '▾ ' : '▸ '}{t('shareSettings')}
           </button>
+          <div className="flex gap-1.5">
+            <button onClick={handleUpdate} disabled={busy}
+              className="flex-1 text-[11px] border border-gray-200 rounded-lg py-1.5 hover:bg-gray-50 disabled:opacity-50">
+              {t('shareUpdate')}
+            </button>
+            <button onClick={handleRevoke} disabled={busy}
+              className="flex-1 text-[11px] border border-red-200 text-red-600 rounded-lg py-1.5 hover:bg-red-50 disabled:opacity-50">
+              {t('shareRevoke')}
+            </button>
+          </div>
         </div>
       )}
+
+      {error && <p className="text-[11px] text-red-600">{error}</p>}
     </div>
   );
 }

@@ -4,6 +4,7 @@ import { BrowserRouter, Routes, Route } from 'react-router-dom';
 import App from './App';
 import AuthGuard from './components/auth/AuthGuard';
 import DemoPage from './components/demo/DemoPage';
+import ShareViewer from './components/share/ShareViewer';
 import PrivacyPolicy from './components/legal/PrivacyPolicy';
 import TermsOfService from './components/legal/TermsOfService';
 import './index.css';
@@ -18,6 +19,7 @@ ReactDOM.createRoot(document.getElementById('root')).render(
         <Route path="/privacy-policy" element={<PrivacyPolicy />} />
         <Route path="/tos" element={<TermsOfService />} />
         <Route path="/demo/*" element={<DemoPage />} />
+        <Route path="/share/:id" element={<ShareViewer />} />
         <Route path="/*" element={
           <AuthGuard>
             <App />

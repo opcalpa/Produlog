@@ -1,0 +1,161 @@
+// Public, UNAUTHENTICATED catalog viewer for /share/:id.
+// Mounted outside AuthGuard (see main.jsx). Fetches a self-contained
+// snapshot via SECURITY DEFINER RPCs, seeds the catalog stores, and
+// reuses the existing bare CatalogPage render — no duplicated render code.
+
+import { useEffect, useRef, useState } from 'react';
+import { useParams } from 'react-router-dom';
+import CatalogPage from '../catalog/CatalogPage';
+import useTableStore from '../../store/useTableStore';
+import useCatalogPageStore from '../../store/useCatalogPageStore';
+import useProfileStore from '../../store/useProfileStore';
+import useImageStore from '../../store/useImageStore';
+import useUiPrefsStore from '../../store/useUiPrefsStore';
+import { getShareMeta, getSharedCatalog } from '../../lib/shareCatalog';
+
+function setMeta(name, content, attr = 'name') {
+  if (!content) return;
+  let el = document.head.querySelector(`meta[${attr}="${name}"]`);
+  if (!el) {
+    el = document.createElement('meta');
+    el.setAttribute(attr, name);
+    document.head.appendChild(el);
+  }
+  el.setAttribute('content', content);
+}
+
+function seedStores(snapshot) {
+  if (!snapshot) return;
+  if (snapshot.table) useTableStore.setState(snapshot.table);
+  if (snapshot.catalog) useCatalogPageStore.setState(snapshot.catalog);
+  if (snapshot.profile) useProfileStore.setState(snapshot.profile);
+  if (snapshot.images) useImageStore.setState({ ...snapshot.images, hydrated: true });
+  if (snapshot.uiPrefs) useUiPrefsStore.setState(snapshot.uiPrefs);
+}
+
+export default function ShareViewer() {
+  const { id } = useParams();
+  const [phase, setPhase] = useState('loading'); // loading | password | ready | notfound | expired | error
+  const [meta, setMetaState] = useState(null);
+  const [display, setDisplay] = useState(null); // { recipient_name, show_powered_by }
+  const [password, setPassword] = useState('');
+  const [pwError, setPwError] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const seeded = useRef(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        const m = await getShareMeta(id);
+        if (cancelled) return;
+        if (!m || !m.row_exists) { setPhase('notfound'); return; }
+        if (m.expired) { setPhase('expired'); return; }
+        setMetaState(m);
+        document.title = m.og_title || m.title || 'Shared catalog';
+        setMeta('description', m.og_description, 'name');
+        setMeta('og:title', m.og_title || m.title, 'property');
+        setMeta('og:description', m.og_description, 'property');
+        setMeta('og:image', m.og_image, 'property');
+        if (m.has_password) { setPhase('password'); return; }
+        const row = await getSharedCatalog(id, null);
+        if (cancelled) return;
+        if (!row || !row.snapshot) { setPhase('error'); return; }
+        seedStores(row.snapshot);
+        seeded.current = true;
+        setDisplay({ recipient_name: row.recipient_name, show_powered_by: row.show_powered_by });
+        setPhase('ready');
+      } catch {
+        if (!cancelled) setPhase('error');
+      }
+    })();
+    return () => { cancelled = true; };
+  }, [id]);
+
+  async function submitPassword(e) {
+    e.preventDefault();
+    setSubmitting(true);
+    setPwError(false);
+    try {
+      const row = await getSharedCatalog(id, password);
+      if (!row || !row.snapshot) { setPwError(true); setSubmitting(false); return; }
+      seedStores(row.snapshot);
+      seeded.current = true;
+      setDisplay({ recipient_name: row.recipient_name, show_powered_by: row.show_powered_by });
+      setPhase('ready');
+    } catch {
+      setPwError(true);
+      setSubmitting(false);
+    }
+  }
+
+  if (phase === 'loading') {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-white">
+        <div className="w-8 h-8 border-2 border-gray-300 border-t-gray-900 rounded-full animate-spin" />
+      </div>
+    );
+  }
+
+  if (phase === 'notfound' || phase === 'expired' || phase === 'error') {
+    const msg = phase === 'expired'
+      ? 'This share link has expired.'
+      : phase === 'notfound'
+        ? 'This share link does not exist.'
+        : 'Something went wrong loading this catalog.';
+    return (
+      <div className="min-h-screen flex flex-col items-center justify-center bg-white text-center px-6 gap-2">
+        <p className="text-gray-800 text-lg font-medium">{msg}</p>
+        <p className="text-gray-400 text-sm">Ask the sender for an updated link.</p>
+      </div>
+    );
+  }
+
+  if (phase === 'password') {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-white px-6">
+        <form onSubmit={submitPassword} className="w-full max-w-sm space-y-4">
+          <div className="text-center space-y-1">
+            <h1 className="text-lg font-medium text-gray-900">{meta?.title || 'Protected catalog'}</h1>
+            <p className="text-sm text-gray-500">This catalog is password-protected.</p>
+          </div>
+          <input
+            type="password"
+            autoFocus
+            value={password}
+            onChange={(e) => { setPassword(e.target.value); setPwError(false); }}
+            placeholder="Password"
+            className={`w-full border rounded-lg px-3 py-2.5 text-sm outline-none focus:ring-2 ${pwError ? 'border-red-300 focus:ring-red-200' : 'border-gray-300 focus:ring-gray-200'}`}
+          />
+          {pwError && <p className="text-xs text-red-600">Incorrect password.</p>}
+          <button
+            type="submit"
+            disabled={submitting || !password}
+            className="w-full bg-gray-900 text-white text-sm py-2.5 rounded-lg hover:bg-gray-800 disabled:opacity-40"
+          >
+            {submitting ? 'Unlocking…' : 'View catalog'}
+          </button>
+        </form>
+      </div>
+    );
+  }
+
+  // ready — stores seeded; reuse the bare catalog render.
+  return (
+    <div className="min-h-screen bg-white flex flex-col">
+      {display?.recipient_name && (
+        <div className="w-full text-center text-[11px] tracking-wide uppercase text-gray-500 py-2 border-b border-gray-100">
+          Prepared for {display.recipient_name}
+        </div>
+      )}
+      <div className="flex-1 min-w-0">
+        {seeded.current && <CatalogPage forceBare />}
+      </div>
+      {display?.show_powered_by !== false && (
+        <div className="w-full text-center text-[11px] text-gray-400 py-3 border-t border-gray-100">
+          Powered by <a href="https://getprodulog.com" className="text-gray-600 hover:text-gray-900">Produlog</a>
+        </div>
+      )}
+    </div>
+  );
+}
