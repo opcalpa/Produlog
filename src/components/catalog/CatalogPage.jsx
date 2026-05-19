@@ -29,6 +29,7 @@ import ImageReplaceDialog from './ImageReplaceDialog';
 import PageRail from './PageRail';
 import ReviewMode from './ReviewMode';
 import CatalogMobile from './CatalogMobile';
+import TemplatesGallery from './TemplatesGallery';
 import ExportDialog from './ExportDialog';
 
 const MM_TO_PX = 3.78;
@@ -434,6 +435,23 @@ export default function CatalogPage() {
     }
     return [];
   }, [displayRows, groupBy, categoryColumns, filteredRows]);
+
+  // Pre-editor "New catalog" templates gallery (B5). Reached via ?new=1
+  // so it layers on the existing /catalog mount without new App routing
+  // or demo-prefix handling. Picking applies the template styles (same
+  // path as the in-editor picker) then drops into the editor.
+  const showGallery = typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('new') === '1';
+  if (showGallery && !bare) {
+    const toEditor = () => navigate(window.location.pathname);
+    return (
+      <TemplatesGallery
+        workspaceName={brandName || 'Workspace'}
+        onUseTemplate={toEditor}
+        onBlank={toEditor}
+        onCancel={toEditor}
+      />
+    );
+  }
 
   // Empty state when no products exist
   if (rows.length === 0) {
