@@ -3,12 +3,20 @@ import { useNavigate } from 'react-router-dom';
 import DocumentPreview from './DocumentPreview';
 import SharePanel from './SharePanel';
 import useReviewStore from '../../store/useReviewStore';
+import useCatalogPageStore from '../../store/useCatalogPageStore';
+import { CATALOG_TEMPLATES, mapTemplateToDocumentStyles } from '../../data/catalogTemplates';
 
 // Phone catalog experience (B3). Philosophy (mobile.html / spec):
 // phones BROWSE · REVIEW · SHARE — not design. So on <768px the /catalog
 // route renders this instead of the desktop editor chrome: a read-only
 // page browser, a comments sheet (reuses useReviewStore), and a share
-// sheet (reuses the real SharePanel). Design stays a desktop/tablet job.
+// sheet (reuses the real SharePanel).
+//
+// DELIBERATE DEVIATION (logged in memory decision_handoff_deviations):
+// a minimal "Catalog style" sheet lets phones swap the whole template
+// (which bundles colors + per-role typography in one tap). This is the
+// scoped exception to "no design on mobile" — granular fine-tuning &
+// layout still stay a desktop job, and the sheet says so.
 
 function Sheet({ title, onClose, children }) {
   return (
@@ -32,9 +40,11 @@ export default function CatalogMobile({
   const navigate = useNavigate();
   const containerRef = useRef(null);
   const [pageInfo, setPageInfo] = useState({ current: 1, total: 0 });
-  const [sheet, setSheet] = useState(null); // 'comments' | 'share' | null
+  const [sheet, setSheet] = useState(null); // 'comments' | 'share' | 'style' | null
   const [draft, setDraft] = useState('');
+  const [activeTpl, setActiveTpl] = useState(null);
 
+  const setDocumentStyle = useCatalogPageStore((s) => s.setDocumentStyle);
   const comments = useReviewStore((s) => s.comments);
   const addComment = useReviewStore((s) => s.addComment);
   const toggleResolved = useReviewStore((s) => s.toggleResolved);
@@ -86,6 +96,7 @@ export default function CatalogMobile({
           <div className="pl-mono pl-caps" style={{ fontSize: 8, color: 'var(--fg-3)' }}>{brandName || 'Workspace'}</div>
           <div className="pl-display" style={{ fontSize: 14, fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{docName || 'Untitled catalog'}</div>
         </div>
+        <button onClick={() => setSheet('style')} className="pl-mono" style={{ width: 32, height: 32, border: '1px solid var(--rule-2)', background: 'transparent', color: 'var(--fg-2)', cursor: 'pointer' }} aria-label="Catalog style">✦</button>
         <button onClick={() => setSheet('share')} className="pl-mono" style={{ width: 32, height: 32, border: '1px solid var(--rule-2)', background: 'transparent', color: 'var(--fg-2)', cursor: 'pointer' }}>↗</button>
       </div>
 
@@ -131,6 +142,42 @@ export default function CatalogMobile({
           ↗ Share
         </button>
       </div>
+
+      {sheet === 'style' && (
+        <Sheet title="Catalog style" onClose={() => setSheet(null)}>
+          <div style={{ padding: 16 }}>
+            <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--fg-3)', marginBottom: 12 }}>
+              Tap a template — colors &amp; type apply to every page
+            </div>
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+              {CATALOG_TEMPLATES.map((tpl) => {
+                const s = tpl.styles;
+                const active = activeTpl === tpl.id;
+                return (
+                  <button
+                    key={tpl.id}
+                    onClick={() => { setDocumentStyle(mapTemplateToDocumentStyles(tpl)); setActiveTpl(tpl.id); }}
+                    style={{ textAlign: 'left', border: '1px solid ' + (active ? 'var(--accent)' : 'var(--rule-2)'), background: active ? 'rgba(212,237,31,0.06)' : 'var(--bg-3)', padding: 10, cursor: 'pointer', display: 'flex', flexDirection: 'column', gap: 8 }}
+                  >
+                    <div style={{ display: 'flex', height: 38, overflow: 'hidden', border: '1px solid var(--rule)' }}>
+                      <span style={{ flex: 2, background: s.catalogBgColor || s.bgColor || '#ffffff' }} />
+                      <span style={{ flex: 1, background: s.accentColor || '#000000' }} />
+                      <span style={{ flex: 1, background: s.headingColor || '#000000' }} />
+                    </div>
+                    <div>
+                      <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--fg)' }}>{tpl.name}</div>
+                      <div style={{ fontSize: 10, color: 'var(--fg-3)', lineHeight: 1.35, marginTop: 2 }}>{tpl.description}</div>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+            <div className="pl-mono pl-caps" style={{ fontSize: 8, color: 'var(--fg-4)', marginTop: 16, textAlign: 'center', lineHeight: 1.5 }}>
+              Fine-tuning, layout &amp; per-element edits — open on desktop
+            </div>
+          </div>
+        </Sheet>
+      )}
 
       {sheet === 'share' && (
         <Sheet title="Share catalog" onClose={() => setSheet(null)}>
