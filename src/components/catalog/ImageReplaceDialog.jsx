@@ -62,23 +62,25 @@ export default function ImageReplaceDialog({ element, onReplace, onClose }) {
 
   return (
     <div
-      className="fixed inset-0 z-[55] bg-black/50 flex items-center justify-center p-8"
+      className="fixed inset-0 z-[55] flex items-center justify-center p-8"
+      style={{ background: 'rgba(0,0,0,0.6)', backdropFilter: 'blur(8px)' }}
       onClick={onClose}
     >
       <div
-        className="bg-white rounded-2xl shadow-2xl w-full max-w-4xl max-h-[85vh] flex flex-col overflow-hidden"
+        className="pl-panel-dark w-full max-w-4xl max-h-[85vh] flex flex-col overflow-hidden"
+        style={{ background: 'var(--bg)', border: '1px solid var(--rule-2)', boxShadow: '0 40px 80px rgba(0,0,0,0.5)' }}
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="px-6 py-4 border-b border-gray-100 flex items-center justify-between flex-shrink-0">
+        <div className="px-6 py-4 flex items-center justify-between flex-shrink-0" style={{ borderBottom: '1px solid var(--rule)' }}>
           <div>
-            <h2 className="text-lg font-semibold text-gray-900">{t('replaceImageTitle')}</h2>
+            <h2 className="pl-display" style={{ fontSize: 18, fontWeight: 700 }}>{t('replaceImageTitle')}</h2>
             {element?.name && (
-              <p className="text-xs text-gray-500 mt-0.5">{t('currentlyShowing', element.name)}</p>
+              <p className="pl-mono" style={{ fontSize: 11, color: 'var(--fg-3)', marginTop: 2 }}>{t('currentlyShowing', element.name)}</p>
             )}
           </div>
-          <button onClick={onClose} className="text-gray-400 hover:text-gray-600">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" /></svg>
+          <button onClick={onClose} className="pl-iconbtn" style={{ color: 'var(--fg-3)' }}>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" /></svg>
           </button>
         </div>
 

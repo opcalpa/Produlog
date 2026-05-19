@@ -151,7 +151,7 @@ export default function CanvasContextMenu({
         onContextMenu={(e) => { e.preventDefault(); onClose(); }}
       />
       <div
-        className="fixed z-50 bg-white rounded-lg shadow-lg border border-gray-200 py-1 min-w-[200px]"
+        className="pl-grid-menu fixed z-50 bg-white rounded-lg shadow-lg border border-gray-200 py-1 min-w-[200px]"
         style={{
           left: Math.min(contextMenu.clientX, window.innerWidth - 240),
           top: Math.min(contextMenu.clientY, window.innerHeight - 500),

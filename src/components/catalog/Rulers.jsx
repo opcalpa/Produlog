@@ -26,7 +26,7 @@ export function HorizontalRuler({ widthMm, zoom, offsetX = 0, marginMm = 0 }) {
     >
       <div style={{ position: 'relative', width: totalWidth, height: RULER_SIZE }}>
         {/* Ruler background */}
-        <div className="absolute inset-0 bg-white border-b border-gray-300" style={{ opacity: 0.95 }} />
+        <div className="absolute inset-0" style={{ background: 'var(--bg-2)', borderBottom: '1px solid var(--rule)' }} />
 
         {/* Margin indicators */}
         {marginMm > 0 && (
@@ -42,13 +42,12 @@ export function HorizontalRuler({ widthMm, zoom, offsetX = 0, marginMm = 0 }) {
         {ticks.map((tick, i) => (
           <div key={i} className="absolute" style={{ left: tick.pos, top: 0, height: RULER_SIZE }}>
             <div
-              className={tick.isMajor ? 'bg-gray-500' : 'bg-gray-300'}
-              style={{ width: 1, height: tick.isMajor ? 10 : 6, position: 'absolute', bottom: 0 }}
+              style={{ background: tick.isMajor ? 'var(--fg-3)' : 'var(--rule-2)', width: 1, height: tick.isMajor ? 10 : 6, position: 'absolute', bottom: 0 }}
             />
             {tick.label !== null && (
               <span
-                className="absolute text-gray-500"
-                style={{ fontSize: 8, left: 3, top: 1, whiteSpace: 'nowrap', fontFamily: 'system-ui' }}
+                className="absolute"
+                style={{ fontSize: 8, left: 3, top: 1, whiteSpace: 'nowrap', fontFamily: 'system-ui', color: 'var(--fg-3)' }}
               >
                 {tick.label}
               </span>
@@ -71,7 +70,7 @@ export function VerticalRuler({ heightMm, zoom, offsetY = 0, marginMm = 0 }) {
       style={{ width: RULER_SIZE, position: 'absolute', top: offsetY, height: totalHeight }}
     >
       {/* Ruler background */}
-      <div className="absolute inset-0 bg-white border-r border-gray-300" style={{ opacity: 0.95 }} />
+      <div className="absolute inset-0" style={{ background: 'var(--bg-2)', borderRight: '1px solid var(--rule)' }} />
 
       {/* Margin indicators */}
       {marginMm > 0 && (
@@ -87,14 +86,13 @@ export function VerticalRuler({ heightMm, zoom, offsetY = 0, marginMm = 0 }) {
       {ticks.map((tick, i) => (
         <div key={i} className="absolute" style={{ top: tick.pos, left: 0, width: RULER_SIZE }}>
           <div
-            className={tick.isMajor ? 'bg-gray-500' : 'bg-gray-300'}
-            style={{ height: 1, width: tick.isMajor ? 10 : 6, position: 'absolute', right: 0 }}
+            style={{ background: tick.isMajor ? 'var(--fg-3)' : 'var(--rule-2)', height: 1, width: tick.isMajor ? 10 : 6, position: 'absolute', right: 0 }}
           />
           {tick.label !== null && (
             <span
-              className="absolute text-gray-500"
+              className="absolute"
               style={{
-                fontSize: 8, top: 2, left: 2,
+                fontSize: 8, top: 2, left: 2, color: 'var(--fg-3)',
                 whiteSpace: 'nowrap', fontFamily: 'system-ui',
                 transform: 'rotate(-90deg)', transformOrigin: 'left top',
               }}
@@ -130,8 +128,8 @@ export function MarginGuides({ widthPx, heightPx, marginPx, zoom }) {
 export function RulerCorner() {
   return (
     <div
-      className="sticky top-0 left-0 z-40 bg-white border-r border-b border-gray-300 flex items-center justify-center"
-      style={{ width: RULER_SIZE, height: RULER_SIZE, opacity: 0.95 }}
+      className="sticky top-0 left-0 z-40 flex items-center justify-center"
+      style={{ width: RULER_SIZE, height: RULER_SIZE, background: 'var(--bg-2)', borderRight: '1px solid var(--rule)', borderBottom: '1px solid var(--rule)' }}
     >
       <span className="text-gray-400" style={{ fontSize: 7 }}>mm</span>
     </div>
