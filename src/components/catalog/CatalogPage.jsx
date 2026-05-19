@@ -27,6 +27,7 @@ import CanvasContextMenu from './CanvasContextMenu';
 import ImageReplaceDialog from './ImageReplaceDialog';
 import PageRail from './PageRail';
 import ReviewMode from './ReviewMode';
+import CatalogMobile from './CatalogMobile';
 import ExportDialog from './ExportDialog';
 
 const MM_TO_PX = 3.78;
@@ -454,6 +455,25 @@ export default function CatalogPage() {
           </button>
         </div>
       </div>
+    );
+  }
+
+  // Phones browse/review/share — not design (B3, mobile.html philosophy).
+  // Render the dedicated phone shell instead of the desktop editor chrome.
+  if (isMobile && !bare) {
+    return (
+      <CatalogMobile
+        headers={headers}
+        rows={displayRows}
+        selectedColumns={selectedColumns}
+        size={size}
+        tocCategories={tocCategories}
+        documentStyles={documentStyles}
+        imageLookup={imageLookup}
+        skuColumnIndex={skuColumnIndex}
+        brandName={brandName}
+        docName={docName}
+      />
     );
   }
 
