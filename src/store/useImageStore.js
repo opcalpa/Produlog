@@ -614,6 +614,35 @@ const useImageStore = create((set, get) => ({
     persist(get);
   },
 
+  // Swap the image src for a background-removed (transparent PNG) version.
+  // Keeps originalSrc on first apply so the cutout can be reverted. The
+  // `cutout` flag is what useImageLookup uses to engage transparent
+  // template treatment — plain photos never get contain/drop-shadow.
+  applyCutout(imageId, cutoutSrc) {
+    if (!imageId || !cutoutSrc) return;
+    set({
+      folders: updateImageInAll(get().folders, imageId, (img) => ({
+        ...img,
+        originalSrc: img.originalSrc || img.src,
+        src: cutoutSrc,
+        cutout: true,
+      })),
+    });
+    persist(get);
+  },
+
+  revertCutout(imageId) {
+    if (!imageId) return;
+    set({
+      folders: updateImageInAll(get().folders, imageId, (img) => {
+        if (!img.originalSrc) return img;
+        const { originalSrc, ...rest } = img;
+        return { ...rest, src: originalSrc, cutout: false };
+      }),
+    });
+    persist(get);
+  },
+
   // Atomic bulk variants — single set() + persist so feedback can show
   // "x of y" honestly and no race exists between consecutive zustand sets.
   bulkRemoveImages(imageIds) {

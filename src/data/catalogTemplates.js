@@ -24,6 +24,8 @@ export const CATALOG_TEMPLATES = [
       tableStripeBg: '#ffffff',
       spacing: 'relaxed',
       imageStyle: 'portrait',
+      imageBgMode: 'transparent',
+      imageShadow: 'soft',
       categoryHeaderStyle: 'editorial',
       tableBorderStyle: 'none',
       catalogBgColor: '#ffffff',
@@ -77,6 +79,8 @@ export const CATALOG_TEMPLATES = [
       tableStripeBg: '#ffffff',
       spacing: 'normal',
       imageStyle: 'square',
+      imageBgMode: 'transparent',
+      imageShadow: 'none',
       categoryHeaderStyle: 'inline',
       tableBorderStyle: 'rows',
       catalogBgColor: '#ffffff',
@@ -129,6 +133,8 @@ export const CATALOG_TEMPLATES = [
       tableStripeBg: '#f5f0eb',
       spacing: 'relaxed',
       imageStyle: 'square',
+      imageBgMode: 'solid',
+      imageShadow: 'lift',
       categoryHeaderStyle: 'overlay',
       tableBorderStyle: 'none',
       catalogBgColor: '#f5f0eb',
@@ -182,6 +188,8 @@ export const CATALOG_TEMPLATES = [
       tableStripeBg: '#1f1f1f',
       spacing: 'relaxed',
       imageStyle: 'portrait',
+      imageBgMode: 'transparent',
+      imageShadow: 'glow',
       categoryHeaderStyle: 'overlay',
       tableBorderStyle: 'none',
       catalogBgColor: '#1a1a1a',
@@ -235,6 +243,8 @@ export const CATALOG_TEMPLATES = [
       tableStripeBg: '#e2ddd6',
       spacing: 'relaxed',
       imageStyle: 'square',
+      imageBgMode: 'transparent',
+      imageShadow: 'lift',
       categoryHeaderStyle: 'banner',
       tableBorderStyle: 'none',
       catalogBgColor: '#e8e4de',
@@ -289,6 +299,8 @@ export const CATALOG_TEMPLATES = [
       tableStripeBg: '#cec9c1',
       spacing: 'normal',
       imageStyle: 'square',
+      imageBgMode: 'transparent',
+      imageShadow: 'soft',
       categoryHeaderStyle: 'editorial',
       tableBorderStyle: 'rows',
       catalogBgColor: '#d4cfc7',
@@ -341,6 +353,8 @@ export const CATALOG_TEMPLATES = [
       tableStripeBg: '#ffffff',
       spacing: 'normal',
       imageStyle: 'square',
+      imageBgMode: 'transparent',
+      imageShadow: 'soft',
       categoryHeaderStyle: 'inline',
       tableBorderStyle: 'cells',
       catalogBgColor: '#ffffff',
@@ -410,6 +424,8 @@ export function mapTemplateToDocumentStyles(template) {
   if (s.categoryHeaderStyle) result.categoryHeaderStyle = s.categoryHeaderStyle;
   if (s.tableBorderStyle) result.tableBorderStyle = s.tableBorderStyle;
   if (s.catalogBgColor) result.catalogBgColor = s.catalogBgColor;
+  if (s.imageBgMode) result.imageBgMode = s.imageBgMode;
+  if (s.imageShadow) result.imageShadow = s.imageShadow;
 
   // Per-role typography
   if (s.nameFontFamily) result.nameFontFamily = s.nameFontFamily;

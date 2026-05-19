@@ -2,11 +2,11 @@ import { forwardRef, useState } from 'react';
 import CategoryHeader from './CategoryHeader';
 import useCatalogPageStore from '../../store/useCatalogPageStore';
 import { applyStyle, overrideStyle, overrideImageSrc, cellElementId, nameElementId, cardElementId, imageElementId, ROLE } from '../../lib/catalogOverrides';
-import { nameStyle, priceStyle, descStyle } from './roleTypography';
+import { nameStyle, priceStyle, descStyle, imageTreatment } from './roleTypography';
 import { formatCellValue } from '../../utils/formatCell';
 import { pickTextColor, luminance } from '../../utils/contrast';
 
-function HeroImage({ src, aspectRatio, focalX, focalY, bgColor, productName, categoryName, accentColor, font, elementId, styleOverride }) {
+function HeroImage({ src, aspectRatio, focalX, focalY, bgColor, productName, categoryName, accentColor, font, elementId, styleOverride, treatment }) {
   const [failed, setFailed] = useState(false);
   if (src && !failed) {
     return (
@@ -15,7 +15,7 @@ function HeroImage({ src, aspectRatio, focalX, focalY, bgColor, productName, cat
         data-style-target="image" data-style-label="Image size & ratio"
         data-element-id={elementId}
         data-role={ROLE.image}
-        style={applyStyle({ width: '100%', aspectRatio, objectFit: 'cover', objectPosition: `${focalX}% ${focalY}%`, display: 'block', backgroundColor: bgColor }, styleOverride)}
+        style={applyStyle({ width: '100%', aspectRatio, objectFit: 'cover', objectPosition: `${focalX}% ${focalY}%`, display: 'block', backgroundColor: bgColor, ...treatment }, styleOverride)}
         onError={() => setFailed(true)}
       />
     );
@@ -164,6 +164,7 @@ const PreviewGrid = forwardRef(function PreviewGrid(
               font={ds.headerFontFamily || ds.fontFamily || 'Arial'}
               elementId={gImgEid}
               styleOverride={overrideStyle(overrides, gImgEid)}
+              treatment={imageTreatment(ds, imageLookup?.isCutout?.(heroSrc))}
             />
 
             {/* Text area */}

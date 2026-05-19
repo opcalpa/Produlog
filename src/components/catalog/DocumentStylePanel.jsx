@@ -96,6 +96,22 @@ export default function DocumentStylePanel({ documentStyles, onDocumentStyleChan
                 <option value="16:9">16:9 Wide</option>
               </select>
             </label>
+            <label className="text-xs text-gray-600 flex items-center gap-2">
+              Background
+              <select value={s.imageBgMode ?? 'solid'} onChange={(e) => set('imageBgMode', e.target.value)} className="text-xs border rounded px-1 py-0.5 flex-1">
+                <option value="solid">Solid (fill frame)</option>
+                <option value="transparent">Transparent (cutouts)</option>
+              </select>
+            </label>
+            <label className="text-xs text-gray-600 flex items-center gap-2">
+              Shadow
+              <select value={s.imageShadow ?? 'none'} onChange={(e) => set('imageShadow', e.target.value)} className="text-xs border rounded px-1 py-0.5 flex-1">
+                <option value="none">None</option>
+                <option value="soft">Soft</option>
+                <option value="lift">Lift</option>
+                <option value="glow">Glow</option>
+              </select>
+            </label>
             <div className="mt-1">
               <div className="text-[10px] text-gray-400 mb-1">Focal point</div>
               <div className="flex items-center gap-2">

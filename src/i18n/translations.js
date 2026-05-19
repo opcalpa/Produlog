@@ -158,6 +158,10 @@ export const translations = {
     imageTypes: 'Image Types',
     deleteImageConfirm: 'Delete "{0}"?',
     deleteFolderConfirm: 'Delete "{0}" and all its contents?',
+    removeBackground: 'Remove background',
+    restoreBackground: 'Restore background',
+    removingBackground: 'Removing background… {0}%',
+    removeBackgroundError: 'Background removal failed. Try another image.',
     subfolderNamePrompt: 'Subfolder name:',
 
     // Image roles — labels
@@ -702,6 +706,10 @@ export const translations = {
     imageTypes: 'Bildtyper',
     deleteImageConfirm: 'Ta bort "{0}"?',
     deleteFolderConfirm: 'Ta bort "{0}" och allt innehåll?',
+    removeBackground: 'Ta bort bakgrund',
+    restoreBackground: 'Återställ bakgrund',
+    removingBackground: 'Tar bort bakgrund… {0}%',
+    removeBackgroundError: 'Bakgrundsborttagning misslyckades. Prova en annan bild.',
     subfolderNamePrompt: 'Undermappens namn:',
 
     // Image roles — labels

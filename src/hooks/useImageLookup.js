@@ -91,10 +91,24 @@ export default function useImageLookup(productImageType, categoryImageType) {
     return map;
   }, [categoryImages]);
 
+  // Set of srcs belonging to cutout (alpha-PNG) images, across product AND
+  // category folders. Lets the render layer engage transparent treatment
+  // only for real cutouts without changing the src-string map contract.
+  const cutoutSrcs = useMemo(() => {
+    const set = new Set();
+    for (const img of [...productImages, ...categoryImages]) {
+      if (img.cutout && img.src) set.add(img.src);
+    }
+    return set;
+  }, [productImages, categoryImages]);
+
   return {
     getProductImage(sku) {
       if (!sku) return null;
       return productImageMap[sku] || null;
+    },
+    isCutout(src) {
+      return !!src && cutoutSrcs.has(src);
     },
     getCategoryImage(categoryName) {
       if (!categoryName) return null;

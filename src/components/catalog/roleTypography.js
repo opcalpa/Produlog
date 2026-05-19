@@ -24,6 +24,39 @@ export function priceStyle(ds) {
   };
 }
 
+const DROP_SHADOW = {
+  soft: 'drop-shadow(0 6px 9px rgba(0,0,0,0.14))',
+  lift: 'drop-shadow(0 16px 20px rgba(0,0,0,0.22))',
+  glow: 'drop-shadow(0 12px 26px rgba(196,149,106,0.40))',
+};
+const BOX_SHADOW = {
+  soft: '0 4px 14px rgba(0,0,0,0.08)',
+  lift: '0 14px 28px rgba(0,0,0,0.14)',
+  glow: '0 0 30px rgba(196,149,106,0.22)',
+};
+
+// Premium image treatment. `transparent` bg-mode only engages once an image
+// is an actual cutout (alpha PNG) — plain photos keep cover/solid so the
+// template's intent never degrades a non-cutout image. drop-shadow follows
+// the alpha silhouette (the Aesop/Muuto look); box-shadow frames solid photos.
+export function imageTreatment(ds, isCutout) {
+  const shadow = ds.imageShadow || 'none';
+  const transparentActive = ds.imageBgMode === 'transparent' && isCutout;
+
+  if (transparentActive) {
+    return {
+      objectFit: 'contain',
+      backgroundColor: 'transparent',
+      boxSizing: 'border-box',
+      padding: '7%',
+      filter: shadow !== 'none' ? DROP_SHADOW[shadow] : undefined,
+    };
+  }
+  return {
+    boxShadow: shadow !== 'none' ? BOX_SHADOW[shadow] : undefined,
+  };
+}
+
 export function descStyle(ds) {
   const size = ds.descFontSize || Math.round((ds.fontSize || 12) * 0.85);
   return {

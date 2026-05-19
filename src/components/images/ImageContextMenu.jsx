@@ -4,6 +4,7 @@ import useTableStore from '../../store/useTableStore';
 import { resolveRole } from '../../utils/imageAnalyzer';
 import { RoleMenuList } from './RoleSelect';
 import { useT } from '../../i18n/useI18n';
+import { cutoutImage } from '../../lib/removeBackground';
 
 export default function ImageContextMenu({ image, folderId, position, onClose, onPreview }) {
   const t = useT();
@@ -11,9 +12,12 @@ export default function ImageContextMenu({ image, folderId, position, onClose, o
   const [renameValue, setRenameValue] = useState('');
   const [skuSearch, setSkuSearch] = useState('');
   const ref = useRef(null);
+  const [cutoutPct, setCutoutPct] = useState(null); // null = idle, 0..100 = running
   const renameImage = useImageStore((s) => s.renameImage);
   const removeImage = useImageStore((s) => s.removeImage);
   const updateImageTags = useImageStore((s) => s.updateImageTags);
+  const applyCutout = useImageStore((s) => s.applyCutout);
+  const revertCutout = useImageStore((s) => s.revertCutout);
   const customRoles = useImageStore((s) => s.customRoles);
   const headers = useTableStore((s) => s.headers);
   const rows = useTableStore((s) => s.rows);
@@ -63,6 +67,24 @@ export default function ImageContextMenu({ image, folderId, position, onClose, o
 
   function handleSetSku(sku) {
     updateImageTags(image.id, { skus: sku ? [sku] : [] });
+    onClose();
+  }
+
+  async function handleRemoveBackground() {
+    setCutoutPct(0);
+    try {
+      const dataUrl = await cutoutImage(image.src, (p) => setCutoutPct(Math.round(p * 100)));
+      applyCutout(image.id, dataUrl);
+      setCutoutPct(null);
+      onClose();
+    } catch (e) {
+      setCutoutPct(null);
+      alert(t('removeBackgroundError'));
+    }
+  }
+
+  function handleRestoreBackground() {
+    revertCutout(image.id);
     onClose();
   }
 
@@ -237,6 +259,38 @@ export default function ImageContextMenu({ image, folderId, position, onClose, o
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M9 18l6-6-6-6" /></svg>
             </div>
           </button>
+          <div className="border-t border-gray-100 my-1" />
+          {/* Background removal */}
+          {cutoutPct !== null ? (
+            <div className="px-3 py-2 text-xs text-gray-500 flex items-center gap-2.5">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" className="animate-spin">
+                <path d="M21 12a9 9 0 1 1-6.219-8.56" />
+              </svg>
+              {t('removingBackground', cutoutPct)}
+            </div>
+          ) : image.cutout ? (
+            <button
+              onClick={handleRestoreBackground}
+              className="w-full text-left px-3 py-2 hover:bg-gray-50 flex items-center gap-2.5 text-gray-700"
+            >
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
+                <path d="M3 7v6h6" />
+                <path d="M21 17a9 9 0 0 0-15-6.7L3 13" />
+              </svg>
+              {t('restoreBackground')}
+            </button>
+          ) : (
+            <button
+              onClick={handleRemoveBackground}
+              className="w-full text-left px-3 py-2 hover:bg-gray-50 flex items-center gap-2.5 text-gray-700"
+            >
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
+                <rect x="3" y="3" width="18" height="18" rx="2" />
+                <path d="M3 15l5-5 4 4 3-3 6 6" />
+              </svg>
+              {t('removeBackground')}
+            </button>
+          )}
           <div className="border-t border-gray-100 my-1" />
           <button
             onClick={handleDelete}

@@ -1,11 +1,11 @@
 import { useState } from 'react';
 import useCatalogPageStore from '../../store/useCatalogPageStore';
 import { applyStyle, overrideStyle, overrideImageSrc, nameElementId, cellElementId, imageElementId, ROLE } from '../../lib/catalogOverrides';
-import { nameStyle, priceStyle, descStyle } from './roleTypography';
+import { nameStyle, priceStyle, descStyle, imageTreatment } from './roleTypography';
 import { formatCellValue } from '../../utils/formatCell';
 import { pickTextColor, luminance } from '../../utils/contrast';
 
-function HeroImage({ src, focalX, focalY, bgColor, productName, categoryName, accentColor, font, elementId, styleOverride }) {
+function HeroImage({ src, focalX, focalY, bgColor, productName, categoryName, accentColor, font, elementId, styleOverride, treatment }) {
   const [failed, setFailed] = useState(false);
 
   if (src && !failed) {
@@ -22,6 +22,7 @@ function HeroImage({ src, focalX, focalY, bgColor, productName, categoryName, ac
           objectFit: 'cover',
           objectPosition: `${focalX}% ${focalY}%`,
           display: 'block',
+          ...treatment,
         }, styleOverride)}
         onError={() => setFailed(true)}
       />
@@ -223,6 +224,7 @@ export default function PreviewEditorial({
           font={ds.headerFontFamily || ds.fontFamily || 'Arial'}
           elementId={eImgEid}
           styleOverride={overrideStyle(overrides, eImgEid)}
+          treatment={imageTreatment(ds, imageLookup?.isCutout?.(heroSrc))}
         />
       </div>
 

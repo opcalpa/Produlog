@@ -11,6 +11,7 @@
   },
   "dependencies": {
     "@cloudflare/puppeteer": "^0.0.14",
+    "@imgly/background-removal": "^1.7.0",
     "@supabase/supabase-js": "^2.99.3",
     "idb-keyval": "^6.2.2",
     "react": "^18.3.1",
