@@ -155,8 +155,8 @@ export default forwardRef(function CatalogSidebar({
 
   return (
     <aside
-      className="shrink-0 bg-white border-r border-gray-200 flex relative"
-      style={{ width }}
+      className="shrink-0 flex relative"
+      style={{ width, background: 'var(--bg)', borderRight: '1px solid var(--rule)' }}
     >
       {/* Tab rail — Direction B dark chrome (48px icon column) */}
       <div
@@ -206,10 +206,10 @@ export default forwardRef(function CatalogSidebar({
         )}
       </div>
 
-      {/* Tab content — existing light Tailwind panels, re-bucketed only */}
-      <div className="flex-1 min-w-0 overflow-y-auto sidebar-scroll p-5 flex flex-col gap-5">
+      {/* Tab content — light Tailwind panels dark-skinned via .pl-panel-dark */}
+      <div className="pl-panel-dark flex-1 min-w-0 overflow-y-auto sidebar-scroll p-5 flex flex-col gap-5">
         {activeTab === 'pages' && (
-          <CollapsibleSection title="Pages" icon="M9 12h6m-6 4h6m2 5H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5.586a1 1 0 0 1 .707.293l5.414 5.414a1 1 0 0 1 .293.707V19a2 2 0 0 1-2 2z">
+          <CollapsibleSection defaultOpen title="Pages" icon="M9 12h6m-6 4h6m2 5H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5.586a1 1 0 0 1 .707.293l5.414 5.414a1 1 0 0 1 .293.707V19a2 2 0 0 1-2 2z">
             <PageListPanel onEditPage={onEditPage} tocCategories={tocCategories} onScrollToPage={onScrollToPage} />
           </CollapsibleSection>
         )}

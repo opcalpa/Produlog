@@ -367,3 +367,52 @@
   color: var(--fg) !important;
 }
 .pl-grid-menu select option { background: var(--bg-2); color: var(--fg); }
+
+/* Dark-skin for the still-Tailwind editor sidebar tab panels (PAGES /
+   DESIGN / BRAND / LAYOUT / CONTENT / ASSETS — PageListPanel,
+   DocumentStylePanel, etc.). Phase 3 left these light under the dark
+   tab rail; this overrides the common light greys in one place so the
+   whole panel reads Direction-B dark without rewriting thousands of
+   lines. Same scoped-override strategy as .pl-grid-menu, broader. */
+.pl-panel-dark { background: var(--bg); color: var(--fg); }
+.pl-panel-dark .bg-white,
+.pl-panel-dark .bg-gray-50,
+.pl-panel-dark .bg-gray-100,
+.pl-panel-dark .bg-gray-200,
+.pl-panel-dark [class*="bg-gray-50/"],
+.pl-panel-dark [class*="bg-gray-100/"] { background-color: var(--bg-2) !important; }
+.pl-panel-dark [class*="border-gray"],
+.pl-panel-dark .border,
+.pl-panel-dark .border-t,
+.pl-panel-dark .border-b,
+.pl-panel-dark .border-l,
+.pl-panel-dark .border-r { border-color: var(--rule) !important; }
+.pl-panel-dark .text-gray-900,
+.pl-panel-dark .text-gray-800,
+.pl-panel-dark .text-gray-700,
+.pl-panel-dark .text-gray-600 { color: var(--fg) !important; }
+.pl-panel-dark .text-gray-500,
+.pl-panel-dark .text-gray-400 { color: var(--fg-3) !important; }
+.pl-panel-dark .text-gray-300,
+.pl-panel-dark .text-gray-200 { color: var(--fg-4) !important; }
+.pl-panel-dark .text-red-500,
+.pl-panel-dark .text-red-600 { color: var(--warn) !important; }
+.pl-panel-dark .text-green-600,
+.pl-panel-dark .text-emerald-600 { color: var(--good) !important; }
+.pl-panel-dark button:hover .text-gray-400,
+.pl-panel-dark .hover\:bg-gray-50:hover,
+.pl-panel-dark .hover\:bg-gray-100:hover,
+.pl-panel-dark [class*="hover:bg-gray-50/"]:hover { background-color: var(--bg-3) !important; }
+.pl-panel-dark input,
+.pl-panel-dark textarea,
+.pl-panel-dark select {
+  background: var(--bg-3) !important;
+  border-color: var(--rule-2) !important;
+  color: var(--fg) !important;
+}
+.pl-panel-dark input::placeholder,
+.pl-panel-dark textarea::placeholder { color: var(--fg-4) !important; }
+.pl-panel-dark select option { background: var(--bg-2); color: var(--fg); }
+.pl-panel-dark ::-webkit-scrollbar { width: 8px; height: 8px; }
+.pl-panel-dark ::-webkit-scrollbar-thumb { background: var(--rule); }
+.pl-panel-dark ::-webkit-scrollbar-thumb:hover { background: var(--rule-2); }
