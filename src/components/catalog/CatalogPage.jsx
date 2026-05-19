@@ -159,7 +159,10 @@ export default function CatalogPage() {
   const [presentationMode, setPresentationMode] = useState(false);
   const [spacingMode, setSpacingMode] = useState(false);
   const isMobile = useIsMobile();
-  const [sidebarOpen, setSidebarOpen] = useState(() => window.innerWidth > 768);
+  // Desktop (≥1280) opens the sidebar by default; tablet (768–1279) is
+  // canvas-first per mobile.html — sidebar collapses to the on-demand
+  // expand strip (B3). Phones never reach here (CatalogMobile renders).
+  const [sidebarOpen, setSidebarOpen] = useState(() => window.innerWidth >= 1280);
   // Auto-detect first product image folder
   const imageFolders = useImageStore((s) => s.folders);
   const productImageType = useUiPrefsStore((s) => s.catalogProductImageType);
