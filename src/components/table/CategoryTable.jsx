@@ -5,7 +5,7 @@ import ImageLibraryCell from './ImageLibraryCell';
 import ImagePreviewModal from '../images/ImagePreviewModal';
 import StockImagePicker from '../catalog/StockImagePicker';
 import { useT } from '../../i18n/useI18n';
-import { wsKey, BASE_KEYS } from '../../lib/workspaceKey';
+import { deriveCategories } from '../../utils/deriveCategories';
 
 function collectAllFolders(folders) {
   let result = [];
@@ -26,25 +26,24 @@ function folderHasCategoryImages(folder) {
   return false;
 }
 
-export default function CategoryTable({ hideTitle = false }) {
+export default function CategoryTable({
+  hideTitle = false,
+  selectedCatKey = null,
+  onSelectCat,
+  extraColumns = [],
+  extraData = {},
+  updateExtraData,
+  addTextColumn,
+  addImageLibraryColumn,
+  removeExtraColumn,
+}) {
   const t = useT();
   const { headers, rows, categoryImages, updateCategoryImage, categoryDescriptions, updateCategoryDescription } =
     useTableStore();
   const folders = useImageStore((s) => s.folders);
-  const [extraColumns, setExtraColumns] = useState(() => {
-    try {
-      const raw = localStorage.getItem(wsKey(BASE_KEYS.categoryExtraColumns));
-      return raw ? JSON.parse(raw) : [];
-    } catch { return []; }
-  });
   const [showAddMenu, setShowAddMenu] = useState(false);
   const [previewImage, setPreviewImage] = useState(null);
   const addMenuRef = useRef(null);
-
-  // Persist extra columns
-  useEffect(() => {
-    localStorage.setItem(wsKey(BASE_KEYS.categoryExtraColumns), JSON.stringify(extraColumns));
-  }, [extraColumns]);
 
   // Close add menu on outside click
   useEffect(() => {
@@ -58,73 +57,7 @@ export default function CategoryTable({ hideTitle = false }) {
     return () => document.removeEventListener('mousedown', handleClick);
   }, [showAddMenu]);
 
-  // Extra column data stored per category key
-  const [extraData, setExtraData] = useState(() => {
-    try {
-      const raw = localStorage.getItem(wsKey(BASE_KEYS.categoryExtraData));
-      return raw ? JSON.parse(raw) : {};
-    } catch { return {}; }
-  });
-
-  useEffect(() => {
-    localStorage.setItem(wsKey(BASE_KEYS.categoryExtraData), JSON.stringify(extraData));
-  }, [extraData]);
-
-  function updateExtraData(catKey, colId, value) {
-    setExtraData((prev) => ({
-      ...prev,
-      [catKey]: { ...(prev[catKey] || {}), [colId]: value },
-    }));
-  }
-
-  function addTextColumn() {
-    const id = `cat_col_${Date.now()}`;
-    setExtraColumns((prev) => [...prev, { id, name: `Kolumn ${prev.length + 1}`, type: 'text' }]);
-    setShowAddMenu(false);
-  }
-
-  function addImageLibraryColumn(folder) {
-    const id = `cat_col_${Date.now()}`;
-    setExtraColumns((prev) => [...prev, { id, name: folder.name, type: 'image-library', folderId: folder.id }]);
-    setShowAddMenu(false);
-  }
-
-  function removeExtraColumn(colId) {
-    setExtraColumns((prev) => prev.filter((c) => c.id !== colId));
-  }
-
-  const categories = useMemo(() => {
-    // Prefer explicit type === 'category' from header metadata (set by
-    // CSV import review or the column context menu). Fall back to name
-    // regex for headers that pre-date the type system.
-    const hasTypedCategory = headers.some((h) => h.type === 'category');
-    const catColumns = headers
-      .map((h, i) => ({ header: h, index: i }))
-      .filter(({ header }) =>
-        hasTypedCategory
-          ? header.type === 'category'
-          : /category|kategori/i.test(header.name)
-      );
-
-    const result = [];
-    for (const { header, index } of catColumns) {
-      const counts = {};
-      for (const row of rows) {
-        const val = (row.cells[index] ?? '').trim();
-        if (!val) continue;
-        counts[val] = (counts[val] || 0) + 1;
-      }
-      for (const [name, count] of Object.entries(counts)) {
-        result.push({
-          key: `${header.name}::${name}`,
-          name,
-          type: header.name,
-          count,
-        });
-      }
-    }
-    return result;
-  }, [headers, rows]);
+  const categories = useMemo(() => deriveCategories(headers, rows), [headers, rows]);
 
   if (categories.length === 0) return null;
 
@@ -191,7 +124,7 @@ export default function CategoryTable({ hideTitle = false }) {
                 {showAddMenu && (
                   <div className="pl-grid-menu absolute right-0 top-full mt-1 border rounded-lg py-1 min-w-[200px] z-50">
                     <button
-                      onClick={addTextColumn}
+                      onClick={() => { addTextColumn(); setShowAddMenu(false); }}
                       className="w-full text-left px-3 py-2 text-sm text-gray-700 hover:bg-gray-50 flex items-center gap-2"
                     >
                       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><line x1="12" y1="5" x2="12" y2="19" /><line x1="5" y1="12" x2="19" y2="12" /></svg>
@@ -209,7 +142,7 @@ export default function CategoryTable({ hideTitle = false }) {
                             <div className="px-3 py-0.5 text-[9px] font-semibold text-gray-400 uppercase tracking-wider">Kategoribilder</div>
                           )}
                           {catFolders.map((f) => (
-                            <button key={f.id} onClick={() => addImageLibraryColumn(f)} className="w-full text-left px-3 py-1.5 text-sm text-gray-700 hover:bg-gray-50 flex items-center gap-2">
+                            <button key={f.id} onClick={() => { addImageLibraryColumn(f); setShowAddMenu(false); }} className="w-full text-left px-3 py-1.5 text-sm text-gray-700 hover:bg-gray-50 flex items-center gap-2">
                               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" className="text-gray-400 flex-shrink-0">
                                 <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z" fill="currentColor" opacity="0.2" stroke="currentColor" strokeWidth="1.5" />
                               </svg>
@@ -221,7 +154,7 @@ export default function CategoryTable({ hideTitle = false }) {
                               <div className="border-t border-gray-100 my-1" />
                               <div className="px-3 py-0.5 text-[9px] font-semibold text-gray-400 uppercase tracking-wider">Alla mappar</div>
                               {otherFolders.map((f) => (
-                                <button key={f.id} onClick={() => addImageLibraryColumn(f)} className="w-full text-left px-3 py-1.5 text-sm text-gray-600 hover:bg-gray-50 flex items-center gap-2">
+                                <button key={f.id} onClick={() => { addImageLibraryColumn(f); setShowAddMenu(false); }} className="w-full text-left px-3 py-1.5 text-sm text-gray-600 hover:bg-gray-50 flex items-center gap-2">
                                   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" className="text-gray-300 flex-shrink-0">
                                     <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z" fill="currentColor" opacity="0.15" stroke="currentColor" strokeWidth="1.5" />
                                   </svg>
@@ -243,6 +176,8 @@ export default function CategoryTable({ hideTitle = false }) {
               <CategoryRow
                 key={cat.key}
                 cat={cat}
+                selected={selectedCatKey === cat.key}
+                onSelect={() => onSelectCat?.(cat.key)}
                 image={categoryImages[cat.key] || ''}
                 onImageChange={(val) => updateCategoryImage(cat.key, val)}
                 description={categoryDescriptions[cat.key] || ''}
@@ -266,16 +201,20 @@ export default function CategoryTable({ hideTitle = false }) {
   );
 }
 
-function CategoryRow({ cat, image, onImageChange, description, onDescriptionChange, extraColumns, extraData, onExtraDataChange, onPreviewImage }) {
+function CategoryRow({ cat, selected, onSelect, image, onImageChange, description, onDescriptionChange, extraColumns, extraData, onExtraDataChange, onPreviewImage }) {
   const [editing, setEditing] = useState(false);
 
   return (
-    <tr>
+    <tr
+      onClick={onSelect}
+      className="cursor-pointer transition-colors"
+      style={selected ? { background: 'rgba(212,237,31,0.06)', boxShadow: 'inset 2px 0 0 var(--accent)' } : undefined}
+    >
       {/* Actions column */}
       <td className="border px-2 py-1 text-center w-16">
         <div className="flex items-center justify-center gap-1">
           <button
-            onClick={() => setEditing(!editing)}
+            onClick={(e) => { e.stopPropagation(); setEditing(!editing); }}
             className="p-1 rounded transition-colors"
             style={{ color: editing ? 'var(--accent)' : 'var(--fg-3)' }}
             title={editing ? 'Done editing' : 'Edit category'}

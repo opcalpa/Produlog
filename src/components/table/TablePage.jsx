@@ -9,8 +9,11 @@ import { parseCSV, generateCSV } from '../../utils/csv';
 import { inferColumnTypes } from '../../utils/inferColumnTypes';
 import { mirrorCsvImagesToLibrary } from '../../utils/mirrorCsvImages';
 import ColumnReviewStep from '../onboarding/ColumnReviewStep';
+import StockImagePicker from '../catalog/StockImagePicker';
 import { useT } from '../../i18n/useI18n';
 import useIsMobile from '../../hooks/useIsMobile';
+import { deriveCategories, productsInCategory } from '../../utils/deriveCategories';
+import { wsKey, BASE_KEYS } from '../../lib/workspaceKey';
 
 let mergeNextId = Date.now();
 function mergeGenId() { return `merge_${mergeNextId++}`; }
@@ -393,9 +396,175 @@ function DataStatusFooter({ visibleRows, total, headers, selectedRows }) {
   );
 }
 
+// Right rail for the Categories surface — selection-aware, dark
+// Direction-B (B1). Target: surfaces/category-table.html RightInspector.
+// Real data only (products derived from the table; no fabricated
+// "used in catalogs" — same no-fake-data rule as DataInspector). Width
+// matches DataInspector (280) for cohesion across Data mode rather than
+// the mock's 360.
+function CategoryInspector({
+  cat, rows, headers, image, onImageChange, description, onDescriptionChange,
+  extraColumns, extraData, updateExtraData, addTextColumn, onClearSelection,
+}) {
+  const [urlValue, setUrlValue] = useState('');
+  const [stockOpen, setStockOpen] = useState(false);
+  const fileRef = useRef(null);
+
+  const L = { fontSize: 9, color: 'var(--fg-3)' };
+  const sectionPad = { padding: '14px 18px', borderBottom: '1px solid var(--rule)' };
+  const lineBtn = { fontSize: 9, flex: 1, justifyContent: 'center', padding: '7px 4px', textTransform: 'uppercase', letterSpacing: '0.06em', fontFamily: 'var(--mono)', background: 'transparent', color: 'var(--fg-2)', border: '1px solid var(--rule-2)', cursor: 'pointer' };
+
+  const nameIdx = Math.max(0, headers.findIndex((h) => h.type !== 'image' && h.type !== 'image-library' && h.type !== 'category'));
+  const imgIdx = headers.findIndex((h) => h.type === 'image' || h.type === 'image-library');
+  const products = productsInCategory(rows, cat);
+  const textCols = extraColumns.filter((c) => c.type === 'text');
+
+  function handleFile(e) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => onImageChange(reader.result);
+    reader.readAsDataURL(file);
+    e.target.value = '';
+  }
+  function submitUrl() {
+    if (!urlValue.trim()) return;
+    onImageChange(urlValue.trim());
+    setUrlValue('');
+  }
+
+  return (
+    <aside style={{ width: 280, flexShrink: 0, borderLeft: '1px solid var(--rule)', background: 'var(--bg-2)', display: 'flex', flexDirection: 'column', overflow: 'auto' }}>
+      {/* Header */}
+      <div style={{ ...sectionPad, display: 'flex', alignItems: 'center', gap: 12 }}>
+        <div style={{ width: 44, height: 56, flexShrink: 0, border: '1px solid var(--rule-2)', background: 'var(--bg-3)', display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
+          {image
+            ? <img src={image} alt={cat.name} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+            : <span style={{ fontFamily: 'Fraunces, serif', fontSize: 22, fontStyle: 'italic', color: 'var(--fg-4)' }}>{cat.name.charAt(0)}</span>}
+        </div>
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <div className="pl-mono pl-caps" style={{ ...L }}>Editing category</div>
+          <div className="pl-display" style={{ fontSize: 17, fontWeight: 700, letterSpacing: '-0.02em', color: 'var(--fg)', marginTop: 2, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{cat.name}</div>
+          <div className="pl-mono" style={{ fontSize: 10, color: 'var(--fg-3)', marginTop: 3 }}>{cat.count} products · {cat.type}</div>
+        </div>
+      </div>
+
+      {/* Category image */}
+      <div style={sectionPad}>
+        <div className="pl-mono pl-caps" style={{ ...L, marginBottom: 10 }}>Category image</div>
+        <div style={{ marginBottom: 8, aspectRatio: '3 / 2', background: 'var(--bg-3)', border: '1px solid var(--rule-2)', display: 'flex', alignItems: 'center', justifyContent: 'center', position: 'relative', overflow: 'hidden' }}>
+          {image
+            ? <img src={image} alt={cat.name} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+            : <span style={{ fontFamily: 'Fraunces, serif', fontSize: 52, fontStyle: 'italic', color: 'var(--fg-4)', opacity: 0.6 }}>{cat.name.charAt(0)}</span>}
+          {image && (
+            <button onClick={() => onImageChange('')} className="pl-mono pl-caps" style={{ position: 'absolute', top: 6, right: 6, background: 'rgba(0,0,0,0.6)', color: '#fff', fontSize: 9, padding: '3px 7px', border: 0, cursor: 'pointer' }}>Remove</button>
+          )}
+        </div>
+        <div style={{ display: 'flex', gap: 4 }}>
+          <button style={lineBtn} onClick={() => fileRef.current?.click()}>↑ Upload</button>
+          <button style={{ ...lineBtn, color: 'var(--accent)', borderColor: 'var(--accent)' }} onClick={() => setStockOpen(true)}>✦ Stock</button>
+        </div>
+        <div style={{ display: 'flex', gap: 4, marginTop: 6 }}>
+          <input
+            type="text"
+            value={urlValue}
+            onChange={(e) => setUrlValue(e.target.value)}
+            onKeyDown={(e) => e.key === 'Enter' && submitUrl()}
+            placeholder="Paste image URL"
+            className="pl-mono"
+            style={{ flex: 1, minWidth: 0, padding: '6px 8px', fontSize: 10, background: 'var(--bg-3)', border: '1px solid var(--rule-2)', color: 'var(--fg)', outline: 'none' }}
+          />
+          {urlValue && (
+            <button onClick={submitUrl} className="pl-mono pl-caps" style={{ fontSize: 9, padding: '0 8px', background: 'var(--accent)', color: 'var(--bg)', border: 0, cursor: 'pointer' }}>Set</button>
+          )}
+        </div>
+        <input ref={fileRef} type="file" accept="image/*" onChange={handleFile} style={{ display: 'none' }} />
+        <div className="pl-mono" style={{ fontSize: 10, marginTop: 10, padding: 10, background: 'rgba(212,237,31,0.04)', border: '1px solid rgba(212,237,31,0.3)', lineHeight: 1.5, color: 'var(--fg-3)' }}>
+          ↳ This image is used on every <strong style={{ color: 'var(--accent)' }}>{cat.name}</strong> divider page and category header. Set once, used everywhere.
+        </div>
+      </div>
+
+      {/* Description */}
+      <div style={sectionPad}>
+        <div className="pl-mono pl-caps" style={{ ...L, marginBottom: 10 }}>Description</div>
+        <textarea
+          value={description}
+          onChange={(e) => onDescriptionChange(e.target.value)}
+          placeholder="Shown under the category name on divider pages"
+          style={{ width: '100%', minHeight: 76, resize: 'vertical', padding: 10, fontSize: 12, background: 'var(--bg-3)', border: '1px solid var(--rule-2)', color: 'var(--fg)', outline: 'none', fontFamily: 'Inter Tight, sans-serif' }}
+        />
+      </div>
+
+      {/* Custom fields */}
+      <div style={sectionPad}>
+        <div className="pl-mono pl-caps" style={{ ...L, marginBottom: 10 }}>Custom fields</div>
+        {textCols.length > 0 ? (
+          <div style={{ display: 'grid', gridTemplateColumns: 'auto 1fr', rowGap: 8, columnGap: 10, alignItems: 'center' }}>
+            {textCols.map((col) => (
+              <Fragment key={col.id}>
+                <span className="pl-mono" style={{ fontSize: 11, color: 'var(--fg-3)', overflow: 'hidden', textOverflow: 'ellipsis' }}>{col.name}</span>
+                <input
+                  value={extraData[col.id] || ''}
+                  onChange={(e) => updateExtraData(cat.key, col.id, e.target.value)}
+                  className="pl-mono"
+                  style={{ padding: '6px 8px', fontSize: 11, background: 'var(--bg-3)', border: '1px solid var(--rule-2)', color: 'var(--fg)', outline: 'none', minWidth: 0 }}
+                />
+              </Fragment>
+            ))}
+          </div>
+        ) : (
+          <div className="pl-mono" style={{ fontSize: 10, color: 'var(--fg-4)' }}>No custom fields yet.</div>
+        )}
+        <button onClick={addTextColumn} className="pl-mono pl-caps" style={{ fontSize: 10, marginTop: 10, color: 'var(--accent)', background: 'transparent', border: 0, cursor: 'pointer', padding: 0 }}>+ Add custom field</button>
+      </div>
+
+      {/* Products in this category */}
+      <div style={{ padding: '14px 18px' }}>
+        <div className="pl-mono pl-caps" style={{ ...L, marginBottom: 10 }}>Products · {products.length}</div>
+        {products.length === 0 ? (
+          <div className="pl-mono" style={{ fontSize: 10, color: 'var(--fg-4)' }}>No products in this category.</div>
+        ) : (
+          products.slice(0, 40).map((p) => (
+            <div key={p.id} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '7px 10px', background: 'var(--bg-3)', border: '1px solid var(--rule)', marginBottom: 4 }}>
+              {imgIdx >= 0 && (p.cells[imgIdx] || '').trim()
+                ? <img src={p.cells[imgIdx]} alt="" style={{ width: 26, height: 32, objectFit: 'cover', flexShrink: 0, border: '1px solid var(--rule-2)' }} />
+                : <span style={{ width: 26, height: 32, flexShrink: 0, background: 'var(--bg-2)', border: '1px solid var(--rule-2)' }} />}
+              <div style={{ flex: 1, minWidth: 0, fontSize: 12, color: 'var(--fg)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                {(p.cells[nameIdx] || '—')}
+              </div>
+            </div>
+          ))
+        )}
+        {products.length > 40 && (
+          <div className="pl-mono" style={{ fontSize: 10, color: 'var(--fg-4)', marginTop: 4 }}>+ {products.length - 40} more</div>
+        )}
+      </div>
+
+      <div style={{ flex: 1 }} />
+      <div style={{ padding: '12px 18px', borderTop: '1px solid var(--rule)' }}>
+        <button className="pl-mono pl-caps" style={{ fontSize: 10, padding: '8px 10px', width: '100%', border: '1px solid var(--rule-2)', color: 'var(--fg-2)', background: 'transparent', cursor: 'pointer' }} onClick={onClearSelection}>
+          Clear selection
+        </button>
+      </div>
+
+      <StockImagePicker
+        open={stockOpen}
+        onClose={() => setStockOpen(false)}
+        onSelect={({ url }) => { onImageChange(url); setStockOpen(false); }}
+        defaultQuery={cat.name}
+        preferOrientation="landscape"
+      />
+    </aside>
+  );
+}
+
 export default function TablePage() {
   const t = useT();
-  const { headers, rows, importData } = useTableStore();
+  const {
+    headers, rows, importData,
+    categoryImages, updateCategoryImage,
+    categoryDescriptions, updateCategoryDescription,
+  } = useTableStore();
   const [searchQuery, setSearchQuery] = useState('');
   const compact = useUiPrefsStore((s) => s.tableCompact);
   const viewMode = useUiPrefsStore((s) => s.tableViewMode);
@@ -412,6 +581,41 @@ export default function TablePage() {
   const [activeCell, setActiveCell] = useState(null);
   const [visibleRows, setVisibleRows] = useState(rows);
 
+  // Category selection + custom-column state (B1) — lifted out of
+  // CategoryTable so the right CategoryInspector can read/edit it.
+  const [selectedCatKey, setSelectedCatKey] = useState(null);
+  const [catExtraColumns, setCatExtraColumns] = useState(() => {
+    try {
+      const raw = localStorage.getItem(wsKey(BASE_KEYS.categoryExtraColumns));
+      return raw ? JSON.parse(raw) : [];
+    } catch { return []; }
+  });
+  const [catExtraData, setCatExtraData] = useState(() => {
+    try {
+      const raw = localStorage.getItem(wsKey(BASE_KEYS.categoryExtraData));
+      return raw ? JSON.parse(raw) : {};
+    } catch { return {}; }
+  });
+  useEffect(() => {
+    localStorage.setItem(wsKey(BASE_KEYS.categoryExtraColumns), JSON.stringify(catExtraColumns));
+  }, [catExtraColumns]);
+  useEffect(() => {
+    localStorage.setItem(wsKey(BASE_KEYS.categoryExtraData), JSON.stringify(catExtraData));
+  }, [catExtraData]);
+
+  function updateCatExtraData(catKey, colId, value) {
+    setCatExtraData((prev) => ({ ...prev, [catKey]: { ...(prev[catKey] || {}), [colId]: value } }));
+  }
+  function addCatTextColumn() {
+    setCatExtraColumns((prev) => [...prev, { id: `cat_col_${Date.now()}`, name: `Kolumn ${prev.length + 1}`, type: 'text' }]);
+  }
+  function addCatImageLibraryColumn(folder) {
+    setCatExtraColumns((prev) => [...prev, { id: `cat_col_${Date.now()}`, name: folder.name, type: 'image-library', folderId: folder.id }]);
+  }
+  function removeCatExtraColumn(colId) {
+    setCatExtraColumns((prev) => prev.filter((c) => c.id !== colId));
+  }
+
   // View mode: 'all' | 'products' | 'categories'
   const view = searchParams.get('view') || 'all';
   const showProducts = view === 'all' || view === 'products';
@@ -421,10 +625,18 @@ export default function TablePage() {
   // rail would crush the grid below ~640px, so suppress it there.
   const showInspector = showProducts && viewMode === 'table' && !isMobile;
 
+  // Categories-only surface gets its own right inspector (B1). Kept off
+  // the combined 'all' view to avoid two asides; mobile-hidden like the
+  // product inspector.
+  const categories = deriveCategories(headers, rows);
+  const selectedCat = selectedCatKey ? categories.find((c) => c.key === selectedCatKey) : null;
+  const showCatInspector = view === 'categories' && !isMobile && !!selectedCat;
+
   // Drop stale selection/active cell when the surface changes.
   useEffect(() => {
     setSelectedRows(new Set());
     setActiveCell(null);
+    setSelectedCatKey(null);
   }, [view, viewMode]);
 
   function handleExport() {
@@ -544,7 +756,19 @@ export default function TablePage() {
             />
           )}
           {showProducts && viewMode === 'form' && <ProductFormView searchQuery={searchQuery} />}
-          {showCategories && <CategoryTable hideTitle={view === 'categories'} />}
+          {showCategories && (
+            <CategoryTable
+              hideTitle={view === 'categories'}
+              selectedCatKey={selectedCatKey}
+              onSelectCat={setSelectedCatKey}
+              extraColumns={catExtraColumns}
+              extraData={catExtraData}
+              updateExtraData={updateCatExtraData}
+              addTextColumn={addCatTextColumn}
+              addImageLibraryColumn={addCatImageLibraryColumn}
+              removeExtraColumn={removeCatExtraColumn}
+            />
+          )}
         </div>
         {showInspector && (
           <DataInspector
@@ -553,6 +777,22 @@ export default function TablePage() {
             selectedRows={selectedRows}
             activeCell={activeCell}
             onClearSelection={() => { setSelectedRows(new Set()); setActiveCell(null); }}
+          />
+        )}
+        {showCatInspector && (
+          <CategoryInspector
+            cat={selectedCat}
+            rows={rows}
+            headers={headers}
+            image={categoryImages[selectedCat.key] || ''}
+            onImageChange={(val) => updateCategoryImage(selectedCat.key, val)}
+            description={categoryDescriptions[selectedCat.key] || ''}
+            onDescriptionChange={(val) => updateCategoryDescription(selectedCat.key, val)}
+            extraColumns={catExtraColumns}
+            extraData={catExtraData[selectedCat.key] || {}}
+            updateExtraData={updateCatExtraData}
+            addTextColumn={addCatTextColumn}
+            onClearSelection={() => setSelectedCatKey(null)}
           />
         )}
       </div>
