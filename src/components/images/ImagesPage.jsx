@@ -31,20 +31,26 @@ export default function ImagesPage() {
   }
 
   return (
-    <div className="h-full flex flex-col overflow-hidden">
+    <div className="pl-panel-dark h-full flex flex-col overflow-hidden" style={{ background: 'var(--bg)' }}>
       {/* Header */}
-      <div className="bg-white border-b border-gray-200 px-6 py-4 flex items-center justify-between flex-shrink-0">
+      <div
+        className="px-6 flex items-center justify-between flex-shrink-0"
+        style={{ height: 56, background: 'var(--bg-2)', borderBottom: '1px solid var(--rule)' }}
+      >
         <div className="flex items-center gap-4">
-          <h1 className="text-xl font-bold text-gray-900">{t('images')}</h1>
+          <h1 className="pl-display" style={{ fontSize: 20, fontWeight: 700, letterSpacing: '-0.025em', margin: 0 }}>
+            {t('images')}
+          </h1>
           <ImageLibraryGuide />
         </div>
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2">
           <button
             onClick={() => setShowRoleManager(true)}
-            className="px-3 py-1.5 text-sm border border-gray-300 rounded-md hover:bg-gray-50 flex items-center gap-1.5"
+            className="pl-btn pl-btn-line pl-btn-caps"
+            style={{ fontSize: 10 }}
             title={t('manageRoles')}
           >
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
               <path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z" />
               <line x1="7" y1="7" x2="7.01" y2="7" />
             </svg>
@@ -52,9 +58,10 @@ export default function ImagesPage() {
           </button>
           <button
             onClick={handleAddFolder}
-            className="px-3 py-1.5 text-sm border border-gray-300 rounded-md hover:bg-gray-50 flex items-center gap-1.5"
+            className="pl-btn pl-btn-line pl-btn-caps"
+            style={{ fontSize: 10 }}
           >
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
               <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z" />
               <line x1="12" y1="11" x2="12" y2="17" />
               <line x1="9" y1="14" x2="15" y2="14" />
@@ -63,13 +70,13 @@ export default function ImagesPage() {
           </button>
 
           {/* View toggle */}
-          <div className="flex border border-gray-300 rounded-md overflow-hidden">
+          <div className="pl-segmented">
             <button
               onClick={() => setViewMode('folders')}
-              className={`px-3 py-1.5 text-sm ${viewMode === 'folders' ? 'bg-gray-900 text-white' : 'bg-white text-gray-600 hover:bg-gray-50'}`}
+              className={viewMode === 'folders' ? 'active' : ''}
               title={t('folderView')}
             >
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                 <rect x="3" y="3" width="7" height="7" />
                 <rect x="14" y="3" width="7" height="7" />
                 <rect x="3" y="14" width="7" height="7" />
@@ -78,10 +85,10 @@ export default function ImagesPage() {
             </button>
             <button
               onClick={() => setViewMode('table')}
-              className={`px-3 py-1.5 text-sm ${viewMode === 'table' ? 'bg-gray-900 text-white' : 'bg-white text-gray-600 hover:bg-gray-50'}`}
+              className={viewMode === 'table' ? 'active' : ''}
               title={t('tableView')}
             >
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                 <line x1="8" y1="6" x2="21" y2="6" />
                 <line x1="8" y1="12" x2="21" y2="12" />
                 <line x1="8" y1="18" x2="21" y2="18" />
@@ -96,25 +103,38 @@ export default function ImagesPage() {
 
       {/* Filter bar — folder view only */}
       {viewMode === 'folders' && (
-        <div className="bg-white border-b border-gray-100 px-6 py-2 flex items-center gap-3 flex-shrink-0">
+        <div
+          className="px-6 py-2 flex items-center gap-3 flex-shrink-0"
+          style={{ background: 'var(--bg-2)', borderBottom: '1px solid var(--rule)' }}
+        >
           <input
             type="text"
             placeholder={t('searchImages')}
             value={imageFilter.search}
             onChange={(e) => setImageFilter((f) => ({ ...f, search: e.target.value }))}
-            className="px-3 py-1.5 text-sm border border-gray-300 rounded-md focus:outline-none focus:ring-1 focus:ring-gray-300 w-56"
+            className="pl-mono"
+            style={{
+              fontSize: 11,
+              color: 'var(--fg)',
+              background: 'var(--bg-3)',
+              border: '1px solid var(--rule-2)',
+              padding: '7px 12px',
+              outline: 'none',
+              width: 224,
+            }}
           />
           <RoleSelect
             value={imageFilter.role}
             onChange={(val) => setImageFilter((f) => ({ ...f, role: val }))}
             includeEmpty={true}
             emptyLabel={t('allRoles')}
-            className="px-3 py-1.5 text-sm border border-gray-300 rounded-md focus:outline-none focus:ring-1 focus:ring-gray-300"
+            className="pl-mono border px-3 py-1.5 text-xs"
           />
           {(imageFilter.search || imageFilter.role) && (
             <button
               onClick={() => setImageFilter({ search: '', role: '' })}
-              className="text-xs text-gray-400 hover:text-gray-600"
+              className="pl-mono pl-caps"
+              style={{ fontSize: 9, color: 'var(--fg-3)' }}
             >
               {t('clearFilter')}
             </button>
@@ -123,7 +143,7 @@ export default function ImagesPage() {
       )}
 
       {/* Content */}
-      <div className="flex-1 overflow-auto p-6">
+      <div className="flex-1 overflow-auto p-6" style={{ background: 'var(--bg)' }}>
         {viewMode === 'folders' ? (
           <FolderView
             currentFolderId={currentFolderId}
