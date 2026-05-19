@@ -30,6 +30,8 @@ import PageRail from './PageRail';
 import ReviewMode from './ReviewMode';
 import CatalogMobile from './CatalogMobile';
 import TemplatesGallery from './TemplatesGallery';
+import { autoPickImageFolders } from '../../utils/autoPopulate';
+import { deriveCategories } from '../../utils/deriveCategories';
 import ExportDialog from './ExportDialog';
 
 const MM_TO_PX = 3.78;
@@ -173,31 +175,31 @@ export default function CatalogPage() {
   function setProductImageType(val) { setPref('catalogProductImageType', val); }
   function setCategoryImageType(val) { setPref('catalogCategoryImageType', val); }
 
-  // Auto-set productImageType ONLY on first visit (when pref is undefined/null, not empty array)
-  // Empty array [] means user intentionally cleared all — don't override
+  // Autopopulation engine (Pillar C): on first visit, coverage-score the
+  // image library against the product table and wire the best product +
+  // category source folders automatically — "Slides-easy, but smarter".
+  // Respects an explicit user clear ([] = intentional, don't override);
+  // null/undefined = never set → auto-detect.
   const autoDetectRan = useRef(false);
   useEffect(() => {
     if (autoDetectRan.current) return;
-    // null/undefined = never set by user → auto-detect
-    // [] = user cleared all → respect their choice
-    const raw = useUiPrefsStore.getState().catalogProductImageType;
-    if (raw !== null && raw !== undefined) { autoDetectRan.current = true; return; }
-    function findProductFolder(folders) {
-      for (const f of folders) {
-        if (f.types?.includes('product') && f.images?.length > 0) return f.id;
-        if (f.children?.length > 0) {
-          const found = findProductFolder(f.children);
-          if (found) return found;
-        }
-      }
-      return null;
-    }
-    const found = findProductFolder(imageFolders);
-    if (found) {
-      setProductImageType([found]);
-      autoDetectRan.current = true;
-    }
-  }, [imageFolders]);
+    if (!imageFolders || imageFolders.length === 0) return;
+    const prefs = useUiPrefsStore.getState();
+    const rawP = prefs.catalogProductImageType;
+    const rawC = prefs.catalogCategoryImageType;
+    const needP = rawP === null || rawP === undefined;
+    const needC = rawC === null || rawC === undefined;
+    if (!needP && !needC) { autoDetectRan.current = true; return; }
+
+    const skuIdx = headers.findIndex((h) => h.type === 'sku' || /sku|art\.?nr|artikel/i.test(h.name));
+    const skus = skuIdx >= 0 ? rows.map((r) => (r.cells[skuIdx] ?? '').trim()).filter(Boolean) : [];
+    const categories = deriveCategories(headers, rows).map((c) => c.name);
+
+    const { productFolderIds, categoryFolderIds } = autoPickImageFolders(imageFolders, skus, categories);
+    if (needP && productFolderIds.length > 0) setProductImageType(productFolderIds);
+    if (needC && categoryFolderIds.length > 0) setCategoryImageType(categoryFolderIds);
+    autoDetectRan.current = true;
+  }, [imageFolders, headers, rows]);
 
   const imageLookup = useImageLookup(productImageType, categoryImageType);
 
