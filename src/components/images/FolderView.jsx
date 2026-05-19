@@ -644,6 +644,39 @@ export default function FolderView({ currentFolderId, onNavigate, onPreview, ima
     setShowMoveToPicker(false);
   }
 
+  async function handleBulkDownload() {
+    if (selectedImages.size === 0) return;
+    const targets = displayImages.filter((img) => selectedImages.has(img.id));
+    const requested = targets.length;
+    let matched = 0;
+    for (const img of targets) {
+      try {
+        const resp = await fetch(img.src);
+        const blob = await resp.blob();
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        const ext = ((blob.type.split('/')[1] || 'png').split('+')[0]) || 'png';
+        const base = (img.name || 'image').replace(/\.[a-z0-9]+$/i, '');
+        a.download = `${base}.${ext}`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+        matched += 1;
+        // Brief stagger so the browser doesn't throttle/cancel a burst
+        // of programmatic downloads.
+        await new Promise((r) => setTimeout(r, 150));
+      } catch {
+        /* skip sources that are unreachable or CORS-blocked */
+      }
+    }
+    setBulkActionResult({ action: 'download', matched, requested });
+    setTimeout(() => setBulkActionResult(null), 3500);
+    setSelectedImages(new Set());
+    setSelectMode(false);
+  }
+
   function handleCancelSelect() {
     setSelectMode(false);
     setSelectedImages(new Set());
@@ -662,7 +695,9 @@ export default function FolderView({ currentFolderId, onNavigate, onPreview, ima
         const { action, matched, requested } = bulkActionResult;
         const message = action === 'delete'
           ? t('bulkDeleted', matched, requested)
-          : t('bulkMoved', matched, requested);
+          : action === 'download'
+            ? t('bulkDownloaded', matched, requested)
+            : t('bulkMoved', matched, requested);
         return (
           <div className="mb-4 bg-green-50 border border-green-200 text-green-900 rounded-lg p-3 flex items-center gap-2">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="flex-shrink-0">
@@ -854,6 +889,13 @@ export default function FolderView({ currentFolderId, onNavigate, onPreview, ima
             className="px-3 py-1 text-sm border border-gray-300 text-gray-700 rounded-md hover:bg-gray-100 disabled:opacity-40 disabled:cursor-not-allowed"
           >
             {t('bulkMove')}
+          </button>
+          <button
+            onClick={handleBulkDownload}
+            disabled={selectedImages.size === 0}
+            className="px-3 py-1 text-sm border border-gray-300 text-gray-700 rounded-md hover:bg-gray-100 disabled:opacity-40 disabled:cursor-not-allowed"
+          >
+            {t('bulkDownload')}
           </button>
           <button
             onClick={handleBulkDelete}

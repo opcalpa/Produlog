@@ -1,4 +1,5 @@
 import useProfileStore from '../../store/useProfileStore';
+import { pickTextColor } from '../../utils/contrast';
 
 /**
  * Auto-rendered Brand Introduction page content.
@@ -14,11 +15,16 @@ export default function BrandIntroContent({ documentStyles, pageColors = {} }) {
 
   const headerFont = ds.headerFontFamily || ds.fontFamily || 'Georgia, serif';
   const bodyFont = ds.fontFamily || 'Arial, sans-serif';
-  const headingColor = pageColors.customTextColor || ds.headerColor || '#1e293b';
-  const bodyColor = pageColors.customTextColor || ds.cellColor || '#475569';
-  const accentColor = pageColors.customTextColor || ds.groupHeaderColor || ds.headerColor || '#64748b';
-  const borderColor = ds.borderColor || '#e2e8f0';
   const pageBg = pageColors.customBg || '';
+  // When the page has a custom background and the user hasn't pinned an
+  // explicit text color, derive a readable color from the bg luminance so
+  // the brand name doesn't vanish on a dark cover. No bg → keep the
+  // template defaults (white/unknown page reads as light).
+  const autoText = pageBg ? pickTextColor(pageBg) : null;
+  const headingColor = pageColors.customTextColor || autoText || ds.headerColor || '#1e293b';
+  const bodyColor = pageColors.customTextColor || autoText || ds.cellColor || '#475569';
+  const accentColor = pageColors.customTextColor || autoText || ds.groupHeaderColor || ds.headerColor || '#64748b';
+  const borderColor = ds.borderColor || '#e2e8f0';
   const displayName = brandName || companyName || 'Our Story';
 
   const hasImage = Boolean(brandImage);

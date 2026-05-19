@@ -97,20 +97,28 @@ export default function AiAnalysisDialog({ images, context, folderName, onApply,
   }
 
   function handleApply() {
-    onApply(results.map((r) => ({
-      name: r.fileName,
-      src: r.base64,
-      imageId: r.imageId || null, // for updating existing images
-      folderId: r.folderId || null,
-      description: r.description || '',
-      tags: {
-        roles: r.imageRole ? [r.imageRole] : [],
-        skus: r.productSku ? [r.productSku] : [],
-        categories: r.productCategory ? [r.productCategory] : [],
-        tags: [],
-        autoTagged: true,
-      },
-    })));
+    onApply(results.map((r) => {
+      // Only flag as auto-tagged when the AI actually produced an
+      // actionable tag with adequate confidence. A low-confidence /
+      // empty result must NOT wear the badge, or it lands in the wrong
+      // catalog filter bucket while looking trustworthy.
+      const hasTag = !!(r.imageRole || r.productSku || r.productCategory);
+      const autoTagged = hasTag && (r.confidence ?? 0) >= 0.5;
+      return {
+        name: r.fileName,
+        src: r.base64,
+        imageId: r.imageId || null, // for updating existing images
+        folderId: r.folderId || null,
+        description: r.description || '',
+        tags: {
+          roles: r.imageRole ? [r.imageRole] : [],
+          skus: r.productSku ? [r.productSku] : [],
+          categories: r.productCategory ? [r.productCategory] : [],
+          tags: [],
+          autoTagged,
+        },
+      };
+    }));
   }
 
   return (
