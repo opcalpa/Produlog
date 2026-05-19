@@ -18,6 +18,7 @@ import useProfileStore from '../../store/useProfileStore';
 import CatalogSidebar from './CatalogSidebar';
 import EditorAppBar from './EditorAppBar';
 import EditorInspector from './EditorInspector';
+import ShapeInspector from './ShapeInspector';
 import CatalogSelectionStyles from './CatalogSelectionStyles';
 import useCatalogSelectionStore from '../../hooks/useCatalogSelection';
 import DocumentPreview from './DocumentPreview';
@@ -751,7 +752,16 @@ export default function CatalogPage() {
           onEditPage={setEditingPageId}
         />
       </div>
-      <EditorInspector onSnapshot={snapshot} onReplaceImage={setInspectorImageTarget} />
+      {editor.primarySelected?.type === 'shape' ? (
+        <ShapeInspector
+          element={editor.primarySelected}
+          onUpdate={editor.handleToolbarUpdate}
+          onSnapshot={snapshot}
+          onDelete={editor.handleDelete}
+        />
+      ) : (
+        <EditorInspector onSnapshot={snapshot} onReplaceImage={setInspectorImageTarget} />
+      )}
       <CatalogSelectionStyles />
       </div>
       )}
