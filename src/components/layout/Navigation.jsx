@@ -279,7 +279,13 @@ export default function Navigation() {
   return (
     <nav className="px-6 py-3 flex items-center gap-2 sticky top-0 z-[60]" style={{ background: 'var(--bg-2)', borderBottom: '1px solid var(--rule)' }}>
       {isDemo ? (
-        <span className="pl-display text-lg mr-6" style={{ fontWeight: 700, color: 'var(--fg)' }}>Produlog</span>
+        <div className="mr-5" style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+          <span style={{ width: 24, height: 24, background: 'var(--accent)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--bg)', fontFamily: 'var(--mono)', fontSize: 12, fontWeight: 700 }}>P</span>
+          <div className="pl-mono" style={{ fontSize: 11 }}>
+            <div className="pl-caps" style={{ fontSize: 9, color: 'var(--fg-3)' }}>workspace</div>
+            <div style={{ color: 'var(--fg)' }}>Demo</div>
+          </div>
+        </div>
       ) : (
         <div className="mr-4"><BrandSwitcher /></div>
       )}
