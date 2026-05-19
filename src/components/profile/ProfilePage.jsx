@@ -174,7 +174,8 @@ function ChangePassword() {
           <button
             type="submit"
             disabled={loading}
-            className="px-4 py-2 bg-gray-900 text-white text-sm rounded hover:bg-gray-800 transition-colors disabled:opacity-50"
+            className="pl-btn pl-btn-acid pl-btn-caps disabled:opacity-50"
+            style={{ fontSize: 11 }}
           >
             {loading ? '...' : t('save')}
           </button>
@@ -403,7 +404,7 @@ export default function ProfilePage() {
   const inputCls = 'w-full border border-gray-300 rounded px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-gray-400';
 
   return (
-    <div className="h-full overflow-auto p-8 pb-24">
+    <div className="pl-panel-dark h-full overflow-auto p-8 pb-24" style={{ background: 'var(--bg)' }}>
       <div className="max-w-md mx-auto space-y-4">
 
         {/* ── A. Personal Account ── */}
@@ -564,15 +565,19 @@ export default function ProfilePage() {
 
       {/* ── Sticky save bar ── */}
       {isDirty && (
-        <div className="fixed bottom-0 left-0 right-0 z-[60] bg-white border-t border-gray-200 shadow-lg">
+        <div
+          className="fixed bottom-0 left-0 right-0 z-[60]"
+          style={{ background: 'var(--bg-2)', borderTop: '1px solid var(--rule)' }}
+        >
           <div className="max-w-md mx-auto flex items-center justify-between px-6 py-3">
-            <span className="text-sm text-gray-500">
+            <span className="pl-mono" style={{ fontSize: 11, color: 'var(--fg-3)' }}>
               {saveMsg || t('unsavedChanges')}
             </span>
             <button
               onClick={handleSaveAll}
               disabled={saving}
-              className="px-6 py-2 bg-gray-900 text-white text-sm font-medium rounded-lg hover:bg-gray-800 transition-colors disabled:opacity-50"
+              className="pl-btn pl-btn-acid pl-btn-caps disabled:opacity-50"
+              style={{ fontSize: 11 }}
             >
               {saving ? '...' : t('save')}
             </button>
