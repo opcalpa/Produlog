@@ -476,6 +476,8 @@ export const translations = {
     detectedColors: 'Detected colors',
     detectedFonts: 'Detected fonts',
     designDescription: 'Design description',
+    designLoginRequired: 'Sign in to use the Design Inspector — it analyses your inspiration with AI. The demo can browse templates instead.',
+    designAnalyzeFailed: 'Could not analyse this image. Try a clearer screenshot or another image.',
 
     // Share
     shareLink: 'Share Link',
@@ -1039,6 +1041,8 @@ export const translations = {
     detectedColors: 'Upptäckta färger',
     detectedFonts: 'Upptäckta typsnitt',
     designDescription: 'Designbeskrivning',
+    designLoginRequired: 'Logga in för att använda Designinspektören — den analyserar din inspiration med AI. Demon kan bläddra bland mallar istället.',
+    designAnalyzeFailed: 'Kunde inte analysera bilden. Prova en tydligare skärmdump eller en annan bild.',
 
     // Share
     shareLink: 'Dela länk',

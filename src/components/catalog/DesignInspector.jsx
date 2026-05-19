@@ -1,26 +1,53 @@
 import { useState, useRef, useCallback } from 'react';
 import { useT } from '../../i18n/useI18n';
+import { supabase } from '../../lib/supabase';
 
-/* ── Mock AI analysis ── */
-async function analyzeDesign(/* imageSrc */) {
-  await new Promise((r) => setTimeout(r, 2000));
-  const palettes = [
-    { bg: '#ffffff', text: '#1a1a1a', accent: '#c9a96e', heading: '#000000' },
-    { bg: '#1a1a2e', text: '#e0e0e0', accent: '#e94560', heading: '#ffffff' },
-    { bg: '#f9f6f2', text: '#333333', accent: '#8b6914', heading: '#1a1a1a' },
-    { bg: '#fefefe', text: '#4a4a4a', accent: '#e91e8c', heading: '#2d2d2d' },
-  ];
-  const fonts = ['Georgia', 'Helvetica Neue', 'Playfair Display', 'Inter', 'Quicksand'];
-  const palette = palettes[Math.floor(Math.random() * palettes.length)];
-  const font = fonts[Math.floor(Math.random() * fonts.length)];
+const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL;
+
+/* ── Real AI analysis — Claude vision via the analyze-design edge function.
+   The API key stays server-side. The function runs with verify_jwt on, so
+   we send the signed-in user's session token (a real JWT). Design Inspector
+   is a logged-in-only feature; unauthenticated/demo sees a clear prompt. ── */
+async function analyzeDesign(imageSrc) {
+  const { data: { session } } = await supabase.auth.getSession();
+  if (!session?.access_token) {
+    throw new Error('LOGIN_REQUIRED');
+  }
+
+  const response = await fetch(`${SUPABASE_URL}/functions/v1/analyze-design`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'Authorization': `Bearer ${session.access_token}`,
+    },
+    body: JSON.stringify({ imageBase64: imageSrc }),
+  });
+
+  if (!response.ok) {
+    const body = await response.text();
+    throw new Error(`analyze-design ${response.status}: ${body.slice(0, 200)}`);
+  }
+
+  const data = await response.json();
+  if (data.error) throw new Error(data.error);
+
+  const raw = (data.content || '').replace(/```json\n?|\n?```/g, '').trim();
+  const r = JSON.parse(raw);
+
+  // Adapt to the shape the component renders.
   return {
-    colors: palette,
-    fontFamily: font,
-    headingFont: font,
+    colors: {
+      bg: r.bgColor,
+      text: r.textColor,
+      accent: r.accentColor,
+      heading: r.headingColor,
+    },
+    fontFamily: r.bodyFont,
+    headingFont: r.headingFont,
     fontSize: 11,
     headingSize: 28,
-    spacing: 'relaxed',
-    description: 'Clean, modern design with balanced typography and elegant color palette.',
+    spacing: r.spacing || 'normal',
+    description: r.description || '',
   };
 }
 
@@ -47,6 +74,7 @@ export default function DesignInspector({ onApply, onClose }) {
   const [urlInput, setUrlInput] = useState('');
   const [analyzing, setAnalyzing] = useState(false);
   const [result, setResult] = useState(null);
+  const [error, setError] = useState('');
   const [dragOver, setDragOver] = useState(false);
   const fileRef = useRef();
 
@@ -79,16 +107,20 @@ export default function DesignInspector({ onApply, onClose }) {
   const handleAnalyze = useCallback(async () => {
     if (!imagePreview) return;
     setAnalyzing(true);
+    setError('');
     try {
       const res = await analyzeDesign(imagePreview);
       setResult(res);
+    } catch (e) {
+      setError(e?.message === 'LOGIN_REQUIRED' ? t('designLoginRequired') : t('designAnalyzeFailed'));
     } finally {
       setAnalyzing(false);
     }
-  }, [imagePreview]);
+  }, [imagePreview, t]);
 
   const handleApply = useCallback(() => {
     if (!result) return;
+    const pageMargin = { compact: 14, normal: 20, relaxed: 28 }[result.spacing] ?? 20;
     onApply({
       fontFamily: result.fontFamily,
       fontSize: result.fontSize,
@@ -100,6 +132,14 @@ export default function DesignInspector({ onApply, onClose }) {
       borderColor: result.colors.accent + '44',
       groupHeaderBg: result.colors.accent,
       groupHeaderColor: result.colors.heading,
+      // Make the extracted palette actually take effect on the page +
+      // per-role text, not just the table header.
+      catalogBgColor: result.colors.bg,
+      nameColor: result.colors.heading,
+      nameFontFamily: result.headingFont,
+      priceColor: result.colors.accent,
+      descColor: result.colors.text,
+      pageMargin,
     });
     onClose();
   }, [result, onApply, onClose]);
@@ -224,6 +264,12 @@ export default function DesignInspector({ onApply, onClose }) {
                 </>
               )}
             </button>
+          )}
+
+          {error && (
+            <div className="text-sm text-amber-700 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2.5">
+              {error}
+            </div>
           )}
 
           {/* Results */}

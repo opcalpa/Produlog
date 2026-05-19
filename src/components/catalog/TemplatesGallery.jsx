@@ -1,6 +1,7 @@
 import { useState, useMemo, useEffect } from 'react';
 import { CATALOG_TEMPLATES, mapTemplateToDocumentStyles } from '../../data/catalogTemplates';
 import useCatalogPageStore from '../../store/useCatalogPageStore';
+import DesignInspector from './DesignInspector';
 
 // Full-page, pre-editor "New catalog" gallery (B5). Target:
 // surfaces/templates.html. The in-editor TemplatePickerPanel only
@@ -54,6 +55,7 @@ export default function TemplatesGallery({ workspaceName, onUseTemplate, onBlank
   const [cat, setCat] = useState('all');
   const [sort, setSort] = useState('popular');
   const [applying, setApplying] = useState(null);
+  const [showInspector, setShowInspector] = useState(false);
 
   useEffect(() => {
     // Preload template heading/body fonts so the editor opens styled.
@@ -127,6 +129,10 @@ export default function TemplatesGallery({ workspaceName, onUseTemplate, onBlank
             <span style={{ width: 22, height: 22, background: 'var(--bg-3)', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', border: '1px solid var(--rule-2)' }}>+</span>
             Start blank
           </button>
+          <button onClick={() => setShowInspector(true)} className="pl-mono" style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 10, padding: 10, marginTop: 8, fontSize: 12, background: 'rgba(212,237,31,0.06)', border: '1px solid var(--accent)', color: 'var(--accent)', cursor: 'pointer' }}>
+            <span style={{ width: 22, height: 22, background: 'var(--bg-3)', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', border: '1px solid var(--accent)' }}>✦</span>
+            Design from inspiration
+          </button>
         </aside>
 
         {/* Main */}
@@ -185,6 +191,13 @@ export default function TemplatesGallery({ workspaceName, onUseTemplate, onBlank
           </div>
         </main>
       </div>
+
+      {showInspector && (
+        <DesignInspector
+          onApply={(styles) => { setDocumentStyle(styles); onUseTemplate?.(); }}
+          onClose={() => setShowInspector(false)}
+        />
+      )}
     </div>
   );
 }
