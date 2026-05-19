@@ -1,15 +1,17 @@
 import { useState, useEffect, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
 import Logo from '../common/Logo'
+import useIsMobile from '../../hooks/useIsMobile'
 
 /* =========================================================================
    Produlog landing — Direction B (Instrument)
    Ported from Design/20260518/handoff/surfaces/landing-app.jsx.
-   Visual target verbatim; the handoff's `#`/external CTAs are wired to the
-   real auth + demo flow, and the existing contact form + login modal logic
-   is preserved (just restyled). Root is wrapped in .pl-root so the scoped
-   dark reset in produlog-system.css activates without touching the rest of
-   the still-Tailwind app.
+   Visual target verbatim on desktop; responsive collapse for ≤768px is a
+   deliberate addition (handoff shipped desktop-only). The handoff's
+   `#`/external CTAs are wired to the real auth + demo flow, and the existing
+   contact form + login modal logic is preserved (just restyled). Root is
+   wrapped in .pl-root so the scoped dark reset in produlog-system.css
+   activates without touching the rest of the still-Tailwind app.
    ========================================================================= */
 
 // Inlined sample brands for the hero mini-demo (handoff pulled these from
@@ -69,6 +71,8 @@ function PlayGlyph() {
 }
 
 function StatusBar() {
+  const isMobile = useIsMobile()
+  if (isMobile) return null
   return (
     <div
       className="pl-mono"
@@ -105,24 +109,34 @@ function StatusBar() {
 }
 
 function Nav({ onDemo, onLogin, onSignup, onContact }) {
+  const isMobile = useIsMobile()
   return (
     <div style={{ position: 'sticky', top: 0, zIndex: 50, background: 'rgba(10,10,12,0.85)', backdropFilter: 'blur(12px)', borderBottom: '1px solid var(--rule)' }}>
-      <div style={{ maxWidth: 1340, margin: '0 auto', padding: '14px 48px', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-        <button onClick={onDemo} style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-          <Logo height={26} style={{ color: 'var(--fg)' }} />
+      <div style={{ maxWidth: 1340, margin: '0 auto', padding: isMobile ? '12px 16px' : '14px 48px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
+        <button onClick={onDemo} style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
+          <Logo height={isMobile ? 22 : 26} style={{ color: 'var(--fg)' }} />
           <span className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--fg-3)', marginLeft: 4, padding: '3px 6px', border: '1px solid var(--rule)' }}>beta</span>
         </button>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 28 }}>
-          <button onClick={onDemo} className="pl-mono pl-caps" style={{ fontSize: 10, color: 'var(--fg-2)' }}>demo</button>
-          <a href="#how" className="pl-mono pl-caps" style={{ fontSize: 10, color: 'var(--fg-2)' }}>how it works</a>
-          <a href="#features" className="pl-mono pl-caps" style={{ fontSize: 10, color: 'var(--fg-2)' }}>features</a>
-          <button onClick={onContact} className="pl-mono pl-caps" style={{ fontSize: 10, color: 'var(--fg-2)' }}>contact</button>
-          <span style={{ width: 1, height: 16, background: 'var(--rule)' }} />
-          <button onClick={onLogin} className="pl-mono pl-caps" style={{ fontSize: 10, color: 'var(--fg-2)' }}>log in</button>
-          <button onClick={onSignup} className="pl-mono pl-caps pl-cta-acid" style={{ fontSize: 10, fontWeight: 600, padding: '8px 14px' }}>
-            start free →
-          </button>
-        </div>
+        {isMobile ? (
+          <div style={{ display: 'flex', alignItems: 'center', gap: 14, flexShrink: 0 }}>
+            <button onClick={onDemo} className="pl-mono pl-caps" style={{ fontSize: 10, color: 'var(--fg-2)' }}>demo</button>
+            <button onClick={onSignup} className="pl-mono pl-caps pl-cta-acid" style={{ fontSize: 10, fontWeight: 600, padding: '8px 12px', whiteSpace: 'nowrap' }}>
+              start free →
+            </button>
+          </div>
+        ) : (
+          <div style={{ display: 'flex', alignItems: 'center', gap: 28 }}>
+            <button onClick={onDemo} className="pl-mono pl-caps" style={{ fontSize: 10, color: 'var(--fg-2)' }}>demo</button>
+            <a href="#how" className="pl-mono pl-caps" style={{ fontSize: 10, color: 'var(--fg-2)' }}>how it works</a>
+            <a href="#features" className="pl-mono pl-caps" style={{ fontSize: 10, color: 'var(--fg-2)' }}>features</a>
+            <button onClick={onContact} className="pl-mono pl-caps" style={{ fontSize: 10, color: 'var(--fg-2)' }}>contact</button>
+            <span style={{ width: 1, height: 16, background: 'var(--rule)' }} />
+            <button onClick={onLogin} className="pl-mono pl-caps" style={{ fontSize: 10, color: 'var(--fg-2)' }}>log in</button>
+            <button onClick={onSignup} className="pl-mono pl-caps pl-cta-acid" style={{ fontSize: 10, fontWeight: 600, padding: '8px 14px' }}>
+              start free →
+            </button>
+          </div>
+        )}
       </div>
     </div>
   )
@@ -261,6 +275,7 @@ function MiniCatalog({ brand, rows, layout }) {
 }
 
 function LiveMiniDemo({ onDemo }) {
+  const isMobile = useIsMobile()
   const [brandIdx, setBrandIdx] = useState(0)
   const brand = BRANDS[brandIdx]
   const [layout, setLayout] = useState('cards')
@@ -290,7 +305,7 @@ function LiveMiniDemo({ onDemo }) {
 
   return (
     <div style={{ background: 'var(--bg-2)', border: '1px solid var(--rule-2)', boxShadow: '0 30px 80px -20px rgba(0,0,0,0.6), 0 0 0 1px rgba(212,237,31,0.08)', position: 'relative' }}>
-      <div className="pl-mono" style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 14px', borderBottom: '1px solid var(--rule)', fontSize: 10, color: 'var(--fg-3)' }}>
+      <div className="pl-mono" style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', rowGap: 4, gap: 10, padding: '10px 14px', borderBottom: '1px solid var(--rule)', fontSize: 10, color: 'var(--fg-3)' }}>
         <div style={{ display: 'flex', gap: 5 }}>
           <span style={{ width: 9, height: 9, borderRadius: '50%', background: '#3a3a45' }} />
           <span style={{ width: 9, height: 9, borderRadius: '50%', background: '#3a3a45' }} />
@@ -301,12 +316,12 @@ function LiveMiniDemo({ onDemo }) {
         <span>app.produlog.com / {brand.id}</span>
         <span style={{ flex: 1 }} />
         {generating ? <span className="pl-acid">rendering…</span> : ms != null ? <span>✓ {ms}ms</span> : null}
-        <span style={{ color: 'var(--fg-4)' }}>·</span>
-        <span style={{ color: 'var(--fg-3)' }}>edit any cell ↓</span>
+        {!isMobile && <span style={{ color: 'var(--fg-4)' }}>·</span>}
+        {!isMobile && <span style={{ color: 'var(--fg-3)' }}>edit any cell ↓</span>}
       </div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1.1fr', minHeight: 480 }}>
-        <div style={{ borderRight: '1px solid var(--rule)', display: 'flex', flexDirection: 'column' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : '1fr 1.1fr', minHeight: isMobile ? 'auto' : 480 }}>
+        <div style={{ borderRight: isMobile ? 0 : '1px solid var(--rule)', borderBottom: isMobile ? '1px solid var(--rule)' : 0, display: 'flex', flexDirection: 'column' }}>
           <div className="pl-mono pl-caps" style={{ padding: '10px 12px', borderBottom: '1px solid var(--rule)', fontSize: 9, color: 'var(--fg-3)', display: 'flex', justifyContent: 'space-between' }}>
             <span>tables / products</span>
             <span style={{ color: editingPrice != null ? 'var(--accent)' : 'var(--fg-4)' }}>{rows.length} rows</span>
@@ -348,11 +363,13 @@ function LiveMiniDemo({ onDemo }) {
 
         <div style={{ background: 'var(--bg-3)', padding: '20px 18px', position: 'relative', overflow: 'hidden' }}>
           {generating && <div className="pl-scanline" />}
-          <MiniCatalog brand={brand} rows={rows} layout={layout} />
+          <div style={{ maxWidth: isMobile ? 280 : 'none', margin: '0 auto' }}>
+            <MiniCatalog brand={brand} rows={rows} layout={layout} />
+          </div>
         </div>
       </div>
 
-      <div className="pl-mono" style={{ borderTop: '1px solid var(--rule)', padding: '10px 14px', fontSize: 10, color: 'var(--fg-3)', display: 'flex', alignItems: 'center', gap: 12 }}>
+      <div className="pl-mono" style={{ borderTop: '1px solid var(--rule)', padding: '10px 14px', fontSize: 10, color: 'var(--fg-3)', display: 'flex', alignItems: 'center', flexWrap: 'wrap', rowGap: 6, gap: 12 }}>
         <span style={{ color: 'var(--accent)' }}>↳ try it:</span>
         <span>edit any price · switch layout · {BRANDS.length} sample brands cycle every 9s</span>
         <span style={{ flex: 1 }} />
@@ -363,24 +380,25 @@ function LiveMiniDemo({ onDemo }) {
 }
 
 function Hero({ onDemo, onSignup }) {
+  const isMobile = useIsMobile()
   return (
     <section className="pl-gridbg" style={{ borderBottom: '1px solid var(--rule)', position: 'relative' }}>
-      <div style={{ maxWidth: 1340, margin: '0 auto', padding: '64px 48px 56px', display: 'grid', gridTemplateColumns: '1fr 1.05fr', gap: 56, alignItems: 'center', minHeight: 'calc(100vh - 100px)' }}>
+      <div style={{ maxWidth: 1340, margin: '0 auto', padding: isMobile ? '32px 20px 40px' : '64px 48px 56px', display: 'grid', gridTemplateColumns: isMobile ? '1fr' : '1fr 1.05fr', gap: isMobile ? 32 : 56, alignItems: 'center', minHeight: isMobile ? 'auto' : 'calc(100vh - 100px)' }}>
         <div>
-          <div className="pl-mono pl-caps" style={{ fontSize: 10, color: 'var(--fg-3)', marginBottom: 22, display: 'flex', alignItems: 'center', gap: 10 }}>
+          <div className="pl-mono pl-caps" style={{ fontSize: 10, color: 'var(--fg-3)', marginBottom: isMobile ? 16 : 22, display: 'flex', alignItems: 'center', gap: 10 }}>
             <span className="pl-dot" />
             <span>/ public beta · for brands &amp; studios</span>
           </div>
-          <h1 className="pl-display" style={{ fontSize: 92, margin: '0 0 24px' }}>
+          <h1 className="pl-display" style={{ fontSize: isMobile ? 44 : 92, margin: isMobile ? '0 0 16px' : '0 0 24px', lineHeight: isMobile ? 1.05 : undefined }}>
             Spreadsheet in.
             <br />
             <span className="pl-acid">Catalog out.</span>
           </h1>
-          <p style={{ fontSize: 19, lineHeight: 1.5, color: 'var(--fg-2)', maxWidth: 520, margin: '0 0 32px', fontWeight: 300 }}>
+          <p style={{ fontSize: isMobile ? 16 : 19, lineHeight: 1.5, color: 'var(--fg-2)', maxWidth: isMobile ? '100%' : 520, margin: isMobile ? '0 0 24px' : '0 0 32px', fontWeight: 300 }}>
             Produlog is the product database, image library, and catalog designer fused into one tool — built for brands tired
             of rebuilding the same season deck in PowerPoint.
           </p>
-          <div style={{ display: 'flex', gap: 10, marginBottom: 36 }}>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, marginBottom: isMobile ? 28 : 36 }}>
             <button onClick={onDemo} className="pl-mono pl-caps pl-cta-acid" style={{ padding: '14px 22px', fontSize: 12, fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: 10 }}>
               <PlayGlyph /> run the live demo
             </button>
@@ -388,7 +406,7 @@ function Hero({ onDemo, onSignup }) {
               ↵ start free account
             </button>
           </div>
-          <div className="pl-mono" style={{ display: 'grid', gridTemplateColumns: 'auto 1fr', rowGap: 6, columnGap: 18, fontSize: 11, color: 'var(--fg-3)', maxWidth: 480 }}>
+          <div className="pl-mono" style={{ display: 'grid', gridTemplateColumns: 'auto 1fr', rowGap: 6, columnGap: 18, fontSize: 11, color: 'var(--fg-3)', maxWidth: isMobile ? '100%' : 480 }}>
             <span className="pl-caps pl-acid">replaces</span>
             <span style={{ color: 'var(--fg-2)' }}>Excel + PowerPoint + Dropbox + Adobe InDesign</span>
             <span className="pl-caps pl-acid">built for</span>
@@ -424,6 +442,7 @@ function Hero({ onDemo, onSignup }) {
 }
 
 function ReplacesSection() {
+  const isMobile = useIsMobile()
   const rows = [
     { tool: 'Microsoft Excel', use: 'Product list, prices, SKUs', pain: 'Cannot hold images. Tabs everywhere. Breaks on the way to PowerPoint.' },
     { tool: 'PowerPoint / Keynote', use: 'Visual layout, the actual deck', pain: 'Manual paste. Manual resize. Manual color match. Hours per page.' },
@@ -432,20 +451,20 @@ function ReplacesSection() {
   ]
   return (
     <section style={{ borderBottom: '1px solid var(--rule)' }}>
-      <div style={{ maxWidth: 1340, margin: '0 auto', padding: '80px 48px' }}>
+      <div style={{ maxWidth: 1340, margin: '0 auto', padding: isMobile ? '48px 20px' : '80px 48px' }}>
         <div className="pl-section-header" style={{ marginBottom: 22 }}>
           <span>§ 01 / the stack you actually have today</span>
         </div>
-        <div style={{ display: 'grid', gridTemplateColumns: '1.05fr 1.4fr', gap: 80, alignItems: 'start' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : '1.05fr 1.4fr', gap: isMobile ? 32 : 80, alignItems: 'start' }}>
           <div>
-            <h2 className="pl-display" style={{ fontSize: 64, margin: '0 0 18px' }}>
+            <h2 className="pl-display" style={{ fontSize: isMobile ? 34 : 64, margin: '0 0 18px', lineHeight: isMobile ? 1.08 : undefined }}>
               Four tools.
               <br />
               One workflow.
               <br />
               None of them <span className="pl-acid">made for this.</span>
             </h2>
-            <p style={{ fontSize: 16, color: 'var(--fg-2)', lineHeight: 1.55, fontWeight: 300, maxWidth: 460 }}>
+            <p style={{ fontSize: isMobile ? 15 : 16, color: 'var(--fg-2)', lineHeight: 1.55, fontWeight: 300, maxWidth: isMobile ? '100%' : 460 }}>
               A new product drop means re-pasting prices from Excel into PowerPoint, dragging photos out of Dropbox folders named{' '}
               <span className="pl-mono">FINAL_v3_REAL</span>, and praying the line spacing stays consistent across 30 pages. Then
               you do it again next season.
@@ -453,22 +472,22 @@ function ReplacesSection() {
           </div>
           <div style={{ background: 'var(--bg-2)', border: '1px solid var(--rule)' }}>
             {rows.map((row, i) => (
-              <div key={row.tool} style={{ display: 'grid', gridTemplateColumns: 'auto 1fr 1fr', gap: 20, padding: '20px 24px', borderBottom: i < 3 ? '1px solid var(--rule)' : 0, alignItems: 'baseline' }}>
+              <div key={row.tool} style={{ display: 'grid', gridTemplateColumns: isMobile ? 'auto 1fr' : 'auto 1fr 1fr', gap: isMobile ? '4px 16px' : 20, padding: isMobile ? '16px 18px' : '20px 24px', borderBottom: i < 3 ? '1px solid var(--rule)' : 0, alignItems: 'baseline' }}>
                 <span className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--fg-4)' }}>{String(i + 1).padStart(2, '0')}</span>
                 <div>
                   <div className="pl-display" style={{ fontSize: 17, fontWeight: 600, letterSpacing: '-0.02em' }}>{row.tool}</div>
                   <div style={{ fontSize: 12, color: 'var(--fg-3)', marginTop: 2 }}>{row.use}</div>
                 </div>
-                <div style={{ fontSize: 12, color: 'var(--fg-2)', lineHeight: 1.5 }}>{row.pain}</div>
+                <div style={{ fontSize: 12, color: 'var(--fg-2)', lineHeight: 1.5, gridColumn: isMobile ? '2' : 'auto', marginTop: isMobile ? 6 : 0 }}>{row.pain}</div>
               </div>
             ))}
-            <div style={{ padding: '20px 24px', background: 'rgba(212,237,31,0.04)', display: 'grid', gridTemplateColumns: 'auto 1fr 1fr', gap: 20, alignItems: 'baseline' }}>
+            <div style={{ padding: isMobile ? '16px 18px' : '20px 24px', background: 'rgba(212,237,31,0.04)', display: 'grid', gridTemplateColumns: isMobile ? 'auto 1fr' : 'auto 1fr 1fr', gap: isMobile ? '4px 16px' : 20, alignItems: 'baseline' }}>
               <span className="pl-mono pl-caps pl-acid" style={{ fontSize: 9, fontWeight: 600 }}>00</span>
               <div>
                 <div className="pl-display pl-acid" style={{ fontSize: 17, fontWeight: 700, letterSpacing: '-0.02em' }}>Produlog</div>
                 <div style={{ fontSize: 12, color: 'var(--fg-3)', marginTop: 2 }}>All four, one workflow</div>
               </div>
-              <div style={{ fontSize: 12, color: 'var(--fg)', lineHeight: 1.5 }}>Edit the data. The catalog updates. Share a link. Done.</div>
+              <div style={{ fontSize: 12, color: 'var(--fg)', lineHeight: 1.5, gridColumn: isMobile ? '2' : 'auto', marginTop: isMobile ? 6 : 0 }}>Edit the data. The catalog updates. Share a link. Done.</div>
             </div>
           </div>
         </div>
@@ -478,6 +497,7 @@ function ReplacesSection() {
 }
 
 function HowSection() {
+  const isMobile = useIsMobile()
   const steps = [
     { n: '01', t: 'Drop a CSV', d: 'Or build the database in-app. Image columns are first-class — drag a photo in, every layout uses it.', dur: '~30 seconds' },
     { n: '02', t: 'Pick a layout', d: 'Four templates: Cards, Editorial, Grid, Table. Each tuned by a designer. Apply your brand colors and typefaces — every page updates.', dur: '~10 seconds' },
@@ -485,18 +505,18 @@ function HowSection() {
   ]
   return (
     <section id="how" style={{ borderBottom: '1px solid var(--rule)', background: 'var(--bg-2)' }}>
-      <div style={{ maxWidth: 1340, margin: '0 auto', padding: '80px 48px' }}>
+      <div style={{ maxWidth: 1340, margin: '0 auto', padding: isMobile ? '48px 20px' : '80px 48px' }}>
         <div className="pl-section-header" style={{ marginBottom: 22 }}>
           <span>§ 02 / how it works</span>
         </div>
-        <h2 className="pl-display" style={{ fontSize: 56, margin: '0 0 52px', maxWidth: 800 }}>
+        <h2 className="pl-display" style={{ fontSize: isMobile ? 30 : 56, margin: isMobile ? '0 0 32px' : '0 0 52px', maxWidth: 800, lineHeight: isMobile ? 1.1 : undefined }}>
           From a row to a finished catalog
           <br />
           in three actions.
         </h2>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 1, background: 'var(--rule)', border: '1px solid var(--rule)' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : 'repeat(3, 1fr)', gap: 1, background: 'var(--rule)', border: '1px solid var(--rule)' }}>
           {steps.map((s) => (
-            <div key={s.n} style={{ background: 'var(--bg)', padding: '36px 32px' }}>
+            <div key={s.n} style={{ background: 'var(--bg)', padding: isMobile ? '28px 24px' : '36px 32px' }}>
               <div className="pl-mono pl-caps pl-acid" style={{ fontSize: 11, fontWeight: 600, marginBottom: 24 }}>{s.n} ·</div>
               <div className="pl-display" style={{ fontSize: 28, fontWeight: 700, letterSpacing: '-0.025em', marginBottom: 12 }}>{s.t}</div>
               <div style={{ fontSize: 14, color: 'var(--fg-2)', lineHeight: 1.55, marginBottom: 20 }}>{s.d}</div>
@@ -512,6 +532,7 @@ function HowSection() {
 }
 
 function FeaturesSection() {
+  const isMobile = useIsMobile()
   const features = [
     { t: 'Image library, properly', d: 'Tag photos by product, by category, by mood. The catalog finds the right shot.' },
     { t: 'Master elements', d: 'Logos, page numbers, footers — defined once, present on every page.' },
@@ -524,16 +545,16 @@ function FeaturesSection() {
   ]
   return (
     <section id="features" style={{ borderBottom: '1px solid var(--rule)' }}>
-      <div style={{ maxWidth: 1340, margin: '0 auto', padding: '80px 48px' }}>
+      <div style={{ maxWidth: 1340, margin: '0 auto', padding: isMobile ? '48px 20px' : '80px 48px' }}>
         <div className="pl-section-header" style={{ marginBottom: 22 }}>
           <span>§ 03 / what's inside</span>
         </div>
-        <h2 className="pl-display" style={{ fontSize: 56, margin: '0 0 52px', maxWidth: 800 }}>
+        <h2 className="pl-display" style={{ fontSize: isMobile ? 30 : 56, margin: isMobile ? '0 0 32px' : '0 0 52px', maxWidth: 800, lineHeight: isMobile ? 1.1 : undefined }}>
           More than a template tool.
         </h2>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 1, background: 'var(--rule)', border: '1px solid var(--rule)' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr 1fr' : 'repeat(4, 1fr)', gap: 1, background: 'var(--rule)', border: '1px solid var(--rule)' }}>
           {features.map((f, i) => (
-            <div key={f.t} style={{ background: 'var(--bg)', padding: '28px 24px', minHeight: 180, display: 'flex', flexDirection: 'column' }}>
+            <div key={f.t} style={{ background: 'var(--bg)', padding: isMobile ? '22px 18px' : '28px 24px', minHeight: isMobile ? 'auto' : 180, display: 'flex', flexDirection: 'column' }}>
               <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--fg-4)', marginBottom: 14 }}>{String(i + 1).padStart(2, '0')}</div>
               <div className="pl-display" style={{ fontSize: 19, fontWeight: 700, letterSpacing: '-0.02em', marginBottom: 8 }}>{f.t}</div>
               <div style={{ fontSize: 13, color: 'var(--fg-2)', lineHeight: 1.5, fontWeight: 300 }}>{f.d}</div>
@@ -546,20 +567,21 @@ function FeaturesSection() {
 }
 
 function CtaSection({ onDemo, onSignup }) {
+  const isMobile = useIsMobile()
   return (
     <section style={{ borderBottom: '1px solid var(--rule)', background: 'var(--bg)', position: 'relative', overflow: 'hidden' }}>
       <div className="pl-gridbg" style={{ position: 'absolute', inset: 0, opacity: 0.6 }} />
-      <div style={{ maxWidth: 1340, margin: '0 auto', padding: '110px 48px', position: 'relative', textAlign: 'center' }}>
+      <div style={{ maxWidth: 1340, margin: '0 auto', padding: isMobile ? '64px 20px' : '110px 48px', position: 'relative', textAlign: 'center' }}>
         <div className="pl-mono pl-caps" style={{ fontSize: 10, color: 'var(--fg-3)', marginBottom: 18 }}>§ 04 / get started</div>
-        <h2 className="pl-display" style={{ fontSize: 96, margin: '0 0 26px' }}>
+        <h2 className="pl-display" style={{ fontSize: isMobile ? 44 : 96, margin: '0 0 26px', lineHeight: isMobile ? 1.05 : undefined }}>
           Ready to ship
           <br />
           your <span className="pl-acid">next drop?</span>
         </h2>
-        <p style={{ fontSize: 17, color: 'var(--fg-2)', maxWidth: 540, margin: '0 auto 38px', lineHeight: 1.55, fontWeight: 300 }}>
+        <p style={{ fontSize: isMobile ? 15 : 17, color: 'var(--fg-2)', maxWidth: 540, margin: '0 auto 38px', lineHeight: 1.55, fontWeight: 300 }}>
           Free during private beta. No credit card. Run the live demo first — no signup, no email.
         </p>
-        <div style={{ display: 'flex', justifyContent: 'center', gap: 10 }}>
+        <div style={{ display: 'flex', justifyContent: 'center', flexWrap: 'wrap', gap: 10 }}>
           <button onClick={onDemo} className="pl-mono pl-caps pl-cta-acid" style={{ padding: '16px 26px', fontSize: 12, fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: 10 }}>
             <PlayGlyph /> open the live demo
           </button>
@@ -573,6 +595,7 @@ function CtaSection({ onDemo, onSignup }) {
 }
 
 function ContactSection({ contactRef }) {
+  const isMobile = useIsMobile()
   const [contactEmail, setContactEmail] = useState('')
   const [contactMessage, setContactMessage] = useState('')
   const [contactSent, setContactSent] = useState(false)
@@ -580,18 +603,18 @@ function ContactSection({ contactRef }) {
 
   return (
     <section ref={contactRef} id="contact" style={{ borderBottom: '1px solid var(--rule)' }}>
-      <div style={{ maxWidth: 1340, margin: '0 auto', padding: '80px 48px' }}>
+      <div style={{ maxWidth: 1340, margin: '0 auto', padding: isMobile ? '48px 20px' : '80px 48px' }}>
         <div className="pl-section-header" style={{ marginBottom: 22 }}>
           <span>§ 05 / get in touch</span>
         </div>
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 80, alignItems: 'start' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : '1fr 1fr', gap: isMobile ? 28 : 80, alignItems: 'start' }}>
           <div>
-            <h2 className="pl-display" style={{ fontSize: 48, margin: '0 0 18px' }}>
+            <h2 className="pl-display" style={{ fontSize: isMobile ? 28 : 48, margin: '0 0 18px', lineHeight: isMobile ? 1.1 : undefined }}>
               Questions,
               <br />
               feedback, <span className="pl-acid">partnerships.</span>
             </h2>
-            <p style={{ fontSize: 15, color: 'var(--fg-2)', lineHeight: 1.55, fontWeight: 300, maxWidth: 420 }}>
+            <p style={{ fontSize: 15, color: 'var(--fg-2)', lineHeight: 1.55, fontWeight: 300, maxWidth: isMobile ? '100%' : 420 }}>
               We read everything. Tell us what you're building and what's missing — the roadmap is shaped by brands using it.
             </p>
           </div>
@@ -660,10 +683,11 @@ function ContactSection({ contactRef }) {
 
 function Footer({ onContact }) {
   const navigate = useNavigate()
+  const isMobile = useIsMobile()
   return (
     <footer style={{ background: 'var(--bg-2)' }}>
-      <div style={{ maxWidth: 1340, margin: '0 auto', padding: '40px 48px 28px' }}>
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+      <div style={{ maxWidth: 1340, margin: '0 auto', padding: isMobile ? '32px 20px 24px' : '40px 48px 28px' }}>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 16 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
             <Logo height={20} style={{ color: 'var(--fg)' }} />
           </div>
@@ -673,7 +697,7 @@ function Footer({ onContact }) {
             <button onClick={() => navigate('/tos')}>terms</button>
           </div>
         </div>
-        <div className="pl-mono" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 24, paddingTop: 24, borderTop: '1px solid var(--rule)', fontSize: 10, color: 'var(--fg-4)' }}>
+        <div className="pl-mono" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8, marginTop: 24, paddingTop: 24, borderTop: '1px solid var(--rule)', fontSize: 10, color: 'var(--fg-4)' }}>
           <span>Produlog · Falkenberg / Stockholm · © {new Date().getFullYear()}</span>
           <span>status all-good</span>
         </div>
@@ -806,7 +830,7 @@ export default function LandingPage({ onGoogleLogin, onSubmit, onForgotPassword,
   const scrollToContact = () => contactRef.current?.scrollIntoView({ behavior: 'smooth' })
 
   return (
-    <div className="pl-root" style={{ minHeight: '100vh' }}>
+    <div className="pl-root" style={{ minHeight: '100vh', overflowX: 'hidden', maxWidth: '100vw' }}>
       <StatusBar />
       <Nav onDemo={goDemo} onLogin={openSignup} onSignup={openSignup} onContact={scrollToContact} />
       <Hero onDemo={goDemo} onSignup={openSignup} />
