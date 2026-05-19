@@ -7,6 +7,7 @@ import { useT } from '../../i18n/useI18n';
 import { getBrandColor, getBrandInitial } from './brandColor';
 import { seedEmptyWorkspace } from './emptyWorkspaceSeed';
 import ManageBrandsModal from './ManageBrandsModal';
+import Logo from '../common/Logo';
 
 function BrandAvatar({ teamId, name, logo, size = 24 }) {
   const color = getBrandColor(teamId);
@@ -123,7 +124,7 @@ export default function BrandSwitcher({ compact = false }) {
   }
 
   if (!active) {
-    return <span className="text-lg font-bold text-gray-900">Produlog</span>;
+    return <Logo height={22} style={{ color: 'var(--fg, #111)' }} />;
   }
 
   return (

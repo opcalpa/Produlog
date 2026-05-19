@@ -1,10 +1,11 @@
+import Logo from '../common/Logo';
+
 export default function PrivacyPolicy() {
   return (
     <div className="min-h-screen bg-white">
       <nav className="border-b border-gray-100 px-6 h-16 flex items-center">
         <a href="/" className="flex items-center gap-2">
-          <img src="/logo.png" alt="Produlog" className="w-8 h-8" />
-          <span className="text-xl font-semibold tracking-tight">Produlog</span>
+          <Logo height={26} style={{ color: '#0a0a0c' }} />
         </a>
       </nav>
       <div className="max-w-3xl mx-auto px-6 py-16">

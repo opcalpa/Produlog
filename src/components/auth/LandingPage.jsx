@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
+import Logo from '../common/Logo'
 
 /* =========================================================================
    Produlog landing — Direction B (Instrument)
@@ -108,8 +109,7 @@ function Nav({ onDemo, onLogin, onSignup, onContact }) {
     <div style={{ position: 'sticky', top: 0, zIndex: 50, background: 'rgba(10,10,12,0.85)', backdropFilter: 'blur(12px)', borderBottom: '1px solid var(--rule)' }}>
       <div style={{ maxWidth: 1340, margin: '0 auto', padding: '14px 48px', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
         <button onClick={onDemo} style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-          <span style={{ width: 28, height: 28, background: 'var(--accent)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--bg)', fontFamily: 'var(--mono)', fontSize: 14, fontWeight: 700 }}>P</span>
-          <span className="pl-display" style={{ fontSize: 20, fontWeight: 700, letterSpacing: '-0.03em' }}>produlog</span>
+          <Logo height={26} style={{ color: 'var(--fg)' }} />
           <span className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--fg-3)', marginLeft: 4, padding: '3px 6px', border: '1px solid var(--rule)' }}>beta</span>
         </button>
         <div style={{ display: 'flex', alignItems: 'center', gap: 28 }}>
@@ -665,8 +665,7 @@ function Footer({ onContact }) {
       <div style={{ maxWidth: 1340, margin: '0 auto', padding: '40px 48px 28px' }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-            <span style={{ width: 22, height: 22, background: 'var(--accent)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--bg)', fontFamily: 'var(--mono)', fontSize: 12, fontWeight: 700 }}>P</span>
-            <span className="pl-display" style={{ fontSize: 16, fontWeight: 700 }}>produlog</span>
+            <Logo height={20} style={{ color: 'var(--fg)' }} />
           </div>
           <div className="pl-mono pl-caps" style={{ display: 'flex', gap: 24, fontSize: 10, color: 'var(--fg-3)' }}>
             <button onClick={onContact}>contact</button>

@@ -8,6 +8,7 @@ import { useT, useLang, useSetLang } from '../../i18n/useI18n';
 import { useDemoMode } from '../demo/DemoContext';
 import CustomThemeEditor from '../catalog/CustomThemeEditor';
 import BrandSwitcher from '../workspace/BrandSwitcher';
+import Logo from '../common/Logo';
 
 function LangToggle() {
   const lang = useLang();
@@ -192,7 +193,7 @@ export default function Navigation() {
         {/* Slim top bar — just logo + sign out */}
         <nav className="px-4 py-2.5 flex items-center justify-between sticky top-0 z-[60]" style={{ background: 'var(--bg-2)', borderBottom: '1px solid var(--rule)' }}>
           {isDemo ? (
-            <span className="pl-display text-base" style={{ fontWeight: 700, color: 'var(--fg)' }}>Produlog</span>
+            <Logo height={20} style={{ color: 'var(--fg)' }} />
           ) : (
             <BrandSwitcher />
           )}
