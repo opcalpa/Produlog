@@ -57,8 +57,20 @@ export default function usePagination({
         const rowHeight = Math.max(measuredHeight, minRowHeight);
 
         if (currentChunk.length > 0 && usedHeight + rowHeight > contentHeight) {
-          chunks.push(currentChunk);
-          currentChunk = [];
+          // Keep-with-next: don't let a category/group header sit orphaned at
+          // the bottom of a page with its products on the next. Pop any
+          // trailing header rows off this chunk and carry them forward.
+          const carried = [];
+          while (
+            currentChunk.length > 0 &&
+            currentChunk[currentChunk.length - 1]?._groupHeader
+          ) {
+            carried.unshift(currentChunk.pop());
+          }
+          if (currentChunk.length > 0) {
+            chunks.push(currentChunk);
+          }
+          currentChunk = carried;
           usedHeight = headerHeight;
         }
 

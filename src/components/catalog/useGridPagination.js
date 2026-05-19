@@ -80,8 +80,19 @@ export default function useGridPagination({
         const heightIfIncluded = rowBottom - pageTopOffset;
 
         if (currentChunk.length > 0 && heightIfIncluded > contentHeight) {
-          chunks.push(currentChunk);
-          currentChunk = [];
+          // Keep-with-next: carry trailing group-header rows forward so a
+          // section header never orphans from its products.
+          const carried = [];
+          while (
+            currentChunk.length > 0 &&
+            currentChunk[currentChunk.length - 1]?._groupHeader
+          ) {
+            carried.unshift(currentChunk.pop());
+          }
+          if (currentChunk.length > 0) {
+            chunks.push(currentChunk);
+          }
+          currentChunk = carried;
           pageTopOffset = rowTop;
         }
 

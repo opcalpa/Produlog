@@ -94,9 +94,19 @@ export default function useCardPagination({
         const heightIfIncluded = rowBottom - pageTopOffset;
 
         if (currentChunk.length > 0 && heightIfIncluded > contentHeight) {
-          // Break before this row — push current chunk, start fresh
-          chunks.push(currentChunk);
-          currentChunk = [];
+          // Keep-with-next: carry any trailing group-header rows to the next
+          // page so a section header is never orphaned from its products.
+          const carried = [];
+          while (
+            currentChunk.length > 0 &&
+            currentChunk[currentChunk.length - 1]?._groupHeader
+          ) {
+            carried.unshift(currentChunk.pop());
+          }
+          if (currentChunk.length > 0) {
+            chunks.push(currentChunk);
+          }
+          currentChunk = carried;
           pageTopOffset = rowTop;
         }
 
