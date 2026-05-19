@@ -56,7 +56,8 @@ export default function PresentationMode({ pages, size, onClose, renderPage, sta
   return (
     <div
       ref={containerRef}
-      className="fixed inset-0 z-[9998] bg-black/95 flex flex-col items-center justify-center select-none"
+      className="fixed inset-0 z-[9998] flex flex-col items-center justify-center select-none"
+      style={{ background: 'var(--bg)' }}
       onTouchStart={handleTouchStart}
       onTouchEnd={handleTouchEnd}
       onClick={(e) => {
@@ -124,7 +125,7 @@ export default function PresentationMode({ pages, size, onClose, renderPage, sta
 
       {/* Page counter */}
       <div className="absolute bottom-6 left-1/2 -translate-x-1/2 flex items-center gap-3">
-        <span className="text-white/60 text-sm font-medium tabular-nums">
+        <span className="pl-mono tabular-nums" style={{ fontSize: 12, color: 'var(--fg-3)' }}>
           {current + 1} / {total}
         </span>
         {/* Dot indicators for small catalogs */}
@@ -134,9 +135,10 @@ export default function PresentationMode({ pages, size, onClose, renderPage, sta
               <button
                 key={i}
                 onClick={(e) => { e.stopPropagation(); goTo(i); }}
-                className={`w-2 h-2 rounded-full transition-all ${
-                  i === current ? 'bg-white scale-125' : 'bg-white/30 hover:bg-white/50'
-                }`}
+                className="w-2 h-2 rounded-full transition-all"
+                style={i === current
+                  ? { background: 'var(--accent)', transform: 'scale(1.25)' }
+                  : { background: 'rgba(255,255,255,0.3)' }}
               />
             ))}
           </div>

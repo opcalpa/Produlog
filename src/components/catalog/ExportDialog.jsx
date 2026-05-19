@@ -56,17 +56,19 @@ export default function ExportDialog({ onPrint, onClose }) {
 
   return (
     <div
-      className="fixed inset-0 z-[60] bg-black/50 flex items-center justify-center p-8"
+      className="fixed inset-0 z-[60] flex items-center justify-center p-8"
+      style={{ background: 'rgba(0,0,0,0.6)', backdropFilter: 'blur(8px)' }}
       onClick={onClose}
     >
       <div
-        className="bg-white rounded-2xl shadow-2xl w-full max-w-md flex flex-col overflow-hidden"
+        className="pl-panel-dark w-full max-w-md flex flex-col overflow-hidden"
+        style={{ background: 'var(--bg)', border: '1px solid var(--rule-2)', boxShadow: '0 40px 80px rgba(0,0,0,0.5)' }}
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="px-6 py-4 border-b border-gray-100 flex items-center justify-between">
-          <h2 className="text-lg font-semibold text-gray-900">{t('export')}</h2>
-          <button onClick={onClose} className="text-gray-400 hover:text-gray-600">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" /></svg>
+        <div className="px-6 py-4 flex items-center justify-between" style={{ borderBottom: '1px solid var(--rule)' }}>
+          <h2 className="pl-display" style={{ fontSize: 18, fontWeight: 700 }}>{t('export')}</h2>
+          <button onClick={onClose} className="pl-iconbtn" style={{ color: 'var(--fg-3)' }}>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" /></svg>
           </button>
         </div>
 
@@ -75,7 +77,8 @@ export default function ExportDialog({ onPrint, onClose }) {
             <button
               onClick={handleDownloadPdf}
               disabled={working}
-              className="w-full bg-gray-900 text-white text-[13px] px-4 py-3 rounded-xl hover:bg-gray-800 disabled:bg-gray-500 disabled:cursor-wait flex items-center justify-center gap-2 font-medium tracking-wide transition-colors"
+              className="pl-btn pl-btn-acid pl-btn-caps w-full disabled:opacity-50 disabled:cursor-wait"
+              style={{ fontSize: 11, padding: '12px 16px', justifyContent: 'center' }}
             >
               {working ? (
                 <>

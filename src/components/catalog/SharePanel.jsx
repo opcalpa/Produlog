@@ -56,7 +56,8 @@ export default function SharePanel() {
       {!shareUrl ? (
         <button
           onClick={handleGenerate}
-          className="w-full bg-blue-600 text-white text-[13px] px-4 py-3 rounded-xl hover:bg-blue-700 flex items-center justify-center gap-2 font-medium tracking-wide transition-colors"
+          className="pl-btn pl-btn-acid pl-btn-caps w-full"
+          style={{ fontSize: 11, padding: '12px 16px', justifyContent: 'center' }}
         >
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
             <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
@@ -76,11 +77,10 @@ export default function SharePanel() {
             />
             <button
               onClick={handleCopy}
-              className={`px-3 py-2.5 rounded-lg text-xs font-medium transition-all duration-200 flex items-center gap-1.5 shrink-0 ${
-                copied
-                  ? 'bg-green-100 text-green-700 border border-green-200'
-                  : 'bg-blue-600 text-white hover:bg-blue-700'
-              }`}
+              className="pl-btn pl-btn-caps shrink-0"
+              style={copied
+                ? { fontSize: 11, padding: '10px 12px', background: 'rgba(74,222,128,0.12)', color: 'var(--good)', border: '1px solid var(--good)' }
+                : { fontSize: 11, padding: '10px 12px', background: 'var(--accent)', color: 'var(--bg)', fontWeight: 600 }}
             >
               {copied ? (
                 <>

@@ -493,9 +493,9 @@ export default function CatalogPage() {
       {mode === 'review' ? (
         <div className="pl-root flex-1 flex flex-col items-center justify-center" style={{ background: 'var(--bg)', color: 'var(--fg)', gap: 14 }}>
           <span className="pl-mono pl-caps" style={{ fontSize: 10, color: 'var(--fg-3)' }}>§ Review mode</span>
-          <div className="pl-display" style={{ fontSize: 32 }}>Review — coming in a later phase.</div>
+          <div className="pl-display" style={{ fontSize: 32 }}>Review — on the roadmap.</div>
           <p className="pl-fg-2" style={{ fontSize: 14, maxWidth: 420, textAlign: 'center', fontWeight: 300 }}>
-            Pinned comments and threaded approvals land in Phase 7. For now, keep working in Design.
+            Pinned comments and threaded approvals are coming. For now, keep working in Design.
           </p>
           <button onClick={() => setMode('design')} className="pl-btn pl-btn-acid pl-btn-caps pl-btn-lg" style={{ fontSize: 11 }}>
             ← Back to Design
