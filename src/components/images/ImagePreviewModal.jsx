@@ -104,7 +104,7 @@ export default function ImagePreviewModal({ image, onClose }) {
 
   return (
     <div
-      className="fixed inset-0 bg-black/70 flex items-center justify-center z-50 p-8"
+      className="fixed inset-0 bg-black/70 flex items-center justify-center z-[80] p-2 sm:p-8"
       onClick={onClose}
     >
       <div
@@ -149,9 +149,9 @@ export default function ImagePreviewModal({ image, onClose }) {
           </button>
         </div>
 
-        <div className="flex-1 flex overflow-hidden">
+        <div className="flex-1 flex flex-col md:flex-row overflow-y-auto md:overflow-hidden min-h-0">
           {/* Image */}
-          <div className="flex-1 overflow-auto p-4 flex items-center justify-center bg-gray-50">
+          <div className="flex-1 overflow-auto p-4 flex items-center justify-center bg-gray-50 min-h-0">
             <img
               src={image.src}
               alt={image.name}
@@ -161,7 +161,7 @@ export default function ImagePreviewModal({ image, onClose }) {
           </div>
 
           {/* Tags sidebar */}
-          <div className="w-72 border-l border-gray-200 p-4 overflow-y-auto flex-shrink-0">
+          <div className="w-full md:w-72 border-t md:border-t-0 md:border-l border-gray-200 p-4 md:overflow-y-auto flex-shrink-0">
             <div className="flex items-center justify-between mb-3">
               <h3 className="text-sm font-semibold text-gray-700">{t('tags')}</h3>
               {tags.autoTagged && (
