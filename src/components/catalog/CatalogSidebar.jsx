@@ -52,13 +52,25 @@ export default forwardRef(function CatalogSidebar({
   onProductImageTypeChange,
   onCategoryImageTypeChange,
   onScrollToPage,
-  onCollapse,
   onPlaceAssetOnPage,
   onSetAssetAsBackground,
 }, ref) {
   const [activeTab, setActiveTab] = useState('pages');
   const [showInspector, setShowInspector] = useState(false);
+  // Child-panel collapse: rail icons stay visible, the content panel hides.
+  // Clicking the already-active rail icon toggles this. Clicking a different
+  // icon while collapsed expands and switches sections.
+  const [panelCollapsed, setPanelCollapsed] = useState(false);
   const t = useT();
+
+  function handleTabClick(id) {
+    if (activeTab === id) {
+      setPanelCollapsed((c) => !c);
+    } else {
+      setPanelCollapsed(false);
+      setActiveTab(id);
+    }
+  }
 
   const focusStyleSection = useCallback((target) => {
     // Page-type targets live in the Content tab (Pages section),
@@ -156,7 +168,7 @@ export default forwardRef(function CatalogSidebar({
   return (
     <aside
       className="shrink-0 flex relative"
-      style={{ width, background: 'var(--bg)', borderRight: '1px solid var(--rule)' }}
+      style={{ width: panelCollapsed ? 48 : width, background: 'var(--bg)', borderRight: '1px solid var(--rule)' }}
     >
       {/* Tab rail — Direction B dark chrome (48px icon column) */}
       <div
@@ -164,13 +176,13 @@ export default forwardRef(function CatalogSidebar({
         style={{ width: 48, flexShrink: 0, background: 'var(--bg-2)', borderRight: '1px solid var(--rule)', display: 'flex', flexDirection: 'column', color: 'var(--fg)' }}
       >
         {TABS.map((tab) => {
-          const active = activeTab === tab.id;
+          const active = activeTab === tab.id && !panelCollapsed;
           return (
             <button
               key={tab.id}
-              onClick={() => setActiveTab(tab.id)}
+              onClick={() => handleTabClick(tab.id)}
               className="pl-tt"
-              data-tt={tab.label}
+              data-tt={active ? `${tab.label} · click to collapse` : tab.label}
               style={{
                 height: 56,
                 display: 'flex',
@@ -192,21 +204,22 @@ export default forwardRef(function CatalogSidebar({
           );
         })}
         <div style={{ flex: 1 }} />
-        {onCollapse && (
-          <button
-            onClick={onCollapse}
-            className="pl-tt"
-            data-tt="Collapse"
-            style={{ height: 44, display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--fg-4)' }}
-          >
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <polyline points="15 18 9 12 15 6" />
-            </svg>
-          </button>
-        )}
+        <button
+          onClick={() => setPanelCollapsed((c) => !c)}
+          className="pl-tt"
+          data-tt={panelCollapsed ? 'Expand panel' : 'Collapse panel'}
+          style={{ height: 44, display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--fg-4)' }}
+        >
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            {panelCollapsed
+              ? <polyline points="9 18 15 12 9 6" />
+              : <polyline points="15 18 9 12 15 6" />}
+          </svg>
+        </button>
       </div>
 
       {/* Tab content — light Tailwind panels dark-skinned via .pl-panel-dark */}
+      {!panelCollapsed && (
       <div className="pl-panel-dark flex-1 min-w-0 overflow-y-auto sidebar-scroll p-5 flex flex-col gap-5">
         {activeTab === 'pages' && (
           <CollapsibleSection defaultOpen title="Pages" icon="M9 12h6m-6 4h6m2 5H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5.586a1 1 0 0 1 .707.293l5.414 5.414a1 1 0 0 1 .293.707V19a2 2 0 0 1-2 2z">
@@ -318,12 +331,15 @@ export default forwardRef(function CatalogSidebar({
           </CollapsibleSection>
         )}
       </div>
+      )}
 
-      {/* Drag handle */}
-      <div
-        onMouseDown={onDragHandle}
-        className="absolute top-0 right-0 w-1.5 h-full cursor-col-resize hover:bg-indigo-400 transition-colors"
-      />
+      {/* Drag handle — hidden when child panel is collapsed (nothing to resize). */}
+      {!panelCollapsed && (
+        <div
+          onMouseDown={onDragHandle}
+          className="absolute top-0 right-0 w-1.5 h-full cursor-col-resize hover:bg-indigo-400 transition-colors"
+        />
+      )}
 
       {/* Design Inspector modal */}
       {showInspector && (

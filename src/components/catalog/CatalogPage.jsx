@@ -172,10 +172,10 @@ export default function CatalogPage({ forceBare = false } = {}) {
   const [presentationMode, setPresentationMode] = useState(false);
   const [spacingMode, setSpacingMode] = useState(false);
   const isMobile = useIsMobile();
-  // Desktop (≥1280) opens the sidebar by default; tablet (768–1279) is
-  // canvas-first per mobile.html — sidebar collapses to the on-demand
-  // expand strip (B3). Phones never reach here (CatalogMobile renders).
-  const [sidebarOpen, setSidebarOpen] = useState(() => window.innerWidth >= 1280);
+  // Sidebar visibility is internal to <CatalogSidebar> — the dark icon rail
+  // is always rendered; clicking the active section icon (or the bottom
+  // chevron) collapses/expands the child panel. Phones never reach here
+  // (CatalogMobile renders).
   // Auto-detect first product image folder
   const imageFolders = useImageStore((s) => s.folders);
   const productImageType = useUiPrefsStore((s) => s.catalogProductImageType);
@@ -626,19 +626,10 @@ export default function CatalogPage({ forceBare = false } = {}) {
         />
       ) : (
       <div className="flex flex-1 overflow-hidden min-h-0">
-      {/* Sidebar toggle for mobile / collapsed state */}
-      {!sidebarOpen && (
-        <button
-          onClick={() => setSidebarOpen(true)}
-          className="shrink-0 w-8 bg-gray-50 border-r border-gray-200 flex items-center justify-center hover:bg-gray-100 transition-colors group"
-          title="Show sidebar"
-        >
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="text-gray-400 group-hover:text-gray-600" strokeLinecap="round" strokeLinejoin="round">
-            <polyline points="9 18 15 12 9 6" />
-          </svg>
-        </button>
-      )}
-      {sidebarOpen && <CatalogSidebar
+      {/* Sidebar always rendered — child-panel collapse is handled internally
+          via the rail toggle (clicking the active section icon or the bottom
+          chevron). The dark icon rail stays visible at all times. */}
+      <CatalogSidebar
         ref={sidebarRef}
         headers={headers}
         rows={rows}
@@ -673,7 +664,6 @@ export default function CatalogPage({ forceBare = false } = {}) {
           const target = pages[idx];
           if (target) target.scrollIntoView({ behavior: 'smooth', block: 'center' });
         }}
-        onCollapse={() => setSidebarOpen(false)}
         onPlaceAssetOnPage={(image, folderId) => {
           if (!editingPageId) return alert(t('openPageFirst'));
           const addElement = useCatalogPageStore.getState().addElement;

@@ -202,12 +202,17 @@ function FontOption({ font, selected, preview, onSelect }) {
       onClick={onSelect}
       className={`w-full text-left px-3 py-2 hover:bg-blue-50 transition-colors ${selected ? 'bg-blue-50' : ''}`}
     >
-      <div className="text-xs text-gray-700 flex items-center gap-1.5">
-        {selected && <span className="text-blue-600">✓</span>}
-        {font.name}
-        {font.category && <span className="text-[10px] text-gray-300 ml-auto">{font.category}</span>}
+      <div className="flex items-center gap-1.5">
+        {selected && <span className="text-blue-600 text-xs">✓</span>}
+        <span
+          className="text-sm text-gray-800 truncate"
+          style={{ fontFamily: font.value }}
+        >
+          {font.name}
+        </span>
+        {font.category && <span className="text-[10px] text-gray-300 ml-auto shrink-0">{font.category}</span>}
       </div>
-      <div className="text-sm text-gray-400 truncate mt-0.5" style={{ fontFamily: font.value }}>
+      <div className="text-[11px] text-gray-400 truncate mt-0.5" style={{ fontFamily: font.value }}>
         {preview}
       </div>
     </button>
