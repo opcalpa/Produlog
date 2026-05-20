@@ -698,7 +698,7 @@ function Footer({ onContact }) {
           </div>
         </div>
         <div className="pl-mono" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8, marginTop: 24, paddingTop: 24, borderTop: '1px solid var(--rule)', fontSize: 10, color: 'var(--fg-4)' }}>
-          <span>Produlog · Falkenberg / Stockholm · © {new Date().getFullYear()}</span>
+          <span>Produlog · Stockholm · © {new Date().getFullYear()}</span>
           <span>status all-good</span>
         </div>
       </div>
