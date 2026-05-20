@@ -65,6 +65,33 @@
   --page-rail-h: 92px;
 }
 
+/* -------- LIGHT MODE ----------------------------------------------------
+   Direction-B was designed dark-first. Light mode is an opt-in alternative
+   (set data-color-mode="light" on <html>) that flips the bg/fg/rule tiers
+   while keeping the acid accent + paper system untouched. Tones are warm-
+   greys rather than pure white to avoid harshness on the catalog canvas.
+   Kept on a separate attribute from data-theme so it composes cleanly with
+   the existing catalog-palette skin. */
+:root[data-color-mode="light"] {
+  --bg:    #fafaf7;
+  --bg-2:  #f1f1ec;
+  --bg-3:  #e6e6e0;
+  --bg-4:  #d8d8d2;
+  --bg-5:  #c8c8c2;
+
+  --fg:    #18181b;
+  --fg-2:  #4a4a52;
+  --fg-3:  #6f6f78;
+  --fg-4:  #a0a0a8;
+
+  --rule:    #dcdcd6;
+  --rule-2:  #c6c6c0;
+  --rule-3:  #aaaaa4;
+
+  /* Acid stays — same brand. Darker on hover for AA contrast on light bg. */
+  --accent-2:  #9aae12;
+}
+
 /* -------- RESET (scoped to .pl-root so the existing app is untouched) -- */
 .pl-root, .pl-root * { box-sizing: border-box; }
 .pl-root {

@@ -41,6 +41,19 @@ export default function useAppTheme() {
   const themeId = useUiPrefsStore((s) => s.appThemeId);
   const customThemeStyles = useUiPrefsStore((s) => s.customThemeStyles);
   const savedCustomThemes = useUiPrefsStore((s) => s.savedCustomThemes);
+  const appColorMode = useUiPrefsStore((s) => s.appColorMode);
+
+  // Apply light/dark mode to <html> via data-color-mode (separate from
+  // data-theme so the two features compose). Direction-B vars (--bg, --fg,
+  // --rule, ...) flip in produlog-system.css.
+  useEffect(() => {
+    const root = document.documentElement;
+    if (appColorMode === 'light') {
+      root.setAttribute('data-color-mode', 'light');
+    } else {
+      root.removeAttribute('data-color-mode');
+    }
+  }, [appColorMode]);
 
   const theme = useMemo(() => {
     if (!themeId) return null;

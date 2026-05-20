@@ -10,11 +10,14 @@ import { useNavigate } from 'react-router-dom';
 import { supabase } from '../../lib/supabase';
 import { useT, useLang, useSetLang } from '../../i18n/useI18n';
 import { useDemoMode } from '../demo/DemoContext';
+import useUiPrefsStore from '../../store/useUiPrefsStore';
 
 const NI = {
   images: <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" /><circle cx="8.5" cy="8.5" r="1.5" /><polyline points="21 15 16 10 5 21" /></svg>,
   profile: <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" /><circle cx="12" cy="7" r="4" /></svg>,
   signout: <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" /><polyline points="16 17 21 12 16 7" /><line x1="21" y1="12" x2="9" y2="12" /></svg>,
+  sun: <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41" /></svg>,
+  moon: <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" /></svg>,
 };
 
 const I = {
@@ -76,6 +79,9 @@ export default function EditorAppBar({
   const t = useT();
   const lang = useLang();
   const setLang = useSetLang();
+  const appColorMode = useUiPrefsStore((s) => s.appColorMode);
+  const setPref = useUiPrefsStore((s) => s.setPref);
+  const toggleColorMode = () => setPref('appColorMode', appColorMode === 'light' ? 'dark' : 'light');
   const base = isDemo ? '/demo' : '';
   const go = (path) => navigate(`${base}${path}`);
   function signOut() {
@@ -157,6 +163,9 @@ export default function EditorAppBar({
         <span className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--fg-4)', letterSpacing: '0.2em', marginRight: 4 }}>App</span>
         <button onClick={() => go('/images')} className="pl-iconbtn pl-tt" data-tt={t('navImages') || 'Images'}>{NI.images}</button>
         <span style={{ width: 1, height: 18, background: 'var(--rule)', margin: '0 8px' }} />
+        <button onClick={toggleColorMode} className="pl-iconbtn pl-tt" data-tt={appColorMode === 'light' ? 'Switch to dark mode' : 'Switch to light mode'} aria-label="Toggle color mode">
+          {appColorMode === 'light' ? NI.moon : NI.sun}
+        </button>
         <button onClick={() => setLang(lang === 'en' ? 'sv' : 'en')} className="pl-mono pl-caps pl-tt" data-tt={lang === 'en' ? 'Byt till svenska' : 'Switch to English'} style={{ fontSize: 10, color: 'var(--fg-3)', background: 'transparent', border: 0, cursor: 'pointer', padding: '0 4px' }}>{lang === 'en' ? 'SV' : 'EN'}</button>
         <button onClick={() => go('/profile')} className="pl-iconbtn pl-tt" data-tt={t('navProfile') || 'Profile'}>{NI.profile}</button>
         <button onClick={signOut} className="pl-iconbtn pl-tt" data-tt="Sign out">{NI.signout}</button>

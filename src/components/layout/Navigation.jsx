@@ -25,6 +25,32 @@ function LangToggle() {
   );
 }
 
+function ColorModeToggle() {
+  const appColorMode = useUiPrefsStore((s) => s.appColorMode);
+  const setPref = useUiPrefsStore((s) => s.setPref);
+  const isLight = appColorMode === 'light';
+  return (
+    <button
+      onClick={() => setPref('appColorMode', isLight ? 'dark' : 'light')}
+      className="text-xs px-2 py-1 transition-colors flex items-center"
+      style={{ color: 'var(--fg-3)', background: 'transparent', border: 0, cursor: 'pointer' }}
+      title={isLight ? 'Switch to dark mode' : 'Switch to light mode'}
+      aria-label="Toggle color mode"
+    >
+      {isLight ? (
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+        </svg>
+      ) : (
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+          <circle cx="12" cy="12" r="4" />
+          <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41" />
+        </svg>
+      )}
+    </button>
+  );
+}
+
 function ThemeToggle() {
   const [open, setOpen] = useState(false);
   const [showEditor, setShowEditor] = useState(false);
@@ -374,6 +400,7 @@ export default function Navigation() {
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" /><circle cx="12" cy="7" r="4" /></svg>
         </button>
         <span style={{ width: 1, height: 22, background: 'var(--rule)', margin: '0 4px' }} />
+        <ColorModeToggle />
         <ThemeToggle />
         <LangToggle />
         <button onClick={handleSignOut} style={iconBtn} title="Sign out">
