@@ -114,7 +114,7 @@ function Nav({ onDemo, onLogin, onSignup, onContact }) {
     <div className="pl-landing-nav" style={{ position: 'sticky', top: 0, zIndex: 50, backdropFilter: 'blur(12px)', borderBottom: '1px solid var(--rule)' }}>
       <div style={{ maxWidth: 1340, margin: '0 auto', padding: isMobile ? '12px 16px' : '14px 48px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
         <button onClick={onDemo} style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
-          <Logo height={isMobile ? 22 : 26} style={{ color: 'var(--fg)' }} />
+          <Logo height={isMobile ? 32 : 40} style={{ color: 'var(--fg)' }} />
           <span className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--fg-3)', marginLeft: 4, padding: '3px 6px', border: '1px solid var(--rule)' }}>beta</span>
         </button>
         {isMobile ? (
