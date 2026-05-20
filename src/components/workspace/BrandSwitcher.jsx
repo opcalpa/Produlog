@@ -148,32 +148,49 @@ export default function BrandSwitcher({ compact = false }) {
         </button>
 
         {open && (
-          <div className="absolute left-0 top-full mt-1 bg-white border border-gray-200 rounded-lg shadow-xl w-64 z-50 py-1">
-            <div className="px-3 py-1.5 text-[10px] font-semibold text-gray-400 uppercase tracking-wider">
+          <div
+            className="pl-mono"
+            style={{
+              position: 'absolute', left: 0, top: '100%', marginTop: 4,
+              background: 'var(--bg-2)', border: '1px solid var(--rule-2)',
+              boxShadow: '0 18px 48px -10px rgba(0,0,0,0.6)',
+              width: 256, zIndex: 50, padding: '4px 0', color: 'var(--fg)',
+            }}
+          >
+            <div className="pl-caps" style={{ padding: '8px 14px 6px', fontSize: 9, color: 'var(--fg-3)', letterSpacing: '0.18em' }}>
               {t('brandSwitcherTitle')}
             </div>
-            {teams.map((team) => (
-              <button
-                key={team.id}
-                onClick={() => handlePick(team.id)}
-                className={`w-full flex items-center gap-2.5 px-3 py-2 text-sm hover:bg-gray-50 text-left ${
-                  team.id === activeId ? 'font-medium text-gray-900' : 'text-gray-700'
-                }`}
-              >
-                <BrandAvatar teamId={team.id} name={displayNameFor(team)} logo={logoFor(team)} size={22} />
-                <span className="truncate flex-1">{displayNameFor(team)}</span>
-                {team.id === activeId && (
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="text-gray-900">
-                    <polyline points="20 6 9 17 4 12" />
-                  </svg>
-                )}
-              </button>
-            ))}
+            {teams.map((team) => {
+              const isActive = team.id === activeId;
+              return (
+                <button
+                  key={team.id}
+                  onClick={() => handlePick(team.id)}
+                  style={{
+                    width: '100%', display: 'flex', alignItems: 'center', gap: 10,
+                    padding: '8px 14px', fontSize: 13, textAlign: 'left',
+                    color: isActive ? 'var(--fg)' : 'var(--fg-2)',
+                    fontWeight: isActive ? 500 : 400,
+                    background: 'transparent', border: 0, cursor: 'pointer',
+                  }}
+                  onMouseEnter={(e) => (e.currentTarget.style.background = 'var(--bg-3)')}
+                  onMouseLeave={(e) => (e.currentTarget.style.background = 'transparent')}
+                >
+                  <BrandAvatar teamId={team.id} name={displayNameFor(team)} logo={logoFor(team)} size={22} />
+                  <span style={{ flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{displayNameFor(team)}</span>
+                  {isActive && (
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                      <polyline points="20 6 9 17 4 12" />
+                    </svg>
+                  )}
+                </button>
+              );
+            })}
 
-            <div className="border-t border-gray-100 my-1" />
+            <div style={{ borderTop: '1px solid var(--rule)', margin: '4px 0' }} />
 
             {creating ? (
-              <div className="px-3 py-2 flex items-center gap-2">
+              <div style={{ padding: '8px 14px', display: 'flex', alignItems: 'center', gap: 8 }}>
                 <input
                   ref={inputRef}
                   value={newName}
@@ -183,13 +200,15 @@ export default function BrandSwitcher({ compact = false }) {
                     if (e.key === 'Escape') { setCreating(false); setNewName(''); }
                   }}
                   placeholder={t('brandSwitcherNamePlaceholder')}
-                  className="flex-1 text-sm border border-gray-300 rounded px-2 py-1 text-gray-900 bg-white placeholder-gray-400 focus:outline-none focus:border-gray-900"
+                  className="pl-mono"
+                  style={{ flex: 1, fontSize: 12, padding: '6px 8px', color: 'var(--fg)', background: 'var(--bg-3)', border: '1px solid var(--rule-2)', outline: 'none' }}
                   disabled={busy}
                 />
                 <button
                   onClick={handleCreate}
                   disabled={!newName.trim() || busy}
-                  className="text-xs font-medium px-2 py-1 rounded bg-gray-900 text-white disabled:bg-gray-300"
+                  className="pl-mono pl-caps"
+                  style={{ fontSize: 9, padding: '7px 10px', background: 'var(--accent)', color: 'var(--bg)', border: 0, cursor: 'pointer', opacity: (!newName.trim() || busy) ? 0.4 : 1 }}
                 >
                   {t('create')}
                 </button>
@@ -198,27 +217,38 @@ export default function BrandSwitcher({ compact = false }) {
               <button
                 onClick={() => canAdd && setCreating(true)}
                 disabled={!canAdd}
-                className={`w-full flex items-center gap-2.5 px-3 py-2 text-sm text-left ${
-                  canAdd ? 'text-gray-700 hover:bg-gray-50' : 'text-gray-300 cursor-not-allowed'
-                }`}
+                style={{
+                  width: '100%', display: 'flex', alignItems: 'center', gap: 10,
+                  padding: '8px 14px', fontSize: 13, textAlign: 'left',
+                  color: canAdd ? 'var(--fg-2)' : 'var(--fg-4)',
+                  background: 'transparent', border: 0, cursor: canAdd ? 'pointer' : 'not-allowed',
+                }}
+                onMouseEnter={(e) => { if (canAdd) e.currentTarget.style.background = 'var(--bg-3)'; }}
+                onMouseLeave={(e) => (e.currentTarget.style.background = 'transparent')}
                 title={canAdd ? '' : t('brandSwitcherLimitReached', MAX_TEAMS)}
               >
-                <span className="w-[22px] h-[22px] inline-flex items-center justify-center rounded-full border border-dashed border-current">
+                <span style={{ width: 22, height: 22, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', borderRadius: '50%', border: '1px dashed currentColor' }}>
                   <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
                     <line x1="12" y1="5" x2="12" y2="19" />
                     <line x1="5" y1="12" x2="19" y2="12" />
                   </svg>
                 </span>
-                <span className="flex-1">{t('brandSwitcherCreate')}</span>
-                {!canAdd && <span className="text-[10px]">{teams.length}/{MAX_TEAMS}</span>}
+                <span style={{ flex: 1 }}>{t('brandSwitcherCreate')}</span>
+                {!canAdd && <span style={{ fontSize: 10, color: 'var(--fg-4)' }}>{teams.length}/{MAX_TEAMS}</span>}
               </button>
             )}
 
             <button
               onClick={() => { setShowManage(true); setOpen(false); }}
-              className="w-full flex items-center gap-2.5 px-3 py-2 text-sm text-gray-700 hover:bg-gray-50 text-left"
+              style={{
+                width: '100%', display: 'flex', alignItems: 'center', gap: 10,
+                padding: '8px 14px', fontSize: 13, textAlign: 'left',
+                color: 'var(--fg-2)', background: 'transparent', border: 0, cursor: 'pointer',
+              }}
+              onMouseEnter={(e) => (e.currentTarget.style.background = 'var(--bg-3)')}
+              onMouseLeave={(e) => (e.currentTarget.style.background = 'transparent')}
             >
-              <span className="w-[22px] h-[22px] inline-flex items-center justify-center text-gray-500">
+              <span style={{ width: 22, height: 22, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', color: 'var(--fg-3)' }}>
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                   <circle cx="12" cy="12" r="3" />
                   <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />

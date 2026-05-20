@@ -149,14 +149,16 @@ export default function EditorAppBar({
         <button onClick={onExport} className="pl-btn pl-btn-acid pl-btn-caps" style={{ fontSize: 10, padding: '8px 14px' }}>
           {I.download} Export
         </button>
-        <span style={{ width: 1, height: 22, background: 'var(--rule)', margin: '0 6px' }} />
-        {/* App-level nav + account — catalog has no global Navigation bar */}
+        <span style={{ width: 1, height: 22, background: 'var(--rule-2)', margin: '0 14px' }} />
+        {/* App-level nav — distinct group, NOT more mode tabs. The caps label
+            disambiguates from the Design/Data/Review mode toggle to the left. */}
+        <span className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--fg-4)', letterSpacing: '0.2em', marginRight: 4 }}>App</span>
         <button onClick={() => go('/')} className="pl-iconbtn pl-tt" data-tt={t('navTables') || 'Tables'}>{NI.tables}</button>
         <button onClick={() => go('/images')} className="pl-iconbtn pl-tt" data-tt={t('navImages') || 'Images'}>{NI.images}</button>
-        <button onClick={() => go('/profile')} className="pl-iconbtn pl-tt" data-tt={t('navProfile') || 'Profile'}>{NI.profile}</button>
+        <span style={{ width: 1, height: 18, background: 'var(--rule)', margin: '0 8px' }} />
         <button onClick={() => setLang(lang === 'en' ? 'sv' : 'en')} className="pl-mono pl-caps pl-tt" data-tt={lang === 'en' ? 'Byt till svenska' : 'Switch to English'} style={{ fontSize: 10, color: 'var(--fg-3)', background: 'transparent', border: 0, cursor: 'pointer', padding: '0 4px' }}>{lang === 'en' ? 'SV' : 'EN'}</button>
+        <button onClick={() => go('/profile')} className="pl-iconbtn pl-tt" data-tt={t('navProfile') || 'Profile'}>{NI.profile}</button>
         <button onClick={signOut} className="pl-iconbtn pl-tt" data-tt="Sign out">{NI.signout}</button>
-        <span style={{ width: 1, height: 22, background: 'var(--rule)', margin: '0 6px' }} />
         <Avatar initial={userInitial} />
       </div>
     </div>
