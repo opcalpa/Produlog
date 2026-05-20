@@ -12,8 +12,6 @@ import { useT, useLang, useSetLang } from '../../i18n/useI18n';
 import { useDemoMode } from '../demo/DemoContext';
 
 const NI = {
-  // Tables: literal table grid (rows + columns) so it doesn't read like a hamburger menu.
-  tables: <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="4" width="18" height="16" rx="1.5" /><path d="M3 9h18M3 14h18M9 4v16M15 4v16" /></svg>,
   images: <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" /><circle cx="8.5" cy="8.5" r="1.5" /><polyline points="21 15 16 10 5 21" /></svg>,
   profile: <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" /><circle cx="12" cy="7" r="4" /></svg>,
   signout: <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" /><polyline points="16 17 21 12 16 7" /><line x1="21" y1="12" x2="9" y2="12" /></svg>,
@@ -151,10 +149,12 @@ export default function EditorAppBar({
           {I.download} Export
         </button>
         <span style={{ width: 1, height: 22, background: 'var(--rule-2)', margin: '0 14px' }} />
-        {/* App-level nav — distinct group, NOT more mode tabs. The caps label
-            disambiguates from the Design/Data/Review mode toggle to the left. */}
+        {/* App-level nav — distinct group, NOT more mode tabs. Tables nav is
+            intentionally omitted: the Catalogs/Workspace breadcrumb already
+            handles "back to data," and a Tables icon next to the Data mode
+            tab caused real confusion in user testing. Images stays because
+            it opens an asset drawer most users want available while editing. */}
         <span className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--fg-4)', letterSpacing: '0.2em', marginRight: 4 }}>App</span>
-        <button onClick={() => go('/')} className="pl-iconbtn pl-tt" data-tt={t('navTables') || 'Tables'}>{NI.tables}</button>
         <button onClick={() => go('/images')} className="pl-iconbtn pl-tt" data-tt={t('navImages') || 'Images'}>{NI.images}</button>
         <span style={{ width: 1, height: 18, background: 'var(--rule)', margin: '0 8px' }} />
         <button onClick={() => setLang(lang === 'en' ? 'sv' : 'en')} className="pl-mono pl-caps pl-tt" data-tt={lang === 'en' ? 'Byt till svenska' : 'Switch to English'} style={{ fontSize: 10, color: 'var(--fg-3)', background: 'transparent', border: 0, cursor: 'pointer', padding: '0 4px' }}>{lang === 'en' ? 'SV' : 'EN'}</button>

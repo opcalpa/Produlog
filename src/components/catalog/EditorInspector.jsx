@@ -295,9 +295,11 @@ function TextBody({ single, extraIds = [], scope, hasOverride, onSnapshot }) {
             <select className="pl-mono" style={FIELD} value={eff.fontFamily}
               onChange={(e) => apply('fontFamily', e.target.value)}>
               {!FONT_LIST.some((f) => f.value === eff.fontFamily) && (
-                <option value={eff.fontFamily}>{eff.fontFamily}</option>
+                <option value={eff.fontFamily} style={{ fontFamily: eff.fontFamily }}>{eff.fontFamily}</option>
               )}
-              {FONT_LIST.map((f) => <option key={f.value} value={f.value}>{f.name}</option>)}
+              {FONT_LIST.map((f) => (
+                <option key={f.value} value={f.value} style={{ fontFamily: f.value }}>{f.name}</option>
+              ))}
             </select>
           </div>
         )}
