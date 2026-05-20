@@ -111,7 +111,7 @@ function StatusBar() {
 function Nav({ onDemo, onLogin, onSignup, onContact }) {
   const isMobile = useIsMobile()
   return (
-    <div style={{ position: 'sticky', top: 0, zIndex: 50, background: 'rgba(10,10,12,0.85)', backdropFilter: 'blur(12px)', borderBottom: '1px solid var(--rule)' }}>
+    <div className="pl-landing-nav" style={{ position: 'sticky', top: 0, zIndex: 50, backdropFilter: 'blur(12px)', borderBottom: '1px solid var(--rule)' }}>
       <div style={{ maxWidth: 1340, margin: '0 auto', padding: isMobile ? '12px 16px' : '14px 48px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
         <button onClick={onDemo} style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
           <Logo height={isMobile ? 22 : 26} style={{ color: 'var(--fg)' }} />
@@ -307,9 +307,9 @@ function LiveMiniDemo({ onDemo }) {
     <div style={{ background: 'var(--bg-2)', border: '1px solid var(--rule-2)', boxShadow: '0 30px 80px -20px rgba(0,0,0,0.6), 0 0 0 1px rgba(212,237,31,0.08)', position: 'relative' }}>
       <div className="pl-mono" style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', rowGap: 4, gap: 10, padding: '10px 14px', borderBottom: '1px solid var(--rule)', fontSize: 10, color: 'var(--fg-3)' }}>
         <div style={{ display: 'flex', gap: 5 }}>
-          <span style={{ width: 9, height: 9, borderRadius: '50%', background: '#3a3a45' }} />
-          <span style={{ width: 9, height: 9, borderRadius: '50%', background: '#3a3a45' }} />
-          <span style={{ width: 9, height: 9, borderRadius: '50%', background: '#3a3a45' }} />
+          <span style={{ width: 9, height: 9, borderRadius: '50%', background: 'var(--rule-3)' }} />
+          <span style={{ width: 9, height: 9, borderRadius: '50%', background: 'var(--rule-3)' }} />
+          <span style={{ width: 9, height: 9, borderRadius: '50%', background: 'var(--rule-3)' }} />
         </div>
         <span style={{ color: 'var(--fg-4)' }}>·</span>
         <span style={{ color: 'var(--accent)' }}>●</span>

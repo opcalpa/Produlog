@@ -92,6 +92,42 @@
   --accent-2:  #9aae12;
 }
 
+/* Themed-screen helper: a full-page surface that flips bg + fg with the
+   active color mode. Use it for public/marketing/legal/share screens that
+   used to hardcode `bg-white`. */
+.pl-themed-screen { background: var(--bg); color: var(--fg); }
+
+/* Landing page sticky nav backdrop: translucent over the page bg so the
+   color mode shows through. */
+.pl-landing-nav { background: rgba(10, 10, 12, 0.85); }
+:root[data-color-mode="light"] .pl-landing-nav { background: rgba(250, 250, 247, 0.85); }
+
+/* -------- LIGHT-MODE SURFACE FIXES --------------------------------------
+   The legacy Tailwind app uses `bg-white` extensively for modals, dropdowns
+   and sheets. In light mode that vanishes against the now-light page bg.
+   These rules retarget the specific patterns we use for elevated surfaces
+   to a slightly raised tone, without touching `bg-white` everywhere
+   (which would also affect catalog paper, color swatches, etc.).
+   Modal/dropdown identifier patterns: rounded + shadow + border.
+   Opt-in surface class .pl-surface-light is also exposed for new code. */
+:root[data-color-mode="light"] .bg-white.rounded-lg,
+:root[data-color-mode="light"] .bg-white.rounded-xl,
+:root[data-color-mode="light"] .bg-white.rounded-2xl,
+:root[data-color-mode="light"] .bg-white.rounded-md,
+:root[data-color-mode="light"] .bg-white.shadow-xl,
+:root[data-color-mode="light"] .bg-white.shadow-2xl,
+:root[data-color-mode="light"] .pl-surface-light {
+  background-color: var(--bg-2) !important;
+  color: var(--fg);
+}
+/* The transparent black scrim Tailwind uses on modal backdrops is too dark
+   against a light page. Soften it slightly. */
+:root[data-color-mode="light"] .bg-black\/50,
+:root[data-color-mode="light"] .bg-black\/40,
+:root[data-color-mode="light"] .bg-black\/60 {
+  background-color: rgba(0, 0, 0, 0.25) !important;
+}
+
 /* -------- RESET (scoped to .pl-root so the existing app is untouched) -- */
 .pl-root, .pl-root * { box-sizing: border-box; }
 .pl-root {

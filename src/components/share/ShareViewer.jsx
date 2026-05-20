@@ -91,7 +91,7 @@ export default function ShareViewer() {
 
   if (phase === 'loading') {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-white">
+      <div className="min-h-screen flex items-center justify-center pl-themed-screen">
         <div className="w-8 h-8 border-2 border-gray-300 border-t-gray-900 rounded-full animate-spin" />
       </div>
     );
@@ -104,20 +104,20 @@ export default function ShareViewer() {
         ? 'This share link does not exist.'
         : 'Something went wrong loading this catalog.';
     return (
-      <div className="min-h-screen flex flex-col items-center justify-center bg-white text-center px-6 gap-2">
-        <p className="text-gray-800 text-lg font-medium">{msg}</p>
-        <p className="text-gray-400 text-sm">Ask the sender for an updated link.</p>
+      <div className="min-h-screen flex flex-col items-center justify-center text-center px-6 gap-2 pl-themed-screen">
+        <p className="text-lg font-medium" style={{ color: 'var(--fg)' }}>{msg}</p>
+        <p className="text-sm" style={{ color: 'var(--fg-3)' }}>Ask the sender for an updated link.</p>
       </div>
     );
   }
 
   if (phase === 'password') {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-white px-6">
+      <div className="min-h-screen flex items-center justify-center pl-themed-screen px-6">
         <form onSubmit={submitPassword} className="w-full max-w-sm space-y-4">
           <div className="text-center space-y-1">
-            <h1 className="text-lg font-medium text-gray-900">{meta?.title || 'Protected catalog'}</h1>
-            <p className="text-sm text-gray-500">This catalog is password-protected.</p>
+            <h1 className="text-lg font-medium" style={{ color: 'var(--fg)' }}>{meta?.title || 'Protected catalog'}</h1>
+            <p className="text-sm" style={{ color: 'var(--fg-3)' }}>This catalog is password-protected.</p>
           </div>
           <input
             type="password"
@@ -125,13 +125,19 @@ export default function ShareViewer() {
             value={password}
             onChange={(e) => { setPassword(e.target.value); setPwError(false); }}
             placeholder="Password"
-            className={`w-full border rounded-lg px-3 py-2.5 text-sm outline-none focus:ring-2 ${pwError ? 'border-red-300 focus:ring-red-200' : 'border-gray-300 focus:ring-gray-200'}`}
+            className="w-full rounded-lg px-3 py-2.5 text-sm outline-none focus:ring-2"
+            style={{
+              background: 'var(--bg-2)',
+              color: 'var(--fg)',
+              border: `1px solid ${pwError ? 'var(--bad)' : 'var(--rule-2)'}`,
+            }}
           />
-          {pwError && <p className="text-xs text-red-600">Incorrect password.</p>}
+          {pwError && <p className="text-xs" style={{ color: 'var(--bad)' }}>Incorrect password.</p>}
           <button
             type="submit"
             disabled={submitting || !password}
-            className="w-full bg-gray-900 text-white text-sm py-2.5 rounded-lg hover:bg-gray-800 disabled:opacity-40"
+            className="w-full text-sm py-2.5 rounded-lg disabled:opacity-40"
+            style={{ background: 'var(--fg)', color: 'var(--bg)' }}
           >
             {submitting ? 'Unlocking…' : 'View catalog'}
           </button>
@@ -142,9 +148,9 @@ export default function ShareViewer() {
 
   // ready — stores seeded; reuse the bare catalog render.
   return (
-    <div className="min-h-screen bg-white flex flex-col">
+    <div className="min-h-screen flex flex-col pl-themed-screen">
       {display?.recipient_name && (
-        <div className="w-full text-center text-[11px] tracking-wide uppercase text-gray-500 py-2 border-b border-gray-100">
+        <div className="w-full text-center text-[11px] tracking-wide uppercase py-2" style={{ color: 'var(--fg-3)', borderBottom: '1px solid var(--rule)' }}>
           Prepared for {display.recipient_name}
         </div>
       )}

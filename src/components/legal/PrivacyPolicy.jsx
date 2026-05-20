@@ -2,15 +2,15 @@ import Logo from '../common/Logo';
 
 export default function PrivacyPolicy() {
   return (
-    <div className="min-h-screen bg-white">
-      <nav className="border-b border-gray-100 px-6 h-16 flex items-center">
+    <div className="min-h-screen" style={{ background: 'var(--bg)', color: 'var(--fg)' }}>
+      <nav className="px-6 h-16 flex items-center" style={{ borderBottom: '1px solid var(--rule)' }}>
         <a href="/" className="flex items-center gap-2">
-          <Logo height={26} style={{ color: '#0a0a0c' }} />
+          <Logo height={26} style={{ color: 'var(--fg)' }} />
         </a>
       </nav>
       <div className="max-w-3xl mx-auto px-6 py-16">
         <h1 className="text-3xl font-semibold tracking-tight mb-1">Privacy Policy</h1>
-        <p className="text-sm text-gray-400 mb-10">Last updated: March 23, 2026</p>
+        <p className="text-sm mb-10" style={{ color: 'var(--fg-3)' }}>Last updated: March 23, 2026</p>
 
         <Section title="1. Information We Collect">
           <p>When you use Produlog, we may collect the following information:</p>
@@ -79,7 +79,7 @@ function Section({ title, children }) {
   return (
     <section className="mb-8">
       <h2 className="text-lg font-semibold mb-3">{title}</h2>
-      <div className="text-gray-600 leading-relaxed space-y-3 [&_ul]:list-disc [&_ul]:pl-6 [&_ul]:space-y-1.5 [&_li]:text-gray-600">
+      <div className="leading-relaxed space-y-3 [&_ul]:list-disc [&_ul]:pl-6 [&_ul]:space-y-1.5" style={{ color: 'var(--fg-2)' }}>
         {children}
       </div>
     </section>
