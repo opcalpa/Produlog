@@ -235,7 +235,10 @@ export default function DocumentStylePanel({ documentStyles, onDocumentStyleChan
       </StyleGroup>
 
       {/* Typography */}
-      <StyleGroup id="style-section-typography" label="Typography">
+      <StyleGroup id="style-section-typography" label="Typography · catalog defaults">
+        <p className="text-[9px] text-gray-400 mb-1.5 leading-tight">
+          These settings apply to the whole catalog. To override a single element, click it on the page and use the right Inspector.
+        </p>
         {/* Global body */}
         <div className="flex items-center gap-2">
           <span className="text-[10px] text-gray-400 w-8 shrink-0">Body</span>
@@ -265,7 +268,8 @@ export default function DocumentStylePanel({ documentStyles, onDocumentStyleChan
         {isCardLike && (
           <>
             <div className="border-t border-gray-100 my-2" />
-            <div className="text-[10px] text-gray-400 uppercase tracking-wider mb-1.5">Per field</div>
+            <div className="text-[10px] text-gray-400 uppercase tracking-wider mb-0.5">Per role · catalog-wide</div>
+            <p className="text-[9px] text-gray-400 mb-1.5 leading-tight">Applies to every Name / Price / Description in the catalog.</p>
 
             {/* Product Name */}
             <TypoRow label="Name" fontKey="nameFontFamily" sizeKey="nameFontSize" weightKey="nameFontWeight"

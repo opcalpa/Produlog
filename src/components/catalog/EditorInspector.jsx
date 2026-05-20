@@ -394,7 +394,7 @@ function TextBody({ single, extraIds = [], scope, hasOverride, onSnapshot }) {
       {!isOverride && (
         <div style={{ padding: '12px 16px', borderTop: '1px solid var(--rule)' }}>
           <div className="pl-mono" style={{ fontSize: 9, color: 'var(--fg-4)', lineHeight: 1.5 }}>
-            Editing the global {roleLabel(role).toLowerCase()} style — affects every instance. Switch to <span style={{ color: 'var(--warn)' }}>Just this</span> to override one.
+            Editing the catalog-wide {roleLabel(role).toLowerCase()} style — same field as "Per role" in the left Design panel. Switch to <span style={{ color: 'var(--warn)' }}>Just this</span> to override only this element.
           </div>
         </div>
       )}
@@ -529,7 +529,7 @@ function ImageBody({ single, extraIds = [], scope, hasOverride, onSnapshot, onRe
       {!isOverride && (
         <div style={{ padding: '12px 16px', borderTop: '1px solid var(--rule)' }}>
           <div className="pl-mono" style={{ fontSize: 9, color: 'var(--fg-4)', lineHeight: 1.5 }}>
-            Editing the global image style — affects every product image. Switch to <span style={{ color: 'var(--warn)' }}>Just this</span> to override one.
+            Editing the catalog-wide image style — same field as "Images" in the left Design panel. Switch to <span style={{ color: 'var(--warn)' }}>Just this</span> to override only this image.
           </div>
         </div>
       )}
