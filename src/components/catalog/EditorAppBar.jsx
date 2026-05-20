@@ -134,7 +134,7 @@ export default function EditorAppBar({
                 alignItems: 'center',
                 gap: 8,
                 color: active ? 'var(--accent)' : 'var(--fg-2)',
-                background: active ? 'rgba(212,237,31,0.07)' : 'transparent',
+                background: active ? 'var(--accent-tint)' : 'transparent',
                 borderBottom: '2px solid ' + (active ? 'var(--accent)' : 'transparent'),
                 fontSize: 12,
                 fontWeight: 500,

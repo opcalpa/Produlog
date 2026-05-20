@@ -37,6 +37,7 @@
   --accent:    #d4ed1f;
   --accent-2:  #b8cf18;
   --accent-3:  #98ac14;
+  --accent-tint: rgba(212, 237, 31, 0.10); /* used for active-state surfaces */
 
   /* Semantic */
   --good:  #4ade80;
@@ -88,9 +89,15 @@
   --rule-2:  #c6c6c0;
   --rule-3:  #aaaaa4;
 
-  /* Acid stays — same brand. Darker on hover for AA contrast on light bg. */
-  --accent-2:  #9aae12;
+  /* Brand acid reads invisible on light backgrounds (~1.4:1 contrast).
+     Switch to a deep-olive twin in the same yellow-green hue family that
+     hits AA on var(--bg-2). Hover and pressed states step darker still. */
+  --accent:    #5a6a0c;
+  --accent-2:  #475509;
+  --accent-3:  #354007;
+  --accent-tint: rgba(90, 106, 12, 0.12);
 }
+
 
 /* Themed-screen helper: a full-page surface that flips bg + fg with the
    active color mode. Use it for public/marketing/legal/share screens that
@@ -215,7 +222,7 @@
   border: 0; background: transparent; cursor: pointer;
 }
 .pl-iconbtn:hover { background: var(--bg-3); color: var(--fg); }
-.pl-iconbtn.active { background: rgba(212,237,31,0.1); color: var(--accent); }
+.pl-iconbtn.active { background: var(--accent-tint); color: var(--accent); }
 
 /* -------- TOOLTIP ------------------------------------------------------- */
 .pl-tt { position: relative; }
@@ -239,7 +246,7 @@
   border: 1px solid var(--rule-2);
   color: var(--fg-3);
 }
-.pl-chip.acid { border-color: var(--accent); color: var(--accent); background: rgba(212,237,31,0.06); }
+.pl-chip.acid { border-color: var(--accent); color: var(--accent); background: var(--accent-tint); }
 .pl-chip.good { border-color: var(--good); color: var(--good); }
 
 /* -------- INPUTS -------------------------------------------------------- */

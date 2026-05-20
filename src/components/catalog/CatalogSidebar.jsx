@@ -191,7 +191,7 @@ export default forwardRef(function CatalogSidebar({
                 justifyContent: 'center',
                 gap: 4,
                 color: active ? 'var(--accent)' : 'var(--fg-3)',
-                background: active ? 'rgba(212,237,31,0.07)' : 'transparent',
+                background: active ? 'var(--accent-tint)' : 'transparent',
                 borderRight: '2px solid ' + (active ? 'var(--accent)' : 'transparent'),
                 transition: 'all 0.15s',
               }}
