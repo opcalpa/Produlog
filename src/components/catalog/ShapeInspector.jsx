@@ -23,13 +23,13 @@ const LBL = { fontSize: 9, color: 'var(--fg-3)' };
 const FIELD = { width: '100%', padding: '6px 8px', fontSize: 11, background: 'var(--bg-3)', color: 'var(--fg)', border: '1px solid var(--rule-2)', borderRadius: 0, outline: 'none' };
 const ROW = { display: 'grid', gridTemplateColumns: '64px 1fr', alignItems: 'center', gap: 8, marginBottom: 8 };
 
-export default function ShapeInspector({ element, onUpdate, onSnapshot, onDelete }) {
+export default function ShapeInspector({ element, onUpdate, onSnapshot, onDelete, width = 280 }) {
   if (!element) return null;
   const set = (partial) => { onSnapshot?.(); onUpdate(partial); };
   const num = (v, d = 0) => (Number.isFinite(+v) ? +v : d);
 
   return (
-    <div className="pl-root" style={{ width: 280, flexShrink: 0, background: 'var(--bg-2)', borderLeft: '1px solid var(--rule)', display: 'flex', flexDirection: 'column', color: 'var(--fg)' }}>
+    <div className="pl-root" style={{ width, flexShrink: 0, background: 'var(--bg-2)', borderLeft: '1px solid var(--rule)', display: 'flex', flexDirection: 'column', color: 'var(--fg)' }}>
       <div style={{ padding: '14px 16px', borderBottom: '1px solid var(--rule)', background: 'var(--bg-3)' }}>
         <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--fg-3)' }}>Selection · Shape</div>
         <div className="pl-mono" style={{ fontSize: 15, fontWeight: 600, color: 'var(--accent)', marginTop: 2, wordBreak: 'break-all' }}>{element.id}</div>

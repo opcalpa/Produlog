@@ -38,7 +38,7 @@ function roleLabel(role) {
   return ROLE_LABEL[role] || role || 'Element';
 }
 
-export default function EditorInspector({ onSnapshot, onReplaceImage }) {
+export default function EditorInspector({ onSnapshot, onReplaceImage, width = 280 }) {
   const selected = useCatalogSelectionStore((s) => s.selected);
   const overrides = useCatalogPageStore((s) => s.overrides);
   const clearOverridesForRole = useCatalogPageStore((s) => s.clearOverridesForRole);
@@ -91,7 +91,7 @@ export default function EditorInspector({ onSnapshot, onReplaceImage }) {
   return (
     <div
       className="pl-root"
-      style={{ width: 280, flexShrink: 0, background: 'var(--bg-2)', borderLeft: '1px solid var(--rule)', display: 'flex', flexDirection: 'column', color: 'var(--fg)' }}
+      style={{ width, flexShrink: 0, background: 'var(--bg-2)', borderLeft: '1px solid var(--rule)', display: 'flex', flexDirection: 'column', color: 'var(--fg)' }}
     >
       <div style={{ padding: '14px 16px', borderBottom: '1px solid var(--rule)', background: single || multi ? 'var(--bg-3)' : 'transparent' }}>
         <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--fg-3)' }}>

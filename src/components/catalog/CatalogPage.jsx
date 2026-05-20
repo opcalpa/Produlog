@@ -222,6 +222,7 @@ export default function CatalogPage({ forceBare = false } = {}) {
 
   const { zoom, zoomIn, zoomOut, resetZoom, setZoom, bindPinchZoom } = useZoom(1.0);
   const { width: sidebarWidth, onMouseDown: onSidebarDrag } = useResizable();
+  const { width: inspectorWidth, onMouseDown: onInspectorDrag } = useResizable({ initial: 280, min: 180, max: 480, invert: true });
   const previewContainerRef = useRef(null);
   const sidebarRef = useRef(null);
 
@@ -688,7 +689,7 @@ export default function CatalogPage({ forceBare = false } = {}) {
           img.onload = () => setPageBackground(editingPageId, image.src, img.naturalWidth, img.naturalHeight);
           img.src = image.src;
         }}
-      />}
+      />
       <div className="flex-1 flex flex-col min-w-0">
         <PreviewToolbar
           zoom={zoom}
@@ -823,7 +824,7 @@ export default function CatalogPage({ forceBare = false } = {}) {
         )}
       </div>
       {(drawer === 'open' ? true : drawer === 'closed' ? false : (selCount > 0 || !!editor.primarySelected)) ? (
-        <div style={{ display: 'flex', flexShrink: 0, height: '100%' }}>
+        <div style={{ display: 'flex', flexShrink: 0, height: '100%', position: 'relative' }}>
           <button
             onClick={() => setDrawer('closed')}
             title="Collapse inspector"
@@ -838,10 +839,18 @@ export default function CatalogPage({ forceBare = false } = {}) {
               onUpdate={editor.handleToolbarUpdate}
               onSnapshot={snapshot}
               onDelete={editor.handleDelete}
+              width={inspectorWidth}
             />
           ) : (
-            <EditorInspector onSnapshot={snapshot} onReplaceImage={setInspectorImageTarget} />
+            <EditorInspector onSnapshot={snapshot} onReplaceImage={setInspectorImageTarget} width={inspectorWidth} />
           )}
+          {/* Drag handle on the inner edge of the inspector — mirrors the
+              sidebar's right-edge handle but resizes from the opposite side. */}
+          <div
+            onMouseDown={onInspectorDrag}
+            style={{ position: 'absolute', top: 0, left: 22, width: 4, height: '100%', cursor: 'col-resize', zIndex: 5 }}
+            className="hover:bg-indigo-400/40"
+          />
         </div>
       ) : (
         <div className="pl-root" style={{ display: 'flex', flexDirection: 'column', flexShrink: 0, height: '100%' }}>
