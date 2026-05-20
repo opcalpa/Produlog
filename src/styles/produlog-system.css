@@ -104,6 +104,13 @@
    used to hardcode `bg-white`. */
 .pl-themed-screen { background: var(--bg); color: var(--fg); }
 
+/* Informational meta badges in the editor app bar (e.g. "A4 · 16 PAGES").
+   They're nice to have on a roomy display but cause collisions with the
+   mode tabs once the viewport gets tight, so hide below ~1100px. */
+@media (max-width: 1100px) {
+  .pl-appbar-meta { display: none !important; }
+}
+
 /* Landing page sticky nav backdrop: translucent over the page bg so the
    color mode shows through. */
 .pl-landing-nav { background: rgba(10, 10, 12, 0.85); }

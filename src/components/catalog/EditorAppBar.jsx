@@ -104,16 +104,17 @@ export default function EditorAppBar({
         </div>
       </div>
 
-      {/* Crumb / doc name */}
+      {/* Doc name — no breadcrumb prefix; the workspace block on the left
+          gives context. Page-meta badge hides at narrow widths to prevent
+          collision with the mode tabs. */}
       <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '0 16px', flex: 1, minWidth: 0 }}>
-        <span className="pl-mono" style={{ fontSize: 11, color: 'var(--fg-3)', whiteSpace: 'nowrap' }}>Catalogs /</span>
         <input
           value={docName}
           onChange={(e) => onDocNameChange?.(e.target.value)}
           spellCheck={false}
-          style={{ fontSize: 14, fontWeight: 500, color: 'var(--fg)', background: 'transparent', outline: 'none', border: 0, minWidth: 120, flex: '0 1 280px' }}
+          style={{ fontSize: 14, fontWeight: 500, color: 'var(--fg)', background: 'transparent', outline: 'none', border: 0, minWidth: 80, flex: '1 1 240px', textOverflow: 'ellipsis' }}
         />
-        <span className="pl-mono pl-caps" style={{ fontSize: 9, padding: '3px 6px', border: '1px solid var(--rule)', color: 'var(--fg-3)', whiteSpace: 'nowrap' }}>
+        <span className="pl-mono pl-caps pl-appbar-meta" style={{ fontSize: 9, padding: '3px 6px', border: '1px solid var(--rule)', color: 'var(--fg-3)', whiteSpace: 'nowrap', flexShrink: 0 }}>
           A4 · {pageCount} {pageCount === 1 ? 'page' : 'pages'}
         </span>
       </div>
