@@ -39,21 +39,36 @@ const BOX_SHADOW = {
 // is an actual cutout (alpha PNG) — plain photos keep cover/solid so the
 // template's intent never degrades a non-cutout image. drop-shadow follows
 // the alpha silhouette (the Aesop/Muuto look); box-shadow frames solid photos.
+// Photo filters (B&W, saturation) compose into the same filter chain as
+// drop-shadow so order matters: tone first, then shadow.
+function photoFilterChain(ds) {
+  const parts = [];
+  if (ds.photoBW) parts.push('grayscale(100%)');
+  if (ds.photoSaturation != null && ds.photoSaturation !== 100) {
+    parts.push(`saturate(${ds.photoSaturation}%)`);
+  }
+  return parts;
+}
+
 export function imageTreatment(ds, isCutout) {
   const shadow = ds.imageShadow || 'none';
   const transparentActive = ds.imageBgMode === 'transparent' && isCutout;
+  const photoFilters = photoFilterChain(ds);
 
   if (transparentActive) {
+    const chain = [...photoFilters];
+    if (shadow !== 'none') chain.push(DROP_SHADOW[shadow]);
     return {
       objectFit: 'contain',
       backgroundColor: 'transparent',
       boxSizing: 'border-box',
       padding: '7%',
-      filter: shadow !== 'none' ? DROP_SHADOW[shadow] : undefined,
+      filter: chain.length ? chain.join(' ') : undefined,
     };
   }
   return {
     boxShadow: shadow !== 'none' ? BOX_SHADOW[shadow] : undefined,
+    filter: photoFilters.length ? photoFilters.join(' ') : undefined,
   };
 }
 

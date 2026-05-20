@@ -5,6 +5,8 @@ import { applyStyle, overrideStyle, overrideImageSrc, cellElementId, nameElement
 import { nameStyle, priceStyle, descStyle, imageTreatment } from './roleTypography';
 import { formatCellValue } from '../../utils/formatCell';
 import { pickTextColor, luminance } from '../../utils/contrast';
+import useAutoCutoutStore from '../../store/useAutoCutoutStore';
+import { resolveHeroCutout } from '../../lib/heroCutout';
 
 const NAME_PATTERNS = /^(name|namn|product|produkt|title|titel|item)$/i;
 
@@ -145,6 +147,8 @@ const PreviewCards = forwardRef(function PreviewCards(
 
   const imageTextGap = ds.imageTextGap ?? 10;
   const overrides = useCatalogPageStore((s) => s.overrides);
+  const cutouts = useAutoCutoutStore((s) => s.cutouts);
+  const requestCutout = useAutoCutoutStore((s) => s.request);
 
   return (
     <div ref={ref} style={gridStyle}>
@@ -168,9 +172,12 @@ const PreviewCards = forwardRef(function PreviewCards(
         const categoryName = catColIdx >= 0 ? (row.cells[catColIdx] ?? '').trim() : '';
         const categoryImage = categoryName ? imageLookup?.getCategoryImage(categoryName) : null;
         const imgEid = imageElementId(row.id);
-        const heroSrc = overrideImageSrc(overrides, imgEid)
+        const rawHeroSrc = overrideImageSrc(overrides, imgEid)
           || (heroColIndex !== null ? row.cells[heroColIndex] : null)
           || libraryImage || categoryImage || null;
+        const { src: heroSrc, isCutout: heroIsCutout } = resolveHeroCutout(
+          rawHeroSrc, ds, cutouts, requestCutout, imageLookup?.isCutout?.(rawHeroSrc)
+        );
         const productName = nameColIndex !== null ? (row.cells[nameColIndex] ?? '') : '';
         const isFeatured = row._featured;
 
@@ -197,7 +204,7 @@ const PreviewCards = forwardRef(function PreviewCards(
               font={ds.headerFontFamily || ds.fontFamily || 'Arial'}
               elementId={imgEid}
               styleOverride={overrideStyle(overrides, imgEid)}
-              treatment={imageTreatment(ds, imageLookup?.isCutout(heroSrc))}
+              treatment={imageTreatment(ds, heroIsCutout)}
             />
 
             {/* Text fields */}

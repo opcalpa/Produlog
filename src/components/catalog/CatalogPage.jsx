@@ -7,6 +7,7 @@ import useResizable from '../../hooks/useResizable';
 import useGoogleFonts from '../../hooks/useGoogleFonts';
 import usePageEditor from '../../hooks/usePageEditor';
 import useImageLookup from '../../hooks/useImageLookup';
+import useAutoCutout from '../../hooks/useAutoCutout';
 import useUndoRedo from '../../hooks/useUndoRedo';
 import useIsMobile from '../../hooks/useIsMobile';
 import useImageStore from '../../store/useImageStore';
@@ -210,6 +211,8 @@ export default function CatalogPage({ forceBare = false } = {}) {
   }, [imageFolders, headers, rows]);
 
   const imageLookup = useImageLookup(productImageType, categoryImageType);
+
+  const autoCutout = useAutoCutout(!!documentStyles.autoCutout);
 
   const skuColumnIndex = useMemo(() => {
     return headers.findIndex(
@@ -540,6 +543,62 @@ export default function CatalogPage({ forceBare = false } = {}) {
 
   return (
     <div className="flex flex-col" style={{ height: 'calc(100vh - 57px)' }}>
+      {autoCutout.progress && (
+        <div
+          className="pl-mono"
+          style={{
+            position: 'fixed', bottom: 20, left: '50%', transform: 'translateX(-50%)',
+            zIndex: 90, display: 'flex', alignItems: 'center', gap: 14,
+            padding: '10px 16px', background: 'var(--bg-2)', border: '1px solid var(--rule-2)',
+            borderRadius: 10, boxShadow: '0 12px 32px -8px rgba(0,0,0,0.5)', fontSize: 11, color: 'var(--fg-2)',
+          }}
+        >
+          <span style={{ display: 'inline-flex', width: 7, height: 7, borderRadius: '50%', background: autoCutout.progress.finished ? 'var(--good, #4ade80)' : 'var(--accent)' }} />
+          {(() => {
+            const p = autoCutout.progress;
+            const totalAttempted = p.total + p.gated;
+            if (!p.isPremium && (p.gated > 0 || (p.finished && p.total >= p.previewLimit))) {
+              const cutCount = p.total - p.failed;
+              return (
+                <>
+                  <span className="pl-caps" style={{ fontSize: 9, letterSpacing: 1, color: 'var(--accent)' }}>Preview</span>
+                  <span>
+                    Background remove · {cutCount} of {totalAttempted} images
+                  </span>
+                  <button
+                    onClick={() => window.alert('Premium upgrade coming soon. For now, this is a preview of the first ' + p.previewLimit + ' images.')}
+                    className="pl-mono pl-caps"
+                    style={{ fontSize: 9, color: 'var(--bg-1)', background: 'var(--accent)', border: '1px solid var(--accent)', padding: '4px 10px', cursor: 'pointer', fontWeight: 600 }}
+                  >
+                    Upgrade
+                  </button>
+                </>
+              );
+            }
+            return (
+              <>
+                <span>
+                  {p.finished
+                    ? `Background remove done · ${p.total - p.failed}/${p.total}`
+                    : `Removing backgrounds… ${p.done}/${p.total}`}
+                  {p.failed > 0 && (
+                    <span style={{ color: 'var(--fg-4)' }}> · {p.failed} skipped</span>
+                  )}
+                </span>
+                {!p.finished && (
+                  <button
+                    onClick={autoCutout.cancel}
+                    className="pl-mono pl-caps"
+                    style={{ fontSize: 9, color: 'var(--fg-3)', background: 'transparent', border: '1px solid var(--rule-2)', padding: '4px 9px', cursor: 'pointer' }}
+                  >
+                    Cancel
+                  </button>
+                )}
+              </>
+            );
+          })()}
+        </div>
+      )}
       <EditorAppBar
         workspaceName={brandName || 'Workspace'}
         docName={docName}

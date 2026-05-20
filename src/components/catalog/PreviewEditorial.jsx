@@ -4,6 +4,8 @@ import { applyStyle, overrideStyle, overrideImageSrc, nameElementId, cellElement
 import { nameStyle, priceStyle, descStyle, imageTreatment } from './roleTypography';
 import { formatCellValue } from '../../utils/formatCell';
 import { pickTextColor, luminance } from '../../utils/contrast';
+import useAutoCutoutStore from '../../store/useAutoCutoutStore';
+import { resolveHeroCutout } from '../../lib/heroCutout';
 
 function HeroImage({ src, focalX, focalY, bgColor, productName, categoryName, accentColor, font, elementId, styleOverride, treatment }) {
   const [failed, setFailed] = useState(false);
@@ -90,6 +92,8 @@ export default function PreviewEditorial({
 }) {
   const ds = documentStyles || {};
   const overrides = useCatalogPageStore((s) => s.overrides);
+  const cutouts = useAutoCutoutStore((s) => s.cutouts);
+  const requestCutout = useAutoCutoutStore((s) => s.request);
 
   // Find first group header (if any) and first data row
   let groupHeader = null;
@@ -134,11 +138,14 @@ export default function PreviewEditorial({
     ? imageLookup?.getCategoryImage?.(categoryNameForImage)
     : null;
   const eImgEid = imageElementId(row.id);
-  const heroSrc = overrideImageSrc(overrides, eImgEid)
+  const rawHeroSrc = overrideImageSrc(overrides, eImgEid)
     || (heroColIndex !== null ? row.cells[heroColIndex] : null)
     || libraryImage
     || categoryImage
     || null;
+  const { src: heroSrc, isCutout: heroIsCutout } = resolveHeroCutout(
+    rawHeroSrc, ds, cutouts, requestCutout, imageLookup?.isCutout?.(rawHeroSrc)
+  );
 
   // Separate name (first text column), price, description, and other columns
   const nameColIndex = textColumns[0] ?? null;
@@ -224,7 +231,7 @@ export default function PreviewEditorial({
           font={ds.headerFontFamily || ds.fontFamily || 'Arial'}
           elementId={eImgEid}
           styleOverride={overrideStyle(overrides, eImgEid)}
-          treatment={imageTreatment(ds, imageLookup?.isCutout?.(heroSrc))}
+          treatment={imageTreatment(ds, heroIsCutout)}
         />
       </div>
 

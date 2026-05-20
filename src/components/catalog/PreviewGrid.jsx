@@ -5,6 +5,8 @@ import { applyStyle, overrideStyle, overrideImageSrc, cellElementId, nameElement
 import { nameStyle, priceStyle, descStyle, imageTreatment } from './roleTypography';
 import { formatCellValue } from '../../utils/formatCell';
 import { pickTextColor, luminance } from '../../utils/contrast';
+import useAutoCutoutStore from '../../store/useAutoCutoutStore';
+import { resolveHeroCutout } from '../../lib/heroCutout';
 
 function HeroImage({ src, aspectRatio, focalX, focalY, bgColor, productName, categoryName, accentColor, font, elementId, styleOverride, treatment }) {
   const [failed, setFailed] = useState(false);
@@ -112,10 +114,12 @@ const PreviewGrid = forwardRef(function PreviewGrid(
   );
 
   const overrides = useCatalogPageStore((s) => s.overrides);
+  const cutouts = useAutoCutoutStore((s) => s.cutouts);
+  const requestCutout = useAutoCutoutStore((s) => s.request);
 
   return (
     <div ref={ref} style={gridStyle}>
-      {rows.map((row) => {
+      {rows.map((row, _rowIdx) => {
         if (row._groupHeader) {
           return (
             <CategoryHeader
@@ -134,9 +138,12 @@ const PreviewGrid = forwardRef(function PreviewGrid(
         const categoryName = catColIdx >= 0 ? (row.cells[catColIdx] ?? '').trim() : '';
         const categoryImage = categoryName ? imageLookup?.getCategoryImage?.(categoryName) : null;
         const gImgEid = imageElementId(row.id);
-        const heroSrc = overrideImageSrc(overrides, gImgEid)
+        const rawHeroSrc = overrideImageSrc(overrides, gImgEid)
           || (heroColIndex !== null ? row.cells[heroColIndex] : null)
           || libraryImage || categoryImage || null;
+        const { src: heroSrc, isCutout: heroIsCutout } = resolveHeroCutout(
+          rawHeroSrc, ds, cutouts, requestCutout, imageLookup?.isCutout?.(rawHeroSrc)
+        );
         const pName = nameColIndex !== null ? (row.cells[nameColIndex] ?? '') : '';
         const isFeatured = row._featured;
 
@@ -164,7 +171,7 @@ const PreviewGrid = forwardRef(function PreviewGrid(
               font={ds.headerFontFamily || ds.fontFamily || 'Arial'}
               elementId={gImgEid}
               styleOverride={overrideStyle(overrides, gImgEid)}
-              treatment={imageTreatment(ds, imageLookup?.isCutout?.(heroSrc))}
+              treatment={imageTreatment(ds, heroIsCutout)}
             />
 
             {/* Text area */}
@@ -172,6 +179,19 @@ const PreviewGrid = forwardRef(function PreviewGrid(
               {isMinimal ? (
                 // Minimal: name only (+ optional price)
                 <>
+                  {ds.cardEyebrow && (categoryName || true) && (
+                    <div style={{
+                      fontFamily: ds.fontFamily || 'inherit',
+                      fontSize: 8,
+                      letterSpacing: '0.22em',
+                      textTransform: 'uppercase',
+                      color: ds.accentColor || ds.headingColor,
+                      marginBottom: 4,
+                      opacity: 0.95,
+                    }}>
+                      {String(_rowIdx + 1).padStart(2, '0')}{categoryName ? ` · ${categoryName}` : ''}
+                    </div>
+                  )}
                   {nameColIndex !== null && (
                     <div
                       data-style-target="header" data-style-label="Product name"
@@ -188,6 +208,16 @@ const PreviewGrid = forwardRef(function PreviewGrid(
                     >
                       {row.cells[nameColIndex] ?? ''}
                     </div>
+                  )}
+                  {ds.cardRule && (
+                    <div style={{
+                      height: 1,
+                      background: ds.accentColor || 'currentColor',
+                      opacity: 0.4,
+                      width: 32,
+                      marginTop: 6,
+                      marginBottom: 4,
+                    }} />
                   )}
                   {priceColIndex !== null && (
                     <div

@@ -184,6 +184,56 @@ export default function DocumentStylePanel({ documentStyles, onDocumentStyleChan
         </label>
       </StyleGroup>
 
+      {/* Photos — image treatment (cutout, B&W, saturation). Works on any template. */}
+      <StyleGroup id="style-section-photos" label="Photos">
+        <div className="flex items-start gap-2">
+          <input
+            id="photos-autocutout"
+            type="checkbox"
+            checked={!!s.autoCutout}
+            onChange={(e) => set('autoCutout', e.target.checked)}
+            className="rounded w-3.5 h-3.5 mt-0.5"
+          />
+          <div className="flex-1 min-w-0">
+            <label htmlFor="photos-autocutout" className="text-xs text-gray-700 flex items-center gap-1.5 cursor-pointer">
+              Background remove
+              <span
+                className="pl-mono pl-caps"
+                style={{
+                  fontSize: 8, letterSpacing: 1, padding: '1px 5px',
+                  background: 'var(--accent, #c4814f)', color: 'var(--bg-1, #fff)',
+                  borderRadius: 3, fontWeight: 600,
+                }}
+              >
+                Premium
+              </span>
+            </label>
+            <p className="text-[10px] text-gray-400 mt-0.5 leading-tight">
+              Free preview: first 3 images. Upgrade for full catalog.
+            </p>
+          </div>
+        </div>
+        <label className="text-xs text-gray-600 flex items-center gap-2 mt-1">
+          <input
+            type="checkbox"
+            checked={!!s.photoBW}
+            onChange={(e) => set('photoBW', e.target.checked)}
+            className="rounded w-3.5 h-3.5"
+          />
+          Black &amp; white
+        </label>
+        <label className="text-xs text-gray-600 flex items-center gap-2">
+          Saturation
+          <input
+            type="range" min={0} max={150}
+            value={s.photoSaturation ?? 100}
+            onChange={(e) => set('photoSaturation', Number(e.target.value))}
+            className="flex-1 accent-indigo-500"
+          />
+          <span className="w-8 text-right text-[10px] text-gray-500">{s.photoSaturation ?? 100}%</span>
+        </label>
+      </StyleGroup>
+
       {/* Typography */}
       <StyleGroup id="style-section-typography" label="Typography">
         {/* Global body */}
