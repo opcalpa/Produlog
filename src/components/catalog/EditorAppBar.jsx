@@ -167,7 +167,7 @@ export default function EditorAppBar({
         <button onClick={toggleColorMode} className="pl-iconbtn pl-tt" data-tt={appColorMode === 'light' ? 'Switch to dark mode' : 'Switch to light mode'} aria-label="Toggle color mode">
           {appColorMode === 'light' ? NI.moon : NI.sun}
         </button>
-        <button onClick={() => setLang(lang === 'en' ? 'sv' : 'en')} className="pl-mono pl-caps pl-tt" data-tt={lang === 'en' ? 'Byt till svenska' : 'Switch to English'} style={{ fontSize: 10, color: 'var(--fg-3)', background: 'transparent', border: 0, cursor: 'pointer', padding: '0 4px' }}>{lang === 'en' ? 'SV' : 'EN'}</button>
+        <button onClick={() => setLang(lang === 'en' ? 'sv' : 'en')} className="pl-tt" data-tt={lang === 'en' ? 'Byt till svenska' : 'Switch to English'} style={{ fontSize: 11, fontWeight: 400, color: 'var(--fg-3)', background: 'transparent', border: 0, cursor: 'pointer', padding: '0 6px' }}>{lang === 'en' ? 'SV' : 'EN'}</button>
         <button onClick={() => go('/profile')} className="pl-iconbtn pl-tt" data-tt={t('navProfile') || 'Profile'}>{NI.profile}</button>
         <button onClick={signOut} className="pl-iconbtn pl-tt" data-tt="Sign out">{NI.signout}</button>
         <Avatar initial={userInitial} />

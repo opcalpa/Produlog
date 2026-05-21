@@ -16,8 +16,8 @@ function LangToggle() {
   return (
     <button
       onClick={() => setLang(lang === 'en' ? 'sv' : 'en')}
-      className="pl-mono pl-caps text-xs px-2 py-1 transition-colors"
-      style={{ color: 'var(--fg-3)', background: 'transparent', border: 0, cursor: 'pointer' }}
+      className="transition-colors"
+      style={{ fontSize: 11, fontWeight: 400, color: 'var(--fg-3)', background: 'transparent', border: 0, cursor: 'pointer', padding: '4px 6px' }}
       title={lang === 'en' ? 'Byt till svenska' : 'Switch to English'}
     >
       {lang === 'en' ? 'SV' : 'EN'}
