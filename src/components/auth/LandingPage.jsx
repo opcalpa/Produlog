@@ -394,23 +394,26 @@ function Hero({ onDemo, onSignup }) {
             <br />
             <span className="pl-acid">Catalog out.</span>
           </h1>
-          <p style={{ fontSize: isMobile ? 16 : 19, lineHeight: 1.5, color: 'var(--fg-2)', maxWidth: isMobile ? '100%' : 520, margin: isMobile ? '0 0 24px' : '0 0 32px', fontWeight: 300 }}>
+          <p style={{ fontSize: isMobile ? 16 : 19, lineHeight: 1.5, color: 'var(--fg-2)', maxWidth: isMobile ? '100%' : 520, margin: isMobile ? '0 0 18px' : '0 0 22px', fontWeight: 300 }}>
             Produlog is the product database, image library, and catalog designer fused into one tool — built for brands tired
-            of rebuilding the same season deck in PowerPoint.
+            of stitching together Excel, PowerPoint, Keynote, Slides and InDesign every season.
           </p>
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, marginBottom: isMobile ? 28 : 36 }}>
-            <button onClick={onDemo} className="pl-mono pl-caps pl-cta-acid" style={{ padding: '14px 22px', fontSize: 12, fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: 10 }}>
+          <p style={{ fontSize: isMobile ? 14 : 16, lineHeight: 1.45, color: 'var(--fg)', maxWidth: isMobile ? '100%' : 520, margin: isMobile ? '0 0 24px' : '0 0 32px', fontWeight: 500 }}>
+            Catalog production from days to hours <span style={{ color: 'var(--fg-3)', fontWeight: 300 }}>— no more copy-pasting between spreadsheets and slides.</span>
+          </p>
+          <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 10, marginBottom: isMobile ? 28 : 36 }}>
+            <button onClick={onDemo} className="pl-mono pl-caps pl-cta-acid" style={{ padding: isMobile ? '14px 22px' : '17px 30px', fontSize: isMobile ? 12 : 13, fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: 10 }}>
               <PlayGlyph /> run the live demo
             </button>
-            <button onClick={onSignup} className="pl-mono pl-caps pl-cta-line" style={{ padding: '14px 22px', fontSize: 12, display: 'inline-flex', alignItems: 'center', gap: 10 }}>
-              ↵ start free account
+            <button onClick={onSignup} className="pl-mono pl-caps" style={{ padding: '14px 16px', fontSize: 11, color: 'var(--fg-3)', background: 'transparent', border: 0, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+              or start free account →
             </button>
           </div>
           <div className="pl-mono" style={{ display: 'grid', gridTemplateColumns: 'auto 1fr', rowGap: 6, columnGap: 18, fontSize: 11, color: 'var(--fg-3)', maxWidth: isMobile ? '100%' : 480 }}>
             <span className="pl-caps pl-acid">replaces</span>
             <span style={{ color: 'var(--fg-2)' }}>Excel + PowerPoint + Dropbox + Adobe InDesign</span>
             <span className="pl-caps pl-acid">built for</span>
-            <span style={{ color: 'var(--fg-2)' }}>Fashion, home, accessories — independent brands</span>
+            <span style={{ color: 'var(--fg-2)' }}>Fashion, home, accessories — independent labels to established houses</span>
             <span className="pl-caps pl-acid">price</span>
             <span style={{ color: 'var(--fg-2)' }}>Free during private beta</span>
             <span className="pl-caps pl-acid">demo</span>
