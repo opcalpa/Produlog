@@ -401,7 +401,13 @@ export default function Navigation() {
         </button>
         <span style={{ width: 1, height: 22, background: 'var(--rule)', margin: '0 4px' }} />
         <ColorModeToggle />
-        <ThemeToggle />
+        {/* App-palette themes (Nordic Minimal / Tokyo Precision / etc.) were
+            removed from the UI 2026-05-21 — they only re-skinned the older
+            --app-* vars and clashed visibly with the Direction-B chrome.
+            Underlying state (appThemeId, customThemeStyles, savedCustomThemes)
+            and the useAppTheme hook are kept so persisted prefs survive;
+            bring the toggle back once the system holds up against the
+            Direction-B + light/dark surfaces. */}
         <LangToggle />
         <button onClick={handleSignOut} style={iconBtn} title="Sign out">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" /><polyline points="16 17 21 12 16 7" /><line x1="21" y1="12" x2="9" y2="12" /></svg>
