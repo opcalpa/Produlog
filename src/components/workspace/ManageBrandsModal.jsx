@@ -34,32 +34,61 @@ export default function ManageBrandsModal({ onClose }) {
 
   return (
     <div
-      className="fixed inset-0 z-[100] bg-black/40 flex items-center justify-center p-4"
+      className="fixed inset-0 z-[100] flex items-center justify-center p-4"
+      style={{ background: 'rgba(0,0,0,0.55)' }}
       onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}
     >
-      <div className="bg-white rounded-xl shadow-2xl w-full max-w-md">
-        <div className="px-5 py-4 border-b border-gray-100 flex items-center justify-between">
-          <h2 className="text-base font-semibold text-gray-900">{t('brandSwitcherManageTitle')}</h2>
-          <button onClick={onClose} className="text-gray-400 hover:text-gray-900 p-1">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <div
+        className="w-full max-w-md"
+        style={{
+          background: 'var(--bg-2)',
+          border: '1px solid var(--rule-2)',
+          boxShadow: '0 24px 60px rgba(0,0,0,0.45)',
+        }}
+      >
+        <div
+          className="flex items-center justify-between"
+          style={{ padding: '14px 18px', borderBottom: '1px solid var(--rule)' }}
+        >
+          <h2
+            className="pl-mono pl-caps"
+            style={{ fontSize: 11, letterSpacing: '0.22em', color: 'var(--fg)', margin: 0 }}
+          >
+            {t('brandSwitcherManageTitle')}
+          </h2>
+          <button
+            onClick={onClose}
+            className="pl-iconbtn"
+            style={{ color: 'var(--fg-3)', padding: 4 }}
+            aria-label="Close"
+          >
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
               <line x1="18" y1="6" x2="6" y2="18" />
               <line x1="6" y1="6" x2="18" y2="18" />
             </svg>
           </button>
         </div>
 
-        <div className="p-2">
+        <div style={{ padding: 8 }}>
           {teams.map((team) => {
             const isEditing = editingId === team.id;
+            const isActive = team.id === activeId;
             return (
               <div
                 key={team.id}
-                className="flex items-center gap-3 px-3 py-2.5 rounded-md hover:bg-gray-50"
+                className="flex items-center gap-3"
+                style={{
+                  padding: '8px 10px',
+                  background: isActive ? 'var(--accent-tint)' : 'transparent',
+                  borderLeft: isActive ? '2px solid var(--accent)' : '2px solid transparent',
+                }}
+                onMouseEnter={(e) => { if (!isActive) e.currentTarget.style.background = 'var(--bg-3)'; }}
+                onMouseLeave={(e) => { if (!isActive) e.currentTarget.style.background = 'transparent'; }}
               >
                 {team.logo ? (
                   <span
-                    className="inline-flex items-center justify-center rounded-full overflow-hidden bg-white border border-gray-200 shrink-0"
-                    style={{ width: 32, height: 32 }}
+                    className="inline-flex items-center justify-center rounded-full overflow-hidden shrink-0"
+                    style={{ width: 32, height: 32, background: 'var(--bg-3)', border: '1px solid var(--rule-2)' }}
                     aria-hidden
                   >
                     <img
@@ -71,8 +100,8 @@ export default function ManageBrandsModal({ onClose }) {
                   </span>
                 ) : (
                   <span
-                    className="inline-flex items-center justify-center rounded-full text-white font-semibold shrink-0"
-                    style={{ width: 32, height: 32, backgroundColor: getBrandColor(team.id), fontSize: 14 }}
+                    className="inline-flex items-center justify-center rounded-full font-semibold shrink-0"
+                    style={{ width: 32, height: 32, backgroundColor: getBrandColor(team.id), fontSize: 14, color: '#fff' }}
                     aria-hidden
                   >
                     {getBrandInitial(team.name)}
@@ -89,17 +118,29 @@ export default function ManageBrandsModal({ onClose }) {
                       if (e.key === 'Enter') commitRename(team.id);
                       if (e.key === 'Escape') { setEditingId(null); setDraft(''); }
                     }}
-                    className="flex-1 text-sm border border-gray-300 rounded px-2 py-1 text-gray-900 bg-white focus:outline-none focus:border-gray-900"
+                    className="flex-1"
+                    style={{
+                      fontSize: 14,
+                      padding: '4px 8px',
+                      background: 'var(--bg)',
+                      color: 'var(--fg)',
+                      border: '1px solid var(--rule-2)',
+                      outline: 'none',
+                    }}
                   />
                 ) : (
                   <button
                     onClick={() => { setEditingId(team.id); setDraft(team.name); }}
-                    className="flex-1 text-left text-sm text-gray-900 font-medium truncate"
+                    className="flex-1 text-left truncate"
+                    style={{ fontSize: 14, fontWeight: 500, color: 'var(--fg)', background: 'transparent', border: 'none', padding: 0, cursor: 'pointer' }}
                     title={t('brandSwitcherRename')}
                   >
                     {team.name}
-                    {team.id === activeId && (
-                      <span className="ml-2 text-[10px] font-normal text-gray-400 uppercase tracking-wider">
+                    {isActive && (
+                      <span
+                        className="pl-mono pl-caps"
+                        style={{ marginLeft: 10, fontSize: 9, color: 'var(--accent)', letterSpacing: '0.22em' }}
+                      >
                         {t('brandSwitcherActive')}
                       </span>
                     )}
@@ -108,7 +149,9 @@ export default function ManageBrandsModal({ onClose }) {
 
                 <button
                   onClick={() => { setEditingId(team.id); setDraft(team.name); }}
-                  className="text-gray-400 hover:text-gray-900 p-1"
+                  style={{ color: 'var(--fg-3)', padding: 4, background: 'transparent', border: 'none', cursor: 'pointer' }}
+                  onMouseEnter={(e) => { e.currentTarget.style.color = 'var(--fg)'; }}
+                  onMouseLeave={(e) => { e.currentTarget.style.color = 'var(--fg-3)'; }}
                   title={t('brandSwitcherRename')}
                 >
                   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -120,7 +163,15 @@ export default function ManageBrandsModal({ onClose }) {
                 <button
                   onClick={() => handleRemove(team)}
                   disabled={!canRemove}
-                  className={`p-1 ${canRemove ? 'text-gray-400 hover:text-red-500' : 'text-gray-200 cursor-not-allowed'}`}
+                  style={{
+                    color: canRemove ? 'var(--fg-3)' : 'var(--fg-4)',
+                    padding: 4,
+                    background: 'transparent',
+                    border: 'none',
+                    cursor: canRemove ? 'pointer' : 'not-allowed',
+                  }}
+                  onMouseEnter={(e) => { if (canRemove) e.currentTarget.style.color = '#e26a4a'; }}
+                  onMouseLeave={(e) => { if (canRemove) e.currentTarget.style.color = 'var(--fg-3)'; }}
                   title={canRemove ? t('delete') : t('brandSwitcherCannotRemoveLast')}
                 >
                   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -134,7 +185,15 @@ export default function ManageBrandsModal({ onClose }) {
           })}
         </div>
 
-        <div className="px-5 py-3 border-t border-gray-100 text-[11px] text-gray-400">
+        <div
+          style={{
+            padding: '12px 18px',
+            borderTop: '1px solid var(--rule)',
+            fontSize: 11,
+            color: 'var(--fg-3)',
+            lineHeight: 1.5,
+          }}
+        >
           {t('brandSwitcherManageHint')}
         </div>
       </div>

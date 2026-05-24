@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light only">
+<meta name="supported-color-schemes" content="light only">
+<title>Sign in to Produlog</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;1,9..144,400&family=Inter+Tight:wght@400;500;600&family=JetBrains+Mono:wght@500;600&display=swap');
+  body, table, td, p, h1, a { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
+  a { color: inherit; }
+  @media only screen and (max-width: 600px) {
+    .pl-card { width: 100% !important; }
+    .pl-pad { padding-left: 28px !important; padding-right: 28px !important; }
+    .pl-h1  { font-size: 30px !important; }
+  }
+</style>
+</head>
+<body style="margin:0;padding:0;background:#e8e4d8;font-family:'Inter Tight',-apple-system,BlinkMacSystemFont,'Helvetica Neue',Helvetica,Arial,sans-serif;color:#18181b;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#e8e4d8;">
+  <tr><td align="center" style="padding:36px 16px;">
+    <table role="presentation" class="pl-card" width="600" cellpadding="0" cellspacing="0" border="0" style="max-width:600px;width:100%;background:#fafaf7;border:1px solid #d8d3c4;">
+
+      <tr><td class="pl-pad" style="padding:44px 56px 0 56px;">
+        <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;">
+          <tr>
+            <td style="width:4px;background:#d4ed1f;line-height:0;font-size:0;">&nbsp;</td>
+            <td style="width:14px;line-height:0;font-size:0;">&nbsp;</td>
+            <td style="font-family:'JetBrains Mono',ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:18px;font-weight:600;letter-spacing:-0.02em;color:#18181b;line-height:1;padding:4px 0;">produlog</td>
+            <td style="width:14px;line-height:0;font-size:0;">&nbsp;</td>
+            <td style="width:4px;background:#d4ed1f;line-height:0;font-size:0;">&nbsp;</td>
+          </tr>
+        </table>
+      </td></tr>
+
+      <tr><td class="pl-pad" style="padding:32px 56px 0 56px;">
+        <div style="height:1px;background:#d8d3c4;line-height:1px;font-size:0;">&nbsp;</div>
+      </td></tr>
+
+      <tr><td class="pl-pad" style="padding:28px 56px 0 56px;">
+        <p style="margin:0 0 12px 0;font-family:'JetBrains Mono',ui-monospace,monospace;font-size:10px;letter-spacing:0.22em;text-transform:uppercase;color:#6f6f78;">Sign-in link</p>
+        <h1 class="pl-h1" style="margin:0 0 20px 0;font-family:'Fraunces',Georgia,'Times New Roman',serif;font-style:italic;font-size:38px;line-height:1.1;font-weight:400;color:#18181b;letter-spacing:-0.01em;">Your link is ready.</h1>
+        <p style="margin:0 0 32px 0;font-family:'Inter Tight',-apple-system,Helvetica,Arial,sans-serif;font-size:15px;line-height:1.65;color:#4a4a52;">Tap the button below to sign in to Produlog. The link is single-use and expires in one hour.</p>
+      </td></tr>
+
+      <tr><td class="pl-pad" style="padding:0 56px 32px 56px;">
+        <a href="{{ .ConfirmationURL }}" style="display:inline-block;background:#18181b;color:#fafaf7;font-family:'JetBrains Mono',ui-monospace,monospace;font-size:11px;font-weight:500;letter-spacing:0.22em;text-transform:uppercase;text-decoration:none;padding:15px 28px;">Sign in</a>
+      </td></tr>
+
+      <tr><td class="pl-pad" style="padding:0 56px 12px 56px;">
+        <p style="margin:0 0 8px 0;font-family:'JetBrains Mono',ui-monospace,monospace;font-size:10px;letter-spacing:0.22em;text-transform:uppercase;color:#6f6f78;">Or use this code</p>
+        <p style="margin:0 0 32px 0;font-family:'JetBrains Mono',ui-monospace,monospace;font-size:22px;letter-spacing:0.16em;color:#18181b;font-weight:500;">{{ .Token }}</p>
+      </td></tr>
+
+      <tr><td class="pl-pad" style="padding:0 56px 36px 56px;">
+        <p style="margin:0;font-family:'Inter Tight',-apple-system,Helvetica,Arial,sans-serif;font-size:13px;line-height:1.65;color:#6f6f78;">If you didn't ask to sign in, you can ignore this email.</p>
+      </td></tr>
+
+      <tr><td class="pl-pad" style="border-top:1px solid #ece8db;padding:24px 56px;">
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+          <tr>
+            <td style="font-family:'JetBrains Mono',ui-monospace,monospace;font-size:10px;letter-spacing:0.22em;text-transform:uppercase;color:#a0a0a8;">Produlog · Stockholm</td>
+            <td align="right" style="font-family:'JetBrains Mono',ui-monospace,monospace;font-size:10px;color:#a0a0a8;letter-spacing:0.06em;"><a href="https://getprodulog.com" style="color:#a0a0a8;text-decoration:none;">getprodulog.com</a></td>
+          </tr>
+        </table>
+      </td></tr>
+    </table>
+  </td></tr>
+</table>
+</body>
+</html>

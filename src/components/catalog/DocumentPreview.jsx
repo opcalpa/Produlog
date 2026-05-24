@@ -894,7 +894,7 @@ export default function DocumentPreview({
                         <PreviewTable headers={headers} rows={entry.rows} selectedColumns={selectedColumns} documentStyles={documentStyles} imageLookup={imageLookup} skuColumnIndex={skuColumnIndex} />
                       )
                     ) : (
-                      <SpecialPagePreview page={entry.page} tocCategories={tocCategories} documentStyles={documentStyles} categoryPageMap={categoryPageMap} />
+                      <SpecialPagePreview page={entry.page} tocCategories={tocCategories} documentStyles={documentStyles} categoryPageMap={categoryPageMap} bareMode={bareMode} />
                     )}
                   </div>
                 )}
@@ -916,6 +916,29 @@ export default function DocumentPreview({
             if (!entry) return null;
             return (
               <div style={{ position: 'relative', width: '100%', height: '100%', padding: entry.type === 'special' ? 0 : `${pageMargin}px`, overflow: 'hidden', backgroundColor: (entry.type === 'special' && entry.page?.customBg) || documentStyles?.catalogBgColor || '#ffffff' }}>
+                {/* Page background image (front/cover/brand pages). Mirrors the
+                    editor render at top of file so presentation doesn't strip
+                    the cover photo down to a blank canvas. */}
+                {entry.type === 'special' && entry.page?.backgroundImage && (
+                  <img
+                    src={entry.page.backgroundImage}
+                    alt=""
+                    data-page-bg="true"
+                    style={{
+                      position: 'absolute',
+                      top: 0, left: 0,
+                      width: '100%',
+                      height: '100%',
+                      objectFit: entry.page.bgFit || 'cover',
+                      objectPosition: `${entry.page.bgFocusX ?? 50}% ${entry.page.bgFocusY ?? 50}%`,
+                      transform: entry.page.bgScale && entry.page.bgScale !== 1 ? `scale(${entry.page.bgScale})` : undefined,
+                      transformOrigin: `${entry.page.bgFocusX ?? 50}% ${entry.page.bgFocusY ?? 50}%`,
+                      opacity: entry.page.bgOpacity ?? 1,
+                      pointerEvents: 'none',
+                      zIndex: 0,
+                    }}
+                  />
+                )}
                 {entry.type === 'data' ? (
                   isEditorial ? (
                     <PreviewEditorial headers={headers} rows={entry.rows} selectedColumns={selectedColumns} documentStyles={documentStyles} imageLookup={imageLookup} skuColumnIndex={skuColumnIndex} />
@@ -927,7 +950,7 @@ export default function DocumentPreview({
                     <PreviewTable headers={headers} rows={entry.rows} selectedColumns={selectedColumns} documentStyles={documentStyles} imageLookup={imageLookup} skuColumnIndex={skuColumnIndex} />
                   )
                 ) : (
-                  <SpecialPagePreview page={entry.page} tocCategories={tocCategories} documentStyles={documentStyles} categoryPageMap={categoryPageMap} />
+                  <SpecialPagePreview page={entry.page} tocCategories={tocCategories} documentStyles={documentStyles} categoryPageMap={categoryPageMap} bareMode />
                 )}
                 {/* Master header */}
                 {entry.type === 'data' && documentStyles?.showHeader && (documentStyles.headerContent || documentStyles.headerLogoEnabled) && (
