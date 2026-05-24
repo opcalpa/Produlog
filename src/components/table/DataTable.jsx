@@ -5,6 +5,7 @@ import { IMAGE_ROLE_GROUPS, resolveRole } from '../../utils/imageAnalyzer';
 import TableHeader from './TableHeader';
 import TableRow from './TableRow';
 import ImagePreviewModal from '../images/ImagePreviewModal';
+import UploadAndCreateColumnModal from './UploadAndCreateColumnModal';
 import { useT } from '../../i18n/useI18n';
 
 // Collect all folders flat
@@ -256,6 +257,7 @@ export default function DataTable({
     return new Set(headers.filter((h) => h.type === 'image-library').map((h) => h.imageType));
   }, [headers]);
   const [showAddMenu, setShowAddMenu] = useState(false);
+  const [uploadModalFiles, setUploadModalFiles] = useState(null); // null = closed; FileList/array = open
   const [addMenuMode, setAddMenuMode] = useState('main'); // 'main' | 'folder'
   const customRoles = useImageStore((s) => s.customRoles);
   const skuColIndex = useMemo(() => headers.findIndex((h) => /^(sku|artikelnr)$/i.test(h.name)), [headers]);
@@ -513,6 +515,7 @@ export default function DataTable({
                   onDragEnd={handleDragEnd}
                   pinStyle={isPinned ? { position: 'sticky', left: 0, zIndex: 30, backgroundColor: 'var(--app-header-bg, var(--bg-2))' } : undefined}
                   onDoubleClick={() => setEditingTitle(!editingTitle)}
+                  onFileDrop={(ci, files) => setUploadModalFiles(files)}
                 />
               );
             })}
@@ -569,6 +572,17 @@ export default function DataTable({
                       >
                         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><line x1="12" y1="5" x2="12" y2="19" /><line x1="5" y1="12" x2="19" y2="12" /></svg>
                         {t('textColumn')}
+                      </button>
+                      <button
+                        onClick={() => { setUploadModalFiles([]); setShowAddMenu(false); }}
+                        className="w-full text-left px-3 py-2 text-sm text-gray-700 hover:bg-gray-50 flex items-center gap-2"
+                      >
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                          <polyline points="17 8 12 3 7 8" />
+                          <line x1="12" y1="3" x2="12" y2="15" />
+                        </svg>
+                        Upload images & create column
                       </button>
                       {folders.length > 0 && (
                         <>
@@ -702,6 +716,12 @@ export default function DataTable({
         <ImagePreviewModal
           image={previewImage}
           onClose={() => setPreviewImage(null)}
+        />
+      )}
+      {uploadModalFiles !== null && (
+        <UploadAndCreateColumnModal
+          initialFiles={uploadModalFiles}
+          onClose={() => setUploadModalFiles(null)}
         />
       )}
     </div>

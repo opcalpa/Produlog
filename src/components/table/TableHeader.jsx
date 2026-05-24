@@ -37,13 +37,16 @@ export default function TableHeader({
   onDragEnd,
   pinStyle,
   onDoubleClick,
+  onFileDrop,
 }) {
   const t = useT();
   const { updateHeader, updateHeaderType, removeColumn } = useTableStore();
   const [name, setName] = useState(header.name);
   const [showFilter, setShowFilter] = useState(false);
   const [menuPosition, setMenuPosition] = useState(null);
+  const [fileDropHover, setFileDropHover] = useState(false);
   const filterRef = useRef(null);
+  const isImageCol = header.type === 'image' || header.type === 'image-library';
 
   function handleBlur() {
     if (name.trim() && name !== header.name) {
@@ -79,10 +82,22 @@ export default function TableHeader({
       }}
       onDragOver={(e) => {
         e.preventDefault();
+        // File drop on image-library column: visual cue + bypass column-reorder
+        if (isImageCol && onFileDrop && e.dataTransfer?.types?.includes('Files')) {
+          if (!fileDropHover) setFileDropHover(true);
+          return;
+        }
         onDragOver?.();
       }}
+      onDragLeave={() => setFileDropHover(false)}
       onDrop={(e) => {
         e.preventDefault();
+        if (isImageCol && onFileDrop && e.dataTransfer?.types?.includes('Files')) {
+          setFileDropHover(false);
+          const files = Array.from(e.dataTransfer.files).filter((f) => f.type.startsWith('image/'));
+          if (files.length > 0) onFileDrop(colIndex, files);
+          return;
+        }
         onDrop?.();
       }}
       onDragEnd={onDragEnd}
@@ -98,6 +113,7 @@ export default function TableHeader({
         ...(width ? { width, minWidth: width, maxWidth: width } : {}),
         ...(pinStyle || {}),
         ...(isDragOver ? { boxShadow: 'inset 2px 0 0 0 var(--accent)' } : {}),
+        ...(fileDropHover ? { boxShadow: 'inset 0 0 0 2px var(--accent)', background: 'var(--accent-tint)' } : {}),
       }}
     >
       <div className="flex items-center gap-1.5">

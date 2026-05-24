@@ -37,7 +37,33 @@ export default function ImageLibraryCell({ matchValue, folderId, matchField = 's
   const [showInput, setShowInput] = useState(false);
   const [showLibraryPicker, setShowLibraryPicker] = useState(false);
   const [urlValue, setUrlValue] = useState('');
+  const [dropHover, setDropHover] = useState(false);
   const fileRef = useRef(null);
+
+  // Drag-drop a single image file onto this cell. Only fires for file drops
+  // (not for the column-reorder drag from TableHeader, which carries no
+  // files in its dataTransfer).
+  function handleCellDragOver(e) {
+    if (!e.dataTransfer?.types?.includes('Files')) return;
+    e.preventDefault();
+    e.stopPropagation();
+    if (!dropHover) setDropHover(true);
+  }
+  function handleCellDragLeave(e) {
+    e.stopPropagation();
+    setDropHover(false);
+  }
+  function handleCellDrop(e) {
+    if (!e.dataTransfer?.types?.includes('Files')) return;
+    e.preventDefault();
+    e.stopPropagation();
+    setDropHover(false);
+    const file = Array.from(e.dataTransfer.files).find((f) => f.type.startsWith('image/'));
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => addToLibrary(reader.result, file.name);
+    reader.readAsDataURL(file);
+  }
 
   function handleLibraryPick(img) {
     if (!matchValue) return;
@@ -132,7 +158,11 @@ export default function ImageLibraryCell({ matchValue, folderId, matchField = 's
     return (
       <button
         onClick={() => onPreview?.({ src: trimmed, name: trimmed.split('/').pop()?.split('?')[0] || 'image' })}
-        className="flex-shrink-0 w-10 h-10 rounded border border-gray-200 overflow-hidden hover:ring-2 hover:ring-gray-300 transition-all cursor-pointer bg-gray-50"
+        onDragOver={handleCellDragOver}
+        onDragLeave={handleCellDragLeave}
+        onDrop={handleCellDrop}
+        className="flex-shrink-0 w-10 h-10 rounded border overflow-hidden hover:ring-2 hover:ring-gray-300 transition-all cursor-pointer bg-gray-50"
+        style={dropHover ? { borderColor: 'var(--accent)', boxShadow: '0 0 0 2px var(--accent-tint)' } : { borderColor: '#e5e7eb' }}
         title={trimmed}
       >
         <img
@@ -150,7 +180,11 @@ export default function ImageLibraryCell({ matchValue, folderId, matchField = 's
     return (
       <button
         onClick={() => onPreview?.(matchedImage)}
-        className="flex-shrink-0 w-10 h-10 rounded border border-gray-200 overflow-hidden hover:ring-2 hover:ring-gray-300 transition-all cursor-pointer"
+        onDragOver={handleCellDragOver}
+        onDragLeave={handleCellDragLeave}
+        onDrop={handleCellDrop}
+        className="flex-shrink-0 w-10 h-10 rounded border overflow-hidden hover:ring-2 hover:ring-gray-300 transition-all cursor-pointer"
+        style={dropHover ? { borderColor: 'var(--accent)', boxShadow: '0 0 0 2px var(--accent-tint)' } : { borderColor: '#e5e7eb' }}
         title={matchedImage.name}
       >
         <img
@@ -164,16 +198,19 @@ export default function ImageLibraryCell({ matchValue, folderId, matchField = 's
 
   // No matched image — show upload/link options
   return (
-    <div className="relative">
+    <div className="relative" onDragOver={handleCellDragOver} onDragLeave={handleCellDragLeave} onDrop={handleCellDrop}>
       <input ref={fileRef} type="file" accept="image/*" onChange={handleFileUpload} className="hidden" />
 
       {!showInput ? (
         <div
-          className="flex items-center justify-center w-10 h-10 bg-gray-50 rounded border border-dashed border-gray-200 cursor-pointer hover:border-gray-300 hover:bg-gray-50/50 transition-colors group"
+          className="flex items-center justify-center w-10 h-10 rounded border border-dashed cursor-pointer transition-colors group"
+          style={dropHover
+            ? { background: 'var(--accent-tint)', borderColor: 'var(--accent)' }
+            : { background: '#f9fafb', borderColor: '#e5e7eb' }}
           onClick={() => setShowInput(true)}
           title={t('addImage')}
         >
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" className="text-gray-300 group-hover:text-gray-400">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" className={dropHover ? '' : 'text-gray-300 group-hover:text-gray-400'} style={dropHover ? { color: 'var(--accent)' } : undefined}>
             <path d="M12 5v14M5 12h14" strokeLinecap="round" />
           </svg>
         </div>

@@ -356,6 +356,7 @@ const useImageStore = create((set, get) => ({
       });
     }
     persist(get);
+    return newFolder.id;
   },
 
   renameFolder(folderId, name) {
