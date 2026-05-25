@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import FontPicker from './FontPicker';
+import { pickRenderer as pickRendererImported } from '../../lib/layoutNormalize';
 
 function FontSelect({ value, onChange }) {
   return <FontPicker value={value} onChange={onChange} />;
@@ -68,9 +69,14 @@ export default function DocumentStylePanel({ documentStyles, onDocumentStyleChan
   const s = documentStyles;
   const set = (key, val) => onDocumentStyleChange({ [key]: val });
 
-  const isCards = s.layout === 'cards';
-  const isGrid = s.layout === 'grid';
-  const isEditorial = s.layout === 'editorial';
+  // Layout kind derived via the canonical pickRenderer mapping so this
+  // panel reacts identically whether the underlying field is a legacy
+  // value ('cards'/'grid'/'editorial') or the new ('visual') with
+  // itemsPerRow/labelStyle sub-fields. See src/lib/layoutNormalize.js.
+  const _kind = pickRendererImported(s);
+  const isCards = _kind === 'cards';
+  const isGrid = _kind === 'grid';
+  const isEditorial = _kind === 'editorial';
   const isCardLike = isCards || isGrid;
 
   return (

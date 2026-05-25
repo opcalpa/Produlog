@@ -13,6 +13,7 @@ import PresentationMode from './PresentationMode';
 import SpacingOverlay from './SpacingOverlay';
 import CanvasElement from './CanvasElement';
 import BgCropOverlay from './BgCropOverlay';
+import { pickRenderer } from '../../lib/layoutNormalize';
 import { HorizontalRuler, VerticalRuler } from './Rulers';
 import usePagination from './usePagination';
 import useCardPagination from './useCardPagination';
@@ -134,9 +135,14 @@ export default function DocumentPreview({
   const pageOrder = useCatalogPageStore((s) => s.pageOrder);
   const editingPageRef = useRef(null);
 
-  const isCards = documentStyles?.layout === 'cards';
-  const isGrid = documentStyles?.layout === 'grid';
-  const isEditorial = documentStyles?.layout === 'editorial';
+  // Layout taxonomy: user picks 'table' or 'visual'; pickRenderer maps
+  // visual + itemsPerRow + labelStyle to the appropriate underlying
+  // preview component. Keeps legacy layout values ('cards'/'grid'/
+  // 'editorial') working unchanged for existing saved documents.
+  const _rendererKind = pickRenderer(documentStyles);
+  const isCards = _rendererKind === 'cards';
+  const isGrid = _rendererKind === 'grid';
+  const isEditorial = _rendererKind === 'editorial';
 
   // Decorate rows with _featured flag based on featuredMode
   const decoratedRows = useMemo(() => {
