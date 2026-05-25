@@ -326,9 +326,15 @@ export default forwardRef(function CatalogSidebar({
         )}
 
         {activeTab === 'assets' && (
-          <CollapsibleSection title="Catalog Assets" icon="M4 16l4.586-4.586a2 2 0 0 1 2.828 0L16 16m-2-2l1.586-1.586a2 2 0 0 1 2.828 0L20 14m-6-6h.01M6 20h12a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2z">
+          // Single-section tab — render the panel directly without a
+          // CollapsibleSection wrapper. The rail icon "ASSETS" already
+          // labels what's inside, so an internal "Catalog Assets" title
+          // with a collapse caret is pure noise when there's nothing else
+          // to collapse against. Re-wrap if/when this tab grows additional
+          // sections (Brand Kit, Recent uploads, etc.).
+          <div style={{ padding: '12px 14px' }}>
             <CatalogAssetsPanel onPlaceOnPage={onPlaceAssetOnPage} onSetAsBackground={onSetAssetAsBackground} />
-          </CollapsibleSection>
+          </div>
         )}
       </div>
       )}

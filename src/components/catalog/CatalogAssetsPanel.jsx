@@ -189,10 +189,16 @@ export default function CatalogAssetsPanel({ onPlaceOnPage, onSetAsBackground })
   ];
 
   const emptyStateHint = (() => {
-    if (activeCategory === 'recent') return 'No recent assets yet — place or set as background from any category to populate.';
-    if (activeCategory === 'all') return t('assetsHelp');
+    if (activeCategory === 'recent') {
+      return 'No recent assets yet — place or set as background from any category to populate.';
+    }
+    if (activeCategory === 'all') {
+      return 'No assets yet. Use Upload or Pixabay above to add mood, logos, banners, textures, or frames.';
+    }
     const meta = ASSET_CATEGORIES.find((c) => c.key === activeCategory);
-    return meta ? `No ${meta.label.toLowerCase()} yet. ${meta.hint}.` : t('assetsHelp');
+    return meta
+      ? `No ${meta.label.toLowerCase()} yet. ${meta.hint}. Use Upload or Pixabay above.`
+      : 'No assets yet. Use Upload or Pixabay above.';
   })();
 
   return (
@@ -252,8 +258,10 @@ export default function CatalogAssetsPanel({ onPlaceOnPage, onSetAsBackground })
         </button>
       </div>
 
-      {/* Category chips — scrollable horizontally when overflow */}
-      <div style={{ display: 'flex', gap: 4, marginBottom: 10, overflowX: 'auto', paddingBottom: 4 }}>
+      {/* Category chips — wrap onto multiple rows in narrow panels so no
+          chip gets clipped off the right edge. flex-wrap is simpler than a
+          horizontal scroller and keeps every category one click away. */}
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4, marginBottom: 10 }}>
         {chips.map((chip) => {
           const active = activeCategory === chip.key;
           return (
@@ -264,7 +272,7 @@ export default function CatalogAssetsPanel({ onPlaceOnPage, onSetAsBackground })
               style={{
                 padding: '4px 8px',
                 fontSize: 9,
-                letterSpacing: '0.18em',
+                letterSpacing: '0.16em',
                 background: active ? 'var(--accent-tint)' : 'transparent',
                 color: active ? 'var(--accent)' : 'var(--fg-3)',
                 border: '1px solid ' + (active ? 'var(--accent)' : 'var(--rule-2)'),
