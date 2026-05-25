@@ -6,17 +6,7 @@ import useImageStore from '../../store/useImageStore';
 import { socialIcons } from '../icons/SocialIcons';
 import { useT } from '../../i18n/useI18n';
 import PixabaySearchModal from '../images/PixabaySearchModal';
-
-// Find an existing top-level folder by exact name (case-insensitive) or
-// create one. Used so Pixabay picks made from the Design view also accrue
-// in the user's Image Library under a consistent "Mood & Backgrounds"
-// folder — the same place the Library entry routes them.
-function ensureMoodFolder(folders, addFolder) {
-  const wanted = 'mood & backgrounds';
-  const existing = folders.find((f) => (f.name || '').trim().toLowerCase() === wanted);
-  if (existing) return existing.id;
-  return addFolder(null, 'Mood & Backgrounds');
-}
+import { ensureFolder } from '../../lib/imageFolders';
 
 function SubMenu({ label, children }) {
   const [open, setOpen] = useState(false);
@@ -417,7 +407,7 @@ export default function CanvasContextMenu({
             // 2) Mirror a copy into the Library's "Mood & Backgrounds" folder
             //    so the user's repository accrues even when they search ad-hoc
             //    from Design. The same Pixabay metadata follows the image.
-            const moodFolderId = ensureMoodFolder(folders, addFolder);
+            const moodFolderId = ensureFolder(folders, addFolder, 'Mood & Backgrounds');
             addImage(moodFolderId, {
               name: payload.name,
               src: payload.src,

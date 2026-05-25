@@ -10,6 +10,7 @@ import ImageContextMenu from './ImageContextMenu';
 import TypeAssignmentWizard from './TypeAssignmentWizard';
 import AiAnalysisDialog from './AiAnalysisDialog';
 import PixabaySearchModal from './PixabaySearchModal';
+import { ensureFolder } from '../../lib/imageFolders';
 import { useT } from '../../i18n/useI18n';
 
 function FolderCard({ folder, onClick, onContextMenu }) {
@@ -853,16 +854,61 @@ export default function FolderView({ currentFolderId, onNavigate, onPreview, ima
         </div>
       )}
 
-      {/* Drop hint at root level */}
+      {/* Root-level actions: Upload + Pixabay are always reachable so an
+          empty/new user can add images without first creating a folder
+          manually. Default targets are auto-created on first use ("Uploads"
+          for raw uploads, "Mood & Backgrounds" for Pixabay) — same
+          ensureFolder pattern that CanvasContextMenu uses from Design view. */}
       {!currentFolderId && (
-        <div className="mb-4 text-sm text-gray-400 flex items-center gap-2">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
-            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-            <polyline points="17 8 12 3 7 8" />
-            <line x1="12" y1="3" x2="12" y2="15" />
-          </svg>
-          {t('dragDropHint')}
-        </div>
+        <>
+          <div className="mb-3 flex items-center gap-2 flex-wrap">
+            <button
+              onClick={() => fileInputRef.current?.click()}
+              className="px-3 py-1.5 text-sm bg-gray-900 text-white rounded-md hover:bg-gray-800 flex items-center gap-1.5"
+            >
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                <polyline points="17 8 12 3 7 8" />
+                <line x1="12" y1="3" x2="12" y2="15" />
+              </svg>
+              {t('uploadImages')}
+            </button>
+            <input
+              ref={fileInputRef}
+              type="file"
+              multiple
+              accept="image/*"
+              className="hidden"
+              onChange={(e) => {
+                const files = e.target.files;
+                if (!files || files.length === 0) return;
+                const fid = ensureFolder(folders, addFolder, 'Uploads');
+                handleFileUpload(files, fid);
+                e.target.value = '';
+              }}
+            />
+            <button
+              onClick={() => setShowPixabay(true)}
+              className="px-3 py-1.5 text-sm border border-gray-300 rounded-md hover:bg-gray-50 text-gray-700 flex items-center gap-1.5"
+              title="Search Pixabay — mood & background images"
+            >
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <circle cx="11" cy="11" r="8" />
+                <line x1="21" y1="21" x2="16.65" y2="16.65" />
+              </svg>
+              <span>Search Pixabay</span>
+              <span style={{ fontSize: 10, color: 'var(--fg-4)', marginLeft: 2 }}>· mood &amp; bg</span>
+            </button>
+          </div>
+          <div className="mb-4 text-sm text-gray-400 flex items-center gap-2">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+              <polyline points="17 8 12 3 7 8" />
+              <line x1="12" y1="3" x2="12" y2="15" />
+            </svg>
+            {t('dragDropHint')}
+          </div>
+        </>
       )}
 
       {/* Folders grid */}
@@ -1190,8 +1236,12 @@ export default function FolderView({ currentFolderId, onNavigate, onPreview, ima
           mode="library"
           onClose={() => setShowPixabay(false)}
           onPick={(payload) => {
-            if (!currentFolderId) return;
-            addImage(currentFolderId, {
+            // In-folder pick lands in the current folder; root pick auto-routes
+            // to the canonical "Mood & Backgrounds" folder (created on first use)
+            // so empty/new users get a sensible destination without friction.
+            const target = currentFolderId
+              || ensureFolder(folders, addFolder, 'Mood & Backgrounds');
+            addImage(target, {
               name: payload.name,
               src: payload.src,
               source: payload.source,
