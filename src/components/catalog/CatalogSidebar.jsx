@@ -19,7 +19,6 @@ const TABS = [
   { id: 'pages', label: 'Pages', icon: 'M9 12h6m-6 4h6m2 5H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5.586a1 1 0 0 1 .707.293l5.414 5.414a1 1 0 0 1 .293.707V19a2 2 0 0 1-2 2z' },
   { id: 'content', label: 'Content', icon: 'M4 6h16M4 12h16M4 18h16' },
   { id: 'design', label: 'Design', icon: 'M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5' },
-  { id: 'layout', label: 'Layout', icon: 'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z' },
   { id: 'assets', label: 'Assets', icon: 'M4 16l4.586-4.586a2 2 0 0 1 2.828 0L16 16m-2-2l1.586-1.586a2 2 0 0 1 2.828 0L20 14m-6-6h.01M6 20h12a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2z' },
 ];
 
@@ -247,6 +246,18 @@ export default forwardRef(function CatalogSidebar({
               </button>
             </CollapsibleSection>
 
+            {/* Layout — how product cards render (Grid / Cards / Table /
+                Editorial). Conceptually paired with Templates above: both
+                are macro presentation decisions. Lived as a dedicated top-
+                level tab with one weak panel before — same consolidation
+                pattern as BRAND → DESIGN. */}
+            <CollapsibleSection title="Layout" icon="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z">
+              <LayoutPanel
+                documentStyles={documentStyles}
+                onDocumentStyleChange={onDocumentStyleChange}
+              />
+            </CollapsibleSection>
+
             <CollapsibleSection title="Page Size" icon="M4 5a1 1 0 0 1 1-1h14a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5z">
               <SizeControls size={size} onSizeChange={onSizeChange} />
             </CollapsibleSection>
@@ -277,15 +288,6 @@ export default forwardRef(function CatalogSidebar({
               />
             </CollapsibleSection>
           </>
-        )}
-
-        {activeTab === 'layout' && (
-          <CollapsibleSection title="Layout" icon="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z">
-            <LayoutPanel
-              documentStyles={documentStyles}
-              onDocumentStyleChange={onDocumentStyleChange}
-            />
-          </CollapsibleSection>
         )}
 
         {activeTab === 'content' && (
