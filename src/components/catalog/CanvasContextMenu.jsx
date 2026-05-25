@@ -2,8 +2,21 @@ import { useState } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import useProfileStore from '../../store/useProfileStore';
 import useCatalogPageStore from '../../store/useCatalogPageStore';
+import useImageStore from '../../store/useImageStore';
 import { socialIcons } from '../icons/SocialIcons';
 import { useT } from '../../i18n/useI18n';
+import PixabaySearchModal from '../images/PixabaySearchModal';
+
+// Find an existing top-level folder by exact name (case-insensitive) or
+// create one. Used so Pixabay picks made from the Design view also accrue
+// in the user's Image Library under a consistent "Mood & Backgrounds"
+// folder — the same place the Library entry routes them.
+function ensureMoodFolder(folders, addFolder) {
+  const wanted = 'mood & backgrounds';
+  const existing = folders.find((f) => (f.name || '').trim().toLowerCase() === wanted);
+  if (existing) return existing.id;
+  return addFolder(null, 'Mood & Backgrounds');
+}
 
 function SubMenu({ label, children }) {
   const [open, setOpen] = useState(false);
@@ -55,6 +68,10 @@ export default function CanvasContextMenu({
   onRequestReplaceImage,
 }) {
   const t = useT();
+  const [showPixabay, setShowPixabay] = useState(false);
+  const folders = useImageStore((s) => s.folders);
+  const addFolder = useImageStore((s) => s.addFolder);
+  const addImage = useImageStore((s) => s.addImage);
   const profileFields = useProfileStore(useShallow((s) => ({
     companyName: s.companyName,
     companyAddress: s.companyAddress,
@@ -217,6 +234,11 @@ export default function CanvasContextMenu({
           label="Set Background Image"
           onClick={handleAddBackgroundImage}
           icon={<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="3" y="3" width="18" height="18" rx="2" /><path d="M3 16l5-5 5 5" /><path d="M14 14l3-3 4 4" /></svg>}
+        />
+        <MenuItem
+          label="Pixabay background…"
+          onClick={() => setShowPixabay(true)}
+          icon={<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="11" cy="11" r="8" /><line x1="21" y1="21" x2="16.65" y2="16.65" /></svg>}
         />
 
         <Divider />
@@ -384,6 +406,32 @@ export default function CanvasContextMenu({
           </>
         )}
       </div>
+
+      {showPixabay && (
+        <PixabaySearchModal
+          mode="design"
+          onClose={() => setShowPixabay(false)}
+          onPick={(payload) => {
+            // 1) Set as the page background — same flow as the file-upload path.
+            editor.setBackground(payload.src, payload.width, payload.height);
+            // 2) Mirror a copy into the Library's "Mood & Backgrounds" folder
+            //    so the user's repository accrues even when they search ad-hoc
+            //    from Design. The same Pixabay metadata follows the image.
+            const moodFolderId = ensureMoodFolder(folders, addFolder);
+            addImage(moodFolderId, {
+              name: payload.name,
+              src: payload.src,
+              source: payload.source,
+              sourceId: payload.sourceId,
+              fetchedAt: payload.fetchedAt,
+              naturalWidth: payload.width,
+              naturalHeight: payload.height,
+              tags: { roles: [], skus: [], categories: [], tags: ['mood'], autoTagged: false },
+            });
+            onClose();
+          }}
+        />
+      )}
     </>
   );
 }

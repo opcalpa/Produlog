@@ -9,6 +9,7 @@ import FolderContextMenu from './FolderContextMenu';
 import ImageContextMenu from './ImageContextMenu';
 import TypeAssignmentWizard from './TypeAssignmentWizard';
 import AiAnalysisDialog from './AiAnalysisDialog';
+import PixabaySearchModal from './PixabaySearchModal';
 import { useT } from '../../i18n/useI18n';
 
 function FolderCard({ folder, onClick, onContextMenu }) {
@@ -266,6 +267,7 @@ export default function FolderView({ currentFolderId, onNavigate, onPreview, ima
   const [importProgress, setImportProgress] = useState(null);
   const [selectMode, setSelectMode] = useState(false);
   const [selectedImages, setSelectedImages] = useState(new Set());
+  const [showPixabay, setShowPixabay] = useState(false);
   const [bulkRole, setBulkRole] = useState('');
   const [aiPromptFiles, setAiPromptFiles] = useState(null); // files pending AI prompt
   const [aiPromptFolderId, setAiPromptFolderId] = useState(null);
@@ -813,6 +815,18 @@ export default function FolderView({ currentFolderId, onNavigate, onPreview, ima
             onChange={(e) => handleFileUpload(e.target.files, currentFolderId)}
           />
           <button
+            onClick={() => setShowPixabay(true)}
+            className="px-3 py-1.5 text-sm border border-gray-300 rounded-md hover:bg-gray-50 text-gray-700 flex items-center gap-1.5"
+            title="Search Pixabay — mood & background images"
+          >
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <circle cx="11" cy="11" r="8" />
+              <line x1="21" y1="21" x2="16.65" y2="16.65" />
+            </svg>
+            <span>Search Pixabay</span>
+            <span style={{ fontSize: 10, color: 'var(--fg-4)', marginLeft: 2 }}>· mood &amp; bg</span>
+          </button>
+          <button
             onClick={() => handleRenameFolder(currentFolderId)}
             className="px-3 py-1.5 text-sm border border-gray-300 rounded-md hover:bg-gray-50 text-gray-600"
           >
@@ -1167,6 +1181,27 @@ export default function FolderView({ currentFolderId, onNavigate, onPreview, ima
           onPick={handleBulkMove}
           onClose={() => setShowMoveToPicker(false)}
           t={t}
+        />
+      )}
+
+      {/* Pixabay search — mood & background imagery, never product photography */}
+      {showPixabay && (
+        <PixabaySearchModal
+          mode="library"
+          onClose={() => setShowPixabay(false)}
+          onPick={(payload) => {
+            if (!currentFolderId) return;
+            addImage(currentFolderId, {
+              name: payload.name,
+              src: payload.src,
+              source: payload.source,
+              sourceId: payload.sourceId,
+              fetchedAt: payload.fetchedAt,
+              naturalWidth: payload.width,
+              naturalHeight: payload.height,
+              tags: { roles: [], skus: [], categories: [], tags: ['mood'], autoTagged: false },
+            });
+          }}
         />
       )}
     </div>
