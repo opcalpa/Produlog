@@ -82,7 +82,7 @@ export default function DocumentStylePanel({ documentStyles, onDocumentStyleChan
   return (
     <div className="flex flex-col">
       {/* Images */}
-      <StyleGroup id="style-section-images" label="Images">
+      <StyleGroup id="style-section-images" label="Image layout">
         <label className="text-xs text-gray-600 flex items-center gap-2">
           {isCardLike ? 'Hero' : 'Product'}
           <input type="range" min={isCardLike ? 60 : 20} max={isCardLike ? 300 : 120}
@@ -191,7 +191,7 @@ export default function DocumentStylePanel({ documentStyles, onDocumentStyleChan
       </StyleGroup>
 
       {/* Photos — image treatment (cutout, B&W, saturation). Works on any template. */}
-      <StyleGroup id="style-section-photos" label="Photos">
+      <StyleGroup id="style-section-photos" label="Photo effects">
         <div className="flex items-start gap-2">
           <input
             id="photos-autocutout"
@@ -328,7 +328,7 @@ export default function DocumentStylePanel({ documentStyles, onDocumentStyleChan
       </StyleGroup>
 
       {/* Colors */}
-      <StyleGroup id="style-section-colors" label="Colors">
+      <StyleGroup id="style-section-colors" label="Table colors">
         <div className="grid grid-cols-2 gap-x-4 gap-y-1.5">
           <label className="text-xs text-gray-600 flex items-center gap-1.5">
             <input type="color" value={s.cellColor} onChange={(e) => set('cellColor', e.target.value)}

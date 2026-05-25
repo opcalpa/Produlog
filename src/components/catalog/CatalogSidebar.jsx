@@ -10,6 +10,7 @@ import MasterElementsPanel from './MasterElementsPanel';
 import BrandKit from './BrandKit';
 import CatalogAssetsPanel from './CatalogAssetsPanel';
 import TemplatePickerPanel from './TemplatePickerPanel';
+import BrandColorsPanel from './BrandColorsPanel';
 import DesignInspector from './DesignInspector';
 import { useT } from '../../i18n/useI18n';
 
@@ -246,10 +247,19 @@ export default forwardRef(function CatalogSidebar({
               </button>
             </CollapsibleSection>
 
-            {/* Layout — how product cards render (Grid / Cards / Table /
-                Editorial). Conceptually paired with Templates above: both
-                are macro presentation decisions. Lived as a dedicated top-
-                level tab with one weak panel before — same consolidation
+            {/* Brand colors — surfaced directly under Templates so a
+                novice can set their three brand colors before diving
+                into Layout / Typography. Lives in useProfileStore so
+                BrandSwitcher / Onboarding / Brand Kit all see the same
+                values. */}
+            <CollapsibleSection title="Brand colors" icon="M7 21a4 4 0 0 1-4-4V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v12a4 4 0 0 1-4 4zM5 19a2 2 0 1 0 4 0 2 2 0 0 0-4 0zM21 12.5L17.5 9 14 12.5l3.5 3.5L21 12.5zM17 16l-1.5-1.5">
+              <BrandColorsPanel />
+            </CollapsibleSection>
+
+            {/* Layout — how product cards render (Table / Visual).
+                Conceptually paired with Templates above: both are macro
+                presentation decisions. Lived as a dedicated top-level
+                tab with one weak panel before — same consolidation
                 pattern as BRAND → DESIGN. */}
             <CollapsibleSection title="Layout" icon="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z">
               <LayoutPanel

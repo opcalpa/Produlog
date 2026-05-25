@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useEffect } from 'react';
 import { CATALOG_TEMPLATES, mapTemplateToDocumentStyles } from '../../data/catalogTemplates';
 
 /* Collect all unique Google Fonts used by templates and preload them */
@@ -204,16 +204,19 @@ function isDarkColor(hex) {
 }
 
 export default function TemplatePickerPanel({ onApply, documentStyles }) {
-  const [activeId, setActiveId] = useState(null);
+  // Active template is the one whose ID is stored in documentStyles.
+  // Persisting the ID there (instead of in local state) means the
+  // "Current" marker survives reloads, route changes, and remounts —
+  // i.e. the user always sees which template their catalog is built on.
+  const activeId = documentStyles?.templateId || null;
 
   useEffect(() => {
     preloadTemplateFonts();
   }, []);
 
   function handleApply(template) {
-    setActiveId(template.id);
     const mapped = mapTemplateToDocumentStyles(template);
-    onApply(mapped);
+    onApply({ ...mapped, templateId: template.id });
   }
 
   return (
