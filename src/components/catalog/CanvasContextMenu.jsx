@@ -62,6 +62,7 @@ export default function CanvasContextMenu({
   const folders = useImageStore((s) => s.folders);
   const addFolder = useImageStore((s) => s.addFolder);
   const addImage = useImageStore((s) => s.addImage);
+  const setFolderTypes = useImageStore((s) => s.setFolderTypes);
   const profileFields = useProfileStore(useShallow((s) => ({
     companyName: s.companyName,
     companyAddress: s.companyAddress,
@@ -404,11 +405,13 @@ export default function CanvasContextMenu({
           onPick={(payload) => {
             // 1) Set as the page background — same flow as the file-upload path.
             editor.setBackground(payload.src, payload.width, payload.height);
-            // 2) Mirror a copy into the Library's "Mood & Backgrounds" folder
-            //    so the user's repository accrues even when they search ad-hoc
-            //    from Design. The same Pixabay metadata follows the image.
-            const moodFolderId = ensureFolder(folders, addFolder, 'Mood & Backgrounds');
-            addImage(moodFolderId, {
+            // 2) Mirror a copy into the canonical "Catalog Assets" folder
+            //    (auto-typed 'catalog' so it surfaces in the ASSETS panel)
+            //    so the user's library accrues even when they search ad-hoc
+            //    from Design.
+            const assetsId = ensureFolder(folders, addFolder, 'Catalog Assets', { types: ['catalog'], setFolderTypes });
+            const cat = payload.category || 'mood';
+            addImage(assetsId, {
               name: payload.name,
               src: payload.src,
               source: payload.source,
@@ -416,7 +419,7 @@ export default function CanvasContextMenu({
               fetchedAt: payload.fetchedAt,
               naturalWidth: payload.width,
               naturalHeight: payload.height,
-              tags: { roles: [], skus: [], categories: [], tags: ['mood'], autoTagged: false },
+              tags: { roles: [], skus: [], categories: [], tags: [cat], autoTagged: false },
             });
             onClose();
           }}

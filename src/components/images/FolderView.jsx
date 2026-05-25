@@ -269,6 +269,7 @@ export default function FolderView({ currentFolderId, onNavigate, onPreview, ima
   const [selectMode, setSelectMode] = useState(false);
   const [selectedImages, setSelectedImages] = useState(new Set());
   const [showPixabay, setShowPixabay] = useState(false);
+  const setFolderTypes = useImageStore((s) => s.setFolderTypes);
   const [bulkRole, setBulkRole] = useState('');
   const [aiPromptFiles, setAiPromptFiles] = useState(null); // files pending AI prompt
   const [aiPromptFolderId, setAiPromptFolderId] = useState(null);
@@ -1230,17 +1231,18 @@ export default function FolderView({ currentFolderId, onNavigate, onPreview, ima
         />
       )}
 
-      {/* Pixabay search — mood & background imagery, never product photography */}
+      {/* Pixabay search — mood/background/decorative imagery, never product photos.
+          Picks always land in the canonical "Catalog Assets" folder (auto-typed
+          as 'catalog' so CatalogAssetsPanel in the Design view surfaces them
+          automatically). User can rearrange folders later if desired. */}
       {showPixabay && (
         <PixabaySearchModal
           mode="library"
           onClose={() => setShowPixabay(false)}
           onPick={(payload) => {
-            // In-folder pick lands in the current folder; root pick auto-routes
-            // to the canonical "Mood & Backgrounds" folder (created on first use)
-            // so empty/new users get a sensible destination without friction.
             const target = currentFolderId
-              || ensureFolder(folders, addFolder, 'Mood & Backgrounds');
+              || ensureFolder(folders, addFolder, 'Catalog Assets', { types: ['catalog'], setFolderTypes });
+            const cat = payload.category || 'mood';
             addImage(target, {
               name: payload.name,
               src: payload.src,
@@ -1249,7 +1251,7 @@ export default function FolderView({ currentFolderId, onNavigate, onPreview, ima
               fetchedAt: payload.fetchedAt,
               naturalWidth: payload.width,
               naturalHeight: payload.height,
-              tags: { roles: [], skus: [], categories: [], tags: ['mood'], autoTagged: false },
+              tags: { roles: [], skus: [], categories: [], tags: [cat], autoTagged: false },
             });
           }}
         />

@@ -1,5 +1,6 @@
 import { useState, useRef, useEffect, useCallback } from 'react';
 import { searchPixabay, downloadPixabay } from '../../lib/pixabay';
+import { ASSET_CATEGORIES, defaultCategoryForPixabayType } from '../../lib/assetCategories';
 
 // Shared search-and-pick modal. Two consumer modes:
 //   • mode='library' — onPick receives the downloaded image payload.
@@ -36,7 +37,16 @@ export default function PixabaySearchModal({ onClose, onPick, mode = 'library' }
   const [selected, setSelected] = useState(null); // a hit object
   const [downloading, setDownloading] = useState(false);
   const [downloadError, setDownloadError] = useState(null);
+  const [category, setCategory] = useState('mood');
+  const [categoryTouched, setCategoryTouched] = useState(false);
   const inputRef = useRef(null);
+
+  // Auto-default category from image type if the user hasn't overridden.
+  // Photos default to Mood, illustrations to Frames, vectors to Logos.
+  useEffect(() => {
+    if (categoryTouched) return;
+    setCategory(defaultCategoryForPixabayType(imageType));
+  }, [imageType, categoryTouched]);
 
   useEffect(() => {
     inputRef.current?.focus();
@@ -80,6 +90,7 @@ export default function PixabaySearchModal({ onClose, onPick, mode = 'library' }
         ...payload,
         width: selected.imageWidth,
         height: selected.imageHeight,
+        category, // caller decides whether to use it; we always include it
       });
       onClose();
     } catch (e) {
@@ -185,6 +196,35 @@ export default function PixabaySearchModal({ onClose, onPick, mode = 'library' }
           </button>
         </form>
 
+        {/* Category picker — defaults to the most likely category for the
+            chosen image type; user can override per pick. */}
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 18px', borderBottom: '1px solid var(--rule)', flexWrap: 'wrap' }}>
+          <span className="pl-mono pl-caps" style={{ fontSize: 9, letterSpacing: '0.22em', color: 'var(--fg-3)' }}>
+            Save as
+          </span>
+          {ASSET_CATEGORIES.map((c) => {
+            const active = category === c.key;
+            return (
+              <button
+                key={c.key}
+                onClick={() => { setCategory(c.key); setCategoryTouched(true); }}
+                className="pl-mono pl-caps"
+                title={c.hint}
+                style={{
+                  padding: '4px 10px',
+                  fontSize: 10,
+                  letterSpacing: '0.18em',
+                  background: active ? 'var(--accent-tint)' : 'transparent',
+                  color: active ? 'var(--accent)' : 'var(--fg-3)',
+                  border: '1px solid ' + (active ? 'var(--accent)' : 'var(--rule-2)'),
+                  cursor: 'pointer',
+                }}
+              >
+                {c.label}
+              </button>
+            );
+          })}
+        </div>
         {/* Hint */}
         <div style={{ padding: '8px 18px', fontSize: 11, color: 'var(--fg-3)', lineHeight: 1.5, background: 'var(--bg-3)', borderBottom: '1px solid var(--rule)' }}>
           Tip: prefer environment, texture, and object imagery without recognisable people or brand logos —

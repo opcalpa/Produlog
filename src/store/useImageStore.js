@@ -266,7 +266,20 @@ const useImageStore = create((set, get) => ({
   schemaVersion: SCHEMA_VERSION,
   folders: stored?.folders ?? defaultFolders,
   customRoles: stored?.customRoles ?? [],
+  // LRU of recently-used Catalog-Assets image IDs (max 12). Session-scoped
+  // for now: not persisted to IDB/cloud — the next session starts with an
+  // empty Recent list. Persisting per-workspace is a small future add.
+  recentAssetIds: [],
   hydrated: false,
+
+  // Bump an asset ID to the front of recentAssetIds; cap the list at 12 so
+  // the Recent section stays scannable. Called by CatalogAssetsPanel when
+  // an asset is placed on a page or set as background.
+  touchRecentAsset(id) {
+    if (!id) return;
+    const prev = get().recentAssetIds.filter((x) => x !== id);
+    set({ recentAssetIds: [id, ...prev].slice(0, 12) });
+  },
 
   // Pull persisted state from IndexedDB (or migrate from localStorage on first
   // call). Async; call once at app boot. Safe to call repeatedly — the IDB
@@ -343,8 +356,15 @@ const useImageStore = create((set, get) => ({
     return count;
   },
 
-  addFolder(parentId, name) {
-    const newFolder = { id: genId(), name, defaults: emptyDefaults(), children: [], images: [] };
+  addFolder(parentId, name, options = {}) {
+    const newFolder = {
+      id: genId(),
+      name,
+      defaults: emptyDefaults(),
+      children: [],
+      images: [],
+      ...(options.types && options.types.length ? { types: options.types } : {}),
+    };
     if (!parentId) {
       set({ folders: [...get().folders, newFolder] });
     } else {
@@ -357,6 +377,20 @@ const useImageStore = create((set, get) => ({
     }
     persist(get);
     return newFolder.id;
+  },
+
+  // Set or merge folder.types — the linking field that CatalogAssetsPanel /
+  // ColumnFilter use to surface a folder in their respective UIs. Used by
+  // ensureFolder() to backfill the type onto an existing folder that pre-
+  // dates the canonical type tagging.
+  setFolderTypes(folderId, types) {
+    set({
+      folders: updateFolderById(get().folders, folderId, (f) => ({
+        ...f,
+        types: Array.isArray(types) ? [...types] : [],
+      })),
+    });
+    persist(get);
   },
 
   renameFolder(folderId, name) {
