@@ -358,6 +358,43 @@ export default forwardRef(function CatalogSidebar({
   );
 });
 
+// Local collapsible parent for grouping per-column category filters under
+// a single "Categories" row. Visually matches FilterDropdown's collapsed
+// state (chevron + label + summary chip) so the filter list reads as one
+// homogenous list of toggle-rows. Children render nested with a small
+// indent so the hierarchy is unambiguous.
+function CategoryGroup({ summary, allSelected, children }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <div>
+      <button
+        onClick={() => setOpen(!open)}
+        className="w-full flex items-center justify-between px-3 py-2 rounded-lg hover:bg-gray-50/80 transition-colors text-left"
+      >
+        <div className="flex items-center gap-2 min-w-0">
+          <svg
+            className={`w-3 h-3 text-gray-400 shrink-0 transition-transform ${open ? 'rotate-90' : ''}`}
+            fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor"
+          >
+            <path strokeLinecap="round" strokeLinejoin="round" d="m8.25 4.5 7.5 7.5-7.5 7.5" />
+          </svg>
+          <span className="text-[13px] font-medium text-gray-700 truncate">Categories</span>
+        </div>
+        <span className={`text-2xs px-2 py-0.5 rounded-md shrink-0 font-medium ${
+          allSelected ? 'bg-gray-100 text-gray-500' : 'bg-indigo-50 text-indigo-600'
+        }`}>
+          {summary}
+        </span>
+      </button>
+      {open && (
+        <div className="ml-3 mt-0.5 pl-2 border-l border-gray-100 space-y-1">
+          {children}
+        </div>
+      )}
+    </div>
+  );
+}
+
 function ConsolidatedFilters({
   headers, rows, categoryFilters, onCategoryToggle,
   categoryColumns, groupBy, onGroupByChange,
@@ -384,31 +421,59 @@ function ConsolidatedFilters({
     return set;
   }, [filteredByCategory, excludedProductIds]);
 
+  // Build per-column category data once so both the aggregated summary on
+  // the parent "Categories" toggle and the nested dropdowns can share it.
+  const catData = catColumns.map(({ header, index }) => {
+    const uniqueValues = [...new Set(rows.map((r) => r.cells[index]).filter(Boolean))].sort();
+    const selected = categoryFilters[header.id] ?? uniqueValues;
+    return { header, index, uniqueValues, selected };
+  });
+
+  // Aggregated summary across all category columns — drives the chip on
+  // the collapsed "Categories" parent so users see at a glance whether
+  // any sub-filter is active without having to expand it.
+  const totalItems = catData.reduce((acc, c) => acc + c.uniqueValues.length, 0);
+  const totalSelected = catData.reduce((acc, c) => acc + c.selected.length, 0);
+  const allCategoriesSummary = totalSelected === totalItems
+    ? 'All'
+    : totalSelected === 0
+      ? 'None'
+      : `${totalSelected} of ${totalItems}`;
+
+  function renderCategoryDropdown({ header, index, uniqueValues, selected }) {
+    const selectedSet = new Set(selected);
+    const items = uniqueValues.map((v) => ({ id: v, label: v }));
+    return (
+      <FilterDropdown
+        key={header.id}
+        label={header.name}
+        items={items}
+        selected={selectedSet}
+        onToggle={(ids, add) => {
+          if (add) {
+            onCategoryToggle(header.id, [...new Set([...selected, ...ids])]);
+          } else {
+            onCategoryToggle(header.id, selected.filter((v) => !ids.includes(v)));
+          }
+        }}
+      />
+    );
+  }
+
   return (
     <div className="space-y-1">
-      {/* Category dropdowns */}
-      {catColumns.map(({ header, index }) => {
-        const uniqueValues = [...new Set(rows.map((r) => r.cells[index]).filter(Boolean))].sort();
-        const selected = categoryFilters[header.id] ?? uniqueValues;
-        const selectedSet = new Set(selected);
-        const items = uniqueValues.map((v) => ({ id: v, label: v }));
-
-        return (
-          <FilterDropdown
-            key={header.id}
-            label={header.name}
-            items={items}
-            selected={selectedSet}
-            onToggle={(ids, add) => {
-              if (add) {
-                onCategoryToggle(header.id, [...new Set([...selected, ...ids])]);
-              } else {
-                onCategoryToggle(header.id, selected.filter((v) => !ids.includes(v)));
-              }
-            }}
-          />
-        );
-      })}
+      {/* Category dropdowns — grouped under a single "Categories" parent
+          when 2+ category columns exist so the filter list stays compact.
+          A single category column renders directly (no parent needed). */}
+      {catColumns.length === 1 && renderCategoryDropdown(catData[0])}
+      {catColumns.length >= 2 && (
+        <CategoryGroup
+          summary={allCategoriesSummary}
+          allSelected={totalSelected === totalItems}
+        >
+          {catData.map((c) => renderCategoryDropdown(c))}
+        </CategoryGroup>
+      )}
 
       {/* Products dropdown */}
       <FilterDropdown
