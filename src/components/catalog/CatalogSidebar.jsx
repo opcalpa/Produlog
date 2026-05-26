@@ -235,13 +235,14 @@ export default forwardRef(function CatalogSidebar({
               />
               <button
                 onClick={() => setShowInspector(true)}
-                className="w-full mt-2 flex items-center gap-2 px-3 py-2 rounded-lg bg-gradient-to-r from-violet-50 to-fuchsia-50 border border-violet-200/60 text-violet-600 hover:from-violet-100 hover:to-fuchsia-100 transition-all group"
+                className="pl-btn pl-btn-line pl-mono w-full mt-2"
+                style={{ justifyContent: 'flex-start', gap: 8, fontSize: 11, background: 'rgba(212,237,31,0.06)', borderColor: 'var(--accent)', color: 'var(--accent)' }}
               >
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-violet-400 shrink-0">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0 }}>
                   <path d="M15 4V2M15 16v-2M8 9h2M20 9h2M17.8 11.8L19 13M17.8 6.2L19 5M3 21l9-9M12.2 6.2L11 5" />
                 </svg>
-                <span className="text-[11px] font-medium">{t('inspiredBy')}</span>
-                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="ml-auto opacity-40 group-hover:opacity-70">
+                <span>{t('inspiredBy')}</span>
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ marginLeft: 'auto', opacity: 0.6 }}>
                   <path d="M9 18l6-6-6-6" />
                 </svg>
               </button>
