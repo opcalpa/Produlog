@@ -568,6 +568,7 @@ export const translations = {
     // Demo mode
     demoMode: 'Demo Mode',
     demoDescription: 'Explore the app with sample data. Sign up to save your own.',
+    demoBrandLabel: 'Demo brand',
     tryDemo: 'Try Demo',
     signUpToSave: 'Sign up to save your data',
 
@@ -1151,6 +1152,7 @@ export const translations = {
     // Demo mode
     demoMode: 'Demoläge',
     demoDescription: 'Utforska appen med exempeldata. Registrera dig för att spara ditt eget.',
+    demoBrandLabel: 'Demo-brand',
     tryDemo: 'Testa demo',
     signUpToSave: 'Registrera dig för att spara',
 
