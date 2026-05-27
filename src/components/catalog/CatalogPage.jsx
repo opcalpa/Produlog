@@ -650,6 +650,7 @@ export default function CatalogPage({ forceBare = false } = {}) {
         tocCategories={tocCategories}
         documentStyles={documentStyles}
         onDocumentStyleChange={setDocumentStyle}
+        onApplyTemplate={(partial) => { snapshot(); setDocumentStyle(partial); }}
         filteredByCategory={categoryFilteredRows}
         excludedProductIds={excludedProductIds}
         onExcludedProductsChange={setExcludedProductIds}

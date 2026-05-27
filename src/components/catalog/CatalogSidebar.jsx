@@ -42,6 +42,7 @@ export default forwardRef(function CatalogSidebar({
   tocCategories,
   documentStyles,
   onDocumentStyleChange,
+  onApplyTemplate,
   filteredByCategory,
   excludedProductIds,
   onExcludedProductsChange,
@@ -231,7 +232,7 @@ export default forwardRef(function CatalogSidebar({
             <CollapsibleSection title="Templates" icon="M15 4V2M15 16v-2M8 9h2M20 9h2M17.8 11.8L19 13M17.8 6.2L19 5M3 21l9-9M12.2 6.2L11 5">
               <TemplatePickerPanel
                 documentStyles={documentStyles}
-                onApply={onDocumentStyleChange}
+                onApply={onApplyTemplate || onDocumentStyleChange}
               />
               <button
                 onClick={() => setShowInspector(true)}
@@ -365,7 +366,7 @@ export default forwardRef(function CatalogSidebar({
       {/* Design Inspector modal */}
       {showInspector && (
         <DesignInspector
-          onApply={onDocumentStyleChange}
+          onApply={onApplyTemplate || onDocumentStyleChange}
           onClose={() => setShowInspector(false)}
         />
       )}
