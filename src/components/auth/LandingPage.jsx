@@ -714,14 +714,23 @@ function LoginModal({ onClose, onGoogleLogin, onSubmit, onForgotPassword, error 
   const [password, setPassword] = useState('')
   const [isSignUp, setIsSignUp] = useState(false)
   const [resetSent, setResetSent] = useState(false)
+  const [submitting, setSubmitting] = useState(false)
 
   return (
     <div style={{ position: 'fixed', inset: 0, zIndex: 100, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
       <div style={{ position: 'absolute', inset: 0, background: 'rgba(0,0,0,0.7)', backdropFilter: 'blur(4px)' }} onClick={onClose} />
       <form
-        onSubmit={(e) => {
+        onSubmit={async (e) => {
           e.preventDefault()
-          onSubmit({ email, password, isSignUp })
+          // Guard against double/triple clicks firing multiple signUp calls
+          // while the request is in flight (the request can take seconds).
+          if (submitting) return
+          setSubmitting(true)
+          try {
+            await onSubmit({ email, password, isSignUp })
+          } finally {
+            setSubmitting(false)
+          }
         }}
         style={{ position: 'relative', background: 'var(--bg-2)', border: '1px solid var(--rule-2)', width: '100%', maxWidth: 400, margin: '0 16px', padding: 32, display: 'flex', flexDirection: 'column', gap: 14 }}
       >
@@ -742,8 +751,9 @@ function LoginModal({ onClose, onGoogleLogin, onSubmit, onForgotPassword, error 
         <button
           type="button"
           onClick={onGoogleLogin}
+          disabled={submitting}
           className="pl-mono pl-caps"
-          style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10, border: '1px solid var(--rule-2)', padding: '12px 14px', fontSize: 11, color: 'var(--fg)' }}
+          style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10, border: '1px solid var(--rule-2)', padding: '12px 14px', fontSize: 11, color: 'var(--fg)', opacity: submitting ? 0.5 : 1, cursor: submitting ? 'default' : 'pointer' }}
         >
           <svg width="16" height="16" viewBox="0 0 24 24">
             <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 0 1-2.2 3.32v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.1z" fill="#4285F4" />
@@ -804,8 +814,8 @@ function LoginModal({ onClose, onGoogleLogin, onSubmit, onForgotPassword, error 
           </button>
         )}
 
-        <button type="submit" className="pl-mono pl-caps pl-cta-acid" style={{ padding: '12px 16px', fontSize: 12, fontWeight: 600 }}>
-          {isSignUp ? 'create account →' : 'sign in →'}
+        <button type="submit" disabled={submitting} className="pl-mono pl-caps pl-cta-acid" style={{ padding: '12px 16px', fontSize: 12, fontWeight: 600, opacity: submitting ? 0.6 : 1, cursor: submitting ? 'default' : 'pointer' }}>
+          {submitting ? (isSignUp ? 'creating…' : 'signing in…') : (isSignUp ? 'create account →' : 'sign in →')}
         </button>
         <button
           type="button"
