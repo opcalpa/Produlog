@@ -46,7 +46,7 @@ const useUiPrefsStore = create((set, get) => ({
 
   // Image library preferences
   imageViewMode: stored?.imageViewMode ?? 'folders', // 'folders' | 'table'
-  imageFilter: stored?.imageFilter ?? { search: '', role: '' },
+  imageFilter: { search: '', role: '', view: 'active', ...(stored?.imageFilter || {}) }, // view: 'active' | 'trash'
 
   // Actions
   setPref(key, value) {

@@ -24,6 +24,8 @@ export default function ImagesPage() {
   const [showRoleManager, setShowRoleManager] = useState(false);
   const folders = useImageStore((s) => s.folders);
   const addFolder = useImageStore((s) => s.addFolder);
+  const trashCount = useImageStore((s) => s.getTrashedImages().length);
+  const isTrashView = imageFilter.view === 'trash';
 
   function handleAddFolder() {
     const name = prompt(t('newRootFolderPrompt'));
@@ -132,13 +134,45 @@ export default function ImagesPage() {
           />
           {(imageFilter.search || imageFilter.role) && (
             <button
-              onClick={() => setImageFilter({ search: '', role: '' })}
+              onClick={() => setImageFilter((f) => ({ ...f, search: '', role: '' }))}
               className="pl-mono pl-caps"
               style={{ fontSize: 9, color: 'var(--fg-3)' }}
             >
               {t('clearFilter')}
             </button>
           )}
+          {/* Trash toggle — global, folder-agnostic. */}
+          <button
+            onClick={() => {
+              if (!isTrashView) setCurrentFolderId(null); // Trash is global — leave the folder context
+              setImageFilter((f) => ({ ...f, view: isTrashView ? 'active' : 'trash' }));
+            }}
+            className="pl-mono pl-caps"
+            style={{
+              marginLeft: 'auto',
+              fontSize: 10,
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: 6,
+              padding: '6px 11px',
+              border: '1px solid ' + (isTrashView ? 'var(--accent)' : 'var(--rule-2)'),
+              color: isTrashView ? 'var(--accent)' : 'var(--fg-2)',
+              background: isTrashView ? 'var(--accent-tint)' : 'transparent',
+            }}
+            title={t('trash')}
+          >
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
+              <polyline points="3 6 5 6 21 6" />
+              <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
+              <path d="M10 11v6" /><path d="M14 11v6" />
+            </svg>
+            {isTrashView ? t('exitTrash') : t('trash')}
+            {trashCount > 0 && (
+              <span style={{ fontSize: 9, padding: '1px 5px', borderRadius: 8, background: isTrashView ? 'var(--accent)' : 'var(--rule-2)', color: isTrashView ? 'var(--bg)' : 'var(--fg)' }}>
+                {trashCount}
+              </span>
+            )}
+          </button>
         </div>
       )}
 

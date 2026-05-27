@@ -212,15 +212,20 @@ function updateImageInAll(folders, imageId, updater) {
   }));
 }
 
-function collectAllImages(folders, parentPath = '') {
+// Soft-deleted (trashed) images are excluded by default so they vanish from
+// every catalog getter (getAllImages/getImagesForProduct/…) the instant they
+// are trashed — a single chokepoint keeps trash from ever leaking onto the
+// canvas. Pass includeDeleted=true only for the Trash view.
+function collectAllImages(folders, parentPath = '', includeDeleted = false) {
   let result = [];
   for (const f of folders) {
     const path = parentPath ? `${parentPath} / ${f.name}` : f.name;
     for (const img of f.images) {
+      if (!includeDeleted && img.deletedAt) continue;
       result.push({ ...img, folderPath: path, folderId: f.id });
     }
     if (f.children.length > 0) {
-      result = result.concat(collectAllImages(f.children, path));
+      result = result.concat(collectAllImages(f.children, path, includeDeleted));
     }
   }
   return result;
@@ -472,8 +477,23 @@ const useImageStore = create((set, get) => ({
     persist(get);
   },
 
+  // PERMANENT delete (hard remove). Used by the Trash view's "delete forever".
+  // For normal deletes call softDeleteImage so the user can recover.
   removeImage(imageId) {
     set({ folders: removeImageFromAll(get().folders, imageId) });
+    persist(get);
+  },
+
+  // Soft delete → Trash. Sets deletedAt; collectAllImages filters it out of
+  // every catalog getter, so it leaves the canvas immediately yet stays
+  // recoverable via restoreImage / the Trash view.
+  softDeleteImage(imageId) {
+    set({ folders: updateImageInAll(get().folders, imageId, (img) => ({ ...img, deletedAt: Date.now() })) });
+    persist(get);
+  },
+
+  restoreImage(imageId) {
+    set({ folders: updateImageInAll(get().folders, imageId, (img) => ({ ...img, deletedAt: null })) });
     persist(get);
   },
 
@@ -697,6 +717,54 @@ const useImageStore = create((set, get) => ({
     set({ folders: walk(get().folders) });
     persist(get);
     return matched;
+  },
+
+  bulkSoftDeleteImages(imageIds) {
+    const idSet = new Set(imageIds);
+    if (idSet.size === 0) return 0;
+    let matched = 0;
+    function walk(list) {
+      return list.map((f) => ({
+        ...f,
+        images: f.images.map((img) => {
+          if (!idSet.has(img.id) || img.deletedAt) return img;
+          matched += 1;
+          return { ...img, deletedAt: Date.now() };
+        }),
+        children: walk(f.children),
+      }));
+    }
+    set({ folders: walk(get().folders) });
+    persist(get);
+    return matched;
+  },
+
+  bulkRestoreImages(imageIds) {
+    const idSet = new Set(imageIds);
+    if (idSet.size === 0) return 0;
+    let matched = 0;
+    function walk(list) {
+      return list.map((f) => ({
+        ...f,
+        images: f.images.map((img) => {
+          if (!idSet.has(img.id) || !img.deletedAt) return img;
+          matched += 1;
+          return { ...img, deletedAt: null };
+        }),
+        children: walk(f.children),
+      }));
+    }
+    set({ folders: walk(get().folders) });
+    persist(get);
+    return matched;
+  },
+
+  // All trashed images across every folder, newest-deleted first. The Trash
+  // view is global (folder-agnostic), like a desktop trash can.
+  getTrashedImages() {
+    return collectAllImages(get().folders, '', true)
+      .filter((img) => img.deletedAt)
+      .sort((a, b) => (b.deletedAt || 0) - (a.deletedAt || 0));
   },
 
   bulkMoveImages(imageIds, toFolderId) {
