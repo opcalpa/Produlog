@@ -1,7 +1,6 @@
 import { useMemo, useRef, useState } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import useCatalogPageStore from '../../store/useCatalogPageStore';
-import useTableStore from '../../store/useTableStore';
 import { useT } from '../../i18n/useI18n';
 import SpecialPagePreview from './SpecialPagePreview';
 
@@ -88,7 +87,7 @@ function pageTypeOf(entry, specialPages) {
   return specialPages[entry.id]?.type || 'free';
 }
 
-export default function PageRail({ currentPageIndex, onScrollToPage, onEditPage, pageWidthPx, pageHeightPx, tocCategories, embedded, bottomRail, sideRail }) {
+export default function PageRail({ currentPageIndex, onScrollToPage, onEditPage, pageWidthPx, pageHeightPx, tocCategories, embedded, bottomRail, sideRail, dataPageCount = 0 }) {
   const t = useT();
   const { pageOrder, specialPages, documentStyles } = useCatalogPageStore(useShallow((s) => ({
     pageOrder: s.pageOrder,
@@ -99,7 +98,6 @@ export default function PageRail({ currentPageIndex, onScrollToPage, onEditPage,
   const removeFreePage = useCatalogPageStore((s) => s.removeFreePage);
   const setPageOrder = useCatalogPageStore((s) => s.setPageOrder);
   const updatePageLabel = useCatalogPageStore((s) => s.updatePageLabel);
-  const rows = useTableStore((s) => s.rows);
 
   const dragFrom = useRef(null);
   const [dragOverIdx, setDragOverIdx] = useState(null);
@@ -129,24 +127,54 @@ export default function PageRail({ currentPageIndex, onScrollToPage, onEditPage,
     [pageOrder, specialPages]
   );
 
-  function handleDragStart(idx) {
-    dragFrom.current = idx;
+  // Flatten logical entries into PHYSICAL pages so the rail mirrors the canvas:
+  // a single `data` entry paginates into `dataPageCount` physical pages (the
+  // canvas/DocumentPreview reports that count via onPageInfo). physIdx is the
+  // physical page index — it matches DocumentPreview's [data-page] DOM order,
+  // so numbering, the active highlight (currentPageIndex), and click-to-scroll
+  // all line up. Falls back to 1 page per data block before the count arrives.
+  const physicalList = useMemo(() => {
+    const list = [];
+    let phys = 0;
+    for (const entry of visibleEntries) {
+      if (entry.type === 'data') {
+        const n = Math.max(1, dataPageCount || 1);
+        for (let s = 0; s < n; s++) {
+          list.push({ entry, physIdx: phys, dataSub: s, dataTotal: n });
+          phys += 1;
+        }
+      } else {
+        list.push({ entry, physIdx: phys, dataSub: null, dataTotal: 0 });
+        phys += 1;
+      }
+    }
+    return list;
+  }, [visibleEntries, dataPageCount]);
+
+  // Position of a logical entry in pageOrder (data has no id → match by type).
+  function posOf(entry) {
+    if (entry.type === 'data') return (pageOrder || []).findIndex((e) => e.type === 'data');
+    return (pageOrder || []).findIndex((e) => e.id === entry.id);
   }
-  function handleDragOver(idx, e) {
+
+  function handleDragStart(entry) {
+    dragFrom.current = entry;
+  }
+  function handleDragOver(physIdx, e) {
     e.preventDefault();
-    setDragOverIdx(idx);
+    setDragOverIdx(physIdx);
   }
-  function handleDrop(idx) {
-    const from = dragFrom.current;
+  // Drag reorders LOGICAL pageOrder entries, even though the rail shows physical
+  // pages: dragging any data sub-page moves the whole data block. Dropping within
+  // the same logical entry (e.g. one data page onto another) is a no-op.
+  function handleDrop(entry) {
+    const fromEntry = dragFrom.current;
     dragFrom.current = null;
     setDragOverIdx(null);
-    if (from == null || from === idx) return;
-    // Build new pageOrder: find original positions of visibleEntries[from] and [idx]
-    const fromEntry = visibleEntries[from];
-    const toEntry = visibleEntries[idx];
-    const fromPos = pageOrder.findIndex((e) => e.id === fromEntry.id);
-    const toPos = pageOrder.findIndex((e) => e.id === toEntry.id);
-    if (fromPos < 0 || toPos < 0) return;
+    if (!fromEntry) return;
+    const fromPos = posOf(fromEntry);
+    const toPos = posOf(entry);
+    if (fromPos < 0 || toPos < 0 || fromPos === toPos) return;
     const next = [...pageOrder];
     const [moved] = next.splice(fromPos, 1);
     next.splice(toPos, 0, moved);
@@ -158,7 +186,9 @@ export default function PageRail({ currentPageIndex, onScrollToPage, onEditPage,
   // differs. embedded/default variants are left intact (de-risk).
   const thumbW = bottomRail ? 58 : sideRail ? 60 : THUMB_WIDTH;
 
-  function renderThumb(entry, idx) {
+  function renderThumb(item) {
+    const { entry, physIdx, dataSub, dataTotal } = item;
+    const idx = physIdx;
     const type = pageTypeOf(entry, specialPages);
     const label = labelForEntry(entry, specialPages, t);
     const isFree = type === 'free';
@@ -166,17 +196,18 @@ export default function PageRail({ currentPageIndex, onScrollToPage, onEditPage,
     const isActive = currentPageIndex === idx;
     const isDragTarget = dragOverIdx === idx;
     const pageObj = !isData ? specialPages[entry.id] : null;
+    const key = isData ? `data-${dataSub}` : entry.id;
 
     const scale = pageWidthPx ? thumbW / pageWidthPx : 0.1;
     const thumbHeight = pageHeightPx ? Math.round(pageHeightPx * scale) : Math.round(thumbW * 1.414);
 
     return (
       <div
-        key={entry.id}
+        key={key}
         draggable
-        onDragStart={() => handleDragStart(idx)}
+        onDragStart={() => handleDragStart(entry)}
         onDragOver={(e) => handleDragOver(idx, e)}
-        onDrop={() => handleDrop(idx)}
+        onDrop={() => handleDrop(entry)}
         onDragEnd={() => { dragFrom.current = null; setDragOverIdx(null); }}
         onClick={() => onScrollToPage?.(idx)}
         onDoubleClick={() => {
@@ -191,7 +222,7 @@ export default function PageRail({ currentPageIndex, onScrollToPage, onEditPage,
               ? 'border-indigo-400 bg-indigo-50/30'
               : 'border-gray-200 bg-white hover:border-gray-300'
         }`}
-        title={label}
+        title={dataTotal > 1 ? `${label} ${dataSub + 1}/${dataTotal}` : label}
       >
         {/* Thumbnail surface */}
         {isData ? (
@@ -200,9 +231,9 @@ export default function PageRail({ currentPageIndex, onScrollToPage, onEditPage,
             style={{ height: thumbHeight }}
           >
             <TypeIcon type={type} className="w-6 h-6" />
-            {rows.length > 0 && (
+            {dataTotal > 1 && (
               <span className="absolute top-1 right-1 text-[9px] bg-gray-900 text-white rounded-full px-1.5 py-0.5 font-medium">
-                {rows.length}
+                {dataSub + 1}/{dataTotal}
               </span>
             )}
           </div>
@@ -315,7 +346,7 @@ export default function PageRail({ currentPageIndex, onScrollToPage, onEditPage,
           {t('pages') || 'Pages'}
         </div>
         <div style={{ flex: 1, overflowY: 'auto', overflowX: 'hidden', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8, padding: '10px 0' }}>
-          {visibleEntries.map((entry, idx) => renderThumb(entry, idx))}
+          {physicalList.map((item) => renderThumb(item))}
           <button
             onClick={() => addFreePage()}
             title={t('addFreePage') || '+ Add free page'}
@@ -341,7 +372,7 @@ export default function PageRail({ currentPageIndex, onScrollToPage, onEditPage,
           {t('pages') || 'Pages'}
         </div>
         <div style={{ flex: 1, overflowX: 'auto', overflowY: 'hidden', display: 'flex', alignItems: 'center', gap: 8, padding: '8px 12px' }}>
-          {visibleEntries.map((entry, idx) => renderThumb(entry, idx))}
+          {physicalList.map((item) => renderThumb(item))}
           <button
             onClick={() => addFreePage()}
             title={t('addFreePage') || '+ Add free page'}
@@ -383,7 +414,7 @@ export default function PageRail({ currentPageIndex, onScrollToPage, onEditPage,
         </div>
       )}
       <div className={embedded ? "flex-1 overflow-y-auto p-2 grid grid-cols-2 gap-2" : "flex-1 overflow-y-auto p-2 space-y-2"}>
-        {visibleEntries.map((entry, idx) => renderThumb(entry, idx))}
+        {physicalList.map((item) => renderThumb(item))}
 
         {/* Add free page */}
         <button

@@ -275,8 +275,8 @@ export default function DocumentPreview({
   }, [allPages, tocCategories, headers]);
 
   useEffect(() => {
-    onPageInfo?.((prev) => ({ ...prev, total: allPages.length }));
-  }, [allPages.length, onPageInfo]);
+    onPageInfo?.((prev) => ({ ...prev, total: allPages.length, dataPageCount: pages.length }));
+  }, [allPages.length, pages.length, onPageInfo]);
 
   // Print readiness signal — only emitted in bare mode for CF Browser Rendering.
   // Phases: data-synced → pagination settled → images loaded → images compressed

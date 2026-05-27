@@ -947,6 +947,7 @@ export default function CatalogPage({ forceBare = false } = {}) {
             <PageRail
               sideRail
               currentPageIndex={pageInfo.current ? pageInfo.current - 1 : 0}
+              dataPageCount={pageInfo.dataPageCount || 0}
               pageWidthPx={pageWidthPx}
               pageHeightPx={pageHeightPx}
               tocCategories={tocCategories}
