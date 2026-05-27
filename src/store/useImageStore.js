@@ -293,6 +293,11 @@ const useImageStore = create((set, get) => ({
     if (get().hydrated) return;
     const key = wsKey(BASE_KEYS.images);
     const raw = await idbRead(key);
+    // Re-check after the async read: guest mode (enterGuestMode) may have
+    // seeded brand folders and set hydrated=true during the await. Without
+    // this, a late-resolving hydrate overwrites the demo seed with stale IDB
+    // data — e.g. switching demo brands showed the previous brand's images.
+    if (get().hydrated) return;
     if (raw?.folders) {
       const migrated = migrateStoreState(raw);
       set({

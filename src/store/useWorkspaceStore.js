@@ -60,7 +60,9 @@ const useWorkspaceStore = create((set, get) => ({
 
     if (seed.table) useTableStore.setState(seed.table);
     if (seed.profile) useProfileStore.setState(seed.profile);
-    if (seed.imageFolders) useImageStore.setState({ folders: seed.imageFolders });
+    // Seed brand imagery AND mark hydrated so the async IDB hydrate() can't
+    // overwrite the seed with a previous brand's data (see hydrate() re-check).
+    if (seed.imageFolders) useImageStore.setState({ folders: seed.imageFolders, hydrated: true });
 
     // Clean cover: drop any previous brand's special-page elements so the
     // front/season pages render from THIS brand's profile.

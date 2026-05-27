@@ -11,6 +11,24 @@ const headers = [
 ];
 
 const r = (cells) => ({ id: `ar-${cells[1]}`, cells });
+
+// Product image bound to a SKU (role 'main' → preferred by useImageLookup).
+const img = (n, name, sku, category) => ({
+  id: `ar-img-${n}`,
+  name,
+  src: `/demo-assets/argile/ar-${n}.jpg`,
+  createdAt: 1747300000000,
+  tags: { roles: ['main'], skus: [sku], categories: [category], tags: [], autoTagged: false },
+});
+
+// Lifestyle/library image — no SKU, so it only populates the Assets library.
+const lifeImg = (file, name) => ({
+  id: `ar-life-${file}`,
+  name,
+  src: `/demo-assets/argile/${file}.jpg`,
+  createdAt: 1747300000000,
+  tags: { roles: [], skus: [], categories: [], tags: ['lifestyle'], autoTagged: false },
+});
 const rows = [
   r(['Galet Vase', 'AR-301', 'Vases', 'Stoneware', 'H 24cm', '89', '']),
   r(['Sable Serving Bowl', 'AR-302', 'Bowls', 'Glazed stoneware', 'Ø 28cm', '69', '']),
@@ -42,6 +60,7 @@ export default {
   profile: {
     companyName: 'Studio Argile SARL',
     brandName: 'Studio Argile',
+    brandLogo: '/demo-assets/argile/logo.svg',
     tagline: 'Clay, by hand.',
     companyAddress: '14 Rue des Potiers',
     postalCode: '13100',
@@ -56,13 +75,40 @@ export default {
       { name: 'Ink', hex: '#2d2d2d' },
       { name: 'Glaze', hex: '#e8e2d6' },
     ],
+    brandImage: '/demo-assets/argile/life-1.jpg',
     seasonTitle: 'Made slowly, used daily.',
     seasonSubtitle: 'Collection 2026',
+    seasonImage: '/demo-assets/argile/cover.jpg',
     seasonDescription: 'Eight hand-thrown pieces in matte mineral glazes — stoneware, porcelain and unglazed terracotta.',
     seasonBgColor: '#d4cfc7',
   },
   imageFolders: [
-    { id: 'argile-products', name: 'Products', children: [], images: [] },
-    { id: 'argile-lifestyle', name: 'Lifestyle', children: [], images: [] },
+    {
+      id: 'argile-products',
+      name: 'Products',
+      children: [],
+      defaults: { roles: [], skus: [], categories: [], tags: [] },
+      images: [
+        img('301', 'Galet Vase', 'AR-301', 'Vases'),
+        img('302', 'Sable Serving Bowl', 'AR-302', 'Bowls'),
+        img('303', 'Lune Dinner Plate', 'AR-303', 'Plates'),
+        img('304', 'Brume Mug', 'AR-304', 'Mugs'),
+        img('305', 'Argile Carafe', 'AR-305', 'Drinkware'),
+        img('306', 'Pierre Side Plate', 'AR-306', 'Plates'),
+        img('307', 'Ondine Bowl Set', 'AR-307', 'Bowls'),
+        img('308', 'Falaise Planter', 'AR-308', 'Vases'),
+      ],
+    },
+    {
+      id: 'argile-lifestyle',
+      name: 'Lifestyle',
+      children: [],
+      defaults: { roles: [], skus: [], categories: [], tags: [] },
+      images: [
+        lifeImg('cover', 'Nested bowls'),
+        lifeImg('life-1', 'Table still life'),
+        lifeImg('life-2', 'Workshop shelf'),
+      ],
+    },
   ],
 };
