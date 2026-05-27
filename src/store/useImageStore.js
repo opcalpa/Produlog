@@ -155,6 +155,10 @@ function loadFromStorage() {
 }
 
 function persist(get) {
+  // Guest/demo mode is seed-driven and ephemeral: never write to IndexedDB
+  // (it would pollute a real user's cache and overwrite the next demo brand's
+  // seed via hydrate). In-memory state already updated by the caller's set().
+  if (get().guestMode) return;
   const { folders, customRoles } = get();
   const data = { schemaVersion: SCHEMA_VERSION, folders, customRoles };
   const key = wsKey(BASE_KEYS.images);
@@ -276,6 +280,9 @@ const useImageStore = create((set, get) => ({
   // empty Recent list. Persisting per-workspace is a small future add.
   recentAssetIds: [],
   hydrated: false,
+  // Set by useWorkspaceStore.enterGuestMode. While true, the store is purely
+  // seed-driven: hydrate() never applies IDB and persist() never writes it.
+  guestMode: false,
 
   // Bump an asset ID to the front of recentAssetIds; cap the list at 12 so
   // the Recent section stays scannable. Called by CatalogAssetsPanel when
@@ -290,14 +297,14 @@ const useImageStore = create((set, get) => ({
   // call). Async; call once at app boot. Safe to call repeatedly — the IDB
   // read is cheap and the migration is idempotent.
   async hydrate() {
-    if (get().hydrated) return;
+    if (get().hydrated || get().guestMode) return;
     const key = wsKey(BASE_KEYS.images);
     const raw = await idbRead(key);
     // Re-check after the async read: guest mode (enterGuestMode) may have
-    // seeded brand folders and set hydrated=true during the await. Without
-    // this, a late-resolving hydrate overwrites the demo seed with stale IDB
-    // data — e.g. switching demo brands showed the previous brand's images.
-    if (get().hydrated) return;
+    // seeded brand folders during the await. Without this, a late-resolving
+    // hydrate overwrites the demo seed with stale IDB data — e.g. switching
+    // demo brands showed the previous brand's images / letter-circles.
+    if (get().hydrated || get().guestMode) return;
     if (raw?.folders) {
       const migrated = migrateStoreState(raw);
       set({

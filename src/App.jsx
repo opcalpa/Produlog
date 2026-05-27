@@ -76,7 +76,13 @@ export default function App() {
         // live in localStorage but hit the ~5-10MB quota for users with many
         // uploads; IDB has much more headroom. Migration is automatic on first
         // read inside lib/idbStorage.
-        await useImageStore.getState().hydrate();
+        // SKIP on the demo route: guest mode is seed-driven (enterGuestMode),
+        // and hydrating stale IDB here would race with / overwrite the seed —
+        // which made switching demo brands show the previous brand's images.
+        const onDemo = window.location.pathname.startsWith('/demo');
+        if (!onDemo) {
+          await useImageStore.getState().hydrate();
+        }
 
         const preBootId = resolvePreBootActiveId();
 

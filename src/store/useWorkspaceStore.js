@@ -16,6 +16,7 @@ import useTableStore from './useTableStore';
 import useCatalogPageStore from './useCatalogPageStore';
 import useProfileStore from './useProfileStore';
 import useImageStore from './useImageStore';
+import useUiPrefsStore from './useUiPrefsStore';
 
 export const MAX_TEAMS = 2;
 
@@ -60,9 +61,21 @@ const useWorkspaceStore = create((set, get) => ({
 
     if (seed.table) useTableStore.setState(seed.table);
     if (seed.profile) useProfileStore.setState(seed.profile);
-    // Seed brand imagery AND mark hydrated so the async IDB hydrate() can't
-    // overwrite the seed with a previous brand's data (see hydrate() re-check).
-    if (seed.imageFolders) useImageStore.setState({ folders: seed.imageFolders, hydrated: true });
+    // Seed brand imagery and switch the image store to guest mode: the seed
+    // is authoritative, hydrate() won't apply IDB and persist() won't write it
+    // (hydrated:true also short-circuits an already-running hydrate). Without
+    // this, switching demo brands showed the previous brand's images.
+    if (seed.imageFolders) useImageStore.setState({ folders: seed.imageFolders, hydrated: true, guestMode: true });
+
+    // Point the catalog image lookup at THIS brand's product folder. The
+    // catalogProductImageType pref persists, so without resetting it a brand
+    // switch keeps the previous brand's folder → product images never resolve
+    // (letter-circle fallbacks). The seed's image-library column carries the id.
+    const prodFolderId = seed.table?.headers?.find((h) => h.type === 'image-library')?.imageType;
+    useUiPrefsStore.setState({
+      catalogProductImageType: prodFolderId ? [prodFolderId] : null,
+      catalogCategoryImageType: null,
+    });
 
     // Clean cover: drop any previous brand's special-page elements so the
     // front/season pages render from THIS brand's profile.
@@ -92,7 +105,9 @@ const useWorkspaceStore = create((set, get) => ({
     if (brandLogo && !seed.catalog?.specialPages) {
       useCatalogPageStore.getState().addElement('page_front', {
         type: 'image', _source: 'brandLogo', src: brandLogo,
-        x: 277, y: 110, width: 240, height: 90,
+        // Centred on the A4 front page (~794×1123): x=(794-240)/2,
+        // y=(1123-90)/2 — horizontally and vertically centred.
+        x: 277, y: 516, width: 240, height: 90,
       });
     }
 
