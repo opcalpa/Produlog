@@ -1,0 +1,724 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Produlog — Interactive Design mode</title>
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Inter+Tight:wght@300;400;500;600;700;800&family=Fraunces:ital,wght@0,400;0,500;1,400&display=swap" />
+<link rel="stylesheet" href="../produlog-system.css" />
+<style>
+  body { overflow: hidden; }
+  .editable { transition: outline 0.1s, outline-offset 0.1s; outline: 2px solid transparent; outline-offset: 4px; cursor: pointer; position: relative; }
+  .editable:hover { outline-color: rgba(212,237,31,0.4); }
+  .editable.selected { outline-color: var(--accent); outline-offset: 4px; }
+  .editable.has-override::before { content: '●'; position: absolute; top: -10px; right: -10px; width: 14px; height: 14px; background: var(--warn); color: var(--bg); border-radius: 50%; font-size: 10px; display: flex; align-items: center; justify-content: center; z-index: 5; }
+  .editable .role-tag { position: absolute; top: -22px; left: 0; font-family: var(--mono); font-size: 9px; text-transform: uppercase; letter-spacing: 0.08em; padding: 2px 6px; background: var(--accent); color: var(--bg); pointer-events: none; opacity: 0; transition: opacity 0.12s; white-space: nowrap; }
+  .editable:hover .role-tag, .editable.selected .role-tag { opacity: 1; }
+
+  .marquee-demo { position: absolute; left: 60px; top: 350px; width: 280px; height: 180px; border: 1px solid var(--accent); background: rgba(212,237,31,0.06); pointer-events: none; z-index: 50; }
+  .marquee-label { position: absolute; right: -6px; bottom: -22px; font-family: var(--mono); font-size: 9px; padding: 2px 6px; background: var(--accent); color: var(--bg); text-transform: uppercase; letter-spacing: 0.08em; }
+
+  .drag-handle { position: absolute; left: -8px; right: -8px; top: -8px; bottom: -8px; cursor: move; }
+
+  .pulse-hint { position: absolute; width: 24px; height: 24px; border-radius: 50%; background: var(--accent); border: 2px solid var(--bg); pointer-events: none; }
+  @keyframes pulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(212,237,31,0.5); } 50% { box-shadow: 0 0 0 14px rgba(212,237,31,0); } }
+  .pulse-hint { animation: pulse 2s infinite; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+<script type="text/babel">
+const { useState, useRef, useEffect, useMemo } = React;
+
+/* =========================================================================
+   Interactive Design mode — fully wired.
+   Click any element → inspector adapts.
+   Cmd+click → multi-select.
+   Override toggle: "All product names" (global) vs "Just this Astrid"
+   ========================================================================= */
+
+const PRODUCTS = [
+  { id: 'p1', sku: 'ML-101', name: 'Lina Bedlinen Set',  fabric: 'Stonewashed linen 165g', color: 'Sand',   price: '€189', letter: 'L', hue: '#e8dcc8' },
+  { id: 'p2', sku: 'ML-102', name: 'Astrid Tablecloth',  fabric: 'Heavy linen 245g',       color: 'Oat',    price: '€129', letter: 'A', hue: '#d8c8ae' },
+  { id: 'p3', sku: 'ML-103', name: 'Hanna Apron',        fabric: 'Linen blend 210g',       color: 'Clay',   price: '€59',  letter: 'H', hue: '#b8a888' },
+  { id: 'p4', sku: 'ML-104', name: 'Saga Tea Towel',     fabric: 'Waffle linen 180g',      color: 'Pebble', price: '€24',  letter: 'S', hue: '#9c8868' },
+  { id: 'p5', sku: 'ML-105', name: 'Ebba Throw',         fabric: 'Brushed linen 290g',     color: 'Ember',  price: '€149', letter: 'E', hue: '#7c6850' },
+  { id: 'p6', sku: 'ML-106', name: 'Kerstin Curtain',    fabric: 'Open weave 120g',        color: 'Bone',   price: '€229', letter: 'K', hue: '#d8c8ae' },
+];
+
+/* Initial document styles — global defaults */
+const INITIAL_STYLES = {
+  productName: {  fontFamily: 'Fraunces', fontSize: 13, fontWeight: 500, color: '#1a1a1a', italic: false },
+  productPrice: { fontFamily: 'JetBrains Mono', fontSize: 11, fontWeight: 400, color: '#c47a4a', italic: false },
+  productMeta: {  fontFamily: 'Inter Tight', fontSize: 10, fontWeight: 300, color: '#736356', italic: false },
+  sectionTitle: { fontFamily: 'Fraunces', fontSize: 30, fontWeight: 400, color: '#1a1a1a', italic: true },
+  productImage: { ratio: '1:1', focusX: 50, focusY: 50, opacity: 100 },
+};
+
+function App() {
+  // Document styles — global for each role
+  const [styles, setStyles] = useState(INITIAL_STYLES);
+  // Per-element overrides keyed by elementId: { [eid]: {role: 'productName', overrides: {...}} }
+  const [overrides, setOverrides] = useState({});
+  // Selection: array of element refs { id, role, productId? }
+  const [selection, setSelection] = useState([]);
+  // Inspector mode: 'global' (edit role) | 'override' (edit just this element)
+  const [scope, setScope] = useState('global');
+  // Edit mode on
+  const [editMode, setEditMode] = useState(true);
+  // Marquee demo overlay
+  const [showMarquee, setShowMarquee] = useState(false);
+
+  // Single selection helpers
+  const single = selection.length === 1 ? selection[0] : null;
+  const multi  = selection.length > 1;
+
+  // The role being inspected — for single = its role; for multi = the intersection
+  const inspectedRole = useMemo(() => {
+    if (selection.length === 0) return null;
+    const roles = new Set(selection.map((s) => s.role));
+    return roles.size === 1 ? [...roles][0] : 'mixed';
+  }, [selection]);
+
+  // Build effective style for the single selected element (global + override)
+  const effectiveStyle = single ? {
+    ...styles[single.role],
+    ...(overrides[single.id]?.overrides || {}),
+  } : null;
+
+  function selectElement(el, e) {
+    if (!editMode) return;
+    e?.stopPropagation();
+    if (e?.metaKey || e?.ctrlKey) {
+      setSelection((s) => s.find((x) => x.id === el.id) ? s.filter((x) => x.id !== el.id) : [...s, el]);
+    } else {
+      setSelection([el]);
+      // Default scope: if element has override → 'override'; else 'global'
+      setScope(overrides[el.id] ? 'override' : 'global');
+    }
+  }
+
+  function deselect(e) {
+    if (e?.target === e?.currentTarget) {
+      setSelection([]);
+    }
+  }
+
+  function updateGlobalStyle(field, value) {
+    if (!inspectedRole || inspectedRole === 'mixed') return;
+    setStyles((s) => ({ ...s, [inspectedRole]: { ...s[inspectedRole], [field]: value } }));
+  }
+
+  function updateOverride(field, value) {
+    if (!single) return;
+    setOverrides((ov) => ({
+      ...ov,
+      [single.id]: {
+        role: single.role,
+        overrides: { ...(ov[single.id]?.overrides || {}), [field]: value },
+      },
+    }));
+  }
+
+  function clearOverride() {
+    if (!single) return;
+    setOverrides((ov) => {
+      const next = { ...ov };
+      delete next[single.id];
+      return next;
+    });
+    setScope('global');
+  }
+
+  // Keyboard shortcuts
+  useEffect(() => {
+    function onKey(e) {
+      if (e.key === 'Escape') {
+        setSelection([]);
+        setShowMarquee(false);
+      }
+      if (e.key === 'm' && e.target.tagName !== 'INPUT') {
+        setShowMarquee((v) => !v);
+      }
+    }
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+
+  return (
+    <div style={{ height: '100vh', display: 'flex', flexDirection: 'column' }}>
+      <AppBar editMode={editMode} setEditMode={setEditMode} selectionCount={selection.length} />
+      <ChromeTips showMarquee={showMarquee} setShowMarquee={setShowMarquee} />
+      <div style={{ flex: 1, display: 'flex', minHeight: 0 }}>
+        {/* LEFT — Pages sidebar (simplified) */}
+        <Sidebar />
+
+        {/* CENTER — Canvas */}
+        <div style={{ flex: 1, minWidth: 0, overflow: 'auto', background: 'var(--bg-3)', position: 'relative' }} className="pl-gridbg"
+          onClick={deselect}>
+          <CanvasArea
+            styles={styles}
+            overrides={overrides}
+            selection={selection}
+            editMode={editMode}
+            onSelect={selectElement}
+            onCanvasClick={deselect}
+            showMarquee={showMarquee}
+          />
+        </div>
+
+        {/* RIGHT — Inspector */}
+        <Inspector
+          selection={selection}
+          single={single}
+          multi={multi}
+          inspectedRole={inspectedRole}
+          effectiveStyle={effectiveStyle}
+          globalStyle={inspectedRole && inspectedRole !== 'mixed' ? styles[inspectedRole] : null}
+          hasOverride={single && !!overrides[single.id]}
+          scope={scope}
+          setScope={setScope}
+          onUpdateGlobal={updateGlobalStyle}
+          onUpdateOverride={updateOverride}
+          onClearOverride={clearOverride}
+        />
+      </div>
+    </div>
+  );
+}
+
+/* ============================ APP BAR ============================ */
+function AppBar({ editMode, setEditMode, selectionCount }) {
+  return (
+    <div style={{ height: 48, background: editMode ? 'rgba(212,237,31,0.04)' : 'var(--bg-2)', borderBottom: '1px solid ' + (editMode ? 'var(--accent)' : 'var(--rule)'), display: 'flex', alignItems: 'stretch', flexShrink: 0, transition: 'all 0.2s' }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '0 14px', borderRight: '1px solid var(--rule)' }}>
+        <span style={{ width: 24, height: 24, background: 'var(--accent)', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', color: 'var(--bg)', fontFamily: 'var(--mono)', fontSize: 12, fontWeight: 700 }}>P</span>
+        <div className="pl-mono pl-fg-3" style={{ fontSize: 11 }}>Catalogs /</div>
+        <span style={{ fontSize: 13, fontWeight: 500 }}>AW26 · Issue 04</span>
+        <span className="pl-chip">A4 · page 06 / 14</span>
+      </div>
+      <div style={{ flex: 1, display: 'flex', alignItems: 'center', padding: '0 16px' }}>
+        <span className="pl-chip acid">{editMode ? 'EDITING' : 'PREVIEW'}</span>
+        {selectionCount > 0 && (
+          <span className="pl-chip acid" style={{ marginLeft: 8 }}>
+            ● {selectionCount === 1 ? '1 element selected' : `${selectionCount} elements selected`}
+          </span>
+        )}
+        <span style={{ flex: 1 }} />
+        <span className="pl-mono pl-fg-3" style={{ fontSize: 11 }}>Auto-saved · 2s ago</span>
+      </div>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '0 14px' }}>
+        <button onClick={() => setEditMode(!editMode)}
+          className={editMode ? 'pl-btn pl-btn-acid pl-btn-caps' : 'pl-btn pl-btn-line pl-btn-caps'}
+          style={{ fontSize: 10 }}>
+          {editMode ? '✓ Done editing' : '✎ Edit this page'}
+        </button>
+        <button className="pl-btn pl-btn-line pl-btn-caps" style={{ fontSize: 10 }}>⌘K Share</button>
+        <button className="pl-btn pl-btn-acid pl-btn-caps" style={{ fontSize: 10 }}>↓ Export</button>
+      </div>
+    </div>
+  );
+}
+
+/* ============================ CHROME TIPS ============================ */
+function ChromeTips({ showMarquee, setShowMarquee }) {
+  return (
+    <div style={{ height: 36, background: 'var(--bg-2)', borderBottom: '1px solid var(--rule)', display: 'flex', alignItems: 'center', padding: '0 14px', gap: 10, flexShrink: 0 }}>
+      <span className="pl-mono pl-caps pl-fg-3" style={{ fontSize: 10 }}>↳ Try:</span>
+      <span className="pl-mono pl-fg-2" style={{ fontSize: 11 }}>Click any element</span>
+      <span className="pl-mono pl-fg-4">·</span>
+      <span className="pl-mono pl-fg-2" style={{ fontSize: 11 }}>⌘+Click to multi-select</span>
+      <span className="pl-mono pl-fg-4">·</span>
+      <button onClick={() => setShowMarquee(!showMarquee)} className="pl-mono pl-fg-2" style={{ fontSize: 11, textDecoration: 'underline', textDecorationColor: 'var(--accent)', textUnderlineOffset: 3 }}>Press M for marquee preview</button>
+      <span className="pl-mono pl-fg-4">·</span>
+      <span className="pl-mono pl-fg-2" style={{ fontSize: 11 }}>Double-click text to edit inline</span>
+      <span style={{ flex: 1 }} />
+      <span className="pl-mono pl-fg-4" style={{ fontSize: 10 }}>ESC to deselect</span>
+    </div>
+  );
+}
+
+/* ============================ SIDEBAR ============================ */
+function Sidebar() {
+  return (
+    <aside style={{ width: 240, flexShrink: 0, background: 'var(--bg-2)', borderRight: '1px solid var(--rule)', padding: '14px 0', overflow: 'auto' }}>
+      <div className="pl-section-header" style={{ fontSize: 9, padding: '0 18px 12px' }}>§ Pages · 14</div>
+      {[
+        { n: '01', label: 'Cover',            color: '#c47a4a' },
+        { n: '02', label: 'Inside front',     color: '#f3eee4' },
+        { n: '03', label: 'Contents',         color: '#f3eee4' },
+        { n: '04', label: 'Bedroom · divider', color: '#c47a4a' },
+        { n: '05', label: 'Bedroom · cards', color: '#f3eee4', active: true },
+        { n: '06', label: 'Bedroom · II',     color: '#f3eee4' },
+        { n: '07', label: 'Dining · divider', color: '#c47a4a' },
+        { n: '08', label: 'Dining · editorial', color: '#f3eee4' },
+      ].map((p) => (
+        <button key={p.n} style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 10, padding: '8px 18px',
+          background: p.active ? 'rgba(212,237,31,0.06)' : 'transparent',
+          borderLeft: '2px solid ' + (p.active ? 'var(--accent)' : 'transparent'),
+          textAlign: 'left' }}>
+          <span className="pl-mono pl-fg-4" style={{ fontSize: 10, width: 16 }}>{p.n}</span>
+          <span style={{ width: 22, height: 30, background: p.color, border: '1px solid var(--rule-2)' }} />
+          <span style={{ flex: 1, fontSize: 11, color: p.active ? 'var(--accent)' : 'var(--fg-2)' }}>{p.label}</span>
+        </button>
+      ))}
+    </aside>
+  );
+}
+
+/* ============================ CANVAS ============================ */
+function CanvasArea({ styles, overrides, selection, editMode, onSelect, onCanvasClick, showMarquee }) {
+  const W = 580, H = 820;
+  const isSelected = (id) => selection.find((s) => s.id === id);
+
+  return (
+    <div style={{ padding: 60, display: 'flex', justifyContent: 'center', minHeight: '100%' }}>
+      <div style={{ position: 'relative', width: W, height: H }}>
+        <div className="pl-paper" style={{
+          width: W, height: H, background: '#f3eee4', color: '#1a1a1a',
+          boxShadow: editMode ? '0 0 0 2px var(--accent), 0 30px 50px -10px rgba(0,0,0,0.5)' : '0 30px 50px -10px rgba(0,0,0,0.5)',
+          position: 'relative', overflow: 'hidden',
+          padding: '64px 36px 56px',
+          transition: 'box-shadow 0.2s',
+        }} onClick={onCanvasClick}>
+          {/* Running head */}
+          <div className="pl-mono pl-caps" style={{ position: 'absolute', top: 22, left: 30, right: 30, display: 'flex', justifyContent: 'space-between', fontSize: 8, color: '#736356', opacity: 0.7, letterSpacing: '0.15em' }}>
+            <span>MAJA LINEN STUDIO</span><span>AW26 / ISSUE 04</span>
+          </div>
+
+          {/* Section title */}
+          <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', marginBottom: 22 }}>
+            <Editable
+              el={{ id: 'section-title', role: 'sectionTitle' }}
+              isSelected={isSelected('section-title')}
+              hasOverride={!!overrides['section-title']}
+              onClick={onSelect} editMode={editMode}
+              roleLabel="Section title">
+              <div style={applyStyle(styles.sectionTitle, overrides['section-title']?.overrides)}>Bedroom</div>
+            </Editable>
+            <div className="pl-mono pl-caps" style={{ fontSize: 9, color: '#736356' }}>4 PIECES</div>
+          </div>
+
+          {/* Grid */}
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 14 }}>
+            {PRODUCTS.slice(0, 6).map((p) => (
+              <ProductCard key={p.id} p={p} styles={styles} overrides={overrides} isSelected={isSelected} onSelect={onSelect} editMode={editMode} />
+            ))}
+          </div>
+
+          {/* Page number */}
+          <div className="pl-mono" style={{ position: 'absolute', bottom: 20, left: 0, right: 0, textAlign: 'center', fontSize: 9, color: '#736356', opacity: 0.7, letterSpacing: '0.18em' }}>— 06 —</div>
+
+          {/* Marquee demo */}
+          {showMarquee && (
+            <div className="marquee-demo">
+              <span className="marquee-label">Marquee · 3 elements</span>
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function ProductCard({ p, styles, overrides, isSelected, onSelect, editMode }) {
+  return (
+    <Editable
+      el={{ id: `card-${p.id}`, role: 'productCard', productId: p.id }}
+      isSelected={isSelected(`card-${p.id}`)}
+      hasOverride={false}
+      onClick={onSelect} editMode={editMode}
+      roleLabel="Product card">
+      <div>
+        <Editable
+          el={{ id: `img-${p.id}`, role: 'productImage', productId: p.id }}
+          isSelected={isSelected(`img-${p.id}`)}
+          hasOverride={!!overrides[`img-${p.id}`]}
+          onClick={onSelect} editMode={editMode}
+          roleLabel="Product image · ML">
+          <div style={{ aspectRatio: '1 / 1', background: p.hue, display: 'flex', alignItems: 'center', justifyContent: 'center', backgroundImage: 'repeating-linear-gradient(135deg, transparent 0, transparent 14px, rgba(0,0,0,0.06) 14px, rgba(0,0,0,0.06) 15px)' }}>
+            <span style={{ fontFamily: 'Fraunces, serif', fontSize: 32, fontStyle: 'italic', color: '#c47a4a', opacity: 0.85 }}>{p.letter}</span>
+          </div>
+        </Editable>
+        <div style={{ marginTop: 8 }}>
+          <Editable
+            el={{ id: `name-${p.id}`, role: 'productName', productId: p.id }}
+            isSelected={isSelected(`name-${p.id}`)}
+            hasOverride={!!overrides[`name-${p.id}`]}
+            onClick={onSelect} editMode={editMode}
+            roleLabel="Product name">
+            <div style={applyStyle(styles.productName, overrides[`name-${p.id}`]?.overrides)}>{p.name}</div>
+          </Editable>
+          <Editable
+            el={{ id: `meta-${p.id}`, role: 'productMeta', productId: p.id }}
+            isSelected={isSelected(`meta-${p.id}`)}
+            hasOverride={!!overrides[`meta-${p.id}`]}
+            onClick={onSelect} editMode={editMode}
+            roleLabel="Meta">
+            <div style={applyStyle(styles.productMeta, overrides[`meta-${p.id}`]?.overrides)}>{p.fabric} · {p.color}</div>
+          </Editable>
+          <Editable
+            el={{ id: `price-${p.id}`, role: 'productPrice', productId: p.id }}
+            isSelected={isSelected(`price-${p.id}`)}
+            hasOverride={!!overrides[`price-${p.id}`]}
+            onClick={onSelect} editMode={editMode}
+            roleLabel="Price">
+            <div style={applyStyle(styles.productPrice, overrides[`price-${p.id}`]?.overrides)}>{p.price}</div>
+          </Editable>
+        </div>
+      </div>
+    </Editable>
+  );
+}
+
+function applyStyle(base, ov) {
+  const s = { ...base, ...(ov || {}) };
+  return {
+    fontFamily: s.fontFamily === 'Fraunces' ? "'Fraunces', serif" :
+                s.fontFamily === 'JetBrains Mono' ? "'JetBrains Mono', monospace" :
+                "'Inter Tight', sans-serif",
+    fontSize: s.fontSize + 'px',
+    fontWeight: s.fontWeight,
+    color: s.color,
+    fontStyle: s.italic ? 'italic' : 'normal',
+    lineHeight: 1.3,
+  };
+}
+
+function Editable({ el, isSelected, hasOverride, onClick, editMode, roleLabel, children }) {
+  if (!editMode) return children;
+  return (
+    <div
+      className={'editable ' + (isSelected ? 'selected ' : '') + (hasOverride ? 'has-override' : '')}
+      onClick={(e) => onClick(el, e)}
+      data-style-target={el.role}
+      data-element-id={el.id}
+    >
+      <span className="role-tag">{roleLabel}</span>
+      {children}
+    </div>
+  );
+}
+
+/* ============================ INSPECTOR ============================ */
+function Inspector({ selection, single, multi, inspectedRole, effectiveStyle, globalStyle, hasOverride, scope, setScope, onUpdateGlobal, onUpdateOverride, onClearOverride }) {
+  return (
+    <aside style={{ width: 320, flexShrink: 0, background: 'var(--bg-2)', borderLeft: '1px solid var(--rule)', display: 'flex', flexDirection: 'column' }}>
+      {selection.length === 0 && <EmptyInspector />}
+      {selection.length > 0 && (
+        <>
+          <InspectorHeader single={single} multi={multi} inspectedRole={inspectedRole} count={selection.length} scope={scope} setScope={setScope} hasOverride={hasOverride} />
+          <InspectorBody single={single} multi={multi} inspectedRole={inspectedRole} effectiveStyle={effectiveStyle} globalStyle={globalStyle} hasOverride={hasOverride} scope={scope} onUpdateGlobal={onUpdateGlobal} onUpdateOverride={onUpdateOverride} onClearOverride={onClearOverride} />
+        </>
+      )}
+    </aside>
+  );
+}
+
+function EmptyInspector() {
+  return (
+    <div>
+      <div style={{ padding: '14px 16px', borderBottom: '1px solid var(--rule)' }}>
+        <div className="pl-mono pl-caps pl-fg-3" style={{ fontSize: 9 }}>Inspector</div>
+        <div className="pl-display pl-fg-3" style={{ fontSize: 16, marginTop: 2, fontWeight: 500 }}>Nothing selected</div>
+      </div>
+      <div style={{ padding: 20, color: 'var(--fg-2)', fontSize: 13, lineHeight: 1.6 }}>
+        <div style={{ padding: 14, background: 'var(--bg-3)', border: '1px solid var(--rule)', borderLeft: '2px solid var(--accent)', marginBottom: 14 }}>
+          <div className="pl-mono pl-caps pl-acid" style={{ fontSize: 9, marginBottom: 6 }}>↳ How it works</div>
+          <div style={{ fontSize: 12, lineHeight: 1.55, color: 'var(--fg-2)' }}>
+            Click any element on the page. The inspector adapts to its type — text, image, card, section. Choose to edit the <strong>global style</strong> (changes everywhere) or just <strong>this one</strong> (override).
+          </div>
+        </div>
+        <div className="pl-mono pl-caps pl-fg-3" style={{ fontSize: 9, marginBottom: 8 }}>Page info</div>
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr auto', rowGap: 4, fontSize: 11 }} className="pl-mono">
+          <span className="pl-fg-3">Page</span><span>06 / 14 · Bedroom · cards</span>
+          <span className="pl-fg-3">Layout</span><span>Cards 3×2</span>
+          <span className="pl-fg-3">Products</span><span>6</span>
+          <span className="pl-fg-3">Overrides</span><span className="pl-acid">0 active</span>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function InspectorHeader({ single, multi, inspectedRole, count, scope, setScope, hasOverride }) {
+  const roleLabel = {
+    productName: 'Product name', productPrice: 'Price', productMeta: 'Meta',
+    sectionTitle: 'Section title', productImage: 'Product image', productCard: 'Product card',
+    mixed: `${count} mixed elements`,
+  };
+
+  return (
+    <div style={{ padding: '14px 16px', borderBottom: '1px solid var(--rule)', background: 'var(--bg-3)' }}>
+      <div className="pl-mono pl-caps pl-fg-3" style={{ fontSize: 9, marginBottom: 4 }}>
+        {multi ? 'Multi-selection' : 'Selection'} · {roleLabel[inspectedRole] || inspectedRole}
+      </div>
+      {single && (
+        <div className="pl-display" style={{ fontSize: 17, fontWeight: 600, color: 'var(--accent)' }}>
+          {single.id}
+          {hasOverride && <span className="pl-mono pl-caps" style={{ marginLeft: 8, fontSize: 9, color: 'var(--warn)' }}>● has override</span>}
+        </div>
+      )}
+      {multi && (
+        <div className="pl-display" style={{ fontSize: 17, fontWeight: 600, color: 'var(--accent)' }}>{count} elements</div>
+      )}
+
+      {/* Scope toggle — KEY interaction */}
+      {single && inspectedRole !== 'productCard' && inspectedRole !== 'mixed' && (
+        <div style={{ marginTop: 12, padding: 8, background: 'var(--bg)', border: '1px solid var(--rule-2)' }}>
+          <div className="pl-mono pl-caps pl-fg-3" style={{ fontSize: 9, marginBottom: 6 }}>Apply changes to</div>
+          <div style={{ display: 'flex', gap: 4 }}>
+            <button onClick={() => setScope('global')}
+              className="pl-mono pl-caps"
+              style={{ flex: 1, padding: '6px 8px', fontSize: 9,
+                background: scope === 'global' ? 'var(--accent)' : 'transparent',
+                color: scope === 'global' ? 'var(--bg)' : 'var(--fg-3)',
+                border: '1px solid ' + (scope === 'global' ? 'var(--accent)' : 'var(--rule-2)'),
+                fontWeight: scope === 'global' ? 600 : 400 }}>
+              All {roleLabel[inspectedRole]}s · 6
+            </button>
+            <button onClick={() => setScope('override')}
+              className="pl-mono pl-caps"
+              style={{ flex: 1, padding: '6px 8px', fontSize: 9,
+                background: scope === 'override' ? 'var(--warn)' : 'transparent',
+                color: scope === 'override' ? 'var(--bg)' : 'var(--fg-3)',
+                border: '1px solid ' + (scope === 'override' ? 'var(--warn)' : 'var(--rule-2)'),
+                fontWeight: scope === 'override' ? 600 : 400 }}>
+              Just this · 1
+            </button>
+          </div>
+          <div className="pl-mono pl-fg-4" style={{ fontSize: 9, marginTop: 6, lineHeight: 1.5 }}>
+            {scope === 'global'
+              ? 'Changes here affect every ' + roleLabel[inspectedRole].toLowerCase() + ' on every page.'
+              : <>Changes here override the global style for <span className="pl-acid">just this element</span>.</>}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function InspectorBody({ single, multi, inspectedRole, effectiveStyle, globalStyle, hasOverride, scope, onUpdateGlobal, onUpdateOverride, onClearOverride }) {
+  if (multi) return <MultiInspector />;
+  if (!single) return null;
+
+  const isText = ['productName', 'productPrice', 'productMeta', 'sectionTitle'].includes(inspectedRole);
+  const isImage = inspectedRole === 'productImage';
+  const isCard = inspectedRole === 'productCard';
+
+  if (isText) return <TextInspector single={single} inspectedRole={inspectedRole} effectiveStyle={effectiveStyle} globalStyle={globalStyle} hasOverride={hasOverride} scope={scope} onUpdateGlobal={onUpdateGlobal} onUpdateOverride={onUpdateOverride} onClearOverride={onClearOverride} />;
+  if (isImage) return <ImageInspector single={single} hasOverride={hasOverride} scope={scope} />;
+  if (isCard) return <CardInspector single={single} />;
+  return null;
+}
+
+function TextInspector({ single, inspectedRole, effectiveStyle, globalStyle, hasOverride, scope, onUpdateGlobal, onUpdateOverride, onClearOverride }) {
+  const onUpdate = scope === 'global' ? onUpdateGlobal : onUpdateOverride;
+  const showAcid = scope === 'override';
+
+  return (
+    <div style={{ flex: 1, overflow: 'auto' }}>
+      <Group title="Content">
+        <textarea defaultValue={single.id.startsWith('name-') ? PRODUCTS.find((p) => single.id === 'name-' + p.id)?.name : ''}
+          className="pl-input" style={{ background: 'var(--bg-3)', padding: '8px 10px', minHeight: 60, fontFamily: 'Fraunces, serif', fontSize: 14, resize: 'vertical' }} />
+        <div className="pl-mono pl-fg-3" style={{ fontSize: 9, marginTop: 6, display: 'flex', alignItems: 'center', gap: 6 }}>
+          <span style={{ width: 6, height: 6, background: 'var(--accent)' }} />
+          <span>Auto-linked to <span className="pl-acid">products.product_name</span></span>
+        </div>
+      </Group>
+
+      <Group title="Typography">
+        <Row label="Family">
+          <select value={effectiveStyle.fontFamily} onChange={(e) => onUpdate('fontFamily', e.target.value)}
+            className={'pl-input ' + (showAcid && effectiveStyle.fontFamily !== globalStyle?.fontFamily ? 'acid' : '')}
+            style={{ padding: '6px 10px', fontSize: 11 }}>
+            <option>Fraunces</option><option>Inter Tight</option><option>JetBrains Mono</option>
+          </select>
+        </Row>
+        <Row label="Size">
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            <input type="range" min={8} max={48} value={effectiveStyle.fontSize}
+              onChange={(e) => onUpdate('fontSize', Number(e.target.value))}
+              style={{ flex: 1, accentColor: showAcid ? 'var(--warn)' : 'var(--accent)' }} />
+            <input type="number" value={effectiveStyle.fontSize} onChange={(e) => onUpdate('fontSize', Number(e.target.value))}
+              className={'pl-input ' + (showAcid && effectiveStyle.fontSize !== globalStyle?.fontSize ? 'acid' : '')}
+              style={{ width: 50, padding: '4px 6px', fontSize: 11 }} />
+          </div>
+        </Row>
+        <Row label="Weight">
+          <select value={effectiveStyle.fontWeight} onChange={(e) => onUpdate('fontWeight', Number(e.target.value))}
+            className={'pl-input ' + (showAcid && effectiveStyle.fontWeight !== globalStyle?.fontWeight ? 'acid' : '')}
+            style={{ padding: '6px 10px', fontSize: 11 }}>
+            <option value={300}>Light</option><option value={400}>Regular</option><option value={500}>Medium</option><option value={600}>SemiBold</option><option value={700}>Bold</option>
+          </select>
+        </Row>
+        <Row label="Color">
+          <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+            <input type="color" value={effectiveStyle.color} onChange={(e) => onUpdate('color', e.target.value)}
+              style={{ width: 30, height: 30, padding: 0, border: '1px solid var(--rule-2)', cursor: 'pointer' }} />
+            <input value={effectiveStyle.color} onChange={(e) => onUpdate('color', e.target.value)}
+              className={'pl-input ' + (showAcid && effectiveStyle.color !== globalStyle?.color ? 'acid' : '')}
+              style={{ padding: '6px 10px', fontSize: 11 }} />
+          </div>
+        </Row>
+        <Row label="Italic">
+          <button onClick={() => onUpdate('italic', !effectiveStyle.italic)}
+            className="pl-mono"
+            style={{ width: 36, height: 28, fontFamily: 'Fraunces, serif', fontStyle: 'italic', fontSize: 16,
+              background: effectiveStyle.italic ? 'var(--accent)' : 'transparent',
+              color: effectiveStyle.italic ? 'var(--bg)' : 'var(--fg-2)',
+              border: '1px solid ' + (effectiveStyle.italic ? 'var(--accent)' : 'var(--rule-2)') }}>
+            I
+          </button>
+        </Row>
+      </Group>
+
+      {hasOverride && (
+        <div style={{ padding: '14px 16px', borderBottom: '1px solid var(--rule)', background: 'rgba(255,138,92,0.04)' }}>
+          <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--warn)', marginBottom: 8 }}>● This element has an override</div>
+          <button onClick={onClearOverride} className="pl-btn pl-mono pl-caps" style={{ fontSize: 10, width: '100%', justifyContent: 'center', padding: 8, color: 'var(--warn)', border: '1px solid var(--warn)' }}>
+            Clear override · revert to global
+          </button>
+        </div>
+      )}
+
+      <Group title="Position">
+        <div className="pl-mono pl-fg-3" style={{ fontSize: 10, lineHeight: 1.55 }}>Position is auto-managed by the layout. Drag to override.</div>
+      </Group>
+    </div>
+  );
+}
+
+function ImageInspector({ single, hasOverride }) {
+  const productId = single.productId;
+  const product = PRODUCTS.find((p) => p.id === productId);
+
+  return (
+    <div style={{ flex: 1, overflow: 'auto' }}>
+      <Group title="Source">
+        <div style={{ padding: 10, background: 'var(--bg-3)', border: '1px solid var(--rule)', display: 'flex', alignItems: 'center', gap: 10 }}>
+          <div style={{ width: 48, height: 48, background: product?.hue || '#d8c8ae', display: 'flex', alignItems: 'center', justifyContent: 'center', backgroundImage: 'repeating-linear-gradient(135deg, transparent 0, transparent 10px, rgba(0,0,0,0.06) 10px, rgba(0,0,0,0.06) 11px)' }}>
+            <span style={{ fontFamily: 'Fraunces, serif', fontStyle: 'italic', color: '#c47a4a', fontSize: 22 }}>{product?.letter}</span>
+          </div>
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <div className="pl-mono pl-acid" style={{ fontSize: 11, fontWeight: 600 }}>{product?.sku}</div>
+            <div style={{ fontSize: 11, color: 'var(--fg-2)', marginTop: 2 }}>{product?.name}</div>
+            <div className="pl-mono pl-fg-3" style={{ fontSize: 9, marginTop: 4 }}>auto-matched via SKU</div>
+          </div>
+        </div>
+        <button className="pl-btn pl-btn-line pl-btn-caps" style={{ fontSize: 10, width: '100%', justifyContent: 'center', padding: 8, marginTop: 6 }}>
+          Replace image
+        </button>
+      </Group>
+      <Group title="Crop & fit">
+        <Row label="Ratio">
+          <div className="pl-segmented" style={{ width: '100%' }}>
+            {['1:1', '3:4', '4:3', '16:9'].map((r, i) => (
+              <button key={r} className={i === 0 ? 'active' : ''} style={{ flex: 1 }}>{r}</button>
+            ))}
+          </div>
+        </Row>
+        <Row label="Focus X">
+          <input type="range" min={0} max={100} defaultValue={50} style={{ width: '100%', accentColor: 'var(--accent)' }} />
+        </Row>
+        <Row label="Focus Y">
+          <input type="range" min={0} max={100} defaultValue={50} style={{ width: '100%', accentColor: 'var(--accent)' }} />
+        </Row>
+        <Row label="Fit">
+          <div className="pl-segmented"><button className="active">Cover</button><button>Contain</button></div>
+        </Row>
+      </Group>
+      <Group title="Treatment">
+        <Row label="Opacity">
+          <input type="range" min={0} max={100} defaultValue={100} style={{ width: '100%', accentColor: 'var(--accent)' }} />
+        </Row>
+        <Row label="B&W"><span className="pl-toggle" /></Row>
+      </Group>
+    </div>
+  );
+}
+
+function CardInspector({ single }) {
+  const product = PRODUCTS.find((p) => p.id === single.productId);
+  return (
+    <div style={{ flex: 1, overflow: 'auto' }}>
+      <Group title="Linked product">
+        <div style={{ padding: 10, background: 'var(--bg-3)', border: '1px solid var(--rule)' }}>
+          <div className="pl-mono pl-acid" style={{ fontSize: 11, marginBottom: 4 }}>{product?.sku}</div>
+          <div style={{ fontSize: 13, fontWeight: 500 }}>{product?.name}</div>
+          <div className="pl-mono pl-fg-3" style={{ fontSize: 9, marginTop: 6 }}>{product?.fabric} · {product?.color} · {product?.price}</div>
+        </div>
+      </Group>
+      <Group title="Card display">
+        <Row label="Show price"><span className="pl-toggle on" /></Row>
+        <Row label="Show meta"><span className="pl-toggle on" /></Row>
+        <Row label="Featured"><span className="pl-toggle" /></Row>
+        <div className="pl-mono pl-fg-3" style={{ fontSize: 9, marginTop: 8, lineHeight: 1.55 }}>Featured cards span 2 columns and 2 rows on the catalog grid.</div>
+      </Group>
+      <Group title="Quick layout">
+        <button className="pl-btn pl-btn-line pl-btn-caps" style={{ fontSize: 10, width: '100%', justifyContent: 'center', padding: 8, marginBottom: 4 }}>Hide this product</button>
+        <button className="pl-btn pl-btn-line pl-btn-caps" style={{ fontSize: 10, width: '100%', justifyContent: 'center', padding: 8 }}>Move to another page</button>
+      </Group>
+    </div>
+  );
+}
+
+function MultiInspector() {
+  return (
+    <div style={{ padding: '14px 16px', flex: 1, overflow: 'auto' }}>
+      <div style={{ padding: 14, background: 'rgba(212,237,31,0.05)', border: '1px solid var(--accent)', marginBottom: 14 }}>
+        <div className="pl-mono pl-caps pl-acid" style={{ fontSize: 9, marginBottom: 6 }}>↳ Multi-select active</div>
+        <div style={{ fontSize: 12, lineHeight: 1.55, color: 'var(--fg-2)' }}>
+          You've selected multiple elements. Changes apply to all selected. Properties that differ across selection are <span className="pl-mono pl-acid">marked mixed</span>.
+        </div>
+      </div>
+      <Group title="Shared properties">
+        <Row label="Color">
+          <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
+            <input type="color" defaultValue="#1a1a1a" style={{ width: 30, height: 30, padding: 0, border: '1px solid var(--rule-2)' }} />
+            <span className="pl-mono pl-acid" style={{ fontSize: 10 }}>Same in all</span>
+          </div>
+        </Row>
+        <Row label="Size">
+          <span className="pl-mono" style={{ fontSize: 11, color: 'var(--warn)' }}>— mixed —</span>
+        </Row>
+        <Row label="Italic">
+          <span className="pl-mono" style={{ fontSize: 11, color: 'var(--warn)' }}>— mixed —</span>
+        </Row>
+      </Group>
+      <Group title="Bulk actions">
+        <button className="pl-btn pl-btn-line pl-btn-caps" style={{ fontSize: 10, width: '100%', justifyContent: 'center', padding: 8, marginBottom: 4 }}>Align horizontally</button>
+        <button className="pl-btn pl-btn-line pl-btn-caps" style={{ fontSize: 10, width: '100%', justifyContent: 'center', padding: 8, marginBottom: 4 }}>Distribute evenly</button>
+        <button className="pl-btn pl-mono pl-caps" style={{ fontSize: 10, width: '100%', justifyContent: 'center', padding: 8, color: 'var(--warn)' }}>Delete selection</button>
+      </Group>
+    </div>
+  );
+}
+
+function Group({ title, children }) {
+  return (
+    <div style={{ padding: '14px 16px', borderBottom: '1px solid var(--rule)' }}>
+      <div className="pl-mono pl-caps pl-fg-3" style={{ fontSize: 9, marginBottom: 10 }}>{title}</div>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>{children}</div>
+    </div>
+  );
+}
+
+function Row({ label, children }) {
+  return (
+    <div style={{ display: 'grid', gridTemplateColumns: '70px 1fr', alignItems: 'center', gap: 10 }}>
+      <span className="pl-fg-3" style={{ fontSize: 11 }}>{label}</span>
+      <div style={{ minWidth: 0 }}>{children}</div>
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+</script>
+</body>
+</html>

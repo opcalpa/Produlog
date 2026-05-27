@@ -9,6 +9,7 @@ import usePageEditor from '../../hooks/usePageEditor';
 import useImageLookup from '../../hooks/useImageLookup';
 import useAutoCutout from '../../hooks/useAutoCutout';
 import useUndoRedo from '../../hooks/useUndoRedo';
+import TemplateAppliedToast from './TemplateAppliedToast';
 import useIsMobile from '../../hooks/useIsMobile';
 import useImageStore from '../../store/useImageStore';
 import useUiPrefsStore from '../../store/useUiPrefsStore';
@@ -18,6 +19,7 @@ import { useT } from '../../i18n/useI18n';
 import useProfileStore from '../../store/useProfileStore';
 import CatalogSidebar from './CatalogSidebar';
 import EditorAppBar from './EditorAppBar';
+import DataDrawer from './DataDrawer';
 import EditorInspector from './EditorInspector';
 import ShapeInspector from './ShapeInspector';
 import CatalogSelectionStyles from './CatalogSelectionStyles';
@@ -148,19 +150,90 @@ export default function CatalogPage({ forceBare = false } = {}) {
   const selCount = useCatalogSelectionStore((s) => s.selected.length);
   const [drawer, setDrawer] = useState('auto');
   const drawerSelSig = useRef('');
+  const [showApplyToast, setShowApplyToast] = useState(false);
+  const applyToastTimerRef = useRef(null);
   const [previewMode, setPreviewMode] = useState('desktop');
 
   // Direction B editor chrome: app-bar Mode toggle. 'design' = the editor;
   // 'data' navigates to the table route (functional today); 'review' shows
   // a placeholder until Phase 7. Doc name is local/cosmetic for now.
   const [mode, setMode] = useState('design');
+  const [dataDrawer, setDataDrawer] = useState('closed'); // variant C: 'closed' | 'peek' | 'full'
+  const [activeRowId, setActiveRowId] = useState(null);   // variant C: shared row<->card highlight
   const [docName, setDocName] = useState('Untitled catalog');
   const brandName = useProfileStore((s) => s.brandName);
   const isDemo = typeof window !== 'undefined' && window.location.pathname.startsWith('/demo');
+  // Variant C: the "Data" mode toggle opens an in-editor slide-up drawer over
+  // the canvas instead of leaving the editor. Flip to false to fall back to
+  // navigating to the standalone /tables route.
+  const DATA_DRAWER_ENABLED = true;
   const handleModeChange = useCallback((m) => {
-    if (m === 'data') { navigate(isDemo ? '/demo' : '/'); return; }
+    if (m === 'data') {
+      if (DATA_DRAWER_ENABLED) {
+        setMode('design'); // keep the canvas behind the drawer
+        setDataDrawer((d) => (d === 'closed' ? 'peek' : 'closed'));
+        return;
+      }
+      navigate(isDemo ? '/demo' : '/');
+      return;
+    }
     setMode(m);
   }, [navigate, isDemo]);
+  // ⌘D / Ctrl+D toggles the data drawer (matches the mock).
+  useEffect(() => {
+    function onKey(e) {
+      if ((e.metaKey || e.ctrlKey) && (e.key === 'd' || e.key === 'D')) {
+        e.preventDefault();
+        setMode('design');
+        setDataDrawer((d) => (d === 'closed' ? 'peek' : 'closed'));
+      }
+    }
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+
+  // Variant C — canvas side of the bidirectional highlight. When a drawer row
+  // is active, outline its rendered element(s): the card (cards layout), else
+  // the image (editorial/grid), else the row's cells (table). No Preview edits.
+  useEffect(() => {
+    const container = previewContainerRef.current;
+    if (!container) return undefined;
+    const CLS = 'pl-canvas-echo';
+    const clear = () => container.querySelectorAll('.' + CLS).forEach((n) => n.classList.remove(CLS));
+    clear();
+    if (!activeRowId || dataDrawer === 'closed') return undefined;
+    const id = activeRowId;
+    const card = container.querySelector(`[data-element-id="row-${id}::card"]`);
+    let targets;
+    if (card) targets = [card];
+    else {
+      const img = container.querySelector(`[data-element-id="row-${id}::image"]`);
+      targets = img ? [img] : [...container.querySelectorAll(`[data-element-id^="row-${id}::"]`)];
+    }
+    targets.forEach((n) => n.classList.add(CLS));
+    return clear;
+  }, [activeRowId, dataDrawer]);
+
+  // Variant C — drawer side: hovering a rendered product on the canvas lights
+  // up its row in the drawer. Delegated listener so no Preview edits are needed.
+  useEffect(() => {
+    if (dataDrawer === 'closed') return undefined;
+    const container = previewContainerRef.current;
+    if (!container) return undefined;
+    const onOver = (e) => {
+      const el = e.target.closest?.('[data-element-id]');
+      if (!el) return;
+      const m = /^row-(.+?)::/.exec(el.getAttribute('data-element-id') || '');
+      if (m) setActiveRowId(m[1]);
+    };
+    const onLeave = () => setActiveRowId(null);
+    container.addEventListener('mouseover', onOver);
+    container.addEventListener('mouseleave', onLeave);
+    return () => {
+      container.removeEventListener('mouseover', onOver);
+      container.removeEventListener('mouseleave', onLeave);
+    };
+  }, [dataDrawer]);
 
   // Listen for Export button in top nav
   useEffect(() => {
@@ -605,7 +678,7 @@ export default function CatalogPage({ forceBare = false } = {}) {
         docName={docName}
         onDocNameChange={setDocName}
         pageCount={pageInfo.total || 0}
-        mode={mode}
+        mode={dataDrawer !== 'closed' ? 'data' : mode}
         onModeChange={handleModeChange}
         onPresent={() => { if (pageInfo.total > 0) setPresentationMode(true); }}
         onExport={() => window.dispatchEvent(new CustomEvent('produlog:open-export'))}
@@ -650,6 +723,13 @@ export default function CatalogPage({ forceBare = false } = {}) {
         tocCategories={tocCategories}
         documentStyles={documentStyles}
         onDocumentStyleChange={setDocumentStyle}
+        onApplyTemplate={(partial) => {
+          snapshot();
+          setDocumentStyle(partial);
+          setShowApplyToast(true);
+          clearTimeout(applyToastTimerRef.current);
+          applyToastTimerRef.current = setTimeout(() => setShowApplyToast(false), 6000);
+        }}
         filteredByCategory={categoryFilteredRows}
         excludedProductIds={excludedProductIds}
         onExcludedProductsChange={setExcludedProductIds}
@@ -884,6 +964,24 @@ export default function CatalogPage({ forceBare = false } = {}) {
       )}
       <CatalogSelectionStyles />
       </div>
+      )}
+      {showApplyToast && (
+        <TemplateAppliedToast
+          onUndo={() => { undo(); setShowApplyToast(false); }}
+          onClose={() => setShowApplyToast(false)}
+        />
+      )}
+      {DATA_DRAWER_ENABLED && dataDrawer !== 'closed' && (
+        <DataDrawer
+          drawer={dataDrawer}
+          setDrawer={setDataDrawer}
+          selectedColumns={selectedColumns}
+          onOpenTables={() => navigate(isDemo ? '/demo' : '/')}
+          onClose={() => setDataDrawer('closed')}
+          activeRowId={activeRowId}
+          setActiveRowId={setActiveRowId}
+          currentPageIndex={pageInfo.current ? pageInfo.current - 1 : 0}
+        />
       )}
     </div>
   );

@@ -155,6 +155,10 @@ function loadFromStorage() {
 }
 
 function persist(get) {
+  // Guest/demo mode is seed-driven and ephemeral: never write to IndexedDB
+  // (it would pollute a real user's cache and overwrite the next demo brand's
+  // seed via hydrate). In-memory state already updated by the caller's set().
+  if (get().guestMode) return;
   const { folders, customRoles } = get();
   const data = { schemaVersion: SCHEMA_VERSION, folders, customRoles };
   const key = wsKey(BASE_KEYS.images);
@@ -212,15 +216,20 @@ function updateImageInAll(folders, imageId, updater) {
   }));
 }
 
-function collectAllImages(folders, parentPath = '') {
+// Soft-deleted (trashed) images are excluded by default so they vanish from
+// every catalog getter (getAllImages/getImagesForProduct/…) the instant they
+// are trashed — a single chokepoint keeps trash from ever leaking onto the
+// canvas. Pass includeDeleted=true only for the Trash view.
+function collectAllImages(folders, parentPath = '', includeDeleted = false) {
   let result = [];
   for (const f of folders) {
     const path = parentPath ? `${parentPath} / ${f.name}` : f.name;
     for (const img of f.images) {
+      if (!includeDeleted && img.deletedAt) continue;
       result.push({ ...img, folderPath: path, folderId: f.id });
     }
     if (f.children.length > 0) {
-      result = result.concat(collectAllImages(f.children, path));
+      result = result.concat(collectAllImages(f.children, path, includeDeleted));
     }
   }
   return result;
@@ -271,6 +280,9 @@ const useImageStore = create((set, get) => ({
   // empty Recent list. Persisting per-workspace is a small future add.
   recentAssetIds: [],
   hydrated: false,
+  // Set by useWorkspaceStore.enterGuestMode. While true, the store is purely
+  // seed-driven: hydrate() never applies IDB and persist() never writes it.
+  guestMode: false,
 
   // Bump an asset ID to the front of recentAssetIds; cap the list at 12 so
   // the Recent section stays scannable. Called by CatalogAssetsPanel when
@@ -285,9 +297,14 @@ const useImageStore = create((set, get) => ({
   // call). Async; call once at app boot. Safe to call repeatedly — the IDB
   // read is cheap and the migration is idempotent.
   async hydrate() {
-    if (get().hydrated) return;
+    if (get().hydrated || get().guestMode) return;
     const key = wsKey(BASE_KEYS.images);
     const raw = await idbRead(key);
+    // Re-check after the async read: guest mode (enterGuestMode) may have
+    // seeded brand folders during the await. Without this, a late-resolving
+    // hydrate overwrites the demo seed with stale IDB data — e.g. switching
+    // demo brands showed the previous brand's images / letter-circles.
+    if (get().hydrated || get().guestMode) return;
     if (raw?.folders) {
       const migrated = migrateStoreState(raw);
       set({
@@ -472,8 +489,23 @@ const useImageStore = create((set, get) => ({
     persist(get);
   },
 
+  // PERMANENT delete (hard remove). Used by the Trash view's "delete forever".
+  // For normal deletes call softDeleteImage so the user can recover.
   removeImage(imageId) {
     set({ folders: removeImageFromAll(get().folders, imageId) });
+    persist(get);
+  },
+
+  // Soft delete → Trash. Sets deletedAt; collectAllImages filters it out of
+  // every catalog getter, so it leaves the canvas immediately yet stays
+  // recoverable via restoreImage / the Trash view.
+  softDeleteImage(imageId) {
+    set({ folders: updateImageInAll(get().folders, imageId, (img) => ({ ...img, deletedAt: Date.now() })) });
+    persist(get);
+  },
+
+  restoreImage(imageId) {
+    set({ folders: updateImageInAll(get().folders, imageId, (img) => ({ ...img, deletedAt: null })) });
     persist(get);
   },
 
@@ -697,6 +729,54 @@ const useImageStore = create((set, get) => ({
     set({ folders: walk(get().folders) });
     persist(get);
     return matched;
+  },
+
+  bulkSoftDeleteImages(imageIds) {
+    const idSet = new Set(imageIds);
+    if (idSet.size === 0) return 0;
+    let matched = 0;
+    function walk(list) {
+      return list.map((f) => ({
+        ...f,
+        images: f.images.map((img) => {
+          if (!idSet.has(img.id) || img.deletedAt) return img;
+          matched += 1;
+          return { ...img, deletedAt: Date.now() };
+        }),
+        children: walk(f.children),
+      }));
+    }
+    set({ folders: walk(get().folders) });
+    persist(get);
+    return matched;
+  },
+
+  bulkRestoreImages(imageIds) {
+    const idSet = new Set(imageIds);
+    if (idSet.size === 0) return 0;
+    let matched = 0;
+    function walk(list) {
+      return list.map((f) => ({
+        ...f,
+        images: f.images.map((img) => {
+          if (!idSet.has(img.id) || !img.deletedAt) return img;
+          matched += 1;
+          return { ...img, deletedAt: null };
+        }),
+        children: walk(f.children),
+      }));
+    }
+    set({ folders: walk(get().folders) });
+    persist(get);
+    return matched;
+  },
+
+  // All trashed images across every folder, newest-deleted first. The Trash
+  // view is global (folder-agnostic), like a desktop trash can.
+  getTrashedImages() {
+    return collectAllImages(get().folders, '', true)
+      .filter((img) => img.deletedAt)
+      .sort((a, b) => (b.deletedAt || 0) - (a.deletedAt || 0));
   },
 
   bulkMoveImages(imageIds, toFolderId) {

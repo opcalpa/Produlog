@@ -16,6 +16,7 @@ import useTableStore from './useTableStore';
 import useCatalogPageStore from './useCatalogPageStore';
 import useProfileStore from './useProfileStore';
 import useImageStore from './useImageStore';
+import useUiPrefsStore from './useUiPrefsStore';
 
 export const MAX_TEAMS = 2;
 
@@ -56,11 +57,59 @@ const useWorkspaceStore = create((set, get) => ({
     const { DEMO_SEEDS, DEFAULT_SAMPLE_ID } = await import('../data/demoSeeds');
     const id = sampleId || DEFAULT_SAMPLE_ID;
     const seed = DEMO_SEEDS[id];
+    if (!seed) { set({ isGuest: true, activeId: `demo-${id}` }); return; }
 
-    if (seed?.table) useTableStore.setState(seed.table);
-    if (seed?.catalog) useCatalogPageStore.setState(seed.catalog);
-    if (seed?.profile) useProfileStore.setState(seed.profile);
-    if (seed?.imageFolders) useImageStore.setState({ folders: seed.imageFolders });
+    if (seed.table) useTableStore.setState(seed.table);
+    if (seed.profile) useProfileStore.setState(seed.profile);
+    // Seed brand imagery and switch the image store to guest mode: the seed
+    // is authoritative, hydrate() won't apply IDB and persist() won't write it
+    // (hydrated:true also short-circuits an already-running hydrate). Without
+    // this, switching demo brands showed the previous brand's images.
+    if (seed.imageFolders) useImageStore.setState({ folders: seed.imageFolders, hydrated: true, guestMode: true });
+
+    // Point the catalog image lookup at THIS brand's product folder. The
+    // catalogProductImageType pref persists, so without resetting it a brand
+    // switch keeps the previous brand's folder → product images never resolve
+    // (letter-circle fallbacks). The seed's image-library column carries the id.
+    const prodFolderId = seed.table?.headers?.find((h) => h.type === 'image-library')?.imageType;
+    useUiPrefsStore.setState({
+      catalogProductImageType: prodFolderId ? [prodFolderId] : null,
+      catalogCategoryImageType: null,
+    });
+
+    // Clean cover: drop any previous brand's special-page elements so the
+    // front/season pages render from THIS brand's profile.
+    useCatalogPageStore.getState().resetPagesForGuest?.();
+
+    // Build a COMPLETE documentStyles: start from the store's current defaults,
+    // layer the seed's templateId (via the proven mapTemplateToDocumentStyles so
+    // no keys go missing), then any explicit per-seed doc overrides.
+    const cps = useCatalogPageStore.getState();
+    let documentStyles = { ...cps.documentStyles };
+    if (seed.templateId) {
+      const { CATALOG_TEMPLATES, mapTemplateToDocumentStyles } = await import('../data/catalogTemplates');
+      const tpl = CATALOG_TEMPLATES.find((t) => t.id === seed.templateId);
+      if (tpl) documentStyles = { ...documentStyles, ...mapTemplateToDocumentStyles(tpl), templateId: tpl.id };
+    }
+    if (seed.catalog?.documentStyles) documentStyles = { ...documentStyles, ...seed.catalog.documentStyles };
+    const next = { documentStyles };
+    if (seed.catalog?.pageOrder) next.pageOrder = seed.catalog.pageOrder;
+    if (seed.catalog?.specialPages) next.specialPages = seed.catalog.specialPages;
+    useCatalogPageStore.setState(next);
+
+    // Branded cover: place the brand's logo on the otherwise-blank guest front
+    // page (same element the "Include Logo" toggle creates) — centred near the
+    // top, aspect-matched so it isn't distorted. Skipped if the seed manages
+    // its own special pages.
+    const brandLogo = seed.profile?.brandLogo;
+    if (brandLogo && !seed.catalog?.specialPages) {
+      useCatalogPageStore.getState().addElement('page_front', {
+        type: 'image', _source: 'brandLogo', src: brandLogo,
+        // Centred on the A4 front page (~794×1123): x=(794-240)/2,
+        // y=(1123-90)/2 — horizontally and vertically centred.
+        x: 277, y: 516, width: 240, height: 90,
+      });
+    }
 
     set({ isGuest: true, activeId: `demo-${id}` });
   },

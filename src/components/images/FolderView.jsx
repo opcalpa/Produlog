@@ -70,7 +70,7 @@ function countProductTagged(folder) {
   return skus.size;
 }
 
-function ImageCard({ image, folderId, onPreview, onRemove, onContextMenu, isSelecting, isSelected, onToggleSelect }) {
+function ImageCard({ image, folderId, onPreview, onRemove, onRestore, isTrash, onContextMenu, isSelecting, isSelected, onToggleSelect }) {
   const t = useT();
   const [editing, setEditing] = useState(false);
   const [editName, setEditName] = useState(image.name);
@@ -158,16 +158,41 @@ function ImageCard({ image, folderId, onPreview, onRemove, onContextMenu, isSele
               {image.name}
             </button>
           )}
-          <button
-            onClick={() => onRemove(image.id)}
-            className="opacity-0 group-hover:opacity-100 text-gray-400 hover:text-red-500 transition-all p-0.5 flex-shrink-0"
-            title={t('delete')}
-          >
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-              <polyline points="3 6 5 6 21 6" />
-              <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
-            </svg>
-          </button>
+          {isTrash ? (
+            <div className="flex items-center gap-0.5 flex-shrink-0">
+              <button
+                onClick={() => onRestore?.(image.id)}
+                className="opacity-0 group-hover:opacity-100 text-gray-400 hover:text-gray-900 transition-all p-0.5"
+                title={t('restore')}
+              >
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M3 7v6h6" />
+                  <path d="M3 13a9 9 0 1 0 3-7.7L3 8" />
+                </svg>
+              </button>
+              <button
+                onClick={() => onRemove(image.id)}
+                className="opacity-0 group-hover:opacity-100 text-gray-400 hover:text-red-500 transition-all p-0.5"
+                title={t('deleteForever')}
+              >
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                  <polyline points="3 6 5 6 21 6" />
+                  <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
+                </svg>
+              </button>
+            </div>
+          ) : (
+            <button
+              onClick={() => onRemove(image.id)}
+              className="opacity-0 group-hover:opacity-100 text-gray-400 hover:text-red-500 transition-all p-0.5 flex-shrink-0"
+              title={t('moveToTrash')}
+            >
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <polyline points="3 6 5 6 21 6" />
+                <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
+              </svg>
+            </button>
+          )}
         </div>
         {image._folderPath && (
           <div className="text-[10px] text-gray-400 truncate mb-1" title={image._folderPath}>
@@ -246,6 +271,11 @@ export default function FolderView({ currentFolderId, onNavigate, onPreview, ima
   const addImage = useImageStore((s) => s.addImage);
   const addImages = useImageStore((s) => s.addImages);
   const removeImage = useImageStore((s) => s.removeImage);
+  const softDeleteImage = useImageStore((s) => s.softDeleteImage);
+  const restoreImage = useImageStore((s) => s.restoreImage);
+  const bulkSoftDeleteImages = useImageStore((s) => s.bulkSoftDeleteImages);
+  const bulkRestoreImages = useImageStore((s) => s.bulkRestoreImages);
+  const getTrashedImages = useImageStore((s) => s.getTrashedImages);
   const removeFolder = useImageStore((s) => s.removeFolder);
   const renameFolder = useImageStore((s) => s.renameFolder);
   const headers = useTableStore((s) => s.headers);
@@ -281,10 +311,12 @@ export default function FolderView({ currentFolderId, onNavigate, onPreview, ima
   // At root with an active search/role filter, walk the entire tree and surface
   // matching images flat (with folder path). Otherwise show only the current
   // folder's immediate images.
+  const isTrashView = imageFilter?.view === 'trash';
   const isGlobalSearch = !currentFolderId && (imageFilter?.search || imageFilter?.role);
   // Hide folder cards while a global root-level search is active so the user
-  // can scan the flat result list without parallel folder browsing.
-  const displayFolders = isGlobalSearch
+  // can scan the flat result list without parallel folder browsing. The Trash
+  // view is global/folder-agnostic, so no folder cards there either.
+  const displayFolders = (isGlobalSearch || isTrashView)
     ? []
     : currentFolder
       ? currentFolder.children
@@ -294,6 +326,8 @@ export default function FolderView({ currentFolderId, onNavigate, onPreview, ima
   // free-text "meraki" (printed on a bottle) and "lifestyle beige" (caption
   // language) both surface. Roles are filtered separately via imageFilter.role.
   function imageMatches(img) {
+    // Trashed images never appear in active browse/search — only in Trash view.
+    if (img.deletedAt) return false;
     if (imageFilter?.role) {
       if (!(img.tags?.roles || []).includes(imageFilter.role)) return false;
     }
@@ -322,9 +356,11 @@ export default function FolderView({ currentFolderId, onNavigate, onPreview, ima
     }
     return out;
   }
-  const displayImages = isGlobalSearch
-    ? collectMatchingImages(folders)
-    : (currentFolder ? currentFolder.images : []).filter(imageMatches);
+  const displayImages = isTrashView
+    ? getTrashedImages().map((img) => ({ ...img, _folderPath: img.folderPath, _folderId: img.folderId }))
+    : isGlobalSearch
+      ? collectMatchingImages(folders)
+      : (currentFolder ? currentFolder.images : []).filter(imageMatches);
   const breadcrumbs = currentFolderId ? getBreadcrumbs(folders, currentFolderId) : null;
 
   function getProductData() {
@@ -622,19 +658,46 @@ export default function FolderView({ currentFolderId, onNavigate, onPreview, ima
     setBulkRole('');
   }
 
+  // Active view: per-image delete = move to Trash (recoverable, no confirm).
+  function handleSoftDelete(id) {
+    softDeleteImage(id);
+  }
+  // Trash view: per-image restore + permanent delete (the latter confirmed).
+  function handleRestore(id) {
+    restoreImage(id);
+  }
+  function handlePermanentDelete(id) {
+    if (!window.confirm(t('deleteForeverConfirm'))) return;
+    removeImage(id);
+  }
+
   function handleBulkDelete() {
     if (selectedImages.size === 0) return;
-    if (!confirmingBulkDelete) {
-      setConfirmingBulkDelete(true);
-      return;
-    }
     const requested = selectedImages.size;
-    const matched = bulkRemoveImages(Array.from(selectedImages));
-    setBulkActionResult({ action: 'delete', matched, requested });
+    if (isTrashView) {
+      // Permanent — keep the two-step confirm since it can't be undone.
+      if (!confirmingBulkDelete) { setConfirmingBulkDelete(true); return; }
+      const matched = bulkRemoveImages(Array.from(selectedImages));
+      setBulkActionResult({ action: 'deleteForever', matched, requested });
+    } else {
+      // Recoverable → straight to Trash, no confirm.
+      const matched = bulkSoftDeleteImages(Array.from(selectedImages));
+      setBulkActionResult({ action: 'trashed', matched, requested });
+    }
     setTimeout(() => setBulkActionResult(null), 3500);
     setSelectedImages(new Set());
     setSelectMode(false);
     setConfirmingBulkDelete(false);
+  }
+
+  function handleBulkRestore() {
+    if (selectedImages.size === 0) return;
+    const requested = selectedImages.size;
+    const matched = bulkRestoreImages(Array.from(selectedImages));
+    setBulkActionResult({ action: 'restored', matched, requested });
+    setTimeout(() => setBulkActionResult(null), 3500);
+    setSelectedImages(new Set());
+    setSelectMode(false);
   }
 
   function handleBulkMove(toFolderId) {
@@ -697,11 +760,15 @@ export default function FolderView({ currentFolderId, onNavigate, onPreview, ima
       {/* Bulk delete/move result toast */}
       {bulkActionResult && (() => {
         const { action, matched, requested } = bulkActionResult;
-        const message = action === 'delete'
+        const message = action === 'delete' || action === 'deleteForever'
           ? t('bulkDeleted', matched, requested)
-          : action === 'download'
-            ? t('bulkDownloaded', matched, requested)
-            : t('bulkMoved', matched, requested);
+          : action === 'trashed'
+            ? t('bulkTrashed', matched, requested)
+            : action === 'restored'
+              ? t('bulkRestored', matched, requested)
+              : action === 'download'
+                ? t('bulkDownloaded', matched, requested)
+                : t('bulkMoved', matched, requested);
         return (
           <div className="mb-4 bg-green-50 border border-green-200 text-green-900 rounded-lg p-3 flex items-center gap-2">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="flex-shrink-0">
@@ -932,32 +999,45 @@ export default function FolderView({ currentFolderId, onNavigate, onPreview, ima
           <span className="text-sm font-medium text-gray-700">
             {t('selected', selectedImages.size)}
           </span>
-          <RoleSelect
-            value={bulkRole}
-            onChange={setBulkRole}
-            className="text-sm border border-gray-300 rounded-md px-2 py-1 bg-white focus:ring-1 focus:ring-gray-400 outline-none"
-          />
-          <button
-            onClick={handleBulkAssignRole}
-            disabled={!bulkRole || selectedImages.size === 0}
-            className="px-3 py-1 text-sm bg-gray-900 text-white rounded-md hover:bg-gray-800 disabled:opacity-40 disabled:cursor-not-allowed"
-          >
-            {t('assignRole')}
-          </button>
-          <button
-            onClick={() => setShowMoveToPicker(true)}
-            disabled={selectedImages.size === 0}
-            className="px-3 py-1 text-sm border border-gray-300 text-gray-700 rounded-md hover:bg-gray-100 disabled:opacity-40 disabled:cursor-not-allowed"
-          >
-            {t('bulkMove')}
-          </button>
-          <button
-            onClick={handleBulkDownload}
-            disabled={selectedImages.size === 0}
-            className="px-3 py-1 text-sm border border-gray-300 text-gray-700 rounded-md hover:bg-gray-100 disabled:opacity-40 disabled:cursor-not-allowed"
-          >
-            {t('bulkDownload')}
-          </button>
+          {!isTrashView && (
+            <>
+              <RoleSelect
+                value={bulkRole}
+                onChange={setBulkRole}
+                className="text-sm border border-gray-300 rounded-md px-2 py-1 bg-white focus:ring-1 focus:ring-gray-400 outline-none"
+              />
+              <button
+                onClick={handleBulkAssignRole}
+                disabled={!bulkRole || selectedImages.size === 0}
+                className="px-3 py-1 text-sm bg-gray-900 text-white rounded-md hover:bg-gray-800 disabled:opacity-40 disabled:cursor-not-allowed"
+              >
+                {t('assignRole')}
+              </button>
+              <button
+                onClick={() => setShowMoveToPicker(true)}
+                disabled={selectedImages.size === 0}
+                className="px-3 py-1 text-sm border border-gray-300 text-gray-700 rounded-md hover:bg-gray-100 disabled:opacity-40 disabled:cursor-not-allowed"
+              >
+                {t('bulkMove')}
+              </button>
+              <button
+                onClick={handleBulkDownload}
+                disabled={selectedImages.size === 0}
+                className="px-3 py-1 text-sm border border-gray-300 text-gray-700 rounded-md hover:bg-gray-100 disabled:opacity-40 disabled:cursor-not-allowed"
+              >
+                {t('bulkDownload')}
+              </button>
+            </>
+          )}
+          {isTrashView && (
+            <button
+              onClick={handleBulkRestore}
+              disabled={selectedImages.size === 0}
+              className="px-3 py-1 text-sm bg-gray-900 text-white rounded-md hover:bg-gray-800 disabled:opacity-40 disabled:cursor-not-allowed"
+            >
+              {t('restore')}
+            </button>
+          )}
           <button
             onClick={handleBulkDelete}
             disabled={selectedImages.size === 0}
@@ -967,7 +1047,9 @@ export default function FolderView({ currentFolderId, onNavigate, onPreview, ima
                 : 'border-red-200 text-red-700 hover:bg-red-50'
             } disabled:opacity-40 disabled:cursor-not-allowed`}
           >
-            {confirmingBulkDelete ? t('bulkDeleteConfirm', selectedImages.size) : t('bulkDelete')}
+            {confirmingBulkDelete
+              ? t('bulkDeleteConfirm', selectedImages.size)
+              : (isTrashView ? t('deleteForever') : t('bulkDelete'))}
           </button>
           <button
             onClick={() => setSelectedImages(new Set(displayImages.map((img) => img.id)))}
@@ -1001,10 +1083,12 @@ export default function FolderView({ currentFolderId, onNavigate, onPreview, ima
               <ImageCard
                 key={image.id}
                 image={image}
-                folderId={currentFolderId}
+                folderId={image._folderId || currentFolderId}
                 onPreview={onPreview}
-                onRemove={removeImage}
-                onContextMenu={(img, pos) => setImageContextMenu({ image: img, folderId: currentFolderId, position: pos })}
+                onRemove={isTrashView ? handlePermanentDelete : handleSoftDelete}
+                onRestore={handleRestore}
+                isTrash={isTrashView}
+                onContextMenu={(img, pos) => setImageContextMenu({ image: img, folderId: image._folderId || currentFolderId, position: pos })}
                 isSelecting={selectMode}
                 isSelected={selectedImages.has(image.id)}
                 onToggleSelect={toggleImageSelection}
@@ -1026,8 +1110,21 @@ export default function FolderView({ currentFolderId, onNavigate, onPreview, ima
         </div>
       )}
 
+      {/* Empty state — Trash is empty */}
+      {isTrashView && displayImages.length === 0 && (
+        <div className="flex flex-col items-center justify-center py-20 text-center">
+          <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" className="text-gray-300 mb-3">
+            <polyline points="3 6 5 6 21 6" />
+            <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
+            <path d="M10 11v6" /><path d="M14 11v6" />
+          </svg>
+          <h3 className="text-base font-semibold text-gray-700 mb-1">{t('trashEmpty')}</h3>
+          <p className="text-sm text-gray-400 max-w-xs">{t('trashEmptyDesc')}</p>
+        </div>
+      )}
+
       {/* Empty state — root level (no folders, no active search) */}
-      {!isGlobalSearch && !currentFolderId && displayFolders.length === 0 && (
+      {!isTrashView && !isGlobalSearch && !currentFolderId && displayFolders.length === 0 && (
         <div className="flex flex-col items-center justify-center py-20">
           <svg width="56" height="56" viewBox="0 0 24 24" fill="none" className="text-gray-300 mb-4">
             <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z" fill="currentColor" opacity="0.13" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" />
@@ -1054,7 +1151,7 @@ export default function FolderView({ currentFolderId, onNavigate, onPreview, ima
       )}
 
       {/* Empty state — inside a folder (no images, no subfolders) */}
-      {currentFolderId && displayFolders.length === 0 && displayImages.length === 0 && (
+      {!isTrashView && currentFolderId && displayFolders.length === 0 && displayImages.length === 0 && (
         <div className="flex flex-col items-center justify-center py-20">
           <svg width="56" height="56" viewBox="0 0 24 24" fill="none" className="text-gray-300 mb-4" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round">
             <rect x="3" y="3" width="18" height="18" rx="2" ry="2" stroke="currentColor" />

@@ -3,6 +3,7 @@ import { useShallow } from 'zustand/react/shallow';
 import { useNavigate } from 'react-router-dom';
 import useCatalogPageStore from '../../store/useCatalogPageStore';
 import useProfileStore from '../../store/useProfileStore';
+import useProfileDrawer from '../../store/useProfileDrawer';
 import { socialIcons } from '../icons/SocialIcons';
 import ToggleSwitch from './ToggleSwitch';
 import { useT } from '../../i18n/useI18n';
@@ -848,7 +849,7 @@ export default function PageListPanel({ onEditPage, tocCategories, onScrollToPag
 function ProfileLink({ navigate, basePath, children }) {
   return (
     <button
-      onClick={() => navigate(`${basePath}/profile`)}
+      onClick={() => useProfileDrawer.getState().openProfile()}
       className="text-[10px] text-indigo-500 hover:text-indigo-700 underline underline-offset-2"
     >
       {children}

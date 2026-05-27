@@ -4,8 +4,7 @@
       "command": "npx",
       "args": [
         "chrome-devtools-mcp@latest",
-        "--isolated",
-        "--headless"
+        "--isolated"
       ]
     }
   }

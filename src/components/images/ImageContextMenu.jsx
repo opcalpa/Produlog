@@ -14,7 +14,7 @@ export default function ImageContextMenu({ image, folderId, position, onClose, o
   const ref = useRef(null);
   const [cutoutPct, setCutoutPct] = useState(null); // null = idle, 0..100 = running
   const renameImage = useImageStore((s) => s.renameImage);
-  const removeImage = useImageStore((s) => s.removeImage);
+  const softDeleteImage = useImageStore((s) => s.softDeleteImage);
   const updateImageTags = useImageStore((s) => s.updateImageTags);
   const applyCutout = useImageStore((s) => s.applyCutout);
   const revertCutout = useImageStore((s) => s.revertCutout);
@@ -89,10 +89,9 @@ export default function ImageContextMenu({ image, folderId, position, onClose, o
   }
 
   function handleDelete() {
-    if (confirm(t('deleteImageConfirm', image.name))) {
-      removeImage(image.id);
-      onClose();
-    }
+    // Recoverable — moves to Trash rather than hard-deleting.
+    softDeleteImage(image.id);
+    onClose();
   }
 
   const style = {
@@ -301,7 +300,7 @@ export default function ImageContextMenu({ image, folderId, position, onClose, o
               <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
               <path d="M10 11v6" /><path d="M14 11v6" />
             </svg>
-            {t('delete')}
+            {t('moveToTrash')}
           </button>
         </>
       )}

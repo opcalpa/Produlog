@@ -5,6 +5,7 @@ import TablePage from '../table/TablePage';
 import CatalogPage from '../catalog/CatalogPage';
 import ImagesPage from '../images/ImagesPage';
 import ProfilePage from '../profile/ProfilePage';
+import ProfileDrawer from '../profile/ProfileDrawer';
 import useTableStore from '../../store/useTableStore';
 import useProfileStore from '../../store/useProfileStore';
 import useImageStore from '../../store/useImageStore';
@@ -15,6 +16,8 @@ import { defaultHeaders, defaultRows } from '../../data/sampleData';
 import { sampleImageFolders } from '../../data/sampleImages';
 import { DemoProvider } from './DemoContext';
 import DemoBanner from './DemoBanner';
+import DemoBrandPicker from './DemoBrandPicker';
+import useWorkspaceStore from '../../store/useWorkspaceStore';
 import useAppTheme from '../../hooks/useAppTheme';
 
 // Demo account email — data from this account is loaded for public visitors
@@ -72,6 +75,7 @@ export default function DemoPage() {
   const location = useLocation();
   const backupRef = useRef(null);
   const [loading, setLoading] = useState(true);
+  const [brand, setBrand] = useState(null); // chosen demo brand (A.4 picker)
 
   useEffect(() => {
     // 1. Back up current localStorage
@@ -83,7 +87,22 @@ export default function DemoPage() {
     localStorage.setItem('produlog-onboarding-done', '1');
 
     async function init() {
-      // 2. Try loading demo account data from Supabase
+      const bareMode = new URLSearchParams(window.location.search).get('bare') === '1';
+      // Interactive demo: restore a previously-picked brand (survives reload via
+      // sessionStorage), otherwise wait for the brand picker. The demo_data path
+      // below is bare/headless only (PDF export), so it stays unchanged.
+      if (!bareMode) {
+        const saved = sessionStorage.getItem('produlog-demo-brand');
+        if (saved) {
+          await useWorkspaceStore.getState().enterGuestMode(saved);
+          setBrand(saved);
+        }
+        setLoading(false);
+        try { window.__produlog_data_synced = true; } catch { /* ignore */ }
+        return;
+      }
+
+      // 2. Try loading demo account data from Supabase (bare/headless)
       const cloudData = await loadDemoAccountData();
 
       if (cloudData) {
@@ -195,6 +214,20 @@ export default function DemoPage() {
 
   const bare = typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('bare') === '1';
 
+  // A.4: pick a sample brand first. Interactive mode only — bare/headless keeps
+  // the existing demo_data/sample path so PDF export stays unaffected.
+  if (!bare && !brand) {
+    return (
+      <DemoBrandPicker
+        onPick={(id) => {
+          useWorkspaceStore.getState().enterGuestMode(id);
+          try { sessionStorage.setItem('produlog-demo-brand', id); } catch { /* ignore */ }
+          setBrand(id);
+        }}
+      />
+    );
+  }
+
   return (
     <DemoProvider>
       <div className={bare ? "min-h-screen bg-white flex flex-col" : "h-screen flex flex-col overflow-hidden"} style={bare ? undefined : { background: 'var(--bg)' }}>
@@ -208,6 +241,7 @@ export default function DemoPage() {
             <Route path="/profile" element={<ProfilePage />} />
           </Routes>
         </main>
+        {!bare && <ProfileDrawer />}
       </div>
     </DemoProvider>
   );

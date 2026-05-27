@@ -51,6 +51,7 @@ export const BASE_KEYS = {
   categoryExtraColumns: 'produlog-category-extra-columns',
   categoryExtraData: 'produlog-category-extra-data',
   review: 'produlog-review',
+  userTemplates: 'produlog-user-templates',
 };
 
 // Strip any `ws-<id>-` prefix from a store_key. Used by cloudStorage so

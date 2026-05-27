@@ -35,6 +35,13 @@ export const translations = {
     navProductTable: 'Products',
     navCategoryTable: 'Categories',
 
+    // Save status
+    saveSaving: 'Saving…',
+    saveSaved: 'Saved',
+    saveError: 'Save failed',
+    saveOffline: 'Offline',
+    saveLastSaved: 'Last saved {0}',
+
     // CSV column review
     reviewColumnsTitle: 'Review your columns',
     reviewColumnsDesc: "We've auto-detected column types. Review and adjust before importing.",
@@ -270,6 +277,17 @@ export const translations = {
     bulkMoved: 'Moved {0} of {1} images',
     bulkDownload: 'Download',
     bulkDownloaded: 'Downloaded {0} of {1} images',
+    // Trash / restore
+    moveToTrash: 'Move to Trash',
+    restore: 'Restore',
+    deleteForever: 'Delete forever',
+    deleteForeverConfirm: 'Permanently delete this image? This cannot be undone.',
+    trash: 'Trash',
+    exitTrash: 'Exit Trash',
+    trashEmpty: 'Trash is empty',
+    trashEmptyDesc: 'Deleted images land here and can be restored until you delete them forever.',
+    bulkTrashed: 'Moved {0} of {1} to Trash',
+    bulkRestored: 'Restored {0} of {1} images',
     moveToFolder: 'Move to folder',
     rootLibrary: 'All folders',
     searchAcrossFolders: 'Search across all folders',
@@ -550,6 +568,7 @@ export const translations = {
     // Demo mode
     demoMode: 'Demo Mode',
     demoDescription: 'Explore the app with sample data. Sign up to save your own.',
+    demoBrandLabel: 'Demo brand',
     tryDemo: 'Try Demo',
     signUpToSave: 'Sign up to save your data',
 
@@ -599,6 +618,13 @@ export const translations = {
     navAllTables: 'Alla tabeller',
     navProductTable: 'Produkter',
     navCategoryTable: 'Kategorier',
+
+    // Save status
+    saveSaving: 'Sparar…',
+    saveSaved: 'Sparat',
+    saveError: 'Kunde inte spara',
+    saveOffline: 'Offline',
+    saveLastSaved: 'Senast sparat {0}',
 
     // CSV column review
     reviewColumnsTitle: 'Granska dina kolumner',
@@ -835,6 +861,17 @@ export const translations = {
     bulkMoved: 'Flyttade {0} av {1} bilder',
     bulkDownload: 'Ladda ner',
     bulkDownloaded: 'Laddade ner {0} av {1} bilder',
+    // Papperskorg / återställ
+    moveToTrash: 'Flytta till papperskorgen',
+    restore: 'Återställ',
+    deleteForever: 'Radera permanent',
+    deleteForeverConfirm: 'Radera bilden permanent? Detta kan inte ångras.',
+    trash: 'Papperskorg',
+    exitTrash: 'Lämna papperskorgen',
+    trashEmpty: 'Papperskorgen är tom',
+    trashEmptyDesc: 'Borttagna bilder hamnar här och kan återställas tills du raderar dem permanent.',
+    bulkTrashed: 'Flyttade {0} av {1} till papperskorgen',
+    bulkRestored: 'Återställde {0} av {1} bilder',
     moveToFolder: 'Flytta till mapp',
     rootLibrary: 'Alla mappar',
     searchAcrossFolders: 'Sök i alla mappar',
@@ -1115,6 +1152,7 @@ export const translations = {
     // Demo mode
     demoMode: 'Demoläge',
     demoDescription: 'Utforska appen med exempeldata. Registrera dig för att spara ditt eget.',
+    demoBrandLabel: 'Demo-brand',
     tryDemo: 'Testa demo',
     signUpToSave: 'Registrera dig för att spara',
 

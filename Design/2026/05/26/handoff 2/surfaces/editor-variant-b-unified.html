@@ -1,0 +1,405 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Produlog — Editor variant B · Unified</title>
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Inter+Tight:wght@300;400;500;600;700;800&family=Fraunces:ital,wght@0,400;0,500;1,400;1,500&display=swap" />
+<link rel="stylesheet" href="../produlog-system.css" />
+<style>
+  html, body { overflow: hidden; }
+  .vb-paper { background: var(--paper); color: var(--ink); }
+  .vb-card { transition: outline 0.12s, transform 0.12s; cursor: pointer; }
+  .vb-card:hover { outline: 1.5px solid rgba(212,237,31,0.5); outline-offset: 4px; }
+  .vb-card.selected { outline: 2px solid var(--accent); outline-offset: 4px; }
+  .vb-card.linked { outline: 2px dashed var(--accent); outline-offset: 4px; }
+  .vb-row { transition: background 0.1s; cursor: pointer; }
+  .vb-row:hover { background: var(--bg-3); }
+  .vb-row.selected { background: rgba(212,237,31,0.08); border-left: 2px solid var(--accent); }
+  .vb-cell { padding: 6px 10px; font-family: var(--mono); font-size: 11px; color: var(--fg-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; border-right: 1px solid var(--rule); border-bottom: 1px solid var(--rule); }
+  .vb-cell.edit { background: rgba(212,237,31,0.04); color: var(--fg); box-shadow: inset 0 0 0 1px var(--accent); }
+  .vb-thead { padding: 6px 10px; font-family: var(--mono); font-size: 9px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--fg-3); background: var(--bg-2); border-right: 1px solid var(--rule); border-bottom: 1px solid var(--rule-2); }
+  .vb-pill { padding: 4px 8px; font-family: var(--mono); font-size: 10px; text-transform: uppercase; letter-spacing: 0.06em; border: 1px solid var(--rule-2); color: var(--fg-3); }
+  .vb-pill.on { background: var(--accent); color: var(--bg); border-color: var(--accent); font-weight: 600; }
+  .vb-link-line { position: absolute; background: var(--accent); opacity: 0.4; height: 1px; pointer-events: none; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+<script type="text/babel">
+const { useState, useMemo } = React;
+
+/* ─── Shared data (single source of truth — the table) ─── */
+const COLUMNS = [
+  { id:'sku',   name:'SKU',     w:84,  type:'text' },
+  { id:'image', name:'Image',   w:50,  type:'image' },
+  { id:'name',  name:'Product', w:184, type:'text' },
+  { id:'cat',   name:'Category',w:90,  type:'enum' },
+  { id:'mat',   name:'Material',w:140, type:'text' },
+  { id:'price', name:'Price',   w:64,  type:'number', align:'right' },
+  { id:'stock', name:'Stock',   w:60,  type:'number', align:'right' },
+];
+const INITIAL = [
+  { id:1, sku:'ML-101', hue:30, name:'Lina Bedlinen Set', cat:'Bedroom', mat:'Stonewashed linen 165g', price:189, stock:12 },
+  { id:2, sku:'ML-102', hue:50, name:'Astrid Tablecloth', cat:'Dining',  mat:'Heavy linen 245g',       price:129, stock:8 },
+  { id:3, sku:'ML-103', hue:70, name:'Hanna Apron',       cat:'Kitchen', mat:'Linen blend 210g',       price:59,  stock:24 },
+  { id:4, sku:'ML-104', hue:90, name:'Saga Tea Towel',    cat:'Kitchen', mat:'Waffle linen 180g',      price:24,  stock:64 },
+  { id:5, sku:'ML-105', hue:25, name:'Ebba Throw',        cat:'Living',  mat:'Brushed linen 290g',     price:149, stock:6 },
+  { id:6, sku:'ML-106', hue:55, name:'Kerstin Curtain',   cat:'Living',  mat:'Open weave 120g',        price:229, stock:0 },
+];
+
+/* ============================ APP ============================ */
+function App() {
+  const [products, setProducts] = useState(INITIAL);
+  const [selectedId, setSelectedId] = useState(1);
+  const [view, setView] = useState('design');   // 'design' | 'table' | 'split'
+  const [tab, setTab] = useState('content');    // sidebar tab
+  const selected = products.find(p => p.id === selectedId);
+  const update = (id, patch) => setProducts(prev => prev.map(p => p.id === id ? { ...p, ...patch } : p));
+
+  return (
+    <div style={{ height: '100vh', display: 'flex', flexDirection: 'column', background: 'var(--bg)' }}>
+      <TopBar view={view} setView={setView} />
+      <div style={{ flex: 1, display: 'flex', minHeight: 0 }}>
+        <Sidebar tab={tab} setTab={setTab} />
+        {view === 'design' && <DesignArea products={products} selectedId={selectedId} setSelectedId={setSelectedId} />}
+        {view === 'table'  && <TableArea  products={products} selectedId={selectedId} setSelectedId={setSelectedId} update={update} />}
+        {view === 'split'  && <SplitArea  products={products} selectedId={selectedId} setSelectedId={setSelectedId} update={update} />}
+        <Inspector selected={selected} update={update} view={view} setView={setView} />
+      </div>
+    </div>
+  );
+}
+
+/* ============================ TOPBAR ============================ */
+function TopBar({ view, setView }) {
+  return (
+    <div style={{ height: 48, background: 'var(--bg-2)', borderBottom: '1px solid var(--rule)', display: 'flex', alignItems: 'stretch', flexShrink: 0 }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '0 14px', borderRight: '1px solid var(--rule)' }}>
+        <span style={{ width: 24, height: 24, background: 'var(--accent)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--bg)', fontFamily: 'var(--mono)', fontSize: 12, fontWeight: 700 }}>P</span>
+        <div className="pl-mono" style={{ fontSize: 11 }}>
+          <div className="pl-caps pl-fg-3" style={{ fontSize: 9 }}>workspace</div>
+          <div style={{ color: 'var(--fg)' }}>Maja Linen Studio</div>
+        </div>
+      </div>
+      <div style={{ flex: 1, display: 'flex', alignItems: 'center', padding: '0 16px', gap: 10 }}>
+        <span className="pl-mono pl-fg-3" style={{ fontSize: 11 }}>Catalogs /</span>
+        <span style={{ fontSize: 14, fontWeight: 500 }}>Spring '26 AW</span>
+        <span className="pl-chip">A4 · 14 PAGES</span>
+        <span style={{ flex: 1 }}/>
+        <span className="pl-mono pl-fg-3" style={{ fontSize: 10 }}>Variant B · Unified — one document, three views of the same data</span>
+      </div>
+      {/* View toggle — not "mode", just "how do you want to see it" */}
+      <div style={{ display: 'flex', alignItems: 'stretch', borderLeft: '1px solid var(--rule)' }}>
+        {[
+          { id: 'design', label: 'Layout',  hint: 'See the catalog' },
+          { id: 'split',  label: 'Split',   hint: 'See both at once' },
+          { id: 'table',  label: 'Table',   hint: 'See the database' },
+        ].map(v => (
+          <button key={v.id} onClick={() => setView(v.id)} className="pl-tt" data-tt={v.hint}
+            style={{ padding: '0 14px', display: 'flex', alignItems: 'center', gap: 8, fontSize: 12,
+              color: view === v.id ? 'var(--accent)' : 'var(--fg-2)',
+              background: view === v.id ? 'rgba(212,237,31,0.07)' : 'transparent',
+              borderBottom: '2px solid ' + (view === v.id ? 'var(--accent)' : 'transparent') }}>
+            {v.label}
+          </button>
+        ))}
+      </div>
+      <div style={{ display: 'flex', alignItems: 'center', padding: '0 14px', gap: 10, borderLeft: '1px solid var(--rule)' }}>
+        <button className="pl-btn pl-btn-line pl-btn-caps" style={{ fontSize: 10 }}>Share</button>
+        <button className="pl-btn pl-btn-acid pl-btn-caps" style={{ fontSize: 10 }}>Export</button>
+        <span className="pl-avatar sm">M</span>
+      </div>
+    </div>
+  );
+}
+
+/* ============================ SIDEBAR ============================ */
+function Sidebar({ tab, setTab }) {
+  const tabs = [
+    { id: 'pages',   label: 'Pages',   n: 14 },
+    { id: 'design',  label: 'Design',  n: null },
+    { id: 'brand',   label: 'Brand',   n: null },
+    { id: 'layout',  label: 'Layout',  n: null },
+    { id: 'content', label: 'Content', n: 47 },
+    { id: 'assets',  label: 'Assets',  n: 128 },
+  ];
+  return (
+    <div style={{ width: 240, background: 'var(--bg)', borderRight: '1px solid var(--rule)', display: 'flex', flexDirection: 'column', flexShrink: 0 }}>
+      <div style={{ display: 'flex', flexDirection: 'column' }}>
+        {tabs.map(t => (
+          <button key={t.id} onClick={() => setTab(t.id)}
+            style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '12px 16px', textAlign: 'left',
+              borderBottom: '1px solid var(--rule)',
+              background: tab === t.id ? 'var(--bg-3)' : 'transparent',
+              color: tab === t.id ? 'var(--fg)' : 'var(--fg-2)',
+              borderLeft: '2px solid ' + (tab === t.id ? 'var(--accent)' : 'transparent'),
+              fontSize: 12 }}>
+            <span>{t.label}</span>
+            {t.n != null && <span className="pl-mono pl-fg-3" style={{ fontSize: 10 }}>{t.n}</span>}
+          </button>
+        ))}
+      </div>
+      {tab === 'content' && <ContentTab />}
+      {tab === 'design'  && <DesignTab />}
+      {tab !== 'content' && tab !== 'design' && (
+        <div className="pl-mono pl-fg-3" style={{ padding: 16, fontSize: 10 }}>
+          / {tab} panel
+        </div>
+      )}
+    </div>
+  );
+}
+
+function ContentTab() {
+  return (
+    <div style={{ padding: '14px 16px', borderTop: '1px solid var(--rule)', flex: 1, overflow: 'auto' }}>
+      <div className="pl-section-header" style={{ marginBottom: 10 }}>Data source</div>
+      <div style={{ padding: 10, border: '1px solid var(--rule-2)', marginBottom: 14, background: 'var(--bg-2)' }}>
+        <div className="pl-mono pl-caps pl-fg-3" style={{ fontSize: 9, marginBottom: 4 }}>bound to</div>
+        <div style={{ fontSize: 12, color: 'var(--fg)' }}>Products · all 47</div>
+        <button className="pl-btn pl-fg-3" style={{ fontSize: 10, padding: '4px 0', marginTop: 6 }}>Filter, group, sort →</button>
+      </div>
+      <div className="pl-section-header" style={{ marginBottom: 10 }}>Columns shown</div>
+      {['Image', 'Product', 'SKU', 'Price', 'Material'].map((c,i) => (
+        <div key={c} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '7px 0', borderBottom: '1px solid var(--rule)', fontSize: 12, color: 'var(--fg-2)' }}>
+          <span style={{ display:'flex', alignItems:'center', gap:8 }}>
+            <span className="pl-mono pl-fg-4" style={{ fontSize: 10, width: 12 }}>≡</span>
+            {c}
+          </span>
+          <div className="pl-toggle on" />
+        </div>
+      ))}
+      <button className="pl-btn pl-fg-3" style={{ fontSize: 11, padding: '8px 0', marginTop: 8 }}>+ Add column</button>
+    </div>
+  );
+}
+
+function DesignTab() {
+  return (
+    <div style={{ padding: '14px 16px', borderTop: '1px solid var(--rule)', flex: 1, overflow: 'auto' }}>
+      <div className="pl-section-header" style={{ marginBottom: 10 }}>Per-role typography</div>
+      {['Product name', 'Price', 'Description'].map(r => (
+        <div key={r} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '8px 0', borderBottom: '1px solid var(--rule)', fontSize: 12, color: 'var(--fg-2)' }}>
+          <span>{r}</span>
+          <span className="pl-mono pl-fg-3" style={{ fontSize: 10 }}>Fraunces · 14</span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/* ============================ DESIGN AREA ============================ */
+function DesignArea({ products, selectedId, setSelectedId }) {
+  return (
+    <div style={{ flex: 1, display: 'flex', flexDirection: 'column', background: 'var(--bg)', position: 'relative', minWidth: 0 }}>
+      <CanvasToolbar />
+      <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 24, overflow: 'auto' }}>
+        <PaperPage products={products} selectedId={selectedId} setSelectedId={setSelectedId} />
+      </div>
+      <PageRail />
+    </div>
+  );
+}
+
+function CanvasToolbar() {
+  return (
+    <div style={{ height: 36, background: 'var(--bg-2)', borderBottom: '1px solid var(--rule)', display: 'flex', alignItems: 'center', padding: '0 14px', gap: 10, flexShrink: 0 }}>
+      <span className="pl-mono pl-caps pl-fg-3" style={{ fontSize: 10 }}>Page 05 · Bedroom · cards</span>
+      <span style={{ flex: 1 }}/>
+      <div className="pl-segmented">
+        <button className="active">100%</button>
+        <button>Fit</button>
+        <button>50%</button>
+      </div>
+    </div>
+  );
+}
+
+function PaperPage({ products, selectedId, setSelectedId }) {
+  return (
+    <div className="vb-paper pl-paper" style={{ width: 440, minHeight: 620, padding: 32, position: 'relative', boxShadow: '0 24px 60px rgba(0,0,0,0.5)' }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 6 }}>
+        <div style={{ fontFamily: 'var(--serif)', fontSize: 22, color: 'var(--ink)' }}>Bedroom</div>
+        <div className="pl-mono" style={{ fontSize: 9, color: 'var(--ink-3)', textTransform: 'uppercase', letterSpacing: '0.1em' }}>05 · Spring '26</div>
+      </div>
+      <div style={{ height: 1, width: 36, background: 'var(--ink)', marginBottom: 22 }} />
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 18 }}>
+        {products.slice(0, 4).map(p => (
+          <button key={p.id} onClick={() => setSelectedId(p.id)}
+            className={'vb-card ' + (p.id === selectedId ? 'selected' : '')}
+            style={{ display: 'block', textAlign: 'left', background: 'transparent', padding: 0, border: 0 }}>
+            <div style={{ width: '100%', aspectRatio: '3/4', background: `oklch(0.82 0.04 ${p.hue})`, marginBottom: 8 }} />
+            <div style={{ fontFamily: 'var(--serif)', fontSize: 13, color: 'var(--ink)' }}>{p.name}</div>
+            <div className="pl-mono" style={{ fontSize: 10, color: 'var(--ink-2)', marginTop: 3 }}>{p.sku} · €{p.price}</div>
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function PageRail() {
+  const pages = Array.from({ length: 14 }, (_, i) => i + 1);
+  return (
+    <div style={{ height: 84, background: 'var(--bg-2)', borderTop: '1px solid var(--rule)', display: 'flex', alignItems: 'center', padding: '0 14px', gap: 6, overflow: 'auto', flexShrink: 0 }}>
+      {pages.map(n => (
+        <div key={n} style={{ flexShrink: 0, textAlign: 'center' }}>
+          <div style={{ width: 44, height: 58, background: n === 5 ? 'var(--paper)' : 'var(--bg-3)', border: '1px solid ' + (n === 5 ? 'var(--accent)' : 'var(--rule)'), marginBottom: 4 }} />
+          <div className="pl-mono" style={{ fontSize: 9, color: n === 5 ? 'var(--accent)' : 'var(--fg-3)' }}>{String(n).padStart(2, '0')}</div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/* ============================ TABLE AREA ============================ */
+function TableArea({ products, selectedId, setSelectedId, update }) {
+  return (
+    <div style={{ flex: 1, display: 'flex', flexDirection: 'column', background: 'var(--bg)', minWidth: 0 }}>
+      <CanvasToolbar />
+      <div style={{ flex: 1, overflow: 'auto', padding: 0 }}>
+        <Table products={products} selectedId={selectedId} setSelectedId={setSelectedId} update={update} compact={false} />
+      </div>
+      <div style={{ height: 84, background: 'var(--bg-2)', borderTop: '1px solid var(--rule)', display: 'flex', alignItems: 'center', padding: '0 18px', gap: 14 }}>
+        <span className="pl-mono pl-caps pl-fg-3" style={{ fontSize: 10 }}>{products.length} rows · used on 11 pages</span>
+        <span style={{ flex: 1 }}/>
+        <button className="pl-btn pl-btn-line pl-btn-caps" style={{ fontSize: 10 }}>+ Add product</button>
+        <button className="pl-btn pl-btn-line pl-btn-caps" style={{ fontSize: 10 }}>Import CSV</button>
+      </div>
+    </div>
+  );
+}
+
+function Table({ products, selectedId, setSelectedId, update, compact }) {
+  const gridCols = COLUMNS.map(c => c.w + 'px').join(' ');
+  return (
+    <div style={{ display: 'grid', gridTemplateColumns: `28px ${gridCols}` }}>
+      <div className="vb-thead" />
+      {COLUMNS.map(c => <div key={c.id} className="vb-thead" style={{ textAlign: c.align }}>{c.name}</div>)}
+      {products.map((p, i) => (
+        <React.Fragment key={p.id}>
+          <div className="vb-cell" style={{ background: p.id === selectedId ? 'rgba(212,237,31,0.08)' : 'var(--bg-2)', color: 'var(--fg-4)', textAlign: 'center', cursor: 'pointer' }} onClick={() => setSelectedId(p.id)}>
+            {String(i+1).padStart(2,'0')}
+          </div>
+          {COLUMNS.map(c => (
+            <div key={c.id} className={'vb-cell' + (p.id === selectedId ? ' edit' : '')} style={{ background: p.id === selectedId ? 'rgba(212,237,31,0.04)' : 'transparent', textAlign: c.align, cursor: 'pointer' }} onClick={() => setSelectedId(p.id)}>
+              {c.id === 'image'
+                ? <div style={{ width: 22, height: 22, background: `oklch(0.7 0.05 ${p.hue})` }} />
+                : c.id === 'price' ? `€${p.price}`
+                : c.id === 'cat' ? <span className="pl-chip" style={{ fontSize: 9, padding: '2px 6px' }}>{p.cat}</span>
+                : p[c.id]}
+            </div>
+          ))}
+        </React.Fragment>
+      ))}
+    </div>
+  );
+}
+
+/* ============================ SPLIT AREA ============================ */
+function SplitArea({ products, selectedId, setSelectedId, update }) {
+  return (
+    <div style={{ flex: 1, display: 'flex', flexDirection: 'column', background: 'var(--bg)', minWidth: 0 }}>
+      <CanvasToolbar />
+      <div style={{ flex: 1, display: 'flex', minHeight: 0 }}>
+        <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 24, borderRight: '1px solid var(--rule)', overflow: 'auto', minWidth: 0 }}>
+          <div style={{ transform: 'scale(0.78)', transformOrigin: 'center' }}>
+            <PaperPage products={products} selectedId={selectedId} setSelectedId={setSelectedId} />
+          </div>
+        </div>
+        <div style={{ width: 520, display: 'flex', flexDirection: 'column', background: 'var(--bg)', minHeight: 0 }}>
+          <div style={{ padding: '10px 14px', borderBottom: '1px solid var(--rule)', background: 'var(--bg-2)' }}>
+            <div className="pl-mono pl-caps pl-fg-3" style={{ fontSize: 9, marginBottom: 2 }}>showing rows used on this page</div>
+            <div style={{ fontSize: 12, color: 'var(--fg)' }}>Bedroom · 4 of 12 visible</div>
+          </div>
+          <div style={{ flex: 1, overflow: 'auto' }}>
+            <Table products={products} selectedId={selectedId} setSelectedId={setSelectedId} update={update} compact />
+          </div>
+        </div>
+      </div>
+      <PageRail />
+    </div>
+  );
+}
+
+/* ============================ INSPECTOR ============================ */
+function Inspector({ selected, update, view, setView }) {
+  if (!selected) return <div style={{ width: 300, borderLeft: '1px solid var(--rule)', background: 'var(--bg)' }} />;
+
+  return (
+    <div style={{ width: 300, borderLeft: '1px solid var(--rule)', background: 'var(--bg)', display: 'flex', flexDirection: 'column', flexShrink: 0 }}>
+      {/* Selection header */}
+      <div style={{ padding: '12px 14px', borderBottom: '1px solid var(--rule)' }}>
+        <div style={{ display:'flex', alignItems:'center', gap:6, marginBottom: 4 }}>
+          <span className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--accent)' }}>● PRODUCT</span>
+          <span className="pl-mono pl-fg-4" style={{ fontSize: 9 }}>row 1 of 47</span>
+        </div>
+        <div style={{ fontSize: 14, fontWeight: 500, color: 'var(--fg)' }}>{selected.name}</div>
+        <div className="pl-mono pl-fg-3" style={{ fontSize: 10, marginTop: 2 }}>{selected.sku}</div>
+      </div>
+
+      {/* Tabs inside inspector — Data | Style | Position */}
+      <div style={{ display: 'flex', borderBottom: '1px solid var(--rule)' }}>
+        {['Data', 'Style', 'Position'].map((t, i) => (
+          <button key={t} style={{ flex: 1, padding: '10px 0', fontSize: 11,
+            color: i === 0 ? 'var(--accent)' : 'var(--fg-3)',
+            background: i === 0 ? 'rgba(212,237,31,0.06)' : 'transparent',
+            borderBottom: '2px solid ' + (i === 0 ? 'var(--accent)' : 'transparent') }}>
+            {t}
+          </button>
+        ))}
+      </div>
+
+      {/* Body — the KEY thing: this edits the same row the table shows */}
+      <div style={{ flex: 1, overflow: 'auto', padding: '14px 14px' }}>
+        <div className="pl-mono pl-caps pl-fg-4" style={{ fontSize: 9, marginBottom: 8 }}>fields from database</div>
+        <FieldGroup label="SKU"        value={selected.sku}                onChange={v => update(selected.id, { sku: v })}/>
+        <FieldGroup label="Product"    value={selected.name}               onChange={v => update(selected.id, { name: v })}/>
+        <FieldGroup label="Category"   value={selected.cat}                onChange={v => update(selected.id, { cat: v })}/>
+        <FieldGroup label="Material"   value={selected.mat}                onChange={v => update(selected.id, { mat: v })}/>
+        <FieldGroup label="Price"      value={'€' + selected.price}        onChange={v => update(selected.id, { price: Number(v.replace(/[^\d]/g, '')) })}/>
+        <FieldGroup label="In stock"   value={String(selected.stock)}      onChange={v => update(selected.id, { stock: Number(v) })}/>
+
+        <div style={{ marginTop: 22, padding: 10, background: 'var(--bg-2)', border: '1px solid var(--rule)' }}>
+          <div className="pl-mono pl-caps pl-fg-3" style={{ fontSize: 9, marginBottom: 6 }}>also appears on</div>
+          <div style={{ fontSize: 11, color: 'var(--fg-2)', lineHeight: 1.5 }}>
+            Page 13 · Stocklist (row 1)<br/>
+            Page 03 · Contents (linked)
+          </div>
+        </div>
+
+        <button onClick={() => setView('table')} className="pl-btn pl-btn-line pl-btn-caps" style={{ fontSize: 10, marginTop: 14, width: '100%', justifyContent: 'center' }}>
+          Open row in table view ↗
+        </button>
+      </div>
+
+      <div style={{ padding: 12, borderTop: '1px solid var(--rule)', background: 'var(--bg-2)' }}>
+        <div className="pl-mono pl-caps pl-fg-3" style={{ fontSize: 9, marginBottom: 4 }}>change updates</div>
+        <div className="pl-mono" style={{ fontSize: 10, color: 'var(--fg-2)', lineHeight: 1.5 }}>
+          → Database (1 row)<br/>
+          → Every catalog using this SKU (3)
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function FieldGroup({ label, value, onChange }) {
+  return (
+    <div style={{ marginBottom: 12 }}>
+      <div className="pl-mono pl-caps pl-fg-3" style={{ fontSize: 9, marginBottom: 4 }}>{label}</div>
+      <input value={value} onChange={(e) => onChange(e.target.value)} className="pl-input" />
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+</script>
+</body>
+</html>

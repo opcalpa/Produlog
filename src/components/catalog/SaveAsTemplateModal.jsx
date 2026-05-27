@@ -1,0 +1,198 @@
+import { useState } from 'react';
+import { createPortal } from 'react-dom';
+import useUserTemplatesStore from '../../store/useUserTemplatesStore';
+
+// "Save current look as a template" — target: surfaces/save-as-template.html.
+// Captures the catalog's current documentStyles (optionally a subset, per the
+// include toggles) into a reusable user template. setDocumentStyle merges on
+// apply, so a partial capture never breaks a catalog — missing keys keep
+// whatever the target catalog already has.
+
+const TYPO_KEYS = [
+  'fontFamily', 'fontSize', 'headerFontFamily', 'headerFontSize', 'headerBold',
+  'nameFontFamily', 'nameFontSize', 'nameFontWeight', 'nameColor',
+  'productNameTransform', 'productNameSpacing',
+  'priceFontFamily', 'priceFontSize', 'priceFontWeight', 'priceColor', 'priceLetterSpacing',
+  'descFontFamily', 'descFontSize', 'descFontWeight', 'descFontStyle', 'descColor', 'descOpacity',
+];
+const COLOR_KEYS = [
+  'headerBg', 'headerColor', 'cellColor', 'borderColor',
+  'groupHeaderBg', 'groupHeaderColor', 'catalogBgColor', 'accentColor', 'imageBgMode',
+];
+const LAYOUT_KEYS = [
+  'layout', 'cardsPerRow', 'rowGap', 'columnGap', 'sectionSpacing', 'productImageRatio',
+  'heroFullBleed', 'cardDensity', 'categoryHeaderStyle', 'tableBorderStyle', 'pageMargin',
+  'imageShadow', 'imageStyle', 'cardEyebrow', 'cardRule', 'featuredMode', 'spacing',
+];
+const GROUPED = new Set([...TYPO_KEYS, ...COLOR_KEYS, ...LAYOUT_KEYS]);
+
+const CATEGORIES = ['Editorial', 'Modern', 'Minimal', 'Industrial', 'Custom'];
+
+function captureStyles(documentStyles, inc) {
+  const snap = { ...(documentStyles || {}) };
+  delete snap.templateId; // a saved template is its own thing, not a clone marker
+  const keep = new Set(Object.keys(snap));
+  if (!inc.typography) TYPO_KEYS.forEach((k) => keep.delete(k));
+  if (!inc.colors) COLOR_KEYS.forEach((k) => keep.delete(k));
+  if (!inc.layout) LAYOUT_KEYS.forEach((k) => keep.delete(k));
+  // "Master elements & cover" = everything that isn't typography/colors/layout
+  if (!inc.master) Object.keys(snap).forEach((k) => { if (!GROUPED.has(k)) keep.delete(k); });
+  const out = {};
+  keep.forEach((k) => { out[k] = snap[k]; });
+  return out;
+}
+
+function Toggle({ on, onClick, disabled }) {
+  return (
+    <button
+      type="button"
+      onClick={disabled ? undefined : onClick}
+      className={'pl-toggle' + (on ? ' on' : '')}
+      aria-pressed={on}
+      style={{ opacity: disabled ? 0.4 : 1, cursor: disabled ? 'default' : 'pointer', border: 0, background: 'none', padding: 0 }}
+    />
+  );
+}
+
+export default function SaveAsTemplateModal({ documentStyles, onClose, onSaved }) {
+  const addTemplate = useUserTemplatesStore((s) => s.addTemplate);
+  const [name, setName] = useState('');
+  const [description, setDescription] = useState('');
+  const [category, setCategory] = useState('Editorial');
+  const [scope, setScope] = useState('workspace'); // 'me' | 'workspace'
+  const [inc, setInc] = useState({ typography: true, colors: true, layout: true, master: true });
+
+  function handleSave() {
+    const styles = captureStyles(documentStyles, inc);
+    const tpl = addTemplate({
+      name: name.trim() || 'Untitled template',
+      description,
+      category: (category || 'custom').toLowerCase(),
+      scope,
+      styles,
+      include: inc,
+    });
+    onSaved?.(tpl);
+    onClose?.();
+  }
+
+  const row = { display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '9px 0', borderBottom: '1px solid var(--rule)', fontSize: 12, color: 'var(--fg-2)' };
+  const fieldLabel = { fontFamily: 'var(--mono)', fontSize: 9, textTransform: 'uppercase', letterSpacing: '0.08em', color: 'var(--fg-3)', marginBottom: 6 };
+
+  return createPortal(
+    <div className="pl-root" style={{ position: 'fixed', inset: 0, zIndex: 1000 }}>
+      <div onClick={onClose} style={{ position: 'absolute', inset: 0, background: 'rgba(0,0,0,0.65)' }} />
+      <div
+        role="dialog"
+        aria-label="Save current look as a template"
+        style={{
+          position: 'absolute', top: '50%', left: '50%', transform: 'translate(-50%, -50%)',
+          width: 720, maxWidth: '92vw', background: 'var(--bg-2)', border: '1px solid var(--rule-2)',
+          boxShadow: '0 40px 100px rgba(0,0,0,0.6)', color: 'var(--fg)',
+        }}
+      >
+        {/* head */}
+        <div style={{ padding: '18px 22px', borderBottom: '1px solid var(--rule)', display: 'flex', alignItems: 'flex-start', gap: 14 }}>
+          <div>
+            <div className="pl-mono pl-caps" style={{ fontSize: 10, color: 'var(--fg-3)', marginBottom: 4 }}>action</div>
+            <div style={{ fontFamily: 'var(--display)', fontSize: 22, fontWeight: 500, letterSpacing: '-0.02em' }}>
+              Save current look as a template
+            </div>
+            <div style={{ fontSize: 12, marginTop: 4, color: 'var(--fg-3)' }}>
+              Your fonts, colors and page-style choices — bottled up. Reusable across catalogs.
+            </div>
+          </div>
+          <div style={{ flex: 1 }} />
+          <button onClick={onClose} className="pl-btn" style={{ fontSize: 13, color: 'var(--fg-3)', padding: '4px 8px' }}>✕</button>
+        </div>
+
+        {/* body */}
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1px 1fr' }}>
+          {/* LEFT — form */}
+          <div style={{ padding: 22 }}>
+            <div style={{ marginBottom: 16 }}>
+              <div style={fieldLabel}>Template name</div>
+              <input className="pl-input" autoFocus value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Maja AW26" style={{ width: '100%' }} />
+            </div>
+            <div style={{ marginBottom: 16 }}>
+              <div style={fieldLabel}>One-line description</div>
+              <input className="pl-input" value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Stonewashed linen, italic serif, warm paper" style={{ width: '100%' }} />
+            </div>
+            <div style={{ marginBottom: 16 }}>
+              <div style={fieldLabel}>Category</div>
+              <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                {CATEGORIES.map((c) => {
+                  const on = category === c;
+                  return (
+                    <button key={c} type="button" onClick={() => setCategory(c)} className="pl-chip"
+                      style={on ? { borderColor: 'var(--accent)', color: 'var(--accent)', background: 'rgba(212,237,31,0.08)' } : undefined}>
+                      {c}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+            <div>
+              <div style={fieldLabel}>Visible to</div>
+              <div style={{ display: 'flex', gap: 6 }}>
+                {[['me', 'Only me'], ['workspace', 'My workspace']].map(([id, label]) => {
+                  const on = scope === id;
+                  return (
+                    <button key={id} type="button" onClick={() => setScope(id)} className="pl-btn pl-btn-line"
+                      style={{ flex: 1, justifyContent: 'center', ...(on ? { background: 'var(--bg-3)', borderColor: 'var(--accent)', color: 'var(--accent)' } : {}) }}>
+                      {label}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+
+          <div style={{ background: 'var(--rule)' }} />
+
+          {/* RIGHT — what gets captured */}
+          <div style={{ padding: 22 }}>
+            <div style={{ ...fieldLabel, marginBottom: 10 }}>What this template will include</div>
+            <div style={row}>
+              <span>Typography (3 roles)</span>
+              <Toggle on={inc.typography} onClick={() => setInc((s) => ({ ...s, typography: !s.typography }))} />
+            </div>
+            <div style={row}>
+              <span>Colors &amp; palette</span>
+              <Toggle on={inc.colors} onClick={() => setInc((s) => ({ ...s, colors: !s.colors }))} />
+            </div>
+            <div style={row}>
+              <span>Layout &amp; spacing</span>
+              <Toggle on={inc.layout} onClick={() => setInc((s) => ({ ...s, layout: !s.layout }))} />
+            </div>
+            <div style={row}>
+              <span>Master elements &amp; cover</span>
+              <Toggle on={inc.master} onClick={() => setInc((s) => ({ ...s, master: !s.master }))} />
+            </div>
+            <div style={{ ...row, opacity: 0.5 }}>
+              <span>Brand kit (logo, colors, story)</span>
+              <Toggle on={false} disabled />
+            </div>
+            <div style={{ ...row, opacity: 0.5, borderBottom: 'none' }}>
+              <span>Sample data</span>
+              <Toggle on={false} disabled />
+            </div>
+            <div className="pl-mono" style={{ fontSize: 9, lineHeight: 1.5, marginTop: 14, color: 'var(--fg-4)' }}>
+              Product data, your real photos and copy stay with the catalog — not the template.
+            </div>
+          </div>
+        </div>
+
+        {/* footer */}
+        <div style={{ padding: '16px 22px', borderTop: '1px solid var(--rule)', display: 'flex', alignItems: 'center', gap: 12, background: 'var(--bg)' }}>
+          <div className="pl-mono pl-caps" style={{ flex: 1, fontSize: 9, color: 'var(--fg-3)' }}>
+            captured from current catalog
+          </div>
+          <button onClick={onClose} className="pl-btn pl-btn-line pl-btn-caps" style={{ fontSize: 10 }}>Cancel</button>
+          <button onClick={handleSave} className="pl-btn pl-btn-acid pl-btn-caps" style={{ fontSize: 10 }}>Save template</button>
+        </div>
+      </div>
+    </div>,
+    document.body,
+  );
+}

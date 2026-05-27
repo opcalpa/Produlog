@@ -5,6 +5,7 @@ import TablePage from './components/table/TablePage';
 import CatalogPage from './components/catalog/CatalogPage';
 import ImagesPage from './components/images/ImagesPage';
 import ProfilePage from './components/profile/ProfilePage';
+import ProfileDrawer from './components/profile/ProfileDrawer';
 import OnboardingWizard from './components/onboarding/OnboardingWizard';
 import { loadStoreForTeam } from './lib/cloudStorage';
 import { write as idbWrite } from './lib/idbStorage';
@@ -76,7 +77,13 @@ export default function App() {
         // live in localStorage but hit the ~5-10MB quota for users with many
         // uploads; IDB has much more headroom. Migration is automatic on first
         // read inside lib/idbStorage.
-        await useImageStore.getState().hydrate();
+        // SKIP on the demo route: guest mode is seed-driven (enterGuestMode),
+        // and hydrating stale IDB here would race with / overwrite the seed —
+        // which made switching demo brands show the previous brand's images.
+        const onDemo = window.location.pathname.startsWith('/demo');
+        if (!onDemo) {
+          await useImageStore.getState().hydrate();
+        }
 
         const preBootId = resolvePreBootActiveId();
 
@@ -113,13 +120,19 @@ export default function App() {
           localStorage.setItem(ACTIVE_TEAM_KEY, activeId);
         }
 
-        // Cloud sync — fetch each store_key for the active team.
+        // Cloud sync — fetch each store_key for the active team. Pass the FULL
+        // workspace-prefixed key so we read exactly what the runtime saveStore
+        // writes. stripWsPrefix() is lossy for UUID team ids (it only strips up
+        // to the first hyphen), so a save via wsKey() lands on a
+        // `<uuid-tail>-<key>` cloud row, while loading the bare BASE_KEY hit a
+        // stale pre-workspace `<key>` row — making the app boot with old
+        // catalog/image data even though newer data existed. Load what we save.
         const [tableData, catalogData, profileData, imageData, uiPrefsData] = await Promise.all([
-          loadStoreForTeam(activeId, BASE_KEYS.table),
-          loadStoreForTeam(activeId, BASE_KEYS.catalog),
-          loadStoreForTeam(activeId, BASE_KEYS.profile),
-          loadStoreForTeam(activeId, BASE_KEYS.images),
-          loadStoreForTeam(activeId, BASE_KEYS.uiPrefs),
+          loadStoreForTeam(activeId, `ws-${activeId}-${BASE_KEYS.table}`),
+          loadStoreForTeam(activeId, `ws-${activeId}-${BASE_KEYS.catalog}`),
+          loadStoreForTeam(activeId, `ws-${activeId}-${BASE_KEYS.profile}`),
+          loadStoreForTeam(activeId, `ws-${activeId}-${BASE_KEYS.images}`),
+          loadStoreForTeam(activeId, `ws-${activeId}-${BASE_KEYS.uiPrefs}`),
         ]);
 
         const tableKey = `ws-${activeId}-${BASE_KEYS.table}`;
@@ -162,12 +175,23 @@ export default function App() {
           }
         }
 
-        // Images: only apply cloud if local store is empty. We hydrated from
-        // IndexedDB earlier (useImageStore.hydrate()) so reading the in-memory
-        // store is authoritative for "do we have anything?".
+        // Images: apply cloud when the local store has no actual images. We
+        // hydrated from IndexedDB earlier (useImageStore.hydrate()), so the
+        // in-memory store is authoritative for "do we have anything?".
+        // NOTE: the store always boots with a default folder tree, so the old
+        // `folders.length === 0` test treated a fresh device as non-empty and
+        // never restored cloud images — catalogs looked image-less on any
+        // browser that hadn't uploaded locally. Count images, not folders, and
+        // only overwrite the (image-less) default tree when the cloud has
+        // something to show.
+        const countImagesDeep = (folders) =>
+          (folders || []).reduce(
+            (n, f) => n + (f.images?.length || 0) + countImagesDeep(f.children),
+            0
+          );
         const localFolders = useImageStore.getState().folders || [];
-        const localImagesEmpty = localFolders.length === 0;
-        if (imageData?.folders && localImagesEmpty) {
+        const localImagesEmpty = countImagesDeep(localFolders) === 0;
+        if (imageData?.folders && localImagesEmpty && countImagesDeep(imageData.folders) > 0) {
           useImageStore.setState({ folders: imageData.folders });
           // Persist to IndexedDB so we don't refetch from Supabase on next boot.
           idbWrite(imagesKey, imageData);
@@ -245,6 +269,7 @@ export default function App() {
           <Route path="/profile" element={<ProfilePage />} />
         </Routes>
       </main>
+      {!bare && <ProfileDrawer />}
     </div>
   );
 }
