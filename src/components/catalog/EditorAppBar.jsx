@@ -12,6 +12,7 @@ import { useT, useLang, useSetLang } from '../../i18n/useI18n';
 import { useDemoMode } from '../demo/DemoContext';
 import useUiPrefsStore from '../../store/useUiPrefsStore';
 import SaveStatusIndicator from './SaveStatusIndicator';
+import useProfileDrawer from '../../store/useProfileDrawer';
 
 const NI = {
   images: <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" /><circle cx="8.5" cy="8.5" r="1.5" /><polyline points="21 15 16 10 5 21" /></svg>,
@@ -170,7 +171,7 @@ export default function EditorAppBar({
           {appColorMode === 'light' ? NI.moon : NI.sun}
         </button>
         <button onClick={() => setLang(lang === 'en' ? 'sv' : 'en')} className="pl-tt" data-tt={lang === 'en' ? 'Byt till svenska' : 'Switch to English'} style={{ fontSize: 11, fontWeight: 400, color: 'var(--fg-3)', background: 'transparent', border: 0, cursor: 'pointer', padding: '0 6px' }}>{lang === 'en' ? 'SV' : 'EN'}</button>
-        <button onClick={() => go('/profile')} className="pl-iconbtn pl-tt" data-tt={t('navProfile') || 'Profile'}>{NI.profile}</button>
+        <button onClick={() => useProfileDrawer.getState().openProfile()} className="pl-iconbtn pl-tt" data-tt={t('navProfile') || 'Profile'}>{NI.profile}</button>
         <button onClick={signOut} className="pl-iconbtn pl-tt" data-tt="Sign out">{NI.signout}</button>
         <Avatar initial={userInitial} />
       </div>

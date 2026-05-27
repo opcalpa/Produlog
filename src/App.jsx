@@ -5,6 +5,7 @@ import TablePage from './components/table/TablePage';
 import CatalogPage from './components/catalog/CatalogPage';
 import ImagesPage from './components/images/ImagesPage';
 import ProfilePage from './components/profile/ProfilePage';
+import ProfileDrawer from './components/profile/ProfileDrawer';
 import OnboardingWizard from './components/onboarding/OnboardingWizard';
 import { loadStoreForTeam } from './lib/cloudStorage';
 import { write as idbWrite } from './lib/idbStorage';
@@ -251,6 +252,7 @@ export default function App() {
           <Route path="/profile" element={<ProfilePage />} />
         </Routes>
       </main>
+      {!bare && <ProfileDrawer />}
     </div>
   );
 }

@@ -5,6 +5,7 @@ import TablePage from '../table/TablePage';
 import CatalogPage from '../catalog/CatalogPage';
 import ImagesPage from '../images/ImagesPage';
 import ProfilePage from '../profile/ProfilePage';
+import ProfileDrawer from '../profile/ProfileDrawer';
 import useTableStore from '../../store/useTableStore';
 import useProfileStore from '../../store/useProfileStore';
 import useImageStore from '../../store/useImageStore';
@@ -240,6 +241,7 @@ export default function DemoPage() {
             <Route path="/profile" element={<ProfilePage />} />
           </Routes>
         </main>
+        {!bare && <ProfileDrawer />}
       </div>
     </DemoProvider>
   );
