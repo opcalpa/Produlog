@@ -35,6 +35,13 @@ export const translations = {
     navProductTable: 'Products',
     navCategoryTable: 'Categories',
 
+    // Save status
+    saveSaving: 'Saving…',
+    saveSaved: 'Saved',
+    saveError: 'Save failed',
+    saveOffline: 'Offline',
+    saveLastSaved: 'Last saved {0}',
+
     // CSV column review
     reviewColumnsTitle: 'Review your columns',
     reviewColumnsDesc: "We've auto-detected column types. Review and adjust before importing.",
@@ -599,6 +606,13 @@ export const translations = {
     navAllTables: 'Alla tabeller',
     navProductTable: 'Produkter',
     navCategoryTable: 'Kategorier',
+
+    // Save status
+    saveSaving: 'Sparar…',
+    saveSaved: 'Sparat',
+    saveError: 'Kunde inte spara',
+    saveOffline: 'Offline',
+    saveLastSaved: 'Senast sparat {0}',
 
     // CSV column review
     reviewColumnsTitle: 'Granska dina kolumner',
