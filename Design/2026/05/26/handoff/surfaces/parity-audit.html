@@ -1,0 +1,569 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Produlog — Parity audit</title>
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Inter+Tight:wght@300;400;500;600;700;800;900&family=Fraunces:ital,wght@0,400;0,500;1,400&display=swap" />
+<link rel="stylesheet" href="../produlog-system.css" />
+<style>
+  body { background: var(--bg); color: var(--fg); overflow: auto; }
+  .audit-row { display: grid; grid-template-columns: 24px 1fr 220px 240px 110px; gap: 16px; padding: 14px 20px; border-bottom: 1px solid var(--rule); font-size: 12.5px; line-height: 1.5; align-items: start; }
+  .audit-row.head { background: var(--bg-2); border-bottom-color: var(--rule-2); position: sticky; top: 0; z-index: 10; }
+  .audit-row.head > * { font-family: var(--mono); text-transform: uppercase; letter-spacing: 0.08em; font-size: 10px; color: var(--fg-3); padding-bottom: 0; }
+  .audit-row:hover:not(.head) { background: var(--bg-2); }
+  .num { font-family: var(--mono); color: var(--fg-4); font-size: 10px; padding-top: 2px; }
+  .file { font-family: var(--mono); color: var(--fg-3); font-size: 11px; }
+  .target { color: var(--fg-2); font-size: 12px; }
+  .target.acid { color: var(--accent); }
+  .target.warn { color: var(--warn); }
+
+  /* Status badge */
+  .status { display: inline-flex; align-items: center; gap: 6px; padding: 4px 9px; font-family: var(--mono); text-transform: uppercase; letter-spacing: 0.08em; font-size: 9px; font-weight: 600; border: 1px solid currentColor; white-space: nowrap; }
+  .status::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+  .status.covered  { color: var(--good); }
+  .status.partial  { color: var(--accent); }
+  .status.missing  { color: var(--warn); }
+  .status.redesign { color: #5cc8ff; }
+
+  .pill { display: inline-flex; padding: 2px 7px; font-family: var(--mono); font-size: 9px; text-transform: uppercase; letter-spacing: 0.08em; border: 1px solid var(--rule-2); color: var(--fg-3); margin-right: 4px; }
+  .pill.acid { border-color: var(--accent); color: var(--accent); background: rgba(212,237,31,0.04); }
+  .pill.warn { border-color: var(--warn); color: var(--warn); }
+
+  h2.section-h { font-family: var(--display); font-weight: 700; font-size: 36px; letter-spacing: -0.03em; margin: 56px 0 18px; line-height: 1; }
+  .section-bar { height: 2px; background: var(--accent); width: 56px; margin-bottom: 18px; }
+
+  .stat-card { background: var(--bg-2); border: 1px solid var(--rule); padding: 24px 28px; }
+  .stat-num { font-family: var(--display); font-weight: 700; font-size: 56px; letter-spacing: -0.04em; line-height: 1; }
+  .stat-num.acid { color: var(--accent); }
+  .stat-num.warn { color: var(--warn); }
+  .stat-num.good { color: var(--good); }
+
+  .gap-card { background: var(--bg-2); border: 1px solid var(--rule); border-left: 3px solid var(--warn); padding: 18px 20px; margin-bottom: 12px; }
+  .gap-card.high { border-left-color: var(--bad); }
+  .gap-card.med  { border-left-color: var(--warn); }
+  .gap-card.low  { border-left-color: var(--good); }
+
+  .legend-dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; margin-right: 6px; vertical-align: middle; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+<script type="text/babel">
+
+/* =========================================================================
+   PARITY AUDIT
+   Each feature read from your actual code → mapped to:
+     - Status: COVERED / PARTIAL / MISSING / REDESIGN
+     - Where in new design (or "—" if not yet designed)
+     - File where it lives today
+   ========================================================================= */
+
+const AUDIT = [
+  /* ========== EDITOR — DESIGN MODE — CORE ============ */
+  { area: 'Editor · Design mode',
+    items: [
+      { f: 'CatalogPage shell',                             file: 'catalog/CatalogPage.jsx',         to: 'editor.html · App shell',                              s: 'redesign', note: 'Top bar + tabbed sidebar + canvas + page-rail + inspector. Repaint, no logic change.' },
+      { f: 'Sidebar — 2 tabs (Content / Design)',           file: 'catalog/CatalogSidebar.jsx',      to: 'editor.html · 6-tab rail',                            s: 'redesign', note: 'Splitting into 6 tabs (Pages/Design/Brand/Layout/Content/Assets) reduces vertical scroll. Existing Content+Design collapsibles map cleanly.' },
+      { f: 'focusStyleSection — click preview → sidebar',   file: 'catalog/CatalogSidebar.jsx',      to: 'editor.html · selection-aware inspector',             s: 'redesign', note: 'KEY existing mechanism: click any styled text → sidebar scrolls + highlights. We REPLACE with right-side inspector that adapts to the selected element. Same intent, better UX.' },
+      { f: 'data-style-target attributes',                  file: 'catalog/Preview*.jsx',            to: 'Used as-is',                                          s: 'covered',  note: 'Existing data-style-target on text/image/group/header elements is the click-anchor system. We build on it.' },
+      { f: 'CollapsibleSection (with auto-open)',           file: 'catalog/CollapsibleSection.jsx',  to: 'Used inside tabs',                                    s: 'covered',  note: 'Sub-sections inside each tab still collapse. Tabs are the outer layer.' },
+      { f: 'PreviewToolbar (zoom/undo/edit/grid…)',         file: 'catalog/PreviewToolbar.jsx',      to: 'editor.html · preview toolbar',                       s: 'redesign', note: 'Trimmed: only doc-level chrome (zoom, fit, undo, preview-mode, grid, edit toggle). Element-level controls move to inspector.' },
+      { f: 'Edit mode (enter / done)',                      file: 'catalog/CatalogPage.jsx',         to: 'editor.html · "Edit this page" toggle',               s: 'covered',  note: 'Same model. New chrome shifts visibly when editing.' },
+      { f: 'Selection chip (Editing Text / Image…)',        file: 'catalog/PreviewToolbar.jsx',      to: 'inspector + floating selection toolbar',              s: 'redesign', note: 'Moved from horizontal toolbar to a contextual chip on the canvas + inspector header.' },
+    ]
+  },
+
+  /* ========== EDITOR — CANVAS & ELEMENTS ============ */
+  { area: 'Editor · Canvas interactions',
+    items: [
+      { f: 'EditorCanvas (free-form canvas)',               file: 'catalog/EditorCanvas.jsx',        to: 'editor.html · canvas',                                s: 'redesign', note: 'Repaint only.' },
+      { f: 'CanvasElement (text/image/shape)',              file: 'catalog/CanvasElement.jsx',       to: 'Used as-is, restyled',                                s: 'covered',  note: 'No structural changes.' },
+      { f: 'Smart snap guides (page center, edges, peers)', file: 'catalog/EditorCanvas.jsx',        to: 'Used as-is',                                          s: 'covered',  note: 'Dashed pink guides on snap. Logic unchanged.' },
+      { f: 'Marquee selection (drag-rect over elements)',   file: 'catalog/EditorCanvas.jsx',        to: 'Used as-is',                                          s: 'covered',  note: 'Cmd+click also works for multi-select.' },
+      { f: 'Drag-drop asset onto page',                     file: 'catalog/EditorCanvas.jsx',        to: 'Used as-is',                                          s: 'covered',  note: 'From CatalogAssetsPanel. application/x-catalog-asset payload.' },
+      { f: 'Background image (drag-position, opacity, zoom)', file: 'catalog/EditorCanvas, BgCropOverlay', to: 'Used as-is',                                  s: 'covered',  note: 'Bg edit mode w/ dedicated cropper.' },
+      { f: 'Right-click context menu',                      file: 'catalog/CanvasContextMenu.jsx',   to: 'NOT YET DESIGNED',                                    s: 'missing',  note: 'Cut/copy/paste/duplicate, add text/image/bg, profile field submenu, align-to-page, align-to-each-other, layer-order, delete. We need to mock this — should it remain as a context menu or move into the inspector?' },
+      { f: 'Profile-field "_source" linked elements',       file: 'catalog/PreviewToolbar, CtxMenu', to: 'Inspector · "Linked to" chip',                       s: 'partial',  note: 'Elements with _source (companyName, instagram, brandLogo etc) need a special inspector — change at source, not per-element. Inspector mock shows the chip, needs the flow.' },
+      { f: 'Keyboard shortcuts (Delete, Esc, ⌘Z)',          file: 'catalog/CatalogPage, EditorCanvas', to: 'Used as-is',                                        s: 'covered',  note: 'Same.' },
+      { f: 'Align to page (6 directions)',                  file: 'catalog/PreviewToolbar, CtxMenu', to: 'Inspector · Position section',                        s: 'partial',  note: 'Buttons exist in toolbar today. Need to surface in inspector + keep in context menu.' },
+      { f: 'Align to selection (6 dirs, multi-select)',     file: 'catalog/CanvasContextMenu.jsx',   to: 'NOT YET DESIGNED',                                    s: 'missing',  note: 'Only available via context menu today. Inspector should expose when multi-select active.' },
+      { f: 'Layer order (front/forward/back/to-back)',      file: 'catalog/PreviewToolbar, CtxMenu', to: 'Inspector · Position section',                        s: 'partial',  note: 'Toolbar today; mocked in inspector.' },
+      { f: 'Element opacity (per-element)',                 file: 'catalog/PreviewToolbar.jsx',      to: 'Inspector · Position',                               s: 'covered',  note: 'Mocked.' },
+      { f: 'Copy/cut/paste/duplicate selection',            file: 'catalog/CanvasContextMenu.jsx',   to: 'NOT YET DESIGNED',                                    s: 'missing',  note: 'Inspector should have these, OR keep them context-menu-only and add ⌘C ⌘V ⌘D shortcuts.' },
+      { f: 'Undo / Redo (catalog page store)',              file: 'catalog/CatalogPage, hooks/useUndoRedo', to: 'editor.html · top toolbar',                  s: 'covered',  note: 'Same model; visible in toolbar.' },
+      { f: 'Rulers',                                        file: 'catalog/Rulers.jsx',              to: 'Editor toolbar · Ruler toggle',                       s: 'partial',  note: 'Toggle button mocked. Actual ruler overlay needs design or just port existing.' },
+      { f: 'Spacing inspector (visual margins)',            file: 'catalog/CatalogPage.jsx',         to: 'Editor toolbar · spacing toggle',                     s: 'partial',  note: 'Toggle mocked.' },
+    ]
+  },
+
+  /* ========== EDITOR — TEXT / IMAGE / SHAPE ============ */
+  { area: 'Editor · Text · Image · Shape elements',
+    items: [
+      { f: 'Inline text edit (double-click)',               file: 'catalog/CatalogPage, CanvasElement', to: 'Inspector Content + click-to-edit canvas',           s: 'covered',  note: 'Both paths supported.' },
+      { f: 'Edit text content (popup)',                     file: 'catalog/PreviewToolbar.jsx',      to: 'Inspector · Content field',                          s: 'covered',  note: 'No popup needed in new design — inspector field handles it.' },
+      { f: 'Font picker (FontPicker component)',            file: 'catalog/FontPicker.jsx',          to: 'Inspector typography panel',                          s: 'covered',  note: 'Reuse FontPicker as-is, restyle to dark.' },
+      { f: 'Font weight selector',                          file: 'catalog/PreviewToolbar.jsx',      to: 'Inspector typography',                                s: 'covered',  note: 'Mocked.' },
+      { f: 'Font size, italic, color',                      file: 'catalog/PreviewToolbar.jsx',      to: 'Inspector typography',                                s: 'covered',  note: 'Mocked.' },
+      { f: 'Line height',                                   file: 'catalog/PreviewToolbar.jsx',      to: 'Inspector typography',                                s: 'covered',  note: 'Mocked (slider).' },
+      { f: 'Letter spacing',                                file: 'catalog/PreviewToolbar.jsx',      to: 'Inspector typography',                                s: 'covered',  note: 'Mocked.' },
+      { f: 'Image fill / fit / focal / zoom',               file: 'catalog/CanvasElement, PreviewToolbar', to: 'Inspector · Crop & fit',                        s: 'covered',  note: 'Mocked.' },
+      { f: 'Replace image dialog (from library)',           file: 'catalog/ImageReplaceDialog.jsx',   to: 'Inspector · Replace image button → dialog',          s: 'partial',  note: 'Inspector triggers it; the dialog itself needs a B-style repaint.' },
+      { f: 'Shape (10 shapes: rect, circle, triangle…)',    file: 'catalog/PreviewToolbar.jsx',      to: 'NOT YET DESIGNED',                                    s: 'missing',  note: 'Add Shape menu with 10 presets. Need to mock in editor toolbar.' },
+      { f: 'Shape fill / border / radius',                  file: 'catalog/PreviewToolbar.jsx',      to: 'Inspector · Shape variant',                           s: 'partial',  note: 'Inspector should adapt for shape selection (not yet mocked).' },
+      { f: 'FreeFormEditor (inline text)',                  file: 'catalog/FreeFormEditor.jsx',      to: 'Used as-is',                                          s: 'covered',  note: 'Inline editing flow unchanged.' },
+    ]
+  },
+
+  /* ========== EDITOR — PAGE STRUCTURE ============ */
+  { area: 'Editor · Page structure',
+    items: [
+      { f: 'PageRail (thumbnails, drag-reorder)',           file: 'catalog/PageRail.jsx',             to: 'editor.html · always-on bottom rail',               s: 'redesign', note: 'Moved from sidebar bottom to canvas bottom — full width. Existing drag/reorder logic ports cleanly.' },
+      { f: 'PageListPanel — special-page cards',            file: 'catalog/PageListPanel.jsx (50KB)',  to: 'editor.html · Pages tab',                           s: 'redesign', note: 'BIG file. Front/Back/TOC/Brand/Season cards with profile field checkboxes. Maps to expanded Pages tab + per-page-type inspector views. See gap analysis.' },
+      { f: 'Front page — profile field checkboxes',         file: 'catalog/PageListPanel.jsx',       to: 'Pages tab → Front card',                              s: 'partial',  note: 'Need to mock the per-page inspector view that shows "what fields are on this page" with toggles. Crucial feature, not yet designed.' },
+      { f: 'Back page — CTA + contact + social',            file: 'catalog/PageListPanel.jsx',       to: 'Pages tab → Back card',                               s: 'partial',  note: 'Same as Front. Mock per-page editor.' },
+      { f: 'Brand introduction card (story + image)',       file: 'catalog/PageListPanel + BrandIntroContent', to: 'Pages tab → Brand card',                  s: 'partial',  note: 'Inline edit of brandStory + brandImage. Or jump to /profile. Need to mock.' },
+      { f: 'Season / Collection page card',                 file: 'catalog/PageListPanel + SeasonContent', to: 'Pages tab → Season card',                       s: 'partial',  note: 'Hero image, eyebrow, title, description, bg color. Need to mock.' },
+      { f: 'TOC (Table of Contents) toggle + edit',         file: 'catalog/PageListPanel.jsx',       to: 'Pages tab → TOC card',                                s: 'partial',  note: 'Enable/disable + edit page. Mocked.' },
+      { f: 'Page-wide text color (TextColorRow)',           file: 'catalog/PageListPanel.jsx',       to: 'NOT YET DESIGNED',                                    s: 'missing',  note: 'One color picker recolors every auto-seeded text on a page. Important feature for non-tech users.' },
+      { f: 'Free pages (custom, addable, removable)',       file: 'catalog/PageListPanel + store',   to: 'Pages tab + page rail "+"',                          s: 'partial',  note: 'Add custom page. Mocked in page rail.' },
+      { f: 'Drag-reorder pages (data + special + free)',    file: 'catalog/PageListPanel · DraggablePageList', to: 'Pages tab + page rail',                  s: 'covered',  note: 'Reuse drag logic.' },
+      { f: 'Per-page collapsed state (localStorage)',       file: 'catalog/PageListPanel.jsx',       to: 'Pages tab item collapse',                             s: 'partial',  note: 'Need this — UX nicety so the panel doesn\'t become huge.' },
+    ]
+  },
+
+  /* ========== EDITOR — STYLE / DESIGN TAB ============ */
+  { area: 'Editor · Design tab (styles)',
+    items: [
+      { f: 'DocumentStylePanel — all global styles',        file: 'catalog/DocumentStylePanel.jsx',  to: 'editor.html · Design + Layout tabs',                  s: 'redesign', note: 'Split: imagery → Layout tab; typography & colors → Design tab. Existing StyleGroup collapsibles map cleanly.' },
+      { f: 'Hero image size + ratio (1:1, 3:4, 4:3, 16:9)', file: 'catalog/DocumentStylePanel.jsx',  to: 'Layout tab → Grid / Cards',                           s: 'partial',  note: 'Mocked partially in Layout panel.' },
+      { f: 'Image focal point (X/Y sliders)',               file: 'catalog/DocumentStylePanel.jsx',  to: 'Layout tab',                                          s: 'missing',  note: 'Not in current Layout mock. Add.' },
+      { f: 'Hero full-bleed toggle',                        file: 'catalog/DocumentStylePanel.jsx',  to: 'Layout tab',                                          s: 'missing',  note: 'Add.' },
+      { f: 'Category image size (separate from hero)',      file: 'catalog/DocumentStylePanel.jsx',  to: 'Layout tab',                                          s: 'missing',  note: 'Add.' },
+      { f: 'Image placeholder bg color',                    file: 'catalog/DocumentStylePanel.jsx',  to: 'Design tab → Color',                                  s: 'partial',  note: 'Add.' },
+      { f: 'Image-text gap, row gap, col gap, section gap', file: 'catalog/DocumentStylePanel.jsx',  to: 'Layout tab',                                          s: 'partial',  note: 'Some mocked. Add the rest.' },
+      { f: 'Body / Header font + size (global)',            file: 'catalog/DocumentStylePanel.jsx',  to: 'Design tab → Typography',                             s: 'covered',  note: 'Mocked.' },
+      { f: 'Per-role typography (Name / Price / Desc)',     file: 'catalog/DocumentStylePanel.jsx',  to: 'NOT YET DESIGNED',                                    s: 'missing',  note: 'Each role: font, size, weight, color, transform, letter-spacing. Italic/opacity for desc. Critical for editorial layouts. Add to Design tab as a sub-panel.' },
+      { f: '5 color tokens (body, header, header bg…)',     file: 'catalog/DocumentStylePanel.jsx',  to: 'Design tab → Color',                                  s: 'partial',  note: 'Inspector shows tokens; sub-panel needs explicit "all 5 colors" mock.' },
+      { f: 'Border style (cells / rows / none)',            file: 'catalog/DocumentStylePanel.jsx',  to: 'Design tab',                                          s: 'missing',  note: 'Segmented control. Add.' },
+      { f: 'Page margin slider',                            file: 'catalog/DocumentStylePanel.jsx',  to: 'Design tab → Format · Margins',                       s: 'covered',  note: 'Mocked.' },
+      { f: 'Page background color',                         file: 'catalog/DocumentStylePanel.jsx',  to: 'Design tab → Color',                                  s: 'covered',  note: 'Mocked.' },
+      { f: 'Category header style (inline/banner/editorial/overlay/full-page)', file: 'catalog/DocumentStylePanel + CategoryHeader.jsx', to: 'Layout tab', s: 'missing', note: '5 variants! Each is a different layout for category dividers. Big visual feature. Add to Layout tab.' },
+    ]
+  },
+
+  /* ========== EDITOR — MASTER ELEMENTS / PAGE ELEMENTS ============ */
+  { area: 'Editor · Master elements (header / footer / page #)',
+    items: [
+      { f: 'Page numbers (on/off + position 3x + format 3x)', file: 'catalog/MasterElementsPanel.jsx', to: 'NOT YET DESIGNED',                                   s: 'missing',  note: '"Page Elements" tab is empty in mock. Position: bottom-left/center/right. Format: number, "— 1 —", "1 of 5". Offset slider.' },
+      { f: 'Page header (text + logo + 4 layouts + height)', file: 'catalog/MasterElementsPanel.jsx', to: 'NOT YET DESIGNED',                                   s: 'missing',  note: 'Layouts: left/center/right/space-between. Text input. Logo toggle (sources from profile).' },
+      { f: 'Page footer (text + 3 layouts + height)',       file: 'catalog/MasterElementsPanel.jsx', to: 'NOT YET DESIGNED',                                    s: 'missing',  note: 'Same as header minus logo.' },
+      { f: 'Shared element font size + color',              file: 'catalog/MasterElementsPanel.jsx', to: 'NOT YET DESIGNED',                                    s: 'missing',  note: 'One control for all 3.' },
+    ]
+  },
+
+  /* ========== EDITOR — BRAND / TEMPLATES ============ */
+  { area: 'Editor · Brand kit · Templates',
+    items: [
+      { f: 'BrandKit panel (save/load named kits)',         file: 'catalog/BrandKit.jsx',            to: 'editor.html · Brand tab',                             s: 'partial',  note: 'Mocked at high level (kit list, color tokens). Need: "Save current as kit" flow, kit deletion.' },
+      { f: 'Apply brand colors from profile',               file: 'catalog/BrandKit.jsx',            to: 'Brand tab · "Apply to catalog" button',               s: 'partial',  note: 'Pulls primary/secondary/accent from profile, maps heuristically (primary=text, secondary=header bg, accent=border). Not in mock yet.' },
+      { f: 'TemplatePickerPanel (apply template)',          file: 'catalog/TemplatePickerPanel.jsx', to: 'editor.html · Layout tab top',                        s: 'missing',  note: 'In current sidebar, top of Design tab. Need to mock — quick swap between the 19 templates without leaving the editor.' },
+      { f: 'DesignInspector ("Inspired by" modal)',         file: 'catalog/DesignInspector.jsx',     to: 'Brand tab · "Inspired by" CTA',                       s: 'missing',  note: 'Upload screenshot/URL → AI extracts colors+fonts → apply as template. Mock the modal + CTA placement.' },
+    ]
+  },
+
+  /* ========== EDITOR — CONTENT (data binding) ============ */
+  { area: 'Editor · Content (data binding)',
+    items: [
+      { f: 'Column picker w/ drag-reorder',                 file: 'catalog/ColumnFilter.jsx',        to: 'editor.html · Content tab',                           s: 'partial',  note: 'Mocked (toggle list). Need: drag-handle reorder, hide column titles toggle, per-column eye toggle.' },
+      { f: 'Image-library columns as first-class',          file: 'catalog/ColumnFilter.jsx',        to: 'Content tab',                                         s: 'missing',  note: 'Pseudo-column "Images" with role picker (Product / Lifestyle / Detail / Hero). Add to mock.' },
+      { f: 'Image column position (in column order)',       file: 'catalog/ColumnFilter.jsx',        to: 'Content tab',                                         s: 'missing',  note: 'Where the image column sits in the unified list. Inline with reorder.' },
+      { f: 'Hide column headers (global)',                  file: 'catalog/ColumnFilter.jsx',        to: 'Content tab',                                         s: 'missing',  note: 'Single toggle at bottom of column list.' },
+      { f: 'Hidden column titles (per-column eye toggle)',  file: 'catalog/ColumnFilter.jsx',        to: 'Content tab',                                         s: 'missing',  note: 'Per-column eye icon. Shows column data but hides the title text.' },
+      { f: 'Category filters (multi-value per category col)', file: 'catalog/FilterDropdown + CatalogSidebar', to: 'Content tab → Filter',                     s: 'partial',  note: 'Pill chips in mock. Need dropdown with checkbox list per category column.' },
+      { f: 'Product filter (include/exclude individual products)', file: 'catalog/ProductFilter + CatalogSidebar', to: 'Content tab → Filter',                  s: 'missing',  note: 'Hand-pick which rows appear in the catalog. Search + checkbox list.' },
+      { f: 'Group by (primary + secondary column)',         file: 'catalog/CatalogSidebar.jsx',      to: 'Content tab → Group by',                              s: 'partial',  note: 'Primary mocked. Need: secondary group column + "show image" toggle per level.' },
+      { f: 'Group image toggle (primary + secondary)',      file: 'catalog/CatalogSidebar.jsx',      to: 'Content tab → Group by',                              s: 'missing',  note: 'Each group level has its own "Img" toggle to hide/show the category image on dividers.' },
+      { f: 'CatalogAssetsPanel (drag onto page or set bg)', file: 'catalog/CatalogAssetsPanel.jsx',  to: 'editor.html · Assets tab',                            s: 'partial',  note: 'Asset grid in mock. Need: drag handle / drop onto canvas wiring + "set as background" action.' },
+    ]
+  },
+
+  /* ========== EDITOR — LAYOUTS & PREVIEWS ============ */
+  { area: 'Editor · Layouts (catalog page renderers)',
+    items: [
+      { f: 'Cards layout',                                  file: 'catalog/PreviewCards.jsx',        to: 'Used as-is',                                          s: 'covered',  note: 'Render unchanged; only chrome shifts.' },
+      { f: 'Editorial layout (1 product/page)',             file: 'catalog/PreviewEditorial.jsx',    to: 'Used as-is',                                          s: 'covered',  note: 'Same.' },
+      { f: 'Grid layout (dense gallery)',                   file: 'catalog/PreviewGrid.jsx',         to: 'Used as-is',                                          s: 'covered',  note: 'Same.' },
+      { f: 'Table layout (stocklist)',                      file: 'catalog/PreviewTable.jsx',        to: 'Used as-is',                                          s: 'covered',  note: 'Same.' },
+      { f: 'Layout selector (cards/editorial/grid/table)',  file: 'catalog/LayoutPanel.jsx',         to: 'editor.html · Layout tab top',                        s: 'covered',  note: 'Mocked.' },
+      { f: 'Cards per row (slider 1-6)',                    file: 'catalog/LayoutPanel + DocumentStylePanel', to: 'Layout tab',                                 s: 'covered',  note: 'Mocked.' },
+      { f: 'Card density (minimal/comfortable/spacious)',   file: 'catalog/LayoutPanel.jsx',         to: 'Layout tab',                                          s: 'covered',  note: 'Segmented control mocked.' },
+    ]
+  },
+
+  /* ========== EDITOR — EXPORT / SHARE / PRESENT ============ */
+  { area: 'Editor · Export · Share · Present',
+    items: [
+      { f: 'ExportDialog (PDF export)',                     file: 'catalog/ExportDialog.jsx',        to: 'NOT YET DESIGNED',                                    s: 'missing',  note: 'Format options (A4/Letter/web), quality, page range, branding. Mock as modal in B-style.' },
+      { f: 'PresentationMode (full-screen viewer)',         file: 'catalog/PresentationMode.jsx',    to: 'NOT YET DESIGNED',                                    s: 'missing',  note: 'Press "Present" → full-screen catalog with keyboard nav. Standalone surface.' },
+      { f: 'Smart link (share URL)',                        file: 'catalog/PreviewToolbar + future',  to: 'editor.html top bar · "Share link"',                 s: 'partial',  note: 'Button in mock. Permissions UI is sketched on mobile only. Need desktop modal.' },
+      { f: 'Preview mode (desktop / tablet / mobile)',      file: 'catalog/PreviewToolbar.jsx',      to: 'Editor toolbar mode switcher',                        s: 'covered',  note: 'Mocked.' },
+    ]
+  },
+
+  /* ========== DATA MODE (TablePage) ============ */
+  { area: 'Data mode · Products table',
+    items: [
+      { f: 'TablePage shell + view=all/products/categories', file: 'table/TablePage.jsx',             to: 'surfaces/data-mode.html · top',                       s: 'partial',  note: 'Mocked products view only. Add "Categories" tab + "All" combined view.' },
+      { f: 'CSV import (replace vs merge)',                 file: 'table/TablePage + ColumnReviewStep', to: 'NOT YET DESIGNED',                                  s: 'missing',  note: 'BIG flow: drop CSV → first-row-headers toggle → preview → replace vs merge (with column matching badge) → confirm. Mock this modal.' },
+      { f: 'Column type inference + ColumnReviewStep',      file: 'utils/inferColumnTypes + ColumnReviewStep', to: 'NOT YET DESIGNED',                          s: 'missing',  note: 'After import OR on "Analyze columns" button. Shows inferred types (text/number/image/category…) per column, user can override. Critical for first-run UX.' },
+      { f: 'CSV export',                                    file: 'table/TablePage + utils/csv',     to: 'Data mode toolbar',                                   s: 'partial',  note: 'Button mocked. Just confirm.' },
+      { f: 'Compact vs normal row density',                 file: 'table/TablePage.jsx',             to: 'Data mode toolbar',                                   s: 'missing',  note: 'Toggle button. Add.' },
+      { f: 'Table view vs Form view',                       file: 'table/TablePage + ProductFormView', to: 'NOT YET DESIGNED',                                   s: 'missing',  note: 'ProductFormView = one-row-per-page editing form. Separate surface. Mock as Data mode sub-mode.' },
+      { f: 'Global search (across all columns)',            file: 'table/TablePage.jsx',             to: 'Data mode toolbar',                                   s: 'covered',  note: 'Mocked.' },
+      { f: 'Per-column filters',                            file: 'table/DataTable.jsx',             to: 'Data mode column header',                             s: 'missing',  note: 'Filter input in each column header. Add.' },
+      { f: 'Per-column sort (asc/desc/none, numeric+text)', file: 'table/DataTable.jsx',             to: 'Data mode column header',                             s: 'partial',  note: 'Header has dropdown indicator. Sort logic + asc/desc/clear cycle needs to be mocked.' },
+      { f: 'Column drag-reorder',                           file: 'table/DataTable.jsx',             to: 'Data mode',                                           s: 'missing',  note: 'Drag column headers to reorder. Add (this is the example you raised).' },
+      { f: 'Column resize (drag right edge)',               file: 'table/DataTable.jsx',             to: 'Data mode',                                           s: 'missing',  note: 'Per-column resize handle.' },
+      { f: 'Column pinning (sticky first column)',          file: 'table/DataTable.jsx',             to: 'Data mode',                                           s: 'missing',  note: 'Pin one column to left so it stays visible during horizontal scroll.' },
+      { f: 'Add column menu (text / image-library)',        file: 'table/DataTable.jsx',             to: 'Data mode "+ column" button',                         s: 'missing',  note: 'Two modes: text column, OR image-library column with role picker (sub-menu shows roles with thumbnails + coverage stats). Mock this menu.' },
+      { f: 'ImageRolePickerMenu (Canva-style)',             file: 'table/DataTable.jsx',             to: 'NOT YET DESIGNED',                                    s: 'missing',  note: 'Shows roles with thumbnail + coverage count ("4 of 8 SKUs covered"). Beautiful interaction. Worth lifting visually.' },
+      { f: 'Bulk edit (multi-row select + apply value)',    file: 'table/DataTable.jsx',             to: 'NOT YET DESIGNED',                                    s: 'missing',  note: 'Select rows → amber bulk row appears → enter values to apply to all selected → Apply per column. Add.' },
+      { f: 'Multi-row delete',                              file: 'table/DataTable.jsx',             to: 'NOT YET DESIGNED',                                    s: 'missing',  note: 'Part of bulk edit bar.' },
+      { f: 'Inline cell editing',                           file: 'table/TableRow.jsx',              to: 'Data mode cell',                                      s: 'covered',  note: 'Mocked contenteditable.' },
+      { f: 'Image cell preview modal',                      file: 'table/+ images/ImagePreviewModal', to: 'Data mode image cell click',                          s: 'partial',  note: 'Click thumbnail → preview modal. Need to mock modal.' },
+    ]
+  },
+
+  /* ========== DATA MODE — CATEGORIES TABLE ============ */
+  { area: 'Data mode · Categories table (separate)',
+    items: [
+      { f: 'CategoryTable auto-derives from rows',          file: 'table/CategoryTable.jsx',         to: 'NOT YET DESIGNED — CRITICAL GAP',                     s: 'missing',  note: 'YOUR EXPLICIT EXAMPLE. Auto-listed categories from product rows. Per-category: image, description, count, plus user-added custom columns.' },
+      { f: 'Per-category image (file / URL / stock)',       file: 'table/CategoryTable.jsx',         to: 'NOT YET DESIGNED',                                    s: 'missing',  note: 'Each category row has an editable image cell with 3 source options (upload, URL, stock).' },
+      { f: 'StockImagePicker (search free stock photos)',   file: 'catalog/StockImagePicker.jsx',    to: 'NOT YET DESIGNED',                                    s: 'missing',  note: 'Used in CategoryTable. Search Unsplash / Pexels API. Mock as modal.' },
+      { f: 'Category description',                          file: 'table/CategoryTable.jsx',         to: 'NOT YET DESIGNED',                                    s: 'missing',  note: 'Free-text per category. Edit toggle.' },
+      { f: 'Custom extra columns (text / image-library)',   file: 'table/CategoryTable.jsx',         to: 'NOT YET DESIGNED',                                    s: 'missing',  note: 'User can add columns specifically for categories (e.g. season tag, designer note). Persists in localStorage.' },
+      { f: 'Category image-library column (folder bound)',  file: 'table/CategoryTable.jsx',         to: 'NOT YET DESIGNED',                                    s: 'missing',  note: 'Column type that auto-matches images from a specific folder by category name.' },
+    ]
+  },
+
+  /* ========== DATA MODE — IMAGES (separate page) ============ */
+  { area: 'Image library · /images page',
+    items: [
+      { f: 'ImagesPage shell + view toggle',                file: 'images/ImagesPage.jsx',           to: 'NOT YET DESIGNED — sketched in inspector only',       s: 'missing',  note: 'Standalone /images route. Has folder view AND table view. Big surface, fully unmocked.' },
+      { f: 'FolderView (nested folders)',                   file: 'images/FolderView.jsx',           to: 'NOT YET DESIGNED',                                    s: 'missing',  note: 'Tree of folders, drill into one, see contents.' },
+      { f: 'TableView (flat table of all images)',          file: 'images/TableView.jsx',            to: 'NOT YET DESIGNED',                                    s: 'missing',  note: 'Flat list with role/tag columns.' },
+      { f: 'New folder (with parent picker)',               file: 'images/ImagesPage.jsx',           to: 'NOT YET DESIGNED',                                    s: 'missing',  note: 'Prompt-based today. Should become modal.' },
+      { f: 'Image tags: roles + SKUs + categories',         file: 'store/useImageStore.js',          to: 'NOT YET DESIGNED',                                    s: 'missing',  note: 'Tagging UI per image. Need to mock.' },
+      { f: 'RoleManagerModal (custom roles)',               file: 'images/RoleManagerModal.jsx',     to: 'NOT YET DESIGNED',                                    s: 'missing',  note: 'Built-in roles (Product, Lifestyle, Detail, Hero) + custom user-defined roles.' },
+      { f: 'Image search + role filter',                    file: 'images/ImagesPage.jsx',           to: 'NOT YET DESIGNED',                                    s: 'missing',  note: 'Search bar + role dropdown above the grid.' },
+      { f: 'ImagePreviewModal (full-size preview)',         file: 'images/ImagePreviewModal.jsx',    to: 'NOT YET DESIGNED',                                    s: 'missing',  note: 'Click any image → full-screen preview with tag editing.' },
+      { f: 'Image upload (drag-drop, file picker)',         file: 'images/ImagesPage.jsx',           to: 'NOT YET DESIGNED',                                    s: 'missing',  note: 'Drag images onto folder. Multi-upload. Progress.' },
+      { f: 'CSV-image mirror (mirrorCsvImagesToLibrary)',   file: 'utils/mirrorCsvImages.js',        to: 'NOT YET DESIGNED',                                    s: 'missing',  note: 'When CSV imports image URLs, auto-mirror to library. Background process — needs a status toast.' },
+      { f: 'Auto-match images to SKU',                      file: 'hooks/useImageLookup.js',         to: 'NOT YET DESIGNED',                                    s: 'missing',  note: 'Logic: image tagged with SKU → automatically shows for that product across the catalog. Need a "coverage" view to see what\'s matched and what\'s not.' },
+    ]
+  },
+
+  /* ========== PROFILE & BRAND ASSETS ============ */
+  { area: 'Profile · Brand assets · Workspace',
+    items: [
+      { f: 'ProfilePage shell',                             file: 'profile/ProfilePage.jsx',         to: 'NOT YET DESIGNED — sketched in onboarding only',      s: 'missing',  note: 'Standalone /profile route. Workspace settings, brand assets. Big surface.' },
+      { f: 'Brand fields (companyName, brandName, logo)',   file: 'store/useProfileStore.js',        to: 'NOT YET DESIGNED',                                    s: 'missing',  note: 'Core brand identity.' },
+      { f: 'Address (street + line2 + postal + city + country)', file: 'store/useProfileStore.js',  to: 'NOT YET DESIGNED',                                    s: 'missing',  note: 'Multi-line address form.' },
+      { f: 'Social media (8 platforms)',                    file: 'store/useProfileStore.js',        to: 'NOT YET DESIGNED',                                    s: 'missing',  note: 'Web, Instagram, Facebook, Twitter, LinkedIn, YouTube, TikTok, Pinterest.' },
+      { f: 'Brand story + brand image',                     file: 'store/useProfileStore.js',        to: 'NOT YET DESIGNED',                                    s: 'missing',  note: 'For Brand Intro page.' },
+      { f: 'Season title/subtitle/image/desc/bg color',     file: 'store/useProfileStore.js',        to: 'NOT YET DESIGNED',                                    s: 'missing',  note: 'For Season / Collection page.' },
+      { f: 'Brand colors (named palette)',                  file: 'store/useProfileStore.js',        to: 'NOT YET DESIGNED',                                    s: 'missing',  note: 'Named color palette consumed by BrandKit panel. Need UI to edit.' },
+      { f: 'Workspace (multi-team) switcher',               file: 'store/useWorkspaceStore.js + App.jsx', to: 'Top bar — mocked dropdown',                       s: 'partial',  note: 'Dropdown in mock. Need: members management, create team, billing per team.' },
+    ]
+  },
+
+  /* ========== ONBOARDING ============ */
+  { area: 'Onboarding',
+    items: [
+      { f: 'OnboardingWizard (existing 3-step)',            file: 'onboarding/OnboardingWizard.jsx', to: 'surfaces/onboarding.html — REDESIGN proposed',        s: 'redesign', note: 'Existing: Brand → Products → Template. My proposal: 4-step (Role → Industry → Data source → Template) with live preview. Worth comparing.' },
+      { f: 'Brand step (company/brand/logo)',               file: 'onboarding/OnboardingWizard.jsx', to: 'Mocked',                                              s: 'covered',  note: 'Brand step gets one in the proposed wizard.' },
+      { f: 'Products step (CSV / scratch)',                 file: 'onboarding/OnboardingWizard.jsx', to: 'Data source step in proposed wizard',                 s: 'partial',  note: 'My version adds "sample data" option (auto-populated).' },
+      { f: 'ColumnReviewStep (column type review)',         file: 'onboarding/ColumnReviewStep.jsx', to: 'NOT YET DESIGNED',                                    s: 'missing',  note: 'After CSV upload. Inferred column types per column, user confirms or overrides. Used in both onboarding AND TablePage import flow.' },
+      { f: 'Template step (5-template gallery)',            file: 'onboarding/OnboardingWizard.jsx', to: 'Templates step in proposed wizard',                  s: 'partial',  note: 'Proposed shows 3 recommended + link to gallery. Existing shows all 5 directly.' },
+      { f: 'Skip flow',                                     file: 'onboarding/OnboardingWizard.jsx', to: 'Top bar · "Skip setup"',                             s: 'covered',  note: 'Mocked.' },
+      { f: 'CATALOG_TEMPLATES + mapTemplateToDocumentStyles', file: 'data/catalogTemplates + utils', to: 'Reused as-is',                                       s: 'covered',  note: 'Template → documentStyles mapping. No design change needed.' },
+    ]
+  },
+
+  /* ========== LANDING ============ */
+  { area: 'Landing page (marketing)',
+    items: [
+      { f: 'LandingPage shell',                             file: 'auth/LandingPage.jsx',            to: 'landing.html · full replacement',                     s: 'redesign', note: 'B-style hero + live mini-demo + replaces + how-it-works + features + CTA. Replaces current Playfair landing.' },
+      { f: 'Hero with H1 + sub + CTAs',                     file: 'auth/LandingPage.jsx',            to: 'landing.html hero',                                   s: 'redesign', note: 'New: "Spreadsheet in. Catalog out." with live editable mini-demo.' },
+      { f: 'Tab preview (Tables / Catalog / Images)',       file: 'auth/LandingPage.jsx',            to: 'Replaced by live mini-demo',                          s: 'redesign', note: 'Static 3-tab preview becomes interactive.' },
+      { f: 'Features grid (3 columns)',                     file: 'auth/LandingPage.jsx',            to: 'Replaced by "Replaces" strip + 8-feature grid',       s: 'redesign', note: 'Generic SaaS triplet → specific comparison.' },
+      { f: 'How it works (3 steps)',                        file: 'auth/LandingPage.jsx',            to: 'landing.html "How it works" section',                 s: 'redesign', note: 'Drop CSV → Pick layout → Send smart link.' },
+      { f: 'CTA section',                                   file: 'auth/LandingPage.jsx',            to: 'landing.html CTA',                                    s: 'redesign', note: 'Same shape, B-style.' },
+      { f: 'Contact form (email + message → supabase)',     file: 'auth/LandingPage.jsx',            to: 'NOT YET DESIGNED — keep existing',                    s: 'missing',  note: 'Existing form keeps; just restyle to B chrome.' },
+      { f: 'Login modal (Google + email/password)',         file: 'auth/LandingPage.jsx',            to: 'NOT YET DESIGNED — keep existing',                    s: 'missing',  note: 'Same. Restyle.' },
+      { f: 'Footer (privacy/tos/contact)',                  file: 'auth/LandingPage.jsx',            to: 'landing.html footer',                                 s: 'covered',  note: 'Mocked.' },
+    ]
+  },
+
+  /* ========== NAV / SHELL ============ */
+  { area: 'Global navigation · App shell',
+    items: [
+      { f: 'Navigation component (top nav)',                file: 'layout/Navigation.jsx',           to: 'editor.html top bar (per-route)',                     s: 'redesign', note: 'Today: single top nav across all routes. Proposed: per-route chrome (catalog has its own bar, data has its own, etc).' },
+      { f: 'Route /catalog',                                file: 'App.jsx',                         to: 'editor.html',                                         s: 'covered',  note: 'Same.' },
+      { f: 'Route /  (TablePage)',                          file: 'App.jsx',                         to: 'data-mode.html',                                      s: 'covered',  note: 'Same. May want to rename / → /data or /products for clarity.' },
+      { f: 'Route /images',                                 file: 'App.jsx',                         to: 'NOT YET DESIGNED',                                    s: 'missing',  note: 'Standalone surface (see Image library section).' },
+      { f: 'Route /profile',                                file: 'App.jsx',                         to: 'NOT YET DESIGNED',                                    s: 'missing',  note: 'Standalone surface (see Profile section).' },
+      { f: '/demo sandbox route',                           file: 'App.jsx + sandbox',               to: 'demos/instrument.html',                               s: 'covered',  note: 'Same model.' },
+      { f: 'AuthGuard',                                     file: 'auth/AuthGuard.jsx',              to: 'Unchanged',                                           s: 'covered',  note: 'Wraps protected routes.' },
+      { f: 'I18n (useT)',                                   file: 'i18n/useI18n.js',                 to: 'Unchanged',                                           s: 'covered',  note: 'Wire strings through useT() in new components.' },
+      { f: 'Theme (useAppTheme)',                           file: 'hooks/useAppTheme.js',            to: 'Replace tokens',                                      s: 'redesign', note: 'CSS variables flip from light Tailwind theme to B-style dark via handoff/produlog-system.css. App theme hook can drive light/dark.' },
+    ]
+  },
+];
+
+const STATUS_LABELS = {
+  covered:  { label: 'Covered',           desc: 'Feature is fully represented in the new design (mocked, or unchanged code reused as-is).' },
+  partial:  { label: 'Partial',           desc: 'Feature is mocked at high level but needs detail work to match parity.' },
+  missing:  { label: 'Missing',           desc: 'Feature exists in current code, NOT in new design. Must be added before deploy.' },
+  redesign: { label: 'Redesign',          desc: 'Feature is being intentionally reorganized — same logic, new placement / UX.' },
+};
+
+const CRITICAL_GAPS = [
+  { sev: 'high', t: 'CategoryTable is unaddressed',
+    body: 'Your separate Category table (auto-derived from products, with per-category image / description / custom columns) is a critical feature we entirely missed. Affects how users manage shared group images per category — a primary value-prop.',
+    eta: '1-2 days · standalone surface' },
+  { sev: 'high', t: 'Master elements (page header/footer/numbers)',
+    body: '"Page Elements" tab in editor is empty. Page number positioning, header text+logo, footer text — all unmocked. Production users will need this on day one.',
+    eta: '0.5-1 day · inside editor Design tab' },
+  { sev: 'high', t: 'Image library (/images) is sketched but not designed',
+    body: 'Standalone surface with folders, tagging, roles, custom roles, search, preview modal. Touches almost every other feature (column picker, group images, brand assets).',
+    eta: '2-3 days · full standalone surface' },
+  { sev: 'high', t: 'Profile page (/profile) is sketched but not designed',
+    body: 'Workspace settings + brand assets + social + season/brand intro content + brand color palette. Many editor features depend on profile data.',
+    eta: '1-2 days' },
+  { sev: 'high', t: 'CSV import + ColumnReviewStep flow',
+    body: 'The flow that turns a raw CSV into typed columns (image / category / number / text). Most users\' first 60 seconds with Produlog. Used twice: in onboarding and in TablePage. Unmocked.',
+    eta: '1 day · modal flow' },
+  { sev: 'med',  t: 'Per-role typography (Name / Price / Description)',
+    body: 'Currently DocumentStylePanel exposes font/size/weight/color/transform/letter-spacing per role. Critical for editorial layouts. New design tab has global typography only.',
+    eta: '0.5 day · sub-panel in Design tab' },
+  { sev: 'med',  t: 'Bulk edit (multi-row select + apply value)',
+    body: 'In DataTable, selecting rows shows an amber "bulk" row at top — enter a value in any column, click Apply, all selected rows get it. Useful, not yet shown.',
+    eta: '0.5 day · in Data mode' },
+  { sev: 'med',  t: 'Right-click context menu on canvas',
+    body: 'CanvasContextMenu has 30+ items (cut/copy/paste/duplicate, add text/image/bg, profile field submenu, align-to-page, align-to-each-other, layer order, delete). Currently the only path for some features (e.g. align-to-selection).',
+    eta: '0.5 day · standalone menu spec' },
+  { sev: 'med',  t: 'StockImagePicker',
+    body: 'Search Unsplash/Pexels from inside category image cell. Existing feature, not mocked.',
+    eta: '0.5 day · modal' },
+  { sev: 'med',  t: 'ExportDialog',
+    body: 'Format options, quality, page range. Modal. Not designed.',
+    eta: '0.5 day · modal' },
+  { sev: 'med',  t: 'PresentationMode',
+    body: 'Full-screen catalog viewer with keyboard nav. Standalone surface for live presentations.',
+    eta: '0.5 day' },
+  { sev: 'med',  t: 'Page-wide TextColorRow',
+    body: 'One color picker on a page card recolors every auto-seeded text on that page. Important non-tech-user feature.',
+    eta: '0.25 day' },
+  { sev: 'low',  t: 'Shape elements (10 presets)',
+    body: 'Rect, circle, triangle, diamond, pentagon, hex, star, arrow, heart, cross — with fill/border/radius controls. Lower priority but in code.',
+    eta: '0.5 day' },
+  { sev: 'low',  t: 'Ruler / spacing inspector overlay',
+    body: 'Toggle buttons mocked, overlay rendering not designed.',
+    eta: '0.25 day' },
+];
+
+const SHIP_ORDER = [
+  { batch: 'Batch 1 — must-have for first deploy', days: '4-5 days',
+    items: ['CategoryTable surface', 'Master elements (page header/footer/numbers)', 'CSV import + ColumnReviewStep flow', 'Per-role typography sub-panel', 'Page-wide TextColorRow', 'ExportDialog'] },
+  { batch: 'Batch 2 — standalone surfaces', days: '4-5 days',
+    items: ['Image library /images page', 'Profile /profile page', 'PresentationMode', 'Bulk edit + row selection in Data mode'] },
+  { batch: 'Batch 3 — power-user polish', days: '2-3 days',
+    items: ['Canvas context menu spec', 'Shape elements + shape inspector', 'StockImagePicker modal', 'Replace image dialog repaint', 'Ruler / spacing inspector visual'] },
+  { batch: 'Batch 4 — multi-language + workspaces', days: '3-4 days',
+    items: ['Language toggle on catalog (per-row translations)', 'Workspace settings + member roles', 'Pricing page', 'Smart-link viewer (recipient-facing)'] },
+];
+
+function App() {
+  const totals = (() => {
+    let covered = 0, partial = 0, missing = 0, redesign = 0;
+    AUDIT.forEach((a) => a.items.forEach((it) => {
+      if (it.s === 'covered')  covered++;
+      if (it.s === 'partial')  partial++;
+      if (it.s === 'missing')  missing++;
+      if (it.s === 'redesign') redesign++;
+    }));
+    return { covered, partial, missing, redesign, all: covered + partial + missing + redesign };
+  })();
+
+  return (
+    <div style={{ maxWidth: 1280, margin: '0 auto', padding: '40px 48px 120px' }}>
+      <Header totals={totals} />
+      <StatGrid totals={totals} />
+      <CriticalGaps />
+      <ShipOrder />
+      <AuditTable />
+      <Legend />
+    </div>
+  );
+}
+
+function Header({ totals }) {
+  const parity = Math.round(((totals.covered + totals.redesign + totals.partial * 0.5) / totals.all) * 100);
+  return (
+    <div style={{ marginBottom: 56 }}>
+      <div className="pl-section-header" style={{ marginBottom: 18 }}>§ Parity audit · current code → new design</div>
+      <h1 className="pl-display" style={{ fontSize: 72, margin: '0 0 18px' }}>
+        Every feature, <span className="pl-acid">tracked</span>.
+      </h1>
+      <p className="pl-fg-2" style={{ fontSize: 16, lineHeight: 1.6, fontWeight: 300, maxWidth: 760, margin: 0 }}>
+        Read of all ~80 catalog components, table components, image-library components, profile store, and onboarding flow in your repo. Each feature mapped to: where it lives in the new design, status, and what's needed for parity. <strong style={{ color: 'var(--fg)' }}>Estimated overall design parity: <span className="pl-acid">{parity}%</span></strong> — the rest is captured as concrete gaps below.
+      </p>
+    </div>
+  );
+}
+
+function StatGrid({ totals }) {
+  return (
+    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 1, background: 'var(--rule)', border: '1px solid var(--rule)', marginBottom: 56 }}>
+      <div className="stat-card">
+        <div className="pl-mono pl-caps pl-fg-3" style={{ fontSize: 10, marginBottom: 12 }}>Covered</div>
+        <div className="stat-num good">{totals.covered}</div>
+        <div className="pl-mono pl-fg-3" style={{ fontSize: 11, marginTop: 6 }}>features mocked or reused as-is</div>
+      </div>
+      <div className="stat-card">
+        <div className="pl-mono pl-caps pl-fg-3" style={{ fontSize: 10, marginBottom: 12 }}>Redesign</div>
+        <div className="stat-num" style={{ color: '#5cc8ff' }}>{totals.redesign}</div>
+        <div className="pl-mono pl-fg-3" style={{ fontSize: 11, marginTop: 6 }}>same logic, new placement</div>
+      </div>
+      <div className="stat-card">
+        <div className="pl-mono pl-caps pl-fg-3" style={{ fontSize: 10, marginBottom: 12 }}>Partial</div>
+        <div className="stat-num acid">{totals.partial}</div>
+        <div className="pl-mono pl-fg-3" style={{ fontSize: 11, marginTop: 6 }}>needs detail work</div>
+      </div>
+      <div className="stat-card">
+        <div className="pl-mono pl-caps pl-fg-3" style={{ fontSize: 10, marginBottom: 12 }}>Missing</div>
+        <div className="stat-num warn">{totals.missing}</div>
+        <div className="pl-mono pl-fg-3" style={{ fontSize: 11, marginTop: 6 }}>must be designed before deploy</div>
+      </div>
+    </div>
+  );
+}
+
+function CriticalGaps() {
+  return (
+    <div style={{ marginBottom: 56 }}>
+      <div className="section-bar" />
+      <h2 className="section-h" style={{ marginTop: 0 }}>Critical gaps</h2>
+      <p className="pl-fg-2" style={{ fontSize: 15, lineHeight: 1.6, fontWeight: 300, maxWidth: 760, marginBottom: 28 }}>
+        Sorted by severity. These are the items I would either design next or surface immediately to your dev — anything tagged <span className="pl-mono" style={{ color: 'var(--bad)' }}>HIGH</span> means a current user will hit a missing feature on day one.
+      </p>
+      {CRITICAL_GAPS.map((g, i) => (
+        <div key={i} className={'gap-card ' + g.sev}>
+          <div style={{ display: 'flex', alignItems: 'baseline', gap: 14, marginBottom: 6 }}>
+            <span className="pl-mono pl-caps" style={{ fontSize: 10, color: g.sev === 'high' ? 'var(--bad)' : g.sev === 'med' ? 'var(--warn)' : 'var(--good)', width: 50 }}>{g.sev}</span>
+            <span className="pl-display" style={{ fontSize: 18, fontWeight: 600, letterSpacing: '-0.015em' }}>{g.t}</span>
+            <span style={{ flex: 1 }} />
+            <span className="pl-mono pl-fg-3" style={{ fontSize: 10 }}>{g.eta}</span>
+          </div>
+          <div className="pl-fg-2" style={{ fontSize: 13, lineHeight: 1.55, marginLeft: 64 }}>{g.body}</div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function ShipOrder() {
+  return (
+    <div style={{ marginBottom: 56 }}>
+      <div className="section-bar" />
+      <h2 className="section-h" style={{ marginTop: 0 }}>Suggested ship order</h2>
+      <p className="pl-fg-2" style={{ fontSize: 15, lineHeight: 1.6, fontWeight: 300, maxWidth: 760, marginBottom: 28 }}>
+        Four batches, ~13-17 design days total. Batch 1 is the minimum for first deploy without losing user functionality.
+      </p>
+      {SHIP_ORDER.map((b, i) => (
+        <div key={i} style={{ background: 'var(--bg-2)', border: '1px solid var(--rule)', padding: 24, marginBottom: 10 }}>
+          <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', marginBottom: 14 }}>
+            <div className="pl-display" style={{ fontSize: 22, fontWeight: 700, letterSpacing: '-0.025em' }}>{b.batch}</div>
+            <div className="pl-mono pl-caps pl-acid" style={{ fontSize: 11 }}>{b.days}</div>
+          </div>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+            {b.items.map((it) => (
+              <span key={it} className="pill">{it}</span>
+            ))}
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function AuditTable() {
+  return (
+    <div style={{ marginBottom: 56 }}>
+      <div className="section-bar" />
+      <h2 className="section-h" style={{ marginTop: 0 }}>Full feature audit</h2>
+      <p className="pl-fg-2" style={{ fontSize: 15, lineHeight: 1.6, fontWeight: 300, maxWidth: 760, marginBottom: 28 }}>
+        Grouped by area. Each row = one feature with its file path, status, target in new design, and migration notes.
+      </p>
+
+      <div style={{ border: '1px solid var(--rule)', background: 'var(--bg-2)' }}>
+        {AUDIT.map((area) => (
+          <div key={area.area}>
+            <div style={{ background: 'var(--bg-3)', padding: '18px 20px', borderBottom: '1px solid var(--rule-2)', display: 'flex', alignItems: 'baseline', justifyContent: 'space-between' }}>
+              <span className="pl-display" style={{ fontSize: 20, fontWeight: 700, letterSpacing: '-0.02em' }}>{area.area}</span>
+              <span className="pl-mono pl-caps pl-fg-3" style={{ fontSize: 10 }}>{area.items.length} features</span>
+            </div>
+            <div className="audit-row head">
+              <span>#</span>
+              <span>Feature</span>
+              <span>File (current code)</span>
+              <span>Target in new design</span>
+              <span style={{ textAlign: 'right' }}>Status</span>
+            </div>
+            {area.items.map((it, i) => (
+              <div key={it.f} className="audit-row">
+                <span className="num">{String(i + 1).padStart(2, '0')}</span>
+                <div>
+                  <div style={{ color: 'var(--fg)', fontWeight: 500 }}>{it.f}</div>
+                  <div className="pl-fg-3" style={{ fontSize: 12, marginTop: 4, lineHeight: 1.5 }}>{it.note}</div>
+                </div>
+                <span className="file">{it.file}</span>
+                <span className={'target ' + (it.s === 'missing' ? 'warn' : it.s === 'covered' ? 'acid' : '')}>{it.to}</span>
+                <span style={{ display: 'flex', justifyContent: 'flex-end' }}>
+                  <span className={'status ' + it.s}>{STATUS_LABELS[it.s].label}</span>
+                </span>
+              </div>
+            ))}
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function Legend() {
+  return (
+    <div style={{ background: 'var(--bg-2)', border: '1px solid var(--rule)', padding: 24 }}>
+      <div className="pl-mono pl-caps pl-fg-3" style={{ fontSize: 10, marginBottom: 14 }}>Legend</div>
+      {Object.entries(STATUS_LABELS).map(([k, v]) => (
+        <div key={k} style={{ display: 'flex', alignItems: 'baseline', gap: 14, padding: '6px 0' }}>
+          <span className={'status ' + k} style={{ width: 100, justifyContent: 'center' }}>{v.label}</span>
+          <span className="pl-fg-2" style={{ fontSize: 13 }}>{v.desc}</span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+</script>
+</body>
+</html>

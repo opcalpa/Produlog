@@ -1,0 +1,310 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Produlog — Demo-as-real-product spec</title>
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Inter+Tight:wght@300;400;500;600;700;800&family=Fraunces:ital,wght@0,400;0,500;1,400&display=swap" />
+<link rel="stylesheet" href="../produlog-system.css" />
+<style>
+  body { overflow: auto; padding: 56px; }
+  .container { max-width: 1100px; margin: 0 auto; }
+  h2.sect { font-family: var(--display); font-size: 32px; font-weight: 700; letter-spacing: -0.03em; margin: 56px 0 14px; }
+  .sect-bar { height: 2px; background: var(--accent); width: 48px; margin-bottom: 14px; }
+  .matrix-row { display: grid; grid-template-columns: 1fr 110px 110px 110px 1fr; gap: 0; border-bottom: 1px solid var(--rule); }
+  .matrix-row.head { background: var(--bg-2); border-bottom-color: var(--rule-2); position: sticky; top: 0; z-index: 5; }
+  .matrix-cell { padding: 14px 18px; font-size: 13px; line-height: 1.5; border-right: 1px solid var(--rule); display: flex; align-items: center; }
+  .matrix-cell:last-child { border-right: 0; }
+  .matrix-cell.head { font-family: var(--mono); font-size: 10px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--fg-3); padding: 12px 18px; }
+  .permit { display: inline-flex; align-items: center; justify-content: center; gap: 4px; padding: 4px 10px; font-family: var(--mono); font-size: 10px; text-transform: uppercase; letter-spacing: 0.08em; font-weight: 600; border: 1px solid currentColor; min-width: 70px; }
+  .permit.allow  { color: var(--good); }
+  .permit.deny   { color: var(--warn); }
+  .permit.signup { color: var(--accent); background: rgba(212,237,31,0.06); }
+
+  .code-block { background: var(--bg-2); border: 1px solid var(--rule); padding: 18px 22px; font-family: var(--mono); font-size: 12px; line-height: 1.6; color: var(--fg-2); overflow-x: auto; }
+  .code-block .key   { color: var(--accent); }
+  .code-block .str   { color: #5cc8ff; }
+  .code-block .com   { color: var(--fg-4); font-style: italic; }
+  .code-block .num   { color: #c084fc; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+<script type="text/babel">
+
+const MATRIX = [
+  { area: 'Browse & view', items: [
+    { f: 'Open /demo and load sample brand',  guest: 'allow',  member: 'allow',  owner: 'allow',  note: 'No signup needed. Sample data hydrated from demoSeed.json.' },
+    { f: 'View any catalog page',              guest: 'allow',  member: 'allow',  owner: 'allow',  note: 'Read-only browsing always free.' },
+    { f: 'Switch brands (the 3 sample workspaces)', guest: 'allow',  member: 'deny',  owner: 'deny', note: 'Demo-only feature. Real users have one workspace at a time (or many via team-switcher).' },
+    { f: 'Use presentation mode',              guest: 'allow',  member: 'allow',  owner: 'allow',  note: 'Read-only full-screen viewer.' },
+  ]},
+  { area: 'Edit (in-session)', items: [
+    { f: 'Edit a product row (inline cell)',   guest: 'allow',  member: 'allow',  owner: 'allow',  note: 'Edits live in memory. Guest edits never sync to server.' },
+    { f: 'Edit catalog text / typography',     guest: 'allow',  member: 'allow',  owner: 'allow',  note: 'Same — in-memory only for guest.' },
+    { f: 'Drag/drop image onto catalog page',  guest: 'allow',  member: 'allow',  owner: 'allow',  note: 'Local file → object URL. Never uploaded for guest.' },
+    { f: 'Upload images to library',           guest: 'signup', member: 'allow',  owner: 'allow',  note: 'Triggers signup modal. "Your photos stay on your computer until you save."' },
+    { f: 'Apply a template / brand kit',       guest: 'allow',  member: 'allow',  owner: 'allow',  note: 'Just rewrites in-memory styles.' },
+    { f: 'Add/remove/reorder pages',           guest: 'allow',  member: 'allow',  owner: 'allow',  note: 'In-memory only for guest.' },
+  ]},
+  { area: 'Persistence', items: [
+    { f: 'Auto-save to cloud',                  guest: 'deny',   member: 'allow',  owner: 'allow',  note: 'Guest sees "Changes won\'t be saved" badge in app bar. No nag — informational.' },
+    { f: 'Local autosave (browser)',            guest: 'allow',  member: 'allow',  owner: 'allow',  note: 'localStorage so a guest can refresh and pick up where they were. Cleared after 7 days.' },
+    { f: 'Name & save catalog',                 guest: 'signup', member: 'allow',  owner: 'allow',  note: 'Triggers signup modal: "Save your work."' },
+    { f: 'Restore from version history',        guest: 'deny',   member: 'allow',  owner: 'allow',  note: 'Versions need server persistence.' },
+  ]},
+  { area: 'Export & share', items: [
+    { f: 'Export PDF',                          guest: 'signup', member: 'allow',  owner: 'allow',  note: 'Major signup trigger. Modal: "Create account to export PDF — keep what you\'ve made."' },
+    { f: 'Watermarked preview PDF',             guest: 'allow',  member: 'deny',   owner: 'deny',   note: 'Optional fallback: low-res, watermarked PDF for taste-testing. Aggressive funnel.' },
+    { f: 'Share link (smart link)',             guest: 'signup', member: 'allow',  owner: 'allow',  note: 'Signup trigger. Smart links require server-side storage.' },
+    { f: 'Open someone else\'s smart link',     guest: 'allow',  member: 'allow',  owner: 'allow',  note: 'Always public. Recipient can be anyone.' },
+    { f: 'Comment on a smart link',             guest: 'signup', member: 'allow',  owner: 'allow',  note: 'Signup OR magic-link email (lighter friction).' },
+  ]},
+  { area: 'Team & workspace', items: [
+    { f: 'Invite teammate',                     guest: 'signup', member: 'allow',  owner: 'allow',  note: 'Requires workspace.' },
+    { f: 'Switch workspaces',                   guest: 'deny',   member: 'allow',  owner: 'allow',  note: 'Real workspace switcher disabled for guest (replaced by sample-brand switcher).' },
+    { f: 'Workspace settings',                  guest: 'deny',   member: 'deny',   owner: 'allow',  note: 'Owner-only.' },
+    { f: 'Billing & plan',                      guest: 'deny',   member: 'deny',   owner: 'allow',  note: 'Owner-only.' },
+  ]},
+  { area: 'Account', items: [
+    { f: 'Sign up (Google or email)',           guest: 'allow',  member: 'deny',   owner: 'deny',   note: 'Of course. The whole funnel converges here.' },
+    { f: 'Migrate guest work → new account',    guest: 'allow',  member: 'deny',   owner: 'deny',   note: 'KEY FEATURE. On signup, transfer demoSeed + guest edits → new workspace. "We saved everything you did."' },
+  ]},
+];
+
+function App() {
+  return (
+    <div className="container">
+      <Header />
+      <Why />
+      <Architecture />
+      <CodeStarter />
+      <FunnelTriggers />
+      <Matrix />
+      <Edges />
+    </div>
+  );
+}
+
+function Header() {
+  return (
+    <div style={{ marginBottom: 56 }}>
+      <div className="pl-section-header" style={{ marginBottom: 16 }}>§ Spec · Demo as real product</div>
+      <h1 className="pl-display" style={{ fontSize: 64, margin: '0 0 18px' }}>
+        One codebase. <span className="pl-acid">Permission gates.</span>
+      </h1>
+      <p className="pl-fg-2" style={{ fontSize: 16, lineHeight: 1.6, fontWeight: 300, maxWidth: 760 }}>
+        Goal: the public <span className="pl-mono pl-acid">/demo</span> route runs the same React app a paying user sees. No double codebase, no shadow components. Guest users hydrate with pre-populated <span className="pl-mono">demoSeed</span> data, can interact with full fidelity, and only hit a wall when they try to persist (save, share, export, upload) — which is exactly the moment to ask for signup.
+      </p>
+    </div>
+  );
+}
+
+function Why() {
+  return (
+    <>
+      <div className="sect-bar" />
+      <h2 className="sect" style={{ marginTop: 0 }}>Why this works</h2>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 1, background: 'var(--rule)', border: '1px solid var(--rule)' }}>
+        {[
+          { n: '01', t: 'Zero drift', d: 'Demo features never lag behind real features. The catalog editor a guest tries IS the editor they get after signup. No "wait, this was different in the demo" disappointment.' },
+          { n: '02', t: 'Faster development', d: 'Build a feature once. The /demo route gets it automatically. No "make sure to update the demo too" step in your PR checklist.' },
+          { n: '03', t: 'Premium-trust signal', d: 'Premium brands evaluating tools open the demo to see what the real product feels like. Same fidelity = same trust.' },
+        ].map((c) => (
+          <div key={c.n} style={{ background: 'var(--bg-2)', padding: 22 }}>
+            <div className="pl-mono pl-caps pl-acid" style={{ fontSize: 10, marginBottom: 14 }}>{c.n}</div>
+            <div className="pl-display" style={{ fontSize: 18, fontWeight: 600, marginBottom: 8, letterSpacing: '-0.02em' }}>{c.t}</div>
+            <div className="pl-fg-2" style={{ fontSize: 13, lineHeight: 1.55 }}>{c.d}</div>
+          </div>
+        ))}
+      </div>
+    </>
+  );
+}
+
+function Architecture() {
+  return (
+    <>
+      <div className="sect-bar" />
+      <h2 className="sect">Architecture (single-codebase)</h2>
+      <p className="pl-fg-2" style={{ fontSize: 14, lineHeight: 1.6, fontWeight: 300, maxWidth: 800, marginBottom: 24 }}>
+        Three new things to add to your existing app. Nothing else changes.
+      </p>
+
+      {[
+        { num: '01', t: 'A guest-mode flag', d: <>Set when URL starts with <span className="pl-mono pl-acid">/demo</span>. Lives in <span className="pl-mono">useWorkspaceStore</span> as <span className="pl-mono pl-acid">isGuest: boolean</span>. Components branch off it.</> },
+        { num: '02', t: 'demoSeed.json',     d: <>Pre-populated data per sample brand (Maja, Nordbrenn, Argile). One JSON file each: products, images (base64 or external URLs), catalog pages, profile, brand kit. Hydrated into the standard zustand stores when <span className="pl-mono pl-acid">isGuest === true</span>. NO server call needed.</> },
+        { num: '03', t: 'usePersist hook',   d: <>One hook gates ALL persistence operations: save, export, share, upload. Returns either the real operation OR a signup-modal trigger. Components don't change shape — they call <span className="pl-mono pl-acid">usePersist().save()</span> like always.</> },
+      ].map((s) => (
+        <div key={s.num} style={{ display: 'grid', gridTemplateColumns: '80px 1fr', gap: 18, padding: '18px 0', borderBottom: '1px solid var(--rule)', alignItems: 'baseline' }}>
+          <span className="pl-mono pl-caps pl-acid" style={{ fontSize: 12 }}>{s.num}</span>
+          <div>
+            <div className="pl-display" style={{ fontSize: 20, fontWeight: 600, letterSpacing: '-0.02em', marginBottom: 6 }}>{s.t}</div>
+            <div className="pl-fg-2" style={{ fontSize: 13, lineHeight: 1.6 }}>{s.d}</div>
+          </div>
+        </div>
+      ))}
+    </>
+  );
+}
+
+function CodeStarter() {
+  return (
+    <>
+      <div className="sect-bar" />
+      <h2 className="sect">Starter code · the gating hook</h2>
+      <p className="pl-fg-2" style={{ fontSize: 14, lineHeight: 1.6, fontWeight: 300, maxWidth: 760, marginBottom: 16 }}>
+        Drop this into <span className="pl-mono pl-acid">src/hooks/usePersist.js</span>. Every persistence operation goes through it. Components stay clean.
+      </p>
+      <div className="code-block">
+        <div><span className="com">// src/hooks/usePersist.js</span></div>
+        <div><span className="key">import</span> useWorkspaceStore <span className="key">from</span> <span className="str">'../store/useWorkspaceStore'</span>;</div>
+        <div><span className="key">import</span> useGuestModal <span className="key">from</span> <span className="str">'../store/useGuestModal'</span>;</div>
+        <div>&nbsp;</div>
+        <div><span className="key">export default function</span> usePersist() {'{'}</div>
+        <div>&nbsp;&nbsp;<span className="key">const</span> isGuest = useWorkspaceStore((s) =&gt; s.isGuest);</div>
+        <div>&nbsp;&nbsp;<span className="key">const</span> showSignup = useGuestModal((s) =&gt; s.show);</div>
+        <div>&nbsp;</div>
+        <div>&nbsp;&nbsp;<span className="com">// All persistence funnels through here</span></div>
+        <div>&nbsp;&nbsp;<span className="key">const</span> gate = (action, payload) =&gt; {'{'}</div>
+        <div>&nbsp;&nbsp;&nbsp;&nbsp;<span className="key">if</span> (isGuest) {'{'}</div>
+        <div>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;showSignup({'{'} reason: action, payload {'}'}); <span className="com">// surface modal</span></div>
+        <div>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span className="key">return</span> Promise.reject(<span className="str">'GUEST_GATED'</span>);</div>
+        <div>&nbsp;&nbsp;&nbsp;&nbsp;{'}'}</div>
+        <div>&nbsp;&nbsp;&nbsp;&nbsp;<span className="com">// member/owner — real operation</span></div>
+        <div>&nbsp;&nbsp;&nbsp;&nbsp;<span className="key">return</span> realOperations[action](payload);</div>
+        <div>&nbsp;&nbsp;{'}'};</div>
+        <div>&nbsp;</div>
+        <div>&nbsp;&nbsp;<span className="key">return</span> {'{'}</div>
+        <div>&nbsp;&nbsp;&nbsp;&nbsp;save:        (p) =&gt; gate(<span className="str">'save'</span>, p),</div>
+        <div>&nbsp;&nbsp;&nbsp;&nbsp;exportPdf:   (p) =&gt; gate(<span className="str">'exportPdf'</span>, p),</div>
+        <div>&nbsp;&nbsp;&nbsp;&nbsp;createShare: (p) =&gt; gate(<span className="str">'createShare'</span>, p),</div>
+        <div>&nbsp;&nbsp;&nbsp;&nbsp;upload:      (p) =&gt; gate(<span className="str">'upload'</span>, p),</div>
+        <div>&nbsp;&nbsp;{'}'};</div>
+        <div>{'}'}</div>
+      </div>
+
+      <p className="pl-fg-3" style={{ fontSize: 12, lineHeight: 1.55, marginTop: 18, maxWidth: 760, fontFamily: 'var(--mono)' }}>
+        Tip: keep in-memory edits flowing through normal stores. The gate only fires when a user clicks "Save" / "Export" / "Share" / "Upload" — i.e. when the data needs to leave the browser.
+      </p>
+    </>
+  );
+}
+
+function FunnelTriggers() {
+  return (
+    <>
+      <div className="sect-bar" />
+      <h2 className="sect">Signup modal — contextual copy</h2>
+      <p className="pl-fg-2" style={{ fontSize: 14, lineHeight: 1.6, fontWeight: 300, maxWidth: 760, marginBottom: 24 }}>
+        The signup modal that fires from <span className="pl-mono pl-acid">showSignup</span> changes its copy based on the reason. This is the funnel.
+      </p>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 12 }}>
+        {[
+          { reason: 'save', t: 'Save your work',          body: 'You\'ve made 14 edits to AW26 · Issue 04. Create an account in 10 seconds — we\'ll keep everything you\'ve done so far.', cta: 'Continue with Google' },
+          { reason: 'exportPdf', t: 'Export PDF',         body: 'Free during private beta. Sign up to download your catalog as a high-res, vector PDF.',                              cta: 'Get my PDF' },
+          { reason: 'createShare', t: 'Share a smart link', body: 'Smart links update automatically when you change a price or swap a photo. Create an account to get yours.',          cta: 'Create my link' },
+          { reason: 'upload', t: 'Upload your own photos', body: 'Drop your real product photography in — we\'ll keep it secure in your image library.',                                cta: 'Upload to my library' },
+        ].map((m) => (
+          <div key={m.reason} style={{ padding: 22, background: 'var(--bg-2)', border: '1px solid var(--rule)', borderTop: '2px solid var(--accent)' }}>
+            <div className="pl-mono pl-caps pl-acid" style={{ fontSize: 9, marginBottom: 10 }}>Trigger: {m.reason}</div>
+            <div className="pl-display" style={{ fontSize: 20, fontWeight: 700, letterSpacing: '-0.025em', marginBottom: 8 }}>{m.t}</div>
+            <div className="pl-fg-2" style={{ fontSize: 12, lineHeight: 1.6, marginBottom: 14 }}>{m.body}</div>
+            <button className="pl-btn pl-btn-acid pl-btn-caps" style={{ fontSize: 10, justifyContent: 'center', width: '100%', padding: '10px 14px' }}>{m.cta} →</button>
+            <button className="pl-btn pl-mono pl-caps pl-fg-3" style={{ fontSize: 9, width: '100%', justifyContent: 'center', marginTop: 4 }}>Keep playing without an account</button>
+          </div>
+        ))}
+      </div>
+    </>
+  );
+}
+
+function Matrix() {
+  return (
+    <>
+      <div className="sect-bar" />
+      <h2 className="sect">Permission matrix</h2>
+      <p className="pl-fg-2" style={{ fontSize: 14, lineHeight: 1.6, fontWeight: 300, maxWidth: 760, marginBottom: 24 }}>
+        Every persistence-touching feature, mapped to: <span className="permit allow">ALLOW</span> (works fully), <span className="permit signup">SIGNUP</span> (fires signup modal), <span className="permit deny">DENY</span> (hidden or disabled). Three columns: <span className="pl-mono pl-acid">guest</span> (unauthed), <span className="pl-mono">member</span> (free account), <span className="pl-mono">owner</span> (workspace owner).
+      </p>
+
+      <div style={{ border: '1px solid var(--rule)' }}>
+        {MATRIX.map((g) => (
+          <div key={g.area}>
+            <div style={{ background: 'var(--bg-3)', padding: '14px 20px', borderBottom: '1px solid var(--rule-2)' }}>
+              <span className="pl-display" style={{ fontSize: 17, fontWeight: 700, letterSpacing: '-0.02em' }}>{g.area}</span>
+            </div>
+            <div className="matrix-row head">
+              <div className="matrix-cell head">Feature</div>
+              <div className="matrix-cell head" style={{ justifyContent: 'center' }}>Guest</div>
+              <div className="matrix-cell head" style={{ justifyContent: 'center' }}>Member</div>
+              <div className="matrix-cell head" style={{ justifyContent: 'center' }}>Owner</div>
+              <div className="matrix-cell head">Note</div>
+            </div>
+            {g.items.map((it, i) => (
+              <div key={i} className="matrix-row">
+                <div className="matrix-cell" style={{ color: 'var(--fg)' }}>{it.f}</div>
+                <div className="matrix-cell" style={{ justifyContent: 'center' }}>
+                  <span className={'permit ' + it.guest}>{labelFor(it.guest)}</span>
+                </div>
+                <div className="matrix-cell" style={{ justifyContent: 'center' }}>
+                  <span className={'permit ' + it.member}>{labelFor(it.member)}</span>
+                </div>
+                <div className="matrix-cell" style={{ justifyContent: 'center' }}>
+                  <span className={'permit ' + it.owner}>{labelFor(it.owner)}</span>
+                </div>
+                <div className="matrix-cell pl-fg-2" style={{ fontSize: 12, lineHeight: 1.5 }}>{it.note}</div>
+              </div>
+            ))}
+          </div>
+        ))}
+      </div>
+    </>
+  );
+}
+
+function labelFor(p) {
+  return p === 'allow' ? '✓ allow' : p === 'deny' ? '✕ deny' : '↗ signup';
+}
+
+function Edges() {
+  return (
+    <>
+      <div className="sect-bar" />
+      <h2 className="sect">Edge cases &amp; details</h2>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+        {[
+          { t: 'How long do guest edits persist?',
+            d: 'localStorage with a 7-day TTL. Long enough that a guest can come back tomorrow and pick up where they were; short enough that abandoned demo sessions don\'t hoard local storage indefinitely.' },
+          { t: 'What happens when guest signs up mid-session?',
+            d: 'On successful signup: read everything from the guest\'s localStorage stores, POST to /api/migrate-guest, which creates a workspace + writes the data, then redirect to /catalog. User lands inside their actual editor with everything intact. We tell them: "Saved as: My first catalog · maja-aw26".' },
+          { t: 'How do we communicate "no save" to guests?',
+            d: 'A subtle "Demo · changes not saved" badge in the top app bar replaces the "Saved · 2s ago" indicator that members see. Click it → tooltip: "Sign up to save your work — we\'ll keep everything you\'ve made." No popups, no nags.' },
+          { t: 'Should guests see workspace switcher or sample-brand switcher?',
+            d: 'In /demo: top bar shows a sample-brand switcher (Maja · Nordbrenn · Argile). In the real app: workspace switcher. Both are <WorkspaceSwitcher /> — its source data is just different per route.' },
+          { t: 'What about features that ONLY work for paying users (smart links, multi-language)?',
+            d: 'Same matrix model, just deeper: "smartLinks" feature requires a Paid tier. usePersist().createShare() checks plan, fires upgrade modal instead of signup modal for free members. One funnel layer per gate.' },
+          { t: 'Analytics — what to track?',
+            d: 'Every gate trigger (save_gate_fired, export_gate_fired, share_gate_fired) plus conversion (gate_to_signup) and migrate-success. This is the single most important funnel metric for the business.' },
+          { t: 'Honesty rule — never lie to the guest',
+            d: 'Don\'t show a "saving…" indicator if it won\'t save. Don\'t use language like "click Export" if Export will gate. The badge says "Demo · changes not saved" — direct. Buttons say "Export PDF" same as members, but the modal makes the gate explicit before any action.' },
+        ].map((e, i) => (
+          <div key={i} style={{ padding: '18px 22px', background: 'var(--bg-2)', border: '1px solid var(--rule)', borderLeft: '2px solid var(--accent)' }}>
+            <div className="pl-display" style={{ fontSize: 16, fontWeight: 600, letterSpacing: '-0.015em', marginBottom: 6 }}>{e.t}</div>
+            <div className="pl-fg-2" style={{ fontSize: 13, lineHeight: 1.6 }}>{e.d}</div>
+          </div>
+        ))}
+      </div>
+    </>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+</script>
+</body>
+</html>

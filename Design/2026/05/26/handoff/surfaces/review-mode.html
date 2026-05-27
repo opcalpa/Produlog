@@ -1,0 +1,497 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Produlog — Review mode</title>
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Inter+Tight:wght@300;400;500;600;700;800&family=Fraunces:ital,wght@0,400;0,500;1,400&display=swap" />
+<link rel="stylesheet" href="../produlog-system.css" />
+<style>
+  .pin { position: absolute; z-index: 5; cursor: pointer; }
+  .pin-dot {
+    width: 28px; height: 28px; border-radius: 50% 50% 50% 0;
+    transform: rotate(-45deg);
+    background: var(--accent);
+    display: flex; align-items: center; justify-content: center;
+    color: var(--bg);
+    font-family: var(--mono); font-size: 11px; font-weight: 700;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.3), 0 0 0 2px var(--bg-2);
+    transition: transform 0.15s;
+  }
+  .pin-dot:hover { transform: rotate(-45deg) scale(1.1); }
+  .pin-dot > span { transform: rotate(45deg); }
+  .pin-resolved .pin-dot { background: var(--fg-4); color: var(--fg); }
+  .pin-active .pin-dot { background: var(--warn); }
+
+  @keyframes pulse-pin { 0%, 100% { box-shadow: 0 0 0 0 rgba(212,237,31,0.5); } 50% { box-shadow: 0 0 0 10px rgba(212,237,31,0); } }
+  .pin-active .pin-dot { animation: pulse-pin 2s infinite; }
+
+  .pin-line { position: absolute; height: 1px; background: var(--accent); opacity: 0.5; pointer-events: none; }
+
+  .comment-thread { transition: all 0.2s; }
+  .comment-thread:hover { background: var(--bg-3); }
+  .comment-thread.active { background: rgba(212,237,31,0.05); border-left-color: var(--accent); }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+<script type="text/babel">
+const { useState } = React;
+
+/* Comments anchored to specific positions on the catalog page */
+const COMMENTS = [
+  {
+    id: 'c1', x: 70, y: 12, page: 'cover', resolved: false,
+    author: 'Linnea',
+    avatar: 'L',
+    when: '2h ago',
+    body: 'Can we bump the issue number to 04 here? AW25 was 03.',
+    replies: [
+      { author: 'You',   avatar: 'C', body: 'Good catch. Fixed.', when: '1h ago' },
+    ],
+  },
+  {
+    id: 'c2', x: 22, y: 64, page: 'cover', resolved: false,
+    author: 'Anders',
+    avatar: 'A',
+    when: '45m ago',
+    body: 'The tagline reads passive. What about "Linen, woven the slow way"? More agency.',
+    replies: [],
+  },
+  {
+    id: 'c3', x: 78, y: 30, page: 'p5', resolved: false,
+    author: 'Linnea',
+    avatar: 'L',
+    when: '30m ago',
+    body: 'Astrid Tablecloth photo is the wrong colorway. Should be Oat not Stone.',
+    replies: [
+      { author: 'You', avatar: 'C', body: 'Will swap. Did we shoot Oat yet?', when: '20m ago' },
+      { author: 'Linnea', avatar: 'L', body: 'Yes — in /lifestyle/astrid_oat_01.jpg', when: '15m ago' },
+    ],
+  },
+  {
+    id: 'c4', x: 14, y: 90, page: 'p5', resolved: true,
+    author: 'Anders',
+    avatar: 'A',
+    when: 'yesterday',
+    body: 'Page number is overlapping the running head on mobile preview.',
+    replies: [
+      { author: 'You', avatar: 'C', body: 'Fixed, raised the margin to 28mm.', when: 'yesterday' },
+    ],
+  },
+];
+
+const PAGES = [
+  { id: 'cover', label: 'Cover', n: '01' },
+  { id: 'p3',    label: 'Contents', n: '03' },
+  { id: 'p5',    label: 'Bedroom · cards', n: '06' },
+  { id: 'p8',    label: 'Dining · editorial', n: '08' },
+  { id: 'p13',   label: 'Stocklist', n: '13' },
+  { id: 'back',  label: 'Back', n: '14' },
+];
+
+function App() {
+  const [currentPage, setCurrentPage] = useState('p5');
+  const [activeComment, setActiveComment] = useState('c3');
+  const [filter, setFilter] = useState('open'); // open | all | resolved | mine
+
+  const pageComments = COMMENTS.filter((c) => c.page === currentPage);
+  const filteredAll = COMMENTS.filter((c) => {
+    if (filter === 'open')     return !c.resolved;
+    if (filter === 'resolved') return c.resolved;
+    if (filter === 'mine')     return c.author === 'You' || c.replies.some((r) => r.author === 'You');
+    return true;
+  });
+
+  return (
+    <div style={{ height: '100vh', display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
+      <AppBar />
+      <SecondaryBar filter={filter} setFilter={setFilter} count={filteredAll.length} />
+      <div style={{ flex: 1, display: 'flex', minHeight: 0 }}>
+        <PageList currentPage={currentPage} setCurrentPage={setCurrentPage} />
+        <CanvasArea page={currentPage} comments={pageComments} activeComment={activeComment} setActiveComment={setActiveComment} />
+        <CommentRail comments={filteredAll} activeComment={activeComment} setActiveComment={(id) => {
+          setActiveComment(id);
+          const c = COMMENTS.find((x) => x.id === id);
+          if (c) setCurrentPage(c.page);
+        }} />
+      </div>
+    </div>
+  );
+}
+
+function AppBar() {
+  return (
+    <div style={{ height: 48, background: 'var(--bg-2)', borderBottom: '1px solid var(--rule)', display: 'flex', alignItems: 'stretch' }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '0 14px', borderRight: '1px solid var(--rule)' }}>
+        <span style={{ width: 24, height: 24, background: 'var(--accent)', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', color: 'var(--bg)', fontFamily: 'var(--mono)', fontSize: 12, fontWeight: 700 }}>P</span>
+        <div className="pl-mono" style={{ fontSize: 11 }}>
+          <div className="pl-caps pl-fg-3" style={{ fontSize: 9 }}>workspace</div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>Maja Linen Studio <Chev /></div>
+        </div>
+      </div>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '0 16px', flex: 1 }}>
+        <span className="pl-mono pl-fg-3" style={{ fontSize: 11 }}>Catalogs / </span>
+        <span style={{ fontSize: 14, fontWeight: 500 }}>AW26 · Issue 04</span>
+        <span className="pl-chip">A4 · 14 pages</span>
+        <span className="pl-chip" style={{ borderColor: 'var(--warn)', color: 'var(--warn)' }}>3 open comments</span>
+      </div>
+      {/* Mode toggle — Review active */}
+      <div style={{ display: 'flex', borderLeft: '1px solid var(--rule)', borderRight: '1px solid var(--rule)' }}>
+        {[
+          { id: 'design', label: 'Design', icon: '✦' },
+          { id: 'data',   label: 'Data',   icon: '▦' },
+          { id: 'review', label: 'Review', icon: '◐', active: true },
+        ].map((m) => (
+          <button key={m.id}
+            style={{ height: '100%', padding: '0 16px', display: 'inline-flex', alignItems: 'center', gap: 8,
+                     color: m.active ? 'var(--accent)' : 'var(--fg-2)',
+                     background: m.active ? 'rgba(212,237,31,0.07)' : 'transparent',
+                     borderBottom: '2px solid ' + (m.active ? 'var(--accent)' : 'transparent'),
+                     fontSize: 12, fontWeight: 500 }}>
+            <span>{m.icon}</span>{m.label}
+          </button>
+        ))}
+      </div>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '0 14px' }}>
+        <button className="pl-btn pl-btn-line pl-btn-caps" style={{ fontSize: 10 }}>↗ Open share link</button>
+        <span style={{ width: 1, height: 22, background: 'var(--rule)', margin: '0 6px' }} />
+        <div style={{ display: 'flex', gap: -4 }}>
+          <span className="pl-avatar" style={{ marginRight: -6 }}>C</span>
+          <span className="pl-avatar" style={{ background: '#ff8a5c', marginRight: -6 }}>L</span>
+          <span className="pl-avatar" style={{ background: '#5cc8ff' }}>A</span>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function SecondaryBar({ filter, setFilter, count }) {
+  return (
+    <div style={{ height: 42, background: 'var(--bg-2)', borderBottom: '1px solid var(--rule)', display: 'flex', alignItems: 'center', padding: '0 14px', gap: 12 }}>
+      <span className="pl-mono pl-caps pl-fg-3" style={{ fontSize: 10 }}>Review · read-only</span>
+      <span style={{ width: 1, height: 18, background: 'var(--rule)', margin: '0 4px' }} />
+
+      <div className="pl-segmented">
+        {[
+          { id: 'open',     label: 'Open · 3' },
+          { id: 'all',      label: 'All · 4' },
+          { id: 'resolved', label: 'Resolved · 1' },
+          { id: 'mine',     label: 'Mine · 2' },
+        ].map((f) => (
+          <button key={f.id} onClick={() => setFilter(f.id)} className={filter === f.id ? 'active' : ''}>{f.label}</button>
+        ))}
+      </div>
+
+      <span style={{ flex: 1 }} />
+
+      <span className="pl-mono pl-caps pl-fg-3" style={{ fontSize: 10 }}>Reviewers</span>
+      <div style={{ display: 'flex' }}>
+        <span className="pl-avatar sm" style={{ marginRight: -4 }} title="You">C</span>
+        <span className="pl-avatar sm" style={{ background: '#ff8a5c', marginRight: -4 }} title="Linnea">L</span>
+        <span className="pl-avatar sm" style={{ background: '#5cc8ff' }} title="Anders">A</span>
+      </div>
+      <button className="pl-btn pl-btn-line pl-mono pl-caps" style={{ fontSize: 10 }}>+ Invite</button>
+      <span style={{ width: 1, height: 18, background: 'var(--rule)', margin: '0 4px' }} />
+      <button className="pl-btn pl-btn-acid pl-mono pl-caps" style={{ fontSize: 10 }}>↗ Approve &amp; lock</button>
+    </div>
+  );
+}
+
+function PageList({ currentPage, setCurrentPage }) {
+  return (
+    <aside style={{ width: 220, flexShrink: 0, background: 'var(--bg-2)', borderRight: '1px solid var(--rule)', padding: '14px 0', overflow: 'auto' }}>
+      <div className="pl-mono pl-caps pl-fg-3" style={{ fontSize: 9, padding: '0 18px 10px' }}>Pages</div>
+      {PAGES.map((p, i) => {
+        const cmts = COMMENTS.filter((c) => c.page === p.id);
+        const open = cmts.filter((c) => !c.resolved).length;
+        const active = p.id === currentPage;
+        return (
+          <button key={p.id} onClick={() => setCurrentPage(p.id)}
+            style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 10, padding: '8px 18px',
+              background: active ? 'rgba(212,237,31,0.06)' : 'transparent',
+              borderLeft: '2px solid ' + (active ? 'var(--accent)' : 'transparent'),
+              textAlign: 'left' }}>
+            <span className="pl-mono pl-fg-4" style={{ fontSize: 10, width: 16 }}>{p.n}</span>
+            <span style={{ width: 24, height: 32, background: p.id === 'back' ? '#1a1a1a' : p.id === 'cover' ? '#c47a4a' : '#f3eee4', border: '1px solid var(--rule-2)' }} />
+            <span style={{ flex: 1, fontSize: 12, color: active ? 'var(--accent)' : 'var(--fg-2)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{p.label}</span>
+            {open > 0 && <span style={{ width: 16, height: 16, borderRadius: '50%', background: 'var(--warn)', color: 'var(--bg)', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontFamily: 'var(--mono)', fontSize: 9, fontWeight: 700 }}>{open}</span>}
+          </button>
+        );
+      })}
+    </aside>
+  );
+}
+
+function CanvasArea({ page, comments, activeComment, setActiveComment }) {
+  const W = 546, H = 772;
+  return (
+    <div style={{ flex: 1, minWidth: 0, overflow: 'auto', background: 'var(--bg-3)', position: 'relative', padding: '40px 40px 80px', display: 'flex', justifyContent: 'center' }} className="pl-gridbg">
+      <div style={{ position: 'relative', width: W, height: H }}>
+        <div className="pl-paper" style={{ width: W, height: H, background: page === 'cover' ? '#f3eee4' : page === 'back' ? '#1a1a1a' : '#f3eee4', color: page === 'back' ? '#f3eee4' : '#1a1a1a', boxShadow: '0 24px 50px -10px rgba(0,0,0,0.5)', position: 'relative', overflow: 'hidden' }}>
+          <PageContent page={page} />
+        </div>
+        {/* Pins */}
+        {comments.map((c) => (
+          <Pin key={c.id} c={c} pageW={W} pageH={H} active={activeComment === c.id} setActive={() => setActiveComment(c.id)} />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function Pin({ c, pageW, pageH, active, setActive }) {
+  const left = (c.x / 100) * pageW;
+  const top  = (c.y / 100) * pageH;
+  return (
+    <div className={'pin' + (c.resolved ? ' pin-resolved' : '') + (active ? ' pin-active' : '')} style={{ left, top, transform: 'translate(-50%, -100%)' }} onClick={setActive}>
+      <div className="pin-dot"><span>{c.avatar}</span></div>
+    </div>
+  );
+}
+
+function CommentRail({ comments, activeComment, setActiveComment }) {
+  return (
+    <aside style={{ width: 360, flexShrink: 0, background: 'var(--bg-2)', borderLeft: '1px solid var(--rule)', display: 'flex', flexDirection: 'column' }}>
+      <div style={{ padding: '14px 18px', borderBottom: '1px solid var(--rule)', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+        <div className="pl-mono pl-caps pl-fg" style={{ fontSize: 11 }}>Comments</div>
+        <button className="pl-btn pl-btn-line pl-mono pl-caps" style={{ fontSize: 10 }}>↓ Activity</button>
+      </div>
+
+      <div style={{ flex: 1, overflow: 'auto' }}>
+        {comments.map((c) => (
+          <Thread key={c.id} c={c} active={activeComment === c.id} setActive={() => setActiveComment(c.id)} />
+        ))}
+        {comments.length === 0 && (
+          <div style={{ padding: '40px 24px', textAlign: 'center' }}>
+            <div style={{ fontSize: 32, opacity: 0.3 }}>○</div>
+            <div className="pl-mono pl-caps pl-fg-3" style={{ fontSize: 10, marginTop: 10 }}>No comments match this filter</div>
+          </div>
+        )}
+      </div>
+
+      {/* Compose */}
+      <div style={{ padding: '14px 18px', borderTop: '1px solid var(--rule)' }}>
+        <div className="pl-mono pl-caps pl-fg-3" style={{ fontSize: 9, marginBottom: 8, display: 'flex', alignItems: 'center', gap: 8 }}>
+          <span className="pl-dot" /><span>Comment on this page</span>
+        </div>
+        <textarea placeholder="Type a comment, or drop a pin anywhere on the catalog…"
+          style={{ width: '100%', minHeight: 60, padding: 10, background: 'var(--bg-3)', border: '1px solid var(--rule-2)', outline: 'none', fontFamily: 'var(--display)', fontSize: 12, color: 'var(--fg)', resize: 'vertical' }} />
+        <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 8 }}>
+          <button className="pl-iconbtn pl-tt" data-tt="Attach"><AttachIcon /></button>
+          <button className="pl-iconbtn pl-tt" data-tt="Mention"><AtIcon /></button>
+          <button className="pl-iconbtn pl-tt" data-tt="Drop a pin"><PinIcon /></button>
+          <span style={{ flex: 1 }} />
+          <span className="pl-mono pl-caps pl-fg-4" style={{ fontSize: 9 }}>⌘↵</span>
+          <button className="pl-btn pl-btn-acid pl-mono pl-caps" style={{ fontSize: 10 }}>Comment</button>
+        </div>
+      </div>
+    </aside>
+  );
+}
+
+function Thread({ c, active, setActive }) {
+  return (
+    <div className={'comment-thread' + (active ? ' active' : '')}
+      onClick={setActive}
+      style={{ padding: '14px 18px', borderBottom: '1px solid var(--rule)', borderLeft: '2px solid ' + (active ? 'var(--accent)' : 'transparent'), cursor: 'pointer' }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8 }}>
+        <span className="pl-avatar sm" style={{ background: c.author === 'Linnea' ? '#ff8a5c' : c.author === 'Anders' ? '#5cc8ff' : 'var(--accent)' }}>{c.avatar}</span>
+        <span style={{ fontSize: 12, fontWeight: 500 }}>{c.author}</span>
+        <span className="pl-mono pl-caps pl-fg-4" style={{ fontSize: 9 }}>{c.when}</span>
+        <span style={{ flex: 1 }} />
+        <span className="pl-mono pl-caps" style={{ fontSize: 8, color: c.resolved ? 'var(--good)' : 'var(--warn)', padding: '2px 6px', border: '1px solid currentColor' }}>
+          {c.resolved ? '✓ resolved' : '○ open'}
+        </span>
+      </div>
+      <div className="pl-mono pl-caps pl-fg-3" style={{ fontSize: 9, marginBottom: 6 }}>
+        on · {PAGES.find((p) => p.id === c.page)?.label}
+      </div>
+      <div style={{ fontSize: 13, color: 'var(--fg)', lineHeight: 1.55, marginBottom: 10 }}>{c.body}</div>
+
+      {c.replies.length > 0 && (
+        <div style={{ paddingLeft: 12, borderLeft: '1px solid var(--rule-2)', display: 'flex', flexDirection: 'column', gap: 10, marginBottom: 10 }}>
+          {c.replies.map((r, i) => (
+            <div key={i}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 4 }}>
+                <span className="pl-avatar sm" style={{ background: r.author === 'Linnea' ? '#ff8a5c' : r.author === 'Anders' ? '#5cc8ff' : 'var(--accent)' }}>{r.avatar}</span>
+                <span style={{ fontSize: 11, fontWeight: 500 }}>{r.author}</span>
+                <span className="pl-mono pl-caps pl-fg-4" style={{ fontSize: 9 }}>{r.when}</span>
+              </div>
+              <div style={{ fontSize: 12, color: 'var(--fg-2)', lineHeight: 1.5 }}>{r.body}</div>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {active && !c.resolved && (
+        <div style={{ display: 'flex', gap: 6, marginTop: 8 }}>
+          <button className="pl-btn pl-btn-line pl-mono pl-caps" style={{ fontSize: 9, flex: 1, justifyContent: 'center' }}>↩ Reply</button>
+          <button className="pl-btn pl-btn-line pl-mono pl-caps" style={{ fontSize: 9, flex: 1, justifyContent: 'center', borderColor: 'var(--good)', color: 'var(--good)' }}>✓ Resolve</button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/* ------ Page content (read-only renders) ------ */
+function PageContent({ page }) {
+  if (page === 'cover') return <CoverPage />;
+  if (page === 'p5')    return <CardsPage />;
+  if (page === 'p8')    return <EditorialPage />;
+  if (page === 'p3')    return <ContentsPage />;
+  if (page === 'p13')   return <TablePage />;
+  if (page === 'back')  return <BackPage />;
+  return null;
+}
+
+function CoverPage() {
+  return (
+    <div style={{ position: 'absolute', inset: 0, padding: '40px 44px', display: 'flex', flexDirection: 'column' }}>
+      <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between' }}>
+        <span className="pl-mono pl-caps" style={{ fontSize: 10, color: '#736356' }}>AUTUMN / WINTER 2026</span>
+        <span className="pl-mono pl-caps" style={{ fontSize: 10, color: '#736356' }}>ISSUE 04</span>
+      </div>
+      <div style={{ flex: 1 }} />
+      <div style={{ fontFamily: 'Fraunces, serif', fontWeight: 400, fontSize: 60, lineHeight: 0.93, letterSpacing: '-0.035em', marginBottom: 14 }}>
+        <div>Long days,</div>
+        <div style={{ fontStyle: 'italic' }}>slow cloth.</div>
+      </div>
+      <div style={{ fontFamily: 'Inter Tight, sans-serif', fontSize: 13, color: '#736356' }}>Heritage linen from Halland.</div>
+    </div>
+  );
+}
+
+function CardsPage() {
+  const items = [
+    ['ML-101', 'Lina Bedlinen Set',  '€189', '#e8dcc8', 'L'],
+    ['ML-102', 'Astrid Tablecloth',  '€129', '#d8c8ae', 'A'],
+    ['ML-103', 'Hanna Apron',        '€59',  '#b8a888', 'H'],
+    ['ML-104', 'Saga Tea Towel',     '€24',  '#9c8868', 'S'],
+    ['ML-105', 'Ebba Throw',         '€149', '#7c6850', 'E'],
+    ['ML-106', 'Kerstin Curtain',    '€229', '#e8dcc8', 'K'],
+  ];
+  return (
+    <div style={{ position: 'absolute', inset: 0, padding: '60px 32px 50px', display: 'flex', flexDirection: 'column' }}>
+      <div className="pl-mono pl-caps" style={{ position: 'absolute', top: 22, left: 30, right: 30, display: 'flex', justifyContent: 'space-between', fontSize: 8, color: '#736356', opacity: 0.7, letterSpacing: '0.15em' }}>
+        <span>MAJA LINEN STUDIO</span><span>AW26 / ISSUE 04</span>
+      </div>
+      <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', marginBottom: 18 }}>
+        <div style={{ fontFamily: 'Fraunces, serif', fontSize: 30, fontWeight: 400, letterSpacing: '-0.025em', fontStyle: 'italic' }}>Bedroom</div>
+        <div className="pl-mono pl-caps" style={{ fontSize: 9, color: '#736356' }}>4 PIECES</div>
+      </div>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 14, flex: 1 }}>
+        {items.map(([sku, name, price, bg, l]) => (
+          <div key={sku}>
+            <div style={{ aspectRatio: '1 / 1', background: bg, display: 'flex', alignItems: 'center', justifyContent: 'center', backgroundImage: 'repeating-linear-gradient(135deg, transparent 0, transparent 14px, rgba(0,0,0,0.06) 14px, rgba(0,0,0,0.06) 15px)' }}>
+              <span style={{ fontFamily: 'Fraunces, serif', fontSize: 32, fontStyle: 'italic', color: '#c47a4a', opacity: 0.85 }}>{l}</span>
+            </div>
+            <div style={{ fontFamily: 'Fraunces, serif', fontSize: 13, fontWeight: 500, marginTop: 8 }}>{name}</div>
+            <div className="pl-mono" style={{ fontSize: 11, marginTop: 2, color: '#c47a4a' }}>{price}</div>
+          </div>
+        ))}
+      </div>
+      <div className="pl-mono" style={{ position: 'absolute', bottom: 18, left: 0, right: 0, textAlign: 'center', fontSize: 9, color: '#736356', opacity: 0.7, letterSpacing: '0.15em' }}>— 06 —</div>
+    </div>
+  );
+}
+
+function ContentsPage() {
+  return (
+    <div style={{ position: 'absolute', inset: 0, padding: '88px 44px 60px' }}>
+      <div className="pl-mono pl-caps" style={{ fontSize: 9, color: '#736356', letterSpacing: '0.18em', marginBottom: 14 }}>CONTENTS</div>
+      <div style={{ fontFamily: 'Fraunces, serif', fontSize: 48, fontWeight: 400, lineHeight: 0.96, letterSpacing: '-0.03em', marginBottom: 40 }}>
+        <div>Inside this</div><div style={{ fontStyle: 'italic' }}>issue.</div>
+      </div>
+      {[['Bedroom', '06'], ['Dining', '08'], ['Kitchen', '10'], ['Living', '12']].map(([cat, pg], i) => (
+        <div key={cat} style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', borderBottom: '1px solid #d8d1bf', padding: '14px 0' }}>
+          <div style={{ display: 'flex', alignItems: 'baseline', gap: 14 }}>
+            <span className="pl-mono" style={{ fontSize: 11, color: '#736356' }}>{String(i + 1).padStart(2, '0')}</span>
+            <span style={{ fontFamily: 'Fraunces, serif', fontSize: 22 }}>{cat}</span>
+          </div>
+          <span className="pl-mono" style={{ fontSize: 11 }}>{pg}</span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function EditorialPage() {
+  return (
+    <div style={{ position: 'absolute', inset: 0, padding: '60px 36px 50px', display: 'flex', flexDirection: 'column' }}>
+      <div className="pl-mono pl-caps" style={{ fontSize: 9, color: '#c47a4a', letterSpacing: '0.18em', marginBottom: 10 }}>DINING</div>
+      <div style={{ flex: 1, background: '#d8c8ae', display: 'flex', alignItems: 'center', justifyContent: 'center', backgroundImage: 'repeating-linear-gradient(135deg, transparent 0, transparent 14px, rgba(0,0,0,0.06) 14px, rgba(0,0,0,0.06) 15px)' }}>
+        <span style={{ fontFamily: 'Fraunces, serif', fontSize: 96, fontStyle: 'italic', color: '#c47a4a', opacity: 0.85 }}>A</span>
+      </div>
+      <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', marginTop: 18 }}>
+        <div style={{ fontFamily: 'Fraunces, serif', fontSize: 36, fontStyle: 'italic', letterSpacing: '-0.025em' }}>Astrid Tablecloth</div>
+        <div className="pl-mono" style={{ fontSize: 18, color: '#c47a4a' }}>€129</div>
+      </div>
+    </div>
+  );
+}
+
+function TablePage() {
+  const rows = [
+    ['ML-101', 'Lina Bedlinen Set',  'Bedroom', 'Stonewashed linen 165g', 'Sand',   '€189'],
+    ['ML-102', 'Astrid Tablecloth',  'Dining',  'Heavy linen 245g',       'Oat',    '€129'],
+    ['ML-103', 'Hanna Apron',        'Kitchen', 'Linen blend 210g',       'Clay',   '€59'],
+    ['ML-104', 'Saga Tea Towel',     'Kitchen', 'Waffle linen 180g',      'Pebble', '€24'],
+    ['ML-105', 'Ebba Throw',         'Living',  'Brushed linen 290g',     'Ember',  '€149'],
+  ];
+  return (
+    <div style={{ position: 'absolute', inset: 0, padding: '60px 28px 50px' }}>
+      <div style={{ fontFamily: 'Fraunces, serif', fontSize: 22, marginBottom: 16 }}>Stocklist</div>
+      <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 10 }}>
+        <thead>
+          <tr style={{ borderBottom: '2px solid #1a1a1a' }}>
+            {['SKU', 'PRODUCT', 'CATEGORY', 'FABRIC', 'COLOR', 'PRICE'].map((h) => (
+              <th key={h} className="pl-mono pl-caps" style={{ textAlign: 'left', padding: '6px 4px', fontSize: 8, color: '#736356', fontWeight: 400 }}>{h}</th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((r, i) => (
+            <tr key={i} style={{ borderBottom: '1px solid #d8d1bf' }}>
+              {r.map((c, j) => (
+                <td key={j} style={{ padding: '8px 4px', fontFamily: j === 0 ? 'JetBrains Mono, monospace' : 'inherit', fontSize: j === 0 ? 9 : 10, color: j === 5 ? '#c47a4a' : 'inherit' }}>{c}</td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+function BackPage() {
+  return (
+    <div style={{ position: 'absolute', inset: 0, padding: '60px 44px', display: 'flex', flexDirection: 'column' }}>
+      <div style={{ flex: 1 }} />
+      <div style={{ fontFamily: 'Fraunces, serif', fontSize: 32, fontStyle: 'italic', lineHeight: 1.05 }}>
+        Visit, write, or just say hello.
+      </div>
+      <div className="pl-mono pl-caps" style={{ display: 'flex', justifyContent: 'space-between', marginTop: 30, fontSize: 9, opacity: 0.7 }}>
+        <div><div>MAJA LINEN STUDIO</div><div style={{ marginTop: 3 }}>FALKENBERG</div></div>
+        <div style={{ textAlign: 'right' }}><div>AW26 / ISSUE 04</div><div style={{ marginTop: 3 }}>PRODULOG · 2026</div></div>
+      </div>
+    </div>
+  );
+}
+
+/* Icons */
+const I = (p) => <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">{p}</svg>;
+const Chev = () => <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><polyline points="6 9 12 15 18 9" /></svg>;
+const AttachIcon = () => I(<><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48" /></>);
+const AtIcon = () => I(<><circle cx="12" cy="12" r="4" /><path d="M16 8v5a3 3 0 0 0 6 0v-1a10 10 0 1 0-4 8" /></>);
+const PinIcon = () => I(<><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" /><circle cx="12" cy="10" r="3" /></>);
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+</script>
+</body>
+</html>

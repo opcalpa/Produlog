@@ -1,0 +1,330 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Produlog — CSV Import</title>
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Inter+Tight:wght@300;400;500;600;700;800&family=Fraunces:ital,wght@0,400;0,500;1,400&display=swap" />
+<link rel="stylesheet" href="../produlog-system.css" />
+<style>
+  body { background: rgba(10,10,12,0.8); }
+  .backdrop { position: fixed; inset: 0; background: rgba(0,0,0,0.6); backdrop-filter: blur(10px); }
+  .modal { position: relative; max-width: 1000px; margin: 40px auto; background: var(--bg); border: 1px solid var(--rule-2); box-shadow: 0 40px 80px rgba(0,0,0,0.5); display: flex; flex-direction: column; max-height: calc(100vh - 80px); }
+  .modal-header { padding: 18px 24px; border-bottom: 1px solid var(--rule); display: flex; align-items: center; justify-content: space-between; flex-shrink: 0; }
+  .modal-steps { display: flex; align-items: center; gap: 6px; padding: 14px 24px; border-bottom: 1px solid var(--rule); background: var(--bg-2); flex-shrink: 0; }
+  .step-chip { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; font-family: var(--mono); font-size: 10px; text-transform: uppercase; letter-spacing: 0.08em; border: 1px solid var(--rule-2); color: var(--fg-3); }
+  .step-chip.done { color: var(--fg-3); }
+  .step-chip.done::before { content: '✓'; color: var(--accent); }
+  .step-chip.active { background: var(--accent); color: var(--bg); border-color: var(--accent); font-weight: 600; }
+  .modal-body { flex: 1; overflow: auto; padding: 28px 32px; }
+  .modal-footer { padding: 14px 24px; border-top: 1px solid var(--rule); display: flex; align-items: center; justify-content: space-between; background: var(--bg-2); flex-shrink: 0; }
+
+  .drop-zone { border: 2px dashed var(--rule-2); padding: 60px 40px; text-align: center; cursor: pointer; transition: all 0.2s; }
+  .drop-zone:hover, .drop-zone.over { border-color: var(--accent); background: rgba(212,237,31,0.04); }
+
+  .type-pill { display: inline-flex; align-items: center; gap: 5px; padding: 3px 8px; font-family: var(--mono); font-size: 9px; text-transform: uppercase; letter-spacing: 0.08em; border: 1px solid var(--rule-2); color: var(--fg-3); cursor: pointer; }
+  .type-pill.active { background: var(--accent); color: var(--bg); border-color: var(--accent); font-weight: 600; }
+  .type-pill.suggested { border-color: var(--accent); color: var(--accent); background: rgba(212,237,31,0.06); }
+
+  .preview-cell { padding: 6px 10px; border-right: 1px solid var(--rule); border-bottom: 1px solid var(--rule); font-size: 12px; color: var(--fg-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 180px; }
+  .preview-cell.head { background: var(--bg-2); color: var(--fg); font-weight: 600; border-bottom-color: var(--rule-2); position: sticky; top: 0; padding: 10px 10px 6px; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+<script type="text/babel">
+const { useState } = React;
+
+const STEPS = [
+  { id: 'drop',   label: 'Drop file' },
+  { id: 'preview', label: 'Preview' },
+  { id: 'review',  label: 'Column types' },
+  { id: 'mode',    label: 'Replace or merge' },
+];
+
+const COL_TYPES = [
+  { id: 'text',         label: 'Text',     glyph: 'T',   desc: 'Plain text' },
+  { id: 'number',       label: 'Number',   glyph: '#',   desc: 'Numeric values' },
+  { id: 'category',     label: 'Category', glyph: '◇',   desc: 'Group products by this' },
+  { id: 'image',        label: 'Image',    glyph: '▦',   desc: 'URL to product image' },
+  { id: 'image-library', label: 'Image lib', glyph: '⊞',   desc: 'Linked to image library by SKU' },
+  { id: 'date',         label: 'Date',     glyph: '◔',   desc: 'A date value' },
+  { id: 'sku',          label: 'SKU',      glyph: '⌗',   desc: 'Unique product code' },
+];
+
+// Mock CSV data — what the user dropped
+const SAMPLE_CSV = [
+  ['SKU',     'Product',           'Category', 'Fabric',                  'Color',  'Price', 'Image URL',                    'Status', 'Stock'],
+  ['ML-101',  'Lina Bedlinen Set', 'Bedroom',  'Stonewashed linen 165g',  'Sand',   '€189',  'https://cdn/ml101.jpg',        'Active', '12'],
+  ['ML-102',  'Astrid Tablecloth', 'Dining',   'Heavy linen 245g',        'Oat',    '€129',  'https://cdn/ml102.jpg',        'Active', '8'],
+  ['ML-103',  'Hanna Apron',       'Kitchen',  'Linen blend 210g',        'Clay',   '€59',   'https://cdn/ml103.jpg',        'Active', '24'],
+  ['ML-104',  'Saga Tea Towel',    'Kitchen',  'Waffle linen 180g',       'Pebble', '€24',   'https://cdn/ml104.jpg',        'Active', '64'],
+  ['ML-105',  'Ebba Throw',        'Living',   'Brushed linen 290g',      'Ember',  '€149',  '',                             'Active', '6'],
+  ['ML-106',  'Kerstin Curtain',   'Living',   'Open weave 120g',         'Bone',   '€229',  'https://cdn/ml106.jpg',        'Draft',  '0'],
+];
+
+const INITIAL_TYPES = ['sku', 'text', 'category', 'text', 'text', 'number', 'image', 'text', 'number'];
+// Mock "suggested" types from inferColumnTypes
+const SUGGESTED = ['sku', 'text', 'category', 'text', 'text', 'number', 'image', 'category', 'number'];
+
+function App() {
+  const [step, setStep] = useState(0);
+  const [hasHeaders, setHasHeaders] = useState(true);
+  const [types, setTypes] = useState(INITIAL_TYPES);
+  const [mode, setMode] = useState('replace');
+
+  return (
+    <>
+      <div className="backdrop" />
+      <div className="modal">
+        <div className="modal-header">
+          <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+            <span style={{ width: 28, height: 28, background: 'var(--accent)', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', color: 'var(--bg)', fontFamily: 'var(--mono)', fontWeight: 700 }}>↑</span>
+            <div>
+              <div className="pl-display" style={{ fontSize: 18, fontWeight: 700 }}>Import products from CSV</div>
+              <div className="pl-mono pl-fg-3" style={{ fontSize: 10, marginTop: 2 }}>maja-aw26-products.csv · 6 rows · 9 columns</div>
+            </div>
+          </div>
+          <button className="pl-iconbtn">✕</button>
+        </div>
+
+        <div className="modal-steps">
+          {STEPS.map((s, i) => (
+            <React.Fragment key={s.id}>
+              <span className={'step-chip ' + (i < step ? 'done' : i === step ? 'active' : '')}>
+                {String(i + 1).padStart(2, '0')} · {s.label}
+              </span>
+              {i < STEPS.length - 1 && <span style={{ color: 'var(--fg-4)' }}>—</span>}
+            </React.Fragment>
+          ))}
+        </div>
+
+        <div className="modal-body">
+          {step === 0 && <StepDrop onNext={() => setStep(1)} />}
+          {step === 1 && <StepPreview hasHeaders={hasHeaders} setHasHeaders={setHasHeaders} />}
+          {step === 2 && <StepReview types={types} setTypes={setTypes} />}
+          {step === 3 && <StepMode mode={mode} setMode={setMode} types={types} />}
+        </div>
+
+        <div className="modal-footer">
+          <button onClick={() => setStep(Math.max(0, step - 1))}
+            className="pl-btn pl-btn-caps pl-fg-2" style={{ fontSize: 11, opacity: step === 0 ? 0.4 : 1 }}>← Back</button>
+          <div className="pl-mono pl-fg-3" style={{ fontSize: 10 }}>Step {step + 1} of {STEPS.length}</div>
+          {step < STEPS.length - 1 ? (
+            <button onClick={() => setStep(step + 1)}
+              className="pl-btn pl-btn-acid pl-btn-caps" style={{ fontSize: 11, padding: '10px 18px' }}>Continue →</button>
+          ) : (
+            <button className="pl-btn pl-btn-acid pl-btn-caps" style={{ fontSize: 11, padding: '10px 18px' }}>
+              {mode === 'replace' ? 'Replace and import 6 rows →' : 'Add 6 rows →'}
+            </button>
+          )}
+        </div>
+      </div>
+    </>
+  );
+}
+
+function StepDrop({ onNext }) {
+  const [over, setOver] = useState(false);
+  return (
+    <div>
+      <div className="pl-section-header" style={{ marginBottom: 16 }}>§ 01 · Drop your file</div>
+      <h2 className="pl-display" style={{ fontSize: 32, margin: '0 0 12px' }}>Drag a <span className="pl-acid">spreadsheet</span> here.</h2>
+      <p className="pl-fg-2" style={{ fontSize: 13, fontWeight: 300, marginBottom: 24, lineHeight: 1.6, maxWidth: 560 }}>
+        CSV or Excel. We'll preview the data, infer column types, and let you merge with your existing products or start fresh.
+      </p>
+
+      <div className={'drop-zone ' + (over ? 'over' : '')}
+        onDragOver={(e) => { e.preventDefault(); setOver(true); }}
+        onDragLeave={() => setOver(false)}
+        onDrop={(e) => { e.preventDefault(); setOver(false); onNext(); }}
+        onClick={onNext}>
+        <div style={{ fontSize: 48, color: 'var(--fg-3)', marginBottom: 12 }}>↑</div>
+        <div className="pl-display" style={{ fontSize: 22, fontWeight: 600, marginBottom: 6 }}>Drop CSV or Excel</div>
+        <div className="pl-mono pl-fg-3" style={{ fontSize: 11 }}>or click to browse · CSV · XLSX · TSV up to 10MB</div>
+      </div>
+
+      <div style={{ marginTop: 28, padding: 18, background: 'var(--bg-2)', border: '1px solid var(--rule)', display: 'flex', alignItems: 'flex-start', gap: 14 }}>
+        <span style={{ width: 24, height: 24, border: '1px solid var(--accent)', borderRadius: '50%', color: 'var(--accent)', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontFamily: 'var(--mono)', fontSize: 12, flexShrink: 0 }}>?</span>
+        <div>
+          <div style={{ fontSize: 13, fontWeight: 500, marginBottom: 4 }}>What columns should I include?</div>
+          <div className="pl-fg-2" style={{ fontSize: 12, lineHeight: 1.55 }}>
+            Anything you want in your catalog. We strongly recommend at least: <span className="pl-mono pl-acid">SKU</span>, <span className="pl-mono pl-acid">Product name</span>, <span className="pl-mono pl-acid">Category</span>, <span className="pl-mono pl-acid">Price</span>. Image URLs are auto-detected — we mirror them into your image library on import.
+          </div>
+        </div>
+      </div>
+
+      <div style={{ marginTop: 14, display: 'flex', gap: 6, alignItems: 'center' }}>
+        <a className="pl-mono pl-acid" style={{ fontSize: 11 }}>↓ Download example CSV template</a>
+        <span style={{ color: 'var(--fg-4)' }}>·</span>
+        <a className="pl-mono pl-fg-3" style={{ fontSize: 11 }}>Watch 2-min import video</a>
+      </div>
+    </div>
+  );
+}
+
+function StepPreview({ hasHeaders, setHasHeaders }) {
+  return (
+    <div>
+      <div className="pl-section-header" style={{ marginBottom: 16 }}>§ 02 · Preview</div>
+      <h2 className="pl-display" style={{ fontSize: 28, margin: '0 0 10px' }}>This is what we found.</h2>
+      <p className="pl-fg-2" style={{ fontSize: 13, fontWeight: 300, marginBottom: 20 }}>6 rows, 9 columns. Treat the first row as headers, or as data?</p>
+
+      <label style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 20, cursor: 'pointer' }}>
+        <span className={'pl-toggle' + (hasHeaders ? ' on' : '')} onClick={() => setHasHeaders(!hasHeaders)} />
+        <span style={{ fontSize: 13 }}>First row contains column names</span>
+        <span className="pl-mono pl-fg-3" style={{ fontSize: 10 }}>(Recommended — your CSV looks like it has headers)</span>
+      </label>
+
+      <div style={{ border: '1px solid var(--rule)', maxHeight: 360, overflow: 'auto' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(9, minmax(120px, 1fr))', minWidth: 'fit-content' }}>
+          {SAMPLE_CSV.map((row, ri) => row.map((cell, ci) => (
+            <div key={`${ri}-${ci}`} className={'preview-cell ' + (ri === 0 ? 'head' : '')}>
+              {cell || <span style={{ color: 'var(--fg-4)', fontStyle: 'italic' }}>empty</span>}
+            </div>
+          )))}
+        </div>
+      </div>
+
+      <div className="pl-mono pl-fg-3" style={{ fontSize: 10, marginTop: 10, textAlign: 'center' }}>
+        Showing all 6 rows · scroll horizontally to see all 9 columns
+      </div>
+    </div>
+  );
+}
+
+function StepReview({ types, setTypes }) {
+  return (
+    <div>
+      <div className="pl-section-header" style={{ marginBottom: 16 }}>§ 03 · Column types</div>
+      <h2 className="pl-display" style={{ fontSize: 28, margin: '0 0 10px' }}>
+        We <span className="pl-acid">inferred</span> a type for each column.
+      </h2>
+      <p className="pl-fg-2" style={{ fontSize: 13, fontWeight: 300, marginBottom: 20, lineHeight: 1.6, maxWidth: 700 }}>
+        Confirm or change — types affect how columns appear in your catalog. <span className="pl-mono pl-acid">Category</span> columns become groupable. <span className="pl-mono pl-acid">Image</span> columns get mirrored to your image library. <span className="pl-mono pl-acid">Number</span> columns can be summed and filtered.
+      </p>
+
+      <div style={{ border: '1px solid var(--rule)' }}>
+        {SAMPLE_CSV[0].map((header, i) => (
+          <div key={i} style={{ padding: 16, borderBottom: i < SAMPLE_CSV[0].length - 1 ? '1px solid var(--rule)' : 0, background: types[i] !== SUGGESTED[i] ? 'rgba(255,138,92,0.04)' : 'transparent' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: '24px 1fr auto auto', gap: 14, alignItems: 'center' }}>
+              <span className="pl-mono pl-fg-4" style={{ fontSize: 10 }}>{String(i + 1).padStart(2, '0')}</span>
+              <div>
+                <input defaultValue={header} className="pl-input" style={{ background: 'var(--bg-2)', padding: '6px 8px', maxWidth: 280, marginBottom: 6 }} />
+                <div style={{ display: 'flex', gap: 14, alignItems: 'center' }}>
+                  <span className="pl-mono pl-fg-3" style={{ fontSize: 10 }}>Sample:</span>
+                  <span className="pl-mono pl-fg-2" style={{ fontSize: 11 }}>
+                    {SAMPLE_CSV.slice(1, 4).map((r) => r[i] || '—').join(' · ')}
+                  </span>
+                </div>
+              </div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 4 }}>
+                  <span className="pl-mono pl-caps pl-fg-3" style={{ fontSize: 9 }}>Suggested</span>
+                  <span className="pl-mono pl-acid" style={{ fontSize: 11 }}>{COL_TYPES.find((t) => t.id === SUGGESTED[i])?.label}</span>
+                </div>
+                <span className="pl-mono pl-fg-4" style={{ fontSize: 12 }}>→</span>
+                <select value={types[i]} onChange={(e) => {
+                  const next = [...types];
+                  next[i] = e.target.value;
+                  setTypes(next);
+                }}
+                  className="pl-mono"
+                  style={{ background: 'var(--bg-3)', border: '1px solid ' + (types[i] !== SUGGESTED[i] ? 'var(--warn)' : 'var(--accent)'), padding: '6px 10px', color: types[i] !== SUGGESTED[i] ? 'var(--warn)' : 'var(--accent)', fontSize: 11, outline: 'none' }}>
+                  {COL_TYPES.map((t) => (
+                    <option key={t.id} value={t.id} style={{ background: 'var(--bg-3)' }}>{t.glyph} {t.label}</option>
+                  ))}
+                </select>
+              </div>
+              <button className="pl-iconbtn pl-tt" data-tt="Skip this column" style={{ color: 'var(--fg-4)' }}>✕</button>
+            </div>
+          </div>
+        ))}
+      </div>
+
+      <div style={{ marginTop: 16, display: 'flex', gap: 12, padding: '14px 18px', background: 'rgba(212,237,31,0.05)', border: '1px solid var(--accent)' }}>
+        <span style={{ color: 'var(--accent)', fontSize: 16 }}>✦</span>
+        <div style={{ fontSize: 12, color: 'var(--fg-2)', lineHeight: 1.55 }}>
+          <strong style={{ color: 'var(--fg)' }}>Image URL detected.</strong> 5 of 6 rows contain image URLs in the <span className="pl-mono pl-acid">Image URL</span> column. On import we'll download these and mirror them into your image library — tagged with the SKU from row 1.
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function StepMode({ mode, setMode }) {
+  return (
+    <div>
+      <div className="pl-section-header" style={{ marginBottom: 16 }}>§ 04 · Replace or merge</div>
+      <h2 className="pl-display" style={{ fontSize: 28, margin: '0 0 10px' }}>
+        You already have <span className="pl-acid">8 products</span>. What now?
+      </h2>
+      <p className="pl-fg-2" style={{ fontSize: 13, fontWeight: 300, marginBottom: 24 }}>
+        Replace everything or just add the new rows. Merge matches on column name — we found <span className="pl-mono pl-acid">6 matching columns</span> and <span className="pl-mono pl-acid">3 new columns</span>.
+      </p>
+
+      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14 }}>
+        <button onClick={() => setMode('replace')}
+          style={{ padding: 24, textAlign: 'left', border: '2px solid ' + (mode === 'replace' ? 'var(--accent)' : 'var(--rule)'),
+                   background: mode === 'replace' ? 'rgba(212,237,31,0.04)' : 'var(--bg-2)' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 10 }}>
+            <span style={{ width: 32, height: 32, border: '1px solid currentColor', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', color: mode === 'replace' ? 'var(--accent)' : 'var(--fg-3)' }}>⟳</span>
+            <div className="pl-display" style={{ fontSize: 17, fontWeight: 600, color: mode === 'replace' ? 'var(--accent)' : 'var(--fg)' }}>Replace everything</div>
+          </div>
+          <div className="pl-fg-2" style={{ fontSize: 12, lineHeight: 1.55, marginBottom: 10 }}>
+            Delete your existing 8 products and start fresh with these 6. Your image library is kept.
+          </div>
+          <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--warn)' }}>⚠ destructive · cannot undo via UI (but we keep a backup)</div>
+        </button>
+
+        <button onClick={() => setMode('merge')}
+          style={{ padding: 24, textAlign: 'left', border: '2px solid ' + (mode === 'merge' ? 'var(--accent)' : 'var(--rule)'),
+                   background: mode === 'merge' ? 'rgba(212,237,31,0.04)' : 'var(--bg-2)' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 10 }}>
+            <span style={{ width: 32, height: 32, border: '1px solid currentColor', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', color: mode === 'merge' ? 'var(--accent)' : 'var(--fg-3)' }}>+</span>
+            <div className="pl-display" style={{ fontSize: 17, fontWeight: 600, color: mode === 'merge' ? 'var(--accent)' : 'var(--fg)' }}>Add as new rows</div>
+          </div>
+          <div className="pl-fg-2" style={{ fontSize: 12, lineHeight: 1.55, marginBottom: 10 }}>
+            Append these 6 products to your existing 8. New columns get added to all rows.
+          </div>
+          <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--good)' }}>✓ non-destructive · result: 14 products</div>
+        </button>
+      </div>
+
+      {mode === 'merge' && (
+        <div style={{ marginTop: 18, padding: 18, background: 'var(--bg-2)', border: '1px solid var(--rule)' }}>
+          <div className="pl-mono pl-caps pl-fg-3" style={{ fontSize: 10, marginBottom: 12 }}>Column matching</div>
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16 }}>
+            <div>
+              <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--good)', marginBottom: 8 }}>✓ 6 matching</div>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4 }}>
+                {['SKU', 'Product', 'Category', 'Fabric', 'Color', 'Price'].map((c) => (
+                  <span key={c} className="pl-mono" style={{ fontSize: 10, padding: '3px 7px', background: 'rgba(74,222,128,0.08)', color: 'var(--good)', border: '1px solid rgba(74,222,128,0.3)' }}>{c}</span>
+                ))}
+              </div>
+            </div>
+            <div>
+              <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--accent)', marginBottom: 8 }}>+ 3 new</div>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4 }}>
+                {['Image URL', 'Status', 'Stock'].map((c) => (
+                  <span key={c} className="pl-mono" style={{ fontSize: 10, padding: '3px 7px', background: 'rgba(212,237,31,0.06)', color: 'var(--accent)', border: '1px solid var(--accent)' }}>{c}</span>
+                ))}
+              </div>
+              <div className="pl-mono pl-fg-3" style={{ fontSize: 9, marginTop: 6 }}>Will be added to all 14 rows. Existing rows get empty values.</div>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+</script>
+</body>
+</html>
