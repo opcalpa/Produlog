@@ -19,6 +19,7 @@ import { useT } from '../../i18n/useI18n';
 import useProfileStore from '../../store/useProfileStore';
 import CatalogSidebar from './CatalogSidebar';
 import EditorAppBar from './EditorAppBar';
+import DataDrawer from './DataDrawer';
 import EditorInspector from './EditorInspector';
 import ShapeInspector from './ShapeInspector';
 import CatalogSelectionStyles from './CatalogSelectionStyles';
@@ -157,13 +158,38 @@ export default function CatalogPage({ forceBare = false } = {}) {
   // 'data' navigates to the table route (functional today); 'review' shows
   // a placeholder until Phase 7. Doc name is local/cosmetic for now.
   const [mode, setMode] = useState('design');
+  const [dataDrawer, setDataDrawer] = useState('closed'); // variant C: 'closed' | 'peek' | 'full'
   const [docName, setDocName] = useState('Untitled catalog');
   const brandName = useProfileStore((s) => s.brandName);
   const isDemo = typeof window !== 'undefined' && window.location.pathname.startsWith('/demo');
+  // Variant C: the "Data" mode toggle opens an in-editor slide-up drawer over
+  // the canvas instead of leaving the editor. Flip to false to fall back to
+  // navigating to the standalone /tables route.
+  const DATA_DRAWER_ENABLED = true;
   const handleModeChange = useCallback((m) => {
-    if (m === 'data') { navigate(isDemo ? '/demo' : '/'); return; }
+    if (m === 'data') {
+      if (DATA_DRAWER_ENABLED) {
+        setMode('design'); // keep the canvas behind the drawer
+        setDataDrawer((d) => (d === 'closed' ? 'peek' : 'closed'));
+        return;
+      }
+      navigate(isDemo ? '/demo' : '/');
+      return;
+    }
     setMode(m);
   }, [navigate, isDemo]);
+  // ⌘D / Ctrl+D toggles the data drawer (matches the mock).
+  useEffect(() => {
+    function onKey(e) {
+      if ((e.metaKey || e.ctrlKey) && (e.key === 'd' || e.key === 'D')) {
+        e.preventDefault();
+        setMode('design');
+        setDataDrawer((d) => (d === 'closed' ? 'peek' : 'closed'));
+      }
+    }
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
 
   // Listen for Export button in top nav
   useEffect(() => {
@@ -608,7 +634,7 @@ export default function CatalogPage({ forceBare = false } = {}) {
         docName={docName}
         onDocNameChange={setDocName}
         pageCount={pageInfo.total || 0}
-        mode={mode}
+        mode={dataDrawer !== 'closed' ? 'data' : mode}
         onModeChange={handleModeChange}
         onPresent={() => { if (pageInfo.total > 0) setPresentationMode(true); }}
         onExport={() => window.dispatchEvent(new CustomEvent('produlog:open-export'))}
@@ -899,6 +925,15 @@ export default function CatalogPage({ forceBare = false } = {}) {
         <TemplateAppliedToast
           onUndo={() => { undo(); setShowApplyToast(false); }}
           onClose={() => setShowApplyToast(false)}
+        />
+      )}
+      {DATA_DRAWER_ENABLED && dataDrawer !== 'closed' && (
+        <DataDrawer
+          drawer={dataDrawer}
+          setDrawer={setDataDrawer}
+          selectedColumns={selectedColumns}
+          onOpenTables={() => navigate(isDemo ? '/demo' : '/')}
+          onClose={() => setDataDrawer('closed')}
         />
       )}
     </div>
