@@ -86,7 +86,22 @@ export default function DemoPage() {
     localStorage.setItem('produlog-onboarding-done', '1');
 
     async function init() {
-      // 2. Try loading demo account data from Supabase
+      const bareMode = new URLSearchParams(window.location.search).get('bare') === '1';
+      // Interactive demo: restore a previously-picked brand (survives reload via
+      // sessionStorage), otherwise wait for the brand picker. The demo_data path
+      // below is bare/headless only (PDF export), so it stays unchanged.
+      if (!bareMode) {
+        const saved = sessionStorage.getItem('produlog-demo-brand');
+        if (saved) {
+          await useWorkspaceStore.getState().enterGuestMode(saved);
+          setBrand(saved);
+        }
+        setLoading(false);
+        try { window.__produlog_data_synced = true; } catch { /* ignore */ }
+        return;
+      }
+
+      // 2. Try loading demo account data from Supabase (bare/headless)
       const cloudData = await loadDemoAccountData();
 
       if (cloudData) {
@@ -203,7 +218,11 @@ export default function DemoPage() {
   if (!bare && !brand) {
     return (
       <DemoBrandPicker
-        onPick={(id) => { useWorkspaceStore.getState().enterGuestMode(id); setBrand(id); }}
+        onPick={(id) => {
+          useWorkspaceStore.getState().enterGuestMode(id);
+          try { sessionStorage.setItem('produlog-demo-brand', id); } catch { /* ignore */ }
+          setBrand(id);
+        }}
       />
     );
   }
