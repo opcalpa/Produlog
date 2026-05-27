@@ -9,6 +9,7 @@ import usePageEditor from '../../hooks/usePageEditor';
 import useImageLookup from '../../hooks/useImageLookup';
 import useAutoCutout from '../../hooks/useAutoCutout';
 import useUndoRedo from '../../hooks/useUndoRedo';
+import TemplateAppliedToast from './TemplateAppliedToast';
 import useIsMobile from '../../hooks/useIsMobile';
 import useImageStore from '../../store/useImageStore';
 import useUiPrefsStore from '../../store/useUiPrefsStore';
@@ -148,6 +149,8 @@ export default function CatalogPage({ forceBare = false } = {}) {
   const selCount = useCatalogSelectionStore((s) => s.selected.length);
   const [drawer, setDrawer] = useState('auto');
   const drawerSelSig = useRef('');
+  const [showApplyToast, setShowApplyToast] = useState(false);
+  const applyToastTimerRef = useRef(null);
   const [previewMode, setPreviewMode] = useState('desktop');
 
   // Direction B editor chrome: app-bar Mode toggle. 'design' = the editor;
@@ -650,7 +653,13 @@ export default function CatalogPage({ forceBare = false } = {}) {
         tocCategories={tocCategories}
         documentStyles={documentStyles}
         onDocumentStyleChange={setDocumentStyle}
-        onApplyTemplate={(partial) => { snapshot(); setDocumentStyle(partial); }}
+        onApplyTemplate={(partial) => {
+          snapshot();
+          setDocumentStyle(partial);
+          setShowApplyToast(true);
+          clearTimeout(applyToastTimerRef.current);
+          applyToastTimerRef.current = setTimeout(() => setShowApplyToast(false), 6000);
+        }}
         filteredByCategory={categoryFilteredRows}
         excludedProductIds={excludedProductIds}
         onExcludedProductsChange={setExcludedProductIds}
@@ -885,6 +894,12 @@ export default function CatalogPage({ forceBare = false } = {}) {
       )}
       <CatalogSelectionStyles />
       </div>
+      )}
+      {showApplyToast && (
+        <TemplateAppliedToast
+          onUndo={() => { undo(); setShowApplyToast(false); }}
+          onClose={() => setShowApplyToast(false)}
+        />
       )}
     </div>
   );
