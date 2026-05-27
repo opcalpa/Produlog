@@ -17,7 +17,7 @@ Curated linen/textile photography, one per product SKU, verified for relevance.
 | ml-105.jpg | Fringed throw (Ebba Throw) | 29610590 |
 | ml-106.jpg | Sheer curtains (Kerstin Curtain) | 7114134 |
 | ml-107.jpg | Linen napkins (Vera Napkin Set) | 8112792 |
-| ml-108.jpg | Robe (Maja Robe) | 29283854 |
+| ml-108.jpg | Linen robe on clay wall (Maja Robe) | 7946298 |
 | cover.jpg | Linen bedroom (Collection hero) | 28536693 |
 | life-1.jpg | Linen cushions (brand intro) | 5825567 |
 | life-2.jpg | Cabin bedroom (lifestyle) | 31846736 |
