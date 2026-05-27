@@ -15,6 +15,8 @@ import { defaultHeaders, defaultRows } from '../../data/sampleData';
 import { sampleImageFolders } from '../../data/sampleImages';
 import { DemoProvider } from './DemoContext';
 import DemoBanner from './DemoBanner';
+import DemoBrandPicker from './DemoBrandPicker';
+import useWorkspaceStore from '../../store/useWorkspaceStore';
 import useAppTheme from '../../hooks/useAppTheme';
 
 // Demo account email — data from this account is loaded for public visitors
@@ -72,6 +74,7 @@ export default function DemoPage() {
   const location = useLocation();
   const backupRef = useRef(null);
   const [loading, setLoading] = useState(true);
+  const [brand, setBrand] = useState(null); // chosen demo brand (A.4 picker)
 
   useEffect(() => {
     // 1. Back up current localStorage
@@ -194,6 +197,16 @@ export default function DemoPage() {
   }
 
   const bare = typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('bare') === '1';
+
+  // A.4: pick a sample brand first. Interactive mode only — bare/headless keeps
+  // the existing demo_data/sample path so PDF export stays unaffected.
+  if (!bare && !brand) {
+    return (
+      <DemoBrandPicker
+        onPick={(id) => { useWorkspaceStore.getState().enterGuestMode(id); setBrand(id); }}
+      />
+    );
+  }
 
   return (
     <DemoProvider>

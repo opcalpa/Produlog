@@ -473,6 +473,17 @@ const useCatalogPageStore = create((set, get) => ({
     persist(get);
   },
 
+  // Reset cover/special pages to a clean, brand-driven state for guest demos:
+  // front + season enabled with NO custom elements, so the cover renders from
+  // the brand profile instead of carrying over a previous brand's elements.
+  resetPagesForGuest() {
+    const pages = {};
+    for (const [k, v] of Object.entries(defaultSpecialPages)) pages[k] = { ...v, elements: [] };
+    if (pages.page_front) pages.page_front.enabled = true;
+    if (pages.page_season) pages.page_season.enabled = true;
+    set({ specialPages: pages, pageOrder: [...defaultPageOrder] });
+  },
+
   // --- Phase 4: per-element style overrides ---
   // Merge `partial` into the override for `elementId`. `role` records which
   // global role this element maps to (so "revert to global" / role-bulk ops

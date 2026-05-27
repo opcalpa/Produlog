@@ -1,23 +1,25 @@
 // Demo-seed registry for guest mode (Direction B / spec 02).
 //
-// `useWorkspaceStore.enterGuestMode(sampleId)` hydrates the core zustand
-// stores from `DEMO_SEEDS[sampleId]`. Each seed mirrors the live store
-// shapes — see Design/20260518/handoff/data/demoSeed.example.json for the
-// canonical shape (Maja Linen Studio):
+// `useWorkspaceStore.enterGuestMode(sampleId)` hydrates the core zustand stores
+// from `DEMO_SEEDS[sampleId]`. Each seed mirrors the live store shapes (see any
+// of the files below) — data only, no real imagery. The catalog look comes from
+// the seed's `templateId` (mapped through the proven mapTemplateToDocumentStyles).
 //
-//   {
-//     brandId, brandLabel,
-//     table:   { headers, rows, categoryImages, categoryDescriptions },
-//     profile: { ...useProfileStore fields },
-//     imageFolders: [ ...useImageStore folders ],
-//     catalog: { pageOrder, specialPages, documentStyles },
-//   }
-//
-// Authoring the three real sample brands (Maja / Nordbrenn / Argile) with
-// non-placeholder imagery is tracked separately — it's an open question in
-// spec 02 (which brands ship, default rotation). The registry stays empty
-// until those land; enterGuestMode degrades gracefully on a missing seed.
+// BRAND_INDEX is the light list the brand picker renders (no row/profile payload).
 
-export const DEMO_SEEDS = {};
+import maja from './maja';
+import nordbrenn from './nordbrenn';
+import argile from './argile';
+
+export const DEMO_SEEDS = { maja, nordbrenn, argile };
 
 export const DEFAULT_SAMPLE_ID = 'maja';
+
+export const BRAND_INDEX = [maja, nordbrenn, argile].map((s) => ({
+  id: s.brandId,
+  label: s.brandLabel,
+  blurb: s.blurb,
+  accent: s.accent,
+  templateId: s.templateId,
+  count: s.table?.rows?.length ?? 0,
+}));

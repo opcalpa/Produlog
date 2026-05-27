@@ -56,11 +56,31 @@ const useWorkspaceStore = create((set, get) => ({
     const { DEMO_SEEDS, DEFAULT_SAMPLE_ID } = await import('../data/demoSeeds');
     const id = sampleId || DEFAULT_SAMPLE_ID;
     const seed = DEMO_SEEDS[id];
+    if (!seed) { set({ isGuest: true, activeId: `demo-${id}` }); return; }
 
-    if (seed?.table) useTableStore.setState(seed.table);
-    if (seed?.catalog) useCatalogPageStore.setState(seed.catalog);
-    if (seed?.profile) useProfileStore.setState(seed.profile);
-    if (seed?.imageFolders) useImageStore.setState({ folders: seed.imageFolders });
+    if (seed.table) useTableStore.setState(seed.table);
+    if (seed.profile) useProfileStore.setState(seed.profile);
+    if (seed.imageFolders) useImageStore.setState({ folders: seed.imageFolders });
+
+    // Clean cover: drop any previous brand's special-page elements so the
+    // front/season pages render from THIS brand's profile.
+    useCatalogPageStore.getState().resetPagesForGuest?.();
+
+    // Build a COMPLETE documentStyles: start from the store's current defaults,
+    // layer the seed's templateId (via the proven mapTemplateToDocumentStyles so
+    // no keys go missing), then any explicit per-seed doc overrides.
+    const cps = useCatalogPageStore.getState();
+    let documentStyles = { ...cps.documentStyles };
+    if (seed.templateId) {
+      const { CATALOG_TEMPLATES, mapTemplateToDocumentStyles } = await import('../data/catalogTemplates');
+      const tpl = CATALOG_TEMPLATES.find((t) => t.id === seed.templateId);
+      if (tpl) documentStyles = { ...documentStyles, ...mapTemplateToDocumentStyles(tpl), templateId: tpl.id };
+    }
+    if (seed.catalog?.documentStyles) documentStyles = { ...documentStyles, ...seed.catalog.documentStyles };
+    const next = { documentStyles };
+    if (seed.catalog?.pageOrder) next.pageOrder = seed.catalog.pageOrder;
+    if (seed.catalog?.specialPages) next.specialPages = seed.catalog.specialPages;
+    useCatalogPageStore.setState(next);
 
     set({ isGuest: true, activeId: `demo-${id}` });
   },
