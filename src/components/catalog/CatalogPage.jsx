@@ -159,6 +159,7 @@ export default function CatalogPage({ forceBare = false } = {}) {
   // a placeholder until Phase 7. Doc name is local/cosmetic for now.
   const [mode, setMode] = useState('design');
   const [dataDrawer, setDataDrawer] = useState('closed'); // variant C: 'closed' | 'peek' | 'full'
+  const [activeRowId, setActiveRowId] = useState(null);   // variant C: shared row<->card highlight
   const [docName, setDocName] = useState('Untitled catalog');
   const brandName = useProfileStore((s) => s.brandName);
   const isDemo = typeof window !== 'undefined' && window.location.pathname.startsWith('/demo');
@@ -190,6 +191,49 @@ export default function CatalogPage({ forceBare = false } = {}) {
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, []);
+
+  // Variant C — canvas side of the bidirectional highlight. When a drawer row
+  // is active, outline its rendered element(s): the card (cards layout), else
+  // the image (editorial/grid), else the row's cells (table). No Preview edits.
+  useEffect(() => {
+    const container = previewContainerRef.current;
+    if (!container) return undefined;
+    const CLS = 'pl-canvas-echo';
+    const clear = () => container.querySelectorAll('.' + CLS).forEach((n) => n.classList.remove(CLS));
+    clear();
+    if (!activeRowId || dataDrawer === 'closed') return undefined;
+    const id = activeRowId;
+    const card = container.querySelector(`[data-element-id="row-${id}::card"]`);
+    let targets;
+    if (card) targets = [card];
+    else {
+      const img = container.querySelector(`[data-element-id="row-${id}::image"]`);
+      targets = img ? [img] : [...container.querySelectorAll(`[data-element-id^="row-${id}::"]`)];
+    }
+    targets.forEach((n) => n.classList.add(CLS));
+    return clear;
+  }, [activeRowId, dataDrawer]);
+
+  // Variant C — drawer side: hovering a rendered product on the canvas lights
+  // up its row in the drawer. Delegated listener so no Preview edits are needed.
+  useEffect(() => {
+    if (dataDrawer === 'closed') return undefined;
+    const container = previewContainerRef.current;
+    if (!container) return undefined;
+    const onOver = (e) => {
+      const el = e.target.closest?.('[data-element-id]');
+      if (!el) return;
+      const m = /^row-(.+?)::/.exec(el.getAttribute('data-element-id') || '');
+      if (m) setActiveRowId(m[1]);
+    };
+    const onLeave = () => setActiveRowId(null);
+    container.addEventListener('mouseover', onOver);
+    container.addEventListener('mouseleave', onLeave);
+    return () => {
+      container.removeEventListener('mouseover', onOver);
+      container.removeEventListener('mouseleave', onLeave);
+    };
+  }, [dataDrawer]);
 
   // Listen for Export button in top nav
   useEffect(() => {
@@ -934,6 +978,9 @@ export default function CatalogPage({ forceBare = false } = {}) {
           selectedColumns={selectedColumns}
           onOpenTables={() => navigate(isDemo ? '/demo' : '/')}
           onClose={() => setDataDrawer('closed')}
+          activeRowId={activeRowId}
+          setActiveRowId={setActiveRowId}
+          currentPageIndex={pageInfo.current ? pageInfo.current - 1 : 0}
         />
       )}
     </div>

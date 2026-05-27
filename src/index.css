@@ -2,6 +2,15 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Variant C: canvas-side echo when a Data-drawer row is hovered/selected.
+   Applied imperatively to [data-element-id^="row-<id>::"] elements. */
+.pl-canvas-echo {
+  outline: 2px solid var(--accent) !important;
+  outline-offset: 2px;
+  background-color: rgba(212, 237, 31, 0.10) !important;
+  transition: outline 0.12s, background-color 0.12s;
+}
+
 /* Prevent horizontal rubber-band / overscroll bounce on macOS trackpads */
 html, body {
   overscroll-behavior-x: none;
