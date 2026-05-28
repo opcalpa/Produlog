@@ -232,14 +232,20 @@
 .pl-iconbtn.active { background: var(--accent-tint); color: var(--accent); }
 
 /* -------- TOOLTIP ------------------------------------------------------- */
+/* Default placement: below the trigger so toolbars-against-viewport-top
+   (EditorAppBar, Navigation) don't clip the tooltip off-screen. Buttons
+   that need tooltip ABOVE (bottom-pinned UI) can opt in via .pl-tt-up. */
 .pl-tt { position: relative; }
 .pl-tt:hover::after {
   content: attr(data-tt);
-  position: absolute; left: 50%; bottom: calc(100% + 6px); transform: translateX(-50%);
+  position: absolute; left: 50%; top: calc(100% + 6px); transform: translateX(-50%);
   background: var(--bg-4); color: var(--fg);
   font-family: var(--mono); font-size: 10px;
   padding: 4px 8px; white-space: nowrap; pointer-events: none; z-index: 100;
   border: 1px solid var(--rule-2);
+}
+.pl-tt.pl-tt-up:hover::after {
+  top: auto; bottom: calc(100% + 6px);
 }
 
 /* -------- BADGE / CHIP -------------------------------------------------- */
