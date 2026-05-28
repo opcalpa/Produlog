@@ -21,6 +21,11 @@ export default function ColumnFilter({
   headers, allHeaders, selectedColumns, onToggle,
   hideColumnHeaders, onHideColumnHeadersChange,
   hiddenColumnTitles = [], onHiddenColumnTitlesChange,
+  // Catalog-only override: shown in the published catalog instead of header.name
+  // when set. Keyed by real column index. Empty string / equal to header.name
+  // = no override (cleaned out so the underlying data column name still flows
+  // through unchanged for editor-side display).
+  columnTitleOverrides = {}, onColumnTitleOverridesChange,
   productImageType, onProductImageTypeChange,
   categoryImageType, onCategoryImageTypeChange,
   imageColumnPosition, onImageColumnPositionChange,
@@ -48,6 +53,36 @@ export default function ColumnFilter({
   // Drag state
   const dragFrom = useRef(null);
   const [dragOverIdx, setDragOverIdx] = useState(null);
+
+  // Inline-edit state for the catalog-only title override.
+  // Tracks which column's name is currently being edited (real index) + the
+  // working draft. We don't push every keystroke through to documentStyles —
+  // only on blur/Enter — to avoid spamming autosave.
+  const [editingIdx, setEditingIdx] = useState(null);
+  const [editingDraft, setEditingDraft] = useState('');
+
+  function commitOverride(realIdx, header, raw) {
+    if (!onColumnTitleOverridesChange) return;
+    const next = { ...columnTitleOverrides };
+    const cleaned = (raw ?? '').trim();
+    // Empty or matches header.name → drop the override so we fall back cleanly
+    if (!cleaned || cleaned === header.name) delete next[realIdx];
+    else next[realIdx] = cleaned;
+    onColumnTitleOverridesChange(next);
+  }
+
+  function startEdit(realIdx) {
+    setEditingIdx(realIdx);
+    setEditingDraft(columnTitleOverrides[realIdx] ?? '');
+  }
+
+  function clearOverride(realIdx) {
+    if (!onColumnTitleOverridesChange) return;
+    if (!(realIdx in columnTitleOverrides)) return;
+    const next = { ...columnTitleOverrides };
+    delete next[realIdx];
+    onColumnTitleOverridesChange(next);
+  }
 
   // Image folders
   const productFolders = collectFoldersByType(folders, 'product');
@@ -174,7 +209,32 @@ export default function ColumnFilter({
                 </svg>
               </span>
             )}
-            <span className="flex-1 truncate">{header.name}</span>
+            {editingIdx === index ? (
+              <input
+                type="text"
+                value={editingDraft}
+                placeholder={header.name}
+                onChange={(e) => setEditingDraft(e.target.value)}
+                onBlur={() => { commitOverride(index, header, editingDraft); setEditingIdx(null); }}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') { commitOverride(index, header, editingDraft); setEditingIdx(null); }
+                  if (e.key === 'Escape') { setEditingIdx(null); }
+                }}
+                autoFocus
+                className="flex-1 min-w-0 text-xs px-1 py-0 border border-indigo-300 rounded bg-white text-gray-700 focus:outline-none focus:border-indigo-500"
+              />
+            ) : (
+              <span
+                className={`flex-1 truncate cursor-text ${columnTitleOverrides[index] ? 'text-indigo-700 font-medium' : ''}`}
+                title={columnTitleOverrides[index]
+                  ? `Catalog override: "${columnTitleOverrides[index]}" (raw: "${header.name}"). Click to edit, double-click to clear.`
+                  : `Click to set a catalog-only title (raw: "${header.name}")`}
+                onClick={() => startEdit(index)}
+                onDoubleClick={() => clearOverride(index)}
+              >
+                {columnTitleOverrides[index] || header.name}
+              </span>
+            )}
             <button
               onClick={() => {
                 const next = titleHidden

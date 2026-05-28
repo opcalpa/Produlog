@@ -286,7 +286,7 @@ const PreviewCards = forwardRef(function PreviewCards(
                             }}
                             data-style-target="header" data-style-label="Header font & size"
                           >
-                            {header.name}:
+                            {((ds.columnTitleOverrides || {})[ci] || header.name)}:
                           </span>{' '}
                         </>
                       )}
