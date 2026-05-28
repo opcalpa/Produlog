@@ -4,3 +4,7 @@ dist
 .env
 .DS_Store
 dist/
+
+# Transient / tooling caches — never commit
+.claude/scheduled_tasks.lock
+supabase/.temp/
