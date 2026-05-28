@@ -277,7 +277,7 @@ const PreviewGrid = forwardRef(function PreviewGrid(
                     >
                       {!isDesc && !hiddenTitle && !isName && !ds.hideColumnHeaders && (
                         <span style={{ fontSize: '0.85em', textTransform: 'uppercase', letterSpacing: '0.05em', marginRight: 4, opacity: 0.6 }}>
-                          {header.name}
+                          {(ds.columnTitleOverrides || {})[ci] || header.name}
                         </span>
                       )}
                       {formatCellValue(val, header)}

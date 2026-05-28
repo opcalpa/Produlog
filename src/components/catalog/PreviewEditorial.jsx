@@ -349,7 +349,7 @@ export default function PreviewEditorial({
                           letterSpacing: '0.05em',
                         }}
                       >
-                        {header.name}
+                        {(ds.columnTitleOverrides || {})[ci] || header.name}
                       </span>
                       {'  '}
                     </>

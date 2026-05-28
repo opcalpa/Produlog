@@ -314,6 +314,8 @@ export default forwardRef(function CatalogSidebar({
                 onHideColumnHeadersChange={(v) => onDocumentStyleChange({ hideColumnHeaders: v })}
                 hiddenColumnTitles={documentStyles?.hiddenColumnTitles || []}
                 onHiddenColumnTitlesChange={(v) => onDocumentStyleChange({ hiddenColumnTitles: v })}
+                columnTitleOverrides={documentStyles?.columnTitleOverrides || {}}
+                onColumnTitleOverridesChange={(v) => onDocumentStyleChange({ columnTitleOverrides: v })}
                 productImageType={productImageType}
                 onProductImageTypeChange={onProductImageTypeChange}
                 categoryImageType={categoryImageType}

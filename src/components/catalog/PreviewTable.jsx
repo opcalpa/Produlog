@@ -196,7 +196,7 @@ const PreviewTable = forwardRef(function PreviewTable(
                   style={thStyle}
                   data-style-target="header-bg" data-style-label="Header bg & color"
                 >
-                  {titleHidden ? '' : col.header.name}
+                  {titleHidden ? '' : ((ds.columnTitleOverrides || {})[col.realIndex] || col.header.name)}
                 </th>
               );
             })}
