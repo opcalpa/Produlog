@@ -283,7 +283,9 @@ export default function CatalogPage({ forceBare = false } = {}) {
     autoDetectRan.current = true;
   }, [imageFolders, headers, rows]);
 
-  const imageLookup = useImageLookup(productImageType, categoryImageType);
+  // catalogImageRole = per-catalog "which role should the library prefer for each SKU".
+  // Defaults to 'main' (legacy behaviour). Editable in Content tab → Columns → Images.
+  const imageLookup = useImageLookup(productImageType, categoryImageType, documentStyles?.catalogImageRole || 'main');
 
   const autoCutout = useAutoCutout(!!documentStyles.autoCutout);
 

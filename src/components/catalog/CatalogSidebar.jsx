@@ -317,6 +317,8 @@ export default forwardRef(function CatalogSidebar({
                 onHiddenColumnTitlesChange={(v) => onDocumentStyleChange({ hiddenColumnTitles: v })}
                 columnTitleOverrides={documentStyles?.columnTitleOverrides || {}}
                 onColumnTitleOverridesChange={(v) => onDocumentStyleChange({ columnTitleOverrides: v })}
+                catalogImageRole={documentStyles?.catalogImageRole || 'main'}
+                onCatalogImageRoleChange={(v) => onDocumentStyleChange({ catalogImageRole: v })}
                 productImageType={productImageType}
                 onProductImageTypeChange={onProductImageTypeChange}
                 categoryImageType={categoryImageType}

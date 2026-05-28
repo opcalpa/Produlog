@@ -4,6 +4,11 @@ import useImageStore from '../store/useImageStore';
 /**
  * Builds lookup maps from the image library for fast SKU→image and category→image access.
  * productImageType and categoryImageType are FOLDER IDs.
+ *
+ * selectedRole (optional): when set, the SKU→image map prefers images tagged
+ * with that role (e.g. 'packshot', 'lifestyle') and only falls back to "any
+ * role" if none match. Default 'main' preserves prior behaviour. Pass '' or
+ * null for pure "first match wins" (no role preference).
  */
 
 function collectFromFolder(folder) {
@@ -31,7 +36,7 @@ function normalizeToArray(val) {
   return [];
 }
 
-export default function useImageLookup(productImageType, categoryImageType) {
+export default function useImageLookup(productImageType, categoryImageType, selectedRole = 'main') {
   const folders = useImageStore((s) => s.folders);
 
   // Collect images from ALL selected product folders (and their children)
@@ -58,18 +63,22 @@ export default function useImageLookup(productImageType, categoryImageType) {
     return images;
   }, [folders, categoryImageType]);
 
-  // Build SKU → image map (multi-SKU aware, prefer 'main' role).
+  // Build SKU → image map (multi-SKU aware). When selectedRole is set, do a
+  // first pass picking only images tagged with that role, then a second pass
+  // filling any SKU that didn't match with any-role images. Pass '' for
+  // "first match wins" (skip the role-pass entirely).
   const productImageMap = useMemo(() => {
     const map = {};
-    // First pass: only 'main' role images
-    for (const img of productImages) {
-      const skus = img.tags?.skus || [];
-      if (!(img.tags?.roles || []).includes('main')) continue;
-      for (const sku of skus) {
-        if (!map[sku]) map[sku] = img.src;
+    if (selectedRole) {
+      for (const img of productImages) {
+        const skus = img.tags?.skus || [];
+        if (!(img.tags?.roles || []).includes(selectedRole)) continue;
+        for (const sku of skus) {
+          if (!map[sku]) map[sku] = img.src;
+        }
       }
     }
-    // Second pass: any role
+    // Fallback pass: any role
     for (const img of productImages) {
       const skus = img.tags?.skus || [];
       for (const sku of skus) {
@@ -77,7 +86,7 @@ export default function useImageLookup(productImageType, categoryImageType) {
       }
     }
     return map;
-  }, [productImages]);
+  }, [productImages, selectedRole]);
 
   // Build category → image map (multi-category aware).
   const categoryImageMap = useMemo(() => {

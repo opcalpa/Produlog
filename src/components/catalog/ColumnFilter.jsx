@@ -1,6 +1,13 @@
 import { useRef, useState } from 'react';
 import useImageStore from '../../store/useImageStore';
 import { useT } from '../../i18n/useI18n';
+import { IMAGE_ROLES } from '../../utils/imageAnalyzer';
+
+// Roles surfaced in the catalog role-picker. Kept to the four most common
+// product/marketing roles so the dropdown stays scannable. Custom roles
+// (useImageStore.customRoles) are NOT included yet — add when there's a user
+// who actually tagged a custom role on catalog-bound images.
+const CATALOG_ROLE_OPTIONS = ['main', 'packshot', 'lifestyle', 'detail'];
 
 function collectFoldersByType(folders, type) {
   let result = [];
@@ -29,6 +36,11 @@ export default function ColumnFilter({
   productImageType, onProductImageTypeChange,
   categoryImageType, onCategoryImageTypeChange,
   imageColumnPosition, onImageColumnPositionChange,
+  // catalogImageRole: which tagged role useImageLookup prefers for the SKU
+  // → image mapping ('main' | 'packshot' | 'lifestyle' | ...). Default 'main'.
+  // Lets the user publish a packshot-only or lifestyle-only catalog without
+  // re-tagging the library. Falls back to any-role if no SKU matches.
+  catalogImageRole = 'main', onCatalogImageRoleChange,
 }) {
   const t = useT();
   const folders = useImageStore((s) => s.folders);
@@ -271,12 +283,41 @@ export default function ColumnFilter({
         </div>
       ))}
 
-      {/* Image folder selection */}
-      {(productFolders.length > 0 || categoryFolders.length > 0) && (
+      {/* Image folder selection + role picker. The outer condition widens to
+          include hasActiveImages so users whose selected folders aren't
+          tagged with type:'product'|'category' still see the Images sub-section
+          (= they can still find the role-picker + the controls to toggle the
+          library off — otherwise it's invisible while the lookup is silently
+          active, which was the bug Carl flagged). */}
+      {(hasActiveImages || productFolders.length > 0 || categoryFolders.length > 0) && (
         <>
           <div className="mt-3 mb-2 pt-2 border-t border-gray-100">
             <span className="text-2xs uppercase tracking-wider text-gray-400 font-semibold">Images</span>
           </div>
+
+          {/* Role selector — meaningful whenever the library is active, even
+              if folder pickers below aren't (because folders weren't tagged
+              with the expected type). Drives useImageLookup's SKU → image
+              preference: tries the selected role first, falls back to any
+              role so SKUs without a matching tag still render something. */}
+          {hasActiveImages && onCatalogImageRoleChange && (
+            <div className="mb-2 flex items-center gap-2">
+              <span className="text-xs text-gray-600 flex-shrink-0">Show role:</span>
+              <select
+                value={catalogImageRole}
+                onChange={(e) => onCatalogImageRoleChange(e.target.value)}
+                className="flex-1 text-xs border border-gray-300 rounded px-1.5 py-0.5 bg-white text-gray-700"
+                title="Preferred image role per SKU. Falls back to any role if no SKU has this role tagged."
+              >
+                {CATALOG_ROLE_OPTIONS.map((r) => (
+                  <option key={r} value={r}>
+                    {IMAGE_ROLES[r] ? t(IMAGE_ROLES[r].labelKey) : r}
+                  </option>
+                ))}
+                <option value="">Any (first match)</option>
+              </select>
+            </div>
+          )}
 
           {productFolders.length > 0 && (
             <div className="mb-2">
