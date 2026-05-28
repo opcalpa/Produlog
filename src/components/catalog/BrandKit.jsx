@@ -77,27 +77,33 @@ export default function BrandKit({ documentStyles, onDocumentStyleChange }) {
 
   return (
     <div className="space-y-2">
-      {/* Apply brand colors from profile */}
+      {/* Apply brand colors → documentStyles (kept in BrandKit because the
+          mapping logic lives here; the redundant swatch preview row was
+          removed since BrandColorsPanel renders the same swatches directly
+          above in the merged "Brand" section). */}
       {hasBrandColors && (
-        <div className="flex items-center gap-2 pb-2 border-b border-gray-100">
-          <div className="flex gap-1">
-            {brandColors.slice(0, 4).map((c, i) => (
-              <div key={i} className="w-5 h-5 rounded-full border border-gray-200" style={{ backgroundColor: c.hex }} title={c.name} />
-            ))}
-          </div>
-          <button
-            onClick={applyBrandColors}
-            className="ml-auto text-xs px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-600 hover:bg-indigo-100 font-medium transition-colors"
-          >
-            Apply to catalog
-          </button>
-        </div>
+        <button
+          onClick={applyBrandColors}
+          className="w-full text-xs px-2.5 py-1.5 rounded-lg bg-indigo-50 text-indigo-600 hover:bg-indigo-100 font-medium transition-colors"
+          title="Push the brand colors above into the catalog's text, header, and border style fields"
+        >
+          Apply brand colors to catalog
+        </button>
       )}
       {!hasBrandColors && (
         <p className="text-[10px] text-gray-400">
           Set brand colors in Profile → Brand Assets to apply them here.
         </p>
       )}
+
+      {/* Style presets — separate concept from brand colors, gets a small
+          divider + sub-header so the two functions read distinct even in
+          one collapsible. */}
+      <div className="pt-2 mt-2 border-t border-gray-100">
+        <div className="text-[10px] uppercase tracking-wider text-gray-400 font-semibold mb-1.5">
+          Style presets
+        </div>
+      </div>
 
       {kits.length > 0 && (
         <div className="space-y-1">

@@ -249,13 +249,22 @@ export default forwardRef(function CatalogSidebar({
               </button>
             </CollapsibleSection>
 
-            {/* Brand colors — surfaced directly under Templates so a
-                novice can set their three brand colors before diving
-                into Layout / Typography. Lives in useProfileStore so
-                BrandSwitcher / Onboarding / Brand Kit all see the same
-                values. */}
-            <CollapsibleSection title="Brand colors" icon="M7 21a4 4 0 0 1-4-4V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v12a4 4 0 0 1-4 4zM5 19a2 2 0 1 0 4 0 2 2 0 0 0-4 0zM21 12.5L17.5 9 14 12.5l3.5 3.5L21 12.5zM17 16l-1.5-1.5">
+            {/* Brand — single section combining brand-color editing
+                (BrandColorsPanel) + Apply-to-catalog + saved style presets
+                (BrandKit). Previously these lived as two separate sections
+                with 4 unrelated sections (Layout/Page Size/Typography/Page
+                Elements) wedged BETWEEN them, and both showed the same 4
+                swatches — confusing. Merged into one collapsible: swatches
+                up top (source of truth), Apply button + presets below
+                (consumers of those colors). */}
+            <CollapsibleSection title="Brand" icon="M7 21a4 4 0 0 1-4-4V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v12a4 4 0 0 1-4 4zM5 19a2 2 0 1 0 4 0 2 2 0 0 0-4 0zM21 12.5L17.5 9 14 12.5l3.5 3.5L21 12.5zM17 16l-1.5-1.5">
               <BrandColorsPanel />
+              <div className="mt-3 pt-3 border-t border-gray-100">
+                <BrandKit
+                  documentStyles={documentStyles}
+                  onDocumentStyleChange={onDocumentStyleChange}
+                />
+              </div>
             </CollapsibleSection>
 
             {/* Layout — how product cards render (Table / Visual).
@@ -288,17 +297,9 @@ export default forwardRef(function CatalogSidebar({
               />
             </CollapsibleSection>
 
-            {/* Brand Kit — saved styling presets (snapshot of documentStyles).
-                Moved here from a dedicated BRAND tab: presets are a styling
-                concern, so they belong alongside Typography & Page Elements
-                rather than as a top-level tab containing one weak panel.
-                Brand-owned visual assets (Logos, monograms) live in ASSETS. */}
-            <CollapsibleSection title="Brand Kit" icon="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z">
-              <BrandKit
-                documentStyles={documentStyles}
-                onDocumentStyleChange={onDocumentStyleChange}
-              />
-            </CollapsibleSection>
+            {/* Brand Kit section was here — folded into the top "Brand"
+                section above so swatches + Apply button + presets all live
+                together. */}
           </>
         )}
 
