@@ -9,10 +9,82 @@ Format: se /Users/calpa/Developer/PA/BACKLOG_FORMAT.md
 - Pappen Developer-flik dogfoodas via denna fil
 
 ---
-id: brand-colors-kit-merge
+id: images-as-roles-architecture
+status: todo
+priority: P1
+tags: [architecture, ux, images, content-tab, refactor]
+created: 2026-05-29
+updated: 2026-05-29
+---
+## Roller som förstaklass-kolumner (enhetlig image-modell, dödar dual-Images-konfusion)
+Carl: nuvarande dual-mekanism (data-kolumn med URL + library-pseudo-kolumn) är en split-brain som skapar friction. Enhetlig modell: roller är förstaklass-kolumner under Content > Columns, källan (URL i cell, library-roll-tag, uppladdning) är agnostisk. Två varianter diskuterade — A) auto-derivera kolumn-checkboxes från biblioteks-roller, B) user-defined image-kolumner med per-kolumn role-picker. Förslag: A som default + B som escape-hatch.
+
+Konkret jobb:
+- useImageLookup returnerar images per roll, inte per SKU
+- ColumnFilter listar library-roller som toggleable kolumner (ersätter Images-pseudo-rad + Show role-dropdown)
+- Preview {Cards, Table, Editorial, Grid} läser image-källa per roll-kolumn
+- Migrera befintliga data-image-kolumner till implicit role: main (bakåtkompatibelt)
+- Cards-templates deklarerar primär roll (default main); andra layouts kan visa flera roll-kolumner
+
+Löser samtidigt: images-pseudo-column-clarity (P1), image-source-conflict-hint (P3). Möjliggör: featured-2up-layout (P3) och multi-role rendering naturligt.
+
+Scope: ~6-10 tim isolerat. Måste testas brett (alla 4 layouts + alla 3 demo-brands + Carls riktiga konto).
+
+Påverkar: /Users/calpa/Developer/Produlog/src/hooks/useImageLookup.js, /Users/calpa/Developer/Produlog/src/components/catalog/ColumnFilter.jsx, /Users/calpa/Developer/Produlog/src/components/catalog/Preview*.jsx, /Users/calpa/Developer/Produlog/src/components/catalog/CatalogSidebar.jsx.
+
+---
+id: featured-2up-layout
 status: todo
 priority: P3
+tags: [feature, template, editorial, images]
+created: 2026-05-29
+updated: 2026-05-29
+---
+## Featured 2-up template (main + lifestyle + text per produkt)
+Ny katalog-template enligt Carls spec: 2 produkter per sida med horisontell brytning i mitten av sidan. Varje produkt får en större main-bild parat med text + en mindre lifestyle/detail-bild. Editorial magazine-känsla. Bryter Cards-layoutens "one hero per card"-regel meningsfullt eftersom layouten är glesare (2 produkter istället för 3-6). Implementation: ny PreviewFeatured.jsx (mönster från PreviewCards/Editorial), entry i catalogTemplates.js, ev. nya documentStyles för att styra layout-split + image-size-ratios mellan main och secondary. Stor scope (~3-4 tim isolerat) men öppnar för mer bild-rik storytelling i kataloger.
+
+---
+id: image-source-conflict-hint
+status: todo
+priority: P3
+tags: [ux, polish, content-tab]
+created: 2026-05-28
+updated: 2026-05-28
+---
+## Hint när både data-Image-kolumn + Images-lookup är aktiva
+När användaren har BÅDE en image-data-kolumn (URL-värde i cellen) OCH ett aktivt image-library-folder visa en liten info-rad: "URL-cellen används först, library som fallback." Hjälper användare förstå prioritet utan att läsa kod. Påverkar /Users/calpa/Developer/Produlog/src/components/catalog/ColumnFilter.jsx (visuell hint nära Images-sub-sektionen). ~20 min.
+
+---
+id: images-pseudo-column-clarity
+status: todo
+priority: P1
+tags: [ux, polish, content-tab]
+created: 2026-05-28
+updated: 2026-05-29
+---
+## Tydligare Images-pseudokolumn (checkbox + label)
+Den lila Images-raden i ColumnFilter går inte att avaktivera via checkbox — användaren måste hitta folder-checkboxes som scrollar nedanför. Fix: ge raden äkta checkbox som när den unchecks rensar productImageType + categoryImageType (uncheckar alla folders). Plus tydligare label "Images library (from folders below)" så distinktionen mot data-kolumnen Image blir klar. Påverkar /Users/calpa/Developer/Produlog/src/components/catalog/ColumnFilter.jsx. ~30 min.
+
+---
+id: image-role-selector
+status: done
+priority: P2
+tags: [feature, ux, images, content-tab]
+branch: feat/image-role-selector
+pr: bb39bf7
+created: 2026-05-28
+updated: 2026-05-28
+---
+## Roll-väljare för catalog-bilder (main/packshot/lifestyle)
+useImageLookup är hårdkodad att alltid prio:a role: main. Lägg till en dropdown i Content-tab → Columns → Images-sektionen: "Visa bilder med roll: [main ▾]" med valbara roller från användarens taggar (main/packshot/lifestyle + custom roles). useImageLookup tar in vald roll som arg och prio:ar den; fortsätter med any-role-fallback. Möjliggör ren packshot- eller miljöbild-katalog. Påverkar /Users/calpa/Developer/Produlog/src/hooks/useImageLookup.js + /Users/calpa/Developer/Produlog/src/components/catalog/ColumnFilter.jsx + ev. documentStyles-fält catalogImageRole. ~1 tim.
+
+---
+id: brand-colors-kit-merge
+status: done
+priority: P3
 tags: [ux, cleanup, design-tab]
+branch: refactor/brand-colors-kit-merge
+pr: 1adc94d
 created: 2026-05-28
 updated: 2026-05-28
 ---
@@ -60,7 +132,7 @@ Hover-tooltips på katalog-sidans översta meny (PRESENT, EXPORT m.fl.) position
 ---
 id: team-invite-ui
 status: todo
-priority: P3
+priority: P4
 tags: [growth, team, paid-readiness]
 created: 2026-05-28
 updated: 2026-05-28
