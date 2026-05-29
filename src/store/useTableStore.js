@@ -92,6 +92,33 @@ const useTableStore = create((set, get) => ({
     persist(get);
   },
 
+  // P1c.A — atomic helper: text column pre-tagged with a category-level
+  // role ('category-1' | 'category-2'). Uses the conventional column name
+  // ("Category" / "Subcategory") so users don't have to rename it after.
+  // Also clears the role from any existing column that holds it, since a
+  // role only lives on one column at a time (mirrors setHeaderRole's rule).
+  addCategoryColumn(role) {
+    const ROLE_DEFAULT_NAME = {
+      'category-1': 'Category',
+      'category-2': 'Subcategory',
+    };
+    const name = ROLE_DEFAULT_NAME[role] || `Column ${get().headers.length + 1}`;
+    const newHeader = { id: genId(), name, type: 'text', role };
+    // Strip the same role off any pre-existing column so the new one wins.
+    const stripped = get().headers.map((h) => {
+      if (h.role === role) {
+        const next = { ...h };
+        delete next.role;
+        return next;
+      }
+      return h;
+    });
+    const nextHeaders = [...stripped, newHeader];
+    const nextRows = get().rows.map((r) => ({ ...r, cells: [...r.cells, ''] }));
+    set({ headers: nextHeaders, rows: nextRows });
+    persist(get);
+  },
+
   addTypedColumn(name, type, imageType, imageRole) {
     const { headers, rows } = get();
     const newHeader = { id: genId(), name, type, ...(imageType ? { imageType } : {}), ...(imageRole ? { imageRole } : {}) };
@@ -144,6 +171,30 @@ const useTableStore = create((set, get) => ({
       if (meta?.imageRole) next.imageRole = meta.imageRole;
       if (meta?.categoryLevel) next.categoryLevel = meta.categoryLevel;
       return next;
+    });
+    set({ headers: nextHeaders });
+    persist(get);
+  },
+
+  // P1c.1 category-columns-as-roles: tag a text column with a category-level
+  // role ('category-1' | 'category-2' | …). Passing role = null clears the
+  // tag. A given role only lives on one column at a time, so if you tag a
+  // new column with a role already used elsewhere we clear the prior owner
+  // — keeps the auto-derived Categories table unambiguous.
+  setHeaderRole(colIndex, role) {
+    const nextHeaders = get().headers.map((h, i) => {
+      if (i === colIndex) {
+        const next = { ...h };
+        if (role) next.role = role;
+        else delete next.role;
+        return next;
+      }
+      if (role && h.role === role) {
+        const next = { ...h };
+        delete next.role;
+        return next;
+      }
+      return h;
     });
     set({ headers: nextHeaders });
     persist(get);
