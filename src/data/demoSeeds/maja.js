@@ -3,57 +3,25 @@
 // NAMES drive the catalog's name/sku/price/category detection, so they matter
 // more than `type`. No real imagery (image-library bound to an empty folder).
 
+// P1c category-columns-as-roles: textiles split naturally by ROOM at
+// the top level — h3 keeps Bedroom/Dining/Kitchen/Living as the main
+// Category (role: category-1). Added h7 Subcategory breaks the room
+// into product types (Bedlinen, Tablecloths, …) for sub-grouping.
 const headers = [
   { id: 'h1', name: 'Name', type: 'text' },
   { id: 'h2', name: 'SKU', type: 'text' },
-  { id: 'h3', name: 'Category', type: 'text' },
+  { id: 'h3', name: 'Category', type: 'text', role: 'category-1' },
   { id: 'h4', name: 'Fabric', type: 'text' },
   { id: 'h5', name: 'Color', type: 'text' },
   { id: 'h6', name: 'Price', type: 'text' },
-];
-
-const r = (cells) => ({ id: `maja-${cells[1]}`, cells });
-
-// Library image bound to a product by SKU. role 'main' → preferred by
-// useImageLookup; src points at the committed /public asset.
-const img = (n, name, sku, category) => ({
-  id: `maja-img-${n}`,
-  name,
-  src: `/demo-assets/maja/ml-${n}.jpg`,
-  createdAt: 1747300000000,
-  tags: { roles: ['main'], skus: [sku], categories: [category], tags: [], autoTagged: false },
-});
-
-// Lifestyle/library image — not linked to any SKU, so it only populates the
-// Assets library (never resolves as a product image via useImageLookup).
-const lifeImg = (file, name) => ({
-  id: `maja-life-${file}`,
-  name,
-  src: `/demo-assets/maja/${file}.jpg`,
-  createdAt: 1747300000000,
-  tags: { roles: [], skus: [], categories: [], tags: ['lifestyle'], autoTagged: false },
-});
-
-// Pexels CDN hotlinks (commercial-OK royalty-free). Same hotlink pattern as
-// Nordic Botanics in prod. Role-tagged so useImageLookup's new selectedRole
-// prefers them when user picks 'detail' or 'lifestyle' in Content tab.
-const PX = (id) => `https://images.pexels.com/photos/${id}/pexels-photo-${id}.jpeg?auto=compress&cs=tinysrgb&w=900`;
-const roleImg = (key, name, sku, category, role, pexelsId, extraTags = []) => ({
-  id: `maja-${role}-${key}`,
-  name,
-  src: PX(pexelsId),
-  createdAt: 1747300000000,
-  tags: { roles: [role], skus: [sku], categories: [category], tags: extraTags, autoTagged: false },
-});
-const rows = [
-  r(['Lina Bedlinen Set', 'ML-101', 'Bedroom', 'Stonewashed linen 165g', 'Sand', '189']),
-  r(['Astrid Tablecloth', 'ML-102', 'Dining', 'Heavy linen 245g', 'Oat', '129']),
-  r(['Hanna Apron', 'ML-103', 'Kitchen', 'Linen blend 210g', 'Clay', '59']),
-  r(['Saga Tea Towel', 'ML-104', 'Kitchen', 'Waffle linen 180g', 'Pebble', '24']),
-  r(['Ebba Throw', 'ML-105', 'Living', 'Brushed linen 290g', 'Ember', '149']),
-  r(['Kerstin Curtain', 'ML-106', 'Living', 'Open weave 120g', 'Bone', '229']),
-  r(['Vera Napkin Set', 'ML-107', 'Dining', 'Soft linen 200g', 'Wheat', '39']),
-  r(['Maja Robe', 'ML-108', 'Bedroom', 'Stonewashed linen 165g', 'Sand', '169']),
+  r(['Lina Bedlinen Set', 'ML-101', 'Bedroom', 'Stonewashed linen 165g', 'Sand', '189', 'Bedlinen']),
+  r(['Astrid Tablecloth', 'ML-102', 'Dining', 'Heavy linen 245g', 'Oat', '129', 'Tablecloths']),
+  r(['Hanna Apron', 'ML-103', 'Kitchen', 'Linen blend 210g', 'Clay', '59', 'Aprons']),
+  r(['Saga Tea Towel', 'ML-104', 'Kitchen', 'Waffle linen 180g', 'Pebble', '24', 'Tea Towels']),
+  r(['Ebba Throw', 'ML-105', 'Living', 'Brushed linen 290g', 'Ember', '149', 'Throws']),
+  r(['Kerstin Curtain', 'ML-106', 'Living', 'Open weave 120g', 'Bone', '229', 'Curtains']),
+  r(['Vera Napkin Set', 'ML-107', 'Dining', 'Soft linen 200g', 'Wheat', '39', 'Napkins']),
+  r(['Maja Robe', 'ML-108', 'Bedroom', 'Stonewashed linen 165g', 'Sand', '169', 'Robes']),
 ];
 
 export default {
@@ -67,10 +35,20 @@ export default {
     rows,
     categoryImages: {},
     categoryDescriptions: {
+      // Cat 1 — Main category descriptions (by room)
       'Category::Bedroom': 'Soft, slow morning rooms.',
       'Category::Dining': 'A long table, a slow meal.',
       'Category::Kitchen': 'Day-to-day pieces.',
       'Category::Living': 'Throws and curtains for an evening room.',
+      // Cat 2 — Subcategory descriptions (by product type)
+      'Subcategory::Bedlinen': 'Sleep on heritage linen, soft from the first wash.',
+      'Subcategory::Robes': 'Stonewashed comfort for slow mornings.',
+      'Subcategory::Tablecloths': 'Heavy linen, long enough for the holiday table.',
+      'Subcategory::Napkins': 'Hemmed by hand. Made to last.',
+      'Subcategory::Aprons': 'Built for the working kitchen.',
+      'Subcategory::Tea Towels': 'Quick-drying waffle weave.',
+      'Subcategory::Throws': 'Brushed linen with quiet weight.',
+      'Subcategory::Curtains': 'Open-weave linen that softens the light.',
     },
   },
   profile: {

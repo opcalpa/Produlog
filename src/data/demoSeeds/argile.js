@@ -1,53 +1,23 @@
 // Demo seed — Studio Argile (ceramics). Authored sample data (no real imagery).
 
+// P1c category-columns-as-roles: h3 keeps its sub-level values (Vases,
+// Bowls, …) but is now renamed + role-tagged as category-2. Added h7
+// "Category" (category-1) groups them into Tableware / Decor.
 const headers = [
   { id: 'h1', name: 'Name', type: 'text' },
   { id: 'h2', name: 'SKU', type: 'text' },
-  { id: 'h3', name: 'Category', type: 'text' },
+  { id: 'h3', name: 'Subcategory', type: 'text', role: 'category-2' },
   { id: 'h4', name: 'Material', type: 'text' },
   { id: 'h5', name: 'Dimensions', type: 'text' },
   { id: 'h6', name: 'Price', type: 'text' },
-];
-
-const r = (cells) => ({ id: `ar-${cells[1]}`, cells });
-
-// Product image bound to a SKU (role 'main' → preferred by useImageLookup).
-const img = (n, name, sku, category) => ({
-  id: `ar-img-${n}`,
-  name,
-  src: `/demo-assets/argile/ar-${n}.jpg`,
-  createdAt: 1747300000000,
-  tags: { roles: ['main'], skus: [sku], categories: [category], tags: [], autoTagged: false },
-});
-
-// Lifestyle/library image — no SKU, so it only populates the Assets library.
-const lifeImg = (file, name) => ({
-  id: `ar-life-${file}`,
-  name,
-  src: `/demo-assets/argile/${file}.jpg`,
-  createdAt: 1747300000000,
-  tags: { roles: [], skus: [], categories: [], tags: ['lifestyle'], autoTagged: false },
-});
-
-// Pexels CDN hotlinks (commercial-OK royalty-free). Role-tagged per SKU so
-// useImageLookup's new selectedRole returns detail/lifestyle when picked.
-const PX = (id) => `https://images.pexels.com/photos/${id}/pexels-photo-${id}.jpeg?auto=compress&cs=tinysrgb&w=900`;
-const roleImg = (key, name, sku, category, role, pexelsId, extraTags = []) => ({
-  id: `ar-${role}-${key}`,
-  name,
-  src: PX(pexelsId),
-  createdAt: 1747300000000,
-  tags: { roles: [role], skus: [sku], categories: [category], tags: extraTags, autoTagged: false },
-});
-const rows = [
-  r(['Galet Vase', 'AR-301', 'Vases', 'Stoneware', 'H 24cm', '89']),
-  r(['Sable Serving Bowl', 'AR-302', 'Bowls', 'Glazed stoneware', 'Ø 28cm', '69']),
-  r(['Lune Dinner Plate', 'AR-303', 'Plates', 'Porcelain', 'Ø 27cm', '32']),
-  r(['Brume Mug', 'AR-304', 'Mugs', 'Stoneware', '30cl', '24']),
-  r(['Argile Carafe', 'AR-305', 'Drinkware', 'Matte stoneware', '1L', '74']),
-  r(['Pierre Side Plate', 'AR-306', 'Plates', 'Porcelain', 'Ø 21cm', '26']),
-  r(['Ondine Bowl Set', 'AR-307', 'Bowls', 'Glazed stoneware', 'Ø 14cm ×4', '96']),
-  r(['Falaise Planter', 'AR-308', 'Vases', 'Unglazed terracotta', 'H 30cm', '64']),
+  r(['Galet Vase', 'AR-301', 'Vases', 'Stoneware', 'H 24cm', '89', 'Decor']),
+  r(['Sable Serving Bowl', 'AR-302', 'Bowls', 'Glazed stoneware', 'Ø 28cm', '69', 'Tableware']),
+  r(['Lune Dinner Plate', 'AR-303', 'Plates', 'Porcelain', 'Ø 27cm', '32', 'Tableware']),
+  r(['Brume Mug', 'AR-304', 'Mugs', 'Stoneware', '30cl', '24', 'Tableware']),
+  r(['Argile Carafe', 'AR-305', 'Carafes', 'Matte stoneware', '1L', '74', 'Tableware']),
+  r(['Pierre Side Plate', 'AR-306', 'Plates', 'Porcelain', 'Ø 21cm', '26', 'Tableware']),
+  r(['Ondine Bowl Set', 'AR-307', 'Bowls', 'Glazed stoneware', 'Ø 14cm ×4', '96', 'Tableware']),
+  r(['Falaise Planter', 'AR-308', 'Planters', 'Unglazed terracotta', 'H 30cm', '64', 'Decor']),
 ];
 
 export default {
@@ -61,10 +31,16 @@ export default {
     rows,
     categoryImages: {},
     categoryDescriptions: {
-      'Category::Vases': 'Sculptural pieces for stem or stone.',
-      'Category::Bowls': 'From the table to the shelf.',
-      'Category::Plates': 'Everyday porcelain, thrown thin.',
-      'Category::Mugs': 'For the slow morning cup.',
+      // Cat 1 — Main category descriptions
+      'Category::Tableware': 'Everyday pieces for the table — bowls, plates, mugs, carafes.',
+      'Category::Decor': 'Sculptural objects for the room — vessels, planters, vases.',
+      // Cat 2 — Subcategory descriptions
+      'Subcategory::Vases': 'Sculptural pieces for stem or stone.',
+      'Subcategory::Bowls': 'From the table to the shelf.',
+      'Subcategory::Plates': 'Everyday porcelain, thrown thin.',
+      'Subcategory::Mugs': 'For the slow morning cup.',
+      'Subcategory::Carafes': 'Slow water rituals.',
+      'Subcategory::Planters': 'Earth meets stoneware.',
     },
   },
   profile: {

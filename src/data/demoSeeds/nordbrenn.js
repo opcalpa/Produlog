@@ -1,54 +1,24 @@
 // Demo seed — Nordbrenn Lighting. Authored sample data (no real imagery).
 // Same proven shape as the other seeds; column names drive catalog detection.
 
+// P1c category-columns-as-roles: h3 keeps fixture-type values
+// (Pendants, Floor, …) as Subcategory; new Category column groups them
+// into Indoor / Outdoor placement contexts.
 const headers = [
   { id: 'h1', name: 'Name', type: 'text' },
   { id: 'h2', name: 'SKU', type: 'text' },
-  { id: 'h3', name: 'Category', type: 'text' },
+  { id: 'h3', name: 'Subcategory', type: 'text', role: 'category-2' },
   { id: 'h4', name: 'Material', type: 'text' },
   { id: 'h5', name: 'Light source', type: 'text' },
   { id: 'h6', name: 'Price', type: 'text' },
-];
-
-const r = (cells) => ({ id: `nb-${cells[1]}`, cells });
-
-// Product image bound to a SKU (role 'main' → preferred by useImageLookup).
-const img = (n, name, sku, category) => ({
-  id: `nb-img-${n}`,
-  name,
-  src: `/demo-assets/nordbrenn/nb-${n}.jpg`,
-  createdAt: 1747300000000,
-  tags: { roles: ['main'], skus: [sku], categories: [category], tags: [], autoTagged: false },
-});
-
-// Lifestyle/library image — no SKU, so it only populates the Assets library.
-const lifeImg = (file, name) => ({
-  id: `nb-life-${file}`,
-  name,
-  src: `/demo-assets/nordbrenn/${file}.jpg`,
-  createdAt: 1747300000000,
-  tags: { roles: [], skus: [], categories: [], tags: ['lifestyle'], autoTagged: false },
-});
-
-// Pexels CDN hotlinks (commercial-OK royalty-free). Role-tagged per SKU so
-// useImageLookup's new selectedRole returns detail/lifestyle when picked.
-const PX = (id) => `https://images.pexels.com/photos/${id}/pexels-photo-${id}.jpeg?auto=compress&cs=tinysrgb&w=900`;
-const roleImg = (key, name, sku, category, role, pexelsId, extraTags = []) => ({
-  id: `nb-${role}-${key}`,
-  name,
-  src: PX(pexelsId),
-  createdAt: 1747300000000,
-  tags: { roles: [role], skus: [sku], categories: [category], tags: extraTags, autoTagged: false },
-});
-const rows = [
-  r(['Brenn Pendant 40', 'NB-201', 'Pendants', 'Brushed brass', 'E27 LED', '2490']),
-  r(['Fjord Floor Lamp', 'NB-202', 'Floor', 'Powder-coated steel', 'Integrated LED', '3290']),
-  r(['Glöd Table Lamp', 'NB-203', 'Table', 'Opal glass', 'E14', '1490']),
-  r(['Skog Wall Sconce', 'NB-204', 'Wall', 'Blackened steel', 'G9 LED', '1190']),
-  r(['Måne Pendant Cluster', 'NB-205', 'Pendants', 'Smoked glass', '3× E27', '4890']),
-  r(['Lykta Portable Lamp', 'NB-206', 'Table', 'Anodised aluminium', 'Rechargeable LED', '990']),
-  r(['Norr Floor Reader', 'NB-207', 'Floor', 'Walnut & brass', 'E27 LED', '3690']),
-  r(['Eld Ceiling Spot', 'NB-208', 'Ceiling', 'Matte black alloy', 'GU10 LED', '690']),
+  r(['Brenn Pendant 40', 'NB-201', 'Pendants', 'Brushed brass', 'E27 LED', '2490', 'Indoor']),
+  r(['Fjord Floor Lamp', 'NB-202', 'Floor', 'Powder-coated steel', 'Integrated LED', '3290', 'Indoor']),
+  r(['Glöd Table Lamp', 'NB-203', 'Table', 'Opal glass', 'E14', '1490', 'Indoor']),
+  r(['Skog Wall Sconce', 'NB-204', 'Wall', 'Blackened steel', 'G9 LED', '1190', 'Outdoor']),
+  r(['Måne Pendant Cluster', 'NB-205', 'Pendants', 'Smoked glass', '3× E27', '4890', 'Indoor']),
+  r(['Lykta Portable Lamp', 'NB-206', 'Portable', 'Anodised aluminium', 'Rechargeable LED', '990', 'Outdoor']),
+  r(['Norr Floor Reader', 'NB-207', 'Floor', 'Walnut & brass', 'E27 LED', '3690', 'Indoor']),
+  r(['Eld Ceiling Spot', 'NB-208', 'Ceiling', 'Matte black alloy', 'GU10 LED', '690', 'Indoor']),
 ];
 
 export default {
@@ -62,10 +32,16 @@ export default {
     rows,
     categoryImages: {},
     categoryDescriptions: {
-      'Category::Pendants': 'Statement pieces for above the table.',
-      'Category::Floor': 'Reading corners and quiet light.',
-      'Category::Table': 'Desk, bedside and shelf.',
-      'Category::Wall': 'Sconces that wash a wall.',
+      // Cat 1 — Main category descriptions
+      'Category::Indoor': 'Fixtures designed for the considered interior — soft, deliberate glow.',
+      'Category::Outdoor': 'Weather-graded fixtures for porches, gardens and gateways.',
+      // Cat 2 — Subcategory descriptions
+      'Subcategory::Pendants': 'Statement pieces for above the table.',
+      'Subcategory::Floor': 'Reading corners and quiet light.',
+      'Subcategory::Table': 'Desk, bedside and shelf.',
+      'Subcategory::Wall': 'Sconces that wash a wall.',
+      'Subcategory::Portable': 'Bring the light with you.',
+      'Subcategory::Ceiling': 'Discreet overhead accent.',
     },
   },
   profile: {
