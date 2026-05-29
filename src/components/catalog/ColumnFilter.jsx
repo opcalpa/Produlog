@@ -3,11 +3,10 @@ import useImageStore from '../../store/useImageStore';
 import { useT } from '../../i18n/useI18n';
 import { IMAGE_ROLES } from '../../utils/imageAnalyzer';
 
-// Roles surfaced in the catalog role-picker. Kept to the four most common
-// product/marketing roles so the dropdown stays scannable. Custom roles
-// (useImageStore.customRoles) are NOT included yet — add when there's a user
-// who actually tagged a custom role on catalog-bound images.
-const CATALOG_ROLE_OPTIONS = ['main', 'packshot', 'lifestyle', 'detail'];
+// Roles surfaced in the "+ Add image column" dropdown when the user's library
+// hasn't tagged any images with explicit roles yet. Once availableRoles has
+// any real entries from the library, we surface those directly instead.
+const SUGGESTED_ROLES = ['main', 'packshot', 'lifestyle', 'detail'];
 
 function collectFoldersByType(folders, type) {
   let result = [];
@@ -24,6 +23,12 @@ function normalizeToArray(val) {
   return [];
 }
 
+function roleLabel(role, t) {
+  if (IMAGE_ROLES[role]) return t(IMAGE_ROLES[role].labelKey);
+  // Custom roles + any tag the user typed — show capitalised as-is.
+  return role.charAt(0).toUpperCase() + role.slice(1);
+}
+
 export default function ColumnFilter({
   headers, allHeaders, selectedColumns, onToggle,
   hideColumnHeaders, onHideColumnHeadersChange,
@@ -35,12 +40,20 @@ export default function ColumnFilter({
   columnTitleOverrides = {}, onColumnTitleOverridesChange,
   productImageType, onProductImageTypeChange,
   categoryImageType, onCategoryImageTypeChange,
-  imageColumnPosition, onImageColumnPositionChange,
-  // catalogImageRole: which tagged role useImageLookup prefers for the SKU
-  // → image mapping ('main' | 'packshot' | 'lifestyle' | ...). Default 'main'.
-  // Lets the user publish a packshot-only or lifestyle-only catalog without
-  // re-tagging the library. Falls back to any-role if no SKU matches.
-  catalogImageRole = 'main', onCatalogImageRoleChange,
+  // P1a images-as-roles-pipeline:
+  // Roles surface as first-class toggleable columns. Each entry in
+  // imageRoleColumns is a real role string (e.g. 'main', 'packshot'); each
+  // renders as its own checkbox+drag row alongside the data columns.
+  // availableRoles is the union of role tags present in the selected
+  // product-image folders — drives the "+ Add image column" picker.
+  imageRoleColumns = [], onImageRoleColumnsChange,
+  imageRoleColumnPositions = {}, onImageRoleColumnPositionsChange,
+  availableRoles = [],
+  // Whether image-column headers in the rendered catalog should show the
+  // role name ("Main", "Packshot", …) or stay blank. Hidden by default
+  // because role labels usually duplicate what the thumbnail already says;
+  // opt-in for users who want a labeled axis for their image columns.
+  showImageColumnTitles = false, onShowImageColumnTitlesChange,
 }) {
   const t = useT();
   const folders = useImageStore((s) => s.folders);
@@ -67,17 +80,16 @@ export default function ColumnFilter({
   const [dragOverIdx, setDragOverIdx] = useState(null);
 
   // Inline-edit state for the catalog-only title override.
-  // Tracks which column's name is currently being edited (real index) + the
-  // working draft. We don't push every keystroke through to documentStyles —
-  // only on blur/Enter — to avoid spamming autosave.
   const [editingIdx, setEditingIdx] = useState(null);
   const [editingDraft, setEditingDraft] = useState('');
+
+  // "+ Add image column" popover anchor
+  const [addRolePickerOpen, setAddRolePickerOpen] = useState(false);
 
   function commitOverride(realIdx, header, raw) {
     if (!onColumnTitleOverridesChange) return;
     const next = { ...columnTitleOverrides };
     const cleaned = (raw ?? '').trim();
-    // Empty or matches header.name → drop the override so we fall back cleanly
     if (!cleaned || cleaned === header.name) delete next[realIdx];
     else next[realIdx] = cleaned;
     onColumnTitleOverridesChange(next);
@@ -117,22 +129,64 @@ export default function ColumnFilter({
     onCategoryImageTypeChange(next);
   }
 
-  // Build unified selected items list: data columns + image pseudo-column
+  // Role-column ops
+  function removeRoleColumn(role) {
+    if (!onImageRoleColumnsChange) return;
+    onImageRoleColumnsChange(imageRoleColumns.filter((r) => r !== role));
+    if (onImageRoleColumnPositionsChange) {
+      const next = { ...imageRoleColumnPositions };
+      delete next[role];
+      onImageRoleColumnPositionsChange(next);
+    }
+  }
+
+  function addRoleColumn(role) {
+    if (!onImageRoleColumnsChange) return;
+    if (imageRoleColumns.includes(role)) return;
+    onImageRoleColumnsChange([...imageRoleColumns, role]);
+    setAddRolePickerOpen(false);
+  }
+
+  // Build unified selected items list: data columns + per-role image columns.
+  // Each role-column slot uses its remembered position among data columns,
+  // clamped to the current data-column count so a renamed/removed column
+  // doesn't strand a role at an invalid index.
   const selectedDataItems = selectedColumns
     .map((idx) => displayItems.find((d) => d.index === idx))
     .filter(Boolean)
     .map((d) => ({ ...d, _type: 'data' }));
 
-  const imgPos = hasActiveImages ? Math.min(typeof imageColumnPosition === 'number' ? imageColumnPosition : 0, selectedDataItems.length) : -1;
+  // Smart-hide: if the user has a data-image-library column with an explicit
+  // imageRole, treat that as already-representing the role and suppress the
+  // auto-derived role-row + addable-role entry for the same role. Without
+  // this two columns render the exact same library images side-by-side.
+  // Set built from currently-SELECTED image-library columns; unselected
+  // data columns don't crowd the role list.
+  const dataColumnRoles = new Set();
+  for (const item of selectedDataItems) {
+    const h = item.header;
+    if (h?.type === 'image-library' && h.imageRole) {
+      dataColumnRoles.add(h.imageRole);
+    }
+  }
 
+  // Reduce-build: take role columns in their declared order, insert each at
+  // its clamped position. Roles already covered by a data-image-library column
+  // are skipped to avoid duplicate rendering.
   let unifiedSelected = [...selectedDataItems];
-  if (hasActiveImages) {
-    unifiedSelected.splice(imgPos, 0, { _type: 'image', _key: '_img' });
+  for (const role of imageRoleColumns) {
+    if (dataColumnRoles.has(role)) continue;
+    const rawPos = typeof imageRoleColumnPositions[role] === 'number'
+      ? imageRoleColumnPositions[role]
+      : selectedDataItems.length;
+    const pos = Math.min(Math.max(0, rawPos), unifiedSelected.length);
+    unifiedSelected.splice(pos, 0, { _type: 'role', _role: role, _key: `_role_${role}` });
   }
 
   const unselectedItems = displayItems.filter(({ index }) => !selectedColumns.includes(index));
 
-  // Handle unified drag-and-drop
+  // Drop handler. Rebuilds data-column order + per-role positions from the
+  // new unified list. Per-role position = "how many data items precede it".
   function handleDrop(toIdx) {
     const fromIdx = dragFrom.current;
     if (fromIdx === null || fromIdx === toIdx) return;
@@ -141,22 +195,36 @@ export default function ColumnFilter({
     const [moved] = items.splice(fromIdx, 1);
     items.splice(toIdx, 0, moved);
 
-    // Extract new data column order and image position
     const newDataOrder = [];
-    let newImgPos = 0;
-    items.forEach((item, i) => {
-      if (item._type === 'image') {
-        newImgPos = newDataOrder.length; // position among data items
+    const newPositions = { ...imageRoleColumnPositions };
+    items.forEach((item) => {
+      if (item._type === 'role') {
+        newPositions[item._role] = newDataOrder.length;
       } else {
         newDataOrder.push(item.index);
       }
     });
 
     onToggle(newDataOrder);
-    if (hasActiveImages) onImageColumnPositionChange?.(newImgPos);
+    if (onImageRoleColumnPositionsChange) onImageRoleColumnPositionsChange(newPositions);
     dragFrom.current = null;
     setDragOverIdx(null);
   }
+
+  // Roles that can be added — first the library-discovered ones, then the
+  // four canonical suggestions for users whose library isn't role-tagged yet.
+  // De-duped, current selection + roles already covered by a selected data
+  // image-library column filtered out (same smart-hide rule as above).
+  const addableRoles = (() => {
+    const set = new Set();
+    const covered = (r) => imageRoleColumns.includes(r) || dataColumnRoles.has(r);
+    for (const r of availableRoles) if (!covered(r)) set.add(r);
+    for (const r of SUGGESTED_ROLES) if (!covered(r)) set.add(r);
+    return [...set];
+  })();
+
+  const showImagesSection = hasActiveImages || productFolders.length > 0 || categoryFolders.length > 0;
+  const canAddRoleColumns = !!onImageRoleColumnsChange && hasActiveImages;
 
   return (
     <div>
@@ -165,34 +233,45 @@ export default function ColumnFilter({
         Select All
       </label>
 
-      {/* Unified selected list (data + images, draggable) */}
+      {/* Unified selected list (data + per-role image cols, draggable) */}
       {unifiedSelected.map((item, listIdx) => {
         const isDragOver = dragOverIdx === listIdx;
 
-        if (item._type === 'image') {
+        if (item._type === 'role') {
+          const role = item._role;
           return (
             <div
-              key="_img_col"
-              className={`flex items-center gap-1.5 text-xs text-indigo-600 font-medium mb-1 py-0.5 rounded transition-all ${isDragOver ? 'border-l-2 border-indigo-400 pl-0.5' : 'border-l-2 border-transparent pl-0.5'}`}
+              key={item._key}
+              className={`flex items-center gap-1 text-xs text-indigo-700 font-medium mb-1 py-0.5 rounded transition-all ${isDragOver ? 'border-l-2 border-indigo-400 pl-0.5' : 'border-l-2 border-transparent pl-0.5'}`}
               draggable
               onDragStart={() => { dragFrom.current = listIdx; }}
               onDragOver={(e) => { e.preventDefault(); setDragOverIdx(listIdx); }}
               onDrop={() => handleDrop(listIdx)}
               onDragEnd={() => { dragFrom.current = null; setDragOverIdx(null); }}
+              title={`Catalog image column — role: ${role}. Drag to reorder.`}
             >
               <span className="cursor-grab text-indigo-300 hover:text-indigo-500 select-none text-[10px] leading-none">⠿</span>
-              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" className="flex-shrink-0">
-                <rect x="3" y="3" width="18" height="18" rx="2" />
-                <circle cx="8.5" cy="8.5" r="1.5" />
-                <polyline points="21 15 16 10 5 21" />
-              </svg>
-              <span>Images</span>
+              <input
+                type="checkbox"
+                checked={true}
+                onChange={() => removeRoleColumn(role)}
+                className="rounded"
+                title="Uncheck to remove this image column from the catalog"
+              />
+              <span className="inline-flex items-center justify-center w-4 h-4 rounded bg-indigo-50 text-indigo-500 shrink-0">
+                <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                  <rect x="3" y="3" width="18" height="18" rx="2" />
+                  <circle cx="8.5" cy="8.5" r="1.5" />
+                  <polyline points="21 15 16 10 5 21" />
+                </svg>
+              </span>
+              <span className="flex-1 truncate">{roleLabel(role, t)}</span>
             </div>
           );
         }
 
         const { header, index } = item;
-        const isSelected = true; // all items here are selected
+        const isSelected = true;
         const titleHidden = hiddenColumnTitles.includes(index);
 
         return (
@@ -269,10 +348,53 @@ export default function ColumnFilter({
         );
       })}
 
+      {/* + Add image column — only when the library is active. Lists roles
+          present in the library first, then the four canonical suggestions
+          for users whose library isn't role-tagged yet. */}
+      {canAddRoleColumns && addableRoles.length > 0 && (
+        <div className="relative">
+          <button
+            type="button"
+            onClick={() => setAddRolePickerOpen((v) => !v)}
+            className="flex items-center gap-1.5 text-xs text-indigo-600 hover:text-indigo-800 mt-1 mb-1 py-0.5 px-0.5 transition-colors"
+          >
+            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
+              <line x1="12" y1="5" x2="12" y2="19" />
+              <line x1="5" y1="12" x2="19" y2="12" />
+            </svg>
+            <span>Add image column</span>
+          </button>
+          {addRolePickerOpen && (
+            <div className="absolute z-10 left-0 top-full mt-0.5 bg-white border border-gray-200 rounded shadow-md py-1 min-w-[140px]">
+              {addableRoles.map((role) => (
+                <button
+                  key={role}
+                  type="button"
+                  onClick={() => addRoleColumn(role)}
+                  className="w-full text-left px-2 py-1 text-xs text-gray-700 hover:bg-indigo-50 flex items-center gap-1.5"
+                >
+                  <span className="inline-flex items-center justify-center w-3 h-3 text-indigo-400 shrink-0">
+                    <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                      <rect x="3" y="3" width="18" height="18" rx="2" />
+                      <circle cx="8.5" cy="8.5" r="1.5" />
+                      <polyline points="21 15 16 10 5 21" />
+                    </svg>
+                  </span>
+                  {roleLabel(role, t)}
+                  {!availableRoles.includes(role) && (
+                    <span className="text-gray-400 text-[10px] ml-auto">suggested</span>
+                  )}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
       {/* Unselected data columns */}
       {unselectedItems.map(({ header, index }) => (
         <div key={header.id} className="flex items-center gap-1 text-xs text-gray-600 mb-1 border-l-2 border-transparent pl-0.5">
-          <div className="w-[10px]" /> {/* spacer matching drag handle */}
+          <div className="w-[10px]" />
           <input
             type="checkbox"
             checked={false}
@@ -283,41 +405,14 @@ export default function ColumnFilter({
         </div>
       ))}
 
-      {/* Image folder selection + role picker. The outer condition widens to
-          include hasActiveImages so users whose selected folders aren't
-          tagged with type:'product'|'category' still see the Images sub-section
-          (= they can still find the role-picker + the controls to toggle the
-          library off — otherwise it's invisible while the lookup is silently
-          active, which was the bug Carl flagged). */}
-      {(hasActiveImages || productFolders.length > 0 || categoryFolders.length > 0) && (
+      {/* Image folder selection. Role-picker is gone — roles are now real
+          columns in the list above; the folder list below stays as the source
+          of the image library. */}
+      {showImagesSection && (
         <>
           <div className="mt-3 mb-2 pt-2 border-t border-gray-100">
-            <span className="text-2xs uppercase tracking-wider text-gray-400 font-semibold">Images</span>
+            <span className="text-2xs uppercase tracking-wider text-gray-400 font-semibold">Image library folders</span>
           </div>
-
-          {/* Role selector — meaningful whenever the library is active, even
-              if folder pickers below aren't (because folders weren't tagged
-              with the expected type). Drives useImageLookup's SKU → image
-              preference: tries the selected role first, falls back to any
-              role so SKUs without a matching tag still render something. */}
-          {hasActiveImages && onCatalogImageRoleChange && (
-            <div className="mb-2 flex items-center gap-2">
-              <span className="text-xs text-gray-600 flex-shrink-0">Show role:</span>
-              <select
-                value={catalogImageRole}
-                onChange={(e) => onCatalogImageRoleChange(e.target.value)}
-                className="flex-1 text-xs border border-gray-300 rounded px-1.5 py-0.5 bg-white text-gray-700"
-                title="Preferred image role per SKU. Falls back to any role if no SKU has this role tagged."
-              >
-                {CATALOG_ROLE_OPTIONS.map((r) => (
-                  <option key={r} value={r}>
-                    {IMAGE_ROLES[r] ? t(IMAGE_ROLES[r].labelKey) : r}
-                  </option>
-                ))}
-                <option value="">Any (first match)</option>
-              </select>
-            </div>
-          )}
 
           {productFolders.length > 0 && (
             <div className="mb-2">
@@ -371,6 +466,19 @@ export default function ColumnFilter({
         />
         Hide column titles
       </label>
+      {/* Only relevant when at least one image column is on the page. We hide
+          the checkbox otherwise so it doesn't dangle as a no-op control. */}
+      {imageRoleColumns.length > 0 && onShowImageColumnTitlesChange && (
+        <label className="flex items-center gap-2 text-xs text-gray-500 mt-1">
+          <input
+            type="checkbox"
+            checked={!!showImageColumnTitles}
+            onChange={(e) => onShowImageColumnTitlesChange(e.target.checked)}
+            className="rounded"
+          />
+          Show image column titles
+        </label>
+      )}
     </div>
   );
 }

@@ -7,7 +7,6 @@ const headers = [
   { id: 'h4', name: 'Material', type: 'text' },
   { id: 'h5', name: 'Dimensions', type: 'text' },
   { id: 'h6', name: 'Price', type: 'text' },
-  { id: 'h7', name: 'Image', type: 'image-library', imageType: 'argile-products' },
 ];
 
 const r = (cells) => ({ id: `ar-${cells[1]}`, cells });
@@ -41,14 +40,14 @@ const roleImg = (key, name, sku, category, role, pexelsId, extraTags = []) => ({
   tags: { roles: [role], skus: [sku], categories: [category], tags: extraTags, autoTagged: false },
 });
 const rows = [
-  r(['Galet Vase', 'AR-301', 'Vases', 'Stoneware', 'H 24cm', '89', '']),
-  r(['Sable Serving Bowl', 'AR-302', 'Bowls', 'Glazed stoneware', 'Ø 28cm', '69', '']),
-  r(['Lune Dinner Plate', 'AR-303', 'Plates', 'Porcelain', 'Ø 27cm', '32', '']),
-  r(['Brume Mug', 'AR-304', 'Mugs', 'Stoneware', '30cl', '24', '']),
-  r(['Argile Carafe', 'AR-305', 'Drinkware', 'Matte stoneware', '1L', '74', '']),
-  r(['Pierre Side Plate', 'AR-306', 'Plates', 'Porcelain', 'Ø 21cm', '26', '']),
-  r(['Ondine Bowl Set', 'AR-307', 'Bowls', 'Glazed stoneware', 'Ø 14cm ×4', '96', '']),
-  r(['Falaise Planter', 'AR-308', 'Vases', 'Unglazed terracotta', 'H 30cm', '64', '']),
+  r(['Galet Vase', 'AR-301', 'Vases', 'Stoneware', 'H 24cm', '89']),
+  r(['Sable Serving Bowl', 'AR-302', 'Bowls', 'Glazed stoneware', 'Ø 28cm', '69']),
+  r(['Lune Dinner Plate', 'AR-303', 'Plates', 'Porcelain', 'Ø 27cm', '32']),
+  r(['Brume Mug', 'AR-304', 'Mugs', 'Stoneware', '30cl', '24']),
+  r(['Argile Carafe', 'AR-305', 'Drinkware', 'Matte stoneware', '1L', '74']),
+  r(['Pierre Side Plate', 'AR-306', 'Plates', 'Porcelain', 'Ø 21cm', '26']),
+  r(['Ondine Bowl Set', 'AR-307', 'Bowls', 'Glazed stoneware', 'Ø 14cm ×4', '96']),
+  r(['Falaise Planter', 'AR-308', 'Vases', 'Unglazed terracotta', 'H 30cm', '64']),
 ];
 
 export default {

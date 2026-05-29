@@ -740,6 +740,7 @@ export default function CatalogPage({ forceBare = false } = {}) {
         categoryImageType={categoryImageType}
         onProductImageTypeChange={setProductImageType}
         onCategoryImageTypeChange={setCategoryImageType}
+        availableRoles={imageLookup.availableRoles}
         onScrollToPage={(idx) => {
           const container = previewContainerRef.current;
           if (!container) return;

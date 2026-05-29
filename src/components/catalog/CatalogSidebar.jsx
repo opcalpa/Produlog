@@ -13,6 +13,11 @@ import TemplatePickerPanel from './TemplatePickerPanel';
 import BrandColorsPanel from './BrandColorsPanel';
 import DesignInspector from './DesignInspector';
 import { useT } from '../../i18n/useI18n';
+import {
+  hasActiveImageLibrary,
+  resolveImageRoleColumns,
+  resolveImageRoleColumnPositions,
+} from '../../lib/imageRoleColumns';
 
 // Direction B 6-tab rail. Existing panels are re-bucketed (not rewritten);
 // focusStyleSection's tab targets are kept in sync below.
@@ -51,10 +56,19 @@ export default forwardRef(function CatalogSidebar({
   categoryImageType,
   onProductImageTypeChange,
   onCategoryImageTypeChange,
+  // P1a images-as-roles-pipeline: surface library roles as catalog columns.
+  // availableRoles is the union of role tags present in selected product
+  // folders, computed in CatalogPage via useImageLookup.
+  availableRoles = [],
   onScrollToPage,
   onPlaceAssetOnPage,
   onSetAssetAsBackground,
 }, ref) {
+  // P1a images-as-roles-pipeline: derive role-column state from documentStyles,
+  // honouring the legacy singular fields for BC. See src/lib/imageRoleColumns.js.
+  const hasActiveImages = hasActiveImageLibrary(productImageType, categoryImageType);
+  const imageRoleColumns = resolveImageRoleColumns(documentStyles, hasActiveImages);
+  const imageRoleColumnPositions = resolveImageRoleColumnPositions(documentStyles, imageRoleColumns);
   const [activeTab, setActiveTab] = useState('pages');
   const [showInspector, setShowInspector] = useState(false);
   // Child-panel collapse: rail icons stay visible, the content panel hides.
@@ -317,14 +331,17 @@ export default forwardRef(function CatalogSidebar({
                 onHiddenColumnTitlesChange={(v) => onDocumentStyleChange({ hiddenColumnTitles: v })}
                 columnTitleOverrides={documentStyles?.columnTitleOverrides || {}}
                 onColumnTitleOverridesChange={(v) => onDocumentStyleChange({ columnTitleOverrides: v })}
-                catalogImageRole={documentStyles?.catalogImageRole || 'main'}
-                onCatalogImageRoleChange={(v) => onDocumentStyleChange({ catalogImageRole: v })}
                 productImageType={productImageType}
                 onProductImageTypeChange={onProductImageTypeChange}
                 categoryImageType={categoryImageType}
                 onCategoryImageTypeChange={onCategoryImageTypeChange}
-                imageColumnPosition={documentStyles?.imageColumnPosition ?? 0}
-                onImageColumnPositionChange={(v) => onDocumentStyleChange({ imageColumnPosition: v })}
+                imageRoleColumns={imageRoleColumns}
+                onImageRoleColumnsChange={(v) => onDocumentStyleChange({ imageRoleColumns: v })}
+                imageRoleColumnPositions={imageRoleColumnPositions}
+                onImageRoleColumnPositionsChange={(v) => onDocumentStyleChange({ imageRoleColumnPositions: v })}
+                availableRoles={availableRoles}
+                showImageColumnTitles={!!documentStyles?.showImageColumnTitles}
+                onShowImageColumnTitlesChange={(v) => onDocumentStyleChange({ showImageColumnTitles: v })}
               />
             </CollapsibleSection>
 

@@ -4,6 +4,15 @@ import { pickTextColor, luminance } from '../../utils/contrast';
 import useCatalogPageStore from '../../store/useCatalogPageStore';
 import { applyStyle, overrideStyle, cellElementId, ROLE } from '../../lib/catalogOverrides';
 import { nameStyle } from './roleTypography';
+import { resolveImageRoleColumns, resolveImageRoleColumnPositions } from '../../lib/imageRoleColumns';
+
+// Light-weight role-name capitaliser for table header cells. Avoids dragging
+// the full IMAGE_ROLES + i18n table in here — Table header text is short
+// enough that "Main" / "Packshot" / "Lifestyle" reads fine in both locales.
+function capitalise(s) {
+  if (!s) return '';
+  return s.charAt(0).toUpperCase() + s.slice(1);
+}
 
 const NAME_PATTERNS = /^(name|namn|product|produkt|title|titel|item)$/i;
 
@@ -95,8 +104,20 @@ const PreviewTable = forwardRef(function PreviewTable(
   const visibleHeaders = selectedColumns.map((i) => headers[i]).filter(Boolean);
   const ds = documentStyles || {};
   const overrides = useCatalogPageStore((s) => s.overrides);
-  const hasImages = !!imageLookup?.hasProductImages;
-  const imgPos = Math.min(ds.imageColumnPosition ?? 0, visibleHeaders.length);
+
+  // P1a images-as-roles: Table renders ONE image column per declared role.
+  // Position per role comes from imageRoleColumnPositions; ties resolve in
+  // declared order (same rule as ColumnFilter so the editor preview matches
+  // what users dragged). When the library is silent, the role list is empty
+  // and no image columns are emitted.
+  const hasActiveImages = !!(imageLookup?.hasProductImages || imageLookup?.hasCategoryImages);
+  const imageRoleColumns = resolveImageRoleColumns(ds, hasActiveImages);
+  const imageRoleColumnPositions = resolveImageRoleColumnPositions(ds, imageRoleColumns);
+  const hasImages = imageRoleColumns.length > 0;
+  // Image-column headers are hidden by default — the thumbnail itself
+  // identifies the column. Users can opt in via ColumnFilter's "Show image
+  // column titles" checkbox when they want a labeled axis.
+  const showImageColTitle = !!ds.showImageColumnTitles;
 
   const nameColRealIndex = (() => {
     for (const ci of selectedColumns) {
@@ -120,13 +141,20 @@ const PreviewTable = forwardRef(function PreviewTable(
   const placeholderAccent = ds.borderColor || (isDarkPage ? '#4b5563' : '#cbd5e1');
   const placeholderBg = ds.productImageBg || (isDarkPage ? '#2a2a2a' : '#f3f4f6');
 
-  // Build unified column list with image column at the correct position
+  // Build unified column list with one image column per role, inserted at
+  // each role's remembered position. Same reduce-build the ColumnFilter uses,
+  // so editor and rendered catalog agree on column ordering.
   const columns = [];
   visibleHeaders.forEach((h, vi) => {
     columns.push({ type: 'data', header: h, realIndex: selectedColumns[vi] });
   });
-  if (hasImages) {
-    columns.splice(imgPos, 0, { type: 'image' });
+  for (const role of imageRoleColumns) {
+    const dataCount = columns.filter((c) => c.type === 'data').length;
+    const rawPos = typeof imageRoleColumnPositions[role] === 'number'
+      ? imageRoleColumnPositions[role]
+      : dataCount;
+    const pos = Math.min(Math.max(0, rawPos), columns.length);
+    columns.splice(pos, 0, { type: 'image', role });
   }
   const colCount = columns.length;
 
@@ -181,10 +209,13 @@ const PreviewTable = forwardRef(function PreviewTable(
             {columns.map((col, ci) => {
               if (col.type === 'image') {
                 return (
-                  <th key="__img" className={`${cellBorderClass} px-2 py-2 text-left`} style={{ ...thStyle, width: productImgSize + 16 }}
+                  <th
+                    key={`__img_${col.role}`}
+                    className={`${cellBorderClass} px-2 py-2 text-left`}
+                    style={{ ...thStyle, width: productImgSize + 16 }}
                     data-style-target="image" data-style-label="Image size & style"
                   >
-                    {''}
+                    {showImageColTitle ? capitalise(col.role) : ''}
                   </th>
                 );
               }
@@ -255,9 +286,10 @@ const PreviewTable = forwardRef(function PreviewTable(
             );
           }
 
-          // Get product image from library via SKU
+          // Get product image from library via SKU. Per-role lookup happens
+          // inside the column loop below so each image column resolves its
+          // own role.
           const sku = skuColumnIndex >= 0 ? row.cells[skuColumnIndex] : null;
-          const libraryProductImage = sku ? imageLookup?.getProductImage(sku) : null;
           const productName = nameColRealIndex >= 0 ? (row.cells[nameColRealIndex] ?? '') : '';
           const categoryName = catColRealIndex >= 0 ? (row.cells[catColRealIndex] ?? '').trim() : '';
 
@@ -266,12 +298,16 @@ const PreviewTable = forwardRef(function PreviewTable(
             <tr key={row.id}>
               {columns.map((col, ci) => {
                 if (col.type === 'image') {
+                  const src = sku ? imageLookup?.getProductImage(sku, col.role) : null;
                   return (
-                    <td key="__img" className={`${cellBorderClass} px-2 py-1 text-center`} style={tdStyle}
+                    <td
+                      key={`__img_${col.role}`}
+                      className={`${cellBorderClass} px-2 py-1 text-center`}
+                      style={tdStyle}
                       data-style-target="image" data-style-label="Image size & style"
                     >
                       <FallbackThumbnail
-                        src={libraryProductImage}
+                        src={src}
                         size={productImgSize}
                         bgColor={placeholderBg}
                         productName={productName}
