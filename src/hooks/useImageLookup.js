@@ -2,13 +2,21 @@ import { useMemo } from 'react';
 import useImageStore from '../store/useImageStore';
 
 /**
- * Builds lookup maps from the image library for fast SKU→image and category→image access.
- * productImageType and categoryImageType are FOLDER IDs.
+ * Builds role-aware lookup maps from the image library for fast SKU→image and
+ * category→image access. productImageType and categoryImageType are FOLDER IDs.
  *
- * selectedRole (optional): when set, the SKU→image map prefers images tagged
- * with that role (e.g. 'packshot', 'lifestyle') and only falls back to "any
- * role" if none match. Default 'main' preserves prior behaviour. Pass '' or
- * null for pure "first match wins" (no role preference).
+ * Returned API:
+ *   - availableRoles: string[]      // unique roles present across selected product folders
+ *   - getProductImage(sku, role?)   // role-aware SKU→src lookup; falls back to any-role
+ *   - getCategoryImage(cat, role?)  // role-aware category→src lookup
+ *   - isCutout(src)                 // true if src belongs to a cutout (alpha-PNG) image
+ *   - hasProductImages, hasCategoryImages
+ *
+ * Backwards-compat: arity-1 getProductImage(sku) / getCategoryImage(cat) default
+ * to role 'main' to preserve prior behaviour.
+ *
+ * `defaultRole` (optional) controls the implicit role used when callers ask
+ * via the arity-1 form. Default 'main'.
  */
 
 function collectFromFolder(folder) {
@@ -36,7 +44,46 @@ function normalizeToArray(val) {
   return [];
 }
 
-export default function useImageLookup(productImageType, categoryImageType, selectedRole = 'main') {
+// Sentinel key for the "any-role" fallback bucket. Picked to avoid collision
+// with any plausible user-supplied role string. Lookup tries the specific
+// role first, then this bucket.
+const ANY_ROLE = '__any__';
+
+/**
+ * Bucket images into a Map<role, Map<key, src>>:
+ *   - per real role tag present on the image
+ *   - additionally into ANY_ROLE so role-less lookups still resolve
+ * `keyOf` extracts the array of keys (skus or categories) the image is linked to.
+ */
+function buildRoleMaps(images, keyOf) {
+  const byRole = new Map();
+  byRole.set(ANY_ROLE, new Map());
+  for (const img of images) {
+    const keys = keyOf(img) || [];
+    if (keys.length === 0) continue;
+    const roles = img.tags?.roles || [];
+    const buckets = roles.length > 0 ? roles : [ANY_ROLE];
+    for (const role of buckets) {
+      if (!byRole.has(role)) byRole.set(role, new Map());
+      const m = byRole.get(role);
+      for (const key of keys) {
+        if (!m.has(key)) m.set(key, img.src);
+      }
+    }
+    // Mirror into ANY_ROLE so getProductImage(sku, '') / unknown-role can resolve
+    const anyMap = byRole.get(ANY_ROLE);
+    for (const key of keys) {
+      if (!anyMap.has(key)) anyMap.set(key, img.src);
+    }
+  }
+  return byRole;
+}
+
+export default function useImageLookup(
+  productImageType,
+  categoryImageType,
+  defaultRole = 'main',
+) {
   const folders = useImageStore((s) => s.folders);
 
   // Collect images from ALL selected product folders (and their children)
@@ -51,7 +98,6 @@ export default function useImageLookup(productImageType, categoryImageType, sele
     return images;
   }, [folders, productImageType]);
 
-  // Collect images from ALL selected category folders (and their children)
   const categoryImages = useMemo(() => {
     const ids = normalizeToArray(categoryImageType);
     if (ids.length === 0) return [];
@@ -63,42 +109,38 @@ export default function useImageLookup(productImageType, categoryImageType, sele
     return images;
   }, [folders, categoryImageType]);
 
-  // Build SKU → image map (multi-SKU aware). When selectedRole is set, do a
-  // first pass picking only images tagged with that role, then a second pass
-  // filling any SKU that didn't match with any-role images. Pass '' for
-  // "first match wins" (skip the role-pass entirely).
-  const productImageMap = useMemo(() => {
-    const map = {};
-    if (selectedRole) {
-      for (const img of productImages) {
-        const skus = img.tags?.skus || [];
-        if (!(img.tags?.roles || []).includes(selectedRole)) continue;
-        for (const sku of skus) {
-          if (!map[sku]) map[sku] = img.src;
-        }
-      }
-    }
-    // Fallback pass: any role
-    for (const img of productImages) {
-      const skus = img.tags?.skus || [];
-      for (const sku of skus) {
-        if (!map[sku]) map[sku] = img.src;
-      }
-    }
-    return map;
-  }, [productImages, selectedRole]);
+  // Role-bucketed maps. The ANY_ROLE bucket is the universal fallback for the
+  // legacy "first match wins" behaviour and for SKUs whose only matching image
+  // has no role tag.
+  const productByRole = useMemo(
+    () => buildRoleMaps(productImages, (img) => img.tags?.skus),
+    [productImages],
+  );
 
-  // Build category → image map (multi-category aware).
-  const categoryImageMap = useMemo(() => {
-    const map = {};
-    for (const img of categoryImages) {
-      const cats = img.tags?.categories || [];
-      for (const cat of cats) {
-        if (!map[cat]) map[cat] = img.src;
+  const categoryByRole = useMemo(
+    () => buildRoleMaps(categoryImages, (img) => img.tags?.categories),
+    [categoryImages],
+  );
+
+  // Distinct real roles present across the selected product folders. Drives
+  // ColumnFilter's per-role checkbox list (P1a pipeline change). Sorted so
+  // 'main' floats to the front when present, otherwise alphabetical for
+  // stable UI ordering.
+  const availableRoles = useMemo(() => {
+    const set = new Set();
+    for (const img of productImages) {
+      for (const role of img.tags?.roles || []) {
+        if (role) set.add(role);
       }
     }
-    return map;
-  }, [categoryImages]);
+    const arr = [...set];
+    arr.sort((a, b) => {
+      if (a === 'main') return -1;
+      if (b === 'main') return 1;
+      return a.localeCompare(b);
+    });
+    return arr;
+  }, [productImages]);
 
   // Set of srcs belonging to cutout (alpha-PNG) images, across product AND
   // category folders. Lets the render layer engage transparent treatment
@@ -111,21 +153,48 @@ export default function useImageLookup(productImageType, categoryImageType, sele
     return set;
   }, [productImages, categoryImages]);
 
+  // Generic role-aware lookup with fallback. Tries the requested role first,
+  // then ANY_ROLE. Passing '' / null skips the role-specific pass entirely
+  // (= "any role wins"), preserving the legacy "first match" contract.
+  function lookup(map, key, role) {
+    if (!key) return null;
+    if (role) {
+      const m = map.get(role);
+      const hit = m?.get(key);
+      if (hit) return hit;
+    }
+    const anyHit = map.get(ANY_ROLE)?.get(key);
+    return anyHit || null;
+  }
+
+  const hasProductImages = productByRole.get(ANY_ROLE)?.size > 0;
+  const hasCategoryImages = categoryByRole.get(ANY_ROLE)?.size > 0;
+
   return {
-    getProductImage(sku) {
-      if (!sku) return null;
-      return productImageMap[sku] || null;
+    /**
+     * @param {string} sku
+     * @param {string} [role] — role tag to prefer (e.g. 'main', 'packshot'). Defaults to defaultRole.
+     */
+    getProductImage(sku, role = defaultRole) {
+      return lookup(productByRole, sku, role);
+    },
+    /**
+     * @param {string} categoryName
+     * @param {string} [role] — role tag to prefer. Defaults to defaultRole.
+     */
+    getCategoryImage(categoryName, role = defaultRole) {
+      return lookup(categoryByRole, categoryName, role);
     },
     isCutout(src) {
       return !!src && cutoutSrcs.has(src);
     },
-    getCategoryImage(categoryName) {
-      if (!categoryName) return null;
-      return categoryImageMap[categoryName] || null;
-    },
-    productImageMap,
-    categoryImageMap,
-    hasProductImages: Object.keys(productImageMap).length > 0,
-    hasCategoryImages: Object.keys(categoryImageMap).length > 0,
+    availableRoles,
+    hasProductImages,
+    hasCategoryImages,
+    // Legacy aliases (deprecated) — kept until callers migrate to availableRoles
+    // and role-aware get*Image. productImageMap mirrors the ANY_ROLE bucket
+    // for diagnostic UIs that read map sizes.
+    productImageMap: Object.fromEntries(productByRole.get(ANY_ROLE) || []),
+    categoryImageMap: Object.fromEntries(categoryByRole.get(ANY_ROLE) || []),
   };
 }
