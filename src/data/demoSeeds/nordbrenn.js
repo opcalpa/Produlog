@@ -32,7 +32,7 @@ const lifeImg = (file, name) => ({
 });
 
 // Pexels CDN hotlinks (commercial-OK royalty-free). Role-tagged per SKU so
-// useImageLookup's new selectedRole returns packshot/lifestyle when picked.
+// useImageLookup's new selectedRole returns detail/lifestyle when picked.
 const PX = (id) => `https://images.pexels.com/photos/${id}/pexels-photo-${id}.jpeg?auto=compress&cs=tinysrgb&w=900`;
 const roleImg = (key, name, sku, category, role, pexelsId, extraTags = []) => ({
   id: `nb-${role}-${key}`,
@@ -110,15 +110,15 @@ export default {
         img('206', 'Lykta Portable Lamp', 'NB-206', 'Table'),
         img('207', 'Norr Floor Reader', 'NB-207', 'Floor'),
         img('208', 'Eld Ceiling Spot', 'NB-208', 'Ceiling'),
-        // ── Packshot (single-fixture shots, 7 distinct rotated) ──
-        roleImg('ps-201', 'Brenn Pendant — single', 'NB-201', 'Pendants', 'packshot', 132340, ['glowing','filament']),
-        roleImg('ps-202', 'Fjord Floor — single', 'NB-202', 'Floor', 'packshot', 1112598, ['metal','brass-detail']),
-        roleImg('ps-203', 'Glöd Table — single', 'NB-203', 'Table', 'packshot', 4915557, ['wooden-table','minimal']),
-        roleImg('ps-204', 'Skog Wall Sconce — single', 'NB-204', 'Wall', 'packshot', 14238329, ['wall-mounted','vintage']),
-        roleImg('ps-205', 'Måne Pendant — single', 'NB-205', 'Pendants', 'packshot', 9595822, ['glowing','dark-room']),
-        roleImg('ps-206', 'Lykta Portable — single', 'NB-206', 'Table', 'packshot', 257729, ['table-lamp','still-life']),
-        roleImg('ps-207', 'Norr Floor — single', 'NB-207', 'Floor', 'packshot', 28380650, ['wall-mounted','golden']),
-        roleImg('ps-208', 'Eld Ceiling Spot — single', 'NB-208', 'Ceiling', 'packshot', 132340, ['glowing','filament']),
+        // ── Detail (single-fixture shots, 7 distinct rotated) ──
+        roleImg('dt-201', 'Brenn Pendant — single', 'NB-201', 'Pendants', 'detail', 132340, ['glowing','filament']),
+        roleImg('dt-202', 'Fjord Floor — single', 'NB-202', 'Floor', 'detail', 1112598, ['metal','brass-detail']),
+        roleImg('dt-203', 'Glöd Table — single', 'NB-203', 'Table', 'detail', 4915557, ['wooden-table','minimal']),
+        roleImg('dt-204', 'Skog Wall Sconce — single', 'NB-204', 'Wall', 'detail', 14238329, ['wall-mounted','vintage']),
+        roleImg('dt-205', 'Måne Pendant — single', 'NB-205', 'Pendants', 'detail', 9595822, ['glowing','dark-room']),
+        roleImg('dt-206', 'Lykta Portable — single', 'NB-206', 'Table', 'detail', 257729, ['table-lamp','still-life']),
+        roleImg('dt-207', 'Norr Floor — single', 'NB-207', 'Floor', 'detail', 28380650, ['wall-mounted','golden']),
+        roleImg('dt-208', 'Eld Ceiling Spot — single', 'NB-208', 'Ceiling', 'detail', 132340, ['glowing','filament']),
         // ── Lifestyle (warm mood-lit interiors, 6 distinct rotated) ──
         roleImg('lf-201', 'Brenn — living scene', 'NB-201', 'Pendants', 'lifestyle', 7851906, ['living-room','warm']),
         roleImg('lf-202', 'Fjord — dark room', 'NB-202', 'Floor', 'lifestyle', 17027430, ['dark-room','yellow-light']),

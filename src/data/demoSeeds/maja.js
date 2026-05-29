@@ -37,7 +37,7 @@ const lifeImg = (file, name) => ({
 
 // Pexels CDN hotlinks (commercial-OK royalty-free). Same hotlink pattern as
 // Nordic Botanics in prod. Role-tagged so useImageLookup's new selectedRole
-// prefers them when user picks 'packshot' or 'lifestyle' in Content tab.
+// prefers them when user picks 'detail' or 'lifestyle' in Content tab.
 const PX = (id) => `https://images.pexels.com/photos/${id}/pexels-photo-${id}.jpeg?auto=compress&cs=tinysrgb&w=900`;
 const roleImg = (key, name, sku, category, role, pexelsId, extraTags = []) => ({
   id: `maja-${role}-${key}`,
@@ -118,15 +118,15 @@ export default {
         img('106', 'Kerstin Curtain', 'ML-106', 'Living'),
         img('107', 'Vera Napkin Set', 'ML-107', 'Dining'),
         img('108', 'Maja Robe', 'ML-108', 'Bedroom'),
-        // ── Packshot (texture/detail close-ups, 5 distinct rotated) ──
-        roleImg('ps-101', 'Lina Bedlinen — fabric detail', 'ML-101', 'Bedroom', 'packshot', 7794365, ['texture','close-up']),
-        roleImg('ps-102', 'Astrid Tablecloth — fabric detail', 'ML-102', 'Dining', 'packshot', 7794355, ['texture','crumpled']),
-        roleImg('ps-103', 'Hanna Apron — fabric detail', 'ML-103', 'Kitchen', 'packshot', 7794364, ['texture','rough']),
-        roleImg('ps-104', 'Saga Tea Towel — fabric detail', 'ML-104', 'Kitchen', 'packshot', 5908326, ['texture','close-up']),
-        roleImg('ps-105', 'Ebba Throw — fabric detail', 'ML-105', 'Living', 'packshot', 7002964, ['fabric','flat-lay']),
-        roleImg('ps-106', 'Kerstin Curtain — fabric detail', 'ML-106', 'Living', 'packshot', 7794365, ['texture','close-up']),
-        roleImg('ps-107', 'Vera Napkin — fabric detail', 'ML-107', 'Dining', 'packshot', 7794355, ['texture','crumpled']),
-        roleImg('ps-108', 'Maja Robe — fabric detail', 'ML-108', 'Bedroom', 'packshot', 7794364, ['texture','rough']),
+        // ── Detail (texture/fabric close-ups, 5 distinct rotated) ──
+        roleImg('dt-101', 'Lina Bedlinen — fabric detail', 'ML-101', 'Bedroom', 'detail', 7794365, ['texture','close-up']),
+        roleImg('dt-102', 'Astrid Tablecloth — fabric detail', 'ML-102', 'Dining', 'detail', 7794355, ['texture','crumpled']),
+        roleImg('dt-103', 'Hanna Apron — fabric detail', 'ML-103', 'Kitchen', 'detail', 7794364, ['texture','rough']),
+        roleImg('dt-104', 'Saga Tea Towel — fabric detail', 'ML-104', 'Kitchen', 'detail', 5908326, ['texture','close-up']),
+        roleImg('dt-105', 'Ebba Throw — fabric detail', 'ML-105', 'Living', 'detail', 7002964, ['fabric','flat-lay']),
+        roleImg('dt-106', 'Kerstin Curtain — fabric detail', 'ML-106', 'Living', 'detail', 7794365, ['texture','close-up']),
+        roleImg('dt-107', 'Vera Napkin — fabric detail', 'ML-107', 'Dining', 'detail', 7794355, ['texture','crumpled']),
+        roleImg('dt-108', 'Maja Robe — fabric detail', 'ML-108', 'Bedroom', 'detail', 7794364, ['texture','rough']),
         // ── Lifestyle (room scenes, 5 distinct rotated) ──
         roleImg('lf-101', 'Lina Bedlinen — bedroom scene', 'ML-101', 'Bedroom', 'lifestyle', 2029719, ['bedroom','natural-light']),
         roleImg('lf-102', 'Astrid Tablecloth — still life', 'ML-102', 'Dining', 'lifestyle', 8762876, ['still-life','beige']),

@@ -31,7 +31,7 @@ const lifeImg = (file, name) => ({
 });
 
 // Pexels CDN hotlinks (commercial-OK royalty-free). Role-tagged per SKU so
-// useImageLookup's new selectedRole returns packshot/lifestyle when picked.
+// useImageLookup's new selectedRole returns detail/lifestyle when picked.
 const PX = (id) => `https://images.pexels.com/photos/${id}/pexels-photo-${id}.jpeg?auto=compress&cs=tinysrgb&w=900`;
 const roleImg = (key, name, sku, category, role, pexelsId, extraTags = []) => ({
   id: `ar-${role}-${key}`,
@@ -109,15 +109,15 @@ export default {
         img('306', 'Pierre Side Plate', 'AR-306', 'Plates'),
         img('307', 'Ondine Bowl Set', 'AR-307', 'Bowls'),
         img('308', 'Falaise Planter', 'AR-308', 'Vases'),
-        // ── Packshot (single ceramic studio shots, 7 distinct rotated) ──
-        roleImg('ps-301', 'Galet Vase — single', 'AR-301', 'Vases', 'packshot', 4022205, ['vase','white-bg']),
-        roleImg('ps-302', 'Sable Bowl — single', 'AR-302', 'Bowls', 'packshot', 11840490, ['vase','floral']),
-        roleImg('ps-303', 'Lune Plate — single', 'AR-303', 'Plates', 'packshot', 4611612, ['ceramic','collection']),
-        roleImg('ps-304', 'Brume Mug — single', 'AR-304', 'Mugs', 'packshot', 360713, ['mug','coffee']),
-        roleImg('ps-305', 'Argile Carafe — single', 'AR-305', 'Drinkware', 'packshot', 271696, ['vase','dining-table']),
-        roleImg('ps-306', 'Pierre Plate — single', 'AR-306', 'Plates', 'packshot', 1166644, ['vase','plant']),
-        roleImg('ps-307', 'Ondine Bowl — single', 'AR-307', 'Bowls', 'packshot', 428403, ['mug','black']),
-        roleImg('ps-308', 'Falaise Planter — single', 'AR-308', 'Vases', 'packshot', 4022205, ['vase','white-bg']),
+        // ── Detail (single ceramic studio shots, 7 distinct rotated) ──
+        roleImg('dt-301', 'Galet Vase — single', 'AR-301', 'Vases', 'detail', 4022205, ['vase','white-bg']),
+        roleImg('dt-302', 'Sable Bowl — single', 'AR-302', 'Bowls', 'detail', 11840490, ['vase','floral']),
+        roleImg('dt-303', 'Lune Plate — single', 'AR-303', 'Plates', 'detail', 4611612, ['ceramic','collection']),
+        roleImg('dt-304', 'Brume Mug — single', 'AR-304', 'Mugs', 'detail', 360713, ['mug','coffee']),
+        roleImg('dt-305', 'Argile Carafe — single', 'AR-305', 'Drinkware', 'detail', 271696, ['vase','dining-table']),
+        roleImg('dt-306', 'Pierre Plate — single', 'AR-306', 'Plates', 'detail', 1166644, ['vase','plant']),
+        roleImg('dt-307', 'Ondine Bowl — single', 'AR-307', 'Bowls', 'detail', 428403, ['mug','black']),
+        roleImg('dt-308', 'Falaise Planter — single', 'AR-308', 'Vases', 'detail', 4022205, ['vase','white-bg']),
         // ── Lifestyle (table settings + kitchen scenes, 6 distinct rotated) ──
         roleImg('lf-301', 'Galet Vase — tableware scene', 'AR-301', 'Vases', 'lifestyle', 11065504, ['still-life','minimal']),
         roleImg('lf-302', 'Sable Bowl — table scene', 'AR-302', 'Bowls', 'lifestyle', 7180611, ['dining-table','top-view']),
