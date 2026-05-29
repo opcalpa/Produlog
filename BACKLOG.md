@@ -112,6 +112,29 @@ Mål: "användaren ska aldrig behöva lämna katalog-läget för normalt arbete"
 Påverkar: /Users/calpa/Developer/Produlog/src/components/catalog/EditorInspector.jsx, ev. nya FormModule-filer, /Users/calpa/Developer/Produlog/src/store/useCatalogPageStore.js (write-actions), /Users/calpa/Developer/Produlog/src/store/useTableStore.js (write-actions). Större designfas innan kodning.
 
 ---
+id: scale-categories-to-n-levels
+status: todo
+priority: P3
+tags: [scalability, categories, architecture, parametrize]
+created: 2026-05-29
+updated: 2026-05-29
+---
+## Skala P1c-kategorisystemet från 2 → N nivåer
+P1c shippades med 2 hårdkodade nivåer (category-1 + category-2) som täcker 95% av use-cases. Arkitekturen är agnostisk — det är 5 hårdkodade UI-ställen som måste parametriseras när en användare ber om 3+ nivåer (t.ex. enterprise med "Brand > Collection > Series > Variant").
+
+5 ställen att utöka:
+1. /Users/calpa/Developer/Produlog/src/utils/deriveCategories.js — `ROLE_ORDER = ['category-1', 'category-2']` → dynamisk array eller regex-match `^category-(\d+)$`
+2. /Users/calpa/Developer/Produlog/src/components/catalog/ColumnFilter.jsx — `CATEGORY_ROLE_OPTIONS` (3 entries) + `shortCategoryRoleLabel` map
+3. /Users/calpa/Developer/Produlog/src/store/useTableStore.js — `ROLE_DEFAULT_NAME` map i `addCategoryColumn`
+4. /Users/calpa/Developer/Produlog/src/components/table/DataTable.jsx — `['category-1', 'category-2'].map(...)` i Add-column-menyn
+5. /Users/calpa/Developer/Produlog/src/components/catalog/CatalogPage.jsx GROUP BY-build-loop — bara primary + secondary idag, behöver tertiary/quaternary
+6. /Users/calpa/Developer/Produlog/src/components/catalog/CategoryHeader.jsx — `isSubGroup` bool → tier-numeric för N-tier styling
+
+Scope: ~1-2h totalt om vi gör allt parametriskt till en max-N-konstant (säg N=6). Eller mer om vi vill ha user-defined role-namn ("Brand", "Collection") istället för siffrade nivåer — då är det en mer fundamental scope-ändring (separate backlog: category-roles-user-defined).
+
+Trigger: när en första riktig användare ber om 3+ nivåer. Bevaka via support-feedback. YAGNI tills dess.
+
+---
 id: featured-2up-layout
 status: todo
 priority: P3
