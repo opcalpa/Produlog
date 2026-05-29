@@ -33,6 +33,44 @@ Scope: ~6-10 tim isolerat. Måste testas brett (alla 4 layouts + alla 3 demo-bra
 Påverkar: /Users/calpa/Developer/Produlog/src/hooks/useImageLookup.js, /Users/calpa/Developer/Produlog/src/components/catalog/ColumnFilter.jsx, /Users/calpa/Developer/Produlog/src/components/catalog/Preview*.jsx, /Users/calpa/Developer/Produlog/src/components/catalog/CatalogSidebar.jsx.
 
 ---
+id: category-columns-as-roles
+status: todo
+priority: P1
+tags: [architecture, ux, categories, content-tab, data-table, library, refactor]
+created: 2026-05-29
+updated: 2026-05-29
+---
+## P1c — Category-kolumner som roller + auto-deriverad Kategori-tabell
+Syskon till P1a images-as-roles-pipeline — samma roll-arkitektur men för text-kolumner och kategori-metadata. Diskuterades i samband med P1a-verifiering: GROUP BY-UI:t var binärt på en hårdkodad kolumn och hur category-images styrs var osynligt.
+
+Carls vision:
+- Användaren skapar egna kategori-kolumner i Produkttabellen och **rolltaggar** dem som "Category 1", "Category 2" osv (analog till image-roles main/packshot/lifestyle). Inga hårdkodade namn — användaren bestämmer.
+- Från rolltaggade kategori-kolumner **auto-deriveras en Kategori-tabell** (egen vy under/bredvid Produkttabellen). Varje unikt värde i Category-1-rolltaggade kolumner blir en rad, samma för Category 2 osv.
+- I Kategori-tabellen redigerar man **per-kategori metadata**: description-text + representationsbild (typiskt en miljöbild). Detta är där category-image-styrning blir explicit och visuell — inte i en obskyr "Img"-pille i sidebar.
+- I Kategori-tabellen kan användaren även **ladda upp bilder direkt eller URL-importera** (analog till samma flöde i Produkttabellen). Bilderna auto-skapas som library-citizens — taggas med roll `category-1` / `category-2` + det specifika kategori-värdet (t.ex. `tags.categories: ['Mugs']`). Källan (URL / blob / fil) är ett implementationsdetalj — alla findbara från design/katalog-vyn.
+- I Katalog/Design-delen väljer användaren **nivå att gruppera på** (Cat 1 / Cat 2 / Cat 1 → Cat 2). Group by-UI:t blir multi-nivå istället för binärt.
+
+Löser:
+- UX-mystery för category-images (P1a-uppföljning, Carl såg "Mugs"-header men förstod inte var bilden kom från).
+- Subcategory-stöd som inte existerar i demo-seedarna idag.
+- Group by-sektionen är binär på hårdkodad kolumn — blir nivåval över rolltaggade kolumner.
+- Demo-data-overhaul-behovet (Carl: "ALLA demoprojekt ska ha relevant Category + Subcategory"). När systemet finns behöver vi seedar för det — naturlig del av samma jobb.
+
+Konkret jobb (~8-12h, behöver design-skiss innan kodning):
+- Text-kolumn roll-typ-system: `header.role: 'category-1' | 'category-2' | ...`. UI: rolltaggning på text-kolumn i Content > Columns (analog till image-roller).
+- Ny vy: Kategori-tabell. Auto-deriveras från unika värden i rolltaggade kolumner. Per-rad: description + representationsbild + ev. färg.
+- Persistens av per-kategori metadata: `documentStyles.categoryMeta: Record<role+value, {description, imageSrc, ...}>` eller separat store.
+- Upload/URL-paste i Kategori-tabellen → auto-skapa library-entry med rätt rolltagg + kategori-värde. Samma motor som P1b. **Kan absorbera P1b** (URL-citizens engine) i denna feature.
+- Group by-UI i CatalogSidebar: byt binär toggle till nivåval (Cat 1 / Cat 2 / Cat 1→Cat 2). Auto-detekterar rolltaggade kolumner.
+- Render: CategoryHeader.jsx läser per-kategori metadata + cascading lookup.
+- Demo-seedar: lägg till Category 2 (Subcategory) per brand med relevant struktur (t.ex. argile: Tableware > Mugs/Plates, Decor > Vases/Planters). Populera category-bilder per nivå.
+- Library mental-struktur (icke-funktionell): seedar lägger category-bilder i en mapp "Category images" för läsbarhet i biblioteket. Mappar är bara visuell hjälp — tagging gör jobbet.
+
+Föreslagen sequencing: P1c absorberar P1b (samma URL-citizens-engine behövs för båda). Demo-data-overhaul ingår i samma branch.
+
+Påverkar: /Users/calpa/Developer/Produlog/src/components/catalog/CatalogSidebar.jsx, /Users/calpa/Developer/Produlog/src/components/catalog/CategoryHeader.jsx, /Users/calpa/Developer/Produlog/src/components/catalog/CategoryFilter.jsx, /Users/calpa/Developer/Produlog/src/store/useImageStore.js, /Users/calpa/Developer/Produlog/src/data/demoSeeds/*.js, ev. nya filer för Kategori-tabell-vyn + per-kategori metadata-store. Större designfas innan kodning.
+
+---
 id: featured-2up-layout
 status: todo
 priority: P3
