@@ -149,6 +149,30 @@ const useTableStore = create((set, get) => ({
     persist(get);
   },
 
+  // P1c.1 category-columns-as-roles: tag a text column with a category-level
+  // role ('category-1' | 'category-2' | …). Passing role = null clears the
+  // tag. A given role only lives on one column at a time, so if you tag a
+  // new column with a role already used elsewhere we clear the prior owner
+  // — keeps the auto-derived Categories table unambiguous.
+  setHeaderRole(colIndex, role) {
+    const nextHeaders = get().headers.map((h, i) => {
+      if (i === colIndex) {
+        const next = { ...h };
+        if (role) next.role = role;
+        else delete next.role;
+        return next;
+      }
+      if (role && h.role === role) {
+        const next = { ...h };
+        delete next.role;
+        return next;
+      }
+      return h;
+    });
+    set({ headers: nextHeaders });
+    persist(get);
+  },
+
   updateCategoryImage(key, value) {
     const next = { ...get().categoryImages, [key]: value };
     set({ categoryImages: next });

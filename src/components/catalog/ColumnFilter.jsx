@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
 import useImageStore from '../../store/useImageStore';
+import useTableStore from '../../store/useTableStore';
 import { useT } from '../../i18n/useI18n';
 import { IMAGE_ROLES } from '../../utils/imageAnalyzer';
 
@@ -7,6 +8,22 @@ import { IMAGE_ROLES } from '../../utils/imageAnalyzer';
 // hasn't tagged any images with explicit roles yet. Once availableRoles has
 // any real entries from the library, we surface those directly instead.
 const SUGGESTED_ROLES = ['main', 'packshot', 'lifestyle', 'detail'];
+
+// P1c category-columns-as-roles: tag a text column with a category-level
+// role. MVP supports two levels — `category-1` (primary) and `category-2`
+// (sub). Carl's vision: from these the Categories table auto-derives, the
+// Group by-UI auto-detects levels, and category-image lookup gets a role
+// dimension to match.
+const CATEGORY_ROLE_OPTIONS = [
+  { value: null, label: 'No category tag' },
+  { value: 'category-1', label: 'Category (level 1)' },
+  { value: 'category-2', label: 'Subcategory (level 2)' },
+];
+function shortCategoryRoleLabel(role) {
+  if (role === 'category-1') return 'Cat 1';
+  if (role === 'category-2') return 'Cat 2';
+  return null;
+}
 
 function collectFoldersByType(folders, type) {
   let result = [];
@@ -83,8 +100,13 @@ export default function ColumnFilter({
   const [editingIdx, setEditingIdx] = useState(null);
   const [editingDraft, setEditingDraft] = useState('');
 
-  // "+ Add image column" popover anchor
+  // "+ Add image column" popover anchor (P1a)
   const [addRolePickerOpen, setAddRolePickerOpen] = useState(false);
+
+  // P1c.1: category-role picker open state — which column index has its
+  // mini-dropdown open. One at a time; click anywhere outside collapses.
+  const [categoryRolePickerIdx, setCategoryRolePickerIdx] = useState(null);
+  const setHeaderRole = useTableStore((s) => s.setHeaderRole);
 
   function commitOverride(realIdx, header, raw) {
     if (!onColumnTitleOverridesChange) return;
@@ -325,6 +347,53 @@ export default function ColumnFilter({
               >
                 {columnTitleOverrides[index] || header.name}
               </span>
+            )}
+            {/* P1c.1 category-role pille — only on plain text columns, since
+                image / image-library / category columns have their own
+                semantics. The button is always present so users discover
+                tagging; styling differs based on whether a role is set. */}
+            {header.type === 'text' && (
+              <div className="relative">
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setCategoryRolePickerIdx(categoryRolePickerIdx === index ? null : index);
+                  }}
+                  className={`text-[10px] px-1.5 py-[1px] rounded border transition-colors ${
+                    header.role
+                      ? 'border-amber-300 bg-amber-50 text-amber-700 font-medium'
+                      : 'border-transparent text-gray-300 hover:border-gray-200 hover:text-gray-500'
+                  }`}
+                  title={header.role
+                    ? `Category role: ${header.role}. Click to change.`
+                    : 'Tag this column as a category level (drives the auto-derived Categories table & Group by)'}
+                >
+                  {header.role ? `🏷 ${shortCategoryRoleLabel(header.role)}` : '🏷'}
+                </button>
+                {categoryRolePickerIdx === index && (
+                  <div className="absolute z-20 right-0 top-full mt-0.5 bg-white border border-gray-200 rounded shadow-md py-1 min-w-[180px]">
+                    {CATEGORY_ROLE_OPTIONS.map((opt) => {
+                      const active = (header.role || null) === opt.value;
+                      return (
+                        <button
+                          key={String(opt.value)}
+                          type="button"
+                          onClick={() => {
+                            setHeaderRole(index, opt.value);
+                            setCategoryRolePickerIdx(null);
+                          }}
+                          className={`w-full text-left px-2 py-1 text-xs transition-colors ${
+                            active ? 'bg-amber-50 text-amber-700 font-medium' : 'text-gray-700 hover:bg-gray-50'
+                          }`}
+                        >
+                          {opt.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
             )}
             <button
               onClick={() => {
