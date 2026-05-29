@@ -340,6 +340,8 @@ export default forwardRef(function CatalogSidebar({
                 imageRoleColumnPositions={imageRoleColumnPositions}
                 onImageRoleColumnPositionsChange={(v) => onDocumentStyleChange({ imageRoleColumnPositions: v })}
                 availableRoles={availableRoles}
+                showImageColumnTitles={!!documentStyles?.showImageColumnTitles}
+                onShowImageColumnTitlesChange={(v) => onDocumentStyleChange({ showImageColumnTitles: v })}
               />
             </CollapsibleSection>
 

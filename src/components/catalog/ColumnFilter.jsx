@@ -49,6 +49,11 @@ export default function ColumnFilter({
   imageRoleColumns = [], onImageRoleColumnsChange,
   imageRoleColumnPositions = {}, onImageRoleColumnPositionsChange,
   availableRoles = [],
+  // Whether image-column headers in the rendered catalog should show the
+  // role name ("Main", "Packshot", …) or stay blank. Hidden by default
+  // because role labels usually duplicate what the thumbnail already says;
+  // opt-in for users who want a labeled axis for their image columns.
+  showImageColumnTitles = false, onShowImageColumnTitlesChange,
 }) {
   const t = useT();
   const folders = useImageStore((s) => s.folders);
@@ -444,6 +449,19 @@ export default function ColumnFilter({
         />
         Hide column titles
       </label>
+      {/* Only relevant when at least one image column is on the page. We hide
+          the checkbox otherwise so it doesn't dangle as a no-op control. */}
+      {imageRoleColumns.length > 0 && onShowImageColumnTitlesChange && (
+        <label className="flex items-center gap-2 text-xs text-gray-500 mt-1">
+          <input
+            type="checkbox"
+            checked={!!showImageColumnTitles}
+            onChange={(e) => onShowImageColumnTitlesChange(e.target.checked)}
+            className="rounded"
+          />
+          Show image column titles
+        </label>
+      )}
     </div>
   );
 }

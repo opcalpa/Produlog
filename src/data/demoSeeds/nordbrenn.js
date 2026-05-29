@@ -8,7 +8,6 @@ const headers = [
   { id: 'h4', name: 'Material', type: 'text' },
   { id: 'h5', name: 'Light source', type: 'text' },
   { id: 'h6', name: 'Price', type: 'text' },
-  { id: 'h7', name: 'Image', type: 'image-library', imageType: 'nordbrenn-products' },
 ];
 
 const r = (cells) => ({ id: `nb-${cells[1]}`, cells });
@@ -42,14 +41,14 @@ const roleImg = (key, name, sku, category, role, pexelsId, extraTags = []) => ({
   tags: { roles: [role], skus: [sku], categories: [category], tags: extraTags, autoTagged: false },
 });
 const rows = [
-  r(['Brenn Pendant 40', 'NB-201', 'Pendants', 'Brushed brass', 'E27 LED', '2490', '']),
-  r(['Fjord Floor Lamp', 'NB-202', 'Floor', 'Powder-coated steel', 'Integrated LED', '3290', '']),
-  r(['Glöd Table Lamp', 'NB-203', 'Table', 'Opal glass', 'E14', '1490', '']),
-  r(['Skog Wall Sconce', 'NB-204', 'Wall', 'Blackened steel', 'G9 LED', '1190', '']),
-  r(['Måne Pendant Cluster', 'NB-205', 'Pendants', 'Smoked glass', '3× E27', '4890', '']),
-  r(['Lykta Portable Lamp', 'NB-206', 'Table', 'Anodised aluminium', 'Rechargeable LED', '990', '']),
-  r(['Norr Floor Reader', 'NB-207', 'Floor', 'Walnut & brass', 'E27 LED', '3690', '']),
-  r(['Eld Ceiling Spot', 'NB-208', 'Ceiling', 'Matte black alloy', 'GU10 LED', '690', '']),
+  r(['Brenn Pendant 40', 'NB-201', 'Pendants', 'Brushed brass', 'E27 LED', '2490']),
+  r(['Fjord Floor Lamp', 'NB-202', 'Floor', 'Powder-coated steel', 'Integrated LED', '3290']),
+  r(['Glöd Table Lamp', 'NB-203', 'Table', 'Opal glass', 'E14', '1490']),
+  r(['Skog Wall Sconce', 'NB-204', 'Wall', 'Blackened steel', 'G9 LED', '1190']),
+  r(['Måne Pendant Cluster', 'NB-205', 'Pendants', 'Smoked glass', '3× E27', '4890']),
+  r(['Lykta Portable Lamp', 'NB-206', 'Table', 'Anodised aluminium', 'Rechargeable LED', '990']),
+  r(['Norr Floor Reader', 'NB-207', 'Floor', 'Walnut & brass', 'E27 LED', '3690']),
+  r(['Eld Ceiling Spot', 'NB-208', 'Ceiling', 'Matte black alloy', 'GU10 LED', '690']),
 ];
 
 export default {

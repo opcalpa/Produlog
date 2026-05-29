@@ -114,10 +114,10 @@ const PreviewTable = forwardRef(function PreviewTable(
   const imageRoleColumns = resolveImageRoleColumns(ds, hasActiveImages);
   const imageRoleColumnPositions = resolveImageRoleColumnPositions(ds, imageRoleColumns);
   const hasImages = imageRoleColumns.length > 0;
-  // Show role label in header only when the user has more than one image
-  // column — for single-role catalogs the blank header preserves the prior
-  // minimal look so existing templates aren't visually disturbed.
-  const showImageColTitle = imageRoleColumns.length > 1;
+  // Image-column headers are hidden by default — the thumbnail itself
+  // identifies the column. Users can opt in via ColumnFilter's "Show image
+  // column titles" checkbox when they want a labeled axis.
+  const showImageColTitle = !!ds.showImageColumnTitles;
 
   const nameColRealIndex = (() => {
     for (const ci of selectedColumns) {

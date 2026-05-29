@@ -10,7 +10,6 @@ const headers = [
   { id: 'h4', name: 'Fabric', type: 'text' },
   { id: 'h5', name: 'Color', type: 'text' },
   { id: 'h6', name: 'Price', type: 'text' },
-  { id: 'h7', name: 'Image', type: 'image-library', imageType: 'maja-products' },
 ];
 
 const r = (cells) => ({ id: `maja-${cells[1]}`, cells });
@@ -47,14 +46,14 @@ const roleImg = (key, name, sku, category, role, pexelsId, extraTags = []) => ({
   tags: { roles: [role], skus: [sku], categories: [category], tags: extraTags, autoTagged: false },
 });
 const rows = [
-  r(['Lina Bedlinen Set', 'ML-101', 'Bedroom', 'Stonewashed linen 165g', 'Sand', '189', '']),
-  r(['Astrid Tablecloth', 'ML-102', 'Dining', 'Heavy linen 245g', 'Oat', '129', '']),
-  r(['Hanna Apron', 'ML-103', 'Kitchen', 'Linen blend 210g', 'Clay', '59', '']),
-  r(['Saga Tea Towel', 'ML-104', 'Kitchen', 'Waffle linen 180g', 'Pebble', '24', '']),
-  r(['Ebba Throw', 'ML-105', 'Living', 'Brushed linen 290g', 'Ember', '149', '']),
-  r(['Kerstin Curtain', 'ML-106', 'Living', 'Open weave 120g', 'Bone', '229', '']),
-  r(['Vera Napkin Set', 'ML-107', 'Dining', 'Soft linen 200g', 'Wheat', '39', '']),
-  r(['Maja Robe', 'ML-108', 'Bedroom', 'Stonewashed linen 165g', 'Sand', '169', '']),
+  r(['Lina Bedlinen Set', 'ML-101', 'Bedroom', 'Stonewashed linen 165g', 'Sand', '189']),
+  r(['Astrid Tablecloth', 'ML-102', 'Dining', 'Heavy linen 245g', 'Oat', '129']),
+  r(['Hanna Apron', 'ML-103', 'Kitchen', 'Linen blend 210g', 'Clay', '59']),
+  r(['Saga Tea Towel', 'ML-104', 'Kitchen', 'Waffle linen 180g', 'Pebble', '24']),
+  r(['Ebba Throw', 'ML-105', 'Living', 'Brushed linen 290g', 'Ember', '149']),
+  r(['Kerstin Curtain', 'ML-106', 'Living', 'Open weave 120g', 'Bone', '229']),
+  r(['Vera Napkin Set', 'ML-107', 'Dining', 'Soft linen 200g', 'Wheat', '39']),
+  r(['Maja Robe', 'ML-108', 'Bedroom', 'Stonewashed linen 165g', 'Sand', '169']),
 ];
 
 export default {
