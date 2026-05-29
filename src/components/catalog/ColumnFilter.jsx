@@ -156,11 +156,26 @@ export default function ColumnFilter({
     .filter(Boolean)
     .map((d) => ({ ...d, _type: 'data' }));
 
+  // Smart-hide: if the user has a data-image-library column with an explicit
+  // imageRole, treat that as already-representing the role and suppress the
+  // auto-derived role-row + addable-role entry for the same role. Without
+  // this two columns render the exact same library images side-by-side.
+  // Set built from currently-SELECTED image-library columns; unselected
+  // data columns don't crowd the role list.
+  const dataColumnRoles = new Set();
+  for (const item of selectedDataItems) {
+    const h = item.header;
+    if (h?.type === 'image-library' && h.imageRole) {
+      dataColumnRoles.add(h.imageRole);
+    }
+  }
+
   // Reduce-build: take role columns in their declared order, insert each at
-  // its clamped position. Later inserts share the same data-position frame,
-  // so two roles sharing position 0 sit next to each other in declared order.
+  // its clamped position. Roles already covered by a data-image-library column
+  // are skipped to avoid duplicate rendering.
   let unifiedSelected = [...selectedDataItems];
   for (const role of imageRoleColumns) {
+    if (dataColumnRoles.has(role)) continue;
     const rawPos = typeof imageRoleColumnPositions[role] === 'number'
       ? imageRoleColumnPositions[role]
       : selectedDataItems.length;
@@ -198,11 +213,13 @@ export default function ColumnFilter({
 
   // Roles that can be added — first the library-discovered ones, then the
   // four canonical suggestions for users whose library isn't role-tagged yet.
-  // De-duped, current selection filtered out.
+  // De-duped, current selection + roles already covered by a selected data
+  // image-library column filtered out (same smart-hide rule as above).
   const addableRoles = (() => {
     const set = new Set();
-    for (const r of availableRoles) if (!imageRoleColumns.includes(r)) set.add(r);
-    for (const r of SUGGESTED_ROLES) if (!imageRoleColumns.includes(r)) set.add(r);
+    const covered = (r) => imageRoleColumns.includes(r) || dataColumnRoles.has(r);
+    for (const r of availableRoles) if (!covered(r)) set.add(r);
+    for (const r of SUGGESTED_ROLES) if (!covered(r)) set.add(r);
     return [...set];
   })();
 
