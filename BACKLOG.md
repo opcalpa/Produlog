@@ -34,9 +34,10 @@ Påverkar: /Users/calpa/Developer/Produlog/src/hooks/useImageLookup.js, /Users/c
 
 ---
 id: category-columns-as-roles
-status: todo
+status: doing
 priority: P1
 tags: [architecture, ux, categories, content-tab, data-table, library, refactor]
+branch: feat/category-roles
 created: 2026-05-29
 updated: 2026-05-29
 ---
@@ -69,6 +70,46 @@ Konkret jobb (~8-12h, behöver design-skiss innan kodning):
 Föreslagen sequencing: P1c absorberar P1b (samma URL-citizens-engine behövs för båda). Demo-data-overhaul ingår i samma branch.
 
 Påverkar: /Users/calpa/Developer/Produlog/src/components/catalog/CatalogSidebar.jsx, /Users/calpa/Developer/Produlog/src/components/catalog/CategoryHeader.jsx, /Users/calpa/Developer/Produlog/src/components/catalog/CategoryFilter.jsx, /Users/calpa/Developer/Produlog/src/store/useImageStore.js, /Users/calpa/Developer/Produlog/src/data/demoSeeds/*.js, ev. nya filer för Kategori-tabell-vyn + per-kategori metadata-store. Större designfas innan kodning.
+
+---
+id: inspector-as-data-editor
+status: todo
+priority: P1
+tags: [architecture, ux, inspector, catalog, data-editing, refactor]
+created: 2026-05-29
+updated: 2026-05-29
+---
+## P1d — Inspector blir universell edit-hub i Catalog-läget
+Carls vision: man ska kunna utföra all normal dataredigering direkt från Catalog-läget via Inspector, så Data-läget inte behöver besökas för småfix. Idag visar Inspector bara meta-info + styling-länkar; ska bli en faktisk edit-yta som skriver tillbaka till tabellen (eller per-katalog override).
+
+Konkret vision (från P1a/P1c-verifiering):
+- Klick på category-header i katalogen → Inspector visar Title + Description + Image som EDITABLE fields
+- Image-cell: upload / URL-paste / Pexels-stock / library-picker (samma trippelmotor som CategoryTable redan har)
+- Plus positionerings- och styling-options för category-images (samma som finns för produktbilder idag)
+- Klick på produkt-image: nu kan man bara override-style → utöka med edit av riktig URL, alt-text, name, price etc
+- Vid save: dialog "Apply to this catalog only" vs "Apply to all catalogs (write to table)" — samma mönster som existerande produktbild-overrides
+
+Lösningsmönster (skiss innan kod):
+- Inspector-state-machine: detektera vald element-typ (category-header / product-image / product-name / product-price / …), rendera matching edit-form
+- Två write-modes:
+  - 'catalog' → useCatalogPageStore.overrides[elementId] (existerande mekanism)
+  - 'table' → useTableStore.updateCell / updateCategoryImage / updateCategoryDescription
+- Smart default: nya användare default 'catalog' (säkert), erfarna kan ändra
+- Per-element opt-in vs scope-dialog vid varje save är öppen UX-fråga — designskiss ska avgöra
+
+Konkret jobb (~6-10h efter designskiss):
+- Designskiss FÖRST: vilka element-typer? Per-element field-list? Dialog vs inline confirm? Override visualisering (badge på Inspector-rubrik så användaren ser att fältet är katalog-only)?
+- Inspector-komponent refaktor — split i ren render-layer + element-specific form-modules
+- Per-element form-modules: CategoryHeaderForm, ProductImageForm, ProductTextForm, …
+- Save-flow: scope-picker (catalog / table) + write-action dispatch
+- Override-visualisering: subtle indicator i Inspector + i preview när ett fält är katalog-overridat
+- E2E flow-test: category-header edit i Argile demo, verifiera persist + reset
+
+Beroenden: Förutsätter P1c shippad (header.role + categoryMeta-pipeline). Kan absorbera ev. P1b URL-citizens delar (image-cell upload → library-citizen) om vi vill bygga den synergin samtidigt.
+
+Mål: "användaren ska aldrig behöva lämna katalog-läget för normalt arbete" — premium-UX-vinst för Vanessa-personan.
+
+Påverkar: /Users/calpa/Developer/Produlog/src/components/catalog/EditorInspector.jsx, ev. nya FormModule-filer, /Users/calpa/Developer/Produlog/src/store/useCatalogPageStore.js (write-actions), /Users/calpa/Developer/Produlog/src/store/useTableStore.js (write-actions). Större designfas innan kodning.
 
 ---
 id: featured-2up-layout
