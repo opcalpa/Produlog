@@ -6,6 +6,7 @@ import { formatCellValue } from '../../utils/formatCell';
 import { pickTextColor, luminance } from '../../utils/contrast';
 import useAutoCutoutStore from '../../store/useAutoCutoutStore';
 import { resolveHeroCutout } from '../../lib/heroCutout';
+import { heroRoleFor } from '../../lib/imageRoleColumns';
 
 function HeroImage({ src, focalX, focalY, bgColor, productName, categoryName, accentColor, font, elementId, styleOverride, treatment }) {
   const [failed, setFailed] = useState(false);
@@ -128,14 +129,18 @@ export default function PreviewEditorial({
   }
 
   // Get hero image with full cascade: column URL → SKU library → category image
+  // P1a images-as-roles: Editorial is single-hero per product; uses the first
+  // declared role in imageRoleColumns (default 'main').
+  const hasActiveImages = !!(imageLookup?.hasProductImages || imageLookup?.hasCategoryImages);
+  const heroRole = heroRoleFor(ds, hasActiveImages) || 'main';
   const sku = skuColumnIndex >= 0 ? row.cells[skuColumnIndex] : null;
-  const libraryImage = sku ? imageLookup?.getProductImage(sku) : null;
+  const libraryImage = sku ? imageLookup?.getProductImage(sku, heroRole) : null;
   const catColForImage = headers.findIndex(
     (h) => h && (h.type === 'category' || /category|kategori/i.test(h.name || ''))
   );
   const categoryNameForImage = catColForImage >= 0 ? (row.cells[catColForImage] ?? '').trim() : '';
   const categoryImage = categoryNameForImage
-    ? imageLookup?.getCategoryImage?.(categoryNameForImage)
+    ? imageLookup?.getCategoryImage?.(categoryNameForImage, heroRole)
     : null;
   const eImgEid = imageElementId(row.id);
   const rawHeroSrc = overrideImageSrc(overrides, eImgEid)

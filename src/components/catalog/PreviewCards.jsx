@@ -7,6 +7,7 @@ import { formatCellValue } from '../../utils/formatCell';
 import { pickTextColor, luminance } from '../../utils/contrast';
 import useAutoCutoutStore from '../../store/useAutoCutoutStore';
 import { resolveHeroCutout } from '../../lib/heroCutout';
+import { heroRoleFor } from '../../lib/imageRoleColumns';
 
 const NAME_PATTERNS = /^(name|namn|product|produkt|title|titel|item)$/i;
 
@@ -150,6 +151,13 @@ const PreviewCards = forwardRef(function PreviewCards(
   const cutouts = useAutoCutoutStore((s) => s.cutouts);
   const requestCutout = useAutoCutoutStore((s) => s.request);
 
+  // P1a images-as-roles: Cards is a single-hero layout. We honour the FIRST
+  // role declared in imageRoleColumns (default 'main' if user hasn't picked).
+  // Data-image cells in `row.cells` still take priority — they represent an
+  // explicit per-row override; this matches the prior "URL-cell wins" cascade.
+  const hasActiveImages = !!(imageLookup?.hasProductImages || imageLookup?.hasCategoryImages);
+  const heroRole = heroRoleFor(ds, hasActiveImages) || 'main';
+
   return (
     <div ref={ref} style={gridStyle}>
       {rows.map((row) => {
@@ -166,11 +174,11 @@ const PreviewCards = forwardRef(function PreviewCards(
         }
 
         const sku = skuColumnIndex >= 0 ? row.cells[skuColumnIndex] : null;
-        const libraryImage = sku ? imageLookup?.getProductImage(sku) : null;
+        const libraryImage = sku ? imageLookup?.getProductImage(sku, heroRole) : null;
         // Cascading image fallback: column URL → library match → category image → null
         const catColIdx = headers.findIndex((h) => h.type === 'category' || /category|kategori/i.test(h.name));
         const categoryName = catColIdx >= 0 ? (row.cells[catColIdx] ?? '').trim() : '';
-        const categoryImage = categoryName ? imageLookup?.getCategoryImage(categoryName) : null;
+        const categoryImage = categoryName ? imageLookup?.getCategoryImage(categoryName, heroRole) : null;
         const imgEid = imageElementId(row.id);
         const rawHeroSrc = overrideImageSrc(overrides, imgEid)
           || (heroColIndex !== null ? row.cells[heroColIndex] : null)
