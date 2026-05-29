@@ -9,28 +9,56 @@ Format: se /Users/calpa/Developer/PA/BACKLOG_FORMAT.md
 - Pappen Developer-flik dogfoodas via denna fil
 
 ---
-id: images-as-roles-architecture
-status: todo
+id: images-as-roles-pipeline
+status: doing
 priority: P1
 tags: [architecture, ux, images, content-tab, refactor]
+branch: feat/images-as-roles
 created: 2026-05-29
 updated: 2026-05-29
 ---
-## Roller som förstaklass-kolumner (enhetlig image-modell, dödar dual-Images-konfusion)
-Carl: nuvarande dual-mekanism (data-kolumn med URL + library-pseudo-kolumn) är en split-brain som skapar friction. Enhetlig modell: roller är förstaklass-kolumner under Content > Columns, källan (URL i cell, library-roll-tag, uppladdning) är agnostisk. Två varianter diskuterade — A) auto-derivera kolumn-checkboxes från biblioteks-roller, B) user-defined image-kolumner med per-kolumn role-picker. Förslag: A som default + B som escape-hatch.
+## P1a — Unify catalog lookup pipeline (roller som förstaklass-kolumner)
+Splittrat från ursprungliga images-as-roles-architecture. Detta är UX-pipelinen — full data-konsolidering ligger som P1b images-as-roles-url-citizens.
 
-Konkret jobb:
-- useImageLookup returnerar images per roll, inte per SKU
-- ColumnFilter listar library-roller som toggleable kolumner (ersätter Images-pseudo-rad + Show role-dropdown)
-- Preview {Cards, Table, Editorial, Grid} läser image-källa per roll-kolumn
-- Migrera befintliga data-image-kolumner till implicit role: main (bakåtkompatibelt)
-- Cards-templates deklarerar primär roll (default main); andra layouts kan visa flera roll-kolumner
+Carl: nuvarande dual-mekanism (data-kolumn med URL + library-pseudo-kolumn + Show-role-dropdown) är split-brain. Lösning i P1a: ColumnFilter visar EN rad per roll auto-deriverad från libraryts availableRoles, useImageLookup blir role-aware, alla 4 Previews konsumerar per roll. Data-image-kolumner får implicit-roll 'main' (BC, ingen data-ändring).
 
-Löser samtidigt: images-pseudo-column-clarity (P1), image-source-conflict-hint (P3). Möjliggör: featured-2up-layout (P3) och multi-role rendering naturligt.
+Konkret jobb (8 steg, ~6-8h):
+1. Datamodell: documentStyles.imageRoleColumns: string[] (multi) ersätter catalogImageRole (singular). imageRoleColumnPositions: Record<role, number> ersätter imageColumnPosition. BC-aliaser.
+2. useImageLookup → returnera availableRoles + getProductImage(sku, role) + getCategoryImage(cat, role). Behåll arity-1 BC.
+3. ColumnFilter rewrite: per-roll-rader med riktig checkbox + drag. + Add image column-dropdown. Ta bort pseudo-Image-rad + Show-role-dropdown.
+4. PreviewCards: hero = första roll i imageRoleColumns. Data-image-cell håller implicit-roll main.
+5. PreviewTable: en bild-kolumn per roll.
+6. PreviewGrid + PreviewEditorial: samma.
+7. Manuell test-svep: 4 layouts × 3 demo-brands × {data-img / library / både}.
+8. Cleanup + BACKLOG-update.
 
-Scope: ~6-10 tim isolerat. Måste testas brett (alla 4 layouts + alla 3 demo-brands + Carls riktiga konto).
+Löser samtidigt: images-pseudo-column-clarity (P1, absorbed). Förbereder: featured-2up-layout (P3), image-source-conflict-hint (P3, ersätts av P1b).
 
 Påverkar: /Users/calpa/Developer/Produlog/src/hooks/useImageLookup.js, /Users/calpa/Developer/Produlog/src/components/catalog/ColumnFilter.jsx, /Users/calpa/Developer/Produlog/src/components/catalog/Preview*.jsx, /Users/calpa/Developer/Produlog/src/components/catalog/CatalogSidebar.jsx.
+
+---
+id: images-as-roles-url-citizens
+status: todo
+priority: P1
+tags: [architecture, images, data-model, library, refactor]
+created: 2026-05-29
+updated: 2026-05-29
+---
+## P1b — URL-images blir library-citizens (full dualitets-eliminering)
+Splittrat från ursprungliga images-as-roles-architecture. Förutsätter P1a images-as-roles-pipeline shippad.
+
+Carls vision: alla bilder ÄR library_image-objekt — uppladdade blobs och länkade URLs delar samma metadata-shape (tags.roles, tags.skus, tags.categories). Folders är pure organisation. Render-pipeline har EN source (biblioteket). URL i en tabell-cell blir en input-genväg som auto-skapar ett library-entry.
+
+Konkret jobb (~3-4h):
+- ImageLibraryModal renderar URL-bilder med 🔗-länkikon i hörnet (identisk tagging-UX)
+- Auto-import vid URL-paste i image-cell → ny library-entry i "Auto-imported"-folder med SKU-tagg från raden + roll 'main' default
+- "Import existing URL-column to library"-knapp i ColumnFilter eller Content-tab för one-shot migration av befintliga kataloger
+- Data-image-kolumnen kan hidden/legacy-markeras efter migration (men inte tas bort — BC för existerande)
+- useImageStore actions: addLinkedImage(url, tagSeed), bulkImportFromColumn(headerIndex)
+
+Dödar: image-source-conflict-hint (P3) helt (ingen konflikt om bara en source finns).
+
+Påverkar: /Users/calpa/Developer/Produlog/src/store/useImageStore.js, /Users/calpa/Developer/Produlog/src/components/ImageLibraryModal.jsx (eller motsvarande), /Users/calpa/Developer/Produlog/src/components/catalog/ColumnFilter.jsx, /Users/calpa/Developer/Produlog/src/hooks/useImageLookup.js (minor).
 
 ---
 id: category-columns-as-roles
