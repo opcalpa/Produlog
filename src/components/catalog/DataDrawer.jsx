@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import useTableStore from '../../store/useTableStore';
 import useCatalogSelectionStore from '../../hooks/useCatalogSelection';
 import { categoryElementId } from '../../lib/catalogOverrides';
@@ -39,6 +39,65 @@ export default function DataDrawer({
   // drawer to category-mode; clicking anything else (or background) reverts.
   const isCategoryMode = selected[0]?.role === 'sectionTitle';
   const activeCatId = isCategoryMode ? selected[0].id : null;
+
+  // Drag-resize. customHeight (px) overrides peek/full presets when set.
+  // Persisted to localStorage so the drawer remembers the user's preferred
+  // size across sessions. Click on the preset toggle (handle pill / Expand
+  // button) still works — it just clears customHeight and applies peek/full.
+  const STORAGE_KEY = 'produlog:drawer:customHeightPx';
+  const [customHeight, setCustomHeight] = useState(() => {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      const n = raw == null ? null : parseInt(raw, 10);
+      return Number.isFinite(n) && n > 0 ? n : null;
+    } catch { return null; }
+  });
+  const resizeStartRef = useRef(null);
+  const onResizeStart = useCallback((e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    const current = customHeight ?? (drawer === 'full' ? window.innerHeight * 0.64 : window.innerHeight * 0.38);
+    resizeStartRef.current = { startY: e.clientY, startH: current };
+    document.body.style.cursor = 'ns-resize';
+    document.body.style.userSelect = 'none';
+    const onMove = (ev) => {
+      const ref = resizeStartRef.current;
+      if (!ref) return;
+      const delta = ref.startY - ev.clientY;
+      const maxH = window.innerHeight * 0.92;
+      const next = Math.max(120, Math.min(maxH, ref.startH + delta));
+      setCustomHeight(next);
+    };
+    const onUp = () => {
+      const ref = resizeStartRef.current;
+      resizeStartRef.current = null;
+      document.body.style.cursor = '';
+      document.body.style.userSelect = '';
+      document.removeEventListener('mousemove', onMove);
+      document.removeEventListener('mouseup', onUp);
+      // Persist whatever the user landed on. setCustomHeight uses functional
+      // update guarantees inside setCustomHeight isn't needed here — we read
+      // the latest via a tick.
+      setTimeout(() => {
+        try {
+          // Read fresh state at next tick to capture the last setCustomHeight.
+          const el = document.querySelector('[data-drawer-root]');
+          if (el) localStorage.setItem(STORAGE_KEY, String(el.offsetHeight));
+        } catch { /* localStorage may be unavailable */ }
+      }, 0);
+      void ref;
+    };
+    document.addEventListener('mousemove', onMove);
+    document.addEventListener('mouseup', onUp);
+  }, [customHeight, drawer]);
+
+  // Reset to preset when user clicks the toggle (peek/full); preset becomes
+  // authoritative again until next drag.
+  const resetToPreset = useCallback((next) => {
+    setCustomHeight(null);
+    try { localStorage.removeItem(STORAGE_KEY); } catch { /* ignore */ }
+    setDrawer(next);
+  }, [setDrawer]);
 
   const cols = (selectedColumns && selectedColumns.length ? selectedColumns : headers.map((_, i) => i))
     .filter((i) => i < headers.length);
@@ -99,7 +158,7 @@ export default function DataDrawer({
     return out;
   }, [isCategoryMode, headers, rows, categoryDescriptions, categoryImages]);
 
-  const h = drawer === 'full' ? '64vh' : '38vh';
+  const h = customHeight != null ? `${customHeight}px` : (drawer === 'full' ? '64vh' : '38vh');
   const gridTemplateColumns = `48px ${cols.map(() => 'minmax(90px, 1fr)').join(' ')}`;
 
   const thead = { padding: '7px 10px', fontFamily: 'var(--mono)', fontSize: 9, textTransform: 'uppercase', letterSpacing: '0.08em', color: 'var(--fg-3)', background: 'var(--bg-2)', borderRight: '1px solid var(--rule)', borderBottom: '1px solid var(--rule-2)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' };
@@ -107,20 +166,28 @@ export default function DataDrawer({
 
   return (
     <div
+      data-drawer-root
       style={{
         position: 'fixed', left: 0, right: 0, bottom: 0, height: h, zIndex: 40,
         background: 'var(--bg)', borderTop: '1px solid var(--accent)',
         boxShadow: '0 -24px 48px rgba(0,0,0,0.4)', display: 'flex', flexDirection: 'column',
-        transition: 'height 0.25s cubic-bezier(0.16,1,0.3,1)',
+        transition: resizeStartRef.current ? 'none' : 'height 0.25s cubic-bezier(0.16,1,0.3,1)',
       }}
       className="pl-root"
     >
+      {/* Drag-resize handle — thin invisible band that straddles the top edge.
+          Mousedown starts a drag; click on the pill below still toggles preset. */}
+      <div
+        onMouseDown={onResizeStart}
+        title="Drag to resize"
+        style={{ position: 'absolute', top: -4, left: 0, right: 0, height: 8, cursor: 'ns-resize', zIndex: 41 }}
+      />
       {/* header */}
       <div style={{ height: 42, background: 'var(--bg-2)', borderBottom: '1px solid var(--rule)', display: 'flex', alignItems: 'center', padding: '0 14px', gap: 12, flexShrink: 0 }}>
         <button
-          onClick={() => setDrawer(drawer === 'peek' ? 'full' : 'peek')}
-          title="Toggle Peek / Full"
-          style={{ width: 36, height: 4, background: 'var(--rule-3)', borderRadius: 2, cursor: 'ns-resize', flexShrink: 0, border: 0, padding: 0 }}
+          onClick={() => resetToPreset(drawer === 'peek' ? 'full' : 'peek')}
+          title="Reset to Peek / Full preset"
+          style={{ width: 36, height: 4, background: 'var(--rule-3)', borderRadius: 2, cursor: 'pointer', flexShrink: 0, border: 0, padding: 0 }}
         />
         <span className="pl-mono pl-caps pl-acid" style={{ fontSize: 10 }}>
           ● {isCategoryMode ? 'Categories' : 'Catalog data'}
@@ -152,7 +219,7 @@ export default function DataDrawer({
         >
           Open in Tables ↗
         </button>
-        <button onClick={() => setDrawer(drawer === 'peek' ? 'full' : 'peek')} className="pl-btn pl-btn-caps" style={{ fontSize: 10, color: 'var(--fg-3)' }}>
+        <button onClick={() => resetToPreset(drawer === 'peek' ? 'full' : 'peek')} className="pl-btn pl-btn-caps" style={{ fontSize: 10, color: 'var(--fg-3)' }} title="Reset to preset size">
           {drawer === 'peek' ? 'Expand ↑' : 'Collapse ↓'}
         </button>
         <button onClick={onClose} className="pl-btn pl-btn-caps" style={{ fontSize: 10, color: 'var(--fg-3)' }}>Close ✕</button>
