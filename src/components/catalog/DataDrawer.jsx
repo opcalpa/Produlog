@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import useTableStore from '../../store/useTableStore';
 import useCatalogSelectionStore from '../../hooks/useCatalogSelection';
-import useCatalogPageStore from '../../store/useCatalogPageStore';
 import { categoryElementId } from '../../lib/catalogOverrides';
 
 // Variant C — in-editor Data drawer (target: surfaces/data-drawer-variant-c.html).
@@ -29,9 +28,11 @@ export default function DataDrawer({
   const categoryDescriptions = useTableStore((s) => s.categoryDescriptions);
   const categoryImages = useTableStore((s) => s.categoryImages);
   const updateCategoryDescription = useTableStore((s) => s.updateCategoryDescription);
-  const overrides = useCatalogPageStore((s) => s.overrides);
+  const renameCategoryValue = useTableStore((s) => s.renameCategoryValue);
   const selected = useCatalogSelectionStore((s) => s.selected);
-  const [editing, setEditing] = useState(null); // { rowId, colIndex } OR { catKey } in category mode
+  // overrides-selector tas bort i P1d.2.1 — catalog-override-UI är inte
+  // exponerad i MVP (se discovery_inline_canvas_edit + session_2026-06-01).
+  const [editing, setEditing] = useState(null); // { rowId, colIndex } OR { catKey, field } in category mode
   const [scope, setScope] = useState('all'); // 'all' | 'page'
 
   // P1d.2 — mode switches with selection. A sectionTitle click flips the
@@ -64,7 +65,7 @@ export default function DataDrawer({
   const list = scope === 'page' && onPageIds ? onPageRows : rows;
 
   // P1d.2 — flat category list across both levels (category-1 + category-2).
-  // Each row: { level, name, catKey, eid, description, hasOverride, image, count }.
+  // Each row: { level, headerName, name, catKey, eid, description, image, count }.
   // Empty in product mode; recomputed only when relevant slices change.
   const categoryRows = useMemo(() => {
     if (!isCategoryMode) return [];
@@ -88,16 +89,15 @@ export default function DataDrawer({
         const catKey = `${header.name}::${value}`;
         const eid = categoryElementId(idType, value);
         out.push({
-          level, name: value, catKey, eid,
+          level, headerName: header.name, name: value, catKey, eid,
           description: categoryDescriptions[catKey] || '',
-          hasOverride: !!overrides[eid]?.text,
           image: categoryImages[catKey] || '',
           count: counts[value] || 0,
         });
       }
     }
     return out;
-  }, [isCategoryMode, headers, rows, categoryDescriptions, categoryImages, overrides]);
+  }, [isCategoryMode, headers, rows, categoryDescriptions, categoryImages]);
 
   const h = drawer === 'full' ? '64vh' : '38vh';
   const gridTemplateColumns = `48px ${cols.map(() => 'minmax(90px, 1fr)').join(' ')}`;
@@ -172,6 +172,7 @@ export default function DataDrawer({
               editing={editing}
               setEditing={setEditing}
               onEditDesc={(catKey, value) => updateCategoryDescription(catKey, value)}
+              onRename={(headerName, oldVal, newVal) => renameCategoryValue(headerName, oldVal, newVal)}
               theadStyle={thead}
               cellStyle={cell}
             />
@@ -219,8 +220,8 @@ export default function DataDrawer({
   );
 }
 
-function CategoryGrid({ items, activeCatId, editing, setEditing, onEditDesc, theadStyle, cellStyle }) {
-  // Level (100px) · Name (160px) · Description (1fr) · Image (80px) · # (60px)
+function CategoryGrid({ items, activeCatId, editing, setEditing, onEditDesc, onRename, theadStyle, cellStyle }) {
+  // # (48) · Level (110) · Name (160) · Description (1fr) · Image (80) · # Products (70)
   const gridTemplateColumns = '48px 110px 160px 1fr 80px 70px';
   return (
     <div style={{ display: 'grid', gridTemplateColumns, minWidth: 'fit-content' }}>
@@ -230,62 +231,98 @@ function CategoryGrid({ items, activeCatId, editing, setEditing, onEditDesc, the
       <div style={theadStyle}>Description</div>
       <div style={theadStyle}>Image</div>
       <div style={theadStyle}># Products</div>
-      {items.map((item, i) => {
-        const isActive = String(activeCatId) === String(item.eid);
-        const isEditing = editing?.catKey === item.catKey;
-        const tint = isActive ? 'rgba(212,237,31,0.12)' : 'var(--bg-2)';
-        const rowTint = isActive ? 'rgba(212,237,31,0.08)' : undefined;
-        return (
-          <CategoryRow
-            key={item.eid}
-            item={item} i={i} isActive={isActive} isEditing={isEditing}
-            tint={tint} rowTint={rowTint}
-            cellStyle={cellStyle}
-            onStartEdit={() => setEditing({ catKey: item.catKey })}
-            onStopEdit={() => setEditing(null)}
-            onChange={(value) => onEditDesc(item.catKey, value)}
-          />
-        );
-      })}
+      {items.map((item, i) => (
+        <CategoryRow
+          key={item.eid}
+          item={item} i={i}
+          isActive={String(activeCatId) === String(item.eid)}
+          editingField={editing?.catKey === item.catKey ? editing.field : null}
+          cellStyle={cellStyle}
+          onStartEdit={(field) => setEditing({ catKey: item.catKey, field })}
+          onStopEdit={() => setEditing(null)}
+          onSaveDesc={(value) => onEditDesc(item.catKey, value)}
+          onSaveName={(newVal) => onRename(item.headerName, item.name, newVal)}
+        />
+      ))}
     </div>
   );
 }
 
-function CategoryRow({ item, i, isActive, isEditing, tint, rowTint, cellStyle, onStartEdit, onStopEdit, onChange }) {
+function CategoryRow({ item, i, isActive, editingField, cellStyle, onStartEdit, onStopEdit, onSaveDesc, onSaveName }) {
+  // Local draft for Name keeps the user's typed value alive across re-renders
+  // until they commit (Enter / blur) or cancel (Escape). Description writes
+  // through on every keystroke as before — small, low-risk edits.
+  const [nameDraft, setNameDraft] = useState(item.name);
+  useEffect(() => {
+    if (editingField !== 'name') setNameDraft(item.name);
+  }, [item.name, editingField]);
+
+  const tint = isActive ? 'rgba(212,237,31,0.12)' : 'var(--bg-2)';
+  const rowTint = isActive ? 'rgba(212,237,31,0.08)' : undefined;
   const ro = { ...cellStyle, cursor: 'default', background: rowTint, color: isActive ? 'var(--fg)' : 'var(--fg-2)' };
+
+  const commitName = () => {
+    const next = nameDraft.trim();
+    if (!next || next === item.name) { onStopEdit(); setNameDraft(item.name); return; }
+    const ok = window.confirm(
+      `Rename "${item.name}" → "${next}"?\n\nAffects ${item.count} product${item.count === 1 ? '' : 's'} across every catalog that reads this table.`
+    );
+    if (ok) onSaveName(next); else setNameDraft(item.name);
+    onStopEdit();
+  };
+
+  const editingName = editingField === 'name';
+  const editingDesc = editingField === 'description';
+  const nameCellStyle = {
+    ...cellStyle,
+    cursor: 'text',
+    ...(editingName
+      ? { background: 'rgba(212,237,31,0.08)', boxShadow: 'inset 0 0 0 1.5px var(--accent)', color: 'var(--fg)' }
+      : { background: rowTint, color: isActive ? 'var(--fg)' : 'var(--fg-2)' }),
+  };
+  const descCellStyle = {
+    ...cellStyle,
+    cursor: 'text',
+    ...(editingDesc
+      ? { background: 'rgba(212,237,31,0.08)', boxShadow: 'inset 0 0 0 1.5px var(--accent)', color: 'var(--fg)' }
+      : { background: rowTint, color: isActive ? 'var(--fg)' : 'var(--fg-2)' }),
+  };
+
   return (
     <>
       <div style={{ ...cellStyle, background: tint, color: isActive ? 'var(--accent)' : 'var(--fg-4)', textAlign: 'center', cursor: 'default' }}>{i + 1}</div>
       <div style={ro}>
         <span className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--fg-3)' }}>{item.level}</span>
       </div>
-      <div style={ro}>{item.name}</div>
-      <div
-        style={{
-          ...cellStyle,
-          ...(isEditing
-            ? { background: 'rgba(212,237,31,0.08)', boxShadow: 'inset 0 0 0 1.5px var(--accent)', color: 'var(--fg)' }
-            : { background: rowTint, color: isActive ? 'var(--fg)' : 'var(--fg-2)' }),
-          cursor: 'text',
-        }}
-        onClick={() => !isEditing && onStartEdit()}
-      >
-        {isEditing ? (
+      <div style={nameCellStyle} onClick={() => !editingName && onStartEdit('name')}>
+        {editingName ? (
+          <input
+            autoFocus
+            value={nameDraft}
+            onChange={(e) => setNameDraft(e.target.value)}
+            onBlur={commitName}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') { e.preventDefault(); commitName(); }
+              else if (e.key === 'Escape') { setNameDraft(item.name); onStopEdit(); }
+            }}
+            style={{ width: '100%', background: 'transparent', border: 0, outline: 'none', color: 'var(--fg)', fontFamily: 'var(--mono)', fontSize: 11 }}
+          />
+        ) : (
+          item.name || <span style={{ color: 'var(--fg-4)' }}>—</span>
+        )}
+      </div>
+      <div style={descCellStyle} onClick={() => !editingDesc && onStartEdit('description')}>
+        {editingDesc ? (
           <input
             autoFocus
             value={item.description}
-            onChange={(e) => onChange(e.target.value)}
+            onChange={(e) => onSaveDesc(e.target.value)}
             onBlur={onStopEdit}
             onKeyDown={(e) => { if (e.key === 'Enter' || e.key === 'Escape') onStopEdit(); }}
             style={{ width: '100%', background: 'transparent', border: 0, outline: 'none', color: 'var(--fg)', fontFamily: 'var(--mono)', fontSize: 11 }}
           />
         ) : (
-          <span>
-            {item.description || <span style={{ color: 'var(--fg-4)' }}>—</span>}
-            {item.hasOverride && (
-              <span className="pl-mono pl-caps" style={{ marginLeft: 8, fontSize: 8, color: 'var(--warn)' }}>● catalog override</span>
-            )}
-          </span>
+          item.description || <span style={{ color: 'var(--fg-4)' }}>—</span>
         )}
       </div>
       <div style={{ ...ro, textAlign: 'center' }} title="Image editing comes in a later phase">

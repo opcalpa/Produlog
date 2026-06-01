@@ -2,6 +2,8 @@ import { create } from 'zustand';
 import { defaultHeaders, defaultRows } from '../data/sampleData';
 import { saveStore } from '../lib/cloudStorage';
 import { wsKey, BASE_KEYS } from '../lib/workspaceKey';
+import useCatalogPageStore from './useCatalogPageStore';
+import { categoryElementId } from '../lib/catalogOverrides';
 
 function loadFromStorage() {
   try {
@@ -209,6 +211,52 @@ const useTableStore = create((set, get) => ({
   updateCategoryDescription(key, value) {
     const next = { ...get().categoryDescriptions, [key]: value };
     set({ categoryDescriptions: next });
+    // P1d.2.1 — clear any catalog-only override for this category value so a
+    // user editing the shared description in the drawer doesn't leave a stale
+    // catalog-scope override lurking. Cleared for both role-eids since catKey
+    // alone doesn't carry role info; setTextOverride is a no-op if no entry.
+    const m = /^[^:]+::(.+)$/.exec(key);
+    if (m) {
+      const value = m[1];
+      const setTextOverride = useCatalogPageStore.getState().setTextOverride;
+      if (setTextOverride) {
+        setTextOverride(categoryElementId('cat', value), 'sectionTitle', null);
+        setTextOverride(categoryElementId('sub', value), 'sectionTitle', null);
+      }
+    }
+    persist(get);
+  },
+
+  // P1d.2.1 — bulk-rename a category value across every row of the
+  // role-tagged column, AND migrate the matching categoryDescriptions /
+  // categoryImages entries so the per-category metadata keeps tracking the
+  // renamed value. No-op if newValue is empty or equal to oldValue.
+  renameCategoryValue(headerName, oldValue, newValue) {
+    const v = (newValue ?? '').toString().trim();
+    if (!v || v === oldValue) return;
+    const { headers, rows, categoryDescriptions, categoryImages } = get();
+    const colIdx = (headers || []).findIndex((h) => h.name === headerName);
+    if (colIdx < 0) return;
+    const nextRows = (rows || []).map((row) => {
+      if (row._groupHeader) return row;
+      if (((row.cells[colIdx] ?? '').toString().trim()) !== oldValue) return row;
+      const cells = [...row.cells];
+      cells[colIdx] = v;
+      return { ...row, cells };
+    });
+    const oldKey = `${headerName}::${oldValue}`;
+    const newKey = `${headerName}::${v}`;
+    const nextDescs = { ...categoryDescriptions };
+    if (nextDescs[oldKey] !== undefined) {
+      nextDescs[newKey] = nextDescs[oldKey];
+      delete nextDescs[oldKey];
+    }
+    const nextImgs = { ...categoryImages };
+    if (nextImgs[oldKey] !== undefined) {
+      nextImgs[newKey] = nextImgs[oldKey];
+      delete nextImgs[oldKey];
+    }
+    set({ rows: nextRows, categoryDescriptions: nextDescs, categoryImages: nextImgs });
     persist(get);
   },
 

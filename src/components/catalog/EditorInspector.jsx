@@ -22,7 +22,7 @@ import {
   globalPatch,
   overridePatch,
 } from '../../lib/inspectorTextStyle';
-import { hasAnyOverride, overrideText } from '../../lib/catalogOverrides';
+import { hasAnyOverride } from '../../lib/catalogOverrides';
 
 const ROLE_LABEL = {
   productName: 'Product name',
@@ -207,56 +207,31 @@ function SelectedBody({ single, extraIds = [], scope, hasOverride, onSnapshot, o
   if (role === 'productCard') {
     return <CardBody single={single} extraIds={extraIds} hasOverride={hasOverride} onSnapshot={onSnapshot} />;
   }
-  if (role === 'sectionTitle') return <SectionBody single={single} onSnapshot={onSnapshot} />;
+  if (role === 'sectionTitle') return <SectionBody single={single} />;
   return <BodyPlaceholder kind="Element" phase="4.8" />;
 }
 
-function SectionBody({ single, onSnapshot }) {
-  // P1d.2 — Inspector is the scope-control + override status surface.
-  // Data editing (description) happens in the DataDrawer below; selection
-  // auto-switches the drawer to category-mode.
+function SectionBody({ single }) {
+  // P1d.2.1 — Inspector becomes a thin status surface. Data editing happens
+  // entirely in the DataDrawer's category-mode below (selection auto-switches
+  // it). Catalog-only overrides are intentionally NOT exposed in the MVP UI;
+  // see [[discovery_inline_canvas_edit]] for the parked variant story.
   const m = /^cat-(cat|sub)::(.*)$/.exec(single.id);
   const value = m ? m[2] : single.id;
-
-  const overrides = useCatalogPageStore((s) => s.overrides);
-  const setTextOverride = useCatalogPageStore((s) => s.setTextOverride);
-  const catalogOverride = overrideText(overrides, single.id);
-  const hasOverride = catalogOverride !== undefined && catalogOverride !== '';
-
-  const onResetOverride = () => {
-    onSnapshot?.();
-    setTextOverride(single.id, 'sectionTitle', null);
-  };
 
   return (
     <div style={{ flex: 1, overflow: 'auto', padding: 20 }}>
       <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--fg-3)', marginBottom: 6 }}>Category</div>
       <div style={{ padding: '8px 10px', background: 'var(--bg-3)', border: '1px solid var(--rule-2)', fontSize: 13, color: 'var(--fg)', marginBottom: 16, wordBreak: 'break-word' }}>
         {value}
-        <div className="pl-mono" style={{ fontSize: 9, color: 'var(--fg-4)', marginTop: 4 }}>
-          Rename in Data tab — affects grouping &amp; sub-grouping.
-        </div>
       </div>
 
       <div style={{ padding: 14, background: 'var(--bg-3)', border: '1px solid var(--rule)', borderLeft: '2px solid var(--accent)', marginBottom: 12 }}>
-        <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--accent)', marginBottom: 6 }}>↳ Edit description in table below</div>
+        <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--accent)', marginBottom: 6 }}>↳ Edit in the table below</div>
         <div style={{ fontSize: 12, lineHeight: 1.55, color: 'var(--fg-2)' }}>
-          Open the drawer at the bottom — it auto-switches to the category table when you select a section header. Description edits there write to the shared table.
+          The drawer at the bottom auto-switches to the category table when you select a section header. Edit <strong>Name</strong> (renames every product) or <strong>Description</strong> there.
         </div>
       </div>
-
-      {hasOverride && (
-        <div style={{ padding: '10px 12px', background: 'rgba(255,138,92,0.08)', border: '1px solid var(--warn)', marginBottom: 12 }}>
-          <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--warn)', marginBottom: 6 }}>● Catalog override active</div>
-          <div style={{ fontSize: 11, color: 'var(--fg-2)', lineHeight: 1.5, marginBottom: 8 }}>
-            This catalog shows its own description for &ldquo;{value}&rdquo;. Other catalogs reading the same table use the table value.
-          </div>
-          <button onClick={onResetOverride} className="pl-mono pl-caps"
-            style={{ fontSize: 9, padding: '5px 10px', cursor: 'pointer', background: 'transparent', color: 'var(--warn)', border: '1px solid var(--warn)' }}>
-            Reset to table value
-          </button>
-        </div>
-      )}
 
       <div style={{ padding: 14, background: 'var(--bg-3)', border: '1px solid var(--rule)', borderLeft: '2px solid var(--accent)' }}>
         <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--accent)', marginBottom: 6 }}>↳ Layout &amp; typography</div>
