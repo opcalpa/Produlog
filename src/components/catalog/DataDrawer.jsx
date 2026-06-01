@@ -202,19 +202,24 @@ export default function DataDrawer({
         )}
       </div>
 
-      {/* footer */}
-      <div style={{ height: 30, borderTop: '1px solid var(--rule)', background: 'var(--bg-2)', display: 'flex', alignItems: 'center', padding: '0 14px', gap: 14, flexShrink: 0 }}>
+      {/* footer — contextual: while editing a cell, becomes a save-hint;
+          otherwise reminds the user edits hit the shared table. */}
+      <div style={{ height: 30, borderTop: '1px solid var(--rule)', background: editing ? 'rgba(212,237,31,0.06)' : 'var(--bg-2)', display: 'flex', alignItems: 'center', padding: '0 14px', gap: 14, flexShrink: 0, transition: 'background 0.15s' }}>
         <span className="pl-mono" style={{ fontSize: 10, color: 'var(--fg-3)' }}>
           {isCategoryMode
-            ? `${categoryRows.length} categories · table-scope edits`
+            ? `${categoryRows.length} categor${categoryRows.length === 1 ? 'y' : 'ies'}`
             : `${list.length} rows · ${scope === 'page' ? 'this page' : 'workspace'}`}
         </span>
         <span style={{ flex: 1 }} />
-        <span className="pl-mono" style={{ fontSize: 10, color: 'var(--fg-4)' }}>
-          {isCategoryMode
-            ? 'Description edits sync to the canvas live · catalog-only overrides set via Inspector'
-            : 'Edits sync to the canvas live · ⌘Z to undo'}
-        </span>
+        {editing ? (
+          <span className="pl-mono pl-acid" style={{ fontSize: 10 }}>
+            ↵ Enter saves to the shared table · Esc cancels · ⌘Z to undo
+          </span>
+        ) : (
+          <span className="pl-mono" style={{ fontSize: 10, color: 'var(--fg-3)' }}>
+            ● Edits write to the shared table — every catalog reflects them · ⌘Z to undo
+          </span>
+        )}
       </div>
     </div>
   );
