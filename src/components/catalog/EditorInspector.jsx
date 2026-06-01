@@ -658,12 +658,58 @@ function MultiBody({ count }) {
   );
 }
 
+// R3 — Quick-jump targets in the idle Inspector. Each entry maps an element
+// role to the documentStyles keys that drive its typography (with fallback
+// to body/head when the per-role key is null). Clicking the row selects the
+// first matching element on the canvas, so the Inspector adapts and the
+// "All …"-toggle becomes the catalog-wide edit path.
+const QUICK_JUMP_ROLES = [
+  { role: 'productName',  label: 'Product names',  fontKeys: ['nameFontFamily', 'headerFontFamily'], sizeKeys: ['nameFontSize', 'headerFontSize'] },
+  { role: 'productPrice', label: 'Prices',         fontKeys: ['priceFontFamily', 'fontFamily'],      sizeKeys: ['priceFontSize', 'fontSize'] },
+  { role: 'productDesc',  label: 'Descriptions',   fontKeys: ['descFontFamily', 'fontFamily'],       sizeKeys: ['descFontSize', 'fontSize'] },
+  { role: 'sectionTitle', label: 'Section titles', fontKeys: ['headerFontFamily'],                   sizeKeys: ['headerFontSize'] },
+];
+
+function pickFirst(s, keys) {
+  for (const k of keys) {
+    const v = s[k];
+    if (v !== null && v !== undefined && v !== '') return v;
+  }
+  return undefined;
+}
+
 function DocumentInspector({ overrides }) {
   const rows = useTableStore((s) => s.rows);
+  const documentStyles = useCatalogPageStore((s) => s.documentStyles);
+  const select = useCatalogSelectionStore((s) => s.select);
   const productCount = (rows || []).filter((r) => !r._groupHeader).length;
   const overrideCount = Object.values(overrides || {}).filter(
     (o) => o && o.overrides && Object.keys(o.overrides).length
   ).length;
+
+  const onJump = (role) => {
+    if (typeof document === 'undefined') return;
+    const el = document.querySelector(`.pl-design-canvas [data-role="${role}"]`);
+    if (!el) return;
+    const id = el.getAttribute('data-element-id');
+    if (id) {
+      select(id, role);
+      // Scroll element into view so the user sees what got picked.
+      el.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    }
+  };
+
+  const roleCounts = useMemo(() => {
+    if (typeof document === 'undefined') return {};
+    const out = {};
+    for (const r of QUICK_JUMP_ROLES) {
+      try {
+        out[r.role] = document.querySelectorAll(`.pl-design-canvas [data-role="${r.role}"]`).length;
+      } catch { out[r.role] = 0; }
+    }
+    return out;
+    // documentStyles/overrides change → DOM may have new elements; recompute.
+  }, [documentStyles, overrides, rows]);
 
   return (
     <div style={{ flex: 1, overflow: 'auto' }}>
@@ -672,7 +718,8 @@ function DocumentInspector({ overrides }) {
           <span className="pl-acid">↳ Tip:</span> Click any element on the page to inspect and edit it. Choose <strong>All …</strong> to change the global style, or <strong>Just this</strong> to override one element.
         </div>
       </div>
-      <div style={{ padding: 20 }}>
+
+      <div style={{ padding: 20, borderBottom: '1px solid var(--rule)' }}>
         <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--fg-3)', marginBottom: 8 }}>Document</div>
         <div className="pl-mono" style={{ display: 'grid', gridTemplateColumns: '1fr auto', rowGap: 6, fontSize: 11 }}>
           <span style={{ color: 'var(--fg-3)' }}>Products</span><span>{productCount}</span>
@@ -680,6 +727,42 @@ function DocumentInspector({ overrides }) {
           <span style={{ color: overrideCount ? 'var(--warn)' : 'var(--accent)' }}>
             {overrideCount} active
           </span>
+        </div>
+      </div>
+
+      <div style={{ padding: 20 }}>
+        <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--fg-3)', marginBottom: 10 }}>Typography · jump to edit</div>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+          {QUICK_JUMP_ROLES.map((r) => {
+            const font = pickFirst(documentStyles, r.fontKeys);
+            const size = pickFirst(documentStyles, r.sizeKeys);
+            const count = roleCounts[r.role] ?? 0;
+            const enabled = count > 0;
+            return (
+              <button
+                key={r.role}
+                onClick={() => enabled && onJump(r.role)}
+                disabled={!enabled}
+                className="pl-mono"
+                style={{
+                  display: 'grid', gridTemplateColumns: '1fr auto', alignItems: 'center', gap: 8,
+                  padding: '8px 10px', fontSize: 11, textAlign: 'left',
+                  background: 'var(--bg-3)', color: enabled ? 'var(--fg)' : 'var(--fg-4)',
+                  border: '1px solid var(--rule-2)', cursor: enabled ? 'pointer' : 'not-allowed',
+                  borderRadius: 0,
+                }}
+                title={enabled ? `Select first ${r.label.toLowerCase().slice(0, -1)} on this page` : 'None on this page'}
+              >
+                <span style={{ color: enabled ? 'var(--fg)' : 'var(--fg-4)' }}>{r.label}</span>
+                <span className="pl-mono" style={{ fontSize: 9, color: 'var(--fg-3)', whiteSpace: 'nowrap' }}>
+                  {font || '—'} · {size || '—'} · {count}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+        <div className="pl-mono" style={{ fontSize: 9, color: 'var(--fg-4)', marginTop: 10, lineHeight: 1.5 }}>
+          Or click any element on the canvas — Inspector adapts to what you clicked.
         </div>
       </div>
     </div>

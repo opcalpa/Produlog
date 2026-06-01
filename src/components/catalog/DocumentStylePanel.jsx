@@ -2,44 +2,18 @@ import { useState } from 'react';
 import FontPicker from './FontPicker';
 import { pickRenderer as pickRendererImported } from '../../lib/layoutNormalize';
 
+// R1 (left-panel cleanup): the "Per role · catalog-wide" block (Name / Price
+// / Description typography rows) lived here as a duplicate of the Inspector's
+// "All product names · N" path. Removed in favour of: click an element on
+// canvas → Inspector adapts → toggle "All …" to write catalog-wide. See
+// Design/2026/05/26/handoff/OPEN-DECISIONS.md B.1.
+//
+// What stays in the left panel: catalog-wide defaults that are NOT a per-
+// element style (Body/Head fallback fonts, image-layout defaults, photo
+// effects, page layout, table colours, category-header layout).
+
 function FontSelect({ value, onChange }) {
   return <FontPicker value={value} onChange={onChange} />;
-}
-
-const WEIGHT_OPTIONS = [
-  { value: '300', label: 'Light' },
-  { value: '400', label: 'Regular' },
-  { value: '500', label: 'Medium' },
-  { value: '600', label: 'Semibold' },
-  { value: '700', label: 'Bold' },
-];
-
-function TypoRow({ label, fontKey, sizeKey, weightKey, colorKey, s, set, fallbackFont, fallbackSize, fallbackColor, children }) {
-  return (
-    <div className="mb-2">
-      <div className="flex items-center gap-1.5 mb-1">
-        <span className="text-[10px] font-medium text-gray-500 w-10 shrink-0">{label}</span>
-        <div className="flex-1 min-w-0">
-          <FontSelect value={s[fontKey] || fallbackFont} onChange={(v) => set(fontKey, v)} />
-        </div>
-        <input type="number" min={8} max={48} value={s[sizeKey] ?? fallbackSize}
-          onChange={(e) => set(sizeKey, Number(e.target.value))}
-          className="border rounded px-1 py-0.5 text-xs w-11 shrink-0" />
-      </div>
-      <div className="flex items-center gap-1.5 pl-[46px]">
-        <select value={s[weightKey] ?? '400'} onChange={(e) => set(weightKey, e.target.value)}
-          className="text-[10px] border rounded px-1 py-0.5 w-[72px]">
-          {WEIGHT_OPTIONS.map((w) => (
-            <option key={w.value} value={w.value}>{w.label}</option>
-          ))}
-        </select>
-        <input type="color" value={s[colorKey] || fallbackColor}
-          onChange={(e) => set(colorKey, e.target.value)}
-          className="w-4 h-4 p-0 border rounded cursor-pointer" />
-        {children}
-      </div>
-    </div>
-  );
 }
 
 /** Compact collapsible group within the style panel */
@@ -81,8 +55,38 @@ export default function DocumentStylePanel({ documentStyles, onDocumentStyleChan
 
   return (
     <div className="flex flex-col">
-      {/* Images */}
-      <StyleGroup id="style-section-images" label="Image layout">
+      {/* Document defaults — body + head fallbacks. Per-role typography lives
+          in the Inspector ("All product names · N" / "Just this"). */}
+      <StyleGroup id="style-section-document-defaults" label="Document defaults" defaultOpen>
+        <p className="text-[9px] text-gray-400 mb-1.5 leading-tight">
+          Body / Head fonts apply to anything without a role-specific override. Click any text on the canvas to edit per-role style in the right Inspector.
+        </p>
+        <div className="flex items-center gap-2">
+          <span className="text-[10px] text-gray-400 w-8 shrink-0">Body</span>
+          <div className="flex-1 min-w-0">
+            <FontSelect value={s.fontFamily} onChange={(v) => set('fontFamily', v)} />
+          </div>
+          <input type="number" min={8} max={24} value={s.fontSize}
+            onChange={(e) => set('fontSize', Number(e.target.value))}
+            className="border rounded px-1 py-0.5 text-xs w-12 shrink-0" />
+        </div>
+        <div className="flex items-center gap-2">
+          <span className="text-[10px] text-gray-400 w-8 shrink-0">Head</span>
+          <div className="flex-1 min-w-0">
+            <FontSelect value={s.headerFontFamily} onChange={(v) => set('headerFontFamily', v)} />
+          </div>
+          <input type="number" min={8} max={24} value={s.headerFontSize}
+            onChange={(e) => set('headerFontSize', Number(e.target.value))}
+            className="border rounded px-1 py-0.5 text-xs w-12 shrink-0" />
+          <label className="text-xs text-gray-500 flex items-center gap-0.5">
+            <input type="checkbox" checked={s.headerBold} onChange={(e) => set('headerBold', e.target.checked)} className="rounded w-3.5 h-3.5" />
+            B
+          </label>
+        </div>
+      </StyleGroup>
+
+      {/* Images — layout sizing + treatment merged into a single group. */}
+      <StyleGroup id="style-section-images" label="Images">
         <label className="text-xs text-gray-600 flex items-center gap-2">
           {isCardLike ? 'Hero' : 'Product'}
           <input type="range" min={isCardLike ? 60 : 20} max={isCardLike ? 300 : 120}
@@ -188,146 +192,60 @@ export default function DocumentStylePanel({ documentStyles, onDocumentStyleChan
             onChange={(e) => set('sectionSpacing', Number(e.target.value))} className="flex-1 accent-indigo-500" />
           <span className="w-6 text-right text-[10px] text-gray-500">{s.sectionSpacing ?? 16}</span>
         </label>
-      </StyleGroup>
 
-      {/* Photos — image treatment (cutout, B&W, saturation). Works on any template. */}
-      <StyleGroup id="style-section-photos" label="Photo effects">
-        <div className="flex items-start gap-2">
-          <input
-            id="photos-autocutout"
-            type="checkbox"
-            checked={!!s.autoCutout}
-            onChange={(e) => set('autoCutout', e.target.checked)}
-            className="rounded w-3.5 h-3.5 mt-0.5"
-          />
-          <div className="flex-1 min-w-0">
-            <label htmlFor="photos-autocutout" className="text-xs text-gray-700 flex items-center gap-1.5 cursor-pointer">
-              Background remove
-              <span
-                className="pl-mono pl-caps"
-                style={{
-                  fontSize: 8, letterSpacing: 1, padding: '1px 5px',
-                  background: 'var(--accent, #c4814f)', color: 'var(--bg-1, #fff)',
-                  borderRadius: 3, fontWeight: 600,
-                }}
-              >
-                Premium
-              </span>
-            </label>
-            <p className="text-[10px] text-gray-400 mt-0.5 leading-tight">
-              Free preview: first 3 images. Upgrade for full catalog.
-            </p>
+        {/* Photo effects — formerly its own group. Catalog-wide image treatment. */}
+        <div className="mt-3 pt-3 border-t border-gray-100">
+          <div className="text-[10px] text-gray-400 uppercase tracking-wider mb-1.5">Effects</div>
+          <div className="flex items-start gap-2">
+            <input
+              id="photos-autocutout"
+              type="checkbox"
+              checked={!!s.autoCutout}
+              onChange={(e) => set('autoCutout', e.target.checked)}
+              className="rounded w-3.5 h-3.5 mt-0.5"
+            />
+            <div className="flex-1 min-w-0">
+              <label htmlFor="photos-autocutout" className="text-xs text-gray-700 flex items-center gap-1.5 cursor-pointer">
+                Background remove
+                <span
+                  className="pl-mono pl-caps"
+                  style={{
+                    fontSize: 8, letterSpacing: 1, padding: '1px 5px',
+                    background: 'var(--accent, #c4814f)', color: 'var(--bg-1, #fff)',
+                    borderRadius: 3, fontWeight: 600,
+                  }}
+                >
+                  Premium
+                </span>
+              </label>
+              <p className="text-[10px] text-gray-400 mt-0.5 leading-tight">
+                Free preview: first 3 images. Upgrade for full catalog.
+              </p>
+            </div>
           </div>
-        </div>
-        <label className="text-xs text-gray-600 flex items-center gap-2 mt-1">
-          <input
-            type="checkbox"
-            checked={!!s.photoBW}
-            onChange={(e) => set('photoBW', e.target.checked)}
-            className="rounded w-3.5 h-3.5"
-          />
-          Black &amp; white
-        </label>
-        <label className="text-xs text-gray-600 flex items-center gap-2">
-          Saturation
-          <input
-            type="range" min={0} max={150}
-            value={s.photoSaturation ?? 100}
-            onChange={(e) => set('photoSaturation', Number(e.target.value))}
-            className="flex-1 accent-indigo-500"
-          />
-          <span className="w-8 text-right text-[10px] text-gray-500">{s.photoSaturation ?? 100}%</span>
-        </label>
-      </StyleGroup>
-
-      {/* Typography */}
-      <StyleGroup id="style-section-typography" label="Typography · catalog defaults">
-        <p className="text-[9px] text-gray-400 mb-1.5 leading-tight">
-          These settings apply to the whole catalog. To override a single element, click it on the page and use the right Inspector.
-        </p>
-        {/* Global body */}
-        <div className="flex items-center gap-2">
-          <span className="text-[10px] text-gray-400 w-8 shrink-0">Body</span>
-          <div className="flex-1 min-w-0">
-            <FontSelect value={s.fontFamily} onChange={(v) => set('fontFamily', v)} />
-          </div>
-          <input type="number" min={8} max={24} value={s.fontSize}
-            onChange={(e) => set('fontSize', Number(e.target.value))}
-            className="border rounded px-1 py-0.5 text-xs w-12 shrink-0" />
-        </div>
-        {/* Global header */}
-        <div className="flex items-center gap-2">
-          <span className="text-[10px] text-gray-400 w-8 shrink-0">Head</span>
-          <div className="flex-1 min-w-0">
-            <FontSelect value={s.headerFontFamily} onChange={(v) => set('headerFontFamily', v)} />
-          </div>
-          <input type="number" min={8} max={24} value={s.headerFontSize}
-            onChange={(e) => set('headerFontSize', Number(e.target.value))}
-            className="border rounded px-1 py-0.5 text-xs w-12 shrink-0" />
-          <label className="text-xs text-gray-500 flex items-center gap-0.5">
-            <input type="checkbox" checked={s.headerBold} onChange={(e) => set('headerBold', e.target.checked)} className="rounded w-3.5 h-3.5" />
-            B
+          <label className="text-xs text-gray-600 flex items-center gap-2 mt-1">
+            <input
+              type="checkbox"
+              checked={!!s.photoBW}
+              onChange={(e) => set('photoBW', e.target.checked)}
+              className="rounded w-3.5 h-3.5"
+            />
+            Black &amp; white
+          </label>
+          <label className="text-xs text-gray-600 flex items-center gap-2">
+            Saturation
+            <input
+              type="range" min={0} max={150}
+              value={s.photoSaturation ?? 100}
+              onChange={(e) => set('photoSaturation', Number(e.target.value))}
+              className="flex-1 accent-indigo-500"
+            />
+            <span className="w-8 text-right text-[10px] text-gray-500">{s.photoSaturation ?? 100}%</span>
           </label>
         </div>
-
-        {/* Per-role typography — only show for card-like layouts where roles matter */}
-        {isCardLike && (
-          <>
-            <div className="border-t border-gray-100 my-2" />
-            <div className="text-[10px] text-gray-400 uppercase tracking-wider mb-0.5">Per role · catalog-wide</div>
-            <p className="text-[9px] text-gray-400 mb-1.5 leading-tight">Applies to every Name / Price / Description in the catalog.</p>
-
-            {/* Product Name */}
-            <TypoRow label="Name" fontKey="nameFontFamily" sizeKey="nameFontSize" weightKey="nameFontWeight"
-              colorKey="nameColor" s={s} set={set}
-              fallbackFont={s.headerFontFamily} fallbackSize={s.headerFontSize} fallbackColor={s.headerColor} >
-              <select value={s.productNameTransform ?? 'none'} onChange={(e) => set('productNameTransform', e.target.value)}
-                className="text-[10px] border rounded px-1 py-0.5 w-16">
-                <option value="none">Normal</option>
-                <option value="uppercase">UPPER</option>
-                <option value="capitalize">Capital</option>
-              </select>
-              <label className="text-[10px] text-gray-400 flex items-center gap-0.5" title="Letter spacing">
-                Sp
-                <input type="range" min={0} max={20} value={s.productNameSpacing ?? 0}
-                  onChange={(e) => set('productNameSpacing', Number(e.target.value))}
-                  className="w-10 accent-indigo-500" />
-              </label>
-            </TypoRow>
-
-            {/* Price */}
-            <TypoRow label="Price" fontKey="priceFontFamily" sizeKey="priceFontSize" weightKey="priceFontWeight"
-              colorKey="priceColor" s={s} set={set}
-              fallbackFont={s.fontFamily} fallbackSize={s.fontSize} fallbackColor={s.cellColor} >
-              <label className="text-[10px] text-gray-400 flex items-center gap-0.5" title="Letter spacing">
-                Sp
-                <input type="range" min={0} max={20} value={s.priceLetterSpacing ?? 0}
-                  onChange={(e) => set('priceLetterSpacing', Number(e.target.value))}
-                  className="w-10 accent-indigo-500" />
-              </label>
-            </TypoRow>
-
-            {/* Description */}
-            <TypoRow label="Desc" fontKey="descFontFamily" sizeKey="descFontSize" weightKey="descFontWeight"
-              colorKey="descColor" s={s} set={set}
-              fallbackFont={s.fontFamily} fallbackSize={Math.round(s.fontSize * 0.85)} fallbackColor={s.cellColor} >
-              <select value={s.descFontStyle ?? 'italic'} onChange={(e) => set('descFontStyle', e.target.value)}
-                className="text-[10px] border rounded px-1 py-0.5 w-14">
-                <option value="italic">Italic</option>
-                <option value="normal">Normal</option>
-              </select>
-              <label className="text-[10px] text-gray-400 flex items-center gap-0.5" title="Opacity">
-                Op
-                <input type="range" min={30} max={100} value={s.descOpacity ?? 80}
-                  onChange={(e) => set('descOpacity', Number(e.target.value))}
-                  className="w-10 accent-indigo-500" />
-              </label>
-            </TypoRow>
-          </>
-        )}
       </StyleGroup>
 
-      {/* Colors */}
+      {/* Table colors — only relevant in table-layout mode */}
       <StyleGroup id="style-section-colors" label="Table colors">
         <div className="grid grid-cols-2 gap-x-4 gap-y-1.5">
           <label className="text-xs text-gray-600 flex items-center gap-1.5">
@@ -401,7 +319,8 @@ export default function DocumentStylePanel({ documentStyles, onDocumentStyleChan
         <p className="text-[9px] text-gray-400 mt-0.5 ml-7">Template pages with their own background override this.</p>
       </StyleGroup>
 
-      {/* Category Header */}
+      {/* Category Header — layout style only. Title / description / image
+          are edited via the bottom DataDrawer (category mode) per P1d.2. */}
       <StyleGroup id="style-section-group" label="Category Header">
         {(isCardLike || isEditorial) && (
           <label className="text-xs text-gray-600 flex items-center gap-2">
