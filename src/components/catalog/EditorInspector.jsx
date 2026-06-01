@@ -14,6 +14,7 @@ import { useState, useEffect, useMemo } from 'react';
 import useCatalogSelectionStore from '../../hooks/useCatalogSelection';
 import useCatalogPageStore from '../../store/useCatalogPageStore';
 import useTableStore from '../../store/useTableStore';
+import useProfileStore from '../../store/useProfileStore';
 import { FONT_LIST, FONT_WEIGHTS, preloadAllFonts } from '../../hooks/useGoogleFonts';
 import {
   TEXT_INSPECTOR_ROLES,
@@ -32,7 +33,12 @@ const ROLE_LABEL = {
   sectionTitle: 'Section title',
   productImage: 'Product image',
   productCard: 'Product card',
+  seasonTitle: 'Collection title',
+  seasonSubtitle: 'Collection subtitle',
+  seasonDescription: 'Collection description',
 };
+
+const SEASON_ROLES = ['seasonTitle', 'seasonSubtitle', 'seasonDescription'];
 
 function roleLabel(role) {
   return ROLE_LABEL[role] || role || 'Element';
@@ -208,7 +214,47 @@ function SelectedBody({ single, extraIds = [], scope, hasOverride, onSnapshot, o
     return <CardBody single={single} extraIds={extraIds} hasOverride={hasOverride} onSnapshot={onSnapshot} />;
   }
   if (role === 'sectionTitle') return <SectionBody single={single} />;
+  if (SEASON_ROLES.includes(role)) return <SeasonBody single={single} />;
   return <BodyPlaceholder kind="Element" phase="4.8" />;
+}
+
+function SeasonBody({ single }) {
+  // Collection-page text fields are single-instance per Collection page.
+  // Edit happens inline on the canvas (click → input swap). Inspector is
+  // just a status surface that confirms what's selected + hints where the
+  // styling comes from. Per-element style overrides not exposed in MVP —
+  // template change is the canonical way to restyle these.
+  const role = single.role;
+  const profile = useProfileStore((s) => ({
+    seasonTitle: s.seasonTitle,
+    seasonSubtitle: s.seasonSubtitle,
+    seasonDescription: s.seasonDescription,
+  }));
+  const value = profile[role] || '';
+  const label = roleLabel(role);
+
+  return (
+    <div style={{ flex: 1, overflow: 'auto', padding: 20 }}>
+      <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--fg-3)', marginBottom: 6 }}>{label}</div>
+      <div style={{ padding: '8px 10px', background: 'var(--bg-3)', border: '1px solid var(--rule-2)', fontSize: 12, color: 'var(--fg)', marginBottom: 16, wordBreak: 'break-word', lineHeight: 1.5 }}>
+        {value || <span style={{ color: 'var(--fg-4)' }}>(empty)</span>}
+      </div>
+
+      <div style={{ padding: 14, background: 'var(--bg-3)', border: '1px solid var(--rule)', borderLeft: '2px solid var(--accent)', marginBottom: 12 }}>
+        <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--accent)', marginBottom: 6 }}>↳ Edit on canvas</div>
+        <div style={{ fontSize: 12, lineHeight: 1.55, color: 'var(--fg-2)' }}>
+          Click the {label.toLowerCase()} directly on the canvas — it swaps to an editable input. Press Enter to save{role === 'seasonDescription' ? ' (⌘+Enter for multi-line)' : ''}, Escape to cancel.
+        </div>
+      </div>
+
+      <div style={{ padding: 14, background: 'var(--bg-3)', border: '1px solid var(--rule)', borderLeft: '2px solid var(--accent)' }}>
+        <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--accent)', marginBottom: 6 }}>↳ Styling</div>
+        <div style={{ fontSize: 12, lineHeight: 1.55, color: 'var(--fg-2)' }}>
+          Collection-page layout &amp; typography come from the current <strong>template</strong>. To restyle the cover, switch templates in the left Design panel.
+        </div>
+      </div>
+    </div>
+  );
 }
 
 function SectionBody({ single }) {

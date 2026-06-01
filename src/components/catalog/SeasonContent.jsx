@@ -1,8 +1,20 @@
+import { useEffect, useState } from 'react';
 import useProfileStore from '../../store/useProfileStore';
+import useCatalogSelectionStore from '../../hooks/useCatalogSelection';
+
+// Stable element-ids for the three season text fields. One per field, since
+// there's only ever a single instance of each on the Collection page.
+const SEASON_EID = {
+  seasonTitle: 'season-title',
+  seasonSubtitle: 'season-subtitle',
+  seasonDescription: 'season-description',
+};
 
 /**
  * Auto-rendered Season/Collection page content.
  * Full-page hero with text overlay, styled from documentStyles.
+ * P1d-followup: title / subtitle / description are click-to-edit on
+ * the design canvas (single instance per field, so no "All …" toggle).
  */
 export default function SeasonContent({ documentStyles, pageColors = {} }) {
   const ds = documentStyles || {};
@@ -11,6 +23,18 @@ export default function SeasonContent({ documentStyles, pageColors = {} }) {
   const seasonImage = useProfileStore((s) => s.seasonImage);
   const seasonDescription = useProfileStore((s) => s.seasonDescription);
   const seasonBgColor = useProfileStore((s) => s.seasonBgColor);
+  const setField = useProfileStore((s) => s.setField);
+  const select = useCatalogSelectionStore((s) => s.select);
+
+  // editingField: 'seasonTitle' | 'seasonSubtitle' | 'seasonDescription' | null
+  const [editingField, setEditingField] = useState(null);
+
+  const startEdit = (field) => {
+    setEditingField(field);
+    select(SEASON_EID[field], field);
+  };
+  const stopEdit = () => setEditingField(null);
+  const commit = (field, value) => setField(field, value);
 
   const headerFont = ds.headerFontFamily || ds.fontFamily || 'Georgia, serif';
   const bodyFont = ds.fontFamily || 'Arial, sans-serif';
@@ -101,9 +125,15 @@ export default function SeasonContent({ documentStyles, pageColors = {} }) {
         }}
       >
         {/* Subtitle (e.g. "New Collection") */}
-        {seasonSubtitle && (
-          <div
-            data-style-target="body" data-style-label="Collection subtitle"
+        {(seasonSubtitle || editingField === 'seasonSubtitle') && (
+          <EditableSeasonText
+            value={seasonSubtitle}
+            field="seasonSubtitle"
+            editing={editingField === 'seasonSubtitle'}
+            onStartEdit={() => startEdit('seasonSubtitle')}
+            onCommit={(v) => commit('seasonSubtitle', v)}
+            onStopEdit={stopEdit}
+            placeholder="Collection subtitle"
             style={{
               fontFamily: bodyFont,
               fontSize: 12,
@@ -113,16 +143,22 @@ export default function SeasonContent({ documentStyles, pageColors = {} }) {
               textTransform: 'uppercase',
               marginBottom: 12,
               textShadow: (hasImage || isDarkBg) ? '0 1px 4px rgba(0,0,0,0.3)' : undefined,
+              textAlign: 'center',
             }}
-          >
-            {seasonSubtitle}
-          </div>
+            dataStyleTarget="body" dataStyleLabel="Collection subtitle"
+          />
         )}
 
         {/* Main title (e.g. "Spring / Summer 2026") */}
-        {seasonTitle && (
-          <div
-            data-style-target="header" data-style-label="Collection title"
+        {(seasonTitle || editingField === 'seasonTitle') && (
+          <EditableSeasonText
+            value={seasonTitle}
+            field="seasonTitle"
+            editing={editingField === 'seasonTitle'}
+            onStartEdit={() => startEdit('seasonTitle')}
+            onCommit={(v) => commit('seasonTitle', v)}
+            onStopEdit={stopEdit}
+            placeholder="Collection title"
             style={{
               fontFamily: headerFont,
               fontSize: 36,
@@ -132,10 +168,10 @@ export default function SeasonContent({ documentStyles, pageColors = {} }) {
               textTransform: 'uppercase',
               lineHeight: 1.15,
               textShadow: (hasImage || isDarkBg) ? '0 2px 8px rgba(0,0,0,0.3)' : undefined,
+              textAlign: 'center',
             }}
-          >
-            {seasonTitle}
-          </div>
+            dataStyleTarget="header" dataStyleLabel="Collection title"
+          />
         )}
 
         {/* Decorative line */}
@@ -149,9 +185,16 @@ export default function SeasonContent({ documentStyles, pageColors = {} }) {
         />
 
         {/* Description */}
-        {seasonDescription && (
-          <div
-            data-style-target="body" data-style-label="Collection description"
+        {(seasonDescription || editingField === 'seasonDescription') && (
+          <EditableSeasonText
+            value={seasonDescription}
+            field="seasonDescription"
+            editing={editingField === 'seasonDescription'}
+            onStartEdit={() => startEdit('seasonDescription')}
+            onCommit={(v) => commit('seasonDescription', v)}
+            onStopEdit={stopEdit}
+            placeholder="Collection description"
+            multiline
             style={{
               fontFamily: bodyFont,
               fontSize: ds.fontSize ? ds.fontSize + 1 : 12,
@@ -160,12 +203,96 @@ export default function SeasonContent({ documentStyles, pageColors = {} }) {
               maxWidth: 400,
               margin: '0 auto',
               textShadow: (hasImage || isDarkBg) ? '0 1px 3px rgba(0,0,0,0.3)' : undefined,
+              textAlign: 'center',
             }}
-          >
-            {seasonDescription}
-          </div>
+            dataStyleTarget="body" dataStyleLabel="Collection description"
+          />
         )}
       </div>
+    </div>
+  );
+}
+
+// Click-to-edit wrapper for Collection-page text fields. Single instance per
+// field (only one Title / Subtitle / Description per Collection page) so
+// there's no need for an "All …" toggle — direct inline edit with Enter to
+// commit, Escape to revert.
+function EditableSeasonText({
+  value, field, editing,
+  onStartEdit, onCommit, onStopEdit,
+  placeholder, multiline = false,
+  style, dataStyleTarget, dataStyleLabel,
+}) {
+  const [draft, setDraft] = useState(value || '');
+  useEffect(() => {
+    if (!editing) setDraft(value || '');
+  }, [value, editing]);
+
+  const commit = () => {
+    const v = draft;
+    if (v !== value) onCommit(v);
+    onStopEdit();
+  };
+  const cancel = () => { setDraft(value || ''); onStopEdit(); };
+
+  if (editing) {
+    const inputStyle = {
+      ...style,
+      width: '100%',
+      maxWidth: style?.maxWidth || '100%',
+      background: 'rgba(255,255,255,0.10)',
+      border: '1px dashed rgba(255,255,255,0.55)',
+      outline: 'none',
+      padding: 6,
+      borderRadius: 2,
+      resize: multiline ? 'vertical' : 'none',
+      fontFamily: style?.fontFamily,
+    };
+    if (multiline) {
+      return (
+        <textarea
+          autoFocus
+          value={draft}
+          onChange={(e) => setDraft(e.target.value)}
+          onBlur={commit}
+          onKeyDown={(e) => {
+            if (e.key === 'Escape') { e.preventDefault(); cancel(); }
+            else if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); commit(); }
+          }}
+          placeholder={placeholder}
+          rows={3}
+          style={inputStyle}
+        />
+      );
+    }
+    return (
+      <input
+        autoFocus
+        type="text"
+        value={draft}
+        onChange={(e) => setDraft(e.target.value)}
+        onBlur={commit}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter') { e.preventDefault(); commit(); }
+          else if (e.key === 'Escape') { e.preventDefault(); cancel(); }
+        }}
+        placeholder={placeholder}
+        style={inputStyle}
+      />
+    );
+  }
+
+  return (
+    <div
+      onClick={onStartEdit}
+      data-element-id={SEASON_EID[field]}
+      data-role={field}
+      data-style-target={dataStyleTarget}
+      data-style-label={dataStyleLabel}
+      style={{ ...style, cursor: 'text' }}
+      title="Click to edit"
+    >
+      {value || <span style={{ opacity: 0.5 }}>{placeholder}</span>}
     </div>
   );
 }
