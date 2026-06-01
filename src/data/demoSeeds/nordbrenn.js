@@ -11,6 +11,37 @@ const headers = [
   { id: 'h4', name: 'Material', type: 'text' },
   { id: 'h5', name: 'Light source', type: 'text' },
   { id: 'h6', name: 'Price', type: 'text' },
+  { id: 'h7', name: 'Category', type: 'text', role: 'category-1' },
+];
+
+const r = (cells) => ({ id: `nb-${cells[1]}`, cells });
+
+const img = (n, name, sku, category) => ({
+  id: `nb-img-${n}`,
+  name,
+  src: `/demo-assets/nordbrenn/nb-${n}.jpg`,
+  createdAt: 1747300000000,
+  tags: { roles: ['main'], skus: [sku], categories: [category], tags: [], autoTagged: false },
+});
+
+const lifeImg = (file, name) => ({
+  id: `nb-life-${file}`,
+  name,
+  src: `/demo-assets/nordbrenn/${file}.jpg`,
+  createdAt: 1747300000000,
+  tags: { roles: [], skus: [], categories: [], tags: ['lifestyle'], autoTagged: false },
+});
+
+const PX = (id) => `https://images.pexels.com/photos/${id}/pexels-photo-${id}.jpeg?auto=compress&cs=tinysrgb&w=900`;
+const roleImg = (key, name, sku, category, role, pexelsId, extraTags = []) => ({
+  id: `nb-${role}-${key}`,
+  name,
+  src: PX(pexelsId),
+  createdAt: 1747300000000,
+  tags: { roles: [role], skus: [sku], categories: [category], tags: extraTags, autoTagged: false },
+});
+
+const rows = [
   r(['Brenn Pendant 40', 'NB-201', 'Pendants', 'Brushed brass', 'E27 LED', '2490', 'Indoor']),
   r(['Fjord Floor Lamp', 'NB-202', 'Floor', 'Powder-coated steel', 'Integrated LED', '3290', 'Indoor']),
   r(['Glöd Table Lamp', 'NB-203', 'Table', 'Opal glass', 'E14', '1490', 'Indoor']),
