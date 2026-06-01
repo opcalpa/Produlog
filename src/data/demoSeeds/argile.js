@@ -10,6 +10,37 @@ const headers = [
   { id: 'h4', name: 'Material', type: 'text' },
   { id: 'h5', name: 'Dimensions', type: 'text' },
   { id: 'h6', name: 'Price', type: 'text' },
+  { id: 'h7', name: 'Category', type: 'text', role: 'category-1' },
+];
+
+const r = (cells) => ({ id: `ar-${cells[1]}`, cells });
+
+const img = (n, name, sku, category) => ({
+  id: `ar-img-${n}`,
+  name,
+  src: `/demo-assets/argile/ar-${n}.jpg`,
+  createdAt: 1747300000000,
+  tags: { roles: ['main'], skus: [sku], categories: [category], tags: [], autoTagged: false },
+});
+
+const lifeImg = (file, name) => ({
+  id: `ar-life-${file}`,
+  name,
+  src: `/demo-assets/argile/${file}.jpg`,
+  createdAt: 1747300000000,
+  tags: { roles: [], skus: [], categories: [], tags: ['lifestyle'], autoTagged: false },
+});
+
+const PX = (id) => `https://images.pexels.com/photos/${id}/pexels-photo-${id}.jpeg?auto=compress&cs=tinysrgb&w=900`;
+const roleImg = (key, name, sku, category, role, pexelsId, extraTags = []) => ({
+  id: `ar-${role}-${key}`,
+  name,
+  src: PX(pexelsId),
+  createdAt: 1747300000000,
+  tags: { roles: [role], skus: [sku], categories: [category], tags: extraTags, autoTagged: false },
+});
+
+const rows = [
   r(['Galet Vase', 'AR-301', 'Vases', 'Stoneware', 'H 24cm', '89', 'Decor']),
   r(['Sable Serving Bowl', 'AR-302', 'Bowls', 'Glazed stoneware', 'Ø 28cm', '69', 'Tableware']),
   r(['Lune Dinner Plate', 'AR-303', 'Plates', 'Porcelain', 'Ø 27cm', '32', 'Tableware']),

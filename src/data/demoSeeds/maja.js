@@ -14,6 +14,37 @@ const headers = [
   { id: 'h4', name: 'Fabric', type: 'text' },
   { id: 'h5', name: 'Color', type: 'text' },
   { id: 'h6', name: 'Price', type: 'text' },
+  { id: 'h7', name: 'Subcategory', type: 'text', role: 'category-2' },
+];
+
+const r = (cells) => ({ id: `maja-${cells[1]}`, cells });
+
+const img = (n, name, sku, category) => ({
+  id: `maja-img-${n}`,
+  name,
+  src: `/demo-assets/maja/ml-${n}.jpg`,
+  createdAt: 1747300000000,
+  tags: { roles: ['main'], skus: [sku], categories: [category], tags: [], autoTagged: false },
+});
+
+const lifeImg = (file, name) => ({
+  id: `maja-life-${file}`,
+  name,
+  src: `/demo-assets/maja/${file}.jpg`,
+  createdAt: 1747300000000,
+  tags: { roles: [], skus: [], categories: [], tags: ['lifestyle'], autoTagged: false },
+});
+
+const PX = (id) => `https://images.pexels.com/photos/${id}/pexels-photo-${id}.jpeg?auto=compress&cs=tinysrgb&w=900`;
+const roleImg = (key, name, sku, category, role, pexelsId, extraTags = []) => ({
+  id: `maja-${role}-${key}`,
+  name,
+  src: PX(pexelsId),
+  createdAt: 1747300000000,
+  tags: { roles: [role], skus: [sku], categories: [category], tags: extraTags, autoTagged: false },
+});
+
+const rows = [
   r(['Lina Bedlinen Set', 'ML-101', 'Bedroom', 'Stonewashed linen 165g', 'Sand', '189', 'Bedlinen']),
   r(['Astrid Tablecloth', 'ML-102', 'Dining', 'Heavy linen 245g', 'Oat', '129', 'Tablecloths']),
   r(['Hanna Apron', 'ML-103', 'Kitchen', 'Linen blend 210g', 'Clay', '59', 'Aprons']),
