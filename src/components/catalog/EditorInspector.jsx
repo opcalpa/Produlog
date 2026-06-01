@@ -225,12 +225,9 @@ function SeasonBody({ single }) {
   // styling comes from. Per-element style overrides not exposed in MVP —
   // template change is the canonical way to restyle these.
   const role = single.role;
-  const profile = useProfileStore((s) => ({
-    seasonTitle: s.seasonTitle,
-    seasonSubtitle: s.seasonSubtitle,
-    seasonDescription: s.seasonDescription,
-  }));
-  const value = profile[role] || '';
+  // Primitive selector keyed on role — zustand caches by reference, so an
+  // object-literal selector ({title, subtitle, ...}) re-renders forever.
+  const value = useProfileStore((s) => s[role] || '');
   const label = roleLabel(role);
 
   return (
