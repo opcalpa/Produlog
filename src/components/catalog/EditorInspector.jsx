@@ -212,54 +212,16 @@ function SelectedBody({ single, extraIds = [], scope, hasOverride, onSnapshot, o
 }
 
 function SectionBody({ single, onSnapshot }) {
-  // categoryElementId → `cat-<type>::<value>`. Type is 'cat' (category-1) or
-  // 'sub' (category-2); map back to the matching role-tagged header to build
-  // the same catKey format that CatalogPage uses (`${header.name}::${value}`).
+  // P1d.2 — Inspector is the scope-control + override status surface.
+  // Data editing (description) happens in the DataDrawer below; selection
+  // auto-switches the drawer to category-mode.
   const m = /^cat-(cat|sub)::(.*)$/.exec(single.id);
-  const idType = m ? m[1] : null;
   const value = m ? m[2] : single.id;
 
-  const headers = useTableStore((s) => s.headers);
-  const categoryDescriptions = useTableStore((s) => s.categoryDescriptions);
-  const updateCategoryDescription = useTableStore((s) => s.updateCategoryDescription);
   const overrides = useCatalogPageStore((s) => s.overrides);
   const setTextOverride = useCatalogPageStore((s) => s.setTextOverride);
-
-  const targetRole = idType === 'cat' ? 'category-1' : 'category-2';
-  const header = (headers || []).find((h) => h.role === targetRole);
-  const catKey = header ? `${header.name}::${value}` : null;
-
-  const tableValue = catKey ? (categoryDescriptions[catKey] || '') : '';
   const catalogOverride = overrideText(overrides, single.id);
-  const effective = catalogOverride ?? tableValue;
   const hasOverride = catalogOverride !== undefined && catalogOverride !== '';
-
-  // Local draft + scope. Reset when selection changes.
-  const [draft, setDraft] = useState(effective);
-  const [scope, setScope] = useState(hasOverride ? 'catalog' : 'table');
-  useEffect(() => {
-    setDraft(effective);
-    setScope(hasOverride ? 'catalog' : 'table');
-    // intentionally depend on selection id + effective base value
-  }, [single.id, effective, hasOverride]);
-
-  const dirty = draft !== effective;
-
-  const onSave = () => {
-    onSnapshot?.();
-    if (scope === 'catalog') {
-      // Only this catalog — write to useCatalogPageStore.overrides[id].text.
-      // Falsy text → clears the override (revert to table value).
-      setTextOverride(single.id, 'sectionTitle', draft || null);
-    } else {
-      // table — write to useTableStore (affects every catalog that reads it).
-      // Also clear any catalog override so table value shines through.
-      if (catKey) updateCategoryDescription(catKey, draft);
-      if (catalogOverride) setTextOverride(single.id, 'sectionTitle', null);
-    }
-  };
-
-  const onCancel = () => setDraft(effective);
 
   const onResetOverride = () => {
     onSnapshot?.();
@@ -272,67 +234,32 @@ function SectionBody({ single, onSnapshot }) {
       <div style={{ padding: '8px 10px', background: 'var(--bg-3)', border: '1px solid var(--rule-2)', fontSize: 13, color: 'var(--fg)', marginBottom: 16, wordBreak: 'break-word' }}>
         {value}
         <div className="pl-mono" style={{ fontSize: 9, color: 'var(--fg-4)', marginTop: 4 }}>
-          Rename in Data tab — affects grouping & sub-grouping.
+          Rename in Data tab — affects grouping &amp; sub-grouping.
         </div>
       </div>
 
-      <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--fg-3)', marginBottom: 6 }}>Description</div>
-      <textarea
-        value={draft}
-        onChange={(e) => setDraft(e.target.value)}
-        rows={4}
-        placeholder="Add a description for this category…"
-        className="pl-mono"
-        style={{
-          width: '100%', padding: '8px 10px', fontSize: 12, lineHeight: 1.55,
-          background: 'var(--bg-3)', color: 'var(--fg)', border: '1px solid var(--rule-2)',
-          borderRadius: 0, resize: 'vertical', fontFamily: 'inherit', marginBottom: 12,
-        }}
-      />
+      <div style={{ padding: 14, background: 'var(--bg-3)', border: '1px solid var(--rule)', borderLeft: '2px solid var(--accent)', marginBottom: 12 }}>
+        <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--accent)', marginBottom: 6 }}>↳ Edit description in table below</div>
+        <div style={{ fontSize: 12, lineHeight: 1.55, color: 'var(--fg-2)' }}>
+          Open the drawer at the bottom — it auto-switches to the category table when you select a section header. Description edits there write to the shared table.
+        </div>
+      </div>
 
       {hasOverride && (
-        <div style={{ padding: '8px 10px', background: 'rgba(255,138,92,0.08)', border: '1px solid var(--warn)', marginBottom: 12 }}>
-          <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--warn)', marginBottom: 4 }}>● Override active in this catalog</div>
+        <div style={{ padding: '10px 12px', background: 'rgba(255,138,92,0.08)', border: '1px solid var(--warn)', marginBottom: 12 }}>
+          <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--warn)', marginBottom: 6 }}>● Catalog override active</div>
+          <div style={{ fontSize: 11, color: 'var(--fg-2)', lineHeight: 1.5, marginBottom: 8 }}>
+            This catalog shows its own description for &ldquo;{value}&rdquo;. Other catalogs reading the same table use the table value.
+          </div>
           <button onClick={onResetOverride} className="pl-mono pl-caps"
-            style={{ fontSize: 9, padding: '4px 8px', cursor: 'pointer', background: 'transparent', color: 'var(--warn)', border: '1px solid var(--warn)' }}>
+            style={{ fontSize: 9, padding: '5px 10px', cursor: 'pointer', background: 'transparent', color: 'var(--warn)', border: '1px solid var(--warn)' }}>
             Reset to table value
           </button>
         </div>
       )}
 
-      <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--fg-3)', marginBottom: 6 }}>Save changes to</div>
-      <div style={{ marginBottom: 12 }}>
-        {[
-          { value: 'catalog', label: 'This catalog only', sub: 'Other catalogs reading this table stay as they are.' },
-          { value: 'table',   label: 'All catalogs (write to table)', sub: 'Updates the shared table — every catalog gets the new text.' },
-        ].map((opt) => (
-          <label key={opt.value} className="pl-mono"
-            style={{ display: 'flex', alignItems: 'flex-start', gap: 8, padding: '8px 10px', cursor: 'pointer', background: scope === opt.value ? 'var(--bg-3)' : 'transparent', border: '1px solid ' + (scope === opt.value ? 'var(--accent)' : 'var(--rule-2)'), marginBottom: 4 }}>
-            <input type="radio" name="p1d-section-scope" value={opt.value}
-              checked={scope === opt.value}
-              onChange={() => setScope(opt.value)}
-              style={{ marginTop: 2, accentColor: 'var(--accent)' }} />
-            <span>
-              <span style={{ fontSize: 11, color: 'var(--fg)' }}>{opt.label}</span>
-              <div style={{ fontSize: 9, color: 'var(--fg-4)', marginTop: 2 }}>{opt.sub}</div>
-            </span>
-          </label>
-        ))}
-      </div>
-
-      <div style={{ display: 'flex', gap: 6, marginBottom: 20 }}>
-        <button onClick={onCancel} disabled={!dirty} className="pl-mono pl-caps"
-          style={{ flex: 1, padding: '8px 10px', fontSize: 10, cursor: dirty ? 'pointer' : 'not-allowed', background: 'transparent', color: 'var(--fg-3)', border: '1px solid var(--rule-2)', opacity: dirty ? 1 : 0.4 }}>
-          Cancel
-        </button>
-        <button onClick={onSave} disabled={!dirty} className="pl-mono pl-caps"
-          style={{ flex: 1, padding: '8px 10px', fontSize: 10, cursor: dirty ? 'pointer' : 'not-allowed', background: dirty ? 'var(--accent)' : 'transparent', color: dirty ? 'var(--bg)' : 'var(--fg-4)', border: '1px solid ' + (dirty ? 'var(--accent)' : 'var(--rule-2)'), fontWeight: 600 }}>
-          Save
-        </button>
-      </div>
-
       <div style={{ padding: 14, background: 'var(--bg-3)', border: '1px solid var(--rule)', borderLeft: '2px solid var(--accent)' }}>
-        <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--accent)', marginBottom: 6 }}>↳ Section title</div>
+        <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--accent)', marginBottom: 6 }}>↳ Layout &amp; typography</div>
         <div style={{ fontSize: 12, lineHeight: 1.55, color: 'var(--fg-2)' }}>
           Category-header layout &amp; typography are document-wide — set them in the <strong>Design</strong> tab.
         </div>

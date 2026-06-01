@@ -1,5 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import useTableStore from '../../store/useTableStore';
+import useCatalogSelectionStore from '../../hooks/useCatalogSelection';
+import useCatalogPageStore from '../../store/useCatalogPageStore';
+import { categoryElementId } from '../../lib/catalogOverrides';
 
 // Variant C — in-editor Data drawer (target: surfaces/data-drawer-variant-c.html).
 // Slide-up panel showing the catalog's FOCUSED column set (only the columns the
@@ -7,8 +10,12 @@ import useTableStore from '../../store/useTableStore';
 // live (both read the same useTableStore). The standalone /tables route stays
 // the home for heavy data work — reached via "Open in Tables ↗".
 //
-// Polish (this pass): bidirectional row<->card highlight via shared activeRowId,
-// and page-scoping (This page / All) computed from the rendered [data-page] DOM.
+// P1d.2 — context-aware mode: when the catalog selection is a category header
+// (role=sectionTitle), the drawer swaps its content to a flat category list
+// (Level / Name / Description / Image / Count). Inline Description-edit writes
+// to useTableStore.updateCategoryDescription (table scope — every catalog that
+// reads this table gets the update). Catalog-only overrides created via
+// Inspector are shown read-only with an override badge.
 
 const IMAGE_TYPES = new Set(['image', 'image-library']);
 
@@ -19,8 +26,18 @@ export default function DataDrawer({
   const headers = useTableStore((s) => s.headers);
   const rows = useTableStore((s) => s.rows);
   const updateCell = useTableStore((s) => s.updateCell);
-  const [editing, setEditing] = useState(null); // { rowId, colIndex }
+  const categoryDescriptions = useTableStore((s) => s.categoryDescriptions);
+  const categoryImages = useTableStore((s) => s.categoryImages);
+  const updateCategoryDescription = useTableStore((s) => s.updateCategoryDescription);
+  const overrides = useCatalogPageStore((s) => s.overrides);
+  const selected = useCatalogSelectionStore((s) => s.selected);
+  const [editing, setEditing] = useState(null); // { rowId, colIndex } OR { catKey } in category mode
   const [scope, setScope] = useState('all'); // 'all' | 'page'
+
+  // P1d.2 — mode switches with selection. A sectionTitle click flips the
+  // drawer to category-mode; clicking anything else (or background) reverts.
+  const isCategoryMode = selected[0]?.role === 'sectionTitle';
+  const activeCatId = isCategoryMode ? selected[0].id : null;
 
   const cols = (selectedColumns && selectedColumns.length ? selectedColumns : headers.map((_, i) => i))
     .filter((i) => i < headers.length);
@@ -46,6 +63,42 @@ export default function DataDrawer({
   );
   const list = scope === 'page' && onPageIds ? onPageRows : rows;
 
+  // P1d.2 — flat category list across both levels (category-1 + category-2).
+  // Each row: { level, name, catKey, eid, description, hasOverride, image, count }.
+  // Empty in product mode; recomputed only when relevant slices change.
+  const categoryRows = useMemo(() => {
+    if (!isCategoryMode) return [];
+    const out = [];
+    for (const roleTag of ['category-1', 'category-2']) {
+      const colIdx = (headers || []).findIndex((h) => h.role === roleTag);
+      if (colIdx < 0) continue;
+      const header = headers[colIdx];
+      const level = roleTag === 'category-1' ? 'Category' : 'Subcategory';
+      const idType = roleTag === 'category-1' ? 'cat' : 'sub';
+      const counts = {};
+      const seen = [];
+      for (const row of rows || []) {
+        if (row._groupHeader) continue;
+        const v = (row.cells[colIdx] ?? '').toString().trim();
+        if (!v) continue;
+        if (counts[v] === undefined) seen.push(v);
+        counts[v] = (counts[v] || 0) + 1;
+      }
+      for (const value of seen) {
+        const catKey = `${header.name}::${value}`;
+        const eid = categoryElementId(idType, value);
+        out.push({
+          level, name: value, catKey, eid,
+          description: categoryDescriptions[catKey] || '',
+          hasOverride: !!overrides[eid]?.text,
+          image: categoryImages[catKey] || '',
+          count: counts[value] || 0,
+        });
+      }
+    }
+    return out;
+  }, [isCategoryMode, headers, rows, categoryDescriptions, categoryImages, overrides]);
+
   const h = drawer === 'full' ? '64vh' : '38vh';
   const gridTemplateColumns = `48px ${cols.map(() => 'minmax(90px, 1fr)').join(' ')}`;
 
@@ -69,19 +122,27 @@ export default function DataDrawer({
           title="Toggle Peek / Full"
           style={{ width: 36, height: 4, background: 'var(--rule-3)', borderRadius: 2, cursor: 'ns-resize', flexShrink: 0, border: 0, padding: 0 }}
         />
-        <span className="pl-mono pl-caps pl-acid" style={{ fontSize: 10 }}>● Catalog data</span>
+        <span className="pl-mono pl-caps pl-acid" style={{ fontSize: 10 }}>
+          ● {isCategoryMode ? 'Categories' : 'Catalog data'}
+        </span>
 
-        {/* scope: focused (this page) vs all */}
-        <div className="pl-segmented" style={{ marginLeft: 2 }}>
-          <button onClick={() => setScope('page')} className={scope === 'page' ? 'active' : ''}>
-            This page · {onPageIds ? onPageRows.length : 0}
-          </button>
-          <button onClick={() => setScope('all')} className={scope === 'all' ? 'active' : ''}>
-            All {rows.length}
-          </button>
-        </div>
+        {/* scope: focused (this page) vs all — product mode only */}
+        {!isCategoryMode && (
+          <div className="pl-segmented" style={{ marginLeft: 2 }}>
+            <button onClick={() => setScope('page')} className={scope === 'page' ? 'active' : ''}>
+              This page · {onPageIds ? onPageRows.length : 0}
+            </button>
+            <button onClick={() => setScope('all')} className={scope === 'all' ? 'active' : ''}>
+              All {rows.length}
+            </button>
+          </div>
+        )}
 
-        <span className="pl-mono" style={{ fontSize: 10, color: 'var(--fg-3)' }}>· {cols.length} columns · click a cell to edit</span>
+        <span className="pl-mono" style={{ fontSize: 10, color: 'var(--fg-3)' }}>
+          {isCategoryMode
+            ? `· ${categoryRows.length} categories · click a description to edit`
+            : `· ${cols.length} columns · click a cell to edit`}
+        </span>
         <span style={{ flex: 1 }} />
         <button
           onClick={onOpenTables}
@@ -99,7 +160,23 @@ export default function DataDrawer({
 
       {/* focused grid */}
       <div style={{ flex: 1, overflow: 'auto' }}>
-        {scope === 'page' && onPageIds && onPageRows.length === 0 ? (
+        {isCategoryMode ? (
+          categoryRows.length === 0 ? (
+            <div className="pl-mono" style={{ fontSize: 11, color: 'var(--fg-4)', padding: 20 }}>
+              No category-tagged columns in this table. Tag a column with a category role in Content → Columns to populate this view.
+            </div>
+          ) : (
+            <CategoryGrid
+              items={categoryRows}
+              activeCatId={activeCatId}
+              editing={editing}
+              setEditing={setEditing}
+              onEditDesc={(catKey, value) => updateCategoryDescription(catKey, value)}
+              theadStyle={thead}
+              cellStyle={cell}
+            />
+          )
+        ) : scope === 'page' && onPageIds && onPageRows.length === 0 ? (
           <div className="pl-mono" style={{ fontSize: 11, color: 'var(--fg-4)', padding: 20 }}>
             No products on the current page. Scroll the canvas to a product page, or switch to “All”.
           </div>
@@ -126,11 +203,96 @@ export default function DataDrawer({
 
       {/* footer */}
       <div style={{ height: 30, borderTop: '1px solid var(--rule)', background: 'var(--bg-2)', display: 'flex', alignItems: 'center', padding: '0 14px', gap: 14, flexShrink: 0 }}>
-        <span className="pl-mono" style={{ fontSize: 10, color: 'var(--fg-3)' }}>{list.length} rows · {scope === 'page' ? 'this page' : 'workspace'}</span>
+        <span className="pl-mono" style={{ fontSize: 10, color: 'var(--fg-3)' }}>
+          {isCategoryMode
+            ? `${categoryRows.length} categories · table-scope edits`
+            : `${list.length} rows · ${scope === 'page' ? 'this page' : 'workspace'}`}
+        </span>
         <span style={{ flex: 1 }} />
-        <span className="pl-mono" style={{ fontSize: 10, color: 'var(--fg-4)' }}>Edits sync to the canvas live · ⌘Z to undo</span>
+        <span className="pl-mono" style={{ fontSize: 10, color: 'var(--fg-4)' }}>
+          {isCategoryMode
+            ? 'Description edits sync to the canvas live · catalog-only overrides set via Inspector'
+            : 'Edits sync to the canvas live · ⌘Z to undo'}
+        </span>
       </div>
     </div>
+  );
+}
+
+function CategoryGrid({ items, activeCatId, editing, setEditing, onEditDesc, theadStyle, cellStyle }) {
+  // Level (100px) · Name (160px) · Description (1fr) · Image (80px) · # (60px)
+  const gridTemplateColumns = '48px 110px 160px 1fr 80px 70px';
+  return (
+    <div style={{ display: 'grid', gridTemplateColumns, minWidth: 'fit-content' }}>
+      <div style={theadStyle} />
+      <div style={theadStyle}>Level</div>
+      <div style={theadStyle}>Name</div>
+      <div style={theadStyle}>Description</div>
+      <div style={theadStyle}>Image</div>
+      <div style={theadStyle}># Products</div>
+      {items.map((item, i) => {
+        const isActive = String(activeCatId) === String(item.eid);
+        const isEditing = editing?.catKey === item.catKey;
+        const tint = isActive ? 'rgba(212,237,31,0.12)' : 'var(--bg-2)';
+        const rowTint = isActive ? 'rgba(212,237,31,0.08)' : undefined;
+        return (
+          <CategoryRow
+            key={item.eid}
+            item={item} i={i} isActive={isActive} isEditing={isEditing}
+            tint={tint} rowTint={rowTint}
+            cellStyle={cellStyle}
+            onStartEdit={() => setEditing({ catKey: item.catKey })}
+            onStopEdit={() => setEditing(null)}
+            onChange={(value) => onEditDesc(item.catKey, value)}
+          />
+        );
+      })}
+    </div>
+  );
+}
+
+function CategoryRow({ item, i, isActive, isEditing, tint, rowTint, cellStyle, onStartEdit, onStopEdit, onChange }) {
+  const ro = { ...cellStyle, cursor: 'default', background: rowTint, color: isActive ? 'var(--fg)' : 'var(--fg-2)' };
+  return (
+    <>
+      <div style={{ ...cellStyle, background: tint, color: isActive ? 'var(--accent)' : 'var(--fg-4)', textAlign: 'center', cursor: 'default' }}>{i + 1}</div>
+      <div style={ro}>
+        <span className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--fg-3)' }}>{item.level}</span>
+      </div>
+      <div style={ro}>{item.name}</div>
+      <div
+        style={{
+          ...cellStyle,
+          ...(isEditing
+            ? { background: 'rgba(212,237,31,0.08)', boxShadow: 'inset 0 0 0 1.5px var(--accent)', color: 'var(--fg)' }
+            : { background: rowTint, color: isActive ? 'var(--fg)' : 'var(--fg-2)' }),
+          cursor: 'text',
+        }}
+        onClick={() => !isEditing && onStartEdit()}
+      >
+        {isEditing ? (
+          <input
+            autoFocus
+            value={item.description}
+            onChange={(e) => onChange(e.target.value)}
+            onBlur={onStopEdit}
+            onKeyDown={(e) => { if (e.key === 'Enter' || e.key === 'Escape') onStopEdit(); }}
+            style={{ width: '100%', background: 'transparent', border: 0, outline: 'none', color: 'var(--fg)', fontFamily: 'var(--mono)', fontSize: 11 }}
+          />
+        ) : (
+          <span>
+            {item.description || <span style={{ color: 'var(--fg-4)' }}>—</span>}
+            {item.hasOverride && (
+              <span className="pl-mono pl-caps" style={{ marginLeft: 8, fontSize: 8, color: 'var(--warn)' }}>● catalog override</span>
+            )}
+          </span>
+        )}
+      </div>
+      <div style={{ ...ro, textAlign: 'center' }} title="Image editing comes in a later phase">
+        {item.image ? '🖼' : <span style={{ color: 'var(--fg-4)' }}>—</span>}
+      </div>
+      <div style={{ ...ro, textAlign: 'right', color: 'var(--fg-3)' }}>{item.count}</div>
+    </>
   );
 }
 
