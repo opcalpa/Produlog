@@ -10,17 +10,15 @@
 //    (incl. italic / line-height / letter-spacing, which the global
 //    per-role path has no key for).
 
-import { nameStyle, priceStyle, descStyle } from '../components/catalog/roleTypography';
+import { nameStyle, priceStyle, descStyle, metaStyle } from '../components/catalog/roleTypography';
 
-// productMeta has no clean per-role global key (renderers reuse priceStyle
-// for it), so it is OVERRIDE-only — see supportedFields.
 export const TEXT_INSPECTOR_ROLES = ['productName', 'productPrice', 'productDesc', 'productMeta'];
 
 const ROLE_FN = {
   productName: nameStyle,
   productPrice: priceStyle,
   productDesc: descStyle,
-  productMeta: priceStyle,
+  productMeta: metaStyle,
 };
 
 // documentStyles keys the renderer honors per role (global scope).
@@ -28,6 +26,7 @@ const GLOBAL_KEYS = {
   productName: { family: 'nameFontFamily', size: 'nameFontSize', weight: 'nameFontWeight', color: 'nameColor' },
   productPrice: { family: 'priceFontFamily', size: 'priceFontSize', weight: 'priceFontWeight', color: 'priceColor' },
   productDesc: { family: 'descFontFamily', size: 'descFontSize', weight: 'descFontWeight', color: 'descColor', italic: 'descFontStyle' },
+  productMeta: { family: 'metaFontFamily', size: 'metaFontSize', weight: 'metaFontWeight', color: 'metaColor' },
 };
 
 function pxToNum(v, fallback) {
@@ -41,9 +40,9 @@ export function supportedFields(role, scope) {
   if (scope === 'override') {
     return ['fontFamily', 'fontSize', 'fontWeight', 'color', 'italic', 'lineHeight', 'letterSpacing'];
   }
-  // productMeta / sectionTitle have no clean per-role global key → no global
-  // controls (the inspector shows a "use Just this" hint instead).
-  if (role === 'productMeta' || role === 'sectionTitle') return [];
+  // sectionTitle has no per-role global key (category-header style/layout
+  // lives in the left Design tab); inspector shows a "use Just this" hint.
+  if (role === 'sectionTitle') return [];
   // global: only the per-role documentStyles keys the renderer reads.
   const base = ['fontFamily', 'fontSize', 'fontWeight', 'color'];
   if (role === 'productDesc') base.push('italic');

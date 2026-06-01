@@ -2,7 +2,7 @@ import { forwardRef, useState } from 'react';
 import CategoryHeader from './CategoryHeader';
 import useCatalogPageStore from '../../store/useCatalogPageStore';
 import { applyStyle, overrideStyle, overrideImageSrc, cellElementId, nameElementId, cardElementId, imageElementId, ROLE } from '../../lib/catalogOverrides';
-import { nameStyle, priceStyle, descStyle, imageTreatment } from './roleTypography';
+import { nameStyle, priceStyle, descStyle, metaStyle, imageTreatment } from './roleTypography';
 import { formatCellValue } from '../../utils/formatCell';
 import { pickTextColor, luminance } from '../../utils/contrast';
 import useAutoCutoutStore from '../../store/useAutoCutoutStore';
@@ -272,7 +272,7 @@ const PreviewGrid = forwardRef(function PreviewGrid(
                         WebkitLineClamp: 2,
                         WebkitBoxOrient: 'vertical',
                       } : {
-                        ...priceStyle(ds),
+                        ...metaStyle(ds),
                         lineHeight: 1.3,
                         whiteSpace: 'nowrap',
                         overflow: 'hidden',

@@ -41,6 +41,13 @@ const defaultDocumentStyles = {
   descFontStyle: 'italic', // italic, normal
   descColor: null,
   descOpacity: 80, // 0-100
+  // productMeta — secondary cells (SKU, Category labels, etc). Independent
+  // keys so meta-typography no longer rides on Price's settings.
+  metaFontFamily: null,
+  metaFontSize: null,
+  metaFontWeight: '400',
+  metaColor: null,
+  metaLetterSpacing: 0,
   productImageRatio: '3:4', // 1:1, 3:4, 4:3, 16:9
   productImageFocalX: 50, // object-position x% (0=left, 100=right)
   productImageFocalY: 50, // object-position y% (0=top, 100=bottom)

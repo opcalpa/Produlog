@@ -24,6 +24,20 @@ export function priceStyle(ds) {
   };
 }
 
+// productMeta — secondary cells (SKU, Category label, etc). Previously inherited
+// from priceStyle which forced coupling between Price and Meta typography. Now
+// has its own documentStyles keys (cascade: meta → body) so users can style
+// SKU labels distinctly from prices.
+export function metaStyle(ds) {
+  return {
+    fontFamily: ds.metaFontFamily || ds.fontFamily,
+    fontSize: `${ds.metaFontSize || ds.fontSize}px`,
+    fontWeight: ds.metaFontWeight || '400',
+    color: ds.metaColor || ds.cellColor,
+    letterSpacing: ds.metaLetterSpacing ? `${ds.metaLetterSpacing / 100}em` : undefined,
+  };
+}
+
 const DROP_SHADOW = {
   soft: 'drop-shadow(0 6px 9px rgba(0,0,0,0.14))',
   lift: 'drop-shadow(0 16px 20px rgba(0,0,0,0.22))',
