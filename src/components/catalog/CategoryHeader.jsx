@@ -1,4 +1,5 @@
 import { categoryElementId, ROLE } from '../../lib/catalogOverrides';
+import useCatalogPageStore from '../../store/useCatalogPageStore';
 
 /**
  * Editorial-quality category header component.
@@ -11,6 +12,10 @@ export default function CategoryHeader({ row, documentStyles, imageLookup, isSub
   // because the hover/badge CSS is scoped to .pl-design-canvas). Stable id
   // off the category data value so it survives reorder/regroup.
   const catEid = categoryElementId(isSubGroup ? 'sub' : 'cat', row.categoryName);
+  // P1d.1 — catalog-scope description override. Primitive selector keeps
+  // re-renders narrow (component only re-renders when THIS catEid's text changes).
+  const descOverride = useCatalogPageStore((s) => s.overrides[catEid]?.text);
+  const effectiveDescription = descOverride ?? effectiveDescription;
   const style = isSubGroup ? 'inline' : (ds.categoryHeaderStyle || 'inline');
   const categoryImgSize = ds.categoryImageSize ?? 32;
 
@@ -58,7 +63,7 @@ export default function CategoryHeader({ row, documentStyles, imageLookup, isSub
             >
               {row.categoryName}
             </div>
-            {row.categoryDescription && (
+            {effectiveDescription && (
               <div
                 style={{
                   fontFamily: bodyFont,
@@ -69,7 +74,7 @@ export default function CategoryHeader({ row, documentStyles, imageLookup, isSub
                   marginTop: 3,
                 }}
               >
-                {row.categoryDescription}
+                {effectiveDescription}
               </div>
             )}
           </div>
@@ -115,9 +120,9 @@ export default function CategoryHeader({ row, documentStyles, imageLookup, isSub
           >
             {row.categoryName}
           </div>
-          {row.categoryDescription && (
+          {effectiveDescription && (
             <div style={{ fontFamily: bodyFont, fontSize: '0.85em', opacity: 0.7, marginTop: 2 }}>
-              {row.categoryDescription}
+              {effectiveDescription}
             </div>
           )}
         </div>
@@ -167,9 +172,9 @@ export default function CategoryHeader({ row, documentStyles, imageLookup, isSub
           >
             {row.categoryName}
           </div>
-          {row.categoryDescription && (
+          {effectiveDescription && (
             <div style={{ fontFamily: bodyFont, fontSize: '0.85em', opacity: 0.7, marginTop: 2 }}>
-              {row.categoryDescription}
+              {effectiveDescription}
             </div>
           )}
         </div>
@@ -222,7 +227,7 @@ export default function CategoryHeader({ row, documentStyles, imageLookup, isSub
           >
             {row.categoryName}
           </div>
-          {row.categoryDescription && (
+          {effectiveDescription && (
             <div
               style={{
                 fontFamily: bodyFont,
@@ -236,7 +241,7 @@ export default function CategoryHeader({ row, documentStyles, imageLookup, isSub
                 fontStyle: 'italic',
               }}
             >
-              {row.categoryDescription}
+              {effectiveDescription}
             </div>
           )}
           <div
@@ -303,12 +308,12 @@ export default function CategoryHeader({ row, documentStyles, imageLookup, isSub
               letterSpacing: '0.04em',
               textTransform: 'uppercase',
               lineHeight: 1.25,
-              marginBottom: row.categoryDescription ? '10px' : 0,
+              marginBottom: effectiveDescription ? '10px' : 0,
             }}
           >
             {row.categoryName}
           </div>
-          {row.categoryDescription && (
+          {effectiveDescription && (
             <div
               style={{
                 fontFamily: bodyFont,
@@ -317,7 +322,7 @@ export default function CategoryHeader({ row, documentStyles, imageLookup, isSub
                 lineHeight: 1.65,
               }}
             >
-              {row.categoryDescription}
+              {effectiveDescription}
             </div>
           )}
         </div>
@@ -388,7 +393,7 @@ export default function CategoryHeader({ row, documentStyles, imageLookup, isSub
           >
             {row.categoryName}
           </div>
-          {row.categoryDescription && (
+          {effectiveDescription && (
             <div
               style={{
                 fontFamily: bodyFont,
@@ -400,7 +405,7 @@ export default function CategoryHeader({ row, documentStyles, imageLookup, isSub
                 textShadow: categoryImage ? '0 1px 3px rgba(0,0,0,0.3)' : undefined,
               }}
             >
-              {row.categoryDescription}
+              {effectiveDescription}
             </div>
           )}
         </div>
@@ -479,7 +484,7 @@ export default function CategoryHeader({ row, documentStyles, imageLookup, isSub
           >
             {row.categoryName}
           </div>
-          {row.categoryDescription && (
+          {effectiveDescription && (
             <div
               style={{
                 fontFamily: bodyFont,
@@ -491,7 +496,7 @@ export default function CategoryHeader({ row, documentStyles, imageLookup, isSub
                 textShadow: categoryImage ? '0 1px 4px rgba(0,0,0,0.3)' : undefined,
               }}
             >
-              {row.categoryDescription}
+              {effectiveDescription}
             </div>
           )}
           <div

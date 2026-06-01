@@ -540,6 +540,39 @@ const useCatalogPageStore = create((set, get) => ({
     persist(get);
   },
 
+  // Per-element text-value override. Lives as sibling `text` key on the same
+  // overrides entry as style/imgSrc so persist/undo/gcOverrides cover it for
+  // free. Used by Inspector when editing category descriptions, product
+  // names etc with "this catalog only" scope. Falsy `text` clears it.
+  setTextOverride(elementId, role, text) {
+    const prev = get().overrides;
+    const existing = prev[elementId];
+    const next = { ...prev };
+    if (!text) {
+      if (!existing) return;
+      const styleKeys = Object.keys(existing.overrides || {});
+      const hasImg = !!existing.imgSrc;
+      if (styleKeys.length === 0 && !hasImg) {
+        delete next[elementId];
+      } else {
+        next[elementId] = {
+          role: existing.role ?? role ?? null,
+          overrides: existing.overrides || {},
+          ...(hasImg ? { imgSrc: existing.imgSrc } : {}),
+        };
+      }
+    } else {
+      next[elementId] = {
+        role: role ?? existing?.role ?? null,
+        overrides: existing?.overrides || {},
+        ...(existing?.imgSrc ? { imgSrc: existing.imgSrc } : {}),
+        text,
+      };
+    }
+    set({ overrides: next });
+    persist(get);
+  },
+
   clearOverridesForRole(role) {
     const prev = get().overrides;
     const next = {};

@@ -33,10 +33,17 @@ export function overrideImageSrc(overrides, elementId) {
   return (overrides && overrides[elementId] && overrides[elementId].imgSrc) || undefined;
 }
 
-/** True if the element has any override at all — style keys OR a replaced image. */
+/** Override text for an element-id (P1d), or undefined. Category descriptions,
+ *  product names etc. when edited with "this catalog only" scope. */
+export function overrideText(overrides, elementId) {
+  return (overrides && overrides[elementId] && overrides[elementId].text) || undefined;
+}
+
+/** True if the element has any override at all — style keys OR a replaced image OR a text override. */
 export function hasAnyOverride(entry) {
   if (!entry) return false;
   if (entry.imgSrc) return true;
+  if (entry.text) return true;
   return !!(entry.overrides && Object.keys(entry.overrides).length);
 }
 
