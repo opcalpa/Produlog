@@ -62,10 +62,10 @@ Påverkar: /Users/calpa/Developer/Produlog/src/store/useImageStore.js, /Users/ca
 
 ---
 id: category-columns-as-roles
-status: doing
+status: done
 priority: P1
 tags: [architecture, ux, categories, content-tab, data-table, library, refactor]
-branch: feat/category-roles
+pr: #3
 created: 2026-05-29
 updated: 2026-05-29
 ---
@@ -101,9 +101,10 @@ Påverkar: /Users/calpa/Developer/Produlog/src/components/catalog/CatalogSidebar
 
 ---
 id: inspector-as-data-editor
-status: todo
+status: doing
 priority: P1
 tags: [architecture, ux, inspector, catalog, data-editing, refactor]
+branch: feat/inspector-as-data-editor
 created: 2026-05-29
 updated: 2026-05-29
 ---
