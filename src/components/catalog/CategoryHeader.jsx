@@ -15,7 +15,7 @@ export default function CategoryHeader({ row, documentStyles, imageLookup, isSub
   // P1d.1 — catalog-scope description override. Primitive selector keeps
   // re-renders narrow (component only re-renders when THIS catEid's text changes).
   const descOverride = useCatalogPageStore((s) => s.overrides[catEid]?.text);
-  const effectiveDescription = descOverride ?? effectiveDescription;
+  const effectiveDescription = descOverride ?? row.categoryDescription;
   const style = isSubGroup ? 'inline' : (ds.categoryHeaderStyle || 'inline');
   const categoryImgSize = ds.categoryImageSize ?? 32;
 
