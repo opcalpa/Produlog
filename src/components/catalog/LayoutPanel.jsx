@@ -232,6 +232,46 @@ export default function LayoutPanel({
           )}
         </div>
       )}
+
+      {/* Category Header style — formerly a separate StyleGroup under
+          Typography & Colors. Lives here because it only matters when
+          Group by is active, and a user-flow of "turn grouping on → pick
+          how the group header looks" should not require hopping panels.
+          Title / description / image content stays editable via DataDrawer
+          (P1d.2). */}
+      {groupBy?.enabled && (
+        <div id="style-section-group" className="pt-2 mt-1 border-t border-gray-100 space-y-1.5">
+          <p className="text-[10px] font-semibold text-gray-400 uppercase tracking-wider px-1">Category header</p>
+          {isVisual && (
+            <label className="text-xs text-gray-600 flex items-center gap-2 px-1">
+              Style
+              <select value={s.categoryHeaderStyle ?? 'inline'}
+                onChange={(e) => set('categoryHeaderStyle', e.target.value)}
+                className="text-xs border rounded px-1 py-0.5 flex-1">
+                <option value="inline">Inline</option>
+                <option value="banner">Banner</option>
+                <option value="editorial">Editorial</option>
+                <option value="overlay">Overlay</option>
+                <option value="full-page">Full Page</option>
+              </select>
+            </label>
+          )}
+          <div className="flex items-center gap-3 px-1">
+            <label className="text-xs text-gray-600 flex items-center gap-1.5">
+              <input type="color" value={s.groupHeaderBg || '#ffffff'}
+                onChange={(e) => set('groupHeaderBg', e.target.value)}
+                className="w-5 h-5 p-0 border rounded cursor-pointer" />
+              Bg
+            </label>
+            <label className="text-xs text-gray-600 flex items-center gap-1.5">
+              <input type="color" value={s.groupHeaderColor || '#1a1a1a'}
+                onChange={(e) => set('groupHeaderColor', e.target.value)}
+                className="w-5 h-5 p-0 border rounded cursor-pointer" />
+              Text
+            </label>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

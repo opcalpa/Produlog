@@ -363,35 +363,10 @@ export default function DocumentStylePanel({ documentStyles, onDocumentStyleChan
         <p className="text-[9px] text-gray-400 mt-0.5 ml-7">Template pages with their own background override this.</p>
       </StyleGroup>
 
-      {/* Category Header — layout style only. Title / description / image
-          are edited via the bottom DataDrawer (category mode) per P1d.2. */}
-      <StyleGroup id="style-section-group" label="Category Header">
-        {(isCardLike || isEditorial) && (
-          <label className="text-xs text-gray-600 flex items-center gap-2">
-            Style
-            <select value={s.categoryHeaderStyle ?? 'inline'} onChange={(e) => set('categoryHeaderStyle', e.target.value)}
-              className="text-xs border rounded px-1 py-0.5 flex-1">
-              <option value="inline">Inline</option>
-              <option value="banner">Banner</option>
-              <option value="editorial">Editorial</option>
-              <option value="overlay">Overlay</option>
-              <option value="full-page">Full Page</option>
-            </select>
-          </label>
-        )}
-        <div className="flex items-center gap-3">
-          <label className="text-xs text-gray-600 flex items-center gap-1.5">
-            <input type="color" value={s.groupHeaderBg} onChange={(e) => set('groupHeaderBg', e.target.value)}
-              className="w-5 h-5 p-0 border rounded cursor-pointer" />
-            Bg
-          </label>
-          <label className="text-xs text-gray-600 flex items-center gap-1.5">
-            <input type="color" value={s.groupHeaderColor} onChange={(e) => set('groupHeaderColor', e.target.value)}
-              className="w-5 h-5 p-0 border rounded cursor-pointer" />
-            Text
-          </label>
-        </div>
-      </StyleGroup>
+      {/* Category Header style moved to LayoutPanel directly under
+          Group by — it only matters when grouping is active, and the
+          user-flow "turn grouping on → style the header" should not
+          require hopping between Layout and Typography & Colors. */}
     </div>
   );
 }
