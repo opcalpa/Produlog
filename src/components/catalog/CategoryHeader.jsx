@@ -232,7 +232,12 @@ export default function CategoryHeader({ row, documentStyles, imageLookup, isSub
               style={{
                 fontFamily: bodyFont,
                 fontSize: `${(ds.fontSize || 11) * 1.05}px`,
-                color: ds.cellColor || '#6b7280',
+                // Description inherits header color so it stays readable on
+                // any headerBg (light or dark). Opacity gives subtle hierarchy.
+                // Was ds.cellColor (table-cell text), which went unreadable on
+                // dark backdrops because cellColor is calibrated for white BG.
+                color: headerColor,
+                opacity: 0.7,
                 marginTop: '8px',
                 lineHeight: 1.6,
                 maxWidth: '480px',
@@ -318,7 +323,10 @@ export default function CategoryHeader({ row, documentStyles, imageLookup, isSub
               style={{
                 fontFamily: bodyFont,
                 fontSize: `${(ds.fontSize || 11)}px`,
-                color: ds.cellColor || '#6b7280',
+                // See banner-style note above — inherit header color +
+                // opacity instead of cellColor so contrast survives dark BGs.
+                color: headerColor,
+                opacity: 0.7,
                 lineHeight: 1.65,
               }}
             >
