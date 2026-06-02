@@ -171,6 +171,12 @@ export default function LayoutPanel({
               const isPrimary = groupBy.enabled && groupBy.columnIndex === index;
               const isSecondary = groupBy.enabled && groupBy.secondaryColumnIndex === index;
               const isActive = isPrimary || isSecondary;
+              // Same role-based naming as the Content → Products filter
+              // dropdowns so "Main Category" / "Sub Category" reads
+              // consistently across the sidebar.
+              const label = header.role === 'category-1' ? 'Main Category'
+                : header.role === 'category-2' ? 'Sub Category'
+                : header.name;
               return (
                 <div key={header.id} className="px-1">
                   <label className="flex items-center gap-2 text-xs text-gray-600 cursor-pointer">
@@ -194,7 +200,7 @@ export default function LayoutPanel({
                       }}
                       className="rounded"
                     />
-                    <span>{header.name}</span>
+                    <span>{label}</span>
                     {isPrimary && (
                       <span className="ml-auto flex items-center gap-1.5">
                         <span className="text-[10px] text-blue-500">Primary</span>
