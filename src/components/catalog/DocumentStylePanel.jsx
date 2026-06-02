@@ -159,39 +159,11 @@ export default function DocumentStylePanel({ documentStyles, onDocumentStyleChan
             <input type="color" value={s.productImageBg || '#f3f4f6'} onChange={(e) => set('productImageBg', e.target.value)}
               className="w-5 h-5 rounded border border-gray-300 cursor-pointer p-0.5" />
           </label>
-          {(isCards || isGrid || isEditorial) && (
-            <label className="text-xs text-gray-600 flex items-center gap-1 flex-1">
-              Gap
-              <input type="range" min={0} max={40} value={s.imageTextGap ?? 10}
-                onChange={(e) => set('imageTextGap', Number(e.target.value))} className="flex-1 accent-indigo-500" />
-              <span className="w-6 text-right text-[10px] text-gray-500">{s.imageTextGap ?? 10}</span>
-            </label>
-          )}
         </div>
-        {/* Spacing controls for card/grid layouts */}
-        {isCardLike && (
-          <div className="mt-2 space-y-1.5">
-            <div className="text-[10px] text-gray-400 uppercase tracking-wider mb-1">Spacing</div>
-            <label className="text-xs text-gray-600 flex items-center gap-2">
-              Row gap
-              <input type="range" min={0} max={60} value={s.rowGap ?? 12}
-                onChange={(e) => set('rowGap', Number(e.target.value))} className="flex-1 accent-indigo-500" />
-              <span className="w-6 text-right text-[10px] text-gray-500">{s.rowGap ?? 12}</span>
-            </label>
-            <label className="text-xs text-gray-600 flex items-center gap-2">
-              Col gap
-              <input type="range" min={0} max={60} value={s.columnGap ?? 12}
-                onChange={(e) => set('columnGap', Number(e.target.value))} className="flex-1 accent-indigo-500" />
-              <span className="w-6 text-right text-[10px] text-gray-500">{s.columnGap ?? 12}</span>
-            </label>
-          </div>
-        )}
-        <label className="text-xs text-gray-600 flex items-center gap-2 mt-2">
-          Section gap
-          <input type="range" min={0} max={40} value={s.sectionSpacing ?? 16}
-            onChange={(e) => set('sectionSpacing', Number(e.target.value))} className="flex-1 accent-indigo-500" />
-          <span className="w-6 text-right text-[10px] text-gray-500">{s.sectionSpacing ?? 16}</span>
-        </label>
+
+        {/* Image-text gap, Row/Col gap, Section gap moved to the "Spacing"
+            StyleGroup below so all spacing controls live in one place
+            instead of being scattered across Images / Page. */}
 
         {/* Photo effects — formerly its own group. Catalog-wide image treatment. */}
         <div className="mt-3 pt-3 border-t border-gray-100">
@@ -243,6 +215,82 @@ export default function DocumentStylePanel({ documentStyles, onDocumentStyleChan
             <span className="w-8 text-right text-[10px] text-gray-500">{s.photoSaturation ?? 100}%</span>
           </label>
         </div>
+      </StyleGroup>
+
+      {/* Spacing — every gap / margin in one place. Was previously
+          spread across Images (image-text gap, row/col gap, section
+          gap) and Page (margin, plus a recently-added Grid gap which
+          duplicated the row/col sliders). One section, one mental model. */}
+      <StyleGroup id="style-section-spacing" label="Spacing">
+        <label className="text-xs text-gray-600 flex items-center gap-2">
+          Page margin
+          <input type="range" min={0} max={60} value={s.pageMargin ?? 24}
+            onChange={(e) => {
+              const v = Number(e.target.value);
+              if (s.gridGapLockToMargin) {
+                onDocumentStyleChange({ pageMargin: v, rowGap: v, columnGap: v });
+              } else {
+                set('pageMargin', v);
+              }
+            }}
+            className="flex-1 accent-indigo-500" />
+          <span className="w-8 text-right text-[10px] text-gray-500">{s.pageMargin ?? 24}px</span>
+        </label>
+
+        {isCardLike && (() => {
+          const pageMargin = s.pageMargin ?? 24;
+          const locked = !!s.gridGapLockToMargin;
+          const rowGap = locked ? pageMargin : (s.rowGap ?? 12);
+          const colGap = locked ? pageMargin : (s.columnGap ?? 12);
+          return (
+            <>
+              <label className="text-xs text-gray-600 flex items-center gap-2">
+                Row gap
+                <input type="range" min={0} max={60} value={rowGap}
+                  disabled={locked}
+                  onChange={(e) => set('rowGap', Number(e.target.value))}
+                  className={`flex-1 accent-indigo-500 ${locked ? 'opacity-50 cursor-not-allowed' : ''}`} />
+                <span className="w-8 text-right text-[10px] text-gray-500">{rowGap}px</span>
+              </label>
+              <label className="text-xs text-gray-600 flex items-center gap-2">
+                Col gap
+                <input type="range" min={0} max={60} value={colGap}
+                  disabled={locked}
+                  onChange={(e) => set('columnGap', Number(e.target.value))}
+                  className={`flex-1 accent-indigo-500 ${locked ? 'opacity-50 cursor-not-allowed' : ''}`} />
+                <span className="w-8 text-right text-[10px] text-gray-500">{colGap}px</span>
+              </label>
+              <label className="flex items-center gap-1.5 text-[10px] text-gray-500 cursor-pointer hover:text-gray-700 pl-1">
+                <input type="checkbox" checked={locked}
+                  onChange={(e) => {
+                    if (e.target.checked) {
+                      onDocumentStyleChange({ gridGapLockToMargin: true, rowGap: pageMargin, columnGap: pageMargin });
+                    } else {
+                      set('gridGapLockToMargin', false);
+                    }
+                  }}
+                  className="accent-indigo-500" />
+                Same as page margin
+              </label>
+            </>
+          );
+        })()}
+
+        {(isCards || isGrid || isEditorial) && (
+          <label className="text-xs text-gray-600 flex items-center gap-2 mt-1">
+            Image → text
+            <input type="range" min={0} max={40} value={s.imageTextGap ?? 10}
+              onChange={(e) => set('imageTextGap', Number(e.target.value))} className="flex-1 accent-indigo-500" />
+            <span className="w-8 text-right text-[10px] text-gray-500">{s.imageTextGap ?? 10}px</span>
+          </label>
+        )}
+
+        <label className="text-xs text-gray-600 flex items-center gap-2">
+          Section
+          <input type="range" min={0} max={40} value={s.sectionSpacing ?? 16}
+            onChange={(e) => set('sectionSpacing', Number(e.target.value))} className="flex-1 accent-indigo-500" />
+          <span className="w-8 text-right text-[10px] text-gray-500">{s.sectionSpacing ?? 16}px</span>
+        </label>
       </StyleGroup>
 
       {/* Table colors — only relevant in table-layout mode */}
@@ -299,94 +347,11 @@ export default function DocumentStylePanel({ documentStyles, onDocumentStyleChan
         </div>
       </StyleGroup>
 
-      {/* Page */}
+      {/* Page — background only. Margin + gaps moved to "Spacing" group
+          which sits directly above (closer to the spacing controls
+          inside Images). */}
       <StyleGroup id="style-section-page" label="Page">
         <label className="text-xs text-gray-600 flex items-center gap-2">
-          Margin
-          <input type="range" min={0} max={60} value={s.pageMargin ?? 24}
-            onChange={(e) => {
-              const v = Number(e.target.value);
-              // When grid gap is locked to margin, keep them in lock-step so
-              // the user gets symmetric spacing without a second drag.
-              if (s.gridGapLockToMargin) {
-                onDocumentStyleChange({ pageMargin: v, rowGap: v, columnGap: v });
-              } else {
-                set('pageMargin', v);
-              }
-            }}
-            className="flex-1 accent-indigo-500" />
-          <span className="w-8 text-right text-[10px] text-gray-500">{s.pageMargin ?? 24}px</span>
-        </label>
-
-        {/* Grid gap — only meaningful for card-like layouts (Visual). Hidden
-            on Table so the panel stays focused. */}
-        {isCardLike && (() => {
-          const pageMargin = s.pageMargin ?? 24;
-          const locked = !!s.gridGapLockToMargin;
-          const advanced = !!s.gridGapAdvanced;
-          const rowGap = locked ? pageMargin : (s.rowGap ?? 12);
-          const colGap = locked ? pageMargin : (s.columnGap ?? 12);
-          return (
-            <div className="mt-2 space-y-1.5">
-              {!advanced && (
-                <label className="text-xs text-gray-600 flex items-center gap-2">
-                  Grid gap
-                  <input type="range" min={0} max={60} value={rowGap}
-                    disabled={locked}
-                    onChange={(e) => {
-                      const v = Number(e.target.value);
-                      onDocumentStyleChange({ rowGap: v, columnGap: v });
-                    }}
-                    className={`flex-1 accent-indigo-500 ${locked ? 'opacity-50 cursor-not-allowed' : ''}`} />
-                  <span className="w-8 text-right text-[10px] text-gray-500">{rowGap}px</span>
-                </label>
-              )}
-              {advanced && (
-                <>
-                  <label className="text-xs text-gray-600 flex items-center gap-2">
-                    Row gap
-                    <input type="range" min={0} max={60} value={rowGap}
-                      disabled={locked}
-                      onChange={(e) => set('rowGap', Number(e.target.value))}
-                      className={`flex-1 accent-indigo-500 ${locked ? 'opacity-50 cursor-not-allowed' : ''}`} />
-                    <span className="w-8 text-right text-[10px] text-gray-500">{rowGap}px</span>
-                  </label>
-                  <label className="text-xs text-gray-600 flex items-center gap-2">
-                    Col gap
-                    <input type="range" min={0} max={60} value={colGap}
-                      disabled={locked}
-                      onChange={(e) => set('columnGap', Number(e.target.value))}
-                      className={`flex-1 accent-indigo-500 ${locked ? 'opacity-50 cursor-not-allowed' : ''}`} />
-                    <span className="w-8 text-right text-[10px] text-gray-500">{colGap}px</span>
-                  </label>
-                </>
-              )}
-              <div className="flex items-center gap-3 pl-1 text-[10px] text-gray-500">
-                <label className="flex items-center gap-1 cursor-pointer hover:text-gray-700">
-                  <input type="checkbox" checked={locked}
-                    onChange={(e) => {
-                      const willLock = e.target.checked;
-                      if (willLock) {
-                        onDocumentStyleChange({ gridGapLockToMargin: true, rowGap: pageMargin, columnGap: pageMargin });
-                      } else {
-                        set('gridGapLockToMargin', false);
-                      }
-                    }}
-                    className="accent-indigo-500" />
-                  Same as margin
-                </label>
-                <label className="flex items-center gap-1 cursor-pointer hover:text-gray-700">
-                  <input type="checkbox" checked={advanced}
-                    onChange={(e) => set('gridGapAdvanced', e.target.checked)}
-                    className="accent-indigo-500" />
-                  Different rows / cols
-                </label>
-              </div>
-            </div>
-          );
-        })()}
-
-        <label className="text-xs text-gray-600 flex items-center gap-2 mt-2">
           <input type="color" value={s.catalogBgColor || '#ffffff'}
             onChange={(e) => set('catalogBgColor', e.target.value)}
             className="w-5 h-5 p-0 border rounded cursor-pointer" />
