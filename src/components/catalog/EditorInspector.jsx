@@ -434,6 +434,20 @@ function SectionBody({ single, onSnapshot }) {
     ? (documentStyles?.subGroupHeaderBg ?? documentStyles?.groupHeaderBg ?? '#ffffff')
     : (documentStyles?.groupHeaderBg ?? '#ffffff');
 
+  // Description keys — parallel chain. Null color means "follow title
+  // color with 0.7 opacity" (the default), so we show a placeholder
+  // value but mark the field empty.
+  const descFamily = isSub
+    ? (documentStyles?.subGroupHeaderDescFontFamily ?? documentStyles?.groupHeaderDescFontFamily ?? documentStyles?.fontFamily ?? 'Arial')
+    : (documentStyles?.groupHeaderDescFontFamily ?? documentStyles?.fontFamily ?? 'Arial');
+  const descSize = isSub
+    ? (documentStyles?.subGroupHeaderDescFontSize ?? documentStyles?.groupHeaderDescFontSize ?? documentStyles?.fontSize ?? 11)
+    : (documentStyles?.groupHeaderDescFontSize ?? documentStyles?.fontSize ?? 11);
+  const descColorRaw = isSub
+    ? (documentStyles?.subGroupHeaderDescColor ?? documentStyles?.groupHeaderDescColor ?? '')
+    : (documentStyles?.groupHeaderDescColor ?? '');
+  const descColorShown = descColorRaw || color;
+
   const setKey = (suffix, val) => { onSnapshot?.(); setDocumentStyle({ [`${prefix}${suffix}`]: val }); };
 
   return (
@@ -443,7 +457,7 @@ function SectionBody({ single, onSnapshot }) {
         {value}
       </div>
 
-      <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--fg-3)', marginBottom: 10 }}>Typography</div>
+      <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--fg-3)', marginBottom: 6, marginTop: 4 }}>Title</div>
 
       <div style={ROW}>
         <span className="pl-mono pl-caps" style={LABEL}>Family</span>
@@ -487,8 +501,42 @@ function SectionBody({ single, onSnapshot }) {
         </div>
       </div>
 
+      <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--fg-3)', marginBottom: 6, marginTop: 14 }}>Description</div>
+
+      <div style={ROW}>
+        <span className="pl-mono pl-caps" style={LABEL}>Family</span>
+        <select value={descFamily} onChange={(e) => setKey('DescFontFamily', e.target.value)}
+          className="pl-mono" style={FIELD}>
+          {FONT_LIST.map((f) => <option key={f.name} value={f.name}>{f.name}</option>)}
+        </select>
+      </div>
+
+      <div style={ROW}>
+        <span className="pl-mono pl-caps" style={LABEL}>Size</span>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+          <input type="range" min={8} max={32} value={descSize}
+            onChange={(e) => setKey('DescFontSize', Number(e.target.value))}
+            style={{ flex: 1, accentColor: 'var(--accent)' }} />
+          <input type="number" min={8} max={48} value={descSize}
+            onChange={(e) => setKey('DescFontSize', Number(e.target.value) || 11)}
+            className="pl-mono" style={{ ...FIELD, width: 48, padding: '4px 6px' }} />
+        </div>
+      </div>
+
+      <div style={ROW}>
+        <span className="pl-mono pl-caps" style={LABEL}>Color</span>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+          <input type="color" value={/^#[0-9a-f]{6}$/i.test(descColorShown) ? descColorShown : '#666666'}
+            onChange={(e) => setKey('DescColor', e.target.value)}
+            style={{ width: 28, height: 28, padding: 0, border: '1px solid var(--rule-2)', background: 'none', cursor: 'pointer' }} />
+          <input value={descColorRaw} placeholder="follows title @ 70%"
+            onChange={(e) => setKey('DescColor', e.target.value)}
+            className="pl-mono" style={FIELD} />
+        </div>
+      </div>
+
       <div className="pl-mono" style={{ fontSize: 10, color: 'var(--fg-4)', marginTop: 14, lineHeight: 1.55 }}>
-        Edits apply to every category header in the catalog. Switch to <strong>Data</strong> above to rename, swap image, or edit the description.
+        Edits apply to every {isSub ? 'sub-' : ''}category header in the catalog. Switch to <strong>Data</strong> above to rename, swap image, or edit the description text.
       </div>
 
       <div style={{ marginTop: 16, padding: 12, background: 'var(--bg-3)', border: '1px solid var(--rule)', borderLeft: '2px solid var(--accent)' }}>

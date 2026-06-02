@@ -51,6 +51,22 @@ export default function CategoryHeader({ row, documentStyles, imageLookup, isSub
   const borderColor = ds.borderColor || '#e5e7eb';
   const baseFontSize = grpFontSize;
 
+  // Description typography — same per-level fallback chain as title.
+  // sub*Desc* → group*Desc* → bodyFont / headerColor + opacity. Null
+  // descColor means "follow title color with 0.7 opacity" (current
+  // default look); explicit color skips the opacity fade.
+  const descFontFamily = isSubGroup
+    ? (ds.subGroupHeaderDescFontFamily || ds.groupHeaderDescFontFamily || bodyFont)
+    : (ds.groupHeaderDescFontFamily || bodyFont);
+  const descFontSize = isSubGroup
+    ? (ds.subGroupHeaderDescFontSize ?? ds.groupHeaderDescFontSize ?? null)
+    : (ds.groupHeaderDescFontSize ?? null);
+  const descColorRaw = isSubGroup
+    ? (ds.subGroupHeaderDescColor ?? ds.groupHeaderDescColor ?? null)
+    : (ds.groupHeaderDescColor ?? null);
+  const descColor = descColorRaw || headerColor;
+  const descOpacity = descColorRaw ? 1 : 0.7;
+
   // Subgroups — elegant text divider that adapts to parent style
   if (isSubGroup) {
     const parentStyle = ds.categoryHeaderStyle || 'inline';
@@ -88,11 +104,11 @@ export default function CategoryHeader({ row, documentStyles, imageLookup, isSub
             {effectiveDescription && (
               <div
                 style={{
-                  fontFamily: bodyFont,
-                  fontSize: `${(ds.fontSize || 11) * 0.8}px`,
+                  fontFamily: descFontFamily,
+                  fontSize: `${descFontSize ?? (ds.fontSize || 11) * 0.8}px`,
                   fontStyle: 'italic',
-                  color: ds.cellColor || '#9ca3af',
-                  opacity: 0.6,
+                  color: descColorRaw || ds.cellColor || '#9ca3af',
+                  opacity: descColorRaw ? 1 : 0.6,
                   marginTop: 3,
                 }}
               >
@@ -143,7 +159,13 @@ export default function CategoryHeader({ row, documentStyles, imageLookup, isSub
             {row.categoryName}
           </div>
           {effectiveDescription && (
-            <div style={{ fontFamily: bodyFont, fontSize: '0.85em', opacity: 0.7, marginTop: 2 }}>
+            <div style={{
+              fontFamily: descFontFamily,
+              fontSize: descFontSize ? `${descFontSize}px` : '0.85em',
+              color: descColor,
+              opacity: descOpacity,
+              marginTop: 2,
+            }}>
               {effectiveDescription}
             </div>
           )}
@@ -195,7 +217,13 @@ export default function CategoryHeader({ row, documentStyles, imageLookup, isSub
             {row.categoryName}
           </div>
           {effectiveDescription && (
-            <div style={{ fontFamily: bodyFont, fontSize: '0.85em', opacity: 0.7, marginTop: 2 }}>
+            <div style={{
+              fontFamily: descFontFamily,
+              fontSize: descFontSize ? `${descFontSize}px` : '0.85em',
+              color: descColor,
+              opacity: descOpacity,
+              marginTop: 2,
+            }}>
               {effectiveDescription}
             </div>
           )}
@@ -252,14 +280,10 @@ export default function CategoryHeader({ row, documentStyles, imageLookup, isSub
           {effectiveDescription && (
             <div
               style={{
-                fontFamily: bodyFont,
-                fontSize: `${(ds.fontSize || 11) * 1.05}px`,
-                // Description inherits header color so it stays readable on
-                // any headerBg (light or dark). Opacity gives subtle hierarchy.
-                // Was ds.cellColor (table-cell text), which went unreadable on
-                // dark backdrops because cellColor is calibrated for white BG.
-                color: headerColor,
-                opacity: 0.7,
+                fontFamily: descFontFamily,
+                fontSize: `${descFontSize ?? (ds.fontSize || 11) * 1.05}px`,
+                color: descColor,
+                opacity: descOpacity,
                 marginTop: '8px',
                 lineHeight: 1.6,
                 maxWidth: '480px',
@@ -343,12 +367,10 @@ export default function CategoryHeader({ row, documentStyles, imageLookup, isSub
           {effectiveDescription && (
             <div
               style={{
-                fontFamily: bodyFont,
-                fontSize: `${(ds.fontSize || 11)}px`,
-                // See banner-style note above — inherit header color +
-                // opacity instead of cellColor so contrast survives dark BGs.
-                color: headerColor,
-                opacity: 0.7,
+                fontFamily: descFontFamily,
+                fontSize: `${descFontSize ?? (ds.fontSize || 11)}px`,
+                color: descColor,
+                opacity: descOpacity,
                 lineHeight: 1.65,
               }}
             >
@@ -426,9 +448,10 @@ export default function CategoryHeader({ row, documentStyles, imageLookup, isSub
           {effectiveDescription && (
             <div
               style={{
-                fontFamily: bodyFont,
-                fontSize: `${(ds.fontSize || 11)}px`,
-                color: categoryImage ? 'rgba(255,255,255,0.85)' : (ds.cellColor || '#6b7280'),
+                fontFamily: descFontFamily,
+                fontSize: `${descFontSize ?? (ds.fontSize || 11)}px`,
+                color: descColorRaw || (categoryImage ? 'rgba(255,255,255,0.85)' : (ds.cellColor || '#6b7280')),
+                opacity: descColorRaw ? 1 : (categoryImage ? 1 : 1),
                 lineHeight: 1.6,
                 marginTop: '6px',
                 maxWidth: '70%',
@@ -517,9 +540,9 @@ export default function CategoryHeader({ row, documentStyles, imageLookup, isSub
           {effectiveDescription && (
             <div
               style={{
-                fontFamily: bodyFont,
-                fontSize: `${(ds.fontSize || 11) * 1.2}px`,
-                color: categoryImage ? 'rgba(255,255,255,0.85)' : (ds.cellColor || '#6b7280'),
+                fontFamily: descFontFamily,
+                fontSize: `${descFontSize ?? (ds.fontSize || 11) * 1.2}px`,
+                color: descColorRaw || (categoryImage ? 'rgba(255,255,255,0.85)' : (ds.cellColor || '#6b7280')),
                 lineHeight: 1.7,
                 marginTop: '16px',
                 maxWidth: '60%',
