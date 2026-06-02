@@ -9,10 +9,11 @@ import { parseCSV, generateCSV } from '../../utils/csv';
 import { inferColumnTypes } from '../../utils/inferColumnTypes';
 import { mirrorCsvImagesToLibrary } from '../../utils/mirrorCsvImages';
 import ColumnReviewStep from '../onboarding/ColumnReviewStep';
-import StockImagePicker from '../catalog/StockImagePicker';
+import DataRowInspector from './inspectors/DataRowInspector';
+import CategoryRowInspector from './inspectors/CategoryRowInspector';
 import { useT } from '../../i18n/useI18n';
 import useIsMobile from '../../hooks/useIsMobile';
-import { deriveCategories, productsInCategory } from '../../utils/deriveCategories';
+import { deriveCategories } from '../../utils/deriveCategories';
 import { wsKey, BASE_KEYS } from '../../lib/workspaceKey';
 
 let mergeNextId = Date.now();
@@ -26,7 +27,7 @@ const IMPORT_STEPS = [
 
 function ImportDialog({ csvText, fileName, onClose }) {
   const t = useT();
-  const { headers: currentHeaders, rows: currentRows, importData, setHeaders, setRows } = useTableStore();
+  const { headers: currentHeaders, rows: currentRows, setHeaders, setRows } = useTableStore();
   const [hasHeaders, setHasHeaders] = useState(true);
   const [mode, setMode] = useState('replace'); // 'replace' | 'merge'
   const [parsed, setParsed] = useState(null);
@@ -282,145 +283,8 @@ function cellNum(v) {
   return Number.isFinite(n) ? n : NaN;
 }
 
-// Right rail — selection-aware, dark Direction-B (chunk 5.3).
-// Target: surfaces/data-mode.html Inspector. Real data + real actions
-// only — no fabricated history/activity (per prior inspector feedback).
-function DataInspector({ rows, headers, selectedRows, activeCell, onClearSelection, collapsed, onToggleCollapsed }) {
-  const t = useT();
-  const { duplicateRow, removeRow, updateCell } = useTableStore();
-  const selCount = selectedRows.size;
-
-  const activeRow = activeCell ? rows.find((r) => r.id === activeCell.rowId) : null;
-  const activeHeader = activeCell ? headers[activeCell.colIndex] : null;
-  const firstSelected = selCount > 0 ? rows.find((r) => selectedRows.has(r.id)) : null;
-  const cardRow = activeRow || firstSelected;
-  const nameIdx = Math.max(0, headers.findIndex((h) => h.type !== 'image' && h.type !== 'image-library'));
-  const cardTitle = cardRow ? (cardRow.cells[nameIdx] || '—') : null;
-
-  const L = { fontSize: 9, color: 'var(--fg-3)' };
-  const sectionPad = { padding: '14px 18px', borderBottom: '1px solid var(--rule)' };
-  const actBtn = { fontSize: 10, padding: '8px 10px', border: '1px solid var(--rule-2)', color: 'var(--fg-2)', background: 'transparent', cursor: 'pointer' };
-  const fieldStyle = { fontSize: 11, padding: '6px 8px', background: 'var(--bg-1)', border: '1px solid var(--rule-2)', color: 'var(--fg)', borderRadius: 3, outline: 'none', width: '100%', boxSizing: 'border-box', fontFamily: 'inherit' };
-
-  if (collapsed) {
-    return (
-      <aside style={{ width: 32, flexShrink: 0, borderLeft: '1px solid var(--rule)', background: 'var(--bg-2)', display: 'flex', flexDirection: 'column', alignItems: 'center', paddingTop: 14 }}>
-        <button
-          onClick={onToggleCollapsed}
-          className="pl-tt"
-          data-tt="Show inspector"
-          style={{ background: 'transparent', border: 0, color: 'var(--fg-3)', cursor: 'pointer', padding: 4 }}
-          aria-label="Show row inspector"
-        >
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-            <polyline points="15 18 9 12 15 6" />
-          </svg>
-        </button>
-        <div
-          className="pl-mono pl-caps"
-          style={{ writingMode: 'vertical-rl', transform: 'rotate(180deg)', fontSize: 9, letterSpacing: '0.2em', color: 'var(--fg-4)', marginTop: 12 }}
-        >
-          Inspector
-        </div>
-      </aside>
-    );
-  }
-
-  return (
-    <aside style={{ width: 280, flexShrink: 0, borderLeft: '1px solid var(--rule)', background: 'var(--bg-2)', display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
-      <div style={{ ...sectionPad, display: 'flex', alignItems: 'flex-start', gap: 8 }}>
-        <div style={{ flex: 1, minWidth: 0 }}>
-          <div className="pl-mono pl-caps" style={{ ...L, marginBottom: 8 }}>
-            {selCount > 1 ? `${selCount} rows selected` : (cardRow ? 'Active row' : 'Nothing selected')}
-          </div>
-          {cardRow ? (
-            <div className="pl-display" style={{ fontSize: 15, fontWeight: 600, letterSpacing: '-0.015em', color: 'var(--fg)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-              {cardTitle}
-            </div>
-          ) : (
-            <div className="pl-mono" style={{ fontSize: 11, color: 'var(--fg-4)' }}>
-              Click a row or cell to inspect it.
-            </div>
-          )}
-        </div>
-        <button
-          onClick={onToggleCollapsed}
-          className="pl-tt"
-          data-tt="Hide inspector"
-          style={{ background: 'transparent', border: 0, color: 'var(--fg-4)', cursor: 'pointer', padding: 2, marginTop: -2 }}
-          aria-label="Hide inspector"
-        >
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-            <polyline points="9 18 15 12 9 6" />
-          </svg>
-        </button>
-      </div>
-
-      {cardRow && selCount <= 1 && (
-        <div style={{ flex: 1, overflow: 'auto', padding: '14px 18px' }}>
-          <div className="pl-mono pl-caps" style={{ ...L, marginBottom: 10 }}>All fields</div>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-            {headers.map((h, ci) => {
-              const isImage = h.type === 'image' || h.type === 'image-library';
-              const isActive = activeCell && activeCell.colIndex === ci;
-              const value = cardRow.cells[ci] ?? '';
-              return (
-                <div key={h.id} style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-                  <div style={{ display: 'flex', alignItems: 'baseline', gap: 6 }}>
-                    <span className="pl-mono pl-caps" style={{ fontSize: 9, color: isActive ? 'var(--accent)' : 'var(--fg-3)', letterSpacing: '0.1em', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', flex: 1 }}>
-                      {h.name}
-                    </span>
-                    <span className="pl-mono" style={{ fontSize: 8, color: 'var(--fg-4)' }}>{h.type || 'text'}</span>
-                  </div>
-                  {isImage ? (
-                    <div style={{ fontSize: 11, color: 'var(--fg-4)', fontStyle: 'italic' }}>
-                      {value ? 'Image set · edit in grid' : '—'}
-                    </div>
-                  ) : (
-                    <input
-                      type="text"
-                      value={String(value)}
-                      onChange={(e) => updateCell(cardRow.id, ci, e.target.value)}
-                      style={fieldStyle}
-                    />
-                  )}
-                </div>
-              );
-            })}
-          </div>
-        </div>
-      )}
-
-      {!cardRow && <div style={{ flex: 1 }} />}
-      {selCount > 1 && <div style={{ flex: 1 }} />}
-
-      {cardRow && (
-        <div style={{ padding: '12px 18px', borderTop: '1px solid var(--rule)', display: 'flex', flexDirection: 'column', gap: 4 }}>
-          <button className="pl-mono pl-caps" style={actBtn} onClick={() => duplicateRow(cardRow.id)}>
-            Duplicate row
-          </button>
-          {selCount > 0 && (
-            <button className="pl-mono pl-caps" style={actBtn} onClick={onClearSelection}>
-              Clear selection
-            </button>
-          )}
-          <button
-            className="pl-mono pl-caps"
-            style={{ fontSize: 10, padding: '8px 10px', border: 0, color: 'var(--warn)', background: 'transparent', cursor: 'pointer' }}
-            onClick={() => {
-              if (confirm(t('deleteRow'))) {
-                if (selCount > 0) { for (const id of selectedRows) removeRow(id); onClearSelection(); }
-                else removeRow(cardRow.id);
-              }
-            }}
-          >
-            {selCount > 1 ? 'Delete selected' : 'Delete row'}
-          </button>
-        </div>
-      )}
-    </aside>
-  );
-}
+// DataRowInspector + CategoryRowInspector moved to ./inspectors/ so
+// Catalog-Inspector can share them via its Style|Data flip toggle.
 
 // Bottom aggregate strip — dark Direction-B (chunk 5.3).
 function DataStatusFooter({ visibleRows, total, headers, selectedRows }) {
@@ -458,167 +322,6 @@ function DataStatusFooter({ visibleRows, total, headers, selectedRows }) {
   );
 }
 
-// Right rail for the Categories surface — selection-aware, dark
-// Direction-B (B1). Target: surfaces/category-table.html RightInspector.
-// Real data only (products derived from the table; no fabricated
-// "used in catalogs" — same no-fake-data rule as DataInspector). Width
-// matches DataInspector (280) for cohesion across Data mode rather than
-// the mock's 360.
-function CategoryInspector({
-  cat, rows, headers, image, onImageChange, description, onDescriptionChange,
-  extraColumns, extraData, updateExtraData, addTextColumn, onClearSelection,
-}) {
-  const [urlValue, setUrlValue] = useState('');
-  const [stockOpen, setStockOpen] = useState(false);
-  const fileRef = useRef(null);
-
-  const L = { fontSize: 9, color: 'var(--fg-3)' };
-  const sectionPad = { padding: '14px 18px', borderBottom: '1px solid var(--rule)' };
-  const lineBtn = { fontSize: 9, flex: 1, justifyContent: 'center', padding: '7px 4px', textTransform: 'uppercase', letterSpacing: '0.06em', fontFamily: 'var(--mono)', background: 'transparent', color: 'var(--fg-2)', border: '1px solid var(--rule-2)', cursor: 'pointer' };
-
-  const nameIdx = Math.max(0, headers.findIndex((h) => h.type !== 'image' && h.type !== 'image-library' && h.type !== 'category'));
-  const imgIdx = headers.findIndex((h) => h.type === 'image' || h.type === 'image-library');
-  const products = productsInCategory(rows, cat);
-  const textCols = extraColumns.filter((c) => c.type === 'text');
-
-  function handleFile(e) {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => onImageChange(reader.result);
-    reader.readAsDataURL(file);
-    e.target.value = '';
-  }
-  function submitUrl() {
-    if (!urlValue.trim()) return;
-    onImageChange(urlValue.trim());
-    setUrlValue('');
-  }
-
-  return (
-    <aside style={{ width: 280, flexShrink: 0, borderLeft: '1px solid var(--rule)', background: 'var(--bg-2)', display: 'flex', flexDirection: 'column', overflow: 'auto' }}>
-      {/* Header */}
-      <div style={{ ...sectionPad, display: 'flex', alignItems: 'center', gap: 12 }}>
-        <div style={{ width: 44, height: 56, flexShrink: 0, border: '1px solid var(--rule-2)', background: 'var(--bg-3)', display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
-          {image
-            ? <img src={image} alt={cat.name} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-            : <span style={{ fontFamily: 'Fraunces, serif', fontSize: 22, fontStyle: 'italic', color: 'var(--fg-4)' }}>{cat.name.charAt(0)}</span>}
-        </div>
-        <div style={{ flex: 1, minWidth: 0 }}>
-          <div className="pl-mono pl-caps" style={{ ...L }}>Editing category</div>
-          <div className="pl-display" style={{ fontSize: 17, fontWeight: 700, letterSpacing: '-0.02em', color: 'var(--fg)', marginTop: 2, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{cat.name}</div>
-          <div className="pl-mono" style={{ fontSize: 10, color: 'var(--fg-3)', marginTop: 3 }}>{cat.count} products · {cat.type}</div>
-        </div>
-      </div>
-
-      {/* Category image */}
-      <div style={sectionPad}>
-        <div className="pl-mono pl-caps" style={{ ...L, marginBottom: 10 }}>Category image</div>
-        <div style={{ marginBottom: 8, aspectRatio: '3 / 2', background: 'var(--bg-3)', border: '1px solid var(--rule-2)', display: 'flex', alignItems: 'center', justifyContent: 'center', position: 'relative', overflow: 'hidden' }}>
-          {image
-            ? <img src={image} alt={cat.name} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-            : <span style={{ fontFamily: 'Fraunces, serif', fontSize: 52, fontStyle: 'italic', color: 'var(--fg-4)', opacity: 0.6 }}>{cat.name.charAt(0)}</span>}
-          {image && (
-            <button onClick={() => onImageChange('')} className="pl-mono pl-caps" style={{ position: 'absolute', top: 6, right: 6, background: 'rgba(0,0,0,0.6)', color: '#fff', fontSize: 9, padding: '3px 7px', border: 0, cursor: 'pointer' }}>Remove</button>
-          )}
-        </div>
-        <div style={{ display: 'flex', gap: 4 }}>
-          <button style={lineBtn} onClick={() => fileRef.current?.click()}>↑ Upload</button>
-          <button style={{ ...lineBtn, color: 'var(--accent)', borderColor: 'var(--accent)' }} onClick={() => setStockOpen(true)}>✦ Stock</button>
-        </div>
-        <div style={{ display: 'flex', gap: 4, marginTop: 6 }}>
-          <input
-            type="text"
-            value={urlValue}
-            onChange={(e) => setUrlValue(e.target.value)}
-            onKeyDown={(e) => e.key === 'Enter' && submitUrl()}
-            placeholder="Paste image URL"
-            className="pl-mono"
-            style={{ flex: 1, minWidth: 0, padding: '6px 8px', fontSize: 10, background: 'var(--bg-3)', border: '1px solid var(--rule-2)', color: 'var(--fg)', outline: 'none' }}
-          />
-          {urlValue && (
-            <button onClick={submitUrl} className="pl-mono pl-caps" style={{ fontSize: 9, padding: '0 8px', background: 'var(--accent)', color: 'var(--bg)', border: 0, cursor: 'pointer' }}>Set</button>
-          )}
-        </div>
-        <input ref={fileRef} type="file" accept="image/*" onChange={handleFile} style={{ display: 'none' }} />
-        <div className="pl-mono" style={{ fontSize: 10, marginTop: 10, padding: 10, background: 'rgba(212,237,31,0.04)', border: '1px solid rgba(212,237,31,0.3)', lineHeight: 1.5, color: 'var(--fg-3)' }}>
-          ↳ This image is used on every <strong style={{ color: 'var(--accent)' }}>{cat.name}</strong> divider page and category header. Set once, used everywhere.
-        </div>
-      </div>
-
-      {/* Description */}
-      <div style={sectionPad}>
-        <div className="pl-mono pl-caps" style={{ ...L, marginBottom: 10 }}>Description</div>
-        <textarea
-          value={description}
-          onChange={(e) => onDescriptionChange(e.target.value)}
-          placeholder="Shown under the category name on divider pages"
-          style={{ width: '100%', minHeight: 76, resize: 'vertical', padding: 10, fontSize: 12, background: 'var(--bg-3)', border: '1px solid var(--rule-2)', color: 'var(--fg)', outline: 'none', fontFamily: 'Inter Tight, sans-serif' }}
-        />
-      </div>
-
-      {/* Custom fields */}
-      <div style={sectionPad}>
-        <div className="pl-mono pl-caps" style={{ ...L, marginBottom: 10 }}>Custom fields</div>
-        {textCols.length > 0 ? (
-          <div style={{ display: 'grid', gridTemplateColumns: 'auto 1fr', rowGap: 8, columnGap: 10, alignItems: 'center' }}>
-            {textCols.map((col) => (
-              <Fragment key={col.id}>
-                <span className="pl-mono" style={{ fontSize: 11, color: 'var(--fg-3)', overflow: 'hidden', textOverflow: 'ellipsis' }}>{col.name}</span>
-                <input
-                  value={extraData[col.id] || ''}
-                  onChange={(e) => updateExtraData(cat.key, col.id, e.target.value)}
-                  className="pl-mono"
-                  style={{ padding: '6px 8px', fontSize: 11, background: 'var(--bg-3)', border: '1px solid var(--rule-2)', color: 'var(--fg)', outline: 'none', minWidth: 0 }}
-                />
-              </Fragment>
-            ))}
-          </div>
-        ) : (
-          <div className="pl-mono" style={{ fontSize: 10, color: 'var(--fg-4)' }}>No custom fields yet.</div>
-        )}
-        <button onClick={addTextColumn} className="pl-mono pl-caps" style={{ fontSize: 10, marginTop: 10, color: 'var(--accent)', background: 'transparent', border: 0, cursor: 'pointer', padding: 0 }}>+ Add custom field</button>
-      </div>
-
-      {/* Products in this category */}
-      <div style={{ padding: '14px 18px' }}>
-        <div className="pl-mono pl-caps" style={{ ...L, marginBottom: 10 }}>Products · {products.length}</div>
-        {products.length === 0 ? (
-          <div className="pl-mono" style={{ fontSize: 10, color: 'var(--fg-4)' }}>No products in this category.</div>
-        ) : (
-          products.slice(0, 40).map((p) => (
-            <div key={p.id} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '7px 10px', background: 'var(--bg-3)', border: '1px solid var(--rule)', marginBottom: 4 }}>
-              {imgIdx >= 0 && (p.cells[imgIdx] || '').trim()
-                ? <img src={p.cells[imgIdx]} alt="" style={{ width: 26, height: 32, objectFit: 'cover', flexShrink: 0, border: '1px solid var(--rule-2)' }} />
-                : <span style={{ width: 26, height: 32, flexShrink: 0, background: 'var(--bg-2)', border: '1px solid var(--rule-2)' }} />}
-              <div style={{ flex: 1, minWidth: 0, fontSize: 12, color: 'var(--fg)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                {(p.cells[nameIdx] || '—')}
-              </div>
-            </div>
-          ))
-        )}
-        {products.length > 40 && (
-          <div className="pl-mono" style={{ fontSize: 10, color: 'var(--fg-4)', marginTop: 4 }}>+ {products.length - 40} more</div>
-        )}
-      </div>
-
-      <div style={{ flex: 1 }} />
-      <div style={{ padding: '12px 18px', borderTop: '1px solid var(--rule)' }}>
-        <button className="pl-mono pl-caps" style={{ fontSize: 10, padding: '8px 10px', width: '100%', border: '1px solid var(--rule-2)', color: 'var(--fg-2)', background: 'transparent', cursor: 'pointer' }} onClick={onClearSelection}>
-          Clear selection
-        </button>
-      </div>
-
-      <StockImagePicker
-        open={stockOpen}
-        onClose={() => setStockOpen(false)}
-        onSelect={({ url }) => { onImageChange(url); setStockOpen(false); }}
-        defaultQuery={cat.name}
-        preferOrientation="landscape"
-      />
-    </aside>
-  );
-}
 
 export default function TablePage() {
   const t = useT();
@@ -835,7 +538,7 @@ export default function TablePage() {
           )}
         </div>
         {showInspector && (
-          <DataInspector
+          <DataRowInspector
             rows={rows}
             headers={headers}
             selectedRows={selectedRows}
@@ -846,7 +549,7 @@ export default function TablePage() {
           />
         )}
         {showCatInspector && (
-          <CategoryInspector
+          <CategoryRowInspector
             cat={selectedCat}
             rows={rows}
             headers={headers}
