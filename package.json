@@ -9,7 +9,7 @@
     "preview": "vite preview",
     "pages:dev": "wrangler pages dev dist --compatibility-date=2025-04-01",
     "lint": "eslint .",
-    "prepare": "husky"
+    "prepare": "husky || true"
   },
   "lint-staged": {
     "src/**/*.{js,jsx}": "eslint --max-warnings 0"
