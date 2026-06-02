@@ -433,12 +433,12 @@ function ConsolidatedFilters({
     return { header, index, uniqueValues, selected };
   });
 
-  // Section title = column name + role badge when role-tagged. Falls back
-  // to plain column name (legacy / untagged) so existing catalogs stay
-  // recognizable.
-  function sectionTitle(header) {
-    if (header.role === 'category-1') return `${header.name} · Main`;
-    if (header.role === 'category-2') return `${header.name} · Sub`;
+  // Dropdown label derives from role first (role-tagged columns get the
+  // generic "Main Category" / "Sub Category" naming Vanessa expects),
+  // falling back to the column name for untagged / legacy catalogs.
+  function dropdownLabel(header) {
+    if (header.role === 'category-1') return 'Main Category';
+    if (header.role === 'category-2') return 'Sub Category';
     return header.name;
   }
 
@@ -446,55 +446,52 @@ function ConsolidatedFilters({
     return null;
   }
 
+  // One "Products" section wraps all three filter paths (sub-category,
+  // main-category, individual products). Was three separate top-level
+  // collapsibles before — but each section only contained a single
+  // dropdown, so opening it required two clicks for the same choice.
   return (
-    <>
+    <CollapsibleSection
+      title="Products"
+      icon="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"
+    >
       {catData.map(({ header, uniqueValues, selected }) => {
         const selectedSet = new Set(selected);
         const items = uniqueValues.map((v) => ({ id: v, label: v }));
         return (
-          <CollapsibleSection
+          <FilterDropdown
             key={header.id}
-            title={sectionTitle(header)}
-            icon="M7 7h.01M7 3h5a1.99 1.99 0 0 1 1.414.586l7 7a2 2 0 0 1 0 2.828l-7 7a2 2 0 0 1-2.828 0l-7-7A1.99 1.99 0 0 1 3 12V7a4 4 0 0 1 4-4z"
-          >
-            <FilterDropdown
-              label={header.name}
-              items={items}
-              selected={selectedSet}
-              onToggle={(ids, add) => {
-                if (add) {
-                  onCategoryToggle(header.id, [...new Set([...selected, ...ids])]);
-                } else {
-                  onCategoryToggle(header.id, selected.filter((v) => !ids.includes(v)));
-                }
-              }}
-            />
-          </CollapsibleSection>
+            label={dropdownLabel(header)}
+            items={items}
+            selected={selectedSet}
+            onToggle={(ids, add) => {
+              if (add) {
+                onCategoryToggle(header.id, [...new Set([...selected, ...ids])]);
+              } else {
+                onCategoryToggle(header.id, selected.filter((v) => !ids.includes(v)));
+              }
+            }}
+          />
         );
       })}
 
-      <CollapsibleSection
-        title="Products"
-        icon="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"
-      >
-        <FilterDropdown
-          label="Products"
-          items={productItems}
-          selected={includedProductIds}
-          showSearch
-          onToggle={(ids, add) => {
-            const next = new Set(excludedProductIds);
-            ids.forEach((id) => {
-              if (add) {
-                next.delete(id);
-              } else {
-                next.add(id);
-              }
-            });
-            onExcludedProductsChange(next);
-          }}
-        />
-      </CollapsibleSection>
-    </>
+      <FilterDropdown
+        label="All Products"
+        items={productItems}
+        selected={includedProductIds}
+        showSearch
+        onToggle={(ids, add) => {
+          const next = new Set(excludedProductIds);
+          ids.forEach((id) => {
+            if (add) {
+              next.delete(id);
+            } else {
+              next.add(id);
+            }
+          });
+          onExcludedProductsChange(next);
+        }}
+      />
+    </CollapsibleSection>
   );
 }
