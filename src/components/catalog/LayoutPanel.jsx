@@ -8,7 +8,13 @@ import { normalizeLayout, applyLayoutChoice } from '../../lib/layoutNormalize';
 // The renderer still uses the underlying PreviewCards/Grid/Editorial
 // components; layoutNormalize.pickRenderer maps the new model to them.
 
-export default function LayoutPanel({ documentStyles, onDocumentStyleChange }) {
+export default function LayoutPanel({
+  documentStyles,
+  onDocumentStyleChange,
+  categoryColumns = [],
+  groupBy,
+  onGroupByChange,
+}) {
   const s = documentStyles;
   const set = (key, val) => onDocumentStyleChange({ [key]: val });
   const setMany = (patch) => onDocumentStyleChange(patch);
@@ -147,6 +153,78 @@ export default function LayoutPanel({ documentStyles, onDocumentStyleChange }) {
         <p className="text-[10px] text-gray-400 leading-tight">
           Tabular row layout — best for catalogs where data scanability matters more than image impact.
         </p>
+      )}
+
+      {/* Group by — rows are grouped by category column(s). Lives under
+          Layout because grouping is a presentation decision (how rows are
+          structured), not a data-inclusion decision. Tag category columns
+          in Content → Info to populate this list. */}
+      {groupBy && onGroupByChange && (
+        <div className="pt-2 mt-1 border-t border-gray-100 space-y-1.5">
+          <p className="text-[10px] font-semibold text-gray-400 uppercase tracking-wider px-1">Group by</p>
+          {categoryColumns.length === 0 ? (
+            <p className="text-[10px] text-gray-400 leading-tight px-1">
+              Tag a column as a category in Content → Info to enable grouping.
+            </p>
+          ) : (
+            categoryColumns.map(({ header, index }) => {
+              const isPrimary = groupBy.enabled && groupBy.columnIndex === index;
+              const isSecondary = groupBy.enabled && groupBy.secondaryColumnIndex === index;
+              const isActive = isPrimary || isSecondary;
+              return (
+                <div key={header.id} className="px-1">
+                  <label className="flex items-center gap-2 text-xs text-gray-600 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={isActive}
+                      onChange={() => {
+                        if (isPrimary) {
+                          if (groupBy.secondaryColumnIndex !== null && groupBy.secondaryColumnIndex !== undefined) {
+                            onGroupByChange({ ...groupBy, enabled: true, columnIndex: groupBy.secondaryColumnIndex, secondaryColumnIndex: null });
+                          } else {
+                            onGroupByChange({ ...groupBy, enabled: false, columnIndex: null, secondaryColumnIndex: null });
+                          }
+                        } else if (isSecondary) {
+                          onGroupByChange({ ...groupBy, secondaryColumnIndex: null });
+                        } else if (!groupBy.enabled || groupBy.columnIndex === null) {
+                          onGroupByChange({ ...groupBy, enabled: true, columnIndex: index, secondaryColumnIndex: null });
+                        } else {
+                          onGroupByChange({ ...groupBy, secondaryColumnIndex: index });
+                        }
+                      }}
+                      className="rounded"
+                    />
+                    <span>{header.name}</span>
+                    {isPrimary && (
+                      <span className="ml-auto flex items-center gap-1.5">
+                        <span className="text-[10px] text-blue-500">Primary</span>
+                        <button
+                          onClick={(e) => { e.preventDefault(); e.stopPropagation(); onGroupByChange({ ...groupBy, showPrimaryImage: !(groupBy.showPrimaryImage ?? true) }); }}
+                          className={`text-[9px] px-1.5 py-0.5 rounded border transition-colors ${(groupBy.showPrimaryImage ?? true) ? 'border-blue-300 bg-blue-50 text-blue-600' : 'border-gray-200 text-gray-400'}`}
+                          title="Toggle category image"
+                        >
+                          Img
+                        </button>
+                      </span>
+                    )}
+                    {isSecondary && (
+                      <span className="ml-auto flex items-center gap-1.5">
+                        <span className="text-[10px] text-gray-400">Sub-group</span>
+                        <button
+                          onClick={(e) => { e.preventDefault(); e.stopPropagation(); onGroupByChange({ ...groupBy, showSecondaryImage: !(groupBy.showSecondaryImage ?? true) }); }}
+                          className={`text-[9px] px-1.5 py-0.5 rounded border transition-colors ${(groupBy.showSecondaryImage ?? true) ? 'border-blue-300 bg-blue-50 text-blue-600' : 'border-gray-200 text-gray-400'}`}
+                          title="Toggle category image"
+                        >
+                          Img
+                        </button>
+                      </span>
+                    )}
+                  </label>
+                </div>
+              );
+            })
+          )}
+        </div>
       )}
     </div>
   );

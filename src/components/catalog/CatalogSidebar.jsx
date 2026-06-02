@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect, useCallback, useImperativeHandle, forwardRef } from 'react';
+import { useState, useMemo, useCallback, useImperativeHandle, forwardRef } from 'react';
 import ColumnFilter from './ColumnFilter';
 import { FilterDropdown } from './FilterDropdown';
 import SizeControls from './SizeControls';
@@ -37,7 +37,6 @@ export default forwardRef(function CatalogSidebar({
   onCategoryToggle,
   size,
   onSizeChange,
-  onPrint,
   width,
   onDragHandle,
   groupBy,
@@ -290,6 +289,9 @@ export default forwardRef(function CatalogSidebar({
               <LayoutPanel
                 documentStyles={documentStyles}
                 onDocumentStyleChange={onDocumentStyleChange}
+                categoryColumns={categoryColumns}
+                groupBy={groupBy}
+                onGroupByChange={onGroupByChange}
               />
             </CollapsibleSection>
 
@@ -319,7 +321,7 @@ export default forwardRef(function CatalogSidebar({
 
         {activeTab === 'content' && (
           <>
-            <CollapsibleSection title="Columns" icon="M9 4v16M15 4v16M3 8h18M3 16h18">
+            <CollapsibleSection title="Info" icon="M9 4v16M15 4v16M3 8h18M3 16h18">
               <ColumnFilter
                 headers={displayHeaders}
                 allHeaders={headers}
@@ -345,21 +347,21 @@ export default forwardRef(function CatalogSidebar({
               />
             </CollapsibleSection>
 
-            <CollapsibleSection title="Filters" icon="M3 4a1 1 0 0 1 1-1h16a1 1 0 0 1 1 1v2.586a1 1 0 0 1-.293.707l-6.414 6.414a1 1 0 0 0-.293.707V17l-4 4v-6.586a1 1 0 0 0-.293-.707L3.293 7.293A1 1 0 0 1 3 6.586V4z">
-              <ConsolidatedFilters
-                headers={headers}
-                rows={rows}
-                categoryFilters={categoryFilters}
-                onCategoryToggle={onCategoryToggle}
-                categoryColumns={categoryColumns}
-                groupBy={groupBy}
-                onGroupByChange={onGroupByChange}
-                filteredByCategory={filteredByCategory}
-                nameColumnIndex={nameColumnIndex}
-                excludedProductIds={excludedProductIds}
-                onExcludedProductsChange={onExcludedProductsChange}
-              />
-            </CollapsibleSection>
+            {/* Filters flattened: each category column gets its own
+                CollapsibleSection (was a single "Filters" wrapper with a
+                nested "Categories" parent). Group by lives under Layout
+                in the Design tab now — moved because grouping is a
+                presentation decision, not a row-inclusion one. */}
+            <ConsolidatedFilters
+              headers={headers}
+              rows={rows}
+              categoryFilters={categoryFilters}
+              onCategoryToggle={onCategoryToggle}
+              filteredByCategory={filteredByCategory}
+              nameColumnIndex={nameColumnIndex}
+              excludedProductIds={excludedProductIds}
+              onExcludedProductsChange={onExcludedProductsChange}
+            />
           </>
         )}
 
@@ -396,54 +398,20 @@ export default forwardRef(function CatalogSidebar({
   );
 });
 
-// Local collapsible parent for grouping per-column category filters under
-// a single "Categories" row. Visually matches FilterDropdown's collapsed
-// state (chevron + label + summary chip) so the filter list reads as one
-// homogenous list of toggle-rows. Children render nested with a small
-// indent so the hierarchy is unambiguous.
-function CategoryGroup({ summary, allSelected, children }) {
-  const [open, setOpen] = useState(false);
-  return (
-    <div>
-      <button
-        onClick={() => setOpen(!open)}
-        className="w-full flex items-center justify-between px-3 py-2 rounded-lg hover:bg-gray-50/80 transition-colors text-left"
-      >
-        <div className="flex items-center gap-2 min-w-0">
-          <svg
-            className={`w-3 h-3 text-gray-400 shrink-0 transition-transform ${open ? 'rotate-90' : ''}`}
-            fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor"
-          >
-            <path strokeLinecap="round" strokeLinejoin="round" d="m8.25 4.5 7.5 7.5-7.5 7.5" />
-          </svg>
-          <span className="text-[13px] font-medium text-gray-700 truncate">Categories</span>
-        </div>
-        <span className={`text-2xs px-2 py-0.5 rounded-md shrink-0 font-medium ${
-          allSelected ? 'bg-gray-100 text-gray-500' : 'bg-indigo-50 text-indigo-600'
-        }`}>
-          {summary}
-        </span>
-      </button>
-      {open && (
-        <div className="ml-3 mt-0.5 pl-2 border-l border-gray-100 space-y-1">
-          {children}
-        </div>
-      )}
-    </div>
-  );
-}
-
+// Renders top-level CollapsibleSections — one per category column, plus
+// one for Products. The outer "Filters" wrapper and the per-category
+// "Categories" parent group were removed: Vanessa-IA wants each filter
+// dimension at the same nesting level so the sidebar reads as a flat
+// list of clear choices. role-tagged columns (P1c: category-1 / -2)
+// get a "Main" / "Sub" badge in the section title for orientation.
 function ConsolidatedFilters({
   headers, rows, categoryFilters, onCategoryToggle,
-  categoryColumns, groupBy, onGroupByChange,
   filteredByCategory, nameColumnIndex, excludedProductIds, onExcludedProductsChange,
 }) {
-  // Build category filter dropdowns
   const catColumns = headers
     .map((h, i) => ({ header: h, index: i }))
-    .filter(({ header }) => /category/i.test(header.name));
+    .filter(({ header }) => /category|kategori/i.test(header.name));
 
-  // Build product items
   const productItems = useMemo(() => {
     return filteredByCategory.map((row) => ({
       id: row.id,
@@ -459,147 +427,74 @@ function ConsolidatedFilters({
     return set;
   }, [filteredByCategory, excludedProductIds]);
 
-  // Build per-column category data once so both the aggregated summary on
-  // the parent "Categories" toggle and the nested dropdowns can share it.
   const catData = catColumns.map(({ header, index }) => {
     const uniqueValues = [...new Set(rows.map((r) => r.cells[index]).filter(Boolean))].sort();
     const selected = categoryFilters[header.id] ?? uniqueValues;
     return { header, index, uniqueValues, selected };
   });
 
-  // Aggregated summary across all category columns — drives the chip on
-  // the collapsed "Categories" parent so users see at a glance whether
-  // any sub-filter is active without having to expand it.
-  const totalItems = catData.reduce((acc, c) => acc + c.uniqueValues.length, 0);
-  const totalSelected = catData.reduce((acc, c) => acc + c.selected.length, 0);
-  const allCategoriesSummary = totalSelected === totalItems
-    ? 'All'
-    : totalSelected === 0
-      ? 'None'
-      : `${totalSelected} of ${totalItems}`;
+  // Section title = column name + role badge when role-tagged. Falls back
+  // to plain column name (legacy / untagged) so existing catalogs stay
+  // recognizable.
+  function sectionTitle(header) {
+    if (header.role === 'category-1') return `${header.name} · Main`;
+    if (header.role === 'category-2') return `${header.name} · Sub`;
+    return header.name;
+  }
 
-  function renderCategoryDropdown({ header, index, uniqueValues, selected }) {
-    const selectedSet = new Set(selected);
-    const items = uniqueValues.map((v) => ({ id: v, label: v }));
-    return (
-      <FilterDropdown
-        key={header.id}
-        label={header.name}
-        items={items}
-        selected={selectedSet}
-        onToggle={(ids, add) => {
-          if (add) {
-            onCategoryToggle(header.id, [...new Set([...selected, ...ids])]);
-          } else {
-            onCategoryToggle(header.id, selected.filter((v) => !ids.includes(v)));
-          }
-        }}
-      />
-    );
+  if (catColumns.length === 0 && productItems.length === 0) {
+    return null;
   }
 
   return (
-    <div className="space-y-1">
-      {/* Category dropdowns — grouped under a single "Categories" parent
-          when 2+ category columns exist so the filter list stays compact.
-          A single category column renders directly (no parent needed). */}
-      {catColumns.length === 1 && renderCategoryDropdown(catData[0])}
-      {catColumns.length >= 2 && (
-        <CategoryGroup
-          summary={allCategoriesSummary}
-          allSelected={totalSelected === totalItems}
-        >
-          {catData.map((c) => renderCategoryDropdown(c))}
-        </CategoryGroup>
-      )}
+    <>
+      {catData.map(({ header, uniqueValues, selected }) => {
+        const selectedSet = new Set(selected);
+        const items = uniqueValues.map((v) => ({ id: v, label: v }));
+        return (
+          <CollapsibleSection
+            key={header.id}
+            title={sectionTitle(header)}
+            icon="M7 7h.01M7 3h5a1.99 1.99 0 0 1 1.414.586l7 7a2 2 0 0 1 0 2.828l-7 7a2 2 0 0 1-2.828 0l-7-7A1.99 1.99 0 0 1 3 12V7a4 4 0 0 1 4-4z"
+          >
+            <FilterDropdown
+              label={header.name}
+              items={items}
+              selected={selectedSet}
+              onToggle={(ids, add) => {
+                if (add) {
+                  onCategoryToggle(header.id, [...new Set([...selected, ...ids])]);
+                } else {
+                  onCategoryToggle(header.id, selected.filter((v) => !ids.includes(v)));
+                }
+              }}
+            />
+          </CollapsibleSection>
+        );
+      })}
 
-      {/* Products dropdown */}
-      <FilterDropdown
-        label="Products"
-        items={productItems}
-        selected={includedProductIds}
-        showSearch
-        onToggle={(ids, add) => {
-          const next = new Set(excludedProductIds);
-          ids.forEach((id) => {
-            if (add) {
-              next.delete(id);
-            } else {
-              next.add(id);
-            }
-          });
-          onExcludedProductsChange(next);
-        }}
-      />
-
-      {/* Group by category */}
-      {categoryColumns.length > 0 && (
-        <div className="pt-2 mt-1 border-t border-gray-100 space-y-1.5">
-          <p className="text-[10px] font-semibold text-gray-400 uppercase tracking-wider px-2">Group by</p>
-          {categoryColumns.map(({ header, index }) => {
-            const isPrimary = groupBy.enabled && groupBy.columnIndex === index;
-            const isSecondary = groupBy.enabled && groupBy.secondaryColumnIndex === index;
-            const isActive = isPrimary || isSecondary;
-            const otherIsSet = groupBy.enabled && groupBy.columnIndex !== null && groupBy.columnIndex !== index;
-
-            return (
-              <div key={header.id} className="px-2">
-                <label className="flex items-center gap-2 text-xs text-gray-600 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={isActive}
-                    onChange={() => {
-                      if (isPrimary) {
-                        if (groupBy.secondaryColumnIndex !== null && groupBy.secondaryColumnIndex !== undefined) {
-                          onGroupByChange({ ...groupBy, enabled: true, columnIndex: groupBy.secondaryColumnIndex, secondaryColumnIndex: null });
-                        } else {
-                          onGroupByChange({ ...groupBy, enabled: false, columnIndex: null, secondaryColumnIndex: null });
-                        }
-                      } else if (isSecondary) {
-                        onGroupByChange({ ...groupBy, secondaryColumnIndex: null });
-                      } else if (!groupBy.enabled || groupBy.columnIndex === null) {
-                        onGroupByChange({ ...groupBy, enabled: true, columnIndex: index, secondaryColumnIndex: null });
-                      } else {
-                        onGroupByChange({ ...groupBy, secondaryColumnIndex: index });
-                      }
-                    }}
-                    className="rounded"
-                  />
-                  <span>{header.name}</span>
-                  {isPrimary && (
-                    <span className="ml-auto flex items-center gap-1.5">
-                      <span className="text-[10px] text-blue-500">Primary</span>
-                      <button
-                        onClick={(e) => { e.preventDefault(); e.stopPropagation(); onGroupByChange({ ...groupBy, showPrimaryImage: !(groupBy.showPrimaryImage ?? true) }); }}
-                        className={`text-[9px] px-1.5 py-0.5 rounded border transition-colors ${(groupBy.showPrimaryImage ?? true) ? 'border-blue-300 bg-blue-50 text-blue-600' : 'border-gray-200 text-gray-400'}`}
-                        title="Toggle category image"
-                      >
-                        Img
-                      </button>
-                    </span>
-                  )}
-                  {isSecondary && (
-                    <span className="ml-auto flex items-center gap-1.5">
-                      <span className="text-[10px] text-gray-400">Sub-group</span>
-                      <button
-                        onClick={(e) => { e.preventDefault(); e.stopPropagation(); onGroupByChange({ ...groupBy, showSecondaryImage: !(groupBy.showSecondaryImage ?? true) }); }}
-                        className={`text-[9px] px-1.5 py-0.5 rounded border transition-colors ${(groupBy.showSecondaryImage ?? true) ? 'border-blue-300 bg-blue-50 text-blue-600' : 'border-gray-200 text-gray-400'}`}
-                        title="Toggle category image"
-                      >
-                        Img
-                      </button>
-                    </span>
-                  )}
-                </label>
-              </div>
-            );
-          })}
-        </div>
-      )}
-
-      {catColumns.length === 0 && productItems.length === 0 && (
-        <p className="text-xs text-gray-400 px-2">No filters available</p>
-      )}
-    </div>
+      <CollapsibleSection
+        title="Products"
+        icon="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"
+      >
+        <FilterDropdown
+          label="Products"
+          items={productItems}
+          selected={includedProductIds}
+          showSearch
+          onToggle={(ids, add) => {
+            const next = new Set(excludedProductIds);
+            ids.forEach((id) => {
+              if (add) {
+                next.delete(id);
+              } else {
+                next.add(id);
+              }
+            });
+            onExcludedProductsChange(next);
+          }}
+        />
+      </CollapsibleSection>
+    </>
   );
 }
