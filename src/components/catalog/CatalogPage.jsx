@@ -178,6 +178,7 @@ export default function CatalogPage({ forceBare = false } = {}) {
       return;
     }
     setMode(m);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- DATA_DRAWER_ENABLED is a module const; never changes.
   }, [navigate, isDemo]);
   // ⌘D / Ctrl+D toggles the data drawer (matches the mock).
   useEffect(() => {
@@ -196,6 +197,7 @@ export default function CatalogPage({ forceBare = false } = {}) {
   // is active, outline its rendered element(s): the card (cards layout), else
   // the image (editorial/grid), else the row's cells (table). No Preview edits.
   useEffect(() => {
+    // eslint-disable-next-line no-use-before-define -- ref is declared further down for layout reasons; useEffect runs post-mount so safe.
     const container = previewContainerRef.current;
     if (!container) return undefined;
     const CLS = 'pl-canvas-echo';
@@ -218,6 +220,7 @@ export default function CatalogPage({ forceBare = false } = {}) {
   // up its row in the drawer. Delegated listener so no Preview edits are needed.
   useEffect(() => {
     if (dataDrawer === 'closed') return undefined;
+    // eslint-disable-next-line no-use-before-define -- see note above.
     const container = previewContainerRef.current;
     if (!container) return undefined;
     const onOver = (e) => {
@@ -281,6 +284,7 @@ export default function CatalogPage({ forceBare = false } = {}) {
     if (needP && productFolderIds.length > 0) setProductImageType(productFolderIds);
     if (needC && categoryFolderIds.length > 0) setCategoryImageType(categoryFolderIds);
     autoDetectRan.current = true;
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- setters are stable zustand actions, intentionally not in deps.
   }, [imageFolders, headers, rows]);
 
   // catalogImageRole = per-catalog "which role should the library prefer for each SKU".
@@ -295,7 +299,7 @@ export default function CatalogPage({ forceBare = false } = {}) {
     );
   }, [headers]);
 
-  const { zoom, zoomIn, zoomOut, resetZoom, setZoom, bindPinchZoom } = useZoom(1.0);
+  const { zoom, zoomIn, zoomOut, resetZoom: _resetZoom, setZoom, bindPinchZoom } = useZoom(1.0);
   const { width: sidebarWidth, onMouseDown: onSidebarDrag } = useResizable();
   const { width: inspectorWidth, onMouseDown: onInspectorDrag } = useResizable({ initial: 280, min: 180, max: 480, invert: true });
   const previewContainerRef = useRef(null);
@@ -385,6 +389,7 @@ export default function CatalogPage({ forceBare = false } = {}) {
     const exists = editor.page.elements?.some((el) => el.id === pendingSelectId);
     if (exists) editor.handleSelectElement(pendingSelectId);
     setPendingSelectId(null);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `editor` is the hook return object; using specific fields intentionally.
   }, [pendingSelectId, editingPageId, editor.page, editor.handleSelectElement]);
 
   // Close context menu on Escape
@@ -395,6 +400,7 @@ export default function CatalogPage({ forceBare = false } = {}) {
     }
     document.addEventListener('keydown', handleKey);
     return () => document.removeEventListener('keydown', handleKey);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- specific editor fields intentionally.
   }, [editor.contextMenu, editor.setContextMenu]);
 
   // Esc clears the live data-page element selection (Phase 4).
@@ -466,7 +472,6 @@ export default function CatalogPage({ forceBare = false } = {}) {
     const subColHeader = subColIdx !== null ? headers[subColIdx] : null;
     const hidePrimaryImage = groupBy.showPrimaryImage === false;
     const hideSecondaryImage = groupBy.showSecondaryImage === false;
-    const hasBothLevels = subColHeader !== null;
 
     // Sort rows by primary group, then secondary group
     const sorted = [...filteredRows].sort((a, b) => {
@@ -925,7 +930,7 @@ export default function CatalogPage({ forceBare = false } = {}) {
               width={inspectorWidth}
             />
           ) : (
-            <EditorInspector onSnapshot={snapshot} onReplaceImage={setInspectorImageTarget} width={inspectorWidth} />
+            <EditorInspector onSnapshot={snapshot} onReplaceImage={setInspectorImageTarget} width={inspectorWidth} imageLookup={imageLookup} />
           )}
           {/* Drag handle on the inner edge of the inspector — mirrors the
               sidebar's right-edge handle but resizes from the opposite side. */}

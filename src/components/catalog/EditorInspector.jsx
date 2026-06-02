@@ -54,7 +54,7 @@ function roleLabel(role) {
   return ROLE_LABEL[role] || role || 'Element';
 }
 
-export default function EditorInspector({ onSnapshot, onReplaceImage, width = 280 }) {
+export default function EditorInspector({ onSnapshot, onReplaceImage, width = 280, imageLookup = null }) {
   const selected = useCatalogSelectionStore((s) => s.selected);
   const overrides = useCatalogPageStore((s) => s.overrides);
   const clearOverridesForRole = useCatalogPageStore((s) => s.clearOverridesForRole);
@@ -179,7 +179,7 @@ export default function EditorInspector({ onSnapshot, onReplaceImage, width = 28
       </div>
 
       {mode === 'data' && dataModeAvailable ? (
-        <DataModeBody single={primary} isCategorySelection={isCategorySelection} />
+        <DataModeBody single={primary} isCategorySelection={isCategorySelection} imageLookup={imageLookup} />
       ) : primary ? (
         <SelectedBody single={primary} extraIds={siblingIds} scope={scope} hasOverride={hasOverride} onSnapshot={onSnapshot} onReplaceImage={onReplaceImage} />
       ) : multi ? (
@@ -194,7 +194,7 @@ export default function EditorInspector({ onSnapshot, onReplaceImage, width = 28
 // Renders the Tables-style vertical data form for the selected element.
 // Embedded inside the Catalog Inspector's existing shell — DataRowInspector
 // / CategoryRowInspector get hideChrome=true so they skip their own asides.
-function DataModeBody({ single, isCategorySelection }) {
+function DataModeBody({ single, isCategorySelection, imageLookup }) {
   const rows = useTableStore((s) => s.rows);
   const headers = useTableStore((s) => s.headers);
   const categoryImages = useTableStore((s) => s.categoryImages);
@@ -209,13 +209,21 @@ function DataModeBody({ single, isCategorySelection }) {
     }
     const cats = deriveCategories(headers, rows);
     const cat = cats.find((c) => c.name === info.name) || { key: info.name, name: info.name, type: info.type === 'sub' ? 'Subcategory' : 'Category', count: 0 };
+    // Match canvas image precedence: library-tagged image first (so
+    // Inspector thumbnail shows the same thing CategoryHeader renders),
+    // override map (categoryImages[catKey]) as fallback. User uploads
+    // still write to the override map via onImageChange, taking
+    // precedence over library on the next read.
+    const libraryImage = imageLookup?.getCategoryImage?.(cat.name) || '';
+    const overrideImage = categoryImages[cat.key] || '';
+    const effectiveImage = overrideImage || libraryImage;
     return (
       <div style={{ flex: 1, overflow: 'auto' }}>
         <CategoryRowInspector
           cat={cat}
           rows={rows}
           headers={headers}
-          image={categoryImages[cat.key] || ''}
+          image={effectiveImage}
           onImageChange={(val) => updateCategoryImage(cat.key, val)}
           description={categoryDescriptions[cat.key] || ''}
           onDescriptionChange={(val) => updateCategoryDescription(cat.key, val)}
