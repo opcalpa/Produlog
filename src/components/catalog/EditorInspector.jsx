@@ -24,6 +24,16 @@ import {
   overridePatch,
 } from '../../lib/inspectorTextStyle';
 import { hasAnyOverride } from '../../lib/catalogOverrides';
+import DataRowInspector from '../table/inspectors/DataRowInspector';
+import CategoryRowInspector from '../table/inspectors/CategoryRowInspector';
+import { deriveCategories } from '../../utils/deriveCategories';
+
+// Pulls the category {type, name} out of a `cat-<type>::<name>` element id.
+// Returns null for non-category ids.
+function categoryFromElementId(id) {
+  const m = /^cat-(cat|sub)::(.+)$/.exec(id || '');
+  return m ? { type: m[1], name: m[2] } : null;
+}
 
 const ROLE_LABEL = {
   productName: 'Product name',
@@ -90,9 +100,24 @@ export default function EditorInspector({ onSnapshot, onReplaceImage, width = 28
   // Scope is per-selection UI state. Decision: default to "override" when
   // the element already has one, else "global".
   const [scope, setScope] = useState('global');
+  const singleId = single ? single.id : null;
   useEffect(() => {
-    if (single) setScope(hasOverride ? 'override' : 'global');
-  }, [single && single.id, hasOverride]);
+    if (singleId) setScope(hasOverride ? 'override' : 'global');
+  }, [singleId, hasOverride]);
+
+  // Style | Data flip — when the current selection maps to a real table row
+  // (any product role) or a category section, allow flipping the Inspector
+  // body into the same vertical "All fields" form that Tables renders.
+  // Lets the user edit row/category data without leaving Catalog mode.
+  const [mode, setMode] = useState('style');
+  const productRoles = ['productName', 'productPrice', 'productMeta', 'productDesc', 'productImage', 'productCard'];
+  const isProductSelection = !!(primary && productRoles.includes(primary.role));
+  const isCategorySelection = !!(primary && primary.role === 'sectionTitle');
+  const dataModeAvailable = isProductSelection || isCategorySelection;
+  // Reset to Style if user clicks an element that has no Data view.
+  useEffect(() => {
+    if (!dataModeAvailable) setMode('style');
+  }, [dataModeAvailable]);
 
   return (
     <div
@@ -122,18 +147,109 @@ export default function EditorInspector({ onSnapshot, onReplaceImage, width = 28
           </div>
         )}
 
-        {primary && primary.role !== 'productCard' && primary.role !== 'sectionTitle' && (
+        {primary && primary.role !== 'productCard' && primary.role !== 'sectionTitle' && mode === 'style' && (
           <ScopeToggle scope={scope} setScope={setScope} role={primary.role} roleCount={roleCount} multiCount={sameRole ? selected.length : 0} roleOverrideCount={roleOverrideCount} onResetRole={resetRole} />
+        )}
+
+        {dataModeAvailable && (
+          <div style={{ marginTop: 12, display: 'flex', gap: 0, border: '1px solid var(--rule-2)', background: 'var(--bg)' }}>
+            {[
+              { key: 'style', label: 'Style' },
+              { key: 'data',  label: 'Data' },
+            ].map(({ key, label }) => {
+              const active = mode === key;
+              return (
+                <button
+                  key={key}
+                  onClick={() => setMode(key)}
+                  className="pl-mono pl-caps"
+                  style={{
+                    flex: 1, padding: '7px 10px', fontSize: 9, cursor: 'pointer',
+                    background: active ? 'var(--accent)' : 'transparent',
+                    color: active ? 'var(--bg)' : 'var(--fg-3)',
+                    border: 0, fontWeight: active ? 600 : 400, letterSpacing: '0.08em',
+                  }}
+                >
+                  {label}
+                </button>
+              );
+            })}
+          </div>
         )}
       </div>
 
-      {primary ? (
+      {mode === 'data' && dataModeAvailable ? (
+        <DataModeBody single={primary} isCategorySelection={isCategorySelection} />
+      ) : primary ? (
         <SelectedBody single={primary} extraIds={siblingIds} scope={scope} hasOverride={hasOverride} onSnapshot={onSnapshot} onReplaceImage={onReplaceImage} />
       ) : multi ? (
         <MultiBody count={selected.length} />
       ) : (
         <DocumentInspector overrides={overrides} />
       )}
+    </div>
+  );
+}
+
+// Renders the Tables-style vertical data form for the selected element.
+// Embedded inside the Catalog Inspector's existing shell — DataRowInspector
+// / CategoryRowInspector get hideChrome=true so they skip their own asides.
+function DataModeBody({ single, isCategorySelection }) {
+  const rows = useTableStore((s) => s.rows);
+  const headers = useTableStore((s) => s.headers);
+  const categoryImages = useTableStore((s) => s.categoryImages);
+  const categoryDescriptions = useTableStore((s) => s.categoryDescriptions);
+  const updateCategoryImage = useTableStore((s) => s.updateCategoryImage);
+  const updateCategoryDescription = useTableStore((s) => s.updateCategoryDescription);
+
+  if (isCategorySelection) {
+    const info = categoryFromElementId(single.id);
+    if (!info) {
+      return <div className="pl-mono" style={{ padding: '14px 16px', fontSize: 11, color: 'var(--fg-4)' }}>Could not resolve category from selection.</div>;
+    }
+    const cats = deriveCategories(headers, rows);
+    const cat = cats.find((c) => c.name === info.name) || { key: info.name, name: info.name, type: info.type === 'sub' ? 'Subcategory' : 'Category', count: 0 };
+    return (
+      <div style={{ flex: 1, overflow: 'auto' }}>
+        <CategoryRowInspector
+          cat={cat}
+          rows={rows}
+          headers={headers}
+          image={categoryImages[cat.key] || ''}
+          onImageChange={(val) => updateCategoryImage(cat.key, val)}
+          description={categoryDescriptions[cat.key] || ''}
+          onDescriptionChange={(val) => updateCategoryDescription(cat.key, val)}
+          onClearSelection={() => {}}
+          hideChrome
+          hideCustomFields
+          hideProductsList
+        />
+      </div>
+    );
+  }
+
+  // Product selection — resolve row id from the catalog element id
+  // (`row-<rowId>::<part>`). Catalog element ids carry the row id as a
+  // string slug (e.g. "ar-AR-301"), while useTableStore rows can have
+  // numeric ids — match via String() coercion so both forms work, then
+  // hand the row's actual id to DataRowInspector for strict equality.
+  const rowSlug = rowIdFromElementId(single.id);
+  const matchedRow = rowSlug ? rows.find((r) => String(r.id) === String(rowSlug)) : null;
+  if (!matchedRow) {
+    return <div className="pl-mono" style={{ padding: '14px 16px', fontSize: 11, color: 'var(--fg-4)' }}>Could not resolve row from selection.</div>;
+  }
+  const selectedRows = new Set([matchedRow.id]);
+  return (
+    <div style={{ flex: 1, overflow: 'auto' }}>
+      <DataRowInspector
+        rows={rows}
+        headers={headers}
+        selectedRows={selectedRows}
+        activeCell={{ rowId: matchedRow.id, colIndex: -1 }}
+        onClearSelection={() => {}}
+        hideChrome
+        hideRowActions
+      />
     </div>
   );
 }
@@ -752,6 +868,10 @@ function DocumentInspector({ overrides }) {
     }
     return out;
     // documentStyles/overrides change → DOM may have new elements; recompute.
+    // Dep array references those state objects intentionally so the read
+    // re-runs after a layout-affecting change, even though the function
+    // body itself only reads the DOM.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [documentStyles, overrides, rows]);
 
   return (

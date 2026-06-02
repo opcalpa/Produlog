@@ -11,8 +11,14 @@ import { productsInCategory } from '../../../utils/deriveCategories';
 // for embedding inside another inspector shell.
 export default function CategoryRowInspector({
   cat, rows, headers, image, onImageChange, description, onDescriptionChange,
-  extraColumns, extraData, updateExtraData, addTextColumn, onClearSelection,
+  extraColumns = [], extraData = {}, updateExtraData = () => {}, addTextColumn = () => {},
+  onClearSelection,
   hideChrome = false,
+  // Catalog embed: data lives in TablePage local state, so we don't have
+  // access to custom fields. Suppress that section instead of crashing on
+  // undefined props.
+  hideCustomFields = false,
+  hideProductsList = false,
 }) {
   const [urlValue, setUrlValue] = useState('');
   const [stockOpen, setStockOpen] = useState(false);
@@ -102,6 +108,7 @@ export default function CategoryRowInspector({
         />
       </div>
 
+      {!hideCustomFields && (
       <div style={sectionPad}>
         <div className="pl-mono pl-caps" style={{ ...L, marginBottom: 10 }}>Custom fields</div>
         {textCols.length > 0 ? (
@@ -123,7 +130,9 @@ export default function CategoryRowInspector({
         )}
         <button onClick={addTextColumn} className="pl-mono pl-caps" style={{ fontSize: 10, marginTop: 10, color: 'var(--accent)', background: 'transparent', border: 0, cursor: 'pointer', padding: 0 }}>+ Add custom field</button>
       </div>
+      )}
 
+      {!hideProductsList && (
       <div style={{ padding: '14px 18px' }}>
         <div className="pl-mono pl-caps" style={{ ...L, marginBottom: 10 }}>Products · {products.length}</div>
         {products.length === 0 ? (
@@ -144,6 +153,7 @@ export default function CategoryRowInspector({
           <div className="pl-mono" style={{ fontSize: 10, color: 'var(--fg-4)', marginTop: 4 }}>+ {products.length - 40} more</div>
         )}
       </div>
+      )}
 
       <StockImagePicker
         open={stockOpen}
