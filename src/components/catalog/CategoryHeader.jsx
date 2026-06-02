@@ -22,12 +22,23 @@ export default function CategoryHeader({ row, documentStyles, imageLookup, isSub
   const libraryCategoryImage = imageLookup?.getCategoryImage(row.categoryName);
   const categoryImage = libraryCategoryImage || row.categoryImage;
 
-  const headerFont = ds.headerFontFamily || ds.fontFamily || 'Arial';
+  // Category header gets its own typography keys (groupHeader*) with
+  // fallback to the generic header* set. Lets Vanessa restyle a section
+  // header without bleeding into product-card headers, while existing
+  // catalogs render identically until they opt in.
+  // Category header gets its own typography keys (groupHeader*) with
+  // fallback to the generic header* set. Lets Vanessa restyle a section
+  // header without bleeding into product-card headers, while existing
+  // catalogs render identically until they opt in. Weight is left as
+  // per-style default (300/400/500/600) — each style variant tunes its
+  // own weight semantics; exposing one Weight slider would override all
+  // of them. Add it later if real users ask.
+  const headerFont = ds.groupHeaderFontFamily || ds.headerFontFamily || ds.fontFamily || 'Arial';
   const bodyFont = ds.fontFamily || 'Arial';
   const headerColor = ds.groupHeaderColor || ds.headerColor || '#1a1a1a';
   const headerBg = ds.groupHeaderBg || 'transparent';
   const borderColor = ds.borderColor || '#e5e7eb';
-  const baseFontSize = ds.headerFontSize || 13;
+  const baseFontSize = ds.groupHeaderFontSize || ds.headerFontSize || 13;
 
   // Subgroups — elegant text divider that adapts to parent style
   if (isSubGroup) {

@@ -342,7 +342,7 @@ function SelectedBody({ single, extraIds = [], scope, hasOverride, onSnapshot, o
   if (role === 'productCard') {
     return <CardBody single={single} extraIds={extraIds} hasOverride={hasOverride} onSnapshot={onSnapshot} />;
   }
-  if (role === 'sectionTitle') return <SectionBody single={single} />;
+  if (role === 'sectionTitle') return <SectionBody single={single} onSnapshot={onSnapshot} />;
   if (SEASON_ROLES.includes(role)) return <SeasonBody single={single} />;
   return <BodyPlaceholder kind="Element" phase="4.8" />;
 }
@@ -383,44 +383,97 @@ function SeasonBody({ single }) {
   );
 }
 
-function SectionBody({ single }) {
-  // P1d.2.1 — Inspector becomes a thin status surface. Data editing happens
-  // entirely in the DataDrawer's category-mode below (selection auto-switches
-  // it). Catalog-only overrides are intentionally NOT exposed in the MVP UI;
-  // see [[discovery_inline_canvas_edit]] for the parked variant story.
-  const m = /^cat-(cat|sub)::(.*)$/.exec(single.id);
-  const value = m ? m[2] : single.id;
-
-  return (
-    <div style={{ flex: 1, overflow: 'auto', padding: 20 }}>
-      <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--fg-3)', marginBottom: 6 }}>Category</div>
-      <div style={{ padding: '8px 10px', background: 'var(--bg-3)', border: '1px solid var(--rule-2)', fontSize: 13, color: 'var(--fg)', marginBottom: 16, wordBreak: 'break-word' }}>
-        {value}
-      </div>
-
-      <div style={{ padding: 14, background: 'var(--bg-3)', border: '1px solid var(--rule)', borderLeft: '2px solid var(--accent)', marginBottom: 12 }}>
-        <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--accent)', marginBottom: 6 }}>↳ Edit in the table below</div>
-        <div style={{ fontSize: 12, lineHeight: 1.55, color: 'var(--fg-2)' }}>
-          The drawer at the bottom auto-switches to the category table when you select a section header. Edit <strong>Name</strong> (renames every product) or <strong>Description</strong> there.
-        </div>
-      </div>
-
-      <div style={{ padding: 14, background: 'var(--bg-3)', border: '1px solid var(--rule)', borderLeft: '2px solid var(--accent)' }}>
-        <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--accent)', marginBottom: 6 }}>↳ Layout &amp; typography</div>
-        <div style={{ fontSize: 12, lineHeight: 1.55, color: 'var(--fg-2)' }}>
-          Category-header layout &amp; typography are document-wide — set them in the <strong>Design</strong> tab.
-        </div>
-      </div>
-    </div>
-  );
-}
-
+// Row layout shared by SectionBody / TextBody / ImageBody. Declared up
+// here so SectionBody (which renders first in the file order) can use
+// them without lint complaining about lexical use-before-define.
 const ROW = { display: 'grid', gridTemplateColumns: '78px 1fr', alignItems: 'center', gap: 8, marginBottom: 8 };
 const LABEL = { fontSize: 9, color: 'var(--fg-3)' };
 const FIELD = {
   width: '100%', padding: '6px 8px', fontSize: 11, background: 'var(--bg-3)',
   color: 'var(--fg)', border: '1px solid var(--rule-2)', borderRadius: 0,
 };
+
+function SectionBody({ single, onSnapshot }) {
+  const documentStyles = useCatalogPageStore((s) => s.documentStyles);
+  const setDocumentStyle = useCatalogPageStore((s) => s.setDocumentStyle);
+
+  const m = /^cat-(cat|sub)::(.*)$/.exec(single.id);
+  const value = m ? m[2] : single.id;
+
+  // groupHeader* keys with fallback to generic header* — mirrors what
+  // CategoryHeader.jsx reads. "Default" UI state means the key is unset
+  // so the fallback wins.
+  const family = documentStyles?.groupHeaderFontFamily ?? documentStyles?.headerFontFamily ?? documentStyles?.fontFamily ?? 'Arial';
+  const size = documentStyles?.groupHeaderFontSize ?? documentStyles?.headerFontSize ?? 13;
+  const color = documentStyles?.groupHeaderColor ?? documentStyles?.headerColor ?? '#1a1a1a';
+  const bg = documentStyles?.groupHeaderBg ?? '#ffffff';
+
+  const setKey = (key, val) => { onSnapshot?.(); setDocumentStyle({ [key]: val }); };
+
+  return (
+    <div style={{ flex: 1, overflow: 'auto', padding: 16 }}>
+      <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--fg-3)', marginBottom: 6 }}>Category</div>
+      <div style={{ padding: '8px 10px', background: 'var(--bg-3)', border: '1px solid var(--rule-2)', fontSize: 13, color: 'var(--fg)', marginBottom: 16, wordBreak: 'break-word' }}>
+        {value}
+      </div>
+
+      <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--fg-3)', marginBottom: 10 }}>Typography</div>
+
+      <div style={ROW}>
+        <span className="pl-mono pl-caps" style={LABEL}>Family</span>
+        <select value={family} onChange={(e) => setKey('groupHeaderFontFamily', e.target.value)}
+          className="pl-mono" style={FIELD}>
+          {FONT_LIST.map((f) => <option key={f.name} value={f.name}>{f.name}</option>)}
+        </select>
+      </div>
+
+      <div style={ROW}>
+        <span className="pl-mono pl-caps" style={LABEL}>Size</span>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+          <input type="range" min={8} max={48} value={size}
+            onChange={(e) => setKey('groupHeaderFontSize', Number(e.target.value))}
+            style={{ flex: 1, accentColor: 'var(--accent)' }} />
+          <input type="number" min={8} max={72} value={size}
+            onChange={(e) => setKey('groupHeaderFontSize', Number(e.target.value) || 13)}
+            className="pl-mono" style={{ ...FIELD, width: 48, padding: '4px 6px' }} />
+        </div>
+      </div>
+
+      <div style={ROW}>
+        <span className="pl-mono pl-caps" style={LABEL}>Color</span>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+          <input type="color" value={/^#[0-9a-f]{6}$/i.test(color) ? color : '#1a1a1a'}
+            onChange={(e) => setKey('groupHeaderColor', e.target.value)}
+            style={{ width: 28, height: 28, padding: 0, border: '1px solid var(--rule-2)', background: 'none', cursor: 'pointer' }} />
+          <input value={color} onChange={(e) => setKey('groupHeaderColor', e.target.value)}
+            className="pl-mono" style={FIELD} />
+        </div>
+      </div>
+
+      <div style={ROW}>
+        <span className="pl-mono pl-caps" style={LABEL}>BG</span>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+          <input type="color" value={/^#[0-9a-f]{6}$/i.test(bg) ? bg : '#ffffff'}
+            onChange={(e) => setKey('groupHeaderBg', e.target.value)}
+            style={{ width: 28, height: 28, padding: 0, border: '1px solid var(--rule-2)', background: 'none', cursor: 'pointer' }} />
+          <input value={bg} onChange={(e) => setKey('groupHeaderBg', e.target.value)}
+            className="pl-mono" style={FIELD} />
+        </div>
+      </div>
+
+      <div className="pl-mono" style={{ fontSize: 10, color: 'var(--fg-4)', marginTop: 14, lineHeight: 1.55 }}>
+        Edits apply to every category header in the catalog. Switch to <strong>Data</strong> above to rename, swap image, or edit the description.
+      </div>
+
+      <div style={{ marginTop: 16, padding: 12, background: 'var(--bg-3)', border: '1px solid var(--rule)', borderLeft: '2px solid var(--accent)' }}>
+        <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--accent)', marginBottom: 4 }}>↳ Layout variant</div>
+        <div style={{ fontSize: 11, lineHeight: 1.5, color: 'var(--fg-2)' }}>
+          Inline / Banner / Editorial / Overlay / Full-Page lives in <strong>Design → Layout → Category header</strong>.
+        </div>
+      </div>
+    </div>
+  );
+}
 
 function TextBody({ single, extraIds = [], scope, hasOverride, onSnapshot }) {
   const documentStyles = useCatalogPageStore((s) => s.documentStyles);
