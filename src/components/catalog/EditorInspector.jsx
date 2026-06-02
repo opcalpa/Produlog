@@ -127,12 +127,28 @@ export default function EditorInspector({ onSnapshot, onReplaceImage, width = 28
       <div style={{ padding: '14px 16px', borderBottom: '1px solid var(--rule)', background: single || multi ? 'var(--bg-3)' : 'transparent' }}>
         <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--fg-3)' }}>
           {multi && !sameRole ? 'Multi-selection'
-            : primary ? 'Selection · ' + roleLabel(primary.role) + (sameRole ? ` · ${selected.length}` : '')
+            : primary ? (() => {
+                // For category headers, label the level (Main / Sub) instead
+                // of the technical role "sectionTitle".
+                if (primary.role === 'sectionTitle') {
+                  const cm = /^cat-(cat|sub)::/.exec(primary.id || '');
+                  return 'Selection · ' + (cm && cm[1] === 'sub' ? 'Sub Category' : 'Main Category');
+                }
+                return 'Selection · ' + roleLabel(primary.role) + (sameRole ? ` · ${selected.length}` : '');
+              })()
             : 'Inspector'}
         </div>
         {primary ? (
           <div className="pl-mono" style={{ fontSize: 15, fontWeight: 600, color: 'var(--accent)', marginTop: 2, wordBreak: 'break-all' }}>
-            {sameRole ? `${selected.length} ${roleLabel(primary.role).toLowerCase()}s` : primary.id}
+            {(() => {
+              // Category header → show the friendly value name, not the
+              // technical `cat-(cat|sub)::Value` id.
+              if (primary.role === 'sectionTitle') {
+                const cm = /^cat-(?:cat|sub)::(.+)$/.exec(primary.id || '');
+                return cm ? cm[1] : primary.id;
+              }
+              return sameRole ? `${selected.length} ${roleLabel(primary.role).toLowerCase()}s` : primary.id;
+            })()}
             {hasOverride && (
               <span className="pl-mono pl-caps" style={{ marginLeft: 8, fontSize: 9, color: 'var(--warn)', whiteSpace: 'nowrap' }}>● override</span>
             )}
@@ -399,20 +415,30 @@ function SectionBody({ single, onSnapshot }) {
 
   const m = /^cat-(cat|sub)::(.*)$/.exec(single.id);
   const value = m ? m[2] : single.id;
+  const isSub = m && m[1] === 'sub';
 
-  // groupHeader* keys with fallback to generic header* — mirrors what
-  // CategoryHeader.jsx reads. "Default" UI state means the key is unset
-  // so the fallback wins.
-  const family = documentStyles?.groupHeaderFontFamily ?? documentStyles?.headerFontFamily ?? documentStyles?.fontFamily ?? 'Arial';
-  const size = documentStyles?.groupHeaderFontSize ?? documentStyles?.headerFontSize ?? 13;
-  const color = documentStyles?.groupHeaderColor ?? documentStyles?.headerColor ?? '#1a1a1a';
-  const bg = documentStyles?.groupHeaderBg ?? '#ffffff';
+  // Per-level keys. Sub falls through to Main, Main falls through to the
+  // generic header* — same chain CategoryHeader.jsx reads. Lets Vanessa
+  // restyle one level without bleeding into the other.
+  const prefix = isSub ? 'subGroupHeader' : 'groupHeader';
+  const family = isSub
+    ? (documentStyles?.subGroupHeaderFontFamily ?? documentStyles?.groupHeaderFontFamily ?? documentStyles?.headerFontFamily ?? documentStyles?.fontFamily ?? 'Arial')
+    : (documentStyles?.groupHeaderFontFamily ?? documentStyles?.headerFontFamily ?? documentStyles?.fontFamily ?? 'Arial');
+  const size = isSub
+    ? (documentStyles?.subGroupHeaderFontSize ?? documentStyles?.groupHeaderFontSize ?? documentStyles?.headerFontSize ?? 13)
+    : (documentStyles?.groupHeaderFontSize ?? documentStyles?.headerFontSize ?? 13);
+  const color = isSub
+    ? (documentStyles?.subGroupHeaderColor ?? documentStyles?.groupHeaderColor ?? documentStyles?.headerColor ?? '#1a1a1a')
+    : (documentStyles?.groupHeaderColor ?? documentStyles?.headerColor ?? '#1a1a1a');
+  const bg = isSub
+    ? (documentStyles?.subGroupHeaderBg ?? documentStyles?.groupHeaderBg ?? '#ffffff')
+    : (documentStyles?.groupHeaderBg ?? '#ffffff');
 
-  const setKey = (key, val) => { onSnapshot?.(); setDocumentStyle({ [key]: val }); };
+  const setKey = (suffix, val) => { onSnapshot?.(); setDocumentStyle({ [`${prefix}${suffix}`]: val }); };
 
   return (
     <div style={{ flex: 1, overflow: 'auto', padding: 16 }}>
-      <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--fg-3)', marginBottom: 6 }}>Category</div>
+      <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--fg-3)', marginBottom: 6 }}>{isSub ? 'Sub Category' : 'Main Category'}</div>
       <div style={{ padding: '8px 10px', background: 'var(--bg-3)', border: '1px solid var(--rule-2)', fontSize: 13, color: 'var(--fg)', marginBottom: 16, wordBreak: 'break-word' }}>
         {value}
       </div>
@@ -421,7 +447,7 @@ function SectionBody({ single, onSnapshot }) {
 
       <div style={ROW}>
         <span className="pl-mono pl-caps" style={LABEL}>Family</span>
-        <select value={family} onChange={(e) => setKey('groupHeaderFontFamily', e.target.value)}
+        <select value={family} onChange={(e) => setKey('FontFamily', e.target.value)}
           className="pl-mono" style={FIELD}>
           {FONT_LIST.map((f) => <option key={f.name} value={f.name}>{f.name}</option>)}
         </select>
@@ -431,10 +457,10 @@ function SectionBody({ single, onSnapshot }) {
         <span className="pl-mono pl-caps" style={LABEL}>Size</span>
         <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
           <input type="range" min={8} max={48} value={size}
-            onChange={(e) => setKey('groupHeaderFontSize', Number(e.target.value))}
+            onChange={(e) => setKey('FontSize', Number(e.target.value))}
             style={{ flex: 1, accentColor: 'var(--accent)' }} />
           <input type="number" min={8} max={72} value={size}
-            onChange={(e) => setKey('groupHeaderFontSize', Number(e.target.value) || 13)}
+            onChange={(e) => setKey('FontSize', Number(e.target.value) || 13)}
             className="pl-mono" style={{ ...FIELD, width: 48, padding: '4px 6px' }} />
         </div>
       </div>
@@ -443,9 +469,9 @@ function SectionBody({ single, onSnapshot }) {
         <span className="pl-mono pl-caps" style={LABEL}>Color</span>
         <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
           <input type="color" value={/^#[0-9a-f]{6}$/i.test(color) ? color : '#1a1a1a'}
-            onChange={(e) => setKey('groupHeaderColor', e.target.value)}
+            onChange={(e) => setKey('Color', e.target.value)}
             style={{ width: 28, height: 28, padding: 0, border: '1px solid var(--rule-2)', background: 'none', cursor: 'pointer' }} />
-          <input value={color} onChange={(e) => setKey('groupHeaderColor', e.target.value)}
+          <input value={color} onChange={(e) => setKey('Color', e.target.value)}
             className="pl-mono" style={FIELD} />
         </div>
       </div>
@@ -454,9 +480,9 @@ function SectionBody({ single, onSnapshot }) {
         <span className="pl-mono pl-caps" style={LABEL}>BG</span>
         <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
           <input type="color" value={/^#[0-9a-f]{6}$/i.test(bg) ? bg : '#ffffff'}
-            onChange={(e) => setKey('groupHeaderBg', e.target.value)}
+            onChange={(e) => setKey('Bg', e.target.value)}
             style={{ width: 28, height: 28, padding: 0, border: '1px solid var(--rule-2)', background: 'none', cursor: 'pointer' }} />
-          <input value={bg} onChange={(e) => setKey('groupHeaderBg', e.target.value)}
+          <input value={bg} onChange={(e) => setKey('Bg', e.target.value)}
             className="pl-mono" style={FIELD} />
         </div>
       </div>

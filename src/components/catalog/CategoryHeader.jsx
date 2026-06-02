@@ -26,19 +26,30 @@ export default function CategoryHeader({ row, documentStyles, imageLookup, isSub
   // fallback to the generic header* set. Lets Vanessa restyle a section
   // header without bleeding into product-card headers, while existing
   // catalogs render identically until they opt in.
-  // Category header gets its own typography keys (groupHeader*) with
-  // fallback to the generic header* set. Lets Vanessa restyle a section
-  // header without bleeding into product-card headers, while existing
-  // catalogs render identically until they opt in. Weight is left as
-  // per-style default (300/400/500/600) — each style variant tunes its
-  // own weight semantics; exposing one Weight slider would override all
-  // of them. Add it later if real users ask.
-  const headerFont = ds.groupHeaderFontFamily || ds.headerFontFamily || ds.fontFamily || 'Arial';
+  // Two hierarchy levels (main category / sub category) each get their
+  // own typography keys, so Vanessa can tune Main and Sub independently.
+  // Fallback chain: subGroup* → group* → generic header* → fontFamily.
+  // Existing catalogs that only set groupHeader* still render identically
+  // for both levels (sub falls through to group), opt-in for divergence.
+  const grpFontFamily = isSubGroup
+    ? (ds.subGroupHeaderFontFamily || ds.groupHeaderFontFamily || ds.headerFontFamily || ds.fontFamily || 'Arial')
+    : (ds.groupHeaderFontFamily || ds.headerFontFamily || ds.fontFamily || 'Arial');
+  const grpFontSize = isSubGroup
+    ? (ds.subGroupHeaderFontSize || ds.groupHeaderFontSize || ds.headerFontSize || 13)
+    : (ds.groupHeaderFontSize || ds.headerFontSize || 13);
+  const grpColor = isSubGroup
+    ? (ds.subGroupHeaderColor || ds.groupHeaderColor || ds.headerColor || '#1a1a1a')
+    : (ds.groupHeaderColor || ds.headerColor || '#1a1a1a');
+  const grpBg = isSubGroup
+    ? (ds.subGroupHeaderBg ?? ds.groupHeaderBg ?? 'transparent')
+    : (ds.groupHeaderBg ?? 'transparent');
+
+  const headerFont = grpFontFamily;
   const bodyFont = ds.fontFamily || 'Arial';
-  const headerColor = ds.groupHeaderColor || ds.headerColor || '#1a1a1a';
-  const headerBg = ds.groupHeaderBg || 'transparent';
+  const headerColor = grpColor;
+  const headerBg = grpBg;
   const borderColor = ds.borderColor || '#e5e7eb';
-  const baseFontSize = ds.groupHeaderFontSize || ds.headerFontSize || 13;
+  const baseFontSize = grpFontSize;
 
   // Subgroups — elegant text divider that adapts to parent style
   if (isSubGroup) {
