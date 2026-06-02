@@ -201,6 +201,7 @@ function DataModeBody({ single, isCategorySelection, imageLookup }) {
   const categoryDescriptions = useTableStore((s) => s.categoryDescriptions);
   const updateCategoryImage = useTableStore((s) => s.updateCategoryImage);
   const updateCategoryDescription = useTableStore((s) => s.updateCategoryDescription);
+  const renameCategoryValue = useTableStore((s) => s.renameCategoryValue);
 
   if (isCategorySelection) {
     const info = categoryFromElementId(single.id);
@@ -217,6 +218,9 @@ function DataModeBody({ single, isCategorySelection, imageLookup }) {
     const libraryImage = imageLookup?.getCategoryImage?.(cat.name) || '';
     const overrideImage = categoryImages[cat.key] || '';
     const effectiveImage = overrideImage || libraryImage;
+    // cat.key format = `${headerName}::${value}` (see deriveCategories).
+    // Strip the value side to find which column drives this category row.
+    const headerName = cat.key.split('::')[0];
     return (
       <div style={{ flex: 1, overflow: 'auto' }}>
         <CategoryRowInspector
@@ -227,6 +231,7 @@ function DataModeBody({ single, isCategorySelection, imageLookup }) {
           onImageChange={(val) => updateCategoryImage(cat.key, val)}
           description={categoryDescriptions[cat.key] || ''}
           onDescriptionChange={(val) => updateCategoryDescription(cat.key, val)}
+          onNameChange={(v) => renameCategoryValue(headerName, cat.name, v)}
           onClearSelection={() => {}}
           hideChrome
           hideCustomFields

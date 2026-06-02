@@ -1,4 +1,4 @@
-import { useState, useRef, Fragment } from 'react';
+import { useState, useEffect, useRef, Fragment } from 'react';
 import StockImagePicker from '../../catalog/StockImagePicker';
 import { productsInCategory } from '../../../utils/deriveCategories';
 
@@ -13,6 +13,10 @@ export default function CategoryRowInspector({
   cat, rows, headers, image, onImageChange, description, onDescriptionChange,
   extraColumns = [], extraData = {}, updateExtraData = () => {}, addTextColumn = () => {},
   onClearSelection,
+  // Catalog embed passes this so the category name itself is editable
+  // (cascade-renames every product cell + migrates metadata keys).
+  // Tables uses CategoryTable's own rename UI, so this stays unset there.
+  onNameChange = null,
   hideChrome = false,
   // Catalog embed: data lives in TablePage local state, so we don't have
   // access to custom fields. Suppress that section instead of crashing on
@@ -20,6 +24,15 @@ export default function CategoryRowInspector({
   hideCustomFields = false,
   hideProductsList = false,
 }) {
+  const [nameDraft, setNameDraft] = useState(cat.name);
+  // Keep draft in sync if cat switches under us (e.g. user clicks a
+  // different category on canvas).
+  useEffect(() => { setNameDraft(cat.name); }, [cat.name]);
+  function commitName() {
+    const v = (nameDraft || '').trim();
+    if (!v || v === cat.name) { setNameDraft(cat.name); return; }
+    onNameChange?.(v);
+  }
   const [urlValue, setUrlValue] = useState('');
   const [stockOpen, setStockOpen] = useState(false);
   const fileRef = useRef(null);
@@ -60,6 +73,23 @@ export default function CategoryRowInspector({
             <div className="pl-mono pl-caps" style={{ ...L }}>Editing category</div>
             <div className="pl-display" style={{ fontSize: 17, fontWeight: 700, letterSpacing: '-0.02em', color: 'var(--fg)', marginTop: 2, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{cat.name}</div>
             <div className="pl-mono" style={{ fontSize: 10, color: 'var(--fg-3)', marginTop: 3 }}>{cat.count} products · {cat.type}</div>
+          </div>
+        </div>
+      )}
+
+      {onNameChange && (
+        <div style={sectionPad}>
+          <div className="pl-mono pl-caps" style={{ ...L, marginBottom: 6 }}>Name</div>
+          <input
+            type="text"
+            value={nameDraft}
+            onChange={(e) => setNameDraft(e.target.value)}
+            onBlur={commitName}
+            onKeyDown={(e) => { if (e.key === 'Enter') { e.target.blur(); } }}
+            style={{ width: '100%', padding: '7px 10px', fontSize: 13, background: 'var(--bg-3)', border: '1px solid var(--rule-2)', color: 'var(--fg)', outline: 'none', fontFamily: 'inherit', boxSizing: 'border-box' }}
+          />
+          <div className="pl-mono" style={{ fontSize: 9, color: 'var(--fg-4)', marginTop: 6, lineHeight: 1.5 }}>
+            Renames {cat.count} product row{cat.count === 1 ? '' : 's'} on save.
           </div>
         </div>
       )}
