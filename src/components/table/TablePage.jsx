@@ -323,6 +323,43 @@ function DataStatusFooter({ visibleRows, total, headers, selectedRows }) {
   );
 }
 
+// Toolbar dropdown — groups related toolbar actions behind one trigger so the
+// SecondaryBar stays uncluttered. Styled with the shared .pl-grid-menu popover.
+function ToolbarMenu({ label, icon, items, triggerStyle }) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef(null);
+  useEffect(() => {
+    if (!open) return;
+    function onDown(e) { if (ref.current && !ref.current.contains(e.target)) setOpen(false); }
+    document.addEventListener('mousedown', onDown);
+    return () => document.removeEventListener('mousedown', onDown);
+  }, [open]);
+  return (
+    <div className="relative" ref={ref}>
+      <button onClick={() => setOpen((o) => !o)} style={triggerStyle}>
+        {icon}
+        {label}
+        <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ transform: open ? 'rotate(180deg)' : 'none', transition: 'transform 0.15s' }}><polyline points="6 9 12 15 18 9" /></svg>
+      </button>
+      {open && (
+        <div className="pl-grid-menu absolute right-0 top-full mt-1 border rounded-lg py-1 min-w-[180px] z-50">
+          {items.map((it) => (
+            <button
+              key={it.label}
+              onClick={() => { it.onClick(); setOpen(false); }}
+              title={it.title}
+              className="w-full text-left px-3 py-2 text-sm text-gray-700 hover:bg-gray-50 flex items-center gap-2"
+            >
+              {it.icon}
+              {it.label}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
 
 export default function TablePage() {
   const t = useT();
@@ -462,22 +499,44 @@ export default function TablePage() {
 
           <span style={{ flex: 1 }} />
 
-          <button onClick={() => fileInputRef.current?.click()} style={TB_BTN} title={t('importCsv')}>
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><polyline points="17 8 12 3 7 8" /><line x1="12" y1="3" x2="12" y2="15" /></svg>
-            Import CSV
-          </button>
-          <button onClick={() => setAnalyzing({ suggestions: inferColumnTypes(headers, rows) })} style={TB_BTN} title={t('analyzeColumns')}>
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10" /><path d="M12 6v6l4 2" /></svg>
-            Analyze
-          </button>
-          <button onClick={() => setShowSkuBuilder(true)} style={TB_BTN} title={t('skuBuilderTitle')}>
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="4" width="18" height="16" rx="2" /><path d="M7 8h2M7 12h2M7 16h2M13 8h4M13 12h4M13 16h4" /></svg>
-            SKU
-          </button>
-          <button onClick={handleExport} style={TB_BTN} title={t('exportCsv')}>
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><polyline points="7 10 12 15 17 10" /><line x1="12" y1="15" x2="12" y2="3" /></svg>
-            Export
-          </button>
+          <ToolbarMenu
+            label="CSV"
+            triggerStyle={TB_BTN}
+            icon={<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" /><polyline points="14 2 14 8 20 8" /></svg>}
+            items={[
+              {
+                label: 'Import CSV',
+                title: t('importCsv'),
+                onClick: () => fileInputRef.current?.click(),
+                icon: <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><polyline points="17 8 12 3 7 8" /><line x1="12" y1="3" x2="12" y2="15" /></svg>,
+              },
+              {
+                label: 'Export CSV',
+                title: t('exportCsv'),
+                onClick: handleExport,
+                icon: <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><polyline points="7 10 12 15 17 10" /><line x1="12" y1="15" x2="12" y2="3" /></svg>,
+              },
+            ]}
+          />
+          <ToolbarMenu
+            label="Tools"
+            triggerStyle={TB_BTN}
+            icon={<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z" /></svg>}
+            items={[
+              {
+                label: 'Analyze columns',
+                title: t('analyzeColumns'),
+                onClick: () => setAnalyzing({ suggestions: inferColumnTypes(headers, rows) }),
+                icon: <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10" /><path d="M12 6v6l4 2" /></svg>,
+              },
+              {
+                label: 'SKU builder',
+                title: t('skuBuilderTitle'),
+                onClick: () => setShowSkuBuilder(true),
+                icon: <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="4" width="18" height="16" rx="2" /><path d="M7 8h2M7 12h2M7 16h2M13 8h4M13 12h4M13 16h4" /></svg>,
+              },
+            ]}
+          />
           <button
             onClick={() => setPref('tableCompact', !compact)}
             style={{ ...TB_BTN, borderColor: compact ? 'var(--accent)' : 'var(--rule-2)', color: compact ? 'var(--accent)' : 'var(--fg-2)', background: compact ? 'rgba(212,237,31,0.07)' : 'transparent' }}
@@ -520,7 +579,7 @@ export default function TablePage() {
 
       {/* Content row: scrollable surface + (table view) dark right Inspector */}
       <div className="flex flex-1 min-h-0">
-        <div className="flex-1 overflow-auto min-w-0 px-3 md:px-6 pb-4">
+        <div className="flex-1 overflow-auto min-w-0 pr-3 md:pr-6 pb-4">
           {showProducts && viewMode === 'table' && (
             <DataTable
               searchQuery={searchQuery}
@@ -537,6 +596,7 @@ export default function TablePage() {
           {showCategories && (
             <CategoryTable
               hideTitle={view === 'categories'}
+              compact={compact}
               selectedCatKey={selectedCatKey}
               onSelectCat={setSelectedCatKey}
               extraColumns={catExtraColumns}

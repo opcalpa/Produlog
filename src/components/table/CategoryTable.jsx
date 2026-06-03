@@ -29,6 +29,7 @@ function folderHasCategoryImages(folder) {
 
 export default function CategoryTable({
   hideTitle = false,
+  compact = false,
   selectedCatKey = null,
   onSelectCat,
   extraColumns = [],
@@ -39,8 +40,10 @@ export default function CategoryTable({
   removeExtraColumn,
 }) {
   const t = useT();
-  const { headers, rows, categoryImages, updateCategoryImage, categoryDescriptions, updateCategoryDescription } =
+  const { headers, rows, categoryImages, updateCategoryImage, categoryDescriptions, updateCategoryDescription, renameCategoryValue } =
     useTableStore();
+  // Density mirrors the products grid (TableRow.jsx) so Compact affects both.
+  const headCls = compact ? 'px-2 py-1' : 'px-3 py-2';
   const folders = useImageStore((s) => s.folders);
   const [showAddMenu, setShowAddMenu] = useState(false);
   const [previewImage, setPreviewImage] = useState(null);
@@ -63,42 +66,45 @@ export default function CategoryTable({
   if (categories.length === 0) return null;
 
   return (
-    <div id="category-images" className="pl-data-grid mt-8 scroll-mt-4">
+    <div id="category-images" className={`pl-data-grid scroll-mt-4 ${hideTitle ? '' : 'mt-6'}`}>
       {!hideTitle && (
-        <h2 className="pl-display mb-3 flex items-center gap-2" style={{ fontSize: 18, fontWeight: 700, color: 'var(--fg)' }}>
-          {t('categoryTable')}
-          <span className="relative group/info">
+        // Module header band — mirrors the Products SecondaryBar so the two
+        // tables read as stacked modules in one app instead of a loose heading
+        // floating in whitespace.
+        <div className="flex items-center gap-2" style={{ background: 'var(--bg-2)', borderTop: '1px solid var(--rule)', borderBottom: '1px solid var(--rule)', padding: '0 14px', minHeight: 42 }}>
+          <span className="pl-mono pl-caps" style={{ fontSize: 10, color: 'var(--fg-3)' }}>categories / {categories.length}</span>
+          <span className="relative group/info" style={{ display: 'inline-flex' }}>
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="var(--fg-4)" strokeWidth="2" className="cursor-help" strokeLinecap="round"><circle cx="12" cy="12" r="10" /><line x1="12" y1="16" x2="12" y2="12" /><line x1="12" y1="8" x2="12.01" y2="8" /></svg>
-            <span className="absolute left-full top-1/2 -translate-y-1/2 ml-2 px-3 py-1.5 text-[11px] opacity-0 pointer-events-none group-hover/info:opacity-100 transition-opacity z-50 max-w-[240px] whitespace-normal leading-relaxed" style={{ background: 'var(--bg-3)', color: 'var(--fg)', border: '1px solid var(--rule-2)' }}>
+            <span className="absolute left-full top-1/2 -translate-y-1/2 ml-2 px-3 py-1.5 text-[11px] rounded-lg opacity-0 pointer-events-none group-hover/info:opacity-100 transition-opacity z-50 max-w-[240px] whitespace-normal leading-relaxed" style={{ background: 'var(--bg-3)', color: 'var(--fg)', border: '1px solid var(--rule-2)' }}>
               {t('categoryTableInfo')}
             </span>
           </span>
-        </h2>
+        </div>
       )}
       <div>
-        <table className="app-themed border-collapse border w-full text-sm">
+        <table className={`app-themed border-collapse border w-full ${compact ? 'text-xs' : 'text-sm'}`}>
           <thead>
             <tr>
-              <th className="border px-2 py-2 text-center w-16 sticky top-0 z-20">
+              <th className={`border text-center w-16 sticky top-0 z-20 ${compact ? 'px-2 py-1' : 'px-2 py-2'}`}>
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="mx-auto text-gray-400"><path d="M12 20h9" /><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z" /></svg>
               </th>
-              <th className="border px-3 py-2 text-left sticky top-0 z-20">
+              <th className={`border ${headCls} text-left sticky top-0 z-20`}>
                 Category Name
               </th>
-              <th className="border px-3 py-2 text-left sticky top-0 z-20">
+              <th className={`border ${headCls} text-left sticky top-0 z-20`}>
                 Category Type
               </th>
-              <th className="border px-3 py-2 text-left sticky top-0 z-20">
+              <th className={`border ${headCls} text-left sticky top-0 z-20`}>
                 Products
               </th>
-              <th className="border px-3 py-2 text-left sticky top-0 z-20">
+              <th className={`border ${headCls} text-left sticky top-0 z-20`}>
                 Description
               </th>
-              <th className="border px-3 py-2 text-left sticky top-0 z-20">
+              <th className={`border ${headCls} text-left sticky top-0 z-20`}>
                 Image
               </th>
               {extraColumns.map((col) => (
-                <th key={col.id} className="border px-3 py-2 text-left sticky top-0 z-20">
+                <th key={col.id} className={`border ${headCls} text-left sticky top-0 z-20`}>
                   <div className="flex items-center gap-1">
                     <span className="truncate">{col.name}</span>
                     <button
@@ -177,12 +183,14 @@ export default function CategoryTable({
               <CategoryRow
                 key={cat.key}
                 cat={cat}
+                compact={compact}
                 selected={selectedCatKey === cat.key}
                 onSelect={() => onSelectCat?.(cat.key)}
                 image={categoryImages[cat.key] || ''}
                 onImageChange={(val) => updateCategoryImage(cat.key, val)}
                 description={categoryDescriptions[cat.key] || ''}
                 onDescriptionChange={(val) => updateCategoryDescription(cat.key, val)}
+                onRename={(val) => renameCategoryValue(cat.type, cat.name, val)}
                 extraColumns={extraColumns}
                 extraData={extraData[cat.key] || {}}
                 onExtraDataChange={(colId, val) => updateExtraData(cat.key, colId, val)}
@@ -202,12 +210,22 @@ export default function CategoryTable({
   );
 }
 
-function CategoryRow({ cat, selected, onSelect, image, onImageChange, description, onDescriptionChange, extraColumns, extraData, onExtraDataChange, onPreviewImage }) {
+function CategoryRow({ cat, compact = false, selected, onSelect, image, onImageChange, description, onDescriptionChange, onRename, extraColumns, extraData, onExtraDataChange, onPreviewImage }) {
   const t = useT();
   const [editing, setEditing] = useState(false);
+  // Local draft for inline rename. Committing cascades the new name across
+  // every product row in the source column (renameCategoryValue in the store).
+  const [nameDraft, setNameDraft] = useState(cat.name);
+  useEffect(() => { setNameDraft(cat.name); }, [cat.name]);
+  function commitName() {
+    const v = (nameDraft ?? '').trim();
+    if (!v || v === cat.name) { setNameDraft(cat.name); return; }
+    onRename?.(v);
+  }
   // Type column shows the level label (Main / Sub / Level N) when the source
   // column is role-tagged; falls back to the column name for legacy catalogs.
   const typeLabel = categoryRoleLabel(t, cat.role) || cat.type;
+  const cellCls = compact ? 'border px-2 py-0.5' : 'border px-3 py-2';
 
   return (
     <tr
@@ -216,7 +234,7 @@ function CategoryRow({ cat, selected, onSelect, image, onImageChange, descriptio
       style={selected ? { background: 'rgba(212,237,31,0.06)', boxShadow: 'inset 2px 0 0 var(--accent)' } : undefined}
     >
       {/* Actions column */}
-      <td className="border px-2 py-1 text-center w-16">
+      <td className={`border text-center w-16 ${compact ? 'px-2 py-0.5' : 'px-2 py-1'}`}>
         <div className="flex items-center justify-center gap-1">
           <button
             onClick={(e) => { e.stopPropagation(); setEditing(!editing); }}
@@ -232,30 +250,48 @@ function CategoryRow({ cat, selected, onSelect, image, onImageChange, descriptio
           </button>
         </div>
       </td>
-      <td className="border px-3 py-2 font-medium" style={{ color: 'var(--fg)' }}>
-        {cat.name}
+      <td className={`${cellCls} font-medium`} style={{ color: 'var(--fg)' }}>
+        {editing ? (
+          <input
+            type="text"
+            value={nameDraft}
+            onChange={(e) => setNameDraft(e.target.value)}
+            onBlur={commitName}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') { commitName(); e.currentTarget.blur(); }
+              if (e.key === 'Escape') { setNameDraft(cat.name); e.currentTarget.blur(); }
+            }}
+            onClick={(e) => e.stopPropagation()}
+            title={t('renameCategoryHint')}
+            className="pl-mono px-1.5 py-0.5 text-xs w-full focus:outline-none"
+            style={{ background: 'var(--bg-3)', border: '1px solid var(--rule-2)', color: 'var(--fg)' }}
+            autoFocus
+          />
+        ) : (
+          cat.name
+        )}
       </td>
-      <td className="border px-3 py-2" style={{ color: 'var(--fg-2)' }}>
+      <td className={cellCls} style={{ color: 'var(--fg-2)' }}>
         {typeLabel}
       </td>
-      <td className="border px-3 py-2 pl-mono text-center" style={{ color: 'var(--accent)' }}>
+      <td className={`${cellCls} pl-mono text-center`} style={{ color: 'var(--accent)' }}>
         {cat.count}
       </td>
-      <td className="border px-3 py-2">
+      <td className={cellCls}>
         {editing ? (
           <input
             type="text"
             value={description}
             onChange={(e) => onDescriptionChange(e.target.value)}
+            onClick={(e) => e.stopPropagation()}
             placeholder="Category description"
             className="pl-mono px-1.5 py-0.5 text-xs w-full focus:outline-none"
-            autoFocus
           />
         ) : (
           <span className="text-xs" style={{ color: 'var(--fg-2)' }}>{description || <span className="italic" style={{ color: 'var(--fg-4)' }}>No description</span>}</span>
         )}
       </td>
-      <td className="border px-3 py-2">
+      <td className={cellCls}>
         <CategoryImageCell
           image={image}
           onImageChange={onImageChange}
@@ -264,7 +300,7 @@ function CategoryRow({ cat, selected, onSelect, image, onImageChange, descriptio
         />
       </td>
       {extraColumns.map((col) => (
-        <td key={col.id} className="border px-3 py-2">
+        <td key={col.id} className={cellCls}>
           {col.type === 'image-library' ? (
             <ImageLibraryCell
               matchValue={cat.name}

@@ -2,26 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import useImageStore from '../../store/useImageStore';
 import { useT } from '../../i18n/useI18n';
 import LibraryPickerModal from '../images/LibraryPickerModal';
-import { candidatesFor, pickHero } from '../../lib/imageResolve';
-
-function collectFromFolder(folder) {
-  let result = [...folder.images];
-  for (const child of folder.children) {
-    result = result.concat(collectFromFolder(child));
-  }
-  return result;
-}
-
-function findFolder(folders, id) {
-  for (const f of folders) {
-    if (f.id === id) return f;
-    if (f.children.length > 0) {
-      const found = findFolder(f.children, id);
-      if (found) return found;
-    }
-  }
-  return null;
-}
+import { resolveHeroImage } from '../../lib/imageResolve';
 
 // Any http(s) URL. The column is already typed as image-library, so we
 // trust the intent and let the <img> element deal with a broken src via
@@ -29,7 +10,7 @@ function findFolder(folders, id) {
 // would otherwise fail a strict regex.
 const URL_RE = /^https?:\/\/\S+$/i;
 
-export default function ImageLibraryCell({ matchValue, folderId, matchField = 'sku', roleFilter, onPreview }) {
+export default function ImageLibraryCell({ matchValue, folderId, matchField = 'sku', roleFilter, onPreview, block = false }) {
   const t = useT();
   const folders = useImageStore((s) => s.folders);
   const addImage = useImageStore((s) => s.addImage);
@@ -98,45 +79,7 @@ export default function ImageLibraryCell({ matchValue, folderId, matchField = 's
   // existing behaviour for loosely-tagged libraries is preserved.
   const { image: matchedImage, candidates } = useMemo(() => {
     if (!matchValue || isDirectUrl) return { image: null, candidates: [] };
-
-    // Collect images either from a specific folder or across the whole library (sentinel '__all__')
-    let allImages;
-    if (!folderId || folderId === '__all__') {
-      allImages = [];
-      function walk(list) {
-        for (const f of list) {
-          allImages.push(...f.images);
-          if (f.children?.length) walk(f.children);
-        }
-      }
-      walk(folders);
-    } else {
-      const folder = findFolder(folders, folderId);
-      if (!folder) return { image: null, candidates: [] };
-      allImages = collectFromFolder(folder);
-    }
-
-    // Primary path: exact tag matches for this value + role.
-    const cands = candidatesFor(allImages, matchField, matchValue, roleFilter);
-    if (cands.length) {
-      return { image: pickHero(cands, imageSelections, matchField, matchValue, roleFilter), candidates: cands };
-    }
-
-    // Fallback: exact tag match ignoring role.
-    for (const img of allImages) {
-      if (!img.tags) continue;
-      if (matchField === 'sku' && (img.tags.skus || []).includes(matchValue)) return { image: img, candidates: [] };
-      if (matchField === 'category' && (img.tags.categories || []).includes(matchValue)) return { image: img, candidates: [] };
-    }
-
-    // Last resort: fuzzy filename match.
-    const valueLower = matchValue.toLowerCase();
-    for (const img of allImages) {
-      const nameLower = img.name.toLowerCase().replace(/\.[^.]+$/, '').replace(/[^a-z0-9]/g, ' ');
-      if (nameLower.includes(valueLower) || valueLower.includes(nameLower)) return { image: img, candidates: [] };
-    }
-
-    return { image: null, candidates: [] };
+    return resolveHeroImage(folders, { matchValue, folderId, matchField, roleFilter, selections: imageSelections });
   }, [folders, matchValue, folderId, matchField, roleFilter, imageSelections, isDirectUrl]);
 
   const altCount = candidates.length > 1 ? candidates.length - 1 : 0;
@@ -170,6 +113,14 @@ export default function ImageLibraryCell({ matchValue, folderId, matchField = 's
     return <span className="text-gray-300 text-xs">—</span>;
   }
 
+  // Block mode (row inspector): the thumbnail fills the field width with a
+  // natural height instead of the fixed 40px grid swatch.
+  const frameCls = block
+    ? 'block w-full rounded border overflow-hidden hover:ring-2 hover:ring-gray-300 transition-all cursor-pointer'
+    : 'flex-shrink-0 w-10 h-10 rounded border overflow-hidden hover:ring-2 hover:ring-gray-300 transition-all cursor-pointer';
+  const imgCls = block ? 'w-full object-cover' : 'w-full h-full object-cover';
+  const imgStyle = block ? { height: 'auto', maxHeight: 360, display: 'block' } : undefined;
+
   if (isDirectUrl) {
     const trimmed = matchValue.trim();
     return (
@@ -178,14 +129,15 @@ export default function ImageLibraryCell({ matchValue, folderId, matchField = 's
         onDragOver={handleCellDragOver}
         onDragLeave={handleCellDragLeave}
         onDrop={handleCellDrop}
-        className="flex-shrink-0 w-10 h-10 rounded border overflow-hidden hover:ring-2 hover:ring-gray-300 transition-all cursor-pointer bg-gray-50"
+        className={`${frameCls} bg-gray-50`}
         style={dropHover ? { borderColor: 'var(--accent)', boxShadow: '0 0 0 2px var(--accent-tint)' } : { borderColor: '#e5e7eb' }}
         title={trimmed}
       >
         <img
           src={trimmed}
           alt=""
-          className="w-full h-full object-cover"
+          className={imgCls}
+          style={imgStyle}
           loading="lazy"
           onError={(e) => { e.currentTarget.style.opacity = '0.2'; }}
         />
@@ -195,20 +147,21 @@ export default function ImageLibraryCell({ matchValue, folderId, matchField = 's
 
   if (matchedImage) {
     return (
-      <div className="relative inline-block" ref={heroPickerRef}>
+      <div className={block ? 'relative block w-full' : 'relative inline-block'} ref={heroPickerRef}>
         <button
           onClick={() => onPreview?.(matchedImage)}
           onDragOver={handleCellDragOver}
           onDragLeave={handleCellDragLeave}
           onDrop={handleCellDrop}
-          className="flex-shrink-0 w-10 h-10 rounded border overflow-hidden hover:ring-2 hover:ring-gray-300 transition-all cursor-pointer"
+          className={frameCls}
           style={dropHover ? { borderColor: 'var(--accent)', boxShadow: '0 0 0 2px var(--accent-tint)' } : { borderColor: '#e5e7eb' }}
           title={matchedImage.name}
         >
           <img
             src={matchedImage.src}
             alt={matchedImage.name}
-            className="w-full h-full object-cover"
+            className={imgCls}
+            style={imgStyle}
           />
         </button>
         {/* +N badge: this SKU+role has alternate images. Click to choose the hero. */}
@@ -257,10 +210,10 @@ export default function ImageLibraryCell({ matchValue, folderId, matchField = 's
 
       {!showInput ? (
         <div
-          className="flex items-center justify-center w-10 h-10 rounded border border-dashed cursor-pointer transition-colors group"
+          className={`flex items-center justify-center rounded border border-dashed cursor-pointer transition-colors group ${block ? 'w-full' : 'w-10 h-10'}`}
           style={dropHover
-            ? { background: 'var(--accent-tint)', borderColor: 'var(--accent)' }
-            : { background: '#f9fafb', borderColor: '#e5e7eb' }}
+            ? { background: 'var(--accent-tint)', borderColor: 'var(--accent)', ...(block ? { height: 72 } : {}) }
+            : { background: '#f9fafb', borderColor: '#e5e7eb', ...(block ? { height: 72 } : {}) }}
           onClick={() => setShowInput(true)}
           title={t('addImage')}
         >

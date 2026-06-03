@@ -40,3 +40,64 @@ export function pickHero(candidates, selections, kind, value, role) {
     candidates[0],
   );
 }
+
+// All images backing an image-library column: the whole library when folderId
+// is empty or the '__all__' sentinel, otherwise the named folder plus its
+// descendants. Mirrors the per-column scoping used by the data table.
+export function collectFolderImages(folders, folderId) {
+  const out = [];
+  function walk(list) {
+    for (const f of list || []) {
+      out.push(...(f.images || []));
+      if (f.children?.length) walk(f.children);
+    }
+  }
+  if (!folderId || folderId === '__all__') {
+    walk(folders);
+    return out;
+  }
+  function find(list) {
+    for (const f of list || []) {
+      if (f.id === folderId) return f;
+      const hit = find(f.children);
+      if (hit) return hit;
+    }
+    return null;
+  }
+  const folder = find(folders);
+  if (!folder) return [];
+  walk([folder]);
+  return out;
+}
+
+// Resolve the displayed hero image AND the role-exact candidate list for a
+// (kind, value, role) lookup against the library, with the same fallback
+// cascade the data-table cell uses: exact role match (→ candidates drive the
+// hero picker), then any-role exact tag match, then fuzzy filename match.
+// `candidates` is only populated on the primary role-exact path, since that is
+// what the "+N" hero picker operates on. Returns { image, candidates }.
+export function resolveHeroImage(folders, { matchValue, folderId, matchField = 'sku', roleFilter, selections }) {
+  if (!matchValue) return { image: null, candidates: [] };
+  const allImages = collectFolderImages(folders, folderId);
+
+  // Primary: exact tag matches for this value + role.
+  const cands = candidatesFor(allImages, matchField, matchValue, roleFilter);
+  if (cands.length) {
+    return { image: pickHero(cands, selections, matchField, matchValue, roleFilter), candidates: cands };
+  }
+
+  // Fallback: exact tag match ignoring role.
+  const field = matchField === 'category' ? 'categories' : 'skus';
+  for (const img of allImages) {
+    if ((img.tags?.[field] || []).includes(matchValue)) return { image: img, candidates: [] };
+  }
+
+  // Last resort: fuzzy filename match.
+  const valueLower = String(matchValue).toLowerCase();
+  for (const img of allImages) {
+    const nameLower = (img.name || '').toLowerCase().replace(/\.[^.]+$/, '').replace(/[^a-z0-9]/g, ' ');
+    if (nameLower.includes(valueLower) || valueLower.includes(nameLower)) return { image: img, candidates: [] };
+  }
+
+  return { image: null, candidates: [] };
+}

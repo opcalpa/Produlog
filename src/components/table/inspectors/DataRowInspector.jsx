@@ -1,5 +1,9 @@
+import { useState } from 'react';
 import useTableStore from '../../../store/useTableStore';
 import { useT } from '../../../i18n/useI18n';
+import useResizable from '../../../hooks/useResizable';
+import ImageLibraryCell from '../ImageLibraryCell';
+import ImagePreviewModal from '../../images/ImagePreviewModal';
 
 // Right-rail inspector for the Products / Data table. Shows the active
 // row's fields as a vertical form. Lifted out of TablePage so Catalog
@@ -24,12 +28,21 @@ export default function DataRowInspector({
   const t = useT();
   const { duplicateRow, removeRow, updateCell } = useTableStore();
   const selCount = selectedRows.size;
+  const [preview, setPreview] = useState(null);
+  // Left-edge drag-resize — mirrors the Catalog inspector (grows when the
+  // cursor moves left, since the panel is anchored to the right).
+  const { width, onMouseDown: onResizeDrag } = useResizable({ initial: 280, min: 220, max: 560, invert: true });
 
   const activeRow = activeCell ? rows.find((r) => r.id === activeCell.rowId) : null;
   const firstSelected = selCount > 0 ? rows.find((r) => selectedRows.has(r.id)) : null;
   const cardRow = activeRow || firstSelected;
   const nameIdx = Math.max(0, headers.findIndex((h) => h.type !== 'image' && h.type !== 'image-library'));
   const cardTitle = cardRow ? (cardRow.cells[nameIdx] || '—') : null;
+
+  // SKU column drives image-library resolution — same rule as DataTable.
+  const skuColumnIndex = headers.findIndex(
+    (h) => h.name.toLowerCase() === 'sku' || h.name.toLowerCase() === 'artikelnr',
+  );
 
   const L = { fontSize: 9, color: 'var(--fg-3)' };
   const sectionPad = { padding: '14px 18px', borderBottom: '1px solid var(--rule)' };
@@ -63,6 +76,7 @@ export default function DataRowInspector({
   // Form body — the field list itself. Pulled out so hideChrome can render
   // just this without the aside wrapper / header / footer actions.
   const formBody = cardRow && selCount <= 1 ? (
+    <>
     <div style={{ flex: 1, overflow: 'auto', padding: '14px 18px' }}>
       <div className="pl-mono pl-caps" style={{ ...L, marginBottom: 10 }}>All fields</div>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
@@ -78,11 +92,37 @@ export default function DataRowInspector({
                 </span>
                 <span className="pl-mono" style={{ fontSize: 8, color: 'var(--fg-4)' }}>{h.type || 'text'}</span>
               </div>
-              {isImage ? (
-                <div style={{ fontSize: 11, color: 'var(--fg-4)', fontStyle: 'italic' }}>
-                  {value ? 'Image set · edit in grid' : '—'}
-                </div>
-              ) : (
+              {isImage ? (() => {
+                if (h.type === 'image-library') {
+                  // Mirror TableRow: a pasted URL resolves directly, otherwise
+                  // resolve the hero by SKU + role through the shared resolver.
+                  const looksLikeUrl = typeof value === 'string' && /^https?:\/\//i.test(value.trim());
+                  const skuVal = skuColumnIndex >= 0 ? cardRow.cells[skuColumnIndex] : null;
+                  return (
+                    <ImageLibraryCell
+                      matchValue={looksLikeUrl ? value : skuVal}
+                      folderId={h.imageType}
+                      matchField="sku"
+                      roleFilter={h.imageRole || undefined}
+                      onPreview={setPreview}
+                      block
+                    />
+                  );
+                }
+                // Legacy plain-image column: value is the src itself.
+                return value ? (
+                  <button
+                    onClick={() => setPreview({ src: String(value), name: String(value).split('/').pop() || 'image' })}
+                    className="block w-full rounded border overflow-hidden cursor-pointer"
+                    style={{ borderColor: 'var(--rule-2)', background: 'var(--bg-1)' }}
+                    title={String(value)}
+                  >
+                    <img src={String(value)} alt="" className="w-full object-cover" style={{ height: 'auto', maxHeight: 360, display: 'block' }} loading="lazy" onError={(e) => { e.currentTarget.style.opacity = '0.2'; }} />
+                  </button>
+                ) : (
+                  <div style={{ fontSize: 11, color: 'var(--fg-4)', fontStyle: 'italic' }}>—</div>
+                );
+              })() : (
                 <input
                   type="text"
                   value={String(value)}
@@ -95,6 +135,8 @@ export default function DataRowInspector({
         })}
       </div>
     </div>
+    {preview && <ImagePreviewModal image={preview} onClose={() => setPreview(null)} />}
+    </>
   ) : null;
 
   if (hideChrome) {
@@ -106,7 +148,14 @@ export default function DataRowInspector({
   }
 
   return (
-    <aside style={{ width: 280, flexShrink: 0, borderLeft: '1px solid var(--rule)', background: 'var(--bg-2)', display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
+    <aside style={{ position: 'relative', width, flexShrink: 0, borderLeft: '1px solid var(--rule)', background: 'var(--bg-2)', display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
+      {/* Left-edge drag handle — resizes the panel, like the Catalog inspector. */}
+      <div
+        onMouseDown={onResizeDrag}
+        className="hover:bg-indigo-400/40"
+        style={{ position: 'absolute', top: 0, left: 0, width: 5, height: '100%', cursor: 'col-resize', zIndex: 5 }}
+        title="Drag to resize"
+      />
       <div style={{ ...sectionPad, display: 'flex', alignItems: 'flex-start', gap: 8 }}>
         <div style={{ flex: 1, minWidth: 0 }}>
           <div className="pl-mono pl-caps" style={{ ...L, marginBottom: 8 }}>

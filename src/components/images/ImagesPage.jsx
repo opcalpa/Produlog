@@ -3,6 +3,7 @@ import useImageStore from '../../store/useImageStore';
 import useUiPrefsStore from '../../store/useUiPrefsStore';
 import FolderView from './FolderView';
 import TableView from './TableView';
+import CoverageView from './CoverageView';
 import ImagePreviewModal from './ImagePreviewModal';
 import ImageLibraryGuide from './ImageLibraryGuide';
 import RoleManagerModal from './RoleManagerModal';
@@ -22,7 +23,6 @@ export default function ImagesPage() {
   const [currentFolderId, setCurrentFolderId] = useState(null);
   const [previewImage, setPreviewImage] = useState(null);
   const [showRoleManager, setShowRoleManager] = useState(false);
-  const folders = useImageStore((s) => s.folders);
   const addFolder = useImageStore((s) => s.addFolder);
   const trashCount = useImageStore((s) => s.getTrashedImages().length);
   const isTrashView = imageFilter.view === 'trash';
@@ -97,6 +97,16 @@ export default function ImagesPage() {
                 <line x1="3" y1="6" x2="3.01" y2="6" />
                 <line x1="3" y1="12" x2="3.01" y2="12" />
                 <line x1="3" y1="18" x2="3.01" y2="18" />
+              </svg>
+            </button>
+            <button
+              onClick={() => setViewMode('coverage')}
+              className={viewMode === 'coverage' ? 'active' : ''}
+              title={t('coverageView')}
+            >
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M9 11l3 3L22 4" />
+                <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11" />
               </svg>
             </button>
           </div>
@@ -185,6 +195,8 @@ export default function ImagesPage() {
             onPreview={setPreviewImage}
             imageFilter={imageFilter}
           />
+        ) : viewMode === 'coverage' ? (
+          <CoverageView onPreview={setPreviewImage} />
         ) : (
           <TableView onPreview={setPreviewImage} />
         )}

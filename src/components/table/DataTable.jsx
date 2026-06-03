@@ -565,6 +565,7 @@ export default function DataTable({
           style={{ background: 'var(--bg-3)', color: 'var(--fg)', border: '1px solid var(--rule-2)' }}
         >
           <span style={{ color: 'var(--accent)' }}>{selectedRows.size} {selectedRows.size === 1 ? 'row' : 'rows'} selected</span>
+          <span style={{ color: 'var(--fg-3)' }}>{t('bulkSelectionHint')}</span>
           <button onClick={clearSelection} className="transition-colors" style={{ color: 'var(--fg-3)' }}>
             Clear
           </button>
@@ -793,8 +794,8 @@ export default function DataTable({
           {/* Bulk edit row — shown when rows are selected */}
           {someSelected && (
             <tr style={{ background: 'rgba(212,237,31,0.05)' }}>
-              <td className="border px-2 py-1 text-center">
-                <span className="pl-mono text-[9px] uppercase tracking-wider font-semibold" style={{ color: 'var(--accent)' }}>Bulk</span>
+              <td className="border px-2 py-1 text-center" title={t('bulkFillHint')}>
+                <span className="pl-mono text-[9px] uppercase tracking-wider font-semibold" style={{ color: 'var(--accent)' }}>{t('bulkFillTag')}</span>
               </td>
               {headers.map((header, ci) => (
                 <td key={header.id} className="border px-1 py-1">
