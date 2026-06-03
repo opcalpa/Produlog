@@ -1,0 +1,91 @@
+import { useEffect, useState } from 'react';
+
+// Click-to-edit text for auto-rendered special pages (Front cover, Back cover).
+// Generalised from SeasonContent's EditableSeasonText: single instance per
+// field, Enter to commit (Cmd/Ctrl+Enter for multiline), Escape to revert.
+// `onCommit(value)` is wired by the caller to setPageColors so the text
+// persists on the page object.
+export default function EditablePageText({
+  value, editing,
+  onStartEdit, onCommit, onStopEdit,
+  placeholder, multiline = false,
+  style, eid, role, dataStyleTarget, dataStyleLabel,
+  bareMode = false,
+}) {
+  const [draft, setDraft] = useState(value || '');
+  useEffect(() => {
+    if (!editing) setDraft(value || '');
+  }, [value, editing]);
+
+  const commit = () => {
+    if (draft !== value) onCommit(draft);
+    onStopEdit();
+  };
+  const cancel = () => { setDraft(value || ''); onStopEdit(); };
+
+  if (editing) {
+    const inputStyle = {
+      ...style,
+      width: '100%',
+      maxWidth: style?.maxWidth || '100%',
+      background: 'rgba(255,255,255,0.10)',
+      border: '1px dashed rgba(255,255,255,0.55)',
+      outline: 'none',
+      padding: 6,
+      borderRadius: 2,
+      resize: multiline ? 'vertical' : 'none',
+    };
+    const common = {
+      autoFocus: true,
+      value: draft,
+      onChange: (e) => setDraft(e.target.value),
+      onBlur: commit,
+      placeholder,
+      style: inputStyle,
+    };
+    return multiline ? (
+      <textarea
+        {...common}
+        rows={3}
+        onKeyDown={(e) => {
+          if (e.key === 'Escape') { e.preventDefault(); cancel(); }
+          else if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); commit(); }
+        }}
+      />
+    ) : (
+      <input
+        type="text"
+        {...common}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter') { e.preventDefault(); commit(); }
+          else if (e.key === 'Escape') { e.preventDefault(); cancel(); }
+        }}
+      />
+    );
+  }
+
+  // Customer-facing surfaces (export/present/share) get no placeholder, no
+  // edit affordance — render only real content.
+  if (bareMode) {
+    if (!value) return null;
+    return (
+      <div data-element-id={eid} data-role={role} data-style-target={dataStyleTarget} data-style-label={dataStyleLabel} style={style}>
+        {value}
+      </div>
+    );
+  }
+
+  return (
+    <div
+      onClick={onStartEdit}
+      data-element-id={eid}
+      data-role={role}
+      data-style-target={dataStyleTarget}
+      data-style-label={dataStyleLabel}
+      style={{ ...style, cursor: 'text' }}
+      title="Click to edit"
+    >
+      {value || <span style={{ opacity: 0.5 }}>{placeholder}</span>}
+    </div>
+  );
+}

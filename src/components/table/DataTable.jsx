@@ -4,6 +4,7 @@ import useImageStore, { IMAGE_ROLES } from '../../store/useImageStore';
 import { IMAGE_ROLE_GROUPS, resolveRole } from '../../utils/imageAnalyzer';
 import TableHeader from './TableHeader';
 import TableRow from './TableRow';
+import ConfirmDialog from './ConfirmDialog';
 import ImagePreviewModal from '../images/ImagePreviewModal';
 import UploadAndCreateColumnModal from './UploadAndCreateColumnModal';
 import { useT } from '../../i18n/useI18n';
@@ -313,7 +314,7 @@ export default function DataTable({
   onVisibleRowsChange,
 }) {
   const t = useT();
-  const { headers, rows, addColumn, addCategoryColumn, addColumnOfType, addRow, addTypedColumn, removeColumn, reorderColumn } = useTableStore();
+  const { headers, rows, addColumn, addCategoryColumn, addColumnOfType, addRow, addTypedColumn, removeColumn, reorderColumn, toggleColumnHidden, toggleRowHidden, setColumnsHidden, removeColumns, moveColumns, setRowsHidden, moveRows } = useTableStore();
   const folders = useImageStore((s) => s.folders);
 
   // Track which folder IDs are already added as image-library columns
@@ -396,17 +397,60 @@ export default function DataTable({
   const [sortConfig, setSortConfig] = useState({ colIndex: null, direction: null });
   const [dragOverIndex, setDragOverIndex] = useState(null);
   const dragFromIndex = useRef(null);
+  // Column multi-selection (Shift = range, Cmd/Ctrl = toggle). Set of colIndex.
+  const [selectedColumns, setSelectedColumns] = useState(new Set());
+  const lastSelectedColRef = useRef(null);
+  const [confirmDeleteCols, setConfirmDeleteCols] = useState(false);
+
+  function handleHeaderClick(e, i) {
+    if (e.shiftKey) {
+      e.preventDefault();
+      const anchor = lastSelectedColRef.current ?? i;
+      const [lo, hi] = anchor <= i ? [anchor, i] : [i, anchor];
+      const next = new Set();
+      for (let k = lo; k <= hi; k++) next.add(k);
+      setSelectedColumns(next);
+      lastSelectedColRef.current = i;
+      return;
+    }
+    if (e.metaKey || e.ctrlKey) {
+      e.preventDefault();
+      setSelectedColumns((prev) => {
+        const n = new Set(prev);
+        if (n.has(i)) n.delete(i); else n.add(i);
+        return n;
+      });
+      lastSelectedColRef.current = i;
+      return;
+    }
+    // Plain click → single-select this column. Sort / filter / lock now live
+    // in the header's ⋯ menu, so a stray click can no longer reorder the data.
+    setSelectedColumns(new Set([i]));
+    lastSelectedColRef.current = i;
+  }
+
+  // Row multi-selection via modifier click + drag-reorder state. (The
+  // handlers that read filteredAndSortedRows live below its definition.)
+  const lastSelectedRowRef = useRef(null);
+  const dragFromRowRef = useRef(null);
+  const [dragOverRowId, setDragOverRowId] = useState(null);
+
+  const clearColSelection = () => setSelectedColumns(new Set());
+  const hideSelectedColumns = () => { setColumnsHidden([...selectedColumns], true); clearColSelection(); };
+  const selColArr = [...selectedColumns];
+  const allSelColsImage = selColArr.length > 0 && selColArr.every((i) => {
+    const h = headers[i];
+    return h && (h.type === 'image' || h.type === 'image-library');
+  });
+  const doDeleteSelectedColumns = () => { removeColumns([...selectedColumns]); clearColSelection(); setConfirmDeleteCols(false); };
 
   function handleColumnFilter(colIndex, value) {
     setColumnFilters((prev) => ({ ...prev, [colIndex]: value }));
   }
 
-  function handleSort(colIndex) {
-    setSortConfig((prev) => {
-      if (prev.colIndex !== colIndex) return { colIndex, direction: 'asc' };
-      if (prev.direction === 'asc') return { colIndex, direction: 'desc' };
-      return { colIndex: null, direction: null };
-    });
+  // Explicit sort setter for the header ⋯ menu (asc / desc / null = clear).
+  function setSortColumn(colIndex, direction) {
+    setSortConfig(direction ? { colIndex, direction } : { colIndex: null, direction: null });
   }
 
   const filteredAndSortedRows = useMemo(() => {
@@ -505,8 +549,16 @@ export default function DataTable({
   }
 
   function handleDrop(colIndex) {
-    if (dragFromIndex.current !== null && dragFromIndex.current !== colIndex) {
-      reorderColumn(dragFromIndex.current, colIndex);
+    const from = dragFromIndex.current;
+    if (from !== null && from !== colIndex) {
+      // Dragging a column that's part of a multi-selection moves the whole
+      // group; otherwise it's a plain single-column reorder.
+      if (selectedColumns.has(from) && selectedColumns.size > 1) {
+        moveColumns([...selectedColumns], colIndex);
+        clearColSelection(); // indices shift after the move — drop stale selection
+      } else {
+        reorderColumn(from, colIndex);
+      }
     }
     dragFromIndex.current = null;
     setDragOverIndex(null);
@@ -522,6 +574,38 @@ export default function DataTable({
     Object.values(columnFilters).some((v) => v && v.trim());
 
   const allVisibleIds = useMemo(() => new Set(filteredAndSortedRows.map((r) => r.id)), [filteredAndSortedRows]);
+
+  function handleRowSelect(e, rowId) {
+    if (e.shiftKey) {
+      const ordered = filteredAndSortedRows.map((r) => r.id);
+      const anchor = lastSelectedRowRef.current ?? rowId;
+      const a = ordered.indexOf(anchor);
+      const b = ordered.indexOf(rowId);
+      if (a >= 0 && b >= 0) {
+        const [lo, hi] = a <= b ? [a, b] : [b, a];
+        setSelectedRows(new Set(ordered.slice(lo, hi + 1)));
+      }
+    } else {
+      setSelectedRows((prev) => {
+        const n = new Set(prev);
+        if (n.has(rowId)) n.delete(rowId); else n.add(rowId);
+        return n;
+      });
+    }
+    lastSelectedRowRef.current = rowId;
+  }
+
+  function handleRowDrop(targetRowId) {
+    const from = dragFromRowRef.current;
+    if (from != null && from !== targetRowId) {
+      const ids = (selectedRows.has(from) && selectedRows.size > 1) ? [...selectedRows] : [from];
+      moveRows(ids, targetRowId);
+    }
+    dragFromRowRef.current = null;
+    setDragOverRowId(null);
+  }
+
+  const hideSelectedRows = () => { setRowsHidden([...selectedRows], true); setSelectedRows(new Set()); };
   const allSelected = selectedRows.size > 0 && selectedRows.size === allVisibleIds.size;
   const someSelected = selectedRows.size > 0;
 
@@ -570,6 +654,7 @@ export default function DataTable({
             Clear
           </button>
           <div className="flex-1" />
+          <button onClick={hideSelectedRows} className="transition-colors" style={{ color: 'var(--fg-2)' }}>{t('hideSelected')}</button>
           <button
             onClick={() => {
               if (confirm(t('deleteRow'))) {
@@ -586,6 +671,32 @@ export default function DataTable({
         </div>
       )}
 
+      {/* Column multi-selection bar — group hide / delete / move-hint */}
+      {selectedColumns.size > 0 && (
+        <div
+          className="pl-mono flex items-center gap-3 px-4 py-2 mb-2 text-xs"
+          style={{ background: 'var(--bg-3)', color: 'var(--fg)', border: '1px solid var(--rule-2)' }}
+        >
+          <span style={{ color: 'var(--accent)' }}>{t('columnsSelectedLabel', selectedColumns.size)}</span>
+          <span style={{ color: 'var(--fg-3)' }}>{t('multiSelectHint')}</span>
+          <button onClick={clearColSelection} className="transition-colors" style={{ color: 'var(--fg-3)' }}>Clear</button>
+          <div className="flex-1" />
+          <button onClick={hideSelectedColumns} className="transition-colors" style={{ color: 'var(--fg-2)' }}>{t('hideSelected')}</button>
+          <button onClick={() => setConfirmDeleteCols(true)} className="transition-colors" style={{ color: 'var(--warn)' }}>{t('deleteAction')}</button>
+        </div>
+      )}
+
+      {confirmDeleteCols && (
+        <ConfirmDialog
+          title={allSelColsImage ? t('deleteColImageTitle', `${selectedColumns.size}`) : t('deleteColsTitle', selectedColumns.size)}
+          message={allSelColsImage ? t('deleteColImageBody') : t('deleteColsBody', selectedColumns.size)}
+          danger={!allSelColsImage}
+          confirmLabel={allSelColsImage ? t('removeAction') : t('deleteAction')}
+          onConfirm={doDeleteSelectedColumns}
+          onCancel={() => setConfirmDeleteCols(false)}
+        />
+      )}
+
       <table className={`app-themed border-collapse border ${compact ? 'table-fixed' : 'w-full'}`} style={compact ? { width: 'max-content', minWidth: '100%' } : undefined}>
         <thead>
           {/* Header row */}
@@ -600,6 +711,22 @@ export default function DataTable({
               />
             </th>
             {headers.map((header, i) => {
+              // Hidden column → thin clickable marker that reveals it. Rendered
+              // in BOTH thead and every row (see TableRow) at the same slot so
+              // the table's column alignment never drifts.
+              if (header.hidden) {
+                return (
+                  <th
+                    key={header.id}
+                    onClick={() => toggleColumnHidden(i)}
+                    title={`${t('showColumn')}: ${header.name}`}
+                    className="border sticky top-0 z-20 cursor-pointer select-none"
+                    style={{ width: 18, minWidth: 18, padding: 0, color: 'var(--fg-4)', background: 'var(--bg-2)' }}
+                  >
+                    ‹›
+                  </th>
+                );
+              }
               const isPinned = pinnedColumn === i;
               return (
                 <TableHeader
@@ -610,7 +737,9 @@ export default function DataTable({
                   compact={compact}
                   width={columnWidths[i]}
                   sortDirection={sortConfig.colIndex === i ? sortConfig.direction : null}
-                  onSort={() => handleSort(i)}
+                  onSort={(e) => handleHeaderClick(e, i)}
+                  onSortDir={(dir) => setSortColumn(i, dir)}
+                  selected={selectedColumns.has(i)}
                   onResizeStart={(e) => handleResizeStart(e, i)}
                   isPinned={isPinned}
                   onTogglePin={() => setPinnedColumn(isPinned ? null : i)}
@@ -825,7 +954,35 @@ export default function DataTable({
             </tr>
           )}
           {filteredAndSortedRows.map((row) => (
-            <TableRow key={row.id} row={row} headers={headers} skuColumnIndex={skuColumnIndex} duplicateSkus={duplicateSkus} compact={compact} columnWidths={columnWidths} pinnedColumn={pinnedColumn} onPreviewImage={setPreviewImage} selected={selectedRows.has(row.id)} onToggleSelect={() => toggleSelectRow(row.id)} activeCell={activeCell} onCellActivate={setActiveCell ? (ci) => setActiveCell({ rowId: row.id, colIndex: ci }) : undefined} />
+            row.hidden ? (
+              // Hidden row → thin collapsed marker keeping its place in the
+              // list. Non-destructive: the row still exports/lays out; this
+              // just pulls it out of the working view.
+              <tr key={row.id} className="group/row" style={{ background: 'var(--bg-2)' }}>
+                <td className="border text-center" style={{ width: 36 }} />
+                <td colSpan={headers.length + 1} className="border px-3 py-1">
+                  <button
+                    onClick={() => toggleRowHidden(row.id)}
+                    className="inline-flex items-center gap-2 text-xs"
+                    style={{ color: 'var(--fg-3)' }}
+                    title={t('showRow')}
+                  >
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24" /><line x1="1" y1="1" x2="23" y2="23" /></svg>
+                    <span className="truncate" style={{ maxWidth: 320 }}>{String(row.cells?.[0] ?? '').trim() || `#${row.id}`}</span>
+                    <span className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--accent)' }}>· {t('showRow')}</span>
+                  </button>
+                </td>
+              </tr>
+            ) : (
+              <TableRow key={row.id} row={row} headers={headers} skuColumnIndex={skuColumnIndex} duplicateSkus={duplicateSkus} compact={compact} columnWidths={columnWidths} pinnedColumn={pinnedColumn} onPreviewImage={setPreviewImage} selected={selectedRows.has(row.id)} onToggleSelect={() => toggleSelectRow(row.id)} activeCell={activeCell} onCellActivate={setActiveCell ? (ci) => setActiveCell({ rowId: row.id, colIndex: ci }) : undefined}
+                onModifierSelect={(e) => handleRowSelect(e, row.id)}
+                onDragStartRow={() => { dragFromRowRef.current = row.id; }}
+                onDragOverRow={() => { if (dragOverRowId !== row.id) setDragOverRowId(row.id); }}
+                onDropRow={() => handleRowDrop(row.id)}
+                onDragEndRow={() => { dragFromRowRef.current = null; setDragOverRowId(null); }}
+                isDragOverRow={dragOverRowId === row.id}
+              />
+            )
           ))}
           {filteredAndSortedRows.length === 0 && (
             <tr>

@@ -14,10 +14,10 @@ export default function ToggleSwitch({ checked, onChange, disabled = false, size
       onClick={() => onChange(!checked)}
       className={`relative inline-flex shrink-0 ${s.track} rounded-full transition-colors duration-200 ease-in-out focus:outline-none ${
         disabled ? 'opacity-40 cursor-not-allowed' : 'cursor-pointer'
-      } ${checked ? 'bg-indigo-500' : 'bg-gray-200'}`}
+      } ${checked ? 'bg-indigo-500' : 'bg-gray-300 ring-1 ring-inset ring-gray-400/40'}`}
     >
       <span
-        className={`pointer-events-none inline-block ${s.thumb} rounded-full bg-white shadow-sm transform transition-transform duration-200 ease-in-out ${
+        className={`pointer-events-none inline-block ${s.thumb} rounded-full bg-white shadow ring-1 ring-black/5 transform transition-transform duration-200 ease-in-out ${
           checked ? s.translate : 'translate-x-0.5'
         } mt-[2px]`}
       />

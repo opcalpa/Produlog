@@ -4,6 +4,7 @@ import useWorkspaceStore from '../../store/useWorkspaceStore';
 import useGuestModal from '../../store/useGuestModal';
 import ImageCell from './ImageCell';
 import ImageLibraryCell from './ImageLibraryCell';
+import ConfirmDialog from './ConfirmDialog';
 import { useT } from '../../i18n/useI18n';
 import { formatCellValue, isNumericType, parseDate } from '../../utils/formatCell';
 
@@ -20,12 +21,13 @@ function toDateInputValue(v) {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
 
-export default function TableRow({ row, headers, skuColumnIndex, duplicateSkus, compact, columnWidths, pinnedColumn, onPreviewImage, selected, onToggleSelect, activeCell, onCellActivate }) {
+export default function TableRow({ row, headers, skuColumnIndex, duplicateSkus, compact, columnWidths, pinnedColumn, onPreviewImage, selected, onToggleSelect, activeCell, onCellActivate, onModifierSelect, onDragStartRow, onDragOverRow, onDropRow, onDragEndRow, isDragOverRow }) {
   const t = useT();
-  const { updateCell, removeRow, duplicateRow } = useTableStore();
+  const { updateCell, removeRow, duplicateRow, toggleRowHidden } = useTableStore();
   const isGuest = useWorkspaceStore((s) => s.isGuest);
   const showSignup = useGuestModal((s) => s.show);
   const [editing, setEditing] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
 
   // Enter = the save gesture. Guests can edit live but persistence is gated —
   // so Enter surfaces the signup modal instead of silently dropping the write.
@@ -87,9 +89,16 @@ export default function TableRow({ row, headers, skuColumnIndex, duplicateSkus, 
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5"><rect x="9" y="9" width="13" height="13" rx="2" /><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" /></svg>
         {t('duplicateRow')}
       </button>
+      <button
+        onClick={() => { toggleRowHidden(row.id); setContextMenu(null); }}
+        className="w-full text-left px-3 py-1.5 hover:bg-gray-50 flex items-center gap-2 text-gray-700"
+      >
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24" /><line x1="1" y1="1" x2="23" y2="23" /></svg>
+        {t('rowHide')}
+      </button>
       <div className="border-t border-gray-100 my-1" />
       <button
-        onClick={() => { if (confirm(t('deleteRow'))) { removeRow(row.id); setContextMenu(null); } }}
+        onClick={() => { setContextMenu(null); setConfirmDelete(true); }}
         className="w-full text-left px-3 py-1.5 hover:bg-red-50 flex items-center gap-2 text-red-500"
       >
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5"><polyline points="3 6 5 6 21 6" /><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" /><path d="M10 11v6" /><path d="M14 11v6" /></svg>
@@ -103,18 +112,48 @@ export default function TableRow({ row, headers, skuColumnIndex, duplicateSkus, 
       ref={rowRef}
       className={`group/row${selected ? ' pl-row-sel' : ''}`}
       onContextMenu={handleContextMenu}
+      // Modifier-click (Shift = range, Cmd/Ctrl = toggle) selects the row.
+      // Capture phase so it pre-empts the cell's activate-onClick.
+      onClickCapture={(e) => {
+        if (e.shiftKey || e.metaKey || e.ctrlKey) {
+          e.preventDefault();
+          e.stopPropagation();
+          onModifierSelect?.(e);
+        }
+      }}
+      onDragOver={onDropRow ? (e) => { e.preventDefault(); onDragOverRow?.(); } : undefined}
+      onDrop={onDropRow ? (e) => { e.preventDefault(); onDropRow(); } : undefined}
+      onDragEnd={onDragEndRow}
+      style={isDragOverRow ? { boxShadow: 'inset 0 2px 0 0 var(--accent)' } : undefined}
     >
-      {/* Select checkbox */}
-      <td className={`border ${compact ? 'px-1 py-0.5' : 'px-2 py-1'} text-center`} style={{ width: 36, backgroundColor: 'var(--app-bg, var(--bg-2))' }}>
-        <input
-          type="checkbox"
-          checked={!!selected}
-          onChange={onToggleSelect}
-        />
+      {/* Select checkbox + drag handle */}
+      <td className={`border ${compact ? 'px-1 py-0.5' : 'px-2 py-1'} text-center`} style={{ width: 44, backgroundColor: 'var(--app-bg, var(--bg-2))' }}>
+        <div className="flex items-center justify-center gap-1">
+          <span
+            draggable
+            onDragStart={(e) => { e.dataTransfer.effectAllowed = 'move'; onDragStartRow?.(); }}
+            className="cursor-grab active:cursor-grabbing opacity-0 group-hover/row:opacity-50 hover:!opacity-100 transition-opacity select-none"
+            title="Dra för att flytta"
+            style={{ color: 'var(--fg-3)', fontSize: 12, lineHeight: 1 }}
+          >
+            ⠿
+          </span>
+          <input
+            type="checkbox"
+            checked={!!selected}
+            onChange={onToggleSelect}
+          />
+        </div>
       </td>
 
       {/* Data cells */}
       {headers.map((header, ci) => {
+        // Hidden column → thin marker cell matching the header marker, so the
+        // table stays column-aligned. Non-interactive here (reveal lives on
+        // the header marker).
+        if (header.hidden) {
+          return <td key={header.id} className="border" style={{ width: 18, minWidth: 18, padding: 0, background: 'var(--bg-2)' }} />;
+        }
         const hasWidth = columnWidths?.[ci];
         const isPinned = pinnedColumn === ci;
         const isActiveCell = activeCell && activeCell.rowId === row.id && activeCell.colIndex === ci;
@@ -199,6 +238,19 @@ export default function TableRow({ row, headers, skuColumnIndex, duplicateSkus, 
           >
             {menuItems}
           </div>
+        </td>
+      )}
+
+      {confirmDelete && (
+        <td className="p-0 border-0">
+          <ConfirmDialog
+            title={t('deleteRowTitle')}
+            message={t('deleteRowBody')}
+            danger
+            confirmLabel={t('delete')}
+            onConfirm={() => { removeRow(row.id); setConfirmDelete(false); }}
+            onCancel={() => setConfirmDelete(false)}
+          />
         </td>
       )}
     </tr>

@@ -14,7 +14,6 @@ import { useState, useEffect, useMemo } from 'react';
 import useCatalogSelectionStore from '../../hooks/useCatalogSelection';
 import useCatalogPageStore from '../../store/useCatalogPageStore';
 import useTableStore from '../../store/useTableStore';
-import useProfileStore from '../../store/useProfileStore';
 import { FONT_LIST, FONT_WEIGHTS, preloadAllFonts } from '../../hooks/useGoogleFonts';
 import {
   TEXT_INSPECTOR_ROLES,
@@ -46,9 +45,13 @@ const ROLE_LABEL = {
   seasonTitle: 'Collection title',
   seasonSubtitle: 'Collection subtitle',
   seasonDescription: 'Collection description',
+  // Universal special-page text roles (shared across Front/Collection/Brand/
+  // Back/TOC). One Description styles every page's body copy at once.
+  pageEyebrow: 'Eyebrow',
+  pageTitle: 'Title',
+  pageDescription: 'Description',
+  pageLogo: 'Logo',
 };
-
-const SEASON_ROLES = ['seasonTitle', 'seasonSubtitle', 'seasonDescription'];
 
 function roleLabel(role) {
   return ROLE_LABEL[role] || role || 'Element';
@@ -163,7 +166,7 @@ export default function EditorInspector({ onSnapshot, onReplaceImage, width = 28
           </div>
         )}
 
-        {primary && primary.role !== 'productCard' && primary.role !== 'sectionTitle' && mode === 'style' && (
+        {primary && primary.role !== 'productCard' && primary.role !== 'sectionTitle' && primary.role !== 'pageLogo' && mode === 'style' && (
           <ScopeToggle scope={scope} setScope={setScope} role={primary.role} roleCount={roleCount} multiCount={sameRole ? selected.length : 0} roleOverrideCount={roleOverrideCount} onResetRole={resetRole} />
         )}
 
@@ -355,48 +358,14 @@ function SelectedBody({ single, extraIds = [], scope, hasOverride, onSnapshot, o
   if (role === 'productImage') {
     return <ImageBody single={single} extraIds={extraIds} scope={scope} hasOverride={hasOverride} onSnapshot={onSnapshot} onReplaceImage={onReplaceImage} />;
   }
+  if (role === 'pageLogo') {
+    return <LogoBody single={single} hasOverride={hasOverride} onSnapshot={onSnapshot} onReplaceImage={onReplaceImage} />;
+  }
   if (role === 'productCard') {
     return <CardBody single={single} extraIds={extraIds} hasOverride={hasOverride} onSnapshot={onSnapshot} />;
   }
   if (role === 'sectionTitle') return <SectionBody single={single} onSnapshot={onSnapshot} />;
-  if (SEASON_ROLES.includes(role)) return <SeasonBody single={single} />;
   return <BodyPlaceholder kind="Element" phase="4.8" />;
-}
-
-function SeasonBody({ single }) {
-  // Collection-page text fields are single-instance per Collection page.
-  // Edit happens inline on the canvas (click → input swap). Inspector is
-  // just a status surface that confirms what's selected + hints where the
-  // styling comes from. Per-element style overrides not exposed in MVP —
-  // template change is the canonical way to restyle these.
-  const role = single.role;
-  // Primitive selector keyed on role — zustand caches by reference, so an
-  // object-literal selector ({title, subtitle, ...}) re-renders forever.
-  const value = useProfileStore((s) => s[role] || '');
-  const label = roleLabel(role);
-
-  return (
-    <div style={{ flex: 1, overflow: 'auto', padding: 20 }}>
-      <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--fg-3)', marginBottom: 6 }}>{label}</div>
-      <div style={{ padding: '8px 10px', background: 'var(--bg-3)', border: '1px solid var(--rule-2)', fontSize: 12, color: 'var(--fg)', marginBottom: 16, wordBreak: 'break-word', lineHeight: 1.5 }}>
-        {value || <span style={{ color: 'var(--fg-4)' }}>(empty)</span>}
-      </div>
-
-      <div style={{ padding: 14, background: 'var(--bg-3)', border: '1px solid var(--rule)', borderLeft: '2px solid var(--accent)', marginBottom: 12 }}>
-        <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--accent)', marginBottom: 6 }}>↳ Edit on canvas</div>
-        <div style={{ fontSize: 12, lineHeight: 1.55, color: 'var(--fg-2)' }}>
-          Click the {label.toLowerCase()} directly on the canvas — it swaps to an editable input. Press Enter to save{role === 'seasonDescription' ? ' (⌘+Enter for multi-line)' : ''}, Escape to cancel.
-        </div>
-      </div>
-
-      <div style={{ padding: 14, background: 'var(--bg-3)', border: '1px solid var(--rule)', borderLeft: '2px solid var(--accent)' }}>
-        <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--accent)', marginBottom: 6 }}>↳ Styling</div>
-        <div style={{ fontSize: 12, lineHeight: 1.55, color: 'var(--fg-2)' }}>
-          Collection-page layout &amp; typography come from the current <strong>template</strong>. To restyle the cover, switch templates in the left Design panel.
-        </div>
-      </div>
-    </div>
-  );
 }
 
 // Row layout shared by SectionBody / TextBody / ImageBody. Declared up
@@ -615,9 +584,30 @@ function TextBody({ single, extraIds = [], scope, hasOverride, onSnapshot }) {
           </div>
         )}
 
+        {fields.includes('sizeVariant') && (
+          <div style={ROW}>
+            <span className="pl-mono pl-caps" style={LABEL}>Size step</span>
+            <div style={{ display: 'flex', gap: 4 }}>
+              {['S', 'M', 'L'].map((v) => {
+                const on = eff.sizeVariant === v;
+                return (
+                  <button key={v} onClick={() => apply('sizeVariant', v)} className="pl-mono pl-caps"
+                    style={{
+                      flex: 1, padding: '6px 0', fontSize: 10, cursor: 'pointer',
+                      background: on ? accent : 'transparent',
+                      color: on ? 'var(--bg)' : 'var(--fg-3)',
+                      border: '1px solid ' + (on ? accent : 'var(--rule-2)'),
+                      fontWeight: on ? 600 : 400,
+                    }}>{v}</button>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
         {fields.includes('fontSize') && (
           <div style={ROW}>
-            <span className="pl-mono pl-caps" style={LABEL}>Size</span>
+            <span className="pl-mono pl-caps" style={LABEL}>{fields.includes('sizeVariant') ? 'Exact px' : 'Size'}</span>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
               <input type="range" min={6} max={72} value={eff.fontSize}
                 onChange={(e) => apply('fontSize', Number(e.target.value))}
@@ -760,7 +750,7 @@ function ImageBody({ single, extraIds = [], scope, hasOverride, onSnapshot, onRe
     <div style={{ flex: 1, overflow: 'auto' }}>
       <div style={{ padding: 16 }}>
         <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--fg-3)', marginBottom: 10 }}>Source</div>
-        <button onClick={() => onReplaceImage?.(single.id)} className="pl-mono pl-caps"
+        <button onClick={() => onReplaceImage?.(single.id, single.role)} className="pl-mono pl-caps"
           style={{ fontSize: 10, width: '100%', padding: 9, cursor: 'pointer', background: 'transparent', color: 'var(--fg)', border: '1px solid var(--rule-2)' }}>
           Replace image…
         </button>
@@ -842,6 +832,57 @@ function ImageBody({ single, extraIds = [], scope, hasOverride, onSnapshot, onRe
           <div className="pl-mono" style={{ fontSize: 9, color: 'var(--fg-4)', lineHeight: 1.5 }}>
             Editing the catalog-wide image style — same field as "Images" in the left Design panel. Switch to <span style={{ color: 'var(--warn)' }}>Just this</span> to override only this image.
           </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// Cover logo (Front / Back). The brand logo is the default; a swap and a size
+// scale ride the SAME per-element override map as product images (imgSrc +
+// overrides.logoScale), so no page-context plumbing is needed and undo/persist
+// cover it for free. Components render `overrides[id]?.imgSrc || brandLogo` at
+// `overrides[id]?.overrides.logoScale`.
+function LogoBody({ single, hasOverride, onSnapshot, onReplaceImage }) {
+  const overrides = useCatalogPageStore((s) => s.overrides);
+  const setOverride = useCatalogPageStore((s) => s.setOverride);
+  const clearOverride = useCatalogPageStore((s) => s.clearOverride);
+
+  const entry = overrides[single.id];
+  const scale = entry?.overrides?.logoScale ?? 1;
+  const swapped = !!entry?.imgSrc;
+
+  return (
+    <div style={{ flex: 1, overflow: 'auto' }}>
+      <div style={{ padding: 16 }}>
+        <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--fg-3)', marginBottom: 10 }}>Source</div>
+        <button onClick={() => onReplaceImage?.(single.id, 'pageLogo')} className="pl-mono pl-caps"
+          style={{ fontSize: 10, width: '100%', padding: 9, cursor: 'pointer', background: 'transparent', color: 'var(--fg)', border: '1px solid var(--rule-2)' }}>
+          {swapped ? 'Replace logo…' : 'Use a different logo…'}
+        </button>
+        <div className="pl-mono" style={{ fontSize: 9, color: 'var(--fg-4)', marginTop: 8, lineHeight: 1.5 }}>
+          {swapped ? 'A custom logo is set for this page.' : 'Showing your brand logo from Profile.'}
+        </div>
+
+        <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--fg-3)', margin: '16px 0 10px' }}>Size</div>
+        <div style={ROW}>
+          <span className="pl-mono pl-caps" style={LABEL}>Scale</span>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            <input type="range" min={50} max={220} value={Math.round(scale * 100)}
+              onChange={(e) => { onSnapshot?.(); setOverride(single.id, 'pageLogo', { logoScale: Number(e.target.value) / 100 }); }}
+              style={{ flex: 1, accentColor: 'var(--warn)' }} />
+            <span className="pl-mono" style={{ fontSize: 11, width: 38, textAlign: 'right' }}>{Math.round(scale * 100)}%</span>
+          </div>
+        </div>
+      </div>
+
+      {hasOverride && (
+        <div style={{ padding: '14px 16px', borderTop: '1px solid var(--rule)', background: 'rgba(255,138,92,0.05)' }}>
+          <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--warn)', marginBottom: 8 }}>● This logo is customised</div>
+          <button onClick={() => { onSnapshot?.(); clearOverride(single.id); }} className="pl-mono pl-caps"
+            style={{ fontSize: 10, width: '100%', padding: 8, cursor: 'pointer', background: 'transparent', color: 'var(--warn)', border: '1px solid var(--warn)' }}>
+            Reset · use brand logo
+          </button>
         </div>
       )}
     </div>

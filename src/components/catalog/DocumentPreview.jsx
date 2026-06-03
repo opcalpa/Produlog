@@ -419,6 +419,59 @@ export default function DocumentPreview({
         });
       }
     }
+    if (pageType === 'front' || pageType === 'back') {
+      const page = store.specialPages[pageId] || {};
+      const hasImg = Boolean(page.heroImage);
+      if (hasImg) {
+        store.addElement(pageId, { type: 'image', src: page.heroImage, x: 0, y: 0, width: Math.round(contentW), height: Math.round(contentH) });
+      }
+      const txtColor = hasImg ? '#ffffff' : (ds.headerColor || '#1a1a1a');
+      const subColor = hasImg ? 'rgba(255,255,255,0.85)' : (ds.cellColor || '#475569');
+      const cx = Math.round(contentW * 0.1);
+      const innerW = Math.round(contentW * 0.8);
+      let y = Math.round(contentH * (pageType === 'front' ? 0.36 : 0.3));
+
+      if (page.includeLogo !== false && profile.brandLogo) {
+        const lw = 150, lh = 80;
+        store.addElement(pageId, {
+          type: 'image', src: profile.brandLogo,
+          x: Math.round((contentW - lw) / 2), y: Math.max(0, y - lh - 18), width: lw, height: lh,
+        });
+      }
+
+      if (pageType === 'front') {
+        const eyebrow = page.frontEyebrow;
+        const title = page.frontTitle || profile.brandName || profile.companyName;
+        if (eyebrow) {
+          store.addElement(pageId, { type: 'text', content: eyebrow, x: cx, y, width: innerW, height: 22, fontFamily: bodyFont, fontSize: 12, fontWeight: 500, textAlign: 'center', color: subColor, letterSpacing: 2 });
+          y += 30;
+        }
+        if (title) {
+          store.addElement(pageId, { type: 'text', content: title, x: cx, y, width: innerW, height: 52, fontFamily: headerFont, fontSize: 40, fontWeight: 300, textAlign: 'center', color: txtColor, letterSpacing: 1.5 });
+        }
+      } else {
+        const heading = page.backHeading || 'Thank you';
+        store.addElement(pageId, { type: 'text', content: heading, x: cx, y, width: innerW, height: 44, fontFamily: headerFont, fontSize: 32, fontWeight: 300, textAlign: 'center', color: txtColor });
+        y += 70;
+        if (page.backMessage) {
+          store.addElement(pageId, { type: 'text', content: page.backMessage, x: Math.round(contentW * 0.2), y, width: Math.round(contentW * 0.6), height: 60, fontFamily: bodyFont, fontSize: ds.fontSize ? ds.fontSize + 1 : 12, textAlign: 'center', color: subColor, lineHeight: 1.7 });
+          y += 80;
+        }
+        const addressLine = [profile.companyAddress, [profile.city, profile.country].filter(Boolean).join(', ')].filter(Boolean).join(' · ');
+        const contact = [profile.websiteUrl, addressLine].filter(Boolean).join('\n');
+        if (contact) {
+          store.addElement(pageId, { type: 'text', content: contact, x: cx, y, width: innerW, height: 44, fontFamily: bodyFont, fontSize: 11, textAlign: 'center', color: subColor, lineHeight: 1.6 });
+          y += 50;
+        }
+        const socials = ['instagram', 'facebook', 'twitter', 'linkedin', 'youtube', 'tiktok', 'pinterest'].map((k) => profile[k]).filter(Boolean);
+        if (socials.length) {
+          store.addElement(pageId, { type: 'text', content: socials.join('  ·  '), x: cx, y, width: innerW, height: 22, fontFamily: bodyFont, fontSize: 10, textAlign: 'center', color: subColor, letterSpacing: 1.5 });
+        }
+      }
+    }
+    // profileStore is read inside but intentionally not a dep — seeding reads
+    // it lazily and must not re-run on every profile keystroke.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [documentStyles, contentW, contentH]);
 
   const handleScroll = useCallback(() => {

@@ -66,7 +66,7 @@ export default function CategoryTable({
   if (categories.length === 0) return null;
 
   return (
-    <div id="category-images" className={`pl-data-grid scroll-mt-4 ${hideTitle ? '' : 'mt-6'}`}>
+    <div id="category-images" className="pl-data-grid scroll-mt-4">
       {!hideTitle && (
         // Module header band — mirrors the Products SecondaryBar so the two
         // tables read as stacked modules in one app instead of a loose heading

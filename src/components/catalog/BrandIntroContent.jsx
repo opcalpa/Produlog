@@ -1,19 +1,37 @@
+import { useState } from 'react';
 import useProfileStore from '../../store/useProfileStore';
+import useCatalogSelectionStore from '../../hooks/useCatalogSelection';
 import { pickTextColor } from '../../utils/contrast';
+import { pageTextStyle } from '../../lib/pageTextStyle';
+import useCatalogPageStore from '../../store/useCatalogPageStore';
+import EditablePageText from './EditablePageText';
+
+const EID = { brandName: 'brand-name', brandStory: 'brand-story' };
+// Field → universal semantic text-role (shared across all special pages).
+const ROLE = { brandName: 'pageTitle', brandStory: 'pageDescription' };
 
 /**
  * Auto-rendered Brand Introduction page content.
  * Pulls data from profile store and styles from documentStyles.
+ * Brand name + story are click-to-edit on the canvas (parity with the
+ * Collection / Front / Back pages); suppressed in bareMode (export/present).
  */
-export default function BrandIntroContent({ documentStyles, pageColors = {} }) {
+export default function BrandIntroContent({ documentStyles, pageColors = {}, bareMode = false }) {
   const ds = documentStyles || {};
   const companyName = useProfileStore((s) => s.companyName);
   const brandName = useProfileStore((s) => s.brandName);
   const brandStory = useProfileStore((s) => s.brandStory);
   const brandImage = useProfileStore((s) => s.brandImage);
   const brandLogo = useProfileStore((s) => s.brandLogo);
+  const setField = useProfileStore((s) => s.setField);
+  const overrides = useCatalogPageStore((s) => s.overrides);
+  const select = useCatalogSelectionStore((s) => s.select);
 
-  const headerFont = ds.headerFontFamily || ds.fontFamily || 'Georgia, serif';
+  const [editingField, setEditingField] = useState(null);
+  const startEdit = (f) => { if (bareMode) return; setEditingField(f); select(EID[f], ROLE[f]); };
+  const stopEdit = () => setEditingField(null);
+  const commit = (f, v) => setField(f, v);
+
   const bodyFont = ds.fontFamily || 'Arial, sans-serif';
   const pageBg = pageColors.customBg || '';
   // When the page has a custom background and the user hasn't pinned an
@@ -24,11 +42,15 @@ export default function BrandIntroContent({ documentStyles, pageColors = {} }) {
   const headingColor = pageColors.customTextColor || autoText || ds.headerColor || '#1e293b';
   const bodyColor = pageColors.customTextColor || autoText || ds.cellColor || '#475569';
   const accentColor = pageColors.customTextColor || autoText || ds.groupHeaderColor || ds.headerColor || '#64748b';
-  const borderColor = ds.borderColor || '#e2e8f0';
   const displayName = brandName || companyName || 'Our Story';
 
   const hasImage = Boolean(brandImage);
   const hasContent = Boolean(brandStory || displayName);
+  // Layout preset (selectable on the page card). Default keeps the classic
+  // image-top layout when there's an image, else a centred text page.
+  const layout = pageColors.brandLayout || (hasImage ? 'image-top' : 'text-only');
+  const fullBleed = layout === 'full-bleed' && hasImage;
+  const center = layout !== 'image-top';
 
   if (!hasContent && !hasImage) {
     return (
@@ -40,108 +62,75 @@ export default function BrandIntroContent({ documentStyles, pageColors = {} }) {
     );
   }
 
-  // Layout: image takes top ~55%, text takes bottom ~45%
-  // If no image, text is centered
+  const hColor = fullBleed ? '#ffffff' : headingColor;
+  const bColor = fullBleed ? 'rgba(255,255,255,0.85)' : bodyColor;
+  const ruleColor = pageColors.ruleColor || (fullBleed ? 'rgba(255,255,255,0.4)' : accentColor);
+  const showRule = pageColors.showRule !== false;
+  const shadow = fullBleed ? '0 2px 8px rgba(0,0,0,0.35)' : undefined;
+  const ta = center ? 'center' : 'left';
+  const showLogo = brandLogo && (layout !== 'image-top');
+  // The compact image-top layout keeps a smaller title (S); the roomier
+  // text-only / full-bleed layouts use the role's natural M base. Users can
+  // bump any instance via the inspector's S/M/L control.
+  const titleVariant = layout === 'image-top' ? 'S' : 'M';
+
+  const textGroup = () => (
+    <>
+      {showLogo && (
+        <img src={brandLogo} alt="" style={{ height: 44, width: 'auto', objectFit: 'contain', marginBottom: 22, ...(center ? { marginLeft: 'auto', marginRight: 'auto' } : {}), ...(fullBleed ? { filter: 'brightness(0) invert(1)' } : {}) }} />
+      )}
+      <EditablePageText
+        value={displayName}
+        editing={editingField === 'brandName'}
+        onStartEdit={() => startEdit('brandName')}
+        onCommit={(v) => commit('brandName', v)}
+        onStopEdit={stopEdit}
+        placeholder="Brand name"
+        bareMode={bareMode}
+        eid={EID.brandName} role={ROLE.brandName}
+        dataStyleTarget="header" dataStyleLabel="Brand name"
+        style={{ ...pageTextStyle('pageTitle', ds, overrides[EID.brandName]?.overrides, { defaultVariant: titleVariant, fallbackColor: hColor }), marginBottom: 12, textShadow: shadow, textAlign: ta }}
+      />
+      {showRule && <div style={{ width: 44, height: 2, backgroundColor: ruleColor, marginBottom: 16, opacity: fullBleed ? 1 : 0.6, ...(center ? { marginLeft: 'auto', marginRight: 'auto' } : {}) }} />}
+      {(brandStory || editingField === 'brandStory') && (
+        <EditablePageText
+          value={brandStory}
+          editing={editingField === 'brandStory'}
+          onStartEdit={() => startEdit('brandStory')}
+          onCommit={(v) => commit('brandStory', v)}
+          onStopEdit={stopEdit}
+          placeholder="Tell your brand story…"
+          multiline
+          bareMode={bareMode}
+          eid={EID.brandStory} role={ROLE.brandStory}
+          dataStyleTarget="body" dataStyleLabel="Brand story"
+          style={{ ...pageTextStyle('pageDescription', ds, overrides[EID.brandStory]?.overrides, { defaultVariant: 'M', fallbackColor: bColor }), lineHeight: 1.75, whiteSpace: 'pre-wrap', textShadow: shadow, textAlign: ta, ...(center ? { maxWidth: 460, marginLeft: 'auto', marginRight: 'auto' } : {}) }}
+        />
+      )}
+    </>
+  );
+
+  // Full-bleed: image fills page + legibility gradient + centred white text.
+  if (fullBleed) {
+    return (
+      <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden', fontFamily: bodyFont }}>
+        <img src={brandImage} alt={displayName} data-style-target="image" data-style-label="Brand image" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }} />
+        <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(0deg, rgba(0,0,0,0.5) 0%, rgba(0,0,0,0.2) 50%, rgba(0,0,0,0.3) 100%)' }} />
+        <div style={{ position: 'relative', textAlign: 'center', padding: 48, maxWidth: '82%' }}>{textGroup()}</div>
+      </div>
+    );
+  }
+
+  // Image-top (classic) or text-only.
   return (
-    <div
-      style={{
-        width: '100%',
-        height: '100%',
-        display: 'flex',
-        flexDirection: 'column',
-        overflow: 'hidden',
-        fontFamily: bodyFont,
-        backgroundColor: pageBg || undefined,
-      }}
-    >
-      {/* Hero image area */}
-      {hasImage && (
+    <div style={{ width: '100%', height: '100%', display: 'flex', flexDirection: 'column', overflow: 'hidden', fontFamily: bodyFont, backgroundColor: pageBg || undefined }}>
+      {layout === 'image-top' && hasImage && (
         <div style={{ flex: '0 0 55%', position: 'relative', overflow: 'hidden' }}>
-          <img
-            src={brandImage}
-            alt={displayName}
-            data-style-target="image" data-style-label="Brand image"
-            style={{
-              width: '100%',
-              height: '100%',
-              objectFit: 'cover',
-              display: 'block',
-            }}
-          />
+          <img src={brandImage} alt={displayName} data-style-target="image" data-style-label="Brand image" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
         </div>
       )}
-
-      {/* Text area */}
-      <div
-        style={{
-          flex: 1,
-          display: 'flex',
-          flexDirection: 'column',
-          justifyContent: hasImage ? 'flex-start' : 'center',
-          padding: hasImage ? '28px 40px 32px' : '40px',
-          overflow: 'hidden',
-        }}
-      >
-        {/* Logo */}
-        {brandLogo && !hasImage && (
-          <img
-            src={brandLogo}
-            alt=""
-            style={{
-              height: 40,
-              width: 'auto',
-              objectFit: 'contain',
-              marginBottom: 20,
-            }}
-          />
-        )}
-
-        {/* Heading */}
-        <div
-          data-style-target="header" data-style-label="Brand name"
-          style={{
-            fontFamily: headerFont,
-            fontSize: hasImage ? 22 : 28,
-            fontWeight: 300,
-            color: headingColor,
-            letterSpacing: '0.04em',
-            textTransform: 'uppercase',
-            lineHeight: 1.2,
-            marginBottom: 12,
-          }}
-        >
-          {displayName}
-        </div>
-
-        {/* Decorative line */}
-        <div
-          style={{
-            width: 40,
-            height: 2,
-            backgroundColor: accentColor,
-            marginBottom: 16,
-            opacity: 0.6,
-          }}
-        />
-
-        {/* Brand story text */}
-        {brandStory && (
-          <div
-            data-style-target="body" data-style-label="Brand story"
-            style={{
-              fontSize: ds.fontSize ? ds.fontSize + 1 : 12,
-              color: bodyColor,
-              lineHeight: 1.75,
-              whiteSpace: 'pre-wrap',
-              overflow: 'hidden',
-              display: '-webkit-box',
-              WebkitLineClamp: hasImage ? 8 : 14,
-              WebkitBoxOrient: 'vertical',
-            }}
-          >
-            {brandStory}
-          </div>
-        )}
+      <div style={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: layout === 'image-top' ? 'flex-start' : 'center', alignItems: center ? 'center' : 'stretch', padding: layout === 'image-top' ? '28px 40px 32px' : '40px', overflow: 'hidden' }}>
+        {textGroup()}
       </div>
     </div>
   );

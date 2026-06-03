@@ -64,6 +64,39 @@ const useTableStore = create((set, get) => ({
     persist(get);
   },
 
+  // Hide / show a row — non-destructive. The row stays in the data model
+  // (and in catalogs/exports) but renders as a thin collapsed marker in the
+  // table so the user can pull it out of view without deleting its data.
+  toggleRowHidden(rowId) {
+    const next = get().rows.map((r) => (r.id === rowId ? { ...r, hidden: !r.hidden } : r));
+    set({ rows: next });
+    persist(get);
+  },
+
+  // Group hide/show several rows at once (multi-select → "Hide selected").
+  setRowsHidden(rowIds, hidden) {
+    const ids = new Set(rowIds);
+    const next = get().rows.map((r) => (ids.has(r.id) ? { ...r, hidden } : r));
+    set({ rows: next });
+    persist(get);
+  },
+
+  // Group move — relocate a set of rows (preserving their relative order in
+  // the master array) to just before `targetRowId`. Powers drag-reorder of
+  // one or many selected rows. If the target is itself moving / not found,
+  // the group lands at the end.
+  moveRows(rowIds, targetRowId) {
+    const ids = new Set(rowIds);
+    const { rows } = get();
+    const moving = rows.filter((r) => ids.has(r.id));
+    const remaining = rows.filter((r) => !ids.has(r.id));
+    let insertAt = remaining.findIndex((r) => r.id === targetRowId);
+    if (insertAt === -1) insertAt = remaining.length;
+    const next = [...remaining.slice(0, insertAt), ...moving, ...remaining.slice(insertAt)];
+    set({ rows: next });
+    persist(get);
+  },
+
   duplicateRow(rowId) {
     const { rows } = get();
     const idx = rows.findIndex((r) => r.id === rowId);
@@ -173,6 +206,56 @@ const useTableStore = create((set, get) => ({
       ...r,
       cells: r.cells.filter((_, i) => i !== colIndex),
     }));
+    set({ headers: nextHeaders, rows: nextRows });
+    persist(get);
+  },
+
+  // Hide / show a column — non-destructive. The header + every cell stay in
+  // the data model; the column just renders as a thin clickable marker so the
+  // user can collapse it out of view without losing data (or, for image
+  // columns, without touching the library). Keyed by colIndex like the rest
+  // of the column API.
+  toggleColumnHidden(colIndex) {
+    const nextHeaders = get().headers.map((h, i) => (i === colIndex ? { ...h, hidden: !h.hidden } : h));
+    set({ headers: nextHeaders });
+    persist(get);
+  },
+
+  // Group hide/show — set the same hidden flag on a set of columns at once
+  // (multi-select → "Hide selected").
+  setColumnsHidden(colIndexes, hidden) {
+    const set_ = new Set(colIndexes);
+    const nextHeaders = get().headers.map((h, i) => (set_.has(i) ? { ...h, hidden } : h));
+    set({ headers: nextHeaders });
+    persist(get);
+  },
+
+  // Group delete — remove several columns in one step. Drops the header +
+  // every matching cell. Destructive (no undo); the caller confirms.
+  removeColumns(colIndexes) {
+    const drop = new Set(colIndexes);
+    const { headers, rows } = get();
+    const nextHeaders = headers.filter((_, i) => !drop.has(i));
+    const nextRows = rows.map((r) => ({ ...r, cells: r.cells.filter((_, i) => !drop.has(i)) }));
+    set({ headers: nextHeaders, rows: nextRows });
+    persist(get);
+  },
+
+  // Group move — relocate a set of columns (preserving their relative order)
+  // to land at `toIndex` (the current index of the drop-target column). Both
+  // headers and every row's cells are permuted identically so the table stays
+  // consistent. Single-column reorder still uses reorderColumn.
+  moveColumns(colIndexes, toIndex) {
+    const { headers, rows } = get();
+    const moving = [...colIndexes].sort((a, b) => a - b);
+    const movingSet = new Set(moving);
+    const order = headers.map((_, i) => i);
+    const remaining = order.filter((i) => !movingSet.has(i));
+    let insertAt = remaining.indexOf(toIndex);
+    if (insertAt === -1) insertAt = remaining.length; // dropped on a moving col / past end
+    const newOrder = [...remaining.slice(0, insertAt), ...moving, ...remaining.slice(insertAt)];
+    const nextHeaders = newOrder.map((i) => headers[i]);
+    const nextRows = rows.map((r) => ({ ...r, cells: newOrder.map((i) => r.cells[i]) }));
     set({ headers: nextHeaders, rows: nextRows });
     persist(get);
   },

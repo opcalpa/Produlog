@@ -48,6 +48,26 @@ const defaultDocumentStyles = {
   metaFontWeight: '400',
   metaColor: null,
   metaLetterSpacing: 0,
+  // Special-page semantic text roles — shared across ALL special pages
+  // (Front / Collection / Brand / Back / TOC). Three universal roles instead
+  // of one per page+slot, so a single "Description" style drives the brand
+  // story, collection blurb and closing message at once. null = inherit from
+  // the role base in lib/pageTextStyle.js (which itself cascades to
+  // header*/body fonts). Resolved size = base × S/M/L scale + per-element px
+  // override; see pageTextStyle().
+  pageTitleFontFamily: null,
+  pageTitleFontSize: null,
+  pageTitleFontWeight: null,
+  pageTitleColor: null,
+  pageEyebrowFontFamily: null,
+  pageEyebrowFontSize: null,
+  pageEyebrowFontWeight: null,
+  pageEyebrowColor: null,
+  pageDescFontFamily: null,
+  pageDescFontSize: null,
+  pageDescFontWeight: null,
+  pageDescColor: null,
+  pageDescFontStyle: null, // italic | normal
   productImageRatio: '3:4', // 1:1, 3:4, 4:3, 16:9
   productImageFocalX: 50, // object-position x% (0=left, 100=right)
   productImageFocalY: 50, // object-position y% (0=top, 100=bottom)
@@ -405,6 +425,8 @@ const useCatalogPageStore = create((set, get) => ({
     const pages = { ...get().specialPages };
     const page = pages[pageId];
     if (!page) return;
+    // Strip every background-related key off the page (destructure-to-omit).
+    // eslint-disable-next-line no-unused-vars
     const { backgroundImage, bgNaturalWidth, bgNaturalHeight, bgPositionX, bgPositionY, bgOpacity, bgScale, bgFit, ...rest } = page;
     pages[pageId] = rest;
     set({ specialPages: pages });

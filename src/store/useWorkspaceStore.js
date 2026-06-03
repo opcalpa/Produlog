@@ -97,20 +97,9 @@ const useWorkspaceStore = create((set, get) => ({
     if (seed.catalog?.specialPages) next.specialPages = seed.catalog.specialPages;
     useCatalogPageStore.setState(next);
 
-    // Branded cover: place the brand's logo on the otherwise-blank guest front
-    // page (same element the "Include Logo" toggle creates) — centred near the
-    // top, aspect-matched so it isn't distorted. Skipped if the seed manages
-    // its own special pages.
-    const brandLogo = seed.profile?.brandLogo;
-    if (brandLogo && !seed.catalog?.specialPages) {
-      useCatalogPageStore.getState().addElement('page_front', {
-        type: 'image', _source: 'brandLogo', src: brandLogo,
-        // Centred on the A4 front page (~794×1123): x=(794-240)/2,
-        // y=(1123-90)/2 — horizontally and vertically centred.
-        x: 277, y: 516, width: 240, height: 90,
-      });
-    }
-
+    // Front cover is left blank so the adaptive FrontCoverContent auto-renders
+    // a composed cover (brand logo + title + eyebrow), contrast-aware over an
+    // optional hero image — richer than the old bare centred-logo element.
     set({ isGuest: true, activeId: `demo-${id}` });
   },
 

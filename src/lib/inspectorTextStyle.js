@@ -11,14 +11,21 @@
 //    per-role path has no key for).
 
 import { nameStyle, priceStyle, descStyle, metaStyle } from '../components/catalog/roleTypography';
+import { pageRoleGlobalStyle, PAGE_TEXT_ROLES } from './pageTextStyle';
 
-export const TEXT_INSPECTOR_ROLES = ['productName', 'productPrice', 'productDesc', 'productMeta'];
+// Product roles + the 3 universal special-page roles all flow through the
+// same TextBody inspector. Page roles additionally expose an S/M/L size
+// control (see supportedFields) on top of family/weight/colour.
+export const TEXT_INSPECTOR_ROLES = ['productName', 'productPrice', 'productDesc', 'productMeta', ...PAGE_TEXT_ROLES];
 
 const ROLE_FN = {
   productName: nameStyle,
   productPrice: priceStyle,
   productDesc: descStyle,
   productMeta: metaStyle,
+  pageTitle: (ds) => pageRoleGlobalStyle('pageTitle', ds),
+  pageEyebrow: (ds) => pageRoleGlobalStyle('pageEyebrow', ds),
+  pageDescription: (ds) => pageRoleGlobalStyle('pageDescription', ds),
 };
 
 // documentStyles keys the renderer honors per role (global scope).
@@ -27,7 +34,12 @@ const GLOBAL_KEYS = {
   productPrice: { family: 'priceFontFamily', size: 'priceFontSize', weight: 'priceFontWeight', color: 'priceColor' },
   productDesc: { family: 'descFontFamily', size: 'descFontSize', weight: 'descFontWeight', color: 'descColor', italic: 'descFontStyle' },
   productMeta: { family: 'metaFontFamily', size: 'metaFontSize', weight: 'metaFontWeight', color: 'metaColor' },
+  pageTitle: { family: 'pageTitleFontFamily', size: 'pageTitleFontSize', weight: 'pageTitleFontWeight', color: 'pageTitleColor' },
+  pageEyebrow: { family: 'pageEyebrowFontFamily', size: 'pageEyebrowFontSize', weight: 'pageEyebrowFontWeight', color: 'pageEyebrowColor' },
+  pageDescription: { family: 'pageDescFontFamily', size: 'pageDescFontSize', weight: 'pageDescFontWeight', color: 'pageDescColor', italic: 'pageDescFontStyle' },
 };
+
+const PAGE_ROLES = PAGE_TEXT_ROLES;
 
 function pxToNum(v, fallback) {
   if (typeof v === 'number') return v;
@@ -37,15 +49,19 @@ function pxToNum(v, fallback) {
 
 // Which controls a given role+scope can actually drive.
 export function supportedFields(role, scope) {
+  const isPage = PAGE_ROLES.includes(role);
   if (scope === 'override') {
-    return ['fontFamily', 'fontSize', 'fontWeight', 'color', 'italic', 'lineHeight', 'letterSpacing'];
+    const base = ['fontFamily', 'fontSize', 'fontWeight', 'color', 'italic', 'lineHeight', 'letterSpacing'];
+    // Page roles get the relative S/M/L size step on top of the precise px
+    // slider — S/M/L is the everyday control, px the power-user override.
+    return isPage ? ['sizeVariant', ...base] : base;
   }
   // sectionTitle has no per-role global key (category-header style/layout
   // lives in the left Design tab); inspector shows a "use Just this" hint.
   if (role === 'sectionTitle') return [];
   // global: only the per-role documentStyles keys the renderer reads.
   const base = ['fontFamily', 'fontSize', 'fontWeight', 'color'];
-  if (role === 'productDesc') base.push('italic');
+  if (role === 'productDesc' || role === 'pageDescription') base.push('italic');
   return base;
 }
 
@@ -61,6 +77,7 @@ function globalControls(role, ds) {
     italic: s.fontStyle === 'italic',
     lineHeight: typeof s.lineHeight === 'number' ? s.lineHeight : 1.3,
     letterSpacing: 0,
+    sizeVariant: 'M', // page-role relative size step; per-element only
   };
 }
 
@@ -77,6 +94,7 @@ export function effectiveControls(role, scope, ds, overridePartial) {
     italic: o.fontStyle != null ? o.fontStyle === 'italic' : base.italic,
     lineHeight: o.lineHeight != null ? Number(o.lineHeight) : base.lineHeight,
     letterSpacing: o.letterSpacing != null ? pxToNum(o.letterSpacing, 0) : base.letterSpacing,
+    sizeVariant: o.sizeVariant ?? base.sizeVariant,
   };
 }
 
@@ -105,6 +123,11 @@ export function overridePatch(field, value) {
     case 'italic': return { fontStyle: value ? 'italic' : 'normal' };
     case 'lineHeight': return { lineHeight: Number(value) };
     case 'letterSpacing': return { letterSpacing: `${Number(value)}px` };
+    // Page-role relative size step. Not a CSS property — pageTextStyle() reads
+    // it off the override entry to scale the role base. Only page-role
+    // overrides carry it, and only pageTextStyle consumes them, so it never
+    // reaches a raw CSS spread.
+    case 'sizeVariant': return { sizeVariant: value };
     default: return null;
   }
 }

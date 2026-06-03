@@ -579,7 +579,7 @@ export default function TablePage() {
 
       {/* Content row: scrollable surface + (table view) dark right Inspector */}
       <div className="flex flex-1 min-h-0">
-        <div className="flex-1 overflow-auto min-w-0 pr-3 md:pr-6 pb-4">
+        <div className="flex-1 overflow-auto min-w-0 pb-4">
           {showProducts && viewMode === 'table' && (
             <DataTable
               searchQuery={searchQuery}

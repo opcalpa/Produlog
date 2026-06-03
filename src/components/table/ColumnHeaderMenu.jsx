@@ -24,7 +24,14 @@ export default function ColumnHeaderMenu({
   onUpdateType,
   onSetRole,
   onRename,
+  onHide,
   onRemove,
+  sortDirection,
+  onSortDir,
+  isPinned,
+  onTogglePin,
+  filterValue,
+  onFilterChange,
   onClose,
 }) {
   const t = useT();
@@ -200,6 +207,66 @@ export default function ColumnHeaderMenu({
 
       <div className="border-t border-gray-100 my-1" />
 
+      {/* Sort — moved off the header face so a plain click can select instead
+          of accidentally re-sorting the column. */}
+      <div className="px-3 py-1 text-[10px] font-semibold text-gray-400 uppercase tracking-wider">{t('sort')}</div>
+      <button
+        onClick={() => { onSortDir?.(sortDirection === 'asc' ? null : 'asc'); onClose(); }}
+        className="w-full flex items-center gap-2 px-3 py-1.5 text-left text-gray-700 hover:bg-gray-50"
+      >
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M11 5h10M11 9h7M11 13h4M3 17l3 3 3-3M6 18V4" /></svg>
+        {t('sortAsc')}
+        {sortDirection === 'asc' && <span className="ml-auto text-indigo-500">✓</span>}
+      </button>
+      <button
+        onClick={() => { onSortDir?.(sortDirection === 'desc' ? null : 'desc'); onClose(); }}
+        className="w-full flex items-center gap-2 px-3 py-1.5 text-left text-gray-700 hover:bg-gray-50"
+      >
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M11 5h4M11 9h7M11 13h10M3 7l3-3 3 3M6 6v14" /></svg>
+        {t('sortDesc')}
+        {sortDirection === 'desc' && <span className="ml-auto text-indigo-500">✓</span>}
+      </button>
+
+      {/* Filter */}
+      <div className="px-3 py-1.5">
+        <div className="text-[11px] text-gray-500 mb-1">{t('filter')}</div>
+        {header.type === 'image-library' ? (
+          <label className="flex items-center gap-2 text-xs cursor-pointer text-gray-700">
+            <input
+              type="checkbox"
+              checked={filterValue === '__missing__'}
+              onChange={(e) => onFilterChange?.(e.target.checked ? '__missing__' : '')}
+            />
+            {t('onlyMissingImage')}
+          </label>
+        ) : (
+          <div className="flex items-center gap-1">
+            <input
+              type="text"
+              value={filterValue ?? ''}
+              onChange={(e) => onFilterChange?.(e.target.value)}
+              placeholder={`${t('filter')}...`}
+              className="flex-1 text-xs border border-gray-200 rounded px-2 py-1 bg-white text-gray-900 focus:outline-none focus:border-gray-900"
+            />
+            {filterValue && (
+              <button onClick={() => onFilterChange?.('')} className="text-[11px] text-gray-400 hover:text-gray-600 px-1">{t('clear')}</button>
+            )}
+          </div>
+        )}
+      </div>
+
+      {/* Lock / pin */}
+      <button
+        onClick={() => { onTogglePin?.(); onClose(); }}
+        className="w-full flex items-center gap-2 px-3 py-1.5 text-left text-gray-700 hover:bg-gray-50"
+      >
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" /><path d="M7 11V7a5 5 0 0 1 9.9-1" /></svg>
+        {isPinned ? t('unpinColumn') : t('pinColumn')}
+        {isPinned && <span className="ml-auto text-indigo-500">✓</span>}
+      </button>
+
+      <div className="border-t border-gray-100 my-1" />
+
       {/* Category columns are self-naming (locked to "Category Main" etc.), so
           free-text rename is hidden — change the level instead. */}
       {!isCategoryRole(header.role) && (
@@ -214,6 +281,17 @@ export default function ColumnHeaderMenu({
           {t('columnRename')}
         </button>
       )}
+
+      <button
+        onClick={() => { onHide?.(colIndex); onClose(); }}
+        className="w-full flex items-center gap-2 px-3 py-1.5 text-left text-gray-700 hover:bg-gray-50"
+      >
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24" />
+          <line x1="1" y1="1" x2="23" y2="23" />
+        </svg>
+        {t('columnHide')}
+      </button>
 
       <button
         onClick={() => { onRemove(colIndex); onClose(); }}

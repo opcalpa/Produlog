@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import useProfileStore from '../../store/useProfileStore';
+import useCatalogPageStore from '../../store/useCatalogPageStore';
 import useCatalogSelectionStore from '../../hooks/useCatalogSelection';
+import { pageTextStyle } from '../../lib/pageTextStyle';
 
 // Stable element-ids for the three season text fields. One per field, since
 // there's only ever a single instance of each on the Collection page.
@@ -8,6 +10,12 @@ const SEASON_EID = {
   seasonTitle: 'season-title',
   seasonSubtitle: 'season-subtitle',
   seasonDescription: 'season-description',
+};
+// Field → universal semantic text-role (shared across all special pages).
+const ROLE = {
+  seasonTitle: 'pageTitle',
+  seasonSubtitle: 'pageEyebrow',
+  seasonDescription: 'pageDescription',
 };
 
 /**
@@ -24,6 +32,7 @@ export default function SeasonContent({ documentStyles, pageColors = {} }) {
   const seasonDescription = useProfileStore((s) => s.seasonDescription);
   const seasonBgColor = useProfileStore((s) => s.seasonBgColor);
   const setField = useProfileStore((s) => s.setField);
+  const overrides = useCatalogPageStore((s) => s.overrides);
   const select = useCatalogSelectionStore((s) => s.select);
 
   // editingField: 'seasonTitle' | 'seasonSubtitle' | 'seasonDescription' | null
@@ -31,12 +40,11 @@ export default function SeasonContent({ documentStyles, pageColors = {} }) {
 
   const startEdit = (field) => {
     setEditingField(field);
-    select(SEASON_EID[field], field);
+    select(SEASON_EID[field], ROLE[field]);
   };
   const stopEdit = () => setEditingField(null);
   const commit = (field, value) => setField(field, value);
 
-  const headerFont = ds.headerFontFamily || ds.fontFamily || 'Georgia, serif';
   const bodyFont = ds.fontFamily || 'Arial, sans-serif';
   const headingColor = pageColors.customTextColor || ds.headerColor || '#1e293b';
   const bodyColor = pageColors.customTextColor || ds.cellColor || '#475569';
@@ -129,18 +137,17 @@ export default function SeasonContent({ documentStyles, pageColors = {} }) {
           <EditableSeasonText
             value={seasonSubtitle}
             field="seasonSubtitle"
+            role={ROLE.seasonSubtitle}
             editing={editingField === 'seasonSubtitle'}
             onStartEdit={() => startEdit('seasonSubtitle')}
             onCommit={(v) => commit('seasonSubtitle', v)}
             onStopEdit={stopEdit}
             placeholder="Collection subtitle"
             style={{
-              fontFamily: bodyFont,
-              fontSize: 12,
-              fontWeight: 500,
-              color: (hasImage || isDarkBg) ? 'rgba(255,255,255,0.8)' : bodyColor,
-              letterSpacing: '0.15em',
-              textTransform: 'uppercase',
+              ...pageTextStyle('pageEyebrow', ds, overrides[SEASON_EID.seasonSubtitle]?.overrides, {
+                defaultVariant: 'M',
+                fallbackColor: (hasImage || isDarkBg) ? 'rgba(255,255,255,0.8)' : bodyColor,
+              }),
               marginBottom: 12,
               textShadow: (hasImage || isDarkBg) ? '0 1px 4px rgba(0,0,0,0.3)' : undefined,
               textAlign: 'center',
@@ -154,19 +161,17 @@ export default function SeasonContent({ documentStyles, pageColors = {} }) {
           <EditableSeasonText
             value={seasonTitle}
             field="seasonTitle"
+            role={ROLE.seasonTitle}
             editing={editingField === 'seasonTitle'}
             onStartEdit={() => startEdit('seasonTitle')}
             onCommit={(v) => commit('seasonTitle', v)}
             onStopEdit={stopEdit}
             placeholder="Collection title"
             style={{
-              fontFamily: headerFont,
-              fontSize: 36,
-              fontWeight: 300,
-              color: (hasImage || isDarkBg) ? '#ffffff' : headingColor,
-              letterSpacing: '0.06em',
-              textTransform: 'uppercase',
-              lineHeight: 1.15,
+              ...pageTextStyle('pageTitle', ds, overrides[SEASON_EID.seasonTitle]?.overrides, {
+                defaultVariant: 'L',
+                fallbackColor: (hasImage || isDarkBg) ? '#ffffff' : headingColor,
+              }),
               textShadow: (hasImage || isDarkBg) ? '0 2px 8px rgba(0,0,0,0.3)' : undefined,
               textAlign: 'center',
             }}
@@ -175,20 +180,23 @@ export default function SeasonContent({ documentStyles, pageColors = {} }) {
         )}
 
         {/* Decorative line */}
-        <div
-          style={{
-            width: 50,
-            height: 2,
-            backgroundColor: (hasImage || isDarkBg) ? 'rgba(255,255,255,0.4)' : (ds.borderColor || '#cbd5e1'),
-            margin: '20px auto',
-          }}
-        />
+        {pageColors.showRule !== false && (
+          <div
+            style={{
+              width: 50,
+              height: 2,
+              backgroundColor: pageColors.ruleColor || ((hasImage || isDarkBg) ? 'rgba(255,255,255,0.4)' : (ds.borderColor || '#cbd5e1')),
+              margin: '20px auto',
+            }}
+          />
+        )}
 
         {/* Description */}
         {(seasonDescription || editingField === 'seasonDescription') && (
           <EditableSeasonText
             value={seasonDescription}
             field="seasonDescription"
+            role={ROLE.seasonDescription}
             editing={editingField === 'seasonDescription'}
             onStartEdit={() => startEdit('seasonDescription')}
             onCommit={(v) => commit('seasonDescription', v)}
@@ -196,10 +204,10 @@ export default function SeasonContent({ documentStyles, pageColors = {} }) {
             placeholder="Collection description"
             multiline
             style={{
-              fontFamily: bodyFont,
-              fontSize: ds.fontSize ? ds.fontSize + 1 : 12,
-              color: (hasImage || isDarkBg) ? 'rgba(255,255,255,0.85)' : bodyColor,
-              lineHeight: 1.7,
+              ...pageTextStyle('pageDescription', ds, overrides[SEASON_EID.seasonDescription]?.overrides, {
+                defaultVariant: 'M',
+                fallbackColor: (hasImage || isDarkBg) ? 'rgba(255,255,255,0.85)' : bodyColor,
+              }),
               maxWidth: 400,
               margin: '0 auto',
               textShadow: (hasImage || isDarkBg) ? '0 1px 3px rgba(0,0,0,0.3)' : undefined,
@@ -218,7 +226,7 @@ export default function SeasonContent({ documentStyles, pageColors = {} }) {
 // there's no need for an "All …" toggle — direct inline edit with Enter to
 // commit, Escape to revert.
 function EditableSeasonText({
-  value, field, editing,
+  value, field, role, editing,
   onStartEdit, onCommit, onStopEdit,
   placeholder, multiline = false,
   style, dataStyleTarget, dataStyleLabel,
@@ -286,7 +294,7 @@ function EditableSeasonText({
     <div
       onClick={onStartEdit}
       data-element-id={SEASON_EID[field]}
-      data-role={field}
+      data-role={role}
       data-style-target={dataStyleTarget}
       data-style-label={dataStyleLabel}
       style={{ ...style, cursor: 'text' }}

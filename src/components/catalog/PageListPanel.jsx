@@ -6,6 +6,7 @@ import useProfileStore from '../../store/useProfileStore';
 import useProfileDrawer from '../../store/useProfileDrawer';
 import { socialIcons } from '../icons/SocialIcons';
 import ToggleSwitch from './ToggleSwitch';
+import LibraryPickerModal from '../images/LibraryPickerModal';
 import { useT } from '../../i18n/useI18n';
 
 function EditPopover({ label, value, field, onClose }) {
@@ -234,7 +235,7 @@ function TextColorRow({ pageId, value, themeFallback, setPageColors, page }) {
   );
 }
 
-function CheckboxRow({ source, label, fontSize, fontWeight, y, icon, profileFields, elementBySource, updateElement, addElement, seedColor }) {
+function CheckboxRow({ source, label, fontSize, fontWeight, y, icon, profileFields, elementBySource, updateElement: _updateElement, addElement: _addElement, seedColor }) {
   const [popoverOpen, setPopoverOpen] = useState(false);
   const Icon = icon ? socialIcons[icon] : null;
   const isAddress = source === 'companyAddress';
@@ -309,33 +310,105 @@ function CheckboxRow({ source, label, fontSize, fontWeight, y, icon, profileFiel
   );
 }
 
-function ImageUploadButton({ hasImage, onUpload, onClear }) {
+// Per-page decorative-rule control: show/hide the hairline divider + recolour
+// it. The divider is a 2px line shared across the special pages — a sidebar
+// toggle is a far more usable target than clicking the line on the canvas.
+// Components read pageColors.showRule / pageColors.ruleColor.
+function RuleControl({ pageId, page }) {
+  const setPageColors = useCatalogPageStore((s) => s.setPageColors);
+  const show = page?.showRule !== false;
   return (
-    <span className="flex items-center gap-1.5">
-      {hasImage ? (
+    <label className="flex items-center gap-2 text-xs text-gray-500">
+      <input
+        type="checkbox"
+        checked={show}
+        onChange={(e) => setPageColors(pageId, { showRule: e.target.checked })}
+        className="rounded"
+      />
+      Divider line
+      {show && (
         <>
-          <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" title="Image set" />
-          <button onClick={onClear} className="text-[10px] text-red-400 hover:text-red-600">Remove</button>
+          <input
+            type="color"
+            value={page?.ruleColor || '#cbd5e1'}
+            onChange={(e) => setPageColors(pageId, { ruleColor: e.target.value })}
+            className="w-5 h-5 p-0 border rounded cursor-pointer"
+          />
+          {page?.ruleColor && (
+            <button onClick={() => setPageColors(pageId, { ruleColor: '' })} className="text-[10px] text-gray-400 hover:text-gray-600">reset</button>
+          )}
         </>
-      ) : (
-        <button
-          className="text-[10px] text-indigo-500 hover:text-indigo-700 italic"
-          onClick={() => {
-            const input = document.createElement('input');
-            input.type = 'file';
-            input.accept = 'image/*';
-            input.onchange = (e) => {
-              const file = e.target.files?.[0];
-              if (!file) return;
-              const reader = new FileReader();
-              reader.onload = () => onUpload(reader.result);
-              reader.readAsDataURL(file);
-            };
-            input.click();
-          }}
-        >
-          Upload...
-        </button>
+      )}
+    </label>
+  );
+}
+
+// Thumbnail image picker for page hero/brand images: shows the current image
+// as a clickable swatch, and lets the user pick an existing image from the
+// library OR upload a new one from scratch. Replaces the upload-only button.
+function PageImagePicker({ value, onChange, onClear }) {
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [libraryOpen, setLibraryOpen] = useState(false);
+  const ref = useRef(null);
+
+  useEffect(() => {
+    if (!menuOpen) return;
+    function onDown(e) { if (ref.current && !ref.current.contains(e.target)) setMenuOpen(false); }
+    document.addEventListener('mousedown', onDown);
+    return () => document.removeEventListener('mousedown', onDown);
+  }, [menuOpen]);
+
+  function uploadFromScratch() {
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.accept = 'image/*';
+    input.onchange = (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => onChange(reader.result);
+      reader.readAsDataURL(file);
+    };
+    input.click();
+  }
+
+  return (
+    <span className="relative inline-flex items-center" ref={ref}>
+      <button
+        type="button"
+        onClick={() => setMenuOpen((o) => !o)}
+        className="w-9 h-9 rounded-md border border-gray-200 overflow-hidden flex items-center justify-center bg-gray-50 hover:border-indigo-300 transition-colors"
+        title={value ? 'Change image' : 'Add image'}
+      >
+        {value ? (
+          <img src={value} alt="" className="w-full h-full object-cover" />
+        ) : (
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#9ca3af" strokeWidth="1.6" strokeLinecap="round"><path d="M12 5v14M5 12h14" /></svg>
+        )}
+      </button>
+      {menuOpen && (
+        <div className="absolute z-50 right-0 top-full mt-1 bg-white border border-gray-200 rounded-lg shadow-lg py-1 w-44">
+          <button onClick={() => { setLibraryOpen(true); setMenuOpen(false); }} className="w-full text-left px-3 py-1.5 text-xs text-gray-700 hover:bg-gray-50 flex items-center gap-2">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" /><circle cx="8.5" cy="8.5" r="1.5" /><polyline points="21 15 16 10 5 21" /></svg>
+            Choose from library
+          </button>
+          <button onClick={() => { uploadFromScratch(); setMenuOpen(false); }} className="w-full text-left px-3 py-1.5 text-xs text-gray-700 hover:bg-gray-50 flex items-center gap-2">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><polyline points="17 8 12 3 7 8" /><line x1="12" y1="3" x2="12" y2="15" /></svg>
+            Upload…
+          </button>
+          {value && (
+            <button onClick={() => { onClear(); setMenuOpen(false); }} className="w-full text-left px-3 py-1.5 text-xs text-red-500 hover:bg-red-50 flex items-center gap-2">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="3 6 5 6 21 6" /><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" /></svg>
+              Remove
+            </button>
+          )}
+        </div>
+      )}
+      {libraryOpen && (
+        <LibraryPickerModal
+          onSelect={(img) => { if (img?.src) onChange(img.src); setLibraryOpen(false); }}
+          onClose={() => setLibraryOpen(false)}
+        />
       )}
     </span>
   );
@@ -376,7 +449,7 @@ const backContactAdds = [
   { source: 'linkedin', label: 'LinkedIn', fontSize: 12, fontWeight: 'normal', y: 485, icon: 'linkedin' },
 ];
 
-export default function PageListPanel({ onEditPage, tocCategories, onScrollToPage }) {
+export default function PageListPanel({ onEditPage, tocCategories: _tocCategories, onScrollToPage: _onScrollToPage }) {
   const t = useT();
   const navigate = useNavigate();
   const isDemo = window.location.pathname.startsWith('/demo');
@@ -401,11 +474,11 @@ export default function PageListPanel({ onEditPage, tocCategories, onScrollToPag
   const pageOrder = useCatalogPageStore((s) => s.pageOrder);
   const documentStyles = useCatalogPageStore((s) => s.documentStyles);
   const togglePage = useCatalogPageStore((s) => s.togglePage);
-  const addFreePage = useCatalogPageStore((s) => s.addFreePage);
-  const removeFreePage = useCatalogPageStore((s) => s.removeFreePage);
-  const reorderPage = useCatalogPageStore((s) => s.reorderPage);
+  const _addFreePage = useCatalogPageStore((s) => s.addFreePage);
+  const _removeFreePage = useCatalogPageStore((s) => s.removeFreePage);
+  const _reorderPage = useCatalogPageStore((s) => s.reorderPage);
   const addElement = useCatalogPageStore((s) => s.addElement);
-  const removeElement = useCatalogPageStore((s) => s.removeElement);
+  const _removeElement = useCatalogPageStore((s) => s.removeElement);
   const setPageColors = useCatalogPageStore((s) => s.setPageColors);
 
   // Default text color seeded onto new auto-elements — pulled from the document
@@ -442,7 +515,7 @@ export default function PageListPanel({ onEditPage, tocCategories, onScrollToPag
 
   const updateElement = useCatalogPageStore((s) => s.updateElement);
 
-  const frontElements = specialPages.page_front?.elements || [];
+  const frontElements = useMemo(() => specialPages.page_front?.elements || [], [specialPages]);
   const elementBySource = useMemo(() => {
     const map = {};
     for (const el of frontElements) {
@@ -451,7 +524,7 @@ export default function PageListPanel({ onEditPage, tocCategories, onScrollToPag
     return map;
   }, [frontElements]);
 
-  const backElements = specialPages.page_back?.elements || [];
+  const backElements = useMemo(() => specialPages.page_back?.elements || [], [specialPages]);
   const backElementBySource = useMemo(() => {
     const map = {};
     for (const el of backElements) {
@@ -546,7 +619,7 @@ export default function PageListPanel({ onEditPage, tocCategories, onScrollToPag
   }
 
   // Build visible page list: only enabled specials + data sentinel + all free pages
-  const visibleEntries = pageOrder.filter((entry) => {
+  const _visibleEntries = pageOrder.filter((entry) => {
     if (entry.type === 'data') return true;
     const page = specialPages[entry.id];
     if (!page) return false;
@@ -602,34 +675,58 @@ export default function PageListPanel({ onEditPage, tocCategories, onScrollToPag
             page={specialPages.page_front}
           />
 
+          {/* Cover fields — drive the adaptive auto-cover (shown until the page
+              is composed into free objects). */}
+          <div>
+            <label className="text-[10px] text-gray-400 mb-0.5 block">Eyebrow</label>
+            <input
+              type="text"
+              value={specialPages.page_front?.frontEyebrow || ''}
+              onChange={(e) => setPageColors('page_front', { frontEyebrow: e.target.value })}
+              placeholder="Catalogue · 2026"
+              className="w-full border border-gray-200 rounded-lg px-2 py-1.5 text-xs outline-none focus:ring-1 focus:ring-indigo-400"
+            />
+          </div>
+          <div>
+            <label className="text-[10px] text-gray-400 mb-0.5 block">Cover title</label>
+            <input
+              type="text"
+              value={specialPages.page_front?.frontTitle || ''}
+              onChange={(e) => setPageColors('page_front', { frontTitle: e.target.value })}
+              placeholder={profileFields.brandName || 'Brand name'}
+              className="w-full border border-gray-200 rounded-lg px-2 py-1.5 text-xs outline-none focus:ring-1 focus:ring-indigo-400"
+            />
+          </div>
+          <label className="flex items-center gap-2 text-xs text-gray-500">
+            Hero Image
+            <PageImagePicker
+              value={specialPages.page_front?.heroImage || ''}
+              onChange={(d) => setPageColors('page_front', { heroImage: d })}
+              onClear={() => setPageColors('page_front', { heroImage: '' })}
+            />
+          </label>
+          <label className="flex items-center gap-2 text-xs text-gray-500">
+            Background
+            <input
+              type="color"
+              value={specialPages.page_front?.customBg || '#ffffff'}
+              onChange={(e) => setPageColors('page_front', { customBg: e.target.value })}
+              className="w-5 h-5 p-0 border rounded cursor-pointer"
+            />
+            {specialPages.page_front?.customBg && (
+              <button onClick={() => setPageColors('page_front', { customBg: '' })} className="text-[10px] text-gray-400 hover:text-gray-600">reset</button>
+            )}
+          </label>
+
+          <RuleControl pageId="page_front" page={specialPages.page_front} />
+
           {/* Logo checkbox */}
           <label className="flex items-center gap-2 text-xs text-gray-500">
             <input
               type="checkbox"
-              checked={!!elementBySource.brandLogo && !elementBySource.brandLogo.hidden}
+              checked={specialPages.page_front?.includeLogo !== false}
               disabled={!profileFields.brandLogo}
-              onChange={(e) => {
-                const store = useCatalogPageStore.getState();
-                store.snapshot();
-                const currentEl = store.specialPages.page_front?.elements.find((x) => x._source === 'brandLogo');
-                if (e.target.checked) {
-                  if (currentEl) {
-                    store.updateElement('page_front', currentEl.id, { hidden: false, src: profileFields.brandLogo });
-                  } else {
-                    store.addElement('page_front', {
-                      type: 'image',
-                      _source: 'brandLogo',
-                      src: profileFields.brandLogo,
-                      x: 317,
-                      y: 80,
-                      width: 160,
-                      height: 100,
-                    });
-                  }
-                } else {
-                  if (currentEl) store.updateElement('page_front', currentEl.id, { hidden: true });
-                }
-              }}
+              onChange={(e) => setPageColors('page_front', { includeLogo: e.target.checked })}
               className="rounded"
             />
             Include Logo
@@ -710,6 +807,39 @@ export default function PageListPanel({ onEditPage, tocCategories, onScrollToPag
             onChange={() => togglePage('page_toc')}
           />
         </div>
+        {specialPages.page_toc?.enabled && (
+          <div className="ml-1 mt-2 flex flex-col gap-2">
+            <div>
+              <label className="text-[10px] text-gray-400 mb-0.5 block">Title</label>
+              <input
+                type="text"
+                value={specialPages.page_toc?.tocTitle ?? ''}
+                onChange={(e) => setPageColors('page_toc', { tocTitle: e.target.value })}
+                placeholder={t('tableOfContents')}
+                className="w-full border border-gray-200 rounded-lg px-2 py-1.5 text-xs outline-none focus:ring-1 focus:ring-indigo-400"
+              />
+            </div>
+            <label className="flex items-center gap-2 text-xs text-gray-500">
+              <input
+                type="checkbox"
+                checked={specialPages.page_toc?.tocShowSub !== false}
+                onChange={(e) => setPageColors('page_toc', { tocShowSub: e.target.checked })}
+                className="rounded"
+              />
+              Show subcategories
+            </label>
+            <label className="flex items-center gap-2 text-xs text-gray-500">
+              <input
+                type="checkbox"
+                checked={specialPages.page_toc?.tocShowPageNumbers !== false}
+                onChange={(e) => setPageColors('page_toc', { tocShowPageNumbers: e.target.checked })}
+                className="rounded"
+              />
+              Show page numbers
+            </label>
+            <RuleControl pageId="page_toc" page={specialPages.page_toc} />
+          </div>
+        )}
       </div>
 
       {/* Brand Introduction card */}
@@ -780,34 +910,61 @@ export default function PageListPanel({ onEditPage, tocCategories, onScrollToPag
                 page={specialPages.page_back}
               />
 
+              {/* Closing-page fields — drive the auto closing page. */}
+              <div>
+                <label className="text-[10px] text-gray-400 mb-0.5 block">Sign-off</label>
+                <input
+                  type="text"
+                  value={specialPages.page_back?.backHeading ?? ''}
+                  onChange={(e) => setPageColors('page_back', { backHeading: e.target.value })}
+                  placeholder="Thank you"
+                  className="w-full border border-gray-200 rounded-lg px-2 py-1.5 text-xs outline-none focus:ring-1 focus:ring-indigo-400"
+                />
+              </div>
+              <div>
+                <label className="text-[10px] text-gray-400 mb-0.5 block">Message</label>
+                <textarea
+                  value={specialPages.page_back?.backMessage ?? ''}
+                  onChange={(e) => setPageColors('page_back', { backMessage: e.target.value })}
+                  placeholder="A closing note to your customer…"
+                  rows={2}
+                  className="w-full border border-gray-200 rounded-lg px-2 py-1.5 text-xs outline-none focus:ring-1 focus:ring-indigo-400 resize-none"
+                />
+              </div>
+              <label className="flex items-center gap-2 text-xs text-gray-500">
+                Hero Image
+                <PageImagePicker
+                  value={specialPages.page_back?.heroImage || ''}
+                  onChange={(d) => setPageColors('page_back', { heroImage: d })}
+                  onClear={() => setPageColors('page_back', { heroImage: '' })}
+                />
+              </label>
+              <label className="flex items-center gap-2 text-xs text-gray-500">
+                Background
+                <input
+                  type="color"
+                  value={specialPages.page_back?.customBg || '#ffffff'}
+                  onChange={(e) => setPageColors('page_back', { customBg: e.target.value })}
+                  className="w-5 h-5 p-0 border rounded cursor-pointer"
+                />
+                {specialPages.page_back?.customBg && (
+                  <button onClick={() => setPageColors('page_back', { customBg: '' })} className="text-[10px] text-gray-400 hover:text-gray-600">reset</button>
+                )}
+              </label>
+
+              <RuleControl pageId="page_back" page={specialPages.page_back} />
+
+              <p className="text-[10px] text-gray-400">
+                Contact &amp; social are pulled from your <ProfileLink navigate={navigate} basePath={basePath}>Profile</ProfileLink> — edit them there.
+              </p>
+
               {/* Logo on back page */}
               <label className="flex items-center gap-2 text-xs text-gray-500">
                 <input
                   type="checkbox"
-                  checked={!!backElementBySource.brandLogo && !backElementBySource.brandLogo.hidden}
+                  checked={specialPages.page_back?.includeLogo !== false}
                   disabled={!profileFields.brandLogo}
-                  onChange={(e) => {
-                    const store = useCatalogPageStore.getState();
-                    store.snapshot();
-                    const currentEl = store.specialPages.page_back?.elements.find((x) => x._source === 'brandLogo');
-                    if (e.target.checked) {
-                      if (currentEl) {
-                        store.updateElement('page_back', currentEl.id, { hidden: false, src: profileFields.brandLogo });
-                      } else {
-                        store.addElement('page_back', {
-                          type: 'image',
-                          _source: 'brandLogo',
-                          src: profileFields.brandLogo,
-                          x: 317,
-                          y: 60,
-                          width: 160,
-                          height: 100,
-                        });
-                      }
-                    } else {
-                      if (currentEl) store.updateElement('page_back', currentEl.id, { hidden: true });
-                    }
-                  }}
+                  onChange={(e) => setPageColors('page_back', { includeLogo: e.target.checked })}
                   className="rounded"
                 />
                 Include Logo
@@ -846,7 +1003,7 @@ export default function PageListPanel({ onEditPage, tocCategories, onScrollToPag
   );
 }
 
-function ProfileLink({ navigate, basePath, children }) {
+function ProfileLink({ children }) {
   return (
     <button
       onClick={() => useProfileDrawer.getState().openProfile()}
@@ -903,12 +1060,29 @@ function BrandCard({ specialPages, profileFields, onEditPage, togglePage, naviga
         <div className="ml-1 mt-2 flex flex-col gap-1.5">
           <label className="flex items-center gap-2 text-xs text-gray-500">
             Brand Image
-            <ImageUploadButton
-              hasImage={!!profileFields.brandImage}
-              onUpload={(dataUrl) => useProfileStore.getState().setField('brandImage', dataUrl)}
+            <PageImagePicker
+              value={profileFields.brandImage || ''}
+              onChange={(src) => useProfileStore.getState().setField('brandImage', src)}
               onClear={() => useProfileStore.getState().setField('brandImage', '')}
             />
           </label>
+          <div>
+            <label className="text-[10px] text-gray-400 mb-0.5 block">Layout</label>
+            <div className="flex gap-1">
+              {[['image-top', 'Image top'], ['full-bleed', 'Full-bleed'], ['text-only', 'Text only']].map(([val, lbl]) => {
+                const active = (specialPages.page_brand?.brandLayout || 'image-top') === val;
+                return (
+                  <button
+                    key={val}
+                    onClick={() => useCatalogPageStore.getState().setPageColors('page_brand', { brandLayout: val })}
+                    className={`flex-1 text-[10px] px-1.5 py-1 rounded border transition-colors ${active ? 'border-indigo-400 bg-indigo-50 text-indigo-700' : 'border-gray-200 text-gray-500 hover:bg-gray-50'}`}
+                  >
+                    {lbl}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
           <label className="text-xs text-gray-500 flex flex-col gap-1">
             Brand Story
             <textarea
@@ -919,6 +1093,7 @@ function BrandCard({ specialPages, profileFields, onEditPage, togglePage, naviga
               className="w-full border border-gray-200 rounded-lg px-2 py-1.5 text-xs outline-none focus:ring-1 focus:ring-indigo-400 focus:border-indigo-300 resize-none"
             />
           </label>
+          <RuleControl pageId="page_brand" page={specialPages.page_brand} />
           {!hasBrandData && (
             <p className="text-[10px] text-gray-400">
               Or <ProfileLink navigate={navigate} basePath={basePath}>edit in Profile settings</ProfileLink>
@@ -930,7 +1105,7 @@ function BrandCard({ specialPages, profileFields, onEditPage, togglePage, naviga
   );
 }
 
-function SeasonCard({ specialPages, profileFields, onEditPage, togglePage, navigate, basePath, collapsed, onToggleCollapsed }) {
+function SeasonCard({ specialPages, profileFields, onEditPage, togglePage, navigate: _navigate, basePath: _basePath, collapsed, onToggleCollapsed }) {
   const hasSeasonData = Boolean(profileFields.seasonTitle || profileFields.seasonImage);
   const enabled = specialPages.page_season?.enabled || false;
 
@@ -996,9 +1171,9 @@ function SeasonCard({ specialPages, profileFields, onEditPage, togglePage, navig
           </div>
           <label className="flex items-center gap-2 text-xs text-gray-500">
             Hero Image
-            <ImageUploadButton
-              hasImage={!!profileFields.seasonImage}
-              onUpload={(dataUrl) => useProfileStore.getState().setField('seasonImage', dataUrl)}
+            <PageImagePicker
+              value={profileFields.seasonImage || ''}
+              onChange={(src) => useProfileStore.getState().setField('seasonImage', src)}
               onClear={() => useProfileStore.getState().setField('seasonImage', '')}
             />
           </label>
@@ -1024,139 +1199,9 @@ function SeasonCard({ specialPages, profileFields, onEditPage, togglePage, navig
               <button onClick={() => useProfileStore.getState().setField('seasonBgColor', '')} className="text-[10px] text-gray-400 hover:text-gray-600">reset</button>
             )}
           </label>
+          <RuleControl pageId="page_season" page={specialPages.page_season} />
         </div>
       )}
-    </div>
-  );
-}
-
-function DraggablePageList({ entries, specialPages, pageOrder, onEditPage, onScrollToPage, removeFreePage }) {
-  const t = useT();
-  const [dragIdx, setDragIdx] = useState(null);
-  const [dropIdx, setDropIdx] = useState(null);
-  const dragStartY = useRef(null);
-
-  function handleDragStart(e, idx) {
-    setDragIdx(idx);
-    e.dataTransfer.effectAllowed = 'move';
-    e.dataTransfer.setData('text/plain', String(idx));
-    // Make drag image slightly transparent
-    if (e.target) {
-      setTimeout(() => e.target.style.opacity = '0.5', 0);
-    }
-  }
-
-  function handleDragEnd(e) {
-    if (e.target) e.target.style.opacity = '1';
-    if (dragIdx !== null && dropIdx !== null && dragIdx !== dropIdx) {
-      // Map visible entry indices back to pageOrder indices
-      const fromEntry = entries[dragIdx];
-      const toEntry = entries[dropIdx] || entries[entries.length - 1];
-      const fromId = fromEntry?.type === 'data' ? '__data_pages__' : fromEntry?.id;
-      const toId = toEntry?.type === 'data' ? '__data_pages__' : toEntry?.id;
-      if (fromId && toId) {
-        const order = [...pageOrder];
-        const fromOrderIdx = order.findIndex((e) => e.id === fromId);
-        let toOrderIdx = order.findIndex((e) => e.id === toId);
-        if (fromOrderIdx >= 0 && toOrderIdx >= 0 && fromOrderIdx !== toOrderIdx) {
-          const [moved] = order.splice(fromOrderIdx, 1);
-          // Adjust target index after removal
-          if (toOrderIdx > fromOrderIdx) toOrderIdx--;
-          const insertAt = dropIdx > dragIdx ? toOrderIdx + 1 : toOrderIdx;
-          order.splice(insertAt, 0, moved);
-          useCatalogPageStore.getState().setPageOrder?.(order);
-        }
-      }
-    }
-    setDragIdx(null);
-    setDropIdx(null);
-  }
-
-  function handleDragOver(e, idx) {
-    e.preventDefault();
-    e.dataTransfer.dropEffect = 'move';
-    // Determine if we're in the top or bottom half of the item
-    const rect = e.currentTarget.getBoundingClientRect();
-    const midY = rect.top + rect.height / 2;
-    const insertIdx = e.clientY < midY ? idx : idx + 1;
-    setDropIdx(insertIdx);
-  }
-
-  function handleClick(e, idx, entry) {
-    // Only handle clicks on the row itself, not on buttons
-    if (e.target.closest('button')) return;
-    if (onScrollToPage) onScrollToPage(idx);
-  }
-
-  return (
-    <div
-      className="flex flex-col gap-1.5"
-      onDragLeave={(e) => {
-        // Only clear if leaving the container entirely
-        if (!e.currentTarget.contains(e.relatedTarget)) setDropIdx(null);
-      }}
-    >
-      {entries.map((entry, idx) => {
-        const isData = entry.type === 'data';
-        const page = isData ? null : specialPages[entry.id];
-        const isDragging = dragIdx === idx;
-
-        return (
-          <div key={isData ? '__data_pages__' : entry.id}>
-            {/* Drop indicator line — before this item */}
-            {dropIdx === idx && dragIdx !== idx && dragIdx !== idx - 1 && (
-              <div className="h-0.5 bg-blue-500 mx-1 rounded-full" />
-            )}
-            <div
-              draggable
-              onDragStart={(e) => handleDragStart(e, idx)}
-              onDragEnd={handleDragEnd}
-              onDragOver={(e) => handleDragOver(e, idx)}
-              onClick={(e) => handleClick(e, idx, entry)}
-              className={`flex items-center gap-1 px-3 py-2.5 text-xs transition-all rounded-lg border border-gray-100
-                ${isDragging ? 'opacity-50' : ''}
-                ${isData ? 'bg-gray-50' : 'bg-white hover:border-gray-200 hover:shadow-sm cursor-pointer'}
-                group/item`}
-            >
-              {/* Drag handle */}
-              <div className="cursor-grab active:cursor-grabbing p-0.5 -ml-0.5 mr-0.5 rounded hover:bg-gray-200 transition-colors">
-                <svg width="12" height="12" viewBox="0 0 16 16" fill="currentColor" className="text-gray-300 group-hover/item:text-gray-400">
-                  <circle cx="5" cy="3" r="1.3" /><circle cx="11" cy="3" r="1.3" />
-                  <circle cx="5" cy="8" r="1.3" /><circle cx="11" cy="8" r="1.3" />
-                  <circle cx="5" cy="13" r="1.3" /><circle cx="11" cy="13" r="1.3" />
-                </svg>
-              </div>
-              <span className={`flex-1 truncate select-none ${isData ? 'text-gray-500 font-medium' : ''}`}>
-                {isData ? t('dataPages') : page?.label}
-              </span>
-              {!isData && (
-                <div className="flex items-center gap-0.5 opacity-0 group-hover/item:opacity-100 transition-opacity">
-                  <button
-                    onClick={(e) => { e.stopPropagation(); onEditPage(entry.id); }}
-                    className="text-gray-400 hover:text-blue-600 p-1 rounded hover:bg-blue-50"
-                    title="Edit page"
-                  >
-                    <svg width="12" height="12" viewBox="0 0 16 16" fill="currentColor"><path d="M12.146.854a.5.5 0 0 1 .708 0l2.292 2.292a.5.5 0 0 1 0 .708l-9.5 9.5a.5.5 0 0 1-.168.11l-3.5 1.5a.5.5 0 0 1-.65-.65l1.5-3.5a.5.5 0 0 1 .11-.168l9.5-9.5zM11.207 2.5 13.5 4.793 14.793 3.5 12.5 1.207 11.207 2.5zm1.586 3L10.5 3.207 3 10.707V11h.5a.5.5 0 0 1 .5.5v.5h.5a.5.5 0 0 1 .5.5v.5h.293l7.5-7.5z"/></svg>
-                  </button>
-                  {page?.type === 'free' && (
-                    <button
-                      onClick={(e) => { e.stopPropagation(); removeFreePage(entry.id); }}
-                      className="text-gray-400 hover:text-red-600 p-1 rounded hover:bg-red-50"
-                      title="Delete page"
-                    >
-                      <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" /></svg>
-                    </button>
-                  )}
-                </div>
-              )}
-            </div>
-            {/* Drop indicator line — after last item */}
-            {idx === entries.length - 1 && dropIdx === entries.length && dragIdx !== idx && (
-              <div className="h-0.5 bg-blue-500 mx-1 rounded-full" />
-            )}
-          </div>
-        );
-      })}
     </div>
   );
 }

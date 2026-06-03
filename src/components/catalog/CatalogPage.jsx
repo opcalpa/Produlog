@@ -898,7 +898,10 @@ export default function CatalogPage({ forceBare = false } = {}) {
             element={{}}
             onReplace={(img) => {
               snapshot();
-              useCatalogPageStore.getState().setImageOverride(inspectorImageTarget, 'productImage', img.src);
+              // inspectorImageTarget is { id, role } — role lets a swapped
+              // cover logo (pageLogo) and a product image (productImage) share
+              // the same per-element override map without cross-talk.
+              useCatalogPageStore.getState().setImageOverride(inspectorImageTarget.id, inspectorImageTarget.role || 'productImage', img.src);
             }}
             onClose={() => setInspectorImageTarget(null)}
           />

@@ -1,29 +1,56 @@
+import { useState } from 'react';
 import { useT } from '../../i18n/useI18n';
+import useCatalogPageStore from '../../store/useCatalogPageStore';
+import useCatalogSelectionStore from '../../hooks/useCatalogSelection';
+import { pageTextStyle } from '../../lib/pageTextStyle';
+import EditablePageText from './EditablePageText';
 
-export default function TocAutoContent({ categories, documentStyles, categoryPageMap = {}, pageColors = {} }) {
+export default function TocAutoContent({ categories, documentStyles, categoryPageMap = {}, pageColors = {}, bareMode = false }) {
   const t = useT();
   const ds = documentStyles || {};
+  const setPageColors = useCatalogPageStore((s) => s.setPageColors);
+  const overrides = useCatalogPageStore((s) => s.overrides);
+  const select = useCatalogSelectionStore((s) => s.select);
+  const [editingTitle, setEditingTitle] = useState(false);
+
   const font = ds.headerFontFamily || ds.fontFamily || 'Georgia, serif';
   const color = pageColors.customTextColor || ds.cellColor || '#334155';
   const headingColor = pageColors.customTextColor || ds.headerColor || '#1e293b';
   const borderColor = ds.borderColor || '#e2e8f0';
+  // Page-level options (selectable on the TOC card; defaults preserve the
+  // original behaviour).
+  const title = pageColors.tocTitle || t('tableOfContents');
+  const showSub = pageColors.tocShowSub !== false;
+  const showPageNumbers = pageColors.tocShowPageNumbers !== false;
+  const showRule = pageColors.showRule !== false;
+  const ruleColor = pageColors.ruleColor || borderColor;
+  const visible = (categories || []).filter((entry) => {
+    const level = typeof entry === 'string' ? 0 : (entry.level ?? 0);
+    return showSub || level === 0;
+  });
 
   return (
     <div style={{ padding: 40, fontFamily: font }}>
-      <h1
-        data-style-target="header" data-style-label="Header font & size"
+      <EditablePageText
+        value={title}
+        editing={editingTitle}
+        onStartEdit={() => { if (bareMode) return; setEditingTitle(true); select('toc-title', 'pageTitle'); }}
+        onCommit={(v) => setPageColors(pageColors.id, { tocTitle: v })}
+        onStopEdit={() => setEditingTitle(false)}
+        placeholder={t('tableOfContents')}
+        bareMode={bareMode}
+        eid="toc-title" role="pageTitle"
+        dataStyleTarget="header" dataStyleLabel="Header font & size"
         style={{
-          fontSize: 28,
-          fontWeight: 'bold',
+          ...pageTextStyle('pageTitle', ds, overrides['toc-title']?.overrides, { defaultVariant: 'M', fallbackColor: headingColor }),
           textAlign: 'center',
-          marginBottom: 40,
-          color: headingColor,
+          marginBottom: 8,
         }}
-      >
-        {t('tableOfContents')}
-      </h1>
+      />
+      {/* Accent rule — shared visual language with the Collection / cover pages */}
+      {showRule && <div style={{ width: 50, height: 2, backgroundColor: ruleColor, margin: '0 auto 36px' }} />}
       <ul style={{ listStyle: 'none', padding: 0, margin: 0 }}>
-        {categories.map((entry, i) => {
+        {visible.map((entry, i) => {
           // Support both old format (plain string) and new format ({ name, level })
           const name = typeof entry === 'string' ? entry : entry.name;
           const level = typeof entry === 'string' ? 0 : (entry.level ?? 0);
@@ -55,25 +82,27 @@ export default function TocAutoContent({ categories, documentStyles, categoryPag
               <span
                 style={{
                   flex: 1,
-                  borderBottom: `1px dotted ${isSub ? borderColor + '88' : borderColor}`,
+                  borderBottom: showPageNumbers ? `1px dotted ${isSub ? borderColor + '88' : borderColor}` : 'none',
                   minWidth: 20,
                   marginBottom: 4,
                 }}
               />
-              <span
-                style={{
-                  fontSize: isSub ? 12 : 14,
-                  color: isSub ? (ds.cellColor || '#94a3b8') : headingColor,
-                  fontVariantNumeric: 'tabular-nums',
-                }}
-              >
-                {pageNum}
-              </span>
+              {showPageNumbers && (
+                <span
+                  style={{
+                    fontSize: isSub ? 12 : 14,
+                    color: isSub ? (ds.cellColor || '#94a3b8') : headingColor,
+                    fontVariantNumeric: 'tabular-nums',
+                  }}
+                >
+                  {pageNum}
+                </span>
+              )}
             </li>
           );
         })}
       </ul>
-      {categories.length === 0 && (
+      {visible.length === 0 && (
         <p style={{ color: '#94a3b8', textAlign: 'center', marginTop: 20, fontSize: 14 }}>
           {t('catalogNeedsProducts')}
         </p>
