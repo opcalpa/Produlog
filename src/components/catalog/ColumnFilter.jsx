@@ -3,6 +3,7 @@ import useImageStore from '../../store/useImageStore';
 import useTableStore from '../../store/useTableStore';
 import { useT } from '../../i18n/useI18n';
 import { IMAGE_ROLES } from '../../utils/imageAnalyzer';
+import { CATEGORY_ROLES, categoryLevelLabel, categoryRoleLabel, levelOfRole } from '../../lib/categoryLevels';
 
 // Roles surfaced in the "+ Add image column" dropdown when the user's library
 // hasn't tagged any images with explicit roles yet. Once availableRoles has
@@ -14,16 +15,6 @@ const SUGGESTED_ROLES = ['main', 'packshot', 'lifestyle', 'detail'];
 // (sub). Carl's vision: from these the Categories table auto-derives, the
 // Group by-UI auto-detects levels, and category-image lookup gets a role
 // dimension to match.
-const CATEGORY_ROLE_OPTIONS = [
-  { value: null, label: 'No category tag' },
-  { value: 'category-1', label: 'Category (level 1)' },
-  { value: 'category-2', label: 'Subcategory (level 2)' },
-];
-function shortCategoryRoleLabel(role) {
-  if (role === 'category-1') return 'Cat 1';
-  if (role === 'category-2') return 'Cat 2';
-  return null;
-}
 
 function collectFoldersByType(folders, type) {
   let result = [];
@@ -369,11 +360,11 @@ export default function ColumnFilter({
                     ? `Category role: ${header.role}. Click to change.`
                     : 'Tag this column as a category level (drives the auto-derived Categories table & Group by)'}
                 >
-                  {header.role ? `🏷 ${shortCategoryRoleLabel(header.role)}` : '🏷'}
+                  {header.role ? `🏷 ${categoryRoleLabel(t, header.role)}` : '🏷'}
                 </button>
                 {categoryRolePickerIdx === index && (
                   <div className="absolute z-20 right-0 top-full mt-0.5 bg-white border border-gray-200 rounded shadow-md py-1 min-w-[180px]">
-                    {CATEGORY_ROLE_OPTIONS.map((opt) => {
+                    {[{ value: null, label: t('noCategoryTag') }, ...CATEGORY_ROLES.map((r) => ({ value: r, label: categoryLevelLabel(t, levelOfRole(r)) }))].map((opt) => {
                       const active = (header.role || null) === opt.value;
                       return (
                         <button

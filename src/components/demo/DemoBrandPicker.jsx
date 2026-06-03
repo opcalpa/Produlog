@@ -28,8 +28,15 @@ export default function DemoBrandPicker({ onPick }) {
                 onMouseEnter={(e) => { e.currentTarget.style.borderColor = b.accent; e.currentTarget.style.transform = 'translateY(-3px)'; }}
                 onMouseLeave={(e) => { e.currentTarget.style.borderColor = 'var(--rule)'; e.currentTarget.style.transform = 'none'; }}
               >
-                <div style={{ height: 84, background: b.accent, position: 'relative' }}>
-                  <span className="pl-mono pl-caps" style={{ position: 'absolute', bottom: 8, left: 12, fontSize: 9, color: 'rgba(0,0,0,0.6)', letterSpacing: '0.1em' }}>
+                <div
+                  style={{
+                    height: 150, position: 'relative', overflow: 'hidden',
+                    background: b.cover ? `${b.accent} url("${b.cover}") center/cover no-repeat` : b.accent,
+                  }}
+                >
+                  {/* bottom scrim so the label stays legible over any image */}
+                  <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(to top, rgba(0,0,0,0.55) 0%, rgba(0,0,0,0.12) 34%, rgba(0,0,0,0) 60%)' }} />
+                  <span className="pl-mono pl-caps" style={{ position: 'absolute', bottom: 9, left: 13, fontSize: 9, color: 'rgba(255,255,255,0.92)', letterSpacing: '0.1em' }}>
                     {b.count} products
                   </span>
                 </div>

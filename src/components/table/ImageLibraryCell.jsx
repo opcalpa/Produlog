@@ -1,7 +1,8 @@
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import useImageStore from '../../store/useImageStore';
 import { useT } from '../../i18n/useI18n';
 import LibraryPickerModal from '../images/LibraryPickerModal';
+import { candidatesFor, pickHero } from '../../lib/imageResolve';
 
 function collectFromFolder(folder) {
   let result = [...folder.images];
@@ -34,11 +35,25 @@ export default function ImageLibraryCell({ matchValue, folderId, matchField = 's
   const addImage = useImageStore((s) => s.addImage);
   const tagImageWithSku = useImageStore((s) => s.tagImageWithSku);
   const tagImageWithCategory = useImageStore((s) => s.tagImageWithCategory);
+  const imageSelections = useImageStore((s) => s.imageSelections);
+  const setImageSelection = useImageStore((s) => s.setImageSelection);
   const [showInput, setShowInput] = useState(false);
   const [showLibraryPicker, setShowLibraryPicker] = useState(false);
+  const [showHeroPicker, setShowHeroPicker] = useState(false);
   const [urlValue, setUrlValue] = useState('');
   const [dropHover, setDropHover] = useState(false);
   const fileRef = useRef(null);
+  const heroPickerRef = useRef(null);
+
+  // Close the hero picker on outside click.
+  useEffect(() => {
+    if (!showHeroPicker) return;
+    function onDown(e) {
+      if (heroPickerRef.current && !heroPickerRef.current.contains(e.target)) setShowHeroPicker(false);
+    }
+    document.addEventListener('mousedown', onDown);
+    return () => document.removeEventListener('mousedown', onDown);
+  }, [showHeroPicker]);
 
   // Drag-drop a single image file onto this cell. Only fires for file drops
   // (not for the column-reorder drag from TableHeader, which carries no
@@ -76,8 +91,13 @@ export default function ImageLibraryCell({ matchValue, folderId, matchField = 's
   // image-library), render it straight away without a library lookup.
   const isDirectUrl = typeof matchValue === 'string' && URL_RE.test(matchValue.trim());
 
-  const matchedImage = useMemo(() => {
-    if (!matchValue || isDirectUrl) return null;
+  // Resolve the hero image AND the full candidate list for this SKU/category +
+  // role. Candidates (role-filtered exact matches) drive the "+N" badge and the
+  // hero picker; the hero is the selection-or-most-recent winner. When nothing
+  // matches the role, we keep the legacy any-role + fuzzy-filename fallback so
+  // existing behaviour for loosely-tagged libraries is preserved.
+  const { image: matchedImage, candidates } = useMemo(() => {
+    if (!matchValue || isDirectUrl) return { image: null, candidates: [] };
 
     // Collect images either from a specific folder or across the whole library (sentinel '__all__')
     let allImages;
@@ -92,37 +112,34 @@ export default function ImageLibraryCell({ matchValue, folderId, matchField = 's
       walk(folders);
     } else {
       const folder = findFolder(folders, folderId);
-      if (!folder) return null;
+      if (!folder) return { image: null, candidates: [] };
       allImages = collectFromFolder(folder);
     }
 
-    const valueLower = matchValue.toLowerCase();
-
-    // Try exact tag + role match first (if roleFilter is set)
-    if (roleFilter) {
-      for (const img of allImages) {
-        if (!img.tags) continue;
-        if (!(img.tags.roles || []).includes(roleFilter)) continue;
-        if (matchField === 'sku' && (img.tags.skus || []).includes(matchValue)) return img;
-        if (matchField === 'category' && (img.tags.categories || []).includes(matchValue)) return img;
-      }
+    // Primary path: exact tag matches for this value + role.
+    const cands = candidatesFor(allImages, matchField, matchValue, roleFilter);
+    if (cands.length) {
+      return { image: pickHero(cands, imageSelections, matchField, matchValue, roleFilter), candidates: cands };
     }
 
-    // Try exact tag match (any role)
+    // Fallback: exact tag match ignoring role.
     for (const img of allImages) {
       if (!img.tags) continue;
-      if (matchField === 'sku' && (img.tags.skus || []).includes(matchValue)) return img;
-      if (matchField === 'category' && (img.tags.categories || []).includes(matchValue)) return img;
+      if (matchField === 'sku' && (img.tags.skus || []).includes(matchValue)) return { image: img, candidates: [] };
+      if (matchField === 'category' && (img.tags.categories || []).includes(matchValue)) return { image: img, candidates: [] };
     }
 
-    // Fallback: fuzzy filename match
+    // Last resort: fuzzy filename match.
+    const valueLower = matchValue.toLowerCase();
     for (const img of allImages) {
       const nameLower = img.name.toLowerCase().replace(/\.[^.]+$/, '').replace(/[^a-z0-9]/g, ' ');
-      if (nameLower.includes(valueLower) || valueLower.includes(nameLower)) return img;
+      if (nameLower.includes(valueLower) || valueLower.includes(nameLower)) return { image: img, candidates: [] };
     }
 
-    return null;
-  }, [folders, matchValue, folderId, matchField, roleFilter]);
+    return { image: null, candidates: [] };
+  }, [folders, matchValue, folderId, matchField, roleFilter, imageSelections, isDirectUrl]);
+
+  const altCount = candidates.length > 1 ? candidates.length - 1 : 0;
 
   function addToLibrary(src, name) {
     if (!folderId || !matchValue) return;
@@ -178,21 +195,58 @@ export default function ImageLibraryCell({ matchValue, folderId, matchField = 's
 
   if (matchedImage) {
     return (
-      <button
-        onClick={() => onPreview?.(matchedImage)}
-        onDragOver={handleCellDragOver}
-        onDragLeave={handleCellDragLeave}
-        onDrop={handleCellDrop}
-        className="flex-shrink-0 w-10 h-10 rounded border overflow-hidden hover:ring-2 hover:ring-gray-300 transition-all cursor-pointer"
-        style={dropHover ? { borderColor: 'var(--accent)', boxShadow: '0 0 0 2px var(--accent-tint)' } : { borderColor: '#e5e7eb' }}
-        title={matchedImage.name}
-      >
-        <img
-          src={matchedImage.src}
-          alt={matchedImage.name}
-          className="w-full h-full object-cover"
-        />
-      </button>
+      <div className="relative inline-block" ref={heroPickerRef}>
+        <button
+          onClick={() => onPreview?.(matchedImage)}
+          onDragOver={handleCellDragOver}
+          onDragLeave={handleCellDragLeave}
+          onDrop={handleCellDrop}
+          className="flex-shrink-0 w-10 h-10 rounded border overflow-hidden hover:ring-2 hover:ring-gray-300 transition-all cursor-pointer"
+          style={dropHover ? { borderColor: 'var(--accent)', boxShadow: '0 0 0 2px var(--accent-tint)' } : { borderColor: '#e5e7eb' }}
+          title={matchedImage.name}
+        >
+          <img
+            src={matchedImage.src}
+            alt={matchedImage.name}
+            className="w-full h-full object-cover"
+          />
+        </button>
+        {/* +N badge: this SKU+role has alternate images. Click to choose the hero. */}
+        {altCount > 0 && (
+          <button
+            onClick={(e) => { e.stopPropagation(); setShowHeroPicker((v) => !v); }}
+            className="absolute -bottom-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full text-[10px] font-semibold flex items-center justify-center border border-white shadow-sm cursor-pointer"
+            style={{ background: 'var(--accent)', color: '#0a0a0a' }}
+            title={t('chooseHeroImage')}
+          >
+            +{altCount}
+          </button>
+        )}
+        {showHeroPicker && (
+          <div className="absolute z-30 top-full left-0 mt-1 bg-white border border-gray-200 rounded-lg shadow-lg p-2 w-56">
+            <div className="text-[10px] font-semibold text-gray-400 uppercase tracking-wider mb-1.5 px-0.5">{t('chooseHeroImage')}</div>
+            <div className="grid grid-cols-4 gap-1.5">
+              {candidates.map((c) => {
+                const isHero = c.id === matchedImage.id;
+                return (
+                  <button
+                    key={c.id}
+                    onClick={() => { setImageSelection(matchField, matchValue, roleFilter || '', c.id); setShowHeroPicker(false); }}
+                    className="relative w-full aspect-square rounded overflow-hidden border"
+                    style={isHero ? { borderColor: 'var(--accent)', boxShadow: '0 0 0 1px var(--accent)' } : { borderColor: '#e5e7eb' }}
+                    title={c.name}
+                  >
+                    <img src={c.src} alt={c.name} className="w-full h-full object-cover" />
+                    {isHero && (
+                      <span className="absolute bottom-0 right-0 text-[8px] leading-none px-0.5 py-px text-black" style={{ background: 'var(--accent)' }}>✓</span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
+      </div>
     );
   }
 

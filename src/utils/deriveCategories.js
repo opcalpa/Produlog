@@ -13,7 +13,9 @@
 // columns. The legacy paths leave `role` null so existing catalogs render
 // identically.
 
-const ROLE_ORDER = ['category-1', 'category-2'];
+import { CATEGORY_ROLES } from '../lib/categoryLevels';
+
+const ROLE_ORDER = CATEGORY_ROLES;
 
 export function deriveCategories(headers, rows) {
   // Role-tagged columns win when present. Sort by ROLE_ORDER so the table

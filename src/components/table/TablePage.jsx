@@ -9,6 +9,7 @@ import { parseCSV, generateCSV } from '../../utils/csv';
 import { inferColumnTypes } from '../../utils/inferColumnTypes';
 import { mirrorCsvImagesToLibrary } from '../../utils/mirrorCsvImages';
 import ColumnReviewStep from '../onboarding/ColumnReviewStep';
+import SkuBuilderModal from './SkuBuilderModal';
 import DataRowInspector from './inspectors/DataRowInspector';
 import CategoryRowInspector from './inspectors/CategoryRowInspector';
 import { useT } from '../../i18n/useI18n';
@@ -326,14 +327,20 @@ function DataStatusFooter({ visibleRows, total, headers, selectedRows }) {
 export default function TablePage() {
   const t = useT();
   const {
-    headers, rows, importData,
+    headers, rows, importData, bulkSetCells, addTypedColumn,
     categoryImages, updateCategoryImage,
     categoryDescriptions, updateCategoryDescription,
   } = useTableStore();
   const [searchQuery, setSearchQuery] = useState('');
   const compact = useUiPrefsStore((s) => s.tableCompact);
   const viewMode = useUiPrefsStore((s) => s.tableViewMode);
+  const skuTemplate = useUiPrefsStore((s) => s.skuTemplate);
   const setPref = useUiPrefsStore((s) => s.setPref);
+  const [showSkuBuilder, setShowSkuBuilder] = useState(false);
+
+  // SKU column (the image-matching join key) + a name column for previews.
+  const skuColIndex = headers.findIndex((h) => /^(sku|artikelnr|art\.?\s*nr|artnr)$/i.test(h.name));
+  const nameColIndex = Math.max(0, headers.findIndex((h) => /name|namn|title|produkt/i.test(h.name)));
   const [importDialogCsv, setImportDialogCsv] = useState(null);
   const [importFileName, setImportFileName] = useState('');
   const [analyzing, setAnalyzing] = useState(null); // { suggestions } or null
@@ -462,6 +469,10 @@ export default function TablePage() {
           <button onClick={() => setAnalyzing({ suggestions: inferColumnTypes(headers, rows) })} style={TB_BTN} title={t('analyzeColumns')}>
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10" /><path d="M12 6v6l4 2" /></svg>
             Analyze
+          </button>
+          <button onClick={() => setShowSkuBuilder(true)} style={TB_BTN} title={t('skuBuilderTitle')}>
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="4" width="18" height="16" rx="2" /><path d="M7 8h2M7 12h2M7 16h2M13 8h4M13 12h4M13 16h4" /></svg>
+            SKU
           </button>
           <button onClick={handleExport} style={TB_BTN} title={t('exportCsv')}>
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><polyline points="7 10 12 15 17 10" /><line x1="12" y1="15" x2="12" y2="3" /></svg>
@@ -604,6 +615,26 @@ export default function TablePage() {
             />
           </div>
         </div>
+      )}
+
+      {/* SKU generator (opt-in) */}
+      {showSkuBuilder && (
+        <SkuBuilderModal
+          headers={headers}
+          rows={rows}
+          skuColIndex={skuColIndex}
+          nameColIndex={nameColIndex}
+          initialTemplate={skuTemplate}
+          onClose={() => setShowSkuBuilder(false)}
+          onCreateSkuColumn={() => addTypedColumn('SKU', 'text')}
+          onApply={(updates, template) => {
+            const map = {};
+            for (const u of updates) map[u.rowId] = u.sku;
+            bulkSetCells(skuColIndex, map);
+            setPref('skuTemplate', template);
+            setShowSkuBuilder(false);
+          }}
+        />
       )}
     </div>
   );

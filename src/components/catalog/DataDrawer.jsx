@@ -2,6 +2,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import useTableStore from '../../store/useTableStore';
 import useCatalogSelectionStore from '../../hooks/useCatalogSelection';
 import { categoryElementId } from '../../lib/catalogOverrides';
+import { useT } from '../../i18n/useI18n';
+import { CATEGORY_ROLES, categoryLevelLabel, levelOfRole, catEidType } from '../../lib/categoryLevels';
 
 // Variant C — in-editor Data drawer (target: surfaces/data-drawer-variant-c.html).
 // Slide-up panel showing the catalog's FOCUSED column set (only the columns the
@@ -22,6 +24,7 @@ export default function DataDrawer({
   drawer, setDrawer, selectedColumns, onOpenTables, onClose,
   activeRowId, setActiveRowId, currentPageIndex,
 }) {
+  const t = useT();
   const headers = useTableStore((s) => s.headers);
   const rows = useTableStore((s) => s.rows);
   const updateCell = useTableStore((s) => s.updateCell);
@@ -129,12 +132,13 @@ export default function DataDrawer({
   const categoryRows = useMemo(() => {
     if (!isCategoryMode) return [];
     const out = [];
-    for (const roleTag of ['category-1', 'category-2']) {
+    for (const roleTag of CATEGORY_ROLES) {
       const colIdx = (headers || []).findIndex((h) => h.role === roleTag);
       if (colIdx < 0) continue;
       const header = headers[colIdx];
-      const level = roleTag === 'category-1' ? 'Category' : 'Subcategory';
-      const idType = roleTag === 'category-1' ? 'cat' : 'sub';
+      const lvl = levelOfRole(roleTag);
+      const level = categoryLevelLabel(t, lvl);
+      const idType = catEidType(lvl);
       const counts = {};
       const seen = [];
       for (const row of rows || []) {
@@ -156,7 +160,7 @@ export default function DataDrawer({
       }
     }
     return out;
-  }, [isCategoryMode, headers, rows, categoryDescriptions, categoryImages]);
+  }, [isCategoryMode, headers, rows, categoryDescriptions, categoryImages, t]);
 
   const h = customHeight != null ? `${customHeight}px` : (drawer === 'full' ? '64vh' : '38vh');
   const gridTemplateColumns = `48px ${cols.map(() => 'minmax(90px, 1fr)').join(' ')}`;

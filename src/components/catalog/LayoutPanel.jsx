@@ -1,4 +1,6 @@
 import { normalizeLayout, applyLayoutChoice } from '../../lib/layoutNormalize';
+import { useT } from '../../i18n/useI18n';
+import { categoryRoleLabel } from '../../lib/categoryLevels';
 
 // User-facing layout has two choices: Table (data-first) and Visual
 // (image-first). Visual covers everything that used to be three separate
@@ -15,6 +17,7 @@ export default function LayoutPanel({
   groupBy,
   onGroupByChange,
 }) {
+  const t = useT();
   const s = documentStyles;
   const set = (key, val) => onDocumentStyleChange({ [key]: val });
   const setMany = (patch) => onDocumentStyleChange(patch);
@@ -171,12 +174,9 @@ export default function LayoutPanel({
               const isPrimary = groupBy.enabled && groupBy.columnIndex === index;
               const isSecondary = groupBy.enabled && groupBy.secondaryColumnIndex === index;
               const isActive = isPrimary || isSecondary;
-              // Same role-based naming as the Content → Products filter
-              // dropdowns so "Main Category" / "Sub Category" reads
-              // consistently across the sidebar.
-              const label = header.role === 'category-1' ? 'Main Category'
-                : header.role === 'category-2' ? 'Sub Category'
-                : header.name;
+              // One unified vocabulary (Main / Sub / Level N) across the
+              // sidebar, derived from the column's category level.
+              const label = categoryRoleLabel(t, header.role) || header.name;
               return (
                 <div key={header.id} className="px-1">
                   <label className="flex items-center gap-2 text-xs text-gray-600 cursor-pointer">

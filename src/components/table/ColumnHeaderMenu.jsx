@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { useT } from '../../i18n/useI18n';
 import { IMAGE_ROLES, IMAGE_ROLE_GROUPS } from '../../utils/imageAnalyzer';
+import { CATEGORY_ROLES, categoryLevelLabel, isCategoryRole, levelOfRole } from '../../lib/categoryLevels';
 
 // Right-click context menu mounted at absolute (x,y) coordinates over
 // a table column header. Lets the user reclassify a column as
@@ -21,6 +22,7 @@ export default function ColumnHeaderMenu({
   colIndex,
   position,
   onUpdateType,
+  onSetRole,
   onRename,
   onRemove,
   onClose,
@@ -43,11 +45,26 @@ export default function ColumnHeaderMenu({
     };
   }, [onClose]);
 
+  // A column is "Category" when it carries a category level role. Category is
+  // backed by a role under the hood (so the auto-derived table + Group by read
+  // one signal), but it's presented here as a first-class column TYPE.
+  const isCat = isCategoryRole(header.role);
+
   function setType(type) {
+    if (type === 'category') {
+      // Category values are text, so reset a non-text column's data type first,
+      // then tag it. Default to Main (level 1); the dependent "Category level"
+      // select below changes which level.
+      if (!isCat && header.type !== 'text') onUpdateType(colIndex, 'text', {});
+      onSetRole?.(isCat ? header.role : 'category-1');
+      return;
+    }
+    // updateHeaderType rebuilds the header from scratch, so any category role
+    // is dropped automatically when switching to a non-category type.
     const patch = {};
     if (type === 'image-library') patch.imageRole = header.imageRole || 'main';
-    if (type === 'category') patch.categoryLevel = header.categoryLevel || 1;
     if (type === 'price') patch.currency = header.currency || 'kr';
+    if (type === 'date') patch.dateFormat = header.dateFormat || 'YYYY-MM-DD';
     onUpdateType(colIndex, type, patch);
   }
 
@@ -55,16 +72,17 @@ export default function ColumnHeaderMenu({
     onUpdateType(colIndex, 'image-library', { imageRole: role });
   }
 
-  function setLevel(level) {
-    onUpdateType(colIndex, 'category', { categoryLevel: level });
-  }
-
   const typeOptions = [
     { value: 'text',          label: t('columnTypeText') },
+    { value: 'number',        label: t('columnTypeNumber') },
+    { value: 'price',         label: t('columnTypePrice') },
+    { value: 'date',          label: t('columnTypeDate') },
     { value: 'image-library', label: t('columnTypeImage') },
     { value: 'category',      label: t('columnTypeCategory') },
-    { value: 'price',         label: t('columnTypePrice') },
   ];
+  const typeValue = isCat
+    ? 'category'
+    : (typeOptions.some((o) => o.value === header.type && o.value !== 'category') ? header.type : 'text');
 
   return (
     <div
@@ -81,7 +99,7 @@ export default function ColumnHeaderMenu({
       <div className="px-3 py-1.5">
         <div className="text-[11px] text-gray-500 mb-1">{t('columnTypeLabel')}</div>
         <select
-          value={header.type || 'text'}
+          value={typeValue}
           onChange={(e) => setType(e.target.value)}
           className="w-full text-xs border border-gray-200 rounded px-2 py-1 bg-white text-gray-900 focus:outline-none focus:border-gray-900"
         >
@@ -90,6 +108,23 @@ export default function ColumnHeaderMenu({
           ))}
         </select>
       </div>
+
+      {/* Category level — dependent control, shown only when the column type is
+          Category. One unified vocabulary (Main / Sub / Level N), up to 4. */}
+      {typeValue === 'category' && (
+        <div className="px-3 py-1.5">
+          <div className="text-[11px] text-gray-500 mb-1">{t('columnCategoryLevelLabel')}</div>
+          <select
+            value={isCat ? header.role : 'category-1'}
+            onChange={(e) => onSetRole?.(e.target.value)}
+            className="w-full text-xs border border-gray-200 rounded px-2 py-1 bg-white text-gray-900 focus:outline-none focus:border-gray-900"
+          >
+            {CATEGORY_ROLES.map((role) => (
+              <option key={role} value={role}>{categoryLevelLabel(t, levelOfRole(role))}</option>
+            ))}
+          </select>
+        </div>
+      )}
 
       {header.type === 'image-library' && (
         <div className="px-3 py-1.5">
@@ -107,21 +142,6 @@ export default function ColumnHeaderMenu({
                   </option>
                 ))}
               </optgroup>
-            ))}
-          </select>
-        </div>
-      )}
-
-      {header.type === 'category' && (
-        <div className="px-3 py-1.5">
-          <div className="text-[11px] text-gray-500 mb-1">{t('columnCategoryLevelLabel')}</div>
-          <select
-            value={header.categoryLevel || 1}
-            onChange={(e) => setLevel(parseInt(e.target.value, 10))}
-            className="w-full text-xs border border-gray-200 rounded px-2 py-1 bg-white text-gray-900 focus:outline-none focus:border-gray-900"
-          >
-            {[1, 2, 3, 4, 5].map((lvl) => (
-              <option key={lvl} value={lvl}>{t('reviewLevelPrefix')} {lvl}</option>
             ))}
           </select>
         </div>
@@ -146,18 +166,54 @@ export default function ColumnHeaderMenu({
         </div>
       )}
 
+      {(header.type === 'number' || header.type === 'price') && (
+        <div className="px-3 py-1.5">
+          <div className="text-[11px] text-gray-500 mb-1">{t('columnDecimalsLabel')}</div>
+          <select
+            value={header.decimals == null ? 'auto' : String(header.decimals)}
+            onChange={(e) => onUpdateType(colIndex, header.type, { decimals: e.target.value === 'auto' ? null : parseInt(e.target.value, 10) })}
+            className="w-full text-xs border border-gray-200 rounded px-2 py-1 bg-white text-gray-900 focus:outline-none focus:border-gray-900"
+          >
+            <option value="auto">{t('decimalsAuto')}</option>
+            {[0, 1, 2, 3].map((d) => (
+              <option key={d} value={d}>{d}</option>
+            ))}
+          </select>
+        </div>
+      )}
+
+      {header.type === 'date' && (
+        <div className="px-3 py-1.5">
+          <div className="text-[11px] text-gray-500 mb-1">{t('columnDateFormatLabel')}</div>
+          <select
+            value={header.dateFormat || 'YYYY-MM-DD'}
+            onChange={(e) => onUpdateType(colIndex, 'date', { dateFormat: e.target.value })}
+            className="w-full text-xs border border-gray-200 rounded px-2 py-1 bg-white text-gray-900 focus:outline-none focus:border-gray-900"
+          >
+            <option value="YYYY-MM-DD">2026-06-02</option>
+            <option value="DD/MM/YYYY">02/06/2026</option>
+            <option value="MM/DD/YYYY">06/02/2026</option>
+            <option value="D MMM YYYY">2 Jun 2026</option>
+          </select>
+        </div>
+      )}
+
       <div className="border-t border-gray-100 my-1" />
 
-      <button
-        onClick={() => { onRename(colIndex); onClose(); }}
-        className="w-full flex items-center gap-2 px-3 py-1.5 text-left text-gray-700 hover:bg-gray-50"
-      >
-        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-          <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
-          <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" />
-        </svg>
-        {t('columnRename')}
-      </button>
+      {/* Category columns are self-naming (locked to "Category Main" etc.), so
+          free-text rename is hidden — change the level instead. */}
+      {!isCategoryRole(header.role) && (
+        <button
+          onClick={() => { onRename(colIndex); onClose(); }}
+          className="w-full flex items-center gap-2 px-3 py-1.5 text-left text-gray-700 hover:bg-gray-50"
+        >
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
+            <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" />
+          </svg>
+          {t('columnRename')}
+        </button>
+      )}
 
       <button
         onClick={() => { onRemove(colIndex); onClose(); }}

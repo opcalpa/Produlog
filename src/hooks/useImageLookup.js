@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 import useImageStore from '../store/useImageStore';
+import { pickHero } from '../lib/imageResolve';
 
 /**
  * Builds role-aware lookup maps from the image library for fast SKU→image and
@@ -54,27 +55,40 @@ const ANY_ROLE = '__any__';
  *   - per real role tag present on the image
  *   - additionally into ANY_ROLE so role-less lookups still resolve
  * `keyOf` extracts the array of keys (skus or categories) the image is linked to.
+ *
+ * When several images share a (role, key) the winner is resolved through the
+ * shared pickHero(): an explicit per-(kind,value,role) selection wins, else the
+ * most-recently-added image. This is the SAME resolution the table cell uses,
+ * so what the user pins in the data table is exactly what the catalog renders.
  */
-function buildRoleMaps(images, keyOf) {
-  const byRole = new Map();
-  byRole.set(ANY_ROLE, new Map());
+function buildRoleMaps(images, keyOf, kind, selections) {
+  // First gather candidate image lists per (role, key)…
+  const candByRole = new Map();
+  candByRole.set(ANY_ROLE, new Map());
+  const add = (role, key, img) => {
+    if (!candByRole.has(role)) candByRole.set(role, new Map());
+    const m = candByRole.get(role);
+    if (!m.has(key)) m.set(key, []);
+    m.get(key).push(img);
+  };
   for (const img of images) {
     const keys = keyOf(img) || [];
     if (keys.length === 0) continue;
     const roles = img.tags?.roles || [];
     const buckets = roles.length > 0 ? roles : [ANY_ROLE];
-    for (const role of buckets) {
-      if (!byRole.has(role)) byRole.set(role, new Map());
-      const m = byRole.get(role);
-      for (const key of keys) {
-        if (!m.has(key)) m.set(key, img.src);
-      }
+    for (const role of buckets) for (const key of keys) add(role, key, img);
+    for (const key of keys) add(ANY_ROLE, key, img);
+  }
+  // …then resolve each to a single src via the shared hero picker.
+  const byRole = new Map();
+  for (const [role, m] of candByRole) {
+    const out = new Map();
+    const roleArg = role === ANY_ROLE ? '' : role;
+    for (const [key, cands] of m) {
+      const hero = pickHero(cands, selections, kind, key, roleArg);
+      if (hero) out.set(key, hero.src);
     }
-    // Mirror into ANY_ROLE so getProductImage(sku, '') / unknown-role can resolve
-    const anyMap = byRole.get(ANY_ROLE);
-    for (const key of keys) {
-      if (!anyMap.has(key)) anyMap.set(key, img.src);
-    }
+    byRole.set(role, out);
   }
   return byRole;
 }
@@ -85,6 +99,7 @@ export default function useImageLookup(
   defaultRole = 'main',
 ) {
   const folders = useImageStore((s) => s.folders);
+  const imageSelections = useImageStore((s) => s.imageSelections);
 
   // Collect images from ALL selected product folders (and their children)
   const productImages = useMemo(() => {
@@ -113,13 +128,13 @@ export default function useImageLookup(
   // legacy "first match wins" behaviour and for SKUs whose only matching image
   // has no role tag.
   const productByRole = useMemo(
-    () => buildRoleMaps(productImages, (img) => img.tags?.skus),
-    [productImages],
+    () => buildRoleMaps(productImages, (img) => img.tags?.skus, 'sku', imageSelections),
+    [productImages, imageSelections],
   );
 
   const categoryByRole = useMemo(
-    () => buildRoleMaps(categoryImages, (img) => img.tags?.categories),
-    [categoryImages],
+    () => buildRoleMaps(categoryImages, (img) => img.tags?.categories, 'category', imageSelections),
+    [categoryImages, imageSelections],
   );
 
   // Distinct real roles present across the selected product folders. Drives

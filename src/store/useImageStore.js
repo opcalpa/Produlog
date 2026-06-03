@@ -159,8 +159,8 @@ function persist(get) {
   // (it would pollute a real user's cache and overwrite the next demo brand's
   // seed via hydrate). In-memory state already updated by the caller's set().
   if (get().guestMode) return;
-  const { folders, customRoles } = get();
-  const data = { schemaVersion: SCHEMA_VERSION, folders, customRoles };
+  const { folders, customRoles, imageSelections } = get();
+  const data = { schemaVersion: SCHEMA_VERSION, folders, customRoles, imageSelections };
   const key = wsKey(BASE_KEYS.images);
   // Fire-and-forget IndexedDB write — quota is large enough that base64
   // uploads don't tip over. Falls back silently on errors so a single bad
@@ -235,14 +235,6 @@ function collectAllImages(folders, parentPath = '', includeDeleted = false) {
   return result;
 }
 
-function collectImagesInFolder(folder) {
-  let result = folder.images.map((img) => ({ ...img }));
-  for (const child of folder.children) {
-    result = result.concat(collectImagesInFolder(child));
-  }
-  return result;
-}
-
 function getFolderPath(folders, folderId, path = '') {
   for (const f of folders) {
     const currentPath = path ? `${path}/${f.name}` : f.name;
@@ -275,6 +267,11 @@ const useImageStore = create((set, get) => ({
   schemaVersion: SCHEMA_VERSION,
   folders: stored?.folders ?? defaultFolders,
   customRoles: stored?.customRoles ?? [],
+  // Per-(kind,value,role) hero selection: which library image wins when several
+  // match the same SKU/category + role. Key = `${kind}|${value}|${role}` (see
+  // lib/imageResolve.js selKey). Read by the table cell AND the catalog lookup,
+  // so the table cell is the single curation surface the catalog obeys.
+  imageSelections: stored?.imageSelections ?? {},
   // LRU of recently-used Catalog-Assets image IDs (max 12). Session-scoped
   // for now: not persisted to IDB/cloud — the next session starts with an
   // empty Recent list. Persisting per-workspace is a small future add.
@@ -310,9 +307,21 @@ const useImageStore = create((set, get) => ({
       set({
         folders: migrated.folders || get().folders,
         customRoles: migrated.customRoles ?? get().customRoles,
+        imageSelections: raw.imageSelections ?? get().imageSelections,
       });
     }
     set({ hydrated: true });
+  },
+
+  // Pin a specific library image as the hero for a (kind,value,role) cell.
+  // Passing imageId = null clears the pin (falls back to most-recent default).
+  setImageSelection(kind, value, role, imageId) {
+    const key = `${kind}|${value}|${role || ''}`;
+    const next = { ...get().imageSelections };
+    if (imageId) next[key] = imageId;
+    else delete next[key];
+    set({ imageSelections: next });
+    persist(get);
   },
 
   // ─── Custom roles ─────────────────────────────────────────────────

@@ -7,6 +7,10 @@ import TableRow from './TableRow';
 import ImagePreviewModal from '../images/ImagePreviewModal';
 import UploadAndCreateColumnModal from './UploadAndCreateColumnModal';
 import { useT } from '../../i18n/useI18n';
+import { parseNumeric, parseDate, isNumericType } from '../../utils/formatCell';
+import { candidatesFor } from '../../lib/imageResolve';
+import { CATEGORY_ROLES, categoryLevelLabel, levelOfRole } from '../../lib/categoryLevels';
+import { findDuplicateSkus } from '../../lib/skuBuilder';
 
 // Collect all folders flat
 function collectAllFolders(folders) {
@@ -16,6 +20,17 @@ function collectAllFolders(folders) {
     if (f.children.length > 0) result = result.concat(collectAllFolders(f.children));
   }
   return result;
+}
+
+// Images backing an image-library column: the whole library for '__all__',
+// otherwise the column's folder plus its descendants. Used by the
+// "only rows missing image" filter to test per-row coverage.
+function imagesForColumn(folders, header) {
+  if (!header || !header.imageType || header.imageType === '__all__') return collectAllImagesFlat(folders);
+  const folder = collectAllFolders(folders).find((f) => f.id === header.imageType);
+  if (!folder) return [];
+  const subs = [folder, ...collectAllFolders(folder.children || [])];
+  return subs.flatMap((f) => f.images || []);
 }
 
 // Heuristic: does this folder (or its subtree) contain images linked to SKUs?
@@ -238,6 +253,55 @@ function ImageRolePickerMenu({ folders, customRoles, rows, skuColIndex, onPickRo
   );
 }
 
+// Small glyph chip mirroring the column-type glyph language in the header
+// (T / # / ◇ / ▦ / ◔) so the add-column menu reads as a type picker.
+function TypeGlyph({ g }) {
+  return (
+    <span
+      className="inline-flex items-center justify-center w-5 h-5 rounded text-[11px] shrink-0"
+      style={{ background: 'var(--bg-3, #f0efe9)', color: 'var(--fg-3, #8a8678)', fontFamily: 'var(--mono, monospace)' }}
+    >
+      {g}
+    </span>
+  );
+}
+
+// A top-level row in the add-column menu that reveals a side flyout on hover.
+// The flyout opens to the LEFT (right-full) because the "+" lives at the table's
+// right edge next to the inspector.
+function MenuParentRow({ glyph, label, isOpen, onHover, children }) {
+  return (
+    <div className="relative" onMouseEnter={onHover}>
+      <button className="w-full text-left px-3 py-2 text-sm text-gray-700 hover:bg-gray-50 flex items-center gap-2.5">
+        <TypeGlyph g={glyph} />
+        <span className="flex-1">{label}</span>
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="text-gray-300">
+          <path d="M9 18l6-6-6-6" />
+        </svg>
+      </button>
+      {isOpen && (
+        <div className="pl-grid-menu absolute right-full top-0 mr-1 border rounded-xl py-1 min-w-[240px] z-50 max-h-[70vh] overflow-y-auto">
+          {children}
+        </div>
+      )}
+    </div>
+  );
+}
+
+// A top-level row that creates a column immediately (no flyout).
+function MenuLeafRow({ glyph, label, onClick, onHover }) {
+  return (
+    <button
+      onClick={onClick}
+      onMouseEnter={onHover}
+      className="w-full text-left px-3 py-2 text-sm text-gray-700 hover:bg-gray-50 flex items-center gap-2.5"
+    >
+      <TypeGlyph g={glyph} />
+      <span className="flex-1">{label}</span>
+    </button>
+  );
+}
+
 export default function DataTable({
   searchQuery = '',
   compact,
@@ -249,7 +313,7 @@ export default function DataTable({
   onVisibleRowsChange,
 }) {
   const t = useT();
-  const { headers, rows, addColumn, addCategoryColumn, addRow, addTypedColumn, removeColumn, reorderColumn } = useTableStore();
+  const { headers, rows, addColumn, addCategoryColumn, addColumnOfType, addRow, addTypedColumn, removeColumn, reorderColumn } = useTableStore();
   const folders = useImageStore((s) => s.folders);
 
   // Track which folder IDs are already added as image-library columns
@@ -259,6 +323,7 @@ export default function DataTable({
   const [showAddMenu, setShowAddMenu] = useState(false);
   const [uploadModalFiles, setUploadModalFiles] = useState(null); // null = closed; FileList/array = open
   const [addMenuMode, setAddMenuMode] = useState('main'); // 'main' | 'folder'
+  const [openFlyout, setOpenFlyout] = useState(null); // 'number' | 'category' | 'image' | null
   const customRoles = useImageStore((s) => s.customRoles);
   const skuColIndex = useMemo(() => headers.findIndex((h) => /^(sku|artikelnr)$/i.test(h.name)), [headers]);
   const [editingTitle, setEditingTitle] = useState(false);
@@ -273,7 +338,6 @@ export default function DataTable({
   const [columnWidths, setColumnWidths] = useState({});
   const [pinnedColumn, setPinnedColumn] = useState(0); // default: first data column (Name)
   const resizingRef = useRef(null);
-  const tableRef = useRef(null);
 
   // Column resize handlers
   function handleResizeStart(e, colIndex) {
@@ -311,12 +375,22 @@ export default function DataTable({
     return () => document.removeEventListener('mousedown', handleClick);
   }, [showAddMenu]);
 
+  // Reset the menu to its top level whenever it closes, so reopening always
+  // starts fresh (no stale flyout or lingering folder sub-mode).
+  useEffect(() => {
+    if (!showAddMenu) { setOpenFlyout(null); setAddMenuMode('main'); }
+  }, [showAddMenu]);
+
   // Find SKU column index for image-library lookups
   const skuColumnIndex = useMemo(() => {
     return headers.findIndex(
       (h) => h.name.toLowerCase() === 'sku' || h.name.toLowerCase() === 'artikelnr'
     );
   }, [headers]);
+
+  // SKU values that appear on more than one row — flagged in the table because
+  // a duplicate SKU silently breaks the image-library join.
+  const duplicateSkus = useMemo(() => findDuplicateSkus(rows, skuColumnIndex), [rows, skuColumnIndex]);
 
   const [columnFilters, setColumnFilters] = useState({});
   const [sortConfig, setSortConfig] = useState({ colIndex: null, direction: null });
@@ -354,33 +428,66 @@ export default function DataTable({
       ([, v]) => v && v.trim()
     );
     if (activeFilters.length > 0) {
+      // Precompute the backing image list for any active "missing image" filter
+      // so we don't re-collect the library per row.
+      const missingImgs = {};
+      for (const [ci, fv] of activeFilters) {
+        const h = headers[Number(ci)];
+        if (fv === '__missing__' && h?.type === 'image-library') {
+          missingImgs[ci] = imagesForColumn(folders, h);
+        }
+      }
       result = result.filter((row) =>
         activeFilters.every(([ci, filterVal]) => {
-          const cell = (row.cells[Number(ci)] ?? '').toLowerCase();
+          const idx = Number(ci);
+          const header = headers[idx];
+          // "Only rows missing an image for this role" QA filter.
+          if (filterVal === '__missing__') {
+            if (!header || header.type !== 'image-library') return true;
+            const cellVal = row.cells[idx] ?? '';
+            const hasUrl = typeof cellVal === 'string' && /^https?:\/\//i.test(cellVal.trim());
+            if (hasUrl) return false; // a pasted URL counts as having an image
+            const rowSku = skuColumnIndex >= 0 ? String(row.cells[skuColumnIndex] ?? '').trim() : '';
+            return candidatesFor(missingImgs[ci] || [], 'sku', rowSku, header.imageRole).length === 0;
+          }
+          const cell = (row.cells[idx] ?? '').toLowerCase();
           return cell.includes(filterVal.toLowerCase().trim());
         })
       );
     }
 
-    // Sort
+    // Sort — type-aware. Number/price compare numerically, date temporally,
+    // everything else falls back to locale string compare. Blanks always sort
+    // to the bottom regardless of direction so empty cells don't jump around.
     if (sortConfig.colIndex !== null && sortConfig.direction) {
       const ci = sortConfig.colIndex;
       const dir = sortConfig.direction === 'asc' ? 1 : -1;
+      const colType = headers[ci]?.type;
       result = [...result].sort((a, b) => {
         const aVal = a.cells[ci] ?? '';
         const bVal = b.cells[ci] ?? '';
-        // Try numeric comparison
-        const aNum = Number(aVal);
-        const bNum = Number(bVal);
-        if (!isNaN(aNum) && !isNaN(bNum) && aVal !== '' && bVal !== '') {
-          return (aNum - bNum) * dir;
+        const aEmpty = aVal === '' || aVal == null;
+        const bEmpty = bVal === '' || bVal == null;
+        if (aEmpty && bEmpty) return 0;
+        if (aEmpty) return 1;
+        if (bEmpty) return -1;
+        if (isNumericType(colType)) {
+          const an = parseNumeric(aVal); const bn = parseNumeric(bVal);
+          if (!Number.isNaN(an) && !Number.isNaN(bn)) return (an - bn) * dir;
+        } else if (colType === 'date') {
+          const ad = parseDate(aVal); const bd = parseDate(bVal);
+          if (ad && bd) return (ad.getTime() - bd.getTime()) * dir;
+        } else {
+          // Untyped column: still try numeric (legacy behaviour) before locale.
+          const an = Number(aVal); const bn = Number(bVal);
+          if (!Number.isNaN(an) && !Number.isNaN(bn)) return (an - bn) * dir;
         }
-        return aVal.localeCompare(bVal) * dir;
+        return String(aVal).localeCompare(String(bVal)) * dir;
       });
     }
 
     return result;
-  }, [rows, searchQuery, columnFilters, sortConfig]);
+  }, [rows, headers, searchQuery, columnFilters, sortConfig, folders, skuColumnIndex]);
 
   // Surface the visible (filtered + sorted) rows up so TablePage's
   // StatusFooter can aggregate over exactly what the user sees.
@@ -520,7 +627,7 @@ export default function DataTable({
               );
             })}
             <th
-              className="border px-1 py-1.5 sticky top-0 z-20 relative"
+              className={`border px-1 py-1.5 sticky top-0 relative ${showAddMenu ? 'z-50' : 'z-20'}`}
               ref={addMenuRef}
             >
               <button
@@ -565,75 +672,117 @@ export default function DataTable({
                       )}
                     </>
                   ) : (
-                    <>
-                      <div className="px-3 py-1 text-[10px] font-semibold text-gray-400 uppercase tracking-wider">Text</div>
-                      <button
+                    <div className="py-1" onMouseLeave={() => setOpenFlyout(null)}>
+                      {/* Text — direct */}
+                      <MenuLeafRow
+                        glyph="T"
+                        label={t('columnTypeText')}
+                        onHover={() => setOpenFlyout(null)}
                         onClick={() => { addColumn(); setShowAddMenu(false); }}
-                        className="w-full text-left px-3 py-2 text-sm text-gray-700 hover:bg-gray-50 flex items-center gap-2"
+                      />
+
+                      {/* Number ▸ Siffra / Belopp */}
+                      <MenuParentRow
+                        glyph="#"
+                        label={t('columnTypeNumber')}
+                        isOpen={openFlyout === 'number'}
+                        onHover={() => setOpenFlyout('number')}
                       >
-                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><line x1="12" y1="5" x2="12" y2="19" /><line x1="5" y1="12" x2="19" y2="12" /></svg>
-                        {t('textColumn')}
-                      </button>
-                      {/* P1c.A — category-role pre-tagged shortcuts. Drives
-                          the auto-derived Categories table + the catalog's
-                          Group by-UI. We badge the button when the role is
-                          already in use so users see the dedup behaviour
-                          before it happens (the store still handles the
-                          actual hand-off; this is just a UX hint). */}
-                      {['category-1', 'category-2'].map((role) => {
-                        const existing = headers.find((h) => h.role === role);
-                        const label = role === 'category-1' ? 'Category' : 'Subcategory';
-                        return (
-                          <button
-                            key={role}
-                            onClick={() => { addCategoryColumn(role); setShowAddMenu(false); }}
-                            className="w-full text-left px-3 py-2 text-sm text-gray-700 hover:bg-gray-50 flex items-center gap-2"
-                          >
-                            <span className="inline-flex items-center justify-center w-4 h-4 rounded bg-amber-50 text-amber-600 shrink-0">
-                              <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
-                                <path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z" />
-                                <line x1="7" y1="7" x2="7.01" y2="7" />
-                              </svg>
-                            </span>
-                            <span className="flex-1">{label}</span>
-                            {existing && (
-                              <span className="text-[9px] text-amber-600 italic ml-auto" title={`Currently on column "${existing.name}" — adding here will reassign the tag.`}>
-                                reassign
+                        <button
+                          onClick={() => { addColumnOfType('number'); setShowAddMenu(false); }}
+                          className="w-full text-left px-3 py-2 hover:bg-gray-50"
+                        >
+                          <div className="text-sm text-gray-700">{t('numberPlain')}</div>
+                          <div className="text-[10px] text-gray-400">{t('numberPlainHint')}</div>
+                        </button>
+                        <button
+                          onClick={() => { addColumnOfType('price', { currency: 'kr' }); setShowAddMenu(false); }}
+                          className="w-full text-left px-3 py-2 hover:bg-gray-50"
+                        >
+                          <div className="text-sm text-gray-700">{t('numberAmount')}</div>
+                          <div className="text-[10px] text-gray-400">{t('numberAmountHint')}</div>
+                        </button>
+                      </MenuParentRow>
+
+                      {/* Category ▸ Main / Sub. We badge the row when the role is
+                          already in use so users see the dedup hand-off before
+                          it happens (the store still does the actual reassign). */}
+                      <MenuParentRow
+                        glyph="◇"
+                        label={t('columnTypeCategory')}
+                        isOpen={openFlyout === 'category'}
+                        onHover={() => setOpenFlyout('category')}
+                      >
+                        {CATEGORY_ROLES.map((role) => {
+                          const existing = headers.find((h) => h.role === role);
+                          const label = categoryLevelLabel(t, levelOfRole(role));
+                          return (
+                            <button
+                              key={role}
+                              onClick={() => { addCategoryColumn(role); setShowAddMenu(false); }}
+                              className="w-full text-left px-3 py-2 text-sm text-gray-700 hover:bg-gray-50 flex items-center gap-2"
+                            >
+                              <span className="inline-flex items-center justify-center w-4 h-4 rounded bg-amber-50 text-amber-600 shrink-0">
+                                <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
+                                  <path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z" />
+                                  <line x1="7" y1="7" x2="7.01" y2="7" />
+                                </svg>
                               </span>
-                            )}
-                          </button>
-                        );
-                      })}
-                      <div className="border-t border-gray-100 my-1" />
-                      <div className="px-3 py-1 text-[10px] font-semibold text-gray-400 uppercase tracking-wider">Image</div>
-                      <button
-                        onClick={() => { setUploadModalFiles([]); setShowAddMenu(false); }}
-                        className="w-full text-left px-3 py-2 text-sm text-gray-700 hover:bg-gray-50 flex items-center gap-2"
+                              <span className="flex-1">{label}</span>
+                              {existing && (
+                                <span className="text-[9px] text-amber-600 italic ml-auto" title={`Currently on column "${existing.name}" — adding here will reassign the tag.`}>
+                                  {t('reassign')}
+                                </span>
+                              )}
+                            </button>
+                          );
+                        })}
+                      </MenuParentRow>
+
+                      {/* Image ▸ create new / use role / from folder */}
+                      <MenuParentRow
+                        glyph="▦"
+                        label={t('columnTypeImage')}
+                        isOpen={openFlyout === 'image'}
+                        onHover={() => setOpenFlyout('image')}
                       >
-                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-                          <polyline points="17 8 12 3 7 8" />
-                          <line x1="12" y1="3" x2="12" y2="15" />
-                        </svg>
-                        Upload images & create column
-                      </button>
-                      {folders.length > 0 && (
-                        <>
-                          <div className="border-t border-gray-100 my-1" />
-                          <ImageRolePickerMenu
-                            folders={folders}
-                            customRoles={customRoles}
-                            rows={rows}
-                            skuColIndex={skuColIndex}
-                            onPickRole={(roleKey, label) => {
-                              addTypedColumn(label, 'image-library', '__all__', roleKey);
-                              setShowAddMenu(false);
-                            }}
-                            onOpenFolderPicker={() => setAddMenuMode('folder')}
-                          />
-                        </>
-                      )}
-                    </>
+                        <button
+                          onClick={() => { setUploadModalFiles([]); setShowAddMenu(false); }}
+                          className="w-full text-left px-3 py-2 text-sm text-gray-700 hover:bg-gray-50 flex items-center gap-2"
+                        >
+                          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                            <polyline points="17 8 12 3 7 8" />
+                            <line x1="12" y1="3" x2="12" y2="15" />
+                          </svg>
+                          {t('createImageColumn')}
+                        </button>
+                        {folders.length > 0 && (
+                          <>
+                            <div className="border-t border-gray-100 my-1" />
+                            <ImageRolePickerMenu
+                              folders={folders}
+                              customRoles={customRoles}
+                              rows={rows}
+                              skuColIndex={skuColIndex}
+                              onPickRole={(roleKey, label) => {
+                                addTypedColumn(label, 'image-library', '__all__', roleKey);
+                                setShowAddMenu(false);
+                              }}
+                              onOpenFolderPicker={() => setAddMenuMode('folder')}
+                            />
+                          </>
+                        )}
+                      </MenuParentRow>
+
+                      {/* Date — direct */}
+                      <MenuLeafRow
+                        glyph="◔"
+                        label={t('columnTypeDate')}
+                        onHover={() => setOpenFlyout(null)}
+                        onClick={() => { addColumnOfType('date'); setShowAddMenu(false); }}
+                      />
+                    </div>
                   )}
                 </div>
               )}
@@ -675,7 +824,7 @@ export default function DataTable({
             </tr>
           )}
           {filteredAndSortedRows.map((row) => (
-            <TableRow key={row.id} row={row} headers={headers} skuColumnIndex={skuColumnIndex} compact={compact} columnWidths={columnWidths} pinnedColumn={pinnedColumn} onPreviewImage={setPreviewImage} selected={selectedRows.has(row.id)} onToggleSelect={() => toggleSelectRow(row.id)} activeCell={activeCell} onCellActivate={setActiveCell ? (ci) => setActiveCell({ rowId: row.id, colIndex: ci }) : undefined} />
+            <TableRow key={row.id} row={row} headers={headers} skuColumnIndex={skuColumnIndex} duplicateSkus={duplicateSkus} compact={compact} columnWidths={columnWidths} pinnedColumn={pinnedColumn} onPreviewImage={setPreviewImage} selected={selectedRows.has(row.id)} onToggleSelect={() => toggleSelectRow(row.id)} activeCell={activeCell} onCellActivate={setActiveCell ? (ci) => setActiveCell({ rowId: row.id, colIndex: ci }) : undefined} />
           ))}
           {filteredAndSortedRows.length === 0 && (
             <tr>

@@ -2,8 +2,12 @@ import { useState, useRef, useEffect } from 'react';
 import useTableStore from '../../store/useTableStore';
 import { useT } from '../../i18n/useI18n';
 import ColumnHeaderMenu from './ColumnHeaderMenu';
+import { isCategoryRole, categoryColumnName, levelOfRole } from '../../lib/categoryLevels';
 
-function ColTypeGlyph({ type }) {
+function ColTypeGlyph({ type, role }) {
+  // A category role wins the glyph — category is a tag on a (text) column now,
+  // not a data type, so a role-tagged column reads as ◇ regardless of its type.
+  if (isCategoryRole(role)) return <span className="pl-coltype">◇</span>;
   const map = {
     image: { g: '▦', img: true },
     'image-library': { g: '▦', img: true },
@@ -40,13 +44,18 @@ export default function TableHeader({
   onFileDrop,
 }) {
   const t = useT();
-  const { updateHeader, updateHeaderType, removeColumn } = useTableStore();
+  const { updateHeader, updateHeaderType, removeColumn, setHeaderRole } = useTableStore();
   const [name, setName] = useState(header.name);
   const [showFilter, setShowFilter] = useState(false);
   const [menuPosition, setMenuPosition] = useState(null);
   const [fileDropHover, setFileDropHover] = useState(false);
   const filterRef = useRef(null);
   const isImageCol = header.type === 'image' || header.type === 'image-library';
+  // Category columns are self-naming (locked to the canonical "Category Main"
+  // etc.) so they read clearly when browsing headers and can't be free-text
+  // renamed.
+  const isCatCol = isCategoryRole(header.role);
+  const displayName = isCatCol ? categoryColumnName(levelOfRole(header.role)) : header.name;
 
   function handleBlur() {
     if (name.trim() && name !== header.name) {
@@ -101,7 +110,7 @@ export default function TableHeader({
         onDrop?.();
       }}
       onDragEnd={onDragEnd}
-      onDoubleClick={onDoubleClick}
+      onDoubleClick={isCatCol ? undefined : onDoubleClick}
       onContextMenu={(e) => {
         e.preventDefault();
         setMenuPosition({ x: e.clientX, y: e.clientY });
@@ -117,7 +126,7 @@ export default function TableHeader({
       }}
     >
       <div className="flex items-center gap-1.5">
-        {!editingTitle && <ColTypeGlyph type={header.type} />}
+        {!editingTitle && <ColTypeGlyph type={header.type} role={header.role} />}
         {editingTitle ? (
           <input
             type="text"
@@ -134,7 +143,7 @@ export default function TableHeader({
             title={t('clickToSort')}
             style={{ color: 'inherit' }}
           >
-            {header.name}
+            {displayName}
             {arrow && (
               <span className="ml-0.5" style={{ color: 'var(--accent)' }}>{arrow}</span>
             )}
@@ -200,6 +209,34 @@ export default function TableHeader({
                 )}
               </div>
             )}
+            {/* Image-library column: QA filter to surface rows whose SKU has no
+                image tagged for this role. */}
+            {header.type === 'image-library' && (
+              <div className="relative" ref={filterRef}>
+                <button
+                  onClick={(e) => { e.stopPropagation(); setShowFilter(!showFilter); }}
+                  className={`p-0.5 rounded transition-opacity ${hasFilter ? '' : 'opacity-0 group-hover:opacity-100'}`}
+                  style={{ color: hasFilter ? 'var(--accent)' : 'var(--fg-3)' }}
+                  title={t('filter')}
+                >
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                    <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3" />
+                  </svg>
+                </button>
+                {showFilter && (
+                  <div className="pl-grid-menu absolute top-full left-0 mt-1 z-50 border rounded-lg p-2 min-w-[190px]">
+                    <label className="flex items-center gap-2 text-xs cursor-pointer" style={{ color: 'var(--fg)' }}>
+                      <input
+                        type="checkbox"
+                        checked={filterValue === '__missing__'}
+                        onChange={(e) => onFilterChange(e.target.checked ? '__missing__' : '')}
+                      />
+                      {t('onlyMissingImage')}
+                    </label>
+                  </div>
+                )}
+              </div>
+            )}
             {/* Pin button */}
             <button
               onClick={(e) => { e.stopPropagation(); onTogglePin?.(); }}
@@ -233,6 +270,7 @@ export default function TableHeader({
           colIndex={colIndex}
           position={menuPosition}
           onUpdateType={(ci, type, meta) => updateHeaderType(ci, type, meta)}
+          onSetRole={(role) => setHeaderRole(colIndex, role)}
           onRename={() => onDoubleClick?.()}
           onRemove={(ci) => removeColumn(ci)}
           onClose={() => setMenuPosition(null)}

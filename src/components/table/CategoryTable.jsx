@@ -6,6 +6,7 @@ import ImagePreviewModal from '../images/ImagePreviewModal';
 import StockImagePicker from '../catalog/StockImagePicker';
 import { useT } from '../../i18n/useI18n';
 import { deriveCategories } from '../../utils/deriveCategories';
+import { categoryRoleLabel } from '../../lib/categoryLevels';
 
 function collectAllFolders(folders) {
   let result = [];
@@ -202,7 +203,11 @@ export default function CategoryTable({
 }
 
 function CategoryRow({ cat, selected, onSelect, image, onImageChange, description, onDescriptionChange, extraColumns, extraData, onExtraDataChange, onPreviewImage }) {
+  const t = useT();
   const [editing, setEditing] = useState(false);
+  // Type column shows the level label (Main / Sub / Level N) when the source
+  // column is role-tagged; falls back to the column name for legacy catalogs.
+  const typeLabel = categoryRoleLabel(t, cat.role) || cat.type;
 
   return (
     <tr
@@ -231,7 +236,7 @@ function CategoryRow({ cat, selected, onSelect, image, onImageChange, descriptio
         {cat.name}
       </td>
       <td className="border px-3 py-2" style={{ color: 'var(--fg-2)' }}>
-        {cat.type}
+        {typeLabel}
       </td>
       <td className="border px-3 py-2 pl-mono text-center" style={{ color: 'var(--accent)' }}>
         {cat.count}

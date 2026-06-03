@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { defaultHeaders, defaultRows } from '../data/sampleData';
+import { categoryColumnName, isCategoryRole, levelOfRole } from '../lib/categoryLevels';
 import { saveStore } from '../lib/cloudStorage';
 import { wsKey, BASE_KEYS } from '../lib/workspaceKey';
 import useCatalogPageStore from './useCatalogPageStore';
@@ -85,6 +86,20 @@ const useTableStore = create((set, get) => ({
     persist(get);
   },
 
+  // Write many cells in one column at once (one persist). `valueByRowId` is a
+  // map of rowId → value. Used by the SKU generator.
+  bulkSetCells(colIndex, valueByRowId) {
+    if (!valueByRowId || colIndex == null || colIndex < 0) return;
+    const next = get().rows.map((r) => {
+      if (!Object.prototype.hasOwnProperty.call(valueByRowId, r.id)) return r;
+      const cells = [...r.cells];
+      cells[colIndex] = valueByRowId[r.id];
+      return { ...r, cells };
+    });
+    set({ rows: next });
+    persist(get);
+  },
+
   addColumn() {
     const { headers, rows } = get();
     const newHeader = { id: genId(), name: `Column ${headers.length + 1}`, type: 'text' };
@@ -100,11 +115,8 @@ const useTableStore = create((set, get) => ({
   // Also clears the role from any existing column that holds it, since a
   // role only lives on one column at a time (mirrors setHeaderRole's rule).
   addCategoryColumn(role) {
-    const ROLE_DEFAULT_NAME = {
-      'category-1': 'Category',
-      'category-2': 'Subcategory',
-    };
-    const name = ROLE_DEFAULT_NAME[role] || `Column ${get().headers.length + 1}`;
+    const level = levelOfRole(role);
+    const name = level ? categoryColumnName(level) : `Column ${get().headers.length + 1}`;
     const newHeader = { id: genId(), name, type: 'text', role };
     // Strip the same role off any pre-existing column so the new one wins.
     const stripped = get().headers.map((h) => {
@@ -124,6 +136,30 @@ const useTableStore = create((set, get) => ({
   addTypedColumn(name, type, imageType, imageRole) {
     const { headers, rows } = get();
     const newHeader = { id: genId(), name, type, ...(imageType ? { imageType } : {}), ...(imageRole ? { imageRole } : {}) };
+    const nextHeaders = [...headers, newHeader];
+    const nextRows = rows.map((r) => ({ ...r, cells: [...r.cells, ''] }));
+    set({ headers: nextHeaders, rows: nextRows });
+    persist(get);
+  },
+
+  // Airtable-style typed column creation. `type` is one of
+  // 'text' | 'number' | 'price' | 'date'. `meta` carries type-specific
+  // formatting config (currency, decimals, dateFormat) which the cell
+  // renderer + sorter read. A sensible default name keeps the new column
+  // self-describing until the user renames it.
+  addColumnOfType(type, meta = {}) {
+    const { headers, rows } = get();
+    const DEFAULT_NAME = {
+      number: 'Number',
+      price: 'Amount',
+      date: 'Date',
+      text: `Column ${headers.length + 1}`,
+    };
+    const name = DEFAULT_NAME[type] || `Column ${headers.length + 1}`;
+    const newHeader = { id: genId(), name, type };
+    if (type === 'price') newHeader.currency = meta.currency || 'kr';
+    if ((type === 'number' || type === 'price') && meta.decimals != null) newHeader.decimals = meta.decimals;
+    if (type === 'date') newHeader.dateFormat = meta.dateFormat || 'YYYY-MM-DD';
     const nextHeaders = [...headers, newHeader];
     const nextRows = rows.map((r) => ({ ...r, cells: [...r.cells, ''] }));
     set({ headers: nextHeaders, rows: nextRows });
@@ -168,10 +204,14 @@ const useTableStore = create((set, get) => ({
   updateHeaderType(colIndex, type, meta) {
     const nextHeaders = get().headers.map((h, i) => {
       if (i !== colIndex) return h;
-      // Drop stale meta when switching type.
+      // Drop stale meta when switching type, but carry forward the meta the
+      // new type needs (formatting config the cell renderer + sorter read).
       const next = { id: h.id, name: h.name, type };
       if (meta?.imageRole) next.imageRole = meta.imageRole;
       if (meta?.categoryLevel) next.categoryLevel = meta.categoryLevel;
+      if (type === 'price') next.currency = meta?.currency || h.currency || 'kr';
+      if ((type === 'number' || type === 'price') && meta?.decimals != null) next.decimals = meta.decimals;
+      if (type === 'date') next.dateFormat = meta?.dateFormat || h.dateFormat || 'YYYY-MM-DD';
       return next;
     });
     set({ headers: nextHeaders });
@@ -184,9 +224,18 @@ const useTableStore = create((set, get) => ({
   // new column with a role already used elsewhere we clear the prior owner
   // — keeps the auto-derived Categories table unambiguous.
   setHeaderRole(colIndex, role) {
-    const nextHeaders = get().headers.map((h, i) => {
+    const { headers, categoryDescriptions, categoryImages } = get();
+    const target = headers[colIndex];
+    const oldName = target?.name;
+    // A category column's name is locked to its canonical level name, so
+    // tagging/re-levelling a column also renames it. Non-category roles leave
+    // the name untouched.
+    const newName = role && isCategoryRole(role)
+      ? categoryColumnName(levelOfRole(role))
+      : oldName;
+    const nextHeaders = headers.map((h, i) => {
       if (i === colIndex) {
-        const next = { ...h };
+        const next = { ...h, name: newName };
         if (role) next.role = role;
         else delete next.role;
         return next;
@@ -198,7 +247,23 @@ const useTableStore = create((set, get) => ({
       }
       return h;
     });
-    set({ headers: nextHeaders });
+    const patch = { headers: nextHeaders };
+    // The column name is part of the per-category metadata key
+    // (`${name}::${value}`), so when it changes migrate the descriptions/images
+    // slices so existing entries keep matching.
+    if (newName && oldName && newName !== oldName) {
+      const prefix = `${oldName}::`;
+      const migrate = (obj) => {
+        const out = {};
+        for (const [k, v] of Object.entries(obj || {})) {
+          out[k.startsWith(prefix) ? `${newName}::${k.slice(prefix.length)}` : k] = v;
+        }
+        return out;
+      };
+      patch.categoryDescriptions = migrate(categoryDescriptions);
+      patch.categoryImages = migrate(categoryImages);
+    }
+    set(patch);
     persist(get);
   },
 

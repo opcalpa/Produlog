@@ -20,6 +20,7 @@ export const BRAND_INDEX = [maja, nordbrenn, argile].map((s) => ({
   label: s.brandLabel,
   blurb: s.blurb,
   accent: s.accent,
+  cover: s.profile?.seasonImage ?? null,
   templateId: s.templateId,
   count: s.table?.rows?.length ?? 0,
 }));

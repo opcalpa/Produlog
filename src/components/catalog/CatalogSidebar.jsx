@@ -13,6 +13,7 @@ import TemplatePickerPanel from './TemplatePickerPanel';
 import BrandColorsPanel from './BrandColorsPanel';
 import DesignInspector from './DesignInspector';
 import { useT } from '../../i18n/useI18n';
+import { categoryRoleLabel } from '../../lib/categoryLevels';
 import {
   hasActiveImageLibrary,
   resolveImageRoleColumns,
@@ -408,6 +409,7 @@ function ConsolidatedFilters({
   headers, rows, categoryFilters, onCategoryToggle,
   filteredByCategory, nameColumnIndex, excludedProductIds, onExcludedProductsChange,
 }) {
+  const t = useT();
   const catColumns = headers
     .map((h, i) => ({ header: h, index: i }))
     .filter(({ header }) => /category|kategori/i.test(header.name));
@@ -433,13 +435,11 @@ function ConsolidatedFilters({
     return { header, index, uniqueValues, selected };
   });
 
-  // Dropdown label derives from role first (role-tagged columns get the
-  // generic "Main Category" / "Sub Category" naming Vanessa expects),
-  // falling back to the column name for untagged / legacy catalogs.
+  // Dropdown label derives from the category level (Main / Sub / Level N — the
+  // one unified vocabulary), falling back to the column name for untagged /
+  // legacy catalogs.
   function dropdownLabel(header) {
-    if (header.role === 'category-1') return 'Main Category';
-    if (header.role === 'category-2') return 'Sub Category';
-    return header.name;
+    return categoryRoleLabel(t, header.role) || header.name;
   }
 
   if (catColumns.length === 0 && productItems.length === 0) {

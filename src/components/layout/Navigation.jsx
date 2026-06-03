@@ -52,6 +52,10 @@ function ColorModeToggle() {
   );
 }
 
+// Kept (not currently mounted) — see the note in the right cluster below: the
+// app-palette theme toggle was pulled from the UI 2026-05-21 but the component
+// and its state are retained for when it's reinstated.
+// eslint-disable-next-line no-unused-vars
 function ThemeToggle() {
   const [open, setOpen] = useState(false);
   const [showEditor, setShowEditor] = useState(false);
@@ -64,7 +68,6 @@ function ThemeToggle() {
 
   const t = useT();
   function deleteCustomTheme(id) {
-    // eslint-disable-next-line no-alert
     if (!confirm(t('deleteThemeConfirm') || 'Delete this custom theme?')) return;
     const next = savedCustomThemes.filter((x) => x.id !== id);
     const patch = { savedCustomThemes: next };
@@ -275,7 +278,7 @@ export default function Navigation() {
               <span className="text-[10px] font-medium">{t('navImages')}</span>
             </button>
             <button
-              onClick={() => useProfileDrawer.getState().openProfile()}
+              onClick={isDemo ? () => navigate('/') : () => useProfileDrawer.getState().openProfile()}
               className="flex flex-col items-center justify-center gap-0.5 flex-1 min-h-[48px] transition-colors"
               style={{ color: isProfile ? 'var(--accent)' : 'var(--fg-3)', background: 'transparent', border: 0 }}
             >
@@ -283,7 +286,7 @@ export default function Navigation() {
                 <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
                 <circle cx="12" cy="7" r="4" />
               </svg>
-              <span className="text-[10px] font-medium">{t('navProfile')}</span>
+              <span className="text-[10px] font-medium">{isDemo ? t('navSignIn') : t('navProfile')}</span>
             </button>
           </div>
         </nav>
@@ -292,14 +295,6 @@ export default function Navigation() {
   }
 
   // ── DESKTOP: Top nav ──
-  const linkClass = () => 'px-4 py-2 text-sm font-medium transition-colors';
-  const linkStyle = (active) => ({
-    color: active ? 'var(--accent)' : 'var(--fg-2)',
-    background: active ? 'rgba(212,237,31,0.07)' : 'transparent',
-    border: 0,
-    cursor: 'pointer',
-  });
-
   const viewLabel = isTable && currentView !== 'all'
     ? currentView === 'products' ? t('navProductTable') : t('navCategoryTable')
     : t('navTables');
@@ -397,7 +392,7 @@ export default function Navigation() {
         <button onClick={() => navigate(p('/images'))} style={{ ...iconBtn, color: isImages ? 'var(--accent)' : 'var(--fg-3)' }} title={t('navImages')}>
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" /><circle cx="8.5" cy="8.5" r="1.5" /><polyline points="21 15 16 10 5 21" /></svg>
         </button>
-        <button onClick={() => useProfileDrawer.getState().openProfile()} style={{ ...iconBtn, color: isProfile ? 'var(--accent)' : 'var(--fg-3)' }} title={t('navProfile')}>
+        <button onClick={isDemo ? () => navigate('/') : () => useProfileDrawer.getState().openProfile()} style={{ ...iconBtn, color: isProfile ? 'var(--accent)' : 'var(--fg-3)' }} title={isDemo ? t('navSignIn') : t('navProfile')}>
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" /><circle cx="12" cy="7" r="4" /></svg>
         </button>
         <span style={{ width: 1, height: 22, background: 'var(--rule)', margin: '0 4px' }} />

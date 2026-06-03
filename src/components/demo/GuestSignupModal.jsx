@@ -1,0 +1,93 @@
+import { useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
+import useGuestModal from '../../store/useGuestModal';
+import { useT } from '../../i18n/useI18n';
+
+// The contextual signup gate. `usePersist` (and guest-gated UI actions like
+// table edits) call useGuestModal.show({ reason }) — this renders the modal.
+// Without this mounted, the gate fires silently and the user sees nothing,
+// which is exactly the "I edit but can't save" confusion in demo mode.
+const TITLE_KEY = {
+  save: 'guestGateTitleSave',
+  exportPdf: 'guestGateTitleExportPdf',
+  createShare: 'guestGateTitleCreateShare',
+  upload: 'guestGateTitleUpload',
+};
+
+export default function GuestSignupModal() {
+  const t = useT();
+  const navigate = useNavigate();
+  const open = useGuestModal((s) => s.open);
+  const reason = useGuestModal((s) => s.reason);
+  const dismiss = useGuestModal((s) => s.dismiss);
+
+  useEffect(() => {
+    if (!open) return;
+    function onKey(e) { if (e.key === 'Escape') dismiss(); }
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [open, dismiss]);
+
+  if (!open) return null;
+
+  const title = t(TITLE_KEY[reason] || 'guestGateTitleSave');
+
+  function goSignup() {
+    dismiss();
+    navigate('/');
+  }
+
+  return (
+    <div
+      className="fixed inset-0 z-[200] flex items-center justify-center p-6"
+      style={{ background: 'rgba(0,0,0,0.55)' }}
+      onClick={dismiss}
+    >
+      <div
+        className="pl-panel-dark w-full"
+        style={{
+          maxWidth: 420, background: 'var(--bg-2)', color: 'var(--fg)',
+          border: '1px solid var(--rule)', borderRadius: 4, overflow: 'hidden',
+          boxShadow: '0 24px 60px rgba(0,0,0,0.45)',
+        }}
+        onClick={(e) => e.stopPropagation()}
+      >
+        {/* accent rail */}
+        <div style={{ height: 4, background: 'var(--accent)' }} />
+        <div style={{ padding: '26px 26px 24px' }}>
+          <div className="pl-mono pl-caps" style={{ fontSize: 10, color: 'var(--fg-3)', letterSpacing: '0.12em', marginBottom: 12 }}>
+            § {t('demoMode')}
+          </div>
+          <h2 className="pl-display" style={{ fontSize: 24, fontWeight: 700, letterSpacing: '-0.02em', lineHeight: 1.15, margin: '0 0 10px' }}>
+            {title}
+          </h2>
+          <p style={{ fontSize: 13, fontWeight: 300, lineHeight: 1.55, color: 'var(--fg-2)', margin: '0 0 22px' }}>
+            {t('guestGateBody')}
+          </p>
+          <div style={{ display: 'flex', gap: 10 }}>
+            <button
+              onClick={goSignup}
+              className="pl-mono pl-caps"
+              style={{
+                flex: 1, padding: '11px 14px', fontSize: 11, letterSpacing: '0.08em', cursor: 'pointer',
+                background: 'var(--accent)', color: '#0a0a0a', border: 'none', borderRadius: 3, fontWeight: 600,
+              }}
+            >
+              {t('guestGateCta')} →
+            </button>
+            <button
+              onClick={dismiss}
+              className="pl-mono pl-caps"
+              style={{
+                padding: '11px 14px', fontSize: 11, letterSpacing: '0.08em', cursor: 'pointer',
+                background: 'transparent', color: 'var(--fg-3)', border: '1px solid var(--rule)', borderRadius: 3,
+              }}
+            >
+              {t('guestGateDismiss')}
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

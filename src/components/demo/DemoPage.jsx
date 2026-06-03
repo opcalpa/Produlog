@@ -17,11 +17,12 @@ import { sampleImageFolders } from '../../data/sampleImages';
 import { DemoProvider } from './DemoContext';
 import DemoBanner from './DemoBanner';
 import DemoBrandPicker from './DemoBrandPicker';
+import GuestSignupModal from './GuestSignupModal';
 import useWorkspaceStore from '../../store/useWorkspaceStore';
 import useAppTheme from '../../hooks/useAppTheme';
 
-// Demo account email — data from this account is loaded for public visitors
-const DEMO_ACCOUNT_EMAIL = 'demo@getprodulog.com';
+// Demo account email (data from this account is loaded for public visitors):
+// demo@getprodulog.com
 
 const STORAGE_KEYS = [
   'produlog-data',
@@ -43,8 +44,6 @@ async function loadDemoAccountData() {
     // which has user_id. We look for any user_data entry and check.
     // Alternative: hardcode the demo user ID.
 
-    // Try loading all store keys from user_data where the data exists
-    const storeKeys = ['produlog-data', 'produlog-catalog-pages', 'produlog-profile', 'produlog-images', 'produlog-ui-prefs'];
     const results = {};
 
     // Query without auth — we need a different approach.
@@ -242,6 +241,7 @@ export default function DemoPage() {
           </Routes>
         </main>
         {!bare && <ProfileDrawer />}
+        {!bare && <GuestSignupModal />}
       </div>
     </DemoProvider>
   );

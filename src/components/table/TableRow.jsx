@@ -1,13 +1,41 @@
 import { useState, useRef, useEffect } from 'react';
 import useTableStore from '../../store/useTableStore';
+import useWorkspaceStore from '../../store/useWorkspaceStore';
+import useGuestModal from '../../store/useGuestModal';
 import ImageCell from './ImageCell';
 import ImageLibraryCell from './ImageLibraryCell';
 import { useT } from '../../i18n/useI18n';
+import { formatCellValue, isNumericType, parseDate } from '../../utils/formatCell';
 
-export default function TableRow({ row, headers, skuColumnIndex, compact, columnWidths, pinnedColumn, onPreviewImage, selected, onToggleSelect, activeCell, onCellActivate }) {
+// Keep only what a numeric column accepts while typing (digits, separators,
+// sign) so letters never land in a Number/Amount cell.
+function sanitizeNumeric(s) {
+  return String(s).replace(/[^0-9.,\- ]/g, '');
+}
+
+// <input type="date"> needs an ISO yyyy-mm-dd value; coerce whatever's stored.
+function toDateInputValue(v) {
+  const d = parseDate(v);
+  if (!d) return '';
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+export default function TableRow({ row, headers, skuColumnIndex, duplicateSkus, compact, columnWidths, pinnedColumn, onPreviewImage, selected, onToggleSelect, activeCell, onCellActivate }) {
   const t = useT();
   const { updateCell, removeRow, duplicateRow } = useTableStore();
+  const isGuest = useWorkspaceStore((s) => s.isGuest);
+  const showSignup = useGuestModal((s) => s.show);
   const [editing, setEditing] = useState(false);
+
+  // Enter = the save gesture. Guests can edit live but persistence is gated —
+  // so Enter surfaces the signup modal instead of silently dropping the write.
+  // Members already auto-save on change, so Enter just exits edit mode.
+  function handleEditKeyDown(e) {
+    if (e.key !== 'Enter') return;
+    e.preventDefault();
+    if (isGuest) { showSignup({ reason: 'save' }); return; }
+    setEditing(false);
+  }
   const [contextMenu, setContextMenu] = useState(null); // { x, y }
   const menuRef = useRef(null);
   const rowRef = useRef(null);
@@ -90,6 +118,7 @@ export default function TableRow({ row, headers, skuColumnIndex, compact, column
         const hasWidth = columnWidths?.[ci];
         const isPinned = pinnedColumn === ci;
         const isActiveCell = activeCell && activeCell.rowId === row.id && activeCell.colIndex === ci;
+        const isDupSku = ci === skuColumnIndex && !!duplicateSkus?.has(String(row.cells[ci] ?? '').trim());
         return (
           <td
             key={header.id}
@@ -121,15 +150,34 @@ export default function TableRow({ row, headers, skuColumnIndex, compact, column
                 onChange={(val) => updateCell(row.id, ci, val)}
               />
             ) : editing ? (
-              <input
-                type="text"
-                value={row.cells[ci] ?? ''}
-                onChange={(e) => updateCell(row.id, ci, e.target.value)}
-                className={`pl-mono px-1 py-0.5 ${compact ? 'text-xs' : 'text-sm'} w-full`}
-              />
+              header.type === 'date' ? (
+                <input
+                  type="date"
+                  value={toDateInputValue(row.cells[ci])}
+                  onChange={(e) => updateCell(row.id, ci, e.target.value)}
+                  onKeyDown={handleEditKeyDown}
+                  className={`pl-mono px-1 py-0.5 ${compact ? 'text-xs' : 'text-sm'} w-full`}
+                />
+              ) : (
+                <input
+                  type="text"
+                  inputMode={isNumericType(header.type) ? 'decimal' : undefined}
+                  value={row.cells[ci] ?? ''}
+                  onChange={(e) => updateCell(row.id, ci, isNumericType(header.type) ? sanitizeNumeric(e.target.value) : e.target.value)}
+                  onKeyDown={handleEditKeyDown}
+                  className={`pl-mono px-1 py-0.5 ${compact ? 'text-xs' : 'text-sm'} w-full ${isNumericType(header.type) ? 'text-right' : ''}`}
+                />
+              )
             ) : (
               <>
-                <span className={`block ${hasWidth ? 'truncate' : ''}`}>{row.cells[ci] ?? ''}</span>
+                <span
+                  className={`block ${hasWidth ? 'truncate' : ''} ${isNumericType(header.type) ? 'text-right tabular-nums' : ''}`}
+                  style={isDupSku ? { color: '#b45309' } : undefined}
+                  title={isDupSku ? t('duplicateSkuWarn') : undefined}
+                >
+                  {isDupSku && <span className="mr-1">⚠</span>}
+                  {formatCellValue(row.cells[ci] ?? '', header)}
+                </span>
                 {/* Hover edit icon */}
                 <span className="absolute top-1 right-1 opacity-0 group-hover/cell:opacity-40 hover:!opacity-100 cursor-pointer transition-opacity" onClick={() => setEditing(true)} title={t('editRow')}>
                   <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z" /></svg>
