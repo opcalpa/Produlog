@@ -4,14 +4,28 @@ import useCatalogPageStore from '../../store/useCatalogPageStore';
 import useCatalogSelectionStore from '../../hooks/useCatalogSelection';
 import { pageTextStyle } from '../../lib/pageTextStyle';
 import EditablePageText from './EditablePageText';
+import useCoverDrag from '../../hooks/useCoverDrag';
 
-export default function TocAutoContent({ categories, documentStyles, categoryPageMap = {}, pageColors = {}, bareMode = false }) {
+export default function TocAutoContent({ categories, documentStyles, categoryPageMap = {}, pageColors = {}, bareMode = false, editable = false, zoom = 1 }) {
   const t = useT();
   const ds = documentStyles || {};
   const setPageColors = useCatalogPageStore((s) => s.setPageColors);
   const overrides = useCatalogPageStore((s) => s.overrides);
   const select = useCatalogSelectionStore((s) => s.select);
   const [editingTitle, setEditingTitle] = useState(false);
+
+  // Drag-to-move the title (single click selects, double click edits). The list
+  // is auto-generated from catalog categories, so it isn't individually movable.
+  const canDrag = editable && !bareMode;
+  const dTitle = useCoverDrag({ eid: 'toc-title', role: 'pageTitle', zoom, enabled: canDrag });
+  const guard = (d, fn) => () => {
+    if (d.wasDragged.current) { d.wasDragged.current = false; return; }
+    fn();
+  };
+  const offOf = (eid) => {
+    const o = overrides[eid]?.overrides;
+    return o && (o.dx || o.dy) ? { transform: `translate(${o.dx || 0}px, ${o.dy || 0}px)` } : null;
+  };
 
   const font = ds.headerFontFamily || ds.fontFamily || 'Georgia, serif';
   const color = pageColors.customTextColor || ds.cellColor || '#334155';
@@ -30,13 +44,15 @@ export default function TocAutoContent({ categories, documentStyles, categoryPag
   });
 
   return (
-    <div style={{ padding: 40, fontFamily: font }}>
+    <div data-cover-root data-cover-zoom={zoom} style={{ padding: 40, fontFamily: font }}>
       <EditablePageText
         value={title}
         editing={editingTitle}
         onStartEdit={() => { if (bareMode) return; setEditingTitle(true); select('toc-title', 'pageTitle'); }}
         onCommit={(v) => setPageColors(pageColors.id, { tocTitle: v })}
         onStopEdit={() => setEditingTitle(false)}
+        onSelect={canDrag ? guard(dTitle, () => { if (!bareMode) select('toc-title', 'pageTitle'); }) : undefined}
+        onPointerDown={canDrag ? dTitle.onPointerDown : undefined}
         placeholder={t('tableOfContents')}
         bareMode={bareMode}
         eid="toc-title" role="pageTitle"
@@ -45,6 +61,7 @@ export default function TocAutoContent({ categories, documentStyles, categoryPag
           ...pageTextStyle('pageTitle', ds, overrides['toc-title']?.overrides, { defaultVariant: 'M', fallbackColor: headingColor }),
           textAlign: 'center',
           marginBottom: 8,
+          ...offOf('toc-title'),
         }}
       />
       {/* Accent rule — shared visual language with the Collection / cover pages */}

@@ -2,11 +2,12 @@ import { useEffect } from 'react';
 import useCatalogSelectionStore from './useCatalogSelection';
 import useCatalogPageStore from '../store/useCatalogPageStore';
 
-// Arrow-key nudge for a selected structured-cover object. Writes a dx/dy offset
-// into the object's override (1px, 10px with Shift) — same store path as drag,
-// so undo/redo + persist come for free. Only acts when a cover object (eid
-// front-*/back-*) is selected and the user isn't typing in a field.
-const COVER_EID = /^(front|back)-/;
+// Arrow-key nudge for a selected structured special-page object. Writes a dx/dy
+// offset into the object's override (1px, 10px with Shift) — same store path as
+// drag, so undo/redo + persist come for free. Only acts when a structured object
+// (front/back covers + TOC/Brand/Season auto-pages) is selected and the user
+// isn't typing in a field.
+const COVER_EID = /^(front|back|toc|brand|season)-/;
 const ARROWS = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
 
 export default function useCoverNudge(active) {

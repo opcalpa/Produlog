@@ -5,6 +5,7 @@ import { pickTextColor } from '../../utils/contrast';
 import { pageTextStyle } from '../../lib/pageTextStyle';
 import useCatalogPageStore from '../../store/useCatalogPageStore';
 import EditablePageText from './EditablePageText';
+import useCoverDrag from '../../hooks/useCoverDrag';
 
 const EID = { brandName: 'brand-name', brandStory: 'brand-story' };
 // Field → universal semantic text-role (shared across all special pages).
@@ -16,7 +17,7 @@ const ROLE = { brandName: 'pageTitle', brandStory: 'pageDescription' };
  * Brand name + story are click-to-edit on the canvas (parity with the
  * Collection / Front / Back pages); suppressed in bareMode (export/present).
  */
-export default function BrandIntroContent({ documentStyles, pageColors = {}, bareMode = false }) {
+export default function BrandIntroContent({ documentStyles, pageColors = {}, bareMode = false, editable = false, zoom = 1 }) {
   const ds = documentStyles || {};
   const companyName = useProfileStore((s) => s.companyName);
   const brandName = useProfileStore((s) => s.brandName);
@@ -31,6 +32,24 @@ export default function BrandIntroContent({ documentStyles, pageColors = {}, bar
   const startEdit = (f) => { if (bareMode) return; setEditingField(f); select(EID[f], ROLE[f]); };
   const stopEdit = () => setEditingField(null);
   const commit = (f, v) => setField(f, v);
+
+  // Drag-to-move — one hook per movable object (fixed set, so unconditional).
+  // Single click selects, double click edits, drag repositions (offset stored
+  // non-destructively in the object's override). Mirrors the Front/Back covers.
+  const canDrag = editable && !bareMode;
+  const dName = useCoverDrag({ eid: EID.brandName, role: ROLE.brandName, zoom, enabled: canDrag });
+  const dStory = useCoverDrag({ eid: EID.brandStory, role: ROLE.brandStory, zoom, enabled: canDrag });
+  const dLogo = useCoverDrag({ eid: 'brand-logo', role: 'pageLogo', zoom, enabled: canDrag });
+  // A click that ends a real drag must not also select/edit — swallow it once.
+  const guard = (d, fn) => () => {
+    if (d.wasDragged.current) { d.wasDragged.current = false; return; }
+    fn();
+  };
+  // Per-object position offset (drag / arrow-key nudge), stored in the override.
+  const offOf = (eid) => {
+    const o = overrides[eid]?.overrides;
+    return o && (o.dx || o.dy) ? { transform: `translate(${o.dx || 0}px, ${o.dy || 0}px)` } : null;
+  };
 
   const bodyFont = ds.fontFamily || 'Arial, sans-serif';
   const pageBg = pageColors.customBg || '';
@@ -77,7 +96,15 @@ export default function BrandIntroContent({ documentStyles, pageColors = {}, bar
   const textGroup = () => (
     <>
       {showLogo && (
-        <img src={brandLogo} alt="" style={{ height: 44, width: 'auto', objectFit: 'contain', marginBottom: 22, ...(center ? { marginLeft: 'auto', marginRight: 'auto' } : {}), ...(fullBleed ? { filter: 'brightness(0) invert(1)' } : {}) }} />
+        <img
+          src={brandLogo}
+          alt=""
+          data-element-id="brand-logo" data-role="pageLogo"
+          data-style-target="image" data-style-label="Brand logo"
+          onPointerDown={canDrag ? dLogo.onPointerDown : undefined}
+          onClick={canDrag ? guard(dLogo, () => select('brand-logo', 'pageLogo')) : undefined}
+          style={{ height: 44, width: 'auto', objectFit: 'contain', marginBottom: 22, cursor: canDrag ? 'move' : undefined, ...(center ? { marginLeft: 'auto', marginRight: 'auto' } : {}), ...(fullBleed ? { filter: 'brightness(0) invert(1)' } : {}), ...offOf('brand-logo') }}
+        />
       )}
       <EditablePageText
         value={displayName}
@@ -85,11 +112,13 @@ export default function BrandIntroContent({ documentStyles, pageColors = {}, bar
         onStartEdit={() => startEdit('brandName')}
         onCommit={(v) => commit('brandName', v)}
         onStopEdit={stopEdit}
+        onSelect={canDrag ? guard(dName, () => { if (!bareMode) select(EID.brandName, ROLE.brandName); }) : undefined}
+        onPointerDown={canDrag ? dName.onPointerDown : undefined}
         placeholder="Brand name"
         bareMode={bareMode}
         eid={EID.brandName} role={ROLE.brandName}
         dataStyleTarget="header" dataStyleLabel="Brand name"
-        style={{ ...pageTextStyle('pageTitle', ds, overrides[EID.brandName]?.overrides, { defaultVariant: titleVariant, fallbackColor: hColor }), marginBottom: 12, textShadow: shadow, textAlign: ta }}
+        style={{ ...pageTextStyle('pageTitle', ds, overrides[EID.brandName]?.overrides, { defaultVariant: titleVariant, fallbackColor: hColor }), marginBottom: 12, textShadow: shadow, textAlign: ta, ...offOf(EID.brandName) }}
       />
       {showRule && <div style={{ width: 44, height: 2, backgroundColor: ruleColor, marginBottom: 16, opacity: fullBleed ? 1 : 0.6, ...(center ? { marginLeft: 'auto', marginRight: 'auto' } : {}) }} />}
       {(brandStory || editingField === 'brandStory') && (
@@ -99,12 +128,14 @@ export default function BrandIntroContent({ documentStyles, pageColors = {}, bar
           onStartEdit={() => startEdit('brandStory')}
           onCommit={(v) => commit('brandStory', v)}
           onStopEdit={stopEdit}
+          onSelect={canDrag ? guard(dStory, () => { if (!bareMode) select(EID.brandStory, ROLE.brandStory); }) : undefined}
+          onPointerDown={canDrag ? dStory.onPointerDown : undefined}
           placeholder="Tell your brand story…"
           multiline
           bareMode={bareMode}
           eid={EID.brandStory} role={ROLE.brandStory}
           dataStyleTarget="body" dataStyleLabel="Brand story"
-          style={{ ...pageTextStyle('pageDescription', ds, overrides[EID.brandStory]?.overrides, { defaultVariant: 'M', fallbackColor: bColor }), lineHeight: 1.75, whiteSpace: 'pre-wrap', textShadow: shadow, textAlign: ta, ...(center ? { maxWidth: 460, marginLeft: 'auto', marginRight: 'auto' } : {}) }}
+          style={{ ...pageTextStyle('pageDescription', ds, overrides[EID.brandStory]?.overrides, { defaultVariant: 'M', fallbackColor: bColor }), lineHeight: 1.75, whiteSpace: 'pre-wrap', textShadow: shadow, textAlign: ta, ...(center ? { maxWidth: 460, marginLeft: 'auto', marginRight: 'auto' } : {}), ...offOf(EID.brandStory) }}
         />
       )}
     </>
@@ -113,7 +144,7 @@ export default function BrandIntroContent({ documentStyles, pageColors = {}, bar
   // Full-bleed: image fills page + legibility gradient + centred white text.
   if (fullBleed) {
     return (
-      <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden', fontFamily: bodyFont }}>
+      <div data-cover-root data-cover-zoom={zoom} style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden', fontFamily: bodyFont }}>
         <img src={brandImage} alt={displayName} data-style-target="image" data-style-label="Brand image" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }} />
         <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(0deg, rgba(0,0,0,0.5) 0%, rgba(0,0,0,0.2) 50%, rgba(0,0,0,0.3) 100%)' }} />
         <div style={{ position: 'relative', textAlign: 'center', padding: 48, maxWidth: '82%' }}>{textGroup()}</div>
@@ -123,7 +154,7 @@ export default function BrandIntroContent({ documentStyles, pageColors = {}, bar
 
   // Image-top (classic) or text-only.
   return (
-    <div style={{ width: '100%', height: '100%', display: 'flex', flexDirection: 'column', overflow: 'hidden', fontFamily: bodyFont, backgroundColor: pageBg || undefined }}>
+    <div data-cover-root data-cover-zoom={zoom} style={{ width: '100%', height: '100%', display: 'flex', flexDirection: 'column', overflow: 'hidden', fontFamily: bodyFont, backgroundColor: pageBg || undefined }}>
       {layout === 'image-top' && hasImage && (
         <div style={{ flex: '0 0 55%', position: 'relative', overflow: 'hidden' }}>
           <img src={brandImage} alt={displayName} data-style-target="image" data-style-label="Brand image" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />

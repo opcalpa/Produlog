@@ -1,8 +1,10 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import useProfileStore from '../../store/useProfileStore';
 import useCatalogPageStore from '../../store/useCatalogPageStore';
 import useCatalogSelectionStore from '../../hooks/useCatalogSelection';
 import { pageTextStyle } from '../../lib/pageTextStyle';
+import EditablePageText from './EditablePageText';
+import useCoverDrag from '../../hooks/useCoverDrag';
 
 // Stable element-ids for the three season text fields. One per field, since
 // there's only ever a single instance of each on the Collection page.
@@ -24,7 +26,7 @@ const ROLE = {
  * P1d-followup: title / subtitle / description are click-to-edit on
  * the design canvas (single instance per field, so no "All …" toggle).
  */
-export default function SeasonContent({ documentStyles, pageColors = {} }) {
+export default function SeasonContent({ documentStyles, pageColors = {}, bareMode = false, editable = false, zoom = 1 }) {
   const ds = documentStyles || {};
   const seasonTitle = useProfileStore((s) => s.seasonTitle);
   const seasonSubtitle = useProfileStore((s) => s.seasonSubtitle);
@@ -39,11 +41,30 @@ export default function SeasonContent({ documentStyles, pageColors = {} }) {
   const [editingField, setEditingField] = useState(null);
 
   const startEdit = (field) => {
+    if (bareMode) return;
     setEditingField(field);
     select(SEASON_EID[field], ROLE[field]);
   };
   const stopEdit = () => setEditingField(null);
   const commit = (field, value) => setField(field, value);
+
+  // Drag-to-move — one hook per movable object (fixed set, so unconditional).
+  // Single click selects, double click edits, drag repositions. Mirrors covers.
+  const canDrag = editable && !bareMode;
+  const dTitle = useCoverDrag({ eid: SEASON_EID.seasonTitle, role: ROLE.seasonTitle, zoom, enabled: canDrag });
+  const dSubtitle = useCoverDrag({ eid: SEASON_EID.seasonSubtitle, role: ROLE.seasonSubtitle, zoom, enabled: canDrag });
+  const dDescription = useCoverDrag({ eid: SEASON_EID.seasonDescription, role: ROLE.seasonDescription, zoom, enabled: canDrag });
+  // A click that ends a real drag must not also select/edit — swallow it once.
+  const guard = (d, fn) => () => {
+    if (d.wasDragged.current) { d.wasDragged.current = false; return; }
+    fn();
+  };
+  const selectField = (field) => { if (!bareMode) select(SEASON_EID[field], ROLE[field]); };
+  // Per-object position offset (drag / arrow-key nudge), stored in the override.
+  const offOf = (eid) => {
+    const o = overrides[eid]?.overrides;
+    return o && (o.dx || o.dy) ? { transform: `translate(${o.dx || 0}px, ${o.dy || 0}px)` } : null;
+  };
 
   const bodyFont = ds.fontFamily || 'Arial, sans-serif';
   const headingColor = pageColors.customTextColor || ds.headerColor || '#1e293b';
@@ -76,6 +97,7 @@ export default function SeasonContent({ documentStyles, pageColors = {} }) {
   // Full-page hero with centered text overlay
   return (
     <div
+      data-cover-root data-cover-zoom={zoom}
       style={{
         width: '100%',
         height: '100%',
@@ -134,15 +156,18 @@ export default function SeasonContent({ documentStyles, pageColors = {} }) {
       >
         {/* Subtitle (e.g. "New Collection") */}
         {(seasonSubtitle || editingField === 'seasonSubtitle') && (
-          <EditableSeasonText
+          <EditablePageText
             value={seasonSubtitle}
-            field="seasonSubtitle"
-            role={ROLE.seasonSubtitle}
             editing={editingField === 'seasonSubtitle'}
             onStartEdit={() => startEdit('seasonSubtitle')}
             onCommit={(v) => commit('seasonSubtitle', v)}
             onStopEdit={stopEdit}
+            onSelect={canDrag ? guard(dSubtitle, () => selectField('seasonSubtitle')) : undefined}
+            onPointerDown={canDrag ? dSubtitle.onPointerDown : undefined}
             placeholder="Collection subtitle"
+            bareMode={bareMode}
+            eid={SEASON_EID.seasonSubtitle} role={ROLE.seasonSubtitle}
+            dataStyleTarget="body" dataStyleLabel="Collection subtitle"
             style={{
               ...pageTextStyle('pageEyebrow', ds, overrides[SEASON_EID.seasonSubtitle]?.overrides, {
                 defaultVariant: 'M',
@@ -151,22 +176,25 @@ export default function SeasonContent({ documentStyles, pageColors = {} }) {
               marginBottom: 12,
               textShadow: (hasImage || isDarkBg) ? '0 1px 4px rgba(0,0,0,0.3)' : undefined,
               textAlign: 'center',
+              ...offOf(SEASON_EID.seasonSubtitle),
             }}
-            dataStyleTarget="body" dataStyleLabel="Collection subtitle"
           />
         )}
 
         {/* Main title (e.g. "Spring / Summer 2026") */}
         {(seasonTitle || editingField === 'seasonTitle') && (
-          <EditableSeasonText
+          <EditablePageText
             value={seasonTitle}
-            field="seasonTitle"
-            role={ROLE.seasonTitle}
             editing={editingField === 'seasonTitle'}
             onStartEdit={() => startEdit('seasonTitle')}
             onCommit={(v) => commit('seasonTitle', v)}
             onStopEdit={stopEdit}
+            onSelect={canDrag ? guard(dTitle, () => selectField('seasonTitle')) : undefined}
+            onPointerDown={canDrag ? dTitle.onPointerDown : undefined}
             placeholder="Collection title"
+            bareMode={bareMode}
+            eid={SEASON_EID.seasonTitle} role={ROLE.seasonTitle}
+            dataStyleTarget="header" dataStyleLabel="Collection title"
             style={{
               ...pageTextStyle('pageTitle', ds, overrides[SEASON_EID.seasonTitle]?.overrides, {
                 defaultVariant: 'L',
@@ -174,8 +202,8 @@ export default function SeasonContent({ documentStyles, pageColors = {} }) {
               }),
               textShadow: (hasImage || isDarkBg) ? '0 2px 8px rgba(0,0,0,0.3)' : undefined,
               textAlign: 'center',
+              ...offOf(SEASON_EID.seasonTitle),
             }}
-            dataStyleTarget="header" dataStyleLabel="Collection title"
           />
         )}
 
@@ -193,16 +221,19 @@ export default function SeasonContent({ documentStyles, pageColors = {} }) {
 
         {/* Description */}
         {(seasonDescription || editingField === 'seasonDescription') && (
-          <EditableSeasonText
+          <EditablePageText
             value={seasonDescription}
-            field="seasonDescription"
-            role={ROLE.seasonDescription}
             editing={editingField === 'seasonDescription'}
             onStartEdit={() => startEdit('seasonDescription')}
             onCommit={(v) => commit('seasonDescription', v)}
             onStopEdit={stopEdit}
+            onSelect={canDrag ? guard(dDescription, () => selectField('seasonDescription')) : undefined}
+            onPointerDown={canDrag ? dDescription.onPointerDown : undefined}
             placeholder="Collection description"
             multiline
+            bareMode={bareMode}
+            eid={SEASON_EID.seasonDescription} role={ROLE.seasonDescription}
+            dataStyleTarget="body" dataStyleLabel="Collection description"
             style={{
               ...pageTextStyle('pageDescription', ds, overrides[SEASON_EID.seasonDescription]?.overrides, {
                 defaultVariant: 'M',
@@ -212,95 +243,11 @@ export default function SeasonContent({ documentStyles, pageColors = {} }) {
               margin: '0 auto',
               textShadow: (hasImage || isDarkBg) ? '0 1px 3px rgba(0,0,0,0.3)' : undefined,
               textAlign: 'center',
+              ...offOf(SEASON_EID.seasonDescription),
             }}
-            dataStyleTarget="body" dataStyleLabel="Collection description"
           />
         )}
       </div>
-    </div>
-  );
-}
-
-// Click-to-edit wrapper for Collection-page text fields. Single instance per
-// field (only one Title / Subtitle / Description per Collection page) so
-// there's no need for an "All …" toggle — direct inline edit with Enter to
-// commit, Escape to revert.
-function EditableSeasonText({
-  value, field, role, editing,
-  onStartEdit, onCommit, onStopEdit,
-  placeholder, multiline = false,
-  style, dataStyleTarget, dataStyleLabel,
-}) {
-  const [draft, setDraft] = useState(value || '');
-  useEffect(() => {
-    if (!editing) setDraft(value || '');
-  }, [value, editing]);
-
-  const commit = () => {
-    const v = draft;
-    if (v !== value) onCommit(v);
-    onStopEdit();
-  };
-  const cancel = () => { setDraft(value || ''); onStopEdit(); };
-
-  if (editing) {
-    const inputStyle = {
-      ...style,
-      width: '100%',
-      maxWidth: style?.maxWidth || '100%',
-      background: 'rgba(255,255,255,0.10)',
-      border: '1px dashed rgba(255,255,255,0.55)',
-      outline: 'none',
-      padding: 6,
-      borderRadius: 2,
-      resize: multiline ? 'vertical' : 'none',
-      fontFamily: style?.fontFamily,
-    };
-    if (multiline) {
-      return (
-        <textarea
-          autoFocus
-          value={draft}
-          onChange={(e) => setDraft(e.target.value)}
-          onBlur={commit}
-          onKeyDown={(e) => {
-            if (e.key === 'Escape') { e.preventDefault(); cancel(); }
-            else if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); commit(); }
-          }}
-          placeholder={placeholder}
-          rows={3}
-          style={inputStyle}
-        />
-      );
-    }
-    return (
-      <input
-        autoFocus
-        type="text"
-        value={draft}
-        onChange={(e) => setDraft(e.target.value)}
-        onBlur={commit}
-        onKeyDown={(e) => {
-          if (e.key === 'Enter') { e.preventDefault(); commit(); }
-          else if (e.key === 'Escape') { e.preventDefault(); cancel(); }
-        }}
-        placeholder={placeholder}
-        style={inputStyle}
-      />
-    );
-  }
-
-  return (
-    <div
-      onClick={onStartEdit}
-      data-element-id={SEASON_EID[field]}
-      data-role={role}
-      data-style-target={dataStyleTarget}
-      data-style-label={dataStyleLabel}
-      style={{ ...style, cursor: 'text' }}
-      title="Click to edit"
-    >
-      {value || <span style={{ opacity: 0.5 }}>{placeholder}</span>}
     </div>
   );
 }

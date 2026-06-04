@@ -5,10 +5,6 @@ import PreviewCards from './PreviewCards';
 import PreviewGrid from './PreviewGrid';
 import PreviewEditorial from './PreviewEditorial';
 import SpecialPagePreview from './SpecialPagePreview';
-import TocAutoContent from './TocAutoContent';
-import BrandIntroContent from './BrandIntroContent';
-import SeasonContent from './SeasonContent';
-import PageColorBar from './PageColorBar';
 import PresentationMode from './PresentationMode';
 import SpacingOverlay from './SpacingOverlay';
 import CanvasElement from './CanvasElement';
@@ -117,7 +113,6 @@ export default function DocumentPreview({
 }) {
   const t = useT();
   const brandLogo = useProfileStore((s) => s.brandLogo);
-  const profileStore = useProfileStore;
   const widthPx = size.width * MM_TO_PX;
   const heightPx = size.height * MM_TO_PX;
   // Clamp the page margin so it can never crush the printable area below a
@@ -128,8 +123,6 @@ export default function DocumentPreview({
   const rawMargin = documentStyles?.pageMargin ?? 24;
   const maxMargin = Math.floor(Math.min(widthPx, heightPx) * 0.4);
   const pageMargin = Math.max(0, Math.min(rawMargin, maxMargin));
-  const contentW = widthPx - pageMargin * 2;
-  const contentH = heightPx - pageMargin * 2;
 
   const specialPages = useCatalogPageStore((s) => s.specialPages);
   const pageOrder = useCatalogPageStore((s) => s.pageOrder);
@@ -342,138 +335,6 @@ export default function DocumentPreview({
     return () => { cancelled = true; };
   }, [bareMode, measuring, allPages.length]);
 
-  // Convert auto-generated brand/season content into editable free-form elements
-  const convertAutoToElements = useCallback((pageId, pageType) => {
-    const store = useCatalogPageStore.getState();
-    const profile = profileStore.getState();
-    store.snapshot();
-
-    const ds = documentStyles || {};
-    const headerFont = ds.headerFontFamily || ds.fontFamily || 'Georgia';
-    const bodyFont = ds.fontFamily || 'Arial';
-
-    if (pageType === 'brand') {
-      const hasImg = Boolean(profile.brandImage);
-      const imgH = hasImg ? Math.round(contentH * 0.55) : 0;
-      const textY = hasImg ? imgH + 8 : 0;
-
-      if (hasImg) {
-        store.addElement(pageId, {
-          type: 'image', src: profile.brandImage,
-          x: 0, y: 0, width: Math.round(contentW), height: imgH,
-        });
-      }
-      if (profile.brandName || profile.companyName) {
-        store.addElement(pageId, {
-          type: 'text', content: profile.brandName || profile.companyName,
-          x: 0, y: textY + 16, width: Math.round(contentW), height: 36,
-          fontFamily: headerFont, fontSize: 22, fontWeight: 300,
-          textAlign: 'left', color: ds.headerColor || '#1e293b',
-          letterSpacing: 1.5,
-        });
-      }
-      if (profile.brandStory) {
-        store.addElement(pageId, {
-          type: 'text', content: profile.brandStory,
-          x: 0, y: textY + 64, width: Math.round(contentW), height: Math.round(contentH - textY - 80),
-          fontFamily: bodyFont, fontSize: ds.fontSize ? ds.fontSize + 1 : 12, fontWeight: 'normal',
-          textAlign: 'left', color: ds.cellColor || '#475569',
-          lineHeight: 1.75,
-        });
-      }
-    }
-
-    if (pageType === 'season') {
-      if (profile.seasonImage) {
-        store.addElement(pageId, {
-          type: 'image', src: profile.seasonImage,
-          x: 0, y: 0, width: Math.round(contentW), height: Math.round(contentH),
-        });
-      }
-      const centerY = Math.round(contentH * 0.4);
-      if (profile.seasonSubtitle) {
-        store.addElement(pageId, {
-          type: 'text', content: profile.seasonSubtitle,
-          x: Math.round(contentW * 0.1), y: centerY - 30, width: Math.round(contentW * 0.8), height: 24,
-          fontFamily: bodyFont, fontSize: 12, fontWeight: 500,
-          textAlign: 'center', color: '#ffffff',
-          letterSpacing: 3,
-        });
-      }
-      if (profile.seasonTitle) {
-        store.addElement(pageId, {
-          type: 'text', content: profile.seasonTitle,
-          x: Math.round(contentW * 0.1), y: centerY, width: Math.round(contentW * 0.8), height: 50,
-          fontFamily: headerFont, fontSize: 36, fontWeight: 300,
-          textAlign: 'center', color: '#ffffff',
-          letterSpacing: 2,
-        });
-      }
-      if (profile.seasonDescription) {
-        store.addElement(pageId, {
-          type: 'text', content: profile.seasonDescription,
-          x: Math.round(contentW * 0.2), y: centerY + 70, width: Math.round(contentW * 0.6), height: 60,
-          fontFamily: bodyFont, fontSize: ds.fontSize ? ds.fontSize + 1 : 12, fontWeight: 'normal',
-          textAlign: 'center', color: 'rgba(255,255,255,0.85)',
-          lineHeight: 1.7,
-        });
-      }
-    }
-    if (pageType === 'front' || pageType === 'back') {
-      const page = store.specialPages[pageId] || {};
-      const hasImg = Boolean(page.heroImage);
-      if (hasImg) {
-        store.addElement(pageId, { type: 'image', src: page.heroImage, x: 0, y: 0, width: Math.round(contentW), height: Math.round(contentH) });
-      }
-      const txtColor = hasImg ? '#ffffff' : (ds.headerColor || '#1a1a1a');
-      const subColor = hasImg ? 'rgba(255,255,255,0.85)' : (ds.cellColor || '#475569');
-      const cx = Math.round(contentW * 0.1);
-      const innerW = Math.round(contentW * 0.8);
-      let y = Math.round(contentH * (pageType === 'front' ? 0.36 : 0.3));
-
-      if (page.includeLogo !== false && profile.brandLogo) {
-        const lw = 150, lh = 80;
-        store.addElement(pageId, {
-          type: 'image', src: profile.brandLogo,
-          x: Math.round((contentW - lw) / 2), y: Math.max(0, y - lh - 18), width: lw, height: lh,
-        });
-      }
-
-      if (pageType === 'front') {
-        const eyebrow = page.frontEyebrow;
-        const title = page.frontTitle || profile.brandName || profile.companyName;
-        if (eyebrow) {
-          store.addElement(pageId, { type: 'text', content: eyebrow, x: cx, y, width: innerW, height: 22, fontFamily: bodyFont, fontSize: 12, fontWeight: 500, textAlign: 'center', color: subColor, letterSpacing: 2 });
-          y += 30;
-        }
-        if (title) {
-          store.addElement(pageId, { type: 'text', content: title, x: cx, y, width: innerW, height: 52, fontFamily: headerFont, fontSize: 40, fontWeight: 300, textAlign: 'center', color: txtColor, letterSpacing: 1.5 });
-        }
-      } else {
-        const heading = page.backHeading || 'Thank you';
-        store.addElement(pageId, { type: 'text', content: heading, x: cx, y, width: innerW, height: 44, fontFamily: headerFont, fontSize: 32, fontWeight: 300, textAlign: 'center', color: txtColor });
-        y += 70;
-        if (page.backMessage) {
-          store.addElement(pageId, { type: 'text', content: page.backMessage, x: Math.round(contentW * 0.2), y, width: Math.round(contentW * 0.6), height: 60, fontFamily: bodyFont, fontSize: ds.fontSize ? ds.fontSize + 1 : 12, textAlign: 'center', color: subColor, lineHeight: 1.7 });
-          y += 80;
-        }
-        const addressLine = [profile.companyAddress, [profile.city, profile.country].filter(Boolean).join(', ')].filter(Boolean).join(' · ');
-        const contact = [profile.websiteUrl, addressLine].filter(Boolean).join('\n');
-        if (contact) {
-          store.addElement(pageId, { type: 'text', content: contact, x: cx, y, width: innerW, height: 44, fontFamily: bodyFont, fontSize: 11, textAlign: 'center', color: subColor, lineHeight: 1.6 });
-          y += 50;
-        }
-        const socials = ['instagram', 'facebook', 'twitter', 'linkedin', 'youtube', 'tiktok', 'pinterest'].map((k) => profile[k]).filter(Boolean);
-        if (socials.length) {
-          store.addElement(pageId, { type: 'text', content: socials.join('  ·  '), x: cx, y, width: innerW, height: 22, fontFamily: bodyFont, fontSize: 10, textAlign: 'center', color: subColor, letterSpacing: 1.5 });
-        }
-      }
-    }
-    // profileStore is read inside but intentionally not a dep — seeding reads
-    // it lazily and must not re-run on every profile keystroke.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [documentStyles, contentW, contentH]);
-
   const handleScroll = useCallback(() => {
     const container = containerRef?.current;
     if (!container) return;
@@ -578,10 +439,18 @@ export default function DocumentPreview({
           {allPages.map((entry, i) => {
             const isEditing = entry.type === 'special' && entry.page?.id === editingPageId;
             const editingPage = isEditing ? specialPages[editingPageId] : null;
-            // Front/Back are structured covers that are ALWAYS directly editable
-            // in the document (no separate "Edit" mode) when in the editor.
-            const isCover = entry.type === 'special' && (entry.page?.type === 'front' || entry.page?.type === 'back');
-            const coverEditable = isCover && !bareMode && !!onEditPage;
+            // Structured special pages — Front/Back covers + the TOC / Brand /
+            // Season auto-pages — are ALWAYS directly editable in place in the
+            // document (no separate "Edit" mode): click selects, double-click
+            // edits, drag moves. Only genuinely free-form pages still open the
+            // element editor. `inlineEditable` also tells the wrapper NOT to
+            // route a click into the (free-form) page-edit mode.
+            const isInlineEditable = entry.type === 'special' && (
+              entry.page?.type === 'front' || entry.page?.type === 'back' ||
+              (entry.page?.type === 'toc' && entry.page?.tocAutoGenerated) ||
+              ((entry.page?.type === 'brand' || entry.page?.type === 'season') && (entry.page?.elements?.length ?? 0) === 0)
+            );
+            const inlineEditable = isInlineEditable && !bareMode && !!onEditPage;
             const bgPosX = editingPage?.bgPositionX ?? 50;
             const bgPosY = editingPage?.bgPositionY ?? 50;
             const bgOpacity = editingPage?.bgOpacity ?? 1;
@@ -831,60 +700,12 @@ export default function DocumentPreview({
                   </div>
                 )}
 
-                {/* Page content */}
-                {isEditing && (
-                  (editingPage?.type === 'toc' && editingPage?.tocAutoGenerated) ||
-                  ((editingPage?.type === 'brand' || editingPage?.type === 'season') && editingPage?.elements.length === 0)
-                  // Front & Back are NEVER edited via a page mode — they're
-                  // directly editable in place in the document (see the cover
-                  // render in the non-editing branch below).
-                ) ? (
-                  /* Auto-generated content: show live preview with editing overlay */
-                  <div
-                    style={{ position: 'relative', zIndex: 1, width: '100%', height: '100%' }}
-                  >
-                    {editingPage.type === 'toc' && (
-                      <TocAutoContent categories={tocCategories || []} documentStyles={documentStyles} categoryPageMap={categoryPageMap} pageColors={editingPage} />
-                    )}
-                    {editingPage.type === 'brand' && (
-                      <BrandIntroContent documentStyles={documentStyles} pageColors={editingPage} />
-                    )}
-                    {editingPage.type === 'season' && (
-                      <SeasonContent documentStyles={documentStyles} pageColors={editingPage} />
-                    )}
-                    {/* Page color bar + editing indicator */}
-                    <div className="absolute top-0 left-0 right-0" style={{ zIndex: 10 }}>
-                      <PageColorBar pageId={editingPageId} />
-                    </div>
-                    <div
-                      className="absolute top-10 right-3 flex items-center gap-2"
-                      style={{ zIndex: 10 }}
-                    >
-                      {(editingPage.type === 'brand' || editingPage.type === 'season') && (
-                        <button
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            convertAutoToElements(editingPageId, editingPage.type);
-                          }}
-                          className="text-[11px] text-white bg-indigo-500 hover:bg-indigo-600 px-2.5 py-1 rounded-full font-medium transition-colors"
-                        >
-                          Make editable
-                        </button>
-                      )}
-                      <span className="text-[11px] text-indigo-500 bg-indigo-50 px-2.5 py-1 rounded-full font-medium">
-                        {editingPage.type === 'toc'
-                          ? (t('tocEditingHint') || 'Style via Design panel')
-                          : 'Edit content in sidebar'}
-                      </span>
-                      <button
-                        onClick={(e) => { e.stopPropagation(); onEditPage?.(null); }}
-                        className="text-[11px] text-gray-400 hover:text-gray-600 bg-gray-100 hover:bg-gray-200 px-2 py-1 rounded-full transition-colors"
-                      >
-                        ✕
-                      </button>
-                    </div>
-                  </div>
-                ) : isEditing ? (
+                {/* Page content. TOC / Brand / Season are structured auto-pages,
+                    edited DIRECTLY in place (single click selects, double click
+                    edits, drag moves) like the Front / Back covers — they never
+                    enter a separate page-edit mode. Only genuinely free-form
+                    pages use the element editor below. */}
+                {isEditing ? (
                   <div
                     ref={editingPageRef}
                     tabIndex={0}
@@ -929,19 +750,19 @@ export default function DocumentPreview({
                   <div
                     style={{
                       position: 'relative', zIndex: 1, width: '100%', height: '100%',
-                      // Covers are edited in place (objects handle their own
-                      // clicks) — only the OTHER special pages click to enter
-                      // their editor.
-                      cursor: entry.type === 'special' && onEditPage && !isCover ? 'pointer' : undefined,
+                      // Structured pages (covers + TOC/Brand/Season) are edited in
+                      // place — their objects handle their own clicks. Only the
+                      // OTHER (free-form) special pages click to enter their editor.
+                      cursor: entry.type === 'special' && onEditPage && !isInlineEditable ? 'pointer' : undefined,
                     }}
-                    onClick={entry.type === 'special' && onEditPage && !isCover ? (e) => {
+                    onClick={entry.type === 'special' && onEditPage && !isInlineEditable ? (e) => {
                       // Identify the specific element clicked so edit mode opens
                       // with it pre-selected (intuitive direct manipulation),
                       // instead of dropping into the page unselected.
                       const elId = e.target.closest('[data-el-id]')?.dataset?.elId;
                       onEditPage(entry.page.id, elId || undefined);
                     } : undefined}
-                    title={entry.type === 'special' && onEditPage && !isCover ? 'Click to edit' : undefined}
+                    title={entry.type === 'special' && onEditPage && !isInlineEditable ? 'Click to edit' : undefined}
                     {...(entry.type === 'special' && entry.page?.type ? {
                       'data-style-target': `page-${entry.page.type}`,
                       'data-style-label': entry.page.type === 'front' ? 'Front page'
@@ -963,7 +784,7 @@ export default function DocumentPreview({
                         <PreviewTable headers={headers} rows={entry.rows} selectedColumns={selectedColumns} documentStyles={documentStyles} imageLookup={imageLookup} skuColumnIndex={skuColumnIndex} />
                       )
                     ) : (
-                      <SpecialPagePreview page={entry.page} tocCategories={tocCategories} documentStyles={documentStyles} categoryPageMap={categoryPageMap} bareMode={bareMode} editable={coverEditable} zoom={zoom} />
+                      <SpecialPagePreview page={entry.page} tocCategories={tocCategories} documentStyles={documentStyles} categoryPageMap={categoryPageMap} bareMode={bareMode} editable={inlineEditable} zoom={zoom} />
                     )}
                   </div>
                 )}

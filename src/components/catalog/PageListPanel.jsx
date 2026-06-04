@@ -407,7 +407,7 @@ function HeroFocusControl({ pageId, page, setPageColors }) {
   );
 }
 
-export default function PageListPanel({ onEditPage, tocCategories: _tocCategories, onScrollToPage: _onScrollToPage }) {
+export default function PageListPanel({ onEditPage: _onEditPage, tocCategories: _tocCategories, onScrollToPage: _onScrollToPage }) {
   const t = useT();
   const navigate = useNavigate();
   const isDemo = window.location.pathname.startsWith('/demo');
@@ -486,10 +486,6 @@ export default function PageListPanel({ onEditPage, tocCategories: _tocCategorie
         coverFields={coverFields}
       />
     ));
-  }
-
-  function handleTocEdit() {
-    onEditPage('page_toc');
   }
 
   // Build visible page list: only enabled specials + data sentinel + all free pages
@@ -655,15 +651,6 @@ export default function PageListPanel({ onEditPage, tocCategories: _tocCategorie
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
             <span className="text-[13px] font-medium text-gray-800">{t('tableOfContents')}</span>
-            {specialPages.page_toc?.enabled && (
-              <button
-                onClick={handleTocEdit}
-                className="text-gray-300 hover:text-indigo-500 transition-colors"
-                title="Edit page"
-              >
-                <svg width="12" height="12" viewBox="0 0 16 16" fill="currentColor"><path d="M12.146.854a.5.5 0 0 1 .708 0l2.292 2.292a.5.5 0 0 1 0 .708l-9.5 9.5a.5.5 0 0 1-.168.11l-3.5 1.5a.5.5 0 0 1-.65-.65l1.5-3.5a.5.5 0 0 1 .11-.168l9.5-9.5zM11.207 2.5 13.5 4.793 14.793 3.5 12.5 1.207 11.207 2.5zm1.586 3L10.5 3.207 3 10.707V11h.5a.5.5 0 0 1 .5.5v.5h.5a.5.5 0 0 1 .5.5v.5h.293l7.5-7.5z"/></svg>
-              </button>
-            )}
           </div>
           <ToggleSwitch
             checked={specialPages.page_toc?.enabled || false}
@@ -709,7 +696,6 @@ export default function PageListPanel({ onEditPage, tocCategories: _tocCategorie
       <BrandCard
         specialPages={specialPages}
         profileFields={profileFields}
-        onEditPage={onEditPage}
         togglePage={togglePage}
         navigate={navigate}
         basePath={basePath}
@@ -721,7 +707,6 @@ export default function PageListPanel({ onEditPage, tocCategories: _tocCategorie
       <SeasonCard
         specialPages={specialPages}
         profileFields={profileFields}
-        onEditPage={onEditPage}
         togglePage={togglePage}
         navigate={navigate}
         basePath={basePath}
@@ -867,7 +852,7 @@ function ProfileLink({ children }) {
   );
 }
 
-function BrandCard({ specialPages, profileFields, onEditPage, togglePage, navigate, basePath, collapsed, onToggleCollapsed }) {
+function BrandCard({ specialPages, profileFields, togglePage, navigate, basePath, collapsed, onToggleCollapsed }) {
   const hasBrandData = Boolean(profileFields.brandStory || profileFields.brandImage);
   const enabled = specialPages.page_brand?.enabled || false;
 
@@ -886,17 +871,6 @@ function BrandCard({ specialPages, profileFields, onEditPage, togglePage, naviga
             <path d="M4 6l4 4 4-4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
           </svg>
           <span className="text-[13px] font-medium text-gray-800 group-hover/cardheader:text-gray-900">Brand Introduction</span>
-          {enabled && (
-            <span
-              role="button"
-              tabIndex={0}
-              onClick={(e) => { e.stopPropagation(); onEditPage('page_brand'); }}
-              className="text-gray-300 hover:text-indigo-500 transition-colors"
-              title="Edit page"
-            >
-              <svg width="12" height="12" viewBox="0 0 16 16" fill="currentColor"><path d="M12.146.854a.5.5 0 0 1 .708 0l2.292 2.292a.5.5 0 0 1 0 .708l-9.5 9.5a.5.5 0 0 1-.168.11l-3.5 1.5a.5.5 0 0 1-.65-.65l1.5-3.5a.5.5 0 0 1 .11-.168l9.5-9.5zM11.207 2.5 13.5 4.793 14.793 3.5 12.5 1.207 11.207 2.5zm1.586 3L10.5 3.207 3 10.707V11h.5a.5.5 0 0 1 .5.5v.5h.5a.5.5 0 0 1 .5.5v.5h.293l7.5-7.5z"/></svg>
-            </span>
-          )}
         </button>
         <ToggleSwitch checked={enabled} onChange={() => togglePage('page_brand')} />
       </div>
@@ -958,7 +932,7 @@ function BrandCard({ specialPages, profileFields, onEditPage, togglePage, naviga
   );
 }
 
-function SeasonCard({ specialPages, profileFields, onEditPage, togglePage, navigate: _navigate, basePath: _basePath, collapsed, onToggleCollapsed }) {
+function SeasonCard({ specialPages, profileFields, togglePage, navigate: _navigate, basePath: _basePath, collapsed, onToggleCollapsed }) {
   const hasSeasonData = Boolean(profileFields.seasonTitle || profileFields.seasonImage);
   const enabled = specialPages.page_season?.enabled || false;
 
@@ -977,17 +951,6 @@ function SeasonCard({ specialPages, profileFields, onEditPage, togglePage, navig
             <path d="M4 6l4 4 4-4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
           </svg>
           <span className="text-[13px] font-medium text-gray-800 group-hover/cardheader:text-gray-900">Collection</span>
-          {enabled && (
-            <span
-              role="button"
-              tabIndex={0}
-              onClick={(e) => { e.stopPropagation(); onEditPage('page_season'); }}
-              className="text-gray-300 hover:text-indigo-500 transition-colors"
-              title="Edit page"
-            >
-              <svg width="12" height="12" viewBox="0 0 16 16" fill="currentColor"><path d="M12.146.854a.5.5 0 0 1 .708 0l2.292 2.292a.5.5 0 0 1 0 .708l-9.5 9.5a.5.5 0 0 1-.168.11l-3.5 1.5a.5.5 0 0 1-.65-.65l1.5-3.5a.5.5 0 0 1 .11-.168l9.5-9.5zM11.207 2.5 13.5 4.793 14.793 3.5 12.5 1.207 11.207 2.5zm1.586 3L10.5 3.207 3 10.707V11h.5a.5.5 0 0 1 .5.5v.5h.5a.5.5 0 0 1 .5.5v.5h.293l7.5-7.5z"/></svg>
-            </span>
-          )}
         </button>
         <ToggleSwitch checked={enabled} onChange={() => togglePage('page_season')} />
       </div>
