@@ -95,7 +95,7 @@ export default function BackCoverContent({ documentStyles, pageColors = {}, bare
     <div data-cover-root data-cover-zoom={zoom} style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
       {hasImage && (
         <>
-          <img src={pageColors.heroImage} alt="" data-style-target="image" data-style-label="Closing image" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
+          <img src={pageColors.heroImage} alt="" data-style-target="image" data-style-label="Closing image" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', objectPosition: `${pageColors.heroPosX ?? 50}% ${pageColors.heroPosY ?? 50}%`, display: 'block' }} />
           <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(0deg, rgba(0,0,0,0.45) 0%, rgba(0,0,0,0.2) 50%, rgba(0,0,0,0.3) 100%)', pointerEvents: 'none' }} />
         </>
       )}

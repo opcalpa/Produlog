@@ -383,6 +383,41 @@ function PageImagePicker({ value, onChange, onClear }) {
 // Front & Back cover objects come from the shared library (src/lib/coverObjects)
 // — ONE definition (company + social), no duplicate sets per page.
 
+// Focal-point picker for a full-bleed cover hero image (objectFit: cover). A
+// 3×3 grid sets heroPosX/heroPosY (objectPosition %), so the user can choose
+// which part of the photo stays in frame — the in-place replacement for the
+// old edit-mode background pan, with no mode to enter. Only shown once a hero
+// image exists.
+function HeroFocusControl({ pageId, page, setPageColors }) {
+  if (!page?.heroImage) return null;
+  const px = page.heroPosX ?? 50;
+  const py = page.heroPosY ?? 50;
+  const cells = [0, 50, 100];
+  return (
+    <div>
+      <label className="text-[10px] text-gray-400 mb-0.5 block">Bildposition</label>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 16px)', gap: 2 }}>
+        {cells.flatMap((y) => cells.map((x) => {
+          const active = px === x && py === y;
+          return (
+            <button
+              key={`${x}-${y}`}
+              type="button"
+              onClick={() => setPageColors(pageId, { heroPosX: x, heroPosY: y })}
+              title={`Fokus ${x}% / ${y}%`}
+              style={{
+                width: 16, height: 16, borderRadius: 3, cursor: 'pointer', padding: 0,
+                border: `1px solid ${active ? '#6366f1' : '#e5e7eb'}`,
+                background: active ? '#6366f1' : '#fff',
+              }}
+            />
+          );
+        }))}
+      </div>
+    </div>
+  );
+}
+
 export default function PageListPanel({ onEditPage, tocCategories: _tocCategories, onScrollToPage: _onScrollToPage }) {
   const t = useT();
   const navigate = useNavigate();
@@ -494,17 +529,6 @@ export default function PageListPanel({ onEditPage, tocCategories: _tocCategorie
               <path d="M4 6l4 4 4-4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
             </svg>
             <span className="text-[13px] font-medium text-gray-800 group-hover/cardheader:text-gray-900">{t('frontPage')}</span>
-            {specialPages.page_front?.enabled && (
-              <span
-                role="button"
-                tabIndex={0}
-                onClick={(e) => { e.stopPropagation(); onEditPage('page_front'); }}
-                className="text-gray-300 hover:text-indigo-500 transition-colors"
-                title="Edit page"
-              >
-                <svg width="12" height="12" viewBox="0 0 16 16" fill="currentColor"><path d="M12.146.854a.5.5 0 0 1 .708 0l2.292 2.292a.5.5 0 0 1 0 .708l-9.5 9.5a.5.5 0 0 1-.168.11l-3.5 1.5a.5.5 0 0 1-.65-.65l1.5-3.5a.5.5 0 0 1 .11-.168l9.5-9.5zM11.207 2.5 13.5 4.793 14.793 3.5 12.5 1.207 11.207 2.5zm1.586 3L10.5 3.207 3 10.707V11h.5a.5.5 0 0 1 .5.5v.5h.5a.5.5 0 0 1 .5.5v.5h.293l7.5-7.5z"/></svg>
-              </span>
-            )}
           </button>
           <ToggleSwitch
             checked={specialPages.page_front?.enabled || false}
@@ -555,6 +579,7 @@ export default function PageListPanel({ onEditPage, tocCategories: _tocCategorie
               onClear={() => setPageColors('page_front', { heroImage: '' })}
             />
           </label>
+          <HeroFocusControl pageId="page_front" page={specialPages.page_front} setPageColors={setPageColors} />
           <label className="flex items-center gap-2 text-xs text-gray-500">
             Background
             <input
@@ -730,17 +755,6 @@ export default function PageListPanel({ onEditPage, tocCategories: _tocCategorie
               <path d="M4 6l4 4 4-4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
             </svg>
             <span className="text-[13px] font-medium text-gray-800 group-hover/cardheader:text-gray-900">Back Page</span>
-            {specialPages.page_back?.enabled && (
-              <span
-                role="button"
-                tabIndex={0}
-                onClick={(e) => { e.stopPropagation(); onEditPage('page_back'); }}
-                className="text-gray-300 hover:text-indigo-500 transition-colors"
-                title="Edit page"
-              >
-                <svg width="12" height="12" viewBox="0 0 16 16" fill="currentColor"><path d="M12.146.854a.5.5 0 0 1 .708 0l2.292 2.292a.5.5 0 0 1 0 .708l-9.5 9.5a.5.5 0 0 1-.168.11l-3.5 1.5a.5.5 0 0 1-.65-.65l1.5-3.5a.5.5 0 0 1 .11-.168l9.5-9.5zM11.207 2.5 13.5 4.793 14.793 3.5 12.5 1.207 11.207 2.5zm1.586 3L10.5 3.207 3 10.707V11h.5a.5.5 0 0 1 .5.5v.5h.5a.5.5 0 0 1 .5.5v.5h.293l7.5-7.5z"/></svg>
-              </span>
-            )}
           </button>
           <ToggleSwitch
             checked={specialPages.page_back?.enabled || false}
@@ -788,6 +802,7 @@ export default function PageListPanel({ onEditPage, tocCategories: _tocCategorie
                   onClear={() => setPageColors('page_back', { heroImage: '' })}
                 />
               </label>
+              <HeroFocusControl pageId="page_back" page={specialPages.page_back} setPageColors={setPageColors} />
               <label className="flex items-center gap-2 text-xs text-gray-500">
                 Background
                 <input
