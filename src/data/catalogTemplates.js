@@ -3,6 +3,11 @@
  * 7 archetypes, each setting full per-role typography + layout + spacing.
  */
 
+// Small hero image for the template gallery thumbnails (so each card shows a
+// real, on-aesthetic photo, not a placeholder). Pexels, commercial-OK, each
+// verified for relevance against the template's character.
+const PV = (id) => `https://images.pexels.com/photos/${id}/pexels-photo-${id}.jpeg?auto=compress&cs=tinysrgb&w=600`;
+
 export const CATALOG_TEMPLATES = [
   // 1. NORDIC MINIMAL — Muuto, HAY, COS, Arket
   {
@@ -59,6 +64,7 @@ export const CATALOG_TEMPLATES = [
       // Special-page composition (cover / brand / season / toc)
       coverAlign: 'center',
       coverAccent: 'rule',
+      previewImage: PV(8251692),
     },
   },
 
@@ -116,6 +122,7 @@ export const CATALOG_TEMPLATES = [
       // Technical, left-anchored — a thin rule reads as a precision mark.
       coverAlign: 'left',
       coverAccent: 'rule',
+      previewImage: PV(6692600),
     },
   },
 
@@ -175,6 +182,7 @@ export const CATALOG_TEMPLATES = [
       // Oversized lowercase type, left-anchored, the signature red dot accent.
       coverAlign: 'left',
       coverAccent: 'dot',
+      previewImage: PV(1268579),
     },
   },
 
@@ -235,6 +243,7 @@ export const CATALOG_TEMPLATES = [
       // Dark, centred, ceremonial — a fine copper rule under the title.
       coverAlign: 'center',
       coverAccent: 'rule',
+      previewImage: PV(31242611),
     },
   },
 
@@ -294,6 +303,7 @@ export const CATALOG_TEMPLATES = [
       // Soft, centred, gentle rule.
       coverAlign: 'center',
       coverAccent: 'rule',
+      previewImage: PV(5853827),
     },
   },
 
@@ -351,6 +361,7 @@ export const CATALOG_TEMPLATES = [
       // Editorial left column — serif voice, left-anchored, quiet rule.
       coverAlign: 'left',
       coverAccent: 'rule',
+      previewImage: PV(14320922),
     },
   },
 
@@ -408,6 +419,7 @@ export const CATALOG_TEMPLATES = [
       // Clean professional — left-anchored with a small asterisk mark.
       coverAlign: 'left',
       coverAccent: 'asterisk',
+      previewImage: PV(8017404),
     },
   },
 ];

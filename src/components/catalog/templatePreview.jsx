@@ -51,6 +51,13 @@ export function MiniCatalogPreview({ styles: s }) {
 
   return (
     <div className="w-full relative overflow-hidden" style={{ backgroundColor: s.catalogBgColor || s.bgColor, aspectRatio: '3 / 4', padding: '10px 9px 8px' }}>
+      {/* Cover-style hero band so each gallery card reads as a real catalogue,
+          not a placeholder. Full-bleed at the top (escapes the card padding). */}
+      {s.previewImage && (
+        <div style={{ margin: '-10px -9px 7px', height: '38%', overflow: 'hidden', position: 'relative' }}>
+          <img src={s.previewImage} alt="" loading="lazy" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
+        </div>
+      )}
       <div style={{ fontFamily: `"${s.headingFont}", serif`, fontSize: '11px', fontWeight: 700, color: s.headingColor, letterSpacing: s.headingFont === 'Bebas Neue' ? '1.5px' : '-0.01em', lineHeight: 1.1, marginBottom: '6px', textTransform: s.headingFont === 'Bebas Neue' ? 'uppercase' : 'none' }}>
         Collection
       </div>
