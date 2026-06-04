@@ -21,7 +21,7 @@ function toDateInputValue(v) {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
 
-export default function TableRow({ row, headers, skuColumnIndex, duplicateSkus, compact, columnWidths, pinnedColumn, onPreviewImage, selected, onToggleSelect, activeCell, onCellActivate, onModifierSelect, onDragStartRow, onDragOverRow, onDropRow, onDragEndRow, isDragOverRow }) {
+export default function TableRow({ row, headers, skuColumnIndex, duplicateSkus, compact, columnWidths, pinnedColumn, selectedColumns, colAbsorbed, onPreviewImage, selected, onToggleSelect, onHide, hideCount = 1, activeCell, onCellActivate, onModifierSelect, onDragStartRow, onDragOverRow, onDropRow, onDragEndRow, isDragOverRow }) {
   const t = useT();
   const { updateCell, removeRow, duplicateRow, toggleRowHidden } = useTableStore();
   const isGuest = useWorkspaceStore((s) => s.isGuest);
@@ -90,11 +90,11 @@ export default function TableRow({ row, headers, skuColumnIndex, duplicateSkus, 
         {t('duplicateRow')}
       </button>
       <button
-        onClick={() => { toggleRowHidden(row.id); setContextMenu(null); }}
+        onClick={() => { (onHide ? onHide(row.id) : toggleRowHidden(row.id)); setContextMenu(null); }}
         className="w-full text-left px-3 py-1.5 hover:bg-gray-50 flex items-center gap-2 text-gray-700"
       >
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24" /><line x1="1" y1="1" x2="23" y2="23" /></svg>
-        {t('rowHide')}
+        {hideCount > 1 ? t('hideSelectedRowsN', hideCount) : t('rowHide')}
       </button>
       <div className="border-t border-gray-100 my-1" />
       <button
@@ -148,9 +148,12 @@ export default function TableRow({ row, headers, skuColumnIndex, duplicateSkus, 
 
       {/* Data cells */}
       {headers.map((header, ci) => {
-        // Hidden column → thin marker cell matching the header marker, so the
-        // table stays column-aligned. Non-interactive here (reveal lives on
-        // the header marker).
+        // Absorbed into an earlier hidden-column run → render nothing so the run
+        // collapses to a single marker (matches the header/bulk/add-row paths).
+        if (colAbsorbed?.has(ci)) return null;
+        // Hidden column (run start) → thin marker cell matching the header
+        // marker, so the table stays column-aligned. Non-interactive here
+        // (reveal lives on the header marker).
         if (header.hidden) {
           return <td key={header.id} className="border" style={{ width: 18, minWidth: 18, padding: 0, background: 'var(--bg-2)' }} />;
         }
@@ -158,10 +161,11 @@ export default function TableRow({ row, headers, skuColumnIndex, duplicateSkus, 
         const isPinned = pinnedColumn === ci;
         const isActiveCell = activeCell && activeCell.rowId === row.id && activeCell.colIndex === ci;
         const isDupSku = ci === skuColumnIndex && !!duplicateSkus?.has(String(row.cells[ci] ?? '').trim());
+        const isColSelected = selectedColumns?.has(ci);
         return (
           <td
             key={header.id}
-            className={`border ${compact ? 'px-2 py-0.5 text-xs' : 'px-3 py-1 text-sm'} ${isPinned ? 'z-10' : ''} relative group/cell`}
+            className={`border ${compact ? 'px-2 py-0.5 text-xs' : 'px-3 py-1 text-sm'} ${isPinned ? 'z-10' : ''}${isColSelected ? ' pl-col-sel' : ''} relative group/cell`}
             style={{
               ...(hasWidth ? { maxWidth: hasWidth, width: hasWidth } : {}),
               ...(isPinned ? { position: 'sticky', left: 0, backgroundColor: 'var(--app-bg, var(--bg-2))' } : {}),

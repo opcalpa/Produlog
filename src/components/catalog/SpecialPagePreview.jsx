@@ -5,7 +5,7 @@ import FrontCoverContent from './FrontCoverContent';
 import BackCoverContent from './BackCoverContent';
 import { useT } from '../../i18n/useI18n';
 
-export default function SpecialPagePreview({ page, tocCategories, documentStyles, categoryPageMap, bareMode: bareModeProp = false }) {
+export default function SpecialPagePreview({ page, tocCategories, documentStyles, categoryPageMap, bareMode: bareModeProp = false, editable = false, zoom = 1 }) {
   const t = useT();
   // Suppress editor scaffolding (placeholder text, hover overlays) in any
   // customer-facing surface: headless PDF (?bare=1), public share viewer
@@ -20,15 +20,14 @@ export default function SpecialPagePreview({ page, tocCategories, documentStyles
   if (page.type === 'season' && page.elements.length === 0) {
     return <SeasonContent documentStyles={documentStyles} pageColors={page} />;
   }
-  // Front / Back auto-covers render when the page has no *visible* free-form
-  // elements. The moment the user composes via element toggles or "convert to
-  // objects", those elements take over (backward compatible).
-  const noVisibleElements = !page.elements.some((el) => !el.hidden);
-  if (page.type === 'front' && noVisibleElements) {
-    return <FrontCoverContent documentStyles={documentStyles} pageColors={page} bareMode={bareMode} />;
+  // Front & Back are ONE structured cover each — always rendered by their cover
+  // component (typical objects are coverFields show-flags, not free elements).
+  // Single render path; clicking parts edits them in place.
+  if (page.type === 'front') {
+    return <FrontCoverContent documentStyles={documentStyles} pageColors={page} bareMode={bareMode} editable={editable && !bareMode} zoom={zoom} />;
   }
-  if (page.type === 'back' && noVisibleElements) {
-    return <BackCoverContent documentStyles={documentStyles} pageColors={page} bareMode={bareMode} />;
+  if (page.type === 'back') {
+    return <BackCoverContent documentStyles={documentStyles} pageColors={page} bareMode={bareMode} editable={editable && !bareMode} zoom={zoom} />;
   }
 
   // Render free-form elements (non-interactive preview)

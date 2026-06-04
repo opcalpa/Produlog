@@ -5,12 +5,13 @@ import useCatalogSelectionStore from '../../hooks/useCatalogSelection';
 import { pickTextColor } from '../../utils/contrast';
 import { pageTextStyle } from '../../lib/pageTextStyle';
 import EditablePageText from './EditablePageText';
+import CoverContactBlock from './CoverContactBlock';
+import { coverContactGroups } from '../../lib/coverObjects';
+import useCoverDrag from '../../hooks/useCoverDrag';
 
 const EID = { backHeading: 'back-heading', backMessage: 'back-message' };
 // Field → universal semantic text-role (shared across all special pages).
 const ROLE = { backHeading: 'pageTitle', backMessage: 'pageDescription' };
-
-const SOCIAL_FIELDS = ['instagram', 'facebook', 'twitter', 'linkedin', 'youtube', 'tiktok', 'pinterest'];
 
 /**
  * Auto-rendered Back cover / closing page. A real sign-off page (replaces the
@@ -19,15 +20,11 @@ const SOCIAL_FIELDS = ['instagram', 'facebook', 'twitter', 'linkedin', 'youtube'
  * Adaptive over a page background image like the Front cover; contrast-aware;
  * clean in export/present (bareMode).
  */
-export default function BackCoverContent({ documentStyles, pageColors = {}, bareMode = false }) {
+export default function BackCoverContent({ documentStyles, pageColors = {}, bareMode = false, editable = false, zoom = 1 }) {
   const ds = documentStyles || {};
   const brandLogo = useProfileStore((s) => s.brandLogo);
   const brandName = useProfileStore((s) => s.brandName);
   const companyName = useProfileStore((s) => s.companyName);
-  const websiteUrl = useProfileStore((s) => s.websiteUrl);
-  const companyAddress = useProfileStore((s) => s.companyAddress);
-  const city = useProfileStore((s) => s.city);
-  const country = useProfileStore((s) => s.country);
   const profile = useProfileStore();
   const setPageColors = useCatalogPageStore((s) => s.setPageColors);
   const overrides = useCatalogPageStore((s) => s.overrides);
@@ -56,15 +53,34 @@ export default function BackCoverContent({ documentStyles, pageColors = {}, bare
   const showRule = pageColors.showRule !== false;
   const shadow = onDark ? '0 2px 8px rgba(0,0,0,0.35)' : undefined;
 
+  // Per-object position offset (drag / arrow-key nudge) — see FrontCoverContent.
+  const offOf = (eid) => {
+    const o = overrides[eid]?.overrides;
+    return o && (o.dx || o.dy) ? { transform: `translate(${o.dx || 0}px, ${o.dy || 0}px)` } : null;
+  };
+
+  // Drag-to-move — one hook per movable object (fixed set, so unconditional).
+  const canDrag = editable && !bareMode;
+  const dLogo = useCoverDrag({ eid: 'back-logo', role: 'pageLogo', zoom, enabled: canDrag });
+  const dHeading = useCoverDrag({ eid: EID.backHeading, role: ROLE.backHeading, zoom, enabled: canDrag });
+  const dDivider = useCoverDrag({ eid: 'back-divider', role: 'coverDivider', zoom, enabled: canDrag });
+  const dMessage = useCoverDrag({ eid: EID.backMessage, role: ROLE.backMessage, zoom, enabled: canDrag });
+  const guard = (d, fn) => () => {
+    if (d.wasDragged.current) { d.wasDragged.current = false; return; }
+    fn();
+  };
+  const selectField = (f) => { if (!bareMode) select(EID[f], ROLE[f]); };
+
   const heading = pageColors.backHeading ?? 'Thank you';
   const message = pageColors.backMessage ?? '';
 
-  // Contact bits from the profile (only those with values).
-  const addressLine = [companyAddress, [city, country].filter(Boolean).join(', ')].filter(Boolean).join(' · ');
-  const contactLines = [websiteUrl, addressLine].filter(Boolean);
-  const socials = SOCIAL_FIELDS.map((k) => profile[k]).filter(Boolean);
+  // Shared contact block — toggled via the sidebar (coverFields), values live
+  // from the profile. Same object library + component as the Front cover.
+  const coverFields = pageColors.coverFields || {};
+  const contact = coverContactGroups(coverFields, profile);
+  const hasContact = contact.companyLines.length > 0 || contact.socials.length > 0;
 
-  const hasAnything = Boolean(heading || message || showLogo || hasImage || contactLines.length || socials.length || brandName || companyName);
+  const hasAnything = Boolean(heading || message || showLogo || hasImage || hasContact || brandName || companyName);
   if (!hasAnything && !bareMode) {
     return (
       <div style={{ width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 40 }}>
@@ -76,7 +92,7 @@ export default function BackCoverContent({ documentStyles, pageColors = {}, bare
   }
 
   return (
-    <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
+    <div data-cover-root data-cover-zoom={zoom} style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
       {hasImage && (
         <>
           <img src={pageColors.heroImage} alt="" data-style-target="image" data-style-label="Closing image" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
@@ -91,7 +107,9 @@ export default function BackCoverContent({ documentStyles, pageColors = {}, bare
             alt=""
             data-element-id="back-logo" data-role="pageLogo"
             data-style-target="image" data-style-label="Closing logo"
-            style={{ maxHeight: 56 * logoScale, maxWidth: '50%', width: 'auto', objectFit: 'contain', marginBottom: 26, filter: onDark ? 'brightness(0) invert(1)' : undefined }}
+            onPointerDown={canDrag ? dLogo.onPointerDown : undefined}
+            onClick={canDrag ? guard(dLogo, () => select('back-logo', 'pageLogo')) : undefined}
+            style={{ maxHeight: 56 * logoScale, maxWidth: '50%', width: 'auto', objectFit: 'contain', marginBottom: 26, filter: onDark ? 'brightness(0) invert(1)' : undefined, cursor: canDrag ? 'move' : undefined, ...offOf('back-logo') }}
           />
         )}
 
@@ -102,15 +120,25 @@ export default function BackCoverContent({ documentStyles, pageColors = {}, bare
             onStartEdit={() => startEdit('backHeading')}
             onCommit={(v) => commit('backHeading', v)}
             onStopEdit={stopEdit}
+            onSelect={canDrag ? guard(dHeading, () => selectField('backHeading')) : undefined}
+            onPointerDown={canDrag ? dHeading.onPointerDown : undefined}
             placeholder="Thank you"
             bareMode={bareMode}
             eid={EID.backHeading} role={ROLE.backHeading}
             dataStyleTarget="header" dataStyleLabel="Closing heading"
-            style={{ ...pageTextStyle('pageTitle', ds, overrides[EID.backHeading]?.overrides, { defaultVariant: 'M', fallbackColor: headingColor }), textShadow: shadow, textAlign: 'center' }}
+            style={{ ...pageTextStyle('pageTitle', ds, overrides[EID.backHeading]?.overrides, { defaultVariant: 'M', fallbackColor: headingColor }), textShadow: shadow, textAlign: 'center', ...offOf(EID.backHeading) }}
           />
         )}
 
-        {showRule && <div style={{ width: 50, height: 2, backgroundColor: ruleColor, margin: '18px auto' }} />}
+        {showRule && (
+          <div
+            data-element-id="back-divider" data-role="coverDivider"
+            data-style-target="rule" data-style-label="Closing divider"
+            onPointerDown={canDrag ? dDivider.onPointerDown : undefined}
+            onClick={bareMode ? undefined : (canDrag ? guard(dDivider, () => select('back-divider', 'coverDivider')) : () => select('back-divider', 'coverDivider'))}
+            style={{ width: 50, height: 2, backgroundColor: ruleColor, margin: '18px auto', cursor: bareMode ? undefined : (canDrag ? 'move' : 'pointer'), ...offOf('back-divider') }}
+          />
+        )}
 
         {(message || editingField === 'backMessage') && (
           <EditablePageText
@@ -119,28 +147,19 @@ export default function BackCoverContent({ documentStyles, pageColors = {}, bare
             onStartEdit={() => startEdit('backMessage')}
             onCommit={(v) => commit('backMessage', v)}
             onStopEdit={stopEdit}
+            onSelect={canDrag ? guard(dMessage, () => selectField('backMessage')) : undefined}
+            onPointerDown={canDrag ? dMessage.onPointerDown : undefined}
             placeholder="A closing note to your customer…"
             multiline
             bareMode={bareMode}
             eid={EID.backMessage} role={ROLE.backMessage}
             dataStyleTarget="body" dataStyleLabel="Closing message"
-            style={{ ...pageTextStyle('pageDescription', ds, overrides[EID.backMessage]?.overrides, { defaultVariant: 'M', fallbackColor: bodyColor }), maxWidth: 420, margin: '0 auto 8px', textShadow: shadow, textAlign: 'center' }}
+            style={{ ...pageTextStyle('pageDescription', ds, overrides[EID.backMessage]?.overrides, { defaultVariant: 'M', fallbackColor: bodyColor }), maxWidth: 420, margin: '0 auto 8px', textShadow: shadow, textAlign: 'center', ...offOf(EID.backMessage) }}
           />
         )}
 
-        {/* Contact block */}
-        {(contactLines.length > 0 || socials.length > 0) && (
-          <div style={{ marginTop: 18, fontFamily: bodyFont, color: bodyColor, textShadow: shadow }}>
-            {contactLines.map((line, i) => (
-              <div key={i} style={{ fontSize: 11, letterSpacing: '0.04em', marginBottom: 4 }}>{line}</div>
-            ))}
-            {socials.length > 0 && (
-              <div style={{ fontSize: 10, letterSpacing: '0.12em', textTransform: 'uppercase', marginTop: 8, opacity: 0.9 }}>
-                {socials.join('  ·  ')}
-              </div>
-            )}
-          </div>
-        )}
+        {/* Shared contact / social block (same component as the Front cover). */}
+        <CoverContactBlock eid="back-contact" coverFields={coverFields} profile={profile} ds={ds} bodyColor={bodyColor} shadow={shadow} bareMode={bareMode} editable={editable} zoom={zoom} />
       </div>
     </div>
   );

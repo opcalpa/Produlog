@@ -369,6 +369,7 @@ export default function TablePage() {
     categoryDescriptions, updateCategoryDescription,
   } = useTableStore();
   const [searchQuery, setSearchQuery] = useState('');
+  const [productsCollapsed, setProductsCollapsed] = useState(false);
   const compact = useUiPrefsStore((s) => s.tableCompact);
   const viewMode = useUiPrefsStore((s) => s.tableViewMode);
   const skuTemplate = useUiPrefsStore((s) => s.skuTemplate);
@@ -432,7 +433,7 @@ export default function TablePage() {
   const isMobile = useIsMobile();
   // Phone is for browsing (per mobile design philosophy) — the 280px inspector
   // rail would crush the grid below ~640px, so suppress it there.
-  const showInspector = showProducts && viewMode === 'table' && !isMobile;
+  const showInspector = showProducts && !productsCollapsed && viewMode === 'table' && !isMobile;
   // Inspector collapse: user can shrink to a 32px strip to reclaim grid width.
   const [inspectorCollapsed, setInspectorCollapsed] = useState(false);
 
@@ -481,7 +482,16 @@ export default function TablePage() {
           light until 5.2). Every handler preserved 1:1. */}
       {showProducts && (
         <div style={{ background: 'var(--bg-2)', borderBottom: '1px solid var(--rule)', display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 8, padding: '0 14px', minHeight: 42, position: 'sticky', top: 0, zIndex: 30 }}>
-          <span className="pl-mono pl-caps" style={{ fontSize: 10, color: 'var(--fg-3)' }}>products / {rows.length} rows</span>
+          {/* Click the title to collapse the grid below, keeping this bar. */}
+          <button
+            onClick={() => setProductsCollapsed((c) => !c)}
+            className="flex items-center gap-2 cursor-pointer select-none"
+            style={{ background: 'transparent', border: 0, padding: 0, color: 'inherit' }}
+            title={productsCollapsed ? t('expandTable') : t('collapseTable')}
+          >
+            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="var(--fg-4)" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" style={{ transform: productsCollapsed ? 'rotate(-90deg)' : 'none', transition: 'transform 120ms' }}><polyline points="6 9 12 15 18 9" /></svg>
+            <span className="pl-mono pl-caps" style={{ fontSize: 10, color: 'var(--fg-3)' }}>products / {rows.length} rows</span>
+          </button>
           <span style={{ width: 1, height: 18, background: 'var(--rule)', margin: '0 4px' }} />
 
           {/* Search */}
@@ -580,7 +590,7 @@ export default function TablePage() {
       {/* Content row: scrollable surface + (table view) dark right Inspector */}
       <div className="flex flex-1 min-h-0">
         <div className="flex-1 overflow-auto min-w-0 pb-4">
-          {showProducts && viewMode === 'table' && (
+          {showProducts && !productsCollapsed && viewMode === 'table' && (
             <DataTable
               searchQuery={searchQuery}
               compact={compact}
@@ -592,7 +602,7 @@ export default function TablePage() {
               onVisibleRowsChange={setVisibleRows}
             />
           )}
-          {showProducts && viewMode === 'form' && <ProductFormView searchQuery={searchQuery} />}
+          {showProducts && !productsCollapsed && viewMode === 'form' && <ProductFormView searchQuery={searchQuery} />}
           {showCategories && (
             <CategoryTable
               hideTitle={view === 'categories'}

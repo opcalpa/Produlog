@@ -1,0 +1,70 @@
+import { socialIcons } from '../icons/SocialIcons';
+import { pageTextStyle } from '../../lib/pageTextStyle';
+import { coverContactGroups } from '../../lib/coverObjects';
+import useCatalogPageStore from '../../store/useCatalogPageStore';
+import useCatalogSelectionStore from '../../hooks/useCatalogSelection';
+import useCoverDrag from '../../hooks/useCoverDrag';
+
+// Shared contact / social footer for the Front AND Back covers. ONE
+// implementation — both pages render this. Company group (name / brand /
+// address) + social/web group (with icons). Values are read LIVE from the
+// profile via coverContactGroups() (no duplication). The whole block is one
+// selectable unit using the shared `pageContact` role, so its format is
+// controlled from one place; `eid` gives each page an optional override.
+//
+// Props: eid, coverFields, profile, ds, bodyColor, shadow, bareMode, editable, zoom.
+export default function CoverContactBlock({ eid, coverFields = {}, profile = {}, ds = {}, bodyColor, shadow, bareMode = false, editable = false, zoom = 1 }) {
+  const overrides = useCatalogPageStore((s) => s.overrides);
+  const select = useCatalogSelectionStore((s) => s.select);
+  // Drag-to-move (edit mode only). Hook is unconditional — must precede the
+  // early return below to satisfy the rules of hooks.
+  const { onPointerDown, wasDragged } = useCoverDrag({ eid, role: 'pageContact', zoom, enabled: editable && !bareMode });
+
+  const { companyLines, socials } = coverContactGroups(coverFields, profile);
+  if (companyLines.length === 0 && socials.length === 0) return null;
+
+  // Position offset (drag / arrow-key nudge) shares the element's override entry.
+  const off = overrides[eid]?.overrides;
+  const transform = off && (off.dx || off.dy) ? `translate(${off.dx || 0}px, ${off.dy || 0}px)` : undefined;
+
+  // Click selects — unless it was the tail of a real drag (then swallow it).
+  const onClick = bareMode ? undefined : () => {
+    if (wasDragged.current) { wasDragged.current = false; return; }
+    select(eid, 'pageContact');
+  };
+
+  return (
+    <div
+      data-element-id={eid} data-role="pageContact"
+      data-style-target="body" data-style-label="Cover contact"
+      onPointerDown={bareMode ? undefined : onPointerDown}
+      onClick={onClick}
+      style={{
+        position: 'relative',
+        marginTop: 24,
+        ...pageTextStyle('pageContact', ds, overrides[eid]?.overrides, { defaultVariant: 'M', fallbackColor: bodyColor }),
+        transform,
+        textShadow: shadow,
+        textAlign: 'center',
+        cursor: bareMode ? undefined : (editable ? 'move' : 'pointer'),
+      }}
+    >
+      {companyLines.map((line, i) => (
+        <div key={i} style={{ marginBottom: 4 }}>{line}</div>
+      ))}
+      {socials.length > 0 && (
+        <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', gap: '6px 14px', marginTop: companyLines.length ? 12 : 0, fontSize: '0.9em', letterSpacing: '0.04em' }}>
+          {socials.map(({ source, value }) => {
+            const Icon = socialIcons[source];
+            return (
+              <span key={source} style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
+                {Icon && <Icon style={{ width: '1em', height: '1em', flexShrink: 0 }} />}
+                {value}
+              </span>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}

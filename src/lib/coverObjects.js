@@ -1,0 +1,63 @@
+// Shared "object library" for special-page covers (Front + Back). ONE
+// definition of the typical brand objects — company details, website, and
+// social handles — so the sidebar toggles, the store's show-flags, and the
+// rendered contact block all read the same source (no duplicate sets). Values
+// are read LIVE from the profile at render time, so there is no data
+// duplication: a brand edits its address/handles in ONE place (the Profile).
+//
+// Styling is unified too: the rendered block uses the single `pageContact`
+// text-role, so its format is controlled from one place across every cover,
+// with an optional per-page override (keyed by the block's eid).
+
+export const COVER_COMPANY_OBJECTS = [
+  { source: 'companyName', label: 'Company Name' },
+  { source: 'brandName', label: 'Brand Name' },
+  { source: 'companyAddress', label: 'Company Address' },
+];
+
+export const COVER_SOCIAL_OBJECTS = [
+  { source: 'websiteUrl', label: 'Website URL', icon: 'websiteUrl' },
+  { source: 'instagram', label: 'Instagram', icon: 'instagram' },
+  { source: 'facebook', label: 'Facebook', icon: 'facebook' },
+  { source: 'twitter', label: 'X (Twitter)', icon: 'twitter' },
+  { source: 'linkedin', label: 'LinkedIn', icon: 'linkedin' },
+  { source: 'youtube', label: 'YouTube', icon: 'youtube' },
+  { source: 'tiktok', label: 'TikTok', icon: 'tiktok' },
+  { source: 'pinterest', label: 'Pinterest', icon: 'pinterest' },
+];
+
+// The flat list of every toggleable field key (company + social).
+export const COVER_FIELD_KEYS = [...COVER_COMPANY_OBJECTS, ...COVER_SOCIAL_OBJECTS].map((o) => o.source);
+
+// Fresh show-flags object (all off → cover stays minimal/premium until opted in).
+export function defaultCoverFields() {
+  return COVER_FIELD_KEYS.reduce((o, k) => { o[k] = false; return o; }, {});
+}
+
+// Format the profile's address parts into one line (mirrors formatAddress in
+// the sidebar, joined with ' · ' for a single-line cover footer).
+export function formatCoverAddress(profile = {}) {
+  return [
+    profile.companyAddress,
+    profile.addressLine2,
+    [profile.postalCode, profile.city].filter(Boolean).join(' '),
+    profile.country,
+  ].filter(Boolean).join(' · ');
+}
+
+// Resolve the enabled objects (flag ON + a live profile value) into the two
+// rendered groups. Pure data — the render component maps socials to icons.
+//   → { companyLines: string[], socials: { source, value }[] }
+export function coverContactGroups(coverFields = {}, profile = {}) {
+  const companyLines = [];
+  if (coverFields.companyName && profile.companyName) companyLines.push(profile.companyName);
+  if (coverFields.brandName && profile.brandName) companyLines.push(profile.brandName);
+  const address = formatCoverAddress(profile);
+  if (coverFields.companyAddress && address) companyLines.push(address);
+
+  const socials = COVER_SOCIAL_OBJECTS
+    .filter((o) => coverFields[o.source] && profile[o.source])
+    .map((o) => ({ source: o.source, value: profile[o.source] }));
+
+  return { companyLines, socials };
+}

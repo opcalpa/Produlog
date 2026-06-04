@@ -17,12 +17,19 @@ import { IMAGE_ROLES, IMAGE_ROLE_GROUPS } from '../../utils/imageAnalyzer';
 // wizard) and inside the OnboardingWizard's .pl-root (whose button/input
 // reset would otherwise strip Tailwind styling).
 
-function sampleValue(rows, colIndex) {
+// Up to `max` DISTINCT non-empty examples — one value is too thin to trust a
+// type guess from; a few makes the guess (and any override) feel grounded.
+function sampleValues(rows, colIndex, max = 3) {
+  const seen = [];
   for (const row of rows) {
     const v = row?.cells?.[colIndex];
-    if (v && String(v).trim()) return String(v).trim();
+    const s = v != null ? String(v).trim() : '';
+    if (s && !seen.includes(s)) {
+      seen.push(s);
+      if (seen.length >= max) break;
+    }
   }
-  return '';
+  return seen;
 }
 
 const CONF_COLOR = { high: 'var(--good)', medium: 'var(--warn)', low: 'var(--fg-3)' };
@@ -59,6 +66,13 @@ export default function ColumnReviewStep({ headers, rows, suggestions, onConfirm
     return out;
   }, [decisions]);
 
+  // How many guesses we're NOT confident about — the rows the user should
+  // actually look at. Drives the summary line + per-row highlighting.
+  const attentionCount = useMemo(
+    () => decisions.filter((d) => d.confidence !== 'high').length,
+    [decisions],
+  );
+
   function setDecision(i, patch) {
     setDecisions((prev) => prev.map((d, idx) => (idx === i ? { ...d, ...patch } : d)));
   }
@@ -90,6 +104,11 @@ export default function ColumnReviewStep({ headers, rows, suggestions, onConfirm
         <span>{counts['image-library']} {t('reviewColumnsImages')}</span>
         <span style={{ color: 'var(--fg-4)' }}>·</span>
         <span>{counts.category} {t('reviewColumnsCategories')}</span>
+        <span style={{ flex: 1 }} />
+        {/* Re-pitch: "we did the work — just check the few I'm unsure about". */}
+        <span style={{ color: attentionCount > 0 ? 'var(--warn)' : 'var(--good)' }}>
+          {attentionCount > 0 ? t('reviewNeedsAttention', attentionCount) : t('reviewAllClear')}
+        </span>
       </div>
 
       <div style={{ border: '1px solid var(--rule)', background: 'var(--bg-2)' }}>
@@ -106,18 +125,23 @@ export default function ColumnReviewStep({ headers, rows, suggestions, onConfirm
             <tbody>
               {headers.map((h, i) => {
                 const d = decisions[i];
-                const sample = sampleValue(rows, i);
+                const samples = sampleValues(rows, i);
+                // Only the uncertain rows earn the badge + reason + highlight; the
+                // confident ones stay calm so the eye lands on what needs a look.
+                const needsLook = d.confidence !== 'high';
                 return (
-                  <tr key={h.id} style={{ borderTop: '1px solid var(--rule)' }}>
-                    <td style={{ padding: '10px 16px' }}>
+                  <tr key={h.id} style={{ borderTop: '1px solid var(--rule)', background: needsLook ? 'color-mix(in srgb, var(--warn) 8%, transparent)' : 'transparent' }}>
+                    <td style={{ padding: '10px 16px', boxShadow: needsLook ? 'inset 3px 0 0 0 var(--warn)' : 'none' }}>
                       <div style={{ fontWeight: 500, color: 'var(--fg)', maxWidth: 160, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{h.name}</div>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 3 }}>
-                        <ConfidenceBadge level={d.confidence} />
-                        <span className="pl-mono" style={{ fontSize: 10, color: 'var(--fg-3)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{d.reason}</span>
-                      </div>
+                      {needsLook && (
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 3 }}>
+                          <ConfidenceBadge level={d.confidence} />
+                          <span className="pl-mono" style={{ fontSize: 10, color: 'var(--fg-3)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{d.reason}</span>
+                        </div>
+                      )}
                     </td>
-                    <td className="pl-mono" style={{ padding: '10px 16px', color: 'var(--fg-3)', fontSize: 11, maxWidth: 180, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={sample}>
-                      {sample || <span style={{ color: 'var(--fg-4)' }}>—</span>}
+                    <td className="pl-mono" style={{ padding: '10px 16px', color: 'var(--fg-3)', fontSize: 11, maxWidth: 200, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={samples.join('   ·   ')}>
+                      {samples.length ? samples.join('  ·  ') : <span style={{ color: 'var(--fg-4)' }}>—</span>}
                     </td>
                     <td style={{ padding: '10px 16px' }}>
                       <select

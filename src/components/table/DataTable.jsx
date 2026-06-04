@@ -314,7 +314,7 @@ export default function DataTable({
   onVisibleRowsChange,
 }) {
   const t = useT();
-  const { headers, rows, addColumn, addCategoryColumn, addColumnOfType, addRow, addTypedColumn, removeColumn, reorderColumn, toggleColumnHidden, toggleRowHidden, setColumnsHidden, removeColumns, moveColumns, setRowsHidden, moveRows } = useTableStore();
+  const { headers, rows, addColumn, addCategoryColumn, addColumnOfType, addRow, addTypedColumn, removeColumn, reorderColumn, setColumnsHidden, removeColumns, moveColumns, setRowsHidden, moveRows } = useTableStore();
   const folders = useImageStore((s) => s.folders);
 
   // Track which folder IDs are already added as image-library columns
@@ -437,6 +437,12 @@ export default function DataTable({
 
   const clearColSelection = () => setSelectedColumns(new Set());
   const hideSelectedColumns = () => { setColumnsHidden([...selectedColumns], true); clearColSelection(); };
+  // Hide from a column's right-click menu — if the clicked column is part of a
+  // multi-selection, hide the WHOLE selection (Sheets behaviour); else just it.
+  const hideColumnSmart = (ci) => {
+    if (selectedColumns.has(ci) && selectedColumns.size > 1) { setColumnsHidden([...selectedColumns], true); clearColSelection(); }
+    else setColumnsHidden([ci], true);
+  };
   const selColArr = [...selectedColumns];
   const allSelColsImage = selColArr.length > 0 && selColArr.every((i) => {
     const h = headers[i];
@@ -539,6 +545,40 @@ export default function DataTable({
     onVisibleRowsChange?.(filteredAndSortedRows);
   }, [filteredAndSortedRows, onVisibleRowsChange]);
 
+  // Excel/Sheets-style run merging: a block of CONSECUTIVE hidden rows/columns
+  // collapses to a SINGLE marker that restores the whole run on click. Without
+  // this, hiding N adjacent rows/cols shows N separate slivers.
+  const rowSegments = useMemo(() => {
+    const segs = [];
+    for (let i = 0; i < filteredAndSortedRows.length; i++) {
+      const row = filteredAndSortedRows[i];
+      if (!row.hidden) { segs.push({ kind: 'row', row }); continue; }
+      const ids = [row.id];
+      let j = i + 1;
+      while (j < filteredAndSortedRows.length && filteredAndSortedRows[j].hidden) { ids.push(filteredAndSortedRows[j].id); j++; }
+      segs.push({ kind: 'hidden', ids, firstRow: row });
+      i = j - 1;
+    }
+    return segs;
+  }, [filteredAndSortedRows]);
+
+  // For columns: the run's marker lives at its first index; every later index
+  // in the run is "absorbed" (rendered as nothing by EVERY row type so column
+  // alignment never drifts). colRunOf maps a run-start index → its full run.
+  const { colAbsorbed, colRunOf } = useMemo(() => {
+    const absorbed = new Set();
+    const runOf = new Map();
+    for (let i = 0; i < headers.length; i++) {
+      if (!headers[i].hidden) continue;
+      const run = [i];
+      let j = i + 1;
+      while (j < headers.length && headers[j].hidden) { run.push(j); absorbed.add(j); j++; }
+      runOf.set(i, run);
+      i = j - 1;
+    }
+    return { colAbsorbed: absorbed, colRunOf: runOf };
+  }, [headers]);
+
   function handleDragStart(colIndex) {
     dragFromIndex.current = colIndex;
   }
@@ -606,6 +646,11 @@ export default function DataTable({
   }
 
   const hideSelectedRows = () => { setRowsHidden([...selectedRows], true); setSelectedRows(new Set()); };
+  // Hide from a row's right-click menu — same selection-aware behaviour.
+  const hideRowSmart = (rowId) => {
+    if (selectedRows.has(rowId) && selectedRows.size > 1) { setRowsHidden([...selectedRows], true); setSelectedRows(new Set()); }
+    else setRowsHidden([rowId], true);
+  };
   const allSelected = selectedRows.size > 0 && selectedRows.size === allVisibleIds.size;
   const someSelected = selectedRows.size > 0;
 
@@ -711,15 +756,19 @@ export default function DataTable({
               />
             </th>
             {headers.map((header, i) => {
-              // Hidden column → thin clickable marker that reveals it. Rendered
-              // in BOTH thead and every row (see TableRow) at the same slot so
-              // the table's column alignment never drifts.
+              // Absorbed into an earlier hidden-column run → render nothing so the
+              // whole run reads as ONE marker (alignment matches every row type).
+              if (colAbsorbed.has(i)) return null;
+              // Hidden column (run start) → thin clickable marker that reveals the
+              // whole run. Rendered in BOTH thead and every row (see TableRow) at
+              // the same slot so the table's column alignment never drifts.
               if (header.hidden) {
+                const run = colRunOf.get(i) || [i];
                 return (
                   <th
                     key={header.id}
-                    onClick={() => toggleColumnHidden(i)}
-                    title={`${t('showColumn')}: ${header.name}`}
+                    onClick={() => setColumnsHidden(run, false)}
+                    title={run.length > 1 ? t('showHiddenColsN', run.length) : `${t('showColumn')}: ${header.name}`}
                     className="border sticky top-0 z-20 cursor-pointer select-none"
                     style={{ width: 18, minWidth: 18, padding: 0, color: 'var(--fg-4)', background: 'var(--bg-2)' }}
                   >
@@ -740,6 +789,8 @@ export default function DataTable({
                   onSort={(e) => handleHeaderClick(e, i)}
                   onSortDir={(dir) => setSortColumn(i, dir)}
                   selected={selectedColumns.has(i)}
+                  onHide={hideColumnSmart}
+                  hideCount={selectedColumns.has(i) && selectedColumns.size > 1 ? selectedColumns.size : 1}
                   onResizeStart={(e) => handleResizeStart(e, i)}
                   isPinned={isPinned}
                   onTogglePin={() => setPinnedColumn(isPinned ? null : i)}
@@ -927,6 +978,13 @@ export default function DataTable({
                 <span className="pl-mono text-[9px] uppercase tracking-wider font-semibold" style={{ color: 'var(--accent)' }}>{t('bulkFillTag')}</span>
               </td>
               {headers.map((header, ci) => (
+                // Absorbed run member → nothing (keeps alignment with the header).
+                colAbsorbed.has(ci) ? null :
+                // Collapse hidden columns here too, else the full-width input
+                // forces the whole column wide under auto table-layout.
+                header.hidden ? (
+                  <td key={header.id} className="border" style={{ width: 18, minWidth: 18, padding: 0, background: 'var(--bg-2)' }} />
+                ) : (
                 <td key={header.id} className="border px-1 py-1">
                   {header.type === 'text' && (
                     <div className="flex gap-1">
@@ -949,38 +1007,59 @@ export default function DataTable({
                     </div>
                   )}
                 </td>
+                )
               ))}
               <td className="border" />
             </tr>
           )}
-          {filteredAndSortedRows.map((row) => (
-            row.hidden ? (
-              // Hidden row → thin collapsed marker keeping its place in the
-              // list. Non-destructive: the row still exports/lays out; this
-              // just pulls it out of the working view.
-              <tr key={row.id} className="group/row" style={{ background: 'var(--bg-2)' }}>
-                <td className="border text-center" style={{ width: 36 }} />
-                <td colSpan={headers.length + 1} className="border px-3 py-1">
-                  <button
-                    onClick={() => toggleRowHidden(row.id)}
-                    className="inline-flex items-center gap-2 text-xs"
-                    style={{ color: 'var(--fg-3)' }}
-                    title={t('showRow')}
+          {rowSegments.map((seg) => (
+            seg.kind === 'hidden' ? (
+              // Run of CONSECUTIVE hidden rows → one very thin Excel-style sliver
+              // that nearly vanishes (a clickable double-line marker). Click
+              // restores the whole run. Non-destructive (rows still export/lay
+              // out — this just pulls them from the working view).
+              <tr
+                key={`hidden-${seg.firstRow.id}`}
+                className="group/hidden cursor-pointer"
+                style={{ height: 9 }}
+                onClick={() => setRowsHidden(seg.ids, false)}
+                title={seg.ids.length > 1
+                  ? t('showHiddenRowsN', seg.ids.length)
+                  : `${t('showRow')}: ${String(seg.firstRow.cells?.[0] ?? '').trim() || `#${seg.firstRow.id}`}`}
+              >
+                <td className="border p-0 text-center" style={{ width: 36, background: 'var(--bg-2)' }}>
+                  {/* Tiny reveal marker; turns accent on hover. */}
+                  <span
+                    className="inline-flex items-center justify-center select-none transition-colors group-hover/hidden:text-[var(--accent)]"
+                    style={{ height: 9, fontSize: 9, lineHeight: 1, color: 'var(--fg-4)' }}
                   >
-                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24" /><line x1="1" y1="1" x2="23" y2="23" /></svg>
-                    <span className="truncate" style={{ maxWidth: 320 }}>{String(row.cells?.[0] ?? '').trim() || `#${row.id}`}</span>
-                    <span className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--accent)' }}>· {t('showRow')}</span>
-                  </button>
+                    <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"><polyline points="6 9 12 15 18 9" /></svg>
+                  </span>
+                </td>
+                {/* Collapsed double-line strip — reads as a hidden gap. A run of
+                    several shows a small count so it's clear more than one hides. */}
+                <td
+                  colSpan={headers.length + 1}
+                  className="p-0 pl-hidden-strip transition-colors text-left"
+                  style={{ background: 'var(--bg-2)', height: 9, boxShadow: 'inset 0 1px 0 0 var(--rule-2), inset 0 -1px 0 0 var(--rule-2)' }}
+                >
+                  {seg.ids.length > 1 && (
+                    <span className="pl-mono pl-caps opacity-0 group-hover/hidden:opacity-100 transition-opacity" style={{ fontSize: 8, color: 'var(--accent)', paddingLeft: 6 }}>
+                      {t('showHiddenRowsN', seg.ids.length)}
+                    </span>
+                  )}
                 </td>
               </tr>
             ) : (
-              <TableRow key={row.id} row={row} headers={headers} skuColumnIndex={skuColumnIndex} duplicateSkus={duplicateSkus} compact={compact} columnWidths={columnWidths} pinnedColumn={pinnedColumn} onPreviewImage={setPreviewImage} selected={selectedRows.has(row.id)} onToggleSelect={() => toggleSelectRow(row.id)} activeCell={activeCell} onCellActivate={setActiveCell ? (ci) => setActiveCell({ rowId: row.id, colIndex: ci }) : undefined}
-                onModifierSelect={(e) => handleRowSelect(e, row.id)}
-                onDragStartRow={() => { dragFromRowRef.current = row.id; }}
-                onDragOverRow={() => { if (dragOverRowId !== row.id) setDragOverRowId(row.id); }}
-                onDropRow={() => handleRowDrop(row.id)}
+              <TableRow key={seg.row.id} row={seg.row} headers={headers} skuColumnIndex={skuColumnIndex} duplicateSkus={duplicateSkus} compact={compact} columnWidths={columnWidths} pinnedColumn={pinnedColumn} selectedColumns={selectedColumns} colAbsorbed={colAbsorbed} onPreviewImage={setPreviewImage} selected={selectedRows.has(seg.row.id)} onToggleSelect={() => toggleSelectRow(seg.row.id)} activeCell={activeCell} onCellActivate={setActiveCell ? (ci) => setActiveCell({ rowId: seg.row.id, colIndex: ci }) : undefined}
+                onModifierSelect={(e) => handleRowSelect(e, seg.row.id)}
+                onHide={hideRowSmart}
+                hideCount={selectedRows.has(seg.row.id) && selectedRows.size > 1 ? selectedRows.size : 1}
+                onDragStartRow={() => { dragFromRowRef.current = seg.row.id; }}
+                onDragOverRow={() => { if (dragOverRowId !== seg.row.id) setDragOverRowId(seg.row.id); }}
+                onDropRow={() => handleRowDrop(seg.row.id)}
                 onDragEndRow={() => { dragFromRowRef.current = null; setDragOverRowId(null); }}
-                isDragOverRow={dragOverRowId === row.id}
+                isDragOverRow={dragOverRowId === seg.row.id}
               />
             )
           ))}
@@ -1030,20 +1109,33 @@ export default function DataTable({
           )}
         </tbody>
         <tfoot>
-          <tr>
-            <td
-              colSpan={headers.length + 2}
-              className="border px-1 py-1"
-            >
-              <button
-                onClick={addRow}
-                className="w-8 h-8 flex items-center justify-center text-lg font-bold transition-colors mx-auto"
-                style={{ background: 'var(--bg-3)', color: 'var(--fg-3)', border: '1px solid var(--rule-2)' }}
-                title={t('addRow')}
+          {/* Add-row looks like a real empty row: same thin cell/column
+              dividers as data rows, + in the checkbox column, whole row
+              clickable. */}
+          <tr
+            onClick={addRow}
+            className="group/addrow cursor-pointer"
+            style={{ height: 32 }}
+            title={t('addRow')}
+          >
+            <td className="border text-center align-middle" style={{ width: 36 }}>
+              <span
+                className="inline-flex items-center justify-center select-none transition-colors group-hover/addrow:text-[var(--accent)]"
+                style={{ fontSize: 16, lineHeight: 1, color: 'var(--fg-4)' }}
               >
                 +
-              </button>
+              </span>
             </td>
+            {headers.map((header, ci) => (
+              // Match the collapsed run structure so the add-row stays aligned.
+              colAbsorbed.has(ci) ? null :
+              header.hidden ? (
+                <td key={header.id} className="border" style={{ width: 18, minWidth: 18, padding: 0, background: 'var(--bg-2)' }} />
+              ) : (
+                <td key={header.id} className="border" />
+              )
+            ))}
+            <td className="border" />
           </tr>
         </tfoot>
       </table>

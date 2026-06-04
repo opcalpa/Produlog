@@ -37,6 +37,8 @@ export default function TableHeader({
   filterValue,
   onFilterChange,
   selected = false,
+  onHide,
+  hideCount = 1,
   isDragOver,
   onDragStart,
   onDragOver,
@@ -123,7 +125,7 @@ export default function TableHeader({
         ...(width ? { width, minWidth: width, maxWidth: width } : {}),
         ...(pinStyle || {}),
         ...(isDragOver ? { boxShadow: 'inset 2px 0 0 0 var(--accent)' } : {}),
-        ...(selected ? { background: 'var(--accent-tint, rgba(212,237,31,0.20))', boxShadow: 'inset 0 0 0 1px var(--accent)' } : {}),
+        ...(selected ? { background: 'color-mix(in srgb, var(--accent) 45%, var(--bg))', boxShadow: 'inset 0 -2px 0 0 var(--accent), inset 0 0 0 1px var(--accent)' } : {}),
         ...(fileDropHover ? { boxShadow: 'inset 0 0 0 2px var(--accent)', background: 'var(--accent-tint)' } : {}),
       }}
     >
@@ -218,7 +220,8 @@ export default function TableHeader({
           onUpdateType={(ci, type, meta) => updateHeaderType(ci, type, meta)}
           onSetRole={(role) => setHeaderRole(colIndex, role)}
           onRename={() => onDoubleClick?.()}
-          onHide={(ci) => toggleColumnHidden(ci)}
+          onHide={(ci) => (onHide ? onHide(ci) : toggleColumnHidden(ci))}
+          hideCount={hideCount}
           onRemove={() => setConfirmDelete(true)}
           sortDirection={sortDirection}
           onSortDir={onSortDir}

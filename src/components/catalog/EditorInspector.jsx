@@ -50,7 +50,9 @@ const ROLE_LABEL = {
   pageEyebrow: 'Eyebrow',
   pageTitle: 'Title',
   pageDescription: 'Description',
+  pageContact: 'Contact',
   pageLogo: 'Logo',
+  coverDivider: 'Divider',
 };
 
 function roleLabel(role) {
@@ -166,7 +168,7 @@ export default function EditorInspector({ onSnapshot, onReplaceImage, width = 28
           </div>
         )}
 
-        {primary && primary.role !== 'productCard' && primary.role !== 'sectionTitle' && primary.role !== 'pageLogo' && mode === 'style' && (
+        {primary && primary.role !== 'productCard' && primary.role !== 'sectionTitle' && primary.role !== 'pageLogo' && primary.role !== 'coverDivider' && mode === 'style' && (
           <ScopeToggle scope={scope} setScope={setScope} role={primary.role} roleCount={roleCount} multiCount={sameRole ? selected.length : 0} roleOverrideCount={roleOverrideCount} onResetRole={resetRole} />
         )}
 
@@ -350,22 +352,102 @@ function BodyPlaceholder({ kind, phase }) {
   );
 }
 
+// Structured-cover objects that can be repositioned (drag / arrow-key nudge).
+// They get a Position footer in the inspector on top of their normal controls.
+const COVER_ROLES = ['pageEyebrow', 'pageTitle', 'pageDescription', 'pageContact', 'pageLogo', 'coverDivider'];
+
+function PositionControl({ single, onSnapshot }) {
+  const overrides = useCatalogPageStore((s) => s.overrides);
+  const setOverride = useCatalogPageStore((s) => s.setOverride);
+  const o = overrides[single.id]?.overrides || {};
+  const dx = o.dx || 0;
+  const dy = o.dy || 0;
+  const moved = !!(dx || dy);
+  const nudge = (ddx, ddy) => { onSnapshot?.(); setOverride(single.id, single.role, { dx: dx + ddx, dy: dy + ddy }); };
+  const reset = () => { onSnapshot?.(); setOverride(single.id, single.role, { dx: null, dy: null }); };
+  // Align the object's center to the page axis. The cover is a centered flex
+  // column, so we can't read a stored x/y — instead measure the live canvas node
+  // and its cover root (which carries the zoom) and convert the screen-space
+  // delta back into layout-pixel offset.
+  const centerOn = (axis) => {
+    const node = [...document.querySelectorAll(`[data-element-id="${single.id}"]`)]
+      .sort((a, b) => b.getBoundingClientRect().width - a.getBoundingClientRect().width)[0];
+    const root = node?.closest('[data-cover-root]');
+    if (!node || !root) return;
+    const z = parseFloat(root.getAttribute('data-cover-zoom')) || 1;
+    const nr = node.getBoundingClientRect();
+    const rr = root.getBoundingClientRect();
+    onSnapshot?.();
+    if (axis === 'x') {
+      const d = ((rr.left + rr.width / 2) - (nr.left + nr.width / 2)) / z;
+      setOverride(single.id, single.role, { dx: Math.round(dx + d) });
+    } else {
+      const d = ((rr.top + rr.height / 2) - (nr.top + nr.height / 2)) / z;
+      setOverride(single.id, single.role, { dy: Math.round(dy + d) });
+    }
+  };
+  const NudgeBtn = ({ label, onClick, title }) => (
+    <button onClick={onClick} title={title} className="pl-mono"
+      style={{ width: 26, height: 24, cursor: 'pointer', background: 'var(--bg-3)', color: 'var(--fg)', border: '1px solid var(--rule-2)', fontSize: 12, lineHeight: 1 }}>{label}</button>
+  );
+  return (
+    <div style={{ padding: '14px 16px', borderTop: '1px solid var(--rule)' }}>
+      <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--fg-3)', marginBottom: 8 }}>Position</div>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 8 }}>
+        <div style={{ display: 'flex', gap: 4 }}>
+          <NudgeBtn label="←" onClick={() => nudge(-1, 0)} title="Vänster" />
+          <NudgeBtn label="→" onClick={() => nudge(1, 0)} title="Höger" />
+          <NudgeBtn label="↑" onClick={() => nudge(0, -1)} title="Upp" />
+          <NudgeBtn label="↓" onClick={() => nudge(0, 1)} title="Ner" />
+        </div>
+        <span className="pl-mono" style={{ fontSize: 10, color: 'var(--fg-3)' }}>{dx}, {dy}</span>
+      </div>
+      <div style={{ display: 'flex', gap: 4, marginBottom: 8 }}>
+        <button onClick={() => centerOn('x')} title="Centrera horisontellt på sidan" className="pl-mono pl-caps"
+          style={{ flex: 1, height: 24, cursor: 'pointer', background: 'var(--bg-3)', color: 'var(--fg)', border: '1px solid var(--rule-2)', fontSize: 9 }}>↔ Centrera</button>
+        <button onClick={() => centerOn('y')} title="Centrera vertikalt på sidan" className="pl-mono pl-caps"
+          style={{ flex: 1, height: 24, cursor: 'pointer', background: 'var(--bg-3)', color: 'var(--fg)', border: '1px solid var(--rule-2)', fontSize: 9 }}>↕ Centrera</button>
+      </div>
+      <div className="pl-mono" style={{ fontSize: 9, color: 'var(--fg-4)', marginBottom: moved ? 8 : 0, lineHeight: 1.5 }}>
+        Dra objektet på sidan eller nudga med piltangenter (Shift = 10px).
+      </div>
+      {moved && (
+        <button onClick={reset} className="pl-mono pl-caps"
+          style={{ fontSize: 10, width: '100%', padding: 8, cursor: 'pointer', background: 'transparent', color: 'var(--warn)', border: '1px solid var(--warn)' }}>
+          Återställ till mall
+        </button>
+      )}
+    </div>
+  );
+}
+
 function SelectedBody({ single, extraIds = [], scope, hasOverride, onSnapshot, onReplaceImage }) {
   const role = single.role;
-  if (TEXT_INSPECTOR_ROLES.includes(role)) {
-    return <TextBody single={single} extraIds={extraIds} scope={scope} hasOverride={hasOverride} onSnapshot={onSnapshot} />;
-  }
-  if (role === 'productImage') {
-    return <ImageBody single={single} extraIds={extraIds} scope={scope} hasOverride={hasOverride} onSnapshot={onSnapshot} onReplaceImage={onReplaceImage} />;
-  }
-  if (role === 'pageLogo') {
-    return <LogoBody single={single} hasOverride={hasOverride} onSnapshot={onSnapshot} onReplaceImage={onReplaceImage} />;
-  }
-  if (role === 'productCard') {
-    return <CardBody single={single} extraIds={extraIds} hasOverride={hasOverride} onSnapshot={onSnapshot} />;
-  }
   if (role === 'sectionTitle') return <SectionBody single={single} onSnapshot={onSnapshot} />;
-  return <BodyPlaceholder kind="Element" phase="4.8" />;
+
+  let body = null;
+  if (TEXT_INSPECTOR_ROLES.includes(role)) {
+    body = <TextBody single={single} extraIds={extraIds} scope={scope} hasOverride={hasOverride} onSnapshot={onSnapshot} />;
+  } else if (role === 'productImage') {
+    body = <ImageBody single={single} extraIds={extraIds} scope={scope} hasOverride={hasOverride} onSnapshot={onSnapshot} onReplaceImage={onReplaceImage} />;
+  } else if (role === 'pageLogo') {
+    body = <LogoBody single={single} hasOverride={hasOverride} onSnapshot={onSnapshot} onReplaceImage={onReplaceImage} />;
+  } else if (role === 'productCard') {
+    body = <CardBody single={single} extraIds={extraIds} hasOverride={hasOverride} onSnapshot={onSnapshot} />;
+  } else if (role !== 'coverDivider') {
+    body = <BodyPlaceholder kind="Element" phase="4.8" />;
+  }
+
+  // Cover objects get a Position footer (drag/nudge) below their normal body.
+  if (COVER_ROLES.includes(role)) {
+    return (
+      <div style={{ flex: 1, display: 'flex', flexDirection: 'column', minHeight: 0 }}>
+        {body || <div style={{ flex: 1 }} />}
+        <PositionControl single={single} onSnapshot={onSnapshot} />
+      </div>
+    );
+  }
+  return body;
 }
 
 // Row layout shared by SectionBody / TextBody / ImageBody. Declared up

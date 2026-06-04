@@ -47,6 +47,7 @@ export default function CategoryTable({
   const folders = useImageStore((s) => s.folders);
   const [showAddMenu, setShowAddMenu] = useState(false);
   const [previewImage, setPreviewImage] = useState(null);
+  const [collapsed, setCollapsed] = useState(false);
   const addMenuRef = useRef(null);
 
   // Close add menu on outside click
@@ -71,8 +72,18 @@ export default function CategoryTable({
         // Module header band — mirrors the Products SecondaryBar so the two
         // tables read as stacked modules in one app instead of a loose heading
         // floating in whitespace.
-        <div className="flex items-center gap-2" style={{ background: 'var(--bg-2)', borderTop: '1px solid var(--rule)', borderBottom: '1px solid var(--rule)', padding: '0 14px', minHeight: 42 }}>
-          <span className="pl-mono pl-caps" style={{ fontSize: 10, color: 'var(--fg-3)' }}>categories / {categories.length}</span>
+        <div className="flex items-center gap-2" style={{ background: 'var(--bg-2)', borderTop: '1px solid var(--rule)', borderBottom: collapsed ? 0 : '1px solid var(--rule)', padding: '0 14px', minHeight: 42 }}>
+          {/* Click the title to collapse the table below, keeping this band so
+              it can be expanded again. */}
+          <button
+            onClick={() => setCollapsed((c) => !c)}
+            className="flex items-center gap-2 cursor-pointer select-none"
+            style={{ background: 'transparent', border: 0, padding: 0, color: 'inherit' }}
+            title={collapsed ? t('expandTable') : t('collapseTable')}
+          >
+            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="var(--fg-4)" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" style={{ transform: collapsed ? 'rotate(-90deg)' : 'none', transition: 'transform 120ms' }}><polyline points="6 9 12 15 18 9" /></svg>
+            <span className="pl-mono pl-caps" style={{ fontSize: 10, color: 'var(--fg-3)' }}>categories / {categories.length}</span>
+          </button>
           <span className="relative group/info" style={{ display: 'inline-flex' }}>
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="var(--fg-4)" strokeWidth="2" className="cursor-help" strokeLinecap="round"><circle cx="12" cy="12" r="10" /><line x1="12" y1="16" x2="12" y2="12" /><line x1="12" y1="8" x2="12.01" y2="8" /></svg>
             <span className="absolute left-full top-1/2 -translate-y-1/2 ml-2 px-3 py-1.5 text-[11px] rounded-lg opacity-0 pointer-events-none group-hover/info:opacity-100 transition-opacity z-50 max-w-[240px] whitespace-normal leading-relaxed" style={{ background: 'var(--bg-3)', color: 'var(--fg)', border: '1px solid var(--rule-2)' }}>
@@ -81,7 +92,7 @@ export default function CategoryTable({
           </span>
         </div>
       )}
-      <div>
+      <div style={{ display: collapsed ? 'none' : undefined }}>
         <table className={`app-themed border-collapse border w-full ${compact ? 'text-xs' : 'text-sm'}`}>
           <thead>
             <tr>

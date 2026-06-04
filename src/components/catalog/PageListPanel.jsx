@@ -1,10 +1,11 @@
-import { useState, useRef, useEffect, useMemo } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { useNavigate } from 'react-router-dom';
 import useCatalogPageStore from '../../store/useCatalogPageStore';
 import useProfileStore from '../../store/useProfileStore';
 import useProfileDrawer from '../../store/useProfileDrawer';
 import { socialIcons } from '../icons/SocialIcons';
+import { COVER_COMPANY_OBJECTS, COVER_SOCIAL_OBJECTS } from '../../lib/coverObjects';
 import ToggleSwitch from './ToggleSwitch';
 import LibraryPickerModal from '../images/LibraryPickerModal';
 import { useT } from '../../i18n/useI18n';
@@ -167,17 +168,6 @@ function AddressEditPopover({ onClose }) {
   );
 }
 
-// Format the full address from profile fields for display on the page
-function formatAddress(profile) {
-  const lines = [];
-  if (profile.companyAddress) lines.push(profile.companyAddress);
-  if (profile.addressLine2) lines.push(profile.addressLine2);
-  const cityLine = [profile.postalCode, profile.city].filter(Boolean).join(' ');
-  if (cityLine) lines.push(cityLine);
-  if (profile.country) lines.push(profile.country);
-  return lines.join('\n');
-}
-
 // Page-level text-color picker shown at the top of the front/back page cards.
 // One control covers every auto-seeded text element on the page (anything with
 // a _source set) so users don't have to enter edit mode and recolor each text
@@ -235,51 +225,27 @@ function TextColorRow({ pageId, value, themeFallback, setPageColors, page }) {
   );
 }
 
-function CheckboxRow({ source, label, fontSize, fontWeight, y, icon, profileFields, elementBySource, updateElement: _updateElement, addElement: _addElement, seedColor }) {
+function CheckboxRow({ pageId, source, label, icon, profileFields, coverFields }) {
   const [popoverOpen, setPopoverOpen] = useState(false);
   const Icon = icon ? socialIcons[icon] : null;
   const isAddress = source === 'companyAddress';
-  const value = isAddress ? formatAddress(profileFields) : profileFields[source];
   const hasValue = isAddress
     ? Boolean(profileFields.companyAddress || profileFields.postalCode || profileFields.city)
-    : Boolean(value);
-  const el = elementBySource[source];
-  const isVisible = el ? !el.hidden : false;
+    : Boolean(profileFields[source]);
+  // The structured cover renders this object when its flag is on; values come
+  // live from the profile (no element / no duplication). Shared Front + Back.
+  const isVisible = !!coverFields[source];
 
   return (
     <div key={source} className="relative flex items-center gap-2 text-xs text-gray-500">
       <input
         type="checkbox"
-        checked={!!isVisible}
+        checked={isVisible}
         disabled={!hasValue}
         onChange={(e) => {
           const store = useCatalogPageStore.getState();
           store.snapshot();
-          const currentEl = store.specialPages.page_front?.elements.find((x) => x._source === source);
-          const content = isAddress ? formatAddress(profileFields) : value;
-          if (e.target.checked) {
-            if (currentEl) {
-              store.updateElement('page_front', currentEl.id, { hidden: false, content });
-            } else {
-              store.addElement('page_front', {
-                type: 'text',
-                _source: source,
-                content,
-                x: 24,
-                y,
-                width: 746,
-                height: isAddress ? Math.round(fontSize * 1.8 * 3) : Math.round(fontSize * 1.8),
-                fontFamily: 'Georgia',
-                fontSize,
-                fontWeight,
-                fontStyle: 'normal',
-                textAlign: 'center',
-                color: seedColor || '#1e293b',
-              });
-            }
-          } else {
-            if (currentEl) store.updateElement('page_front', currentEl.id, { hidden: true });
-          }
+          store.setCoverField(pageId, source, e.target.checked);
         }}
         className="rounded"
       />
@@ -414,40 +380,8 @@ function PageImagePicker({ value, onChange, onClear }) {
   );
 }
 
-const brandQuickAdds = [
-  { source: 'companyName', label: 'Company Name', fontSize: 24, fontWeight: 'bold', y: 160 },
-  { source: 'brandName', label: 'Brand Name', fontSize: 32, fontWeight: 'bold', y: 200 },
-];
-
-const companyDetailAdds = [
-  { source: 'companyAddress', label: 'Company Address', fontSize: 14, fontWeight: 'normal', y: 270 },
-];
-
-const socialQuickAdds = [
-  { source: 'websiteUrl', label: 'Website URL', fontSize: 12, fontWeight: 'normal', y: 310, icon: 'websiteUrl' },
-  { source: 'instagram', label: 'Instagram', fontSize: 12, fontWeight: 'normal', y: 340, icon: 'instagram' },
-  { source: 'facebook', label: 'Facebook', fontSize: 12, fontWeight: 'normal', y: 360, icon: 'facebook' },
-  { source: 'twitter', label: 'X (Twitter)', fontSize: 12, fontWeight: 'normal', y: 380, icon: 'twitter' },
-  { source: 'linkedin', label: 'LinkedIn', fontSize: 12, fontWeight: 'normal', y: 400, icon: 'linkedin' },
-  { source: 'youtube', label: 'YouTube', fontSize: 12, fontWeight: 'normal', y: 420, icon: 'youtube' },
-  { source: 'tiktok', label: 'TikTok', fontSize: 12, fontWeight: 'normal', y: 440, icon: 'tiktok' },
-  { source: 'pinterest', label: 'Pinterest', fontSize: 12, fontWeight: 'normal', y: 460, icon: 'pinterest' },
-];
-
-// Back page quick-adds — contact / CTA elements positioned for a closing page
-const backCtaAdds = [
-  { source: '_cta_headline', label: 'CTA Headline', fontSize: 28, fontWeight: 'bold', y: 180, defaultContent: 'Get in Touch' },
-  { source: '_cta_body', label: 'CTA Body Text', fontSize: 14, fontWeight: 'normal', y: 230, defaultContent: 'We would love to hear from you. Reach out for orders, partnerships, or inquiries.' },
-];
-
-const backContactAdds = [
-  { source: 'companyName', label: 'Company Name', fontSize: 18, fontWeight: 'bold', y: 320 },
-  { source: 'companyAddress', label: 'Company Address', fontSize: 12, fontWeight: 'normal', y: 350 },
-  { source: 'websiteUrl', label: 'Website', fontSize: 12, fontWeight: 'normal', y: 420, icon: 'websiteUrl' },
-  { source: 'instagram', label: 'Instagram', fontSize: 12, fontWeight: 'normal', y: 445, icon: 'instagram' },
-  { source: 'facebook', label: 'Facebook', fontSize: 12, fontWeight: 'normal', y: 465, icon: 'facebook' },
-  { source: 'linkedin', label: 'LinkedIn', fontSize: 12, fontWeight: 'normal', y: 485, icon: 'linkedin' },
-];
+// Front & Back cover objects come from the shared library (src/lib/coverObjects)
+// — ONE definition (company + social), no duplicate sets per page.
 
 export default function PageListPanel({ onEditPage, tocCategories: _tocCategories, onScrollToPage: _onScrollToPage }) {
   const t = useT();
@@ -477,7 +411,6 @@ export default function PageListPanel({ onEditPage, tocCategories: _tocCategorie
   const _addFreePage = useCatalogPageStore((s) => s.addFreePage);
   const _removeFreePage = useCatalogPageStore((s) => s.removeFreePage);
   const _reorderPage = useCatalogPageStore((s) => s.reorderPage);
-  const addElement = useCatalogPageStore((s) => s.addElement);
   const _removeElement = useCatalogPageStore((s) => s.removeElement);
   const setPageColors = useCatalogPageStore((s) => s.setPageColors);
 
@@ -513,105 +446,22 @@ export default function PageListPanel({ onEditPage, tocCategories: _tocCategorie
     seasonBgColor: s.seasonBgColor,
   })));
 
-  const updateElement = useCatalogPageStore((s) => s.updateElement);
 
-  const frontElements = useMemo(() => specialPages.page_front?.elements || [], [specialPages]);
-  const elementBySource = useMemo(() => {
-    const map = {};
-    for (const el of frontElements) {
-      if (el._source) map[el._source] = el;
-    }
-    return map;
-  }, [frontElements]);
-
-  const backElements = useMemo(() => specialPages.page_back?.elements || [], [specialPages]);
-  const backElementBySource = useMemo(() => {
-    const map = {};
-    for (const el of backElements) {
-      if (el._source) map[el._source] = el;
-    }
-    return map;
-  }, [backElements]);
-
-  // Effective text color for auto-seeded elements: page override → theme default.
-  // Used both for the picker's initial display value and as the seed color for
-  // newly-added elements so they match the user's intent from the first click.
-  const frontTextColor = specialPages.page_front?.customTextColor || themeTextColor;
-  const backTextColor = specialPages.page_back?.customTextColor || themeTextColor;
-
-  function renderTextCheckboxes(items) {
-    return items.map(({ source, label, fontSize, fontWeight, y, icon }) => (
+  // Shared cover-object toggles for BOTH Front and Back — one renderer driving
+  // the page's coverFields show-flags from the shared object library.
+  function renderCoverToggles(pageId, items) {
+    const coverFields = specialPages[pageId]?.coverFields || {};
+    return items.map(({ source, label, icon }) => (
       <CheckboxRow
         key={source}
+        pageId={pageId}
         source={source}
         label={label}
-        fontSize={fontSize}
-        fontWeight={fontWeight}
-        y={y}
         icon={icon}
         profileFields={profileFields}
-        elementBySource={elementBySource}
-        updateElement={updateElement}
-        addElement={addElement}
-        seedColor={frontTextColor}
+        coverFields={coverFields}
       />
     ));
-  }
-
-  function renderBackPageCheckboxes(items) {
-    return items.map(({ source, label, fontSize, fontWeight, y, icon, defaultContent }) => {
-      const isCta = source.startsWith('_cta_');
-      const isAddress = source === 'companyAddress';
-      const value = isCta ? defaultContent : (isAddress ? formatAddress(profileFields) : profileFields[source]);
-      const hasValue = isCta ? true : (isAddress
-        ? Boolean(profileFields.companyAddress || profileFields.postalCode || profileFields.city)
-        : Boolean(value));
-      const el = backElementBySource[source];
-      const isVisible = el ? !el.hidden : false;
-      const Icon = icon ? socialIcons[icon] : null;
-
-      return (
-        <label key={source} className="flex items-center gap-2 text-xs text-gray-500">
-          <input
-            type="checkbox"
-            checked={!!isVisible}
-            disabled={!hasValue}
-            onChange={(e) => {
-              const store = useCatalogPageStore.getState();
-              store.snapshot();
-              const currentEl = store.specialPages.page_back?.elements.find((x) => x._source === source);
-              const content = isCta ? defaultContent : (isAddress ? formatAddress(profileFields) : value);
-              if (e.target.checked) {
-                if (currentEl) {
-                  store.updateElement('page_back', currentEl.id, { hidden: false, content });
-                } else {
-                  store.addElement('page_back', {
-                    type: 'text',
-                    _source: source,
-                    content,
-                    x: 24,
-                    y,
-                    width: 746,
-                    height: isAddress ? Math.round(fontSize * 1.8 * 3) : Math.round(fontSize * 1.8),
-                    fontFamily: 'Georgia',
-                    fontSize,
-                    fontWeight,
-                    fontStyle: 'normal',
-                    textAlign: 'center',
-                    color: backTextColor || '#1e293b',
-                  });
-                }
-              } else {
-                if (currentEl) store.updateElement('page_back', currentEl.id, { hidden: true });
-              }
-            }}
-            className="rounded"
-          />
-          {Icon && <Icon className="w-3.5 h-3.5 text-gray-400" />}
-          {label}
-        </label>
-      );
-    });
   }
 
   function handleTocEdit() {
@@ -765,8 +615,7 @@ export default function PageListPanel({ onEditPage, tocCategories: _tocCategorie
               Company Details
             </summary>
             <div className="ml-3 mt-1 flex flex-col gap-1.5">
-              {renderTextCheckboxes(brandQuickAdds)}
-              {renderTextCheckboxes(companyDetailAdds)}
+              {renderCoverToggles('page_front', COVER_COMPANY_OBJECTS)}
             </div>
           </details>
 
@@ -779,7 +628,7 @@ export default function PageListPanel({ onEditPage, tocCategories: _tocCategorie
               Social Media
             </summary>
             <div className="ml-3 mt-1 flex flex-col gap-1.5">
-              {renderTextCheckboxes(socialQuickAdds)}
+              {renderCoverToggles('page_front', COVER_SOCIAL_OBJECTS)}
             </div>
           </details>
         </div>
@@ -970,29 +819,29 @@ export default function PageListPanel({ onEditPage, tocCategories: _tocCategorie
                 Include Logo
               </label>
 
-              {/* CTA Elements */}
-              <details className="group" open>
+              {/* Company Details — same shared object library as the Front cover */}
+              <details className="group/backcompany" open>
                 <summary className="text-xs font-medium text-gray-500 cursor-pointer select-none flex items-center gap-1 hover:text-gray-700">
-                  <svg width="10" height="10" viewBox="0 0 16 16" fill="none" className="shrink-0 text-gray-400 transition-transform duration-150 -rotate-90 group-open:rotate-0">
+                  <svg width="10" height="10" viewBox="0 0 16 16" fill="none" className="shrink-0 text-gray-400 transition-transform duration-150 -rotate-90 group-open/backcompany:rotate-0">
                     <path d="M4 6l4 4 4-4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
                   </svg>
-                  Call to Action
+                  Company Details
                 </summary>
                 <div className="ml-3 mt-1 flex flex-col gap-1.5">
-                  {renderBackPageCheckboxes(backCtaAdds)}
+                  {renderCoverToggles('page_back', COVER_COMPANY_OBJECTS)}
                 </div>
               </details>
 
-              {/* Contact Details */}
-              <details className="group/contact">
+              {/* Social Media — same shared object library as the Front cover */}
+              <details className="group/backsocial">
                 <summary className="text-xs font-medium text-gray-500 cursor-pointer select-none flex items-center gap-1 hover:text-gray-700">
-                  <svg width="10" height="10" viewBox="0 0 16 16" fill="none" className="shrink-0 text-gray-400 transition-transform duration-150 -rotate-90 group-open/contact:rotate-0">
+                  <svg width="10" height="10" viewBox="0 0 16 16" fill="none" className="shrink-0 text-gray-400 transition-transform duration-150 -rotate-90 group-open/backsocial:rotate-0">
                     <path d="M4 6l4 4 4-4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
                   </svg>
-                  Contact & Social
+                  Social Media
                 </summary>
                 <div className="ml-3 mt-1 flex flex-col gap-1.5">
-                  {renderBackPageCheckboxes(backContactAdds)}
+                  {renderCoverToggles('page_back', COVER_SOCIAL_OBJECTS)}
                 </div>
               </details>
             </div>

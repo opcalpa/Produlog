@@ -237,8 +237,8 @@ export default function LayoutPanel({
           Typography & Colors. Lives here because it only matters when
           Group by is active, and a user-flow of "turn grouping on → pick
           how the group header looks" should not require hopping panels.
-          Title / description / image content stays editable via DataDrawer
-          (P1d.2). */}
+          Title / description / image content stays editable on the dedicated
+          Tables page. */}
       {groupBy?.enabled && (
         <div id="style-section-group" className="pt-2 mt-1 border-t border-gray-100 space-y-1.5">
           <p className="text-[10px] font-semibold text-gray-400 uppercase tracking-wider px-1">Category header</p>

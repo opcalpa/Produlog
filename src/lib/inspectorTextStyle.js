@@ -26,6 +26,7 @@ const ROLE_FN = {
   pageTitle: (ds) => pageRoleGlobalStyle('pageTitle', ds),
   pageEyebrow: (ds) => pageRoleGlobalStyle('pageEyebrow', ds),
   pageDescription: (ds) => pageRoleGlobalStyle('pageDescription', ds),
+  pageContact: (ds) => pageRoleGlobalStyle('pageContact', ds),
 };
 
 // documentStyles keys the renderer honors per role (global scope).
@@ -37,6 +38,7 @@ const GLOBAL_KEYS = {
   pageTitle: { family: 'pageTitleFontFamily', size: 'pageTitleFontSize', weight: 'pageTitleFontWeight', color: 'pageTitleColor' },
   pageEyebrow: { family: 'pageEyebrowFontFamily', size: 'pageEyebrowFontSize', weight: 'pageEyebrowFontWeight', color: 'pageEyebrowColor' },
   pageDescription: { family: 'pageDescFontFamily', size: 'pageDescFontSize', weight: 'pageDescFontWeight', color: 'pageDescColor', italic: 'pageDescFontStyle' },
+  pageContact: { family: 'pageContactFontFamily', size: 'pageContactFontSize', weight: 'pageContactFontWeight', color: 'pageContactColor' },
 };
 
 const PAGE_ROLES = PAGE_TEXT_ROLES;

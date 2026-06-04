@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import { useT } from '../../i18n/useI18n';
 import { IMAGE_ROLES, IMAGE_ROLE_GROUPS } from '../../utils/imageAnalyzer';
 import { CATEGORY_ROLES, categoryLevelLabel, isCategoryRole, levelOfRole } from '../../lib/categoryLevels';
@@ -25,6 +26,7 @@ export default function ColumnHeaderMenu({
   onSetRole,
   onRename,
   onHide,
+  hideCount = 1,
   onRemove,
   sortDirection,
   onSortDir,
@@ -91,7 +93,9 @@ export default function ColumnHeaderMenu({
     ? 'category'
     : (typeOptions.some((o) => o.value === header.type && o.value !== 'category') ? header.type : 'text');
 
-  return (
+  // Portal to <body> so the menu escapes the table's stacking/overflow context
+  // — otherwise the neighbouring category table's sticky header paints over it.
+  return createPortal(
     <div
       ref={ref}
       className="pl-grid-menu fixed z-[200] border rounded-lg text-[13px] w-64 py-1"
@@ -290,7 +294,7 @@ export default function ColumnHeaderMenu({
           <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24" />
           <line x1="1" y1="1" x2="23" y2="23" />
         </svg>
-        {t('columnHide')}
+        {hideCount > 1 ? t('hideSelectedColsN', hideCount) : t('columnHide')}
       </button>
 
       <button
@@ -304,6 +308,7 @@ export default function ColumnHeaderMenu({
         </svg>
         {t('columnDelete')}
       </button>
-    </div>
+    </div>,
+    document.body
   );
 }

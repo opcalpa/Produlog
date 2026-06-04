@@ -10,7 +10,10 @@
 // product-role machinery in roleTypography.js, but resolves a *role base* +
 // per-element overrides instead of pure documentStyles keys.
 
-export const PAGE_TEXT_ROLES = ['pageEyebrow', 'pageTitle', 'pageDescription'];
+// pageContact = the shared contact/social block (Front + Back). Its own role so
+// the brand can style every cover's contact footer from ONE place, independent
+// of body descriptions, with a per-page override still available.
+export const PAGE_TEXT_ROLES = ['pageEyebrow', 'pageTitle', 'pageDescription', 'pageContact'];
 
 // Relative size steps. M = the role's natural base; S/L scale it. Stored per
 // element as override.sizeVariant; each page also picks a defaultVariant so
@@ -45,6 +48,14 @@ const ROLE_BASE = {
     lineHeight: 1.7,
     color: '#475569',
   },
+  pageContact: {
+    fontSize: 11,
+    fontWeight: 400,
+    letterSpacing: '0.04em',
+    textTransform: undefined,
+    lineHeight: 1.6,
+    color: '#475569',
+  },
 };
 
 // documentStyles keys per role (global scope). Mirrors GLOBAL_KEYS in
@@ -54,10 +65,11 @@ const GLOBAL_KEYS = {
   pageTitle: { family: 'pageTitleFontFamily', size: 'pageTitleFontSize', weight: 'pageTitleFontWeight', color: 'pageTitleColor' },
   pageEyebrow: { family: 'pageEyebrowFontFamily', size: 'pageEyebrowFontSize', weight: 'pageEyebrowFontWeight', color: 'pageEyebrowColor' },
   pageDescription: { family: 'pageDescFontFamily', size: 'pageDescFontSize', weight: 'pageDescFontWeight', color: 'pageDescColor', style: 'pageDescFontStyle' },
+  pageContact: { family: 'pageContactFontFamily', size: 'pageContactFontSize', weight: 'pageContactFontWeight', color: 'pageContactColor' },
 };
 
 function familyFallback(role, ds) {
-  if (role === 'pageDescription') return ds.fontFamily || 'Arial, sans-serif';
+  if (role === 'pageDescription' || role === 'pageContact') return ds.fontFamily || 'Arial, sans-serif';
   return ds.headerFontFamily || ds.fontFamily || 'Georgia, serif';
 }
 

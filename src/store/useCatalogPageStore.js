@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { saveStore } from '../lib/cloudStorage';
 import { wsKey, BASE_KEYS } from '../lib/workspaceKey';
+import { defaultCoverFields } from '../lib/coverObjects';
 
 const defaultDocumentStyles = {
   fontFamily: 'Arial',
@@ -126,6 +127,7 @@ const defaultSpecialPages = {
     label: 'Front Page',
     enabled: false,
     elements: [],
+    coverFields: defaultCoverFields(),
   },
   page_toc: {
     id: 'page_toc',
@@ -141,6 +143,7 @@ const defaultSpecialPages = {
     label: 'Back Page',
     enabled: false,
     elements: [],
+    coverFields: defaultCoverFields(),
   },
   page_brand: {
     id: 'page_brand',
@@ -173,6 +176,25 @@ const stored = loadFromStorage();
 for (const key of ['page_back', 'page_brand', 'page_season']) {
   if (stored?.specialPages && !stored.specialPages[key]) {
     stored.specialPages[key] = defaultSpecialPages[key];
+  }
+}
+// Migrate: the Front AND Back pages now render as ONE structured cover and
+// company/social items are show-flags, not free elements. Convert any legacy
+// `_source` free elements into flags, then drop them so they can't double-render.
+// Also backfill coverFields on older stored covers that predate the flag system.
+for (const pid of ['page_front', 'page_back']) {
+  const fp = stored?.specialPages?.[pid];
+  if (!fp) continue;
+  if (!fp.coverFields) fp.coverFields = defaultCoverFields();
+  if (Array.isArray(fp.elements) && fp.elements.some((el) => el._source)) {
+    for (const el of fp.elements) {
+      if (el._source && !el.hidden && fp.coverFields[el._source] !== undefined) {
+        fp.coverFields[el._source] = true;
+      }
+    }
+    // Drop ALL legacy `_source` elements (incl. the old back CTA placeholders,
+    // whose copy now lives in backHeading/backMessage).
+    fp.elements = fp.elements.filter((el) => !el._source);
   }
 }
 if (stored?.pageOrder) {
@@ -443,6 +465,19 @@ const useCatalogPageStore = create((set, get) => ({
     persist(get);
   },
 
+  // Toggle a single front-cover field (companyName, instagram, …) on/off.
+  // Merges ONE key so other flags are never wiped (setPageColors' shallow merge
+  // would clobber the whole coverFields object otherwise).
+  setCoverField(pageId, field, on) {
+    const pages = { ...get().specialPages };
+    const page = pages[pageId];
+    if (!page) return;
+    const coverFields = { ...(page.coverFields || defaultCoverFields()), [field]: on };
+    pages[pageId] = { ...page, coverFields };
+    set({ specialPages: pages });
+    persist(get);
+  },
+
   // --- Layer ordering (z-order) ---
   bringToFront(pageId, elementId) {
     const pages = { ...get().specialPages };
@@ -508,7 +543,8 @@ const useCatalogPageStore = create((set, get) => ({
   resetPagesForGuest() {
     const pages = {};
     for (const [k, v] of Object.entries(defaultSpecialPages)) pages[k] = { ...v, elements: [] };
-    if (pages.page_front) pages.page_front.enabled = true;
+    if (pages.page_front) { pages.page_front.enabled = true; pages.page_front.coverFields = defaultCoverFields(); }
+    if (pages.page_back) pages.page_back.coverFields = defaultCoverFields();
     if (pages.page_season) pages.page_season.enabled = true;
     set({ specialPages: pages, pageOrder: [...defaultPageOrder] });
   },

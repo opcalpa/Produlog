@@ -11,6 +11,10 @@ export default function EditablePageText({
   placeholder, multiline = false,
   style, eid, role, dataStyleTarget, dataStyleLabel,
   bareMode = false,
+  // When provided (structured covers in edit mode), the text becomes a movable
+  // object: single click selects, double click edits, drag repositions. When
+  // omitted (TOC / Brand intro), single click edits — the original behaviour.
+  onSelect, onPointerDown,
 }) {
   const [draft, setDraft] = useState(value || '');
   useEffect(() => {
@@ -75,15 +79,18 @@ export default function EditablePageText({
     );
   }
 
+  const movable = Boolean(onSelect);
   return (
     <div
-      onClick={onStartEdit}
+      onPointerDown={onPointerDown}
+      onClick={movable ? onSelect : onStartEdit}
+      onDoubleClick={movable ? onStartEdit : undefined}
       data-element-id={eid}
       data-role={role}
       data-style-target={dataStyleTarget}
       data-style-label={dataStyleLabel}
-      style={{ ...style, cursor: 'text' }}
-      title="Click to edit"
+      style={{ ...style, cursor: movable ? 'move' : 'text' }}
+      title={movable ? 'Click to select · double-click to edit · drag to move' : 'Click to edit'}
     >
       {value || <span style={{ opacity: 0.5 }}>{placeholder}</span>}
     </div>

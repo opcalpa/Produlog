@@ -5,6 +5,9 @@ import useCatalogSelectionStore from '../../hooks/useCatalogSelection';
 import { pickTextColor } from '../../utils/contrast';
 import { pageTextStyle } from '../../lib/pageTextStyle';
 import EditablePageText from './EditablePageText';
+import CoverContactBlock from './CoverContactBlock';
+import { coverContactGroups } from '../../lib/coverObjects';
+import useCoverDrag from '../../hooks/useCoverDrag';
 
 const EID = { frontEyebrow: 'front-eyebrow', frontTitle: 'front-title' };
 // Field (page-data key) → universal semantic text-role. Each text keeps a
@@ -20,11 +23,13 @@ const ROLE = { frontEyebrow: 'pageEyebrow', frontTitle: 'pageTitle' };
  *    on the page background colour, contrast-aware.
  * Title / eyebrow are click-to-edit (persisted on the page via setPageColors).
  */
-export default function FrontCoverContent({ documentStyles, pageColors = {}, bareMode = false }) {
+export default function FrontCoverContent({ documentStyles, pageColors = {}, bareMode = false, editable = false, zoom = 1 }) {
   const ds = documentStyles || {};
   const brandLogo = useProfileStore((s) => s.brandLogo);
   const brandName = useProfileStore((s) => s.brandName);
   const companyName = useProfileStore((s) => s.companyName);
+  // Whole profile so the shared contact block can read each enabled value live.
+  const profile = useProfileStore();
   const setPageColors = useCatalogPageStore((s) => s.setPageColors);
   const overrides = useCatalogPageStore((s) => s.overrides);
   const select = useCatalogSelectionStore((s) => s.select);
@@ -57,10 +62,40 @@ export default function FrontCoverContent({ documentStyles, pageColors = {}, bar
   const showRule = pageColors.showRule !== false;
   const shadow = onDark ? '0 2px 8px rgba(0,0,0,0.35)' : undefined;
 
+  // Contact block colour mirrors the eyebrow/sub logic (white over an image).
+  const bodyColor = onDark ? 'rgba(255,255,255,0.85)'
+    : (pageColors.customTextColor || pickTextColor(bgColor, { lightColor: 'rgba(255,255,255,0.85)', darkColor: '#475569' }));
+
+  // Structured contact block — shared with the Back cover (CoverContactBlock).
+  // Toggled via the sidebar (coverFields); values read LIVE from the profile.
+  const coverFields = pageColors.coverFields || {};
+  const contact = coverContactGroups(coverFields, profile);
+  const hasContact = contact.companyLines.length > 0 || contact.socials.length > 0;
+
+  // Per-object position offset (drag / arrow-key nudge), stored in the element's
+  // override. Template layout = zero offset; this just translates off the anchor.
+  const offOf = (eid) => {
+    const o = overrides[eid]?.overrides;
+    return o && (o.dx || o.dy) ? { transform: `translate(${o.dx || 0}px, ${o.dy || 0}px)` } : null;
+  };
+
+  // Drag-to-move — one hook per movable object (fixed set, so unconditional).
+  const canDrag = editable && !bareMode;
+  const dLogo = useCoverDrag({ eid: 'front-logo', role: 'pageLogo', zoom, enabled: canDrag });
+  const dEyebrow = useCoverDrag({ eid: EID.frontEyebrow, role: ROLE.frontEyebrow, zoom, enabled: canDrag });
+  const dTitle = useCoverDrag({ eid: EID.frontTitle, role: ROLE.frontTitle, zoom, enabled: canDrag });
+  const dDivider = useCoverDrag({ eid: 'front-divider', role: 'coverDivider', zoom, enabled: canDrag });
+  // A click that ends a real drag must not also select/edit — swallow it once.
+  const guard = (d, fn) => () => {
+    if (d.wasDragged.current) { d.wasDragged.current = false; return; }
+    fn();
+  };
+  const selectField = (f) => { if (!bareMode) select(EID[f], ROLE[f]); };
+
   const eyebrow = pageColors.frontEyebrow ?? '';
   const title = pageColors.frontTitle || brandName || companyName || '';
 
-  const hasAnything = Boolean(title || showLogo || hasImage || eyebrow);
+  const hasAnything = Boolean(title || showLogo || hasImage || eyebrow || hasContact);
   if (!hasAnything && !bareMode) {
     return (
       <div style={{ width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 40 }}>
@@ -72,7 +107,7 @@ export default function FrontCoverContent({ documentStyles, pageColors = {}, bar
   }
 
   return (
-    <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
+    <div data-cover-root data-cover-zoom={zoom} style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
       {/* Full-bleed hero image + legibility gradient */}
       {hasImage && (
         <>
@@ -88,7 +123,9 @@ export default function FrontCoverContent({ documentStyles, pageColors = {}, bar
             alt=""
             data-element-id="front-logo" data-role="pageLogo"
             data-style-target="image" data-style-label="Cover logo"
-            style={{ maxHeight: 70 * logoScale, maxWidth: '60%', width: 'auto', objectFit: 'contain', marginBottom: 28, filter: onDark ? 'brightness(0) invert(1)' : undefined }}
+            onPointerDown={canDrag ? dLogo.onPointerDown : undefined}
+            onClick={canDrag ? guard(dLogo, () => select('front-logo', 'pageLogo')) : undefined}
+            style={{ maxHeight: 70 * logoScale, maxWidth: '60%', width: 'auto', objectFit: 'contain', marginBottom: 28, filter: onDark ? 'brightness(0) invert(1)' : undefined, cursor: canDrag ? 'move' : undefined, ...offOf('front-logo') }}
           />
         )}
 
@@ -99,11 +136,13 @@ export default function FrontCoverContent({ documentStyles, pageColors = {}, bar
             onStartEdit={() => startEdit('frontEyebrow')}
             onCommit={(v) => commit('frontEyebrow', v)}
             onStopEdit={stopEdit}
+            onSelect={canDrag ? guard(dEyebrow, () => selectField('frontEyebrow')) : undefined}
+            onPointerDown={canDrag ? dEyebrow.onPointerDown : undefined}
             placeholder="Catalogue · 2026"
             bareMode={bareMode}
             eid={EID.frontEyebrow} role={ROLE.frontEyebrow}
             dataStyleTarget="body" dataStyleLabel="Cover eyebrow"
-            style={{ ...pageTextStyle('pageEyebrow', ds, overrides[EID.frontEyebrow]?.overrides, { defaultVariant: 'M', fallbackColor: eyebrowColor }), marginBottom: 14, textShadow: shadow, textAlign: 'center' }}
+            style={{ ...pageTextStyle('pageEyebrow', ds, overrides[EID.frontEyebrow]?.overrides, { defaultVariant: 'M', fallbackColor: eyebrowColor }), marginBottom: 14, textShadow: shadow, textAlign: 'center', ...offOf(EID.frontEyebrow) }}
           />
         )}
 
@@ -113,14 +152,27 @@ export default function FrontCoverContent({ documentStyles, pageColors = {}, bar
           onStartEdit={() => startEdit('frontTitle')}
           onCommit={(v) => commit('frontTitle', v)}
           onStopEdit={stopEdit}
+          onSelect={canDrag ? guard(dTitle, () => selectField('frontTitle')) : undefined}
+          onPointerDown={canDrag ? dTitle.onPointerDown : undefined}
           placeholder="Cover title"
           bareMode={bareMode}
           eid={EID.frontTitle} role={ROLE.frontTitle}
           dataStyleTarget="header" dataStyleLabel="Cover title"
-          style={{ ...pageTextStyle('pageTitle', ds, overrides[EID.frontTitle]?.overrides, { defaultVariant: 'L', fallbackColor: headingColor }), textShadow: shadow, textAlign: 'center' }}
+          style={{ ...pageTextStyle('pageTitle', ds, overrides[EID.frontTitle]?.overrides, { defaultVariant: 'L', fallbackColor: headingColor }), textShadow: shadow, textAlign: 'center', ...offOf(EID.frontTitle) }}
         />
 
-        {showRule && <div style={{ width: 54, height: 2, backgroundColor: ruleColor, margin: '22px auto 0' }} />}
+        {showRule && (
+          <div
+            data-element-id="front-divider" data-role="coverDivider"
+            data-style-target="rule" data-style-label="Cover divider"
+            onPointerDown={canDrag ? dDivider.onPointerDown : undefined}
+            onClick={bareMode ? undefined : (canDrag ? guard(dDivider, () => select('front-divider', 'coverDivider')) : () => select('front-divider', 'coverDivider'))}
+            style={{ width: 54, height: 2, backgroundColor: ruleColor, margin: '22px auto 0', cursor: bareMode ? undefined : (canDrag ? 'move' : 'pointer'), ...offOf('front-divider') }}
+          />
+        )}
+
+        {/* Shared contact / social block (same component on the Back cover). */}
+        <CoverContactBlock eid="front-contact" coverFields={coverFields} profile={profile} ds={ds} bodyColor={bodyColor} shadow={shadow} bareMode={bareMode} editable={editable} zoom={zoom} />
       </div>
     </div>
   );
