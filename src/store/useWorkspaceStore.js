@@ -94,7 +94,17 @@ const useWorkspaceStore = create((set, get) => ({
     if (seed.catalog?.documentStyles) documentStyles = { ...documentStyles, ...seed.catalog.documentStyles };
     const next = { documentStyles };
     if (seed.catalog?.pageOrder) next.pageOrder = seed.catalog.pageOrder;
-    if (seed.catalog?.specialPages) next.specialPages = seed.catalog.specialPages;
+    // Merge per page (not replace) so a seed can set e.g. just the front
+    // cover's heroImage without wiping the other special pages set up by
+    // resetPagesForGuest() above.
+    if (seed.catalog?.specialPages) {
+      const cur = useCatalogPageStore.getState().specialPages;
+      const merged = { ...cur };
+      for (const [pid, patch] of Object.entries(seed.catalog.specialPages)) {
+        merged[pid] = { ...(cur[pid] || {}), ...patch };
+      }
+      next.specialPages = merged;
+    }
     useCatalogPageStore.setState(next);
 
     // Front cover is left blank so the adaptive FrontCoverContent auto-renders

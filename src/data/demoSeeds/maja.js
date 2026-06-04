@@ -64,7 +64,14 @@ export default {
   table: {
     headers,
     rows,
-    categoryImages: {},
+    // Category section imagery (Pexels, commercial-OK) — calm linen room scenes,
+    // one per main room. Each verified for relevance + aesthetic before wiring.
+    categoryImages: {
+      'Category::Bedroom': PX(8251692),
+      'Category::Dining': PX(7118860),
+      'Category::Kitchen': PX(8176607),
+      'Category::Living': PX(5853827),
+    },
     categoryDescriptions: {
       // Cat 1 — Main category descriptions (by room)
       'Category::Bedroom': 'Soft, slow morning rooms.',
@@ -100,12 +107,23 @@ export default {
       { name: 'Accent', hex: '#c47a4a' },
       { name: 'Muted', hex: '#736356' },
     ],
-    brandImage: '/demo-assets/maja/life-1.jpg',
+    // Brand-story / founder image — deliberately DISTINCT from the product
+    // lifestyle frames: an editorial B&W portrait at a frosted Nordic window,
+    // tying to the Autumn/Winter season without repeating the room scenes.
+    brandImage: PX(21342529),
     seasonTitle: 'Long days, slow cloth.',
     seasonSubtitle: 'Autumn / Winter 2026 · Issue 04',
     seasonImage: '/demo-assets/maja/cover.jpg',
     seasonDescription: 'Eight pieces this season. Stonewashed linen, dyed in small batches, and finished by hand at the Halland mill.',
     seasonBgColor: '#1a2018',
+  },
+  // Front cover background — a warm, sunlit linen bed. Merged onto the default
+  // page_front (see useWorkspaceStore) so the cover renders full-bleed with the
+  // composed logo/title overlay instead of a bare type cover.
+  catalog: {
+    specialPages: {
+      page_front: { heroImage: PX(8017404) },
+    },
   },
   imageFolders: [
     {
