@@ -66,6 +66,10 @@ export default function SeasonContent({ documentStyles, pageColors = {}, bareMod
     return o && (o.dx || o.dy) ? { transform: `translate(${o.dx || 0}px, ${o.dy || 0}px)` } : null;
   };
 
+  // Per-template composition: where the type block sits + the accent motif.
+  const align = ds.coverAlign === 'left' ? 'left' : 'center';
+  const accent = ds.coverAccent || 'rule';
+
   const bodyFont = ds.fontFamily || 'Arial, sans-serif';
   const headingColor = pageColors.customTextColor || ds.headerColor || '#1e293b';
   const bodyColor = pageColors.customTextColor || ds.cellColor || '#475569';
@@ -145,13 +149,14 @@ export default function SeasonContent({ documentStyles, pageColors = {}, bareMod
         />
       )}
 
-      {/* Centered text */}
+      {/* Type block — centred or left-anchored per the active template */}
       <div
         style={{
           position: 'relative',
-          textAlign: 'center',
+          textAlign: align,
           padding: '40px',
-          maxWidth: '80%',
+          maxWidth: align === 'left' ? '72%' : '80%',
+          marginRight: align === 'left' ? 'auto' : undefined,
         }}
       >
         {/* Subtitle (e.g. "New Collection") */}
@@ -175,7 +180,7 @@ export default function SeasonContent({ documentStyles, pageColors = {}, bareMod
               }),
               marginBottom: 12,
               textShadow: (hasImage || isDarkBg) ? '0 1px 4px rgba(0,0,0,0.3)' : undefined,
-              textAlign: 'center',
+              textAlign: align,
               ...offOf(SEASON_EID.seasonSubtitle),
             }}
           />
@@ -201,22 +206,26 @@ export default function SeasonContent({ documentStyles, pageColors = {}, bareMod
                 fallbackColor: (hasImage || isDarkBg) ? '#ffffff' : headingColor,
               }),
               textShadow: (hasImage || isDarkBg) ? '0 2px 8px rgba(0,0,0,0.3)' : undefined,
-              textAlign: 'center',
+              textAlign: align,
               ...offOf(SEASON_EID.seasonTitle),
             }}
           />
         )}
 
-        {/* Decorative line */}
+        {/* Decorative accent — rule / dot / asterisk per the active template */}
         {pageColors.showRule !== false && (
           <div
             style={{
-              width: 50,
-              height: 2,
-              backgroundColor: pageColors.ruleColor || ((hasImage || isDarkBg) ? 'rgba(255,255,255,0.4)' : (ds.borderColor || '#cbd5e1')),
-              margin: '20px auto',
+              margin: align === 'left' ? '20px 0' : '20px auto',
+              ...(accent === 'dot'
+                ? { width: 14, height: 14, borderRadius: '50%', backgroundColor: (hasImage || isDarkBg) ? 'rgba(255,255,255,0.85)' : (ds.accentColor || ds.borderColor || '#cbd5e1') }
+                : accent === 'asterisk'
+                  ? { fontSize: 30, lineHeight: 1, color: (hasImage || isDarkBg) ? 'rgba(255,255,255,0.85)' : (ds.accentColor || ds.borderColor || '#cbd5e1') }
+                  : { width: 50, height: 2, backgroundColor: pageColors.ruleColor || ((hasImage || isDarkBg) ? 'rgba(255,255,255,0.4)' : (ds.borderColor || '#cbd5e1')) }),
             }}
-          />
+          >
+            {accent === 'asterisk' ? '✳' : null}
+          </div>
         )}
 
         {/* Description */}
@@ -242,7 +251,7 @@ export default function SeasonContent({ documentStyles, pageColors = {}, bareMod
               maxWidth: 400,
               margin: '0 auto',
               textShadow: (hasImage || isDarkBg) ? '0 1px 3px rgba(0,0,0,0.3)' : undefined,
-              textAlign: 'center',
+              textAlign: align,
               ...offOf(SEASON_EID.seasonDescription),
             }}
           />

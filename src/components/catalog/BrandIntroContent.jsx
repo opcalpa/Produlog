@@ -69,7 +69,10 @@ export default function BrandIntroContent({ documentStyles, pageColors = {}, bar
   // image-top layout when there's an image, else a centred text page.
   const layout = pageColors.brandLayout || (hasImage ? 'image-top' : 'text-only');
   const fullBleed = layout === 'full-bleed' && hasImage;
-  const center = layout !== 'image-top';
+  // The active template's alignment wins when set; otherwise fall back to the
+  // layout's natural alignment (image-top = left, others = centred).
+  const accent = ds.coverAccent || 'rule';
+  const center = ds.coverAlign ? ds.coverAlign === 'center' : (layout !== 'image-top');
 
   if (!hasContent && !hasImage) {
     return (
@@ -120,7 +123,21 @@ export default function BrandIntroContent({ documentStyles, pageColors = {}, bar
         dataStyleTarget="header" dataStyleLabel="Brand name"
         style={{ ...pageTextStyle('pageTitle', ds, overrides[EID.brandName]?.overrides, { defaultVariant: titleVariant, fallbackColor: hColor }), marginBottom: 12, textShadow: shadow, textAlign: ta, ...offOf(EID.brandName) }}
       />
-      {showRule && <div style={{ width: 44, height: 2, backgroundColor: ruleColor, marginBottom: 16, opacity: fullBleed ? 1 : 0.6, ...(center ? { marginLeft: 'auto', marginRight: 'auto' } : {}) }} />}
+      {showRule && (
+        <div
+          style={{
+            marginBottom: 16,
+            ...(center ? { marginLeft: 'auto', marginRight: 'auto' } : {}),
+            ...(accent === 'dot'
+              ? { width: 13, height: 13, borderRadius: '50%', backgroundColor: fullBleed ? 'rgba(255,255,255,0.85)' : (ds.accentColor || ruleColor) }
+              : accent === 'asterisk'
+                ? { fontSize: 28, lineHeight: 1, color: fullBleed ? 'rgba(255,255,255,0.85)' : (ds.accentColor || ruleColor) }
+                : { width: 44, height: 2, backgroundColor: ruleColor, opacity: fullBleed ? 1 : 0.6 }),
+          }}
+        >
+          {accent === 'asterisk' ? '✳' : null}
+        </div>
+      )}
       {(brandStory || editingField === 'brandStory') && (
         <EditablePageText
           value={brandStory}

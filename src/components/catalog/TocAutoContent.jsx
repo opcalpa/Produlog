@@ -17,6 +17,9 @@ export default function TocAutoContent({ categories, documentStyles, categoryPag
   // Drag-to-move the title (single click selects, double click edits). The list
   // is auto-generated from catalog categories, so it isn't individually movable.
   const canDrag = editable && !bareMode;
+  // Per-template composition: title alignment + accent motif.
+  const align = ds.coverAlign === 'left' ? 'left' : 'center';
+  const accent = ds.coverAccent || 'rule';
   const dTitle = useCoverDrag({ eid: 'toc-title', role: 'pageTitle', zoom, enabled: canDrag });
   const guard = (d, fn) => () => {
     if (d.wasDragged.current) { d.wasDragged.current = false; return; }
@@ -59,13 +62,26 @@ export default function TocAutoContent({ categories, documentStyles, categoryPag
         dataStyleTarget="header" dataStyleLabel="Header font & size"
         style={{
           ...pageTextStyle('pageTitle', ds, overrides['toc-title']?.overrides, { defaultVariant: 'M', fallbackColor: headingColor }),
-          textAlign: 'center',
+          textAlign: align,
           marginBottom: 8,
           ...offOf('toc-title'),
         }}
       />
-      {/* Accent rule — shared visual language with the Collection / cover pages */}
-      {showRule && <div style={{ width: 50, height: 2, backgroundColor: ruleColor, margin: '0 auto 36px' }} />}
+      {/* Accent — rule / dot / asterisk, shared with the cover / Collection pages */}
+      {showRule && (
+        <div
+          style={{
+            margin: align === 'left' ? '0 0 36px' : '0 auto 36px',
+            ...(accent === 'dot'
+              ? { width: 13, height: 13, borderRadius: '50%', backgroundColor: ds.accentColor || ruleColor }
+              : accent === 'asterisk'
+                ? { fontSize: 28, lineHeight: 1, color: ds.accentColor || ruleColor }
+                : { width: 50, height: 2, backgroundColor: ruleColor }),
+          }}
+        >
+          {accent === 'asterisk' ? '✳' : null}
+        </div>
+      )}
       <ul style={{ listStyle: 'none', padding: 0, margin: 0 }}>
         {visible.map((entry, i) => {
           // Support both old format (plain string) and new format ({ name, level })

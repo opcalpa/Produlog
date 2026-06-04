@@ -2,7 +2,7 @@ import { useState } from 'react';
 import useProfileStore from '../../store/useProfileStore';
 import useCatalogPageStore from '../../store/useCatalogPageStore';
 import useCatalogSelectionStore from '../../hooks/useCatalogSelection';
-import { pickTextColor } from '../../utils/contrast';
+import { pickTextColor, luminance } from '../../utils/contrast';
 import { pageTextStyle } from '../../lib/pageTextStyle';
 import EditablePageText from './EditablePageText';
 import CoverContactBlock from './CoverContactBlock';
@@ -39,12 +39,16 @@ export default function BackCoverContent({ documentStyles, pageColors = {}, bare
 
   const hasImage = Boolean(pageColors.heroImage);
   const bgColor = pageColors.customBg || ds.catalogBgColor || '#ffffff';
+  // Per-template composition (mirror of the Front cover).
+  const align = ds.coverAlign === 'left' ? 'left' : 'center';
+  const accent = ds.coverAccent || 'rule';
   // Cover logo override (keyed 'back-logo'); see FrontCoverContent.
   const logoEntry = overrides['back-logo'];
   const logoSrc = logoEntry?.imgSrc || brandLogo;
   const logoScale = logoEntry?.overrides?.logoScale ?? 1;
   const showLogo = pageColors.includeLogo !== false && Boolean(logoSrc);
-  const onDark = hasImage;
+  // White over an image OR a dark page background (e.g. Luxury Noir).
+  const onDark = hasImage || luminance(bgColor) < 0.45;
 
   const headingColor = pageColors.customTextColor || (onDark ? '#ffffff' : (ds.headerColor || pickTextColor(bgColor)));
   const bodyColor = onDark ? 'rgba(255,255,255,0.85)'
@@ -54,6 +58,8 @@ export default function BackCoverContent({ documentStyles, pageColors = {}, bare
   const ruleWidth = pageColors.ruleWidth ?? 50;
   const showRule = pageColors.showRule !== false;
   const shadow = onDark ? '0 2px 8px rgba(0,0,0,0.35)' : undefined;
+  // Dot / asterisk motifs lean on the template accent; light over dark/image.
+  const motifColor = onDark ? 'rgba(255,255,255,0.85)' : (ds.accentColor || ds.borderColor || '#cbd5e1');
 
   // Per-object position offset (drag / arrow-key nudge) — see FrontCoverContent.
   const offOf = (eid) => {
@@ -102,7 +108,7 @@ export default function BackCoverContent({ documentStyles, pageColors = {}, bare
         </>
       )}
 
-      <div style={{ position: 'relative', textAlign: 'center', padding: '48px', maxWidth: '80%', display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+      <div style={{ position: 'relative', textAlign: align, padding: '48px', maxWidth: align === 'left' ? '74%' : '80%', marginRight: align === 'left' ? 'auto' : undefined, display: 'flex', flexDirection: 'column', alignItems: align === 'left' ? 'flex-start' : 'center' }}>
         {showLogo && (
           <img
             src={logoSrc}
@@ -128,7 +134,7 @@ export default function BackCoverContent({ documentStyles, pageColors = {}, bare
             bareMode={bareMode}
             eid={EID.backHeading} role={ROLE.backHeading}
             dataStyleTarget="header" dataStyleLabel="Closing heading"
-            style={{ ...pageTextStyle('pageTitle', ds, overrides[EID.backHeading]?.overrides, { defaultVariant: 'M', fallbackColor: headingColor }), textShadow: shadow, textAlign: 'center', ...offOf(EID.backHeading) }}
+            style={{ ...pageTextStyle('pageTitle', ds, overrides[EID.backHeading]?.overrides, { defaultVariant: 'M', fallbackColor: headingColor }), textShadow: shadow, textAlign: align, ...offOf(EID.backHeading) }}
           />
         )}
 
@@ -138,8 +144,19 @@ export default function BackCoverContent({ documentStyles, pageColors = {}, bare
             data-style-target="rule" data-style-label="Closing divider"
             onPointerDown={canDrag ? dDivider.onPointerDown : undefined}
             onClick={bareMode ? undefined : (canDrag ? guard(dDivider, () => select('back-divider', 'coverDivider')) : () => select('back-divider', 'coverDivider'))}
-            style={{ width: ruleWidth, height: ruleThickness, backgroundColor: ruleColor, margin: '18px auto', cursor: bareMode ? undefined : (canDrag ? 'move' : 'pointer'), ...offOf('back-divider') }}
-          />
+            style={{
+              margin: align === 'left' ? '18px 0' : '18px auto',
+              cursor: bareMode ? undefined : (canDrag ? 'move' : 'pointer'),
+              ...(accent === 'dot'
+                ? { width: Math.max(ruleThickness * 6, 12), height: Math.max(ruleThickness * 6, 12), borderRadius: '50%', backgroundColor: motifColor }
+                : accent === 'asterisk'
+                  ? { fontSize: Math.max(ruleThickness * 13, 28), lineHeight: 1, color: motifColor }
+                  : { width: ruleWidth, height: ruleThickness, backgroundColor: ruleColor }),
+              ...offOf('back-divider'),
+            }}
+          >
+            {accent === 'asterisk' ? '✳' : null}
+          </div>
         )}
 
         {(message || editingField === 'backMessage') && (
@@ -156,7 +173,7 @@ export default function BackCoverContent({ documentStyles, pageColors = {}, bare
             bareMode={bareMode}
             eid={EID.backMessage} role={ROLE.backMessage}
             dataStyleTarget="body" dataStyleLabel="Closing message"
-            style={{ ...pageTextStyle('pageDescription', ds, overrides[EID.backMessage]?.overrides, { defaultVariant: 'M', fallbackColor: bodyColor }), maxWidth: 420, margin: '0 auto 8px', textShadow: shadow, textAlign: 'center', ...offOf(EID.backMessage) }}
+            style={{ ...pageTextStyle('pageDescription', ds, overrides[EID.backMessage]?.overrides, { defaultVariant: 'M', fallbackColor: bodyColor }), maxWidth: 420, margin: align === 'left' ? '0 0 8px' : '0 auto 8px', textShadow: shadow, textAlign: align, ...offOf(EID.backMessage) }}
           />
         )}
 
