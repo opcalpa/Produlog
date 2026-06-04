@@ -283,6 +283,8 @@ function CheckboxRow({ pageId, source, label, icon, profileFields, coverFields }
 function RuleControl({ pageId, page }) {
   const setPageColors = useCatalogPageStore((s) => s.setPageColors);
   const show = page?.showRule !== false;
+  // Presence only — colour / thickness / length live in the inspector when the
+  // divider is selected on the canvas (Phase 2: format → inspector).
   return (
     <label className="flex items-center gap-2 text-xs text-gray-500">
       <input
@@ -292,19 +294,6 @@ function RuleControl({ pageId, page }) {
         className="rounded"
       />
       Divider line
-      {show && (
-        <>
-          <input
-            type="color"
-            value={page?.ruleColor || '#cbd5e1'}
-            onChange={(e) => setPageColors(pageId, { ruleColor: e.target.value })}
-            className="w-5 h-5 p-0 border rounded cursor-pointer"
-          />
-          {page?.ruleColor && (
-            <button onClick={() => setPageColors(pageId, { ruleColor: '' })} className="text-[10px] text-gray-400 hover:text-gray-600">reset</button>
-          )}
-        </>
-      )}
     </label>
   );
 }

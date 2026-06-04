@@ -50,6 +50,8 @@ export default function BackCoverContent({ documentStyles, pageColors = {}, bare
   const bodyColor = onDark ? 'rgba(255,255,255,0.85)'
     : (pageColors.customTextColor || pickTextColor(bgColor, { lightColor: 'rgba(255,255,255,0.85)', darkColor: '#475569' }));
   const ruleColor = pageColors.ruleColor || (onDark ? 'rgba(255,255,255,0.4)' : (ds.borderColor || '#cbd5e1'));
+  const ruleThickness = pageColors.ruleThickness ?? 2;
+  const ruleWidth = pageColors.ruleWidth ?? 50;
   const showRule = pageColors.showRule !== false;
   const shadow = onDark ? '0 2px 8px rgba(0,0,0,0.35)' : undefined;
 
@@ -136,7 +138,7 @@ export default function BackCoverContent({ documentStyles, pageColors = {}, bare
             data-style-target="rule" data-style-label="Closing divider"
             onPointerDown={canDrag ? dDivider.onPointerDown : undefined}
             onClick={bareMode ? undefined : (canDrag ? guard(dDivider, () => select('back-divider', 'coverDivider')) : () => select('back-divider', 'coverDivider'))}
-            style={{ width: 50, height: 2, backgroundColor: ruleColor, margin: '18px auto', cursor: bareMode ? undefined : (canDrag ? 'move' : 'pointer'), ...offOf('back-divider') }}
+            style={{ width: ruleWidth, height: ruleThickness, backgroundColor: ruleColor, margin: '18px auto', cursor: bareMode ? undefined : (canDrag ? 'move' : 'pointer'), ...offOf('back-divider') }}
           />
         )}
 

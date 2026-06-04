@@ -59,6 +59,8 @@ export default function FrontCoverContent({ documentStyles, pageColors = {}, bar
   const eyebrowColor = onDark ? 'rgba(255,255,255,0.82)'
     : (pageColors.customTextColor || pickTextColor(bgColor, { lightColor: 'rgba(255,255,255,0.82)', darkColor: '#64748b' }));
   const ruleColor = pageColors.ruleColor || (onDark ? 'rgba(255,255,255,0.4)' : (ds.borderColor || '#cbd5e1'));
+  const ruleThickness = pageColors.ruleThickness ?? 2;
+  const ruleWidth = pageColors.ruleWidth ?? 54;
   const showRule = pageColors.showRule !== false;
   const shadow = onDark ? '0 2px 8px rgba(0,0,0,0.35)' : undefined;
 
@@ -167,7 +169,7 @@ export default function FrontCoverContent({ documentStyles, pageColors = {}, bar
             data-style-target="rule" data-style-label="Cover divider"
             onPointerDown={canDrag ? dDivider.onPointerDown : undefined}
             onClick={bareMode ? undefined : (canDrag ? guard(dDivider, () => select('front-divider', 'coverDivider')) : () => select('front-divider', 'coverDivider'))}
-            style={{ width: 54, height: 2, backgroundColor: ruleColor, margin: '22px auto 0', cursor: bareMode ? undefined : (canDrag ? 'move' : 'pointer'), ...offOf('front-divider') }}
+            style={{ width: ruleWidth, height: ruleThickness, backgroundColor: ruleColor, margin: '22px auto 0', cursor: bareMode ? undefined : (canDrag ? 'move' : 'pointer'), ...offOf('front-divider') }}
           />
         )}
 

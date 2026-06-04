@@ -434,7 +434,9 @@ function SelectedBody({ single, extraIds = [], scope, hasOverride, onSnapshot, o
     body = <LogoBody single={single} hasOverride={hasOverride} onSnapshot={onSnapshot} onReplaceImage={onReplaceImage} />;
   } else if (role === 'productCard') {
     body = <CardBody single={single} extraIds={extraIds} hasOverride={hasOverride} onSnapshot={onSnapshot} />;
-  } else if (role !== 'coverDivider') {
+  } else if (role === 'coverDivider') {
+    body = <DividerBody single={single} onSnapshot={onSnapshot} />;
+  } else {
     body = <BodyPlaceholder kind="Element" phase="4.8" />;
   }
 
@@ -459,6 +461,48 @@ const FIELD = {
   width: '100%', padding: '6px 8px', fontSize: 11, background: 'var(--bg-3)',
   color: 'var(--fg)', border: '1px solid var(--rule-2)', borderRadius: 0,
 };
+
+// Format controls for a selected cover divider. Phase 2: the divider's COLOUR /
+// THICKNESS / LENGTH live here in the inspector (format), while the left panel
+// keeps only the show/hide toggle (presence). All page-level fields written via
+// setPageColors on the divider's owning cover page.
+function DividerBody({ single, onSnapshot }) {
+  const specialPages = useCatalogPageStore((s) => s.specialPages);
+  const setPageColors = useCatalogPageStore((s) => s.setPageColors);
+  const pageId = single.id.startsWith('back') ? 'page_back' : 'page_front';
+  const page = specialPages?.[pageId] || {};
+  const color = page.ruleColor || '#cbd5e1';
+  const thickness = page.ruleThickness ?? 2;
+  const length = page.ruleWidth ?? (pageId === 'page_back' ? 50 : 54);
+  const set = (patch) => { onSnapshot?.(); setPageColors(pageId, patch); };
+  return (
+    <div style={{ padding: '14px 16px' }}>
+      <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--fg-3)', marginBottom: 10 }}>Divider</div>
+      <div style={ROW}>
+        <span style={LABEL}>COLOR</span>
+        <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
+          <input type="color" value={color} onChange={(e) => set({ ruleColor: e.target.value })}
+            style={{ width: 26, height: 24, padding: 0, border: '1px solid var(--rule-2)', cursor: 'pointer', background: 'none' }} />
+          <input type="text" value={color} onChange={(e) => set({ ruleColor: e.target.value })} style={FIELD} />
+        </div>
+      </div>
+      <div style={ROW}>
+        <span style={LABEL}>THICKNESS</span>
+        <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+          <input type="range" min={1} max={8} value={thickness} onChange={(e) => set({ ruleThickness: Number(e.target.value) })} style={{ flex: 1 }} />
+          <span className="pl-mono" style={{ fontSize: 10, color: 'var(--fg-3)', width: 28, textAlign: 'right' }}>{thickness}px</span>
+        </div>
+      </div>
+      <div style={ROW}>
+        <span style={LABEL}>LENGTH</span>
+        <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+          <input type="range" min={16} max={240} value={length} onChange={(e) => set({ ruleWidth: Number(e.target.value) })} style={{ flex: 1 }} />
+          <span className="pl-mono" style={{ fontSize: 10, color: 'var(--fg-3)', width: 28, textAlign: 'right' }}>{length}px</span>
+        </div>
+      </div>
+    </div>
+  );
+}
 
 function SectionBody({ single, onSnapshot }) {
   const documentStyles = useCatalogPageStore((s) => s.documentStyles);
