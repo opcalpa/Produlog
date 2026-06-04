@@ -511,3 +511,34 @@
 .pl-panel-dark ::-webkit-scrollbar { width: 8px; height: 8px; }
 .pl-panel-dark ::-webkit-scrollbar-thumb { background: var(--rule); }
 .pl-panel-dark ::-webkit-scrollbar-thumb:hover { background: var(--rule-2); }
+
+/* Phase 3: remap legacy indigo accents to the Direction-B accent (acid/olive)
+   so the left sidebar matches the rest of the app instead of clashing. Scoped
+   to .pl-panel-dark, so the generic ToggleSwitch/components are untouched
+   elsewhere. */
+.pl-panel-dark .bg-indigo-300,
+.pl-panel-dark .bg-indigo-400,
+.pl-panel-dark .bg-indigo-500,
+.pl-panel-dark .bg-indigo-600 { background-color: var(--accent) !important; }
+.pl-panel-dark .text-indigo-400,
+.pl-panel-dark .text-indigo-500,
+.pl-panel-dark .text-indigo-600 { color: var(--accent) !important; }
+/* Text/icons sitting ON an accent fill must read against it — var(--bg) is the
+   theme's opposite tone, so it works in both light (dark olive) and dark
+   (bright acid) modes. */
+.pl-panel-dark .bg-indigo-500.text-white,
+.pl-panel-dark .bg-indigo-600.text-white { color: var(--bg) !important; }
+.pl-panel-dark .hover\:bg-indigo-500:hover,
+.pl-panel-dark .hover\:bg-indigo-600:hover { background-color: var(--accent-2) !important; }
+.pl-panel-dark .hover\:text-indigo-500:hover,
+.pl-panel-dark .hover\:text-indigo-600:hover { color: var(--accent) !important; }
+.pl-panel-dark .hover\:border-indigo-300:hover { border-color: var(--accent) !important; }
+.pl-panel-dark .focus\:border-indigo-300:focus { border-color: var(--accent) !important; }
+.pl-panel-dark .focus\:ring-indigo-400:focus { --tw-ring-color: var(--accent) !important; }
+/* Native checkboxes / radios follow the accent when checked. */
+.pl-panel-dark input[type="checkbox"],
+.pl-panel-dark input[type="radio"] { accent-color: var(--accent); }
+/* Slimmer corners than the legacy rounded-xl/lg so the cards read as the same
+   tight Direction-B language as the inspector. */
+.pl-panel-dark .rounded-xl { border-radius: 8px; }
+.pl-panel-dark .rounded-lg { border-radius: 5px; }

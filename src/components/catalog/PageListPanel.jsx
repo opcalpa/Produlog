@@ -396,8 +396,8 @@ function HeroFocusControl({ pageId, page, setPageColors }) {
               title={`Fokus ${x}% / ${y}%`}
               style={{
                 width: 16, height: 16, borderRadius: 3, cursor: 'pointer', padding: 0,
-                border: `1px solid ${active ? '#6366f1' : '#e5e7eb'}`,
-                background: active ? '#6366f1' : '#fff',
+                border: `1px solid ${active ? 'var(--accent)' : 'var(--rule-2)'}`,
+                background: active ? 'var(--accent)' : 'var(--bg-3)',
               }}
             />
           );
