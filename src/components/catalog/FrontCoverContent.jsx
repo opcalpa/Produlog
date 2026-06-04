@@ -2,7 +2,7 @@ import { useState } from 'react';
 import useProfileStore from '../../store/useProfileStore';
 import useCatalogPageStore from '../../store/useCatalogPageStore';
 import useCatalogSelectionStore from '../../hooks/useCatalogSelection';
-import { pickTextColor } from '../../utils/contrast';
+import { pickTextColor, luminance } from '../../utils/contrast';
 import { pageTextStyle } from '../../lib/pageTextStyle';
 import EditablePageText from './EditablePageText';
 import CoverContactBlock from './CoverContactBlock';
@@ -43,6 +43,10 @@ export default function FrontCoverContent({ documentStyles, pageColors = {}, bar
 
   const hasImage = Boolean(pageColors.heroImage);
   const bgColor = pageColors.customBg || ds.catalogBgColor || '#ffffff';
+  // Per-template special-page composition. align: where the type block sits;
+  // accent: the motif under the title (thin rule / filled dot / asterisk).
+  const align = ds.coverAlign === 'left' ? 'left' : 'center';
+  const accent = ds.coverAccent || 'rule';
   // Cover logo: per-page swap + scale ride the override map (keyed 'front-logo')
   // just like a swapped product image — selectable on canvas, edited in the
   // right inspector (pageLogo body). Defaults to the brand logo from Profile.
@@ -51,9 +55,9 @@ export default function FrontCoverContent({ documentStyles, pageColors = {}, bar
   const logoScale = logoEntry?.overrides?.logoScale ?? 1;
   const showLogo = pageColors.includeLogo !== false && Boolean(logoSrc);
 
-  // Contrast: white over an image, otherwise a colour derived from the page bg
-  // (a pinned customTextColor always wins).
-  const onDark = hasImage; // image always gets the legibility gradient below
+  // Contrast: white over an image OR a dark page background (e.g. Luxury Noir),
+  // otherwise a colour derived from the page bg (a pinned customTextColor wins).
+  const onDark = hasImage || luminance(bgColor) < 0.45; // image gets the gradient below
   const headingColor = pageColors.customTextColor
     || (onDark ? '#ffffff' : (ds.headerColor || pickTextColor(bgColor)));
   const eyebrowColor = onDark ? 'rgba(255,255,255,0.82)'
@@ -62,6 +66,10 @@ export default function FrontCoverContent({ documentStyles, pageColors = {}, bar
   const ruleThickness = pageColors.ruleThickness ?? 2;
   const ruleWidth = pageColors.ruleWidth ?? 54;
   const showRule = pageColors.showRule !== false;
+  // Dot / asterisk motifs lean on the template's saturated accent (e.g. the
+  // Editorial red) so the mark reads as intentional — the muted rule tone would
+  // wash it out. Over an image / dark page they go light for legibility.
+  const motifColor = onDark ? 'rgba(255,255,255,0.85)' : (ds.accentColor || ds.borderColor || '#cbd5e1');
   const shadow = onDark ? '0 2px 8px rgba(0,0,0,0.35)' : undefined;
 
   // Contact block colour mirrors the eyebrow/sub logic (white over an image).
@@ -118,7 +126,7 @@ export default function FrontCoverContent({ documentStyles, pageColors = {}, bar
         </>
       )}
 
-      <div style={{ position: 'relative', textAlign: 'center', padding: '48px', maxWidth: '82%', display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+      <div style={{ position: 'relative', textAlign: align, padding: '48px', maxWidth: align === 'left' ? '74%' : '82%', marginRight: align === 'left' ? 'auto' : undefined, display: 'flex', flexDirection: 'column', alignItems: align === 'left' ? 'flex-start' : 'center' }}>
         {showLogo && (
           <img
             src={logoSrc}
@@ -144,7 +152,7 @@ export default function FrontCoverContent({ documentStyles, pageColors = {}, bar
             bareMode={bareMode}
             eid={EID.frontEyebrow} role={ROLE.frontEyebrow}
             dataStyleTarget="body" dataStyleLabel="Cover eyebrow"
-            style={{ ...pageTextStyle('pageEyebrow', ds, overrides[EID.frontEyebrow]?.overrides, { defaultVariant: 'M', fallbackColor: eyebrowColor }), marginBottom: 14, textShadow: shadow, textAlign: 'center', ...offOf(EID.frontEyebrow) }}
+            style={{ ...pageTextStyle('pageEyebrow', ds, overrides[EID.frontEyebrow]?.overrides, { defaultVariant: 'M', fallbackColor: eyebrowColor }), marginBottom: 14, textShadow: shadow, textAlign: align, ...offOf(EID.frontEyebrow) }}
           />
         )}
 
@@ -160,7 +168,7 @@ export default function FrontCoverContent({ documentStyles, pageColors = {}, bar
           bareMode={bareMode}
           eid={EID.frontTitle} role={ROLE.frontTitle}
           dataStyleTarget="header" dataStyleLabel="Cover title"
-          style={{ ...pageTextStyle('pageTitle', ds, overrides[EID.frontTitle]?.overrides, { defaultVariant: 'L', fallbackColor: headingColor }), textShadow: shadow, textAlign: 'center', ...offOf(EID.frontTitle) }}
+          style={{ ...pageTextStyle('pageTitle', ds, overrides[EID.frontTitle]?.overrides, { defaultVariant: 'L', fallbackColor: headingColor }), textShadow: shadow, textAlign: align, ...offOf(EID.frontTitle) }}
         />
 
         {showRule && (
@@ -169,8 +177,22 @@ export default function FrontCoverContent({ documentStyles, pageColors = {}, bar
             data-style-target="rule" data-style-label="Cover divider"
             onPointerDown={canDrag ? dDivider.onPointerDown : undefined}
             onClick={bareMode ? undefined : (canDrag ? guard(dDivider, () => select('front-divider', 'coverDivider')) : () => select('front-divider', 'coverDivider'))}
-            style={{ width: ruleWidth, height: ruleThickness, backgroundColor: ruleColor, margin: '22px auto 0', cursor: bareMode ? undefined : (canDrag ? 'move' : 'pointer'), ...offOf('front-divider') }}
-          />
+            style={{
+              margin: align === 'left' ? '24px 0 0' : '22px auto 0',
+              cursor: bareMode ? undefined : (canDrag ? 'move' : 'pointer'),
+              // Motif per template: a filled dot, a typographic asterisk, or the
+              // default fine rule. Thickness scales dot/asterisk so the divider
+              // inspector still tunes their weight.
+              ...(accent === 'dot'
+                ? { width: Math.max(ruleThickness * 6, 12), height: Math.max(ruleThickness * 6, 12), borderRadius: '50%', backgroundColor: motifColor }
+                : accent === 'asterisk'
+                  ? { fontSize: Math.max(ruleThickness * 13, 28), lineHeight: 1, color: motifColor }
+                  : { width: ruleWidth, height: ruleThickness, backgroundColor: ruleColor }),
+              ...offOf('front-divider'),
+            }}
+          >
+            {accent === 'asterisk' ? '✳' : null}
+          </div>
         )}
 
         {/* Shared contact / social block (same component on the Back cover). */}

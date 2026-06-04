@@ -56,6 +56,9 @@ export const CATALOG_TEMPLATES = [
       productImageRatio: '3:4',
       heroFullBleed: false,
       cardDensity: 'minimal',
+      // Special-page composition (cover / brand / season / toc)
+      coverAlign: 'center',
+      coverAccent: 'rule',
     },
   },
 
@@ -110,6 +113,9 @@ export const CATALOG_TEMPLATES = [
       productImageRatio: '1:1',
       heroFullBleed: false,
       cardDensity: 'normal',
+      // Technical, left-anchored — a thin rule reads as a precision mark.
+      coverAlign: 'left',
+      coverAccent: 'rule',
     },
   },
 
@@ -166,6 +172,9 @@ export const CATALOG_TEMPLATES = [
       productImageRatio: '3:4',
       heroFullBleed: true,
       cardDensity: 'minimal',
+      // Oversized lowercase type, left-anchored, the signature red dot accent.
+      coverAlign: 'left',
+      coverAccent: 'dot',
     },
   },
 
@@ -223,6 +232,9 @@ export const CATALOG_TEMPLATES = [
       productImageRatio: '3:4',
       heroFullBleed: true,
       cardDensity: 'minimal',
+      // Dark, centred, ceremonial — a fine copper rule under the title.
+      coverAlign: 'center',
+      coverAccent: 'rule',
     },
   },
 
@@ -279,6 +291,9 @@ export const CATALOG_TEMPLATES = [
       heroFullBleed: false,
       cardDensity: 'normal',
       featuredMode: 'first-in-category',
+      // Soft, centred, gentle rule.
+      coverAlign: 'center',
+      coverAccent: 'rule',
     },
   },
 
@@ -333,6 +348,9 @@ export const CATALOG_TEMPLATES = [
       productImageRatio: '1:1',
       heroFullBleed: false,
       cardDensity: 'normal',
+      // Editorial left column — serif voice, left-anchored, quiet rule.
+      coverAlign: 'left',
+      coverAccent: 'rule',
     },
   },
 
@@ -387,6 +405,9 @@ export const CATALOG_TEMPLATES = [
       productImageRatio: '1:1',
       heroFullBleed: false,
       cardDensity: 'normal',
+      // Clean professional — left-anchored with a small asterisk mark.
+      coverAlign: 'left',
+      coverAccent: 'asterisk',
     },
   },
 ];
@@ -464,6 +485,11 @@ export function mapTemplateToDocumentStyles(template) {
   if (s.heroFullBleed != null) result.heroFullBleed = s.heroFullBleed;
   if (s.cardDensity) result.cardDensity = s.cardDensity;
   if (s.featuredMode) result.featuredMode = s.featuredMode;
+
+  // Special-page composition (cover / brand / season / toc)
+  if (s.accentColor) result.accentColor = s.accentColor;
+  if (s.coverAlign) result.coverAlign = s.coverAlign;
+  if (s.coverAccent) result.coverAccent = s.coverAccent;
 
   return result;
 }
