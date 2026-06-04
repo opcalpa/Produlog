@@ -61,7 +61,12 @@ export default {
   table: {
     headers,
     rows,
-    categoryImages: {},
+    // Category imagery — dark, warm-lit scenes matching the noir brand. Each
+    // verified for relevance + aesthetic before wiring.
+    categoryImages: {
+      'Category::Indoor': PX(33166091),
+      'Category::Outdoor': PX(11718958),
+    },
     categoryDescriptions: {
       // Cat 1 — Main category descriptions
       'Category::Indoor': 'Fixtures designed for the considered interior — soft, deliberate glow.',
@@ -93,12 +98,22 @@ export default {
       { name: 'Smoke', hex: '#2a2a2a' },
       { name: 'Bone', hex: '#ededed' },
     ],
-    brandImage: '/demo-assets/nordbrenn/life-1.jpg',
+    // Brand-story / founder image — a dramatic B&W maker backlit by the forge,
+    // matching the "began in a Gothenburg metal shop" story; distinct from the
+    // warm product interiors.
+    brandImage: PX(1268579),
     seasonTitle: 'After dark.',
     seasonSubtitle: 'Collection 2026 · Vol. 02',
     seasonImage: '/demo-assets/nordbrenn/cover.jpg',
     seasonDescription: 'Eight fixtures built around warm, dimmable light — brass, smoked glass and blackened steel.',
     seasonBgColor: '#0e0e0e',
+  },
+  // Front cover background — a moody, warm-lit interior. Merged onto page_front
+  // so the noir cover renders full-bleed with the logo/title overlay.
+  catalog: {
+    specialPages: {
+      page_front: { heroImage: PX(31242611) },
+    },
   },
   imageFolders: [
     {

@@ -60,7 +60,12 @@ export default {
   table: {
     headers,
     rows,
-    categoryImages: {},
+    // Category imagery — warm, editorial ceramic scenes. Each verified for
+    // relevance + aesthetic before wiring.
+    categoryImages: {
+      'Category::Tableware': PX(6692600),
+      'Category::Decor': PX(31122578),
+    },
     categoryDescriptions: {
       // Cat 1 — Main category descriptions
       'Category::Tableware': 'Everyday pieces for the table — bowls, plates, mugs, carafes.',
@@ -92,12 +97,22 @@ export default {
       { name: 'Ink', hex: '#2d2d2d' },
       { name: 'Glaze', hex: '#e8e2d6' },
     ],
-    brandImage: '/demo-assets/argile/life-1.jpg',
+    // Brand-story / founder image — a B&W close-up of hands shaping clay on the
+    // wheel, matching the "thrown on the wheel, by hand" story; distinct from
+    // the warm product still lifes.
+    brandImage: PX(357428),
     seasonTitle: 'Made slowly, used daily.',
     seasonSubtitle: 'Collection 2026',
     seasonImage: '/demo-assets/argile/cover.jpg',
     seasonDescription: 'Eight hand-thrown pieces in matte mineral glazes — stoneware, porcelain and unglazed terracotta.',
     seasonBgColor: '#d4cfc7',
+  },
+  // Front cover background — a warm ceramic table scene. Merged onto page_front
+  // so the cover renders full-bleed with the logo/title overlay.
+  catalog: {
+    specialPages: {
+      page_front: { heroImage: PX(14320922) },
+    },
   },
   imageFolders: [
     {
