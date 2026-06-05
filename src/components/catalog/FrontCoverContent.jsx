@@ -8,6 +8,7 @@ import EditablePageText from './EditablePageText';
 import CoverContactBlock from './CoverContactBlock';
 import { coverContactGroups } from '../../lib/coverObjects';
 import useCoverDrag from '../../hooks/useCoverDrag';
+import useAutoScrim from '../../hooks/useAutoScrim';
 
 const EID = { frontEyebrow: 'front-eyebrow', frontTitle: 'front-title' };
 // Field (page-data key) → universal semantic text-role. Each text keeps a
@@ -43,10 +44,35 @@ export default function FrontCoverContent({ documentStyles, pageColors = {}, bar
 
   const hasImage = Boolean(pageColors.heroImage);
   const bgColor = pageColors.customBg || ds.catalogBgColor || '#ffffff';
-  // Per-template special-page composition. align: where the type block sits;
-  // accent: the motif under the title (thin rule / filled dot / asterisk).
-  const align = ds.coverAlign === 'left' ? 'left' : 'center';
+  // Per-template special-page composition. coverLayout picks the cover
+  // ARCHETYPE — where the type block anchors (top-left, bottom-left,
+  // bottom-centre, centre-low) plus two structural variants: a technical
+  // `frame` and a `split-left` text-band-beside-image. This is what makes the
+  // 7 templates read as genuinely different covers, not one centred clump.
+  // accent = the motif under the title (thin rule / filled dot / asterisk).
+  // Per-PAGE override wins over the template default, so the user can FLIP a
+  // cover between Full-image / Panel / Split / Type-led inside any template.
+  const layoutKey = pageColors.coverLayout || ds.coverLayout
+    || (ds.coverAlign === 'left' ? 'bottom-left' : 'center');
+  const isSplit = layoutKey === 'split-left';
+  const isFrame = layoutKey === 'frame';
+  const isPanel = layoutKey === 'panel';
+  const isBand = layoutKey === 'band-bottom';
+  const isTypeLed = layoutKey === 'type-led';
+  const L = ({
+    'top-left':      { jc: 'flex-start', ai: 'flex-start', ta: 'left',   pad: '8% 9%' },
+    'bottom-left':   { jc: 'flex-end',   ai: 'flex-start', ta: 'left',   pad: '9%' },
+    'bottom-center': { jc: 'flex-end',   ai: 'center',     ta: 'center', pad: '9%' },
+    'center-low':    { jc: 'flex-end',   ai: 'center',     ta: 'center', pad: '0 9% 15%' },
+    'frame':         { jc: 'flex-end',   ai: 'flex-start', ta: 'left',   pad: '58px' },
+    'split-left':    { jc: 'center',     ai: 'flex-start', ta: 'left',   pad: '9% 8%' },
+    'center':        { jc: 'center',     ai: 'center',     ta: 'center', pad: '48px' },
+  })[layoutKey] || { jc: 'center', ai: 'center', ta: 'center', pad: '48px' };
+  const align = L.ta;
   const accent = ds.coverAccent || 'rule';
+  // Split / panel / band / type-led put the type on a solid surface, not on the
+  // photo, so they follow their own contrast rules, not the image-overlay logic.
+  const textOnImage = hasImage && !isSplit && !isPanel && !isBand && !isTypeLed;
   // Cover logo: per-page swap + scale ride the override map (keyed 'front-logo')
   // just like a swapped product image — selectable on canvas, edited in the
   // right inspector (pageLogo body). Defaults to the brand logo from Profile.
@@ -57,7 +83,7 @@ export default function FrontCoverContent({ documentStyles, pageColors = {}, bar
 
   // Contrast: white over an image OR a dark page background (e.g. Luxury Noir),
   // otherwise a colour derived from the page bg (a pinned customTextColor wins).
-  const onDark = hasImage || luminance(bgColor) < 0.45; // image gets the gradient below
+  const onDark = textOnImage || luminance(bgColor) < 0.45; // image gets the gradient below
   const headingColor = pageColors.customTextColor
     || (onDark ? '#ffffff' : (ds.headerColor || pickTextColor(bgColor)));
   const eyebrowColor = onDark ? 'rgba(255,255,255,0.82)'
@@ -95,6 +121,9 @@ export default function FrontCoverContent({ documentStyles, pageColors = {}, bar
   const dEyebrow = useCoverDrag({ eid: EID.frontEyebrow, role: ROLE.frontEyebrow, zoom, enabled: canDrag });
   const dTitle = useCoverDrag({ eid: EID.frontTitle, role: ROLE.frontTitle, zoom, enabled: canDrag });
   const dDivider = useCoverDrag({ eid: 'front-divider', role: 'coverDivider', zoom, enabled: canDrag });
+  // Auto image-darkening for full-bleed covers (hook kept above the early
+  // returns below). Drives `scrim` further down; a manual override still wins.
+  const autoScrim = useAutoScrim(pageColors.heroImage, textOnImage);
   // A click that ends a real drag must not also select/edit — swallow it once.
   const guard = (d, fn) => () => {
     if (d.wasDragged.current) { d.wasDragged.current = false; return; }
@@ -116,46 +145,341 @@ export default function FrontCoverContent({ documentStyles, pageColors = {}, bar
     );
   }
 
-  return (
-    <div data-cover-root data-cover-zoom={zoom} style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
-      {/* Full-bleed hero image + legibility gradient */}
-      {hasImage && (
-        <>
-          <img src={pageColors.heroImage} alt="" data-style-target="image" data-style-label="Cover image" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', objectPosition: `${pageColors.heroPosX ?? 50}% ${pageColors.heroPosY ?? 50}%`, display: 'block' }} />
-          <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(0deg, rgba(0,0,0,0.45) 0%, rgba(0,0,0,0.15) 45%, rgba(0,0,0,0.25) 100%)', pointerEvents: 'none' }} />
-        </>
+  // Per-template image TREATMENT — the lever that makes any user photo look
+  // intentional. Unifies a clashing photo into the template palette so the
+  // cover never depends on the photo being good. A CSS filter (+ optional
+  // blend overlay). 'none' keeps the user's colours untouched.
+  const TREATMENTS = {
+    'warm-duotone': { filter: 'grayscale(1) sepia(0.55) saturate(1.3) brightness(1.04) contrast(1.02)' },
+    'mono': { filter: 'grayscale(1) contrast(1.05)' },
+    'noir-duotone': { filter: 'grayscale(1) brightness(0.82) contrast(1.12)' },
+  };
+  const treat = TREATMENTS[ds.coverImageTreatment] || null;
+
+  // SCRIM — a uniform darkening veil over a full-bleed photo. The fix for a
+  // bright / loud user image clashing with the text + logo on top. Resolution:
+  //   1. a manual per-page value (the sidebar slider) always wins;
+  //   2. otherwise AUTO — sampled from the photo's brightness (bright → darker);
+  //   3. otherwise a fixed per-template / per-layout fallback (auto unavailable).
+  const scrimDefault = ds.coverScrim ?? ({ 'center-low': 0.3, 'bottom-left': 0.28, 'bottom-center': 0.28, 'top-left': 0.34, 'center': 0.2 })[layoutKey] ?? 0.25;
+  const scrim = pageColors.coverScrim ?? autoScrim ?? scrimDefault;
+
+  // Legibility gradient weighted toward the anchor edge so the type always
+  // lands on the darkest part of the photo.
+  const gradient = layoutKey === 'top-left'
+    ? 'linear-gradient(180deg, rgba(0,0,0,0.55) 0%, rgba(0,0,0,0.12) 42%, rgba(0,0,0,0.15) 100%)'
+    : layoutKey === 'center'
+      ? 'linear-gradient(0deg, rgba(0,0,0,0.45) 0%, rgba(0,0,0,0.15) 45%, rgba(0,0,0,0.25) 100%)'
+      : 'linear-gradient(0deg, rgba(0,0,0,0.62) 0%, rgba(0,0,0,0.18) 50%, rgba(0,0,0,0.04) 100%)';
+
+  // The type stack — logo, eyebrow, title, accent motif, contact — shared by
+  // every archetype. The wrapping element below anchors it per layout.
+  const typeBlock = (
+    <>
+      {showLogo && (
+        <img
+          src={logoSrc}
+          alt=""
+          data-element-id="front-logo" data-role="pageLogo"
+          data-style-target="image" data-style-label="Cover logo"
+          onPointerDown={canDrag ? dLogo.onPointerDown : undefined}
+          onClick={canDrag ? guard(dLogo, () => select('front-logo', 'pageLogo')) : undefined}
+          style={{ maxHeight: 70 * logoScale, maxWidth: '60%', width: 'auto', objectFit: 'contain', marginBottom: 26, filter: onDark ? 'brightness(0) invert(1)' : undefined, cursor: canDrag ? 'move' : undefined, ...offOf('front-logo') }}
+        />
       )}
 
-      <div style={{ position: 'relative', textAlign: align, padding: '48px', maxWidth: align === 'left' ? '74%' : '82%', marginRight: align === 'left' ? 'auto' : undefined, display: 'flex', flexDirection: 'column', alignItems: align === 'left' ? 'flex-start' : 'center' }}>
-        {showLogo && (
-          <img
-            src={logoSrc}
-            alt=""
-            data-element-id="front-logo" data-role="pageLogo"
-            data-style-target="image" data-style-label="Cover logo"
-            onPointerDown={canDrag ? dLogo.onPointerDown : undefined}
-            onClick={canDrag ? guard(dLogo, () => select('front-logo', 'pageLogo')) : undefined}
-            style={{ maxHeight: 70 * logoScale, maxWidth: '60%', width: 'auto', objectFit: 'contain', marginBottom: 28, filter: onDark ? 'brightness(0) invert(1)' : undefined, cursor: canDrag ? 'move' : undefined, ...offOf('front-logo') }}
-          />
-        )}
+      {(eyebrow || editingField === 'frontEyebrow') && (
+        <EditablePageText
+          value={eyebrow}
+          editing={editingField === 'frontEyebrow'}
+          onStartEdit={() => startEdit('frontEyebrow')}
+          onCommit={(v) => commit('frontEyebrow', v)}
+          onStopEdit={stopEdit}
+          onSelect={canDrag ? guard(dEyebrow, () => selectField('frontEyebrow')) : undefined}
+          onPointerDown={canDrag ? dEyebrow.onPointerDown : undefined}
+          placeholder="Catalogue · 2026"
+          bareMode={bareMode}
+          eid={EID.frontEyebrow} role={ROLE.frontEyebrow}
+          dataStyleTarget="body" dataStyleLabel="Cover eyebrow"
+          style={{ ...pageTextStyle('pageEyebrow', ds, overrides[EID.frontEyebrow]?.overrides, { defaultVariant: 'M', fallbackColor: eyebrowColor }), marginBottom: 14, textShadow: shadow, textAlign: align, ...offOf(EID.frontEyebrow) }}
+        />
+      )}
 
-        {(eyebrow || editingField === 'frontEyebrow') && (
+      <EditablePageText
+        value={title}
+        editing={editingField === 'frontTitle'}
+        onStartEdit={() => startEdit('frontTitle')}
+        onCommit={(v) => commit('frontTitle', v)}
+        onStopEdit={stopEdit}
+        onSelect={canDrag ? guard(dTitle, () => selectField('frontTitle')) : undefined}
+        onPointerDown={canDrag ? dTitle.onPointerDown : undefined}
+        placeholder="Cover title"
+        bareMode={bareMode}
+        eid={EID.frontTitle} role={ROLE.frontTitle}
+        dataStyleTarget="header" dataStyleLabel="Cover title"
+        style={{ ...pageTextStyle('pageTitle', ds, overrides[EID.frontTitle]?.overrides, { defaultVariant: 'L', fallbackColor: headingColor }), maxWidth: '100%', overflowWrap: 'break-word', textShadow: shadow, textAlign: align, ...offOf(EID.frontTitle) }}
+      />
+
+      {showRule && (
+        <div
+          data-element-id="front-divider" data-role="coverDivider"
+          data-style-target="rule" data-style-label="Cover divider"
+          onPointerDown={canDrag ? dDivider.onPointerDown : undefined}
+          onClick={bareMode ? undefined : (canDrag ? guard(dDivider, () => select('front-divider', 'coverDivider')) : () => select('front-divider', 'coverDivider'))}
+          style={{
+            margin: align === 'left' ? '24px 0 0' : '22px auto 0',
+            cursor: bareMode ? undefined : (canDrag ? 'move' : 'pointer'),
+            // Motif per template: a filled dot, a typographic asterisk, or the
+            // default fine rule. Thickness scales dot/asterisk so the divider
+            // inspector still tunes their weight.
+            ...(accent === 'dot'
+              ? { width: Math.max(ruleThickness * 6, 12), height: Math.max(ruleThickness * 6, 12), borderRadius: '50%', backgroundColor: motifColor }
+              : accent === 'asterisk'
+                ? { fontSize: Math.max(ruleThickness * 13, 28), lineHeight: 1, color: motifColor }
+                : { width: ruleWidth, height: ruleThickness, backgroundColor: ruleColor }),
+            ...offOf('front-divider'),
+          }}
+        >
+          {accent === 'asterisk' ? '✳' : null}
+        </div>
+      )}
+
+      {/* Shared contact / social block (same component on the Back cover). */}
+      <CoverContactBlock eid="front-contact" align={align} coverFields={coverFields} profile={profile} ds={ds} bodyColor={bodyColor} shadow={shadow} bareMode={bareMode} editable={editable} zoom={zoom} />
+    </>
+  );
+
+  // TYPE-LED (Nordic / Tokyo / Rayon): a big title up top on the white page,
+  // then a contained, mono-tinted photo below — the type never sits on the
+  // photo, so it holds with any image and reads as a clean type cover with
+  // none. Tokyo adds a hairline registration frame.
+  if (isTypeLed) {
+    const ink = pageColors.customTextColor || pickTextColor(bgColor);
+    const mutedTone = pickTextColor(bgColor, { lightColor: 'rgba(255,255,255,0.7)', darkColor: '#94a3b8' });
+    const hairline = onDark ? 'rgba(255,255,255,0.22)' : 'rgba(0,0,0,0.14)';
+    const motif = ds.accentColor || ink;
+    return (
+      <div data-cover-root data-cover-zoom={zoom} style={{ position: 'absolute', inset: 0, background: bgColor, display: 'flex', flexDirection: 'column', padding: ds.coverFrame ? '54px' : '10% 9%', overflow: 'hidden' }}>
+        {ds.coverFrame && <div style={{ position: 'absolute', inset: 22, border: `1px solid ${hairline}`, pointerEvents: 'none' }} />}
+        <div style={{ position: 'relative', display: 'flex', flexDirection: 'column', alignItems: 'flex-start', textAlign: 'left' }}>
+          {showLogo && (
+            <img
+              src={logoSrc}
+              alt=""
+              data-element-id="front-logo" data-role="pageLogo"
+              data-style-target="image" data-style-label="Cover logo"
+              onPointerDown={canDrag ? dLogo.onPointerDown : undefined}
+              onClick={canDrag ? guard(dLogo, () => select('front-logo', 'pageLogo')) : undefined}
+              style={{ maxHeight: 40 * logoScale, maxWidth: '55%', width: 'auto', objectFit: 'contain', marginBottom: 22, filter: onDark ? 'brightness(0) invert(1)' : undefined, cursor: canDrag ? 'move' : undefined, ...offOf('front-logo') }}
+            />
+          )}
+          {(eyebrow || editingField === 'frontEyebrow') && (
+            <EditablePageText
+              value={eyebrow}
+              editing={editingField === 'frontEyebrow'}
+              onStartEdit={() => startEdit('frontEyebrow')}
+              onCommit={(v) => commit('frontEyebrow', v)}
+              onStopEdit={stopEdit}
+              onSelect={canDrag ? guard(dEyebrow, () => selectField('frontEyebrow')) : undefined}
+              onPointerDown={canDrag ? dEyebrow.onPointerDown : undefined}
+              placeholder="Catalogue · 2026"
+              bareMode={bareMode}
+              eid={EID.frontEyebrow} role={ROLE.frontEyebrow}
+              dataStyleTarget="body" dataStyleLabel="Cover eyebrow"
+              style={{ ...pageTextStyle('pageEyebrow', ds, overrides[EID.frontEyebrow]?.overrides, { defaultVariant: 'M', fallbackColor: mutedTone }), marginBottom: 14, textAlign: 'left', ...offOf(EID.frontEyebrow) }}
+            />
+          )}
           <EditablePageText
-            value={eyebrow}
-            editing={editingField === 'frontEyebrow'}
-            onStartEdit={() => startEdit('frontEyebrow')}
-            onCommit={(v) => commit('frontEyebrow', v)}
+            value={title}
+            editing={editingField === 'frontTitle'}
+            onStartEdit={() => startEdit('frontTitle')}
+            onCommit={(v) => commit('frontTitle', v)}
             onStopEdit={stopEdit}
-            onSelect={canDrag ? guard(dEyebrow, () => selectField('frontEyebrow')) : undefined}
-            onPointerDown={canDrag ? dEyebrow.onPointerDown : undefined}
-            placeholder="Catalogue · 2026"
+            onSelect={canDrag ? guard(dTitle, () => selectField('frontTitle')) : undefined}
+            onPointerDown={canDrag ? dTitle.onPointerDown : undefined}
+            placeholder="Cover title"
             bareMode={bareMode}
-            eid={EID.frontEyebrow} role={ROLE.frontEyebrow}
-            dataStyleTarget="body" dataStyleLabel="Cover eyebrow"
-            style={{ ...pageTextStyle('pageEyebrow', ds, overrides[EID.frontEyebrow]?.overrides, { defaultVariant: 'M', fallbackColor: eyebrowColor }), marginBottom: 14, textShadow: shadow, textAlign: align, ...offOf(EID.frontEyebrow) }}
+            eid={EID.frontTitle} role={ROLE.frontTitle}
+            dataStyleTarget="header" dataStyleLabel="Cover title"
+            style={{ ...pageTextStyle('pageTitle', ds, overrides[EID.frontTitle]?.overrides, { defaultVariant: 'L', fallbackColor: ink }), maxWidth: '100%', overflowWrap: 'break-word', textAlign: 'left', ...offOf(EID.frontTitle) }}
+          />
+          {showRule && (
+            <div
+              data-element-id="front-divider" data-role="coverDivider"
+              data-style-target="rule" data-style-label="Cover divider"
+              onPointerDown={canDrag ? dDivider.onPointerDown : undefined}
+              onClick={bareMode ? undefined : (canDrag ? guard(dDivider, () => select('front-divider', 'coverDivider')) : () => select('front-divider', 'coverDivider'))}
+              style={{
+                marginTop: 18, cursor: bareMode ? undefined : (canDrag ? 'move' : 'pointer'),
+                ...(accent === 'dot'
+                  ? { width: Math.max(ruleThickness * 6, 12), height: Math.max(ruleThickness * 6, 12), borderRadius: '50%', backgroundColor: motif }
+                  : accent === 'asterisk'
+                    ? { fontSize: Math.max(ruleThickness * 13, 28), lineHeight: 1, color: motif }
+                    : { width: ruleWidth, height: ruleThickness, backgroundColor: motif }),
+                ...offOf('front-divider'),
+              }}
+            >
+              {accent === 'asterisk' ? '✳' : null}
+            </div>
+          )}
+        </div>
+        {hasImage
+          ? (
+            <div style={{ flex: '1 1 auto', position: 'relative', overflow: 'hidden', marginTop: '8%', border: `1px solid ${hairline}` }}>
+              <img src={pageColors.heroImage} alt="" data-style-target="image" data-style-label="Cover image" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', objectPosition: `${pageColors.heroPosX ?? 50}% ${pageColors.heroPosY ?? 50}%`, display: 'block', filter: treat?.filter }} />
+            </div>
+          )
+          : <div style={{ flex: '1 1 auto' }} />}
+        <CoverContactBlock eid="front-contact" align="left" coverFields={coverFields} profile={profile} ds={ds} bodyColor={mutedTone} shadow={undefined} bareMode={bareMode} editable={editable} zoom={zoom} />
+      </div>
+    );
+  }
+
+  // BAND-BOTTOM (Editorial): a full-bleed photo with an oversized title in a
+  // solid ink band across the bottom — the red dot accent rides the band. The
+  // type sits on solid colour (robust to any photo); with no photo the top
+  // becomes an accent block so the canvas stays composed.
+  if (isBand) {
+    const bandBg = '#15110f';
+    const bandText = '#ffffff';
+    const bandEyebrow = 'rgba(255,255,255,0.7)';
+    return (
+      <div data-cover-root data-cover-zoom={zoom} style={{ position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', background: bandBg, overflow: 'hidden' }}>
+        <div style={{ flex: '1 1 60%', position: 'relative', overflow: 'hidden' }}>
+          {hasImage
+            ? <img src={pageColors.heroImage} alt="" data-style-target="image" data-style-label="Cover image" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', objectPosition: `${pageColors.heroPosX ?? 50}% ${pageColors.heroPosY ?? 50}%`, display: 'block', filter: treat?.filter }} />
+            : <div style={{ position: 'absolute', inset: 0, background: ds.accentColor || bandBg }} />}
+        </div>
+        <div style={{ flex: '0 0 auto', background: bandBg, padding: '8% 8% 9%', display: 'flex', flexDirection: 'column', alignItems: 'flex-start', textAlign: 'left' }}>
+          {showLogo && (
+            <img
+              src={logoSrc}
+              alt=""
+              data-element-id="front-logo" data-role="pageLogo"
+              data-style-target="image" data-style-label="Cover logo"
+              onPointerDown={canDrag ? dLogo.onPointerDown : undefined}
+              onClick={canDrag ? guard(dLogo, () => select('front-logo', 'pageLogo')) : undefined}
+              style={{ maxHeight: 40 * logoScale, maxWidth: '55%', width: 'auto', objectFit: 'contain', marginBottom: 18, filter: 'brightness(0) invert(1)', cursor: canDrag ? 'move' : undefined, ...offOf('front-logo') }}
+            />
+          )}
+          {(eyebrow || editingField === 'frontEyebrow') && (
+            <EditablePageText
+              value={eyebrow}
+              editing={editingField === 'frontEyebrow'}
+              onStartEdit={() => startEdit('frontEyebrow')}
+              onCommit={(v) => commit('frontEyebrow', v)}
+              onStopEdit={stopEdit}
+              onSelect={canDrag ? guard(dEyebrow, () => selectField('frontEyebrow')) : undefined}
+              onPointerDown={canDrag ? dEyebrow.onPointerDown : undefined}
+              placeholder="Catalogue · 2026"
+              bareMode={bareMode}
+              eid={EID.frontEyebrow} role={ROLE.frontEyebrow}
+              dataStyleTarget="body" dataStyleLabel="Cover eyebrow"
+              style={{ ...pageTextStyle('pageEyebrow', ds, overrides[EID.frontEyebrow]?.overrides, { defaultVariant: 'M', fallbackColor: bandEyebrow }), marginBottom: 12, textAlign: 'left', ...offOf(EID.frontEyebrow) }}
+            />
+          )}
+          <EditablePageText
+            value={title}
+            editing={editingField === 'frontTitle'}
+            onStartEdit={() => startEdit('frontTitle')}
+            onCommit={(v) => commit('frontTitle', v)}
+            onStopEdit={stopEdit}
+            onSelect={canDrag ? guard(dTitle, () => selectField('frontTitle')) : undefined}
+            onPointerDown={canDrag ? dTitle.onPointerDown : undefined}
+            placeholder="Cover title"
+            bareMode={bareMode}
+            eid={EID.frontTitle} role={ROLE.frontTitle}
+            dataStyleTarget="header" dataStyleLabel="Cover title"
+            style={{ ...pageTextStyle('pageTitle', ds, overrides[EID.frontTitle]?.overrides, { defaultVariant: 'L', fallbackColor: bandText }), maxWidth: '100%', overflowWrap: 'break-word', textAlign: 'left', ...offOf(EID.frontTitle) }}
+          />
+          {showRule && (
+            <div
+              data-element-id="front-divider" data-role="coverDivider"
+              data-style-target="rule" data-style-label="Cover divider"
+              onPointerDown={canDrag ? dDivider.onPointerDown : undefined}
+              onClick={bareMode ? undefined : (canDrag ? guard(dDivider, () => select('front-divider', 'coverDivider')) : () => select('front-divider', 'coverDivider'))}
+              style={{
+                marginTop: 18, cursor: bareMode ? undefined : (canDrag ? 'move' : 'pointer'),
+                ...(accent === 'dot'
+                  ? { width: Math.max(ruleThickness * 6, 12), height: Math.max(ruleThickness * 6, 12), borderRadius: '50%', backgroundColor: ds.accentColor || bandText }
+                  : accent === 'asterisk'
+                    ? { fontSize: Math.max(ruleThickness * 13, 28), lineHeight: 1, color: ds.accentColor || bandText }
+                    : { width: ruleWidth, height: ruleThickness, backgroundColor: ds.accentColor || 'rgba(255,255,255,0.5)' }),
+                ...offOf('front-divider'),
+              }}
+            >
+              {accent === 'asterisk' ? '✳' : null}
+            </div>
+          )}
+          <CoverContactBlock eid="front-contact" align="left" coverFields={coverFields} profile={profile} ds={ds} bodyColor={bandEyebrow} shadow={undefined} bareMode={bareMode} editable={editable} zoom={zoom} />
+        </div>
+      </div>
+    );
+  }
+
+  // PANEL (Warm Sand): a magazine masthead cover. Logo + issue eyebrow sit on a
+  // baseline rule; a FRAMED, palette-tinted photo panel is the hero; a big serif
+  // title closes on the solid page. This is the robustness archetype — the type
+  // never touches raw photo, the photo is contained + treated, and with no photo
+  // the panel becomes an accent colour block so the canvas is never empty.
+  if (isPanel) {
+    const ink = pageColors.customTextColor || pickTextColor(bgColor);
+    const muted = ds.accentColor || ink;
+    const onAccent = pickTextColor(muted);
+    return (
+      <div data-cover-root data-cover-zoom={zoom} style={{ position: 'absolute', inset: 0, background: bgColor, display: 'flex', flexDirection: 'column', padding: '7% 7% 8%', overflow: 'hidden' }}>
+        {/* Masthead — logo left, issue eyebrow right */}
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', gap: 16, minHeight: 24 }}>
+          {showLogo ? (
+            <img
+              src={logoSrc}
+              alt=""
+              data-element-id="front-logo" data-role="pageLogo"
+              data-style-target="image" data-style-label="Cover logo"
+              onPointerDown={canDrag ? dLogo.onPointerDown : undefined}
+              onClick={canDrag ? guard(dLogo, () => select('front-logo', 'pageLogo')) : undefined}
+              style={{ maxHeight: 42 * logoScale, maxWidth: '55%', width: 'auto', objectFit: 'contain', cursor: canDrag ? 'move' : undefined, ...offOf('front-logo') }}
+            />
+          ) : <span />}
+          {(eyebrow || editingField === 'frontEyebrow') && (
+            <EditablePageText
+              value={eyebrow}
+              editing={editingField === 'frontEyebrow'}
+              onStartEdit={() => startEdit('frontEyebrow')}
+              onCommit={(v) => commit('frontEyebrow', v)}
+              onStopEdit={stopEdit}
+              onSelect={canDrag ? guard(dEyebrow, () => selectField('frontEyebrow')) : undefined}
+              onPointerDown={canDrag ? dEyebrow.onPointerDown : undefined}
+              placeholder="Catalogue · 2026"
+              bareMode={bareMode}
+              eid={EID.frontEyebrow} role={ROLE.frontEyebrow}
+              dataStyleTarget="body" dataStyleLabel="Cover eyebrow"
+              style={{ ...pageTextStyle('pageEyebrow', ds, overrides[EID.frontEyebrow]?.overrides, { defaultVariant: 'S', fallbackColor: muted }), textAlign: 'right', whiteSpace: 'nowrap', ...offOf(EID.frontEyebrow) }}
+            />
+          )}
+        </div>
+        {showRule && (
+          <div
+            data-element-id="front-divider" data-role="coverDivider"
+            data-style-target="rule" data-style-label="Cover divider"
+            onPointerDown={canDrag ? dDivider.onPointerDown : undefined}
+            onClick={bareMode ? undefined : (canDrag ? guard(dDivider, () => select('front-divider', 'coverDivider')) : () => select('front-divider', 'coverDivider'))}
+            style={{ height: Math.max(ruleThickness - 1, 1), width: '100%', backgroundColor: muted, marginTop: 12, cursor: bareMode ? undefined : (canDrag ? 'move' : 'pointer'), ...offOf('front-divider') }}
           />
         )}
 
+        {/* Framed, treated photo panel — or an accent block when no image */}
+        <div style={{ flex: '1 1 auto', position: 'relative', overflow: 'hidden', margin: '26px 0', boxShadow: '0 22px 48px rgba(0,0,0,0.16)' }}>
+          {hasImage ? (
+            <img src={pageColors.heroImage} alt="" data-style-target="image" data-style-label="Cover image" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', objectPosition: `${pageColors.heroPosX ?? 50}% ${pageColors.heroPosY ?? 50}%`, display: 'block', filter: treat?.filter }} />
+          ) : (
+            <div style={{ position: 'absolute', inset: 0, background: muted, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+              <div style={{ width: 1, height: '38%', background: onAccent, opacity: 0.5 }} />
+            </div>
+          )}
+        </div>
+
+        {/* Title closes the cover, left-anchored on the solid page */}
         <EditablePageText
           value={title}
           editing={editingField === 'frontTitle'}
@@ -168,35 +492,47 @@ export default function FrontCoverContent({ documentStyles, pageColors = {}, bar
           bareMode={bareMode}
           eid={EID.frontTitle} role={ROLE.frontTitle}
           dataStyleTarget="header" dataStyleLabel="Cover title"
-          style={{ ...pageTextStyle('pageTitle', ds, overrides[EID.frontTitle]?.overrides, { defaultVariant: 'L', fallbackColor: headingColor }), textShadow: shadow, textAlign: align, ...offOf(EID.frontTitle) }}
+          style={{ ...pageTextStyle('pageTitle', ds, overrides[EID.frontTitle]?.overrides, { defaultVariant: 'L', fallbackColor: ink }), maxWidth: '100%', overflowWrap: 'break-word', textAlign: 'left', ...offOf(EID.frontTitle) }}
         />
+        <CoverContactBlock eid="front-contact" align="left" coverFields={coverFields} profile={profile} ds={ds} bodyColor={muted} shadow={undefined} bareMode={bareMode} editable={editable} zoom={zoom} />
+      </div>
+    );
+  }
 
-        {showRule && (
-          <div
-            data-element-id="front-divider" data-role="coverDivider"
-            data-style-target="rule" data-style-label="Cover divider"
-            onPointerDown={canDrag ? dDivider.onPointerDown : undefined}
-            onClick={bareMode ? undefined : (canDrag ? guard(dDivider, () => select('front-divider', 'coverDivider')) : () => select('front-divider', 'coverDivider'))}
-            style={{
-              margin: align === 'left' ? '24px 0 0' : '22px auto 0',
-              cursor: bareMode ? undefined : (canDrag ? 'move' : 'pointer'),
-              // Motif per template: a filled dot, a typographic asterisk, or the
-              // default fine rule. Thickness scales dot/asterisk so the divider
-              // inspector still tunes their weight.
-              ...(accent === 'dot'
-                ? { width: Math.max(ruleThickness * 6, 12), height: Math.max(ruleThickness * 6, 12), borderRadius: '50%', backgroundColor: motifColor }
-                : accent === 'asterisk'
-                  ? { fontSize: Math.max(ruleThickness * 13, 28), lineHeight: 1, color: motifColor }
-                  : { width: ruleWidth, height: ruleThickness, backgroundColor: ruleColor }),
-              ...offOf('front-divider'),
-            }}
-          >
-            {accent === 'asterisk' ? '✳' : null}
-          </div>
-        )}
+  // SPLIT-LEFT (Aesop): a solid colour band carries the type on the left while
+  // the hero photo fills the right — an editorial cover, not text-over-photo.
+  if (isSplit) {
+    return (
+      <div data-cover-root data-cover-zoom={zoom} style={{ position: 'absolute', inset: 0, display: 'flex', overflow: 'hidden', background: bgColor }}>
+        <div style={{ flex: '0 0 44%', display: 'flex', flexDirection: 'column', justifyContent: 'center', alignItems: 'flex-start', textAlign: 'left', padding: '11% 8%', position: 'relative' }}>
+          {typeBlock}
+        </div>
+        {/* Right side: the photo, or a tonal accent panel so the cover never
+            gaps empty when there's no image. */}
+        <div style={{ flex: '1 1 56%', position: 'relative', overflow: 'hidden', background: hasImage ? undefined : (ds.accentColor || pickTextColor(bgColor)) }}>
+          {hasImage
+            ? <img src={pageColors.heroImage} alt="" data-style-target="image" data-style-label="Cover image" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', objectPosition: `${pageColors.heroPosX ?? 50}% ${pageColors.heroPosY ?? 50}%`, display: 'block', filter: treat?.filter }} />
+            : <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}><div style={{ width: 1, height: '40%', background: pickTextColor(ds.accentColor || '#000'), opacity: 0.4 }} /></div>}
+        </div>
+      </div>
+    );
+  }
 
-        {/* Shared contact / social block (same component on the Back cover). */}
-        <CoverContactBlock eid="front-contact" coverFields={coverFields} profile={profile} ds={ds} bodyColor={bodyColor} shadow={shadow} bareMode={bareMode} editable={editable} zoom={zoom} />
+  return (
+    <div data-cover-root data-cover-zoom={zoom} style={{ position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', justifyContent: L.jc, alignItems: L.ai, padding: L.pad, overflow: 'hidden' }}>
+      {/* Full-bleed hero image + scrim veil + anchor-weighted gradient */}
+      {textOnImage && (
+        <>
+          <img src={pageColors.heroImage} alt="" data-style-target="image" data-style-label="Cover image" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', objectPosition: `${pageColors.heroPosX ?? 50}% ${pageColors.heroPosY ?? 50}%`, display: 'block', filter: treat?.filter }} />
+          {scrim > 0 && <div style={{ position: 'absolute', inset: 0, background: `rgba(0,0,0,${scrim})`, pointerEvents: 'none' }} />}
+          <div style={{ position: 'absolute', inset: 0, background: gradient, pointerEvents: 'none' }} />
+        </>
+      )}
+      {/* Technical frame motif (Tokyo) */}
+      {isFrame && <div style={{ position: 'absolute', inset: 22, border: `1px solid ${onDark ? 'rgba(255,255,255,0.45)' : 'rgba(0,0,0,0.28)'}`, pointerEvents: 'none' }} />}
+
+      <div style={{ position: 'relative', textAlign: align, maxWidth: align === 'left' ? '80%' : '86%', display: 'flex', flexDirection: 'column', alignItems: align === 'left' ? 'flex-start' : 'center' }}>
+        {typeBlock}
       </div>
     </div>
   );

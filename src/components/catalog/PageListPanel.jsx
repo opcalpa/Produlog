@@ -8,6 +8,7 @@ import { socialIcons } from '../icons/SocialIcons';
 import { COVER_COMPANY_OBJECTS, COVER_SOCIAL_OBJECTS } from '../../lib/coverObjects';
 import ToggleSwitch from './ToggleSwitch';
 import LibraryPickerModal from '../images/LibraryPickerModal';
+import useAutoScrim from '../../hooks/useAutoScrim';
 import { useT } from '../../i18n/useI18n';
 
 function EditPopover({ label, value, field, onClose }) {
@@ -407,6 +408,72 @@ function HeroFocusControl({ pageId, page, setPageColors }) {
   );
 }
 
+// Cover-style flip — lets the user switch the composition archetype inside any
+// template (Full image / Panel / Split / Type-led), plus a scrim slider that
+// darkens a bright, loud photo so the title + logo on top always read. The
+// override lives on the page (coverLayout / coverScrim), so it wins over the
+// template default in FrontCoverContent.
+const COVER_STYLES = [
+  { v: '', label: 'Mall-standard' },
+  { v: 'center-low', label: 'Helbild · centrerad' },
+  { v: 'bottom-left', label: 'Helbild · nere vänster' },
+  { v: 'top-left', label: 'Typografisk · uppe vänster' },
+  { v: 'panel', label: 'Panel · inramad bild' },
+  { v: 'split-left', label: 'Delad · bild + textband' },
+];
+function CoverStyleControl({ pageId, page, setPageColors }) {
+  const cl = page?.coverLayout || '';
+  // Scrim only applies to full-bleed photo archetypes (not the framed panel or
+  // the split band, where the type never sits on the photo).
+  const onPhoto = cl !== 'panel' && cl !== 'split-left';
+  const showScrim = Boolean(page?.heroImage) && onPhoto;
+  const scrim = page?.coverScrim;
+  // The auto value the cover is using when the user hasn't overridden — so the
+  // slider thumb + readout reflect the live auto-darkening, not a guess.
+  const autoScrim = useAutoScrim(page?.heroImage, showScrim);
+  const effective = scrim ?? autoScrim;
+  return (
+    <div className="flex flex-col gap-1.5">
+      <div>
+        <label className="text-[10px] text-gray-400 mb-0.5 block">Omslagsstil</label>
+        <select
+          value={cl}
+          onChange={(e) => setPageColors(pageId, { coverLayout: e.target.value })}
+          className="w-full border border-gray-200 rounded-lg px-2 py-1.5 text-xs outline-none focus:ring-1 focus:ring-indigo-400 bg-white"
+        >
+          {COVER_STYLES.map((o) => <option key={o.v} value={o.v}>{o.label}</option>)}
+        </select>
+      </div>
+      {showScrim && (
+        <div>
+          <label className="text-[10px] text-gray-400 mb-0.5 flex items-center justify-between">
+            <span>Nedtoning av bild</span>
+            <span className="flex items-center gap-1.5">
+              <span className="tabular-nums text-gray-500">
+                {scrim == null
+                  ? (autoScrim != null ? `auto · ${Math.round(autoScrim * 100)}%` : 'auto')
+                  : `${Math.round(scrim * 100)}%`}
+              </span>
+              {scrim != null && (
+                <button onClick={() => setPageColors(pageId, { coverScrim: null })} className="text-[10px] text-gray-400 hover:text-gray-600 underline">auto</button>
+              )}
+            </span>
+          </label>
+          <input
+            type="range"
+            min={0}
+            max={0.7}
+            step={0.02}
+            value={effective ?? 0.3}
+            onChange={(e) => setPageColors(pageId, { coverScrim: parseFloat(e.target.value) })}
+            className="w-full"
+          />
+        </div>
+      )}
+    </div>
+  );
+}
+
 export default function PageListPanel({ onEditPage: _onEditPage, tocCategories: _tocCategories, onScrollToPage: _onScrollToPage }) {
   const t = useT();
   const navigate = useNavigate();
@@ -533,6 +600,11 @@ export default function PageListPanel({ onEditPage: _onEditPage, tocCategories: 
             setPageColors={setPageColors}
             page={specialPages.page_front}
           />
+
+          {/* Cover style — flip the composition archetype inside any template.
+              Full-image / Panel / Split / Type-led, plus a scrim slider that
+              darkens a bright photo so the text always reads. */}
+          <CoverStyleControl pageId="page_front" page={specialPages.page_front} setPageColors={setPageColors} />
 
           {/* Cover fields — drive the adaptive auto-cover (shown until the page
               is composed into free objects). */}

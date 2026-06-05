@@ -12,8 +12,8 @@ import useCoverDrag from '../../hooks/useCoverDrag';
 // selectable unit using the shared `pageContact` role, so its format is
 // controlled from one place; `eid` gives each page an optional override.
 //
-// Props: eid, coverFields, profile, ds, bodyColor, shadow, bareMode, editable, zoom.
-export default function CoverContactBlock({ eid, coverFields = {}, profile = {}, ds = {}, bodyColor, shadow, bareMode = false, editable = false, zoom = 1 }) {
+// Props: eid, align, coverFields, profile, ds, bodyColor, shadow, bareMode, editable, zoom.
+export default function CoverContactBlock({ eid, align = 'center', coverFields = {}, profile = {}, ds = {}, bodyColor, shadow, bareMode = false, editable = false, zoom = 1 }) {
   const overrides = useCatalogPageStore((s) => s.overrides);
   const select = useCatalogSelectionStore((s) => s.select);
   // Drag-to-move (edit mode only). Hook is unconditional — must precede the
@@ -45,7 +45,7 @@ export default function CoverContactBlock({ eid, coverFields = {}, profile = {},
         ...pageTextStyle('pageContact', ds, overrides[eid]?.overrides, { defaultVariant: 'M', fallbackColor: bodyColor }),
         transform,
         textShadow: shadow,
-        textAlign: 'center',
+        textAlign: align,
         cursor: bareMode ? undefined : (editable ? 'move' : 'pointer'),
       }}
     >
@@ -53,7 +53,7 @@ export default function CoverContactBlock({ eid, coverFields = {}, profile = {},
         <div key={i} style={{ marginBottom: 4 }}>{line}</div>
       ))}
       {socials.length > 0 && (
-        <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', gap: '6px 14px', marginTop: companyLines.length ? 12 : 0, fontSize: '0.9em', letterSpacing: '0.04em' }}>
+        <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: align === 'left' ? 'flex-start' : 'center', gap: '6px 14px', marginTop: companyLines.length ? 12 : 0, fontSize: '0.9em', letterSpacing: '0.04em' }}>
           {socials.map(({ source, value }) => {
             const Icon = socialIcons[source];
             return (

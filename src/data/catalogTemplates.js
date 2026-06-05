@@ -61,9 +61,13 @@ export const CATALOG_TEMPLATES = [
       productImageRatio: '3:4',
       heroFullBleed: false,
       cardDensity: 'minimal',
-      // Special-page composition (cover / brand / season / toc)
-      coverAlign: 'center',
+      // Type-led cover: a big serif title up top, then a contained, mono-tinted
+      // photo below on the white page — never text-over-photo, so it holds with
+      // any image, and reads as a pure type cover with none.
+      coverAlign: 'left',
       coverAccent: 'rule',
+      coverLayout: 'type-led',
+      coverImageTreatment: 'mono',
       previewImage: PV(8251692),
     },
   },
@@ -119,9 +123,13 @@ export const CATALOG_TEMPLATES = [
       productImageRatio: '1:1',
       heroFullBleed: false,
       cardDensity: 'normal',
-      // Technical, left-anchored — a thin rule reads as a precision mark.
+      // Technical type-led cover inside a hairline registration frame; a
+      // contained mono photo, monospace title — the precision archetype.
       coverAlign: 'left',
       coverAccent: 'rule',
+      coverLayout: 'type-led',
+      coverImageTreatment: 'mono',
+      coverFrame: true,
       previewImage: PV(6692600),
     },
   },
@@ -179,9 +187,12 @@ export const CATALOG_TEMPLATES = [
       productImageRatio: '3:4',
       heroFullBleed: true,
       cardDensity: 'minimal',
-      // Oversized lowercase type, left-anchored, the signature red dot accent.
+      // Oversized type in a solid ink band below a full-bleed photo — the
+      // signature red dot accent rides the band. Robust (type on solid colour,
+      // never the raw photo) and unmistakably bold.
       coverAlign: 'left',
       coverAccent: 'dot',
+      coverLayout: 'band-bottom',
       previewImage: PV(1268579),
     },
   },
@@ -240,9 +251,13 @@ export const CATALOG_TEMPLATES = [
       productImageRatio: '3:4',
       heroFullBleed: true,
       cardDensity: 'minimal',
-      // Dark, centred, ceremonial — a fine copper rule under the title.
+      // Full-bleed, centred-low, ceremonial — a fine copper rule under the
+      // title. Keeps the photo's warm colour (on-brand brass glow) but a STRONG
+      // scrim guarantees the white title + logo read over any bright image.
       coverAlign: 'center',
       coverAccent: 'rule',
+      coverLayout: 'center-low',
+      coverScrim: 0.42,
       previewImage: PV(31242611),
     },
   },
@@ -300,9 +315,14 @@ export const CATALOG_TEMPLATES = [
       heroFullBleed: false,
       cardDensity: 'normal',
       featuredMode: 'first-in-category',
-      // Soft, centred, gentle rule.
-      coverAlign: 'center',
+      // Editorial masthead cover: logo+issue masthead, a thin rule, a FRAMED
+      // warm-duotone photo panel, then a big serif title on the solid sand
+      // page. Robust to any image (it's framed + tinted, never raw full-bleed)
+      // and to NO image (the panel becomes an accent colour block).
+      coverAlign: 'left',
       coverAccent: 'rule',
+      coverLayout: 'panel',
+      coverImageTreatment: 'warm-duotone',
       previewImage: PV(5853827),
     },
   },
@@ -358,9 +378,10 @@ export const CATALOG_TEMPLATES = [
       productImageRatio: '1:1',
       heroFullBleed: false,
       cardDensity: 'normal',
-      // Editorial left column — serif voice, left-anchored, quiet rule.
+      // Editorial left column — text band beside the image, quiet rule.
       coverAlign: 'left',
       coverAccent: 'rule',
+      coverLayout: 'split-left',
       previewImage: PV(14320922),
     },
   },
@@ -416,9 +437,12 @@ export const CATALOG_TEMPLATES = [
       productImageRatio: '1:1',
       heroFullBleed: false,
       cardDensity: 'normal',
-      // Clean professional — left-anchored with a small asterisk mark.
+      // Clean professional type-led cover — title up top with the asterisk
+      // mark, a contained mono photo below. Structured and quiet.
       coverAlign: 'left',
       coverAccent: 'asterisk',
+      coverLayout: 'type-led',
+      coverImageTreatment: 'mono',
       previewImage: PV(8017404),
     },
   },
@@ -502,6 +526,10 @@ export function mapTemplateToDocumentStyles(template) {
   if (s.accentColor) result.accentColor = s.accentColor;
   if (s.coverAlign) result.coverAlign = s.coverAlign;
   if (s.coverAccent) result.coverAccent = s.coverAccent;
+  if (s.coverLayout) result.coverLayout = s.coverLayout;
+  if (s.coverImageTreatment) result.coverImageTreatment = s.coverImageTreatment;
+  if (s.coverScrim != null) result.coverScrim = s.coverScrim;
+  if (s.coverFrame) result.coverFrame = s.coverFrame;
 
   return result;
 }
