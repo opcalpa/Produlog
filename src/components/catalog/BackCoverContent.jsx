@@ -8,6 +8,8 @@ import EditablePageText from './EditablePageText';
 import CoverContactBlock from './CoverContactBlock';
 import { coverContactGroups } from '../../lib/coverObjects';
 import useCoverDrag from '../../hooks/useCoverDrag';
+import useAutoScrim from '../../hooks/useAutoScrim';
+import { coverImageFilter } from '../../lib/coverTreatments';
 
 const EID = { backHeading: 'back-heading', backMessage: 'back-message' };
 // Field → universal semantic text-role (shared across all special pages).
@@ -73,6 +75,11 @@ export default function BackCoverContent({ documentStyles, pageColors = {}, bare
   const dHeading = useCoverDrag({ eid: EID.backHeading, role: ROLE.backHeading, zoom, enabled: canDrag });
   const dDivider = useCoverDrag({ eid: 'back-divider', role: 'coverDivider', zoom, enabled: canDrag });
   const dMessage = useCoverDrag({ eid: EID.backMessage, role: ROLE.backMessage, zoom, enabled: canDrag });
+  // Same image quality as the Front cover: per-template treatment unifies the
+  // photo into the palette, and auto-darkening keeps the sign-off legible over
+  // a bright image. Hook kept above the early return below.
+  const treatFilter = coverImageFilter(ds);
+  const autoScrim = useAutoScrim(pageColors.heroImage, hasImage);
   const guard = (d, fn) => () => {
     if (d.wasDragged.current) { d.wasDragged.current = false; return; }
     fn();
@@ -103,8 +110,9 @@ export default function BackCoverContent({ documentStyles, pageColors = {}, bare
     <div data-cover-root data-cover-zoom={zoom} style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
       {hasImage && (
         <>
-          <img src={pageColors.heroImage} alt="" data-style-target="image" data-style-label="Closing image" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', objectPosition: `${pageColors.heroPosX ?? 50}% ${pageColors.heroPosY ?? 50}%`, display: 'block' }} />
-          <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(0deg, rgba(0,0,0,0.45) 0%, rgba(0,0,0,0.2) 50%, rgba(0,0,0,0.3) 100%)', pointerEvents: 'none' }} />
+          <img src={pageColors.heroImage} alt="" data-style-target="image" data-style-label="Closing image" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', objectPosition: `${pageColors.heroPosX ?? 50}% ${pageColors.heroPosY ?? 50}%`, display: 'block', filter: treatFilter }} />
+          {autoScrim > 0 && <div style={{ position: 'absolute', inset: 0, background: `rgba(0,0,0,${autoScrim})`, pointerEvents: 'none' }} />}
+          <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(0deg, rgba(0,0,0,0.45) 0%, rgba(0,0,0,0.18) 50%, rgba(0,0,0,0.28) 100%)', pointerEvents: 'none' }} />
         </>
       )}
 

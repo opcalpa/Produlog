@@ -5,6 +5,8 @@ import useCatalogSelectionStore from '../../hooks/useCatalogSelection';
 import { pageTextStyle } from '../../lib/pageTextStyle';
 import EditablePageText from './EditablePageText';
 import useCoverDrag from '../../hooks/useCoverDrag';
+import useAutoScrim from '../../hooks/useAutoScrim';
+import { coverImageFilter } from '../../lib/coverTreatments';
 
 // Stable element-ids for the three season text fields. One per field, since
 // there's only ever a single instance of each on the Collection page.
@@ -54,6 +56,10 @@ export default function SeasonContent({ documentStyles, pageColors = {}, bareMod
   const dTitle = useCoverDrag({ eid: SEASON_EID.seasonTitle, role: ROLE.seasonTitle, zoom, enabled: canDrag });
   const dSubtitle = useCoverDrag({ eid: SEASON_EID.seasonSubtitle, role: ROLE.seasonSubtitle, zoom, enabled: canDrag });
   const dDescription = useCoverDrag({ eid: SEASON_EID.seasonDescription, role: ROLE.seasonDescription, zoom, enabled: canDrag });
+  // Per-template image treatment + auto-darkening (parity with the Front cover).
+  // Hooks kept above the early return below.
+  const treatFilter = coverImageFilter(ds);
+  const autoScrim = useAutoScrim(seasonImage, Boolean(seasonImage));
   // A click that ends a real drag must not also select/edit — swallow it once.
   const guard = (d, fn) => () => {
     if (d.wasDragged.current) { d.wasDragged.current = false; return; }
@@ -126,8 +132,10 @@ export default function SeasonContent({ documentStyles, pageColors = {}, bareMod
               height: '100%',
               objectFit: 'cover',
               display: 'block',
+              filter: treatFilter,
             }}
           />
+          {autoScrim > 0 && <div style={{ position: 'absolute', inset: 0, background: `rgba(0,0,0,${autoScrim})`, pointerEvents: 'none' }} />}
           <div
             style={{
               position: 'absolute',
@@ -138,15 +146,13 @@ export default function SeasonContent({ documentStyles, pageColors = {}, bareMod
         </>
       )}
 
-      {/* No-image fallback background */}
+      {/* No-image fallback — the brand background colour with a subtle tonal
+          vignette so the page reads as composed depth, not a flat fill. */}
       {!hasImage && (
-        <div
-          style={{
-            position: 'absolute',
-            inset: 0,
-            backgroundColor: bgColor,
-          }}
-        />
+        <>
+          <div style={{ position: 'absolute', inset: 0, backgroundColor: bgColor }} />
+          <div style={{ position: 'absolute', inset: 0, background: isDarkBg ? 'radial-gradient(120% 90% at 50% 30%, rgba(255,255,255,0.06), rgba(0,0,0,0.18))' : 'radial-gradient(120% 90% at 50% 30%, rgba(255,255,255,0.25), rgba(0,0,0,0.06))', pointerEvents: 'none' }} />
+        </>
       )}
 
       {/* Type block — centred or left-anchored per the active template */}

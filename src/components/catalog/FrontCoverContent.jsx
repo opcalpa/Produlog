@@ -9,6 +9,7 @@ import CoverContactBlock from './CoverContactBlock';
 import { coverContactGroups } from '../../lib/coverObjects';
 import useCoverDrag from '../../hooks/useCoverDrag';
 import useAutoScrim from '../../hooks/useAutoScrim';
+import { coverImageFilter } from '../../lib/coverTreatments';
 
 const EID = { frontEyebrow: 'front-eyebrow', frontTitle: 'front-title' };
 // Field (page-data key) → universal semantic text-role. Each text keeps a
@@ -145,16 +146,8 @@ export default function FrontCoverContent({ documentStyles, pageColors = {}, bar
     );
   }
 
-  // Per-template image TREATMENT — the lever that makes any user photo look
-  // intentional. Unifies a clashing photo into the template palette so the
-  // cover never depends on the photo being good. A CSS filter (+ optional
-  // blend overlay). 'none' keeps the user's colours untouched.
-  const TREATMENTS = {
-    'warm-duotone': { filter: 'grayscale(1) sepia(0.55) saturate(1.3) brightness(1.04) contrast(1.02)' },
-    'mono': { filter: 'grayscale(1) contrast(1.05)' },
-    'noir-duotone': { filter: 'grayscale(1) brightness(0.82) contrast(1.12)' },
-  };
-  const treat = TREATMENTS[ds.coverImageTreatment] || null;
+  // Per-template image treatment (shared with the Back / Brand / Season pages).
+  const treatFilter = coverImageFilter(ds);
 
   // SCRIM — a uniform darkening veil over a full-bleed photo. The fix for a
   // bright / loud user image clashing with the text + logo on top. Resolution:
@@ -326,7 +319,7 @@ export default function FrontCoverContent({ documentStyles, pageColors = {}, bar
         {hasImage
           ? (
             <div style={{ flex: '1 1 auto', position: 'relative', overflow: 'hidden', marginTop: '8%', border: `1px solid ${hairline}` }}>
-              <img src={pageColors.heroImage} alt="" data-style-target="image" data-style-label="Cover image" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', objectPosition: `${pageColors.heroPosX ?? 50}% ${pageColors.heroPosY ?? 50}%`, display: 'block', filter: treat?.filter }} />
+              <img src={pageColors.heroImage} alt="" data-style-target="image" data-style-label="Cover image" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', objectPosition: `${pageColors.heroPosX ?? 50}% ${pageColors.heroPosY ?? 50}%`, display: 'block', filter: treatFilter }} />
             </div>
           )
           : <div style={{ flex: '1 1 auto' }} />}
@@ -347,7 +340,7 @@ export default function FrontCoverContent({ documentStyles, pageColors = {}, bar
       <div data-cover-root data-cover-zoom={zoom} style={{ position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', background: bandBg, overflow: 'hidden' }}>
         <div style={{ flex: '1 1 60%', position: 'relative', overflow: 'hidden' }}>
           {hasImage
-            ? <img src={pageColors.heroImage} alt="" data-style-target="image" data-style-label="Cover image" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', objectPosition: `${pageColors.heroPosX ?? 50}% ${pageColors.heroPosY ?? 50}%`, display: 'block', filter: treat?.filter }} />
+            ? <img src={pageColors.heroImage} alt="" data-style-target="image" data-style-label="Cover image" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', objectPosition: `${pageColors.heroPosX ?? 50}% ${pageColors.heroPosY ?? 50}%`, display: 'block', filter: treatFilter }} />
             : <div style={{ position: 'absolute', inset: 0, background: ds.accentColor || bandBg }} />}
         </div>
         <div style={{ flex: '0 0 auto', background: bandBg, padding: '8% 8% 9%', display: 'flex', flexDirection: 'column', alignItems: 'flex-start', textAlign: 'left' }}>
@@ -471,7 +464,7 @@ export default function FrontCoverContent({ documentStyles, pageColors = {}, bar
         {/* Framed, treated photo panel — or an accent block when no image */}
         <div style={{ flex: '1 1 auto', position: 'relative', overflow: 'hidden', margin: '26px 0', boxShadow: '0 22px 48px rgba(0,0,0,0.16)' }}>
           {hasImage ? (
-            <img src={pageColors.heroImage} alt="" data-style-target="image" data-style-label="Cover image" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', objectPosition: `${pageColors.heroPosX ?? 50}% ${pageColors.heroPosY ?? 50}%`, display: 'block', filter: treat?.filter }} />
+            <img src={pageColors.heroImage} alt="" data-style-target="image" data-style-label="Cover image" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', objectPosition: `${pageColors.heroPosX ?? 50}% ${pageColors.heroPosY ?? 50}%`, display: 'block', filter: treatFilter }} />
           ) : (
             <div style={{ position: 'absolute', inset: 0, background: muted, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
               <div style={{ width: 1, height: '38%', background: onAccent, opacity: 0.5 }} />
@@ -511,7 +504,7 @@ export default function FrontCoverContent({ documentStyles, pageColors = {}, bar
             gaps empty when there's no image. */}
         <div style={{ flex: '1 1 56%', position: 'relative', overflow: 'hidden', background: hasImage ? undefined : (ds.accentColor || pickTextColor(bgColor)) }}>
           {hasImage
-            ? <img src={pageColors.heroImage} alt="" data-style-target="image" data-style-label="Cover image" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', objectPosition: `${pageColors.heroPosX ?? 50}% ${pageColors.heroPosY ?? 50}%`, display: 'block', filter: treat?.filter }} />
+            ? <img src={pageColors.heroImage} alt="" data-style-target="image" data-style-label="Cover image" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', objectPosition: `${pageColors.heroPosX ?? 50}% ${pageColors.heroPosY ?? 50}%`, display: 'block', filter: treatFilter }} />
             : <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}><div style={{ width: 1, height: '40%', background: pickTextColor(ds.accentColor || '#000'), opacity: 0.4 }} /></div>}
         </div>
       </div>
@@ -523,7 +516,7 @@ export default function FrontCoverContent({ documentStyles, pageColors = {}, bar
       {/* Full-bleed hero image + scrim veil + anchor-weighted gradient */}
       {textOnImage && (
         <>
-          <img src={pageColors.heroImage} alt="" data-style-target="image" data-style-label="Cover image" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', objectPosition: `${pageColors.heroPosX ?? 50}% ${pageColors.heroPosY ?? 50}%`, display: 'block', filter: treat?.filter }} />
+          <img src={pageColors.heroImage} alt="" data-style-target="image" data-style-label="Cover image" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', objectPosition: `${pageColors.heroPosX ?? 50}% ${pageColors.heroPosY ?? 50}%`, display: 'block', filter: treatFilter }} />
           {scrim > 0 && <div style={{ position: 'absolute', inset: 0, background: `rgba(0,0,0,${scrim})`, pointerEvents: 'none' }} />}
           <div style={{ position: 'absolute', inset: 0, background: gradient, pointerEvents: 'none' }} />
         </>

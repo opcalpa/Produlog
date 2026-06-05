@@ -6,6 +6,8 @@ import { pageTextStyle } from '../../lib/pageTextStyle';
 import useCatalogPageStore from '../../store/useCatalogPageStore';
 import EditablePageText from './EditablePageText';
 import useCoverDrag from '../../hooks/useCoverDrag';
+import useAutoScrim from '../../hooks/useAutoScrim';
+import { coverImageFilter } from '../../lib/coverTreatments';
 
 const EID = { brandName: 'brand-name', brandStory: 'brand-story' };
 // Field → universal semantic text-role (shared across all special pages).
@@ -40,6 +42,10 @@ export default function BrandIntroContent({ documentStyles, pageColors = {}, bar
   const dName = useCoverDrag({ eid: EID.brandName, role: ROLE.brandName, zoom, enabled: canDrag });
   const dStory = useCoverDrag({ eid: EID.brandStory, role: ROLE.brandStory, zoom, enabled: canDrag });
   const dLogo = useCoverDrag({ eid: 'brand-logo', role: 'pageLogo', zoom, enabled: canDrag });
+  // Per-template image treatment + auto-darkening (parity with the Front cover).
+  // brandImage drives both; hooks kept above the early return below.
+  const treatFilter = coverImageFilter(ds);
+  const autoScrim = useAutoScrim(brandImage, Boolean(brandImage));
   // A click that ends a real drag must not also select/edit — swallow it once.
   const guard = (d, fn) => () => {
     if (d.wasDragged.current) { d.wasDragged.current = false; return; }
@@ -162,7 +168,8 @@ export default function BrandIntroContent({ documentStyles, pageColors = {}, bar
   if (fullBleed) {
     return (
       <div data-cover-root data-cover-zoom={zoom} style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden', fontFamily: bodyFont }}>
-        <img src={brandImage} alt={displayName} data-style-target="image" data-style-label="Brand image" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }} />
+        <img src={brandImage} alt={displayName} data-style-target="image" data-style-label="Brand image" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', filter: treatFilter }} />
+        {autoScrim > 0 && <div style={{ position: 'absolute', inset: 0, background: `rgba(0,0,0,${autoScrim})`, pointerEvents: 'none' }} />}
         <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(0deg, rgba(0,0,0,0.5) 0%, rgba(0,0,0,0.2) 50%, rgba(0,0,0,0.3) 100%)' }} />
         <div style={{ position: 'relative', textAlign: 'center', padding: 48, maxWidth: '82%' }}>{textGroup()}</div>
       </div>
@@ -174,7 +181,7 @@ export default function BrandIntroContent({ documentStyles, pageColors = {}, bar
     <div data-cover-root data-cover-zoom={zoom} style={{ width: '100%', height: '100%', display: 'flex', flexDirection: 'column', overflow: 'hidden', fontFamily: bodyFont, backgroundColor: pageBg || undefined }}>
       {layout === 'image-top' && hasImage && (
         <div style={{ flex: '0 0 55%', position: 'relative', overflow: 'hidden' }}>
-          <img src={brandImage} alt={displayName} data-style-target="image" data-style-label="Brand image" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
+          <img src={brandImage} alt={displayName} data-style-target="image" data-style-label="Brand image" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block', filter: treatFilter }} />
         </div>
       )}
       <div style={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: layout === 'image-top' ? 'flex-start' : 'center', alignItems: center ? 'center' : 'stretch', padding: layout === 'image-top' ? '28px 40px 32px' : '40px', overflow: 'hidden' }}>
