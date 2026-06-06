@@ -2,8 +2,9 @@ import { forwardRef, useState } from 'react';
 import { formatCellValue } from '../../utils/formatCell';
 import { pickTextColor, luminance } from '../../utils/contrast';
 import useCatalogPageStore from '../../store/useCatalogPageStore';
-import { applyStyle, overrideStyle, cellElementId, ROLE } from '../../lib/catalogOverrides';
-import { nameStyle } from './roleTypography';
+import { applyStyle, overrideStyle, cellElementId, cardElementId, nameElementId, ROLE } from '../../lib/catalogOverrides';
+import { nameStyle, metaStyle } from './roleTypography';
+import ColorChips, { parseColors } from './ColorChips';
 import { resolveImageRoleColumns, resolveImageRoleColumnPositions } from '../../lib/imageRoleColumns';
 
 // Light-weight role-name capitaliser for table header cells. Avoids dragging
@@ -113,7 +114,6 @@ const PreviewTable = forwardRef(function PreviewTable(
   const hasActiveImages = !!(imageLookup?.hasProductImages || imageLookup?.hasCategoryImages);
   const imageRoleColumns = resolveImageRoleColumns(ds, hasActiveImages);
   const imageRoleColumnPositions = resolveImageRoleColumnPositions(ds, imageRoleColumns);
-  const hasImages = imageRoleColumns.length > 0;
   // Image-column headers are hidden by default — the thumbnail itself
   // identifies the column. Users can opt in via ColumnFilter's "Show image
   // column titles" checkbox when they want a labeled axis.
@@ -206,7 +206,7 @@ const PreviewTable = forwardRef(function PreviewTable(
       {!ds.hideColumnHeaders && (
         <thead>
           <tr>
-            {columns.map((col, ci) => {
+            {columns.map((col) => {
               if (col.type === 'image') {
                 return (
                   <th
@@ -293,10 +293,60 @@ const PreviewTable = forwardRef(function PreviewTable(
           const productName = nameColRealIndex >= 0 ? (row.cells[nameColRealIndex] ?? '') : '';
           const categoryName = catColRealIndex >= 0 ? (row.cells[catColRealIndex] ?? '').trim() : '';
 
+          // Per-product format override: render this product as a CARD that
+          // spans the full table width, so a table page can pop selected
+          // products as cards. Name + meta keep their element ids so they
+          // stay selectable/editable.
+          const fmt = (ds.productFormats || {})[row.id];
+          if (fmt === 'card') {
+            const imgCol = columns.find((c) => c.header && (c.header.type === 'image' || c.header.type === 'image-library'));
+            const heroSrc = (imgCol ? row.cells[imgCol.realIndex] : null)
+              || (sku ? imageLookup?.getProductImage(sku, 'main') : null)
+              || (categoryName ? imageLookup?.getCategoryImage(categoryName, 'main') : null)
+              || null;
+            const cardEid = cardElementId(row.id);
+            const metaCols = columns.filter((c) => c.header && c.realIndex !== nameColRealIndex
+              && c.header.type !== 'image' && c.header.type !== 'image-library' && c.type !== 'image');
+            return (
+              <tr key={row.id}>
+                <td colSpan={colCount} style={{ padding: '8px 6px' }}
+                  data-element-id={cardEid} data-role={ROLE.card}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 14,
+                    border: `1px solid ${ds.borderColor || '#e5e7eb'}`, borderRadius: 6, padding: 8 }}>
+                    <div style={{ width: 88, flexShrink: 0 }}>
+                      <FallbackThumbnail src={heroSrc} size={88} bgColor={placeholderBg}
+                        productName={productName} categoryName={categoryName}
+                        accentColor={placeholderAccent} font={placeholderFont} />
+                    </div>
+                    <div style={{ flex: 1, minWidth: 0 }}>
+                      <div data-style-target="header" data-style-label="Product name"
+                        data-element-id={nameElementId(row.id)} data-role={ROLE.name}
+                        style={applyStyle({ ...nameStyle(ds), lineHeight: 1.25 }, overrideStyle(overrides, nameElementId(row.id)))}>
+                        {productName}
+                      </div>
+                      <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'baseline', gap: 16, marginTop: 4 }}>
+                        {metaCols.map((c) => {
+                          const cellEid = cellElementId(row.id, c.header.id);
+                          return (
+                            <div key={c.header.id} data-style-target="body" data-style-label="Body text"
+                              data-element-id={cellEid} data-role={ROLE.meta}
+                              style={applyStyle({ ...metaStyle(ds), whiteSpace: 'nowrap' }, overrideStyle(overrides, cellEid))}>
+                              {formatCellValue(row.cells[c.realIndex] ?? '', c.header)}
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  </div>
+                </td>
+              </tr>
+            );
+          }
+
           // Regular data row
           return (
             <tr key={row.id}>
-              {columns.map((col, ci) => {
+              {columns.map((col) => {
                 if (col.type === 'image') {
                   const src = sku ? imageLookup?.getProductImage(sku, col.role) : null;
                   return (
@@ -347,6 +397,13 @@ const PreviewTable = forwardRef(function PreviewTable(
                         categoryName={categoryName}
                         accentColor={placeholderAccent}
                         font={placeholderFont}
+                      />
+                    ) : header.type === 'colors' ? (
+                      <ColorChips
+                        colors={parseColors(value)}
+                        shape={ds.colorDotsShape === 'square' ? 'square' : 'dot'}
+                        size={ds.colorDotsSize ?? 11}
+                        borderColor={ds.borderColor || 'rgba(0,0,0,0.18)'}
                       />
                     ) : (
                       formatCellValue(value, header)

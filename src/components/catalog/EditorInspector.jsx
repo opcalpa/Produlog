@@ -23,6 +23,7 @@ import {
   overridePatch,
 } from '../../lib/inspectorTextStyle';
 import { hasAnyOverride } from '../../lib/catalogOverrides';
+import { pickRenderer } from '../../lib/layoutNormalize';
 import DataRowInspector from '../table/inspectors/DataRowInspector';
 import CategoryRowInspector from '../table/inspectors/CategoryRowInspector';
 import { deriveCategories } from '../../utils/deriveCategories';
@@ -53,7 +54,17 @@ const ROLE_LABEL = {
   pageContact: 'Contact',
   pageLogo: 'Logo',
   coverDivider: 'Divider',
+  // Page chrome — document-wide singletons, selectable by clicking the page,
+  // its header / footer / page number directly on the canvas.
+  page: 'Page',
+  pageHeader: 'Page header',
+  pageFooter: 'Page footer',
+  pageNumber: 'Page number',
 };
+
+// Page-chrome roles are document-wide: they have no per-element override scope
+// and no Style/Data flip. One source of truth keeps the header gating in sync.
+const PAGE_CHROME_ROLES = ['page', 'pageHeader', 'pageFooter', 'pageNumber'];
 
 function roleLabel(role) {
   return ROLE_LABEL[role] || role || 'Element';
@@ -152,6 +163,9 @@ export default function EditorInspector({ onSnapshot, onReplaceImage, width = 28
                 const cm = /^cat-(?:cat|sub)::(.+)$/.exec(primary.id || '');
                 return cm ? cm[1] : primary.id;
               }
+              if (PAGE_CHROME_ROLES.includes(primary.role)) {
+                return roleLabel(primary.role) + ' · all pages';
+              }
               return sameRole ? `${selected.length} ${roleLabel(primary.role).toLowerCase()}s` : primary.id;
             })()}
             {hasOverride && (
@@ -168,7 +182,7 @@ export default function EditorInspector({ onSnapshot, onReplaceImage, width = 28
           </div>
         )}
 
-        {primary && primary.role !== 'productCard' && primary.role !== 'sectionTitle' && primary.role !== 'pageLogo' && primary.role !== 'coverDivider' && mode === 'style' && (
+        {primary && primary.role !== 'productCard' && primary.role !== 'sectionTitle' && primary.role !== 'pageLogo' && primary.role !== 'coverDivider' && !PAGE_CHROME_ROLES.includes(primary.role) && mode === 'style' && (
           <ScopeToggle scope={scope} setScope={setScope} role={primary.role} roleCount={roleCount} multiCount={sameRole ? selected.length : 0} roleOverrideCount={roleOverrideCount} onResetRole={resetRole} />
         )}
 
@@ -198,6 +212,14 @@ export default function EditorInspector({ onSnapshot, onReplaceImage, width = 28
           </div>
         )}
       </div>
+
+      {/* Per-product display format (Card ↔ Row) — lets the user mix table and
+          card presentation on the same page. Sits at the very top of the body,
+          above the role-specific style controls, since it changes WHAT kind of
+          object this is rather than its styling. */}
+      {isProductSelection && mode === 'style' && (
+        <ProductFormatControl ids={selected.map((s) => s.id)} onSnapshot={onSnapshot} />
+      )}
 
       {mode === 'data' && dataModeAvailable ? (
         <DataModeBody single={primary} isCategorySelection={isCategorySelection} imageLookup={imageLookup} />
@@ -436,6 +458,14 @@ function SelectedBody({ single, extraIds = [], scope, hasOverride, onSnapshot, o
     body = <CardBody single={single} extraIds={extraIds} hasOverride={hasOverride} onSnapshot={onSnapshot} />;
   } else if (role === 'coverDivider') {
     body = <DividerBody single={single} onSnapshot={onSnapshot} />;
+  } else if (role === 'page') {
+    body = <PageBody onSnapshot={onSnapshot} />;
+  } else if (role === 'pageHeader') {
+    body = <PageHeaderBody onSnapshot={onSnapshot} />;
+  } else if (role === 'pageFooter') {
+    body = <PageFooterBody onSnapshot={onSnapshot} />;
+  } else if (role === 'pageNumber') {
+    body = <PageNumberBody onSnapshot={onSnapshot} />;
   } else {
     body = <BodyPlaceholder kind="Element" phase="4.8" />;
   }
@@ -461,6 +491,376 @@ const FIELD = {
   width: '100%', padding: '6px 8px', fontSize: 11, background: 'var(--bg-3)',
   color: 'var(--fg)', border: '1px solid var(--rule-2)', borderRadius: 0,
 };
+
+// ── Page-chrome inspector primitives ───────────────────────────────────────
+// Shared rows for the Page / Header / Footer / Page-number bodies. All edits
+// flow through the document-wide setDocumentStyle (these objects are
+// singletons — one per catalog — so there is no per-element override scope).
+function ChromeSlider({ label, value, min, max, step = 1, suffix = 'px', onChange }) {
+  return (
+    <div style={ROW}>
+      <span className="pl-mono pl-caps" style={LABEL}>{label}</span>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+        <input type="range" min={min} max={max} step={step} value={value}
+          onChange={(e) => onChange(Number(e.target.value))}
+          style={{ flex: 1, accentColor: 'var(--accent)' }} />
+        <span className="pl-mono" style={{ fontSize: 11, width: 44, textAlign: 'right' }}>{value}{suffix}</span>
+      </div>
+    </div>
+  );
+}
+
+function ChromeToggle({ label, on, onChange }) {
+  return (
+    <div style={ROW}>
+      <span className="pl-mono pl-caps" style={LABEL}>{label}</span>
+      <button onClick={() => onChange(!on)} className="pl-mono pl-caps"
+        style={{
+          width: 48, height: 26, fontSize: 9, cursor: 'pointer',
+          background: on ? 'var(--accent)' : 'transparent',
+          color: on ? 'var(--bg)' : 'var(--fg-2)',
+          border: '1px solid ' + (on ? 'var(--accent)' : 'var(--rule-2)'),
+        }}>{on ? 'On' : 'Off'}</button>
+    </div>
+  );
+}
+
+function ChromeSeg({ label, value, options, onChange }) {
+  return (
+    <div style={ROW}>
+      <span className="pl-mono pl-caps" style={LABEL}>{label}</span>
+      <div style={{ display: 'flex', gap: 4 }}>
+        {options.map((o) => (
+          <button key={o.value} onClick={() => onChange(o.value)} className="pl-mono"
+            title={o.title || o.label}
+            style={{
+              flex: 1, padding: '5px 0', fontSize: 9, cursor: 'pointer',
+              background: value === o.value ? 'var(--accent)' : 'transparent',
+              color: value === o.value ? 'var(--bg)' : 'var(--fg-3)',
+              border: '1px solid ' + (value === o.value ? 'var(--accent)' : 'var(--rule-2)'),
+            }}>{o.label}</button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function ChromeColor({ label, value, onChange }) {
+  return (
+    <div style={ROW}>
+      <span className="pl-mono pl-caps" style={LABEL}>{label}</span>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+        <input type="color" value={value} onChange={(e) => onChange(e.target.value)}
+          style={{ width: 28, height: 24, padding: 0, border: '1px solid var(--rule-2)', cursor: 'pointer', background: 'var(--bg-3)' }} />
+        <span className="pl-mono" style={{ fontSize: 10, color: 'var(--fg-3)' }}>{value}</span>
+      </div>
+    </div>
+  );
+}
+
+function ChromeText({ label, value, placeholder, onChange }) {
+  return (
+    <div style={{ marginBottom: 8 }}>
+      <span className="pl-mono pl-caps" style={{ ...LABEL, display: 'block', marginBottom: 4 }}>{label}</span>
+      <input type="text" value={value || ''} placeholder={placeholder}
+        onChange={(e) => onChange(e.target.value)} style={FIELD} />
+    </div>
+  );
+}
+
+// Per-product format toggle (Card ↔ Row). The catalog's Layout (Table/Visual)
+// sets the default; this overrides it for the selected product(s) so the page
+// can mix both. Stored in documentStyles.productFormats keyed by row id; a
+// value equal to the baseline default is removed (so the product simply
+// follows the catalog again).
+function ProductFormatControl({ ids, onSnapshot }) {
+  const documentStyles = useCatalogPageStore((s) => s.documentStyles);
+  const setDocumentStyle = useCatalogPageStore((s) => s.setDocumentStyle);
+  const renderer = pickRenderer(documentStyles);
+  const baseFormat = renderer === 'table' ? 'row' : 'card';
+  const rowIds = [...new Set((ids || []).map((id) => rowIdFromElementId(id)).filter(Boolean))];
+  const formats = documentStyles.productFormats || {};
+  const cur = formats[rowIds[0]] || baseFormat;
+  const apply = (fmt) => {
+    onSnapshot?.();
+    const next = { ...formats };
+    rowIds.forEach((rid) => {
+      if (fmt === baseFormat) delete next[rid];
+      else next[rid] = fmt;
+    });
+    setDocumentStyle({ productFormats: next });
+  };
+  return (
+    <div style={{ padding: '12px 16px', borderBottom: '1px solid var(--rule)' }}>
+      <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--fg-3)', marginBottom: 8 }}>
+        Display as{ids.length > 1 ? ` · ${rowIds.length}` : ''}
+      </div>
+      <div style={{ display: 'flex', gap: 4 }}>
+        {[{ k: 'card', l: 'Card' }, { k: 'row', l: 'Row' }].map((o) => (
+          <button key={o.k} onClick={() => apply(o.k)} className="pl-mono pl-caps"
+            style={{
+              flex: 1, padding: '7px 0', fontSize: 10, cursor: 'pointer',
+              background: cur === o.k ? 'var(--accent)' : 'transparent',
+              color: cur === o.k ? 'var(--bg)' : 'var(--fg-3)',
+              border: '1px solid ' + (cur === o.k ? 'var(--accent)' : 'var(--rule-2)'),
+              fontWeight: cur === o.k ? 600 : 400,
+            }}>{o.l}</button>
+        ))}
+      </div>
+      <div className="pl-mono" style={{ fontSize: 9, color: 'var(--fg-4)', marginTop: 6, lineHeight: 1.5 }}>
+        {cur === baseFormat ? 'Follows the catalog layout.' : 'Overrides the catalog layout for this product.'}
+      </div>
+    </div>
+  );
+}
+
+// Row ids whose any category column equals `value` — the products of a section.
+function categoryRowIds(rows, headers, value) {
+  const catCols = (headers || [])
+    .map((h, i) => (h && (h.type === 'category' || /category|kategori/i.test(h.name || ''))) ? i : -1)
+    .filter((i) => i >= 0);
+  const ids = [];
+  for (const r of rows || []) {
+    if (!r || r._groupHeader) continue;
+    if (catCols.some((ci) => String(r.cells?.[ci] ?? '').trim() === value)) ids.push(r.id);
+  }
+  return ids;
+}
+
+// Section-level format: select a category header → make the WHOLE section render
+// as cards or rows in one move. This is the "big chunk" control between the
+// catalog-wide Layout and the per-product toggle. Writes the same per-product
+// productFormats map for every product in the section.
+function SectionFormatControl({ value, onSnapshot }) {
+  const documentStyles = useCatalogPageStore((s) => s.documentStyles);
+  const setDocumentStyle = useCatalogPageStore((s) => s.setDocumentStyle);
+  const rows = useTableStore((s) => s.rows);
+  const headers = useTableStore((s) => s.headers);
+  const renderer = pickRenderer(documentStyles);
+  const baseFormat = renderer === 'table' ? 'row' : 'card';
+  const ids = categoryRowIds(rows, headers, value);
+  const formats = documentStyles.productFormats || {};
+  const effs = ids.map((id) => formats[id] || baseFormat);
+  const cur = effs.length && effs.every((e) => e === effs[0]) ? effs[0] : null;
+  const apply = (fmt) => {
+    onSnapshot?.();
+    const next = { ...formats };
+    ids.forEach((id) => { if (fmt === baseFormat) delete next[id]; else next[id] = fmt; });
+    setDocumentStyle({ productFormats: next });
+  };
+  if (ids.length === 0) return null;
+  return (
+    <div style={{ marginBottom: 16, paddingBottom: 16, borderBottom: '1px solid var(--rule)' }}>
+      <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--fg-3)', marginBottom: 6 }}>
+        Whole section displays as · {ids.length}
+      </div>
+      <div style={{ display: 'flex', gap: 4 }}>
+        {[{ k: 'card', l: 'Cards' }, { k: 'row', l: 'Rows' }].map((o) => (
+          <button key={o.k} onClick={() => apply(o.k)} className="pl-mono pl-caps"
+            style={{
+              flex: 1, padding: '7px 0', fontSize: 10, cursor: 'pointer',
+              background: cur === o.k ? 'var(--accent)' : 'transparent',
+              color: cur === o.k ? 'var(--bg)' : 'var(--fg-3)',
+              border: '1px solid ' + (cur === o.k ? 'var(--accent)' : 'var(--rule-2)'),
+              fontWeight: cur === o.k ? 600 : 400,
+            }}>{o.l}</button>
+        ))}
+      </div>
+      <div className="pl-mono" style={{ fontSize: 9, color: 'var(--fg-4)', marginTop: 6, lineHeight: 1.5 }}>
+        {cur === null ? 'Mixed — set all products in this section at once.' : 'Sets every product in this section.'}
+      </div>
+    </div>
+  );
+}
+
+const CHROME_HEAD = { fontSize: 9, color: 'var(--fg-3)', margin: '16px 0 10px' };
+
+// Per-card "featured" size. In a uniform grid a single image can't have its
+// own width — making it bigger means spanning more grid cells. So "Just this"
+// size = a manual featured override written to the CARD element (which wins
+// over the rule-based featuredMode). Applies to every selected card so a
+// Shift/Cmd multi-selection can feature several at once.
+const CARD_SPANS = {
+  normal: { gridColumn: 'auto', gridRow: 'auto' },
+  large: { gridColumn: 'span 2', gridRow: 'span 2' },
+  full: { gridColumn: '1 / -1', gridRow: 'auto' },
+};
+function cardIdOf(elId) {
+  return (elId || '').split('::')[0] + '::card';
+}
+function CardFeaturedControl({ ids, onSnapshot, label = 'Size' }) {
+  const overrides = useCatalogPageStore((s) => s.overrides);
+  const setOverride = useCatalogPageStore((s) => s.setOverride);
+  const cardIds = [...new Set((ids || []).map(cardIdOf))];
+  const firstOv = (overrides[cardIds[0]] && overrides[cardIds[0]].overrides) || {};
+  const level = firstOv.gridColumn === '1 / -1' ? 'full'
+    : firstOv.gridColumn === 'span 2' ? 'large'
+      : firstOv.gridColumn === 'auto' ? 'normal' : null;
+  const apply = (lvl) => {
+    onSnapshot?.();
+    cardIds.forEach((cid) => setOverride(cid, 'productCard', CARD_SPANS[lvl]));
+  };
+  return (
+    <div style={ROW}>
+      <span className="pl-mono pl-caps" style={LABEL}>{label}</span>
+      <div style={{ display: 'flex', gap: 4 }}>
+        {[
+          { key: 'normal', label: 'Normal' },
+          { key: 'large', label: 'Large' },
+          { key: 'full', label: 'Full' },
+        ].map((o) => (
+          <button key={o.key} onClick={() => apply(o.key)} className="pl-mono"
+            style={{
+              flex: 1, padding: '5px 0', fontSize: 9, cursor: 'pointer',
+              background: level === o.key ? 'var(--accent)' : 'transparent',
+              color: level === o.key ? 'var(--bg)' : 'var(--fg-3)',
+              border: '1px solid ' + (level === o.key ? 'var(--accent)' : 'var(--rule-2)'),
+            }}>{o.label}</button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+// "Page" object — clicking empty page area. One home for every page-wide
+// spacing field: edge margin + the gaps between products + category spacing.
+function PageBody({ onSnapshot }) {
+  const ds = useCatalogPageStore((s) => s.documentStyles);
+  const setDocumentStyle = useCatalogPageStore((s) => s.setDocumentStyle);
+  const set = (patch) => { onSnapshot?.(); setDocumentStyle(patch); };
+  const renderer = pickRenderer(ds);
+  const isVisual = renderer === 'cards' || renderer === 'grid';
+  return (
+    <div style={{ flex: 1, overflow: 'auto' }}>
+      <div style={{ padding: 16 }}>
+        <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--fg-3)', marginBottom: 10 }}>Margin</div>
+        <ChromeSlider label="Edge" value={ds.pageMargin ?? 24} min={0} max={80}
+          onChange={(v) => set({ pageMargin: v })} />
+
+        <div className="pl-mono pl-caps" style={CHROME_HEAD}>Spacing between products</div>
+        {isVisual && (
+          <>
+            <ChromeSlider label="Row gap" value={ds.rowGap ?? 12} min={0} max={48}
+              onChange={(v) => set({ rowGap: v })} />
+            <ChromeSlider label="Column gap" value={ds.columnGap ?? 12} min={0} max={48}
+              onChange={(v) => set({ columnGap: v })} />
+          </>
+        )}
+        <ChromeSlider label="Image–text" value={ds.imageTextGap ?? 10} min={0} max={32}
+          onChange={(v) => set({ imageTextGap: v })} />
+        <ChromeSlider label="Category" value={ds.sectionSpacing ?? 24} min={0} max={64}
+          onChange={(v) => set({ sectionSpacing: v })} />
+
+        <div className="pl-mono" style={{ fontSize: 9, color: 'var(--fg-4)', marginTop: 12, lineHeight: 1.5 }}>
+          Catalog-wide. To change how many products fit per row, click a product image and use Size.
+        </div>
+      </div>
+    </div>
+  );
+}
+
+const ALIGN_OPTS = [
+  { value: 'left', label: '◧', title: 'Left' },
+  { value: 'center', label: '▣', title: 'Center' },
+  { value: 'right', label: '◨', title: 'Right' },
+];
+
+function PageHeaderBody({ onSnapshot }) {
+  const ds = useCatalogPageStore((s) => s.documentStyles);
+  const setDocumentStyle = useCatalogPageStore((s) => s.setDocumentStyle);
+  const set = (patch) => { onSnapshot?.(); setDocumentStyle(patch); };
+  return (
+    <div style={{ flex: 1, overflow: 'auto' }}>
+      <div style={{ padding: 16 }}>
+        <ChromeToggle label="Show" on={!!ds.showHeader} onChange={(v) => set({ showHeader: v })} />
+        <ChromeToggle label="Logo" on={!!ds.headerLogoEnabled} onChange={(v) => set({ headerLogoEnabled: v })} />
+        <div className="pl-mono pl-caps" style={CHROME_HEAD}>Content</div>
+        <ChromeText label="Text" value={ds.headerContent} placeholder="Header text…"
+          onChange={(v) => set({ headerContent: v })} />
+        <ChromeSeg label="Align" value={ds.headerLayout || 'center'}
+          options={[...ALIGN_OPTS, { value: 'space-between', label: '⇿', title: 'Space between' }]}
+          onChange={(v) => set({ headerLayout: v })} />
+        <ChromeColor label="Text color" value={ds.pageHeaderColor || ds.pageElementColor || '#9ca3af'}
+          onChange={(v) => set({ pageHeaderColor: v })} />
+        <div className="pl-mono pl-caps" style={CHROME_HEAD}>Rule</div>
+        <ChromeToggle label="Line" on={ds.headerRule !== false} onChange={(v) => set({ headerRule: v })} />
+        {ds.headerRule !== false && (
+          <ChromeColor label="Line color" value={ds.headerRuleColor || '#e5e7eb'}
+            onChange={(v) => set({ headerRuleColor: v })} />
+        )}
+        <div className="pl-mono pl-caps" style={CHROME_HEAD}>Box</div>
+        <ChromeSlider label="Height" value={ds.headerHeight ?? 24} min={12} max={72}
+          onChange={(v) => set({ headerHeight: v })} />
+        <ChromeSlider label="Offset" value={ds.headerOffset ?? 4} min={0} max={40}
+          onChange={(v) => set({ headerOffset: v })} />
+      </div>
+    </div>
+  );
+}
+
+function PageFooterBody({ onSnapshot }) {
+  const ds = useCatalogPageStore((s) => s.documentStyles);
+  const setDocumentStyle = useCatalogPageStore((s) => s.setDocumentStyle);
+  const set = (patch) => { onSnapshot?.(); setDocumentStyle(patch); };
+  return (
+    <div style={{ flex: 1, overflow: 'auto' }}>
+      <div style={{ padding: 16 }}>
+        <ChromeToggle label="Show" on={!!ds.showFooter} onChange={(v) => set({ showFooter: v })} />
+        <div className="pl-mono pl-caps" style={CHROME_HEAD}>Content</div>
+        <ChromeText label="Text" value={ds.footerContent} placeholder="Footer text…"
+          onChange={(v) => set({ footerContent: v })} />
+        <ChromeSeg label="Align" value={ds.footerLayout || 'center'} options={ALIGN_OPTS}
+          onChange={(v) => set({ footerLayout: v })} />
+        <ChromeColor label="Text color" value={ds.pageFooterColor || ds.pageElementColor || '#9ca3af'}
+          onChange={(v) => set({ pageFooterColor: v })} />
+        <div className="pl-mono pl-caps" style={CHROME_HEAD}>Rule</div>
+        <ChromeToggle label="Line" on={ds.footerRule !== false} onChange={(v) => set({ footerRule: v })} />
+        {ds.footerRule !== false && (
+          <ChromeColor label="Line color" value={ds.footerRuleColor || '#e5e7eb'}
+            onChange={(v) => set({ footerRuleColor: v })} />
+        )}
+        <div className="pl-mono pl-caps" style={CHROME_HEAD}>Box</div>
+        <ChromeSlider label="Height" value={ds.footerHeight ?? 24} min={12} max={72}
+          onChange={(v) => set({ footerHeight: v })} />
+        <ChromeSlider label="Offset" value={ds.footerOffset ?? 4} min={0} max={40}
+          onChange={(v) => set({ footerOffset: v })} />
+      </div>
+    </div>
+  );
+}
+
+function PageNumberBody({ onSnapshot }) {
+  const ds = useCatalogPageStore((s) => s.documentStyles);
+  const setDocumentStyle = useCatalogPageStore((s) => s.setDocumentStyle);
+  const set = (patch) => { onSnapshot?.(); setDocumentStyle(patch); };
+  return (
+    <div style={{ flex: 1, overflow: 'auto' }}>
+      <div style={{ padding: 16 }}>
+        <ChromeToggle label="Show" on={!!ds.showPageNumbers} onChange={(v) => set({ showPageNumbers: v })} />
+        <div className="pl-mono pl-caps" style={CHROME_HEAD}>Placement</div>
+        <ChromeSeg label="Position" value={ds.pageNumberPosition || 'bottom-center'}
+          options={[
+            { value: 'bottom-left', label: '◧', title: 'Left' },
+            { value: 'bottom-center', label: '▣', title: 'Center' },
+            { value: 'bottom-right', label: '◨', title: 'Right' },
+          ]}
+          onChange={(v) => set({ pageNumberPosition: v })} />
+        <ChromeSeg label="Format" value={ds.pageNumberFormat || 'plain'}
+          options={[
+            { value: 'plain', label: '1' },
+            { value: 'dash', label: '—1—' },
+            { value: 'of-total', label: '1/5' },
+          ]}
+          onChange={(v) => set({ pageNumberFormat: v })} />
+        <ChromeSlider label="Offset" value={ds.pageNumberOffset ?? 8} min={0} max={40}
+          onChange={(v) => set({ pageNumberOffset: v })} />
+        <div className="pl-mono pl-caps" style={CHROME_HEAD}>Style</div>
+        <ChromeColor label="Text color" value={ds.pageNumberColor || ds.pageElementColor || '#9ca3af'}
+          onChange={(v) => set({ pageNumberColor: v })} />
+      </div>
+    </div>
+  );
+}
 
 // Format controls for a selected cover divider. Phase 2: the divider's COLOUR /
 // THICKNESS / LENGTH live here in the inspector (format), while the left panel
@@ -551,6 +951,8 @@ function SectionBody({ single, onSnapshot }) {
       <div style={{ padding: '8px 10px', background: 'var(--bg-3)', border: '1px solid var(--rule-2)', fontSize: 13, color: 'var(--fg)', marginBottom: 16, wordBreak: 'break-word' }}>
         {value}
       </div>
+
+      <SectionFormatControl value={value} onSnapshot={onSnapshot} />
 
       <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--fg-3)', marginBottom: 6, marginTop: 4 }}>Title</div>
 
@@ -693,6 +1095,19 @@ function TextBody({ single, extraIds = [], scope, hasOverride, onSnapshot }) {
   return (
     <div style={{ flex: 1, overflow: 'auto' }}>
       <div style={{ padding: 16 }}>
+        {/* The product title is the most guessable place (besides the image) to
+            make ONE card bigger — so when a title is selected with "Just this"
+            scope, surface the same per-card featured sizes. */}
+        {role === 'productName' && isOverride && (
+          <>
+            <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--fg-3)', marginBottom: 10 }}>Card size</div>
+            <CardFeaturedControl ids={ids} onSnapshot={onSnapshot} />
+            <div className="pl-mono" style={{ fontSize: 9, color: 'var(--fg-4)', margin: '0 0 16px', lineHeight: 1.5 }}>
+              Feature this card{ids.length > 1 ? ` (${ids.length} selected)` : ''}. Large = 2×2, Full = whole row.
+            </div>
+          </>
+        )}
+
         <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--fg-3)', marginBottom: 10 }}>Typography</div>
 
         {fields.includes('fontFamily') && (
@@ -872,6 +1287,18 @@ function ImageBody({ single, extraIds = [], scope, hasOverride, onSnapshot, onRe
     else setGlobal({ productImageFocalX: nx, productImageFocalY: ny });
   };
 
+  // Image SIZE — the lever differs by layout. In Table, it's the literal image
+  // column width (px). In the Visual grid there is no per-image width (each
+  // image fills its card), so "size" is the column count, inverted: a bigger
+  // image ⇒ fewer per row. We surface BOTH on one intuitive Size slider and
+  // echo the resulting "/ row" so it ties back to the left Layout panel. This
+  // is a catalog-wide layout setting, so it always writes globally (the grid
+  // can't make one card a different width without the Featured mechanism).
+  const renderer = pickRenderer(documentStyles);
+  const isTableLayout = renderer === 'table';
+  const cpr = documentStyles.cardsPerRow ?? 3;
+  const pis = documentStyles.productImageSize ?? 40;
+
   return (
     <div style={{ flex: 1, overflow: 'auto' }}>
       <div style={{ padding: 16 }}>
@@ -880,6 +1307,44 @@ function ImageBody({ single, extraIds = [], scope, hasOverride, onSnapshot, onRe
           style={{ fontSize: 10, width: '100%', padding: 9, cursor: 'pointer', background: 'transparent', color: 'var(--fg)', border: '1px solid var(--rule-2)' }}>
           Replace image…
         </button>
+
+        <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--fg-3)', margin: '16px 0 10px' }}>Size</div>
+        {isTableLayout ? (
+          <div style={ROW}>
+            <span className="pl-mono pl-caps" style={LABEL}>Size</span>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+              <input type="range" min={24} max={140} step={2} value={pis}
+                onChange={(e) => setGlobal({ productImageSize: Number(e.target.value) })}
+                style={{ flex: 1, accentColor: 'var(--accent)' }} />
+              <span className="pl-mono" style={{ fontSize: 11, width: 42, textAlign: 'right' }}>{pis}px</span>
+            </div>
+          </div>
+        ) : isOverride ? (
+          // "Just this" in the visual grid = make THIS card bigger (featured).
+          // A single image can't have its own width without spanning cells.
+          <>
+            <CardFeaturedControl ids={ids} onSnapshot={onSnapshot} />
+            <div className="pl-mono" style={{ fontSize: 9, color: 'var(--fg-4)', marginTop: -2, lineHeight: 1.5 }}>
+              Feature this card{ids.length > 1 ? ` (${ids.length} selected)` : ''}. Large = 2×2, Full = whole row.
+            </div>
+          </>
+        ) : (
+          <>
+            <div style={ROW}>
+              <span className="pl-mono pl-caps" style={LABEL}>Size</span>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                {/* Higher slider = bigger image = fewer columns (value = 7 − cardsPerRow). */}
+                <input type="range" min={1} max={6} step={1} value={7 - cpr}
+                  onChange={(e) => setGlobal({ cardsPerRow: 7 - Number(e.target.value) })}
+                  style={{ flex: 1, accentColor: 'var(--accent)' }} />
+                <span className="pl-mono" style={{ fontSize: 11, width: 42, textAlign: 'right' }}>{cpr}/row</span>
+              </div>
+            </div>
+            <div className="pl-mono" style={{ fontSize: 9, color: 'var(--fg-4)', marginTop: -2, lineHeight: 1.5 }}>
+              Catalog-wide grid. Switch to <span style={{ color: 'var(--warn)' }}>Just this</span> to feature one card.
+            </div>
+          </>
+        )}
 
         <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--fg-3)', margin: '16px 0 10px' }}>Crop &amp; fit</div>
 
@@ -1051,6 +1516,12 @@ function CardBody({ single, extraIds = [], hasOverride, onSnapshot }) {
         <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--fg-3)', marginBottom: 10 }}>Linked product</div>
         <div style={{ padding: '8px 10px', background: 'var(--bg-3)', border: '1px solid var(--rule-2)', fontSize: 12, color: 'var(--fg)', marginBottom: 16, wordBreak: 'break-word' }}>
           {extraIds.length ? `${ids.length} cards selected` : label}
+        </div>
+
+        <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--fg-3)', marginBottom: 10 }}>Size</div>
+        <CardFeaturedControl ids={ids} onSnapshot={onSnapshot} />
+        <div className="pl-mono" style={{ fontSize: 9, color: 'var(--fg-4)', margin: '0 0 16px', lineHeight: 1.5 }}>
+          Feature this card{ids.length > 1 ? ` (${ids.length} selected)` : ''}. Large = 2×2, Full = whole row.
         </div>
 
         <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--fg-3)', marginBottom: 10 }}>Card style · override</div>

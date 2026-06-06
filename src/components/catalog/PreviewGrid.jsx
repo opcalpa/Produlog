@@ -8,6 +8,7 @@ import { pickTextColor, luminance } from '../../utils/contrast';
 import useAutoCutoutStore from '../../store/useAutoCutoutStore';
 import { resolveHeroCutout } from '../../lib/heroCutout';
 import { heroRoleFor } from '../../lib/imageRoleColumns';
+import ColorChips, { parseColors } from './ColorChips';
 
 function HeroImage({ src, aspectRatio, focalX, focalY, bgColor, productName, categoryName, accentColor, font, elementId, styleOverride, treatment }) {
   const [failed, setFailed] = useState(false);
@@ -54,8 +55,6 @@ const PreviewGrid = forwardRef(function PreviewGrid(
   const ds = documentStyles || {};
   const cardsPerRow = ds.cardsPerRow ?? 3;
   const isMinimal = ds.cardDensity === 'minimal';
-  const nameTransform = ds.productNameTransform || 'none';
-  const nameSpacing = ds.productNameSpacing ? `${ds.productNameSpacing / 100}em` : undefined;
   const aspectRatio = RATIO_MAP[ds.productImageRatio] || RATIO_MAP['3:4'];
   const isDarkPage = luminance(ds.catalogBgColor || '#ffffff') < 0.35;
   const placeholderBg = ds.productImageBg || (isDarkPage ? '#2a2a2a' : '#f5f5f4');
@@ -65,11 +64,13 @@ const PreviewGrid = forwardRef(function PreviewGrid(
   let priceColIndex = null;
   let heroColIndex = null;
   let descColIndex = null;
+  let colorsColIndex = null;
   let firstTextColIndex = null;
 
   for (const ci of selectedColumns) {
     const header = headers[ci];
     if (!header) continue;
+    if (header.type === 'colors') { if (colorsColIndex === null) colorsColIndex = ci; continue; }
     const isImageCol = header.type === 'image' || header.type === 'image-library';
     if (heroColIndex === null && isImageCol) {
       heroColIndex = ci;
@@ -91,10 +92,6 @@ const PreviewGrid = forwardRef(function PreviewGrid(
   // when header names don't match strict NAME_PATTERNS, e.g. Swedish "PRODUKTNAMN").
   if (nameColIndex === null) nameColIndex = firstTextColIndex;
 
-  const useLibraryHero = heroColIndex === null && imageLookup?.hasProductImages;
-
-  const nameFontSize = Math.round((ds.headerFontSize || 13) * 1.2);
-
   const gridStyle = {
     display: 'grid',
     gridTemplateColumns: `repeat(${cardsPerRow}, minmax(0, 1fr))`,
@@ -106,14 +103,6 @@ const PreviewGrid = forwardRef(function PreviewGrid(
     overflow: 'hidden',
   };
 
-  const placeholderIcon = (
-    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#d1d5db" strokeWidth="1">
-      <rect x="3" y="3" width="18" height="18" rx="2" ry="2" />
-      <circle cx="8.5" cy="8.5" r="1.5" />
-      <polyline points="21 15 16 10 5 21" />
-    </svg>
-  );
-
   const overrides = useCatalogPageStore((s) => s.overrides);
   const cutouts = useAutoCutoutStore((s) => s.cutouts);
   const requestCutout = useAutoCutoutStore((s) => s.request);
@@ -121,6 +110,11 @@ const PreviewGrid = forwardRef(function PreviewGrid(
   // P1a images-as-roles: Grid is single-hero per card, same as Cards.
   const hasActiveImages = !!(imageLookup?.hasProductImages || imageLookup?.hasCategoryImages);
   const heroRole = heroRoleFor(ds, hasActiveImages) || 'main';
+
+  const chipShape = ds.colorDotsShape === 'square' ? 'square' : 'dot';
+  const chipSize = ds.colorDotsSize ?? 11;
+  const chipPlacement = ds.colorDotsPlacement || 'below-text';
+  const showChips = ds.colorDotsEnabled !== false && colorsColIndex !== null;
 
   return (
     <div ref={ref} style={gridStyle}>
@@ -151,8 +145,73 @@ const PreviewGrid = forwardRef(function PreviewGrid(
         );
         const pName = nameColIndex !== null ? (row.cells[nameColIndex] ?? '') : '';
         const isFeatured = row._featured;
+        const productColors = showChips ? parseColors(row.cells[colorsColIndex]) : [];
+        const chips = productColors.length > 0
+          ? <ColorChips colors={productColors} shape={chipShape} size={chipSize} borderColor={ds.borderColor || 'rgba(0,0,0,0.18)'} />
+          : null;
 
         const gCardEid = cardElementId(row.id);
+
+        // Per-product format override: compact full-width ROW (mix on one page).
+        const fmt = (ds.productFormats || {})[row.id];
+        if (fmt === 'row') {
+          const metaCis = selectedColumns.filter((ci) => {
+            const h = headers[ci];
+            if (!h) return false;
+            if (h.type === 'image' || h.type === 'image-library') return false;
+            return ci !== nameColIndex && ci !== descColIndex;
+          });
+          return (
+            <div
+              key={row.id}
+              data-element-id={gCardEid}
+              data-role={ROLE.card}
+              style={applyStyle({
+                gridColumn: '1 / -1', display: 'flex', alignItems: 'center', gap: 14,
+                padding: '8px 0', borderBottom: `1px solid ${ds.borderColor || '#e5e7eb'}`, position: 'relative',
+              }, overrideStyle(overrides, gCardEid))}
+            >
+              <div style={{ width: 84, flexShrink: 0 }}>
+                <HeroImage src={heroSrc} aspectRatio={'1 / 1'}
+                  focalX={ds.productImageFocalX ?? 50} focalY={ds.productImageFocalY ?? 50}
+                  bgColor={placeholderBg} productName={pName} categoryName={categoryName}
+                  accentColor={placeholderAccent} font={ds.headerFontFamily || ds.fontFamily || 'Arial'}
+                  elementId={gImgEid} styleOverride={overrideStyle(overrides, gImgEid)}
+                  treatment={imageTreatment(ds, heroIsCutout)} />
+              </div>
+              <div style={{ flex: 1, minWidth: 0 }}>
+                {nameColIndex !== null && (
+                  <div data-style-target="header" data-style-label="Product name"
+                    data-element-id={nameElementId(row.id)} data-role={ROLE.name}
+                    style={applyStyle({ ...nameStyle(ds), lineHeight: 1.25 }, overrideStyle(overrides, nameElementId(row.id)))}>
+                    {row.cells[nameColIndex] ?? ''}
+                  </div>
+                )}
+                {descColIndex !== null && headers[descColIndex] && (
+                  <div data-style-target="body" data-style-label="Description"
+                    data-element-id={cellElementId(row.id, headers[descColIndex].id)} data-role={ROLE.desc}
+                    style={applyStyle({ ...descStyle(ds), lineHeight: 1.4, overflow: 'hidden', display: '-webkit-box', WebkitLineClamp: 1, WebkitBoxOrient: 'vertical' }, overrideStyle(overrides, cellElementId(row.id, headers[descColIndex].id)))}>
+                    {row.cells[descColIndex] ?? ''}
+                  </div>
+                )}
+              </div>
+              <div style={{ display: 'flex', alignItems: 'baseline', gap: 16, flexShrink: 0 }}>
+                {metaCis.map((ci) => {
+                  const header = headers[ci];
+                  const cellEid = cellElementId(row.id, header.id);
+                  return (
+                    <div key={header.id} data-style-target="body" data-style-label="Body text"
+                      data-element-id={cellEid} data-role={ROLE.meta}
+                      style={applyStyle({ ...metaStyle(ds), whiteSpace: 'nowrap' }, overrideStyle(overrides, cellEid))}>
+                      {formatCellValue(row.cells[ci] ?? '', header)}
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          );
+        }
+
         return (
           <div
             key={row.id}
@@ -178,6 +237,9 @@ const PreviewGrid = forwardRef(function PreviewGrid(
               styleOverride={overrideStyle(overrides, gImgEid)}
               treatment={imageTreatment(ds, heroIsCutout)}
             />
+            {chips && chipPlacement === 'below-image' && (
+              <div style={{ padding: '8px 2px 0' }}>{chips}</div>
+            )}
 
             {/* Text area */}
             <div style={{ paddingTop: `${ds.imageTextGap ?? 10}px`, display: 'flex', flexDirection: 'column', gap: '2px' }}>
@@ -242,7 +304,7 @@ const PreviewGrid = forwardRef(function PreviewGrid(
                 // Normal: all columns
                 selectedColumns.map((ci) => {
                   const header = headers[ci];
-                  if (!header || header.type === 'image' || header.type === 'image-library') return null;
+                  if (!header || header.type === 'image' || header.type === 'image-library' || header.type === 'colors') return null;
                   const val = row.cells[ci] ?? '';
                   if (!val) return null;
                   const isName = ci === nameColIndex || NAME_PATTERNS.test(header.name);
@@ -289,6 +351,9 @@ const PreviewGrid = forwardRef(function PreviewGrid(
                     </div>
                   );
                 })
+              )}
+              {chips && chipPlacement !== 'below-image' && (
+                <div style={{ marginTop: 4 }}>{chips}</div>
               )}
             </div>
           </div>

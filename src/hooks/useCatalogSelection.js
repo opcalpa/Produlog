@@ -17,6 +17,9 @@ const useCatalogSelectionStore = create((set) => ({
   // Single select — replaces the whole selection.
   select: (id, role) => set({ selected: id ? [{ id, role }] : [] }),
 
+  // Replace the whole selection with an explicit list (Shift-range select).
+  setSelected: (items) => set({ selected: Array.isArray(items) ? items : [] }),
+
   // Cmd/Ctrl+click — additive toggle (matched by id).
   toggle: (id, role) =>
     set((s) => {

@@ -9,6 +9,9 @@ export default function usePagination({
   pagePadding,
   productImageSize,
   hasImages,
+  reserveTop = 0,
+  reserveBottom = 0,
+  formatSig = "",
 }) {
   const [pages, setPages] = useState(rows.length ? [rows] : [[]]);
   const [oversizedPages, setOversizedPages] = useState([]);
@@ -21,7 +24,7 @@ export default function usePagination({
 
   useLayoutEffect(() => {
     setMeasuring(true);
-  }, [headers, rows, selectedColumns, pageWidthPx, pageHeightPx, pagePadding]);
+  }, [headers, rows, selectedColumns, pageWidthPx, pageHeightPx, pagePadding, reserveTop, reserveBottom, formatSig]);
 
   useLayoutEffect(() => {
     if (!measuring) return;
@@ -38,7 +41,7 @@ export default function usePagination({
       const thead = table.querySelector('thead');
       const headerHeight = thead ? thead.getBoundingClientRect().height : 0;
       const tbodyRows = table.querySelectorAll('tbody tr');
-      const contentHeight = pageHeightPx - pagePadding * 2;
+      const contentHeight = pageHeightPx - pagePadding * 2 - reserveTop - reserveBottom;
 
       if (rows.length === 0) {
         setPages([[]]);
@@ -100,7 +103,7 @@ export default function usePagination({
     });
 
     return () => cancelAnimationFrame(raf);
-  }, [measuring, rows, pageHeightPx, pagePadding, productImageSize, hasImages]);
+  }, [measuring, rows, pageHeightPx, pagePadding, productImageSize, hasImages, reserveTop, reserveBottom, formatSig]);
 
   return { pages, oversizedPages, measuring, measureRef };
 }

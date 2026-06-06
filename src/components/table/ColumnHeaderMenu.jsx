@@ -88,6 +88,7 @@ export default function ColumnHeaderMenu({
     { value: 'date',          label: t('columnTypeDate') },
     { value: 'image-library', label: t('columnTypeImage') },
     { value: 'category',      label: t('columnTypeCategory') },
+    { value: 'colors',        label: t('columnTypeColors') },
   ];
   const typeValue = isCat
     ? 'category'

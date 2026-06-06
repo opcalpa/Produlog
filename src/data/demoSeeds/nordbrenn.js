@@ -12,6 +12,7 @@ const headers = [
   { id: 'h5', name: 'Light source', type: 'text' },
   { id: 'h6', name: 'Price', type: 'text' },
   { id: 'h7', name: 'Category', type: 'text', role: 'category-1' },
+  { id: 'h8', name: 'Colors', type: 'colors' },
 ];
 
 const r = (cells) => ({ id: `nb-${cells[1]}`, cells });
@@ -42,14 +43,14 @@ const roleImg = (key, name, sku, category, role, pexelsId, extraTags = []) => ({
 });
 
 const rows = [
-  r(['Brenn Pendant 40', 'NB-201', 'Pendants', 'Brushed brass', 'E27 LED', '2490', 'Indoor']),
-  r(['Fjord Floor Lamp', 'NB-202', 'Floor', 'Powder-coated steel', 'Integrated LED', '3290', 'Indoor']),
-  r(['Glöd Table Lamp', 'NB-203', 'Table', 'Opal glass', 'E14', '1490', 'Indoor']),
-  r(['Skog Wall Sconce', 'NB-204', 'Wall', 'Blackened steel', 'G9 LED', '1190', 'Outdoor']),
-  r(['Måne Pendant Cluster', 'NB-205', 'Pendants', 'Smoked glass', '3× E27', '4890', 'Indoor']),
-  r(['Lykta Portable Lamp', 'NB-206', 'Portable', 'Anodised aluminium', 'Rechargeable LED', '990', 'Outdoor']),
-  r(['Norr Floor Reader', 'NB-207', 'Floor', 'Walnut & brass', 'E27 LED', '3690', 'Indoor']),
-  r(['Eld Ceiling Spot', 'NB-208', 'Ceiling', 'Matte black alloy', 'GU10 LED', '690', 'Indoor']),
+  r(['Brenn Pendant 40', 'NB-201', 'Pendants', 'Brushed brass', 'E27 LED', '2490', 'Indoor', '#c4814f, #0e0e0e, #ededed']),
+  r(['Fjord Floor Lamp', 'NB-202', 'Floor', 'Powder-coated steel', 'Integrated LED', '3290', 'Indoor', '#2a2a2a, #ededed']),
+  r(['Glöd Table Lamp', 'NB-203', 'Table', 'Opal glass', 'E14', '1490', 'Indoor', '#ededed, #c4814f, #8a6d3b']),
+  r(['Skog Wall Sconce', 'NB-204', 'Wall', 'Blackened steel', 'G9 LED', '1190', 'Outdoor', '#0e0e0e, #4a4a4a']),
+  r(['Måne Pendant Cluster', 'NB-205', 'Pendants', 'Smoked glass', '3× E27', '4890', 'Indoor', '#2a2a2a, #6b6256, #c4814f']),
+  r(['Lykta Portable Lamp', 'NB-206', 'Portable', 'Anodised aluminium', 'Rechargeable LED', '990', 'Outdoor', '#c4814f, #1f2d27, #ededed, #b5651d']),
+  r(['Norr Floor Reader', 'NB-207', 'Floor', 'Walnut & brass', 'E27 LED', '3690', 'Indoor', '#6b4423, #c4814f']),
+  r(['Eld Ceiling Spot', 'NB-208', 'Ceiling', 'Matte black alloy', 'GU10 LED', '690', 'Indoor', '#0e0e0e, #c4814f, #ededed']),
 ];
 
 export default {

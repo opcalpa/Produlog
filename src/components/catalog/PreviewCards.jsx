@@ -2,12 +2,13 @@ import { forwardRef, useState } from 'react';
 import CategoryHeader from './CategoryHeader';
 import useCatalogPageStore from '../../store/useCatalogPageStore';
 import { applyStyle, overrideStyle, overrideImageSrc, cellElementId, nameElementId, cardElementId, imageElementId, ROLE } from '../../lib/catalogOverrides';
-import { nameStyle, priceStyle, descStyle, metaStyle, imageTreatment } from './roleTypography';
+import { nameStyle, descStyle, metaStyle, imageTreatment } from './roleTypography';
 import { formatCellValue } from '../../utils/formatCell';
 import { pickTextColor, luminance } from '../../utils/contrast';
 import useAutoCutoutStore from '../../store/useAutoCutoutStore';
 import { resolveHeroCutout } from '../../lib/heroCutout';
 import { heroRoleFor } from '../../lib/imageRoleColumns';
+import ColorChips, { parseColors } from './ColorChips';
 
 const NAME_PATTERNS = /^(name|namn|product|produkt|title|titel|item)$/i;
 
@@ -86,8 +87,6 @@ const PreviewCards = forwardRef(function PreviewCards(
   const cardsPerRow = ds.cardsPerRow ?? 3;
   const categoryImgSize = ds.categoryImageSize ?? 32;
   const isMinimal = ds.cardDensity === 'minimal';
-  const nameTransform = ds.productNameTransform || 'none';
-  const nameSpacing = ds.productNameSpacing ? `${ds.productNameSpacing / 100}em` : undefined;
   const aspectRatio = RATIO_MAP[ds.productImageRatio] || RATIO_MAP['3:4'];
   const isDarkPage = luminance(ds.catalogBgColor || '#ffffff') < 0.35;
   const placeholderBg = ds.productImageBg || (isDarkPage ? '#2a2a2a' : '#f3f4f6');
@@ -99,11 +98,17 @@ const PreviewCards = forwardRef(function PreviewCards(
   let heroColIndex = null;
   let nameColIndex = null;
   let descColIndex = null;
+  let colorsColIndex = null;
   const textColumns = [];
   for (const ci of selectedColumns) {
     const header = headers[ci];
     if (!header) continue;
     const isImageCol = header.type === 'image' || header.type === 'image-library';
+    if (header.type === 'colors') {
+      // Colour-swatch column renders as chips, never as plain text.
+      if (colorsColIndex === null) colorsColIndex = ci;
+      continue;
+    }
     if (heroColIndex === null && isImageCol) {
       heroColIndex = ci;
     } else if (isImageCol) {
@@ -122,8 +127,6 @@ const PreviewCards = forwardRef(function PreviewCards(
   }
   // Fallback: first text column as name
   if (nameColIndex === null && textColumns.length > 0) nameColIndex = textColumns[0];
-
-  const useLibraryHero = !heroColIndex && imageLookup?.hasProductImages;
 
   const gridStyle = {
     display: 'grid',
@@ -158,6 +161,13 @@ const PreviewCards = forwardRef(function PreviewCards(
   const hasActiveImages = !!(imageLookup?.hasProductImages || imageLookup?.hasCategoryImages);
   const heroRole = heroRoleFor(ds, hasActiveImages) || 'main';
 
+  // Colour swatches config (document-level). Chips render from the 'colors'
+  // column when present and not disabled.
+  const chipShape = ds.colorDotsShape === 'square' ? 'square' : 'dot';
+  const chipSize = ds.colorDotsSize ?? 11;
+  const chipPlacement = ds.colorDotsPlacement || 'below-text';
+  const showChips = ds.colorDotsEnabled !== false && colorsColIndex !== null;
+
   return (
     <div ref={ref} style={gridStyle}>
       {rows.map((row) => {
@@ -188,8 +198,79 @@ const PreviewCards = forwardRef(function PreviewCards(
         );
         const productName = nameColIndex !== null ? (row.cells[nameColIndex] ?? '') : '';
         const isFeatured = row._featured;
+        const productColors = showChips ? parseColors(row.cells[colorsColIndex]) : [];
+        const chips = productColors.length > 0
+          ? <ColorChips colors={productColors} shape={chipShape} size={chipSize} borderColor={ds.borderColor || 'rgba(0,0,0,0.18)'} />
+          : null;
 
         const cardEid = cardElementId(row.id);
+
+        // Per-product format override: render this product as a compact
+        // full-width ROW instead of a card, so a single page can mix both.
+        // Keeps every element's data-element-id/role so it stays selectable.
+        const fmt = (ds.productFormats || {})[row.id];
+        if (fmt === 'row') {
+          return (
+            <div
+              key={row.id}
+              data-element-id={cardEid}
+              data-role={ROLE.card}
+              style={applyStyle({
+                gridColumn: '1 / -1', display: 'flex', alignItems: 'center', gap: 14,
+                padding: '8px 0', borderBottom: `1px solid ${ds.borderColor || '#e5e7eb'}`,
+                position: 'relative',
+              }, overrideStyle(overrides, cardEid))}
+            >
+              <div style={{ width: 84, flexShrink: 0 }}>
+                <HeroImage
+                  src={heroSrc} aspectRatio={'1 / 1'}
+                  focalX={ds.productImageFocalX ?? 50} focalY={ds.productImageFocalY ?? 50}
+                  bgColor={placeholderBg} productName={productName} categoryName={categoryName}
+                  accentColor={placeholderAccent} font={ds.headerFontFamily || ds.fontFamily || 'Arial'}
+                  elementId={imgEid} styleOverride={overrideStyle(overrides, imgEid)}
+                  treatment={imageTreatment(ds, heroIsCutout)}
+                />
+              </div>
+              <div style={{ flex: 1, minWidth: 0 }}>
+                {nameColIndex !== null && (
+                  <div
+                    data-style-target="header" data-style-label="Product name"
+                    data-element-id={nameElementId(row.id)} data-role={ROLE.name}
+                    style={applyStyle({ ...nameStyle(ds), lineHeight: 1.25 }, overrideStyle(overrides, nameElementId(row.id)))}
+                  >
+                    {row.cells[nameColIndex] ?? ''}
+                  </div>
+                )}
+                {descColIndex !== null && (
+                  <div
+                    data-style-target="body" data-style-label="Description"
+                    data-element-id={cellElementId(row.id, headers[descColIndex].id)} data-role={ROLE.desc}
+                    style={applyStyle({ ...descStyle(ds), lineHeight: 1.4, overflow: 'hidden', display: '-webkit-box', WebkitLineClamp: 1, WebkitBoxOrient: 'vertical' }, overrideStyle(overrides, cellElementId(row.id, headers[descColIndex].id)))}
+                  >
+                    {row.cells[descColIndex] ?? ''}
+                  </div>
+                )}
+              </div>
+              <div style={{ display: 'flex', alignItems: 'baseline', gap: 16, flexShrink: 0 }}>
+                {textColumns.filter((ci) => ci !== nameColIndex && ci !== descColIndex).map((ci) => {
+                  const header = headers[ci];
+                  if (!header) return null;
+                  const cellEid = cellElementId(row.id, header.id);
+                  return (
+                    <div key={header.id}
+                      data-style-target="body" data-style-label="Body text"
+                      data-element-id={cellEid} data-role={ROLE.meta}
+                      style={applyStyle({ ...metaStyle(ds), whiteSpace: 'nowrap' }, overrideStyle(overrides, cellEid))}
+                    >
+                      {formatCellValue(row.cells[ci] ?? '', header)}
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          );
+        }
+
         return (
           <div
             key={row.id}
@@ -214,6 +295,10 @@ const PreviewCards = forwardRef(function PreviewCards(
               styleOverride={overrideStyle(overrides, imgEid)}
               treatment={imageTreatment(ds, heroIsCutout)}
             />
+
+            {chips && chipPlacement === 'below-image' && (
+              <div style={{ padding: '8px 10px 0' }}>{chips}</div>
+            )}
 
             {/* Text fields */}
             <div style={{
@@ -314,6 +399,9 @@ const PreviewCards = forwardRef(function PreviewCards(
                 })
               )}
             </div>
+            {chips && chipPlacement !== 'below-image' && (
+              <div style={{ padding: '0 10px 10px' }}>{chips}</div>
+            )}
           </div>
         );
       })}

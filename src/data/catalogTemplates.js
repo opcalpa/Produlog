@@ -531,5 +531,13 @@ export function mapTemplateToDocumentStyles(template) {
   if (s.coverScrim != null) result.coverScrim = s.coverScrim;
   if (s.coverFrame) result.coverFrame = s.coverFrame;
 
+  // Lifestyle band (miljöbild-zon) — a template may switch it on by default.
+  if (s.lifestyleEnabled != null) result.lifestyleEnabled = s.lifestyleEnabled;
+  if (s.lifestyleEdge) result.lifestyleEdge = s.lifestyleEdge;
+  if (s.lifestyleSize != null) result.lifestyleSize = s.lifestyleSize;
+  if (s.lifestyleSource) result.lifestyleSource = s.lifestyleSource;
+  if (s.lifestyleImage) result.lifestyleImage = s.lifestyleImage;
+  if (s.lifestyleScrim != null) result.lifestyleScrim = s.lifestyleScrim;
+
   return result;
 }

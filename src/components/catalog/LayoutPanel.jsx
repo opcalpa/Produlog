@@ -158,6 +158,167 @@ export default function LayoutPanel({
         </p>
       )}
 
+      {/* Lifestyle band (miljöbild-zon) — opt-in. Dedicates one edge of every
+          product page to an environmental photo while products flow in the
+          rest. The single most common disposition in real printed catalogs.
+          Hidden for the 1-per-row editorial layout (full-bleed hero already). */}
+      {!(isVisual && n.itemsPerRow === 1) && (
+        <div className="pt-2 mt-1 border-t border-gray-100 space-y-1.5">
+          <label className="flex items-center justify-between px-1 cursor-pointer">
+            <span className="text-[10px] font-semibold text-gray-400 uppercase tracking-wider">Lifestyle image</span>
+            <input
+              type="checkbox"
+              checked={!!s.lifestyleEnabled}
+              onChange={(e) => set('lifestyleEnabled', e.target.checked)}
+              className="rounded"
+            />
+          </label>
+          {!s.lifestyleEnabled && (
+            <p className="text-[10px] text-gray-400 leading-tight px-1">
+              Pair products with an environmental photo down one edge of each page.
+            </p>
+          )}
+          {s.lifestyleEnabled && (
+            <>
+              {/* Edge */}
+              <div className="flex items-center gap-2 px-1">
+                <span className="text-xs text-gray-600 shrink-0 w-10">Edge</span>
+                <div className="grid grid-cols-4 gap-1 flex-1">
+                  {[
+                    { key: 'left', label: '◧' },
+                    { key: 'right', label: '◨' },
+                    { key: 'top', label: '⬒' },
+                    { key: 'bottom', label: '⬓' },
+                  ].map(({ key, label }) => {
+                    const active = (s.lifestyleEdge || 'right') === key;
+                    return (
+                      <button
+                        key={key}
+                        onClick={() => set('lifestyleEdge', key)}
+                        title={key}
+                        className={`text-sm px-1 py-1 rounded border transition-colors ${
+                          active
+                            ? 'bg-indigo-500 text-white border-indigo-500'
+                            : 'bg-white text-gray-600 border-gray-300 hover:border-gray-400'
+                        }`}
+                      >
+                        {label}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+              {/* Size */}
+              <div className="flex items-center gap-2 px-1">
+                <span className="text-xs text-gray-600 shrink-0 w-10">Size</span>
+                <input
+                  type="range"
+                  min={20}
+                  max={50}
+                  step={1}
+                  value={Math.round((s.lifestyleSize ?? 0.34) * 100)}
+                  onChange={(e) => set('lifestyleSize', Number(e.target.value) / 100)}
+                  className="flex-1"
+                />
+                <span className="text-xs font-medium text-gray-700 w-8 text-right tabular-nums">{Math.round((s.lifestyleSize ?? 0.34) * 100)}%</span>
+              </div>
+              {/* Source */}
+              <div className="flex items-center gap-2 px-1">
+                <span className="text-xs text-gray-600 shrink-0 w-10">Image</span>
+                <div className="grid grid-cols-2 gap-1 flex-1">
+                  {[
+                    { key: 'auto', label: 'Auto', hint: "Each page uses its category's lifestyle photo" },
+                    { key: 'custom', label: 'Custom', hint: 'One image on every page' },
+                  ].map(({ key, label, hint }) => {
+                    const active = (s.lifestyleSource || 'auto') === key;
+                    return (
+                      <button
+                        key={key}
+                        onClick={() => set('lifestyleSource', key)}
+                        title={hint}
+                        className={`text-[11px] px-2 py-1 rounded border transition-colors ${
+                          active
+                            ? 'bg-indigo-500 text-white border-indigo-500'
+                            : 'bg-white text-gray-600 border-gray-300 hover:border-gray-400'
+                        }`}
+                      >
+                        {label}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+              {s.lifestyleSource === 'custom' && (
+                <input
+                  type="text"
+                  value={s.lifestyleImage || ''}
+                  onChange={(e) => set('lifestyleImage', e.target.value.trim() || null)}
+                  placeholder="Paste image URL…"
+                  className="text-xs border rounded px-2 py-1 w-full mx-1"
+                  style={{ width: 'calc(100% - 8px)' }}
+                />
+              )}
+              {s.lifestyleSource === 'auto' && (
+                <p className="text-[10px] text-gray-400 leading-tight px-1">
+                  Falls back to your cover photo when a category has no lifestyle image.
+                </p>
+              )}
+            </>
+          )}
+        </div>
+      )}
+
+      {/* Colour swatches ("färgprickar") — render the other colourways a product
+          comes in. Data lives in a Colors column in the product table; these are
+          the document-level display defaults (shape / size / placement). */}
+      <div className="pt-2 mt-1 border-t border-gray-100 space-y-1.5">
+        <label className="flex items-center justify-between px-1 cursor-pointer">
+          <span className="text-[10px] font-semibold text-gray-400 uppercase tracking-wider">Color swatches</span>
+          <input type="checkbox" checked={s.colorDotsEnabled !== false}
+            onChange={(e) => set('colorDotsEnabled', e.target.checked)} className="rounded" />
+        </label>
+        {s.colorDotsEnabled === false ? (
+          <p className="text-[10px] text-gray-400 leading-tight px-1">
+            Show the colourways a product comes in. Add a <strong>Colors</strong> column to the table.
+          </p>
+        ) : (
+          <>
+            <div className="flex items-center gap-2 px-1">
+              <span className="text-xs text-gray-600 shrink-0 w-12">Shape</span>
+              <div className="grid grid-cols-2 gap-1 flex-1">
+                {[{ k: 'dot', l: '● Dots' }, { k: 'square', l: '■ Squares' }].map(({ k, l }) => {
+                  const active = (s.colorDotsShape || 'dot') === k;
+                  return (
+                    <button key={k} onClick={() => set('colorDotsShape', k)}
+                      className={`text-[11px] px-2 py-1 rounded border transition-colors ${active ? 'bg-indigo-500 text-white border-indigo-500' : 'bg-white text-gray-600 border-gray-300 hover:border-gray-400'}`}>
+                      {l}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+            <div className="flex items-center gap-2 px-1">
+              <span className="text-xs text-gray-600 shrink-0 w-12">Size</span>
+              <input type="range" min={7} max={20} step={1} value={s.colorDotsSize ?? 11}
+                onChange={(e) => set('colorDotsSize', Number(e.target.value))} className="flex-1" />
+              <span className="text-xs font-medium text-gray-700 w-8 text-right tabular-nums">{s.colorDotsSize ?? 11}px</span>
+            </div>
+            <div className="flex items-center gap-2 px-1">
+              <span className="text-xs text-gray-600 shrink-0 w-12">Place</span>
+              <select value={s.colorDotsPlacement || 'below-text'}
+                onChange={(e) => set('colorDotsPlacement', e.target.value)}
+                className="text-xs border rounded px-1 py-1 flex-1 min-w-0">
+                <option value="below-text">Below text</option>
+                <option value="below-image">Below image</option>
+              </select>
+            </div>
+            <p className="text-[10px] text-gray-400 leading-tight px-1">
+              Set each product's colours in a <strong>Colors</strong> column (Content → table).
+            </p>
+          </>
+        )}
+      </div>
+
       {/* Group by — rows are grouped by category column(s). Lives under
           Layout because grouping is a presentation decision (how rows are
           structured), not a data-inclusion decision. Tag category columns

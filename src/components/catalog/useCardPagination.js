@@ -27,6 +27,7 @@ export default function useCardPagination({
   categoryHeaderStyle,
   reserveTop = 0,
   reserveBottom = 0,
+  formatSig = "",
 }) {
   const [pages, setPages] = useState(rows.length ? [rows] : [[]]);
   const [oversizedPages, setOversizedPages] = useState([]);
@@ -42,7 +43,7 @@ export default function useCardPagination({
   }, [
     headers, rows, selectedColumns, pageWidthPx, pageHeightPx, pagePadding,
     cardsPerRow, fontSize, headerFontSize, productImageSize, imageTextGap,
-    hasImages, categoryHeaderStyle, reserveTop, reserveBottom,
+    hasImages, categoryHeaderStyle, reserveTop, reserveBottom, formatSig,
   ]);
 
   useLayoutEffect(() => {
@@ -140,7 +141,7 @@ export default function useCardPagination({
     });
 
     return () => cancelAnimationFrame(raf);
-  }, [measuring, rows, pageHeightPx, pagePadding, reserveTop, reserveBottom]);
+  }, [measuring, rows, pageHeightPx, pagePadding, reserveTop, reserveBottom, formatSig]);
 
   return { pages, oversizedPages, measuring, measureRef };
 }

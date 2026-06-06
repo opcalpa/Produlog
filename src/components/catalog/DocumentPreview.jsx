@@ -16,9 +16,47 @@ import useCardPagination from './useCardPagination';
 import useGridPagination from './useGridPagination';
 import useCatalogPageStore from '../../store/useCatalogPageStore';
 import useProfileStore from '../../store/useProfileStore';
+import { lifestyleBandConfig, resolveLifestyleImage, lifestylePanelBg } from '../../lib/lifestyleBand';
 
 const MM_TO_PX = 3.78;
 const PAGE_GAP = 32;
+
+// Renders the lifestyle band (miljöbild-zon) on one edge of a data page.
+// Full-bleed to the page edge; an <img> when an image resolves, else a tonal
+// panel so it never looks broken. Sits below product content (zIndex 0).
+function LifestyleBand({ band, bandPx, image, ds }) {
+  const isV = band.vertical;
+  const pos = {
+    position: 'absolute', zIndex: 0, overflow: 'hidden',
+    ...(band.edge === 'left' ? { top: 0, left: 0, bottom: 0, width: bandPx } : {}),
+    ...(band.edge === 'right' ? { top: 0, right: 0, bottom: 0, width: bandPx } : {}),
+    ...(band.edge === 'top' ? { top: 0, left: 0, right: 0, height: bandPx } : {}),
+    ...(band.edge === 'bottom' ? { bottom: 0, left: 0, right: 0, height: bandPx } : {}),
+  };
+  // A hairline rule between band and content, on the content-facing side.
+  const ruleSide = { left: 'borderRight', right: 'borderLeft', top: 'borderBottom', bottom: 'borderTop' }[band.edge];
+  return (
+    <div style={{ ...pos, [ruleSide]: `1px solid ${ds.borderColor || 'rgba(0,0,0,0.06)'}` }}>
+      {image ? (
+        <img
+          src={image}
+          alt=""
+          style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
+        />
+      ) : (
+        <div style={{ width: '100%', height: '100%', backgroundColor: lifestylePanelBg(ds) }} />
+      )}
+      {band.scrim > 0 && (
+        <div style={{
+          position: 'absolute', inset: 0,
+          background: isV
+            ? `linear-gradient(${band.edge === 'left' ? 'to right' : 'to left'}, rgba(0,0,0,${band.scrim}), transparent 70%)`
+            : `linear-gradient(${band.edge === 'top' ? 'to bottom' : 'to top'}, rgba(0,0,0,${band.scrim}), transparent 70%)`,
+        }} />
+      )}
+    </div>
+  );
+}
 
 // Downscale + JPEG-recompress an <img> in place so headless Chrome embeds
 // reasonably-sized raster data in the PDF instead of the source's natural
@@ -158,29 +196,53 @@ export default function DocumentPreview({
     });
   }, [rows, documentStyles?.featuredMode, documentStyles?.featuredNth]);
 
-  // Always call both hooks (React rules of hooks)
+  // Reserve vertical space for master header + footer so paginators don't overflow
+  const hasMasterHeader = !!(documentStyles?.showHeader && (documentStyles.headerContent || documentStyles.headerLogoEnabled));
+  const hasMasterFooter = !!(documentStyles?.showFooter && documentStyles.footerContent);
+  const headerReserve = hasMasterHeader ? (documentStyles.headerHeight || 24) + 8 : 0;
+  const footerReserve = hasMasterFooter ? (documentStyles.footerHeight || 24) + 8 : 0;
+
+  // Lifestyle band (miljöbild-zon) — opt-in. Uniform footprint on every data
+  // page: a vertical band narrows the measured/rendered content WIDTH, a
+  // horizontal band reserves top/bottom HEIGHT (so paginators chunk correctly).
+  // Editorial (one item per page, full bleed) opts out — the band there would
+  // fight the hero. Brand-level fallback image = the cover / brand-page photo.
+  // We feed `contentWidthPx` as each paginator's pageWidthPx so a vertical band
+  // both reflows the measured DOM and retriggers measurement when it changes.
+  const band = isEditorial ? null : lifestyleBandConfig(documentStyles);
+  const bandPx = band ? Math.round((band.vertical ? widthPx : heightPx) * band.size) : 0;
+  const brandFallback =
+    specialPages?.front?.backgroundImage ||
+    specialPages?.brand?.backgroundImage ||
+    specialPages?.season?.backgroundImage ||
+    null;
+  const contentWidthPx = widthPx - pageMargin * 2 - (band?.vertical ? bandPx : 0);
+  const reserveTop = headerReserve + (band && band.edge === 'top' ? bandPx : 0);
+  const reserveBottom = footerReserve + (band && band.edge === 'bottom' ? bandPx : 0);
+  // Per-product Card↔Row format overrides change item heights, so the
+  // paginators must re-measure when the map changes.
+  const formatSig = JSON.stringify(documentStyles?.productFormats || {});
+
+  // Always call all hooks (React rules of hooks)
   const tablePagination = usePagination({
     headers,
     rows: decoratedRows,
     selectedColumns,
-    pageWidthPx: widthPx,
+    pageWidthPx: contentWidthPx,
     pageHeightPx: heightPx,
     pagePadding: pageMargin,
     productImageSize: documentStyles?.productImageSize ?? 40,
     hasImages: imageLookup?.hasProductImages,
+    reserveTop,
+    reserveBottom,
+    formatSig,
   });
-
-  // Reserve vertical space for master header + footer so paginators don't overflow
-  const hasMasterHeader = !!(documentStyles?.showHeader && (documentStyles.headerContent || documentStyles.headerLogoEnabled));
-  const hasMasterFooter = !!(documentStyles?.showFooter && documentStyles.footerContent);
-  const reserveTop = hasMasterHeader ? (documentStyles.headerHeight || 24) + 8 : 0;
-  const reserveBottom = hasMasterFooter ? (documentStyles.footerHeight || 24) + 8 : 0;
 
   const cardPagination = useCardPagination({
     headers,
     rows: decoratedRows,
     selectedColumns,
-    pageWidthPx: widthPx,
+    pageWidthPx: contentWidthPx,
     pageHeightPx: heightPx,
     pagePadding: pageMargin,
     cardsPerRow: documentStyles?.cardsPerRow ?? 3,
@@ -192,13 +254,14 @@ export default function DocumentPreview({
     categoryHeaderStyle: documentStyles?.categoryHeaderStyle,
     reserveTop,
     reserveBottom,
+    formatSig,
   });
 
   const gridPagination = useGridPagination({
     headers,
     rows: decoratedRows,
     selectedColumns,
-    pageWidthPx: widthPx,
+    pageWidthPx: contentWidthPx,
     pageHeightPx: heightPx,
     pagePadding: pageMargin,
     cardsPerRow: documentStyles?.cardsPerRow ?? 3,
@@ -208,6 +271,7 @@ export default function DocumentPreview({
     categoryHeaderStyle: documentStyles?.categoryHeaderStyle,
     reserveTop,
     reserveBottom,
+    formatSig,
   });
 
   // Editorial layout: one product per page, no complex pagination needed
@@ -409,21 +473,21 @@ export default function DocumentPreview({
       onClick={onTextStyleClick}
     >
       {!isCards && !isGrid && !isEditorial && measuring && (
-        <div style={{ position: 'absolute', left: '-9999px', top: 0, width: `${widthPx - pageMargin * 2}px`, visibility: 'hidden', overflow: 'visible' }}>
+        <div style={{ position: 'absolute', left: '-9999px', top: 0, width: `${contentWidthPx}px`, visibility: "hidden", overflow: "visible" }}>
           <PreviewTable ref={measureRef} headers={headers} rows={rows} selectedColumns={selectedColumns} documentStyles={documentStyles} imageLookup={imageLookup} skuColumnIndex={skuColumnIndex} />
         </div>
       )}
 
       {/* Hidden measurement pass for Cards layout */}
       {isCards && measuring && (
-        <div style={{ position: 'absolute', left: '-9999px', top: 0, width: `${widthPx - pageMargin * 2}px`, visibility: 'hidden', overflow: 'visible' }}>
+        <div style={{ position: 'absolute', left: '-9999px', top: 0, width: `${contentWidthPx}px`, visibility: "hidden", overflow: "visible" }}>
           <PreviewCards ref={measureRef} headers={headers} rows={decoratedRows} selectedColumns={selectedColumns} documentStyles={documentStyles} imageLookup={imageLookup} skuColumnIndex={skuColumnIndex} />
         </div>
       )}
 
       {/* Hidden measurement pass for Grid (Lookbook) layout */}
       {isGrid && measuring && (
-        <div style={{ position: 'absolute', left: '-9999px', top: 0, width: `${widthPx - pageMargin * 2}px`, visibility: 'hidden', overflow: 'visible' }}>
+        <div style={{ position: 'absolute', left: '-9999px', top: 0, width: `${contentWidthPx}px`, visibility: "hidden", overflow: "visible" }}>
           <PreviewGrid ref={measureRef} headers={headers} rows={decoratedRows} selectedColumns={selectedColumns} documentStyles={documentStyles} imageLookup={imageLookup} skuColumnIndex={skuColumnIndex} />
         </div>
       )}
@@ -466,19 +530,33 @@ export default function DocumentPreview({
             const bgCropping = isEditing && bgEditMode && !bareMode
               && entry.type === 'special' && !!entry.page?.backgroundImage;
 
+            // Lifestyle band — only on data pages. Image resolves per page
+            // (auto = dominant category's lifestyle photo), footprint is
+            // constant so pagination stays valid. Pad the band edge so product
+            // content never overlaps the strip.
+            const showBand = !!band && entry.type === 'data';
+            const bandImage = showBand
+              ? resolveLifestyleImage({ cfg: band, rows: entry.rows, headers, imageLookup, brandFallback })
+              : null;
+            const dataPad = showBand
+              ? `${pageMargin + (band.edge === 'top' ? bandPx : 0)}px ${pageMargin + (band.edge === 'right' ? bandPx : 0)}px ${pageMargin + (band.edge === 'bottom' ? bandPx : 0)}px ${pageMargin + (band.edge === 'left' ? bandPx : 0)}px`
+              : `${pageMargin}px`;
+
             return (
               <div
                 key={entry.type === 'special' ? entry.page.id : `data-${entry.dataIndex}`}
                 data-page={i}
                 className="shadow-lg catalog-preview"
                 data-style-target="margin" data-style-label="Page margins"
+                {...(entry.type === 'data' ? { 'data-element-id': 'page::page', 'data-role': 'page' } : {})}
                 style={{
                   width: `${widthPx}px`,
                   height: `${heightPx}px`,
                   // Special pages (templates, free-form) handle their own internal
                   // padding — the page wrapper goes full-bleed so backgrounds cover
-                  // edge to edge. Data pages (product tables) use page margin.
-                  padding: entry.type === 'special' ? 0 : `${pageMargin}px`,
+                  // edge to edge. Data pages (product tables) use page margin,
+                  // plus an extra inset on the lifestyle-band edge when enabled.
+                  padding: entry.type === 'special' ? 0 : dataPad,
                   // Lift the clip while cropping (Slides-style ghost) OR when
                   // this data page holds a single unit too tall to fit — let
                   // it bleed/continue rather than silently truncate.
@@ -489,6 +567,11 @@ export default function DocumentPreview({
                   position: 'relative',
                 }}
               >
+                {/* Lifestyle band (miljöbild-zon) — data pages only, behind content. */}
+                {showBand && (
+                  <LifestyleBand band={band} bandPx={bandPx} image={bandImage} ds={documentStyles} />
+                )}
+
                 {/* Background image rendered as <img> so browser-direct print
                     (Cmd+P) includes it without the user having to enable
                     "Background graphics" — CSS background-images are skipped
@@ -560,6 +643,7 @@ export default function DocumentPreview({
                 {entry.type === 'data' && documentStyles?.showHeader && (documentStyles.headerContent || documentStyles.headerLogoEnabled) && (
                   <div
                     data-style-target="page-header" data-style-label="Page header"
+                    data-element-id="page::header" data-role="pageHeader"
                     style={{
                       position: 'absolute', top: documentStyles.headerOffset ?? 4, left: pageMargin, right: pageMargin,
                       height: documentStyles.headerHeight || 24,
@@ -569,8 +653,8 @@ export default function DocumentPreview({
                         : documentStyles.headerLayout === 'right' ? 'flex-end'
                         : 'center',
                       gap: '8px',
-                      fontFamily: documentStyles.fontFamily, fontSize: documentStyles.pageElementFontSize || 9, color: documentStyles.pageElementColor || '#9ca3af',
-                      zIndex: 2, borderBottom: '0.5px solid #e5e7eb',
+                      fontFamily: documentStyles.fontFamily, fontSize: documentStyles.pageElementFontSize || 9, color: documentStyles.pageHeaderColor || documentStyles.pageElementColor || '#9ca3af',
+                      zIndex: 2, borderBottom: documentStyles.headerRule === false ? 'none' : `0.5px solid ${documentStyles.headerRuleColor || '#e5e7eb'}`,
                     }}
                   >
                     {documentStyles.headerLogoEnabled && brandLogo && (
@@ -595,19 +679,22 @@ export default function DocumentPreview({
                 {entry.type === 'data' && documentStyles?.showFooter && documentStyles.footerContent && (
                   <div
                     data-style-target="page-footer" data-style-label="Page footer"
+                    data-element-id="page::footer" data-role="pageFooter"
                     style={{
                       position: 'absolute',
-                      bottom: documentStyles?.showPageNumbers
-                        ? (documentStyles.pageNumberOffset ?? 8) + 18
-                        : (documentStyles.footerOffset ?? 4),
+                      // Footer and page number are positioned INDEPENDENTLY —
+                      // the footer sits at its own offset, so it can share the
+                      // same baseline as an edge-positioned page number instead
+                      // of being shoved above it.
+                      bottom: documentStyles.footerOffset ?? 4,
                       left: pageMargin, right: pageMargin,
                       height: documentStyles.footerHeight || 24,
                       display: 'flex', alignItems: 'center',
                       justifyContent: documentStyles.footerLayout === 'left' ? 'flex-start'
                         : documentStyles.footerLayout === 'right' ? 'flex-end'
                         : 'center',
-                      fontFamily: documentStyles.fontFamily, fontSize: documentStyles.pageElementFontSize || 9, color: documentStyles.pageElementColor || '#9ca3af',
-                      zIndex: 2, borderTop: '0.5px solid #e5e7eb',
+                      fontFamily: documentStyles.fontFamily, fontSize: documentStyles.pageElementFontSize || 9, color: documentStyles.pageFooterColor || documentStyles.pageElementColor || '#9ca3af',
+                      zIndex: 2, borderTop: documentStyles.footerRule === false ? 'none' : `0.5px solid ${documentStyles.footerRuleColor || '#e5e7eb'}`,
                     }}
                   >
                     {documentStyles.footerContent}
@@ -618,6 +705,7 @@ export default function DocumentPreview({
                 {documentStyles?.showPageNumbers && (
                   <div
                     data-style-target="page-number" data-style-label="Page numbers"
+                    data-element-id="page::pageNumber" data-role="pageNumber"
                     style={{
                       position: 'absolute',
                       bottom: documentStyles.pageNumberOffset ?? 8,
@@ -626,7 +714,7 @@ export default function DocumentPreview({
                       ...(documentStyles.pageNumberPosition === 'bottom-center' || !documentStyles.pageNumberPosition
                         ? { left: 0, right: 0, textAlign: 'center' }
                         : {}),
-                      fontFamily: documentStyles.fontFamily, fontSize: documentStyles.pageElementFontSize || 9, color: documentStyles.pageElementColor || '#9ca3af',
+                      fontFamily: documentStyles.fontFamily, fontSize: documentStyles.pageElementFontSize || 9, color: documentStyles.pageNumberColor || documentStyles.pageElementColor || '#9ca3af',
                       zIndex: 2,
                     }}
                   >
@@ -804,8 +892,18 @@ export default function DocumentPreview({
           renderPage={(idx) => {
             const entry = allPages[idx];
             if (!entry) return null;
+            const showBand = !!band && entry.type === 'data';
+            const bandImage = showBand
+              ? resolveLifestyleImage({ cfg: band, rows: entry.rows, headers, imageLookup, brandFallback })
+              : null;
+            const dataPad = showBand
+              ? `${pageMargin + (band.edge === 'top' ? bandPx : 0)}px ${pageMargin + (band.edge === 'right' ? bandPx : 0)}px ${pageMargin + (band.edge === 'bottom' ? bandPx : 0)}px ${pageMargin + (band.edge === 'left' ? bandPx : 0)}px`
+              : `${pageMargin}px`;
             return (
-              <div style={{ position: 'relative', width: '100%', height: '100%', padding: entry.type === 'special' ? 0 : `${pageMargin}px`, overflow: 'hidden', backgroundColor: (entry.type === 'special' && entry.page?.customBg) || documentStyles?.catalogBgColor || '#ffffff' }}>
+              <div style={{ position: 'relative', width: '100%', height: '100%', padding: entry.type === 'special' ? 0 : dataPad, overflow: 'hidden', backgroundColor: (entry.type === 'special' && entry.page?.customBg) || documentStyles?.catalogBgColor || '#ffffff' }}>
+                {showBand && (
+                  <LifestyleBand band={band} bandPx={bandPx} image={bandImage} ds={documentStyles} />
+                )}
                 {/* Page background image (front/cover/brand pages). Mirrors the
                     editor render at top of file so presentation doesn't strip
                     the cover photo down to a blank canvas. */}
@@ -847,8 +945,8 @@ export default function DocumentPreview({
                   <div style={{
                     position: 'absolute', top: 4, left: pageMargin, right: pageMargin, height: documentStyles.headerHeight || 24,
                     display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
-                    fontFamily: documentStyles.fontFamily, fontSize: documentStyles.pageElementFontSize || 9, color: documentStyles.pageElementColor || '#9ca3af',
-                    borderBottom: '0.5px solid #e5e7eb',
+                    fontFamily: documentStyles.fontFamily, fontSize: documentStyles.pageElementFontSize || 9, color: documentStyles.pageHeaderColor || documentStyles.pageElementColor || '#9ca3af',
+                    borderBottom: documentStyles.headerRule === false ? 'none' : `0.5px solid ${documentStyles.headerRuleColor || '#e5e7eb'}`,
                   }}>
                     {documentStyles.headerLogoEnabled && brandLogo && (
                       <img src={brandLogo} alt="" style={{ height: Math.min((documentStyles.headerHeight || 24) - 4, 20), width: 'auto', objectFit: 'contain' }} />
@@ -863,7 +961,7 @@ export default function DocumentPreview({
                     ...(documentStyles.pageNumberPosition === 'bottom-center' || !documentStyles.pageNumberPosition ? { left: 0, right: 0, textAlign: 'center' } : {}),
                     left: documentStyles.pageNumberPosition === 'bottom-left' ? pageMargin : undefined,
                     right: documentStyles.pageNumberPosition === 'bottom-right' ? pageMargin : undefined,
-                    fontFamily: documentStyles.fontFamily, fontSize: documentStyles.pageElementFontSize || 9, color: documentStyles.pageElementColor || '#9ca3af',
+                    fontFamily: documentStyles.fontFamily, fontSize: documentStyles.pageElementFontSize || 9, color: documentStyles.pageNumberColor || documentStyles.pageElementColor || '#9ca3af',
                   }}>
                     {documentStyles.pageNumberFormat === 'dash' ? `— ${idx + 1} —` : documentStyles.pageNumberFormat === 'of-total' ? `${idx + 1} of ${allPages.length}` : `${idx + 1}`}
                   </div>

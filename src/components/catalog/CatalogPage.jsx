@@ -94,7 +94,11 @@ export default function CatalogPage({ forceBare = false } = {}) {
     // Prepend the first image-library column as default hero, if any.
     const firstImage = allIndices.find((i) => headers[i]?.type === 'image-library');
     const base = keyIndices.length >= 2 ? keyIndices : textIndices;
-    return firstImage != null ? [firstImage, ...base] : base;
+    // Colour-swatch columns are display data (the chips), so always surface
+    // them even when we fell back to the curated key-column set.
+    const colorsIndices = allIndices.filter((i) => headers[i]?.type === 'colors' && !base.includes(i));
+    const withColors = [...base, ...colorsIndices];
+    return firstImage != null ? [firstImage, ...withColors] : withColors;
   }, [catalogSelectedColumns, headers]);
 
   // Keep selectedColumns in sync when headers are added/removed
@@ -263,8 +267,31 @@ export default function CatalogPage({ forceBare = false } = {}) {
       const id = elNode.dataset.elementId;
       const role = elNode.dataset.role;
       const sel = useCatalogSelectionStore.getState();
-      if (e.metaKey || e.ctrlKey) sel.toggle(id, role);
-      else sel.select(id, role);
+      if (e.shiftKey && sel.selected.length > 0) {
+        // Shift-range: select every same-role element (in document order)
+        // between the anchor (last current selection) and the clicked one.
+        // Falls back to additive toggle if the click is a different role or
+        // no same-role anchor exists.
+        const anchor = [...sel.selected].reverse().find((s) => s.role === role);
+        if (anchor) {
+          const nodes = Array.from(
+            document.querySelectorAll(`.pl-design-canvas [data-role="${role}"][data-element-id]`)
+          );
+          const order = nodes.map((n) => n.dataset.elementId);
+          const a = order.indexOf(anchor.id);
+          const b = order.indexOf(id);
+          if (a !== -1 && b !== -1) {
+            const [lo, hi] = a < b ? [a, b] : [b, a];
+            sel.setSelected(order.slice(lo, hi + 1).map((eid) => ({ id: eid, role })));
+            return;
+          }
+        }
+        sel.toggle(id, role);
+      } else if (e.metaKey || e.ctrlKey) {
+        sel.toggle(id, role);
+      } else {
+        sel.select(id, role);
+      }
       return;
     }
 

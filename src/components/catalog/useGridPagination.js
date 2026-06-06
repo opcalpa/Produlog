@@ -20,6 +20,7 @@ export default function useGridPagination({
   categoryHeaderStyle,
   reserveTop = 0,
   reserveBottom = 0,
+  formatSig = "",
 }) {
   const [pages, setPages] = useState(rows.length ? [rows] : [[]]);
   const [oversizedPages, setOversizedPages] = useState([]);
@@ -35,7 +36,7 @@ export default function useGridPagination({
   }, [
     headers, rows, selectedColumns, pageWidthPx, pageHeightPx, pagePadding,
     cardsPerRow, fontSize, headerFontSize, imageTextGap, categoryHeaderStyle,
-    reserveTop, reserveBottom,
+    reserveTop, reserveBottom, formatSig,
   ]);
 
   useLayoutEffect(() => {
@@ -122,7 +123,7 @@ export default function useGridPagination({
     });
 
     return () => cancelAnimationFrame(raf);
-  }, [measuring, rows, pageHeightPx, pagePadding, reserveTop, reserveBottom]);
+  }, [measuring, rows, pageHeightPx, pagePadding, reserveTop, reserveBottom, formatSig]);
 
   return { pages, oversizedPages, measuring, measureRef };
 }
