@@ -5,6 +5,7 @@ import useCatalogSelectionStore from '../../hooks/useCatalogSelection';
 import { pageTextStyle } from '../../lib/pageTextStyle';
 import EditablePageText from './EditablePageText';
 import useCoverDrag from '../../hooks/useCoverDrag';
+import { resolveDividerStyle } from '../../lib/dividerStyle';
 
 export default function TocAutoContent({ categories, documentStyles, categoryPageMap = {}, pageColors = {}, bareMode = false, editable = false, zoom = 1 }) {
   const t = useT();
@@ -21,6 +22,7 @@ export default function TocAutoContent({ categories, documentStyles, categoryPag
   const align = ds.coverAlign === 'left' ? 'left' : 'center';
   const accent = ds.coverAccent || 'rule';
   const dTitle = useCoverDrag({ eid: 'toc-title', role: 'pageTitle', zoom, enabled: canDrag });
+  const dDivider = useCoverDrag({ eid: 'toc-divider', role: 'coverDivider', zoom, enabled: canDrag });
   const guard = (d, fn) => () => {
     if (d.wasDragged.current) { d.wasDragged.current = false; return; }
     fn();
@@ -40,7 +42,12 @@ export default function TocAutoContent({ categories, documentStyles, categoryPag
   const showSub = pageColors.tocShowSub !== false;
   const showPageNumbers = pageColors.tocShowPageNumbers !== false;
   const showRule = pageColors.showRule !== false;
-  const ruleColor = pageColors.ruleColor || borderColor;
+  // Divider as a shared object type (see resolveDividerStyle / FrontCover).
+  const dv = resolveDividerStyle({
+    ds, override: overrides['toc-divider']?.overrides, page: pageColors,
+    fallbackColor: borderColor, fallbackLength: 50,
+  });
+  const ruleColor = dv.color;
   const visible = (categories || []).filter((entry) => {
     const level = typeof entry === 'string' ? 0 : (entry.level ?? 0);
     return showSub || level === 0;
@@ -70,13 +77,19 @@ export default function TocAutoContent({ categories, documentStyles, categoryPag
       {/* Accent — rule / dot / asterisk, shared with the cover / Collection pages */}
       {showRule && (
         <div
+          data-element-id="toc-divider" data-role="coverDivider"
+          data-style-target="rule" data-style-label="Contents divider"
+          onPointerDown={canDrag ? dDivider.onPointerDown : undefined}
+          onClick={bareMode ? undefined : (canDrag ? guard(dDivider, () => select('toc-divider', 'coverDivider')) : () => select('toc-divider', 'coverDivider'))}
           style={{
             margin: align === 'left' ? '0 0 36px' : '0 auto 36px',
+            cursor: bareMode ? undefined : (canDrag ? 'move' : 'pointer'),
             ...(accent === 'dot'
-              ? { width: 13, height: 13, borderRadius: '50%', backgroundColor: ds.accentColor || ruleColor }
+              ? { width: Math.max(dv.thickness * 6, 12), height: Math.max(dv.thickness * 6, 12), borderRadius: '50%', backgroundColor: ds.accentColor || ruleColor }
               : accent === 'asterisk'
-                ? { fontSize: 28, lineHeight: 1, color: ds.accentColor || ruleColor }
-                : { width: 50, height: 2, backgroundColor: ruleColor }),
+                ? { fontSize: Math.max(dv.thickness * 14, 28), lineHeight: 1, color: ds.accentColor || ruleColor }
+                : { width: dv.length, height: dv.thickness, backgroundColor: ruleColor }),
+            ...offOf('toc-divider'),
           }}
         >
           {accent === 'asterisk' ? '✳' : null}

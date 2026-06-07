@@ -10,6 +10,7 @@ import { coverContactGroups } from '../../lib/coverObjects';
 import useCoverDrag from '../../hooks/useCoverDrag';
 import useAutoScrim from '../../hooks/useAutoScrim';
 import { coverImageFilter } from '../../lib/coverTreatments';
+import { resolveDividerStyle } from '../../lib/dividerStyle';
 
 const EID = { backHeading: 'back-heading', backMessage: 'back-message' };
 // Field → universal semantic text-role (shared across all special pages).
@@ -55,9 +56,15 @@ export default function BackCoverContent({ documentStyles, pageColors = {}, bare
   const headingColor = pageColors.customTextColor || (onDark ? '#ffffff' : (ds.headerColor || pickTextColor(bgColor)));
   const bodyColor = onDark ? 'rgba(255,255,255,0.85)'
     : (pageColors.customTextColor || pickTextColor(bgColor, { lightColor: 'rgba(255,255,255,0.85)', darkColor: '#475569' }));
-  const ruleColor = pageColors.ruleColor || (onDark ? 'rgba(255,255,255,0.4)' : (ds.borderColor || '#cbd5e1'));
-  const ruleThickness = pageColors.ruleThickness ?? 2;
-  const ruleWidth = pageColors.ruleWidth ?? 50;
+  // Divider as a shared object type (see resolveDividerStyle / FrontCover).
+  const dv = resolveDividerStyle({
+    ds, override: overrides['back-divider']?.overrides, page: pageColors,
+    fallbackColor: onDark ? 'rgba(255,255,255,0.4)' : (ds.borderColor || '#cbd5e1'),
+    fallbackLength: 50,
+  });
+  const ruleColor = dv.color;
+  const ruleThickness = dv.thickness;
+  const ruleWidth = dv.length;
   const showRule = pageColors.showRule !== false;
   const shadow = onDark ? '0 2px 8px rgba(0,0,0,0.35)' : undefined;
   // Dot / asterisk motifs lean on the template accent; light over dark/image.

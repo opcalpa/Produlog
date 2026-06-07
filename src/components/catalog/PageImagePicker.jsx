@@ -1,0 +1,74 @@
+import { useState, useRef, useEffect } from 'react';
+import LibraryPickerModal from '../images/LibraryPickerModal';
+
+// Compact image picker for cover / special-page hero images. A single swatch
+// button opens a menu: choose from the image library, upload from scratch, or
+// remove. Shared by the left page panel and the right Inspector (CoverBody),
+// so the affordance is identical wherever a cover image is set.
+export default function PageImagePicker({ value, onChange, onClear }) {
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [libraryOpen, setLibraryOpen] = useState(false);
+  const ref = useRef(null);
+
+  useEffect(() => {
+    if (!menuOpen) return;
+    function onDown(e) { if (ref.current && !ref.current.contains(e.target)) setMenuOpen(false); }
+    document.addEventListener('mousedown', onDown);
+    return () => document.removeEventListener('mousedown', onDown);
+  }, [menuOpen]);
+
+  function uploadFromScratch() {
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.accept = 'image/*';
+    input.onchange = (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => onChange(reader.result);
+      reader.readAsDataURL(file);
+    };
+    input.click();
+  }
+
+  return (
+    <span className="relative inline-flex items-center" ref={ref}>
+      <button
+        type="button"
+        onClick={() => setMenuOpen((o) => !o)}
+        className="w-9 h-9 rounded-md border border-gray-200 overflow-hidden flex items-center justify-center bg-gray-50 hover:border-indigo-300 transition-colors"
+        title={value ? 'Change image' : 'Add image'}
+      >
+        {value ? (
+          <img src={value} alt="" className="w-full h-full object-cover" />
+        ) : (
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#9ca3af" strokeWidth="1.6" strokeLinecap="round"><path d="M12 5v14M5 12h14" /></svg>
+        )}
+      </button>
+      {menuOpen && (
+        <div className="absolute z-50 right-0 top-full mt-1 bg-white border border-gray-200 rounded-lg shadow-lg py-1 w-44">
+          <button onClick={() => { setLibraryOpen(true); setMenuOpen(false); }} className="w-full text-left px-3 py-1.5 text-xs text-gray-700 hover:bg-gray-50 flex items-center gap-2">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" /><circle cx="8.5" cy="8.5" r="1.5" /><polyline points="21 15 16 10 5 21" /></svg>
+            Choose from library
+          </button>
+          <button onClick={() => { uploadFromScratch(); setMenuOpen(false); }} className="w-full text-left px-3 py-1.5 text-xs text-gray-700 hover:bg-gray-50 flex items-center gap-2">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><polyline points="17 8 12 3 7 8" /><line x1="12" y1="3" x2="12" y2="15" /></svg>
+            Upload…
+          </button>
+          {value && (
+            <button onClick={() => { onClear(); setMenuOpen(false); }} className="w-full text-left px-3 py-1.5 text-xs text-red-500 hover:bg-red-50 flex items-center gap-2">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="3 6 5 6 21 6" /><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" /></svg>
+              Remove
+            </button>
+          )}
+        </div>
+      )}
+      {libraryOpen && (
+        <LibraryPickerModal
+          onSelect={(img) => { if (img?.src) onChange(img.src); setLibraryOpen(false); }}
+          onClose={() => setLibraryOpen(false)}
+        />
+      )}
+    </span>
+  );
+}

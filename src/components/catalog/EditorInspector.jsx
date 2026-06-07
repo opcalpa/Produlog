@@ -14,6 +14,11 @@ import { useState, useEffect, useMemo } from 'react';
 import useCatalogSelectionStore from '../../hooks/useCatalogSelection';
 import useCatalogPageStore from '../../store/useCatalogPageStore';
 import useTableStore from '../../store/useTableStore';
+import useProfileStore from '../../store/useProfileStore';
+import useProfileDrawer from '../../store/useProfileDrawer';
+import useAutoScrim from '../../hooks/useAutoScrim';
+import PageImagePicker from './PageImagePicker';
+import { COVER_COMPANY_OBJECTS, COVER_SOCIAL_OBJECTS } from '../../lib/coverObjects';
 import { FONT_LIST, FONT_WEIGHTS, preloadAllFonts } from '../../hooks/useGoogleFonts';
 import {
   TEXT_INSPECTOR_ROLES,
@@ -54,6 +59,9 @@ const ROLE_LABEL = {
   pageContact: 'Contact',
   pageLogo: 'Logo',
   coverDivider: 'Divider',
+  // Cover background — clicking the empty area of the Front / Back page selects
+  // the cover itself, opening its whole-composition controls (CoverBody).
+  cover: 'Cover',
   // Page chrome — document-wide singletons, selectable by clicking the page,
   // its header / footer / page number directly on the canvas.
   page: 'Page',
@@ -68,6 +76,34 @@ const PAGE_CHROME_ROLES = ['page', 'pageHeader', 'pageFooter', 'pageNumber'];
 
 function roleLabel(role) {
   return ROLE_LABEL[role] || role || 'Element';
+}
+
+// Friendly page name for a composed special page (keyed by its page id).
+const SPECIAL_PAGE_NAME = {
+  page_front: 'Front page',
+  page_back: 'Back page',
+  page_brand: 'Brand page',
+  page_season: 'Collection page',
+  page_toc: 'Contents',
+};
+
+// Universal, recurring object TYPES — the same Title / Eyebrow / Body / Divider
+// / Logo appears on several pages but is ONE style identity (mass-styled via the
+// role, overridable per instance with "Just this"). The element id is only the
+// ADDRESS; the inspector frames these as "Type · on <page>", never as a
+// page-specific object. Keep in sync with the universal page text roles.
+const SEMANTIC_PAGE_ROLES = ['pageTitle', 'pageEyebrow', 'pageDescription', 'pageContact', 'coverDivider', 'pageLogo'];
+
+// Which page a given element id lives on, for the inspector locator line.
+// Returns null for ids that aren't on a composed special page (e.g. products).
+function pageLocator(id) {
+  if (!id) return null;
+  if (id.startsWith('front-') || id.startsWith('page_front')) return 'Front page';
+  if (id.startsWith('back-') || id.startsWith('page_back')) return 'Back page';
+  if (id.startsWith('brand-') || id.startsWith('page_brand')) return 'Brand page';
+  if (id.startsWith('season-') || id.startsWith('page_season')) return 'Collection page';
+  if (id.startsWith('toc') || id.startsWith('page_toc')) return 'Contents';
+  return null;
 }
 
 export default function EditorInspector({ onSnapshot, onReplaceImage, width = 280, imageLookup = null }) {
@@ -150,6 +186,8 @@ export default function EditorInspector({ onSnapshot, onReplaceImage, width = 28
                   const cm = /^cat-(cat|sub)::/.exec(primary.id || '');
                   return 'Selection · ' + (cm && cm[1] === 'sub' ? 'Sub Category' : 'Main Category');
                 }
+                // The composed special pages select as one "Page".
+                if (primary.role === 'cover') return 'Selection · Page';
                 return 'Selection · ' + roleLabel(primary.role) + (sameRole ? ` · ${selected.length}` : '');
               })()
             : 'Inspector'}
@@ -165,6 +203,17 @@ export default function EditorInspector({ onSnapshot, onReplaceImage, width = 28
               }
               if (PAGE_CHROME_ROLES.includes(primary.role)) {
                 return roleLabel(primary.role) + ' · all pages';
+              }
+              if (primary.role === 'cover') {
+                return SPECIAL_PAGE_NAME[primary.id.replace(/::cover$/, '')] || 'Page';
+              }
+              // Recurring TYPE on a special page → "Title · Back page", framing
+              // it as the shared type located on a page, not a per-page object.
+              if (!sameRole) {
+                const loc = pageLocator(primary.id);
+                if (loc && SEMANTIC_PAGE_ROLES.includes(primary.role)) {
+                  return roleLabel(primary.role) + ' · ' + loc;
+                }
               }
               return sameRole ? `${selected.length} ${roleLabel(primary.role).toLowerCase()}s` : primary.id;
             })()}
@@ -182,7 +231,7 @@ export default function EditorInspector({ onSnapshot, onReplaceImage, width = 28
           </div>
         )}
 
-        {primary && primary.role !== 'productCard' && primary.role !== 'sectionTitle' && primary.role !== 'pageLogo' && primary.role !== 'coverDivider' && !PAGE_CHROME_ROLES.includes(primary.role) && mode === 'style' && (
+        {primary && primary.role !== 'productCard' && primary.role !== 'sectionTitle' && primary.role !== 'pageLogo' && primary.role !== 'cover' && !PAGE_CHROME_ROLES.includes(primary.role) && mode === 'style' && (
           <ScopeToggle scope={scope} setScope={setScope} role={primary.role} roleCount={roleCount} multiCount={sameRole ? selected.length : 0} roleOverrideCount={roleOverrideCount} onResetRole={resetRole} />
         )}
 
@@ -449,7 +498,12 @@ function SelectedBody({ single, extraIds = [], scope, hasOverride, onSnapshot, o
 
   let body = null;
   if (TEXT_INSPECTOR_ROLES.includes(role)) {
-    body = <TextBody single={single} extraIds={extraIds} scope={scope} hasOverride={hasOverride} onSnapshot={onSnapshot} />;
+    const text = <TextBody single={single} extraIds={extraIds} scope={scope} hasOverride={hasOverride} onSnapshot={onSnapshot} />;
+    // The cover contact block adds WHICH fields to show above its typography —
+    // honouring "click the block → choose details + style it" in one place.
+    body = role === 'pageContact'
+      ? (<><ContactFieldsControl single={single} onSnapshot={onSnapshot} />{text}</>)
+      : text;
   } else if (role === 'productImage') {
     body = <ImageBody single={single} extraIds={extraIds} scope={scope} hasOverride={hasOverride} onSnapshot={onSnapshot} onReplaceImage={onReplaceImage} />;
   } else if (role === 'pageLogo') {
@@ -457,7 +511,9 @@ function SelectedBody({ single, extraIds = [], scope, hasOverride, onSnapshot, o
   } else if (role === 'productCard') {
     body = <CardBody single={single} extraIds={extraIds} hasOverride={hasOverride} onSnapshot={onSnapshot} />;
   } else if (role === 'coverDivider') {
-    body = <DividerBody single={single} onSnapshot={onSnapshot} />;
+    body = <DividerBody single={single} scope={scope} onSnapshot={onSnapshot} />;
+  } else if (role === 'cover') {
+    body = <CoverBody single={single} onSnapshot={onSnapshot} />;
   } else if (role === 'page') {
     body = <PageBody onSnapshot={onSnapshot} />;
   } else if (role === 'pageHeader') {
@@ -862,43 +918,392 @@ function PageNumberBody({ onSnapshot }) {
   );
 }
 
-// Format controls for a selected cover divider. Phase 2: the divider's COLOUR /
-// THICKNESS / LENGTH live here in the inspector (format), while the left panel
-// keeps only the show/hide toggle (presence). All page-level fields written via
-// setPageColors on the divider's owning cover page.
-function DividerBody({ single, onSnapshot }) {
-  const specialPages = useCatalogPageStore((s) => s.specialPages);
-  const setPageColors = useCatalogPageStore((s) => s.setPageColors);
-  const pageId = single.id.startsWith('back') ? 'page_back' : 'page_front';
-  const page = specialPages?.[pageId] || {};
-  const color = page.ruleColor || '#cbd5e1';
-  const thickness = page.ruleThickness ?? 2;
-  const length = page.ruleWidth ?? (pageId === 'page_back' ? 50 : 54);
-  const set = (patch) => { onSnapshot?.(); setPageColors(pageId, patch); };
+// Format controls for the Divider — now a SHARED object type (like Title).
+// GLOBAL scope writes documentStyles.divider{Color,Thickness,Length} → every
+// divider in the catalog. OVERRIDE ("Just this") writes the rule keys onto the
+// selected divider's override entry. Legacy per-page values still render as a
+// fallback (resolveDividerStyle) so older catalogs are unaffected. Presence
+// (show/hide) stays per-page — that's a page choice, not the type's style.
+const DIVIDER_DEFAULTS = { color: '#cbd5e1', thickness: 2, length: 54 };
+function DividerBody({ single, scope, onSnapshot }) {
+  const ds = useCatalogPageStore((s) => s.documentStyles);
+  const overrides = useCatalogPageStore((s) => s.overrides);
+  const setDocumentStyle = useCatalogPageStore((s) => s.setDocumentStyle);
+  const setOverride = useCatalogPageStore((s) => s.setOverride);
+  const isOverride = scope === 'override';
+  const ov = overrides[single.id]?.overrides || {};
+
+  // Effective values shown for the active scope. Global = catalog style (post
+  // template fallback); override = the just-this value on top of global.
+  const gColor = ds.dividerColor ?? DIVIDER_DEFAULTS.color;
+  const gThickness = ds.dividerThickness ?? DIVIDER_DEFAULTS.thickness;
+  const gLength = ds.dividerLength ?? DIVIDER_DEFAULTS.length;
+  const color = isOverride ? (ov.ruleColor ?? gColor) : gColor;
+  const thickness = isOverride ? (ov.ruleThickness ?? gThickness) : gThickness;
+  const length = isOverride ? (ov.ruleWidth ?? gLength) : gLength;
+
+  const set = (patch) => {
+    onSnapshot?.();
+    if (isOverride) {
+      // Map the global key names to the rule-* override keys the renderers read.
+      const o = {};
+      if ('dividerColor' in patch) o.ruleColor = patch.dividerColor;
+      if ('dividerThickness' in patch) o.ruleThickness = patch.dividerThickness;
+      if ('dividerLength' in patch) o.ruleWidth = patch.dividerLength;
+      setOverride(single.id, 'coverDivider', o);
+    } else {
+      setDocumentStyle(patch);
+    }
+  };
+
   return (
     <div style={{ padding: '14px 16px' }}>
       <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--fg-3)', marginBottom: 10 }}>Divider</div>
       <div style={ROW}>
         <span style={LABEL}>COLOR</span>
         <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
-          <input type="color" value={color} onChange={(e) => set({ ruleColor: e.target.value })}
+          <input type="color" value={color} onChange={(e) => set({ dividerColor: e.target.value })}
             style={{ width: 26, height: 24, padding: 0, border: '1px solid var(--rule-2)', cursor: 'pointer', background: 'none' }} />
-          <input type="text" value={color} onChange={(e) => set({ ruleColor: e.target.value })} style={FIELD} />
+          <input type="text" value={color} onChange={(e) => set({ dividerColor: e.target.value })} style={FIELD} />
         </div>
       </div>
       <div style={ROW}>
         <span style={LABEL}>THICKNESS</span>
         <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-          <input type="range" min={1} max={8} value={thickness} onChange={(e) => set({ ruleThickness: Number(e.target.value) })} style={{ flex: 1 }} />
+          <input type="range" min={1} max={8} value={thickness} onChange={(e) => set({ dividerThickness: Number(e.target.value) })} style={{ flex: 1 }} />
           <span className="pl-mono" style={{ fontSize: 10, color: 'var(--fg-3)', width: 28, textAlign: 'right' }}>{thickness}px</span>
         </div>
       </div>
       <div style={ROW}>
         <span style={LABEL}>LENGTH</span>
         <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-          <input type="range" min={16} max={240} value={length} onChange={(e) => set({ ruleWidth: Number(e.target.value) })} style={{ flex: 1 }} />
-          <span className="pl-mono" style={{ fontSize: 10, color: 'var(--fg-3)', width: 28, textAlign: 'right' }}>{length}px</span>
+          <input type="range" min={16} max={800} value={Math.min(length, 800)} onChange={(e) => set({ dividerLength: Number(e.target.value) })} style={{ flex: 1 }} />
+          <span className="pl-mono" style={{ fontSize: 10, color: 'var(--fg-3)', width: 32, textAlign: 'right' }}>{length}px</span>
         </div>
+      </div>
+      <div className="pl-mono" style={{ fontSize: 9, color: 'var(--fg-4)', marginTop: 4, lineHeight: 1.5 }}>
+        {isOverride
+          ? 'Overrides the divider style for just this one.'
+          : 'One divider style across the whole catalog. Dots / asterisks scale with thickness.'}
+      </div>
+    </div>
+  );
+}
+
+// Cover composition archetypes — the same flip the left panel used to own,
+// now living next to the cover in the Inspector (click the front page → here).
+const COVER_STYLE_OPTS = [
+  { v: '', label: 'Template default' },
+  { v: 'center-low', label: 'Full image · centered' },
+  { v: 'bottom-left', label: 'Full image · bottom left' },
+  { v: 'top-left', label: 'Typographic · top left' },
+  { v: 'panel', label: 'Panel · framed image' },
+  { v: 'split-left', label: 'Split · image + text band' },
+];
+const BRAND_LAYOUT_OPTS = [
+  { v: 'image-top', label: 'Image on top' },
+  { v: 'text-only', label: 'Text only' },
+  { v: 'full-bleed', label: 'Full-bleed image' },
+];
+
+// Per-page-type config for the one SpecialPageBody. Each composed special page
+// (Front / Back / Brand / Collection) selects as role `cover`; the body adapts
+// which controls + which data source (page vs profile) to use. Text on the
+// Brand / Collection pages lives in the Profile (one source of truth), so those
+// fields write straight to the profile — same value used everywhere.
+const PAGE_CFG = {
+  front: {
+    archetype: 'cover',
+    image: { src: 'page', key: 'heroImage', focus: true, scrim: true },
+    text: [
+      { label: 'Eyebrow', src: 'page', key: 'frontEyebrow', ph: 'Catalogue · 2026' },
+      { label: 'Title', src: 'page', key: 'frontTitle', phProfile: 'brandName', phFallback: 'Cover title' },
+    ],
+    logo: true,
+  },
+  back: {
+    image: { src: 'page', key: 'heroImage', focus: true, scrim: false },
+    text: [
+      { label: 'Heading', src: 'page', key: 'backHeading', ph: 'Thank you' },
+      { label: 'Message', src: 'page', key: 'backMessage', ph: 'A closing note…', multiline: true },
+    ],
+    logo: true,
+  },
+  brand: {
+    archetype: 'brand',
+    image: { src: 'profile', key: 'brandImage', focus: false, scrim: false },
+    text: [
+      { label: 'Name', src: 'profile', key: 'brandName', ph: 'Brand name' },
+      { label: 'Story', src: 'profile', key: 'brandStory', ph: 'Tell your brand story…', multiline: true },
+    ],
+    logo: false,
+  },
+  season: {
+    image: { src: 'profile', key: 'seasonImage', focus: false, scrim: false },
+    text: [
+      { label: 'Subtitle', src: 'profile', key: 'seasonSubtitle', ph: 'Collection subtitle' },
+      { label: 'Title', src: 'profile', key: 'seasonTitle', ph: 'Collection title' },
+      { label: 'Description', src: 'profile', key: 'seasonDescription', ph: 'Collection description', multiline: true },
+    ],
+    logo: false,
+  },
+  toc: {
+    // Contents has no image/archetype/logo — just its title, what the list
+    // shows, and the divider. All page-level booleans (default ON → !== false).
+    text: [
+      { label: 'Title', src: 'page', key: 'tocTitle', ph: 'Contents' },
+    ],
+    toggles: [
+      { label: 'Subcategories', key: 'tocShowSub' },
+      { label: 'Page numbers', key: 'tocShowPageNumbers' },
+    ],
+    logo: false,
+  },
+};
+
+// Multiline-aware text field in the inspector idiom.
+function PageTextField({ label, value, placeholder, multiline, onChange }) {
+  return (
+    <div style={{ marginBottom: 8 }}>
+      <span className="pl-mono pl-caps" style={{ ...LABEL, display: 'block', marginBottom: 4 }}>{label}</span>
+      {multiline ? (
+        <textarea value={value || ''} placeholder={placeholder} rows={3}
+          onChange={(e) => onChange(e.target.value)} style={{ ...FIELD, resize: 'vertical', lineHeight: 1.4 }} />
+      ) : (
+        <input type="text" value={value || ''} placeholder={placeholder}
+          onChange={(e) => onChange(e.target.value)} style={FIELD} />
+      )}
+    </div>
+  );
+}
+
+// Whole-page composition controls. Selected by clicking the empty area of a
+// composed special page on the canvas (role `cover`). Everything that decides
+// "how the page looks" lives here so the left panel can stay about
+// presence/content. Page-level styling persists via setPageColors; Brand /
+// Collection text persists to the Profile (its single source of truth).
+function CoverBody({ single, onSnapshot }) {
+  const specialPages = useCatalogPageStore((s) => s.specialPages);
+  const setPageColors = useCatalogPageStore((s) => s.setPageColors);
+  const brandLogo = useProfileStore((s) => s.brandLogo);
+  const profile = useProfileStore();
+  const setField = useProfileStore((s) => s.setField);
+
+  const pageId = single.id.replace(/::cover$/, '');
+  const page = specialPages?.[pageId] || {};
+  const cfg = PAGE_CFG[page.type] || PAGE_CFG.front;
+  const set = (patch) => { onSnapshot?.(); setPageColors(pageId, patch); };
+  const setProfile = (k, v) => { onSnapshot?.(); setField(k, v); };
+
+  // Image source — page (front/back hero) or profile (brand/season). Some
+  // pages (Contents) have no image at all → img is undefined, section hidden.
+  const img = cfg.image;
+  const imgVal = img ? ((img.src === 'profile' ? profile[img.key] : page[img.key]) || '') : '';
+  const setImg = (d) => { if (!img) return; if (img.src === 'profile') setProfile(img.key, d); else set({ [img.key]: d }); };
+  const hasImage = Boolean(imgVal);
+
+  // Front-only archetype + scrim.
+  const cl = page.coverLayout || '';
+  const onPhoto = cl !== 'panel' && cl !== 'split-left';
+  const showScrim = !!(img && img.scrim) && hasImage && onPhoto;
+  const autoScrim = useAutoScrim(showScrim ? imgVal : null, showScrim);
+  const scrim = page.coverScrim;
+  const effectiveScrim = scrim ?? autoScrim;
+
+  const px = page.heroPosX ?? 50;
+  const py = page.heroPosY ?? 50;
+  const focusCells = [0, 50, 100];
+
+  const colorRow = (label, key, emptyLabel) => (
+    <div style={ROW}>
+      <span className="pl-mono pl-caps" style={LABEL}>{label}</span>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+        <input type="color" value={page[key] || (key === 'customBg' ? '#ffffff' : '#1e293b')} onChange={(e) => set({ [key]: e.target.value })}
+          style={{ width: 28, height: 24, padding: 0, border: '1px solid var(--rule-2)', cursor: 'pointer', background: 'var(--bg-3)' }} />
+        {page[key]
+          ? <button onClick={() => set({ [key]: '' })} className="pl-mono pl-caps" style={{ fontSize: 9, padding: '2px 4px', cursor: 'pointer', background: 'transparent', color: 'var(--fg-3)', border: '1px solid var(--rule-2)' }}>reset</button>
+          : <span className="pl-mono" style={{ fontSize: 10, color: 'var(--fg-4)' }}>{emptyLabel}</span>}
+      </div>
+    </div>
+  );
+
+  return (
+    <div style={{ flex: 1, overflow: 'auto' }}>
+      <div style={{ padding: 16 }}>
+        {/* Composition archetype / layout */}
+        {cfg.archetype && (
+          <>
+            <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--fg-3)', marginBottom: 8 }}>
+              {cfg.archetype === 'brand' ? 'Layout' : 'Cover style'}
+            </div>
+            {cfg.archetype === 'brand' ? (
+              <select value={page.brandLayout || (hasImage ? 'image-top' : 'text-only')} onChange={(e) => set({ brandLayout: e.target.value })}
+                style={{ ...FIELD, marginBottom: 6, cursor: 'pointer' }}>
+                {BRAND_LAYOUT_OPTS.map((o) => <option key={o.v} value={o.v}>{o.label}</option>)}
+              </select>
+            ) : (
+              <select value={cl} onChange={(e) => set({ coverLayout: e.target.value })}
+                style={{ ...FIELD, marginBottom: 6, cursor: 'pointer' }}>
+                {COVER_STYLE_OPTS.map((o) => <option key={o.v} value={o.v}>{o.label}</option>)}
+              </select>
+            )}
+          </>
+        )}
+
+        {/* Image + focal point */}
+        {img && <div className="pl-mono pl-caps" style={CHROME_HEAD}>Image</div>}
+        {img && (
+          <div style={ROW}>
+            <span className="pl-mono pl-caps" style={LABEL}>Photo</span>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+              <PageImagePicker value={imgVal} onChange={setImg} onClear={() => setImg('')} />
+              <span className="pl-mono" style={{ fontSize: 10, color: 'var(--fg-3)' }}>
+                {hasImage ? 'Change / remove' : 'Add a photo'}
+              </span>
+            </div>
+          </div>
+        )}
+        {img && img.focus && hasImage && (
+          <div style={ROW}>
+            <span className="pl-mono pl-caps" style={LABEL}>Focus</span>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 18px)', gap: 3 }}>
+              {focusCells.flatMap((y) => focusCells.map((x) => {
+                const active = px === x && py === y;
+                return (
+                  <button key={`${x}-${y}`} type="button" title={`Focus ${x}% / ${y}%`}
+                    onClick={() => set({ heroPosX: x, heroPosY: y })}
+                    style={{
+                      width: 18, height: 18, cursor: 'pointer', padding: 0,
+                      border: '1px solid ' + (active ? 'var(--accent)' : 'var(--rule-2)'),
+                      background: active ? 'var(--accent)' : 'var(--bg-3)',
+                    }} />
+                );
+              }))}
+            </div>
+          </div>
+        )}
+        {showScrim && (
+          <div style={ROW}>
+            <span className="pl-mono pl-caps" style={LABEL}>Dim</span>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+              <input type="range" min={0} max={0.7} step={0.02} value={effectiveScrim ?? 0.3}
+                onChange={(e) => set({ coverScrim: parseFloat(e.target.value) })}
+                style={{ flex: 1, accentColor: 'var(--accent)' }} />
+              <span className="pl-mono" style={{ fontSize: 10, color: 'var(--fg-3)', width: 44, textAlign: 'right' }}>
+                {scrim == null
+                  ? (autoScrim != null ? `auto ${Math.round(autoScrim * 100)}` : 'auto')
+                  : `${Math.round(scrim * 100)}%`}
+              </span>
+              {scrim != null && (
+                <button onClick={() => set({ coverScrim: null })} className="pl-mono pl-caps"
+                  style={{ fontSize: 9, padding: '2px 4px', cursor: 'pointer', background: 'transparent', color: 'var(--fg-3)', border: '1px solid var(--rule-2)' }}>auto</button>
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* Text content */}
+        {(cfg.text || []).length > 0 && <div className="pl-mono pl-caps" style={CHROME_HEAD}>Text</div>}
+        {(cfg.text || []).map((f) => {
+          const val = f.src === 'profile' ? profile[f.key] : page[f.key];
+          const ph = f.phProfile ? (profile[f.phProfile] || f.phFallback) : f.ph;
+          const onChange = (v) => (f.src === 'profile' ? setProfile(f.key, v) : set({ [f.key]: v }));
+          return <PageTextField key={f.key} label={f.label} value={val} placeholder={ph} multiline={f.multiline} onChange={onChange} />;
+        })}
+
+        {/* Colours */}
+        <div className="pl-mono pl-caps" style={CHROME_HEAD}>Colours</div>
+        {colorRow('Background', 'customBg', 'theme')}
+        {colorRow('Text', 'customTextColor', 'auto')}
+
+        {/* Elements — show/hide toggles (reachable even when off; click the part
+            itself for its detailed styling). */}
+        <div className="pl-mono pl-caps" style={CHROME_HEAD}>Elements</div>
+        {cfg.logo && (
+          <>
+            <ChromeToggle label="Logo" on={page.includeLogo !== false && !!brandLogo}
+              onChange={(v) => set({ includeLogo: v })} />
+            {!brandLogo && (
+              <div className="pl-mono" style={{ fontSize: 9, color: 'var(--fg-4)', marginBottom: 8, lineHeight: 1.5 }}>
+                Add a brand logo in Profile to show it here.
+              </div>
+            )}
+          </>
+        )}
+        {/* Page-type-specific show/hide toggles (e.g. Contents list options). */}
+        {(cfg.toggles || []).map((tg) => (
+          <ChromeToggle key={tg.key} label={tg.label} on={page[tg.key] !== false}
+            onChange={(v) => set({ [tg.key]: v })} />
+        ))}
+        <ChromeToggle label="Divider" on={page.showRule !== false}
+          onChange={(v) => set({ showRule: v })} />
+
+        <div className="pl-mono" style={{ fontSize: 9, color: 'var(--fg-4)', marginTop: 12, lineHeight: 1.5 }}>
+          Click the title or divider on the page to style each one.{img ? ' Click the contact block to choose which details show.' : ''}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// Which company / social details appear in the cover contact block. Shown at
+// the top of the contact-block inspector (role `pageContact`) so picking the
+// fields and styling them live in one place. Writes per-field via setCoverField
+// (merges one flag — never clobbers the rest).
+function ContactFieldsControl({ single, onSnapshot }) {
+  const specialPages = useCatalogPageStore((s) => s.specialPages);
+  const setCoverField = useCatalogPageStore((s) => s.setCoverField);
+  const profile = useProfileStore();
+  const setField = useProfileStore((s) => s.setField);
+  const openProfile = useProfileDrawer((s) => s.openProfile);
+  const pageId = single.id.startsWith('back') ? 'page_back' : 'page_front';
+  const coverFields = specialPages?.[pageId]?.coverFields || {};
+  const toggle = (source, on) => { onSnapshot?.(); setCoverField(pageId, source, on); };
+
+  // The contact VALUES live in the Profile (one source of truth). The toggle
+  // decides which show; an inline field lets the user fill the value without
+  // leaving — it writes straight to the Profile. The multi-part address is too
+  // big for inline, so it links out to the Profile drawer.
+  // Plain function (not a nested component) so the inline input keeps focus
+  // across re-renders — a `<Row/>` element would remount on every keystroke.
+  const row = (source, label) => {
+    const on = !!coverFields[source];
+    const hasValue = !!profile[source];
+    const isAddress = source === 'companyAddress';
+    return (
+      <div key={source} style={{ marginBottom: 6 }}>
+        <button onClick={() => toggle(source, !on)} className="pl-mono"
+          style={{
+            display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8,
+            width: '100%', padding: '6px 8px', fontSize: 11, cursor: 'pointer', textAlign: 'left',
+            background: on ? 'var(--bg-3)' : 'transparent', color: on ? 'var(--fg)' : 'var(--fg-3)',
+            border: '1px solid ' + (on ? 'var(--accent)' : 'var(--rule-2)'),
+          }}>
+          <span>{label}{!hasValue && <span style={{ color: 'var(--fg-4)', marginLeft: 6 }}>· empty</span>}</span>
+          <span className="pl-caps" style={{ fontSize: 9, color: on ? 'var(--accent)' : 'var(--fg-4)' }}>{on ? 'On' : 'Off'}</span>
+        </button>
+        {on && (isAddress ? (
+          <button onClick={openProfile} className="pl-mono"
+            style={{ marginTop: 4, fontSize: 9, color: 'var(--accent)', background: 'transparent', border: 0, cursor: 'pointer', padding: '0 2px' }}>
+            Edit address in Profile →
+          </button>
+        ) : (
+          <input type="text" value={profile[source] || ''} placeholder={`Your ${label.toLowerCase()}…`}
+            onChange={(e) => { onSnapshot?.(); setField(source, e.target.value); }}
+            style={{ ...FIELD, marginTop: 4 }} />
+        ))}
+      </div>
+    );
+  };
+
+  return (
+    <div style={{ padding: '14px 16px', borderBottom: '1px solid var(--rule)' }}>
+      <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--fg-3)', marginBottom: 8 }}>Company details</div>
+      {COVER_COMPANY_OBJECTS.map((o) => row(o.source, o.label))}
+      <div className="pl-mono pl-caps" style={{ ...CHROME_HEAD, marginTop: 12 }}>Social</div>
+      {COVER_SOCIAL_OBJECTS.map((o) => row(o.source, o.label))}
+      <div className="pl-mono" style={{ fontSize: 9, color: 'var(--fg-4)', marginTop: 8, lineHeight: 1.5 }}>
+        Values are saved to your Profile and reused everywhere. Empty fields stay hidden.
       </div>
     </div>
   );

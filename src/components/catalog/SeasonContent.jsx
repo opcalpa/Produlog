@@ -7,6 +7,7 @@ import EditablePageText from './EditablePageText';
 import useCoverDrag from '../../hooks/useCoverDrag';
 import useAutoScrim from '../../hooks/useAutoScrim';
 import { coverImageFilter } from '../../lib/coverTreatments';
+import { resolveDividerStyle } from '../../lib/dividerStyle';
 
 // Stable element-ids for the three season text fields. One per field, since
 // there's only ever a single instance of each on the Collection page.
@@ -56,6 +57,7 @@ export default function SeasonContent({ documentStyles, pageColors = {}, bareMod
   const dTitle = useCoverDrag({ eid: SEASON_EID.seasonTitle, role: ROLE.seasonTitle, zoom, enabled: canDrag });
   const dSubtitle = useCoverDrag({ eid: SEASON_EID.seasonSubtitle, role: ROLE.seasonSubtitle, zoom, enabled: canDrag });
   const dDescription = useCoverDrag({ eid: SEASON_EID.seasonDescription, role: ROLE.seasonDescription, zoom, enabled: canDrag });
+  const dDivider = useCoverDrag({ eid: 'season-divider', role: 'coverDivider', zoom, enabled: canDrag });
   // Per-template image treatment + auto-darkening (parity with the Front cover).
   // Hooks kept above the early return below.
   const treatFilter = coverImageFilter(ds);
@@ -93,6 +95,13 @@ export default function SeasonContent({ documentStyles, pageColors = {}, bareMod
 
   const hasImage = Boolean(seasonImage);
   const hasContent = Boolean(seasonTitle || seasonSubtitle);
+
+  // Divider as a shared object type (see resolveDividerStyle / FrontCover).
+  const dv = resolveDividerStyle({
+    ds, override: overrides['season-divider']?.overrides, page: pageColors,
+    fallbackColor: (hasImage || isDarkBg) ? 'rgba(255,255,255,0.4)' : (ds.borderColor || '#cbd5e1'),
+    fallbackLength: 50,
+  });
 
   if (!hasContent && !hasImage) {
     return (
@@ -221,13 +230,19 @@ export default function SeasonContent({ documentStyles, pageColors = {}, bareMod
         {/* Decorative accent — rule / dot / asterisk per the active template */}
         {pageColors.showRule !== false && (
           <div
+            data-element-id="season-divider" data-role="coverDivider"
+            data-style-target="rule" data-style-label="Collection divider"
+            onPointerDown={canDrag ? dDivider.onPointerDown : undefined}
+            onClick={bareMode ? undefined : (canDrag ? guard(dDivider, () => select('season-divider', 'coverDivider')) : () => select('season-divider', 'coverDivider'))}
             style={{
               margin: align === 'left' ? '20px 0' : '20px auto',
+              cursor: bareMode ? undefined : (canDrag ? 'move' : 'pointer'),
               ...(accent === 'dot'
-                ? { width: 14, height: 14, borderRadius: '50%', backgroundColor: (hasImage || isDarkBg) ? 'rgba(255,255,255,0.85)' : (ds.accentColor || ds.borderColor || '#cbd5e1') }
+                ? { width: Math.max(dv.thickness * 7, 12), height: Math.max(dv.thickness * 7, 12), borderRadius: '50%', backgroundColor: (hasImage || isDarkBg) ? 'rgba(255,255,255,0.85)' : (ds.accentColor || ds.borderColor || '#cbd5e1') }
                 : accent === 'asterisk'
-                  ? { fontSize: 30, lineHeight: 1, color: (hasImage || isDarkBg) ? 'rgba(255,255,255,0.85)' : (ds.accentColor || ds.borderColor || '#cbd5e1') }
-                  : { width: 50, height: 2, backgroundColor: pageColors.ruleColor || ((hasImage || isDarkBg) ? 'rgba(255,255,255,0.4)' : (ds.borderColor || '#cbd5e1')) }),
+                  ? { fontSize: Math.max(dv.thickness * 15, 30), lineHeight: 1, color: (hasImage || isDarkBg) ? 'rgba(255,255,255,0.85)' : (ds.accentColor || ds.borderColor || '#cbd5e1') }
+                  : { width: dv.length, height: dv.thickness, backgroundColor: dv.color }),
+              ...offOf('season-divider'),
             }}
           >
             {accent === 'asterisk' ? '✳' : null}

@@ -21,7 +21,11 @@ export default function CoverContactBlock({ eid, align = 'center', coverFields =
   const { onPointerDown, wasDragged } = useCoverDrag({ eid, role: 'pageContact', zoom, enabled: editable && !bareMode });
 
   const { companyLines, socials } = coverContactGroups(coverFields, profile);
-  if (companyLines.length === 0 && socials.length === 0) return null;
+  const isEmpty = companyLines.length === 0 && socials.length === 0;
+  // Empty: drop the block entirely on customer surfaces, but keep a faint,
+  // selectable placeholder in the editor so clicking it opens the contact
+  // inspector (where the fields get turned on — solves the chicken/egg).
+  if (isEmpty && (bareMode || !editable)) return null;
 
   // Position offset (drag / arrow-key nudge) shares the element's override entry.
   const off = overrides[eid]?.overrides;
@@ -32,6 +36,24 @@ export default function CoverContactBlock({ eid, align = 'center', coverFields =
     if (wasDragged.current) { wasDragged.current = false; return; }
     select(eid, 'pageContact');
   };
+
+  if (isEmpty) {
+    return (
+      <div
+        data-element-id={eid} data-role="pageContact"
+        data-style-target="body" data-style-label="Cover contact"
+        onClick={onClick}
+        style={{
+          marginTop: 24, textAlign: align, cursor: 'pointer',
+          fontSize: '0.78em', letterSpacing: '0.06em', textTransform: 'uppercase',
+          color: bodyColor, opacity: 0.5, border: `1px dashed ${bodyColor || 'currentColor'}`,
+          borderRadius: 4, padding: '6px 10px', display: 'inline-block',
+        }}
+      >
+        + Contact details
+      </div>
+    );
+  }
 
   return (
     <div

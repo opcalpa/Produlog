@@ -548,7 +548,11 @@ export default function DocumentPreview({
                 data-page={i}
                 className="shadow-lg catalog-preview"
                 data-style-target="margin" data-style-label="Page margins"
-                {...(entry.type === 'data' ? { 'data-element-id': 'page::page', 'data-role': 'page' } : {})}
+                {...(entry.type === 'data'
+                  ? { 'data-element-id': 'page::page', 'data-role': 'page' }
+                  : (entry.type === 'special' && ['front', 'back', 'brand', 'season', 'toc'].includes(entry.page?.type)
+                    ? { 'data-element-id': `${entry.page.id}::cover`, 'data-role': 'cover' }
+                    : {}))}
                 style={{
                   width: `${widthPx}px`,
                   height: `${heightPx}px`,

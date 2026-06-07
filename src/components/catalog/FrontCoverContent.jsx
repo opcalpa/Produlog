@@ -10,6 +10,7 @@ import { coverContactGroups } from '../../lib/coverObjects';
 import useCoverDrag from '../../hooks/useCoverDrag';
 import useAutoScrim from '../../hooks/useAutoScrim';
 import { coverImageFilter } from '../../lib/coverTreatments';
+import { resolveDividerStyle } from '../../lib/dividerStyle';
 
 const EID = { frontEyebrow: 'front-eyebrow', frontTitle: 'front-title' };
 // Field (page-data key) → universal semantic text-role. Each text keeps a
@@ -89,9 +90,17 @@ export default function FrontCoverContent({ documentStyles, pageColors = {}, bar
     || (onDark ? '#ffffff' : (ds.headerColor || pickTextColor(bgColor)));
   const eyebrowColor = onDark ? 'rgba(255,255,255,0.82)'
     : (pageColors.customTextColor || pickTextColor(bgColor, { lightColor: 'rgba(255,255,255,0.82)', darkColor: '#64748b' }));
-  const ruleColor = pageColors.ruleColor || (onDark ? 'rgba(255,255,255,0.4)' : (ds.borderColor || '#cbd5e1'));
-  const ruleThickness = pageColors.ruleThickness ?? 2;
-  const ruleWidth = pageColors.ruleWidth ?? 54;
+  // Divider as a shared object type: per-instance override → catalog global →
+  // legacy per-page → template fallback (resolveDividerStyle). showRule stays
+  // per-page (presence is a page choice; only the STYLE is catalog-wide).
+  const dv = resolveDividerStyle({
+    ds, override: overrides['front-divider']?.overrides, page: pageColors,
+    fallbackColor: onDark ? 'rgba(255,255,255,0.4)' : (ds.borderColor || '#cbd5e1'),
+    fallbackLength: 54,
+  });
+  const ruleColor = dv.color;
+  const ruleThickness = dv.thickness;
+  const ruleWidth = dv.length;
   const showRule = pageColors.showRule !== false;
   // Dot / asterisk motifs lean on the template's saturated accent (e.g. the
   // Editorial red) so the mark reads as intentional — the muted rule tone would

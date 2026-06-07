@@ -8,6 +8,7 @@ import EditablePageText from './EditablePageText';
 import useCoverDrag from '../../hooks/useCoverDrag';
 import useAutoScrim from '../../hooks/useAutoScrim';
 import { coverImageFilter } from '../../lib/coverTreatments';
+import { resolveDividerStyle } from '../../lib/dividerStyle';
 
 const EID = { brandName: 'brand-name', brandStory: 'brand-story' };
 // Field → universal semantic text-role (shared across all special pages).
@@ -42,6 +43,7 @@ export default function BrandIntroContent({ documentStyles, pageColors = {}, bar
   const dName = useCoverDrag({ eid: EID.brandName, role: ROLE.brandName, zoom, enabled: canDrag });
   const dStory = useCoverDrag({ eid: EID.brandStory, role: ROLE.brandStory, zoom, enabled: canDrag });
   const dLogo = useCoverDrag({ eid: 'brand-logo', role: 'pageLogo', zoom, enabled: canDrag });
+  const dDivider = useCoverDrag({ eid: 'brand-divider', role: 'coverDivider', zoom, enabled: canDrag });
   // Per-template image treatment + auto-darkening (parity with the Front cover).
   // brandImage drives both; hooks kept above the early return below.
   const treatFilter = coverImageFilter(ds);
@@ -92,7 +94,13 @@ export default function BrandIntroContent({ documentStyles, pageColors = {}, bar
 
   const hColor = fullBleed ? '#ffffff' : headingColor;
   const bColor = fullBleed ? 'rgba(255,255,255,0.85)' : bodyColor;
-  const ruleColor = pageColors.ruleColor || (fullBleed ? 'rgba(255,255,255,0.4)' : accentColor);
+  // Divider as a shared object type (see resolveDividerStyle / FrontCover).
+  const dv = resolveDividerStyle({
+    ds, override: overrides['brand-divider']?.overrides, page: pageColors,
+    fallbackColor: fullBleed ? 'rgba(255,255,255,0.4)' : accentColor,
+    fallbackLength: 44,
+  });
+  const ruleColor = dv.color;
   const showRule = pageColors.showRule !== false;
   const shadow = fullBleed ? '0 2px 8px rgba(0,0,0,0.35)' : undefined;
   const ta = center ? 'center' : 'left';
@@ -131,14 +139,20 @@ export default function BrandIntroContent({ documentStyles, pageColors = {}, bar
       />
       {showRule && (
         <div
+          data-element-id="brand-divider" data-role="coverDivider"
+          data-style-target="rule" data-style-label="Brand divider"
+          onPointerDown={canDrag ? dDivider.onPointerDown : undefined}
+          onClick={bareMode ? undefined : (canDrag ? guard(dDivider, () => select('brand-divider', 'coverDivider')) : () => select('brand-divider', 'coverDivider'))}
           style={{
             marginBottom: 16,
+            cursor: bareMode ? undefined : (canDrag ? 'move' : 'pointer'),
             ...(center ? { marginLeft: 'auto', marginRight: 'auto' } : {}),
             ...(accent === 'dot'
-              ? { width: 13, height: 13, borderRadius: '50%', backgroundColor: fullBleed ? 'rgba(255,255,255,0.85)' : (ds.accentColor || ruleColor) }
+              ? { width: Math.max(dv.thickness * 6, 12), height: Math.max(dv.thickness * 6, 12), borderRadius: '50%', backgroundColor: fullBleed ? 'rgba(255,255,255,0.85)' : (ds.accentColor || ruleColor) }
               : accent === 'asterisk'
-                ? { fontSize: 28, lineHeight: 1, color: fullBleed ? 'rgba(255,255,255,0.85)' : (ds.accentColor || ruleColor) }
-                : { width: 44, height: 2, backgroundColor: ruleColor, opacity: fullBleed ? 1 : 0.6 }),
+                ? { fontSize: Math.max(dv.thickness * 13, 28), lineHeight: 1, color: fullBleed ? 'rgba(255,255,255,0.85)' : (ds.accentColor || ruleColor) }
+                : { width: dv.length, height: dv.thickness, backgroundColor: ruleColor, opacity: fullBleed ? 1 : 0.6 }),
+            ...offOf('brand-divider'),
           }}
         >
           {accent === 'asterisk' ? '✳' : null}
