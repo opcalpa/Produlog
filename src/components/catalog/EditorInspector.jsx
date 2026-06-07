@@ -18,6 +18,7 @@ import useProfileStore from '../../store/useProfileStore';
 import useProfileDrawer from '../../store/useProfileDrawer';
 import useAutoScrim from '../../hooks/useAutoScrim';
 import PageImagePicker from './PageImagePicker';
+import ColorField from './ColorField';
 import { COVER_COMPANY_OBJECTS, COVER_SOCIAL_OBJECTS } from '../../lib/coverObjects';
 import { FONT_LIST, FONT_WEIGHTS, preloadAllFonts } from '../../hooks/useGoogleFonts';
 import {
@@ -606,8 +607,7 @@ function ChromeColor({ label, value, onChange }) {
     <div style={ROW}>
       <span className="pl-mono pl-caps" style={LABEL}>{label}</span>
       <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-        <input type="color" value={value} onChange={(e) => onChange(e.target.value)}
-          style={{ width: 28, height: 24, padding: 0, border: '1px solid var(--rule-2)', cursor: 'pointer', background: 'var(--bg-3)' }} />
+        <ColorField value={value} onChange={onChange} title={label} />
         <span className="pl-mono" style={{ fontSize: 10, color: 'var(--fg-3)' }}>{value}</span>
       </div>
     </div>
@@ -962,8 +962,7 @@ function DividerBody({ single, scope, onSnapshot }) {
       <div style={ROW}>
         <span style={LABEL}>COLOR</span>
         <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
-          <input type="color" value={color} onChange={(e) => set({ dividerColor: e.target.value })}
-            style={{ width: 26, height: 24, padding: 0, border: '1px solid var(--rule-2)', cursor: 'pointer', background: 'none' }} />
+          <ColorField value={color} onChange={(hex) => set({ dividerColor: hex })} title="Divider color" />
           <input type="text" value={color} onChange={(e) => set({ dividerColor: e.target.value })} style={FIELD} />
         </div>
       </div>
@@ -1118,8 +1117,7 @@ function CoverBody({ single, onSnapshot }) {
     <div style={ROW}>
       <span className="pl-mono pl-caps" style={LABEL}>{label}</span>
       <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-        <input type="color" value={page[key] || (key === 'customBg' ? '#ffffff' : '#1e293b')} onChange={(e) => set({ [key]: e.target.value })}
-          style={{ width: 28, height: 24, padding: 0, border: '1px solid var(--rule-2)', cursor: 'pointer', background: 'var(--bg-3)' }} />
+        <ColorField value={page[key] || (key === 'customBg' ? '#ffffff' : '#1e293b')} onChange={(hex) => set({ [key]: hex })} title={label} />
         {page[key]
           ? <button onClick={() => set({ [key]: '' })} className="pl-mono pl-caps" style={{ fontSize: 9, padding: '2px 4px', cursor: 'pointer', background: 'transparent', color: 'var(--fg-3)', border: '1px solid var(--rule-2)' }}>reset</button>
           : <span className="pl-mono" style={{ fontSize: 10, color: 'var(--fg-4)' }}>{emptyLabel}</span>}
@@ -1384,9 +1382,7 @@ function SectionBody({ single, onSnapshot }) {
       <div style={ROW}>
         <span className="pl-mono pl-caps" style={LABEL}>Color</span>
         <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-          <input type="color" value={/^#[0-9a-f]{6}$/i.test(color) ? color : '#1a1a1a'}
-            onChange={(e) => setKey('Color', e.target.value)}
-            style={{ width: 28, height: 28, padding: 0, border: '1px solid var(--rule-2)', background: 'none', cursor: 'pointer' }} />
+          <ColorField value={/^#[0-9a-f]{6}$/i.test(color) ? color : '#1a1a1a'} onChange={(hex) => setKey('Color', hex)} title="Text color" />
           <input value={color} onChange={(e) => setKey('Color', e.target.value)}
             className="pl-mono" style={FIELD} />
         </div>
@@ -1395,9 +1391,7 @@ function SectionBody({ single, onSnapshot }) {
       <div style={ROW}>
         <span className="pl-mono pl-caps" style={LABEL}>BG</span>
         <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-          <input type="color" value={/^#[0-9a-f]{6}$/i.test(bg) ? bg : '#ffffff'}
-            onChange={(e) => setKey('Bg', e.target.value)}
-            style={{ width: 28, height: 28, padding: 0, border: '1px solid var(--rule-2)', background: 'none', cursor: 'pointer' }} />
+          <ColorField value={/^#[0-9a-f]{6}$/i.test(bg) ? bg : '#ffffff'} onChange={(hex) => setKey('Bg', hex)} title="Background" />
           <input value={bg} onChange={(e) => setKey('Bg', e.target.value)}
             className="pl-mono" style={FIELD} />
         </div>
@@ -1428,9 +1422,7 @@ function SectionBody({ single, onSnapshot }) {
       <div style={ROW}>
         <span className="pl-mono pl-caps" style={LABEL}>Color</span>
         <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-          <input type="color" value={/^#[0-9a-f]{6}$/i.test(descColorShown) ? descColorShown : '#666666'}
-            onChange={(e) => setKey('DescColor', e.target.value)}
-            style={{ width: 28, height: 28, padding: 0, border: '1px solid var(--rule-2)', background: 'none', cursor: 'pointer' }} />
+          <ColorField value={/^#[0-9a-f]{6}$/i.test(descColorShown) ? descColorShown : '#666666'} onChange={(hex) => setKey('DescColor', hex)} title="Description color" />
           <input value={descColorRaw} placeholder="follows title @ 70%"
             onChange={(e) => setKey('DescColor', e.target.value)}
             className="pl-mono" style={FIELD} />
@@ -1581,9 +1573,7 @@ function TextBody({ single, extraIds = [], scope, hasOverride, onSnapshot }) {
           <div style={ROW}>
             <span className="pl-mono pl-caps" style={LABEL}>Color</span>
             <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-              <input type="color" value={/^#[0-9a-f]{6}$/i.test(eff.color) ? eff.color : '#000000'}
-                onChange={(e) => apply('color', e.target.value)}
-                style={{ width: 28, height: 28, padding: 0, border: '1px solid var(--rule-2)', background: 'none', cursor: 'pointer' }} />
+              <ColorField value={/^#[0-9a-f]{6}$/i.test(eff.color) ? eff.color : '#000000'} onChange={(hex) => apply('color', hex)} title="Text color" />
               <input value={eff.color} onChange={(e) => apply('color', e.target.value)}
                 className="pl-mono" style={FIELD} />
             </div>
@@ -1934,9 +1924,7 @@ function CardBody({ single, extraIds = [], hasOverride, onSnapshot }) {
         <div style={ROW}>
           <span className="pl-mono pl-caps" style={LABEL}>Fill</span>
           <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-            <input type="color" value={/^#[0-9a-f]{6}$/i.test(bg) ? bg : '#ffffff'}
-              onChange={(e) => setOv({ backgroundColor: e.target.value })}
-              style={{ width: 28, height: 28, padding: 0, border: '1px solid var(--rule-2)', background: 'none', cursor: 'pointer' }} />
+            <ColorField value={/^#[0-9a-f]{6}$/i.test(bg) ? bg : '#ffffff'} onChange={(hex) => setOv({ backgroundColor: hex })} title="Card fill" />
             <input value={bg} onChange={(e) => setOv({ backgroundColor: e.target.value })}
               className="pl-mono" style={FIELD} />
           </div>
@@ -1945,9 +1933,7 @@ function CardBody({ single, extraIds = [], hasOverride, onSnapshot }) {
         <div style={ROW}>
           <span className="pl-mono pl-caps" style={LABEL}>Border</span>
           <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-            <input type="color" value={/^#[0-9a-f]{6}$/i.test(borderC) ? borderC : '#e5e7eb'}
-              onChange={(e) => setOv({ border: `1px solid ${e.target.value}` })}
-              style={{ width: 28, height: 28, padding: 0, border: '1px solid var(--rule-2)', background: 'none', cursor: 'pointer' }} />
+            <ColorField value={/^#[0-9a-f]{6}$/i.test(borderC) ? borderC : '#e5e7eb'} onChange={(hex) => setOv({ border: `1px solid ${hex}` })} title="Card border" />
             <input value={borderC} onChange={(e) => setOv({ border: `1px solid ${e.target.value}` })}
               className="pl-mono" style={FIELD} />
           </div>

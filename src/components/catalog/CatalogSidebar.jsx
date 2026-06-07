@@ -236,9 +236,13 @@ export default forwardRef(function CatalogSidebar({
       {!panelCollapsed && (
       <div className="pl-panel-dark flex-1 min-w-0 overflow-y-auto sidebar-scroll p-5 flex flex-col gap-5">
         {activeTab === 'pages' && (
-          <CollapsibleSection defaultOpen title="Pages" icon="M9 12h6m-6 4h6m2 5H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5.586a1 1 0 0 1 .707.293l5.414 5.414a1 1 0 0 1 .293.707V19a2 2 0 0 1-2 2z">
+          // Rendered directly (no "Pages" CollapsibleSection wrapper) — the rail
+          // icon "PAGES" already labels the tab, so an internal "Pages" header
+          // with a collapse caret is redundant. The page cards collapse
+          // individually. Same reasoning as the Assets tab below.
+          <div style={{ padding: '12px 14px' }}>
             <PageListPanel onEditPage={onEditPage} tocCategories={tocCategories} onScrollToPage={onScrollToPage} />
-          </CollapsibleSection>
+          </div>
         )}
 
         {activeTab === 'design' && (
