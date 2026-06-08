@@ -20,6 +20,10 @@ import useAutoScrim from '../../hooks/useAutoScrim';
 import PageImagePicker from './PageImagePicker';
 import ColorField from './ColorField';
 import FontPicker from './FontPicker';
+import {
+  ROW, LABEL, FIELD, FONT_TRIGGER, CHROME_HEAD,
+  ChromeSlider, ChromeToggle, ChromeSeg, ChromeColor, ChromeText,
+} from './panelControls';
 import { COVER_COMPANY_OBJECTS, COVER_SOCIAL_OBJECTS } from '../../lib/coverObjects';
 import { FONT_WEIGHTS, preloadAllFonts } from '../../hooks/useGoogleFonts';
 import {
@@ -559,93 +563,9 @@ function SelectedBody({ single, extraIds = [], scope, hasOverride, onSnapshot, o
   return body;
 }
 
-// Row layout shared by SectionBody / TextBody / ImageBody. Declared up
-// here so SectionBody (which renders first in the file order) can use
-// them without lint complaining about lexical use-before-define.
-const ROW = { display: 'grid', gridTemplateColumns: '78px 1fr', alignItems: 'center', gap: 8, marginBottom: 8 };
-const LABEL = { fontSize: 9, color: 'var(--fg-3)' };
-const FIELD = {
-  width: '100%', padding: '6px 8px', fontSize: 11, background: 'var(--bg-3)',
-  color: 'var(--fg)', border: '1px solid var(--rule-2)', borderRadius: 0,
-};
-// Dark-inspector trigger for the font-preview FontPicker (its popup stays the
-// same light list as the left panel, so the picker reads identically everywhere).
-const FONT_TRIGGER = { ...FIELD, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 6, cursor: 'pointer', textAlign: 'left' };
-
-// ── Page-chrome inspector primitives ───────────────────────────────────────
-// Shared rows for the Page / Header / Footer / Page-number bodies. All edits
-// flow through the document-wide setDocumentStyle (these objects are
-// singletons — one per catalog — so there is no per-element override scope).
-function ChromeSlider({ label, value, min, max, step = 1, suffix = 'px', onChange }) {
-  return (
-    <div style={ROW}>
-      <span className="pl-mono pl-caps" style={LABEL}>{label}</span>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-        <input type="range" min={min} max={max} step={step} value={value}
-          onChange={(e) => onChange(Number(e.target.value))}
-          style={{ flex: 1, accentColor: 'var(--accent)' }} />
-        <span className="pl-mono" style={{ fontSize: 11, width: 44, textAlign: 'right' }}>{value}{suffix}</span>
-      </div>
-    </div>
-  );
-}
-
-function ChromeToggle({ label, on, onChange }) {
-  return (
-    <div style={ROW}>
-      <span className="pl-mono pl-caps" style={LABEL}>{label}</span>
-      <button onClick={() => onChange(!on)} className="pl-mono pl-caps"
-        style={{
-          width: 48, height: 26, fontSize: 9, cursor: 'pointer',
-          background: on ? 'var(--accent)' : 'transparent',
-          color: on ? 'var(--bg)' : 'var(--fg-2)',
-          border: '1px solid ' + (on ? 'var(--accent)' : 'var(--rule-2)'),
-        }}>{on ? 'On' : 'Off'}</button>
-    </div>
-  );
-}
-
-function ChromeSeg({ label, value, options, onChange }) {
-  return (
-    <div style={ROW}>
-      <span className="pl-mono pl-caps" style={LABEL}>{label}</span>
-      <div style={{ display: 'flex', gap: 4 }}>
-        {options.map((o) => (
-          <button key={o.value} onClick={() => onChange(o.value)} className="pl-mono"
-            title={o.title || o.label}
-            style={{
-              flex: 1, padding: '5px 0', fontSize: 9, cursor: 'pointer',
-              background: value === o.value ? 'var(--accent)' : 'transparent',
-              color: value === o.value ? 'var(--bg)' : 'var(--fg-3)',
-              border: '1px solid ' + (value === o.value ? 'var(--accent)' : 'var(--rule-2)'),
-            }}>{o.label}</button>
-        ))}
-      </div>
-    </div>
-  );
-}
-
-function ChromeColor({ label, value, onChange }) {
-  return (
-    <div style={ROW}>
-      <span className="pl-mono pl-caps" style={LABEL}>{label}</span>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-        <ColorField value={value} onChange={onChange} title={label} />
-        <span className="pl-mono" style={{ fontSize: 10, color: 'var(--fg-3)' }}>{value}</span>
-      </div>
-    </div>
-  );
-}
-
-function ChromeText({ label, value, placeholder, onChange }) {
-  return (
-    <div style={{ marginBottom: 8 }}>
-      <span className="pl-mono pl-caps" style={{ ...LABEL, display: 'block', marginBottom: 4 }}>{label}</span>
-      <input type="text" value={value || ''} placeholder={placeholder}
-        onChange={(e) => onChange(e.target.value)} style={FIELD} />
-    </div>
-  );
-}
+// Row primitives (ROW/LABEL/FIELD/FONT_TRIGGER/CHROME_HEAD) and the Chrome*
+// row controls now live in ./panelControls so the left-menu Design/Content
+// panels render from the same source of truth (imported at the top).
 
 // Per-product format toggle (Card ↔ Row). The catalog's Layout (Table/Visual)
 // sets the default; this overrides it for the selected product(s) so the page
@@ -751,8 +671,6 @@ function SectionFormatControl({ value, onSnapshot }) {
     </div>
   );
 }
-
-const CHROME_HEAD = { fontSize: 9, color: 'var(--fg-3)', margin: '16px 0 10px' };
 
 // Per-card "featured" size. In a uniform grid a single image can't have its
 // own width — making it bigger means spanning more grid cells. So "Just this"

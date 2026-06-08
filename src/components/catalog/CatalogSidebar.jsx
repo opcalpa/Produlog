@@ -48,6 +48,8 @@ export default forwardRef(function CatalogSidebar({
   documentStyles,
   onDocumentStyleChange,
   onApplyTemplate,
+  onApplyFull,
+  onOpenSaveTemplate,
   filteredByCategory,
   excludedProductIds,
   onExcludedProductsChange,
@@ -247,10 +249,12 @@ export default forwardRef(function CatalogSidebar({
 
         {activeTab === 'design' && (
           <>
-            <CollapsibleSection title="Templates" icon="M15 4V2M15 16v-2M8 9h2M20 9h2M17.8 11.8L19 13M17.8 6.2L19 5M3 21l9-9M12.2 6.2L11 5">
+            <CollapsibleSection title={t('designSecTemplate')} icon="M15 4V2M15 16v-2M8 9h2M20 9h2M17.8 11.8L19 13M17.8 6.2L19 5M3 21l9-9M12.2 6.2L11 5">
               <TemplatePickerPanel
                 documentStyles={documentStyles}
                 onApply={onApplyTemplate || onDocumentStyleChange}
+                onApplyFull={onApplyFull}
+                onOpenSaveTemplate={onOpenSaveTemplate}
               />
               <button
                 onClick={() => setShowInspector(true)}
@@ -275,7 +279,7 @@ export default forwardRef(function CatalogSidebar({
                 swatches — confusing. Merged into one collapsible: swatches
                 up top (source of truth), Apply button + presets below
                 (consumers of those colors). */}
-            <CollapsibleSection title="Brand" icon="M7 21a4 4 0 0 1-4-4V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v12a4 4 0 0 1-4 4zM5 19a2 2 0 1 0 4 0 2 2 0 0 0-4 0zM21 12.5L17.5 9 14 12.5l3.5 3.5L21 12.5zM17 16l-1.5-1.5">
+            <CollapsibleSection title={t('designSecBrand')} icon="M7 21a4 4 0 0 1-4-4V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v12a4 4 0 0 1-4 4zM5 19a2 2 0 1 0 4 0 2 2 0 0 0-4 0zM21 12.5L17.5 9 14 12.5l3.5 3.5L21 12.5zM17 16l-1.5-1.5">
               <BrandColorsPanel />
               <div className="mt-3 pt-3 border-t border-gray-100">
                 <BrandKit
@@ -290,7 +294,7 @@ export default forwardRef(function CatalogSidebar({
                 presentation decisions. Lived as a dedicated top-level
                 tab with one weak panel before — same consolidation
                 pattern as BRAND → DESIGN. */}
-            <CollapsibleSection title="Layout" icon="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z">
+            <CollapsibleSection title={t('designSecLayout')} icon="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z">
               <LayoutPanel
                 documentStyles={documentStyles}
                 onDocumentStyleChange={onDocumentStyleChange}
@@ -300,18 +304,21 @@ export default forwardRef(function CatalogSidebar({
               />
             </CollapsibleSection>
 
-            <CollapsibleSection title="Page Size" icon="M4 5a1 1 0 0 1 1-1h14a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5z">
-              <SizeControls size={size} onSizeChange={onSizeChange} />
-            </CollapsibleSection>
-
-            <CollapsibleSection id="collapsible-typography" title="Typography & Colors" icon="M4 7V4h16v3M9 20h6M12 4v16">
+            <CollapsibleSection id="collapsible-typography" title={t('designSecTypography')} icon="M4 7V4h16v3M9 20h6M12 4v16">
               <DocumentStylePanel
                 documentStyles={documentStyles}
                 onDocumentStyleChange={onDocumentStyleChange}
               />
             </CollapsibleSection>
 
-            <CollapsibleSection id="style-section-page-elements" title="Page Elements" icon="M4 5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v4a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5zM14 5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v4a1 1 0 0 1-1 1h-4a1 1 0 0 1-1-1V5zM4 15a1 1 0 0 1 1-1h14a1 1 0 0 1 1 1v4a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-4z">
+            {/* Page — document-frame decisions: size/orientation + the page-chrome
+                on/off toggles. Detail styling of header/footer/page-number lives in
+                the right Inspector (select the element on the page). Merges the old
+                "Page Size" + "Page Elements" sections. Keeps id="style-section-page-elements"
+                so the canvas page-chrome pills still scroll here. */}
+            <CollapsibleSection id="style-section-page-elements" title={t('designSecPage')} icon="M4 5a1 1 0 0 1 1-1h14a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5z">
+              <SizeControls size={size} onSizeChange={onSizeChange} />
+              <div style={{ height: 1, background: 'var(--rule)', margin: '14px 0' }} />
               <MasterElementsPanel
                 documentStyles={documentStyles}
                 onDocumentStyleChange={onDocumentStyleChange}

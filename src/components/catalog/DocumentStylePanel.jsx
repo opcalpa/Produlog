@@ -1,40 +1,47 @@
 import { useState } from 'react';
 import FontPicker from './FontPicker';
 import { pickRenderer as pickRendererImported } from '../../lib/layoutNormalize';
+import {
+  ROW, LABEL, FIELD, FONT_TRIGGER, CHROME_HEAD,
+  ChromeSlider, ChromeSelect, ChromeColor, ChromeToggle, ChromeSeg,
+} from './panelControls';
 
 // R1 (left-panel cleanup): the "Per role · catalog-wide" block (Name / Price
 // / Description typography rows) lived here as a duplicate of the Inspector's
 // "All product names · N" path. Removed in favour of: click an element on
-// canvas → Inspector adapts → toggle "All …" to write catalog-wide. See
-// Design/2026/05/26/handoff/OPEN-DECISIONS.md B.1.
+// canvas → Inspector adapts → toggle "All …" to write catalog-wide.
 //
 // What stays in the left panel: catalog-wide defaults that are NOT a per-
 // element style (Body/Head fallback fonts, image-layout defaults, photo
-// effects, page layout, table colours, category-header layout).
+// effects, page layout, table colours).
 
 function FontSelect({ value, onChange }) {
-  return <FontPicker value={value} onChange={onChange} />;
+  return <FontPicker value={value} onChange={onChange} triggerClassName="" triggerStyle={FONT_TRIGGER} />;
 }
 
-/** Compact collapsible group within the style panel */
+/** Compact collapsible group within the style panel (Direction-B header).
+    Keeps the `.pb-3` content class — focusStyleSection() detects an open
+    StyleGroup by querying for it (CatalogSidebar.jsx). */
 function StyleGroup({ id, label, defaultOpen = false, children }) {
   const [open, setOpen] = useState(defaultOpen);
   return (
-    <div id={id} className="border-b border-gray-100 last:border-0">
+    <div id={id} style={{ borderBottom: '1px solid var(--rule)' }}>
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
-        className="flex items-center justify-between w-full py-2 text-xs font-medium text-gray-700 hover:text-gray-900 transition-colors"
+        className="pl-mono pl-caps flex items-center justify-between w-full"
+        style={{ padding: '9px 0', fontSize: 9, color: 'var(--fg-3)', background: 'transparent', border: 0, cursor: 'pointer' }}
       >
         {label}
         <svg
           width="12" height="12" viewBox="0 0 16 16" fill="none"
-          className={`text-gray-400 transition-transform duration-150 ${open ? '' : '-rotate-90'}`}
+          className={`transition-transform duration-150 ${open ? '' : '-rotate-90'}`}
+          style={{ color: 'var(--fg-3)' }}
         >
           <path d="M4 6l4 4 4-4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
         </svg>
       </button>
-      {open && <div className="pb-3 flex flex-col gap-1.5">{children}</div>}
+      {open && <div className="pb-3">{children}</div>}
     </div>
   );
 }
@@ -43,199 +50,115 @@ export default function DocumentStylePanel({ documentStyles, onDocumentStyleChan
   const s = documentStyles;
   const set = (key, val) => onDocumentStyleChange({ [key]: val });
 
-  // Layout kind derived via the canonical pickRenderer mapping so this
-  // panel reacts identically whether the underlying field is a legacy
-  // value ('cards'/'grid'/'editorial') or the new ('visual') with
-  // itemsPerRow/labelStyle sub-fields. See src/lib/layoutNormalize.js.
   const _kind = pickRendererImported(s);
   const isCards = _kind === 'cards';
   const isGrid = _kind === 'grid';
   const isEditorial = _kind === 'editorial';
   const isCardLike = isCards || isGrid;
 
+  const hint = (txt) => <p className="pl-mono" style={{ fontSize: 9, color: 'var(--fg-4)', lineHeight: 1.5, margin: '2px 0 6px' }}>{txt}</p>;
+
   return (
     <div className="flex flex-col">
       {/* Document defaults — body + head fallbacks. Per-role typography lives
           in the Inspector ("All product names · N" / "Just this"). */}
       <StyleGroup id="style-section-document-defaults" label="Document defaults" defaultOpen>
-        <p className="text-[9px] text-gray-400 mb-1.5 leading-tight">
-          Body / Head fonts apply to anything without a role-specific override. Click any text on the canvas to edit per-role style in the right Inspector.
-        </p>
-        <div className="flex items-center gap-2">
-          <span className="text-[10px] text-gray-400 w-8 shrink-0">Body</span>
-          <div className="flex-1 min-w-0">
-            <FontSelect value={s.fontFamily} onChange={(v) => set('fontFamily', v)} />
+        {hint('Body / Head fonts apply to anything without a role-specific override. Click any text on the canvas to edit per-role style in the right Inspector.')}
+        <div style={ROW}>
+          <span className="pl-mono pl-caps" style={LABEL}>Body</span>
+          <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
+            <div style={{ flex: 1, minWidth: 0 }}><FontSelect value={s.fontFamily} onChange={(v) => set('fontFamily', v)} /></div>
+            <input type="number" min={8} max={24} value={s.fontSize}
+              onChange={(e) => set('fontSize', Number(e.target.value))}
+              className="pl-mono" style={{ ...FIELD, width: 44 }} />
           </div>
-          <input type="number" min={8} max={24} value={s.fontSize}
-            onChange={(e) => set('fontSize', Number(e.target.value))}
-            className="border rounded px-1 py-0.5 text-xs w-12 shrink-0" />
         </div>
-        <div className="flex items-center gap-2">
-          <span className="text-[10px] text-gray-400 w-8 shrink-0">Head</span>
-          <div className="flex-1 min-w-0">
-            <FontSelect value={s.headerFontFamily} onChange={(v) => set('headerFontFamily', v)} />
+        <div style={ROW}>
+          <span className="pl-mono pl-caps" style={LABEL}>Head</span>
+          <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
+            <div style={{ flex: 1, minWidth: 0 }}><FontSelect value={s.headerFontFamily} onChange={(v) => set('headerFontFamily', v)} /></div>
+            <input type="number" min={8} max={24} value={s.headerFontSize}
+              onChange={(e) => set('headerFontSize', Number(e.target.value))}
+              className="pl-mono" style={{ ...FIELD, width: 44 }} />
+            <button onClick={() => set('headerBold', !s.headerBold)} className="pl-mono"
+              title="Bold heading"
+              style={{
+                width: 26, height: 26, flexShrink: 0, fontSize: 11, fontWeight: 700, cursor: 'pointer',
+                background: s.headerBold ? 'var(--accent)' : 'transparent',
+                color: s.headerBold ? 'var(--bg)' : 'var(--fg-2)',
+                border: '1px solid ' + (s.headerBold ? 'var(--accent)' : 'var(--rule-2)'),
+              }}>B</button>
           </div>
-          <input type="number" min={8} max={24} value={s.headerFontSize}
-            onChange={(e) => set('headerFontSize', Number(e.target.value))}
-            className="border rounded px-1 py-0.5 text-xs w-12 shrink-0" />
-          <label className="text-xs text-gray-500 flex items-center gap-0.5">
-            <input type="checkbox" checked={s.headerBold} onChange={(e) => set('headerBold', e.target.checked)} className="rounded w-3.5 h-3.5" />
-            B
-          </label>
         </div>
       </StyleGroup>
 
       {/* Images — layout sizing + treatment merged into a single group. */}
       <StyleGroup id="style-section-images" label="Images">
-        <label className="text-xs text-gray-600 flex items-center gap-2">
-          {isCardLike ? 'Hero' : 'Product'}
-          <input type="range" min={isCardLike ? 60 : 20} max={isCardLike ? 300 : 120}
-            value={s.productImageSize ?? (isCardLike ? 140 : 40)}
-            onChange={(e) => set('productImageSize', Number(e.target.value))}
-            className="flex-1 accent-indigo-500" />
-          <span className="w-8 text-right text-[10px] text-gray-500">{s.productImageSize ?? (isCardLike ? 140 : 40)}px</span>
-        </label>
+        <ChromeSlider label={isCardLike ? 'Hero' : 'Product'} min={isCardLike ? 60 : 20} max={isCardLike ? 300 : 120}
+          value={s.productImageSize ?? (isCardLike ? 140 : 40)}
+          onChange={(v) => set('productImageSize', v)} />
         {isCardLike && (
           <>
-            <label className="text-xs text-gray-600 flex items-center gap-2">
-              Ratio
-              <select value={s.productImageRatio ?? '3:4'} onChange={(e) => set('productImageRatio', e.target.value)} className="text-xs border rounded px-1 py-0.5 flex-1">
-                <option value="1:1">1:1 Square</option>
-                <option value="3:4">3:4 Portrait</option>
-                <option value="4:3">4:3 Landscape</option>
-                <option value="16:9">16:9 Wide</option>
-              </select>
-            </label>
-            <label className="text-xs text-gray-600 flex items-center gap-2">
-              Background
-              <select value={s.imageBgMode ?? 'solid'} onChange={(e) => set('imageBgMode', e.target.value)} className="text-xs border rounded px-1 py-0.5 flex-1">
-                <option value="solid">Solid (fill frame)</option>
-                <option value="transparent">Transparent (cutouts)</option>
-              </select>
-            </label>
-            <label className="text-xs text-gray-600 flex items-center gap-2">
-              Shadow
-              <select value={s.imageShadow ?? 'none'} onChange={(e) => set('imageShadow', e.target.value)} className="text-xs border rounded px-1 py-0.5 flex-1">
-                <option value="none">None</option>
-                <option value="soft">Soft</option>
-                <option value="lift">Lift</option>
-                <option value="glow">Glow</option>
-              </select>
-            </label>
-            <div className="mt-1">
-              <div className="text-[10px] text-gray-400 mb-1">Focal point</div>
-              <div className="flex items-center gap-2">
-                <label className="text-[10px] text-gray-500 flex items-center gap-1 flex-1">
-                  X
-                  <input type="range" min={0} max={100} value={s.productImageFocalX ?? 50}
-                    onChange={(e) => set('productImageFocalX', Number(e.target.value))}
-                    className="flex-1 accent-indigo-500" />
-                </label>
-                <label className="text-[10px] text-gray-500 flex items-center gap-1 flex-1">
-                  Y
-                  <input type="range" min={0} max={100} value={s.productImageFocalY ?? 50}
-                    onChange={(e) => set('productImageFocalY', Number(e.target.value))}
-                    className="flex-1 accent-indigo-500" />
-                </label>
-              </div>
-            </div>
-            <label className="text-xs text-gray-600 flex items-center gap-2 mt-1">
-              <input type="checkbox" checked={s.heroFullBleed || false}
-                onChange={(e) => set('heroFullBleed', e.target.checked)}
-                className="rounded w-3.5 h-3.5" />
-              Full bleed (no card padding)
-            </label>
+            <ChromeSelect label="Ratio" value={s.productImageRatio ?? '3:4'}
+              options={[
+                { value: '1:1', label: '1:1 Square' },
+                { value: '3:4', label: '3:4 Portrait' },
+                { value: '4:3', label: '4:3 Landscape' },
+                { value: '16:9', label: '16:9 Wide' },
+              ]}
+              onChange={(v) => set('productImageRatio', v)} />
+            <ChromeSelect label="Background" value={s.imageBgMode ?? 'solid'}
+              options={[{ value: 'solid', label: 'Solid (fill frame)' }, { value: 'transparent', label: 'Transparent (cutouts)' }]}
+              onChange={(v) => set('imageBgMode', v)} />
+            <ChromeSelect label="Shadow" value={s.imageShadow ?? 'none'}
+              options={[{ value: 'none', label: 'None' }, { value: 'soft', label: 'Soft' }, { value: 'lift', label: 'Lift' }, { value: 'glow', label: 'Glow' }]}
+              onChange={(v) => set('imageShadow', v)} />
+            <div className="pl-mono pl-caps" style={{ ...CHROME_HEAD, margin: '10px 0 6px' }}>Focal point</div>
+            <ChromeSlider label="X" value={s.productImageFocalX ?? 50} min={0} max={100} suffix=""
+              onChange={(v) => set('productImageFocalX', v)} />
+            <ChromeSlider label="Y" value={s.productImageFocalY ?? 50} min={0} max={100} suffix=""
+              onChange={(v) => set('productImageFocalY', v)} />
+            <ChromeToggle label="Full bleed" on={!!s.heroFullBleed} onChange={(v) => set('heroFullBleed', v)} />
           </>
         )}
-        <label className="text-xs text-gray-600 flex items-center gap-2">
-          {isCardLike ? 'Column' : 'Category'}
-          <input type="range" min={16} max={120} value={s.categoryImageSize ?? 32}
-            onChange={(e) => set('categoryImageSize', Number(e.target.value))} className="flex-1 accent-indigo-500" />
-          <span className="w-8 text-right text-[10px] text-gray-500">{s.categoryImageSize ?? 32}px</span>
-        </label>
-        <div className="flex items-center gap-2">
-          <label className="text-xs text-gray-600 flex items-center gap-1">
-            Bg
-            <input type="color" value={s.productImageBg || '#f3f4f6'} onChange={(e) => set('productImageBg', e.target.value)}
-              className="w-5 h-5 rounded border border-gray-300 cursor-pointer p-0.5" />
-          </label>
-        </div>
+        <ChromeSlider label={isCardLike ? 'Column' : 'Category'} value={s.categoryImageSize ?? 32} min={16} max={120}
+          onChange={(v) => set('categoryImageSize', v)} />
+        <ChromeColor label="Image bg" value={s.productImageBg || '#f3f4f6'} onChange={(v) => set('productImageBg', v)} />
 
-        {/* Image-text gap, Row/Col gap, Section gap moved to the "Spacing"
-            StyleGroup below so all spacing controls live in one place
-            instead of being scattered across Images / Page. */}
-
-        {/* Photo effects — formerly its own group. Catalog-wide image treatment. */}
-        <div className="mt-3 pt-3 border-t border-gray-100">
-          <div className="text-[10px] text-gray-400 uppercase tracking-wider mb-1.5">Effects</div>
+        {/* Photo effects — catalog-wide image treatment. */}
+        <div style={{ borderTop: '1px solid var(--rule)', marginTop: 12, paddingTop: 10 }}>
+          <div className="pl-mono pl-caps" style={{ ...CHROME_HEAD, margin: '0 0 8px' }}>Effects</div>
           <div className="flex items-start gap-2">
             <input
               id="photos-autocutout"
               type="checkbox"
               checked={!!s.autoCutout}
               onChange={(e) => set('autoCutout', e.target.checked)}
-              className="rounded w-3.5 h-3.5 mt-0.5"
+              style={{ accentColor: 'var(--accent)', marginTop: 2 }}
             />
             <div className="flex-1 min-w-0">
-              <label htmlFor="photos-autocutout" className="text-xs text-gray-700 flex items-center gap-1.5 cursor-pointer">
+              <label htmlFor="photos-autocutout" className="flex items-center gap-1.5 cursor-pointer" style={{ fontSize: 11, color: 'var(--fg)' }}>
                 Background remove
-                <span
-                  className="pl-mono pl-caps"
-                  style={{
-                    fontSize: 8, letterSpacing: 1, padding: '1px 5px',
-                    background: 'var(--accent, #c4814f)', color: 'var(--bg-1, #fff)',
-                    borderRadius: 3, fontWeight: 600,
-                  }}
-                >
-                  Premium
-                </span>
+                <span className="pl-mono pl-caps" style={{ fontSize: 8, letterSpacing: 1, padding: '1px 5px', background: 'var(--accent)', color: 'var(--bg)', borderRadius: 3, fontWeight: 600 }}>Premium</span>
               </label>
-              <p className="text-[10px] text-gray-400 mt-0.5 leading-tight">
-                Free preview: first 3 images. Upgrade for full catalog.
-              </p>
+              <p className="pl-mono" style={{ fontSize: 9, color: 'var(--fg-4)', marginTop: 2, lineHeight: 1.4 }}>Free preview: first 3 images. Upgrade for full catalog.</p>
             </div>
           </div>
-          <label className="text-xs text-gray-600 flex items-center gap-2 mt-1">
-            <input
-              type="checkbox"
-              checked={!!s.photoBW}
-              onChange={(e) => set('photoBW', e.target.checked)}
-              className="rounded w-3.5 h-3.5"
-            />
-            Black &amp; white
-          </label>
-          <label className="text-xs text-gray-600 flex items-center gap-2">
-            Saturation
-            <input
-              type="range" min={0} max={150}
-              value={s.photoSaturation ?? 100}
-              onChange={(e) => set('photoSaturation', Number(e.target.value))}
-              className="flex-1 accent-indigo-500"
-            />
-            <span className="w-8 text-right text-[10px] text-gray-500">{s.photoSaturation ?? 100}%</span>
-          </label>
+          <div style={{ marginTop: 8 }}>
+            <ChromeToggle label="Black & white" on={!!s.photoBW} onChange={(v) => set('photoBW', v)} />
+            <ChromeSlider label="Saturation" value={s.photoSaturation ?? 100} min={0} max={150} suffix="%"
+              onChange={(v) => set('photoSaturation', v)} />
+          </div>
         </div>
       </StyleGroup>
 
-      {/* Spacing — every gap / margin in one place. Was previously
-          spread across Images (image-text gap, row/col gap, section
-          gap) and Page (margin, plus a recently-added Grid gap which
-          duplicated the row/col sliders). One section, one mental model. */}
+      {/* Spacing — every gap / margin in one place. */}
       <StyleGroup id="style-section-spacing" label="Spacing">
-        <label className="text-xs text-gray-600 flex items-center gap-2">
-          Page margin
-          <input type="range" min={0} max={60} value={s.pageMargin ?? 24}
-            onChange={(e) => {
-              const v = Number(e.target.value);
-              if (s.gridGapLockToMargin) {
-                onDocumentStyleChange({ pageMargin: v, rowGap: v, columnGap: v });
-              } else {
-                set('pageMargin', v);
-              }
-            }}
-            className="flex-1 accent-indigo-500" />
-          <span className="w-8 text-right text-[10px] text-gray-500">{s.pageMargin ?? 24}px</span>
-        </label>
+        <ChromeSlider label="Page margin" value={s.pageMargin ?? 24} min={0} max={60}
+          onChange={(v) => {
+            if (s.gridGapLockToMargin) onDocumentStyleChange({ pageMargin: v, rowGap: v, columnGap: v });
+            else set('pageMargin', v);
+          }} />
 
         {isCardLike && (() => {
           const pageMargin = s.pageMargin ?? 24;
@@ -244,129 +167,49 @@ export default function DocumentStylePanel({ documentStyles, onDocumentStyleChan
           const colGap = locked ? pageMargin : (s.columnGap ?? 12);
           return (
             <>
-              <label className="text-xs text-gray-600 flex items-center gap-2">
-                Row gap
-                <input type="range" min={0} max={60} value={rowGap}
-                  disabled={locked}
-                  onChange={(e) => set('rowGap', Number(e.target.value))}
-                  className={`flex-1 accent-indigo-500 ${locked ? 'opacity-50 cursor-not-allowed' : ''}`} />
-                <span className="w-8 text-right text-[10px] text-gray-500">{rowGap}px</span>
-              </label>
-              <label className="text-xs text-gray-600 flex items-center gap-2">
-                Col gap
-                <input type="range" min={0} max={60} value={colGap}
-                  disabled={locked}
-                  onChange={(e) => set('columnGap', Number(e.target.value))}
-                  className={`flex-1 accent-indigo-500 ${locked ? 'opacity-50 cursor-not-allowed' : ''}`} />
-                <span className="w-8 text-right text-[10px] text-gray-500">{colGap}px</span>
-              </label>
-              <label className="flex items-center gap-1.5 text-[10px] text-gray-500 cursor-pointer hover:text-gray-700 pl-1">
-                <input type="checkbox" checked={locked}
-                  onChange={(e) => {
-                    if (e.target.checked) {
-                      onDocumentStyleChange({ gridGapLockToMargin: true, rowGap: pageMargin, columnGap: pageMargin });
-                    } else {
-                      set('gridGapLockToMargin', false);
-                    }
-                  }}
-                  className="accent-indigo-500" />
-                Same as page margin
-              </label>
+              <ChromeSlider label="Row gap" value={rowGap} min={0} max={60} disabled={locked}
+                onChange={(v) => set('rowGap', v)} />
+              <ChromeSlider label="Col gap" value={colGap} min={0} max={60} disabled={locked}
+                onChange={(v) => set('columnGap', v)} />
+              <ChromeToggle label="Lock to margin" on={locked}
+                onChange={(v) => {
+                  if (v) onDocumentStyleChange({ gridGapLockToMargin: true, rowGap: pageMargin, columnGap: pageMargin });
+                  else set('gridGapLockToMargin', false);
+                }} />
             </>
           );
         })()}
 
         {(isCards || isGrid || isEditorial) && (
-          <label className="text-xs text-gray-600 flex items-center gap-2 mt-1">
-            Image → text
-            <input type="range" min={0} max={40} value={s.imageTextGap ?? 10}
-              onChange={(e) => set('imageTextGap', Number(e.target.value))} className="flex-1 accent-indigo-500" />
-            <span className="w-8 text-right text-[10px] text-gray-500">{s.imageTextGap ?? 10}px</span>
-          </label>
+          <ChromeSlider label="Image→text" value={s.imageTextGap ?? 10} min={0} max={40}
+            onChange={(v) => set('imageTextGap', v)} />
         )}
 
-        <label className="text-xs text-gray-600 flex items-center gap-2">
-          Section
-          <input type="range" min={0} max={40} value={s.sectionSpacing ?? 16}
-            onChange={(e) => set('sectionSpacing', Number(e.target.value))} className="flex-1 accent-indigo-500" />
-          <span className="w-8 text-right text-[10px] text-gray-500">{s.sectionSpacing ?? 16}px</span>
-        </label>
+        <ChromeSlider label="Section" value={s.sectionSpacing ?? 16} min={0} max={40}
+          onChange={(v) => set('sectionSpacing', v)} />
       </StyleGroup>
 
       {/* Table colors — only relevant in table-layout mode */}
       <StyleGroup id="style-section-colors" label="Table colors">
-        <div className="grid grid-cols-2 gap-x-4 gap-y-1.5">
-          <label className="text-xs text-gray-600 flex items-center gap-1.5">
-            <input type="color" value={s.cellColor} onChange={(e) => set('cellColor', e.target.value)}
-              className="w-5 h-5 p-0 border rounded cursor-pointer" />
-            Body text
-          </label>
-          <label className="text-xs text-gray-600 flex items-center gap-1.5">
-            <input type="color" value={s.headerColor} onChange={(e) => set('headerColor', e.target.value)}
-              className="w-5 h-5 p-0 border rounded cursor-pointer" />
-            Header text
-          </label>
-          <label className="text-xs text-gray-600 flex items-center gap-1.5">
-            <input type="color" value={s.headerBg && s.headerBg !== 'transparent' ? s.headerBg : '#f3f4f6'}
-              onChange={(e) => set('headerBg', e.target.value)}
-              className="w-5 h-5 p-0 border rounded cursor-pointer" />
-            Header bg
-          </label>
-          <label className="text-xs text-gray-600 flex items-center gap-1.5">
-            <input type="color" value={s.cellBg || '#ffffff'}
-              onChange={(e) => set('cellBg', e.target.value)}
-              className="w-5 h-5 p-0 border rounded cursor-pointer" />
-            Cell bg
-          </label>
-          <label className="text-xs text-gray-600 flex items-center gap-1.5">
-            <input type="color" value={s.borderColor} onChange={(e) => set('borderColor', e.target.value)}
-              className="w-5 h-5 p-0 border rounded cursor-pointer" />
-            Borders
-          </label>
-        </div>
-        <div className="mt-2">
-          <div className="text-[10px] text-gray-400 uppercase tracking-wider mb-1">Border style</div>
-          <div className="inline-flex bg-gray-100 rounded-md p-0.5 text-[11px]">
-            {[
-              { value: 'cells', label: 'All cells' },
-              { value: 'rows',  label: 'Rows only' },
-              { value: 'none',  label: 'None' },
-            ].map((opt) => {
-              const active = (s.tableBorderStyle || 'cells') === opt.value;
-              return (
-                <button
-                  key={opt.value}
-                  onClick={() => set('tableBorderStyle', opt.value)}
-                  className={`px-2.5 py-1 rounded transition-colors ${active ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-500 hover:text-gray-700'}`}
-                >
-                  {opt.label}
-                </button>
-              );
-            })}
-          </div>
-        </div>
+        <ChromeColor label="Body text" value={s.cellColor} onChange={(v) => set('cellColor', v)} />
+        <ChromeColor label="Header text" value={s.headerColor} onChange={(v) => set('headerColor', v)} />
+        <ChromeColor label="Header bg" value={s.headerBg && s.headerBg !== 'transparent' ? s.headerBg : '#f3f4f6'} onChange={(v) => set('headerBg', v)} />
+        <ChromeColor label="Cell bg" value={s.cellBg || '#ffffff'} onChange={(v) => set('cellBg', v)} />
+        <ChromeColor label="Borders" value={s.borderColor} onChange={(v) => set('borderColor', v)} />
+        <ChromeSeg label="Border" value={s.tableBorderStyle || 'cells'}
+          options={[{ value: 'cells', label: 'Cells' }, { value: 'rows', label: 'Rows' }, { value: 'none', label: 'None' }]}
+          onChange={(v) => set('tableBorderStyle', v)} />
       </StyleGroup>
 
-      {/* Page — background only. Margin + gaps moved to "Spacing" group
-          which sits directly above (closer to the spacing controls
-          inside Images). */}
+      {/* Page — background only. */}
       <StyleGroup id="style-section-page" label="Page">
-        <label className="text-xs text-gray-600 flex items-center gap-2">
-          <input type="color" value={s.catalogBgColor || '#ffffff'}
-            onChange={(e) => set('catalogBgColor', e.target.value)}
-            className="w-5 h-5 p-0 border rounded cursor-pointer" />
-          Page background
-          {s.catalogBgColor && s.catalogBgColor !== '#ffffff' && (
-            <button onClick={() => set('catalogBgColor', '#ffffff')} className="text-[10px] text-gray-400 hover:text-gray-600 ml-auto">reset</button>
-          )}
-        </label>
-        <p className="text-[9px] text-gray-400 mt-0.5 ml-7">Template pages with their own background override this.</p>
+        <ChromeColor label="Page bg" value={s.catalogBgColor || '#ffffff'} onChange={(v) => set('catalogBgColor', v)} />
+        {s.catalogBgColor && s.catalogBgColor !== '#ffffff' && (
+          <button onClick={() => set('catalogBgColor', '#ffffff')} className="pl-mono pl-caps"
+            style={{ fontSize: 9, color: 'var(--fg-3)', background: 'transparent', border: 0, cursor: 'pointer', padding: 0 }}>Reset to white</button>
+        )}
+        {hint('Template pages with their own background override this.')}
       </StyleGroup>
-
-      {/* Category Header style moved to LayoutPanel directly under
-          Group by — it only matters when grouping is active, and the
-          user-flow "turn grouping on → style the header" should not
-          require hopping between Layout and Typography & Colors. */}
     </div>
   );
 }

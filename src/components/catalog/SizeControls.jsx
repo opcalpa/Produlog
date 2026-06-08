@@ -1,9 +1,23 @@
+import { FIELD, LABEL } from './panelControls';
+
 const TEMPLATES = [
   { name: 'A4', width: 210, height: 297 },
   { name: 'Letter', width: 216, height: 279 },
   { name: '16:9', width: 320, height: 180 },
   { name: 'Custom', width: null, height: null },
 ];
+
+// Direction-B segmented button (accent when active), matching ChromeSeg.
+function segStyle(active) {
+  return {
+    flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6,
+    padding: '6px 4px', fontSize: 10, cursor: 'pointer',
+    background: active ? 'var(--accent)' : 'transparent',
+    color: active ? 'var(--bg)' : 'var(--fg-3)',
+    border: '1px solid ' + (active ? 'var(--accent)' : 'var(--rule-2)'),
+    overflow: 'hidden', whiteSpace: 'nowrap', textOverflow: 'ellipsis',
+  };
+}
 
 export default function SizeControls({ size, onSizeChange }) {
   const { width, height, template, landscape } = size;
@@ -30,90 +44,46 @@ export default function SizeControls({ size, onSizeChange }) {
     }
   }
 
-  const btnBase =
-    'flex-1 flex items-center justify-center gap-1.5 text-xs px-1 py-1 rounded border truncate';
-  const btnActive = 'bg-indigo-500 text-white border-indigo-500';
-  const btnInactive =
-    'bg-white text-gray-600 border-gray-300 hover:bg-gray-50';
-
   return (
-    <div>
-      <div className="flex flex-col gap-2">
-        <div className="grid grid-cols-4 gap-1">
-          {TEMPLATES.map((t) => (
-            <button
-              key={t.name}
-              onClick={() => selectTemplate(t)}
-              className={`text-xs px-1 py-1 rounded border truncate ${
-                template === t.name
-                  ? 'bg-indigo-500 text-white border-indigo-500'
-                  : 'bg-white text-gray-600 border-gray-300 hover:bg-gray-50'
-              }`}
-              title={t.name}
-            >
-              {t.name}
-            </button>
-          ))}
-        </div>
-
-        {/* Orientation toggle */}
-        <div className="flex gap-1">
-          <button
-            onClick={() => landscape && toggleLandscape()}
-            className={`${btnBase} ${!landscape ? btnActive : btnInactive}`}
-            title="Portrait"
-          >
-            <svg width="12" height="16" viewBox="0 0 12 16" fill="none" xmlns="http://www.w3.org/2000/svg">
-              <rect x="0.5" y="0.5" width="11" height="15" rx="1" stroke="currentColor" strokeWidth="1" />
-            </svg>
-            Portrait
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 4 }}>
+        {TEMPLATES.map((t) => (
+          <button key={t.name} className="pl-mono" onClick={() => selectTemplate(t)}
+            title={t.name} style={segStyle(template === t.name)}>
+            {t.name}
           </button>
-          <button
-            onClick={() => !landscape && toggleLandscape()}
-            className={`${btnBase} ${landscape ? btnActive : btnInactive}`}
-            title="Landscape"
-          >
-            <svg width="16" height="12" viewBox="0 0 16 12" fill="none" xmlns="http://www.w3.org/2000/svg">
-              <rect x="0.5" y="0.5" width="15" height="11" rx="1" stroke="currentColor" strokeWidth="1" />
-            </svg>
-            Landscape
-          </button>
-        </div>
+        ))}
+      </div>
 
-        <div className="flex gap-2 items-center">
-          <label className="text-xs text-gray-600">
-            W
-            <input
-              type="number"
-              value={width}
-              onChange={(e) =>
-                onSizeChange({
-                  ...size,
-                  width: Number(e.target.value),
-                  template: 'Custom',
-                })
-              }
-              className="border rounded px-1 py-0.5 text-xs w-16 ml-1"
-            />
-          </label>
-          <span className="text-gray-400 text-xs">x</span>
-          <label className="text-xs text-gray-600">
-            H
-            <input
-              type="number"
-              value={height}
-              onChange={(e) =>
-                onSizeChange({
-                  ...size,
-                  height: Number(e.target.value),
-                  template: 'Custom',
-                })
-              }
-              className="border rounded px-1 py-0.5 text-xs w-16 ml-1"
-            />
-          </label>
-          <span className="text-gray-400 text-xs">mm</span>
-        </div>
+      {/* Orientation toggle */}
+      <div style={{ display: 'flex', gap: 4 }}>
+        <button className="pl-mono" onClick={() => landscape && toggleLandscape()}
+          title="Portrait" style={segStyle(!landscape)}>
+          <svg width="11" height="15" viewBox="0 0 12 16" fill="none">
+            <rect x="0.5" y="0.5" width="11" height="15" rx="1" stroke="currentColor" strokeWidth="1" />
+          </svg>
+          Portrait
+        </button>
+        <button className="pl-mono" onClick={() => !landscape && toggleLandscape()}
+          title="Landscape" style={segStyle(!!landscape)}>
+          <svg width="15" height="11" viewBox="0 0 16 12" fill="none">
+            <rect x="0.5" y="0.5" width="15" height="11" rx="1" stroke="currentColor" strokeWidth="1" />
+          </svg>
+          Landscape
+        </button>
+      </div>
+
+      <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+        <span className="pl-mono pl-caps" style={LABEL}>W</span>
+        <input type="number" value={width}
+          onChange={(e) => onSizeChange({ ...size, width: Number(e.target.value), template: 'Custom' })}
+          className="pl-mono" style={{ ...FIELD, width: 60 }} />
+        <span className="pl-mono" style={{ fontSize: 10, color: 'var(--fg-4)' }}>×</span>
+        <span className="pl-mono pl-caps" style={LABEL}>H</span>
+        <input type="number" value={height}
+          onChange={(e) => onSizeChange({ ...size, height: Number(e.target.value), template: 'Custom' })}
+          className="pl-mono" style={{ ...FIELD, width: 60 }} />
+        <span className="pl-mono pl-caps" style={LABEL}>mm</span>
       </div>
     </div>
   );

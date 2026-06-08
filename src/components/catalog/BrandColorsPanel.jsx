@@ -25,12 +25,12 @@ export default function BrandColorsPanel() {
         {brandColors.map((c, idx) => (
           <label
             key={idx}
-            className="flex flex-col items-center gap-1 cursor-pointer group"
+            className="flex flex-col items-center gap-1 cursor-pointer"
             title={`${c.name} — click to edit`}
           >
             <span
-              className="relative inline-flex items-center justify-center rounded-full overflow-hidden ring-1 ring-gray-200 group-hover:ring-gray-400 transition-all"
-              style={{ width: 36, height: 36, background: c.hex }}
+              className="relative inline-flex items-center justify-center rounded-full overflow-hidden transition-all"
+              style={{ width: 36, height: 36, background: c.hex, border: '1px solid var(--rule-2)' }}
             >
               <input
                 type="color"
@@ -39,11 +39,11 @@ export default function BrandColorsPanel() {
                 className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
               />
             </span>
-            <span className="text-[10px] text-gray-500 leading-tight">{c.name}</span>
+            <span className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--fg-3)', lineHeight: 1.1 }}>{c.name}</span>
           </label>
         ))}
       </div>
-      <p className="text-[10px] text-gray-400 leading-tight">
+      <p className="pl-mono" style={{ fontSize: 9, color: 'var(--fg-4)', lineHeight: 1.5 }}>
         Brand colors apply across the catalog where templates reference them.
         Edit by clicking a swatch.
       </p>

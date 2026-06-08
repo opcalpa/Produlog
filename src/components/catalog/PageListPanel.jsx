@@ -1,33 +1,44 @@
-import { useState } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { useNavigate } from 'react-router-dom';
 import useCatalogPageStore from '../../store/useCatalogPageStore';
 import useProfileStore from '../../store/useProfileStore';
 import useProfileDrawer from '../../store/useProfileDrawer';
 import ToggleSwitch from './ToggleSwitch';
-import { useT } from '../../i18n/useI18n';
 
+// Direction-B page cards. Each card is just title + on/off toggle now — the
+// old per-card "click the preview to edit…" paragraphs were near-identical on
+// every card (redundant), and the collapse chevron only existed to hide that
+// body. One overarching hint sits at the top of the panel; the specific detail
+// is a hover tooltip on each card (the card's `title`). Contextual setup hints
+// (Story/Collection → "Set up in Profile") stay because they're actionable.
+const CARD = { background: 'var(--bg-2)', border: '1px solid var(--rule)' };
+const TITLE = { color: 'var(--fg)' };
+const HINT = { fontSize: 10, color: 'var(--fg-4)', lineHeight: 1.5 };
+
+function PageCard({ id, title, enabled, onToggle, hint, children }) {
+  return (
+    <div id={id} className="rounded-xl p-3 mb-3" style={CARD} title={hint}>
+      <div className="flex items-center justify-between">
+        <span className="text-[13px] font-medium" style={TITLE}>{title}</span>
+        <ToggleSwitch checked={enabled} onChange={onToggle} />
+      </div>
+      {children}
+    </div>
+  );
+}
+
+const HINTS = {
+  front: 'Click the front page in the preview to edit its style, image, text and contact details.',
+  index: 'Click the contents page in the preview to edit its title, list options and style.',
+  story: 'Click the brand page in the preview to edit its layout, image, story and style.',
+  collection: 'Click the collection page in the preview to edit its image, title, description and style.',
+  back: 'Click the back page in the preview to edit its style, image, text and contact details.',
+};
 
 export default function PageListPanel({ onEditPage: _onEditPage, tocCategories: _tocCategories, onScrollToPage: _onScrollToPage }) {
-  const t = useT();
   const navigate = useNavigate();
   const isDemo = window.location.pathname.startsWith('/demo');
   const basePath = isDemo ? '/demo' : '';
-
-  // Per-card collapse state — collapsed cards hide their body even when enabled
-  const [collapsedCards, setCollapsedCards] = useState(() => {
-    try {
-      const raw = localStorage.getItem('produlog-page-cards-collapsed');
-      return raw ? JSON.parse(raw) : {};
-    } catch { return {}; }
-  });
-  function toggleCollapsed(cardId) {
-    setCollapsedCards((prev) => {
-      const next = { ...prev, [cardId]: !prev[cardId] };
-      try { localStorage.setItem('produlog-page-cards-collapsed', JSON.stringify(next)); } catch { /* ignore */ }
-      return next;
-    });
-  }
 
   const specialPages = useCatalogPageStore((s) => s.specialPages);
   const pageOrder = useCatalogPageStore((s) => s.pageOrder);
@@ -77,113 +88,26 @@ export default function PageListPanel({ onEditPage: _onEditPage, tocCategories: 
 
   return (
     <div>
-      {/* Front Page card */}
-      <div id="page-card-front" className="bg-white rounded-xl border border-gray-100 p-3 mb-3">
-        <div className="flex items-center justify-between mb-1">
-          <button
-            type="button"
-            onClick={() => toggleCollapsed('page_front')}
-            className="flex items-center gap-2 flex-1 text-left group/cardheader"
-          >
-            <svg
-              width="10" height="10" viewBox="0 0 16 16" fill="none"
-              className={`shrink-0 text-gray-400 transition-transform duration-150 ${collapsedCards.page_front ? '-rotate-90' : ''}`}
-            >
-              <path d="M4 6l4 4 4-4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-            </svg>
-            <span className="text-[13px] font-medium text-gray-800 group-hover/cardheader:text-gray-900">{t('frontPage')}</span>
-          </button>
-          <ToggleSwitch
-            checked={specialPages.page_front?.enabled || false}
-            onChange={() => togglePage('page_front')}
-          />
-        </div>
-        <div>
+      {/* One overarching hint — replaces the redundant per-card paragraphs. */}
+      <p className="pl-mono" style={{ fontSize: 9, color: 'var(--fg-4)', lineHeight: 1.5, margin: '0 2px 10px' }}>
+        Toggle pages on or off. Click a page in the preview to edit its content and style in the Inspector.
+      </p>
 
-      {/* Front Page — appearance now lives in the right Inspector. The left
-          panel keeps only the on/off (which pages are active); clicking the
-          cover on the canvas opens its full composition controls. */}
-      {specialPages.page_front?.enabled && !collapsedCards.page_front && (
-        <div className="ml-3 mt-1 mb-1">
-          <p className="text-[11px] text-gray-400 leading-relaxed">
-            Click the front page in the preview to edit its style, image, text and contact details in the Inspector.
-          </p>
-        </div>
-      )}
-        </div>
-      </div>
+      <PageCard id="page-card-front" title="Front" hint={HINTS.front}
+        enabled={specialPages.page_front?.enabled || false}
+        onToggle={() => togglePage('page_front')} />
 
-      {/* TOC card */}
-      <div id="page-card-toc" className="bg-white rounded-xl border border-gray-100 p-3 mb-3">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <span className="text-[13px] font-medium text-gray-800">{t('tableOfContents')}</span>
-          </div>
-          <ToggleSwitch
-            checked={specialPages.page_toc?.enabled || false}
-            onChange={() => togglePage('page_toc')}
-          />
-        </div>
-        {specialPages.page_toc?.enabled && (
-          <div className="ml-1 mt-2">
-            <p className="text-[11px] text-gray-400 leading-relaxed">
-              Click the contents page in the preview to edit its title, list options and style in the Inspector.
-            </p>
-          </div>
-        )}
-      </div>
+      <PageCard id="page-card-toc" title="Index" hint={HINTS.index}
+        enabled={specialPages.page_toc?.enabled || false}
+        onToggle={() => togglePage('page_toc')} />
 
-      {/* Brand Introduction card */}
-      <BrandCard
-        specialPages={specialPages}
-        profileFields={profileFields}
-        togglePage={togglePage}
-        navigate={navigate}
-        basePath={basePath}
-        collapsed={!!collapsedCards.page_brand}
-        onToggleCollapsed={() => toggleCollapsed('page_brand')}
-      />
+      <BrandCard specialPages={specialPages} profileFields={profileFields} togglePage={togglePage} navigate={navigate} basePath={basePath} />
 
-      {/* Season / Collection card */}
-      <SeasonCard
-        specialPages={specialPages}
-        profileFields={profileFields}
-        togglePage={togglePage}
-        navigate={navigate}
-        basePath={basePath}
-        collapsed={!!collapsedCards.page_season}
-        onToggleCollapsed={() => toggleCollapsed('page_season')}
-      />
+      <SeasonCard specialPages={specialPages} profileFields={profileFields} togglePage={togglePage} />
 
-      {/* Back Page card */}
-      <div id="page-card-back" className="bg-white rounded-xl border border-gray-100 p-3 mt-3">
-        <div className="flex items-center justify-between mb-1">
-          <button
-            type="button"
-            onClick={() => toggleCollapsed('page_back')}
-            className="flex items-center gap-2 flex-1 text-left group/cardheader"
-          >
-            <svg
-              width="10" height="10" viewBox="0 0 16 16" fill="none"
-              className={`shrink-0 text-gray-400 transition-transform duration-150 ${collapsedCards.page_back ? '-rotate-90' : ''}`}
-            >
-              <path d="M4 6l4 4 4-4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-            </svg>
-            <span className="text-[13px] font-medium text-gray-800 group-hover/cardheader:text-gray-900">Back Page</span>
-          </button>
-          <ToggleSwitch
-            checked={specialPages.page_back?.enabled || false}
-            onChange={() => togglePage('page_back')}
-          />
-        </div>
-        {specialPages.page_back?.enabled && !collapsedCards.page_back && (
-          <div className="ml-3 mt-1 mb-1">
-            <p className="text-[11px] text-gray-400 leading-relaxed">
-              Click the back page in the preview to edit its style, image, text and contact details in the Inspector.
-            </p>
-          </div>
-        )}
-      </div>
+      <PageCard id="page-card-back" title="Back" hint={HINTS.back}
+        enabled={specialPages.page_back?.enabled || false}
+        onToggle={() => togglePage('page_back')} />
     </div>
   );
 }
@@ -192,94 +116,43 @@ function ProfileLink({ children }) {
   return (
     <button
       onClick={() => useProfileDrawer.getState().openProfile()}
-      className="text-[10px] text-indigo-500 hover:text-indigo-700 underline underline-offset-2"
+      className="underline underline-offset-2"
+      style={{ fontSize: 10, color: 'var(--accent)' }}
     >
       {children}
     </button>
   );
 }
 
-function BrandCard({ specialPages, profileFields, togglePage, navigate, basePath, collapsed, onToggleCollapsed }) {
+function BrandCard({ specialPages, profileFields, togglePage, navigate, basePath }) {
   const hasBrandData = Boolean(profileFields.brandStory || profileFields.brandImage);
   const enabled = specialPages.page_brand?.enabled || false;
 
   return (
-    <div id="page-card-brand" className="bg-white rounded-xl border border-gray-100 p-3 mb-3">
-      <div className="flex items-center justify-between mb-1">
-        <button
-          type="button"
-          onClick={onToggleCollapsed}
-          className="flex items-center gap-2 flex-1 text-left group/cardheader"
-        >
-          <svg
-            width="10" height="10" viewBox="0 0 16 16" fill="none"
-            className={`shrink-0 text-gray-400 transition-transform duration-150 ${collapsed ? '-rotate-90' : ''}`}
-          >
-            <path d="M4 6l4 4 4-4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-          </svg>
-          <span className="text-[13px] font-medium text-gray-800 group-hover/cardheader:text-gray-900">Brand Introduction</span>
-        </button>
-        <ToggleSwitch checked={enabled} onChange={() => togglePage('page_brand')} />
-      </div>
-
-      {/* When disabled and no data: show hint to set up profile */}
-      {!enabled && !hasBrandData && !collapsed && (
-        <p className="text-[10px] text-gray-400 mt-1">
+    <PageCard id="page-card-brand" title="Story" hint={HINTS.story}
+      enabled={enabled} onToggle={() => togglePage('page_brand')}>
+      {/* Actionable setup hint — only when there's nothing to show yet. */}
+      {!hasBrandData && (
+        <p style={{ ...HINT, marginTop: 6 }}>
           <ProfileLink navigate={navigate} basePath={basePath}>Set up in Profile</ProfileLink> to add your brand story and image.
         </p>
       )}
-
-      {/* When enabled: appearance + story live in the right Inspector. */}
-      {enabled && !collapsed && (
-        <div className="ml-1 mt-2">
-          <p className="text-[11px] text-gray-400 leading-relaxed">
-            Click the brand page in the preview to edit its layout, image, story and style in the Inspector.
-            {!hasBrandData && <> Or <ProfileLink navigate={navigate} basePath={basePath}>set it up in Profile</ProfileLink>.</>}
-          </p>
-        </div>
-      )}
-    </div>
+    </PageCard>
   );
 }
 
-function SeasonCard({ specialPages, profileFields, togglePage, navigate: _navigate, basePath: _basePath, collapsed, onToggleCollapsed }) {
+function SeasonCard({ specialPages, profileFields, togglePage }) {
   const hasSeasonData = Boolean(profileFields.seasonTitle || profileFields.seasonImage);
   const enabled = specialPages.page_season?.enabled || false;
 
   return (
-    <div id="page-card-season" className="bg-white rounded-xl border border-gray-100 p-3 mb-3">
-      <div className="flex items-center justify-between mb-1">
-        <button
-          type="button"
-          onClick={onToggleCollapsed}
-          className="flex items-center gap-2 flex-1 text-left group/cardheader"
-        >
-          <svg
-            width="10" height="10" viewBox="0 0 16 16" fill="none"
-            className={`shrink-0 text-gray-400 transition-transform duration-150 ${collapsed ? '-rotate-90' : ''}`}
-          >
-            <path d="M4 6l4 4 4-4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-          </svg>
-          <span className="text-[13px] font-medium text-gray-800 group-hover/cardheader:text-gray-900">Collection</span>
-        </button>
-        <ToggleSwitch checked={enabled} onChange={() => togglePage('page_season')} />
-      </div>
-
-      {/* When disabled and no data: show hint */}
-      {!enabled && !hasSeasonData && !collapsed && (
-        <p className="text-[10px] text-gray-400 mt-1">
-          Add a season title, image, and description to showcase your collection.
+    <PageCard id="page-card-season" title="Collection" hint={HINTS.collection}
+      enabled={enabled} onToggle={() => togglePage('page_season')}>
+      {!hasSeasonData && (
+        <p style={{ ...HINT, marginTop: 6 }}>
+          Add a season title, image and description in the Inspector to showcase your collection.
         </p>
       )}
-
-      {/* When enabled: appearance + text live in the right Inspector. */}
-      {enabled && !collapsed && (
-        <div className="ml-1 mt-2">
-          <p className="text-[11px] text-gray-400 leading-relaxed">
-            Click the collection page in the preview to edit its image, title, description and style in the Inspector.
-          </p>
-        </div>
-      )}
-    </div>
+    </PageCard>
   );
 }

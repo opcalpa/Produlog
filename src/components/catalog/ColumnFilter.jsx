@@ -4,6 +4,7 @@ import useTableStore from '../../store/useTableStore';
 import { useT } from '../../i18n/useI18n';
 import { IMAGE_ROLES } from '../../utils/imageAnalyzer';
 import { CATEGORY_ROLES, categoryLevelLabel, categoryRoleLabel, levelOfRole } from '../../lib/categoryLevels';
+import { FIELD } from './panelControls';
 
 // Roles surfaced in the "+ Add image column" dropdown when the user's library
 // hasn't tagged any images with explicit roles yet. Once availableRoles has
@@ -239,10 +240,13 @@ export default function ColumnFilter({
   const showImagesSection = hasActiveImages || productFolders.length > 0 || categoryFolders.length > 0;
   const canAddRoleColumns = !!onImageRoleColumnsChange && hasActiveImages;
 
+  const cbStyle = { accentColor: 'var(--accent)' };
+  const imgBadge = { background: 'var(--accent-tint)', color: 'var(--accent)' };
+
   return (
     <div>
-      <label className="flex items-center gap-2 text-xs text-gray-600 mb-1">
-        <input type="checkbox" checked={allSelected} onChange={toggleAll} className="rounded" />
+      <label className="flex items-center gap-2 mb-1" style={{ fontSize: 11, color: 'var(--fg-2)' }}>
+        <input type="checkbox" checked={allSelected} onChange={toggleAll} style={cbStyle} />
         Select All
       </label>
 
@@ -255,7 +259,8 @@ export default function ColumnFilter({
           return (
             <div
               key={item._key}
-              className={`flex items-center gap-1 text-xs text-indigo-700 font-medium mb-1 py-0.5 rounded transition-all ${isDragOver ? 'border-l-2 border-indigo-400 pl-0.5' : 'border-l-2 border-transparent pl-0.5'}`}
+              className="flex items-center gap-1 font-medium mb-1 py-0.5 rounded transition-all pl-0.5"
+              style={{ fontSize: 11, color: 'var(--accent)', borderLeft: '2px solid ' + (isDragOver ? 'var(--accent)' : 'transparent') }}
               draggable
               onDragStart={() => { dragFrom.current = listIdx; }}
               onDragOver={(e) => { e.preventDefault(); setDragOverIdx(listIdx); }}
@@ -263,15 +268,15 @@ export default function ColumnFilter({
               onDragEnd={() => { dragFrom.current = null; setDragOverIdx(null); }}
               title={`Catalog image column — role: ${role}. Drag to reorder.`}
             >
-              <span className="cursor-grab text-indigo-300 hover:text-indigo-500 select-none text-[10px] leading-none">⠿</span>
+              <span className="cursor-grab select-none text-[10px] leading-none" style={{ color: 'var(--fg-3)' }}>⠿</span>
               <input
                 type="checkbox"
                 checked={true}
                 onChange={() => removeRoleColumn(role)}
-                className="rounded"
+                style={cbStyle}
                 title="Uncheck to remove this image column from the catalog"
               />
-              <span className="inline-flex items-center justify-center w-4 h-4 rounded bg-indigo-50 text-indigo-500 shrink-0">
+              <span className="inline-flex items-center justify-center w-4 h-4 rounded shrink-0" style={imgBadge}>
                 <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                   <rect x="3" y="3" width="18" height="18" rx="2" />
                   <circle cx="8.5" cy="8.5" r="1.5" />
@@ -290,22 +295,23 @@ export default function ColumnFilter({
         return (
           <div
             key={header.id}
-            className={`flex items-center gap-1 text-xs text-gray-600 mb-1 rounded transition-all ${isDragOver ? 'border-l-2 border-indigo-400 pl-0.5' : 'border-l-2 border-transparent pl-0.5'}`}
+            className="flex items-center gap-1 mb-1 rounded transition-all pl-0.5"
+            style={{ fontSize: 11, color: 'var(--fg-2)', borderLeft: '2px solid ' + (isDragOver ? 'var(--accent)' : 'transparent') }}
             draggable
             onDragStart={() => { dragFrom.current = listIdx; }}
             onDragOver={(e) => { e.preventDefault(); setDragOverIdx(listIdx); }}
             onDrop={() => handleDrop(listIdx)}
             onDragEnd={() => { dragFrom.current = null; setDragOverIdx(null); }}
           >
-            <span className="cursor-grab text-gray-300 hover:text-gray-500 select-none text-[10px] leading-none" title="Drag to reorder">⠿</span>
+            <span className="cursor-grab select-none text-[10px] leading-none" style={{ color: 'var(--fg-3)' }} title="Drag to reorder">⠿</span>
             <input
               type="checkbox"
               checked={isSelected}
               onChange={() => onToggle(selectedColumns.filter((c) => c !== index))}
-              className="rounded"
+              style={cbStyle}
             />
             {header.type === 'image-library' && (
-              <span className="inline-flex items-center justify-center w-4 h-4 rounded bg-indigo-50 text-indigo-500 shrink-0" title="Image column">
+              <span className="inline-flex items-center justify-center w-4 h-4 rounded shrink-0" style={imgBadge} title="Image column">
                 <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                   <rect x="3" y="3" width="18" height="18" rx="2" />
                   <circle cx="8.5" cy="8.5" r="1.5" />
@@ -325,11 +331,13 @@ export default function ColumnFilter({
                   if (e.key === 'Escape') { setEditingIdx(null); }
                 }}
                 autoFocus
-                className="flex-1 min-w-0 text-xs px-1 py-0 border border-indigo-300 rounded bg-white text-gray-700 focus:outline-none focus:border-indigo-500"
+                className="flex-1 min-w-0 pl-mono"
+                style={{ ...FIELD, padding: '2px 6px', border: '1px solid var(--accent)' }}
               />
             ) : (
               <span
-                className={`flex-1 truncate cursor-text ${columnTitleOverrides[index] ? 'text-indigo-700 font-medium' : ''}`}
+                className="flex-1 truncate cursor-text"
+                style={columnTitleOverrides[index] ? { color: 'var(--accent)', fontWeight: 500 } : undefined}
                 title={columnTitleOverrides[index]
                   ? `Catalog override: "${columnTitleOverrides[index]}" (raw: "${header.name}"). Click to edit, double-click to clear.`
                   : `Click to set a catalog-only title (raw: "${header.name}")`}
@@ -339,10 +347,9 @@ export default function ColumnFilter({
                 {columnTitleOverrides[index] || header.name}
               </span>
             )}
-            {/* P1c.1 category-role pille — only on plain text columns, since
-                image / image-library / category columns have their own
-                semantics. The button is always present so users discover
-                tagging; styling differs based on whether a role is set. */}
+            {/* P1c.1 category-role pille — only on plain text columns. Uses the
+                warn token (not accent) so a category tag reads distinct from
+                the selection accent. */}
             {header.type === 'text' && (
               <div className="relative">
                 <button
@@ -351,11 +358,10 @@ export default function ColumnFilter({
                     e.stopPropagation();
                     setCategoryRolePickerIdx(categoryRolePickerIdx === index ? null : index);
                   }}
-                  className={`text-[10px] px-1.5 py-[1px] rounded border transition-colors ${
-                    header.role
-                      ? 'border-amber-300 bg-amber-50 text-amber-700 font-medium'
-                      : 'border-transparent text-gray-300 hover:border-gray-200 hover:text-gray-500'
-                  }`}
+                  className="text-[10px] px-1.5 py-[1px] rounded transition-colors"
+                  style={header.role
+                    ? { border: '1px solid var(--warn)', background: 'color-mix(in srgb, var(--warn) 14%, transparent)', color: 'var(--warn)', fontWeight: 500 }
+                    : { border: '1px solid transparent', color: 'var(--fg-4)' }}
                   title={header.role
                     ? `Category role: ${header.role}. Click to change.`
                     : 'Tag this column as a category level (drives the auto-derived Categories table & Group by)'}
@@ -363,7 +369,8 @@ export default function ColumnFilter({
                   {header.role ? `🏷 ${categoryRoleLabel(t, header.role)}` : '🏷'}
                 </button>
                 {categoryRolePickerIdx === index && (
-                  <div className="absolute z-20 right-0 top-full mt-0.5 bg-white border border-gray-200 rounded shadow-md py-1 min-w-[180px]">
+                  <div className="pl-grid-menu absolute z-20 right-0 top-full mt-0.5 rounded py-1 min-w-[180px]"
+                    style={{ background: 'var(--bg-2)', border: '1px solid var(--rule-2)', boxShadow: '0 8px 28px rgba(0,0,0,0.4)' }}>
                     {[{ value: null, label: t('noCategoryTag') }, ...CATEGORY_ROLES.map((r) => ({ value: r, label: categoryLevelLabel(t, levelOfRole(r)) }))].map((opt) => {
                       const active = (header.role || null) === opt.value;
                       return (
@@ -374,9 +381,10 @@ export default function ColumnFilter({
                             setHeaderRole(index, opt.value);
                             setCategoryRolePickerIdx(null);
                           }}
-                          className={`w-full text-left px-2 py-1 text-xs transition-colors ${
-                            active ? 'bg-amber-50 text-amber-700 font-medium' : 'text-gray-700 hover:bg-gray-50'
-                          }`}
+                          className="w-full text-left px-2 py-1 text-xs"
+                          style={active
+                            ? { background: 'color-mix(in srgb, var(--warn) 14%, transparent)', color: 'var(--warn)', fontWeight: 500 }
+                            : { color: 'var(--fg)' }}
                         >
                           {opt.label}
                         </button>
@@ -393,7 +401,8 @@ export default function ColumnFilter({
                   : [...hiddenColumnTitles, index];
                 onHiddenColumnTitlesChange?.(next);
               }}
-              className={`p-0.5 rounded transition-colors ${titleHidden ? 'text-indigo-500' : 'text-gray-300 hover:text-gray-500'}`}
+              className="p-0.5 rounded transition-colors"
+              style={{ color: titleHidden ? 'var(--accent)' : 'var(--fg-3)' }}
               title={titleHidden ? 'Show title' : 'Hide title'}
             >
               <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
@@ -408,15 +417,14 @@ export default function ColumnFilter({
         );
       })}
 
-      {/* + Add image column — only when the library is active. Lists roles
-          present in the library first, then the four canonical suggestions
-          for users whose library isn't role-tagged yet. */}
+      {/* + Add image column — only when the library is active. */}
       {canAddRoleColumns && addableRoles.length > 0 && (
         <div className="relative">
           <button
             type="button"
             onClick={() => setAddRolePickerOpen((v) => !v)}
-            className="flex items-center gap-1.5 text-xs text-indigo-600 hover:text-indigo-800 mt-1 mb-1 py-0.5 px-0.5 transition-colors"
+            className="flex items-center gap-1.5 mt-1 mb-1 py-0.5 px-0.5 transition-colors"
+            style={{ fontSize: 11, color: 'var(--accent)', background: 'transparent', border: 0, cursor: 'pointer' }}
           >
             <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
               <line x1="12" y1="5" x2="12" y2="19" />
@@ -425,15 +433,17 @@ export default function ColumnFilter({
             <span>Add image column</span>
           </button>
           {addRolePickerOpen && (
-            <div className="absolute z-10 left-0 top-full mt-0.5 bg-white border border-gray-200 rounded shadow-md py-1 min-w-[140px]">
+            <div className="pl-grid-menu absolute z-10 left-0 top-full mt-0.5 rounded py-1 min-w-[140px]"
+              style={{ background: 'var(--bg-2)', border: '1px solid var(--rule-2)', boxShadow: '0 8px 28px rgba(0,0,0,0.4)' }}>
               {addableRoles.map((role) => (
                 <button
                   key={role}
                   type="button"
                   onClick={() => addRoleColumn(role)}
-                  className="w-full text-left px-2 py-1 text-xs text-gray-700 hover:bg-indigo-50 flex items-center gap-1.5"
+                  className="w-full text-left px-2 py-1 text-xs flex items-center gap-1.5"
+                  style={{ color: 'var(--fg)' }}
                 >
-                  <span className="inline-flex items-center justify-center w-3 h-3 text-indigo-400 shrink-0">
+                  <span className="inline-flex items-center justify-center w-3 h-3 shrink-0" style={{ color: 'var(--accent)' }}>
                     <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                       <rect x="3" y="3" width="18" height="18" rx="2" />
                       <circle cx="8.5" cy="8.5" r="1.5" />
@@ -442,7 +452,7 @@ export default function ColumnFilter({
                   </span>
                   {roleLabel(role, t)}
                   {!availableRoles.includes(role) && (
-                    <span className="text-gray-400 text-[10px] ml-auto">suggested</span>
+                    <span className="text-[10px] ml-auto" style={{ color: 'var(--fg-4)' }}>suggested</span>
                   )}
                 </button>
               ))}
@@ -453,40 +463,38 @@ export default function ColumnFilter({
 
       {/* Unselected data columns */}
       {unselectedItems.map(({ header, index }) => (
-        <div key={header.id} className="flex items-center gap-1 text-xs text-gray-600 mb-1 border-l-2 border-transparent pl-0.5">
+        <div key={header.id} className="flex items-center gap-1 mb-1 border-l-2 border-transparent pl-0.5" style={{ fontSize: 11, color: 'var(--fg-3)' }}>
           <div className="w-[10px]" />
           <input
             type="checkbox"
             checked={false}
             onChange={() => onToggle([...selectedColumns, index])}
-            className="rounded"
+            style={cbStyle}
           />
           <span className="flex-1">{header.name}</span>
         </div>
       ))}
 
-      {/* Image folder selection. Role-picker is gone — roles are now real
-          columns in the list above; the folder list below stays as the source
-          of the image library. */}
+      {/* Image folder selection — folder list is the source of the library. */}
       {showImagesSection && (
         <>
-          <div className="mt-3 mb-2 pt-2 border-t border-gray-100">
-            <span className="text-2xs uppercase tracking-wider text-gray-400 font-semibold">Image library folders</span>
+          <div className="mt-3 mb-2 pt-2" style={{ borderTop: '1px solid var(--rule)' }}>
+            <span className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--fg-3)' }}>Image library folders</span>
           </div>
 
           {productFolders.length > 0 && (
             <div className="mb-2">
               <div className="flex items-center gap-2 mb-1">
-                <span className="text-2xs px-1.5 py-0.5 rounded-md font-medium bg-blue-100 text-blue-700">📷</span>
-                <span className="text-xs text-gray-600 flex-1">Product Images</span>
+                <span className="text-2xs px-1.5 py-0.5 rounded-md" style={{ background: 'var(--bg-3)' }}>📷</span>
+                <span className="flex-1" style={{ fontSize: 11, color: 'var(--fg-2)' }}>Product Images</span>
               </div>
               {productFolders.map((f) => (
-                <label key={f.id} className="flex items-center gap-2 text-xs text-gray-600 mb-0.5 ml-5 cursor-pointer">
+                <label key={f.id} className="flex items-center gap-2 mb-0.5 ml-5 cursor-pointer" style={{ fontSize: 11, color: 'var(--fg-2)' }}>
                   <input
                     type="checkbox"
                     checked={productArr.includes(f.id)}
                     onChange={() => toggleProductFolder(f.id)}
-                    className="rounded"
+                    style={cbStyle}
                   />
                   {f.name}
                 </label>
@@ -497,16 +505,16 @@ export default function ColumnFilter({
           {categoryFolders.length > 0 && (
             <div className="mb-2">
               <div className="flex items-center gap-2 mb-1">
-                <span className="text-2xs px-1.5 py-0.5 rounded-md font-medium bg-amber-100 text-amber-700">📷</span>
-                <span className="text-xs text-gray-600 flex-1">Category Images</span>
+                <span className="text-2xs px-1.5 py-0.5 rounded-md" style={{ background: 'var(--bg-3)' }}>📷</span>
+                <span className="flex-1" style={{ fontSize: 11, color: 'var(--fg-2)' }}>Category Images</span>
               </div>
               {categoryFolders.map((f) => (
-                <label key={f.id} className="flex items-center gap-2 text-xs text-gray-600 mb-0.5 ml-5 cursor-pointer">
+                <label key={f.id} className="flex items-center gap-2 mb-0.5 ml-5 cursor-pointer" style={{ fontSize: 11, color: 'var(--fg-2)' }}>
                   <input
                     type="checkbox"
                     checked={categoryArr.includes(f.id)}
                     onChange={() => toggleCategoryFolder(f.id)}
-                    className="rounded"
+                    style={cbStyle}
                   />
                   {f.name}
                 </label>
@@ -516,25 +524,24 @@ export default function ColumnFilter({
         </>
       )}
 
-      <hr className="my-2 border-gray-100" />
-      <label className="flex items-center gap-2 text-xs text-gray-500">
+      <hr className="my-2" style={{ border: 0, borderTop: '1px solid var(--rule)' }} />
+      <label className="flex items-center gap-2" style={{ fontSize: 11, color: 'var(--fg-3)' }}>
         <input
           type="checkbox"
           checked={hideColumnHeaders}
           onChange={(e) => onHideColumnHeadersChange(e.target.checked)}
-          className="rounded"
+          style={cbStyle}
         />
         Hide column titles
       </label>
-      {/* Only relevant when at least one image column is on the page. We hide
-          the checkbox otherwise so it doesn't dangle as a no-op control. */}
+      {/* Only relevant when at least one image column is on the page. */}
       {imageRoleColumns.length > 0 && onShowImageColumnTitlesChange && (
-        <label className="flex items-center gap-2 text-xs text-gray-500 mt-1">
+        <label className="flex items-center gap-2 mt-1" style={{ fontSize: 11, color: 'var(--fg-3)' }}>
           <input
             type="checkbox"
             checked={!!showImageColumnTitles}
             onChange={(e) => onShowImageColumnTitlesChange(e.target.checked)}
-            className="rounded"
+            style={cbStyle}
           />
           Show image column titles
         </label>
