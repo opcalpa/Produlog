@@ -56,9 +56,11 @@ const useUserTemplatesStore = create((set, get) => ({
     set({ hydrated: true });
   },
 
-  // Capture a new template. `styles` is the (possibly filtered) documentStyles
-  // snapshot. Returns the created record.
-  addTemplate({ name, description, category, scope, styles, include }) {
+  // Capture a new template. `kind`: 'style' (legacy — `styles` is a filtered
+  // documentStyles snapshot) or 'full' (whole catalog in `catalog`:
+  // documentStyles + specialPages + pageOrder + overrides + _nextId + size).
+  // Old records have no `kind` → treated as 'style'. Returns the created record.
+  addTemplate({ name, description, category, scope, styles, include, kind, catalog }) {
     const tpl = {
       id: genId(),
       name: (name || 'Untitled template').trim() || 'Untitled template',
@@ -67,8 +69,10 @@ const useUserTemplatesStore = create((set, get) => ({
       scope: scope || 'workspace', // 'me' | 'workspace'
       custom: true,
       createdAt: Date.now(),
+      kind: kind === 'full' ? 'full' : 'style',
       include: include || null,
       styles: styles || {},
+      ...(catalog ? { catalog } : {}),
     };
     set({ templates: [tpl, ...get().templates] });
     persist(get);

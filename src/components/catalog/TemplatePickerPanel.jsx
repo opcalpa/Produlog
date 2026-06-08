@@ -11,6 +11,9 @@ const SYSTEM_FONTS = new Set([
   'Verdana', 'Helvetica', 'Helvetica Neue', 'Trebuchet MS', 'Impact',
 ]);
 
+// A user template is "full" (whole-catalog) when it carries a catalog snapshot.
+const isFull = (t) => t.kind === 'full' || !!t.catalog;
+
 function preloadTemplateFonts() {
   const fonts = new Set();
   CATALOG_TEMPLATES.forEach((t) => {
@@ -33,7 +36,7 @@ function preloadTemplateFonts() {
 }
 
 // One template card — Direction B chrome (dark/mono/acid), warm-paper preview inside.
-function TemplateCard({ tpl, isActive, previewStyles, onApply, onDetails, onDelete }) {
+function TemplateCard({ tpl, isActive, previewStyles, badge, onApply, onDetails, onDelete }) {
   return (
     <div
       className="group"
@@ -60,13 +63,17 @@ function TemplateCard({ tpl, isActive, previewStyles, onApply, onDetails, onDele
           <span style={{ fontSize: 10, color: 'var(--fg-3)', lineHeight: 1.35, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{tpl.description}</span>
         )}
       </div>
-      {/* details (top-left, hover) */}
+      {/* full-catalog badge (bottom-left of preview) */}
+      {badge && (
+        <span className="pl-mono pl-caps" style={{ position: 'absolute', top: 5, left: 5, fontSize: 8, letterSpacing: 1, padding: '1px 5px', background: 'var(--accent)', color: 'var(--bg)', fontWeight: 600 }}>{badge}</span>
+      )}
+      {/* details (top-left, hover) — nudged right when a badge occupies the corner */}
       {onDetails && (
         <button
           onClick={(e) => { e.stopPropagation(); onDetails(tpl); }}
           title="View details"
           className="pl-mono opacity-0 group-hover:opacity-100"
-          style={{ position: 'absolute', top: 5, left: 5, width: 18, height: 18, display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--fg-2)', background: 'rgba(10,10,12,0.7)', border: '1px solid var(--rule-2)', cursor: 'pointer', transition: 'opacity 0.12s' }}
+          style={{ position: 'absolute', top: 5, left: badge ? 44 : 5, width: 18, height: 18, display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--fg-2)', background: 'rgba(10,10,12,0.7)', border: '1px solid var(--rule-2)', cursor: 'pointer', transition: 'opacity 0.12s' }}
         >
           <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
             <path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7" />
@@ -86,14 +93,14 @@ function TemplateCard({ tpl, isActive, previewStyles, onApply, onDetails, onDele
   );
 }
 
-export default function TemplatePickerPanel({ onApply, documentStyles }) {
+export default function TemplatePickerPanel({ onApply, onApplyFull, onOpenSaveTemplate, documentStyles }) {
   // Active template is the one whose ID is stored in documentStyles, so the
   // "Current" marker survives reloads, route changes, and remounts.
   const activeId = documentStyles?.templateId || null;
   const userTemplates = useUserTemplatesStore((s) => s.templates);
   const hydrate = useUserTemplatesStore((s) => s.hydrate);
   const removeTemplate = useUserTemplatesStore((s) => s.removeTemplate);
-  const [showSave, setShowSave] = useState(false);
+  const [showSave, setShowSave] = useState(false); // local fallback when no lifted opener
   const [detail, setDetail] = useState(null); // { tpl, isUser }
 
   useEffect(() => {
@@ -101,26 +108,49 @@ export default function TemplatePickerPanel({ onApply, documentStyles }) {
     hydrate();
   }, [hydrate]);
 
+  const fullTemplates = userTemplates.filter(isFull);
+  const styleTemplates = userTemplates.filter((t) => !isFull(t));
+
   function applyBuiltIn(t) {
     const mapped = mapTemplateToDocumentStyles(t);
     onApply({ ...mapped, templateId: t.id });
   }
   function applyUser(t) {
-    // User templates already hold the documentStyles shape — apply directly.
-    onApply({ ...t.styles, templateId: t.id });
+    if (isFull(t)) {
+      // Whole-catalog template — restore pages/order/overrides/style/size.
+      onApplyFull?.(t);
+    } else {
+      // Style theme — already holds the documentStyles shape; merge directly.
+      onApply({ ...t.styles, templateId: t.id });
+    }
   }
   function handleDelete(t) {
     if (typeof window !== 'undefined' && !window.confirm(`Delete template "${t.name}"?`)) return;
     removeTemplate(t.id);
   }
+  function openSave() {
+    if (onOpenSaveTemplate) onOpenSaveTemplate();
+    else setShowSave(true);
+  }
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-      {userTemplates.length > 0 && (
+      {fullTemplates.length > 0 && (
         <div>
-          <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--fg-3)', marginBottom: 8 }}>Your templates</div>
+          <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--fg-3)', marginBottom: 8 }}>Custom templates</div>
           <div className="grid grid-cols-2" style={{ gap: 8 }}>
-            {userTemplates.map((t) => (
+            {fullTemplates.map((t) => (
+              <TemplateCard key={t.id} tpl={t} isActive={activeId === t.id} previewStyles={dsToPreviewStyles(t.styles || t.catalog?.documentStyles)} badge="Full" onApply={applyUser} onDetails={() => setDetail({ tpl: t, isUser: true })} onDelete={handleDelete} />
+            ))}
+          </div>
+        </div>
+      )}
+
+      {styleTemplates.length > 0 && (
+        <div>
+          <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--fg-3)', marginBottom: 8 }}>Your style themes</div>
+          <div className="grid grid-cols-2" style={{ gap: 8 }}>
+            {styleTemplates.map((t) => (
               <TemplateCard key={t.id} tpl={t} isActive={activeId === t.id} previewStyles={dsToPreviewStyles(t.styles)} onApply={applyUser} onDetails={() => setDetail({ tpl: t, isUser: true })} onDelete={handleDelete} />
             ))}
           </div>
@@ -138,7 +168,7 @@ export default function TemplatePickerPanel({ onApply, documentStyles }) {
         </div>
       </div>
 
-      <button onClick={() => setShowSave(true)} className="pl-btn pl-btn-line" style={{ width: '100%', justifyContent: 'center', gap: 7, fontSize: 11 }}>
+      <button onClick={openSave} className="pl-btn pl-btn-line" style={{ width: '100%', justifyContent: 'center', gap: 7, fontSize: 11 }}>
         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
           <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z" /><path d="M17 21v-8H7v8M7 3v5h8" />
         </svg>

@@ -89,7 +89,7 @@ const defaultDocumentStyles = {
   // Page numbers
   showPageNumbers: true,
   pageNumberPosition: 'bottom-center', // bottom-left, bottom-center, bottom-right
-  pageNumberFormat: 'number', // number, dash, of-total
+  pageNumberFormat: 'plain', // plain, dash, of-total (matches Inspector PageNumberBody)
   // Master elements (repeat on every data page)
   showHeader: false,
   headerContent: '', // text shown in header area
@@ -555,6 +555,32 @@ const useCatalogPageStore = create((set, get) => ({
   setDocumentStyle(partial) {
     const next = { ...get().documentStyles, ...partial };
     set({ documentStyles: next });
+    persist(get);
+  },
+
+  // --- Custom Templates: full-catalog snapshot / restore ---
+  // Deep-cloned snapshot of the catalog's DESIGN + STRUCTURE (never product
+  // table data — that lives in useTableStore). Used to save a Custom Template
+  // and to stash a one-step restore point before applying one.
+  getCatalogSnapshot() {
+    const { documentStyles, specialPages, pageOrder, overrides, _nextId } = get();
+    return JSON.parse(JSON.stringify({ documentStyles, specialPages, pageOrder, overrides, _nextId }));
+  },
+
+  // Replace the whole catalog design/structure at once (Custom Template apply +
+  // its Undo). Deep-clones so the stored template object is never mutated by
+  // later edits. Missing slices are left untouched. documentStyles is merged
+  // over defaults so an older template can't strand undefined keys.
+  loadCatalogState(payload) {
+    if (!payload) return;
+    const p = JSON.parse(JSON.stringify(payload));
+    const patch = {};
+    if (p.documentStyles) patch.documentStyles = { ...defaultDocumentStyles, ...p.documentStyles };
+    if (p.specialPages) patch.specialPages = p.specialPages;
+    if (p.pageOrder) patch.pageOrder = p.pageOrder;
+    if (p.overrides !== undefined) patch.overrides = p.overrides || {};
+    if (typeof p._nextId === 'number') patch._nextId = p._nextId;
+    set(patch);
     persist(get);
   },
 

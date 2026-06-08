@@ -38,6 +38,7 @@ import TemplatesGallery from './TemplatesGallery';
 import { autoPickImageFolders } from '../../utils/autoPopulate';
 import { deriveCategories } from '../../utils/deriveCategories';
 import ExportDialog from './ExportDialog';
+import SaveAsTemplateModal from './SaveAsTemplateModal';
 
 const MM_TO_PX = 3.78;
 // Object roles the right-click context menu acts on.
@@ -162,8 +163,29 @@ export default function CatalogPage({ forceBare = false } = {}) {
   const [drawer, setDrawer] = useState('auto');
   const drawerSelSig = useRef('');
   const [showApplyToast, setShowApplyToast] = useState(false);
+  const [showSaveTemplate, setShowSaveTemplate] = useState(false);
+  // Full-catalog template apply stashes a complete prior state here (incl.
+  // _nextId + size, which useUndoRedo doesn't track) for a correct one-step Undo.
+  const fullApplyPriorRef = useRef(null);
   const applyToastTimerRef = useRef(null);
   const [previewMode, setPreviewMode] = useState('desktop');
+
+  // Apply a whole-catalog (Custom) template: restore pages/order/overrides/
+  // style/size, tag the active marker, and offer a complete one-step Undo.
+  function applyFullTemplate(tpl) {
+    const cat = tpl?.catalog;
+    if (!cat) return;
+    const store = useCatalogPageStore.getState();
+    fullApplyPriorRef.current = { ...store.getCatalogSnapshot(), size };
+    store.loadCatalogState({
+      ...cat,
+      documentStyles: { ...cat.documentStyles, templateId: tpl.id },
+    });
+    if (cat.size) setSize(cat.size);
+    setShowApplyToast(true);
+    clearTimeout(applyToastTimerRef.current);
+    applyToastTimerRef.current = setTimeout(() => setShowApplyToast(false), 6000);
+  }
 
   // Direction B editor chrome: app-bar Mode toggle. 'design' = the editor;
   // 'data' navigates to the table route (functional today); 'review' shows
@@ -791,6 +813,7 @@ export default function CatalogPage({ forceBare = false } = {}) {
         onModeChange={handleModeChange}
         onPresent={() => { if (pageInfo.total > 0) setPresentationMode(true); }}
         onExport={() => window.dispatchEvent(new CustomEvent('produlog:open-export'))}
+        onSaveTemplate={() => setShowSaveTemplate(true)}
         userInitial={(brandName || 'U').charAt(0).toUpperCase()}
       />
       {mode === 'review' ? (
@@ -833,12 +856,15 @@ export default function CatalogPage({ forceBare = false } = {}) {
         documentStyles={documentStyles}
         onDocumentStyleChange={setDocumentStyle}
         onApplyTemplate={(partial) => {
+          fullApplyPriorRef.current = null; // style apply → toast Undo uses useUndoRedo
           snapshot();
           setDocumentStyle(partial);
           setShowApplyToast(true);
           clearTimeout(applyToastTimerRef.current);
           applyToastTimerRef.current = setTimeout(() => setShowApplyToast(false), 6000);
         }}
+        onApplyFull={applyFullTemplate}
+        onOpenSaveTemplate={() => setShowSaveTemplate(true)}
         filteredByCategory={categoryFilteredRows}
         excludedProductIds={excludedProductIds}
         onExcludedProductsChange={setExcludedProductIds}
@@ -1082,8 +1108,25 @@ export default function CatalogPage({ forceBare = false } = {}) {
       )}
       {showApplyToast && (
         <TemplateAppliedToast
-          onUndo={() => { undo(); setShowApplyToast(false); }}
+          onUndo={() => {
+            const prior = fullApplyPriorRef.current;
+            if (prior) {
+              useCatalogPageStore.getState().loadCatalogState(prior);
+              if (prior.size) setSize(prior.size);
+              fullApplyPriorRef.current = null;
+            } else {
+              undo();
+            }
+            setShowApplyToast(false);
+          }}
           onClose={() => setShowApplyToast(false)}
+        />
+      )}
+      {showSaveTemplate && (
+        <SaveAsTemplateModal
+          documentStyles={documentStyles}
+          size={size}
+          onClose={() => setShowSaveTemplate(false)}
         />
       )}
       {objMenu && (

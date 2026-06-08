@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { createPortal } from 'react-dom';
 import useUserTemplatesStore from '../../store/useUserTemplatesStore';
+import useCatalogPageStore from '../../store/useCatalogPageStore';
 
 // "Save current look as a template" — target: surfaces/save-as-template.html.
 // Captures the catalog's current documentStyles (optionally a subset, per the
@@ -54,24 +55,33 @@ function Toggle({ on, onClick, disabled }) {
   );
 }
 
-export default function SaveAsTemplateModal({ documentStyles, onClose, onSaved }) {
+export default function SaveAsTemplateModal({ documentStyles, size, onClose, onSaved }) {
   const addTemplate = useUserTemplatesStore((s) => s.addTemplate);
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
   const [category, setCategory] = useState('Editorial');
   const [scope, setScope] = useState('workspace'); // 'me' | 'workspace'
+  const [mode, setMode] = useState('full'); // 'full' (whole catalog) | 'style' (theme only)
   const [inc, setInc] = useState({ typography: true, colors: true, layout: true, master: true });
 
   function handleSave() {
-    const styles = captureStyles(documentStyles, inc);
-    const tpl = addTemplate({
+    const common = {
       name: name.trim() || 'Untitled template',
       description,
       category: (category || 'custom').toLowerCase(),
       scope,
-      styles,
-      include: inc,
-    });
+    };
+    let tpl;
+    if (mode === 'full') {
+      // Whole-catalog snapshot: design + structure (never product data). `styles`
+      // mirrors documentStyles so the gallery preview/TemplateCard still works.
+      const snap = useCatalogPageStore.getState().getCatalogSnapshot();
+      const catalog = { ...snap, size };
+      tpl = addTemplate({ ...common, kind: 'full', catalog, styles: snap.documentStyles, include: null });
+    } else {
+      const styles = captureStyles(documentStyles, inc);
+      tpl = addTemplate({ ...common, kind: 'style', styles, include: inc });
+    }
     onSaved?.(tpl);
     onClose?.();
   }
@@ -99,7 +109,9 @@ export default function SaveAsTemplateModal({ documentStyles, onClose, onSaved }
               Save current look as a template
             </div>
             <div style={{ fontSize: 12, marginTop: 4, color: 'var(--fg-3)' }}>
-              Your fonts, colors and page-style choices — bottled up. Reusable across catalogs.
+              {mode === 'full'
+                ? 'Save this catalog’s whole design — pages, layout & style — to reuse on another brand.'
+                : 'Your fonts, colors and page-style choices — bottled up. Reusable across catalogs.'}
             </div>
           </div>
           <div style={{ flex: 1 }} />
@@ -152,34 +164,58 @@ export default function SaveAsTemplateModal({ documentStyles, onClose, onSaved }
 
           {/* RIGHT — what gets captured */}
           <div style={{ padding: 22 }}>
-            <div style={{ ...fieldLabel, marginBottom: 10 }}>What this template will include</div>
-            <div style={row}>
-              <span>Typography (3 roles)</span>
-              <Toggle on={inc.typography} onClick={() => setInc((s) => ({ ...s, typography: !s.typography }))} />
+            <div style={{ ...fieldLabel, marginBottom: 8 }}>What to save</div>
+            <div style={{ display: 'flex', gap: 6, marginBottom: 16 }}>
+              {[['full', 'Whole catalog'], ['style', 'Style theme']].map(([id, label]) => {
+                const on = mode === id;
+                return (
+                  <button key={id} type="button" onClick={() => setMode(id)} className="pl-btn pl-btn-line"
+                    style={{ flex: 1, justifyContent: 'center', ...(on ? { background: 'var(--bg-3)', borderColor: 'var(--accent)', color: 'var(--accent)' } : {}) }}>
+                    {label}
+                  </button>
+                );
+              })}
             </div>
-            <div style={row}>
-              <span>Colors &amp; palette</span>
-              <Toggle on={inc.colors} onClick={() => setInc((s) => ({ ...s, colors: !s.colors }))} />
-            </div>
-            <div style={row}>
-              <span>Layout &amp; spacing</span>
-              <Toggle on={inc.layout} onClick={() => setInc((s) => ({ ...s, layout: !s.layout }))} />
-            </div>
-            <div style={row}>
-              <span>Master elements &amp; cover</span>
-              <Toggle on={inc.master} onClick={() => setInc((s) => ({ ...s, master: !s.master }))} />
-            </div>
-            <div style={{ ...row, opacity: 0.5 }}>
-              <span>Brand kit (logo, colors, story)</span>
-              <Toggle on={false} disabled />
-            </div>
-            <div style={{ ...row, opacity: 0.5, borderBottom: 'none' }}>
-              <span>Sample data</span>
-              <Toggle on={false} disabled />
-            </div>
-            <div className="pl-mono" style={{ fontSize: 9, lineHeight: 1.5, marginTop: 14, color: 'var(--fg-4)' }}>
-              Product data, your real photos and copy stay with the catalog — not the template.
-            </div>
+
+            {mode === 'full' ? (
+              <>
+                <div style={{ ...fieldLabel, marginBottom: 10 }}>Includes</div>
+                {['Pages & order', 'Cover & special pages', 'Layout & spacing', 'Typography & colors'].map((label) => (
+                  <div key={label} style={{ ...row, color: 'var(--fg-2)' }}>
+                    <span>{label}</span>
+                    <span style={{ color: 'var(--accent)', fontSize: 13 }}>✓</span>
+                  </div>
+                ))}
+                <div className="pl-mono" style={{ fontSize: 9, lineHeight: 1.5, marginTop: 14, color: 'var(--fg-4)' }}>
+                  Reuse this whole catalog design on another brand. Product data, your real
+                  photos and brand text stay with the catalog — not the template.
+                </div>
+              </>
+            ) : (
+              <>
+                <div style={{ ...fieldLabel, marginBottom: 10 }}>This style theme will include</div>
+                <div style={row}>
+                  <span>Typography (3 roles)</span>
+                  <Toggle on={inc.typography} onClick={() => setInc((s) => ({ ...s, typography: !s.typography }))} />
+                </div>
+                <div style={row}>
+                  <span>Colors &amp; palette</span>
+                  <Toggle on={inc.colors} onClick={() => setInc((s) => ({ ...s, colors: !s.colors }))} />
+                </div>
+                <div style={row}>
+                  <span>Layout &amp; spacing</span>
+                  <Toggle on={inc.layout} onClick={() => setInc((s) => ({ ...s, layout: !s.layout }))} />
+                </div>
+                <div style={{ ...row, borderBottom: 'none' }}>
+                  <span>Master elements &amp; cover</span>
+                  <Toggle on={inc.master} onClick={() => setInc((s) => ({ ...s, master: !s.master }))} />
+                </div>
+                <div className="pl-mono" style={{ fontSize: 9, lineHeight: 1.5, marginTop: 14, color: 'var(--fg-4)' }}>
+                  Style only — fonts, colors and page-style choices. Product data, photos
+                  and copy stay with the catalog.
+                </div>
+              </>
+            )}
           </div>
         </div>
 
