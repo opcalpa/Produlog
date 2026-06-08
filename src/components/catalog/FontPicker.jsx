@@ -11,7 +11,7 @@ const CATEGORIES = [
   { key: 'monospace', label: 'Mono' },
 ];
 
-export default function FontPicker({ value, onChange, previewText }) {
+export default function FontPicker({ value, onChange, previewText, triggerClassName, triggerStyle }) {
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState('');
   const [category, setCategory] = useState('all');
@@ -101,8 +101,8 @@ export default function FontPicker({ value, onChange, previewText }) {
     <div className="relative" ref={ref}>
       <button
         onClick={handleOpen}
-        className="text-xs border rounded px-2 py-0.5 w-full min-w-0 text-left flex items-center justify-between gap-1 hover:bg-gray-50"
-        style={{ fontFamily: value }}
+        className={triggerClassName ?? 'text-xs border rounded px-2 py-0.5 w-full min-w-0 text-left flex items-center justify-between gap-1 hover:bg-gray-50'}
+        style={{ fontFamily: value, ...triggerStyle }}
       >
         <span className="truncate">{currentName}</span>
         <svg className="w-3 h-3 text-gray-400 shrink-0" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor">

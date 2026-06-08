@@ -19,8 +19,9 @@ import useProfileDrawer from '../../store/useProfileDrawer';
 import useAutoScrim from '../../hooks/useAutoScrim';
 import PageImagePicker from './PageImagePicker';
 import ColorField from './ColorField';
+import FontPicker from './FontPicker';
 import { COVER_COMPANY_OBJECTS, COVER_SOCIAL_OBJECTS } from '../../lib/coverObjects';
-import { FONT_LIST, FONT_WEIGHTS, preloadAllFonts } from '../../hooks/useGoogleFonts';
+import { FONT_WEIGHTS, preloadAllFonts } from '../../hooks/useGoogleFonts';
 import {
   TEXT_INSPECTOR_ROLES,
   supportedFields,
@@ -537,12 +538,21 @@ function SelectedBody({ single, extraIds = [], scope, hasOverride, onSnapshot, o
     body = <BodyPlaceholder kind="Element" phase="4.8" />;
   }
 
-  // Cover objects get a Position footer (drag/nudge) below their normal body.
+  // Cover objects get a Position footer (offset nudge/center) below their body.
   if (COVER_ROLES.includes(role)) {
     return (
       <div style={{ flex: 1, display: 'flex', flexDirection: 'column', minHeight: 0 }}>
         {body || <div style={{ flex: 1 }} />}
         <PositionControl single={single} onSnapshot={onSnapshot} />
+      </div>
+    );
+  }
+  // Free objects get the same Position footer, but driven by absolute x/y.
+  if (FREE_ROLES.includes(role)) {
+    return (
+      <div style={{ flex: 1, display: 'flex', flexDirection: 'column', minHeight: 0 }}>
+        {body || <div style={{ flex: 1 }} />}
+        <FreeElementPosition single={single} onSnapshot={onSnapshot} />
       </div>
     );
   }
@@ -558,6 +568,9 @@ const FIELD = {
   width: '100%', padding: '6px 8px', fontSize: 11, background: 'var(--bg-3)',
   color: 'var(--fg)', border: '1px solid var(--rule-2)', borderRadius: 0,
 };
+// Dark-inspector trigger for the font-preview FontPicker (its popup stays the
+// same light list as the left panel, so the picker reads identically everywhere).
+const FONT_TRIGGER = { ...FIELD, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 6, cursor: 'pointer', textAlign: 'left' };
 
 // ── Page-chrome inspector primitives ───────────────────────────────────────
 // Shared rows for the Page / Header / Footer / Page-number bodies. All edits
@@ -1357,7 +1370,7 @@ function FreeElementBody({ single, onSnapshot }) {
             <textarea value={el.content || ''} placeholder="Type…" onChange={(e) => set({ content: e.target.value })} rows={2} style={{ ...FIELD, resize: 'vertical', marginBottom: 8 }} />
             <div style={ROW}>
               <span className="pl-mono pl-caps" style={LABEL}>Font</span>
-              <select value={el.fontFamily || 'Arial'} onChange={(e) => set({ fontFamily: e.target.value })} className="pl-mono" style={FIELD}>{FONT_LIST.map((f) => <option key={f.name} value={f.name}>{f.name}</option>)}</select>
+              <FontPicker value={el.fontFamily || 'Arial'} onChange={(v) => set({ fontFamily: v })} triggerClassName="" triggerStyle={FONT_TRIGGER} />
             </div>
             {slider('Size', 'fontSize', 8, 96, el.fontSize || 16)}
             <div style={ROW}>
@@ -1393,6 +1406,65 @@ function FreeElementBody({ single, onSnapshot }) {
         {slider('Height', 'height', 4, 900, el.height || 100)}
         <button onClick={del} className="pl-mono pl-caps" style={{ marginTop: 14, width: '100%', padding: 8, fontSize: 10, cursor: 'pointer', background: 'transparent', color: 'var(--bad)', border: '1px solid var(--bad)' }}>Delete object</button>
         <div className="pl-mono" style={{ fontSize: 9, color: 'var(--fg-4)', marginTop: 10, lineHeight: 1.5 }}>Drag to move; drag a handle to resize (hold Shift to keep proportions); use the top knob to rotate.{el.type === 'text' ? ' Double-click to edit the text.' : ''}</div>
+      </div>
+    </div>
+  );
+}
+
+// Position footer for a free object — absolute x/y nudge + center on the page
+// axes (measured off the DOM, so it works at any zoom). Mirrors the cover
+// PositionControl visually so positioning feels identical for every object.
+function FreeElementPosition({ single, onSnapshot }) {
+  const specialPages = useCatalogPageStore((s) => s.specialPages);
+  const updateElement = useCatalogPageStore((s) => s.updateElement);
+  const found = findFreeElement(specialPages, single.id);
+  if (!found) return null;
+  const { pageId, el } = found;
+  const x = Math.round(el.x || 0);
+  const y = Math.round(el.y || 0);
+  const nudge = (ddx, ddy) => { onSnapshot?.(); updateElement(pageId, single.id, { x: x + ddx, y: y + ddy }); };
+  const center = (axis) => {
+    const node = document.querySelector(`[data-elements-overlay] [data-element-id="${single.id}"]`);
+    const page = node?.closest('[data-special-page-id]');
+    if (!node || !page) return;
+    const nr = node.getBoundingClientRect();
+    const pr = page.getBoundingClientRect();
+    // Zoom from a cover root if present, else derive from the element's own box.
+    const zAttr = page.querySelector('[data-cover-zoom]')?.getAttribute('data-cover-zoom');
+    const z = (zAttr && parseFloat(zAttr)) || (el.width ? nr.width / el.width : 1) || 1;
+    onSnapshot?.();
+    if (axis === 'x') {
+      const d = ((pr.left + pr.width / 2) - (nr.left + nr.width / 2)) / z;
+      updateElement(pageId, single.id, { x: Math.round(x + d) });
+    } else {
+      const d = ((pr.top + pr.height / 2) - (nr.top + nr.height / 2)) / z;
+      updateElement(pageId, single.id, { y: Math.round(y + d) });
+    }
+  };
+  const NudgeBtn = ({ label, onClick, title }) => (
+    <button onClick={onClick} title={title} className="pl-mono"
+      style={{ width: 26, height: 24, cursor: 'pointer', background: 'var(--bg-3)', color: 'var(--fg)', border: '1px solid var(--rule-2)', fontSize: 12, lineHeight: 1 }}>{label}</button>
+  );
+  return (
+    <div style={{ padding: '14px 16px', borderTop: '1px solid var(--rule)' }}>
+      <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--fg-3)', marginBottom: 8 }}>Position</div>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 8 }}>
+        <div style={{ display: 'flex', gap: 4 }}>
+          <NudgeBtn label="←" onClick={() => nudge(-1, 0)} title="Vänster" />
+          <NudgeBtn label="→" onClick={() => nudge(1, 0)} title="Höger" />
+          <NudgeBtn label="↑" onClick={() => nudge(0, -1)} title="Upp" />
+          <NudgeBtn label="↓" onClick={() => nudge(0, 1)} title="Ner" />
+        </div>
+        <span className="pl-mono" style={{ fontSize: 10, color: 'var(--fg-3)' }}>{x}, {y}</span>
+      </div>
+      <div style={{ display: 'flex', gap: 4 }}>
+        <button onClick={() => center('x')} title="Centrera horisontellt på sidan" className="pl-mono pl-caps"
+          style={{ flex: 1, height: 24, cursor: 'pointer', background: 'var(--bg-3)', color: 'var(--fg)', border: '1px solid var(--rule-2)', fontSize: 9 }}>↔ Centrera</button>
+        <button onClick={() => center('y')} title="Centrera vertikalt på sidan" className="pl-mono pl-caps"
+          style={{ flex: 1, height: 24, cursor: 'pointer', background: 'var(--bg-3)', color: 'var(--fg)', border: '1px solid var(--rule-2)', fontSize: 9 }}>↕ Centrera</button>
+      </div>
+      <div className="pl-mono" style={{ fontSize: 9, color: 'var(--fg-4)', marginTop: 8, lineHeight: 1.5 }}>
+        Dra objektet på sidan eller nudga med piltangenter (Shift = 10px).
       </div>
     </div>
   );
@@ -1452,10 +1524,7 @@ function SectionBody({ single, onSnapshot }) {
 
       <div style={ROW}>
         <span className="pl-mono pl-caps" style={LABEL}>Family</span>
-        <select value={family} onChange={(e) => setKey('FontFamily', e.target.value)}
-          className="pl-mono" style={FIELD}>
-          {FONT_LIST.map((f) => <option key={f.name} value={f.name}>{f.name}</option>)}
-        </select>
+        <FontPicker value={family} onChange={(v) => setKey('FontFamily', v)} triggerClassName="" triggerStyle={FONT_TRIGGER} />
       </div>
 
       <div style={ROW}>
@@ -1492,10 +1561,7 @@ function SectionBody({ single, onSnapshot }) {
 
       <div style={ROW}>
         <span className="pl-mono pl-caps" style={LABEL}>Family</span>
-        <select value={descFamily} onChange={(e) => setKey('DescFontFamily', e.target.value)}
-          className="pl-mono" style={FIELD}>
-          {FONT_LIST.map((f) => <option key={f.name} value={f.name}>{f.name}</option>)}
-        </select>
+        <FontPicker value={descFamily} onChange={(v) => setKey('DescFontFamily', v)} triggerClassName="" triggerStyle={FONT_TRIGGER} />
       </div>
 
       <div style={ROW}>
@@ -1601,15 +1667,7 @@ function TextBody({ single, extraIds = [], scope, hasOverride, onSnapshot }) {
         {fields.includes('fontFamily') && (
           <div style={ROW}>
             <span className="pl-mono pl-caps" style={LABEL}>Family</span>
-            <select className="pl-mono" style={FIELD} value={eff.fontFamily}
-              onChange={(e) => apply('fontFamily', e.target.value)}>
-              {!FONT_LIST.some((f) => f.value === eff.fontFamily) && (
-                <option value={eff.fontFamily} style={{ fontFamily: eff.fontFamily }}>{eff.fontFamily}</option>
-              )}
-              {FONT_LIST.map((f) => (
-                <option key={f.value} value={f.value} style={{ fontFamily: f.value }}>{f.name}</option>
-              ))}
-            </select>
+            <FontPicker value={eff.fontFamily} onChange={(v) => apply('fontFamily', v)} triggerClassName="" triggerStyle={FONT_TRIGGER} />
           </div>
         )}
 

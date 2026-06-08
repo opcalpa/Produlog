@@ -371,6 +371,27 @@ const useCatalogPageStore = create((set, get) => ({
     persist(get);
   },
 
+  // Reorder a free element within its page's elements array (= z-order; later
+  // in the array renders on top). dir: 'forward' | 'backward' | 'front' | 'back'.
+  moveElement(pageId, elId, dir) {
+    const pages = { ...get().specialPages };
+    const page = pages[pageId];
+    if (!page) return;
+    const els = [...page.elements];
+    const i = els.findIndex((e) => e.id === elId);
+    if (i < 0) return;
+    let j = i;
+    if (dir === 'forward') j = Math.min(els.length - 1, i + 1);
+    else if (dir === 'backward') j = Math.max(0, i - 1);
+    else if (dir === 'front') j = els.length - 1;
+    else if (dir === 'back') j = 0;
+    if (j === i) return;
+    els.splice(j, 0, els.splice(i, 1)[0]);
+    pages[pageId] = { ...page, elements: els };
+    set({ specialPages: pages });
+    persist(get);
+  },
+
   setElements(pageId, elements) {
     const pages = { ...get().specialPages };
     const page = pages[pageId];

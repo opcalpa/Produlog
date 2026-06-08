@@ -1,0 +1,31 @@
+import { useEffect, useRef } from 'react';
+
+// Modeless right-click menu for catalog objects. Presentational only — the
+// caller builds `items` ([{ label, fn, danger } | { divider:true }]) for the
+// right-clicked object's role. Closes on action / outside-click / Escape.
+export default function CatalogContextMenu({ x, y, items, onClose }) {
+  const ref = useRef(null);
+  useEffect(() => {
+    const onDown = (e) => { if (ref.current && !ref.current.contains(e.target)) onClose(); };
+    const onKey = (e) => { if (e.key === 'Escape') onClose(); };
+    document.addEventListener('mousedown', onDown);
+    document.addEventListener('keydown', onKey);
+    return () => { document.removeEventListener('mousedown', onDown); document.removeEventListener('keydown', onKey); };
+  }, [onClose]);
+  const rows = items.filter((it) => !it.divider).length;
+  const left = Math.min(x, window.innerWidth - 200);
+  const top = Math.min(y, window.innerHeight - (rows * 32 + 16));
+  return (
+    <div ref={ref} className="pl-root pl-mono"
+      style={{ position: 'fixed', top, left, zIndex: 5000, minWidth: 184, background: 'var(--bg-2)', border: '1px solid var(--rule)', boxShadow: '0 12px 32px rgba(0,0,0,0.4)', padding: 4, color: 'var(--fg)' }}>
+      {items.map((it, i) => (it.divider ? (
+        <div key={`d${i}`} style={{ height: 1, background: 'var(--rule)', margin: '4px 0' }} />
+      ) : (
+        <button key={i} onClick={() => { it.fn(); onClose(); }} className="pl-mono"
+          style={{ display: 'block', width: '100%', textAlign: 'left', padding: '7px 10px', fontSize: 11, background: 'transparent', border: 0, cursor: 'pointer', color: it.danger ? 'var(--bad)' : 'var(--fg-2)' }}>
+          {it.label}
+        </button>
+      )))}
+    </div>
+  );
+}

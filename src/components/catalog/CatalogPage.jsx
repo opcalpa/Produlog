@@ -8,6 +8,7 @@ import useGoogleFonts from '../../hooks/useGoogleFonts';
 import usePageEditor from '../../hooks/usePageEditor';
 import useCoverNudge from '../../hooks/useCoverNudge';
 import useFreeObjectKeys from '../../hooks/useFreeObjectKeys';
+import CatalogContextMenu from './CatalogContextMenu';
 import useImageLookup from '../../hooks/useImageLookup';
 import useAutoCutout from '../../hooks/useAutoCutout';
 import useUndoRedo from '../../hooks/useUndoRedo';
@@ -39,6 +40,9 @@ import { deriveCategories } from '../../utils/deriveCategories';
 import ExportDialog from './ExportDialog';
 
 const MM_TO_PX = 3.78;
+// Object roles the right-click context menu acts on.
+const FREE_ROLES_CP = ['freeText', 'freeShape', 'freeImage'];
+const COVER_ROLES_CP = ['pageTitle', 'pageEyebrow', 'pageDescription', 'pageContact', 'pageLogo', 'coverDivider'];
 
 export default function CatalogPage({ forceBare = false } = {}) {
   const t = useT();
@@ -135,6 +139,8 @@ export default function CatalogPage({ forceBare = false } = {}) {
   const [pageInfo, setPageInfo] = useState({ current: 1, total: 0 });
   const [groupBy, setGroupBy] = useState({ enabled: false, columnIndex: null, secondaryColumnIndex: null, showPrimaryImage: true, showSecondaryImage: true });
   const [editingPageId, setEditingPageId] = useState(null);
+  // Right-click context menu for catalog objects ({ x, y, id, role } | null).
+  const [objMenu, setObjMenu] = useState(null);
   // When the user clicks a specific element on a special page in preview, we
   // enter edit mode AND pre-select that element so the toolbar immediately
   // shows its controls — instead of dropping them into edit mode unselected
@@ -285,6 +291,90 @@ export default function CatalogPage({ forceBare = false } = {}) {
       useCatalogSelectionStore.getState().select(newId, role);
     }
   }, [documentStyles]);
+
+  // ── Right-click context menu actions ──────────────────────────────────────
+  const findFreeEl = useCallback((id) => {
+    const sp = useCatalogPageStore.getState().specialPages;
+    for (const pid of Object.keys(sp || {})) {
+      const el = (sp[pid].elements || []).find((e) => e.id === id);
+      if (el) return { pageId: pid, el };
+    }
+    return null;
+  }, []);
+  // Center an object on a page axis, measured off the DOM (works at any zoom).
+  // Free objects move via x/y; cover objects via their dx/dy offset override.
+  const centerObject = useCallback((id, role, axis) => {
+    const isFree = FREE_ROLES_CP.includes(role);
+    const canvas = document.querySelector('.pl-design-canvas') || document;
+    const node = isFree
+      ? canvas.querySelector(`[data-elements-overlay] [data-element-id="${id}"]`)
+      : [...canvas.querySelectorAll(`[data-element-id="${id}"]`)].sort((a, b) => b.getBoundingClientRect().width - a.getBoundingClientRect().width)[0];
+    const root = node?.closest('[data-cover-root]') || node?.closest('[data-special-page-id]');
+    if (!node || !root) return;
+    const nr = node.getBoundingClientRect();
+    const rr = root.getBoundingClientRect();
+    const store = useCatalogPageStore.getState();
+    store.snapshot();
+    if (isFree) {
+      const f = findFreeEl(id); if (!f) return;
+      const zAttr = root.querySelector('[data-cover-zoom]')?.getAttribute('data-cover-zoom');
+      const z = (zAttr && parseFloat(zAttr)) || (f.el.width ? nr.width / f.el.width : 1) || 1;
+      if (axis === 'x') store.updateElement(f.pageId, id, { x: Math.round((f.el.x || 0) + ((rr.left + rr.width / 2) - (nr.left + nr.width / 2)) / z) });
+      else store.updateElement(f.pageId, id, { y: Math.round((f.el.y || 0) + ((rr.top + rr.height / 2) - (nr.top + nr.height / 2)) / z) });
+    } else {
+      const z = parseFloat(root.getAttribute('data-cover-zoom')) || 1;
+      const o = store.overrides[id]?.overrides || {};
+      if (axis === 'x') store.setOverride(id, role, { dx: Math.round((o.dx || 0) + ((rr.left + rr.width / 2) - (nr.left + nr.width / 2)) / z) });
+      else store.setOverride(id, role, { dy: Math.round((o.dy || 0) + ((rr.top + rr.height / 2) - (nr.top + nr.height / 2)) / z) });
+    }
+  }, [findFreeEl]);
+  const buildMenuItems = useCallback((menu) => {
+    if (!menu) return [];
+    const store = useCatalogPageStore.getState();
+    const items = [
+      { label: '↔ Centrera horisontellt', fn: () => centerObject(menu.id, menu.role, 'x') },
+      { label: '↕ Centrera vertikalt', fn: () => centerObject(menu.id, menu.role, 'y') },
+    ];
+    if (FREE_ROLES_CP.includes(menu.role)) {
+      const f = findFreeEl(menu.id);
+      items.push({ divider: true });
+      items.push({ label: 'Flytta fram', fn: () => { if (f) { store.snapshot(); store.moveElement(f.pageId, menu.id, 'forward'); } } });
+      items.push({ label: 'Flytta bak', fn: () => { if (f) { store.snapshot(); store.moveElement(f.pageId, menu.id, 'backward'); } } });
+      items.push({ divider: true });
+      items.push({ label: 'Duplicera', fn: () => {
+        if (!f) return;
+        store.snapshot();
+        const copy = { ...f.el }; delete copy.id;
+        const newId = store.addElement(f.pageId, { ...copy, x: (f.el.x || 0) + 20, y: (f.el.y || 0) + 20 });
+        if (newId) useCatalogSelectionStore.getState().select(newId, menu.role);
+      } });
+      items.push({ label: 'Ta bort', danger: true, fn: () => {
+        if (!f) return;
+        store.snapshot();
+        store.removeElement(f.pageId, menu.id);
+        useCatalogSelectionStore.getState().clear();
+      } });
+    }
+    return items;
+  }, [centerObject, findFreeEl]);
+
+  // Bind the right-click handler on the preview canvas. Resolves the clicked
+  // object via its data-element-id/role, selects it, and opens the menu.
+  useEffect(() => {
+    const el = previewContainerRef.current;
+    if (!el) return undefined;
+    function onCtx(e) {
+      const node = e.target.closest('[data-element-id]');
+      const id = node?.dataset.elementId;
+      const role = node?.dataset.role;
+      if (!id || !role || ![...FREE_ROLES_CP, ...COVER_ROLES_CP].includes(role)) return;
+      e.preventDefault();
+      useCatalogSelectionStore.getState().select(id, role);
+      setObjMenu({ x: e.clientX, y: e.clientY, id, role });
+    }
+    el.addEventListener('contextmenu', onCtx);
+    return () => el.removeEventListener('contextmenu', onCtx);
+  }, []);
 
   // Click on styled text in preview → focus the matching style section in sidebar
   const handlePreviewClick = useCallback((e) => {
@@ -995,6 +1085,9 @@ export default function CatalogPage({ forceBare = false } = {}) {
           onUndo={() => { undo(); setShowApplyToast(false); }}
           onClose={() => setShowApplyToast(false)}
         />
+      )}
+      {objMenu && (
+        <CatalogContextMenu x={objMenu.x} y={objMenu.y} items={buildMenuItems(objMenu)} onClose={() => setObjMenu(null)} />
       )}
     </div>
   );
