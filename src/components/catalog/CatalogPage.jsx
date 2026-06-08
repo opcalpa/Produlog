@@ -7,6 +7,7 @@ import useResizable from '../../hooks/useResizable';
 import useGoogleFonts from '../../hooks/useGoogleFonts';
 import usePageEditor from '../../hooks/usePageEditor';
 import useCoverNudge from '../../hooks/useCoverNudge';
+import useFreeObjectKeys from '../../hooks/useFreeObjectKeys';
 import useImageLookup from '../../hooks/useImageLookup';
 import useAutoCutout from '../../hooks/useAutoCutout';
 import useUndoRedo from '../../hooks/useUndoRedo';
@@ -244,6 +245,47 @@ export default function CatalogPage({ forceBare = false } = {}) {
   const previewContainerRef = useRef(null);
   const sidebarRef = useRef(null);
 
+  // Modeless insert — add a free object (text/shape/line/image) onto the
+  // special page currently most-centered in the viewport. The object lands
+  // selected (Inspector opens for it) so the user can drag/style immediately.
+  // Free objects render as an OVERLAY on top of the template (PageElementsOverlay).
+  const handleInsertElement = useCallback((kind, opts = {}) => {
+    const container = previewContainerRef.current;
+    let pageId = null;
+    if (container) {
+      const mid = container.scrollTop + container.clientHeight / 2;
+      let best = Infinity;
+      container.querySelectorAll('[data-special-page-id]').forEach((el) => {
+        const m = el.offsetTop + el.offsetHeight / 2;
+        const d = Math.abs(m - mid);
+        if (d < best) { best = d; pageId = el.getAttribute('data-special-page-id'); }
+      });
+    }
+    if (!pageId) pageId = 'page_front';
+    const store = useCatalogPageStore.getState();
+    store.snapshot();
+    const bodyFont = documentStyles?.fontFamily || 'Arial';
+    const accent = documentStyles?.accentColor || '#3B82F6';
+    let el = null;
+    if (kind === 'text') {
+      el = { type: 'text', x: 60, y: 60, width: 240, height: 48, content: '', fontFamily: bodyFont, fontSize: 18, fontWeight: 400, fontStyle: 'normal', textAlign: 'left', color: documentStyles?.headerColor || '#111111' };
+    } else if (kind === 'square') {
+      el = { type: 'shape', shape: 'rectangle', x: 60, y: 60, width: 120, height: 120, fill: accent, strokeWidth: 0, borderRadius: 0 };
+    } else if (kind === 'circle') {
+      el = { type: 'shape', shape: 'circle', x: 60, y: 60, width: 120, height: 120, fill: accent, strokeWidth: 0 };
+    } else if (kind === 'line') {
+      el = { type: 'shape', shape: 'rectangle', x: 60, y: 80, width: 220, height: 4, fill: documentStyles?.headerColor || '#111111', strokeWidth: 0, borderRadius: 2 };
+    } else if (kind === 'image' && opts.src) {
+      el = { type: 'image', x: 60, y: 60, width: opts.width || 200, height: opts.height || 200, src: opts.src };
+    }
+    if (!el) return;
+    const newId = store.addElement(pageId, el);
+    if (newId) {
+      const role = kind === 'text' ? 'freeText' : kind === 'image' ? 'freeImage' : 'freeShape';
+      useCatalogSelectionStore.getState().select(newId, role);
+    }
+  }, [documentStyles]);
+
   // Click on styled text in preview → focus the matching style section in sidebar
   const handlePreviewClick = useCallback((e) => {
     // A click directly on a special-page element should enter edit mode and
@@ -337,6 +379,10 @@ export default function CatalogPage({ forceBare = false } = {}) {
   // the editor — the hook self-gates on a cover object being selected, so it's
   // inert until one is (covers are now editable in place, no edit mode needed).
   useCoverNudge(true);
+  // Keyboard commands for free overlay objects: delete, copy/paste, select-all
+  // (Cmd+A), and multi-nudge. Self-gates on a free object being selected / in
+  // view, and never fires while typing in a field.
+  useFreeObjectKeys(true);
 
   // Reset the right-gutter drawer to selection-following whenever the
   // selection itself changes (a manual open/closed override only lasts
@@ -747,6 +793,7 @@ export default function CatalogPage({ forceBare = false } = {}) {
       <div className="flex-1 flex flex-col min-w-0">
         <PreviewToolbar
           zoom={zoom}
+          onInsertElement={handleInsertElement}
           onZoomIn={zoomIn}
           onZoomOut={zoomOut}
           onSetZoom={setZoom}

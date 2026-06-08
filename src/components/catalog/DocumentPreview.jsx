@@ -548,6 +548,7 @@ export default function DocumentPreview({
                 data-page={i}
                 className="shadow-lg catalog-preview"
                 data-style-target="margin" data-style-label="Page margins"
+                {...(entry.type === 'special' ? { 'data-special-page-id': entry.page.id } : {})}
                 {...(entry.type === 'data'
                   ? { 'data-element-id': 'page::page', 'data-role': 'page' }
                   : (entry.type === 'special' && ['front', 'back', 'brand', 'season', 'toc'].includes(entry.page?.type)

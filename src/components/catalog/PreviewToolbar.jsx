@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect } from 'react';
-import { FONT_LIST, FONT_WEIGHTS } from '../../hooks/useGoogleFonts';
+import { FONT_WEIGHTS } from '../../hooks/useGoogleFonts';
 import { resizeImage } from './EditorToolbar';
 import FontPicker from './FontPicker';
 
@@ -54,8 +54,109 @@ function IconBtn({ active, danger, disabled, title, onClick, children, style }) 
   );
 }
 
+// All zoom/fit controls collapsed behind one magnifying-glass button to save
+// horizontal room in the top bar (for the insert/create cluster). Opens a
+// popover with −/+/slider, quick presets and Fit width / Fit page.
+function ZoomControl({ zoom, onZoomIn, onZoomOut, onSetZoom, fitWidth, fitPage }) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef(null);
+  useEffect(() => {
+    if (!open) return;
+    const onDown = (e) => { if (ref.current && !ref.current.contains(e.target)) setOpen(false); };
+    const onKey = (e) => { if (e.key === 'Escape') setOpen(false); };
+    document.addEventListener('mousedown', onDown);
+    document.addEventListener('keydown', onKey);
+    return () => { document.removeEventListener('mousedown', onDown); document.removeEventListener('keydown', onKey); };
+  }, [open]);
+  const pct = Math.round(zoom * 100);
+  const item = { display: 'block', width: '100%', textAlign: 'left', padding: '7px 10px', fontSize: 9, background: 'transparent', border: 0, color: 'var(--fg-2)', cursor: 'pointer' };
+  return (
+    <div ref={ref} style={{ position: 'relative', flexShrink: 0 }}>
+      <button onClick={() => setOpen((o) => !o)} title="Zoom" className="pl-mono"
+        style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '4px 8px', height: 28, background: open ? 'var(--bg-3)' : 'transparent', border: '1px solid var(--rule-2)', color: 'var(--fg-2)', cursor: 'pointer', fontSize: 11 }}>
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="11" cy="11" r="7" /><line x1="21" y1="21" x2="16.65" y2="16.65" /></svg>
+        <span style={{ minWidth: 30, textAlign: 'right' }}>{pct}%</span>
+        <svg width="9" height="9" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" style={{ opacity: 0.7 }}><path d="M4 6l4 4 4-4" /></svg>
+      </button>
+      {open && (
+        <div className="pl-mono" style={{ position: 'absolute', top: 'calc(100% + 6px)', left: 0, zIndex: 60, width: 190, background: 'var(--bg-2)', border: '1px solid var(--rule)', boxShadow: '0 12px 28px rgba(0,0,0,0.4)', padding: 6 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '2px 4px 8px' }}>
+            <IconBtn onClick={onZoomOut} title="Zoom out">&minus;</IconBtn>
+            <input type="range" min={25} max={300} value={pct} onChange={(e) => onSetZoom(Number(e.target.value) / 100)} style={{ flex: 1, accentColor: 'var(--accent)' }} />
+            <IconBtn onClick={onZoomIn} title="Zoom in">+</IconBtn>
+          </div>
+          <div style={{ display: 'flex', justifyContent: 'space-between', gap: 4, padding: '0 4px 8px' }}>
+            {[50, 100, 150, 200].map((p) => (
+              <button key={p} onClick={() => onSetZoom(p / 100)} className="pl-mono"
+                style={{ flex: 1, fontSize: 10, padding: '4px 0', background: pct === p ? 'var(--accent)' : 'transparent', color: pct === p ? 'var(--bg)' : 'var(--fg-3)', border: '1px solid var(--rule-2)', cursor: 'pointer' }}>{p}</button>
+            ))}
+          </div>
+          <div style={{ borderTop: '1px solid var(--rule)' }}>
+            <button onClick={() => { fitWidth(); setOpen(false); }} className="pl-mono pl-caps" style={item}>Fit width</button>
+            <button onClick={() => { fitPage(); setOpen(false); }} className="pl-mono pl-caps" style={item}>Fit page</button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// Modeless "+ Add" — insert a free object (text / shape / line / image) onto
+// the page currently in view. Always available (no edit mode to enter); the
+// object lands selected so the user can drag/style it immediately. Collected
+// behind one button to keep the top bar tight.
+function AddMenu({ onInsert }) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef(null);
+  useEffect(() => {
+    if (!open) return;
+    const onDown = (e) => { if (ref.current && !ref.current.contains(e.target)) setOpen(false); };
+    const onKey = (e) => { if (e.key === 'Escape') setOpen(false); };
+    document.addEventListener('mousedown', onDown);
+    document.addEventListener('keydown', onKey);
+    return () => { document.removeEventListener('mousedown', onDown); document.removeEventListener('keydown', onKey); };
+  }, [open]);
+  const pickImage = () => {
+    const input = document.createElement('input');
+    input.type = 'file'; input.accept = 'image/*';
+    input.onchange = async (e) => {
+      const file = e.target.files?.[0]; if (!file) return;
+      const { dataUrl, width, height } = await resizeImage(file);
+      const scale = Math.min(280 / width, 280 / height, 1);
+      onInsert('image', { src: dataUrl, width: Math.round(width * scale), height: Math.round(height * scale) });
+    };
+    input.click();
+  };
+  const Row = ({ label, path, fn }) => (
+    <button onClick={() => { fn(); setOpen(false); }} className="pl-mono"
+      style={{ display: 'flex', alignItems: 'center', gap: 9, width: '100%', textAlign: 'left', padding: '7px 10px', fontSize: 11, background: 'transparent', border: 0, color: 'var(--fg-2)', cursor: 'pointer' }}>
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ color: 'var(--fg-3)', flexShrink: 0 }}>{path}</svg>
+      {label}
+    </button>
+  );
+  return (
+    <div ref={ref} style={{ position: 'relative', flexShrink: 0 }}>
+      <button onClick={() => setOpen((o) => !o)} title="Add object" className="pl-mono pl-caps"
+        style={{ display: 'flex', alignItems: 'center', gap: 6, height: 28, padding: '0 10px', background: open ? 'var(--bg-3)' : 'transparent', border: '1px solid var(--rule-2)', color: 'var(--fg-2)', cursor: 'pointer', fontSize: 10 }}>
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><line x1="12" y1="5" x2="12" y2="19" /><line x1="5" y1="12" x2="19" y2="12" /></svg>
+        Add
+      </button>
+      {open && (
+        <div style={{ position: 'absolute', top: 'calc(100% + 6px)', left: 0, zIndex: 60, width: 160, background: 'var(--bg-2)', border: '1px solid var(--rule)', boxShadow: '0 12px 28px rgba(0,0,0,0.4)', padding: 4 }}>
+          <Row label="Text" path={<><polyline points="4 7 4 4 20 4 20 7" /><line x1="9" y1="20" x2="15" y2="20" /><line x1="12" y1="4" x2="12" y2="20" /></>} fn={() => onInsert('text')} />
+          <Row label="Square" path={<rect x="4" y="4" width="16" height="16" rx="1" />} fn={() => onInsert('square')} />
+          <Row label="Circle" path={<circle cx="12" cy="12" r="8" />} fn={() => onInsert('circle')} />
+          <Row label="Line" path={<line x1="4" y1="12" x2="20" y2="12" />} fn={() => onInsert('line')} />
+          <Row label="Image" path={<><rect x="3" y="3" width="18" height="18" rx="2" /><circle cx="8.5" cy="8.5" r="1.5" /><polyline points="21 15 16 10 5 21" /></>} fn={pickImage} />
+        </div>
+      )}
+    </div>
+  );
+}
+
 export default function PreviewToolbar({
   zoom,
+  onInsertElement,
   onZoomIn,
   onZoomOut,
   onSetZoom,
@@ -64,7 +165,6 @@ export default function PreviewToolbar({
   pageHeightPx,
   pageInfo,
   // Undo/Redo
-  onSnapshot,
   onUndo,
   onRedo,
   canUndo,
@@ -97,8 +197,6 @@ export default function PreviewToolbar({
   bgFit = 'cover',
   onBgFitChange,
   onRecenterBg,
-  previewMode,
-  onPreviewMode,
   showGrid,
   onToggleGrid,
   onPresentation,
@@ -136,7 +234,6 @@ export default function PreviewToolbar({
     input.click();
   }
 
-  const pct = Math.round(zoom * 100);
   const isText = selectedElement?.type === 'text';
   const isShape = selectedElement?.type === 'shape';
   const isImage = selectedElement?.type === 'image';
@@ -163,12 +260,8 @@ export default function PreviewToolbar({
         transition: 'background 0.15s, border-color 0.15s',
       }}
     >
-      {/* Zoom controls */}
-      <IconBtn onClick={onZoomOut} title="Zoom out">&minus;</IconBtn>
-      <button onClick={fitPage} title="Click to fit page" className="pl-mono" style={{ minWidth: 42, textAlign: 'center', color: 'var(--fg-2)', fontSize: 11, padding: '3px 4px', background: 'transparent', border: 0, cursor: 'pointer' }}>{pct}%</button>
-      <IconBtn onClick={onZoomIn} title="Zoom in">+</IconBtn>
-      <button onClick={fitWidth} className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--fg-3)', padding: '4px 8px', background: 'transparent', border: 0, cursor: 'pointer' }}>Fit Width</button>
-      <button onClick={fitPage} className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--fg-3)', padding: '4px 8px', background: 'transparent', border: 0, cursor: 'pointer' }}>Fit Page</button>
+      {/* Zoom — all controls collapsed behind one magnifying-glass button */}
+      <ZoomControl zoom={zoom} onZoomIn={onZoomIn} onZoomOut={onZoomOut} onSetZoom={onSetZoom} fitWidth={fitWidth} fitPage={fitPage} />
 
       {/* Undo/Redo */}
       {divider}
@@ -184,6 +277,9 @@ export default function PreviewToolbar({
           <path d="M20.49 15a9 9 0 1 1-2.13-9.36L23 10" />
         </svg>
       </IconBtn>
+
+      {/* Insert (modeless) — add a free object onto the page in view */}
+      {onInsertElement && (<>{divider}<AddMenu onInsert={onInsertElement} /></>)}
 
       {/* Editing controls */}
       {editingPageId && (

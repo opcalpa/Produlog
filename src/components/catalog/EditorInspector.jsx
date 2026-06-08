@@ -60,6 +60,10 @@ const ROLE_LABEL = {
   pageContact: 'Contact',
   pageLogo: 'Logo',
   coverDivider: 'Divider',
+  // Free user-added objects (overlay on top of the template).
+  freeText: 'Text',
+  freeShape: 'Shape',
+  freeImage: 'Image',
   // Cover background — clicking the empty area of the Front / Back page selects
   // the cover itself, opening its whole-composition controls (CoverBody).
   cover: 'Cover',
@@ -94,6 +98,9 @@ const SPECIAL_PAGE_NAME = {
 // ADDRESS; the inspector frames these as "Type · on <page>", never as a
 // page-specific object. Keep in sync with the universal page text roles.
 const SEMANTIC_PAGE_ROLES = ['pageTitle', 'pageEyebrow', 'pageDescription', 'pageContact', 'coverDivider', 'pageLogo'];
+
+// Free user-added overlay objects — per-element, no global/just-this scope.
+const FREE_ROLES = ['freeText', 'freeShape', 'freeImage'];
 
 // Which page a given element id lives on, for the inspector locator line.
 // Returns null for ids that aren't on a composed special page (e.g. products).
@@ -208,6 +215,7 @@ export default function EditorInspector({ onSnapshot, onReplaceImage, width = 28
               if (primary.role === 'cover') {
                 return SPECIAL_PAGE_NAME[primary.id.replace(/::cover$/, '')] || 'Page';
               }
+              if (FREE_ROLES.includes(primary.role)) return roleLabel(primary.role);
               // Recurring TYPE on a special page → "Title · Back page", framing
               // it as the shared type located on a page, not a per-page object.
               if (!sameRole) {
@@ -232,7 +240,7 @@ export default function EditorInspector({ onSnapshot, onReplaceImage, width = 28
           </div>
         )}
 
-        {primary && primary.role !== 'productCard' && primary.role !== 'sectionTitle' && primary.role !== 'pageLogo' && primary.role !== 'cover' && !PAGE_CHROME_ROLES.includes(primary.role) && mode === 'style' && (
+        {primary && primary.role !== 'productCard' && primary.role !== 'sectionTitle' && primary.role !== 'pageLogo' && primary.role !== 'cover' && !FREE_ROLES.includes(primary.role) && !PAGE_CHROME_ROLES.includes(primary.role) && mode === 'style' && (
           <ScopeToggle scope={scope} setScope={setScope} role={primary.role} roleCount={roleCount} multiCount={sameRole ? selected.length : 0} roleOverrideCount={roleOverrideCount} onResetRole={resetRole} />
         )}
 
@@ -513,6 +521,8 @@ function SelectedBody({ single, extraIds = [], scope, hasOverride, onSnapshot, o
     body = <CardBody single={single} extraIds={extraIds} hasOverride={hasOverride} onSnapshot={onSnapshot} />;
   } else if (role === 'coverDivider') {
     body = <DividerBody single={single} scope={scope} onSnapshot={onSnapshot} />;
+  } else if (role === 'freeText' || role === 'freeShape' || role === 'freeImage') {
+    body = <FreeElementBody single={single} onSnapshot={onSnapshot} />;
   } else if (role === 'cover') {
     body = <CoverBody single={single} onSnapshot={onSnapshot} />;
   } else if (role === 'page') {
@@ -1302,6 +1312,87 @@ function ContactFieldsControl({ single, onSnapshot }) {
       {COVER_SOCIAL_OBJECTS.map((o) => row(o.source, o.label))}
       <div className="pl-mono" style={{ fontSize: 9, color: 'var(--fg-4)', marginTop: 8, lineHeight: 1.5 }}>
         Values are saved to your Profile and reused everywhere. Empty fields stay hidden.
+      </div>
+    </div>
+  );
+}
+
+// Locate a free element (and its owning page) by id across all special pages.
+function findFreeElement(specialPages, id) {
+  for (const pid of Object.keys(specialPages || {})) {
+    const el = (specialPages[pid].elements || []).find((e) => e.id === id);
+    if (el) return { pageId: pid, el };
+  }
+  return null;
+}
+
+// Controls for a free user-added overlay object (text / shape / image). Writes
+// straight to the element via updateElement; per-element only (no global scope).
+function FreeElementBody({ single, onSnapshot }) {
+  const specialPages = useCatalogPageStore((s) => s.specialPages);
+  const updateElement = useCatalogPageStore((s) => s.updateElement);
+  const removeElement = useCatalogPageStore((s) => s.removeElement);
+  const clearSel = useCatalogSelectionStore((s) => s.clear);
+  const found = findFreeElement(specialPages, single.id);
+  if (!found) return <div className="pl-mono" style={{ padding: '14px 16px', fontSize: 11, color: 'var(--fg-4)' }}>Object not found.</div>;
+  const { pageId, el } = found;
+  const set = (patch) => { onSnapshot?.(); updateElement(pageId, single.id, patch); };
+  const del = () => { onSnapshot?.(); removeElement(pageId, single.id); clearSel(); };
+  const slider = (label, key, min, max, val) => (
+    <div style={ROW}>
+      <span className="pl-mono pl-caps" style={LABEL}>{label}</span>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+        <input type="range" min={min} max={max} value={Math.round(val)} onChange={(e) => set({ [key]: Number(e.target.value) })} style={{ flex: 1, accentColor: 'var(--accent)' }} />
+        <span className="pl-mono" style={{ fontSize: 10, color: 'var(--fg-3)', width: 34, textAlign: 'right' }}>{Math.round(val)}</span>
+      </div>
+    </div>
+  );
+
+  return (
+    <div style={{ flex: 1, overflow: 'auto' }}>
+      <div style={{ padding: 16 }}>
+        {el.type === 'text' && (
+          <>
+            <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--fg-3)', marginBottom: 8 }}>Text</div>
+            <textarea value={el.content || ''} placeholder="Type…" onChange={(e) => set({ content: e.target.value })} rows={2} style={{ ...FIELD, resize: 'vertical', marginBottom: 8 }} />
+            <div style={ROW}>
+              <span className="pl-mono pl-caps" style={LABEL}>Font</span>
+              <select value={el.fontFamily || 'Arial'} onChange={(e) => set({ fontFamily: e.target.value })} className="pl-mono" style={FIELD}>{FONT_LIST.map((f) => <option key={f.name} value={f.name}>{f.name}</option>)}</select>
+            </div>
+            {slider('Size', 'fontSize', 8, 96, el.fontSize || 16)}
+            <div style={ROW}>
+              <span className="pl-mono pl-caps" style={LABEL}>Weight</span>
+              <select value={String(el.fontWeight || 400)} onChange={(e) => set({ fontWeight: Number(e.target.value) })} className="pl-mono" style={FIELD}>{FONT_WEIGHTS.map((w) => <option key={w.value} value={String(w.value)}>{w.label}</option>)}</select>
+            </div>
+            <div style={ROW}>
+              <span className="pl-mono pl-caps" style={LABEL}>Align</span>
+              <div style={{ display: 'flex', gap: 4 }}>{['left', 'center', 'right'].map((a) => (
+                <button key={a} onClick={() => set({ textAlign: a })} className="pl-mono" style={{ flex: 1, padding: '5px 0', fontSize: 9, cursor: 'pointer', background: el.textAlign === a ? 'var(--accent)' : 'transparent', color: el.textAlign === a ? 'var(--bg)' : 'var(--fg-3)', border: '1px solid ' + (el.textAlign === a ? 'var(--accent)' : 'var(--rule-2)') }}>{a[0].toUpperCase()}</button>
+              ))}</div>
+            </div>
+            <div style={ROW}><span className="pl-mono pl-caps" style={LABEL}>Color</span><ColorField value={el.color || '#111111'} onChange={(hex) => set({ color: hex })} /></div>
+          </>
+        )}
+        {el.type === 'shape' && (
+          <>
+            <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--fg-3)', marginBottom: 8 }}>Shape</div>
+            <div style={ROW}><span className="pl-mono pl-caps" style={LABEL}>Fill</span><ColorField value={el.fill || '#3B82F6'} onChange={(hex) => set({ fill: hex })} /></div>
+            {slider('Border', 'strokeWidth', 0, 12, el.strokeWidth || 0)}
+            {(el.strokeWidth || 0) > 0 && <div style={ROW}><span className="pl-mono pl-caps" style={LABEL}>Stroke</span><ColorField value={el.stroke || '#000000'} onChange={(hex) => set({ stroke: hex })} /></div>}
+            {el.shape !== 'circle' && slider('Radius', 'borderRadius', 0, 60, el.borderRadius || 0)}
+          </>
+        )}
+        {el.type === 'image' && (
+          <>
+            <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--fg-3)', marginBottom: 8 }}>Image</div>
+            <div style={ROW}><span className="pl-mono pl-caps" style={LABEL}>Photo</span><PageImagePicker value={el.src || ''} onChange={(d) => set({ src: d })} onClear={() => set({ src: '' })} /></div>
+          </>
+        )}
+        <div className="pl-mono pl-caps" style={CHROME_HEAD}>Size</div>
+        {slider('Width', 'width', 20, 700, el.width || 100)}
+        {slider('Height', 'height', 4, 900, el.height || 100)}
+        <button onClick={del} className="pl-mono pl-caps" style={{ marginTop: 14, width: '100%', padding: 8, fontSize: 10, cursor: 'pointer', background: 'transparent', color: 'var(--bad)', border: '1px solid var(--bad)' }}>Delete object</button>
+        <div className="pl-mono" style={{ fontSize: 9, color: 'var(--fg-4)', marginTop: 10, lineHeight: 1.5 }}>Drag to move; drag a handle to resize (hold Shift to keep proportions); use the top knob to rotate.{el.type === 'text' ? ' Double-click to edit the text.' : ''}</div>
       </div>
     </div>
   );
