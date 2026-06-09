@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { defaultHeaders, defaultRows } from '../data/sampleData';
 import { categoryColumnName, isCategoryRole, levelOfRole } from '../lib/categoryLevels';
+import { isCollectionRole, COLLECTION_ROLE, COLLECTION_COLUMN_NAME, collectionColumnIndex, parseCollections } from '../lib/collectionColumns';
 import { saveStore } from '../lib/cloudStorage';
 import { wsKey, BASE_KEYS } from '../lib/workspaceKey';
 import useCatalogPageStore from './useCatalogPageStore';
@@ -20,8 +21,8 @@ function loadFromStorage() {
 }
 
 function persist(get) {
-  const { headers, rows, categoryImages, categoryDescriptions } = get();
-  const data = { headers, rows, categoryImages, categoryDescriptions };
+  const { headers, rows, categoryImages, categoryDescriptions, collectionImages, collectionDescriptions } = get();
+  const data = { headers, rows, categoryImages, categoryDescriptions, collectionImages, collectionDescriptions };
   const key = wsKey(BASE_KEYS.table);
   localStorage.setItem(key, JSON.stringify(data));
   saveStore(key, data);
@@ -39,6 +40,11 @@ const useTableStore = create((set, get) => ({
   rows: stored?.rows ?? defaultRows,
   categoryImages: stored?.categoryImages ?? {},
   categoryDescriptions: stored?.categoryDescriptions ?? {},
+  // Multi-Collection Fas 1 — per-collection metadata, keyed by the plain
+  // collection name (dedicated maps, mirrors category{Images,Descriptions}).
+  // Fas 2's per-collection intro pages will read from these same slices.
+  collectionImages: stored?.collectionImages ?? {},
+  collectionDescriptions: stored?.collectionDescriptions ?? {},
 
   setHeaders(headers) {
     set({ headers });
@@ -154,6 +160,27 @@ const useTableStore = create((set, get) => ({
     // Strip the same role off any pre-existing column so the new one wins.
     const stripped = get().headers.map((h) => {
       if (h.role === role) {
+        const next = { ...h };
+        delete next.role;
+        return next;
+      }
+      return h;
+    });
+    const nextHeaders = [...stripped, newHeader];
+    const nextRows = get().rows.map((r) => ({ ...r, cells: [...r.cells, ''] }));
+    set({ headers: nextHeaders, rows: nextRows });
+    persist(get);
+  },
+
+  // Multi-Collection Fas 1 — atomic helper: text column pre-tagged with the
+  // single collection role. Mirrors addCategoryColumn but takes no level (there
+  // is one collection role). Name-locked to "Collection" so it's self-describing;
+  // users then fill cells with comma-separated collection names (multi-membership).
+  addCollectionColumn() {
+    const newHeader = { id: genId(), name: COLLECTION_COLUMN_NAME, type: 'text', role: COLLECTION_ROLE };
+    // A role only lives on one column at a time — strip it from any prior owner.
+    const stripped = get().headers.map((h) => {
+      if (h.role === COLLECTION_ROLE) {
         const next = { ...h };
         delete next.role;
         return next;
@@ -311,11 +338,14 @@ const useTableStore = create((set, get) => ({
     const target = headers[colIndex];
     const oldName = target?.name;
     // A category column's name is locked to its canonical level name, so
-    // tagging/re-levelling a column also renames it. Non-category roles leave
-    // the name untouched.
+    // tagging/re-levelling a column also renames it. The collection column is
+    // likewise name-locked so it's self-describing. Other roles leave the name
+    // untouched.
     const newName = role && isCategoryRole(role)
       ? categoryColumnName(levelOfRole(role))
-      : oldName;
+      : role && isCollectionRole(role)
+        ? COLLECTION_COLUMN_NAME
+        : oldName;
     const nextHeaders = headers.map((h, i) => {
       if (i === colIndex) {
         const next = { ...h, name: newName };
@@ -405,6 +435,56 @@ const useTableStore = create((set, get) => ({
       delete nextImgs[oldKey];
     }
     set({ rows: nextRows, categoryDescriptions: nextDescs, categoryImages: nextImgs });
+    persist(get);
+  },
+
+  // --- Multi-Collection Fas 1 — per-collection metadata (keyed by name) ---
+
+  updateCollectionImage(name, value) {
+    const next = { ...get().collectionImages, [name]: value };
+    set({ collectionImages: next });
+    persist(get);
+  },
+
+  updateCollectionDescription(name, value) {
+    const next = { ...get().collectionDescriptions, [name]: value };
+    set({ collectionDescriptions: next });
+    persist(get);
+  },
+
+  // Rename a collection across the collection column AND migrate its metadata.
+  // Token-aware: cells are comma lists (multi-membership), so only the matching
+  // token is replaced; de-dupes if the new name already coexists in a cell.
+  renameCollectionValue(oldValue, newValue) {
+    const v = (newValue ?? '').toString().trim();
+    if (!v || v === oldValue) return;
+    const { headers, rows, collectionDescriptions, collectionImages } = get();
+    const colIdx = collectionColumnIndex(headers);
+    if (colIdx < 0) return;
+    const nextRows = (rows || []).map((row) => {
+      if (row._groupHeader) return row;
+      const names = parseCollections(row.cells[colIdx]);
+      if (!names.includes(oldValue)) return row;
+      const out = [];
+      const seen = new Set();
+      for (const n of names.map((x) => (x === oldValue ? v : x))) {
+        if (!seen.has(n)) { seen.add(n); out.push(n); }
+      }
+      const cells = [...row.cells];
+      cells[colIdx] = out.join(', ');
+      return { ...row, cells };
+    });
+    const nextDescs = { ...collectionDescriptions };
+    if (nextDescs[oldValue] !== undefined) {
+      if (nextDescs[v] === undefined) nextDescs[v] = nextDescs[oldValue];
+      delete nextDescs[oldValue];
+    }
+    const nextImgs = { ...collectionImages };
+    if (nextImgs[oldValue] !== undefined) {
+      if (nextImgs[v] === undefined) nextImgs[v] = nextImgs[oldValue];
+      delete nextImgs[oldValue];
+    }
+    set({ rows: nextRows, collectionDescriptions: nextDescs, collectionImages: nextImgs });
     persist(get);
   },
 

@@ -5,6 +5,7 @@ import useUiPrefsStore from '../../store/useUiPrefsStore';
 import DataTable from './DataTable';
 import ProductFormView from './ProductFormView';
 import CategoryTable from './CategoryTable';
+import CollectionsTable from './CollectionsTable';
 import { parseCSV, generateCSV } from '../../utils/csv';
 import { inferColumnTypes } from '../../utils/inferColumnTypes';
 import { mirrorCsvImagesToLibrary } from '../../utils/mirrorCsvImages';
@@ -616,6 +617,11 @@ export default function TablePage() {
               addImageLibraryColumn={addCatImageLibraryColumn}
               removeExtraColumn={removeCatExtraColumn}
             />
+          )}
+          {/* Multi-Collection Fas 1 — stacked under Categories, same module
+              styling. Self-hides when no Collection column is tagged. */}
+          {showCategories && (
+            <CollectionsTable compact={compact} />
           )}
         </div>
         {showInspector && (

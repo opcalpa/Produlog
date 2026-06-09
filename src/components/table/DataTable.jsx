@@ -314,7 +314,7 @@ export default function DataTable({
   onVisibleRowsChange,
 }) {
   const t = useT();
-  const { headers, rows, addColumn, addCategoryColumn, addColumnOfType, addRow, addTypedColumn, removeColumn, reorderColumn, setColumnsHidden, removeColumns, moveColumns, setRowsHidden, moveRows } = useTableStore();
+  const { headers, rows, addColumn, addCategoryColumn, addCollectionColumn, addColumnOfType, addRow, addTypedColumn, removeColumn, reorderColumn, setColumnsHidden, removeColumns, moveColumns, setRowsHidden, moveRows } = useTableStore();
   const folders = useImageStore((s) => s.folders);
 
   // Track which folder IDs are already added as image-library columns
@@ -919,6 +919,17 @@ export default function DataTable({
                           );
                         })}
                       </MenuParentRow>
+
+                      {/* Collection — direct (single role). Sibling of Category:
+                          a higher-level grouping that slices the catalog into
+                          sections. Cells take comma-separated names so a product
+                          can belong to several collections. */}
+                      <MenuLeafRow
+                        glyph="◈"
+                        label={t('columnTypeCollection')}
+                        onHover={() => setOpenFlyout(null)}
+                        onClick={() => { addCollectionColumn(); setShowAddMenu(false); }}
+                      />
 
                       {/* Image ▸ create new / use role / from folder */}
                       <MenuParentRow

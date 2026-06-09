@@ -36,6 +36,9 @@ export default forwardRef(function CatalogSidebar({
   onColumnsChange,
   categoryFilters,
   onCategoryToggle,
+  collectionValues,
+  collectionFilter,
+  onCollectionToggle,
   size,
   onSizeChange,
   width,
@@ -369,6 +372,9 @@ export default forwardRef(function CatalogSidebar({
               rows={rows}
               categoryFilters={categoryFilters}
               onCategoryToggle={onCategoryToggle}
+              collectionValues={collectionValues}
+              collectionFilter={collectionFilter}
+              onCollectionToggle={onCollectionToggle}
               filteredByCategory={filteredByCategory}
               nameColumnIndex={nameColumnIndex}
               excludedProductIds={excludedProductIds}
@@ -418,6 +424,7 @@ export default forwardRef(function CatalogSidebar({
 // get a "Main" / "Sub" badge in the section title for orientation.
 function ConsolidatedFilters({
   headers, rows, categoryFilters, onCategoryToggle,
+  collectionValues = [], collectionFilter = [], onCollectionToggle,
   filteredByCategory, nameColumnIndex, excludedProductIds, onExcludedProductsChange,
 }) {
   const t = useT();
@@ -453,7 +460,15 @@ function ConsolidatedFilters({
     return categoryRoleLabel(t, header.role) || header.name;
   }
 
-  if (catColumns.length === 0 && productItems.length === 0) {
+  // Collection filter (Multi-Collection Fas 1). Mirrors the category dropdown:
+  // `collectionFilter ?? all` so an untouched filter shows every collection
+  // checked. Only rendered when a Collection column has been tagged.
+  const hasCollections = collectionValues.length > 0;
+  const collectionSelected = collectionFilter ?? collectionValues;
+  const collectionSelectedSet = new Set(collectionSelected);
+  const collectionItems = collectionValues.map((v) => ({ id: v, label: v }));
+
+  if (catColumns.length === 0 && productItems.length === 0 && !hasCollections) {
     return null;
   }
 
@@ -466,6 +481,21 @@ function ConsolidatedFilters({
       title="Products"
       icon="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"
     >
+      {hasCollections && (
+        <FilterDropdown
+          label={t('filterCollections')}
+          items={collectionItems}
+          selected={collectionSelectedSet}
+          onToggle={(ids, add) => {
+            if (add) {
+              onCollectionToggle([...new Set([...collectionSelected, ...ids])]);
+            } else {
+              onCollectionToggle(collectionSelected.filter((v) => !ids.includes(v)));
+            }
+          }}
+        />
+      )}
+
       {catData.map(({ header, uniqueValues, selected }) => {
         const selectedSet = new Set(selected);
         const items = uniqueValues.map((v) => ({ id: v, label: v }));

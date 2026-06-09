@@ -4,6 +4,7 @@ import useTableStore from '../../store/useTableStore';
 import { useT } from '../../i18n/useI18n';
 import { IMAGE_ROLES } from '../../utils/imageAnalyzer';
 import { CATEGORY_ROLES, categoryLevelLabel, categoryRoleLabel, levelOfRole } from '../../lib/categoryLevels';
+import { COLLECTION_ROLE, isCollectionRole } from '../../lib/collectionColumns';
 import { FIELD } from './panelControls';
 
 // Roles surfaced in the "+ Add image column" dropdown when the user's library
@@ -363,15 +364,21 @@ export default function ColumnFilter({
                     ? { border: '1px solid var(--warn)', background: 'color-mix(in srgb, var(--warn) 14%, transparent)', color: 'var(--warn)', fontWeight: 500 }
                     : { border: '1px solid transparent', color: 'var(--fg-4)' }}
                   title={header.role
-                    ? `Category role: ${header.role}. Click to change.`
-                    : 'Tag this column as a category level (drives the auto-derived Categories table & Group by)'}
+                    ? `Column role: ${header.role}. Click to change.`
+                    : 'Tag this column as a category level (Categories table & Group by) or as the Collection column'}
                 >
-                  {header.role ? `🏷 ${categoryRoleLabel(t, header.role)}` : '🏷'}
+                  {header.role
+                    ? `🏷 ${isCollectionRole(header.role) ? t('collectionRoleTag') : categoryRoleLabel(t, header.role)}`
+                    : '🏷'}
                 </button>
                 {categoryRolePickerIdx === index && (
                   <div className="pl-grid-menu absolute z-20 right-0 top-full mt-0.5 rounded py-1 min-w-[180px]"
                     style={{ background: 'var(--bg-2)', border: '1px solid var(--rule-2)', boxShadow: '0 8px 28px rgba(0,0,0,0.4)' }}>
-                    {[{ value: null, label: t('noCategoryTag') }, ...CATEGORY_ROLES.map((r) => ({ value: r, label: categoryLevelLabel(t, levelOfRole(r)) }))].map((opt) => {
+                    {[
+                      { value: null, label: t('noCategoryTag') },
+                      ...CATEGORY_ROLES.map((r) => ({ value: r, label: categoryLevelLabel(t, levelOfRole(r)) })),
+                      { value: COLLECTION_ROLE, label: t('collectionRoleTag') },
+                    ].map((opt) => {
                       const active = (header.role || null) === opt.value;
                       return (
                         <button

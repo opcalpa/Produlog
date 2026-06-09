@@ -18,6 +18,7 @@ import useImageStore from '../../store/useImageStore';
 import useUiPrefsStore from '../../store/useUiPrefsStore';
 import { wsKey, BASE_KEYS } from '../../lib/workspaceKey';
 import { collectValidIds } from '../../lib/catalogOverrides';
+import { collectionColumnIndex, parseCollections, uniqueCollections } from '../../lib/collectionColumns';
 import { useT } from '../../i18n/useI18n';
 import useProfileStore from '../../store/useProfileStore';
 import CatalogSidebar from './CatalogSidebar';
@@ -128,6 +129,11 @@ export default function CatalogPage({ forceBare = false } = {}) {
   }
 
   const [categoryFilters, setCategoryFilters] = useState({});
+  // Multi-Collection Fas 1 — selected collection names to preview. `null` =
+  // untouched (no collection filtering, all products pass). Once the user
+  // toggles, it becomes an explicit array (mirrors categoryFilters semantics:
+  // an empty array then means "show none"). See [[decision_multi_collection]].
+  const [collectionFilter, setCollectionFilter] = useState(null);
   const [excludedProductIds, setExcludedProductIds] = useState(() => new Set());
 
   const [size, setSize] = useState({
@@ -560,16 +566,39 @@ export default function CatalogPage({ forceBare = false } = {}) {
     setCategoryFilters((prev) => ({ ...prev, [headerId]: values }));
   }
 
+  // Multi-Collection Fas 1 — the single role-tagged Collection column (or null).
+  // Detected by ROLE, never by name, so it can't collide with name-detected
+  // category columns.
+  const collectionColIdx = useMemo(() => collectionColumnIndex(headers), [headers]);
+  const collectionValues = useMemo(
+    () => (collectionColIdx >= 0 ? uniqueCollections(rows, collectionColIdx) : []),
+    [rows, collectionColIdx]
+  );
+
+  function handleCollectionToggle(values) {
+    setCollectionFilter(values);
+  }
+
+  // Collection filter runs FIRST in the chain. A product matches if any of its
+  // comma-separated collection tags is in the selected set; empty selection =
+  // no filtering (everything passes through).
+  const collectionFilteredRows = useMemo(() => {
+    if (collectionColIdx < 0 || collectionFilter === null) return rows;
+    const allow = new Set(collectionFilter);
+    return rows.filter((row) =>
+      parseCollections(row.cells[collectionColIdx]).some((c) => allow.has(c))
+    );
+  }, [rows, collectionColIdx, collectionFilter]);
 
   const categoryFilteredRows = useMemo(() => {
-    return rows.filter((row) =>
+    return collectionFilteredRows.filter((row) =>
       categoryColumns.every(({ header, index }) => {
         const allowed = categoryFilters[header.id];
         if (!allowed) return true;
         return allowed.includes(row.cells[index]);
       })
     );
-  }, [rows, categoryColumns, categoryFilters]);
+  }, [collectionFilteredRows, categoryColumns, categoryFilters]);
 
   const filteredRows = useMemo(() => {
     if (excludedProductIds.size === 0) return categoryFilteredRows;
@@ -843,6 +872,9 @@ export default function CatalogPage({ forceBare = false } = {}) {
         onColumnsChange={setSelectedColumns}
         categoryFilters={categoryFilters}
         onCategoryToggle={handleCategoryToggle}
+        collectionValues={collectionValues}
+        collectionFilter={collectionFilter}
+        onCollectionToggle={handleCollectionToggle}
         size={size}
         onSizeChange={setSize}
         onPrint={() => window.print()}
