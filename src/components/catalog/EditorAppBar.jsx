@@ -70,7 +70,7 @@ const EDIT_MODES = [
 // The avatar IS the profile button: clicking it opens a small menu with
 // "Profile settings" (opens the profile drawer) and "Sign out". This folds
 // the former standalone profile + sign-out icon buttons into one control.
-function ProfileMenu({ initial, label, onProfile, onSignOut, t }) {
+function ProfileMenu({ initial, label, onProfile, onSignOut, onSignIn, isDemo, t }) {
   const [open, setOpen] = useState(false);
   const ref = useRef(null);
   useEffect(() => {
@@ -111,13 +111,23 @@ function ProfileMenu({ initial, label, onProfile, onSignOut, t }) {
           role="menu"
           style={{ position: 'absolute', right: 0, top: '100%', marginTop: 8, minWidth: 200, border: '1px solid var(--rule)', borderRadius: 8, padding: '4px 0', zIndex: 60, boxShadow: '0 8px 28px rgba(0,0,0,0.28)' }}
         >
-          <button role="menuitem" style={item} onClick={() => { setOpen(false); onProfile(); }}>
-            {NI.profile} {t('navProfile') || 'Profile settings'}
-          </button>
-          <div style={{ height: 1, background: 'var(--rule)', margin: '4px 0' }} />
-          <button role="menuitem" style={item} onClick={() => { setOpen(false); onSignOut(); }}>
-            {NI.signout} {t('signOut') || 'Sign out'}
-          </button>
+          {isDemo ? (
+            /* Guests exploring the demo aren't authenticated — a "Profil / Logga ut"
+               menu falsely implies they're signed in. Offer the single real action. */
+            <button role="menuitem" style={item} onClick={() => { setOpen(false); onSignIn(); }}>
+              {NI.signout} {t('navSignIn') || 'Log in'}
+            </button>
+          ) : (
+            <>
+              <button role="menuitem" style={item} onClick={() => { setOpen(false); onProfile(); }}>
+                {NI.profile} {t('navProfile') || 'Profile settings'}
+              </button>
+              <div style={{ height: 1, background: 'var(--rule)', margin: '4px 0' }} />
+              <button role="menuitem" style={item} onClick={() => { setOpen(false); onSignOut(); }}>
+                {NI.signout} {t('signOut') || 'Sign out'}
+              </button>
+            </>
+          )}
         </div>
       )}
     </div>
@@ -250,9 +260,11 @@ export default function EditorAppBar({
         <button onClick={() => setLang(lang === 'en' ? 'sv' : 'en')} className="pl-tt" data-tt={lang === 'en' ? 'Byt till svenska' : 'Switch to English'} style={{ fontSize: 11, fontWeight: 400, color: 'var(--fg-3)', background: 'transparent', border: 0, cursor: 'pointer', padding: '0 6px' }}>{lang === 'en' ? 'SV' : 'EN'}</button>
         <ProfileMenu
           initial={userInitial}
-          label={t('navProfile') || 'Profile'}
+          label={isDemo ? (t('navSignIn') || 'Log in') : (t('navProfile') || 'Profile')}
+          isDemo={isDemo}
           onProfile={() => useProfileDrawer.getState().openProfile()}
           onSignOut={signOut}
+          onSignIn={() => navigate('/')}
           t={t}
         />
       </div>
