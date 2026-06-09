@@ -212,6 +212,16 @@ export default function CatalogPage({ forceBare = false } = {}) {
     setMode(m);
   }, [navigate, isDemo]);
 
+  // Discoverability for the Layout→Inspector move: entering Design with nothing
+  // selected, default-select the product page so its catalog-wide Layout +
+  // spacing controls show immediately (otherwise the user has to guess to click
+  // the page). Only fires on a mode change, so it never fights manual clears.
+  useEffect(() => {
+    if (mode !== 'design') return;
+    const sel = useCatalogSelectionStore.getState();
+    if (sel.selected.length === 0) sel.select('page::page', 'page');
+  }, [mode]);
+
   // Listen for Export button in top nav
   useEffect(() => {
     const handler = () => setShowExport(true);
@@ -1094,7 +1104,7 @@ export default function CatalogPage({ forceBare = false } = {}) {
               width={inspectorWidth}
             />
           ) : (
-            <EditorInspector onSnapshot={snapshot} onReplaceImage={setInspectorImageTarget} width={inspectorWidth} imageLookup={imageLookup} />
+            <EditorInspector onSnapshot={snapshot} onReplaceImage={setInspectorImageTarget} width={inspectorWidth} imageLookup={imageLookup} groupBy={groupBy} categoryColumns={categoryColumns} onGroupByChange={setGroupBy} />
           )}
           {/* Drag handle on the inner edge of the inspector — mirrors the
               sidebar's right-edge handle but resizes from the opposite side. */}

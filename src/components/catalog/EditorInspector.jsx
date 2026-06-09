@@ -20,9 +20,11 @@ import useAutoScrim from '../../hooks/useAutoScrim';
 import PageImagePicker from './PageImagePicker';
 import ColorField from './ColorField';
 import FontPicker from './FontPicker';
+import LayoutPanel from './LayoutPanel';
+import DocumentStylePanel from './DocumentStylePanel';
 import {
   ROW, LABEL, FIELD, FONT_TRIGGER, CHROME_HEAD,
-  ChromeSlider, ChromeToggle, ChromeSeg, ChromeColor, ChromeText,
+  ChromeSlider, ChromeToggle, ChromeSeg, ChromeColor, ChromeText, ChromeSelect,
 } from './panelControls';
 import { COVER_COMPANY_OBJECTS, COVER_SOCIAL_OBJECTS } from '../../lib/coverObjects';
 import { FONT_WEIGHTS, preloadAllFonts } from '../../hooks/useGoogleFonts';
@@ -119,7 +121,7 @@ function pageLocator(id) {
   return null;
 }
 
-export default function EditorInspector({ onSnapshot, onReplaceImage, width = 280, imageLookup = null }) {
+export default function EditorInspector({ onSnapshot, onReplaceImage, width = 280, imageLookup = null, groupBy, categoryColumns, onGroupByChange }) {
   const selected = useCatalogSelectionStore((s) => s.selected);
   const overrides = useCatalogPageStore((s) => s.overrides);
   const clearOverridesForRole = useCatalogPageStore((s) => s.clearOverridesForRole);
@@ -201,6 +203,8 @@ export default function EditorInspector({ onSnapshot, onReplaceImage, width = 28
                 }
                 // The composed special pages select as one "Page".
                 if (primary.role === 'cover') return 'Selection · Page';
+                // Data/product spread → framed as the catalog-wide product pages.
+                if (primary.role === 'page') return 'Selection · Product pages';
                 return 'Selection · ' + roleLabel(primary.role) + (sameRole ? ` · ${selected.length}` : '');
               })()
             : 'Inspector'}
@@ -214,6 +218,9 @@ export default function EditorInspector({ onSnapshot, onReplaceImage, width = 28
                 const cm = /^cat-(?:cat|sub)::(.+)$/.exec(primary.id || '');
                 return cm ? cm[1] : primary.id;
               }
+              // Product/data spread — "Product pages · all" makes the scope
+              // explicit (vs special pages, which select individually).
+              if (primary.role === 'page') return 'Product pages · all';
               if (PAGE_CHROME_ROLES.includes(primary.role)) {
                 return roleLabel(primary.role) + ' · all pages';
               }
@@ -287,7 +294,7 @@ export default function EditorInspector({ onSnapshot, onReplaceImage, width = 28
       {mode === 'data' && dataModeAvailable ? (
         <DataModeBody single={primary} isCategorySelection={isCategorySelection} imageLookup={imageLookup} />
       ) : primary ? (
-        <SelectedBody single={primary} extraIds={siblingIds} scope={scope} hasOverride={hasOverride} onSnapshot={onSnapshot} onReplaceImage={onReplaceImage} />
+        <SelectedBody single={primary} extraIds={siblingIds} scope={scope} hasOverride={hasOverride} onSnapshot={onSnapshot} onReplaceImage={onReplaceImage} layoutProps={{ groupBy, categoryColumns, onGroupByChange }} />
       ) : multi ? (
         <MultiBody count={selected.length} />
       ) : (
@@ -506,7 +513,7 @@ function PositionControl({ single, onSnapshot }) {
   );
 }
 
-function SelectedBody({ single, extraIds = [], scope, hasOverride, onSnapshot, onReplaceImage }) {
+function SelectedBody({ single, extraIds = [], scope, hasOverride, onSnapshot, onReplaceImage, layoutProps }) {
   const role = single.role;
   if (role === 'sectionTitle') return <SectionBody single={single} onSnapshot={onSnapshot} />;
 
@@ -531,7 +538,7 @@ function SelectedBody({ single, extraIds = [], scope, hasOverride, onSnapshot, o
   } else if (role === 'cover') {
     body = <CoverBody single={single} onSnapshot={onSnapshot} />;
   } else if (role === 'page') {
-    body = <PageBody onSnapshot={onSnapshot} />;
+    body = <PageBody onSnapshot={onSnapshot} layoutProps={layoutProps} />;
   } else if (role === 'pageHeader') {
     body = <PageHeaderBody onSnapshot={onSnapshot} />;
   } else if (role === 'pageFooter') {
@@ -721,35 +728,36 @@ function CardFeaturedControl({ ids, onSnapshot, label = 'Size' }) {
 
 // "Page" object — clicking empty page area. One home for every page-wide
 // spacing field: edge margin + the gaps between products + category spacing.
-function PageBody({ onSnapshot }) {
+function PageBody({ onSnapshot, layoutProps }) {
   const ds = useCatalogPageStore((s) => s.documentStyles);
   const setDocumentStyle = useCatalogPageStore((s) => s.setDocumentStyle);
   const set = (patch) => { onSnapshot?.(); setDocumentStyle(patch); };
-  const renderer = pickRenderer(ds);
-  const isVisual = renderer === 'cards' || renderer === 'grid';
   return (
     <div style={{ flex: 1, overflow: 'auto' }}>
       <div style={{ padding: 16 }}>
-        <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--fg-3)', marginBottom: 10 }}>Margin</div>
-        <ChromeSlider label="Edge" value={ds.pageMargin ?? 24} min={0} max={80}
-          onChange={(v) => set({ pageMargin: v })} />
+        {/* Layout — moved here from the old left "Layout" panel. Clicking a
+            product page is now the one place to set catalog-wide product
+            presentation: grid mode, lifestyle image, colour swatches, grouping.
+            Same LayoutPanel component (panelControls primitives) → zero drift. */}
+        <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--fg-3)', marginBottom: 10 }}>Layout</div>
+        <LayoutPanel
+          documentStyles={ds}
+          onDocumentStyleChange={set}
+          categoryColumns={layoutProps?.categoryColumns || []}
+          groupBy={layoutProps?.groupBy}
+          onGroupByChange={layoutProps?.onGroupByChange}
+        />
 
-        <div className="pl-mono pl-caps" style={CHROME_HEAD}>Spacing between products</div>
-        {isVisual && (
-          <>
-            <ChromeSlider label="Row gap" value={ds.rowGap ?? 12} min={0} max={48}
-              onChange={(v) => set({ rowGap: v })} />
-            <ChromeSlider label="Column gap" value={ds.columnGap ?? 12} min={0} max={48}
-              onChange={(v) => set({ columnGap: v })} />
-          </>
-        )}
-        <ChromeSlider label="Image–text" value={ds.imageTextGap ?? 10} min={0} max={32}
-          onChange={(v) => set({ imageTextGap: v })} />
-        <ChromeSlider label="Category" value={ds.sectionSpacing ?? 24} min={0} max={64}
-          onChange={(v) => set({ sectionSpacing: v })} />
+        {/* Product styling (Fas 2) — image treatment, spacing & table colours
+            for product pages, moved out of the left "Typography" panel. Catalog-
+            wide base fonts + page bg stay in the left "Global" home (cascade
+            root); these are the product-surface overrides. */}
+        <div style={{ marginTop: 8 }}>
+          <DocumentStylePanel scope="product" documentStyles={ds} onDocumentStyleChange={set} />
+        </div>
 
         <div className="pl-mono" style={{ fontSize: 9, color: 'var(--fg-4)', marginTop: 12, lineHeight: 1.5 }}>
-          Catalog-wide. To change how many products fit per row, click a product image and use Size.
+          Catalog-wide product pages. Base fonts & page background live in the left Global menu; click a single product image to size just that one.
         </div>
       </div>
     </div>
@@ -1438,7 +1446,27 @@ function SectionBody({ single, onSnapshot }) {
 
       <SectionFormatControl value={value} onSnapshot={onSnapshot} />
 
-      <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--fg-3)', marginBottom: 6, marginTop: 4 }}>Title</div>
+      {/* Presentation — how this category level is laid out on the page. Moved
+          here from the left Layout panel (scope = what you select). Main gets the
+          full set; Sub maps to its two real treatments (compact row / divider)
+          and writes its own key so it can differ from Main. */}
+      <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--fg-3)', marginBottom: 6, marginTop: 4 }}>Presentation</div>
+      <ChromeSelect
+        label="Style"
+        value={isSub ? (documentStyles?.subCategoryHeaderStyle ?? 'inline') : (documentStyles?.categoryHeaderStyle ?? 'inline')}
+        options={isSub
+          ? [{ value: 'inline', label: 'Inline row' }, { value: 'banner', label: 'Divider' }]
+          : [
+              { value: 'inline', label: 'Inline' },
+              { value: 'banner', label: 'Banner' },
+              { value: 'editorial', label: 'Editorial' },
+              { value: 'overlay', label: 'Overlay' },
+              { value: 'full-page', label: 'Full Page' },
+            ]}
+        onChange={(v) => { onSnapshot?.(); setDocumentStyle({ [isSub ? 'subCategoryHeaderStyle' : 'categoryHeaderStyle']: v }); }}
+      />
+
+      <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--fg-3)', marginBottom: 6, marginTop: 14 }}>Title</div>
 
       <div style={ROW}>
         <span className="pl-mono pl-caps" style={LABEL}>Family</span>
@@ -1506,13 +1534,6 @@ function SectionBody({ single, onSnapshot }) {
 
       <div className="pl-mono" style={{ fontSize: 10, color: 'var(--fg-4)', marginTop: 14, lineHeight: 1.55 }}>
         Edits apply to every {isSub ? 'sub-' : ''}category header in the catalog. Switch to <strong>Data</strong> above to rename, swap image, or edit the description text.
-      </div>
-
-      <div style={{ marginTop: 16, padding: 12, background: 'var(--bg-3)', border: '1px solid var(--rule)', borderLeft: '2px solid var(--accent)' }}>
-        <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--accent)', marginBottom: 4 }}>↳ Layout variant</div>
-        <div style={{ fontSize: 11, lineHeight: 1.5, color: 'var(--fg-2)' }}>
-          Inline / Banner / Editorial / Overlay / Full-Page lives in <strong>Design → Layout → Category header</strong>.
-        </div>
       </div>
     </div>
   );

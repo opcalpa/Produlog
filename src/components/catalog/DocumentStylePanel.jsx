@@ -46,9 +46,17 @@ function StyleGroup({ id, label, defaultOpen = false, children }) {
   );
 }
 
-export default function DocumentStylePanel({ documentStyles, onDocumentStyleChange }) {
+// Multi-home split (decision_layout_to_inspector): `scope` decides WHICH groups
+// render. 'global' = catalog-wide defaults that cascade to EVERY page (fonts +
+// page background) — these stay in the always-visible left "Global" menu, the
+// home for non-template users who want to set the whole catalog's feel once.
+// 'product' = product-page presentation (image treatment, spacing, table
+// colours) — these render inside the Inspector when a product page is selected.
+export default function DocumentStylePanel({ documentStyles, onDocumentStyleChange, scope = 'global' }) {
   const s = documentStyles;
   const set = (key, val) => onDocumentStyleChange({ [key]: val });
+  const isGlobal = scope === 'global';
+  const isProduct = scope === 'product';
 
   const _kind = pickRendererImported(s);
   const isCards = _kind === 'cards';
@@ -62,6 +70,7 @@ export default function DocumentStylePanel({ documentStyles, onDocumentStyleChan
     <div className="flex flex-col">
       {/* Document defaults — body + head fallbacks. Per-role typography lives
           in the Inspector ("All product names · N" / "Just this"). */}
+      {isGlobal && (
       <StyleGroup id="style-section-document-defaults" label="Document defaults" defaultOpen>
         {hint('Body / Head fonts apply to anything without a role-specific override. Click any text on the canvas to edit per-role style in the right Inspector.')}
         <div style={ROW}>
@@ -91,9 +100,11 @@ export default function DocumentStylePanel({ documentStyles, onDocumentStyleChan
           </div>
         </div>
       </StyleGroup>
+      )}
 
       {/* Images — layout sizing + treatment merged into a single group. */}
-      <StyleGroup id="style-section-images" label="Images">
+      {isProduct && (
+      <StyleGroup id="style-section-images" label="Images" defaultOpen>
         <ChromeSlider label={isCardLike ? 'Hero' : 'Product'} min={isCardLike ? 60 : 20} max={isCardLike ? 300 : 120}
           value={s.productImageSize ?? (isCardLike ? 140 : 40)}
           onChange={(v) => set('productImageSize', v)} />
@@ -151,9 +162,11 @@ export default function DocumentStylePanel({ documentStyles, onDocumentStyleChan
           </div>
         </div>
       </StyleGroup>
+      )}
 
       {/* Spacing — every gap / margin in one place. */}
-      <StyleGroup id="style-section-spacing" label="Spacing">
+      {isProduct && (
+      <StyleGroup id="style-section-spacing" label="Spacing" defaultOpen>
         <ChromeSlider label="Page margin" value={s.pageMargin ?? 24} min={0} max={60}
           onChange={(v) => {
             if (s.gridGapLockToMargin) onDocumentStyleChange({ pageMargin: v, rowGap: v, columnGap: v });
@@ -188,8 +201,10 @@ export default function DocumentStylePanel({ documentStyles, onDocumentStyleChan
         <ChromeSlider label="Section" value={s.sectionSpacing ?? 16} min={0} max={40}
           onChange={(v) => set('sectionSpacing', v)} />
       </StyleGroup>
+      )}
 
       {/* Table colors — only relevant in table-layout mode */}
+      {isProduct && (
       <StyleGroup id="style-section-colors" label="Table colors">
         <ChromeColor label="Body text" value={s.cellColor} onChange={(v) => set('cellColor', v)} />
         <ChromeColor label="Header text" value={s.headerColor} onChange={(v) => set('headerColor', v)} />
@@ -200,9 +215,11 @@ export default function DocumentStylePanel({ documentStyles, onDocumentStyleChan
           options={[{ value: 'cells', label: 'Cells' }, { value: 'rows', label: 'Rows' }, { value: 'none', label: 'None' }]}
           onChange={(v) => set('tableBorderStyle', v)} />
       </StyleGroup>
+      )}
 
-      {/* Page — background only. */}
-      <StyleGroup id="style-section-page" label="Page">
+      {/* Page background only (global, cascades to every page). */}
+      {isGlobal && (
+      <StyleGroup id="style-section-page" label="Page background">
         <ChromeColor label="Page bg" value={s.catalogBgColor || '#ffffff'} onChange={(v) => set('catalogBgColor', v)} />
         {s.catalogBgColor && s.catalogBgColor !== '#ffffff' && (
           <button onClick={() => set('catalogBgColor', '#ffffff')} className="pl-mono pl-caps"
@@ -210,6 +227,7 @@ export default function DocumentStylePanel({ documentStyles, onDocumentStyleChan
         )}
         {hint('Template pages with their own background override this.')}
       </StyleGroup>
+      )}
     </div>
   );
 }

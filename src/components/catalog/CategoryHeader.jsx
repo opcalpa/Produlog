@@ -67,10 +67,12 @@ export default function CategoryHeader({ row, documentStyles, imageLookup, isSub
   const descColor = descColorRaw || headerColor;
   const descOpacity = descColorRaw ? 1 : 0.7;
 
-  // Subgroups — elegant text divider that adapts to parent style
+  // Subgroups — elegant text divider. Sub now picks its OWN presentation
+  // (subCategoryHeaderStyle), falling back to the Main style then 'inline', so a
+  // sub level can read differently from its Main (e.g. Main banner, Sub inline).
   if (isSubGroup) {
-    const parentStyle = ds.categoryHeaderStyle || 'inline';
-    const isEditorialParent = parentStyle === 'overlay' || parentStyle === 'editorial' || parentStyle === 'banner' || parentStyle === 'full-page';
+    const subStyle = ds.subCategoryHeaderStyle || ds.categoryHeaderStyle || 'inline';
+    const isEditorialParent = subStyle === 'overlay' || subStyle === 'editorial' || subStyle === 'banner' || subStyle === 'full-page';
 
     // For editorial/overlay/banner: clean centered divider (no image)
     if (isEditorialParent) {

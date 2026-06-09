@@ -4,7 +4,6 @@ import { FilterDropdown } from './FilterDropdown';
 import SizeControls from './SizeControls';
 import PageListPanel from './PageListPanel';
 import DocumentStylePanel from './DocumentStylePanel';
-import LayoutPanel from './LayoutPanel';
 import CollapsibleSection from './CollapsibleSection';
 import MasterElementsPanel from './MasterElementsPanel';
 import BrandKit from './BrandKit';
@@ -43,9 +42,6 @@ export default forwardRef(function CatalogSidebar({
   onSizeChange,
   width,
   onDragHandle,
-  groupBy,
-  onGroupByChange,
-  categoryColumns,
   onEditPage,
   tocCategories,
   documentStyles,
@@ -292,40 +288,34 @@ export default forwardRef(function CatalogSidebar({
               </div>
             </CollapsibleSection>
 
-            {/* Layout — how product cards render (Table / Visual).
-                Conceptually paired with Templates above: both are macro
-                presentation decisions. Lived as a dedicated top-level
-                tab with one weak panel before — same consolidation
-                pattern as BRAND → DESIGN. */}
-            <CollapsibleSection title={t('designSecLayout')} icon="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z">
-              <LayoutPanel
-                documentStyles={documentStyles}
-                onDocumentStyleChange={onDocumentStyleChange}
-                categoryColumns={categoryColumns}
-                groupBy={groupBy}
-                onGroupByChange={onGroupByChange}
-              />
-            </CollapsibleSection>
+            {/* Layout moved to the Inspector — click a product page to set
+                catalog-wide grid / lifestyle / colour-swatch / grouping. One
+                home for product presentation (decision_layout_to_inspector). */}
 
-            <CollapsibleSection id="collapsible-typography" title={t('designSecTypography')} icon="M4 7V4h16v3M9 20h6M12 4v16">
+            {/* Format — the catalog-wide document setup: base fonts + page
+                background (cascade to EVERY page) + paper size/orientation +
+                page-chrome toggles. Merged "Global" + "Page" so all the global,
+                non-selectable document decisions read as one section. The home
+                for non-template users who want to set the whole catalog's feel
+                once; product-specific styling lives in the Inspector on the
+                product page (decision_layout_to_inspector). Keeps
+                id="style-section-page-elements" so the canvas page-chrome pills
+                still scroll here. */}
+            <CollapsibleSection id="collapsible-typography" title={t('designSecFormat')} icon="M4 7V4h16v3M9 20h6M12 4v16">
               <DocumentStylePanel
+                scope="global"
                 documentStyles={documentStyles}
                 onDocumentStyleChange={onDocumentStyleChange}
               />
-            </CollapsibleSection>
-
-            {/* Page — document-frame decisions: size/orientation + the page-chrome
-                on/off toggles. Detail styling of header/footer/page-number lives in
-                the right Inspector (select the element on the page). Merges the old
-                "Page Size" + "Page Elements" sections. Keeps id="style-section-page-elements"
-                so the canvas page-chrome pills still scroll here. */}
-            <CollapsibleSection id="style-section-page-elements" title={t('designSecPage')} icon="M4 5a1 1 0 0 1 1-1h14a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5z">
-              <SizeControls size={size} onSizeChange={onSizeChange} />
-              <div style={{ height: 1, background: 'var(--rule)', margin: '14px 0' }} />
-              <MasterElementsPanel
-                documentStyles={documentStyles}
-                onDocumentStyleChange={onDocumentStyleChange}
-              />
+              <div id="style-section-page-elements">
+                <div style={{ height: 1, background: 'var(--rule)', margin: '14px 0' }} />
+                <SizeControls size={size} onSizeChange={onSizeChange} />
+                <div style={{ height: 1, background: 'var(--rule)', margin: '14px 0' }} />
+                <MasterElementsPanel
+                  documentStyles={documentStyles}
+                  onDocumentStyleChange={onDocumentStyleChange}
+                />
+              </div>
             </CollapsibleSection>
 
             {/* Brand Kit section was here — folded into the top "Brand"

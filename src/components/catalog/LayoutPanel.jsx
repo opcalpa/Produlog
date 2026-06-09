@@ -2,7 +2,7 @@ import { normalizeLayout, applyLayoutChoice } from '../../lib/layoutNormalize';
 import { useT } from '../../i18n/useI18n';
 import { categoryRoleLabel } from '../../lib/categoryLevels';
 import {
-  ChromeSlider, ChromeSeg, ChromeSelect, ChromeToggle, ChromeColor,
+  ChromeSlider, ChromeSeg, ChromeSelect, ChromeToggle,
   ChromeText, CHROME_HEAD,
 } from './panelControls';
 
@@ -239,26 +239,9 @@ export default function LayoutPanel({
         </div>
       )}
 
-      {/* Category Header style — only matters when Group by is active, so it
-          lives here (turn grouping on → pick how the group header looks). */}
-      {groupBy?.enabled && (
-        <div id="style-section-group" style={DIVIDER}>
-          <div className="pl-mono pl-caps" style={{ ...CHROME_HEAD, margin: '0 0 8px' }}>Category header</div>
-          {isVisual && (
-            <ChromeSelect label="Style" value={s.categoryHeaderStyle ?? 'inline'}
-              options={[
-                { value: 'inline', label: 'Inline' },
-                { value: 'banner', label: 'Banner' },
-                { value: 'editorial', label: 'Editorial' },
-                { value: 'overlay', label: 'Overlay' },
-                { value: 'full-page', label: 'Full Page' },
-              ]}
-              onChange={(v) => set('categoryHeaderStyle', v)} />
-          )}
-          <ChromeColor label="Bg" value={s.groupHeaderBg || '#ffffff'} onChange={(v) => set('groupHeaderBg', v)} />
-          <ChromeColor label="Text" value={s.groupHeaderColor || '#1a1a1a'} onChange={(v) => set('groupHeaderColor', v)} />
-        </div>
-      )}
+      {/* Category-header presentation (Style / BG / Text) moved to the Inspector:
+          click a category header on the page → Inspector adapts per level (Main /
+          Sub), so each level styles independently (decision_layout_to_inspector). */}
     </div>
   );
 }
