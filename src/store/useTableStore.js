@@ -139,6 +139,29 @@ const useTableStore = create((set, get) => ({
     persist(get);
   },
 
+  // Write many cells across ANY rows/columns in one pass (one persist). Powers
+  // Sheets-style multi-cell paste / fill. `updates` is an array of
+  // { rowId, colIndex, value }. Updates are grouped per row so each row's cells
+  // array is cloned once.
+  setCells(updates) {
+    if (!Array.isArray(updates) || updates.length === 0) return;
+    const byRow = new Map();
+    for (const u of updates) {
+      if (!u || u.rowId == null || u.colIndex == null || u.colIndex < 0) continue;
+      if (!byRow.has(u.rowId)) byRow.set(u.rowId, []);
+      byRow.get(u.rowId).push(u);
+    }
+    const next = get().rows.map((r) => {
+      const us = byRow.get(r.id);
+      if (!us) return r;
+      const cells = [...r.cells];
+      for (const u of us) cells[u.colIndex] = u.value;
+      return { ...r, cells };
+    });
+    set({ rows: next });
+    persist(get);
+  },
+
   addColumn() {
     const { headers, rows } = get();
     const newHeader = { id: genId(), name: `Column ${headers.length + 1}`, type: 'text' };

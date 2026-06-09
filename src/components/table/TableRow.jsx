@@ -21,7 +21,7 @@ function toDateInputValue(v) {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
 
-export default function TableRow({ row, headers, skuColumnIndex, duplicateSkus, compact, columnWidths, pinnedColumn, selectedColumns, colAbsorbed, onPreviewImage, selected, onToggleSelect, onHide, hideCount = 1, activeCell, onCellActivate, onModifierSelect, onDragStartRow, onDragOverRow, onDropRow, onDragEndRow, isDragOverRow }) {
+export default function TableRow({ row, headers, skuColumnIndex, duplicateSkus, compact, columnWidths, pinnedColumn, selectedColumns, colAbsorbed, onPreviewImage, selected, onToggleSelect, onHide, hideCount = 1, activeCell, onCellActivate, onModifierSelect, selectedCells, onCellMouseDown, onCellMouseEnter, onDragStartRow, onDragOverRow, onDropRow, onDragEndRow, isDragOverRow }) {
   const t = useT();
   const { updateCell, removeRow, duplicateRow, toggleRowHidden } = useTableStore();
   const isGuest = useWorkspaceStore((s) => s.isGuest);
@@ -112,10 +112,12 @@ export default function TableRow({ row, headers, skuColumnIndex, duplicateSkus, 
       ref={rowRef}
       className={`group/row${selected ? ' pl-row-sel' : ''}`}
       onContextMenu={handleContextMenu}
-      // Modifier-click (Shift = range, Cmd/Ctrl = toggle) selects the row.
-      // Capture phase so it pre-empts the cell's activate-onClick.
+      // Modifier-click (Shift = range, Cmd/Ctrl = toggle) selects the ROW —
+      // but only from the checkbox/handle column. Data cells own their own
+      // modifier behaviour (cell-range select), so we bail out for those.
       onClickCapture={(e) => {
         if (e.shiftKey || e.metaKey || e.ctrlKey) {
+          if (!e.target.closest('[data-row-handle]')) return;
           e.preventDefault();
           e.stopPropagation();
           onModifierSelect?.(e);
@@ -127,7 +129,7 @@ export default function TableRow({ row, headers, skuColumnIndex, duplicateSkus, 
       style={isDragOverRow ? { boxShadow: 'inset 0 2px 0 0 var(--accent)' } : undefined}
     >
       {/* Select checkbox + drag handle */}
-      <td className={`border ${compact ? 'px-1 py-0.5' : 'px-2 py-1'} text-center`} style={{ width: 44, backgroundColor: 'var(--app-bg, var(--bg-2))' }}>
+      <td data-row-handle className={`border ${compact ? 'px-1 py-0.5' : 'px-2 py-1'} text-center`} style={{ width: 44, backgroundColor: 'var(--app-bg, var(--bg-2))' }}>
         <div className="flex items-center justify-center gap-1">
           <span
             draggable
@@ -160,6 +162,7 @@ export default function TableRow({ row, headers, skuColumnIndex, duplicateSkus, 
         const hasWidth = columnWidths?.[ci];
         const isPinned = pinnedColumn === ci;
         const isActiveCell = activeCell && activeCell.rowId === row.id && activeCell.colIndex === ci;
+        const isCellSelected = selectedCells?.has(`${row.id}:${ci}`);
         const isDupSku = ci === skuColumnIndex && !!duplicateSkus?.has(String(row.cells[ci] ?? '').trim());
         const isColSelected = selectedColumns?.has(ci);
         return (
@@ -169,9 +172,14 @@ export default function TableRow({ row, headers, skuColumnIndex, duplicateSkus, 
             style={{
               ...(hasWidth ? { maxWidth: hasWidth, width: hasWidth } : {}),
               ...(isPinned ? { position: 'sticky', left: 0, backgroundColor: 'var(--app-bg, var(--bg-2))' } : {}),
-              ...(isActiveCell ? { boxShadow: 'inset 0 0 0 1px var(--accent)' } : {}),
+              // Multi-cell selection tint sits under the active-cell border.
+              ...(isCellSelected && !isActiveCell ? { background: 'color-mix(in srgb, var(--accent) 16%, transparent)' } : {}),
+              ...(isActiveCell ? { boxShadow: 'inset 0 0 0 1px var(--accent)', background: 'color-mix(in srgb, var(--accent) 8%, transparent)' } : {}),
+              ...(!editing ? { userSelect: 'none' } : {}),
             }}
             onClick={() => onCellActivate?.(ci)}
+            onMouseDown={!editing && onCellMouseDown ? (e) => onCellMouseDown(row.id, ci, e) : undefined}
+            onMouseEnter={onCellMouseEnter ? () => onCellMouseEnter(row.id, ci) : undefined}
             onDoubleClick={() => { if (!editing) setEditing(true); }}
           >
             {header.type === 'image-library' ? (() => {

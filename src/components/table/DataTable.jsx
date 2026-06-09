@@ -303,6 +303,122 @@ function MenuLeafRow({ glyph, label, onClick, onHover }) {
   );
 }
 
+// ── Cell copy/paste/fill helpers (pure; operate on a selection context) ──────
+// A selection key is "rowId:ci"; rowIds never contain ':' so split on the last.
+function splitCellKey(key) {
+  const i = key.lastIndexOf(':');
+  return [key.slice(0, i), Number(key.slice(i + 1))];
+}
+
+// Build a 2D grid (string[][]) from the selection's bounding box. Unselected
+// cells inside the box become ''.
+function selectionToGrid(ctx) {
+  const { selectedCells, rowOrderIds, selectableColIndexes, rows } = ctx;
+  const rowById = new Map(rows.map((r) => [r.id, r]));
+  let rMin = Infinity, rMax = -Infinity, cMin = Infinity, cMax = -Infinity;
+  for (const key of selectedCells) {
+    const [rowId, ci] = splitCellKey(key);
+    const ri = rowOrderIds.indexOf(rowId);
+    if (ri < 0) continue;
+    rMin = Math.min(rMin, ri); rMax = Math.max(rMax, ri);
+    cMin = Math.min(cMin, ci); cMax = Math.max(cMax, ci);
+  }
+  if (rMin > rMax) return [];
+  const cols = selectableColIndexes.filter((ci) => ci >= cMin && ci <= cMax);
+  const grid = [];
+  for (let ri = rMin; ri <= rMax; ri++) {
+    const row = rowById.get(rowOrderIds[ri]);
+    grid.push(cols.map((ci) =>
+      selectedCells.has(`${rowOrderIds[ri]}:${ci}`) ? String(row?.cells?.[ci] ?? '') : ''
+    ));
+  }
+  return grid;
+}
+
+// Parse clipboard text into a grid. A plain value (no tab/newline) → [[value]].
+function parseClipboardGrid(text) {
+  if (text == null || text === '') return null;
+  const t = String(text).replace(/\r\n?/g, '\n').replace(/\n$/, '');
+  if (!t.includes('\t') && !t.includes('\n')) return [[t]];
+  return t.split('\n').map((line) => line.split('\t'));
+}
+
+// Paste a grid into the selection. Single value → broadcast to every selected
+// cell (the core quick-populate flow). Multi-cell grid → tile from the
+// selection's top-left across visible columns. Skips image columns.
+function pasteGridIntoSelection(ctx, grid, coerce, pasteable) {
+  const { selectedCells, rowOrderIds, selectableColIndexes, headers } = ctx;
+  const updates = [];
+  if (grid.length === 1 && grid[0].length === 1) {
+    const val = grid[0][0];
+    for (const key of selectedCells) {
+      const [rowId, ci] = splitCellKey(key);
+      const h = headers[ci];
+      if (!pasteable(h)) continue;
+      updates.push({ rowId, colIndex: ci, value: coerce(h, val) });
+    }
+    return updates;
+  }
+  let rMin = Infinity, cMin = Infinity;
+  for (const key of selectedCells) {
+    const [rowId, ci] = splitCellKey(key);
+    const ri = rowOrderIds.indexOf(rowId);
+    if (ri < 0) continue;
+    rMin = Math.min(rMin, ri); cMin = Math.min(cMin, ci);
+  }
+  if (rMin === Infinity) return updates;
+  const colsFrom = selectableColIndexes.filter((ci) => ci >= cMin);
+  for (let gr = 0; gr < grid.length; gr++) {
+    const ri = rMin + gr;
+    if (ri >= rowOrderIds.length) break;
+    const rowId = rowOrderIds[ri];
+    for (let gc = 0; gc < grid[gr].length; gc++) {
+      const ci = colsFrom[gc];
+      if (ci == null) break;
+      const h = headers[ci];
+      if (!pasteable(h)) continue;
+      updates.push({ rowId, colIndex: ci, value: coerce(h, grid[gr][gc]) });
+    }
+  }
+  return updates;
+}
+
+// Snapshot the CURRENT value of every cell an op is about to overwrite, as a
+// reverse update list — the payload for a one-step undo.
+function captureUndo(ctx, updates) {
+  const rowById = new Map(ctx.rows.map((r) => [r.id, r]));
+  return updates.map((u) => ({
+    rowId: u.rowId,
+    colIndex: u.colIndex,
+    value: String(rowById.get(u.rowId)?.cells?.[u.colIndex] ?? ''),
+  }));
+}
+
+// Fill-down: each selected column's TOP selected value flows into the rest.
+function fillDownSelection(ctx, coerce, pasteable) {
+  const { selectedCells, rowOrderIds, headers, rows } = ctx;
+  const rowById = new Map(rows.map((r) => [r.id, r]));
+  const byCol = new Map();
+  for (const key of selectedCells) {
+    const [rowId, ci] = splitCellKey(key);
+    const ri = rowOrderIds.indexOf(rowId);
+    if (ri < 0) continue;
+    if (!byCol.has(ci)) byCol.set(ci, []);
+    byCol.get(ci).push(ri);
+  }
+  const updates = [];
+  for (const [ci, ris] of byCol) {
+    const h = headers[ci];
+    if (!pasteable(h)) continue;
+    ris.sort((a, b) => a - b);
+    const val = String(rowById.get(rowOrderIds[ris[0]])?.cells?.[ci] ?? '');
+    for (let k = 1; k < ris.length; k++) {
+      updates.push({ rowId: rowOrderIds[ris[k]], colIndex: ci, value: coerce(h, val) });
+    }
+  }
+  return updates;
+}
+
 export default function DataTable({
   searchQuery = '',
   compact,
@@ -314,7 +430,7 @@ export default function DataTable({
   onVisibleRowsChange,
 }) {
   const t = useT();
-  const { headers, rows, addColumn, addCategoryColumn, addCollectionColumn, addColumnOfType, addRow, addTypedColumn, removeColumn, reorderColumn, setColumnsHidden, removeColumns, moveColumns, setRowsHidden, moveRows } = useTableStore();
+  const { headers, rows, addColumn, addCategoryColumn, addCollectionColumn, addColumnOfType, addRow, addTypedColumn, removeColumn, reorderColumn, setColumnsHidden, removeColumns, moveColumns, setRowsHidden, moveRows, setCells } = useTableStore();
   const folders = useImageStore((s) => s.folders);
 
   // Track which folder IDs are already added as image-library columns
@@ -615,6 +731,193 @@ export default function DataTable({
 
   const allVisibleIds = useMemo(() => new Set(filteredAndSortedRows.map((r) => r.id)), [filteredAndSortedRows]);
 
+  // ── Sheets-style multi-cell selection + copy/paste/fill ──────────────────
+  // selectedCells holds "rowId:ci" keys. Selection is cell-level (cells own
+  // their click/drag/modifiers); whole-row selection stays on the checkbox.
+  const [selectedCells, setSelectedCells] = useState(() => new Set());
+  const cellAnchorRef = useRef(null);   // { rowId, ci } — rectangle anchor
+  const cellDraggingRef = useRef(false);
+  const copyBufferRef = useRef(null);   // string[][] last internal copy
+  const lastCellOpRef = useRef(null);   // prev-value updates for one-step undo
+  const [cellFlash, setCellFlash] = useState('');
+  const [cellFlashUndo, setCellFlashUndo] = useState(false);
+  const cellFlashTimer = useRef(null);
+  function flashCells(msg, showUndo = false) {
+    setCellFlash(msg);
+    setCellFlashUndo(showUndo);
+    clearTimeout(cellFlashTimer.current);
+    cellFlashTimer.current = setTimeout(() => { setCellFlash(''); setCellFlashUndo(false); }, showUndo ? 4000 : 1800);
+  }
+  function undoLastCellOp() {
+    const undo = lastCellOpRef.current;
+    if (!undo) return;
+    lastCellOpRef.current = null;
+    setCells(undo);
+    flashCells('Undone');
+  }
+
+  // Visible (non-hidden) data column indices, in order — the columns a
+  // rectangle can span and that paste/fill walk across.
+  const selectableColIndexes = useMemo(
+    () => headers.map((h, i) => (h.hidden ? -1 : i)).filter((i) => i >= 0),
+    [headers]
+  );
+  const rowOrderIds = useMemo(
+    () => filteredAndSortedRows.filter((r) => !r.hidden).map((r) => r.id),
+    [filteredAndSortedRows]
+  );
+  const cellKey = (rowId, ci) => `${rowId}:${ci}`;
+
+  function rectBetween(a, f) {
+    const ai = rowOrderIds.indexOf(a.rowId);
+    const fi = rowOrderIds.indexOf(f.rowId);
+    if (ai < 0 || fi < 0) return new Set([cellKey(f.rowId, f.ci)]);
+    const [r0, r1] = ai <= fi ? [ai, fi] : [fi, ai];
+    const [c0, c1] = a.ci <= f.ci ? [a.ci, f.ci] : [f.ci, a.ci];
+    const cols = selectableColIndexes.filter((ci) => ci >= c0 && ci <= c1);
+    const s = new Set();
+    for (let i = r0; i <= r1; i++) for (const ci of cols) s.add(cellKey(rowOrderIds[i], ci));
+    return s;
+  }
+
+  function handleCellMouseDown(rowId, ci, e) {
+    // Stop the browser from range-selecting text across cells on shift/drag —
+    // that native highlight is what made multi-cell selection feel janky.
+    if (e.cancelable) e.preventDefault();
+    try { window.getSelection?.()?.removeAllRanges(); } catch { /* noop */ }
+    if (e.shiftKey && cellAnchorRef.current) {
+      setSelectedCells(rectBetween(cellAnchorRef.current, { rowId, ci }));
+      return;
+    }
+    if (e.metaKey || e.ctrlKey) {
+      setSelectedCells((prev) => {
+        const n = new Set(prev);
+        const k = cellKey(rowId, ci);
+        if (n.has(k)) n.delete(k); else n.add(k);
+        return n;
+      });
+      cellAnchorRef.current = { rowId, ci };
+      return;
+    }
+    cellAnchorRef.current = { rowId, ci };
+    cellDraggingRef.current = true;
+    setSelectedCells(new Set([cellKey(rowId, ci)]));
+  }
+  function handleCellMouseEnter(rowId, ci) {
+    if (!cellDraggingRef.current || !cellAnchorRef.current) return;
+    setSelectedCells(rectBetween(cellAnchorRef.current, { rowId, ci }));
+  }
+
+  // End drag globally (mouseup anywhere).
+  useEffect(() => {
+    const up = () => { cellDraggingRef.current = false; };
+    document.addEventListener('mouseup', up);
+    return () => document.removeEventListener('mouseup', up);
+  }, []);
+
+  // Keep a live ref for the document keyboard handler (avoids stale closures).
+  const cellCtxRef = useRef(null);
+  cellCtxRef.current = { selectedCells, rowOrderIds, selectableColIndexes, headers, rows, anchor: cellAnchorRef.current };
+
+  // Coerce a pasted string to what the target column accepts.
+  const coerceForColumn = (header, raw) => {
+    const v = String(raw ?? '');
+    if (!header) return v;
+    if (isNumericType(header.type)) return v.replace(/[^0-9.,\- ]/g, '').trim();
+    return v;
+  };
+  const isPasteableCol = (header) =>
+    header && header.type !== 'image' && header.type !== 'image-library';
+
+  useEffect(() => {
+    function onKey(e) {
+      // Never hijack the browser's copy/paste while typing in a field.
+      const tag = (e.target?.tagName || '').toLowerCase();
+      if (tag === 'input' || tag === 'textarea' || e.target?.isContentEditable) return;
+      const ctx = cellCtxRef.current;
+      if (!ctx) return;
+      const meta = e.metaKey || e.ctrlKey;
+      const sel = ctx.selectedCells;
+
+      if (e.key === 'Escape' && sel.size) { setSelectedCells(new Set()); return; }
+
+      if (meta && (e.key === 'c' || e.key === 'C') && sel.size) {
+        // Build a TSV rectangle from the selection's bounding box.
+        const grid = selectionToGrid(ctx);
+        copyBufferRef.current = grid;
+        const tsv = grid.map((r) => r.join('\t')).join('\n');
+        try { navigator.clipboard?.writeText(tsv); } catch { /* internal buffer still works */ }
+        flashCells(`Copied ${sel.size} cell${sel.size > 1 ? 's' : ''}`);
+        e.preventDefault();
+        return;
+      }
+
+      if (meta && (e.key === 'v' || e.key === 'V') && sel.size) {
+        e.preventDefault();
+        const applyGrid = (grid) => {
+          if (!grid || !grid.length) return;
+          const updates = pasteGridIntoSelection(ctx, grid, coerceForColumn, isPasteableCol);
+          if (updates.length) {
+            lastCellOpRef.current = captureUndo(ctx, updates);
+            setCells(updates);
+            flashCells(`Pasted ${updates.length} cell${updates.length > 1 ? 's' : ''}`, true);
+          }
+        };
+        // Internal buffer (a prior in-app Cmd+C) is the reliable, synchronous
+        // path for the core "copy one cell → fill many" flow. With no internal
+        // copy, fall back to the system clipboard (external paste, e.g. Sheets).
+        if (copyBufferRef.current) {
+          applyGrid(copyBufferRef.current);
+        } else if (navigator.clipboard?.readText) {
+          navigator.clipboard.readText().then((t) => applyGrid(parseClipboardGrid(t))).catch(() => {});
+        }
+        return;
+      }
+
+      // Fill-down (Cmd/Ctrl+D): each column's top selected value flows down.
+      if (meta && (e.key === 'd' || e.key === 'D') && sel.size) {
+        e.preventDefault();
+        const updates = fillDownSelection(ctx, coerceForColumn, isPasteableCol);
+        if (updates.length) {
+          lastCellOpRef.current = captureUndo(ctx, updates);
+          setCells(updates);
+          flashCells(`Filled ${updates.length} cell${updates.length > 1 ? 's' : ''}`, true);
+        }
+        return;
+      }
+
+      // Cut (Cmd/Ctrl+X): copy the selection, then clear it (undoable).
+      if (meta && (e.key === 'x' || e.key === 'X') && sel.size) {
+        e.preventDefault();
+        const grid = selectionToGrid(ctx);
+        copyBufferRef.current = grid;
+        try { navigator.clipboard?.writeText(grid.map((r) => r.join('\t')).join('\n')); } catch { /* noop */ }
+        const updates = [];
+        for (const key of sel) {
+          const [rowId, ci] = splitCellKey(key);
+          if (!isPasteableCol(ctx.headers[ci])) continue;
+          updates.push({ rowId, colIndex: ci, value: '' });
+        }
+        if (updates.length) {
+          lastCellOpRef.current = captureUndo(ctx, updates);
+          setCells(updates);
+          flashCells(`Cut ${updates.length} cell${updates.length > 1 ? 's' : ''}`, true);
+        }
+        return;
+      }
+
+      // Undo (Cmd/Ctrl+Z): revert the last paste / fill / cut.
+      if (meta && (e.key === 'z' || e.key === 'Z') && lastCellOpRef.current) {
+        e.preventDefault();
+        undoLastCellOp();
+        return;
+      }
+    }
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   function handleRowSelect(e, rowId) {
     if (e.shiftKey) {
       const ordered = filteredAndSortedRows.map((r) => r.id);
@@ -687,6 +990,33 @@ export default function DataTable({
 
   return (
     <div className="pl-data-grid" style={{ overscrollBehaviorX: 'contain' }}>
+      {/* Cell copy/paste/fill flash — transient confirmation toast, with an
+          inline Undo for destructive ops (paste/fill/cut). Cmd/Ctrl+Z also works. */}
+      {cellFlash && (
+        <div
+          className="pl-mono pl-caps"
+          style={{
+            position: 'fixed', bottom: 18, left: '50%', transform: 'translateX(-50%)',
+            background: 'var(--accent)', color: 'var(--bg)', fontSize: 10, letterSpacing: '0.08em',
+            padding: '7px 14px', borderRadius: 6, zIndex: 200, boxShadow: '0 6px 20px rgba(0,0,0,0.25)',
+            pointerEvents: cellFlashUndo ? 'auto' : 'none', display: 'flex', alignItems: 'center', gap: 10,
+          }}
+        >
+          {cellFlash}
+          {cellFlashUndo && (
+            <button
+              onClick={undoLastCellOp}
+              className="pl-mono pl-caps"
+              style={{
+                background: 'var(--bg)', color: 'var(--accent)', border: 0, cursor: 'pointer',
+                fontSize: 9, letterSpacing: '0.08em', padding: '3px 8px', borderRadius: 4, fontWeight: 600,
+              }}
+            >
+              ⌘Z Undo
+            </button>
+          )}
+        </div>
+      )}
       {/* Bulk edit bar */}
       {someSelected && (
         <div
@@ -1064,6 +1394,9 @@ export default function DataTable({
             ) : (
               <TableRow key={seg.row.id} row={seg.row} headers={headers} skuColumnIndex={skuColumnIndex} duplicateSkus={duplicateSkus} compact={compact} columnWidths={columnWidths} pinnedColumn={pinnedColumn} selectedColumns={selectedColumns} colAbsorbed={colAbsorbed} onPreviewImage={setPreviewImage} selected={selectedRows.has(seg.row.id)} onToggleSelect={() => toggleSelectRow(seg.row.id)} activeCell={activeCell} onCellActivate={setActiveCell ? (ci) => setActiveCell({ rowId: seg.row.id, colIndex: ci }) : undefined}
                 onModifierSelect={(e) => handleRowSelect(e, seg.row.id)}
+                selectedCells={selectedCells}
+                onCellMouseDown={handleCellMouseDown}
+                onCellMouseEnter={handleCellMouseEnter}
                 onHide={hideRowSmart}
                 hideCount={selectedRows.has(seg.row.id) && selectedRows.size > 1 ? selectedRows.size : 1}
                 onDragStartRow={() => { dragFromRowRef.current = seg.row.id; }}
