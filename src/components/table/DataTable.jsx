@@ -531,10 +531,18 @@ export default function DataTable({
   const dragFromIndex = useRef(null);
   // Column multi-selection (Shift = range, Cmd/Ctrl = toggle). Set of colIndex.
   const [selectedColumns, setSelectedColumns] = useState(new Set());
+  // Cell-level selection ("rowId:ci" keys) — declared here, next to the column
+  // selection, because the two are mutually exclusive and clear each other.
+  // The selection machinery itself lives further down with the other cell ops.
+  const [selectedCells, setSelectedCells] = useState(() => new Set());
   const lastSelectedColRef = useRef(null);
   const [confirmDeleteCols, setConfirmDeleteCols] = useState(false);
 
   function handleHeaderClick(e, i) {
+    // Column and cell selection are mutually exclusive — the keyboard ops act
+    // on cells first, so a stale cell selection would silently win over the
+    // column the user just highlighted ("Copied 1 cell" on a full column).
+    setSelectedCells(new Set());
     if (e.shiftKey) {
       e.preventDefault();
       const anchor = lastSelectedColRef.current ?? i;
@@ -748,9 +756,9 @@ export default function DataTable({
   const allVisibleIds = useMemo(() => new Set(filteredAndSortedRows.map((r) => r.id)), [filteredAndSortedRows]);
 
   // ── Sheets-style multi-cell selection + copy/paste/fill ──────────────────
-  // selectedCells holds "rowId:ci" keys. Selection is cell-level (cells own
-  // their click/drag/modifiers); whole-row selection stays on the checkbox.
-  const [selectedCells, setSelectedCells] = useState(() => new Set());
+  // selectedCells holds "rowId:ci" keys (state declared up by the column
+  // selection). Selection is cell-level (cells own their click/drag/
+  // modifiers); whole-row selection stays on the checkbox.
   // Direct cell editing (edit lock OFF): the one cell currently open as a
   // draft editor. seed = the typed character that opened it (replaces the
   // value), null = opened via Enter/double-click (keeps the value selected).
@@ -799,6 +807,9 @@ export default function DataTable({
     // that native highlight is what made multi-cell selection feel janky.
     if (e.cancelable) e.preventDefault();
     try { window.getSelection?.()?.removeAllRanges(); } catch { /* noop */ }
+    // Mirror of handleHeaderClick: starting a cell selection drops any column
+    // selection, so what's highlighted is always what the keyboard ops act on.
+    setSelectedColumns((prev) => (prev.size ? new Set() : prev));
     if (e.shiftKey && cellAnchorRef.current) {
       cellFocusRef.current = { rowId, ci };
       setSelectedCells(rectBetween(cellAnchorRef.current, { rowId, ci }));
