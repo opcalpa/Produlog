@@ -314,10 +314,14 @@ export default function TableRow({ row, headers, skuColumnIndex, duplicateSkus, 
                   {isDupSku && <span className="mr-1">⚠</span>}
                   {formatCellValue(row.cells[ci] ?? '', header)}
                 </span>
-                {/* Hover edit icon — single-cell editor when unlocked, row edit when locked */}
-                <span className="absolute top-1 right-1 opacity-0 group-hover/cell:opacity-40 hover:!opacity-100 cursor-pointer transition-opacity" onClick={() => { if (!editLock && header.type !== 'image' && header.type !== 'image-library' && onCellEditStart) onCellEditStart(ci); else setEditing(true); }} title={t('editRow')}>
-                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z" /></svg>
-                </span>
+                {/* Hover edit pencil — only in locked mode, where it's the
+                    explicit entry to editing. Unlocked types directly into
+                    cells, so the pencil would just be noise there. */}
+                {editLock && (
+                  <span className="absolute top-1 right-1 opacity-0 group-hover/cell:opacity-40 hover:!opacity-100 cursor-pointer transition-opacity" onClick={() => setEditing(true)} title={t('editRow')}>
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z" /></svg>
+                  </span>
+                )}
               </>
             )}
           </td>

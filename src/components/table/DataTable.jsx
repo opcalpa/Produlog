@@ -420,6 +420,21 @@ function fillDownSelection(ctx, coerce, pasteable) {
   return updates;
 }
 
+// Rectangle of cell keys between two corners, given the visible row order and
+// selectable column indices. Module-pure so the document keydown closure can
+// use it with live ctx values (no stale component scope).
+function rectSet(ord, cols, a, f) {
+  const ai = ord.indexOf(a.rowId);
+  const fi = ord.indexOf(f.rowId);
+  if (ai < 0 || fi < 0) return new Set([`${f.rowId}:${f.ci}`]);
+  const [r0, r1] = ai <= fi ? [ai, fi] : [fi, ai];
+  const [c0, c1] = a.ci <= f.ci ? [a.ci, f.ci] : [f.ci, a.ci];
+  const cc = cols.filter((ci) => ci >= c0 && ci <= c1);
+  const s = new Set();
+  for (let i = r0; i <= r1; i++) for (const ci of cc) s.add(`${ord[i]}:${ci}`);
+  return s;
+}
+
 export default function DataTable({
   searchQuery = '',
   compact,
@@ -741,7 +756,8 @@ export default function DataTable({
   // value), null = opened via Enter/double-click (keeps the value selected).
   const editLock = useUiPrefsStore((s) => s.tableEditLock);
   const [editingCell, setEditingCell] = useState(null); // { rowId, ci, seed }
-  const cellAnchorRef = useRef(null);   // { rowId, ci } — rectangle anchor
+  const cellAnchorRef = useRef(null);   // { rowId, ci } — rectangle anchor (fixed corner)
+  const cellFocusRef = useRef(null);    // { rowId, ci } — moving corner (Shift+arrow / drag)
   const cellDraggingRef = useRef(false);
   const copyBufferRef = useRef(null);   // string[][] last internal copy
   const lastCellOpRef = useRef(null);   // prev-value updates for one-step undo
@@ -775,15 +791,7 @@ export default function DataTable({
   const cellKey = (rowId, ci) => `${rowId}:${ci}`;
 
   function rectBetween(a, f) {
-    const ai = rowOrderIds.indexOf(a.rowId);
-    const fi = rowOrderIds.indexOf(f.rowId);
-    if (ai < 0 || fi < 0) return new Set([cellKey(f.rowId, f.ci)]);
-    const [r0, r1] = ai <= fi ? [ai, fi] : [fi, ai];
-    const [c0, c1] = a.ci <= f.ci ? [a.ci, f.ci] : [f.ci, a.ci];
-    const cols = selectableColIndexes.filter((ci) => ci >= c0 && ci <= c1);
-    const s = new Set();
-    for (let i = r0; i <= r1; i++) for (const ci of cols) s.add(cellKey(rowOrderIds[i], ci));
-    return s;
+    return rectSet(rowOrderIds, selectableColIndexes, a, f);
   }
 
   function handleCellMouseDown(rowId, ci, e) {
@@ -792,6 +800,7 @@ export default function DataTable({
     if (e.cancelable) e.preventDefault();
     try { window.getSelection?.()?.removeAllRanges(); } catch { /* noop */ }
     if (e.shiftKey && cellAnchorRef.current) {
+      cellFocusRef.current = { rowId, ci };
       setSelectedCells(rectBetween(cellAnchorRef.current, { rowId, ci }));
       return;
     }
@@ -803,14 +812,17 @@ export default function DataTable({
         return n;
       });
       cellAnchorRef.current = { rowId, ci };
+      cellFocusRef.current = { rowId, ci };
       return;
     }
     cellAnchorRef.current = { rowId, ci };
+    cellFocusRef.current = { rowId, ci };
     cellDraggingRef.current = true;
     setSelectedCells(new Set([cellKey(rowId, ci)]));
   }
   function handleCellMouseEnter(rowId, ci) {
     if (!cellDraggingRef.current || !cellAnchorRef.current) return;
+    cellFocusRef.current = { rowId, ci };
     setSelectedCells(rectBetween(cellAnchorRef.current, { rowId, ci }));
   }
 
@@ -823,24 +835,30 @@ export default function DataTable({
 
   // Keep a live ref for the document keyboard handler (avoids stale closures).
   const cellCtxRef = useRef(null);
-  cellCtxRef.current = { selectedCells, rowOrderIds, selectableColIndexes, headers, rows, anchor: cellAnchorRef.current, editLock, setActiveCell };
+  cellCtxRef.current = { selectedCells, selectedColumns, rowOrderIds, selectableColIndexes, headers, rows, anchor: cellAnchorRef.current, editLock, setActiveCell };
 
-  // Move the anchor/selection one step (arrow keys, Enter↓ / Tab→ after a
-  // commit). Pure given ctx + stable setters, so it's safe to call from the
-  // document keydown closure.
-  function moveAnchorBy(ctx, dRow, dCol) {
-    const { rowOrderIds: ord, selectableColIndexes: cols, anchor } = ctx;
-    if (!anchor) return;
-    const ri = ord.indexOf(anchor.rowId);
-    const cii = cols.indexOf(anchor.ci);
-    if (ri < 0 || cii < 0) return;
-    const nri = Math.min(Math.max(ri + dRow, 0), ord.length - 1);
-    const ncii = Math.min(Math.max(cii + dCol, 0), cols.length - 1);
-    const rowId = ord[nri];
-    const ci = cols[ncii];
-    cellAnchorRef.current = { rowId, ci };
-    setSelectedCells(new Set([cellKey(rowId, ci)]));
-    ctx.setActiveCell?.({ rowId, colIndex: ci });
+  // One step (or edge-jump) from a cell, clamped to the visible grid. Pure
+  // given ctx, so it's safe inside the document keydown closure.
+  function stepCell(ctx, from, dRow, dCol, toEdge = false) {
+    const { rowOrderIds: ord, selectableColIndexes: cols } = ctx;
+    const ri = ord.indexOf(from.rowId);
+    const cii = cols.indexOf(from.ci);
+    if (ri < 0 || cii < 0) return null;
+    const nri = toEdge && dRow !== 0 ? (dRow < 0 ? 0 : ord.length - 1) : Math.min(Math.max(ri + dRow, 0), ord.length - 1);
+    const ncii = toEdge && dCol !== 0 ? (dCol < 0 ? 0 : cols.length - 1) : Math.min(Math.max(cii + dCol, 0), cols.length - 1);
+    return { rowId: ord[nri], ci: cols[ncii] };
+  }
+
+  // Collapse the selection to a single cell (plain arrows, Enter↓ / Tab→
+  // after a commit) — anchor, focus and active ring all land on it.
+  function moveAnchorBy(ctx, dRow, dCol, toEdge = false) {
+    if (!ctx.anchor) return;
+    const next = stepCell(ctx, ctx.anchor, dRow, dCol, toEdge);
+    if (!next) return;
+    cellAnchorRef.current = next;
+    cellFocusRef.current = next;
+    setSelectedCells(new Set([`${next.rowId}:${next.ci}`]));
+    ctx.setActiveCell?.({ rowId: next.rowId, colIndex: next.ci });
   }
 
   // Close the draft editor; on Enter/Tab the selection steps to the next cell
@@ -873,53 +891,96 @@ export default function DataTable({
       const meta = e.metaKey || e.ctrlKey;
       const sel = ctx.selectedCells;
 
-      if (e.key === 'Escape' && sel.size) { setSelectedCells(new Set()); return; }
+      // Selected COLUMNS (header click) act as a cell selection for the data
+      // ops below (copy/paste/cut/fill/clear) — so "copy a column, paste into
+      // another column" just works. Cell selection wins when both exist.
+      let opSel = sel;
+      if (!opSel.size && ctx.selectedColumns?.size) {
+        opSel = new Set();
+        const cols = ctx.selectableColIndexes.filter((ci) => ctx.selectedColumns.has(ci));
+        for (const rowId of ctx.rowOrderIds) for (const ci of cols) opSel.add(`${rowId}:${ci}`);
+      }
+      const opCtx = opSel === sel ? ctx : { ...ctx, selectedCells: opSel };
+
+      if (e.key === 'Escape' && (sel.size || ctx.selectedColumns?.size)) {
+        setSelectedCells(new Set());
+        setSelectedColumns(new Set());
+        return;
+      }
 
       // Delete/Backspace clears the selected cells (Sheets behaviour).
-      if ((e.key === 'Delete' || e.key === 'Backspace') && sel.size) {
+      if ((e.key === 'Delete' || e.key === 'Backspace') && opSel.size) {
         e.preventDefault();
         if (ctx.editLock) { flashCells('Edit lock on'); return; }
         const updates = [];
-        for (const key of sel) {
+        for (const key of opSel) {
           const [rowId, ci] = splitCellKey(key);
           if (!isPasteableCol(ctx.headers[ci])) continue;
           updates.push({ rowId, colIndex: ci, value: '' });
         }
         if (updates.length) {
-          lastCellOpRef.current = captureUndo(ctx, updates);
+          lastCellOpRef.current = captureUndo(opCtx, updates);
           setCells(updates);
           flashCells(`Cleared ${updates.length} cell${updates.length > 1 ? 's' : ''}`, true);
         }
         return;
       }
 
-      // Arrow keys walk the active cell around the grid.
+      // Arrows: plain = move active cell; Shift = grow/shrink the rectangle
+      // from the anchor (the moving corner follows, backing shrinks); Cmd =
+      // jump to the grid edge; Cmd+Shift = select to the edge. All Sheets.
       const ARROWS = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] };
-      if (ARROWS[e.key] && !meta && !e.shiftKey && ctx.anchor && sel.size) {
+      if (ARROWS[e.key] && !e.altKey && ctx.anchor && sel.size) {
         e.preventDefault();
-        moveAnchorBy(ctx, ...ARROWS[e.key]);
+        const [dr, dc] = ARROWS[e.key];
+        if (e.shiftKey) {
+          const from = cellFocusRef.current || ctx.anchor;
+          const next = stepCell(ctx, from, dr, dc, meta);
+          if (!next) return;
+          cellFocusRef.current = next;
+          setSelectedCells(rectSet(ctx.rowOrderIds, ctx.selectableColIndexes, ctx.anchor, next));
+        } else {
+          moveAnchorBy(ctx, dr, dc, meta);
+        }
         return;
       }
 
-      if (meta && (e.key === 'c' || e.key === 'C') && sel.size) {
+      // Tab / Shift+Tab walk right/left (when no editor is open).
+      if (e.key === 'Tab' && !meta && ctx.anchor && sel.size) {
+        e.preventDefault();
+        moveAnchorBy(ctx, 0, e.shiftKey ? -1 : 1);
+        return;
+      }
+
+      // Cmd/Ctrl+A: select every visible cell (only once the grid is engaged —
+      // a selection or anchor exists — so global select-all stays untouched).
+      if (meta && (e.key === 'a' || e.key === 'A') && (sel.size || ctx.anchor)) {
+        e.preventDefault();
+        const all = new Set();
+        for (const rowId of ctx.rowOrderIds) for (const ci of ctx.selectableColIndexes) all.add(`${rowId}:${ci}`);
+        setSelectedCells(all);
+        return;
+      }
+
+      if (meta && (e.key === 'c' || e.key === 'C') && opSel.size) {
         // Build a TSV rectangle from the selection's bounding box.
-        const grid = selectionToGrid(ctx);
+        const grid = selectionToGrid(opCtx);
         copyBufferRef.current = grid;
         const tsv = grid.map((r) => r.join('\t')).join('\n');
         try { navigator.clipboard?.writeText(tsv); } catch { /* internal buffer still works */ }
-        flashCells(`Copied ${sel.size} cell${sel.size > 1 ? 's' : ''}`);
+        flashCells(`Copied ${opSel.size} cell${opSel.size > 1 ? 's' : ''}`);
         e.preventDefault();
         return;
       }
 
-      if (meta && (e.key === 'v' || e.key === 'V') && sel.size) {
+      if (meta && (e.key === 'v' || e.key === 'V') && opSel.size) {
         e.preventDefault();
         if (ctx.editLock) { flashCells('Edit lock on'); return; }
         const applyGrid = (grid) => {
           if (!grid || !grid.length) return;
-          const updates = pasteGridIntoSelection(ctx, grid, coerceForColumn, isPasteableCol);
+          const updates = pasteGridIntoSelection(opCtx, grid, coerceForColumn, isPasteableCol);
           if (updates.length) {
-            lastCellOpRef.current = captureUndo(ctx, updates);
+            lastCellOpRef.current = captureUndo(opCtx, updates);
             setCells(updates);
             flashCells(`Pasted ${updates.length} cell${updates.length > 1 ? 's' : ''}`, true);
           }
@@ -936,12 +997,12 @@ export default function DataTable({
       }
 
       // Fill-down (Cmd/Ctrl+D): each column's top selected value flows down.
-      if (meta && (e.key === 'd' || e.key === 'D') && sel.size) {
+      if (meta && (e.key === 'd' || e.key === 'D') && opSel.size) {
         e.preventDefault();
         if (ctx.editLock) { flashCells('Edit lock on'); return; }
-        const updates = fillDownSelection(ctx, coerceForColumn, isPasteableCol);
+        const updates = fillDownSelection(opCtx, coerceForColumn, isPasteableCol);
         if (updates.length) {
-          lastCellOpRef.current = captureUndo(ctx, updates);
+          lastCellOpRef.current = captureUndo(opCtx, updates);
           setCells(updates);
           flashCells(`Filled ${updates.length} cell${updates.length > 1 ? 's' : ''}`, true);
         }
@@ -949,20 +1010,20 @@ export default function DataTable({
       }
 
       // Cut (Cmd/Ctrl+X): copy the selection, then clear it (undoable).
-      if (meta && (e.key === 'x' || e.key === 'X') && sel.size) {
+      if (meta && (e.key === 'x' || e.key === 'X') && opSel.size) {
         e.preventDefault();
         if (ctx.editLock) { flashCells('Edit lock on'); return; }
-        const grid = selectionToGrid(ctx);
+        const grid = selectionToGrid(opCtx);
         copyBufferRef.current = grid;
         try { navigator.clipboard?.writeText(grid.map((r) => r.join('\t')).join('\n')); } catch { /* noop */ }
         const updates = [];
-        for (const key of sel) {
+        for (const key of opSel) {
           const [rowId, ci] = splitCellKey(key);
           if (!isPasteableCol(ctx.headers[ci])) continue;
           updates.push({ rowId, colIndex: ci, value: '' });
         }
         if (updates.length) {
-          lastCellOpRef.current = captureUndo(ctx, updates);
+          lastCellOpRef.current = captureUndo(opCtx, updates);
           setCells(updates);
           flashCells(`Cut ${updates.length} cell${updates.length > 1 ? 's' : ''}`, true);
         }
