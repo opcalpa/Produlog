@@ -389,7 +389,11 @@
 .pl-data-grid thead th:hover { background: var(--bg-3) !important; }
 
 .pl-data-grid tbody td { background: var(--bg) !important; color: var(--fg-2); font-size: 12px; }
-.pl-data-grid tbody tr:hover td { background: rgba(255, 255, 255, 0.018) !important; }
+/* Hover tint must stay OPAQUE (mixed against --bg, not transparent): the
+   pinned/locked column is position:sticky and relies on its background to
+   cover columns scrolling beneath it — a see-through hover bg made the
+   underlying column's text bleed into the locked one. */
+.pl-data-grid tbody tr:hover td { background: color-mix(in srgb, var(--fg) 2%, var(--bg)) !important; }
 /* Whole-row / whole-column selection — Excel/Sheets style. color-mix keeps it
    clearly visible in BOTH light and dark mode (a plain accent-tint at low alpha
    vanishes on a white grid). The selected row/column gets a solid accent edge. */
@@ -405,7 +409,7 @@
 
 /* Add-row reads as a plain empty row: same white bg + hover as data rows. */
 .pl-data-grid tfoot td { background: var(--bg) !important; }
-.pl-data-grid tfoot tr:hover td { background: rgba(255, 255, 255, 0.018) !important; }
+.pl-data-grid tfoot tr:hover td { background: color-mix(in srgb, var(--fg) 2%, var(--bg)) !important; }
 
 .pl-data-grid input[type="checkbox"] { accent-color: var(--accent); }
 .pl-data-grid table input[type="text"] {
