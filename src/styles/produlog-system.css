@@ -440,6 +440,8 @@
   color: var(--fg);
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55) !important;
 }
+/* App-bar view switcher trigger: accent focus ring instead of the UA blue. */
+.pl-view-trigger:focus-visible { outline: 1px solid var(--accent); outline-offset: 3px; }
 .pl-grid-menu .border-t,
 .pl-grid-menu .border-b,
 .pl-grid-menu [class*="border-gray"] { border-color: var(--rule) !important; }

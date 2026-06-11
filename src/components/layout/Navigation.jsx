@@ -296,7 +296,9 @@ export default function Navigation() {
 
   // ── DESKTOP: Top nav ──
   const viewLabel = isTable && currentView !== 'all'
-    ? currentView === 'products' ? t('navProductTable') : t('navCategoryTable')
+    ? currentView === 'products' ? t('navProductTable')
+      : currentView === 'collections' ? t('navCollectionsTable')
+        : t('navCategoryTable')
     : t('navTables');
 
   // Route-adaptive breadcrumb label (the segment after "Workspace /")
@@ -334,32 +336,39 @@ export default function Navigation() {
           <div className="relative" ref={dropdownRef}>
             <button
               onClick={() => setOpen(!open)}
-              className="inline-flex items-center gap-1"
+              className="pl-view-trigger inline-flex items-center gap-1.5"
               style={{ fontSize: 14, fontWeight: 500, color: 'var(--fg)', background: 'transparent', border: 0, cursor: 'pointer' }}
             >
               {currentView === 'all' ? t('navAllTables') : viewLabel}
-              <svg width="11" height="11" viewBox="0 0 16 16" fill="currentColor" className={`transition-transform ${open ? 'rotate-180' : ''}`}>
-                <path d="M4.427 6.427a.75.75 0 0 1 1.06-.073L8 8.572l2.513-2.218a.75.75 0 1 1 .994 1.125l-3 2.647a.75.75 0 0 1-.994 0l-3-2.647a.75.75 0 0 1-.086-1.052z" />
+              <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="var(--fg-3)" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className={`transition-transform ${open ? 'rotate-180' : ''}`}>
+                <polyline points="6 9 12 15 18 9" />
               </svg>
             </button>
             {open && (
-              <div className="pl-grid-menu absolute left-0 top-full mt-1 border rounded-md py-1 min-w-[180px] z-50">
+              <div className="pl-grid-menu absolute left-0 top-full mt-1.5 border rounded-lg z-50" style={{ minWidth: 200, padding: '5px 0' }}>
                 {[
                   { view: 'all', label: t('navAllTables') },
                   { view: 'products', label: t('navProductTable') },
                   { view: 'categories', label: t('navCategoryTable') },
-                ].map(({ view, label }) => {
+                  // Collections sits alone below a rule — it's a derived
+                  // sibling module, not part of the core trio.
+                  { view: 'collections', label: t('navCollectionsTable'), divider: true },
+                ].map(({ view, label, divider }) => {
                   const sel = isTable && currentView === view;
                   return (
-                    <button
-                      key={view}
-                      onClick={() => handleNav(view)}
-                      className="w-full text-left px-4 py-2 text-sm flex items-center justify-between"
-                      style={{ color: sel ? 'var(--accent)' : 'var(--fg-2)', background: 'transparent', border: 0, cursor: 'pointer' }}
-                    >
-                      {label}
-                      {sel && <span style={{ color: 'var(--accent)' }}>✓</span>}
-                    </button>
+                    <div key={view}>
+                      {divider && <div style={{ borderTop: '1px solid var(--rule)', margin: '5px 0' }} />}
+                      <button
+                        onClick={() => handleNav(view)}
+                        className="pl-mono pl-caps w-full text-left flex items-center justify-between gap-3"
+                        style={{ fontSize: 11, letterSpacing: '0.06em', padding: '9px 14px', color: sel ? 'var(--accent)' : 'var(--fg-2)', background: 'transparent', border: 0, cursor: 'pointer', boxShadow: sel ? 'inset 2px 0 0 0 var(--accent)' : 'none' }}
+                      >
+                        {label}
+                        {sel && (
+                          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12" /></svg>
+                        )}
+                      </button>
+                    </div>
                   );
                 })}
               </div>

@@ -16,6 +16,7 @@ import CategoryRowInspector from './inspectors/CategoryRowInspector';
 import { useT } from '../../i18n/useI18n';
 import useIsMobile from '../../hooks/useIsMobile';
 import { deriveCategories } from '../../utils/deriveCategories';
+import { deriveCollections } from '../../utils/deriveCollections';
 import { wsKey, BASE_KEYS } from '../../lib/workspaceKey';
 
 let mergeNextId = Date.now();
@@ -428,10 +429,13 @@ export default function TablePage() {
     setCatExtraColumns((prev) => prev.filter((c) => c.id !== colId));
   }
 
-  // View mode: 'all' | 'products' | 'categories'
+  // View mode: 'all' | 'products' | 'categories' | 'collections'
   const view = searchParams.get('view') || 'all';
   const showProducts = view === 'all' || view === 'products';
   const showCategories = view === 'all' || view === 'categories';
+  // Collections stack under Categories (sibling module) AND have their own
+  // dedicated view, reachable from the app-bar table switcher.
+  const showCollections = view === 'all' || view === 'categories' || view === 'collections';
   const isMobile = useIsMobile();
   // Phone is for browsing (per mobile design philosophy) — the 280px inspector
   // rail would crush the grid below ~640px, so suppress it there.
@@ -590,6 +594,19 @@ export default function TablePage() {
         </div>
       )}
 
+      {/* Collections-only header — mirrors the categories-only one */}
+      {view === 'collections' && (
+        <div style={{ background: 'var(--bg-2)', borderBottom: '1px solid var(--rule)', display: 'flex', alignItems: 'center', gap: 8, padding: '0 14px', minHeight: 42, position: 'sticky', top: 0, zIndex: 30 }}>
+          <span className="pl-mono pl-caps" style={{ fontSize: 10, color: 'var(--fg-3)' }}>{t('filterCollections')}</span>
+          <span className="relative group/info" style={{ display: 'inline-flex' }}>
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="var(--fg-4)" strokeWidth="2" className="cursor-help" strokeLinecap="round"><circle cx="12" cy="12" r="10" /><line x1="12" y1="16" x2="12" y2="12" /><line x1="12" y1="8" x2="12.01" y2="8" /></svg>
+            <span className="absolute left-full top-1/2 -translate-y-1/2 ml-2 px-3 py-1.5 text-[11px] rounded-lg opacity-0 pointer-events-none group-hover/info:opacity-100 transition-opacity z-50 max-w-[240px] whitespace-normal leading-relaxed" style={{ background: 'var(--bg-3)', color: 'var(--fg)', border: '1px solid var(--rule-2)' }}>
+              {t('collectionTableInfo')}
+            </span>
+          </span>
+        </div>
+      )}
+
       {/* Categories-only header */}
       {!showProducts && showCategories && (
         <div style={{ background: 'var(--bg-2)', borderBottom: '1px solid var(--rule)', display: 'flex', alignItems: 'center', gap: 8, padding: '0 14px', minHeight: 42, position: 'sticky', top: 0, zIndex: 30 }}>
@@ -634,9 +651,15 @@ export default function TablePage() {
             />
           )}
           {/* Multi-Collection Fas 1 — stacked under Categories, same module
-              styling. Self-hides when no Collection column is tagged. */}
-          {showCategories && (
-            <CollectionsTable compact={compact} />
+              styling. Self-hides when no Collection column is tagged. In the
+              dedicated collections view the page header replaces the band. */}
+          {showCollections && (
+            <CollectionsTable compact={compact} hideTitle={view === 'collections'} />
+          )}
+          {view === 'collections' && deriveCollections(headers, rows).length === 0 && (
+            <div className="pl-mono" style={{ padding: '24px 16px', fontSize: 11, color: 'var(--fg-3)', maxWidth: 520, lineHeight: 1.6 }}>
+              {t('collectionTableInfo')}
+            </div>
           )}
         </div>
         {showInspector && (

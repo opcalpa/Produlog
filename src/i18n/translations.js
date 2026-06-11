@@ -43,6 +43,7 @@ export const translations = {
     navAllTables: 'All Tables',
     navProductTable: 'Products',
     navCategoryTable: 'Categories',
+    navCollectionsTable: 'Collections',
 
     // Save status
     saveSaving: 'Saving…',
@@ -740,6 +741,7 @@ export const translations = {
     navAllTables: 'Alla tabeller',
     navProductTable: 'Produkter',
     navCategoryTable: 'Kategorier',
+    navCollectionsTable: 'Samlingar',
 
     // Save status
     saveSaving: 'Sparar…',
