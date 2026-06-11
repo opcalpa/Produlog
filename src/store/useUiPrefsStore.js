@@ -29,6 +29,9 @@ const useUiPrefsStore = create((set, get) => ({
   // Table preferences
   tableCompact: stored?.tableCompact ?? false,
   tableViewMode: stored?.tableViewMode ?? 'table', // 'table' | 'form'
+  // Edit lock: ON = cells are read-only until explicitly opened for editing
+  // (pencil / Edit row). OFF (default) = Sheets-style direct typing in cells.
+  tableEditLock: stored?.tableEditLock ?? false,
 
   // Catalog preferences
   catalogSelectedColumns: stored?.catalogSelectedColumns ?? null, // null = auto-detect, or array of indices

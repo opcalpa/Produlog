@@ -373,6 +373,7 @@ export default function TablePage() {
   const [productsCollapsed, setProductsCollapsed] = useState(false);
   const compact = useUiPrefsStore((s) => s.tableCompact);
   const viewMode = useUiPrefsStore((s) => s.tableViewMode);
+  const editLock = useUiPrefsStore((s) => s.tableEditLock);
   const skuTemplate = useUiPrefsStore((s) => s.skuTemplate);
   const setPref = useUiPrefsStore((s) => s.setPref);
   const [showSkuBuilder, setShowSkuBuilder] = useState(false);
@@ -509,6 +510,20 @@ export default function TablePage() {
           </div>
 
           <span style={{ flex: 1 }} />
+
+          {/* Edit lock: ON = cells read-only until opened via pencil/Edit row;
+              OFF (default) = type straight into cells, Sheets-style. */}
+          <button
+            onClick={() => setPref('tableEditLock', !editLock)}
+            style={{ ...TB_BTN, borderColor: editLock ? 'var(--accent)' : 'var(--rule-2)', color: editLock ? 'var(--accent)' : 'var(--fg-2)', background: editLock ? 'rgba(212,237,31,0.07)' : 'transparent' }}
+            title={editLock ? 'Cell editing locked — values can only change via the pencil / Edit row. Click to allow direct typing.' : 'Direct editing on — click a cell and type. Click to lock cells against accidental edits.'}
+          >
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <rect x="5" y="11" width="14" height="10" rx="2" />
+              {editLock ? <path d="M8 11V7a4 4 0 0 1 8 0v4" /> : <path d="M8 11V7a4 4 0 0 1 7.83-1.2" />}
+            </svg>
+            {editLock ? 'Locked' : 'Unlocked'}
+          </button>
 
           <ToolbarMenu
             label="CSV"

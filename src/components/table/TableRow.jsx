@@ -21,7 +21,75 @@ function toDateInputValue(v) {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
 
-export default function TableRow({ row, headers, skuColumnIndex, duplicateSkus, compact, columnWidths, pinnedColumn, selectedColumns, colAbsorbed, onPreviewImage, selected, onToggleSelect, onHide, hideCount = 1, activeCell, onCellActivate, onModifierSelect, selectedCells, onCellMouseDown, onCellMouseEnter, onDragStartRow, onDragOverRow, onDropRow, onDragEndRow, isDragOverRow }) {
+// Draft editor for direct cell editing (edit lock OFF). Unlike the row-wide
+// edit inputs (which write to the store on every keystroke), this holds a
+// local draft: Enter/Tab/blur commits, Escape discards. That makes "did my
+// value stick?" unambiguous and lets Esc back out of a mistake.
+function CellDraftInput({ header, compact, initial, seed, onCommit, onCancel }) {
+  const isGuest = useWorkspaceStore((s) => s.isGuest);
+  const showSignup = useGuestModal((s) => s.show);
+  const isDate = header.type === 'date';
+  const numeric = isNumericType(header.type);
+  const [val, setVal] = useState(() => {
+    if (isDate) return toDateInputValue(initial);
+    if (seed != null) return numeric ? sanitizeNumeric(seed) : seed;
+    return String(initial ?? '');
+  });
+  const ref = useRef(null);
+  const doneRef = useRef(false);
+  const finishRef = useRef(null);
+
+  function finish(commit, move) {
+    if (doneRef.current) return;
+    doneRef.current = true;
+    if (commit) onCommit(val, move); else onCancel();
+  }
+  finishRef.current = finish;
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    el.focus();
+    // Opened via Enter/double-click → select the existing value (typing
+    // replaces it, arrows edit it). Opened by typing → caret stays at end.
+    if (seed == null && !isDate) el.select();
+    // Cell mousedown handlers preventDefault (to stop native text selection),
+    // which suppresses blur — so commit on any outside mousedown explicitly.
+    function onDown(e) { if (!el.contains(e.target)) finishRef.current(true, null); }
+    document.addEventListener('mousedown', onDown, true);
+    return () => document.removeEventListener('mousedown', onDown, true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  function onKeyDown(e) {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      if (isGuest) { showSignup({ reason: 'save' }); return; }
+      finish(true, { dRow: 1, dCol: 0 });
+    } else if (e.key === 'Tab') {
+      e.preventDefault();
+      finish(true, { dRow: 0, dCol: e.shiftKey ? -1 : 1 });
+    } else if (e.key === 'Escape') {
+      e.stopPropagation();
+      finish(false, null);
+    }
+  }
+
+  return (
+    <input
+      ref={ref}
+      type={isDate ? 'date' : 'text'}
+      inputMode={numeric ? 'decimal' : undefined}
+      value={val}
+      onChange={(e) => setVal(numeric ? sanitizeNumeric(e.target.value) : e.target.value)}
+      onKeyDown={onKeyDown}
+      onBlur={() => finish(true, null)}
+      className={`pl-mono px-1 py-0.5 ${compact ? 'text-xs' : 'text-sm'} w-full ${numeric ? 'text-right' : ''}`}
+    />
+  );
+}
+
+export default function TableRow({ row, headers, skuColumnIndex, duplicateSkus, compact, columnWidths, pinnedColumn, selectedColumns, colAbsorbed, onPreviewImage, selected, onToggleSelect, onHide, hideCount = 1, activeCell, onCellActivate, onModifierSelect, selectedCells, onCellMouseDown, onCellMouseEnter, editLock = false, cellEdit = null, onCellEditStart, onCellEditClose, onDragStartRow, onDragOverRow, onDropRow, onDragEndRow, isDragOverRow }) {
   const t = useT();
   const { updateCell, removeRow, duplicateRow, toggleRowHidden } = useTableStore();
   const isGuest = useWorkspaceStore((s) => s.isGuest);
@@ -178,9 +246,17 @@ export default function TableRow({ row, headers, skuColumnIndex, duplicateSkus, 
               ...(!editing ? { userSelect: 'none' } : {}),
             }}
             onClick={() => onCellActivate?.(ci)}
-            onMouseDown={!editing && onCellMouseDown ? (e) => onCellMouseDown(row.id, ci, e) : undefined}
+            // Skip the selection mousedown when clicking into an open editor —
+            // its preventDefault would block caret placement in the input.
+            onMouseDown={!editing && onCellMouseDown ? (e) => { if (e.target.closest('input,textarea')) return; onCellMouseDown(row.id, ci, e); } : undefined}
             onMouseEnter={onCellMouseEnter ? () => onCellMouseEnter(row.id, ci) : undefined}
-            onDoubleClick={() => { if (!editing) setEditing(true); }}
+            onDoubleClick={() => {
+              if (editing || cellEdit?.ci === ci) return;
+              // Lock OFF → open just this cell as a draft editor; lock ON (or
+              // image columns, which have no text editor) → row-wide edit.
+              if (!editLock && header.type !== 'image' && header.type !== 'image-library' && onCellEditStart) onCellEditStart(ci);
+              else setEditing(true);
+            }}
           >
             {header.type === 'image-library' ? (() => {
               const cellVal = row.cells[ci] ?? '';
@@ -219,6 +295,15 @@ export default function TableRow({ row, headers, skuColumnIndex, duplicateSkus, 
                   className={`pl-mono px-1 py-0.5 ${compact ? 'text-xs' : 'text-sm'} w-full ${isNumericType(header.type) ? 'text-right' : ''}`}
                 />
               )
+            ) : cellEdit?.ci === ci ? (
+              <CellDraftInput
+                header={header}
+                compact={compact}
+                initial={row.cells[ci] ?? ''}
+                seed={cellEdit.seed}
+                onCommit={(val, move) => { updateCell(row.id, ci, val); onCellEditClose?.(move); }}
+                onCancel={() => onCellEditClose?.(null)}
+              />
             ) : (
               <>
                 <span
@@ -229,8 +314,8 @@ export default function TableRow({ row, headers, skuColumnIndex, duplicateSkus, 
                   {isDupSku && <span className="mr-1">⚠</span>}
                   {formatCellValue(row.cells[ci] ?? '', header)}
                 </span>
-                {/* Hover edit icon */}
-                <span className="absolute top-1 right-1 opacity-0 group-hover/cell:opacity-40 hover:!opacity-100 cursor-pointer transition-opacity" onClick={() => setEditing(true)} title={t('editRow')}>
+                {/* Hover edit icon — single-cell editor when unlocked, row edit when locked */}
+                <span className="absolute top-1 right-1 opacity-0 group-hover/cell:opacity-40 hover:!opacity-100 cursor-pointer transition-opacity" onClick={() => { if (!editLock && header.type !== 'image' && header.type !== 'image-library' && onCellEditStart) onCellEditStart(ci); else setEditing(true); }} title={t('editRow')}>
                   <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z" /></svg>
                 </span>
               </>
