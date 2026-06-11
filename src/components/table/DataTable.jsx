@@ -807,6 +807,11 @@ export default function DataTable({
     // that native highlight is what made multi-cell selection feel janky.
     if (e.cancelable) e.preventDefault();
     try { window.getSelection?.()?.removeAllRanges(); } catch { /* noop */ }
+    // preventDefault above also blocks the browser's focus move, so a focused
+    // search/filter input would keep eating every keystroke (arrows, Shift+
+    // arrows, typing) while the cell LOOKS selected. Hand focus to the grid.
+    const ae = document.activeElement;
+    if (ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA')) ae.blur();
     // Mirror of handleHeaderClick: starting a cell selection drops any column
     // selection, so what's highlighted is always what the keyboard ops act on.
     setSelectedColumns((prev) => (prev.size ? new Set() : prev));
