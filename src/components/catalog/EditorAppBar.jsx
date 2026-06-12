@@ -14,6 +14,7 @@ import { useDemoMode } from '../demo/DemoContext';
 import useUiPrefsStore from '../../store/useUiPrefsStore';
 import SaveStatusIndicator from './SaveStatusIndicator';
 import { COLOR_MODE_CYCLE, COLOR_MODE_NEXT_LABEL, COLOR_MODE_ICONS } from '../layout/Navigation';
+import FeedbackButton from '../layout/FeedbackButton';
 import useProfileDrawer from '../../store/useProfileDrawer';
 
 const NI = {
@@ -256,6 +257,7 @@ export default function EditorAppBar({
             icon. Tables nav stays omitted — the Catalogs/Workspace breadcrumb
             handles "back to data". */}
         <button onClick={() => go('/images')} className="pl-iconbtn pl-tt" data-tt={t('navImages') || 'Images'}>{NI.images}</button>
+        <FeedbackButton />
         <span style={{ width: 1, height: 18, background: 'var(--rule)', margin: '0 8px' }} />
         <button onClick={toggleColorMode} className="pl-iconbtn pl-tt" data-tt={COLOR_MODE_NEXT_LABEL[colorMode]} aria-label="Toggle color mode">
           {COLOR_MODE_ICONS[colorMode]}

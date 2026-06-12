@@ -10,6 +10,7 @@ import { useDemoMode } from '../demo/DemoContext';
 import CustomThemeEditor from '../catalog/CustomThemeEditor';
 import BrandSwitcher from '../workspace/BrandSwitcher';
 import Logo from '../common/Logo';
+import FeedbackButton from './FeedbackButton';
 
 function LangToggle() {
   const lang = useLang();
@@ -424,6 +425,7 @@ export default function Navigation() {
         <button onClick={isDemo ? () => navigate('/') : () => useProfileDrawer.getState().openProfile()} style={{ ...iconBtn, color: isProfile ? 'var(--accent)' : 'var(--fg-3)' }} title={isDemo ? t('navSignIn') : t('navProfile')}>
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" /><circle cx="12" cy="7" r="4" /></svg>
         </button>
+        <FeedbackButton />
         <span style={{ width: 1, height: 22, background: 'var(--rule)', margin: '0 4px' }} />
         <ColorModeToggle />
         {/* App-palette themes (Nordic Minimal / Tokyo Precision / etc.) were

@@ -44,6 +44,15 @@ export const translations = {
     navProductTable: 'Products',
     navCategoryTable: 'Categories',
     navCollectionsTable: 'Collections',
+    feedbackTooltip: 'Feedback / report a bug',
+    feedbackTitle: 'Feedback / bug report',
+    feedbackPlaceholder: 'What happened? What did you expect to happen?',
+    feedbackEmail: 'Your email (optional)',
+    feedbackSend: 'Send',
+    feedbackSending: 'Sending…',
+    feedbackSent: 'Thanks — received!',
+    feedbackError: 'Could not send — try again',
+    feedbackContextNote: 'Page & browser info is attached automatically.',
 
     // Save status
     saveSaving: 'Saving…',
@@ -742,6 +751,15 @@ export const translations = {
     navProductTable: 'Produkter',
     navCategoryTable: 'Kategorier',
     navCollectionsTable: 'Samlingar',
+    feedbackTooltip: 'Feedback / rapportera bugg',
+    feedbackTitle: 'Feedback / buggrapport',
+    feedbackPlaceholder: 'Vad hände? Vad förväntade du dig?',
+    feedbackEmail: 'Din e-post (valfritt)',
+    feedbackSend: 'Skicka',
+    feedbackSending: 'Skickar…',
+    feedbackSent: 'Tack — mottaget!',
+    feedbackError: 'Kunde inte skicka — försök igen',
+    feedbackContextNote: 'Sid- & webbläsarinfo bifogas automatiskt.',
 
     // Save status
     saveSaving: 'Sparar…',
