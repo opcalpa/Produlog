@@ -44,8 +44,10 @@ const useUiPrefsStore = create((set, get) => ({
   appThemeId: stored?.appThemeId ?? '', // '' = default, template id, '__custom__' = current custom, or custom_xxx saved
   customThemeStyles: stored?.customThemeStyles ?? null, // last edited custom styles
   savedCustomThemes: stored?.savedCustomThemes ?? [], // [{ id, name, styles }]
-  // Light/dark mode for the Direction-B app shell. 'dark' = original.
-  appColorMode: stored?.appColorMode ?? 'dark', // 'dark' | 'light'
+  // Light/dark mode for the Direction-B app shell. 'system' follows the OS
+  // prefers-color-scheme setting (and tracks it live); 'dark'/'light' are
+  // explicit user overrides set via the toggle.
+  appColorMode: stored?.appColorMode ?? 'system', // 'system' | 'dark' | 'light'
 
   // Image library preferences
   imageViewMode: stored?.imageViewMode ?? 'folders', // 'folders' | 'table'

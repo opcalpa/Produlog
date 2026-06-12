@@ -45,13 +45,23 @@ export default function useAppTheme() {
 
   // Apply light/dark mode to <html> via data-color-mode (separate from
   // data-theme so the two features compose). Direction-B vars (--bg, --fg,
-  // --rule, ...) flip in produlog-system.css.
+  // --rule, ...) flip in produlog-system.css. 'system' resolves from the OS
+  // prefers-color-scheme and re-resolves live when the OS switches.
   useEffect(() => {
     const root = document.documentElement;
-    if (appColorMode === 'light') {
-      root.setAttribute('data-color-mode', 'light');
-    } else {
-      root.removeAttribute('data-color-mode');
+    const mq = window.matchMedia?.('(prefers-color-scheme: light)');
+    const apply = () => {
+      const resolved = appColorMode === 'system' ? (mq?.matches ? 'light' : 'dark') : appColorMode;
+      if (resolved === 'light') {
+        root.setAttribute('data-color-mode', 'light');
+      } else {
+        root.removeAttribute('data-color-mode');
+      }
+    };
+    apply();
+    if (appColorMode === 'system' && mq?.addEventListener) {
+      mq.addEventListener('change', apply);
+      return () => mq.removeEventListener('change', apply);
     }
   }, [appColorMode]);
 

@@ -26,28 +26,48 @@ function LangToggle() {
   );
 }
 
+// Three-state color mode: auto (follow the OS) → light → dark → auto. The
+// icon shows the CURRENT mode; the tooltip says what a click switches to.
+export const COLOR_MODE_CYCLE = { system: 'light', light: 'dark', dark: 'system' };
+export const COLOR_MODE_NEXT_LABEL = {
+  system: 'Switch to light mode',
+  light: 'Switch to dark mode',
+  dark: 'Follow system (auto)',
+};
+export const COLOR_MODE_ICONS = {
+  light: (
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+      <circle cx="12" cy="12" r="4" />
+      <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41" />
+    </svg>
+  ),
+  dark: (
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+    </svg>
+  ),
+  // Auto = half-filled circle (half sun / half moon).
+  system: (
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+      <circle cx="12" cy="12" r="9" />
+      <path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor" stroke="none" />
+    </svg>
+  ),
+};
+
 function ColorModeToggle() {
   const appColorMode = useUiPrefsStore((s) => s.appColorMode);
   const setPref = useUiPrefsStore((s) => s.setPref);
-  const isLight = appColorMode === 'light';
+  const mode = COLOR_MODE_CYCLE[appColorMode] ? appColorMode : 'dark';
   return (
     <button
-      onClick={() => setPref('appColorMode', isLight ? 'dark' : 'light')}
+      onClick={() => setPref('appColorMode', COLOR_MODE_CYCLE[mode])}
       className="text-xs px-2 py-1 transition-colors flex items-center"
       style={{ color: 'var(--fg-3)', background: 'transparent', border: 0, cursor: 'pointer' }}
-      title={isLight ? 'Switch to dark mode' : 'Switch to light mode'}
+      title={COLOR_MODE_NEXT_LABEL[mode]}
       aria-label="Toggle color mode"
     >
-      {isLight ? (
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-          <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
-        </svg>
-      ) : (
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-          <circle cx="12" cy="12" r="4" />
-          <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41" />
-        </svg>
-      )}
+      {COLOR_MODE_ICONS[mode]}
     </button>
   );
 }

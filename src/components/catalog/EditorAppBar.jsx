@@ -13,6 +13,7 @@ import { useT, useLang, useSetLang } from '../../i18n/useI18n';
 import { useDemoMode } from '../demo/DemoContext';
 import useUiPrefsStore from '../../store/useUiPrefsStore';
 import SaveStatusIndicator from './SaveStatusIndicator';
+import { COLOR_MODE_CYCLE, COLOR_MODE_NEXT_LABEL, COLOR_MODE_ICONS } from '../layout/Navigation';
 import useProfileDrawer from '../../store/useProfileDrawer';
 
 const NI = {
@@ -152,7 +153,9 @@ export default function EditorAppBar({
   const setLang = useSetLang();
   const appColorMode = useUiPrefsStore((s) => s.appColorMode);
   const setPref = useUiPrefsStore((s) => s.setPref);
-  const toggleColorMode = () => setPref('appColorMode', appColorMode === 'light' ? 'dark' : 'light');
+  // Same three-state cycle as the Navigation toggle: auto → light → dark.
+  const colorMode = COLOR_MODE_CYCLE[appColorMode] ? appColorMode : 'dark';
+  const toggleColorMode = () => setPref('appColorMode', COLOR_MODE_CYCLE[colorMode]);
   const base = isDemo ? '/demo' : '';
   const go = (path) => navigate(`${base}${path}`);
   function signOut() {
@@ -254,8 +257,8 @@ export default function EditorAppBar({
             handles "back to data". */}
         <button onClick={() => go('/images')} className="pl-iconbtn pl-tt" data-tt={t('navImages') || 'Images'}>{NI.images}</button>
         <span style={{ width: 1, height: 18, background: 'var(--rule)', margin: '0 8px' }} />
-        <button onClick={toggleColorMode} className="pl-iconbtn pl-tt" data-tt={appColorMode === 'light' ? 'Switch to dark mode' : 'Switch to light mode'} aria-label="Toggle color mode">
-          {appColorMode === 'light' ? NI.moon : NI.sun}
+        <button onClick={toggleColorMode} className="pl-iconbtn pl-tt" data-tt={COLOR_MODE_NEXT_LABEL[colorMode]} aria-label="Toggle color mode">
+          {COLOR_MODE_ICONS[colorMode]}
         </button>
         <button onClick={() => setLang(lang === 'en' ? 'sv' : 'en')} className="pl-tt" data-tt={lang === 'en' ? 'Byt till svenska' : 'Switch to English'} style={{ fontSize: 11, fontWeight: 400, color: 'var(--fg-3)', background: 'transparent', border: 0, cursor: 'pointer', padding: '0 6px' }}>{lang === 'en' ? 'SV' : 'EN'}</button>
         <ProfileMenu
