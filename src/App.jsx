@@ -59,7 +59,9 @@ const ONBOARDING_DONE_KEY = 'produlog-onboarding-done';
 export default function App() {
   useAppTheme(); // Apply active theme CSS variables
   const location = useLocation();
-  const [synced, setSynced] = useState(false);
+  // Sync completion is signalled via window.__produlog_data_synced (read by the
+  // PDF renderer); the state value itself is currently unread.
+  const [, setSynced] = useState(false);
   // Tristate: true=show wizard, false=skip, null=undecided (wait for cloud sync).
   // A localStorage flag gives an instant answer for returning users. Incognito
   // or fresh-device users land on null and we let cloud sync decide, so they
@@ -235,24 +237,31 @@ export default function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Waiting for cloud sync to decide if this user needs onboarding.
-  // Only hit on fresh devices / incognito where localStorage is empty.
-  if (showOnboarding === null) {
-    return (
-      <div className="h-screen flex items-center justify-center bg-gray-50">
-        <div className="w-8 h-8 border-2 border-gray-300 border-t-gray-900 rounded-full animate-spin" />
-      </div>
-    );
-  }
-
-  if (showOnboarding) {
-    return <OnboardingWizard onComplete={() => {
-      try { localStorage.setItem(ONBOARDING_DONE_KEY, '1'); } catch { /* ignore */ }
-      setShowOnboarding(false);
-    }} />;
-  }
-
   const bare = typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('bare') === '1';
+
+  // Bare mode is the headless PDF renderer (CF Browser Rendering) — it seeds
+  // ONLY the auth token into a pristine browser profile, so the onboarding
+  // gate would otherwise swallow the page (no #print-area ever mounts and the
+  // render times out at 45s for every fresh account). The renderer must always
+  // get the catalog; onboarding is meaningless without a human.
+  if (!bare) {
+    // Waiting for cloud sync to decide if this user needs onboarding.
+    // Only hit on fresh devices / incognito where localStorage is empty.
+    if (showOnboarding === null) {
+      return (
+        <div className="h-screen flex items-center justify-center bg-gray-50">
+          <div className="w-8 h-8 border-2 border-gray-300 border-t-gray-900 rounded-full animate-spin" />
+        </div>
+      );
+    }
+
+    if (showOnboarding) {
+      return <OnboardingWizard onComplete={() => {
+        try { localStorage.setItem(ONBOARDING_DONE_KEY, '1'); } catch { /* ignore */ }
+        setShowOnboarding(false);
+      }} />;
+    }
+  }
   // Per-route dark chrome: the catalog editor owns its full dark bar
   // (EditorAppBar) so the global Navigation is suppressed there to avoid
   // a stacked double bar. Other routes use Navigation as their top bar.
