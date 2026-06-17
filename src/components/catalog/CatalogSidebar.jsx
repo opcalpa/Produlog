@@ -9,6 +9,7 @@ import MasterElementsPanel from './MasterElementsPanel';
 import BrandKit from './BrandKit';
 import CatalogAssetsPanel from './CatalogAssetsPanel';
 import TemplatePickerPanel from './TemplatePickerPanel';
+import LayoutModeToggle from './LayoutModeToggle';
 import BrandColorsPanel from './BrandColorsPanel';
 import DesignInspector from './DesignInspector';
 import { useT } from '../../i18n/useI18n';
@@ -248,6 +249,23 @@ export default forwardRef(function CatalogSidebar({
 
         {activeTab === 'design' && (
           <>
+            {/* Primary Table/Visual switch surfaced here too — it's a
+                catalog-wide presentation decision, so it belongs with the
+                main settings, not buried behind a product-page click. Same
+                documentStyles.layout + shared component as the Inspector's
+                LayoutPanel → the two entry points never drift. Fine-tuning
+                (per row, density, swatches, hero…) stays in the Inspector. */}
+            <div>
+              <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--fg-3)', marginBottom: 10 }}>{t('designSecLayout')}</div>
+              <LayoutModeToggle
+                documentStyles={documentStyles}
+                onDocumentStyleChange={onDocumentStyleChange}
+              />
+              <p className="pl-mono" style={{ fontSize: 9, color: 'var(--fg-4)', lineHeight: 1.5, marginTop: 8 }}>
+                {t('layoutInspectorHint')}
+              </p>
+            </div>
+
             <CollapsibleSection title={t('designSecTemplate')} icon="M15 4V2M15 16v-2M8 9h2M20 9h2M17.8 11.8L19 13M17.8 6.2L19 5M3 21l9-9M12.2 6.2L11 5">
               <TemplatePickerPanel
                 documentStyles={documentStyles}

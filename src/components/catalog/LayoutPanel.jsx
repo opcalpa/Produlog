@@ -1,6 +1,7 @@
-import { normalizeLayout, applyLayoutChoice } from '../../lib/layoutNormalize';
+import { normalizeLayout } from '../../lib/layoutNormalize';
 import { useT } from '../../i18n/useI18n';
 import { categoryRoleLabel } from '../../lib/categoryLevels';
+import LayoutModeToggle from './LayoutModeToggle';
 import {
   ChromeSlider, ChromeSeg, ChromeSelect, ChromeToggle,
   ChromeText, CHROME_HEAD,
@@ -27,7 +28,6 @@ export default function LayoutPanel({
   const t = useT();
   const s = documentStyles;
   const set = (key, val) => onDocumentStyleChange({ [key]: val });
-  const setMany = (patch) => onDocumentStyleChange(patch);
 
   const n = normalizeLayout(s);
   const isVisual = n.layout === 'visual';
@@ -35,32 +35,8 @@ export default function LayoutPanel({
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-      {/* Top-level: Table vs Visual */}
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 4 }}>
-        {[
-          { key: 'table', label: 'Table', desc: 'Data-first rows' },
-          { key: 'visual', label: 'Visual', desc: 'Image-first grid' },
-        ].map(({ key, label, desc }) => {
-          const active = n.layout === key;
-          return (
-            <button
-              key={key}
-              onClick={() => setMany(applyLayoutChoice(s, key))}
-              className="pl-mono"
-              title={desc}
-              style={{
-                textAlign: 'left', padding: '8px 10px', cursor: 'pointer',
-                background: active ? 'var(--accent)' : 'transparent',
-                color: active ? 'var(--bg)' : 'var(--fg-2)',
-                border: '1px solid ' + (active ? 'var(--accent)' : 'var(--rule-2)'),
-              }}
-            >
-              <div style={{ fontSize: 11, fontWeight: 600 }}>{label}</div>
-              <div style={{ fontSize: 9, marginTop: 2, color: active ? 'var(--bg)' : 'var(--fg-4)', opacity: active ? 0.85 : 1 }}>{desc}</div>
-            </button>
-          );
-        })}
-      </div>
+      {/* Top-level: Table vs Visual — shared with the left DESIGN tab */}
+      <LayoutModeToggle documentStyles={s} onDocumentStyleChange={onDocumentStyleChange} />
 
       {/* Visual sub-controls */}
       {isVisual && (
