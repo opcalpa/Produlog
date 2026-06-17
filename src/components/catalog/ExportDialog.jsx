@@ -8,7 +8,7 @@ export default function ExportDialog({ onPrint, onClose }) {
   const t = useT();
   const location = useLocation();
   const brandName = useProfileStore((s) => s.brandName || s.companyName || '');
-  const [status, setStatus] = useState('idle'); // idle | working | error
+  const [status, setStatus] = useState('idle'); // idle | working | error | info
   const [errorMsg, setErrorMsg] = useState('');
 
   useEffect(() => {
@@ -32,6 +32,18 @@ export default function ExportDialog({ onPrint, onClose }) {
         body: JSON.stringify({ path, filename, format: 'A4', auth }),
       });
       if (!res.ok) {
+        // 404 on the /api/render-pdf route means the Cloudflare Pages Function
+        // isn't reachable — that's the normal case in local Vite dev (`npm run
+        // dev`), where functions/ isn't served. Show a calm note (not a red
+        // error) that points at the Print fallback, instead of a scary raw
+        // "404 Not Found".
+        if (res.status === 404) {
+          setStatus('info');
+          setErrorMsg(isLocalDev()
+            ? (t('downloadPdfDevOnly') || 'High-quality PDF only works on the published site — use Print / Save as PDF below here in local dev.')
+            : (t('downloadPdfUnavailable') || 'High-quality PDF is temporarily unavailable — use Print / Save as PDF below.'));
+          return;
+        }
         const detail = await res.text().catch(() => '');
         throw new Error(`${res.status} ${detail || res.statusText}`);
       }
@@ -102,6 +114,9 @@ export default function ExportDialog({ onPrint, onClose }) {
                 {t('downloadPdfFailed') || 'PDF download failed.'} {errorMsg && <span className="text-red-400">— {errorMsg}</span>}
               </p>
             )}
+            {status === 'info' && errorMsg && (
+              <p className="text-[12px] mt-2" style={{ color: 'var(--fg-3)' }}>{errorMsg}</p>
+            )}
           </div>
 
           <div className="border-t border-gray-100 pt-4">
@@ -134,6 +149,18 @@ export default function ExportDialog({ onPrint, onClose }) {
       </div>
     </div>
   );
+}
+
+// True when running against the Vite dev server (where CF Pages Functions —
+// and thus /api/render-pdf — aren't served), so we can explain the 404 calmly.
+function isLocalDev() {
+  try {
+    if (import.meta.env.DEV) return true;
+    const h = window.location.hostname;
+    return h === 'localhost' || h === '127.0.0.1' || h.endsWith('.local');
+  } catch {
+    return false;
+  }
 }
 
 function buildFilename(brandName) {
