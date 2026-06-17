@@ -326,6 +326,25 @@ export default forwardRef(function CatalogSidebar({
 
         {activeTab === 'content' && (
           <>
+            {/* Products first: you pick WHICH products belong in the catalog
+                before deciding WHAT info to show about them. Filters flattened:
+                each category column gets its own CollapsibleSection. Group by
+                lives under Layout in the Design tab now — grouping is a
+                presentation decision, not a row-inclusion one. */}
+            <ConsolidatedFilters
+              headers={headers}
+              rows={rows}
+              categoryFilters={categoryFilters}
+              onCategoryToggle={onCategoryToggle}
+              collectionValues={collectionValues}
+              collectionFilter={collectionFilter}
+              onCollectionToggle={onCollectionToggle}
+              filteredByCategory={filteredByCategory}
+              nameColumnIndex={nameColumnIndex}
+              excludedProductIds={excludedProductIds}
+              onExcludedProductsChange={onExcludedProductsChange}
+            />
+
             <CollapsibleSection title="Info" icon="M9 4v16M15 4v16M3 8h18M3 16h18">
               <ColumnFilter
                 headers={displayHeaders}
@@ -351,25 +370,6 @@ export default forwardRef(function CatalogSidebar({
                 onShowImageColumnTitlesChange={(v) => onDocumentStyleChange({ showImageColumnTitles: v })}
               />
             </CollapsibleSection>
-
-            {/* Filters flattened: each category column gets its own
-                CollapsibleSection (was a single "Filters" wrapper with a
-                nested "Categories" parent). Group by lives under Layout
-                in the Design tab now — moved because grouping is a
-                presentation decision, not a row-inclusion one. */}
-            <ConsolidatedFilters
-              headers={headers}
-              rows={rows}
-              categoryFilters={categoryFilters}
-              onCategoryToggle={onCategoryToggle}
-              collectionValues={collectionValues}
-              collectionFilter={collectionFilter}
-              onCollectionToggle={onCollectionToggle}
-              filteredByCategory={filteredByCategory}
-              nameColumnIndex={nameColumnIndex}
-              excludedProductIds={excludedProductIds}
-              onExcludedProductsChange={onExcludedProductsChange}
-            />
           </>
         )}
 
