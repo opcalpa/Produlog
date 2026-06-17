@@ -324,9 +324,11 @@ export default function Navigation() {
 
   // Route-adaptive breadcrumb label (the segment after "Workspace /")
   const sectionLabel = isImages ? t('navImages') : isProfile ? t('navProfile') : t('navTables');
-  // Persistent Design / Data / Review mode toggle — identical to the catalog
+  // Persistent Design / Data mode toggle — identical to the catalog
   // EditorAppBar so the top chrome never "switches paradigm" between routes.
   // On non-catalog routes Data is the active mode (this IS the data surface).
+  // Review is intentionally NOT here: it's the check-before-output step of the
+  // Design surface, so it lives in the EditorAppBar's ship cluster only.
   // Icons mirror EditorAppBar's mode toggle so the top chrome looks identical
   // across routes (the Data-surface app bar was rendering label-only).
   const MODE_ICONS = {
@@ -340,16 +342,10 @@ export default function Navigation() {
         <rect x="3" y="3" width="18" height="18" rx="1" /><line x1="3" y1="9" x2="21" y2="9" /><line x1="3" y1="15" x2="21" y2="15" /><line x1="9" y1="3" x2="9" y2="21" />
       </svg>
     ),
-    review: (
-      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-        <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" /><circle cx="12" cy="12" r="3" />
-      </svg>
-    ),
   };
   const MODES = [
     { id: 'design', label: 'Design', icon: MODE_ICONS.design, onClick: () => navigate(p('/catalog')) },
     { id: 'data', label: 'Data', icon: MODE_ICONS.data, onClick: () => navigate(p('/')) },
-    { id: 'review', label: 'Review', icon: MODE_ICONS.review, onClick: () => navigate(p('/catalog')) },
   ];
   const activeMode = isTable ? 'data' : null;
   const iconBtn = { display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 30, height: 30, color: 'var(--fg-3)', background: 'transparent', border: 0, cursor: 'pointer' };
