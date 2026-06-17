@@ -4,39 +4,12 @@ import useProfileStore from '../../store/useProfileStore';
 import { socialIcons, socialFieldLabels } from '../icons/SocialIcons';
 import { supabase } from '../../lib/supabase';
 import { useT } from '../../i18n/useI18n';
+import { resizeImage } from '../../lib/resizeImage';
 
 const socialFields = [
   'websiteUrl', 'instagram', 'facebook', 'twitter',
   'linkedin', 'youtube', 'tiktok', 'pinterest',
 ];
-
-function resizeImage(file, maxSize = 600) {
-  return new Promise((resolve) => {
-    const img = new Image();
-    const url = URL.createObjectURL(file);
-    img.onload = () => {
-      URL.revokeObjectURL(url);
-      let { width, height } = img;
-      if (width > maxSize || height > maxSize) {
-        if (width > height) {
-          height = Math.round((height / width) * maxSize);
-          width = maxSize;
-        } else {
-          width = Math.round((width / height) * maxSize);
-          height = maxSize;
-        }
-      }
-      const canvas = document.createElement('canvas');
-      canvas.width = width;
-      canvas.height = height;
-      const ctx = canvas.getContext('2d');
-      ctx.drawImage(img, 0, 0, width, height);
-      const isJpeg = file.type === 'image/jpeg';
-      resolve(isJpeg ? canvas.toDataURL('image/jpeg', 0.8) : canvas.toDataURL('image/png'));
-    };
-    img.src = url;
-  });
-}
 
 /* ── Collapsible Section ── */
 function CollapsibleProfileSection({ title, defaultOpen = false, children }) {
@@ -349,10 +322,6 @@ export default function ProfilePage() {
 
   // Detect unsaved changes
   const hasChanges = profileFieldKeys.some((k) => (draft[k] ?? '') !== (storedValues[k] ?? ''));
-  const displayNameChanged = (() => {
-    // Compare against what Supabase has
-    return false; // We track this via a ref below
-  })();
   const [initialDisplayName, setInitialDisplayName] = useState('');
   useEffect(() => {
     supabase.auth.getUser().then(({ data }) => {
