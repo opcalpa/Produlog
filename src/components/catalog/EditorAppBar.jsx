@@ -191,36 +191,12 @@ export default function EditorAppBar({
         />
       </div>
 
-      {/* Mode toggle — editing surfaces only (Review lives in the ship cluster) */}
-      <div style={{ display: 'flex', alignItems: 'stretch', borderLeft: '1px solid var(--rule)', borderRight: '1px solid var(--rule)' }}>
-        {EDIT_MODES.map((m) => {
-          const active = mode === m.id;
-          return (
-            <button
-              key={m.id}
-              onClick={() => onModeChange?.(m.id)}
-              className="pl-tt"
-              data-tt={m.label}
-              style={{
-                padding: '0 14px',
-                display: 'flex',
-                alignItems: 'center',
-                gap: 8,
-                color: active ? 'var(--accent)' : 'var(--fg-2)',
-                background: active ? 'var(--accent-tint)' : 'transparent',
-                borderBottom: '2px solid ' + (active ? 'var(--accent)' : 'transparent'),
-                fontSize: 12,
-                fontWeight: 500,
-              }}
-            >
-              {m.icon} {m.label}
-            </button>
-          );
-        })}
-      </div>
-
-      {/* Right actions — the "ship" cluster: Review (a mode) → Present → Export. */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '0 12px' }}>
+      {/* Ship cluster — the check-and-output actions (Review → Present → Save →
+          Export) sit to the LEFT of the mode toggle. That way flipping
+          Design↔Data never shoves the Design/Data tabs sideways: these
+          design-only buttons appear/disappear here while the flex docname
+          above absorbs the width, so the toggle stays put. */}
+      <div style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '0 12px', borderLeft: '1px solid var(--rule)' }}>
         <SaveStatusIndicator />
         {/* Review is a mode toggle, placed here as the check-before-output step. */}
         <button
@@ -250,12 +226,43 @@ export default function EditorAppBar({
         <button onClick={onExport} className="pl-btn pl-btn-acid pl-btn-caps pl-tt" data-tt="Export" style={{ fontSize: 10, padding: '8px 14px' }}>
           {I.download} Export
         </button>
-        <span style={{ width: 1, height: 22, background: 'var(--rule-2)', margin: '0 14px' }} />
-        {/* App-level nav — utility cluster (Images / theme / language / profile),
-            separated from the document actions by the divider above. The old
-            "APP" caps label was removed as noise; it only labelled the Images
-            icon. Tables nav stays omitted — the Catalogs/Workspace breadcrumb
-            handles "back to data". */}
+      </div>
+
+      {/* Mode toggle — editing surfaces only (Review lives in the ship cluster).
+          Anchored just before the utility cluster so it aligns with the
+          Navigation bar's toggle and doesn't jump between Design/Data. */}
+      <div style={{ display: 'flex', alignItems: 'stretch', borderLeft: '1px solid var(--rule)', borderRight: '1px solid var(--rule)' }}>
+        {EDIT_MODES.map((m) => {
+          const active = mode === m.id;
+          return (
+            <button
+              key={m.id}
+              onClick={() => onModeChange?.(m.id)}
+              className="pl-tt"
+              data-tt={m.label}
+              style={{
+                padding: '0 14px',
+                display: 'flex',
+                alignItems: 'center',
+                gap: 8,
+                color: active ? 'var(--accent)' : 'var(--fg-2)',
+                background: active ? 'var(--accent-tint)' : 'transparent',
+                borderBottom: '2px solid ' + (active ? 'var(--accent)' : 'transparent'),
+                fontSize: 12,
+                fontWeight: 500,
+              }}
+            >
+              {m.icon} {m.label}
+            </button>
+          );
+        })}
+      </div>
+
+      {/* Utility cluster — app-level nav (Images / theme / language / profile).
+          Kept to the RIGHT of the mode toggle. The old "APP" caps label was
+          removed as noise; it only labelled the Images icon. Tables nav stays
+          omitted — the Catalogs/Workspace breadcrumb handles "back to data". */}
+      <div style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '0 12px' }}>
         <button onClick={() => go('/images')} className="pl-iconbtn pl-tt" data-tt={t('navImages') || 'Images'}>{NI.images}</button>
         <FeedbackButton />
         <span style={{ width: 1, height: 18, background: 'var(--rule)', margin: '0 8px' }} />
