@@ -327,10 +327,29 @@ export default function Navigation() {
   // Persistent Design / Data / Review mode toggle — identical to the catalog
   // EditorAppBar so the top chrome never "switches paradigm" between routes.
   // On non-catalog routes Data is the active mode (this IS the data surface).
+  // Icons mirror EditorAppBar's mode toggle so the top chrome looks identical
+  // across routes (the Data-surface app bar was rendering label-only).
+  const MODE_ICONS = {
+    design: (
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M12 19l7-7 3 3-7 7-3-3z" /><path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z" /><path d="M2 2l7.586 7.586" /><circle cx="11" cy="11" r="2" />
+      </svg>
+    ),
+    data: (
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <rect x="3" y="3" width="18" height="18" rx="1" /><line x1="3" y1="9" x2="21" y2="9" /><line x1="3" y1="15" x2="21" y2="15" /><line x1="9" y1="3" x2="9" y2="21" />
+      </svg>
+    ),
+    review: (
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" /><circle cx="12" cy="12" r="3" />
+      </svg>
+    ),
+  };
   const MODES = [
-    { id: 'design', label: 'Design', onClick: () => navigate(p('/catalog')) },
-    { id: 'data', label: 'Data', onClick: () => navigate(p('/')) },
-    { id: 'review', label: 'Review', onClick: () => navigate(p('/catalog')) },
+    { id: 'design', label: 'Design', icon: MODE_ICONS.design, onClick: () => navigate(p('/catalog')) },
+    { id: 'data', label: 'Data', icon: MODE_ICONS.data, onClick: () => navigate(p('/')) },
+    { id: 'review', label: 'Review', icon: MODE_ICONS.review, onClick: () => navigate(p('/catalog')) },
   ];
   const activeMode = isTable ? 'data' : null;
   const iconBtn = { display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 30, height: 30, color: 'var(--fg-3)', background: 'transparent', border: 0, cursor: 'pointer' };
@@ -408,7 +427,7 @@ export default function Navigation() {
               onClick={m.onClick}
               style={{ padding: '0 14px', display: 'flex', alignItems: 'center', gap: 8, color: active ? 'var(--accent)' : 'var(--fg-2)', background: active ? 'rgba(212,237,31,0.07)' : 'transparent', borderBottom: '2px solid ' + (active ? 'var(--accent)' : 'transparent'), border: 'none', borderBottomWidth: 2, fontSize: 12, fontWeight: 500, cursor: 'pointer' }}
             >
-              {m.label}
+              {m.icon} {m.label}
             </button>
           );
         })}
