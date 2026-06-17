@@ -11,6 +11,7 @@ import CatalogAssetsPanel from './CatalogAssetsPanel';
 import TemplatePickerPanel from './TemplatePickerPanel';
 import LayoutModeToggle from './LayoutModeToggle';
 import BrandColorsPanel from './BrandColorsPanel';
+import BrandLogoPanel from './BrandLogoPanel';
 import DesignInspector from './DesignInspector';
 import { useT } from '../../i18n/useI18n';
 import { categoryRoleLabel } from '../../lib/categoryLevels';
@@ -126,8 +127,8 @@ export default forwardRef(function CatalogSidebar({
     requestAnimationFrame(() => {
       setTimeout(() => {
         const targetMap = {
-          header: 'style-section-typography',
-          body: 'style-section-typography',
+          header: 'style-section-document-defaults',
+          body: 'style-section-document-defaults',
           image: 'style-section-images',
           group: 'style-section-group',
           'header-bg': 'style-section-colors',
@@ -288,16 +289,27 @@ export default forwardRef(function CatalogSidebar({
               </button>
             </CollapsibleSection>
 
-            {/* Brand — single section combining brand-color editing
-                (BrandColorsPanel) + Apply-to-catalog + saved style presets
-                (BrandKit). Previously these lived as two separate sections
-                with 4 unrelated sections (Layout/Page Size/Typography/Page
-                Elements) wedged BETWEEN them, and both showed the same 4
-                swatches — confusing. Merged into one collapsible: swatches
-                up top (source of truth), Apply button + presets below
-                (consumers of those colors). */}
+            {/* Brand — the brand-identity hub: logo + colors + typography +
+                saved style presets. Logo and colors are workspace-level
+                (useProfileStore), surfaced here so a user sets identity in one
+                place; fonts moved here from Format because typeface is brand,
+                not document setup. Apply/presets (BrandKit) sit at the bottom
+                as consumers of the identity above. */}
             <CollapsibleSection title={t('designSecBrand')} icon="M7 21a4 4 0 0 1-4-4V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v12a4 4 0 0 1-4 4zM5 19a2 2 0 1 0 4 0 2 2 0 0 0-4 0zM21 12.5L17.5 9 14 12.5l3.5 3.5L21 12.5zM17 16l-1.5-1.5">
-              <BrandColorsPanel />
+              <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--fg-3)', marginBottom: 8 }}>{t('brandLogo')}</div>
+              <BrandLogoPanel />
+              <div className="mt-3 pt-3 border-t border-gray-100">
+                <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--fg-3)', marginBottom: 8 }}>{t('colors')}</div>
+                <BrandColorsPanel />
+              </div>
+              <div className="mt-3 pt-3 border-t border-gray-100">
+                <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--fg-3)', marginBottom: 8 }}>{t('brandSecFonts')}</div>
+                <DocumentStylePanel
+                  scope="fonts"
+                  documentStyles={documentStyles}
+                  onDocumentStyleChange={onDocumentStyleChange}
+                />
+              </div>
               <div className="mt-3 pt-3 border-t border-gray-100">
                 <BrandKit
                   documentStyles={documentStyles}
@@ -310,18 +322,17 @@ export default forwardRef(function CatalogSidebar({
                 catalog-wide grid / lifestyle / colour-swatch / grouping. One
                 home for product presentation (decision_layout_to_inspector). */}
 
-            {/* Format — the catalog-wide document setup: base fonts + page
-                background (cascade to EVERY page) + paper size/orientation +
-                page-chrome toggles. Merged "Global" + "Page" so all the global,
-                non-selectable document decisions read as one section. The home
-                for non-template users who want to set the whole catalog's feel
-                once; product-specific styling lives in the Inspector on the
-                product page (decision_layout_to_inspector). Keeps
-                id="style-section-page-elements" so the canvas page-chrome pills
-                still scroll here. */}
+            {/* Format — the catalog-wide document setup: page background
+                (cascades to EVERY page) + paper size/orientation + page-chrome
+                toggles. Base fonts moved to the Brand section (typeface is
+                brand identity). The home for non-template users who want to set
+                the document's frame once; product-specific styling lives in the
+                Inspector on the product page (decision_layout_to_inspector).
+                Keeps id="style-section-page-elements" so the canvas page-chrome
+                pills still scroll here. */}
             <CollapsibleSection id="collapsible-typography" title={t('designSecFormat')} icon="M4 7V4h16v3M9 20h6M12 4v16">
               <DocumentStylePanel
-                scope="global"
+                scope="page"
                 documentStyles={documentStyles}
                 onDocumentStyleChange={onDocumentStyleChange}
               />

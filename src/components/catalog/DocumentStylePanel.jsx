@@ -47,15 +47,20 @@ function StyleGroup({ id, label, defaultOpen = false, children }) {
 }
 
 // Multi-home split (decision_layout_to_inspector): `scope` decides WHICH groups
-// render. 'global' = catalog-wide defaults that cascade to EVERY page (fonts +
-// page background) — these stay in the always-visible left "Global" menu, the
-// home for non-template users who want to set the whole catalog's feel once.
-// 'product' = product-page presentation (image treatment, spacing, table
-// colours) — these render inside the Inspector when a product page is selected.
+// render. The catalog-wide defaults were once one 'global' block (fonts + page
+// background); they're now split so brand identity (fonts) lives under
+// DESIGN ▸ Brand and document setup (page bg) under DESIGN ▸ Format:
+//   'fonts'   = Body/Head fallback fonts only (Brand section)
+//   'page'    = page background only (Format section)
+//   'global'  = both (kept for back-compat)
+//   'product' = product-page presentation (image treatment, spacing, table
+//               colours) — rendered inside the Inspector on a selected product.
 export default function DocumentStylePanel({ documentStyles, onDocumentStyleChange, scope = 'global' }) {
   const s = documentStyles;
   const set = (key, val) => onDocumentStyleChange({ [key]: val });
   const isGlobal = scope === 'global';
+  const isFonts = scope === 'fonts';
+  const isPage = scope === 'page';
   const isProduct = scope === 'product';
 
   const _kind = pickRendererImported(s);
@@ -66,39 +71,50 @@ export default function DocumentStylePanel({ documentStyles, onDocumentStyleChan
 
   const hint = (txt) => <p className="pl-mono" style={{ fontSize: 9, color: 'var(--fg-4)', lineHeight: 1.5, margin: '2px 0 6px' }}>{txt}</p>;
 
+  // Body + head fallback fonts. Per-role typography lives in the Inspector
+  // ("All product names · N" / "Just this"). Rendered bare under Brand (scope
+  // 'fonts') or inside a StyleGroup for the legacy 'global' scope.
+  const fontRows = (
+    <>
+      {hint('Body / Head fonts apply to anything without a role-specific override. Click any text on the canvas to edit per-role style in the right Inspector.')}
+      <div style={ROW}>
+        <span className="pl-mono pl-caps" style={LABEL}>Body</span>
+        <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
+          <div style={{ flex: 1, minWidth: 0 }}><FontSelect value={s.fontFamily} onChange={(v) => set('fontFamily', v)} /></div>
+          <input type="number" min={8} max={24} value={s.fontSize}
+            onChange={(e) => set('fontSize', Number(e.target.value))}
+            className="pl-mono" style={{ ...FIELD, width: 44 }} />
+        </div>
+      </div>
+      <div style={ROW}>
+        <span className="pl-mono pl-caps" style={LABEL}>Head</span>
+        <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
+          <div style={{ flex: 1, minWidth: 0 }}><FontSelect value={s.headerFontFamily} onChange={(v) => set('headerFontFamily', v)} /></div>
+          <input type="number" min={8} max={24} value={s.headerFontSize}
+            onChange={(e) => set('headerFontSize', Number(e.target.value))}
+            className="pl-mono" style={{ ...FIELD, width: 44 }} />
+          <button onClick={() => set('headerBold', !s.headerBold)} className="pl-mono"
+            title="Bold heading"
+            style={{
+              width: 26, height: 26, flexShrink: 0, fontSize: 11, fontWeight: 700, cursor: 'pointer',
+              background: s.headerBold ? 'var(--accent)' : 'transparent',
+              color: s.headerBold ? 'var(--bg)' : 'var(--fg-2)',
+              border: '1px solid ' + (s.headerBold ? 'var(--accent)' : 'var(--rule-2)'),
+            }}>B</button>
+        </div>
+      </div>
+    </>
+  );
+
   return (
     <div className="flex flex-col">
-      {/* Document defaults — body + head fallbacks. Per-role typography lives
-          in the Inspector ("All product names · N" / "Just this"). */}
+      {/* Fonts under Brand — bare (the Brand section provides the heading). */}
+      {isFonts && <div id="style-section-document-defaults">{fontRows}</div>}
+
+      {/* Legacy combined 'global' scope keeps the collapsible group. */}
       {isGlobal && (
       <StyleGroup id="style-section-document-defaults" label="Document defaults" defaultOpen>
-        {hint('Body / Head fonts apply to anything without a role-specific override. Click any text on the canvas to edit per-role style in the right Inspector.')}
-        <div style={ROW}>
-          <span className="pl-mono pl-caps" style={LABEL}>Body</span>
-          <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
-            <div style={{ flex: 1, minWidth: 0 }}><FontSelect value={s.fontFamily} onChange={(v) => set('fontFamily', v)} /></div>
-            <input type="number" min={8} max={24} value={s.fontSize}
-              onChange={(e) => set('fontSize', Number(e.target.value))}
-              className="pl-mono" style={{ ...FIELD, width: 44 }} />
-          </div>
-        </div>
-        <div style={ROW}>
-          <span className="pl-mono pl-caps" style={LABEL}>Head</span>
-          <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
-            <div style={{ flex: 1, minWidth: 0 }}><FontSelect value={s.headerFontFamily} onChange={(v) => set('headerFontFamily', v)} /></div>
-            <input type="number" min={8} max={24} value={s.headerFontSize}
-              onChange={(e) => set('headerFontSize', Number(e.target.value))}
-              className="pl-mono" style={{ ...FIELD, width: 44 }} />
-            <button onClick={() => set('headerBold', !s.headerBold)} className="pl-mono"
-              title="Bold heading"
-              style={{
-                width: 26, height: 26, flexShrink: 0, fontSize: 11, fontWeight: 700, cursor: 'pointer',
-                background: s.headerBold ? 'var(--accent)' : 'transparent',
-                color: s.headerBold ? 'var(--bg)' : 'var(--fg-2)',
-                border: '1px solid ' + (s.headerBold ? 'var(--accent)' : 'var(--rule-2)'),
-              }}>B</button>
-          </div>
-        </div>
+        {fontRows}
       </StyleGroup>
       )}
 
@@ -218,7 +234,7 @@ export default function DocumentStylePanel({ documentStyles, onDocumentStyleChan
       )}
 
       {/* Page background only (global, cascades to every page). */}
-      {isGlobal && (
+      {(isGlobal || isPage) && (
       <StyleGroup id="style-section-page" label="Page background">
         <ChromeColor label="Page bg" value={s.catalogBgColor || '#ffffff'} onChange={(v) => set('catalogBgColor', v)} />
         {s.catalogBgColor && s.catalogBgColor !== '#ffffff' && (
