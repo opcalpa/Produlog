@@ -8,6 +8,8 @@ import useGoogleFonts from '../../hooks/useGoogleFonts';
 import usePageEditor from '../../hooks/usePageEditor';
 import useCoverNudge from '../../hooks/useCoverNudge';
 import useFreeObjectKeys from '../../hooks/useFreeObjectKeys';
+import useMarqueeSelect from '../../hooks/useMarqueeSelect';
+import { resolveFreeEls, distribute as distributeEls, align as alignEls } from '../../lib/arrangeFreeObjects';
 import CatalogContextMenu from './CatalogContextMenu';
 import useImageLookup from '../../hooks/useImageLookup';
 import useAutoCutout from '../../hooks/useAutoCutout';
@@ -373,6 +375,22 @@ export default function CatalogPage({ forceBare = false } = {}) {
       { label: '↔ Centrera horisontellt', fn: () => centerObject(menu.id, menu.role, 'x') },
       { label: '↕ Centrera vertikalt', fn: () => centerObject(menu.id, menu.role, 'y') },
     ];
+
+    // Arrange — only with 2+ FREE objects selected (mirrors the Inspector's
+    // ArrangePanel via the shared lib/arrangeFreeObjects helpers).
+    const sel = useCatalogSelectionStore.getState();
+    const freeIds = sel.selected.filter((s) => FREE_ROLES_CP.includes(s.role)).map((s) => s.id);
+    if (freeIds.length >= 2) {
+      const { pageId, els } = resolveFreeEls(store.specialPages, freeIds);
+      if (pageId) {
+        const run = (fn) => { store.snapshot(); fn(); };
+        items.push({ divider: true });
+        items.push({ label: `↔ Distribuera jämnt · ${els.length}`, fn: () => run(() => distributeEls(store.updateElement, pageId, els, 'h')) });
+        items.push({ label: `↕ Distribuera jämnt · ${els.length}`, fn: () => run(() => distributeEls(store.updateElement, pageId, els, 'v')) });
+        items.push({ label: 'Justera vänsterkant', fn: () => run(() => alignEls(store.updateElement, pageId, els, 'left')) });
+        items.push({ label: 'Justera överkant', fn: () => run(() => alignEls(store.updateElement, pageId, els, 'top')) });
+      }
+    }
     if (FREE_ROLES_CP.includes(menu.role)) {
       const f = findFreeEl(menu.id);
       items.push({ divider: true });
@@ -407,7 +425,12 @@ export default function CatalogPage({ forceBare = false } = {}) {
       const role = node?.dataset.role;
       if (!id || !role || ![...FREE_ROLES_CP, ...COVER_ROLES_CP].includes(role)) return;
       e.preventDefault();
-      useCatalogSelectionStore.getState().select(id, role);
+      // Right-clicking an object that's already part of a multi-selection keeps
+      // the whole selection (so Arrange acts on all of them); otherwise it
+      // selects just the clicked object (standard editor behaviour).
+      const sel = useCatalogSelectionStore.getState();
+      const inMulti = sel.selected.length > 1 && sel.selected.some((s) => s.id === id);
+      if (!inMulti) sel.select(id, role);
       setObjMenu({ x: e.clientX, y: e.clientY, id, role });
     }
     el.addEventListener('contextmenu', onCtx);
@@ -472,6 +495,16 @@ export default function CatalogPage({ forceBare = false } = {}) {
       return;
     }
 
+    // Deselect-first on a background/margin click: if anything is selected, a
+    // click on empty page surface just drops the selection — it must NOT also
+    // hijack the sidebar to Page Margins (the old "background steals the click"
+    // annoyance). Only once nothing is selected does an empty-margin click
+    // focus the margin settings.
+    {
+      const sel = useCatalogSelectionStore.getState();
+      if (sel.selected.length) { sel.clear(); return; }
+    }
+
     if (editingPageId) {
       // Check if click is inside the page currently being edited.
       // Template pages have `data-style-target="page-{type}"` on their
@@ -511,6 +544,8 @@ export default function CatalogPage({ forceBare = false } = {}) {
   // (Cmd+A), and multi-nudge. Self-gates on a free object being selected / in
   // view, and never fires while typing in a field.
   useFreeObjectKeys(true);
+  // Drag-a-box selection over empty page surface (disabled in presentation).
+  const marqueeRect = useMarqueeSelect(previewContainerRef, !presentationMode);
 
   // Reset the right-gutter drawer to selection-following whenever the
   // selection itself changes (a manual open/closed override only lasts
@@ -1045,6 +1080,19 @@ export default function CatalogPage({ forceBare = false } = {}) {
           spacingMode={spacingMode}
           onDocumentStyleChange={setDocumentStyle}
         />
+
+        {/* Rubber-band selection rectangle (viewport coords, zoom-agnostic). */}
+        {marqueeRect && (
+          <div
+            style={{
+              position: 'fixed', zIndex: 50, pointerEvents: 'none',
+              left: marqueeRect.x, top: marqueeRect.y, width: marqueeRect.w, height: marqueeRect.h,
+              border: '1px solid var(--accent, #6366f1)',
+              background: 'color-mix(in srgb, var(--accent, #6366f1) 12%, transparent)',
+              borderRadius: 2,
+            }}
+          />
+        )}
 
         <ClickToEditNudge />
 

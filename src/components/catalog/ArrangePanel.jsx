@@ -1,5 +1,6 @@
 import { useMemo, useState, useEffect } from 'react';
 import useCatalogPageStore from '../../store/useCatalogPageStore';
+import { resolveFreeEls, autoAxis as autoAxisFor, currentGap, layoutWithGap, align as alignEls } from '../../lib/arrangeFreeObjects';
 
 // Arrange controls for a multi-selection of free overlay objects (text / shape /
 // image). Shown in the Inspector whenever 2+ free elements are selected. Mirrors
@@ -8,17 +9,7 @@ import useCatalogPageStore from '../../store/useCatalogPageStore';
 //   • Distribute them with EQUAL gaps (horizontal / vertical)
 //   • A gap slider to dial the exact uniform spacing live
 // All edits write x/y via updateElement, so undo/redo + persist come for free.
-
-// Find the page + element objects for the selected ids. A selection lives on a
-// single page, so we return the first page that holds any of them.
-function resolveFreeEls(specialPages, ids) {
-  const idSet = new Set(ids);
-  for (const [pageId, page] of Object.entries(specialPages || {})) {
-    const els = (page?.elements || []).filter((el) => idSet.has(el.id));
-    if (els.length >= 2) return { pageId, els };
-  }
-  return { pageId: null, els: [] };
-}
+// Geometry lives in lib/arrangeFreeObjects so the right-click menu shares it.
 
 const btn = {
   flex: 1, padding: '6px 0', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center',
@@ -32,18 +23,6 @@ const seg = (active) => ({
 });
 const HEAD = { fontSize: 9, color: 'var(--fg-3)', letterSpacing: '0.08em', margin: '0 0 6px' };
 
-// Equal-gap from the current bounding span (keeps first + last in place).
-function currentGap(sorted, axis) {
-  if (sorted.length < 2) return 0;
-  const sizeKey = axis === 'h' ? 'width' : 'height';
-  const posKey = axis === 'h' ? 'x' : 'y';
-  const first = sorted[0];
-  const last = sorted[sorted.length - 1];
-  const span = (last[posKey] + last[sizeKey]) - first[posKey];
-  const sumSize = sorted.reduce((s, e) => s + e[sizeKey], 0);
-  return Math.max(0, Math.round((span - sumSize) / (sorted.length - 1)));
-}
-
 export default function ArrangePanel({ selectedIds, onSnapshot }) {
   const specialPages = useCatalogPageStore((s) => s.specialPages);
   const updateElement = useCatalogPageStore((s) => s.updateElement);
@@ -55,14 +34,7 @@ export default function ArrangePanel({ selectedIds, onSnapshot }) {
   );
 
   // Auto-pick the dominant axis from the selection's spread (wider → horizontal).
-  const autoAxis = useMemo(() => {
-    if (els.length < 2) return 'h';
-    const xs = els.map((e) => e.x + e.width / 2);
-    const ys = els.map((e) => e.y + e.height / 2);
-    const spanX = Math.max(...xs) - Math.min(...xs);
-    const spanY = Math.max(...ys) - Math.min(...ys);
-    return spanY > spanX ? 'v' : 'h';
-  }, [els]);
+  const autoAxis = useMemo(() => autoAxisFor(els), [els]);
 
   const [axis, setAxis] = useState(autoAxis);
   useEffect(() => { setAxis(autoAxis); }, [autoAxis]);
@@ -77,39 +49,9 @@ export default function ArrangePanel({ selectedIds, onSnapshot }) {
 
   if (!pageId || els.length < 2) return null;
 
-  // Lay the (sorted) objects out sequentially from the first, with `g` px gaps.
-  const layout = (g) => {
-    const sizeKey = axis === 'h' ? 'width' : 'height';
-    const posKey = axis === 'h' ? 'x' : 'y';
-    let cursor = sorted[0][posKey];
-    for (const el of sorted) {
-      updateElement(pageId, el.id, { [posKey]: Math.round(cursor) });
-      cursor += el[sizeKey] + g;
-    }
-  };
-
+  const layout = (g) => layoutWithGap(updateElement, pageId, els, axis, g);
   const distribute = () => { (onSnapshot || snapshot)(); layout(currentGap(sorted, axis)); };
-
-  // Align the selection to each other along one edge/centre.
-  const align = (dir) => {
-    (onSnapshot || snapshot)();
-    const minX = Math.min(...els.map((e) => e.x));
-    const maxX = Math.max(...els.map((e) => e.x + e.width));
-    const minY = Math.min(...els.map((e) => e.y));
-    const maxY = Math.max(...els.map((e) => e.y + e.height));
-    for (const el of els) {
-      let u = {};
-      switch (dir) {
-        case 'left': u = { x: Math.round(minX) }; break;
-        case 'centerH': u = { x: Math.round((minX + maxX) / 2 - el.width / 2) }; break;
-        case 'right': u = { x: Math.round(maxX - el.width) }; break;
-        case 'top': u = { y: Math.round(minY) }; break;
-        case 'centerV': u = { y: Math.round((minY + maxY) / 2 - el.height / 2) }; break;
-        case 'bottom': u = { y: Math.round(maxY - el.height) }; break;
-      }
-      updateElement(pageId, el.id, u);
-    }
-  };
+  const align = (dir) => { (onSnapshot || snapshot)(); alignEls(updateElement, pageId, els, dir); };
 
   const alignBtns = [
     { dir: 'left', icon: 'M4 4v16M7 6h10M7 12h7', title: 'Align left' },
