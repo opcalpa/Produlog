@@ -12,9 +12,11 @@ import useCatalogPageStore from '../store/useCatalogPageStore';
 // a single re-render whose computed transform already matches the DOM (no flicker)
 // and gives undo/redo + persist for free.
 //
-// Snapping: while dragging we measure the object + its cover root (data-cover-root)
-// and snap the object's centre to the page centre axes, drawing guide lines — all
-// imperative (no React state) to stay in the no-re-render fast path.
+// Snapping: while dragging we measure the object, its cover root (data-cover-root)
+// and the sibling cover objects, then snap the dragged object to the page centre
+// AND to other objects' centres/edges — drawing guide lines — all imperative (no
+// React state) to stay in the no-re-render fast path. (Equal-spacing distribution
+// guides are a separate, larger feature and not yet implemented here.)
 //
 // Returns an onPointerDown to attach + a `wasDragged` ref so the component can
 // suppress the click-to-select/edit that would otherwise fire right after a drag.
@@ -22,28 +24,30 @@ import useCatalogPageStore from '../store/useCatalogPageStore';
 //   eid, role — the object's data-element-id + data-role (override key)
 //   zoom      — canvas scale, so a screen-pixel delta maps to layout pixels
 //   enabled   — only true in the editing canvas (never preview / bareMode)
-const SNAP_PX = 6; // screen-pixel threshold for centre snapping
+const SNAP_PX = 6; // screen-pixel threshold for snapping
 
-// Lazily create / toggle a snap guide line inside the cover root. axis 'v' is a
-// vertical line at the page's horizontal centre; 'h' is horizontal at the centre.
-function setGuide(d, axis, on) {
+// Draw / move / hide a snap guide inside the cover root. `localPx` is the line's
+// position in the root's own (unscaled) CSS px; null hides the guide. axis 'v' is
+// a vertical line (snaps the X axis); 'h' is horizontal (snaps Y).
+function setGuideAt(d, axis, localPx) {
   const key = axis === 'v' ? 'guideV' : 'guideH';
-  if (on) {
-    if (!d[key]) {
-      const g = document.createElement('div');
-      g.dataset.coverGuide = axis;
-      g.style.position = 'absolute';
-      g.style.pointerEvents = 'none';
-      g.style.zIndex = '60';
-      if (axis === 'v') { g.style.left = '50%'; g.style.top = '0'; g.style.height = '100%'; g.style.borderLeft = '1px dashed #f43f5e'; }
-      else { g.style.top = '50%'; g.style.left = '0'; g.style.width = '100%'; g.style.borderTop = '1px dashed #f43f5e'; }
-      d.root.appendChild(g);
-      d[key] = g;
-    }
-  } else if (d[key]) {
-    d[key].remove();
-    d[key] = null;
+  if (localPx == null) {
+    if (d[key]) { d[key].remove(); d[key] = null; }
+    return;
   }
+  if (!d[key]) {
+    const g = document.createElement('div');
+    g.dataset.coverGuide = axis;
+    g.style.position = 'absolute';
+    g.style.pointerEvents = 'none';
+    g.style.zIndex = '60';
+    if (axis === 'v') { g.style.top = '0'; g.style.height = '100%'; g.style.borderLeft = '1px dashed #f43f5e'; }
+    else { g.style.left = '0'; g.style.width = '100%'; g.style.borderTop = '1px dashed #f43f5e'; }
+    d.root.appendChild(g);
+    d[key] = g;
+  }
+  if (axis === 'v') d[key].style.left = `${localPx}px`;
+  else d[key].style.top = `${localPx}px`;
 }
 
 export default function useCoverDrag({ eid, role, zoom = 1, enabled = true }) {
@@ -54,6 +58,10 @@ export default function useCoverDrag({ eid, role, zoom = 1, enabled = true }) {
   const onPointerDown = useCallback((e) => {
     if (!enabled || e.button !== 0) return;
     const el = e.currentTarget; // capture synchronously — the node we'll mutate live
+    // Cover logos are <img>, which the browser tries to native-drag (ghost image)
+    // and that hijacks pointermove → the object only appears to move on release.
+    // Disabling draggable on the dragged node makes the drag feel live & direct.
+    el.draggable = false;
     const cur = useCatalogPageStore.getState().overrides[eid]?.overrides || {};
     drag.current = {
       el,
@@ -89,20 +97,61 @@ export default function useCoverDrag({ eid, role, zoom = 1, enabled = true }) {
       const z = zoom || 1;
       let dx = Math.round(d.baseDx + sdx / z);
       let dy = Math.round(d.baseDy + sdy / z);
-      // Apply the raw offset, then measure to test centre snapping.
+      // Apply the raw offset first, then measure to test snapping.
       d.el.style.transform = `translate(${dx}px, ${dy}px)`;
-      let snapV = false, snapH = false;
+
+      let guideVLocal = null;
+      let guideHLocal = null;
       if (d.root) {
-        const er = d.el.getBoundingClientRect();
         const rr = d.root.getBoundingClientRect();
-        const objCx = er.left + er.width / 2, pageCx = rr.left + rr.width / 2;
-        const objCy = er.top + er.height / 2, pageCy = rr.top + rr.height / 2;
-        if (Math.abs(objCx - pageCx) < SNAP_PX) { dx += Math.round((pageCx - objCx) / z); snapV = true; }
-        if (Math.abs(objCy - pageCy) < SNAP_PX) { dy += Math.round((pageCy - objCy) / z); snapH = true; }
-        if (snapV || snapH) d.el.style.transform = `translate(${dx}px, ${dy}px)`;
-        setGuide(d, 'v', snapV);
-        setGuide(d, 'h', snapH);
+        const er = d.el.getBoundingClientRect();
+        const objCx = er.left + er.width / 2;
+        const objCy = er.top + er.height / 2;
+
+        // Candidate snap lines in SCREEN px. Each entry pairs an object coordinate
+        // (the obj edge/centre we test) with a target line to align it to.
+        const vCands = []; // { obj, target }  → controls dx (vertical guide)
+        const hCands = [];
+        // Page centre (both axes).
+        vCands.push({ obj: objCx, target: rr.left + rr.width / 2 });
+        hCands.push({ obj: objCy, target: rr.top + rr.height / 2 });
+
+        // Sibling cover objects: centre-to-centre + edge-to-edge alignment.
+        const sibs = d.root.querySelectorAll('[data-element-id]');
+        for (const s of sibs) {
+          if (s === d.el || d.el.contains(s) || s.contains(d.el)) continue;
+          const sr = s.getBoundingClientRect();
+          if (sr.width === 0 || sr.height === 0) continue;
+          const sCx = sr.left + sr.width / 2;
+          const sCy = sr.top + sr.height / 2;
+          // Vertical (X) alignment: centres, left edges, right edges.
+          vCands.push({ obj: objCx, target: sCx });
+          vCands.push({ obj: er.left, target: sr.left });
+          vCands.push({ obj: er.right, target: sr.right });
+          // Horizontal (Y) alignment: centres, top edges, bottom edges.
+          hCands.push({ obj: objCy, target: sCy });
+          hCands.push({ obj: er.top, target: sr.top });
+          hCands.push({ obj: er.bottom, target: sr.bottom });
+        }
+
+        // Pick the nearest candidate within threshold per axis.
+        const pick = (cands) => {
+          let best = null;
+          let bestDist = SNAP_PX;
+          for (const c of cands) {
+            const dist = Math.abs(c.obj - c.target);
+            if (dist < bestDist) { bestDist = dist; best = c; }
+          }
+          return best;
+        };
+        const bv = pick(vCands);
+        const bh = pick(hCands);
+        if (bv) { dx += Math.round((bv.target - bv.obj) / z); guideVLocal = (bv.target - rr.left) / z; }
+        if (bh) { dy += Math.round((bh.target - bh.obj) / z); guideHLocal = (bh.target - rr.top) / z; }
+        if (bv || bh) d.el.style.transform = `translate(${dx}px, ${dy}px)`;
       }
+      setGuideAt(d, 'v', guideVLocal);
+      setGuideAt(d, 'h', guideHLocal);
       d.dx = dx;
       d.dy = dy;
     }
@@ -110,8 +159,8 @@ export default function useCoverDrag({ eid, role, zoom = 1, enabled = true }) {
       const d = drag.current;
       drag.current = null;
       if (!d) return;
-      setGuide(d, 'v', false);
-      setGuide(d, 'h', false);
+      setGuideAt(d, 'v', null);
+      setGuideAt(d, 'h', null);
       if (d.moved) {
         document.body.style.userSelect = '';
         // Commit once. The re-render's computed transform matches the live DOM.
