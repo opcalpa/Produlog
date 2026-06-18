@@ -12,6 +12,7 @@
 
 import { useState, useEffect, useMemo } from 'react';
 import useCatalogSelectionStore from '../../hooks/useCatalogSelection';
+import ArrangePanel from './ArrangePanel';
 import useCatalogPageStore from '../../store/useCatalogPageStore';
 import useTableStore from '../../store/useTableStore';
 import useProfileStore from '../../store/useProfileStore';
@@ -130,6 +131,9 @@ export default function EditorInspector({ onSnapshot, onReplaceImage, width = 28
   // Same-role multi behaves like single (shared edit applied to all in one
   // undo step); mixed-role multi falls back to the count placeholder.
   const sameRole = multi && selected.every((s) => s.role === selected[0].role);
+  // 2+ free overlay objects → show Arrange (align / distribute / gap), regardless
+  // of whether they share a role.
+  const arrangeFree = multi && selected.every((s) => FREE_ROLES.includes(s.role));
   const primary = selected.length === 1 ? selected[0] : (sameRole ? selected[0] : null);
   const siblingIds = sameRole ? selected.slice(1).map((s) => s.id) : [];
   const single = primary; // body components treat the primary as "single"
@@ -290,6 +294,8 @@ export default function EditorInspector({ onSnapshot, onReplaceImage, width = 28
       {isProductSelection && mode === 'style' && (
         <ProductFormatControl ids={selected.map((s) => s.id)} onSnapshot={onSnapshot} />
       )}
+
+      {arrangeFree && <ArrangePanel selectedIds={selected.map((s) => s.id)} onSnapshot={onSnapshot} />}
 
       {mode === 'data' && dataModeAvailable ? (
         <DataModeBody single={primary} isCategorySelection={isCategorySelection} imageLookup={imageLookup} />

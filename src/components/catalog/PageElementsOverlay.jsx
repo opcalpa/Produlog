@@ -31,6 +31,7 @@ const ROLE = { text: 'freeText', shape: 'freeShape', image: 'freeImage' };
 
 function FreeElementView({ pageId, el, editable, zoom }) {
   const select = useCatalogSelectionStore((s) => s.select);
+  const toggle = useCatalogSelectionStore((s) => s.toggle);
   const selected = useCatalogSelectionStore((s) => s.selected.some((x) => x.id === el.id));
   const updateElement = useCatalogPageStore((s) => s.updateElement);
   const wrapperRef = useRef(null);
@@ -43,7 +44,9 @@ function FreeElementView({ pageId, el, editable, zoom }) {
   const onClick = editable ? (e) => {
     e.stopPropagation();
     if (wasDragged.current) { wasDragged.current = false; return; }
-    select(el.id, role);
+    // Shift / Cmd / Ctrl click → additive multi-select (matches Slides/Figma).
+    if (e.shiftKey || e.metaKey || e.ctrlKey) toggle(el.id, role);
+    else select(el.id, role);
   } : undefined;
 
   const base = {
