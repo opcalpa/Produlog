@@ -1,5 +1,6 @@
 import { useRef, useCallback, useEffect } from 'react';
 import useCatalogPageStore from '../store/useCatalogPageStore';
+import useCatalogSelectionStore from './useCatalogSelection';
 
 // Drag a structured-cover object (eyebrow/title/logo/divider/contact) by writing
 // a non-destructive {dx, dy} offset into its override. The template layout is the
@@ -57,6 +58,13 @@ export default function useCoverDrag({ eid, role, zoom = 1, enabled = true }) {
 
   const onPointerDown = useCallback((e) => {
     if (!enabled || e.button !== 0) return;
+    // Slides-style: select on PRESS (not click) so a single click is rock-solid
+    // and the same gesture can drag. A click that wobbles a pixel used to be read
+    // as a drag and never selected; selecting here fixes that. Shift/Cmd adds to
+    // the selection; pressing an already-selected object keeps it (drag the set).
+    const sel = useCatalogSelectionStore.getState();
+    if (e.shiftKey || e.metaKey || e.ctrlKey) sel.toggle(eid, role);
+    else if (!sel.selected.some((s) => s.id === eid)) sel.select(eid, role);
     const el = e.currentTarget; // capture synchronously — the node we'll mutate live
     // Cover logos are <img>, which the browser tries to native-drag (ghost image)
     // and that hijacks pointermove → the object only appears to move on release.
@@ -77,7 +85,7 @@ export default function useCoverDrag({ eid, role, zoom = 1, enabled = true }) {
       guideH: null,
     };
     wasDragged.current = false;
-  }, [enabled, eid]);
+  }, [enabled, eid, role]);
 
   useEffect(() => {
     if (!enabled) return undefined;
@@ -87,7 +95,7 @@ export default function useCoverDrag({ eid, role, zoom = 1, enabled = true }) {
       const sdx = e.clientX - d.startX;
       const sdy = e.clientY - d.startY;
       // Movement threshold so a plain click still selects (no micro-offset).
-      if (!d.moved && Math.hypot(sdx, sdy) < 3) return;
+      if (!d.moved && Math.hypot(sdx, sdy) < 4) return;
       if (!d.moved) {
         d.moved = true;
         wasDragged.current = true;

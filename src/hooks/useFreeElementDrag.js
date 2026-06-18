@@ -42,7 +42,9 @@ export default function useFreeElementDrag({ pageId, elementId, zoom = 1, enable
       if (!d) return;
       const sdx = e.clientX - d.startX;
       const sdy = e.clientY - d.startY;
-      if (!d.moved && Math.hypot(sdx, sdy) < 3) return;
+      // Small dead-zone so a click that wobbles a pixel selects (handled on
+      // pointer-down) without nudging the object — only a real drag moves it.
+      if (!d.moved && Math.hypot(sdx, sdy) < 4) return;
       if (!d.moved) {
         d.moved = true;
         wasDragged.current = true;

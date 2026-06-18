@@ -35,19 +35,30 @@ function FreeElementView({ pageId, el, editable, zoom }) {
   const selected = useCatalogSelectionStore((s) => s.selected.some((x) => x.id === el.id));
   const updateElement = useCatalogPageStore((s) => s.updateElement);
   const wrapperRef = useRef(null);
-  const { onPointerDown, wasDragged } = useFreeElementDrag({ pageId, elementId: el.id, zoom, enabled: editable });
+  const { onPointerDown } = useFreeElementDrag({ pageId, elementId: el.id, zoom, enabled: editable });
   const { startResize, startRotate } = useElementTransform({ pageId, elementId: el.id, nodeRef: wrapperRef, zoom, enabled: editable });
   const [editing, setEditing] = useState(false);
   const role = ROLE[el.type] || 'freeText';
   const showHandles = editable && selected && !editing;
 
-  const onClick = editable ? (e) => {
-    e.stopPropagation();
-    if (wasDragged.current) { wasDragged.current = false; return; }
-    // Shift / Cmd / Ctrl click → additive multi-select (matches Slides/Figma).
-    if (e.shiftKey || e.metaKey || e.ctrlKey) toggle(el.id, role);
-    else select(el.id, role);
+  // Slides-style: select on POINTER-DOWN, not on click. A click that wobbles a
+  // pixel used to register as a drag and never selected (and nudged the object);
+  // selecting on press makes a single click rock-solid AND lets the very same
+  // gesture drag the object — no separate "select first, then grab" dance.
+  // Pressing an already-selected object keeps the (possibly multi-) selection so
+  // the whole group can be dragged together.
+  const handlePointerDown = editable ? (e) => {
+    if (editing) return; // while editing text, let the contentEditable own the pointer
+    if (e.button === 0) {
+      if (e.shiftKey || e.metaKey || e.ctrlKey) toggle(el.id, role);
+      else if (!selected) select(el.id, role);
+    }
+    onPointerDown(e); // begin drag tracking on the same press
   } : undefined;
+
+  // Click only needs to stop the canvas-level handler from also reacting;
+  // selection already happened on pointer-down.
+  const onClick = editable ? (e) => { e.stopPropagation(); } : undefined;
 
   const base = {
     position: 'absolute',
@@ -105,7 +116,7 @@ function FreeElementView({ pageId, el, editable, zoom }) {
     <div
       ref={wrapperRef}
       data-element-id={el.id} data-role={role}
-      onPointerDown={editable ? onPointerDown : undefined}
+      onPointerDown={handlePointerDown}
       onClick={onClick}
       onDoubleClick={editable && el.type === 'text' ? (e) => { e.stopPropagation(); setEditing(true); } : undefined}
       style={base}
