@@ -2,6 +2,8 @@
 // Returns a style object ready for inline use. Font features are applied
 // globally via CSS on the catalog container (see index.css).
 
+import { imageColorFilter } from '../../lib/coverTreatments';
+
 export function nameStyle(ds) {
   return {
     fontFamily: ds.nameFontFamily || ds.headerFontFamily || ds.fontFamily,
@@ -64,10 +66,14 @@ function photoFilterChain(ds) {
   return parts;
 }
 
-export function imageTreatment(ds, isCutout) {
+export function imageTreatment(ds, isCutout, imgColor) {
   const shadow = ds.imageShadow || 'none';
   const transparentActive = ds.imageBgMode === 'transparent' && isCutout;
-  const photoFilters = photoFilterChain(ds);
+  // A per-image colour override REPLACES the catalog-wide photo tone (B&W /
+  // saturation), mirroring how covers work. '' means "explicitly no tone"
+  // (e.g. the True preset on a B&W catalog); undefined means inherit global.
+  const colorF = imageColorFilter(imgColor);
+  const photoFilters = colorF != null ? (colorF ? [colorF] : []) : photoFilterChain(ds);
 
   if (transparentActive) {
     const chain = [...photoFilters];

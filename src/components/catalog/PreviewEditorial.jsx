@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import useCatalogPageStore from '../../store/useCatalogPageStore';
-import { applyStyle, overrideStyle, overrideImageSrc, nameElementId, cellElementId, imageElementId, ROLE } from '../../lib/catalogOverrides';
+import { applyStyle, overrideStyle, overrideImageSrc, overrideImgColor, nameElementId, cellElementId, imageElementId, ROLE } from '../../lib/catalogOverrides';
 import { nameStyle, priceStyle, descStyle, imageTreatment } from './roleTypography';
 import { formatCellValue } from '../../utils/formatCell';
 import { pickTextColor, luminance } from '../../utils/contrast';
@@ -10,6 +10,8 @@ import { heroRoleFor } from '../../lib/imageRoleColumns';
 
 function HeroImage({ src, focalX, focalY, bgColor, productName, categoryName, accentColor, font, elementId, styleOverride, treatment }) {
   const [failed, setFailed] = useState(false);
+  // imgColor is folded into `treatment`; keep it out of inline style.
+  const { imgColor: _ic, ...cssOverride } = styleOverride || {};
 
   if (src && !failed) {
     return (
@@ -26,7 +28,7 @@ function HeroImage({ src, focalX, focalY, bgColor, productName, categoryName, ac
           objectPosition: `${focalX}% ${focalY}%`,
           display: 'block',
           ...treatment,
-        }, styleOverride)}
+        }, cssOverride)}
         onError={() => setFailed(true)}
       />
     );
@@ -46,7 +48,7 @@ function HeroImage({ src, focalX, focalY, bgColor, productName, categoryName, ac
         justifyContent: 'center',
         gap: '10px',
         backgroundColor: bgColor,
-      }, styleOverride)}
+      }, cssOverride)}
     >
       <span
         style={{
@@ -110,7 +112,6 @@ export default function PreviewEditorial({
   if (!row) return null;
 
   const headerFontSize = ds.headerFontSize || 12;
-  const nameFontSize = headerFontSize * 2;
 
   // Find image column and text columns (hard rule: one hero per product)
   let heroColIndex = null;
@@ -236,7 +237,7 @@ export default function PreviewEditorial({
           font={ds.headerFontFamily || ds.fontFamily || 'Arial'}
           elementId={eImgEid}
           styleOverride={overrideStyle(overrides, eImgEid)}
-          treatment={imageTreatment(ds, heroIsCutout)}
+          treatment={imageTreatment(ds, heroIsCutout, overrideImgColor(overrides, eImgEid))}
         />
       </div>
 

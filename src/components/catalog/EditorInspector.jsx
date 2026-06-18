@@ -1122,7 +1122,7 @@ function CoverBody({ single, onSnapshot }) {
         {img && hasImage && (
           <div style={ROW}>
             <span className="pl-mono pl-caps" style={LABEL}>Color</span>
-            <ImageColorControl value={page.imgColor} templatePreset={templatePresetKey(documentStyles)} onChange={(c) => set({ imgColor: c })} />
+            <ImageColorControl value={page.imgColor} src={imgVal} templatePreset={templatePresetKey(documentStyles)} onChange={(c) => set({ imgColor: c })} />
           </div>
         )}
         {img && img.focus && hasImage && (
@@ -1771,6 +1771,14 @@ function ImageBody({ single, extraIds = [], scope, hasOverride, onSnapshot, onRe
   }
   const opacity = ov.opacity != null ? Math.round(Number(ov.opacity) * 100) : 100;
   const bw = typeof ov.filter === 'string' && ov.filter.includes('grayscale');
+  // The rendered photo URL for the filter-gallery thumbnails. Selection is
+  // already DOM-resolved in this app, so reading the live <img> by element-id
+  // is consistent and avoids re-deriving the image cascade here. Prefer a
+  // replaced image, else the on-canvas <img>'s src.
+  const liveSrc = (overrides[single.id] && overrides[single.id].imgSrc)
+    || (typeof document !== 'undefined'
+      && document.querySelector(`[data-element-id="${single.id}"]`)?.getAttribute('src'))
+    || undefined;
 
   const before = () => onSnapshot?.();
   const setGlobal = (patch) => { before(); setDocumentStyle(patch); };
@@ -1893,14 +1901,16 @@ function ImageBody({ single, extraIds = [], scope, hasOverride, onSnapshot, onRe
               </div>
             </div>
             <div style={ROW}>
-              <span className="pl-mono pl-caps" style={LABEL}>B&amp;W</span>
-              <button onClick={() => setOv({ filter: bw ? null : 'grayscale(1)' })} className="pl-mono pl-caps"
-                style={{
-                  width: 48, height: 28, fontSize: 9, cursor: 'pointer',
-                  background: bw ? accent : 'transparent',
-                  color: bw ? 'var(--bg)' : 'var(--fg-2)',
-                  border: '1px solid ' + (bw ? accent : 'var(--rule-2)'),
-                }}>{bw ? 'On' : 'Off'}</button>
+              <span className="pl-mono pl-caps" style={LABEL}>Color</span>
+              {/* Per-image colour — preset row (B&W/Sepia/Warm/…) + fine sliders.
+                  Replaces the catalog-wide photo tone for just this image; clears
+                  any legacy grayscale filter so the two controls never fight. */}
+              <ImageColorControl
+                value={ov.imgColor}
+                src={liveSrc}
+                templatePreset={documentStyles.photoBW ? 'bw' : 'true'}
+                onChange={(c) => setOv({ imgColor: c, filter: bw ? null : ov.filter })}
+              />
             </div>
           </>
         )}

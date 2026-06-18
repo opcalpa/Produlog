@@ -14,7 +14,7 @@ const SLIDERS = [
 ];
 const W = 224;
 
-export default function ImageColorControl({ value, onChange, templatePreset = 'true' }) {
+export default function ImageColorControl({ value, onChange, templatePreset = 'true', src }) {
   const [open, setOpen] = useState(false);
   const [pos, setPos] = useState({ top: 0, left: 0 });
   const btnRef = useRef(null);
@@ -66,17 +66,38 @@ export default function ImageColorControl({ value, onChange, templatePreset = 't
             <span className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--fg-3)' }}>Preset</span>
             {inheriting && <span className="pl-mono" style={{ fontSize: 9, color: 'var(--fg-4)' }}>from template</span>}
           </div>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 4, marginBottom: 10 }}>
-            {COVER_COLOR_PRESETS.map((p) => {
-              const on = active === p.key;
-              return (
-                <button key={p.key} type="button" onClick={() => setKey('preset', p.key)} className="pl-mono pl-caps"
-                  style={{ fontSize: 9, padding: '5px 0', cursor: 'pointer', background: on ? 'var(--accent)' : 'transparent', color: on ? 'var(--bg)' : 'var(--fg-2)', border: '1px solid ' + (on ? 'var(--accent)' : 'var(--rule-2)') }}>
-                  {p.label}
-                </button>
-              );
-            })}
-          </div>
+          {/* Filter gallery — when we have the actual image, each preset is a
+              live thumbnail of THIS photo under that filter (Instagram-style),
+              so the choice is previewed, not guessed. Falls back to text chips
+              when no src is available. */}
+          {src ? (
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 6, marginBottom: 10 }}>
+              {COVER_COLOR_PRESETS.map((p) => {
+                const on = active === p.key;
+                return (
+                  <button key={p.key} type="button" onClick={() => setKey('preset', p.key)} title={p.label}
+                    style={{ padding: 0, cursor: 'pointer', background: 'transparent', border: 'none', display: 'block' }}>
+                    <div style={{ position: 'relative', width: '100%', aspectRatio: '1 / 1', overflow: 'hidden', borderRadius: 3, outline: '2px solid ' + (on ? 'var(--accent)' : 'transparent'), outlineOffset: -1, boxShadow: on ? 'none' : 'inset 0 0 0 1px var(--rule-2)' }}>
+                      <img src={src} alt="" loading="lazy" style={{ width: '100%', height: '100%', objectFit: 'cover', filter: p.filter || undefined, display: 'block' }} />
+                    </div>
+                    <span className="pl-mono pl-caps" style={{ display: 'block', textAlign: 'center', fontSize: 8, marginTop: 3, color: on ? 'var(--accent)' : 'var(--fg-3)' }}>{p.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+          ) : (
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 4, marginBottom: 10 }}>
+              {COVER_COLOR_PRESETS.map((p) => {
+                const on = active === p.key;
+                return (
+                  <button key={p.key} type="button" onClick={() => setKey('preset', p.key)} className="pl-mono pl-caps"
+                    style={{ fontSize: 9, padding: '5px 0', cursor: 'pointer', background: on ? 'var(--accent)' : 'transparent', color: on ? 'var(--bg)' : 'var(--fg-2)', border: '1px solid ' + (on ? 'var(--accent)' : 'var(--rule-2)') }}>
+                    {p.label}
+                  </button>
+                );
+              })}
+            </div>
+          )}
           {SLIDERS.map((s) => {
             const v = c[s.key] ?? s.def;
             return (

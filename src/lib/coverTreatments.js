@@ -70,3 +70,22 @@ export function coverImageFilterFor(ds = {}, c) {
   }
   return parts.length ? parts.join(' ') : undefined;
 }
+
+// True when a per-image colour override `c` actually carries a setting (any
+// preset or a moved slider) — i.e. the user has chosen to override.
+export function hasImageColor(c) {
+  return !!(c && (c.preset
+    || (c.sat != null && c.sat !== 100)
+    || (c.warm != null && c.warm !== 0)
+    || (c.bright != null && c.bright !== 100)
+    || (c.contrast != null && c.contrast !== 100)));
+}
+
+// Tone-only CSS filter for a STANDALONE image (a product photo) — no cover
+// template base. Reuses the same preset+slider engine as covers. Returns '' for
+// an explicit "True"/neutral override (caller treats '' as "no tone, override
+// the catalog-wide look"), or undefined when `c` carries nothing.
+export function imageColorFilter(c) {
+  if (!hasImageColor(c)) return undefined;
+  return coverImageFilterFor({}, c) || '';
+}

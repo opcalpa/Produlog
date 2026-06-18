@@ -39,6 +39,15 @@ export function overrideText(overrides, elementId) {
   return (overrides && overrides[elementId] && overrides[elementId].text) || undefined;
 }
 
+/** Per-image colour override `{ preset, sat, warm, bright, contrast }` for an
+ *  element-id, or undefined. Lives in the same `.overrides` partial but is NOT
+ *  a CSS prop — it's resolved into a filter via imageTreatment, so HeroImage
+ *  strips it out before spreading the rest into inline style. */
+export function overrideImgColor(overrides, elementId) {
+  return (overrides && overrides[elementId] && overrides[elementId].overrides
+    && overrides[elementId].overrides.imgColor) || undefined;
+}
+
 /** True if the element has any override at all — style keys OR a replaced image OR a text override. */
 export function hasAnyOverride(entry) {
   if (!entry) return false;

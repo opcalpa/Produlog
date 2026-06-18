@@ -1,7 +1,7 @@
 import { forwardRef, useState } from 'react';
 import CategoryHeader from './CategoryHeader';
 import useCatalogPageStore from '../../store/useCatalogPageStore';
-import { applyStyle, overrideStyle, overrideImageSrc, cellElementId, nameElementId, cardElementId, imageElementId, ROLE } from '../../lib/catalogOverrides';
+import { applyStyle, overrideStyle, overrideImageSrc, overrideImgColor, cellElementId, nameElementId, cardElementId, imageElementId, ROLE } from '../../lib/catalogOverrides';
 import { nameStyle, descStyle, metaStyle, imageTreatment } from './roleTypography';
 import { formatCellValue } from '../../utils/formatCell';
 import { pickTextColor, luminance } from '../../utils/contrast';
@@ -15,6 +15,9 @@ const NAME_PATTERNS = /^(name|namn|product|produkt|title|titel|item)$/i;
 function HeroImage({ src, aspectRatio, focalX, focalY, bgColor, productName, categoryName, accentColor, font, elementId, styleOverride, treatment }) {
   const [failed, setFailed] = useState(false);
   const showPlaceholder = !src || failed;
+  // imgColor is resolved into `treatment` by imageTreatment — strip it so it
+  // never leaks into inline style as a bogus CSS prop.
+  const { imgColor: _ic, ...cssOverride } = styleOverride || {};
 
   if (!showPlaceholder) {
     return (
@@ -32,7 +35,7 @@ function HeroImage({ src, aspectRatio, focalX, focalY, bgColor, productName, cat
           display: 'block',
           backgroundColor: bgColor,
           ...treatment,
-        }, styleOverride)}
+        }, cssOverride)}
         onError={() => setFailed(true)}
       />
     );
@@ -52,7 +55,7 @@ function HeroImage({ src, aspectRatio, focalX, focalY, bgColor, productName, cat
         justifyContent: 'center',
         flexDirection: 'column',
         gap: '6px',
-      }, styleOverride)}
+      }, cssOverride)}
     >
       <span style={{
         width: 40, height: 40, borderRadius: '50%',
@@ -228,7 +231,7 @@ const PreviewCards = forwardRef(function PreviewCards(
                   bgColor={placeholderBg} productName={productName} categoryName={categoryName}
                   accentColor={placeholderAccent} font={ds.headerFontFamily || ds.fontFamily || 'Arial'}
                   elementId={imgEid} styleOverride={overrideStyle(overrides, imgEid)}
-                  treatment={imageTreatment(ds, heroIsCutout)}
+                  treatment={imageTreatment(ds, heroIsCutout, overrideImgColor(overrides, imgEid))}
                 />
               </div>
               <div style={{ flex: 1, minWidth: 0 }}>
@@ -293,7 +296,7 @@ const PreviewCards = forwardRef(function PreviewCards(
               font={ds.headerFontFamily || ds.fontFamily || 'Arial'}
               elementId={imgEid}
               styleOverride={overrideStyle(overrides, imgEid)}
-              treatment={imageTreatment(ds, heroIsCutout)}
+              treatment={imageTreatment(ds, heroIsCutout, overrideImgColor(overrides, imgEid))}
             />
 
             {chips && chipPlacement === 'below-image' && (

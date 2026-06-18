@@ -1,7 +1,7 @@
 import { forwardRef, useState } from 'react';
 import CategoryHeader from './CategoryHeader';
 import useCatalogPageStore from '../../store/useCatalogPageStore';
-import { applyStyle, overrideStyle, overrideImageSrc, cellElementId, nameElementId, cardElementId, imageElementId, ROLE } from '../../lib/catalogOverrides';
+import { applyStyle, overrideStyle, overrideImageSrc, overrideImgColor, cellElementId, nameElementId, cardElementId, imageElementId, ROLE } from '../../lib/catalogOverrides';
 import { nameStyle, priceStyle, descStyle, metaStyle, imageTreatment } from './roleTypography';
 import { formatCellValue } from '../../utils/formatCell';
 import { pickTextColor, luminance } from '../../utils/contrast';
@@ -12,6 +12,8 @@ import ColorChips, { parseColors } from './ColorChips';
 
 function HeroImage({ src, aspectRatio, focalX, focalY, bgColor, productName, categoryName, accentColor, font, elementId, styleOverride, treatment }) {
   const [failed, setFailed] = useState(false);
+  // imgColor is folded into `treatment`; keep it out of inline style.
+  const { imgColor: _ic, ...cssOverride } = styleOverride || {};
   if (src && !failed) {
     return (
       <img
@@ -19,7 +21,7 @@ function HeroImage({ src, aspectRatio, focalX, focalY, bgColor, productName, cat
         data-style-target="image" data-style-label="Image size & ratio"
         data-element-id={elementId}
         data-role={ROLE.image}
-        style={applyStyle({ width: '100%', aspectRatio, objectFit: 'cover', objectPosition: `${focalX}% ${focalY}%`, display: 'block', backgroundColor: bgColor, ...treatment }, styleOverride)}
+        style={applyStyle({ width: '100%', aspectRatio, objectFit: 'cover', objectPosition: `${focalX}% ${focalY}%`, display: 'block', backgroundColor: bgColor, ...treatment }, cssOverride)}
         onError={() => setFailed(true)}
       />
     );
@@ -28,7 +30,7 @@ function HeroImage({ src, aspectRatio, focalX, focalY, bgColor, productName, cat
     <div data-style-target="image" data-style-label="Image size & ratio"
       data-element-id={elementId}
       data-role={ROLE.image}
-      style={applyStyle({ width: '100%', aspectRatio, backgroundColor: bgColor, display: 'flex', alignItems: 'center', justifyContent: 'center', flexDirection: 'column', gap: '6px' }, styleOverride)}>
+      style={applyStyle({ width: '100%', aspectRatio, backgroundColor: bgColor, display: 'flex', alignItems: 'center', justifyContent: 'center', flexDirection: 'column', gap: '6px' }, cssOverride)}>
       <span style={{ width: 36, height: 36, borderRadius: '50%', backgroundColor: accentColor, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 14, fontWeight: 500, color: pickTextColor(accentColor), fontFamily: font }}>
         {(productName || '?').charAt(0).toUpperCase()}
       </span>
@@ -177,7 +179,7 @@ const PreviewGrid = forwardRef(function PreviewGrid(
                   bgColor={placeholderBg} productName={pName} categoryName={categoryName}
                   accentColor={placeholderAccent} font={ds.headerFontFamily || ds.fontFamily || 'Arial'}
                   elementId={gImgEid} styleOverride={overrideStyle(overrides, gImgEid)}
-                  treatment={imageTreatment(ds, heroIsCutout)} />
+                  treatment={imageTreatment(ds, heroIsCutout, overrideImgColor(overrides, gImgEid))} />
               </div>
               <div style={{ flex: 1, minWidth: 0 }}>
                 {nameColIndex !== null && (
@@ -235,7 +237,7 @@ const PreviewGrid = forwardRef(function PreviewGrid(
               font={ds.headerFontFamily || ds.fontFamily || 'Arial'}
               elementId={gImgEid}
               styleOverride={overrideStyle(overrides, gImgEid)}
-              treatment={imageTreatment(ds, heroIsCutout)}
+              treatment={imageTreatment(ds, heroIsCutout, overrideImgColor(overrides, gImgEid))}
             />
             {chips && chipPlacement === 'below-image' && (
               <div style={{ padding: '8px 2px 0' }}>{chips}</div>
