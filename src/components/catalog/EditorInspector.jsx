@@ -20,6 +20,8 @@ import useProfileDrawer from '../../store/useProfileDrawer';
 import useAutoScrim from '../../hooks/useAutoScrim';
 import PageImagePicker from './PageImagePicker';
 import ColorField from './ColorField';
+import ImageColorControl from './ImageColorControl';
+import { templatePresetKey } from '../../lib/coverTreatments';
 import FontPicker from './FontPicker';
 import LayoutPanel from './LayoutPanel';
 import DocumentStylePanel from './DocumentStylePanel';
@@ -1038,6 +1040,7 @@ function PageTextField({ label, value, placeholder, multiline, onChange }) {
 // Collection text persists to the Profile (its single source of truth).
 function CoverBody({ single, onSnapshot }) {
   const specialPages = useCatalogPageStore((s) => s.specialPages);
+  const documentStyles = useCatalogPageStore((s) => s.documentStyles);
   const setPageColors = useCatalogPageStore((s) => s.setPageColors);
   const brandLogo = useProfileStore((s) => s.brandLogo);
   const profile = useProfileStore();
@@ -1114,6 +1117,12 @@ function CoverBody({ single, onSnapshot }) {
                 {hasImage ? 'Change / remove' : 'Add a photo'}
               </span>
             </div>
+          </div>
+        )}
+        {img && hasImage && (
+          <div style={ROW}>
+            <span className="pl-mono pl-caps" style={LABEL}>Color</span>
+            <ImageColorControl value={page.imgColor} templatePreset={templatePresetKey(documentStyles)} onChange={(c) => set({ imgColor: c })} />
           </div>
         )}
         {img && img.focus && hasImage && (

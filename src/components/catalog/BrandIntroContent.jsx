@@ -7,7 +7,7 @@ import useCatalogPageStore from '../../store/useCatalogPageStore';
 import EditablePageText from './EditablePageText';
 import useCoverDrag from '../../hooks/useCoverDrag';
 import useAutoScrim from '../../hooks/useAutoScrim';
-import { coverImageFilter } from '../../lib/coverTreatments';
+import { coverImageFilterFor } from '../../lib/coverTreatments';
 import { resolveDividerStyle } from '../../lib/dividerStyle';
 
 const EID = { brandName: 'brand-name', brandStory: 'brand-story' };
@@ -46,7 +46,7 @@ export default function BrandIntroContent({ documentStyles, pageColors = {}, bar
   const dDivider = useCoverDrag({ eid: 'brand-divider', role: 'coverDivider', zoom, enabled: canDrag });
   // Per-template image treatment + auto-darkening (parity with the Front cover).
   // brandImage drives both; hooks kept above the early return below.
-  const treatFilter = coverImageFilter(ds);
+  const treatFilter = coverImageFilterFor(ds, pageColors.imgColor);
   const autoScrim = useAutoScrim(brandImage, Boolean(brandImage));
   // A click that ends a real drag must not also select/edit — swallow it once.
   const guard = (d, fn) => () => {

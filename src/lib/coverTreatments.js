@@ -17,3 +17,56 @@ export const COVER_TREATMENTS = {
 export function coverImageFilter(ds = {}) {
   return COVER_TREATMENTS[ds.coverImageTreatment]?.filter;
 }
+
+// Per-IMAGE colour presets (the "filter gallery" embryo). Each is a base CSS
+// filter; 'true' keeps the photo's real colours. Order = how they show in the UI.
+export const COVER_COLOR_PRESETS = [
+  { key: 'true', label: 'True', filter: '' },
+  { key: 'bw', label: 'B&W', filter: 'grayscale(1) contrast(1.05)' },
+  { key: 'sepia', label: 'Sepia', filter: 'sepia(0.6) saturate(1.2) brightness(1.03)' },
+  { key: 'warm', label: 'Warm', filter: COVER_TREATMENTS['warm-duotone'].filter },
+  { key: 'cool', label: 'Cool', filter: 'saturate(1.1) brightness(1.02) contrast(1.02) hue-rotate(-12deg)' },
+  { key: 'noir', label: 'Noir', filter: COVER_TREATMENTS['noir-duotone'].filter },
+];
+const PRESET_MAP = Object.fromEntries(COVER_COLOR_PRESETS.map((p) => [p.key, p.filter]));
+
+// Which preset the template's catalog-wide treatment corresponds to, so the
+// Color popup can show the ACTIVE look (e.g. "Warm") instead of "True" when a
+// page has no per-image override yet.
+export function templatePresetKey(ds = {}) {
+  switch (ds.coverImageTreatment) {
+    case 'warm-duotone': return 'warm';
+    case 'mono': return 'bw';
+    case 'noir-duotone': return 'noir';
+    default: return 'true';
+  }
+}
+
+// Build the per-image CSS filter from a colour override `c`:
+//   { preset, sat, warm, bright, contrast }  — all optional.
+// A per-image setting OVERRIDES the template-wide treatment. When `c` is unset
+// the photo inherits the template treatment (coverImageFilter).
+export function coverImageFilterFor(ds = {}, c) {
+  const hasCustom = c && (c.preset
+    || (c.sat != null && c.sat !== 100)
+    || (c.warm != null && c.warm !== 0)
+    || (c.bright != null && c.bright !== 100)
+    || (c.contrast != null && c.contrast !== 100));
+  if (!hasCustom) return coverImageFilter(ds);
+
+  const parts = [];
+  // Base look: an explicit preset wins; 'true' clears it; otherwise inherit the
+  // template treatment as the starting point for the fine sliders.
+  if (c.preset === 'true') { /* no base */ }
+  else if (c.preset && PRESET_MAP[c.preset]) { if (PRESET_MAP[c.preset]) parts.push(PRESET_MAP[c.preset]); }
+  else { const base = coverImageFilter(ds); if (base) parts.push(base); }
+
+  if (c.sat != null && c.sat !== 100) parts.push(`saturate(${c.sat}%)`);
+  if (c.bright != null && c.bright !== 100) parts.push(`brightness(${c.bright}%)`);
+  if (c.contrast != null && c.contrast !== 100) parts.push(`contrast(${c.contrast}%)`);
+  if (c.warm != null && c.warm !== 0) {
+    if (c.warm > 0) parts.push(`sepia(${(c.warm / 100 * 0.6).toFixed(3)})`);
+    else parts.push(`hue-rotate(${Math.round(c.warm * 0.5)}deg)`);
+  }
+  return parts.length ? parts.join(' ') : undefined;
+}

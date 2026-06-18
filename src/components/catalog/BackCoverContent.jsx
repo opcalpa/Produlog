@@ -9,7 +9,7 @@ import CoverContactBlock from './CoverContactBlock';
 import { coverContactGroups } from '../../lib/coverObjects';
 import useCoverDrag from '../../hooks/useCoverDrag';
 import useAutoScrim from '../../hooks/useAutoScrim';
-import { coverImageFilter } from '../../lib/coverTreatments';
+import { coverImageFilterFor } from '../../lib/coverTreatments';
 import { resolveDividerStyle } from '../../lib/dividerStyle';
 
 const EID = { backHeading: 'back-heading', backMessage: 'back-message' };
@@ -85,7 +85,7 @@ export default function BackCoverContent({ documentStyles, pageColors = {}, bare
   // Same image quality as the Front cover: per-template treatment unifies the
   // photo into the palette, and auto-darkening keeps the sign-off legible over
   // a bright image. Hook kept above the early return below.
-  const treatFilter = coverImageFilter(ds);
+  const treatFilter = coverImageFilterFor(ds, pageColors.imgColor);
   const autoScrim = useAutoScrim(pageColors.heroImage, hasImage);
   const guard = (d, fn) => () => {
     if (d.wasDragged.current) { d.wasDragged.current = false; return; }

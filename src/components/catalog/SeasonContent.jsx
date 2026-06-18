@@ -6,7 +6,7 @@ import { pageTextStyle } from '../../lib/pageTextStyle';
 import EditablePageText from './EditablePageText';
 import useCoverDrag from '../../hooks/useCoverDrag';
 import useAutoScrim from '../../hooks/useAutoScrim';
-import { coverImageFilter } from '../../lib/coverTreatments';
+import { coverImageFilterFor } from '../../lib/coverTreatments';
 import { resolveDividerStyle } from '../../lib/dividerStyle';
 
 // Stable element-ids for the three season text fields. One per field, since
@@ -60,7 +60,7 @@ export default function SeasonContent({ documentStyles, pageColors = {}, bareMod
   const dDivider = useCoverDrag({ eid: 'season-divider', role: 'coverDivider', zoom, enabled: canDrag });
   // Per-template image treatment + auto-darkening (parity with the Front cover).
   // Hooks kept above the early return below.
-  const treatFilter = coverImageFilter(ds);
+  const treatFilter = coverImageFilterFor(ds, pageColors.imgColor);
   const autoScrim = useAutoScrim(seasonImage, Boolean(seasonImage));
   // A click that ends a real drag must not also select/edit — swallow it once.
   const guard = (d, fn) => () => {

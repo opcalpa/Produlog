@@ -9,7 +9,7 @@ import CoverContactBlock from './CoverContactBlock';
 import { coverContactGroups } from '../../lib/coverObjects';
 import useCoverDrag from '../../hooks/useCoverDrag';
 import useAutoScrim from '../../hooks/useAutoScrim';
-import { coverImageFilter } from '../../lib/coverTreatments';
+import { coverImageFilterFor } from '../../lib/coverTreatments';
 import { resolveDividerStyle } from '../../lib/dividerStyle';
 
 const EID = { frontEyebrow: 'front-eyebrow', frontTitle: 'front-title' };
@@ -155,8 +155,9 @@ export default function FrontCoverContent({ documentStyles, pageColors = {}, bar
     );
   }
 
-  // Per-template image treatment (shared with the Back / Brand / Season pages).
-  const treatFilter = coverImageFilter(ds);
+  // Per-template image treatment, with a per-image colour override (Inspector
+  // Color popup) taking precedence over the template default.
+  const treatFilter = coverImageFilterFor(ds, pageColors.imgColor);
 
   // SCRIM — a uniform darkening veil over a full-bleed photo. The fix for a
   // bright / loud user image clashing with the text + logo on top. Resolution:
