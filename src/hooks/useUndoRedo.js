@@ -50,6 +50,11 @@ export default function useUndoRedo(getState, setState) {
   useEffect(() => {
     function handleKey(e) {
       if (!(e.ctrlKey || e.metaKey)) return;
+      // Don't hijack the OS text-undo while editing a field / free text object —
+      // otherwise Cmd+Z in a contentEditable or input nukes the whole catalog
+      // instead of the user's keystrokes.
+      const tag = (e.target?.tagName || '').toLowerCase();
+      if (tag === 'input' || tag === 'textarea' || e.target?.isContentEditable) return;
       if (e.key === 'z' && !e.shiftKey) {
         e.preventDefault();
         undo();

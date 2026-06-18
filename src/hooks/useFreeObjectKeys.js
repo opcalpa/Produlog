@@ -4,7 +4,7 @@ import useCatalogPageStore from '../store/useCatalogPageStore';
 
 // Keyboard commands for FREE overlay objects (text / shape / image):
 //   Backspace / Delete  → delete the selected object(s)
-//   Cmd/Ctrl + C / V     → copy / paste (duplicate, offset +20px), selected
+//   Cmd/Ctrl + C / X / V → copy / cut / paste (duplicate, offset +20px), selected
 //   Cmd/Ctrl + A         → select all free objects on the page in view
 //   Arrows (Shift = 10)  → nudge the whole selection
 // All no-ops while typing in a field (input / textarea / contentEditable) so
@@ -69,6 +69,25 @@ export default function useFreeObjectKeys(active) {
           if (!el) return null;
           const copy = { ...el }; delete copy.id; return copy;
         }).filter(Boolean);
+        return;
+      }
+
+      // Cmd/Ctrl + X — cut: copy the selection to the clipboard, then remove it.
+      if (meta && (e.key === 'x' || e.key === 'X')) {
+        if (!freeSel.length) return;
+        e.preventDefault();
+        CLIPBOARD = freeSel.map((s) => {
+          const pid = pageOfElement(store.specialPages, s.id);
+          const el = pid && store.specialPages[pid].elements.find((x) => x.id === s.id);
+          if (!el) return null;
+          const copy = { ...el }; delete copy.id; return copy;
+        }).filter(Boolean);
+        store.snapshot();
+        freeSel.forEach((s) => {
+          const pid = pageOfElement(store.specialPages, s.id);
+          if (pid) store.removeElement(pid, s.id);
+        });
+        sel.clear();
         return;
       }
 
