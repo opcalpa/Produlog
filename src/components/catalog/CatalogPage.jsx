@@ -547,6 +547,15 @@ export default function CatalogPage({ forceBare = false } = {}) {
   // Drag-a-box selection over empty page surface (disabled in presentation).
   const marqueeRect = useMarqueeSelect(previewContainerRef, !presentationMode);
 
+  // Whether the right inspector is expanded. Single source of truth so the
+  // canvas can RESERVE its width even when collapsed (no page-jump on select)
+  // and the JSX below renders the matching column.
+  const inspectorOpen = drawer === 'open' ? true : drawer === 'closed' ? false : (selCount > 0 || !!editor.primarySelected);
+  // px the canvas pads on the right while collapsed so the page centres exactly
+  // as it will once the inspector opens (22px collapse-bar + inspectorWidth,
+  // minus the 92px strip that's there when collapsed).
+  const rightReserve = inspectorOpen ? 0 : Math.max(0, 22 + inspectorWidth - 92);
+
   // Reset the right-gutter drawer to selection-following whenever the
   // selection itself changes (a manual open/closed override only lasts
   // until the next selection change).
@@ -1079,6 +1088,7 @@ export default function CatalogPage({ forceBare = false } = {}) {
           onClosePresentation={() => setPresentationMode(false)}
           spacingMode={spacingMode}
           onDocumentStyleChange={setDocumentStyle}
+          rightReserve={rightReserve}
         />
 
         {/* Rubber-band selection rectangle (viewport coords, zoom-agnostic). */}
@@ -1133,7 +1143,7 @@ export default function CatalogPage({ forceBare = false } = {}) {
           />
         )}
       </div>
-      {(drawer === 'open' ? true : drawer === 'closed' ? false : (selCount > 0 || !!editor.primarySelected)) ? (
+      {inspectorOpen ? (
         <div style={{ display: 'flex', flexShrink: 0, height: '100%', position: 'relative' }}>
           <button
             onClick={() => setDrawer('closed')}
