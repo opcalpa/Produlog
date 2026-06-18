@@ -10,12 +10,12 @@ Format: se /Users/calpa/Developer/PA/BACKLOG_FORMAT.md
 
 ---
 id: images-as-roles-pipeline
-status: doing
+status: done
 priority: P1
 tags: [architecture, ux, images, content-tab, refactor]
 branch: feat/images-as-roles
 created: 2026-05-29
-updated: 2026-05-29
+updated: 2026-06-17
 ---
 ## P1a — Unify catalog lookup pipeline (roller som förstaklass-kolumner)
 Splittrat från ursprungliga images-as-roles-architecture. Detta är UX-pipelinen — full data-konsolidering ligger som P1b images-as-roles-url-citizens.
