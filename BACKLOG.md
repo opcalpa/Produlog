@@ -294,3 +294,61 @@ updated: 2026-05-28
 ---
 ## Product Form Wizard
 Steg-för-steg guidad produkt-inmatning för icke-tekniska användare (Vanessa-persona). Som att lägga till Instagram-story — ett fält i taget istället för table-rad. Sänker tröskeln för cold-start. Stor scope (1-2 dagar) men hög cold-start-konverterings-potential.
+
+---
+id: beta-outreach-cold-icp
+status: doing
+priority: P2
+tags: [marketing, outreach, growth]
+created: 2026-06-18
+updated: 2026-06-18
+---
+## Beta-outreach: kalla ICP-brands
+Privat ICP-validering före publik launch (beslut 2026-06-11). Mål: nå små grundarledda nordiska produktvarumärken med säsongssortiment/wholesale som själva känner katalog-smärtan. LinkedIn-manus B ("brain-pick, inte sälj"), inte beta-säljet.
+
+9 researchade brands + personliga utkast (lång DM + kort connect-not) klara 2026-06-18, ännu ej skickade. Nästa: skicka + logga svar i PA-filen.
+
+Detaljerad brand-lista, manus och logg:
+- /Users/calpa/PA/Documents/Projects/Produlog/outreach-drafts-2026-06-18.md
+- /Users/calpa/PA/Documents/Projects/Produlog/outreach-intro-ask.md
+
+---
+id: beta-outreach-warm-leads
+status: doing
+priority: P2
+tags: [marketing, outreach]
+created: 2026-06-18
+updated: 2026-06-18
+---
+## Beta-outreach: varma reaktiveringar
+Personer som redan sett/gillat Produlog — egen track, separat från kall brain-pick. Pitch: "vi är live (beta), vill du testa gratis", inte intro-ask.
+
+Cathy Nordström kontaktad 2026-06-17 (LinkedIn-connect + gratis beta-invite), väntar svar. Nästa: följ upp + fyll på fler varma leads.
+
+Logg: /Users/calpa/PA/Documents/Projects/Produlog/outreach-intro-ask.md
+
+---
+id: intro-ask-network
+status: todo
+priority: P3
+tags: [marketing, outreach]
+created: 2026-06-18
+updated: 2026-06-18
+---
+## Intro-ask till nätverket
+DM-fråga (variant A, svenska) till vänner/nätverk: "känner du någon på ett produktvarumärke som gör kataloger/prislistor?" Kräver bara ett namn, inte ett beslut — intro-givaren ser bra ut, det är expertis-ask inte sälj.
+
+Skicka till: Jossi, Maria (Emilkärran / Svenska Presenter), gamla ES-kollegor med brand-partnerships. Manus: /Users/calpa/PA/Documents/Projects/Produlog/outreach-intro-ask.md
+
+---
+id: public-launch-announcement
+status: todo
+priority: P3
+tags: [marketing, launch, growth]
+created: 2026-06-18
+updated: 2026-06-18
+---
+## Publik launch (LinkedIn-announcement)
+Bred publik announcement av Produlog. Medvetet parkerad bakom privat ICP-validering (beslut 2026-06-11: validera med en handfull riktiga användare först, undvik att bränna launchen för tidigt).
+
+Trigger: när beta-outreach gett tillräckligt med signal/feedback. Innehåll: problemet (copy-paste → InDesign) + magin (sekunder), inte en feature-lista.
