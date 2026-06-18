@@ -5,14 +5,34 @@ import LibraryPickerModal from '../images/LibraryPickerModal';
 // button opens a menu: choose from the image library, upload from scratch, or
 // remove. Shared by the left page panel and the right Inspector (CoverBody),
 // so the affordance is identical wherever a cover image is set.
+const MENU_W = 176; // matches w-44
+
 export default function PageImagePicker({ value, onChange, onClear }) {
   const [menuOpen, setMenuOpen] = useState(false);
+  const [menuPos, setMenuPos] = useState({ top: 0, left: 0 });
   const [libraryOpen, setLibraryOpen] = useState(false);
   const ref = useRef(null);
+  const btnRef = useRef(null);
+  const menuRef = useRef(null);
+
+  // Position the menu with `fixed` so it escapes the Inspector's overflow:auto
+  // clip + stacking context (same approach as FontPicker). Right-align its edge
+  // to the trigger button; clamp to the viewport.
+  function openMenu() {
+    const r = btnRef.current?.getBoundingClientRect();
+    if (r) {
+      const left = Math.max(8, Math.min(r.right - MENU_W, window.innerWidth - MENU_W - 8));
+      setMenuPos({ top: r.bottom + 4, left });
+    }
+    setMenuOpen(true);
+  }
 
   useEffect(() => {
-    if (!menuOpen) return;
-    function onDown(e) { if (ref.current && !ref.current.contains(e.target)) setMenuOpen(false); }
+    if (!menuOpen) return undefined;
+    function onDown(e) {
+      if (ref.current?.contains(e.target) || menuRef.current?.contains(e.target)) return;
+      setMenuOpen(false);
+    }
     document.addEventListener('mousedown', onDown);
     return () => document.removeEventListener('mousedown', onDown);
   }, [menuOpen]);
@@ -34,8 +54,9 @@ export default function PageImagePicker({ value, onChange, onClear }) {
   return (
     <span className="relative inline-flex items-center" ref={ref}>
       <button
+        ref={btnRef}
         type="button"
-        onClick={() => setMenuOpen((o) => !o)}
+        onClick={() => (menuOpen ? setMenuOpen(false) : openMenu())}
         className="w-9 h-9 rounded-md border border-gray-200 overflow-hidden flex items-center justify-center bg-gray-50 hover:border-indigo-300 transition-colors"
         title={value ? 'Change image' : 'Add image'}
       >
@@ -46,7 +67,7 @@ export default function PageImagePicker({ value, onChange, onClear }) {
         )}
       </button>
       {menuOpen && (
-        <div className="absolute z-50 right-0 top-full mt-1 bg-white border border-gray-200 rounded-lg shadow-lg py-1 w-44">
+        <div ref={menuRef} className="fixed z-[9999] bg-white border border-gray-200 rounded-lg shadow-xl py-1 w-44" style={{ top: menuPos.top, left: menuPos.left }}>
           <button onClick={() => { setLibraryOpen(true); setMenuOpen(false); }} className="w-full text-left px-3 py-1.5 text-xs text-gray-700 hover:bg-gray-50 flex items-center gap-2">
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" /><circle cx="8.5" cy="8.5" r="1.5" /><polyline points="21 15 16 10 5 21" /></svg>
             Choose from library
