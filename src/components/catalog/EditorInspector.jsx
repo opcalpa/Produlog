@@ -1343,8 +1343,10 @@ function FreeElementBody({ single, onSnapshot }) {
           </>
         )}
         <div className="pl-mono pl-caps" style={CHROME_HEAD}>Size</div>
-        {slider('Width', 'width', 20, 700, el.width || 100)}
-        {slider('Height', 'height', 4, 900, el.height || 100)}
+        {/* Width up to 1300 so a free line can span a landscape-A4 page
+            (~1123px); height down to 1 for hairline rules. */}
+        {slider('Width', 'width', 1, 1300, el.width || 100)}
+        {slider('Height', 'height', 1, 900, el.height || 100)}
         <button onClick={del} className="pl-mono pl-caps" style={{ marginTop: 14, width: '100%', padding: 8, fontSize: 10, cursor: 'pointer', background: 'transparent', color: 'var(--bad)', border: '1px solid var(--bad)' }}>Delete object</button>
         <div className="pl-mono" style={{ fontSize: 9, color: 'var(--fg-4)', marginTop: 10, lineHeight: 1.5 }}>Drag to move; drag a handle to resize (hold Shift to keep proportions); use the top knob to rotate.{el.type === 'text' ? ' Double-click to edit the text.' : ''}</div>
       </div>
