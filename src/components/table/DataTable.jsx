@@ -1620,6 +1620,7 @@ export default function DataTable({
               clickable. */}
           <tr
             onClick={addRow}
+            data-tour="add-row"
             className="group/addrow cursor-pointer"
             style={{ height: 32 }}
             title={t('addRow')}

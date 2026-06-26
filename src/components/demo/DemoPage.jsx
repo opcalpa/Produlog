@@ -6,6 +6,7 @@ import CatalogPage from '../catalog/CatalogPage';
 import ImagesPage from '../images/ImagesPage';
 import ProfilePage from '../profile/ProfilePage';
 import ProfileDrawer from '../profile/ProfileDrawer';
+import SpotlightOverlay from '../layout/SpotlightOverlay';
 import useTableStore from '../../store/useTableStore';
 import useProfileStore from '../../store/useProfileStore';
 import useImageStore from '../../store/useImageStore';
@@ -242,6 +243,7 @@ export default function DemoPage() {
         </main>
         {!bare && <ProfileDrawer />}
         {!bare && <GuestSignupModal />}
+        <SpotlightOverlay />
       </div>
     </DemoProvider>
   );

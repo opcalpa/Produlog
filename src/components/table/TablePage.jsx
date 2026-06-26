@@ -327,7 +327,7 @@ function DataStatusFooter({ visibleRows, total, headers, selectedRows }) {
 
 // Toolbar dropdown — groups related toolbar actions behind one trigger so the
 // SecondaryBar stays uncluttered. Styled with the shared .pl-grid-menu popover.
-function ToolbarMenu({ label, icon, items, triggerStyle }) {
+function ToolbarMenu({ label, icon, items, triggerStyle, tour }) {
   const [open, setOpen] = useState(false);
   const ref = useRef(null);
   useEffect(() => {
@@ -337,7 +337,7 @@ function ToolbarMenu({ label, icon, items, triggerStyle }) {
     return () => document.removeEventListener('mousedown', onDown);
   }, [open]);
   return (
-    <div className="relative" ref={ref}>
+    <div className="relative" ref={ref} data-tour={tour}>
       <button onClick={() => setOpen((o) => !o)} style={triggerStyle}>
         {icon}
         {label}
@@ -531,6 +531,7 @@ export default function TablePage() {
 
           <ToolbarMenu
             label="CSV"
+            tour="csv-menu"
             triggerStyle={TB_BTN}
             icon={<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" /><polyline points="14 2 14 8 20 8" /></svg>}
             items={[
@@ -550,6 +551,7 @@ export default function TablePage() {
           />
           <ToolbarMenu
             label="Tools"
+            tour="tools-menu"
             triggerStyle={TB_BTN}
             icon={<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z" /></svg>}
             items={[

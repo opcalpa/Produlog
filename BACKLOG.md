@@ -9,6 +9,25 @@ Format: se /Users/calpa/Developer/PA/BACKLOG_FORMAT.md
 - Pappen Developer-flik dogfoodas via denna fil
 
 ---
+id: in-app-helper-faq
+status: done
+priority: P2
+tags: [ux, support, feedback, help]
+created: 2026-06-25
+updated: 2026-06-25
+---
+## In-app helper: FAQ + buggrapport (fas 1, statisk = 0 credits)
+Byggde ut den befintliga feedback-knappen (chat-bubblan i Navigation + EditorAppBar) från ett rent rapport-formulär till en liten helper med två vyer: (1) FAQ med 6 handskrivna snabbsvar (importera Excel/CSV, lägga till/ändra produkter, produktbilder, byta mall, varumärke färg/logga/typsnitt, exportera PDF/delbar länk) som accordion, och (2) befintligt buggrapport/feedback-flöde via "Rapportera"-CTA. Helt LLM-fri → ingen API-kostnad per användning. Svaren refererar verifierade UI-labels.
+
+Byggt + verifierat lokalt i Chrome (FAQ-render, accordion-expand, vy-växling FAQ↔rapport). EJ committat/deployat ännu vid skrivning. Rapport-pipelinen oförändrad (contact_messages → notify-contact → Resend).
+
+Filer: /Users/calpa/Developer/Produlog/src/components/layout/FeedbackButton.jsx, /Users/calpa/Developer/Produlog/src/components/layout/helperContent.js (FAQ-data per språk), nya i18n-nycklar i /Users/calpa/Developer/Produlog/src/i18n/translations.js. Lägg till FAQ-frågor genom att droppa { q, a } i båda språken i helperContent.js.
+
+**Guidad spotlight (tillägg 2026-06-25):** FAQ-svaren har nu klickbara chips + en "Visa mig →"-knapp. Hovra = pulsande ring runt den riktiga kontrollen om den syns; klick = navigerar till rätt yta (Data/editor/Bilder) och tänder ringen. Icke-blockerande (pointer-events: none, appen klickbar). Stabila data-tour-ankare på: csv-menu, tools-menu, add-row, images, section-template, section-brand, export. Mål som kräver ett försteg (Mall/Varumärke ligger under Design-fliken) får ett prep-event (produlog:sidebar-tab) som overlayen avfyrar under polling tills ankaret finns. Verifierat i Chrome (visuellt via screenshot): samma-yta (CSV), cross-surface (Export), cross-surface+flikbyte (Mall) — ring runt rätt kontroll, resten av appen intakt. VIKTIG bugg-fix: overlay-containern måste ha background:'transparent' — .pl-root sätter background:var(--bg), så en heltäckande inset:0-overlay målade annars en opak panel över hela appen (bara ringen syntes = "vit sida"). Nya filer: useSpotlightStore.js, SpotlightOverlay.jsx (monterad i App.jsx + DemoPage.jsx), tourTargets.js. Lägg till nya mål: sätt data-tour på kontrollen + en rad i TOUR_TARGETS + chip/show i helperContent.js.
+
+Fas 2 (valfri, senare): AI-driven fri-text via Claude-edge-funktion (Haiku, cachead FAQ-kontext, token-tak, rate-limit) — anropas BARA när FAQ-knapparna inte räcker. Opt-in, separat kort när/om det blir aktuellt. Ev. fas 1.5: flersteg-"Nästa"-genomgång (CSV: Data→Tools→CSV) i stället för en enda ring.
+
+---
 id: images-as-roles-pipeline
 status: done
 priority: P1
@@ -300,13 +319,21 @@ id: beta-outreach-cold-icp
 status: doing
 priority: P2
 tags: [marketing, outreach, growth]
+resources: [Lång DM + connect-noter | /Users/calpa/PA/Documents/Projects/Produlog/outreach-drafts-2026-06-18.md, Intro-ask manus | /Users/calpa/PA/Documents/Projects/Produlog/outreach-intro-ask.md, Boknings-länk | https://calendar.app.google/cpD1Z1Qb6VQBhSAL9]
 created: 2026-06-18
-updated: 2026-06-18
+updated: 2026-06-23
 ---
 ## Beta-outreach: kalla ICP-brands
 Privat ICP-validering före publik launch (beslut 2026-06-11). Mål: nå små grundarledda nordiska produktvarumärken med säsongssortiment/wholesale som själva känner katalog-smärtan. LinkedIn-manus B ("brain-pick, inte sälj"), inte beta-säljet.
 
-9 researchade brands + personliga utkast (lång DM + kort connect-not) klara 2026-06-18, ännu ej skickade. Nästa: skicka + logga svar i PA-filen.
+**Första vågen utskickad 2026-06-23** — alla 9 researchade brands kontaktade:
+- Mejl (6): Bengt & Lotta, Wild & Arrow, SO SWEDEN, Mantle, All Blues, Pappelina
+- IG-DM (3, saknade publik mejl): Colekt, Nóttnuit, Ennui Atelier (Insta klipper vid ~1000 tecken → den långa DM:en korta-versionerades; bokningslänken måste få plats)
+- Svar: Ennui Atelier pingade tillbaka 2026-06-23 (~12 min, troligen auto-bekräftelse — verifiera)
+
+**Våg 2 researchad 2026-06-23** — 9 nya brands verifierade (8 ★★★ + 1 ★★), personliga utkast (lång DM + connect-not) + kontaktvägar klara, ej skickade än: Fine Little Day, Garbo&Friends, Brita Sweden, Maria Nilsdotter, Drakenberg Sjölin, Björk & Berries, Blue Billie, Växbo Lin, Klinta. Utkast: /Users/calpa/PA/Documents/Projects/Produlog/outreach-drafts-2026-06-23.md
+
+Håll kortet i Doing: outreach är en pipeline, inte klar efter första utskicket. Nästa: (1) skicka våg 2, (2) följ upp tysta efter ~1 vecka, (3) hantera svar, (4) fortsätt fylla på (stretch-lista + research fler). Logg per brand i /Users/calpa/PA/Documents/Projects/Produlog/outreach-intro-ask.md
 
 Detaljerad brand-lista, manus och logg:
 - /Users/calpa/PA/Documents/Projects/Produlog/outreach-drafts-2026-06-18.md
@@ -317,6 +344,7 @@ id: beta-outreach-warm-leads
 status: doing
 priority: P2
 tags: [marketing, outreach]
+resources: [Outreach-logg + manus | /Users/calpa/PA/Documents/Projects/Produlog/outreach-intro-ask.md, Boknings-länk | https://calendar.app.google/cpD1Z1Qb6VQBhSAL9]
 created: 2026-06-18
 updated: 2026-06-18
 ---
@@ -332,6 +360,7 @@ id: intro-ask-network
 status: todo
 priority: P3
 tags: [marketing, outreach]
+resources: [Intro-ask manus | /Users/calpa/PA/Documents/Projects/Produlog/outreach-intro-ask.md]
 created: 2026-06-18
 updated: 2026-06-18
 ---

@@ -1,4 +1,4 @@
-import { useState, useMemo, useCallback, useImperativeHandle, forwardRef } from 'react';
+import { useState, useEffect, useMemo, useCallback, useImperativeHandle, forwardRef } from 'react';
 import ColumnFilter from './ColumnFilter';
 import { FilterDropdown } from './FilterDropdown';
 import SizeControls from './SizeControls';
@@ -79,6 +79,18 @@ export default forwardRef(function CatalogSidebar({
   // icon while collapsed expands and switches sections.
   const [panelCollapsed, setPanelCollapsed] = useState(false);
   const t = useT();
+
+  // The guided helper switches the sidebar to a given tab before its
+  // spotlight can find a section that only renders under that tab.
+  useEffect(() => {
+    function onTab(e) {
+      if (!e.detail) return;
+      setPanelCollapsed(false);
+      setActiveTab(e.detail);
+    }
+    window.addEventListener('produlog:sidebar-tab', onTab);
+    return () => window.removeEventListener('produlog:sidebar-tab', onTab);
+  }, []);
 
   function handleTabClick(id) {
     if (activeTab === id) {
@@ -267,7 +279,7 @@ export default forwardRef(function CatalogSidebar({
               </p>
             </div>
 
-            <CollapsibleSection title={t('designSecTemplate')} icon="M15 4V2M15 16v-2M8 9h2M20 9h2M17.8 11.8L19 13M17.8 6.2L19 5M3 21l9-9M12.2 6.2L11 5">
+            <CollapsibleSection tour="section-template" title={t('designSecTemplate')} icon="M15 4V2M15 16v-2M8 9h2M20 9h2M17.8 11.8L19 13M17.8 6.2L19 5M3 21l9-9M12.2 6.2L11 5">
               <TemplatePickerPanel
                 documentStyles={documentStyles}
                 onApply={onApplyTemplate || onDocumentStyleChange}
@@ -295,7 +307,7 @@ export default forwardRef(function CatalogSidebar({
                 place; fonts moved here from Format because typeface is brand,
                 not document setup. Apply/presets (BrandKit) sit at the bottom
                 as consumers of the identity above. */}
-            <CollapsibleSection title={t('designSecBrand')} icon="M7 21a4 4 0 0 1-4-4V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v12a4 4 0 0 1-4 4zM5 19a2 2 0 1 0 4 0 2 2 0 0 0-4 0zM21 12.5L17.5 9 14 12.5l3.5 3.5L21 12.5zM17 16l-1.5-1.5">
+            <CollapsibleSection tour="section-brand" title={t('designSecBrand')} icon="M7 21a4 4 0 0 1-4-4V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v12a4 4 0 0 1-4 4zM5 19a2 2 0 1 0 4 0 2 2 0 0 0-4 0zM21 12.5L17.5 9 14 12.5l3.5 3.5L21 12.5zM17 16l-1.5-1.5">
               <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--fg-3)', marginBottom: 8 }}>{t('brandLogo')}</div>
               <BrandLogoPanel />
               <div className="mt-3 pt-3 border-t border-gray-100">

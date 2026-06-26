@@ -223,7 +223,7 @@ export default function EditorAppBar({
             {I.save}
           </button>
         )}
-        <button onClick={onExport} className="pl-btn pl-btn-acid pl-btn-caps pl-tt" data-tt="Export" style={{ fontSize: 10, padding: '8px 14px' }}>
+        <button onClick={onExport} data-tour="export" className="pl-btn pl-btn-acid pl-btn-caps pl-tt" data-tt="Export" style={{ fontSize: 10, padding: '8px 14px' }}>
           {I.download} Export
         </button>
       </div>
@@ -263,7 +263,7 @@ export default function EditorAppBar({
           removed as noise; it only labelled the Images icon. Tables nav stays
           omitted — the Catalogs/Workspace breadcrumb handles "back to data". */}
       <div style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '0 12px' }}>
-        <button onClick={() => go('/images')} className="pl-iconbtn pl-tt" data-tt={t('navImages') || 'Images'}>{NI.images}</button>
+        <button onClick={() => go('/images')} data-tour="images" className="pl-iconbtn pl-tt" data-tt={t('navImages') || 'Images'}>{NI.images}</button>
         <FeedbackButton />
         <span style={{ width: 1, height: 18, background: 'var(--rule)', margin: '0 8px' }} />
         <button onClick={toggleColorMode} className="pl-iconbtn pl-tt" data-tt={COLOR_MODE_NEXT_LABEL[colorMode]} aria-label="Toggle color mode">
