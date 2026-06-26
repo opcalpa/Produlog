@@ -16,11 +16,12 @@ TVÅ HÅRDA SKYDDSRÄCKEN (gäller alla agent-kort nedan):
 
 ---
 id: agent-conductor-core
-status: todo
+status: done
 priority: P1
 tags: [architecture, agent, pivot, generation, headless]
 created: 2026-06-26
 updated: 2026-06-26
+done: 2026-06-26 — src/agent/buildCatalogPlan.js (ren kärna, 0 store-beroende) + generateCatalog.js (tunn adapter, skriver bara via importData/setDocumentStyle/setBrandColors). 23/23 smoke-test grönt, lint rent. Ej inkopplad i UI ännu (det är describe-to-draft-onboarding).
 ---
 ## Dirigenten: headless generateCatalog() över befintliga muskler
 Ren, testbar funktion generateCatalog({ csv, vibe, brandProfile }) → catalogSnapshot som kedjar de redan programmatiska bitarna: parseCSV → inferColumnTypes → applicera typer/roller → autoPickImageFolders → välj mall+schema (deterministiskt, se vibe-to-template-rules) → sätt brand → loadCatalogState. Bevisar "agenten bygger katalogen" end-to-end och återanvänder ~60% som redan finns.
@@ -31,11 +32,12 @@ Bygger på: getCatalogSnapshot/loadCatalogState (useCatalogPageStore.js), catalo
 
 ---
 id: vibe-to-template-rules
-status: todo
+status: done
 priority: P1
 tags: [agent, pivot, taste, deterministic, zero-cost]
 created: 2026-06-26
 updated: 2026-06-26
+done: 2026-06-26 — src/agent/vibeRules.js: resolveVibe() nyckelords-regeltabell över de 7 arketyperna (sv+en) + ortogonala spacing/layout-justeringar. Helt utan LLM, 0 credits. 9/9 routing-fall + idempotens verifierade.
 ---
 ## Vibe→mall/schema som deterministisk regeltabell (0 credits)
 Den fria "smak-hjärnan" i grundläget: en nyckelords→{mall-id + färg/typsnitt/spacing-justering + group-by-nivå + bildroll-strategi}-mappning. T.ex. "skandinaviskt/dämpat/lugnt/editorial" → Nordic Minimal; "lyx/mörkt/dramatiskt" → Luxury Noir; osv. De 7 mallarna är redan arketyper. Helt utan LLM → förutsägbart + gratis. Detta är default-hjärnan dirigenten anropar.

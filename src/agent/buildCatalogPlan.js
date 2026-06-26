@@ -1,0 +1,157 @@
+// buildCatalogPlan.js — dirigentens RENA kärna (0 store-beroende, 0 credits).
+//
+// Kort: agent-conductor-core (strategisk pivot 2026-06-26).
+// Kedjar de redan programmatiska bitarna till en KATALOGPLAN — ett rent
+// dataobjekt — UTAN att röra någon zustand-store eller DOM. Det är därför
+// den är "huvudlös/ren från start": exakt samma kärna återanvänds av Fas 5
+// (MCP/Shopify-app) server-side. applyCatalogPlan() (i generateCatalog.js)
+// är den enda biten som skriver till stores.
+//
+// SKYDDSRÄCKE 2: helt deterministisk. Ingen LLM, inga credits här.
+
+import { parseCSV } from '../utils/csv';
+import { inferColumnTypes } from '../utils/inferColumnTypes';
+import { mapTemplateToDocumentStyles } from '../data/catalogTemplates';
+import { resolveVibe } from './vibeRules';
+
+// Slå ihop parsade headers + inferens-förslag till FÄRDIGA headers.
+// Speglar exakt ColumnReviewStep.jsx (rad 81–89) så agent-läget och det
+// manuella granskningssteget producerar identiska header-objekt.
+function mergeHeaderTypes(headers, suggestions) {
+  return headers.map((h, i) => {
+    const d = suggestions[i] || { type: 'text' };
+    const next = { id: h.id, name: h.name, type: d.type };
+    if (d.type === 'image-library' && d.imageRole) next.imageRole = d.imageRole;
+    if (d.type === 'category' && d.categoryLevel) next.categoryLevel = d.categoryLevel;
+    if (d.type === 'price') next.currency = d.currency || 'kr';
+    return next;
+  });
+}
+
+// Normalisera ett löst brandProfile-objekt till de fält adaptern sätter.
+// Allt valfritt — saknas något hoppas det bara över (additivt).
+function normalizeBrand(brandProfile = {}) {
+  const brand = {};
+  if (brandProfile.name || brandProfile.brandName) {
+    brand.brandName = brandProfile.name || brandProfile.brandName;
+  }
+  if (brandProfile.companyName) brand.companyName = brandProfile.companyName;
+  if (Array.isArray(brandProfile.colors) && brandProfile.colors.length) {
+    // Acceptera ['#fff', ...] ELLER [{ name, hex }, ...].
+    brand.colors = brandProfile.colors.map((c, i) =>
+      typeof c === 'string'
+        ? { name: ['Primary', 'Secondary', 'Accent'][i] || `Color ${i + 1}`, hex: c }
+        : { name: c.name || `Color ${i + 1}`, hex: c.hex },
+    );
+  }
+  if (brandProfile.logo || brandProfile.brandLogo) brand.logo = brandProfile.logo || brandProfile.brandLogo;
+  if (brandProfile.story || brandProfile.brandStory) brand.story = brandProfile.story || brandProfile.brandStory;
+  return brand;
+}
+
+/**
+ * buildCatalogPlan({ csv, vibe, brandProfile }) — REN. Inga sidoeffekter.
+ *
+ * @param {object}  input
+ * @param {string}  input.csv           Rå CSV-text.
+ * @param {string}  input.vibe          Fri vibe-text ("skandinaviskt, dämpat").
+ * @param {object} [input.brandProfile] { name?, colors?, logo?, story?, ... }
+ * @returns {{
+ *   headers: object[],          // färdigtypade headers (importeras rakt av)
+ *   rows: object[],
+ *   columnTypes: object[],      // inferens-förslagen (för beslutsraden)
+ *   template: object,           // vald arketyp
+ *   documentStyles: object,     // mappade stilar + vibe-justeringar
+ *   brand: object,              // normaliserade brand-fält att sätta
+ *   groupBy: { name, level }[], // kategorikolumner i nivåordning
+ *   decisions: object[],        // agentens val (review-rail-curation-ui)
+ * }}
+ */
+export function buildCatalogPlan({ csv, vibe, brandProfile } = {}) {
+  // 1. Parsa + inferera kolumntyper (rena utils).
+  const { headers, rows } = parseCSV(csv || '');
+  const columnTypes = inferColumnTypes(headers, rows);
+  const finalHeaders = mergeHeaderTypes(headers, columnTypes);
+
+  // 2. Vibe → mall + deterministiska justeringar (0 credits).
+  const vibeResult = resolveVibe(vibe);
+
+  // 3. Mall → documentStyles, lägg vibe-patch ovanpå.
+  const documentStyles = {
+    ...mapTemplateToDocumentStyles(vibeResult.template),
+    ...vibeResult.adjustments,
+  };
+
+  // 4. Brand.
+  const brand = normalizeBrand(brandProfile);
+
+  // 5. Härled grupperingsstrategi ur kategorikolumnerna (implicit i appen).
+  const groupBy = finalHeaders
+    .filter((h) => h.type === 'category')
+    .map((h) => ({ name: h.name, level: h.categoryLevel || 1 }))
+    .sort((a, b) => a.level - b.level);
+
+  const imageRoles = finalHeaders
+    .filter((h) => h.type === 'image-library')
+    .map((h) => h.imageRole || 'main');
+
+  // 6. Beslutsrad-data (förbrukas senare av review-rail-curation-ui).
+  const decisions = [
+    { key: 'template', label: 'Mall', value: vibeResult.template.name, reason: vibeResult.reason },
+    {
+      key: 'group',
+      label: 'Gruppering',
+      value: groupBy.length ? groupBy.map((g) => g.name).join(' › ') : 'Ingen (platt lista)',
+      reason: groupBy.length
+        ? `Hittade ${groupBy.length} kategorikolumn(er) och grupperade på dem`
+        : 'Inga kategorikolumner hittades',
+    },
+    {
+      key: 'images',
+      label: 'Bildroller',
+      value: imageRoles.length ? [...new Set(imageRoles)].join(', ') : 'Inga bildkolumner',
+      reason: `${imageRoles.length} bildkolumn(er) identifierade`,
+    },
+    {
+      key: 'columns',
+      label: 'Kolumntyper',
+      value: `${finalHeaders.length} kolumner`,
+      reason: summarizeColumnTypes(finalHeaders),
+    },
+  ];
+  if (vibeResult.adjustmentLabels.length) {
+    decisions.push({
+      key: 'adjustments',
+      label: 'Justeringar',
+      value: vibeResult.adjustmentLabels.join(', '),
+      reason: 'Härledda direkt ur vibe-texten',
+    });
+  }
+  if (brand.brandName || brand.colors) {
+    decisions.push({
+      key: 'brand',
+      label: 'Varumärke',
+      value: brand.brandName || '(färger satta)',
+      reason: brand.colors ? `${brand.colors.length} brandfärg(er) applicerade` : 'Brandnamn satt',
+    });
+  }
+
+  return {
+    headers: finalHeaders,
+    rows,
+    columnTypes,
+    template: vibeResult.template,
+    documentStyles,
+    brand,
+    groupBy,
+    decisions,
+  };
+}
+
+function summarizeColumnTypes(headers) {
+  const counts = {};
+  for (const h of headers) counts[h.type] = (counts[h.type] || 0) + 1;
+  return Object.entries(counts).map(([type, n]) => `${n}× ${type}`).join(', ');
+}
+
+export { mergeHeaderTypes, normalizeBrand };
