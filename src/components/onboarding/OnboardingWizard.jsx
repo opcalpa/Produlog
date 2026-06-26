@@ -14,6 +14,7 @@ import { sampleImageFolders } from '../../data/sampleImages';
 import { parseCSV } from '../../utils/csv';
 import { inferColumnTypes } from '../../utils/inferColumnTypes';
 import { mirrorCsvImagesToLibrary } from '../../utils/mirrorCsvImages';
+import { resolveVibe } from '../../agent/vibeRules';
 import ColumnReviewStep from './ColumnReviewStep';
 
 /* =========================================================================
@@ -228,13 +229,44 @@ function DataStep({ choice, setChoice, industry }) {
 }
 
 function TemplateStep({ template, setTemplate }) {
+  // "Describe the vibe → we pick the layout." Additive shortcut on top of the
+  // manual cards: reuses the headless engine's deterministic vibe→template
+  // brain (resolveVibe, 0 credits, no LLM). Picking a card by hand still works.
+  const [vibeText, setVibeText] = useState('');
+  const [pick, setPick] = useState(null); // { name, matched } of last vibe pick
+  const applyVibe = () => {
+    const text = vibeText.trim();
+    if (!text) return;
+    const r = resolveVibe(text);
+    setTemplate(r.template);
+    setPick({ name: r.template.name, matched: r.matched });
+  };
   return (
     <>
       <StepHeader
         kicker="04 / Your starting point"
         title={<>A <span className="pl-acid">layout</span> to start from.</>}
-        body="Pick one to begin — you can switch templates anytime and your data stays put."
+        body="Describe the vibe and we'll pick — or choose a card by hand. You can switch anytime; your data stays put."
       />
+      <div style={{ marginBottom: 22, padding: 16, border: '1px solid var(--rule)', background: 'var(--bg-2)' }}>
+        <div className="pl-mono pl-caps pl-fg-3" style={{ fontSize: 9, marginBottom: 8 }}>✦ Describe the vibe — we'll pick the layout</div>
+        <div style={{ display: 'flex', gap: 8 }}>
+          <input
+            value={vibeText}
+            onChange={(e) => setVibeText(e.target.value)}
+            onKeyDown={(e) => { if (e.key === 'Enter') applyVibe(); }}
+            placeholder="e.g. skandinaviskt, dämpat, editorial · lyxigt mörkt · warm earthy"
+            style={{ flex: 1, fontSize: 13, padding: '10px 12px', background: 'var(--bg)', border: '1px solid var(--rule-2)', color: 'var(--fg)', fontFamily: 'inherit' }}
+          />
+          <button onClick={applyVibe} className="pl-btn pl-btn-acid pl-btn-caps" style={{ fontSize: 10, whiteSpace: 'nowrap' }}>Pick for me →</button>
+        </div>
+        {pick && (
+          <div className="pl-mono pl-fg-3" style={{ fontSize: 10, marginTop: 10 }}>
+            → <span style={{ color: 'var(--accent)' }}>{pick.name}</span>
+            {pick.matched.length ? ` · matched: ${pick.matched.join(', ')}` : ' · default (no strong match)'} — selected below; pick another card to override.
+          </div>
+        )}
+      </div>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 14 }}>
         {CATALOG_TEMPLATES.map((tmpl) => (
           <button
