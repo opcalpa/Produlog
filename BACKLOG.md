@@ -8,6 +8,122 @@ Format: se /Users/calpa/Developer/PA/BACKLOG_FORMAT.md
 - Hela full-rebuild Direction B körs nu live i prod på getprodulog.com
 - Pappen Developer-flik dogfoodas via denna fil
 
+## Strategisk riktning (beslutad 2026-06-26): vänd produkten — agent bygger, människa regisserar
+Från "verktyg du opererar" → "agent du regisserar". Användaren ger produktdata (CSV) + en vibe, en dirigent producerar en färdig katalog, UI:t blir en gransknings-/kurationsyta. Smak är vallgraven. Sekundärt spår: paketera "generera katalog" som MCP/Shopify-app.
+TVÅ HÅRDA SKYDDSRÄCKEN (gäller alla agent-kort nedan):
+1. ADDITIVT, ALDRIG DESTRUKTIVT. Det manuella läget (dagens editor) lämnas 100% intakt. Dirigenten skriver BARA via befintliga publika store-actions (loadCatalogState/setDocumentStyle/setBrandColors osv) — ingen parallell renderare, ingen ny datamodell. "Börja tomt (manuellt)" finns kvar som likvärdigt val. Manuellt läge ÄR kurationsytan.
+2. DETERMINISTISK FÖRST, LLM VALFRI, SERVER-NYCKEL, MÄTT. Grundgenerering = ren kod = 0 credits (CSV-parse, infer, mall, paginering, auto-bildval, brand). Vibe→mall via nyckelords-regeltabell, ingen LLM i grundläget. AI = opt-in "Förfina med AI", EN liten bounded Haiku-call (inte agent-loop), server-side på Calles nyckel (betatestare matar aldrig nycklar), med cache + rate-limit + meter. Budget-skydd är ett krav, inte en eftertanke.
+
+---
+id: agent-conductor-core
+status: todo
+priority: P1
+tags: [architecture, agent, pivot, generation, headless]
+created: 2026-06-26
+updated: 2026-06-26
+---
+## Dirigenten: headless generateCatalog() över befintliga muskler
+Ren, testbar funktion generateCatalog({ csv, vibe, brandProfile }) → catalogSnapshot som kedjar de redan programmatiska bitarna: parseCSV → inferColumnTypes → applicera typer/roller → autoPickImageFolders → välj mall+schema (deterministiskt, se vibe-to-template-rules) → sätt brand → loadCatalogState. Bevisar "agenten bygger katalogen" end-to-end och återanvänder ~60% som redan finns.
+SKYDDSRÄCKE 1: skriver ENDAST via befintliga publika store-actions — ingen ny datamodell, manuell editor orörd. Efter generering står användaren i dagens editor.
+SKYDDSRÄCKE 2: helt deterministisk, 0 credits. Ingen LLM i denna kärna.
+Detta är spindeln i nätet + exakt samma kärna som Fas 5 (MCP/Shopify) återanvänder, därför huvudlös/ren. ~1–2 dgr.
+Bygger på: getCatalogSnapshot/loadCatalogState (useCatalogPageStore.js), catalogTemplates.js, inferColumnTypes.js, autoPopulate.js, useProfileStore.js.
+
+---
+id: vibe-to-template-rules
+status: todo
+priority: P1
+tags: [agent, pivot, taste, deterministic, zero-cost]
+created: 2026-06-26
+updated: 2026-06-26
+---
+## Vibe→mall/schema som deterministisk regeltabell (0 credits)
+Den fria "smak-hjärnan" i grundläget: en nyckelords→{mall-id + färg/typsnitt/spacing-justering + group-by-nivå + bildroll-strategi}-mappning. T.ex. "skandinaviskt/dämpat/lugnt/editorial" → Nordic Minimal; "lyx/mörkt/dramatiskt" → Luxury Noir; osv. De 7 mallarna är redan arketyper. Helt utan LLM → förutsägbart + gratis. Detta är default-hjärnan dirigenten anropar.
+LLM-versionen (vibe-brain-ai-optional) är en SEPARAT opt-in topping ovanpå denna — grundupplevelsen ska aldrig kräva credits. ~0.5–1 dag.
+Bygger på: catalogTemplates.js (CATALOG_TEMPLATES arketyper), analyze-design-schemat som form-referens.
+
+---
+id: describe-to-draft-onboarding
+status: todo
+priority: P1
+tags: [agent, pivot, onboarding, ux, additive]
+created: 2026-06-26
+updated: 2026-06-26
+---
+## Ny ytterdörr: "beskriv → utkast" (additivt val)
+Bygg om OnboardingWizard till en gaffel: (A) "Börja tomt (manuellt)" = dagens flöde, oförändrat; (B) "Generera från vibe" = ladda upp CSV + skriv/välj en vibe → dirigenten kör → land i en FÄRDIG katalog på sekunder. Hero-momentet: kalkylark in + vibe → klar katalog, inget ritande.
+SKYDDSRÄCKE 1: (A) är likvärdigt och rör inte befintligt manuellt flöde. (B) landar i samma editor.
+SKYDDSRÄCKE 2: (B) default = deterministisk regeltabell = 0 credits. ~2 dgr. Beroende: agent-conductor-core + vibe-to-template-rules.
+
+---
+id: review-rail-curation-ui
+status: todo
+priority: P2
+tags: [agent, pivot, ux, curation, inspector]
+created: 2026-06-26
+updated: 2026-06-26
+---
+## Editor som granskningsyta: beslutsrad + kurera-punkter
+Efter generering öppnar editorn med en beslutsrad som visar agentens val ("Valde Nordic Minimal för 'dämpat editorial' · grupperade på Kategori · miljöbilder på omslag"), där varje beslut är en kurera-punkt (acceptera / byt / regenerera sektion). Den guidade spotlighten (in-app-helper-faq) återanvänds för att peka på vad agenten gjorde.
+SKYDDSRÄCKE 1: allt manuellt redigerande finns kvar oförändrat under huven; beslutsraden är ett lager ovanpå. Stark synergi med pågående inspector-as-data-editor (P1d) — samma riktning (kurera direkt i katalog-läget). ~3–4 dgr.
+
+---
+id: vibe-brain-ai-optional
+status: todo
+priority: P2
+tags: [agent, pivot, ai, cost-capped, opt-in]
+created: 2026-06-26
+updated: 2026-06-26
+---
+## Valfri AI-förfining av vibe→design (bounded, mätt, server-nyckel)
+Opt-in "✨ Förfina med AI"-knapp som gör EN liten structured-output-call (Haiku) för att finjustera schemat bortom regeltabellen när användaren vill. INTE en agent-loop. Server-side på Calles nyckel (betatestare matar aldrig nycklar). Krav: cache (per vibe+kolumn-hash), rate-limit per användare/session, token-tak, och en meter så Calle ser förbrukning. Av som default; grundgenerering förblir 0 credits.
+SKYDDSRÄCKE 2 i kodform. Modell efter analyze-design (redan server-keyed structured output). ~1–2 dgr.
+
+---
+id: auto-image-sku-linking
+status: todo
+priority: P2
+tags: [agent, pivot, images, deterministic-first]
+created: 2026-06-26
+updated: 2026-06-26
+---
+## Auto bild→SKU-länkning (döda manuell review)
+Ersätt det manuella review-steget med deterministisk matchning först (filnamn↔SKU, redan delvis via inferColumnTypes roll-hints) = 0 credits. Bara omatchade bilder hamnar i en confidence-gated "behöver ditt öga"-kö = kuration, inte arbete. LLM-vision (analyze-image) blir opt-in fallback för svåra fall, mätt som vibe-brain-ai-optional.
+Bygger på image-roles-arbetet (P1a klart, P1b/P1c pågående). ~1–2 dgr.
+
+---
+id: programmatic-pdf-export
+status: todo
+priority: P2
+tags: [export, agent, pivot, infra]
+created: 2026-06-26
+updated: 2026-06-26
+---
+## Programmatisk PDF-export (kod-väg, ej bara print-dialog)
+Idag finns ingen direkt API-väg till PDF (förlitar sig på browser-print). Krävs för "agent producerar output" + Fas 5 (MCP/Shopify svarar med en fil/länk). Behöver teknikval (headless render-route som Demo-koden antyder, alt. lib). ~1 dag + utredning.
+
+---
+id: catalog-generate-mcp-shopify
+status: todo
+priority: P3
+tags: [agent, pivot, mcp, shopify, distribution, secondary]
+created: 2026-06-26
+updated: 2026-06-26
+---
+## Sekundärt spår: paketera dirigenten som MCP/Shopify-app
+Wrappa EXAKT samma agent-conductor-core som API-endpoint → MCP-server + Shopify-app, så e-handelsagenter kan anropa "generera katalog från dessa produkter + brand". Noll dubbelbygge — därför ska conductor-core vara huvudlös/ren från start. Efter Fas 0–2 + programmatic-pdf-export.
+
+---
+id: root-claude-md
+status: todo
+priority: P3
+tags: [hygiene, docs]
+created: 2026-06-26
+updated: 2026-06-26
+---
+## Skapa riktig root-CLAUDE.md
+Det finns ingen CLAUDE.md i repo-roten idag (bara handoff-kopior i Design/). Skapa /Users/calpa/Developer/Produlog/CLAUDE.md med stack, portschema (5003/9003), bygg/lint/deploy-flöde (CF Pages från main), store-arkitektur, och de två agent-skyddsräckena ovan. ~30 min.
+
 ---
 id: in-app-helper-faq
 status: done
