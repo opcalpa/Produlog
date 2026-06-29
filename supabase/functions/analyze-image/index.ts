@@ -1,4 +1,5 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts"
+import { traceLLM } from "../_shared/aidev-trace.ts"
 
 const ALLOWED_ORIGINS = [
   'http://localhost:5176',
@@ -74,6 +75,13 @@ serve(async (req) => {
         { status: response.status, headers: { ...getCorsHeaders(req), 'Content-Type': 'application/json' } }
       )
     }
+
+    // aidev-admin: push en trace for det lyckade anropet (project=produlog).
+    traceLLM({
+      model: 'gpt-4o-mini',
+      tokens: { in: data.usage?.prompt_tokens ?? 0, out: data.usage?.completion_tokens ?? 0 },
+      label: 'analyze-image',
+    });
 
     const content = data.choices?.[0]?.message?.content;
 

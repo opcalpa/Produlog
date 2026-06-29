@@ -1,4 +1,5 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts"
+import { traceLLM } from "../_shared/aidev-trace.ts"
 
 // Design Inspector — sends an inspiration image to Claude vision and returns
 // a structured catalog design spec. Raw fetch (Deno edge, no SDK), mirroring
@@ -130,6 +131,13 @@ serve(async (req) => {
         { status: response.status, headers: { ...getCorsHeaders(req), 'Content-Type': 'application/json' } }
       )
     }
+
+    // aidev-admin: push en trace for det lyckade anropet (project=produlog).
+    traceLLM({
+      model: 'claude-sonnet-4-6',
+      tokens: { in: data.usage?.input_tokens ?? 0, out: data.usage?.output_tokens ?? 0 },
+      label: 'analyze-design',
+    });
 
     // With output_config.format the model returns the JSON object as the text
     // of the first content block.
