@@ -45,7 +45,7 @@ const MUTATING = new Set([
   'hide_product', 'rename_column', 'set_column_role',
 ]);
 
-async function routeDirect(text, lang, context) {
+async function routeDirect(text, lang, context, memory) {
   const res = await fetch('https://api.anthropic.com/v1/messages', {
     method: 'POST',
     headers: {
@@ -58,7 +58,7 @@ async function routeDirect(text, lang, context) {
       max_tokens: MAX_TOKENS,
       system: [{ type: 'text', text: SYSTEM_PROMPT, cache_control: { type: 'ephemeral' } }],
       output_config: { format: { type: 'json_schema', schema: PROPOSALS_SCHEMA } },
-      messages: [{ role: 'user', content: buildUserMessage({ text, context, lang }) }],
+      messages: [{ role: 'user', content: buildUserMessage({ text, context, lang, memory }) }],
     }),
   });
   const data = await res.json();
@@ -143,11 +143,18 @@ const route = API_KEY ? routeDirect : routeViaEdge;
 const mode = API_KEY ? 'direkt (Anthropic)' : `via edge fn (${EDGE_URL})`;
 console.log(`agent-route evals · prompt ${PROMPT_VERSION} · ${MODEL} · läge: ${mode}\n`);
 
-let pass = 0, fail = 0;
+let pass = 0, fail = 0, skipped = 0;
 for (const c of golden.cases) {
   if (only && c.name !== only) continue;
+  // Minnes-cases injicerar memory direkt i prompten — går bara i direktläge
+  // (via edge fn kommer minnet från DB:n; det testas separat end-to-end).
+  if (c.memory && !API_KEY) {
+    skipped += 1;
+    console.log(`  ○ ${c.name} — skippad (memory-case kräver ANTHROPIC_API_KEY/direktläge)`);
+    continue;
+  }
   try {
-    const proposals = await route(c.text, c.lang, golden.context);
+    const proposals = await route(c.text, c.lang, golden.context, c.memory);
     const errors = scoreCase(c, proposals);
     if (errors.length === 0) {
       pass += 1;
@@ -165,5 +172,5 @@ for (const c of golden.cases) {
   }
 }
 
-console.log(`\n${pass} gröna, ${fail} röda${ACTION_TYPES ? '' : ''}`);
+console.log(`\n${pass} gröna, ${fail} röda${skipped ? `, ${skipped} skippade` : ''}${ACTION_TYPES ? '' : ''}`);
 process.exit(fail === 0 ? 0 : 1);

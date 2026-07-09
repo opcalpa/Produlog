@@ -9,6 +9,7 @@ import { buildAgentContext } from '../../agent/agentContext';
 import { applyProposals, MUTATING_TYPES } from '../../agent/applyProposals';
 import { restoreAgentSnapshot } from '../../agent/agentSnapshot';
 import { llmRouteCommand, hasAiSession } from '../../agent/llmRoute';
+import { trackAgentEvent, saveAgentMemory, sourceOfProposal } from '../../agent/agentTelemetry';
 import { getHelperFaq } from '../layout/helperContent';
 import { routeForTarget } from '../layout/tourTargets';
 
@@ -108,6 +109,7 @@ export default function AssistantWidget() {
     }
     if (cards.length) {
       addMessage({ role: 'assistant', proposals: cards.map((p) => ({ ...p, state: 'pending' })) });
+      for (const p of cards) trackAgentEvent('proposed', { source: sourceOfProposal(p), actionType: p.action.type });
     }
     return cards.length + answers.length + showMes.length > 0;
   }
@@ -177,14 +179,17 @@ export default function AssistantWidget() {
     updateMessage(msg.id, {
       proposals: msg.proposals.map((p) => (ids.includes(p.id) && p.state === 'pending' ? { ...p, state: 'applied' } : p)),
     });
+    for (const p of chosen) trackAgentEvent('applied', { source: sourceOfProposal(p), actionType: p.action.type });
     if (receipt) addMessage({ role: 'assistant', receipt });
     if (exports.length) doExport();
   }
 
   function dismissProposal(msg, id) {
+    const prop = msg.proposals.find((p) => p.id === id);
     updateMessage(msg.id, {
       proposals: msg.proposals.map((p) => (p.id === id && p.state === 'pending' ? { ...p, state: 'dismissed' } : p)),
     });
+    if (prop) trackAgentEvent('dismissed', { source: sourceOfProposal(prop), actionType: prop.action.type });
   }
 
   function pickCandidate(msg, prop, rowId) {
@@ -201,12 +206,24 @@ export default function AssistantWidget() {
         }
         : p)),
     });
+    // Re-pick = rättelsesignal (Fas 3): spara som correction-minne så
+    // framtida LLM-tolkningar löser samma referens rätt direkt.
+    if (prev && prev.rowId !== cand.rowId) {
+      trackAgentEvent('corrected', { source: sourceOfProposal(prop), actionType: prop.action.type });
+      const msgs = useAssistantStore.getState().messages;
+      const idx = msgs.findIndex((m) => m.id === msg.id);
+      const userText = [...msgs.slice(0, idx)].reverse().find((m) => m.role === 'user')?.text || '';
+      saveAgentMemory('correction', userText
+        ? `Korrigering: med "${userText.slice(0, 80)}" menade användaren produkten "${cand.label}" (inte "${prev.label}").`
+        : `Korrigering: vid tvetydig produktreferens menade användaren "${cand.label}" (inte "${prev.label}").`);
+    }
   }
 
   function undoReceipt(msg) {
     if (!msg.receipt?.snapshot || msg.receipt.undone) return;
     restoreAgentSnapshot(msg.receipt.snapshot);
     updateMessage(msg.id, { receipt: { ...msg.receipt, undone: true } });
+    trackAgentEvent('undone', { actionType: msg.receipt.items?.[0]?.summary ? 'receipt' : null });
   }
 
   const mono9 = { fontSize: 9, letterSpacing: '0.08em' };

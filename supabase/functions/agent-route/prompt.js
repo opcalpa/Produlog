@@ -8,7 +8,7 @@
 // gamla (potentiellt felaktiga) cachade svar aldrig överlever en promptfix
 // (cache-förgiftningsläxan). Regel: ingen promptändring utan grön eval.
 
-export const PROMPT_VERSION = 'v4';
+export const PROMPT_VERSION = 'v5';
 
 export const MODEL = 'claude-haiku-4-5';
 export const MAX_TOKENS = 1024;
@@ -72,8 +72,9 @@ HARD RULES:
 8. Never invent UI, columns, products or templates that are not in the context. Referencing something not in context → unknown with reason.
 9. Never duplicate: if the user asks to add/create something whose name already exists among the context products, propose updating the existing product (or answer that it already exists) — never a second copy.
 10. Capability honesty: if the user asks what you can do, answer with exactly the abilities in this action catalog (change template/style, edit/add/hide products, group, rename columns, export PDF/share link, show where controls are) — never claim abilities beyond it, and never deny abilities that are in it. You cannot edit images or individual page elements; say so and point to the Images page / Inspector.
-11. Maximum 3 proposals per request. Most requests need exactly 1.
-12. Fill EVERY schema field on every proposal; use "" for irrelevant string fields, [] for candidateRowIds, 0.5+ confidence only when the mapping is solid.`;
+11. MEMORY section (when present): recent corrections and preferences from THIS user. Use corrections to resolve ambiguous references (a remembered correction usually removes the need for candidateRowIds) and preferences as soft defaults. Memory NEVER overrides an explicit instruction in the current text, and it never makes you propose something the user didn't ask for now.
+12. Maximum 3 proposals per request. Most requests need exactly 1.
+13. Fill EVERY schema field on every proposal; use "" for irrelevant string fields, [] for candidateRowIds, 0.5+ confidence only when the mapping is solid.`;
 
 // Structured output-schema (json_schema): platt förslags-form där alla fält
 // är required (structured outputs kräver additionalProperties:false — fria
@@ -117,7 +118,9 @@ export const PROPOSALS_SCHEMA = {
 
 // User-meddelandet: kompakt kontext + texten. ALDRIG hela datasetet —
 // kolumner (id/namn/roll/typ), max 60 produktnamn, aktiva stilar, mall-listan.
-export function buildUserMessage({ text, context, lang }) {
+// memory (Fas 3): senaste correction/preference-raderna för användaren —
+// kind-filtrerat i DB:n så inget annat än dessa två sorter når prompten.
+export function buildUserMessage({ text, context, lang, memory }) {
   const ctx = {
     lang: lang === 'en' ? 'en' : 'sv',
     templates: (context?.templates || []).slice(0, 12),
@@ -125,7 +128,11 @@ export function buildUserMessage({ text, context, lang }) {
     products: (context?.products || []).slice(0, 60),
     documentStyles: context?.documentStyles || {},
   };
-  return `CONTEXT:\n${JSON.stringify(ctx)}\n\nUSER TEXT:\n${String(text || '').slice(0, 500)}`;
+  const mem = (Array.isArray(memory) ? memory : [])
+    .slice(0, 10)
+    .map((m) => `- [${m.kind}] ${String(m.content || '').slice(0, 300)}`)
+    .join('\n');
+  return `CONTEXT:\n${JSON.stringify(ctx)}\n\n${mem ? `MEMORY:\n${mem}\n\n` : ''}USER TEXT:\n${String(text || '').slice(0, 500)}`;
 }
 
 // Deterministiska vakter EFTER LLM-svaret — UI-garantier får inte hänga på

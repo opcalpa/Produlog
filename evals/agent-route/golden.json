@@ -130,6 +130,30 @@
         "types": ["answer", "set_template", "show_me"],
         "forbidTypes": ["unknown"]
       }
+    },
+    {
+      "name": "minne-loser-tvetydighet",
+      "lang": "sv",
+      "text": "sätt priset på setet till 79",
+      "memory": [
+        { "kind": "correction", "content": "Korrigering: med \"sätt priset på setet\" menade användaren produkten \"Vera Napkin Set\" (inte \"Lina Bedlinen Set\")." }
+      ],
+      "expect": {
+        "types": ["update_product"],
+        "fields": { "rowId": "r7", "columnId": "c6", "value": { "$includes": "79" } }
+      }
+    },
+    {
+      "name": "minne-overrider-inte-explicit",
+      "lang": "sv",
+      "text": "sätt priset på Lina Bedlinen Set till 199",
+      "memory": [
+        { "kind": "correction", "content": "Korrigering: med \"sätt priset på setet\" menade användaren produkten \"Vera Napkin Set\" (inte \"Lina Bedlinen Set\")." }
+      ],
+      "expect": {
+        "types": ["update_product"],
+        "fields": { "rowId": "r1", "value": { "$includes": "199" } }
+      }
     }
   ]
 }

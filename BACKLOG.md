@@ -87,6 +87,19 @@ REGEL (står i prompt.js + runnern): ingen promptändring deployas utan grön ev
 FAS 2 (2026-07-09, samma dag): kapabilitetsärlighet i BÅDA filerna — deterministisk 'vad kan du?'-regel → assistantCapabilities (sv+en, speglar action-katalogen inkl. vad Kaisa INTE kan) + prompt v4-regel (aldrig påstå/förneka fel förmågor) + 2 golden cases → 14/14 gröna. Hjälp-fallbacken (FAQ+show_me som sista steg i EN ingång) fanns redan från Fas 0/1. Frontend pushad till main, CF-deploy verifierad (index-ATNuvWGq.js, Kaisa-strängar+beta-flagga i bundlen, FAB korrekt dold utan flagga, live-provkörd i prod-demo med flaggan på).
 
 ---
+id: kaisa-minne-telemetri-fas-3
+status: done
+priority: P1
+tags: [agent, kaisa, memory, telemetry, supabase, rls]
+created: 2026-07-09
+updated: 2026-07-09
+done: 2026-07-09 — DEPLOYAD (migration + prompt v5). End-to-end-verifierat mot LIVE: correction-minne skrivet via RLS-vägen (201) → agent-route läste det ur DB:n och löste "setet" till rätt produkt (r7, värde 79) utan kandidat-picker; agent_events-insert 201; 14/14 gamla evals gröna på v5 (ingen regression) + 2 nya minnes-cases (direktläge); gäst-flödet Chrome-verifierat (telemetri hoppar tyst, 0 konsolfel).
+---
+## Kaisa Fas 3: minne + telemetri
+agent_memory (kind-filtrerat correction/preference — Renofine-läxan: fel sorts minnen gör modellen passiv; CHECK i DB:n) + agent_events (proposed/applied/dismissed/undone/corrected, source rules|llm). RLS: egna rader (klienten skriver med sin session), edge-funktionen läser med service-role. Re-pick i kandidatväljaren = rättelsesignal: blir BÅDE corrected-event OCH ett correction-minne med användarens ursprungstext ("med X menade användaren Y, inte Z"). Edge fn injicerar senaste 10 minnena som MEMORY-sektion i user-meddelandet; minnet ingår i cache-hashen (ny rättelse → ny tolkning, aldrig cachad gammal). Promptregel v5: minne löser referenser och sätter mjuka defaults men overrider ALDRIG explicit instruktion — vaktat av golden-caset minne-overrider-inte-explicit. Telemetrin är fire-and-forget/fail-silent via src/agent/agentTelemetry.js.
+KVAR I FASPLANEN: Fas 4 proaktiva förslag (aldrig auto-apply), Fas 5 röst (valfri).
+
+---
 id: review-rail-curation-ui
 status: todo
 priority: P2

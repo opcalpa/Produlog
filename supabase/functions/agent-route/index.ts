@@ -84,8 +84,20 @@ serve(async (req) => {
       Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!,
     );
 
+    // 0. Minne (Fas 3): senaste rättelser/preferenser för användaren —
+    // kind-filtrerat i tabellens CHECK, max 10 st i prompten.
+    const { data: memRows } = await admin
+      .from('agent_memory')
+      .select('kind, content')
+      .eq('user_id', userId)
+      .order('created_at', { ascending: false })
+      .limit(10);
+    const memory = memRows || [];
+
     // 1. Cache — versionerad nyckel så promptfixar aldrig serverar gamla svar.
-    const cacheKey = `${PROMPT_VERSION}:${await sha256(`${lang}\n${text}\n${JSON.stringify(context || {})}`)}`;
+    // Minnet ingår i hashen: en ny rättelse ska ge en ny tolkning, inte en
+    // cachad gammal.
+    const cacheKey = `${PROMPT_VERSION}:${await sha256(`${lang}\n${text}\n${JSON.stringify(context || {})}\n${JSON.stringify(memory)}`)}`;
     const { data: hit } = await admin
       .from('agent_route_cache').select('response').eq('key', cacheKey).maybeSingle();
     if (hit?.response) {
@@ -125,7 +137,7 @@ serve(async (req) => {
         ],
         output_config: { format: { type: 'json_schema', schema: PROPOSALS_SCHEMA } },
         messages: [
-          { role: 'user', content: buildUserMessage({ text, context, lang }) },
+          { role: 'user', content: buildUserMessage({ text, context, lang, memory }) },
         ],
       }),
     });
