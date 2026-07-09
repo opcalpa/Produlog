@@ -1,0 +1,70 @@
+// proactive.js — Kaisa Fas 4: statusbaserade förslag.
+//
+// Helt deterministiskt (0 credits) och ALDRIG auto-apply: actionable förslag
+// blir samma ConfirmDiff-kort som allt annat (Genomför/Avfärda), tips blir
+// text + Visa mig-chip. Beräknas när panelen öppnas med tom tråd, visas max
+// en gång per session — Kaisa tjatar inte.
+//
+// Checkarna läser bara state (adapter-lagret); inga skrivningar här.
+
+import useTableStore from '../store/useTableStore';
+import useCatalogPageStore from '../store/useCatalogPageStore';
+import useProfileStore from '../store/useProfileStore';
+import { FIELD_PRICE_RE } from './commandRules';
+import { isCategoryRole } from '../lib/categoryLevels';
+
+const CATEGORY_NAME_RE = /^(category|kategori|categories|kategorier)$/i;
+
+let _pid = 0;
+
+/**
+ * buildProactiveSuggestions(t) → { actionable: envelope[], tips: [{text, target}] }
+ * t = i18n-funktionen (strängarna bor i translations.js).
+ */
+export function buildProactiveSuggestions(t) {
+  const { headers, rows } = useTableStore.getState();
+  const { documentStyles } = useCatalogPageStore.getState();
+  const profile = useProfileStore.getState();
+  const actionable = [];
+  const tips = [];
+
+  // 1. Priskolumn med tomma celler → tips med antal + exempel.
+  const priceIdx = headers.findIndex(
+    (h) => h.type === 'price' || FIELD_PRICE_RE.test((h.name || '').trim()),
+  );
+  if (priceIdx >= 0 && rows.length) {
+    const missing = rows.filter((r) => !String(r.cells[priceIdx] ?? '').trim() && !r.hidden);
+    if (missing.length) {
+      const names = missing.slice(0, 3).map((r) => String(r.cells[0] ?? '').trim() || '—').join(', ');
+      tips.push({ text: t('assistantTipMissingPrices', missing.length, names), target: 'add-row' });
+    }
+  }
+
+  // 2. Ingen kategoriroll taggad men en kolumn som HETER kategori finns →
+  // riktigt actionable förslag (samma muskel som "gruppera per …").
+  const hasCategoryRole = headers.some((h) => isCategoryRole(h.role));
+  if (!hasCategoryRole) {
+    const catIdx = headers.findIndex((h) => CATEGORY_NAME_RE.test((h.name || '').trim()));
+    if (catIdx >= 0) {
+      actionable.push({
+        id: `proact_${++_pid}`,
+        action: { type: 'set_column_role', colIndex: catIdx, role: 'category-1', columnName: headers[catIdx].name },
+        summary: t('assistantTipUntaggedCategory', headers[catIdx].name),
+        confidence: 0.85,
+      });
+    }
+  }
+
+  // 3. Ingen mall vald → visa mallsektionen (att gissa en mall oombedd är
+  // smak-gissning; peka i stället).
+  if (!documentStyles.templateId) {
+    tips.push({ text: t('assistantTipNoTemplate'), target: 'section-template' });
+  }
+
+  // 4. Varumärkesnamn saknas → visa Brand-sektionen.
+  if (!String(profile.brandName || '').trim() && !String(profile.companyName || '').trim()) {
+    tips.push({ text: t('assistantTipNoBrand'), target: 'section-brand' });
+  }
+
+  return { actionable, tips };
+}

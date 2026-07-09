@@ -743,6 +743,13 @@ export const translations = {
     assistantThinking: 'Kaisa is thinking…',
     assistantGuestAiHint: 'Tip: sign in and I\'ll understand free-form requests too (AI interpretation).',
     assistantCapabilities: 'Here\'s what I can do — you confirm every change, and everything is undoable:\n\n· Change the look: "switch to Luxury Noir", "make it more scandinavian", "bigger headings", "show as cards"\n· Edit products: "set the price of … to …", "add a product called …", "hide …"\n· Structure: "group by category", "rename the column … to …"\n· Ship it: "export as PDF", "create a share link"\n· Guide you: ask "how do I …?" and I\'ll point at the right control\n\nI can\'t edit images or individual page elements yet — the Images page and the Inspector do that best.',
+    assistantProactiveIntro: 'Hi, I\'m Kaisa! Before you ask anything — I noticed a few things in your catalog:',
+    assistantTipMissingPrices: '{0} products are missing a price (e.g. {1}). You can fill them in the product table.',
+    assistantTipUntaggedCategory: 'Group the catalog by your "{0}" column — it looks like a category column but isn\'t tagged as one yet.',
+    assistantTipNoTemplate: 'No template is picked yet — a template sets the whole look in one click.',
+    assistantTipNoBrand: 'Your brand name isn\'t set — logo, colors and fonts live in the Brand section.',
+    assistantMic: 'Speak instead of typing',
+    assistantListening: 'Listening… tap to stop',
   },
 
   sv: {
@@ -1489,5 +1496,12 @@ export const translations = {
     assistantThinking: 'Kaisa tänker…',
     assistantGuestAiHint: 'Tips: logga in så förstår jag friare formuleringar också (AI-tolkning).',
     assistantCapabilities: 'Det här kan jag göra — du bekräftar varje ändring, och allt går att ångra:\n\n· Ändra utseendet: "byt till Luxury Noir", "gör den mer skandinavisk", "större rubriker", "visa som kort"\n· Redigera produkter: "sätt priset på … till …", "lägg till en produkt som heter …", "dölj …"\n· Struktur: "gruppera per kategori", "byt namn på kolumnen … till …"\n· Skeppa: "exportera som PDF", "skapa en delbar länk"\n· Visa vägen: fråga "hur gör jag …?" så ringar jag in rätt kontroll\n\nBilder och enskilda sidelement kan jag inte ändra än — det gör du bäst på Bilder-sidan och i Inspectorn.',
+    assistantProactiveIntro: 'Hej, jag är Kaisa! Innan du frågar något — jag såg några saker i din katalog:',
+    assistantTipMissingPrices: '{0} produkter saknar pris (t.ex. {1}). Du fyller i dem i produkttabellen.',
+    assistantTipUntaggedCategory: 'Gruppera katalogen per din kolumn "{0}" — den ser ut som en kategorikolumn men är inte taggad som en än.',
+    assistantTipNoTemplate: 'Ingen mall är vald än — en mall sätter hela utseendet med ett klick.',
+    assistantTipNoBrand: 'Ditt varumärkesnamn är inte satt — logga, färger och typsnitt bor i Varumärke-sektionen.',
+    assistantMic: 'Prata i stället för att skriva',
+    assistantListening: 'Lyssnar… klicka för att stoppa',
   },
 };

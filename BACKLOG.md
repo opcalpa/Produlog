@@ -97,7 +97,42 @@ done: 2026-07-09 — DEPLOYAD (migration + prompt v5). End-to-end-verifierat mot
 ---
 ## Kaisa Fas 3: minne + telemetri
 agent_memory (kind-filtrerat correction/preference — Renofine-läxan: fel sorts minnen gör modellen passiv; CHECK i DB:n) + agent_events (proposed/applied/dismissed/undone/corrected, source rules|llm). RLS: egna rader (klienten skriver med sin session), edge-funktionen läser med service-role. Re-pick i kandidatväljaren = rättelsesignal: blir BÅDE corrected-event OCH ett correction-minne med användarens ursprungstext ("med X menade användaren Y, inte Z"). Edge fn injicerar senaste 10 minnena som MEMORY-sektion i user-meddelandet; minnet ingår i cache-hashen (ny rättelse → ny tolkning, aldrig cachad gammal). Promptregel v5: minne löser referenser och sätter mjuka defaults men overrider ALDRIG explicit instruktion — vaktat av golden-caset minne-overrider-inte-explicit. Telemetrin är fire-and-forget/fail-silent via src/agent/agentTelemetry.js.
-KVAR I FASPLANEN: Fas 4 proaktiva förslag (aldrig auto-apply), Fas 5 röst (valfri).
+KVAR I FASPLANEN: Fas 4 proaktiva förslag (aldrig auto-apply), Fas 5 röst (valfri). → BÅDA KLARA, se korten nedan.
+
+---
+id: kaisa-proaktivt-fas-4
+status: done
+priority: P1
+tags: [agent, kaisa, proactive, deterministic, zero-cost]
+created: 2026-07-09
+updated: 2026-07-09
+done: 2026-07-09 — Chrome-verifierad hela vägen: komplett katalog (Maja) → INGA förslag (tjatar inte); ofärdig katalog → intro + pris-tips med verkligt exempel (Hanna Apron) + Visa mig-chip + actionable kategori-kort som INTE applicerade något förrän Genomför klickades (roll satt + kvitto). 0 konsolfel. Lärdom under verifieringen: Vite-devmoduler dubbleras mellan .js-suffixade och ?t=-queryade import-URL:er — konsol-debug MÅSTE använda appens exakta transformerade specifier (fetcha modulkällan och läs import-raderna).
+---
+## Kaisa Fas 4: proaktiva förslag (statusbaserade, aldrig auto-apply)
+src/agent/proactive.js — helt deterministiskt (0 credits), beräknas när panelen öppnas med tom tråd, visas max EN gång per session (proactiveShown i useAssistantStore). Checkar: (1) priskolumn med tomma celler → tips med antal + exempelnamn + add-row-chip; (2) ingen kategoriroll alls MEN en kolumn som heter Category/Kategori → riktigt actionable set_column_role-KORT (samma ConfirmDiff som allt annat — Genomför/Avfärda, aldrig auto); (3) ingen mall vald → section-template-chip (att gissa mall oombedd är smak-gissning — peka i stället); (4) varumärkesnamn saknas → section-brand-chip. Tips auto-ringar ALDRIG spotlighten — ringen tänds först när användaren klickar chippen. Telemetri: proposed-events med source rules.
+
+---
+id: kaisa-rost-fas-5
+status: done
+priority: P2
+tags: [agent, kaisa, voice, web-speech, zero-cost]
+created: 2026-07-09
+updated: 2026-07-09
+done: 2026-07-09 — Mic-knapp i Kaisas inputrad via Web Speech API: sv-SE/en-US efter språkval, interim-resultat fyller fältet live, användaren skickar SJÄLV (bekräfta-först även för röst), lyssnande-läge med accent-markerad knapp + "Lyssnar…"-placeholder, snygg felåterhämtning (mic nekad/saknas → knappen återgår tyst). Knappen renderas BARA där API:t finns (Chrome/Edge) — Safari/iOS ser den inte alls. Chrome-verifierad: toggle + lyssnande-läge + återhämtning, 0 konsolfel (äkta transkribering kan inte testas headless — provas i riktig Chrome).
+---
+## Kaisa Fas 5: röst via Web Speech API (0 kr, ingen server)
+MEDVETEN AVVIKELSE från handoff-briefen ("recorder-först + server-transkribering för iOS"): server-STT kräver en NY leverantör (Anthropic gör inte tal-till-text) med egen nyckel/fakturering — det är ett leverantörsbeslut som lyfts separat i stället för att gissas. Web Speech-vägen kostar 0 kr, kräver ingen server och täcker desktop-Chrome/Edge där Produlog-användarna bor. Recorder+server-spåret parkerat i kortet nedan.
+
+---
+id: kaisa-rost-server-transkribering
+status: todo
+priority: P3
+tags: [agent, kaisa, voice, ios, vendor-decision]
+created: 2026-07-09
+updated: 2026-07-09
+---
+## Kaisa röst för iOS/Safari: MediaRecorder + server-transkribering
+iOS Safari saknar Web Speech API → mic-knappen är dold där idag. Full mobilröst kräver: MediaRecorder client-side → ljud till en edge fn → STT-leverantör (Deepgram/Whisper API/liknande — VAL AV LEVERANTÖR + nyckel + budgettak är Calles beslut) → text in i samma Kaisa-flöde. Bygg först när mobilanvändning motiverar det; Produlog är desktop-tung och Fas 5-webspeech täcker desktop gratis.
 
 ---
 id: review-rail-curation-ui

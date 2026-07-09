@@ -10,6 +10,7 @@ import { applyProposals, MUTATING_TYPES } from '../../agent/applyProposals';
 import { restoreAgentSnapshot } from '../../agent/agentSnapshot';
 import { llmRouteCommand, hasAiSession } from '../../agent/llmRoute';
 import { trackAgentEvent, saveAgentMemory, sourceOfProposal } from '../../agent/agentTelemetry';
+import { buildProactiveSuggestions } from '../../agent/proactive';
 import { getHelperFaq } from '../layout/helperContent';
 import { routeForTarget } from '../layout/tourTargets';
 
@@ -43,16 +44,72 @@ export default function AssistantWidget() {
   const messages = useAssistantStore((s) => s.messages);
   const addMessage = useAssistantStore((s) => s.addMessage);
   const updateMessage = useAssistantStore((s) => s.updateMessage);
+  const proactiveShown = useAssistantStore((s) => s.proactiveShown);
+  const setProactiveShown = useAssistantStore((s) => s.setProactiveShown);
   const [input, setInput] = useState('');
   const [busy, setBusy] = useState(false);
+  const [listening, setListening] = useState(false);
   const threadRef = useRef(null);
   const inputRef = useRef(null);
+  const recognitionRef = useRef(null);
+
+  // Fas 5: röst via Web Speech API där det finns (Chrome/Edge — Produlog är
+  // desktop-tung). Mic-knappen döljs helt där stödet saknas (Safari/iOS);
+  // recorder+server-transkribering är ett separat framtida spår (BACKLOG:
+  // kaisa-rost-server-transkribering). Rösten FYLLER fältet — användaren
+  // skickar själv (samma bekräfta-först-filosofi som allt annat).
+  const SpeechRec = typeof window !== 'undefined'
+    ? (window.SpeechRecognition || window.webkitSpeechRecognition)
+    : null;
+
+  function toggleMic() {
+    if (listening) {
+      recognitionRef.current?.stop();
+      return;
+    }
+    if (!SpeechRec) return;
+    const rec = new SpeechRec();
+    recognitionRef.current = rec;
+    rec.lang = lang === 'en' ? 'en-US' : 'sv-SE';
+    rec.interimResults = true;
+    rec.continuous = false;
+    rec.onresult = (e) => {
+      const text = Array.from(e.results).map((r) => r[0].transcript).join(' ').trim();
+      if (text) setInput(text);
+    };
+    rec.onend = () => { setListening(false); recognitionRef.current = null; inputRef.current?.focus(); };
+    rec.onerror = () => { setListening(false); recognitionRef.current = null; };
+    try {
+      rec.start();
+      setListening(true);
+    } catch { /* redan startad / mic saknas — knappen återgår */ }
+  }
 
   const enabled = isAssistantEnabled();
 
   // Auto-scroll till senaste meddelandet + fokus på fältet när panelen öppnas.
   useEffect(() => {
     if (open) inputRef.current?.focus();
+  }, [open]);
+
+  // Fas 4: proaktiva förslag — beräknas när panelen öppnas med tom tråd,
+  // visas max en gång per session. ALDRIG auto-apply: actionable blir samma
+  // bekräfta-kort som allt annat, tips blir text + Visa mig-chip (ingen
+  // auto-spotlight — ringen tänds först när användaren klickar chippen).
+  useEffect(() => {
+    if (!open || proactiveShown || messages.length > 0) return;
+    const { actionable, tips } = buildProactiveSuggestions(t);
+    if (!actionable.length && !tips.length) return;
+    setProactiveShown(true);
+    addMessage({ role: 'assistant', text: t('assistantProactiveIntro') });
+    for (const tip of tips) {
+      addMessage({ role: 'assistant', text: tip.text, showTarget: tip.target });
+    }
+    if (actionable.length) {
+      addMessage({ role: 'assistant', proposals: actionable.map((p) => ({ ...p, state: 'pending' })) });
+      for (const p of actionable) trackAgentEvent('proposed', { source: 'rules', actionType: p.action.type });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
   useEffect(() => {
     const el = threadRef.current;
@@ -400,9 +457,28 @@ export default function AssistantWidget() {
               value={input}
               onChange={(e) => setInput(e.target.value)}
               onKeyDown={(e) => { if (e.key === 'Enter') send(); }}
-              placeholder={t('assistantPlaceholder')}
-              style={{ flex: 1, fontSize: 12, padding: '7px 10px', background: 'var(--bg-3)', border: '1px solid var(--rule-2)', color: 'var(--fg)', outline: 'none' }}
+              placeholder={listening ? t('assistantListening') : t('assistantPlaceholder')}
+              style={{ flex: 1, fontSize: 12, padding: '7px 10px', background: 'var(--bg-3)', border: `1px solid ${listening ? 'var(--accent)' : 'var(--rule-2)'}`, color: 'var(--fg)', outline: 'none' }}
             />
+            {SpeechRec && (
+              <button
+                onClick={toggleMic}
+                title={listening ? t('assistantListening') : t('assistantMic')}
+                aria-label={listening ? t('assistantListening') : t('assistantMic')}
+                data-testid="assistant-mic"
+                style={{
+                  width: 32, display: 'flex', alignItems: 'center', justifyContent: 'center',
+                  background: listening ? 'var(--accent)' : 'transparent',
+                  color: listening ? 'var(--bg)' : 'var(--fg-3)',
+                  border: '1px solid ' + (listening ? 'var(--accent)' : 'var(--rule-2)'), cursor: 'pointer',
+                }}
+              >
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z" />
+                  <path d="M19 10v2a7 7 0 0 1-14 0v-2M12 19v4M8 23h8" />
+                </svg>
+              </button>
+            )}
             <button
               onClick={send}
               disabled={!input.trim()}

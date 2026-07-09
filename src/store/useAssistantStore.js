@@ -13,6 +13,11 @@ let _mid = 0;
 const useAssistantStore = create((set) => ({
   open: false,
   messages: [],
+  proactiveShown: false, // Fas 4: förslagen visas max en gång per session
+
+  setProactiveShown(v) {
+    set({ proactiveShown: v });
+  },
 
   setOpen(open) {
     set({ open });
