@@ -8,6 +8,7 @@ import { routeCommand, matchHelpTopic } from '../../agent/commandRules';
 import { buildAgentContext } from '../../agent/agentContext';
 import { applyProposals, MUTATING_TYPES } from '../../agent/applyProposals';
 import { restoreAgentSnapshot } from '../../agent/agentSnapshot';
+import { llmRouteCommand, hasAiSession } from '../../agent/llmRoute';
 import { getHelperFaq } from '../layout/helperContent';
 import { routeForTarget } from '../layout/tourTargets';
 
@@ -42,6 +43,7 @@ export default function AssistantWidget() {
   const addMessage = useAssistantStore((s) => s.addMessage);
   const updateMessage = useAssistantStore((s) => s.updateMessage);
   const [input, setInput] = useState('');
+  const [busy, setBusy] = useState(false);
   const threadRef = useRef(null);
   const inputRef = useRef(null);
 
@@ -93,41 +95,71 @@ export default function AssistantWidget() {
     return '';
   }
 
-  function send() {
-    const text = input.trim();
-    if (!text) return;
-    setInput('');
-    addMessage({ role: 'user', text });
-
-    const proposals = routeCommand(text, buildAgentContext(), lang);
-    const cards = proposals.filter((p) => MUTATING_TYPES.has(p.action.type) || p.action.type === 'export_catalog');
-    const answers = proposals.filter((p) => p.action.type === 'answer');
-    const showMes = proposals.filter((p) => p.action.type === 'show_me');
-    const unknowns = proposals.filter((p) => p.action.type === 'unknown');
-
+  // Rendera en uppsättning kuvert (deterministiska eller LLM — samma pipeline).
+  function renderEnvelopes(envelopes) {
+    const cards = envelopes.filter((p) => MUTATING_TYPES.has(p.action.type) || p.action.type === 'export_catalog');
+    const answers = envelopes.filter((p) => p.action.type === 'answer');
+    const showMes = envelopes.filter((p) => p.action.type === 'show_me');
     for (const a of answers) addMessage({ role: 'assistant', text: answerText(a) });
     for (const s of showMes) {
       const faq = getHelperFaq(lang).find((f) => f.show === s.action.target);
-      addMessage({ role: 'assistant', text: faq ? faq.a : t('assistantShowMeIntro'), showTarget: s.action.target, showLabel: faq?.chips?.[0]?.label });
+      addMessage({ role: 'assistant', text: s.action.text || (faq ? faq.a : t('assistantShowMeIntro')), showTarget: s.action.target, showLabel: faq?.chips?.[0]?.label });
       doShowMe(s.action.target, faq?.chips?.[0]?.label);
     }
     if (cards.length) {
       addMessage({ role: 'assistant', proposals: cards.map((p) => ({ ...p, state: 'pending' })) });
-      return;
     }
-    if (answers.length || showMes.length) return;
+    return cards.length + answers.length + showMes.length > 0;
+  }
+
+  async function send() {
+    const text = input.trim();
+    if (!text || busy) return;
+    setInput('');
+    addMessage({ role: 'user', text });
+
+    // Fil 1: deterministiska regeltabellen — alltid först, 0 credits.
+    const proposals = routeCommand(text, buildAgentContext(), lang);
+    const unknowns = proposals.filter((p) => p.action.type === 'unknown');
+    if (renderEnvelopes(proposals.filter((p) => p.action.type !== 'unknown'))) return;
+
+    // Fil 2: LLM-routern — bara inloggade (verify_jwt + kostnadsskydd).
+    const signedIn = await hasAiSession();
+    if (signedIn) {
+      setBusy(true);
+      try {
+        const res = await llmRouteCommand(text, lang);
+        if (res.userError) {
+          addMessage({ role: 'assistant', text: res.userError });
+          return;
+        }
+        if (res.proposals?.length) {
+          const llmUnknowns = res.proposals.filter((p) => p.action.type === 'unknown');
+          if (renderEnvelopes(res.proposals.filter((p) => p.action.type !== 'unknown'))) return;
+          if (llmUnknowns.length) {
+            addMessage({ role: 'assistant', text: `${llmUnknowns[0].action.reason || llmUnknowns[0].summary} ${t('assistantUnknown')}` });
+            return;
+          }
+        }
+      } catch { /* LLM-filen föll bort — ärligt vidare till hjälpen nedan */ }
+      finally { setBusy(false); }
+    }
+
+    // Hjälp-fallback på samma text (en enda ingång, aldrig tyst tomhet).
     if (unknowns.length) {
       addMessage({ role: 'assistant', text: `${unknowns[0].reason || unknowns[0].summary}. ${t('assistantUnknown')}` });
       return;
     }
-    // Routern gav inget — hjälp-fallback på samma text (en enda ingång).
     const helpTarget = matchHelpTopic(text);
     if (helpTarget) {
       const faq = getHelperFaq(lang).find((f) => f.show === helpTarget);
       addMessage({ role: 'assistant', text: faq ? faq.a : t('assistantUnknown'), showTarget: helpTarget, showLabel: faq?.chips?.[0]?.label });
       return;
     }
-    addMessage({ role: 'assistant', text: t('assistantUnknown') });
+    addMessage({
+      role: 'assistant',
+      text: t('assistantUnknown') + (signedIn ? '' : `\n\n${t('assistantGuestAiHint')}`),
+    });
   }
 
   // Genomför en delmängd av ett meddelandes förslag (ett kort eller alla).
@@ -337,6 +369,11 @@ export default function AssistantWidget() {
                 )}
               </div>
             ))}
+            {busy && (
+              <div style={{ alignSelf: 'flex-start', fontSize: 11.5, color: 'var(--fg-3)', padding: '7px 10px', fontStyle: 'italic' }}>
+                {t('assistantThinking')}
+              </div>
+            )}
           </div>
 
           {/* Input */}

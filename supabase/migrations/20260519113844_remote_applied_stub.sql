@@ -1,0 +1,3 @@
+-- Stub: denna migration applicerades direkt i prod (SQL editor, session 2026-05-19)
+-- innan lokal migrationshistorik fanns. Innehållet lever i prod; filen finns
+-- bara för att synka supabase-CLI:ts migrationshistorik.

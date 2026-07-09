@@ -1,0 +1,172 @@
+// prompt.js — Kaisas LLM-router: DELAD promptkälla (Fas 1).
+//
+// Ren ESM utan beroenden så EXAKT samma modul importeras av både
+// edge-funktionen (Deno, index.ts) och eval-runnern (Node, evals/run.mjs).
+// Läxan från Renofine: en promptSPEGEL glider — en delad källa kan inte.
+//
+// PROMPT_VERSION ingår i cache-nyckeln: bumpa den vid VARJE promptändring så
+// gamla (potentiellt felaktiga) cachade svar aldrig överlever en promptfix
+// (cache-förgiftningsläxan). Regel: ingen promptändring utan grön eval.
+
+export const PROMPT_VERSION = 'v1';
+
+export const MODEL = 'claude-haiku-4-5';
+export const MAX_TOKENS = 1024;
+
+// Action-typer LLM:en får föreslå. Muterande typer speglar client-sidans
+// applyProposals (commandRules.js); show_me/answer/unknown är UI-typer.
+export const ACTION_TYPES = [
+  'set_template', 'set_document_style', 'update_product', 'add_product',
+  'hide_product', 'rename_column', 'set_column_role', 'export_catalog',
+  'show_me', 'answer', 'unknown',
+];
+
+// documentStyles-nycklar som en patch får röra. Vakt, inte prompt-lydnad:
+// normalize släpper allt utanför listan oavsett vad modellen säger.
+export const DOC_STYLE_KEYS = [
+  'pageMargin', 'layout', 'headerFontSize', 'fontSize', 'cardsPerRow',
+  'rowGap', 'columnGap', 'sectionSpacing', 'catalogBgColor',
+  'productNameTransform', 'cardDensity', 'featuredMode', 'hideColumnHeaders',
+  'productImageSize', 'productImageRatio', 'heroFullBleed',
+];
+
+// Spotlight-ankare som finns på riktigt (tourTargets.js). Hjälpen får ALDRIG
+// hitta på UI som inte finns — detta är hela listan.
+export const TOUR_TARGETS = [
+  'csv-menu', 'tools-menu', 'add-row', 'images',
+  'section-template', 'section-brand', 'export',
+];
+
+// STABIL systemprompt — inga timestamps, ingen per-request-data (cache-prefix).
+// Kontext (kolumner/produkter/mallar) går i user-meddelandet.
+export const SYSTEM_PROMPT = `You are the command router for Kaisa, the in-app assistant of Produlog — a product-catalog builder for small brand owners. The user writes a free-text wish in Swedish or English. Your ONLY job is to map it to zero or more typed action proposals from the catalog below. You never execute anything; the user confirms every proposal with one click, and everything is undoable.
+
+ACTION CATALOG (the "type" field — nothing else exists):
+- set_template: switch catalog template/archetype. Set templateId to an id from the templates list in the context. Use for vibe/mood wishes ("more luxurious") and explicit template requests.
+- set_document_style: orthogonal style tweaks. Set patchJson to a JSON object string using ONLY these keys: ${DOC_STYLE_KEYS.join(', ')}. layout is one of table|cards|grid|editorial.
+- update_product: change one field of one product. Set rowId (from context products), columnId (from context headers) and value.
+- add_product: new product row. Set name to a short curated noun phrase (max 6 words), never the whole utterance.
+- hide_product: hide a product from the catalog (data stays). Set rowId.
+- rename_column: set columnId and name (the new title, max 40 chars).
+- set_column_role: group the catalog by a column. Set columnId; the role becomes category level 1.
+- export_catalog: open the export dialog. Set format to pdf or share.
+- show_me: the user asks HOW to do something — answer by pointing at the real control. Set target to one of: ${TOUR_TARGETS.join(', ')}. Set text to a one-sentence answer in the user's language.
+- answer: plain informational reply (greeting, capability question, something already true). Set text.
+- unknown: nothing above honestly fits. Set reason (user's language, one sentence).
+
+HARD RULES:
+1. Politeness is an instruction: "kan du byta mall?" routes exactly like "byt mall". Only genuine information questions (hur/var/vad, how/where/what) become show_me or answer.
+2. Ambiguity: if 2+ products plausibly match, return ONE proposal with the best rowId first in candidateRowIds followed by the other matches — never guess silently and never return unknown when candidates exist.
+3. Curated names: anything that becomes an object name in the app is a short noun phrase, never a transcript.
+4. An observation is not a decision: "bilderna känns röriga" is feedback — propose a soft style change or answer; never hide/delete from a mere observation.
+5. A clear instruction NEVER yields an empty proposals list — prefer a low-confidence proposal or an honest unknown with reason.
+6. Never propose destructive actions (hide_product) unless the user explicitly asks to hide/remove/dölja.
+7. summary must be in the user's language (the lang field) with CONCRETE values: "Byter mall till Luxury Noir · mörk bakgrund", never "updates the template".
+8. Never invent UI, columns, products or templates that are not in the context. Referencing something not in context → unknown with reason.
+9. Never duplicate: if the user asks to add/create something whose name already exists among the context products, propose updating the existing product (or answer that it already exists) — never a second copy.
+10. Maximum 3 proposals per request. Most requests need exactly 1.
+11. Fill EVERY schema field on every proposal; use "" for irrelevant string fields, [] for candidateRowIds, 0.5+ confidence only when the mapping is solid.`;
+
+// Structured output-schema (json_schema): platt förslags-form där alla fält
+// är required (structured outputs kräver additionalProperties:false — fria
+// docStyle-nycklar går därför som JSON-STRÄNG i patchJson och vitlistas i
+// normalize-steget).
+export const PROPOSALS_SCHEMA = {
+  type: 'object',
+  additionalProperties: false,
+  properties: {
+    proposals: {
+      type: 'array',
+      items: {
+        type: 'object',
+        additionalProperties: false,
+        properties: {
+          type: { type: 'string', enum: ACTION_TYPES },
+          summary: { type: 'string' },
+          confidence: { type: 'number' },
+          templateId: { type: 'string' },
+          patchJson: { type: 'string' },
+          rowId: { type: 'string' },
+          candidateRowIds: { type: 'array', items: { type: 'string' } },
+          columnId: { type: 'string' },
+          value: { type: 'string' },
+          name: { type: 'string' },
+          target: { type: 'string' },
+          format: { type: 'string' },
+          text: { type: 'string' },
+          reason: { type: 'string' },
+        },
+        required: [
+          'type', 'summary', 'confidence', 'templateId', 'patchJson', 'rowId',
+          'candidateRowIds', 'columnId', 'value', 'name', 'target', 'format',
+          'text', 'reason',
+        ],
+      },
+    },
+  },
+  required: ['proposals'],
+};
+
+// User-meddelandet: kompakt kontext + texten. ALDRIG hela datasetet —
+// kolumner (id/namn/roll/typ), max 60 produktnamn, aktiva stilar, mall-listan.
+export function buildUserMessage({ text, context, lang }) {
+  const ctx = {
+    lang: lang === 'en' ? 'en' : 'sv',
+    templates: (context?.templates || []).slice(0, 12),
+    headers: (context?.headers || []).slice(0, 30),
+    products: (context?.products || []).slice(0, 60),
+    documentStyles: context?.documentStyles || {},
+  };
+  return `CONTEXT:\n${JSON.stringify(ctx)}\n\nUSER TEXT:\n${String(text || '').slice(0, 500)}`;
+}
+
+// Deterministiska vakter EFTER LLM-svaret — UI-garantier får inte hänga på
+// prompt-lydnad. Körs server-side; klienten kör dessutom egna vakter mot
+// live-state (templateId finns, rowId finns, target finns).
+export function normalizeProposals(raw, context) {
+  const list = Array.isArray(raw?.proposals) ? raw.proposals : [];
+  const rowIds = new Set((context?.products || []).map((p) => p.rowId));
+  const colIds = new Set((context?.headers || []).map((h) => h.id));
+  const tplIds = new Set((context?.templates || []).map((t) => t.id));
+  const out = [];
+  for (const p of list.slice(0, 3)) {
+    if (!p || !ACTION_TYPES.includes(p.type)) continue;
+    const n = {
+      type: p.type,
+      summary: String(p.summary || '').slice(0, 200),
+      confidence: Math.min(1, Math.max(0, Number(p.confidence) || 0)),
+      templateId: String(p.templateId || ''),
+      patch: null,
+      rowId: String(p.rowId || ''),
+      candidateRowIds: (Array.isArray(p.candidateRowIds) ? p.candidateRowIds : [])
+        .map(String).filter((id) => rowIds.size === 0 || rowIds.has(id)).slice(0, 6),
+      columnId: String(p.columnId || ''),
+      value: String(p.value || '').slice(0, 200),
+      name: String(p.name || '').replace(/\s+/g, ' ').trim().slice(0, 40),
+      target: TOUR_TARGETS.includes(p.target) ? p.target : '',
+      format: p.format === 'share' ? 'share' : 'pdf',
+      text: String(p.text || '').slice(0, 500),
+      reason: String(p.reason || '').slice(0, 200),
+    };
+    // patchJson → vitlistad patch. Ogiltig JSON ⇒ ingen patch.
+    if (p.patchJson) {
+      try {
+        const parsed = JSON.parse(p.patchJson);
+        const patch = {};
+        for (const k of DOC_STYLE_KEYS) {
+          if (parsed && Object.prototype.hasOwnProperty.call(parsed, k)) patch[k] = parsed[k];
+        }
+        if (Object.keys(patch).length) n.patch = patch;
+      } catch { /* släpp ogiltig patch */ }
+    }
+    // Referens-vakter: pekar förslaget på något som inte finns → degradera
+    // till unknown i stället för att skicka en trasig action till UI:t.
+    if (n.type === 'set_template' && tplIds.size && !tplIds.has(n.templateId)) continue;
+    if ((n.type === 'update_product' || n.type === 'hide_product') && rowIds.size && n.rowId && !rowIds.has(n.rowId)) continue;
+    if ((n.type === 'update_product' || n.type === 'rename_column' || n.type === 'set_column_role') && colIds.size && n.columnId && !colIds.has(n.columnId)) continue;
+    if (n.type === 'set_document_style' && !n.patch) continue;
+    if (n.type === 'show_me' && !n.target) continue;
+    out.push(n);
+  }
+  return out;
+}

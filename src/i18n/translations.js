@@ -720,10 +720,10 @@ export const translations = {
     tocEditingHint: 'Style via Design panel',
     aiAnalysisFailed: 'Analysis failed',
 
-    // Assistant (agent chat, Fas 0)
-    assistantName: 'Assistant',
-    assistantTooltip: 'Assistant — tell me what to do and I do it',
-    assistantGreeting: 'Hi! Tell me what you want and I\'ll do it — you confirm every change first, and everything can be undone.\n\nTry:\n· "make it more luxurious"\n· "switch to Nordic Minimal"\n· "set the price of Cloudberry Hand Wash to 169"\n· "group by category"\n· "export as PDF"\n· "how do I add images?"',
+    // Kaisa (agent chat)
+    assistantName: 'Kaisa',
+    assistantTooltip: 'Kaisa — tell me what to do and I do it',
+    assistantGreeting: 'Hi, I\'m Kaisa! Tell me what you want and I\'ll do it — you confirm every change first, and everything can be undone.\n\nTry:\n· "make it more luxurious"\n· "switch to Nordic Minimal"\n· "set the price of Cloudberry Hand Wash to 169"\n· "group by category"\n· "export as PDF"\n· "how do I add images?"',
     assistantPlaceholder: 'Tell me what you want to do…',
     assistantSend: 'Send',
     assistantApply: 'Apply',
@@ -740,6 +740,8 @@ export const translations = {
     assistantFailed: 'could not be applied',
     assistantAlreadyTemplate: 'The {0} template is already active.',
     assistantAlreadyGrouped: 'The catalog is already grouped by {0}.',
+    assistantThinking: 'Kaisa is thinking…',
+    assistantGuestAiHint: 'Tip: sign in and I\'ll understand free-form requests too (AI interpretation).',
   },
 
   sv: {
@@ -1463,10 +1465,10 @@ export const translations = {
     emptyPageEditHint: 'Tom sida — klicka för att redigera',
     aiAnalysisFailed: 'Analysen misslyckades',
 
-    // Assistenten (agent-chatt, Fas 0)
-    assistantName: 'Assistenten',
-    assistantTooltip: 'Assistenten — säg vad du vill göra så gör jag det',
-    assistantGreeting: 'Hej! Säg vad du vill så gör jag det — du bekräftar varje ändring först, och allt går att ångra.\n\nTesta:\n· "gör den mer lyxig"\n· "byt till Nordic Minimal"\n· "sätt priset på Cloudberry Hand Wash till 169"\n· "gruppera per kategori"\n· "exportera som PDF"\n· "hur lägger jag till bilder?"',
+    // Kaisa (agent-chatt)
+    assistantName: 'Kaisa',
+    assistantTooltip: 'Kaisa — säg vad du vill göra så gör jag det',
+    assistantGreeting: 'Hej, jag är Kaisa! Säg vad du vill så gör jag det — du bekräftar varje ändring först, och allt går att ångra.\n\nTesta:\n· "gör den mer lyxig"\n· "byt till Nordic Minimal"\n· "sätt priset på Cloudberry Hand Wash till 169"\n· "gruppera per kategori"\n· "exportera som PDF"\n· "hur lägger jag till bilder?"',
     assistantPlaceholder: 'Skriv vad du vill göra…',
     assistantSend: 'Skicka',
     assistantApply: 'Genomför',
@@ -1483,5 +1485,7 @@ export const translations = {
     assistantFailed: 'kunde inte genomföras',
     assistantAlreadyTemplate: 'Mallen {0} är redan aktiv.',
     assistantAlreadyGrouped: 'Katalogen är redan grupperad per {0}.',
+    assistantThinking: 'Kaisa tänker…',
+    assistantGuestAiHint: 'Tips: logga in så förstår jag friare formuleringar också (AI-tolkning).',
   },
 };
