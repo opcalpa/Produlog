@@ -41,6 +41,7 @@ import {
 import { hasAnyOverride } from '../../lib/catalogOverrides';
 import { pickRenderer } from '../../lib/layoutNormalize';
 import TableSurfacePanel from './TableSurfacePanel';
+import AccessoryDisplayPanel from './AccessoryDisplayPanel';
 import DataRowInspector from '../table/inspectors/DataRowInspector';
 import CategoryRowInspector from '../table/inspectors/CategoryRowInspector';
 import { deriveCategories } from '../../utils/deriveCategories';
@@ -60,6 +61,7 @@ const ROLE_LABEL = {
   sectionTitle: 'Section title',
   productImage: 'Product image',
   productCard: 'Product card',
+  accessoryBlock: 'Accessories',
   seasonTitle: 'Collection title',
   seasonSubtitle: 'Collection subtitle',
   seasonDescription: 'Collection description',
@@ -229,6 +231,9 @@ export default function EditorInspector({ onSnapshot, onReplaceImage, width = 28
               // Product/data spread — "Product pages · all" makes the scope
               // explicit (vs special pages, which select individually).
               if (primary.role === 'page') return 'Product pages · all';
+              // Accessory block — document-wide style, so frame it as "all"
+              // rather than exposing the technical acc-<rowid> address.
+              if (primary.role === 'accessoryBlock') return 'Accessories · all products';
               if (PAGE_CHROME_ROLES.includes(primary.role)) {
                 return roleLabel(primary.role) + ' · all pages';
               }
@@ -260,7 +265,7 @@ export default function EditorInspector({ onSnapshot, onReplaceImage, width = 28
           </div>
         )}
 
-        {primary && primary.role !== 'productCard' && primary.role !== 'sectionTitle' && primary.role !== 'pageLogo' && primary.role !== 'cover' && !FREE_ROLES.includes(primary.role) && !PAGE_CHROME_ROLES.includes(primary.role) && mode === 'style' && (
+        {primary && primary.role !== 'productCard' && primary.role !== 'sectionTitle' && primary.role !== 'pageLogo' && primary.role !== 'cover' && primary.role !== 'accessoryBlock' && !FREE_ROLES.includes(primary.role) && !PAGE_CHROME_ROLES.includes(primary.role) && mode === 'style' && (
           <ScopeToggle scope={scope} setScope={setScope} role={primary.role} roleCount={roleCount} multiCount={sameRole ? selected.length : 0} roleOverrideCount={roleOverrideCount} onResetRole={resetRole} />
         )}
 
@@ -310,6 +315,8 @@ export default function EditorInspector({ onSnapshot, onReplaceImage, width = 28
 
       {mode === 'data' && dataModeAvailable ? (
         <DataModeBody single={primary} isCategorySelection={isCategorySelection} imageLookup={imageLookup} />
+      ) : primary && primary.role === 'accessoryBlock' ? (
+        <AccessoryDisplayPanel onSnapshot={onSnapshot} />
       ) : primary ? (
         <SelectedBody single={primary} extraIds={siblingIds} scope={scope} hasOverride={hasOverride} onSnapshot={onSnapshot} onReplaceImage={onReplaceImage} layoutProps={{ groupBy, categoryColumns, onGroupByChange }} />
       ) : multi ? (

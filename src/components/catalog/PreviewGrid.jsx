@@ -163,7 +163,7 @@ const PreviewGrid = forwardRef(function PreviewGrid(
           ? accessories?.byParentId?.get(row.id)
           : null;
         const accessoryStrip = rowAccessories?.length > 0
-          ? <AccessoryStrip accessories={rowAccessories} headers={headers} ds={ds} imageLookup={imageLookup} skuColumnIndex={skuColumnIndex} nameColIndex={nameColIndex} heroRole={heroRole} />
+          ? <AccessoryStrip accessories={rowAccessories} headers={headers} ds={ds} imageLookup={imageLookup} skuColumnIndex={skuColumnIndex} nameColIndex={nameColIndex} heroRole={heroRole} parentRowId={row.id} />
           : null;
 
         const gCardEid = cardElementId(row.id);

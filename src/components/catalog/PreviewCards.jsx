@@ -214,7 +214,7 @@ const PreviewCards = forwardRef(function PreviewCards(
           ? accessories?.byParentId?.get(row.id)
           : null;
         const accessoryStrip = rowAccessories?.length > 0
-          ? <AccessoryStrip accessories={rowAccessories} headers={headers} ds={ds} imageLookup={imageLookup} skuColumnIndex={skuColumnIndex} nameColIndex={nameColIndex} heroRole={heroRole} />
+          ? <AccessoryStrip accessories={rowAccessories} headers={headers} ds={ds} imageLookup={imageLookup} skuColumnIndex={skuColumnIndex} nameColIndex={nameColIndex} heroRole={heroRole} parentRowId={row.id} />
           : null;
 
         const cardEid = cardElementId(row.id);

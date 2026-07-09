@@ -10,7 +10,66 @@
    panel needs but the Inspector lacked — ChromeSelect, PanelGroup — are
    added here too (the Inspector can adopt them later). */
 
+import { useLayoutEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import ColorField from './ColorField';
+
+// Panel popover — dropdown menus opened from inside the (often narrow) left
+// panel or Inspector. Portals to <body> at a fixed position clamped to the
+// viewport, so it ALWAYS fits regardless of panel width, and closes on any
+// outside mousedown or Escape (no forced choice). Anchor is the opener's
+// getBoundingClientRect(), captured at open time.
+export function PanelPopover({ anchorRect, onClose, align = 'left', minWidth = 160, children }) {
+  const ref = useRef(null);
+  const [pos, setPos] = useState(null);
+
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el || !anchorRect) return;
+    const w = Math.max(el.offsetWidth, minWidth);
+    const h = el.offsetHeight;
+    let left = align === 'right' ? anchorRect.right - w : anchorRect.left;
+    left = Math.max(8, Math.min(left, window.innerWidth - w - 8));
+    let top = anchorRect.bottom + 2;
+    if (top + h > window.innerHeight - 8) top = Math.max(8, anchorRect.top - h - 2);
+    setPos({ left, top });
+  }, [anchorRect, align, minWidth]);
+
+  useLayoutEffect(() => {
+    function onDown(e) {
+      if (ref.current && !ref.current.contains(e.target)) onClose();
+    }
+    function onKey(e) {
+      if (e.key === 'Escape') { e.stopPropagation(); onClose(); }
+    }
+    document.addEventListener('mousedown', onDown, true);
+    document.addEventListener('keydown', onKey, true);
+    return () => {
+      document.removeEventListener('mousedown', onDown, true);
+      document.removeEventListener('keydown', onKey, true);
+    };
+  }, [onClose]);
+
+  if (!anchorRect) return null;
+  return createPortal(
+    <div
+      ref={ref}
+      className="pl-grid-menu rounded py-1"
+      style={{
+        position: 'fixed', zIndex: 200, minWidth,
+        left: pos?.left ?? -9999, top: pos?.top ?? -9999,
+        maxHeight: 320, overflowY: 'auto',
+        background: 'var(--bg-2)', border: '1px solid var(--rule-2)',
+        boxShadow: '0 8px 28px rgba(0,0,0,0.4)',
+        visibility: pos ? 'visible' : 'hidden',
+      }}
+      onMouseDown={(e) => e.stopPropagation()}
+    >
+      {children}
+    </div>,
+    document.body
+  );
+}
 
 // Row layout shared by every labelled control: a fixed label column + control.
 export const ROW = { display: 'grid', gridTemplateColumns: '78px 1fr', alignItems: 'center', gap: 8, marginBottom: 8 };

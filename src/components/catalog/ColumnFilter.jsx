@@ -5,7 +5,8 @@ import { useT } from '../../i18n/useI18n';
 import { IMAGE_ROLES } from '../../utils/imageAnalyzer';
 import { CATEGORY_ROLES, categoryLevelLabel, categoryRoleLabel, levelOfRole } from '../../lib/categoryLevels';
 import { COLLECTION_ROLE, isCollectionRole } from '../../lib/collectionColumns';
-import { FIELD } from './panelControls';
+import { ACCESSORY_ROLE, isAccessoryRole } from '../../lib/accessoryColumns';
+import { FIELD, PanelPopover } from './panelControls';
 
 // Roles surfaced in the "+ Add image column" dropdown when the user's library
 // hasn't tagged any images with explicit roles yet. Once availableRoles has
@@ -93,12 +94,13 @@ export default function ColumnFilter({
   const [editingIdx, setEditingIdx] = useState(null);
   const [editingDraft, setEditingDraft] = useState('');
 
-  // "+ Add image column" popover anchor (P1a)
-  const [addRolePickerOpen, setAddRolePickerOpen] = useState(false);
+  // "+ Add image column" popover — anchor rect captured at open (portal
+  // positioning; null = closed).
+  const [addRolePickerAnchor, setAddRolePickerAnchor] = useState(null);
 
-  // P1c.1: category-role picker open state — which column index has its
-  // mini-dropdown open. One at a time; click anywhere outside collapses.
-  const [categoryRolePickerIdx, setCategoryRolePickerIdx] = useState(null);
+  // P1c.1: role picker open state — which column index has its dropdown open
+  // + the opener's rect for the portal popover. Outside click / Esc closes.
+  const [rolePicker, setRolePicker] = useState(null); // { index, rect }
   const setHeaderRole = useTableStore((s) => s.setHeaderRole);
 
   function commitOverride(realIdx, header, raw) {
@@ -159,7 +161,7 @@ export default function ColumnFilter({
     if (!onImageRoleColumnsChange) return;
     if (imageRoleColumns.includes(role)) return;
     onImageRoleColumnsChange([...imageRoleColumns, role]);
-    setAddRolePickerOpen(false);
+    setAddRolePickerAnchor(null);
   }
 
   // Build unified selected items list: data columns + per-role image columns.
@@ -352,54 +354,30 @@ export default function ColumnFilter({
                 warn token (not accent) so a category tag reads distinct from
                 the selection accent. */}
             {header.type === 'text' && (
-              <div className="relative">
-                <button
-                  type="button"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    setCategoryRolePickerIdx(categoryRolePickerIdx === index ? null : index);
-                  }}
-                  className="text-[10px] px-1.5 py-[1px] rounded transition-colors"
-                  style={header.role
-                    ? { border: '1px solid var(--warn)', background: 'color-mix(in srgb, var(--warn) 14%, transparent)', color: 'var(--warn)', fontWeight: 500 }
-                    : { border: '1px solid transparent', color: 'var(--fg-4)' }}
-                  title={header.role
-                    ? `Column role: ${header.role}. Click to change.`
-                    : 'Tag this column as a category level (Categories table & Group by) or as the Collection column'}
-                >
-                  {header.role
-                    ? `🏷 ${isCollectionRole(header.role) ? t('collectionRoleTag') : categoryRoleLabel(t, header.role)}`
-                    : '🏷'}
-                </button>
-                {categoryRolePickerIdx === index && (
-                  <div className="pl-grid-menu absolute z-20 right-0 top-full mt-0.5 rounded py-1 min-w-[180px]"
-                    style={{ background: 'var(--bg-2)', border: '1px solid var(--rule-2)', boxShadow: '0 8px 28px rgba(0,0,0,0.4)' }}>
-                    {[
-                      { value: null, label: t('noCategoryTag') },
-                      ...CATEGORY_ROLES.map((r) => ({ value: r, label: categoryLevelLabel(t, levelOfRole(r)) })),
-                      { value: COLLECTION_ROLE, label: t('collectionRoleTag') },
-                    ].map((opt) => {
-                      const active = (header.role || null) === opt.value;
-                      return (
-                        <button
-                          key={String(opt.value)}
-                          type="button"
-                          onClick={() => {
-                            setHeaderRole(index, opt.value);
-                            setCategoryRolePickerIdx(null);
-                          }}
-                          className="w-full text-left px-2 py-1 text-xs"
-                          style={active
-                            ? { background: 'color-mix(in srgb, var(--warn) 14%, transparent)', color: 'var(--warn)', fontWeight: 500 }
-                            : { color: 'var(--fg)' }}
-                        >
-                          {opt.label}
-                        </button>
-                      );
-                    })}
-                  </div>
-                )}
-              </div>
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setRolePicker(rolePicker?.index === index
+                    ? null
+                    : { index, rect: e.currentTarget.getBoundingClientRect() });
+                }}
+                className="text-[10px] px-1.5 py-[1px] rounded transition-colors"
+                style={header.role
+                  ? { border: '1px solid var(--warn)', background: 'color-mix(in srgb, var(--warn) 14%, transparent)', color: 'var(--warn)', fontWeight: 500 }
+                  : { border: '1px solid transparent', color: 'var(--fg-4)' }}
+                title={header.role
+                  ? `Column role: ${header.role}. Click to change.`
+                  : 'Tag this column as a category level (Categories table & Group by), the Collection column, or the Accessory-of link'}
+              >
+                {header.role
+                  ? `🏷 ${isCollectionRole(header.role)
+                      ? t('collectionRoleTag')
+                      : isAccessoryRole(header.role)
+                        ? t('columnTypeAccessory')
+                        : categoryRoleLabel(t, header.role)}`
+                  : '🏷'}
+              </button>
             )}
             <button
               onClick={() => {
@@ -424,12 +402,46 @@ export default function ColumnFilter({
         );
       })}
 
+      {/* Role tag menu — portalled so it always fits regardless of panel
+          width; outside click / Esc closes without forcing a choice. */}
+      {rolePicker && (() => {
+        const pickedHeader = displayItems.find((d) => d.index === rolePicker.index)?.header;
+        return (
+          <PanelPopover anchorRect={rolePicker.rect} align="right" minWidth={180} onClose={() => setRolePicker(null)}>
+            {[
+              { value: null, label: t('noCategoryTag') },
+              ...CATEGORY_ROLES.map((r) => ({ value: r, label: categoryLevelLabel(t, levelOfRole(r)) })),
+              { value: COLLECTION_ROLE, label: t('collectionRoleTag') },
+              { value: ACCESSORY_ROLE, label: t('columnTypeAccessory') },
+            ].map((opt) => {
+              const active = (pickedHeader?.role || null) === opt.value;
+              return (
+                <button
+                  key={String(opt.value)}
+                  type="button"
+                  onClick={() => {
+                    setHeaderRole(rolePicker.index, opt.value);
+                    setRolePicker(null);
+                  }}
+                  className="w-full text-left px-2 py-1 text-xs"
+                  style={active
+                    ? { background: 'color-mix(in srgb, var(--warn) 14%, transparent)', color: 'var(--warn)', fontWeight: 500 }
+                    : { color: 'var(--fg)' }}
+                >
+                  {opt.label}
+                </button>
+              );
+            })}
+          </PanelPopover>
+        );
+      })()}
+
       {/* + Add image column — only when the library is active. */}
       {canAddRoleColumns && addableRoles.length > 0 && (
-        <div className="relative">
+        <div>
           <button
             type="button"
-            onClick={() => setAddRolePickerOpen((v) => !v)}
+            onClick={(e) => setAddRolePickerAnchor(addRolePickerAnchor ? null : e.currentTarget.getBoundingClientRect())}
             className="flex items-center gap-1.5 mt-1 mb-1 py-0.5 px-0.5 transition-colors"
             style={{ fontSize: 11, color: 'var(--accent)', background: 'transparent', border: 0, cursor: 'pointer' }}
           >
@@ -439,9 +451,8 @@ export default function ColumnFilter({
             </svg>
             <span>Add image column</span>
           </button>
-          {addRolePickerOpen && (
-            <div className="pl-grid-menu absolute z-10 left-0 top-full mt-0.5 rounded py-1 min-w-[140px]"
-              style={{ background: 'var(--bg-2)', border: '1px solid var(--rule-2)', boxShadow: '0 8px 28px rgba(0,0,0,0.4)' }}>
+          {addRolePickerAnchor && (
+            <PanelPopover anchorRect={addRolePickerAnchor} minWidth={140} onClose={() => setAddRolePickerAnchor(null)}>
               {addableRoles.map((role) => (
                 <button
                   key={role}
@@ -463,7 +474,7 @@ export default function ColumnFilter({
                   )}
                 </button>
               ))}
-            </div>
+            </PanelPopover>
           )}
         </div>
       )}

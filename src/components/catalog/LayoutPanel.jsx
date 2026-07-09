@@ -161,6 +161,13 @@ export default function LayoutPanel({
           </p>
         ) : (
           <>
+            <ChromeSeg label="Show as" value={s.accessoriesDisplay || 'strip'}
+              options={[
+                { value: 'strip', label: 'Rows', title: 'Compact "+ name price" rows' },
+                { value: 'cards', label: 'Mini cards', title: 'Small thumbnail tiles' },
+                { value: 'table', label: 'Mini table', title: 'Data rows: name · sku · price' },
+              ]}
+              onChange={(v) => set('accessoriesDisplay', v)} />
             <ChromeToggle label="Only under parent" on={s.accessoriesHideFromFlow !== false}
               onChange={(v) => set('accessoriesHideFromFlow', v)} />
             <p className="pl-mono" style={HINT}>
