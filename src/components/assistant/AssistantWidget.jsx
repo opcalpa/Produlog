@@ -11,6 +11,7 @@ import { restoreAgentSnapshot } from '../../agent/agentSnapshot';
 import { llmRouteCommand, hasAiSession } from '../../agent/llmRoute';
 import { trackAgentEvent, saveAgentMemory, sourceOfProposal } from '../../agent/agentTelemetry';
 import { buildProactiveSuggestions } from '../../agent/proactive';
+import { buildCsvImportProposal, fileLooksLikeExcel, fileTooBig } from '../../agent/fileImport';
 import { getHelperFaq } from '../layout/helperContent';
 import { routeForTarget } from '../layout/tourTargets';
 
@@ -49,9 +50,36 @@ export default function AssistantWidget() {
   const [input, setInput] = useState('');
   const [busy, setBusy] = useState(false);
   const [listening, setListening] = useState(false);
+  const [dragOver, setDragOver] = useState(false);
   const threadRef = useRef(null);
   const inputRef = useRef(null);
   const recognitionRef = useRef(null);
+  const fileInputRef = useRef(null);
+
+  // Fas 6: fil i chatten. En släppt/vald CSV går genom EXAKT samma pipeline
+  // som manuella importen (parse → inferens → typade headers) och blir ett
+  // vanligt bekräfta-kort — inget importeras förrän Genomför klickas.
+  async function handleFile(file) {
+    if (!file) return;
+    addMessage({ role: 'user', text: `📄 ${file.name}` });
+    if (fileLooksLikeExcel(file.name)) {
+      addMessage({ role: 'assistant', text: t('assistantFileExcelHint') });
+      return;
+    }
+    if (fileTooBig(file.size)) {
+      addMessage({ role: 'assistant', text: t('assistantFileTooBig') });
+      return;
+    }
+    let text = '';
+    try { text = await file.text(); } catch { /* felmeddelande nedan */ }
+    const res = buildCsvImportProposal(file.name, text, t);
+    if (res.error) {
+      addMessage({ role: 'assistant', text: res.error });
+      return;
+    }
+    addMessage({ role: 'assistant', proposals: [{ ...res.proposal, state: 'pending' }] });
+    trackAgentEvent('proposed', { source: 'rules', actionType: 'import_data' });
+  }
 
   // Fas 5: röst via Web Speech API där det finns (Chrome/Edge — Produlog är
   // desktop-tung). Mic-knappen döljs helt där stödet saknas (Safari/iOS);
@@ -239,6 +267,20 @@ export default function AssistantWidget() {
     for (const p of chosen) trackAgentEvent('applied', { source: sourceOfProposal(p), actionType: p.action.type });
     if (receipt) addMessage({ role: 'assistant', receipt });
     if (exports.length) doExport();
+
+    // Fas 6: efter en filimport — kör städ-checkarna direkt när användaren
+    // faktiskt bryr sig (samma deterministiska checkar som proaktiven).
+    if (mutating.some((p) => p.action.type === 'import_data')) {
+      const { actionable, tips } = buildProactiveSuggestions(t);
+      if (actionable.length || tips.length) {
+        addMessage({ role: 'assistant', text: t('assistantPostImportIntro') });
+        for (const tip of tips) addMessage({ role: 'assistant', text: tip.text, showTarget: tip.target });
+        if (actionable.length) {
+          addMessage({ role: 'assistant', proposals: actionable.map((p) => ({ ...p, state: 'pending' })) });
+          for (const p of actionable) trackAgentEvent('proposed', { source: 'rules', actionType: p.action.type });
+        }
+      }
+    }
   }
 
   function dismissProposal(msg, id) {
@@ -318,10 +360,14 @@ export default function AssistantWidget() {
       {open && (
         <div
           className="pl-grid-menu border rounded-lg"
+          onDragOver={(e) => { e.preventDefault(); setDragOver(true); }}
+          onDragLeave={() => setDragOver(false)}
+          onDrop={(e) => { e.preventDefault(); setDragOver(false); handleFile(e.dataTransfer?.files?.[0]); }}
           style={{
             position: 'fixed', right: 18, bottom: 68, zIndex: 91,
             width: PANEL_W, maxWidth: 'calc(100vw - 36px)', height: 460, maxHeight: 'calc(100vh - 120px)',
             display: 'flex', flexDirection: 'column', overflow: 'hidden',
+            outline: dragOver ? '2px dashed var(--accent)' : 'none', outlineOffset: -4,
           }}
         >
           {/* Header */}
@@ -452,6 +498,24 @@ export default function AssistantWidget() {
 
           {/* Input */}
           <div style={{ display: 'flex', gap: 7, padding: '9px 13px', borderTop: '1px solid var(--rule-2)' }}>
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept=".csv,.tsv,.txt"
+              style={{ display: 'none' }}
+              onChange={(e) => { handleFile(e.target.files?.[0]); e.target.value = ''; }}
+            />
+            <button
+              onClick={() => fileInputRef.current?.click()}
+              title={t('assistantAttach')}
+              aria-label={t('assistantAttach')}
+              data-testid="assistant-attach"
+              style={{ width: 32, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'transparent', color: 'var(--fg-3)', border: '1px solid var(--rule-2)', cursor: 'pointer' }}
+            >
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48" />
+              </svg>
+            </button>
             <input
               ref={inputRef}
               value={input}

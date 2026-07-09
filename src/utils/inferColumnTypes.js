@@ -19,9 +19,12 @@ const URL_RE = /^https?:\/\/\S+$/i;
 
 const IMAGE_NAME_RE = /\b(bild|image|photo|photo\s*url|foto|picture|img|url.*bild|bild.*url)\b/i;
 
-const CATEGORY_NAME_RE = /\b(kategori|category|kateg|grupp|section|sub)\b/i;
+// Svenska sammansättningar saknar ordgräns framför stammen (Underkategori,
+// Huvudkategori, Utpris, Inpris) — därför matchas kategori/pris utan ledande
+// \b men MED avslutande \b ("prislista" träffas alltså inte av pris\b).
+const CATEGORY_NAME_RE = /\b(category|kateg|grupp|section|sub)\b|kategori(er)?\b/i;
 
-const PRICE_NAME_RE = /\b(price|pris|cost|kostnad|msrp|rrp|retail|amount|sum|belopp)\b/i;
+const PRICE_NAME_RE = /\b(price|cost|kostnad|msrp|rrp|retail|amount|sum|belopp)\b|pris\b/i;
 
 // Patterns to extract a currency from header names like "Pris (SEK)", "Cost USD".
 const CURRENCY_PATTERN = /\b(SEK|NOK|DKK|USD|EUR|GBP|JPY|CHF|CAD|AUD)\b/i;
@@ -65,7 +68,7 @@ function urlShare(values) {
 function isNumeric(v) {
   if (v == null) return false;
   const cleaned = String(v).trim()
-    .replace(/[\$€£¥₹]/g, '')
+    .replace(/[$€£¥₹]/g, '')
     .replace(/\b(kr|sek|usd|eur|gbp|jpy|nok|dkk|chf|cad|aud)\b/gi, '')
     .replace(/\s/g, '')
     .replace(/,(?=\d{3}\b)/g, '')
@@ -106,9 +109,9 @@ function inferCategoryLevel(name) {
   // Match trailing digit (Kategori 1, Category 2, Sub 3…)
   const m = name.match(/(\d+)\s*$/);
   if (m) return Math.max(1, parseInt(m[1], 10));
-  // Parent/sub hints
-  if (/parent/i.test(name)) return 1;
-  if (/sub/i.test(name)) return 2;
+  // Parent/sub hints (svenska: Underkategori = nivå 2, Huvudkategori = nivå 1)
+  if (/parent|huvud/i.test(name)) return 1;
+  if (/sub|under/i.test(name)) return 2;
   return 1;
 }
 

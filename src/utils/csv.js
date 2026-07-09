@@ -1,7 +1,22 @@
+// Svensk/nordisk Excel exporterar semikolonseparerad CSV (locale-standard),
+// och TSV förekommer från copy-paste. Detektera avgränsaren ur headerraden
+// (utanför citattecken); komma vinner vid lika så gamla komma-filer beter
+// sig exakt som förut.
+function detectDelimiter(line) {
+  const counts = { ',': 0, ';': 0, '\t': 0 };
+  let inQuotes = false;
+  for (const ch of line) {
+    if (ch === '"') inQuotes = !inQuotes;
+    else if (!inQuotes && ch in counts) counts[ch] += 1;
+  }
+  return [',', ';', '\t'].reduce((best, d) => (counts[d] > counts[best] ? d : best), ',');
+}
+
 export function parseCSV(text) {
   const lines = text.split(/\r?\n/).filter((l) => l.trim());
   if (lines.length === 0) return { headers: [], rows: [] };
 
+  const delim = detectDelimiter(lines[0]);
   const parse = (line) => {
     const cells = [];
     let current = '';
@@ -20,7 +35,7 @@ export function parseCSV(text) {
       } else {
         if (ch === '"') {
           inQuotes = true;
-        } else if (ch === ',') {
+        } else if (ch === delim) {
           cells.push(current);
           current = '';
         } else {

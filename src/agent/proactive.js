@@ -40,9 +40,10 @@ export function buildProactiveSuggestions(t) {
     }
   }
 
-  // 2. Ingen kategoriroll taggad men en kolumn som HETER kategori finns →
-  // riktigt actionable förslag (samma muskel som "gruppera per …").
-  const hasCategoryRole = headers.some((h) => isCategoryRole(h.role));
+  // 2. Ingen kategorisignal alls (varken roll ELLER legacy type='category')
+  // men en kolumn som HETER kategori finns → riktigt actionable förslag
+  // (samma muskel som "gruppera per …").
+  const hasCategoryRole = headers.some((h) => isCategoryRole(h.role) || h.type === 'category');
   if (!hasCategoryRole) {
     const catIdx = headers.findIndex((h) => CATEGORY_NAME_RE.test((h.name || '').trim()));
     if (catIdx >= 0) {

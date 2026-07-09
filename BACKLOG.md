@@ -124,6 +124,29 @@ done: 2026-07-09 — Mic-knapp i Kaisas inputrad via Web Speech API: sv-SE/en-US
 MEDVETEN AVVIKELSE från handoff-briefen ("recorder-först + server-transkribering för iOS"): server-STT kräver en NY leverantör (Anthropic gör inte tal-till-text) med egen nyckel/fakturering — det är ett leverantörsbeslut som lyfts separat i stället för att gissas. Web Speech-vägen kostar 0 kr, kräver ingen server och täcker desktop-Chrome/Edge där Produlog-användarna bor. Recorder+server-spåret parkerat i kortet nedan.
 
 ---
+id: kaisa-filer-fas-6
+status: done
+priority: P1
+tags: [agent, kaisa, csv, import, files, nordic-locale, deterministic]
+created: 2026-07-10
+updated: 2026-07-10
+done: 2026-07-10 — Chrome-verifierad hela cykeln med Håkan-lik semikolon-CSV (svenska rubriker Artikel/Ben/Kategori/Underkategori/Utpris): drop → kort "Importerar 4 produkter (5 kolumner) · ersätter de 8 rader som finns" + mappning "Kategori → kategori (nivå 1) · Underkategori → nivå 2 · Utpris → pris" → Genomför → 4 rader i tabellen → Ångra → alla 8 Maja-rader tillbaka. Excel-fil → vänlig spara-som-CSV-hint. 0 konsolfel. BONUS-fixar som gagnar ÄVEN manuella importen: parseCSV detekterar nu avgränsare (semikolon/tab — svensk Excel-standard, "nordisk locale"-kilen från CM-teardownen!) och inferColumnTypes förstår svenska sammansättningar (Underkategori→nivå 2, Utpris/Huvudkategori).
+---
+## Kaisa Fas 6: filer i chatten (CSV-drop → importförslag → städtips)
+Gem-knapp + drag-and-drop på Kaisas panel (accept .csv/.tsv/.txt, 2 MB-tak). Släppt fil går genom EXAKT samma pipeline som manuella importen (parseCSV → inferColumnTypes → mergeHeaderTypes, speglar ColumnReviewStep) → ETT bekräfta-kort med antal produkter/kolumner, ÄRLIG ersätter-varning när tabellen har data, och människoläsbar mappning av det som känts igen. Inget importeras förrän Genomför; ångringsbart via composite-snapshoten. Efter genomförd import körs Fas 4-städcheckarna en gång ("Importerat! Jag tittade igenom datat:") — tyst när inget behöver fixas. 0 credits, allt deterministiskt.
+
+---
+id: kaisa-kolumnrad-llm
+status: todo
+priority: P2
+tags: [agent, kaisa, csv, llm, haiku]
+created: 2026-07-10
+updated: 2026-07-10
+---
+## Kaisa kolumnrådgivning via LLM (för riktigt stökiga filer)
+När deterministiska inferensen missar ("Art.nr / Ben. / Utpris inkl moms / Kat1") → skicka BARA kolumnnamn + 2–3 exempelvärden per kolumn (aldrig hela datat) till agent-route och få mappningsförslag som set_column_role/updateHeaderType-kort. Kräver: nytt action-läge eller utökad kontext i prompt.js + golden cases. Bygg när verkliga filer börjar missa — varje miss blir ett golden-case först.
+
+---
 id: kaisa-rost-server-transkribering
 status: todo
 priority: P3

@@ -21,6 +21,7 @@ import { nameColumnIndex } from './agentContext';
 export const MUTATING_TYPES = new Set([
   'set_template', 'set_document_style', 'set_column_role',
   'rename_column', 'update_product', 'add_product', 'hide_product',
+  'import_data',
 ]);
 
 function applyOne(action) {
@@ -72,6 +73,13 @@ function applyOne(action) {
     case 'hide_product': {
       if (!action.rowId) return null;
       table.setRowsHidden([action.rowId], true);
+      return { nav: 'data' };
+    }
+    case 'import_data': {
+      // Samma action som manuella CSV-importen (Fas 6: fil i chatten).
+      // Ersätter tabellen — ångras via composite-snapshoten.
+      if (!Array.isArray(action.headers) || !Array.isArray(action.rows) || !action.rows.length) return null;
+      table.importData(action.headers, action.rows);
       return { nav: 'data' };
     }
     default:
