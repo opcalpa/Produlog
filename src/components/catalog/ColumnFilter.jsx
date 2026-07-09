@@ -7,6 +7,8 @@ import { CATEGORY_ROLES, categoryLevelLabel, categoryRoleLabel, levelOfRole } fr
 import { COLLECTION_ROLE, isCollectionRole } from '../../lib/collectionColumns';
 import { ACCESSORY_ROLE, isAccessoryRole } from '../../lib/accessoryColumns';
 import { FIELD, PanelPopover } from './panelControls';
+import useCatalogPageStore from '../../store/useCatalogPageStore';
+import { pickRenderer } from '../../lib/layoutNormalize';
 
 // Roles surfaced in the "+ Add image column" dropdown when the user's library
 // hasn't tagged any images with explicit roles yet. Once availableRoles has
@@ -101,6 +103,10 @@ export default function ColumnFilter({
   // P1c.1: role picker open state — which column index has its dropdown open
   // + the opener's rect for the portal popover. Outside click / Esc closes.
   const [rolePicker, setRolePicker] = useState(null); // { index, rect }
+
+  // Layout-conditional controls (e.g. image-column titles are Table-only).
+  const catalogDs = useCatalogPageStore((s) => s.documentStyles);
+  const isTableLayout = pickRenderer(catalogDs) === 'table';
   const setHeaderRole = useTableStore((s) => s.setHeaderRole);
 
   function commitOverride(realIdx, header, raw) {
@@ -240,7 +246,9 @@ export default function ColumnFilter({
     return [...set];
   })();
 
-  const showImagesSection = hasActiveImages || productFolders.length > 0 || categoryFolders.length > 0;
+  // Only when there are actual folders to list — an active library with no
+  // folders would render just the bare heading (looked like a leftover).
+  const showImagesSection = productFolders.length > 0 || categoryFolders.length > 0;
   const canAddRoleColumns = !!onImageRoleColumnsChange && hasActiveImages;
 
   const cbStyle = { accentColor: 'var(--accent)' };
@@ -552,8 +560,10 @@ export default function ColumnFilter({
         />
         Hide column titles
       </label>
-      {/* Only relevant when at least one image column is on the page. */}
-      {imageRoleColumns.length > 0 && onShowImageColumnTitlesChange && (
+      {/* Image-column titles only exist in the Table layout (cards render no
+          per-column headers), so the toggle hides outside it. Needs an image
+          column on the page too. */}
+      {isTableLayout && imageRoleColumns.length > 0 && onShowImageColumnTitlesChange && (
         <label className="flex items-center gap-2 mt-1" style={{ fontSize: 11, color: 'var(--fg-3)' }}>
           <input
             type="checkbox"

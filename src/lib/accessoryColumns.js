@@ -43,6 +43,40 @@ export function parseParentRefs(cellValue) {
 
 const norm = (v) => String(v ?? '').trim().toLowerCase();
 
+const FIELD_PRICE_RE = /^(price|pris|cost|kostnad|retail|rek\.?\s*pris)$/i;
+const FIELD_NAME_RE = /^(name|namn|product|produkt|title|titel|item)$/i;
+
+// Which columns CAN be shown as extra fields on an accessory line: plain data
+// columns. Name is always rendered (it identifies the add-on), images render
+// as the thumb, and the accessory-link/colors columns are presentation-owned.
+export function accessoryFieldCandidates(headers) {
+  return headers
+    .map((h, index) => ({ header: h, index }))
+    .filter(({ header: h }) =>
+      !isAccessoryRole(h.role) &&
+      h.type !== 'image' && h.type !== 'image-library' && h.type !== 'colors' &&
+      !FIELD_NAME_RE.test((h.name || '').trim()));
+}
+
+// Default visible fields when the user hasn't picked: just the price column.
+export function defaultAccessoryFieldIds(headers) {
+  let i = headers.findIndex((h) => h.type === 'price');
+  if (i < 0) i = headers.findIndex((h) => FIELD_PRICE_RE.test((h.name || '').trim()));
+  return i >= 0 ? [headers[i].id] : [];
+}
+
+// Effective field header-indexes for rendering: the stored pick (documentStyles
+// .accessoriesFields, array of header ids) or the default. Unknown ids (deleted
+// columns) drop silently.
+export function resolveAccessoryFields(headers, storedIds) {
+  const ids = Array.isArray(storedIds) ? storedIds : defaultAccessoryFieldIds(headers);
+  const candidates = new Set(accessoryFieldCandidates(headers).map((c) => c.header.id));
+  return ids
+    .filter((id) => candidates.has(id))
+    .map((id) => headers.findIndex((h) => h.id === id))
+    .filter((i) => i >= 0);
+}
+
 // Build the parent → accessories lookup for one render pass.
 //
 // Returns:
