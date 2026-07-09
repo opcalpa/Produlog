@@ -58,8 +58,21 @@ export default function usePagination({
       // Minimum row height accounts for product images that may not have loaded yet
       const minRowHeight = hasImages ? Math.max((productImageSize || 40) + 8, 30) : 30;
 
-      tbodyRows.forEach((tr, i) => {
-        const measuredHeight = tr.getBoundingClientRect().height;
+      // One height per DATA row. Nested accessory sub-rows (data-accessory-row)
+      // are extra <tr>s that belong to the preceding parent — merge their
+      // height into it so parent + accessories paginate as ONE unbreakable
+      // unit and the tr↔rows[i] index mapping stays intact.
+      const unitHeights = [];
+      tbodyRows.forEach((tr) => {
+        const h = tr.getBoundingClientRect().height;
+        if (tr.hasAttribute('data-accessory-row') && unitHeights.length > 0) {
+          unitHeights[unitHeights.length - 1] += h;
+          return;
+        }
+        unitHeights.push(h);
+      });
+
+      unitHeights.forEach((measuredHeight, i) => {
         const rowHeight = Math.max(measuredHeight, minRowHeight);
 
         if (currentChunk.length > 0 && usedHeight + rowHeight > contentHeight) {

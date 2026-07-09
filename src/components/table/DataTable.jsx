@@ -446,7 +446,7 @@ export default function DataTable({
   onVisibleRowsChange,
 }) {
   const t = useT();
-  const { headers, rows, addColumn, addCategoryColumn, addCollectionColumn, addColumnOfType, addRow, addTypedColumn, removeColumn, reorderColumn, setColumnsHidden, removeColumns, moveColumns, setRowsHidden, moveRows, setCells } = useTableStore();
+  const { headers, rows, addColumn, addCategoryColumn, addCollectionColumn, addAccessoryColumn, addColumnOfType, addRow, addTypedColumn, removeColumn, reorderColumn, setColumnsHidden, removeColumns, moveColumns, setRowsHidden, moveRows, setCells } = useTableStore();
   const folders = useImageStore((s) => s.folders);
 
   // Track which folder IDs are already added as image-library columns
@@ -1417,6 +1417,17 @@ export default function DataTable({
                         label={t('columnTypeCollection')}
                         onHover={() => setOpenFlyout(null)}
                         onClick={() => { addCollectionColumn(); setShowAddMenu(false); }}
+                      />
+
+                      {/* Accessory of — direct (single role). Links a product row
+                          to its parent product(s); cells take comma-separated
+                          parent SKUs/names so one add-on can serve several
+                          products. Picked via the cell's product picker. */}
+                      <MenuLeafRow
+                        glyph="⊕"
+                        label={t('columnTypeAccessory')}
+                        onHover={() => setOpenFlyout(null)}
+                        onClick={() => { addAccessoryColumn(); setShowAddMenu(false); }}
                       />
 
                       {/* Image ▸ create new / use role / from folder */}

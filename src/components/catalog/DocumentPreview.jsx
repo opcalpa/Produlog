@@ -141,6 +141,7 @@ export default function DocumentPreview({
   onClearBackground,
   imageLookup,
   skuColumnIndex,
+  accessories,
   showGrid,
   onTextStyleClick,
   presentationMode,
@@ -479,21 +480,21 @@ export default function DocumentPreview({
     >
       {!isCards && !isGrid && !isEditorial && measuring && (
         <div style={{ position: 'absolute', left: '-9999px', top: 0, width: `${contentWidthPx}px`, visibility: "hidden", overflow: "visible" }}>
-          <PreviewTable ref={measureRef} headers={headers} rows={rows} selectedColumns={selectedColumns} documentStyles={documentStyles} imageLookup={imageLookup} skuColumnIndex={skuColumnIndex} />
+          <PreviewTable ref={measureRef} headers={headers} rows={rows} selectedColumns={selectedColumns} documentStyles={documentStyles} imageLookup={imageLookup} skuColumnIndex={skuColumnIndex} accessories={accessories} />
         </div>
       )}
 
       {/* Hidden measurement pass for Cards layout */}
       {isCards && measuring && (
         <div style={{ position: 'absolute', left: '-9999px', top: 0, width: `${contentWidthPx}px`, visibility: "hidden", overflow: "visible" }}>
-          <PreviewCards ref={measureRef} headers={headers} rows={decoratedRows} selectedColumns={selectedColumns} documentStyles={documentStyles} imageLookup={imageLookup} skuColumnIndex={skuColumnIndex} />
+          <PreviewCards ref={measureRef} headers={headers} rows={decoratedRows} selectedColumns={selectedColumns} documentStyles={documentStyles} imageLookup={imageLookup} skuColumnIndex={skuColumnIndex} accessories={accessories} />
         </div>
       )}
 
       {/* Hidden measurement pass for Grid (Lookbook) layout */}
       {isGrid && measuring && (
         <div style={{ position: 'absolute', left: '-9999px', top: 0, width: `${contentWidthPx}px`, visibility: "hidden", overflow: "visible" }}>
-          <PreviewGrid ref={measureRef} headers={headers} rows={decoratedRows} selectedColumns={selectedColumns} documentStyles={documentStyles} imageLookup={imageLookup} skuColumnIndex={skuColumnIndex} />
+          <PreviewGrid ref={measureRef} headers={headers} rows={decoratedRows} selectedColumns={selectedColumns} documentStyles={documentStyles} imageLookup={imageLookup} skuColumnIndex={skuColumnIndex} accessories={accessories} />
         </div>
       )}
 
@@ -880,11 +881,11 @@ export default function DocumentPreview({
                       isEditorial ? (
                         <PreviewEditorial headers={headers} rows={entry.rows} selectedColumns={selectedColumns} documentStyles={documentStyles} imageLookup={imageLookup} skuColumnIndex={skuColumnIndex} />
                       ) : isGrid ? (
-                        <PreviewGrid headers={headers} rows={entry.rows} selectedColumns={selectedColumns} documentStyles={documentStyles} imageLookup={imageLookup} skuColumnIndex={skuColumnIndex} />
+                        <PreviewGrid headers={headers} rows={entry.rows} selectedColumns={selectedColumns} documentStyles={documentStyles} imageLookup={imageLookup} skuColumnIndex={skuColumnIndex} accessories={accessories} />
                       ) : isCards ? (
-                        <PreviewCards headers={headers} rows={entry.rows} selectedColumns={selectedColumns} documentStyles={documentStyles} imageLookup={imageLookup} skuColumnIndex={skuColumnIndex} />
+                        <PreviewCards headers={headers} rows={entry.rows} selectedColumns={selectedColumns} documentStyles={documentStyles} imageLookup={imageLookup} skuColumnIndex={skuColumnIndex} accessories={accessories} />
                       ) : (
-                        <PreviewTable headers={headers} rows={entry.rows} selectedColumns={selectedColumns} documentStyles={documentStyles} imageLookup={imageLookup} skuColumnIndex={skuColumnIndex} />
+                        <PreviewTable headers={headers} rows={entry.rows} selectedColumns={selectedColumns} documentStyles={documentStyles} imageLookup={imageLookup} skuColumnIndex={skuColumnIndex} accessories={accessories} />
                       )
                     ) : (
                       <SpecialPagePreview page={entry.page} tocCategories={tocCategories} documentStyles={documentStyles} categoryPageMap={categoryPageMap} bareMode={bareMode} editable={inlineEditable} zoom={zoom} />
@@ -946,11 +947,11 @@ export default function DocumentPreview({
                   isEditorial ? (
                     <PreviewEditorial headers={headers} rows={entry.rows} selectedColumns={selectedColumns} documentStyles={documentStyles} imageLookup={imageLookup} skuColumnIndex={skuColumnIndex} />
                   ) : isGrid ? (
-                    <PreviewGrid headers={headers} rows={entry.rows} selectedColumns={selectedColumns} documentStyles={documentStyles} imageLookup={imageLookup} skuColumnIndex={skuColumnIndex} />
+                    <PreviewGrid headers={headers} rows={entry.rows} selectedColumns={selectedColumns} documentStyles={documentStyles} imageLookup={imageLookup} skuColumnIndex={skuColumnIndex} accessories={accessories} />
                   ) : isCards ? (
-                    <PreviewCards headers={headers} rows={entry.rows} selectedColumns={selectedColumns} documentStyles={documentStyles} imageLookup={imageLookup} skuColumnIndex={skuColumnIndex} />
+                    <PreviewCards headers={headers} rows={entry.rows} selectedColumns={selectedColumns} documentStyles={documentStyles} imageLookup={imageLookup} skuColumnIndex={skuColumnIndex} accessories={accessories} />
                   ) : (
-                    <PreviewTable headers={headers} rows={entry.rows} selectedColumns={selectedColumns} documentStyles={documentStyles} imageLookup={imageLookup} skuColumnIndex={skuColumnIndex} />
+                    <PreviewTable headers={headers} rows={entry.rows} selectedColumns={selectedColumns} documentStyles={documentStyles} imageLookup={imageLookup} skuColumnIndex={skuColumnIndex} accessories={accessories} />
                   )
                 ) : (
                   <SpecialPagePreview page={entry.page} tocCategories={tocCategories} documentStyles={documentStyles} categoryPageMap={categoryPageMap} bareMode />

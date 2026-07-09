@@ -9,6 +9,8 @@ import useAutoCutoutStore from '../../store/useAutoCutoutStore';
 import { resolveHeroCutout } from '../../lib/heroCutout';
 import { heroRoleFor } from '../../lib/imageRoleColumns';
 import ColorChips, { parseColors } from './ColorChips';
+import AccessoryStrip from './AccessoryStrip';
+import { isAccessoryRole } from '../../lib/accessoryColumns';
 
 function HeroImage({ src, aspectRatio, focalX, focalY, bgColor, productName, categoryName, accentColor, font, elementId, styleOverride, treatment }) {
   const [failed, setFailed] = useState(false);
@@ -51,7 +53,7 @@ const RATIO_MAP = {
 };
 
 const PreviewGrid = forwardRef(function PreviewGrid(
-  { headers, rows, selectedColumns, documentStyles, imageLookup, skuColumnIndex },
+  { headers, rows, selectedColumns, documentStyles, imageLookup, skuColumnIndex, accessories },
   ref
 ) {
   const ds = documentStyles || {};
@@ -73,6 +75,8 @@ const PreviewGrid = forwardRef(function PreviewGrid(
     const header = headers[ci];
     if (!header) continue;
     if (header.type === 'colors') { if (colorsColIndex === null) colorsColIndex = ci; continue; }
+    // Accessory-link column = relationship data, rendered as the strip only.
+    if (isAccessoryRole(header.role)) continue;
     const isImageCol = header.type === 'image' || header.type === 'image-library';
     if (heroColIndex === null && isImageCol) {
       heroColIndex = ci;
@@ -155,6 +159,12 @@ const PreviewGrid = forwardRef(function PreviewGrid(
         const chips = productColors.length > 0
           ? <ColorChips colors={productColors} shape={chipShape} size={chipSize} borderColor={ds.borderColor || 'rgba(0,0,0,0.18)'} />
           : null;
+        const rowAccessories = ds.accessoriesEnabled !== false
+          ? accessories?.byParentId?.get(row.id)
+          : null;
+        const accessoryStrip = rowAccessories?.length > 0
+          ? <AccessoryStrip accessories={rowAccessories} headers={headers} ds={ds} imageLookup={imageLookup} skuColumnIndex={skuColumnIndex} nameColIndex={nameColIndex} heroRole={heroRole} />
+          : null;
 
         const gCardEid = cardElementId(row.id);
 
@@ -164,7 +174,8 @@ const PreviewGrid = forwardRef(function PreviewGrid(
           const metaCis = selectedColumns.filter((ci) => {
             const h = headers[ci];
             if (!h) return false;
-            if (h.type === 'image' || h.type === 'image-library') return false;
+            if (h.type === 'image' || h.type === 'image-library' || h.type === 'colors') return false;
+            if (isAccessoryRole(h.role)) return false;
             return ci !== nameColIndex && ci !== descColIndex;
           });
           return (
@@ -200,6 +211,7 @@ const PreviewGrid = forwardRef(function PreviewGrid(
                     {row.cells[descColIndex] ?? ''}
                   </div>
                 )}
+                {accessoryStrip}
               </div>
               <div style={{ display: 'flex', alignItems: 'baseline', gap: 16, flexShrink: 0 }}>
                 {metaCis.map((ci) => {
@@ -311,6 +323,7 @@ const PreviewGrid = forwardRef(function PreviewGrid(
                 selectedColumns.map((ci) => {
                   const header = headers[ci];
                   if (!header || header.type === 'image' || header.type === 'image-library' || header.type === 'colors') return null;
+                  if (isAccessoryRole(header.role)) return null;
                   const val = row.cells[ci] ?? '';
                   if (!val) return null;
                   const isName = ci === nameColIndex || NAME_PATTERNS.test(header.name);
@@ -361,6 +374,7 @@ const PreviewGrid = forwardRef(function PreviewGrid(
               {chips && chipPlacement !== 'below-image' && (
                 <div style={{ marginTop: 4 }}>{chips}</div>
               )}
+              {accessoryStrip}
             </div>
           </div>
         );

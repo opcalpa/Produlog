@@ -1,5 +1,6 @@
-import { forwardRef, useState } from 'react';
+import { forwardRef, Fragment, useState } from 'react';
 import { formatCellValue } from '../../utils/formatCell';
+import { isAccessoryRole } from '../../lib/accessoryColumns';
 import { pickTextColor, luminance } from '../../utils/contrast';
 import useCatalogPageStore from '../../store/useCatalogPageStore';
 import { applyStyle, overrideStyle, cellElementId, cardElementId, nameElementId, ROLE } from '../../lib/catalogOverrides';
@@ -16,6 +17,7 @@ function capitalise(s) {
 }
 
 const NAME_PATTERNS = /^(name|namn|product|produkt|title|titel|item)$/i;
+const PRICE_PATTERNS = /^(price|pris|cost|kostnad|retail|rek\.?\s*pris)$/i;
 
 function FallbackThumbnail({ src, size, bgColor, productName, categoryName, accentColor, font }) {
   const [failed, setFailed] = useState(false);
@@ -99,7 +101,7 @@ function FallbackThumbnail({ src, size, bgColor, productName, categoryName, acce
 }
 
 const PreviewTable = forwardRef(function PreviewTable(
-  { headers, rows, selectedColumns, documentStyles, imageLookup, skuColumnIndex },
+  { headers, rows, selectedColumns, documentStyles, imageLookup, skuColumnIndex, accessories },
   ref
 ) {
   const visibleHeaders = selectedColumns.map((i) => headers[i]).filter(Boolean);
@@ -146,6 +148,9 @@ const PreviewTable = forwardRef(function PreviewTable(
   // so editor and rendered catalog agree on column ordering.
   const columns = [];
   visibleHeaders.forEach((h, vi) => {
+    // The accessory-link column is relationship data — it renders as nested
+    // sub-rows under each parent, never as a raw ref-list column.
+    if (isAccessoryRole(h.role)) return;
     columns.push({ type: 'data', header: h, realIndex: selectedColumns[vi] });
   });
   for (const role of imageRoleColumns) {
@@ -293,6 +298,41 @@ const PreviewTable = forwardRef(function PreviewTable(
           const productName = nameColRealIndex >= 0 ? (row.cells[nameColRealIndex] ?? '') : '';
           const categoryName = catColRealIndex >= 0 ? (row.cells[catColRealIndex] ?? '').trim() : '';
 
+          // Nested accessory sub-rows — indented "└ +" lines directly under
+          // their parent, so the relationship reads in a scannable table too.
+          const accList = (ds.accessoriesEnabled !== false ? accessories?.byParentId?.get(row.id) : null) || null;
+          const priceRealIdx = (() => {
+            let i = headers.findIndex((h) => h.type === 'price');
+            if (i < 0) i = headers.findIndex((h) => PRICE_PATTERNS.test((h.name || '').trim()));
+            return i;
+          })();
+          const accSubRows = accList ? accList.map((a) => {
+            const aSku = skuColumnIndex >= 0 ? a.cells[skuColumnIndex] : null;
+            const aName = (nameColRealIndex >= 0 ? a.cells[nameColRealIndex] : '') || aSku || '';
+            const aImg = aSku ? imageLookup?.getProductImage?.(aSku, 'main') : null;
+            const aPrice = priceRealIdx >= 0 ? formatCellValue(a.cells[priceRealIdx] ?? '', headers[priceRealIdx]) : '';
+            return (
+              <tr key={`${row.id}_acc_${a.id}`}>
+                <td
+                  colSpan={colCount}
+                  className={cellBorderClass}
+                  style={{ ...tdStyle, padding: '2px 12px 4px 30px' }}
+                  data-accessory-row="true"
+                >
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 7, ...metaStyle(ds), lineHeight: 1.4 }}>
+                    <span style={{ opacity: 0.45, flexShrink: 0 }}>└ +</span>
+                    {aImg && (
+                      <img src={aImg} alt="" style={{ width: 18, height: 18, objectFit: 'cover', borderRadius: 3, flexShrink: 0 }} />
+                    )}
+                    <span style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{aName}</span>
+                    {aSku && <span style={{ opacity: 0.55, flexShrink: 0, fontSize: '0.85em' }}>{aSku}</span>}
+                    {aPrice && <span style={{ flexShrink: 0, opacity: 0.9, whiteSpace: 'nowrap' }}>{aPrice}</span>}
+                  </div>
+                </td>
+              </tr>
+            );
+          }) : null;
+
           // Per-product format override: render this product as a CARD that
           // spans the full table width, so a table page can pop selected
           // products as cards. Name + meta keep their element ids so they
@@ -308,7 +348,8 @@ const PreviewTable = forwardRef(function PreviewTable(
             const metaCols = columns.filter((c) => c.header && c.realIndex !== nameColRealIndex
               && c.header.type !== 'image' && c.header.type !== 'image-library' && c.type !== 'image');
             return (
-              <tr key={row.id}>
+              <Fragment key={row.id}>
+              <tr>
                 <td colSpan={colCount} style={{ padding: '8px 6px' }}
                   data-element-id={cardEid} data-role={ROLE.card}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 14,
@@ -340,12 +381,15 @@ const PreviewTable = forwardRef(function PreviewTable(
                   </div>
                 </td>
               </tr>
+              {accSubRows}
+              </Fragment>
             );
           }
 
           // Regular data row
           return (
-            <tr key={row.id}>
+            <Fragment key={row.id}>
+            <tr>
               {columns.map((col) => {
                 if (col.type === 'image') {
                   const src = sku ? imageLookup?.getProductImage(sku, col.role) : null;
@@ -412,6 +456,8 @@ const PreviewTable = forwardRef(function PreviewTable(
                 );
               })}
             </tr>
+            {accSubRows}
+            </Fragment>
           );
         })}
         {rows.length === 0 && (

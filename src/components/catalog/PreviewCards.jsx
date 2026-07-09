@@ -9,6 +9,8 @@ import useAutoCutoutStore from '../../store/useAutoCutoutStore';
 import { resolveHeroCutout } from '../../lib/heroCutout';
 import { heroRoleFor } from '../../lib/imageRoleColumns';
 import ColorChips, { parseColors } from './ColorChips';
+import AccessoryStrip from './AccessoryStrip';
+import { isAccessoryRole } from '../../lib/accessoryColumns';
 
 const NAME_PATTERNS = /^(name|namn|product|produkt|title|titel|item)$/i;
 
@@ -83,7 +85,7 @@ const RATIO_MAP = {
 };
 
 const PreviewCards = forwardRef(function PreviewCards(
-  { headers, rows, selectedColumns, documentStyles, imageLookup, skuColumnIndex },
+  { headers, rows, selectedColumns, documentStyles, imageLookup, skuColumnIndex, accessories },
   ref
 ) {
   const ds = documentStyles || {};
@@ -112,6 +114,9 @@ const PreviewCards = forwardRef(function PreviewCards(
       if (colorsColIndex === null) colorsColIndex = ci;
       continue;
     }
+    // The accessory-link column is relationship data (parent refs) — rendered
+    // as the accessory strip, never as a raw text line on the card.
+    if (isAccessoryRole(header.role)) continue;
     if (heroColIndex === null && isImageCol) {
       heroColIndex = ci;
     } else if (isImageCol) {
@@ -205,6 +210,12 @@ const PreviewCards = forwardRef(function PreviewCards(
         const chips = productColors.length > 0
           ? <ColorChips colors={productColors} shape={chipShape} size={chipSize} borderColor={ds.borderColor || 'rgba(0,0,0,0.18)'} />
           : null;
+        const rowAccessories = ds.accessoriesEnabled !== false
+          ? accessories?.byParentId?.get(row.id)
+          : null;
+        const accessoryStrip = rowAccessories?.length > 0
+          ? <AccessoryStrip accessories={rowAccessories} headers={headers} ds={ds} imageLookup={imageLookup} skuColumnIndex={skuColumnIndex} nameColIndex={nameColIndex} heroRole={heroRole} />
+          : null;
 
         const cardEid = cardElementId(row.id);
 
@@ -253,6 +264,7 @@ const PreviewCards = forwardRef(function PreviewCards(
                     {row.cells[descColIndex] ?? ''}
                   </div>
                 )}
+                {accessoryStrip}
               </div>
               <div style={{ display: 'flex', alignItems: 'baseline', gap: 16, flexShrink: 0 }}>
                 {textColumns.filter((ci) => ci !== nameColIndex && ci !== descColIndex).map((ci) => {
@@ -401,6 +413,9 @@ const PreviewCards = forwardRef(function PreviewCards(
                   );
                 })
               )}
+              {/* Add-ons render inside the text container so they follow it in
+                  both normal and full-bleed (overlay) card variants. */}
+              {accessoryStrip}
             </div>
             {chips && chipPlacement !== 'below-image' && (
               <div style={{ padding: '0 10px 10px' }}>{chips}</div>

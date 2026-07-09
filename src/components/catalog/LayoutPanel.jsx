@@ -150,6 +150,27 @@ export default function LayoutPanel({
         )}
       </div>
 
+      {/* Accessories ("tillbehör") — add-ons linked to a parent product via an
+          Accessory of column, shown as a strip under the parent's card. */}
+      <div style={DIVIDER}>
+        <ChromeToggle label="Accessories" on={s.accessoriesEnabled !== false}
+          onChange={(v) => set('accessoriesEnabled', v)} />
+        {s.accessoriesEnabled === false ? (
+          <p className="pl-mono" style={HINT}>
+            Show add-ons under their parent product. Link them with an <strong>Accessory of</strong> column.
+          </p>
+        ) : (
+          <>
+            <ChromeToggle label="Only under parent" on={s.accessoriesHideFromFlow !== false}
+              onChange={(v) => set('accessoriesHideFromFlow', v)} />
+            <p className="pl-mono" style={HINT}>
+              Link products with an <strong>Accessory of</strong> column (Content → table).
+              &ldquo;Only under parent&rdquo; keeps linked add-ons out of the main product flow.
+            </p>
+          </>
+        )}
+      </div>
+
       {/* Group by — rows grouped by category column(s). Presentation decision,
           so it lives under Layout. Tag category columns in Content → Info. */}
       {groupBy && onGroupByChange && (

@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import { defaultHeaders, defaultRows } from '../data/sampleData';
 import { categoryColumnName, isCategoryRole, levelOfRole } from '../lib/categoryLevels';
 import { isCollectionRole, COLLECTION_ROLE, COLLECTION_COLUMN_NAME, collectionColumnIndex, parseCollections } from '../lib/collectionColumns';
+import { isAccessoryRole, ACCESSORY_ROLE, ACCESSORY_COLUMN_NAME } from '../lib/accessoryColumns';
 import { saveStore } from '../lib/cloudStorage';
 import { wsKey, BASE_KEYS } from '../lib/workspaceKey';
 import useCatalogPageStore from './useCatalogPageStore';
@@ -216,6 +217,25 @@ const useTableStore = create((set, get) => ({
     persist(get);
   },
 
+  // Accessories — atomic helper: text column pre-tagged with the accessory
+  // role. Mirrors addCollectionColumn (single role, name-locked so it's
+  // self-describing). Cells hold comma-separated parent refs (SKU or name).
+  addAccessoryColumn() {
+    const newHeader = { id: genId(), name: ACCESSORY_COLUMN_NAME, type: 'text', role: ACCESSORY_ROLE };
+    const stripped = get().headers.map((h) => {
+      if (h.role === ACCESSORY_ROLE) {
+        const next = { ...h };
+        delete next.role;
+        return next;
+      }
+      return h;
+    });
+    const nextHeaders = [...stripped, newHeader];
+    const nextRows = get().rows.map((r) => ({ ...r, cells: [...r.cells, ''] }));
+    set({ headers: nextHeaders, rows: nextRows });
+    persist(get);
+  },
+
   addTypedColumn(name, type, imageType, imageRole) {
     const { headers, rows } = get();
     const newHeader = { id: genId(), name, type, ...(imageType ? { imageType } : {}), ...(imageRole ? { imageRole } : {}) };
@@ -368,7 +388,9 @@ const useTableStore = create((set, get) => ({
       ? categoryColumnName(levelOfRole(role))
       : role && isCollectionRole(role)
         ? COLLECTION_COLUMN_NAME
-        : oldName;
+        : role && isAccessoryRole(role)
+          ? ACCESSORY_COLUMN_NAME
+          : oldName;
     const nextHeaders = headers.map((h, i) => {
       if (i === colIndex) {
         const next = { ...h, name: newName };

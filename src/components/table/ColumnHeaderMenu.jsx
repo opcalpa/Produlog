@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { useT } from '../../i18n/useI18n';
 import { IMAGE_ROLES, IMAGE_ROLE_GROUPS } from '../../utils/imageAnalyzer';
 import { CATEGORY_ROLES, categoryLevelLabel, isCategoryRole, levelOfRole } from '../../lib/categoryLevels';
+import { ACCESSORY_ROLE, isAccessoryRole } from '../../lib/accessoryColumns';
 
 // Right-click context menu mounted at absolute (x,y) coordinates over
 // a table column header. Lets the user reclassify a column as
@@ -58,8 +59,16 @@ export default function ColumnHeaderMenu({
   // backed by a role under the hood (so the auto-derived table + Group by read
   // one signal), but it's presented here as a first-class column TYPE.
   const isCat = isCategoryRole(header.role);
+  // Accessory is likewise a role-backed TYPE: the cell data stays text
+  // (comma-separated parent refs), the role is the single signal readers use.
+  const isAcc = isAccessoryRole(header.role);
 
   function setType(type) {
+    if (type === 'accessory') {
+      if (!isAcc && header.type !== 'text') onUpdateType(colIndex, 'text', {});
+      onSetRole?.(ACCESSORY_ROLE);
+      return;
+    }
     if (type === 'category') {
       // Category values are text, so reset a non-text column's data type first,
       // then tag it. Default to Main (level 1); the dependent "Category level"
@@ -89,10 +98,13 @@ export default function ColumnHeaderMenu({
     { value: 'image-library', label: t('columnTypeImage') },
     { value: 'category',      label: t('columnTypeCategory') },
     { value: 'colors',        label: t('columnTypeColors') },
+    { value: 'accessory',     label: t('columnTypeAccessory') },
   ];
   const typeValue = isCat
     ? 'category'
-    : (typeOptions.some((o) => o.value === header.type && o.value !== 'category') ? header.type : 'text');
+    : isAcc
+      ? 'accessory'
+      : (typeOptions.some((o) => o.value === header.type && o.value !== 'category' && o.value !== 'accessory') ? header.type : 'text');
 
   // Portal to <body> so the menu escapes the table's stacking/overflow context
   // — otherwise the neighbouring category table's sticky header paints over it.

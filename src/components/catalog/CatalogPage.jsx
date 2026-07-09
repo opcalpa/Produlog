@@ -21,6 +21,7 @@ import useUiPrefsStore from '../../store/useUiPrefsStore';
 import { wsKey, BASE_KEYS } from '../../lib/workspaceKey';
 import { collectValidIds } from '../../lib/catalogOverrides';
 import { collectionColumnIndex, parseCollections, uniqueCollections } from '../../lib/collectionColumns';
+import { accessoryColumnIndex, buildAccessoryMap } from '../../lib/accessoryColumns';
 import { useT } from '../../i18n/useI18n';
 import useProfileStore from '../../store/useProfileStore';
 import CatalogSidebar from './CatalogSidebar';
@@ -667,13 +668,30 @@ export default function CatalogPage({ forceBare = false } = {}) {
     return nonImage >= 0 ? nonImage : 0;
   }, [headers]);
 
-  // Build display rows — inject group headers when groupBy is active
+  // Accessories ("Tillbehör till") — parent→add-on lookup built from the rows
+  // that survived filtering, so filters apply to accessories too. When the
+  // feature is on and "hide from flow" isn't turned off, linked accessories
+  // leave the main product flow and only appear as strips under their parents.
+  // An accessory whose parent ref matches nothing stays a normal product row.
+  const accessoryColIdx = useMemo(() => accessoryColumnIndex(headers), [headers]);
+  const accessoryMap = useMemo(
+    () => buildAccessoryMap(filteredRows, accessoryColIdx, skuColumnIndex, nameColumnIndex),
+    [filteredRows, accessoryColIdx, skuColumnIndex, nameColumnIndex]
+  );
+  const accessoriesActive = accessoryColIdx >= 0 && documentStyles.accessoriesEnabled !== false;
+  const flowRows = useMemo(() => {
+    if (!accessoriesActive || documentStyles.accessoriesHideFromFlow === false) return filteredRows;
+    return filteredRows.filter((r) => !accessoryMap.linkedAccessoryIds.has(r.id));
+  }, [filteredRows, accessoriesActive, documentStyles.accessoriesHideFromFlow, accessoryMap]);
+
+  // Build display rows — inject group headers when groupBy is active.
+  // Sourced from flowRows so linked accessories stay out of the main flow.
   const displayRows = useMemo(() => {
-    if (!groupBy.enabled || groupBy.columnIndex === null) return filteredRows;
+    if (!groupBy.enabled || groupBy.columnIndex === null) return flowRows;
 
     const colIdx = groupBy.columnIndex;
     const colHeader = headers[colIdx];
-    if (!colHeader) return filteredRows;
+    if (!colHeader) return flowRows;
 
     const subColIdx = groupBy.secondaryColumnIndex ?? null;
     const subColHeader = subColIdx !== null ? headers[subColIdx] : null;
@@ -681,7 +699,7 @@ export default function CatalogPage({ forceBare = false } = {}) {
     const hideSecondaryImage = groupBy.showSecondaryImage === false;
 
     // Sort rows by primary group, then secondary group
-    const sorted = [...filteredRows].sort((a, b) => {
+    const sorted = [...flowRows].sort((a, b) => {
       const cmp1 = (a.cells[colIdx] ?? '').localeCompare(b.cells[colIdx] ?? '');
       if (cmp1 !== 0 || subColIdx === null) return cmp1;
       return (a.cells[subColIdx] ?? '').localeCompare(b.cells[subColIdx] ?? '');
@@ -725,7 +743,7 @@ export default function CatalogPage({ forceBare = false } = {}) {
       result.push(row);
     }
     return result;
-  }, [filteredRows, groupBy, headers, categoryImages, categoryDescriptions]);
+  }, [flowRows, groupBy, headers, categoryImages, categoryDescriptions]);
 
   // Compute TOC categories from display rows group headers or first category column
   // Each entry is { name, level } where level 0 = primary, 1 = subcategory
@@ -823,6 +841,7 @@ export default function CatalogPage({ forceBare = false } = {}) {
           documentStyles={documentStyles}
           imageLookup={imageLookup}
           skuColumnIndex={skuColumnIndex}
+          accessories={accessoriesActive ? accessoryMap : null}
           bareMode
         />
       </div>
@@ -1083,6 +1102,7 @@ export default function CatalogPage({ forceBare = false } = {}) {
           showGrid={showGrid}
           imageLookup={imageLookup}
           skuColumnIndex={skuColumnIndex}
+          accessories={accessoriesActive ? accessoryMap : null}
           onTextStyleClick={handlePreviewClick}
           presentationMode={presentationMode}
           onClosePresentation={() => setPresentationMode(false)}

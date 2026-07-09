@@ -5,6 +5,8 @@ import useGuestModal from '../../store/useGuestModal';
 import ImageCell from './ImageCell';
 import ImageLibraryCell from './ImageLibraryCell';
 import ConfirmDialog from './ConfirmDialog';
+import AccessoryPicker from './AccessoryPicker';
+import { isAccessoryRole } from '../../lib/accessoryColumns';
 import { useT } from '../../i18n/useI18n';
 import { formatCellValue, isNumericType, parseDate } from '../../utils/formatCell';
 
@@ -107,6 +109,10 @@ export default function TableRow({ row, headers, skuColumnIndex, duplicateSkus, 
     setEditing(false);
   }
   const [contextMenu, setContextMenu] = useState(null); // { x, y }
+  // Accessory cell picker — { ci, rect } while open. Opens on double-click
+  // instead of the text editor (the raw comma-list stays editable via
+  // row-edit mode for power users).
+  const [accessoryPicker, setAccessoryPicker] = useState(null);
   const menuRef = useRef(null);
   const rowRef = useRef(null);
 
@@ -250,8 +256,15 @@ export default function TableRow({ row, headers, skuColumnIndex, duplicateSkus, 
             // its preventDefault would block caret placement in the input.
             onMouseDown={!editing && onCellMouseDown ? (e) => { if (e.target.closest('input,textarea')) return; onCellMouseDown(row.id, ci, e); } : undefined}
             onMouseEnter={onCellMouseEnter ? () => onCellMouseEnter(row.id, ci) : undefined}
-            onDoubleClick={() => {
+            onDoubleClick={(e) => {
               if (editing || cellEdit?.ci === ci) return;
+              // Accessory column → product picker (regardless of edit lock);
+              // it's a relationship, not free text.
+              if (isAccessoryRole(header.role)) {
+                const rect = e.currentTarget.getBoundingClientRect();
+                setAccessoryPicker({ ci, rect });
+                return;
+              }
               // Lock OFF → open just this cell as a draft editor; lock ON (or
               // image columns, which have no text editor) → row-wide edit.
               if (!editLock && header.type !== 'image' && header.type !== 'image-library' && onCellEditStart) onCellEditStart(ci);
@@ -339,6 +352,17 @@ export default function TableRow({ row, headers, skuColumnIndex, duplicateSkus, 
           >
             {menuItems}
           </div>
+        </td>
+      )}
+
+      {accessoryPicker && (
+        <td className="p-0 border-0">
+          <AccessoryPicker
+            row={row}
+            colIndex={accessoryPicker.ci}
+            anchorRect={accessoryPicker.rect}
+            onClose={() => setAccessoryPicker(null)}
+          />
         </td>
       )}
 
