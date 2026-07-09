@@ -332,6 +332,16 @@ function ruleHideProduct(t, ctx, lang) {
   )];
 }
 
+// Kapabilitetsfråga → ärligt svar om vad Kaisa faktiskt kan (Fas 2).
+// Hjälpen får aldrig förneka förmågor eller hitta på sådana som inte finns —
+// listan bor i i18n (assistantCapabilities) och speglar action-katalogen.
+const CAPABILITY_RE = /^(?:vad kan du|vad gör du|vad hjälper du|what can you|what do you do|hjälp|help)\b|^(?:kan du hjälpa mig|can you help me)\s*[?!.]*$/i;
+
+function ruleCapabilities(t) {
+  if (!CAPABILITY_RE.test(t)) return null;
+  return [proposal({ type: 'answer', key: 'assistantCapabilities', values: [] }, '', 1)];
+}
+
 // — Hjälpläget ————————————————————————————————————————————————————
 
 // Matcha fri text mot hjälp-ämnena → show_me-mål. Exporteras separat så
@@ -367,6 +377,11 @@ export function routeCommand(text, context, lang = 'sv') {
   const stripped = stripPoliteness(text);
   const t = norm(stripped);
   if (!t) return [];
+
+  // Kapabilitetsfråga före allt annat — "vad kan du?" är varken kommando
+  // eller hur-fråga.
+  const caps = ruleCapabilities(t);
+  if (caps) return caps;
 
   // Äkta informationsfråga → show_me (visa, inte föreläs).
   if (QUESTION_RE.test(stripped)) {

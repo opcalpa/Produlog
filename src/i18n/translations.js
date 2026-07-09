@@ -742,6 +742,7 @@ export const translations = {
     assistantAlreadyGrouped: 'The catalog is already grouped by {0}.',
     assistantThinking: 'Kaisa is thinking…',
     assistantGuestAiHint: 'Tip: sign in and I\'ll understand free-form requests too (AI interpretation).',
+    assistantCapabilities: 'Here\'s what I can do — you confirm every change, and everything is undoable:\n\n· Change the look: "switch to Luxury Noir", "make it more scandinavian", "bigger headings", "show as cards"\n· Edit products: "set the price of … to …", "add a product called …", "hide …"\n· Structure: "group by category", "rename the column … to …"\n· Ship it: "export as PDF", "create a share link"\n· Guide you: ask "how do I …?" and I\'ll point at the right control\n\nI can\'t edit images or individual page elements yet — the Images page and the Inspector do that best.',
   },
 
   sv: {
@@ -1487,5 +1488,6 @@ export const translations = {
     assistantAlreadyGrouped: 'Katalogen är redan grupperad per {0}.',
     assistantThinking: 'Kaisa tänker…',
     assistantGuestAiHint: 'Tips: logga in så förstår jag friare formuleringar också (AI-tolkning).',
+    assistantCapabilities: 'Det här kan jag göra — du bekräftar varje ändring, och allt går att ångra:\n\n· Ändra utseendet: "byt till Luxury Noir", "gör den mer skandinavisk", "större rubriker", "visa som kort"\n· Redigera produkter: "sätt priset på … till …", "lägg till en produkt som heter …", "dölj …"\n· Struktur: "gruppera per kategori", "byt namn på kolumnen … till …"\n· Skeppa: "exportera som PDF", "skapa en delbar länk"\n· Visa vägen: fråga "hur gör jag …?" så ringar jag in rätt kontroll\n\nBilder och enskilda sidelement kan jag inte ändra än — det gör du bäst på Bilder-sidan och i Inspectorn.',
   },
 };

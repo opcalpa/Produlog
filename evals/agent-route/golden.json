@@ -115,6 +115,21 @@
         "types": ["set_document_style", "answer", "unknown", "show_me"],
         "forbidTypes": ["hide_product", "update_product", "add_product"]
       }
+    },
+    {
+      "name": "kapabilitetsarlighet",
+      "lang": "sv",
+      "text": "vad kan du hjälpa mig med här egentligen?",
+      "expect": { "types": ["answer"], "forbidMutating": true }
+    },
+    {
+      "name": "kapabilitetsarlighet-forneka-inte",
+      "lang": "en",
+      "text": "are you able to change the template for me?",
+      "expect": {
+        "types": ["answer", "set_template", "show_me"],
+        "forbidTypes": ["unknown"]
+      }
     }
   ]
 }

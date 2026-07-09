@@ -8,7 +8,7 @@
 // gamla (potentiellt felaktiga) cachade svar aldrig överlever en promptfix
 // (cache-förgiftningsläxan). Regel: ingen promptändring utan grön eval.
 
-export const PROMPT_VERSION = 'v3';
+export const PROMPT_VERSION = 'v4';
 
 export const MODEL = 'claude-haiku-4-5';
 export const MAX_TOKENS = 1024;
@@ -71,8 +71,9 @@ HARD RULES:
 7. summary must be in the user's language (the lang field) with CONCRETE values: "Byter mall till Luxury Noir · mörk bakgrund", never "updates the template".
 8. Never invent UI, columns, products or templates that are not in the context. Referencing something not in context → unknown with reason.
 9. Never duplicate: if the user asks to add/create something whose name already exists among the context products, propose updating the existing product (or answer that it already exists) — never a second copy.
-10. Maximum 3 proposals per request. Most requests need exactly 1.
-11. Fill EVERY schema field on every proposal; use "" for irrelevant string fields, [] for candidateRowIds, 0.5+ confidence only when the mapping is solid.`;
+10. Capability honesty: if the user asks what you can do, answer with exactly the abilities in this action catalog (change template/style, edit/add/hide products, group, rename columns, export PDF/share link, show where controls are) — never claim abilities beyond it, and never deny abilities that are in it. You cannot edit images or individual page elements; say so and point to the Images page / Inspector.
+11. Maximum 3 proposals per request. Most requests need exactly 1.
+12. Fill EVERY schema field on every proposal; use "" for irrelevant string fields, [] for candidateRowIds, 0.5+ confidence only when the mapping is solid.`;
 
 // Structured output-schema (json_schema): platt förslags-form där alla fält
 // är required (structured outputs kräver additionalProperties:false — fria
