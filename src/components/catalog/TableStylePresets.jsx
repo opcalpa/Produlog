@@ -1,4 +1,9 @@
-const PRESETS = [
+// Exported for the Inspector's Table section (TableSurfacePanel) — the whole-
+// table theme row. Each preset is a coherent surface package: header bg/text,
+// cell bg/text, border, group header, fonts. Only some presets set cellBg;
+// appliers must reset cellBg first so a dark preset's cell fill never
+// survives into a light one.
+export const PRESETS = [
   // --- Nordisk / Clean ---
   {
     id: 'nordic',

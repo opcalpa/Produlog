@@ -29,6 +29,20 @@ export function pickTextColor(bgHex, { lightColor = '#ffffff', darkColor = '#1a1
   return luminance(bgHex) < 0.45 ? lightColor : darkColor;
 }
 
+// Contrast guard: keep an EXPLICIT text color only if it's actually readable
+// against its background — otherwise fall back to pickTextColor. Protects
+// against mismatched stored styles (e.g. a light template's dark cell text
+// surviving onto a dark cell bg left behind by an earlier theme). Non-hex
+// backgrounds (transparent, gradients) skip the guard — we can't judge them.
+export function ensureReadable(textHex, bgHex, opts) {
+  if (!hexToRgb(bgHex)) return textHex || undefined;
+  if (!textHex || !hexToRgb(textHex)) return pickTextColor(bgHex, opts);
+  const lt = luminance(textHex);
+  const lb = luminance(bgHex);
+  const ratio = (Math.max(lt, lb) + 0.05) / (Math.min(lt, lb) + 0.05);
+  return ratio < 2.5 ? pickTextColor(bgHex, opts) : textHex;
+}
+
 // Pick a placeholder accent that contrasts with the page bg while staying
 // muted — used so the initial-letter circle is visible on both light and
 // dark catalogs without needing a per-template override.

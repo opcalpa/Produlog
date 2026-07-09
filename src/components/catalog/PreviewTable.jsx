@@ -1,7 +1,7 @@
 import { forwardRef, Fragment, useState } from 'react';
 import { formatCellValue } from '../../utils/formatCell';
 import { isAccessoryRole } from '../../lib/accessoryColumns';
-import { pickTextColor, luminance } from '../../utils/contrast';
+import { pickTextColor, luminance, ensureReadable } from '../../utils/contrast';
 import useCatalogPageStore from '../../store/useCatalogPageStore';
 import { applyStyle, overrideStyle, cellElementId, cardElementId, nameElementId, ROLE } from '../../lib/catalogOverrides';
 import { nameStyle, metaStyle } from './roleTypography';
@@ -175,22 +175,26 @@ const PreviewTable = forwardRef(function PreviewTable(
     borderColor: ds.borderColor,
     backgroundColor: pageBg,
   };
+  // Contrast guard on every table surface: an explicit text color only wins
+  // while it's readable against its background. Mismatched stored styles
+  // (light-template text on a stale dark cell fill) must never render
+  // illegible — the guard falls back to a readable pick instead.
   const thStyle = {
     fontFamily: ds.headerFontFamily,
     fontSize: ds.headerFontSize ? `${ds.headerFontSize}px` : undefined,
     fontWeight: ds.headerBold === false ? 'normal' : 'bold',
     backgroundColor: headerBg,
-    color: ds.headerColor || pickTextColor(headerBg),
+    color: ensureReadable(ds.headerColor, headerBg),
     borderColor: ds.borderColor,
   };
   const tdStyle = {
-    color: ds.cellColor || pickTextColor(cellBg),
+    color: ensureReadable(ds.cellColor, cellBg),
     borderColor: ds.borderColor,
     backgroundColor: cellBg,
   };
   const groupStyle = {
     backgroundColor: ds.groupHeaderBg,
-    color: ds.groupHeaderColor || pickTextColor(groupBg),
+    color: ensureReadable(ds.groupHeaderColor, groupBg),
     borderColor: ds.borderColor,
   };
   const productImgSize = ds.productImageSize ?? 40;
@@ -420,8 +424,12 @@ const PreviewTable = forwardRef(function PreviewTable(
                 const isNameCol = col.realIndex === nameColRealIndex;
                 // Per-role global typography must render in Table too (not just
                 // Cards/Grid/Editorial). The name column adopts the product-name
-                // role style; overrides still merge on top via applyStyle.
-                const cellBase = isNameCol ? { ...tdStyle, ...nameStyle(ds) } : tdStyle;
+                // role style; overrides still merge on top via applyStyle. Its
+                // role color passes the same readability guard as the cell base.
+                const nameRole = isNameCol ? nameStyle(ds) : null;
+                const cellBase = isNameCol
+                  ? { ...tdStyle, ...nameRole, ...(nameRole.color ? { color: ensureReadable(nameRole.color, cellBg) } : {}) }
+                  : tdStyle;
                 return (
                   <td
                     key={header.id}

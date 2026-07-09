@@ -40,6 +40,7 @@ import {
 } from '../../lib/inspectorTextStyle';
 import { hasAnyOverride } from '../../lib/catalogOverrides';
 import { pickRenderer } from '../../lib/layoutNormalize';
+import TableSurfacePanel from './TableSurfacePanel';
 import DataRowInspector from '../table/inspectors/DataRowInspector';
 import CategoryRowInspector from '../table/inspectors/CategoryRowInspector';
 import { deriveCategories } from '../../utils/deriveCategories';
@@ -127,6 +128,7 @@ function pageLocator(id) {
 export default function EditorInspector({ onSnapshot, onReplaceImage, width = 280, imageLookup = null, groupBy, categoryColumns, onGroupByChange }) {
   const selected = useCatalogSelectionStore((s) => s.selected);
   const overrides = useCatalogPageStore((s) => s.overrides);
+  const documentStyles = useCatalogPageStore((s) => s.documentStyles);
   const clearOverridesForRole = useCatalogPageStore((s) => s.clearOverridesForRole);
 
   const multi = selected.length > 1;
@@ -295,6 +297,13 @@ export default function EditorInspector({ onSnapshot, onReplaceImage, width = 28
           object this is rather than its styling. */}
       {isProductSelection && mode === 'style' && (
         <ProductFormatControl ids={selected.map((s) => s.id)} onSnapshot={onSnapshot} />
+      )}
+
+      {/* Whole-table surfaces + theme presets — the primary editing level when
+          the user clicks anywhere in a Table-layout catalog. Document-wide by
+          design; the per-role controls below stay the granular escape hatch. */}
+      {(isProductSelection || isCategorySelection) && mode === 'style' && pickRenderer(documentStyles) === 'table' && (
+        <TableSurfacePanel onSnapshot={onSnapshot} />
       )}
 
       {arrangeFree && <ArrangePanel selectedIds={selected.map((s) => s.id)} onSnapshot={onSnapshot} />}

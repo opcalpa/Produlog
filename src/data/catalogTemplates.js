@@ -475,6 +475,10 @@ export function mapTemplateToDocumentStyles(template) {
     headerBg: s.tableHeaderBg,
     headerColor: headerTextColor,
     cellColor: s.color,
+    // Templates own the whole table surface: always reset cellBg (none of the
+    // built-in templates use an explicit cell fill) so a dark fill left behind
+    // by an earlier theme/preset can't survive into this template's palette.
+    cellBg: s.cellBg ?? null,
     borderColor: s.tableBorderColor,
     groupHeaderBg: s.accentColor,
     groupHeaderColor: groupTextColor,
