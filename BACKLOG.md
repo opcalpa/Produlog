@@ -73,6 +73,19 @@ SKYDDSRÄCKE 2: 100% deterministiskt, 0 credits. LLM-routern är Fas 1 (Supabase
 Filer: src/agent/{commandRules,agentContext,agentSnapshot,applyProposals}.js, src/store/useAssistantStore.js, src/components/assistant/AssistantWidget.jsx, i18n sv+en, monterad i App.jsx + DemoPage.jsx.
 
 ---
+id: kaisa-llm-router-fas-1
+status: done
+priority: P1
+tags: [agent, kaisa, llm, haiku, evals, supabase, budget-guard]
+created: 2026-07-09
+updated: 2026-07-09
+done: 2026-07-09 — DEPLOYAD till prod (Supabase ouobcxtqrpwilwoscqsq): migration agent_route_cache/usage + agent-route edge fn. Eval-driven promptiterering v1→v3 (v1: 10/12, ambiguitet+show_me-mål röda → v3: 12/12 GRÖNA genom LIVE-funktionen). Cache-hit verifierad (identisk fråga → cached:true, samma svar), 401 utan JWT verifierad, gäst-flödet Chrome-verifierat (ärlig AI-hint, deterministiska vägen intakt, 0 konsolfel).
+---
+## Kaisa Fas 1: LLM-routern (fil 2) + eval-harness
+Namnet satt: KAISA. supabase/functions/agent-route: EN bounded claude-haiku-4-5-call med structured output (json_schema, platt kuvertform där fria docStyle-nycklar går som patchJson-sträng och vitlistas), verify_jwt PÅ (bara inloggade kostar credits), versionerad cache (PROMPT_VERSION+sha256(lang+text+kontext) → promptfix serverar aldrig gamla svar), rate-limit 50/användare/dag + 5000/månad globalt med USER_FACING_-besked, traceLLM-meter. DELAD promptkälla prompt.js (ren ESM) importeras av BÅDE edge fn och evals/agent-route/run.mjs — kan inte glida isär. 12 golden cases, regelbaserade scorers (typ+fältmatchare+falsePositives fäller extra oombedda förslag), två körlägen (ANTHROPIC_API_KEY direkt / AGENT_ROUTE_JWT via edge fn). Klient: llmRoute.js med live-state-vakter; AssistantWidget kör deterministisk fil först (0 credits), LLM som fallback för inloggade, hjälp-fallback sist — en enda ingång.
+REGEL (står i prompt.js + runnern): ingen promptändring deployas utan grön eval; varje verklig bugg blir ett golden-case INNAN fix.
+
+---
 id: review-rail-curation-ui
 status: todo
 priority: P2

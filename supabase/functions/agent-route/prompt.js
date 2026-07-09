@@ -8,7 +8,7 @@
 // gamla (potentiellt felaktiga) cachade svar aldrig överlever en promptfix
 // (cache-förgiftningsläxan). Regel: ingen promptändring utan grön eval.
 
-export const PROMPT_VERSION = 'v1';
+export const PROMPT_VERSION = 'v3';
 
 export const MODEL = 'claude-haiku-4-5';
 export const MAX_TOKENS = 1024;
@@ -50,13 +50,20 @@ ACTION CATALOG (the "type" field — nothing else exists):
 - rename_column: set columnId and name (the new title, max 40 chars).
 - set_column_role: group the catalog by a column. Set columnId; the role becomes category level 1.
 - export_catalog: open the export dialog. Set format to pdf or share.
-- show_me: the user asks HOW to do something — answer by pointing at the real control. Set target to one of: ${TOUR_TARGETS.join(', ')}. Set text to a one-sentence answer in the user's language.
+- show_me: the user asks HOW to do something — answer by pointing at the real control. Set text to a one-sentence answer in the user's language. Set target to exactly one of these (this is what each control actually is — never describe UI beyond this):
+  csv-menu = the CSV import menu in the Data view (import products from Excel/CSV)
+  tools-menu = the table Tools menu in the Data view (bulk table utilities)
+  add-row = the "+ row" button in the product table (add/edit products)
+  images = the Images icon in the top bar (upload and link product photos)
+  section-template = the Template section in the Design sidebar (change template/look)
+  section-brand = the Brand section in the Design sidebar (colors, logo, fonts)
+  export = the Export button top-right (PDF download and shareable link)
 - answer: plain informational reply (greeting, capability question, something already true). Set text.
 - unknown: nothing above honestly fits. Set reason (user's language, one sentence).
 
 HARD RULES:
 1. Politeness is an instruction: "kan du byta mall?" routes exactly like "byt mall". Only genuine information questions (hur/var/vad, how/where/what) become show_me or answer.
-2. Ambiguity: if 2+ products plausibly match, return ONE proposal with the best rowId first in candidateRowIds followed by the other matches — never guess silently and never return unknown when candidates exist.
+2. Ambiguity: unless the user's product reference matches exactly one product name uniquely, you MUST fill candidateRowIds with ALL plausible matches (put your best guess in rowId AND first in candidateRowIds). CRITICAL: the proposal keeps the ACTION type — an ambiguous "sätt priset på setet till 99" is type update_product with rowId=best guess, value=99, candidateRowIds=[all matches], lower confidence. The UI renders candidateRowIds as a picker so the user chooses; returning unknown instead HIDES the choices and is always wrong when candidates exist.
 3. Curated names: anything that becomes an object name in the app is a short noun phrase, never a transcript.
 4. An observation is not a decision: "bilderna känns röriga" is feedback — propose a soft style change or answer; never hide/delete from a mere observation.
 5. A clear instruction NEVER yields an empty proposals list — prefer a low-confidence proposal or an honest unknown with reason.
