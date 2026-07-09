@@ -1,0 +1,365 @@
+import { useEffect, useRef, useState } from 'react';
+import { useNavigate, useLocation } from 'react-router-dom';
+import { useT, useLang } from '../../i18n/useI18n';
+import { useDemoMode } from '../demo/DemoContext';
+import useAssistantStore from '../../store/useAssistantStore';
+import useSpotlightStore from '../../store/useSpotlightStore';
+import { routeCommand, matchHelpTopic } from '../../agent/commandRules';
+import { buildAgentContext } from '../../agent/agentContext';
+import { applyProposals, MUTATING_TYPES } from '../../agent/applyProposals';
+import { restoreAgentSnapshot } from '../../agent/agentSnapshot';
+import { getHelperFaq } from '../layout/helperContent';
+import { routeForTarget } from '../layout/tourTargets';
+
+// Assistenten (arbetsnamn) — Fas 0 av agent-chatten. En chatt-tråd där fri
+// text går capture-först till den deterministiska routern (commandRules, 0
+// credits); förslag bekräftas med ett klick (ConfirmDiff-kort), utförs via
+// applyProposals (composite snapshot-ångra) och kvitteras med klickbara
+// rader. Ger routern inget faller SAMMA text vidare till hjälpläget
+// (FAQ + show_me-spotlight) — en enda ingång.
+//
+// Beta-grind: syns bara i dev eller när localStorage-flaggan är satt
+// (`localStorage.setItem('produlog:assistant', '1')`).
+export function isAssistantEnabled() {
+  try {
+    if (localStorage.getItem('produlog:assistant') === '1') return true;
+  } catch { /* ignore */ }
+  return import.meta.env.DEV;
+}
+
+const PANEL_W = 340;
+
+export default function AssistantWidget() {
+  const t = useT();
+  const lang = useLang();
+  const navigate = useNavigate();
+  const location = useLocation();
+  const isDemo = useDemoMode();
+  const showSpotlight = useSpotlightStore((s) => s.show);
+  const open = useAssistantStore((s) => s.open);
+  const setOpen = useAssistantStore((s) => s.setOpen);
+  const messages = useAssistantStore((s) => s.messages);
+  const addMessage = useAssistantStore((s) => s.addMessage);
+  const updateMessage = useAssistantStore((s) => s.updateMessage);
+  const [input, setInput] = useState('');
+  const threadRef = useRef(null);
+  const inputRef = useRef(null);
+
+  const enabled = isAssistantEnabled();
+
+  // Auto-scroll till senaste meddelandet + fokus på fältet när panelen öppnas.
+  useEffect(() => {
+    if (open) inputRef.current?.focus();
+  }, [open]);
+  useEffect(() => {
+    const el = threadRef.current;
+    if (el) el.scrollTop = el.scrollHeight;
+  }, [messages, open]);
+
+  if (!enabled) return null;
+
+  const base = isDemo ? '/demo' : '';
+  const routeForSurface = (surface) => (surface === 'catalog' ? `${base}/catalog` : (base || '/'));
+
+  function goToSurface(surface) {
+    const route = routeForSurface(surface);
+    if (route !== location.pathname) navigate(route);
+  }
+
+  // show_me: navigera till målets yta + ringa in kontrollen (samma mönster
+  // som FAQ-chipsen i FeedbackButton).
+  function doShowMe(target, label) {
+    const route = routeForTarget(target, isDemo);
+    if (route && route !== location.pathname) navigate(route);
+    showSpotlight(target, { poll: true, label });
+  }
+
+  // export_catalog: gå till katalogen och öppna export-dialogen — själva
+  // dialogen är bekräftelseytan (PDF/print/länk väljs där).
+  function doExport() {
+    const route = routeForSurface('catalog');
+    if (route !== location.pathname) {
+      navigate(route);
+      // Dialogen bor i CatalogPage; vänta in mounten innan eventet.
+      setTimeout(() => window.dispatchEvent(new CustomEvent('produlog:open-export')), 400);
+    } else {
+      window.dispatchEvent(new CustomEvent('produlog:open-export'));
+    }
+  }
+
+  function answerText(p) {
+    if (p.summary) return p.summary;
+    if (p.action.key) return t(p.action.key, ...(p.action.values || []));
+    return '';
+  }
+
+  function send() {
+    const text = input.trim();
+    if (!text) return;
+    setInput('');
+    addMessage({ role: 'user', text });
+
+    const proposals = routeCommand(text, buildAgentContext(), lang);
+    const cards = proposals.filter((p) => MUTATING_TYPES.has(p.action.type) || p.action.type === 'export_catalog');
+    const answers = proposals.filter((p) => p.action.type === 'answer');
+    const showMes = proposals.filter((p) => p.action.type === 'show_me');
+    const unknowns = proposals.filter((p) => p.action.type === 'unknown');
+
+    for (const a of answers) addMessage({ role: 'assistant', text: answerText(a) });
+    for (const s of showMes) {
+      const faq = getHelperFaq(lang).find((f) => f.show === s.action.target);
+      addMessage({ role: 'assistant', text: faq ? faq.a : t('assistantShowMeIntro'), showTarget: s.action.target, showLabel: faq?.chips?.[0]?.label });
+      doShowMe(s.action.target, faq?.chips?.[0]?.label);
+    }
+    if (cards.length) {
+      addMessage({ role: 'assistant', proposals: cards.map((p) => ({ ...p, state: 'pending' })) });
+      return;
+    }
+    if (answers.length || showMes.length) return;
+    if (unknowns.length) {
+      addMessage({ role: 'assistant', text: `${unknowns[0].reason || unknowns[0].summary}. ${t('assistantUnknown')}` });
+      return;
+    }
+    // Routern gav inget — hjälp-fallback på samma text (en enda ingång).
+    const helpTarget = matchHelpTopic(text);
+    if (helpTarget) {
+      const faq = getHelperFaq(lang).find((f) => f.show === helpTarget);
+      addMessage({ role: 'assistant', text: faq ? faq.a : t('assistantUnknown'), showTarget: helpTarget, showLabel: faq?.chips?.[0]?.label });
+      return;
+    }
+    addMessage({ role: 'assistant', text: t('assistantUnknown') });
+  }
+
+  // Genomför en delmängd av ett meddelandes förslag (ett kort eller alla).
+  function applyFromMessage(msg, ids) {
+    const chosen = msg.proposals.filter((p) => ids.includes(p.id) && p.state === 'pending');
+    if (!chosen.length) return;
+    const mutating = chosen.filter((p) => MUTATING_TYPES.has(p.action.type));
+    const exports = chosen.filter((p) => p.action.type === 'export_catalog');
+
+    let receipt = null;
+    if (mutating.length) {
+      const { snapshot, receipts } = applyProposals(mutating);
+      receipt = { items: receipts, snapshot, undone: false };
+    }
+    updateMessage(msg.id, {
+      proposals: msg.proposals.map((p) => (ids.includes(p.id) && p.state === 'pending' ? { ...p, state: 'applied' } : p)),
+    });
+    if (receipt) addMessage({ role: 'assistant', receipt });
+    if (exports.length) doExport();
+  }
+
+  function dismissProposal(msg, id) {
+    updateMessage(msg.id, {
+      proposals: msg.proposals.map((p) => (p.id === id && p.state === 'pending' ? { ...p, state: 'dismissed' } : p)),
+    });
+  }
+
+  function pickCandidate(msg, prop, rowId) {
+    const cand = prop.candidates.find((c) => c.rowId === rowId);
+    if (!cand) return;
+    const prev = prop.candidates.find((c) => c.rowId === prop.action.rowId);
+    updateMessage(msg.id, {
+      proposals: msg.proposals.map((p) => (p.id === prop.id
+        ? {
+          ...p,
+          action: { ...p.action, rowId: cand.rowId },
+          // Kvittot byggs från summaryn — håll den i synk med valet.
+          summary: prev ? p.summary.replace(prev.label, cand.label) : p.summary,
+        }
+        : p)),
+    });
+  }
+
+  function undoReceipt(msg) {
+    if (!msg.receipt?.snapshot || msg.receipt.undone) return;
+    restoreAgentSnapshot(msg.receipt.snapshot);
+    updateMessage(msg.id, { receipt: { ...msg.receipt, undone: true } });
+  }
+
+  const mono9 = { fontSize: 9, letterSpacing: '0.08em' };
+  const btnSmall = {
+    fontSize: 10, letterSpacing: '0.05em', padding: '5px 10px', cursor: 'pointer',
+    background: 'var(--accent)', color: 'var(--bg)', border: 0,
+  };
+  const btnGhost = {
+    ...btnSmall, background: 'transparent', color: 'var(--fg-3)', border: '1px solid var(--rule-2)',
+  };
+
+  return (
+    <>
+      {/* FAB */}
+      <button
+        onClick={() => setOpen(!open)}
+        title={t('assistantTooltip')}
+        aria-label={t('assistantTooltip')}
+        data-tour="assistant"
+        style={{
+          position: 'fixed', right: 18, bottom: 18, zIndex: 90,
+          width: 42, height: 42, display: 'flex', alignItems: 'center', justifyContent: 'center',
+          background: open ? 'var(--bg-2)' : 'var(--accent)', color: open ? 'var(--accent)' : 'var(--bg)',
+          border: open ? '1px solid var(--accent)' : 0, borderRadius: 21, cursor: 'pointer',
+          boxShadow: '0 6px 18px -6px rgba(0,0,0,0.45)',
+        }}
+      >
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M12 3l1.7 4.6L18.3 9l-4.6 1.4L12 15l-1.7-4.6L5.7 9l4.6-1.4L12 3z" />
+          <path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8L19 15z" />
+        </svg>
+      </button>
+
+      {/* Chatt-panel */}
+      {open && (
+        <div
+          className="pl-grid-menu border rounded-lg"
+          style={{
+            position: 'fixed', right: 18, bottom: 68, zIndex: 91,
+            width: PANEL_W, maxWidth: 'calc(100vw - 36px)', height: 460, maxHeight: 'calc(100vh - 120px)',
+            display: 'flex', flexDirection: 'column', overflow: 'hidden',
+          }}
+        >
+          {/* Header */}
+          <div style={{ display: 'flex', alignItems: 'center', gap: 7, padding: '10px 13px 9px', borderBottom: '1px solid var(--rule-2)' }}>
+            <span className="pl-mono pl-caps" style={{ ...mono9, fontSize: 10, color: 'var(--fg)' }}>{t('assistantName')}</span>
+            <span className="pl-mono pl-caps" style={{ ...mono9, padding: '1px 5px', background: 'var(--accent)', color: 'var(--bg)', fontWeight: 600 }}>BETA</span>
+            <button
+              onClick={() => setOpen(false)}
+              style={{ marginLeft: 'auto', width: 20, height: 20, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'transparent', border: 0, color: 'var(--fg-3)', cursor: 'pointer', fontSize: 13 }}
+              aria-label={t('close')}
+            >✕</button>
+          </div>
+
+          {/* Tråd */}
+          <div ref={threadRef} style={{ flex: 1, overflowY: 'auto', padding: '11px 13px', display: 'flex', flexDirection: 'column', gap: 9 }}>
+            {messages.length === 0 && (
+              <div style={{ fontSize: 11.5, color: 'var(--fg-2)', lineHeight: 1.55, whiteSpace: 'pre-line' }}>
+                {t('assistantGreeting')}
+              </div>
+            )}
+            {messages.map((m) => (
+              <div key={m.id} style={{ display: 'flex', flexDirection: 'column', alignItems: m.role === 'user' ? 'flex-end' : 'flex-start' }}>
+                {/* Ren text-bubbla */}
+                {m.text && (
+                  <div style={{
+                    maxWidth: '88%', fontSize: 11.5, lineHeight: 1.5, padding: '7px 10px',
+                    background: m.role === 'user' ? 'var(--accent)' : 'var(--bg-3)',
+                    color: m.role === 'user' ? 'var(--bg)' : 'var(--fg)',
+                    border: m.role === 'user' ? 0 : '1px solid var(--rule-2)',
+                    whiteSpace: 'pre-line',
+                  }}>
+                    {m.text}
+                  </div>
+                )}
+                {/* show_me-chip under ett hjälpsvar */}
+                {m.showTarget && (
+                  <button
+                    onClick={() => doShowMe(m.showTarget, m.showLabel)}
+                    className="pl-mono"
+                    style={{ marginTop: 5, fontSize: 10, padding: '3px 8px', border: '1px solid var(--accent)', color: 'var(--accent)', background: 'transparent', borderRadius: 4, cursor: 'pointer' }}
+                  >
+                    {t('helperShowMe')}
+                  </button>
+                )}
+
+                {/* Förslagskort (ConfirmDiff) */}
+                {m.proposals && (
+                  <div style={{ width: '100%', display: 'flex', flexDirection: 'column', gap: 6 }}>
+                    {m.proposals.map((p) => (
+                      <div key={p.id} style={{ border: '1px solid var(--rule-2)', background: 'var(--bg-3)', padding: '8px 10px', opacity: p.state === 'dismissed' ? 0.45 : 1 }}>
+                        <div style={{ fontSize: 11.5, color: 'var(--fg)', lineHeight: 1.45 }}>{p.summary}</div>
+                        {p.reason && <div style={{ fontSize: 10, color: 'var(--fg-3)', marginTop: 3, lineHeight: 1.4 }}>{p.reason}</div>}
+                        {/* Kandidat-väljare vid osäker match */}
+                        {p.candidates && p.state === 'pending' && (
+                          <div style={{ marginTop: 6 }}>
+                            <div className="pl-mono pl-caps" style={{ ...mono9, color: 'var(--fg-3)', marginBottom: 3 }}>{t('assistantWhich')}</div>
+                            <select
+                              value={p.action.rowId}
+                              onChange={(e) => pickCandidate(m, p, e.target.value)}
+                              style={{ width: '100%', fontSize: 11, padding: '4px 6px', background: 'var(--bg-2)', color: 'var(--fg)', border: '1px solid var(--rule-2)' }}
+                            >
+                              {p.candidates.map((c) => <option key={c.rowId} value={c.rowId}>{c.label}</option>)}
+                            </select>
+                          </div>
+                        )}
+                        <div style={{ display: 'flex', gap: 6, marginTop: 7 }}>
+                          {p.state === 'pending' ? (
+                            <>
+                              <button className="pl-mono pl-caps" style={btnSmall} onClick={() => applyFromMessage(m, [p.id])}>{t('assistantApply')}</button>
+                              <button className="pl-mono pl-caps" style={btnGhost} onClick={() => dismissProposal(m, p.id)}>{t('assistantDismiss')}</button>
+                            </>
+                          ) : (
+                            <span className="pl-mono pl-caps" style={{ ...mono9, color: p.state === 'applied' ? 'var(--accent)' : 'var(--fg-3)' }}>
+                              {p.state === 'applied' ? t('assistantApplied') : t('assistantDismissed')}
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                    ))}
+                    {m.proposals.filter((p) => p.state === 'pending').length > 1 && (
+                      <button
+                        className="pl-mono pl-caps"
+                        style={{ ...btnSmall, alignSelf: 'flex-start' }}
+                        onClick={() => applyFromMessage(m, m.proposals.filter((p) => p.state === 'pending').map((p) => p.id))}
+                      >
+                        {t('assistantApplyAll')}
+                      </button>
+                    )}
+                  </div>
+                )}
+
+                {/* Kvitto */}
+                {m.receipt && (
+                  <div style={{ width: '100%', border: '1px solid var(--rule-2)', background: 'var(--bg-3)', padding: '8px 10px' }}>
+                    <div className="pl-mono pl-caps" style={{ ...mono9, color: 'var(--accent)', marginBottom: 5 }}>{t('assistantReceiptHeading')}</div>
+                    {m.receipt.items.map((r) => (
+                      <button
+                        key={r.id}
+                        onClick={() => r.nav && goToSurface(r.nav)}
+                        style={{
+                          display: 'block', width: '100%', textAlign: 'left', padding: '3px 0',
+                          background: 'transparent', border: 0, cursor: r.nav ? 'pointer' : 'default',
+                          fontSize: 11, lineHeight: 1.45,
+                          color: r.ok ? 'var(--fg)' : 'var(--warn, #ff8a5c)',
+                          textDecoration: r.nav ? 'underline' : 'none', textUnderlineOffset: 2,
+                        }}
+                      >
+                        {r.ok ? '· ' : '✕ '}{r.summary}{!r.ok ? ` — ${t('assistantFailed')}` : ''}
+                      </button>
+                    ))}
+                    <div style={{ marginTop: 6 }}>
+                      {m.receipt.undone ? (
+                        <span className="pl-mono pl-caps" style={{ ...mono9, color: 'var(--fg-3)' }}>{t('assistantUndone')}</span>
+                      ) : (
+                        <button className="pl-mono pl-caps" style={btnGhost} onClick={() => undoReceipt(m)}>{t('assistantUndo')}</button>
+                      )}
+                    </div>
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+
+          {/* Input */}
+          <div style={{ display: 'flex', gap: 7, padding: '9px 13px', borderTop: '1px solid var(--rule-2)' }}>
+            <input
+              ref={inputRef}
+              value={input}
+              onChange={(e) => setInput(e.target.value)}
+              onKeyDown={(e) => { if (e.key === 'Enter') send(); }}
+              placeholder={t('assistantPlaceholder')}
+              style={{ flex: 1, fontSize: 12, padding: '7px 10px', background: 'var(--bg-3)', border: '1px solid var(--rule-2)', color: 'var(--fg)', outline: 'none' }}
+            />
+            <button
+              onClick={send}
+              disabled={!input.trim()}
+              className="pl-mono pl-caps"
+              style={{ ...btnSmall, opacity: input.trim() ? 1 : 0.5 }}
+            >
+              {t('assistantSend')}
+            </button>
+          </div>
+        </div>
+      )}
+    </>
+  );
+}

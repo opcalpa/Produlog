@@ -1,0 +1,406 @@
+// commandRules.js — deterministisk kommando-router för Assistenten (Fas 0).
+//
+// Kort: agent-chat-fas-0. SKYDDSRÄCKE 2: allt här är regelstyrt — 0 credits.
+// Fri text går ALLTID capture-först hit; ger routern inga förslag faller
+// SAMMA text vidare till hjälpläget (FAQ/show_me) i panelen — en enda ingång.
+//
+// routeCommand(text, context, lang) → proposals[] (kuvert). Ren funktion:
+// inga store-imports, bara ren data (CATALOG_TEMPLATES + vibeRules).
+//
+// Kuvertet per förslag:
+//   { id, action: { type, ... }, summary, confidence,
+//     matchConfidence?, candidates?: [{ rowId, label }], reason? }
+//
+// Hårt vunna läxor (Renaida) inbakade:
+//  - Artighetsform = instruktion ("kan du byta mall?" routas som imperativ).
+//  - Ambiguitet (2+ produkter matchar) → ETT förslag med candidates, aldrig
+//    unknown och aldrig ett självsäkert fel-val.
+//  - Kurerade namn: det som blir objektnamn är en kort fras, inte transkript.
+//  - Tydlig instruktion ger ALDRIG tom lista — hellre lågkonfidens/unknown
+//    med reason.
+
+import { CATALOG_TEMPLATES } from '../data/catalogTemplates';
+import { resolveVibe } from './vibeRules';
+
+const norm = (v) => String(v ?? '').trim().toLowerCase();
+
+// Samma fält-igenkänning som accessoryColumns.js använder — beprövad.
+const FIELD_PRICE_RE = /^(price|pris|cost|kostnad|retail|rek\.?\s*pris)$/i;
+const FIELD_NAME_RE = /^(name|namn|product|produkt|title|titel|item)$/i;
+
+// Artighets-/fyllnadsprefix som skalas bort innan mönstren körs. "kan du byta
+// mall?" ska routas exakt som "byt mall".
+const POLITE_PREFIX_RE = /^(?:hej[!,.\s]*|snälla\s+|please\s+|(?:kan|kunde|skulle|vill)\s+(?:du|ni)\s+(?:kunna\s+|vara snäll och\s+)?|(?:can|could|would|will)\s+you\s+(?:please\s+)?)/i;
+const POLITE_SUFFIX_RE = /(?:\s*(?:tack|please|är du snäll))?\s*[?!.]*\s*$/i;
+
+export function stripPoliteness(text) {
+  let t = String(text || '').trim();
+  // Prefixet kan vara staplat ("hej, kan du..."), skala tills inget mer går.
+  for (let i = 0; i < 3; i += 1) {
+    const next = t.replace(POLITE_PREFIX_RE, '');
+    if (next === t) break;
+    t = next.trim();
+  }
+  return t.replace(POLITE_SUFFIX_RE, '').trim();
+}
+
+// Äkta informationsfråga (hur/var/vad) → hjälpläget, inte en action.
+const QUESTION_RE = /^(?:hur|var\s+(?:hittar|finns|ligger)|vad\s+(?:är|betyder)|how|where|what\s+(?:is|does))\b/i;
+
+// Hjälp-ämnen → tour-ankare (samma registry som FAQ:n). Nyckelorden speglar
+// helperContent-frågorna så svaret och ringen alltid pekar på riktiga UI:t.
+const HELP_TOPICS = [
+  { target: 'csv-menu', keys: ['importera', 'import', 'csv', 'excel', 'kalkylark', 'spreadsheet', 'ladda upp produkter', 'upload products'] },
+  { target: 'images', keys: ['bild', 'bilder', 'image', 'photo', 'foto'] },
+  { target: 'section-template', keys: ['mall', 'template', 'utseende', 'look', 'stil', 'style'] },
+  { target: 'section-brand', keys: ['varumärke', 'brand', 'logga', 'logo', 'färg', 'color', 'colour', 'typsnitt', 'font'] },
+  { target: 'export', keys: ['export', 'pdf', 'länk', 'link', 'dela', 'share', 'skriv ut', 'print', 'ladda ner', 'download'] },
+  { target: 'add-row', keys: ['lägg till', 'ändra', 'redigera', 'add', 'edit', 'produkt', 'product', 'rad', 'row'] },
+];
+
+// Stil-verb som gör att en svag vibe-träff ändå får föreslå mallbyte —
+// "gör den mer lyxig" är en instruktion, ordet "lyx" ensamt i en mening om
+// något annat är det inte.
+const STYLE_VERB_RE = /(?:\bgör\b|\bmake\b|\bmer\b|\bmore\b|känsla|vibe|\bstil\b|\bstyle\b|\blook\b|\bfeel\b|vill ha|想)/i;
+
+const L = {
+  sv: {
+    setTemplate: (name) => `Byter mall till ${name}`,
+    adjustments: (labels) => `Justerar: ${labels.join(', ')}`,
+    headingSize: (from, to) => `Rubrikstorlek ${from} → ${to} pt`,
+    bodySize: (from, to) => `Textstorlek ${from} → ${to} pt`,
+    exportPdf: 'Öppnar exporten med PDF-nedladdning',
+    exportShare: 'Öppnar exporten med delbar länk',
+    group: (col) => `Grupperar katalogen per ${col}`,
+    alreadyGrouped: (col) => `Katalogen är redan grupperad per ${col}`,
+    renameColumn: (from, to) => `Byter namn på kolumnen ${from} → ${to}`,
+    updateProduct: (field, product, value) => `Sätter ${field} på ${product} till ${value}`,
+    addProduct: (name) => `Lägger till produkten "${name}"`,
+    hideProduct: (name) => `Döljer ${name} från katalogen (datat finns kvar)`,
+    whichProduct: 'Flera produkter matchar — välj vilken:',
+    noProductMatch: (q) => `Hittade ingen produkt som matchar "${q}"`,
+    noColumnMatch: (q) => `Hittade ingen kolumn som matchar "${q}"`,
+  },
+  en: {
+    setTemplate: (name) => `Switch template to ${name}`,
+    adjustments: (labels) => `Adjust: ${labels.join(', ')}`,
+    headingSize: (from, to) => `Heading size ${from} → ${to} pt`,
+    bodySize: (from, to) => `Body text size ${from} → ${to} pt`,
+    exportPdf: 'Open export with PDF download',
+    exportShare: 'Open export with shareable link',
+    group: (col) => `Group the catalog by ${col}`,
+    alreadyGrouped: (col) => `The catalog is already grouped by ${col}`,
+    renameColumn: (from, to) => `Rename column ${from} → ${to}`,
+    updateProduct: (field, product, value) => `Set ${field} of ${product} to ${value}`,
+    addProduct: (name) => `Add the product "${name}"`,
+    hideProduct: (name) => `Hide ${name} from the catalog (data stays)`,
+    whichProduct: 'Several products match — pick one:',
+    noProductMatch: (q) => `No product matches "${q}"`,
+    noColumnMatch: (q) => `No column matches "${q}"`,
+  },
+};
+
+let _pid = 0;
+const proposal = (action, summary, confidence, extra = {}) => ({
+  id: `prop_${++_pid}`,
+  action,
+  summary,
+  confidence,
+  ...extra,
+});
+
+// — Objektupplösning —————————————————————————————————————————————
+
+// Fuzzy produktmatch mot namnkolumnen. Exakt cellträff > cell innehåller
+// frågan > frågan innehåller cellen. Returnerar [{ rowId, label, score }].
+export function matchProducts(query, products) {
+  const q = norm(query);
+  if (!q) return [];
+  const hits = [];
+  for (const p of products) {
+    const name = norm(p.name);
+    if (!name) continue;
+    let score = 0;
+    if (name === q) score = 3;
+    else if (name.includes(q)) score = 2;
+    else if (q.includes(name)) score = 1.5;
+    else {
+      // Ordvis: alla frågeord ≥4 tecken måste finnas i namnet.
+      const words = q.split(/\s+/).filter((w) => w.length >= 4);
+      if (words.length && words.every((w) => name.includes(w))) score = 1;
+    }
+    if (score > 0) hits.push({ rowId: p.rowId, label: p.name, score });
+  }
+  hits.sort((a, b) => b.score - a.score);
+  // Bara toppskiktet: släpp svagare träffar när en stark finns.
+  const top = hits[0]?.score || 0;
+  return hits.filter((h) => h.score >= Math.min(top, 2) || h.score === top);
+}
+
+// Kolumnmatch: exakta namn > alias (pris/price) > namn-innehåller.
+// Svenska böjningar ("priset", "kategorierna") stammas och översätts via
+// alias-tabellen så de träffar engelska kolumnnamn i datat — och tvärtom.
+const COLUMN_ALIASES = {
+  kategori: 'category', underkategori: 'subcategory', pris: 'price',
+  namn: 'name', beskrivning: 'description', storlek: 'size',
+  färg: 'color', farg: 'color', bild: 'image', doft: 'scent',
+  ursprung: 'origin', ingredienser: 'ingredients',
+};
+function columnQueryVariants(q) {
+  const v = new Set([q]);
+  for (const suf of ['erna', 'orna', 'arna', 'en', 'et', 'er', 'or', 'ar', 'n', 't']) {
+    if (q.length > suf.length + 2 && q.endsWith(suf)) v.add(q.slice(0, -suf.length));
+  }
+  for (const q2 of [...v]) if (COLUMN_ALIASES[q2]) v.add(COLUMN_ALIASES[q2]);
+  return [...v];
+}
+export function matchColumn(query, headers) {
+  const q = norm(query);
+  if (!q) return null;
+  const variants = columnQueryVariants(q);
+  let hit = headers.find((h) => variants.includes(norm(h.name)));
+  if (!hit && variants.some((x) => FIELD_PRICE_RE.test(x))) {
+    hit = headers.find((h) => h.type === 'price' || FIELD_PRICE_RE.test((h.name || '').trim()));
+  }
+  if (!hit && variants.some((x) => FIELD_NAME_RE.test(x))) {
+    hit = headers.find((h) => FIELD_NAME_RE.test((h.name || '').trim()));
+  }
+  if (!hit) {
+    hit = headers.find((h) => variants.some((x) => norm(h.name).includes(x) || x.includes(norm(h.name))));
+  }
+  return hit || null;
+}
+
+// — Regler ————————————————————————————————————————————————————————
+
+function ruleTemplateByName(t, ctx, lang) {
+  for (const tpl of CATALOG_TEMPLATES) {
+    if (t.includes(norm(tpl.name)) || t.includes(tpl.id)) {
+      if (tpl.id === ctx.documentStyles?.templateId) {
+        return [proposal({ type: 'answer', key: 'assistantAlreadyTemplate', values: [tpl.name] }, '', 1)];
+      }
+      return [proposal({ type: 'set_template', templateId: tpl.id }, L[lang].setTemplate(tpl.name), 0.95)];
+    }
+  }
+  return null;
+}
+
+function ruleVibe(t, ctx, lang) {
+  const r = resolveVibe(t);
+  const out = [];
+  const strongEnough = r.score >= 3 || (r.score > 0 && STYLE_VERB_RE.test(t));
+  if (strongEnough && r.templateId !== ctx.documentStyles?.templateId) {
+    out.push(proposal(
+      { type: 'set_template', templateId: r.templateId, adjustments: r.adjustments },
+      L[lang].setTemplate(r.template.name)
+        + (r.adjustmentLabels.length ? ` · ${L[lang].adjustments(r.adjustmentLabels)}` : ''),
+      Math.min(0.9, 0.5 + r.score * 0.1),
+      { reason: r.reason },
+    ));
+  } else if (Object.keys(r.adjustments).length) {
+    // Ingen (ny) mall men ortogonala justeringar ("gör den luftigare",
+    // "visa som kort") — ren stil-patch.
+    out.push(proposal(
+      { type: 'set_document_style', patch: r.adjustments },
+      L[lang].adjustments(r.adjustmentLabels),
+      0.85,
+    ));
+  }
+  return out.length ? out : null;
+}
+
+function ruleSizes(t, ctx, lang) {
+  const bigger = /(större|storre|bigger|larger|öka|oka|increase)/.test(t);
+  const smaller = /(mindre|smaller|minska|decrease|reduce)/.test(t);
+  if (!bigger && !smaller) return null;
+  const delta = bigger ? 2 : -2;
+  const ds = ctx.documentStyles || {};
+  if (/(rubrik|heading|header|titel|title)/.test(t)) {
+    const from = Number(ds.headerFontSize) || 13;
+    const to = Math.max(8, from + delta);
+    return [proposal({ type: 'set_document_style', patch: { headerFontSize: to } }, L[lang].headingSize(from, to), 0.9)];
+  }
+  if (/(brödtext|brodtext|texten|body|text)/.test(t)) {
+    const from = Number(ds.fontSize) || 12;
+    const to = Math.max(7, from + Math.sign(delta));
+    return [proposal({ type: 'set_document_style', patch: { fontSize: to } }, L[lang].bodySize(from, to), 0.85)];
+  }
+  return null;
+}
+
+function ruleExport(t, _ctx, lang) {
+  const wantsShare = /(dela|share|länk|lank|link)/.test(t);
+  const wantsPdf = /(pdf|exportera|export|ladda ner|download|skriv ut|print)/.test(t);
+  if (!wantsShare && !wantsPdf) return null;
+  // Kräver export-avsikt, inte bara ordet "länk" i annan mening.
+  if (!/(exportera|export|skapa|generera|ladda ner|download|dela|share|gör|make|create|pdf|print|skriv ut)/.test(t)) return null;
+  const format = wantsShare && !/pdf/.test(t) ? 'share' : 'pdf';
+  return [proposal(
+    { type: 'export_catalog', format },
+    format === 'share' ? L[lang].exportShare : L[lang].exportPdf,
+    0.9,
+  )];
+}
+
+function ruleGroup(t, ctx, lang) {
+  const m = t.match(/(?:gruppera|group)\s+(?:produkterna\s+|products\s+)?(?:per|efter|på|by)?\s*(.+)$/);
+  if (!m) return null;
+  const q = m[1].trim();
+  const col = matchColumn(q, ctx.headers);
+  if (!col) {
+    return [proposal({ type: 'unknown', rawText: t, reason: L[lang].noColumnMatch(q) }, L[lang].noColumnMatch(q), 0.3)];
+  }
+  if (/^category-\d$/.test(col.role || '')) {
+    return [proposal({ type: 'answer', key: 'assistantAlreadyGrouped', values: [col.name] }, L[lang].alreadyGrouped(col.name), 1)];
+  }
+  return [proposal(
+    { type: 'set_column_role', colIndex: col.index, role: 'category-1', columnName: col.name },
+    L[lang].group(col.name),
+    0.85,
+  )];
+}
+
+function ruleRenameColumn(t, ctx, lang) {
+  const m = t.match(/(?:byt namn på|döp om|dop om|rename)\s+(?:kolumnen?\s+|column\s+)?["']?(.+?)["']?\s+(?:till|to)\s+["']?(.+?)["']?$/);
+  if (!m) return null;
+  const col = matchColumn(m[1], ctx.headers);
+  if (!col) {
+    return [proposal({ type: 'unknown', rawText: t, reason: L[lang].noColumnMatch(m[1]) }, L[lang].noColumnMatch(m[1]), 0.3)];
+  }
+  // Kurerat namn: kort, som skrivet av användaren men trimmat.
+  const newName = m[2].trim().replace(/\s+/g, ' ').slice(0, 40);
+  return [proposal(
+    { type: 'rename_column', colIndex: col.index, name: newName, oldName: col.name },
+    L[lang].renameColumn(col.name, newName),
+    0.9,
+  )];
+}
+
+function ruleUpdateProduct(t, ctx, lang) {
+  const m = t.match(/(?:ändra|andra|sätt|satt|uppdatera|byt|change|set|update)\s+(?:the\s+)?(.+?)\s+(?:på|för|for|of|on)\s+(.+?)\s+(?:till|to)\s+(.+)$/);
+  if (!m) return null;
+  const [, fieldQ, productQ, rawValue] = m;
+  const col = matchColumn(fieldQ, ctx.headers);
+  if (!col) {
+    return [proposal({ type: 'unknown', rawText: t, reason: L[lang].noColumnMatch(fieldQ) }, L[lang].noColumnMatch(fieldQ), 0.3)];
+  }
+  const value = rawValue.trim().replace(/^["']|["']$/g, '');
+  const hits = matchProducts(productQ, ctx.products);
+  if (!hits.length) {
+    return [proposal({ type: 'unknown', rawText: t, reason: L[lang].noProductMatch(productQ) }, L[lang].noProductMatch(productQ), 0.3)];
+  }
+  const best = hits[0];
+  const ambiguous = hits.length > 1;
+  return [proposal(
+    { type: 'update_product', rowId: best.rowId, colIndex: col.index, value, columnName: col.name },
+    L[lang].updateProduct(col.name, best.label, value),
+    ambiguous ? 0.6 : 0.9,
+    ambiguous
+      ? { matchConfidence: 0.55, candidates: hits.slice(0, 6).map((h) => ({ rowId: h.rowId, label: h.label })) }
+      : { matchConfidence: 0.9 },
+  )];
+}
+
+function ruleAddProduct(t, _ctx, lang) {
+  const m = t.match(/(?:lägg till|lagg till|skapa|add|create)\s+(?:en\s+|ny\s+|nya\s+|a\s+|new\s+)*(?:produkt(?:en)?|product|rad|row)\s*(?:som heter|med namnet|called|named)?\s*["']?(.*?)["']?$/);
+  if (!m) return null;
+  // Kurerad titel: kort substantivfras, aldrig transkript.
+  const name = m[1].trim().replace(/\s+/g, ' ').split(/\s+/).slice(0, 6).join(' ');
+  return [proposal(
+    { type: 'add_product', name },
+    L[lang].addProduct(name || '—'),
+    name ? 0.85 : 0.6,
+  )];
+}
+
+function ruleHideProduct(t, ctx, lang) {
+  const m = t.match(/(?:dölj|dolj|göm|gom|hide)\s+(?:produkten\s+|product\s+)?(.+)$/);
+  if (!m) return null;
+  const hits = matchProducts(m[1], ctx.products);
+  if (!hits.length) {
+    return [proposal({ type: 'unknown', rawText: t, reason: L[lang].noProductMatch(m[1]) }, L[lang].noProductMatch(m[1]), 0.3)];
+  }
+  const best = hits[0];
+  const ambiguous = hits.length > 1;
+  return [proposal(
+    { type: 'hide_product', rowId: best.rowId, productName: best.label },
+    L[lang].hideProduct(best.label),
+    ambiguous ? 0.6 : 0.85,
+    ambiguous
+      ? { matchConfidence: 0.55, candidates: hits.slice(0, 6).map((h) => ({ rowId: h.rowId, label: h.label })) }
+      : {},
+  )];
+}
+
+// — Hjälpläget ————————————————————————————————————————————————————
+
+// Matcha fri text mot hjälp-ämnena → show_me-mål. Exporteras separat så
+// panelen kan köra den som fallback när routern inte gav några förslag.
+export function matchHelpTopic(text) {
+  const t = norm(text);
+  let best = null;
+  for (const topic of HELP_TOPICS) {
+    const score = topic.keys.reduce((s, k) => (t.includes(k) ? s + k.length : s), 0);
+    if (score > 0 && (!best || score > best.score)) best = { target: topic.target, score };
+  }
+  return best ? best.target : null;
+}
+
+// — Huvudingången —————————————————————————————————————————————————
+
+/**
+ * routeCommand(text, context, lang) — deterministisk fil 1.
+ * @param {string} text  Användarens rå-text.
+ * @param {object} context  { headers: [{id,name,role,type,index}],
+ *                            products: [{rowId,name}], documentStyles }
+ * @param {'sv'|'en'} lang
+ * @returns {Array} proposals — tom array = inget att föreslå (panelen
+ *   faller vidare till hjälpläget; se matchHelpTopic).
+ */
+export function routeCommand(text, context, lang = 'sv') {
+  const ctx = {
+    headers: context?.headers || [],
+    products: context?.products || [],
+    documentStyles: context?.documentStyles || {},
+  };
+  const lg = L[lang] ? lang : 'sv';
+  const stripped = stripPoliteness(text);
+  const t = norm(stripped);
+  if (!t) return [];
+
+  // Äkta informationsfråga → show_me (visa, inte föreläs).
+  if (QUESTION_RE.test(stripped)) {
+    const target = matchHelpTopic(t);
+    if (target) return [proposal({ type: 'show_me', target }, '', 0.9)];
+    return []; // panelen visar FAQ-fallback
+  }
+
+  // Specifika regler före generella; första träffen på samma "ämne" vinner.
+  const rules = [
+    ruleUpdateProduct, // före ruleAddProduct ("ändra ... produkt ...")
+    ruleRenameColumn,
+    ruleGroup,
+    ruleHideProduct,
+    ruleAddProduct,
+    ruleExport,
+    ruleSizes,
+    ruleTemplateByName,
+    ruleVibe,
+  ];
+  const out = [];
+  const seenTypes = new Set();
+  for (const rule of rules) {
+    const res = rule(t, ctx, lg);
+    if (!res) continue;
+    for (const p of res) {
+      // En action-typ per tur — "byt till luxury noir" ska inte ge både
+      // namn-träffens och vibe-träffens mallbyte.
+      if (seenTypes.has(p.action.type)) continue;
+      seenTypes.add(p.action.type);
+      out.push(p);
+    }
+  }
+  return out;
+}
+
+export { FIELD_NAME_RE, FIELD_PRICE_RE, HELP_TOPICS };

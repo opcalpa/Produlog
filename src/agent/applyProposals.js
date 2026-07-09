@@ -1,0 +1,105 @@
+// applyProposals.js — Assistentens apply-lager (Fas 0).
+//
+// EN funktion som (a) tar en composite-snapshot FÖRE, (b) utför varje
+// bekräftad action via BEFINTLIGA publika store-actions, (c) returnerar
+// snapshotten som ångra-punkt + kvitton. Kvitto och förslags-summary byggs
+// från samma kuvert-data så de aldrig kan glida isär.
+//
+// SKYDDSRÄCKE 1: inga nya skrivvägar — varje case nedan anropar exakt samma
+// action som motsvarande manuella UI-kontroll gör (TemplatePickerPanel,
+// Inspector, tabellen). UI-actions (export_catalog/show_me/answer) utförs
+// inte här — de är navigering/overlay och hanteras av panelen.
+
+import useCatalogPageStore from '../store/useCatalogPageStore';
+import useTableStore from '../store/useTableStore';
+import { CATALOG_TEMPLATES, mapTemplateToDocumentStyles } from '../data/catalogTemplates';
+import { captureAgentSnapshot } from './agentSnapshot';
+import { nameColumnIndex } from './agentContext';
+
+// Actions som muterar state (och därmed kräver snapshot + kvitto). Övriga
+// kuvert-typer är UI-beteenden som panelen äger.
+export const MUTATING_TYPES = new Set([
+  'set_template', 'set_document_style', 'set_column_role',
+  'rename_column', 'update_product', 'add_product', 'hide_product',
+]);
+
+function applyOne(action) {
+  const catalog = useCatalogPageStore.getState();
+  const table = useTableStore.getState();
+  switch (action.type) {
+    case 'set_template': {
+      const tpl = CATALOG_TEMPLATES.find((t) => t.id === action.templateId);
+      if (!tpl) return null; // deterministisk vakt: okänt id appliceras aldrig
+      catalog.snapshot(); // punkt i den vanliga Cmd+Z-stacken också
+      catalog.setDocumentStyle({
+        ...mapTemplateToDocumentStyles(tpl),
+        templateId: tpl.id,
+        ...(action.adjustments || {}),
+      });
+      return { nav: 'catalog' };
+    }
+    case 'set_document_style': {
+      if (!action.patch || !Object.keys(action.patch).length) return null;
+      catalog.snapshot();
+      catalog.setDocumentStyle(action.patch);
+      return { nav: 'catalog' };
+    }
+    case 'set_column_role': {
+      if (!(action.colIndex >= 0)) return null;
+      table.setHeaderRole(action.colIndex, action.role);
+      return { nav: 'catalog' };
+    }
+    case 'rename_column': {
+      if (!(action.colIndex >= 0) || !action.name) return null;
+      table.updateHeader(action.colIndex, action.name);
+      return { nav: 'data' };
+    }
+    case 'update_product': {
+      if (!action.rowId || !(action.colIndex >= 0)) return null;
+      table.updateCell(action.rowId, action.colIndex, action.value);
+      return { nav: 'data' };
+    }
+    case 'add_product': {
+      table.addRow();
+      const after = useTableStore.getState();
+      const newRow = after.rows[after.rows.length - 1];
+      const nameIdx = nameColumnIndex(after.headers);
+      if (newRow && nameIdx >= 0 && action.name) {
+        after.updateCell(newRow.id, nameIdx, action.name);
+      }
+      return { nav: 'data', createdRowId: newRow?.id || null };
+    }
+    case 'hide_product': {
+      if (!action.rowId) return null;
+      table.setRowsHidden([action.rowId], true);
+      return { nav: 'data' };
+    }
+    default:
+      return null;
+  }
+}
+
+/**
+ * applyProposals(proposals) — utför bekräftade förslag i ordning.
+ * @returns {{ snapshot: object, receipts: [{ id, summary, nav }] }}
+ *   snapshot — composite ångra-punkt tagen FÖRE första skrivningen.
+ *   receipts — en rad per faktiskt genomförd action (misslyckad vakt ⇒
+ *   raden får ok:false i stället för att tyst försvinna).
+ */
+export function applyProposals(proposals) {
+  const toApply = (proposals || []).filter((p) => MUTATING_TYPES.has(p.action?.type));
+  if (!toApply.length) return { snapshot: null, receipts: [] };
+  const snapshot = captureAgentSnapshot();
+  const receipts = [];
+  for (const p of toApply) {
+    const res = applyOne(p.action);
+    receipts.push({
+      id: p.id,
+      summary: p.summary,
+      ok: !!res,
+      nav: res?.nav || null,
+      createdRowId: res?.createdRowId || null,
+    });
+  }
+  return { snapshot, receipts };
+}

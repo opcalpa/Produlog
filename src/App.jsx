@@ -7,6 +7,7 @@ import ImagesPage from './components/images/ImagesPage';
 import ProfilePage from './components/profile/ProfilePage';
 import ProfileDrawer from './components/profile/ProfileDrawer';
 import SpotlightOverlay from './components/layout/SpotlightOverlay';
+import AssistantWidget from './components/assistant/AssistantWidget';
 import OnboardingWizard from './components/onboarding/OnboardingWizard';
 import { loadStoreForTeam } from './lib/cloudStorage';
 import { write as idbWrite } from './lib/idbStorage';
@@ -280,6 +281,7 @@ export default function App() {
         </Routes>
       </main>
       {!bare && <ProfileDrawer />}
+      {!bare && <AssistantWidget />}
       <SpotlightOverlay />
     </div>
   );

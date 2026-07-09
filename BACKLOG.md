@@ -58,6 +58,21 @@ SKYDDSRÄCKE 1: (A) är likvärdigt och rör inte befintligt manuellt flöde. (B
 SKYDDSRÄCKE 2: (B) default = deterministisk regeltabell = 0 credits. ~2 dgr. Beroende: agent-conductor-core + vibe-to-template-rules.
 
 ---
+id: agent-chat-fas-0
+status: done
+priority: P1
+tags: [agent, pivot, chat, assistant, deterministic, zero-cost, beta]
+created: 2026-07-09
+updated: 2026-07-09
+done: 2026-07-09 — Chrome-verifierat runtime på :9003/:5003 (Maja-demon): vibe→Luxury Noir→Genomför→Ångra (templateId + composite-restore), prisändring med kandidat-picker (2 träffar på "set", kvittot följer valet, cell=99), "gruppera per färg"→setHeaderRole+ångra återställer headers, export-kort→dialogen öppnas, "hur lägger jag till bilder?"→FAQ-svar+spotlight-ring (DOM-verifierad ring+label), artighetsform routas som imperativ, ärlig unknown, Avfärda. 0 konsolfel, lint rent.
+---
+## Assistenten Fas 0: chatt-agent på deterministisk regeltabell (0 credits)
+Chatt-panel (FAB nere till höger, Data+Katalog, beta-grind: dev eller localStorage produlog:assistant=1) där fri text går capture-först till en kommandoregeltabell som utökar vibeRules-mönstret: vibe→mall, mall-vid-namn, rubrik/text-storlek, luftig/kompakt, layoutbyte, gruppera-per-kolumn (sv-böjningar+alias mot en-kolumnnamn), byt-namn-på-kolumn, ändra/lägg till/dölj produkt (fuzzy match, 2+ träffar → ETT förslag med kandidat-dropdown, aldrig fel-gissning), export, hur-frågor→show_me (spotlight). Förslagskort med konkreta värden FÖRE Genomför; kvitto med klickbara rader byggt från samma kuvert-data; Ångra via composite-snapshot (agentSnapshot.js: katalog+tabell+profil — getCatalogSnapshot täcker bara design). Ger routern inget → hjälp-fallback på samma text, en enda ingång.
+SKYDDSRÄCKE 1: applyProposals skriver ENBART via befintliga publika actions (setDocumentStyle+mapTemplateToDocumentStyles, setHeaderRole, updateCell, addRow, setRowsHidden, updateHeader); export öppnar befintliga dialogen via produlog:open-export.
+SKYDDSRÄCKE 2: 100% deterministiskt, 0 credits. LLM-routern är Fas 1 (Supabase edge fn, Haiku, cache+rate-limit+meter — se analyze-design-mönstret).
+Filer: src/agent/{commandRules,agentContext,agentSnapshot,applyProposals}.js, src/store/useAssistantStore.js, src/components/assistant/AssistantWidget.jsx, i18n sv+en, monterad i App.jsx + DemoPage.jsx.
+
+---
 id: review-rail-curation-ui
 status: todo
 priority: P2
