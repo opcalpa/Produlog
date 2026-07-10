@@ -194,8 +194,9 @@ function IndustryStep({ industry, setIndustry }) {
   );
 }
 
-function DataStep({ choice, setChoice, industry }) {
+function DataStep({ choice, setChoice, industry, onBrowseCsv, onCsvFile }) {
   const itName = INDUSTRIES.find((i) => i.id === industry)?.sample?.name || 'sample brand';
+  const [dragOver, setDragOver] = useState(false);
   const cards = [
     { id: 'sample', glyph: '✓', accentGlyph: true, title: 'Use sample data', body: `We pre-fill a ${itName} catalog with products, photos, and a season's worth of layouts. Editable like a fresh doc. Swap in your real data when you're ready.`, recommended: true },
     { id: 'csv', glyph: '↑', title: 'Import from CSV / Excel', body: "Drag a spreadsheet here. We'll detect columns automatically — you can fix anything that's wrong before it lands." },
@@ -223,6 +224,26 @@ function DataStep({ choice, setChoice, industry }) {
             <div className="pl-fg-2" style={{ fontSize: 14, lineHeight: 1.55 }}>{c.body}</div>
           </button>
         ))}
+        {/* Visible upload surface — Continue used to silently pop the OS file
+            dialog, which reads as "nothing happened" (cowork R2 fynd 2). */}
+        {choice === 'csv' && (
+          <div
+            onClick={onBrowseCsv}
+            onDragOver={(e) => { e.preventDefault(); setDragOver(true); }}
+            onDragLeave={() => setDragOver(false)}
+            onDrop={(e) => { e.preventDefault(); setDragOver(false); onCsvFile?.(e.dataTransfer.files?.[0]); }}
+            style={{
+              marginTop: 2, padding: '26px 20px', textAlign: 'center', cursor: 'pointer',
+              border: '1.5px dashed ' + (dragOver ? 'var(--accent)' : 'var(--rule-2)'),
+              background: dragOver ? 'rgba(212,237,31,0.05)' : 'var(--bg-2)',
+              transition: 'all 0.18s',
+            }}
+          >
+            <div className="pl-mono" style={{ fontSize: 18, marginBottom: 6, color: 'var(--accent)' }}>↑</div>
+            <div style={{ fontSize: 13 }}>Drop your spreadsheet here — or <span className="pl-acid">click to choose a file</span></div>
+            <div className="pl-fg-3" style={{ fontSize: 11, marginTop: 4 }}>.csv · semicolon or comma — Swedish Excel works as-is</div>
+          </div>
+        )}
       </div>
     </>
   );
@@ -427,8 +448,7 @@ export default function OnboardingWizard({ onComplete }) {
     );
   }, []);
 
-  const handleCsvFile = useCallback((e) => {
-    const file = e.target.files?.[0];
+  const readCsvFile = useCallback((file) => {
     if (!file) return;
     const reader = new FileReader();
     reader.onload = (ev) => {
@@ -438,6 +458,21 @@ export default function OnboardingWizard({ onComplete }) {
       }
     };
     reader.readAsText(file);
+  }, []);
+
+  const handleCsvFile = useCallback((e) => {
+    readCsvFile(e.target.files?.[0]);
+    e.target.value = '';
+  }, [readCsvFile]);
+
+  // Debounce the OS file dialog: a double-click on Continue used to stack
+  // two blocking native dialogs (cowork R2 fynd 2).
+  const lastDialogOpen = useRef(0);
+  const openCsvDialog = useCallback(() => {
+    const now = Date.now();
+    if (now - lastDialogOpen.current < 1200) return;
+    lastDialogOpen.current = now;
+    csvInputRef.current?.click();
   }, []);
 
   const handleReviewConfirm = useCallback((finalHeaders) => {
@@ -467,7 +502,7 @@ export default function OnboardingWizard({ onComplete }) {
       if (step === 2) {
         if (dataChoice === 'csv') {
           if (!csvImported.current) {
-            csvInputRef.current?.click(); // review flow advances on confirm
+            openCsvDialog(); // review flow advances on confirm
             return;
           }
         } else if (dataChoice === 'sample') {
@@ -479,16 +514,19 @@ export default function OnboardingWizard({ onComplete }) {
       setStep((s) => s + 1);
       return;
     }
-    // Last step → apply template styles, finish, open editor.
+    // Last step → apply template styles, finish, open editor. templateId
+    // rides along so the rest of the app (template gallery marker, Kaisa's
+    // proactive "no template picked yet" check) knows the wizard's choice —
+    // without it Kaisa contradicted the wizard (cowork R2 fynd 4).
     if (template) {
       const docStyles = mapTemplateToDocumentStyles(template);
       useCatalogPageStore.setState({
-        documentStyles: { ...useCatalogPageStore.getState().documentStyles, ...docStyles },
+        documentStyles: { ...useCatalogPageStore.getState().documentStyles, ...docStyles, templateId: template.id },
       });
     }
     finish();
     navigate('/catalog');
-  }, [step, dataChoice, template, applySampleData, applyBlank, finish, navigate]);
+  }, [step, dataChoice, template, applySampleData, applyBlank, finish, navigate, openCsvDialog]);
 
   const onBack = useCallback(() => setStep((s) => Math.max(0, s - 1)), []);
 
@@ -514,7 +552,7 @@ export default function OnboardingWizard({ onComplete }) {
         <div style={{ padding: '64px 56px', background: 'var(--bg)', overflow: 'auto' }}>
           {step === 0 && <RoleStep role={role} setRole={setRole} />}
           {step === 1 && <IndustryStep industry={industry} setIndustry={setIndustry} />}
-          {step === 2 && <DataStep choice={dataChoice} setChoice={setDataChoice} industry={industry} />}
+          {step === 2 && <DataStep choice={dataChoice} setChoice={setDataChoice} industry={industry} onBrowseCsv={openCsvDialog} onCsvFile={readCsvFile} />}
           {step === 3 && <TemplateStep template={template} setTemplate={setTemplate} />}
         </div>
         <RightPreview industry={industry} dataChoice={dataChoice} template={template} step={step} />
