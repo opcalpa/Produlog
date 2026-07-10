@@ -11,6 +11,7 @@ import useTableStore from '../store/useTableStore';
 import useCatalogPageStore from '../store/useCatalogPageStore';
 import useProfileStore from '../store/useProfileStore';
 import { FIELD_PRICE_RE } from './commandRules';
+import { nameColumnIndex } from './agentContext';
 import { isCategoryRole } from '../lib/categoryLevels';
 
 const CATEGORY_NAME_RE = /^(category|kategori|categories|kategorier)$/i;
@@ -35,7 +36,10 @@ export function buildProactiveSuggestions(t) {
   if (priceIdx >= 0 && rows.length) {
     const missing = rows.filter((r) => !String(r.cells[priceIdx] ?? '').trim() && !r.hidden);
     if (missing.length) {
-      const names = missing.slice(0, 3).map((r) => String(r.cells[0] ?? '').trim() || '—').join(', ');
+      // Exempelnamnen ska vara produkternas RIKTIGA namn, inte kolumn 0
+      // (som ofta är en Artikel/SKU-kolumn i importerad data).
+      const nameIdx = nameColumnIndex(headers);
+      const names = missing.slice(0, 3).map((r) => String(r.cells[nameIdx >= 0 ? nameIdx : 0] ?? '').trim() || '—').join(', ');
       tips.push({ text: t('assistantTipMissingPrices', missing.length, names), target: 'add-row' });
     }
   }
@@ -57,8 +61,15 @@ export function buildProactiveSuggestions(t) {
   }
 
   // 3. Ingen mall vald → visa mallsektionen (att gissa en mall oombedd är
-  // smak-gissning; peka i stället).
-  if (!documentStyles.templateId) {
+  // smak-gissning; peka i stället). Konton från före templateId-markören
+  // (wizard-onboardade) saknar id:t trots vald mall — då avslöjar de
+  // mall-satta typsnitten/bakgrunden att designen inte är orörd, och tipset
+  // ska INTE motsäga användarens val (cowork R3 fynd 7d).
+  const designTouched =
+    (documentStyles.fontFamily && documentStyles.fontFamily !== 'Arial') ||
+    (documentStyles.headerFontFamily && documentStyles.headerFontFamily !== 'Arial') ||
+    (documentStyles.catalogBgColor && documentStyles.catalogBgColor.toLowerCase() !== '#ffffff');
+  if (!documentStyles.templateId && !designTouched) {
     tips.push({ text: t('assistantTipNoTemplate'), target: 'section-template' });
   }
 

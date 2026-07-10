@@ -72,13 +72,34 @@ const DEFAULT_TEMPLATE_ID = 'nordic-minimal';
 
 const norm = (s) => String(s || '').toLowerCase();
 
+// Nyckelordsmatchning per ORD med tillåtna böjningssvansar — ren substring
+// träffade inuti sammansättningar och egennamn ("Ljusverket" → 'ljus' →
+// mallbyte, cowork R3 fynd 2). Stammen måste börja på ordgräns och det som
+// följer måste vara en känd grammatisk ändelse ("ljust", "skandinaviskt",
+// "mörkare" ✓ — "ljusverket" ✗). Nycklar med bindestreck/mellanslag
+// ("high-end") matchas som tidigare via substring — de är specifika nog.
+const INFLECTIONS = new Set([
+  '', 't', 'a', 'e', 'n', 'en', 'et', 'er', 'es', 's', 'na', 'are', 'ast',
+  'aste', 'isk', 'iskt', 'iska', 'ig', 'igt', 'iga', 'ande', 'ed', 'ing',
+  'y', 'orna', 'erna', 'arna',
+]);
+
+function matchesKeyword(vibeText, tokens, kw) {
+  if (/[^a-zåäöé]/.test(kw)) return vibeText.includes(kw);
+  return tokens.some((w) => w === kw || (w.startsWith(kw) && INFLECTIONS.has(w.slice(kw.length))));
+}
+
+function tokenize(vibeText) {
+  return vibeText.split(/[^a-zåäöé]+/).filter(Boolean);
+}
+
 // Poängsätt en mall mot en normaliserad vibe-sträng. Längre nyckelord
 // väger tyngre (mer specifika) — "skandinav" > "ren".
-function scoreTemplate(templateId, vibeText) {
+function scoreTemplate(templateId, vibeText, tokens) {
   let score = 0;
   const matched = [];
   for (const kw of TEMPLATE_KEYWORDS[templateId] || []) {
-    if (vibeText.includes(kw)) {
+    if (matchesKeyword(vibeText, tokens, kw)) {
       score += Math.max(1, Math.round(kw.length / 4));
       matched.push(kw);
     }
@@ -101,11 +122,12 @@ function scoreTemplate(templateId, vibeText) {
  */
 export function resolveVibe(vibe) {
   const vibeText = norm(vibe);
+  const tokens = tokenize(vibeText);
 
   // Välj högst poäng; fallback till default vid 0 matchningar.
   let best = { templateId: DEFAULT_TEMPLATE_ID, score: 0, matched: [] };
   for (const t of CATALOG_TEMPLATES) {
-    const r = scoreTemplate(t.id, vibeText);
+    const r = scoreTemplate(t.id, vibeText, tokens);
     if (r.score > best.score) best = { templateId: t.id, score: r.score, matched: r.matched };
   }
 
@@ -116,7 +138,7 @@ export function resolveVibe(vibe) {
   const adjustments = {};
   const adjustmentLabels = [];
   for (const rule of ADJUSTMENT_RULES) {
-    if (rule.keys.some((k) => vibeText.includes(k))) {
+    if (rule.keys.some((k) => matchesKeyword(vibeText, tokens, k))) {
       Object.assign(adjustments, rule.patch);
       adjustmentLabels.push(rule.label);
     }

@@ -21,12 +21,16 @@
 
 import { CATALOG_TEMPLATES } from '../data/catalogTemplates';
 import { resolveVibe } from './vibeRules';
+import { NAME_PATTERNS } from '../utils/cardColumns';
 
 const norm = (v) => String(v ?? '').trim().toLowerCase();
 
 // Samma fält-igenkänning som accessoryColumns.js använder — beprövad.
-const FIELD_PRICE_RE = /^(price|pris|cost|kostnad|retail|rek\.?\s*pris)$/i;
-const FIELD_NAME_RE = /^(name|namn|product|produkt|title|titel|item)$/i;
+const FIELD_PRICE_RE = /^(price|pris|utpris|cost|kostnad|retail|rek\.?\s*pris)$/i;
+// Delad namnkolumns-definition med katalogkorten (svenska synonymer som
+// "Ben."/Benämning ingår) — agentens namnmodell får aldrig glida ifrån det
+// användaren faktiskt SER på korten (cowork R3 fynd 1).
+const FIELD_NAME_RE = NAME_PATTERNS;
 
 // Artighets-/fyllnadsprefix som skalas bort innan mönstren körs. "kan du byta
 // mall?" ska routas exakt som "byt mall".
@@ -322,11 +326,19 @@ function ruleUpdateProduct(t, ctx, lang) {
 function ruleAddProduct(t, _ctx, lang) {
   const m = t.match(/(?:lägg till|lagg till|skapa|add|create)\s+(?:en\s+|ny\s+|nya\s+|a\s+|new\s+)*(?:produkt(?:en)?|product|rad|row)\s*(?:som heter|med namnet|called|named)?\s*["']?(.*?)["']?$/);
   if (!m) return null;
-  // Kurerad titel: kort substantivfras, aldrig transkript.
-  const name = m[1].trim().replace(/\s+/g, ' ').split(/\s+/).slice(0, 6).join(' ');
+  let rest = m[1].trim();
+  // Pris i kommandot ("…, 2 995 kr") plockas ut till value — det får aldrig
+  // tappas tyst (cowork R3 fynd 5). Namnet kureras EFTER prisstrippningen.
+  let value = '';
+  const priceM = rest.match(/[,·–-]?\s*(?:för\s+|for\s+)?(\d[\d\s.]*(?:,\d+)?)\s*(?:kr|sek|:-|€|eur|\$|usd)\s*$/i);
+  if (priceM) {
+    value = priceM[1].replace(/\s/g, '');
+    rest = rest.slice(0, priceM.index).trim();
+  }
+  const name = rest.replace(/\s+/g, ' ').split(/\s+/).slice(0, 6).join(' ');
   return [proposal(
-    { type: 'add_product', name },
-    L[lang].addProduct(name || '—'),
+    { type: 'add_product', name, value },
+    L[lang].addProduct(name || '—') + (value ? ` · ${value} kr` : ''),
     name ? 0.85 : 0.6,
   )];
 }

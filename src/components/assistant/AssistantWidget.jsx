@@ -205,6 +205,22 @@ export default function AssistantWidget() {
     setInput('');
     addMessage({ role: 'user', text });
 
+    // "ångra (det där)" i chatten = tryck på senaste kvittots ÅNGRA-knapp.
+    // Kaisa får aldrig svara "ångra hanterar jag inte" när knappen sitter
+    // två rader upp i samma panel (cowork R3 fynd 7a).
+    if (/^\s*(ångra|angra|undo)(\s+(det(\s+d[äa]r)?|senaste|allt|that|last|it))?\s*[.!]?\s*$/i.test(text)) {
+      const target = [...messages].reverse().find(
+        (m) => m.receipt && !m.receipt.undone && m.receipt.items?.some((r) => r.ok)
+      );
+      if (target) {
+        undoReceipt(target);
+        addMessage({ role: 'assistant', text: t('assistantUndone') });
+      } else {
+        addMessage({ role: 'assistant', text: t('assistantNothingToUndo') });
+      }
+      return;
+    }
+
     // Fil 1: deterministiska regeltabellen — alltid först, 0 credits.
     const proposals = routeCommand(text, buildAgentContext(), lang);
     const unknowns = proposals.filter((p) => p.action.type === 'unknown');
@@ -224,7 +240,11 @@ export default function AssistantWidget() {
           const llmUnknowns = res.proposals.filter((p) => p.action.type === 'unknown');
           if (renderEnvelopes(res.proposals.filter((p) => p.action.type !== 'unknown'))) return;
           if (llmUnknowns.length) {
-            addMessage({ role: 'assistant', text: `${llmUnknowns[0].action.reason || llmUnknowns[0].summary} ${t('assistantUnknown')}` });
+            // LLM:ens reason ÄR svaret (en ärlig hel mening) — den kanoniska
+            // fallback-frasen klistrades tidigare på direkt efter, ibland
+            // mitt i ett kapat ord (cowork R3 fynd 6). En röst räcker.
+            const reason = llmUnknowns[0].action.reason || llmUnknowns[0].summary;
+            addMessage({ role: 'assistant', text: reason || t('assistantUnknown') });
             return;
           }
         }

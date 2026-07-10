@@ -44,9 +44,17 @@ function toEnvelope(p, context) {
     ...(candidates.length > 1 ? { candidates, matchConfidence: 0.55 } : {}),
   };
   switch (p.type) {
-    case 'set_template':
+    case 'set_template': {
       if (!CATALOG_TEMPLATES.some((t) => t.id === p.templateId)) return null;
+      // Redan aktiv mall → ärligt svar i stället för ett förslag som inte
+      // ändrar något ("gör den mer premium" på en katalog som redan kör
+      // Luxury Noir, cowork R3 fynd 7b). Samma svar som regeltabellen ger.
+      if (p.templateId === context.documentStyles?.templateId) {
+        const tplName = CATALOG_TEMPLATES.find((t) => t.id === p.templateId)?.name || p.templateId;
+        return { ...base, action: { type: 'answer', key: 'assistantAlreadyTemplate', values: [tplName] } };
+      }
       return { ...base, action: { type: 'set_template', templateId: p.templateId } };
+    }
     case 'set_document_style':
       if (!p.patch) return null;
       return { ...base, action: { type: 'set_document_style', patch: p.patch } };
@@ -63,7 +71,8 @@ function toEnvelope(p, context) {
       };
     }
     case 'add_product':
-      return { ...base, action: { type: 'add_product', name: p.name } };
+      // value = pris användaren angav i kommandot (skrivs till priskolumnen).
+      return { ...base, action: { type: 'add_product', name: p.name, value: p.value || '' } };
     case 'hide_product': {
       const rowId = p.rowId || candidates[0]?.rowId;
       if (!rowId || !context.products.some((x) => x.rowId === rowId)) return null;

@@ -15,6 +15,7 @@ import useTableStore from '../store/useTableStore';
 import { CATALOG_TEMPLATES, mapTemplateToDocumentStyles } from '../data/catalogTemplates';
 import { captureAgentSnapshot } from './agentSnapshot';
 import { nameColumnIndex } from './agentContext';
+import { isPriceHeader } from '../utils/cardColumns';
 
 // Actions som muterar state (och därmed kräver snapshot + kvitto). Övriga
 // kuvert-typer är UI-beteenden som panelen äger.
@@ -78,6 +79,12 @@ function applyOne(action) {
       const nameIdx = nameColumnIndex(after.headers);
       if (newRow && nameIdx >= 0 && action.name) {
         after.updateCell(newRow.id, nameIdx, action.name);
+      }
+      // Pris i kommandot ("…, 2 995 kr") skrivs till priskolumnen — det får
+      // aldrig tappas tyst (cowork R3 fynd 5).
+      if (newRow && action.value) {
+        const priceIdx = after.headers.findIndex((h) => isPriceHeader(h));
+        if (priceIdx >= 0) after.updateCell(newRow.id, priceIdx, String(action.value));
       }
       return { nav: 'data', createdRowId: newRow?.id || null };
     }
