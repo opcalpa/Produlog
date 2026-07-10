@@ -11,6 +11,7 @@ import { heroRoleFor } from '../../lib/imageRoleColumns';
 import ColorChips, { parseColors } from './ColorChips';
 import AccessoryStrip from './AccessoryStrip';
 import { isAccessoryRole } from '../../lib/accessoryColumns';
+import { NAME_PATTERNS, isPriceHeader, fallbackNameIndex } from '../../utils/cardColumns';
 
 function HeroImage({ src, aspectRatio, focalX, focalY, bgColor, productName, categoryName, accentColor, font, elementId, styleOverride, treatment }) {
   const [failed, setFailed] = useState(false);
@@ -41,9 +42,7 @@ function HeroImage({ src, aspectRatio, focalX, focalY, bgColor, productName, cat
   );
 }
 
-const NAME_PATTERNS = /^(name|namn|product|produkt|title|titel|item)$/i;
-const PRICE_PATTERNS = /^(price|pris|cost|kostnad|retail|rek\.?\s*pris)$/i;
-const DESC_PATTERNS = /desc|about|detail/i;
+const DESC_PATTERNS = /desc|about|detail|beskrivning/i;
 
 const RATIO_MAP = {
   '1:1': '1 / 1',
@@ -69,7 +68,7 @@ const PreviewGrid = forwardRef(function PreviewGrid(
   let heroColIndex = null;
   let descColIndex = null;
   let colorsColIndex = null;
-  let firstTextColIndex = null;
+  const textColIndexes = [];
 
   for (const ci of selectedColumns) {
     const header = headers[ci];
@@ -83,20 +82,21 @@ const PreviewGrid = forwardRef(function PreviewGrid(
       continue;
     }
     if (isImageCol) continue; // hard rule: one hero per card
-    if (firstTextColIndex === null) firstTextColIndex = ci;
+    textColIndexes.push(ci);
     if (nameColIndex === null && NAME_PATTERNS.test(header.name.trim())) {
       nameColIndex = ci;
     }
-    if (priceColIndex === null && PRICE_PATTERNS.test(header.name.trim())) {
+    if (priceColIndex === null && isPriceHeader(header)) {
       priceColIndex = ci;
     }
     if (descColIndex === null && DESC_PATTERNS.test(header.name.trim())) {
       descColIndex = ci;
     }
   }
-  // Fallback: first non-image text column as name (so the initial-letter placeholder works
-  // when header names don't match strict NAME_PATTERNS, e.g. Swedish "PRODUKTNAMN").
-  if (nameColIndex === null) nameColIndex = firstTextColIndex;
+  // Fallback: first non-image, non-SKU text column as name (so the
+  // initial-letter placeholder works when header names don't match strict
+  // NAME_PATTERNS, and "Artikel"/SKU code columns never become the title).
+  if (nameColIndex === null) nameColIndex = fallbackNameIndex(textColIndexes, headers);
 
   const gridStyle = {
     display: 'grid',

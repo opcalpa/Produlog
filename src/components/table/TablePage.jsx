@@ -8,6 +8,7 @@ import CategoryTable from './CategoryTable';
 import CollectionsTable from './CollectionsTable';
 import { parseCSV, generateCSV } from '../../utils/csv';
 import { inferColumnTypes } from '../../utils/inferColumnTypes';
+import { mergeHeaderTypes } from '../../agent/buildCatalogPlan';
 import { mirrorCsvImagesToLibrary } from '../../utils/mirrorCsvImages';
 import ColumnReviewStep from '../onboarding/ColumnReviewStep';
 import SkuBuilderModal from './SkuBuilderModal';
@@ -88,8 +89,12 @@ function ImportDialog({ csvText, fileName, onClose }) {
   const newCols = importColNames.filter((n) => !currentColNames.includes(n));
 
   function handleImport() {
+    // Same type inference as the Kaisa chat import (fileImport.js) — without
+    // it every column lands as plain text, "Utpris" never becomes a price and
+    // the first column (often a SKU like "Artikel") ends up as card title.
+    const suggestions = inferColumnTypes(parsed.headers, parsed.rows);
     if (mode === 'replace') {
-      const h = parsed.headers.map((ph) => ({ id: mergeGenId(), name: ph.name, type: 'text' }));
+      const h = mergeHeaderTypes(parsed.headers, suggestions).map((mh) => ({ ...mh, id: mergeGenId() }));
       const r = parsed.rows.map((pr) => ({ id: mergeGenId(), cells: pr.cells.slice(0, h.length) }));
       setHeaders(h);
       setRows(r);
@@ -105,9 +110,12 @@ function ImportDialog({ csvText, fileName, onClose }) {
         if (existingIdx >= 0) {
           colMapping.push(existingIdx);
         } else {
-          // Add new column
+          // Add new column (with inferred type, same as replace mode)
           colMapping.push(mergedHeaders.length);
-          mergedHeaders.push({ id: mergeGenId(), name: parsed.headers[i].name, type: 'text' });
+          mergedHeaders.push({
+            ...mergeHeaderTypes([parsed.headers[i]], [suggestions[i]])[0],
+            id: mergeGenId(),
+          });
         }
       }
 

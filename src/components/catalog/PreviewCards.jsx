@@ -11,8 +11,7 @@ import { heroRoleFor } from '../../lib/imageRoleColumns';
 import ColorChips, { parseColors } from './ColorChips';
 import AccessoryStrip from './AccessoryStrip';
 import { isAccessoryRole } from '../../lib/accessoryColumns';
-
-const NAME_PATTERNS = /^(name|namn|product|produkt|title|titel|item)$/i;
+import { NAME_PATTERNS, fallbackNameIndex } from '../../utils/cardColumns';
 
 function HeroImage({ src, aspectRatio, focalX, focalY, bgColor, productName, categoryName, accentColor, font, elementId, styleOverride, treatment }) {
   const [failed, setFailed] = useState(false);
@@ -133,8 +132,8 @@ const PreviewCards = forwardRef(function PreviewCards(
       }
     }
   }
-  // Fallback: first text column as name
-  if (nameColIndex === null && textColumns.length > 0) nameColIndex = textColumns[0];
+  // Fallback: first text column that isn't SKU-ish as name
+  if (nameColIndex === null) nameColIndex = fallbackNameIndex(textColumns, headers);
 
   const gridStyle = {
     display: 'grid',

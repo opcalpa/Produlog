@@ -84,6 +84,7 @@ export default function ColumnReviewStep({ headers, rows, suggestions, onConfirm
       if (d.type === 'image-library' && d.imageRole) next.imageRole = d.imageRole;
       if (d.type === 'category' && d.categoryLevel) next.categoryLevel = d.categoryLevel;
       if (d.type === 'price') next.currency = d.currency || 'kr';
+      if (d.role) next.role = d.role;
       return next;
     });
     onConfirm(finalHeaders);

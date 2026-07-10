@@ -16,8 +16,7 @@ function capitalise(s) {
   return s.charAt(0).toUpperCase() + s.slice(1);
 }
 
-const NAME_PATTERNS = /^(name|namn|product|produkt|title|titel|item)$/i;
-const PRICE_PATTERNS = /^(price|pris|cost|kostnad|retail|rek\.?\s*pris)$/i;
+import { NAME_PATTERNS, SKU_PATTERNS, isPriceHeader } from '../../utils/cardColumns';
 
 function FallbackThumbnail({ src, size, bgColor, productName, categoryName, accentColor, font }) {
   const [failed, setFailed] = useState(false);
@@ -126,11 +125,15 @@ const PreviewTable = forwardRef(function PreviewTable(
       const h = headers[ci];
       if (h && NAME_PATTERNS.test((h.name || '').trim())) return ci;
     }
+    // Fallback: first non-image text column that isn't SKU-ish, then any.
+    let firstText = -1;
     for (const ci of selectedColumns) {
       const h = headers[ci];
-      if (h && h.type !== 'image' && h.type !== 'image-library') return ci;
+      if (!h || h.type === 'image' || h.type === 'image-library') continue;
+      if (firstText < 0) firstText = ci;
+      if (!SKU_PATTERNS.test((h.name || '').trim())) return ci;
     }
-    return -1;
+    return firstText;
   })();
   const catColRealIndex = headers.findIndex(
     (h) => h && (h.type === 'category' || /category|kategori/i.test(h.name || ''))
@@ -305,11 +308,7 @@ const PreviewTable = forwardRef(function PreviewTable(
           // Nested accessory sub-rows — indented "└ +" lines directly under
           // their parent, so the relationship reads in a scannable table too.
           const accList = (ds.accessoriesEnabled !== false ? accessories?.byParentId?.get(row.id) : null) || null;
-          const priceRealIdx = (() => {
-            let i = headers.findIndex((h) => h.type === 'price');
-            if (i < 0) i = headers.findIndex((h) => PRICE_PATTERNS.test((h.name || '').trim()));
-            return i;
-          })();
+          const priceRealIdx = headers.findIndex((h) => isPriceHeader(h));
           const accSubRows = accList ? accList.map((a) => {
             const aSku = skuColumnIndex >= 0 ? a.cells[skuColumnIndex] : null;
             const aName = (nameColRealIndex >= 0 ? a.cells[nameColRealIndex] : '') || aSku || '';

@@ -24,6 +24,9 @@ function mergeHeaderTypes(headers, suggestions) {
     if (d.type === 'image-library' && d.imageRole) next.imageRole = d.imageRole;
     if (d.type === 'category' && d.categoryLevel) next.categoryLevel = d.categoryLevel;
     if (d.type === 'price') next.currency = d.currency || 'kr';
+    // Semantic roles (accessory-link) ride along so an imported "Tillbehör
+    // till" column drives the accessory strip without any manual step.
+    if (d.role) next.role = d.role;
     return next;
   });
 }

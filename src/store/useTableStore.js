@@ -382,14 +382,15 @@ const useTableStore = create((set, get) => ({
     const oldName = target?.name;
     // A category column's name is locked to its canonical level name, so
     // tagging/re-levelling a column also renames it. The collection column is
-    // likewise name-locked so it's self-describing. Other roles leave the name
-    // untouched.
+    // likewise name-locked so it's self-describing. An accessory column keeps
+    // the user's own header (e.g. "Tillbehör till") — detection is role-based,
+    // so the canonical name is only used when the column has no name yet.
     const newName = role && isCategoryRole(role)
       ? categoryColumnName(levelOfRole(role))
       : role && isCollectionRole(role)
         ? COLLECTION_COLUMN_NAME
         : role && isAccessoryRole(role)
-          ? ACCESSORY_COLUMN_NAME
+          ? (oldName && oldName.trim() ? oldName : ACCESSORY_COLUMN_NAME)
           : oldName;
     const nextHeaders = headers.map((h, i) => {
       if (i === colIndex) {

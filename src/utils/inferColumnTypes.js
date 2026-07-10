@@ -10,6 +10,8 @@
 // v1 is pure heuristic — no LLM. Users confirm every suggestion in a
 // review step, so false positives cost one click instead of silent damage.
 
+import { ACCESSORY_ROLE } from '../lib/accessoryColumns';
+
 // Loose http(s) URL match — we don't require a file extension because
 // real-world image URLs (Unsplash, Shopify, Cloudinary) end on a query
 // string with no suffix. Detection is still name + fraction gated, so a
@@ -25,6 +27,11 @@ const IMAGE_NAME_RE = /\b(bild|image|photo|photo\s*url|foto|picture|img|url.*bil
 const CATEGORY_NAME_RE = /\b(category|kateg|grupp|section|sub)\b|kategori(er)?\b/i;
 
 const PRICE_NAME_RE = /\b(price|cost|kostnad|msrp|rrp|retail|amount|sum|belopp)\b|pris\b/i;
+
+// Accessory-link column ("Tillbehör till", "Accessory of") — declares which
+// parent products a row is an add-on for. Detected by name only; the values
+// are ordinary SKU/name refs so no value heuristic can confirm it.
+const ACCESSORY_NAME_RE = /\b(accessor(y|ies)|tillbehör|tillbehor)\b/i;
 
 // Patterns to extract a currency from header names like "Pris (SEK)", "Cost USD".
 const CURRENCY_PATTERN = /\b(SEK|NOK|DKK|USD|EUR|GBP|JPY|CHF|CAD|AUD)\b/i;
@@ -144,6 +151,17 @@ export function inferColumnTypes(headers, rows) {
         imageRole: inferRoleFromName(name),
         confidence: 'low',
         reason: 'Namnet tyder på bild',
+      };
+    }
+
+    // --- Accessory-link detection (before category: "Tillbehör till" must
+    // never be mistaken for data text — it drives the accessory strip) ---
+    if (ACCESSORY_NAME_RE.test(name)) {
+      return {
+        type: 'text',
+        role: ACCESSORY_ROLE,
+        confidence: 'high',
+        reason: 'Namnet tyder på tillbehörskoppling',
       };
     }
 

@@ -11,6 +11,8 @@
 // Detection is by ROLE, never by column name (mirrors collectionColumns.js),
 // so a renamed column keeps working and no name-heuristic can misfire.
 
+import { NAME_PATTERNS, isPriceHeader } from '../utils/cardColumns';
+
 export const ACCESSORY_ROLE = 'accessory-of';
 
 // Persisted data key — fixed English string so it survives a UI-language
@@ -43,9 +45,6 @@ export function parseParentRefs(cellValue) {
 
 const norm = (v) => String(v ?? '').trim().toLowerCase();
 
-const FIELD_PRICE_RE = /^(price|pris|cost|kostnad|retail|rek\.?\s*pris)$/i;
-const FIELD_NAME_RE = /^(name|namn|product|produkt|title|titel|item)$/i;
-
 // Which columns CAN be shown as extra fields on an accessory line: plain data
 // columns. Name is always rendered (it identifies the add-on), images render
 // as the thumb, and the accessory-link/colors columns are presentation-owned.
@@ -55,13 +54,13 @@ export function accessoryFieldCandidates(headers) {
     .filter(({ header: h }) =>
       !isAccessoryRole(h.role) &&
       h.type !== 'image' && h.type !== 'image-library' && h.type !== 'colors' &&
-      !FIELD_NAME_RE.test((h.name || '').trim()));
+      !NAME_PATTERNS.test((h.name || '').trim()));
 }
 
 // Default visible fields when the user hasn't picked: just the price column.
 export function defaultAccessoryFieldIds(headers) {
   let i = headers.findIndex((h) => h.type === 'price');
-  if (i < 0) i = headers.findIndex((h) => FIELD_PRICE_RE.test((h.name || '').trim()));
+  if (i < 0) i = headers.findIndex((h) => isPriceHeader(h));
   return i >= 0 ? [headers[i].id] : [];
 }
 
