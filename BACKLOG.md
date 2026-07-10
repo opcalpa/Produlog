@@ -599,3 +599,15 @@ updated: 2026-06-18
 Bred publik announcement av Produlog. Medvetet parkerad bakom privat ICP-validering (beslut 2026-06-11: validera med en handfull riktiga användare först, undvik att bränna launchen för tidigt).
 
 Trigger: när beta-outreach gett tillräckligt med signal/feedback. Innehåll: problemet (copy-paste → InDesign) + magin (sekunder), inte en feature-lista.
+
+---
+id: i18n-inspector-svenska
+status: todo
+priority: P2
+tags: [i18n, ux, inspector, cowork-feedback]
+created: 2026-07-10
+updated: 2026-07-10
+---
+## Fullständig svenska i höger-inspektorn (halvöversatt idag)
+Cowork-rapport 2026-07-10 fynd 6 (Håkan E2E): SV-läget översätter vänsterpanelen men hela höger-inspektorn förblir engelsk (LAYOUT, PER ROW, DENSITY, ACCESSORIES, "Link products with an Accessory of column") och brödtext under TYPOGRAFI. Halvöversatt känns mindre pålitligt än helt engelskt — premium-personan straffar inkonsekvens.
+Omfattning: Inspector-panelerna (CatalogInspector, panelControls-primitiverna, AccessoryStrip-kontroller, typografi-sektionerna) behöver t()-nycklar + svenska strängar i translations.js. Stort men mekaniskt — gör i ett svep så inget nytt halvläge uppstår, och lint-vakta gärna hårdkodade strängar i inspector-filerna efteråt.
