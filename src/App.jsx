@@ -93,10 +93,12 @@ export default function App() {
 
         // Load (or auto-create) the user's teams.
         let activeId = await useWorkspaceStore.getState().loadTeams();
+        let freshTeam = false;
         if (!activeId) {
           activeId = await useWorkspaceStore.getState().createTeam('Min brand');
           if (activeId) {
             useWorkspaceStore.getState().setActive(activeId);
+            freshTeam = true;
           }
         }
         if (!activeId) {
@@ -109,11 +111,37 @@ export default function App() {
           return;
         }
 
-        // If the synchronous pre-boot resolver landed on a different id
-        // (e.g. 'default' from the first-gen scheme), migrate local cache
-        // under the real team UUID and reload so stores re-hydrate.
+        // A brand-new account owns NOTHING in this browser. Whatever
+        // localStorage happens to hold (a /demo session, a previous user's
+        // cache, pre-workspace bare keys) is someone else's state — the
+        // stores already hydrated it at module init, and the first persist
+        // would upload it to the new account's cloud rows. That is how a
+        // fresh signup ended up with Maja Linen Studio branding and COJA
+        // custom pages in its catalog (cowork-rapport 2026-07-10, fynd 3).
+        // Wipe the un-prefixed legacy keys + onboarding flag and reload:
+        // stores re-hydrate under the new (empty) ws-prefix and onboarding
+        // starts from a clean slate.
+        if (freshTeam) {
+          try {
+            for (const k of Object.values(BASE_KEYS)) localStorage.removeItem(k);
+            localStorage.removeItem('produlog-workspaces');
+            localStorage.removeItem(ONBOARDING_DONE_KEY);
+          } catch { /* ignore */ }
+          localStorage.setItem(ACTIVE_TEAM_KEY, activeId);
+          window.location.reload();
+          return;
+        }
+
+        // If the synchronous pre-boot resolver landed on a different id,
+        // repoint the prefix and reload so stores re-hydrate. ONLY the
+        // first-gen legacy id ('default') gets its cache MIGRATED into the
+        // real team UUID — any other mismatch (another user's team id, a
+        // demo id) is foreign state and must never be renamed into this
+        // account's namespace.
         if (preBootId && preBootId !== activeId) {
-          renameLocalCachePrefix(preBootId, activeId);
+          if (preBootId === 'default') {
+            renameLocalCachePrefix(preBootId, activeId);
+          }
           localStorage.setItem(ACTIVE_TEAM_KEY, activeId);
           // Clean up legacy registry key — no longer used.
           localStorage.removeItem('produlog-workspaces');
