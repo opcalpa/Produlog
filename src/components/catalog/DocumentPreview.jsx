@@ -334,8 +334,11 @@ export default function DocumentPreview({
   }, [allPages, tocCategories, headers]);
 
   useEffect(() => {
-    onPageInfo?.((prev) => ({ ...prev, total: allPages.length, dataPageCount: pages.length }));
-  }, [allPages.length, pages.length, onPageInfo]);
+    // measuring följer med så sidräknaren kan visa "…" i stället för ett
+    // felaktigt mellanantal medan stora kataloger pagineras (cowork R4
+    // fynd 5: "Page 1 of 2" i sekunder innan 501 landade).
+    onPageInfo?.((prev) => ({ ...prev, total: allPages.length, dataPageCount: pages.length, measuring }));
+  }, [allPages.length, pages.length, measuring, onPageInfo]);
 
   // Print readiness signal — only emitted in bare mode for CF Browser Rendering.
   // Phases: data-synced → pagination settled → images loaded → images compressed

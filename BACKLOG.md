@@ -622,3 +622,25 @@ updated: 2026-07-10
 ---
 ## "Ny version finns"-hint i öppna sessioner
 Cowork-rapport 2026-07-10 R2 fynd 6b: en öppen flik kör gamla bundlen tills användaren hård-laddar (cmd+shift+R) — deployer plockas aldrig upp och användaren får ingen hint. Idé: index.html-versionsstämpel (eller /version.json) pollas glest; vid ny hash visas en diskret "Ny version — ladda om"-toast. Viktigt efter buggfix-deployer (testloopen träffade exakt detta).
+
+---
+id: kaisa-thread-persistens
+status: todo
+priority: P3
+tags: [kaisa, ux, cowork-feedback]
+created: 2026-07-10
+updated: 2026-07-10
+---
+## Kaisa: chatthistorik ska överleva sidomladdning
+Cowork R4 fynd 4b: proaktiva tipsen var för sega (fixat med datasignatur-omskanning) men historiken är för flyktig — en sidomladdning nollställer hela tråden. Persistera useAssistantStore-messages per workspace (sessionStorage räcker; localStorage om tråden ska överleva omstart). Tänk på composite-undo-snapshots (receipt.snapshot) — de ska INTE persisteras, bara texterna/kvittostatus.
+
+---
+id: pdf-perf-storkatalog
+status: todo
+priority: P3
+tags: [pdf, performance, cowork-feedback]
+created: 2026-07-10
+updated: 2026-07-10
+---
+## PDF-export perf-test: 501 sidor
+Cowork R4 fynd 5: 1000 rader → 501 sidor pagineras korrekt i editorn (~9–15 s, nu med "…"-indikator). PDF-exporten (/api/render-pdf via CF Browser Rendering) är INTE testad på den volymen — risk för timeout (45 s-gränsen) eller minnestak. Testa 501-sidorskatalog end-to-end; överväg per-sektion-rendering eller höjd timeout om det spricker.

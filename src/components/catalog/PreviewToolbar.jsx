@@ -616,7 +616,9 @@ export default function PreviewToolbar({
 
       {pageInfo.total > 0 && (
         <span className="pl-mono" style={{ fontSize: 11, color: 'var(--fg-3)' }}>
-          Page {pageInfo.current} of {pageInfo.total}
+          {/* Under pågående paginering är totalen ännu inte sann — visa "…"
+              så stora kataloger inte ser trunkerade ut (cowork R4 fynd 5). */}
+          Page {pageInfo.current} of {pageInfo.measuring ? '…' : pageInfo.total}
         </span>
       )}
 
