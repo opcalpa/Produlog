@@ -286,6 +286,7 @@ function LiveMiniDemo({ onDemo }) {
 
   useEffect(() => {
     setRows(brand.rows)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [brand.id])
 
   useEffect(() => {
@@ -709,10 +710,10 @@ function Footer({ onContact }) {
   )
 }
 
-function LoginModal({ onClose, onGoogleLogin, onSubmit, onForgotPassword, error }) {
+function LoginModal({ onClose, onGoogleLogin, onSubmit, onForgotPassword, error, initialSignUp = false }) {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
-  const [isSignUp, setIsSignUp] = useState(false)
+  const [isSignUp, setIsSignUp] = useState(initialSignUp)
   const [resetSent, setResetSent] = useState(false)
   const [submitting, setSubmitting] = useState(false)
 
@@ -836,16 +837,18 @@ function LoginModal({ onClose, onGoogleLogin, onSubmit, onForgotPassword, error 
 export default function LandingPage({ onGoogleLogin, onSubmit, onForgotPassword, error }) {
   const navigate = useNavigate()
   const [showLogin, setShowLogin] = useState(false)
+  const [signUpMode, setSignUpMode] = useState(false)
   const contactRef = useRef(null)
 
   const goDemo = () => navigate('/demo')
-  const openSignup = () => setShowLogin(true)
+  const openSignup = () => { setSignUpMode(true); setShowLogin(true) }
+  const openLogin = () => { setSignUpMode(false); setShowLogin(true) }
   const scrollToContact = () => contactRef.current?.scrollIntoView({ behavior: 'smooth' })
 
   return (
     <div className="pl-root" style={{ minHeight: '100vh', overflowX: 'hidden', maxWidth: '100vw' }}>
       <StatusBar />
-      <Nav onDemo={goDemo} onLogin={openSignup} onSignup={openSignup} onContact={scrollToContact} />
+      <Nav onDemo={goDemo} onLogin={openLogin} onSignup={openSignup} onContact={scrollToContact} />
       <Hero onDemo={goDemo} onSignup={openSignup} />
       <ReplacesSection />
       <HowSection />
@@ -861,6 +864,7 @@ export default function LandingPage({ onGoogleLogin, onSubmit, onForgotPassword,
           onSubmit={onSubmit}
           onForgotPassword={onForgotPassword}
           error={error}
+          initialSignUp={signUpMode}
         />
       )}
     </div>
