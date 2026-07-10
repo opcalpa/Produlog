@@ -30,6 +30,7 @@ import EditorInspector from './EditorInspector';
 import ShapeInspector from './ShapeInspector';
 import CatalogSelectionStyles from './CatalogSelectionStyles';
 import useCatalogSelectionStore from '../../hooks/useCatalogSelection';
+import { SKU_PATTERNS } from '../../utils/cardColumns';
 import DocumentPreview from './DocumentPreview';
 import ClickToEditNudge from './ClickToEditNudge';
 import PreviewToolbar from './PreviewToolbar';
@@ -280,10 +281,11 @@ export default function CatalogPage({ forceBare = false } = {}) {
 
   const autoCutout = useAutoCutout(!!documentStyles.autoCutout);
 
+  // SKU-kolumnen via delade SKU_PATTERNS (cardColumns är kanon) — den lokala
+  // exakt-match-listan ('sku'/'artikelnr') missade "Artikel" och gav ◇ i
+  // stället för artikelnummer-initial i bildfallbacken (cowork R7 fynd 2).
   const skuColumnIndex = useMemo(() => {
-    return headers.findIndex(
-      (h) => h.name.toLowerCase() === 'sku' || h.name.toLowerCase() === 'artikelnr'
-    );
+    return headers.findIndex((h) => SKU_PATTERNS.test((h.name || '').trim()));
   }, [headers]);
 
   const { zoom, zoomIn, zoomOut, resetZoom: _resetZoom, setZoom, bindPinchZoom } = useZoom(1.0);

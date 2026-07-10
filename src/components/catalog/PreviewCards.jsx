@@ -11,9 +11,9 @@ import { heroRoleFor } from '../../lib/imageRoleColumns';
 import ColorChips, { parseColors } from './ColorChips';
 import AccessoryStrip from './AccessoryStrip';
 import { isAccessoryRole } from '../../lib/accessoryColumns';
-import { NAME_PATTERNS, fallbackNameIndex, isPriceHeader } from '../../utils/cardColumns';
+import { NAME_PATTERNS, fallbackNameIndex, isPriceHeader, placeholderInitial } from '../../utils/cardColumns';
 
-function HeroImage({ src, aspectRatio, focalX, focalY, bgColor, productName, categoryName, accentColor, font, elementId, styleOverride, treatment }) {
+function HeroImage({ src, aspectRatio, focalX, focalY, bgColor, productName, sku, categoryName, accentColor, font, elementId, styleOverride, treatment }) {
   const [failed, setFailed] = useState(false);
   const showPlaceholder = !src || failed;
   // imgColor is resolved into `treatment` by imageTreatment — strip it so it
@@ -65,7 +65,7 @@ function HeroImage({ src, aspectRatio, focalX, focalY, bgColor, productName, cat
         fontSize: 16, fontWeight: 500, color: pickTextColor(accentColor),
         fontFamily: font,
       }}>
-        {(productName || '?').charAt(0).toUpperCase()}
+        {placeholderInitial(productName, sku)}
       </span>
       {categoryName && (
         <span style={{ fontSize: 8, color: '#9ca3af', letterSpacing: '0.05em', textTransform: 'uppercase' }}>
@@ -242,7 +242,7 @@ const PreviewCards = forwardRef(function PreviewCards(
                 <HeroImage
                   src={heroSrc} aspectRatio={'1 / 1'}
                   focalX={ds.productImageFocalX ?? 50} focalY={ds.productImageFocalY ?? 50}
-                  bgColor={placeholderBg} productName={productName} categoryName={categoryName}
+                  bgColor={placeholderBg} productName={productName} sku={sku} categoryName={categoryName}
                   accentColor={placeholderAccent} font={ds.headerFontFamily || ds.fontFamily || 'Arial'}
                   elementId={imgEid} styleOverride={overrideStyle(overrides, imgEid)}
                   treatment={imageTreatment(ds, heroIsCutout, overrideImgColor(overrides, imgEid))}
@@ -306,6 +306,7 @@ const PreviewCards = forwardRef(function PreviewCards(
               focalY={ds.productImageFocalY ?? 50}
               bgColor={placeholderBg}
               productName={productName}
+              sku={sku}
               categoryName={categoryName}
               accentColor={placeholderAccent}
               font={ds.headerFontFamily || ds.fontFamily || 'Arial'}

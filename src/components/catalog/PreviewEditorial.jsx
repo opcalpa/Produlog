@@ -7,8 +7,9 @@ import { pickTextColor, luminance } from '../../utils/contrast';
 import useAutoCutoutStore from '../../store/useAutoCutoutStore';
 import { resolveHeroCutout } from '../../lib/heroCutout';
 import { heroRoleFor } from '../../lib/imageRoleColumns';
+import { placeholderInitial } from '../../utils/cardColumns';
 
-function HeroImage({ src, focalX, focalY, bgColor, productName, categoryName, accentColor, font, elementId, styleOverride, treatment }) {
+function HeroImage({ src, focalX, focalY, bgColor, productName, sku, categoryName, accentColor, font, elementId, styleOverride, treatment }) {
   const [failed, setFailed] = useState(false);
   // imgColor is folded into `treatment`; keep it out of inline style.
   const { imgColor: _ic, ...cssOverride } = styleOverride || {};
@@ -66,7 +67,7 @@ function HeroImage({ src, focalX, focalY, bgColor, productName, categoryName, ac
           lineHeight: 1,
         }}
       >
-        {(productName || '?').charAt(0).toUpperCase()}
+        {placeholderInitial(productName, sku)}
       </span>
       {categoryName && (
         <span
@@ -232,6 +233,7 @@ export default function PreviewEditorial({
           focalY={ds.productImageFocalY ?? 50}
           bgColor={placeholderBg}
           productName={productName}
+          sku={sku}
           categoryName={categoryNameForImage}
           accentColor={placeholderAccent}
           font={ds.headerFontFamily || ds.fontFamily || 'Arial'}

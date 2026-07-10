@@ -677,3 +677,14 @@ updated: 2026-07-10
 ---
 ## Prissignal: Vanessa vill betala men hittar ingen prissida
 Cowork R6 fynd 3e: enda betalsignalen i appen är "Background remove PREMIUM · Free preview: first 3 images" — bra diskret. Men när betalviljan väl finns finns ingenstans att gå: landningssidan säger bara "Free during private beta". Lägg en enkel pris-sektion/sida (även om priset är "beta = gratis, detta kommer kosta X vid launch") så att betalvilja kan landa någonstans och mätas (klick = starkaste signalen).
+
+---
+id: sista-sidan-balans
+status: todo
+priority: P3
+tags: [pdf, layout, pagination, cowork-feedback]
+created: 2026-07-10
+updated: 2026-07-10
+---
+## Sista katalogsidan: ensamt kvarlöpar-kort ser övergivet ut
+Cowork R7 fynd 3: udda antal produkter ger en sista PDF-sida med ETT kort uppe till vänster och resten tomt. Snyggare: balansera sista sidan (centrera udda kort, eller ge dem sällskap av kontaktblock/collection-innehåll). Syns i varje katalog med udda produktantal — lågt allvar, hög frekvens. Rör pagineringsmotorn (reference_pagination_engine) så ta den varsamt.

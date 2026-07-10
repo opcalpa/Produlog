@@ -27,6 +27,18 @@ export function isPriceHeader(header) {
   return PRICE_NAME.test(name) || PRICE_COMPOUND.test(name);
 }
 
+// Placeholder-initial för bildlösa kort: namn-initial → artikelnummer-
+// initial → neutral romb. Aldrig "?" — en namnlös produkt läste som
+// "trasig, inte lyxig" på Luxury Noir-botten (Vanessa dödssynd 3 sista 10 %,
+// cowork R7 fynd 2).
+export function placeholderInitial(name, sku) {
+  const n = String(name || '').trim();
+  if (n) return n.charAt(0).toUpperCase();
+  const m = String(sku || '').trim().match(/[0-9A-Za-zÅÄÖåäö]/);
+  if (m) return m[0].toUpperCase();
+  return '◇';
+}
+
 // Fallback name pick: first candidate whose header isn't SKU-ish; if every
 // text column looks like a code column, keep the old first-column behavior.
 export function fallbackNameIndex(candidateIndexes, headers) {

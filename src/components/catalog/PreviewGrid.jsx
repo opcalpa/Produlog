@@ -11,9 +11,9 @@ import { heroRoleFor } from '../../lib/imageRoleColumns';
 import ColorChips, { parseColors } from './ColorChips';
 import AccessoryStrip from './AccessoryStrip';
 import { isAccessoryRole } from '../../lib/accessoryColumns';
-import { NAME_PATTERNS, isPriceHeader, fallbackNameIndex } from '../../utils/cardColumns';
+import { NAME_PATTERNS, isPriceHeader, fallbackNameIndex, placeholderInitial } from '../../utils/cardColumns';
 
-function HeroImage({ src, aspectRatio, focalX, focalY, bgColor, productName, categoryName, accentColor, font, elementId, styleOverride, treatment }) {
+function HeroImage({ src, aspectRatio, focalX, focalY, bgColor, productName, sku, categoryName, accentColor, font, elementId, styleOverride, treatment }) {
   const [failed, setFailed] = useState(false);
   // imgColor is folded into `treatment`; keep it out of inline style.
   const { imgColor: _ic, ...cssOverride } = styleOverride || {};
@@ -35,7 +35,7 @@ function HeroImage({ src, aspectRatio, focalX, focalY, bgColor, productName, cat
       data-role={ROLE.image}
       style={applyStyle({ width: '100%', aspectRatio, backgroundColor: bgColor, display: 'flex', alignItems: 'center', justifyContent: 'center', flexDirection: 'column', gap: '6px' }, cssOverride)}>
       <span style={{ width: 36, height: 36, borderRadius: '50%', backgroundColor: accentColor, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 14, fontWeight: 500, color: pickTextColor(accentColor), fontFamily: font }}>
-        {(productName || '?').charAt(0).toUpperCase()}
+        {placeholderInitial(productName, sku)}
       </span>
       {categoryName && <span style={{ fontSize: 8, color: '#9ca3af', letterSpacing: '0.05em', textTransform: 'uppercase' }}>{categoryName}</span>}
     </div>
@@ -192,7 +192,7 @@ const PreviewGrid = forwardRef(function PreviewGrid(
               <div style={{ width: 84, flexShrink: 0 }}>
                 <HeroImage src={heroSrc} aspectRatio={'1 / 1'}
                   focalX={ds.productImageFocalX ?? 50} focalY={ds.productImageFocalY ?? 50}
-                  bgColor={placeholderBg} productName={pName} categoryName={categoryName}
+                  bgColor={placeholderBg} productName={pName} sku={sku} categoryName={categoryName}
                   accentColor={placeholderAccent} font={ds.headerFontFamily || ds.fontFamily || 'Arial'}
                   elementId={gImgEid} styleOverride={overrideStyle(overrides, gImgEid)}
                   treatment={imageTreatment(ds, heroIsCutout, overrideImgColor(overrides, gImgEid))} />
@@ -249,6 +249,7 @@ const PreviewGrid = forwardRef(function PreviewGrid(
               focalY={ds.productImageFocalY ?? 50}
               bgColor={placeholderBg}
               productName={pName}
+              sku={sku}
               categoryName={categoryName}
               accentColor={placeholderAccent}
               font={ds.headerFontFamily || ds.fontFamily || 'Arial'}

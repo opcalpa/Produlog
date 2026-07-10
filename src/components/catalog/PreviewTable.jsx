@@ -16,9 +16,9 @@ function capitalise(s) {
   return s.charAt(0).toUpperCase() + s.slice(1);
 }
 
-import { NAME_PATTERNS, SKU_PATTERNS, isPriceHeader } from '../../utils/cardColumns';
+import { NAME_PATTERNS, SKU_PATTERNS, isPriceHeader, placeholderInitial } from '../../utils/cardColumns';
 
-function FallbackThumbnail({ src, size, bgColor, productName, categoryName, accentColor, font }) {
+function FallbackThumbnail({ src, size, bgColor, productName, sku, categoryName, accentColor, font }) {
   const [failed, setFailed] = useState(false);
 
   if (src && !failed) {
@@ -76,7 +76,7 @@ function FallbackThumbnail({ src, size, bgColor, productName, categoryName, acce
           lineHeight: 1,
         }}
       >
-        {(productName || '?').charAt(0).toUpperCase()}
+        {placeholderInitial(productName, sku)}
       </span>
       {showLabel && (
         <span
@@ -359,7 +359,7 @@ const PreviewTable = forwardRef(function PreviewTable(
                     border: `1px solid ${ds.borderColor || '#e5e7eb'}`, borderRadius: 6, padding: 8 }}>
                     <div style={{ width: 88, flexShrink: 0 }}>
                       <FallbackThumbnail src={heroSrc} size={88} bgColor={placeholderBg}
-                        productName={productName} categoryName={categoryName}
+                        productName={productName} sku={sku} categoryName={categoryName}
                         accentColor={placeholderAccent} font={placeholderFont} />
                     </div>
                     <div style={{ flex: 1, minWidth: 0 }}>
@@ -408,6 +408,7 @@ const PreviewTable = forwardRef(function PreviewTable(
                         size={productImgSize}
                         bgColor={placeholderBg}
                         productName={productName}
+                        sku={sku}
                         categoryName={categoryName}
                         accentColor={placeholderAccent}
                         font={placeholderFont}
@@ -445,6 +446,7 @@ const PreviewTable = forwardRef(function PreviewTable(
                         size={productImgSize}
                         bgColor={placeholderBg}
                         productName={productName}
+                        sku={sku}
                         categoryName={categoryName}
                         accentColor={placeholderAccent}
                         font={placeholderFont}
