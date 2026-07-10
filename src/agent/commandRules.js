@@ -45,7 +45,9 @@ export function stripPoliteness(text) {
 }
 
 // Äkta informationsfråga (hur/var/vad) → hjälpläget, inte en action.
-const QUESTION_RE = /^(?:hur|var\s+(?:hittar|finns|ligger)|vad\s+(?:är|betyder)|how|where|what\s+(?:is|does))\b/i;
+// varför/why ingår: en förklaringsfråga är aldrig ett kommando — den ska nå
+// LLM:en (som kan svara ärligt) i stället för regeltabellen (cowork R2 fynd 1).
+const QUESTION_RE = /^(?:hur|varför|varfor|why|var\s+(?:hittar|finns|ligger)|vad\s+(?:är|betyder)|how|where|what\s+(?:is|does))\b/i;
 
 // Hjälp-ämnen → tour-ankare (samma registry som FAQ:n). Nyckelorden speglar
 // helperContent-frågorna så svaret och ringen alltid pekar på riktiga UI:t.
@@ -185,7 +187,14 @@ function ruleTemplateByName(t, ctx, lang) {
   return null;
 }
 
+// Informationsfrågor ("Varför står det LMP-005 …?") är inte stilinstruktioner
+// — de ska falla igenom till LLM:en som kan svara ärligt. Utan denna gate
+// träffade "…på korten" kort-layout-justeringen och föreslog en patch på en
+// fråga (cowork R2 fynd 1 — den deterministiska vägen gick förbi prompt v6).
+const QUESTION_LEAD_RE = /^\s*(varför|varfor|why|hur|how|vad|what|var|where|när|nar|when|vilken|vilket|vilka|which)\b/;
+
 function ruleVibe(t, ctx, lang) {
+  if (QUESTION_LEAD_RE.test(t) && t.includes('?')) return null;
   const r = resolveVibe(t);
   const out = [];
   const strongEnough = r.score >= 3 || (r.score > 0 && STYLE_VERB_RE.test(t));
@@ -199,12 +208,21 @@ function ruleVibe(t, ctx, lang) {
     ));
   } else if (Object.keys(r.adjustments).length) {
     // Ingen (ny) mall men ortogonala justeringar ("gör den luftigare",
-    // "visa som kort") — ren stil-patch.
-    out.push(proposal(
-      { type: 'set_document_style', patch: r.adjustments },
-      L[lang].adjustments(r.adjustmentLabels),
-      0.85,
-    ));
+    // "visa som kort") — ren stil-patch. No-op-vakt: nycklar som bara
+    // upprepar nuvarande stil släpps; blir patchen tom faller texten
+    // igenom till LLM:en i stället för att bli ett verkningslöst förslag.
+    const ds = ctx.documentStyles || {};
+    const effective = {};
+    for (const [k, v] of Object.entries(r.adjustments)) {
+      if (ds[k] !== v) effective[k] = v;
+    }
+    if (Object.keys(effective).length) {
+      out.push(proposal(
+        { type: 'set_document_style', patch: effective },
+        L[lang].adjustments(r.adjustmentLabels),
+        0.85,
+      ));
+    }
   }
   return out.length ? out : null;
 }

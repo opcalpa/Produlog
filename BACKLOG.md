@@ -611,3 +611,14 @@ updated: 2026-07-10
 ## Fullständig svenska i höger-inspektorn (halvöversatt idag)
 Cowork-rapport 2026-07-10 fynd 6 (Håkan E2E): SV-läget översätter vänsterpanelen men hela höger-inspektorn förblir engelsk (LAYOUT, PER ROW, DENSITY, ACCESSORIES, "Link products with an Accessory of column") och brödtext under TYPOGRAFI. Halvöversatt känns mindre pålitligt än helt engelskt — premium-personan straffar inkonsekvens.
 Omfattning: Inspector-panelerna (CatalogInspector, panelControls-primitiverna, AccessoryStrip-kontroller, typografi-sektionerna) behöver t()-nycklar + svenska strängar i translations.js. Stort men mekaniskt — gör i ett svep så inget nytt halvläge uppstår, och lint-vakta gärna hårdkodade strängar i inspector-filerna efteråt.
+
+---
+id: new-version-hint
+status: todo
+priority: P3
+tags: [ux, deploy, reliability, cowork-feedback]
+created: 2026-07-10
+updated: 2026-07-10
+---
+## "Ny version finns"-hint i öppna sessioner
+Cowork-rapport 2026-07-10 R2 fynd 6b: en öppen flik kör gamla bundlen tills användaren hård-laddar (cmd+shift+R) — deployer plockas aldrig upp och användaren får ingen hint. Idé: index.html-versionsstämpel (eller /version.json) pollas glest; vid ny hash visas en diskret "Ny version — ladda om"-toast. Viktigt efter buggfix-deployer (testloopen träffade exakt detta).
