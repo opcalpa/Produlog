@@ -144,6 +144,12 @@
       }
     },
     {
+      "name": "varfor-sku-vill-visa-namn-pris",
+      "lang": "sv",
+      "text": "Varför står det LMP-005 istället för lampans namn i katalogen? Jag vill visa namnet och priset på korten.",
+      "expect": { "types": ["answer", "show_me"], "forbidMutating": true }
+    },
+    {
       "name": "minne-overrider-inte-explicit",
       "lang": "sv",
       "text": "sätt priset på Lina Bedlinen Set till 199",

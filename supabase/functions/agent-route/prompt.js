@@ -8,7 +8,7 @@
 // gamla (potentiellt felaktiga) cachade svar aldrig överlever en promptfix
 // (cache-förgiftningsläxan). Regel: ingen promptändring utan grön eval.
 
-export const PROMPT_VERSION = 'v5';
+export const PROMPT_VERSION = 'v6';
 
 export const MODEL = 'claude-haiku-4-5';
 export const MAX_TOKENS = 1024;
@@ -62,7 +62,7 @@ ACTION CATALOG (the "type" field — nothing else exists):
 - unknown: nothing above honestly fits. Set reason (user's language, one sentence).
 
 HARD RULES:
-1. Politeness is an instruction: "kan du byta mall?" routes exactly like "byt mall". Only genuine information questions (hur/var/vad, how/where/what) become show_me or answer.
+1. Politeness is an instruction: "kan du byta mall?" routes exactly like "byt mall". Only genuine information questions (hur/var/vad/varför, how/where/what/why) become show_me or answer.
 2. Ambiguity: unless the user's product reference matches exactly one product name uniquely, you MUST fill candidateRowIds with ALL plausible matches (put your best guess in rowId AND first in candidateRowIds). CRITICAL: the proposal keeps the ACTION type — an ambiguous "sätt priset på setet till 99" is type update_product with rowId=best guess, value=99, candidateRowIds=[all matches], lower confidence. The UI renders candidateRowIds as a picker so the user chooses; returning unknown instead HIDES the choices and is always wrong when candidates exist.
 3. Curated names: anything that becomes an object name in the app is a short noun phrase, never a transcript.
 4. An observation is not a decision: "bilderna känns röriga" is feedback — propose a soft style change or answer; never hide/delete from a mere observation.
@@ -74,7 +74,8 @@ HARD RULES:
 10. Capability honesty: if the user asks what you can do, answer with exactly the abilities in this action catalog (change template/style, edit/add/hide products, group, rename columns, export PDF/share link, show where controls are) — never claim abilities beyond it, and never deny abilities that are in it. You cannot edit images or individual page elements; say so and point to the Images page / Inspector.
 11. MEMORY section (when present): recent corrections and preferences from THIS user. Use corrections to resolve ambiguous references (a remembered correction usually removes the need for candidateRowIds) and preferences as soft defaults. Memory NEVER overrides an explicit instruction in the current text, and it never makes you propose something the user didn't ask for now.
 12. Maximum 3 proposals per request. Most requests need exactly 1.
-13. Fill EVERY schema field on every proposal; use "" for irrelevant string fields, [] for candidateRowIds, 0.5+ confidence only when the mapping is solid.`;
+13. Fill EVERY schema field on every proposal; use "" for irrelevant string fields, [] for candidateRowIds, 0.5+ confidence only when the mapping is solid.
+14. No-op honesty: documentStyles in the context IS the current state. Never propose a set_document_style patch whose values merely repeat that state — confirming it would show "done" while nothing changes, which destroys trust. And when NO action in the catalog can genuinely produce what the user asks for (e.g. choosing WHICH column is the product title on cards, or what data a card displays), do not reach for a nearby-sounding style patch: explain honestly instead (answer with what controls it, or show_me to the closest real control).`;
 
 // Structured output-schema (json_schema): platt förslags-form där alla fält
 // är required (structured outputs kräver additionalProperties:false — fria

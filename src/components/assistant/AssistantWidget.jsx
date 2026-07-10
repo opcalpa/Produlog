@@ -462,7 +462,9 @@ export default function AssistantWidget() {
                 {/* Kvitto */}
                 {m.receipt && (
                   <div style={{ width: '100%', border: '1px solid var(--rule-2)', background: 'var(--bg-3)', padding: '8px 10px' }}>
-                    <div className="pl-mono pl-caps" style={{ ...mono9, color: 'var(--accent)', marginBottom: 5 }}>{t('assistantReceiptHeading')}</div>
+                    <div className="pl-mono pl-caps" style={{ ...mono9, color: m.receipt.items.some((r) => r.ok) ? 'var(--accent)' : 'var(--warn, #ff8a5c)', marginBottom: 5 }}>
+                      {m.receipt.items.some((r) => r.ok) ? t('assistantReceiptHeading') : t('assistantReceiptHeadingFailed')}
+                    </div>
                     {m.receipt.items.map((r) => (
                       <button
                         key={r.id}
@@ -478,13 +480,15 @@ export default function AssistantWidget() {
                         {r.ok ? '· ' : '✕ '}{r.summary}{!r.ok ? ` — ${t('assistantFailed')}` : ''}
                       </button>
                     ))}
-                    <div style={{ marginTop: 6 }}>
-                      {m.receipt.undone ? (
-                        <span className="pl-mono pl-caps" style={{ ...mono9, color: 'var(--fg-3)' }}>{t('assistantUndone')}</span>
-                      ) : (
-                        <button className="pl-mono pl-caps" style={btnGhost} onClick={() => undoReceipt(m)}>{t('assistantUndo')}</button>
-                      )}
-                    </div>
+                    {m.receipt.items.some((r) => r.ok) && (
+                      <div style={{ marginTop: 6 }}>
+                        {m.receipt.undone ? (
+                          <span className="pl-mono pl-caps" style={{ ...mono9, color: 'var(--fg-3)' }}>{t('assistantUndone')}</span>
+                        ) : (
+                          <button className="pl-mono pl-caps" style={btnGhost} onClick={() => undoReceipt(m)}>{t('assistantUndo')}</button>
+                        )}
+                      </div>
+                    )}
                   </div>
                 )}
               </div>

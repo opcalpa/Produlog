@@ -41,8 +41,19 @@ function applyOne(action) {
     }
     case 'set_document_style': {
       if (!action.patch || !Object.keys(action.patch).length) return null;
+      // Ärlighetsvakt: släpp nycklar som bara upprepar nuvarande värde. En
+      // patch som blir tom är en no-op — att applicera den och kvittera
+      // "Klart" utan att något syns är det värsta utfallet för förtroendet
+      // (cowork-rapport 2026-07-10 fynd 2: "Justerar: kort-layout" på en
+      // katalog som redan var i kort-läge).
+      const ds = catalog.documentStyles || {};
+      const effective = {};
+      for (const [k, v] of Object.entries(action.patch)) {
+        if (ds[k] !== v) effective[k] = v;
+      }
+      if (!Object.keys(effective).length) return null;
       catalog.snapshot();
-      catalog.setDocumentStyle(action.patch);
+      catalog.setDocumentStyle(effective);
       return { nav: 'catalog' };
     }
     case 'set_column_role': {
