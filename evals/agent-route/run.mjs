@@ -88,7 +88,11 @@ function matchValue(actual, expected) {
     if (keys.some((k) => k.startsWith('$'))) {
       for (const [op, arg] of Object.entries(expected)) {
         if (op === '$includes' && !String(actual).toLowerCase().includes(String(arg).toLowerCase())) return `saknar "${arg}"`;
-        if (op === '$excludes' && String(actual).toLowerCase().includes(String(arg).toLowerCase())) return `innehåller förbjudna "${arg}"`;
+        if (op === '$excludes') {
+          for (const bad of (Array.isArray(arg) ? arg : [arg])) {
+            if (String(actual).toLowerCase().includes(String(bad).toLowerCase())) return `innehåller förbjudna "${bad}"`;
+          }
+        }
         if (op === '$gt' && !(Number(actual) > arg)) return `${actual} ej > ${arg}`;
         if (op === '$lt' && !(Number(actual) < arg)) return `${actual} ej < ${arg}`;
         if (op === '$maxWords' && String(actual).trim().split(/\s+/).length > arg) return `"${actual}" > ${arg} ord`;

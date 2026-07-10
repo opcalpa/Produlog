@@ -17,22 +17,28 @@ export default function DemoBanner() {
     window.location.reload();
   }
 
+  // Direction B-chrome: konstant mörk list med lime-accent — bannern var
+  // appens enda blå/gradient-yta och stack av mot svart/lime-paletten
+  // (cowork R6 fynd 3b). Fasta färger (inte vars) så den läser lika i båda
+  // färglägena; lime hårdkodas eftersom bakgrunden alltid är mörk här.
+  const LIME = '#d4ed1f';
   return (
-    <div className="bg-gradient-to-r from-blue-600 to-indigo-600 text-white px-4 py-2 flex items-center justify-between text-sm flex-shrink-0 z-50">
+    <div className="flex items-center justify-between flex-shrink-0 z-50" style={{ background: '#111110', color: '#fafaf7', borderBottom: '1px solid #2a2a24', padding: '6px 14px', fontSize: 12 }}>
       <div className="flex items-center gap-2 min-w-0">
-        <span className="w-2 h-2 bg-yellow-300 rounded-full animate-pulse flex-shrink-0" />
-        <span className="font-medium">{t('demoMode')}</span>
-        <span className="hidden md:inline text-blue-100 truncate">&mdash; {t('demoDescription')}</span>
+        <span className="w-2 h-2 rounded-full animate-pulse flex-shrink-0" style={{ background: LIME }} />
+        <span className="pl-mono pl-caps" style={{ fontSize: 10, letterSpacing: '0.08em', color: LIME, fontWeight: 600 }}>{t('demoMode')}</span>
+        <span className="hidden md:inline truncate" style={{ color: '#8a8a80' }}>&mdash; {t('demoDescription')}</span>
       </div>
       <div className="flex items-center gap-3 flex-shrink-0">
         {BRAND_INDEX.length > 1 && (
           <label className="flex items-center gap-1.5">
-            <span className="hidden sm:inline text-blue-100 text-xs">{t('demoBrandLabel')}</span>
+            <span className="hidden sm:inline pl-mono pl-caps" style={{ fontSize: 9, color: '#8a8a80' }}>{t('demoBrandLabel')}</span>
             <select
               value={current}
               onChange={(e) => switchBrand(e.target.value)}
               aria-label={t('demoBrandLabel')}
-              className="bg-white/15 text-white text-xs rounded-full px-2.5 py-1 border border-white/25 outline-none hover:bg-white/25 transition-colors cursor-pointer"
+              className="pl-mono outline-none cursor-pointer"
+              style={{ background: 'transparent', color: '#fafaf7', fontSize: 11, padding: '3px 8px', border: '1px solid #3a3a33' }}
             >
               {!current && <option value="" disabled className="text-gray-900">…</option>}
               {BRAND_INDEX.map((b) => (
@@ -43,7 +49,8 @@ export default function DemoBanner() {
         )}
         <button
           onClick={() => navigate('/')}
-          className="bg-white text-blue-700 px-4 py-1 rounded-full text-xs font-semibold hover:bg-blue-50 transition-colors"
+          className="pl-mono pl-caps"
+          style={{ background: LIME, color: '#111110', padding: '5px 12px', fontSize: 10, fontWeight: 700, border: 0, cursor: 'pointer', letterSpacing: '0.06em' }}
         >
           {t('signUpToSave')}
         </button>

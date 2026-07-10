@@ -116,6 +116,12 @@ export async function llmRouteCommand(text, lang) {
       headers: context.headers,
       products: context.products,
       documentStyles: context.documentStyles,
+      // Utan indexen blev nameColumn/priceColumn null i prompten och
+      // modellen sa "nameColumn är tomma" rakt mot användaren (cowork R6
+      // fynd 1) — plocklistan här är en ANDRA bild av kontexten; håll den
+      // i synk med buildAgentContext.
+      nameColIndex: context.nameColIndex,
+      priceColIndex: context.priceColIndex,
     },
   };
 

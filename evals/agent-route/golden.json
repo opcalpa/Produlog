@@ -558,7 +558,93 @@
         "fields": {
           "text": {
             "$includes": "Ben",
-            "$excludes": "Artikel"
+            "$excludes": [
+              "Artikel",
+              "nameColumn",
+              "priceColumn",
+              "rowId"
+            ]
+          }
+        },
+        "forbidMutating": true
+      }
+    },
+    {
+      "name": "golden-utan-index-lacker-inte-internt",
+      "lang": "sv",
+      "context": {
+        "templates": [
+          {
+            "id": "luxury-noir",
+            "name": "Luxury Noir"
+          },
+          {
+            "id": "nordic-minimal",
+            "name": "Nordic Minimal"
+          }
+        ],
+        "headers": [
+          {
+            "id": "h1",
+            "name": "Artikel",
+            "role": null,
+            "type": "text"
+          },
+          {
+            "id": "h2",
+            "name": "Ben.",
+            "role": null,
+            "type": "text"
+          },
+          {
+            "id": "h3",
+            "name": "Antal",
+            "role": null,
+            "type": "number"
+          },
+          {
+            "id": "h4",
+            "name": "Utpris",
+            "role": null,
+            "type": "price"
+          }
+        ],
+        "products": [
+          {
+            "rowId": "r1",
+            "name": "Midnatt pendel trio",
+            "price": "3 995 kr"
+          },
+          {
+            "rowId": "r2",
+            "name": "Gryning bordslampa",
+            "price": "1 495 kr"
+          }
+        ],
+        "documentStyles": {
+          "templateId": "luxury-noir",
+          "layout": "cards",
+          "headerFontSize": 22,
+          "fontSize": 12,
+          "priceFontSize": 12,
+          "pageMargin": 28
+        }
+      },
+      "text": "vilken kolumn används som produktnamn på korten?",
+      "expect": {
+        "types": [
+          "answer",
+          "show_me"
+        ],
+        "fields": {
+          "text": {
+            "$excludes": [
+              "nameColumn",
+              "priceColumn",
+              "patchJson",
+              "rowId",
+              "columnId"
+            ]
           }
         },
         "forbidMutating": true

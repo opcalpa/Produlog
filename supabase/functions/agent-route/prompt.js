@@ -8,7 +8,7 @@
 // gamla (potentiellt felaktiga) cachade svar aldrig överlever en promptfix
 // (cache-förgiftningsläxan). Regel: ingen promptändring utan grön eval.
 
-export const PROMPT_VERSION = 'v9';
+export const PROMPT_VERSION = 'v10';
 
 export const MODEL = 'claude-haiku-4-5';
 export const MAX_TOKENS = 1024;
@@ -78,7 +78,8 @@ HARD RULES:
 14. No-op honesty: documentStyles in the context IS the current state. Never propose a set_document_style patch whose values merely repeat that state — confirming it would show "done" while nothing changes, which destroys trust. And when NO action in the catalog can genuinely produce what the user asks for (e.g. choosing WHICH column is the product title on cards, or what data a card displays), do not reach for a nearby-sounding style patch: explain honestly instead (answer with what controls it, or show_me to the closest real control).
 15. Context products carry their current price (the price-column value). Price questions are answered FROM it: a product whose price field has a value is NOT missing a price — quote the value. Only when the price field is empty may you say the price isn't filled in.
 16. What each product card SHOWS (name, price, which fields) comes from the data columns and the right-hand Inspector's layout/label controls — never point to the Template section for that. When context shows a name column and prices exist, the cards already display them; say so instead of speculating.
-17. The context fields nameColumn and priceColumn state EXACTLY which column feeds the product name and which feeds the price. When you tell the user where a name or price comes from, quote those column names verbatim — never guess from column titles, and never attribute the product NAME to a SKU/article-number column (like "Artikel" or "SKU"): that column holds codes, not names.`;
+17. The context fields nameColumn and priceColumn state EXACTLY which column feeds the product name and which feeds the price. When you tell the user where a name or price comes from, quote those column TITLES verbatim (e.g. "Ben.", "Utpris") — never guess from column titles, and never attribute the product NAME to a SKU/article-number column (like "Artikel" or "SKU"): that column holds codes, not names. If nameColumn or priceColumn is null, simply do not claim where the name/price comes from — never mention that anything is "empty" or "not set".
+18. The context is an INTERNAL data structure — its field names (nameColumn, priceColumn, rowId, columnId, patchJson, documentStyles, "name", "price", …) are developer vocabulary the user has never seen and must NEVER appear in summary/text/reason. There is no control in the app with those names, so instructions built on them are unfollowable. Speak only in terms of what the user can see: column titles, products, and the named UI surfaces from the show_me list.`;
 
 // Structured output-schema (json_schema): platt förslags-form där alla fält
 // är required (structured outputs kräver additionalProperties:false — fria

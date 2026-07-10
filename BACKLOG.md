@@ -644,3 +644,36 @@ updated: 2026-07-10
 ---
 ## PDF-export perf-test: 501 sidor
 Cowork R4 fynd 5: 1000 rader → 501 sidor pagineras korrekt i editorn (~9–15 s, nu med "…"-indikator). PDF-exporten (/api/render-pdf via CF Browser Rendering) är INTE testad på den volymen — risk för timeout (45 s-gränsen) eller minnestak. Testa 501-sidorskatalog end-to-end; överväg per-sektion-rendering eller höjd timeout om det spricker.
+
+---
+id: empty-state-aktiveringstrappa
+status: todo
+priority: P1
+tags: [ux, activation, premium, vanessa, cowork-feedback]
+created: 2026-07-10
+updated: 2026-07-10
+---
+## Tomt-läge-aktiveringstrappa: stäng gapet mellan /demo-glansen och eget konto
+Cowork R6 fynd 2 (Vanessa-review): /demo säljer drömmen perfekt (Nordbrenn-hero, collection-sida, foton, färgprickar) men ett nystartat eget konto ser ut som en annan produkt — "Untitled catalog", "Workspace", grå platthållarkort, och inget knuffar mot de tre steg som ger demo-känslan. Bygg en synlig "gör din katalog demo-fin"-trappa i eget-kontots tomma läge: (1) döp katalog/varumärke, (2) ladda upp produktfoton (återanvänd Kaisas Visa mig-spotlight!), (3) aktivera collection-sida. Byggstenarna finns — de säljs inte. Bedömd som största kvarvarande betalviljeblockern.
+
+---
+id: katalognamn-i-onboarding
+status: todo
+priority: P2
+tags: [onboarding, ux, vanessa, cowork-feedback]
+created: 2026-07-10
+updated: 2026-07-10
+---
+## Katalog + varumärke ska få namn tidigt (aldrig "Untitled catalog" på värdeytor)
+Cowork R6 fynd 3a: default-namnen "Untitled catalog" och "Workspace" syns på de mest värdefulla ytorna — topbaren och PDF-filnamnet ("catalog-2026-07-10.pdf"). Onboardingen frågar rollfrågor men aldrig företags-/katalognamn. Fixa: namnfält i onboardingen (eller låt Kaisa föreslå ur importdatat), PDF-filnamn från katalognamnet, och topbar-platshållare som uppmanar ("Namnge din katalog") i stället för "Untitled".
+
+---
+id: prissida-signal
+status: todo
+priority: P2
+tags: [monetization, landing, vanessa, cowork-feedback]
+created: 2026-07-10
+updated: 2026-07-10
+---
+## Prissignal: Vanessa vill betala men hittar ingen prissida
+Cowork R6 fynd 3e: enda betalsignalen i appen är "Background remove PREMIUM · Free preview: first 3 images" — bra diskret. Men när betalviljan väl finns finns ingenstans att gå: landningssidan säger bara "Free during private beta". Lägg en enkel pris-sektion/sida (även om priset är "beta = gratis, detta kommer kosta X vid launch") så att betalvilja kan landa någonstans och mätas (klick = starkaste signalen).
