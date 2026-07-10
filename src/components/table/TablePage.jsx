@@ -9,6 +9,7 @@ import CollectionsTable from './CollectionsTable';
 import { parseCSV, generateCSV } from '../../utils/csv';
 import { inferColumnTypes } from '../../utils/inferColumnTypes';
 import { mergeHeaderTypes } from '../../agent/buildCatalogPlan';
+import { NAME_PATTERNS, SKU_PATTERNS } from '../../utils/cardColumns';
 import { mirrorCsvImagesToLibrary } from '../../utils/mirrorCsvImages';
 import ColumnReviewStep from '../onboarding/ColumnReviewStep';
 import SkuBuilderModal from './SkuBuilderModal';
@@ -81,6 +82,32 @@ function ImportDialog({ csvText, fileName, onClose }) {
   if (!parsed) return null;
 
   const previewRows = parsed.rows.slice(0, 5);
+
+  // Icke-blockerande strukturvarningar (cowork R4 fynd 3): importen förblir
+  // förlåtande, men dubblett-artikelnummer, namnlösa rader och rubriklösa
+  // kolumner ska synas i förhandsgranskningen — inte upptäckas i katalogen.
+  const importWarnings = (() => {
+    const w = [];
+    const emptyHeaders = parsed.headers.filter((h) => !(h.name || '').trim()).length;
+    if (emptyHeaders) w.push(t('importWarnEmptyHeaders', emptyHeaders));
+    const skuIdx = parsed.headers.findIndex((h) => SKU_PATTERNS.test((h.name || '').trim()));
+    if (skuIdx >= 0) {
+      const seen = new Map();
+      for (const r of parsed.rows) {
+        const v = String(r.cells[skuIdx] ?? '').trim().toLowerCase();
+        if (v) seen.set(v, (seen.get(v) || 0) + 1);
+      }
+      const dupes = [...seen.values()].filter((n) => n > 1).reduce((a, n) => a + n, 0);
+      if (dupes) w.push(t('importWarnDupes', dupes, parsed.headers[skuIdx].name));
+    }
+    let nameIdx = parsed.headers.findIndex((h) => NAME_PATTERNS.test((h.name || '').trim()));
+    if (nameIdx < 0) nameIdx = parsed.headers.findIndex((h) => !SKU_PATTERNS.test((h.name || '').trim()));
+    if (nameIdx >= 0) {
+      const noName = parsed.rows.filter((r) => !String(r.cells[nameIdx] ?? '').trim()).length;
+      if (noName) w.push(t('importWarnNoName', noName));
+    }
+    return w;
+  })();
 
   // Check column matching for merge mode
   const currentColNames = currentHeaders.map((h) => h.name.toLowerCase().trim());
@@ -221,6 +248,11 @@ function ImportDialog({ csvText, fileName, onClose }) {
               </div>
               {parsed.rows.length > 5 && (
                 <div className="pl-mono" style={{ fontSize: 10, marginTop: 10, textAlign: 'center', color: 'var(--fg-3)' }}>{t('andMore', parsed.rows.length - 5)}</div>
+              )}
+              {importWarnings.length > 0 && (
+                <div className="pl-mono" style={{ fontSize: 11, marginTop: 12, padding: '8px 10px', border: '1px solid var(--warn, #ff8a5c)', color: 'var(--warn, #ff8a5c)', background: 'rgba(255,138,92,0.06)' }}>
+                  ⚠ {importWarnings.join(' · ')} — {t('importWarnStillOk')}
+                </div>
               )}
             </div>
           )}

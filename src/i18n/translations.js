@@ -246,6 +246,10 @@ export const translations = {
     newColumnsCreated: '{0} new columns created:',
     previewLabel: 'Preview ({0} rows, {1} columns)',
     andMore: '... and {0} more rows',
+    importWarnEmptyHeaders: '{0} column(s) have no title',
+    importWarnDupes: '{0} rows share the same {1}',
+    importWarnNoName: '{0} row(s) have no name',
+    importWarnStillOk: 'imports anyway, just so you know',
     replaceAndImport: 'Replace and import',
     importNRows: 'Import {0} rows',
 
@@ -1013,6 +1017,10 @@ export const translations = {
     newColumnsCreated: '{0} nya kolumner skapas:',
     previewLabel: 'Förhandsgranskning ({0} rader, {1} kolumner)',
     andMore: '... och {0} fler rader',
+    importWarnEmptyHeaders: '{0} kolumn(er) saknar rubrik',
+    importWarnDupes: '{0} rader delar samma {1}',
+    importWarnNoName: '{0} rad(er) saknar namn',
+    importWarnStillOk: 'importeras ändå, bara så du vet',
     replaceAndImport: 'Ersätt och importera',
     importNRows: 'Importera {0} rader',
 
