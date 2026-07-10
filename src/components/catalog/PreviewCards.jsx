@@ -11,7 +11,7 @@ import { heroRoleFor } from '../../lib/imageRoleColumns';
 import ColorChips, { parseColors } from './ColorChips';
 import AccessoryStrip from './AccessoryStrip';
 import { isAccessoryRole } from '../../lib/accessoryColumns';
-import { NAME_PATTERNS, fallbackNameIndex } from '../../utils/cardColumns';
+import { NAME_PATTERNS, fallbackNameIndex, isPriceHeader } from '../../utils/cardColumns';
 
 function HeroImage({ src, aspectRatio, focalX, focalY, bgColor, productName, categoryName, accentColor, font, elementId, styleOverride, treatment }) {
   const [failed, setFailed] = useState(false);
@@ -103,6 +103,7 @@ const PreviewCards = forwardRef(function PreviewCards(
   let nameColIndex = null;
   let descColIndex = null;
   let colorsColIndex = null;
+  let priceColIndex = null;
   const textColumns = [];
   for (const ci of selectedColumns) {
     const header = headers[ci];
@@ -125,6 +126,9 @@ const PreviewCards = forwardRef(function PreviewCards(
       textColumns.push(ci);
       if (nameColIndex === null && NAME_PATTERNS.test(header.name.trim())) {
         nameColIndex = ci;
+      }
+      if (priceColIndex === null && isPriceHeader(header)) {
+        priceColIndex = ci;
       }
       const lname = header.name.toLowerCase();
       if (descColIndex === null && (lname.includes('desc') || lname.includes('about') || lname.includes('detail'))) {
@@ -325,24 +329,38 @@ const PreviewCards = forwardRef(function PreviewCards(
               } : {}),
             }}>
               {isMinimal ? (
-                // Minimal mode: only product name
-                nameColIndex !== null && (
-                  <div
-                    data-style-target="header" data-style-label="Product name"
-                    data-element-id={nameElementId(row.id)}
-                    data-role={ROLE.name}
-                    style={applyStyle({
-                      ...nameStyle(ds),
-                      lineHeight: 1.3,
-                      overflow: 'hidden',
-                      display: '-webkit-box',
-                      WebkitLineClamp: 2,
-                      WebkitBoxOrient: 'vertical',
-                    }, overrideStyle(overrides, nameElementId(row.id)))}
-                  >
-                    {row.cells[nameColIndex] ?? ''}
-                  </div>
-                )
+                // Minimal mode: product name + price. A product catalog card
+                // without a price reads as broken (cowork R2 fynd 3) — price
+                // must never be gated behind the label-style choice.
+                <>
+                  {nameColIndex !== null && (
+                    <div
+                      data-style-target="header" data-style-label="Product name"
+                      data-element-id={nameElementId(row.id)}
+                      data-role={ROLE.name}
+                      style={applyStyle({
+                        ...nameStyle(ds),
+                        lineHeight: 1.3,
+                        overflow: 'hidden',
+                        display: '-webkit-box',
+                        WebkitLineClamp: 2,
+                        WebkitBoxOrient: 'vertical',
+                      }, overrideStyle(overrides, nameElementId(row.id)))}
+                    >
+                      {row.cells[nameColIndex] ?? ''}
+                    </div>
+                  )}
+                  {priceColIndex !== null && String(row.cells[priceColIndex] ?? '').trim() !== '' && (
+                    <div
+                      data-style-target="body" data-style-label="Price"
+                      data-element-id={cellElementId(row.id, headers[priceColIndex].id)}
+                      data-role={ROLE.meta}
+                      style={applyStyle({ ...metaStyle(ds), opacity: 0.8 }, overrideStyle(overrides, cellElementId(row.id, headers[priceColIndex].id)))}
+                    >
+                      {formatCellValue(row.cells[priceColIndex] ?? '', headers[priceColIndex])}
+                    </div>
+                  )}
+                </>
               ) : (
                 // Normal mode: all columns
                 textColumns.map((ci) => {

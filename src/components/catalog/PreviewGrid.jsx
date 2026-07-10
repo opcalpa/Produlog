@@ -105,11 +105,12 @@ const PreviewGrid = forwardRef(function PreviewGrid(
     columnGap: `${ds.columnGap ?? 24}px`,
     width: '100%',
     height: '100%',
-    // Fill sparse pages gracefully: distribute rows over the page height instead
-    // of top-gluing them (which left the lower half blank on 1–2-product pages).
-    // No-op on full pages (zero free space), and during pagination measurement
-    // all rows overflow the container → no free space → measurement unaffected.
-    alignContent: 'space-evenly',
+    // Top-glue rows like a print catalog (and like the Cards renderer). The
+    // earlier 'space-evenly' distribution made a half-full LAST page render
+    // its rows vertically centred with a third of the page blank above —
+    // reads as broken rather than as deliberate air (cowork R2 fynd 5).
+    // Measurement unaffected either way (overflowing rows leave no free space).
+    alignContent: 'start',
     overflow: 'hidden',
   };
 
