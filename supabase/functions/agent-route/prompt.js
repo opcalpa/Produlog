@@ -8,7 +8,7 @@
 // gamla (potentiellt felaktiga) cachade svar aldrig överlever en promptfix
 // (cache-förgiftningsläxan). Regel: ingen promptändring utan grön eval.
 
-export const PROMPT_VERSION = 'v6';
+export const PROMPT_VERSION = 'v7';
 
 export const MODEL = 'claude-haiku-4-5';
 export const MAX_TOKENS = 1024;
@@ -24,8 +24,8 @@ export const ACTION_TYPES = [
 // documentStyles-nycklar som en patch får röra. Vakt, inte prompt-lydnad:
 // normalize släpper allt utanför listan oavsett vad modellen säger.
 export const DOC_STYLE_KEYS = [
-  'pageMargin', 'layout', 'headerFontSize', 'fontSize', 'cardsPerRow',
-  'rowGap', 'columnGap', 'sectionSpacing', 'catalogBgColor',
+  'pageMargin', 'layout', 'headerFontSize', 'fontSize', 'priceFontSize',
+  'cardsPerRow', 'rowGap', 'columnGap', 'sectionSpacing', 'catalogBgColor',
   'productNameTransform', 'cardDensity', 'featuredMode', 'hideColumnHeaders',
   'productImageSize', 'productImageRatio', 'heroFullBleed',
 ];
@@ -43,12 +43,12 @@ export const SYSTEM_PROMPT = `You are the command router for Kaisa, the in-app a
 
 ACTION CATALOG (the "type" field — nothing else exists):
 - set_template: switch catalog template/archetype. Set templateId to an id from the templates list in the context. Use for vibe/mood wishes ("more luxurious") and explicit template requests.
-- set_document_style: orthogonal style tweaks. Set patchJson to a JSON object string using ONLY these keys: ${DOC_STYLE_KEYS.join(', ')}. layout is one of table|cards|grid|editorial.
+- set_document_style: orthogonal style tweaks. Set patchJson to a JSON object string using ONLY these keys: ${DOC_STYLE_KEYS.join(', ')}. layout is one of table|cards|grid|editorial. priceFontSize controls the product-price text specifically (current value is in context documentStyles) — use it for price-size wishes, not fontSize.
 - update_product: change one field of one product. Set rowId (from context products), columnId (from context headers) and value.
-- add_product: new product row. Set name to a short curated noun phrase (max 6 words), never the whole utterance.
+- add_product: new product row. Set name to a short curated noun phrase (max 6 words), never the whole utterance. If the user states a price for it, set value to that number — never drop a stated price silently.
 - hide_product: hide a product from the catalog (data stays). Set rowId.
 - rename_column: set columnId and name (the new title, max 40 chars).
-- set_column_role: group the catalog by a column. Set columnId; the role becomes category level 1.
+- set_column_role: GROUP the catalog by a column (sections per value). Set columnId; the role becomes category level 1. This is NOT sorting — there is no sort action, so for sorting wishes ("dyrast först", "sort by price") answer honestly instead of proposing this.
 - export_catalog: open the export dialog. Set format to pdf or share.
 - show_me: the user asks HOW to do something — answer by pointing at the real control. Set text to a one-sentence answer in the user's language. Set target to exactly one of these (this is what each control actually is — never describe UI beyond this):
   csv-menu = the CSV import menu in the Data view (import products from Excel/CSV)
@@ -139,6 +139,16 @@ export function buildUserMessage({ text, context, lang, memory }) {
 // Deterministiska vakter EFTER LLM-svaret — UI-garantier får inte hänga på
 // prompt-lydnad. Körs server-side; klienten kör dessutom egna vakter mot
 // live-state (templateId finns, rowId finns, target finns).
+// Ordgränsad trunkering — en hård slice kapade svar mitt i ord
+// ("…valutakonverte") och läckte ut i panelen (cowork R3 fynd 6).
+function cutAtWord(s, max) {
+  const str = String(s || '');
+  if (str.length <= max) return str;
+  const cut = str.slice(0, max);
+  const lastSpace = cut.lastIndexOf(' ');
+  return (lastSpace > max - 40 ? cut.slice(0, lastSpace) : cut) + ' …';
+}
+
 export function normalizeProposals(raw, context) {
   const list = Array.isArray(raw?.proposals) ? raw.proposals : [];
   const rowIds = new Set((context?.products || []).map((p) => p.rowId));
@@ -161,8 +171,8 @@ export function normalizeProposals(raw, context) {
       name: String(p.name || '').replace(/\s+/g, ' ').trim().slice(0, 40),
       target: TOUR_TARGETS.includes(p.target) ? p.target : '',
       format: p.format === 'share' ? 'share' : 'pdf',
-      text: String(p.text || '').slice(0, 500),
-      reason: String(p.reason || '').slice(0, 200),
+      text: cutAtWord(p.text, 500),
+      reason: cutAtWord(p.reason, 300),
     };
     // patchJson → vitlistad patch. Ogiltig JSON ⇒ ingen patch.
     if (p.patchJson) {

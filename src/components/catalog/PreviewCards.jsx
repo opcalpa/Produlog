@@ -2,7 +2,7 @@ import { forwardRef, useState } from 'react';
 import CategoryHeader from './CategoryHeader';
 import useCatalogPageStore from '../../store/useCatalogPageStore';
 import { applyStyle, overrideStyle, overrideImageSrc, overrideImgColor, cellElementId, nameElementId, cardElementId, imageElementId, ROLE } from '../../lib/catalogOverrides';
-import { nameStyle, descStyle, metaStyle, imageTreatment } from './roleTypography';
+import { nameStyle, descStyle, metaStyle, priceStyle, imageTreatment } from './roleTypography';
 import { formatCellValue } from '../../utils/formatCell';
 import { pickTextColor, luminance } from '../../utils/contrast';
 import useAutoCutoutStore from '../../store/useAutoCutoutStore';
@@ -355,7 +355,7 @@ const PreviewCards = forwardRef(function PreviewCards(
                       data-style-target="body" data-style-label="Price"
                       data-element-id={cellElementId(row.id, headers[priceColIndex].id)}
                       data-role={ROLE.meta}
-                      style={applyStyle({ ...metaStyle(ds), opacity: 0.8 }, overrideStyle(overrides, cellElementId(row.id, headers[priceColIndex].id)))}
+                      style={applyStyle({ ...priceStyle(ds), opacity: 0.85 }, overrideStyle(overrides, cellElementId(row.id, headers[priceColIndex].id)))}
                     >
                       {formatCellValue(row.cells[priceColIndex] ?? '', headers[priceColIndex])}
                     </div>
@@ -369,12 +369,13 @@ const PreviewCards = forwardRef(function PreviewCards(
                   const value = row.cells[ci] ?? '';
                   const isDesc = ci === descColIndex;
                   const isName = ci === nameColIndex;
+                  const isPrice = ci === priceColIndex;
                   const cellEid = cellElementId(row.id, header.id);
                   return (
                     <div
                       key={header.id}
                       data-style-target={isName ? 'header' : isDesc ? 'body' : 'body'}
-                      data-style-label={isName ? 'Product name' : isDesc ? 'Description' : 'Body text'}
+                      data-style-label={isName ? 'Product name' : isDesc ? 'Description' : isPrice ? 'Price' : 'Body text'}
                       data-element-id={cellEid}
                       data-role={isName ? ROLE.name : isDesc ? ROLE.desc : ROLE.meta}
                       style={applyStyle(isDesc ? {
@@ -392,6 +393,15 @@ const PreviewCards = forwardRef(function PreviewCards(
                         display: '-webkit-box',
                         WebkitLineClamp: 2,
                         WebkitBoxOrient: 'vertical',
+                      } : isPrice ? {
+                        // Priset styrs av per-roll-typografin (priceFontSize
+                        // m.fl.) precis som i grid-läget — "gör priserna
+                        // större" ska ha samma effekt i alla layouter.
+                        ...priceStyle(ds),
+                        lineHeight: 1.4,
+                        whiteSpace: 'nowrap',
+                        overflow: 'hidden',
+                        textOverflow: 'ellipsis',
                       } : {
                         ...metaStyle(ds),
                         lineHeight: 1.4,

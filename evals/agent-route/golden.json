@@ -29,7 +29,7 @@
       { "rowId": "r7", "name": "Vera Napkin Set" },
       { "rowId": "r8", "name": "Maja Robe" }
     ],
-    "documentStyles": { "templateId": "warm-sand", "layout": "grid", "headerFontSize": 22, "fontSize": 12, "pageMargin": 28 }
+    "documentStyles": { "templateId": "warm-sand", "layout": "grid", "headerFontSize": 22, "fontSize": 12, "priceFontSize": 12, "pageMargin": 28 }
   },
   "cases": [
     {
@@ -148,6 +148,27 @@
       "lang": "sv",
       "text": "Varför står det LMP-005 istället för lampans namn i katalogen? Jag vill visa namnet och priset på korten.",
       "expect": { "types": ["answer", "show_me"], "forbidMutating": true }
+    },
+    {
+      "name": "storre-priser-ratt-nyckel",
+      "lang": "en",
+      "text": "make the prices bigger",
+      "expect": { "types": ["set_document_style"], "fields": { "patch": { "priceFontSize": { "$gt": 12 } } } }
+    },
+    {
+      "name": "sortera-ar-inte-gruppera",
+      "lang": "sv",
+      "text": "sortera lamporna efter pris, dyrast först",
+      "expect": { "types": ["answer", "unknown", "show_me"], "forbidTypes": ["set_column_role"], "forbidMutating": true }
+    },
+    {
+      "name": "ny-produkt-med-pris-tappas-inte",
+      "lang": "sv",
+      "text": "lägg till en ny lampa som heter Stella Golvlampa, 2 995 kr",
+      "expect": {
+        "types": ["add_product"],
+        "fields": { "name": { "$includes": "Stella", "$maxWords": 6 }, "value": { "$includes": "995" } }
+      }
     },
     {
       "name": "minne-overrider-inte-explicit",
