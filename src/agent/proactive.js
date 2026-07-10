@@ -12,6 +12,7 @@ import useCatalogPageStore from '../store/useCatalogPageStore';
 import useProfileStore from '../store/useProfileStore';
 import { FIELD_PRICE_RE } from './commandRules';
 import { nameColumnIndex } from './agentContext';
+import { SKU_PATTERNS } from '../utils/cardColumns';
 import { isCategoryRole } from '../lib/categoryLevels';
 
 const CATEGORY_NAME_RE = /^(category|kategori|categories|kategorier)$/i;
@@ -37,9 +38,14 @@ export function buildProactiveSuggestions(t) {
     const missing = rows.filter((r) => !String(r.cells[priceIdx] ?? '').trim() && !r.hidden);
     if (missing.length) {
       // Exempelnamnen ska vara produkternas RIKTIGA namn, inte kolumn 0
-      // (som ofta är en Artikel/SKU-kolumn i importerad data).
+      // (som ofta är en Artikel/SKU-kolumn i importerad data). Namnlösa
+      // rader faller tillbaka på artikelnumret — "t.ex. —, —" hjälper ingen.
       const nameIdx = nameColumnIndex(headers);
-      const names = missing.slice(0, 3).map((r) => String(r.cells[nameIdx >= 0 ? nameIdx : 0] ?? '').trim() || '—').join(', ');
+      const skuIdx = headers.findIndex((h) => SKU_PATTERNS.test((h.name || '').trim()));
+      const names = missing.slice(0, 3).map((r) =>
+        String(r.cells[nameIdx >= 0 ? nameIdx : 0] ?? '').trim()
+        || (skuIdx >= 0 ? String(r.cells[skuIdx] ?? '').trim() : '')
+        || '—').join(', ');
       tips.push({ text: t('assistantTipMissingPrices', missing.length, names), target: 'add-row' });
     }
   }

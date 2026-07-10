@@ -8,7 +8,7 @@
 
 import useTableStore from '../store/useTableStore';
 import useCatalogPageStore from '../store/useCatalogPageStore';
-import { NAME_PATTERNS, SKU_PATTERNS } from '../utils/cardColumns';
+import { NAME_PATTERNS, SKU_PATTERNS, isPriceHeader } from '../utils/cardColumns';
 
 // Namnkolumnen: SAMMA heuristik som katalogkorten (delade cardColumns) —
 // svenska synonymer ("Ben.") känns igen och en SKU-kolumn ("Artikel") blir
@@ -29,6 +29,10 @@ export function buildAgentContext() {
   const { headers, rows } = useTableStore.getState();
   const { documentStyles } = useCatalogPageStore.getState();
   const nameIdx = nameColumnIndex(headers);
+  // Priset följer med per produkt — utan det GISSADE LLM:en att priser
+  // saknades och svarade "priset är inte ifyllt än" om produkter med pris
+  // (cowork R4 fynd 1). Tom sträng = priscell faktiskt tom.
+  const priceIdx = headers.findIndex((h) => isPriceHeader(h));
   return {
     headers: headers.map((h, index) => ({
       id: h.id, name: h.name, role: h.role || null, type: h.type || 'text', index,
@@ -36,6 +40,7 @@ export function buildAgentContext() {
     products: rows.map((r) => ({
       rowId: r.id,
       name: nameIdx >= 0 ? String(r.cells[nameIdx] ?? '').trim() : '',
+      ...(priceIdx >= 0 ? { price: String(r.cells[priceIdx] ?? '').trim() } : {}),
     })).filter((p) => p.name),
     nameColIndex: nameIdx,
     documentStyles: {

@@ -8,7 +8,7 @@
 // gamla (potentiellt felaktiga) cachade svar aldrig överlever en promptfix
 // (cache-förgiftningsläxan). Regel: ingen promptändring utan grön eval.
 
-export const PROMPT_VERSION = 'v7';
+export const PROMPT_VERSION = 'v8';
 
 export const MODEL = 'claude-haiku-4-5';
 export const MAX_TOKENS = 1024;
@@ -75,7 +75,9 @@ HARD RULES:
 11. MEMORY section (when present): recent corrections and preferences from THIS user. Use corrections to resolve ambiguous references (a remembered correction usually removes the need for candidateRowIds) and preferences as soft defaults. Memory NEVER overrides an explicit instruction in the current text, and it never makes you propose something the user didn't ask for now.
 12. Maximum 3 proposals per request. Most requests need exactly 1.
 13. Fill EVERY schema field on every proposal; use "" for irrelevant string fields, [] for candidateRowIds, 0.5+ confidence only when the mapping is solid.
-14. No-op honesty: documentStyles in the context IS the current state. Never propose a set_document_style patch whose values merely repeat that state — confirming it would show "done" while nothing changes, which destroys trust. And when NO action in the catalog can genuinely produce what the user asks for (e.g. choosing WHICH column is the product title on cards, or what data a card displays), do not reach for a nearby-sounding style patch: explain honestly instead (answer with what controls it, or show_me to the closest real control).`;
+14. No-op honesty: documentStyles in the context IS the current state. Never propose a set_document_style patch whose values merely repeat that state — confirming it would show "done" while nothing changes, which destroys trust. And when NO action in the catalog can genuinely produce what the user asks for (e.g. choosing WHICH column is the product title on cards, or what data a card displays), do not reach for a nearby-sounding style patch: explain honestly instead (answer with what controls it, or show_me to the closest real control).
+15. Context products carry their current price (the price-column value). Price questions are answered FROM it: a product whose price field has a value is NOT missing a price — quote the value. Only when the price field is empty may you say the price isn't filled in.
+16. What each product card SHOWS (name, price, which fields) comes from the data columns and the right-hand Inspector's layout/label controls — never point to the Template section for that. When context shows a name column and prices exist, the cards already display them; say so instead of speculating.`;
 
 // Structured output-schema (json_schema): platt förslags-form där alla fält
 // är required (structured outputs kräver additionalProperties:false — fria

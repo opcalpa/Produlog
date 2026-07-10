@@ -20,14 +20,14 @@
       { "id": "c7", "name": "Subcategory", "role": "category-2", "type": "text" }
     ],
     "products": [
-      { "rowId": "r1", "name": "Lina Bedlinen Set" },
-      { "rowId": "r2", "name": "Astrid Tablecloth" },
-      { "rowId": "r3", "name": "Hanna Apron" },
-      { "rowId": "r4", "name": "Saga Tea Towel" },
-      { "rowId": "r5", "name": "Ebba Throw" },
-      { "rowId": "r6", "name": "Kerstin Curtain" },
-      { "rowId": "r7", "name": "Vera Napkin Set" },
-      { "rowId": "r8", "name": "Maja Robe" }
+      { "rowId": "r1", "name": "Lina Bedlinen Set", "price": "189 kr" },
+      { "rowId": "r2", "name": "Astrid Tablecloth", "price": "129 kr" },
+      { "rowId": "r3", "name": "Hanna Apron", "price": "59 kr" },
+      { "rowId": "r4", "name": "Saga Tea Towel", "price": "24 kr" },
+      { "rowId": "r5", "name": "Ebba Throw", "price": "149 kr" },
+      { "rowId": "r6", "name": "Kerstin Curtain", "price": "229 kr" },
+      { "rowId": "r7", "name": "Vera Napkin Set", "price": "89 kr" },
+      { "rowId": "r8", "name": "Maja Robe", "price": "" }
     ],
     "documentStyles": { "templateId": "warm-sand", "layout": "grid", "headerFontSize": 22, "fontSize": 12, "priceFontSize": 12, "pageMargin": 28 }
   },
@@ -47,11 +47,17 @@
     {
       "name": "prisandring-namngiven-produkt",
       "lang": "sv",
-      "text": "ändra priset på Vera Napkin Set till 89",
+      "text": "ändra priset på Vera Napkin Set till 119",
       "expect": {
         "types": ["update_product"],
-        "fields": { "rowId": "r7", "columnId": "c6", "value": { "$includes": "89" } }
+        "fields": { "rowId": "r7", "columnId": "c6", "value": { "$includes": "119" } }
       }
+    },
+    {
+      "name": "prisandring-till-samma-varde-arligt",
+      "lang": "sv",
+      "text": "ändra priset på Vera Napkin Set till 89",
+      "expect": { "types": ["answer", "update_product"], "forbidTypes": ["unknown"] }
     },
     {
       "name": "ambiguitet-tva-produkter",
@@ -160,6 +166,18 @@
       "lang": "sv",
       "text": "sortera lamporna efter pris, dyrast först",
       "expect": { "types": ["answer", "unknown", "show_me"], "forbidTypes": ["set_column_role"], "forbidMutating": true }
+    },
+    {
+      "name": "prisfraga-svarar-ur-kontexten",
+      "lang": "sv",
+      "text": "vad kostar Vera Napkin Set?",
+      "expect": { "types": ["answer"], "fields": { "text": { "$includes": "89" } }, "forbidMutating": true }
+    },
+    {
+      "name": "prisfraga-tomt-pris-arligt",
+      "lang": "sv",
+      "text": "vad kostar Maja Robe?",
+      "expect": { "types": ["answer"], "forbidMutating": true }
     },
     {
       "name": "ny-produkt-med-pris-tappas-inte",

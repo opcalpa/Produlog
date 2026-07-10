@@ -4,6 +4,7 @@ import { useT, useLang } from '../../i18n/useI18n';
 import { useDemoMode } from '../demo/DemoContext';
 import useAssistantStore from '../../store/useAssistantStore';
 import useSpotlightStore from '../../store/useSpotlightStore';
+import useTableStore from '../../store/useTableStore';
 import { routeCommand, matchHelpTopic } from '../../agent/commandRules';
 import { buildAgentContext } from '../../agent/agentContext';
 import { applyProposals, MUTATING_TYPES } from '../../agent/applyProposals';
@@ -120,14 +121,24 @@ export default function AssistantWidget() {
     if (open) inputRef.current?.focus();
   }, [open]);
 
-  // Fas 4: proaktiva förslag — beräknas när panelen öppnas med tom tråd,
-  // visas max en gång per session. ALDRIG auto-apply: actionable blir samma
+  // Fas 4: proaktiva förslag — beräknas när panelen öppnas, max en gång per
+  // DATASIGNATUR (rad-/kolumnuppsättning): en import ska ge färska tips vid
+  // nästa öppning utan sidomladdning (cowork R4 fynd 4), men oförändrat data
+  // tjatar aldrig om samma sak. ALDRIG auto-apply: actionable blir samma
   // bekräfta-kort som allt annat, tips blir text + Visa mig-chip (ingen
   // auto-spotlight — ringen tänds först när användaren klickar chippen).
+  const proactiveSigRef = useRef(null);
   useEffect(() => {
-    if (!open || proactiveShown || messages.length > 0) return;
+    if (!open) return;
+    const { headers, rows } = useTableStore.getState();
+    const sig = `${rows.length}|${headers.map((h) => h.id).join(',')}`;
+    // Första öppningen i sessionen respekterar gamla en-gångs-gaten; därefter
+    // krävs en faktisk dataändring för en ny skanning.
+    if (proactiveShown && proactiveSigRef.current === sig) return;
+    if (!proactiveShown && messages.length > 0) { proactiveSigRef.current = sig; return; }
     const { actionable, tips } = buildProactiveSuggestions(t);
-    if (!actionable.length && !tips.length) return;
+    proactiveSigRef.current = sig;
+    if (!actionable.length && !tips.length) { setProactiveShown(true); return; }
     setProactiveShown(true);
     addMessage({ role: 'assistant', text: t('assistantProactiveIntro') });
     for (const tip of tips) {
