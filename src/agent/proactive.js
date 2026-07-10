@@ -46,7 +46,10 @@ export function buildProactiveSuggestions(t) {
         String(r.cells[nameIdx >= 0 ? nameIdx : 0] ?? '').trim()
         || (skuIdx >= 0 ? String(r.cells[skuIdx] ?? '').trim() : '')
         || '—').join(', ');
-      tips.push({ text: t('assistantTipMissingPrices', missing.length, names), target: 'add-row' });
+      tips.push({
+        text: t(missing.length === 1 ? 'assistantTipMissingPricesOne' : 'assistantTipMissingPrices', missing.length, names),
+        target: 'add-row',
+      });
     }
   }
 

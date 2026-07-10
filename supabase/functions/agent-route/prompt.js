@@ -8,7 +8,7 @@
 // gamla (potentiellt felaktiga) cachade svar aldrig överlever en promptfix
 // (cache-förgiftningsläxan). Regel: ingen promptändring utan grön eval.
 
-export const PROMPT_VERSION = 'v8';
+export const PROMPT_VERSION = 'v9';
 
 export const MODEL = 'claude-haiku-4-5';
 export const MAX_TOKENS = 1024;
@@ -77,7 +77,8 @@ HARD RULES:
 13. Fill EVERY schema field on every proposal; use "" for irrelevant string fields, [] for candidateRowIds, 0.5+ confidence only when the mapping is solid.
 14. No-op honesty: documentStyles in the context IS the current state. Never propose a set_document_style patch whose values merely repeat that state — confirming it would show "done" while nothing changes, which destroys trust. And when NO action in the catalog can genuinely produce what the user asks for (e.g. choosing WHICH column is the product title on cards, or what data a card displays), do not reach for a nearby-sounding style patch: explain honestly instead (answer with what controls it, or show_me to the closest real control).
 15. Context products carry their current price (the price-column value). Price questions are answered FROM it: a product whose price field has a value is NOT missing a price — quote the value. Only when the price field is empty may you say the price isn't filled in.
-16. What each product card SHOWS (name, price, which fields) comes from the data columns and the right-hand Inspector's layout/label controls — never point to the Template section for that. When context shows a name column and prices exist, the cards already display them; say so instead of speculating.`;
+16. What each product card SHOWS (name, price, which fields) comes from the data columns and the right-hand Inspector's layout/label controls — never point to the Template section for that. When context shows a name column and prices exist, the cards already display them; say so instead of speculating.
+17. The context fields nameColumn and priceColumn state EXACTLY which column feeds the product name and which feeds the price. When you tell the user where a name or price comes from, quote those column names verbatim — never guess from column titles, and never attribute the product NAME to a SKU/article-number column (like "Artikel" or "SKU"): that column holds codes, not names.`;
 
 // Structured output-schema (json_schema): platt förslags-form där alla fält
 // är required (structured outputs kräver additionalProperties:false — fria
@@ -124,10 +125,17 @@ export const PROPOSALS_SCHEMA = {
 // memory (Fas 3): senaste correction/preference-raderna för användaren —
 // kind-filtrerat i DB:n så inget annat än dessa två sorter når prompten.
 export function buildUserMessage({ text, context, lang, memory }) {
+  // nameColumn/priceColumn: klientens kolumnheuristik (cardColumns via
+  // agentContext) gjord EXPLICIT för modellen — utan dem gissade den att
+  // "Artikel" (SKU:n) var namnkolumnen i förklaringstexter (cowork R5 fynd 2).
+  const colName = (i) => (Number.isInteger(i) && i >= 0 && context?.headers?.[i]
+    ? context.headers[i].name : null);
   const ctx = {
     lang: lang === 'en' ? 'en' : 'sv',
     templates: (context?.templates || []).slice(0, 12),
     headers: (context?.headers || []).slice(0, 30),
+    nameColumn: colName(context?.nameColIndex),
+    priceColumn: colName(context?.priceColIndex),
     products: (context?.products || []).slice(0, 60),
     documentStyles: context?.documentStyles || {},
   };

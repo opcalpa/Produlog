@@ -9,6 +9,7 @@
 import useTableStore from '../store/useTableStore';
 import useCatalogPageStore from '../store/useCatalogPageStore';
 import { NAME_PATTERNS, SKU_PATTERNS, isPriceHeader } from '../utils/cardColumns';
+import { formatPrice, extractCurrencyFromName } from '../utils/formatCell';
 
 // Namnkolumnen: SAMMA heuristik som katalogkorten (delade cardColumns) —
 // svenska synonymer ("Ben.") känns igen och en SKU-kolumn ("Artikel") blir
@@ -33,6 +34,16 @@ export function buildAgentContext() {
   // saknades och svarade "priset är inte ifyllt än" om produkter med pris
   // (cowork R4 fynd 1). Tom sträng = priscell faktiskt tom.
   const priceIdx = headers.findIndex((h) => isPriceHeader(h));
+  // Priset formateras som korten visar det ("3 995 kr", inte "3995,00") så
+  // Kaisas citat matchar appens prisformat (cowork R5 nit 1). formatPrice
+  // direkt — inte formatCellValue, vars namnfallback missar otypade
+  // sammansättningar som "Utpris" (priceIdx VET redan att kolumnen är pris).
+  const priceCurrency = priceIdx >= 0
+    ? (headers[priceIdx].currency || extractCurrencyFromName(headers[priceIdx].name) || 'kr')
+    : 'kr';
+  const fmtPrice = (raw) => (raw === '' ? '' : String(formatPrice(raw, {
+    currency: priceCurrency, decimals: headers[priceIdx]?.decimals,
+  })));
   return {
     headers: headers.map((h, index) => ({
       id: h.id, name: h.name, role: h.role || null, type: h.type || 'text', index,
@@ -40,9 +51,10 @@ export function buildAgentContext() {
     products: rows.map((r) => ({
       rowId: r.id,
       name: nameIdx >= 0 ? String(r.cells[nameIdx] ?? '').trim() : '',
-      ...(priceIdx >= 0 ? { price: String(r.cells[priceIdx] ?? '').trim() } : {}),
+      ...(priceIdx >= 0 ? { price: fmtPrice(String(r.cells[priceIdx] ?? '').trim()) } : {}),
     })).filter((p) => p.name),
     nameColIndex: nameIdx,
+    priceColIndex: priceIdx,
     documentStyles: {
       templateId: documentStyles.templateId || null,
       layout: documentStyles.layout,

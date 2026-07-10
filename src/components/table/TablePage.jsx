@@ -89,7 +89,7 @@ function ImportDialog({ csvText, fileName, onClose }) {
   const importWarnings = (() => {
     const w = [];
     const emptyHeaders = parsed.headers.filter((h) => !(h.name || '').trim()).length;
-    if (emptyHeaders) w.push(t('importWarnEmptyHeaders', emptyHeaders));
+    if (emptyHeaders) w.push(t(emptyHeaders === 1 ? 'importWarnEmptyHeadersOne' : 'importWarnEmptyHeaders', emptyHeaders));
     const skuIdx = parsed.headers.findIndex((h) => SKU_PATTERNS.test((h.name || '').trim()));
     if (skuIdx >= 0) {
       const seen = new Map();
@@ -104,7 +104,7 @@ function ImportDialog({ csvText, fileName, onClose }) {
     if (nameIdx < 0) nameIdx = parsed.headers.findIndex((h) => !SKU_PATTERNS.test((h.name || '').trim()));
     if (nameIdx >= 0) {
       const noName = parsed.rows.filter((r) => !String(r.cells[nameIdx] ?? '').trim()).length;
-      if (noName) w.push(t('importWarnNoName', noName));
+      if (noName) w.push(t(noName === 1 ? 'importWarnNoNameOne' : 'importWarnNoName', noName));
     }
     return w;
   })();

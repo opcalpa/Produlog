@@ -88,6 +88,7 @@ function matchValue(actual, expected) {
     if (keys.some((k) => k.startsWith('$'))) {
       for (const [op, arg] of Object.entries(expected)) {
         if (op === '$includes' && !String(actual).toLowerCase().includes(String(arg).toLowerCase())) return `saknar "${arg}"`;
+        if (op === '$excludes' && String(actual).toLowerCase().includes(String(arg).toLowerCase())) return `innehåller förbjudna "${arg}"`;
         if (op === '$gt' && !(Number(actual) > arg)) return `${actual} ej > ${arg}`;
         if (op === '$lt' && !(Number(actual) < arg)) return `${actual} ej < ${arg}`;
         if (op === '$maxWords' && String(actual).trim().split(/\s+/).length > arg) return `"${actual}" > ${arg} ord`;
@@ -154,7 +155,9 @@ for (const c of golden.cases) {
     continue;
   }
   try {
-    const proposals = await route(c.text, c.lang, golden.context, c.memory);
+    // Per-case-kontext: Artikel/Ben-klassens buggar syns bara med svenska
+    // rubriker — delade golden-kontexten är engelsk (cowork R5 golden-nit).
+    const proposals = await route(c.text, c.lang, c.context || golden.context, c.memory);
     const errors = scoreCase(c, proposals);
     if (errors.length === 0) {
       pass += 1;

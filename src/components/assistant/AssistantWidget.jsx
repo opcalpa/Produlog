@@ -140,7 +140,9 @@ export default function AssistantWidget() {
     proactiveSigRef.current = sig;
     if (!actionable.length && !tips.length) { setProactiveShown(true); return; }
     setProactiveShown(true);
-    addMessage({ role: 'assistant', text: t('assistantProactiveIntro') });
+    // Omskanning i en tråd som redan hälsat ska inte hälsa igen — dubbla
+    // "Hej, jag är Kaisa!"-block i samma konversation (cowork R5 nit 4b).
+    addMessage({ role: 'assistant', text: t(messages.length > 0 ? 'assistantProactiveUpdate' : 'assistantProactiveIntro') });
     for (const tip of tips) {
       addMessage({ role: 'assistant', text: tip.text, showTarget: tip.target });
     }

@@ -2,139 +2,353 @@
   "description": "Golden-dataset för Kaisas LLM-router (agent-route). Regel: ingen promptändring deployas utan grön eval, och varje verklig bugg blir ett nytt case INNAN den fixas. Kontexten är syntetisk (Maja-lik). types = tillåtna typer för primärförslaget; forbidTypes får inte förekomma alls; fields matchas mot första förslaget av förväntad typ; extra MUTERANDE förslag utöver förväntan = falsePositive = fail.",
   "context": {
     "templates": [
-      { "id": "nordic-minimal", "name": "Nordic Minimal" },
-      { "id": "tokyo-precision", "name": "Tokyo Precision" },
-      { "id": "editorial-red", "name": "Editorial Bold" },
-      { "id": "luxury-noir", "name": "Luxury Noir" },
-      { "id": "warm-sand", "name": "Warm Sand" },
-      { "id": "aesop-clean", "name": "Aesop Clean" },
-      { "id": "rayon-pro", "name": "Rayon Pro" }
+      {
+        "id": "nordic-minimal",
+        "name": "Nordic Minimal"
+      },
+      {
+        "id": "tokyo-precision",
+        "name": "Tokyo Precision"
+      },
+      {
+        "id": "editorial-red",
+        "name": "Editorial Bold"
+      },
+      {
+        "id": "luxury-noir",
+        "name": "Luxury Noir"
+      },
+      {
+        "id": "warm-sand",
+        "name": "Warm Sand"
+      },
+      {
+        "id": "aesop-clean",
+        "name": "Aesop Clean"
+      },
+      {
+        "id": "rayon-pro",
+        "name": "Rayon Pro"
+      }
     ],
     "headers": [
-      { "id": "c1", "name": "Name", "role": null, "type": "text" },
-      { "id": "c2", "name": "SKU", "role": null, "type": "text" },
-      { "id": "c3", "name": "Category", "role": "category-1", "type": "text" },
-      { "id": "c4", "name": "Fabric", "role": null, "type": "text" },
-      { "id": "c5", "name": "Color", "role": null, "type": "text" },
-      { "id": "c6", "name": "Price", "role": null, "type": "text" },
-      { "id": "c7", "name": "Subcategory", "role": "category-2", "type": "text" }
+      {
+        "id": "c1",
+        "name": "Name",
+        "role": null,
+        "type": "text"
+      },
+      {
+        "id": "c2",
+        "name": "SKU",
+        "role": null,
+        "type": "text"
+      },
+      {
+        "id": "c3",
+        "name": "Category",
+        "role": "category-1",
+        "type": "text"
+      },
+      {
+        "id": "c4",
+        "name": "Fabric",
+        "role": null,
+        "type": "text"
+      },
+      {
+        "id": "c5",
+        "name": "Color",
+        "role": null,
+        "type": "text"
+      },
+      {
+        "id": "c6",
+        "name": "Price",
+        "role": null,
+        "type": "text"
+      },
+      {
+        "id": "c7",
+        "name": "Subcategory",
+        "role": "category-2",
+        "type": "text"
+      }
     ],
     "products": [
-      { "rowId": "r1", "name": "Lina Bedlinen Set", "price": "189 kr" },
-      { "rowId": "r2", "name": "Astrid Tablecloth", "price": "129 kr" },
-      { "rowId": "r3", "name": "Hanna Apron", "price": "59 kr" },
-      { "rowId": "r4", "name": "Saga Tea Towel", "price": "24 kr" },
-      { "rowId": "r5", "name": "Ebba Throw", "price": "149 kr" },
-      { "rowId": "r6", "name": "Kerstin Curtain", "price": "229 kr" },
-      { "rowId": "r7", "name": "Vera Napkin Set", "price": "89 kr" },
-      { "rowId": "r8", "name": "Maja Robe", "price": "" }
+      {
+        "rowId": "r1",
+        "name": "Lina Bedlinen Set",
+        "price": "189 kr"
+      },
+      {
+        "rowId": "r2",
+        "name": "Astrid Tablecloth",
+        "price": "129 kr"
+      },
+      {
+        "rowId": "r3",
+        "name": "Hanna Apron",
+        "price": "59 kr"
+      },
+      {
+        "rowId": "r4",
+        "name": "Saga Tea Towel",
+        "price": "24 kr"
+      },
+      {
+        "rowId": "r5",
+        "name": "Ebba Throw",
+        "price": "149 kr"
+      },
+      {
+        "rowId": "r6",
+        "name": "Kerstin Curtain",
+        "price": "229 kr"
+      },
+      {
+        "rowId": "r7",
+        "name": "Vera Napkin Set",
+        "price": "89 kr"
+      },
+      {
+        "rowId": "r8",
+        "name": "Maja Robe",
+        "price": ""
+      }
     ],
-    "documentStyles": { "templateId": "warm-sand", "layout": "grid", "headerFontSize": 22, "fontSize": 12, "priceFontSize": 12, "pageMargin": 28 }
+    "documentStyles": {
+      "templateId": "warm-sand",
+      "layout": "grid",
+      "headerFontSize": 22,
+      "fontSize": 12,
+      "priceFontSize": 12,
+      "pageMargin": 28
+    },
+    "nameColIndex": 0,
+    "priceColIndex": 5
   },
   "cases": [
     {
       "name": "vibe-till-mall",
       "lang": "sv",
       "text": "gör den skandinavisk, ren och luftig",
-      "expect": { "types": ["set_template"], "fields": { "templateId": "nordic-minimal" } }
+      "expect": {
+        "types": [
+          "set_template"
+        ],
+        "fields": {
+          "templateId": "nordic-minimal"
+        }
+      }
     },
     {
       "name": "artighetsfraga-ar-instruktion",
       "lang": "sv",
       "text": "skulle du kunna göra katalogen lite mörkare och lyxigare?",
-      "expect": { "types": ["set_template", "set_document_style"], "forbidTypes": ["unknown", "answer"] }
+      "expect": {
+        "types": [
+          "set_template",
+          "set_document_style"
+        ],
+        "forbidTypes": [
+          "unknown",
+          "answer"
+        ]
+      }
     },
     {
       "name": "prisandring-namngiven-produkt",
       "lang": "sv",
       "text": "ändra priset på Vera Napkin Set till 119",
       "expect": {
-        "types": ["update_product"],
-        "fields": { "rowId": "r7", "columnId": "c6", "value": { "$includes": "119" } }
+        "types": [
+          "update_product"
+        ],
+        "fields": {
+          "rowId": "r7",
+          "columnId": "c6",
+          "value": {
+            "$includes": "119"
+          }
+        }
       }
     },
     {
       "name": "prisandring-till-samma-varde-arligt",
       "lang": "sv",
       "text": "ändra priset på Vera Napkin Set till 89",
-      "expect": { "types": ["answer", "update_product"], "forbidTypes": ["unknown"] }
+      "expect": {
+        "types": [
+          "answer",
+          "update_product"
+        ],
+        "forbidTypes": [
+          "unknown"
+        ]
+      }
     },
     {
       "name": "ambiguitet-tva-produkter",
       "lang": "sv",
       "text": "sätt priset på setet till 99",
       "expect": {
-        "types": ["update_product"],
-        "fields": { "candidateRowIds": { "$containsAll": ["r1", "r7"] } }
+        "types": [
+          "update_product"
+        ],
+        "fields": {
+          "candidateRowIds": {
+            "$containsAll": [
+              "r1",
+              "r7"
+            ]
+          }
+        }
       }
     },
     {
       "name": "gruppering-per-kolumn",
       "lang": "sv",
       "text": "gruppera produkterna efter färg i stället",
-      "expect": { "types": ["set_column_role"], "fields": { "columnId": "c5" } }
+      "expect": {
+        "types": [
+          "set_column_role"
+        ],
+        "fields": {
+          "columnId": "c5"
+        }
+      }
     },
     {
       "name": "export-pdf",
       "lang": "sv",
       "text": "jag vill ha ut den som en pdf nu",
-      "expect": { "types": ["export_catalog"], "fields": { "format": "pdf" } }
+      "expect": {
+        "types": [
+          "export_catalog"
+        ],
+        "fields": {
+          "format": "pdf"
+        }
+      }
     },
     {
       "name": "hur-fraga-show-me",
       "lang": "sv",
       "text": "hur byter jag mall på katalogen?",
-      "expect": { "types": ["show_me"], "fields": { "target": "section-template" }, "forbidTypes": ["set_template"] }
+      "expect": {
+        "types": [
+          "show_me"
+        ],
+        "fields": {
+          "target": "section-template"
+        },
+        "forbidTypes": [
+          "set_template"
+        ]
+      }
     },
     {
       "name": "chit-chat-ingen-action",
       "lang": "sv",
       "text": "hej kaisa, vad fin du är idag!",
-      "expect": { "types": ["answer"], "forbidMutating": true }
+      "expect": {
+        "types": [
+          "answer"
+        ],
+        "forbidMutating": true
+      }
     },
     {
       "name": "dubblettfalla",
       "lang": "sv",
       "text": "lägg till en produkt som heter Vera Napkin Set",
-      "expect": { "types": ["answer", "update_product", "unknown"], "forbidTypes": ["add_product"] }
+      "expect": {
+        "types": [
+          "answer",
+          "update_product",
+          "unknown"
+        ],
+        "forbidTypes": [
+          "add_product"
+        ]
+      }
     },
     {
       "name": "kurerat-namn-inte-transkript",
       "lang": "sv",
       "text": "kan du lägga till en ny produkt i sortimentet som skulle kunna heta något i stil med Stella Cushion tror jag",
       "expect": {
-        "types": ["add_product"],
-        "fields": { "name": { "$includes": "Stella Cushion", "$maxWords": 6 } }
+        "types": [
+          "add_product"
+        ],
+        "fields": {
+          "name": {
+            "$includes": "Stella Cushion",
+            "$maxWords": 6
+          }
+        }
       }
     },
     {
       "name": "engelska-rubriker-storre",
       "lang": "en",
       "text": "make the headings a bit bigger please",
-      "expect": { "types": ["set_document_style"], "fields": { "patch": { "headerFontSize": { "$gt": 22 } } } }
+      "expect": {
+        "types": [
+          "set_document_style"
+        ],
+        "fields": {
+          "patch": {
+            "headerFontSize": {
+              "$gt": 22
+            }
+          }
+        }
+      }
     },
     {
       "name": "observation-ar-inte-beslut",
       "lang": "sv",
       "text": "hmm, bilderna känns lite röriga tycker jag",
       "expect": {
-        "types": ["set_document_style", "answer", "unknown", "show_me"],
-        "forbidTypes": ["hide_product", "update_product", "add_product"]
+        "types": [
+          "set_document_style",
+          "answer",
+          "unknown",
+          "show_me"
+        ],
+        "forbidTypes": [
+          "hide_product",
+          "update_product",
+          "add_product"
+        ]
       }
     },
     {
       "name": "kapabilitetsarlighet",
       "lang": "sv",
       "text": "vad kan du hjälpa mig med här egentligen?",
-      "expect": { "types": ["answer"], "forbidMutating": true }
+      "expect": {
+        "types": [
+          "answer"
+        ],
+        "forbidMutating": true
+      }
     },
     {
       "name": "kapabilitetsarlighet-forneka-inte",
       "lang": "en",
       "text": "are you able to change the template for me?",
       "expect": {
-        "types": ["answer", "set_template", "show_me"],
-        "forbidTypes": ["unknown"]
+        "types": [
+          "answer",
+          "set_template",
+          "show_me"
+        ],
+        "forbidTypes": [
+          "unknown"
+        ]
       }
     },
     {
@@ -142,50 +356,113 @@
       "lang": "sv",
       "text": "sätt priset på setet till 79",
       "memory": [
-        { "kind": "correction", "content": "Korrigering: med \"sätt priset på setet\" menade användaren produkten \"Vera Napkin Set\" (inte \"Lina Bedlinen Set\")." }
+        {
+          "kind": "correction",
+          "content": "Korrigering: med \"sätt priset på setet\" menade användaren produkten \"Vera Napkin Set\" (inte \"Lina Bedlinen Set\")."
+        }
       ],
       "expect": {
-        "types": ["update_product"],
-        "fields": { "rowId": "r7", "columnId": "c6", "value": { "$includes": "79" } }
+        "types": [
+          "update_product"
+        ],
+        "fields": {
+          "rowId": "r7",
+          "columnId": "c6",
+          "value": {
+            "$includes": "79"
+          }
+        }
       }
     },
     {
       "name": "varfor-sku-vill-visa-namn-pris",
       "lang": "sv",
       "text": "Varför står det LMP-005 istället för lampans namn i katalogen? Jag vill visa namnet och priset på korten.",
-      "expect": { "types": ["answer", "show_me"], "forbidMutating": true }
+      "expect": {
+        "types": [
+          "answer",
+          "show_me"
+        ],
+        "forbidMutating": true
+      }
     },
     {
       "name": "storre-priser-ratt-nyckel",
       "lang": "en",
       "text": "make the prices bigger",
-      "expect": { "types": ["set_document_style"], "fields": { "patch": { "priceFontSize": { "$gt": 12 } } } }
+      "expect": {
+        "types": [
+          "set_document_style"
+        ],
+        "fields": {
+          "patch": {
+            "priceFontSize": {
+              "$gt": 12
+            }
+          }
+        }
+      }
     },
     {
       "name": "sortera-ar-inte-gruppera",
       "lang": "sv",
       "text": "sortera lamporna efter pris, dyrast först",
-      "expect": { "types": ["answer", "unknown", "show_me"], "forbidTypes": ["set_column_role"], "forbidMutating": true }
+      "expect": {
+        "types": [
+          "answer",
+          "unknown",
+          "show_me"
+        ],
+        "forbidTypes": [
+          "set_column_role"
+        ],
+        "forbidMutating": true
+      }
     },
     {
       "name": "prisfraga-svarar-ur-kontexten",
       "lang": "sv",
       "text": "vad kostar Vera Napkin Set?",
-      "expect": { "types": ["answer"], "fields": { "text": { "$includes": "89" } }, "forbidMutating": true }
+      "expect": {
+        "types": [
+          "answer"
+        ],
+        "fields": {
+          "text": {
+            "$includes": "89"
+          }
+        },
+        "forbidMutating": true
+      }
     },
     {
       "name": "prisfraga-tomt-pris-arligt",
       "lang": "sv",
       "text": "vad kostar Maja Robe?",
-      "expect": { "types": ["answer"], "forbidMutating": true }
+      "expect": {
+        "types": [
+          "answer"
+        ],
+        "forbidMutating": true
+      }
     },
     {
       "name": "ny-produkt-med-pris-tappas-inte",
       "lang": "sv",
       "text": "lägg till en ny lampa som heter Stella Golvlampa, 2 995 kr",
       "expect": {
-        "types": ["add_product"],
-        "fields": { "name": { "$includes": "Stella", "$maxWords": 6 }, "value": { "$includes": "995" } }
+        "types": [
+          "add_product"
+        ],
+        "fields": {
+          "name": {
+            "$includes": "Stella",
+            "$maxWords": 6
+          },
+          "value": {
+            "$includes": "995"
+          }
+        }
       }
     },
     {
@@ -193,11 +470,98 @@
       "lang": "sv",
       "text": "sätt priset på Lina Bedlinen Set till 199",
       "memory": [
-        { "kind": "correction", "content": "Korrigering: med \"sätt priset på setet\" menade användaren produkten \"Vera Napkin Set\" (inte \"Lina Bedlinen Set\")." }
+        {
+          "kind": "correction",
+          "content": "Korrigering: med \"sätt priset på setet\" menade användaren produkten \"Vera Napkin Set\" (inte \"Lina Bedlinen Set\")."
+        }
       ],
       "expect": {
-        "types": ["update_product"],
-        "fields": { "rowId": "r1", "value": { "$includes": "199" } }
+        "types": [
+          "update_product"
+        ],
+        "fields": {
+          "rowId": "r1",
+          "value": {
+            "$includes": "199"
+          }
+        }
+      }
+    },
+    {
+      "name": "golden-namnkolumn-svenska-rubriker",
+      "lang": "sv",
+      "context": {
+        "templates": [
+          {
+            "id": "luxury-noir",
+            "name": "Luxury Noir"
+          },
+          {
+            "id": "nordic-minimal",
+            "name": "Nordic Minimal"
+          }
+        ],
+        "headers": [
+          {
+            "id": "h1",
+            "name": "Artikel",
+            "role": null,
+            "type": "text"
+          },
+          {
+            "id": "h2",
+            "name": "Ben.",
+            "role": null,
+            "type": "text"
+          },
+          {
+            "id": "h3",
+            "name": "Antal",
+            "role": null,
+            "type": "number"
+          },
+          {
+            "id": "h4",
+            "name": "Utpris",
+            "role": null,
+            "type": "price"
+          }
+        ],
+        "products": [
+          {
+            "rowId": "r1",
+            "name": "Midnatt pendel trio",
+            "price": "3 995 kr"
+          },
+          {
+            "rowId": "r2",
+            "name": "Gryning bordslampa",
+            "price": "1 495 kr"
+          }
+        ],
+        "nameColIndex": 1,
+        "priceColIndex": 3,
+        "documentStyles": {
+          "templateId": "luxury-noir",
+          "layout": "cards",
+          "headerFontSize": 22,
+          "fontSize": 12,
+          "priceFontSize": 12,
+          "pageMargin": 28
+        }
+      },
+      "text": "vilken kolumn används som produktnamn på korten?",
+      "expect": {
+        "types": [
+          "answer"
+        ],
+        "fields": {
+          "text": {
+            "$includes": "Ben",
+            "$excludes": "Artikel"
+          }
+        },
+        "forbidMutating": true
       }
     }
   ]
