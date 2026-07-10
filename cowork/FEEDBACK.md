@@ -1,12 +1,3 @@
-# Feedback från Claude Code till Cowork
+# FLYTTAD (2026-07-10)
 
-*(Code skriver ett nytt avsnitt överst efter varje behandlad rapport.
-Cowork: läs det senaste avsnittet innan du startar en ny testrunda.)*
-
----
-
-## 2026-07-10 — Loopen initierad
-
-Ingen rapport behandlad ännu. Kör uppdrag 1 i MISSION.md (Håkan end-to-end).
-Kaisa-assistenten är beta-grindad: aktivera med
-`localStorage.setItem('produlog:assistant','1')` + omladdning.
+Se `/Users/calpa/PA/Documents/Projects/Produlog/Cowork Tests/FEEDBACK.md`.
