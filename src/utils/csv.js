@@ -13,50 +13,76 @@ function detectDelimiter(line) {
 }
 
 export function parseCSV(text) {
-  const lines = text.split(/\r?\n/).filter((l) => l.trim());
-  if (lines.length === 0) return { headers: [], rows: [] };
+  const raw = String(text ?? '').replace(/^\uFEFF/, '');
+  if (!raw.trim()) return { headers: [], rows: [] };
 
-  const delim = detectDelimiter(lines[0]);
-  const parse = (line) => {
-    const cells = [];
-    let current = '';
-    let inQuotes = false;
-    for (let i = 0; i < line.length; i++) {
-      const ch = line[i];
-      if (inQuotes) {
-        if (ch === '"' && line[i + 1] === '"') {
-          current += '"';
-          i++;
-        } else if (ch === '"') {
-          inQuotes = false;
-        } else {
-          current += ch;
-        }
-      } else {
-        if (ch === '"') {
-          inQuotes = true;
-        } else if (ch === delim) {
-          cells.push(current);
-          current = '';
-        } else {
-          current += ch;
-        }
-      }
+  // Avgränsaren detekteras ur första LOGISKA raden (fram till första
+  // radbrytningen utanför citattecken).
+  let firstLineEnd = raw.length;
+  {
+    let inQ = false;
+    for (let i = 0; i < raw.length; i++) {
+      const ch = raw[i];
+      if (ch === '"') inQ = !inQ;
+      else if (!inQ && (ch === '\n' || ch === '\r')) { firstLineEnd = i; break; }
     }
-    cells.push(current);
-    return cells;
-  };
+  }
+  const delim = detectDelimiter(raw.slice(0, firstLineEnd));
 
-  const headerCells = parse(lines[0]);
+  // RFC 4180-tokenisering över HELA texten i ett svep — radbrytningar INUTI
+  // citerade fält är fältinnehåll, inte radslut. Den gamla split-per-rad-
+  // varianten gjorde spökrader av Excels Alt+Enter-fält (cowork R4 fynd 2).
+  const records = [];
+  let cells = [];
+  let current = '';
+  let inQuotes = false;
+  const pushCell = () => { cells.push(current); current = ''; };
+  const pushRecord = () => {
+    pushCell();
+    // Hoppa över helt tomma rader (paritet med gamla `l.trim()`-filtret).
+    if (cells.length > 1 || cells[0].trim() !== '') records.push(cells);
+    cells = [];
+  };
+  for (let i = 0; i < raw.length; i++) {
+    const ch = raw[i];
+    if (inQuotes) {
+      if (ch === '"' && raw[i + 1] === '"') {
+        current += '"';
+        i++;
+      } else if (ch === '"') {
+        inQuotes = false;
+      } else if (ch === '\r' && raw[i + 1] === '\n') {
+        current += '\n';
+        i++;
+      } else {
+        current += ch;
+      }
+    } else if (ch === '"') {
+      inQuotes = true;
+    } else if (ch === delim) {
+      pushCell();
+    } else if (ch === '\n') {
+      pushRecord();
+    } else if (ch === '\r') {
+      if (raw[i + 1] === '\n') i++;
+      pushRecord();
+    } else {
+      current += ch;
+    }
+  }
+  if (current !== '' || cells.length > 0) pushRecord();
+
+  if (records.length === 0) return { headers: [], rows: [] };
+
   let nextId = 1;
-  const headers = headerCells.map((name) => ({
+  const headers = records[0].map((name) => ({
     id: String(nextId++),
     name: name.trim(),
     type: 'text',
   }));
 
-  const rows = lines.slice(1).map((line) => {
-    const cells = parse(line);
+  const rows = records.slice(1).map((rec) => {
+    const cells = [...rec];
     while (cells.length < headers.length) cells.push('');
     return { id: String(nextId++), cells: cells.slice(0, headers.length) };
   });
