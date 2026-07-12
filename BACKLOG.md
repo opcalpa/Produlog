@@ -688,3 +688,144 @@ updated: 2026-07-10
 ---
 ## Sista katalogsidan: ensamt kvarlöpar-kort ser övergivet ut
 Cowork R7 fynd 3: udda antal produkter ger en sista PDF-sida med ETT kort uppe till vänster och resten tomt. Snyggare: balansera sista sidan (centrera udda kort, eller ge dem sällskap av kontaktblock/collection-innehåll). Syns i varje katalog med udda produktantal — lågt allvar, hög frekvens. Rör pagineringsmotorn (reference_pagination_engine) så ta den varsamt.
+
+---
+id: prod-readiness-review-2026-07-11
+status: done
+priority: P2
+tags: [audit, readiness, reference]
+created: 2026-07-11
+updated: 2026-07-11
+done: 2026-07-11 — 13-dimensioners production-readiness-review körd (Adams checking-production-readiness-skill, 13 parallella agenter). Totalscore 5.3/10. Fullständig rapport + fynd sparade i minnet (session_2026-07-11).
+---
+## Production Readiness Review 2026-07-11 — score 5.3/10 (referenskort)
+Körde Adams `checking-production-readiness`-skill mot hela kodbasen (13 read-only agenter, en per dimension). Scores: Security 6, Error Handling 5, Data Integrity 5, Performance 5, Observability 5, Testing 2, Code Quality 7, Deployment 7, API 6, Frontend 6, Dependencies 6, Config 7, Legal 3.
+BESLUT (Calle 2026-07-11): gör INTE hela listan nu — flaskhalsen är efterfrågan/aktivering, inte produktionshärdning. Endast de absolut nödvändigaste + billigaste-som-inte-blir-billigare-med-tiden görs nu (error boundary + policy-korrigering, båda klara). Resten backloggad nedan.
+Alla kort nedan (readiness-*) kommer härifrån. Full rapport med file:line + propagation i session_2026-07-11 (minnet).
+
+---
+id: readiness-error-boundary
+status: done
+priority: P1
+tags: [readiness, error-handling, frontend, vanessa]
+created: 2026-07-11
+updated: 2026-07-11
+done: 2026-07-11 — src/components/common/ErrorBoundary.jsx + wrap i main.jsx. Fångar render-krasch → vänlig recover-UI (reload + kontakt) istället för vit skärm. Rapporterar till posthog.captureException om finns + console. Build + lint grönt. EJ deployad ännu.
+---
+## Error boundary — sluta white-screena vid render-krasch
+Innan: ingen ErrorBoundary i hela SPA:n → ett render-fel = vit skärm utan väg tillbaka (värst för icke-tekniska Vanessa som inte kan felsöka). Nu wrappad på toppnivå. KLART. (Nästa steg: verifiera live i Chrome + deploy.)
+
+---
+id: readiness-privacy-subprocessors
+status: done
+priority: P1
+tags: [readiness, legal, gdpr]
+created: 2026-07-11
+updated: 2026-07-11
+done: 2026-07-11 — src/components/legal/PrivacyPolicy.jsx: tog bort den FALSKA meningen "we do not use third-party tracking cookies" (PostHog+GA körs), la till Anthropic/OpenAI/Cloudflare/Resend/Pixabay/Unsplash/PostHog/GA som underleverantörer, bytte Vercel→Cloudflare, ny datering 2026-07-11. EJ deployad ännu.
+---
+## Integritetspolicy — korrigera falsk cookie-mening + disclosa AI-underleverantörer
+Två GDPR-kritiska textfel fixade: (1) policyn förnekade tracking-cookies medan PostHog+GA kör; (2) Anthropic (Kaisa + design-analys tar emot användardata) var odisclosad. Textredigering, KLART. (Nästa steg: deploy + verifiera /privacy-policy live.)
+
+---
+id: readiness-gdpr-consent-banner
+status: todo
+priority: P1
+tags: [readiness, legal, gdpr, analytics]
+created: 2026-07-11
+updated: 2026-07-11
+---
+## GDPR consent-gate för PostHog + GA (bygg banner)
+Policytexten är nu ärlig, men PostHog+GA laddar och trackar EU-besökare på page-load UTAN samtycke (index.html:20-36) — ePrivacy/GDPR-brott. Bygg en lätt consent-banner (default-deny i EU) som gatar posthog.init + gtag bakom opt-in, eller region-detect + default-deny. PostHog-projektet är dessutom delat med carlpalmquist.com + Renofine — överväg att isolera. Detta är den återstående halvan av Legal-kritikern (textdelen klar).
+
+---
+id: readiness-cloud-save-data-safety
+status: todo
+priority: P1
+tags: [readiness, data-integrity, error-handling, dataloss]
+created: 2026-07-11
+updated: 2026-07-11
+---
+## Cloud-save datasäkerhet: retry + optimistisk samtidighet + sendBeacon-flush
+Tre relaterade datalucker i src/lib/cloudStorage.js: (1) misslyckad debounced save släpps tyst — pendingSaves[storeKey] raderas FÖRE upsert-await, ingen retry (:128-129,167-172); (2) rena last-writer-wins utan version/updated_at → två samtidiga sessioner klottrar över varandras hela blob (:158-167, propagerar till alla store-persist); (3) beforeunload-flush är async och hinner inte → sista ≤1s-editen tappas (:180-253). Fix: behåll payload tills upsert lyckas + bounded backoff-retry; lägg version/updated_at optimistic-concurrency; sendBeacon/keepalive för exit-flush. Samma buggklass som orsakade 3-dagars-outagen. Calle kör själv parallella sessioner → (2) biter på riktigt.
+
+---
+id: readiness-pdf-endpoint-hardening
+status: todo
+priority: P2
+tags: [readiness, security, api, cost]
+created: 2026-07-11
+updated: 2026-07-11
+---
+## PDF-endpoint: kräv JWT + blockera SSRF-path + rate-limit
+functions/api/render-pdf.js:33-40 är oautentiserad, validerar path bara med startsWith('/') → `//attacker.com/x` löses till extern origin som headless-browsern navigerar (SSRF), och vem som helst kan starta betald Browser Rendering (kostnad/DoS på Calles konto). Fix: verifiera Supabase-JWT server-side, avvisa path om ej `^/(?!/)` (blockera `//` + backslash) eller hårdpinna origin-hostname, lägg per-user rate-limit.
+
+---
+id: readiness-paid-endpoints-metering
+status: todo
+priority: P2
+tags: [readiness, security, api, cost]
+created: 2026-07-11
+updated: 2026-07-11
+---
+## Mät + validera de betalda edge-funktionerna
+analyze-image/analyze-design/pixabay-search saknar per-user-mätning (till skillnad från agent-route). analyze-image litar dessutom på klient-skickad systemPrompt och validerar aldrig imageBase64 innan OpenAI-anropet (supabase/functions/analyze-image/index.ts:29,56,61) → vem som helst med den publika anon-nyckeln kan omdirigera Calles OpenAI-räkning. Fix: portera agent-routes usage-limiter, hårdkoda systemPrompt server-side, avvisa/capa imageBase64. Även: drivna CORS-listor (tre fns listar :5174-5176, ej :5003) → bryt ut delad getCorsHeaders.
+
+---
+id: readiness-imgly-agpl-license
+status: todo
+priority: P2
+tags: [readiness, legal, dependencies]
+created: 2026-07-11
+updated: 2026-07-11
+---
+## Beslut: AGPL-3.0 på @imgly/background-removal i kommersiell closed-source
+IMG.LY dual-licensar (AGPL default ELLER betald kommersiell). AGPL §13:s nätverksklausul är oförenlig med proprietär SaaS om man inte har kommersiell licens. Ofarligt nu (pre-revenue, solo) men blir en riktig blockerare vid fundraise/förvärv/skala. Sleeper — inte panik-riv, men fatta ett MEDVETET beslut: (a) skaffa IMG.LY-kommersiell licens, eller (b) planera byte till permissivt/server-side cutout. Bara känna till skulden räcker på kort sikt.
+
+---
+id: readiness-dev-prod-db-split
+status: todo
+priority: P2
+tags: [readiness, config, safety]
+created: 2026-07-11
+updated: 2026-07-11
+---
+## Separera dev/prod Supabase-databas
+.env.local och .env.production pekar på SAMMA projekt (ouobcxtqrpwilwoscqsq). Lokal dev/migreringar/seed-tester skriver rakt in i prod-DB:n som servar riktiga användare — exakt setupen bakom 3-dagars-outagen. Fix: eget Supabase-projekt för lokal, peka .env.local dit. Minst: no-destructive-seed-guard när VITE_SUPABASE_URL == prod-ref.
+
+---
+id: readiness-account-deletion
+status: todo
+priority: P2
+tags: [readiness, legal, gdpr, ux]
+created: 2026-07-11
+updated: 2026-07-11
+---
+## Self-service kontoradering (GDPR Art. 17)
+Radering är bara "kontakta oss" idag → rätten till radering är inte handlingsbar i produkten. Bygg in-app "Radera konto & data"-flöde (eller minst dokumenterad, tidsbunden manuell process). Kopplas ihop med signup-samtycke (ToS/Privacy-checkbox saknas i AuthGuard + GuestSignupModal).
+
+---
+id: readiness-tests-ci
+status: todo
+priority: P2
+tags: [readiness, testing, ci]
+created: 2026-07-11
+updated: 2026-07-11
+---
+## Minimal testbas + CI-gate (bara det stabila + smärtsamma)
+Noll unit-tester i ~51k LOC. Skriv INTE en full svit på kod som ändrar form — men de STABILA + återkommande-buggiga bitarna är värda vitest: cardColumns namn/SKU/pris-heuristik (buggklass som slagit 4 ggr) + cloud-save/sync-logik (datalossklassen). Sen en enkel ci.yml som gatar PR med `eslint .` + `node evals/agent-route/run.mjs` + `vitest run`. 12 färdiga test-briefs i session_2026-07-11-minnet.
+
+---
+id: readiness-polish-p3
+status: todo
+priority: P3
+tags: [readiness, performance, cleanup, deps, observability, seo]
+created: 2026-07-11
+updated: 2026-07-11
+---
+## Readiness P3-hög (skala/städ/hårdning — när trafik/traction motiverar)
+Buntade lågprio-fynd från reviewen, biter INTE på nuvarande skala:
+- PERF: code-splitting (1.5MB single chunk, React.lazy routes, manualChunks — tre "static+dynamic import"-varningar dödar lazy-chunks) + virtualisering (FolderView avkodar alla base64-bilder på en gång, DataTable re-rendrar alla rader per tangenttryck) + cache:a pagineringsmätning (getBoundingClientRect per rad vid varje edit).
+- STÄD: ~1537 rader död kod i 13 aldrig-importerade filer, inkl. legacy-editorn (FreeFormEditor.jsx + EditorCanvas.jsx, 939 rader) som riskerar redigeras av misstag. + lint-ignore Design/** + evals/** så `npm run lint` blir grönt.
+- DEPS: bumpa @cloudflare/puppeteer 0.0.14→1.1.0 (rensar 8 high-vulns i ws/tar-fs, breaking → testa PDF efter) + supabase-js minor.
+- HÅRDNING: CF _headers (CSP/HSTS/X-Frame-Options/nosniff) + landing SEO/OG/canonical-meta (index.html har bara bar <title>) + DEPLOY.md + .nvmrc/engines Node-pin + dumpa riktig prod-schema till versionerade migrations (idag 3 tomma _remote_applied_stub) + client error tracking (PostHog captureException/Sentry).

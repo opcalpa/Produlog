@@ -7,6 +7,7 @@ import DemoPage from './components/demo/DemoPage';
 import ShareViewer from './components/share/ShareViewer';
 import PrivacyPolicy from './components/legal/PrivacyPolicy';
 import TermsOfService from './components/legal/TermsOfService';
+import ErrorBoundary from './components/common/ErrorBoundary';
 import './index.css';
 // Direction B "Instrument" design system — tokens + .pl-* primitives global,
 // dark reset scoped to .pl-root so the still-Tailwind app is unchanged.
@@ -14,6 +15,7 @@ import './styles/produlog-system.css';
 
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>
+    <ErrorBoundary>
     <BrowserRouter>
       <Routes>
         <Route path="/privacy-policy" element={<PrivacyPolicy />} />
@@ -27,5 +29,6 @@ ReactDOM.createRoot(document.getElementById('root')).render(
         } />
       </Routes>
     </BrowserRouter>
+    </ErrorBoundary>
   </React.StrictMode>
 );

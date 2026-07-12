@@ -10,7 +10,7 @@ export default function PrivacyPolicy() {
       </nav>
       <div className="max-w-3xl mx-auto px-6 py-16">
         <h1 className="text-3xl font-semibold tracking-tight mb-1">Privacy Policy</h1>
-        <p className="text-sm mb-10" style={{ color: 'var(--fg-3)' }}>Last updated: March 23, 2026</p>
+        <p className="text-sm mb-10" style={{ color: 'var(--fg-3)' }}>Last updated: July 11, 2026</p>
 
         <Section title="1. Information We Collect">
           <p>When you use Produlog, we may collect the following information:</p>
@@ -36,13 +36,18 @@ export default function PrivacyPolicy() {
         </Section>
 
         <Section title="4. Third-Party Services">
-          <p>We use the following third-party services:</p>
+          <p>We rely on the following third-party sub-processors to run Produlog:</p>
           <ul>
-            <li><strong>Supabase:</strong> Authentication and database hosting.</li>
-            <li><strong>Google OAuth:</strong> Optional sign-in via your Google account.</li>
-            <li><strong>Vercel:</strong> Application hosting and delivery.</li>
+            <li><strong>Supabase:</strong> Authentication, database, and file storage.</li>
+            <li><strong>Cloudflare:</strong> Application hosting, content delivery, and PDF rendering of your catalogs.</li>
+            <li><strong>Google:</strong> Optional sign-in via your Google account (OAuth).</li>
+            <li><strong>Anthropic:</strong> Powers the in-app AI assistant and design/image analysis features. When you use these AI features, the relevant product data or images you submit are sent to Anthropic to generate a response.</li>
+            <li><strong>OpenAI:</strong> Used for certain image-analysis features; images you submit to those features are sent to OpenAI to generate a response.</li>
+            <li><strong>Resend:</strong> Delivery of transactional and account-related email.</li>
+            <li><strong>Pixabay &amp; Unsplash:</strong> Stock-image search; your search queries are sent to these providers.</li>
+            <li><strong>PostHog &amp; Google Analytics:</strong> Product and usage analytics to understand how the service is used and improve it.</li>
           </ul>
-          <p>These providers have their own privacy policies governing how they handle your data.</p>
+          <p>Each provider processes data under its own privacy policy. We only share what is necessary for the feature you are using.</p>
         </Section>
 
         <Section title="5. Data Retention">
@@ -59,8 +64,8 @@ export default function PrivacyPolicy() {
           </ul>
         </Section>
 
-        <Section title="7. Cookies">
-          <p>We use essential cookies for authentication and session management. We do not use third-party tracking cookies or advertising cookies.</p>
+        <Section title="7. Cookies & Analytics">
+          <p>We use essential cookies and local storage for authentication and session management. We also use privacy-focused product analytics (PostHog and Google Analytics) to understand how the service is used; these may set cookies or similar identifiers. We do not use advertising cookies or sell your data. You can limit analytics through your browser settings or "Do Not Track" signal.</p>
         </Section>
 
         <Section title="8. Changes to This Policy">
