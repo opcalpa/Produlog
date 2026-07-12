@@ -92,6 +92,9 @@ function FolderRow({ folder, depth, expanded, onToggle, onPreview, onRemoveImage
                     <img src={image.src} alt={image.name} className="w-full h-full object-cover" />
                   </button>
                   <span className="text-xs text-gray-700 truncate">{image.name}</span>
+                  {image.linked && (
+                    <span className="text-[10px] flex-shrink-0" title="Linked from a URL">🔗</span>
+                  )}
                 </div>
               </td>
               <td className="py-1.5 px-3">

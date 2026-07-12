@@ -122,6 +122,15 @@ function ImageCard({ image, folderId, onPreview, onRemove, onRestore, isTrash, o
           alt={image.name}
           className="w-full h-full object-cover"
         />
+        {/* Linked-from-URL marker — a URL-imported library citizen */}
+        {image.linked && (
+          <span
+            className="absolute top-2 right-2 w-5 h-5 rounded-full bg-white/85 flex items-center justify-center text-[10px] shadow-sm"
+            title="Linked from a URL"
+          >
+            🔗
+          </span>
+        )}
         {/* Selection checkbox overlay */}
         {isSelecting && (
           <span className={`absolute top-2 left-2 w-5 h-5 rounded border-2 flex items-center justify-center ${isSelected ? 'bg-gray-900 border-gray-600' : 'bg-white/80 border-gray-400'}`}>
@@ -617,6 +626,7 @@ export default function FolderView({ currentFolderId, onNavigate, onPreview, ima
     });
   }
 
+  // eslint-disable-next-line no-unused-vars -- kept for a planned "add subfolder" action; not wired yet
   function handleAddSubfolder() {
     const name = prompt(t('folderNamePrompt'));
     if (name?.trim()) addFolder(currentFolderId, name.trim());

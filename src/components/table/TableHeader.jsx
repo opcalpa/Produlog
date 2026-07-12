@@ -3,6 +3,8 @@ import useTableStore from '../../store/useTableStore';
 import { useT } from '../../i18n/useI18n';
 import ColumnHeaderMenu from './ColumnHeaderMenu';
 import ConfirmDialog from './ConfirmDialog';
+import useImageStore from '../../store/useImageStore';
+import { SKU_PATTERNS } from '../../utils/cardColumns';
 import { isCategoryRole, categoryColumnName, levelOfRole } from '../../lib/categoryLevels';
 
 function ColTypeGlyph({ type, role }) {
@@ -51,7 +53,23 @@ export default function TableHeader({
   const t = useT();
   const { updateHeader, updateHeaderType, removeColumn, setHeaderRole, toggleColumnHidden } = useTableStore();
   const rows = useTableStore((s) => s.rows);
+  const headers = useTableStore((s) => s.headers);
   const [confirmDelete, setConfirmDelete] = useState(false);
+
+  // Bulk-migrate an existing column of image URLs into the library as linked
+  // citizens (new URLs are auto-imported on edit; this covers pre-existing data).
+  // Uses the canonical SKU_PATTERNS (cardColumns) to tag each import with its row's SKU.
+  function handleImportUrls(ci) {
+    const skuIdx = headers.findIndex((h) => h?.name && SKU_PATTERNS.test(h.name));
+    const entries = rows
+      .map((r) => ({ url: r.cells?.[ci], sku: skuIdx >= 0 ? r.cells?.[skuIdx] : '' }))
+      .filter((e) => typeof e.url === 'string' && /^https?:\/\//i.test(e.url.trim()));
+    if (entries.length === 0) { window.alert('No image URLs found in this column.'); return; }
+    const created = useImageStore.getState().importUrlsToLibrary(entries);
+    window.alert(created > 0
+      ? `Imported ${created} image${created === 1 ? '' : 's'} into your library.`
+      : 'These images are already in your library.');
+  }
 
   // Image columns are library-backed: deleting one only drops the column view,
   // not the images or their SKU/role/category links (so we frame their delete
@@ -223,6 +241,7 @@ export default function TableHeader({
           onHide={(ci) => (onHide ? onHide(ci) : toggleColumnHidden(ci))}
           hideCount={hideCount}
           onRemove={() => setConfirmDelete(true)}
+          onImportUrls={handleImportUrls}
           sortDirection={sortDirection}
           onSortDir={onSortDir}
           isPinned={isPinned}

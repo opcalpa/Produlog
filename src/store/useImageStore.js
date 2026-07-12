@@ -8,6 +8,10 @@ export { IMAGE_ROLES };
 
 const SCHEMA_VERSION = 2;
 
+// Single home for images auto-created from URLs pasted into the table, so
+// linked images live in the same library as uploads (URL-as-citizen).
+const AUTO_IMPORT_FOLDER = 'Auto-imported';
+
 let customRoleCounter = Date.now();
 function genCustomRoleId() {
   return `custom_${customRoleCounter++}`;
@@ -496,6 +500,56 @@ const useImageStore = create((set, get) => ({
       })),
     });
     persist(get);
+  },
+
+  // Turn a URL into a first-class library image ("URL images as citizens").
+  // Dedupes on src so importing the same URL twice reuses the entry, drops it
+  // into one "Auto-imported" folder, and defaults role 'main' + the row's SKU.
+  // Returns the image (existing or new), or null for a non-URL input.
+  addLinkedImage(url, tagSeed = {}) {
+    const src = typeof url === 'string' ? url.trim() : '';
+    if (!/^https?:\/\//i.test(src)) return null;
+
+    // Reuse an existing (non-trashed) library image with the same src.
+    const existing = collectAllImages(get().folders).find((img) => img.src === src);
+    if (existing) return existing;
+
+    let folder = get().folders.find((f) => f.name === AUTO_IMPORT_FOLDER);
+    let folderId = folder?.id;
+    if (!folderId) folderId = get().addFolder(null, AUTO_IMPORT_FOLDER, { types: ['product'] });
+
+    let name = tagSeed.name;
+    if (!name) {
+      try { name = decodeURIComponent(src.split('/').pop().split('?')[0]) || 'Linked image'; }
+      catch { name = 'Linked image'; }
+    }
+
+    get().addImage(folderId, {
+      name,
+      src,
+      linked: true,
+      tags: {
+        roles: tagSeed.roles?.length ? tagSeed.roles : ['main'],
+        skus: (tagSeed.skus || []).filter(Boolean).map(String),
+        categories: (tagSeed.categories || []).filter(Boolean).map(String),
+      },
+    });
+
+    const folderNow = findFolder(get().folders, folderId);
+    return folderNow?.images?.[folderNow.images.length - 1] || null;
+  },
+
+  // Bulk-migrate an existing column of URLs into the library in one pass.
+  // `entries` is [{ url, sku }]. Dedupe is handled by addLinkedImage. Returns
+  // the count of NEW library entries created.
+  importUrlsToLibrary(entries) {
+    let created = 0;
+    for (const e of entries || []) {
+      const before = collectAllImages(get().folders).length;
+      get().addLinkedImage(e.url, { skus: e.sku ? [e.sku] : [], roles: ['main'] });
+      if (collectAllImages(get().folders).length > before) created += 1;
+    }
+    return created;
   },
 
   // PERMANENT delete (hard remove). Used by the Trash view's "delete forever".

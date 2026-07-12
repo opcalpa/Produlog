@@ -275,11 +275,12 @@ Påverkar: /Users/calpa/Developer/Produlog/src/hooks/useImageLookup.js, /Users/c
 
 ---
 id: images-as-roles-url-citizens
-status: todo
+status: done
 priority: P1
 tags: [architecture, images, data-model, library, refactor]
 created: 2026-05-29
-updated: 2026-05-29
+updated: 2026-07-12
+done: 2026-07-12 — URL-bilder blir library-citizens. useImageStore: addLinkedImage(url, tagSeed) (dedupe på src, auto-skapar "Auto-imported"-folder, roll 'main' + rad-SKU, linked:true) + importUrlsToLibrary(entries) för bulk. Auto-import: useTableStore.updateCell mirror:ar URL i bildkolumn → library (kanonisk SKU_PATTERNS-tagg, best-effort try/catch, single-cell chokepoint). 🔗-märke på länkade bilder i FolderView + TableView. Bulk-migrering av befintlig URL-kolumn via "Import URLs to library" i kolumnens ⋯-meny (ColumnHeaderMenu→TableHeader, gör importen lokalt m. rows). Build+lint rent. NOTERAT (ej fixat, out of scope): DataTable.skuColumnIndex (rad ~518) använder fortf. non-kanonisk exakt-match ('sku'/'artikelnr') — instans av två-bilder-av-datat-klassen, bör bytas till SKU_PATTERNS i eget kort.
 ---
 ## P1b — URL-images blir library-citizens (full dualitets-eliminering)
 Splittrat från ursprungliga images-as-roles-architecture. Förutsätter P1a images-as-roles-pipeline shippad.
@@ -834,3 +835,14 @@ Buntade lågprio-fynd från reviewen, biter INTE på nuvarande skala:
 - STÄD: ~1537 rader död kod i 13 aldrig-importerade filer, inkl. legacy-editorn (FreeFormEditor.jsx + EditorCanvas.jsx, 939 rader) som riskerar redigeras av misstag. + lint-ignore Design/** + evals/** så `npm run lint` blir grönt.
 - DEPS: bumpa @cloudflare/puppeteer 0.0.14→1.1.0 (rensar 8 high-vulns i ws/tar-fs, breaking → testa PDF efter) + supabase-js minor.
 - HÅRDNING: CF _headers (CSP/HSTS/X-Frame-Options/nosniff) + landing SEO/OG/canonical-meta (index.html har bara bar <title>) + DEPLOY.md + .nvmrc/engines Node-pin + dumpa riktig prod-schema till versionerade migrations (idag 3 tomma _remote_applied_stub) + client error tracking (PostHog captureException/Sentry).
+
+---
+id: datatable-sku-canonical
+status: todo
+priority: P3
+tags: [bugfix, images, canon, two-images-of-the-data]
+created: 2026-07-12
+updated: 2026-07-12
+---
+## DataTable.skuColumnIndex → kanoniska SKU_PATTERNS
+Hittad under images-as-roles-url-citizens (2026-07-12): src/components/table/DataTable.jsx ~rad 518 har egen exakt-match `h.name.toLowerCase() === 'sku' || 'artikelnr'` för SKU-kolumnen som driver image-library-join + dubblett-varnaren. Missar "Artikel", "Art.nr", "SKU " m.fl. — samma två-bilder-av-datat-buggklass som slagit 4 ggr. Byt till delade SKU_PATTERNS från src/utils/cardColumns.js (kanon). Litet, men verifiera image-join + duplicateSkus efteråt.

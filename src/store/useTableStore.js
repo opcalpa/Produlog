@@ -6,7 +6,24 @@ import { isAccessoryRole, ACCESSORY_ROLE, ACCESSORY_COLUMN_NAME } from '../lib/a
 import { saveStore } from '../lib/cloudStorage';
 import { wsKey, BASE_KEYS } from '../lib/workspaceKey';
 import useCatalogPageStore from './useCatalogPageStore';
+import useImageStore from './useImageStore';
 import { categoryElementId } from '../lib/catalogOverrides';
+import { SKU_PATTERNS } from '../utils/cardColumns';
+
+// URL-as-citizen: when a URL lands in an image column, mirror it into the
+// library as a linked image (tagged with the row's SKU) so every image is a
+// first-class library object. Best-effort — never blocks the cell write.
+function autoImportUrlToLibrary(headers, colIndex, value, row) {
+  try {
+    const h = headers?.[colIndex];
+    if (!h || (h.type !== 'image' && h.type !== 'image-library')) return;
+    const url = typeof value === 'string' ? value.trim() : '';
+    if (!/^https?:\/\//i.test(url)) return;
+    const skuIdx = headers.findIndex((hh) => hh?.name && SKU_PATTERNS.test(hh.name));
+    const sku = skuIdx >= 0 ? row?.cells?.[skuIdx] : '';
+    useImageStore.getState().addLinkedImage(url, { skus: sku ? [String(sku)] : [], roles: ['main'] });
+  } catch { /* auto-import is best-effort */ }
+}
 
 function loadFromStorage() {
   try {
@@ -116,14 +133,17 @@ const useTableStore = create((set, get) => ({
   },
 
   updateCell(rowId, colIndex, value) {
+    let editedRow = null;
     const next = get().rows.map((r) => {
       if (r.id !== rowId) return r;
       const cells = [...r.cells];
       cells[colIndex] = value;
-      return { ...r, cells };
+      editedRow = { ...r, cells };
+      return editedRow;
     });
     set({ rows: next });
     persist(get);
+    autoImportUrlToLibrary(get().headers, colIndex, value, editedRow);
   },
 
   // Write many cells in one column at once (one persist). `valueByRowId` is a

@@ -29,6 +29,7 @@ export default function ColumnHeaderMenu({
   onHide,
   hideCount = 1,
   onRemove,
+  onImportUrls,
   sortDirection,
   onSortDir,
   isPinned,
@@ -281,6 +282,23 @@ export default function ColumnHeaderMenu({
         {isPinned ? t('unpinColumn') : t('pinColumn')}
         {isPinned && <span className="ml-auto text-indigo-500">✓</span>}
       </button>
+
+      {/* Migrate an existing column of image URLs into the library as linked
+          citizens (one-shot; new URLs are auto-imported on edit). */}
+      {(header.type === 'image-library' || header.type === 'image') && onImportUrls && (
+        <>
+          <div className="border-t border-gray-100 my-1" />
+          <button
+            onClick={() => { onImportUrls(colIndex); onClose(); }}
+            className="w-full flex items-center gap-2 px-3 py-1.5 text-left text-gray-700 hover:bg-gray-50"
+          >
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><polyline points="17 8 12 3 7 8" /><line x1="12" y1="3" x2="12" y2="15" />
+            </svg>
+            Import URLs to library
+          </button>
+        </>
+      )}
 
       <div className="border-t border-gray-100 my-1" />
 
