@@ -16,6 +16,7 @@ import { inferColumnTypes } from '../../utils/inferColumnTypes';
 import { mirrorCsvImagesToLibrary } from '../../utils/mirrorCsvImages';
 import { resolveVibe } from '../../agent/vibeRules';
 import generateCatalog from '../../agent/generateCatalog';
+import useGenerationStore from '../../store/useGenerationStore';
 import ColumnReviewStep from './ColumnReviewStep';
 
 /* =========================================================================
@@ -684,7 +685,9 @@ export default function OnboardingWizard({ onComplete }) {
   // (0 credits) end-to-end, then lands the user in the finished catalog.
   const runGenerate = useCallback((csvText, vibe, brandNameInput) => {
     try {
-      generateCatalog({ csv: csvText, vibe, brandProfile: brandNameInput ? { brandName: brandNameInput } : undefined });
+      const { decisions } = generateCatalog({ csv: csvText, vibe, brandProfile: brandNameInput ? { brandName: brandNameInput } : undefined });
+      // Hand the conductor's decisions to the catalog editor's review rail.
+      useGenerationStore.getState().setDecisions(decisions || []);
     } catch (err) {
       console.warn('[onboarding] generate failed:', err?.message);
     }

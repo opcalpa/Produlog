@@ -160,11 +160,12 @@ iOS Safari saknar Web Speech API → mic-knappen är dold där idag. Full mobilr
 
 ---
 id: review-rail-curation-ui
-status: todo
+status: doing
 priority: P2
 tags: [agent, pivot, ux, curation, inspector]
 created: 2026-06-26
-updated: 2026-06-26
+updated: 2026-07-12
+progress: 2026-07-12 — FIRST SLICE shippad: efter "generate from a spreadsheet" bär useGenerationStore dirigentens decisions[] (från generateCatalog) → GenerationSummaryRail överst i CatalogPage visar Mall/Gruppering/Bildroller/Kolumntyper med reason på hover, dismissbar ("Got it"). Stänger loopen på describe-to-draft (transparens: visar vad agenten gjorde). KVAR (full vision): kurera-punkter (acceptera/byt/regenerera sektion per beslut) + guidad spotlight-koppling + engelsk-lokalisering av decision-labels (kommer svenska från buildCatalogPlan). ~3–4 dgr för resten.
 ---
 ## Editor som granskningsyta: beslutsrad + kurera-punkter
 Efter generering öppnar editorn med en beslutsrad som visar agentens val ("Valde Nordic Minimal för 'dämpat editorial' · grupperade på Kategori · miljöbilder på omslag"), där varje beslut är en kurera-punkt (acceptera / byt / regenerera sektion). Den guidade spotlighten (in-app-helper-faq) återanvänds för att peka på vad agenten gjorde.
@@ -184,11 +185,12 @@ SKYDDSRÄCKE 2 i kodform. Modell efter analyze-design (redan server-keyed struct
 
 ---
 id: auto-image-sku-linking
-status: todo
+status: doing
 priority: P2
 tags: [agent, pivot, images, deterministic-first]
 created: 2026-06-26
-updated: 2026-06-26
+updated: 2026-07-12
+progress: 2026-07-12 — DETERMINISTISK KÄRNA shippad (0 credits): src/lib/autoLinkImages.js (collectSkus via kanoniska SKU_PATTERNS + matchImagesToSkus: filnamn↔SKU, längsta-match, hoppar redan-taggade) + useImageStore.autoLinkImagesBySku(skus) (taggar matchande, returnerar {linked, unmatched}) + "Auto-link SKUs"-knapp i FolderView-toolbaren (läser tabellens SKU:er, rapporterar antal + hur många behöver handpåläggning). KVAR: dedikerad confidence-gated "behöver ditt öga"-kö-vy för unmatched (idag bara en count i alert), + LLM-vision opt-in fallback (analyze-image, mätt — kräver edge-deploy). Auto-kör efter CSV-import kunde också övervägas.
 ---
 ## Auto bild→SKU-länkning (döda manuell review)
 Ersätt det manuella review-steget med deterministisk matchning först (filnamn↔SKU, redan delvis via inferColumnTypes roll-hints) = 0 credits. Bara omatchade bilder hamnar i en confidence-gated "behöver ditt öga"-kö = kuration, inte arbete. LLM-vision (analyze-image) blir opt-in fallback för svåra fall, mätt som vibe-brain-ai-optional.

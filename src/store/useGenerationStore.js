@@ -1,0 +1,20 @@
+import { create } from 'zustand';
+
+// Holds the last "generate from a spreadsheet" run's decision list so the
+// catalog editor can show a review rail of what the conductor decided
+// (template / grouping / images / columns + the reason for each). Session-only
+// on purpose — it's a transient post-generation summary, not persisted state.
+const useGenerationStore = create((set) => ({
+  decisions: [],   // [{ key, label, value, reason }]
+  seenAt: null,    // ms epoch when set (lets the rail auto-expire if stale)
+
+  setDecisions(decisions) {
+    set({ decisions: Array.isArray(decisions) ? decisions : [], seenAt: Date.now() });
+  },
+
+  clearDecisions() {
+    set({ decisions: [], seenAt: null });
+  },
+}));
+
+export default useGenerationStore;

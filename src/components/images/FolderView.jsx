@@ -1,6 +1,7 @@
 import { useState, useRef } from 'react';
 import useImageStore from '../../store/useImageStore';
 import useTableStore from '../../store/useTableStore';
+import { collectSkus } from '../../lib/autoLinkImages';
 import { analyzeImage, extractProductData } from '../../utils/imageAnalyzer';
 import RoleSelect from './RoleSelect';
 import { hasAiKey } from '../../utils/aiImageAnalyzer';
@@ -287,6 +288,7 @@ export default function FolderView({ currentFolderId, onNavigate, onPreview, ima
   const getTrashedImages = useImageStore((s) => s.getTrashedImages);
   const removeFolder = useImageStore((s) => s.removeFolder);
   const renameFolder = useImageStore((s) => s.renameFolder);
+  const autoLinkImagesBySku = useImageStore((s) => s.autoLinkImagesBySku);
   const headers = useTableStore((s) => s.headers);
   const rows = useTableStore((s) => s.rows);
   const updateImageTags = useImageStore((s) => s.updateImageTags);
@@ -379,6 +381,22 @@ export default function FolderView({ currentFolderId, onNavigate, onPreview, ima
   function autoTag(fileName, folderId) {
     const folderPath = getFolderPath(folders, folderId);
     return analyzeImage(fileName, folderPath, getProductData());
+  }
+
+  // Deterministic image→SKU linking: tag untagged images whose filename
+  // contains a product SKU; leftovers stay for a manual eye (0 credits).
+  function handleAutoLinkSkus() {
+    const skus = collectSkus(headers, rows);
+    if (skus.length === 0) { alert('No SKU column found in your table — add one first.'); return; }
+    const { linked, unmatched } = autoLinkImagesBySku(skus);
+    if (linked > 0) {
+      alert(`Linked ${linked} image${linked === 1 ? '' : 's'} to products by filename.`
+        + (unmatched > 0 ? ` ${unmatched} still need a SKU — tag those by hand.` : ''));
+    } else {
+      alert(unmatched > 0
+        ? `No filenames matched a SKU — ${unmatched} image${unmatched === 1 ? '' : 's'} need tagging by hand.`
+        : 'All images already carry a SKU.');
+    }
   }
 
   function handleFileUpload(files, targetFolderId) {
@@ -919,8 +937,21 @@ export default function FolderView({ currentFolderId, onNavigate, onPreview, ima
           </button>
           {displayImages.length > 0 && !selectMode && (
             <button
-              onClick={() => setSelectMode(true)}
+              onClick={handleAutoLinkSkus}
               className="px-3 py-1.5 text-sm border border-gray-300 rounded-md hover:bg-gray-50 flex items-center gap-1.5 ml-auto"
+              title="Match images to products by filename → SKU (0 credits)"
+            >
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
+                <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
+              </svg>
+              Auto-link SKUs
+            </button>
+          )}
+          {displayImages.length > 0 && !selectMode && (
+            <button
+              onClick={() => setSelectMode(true)}
+              className="px-3 py-1.5 text-sm border border-gray-300 rounded-md hover:bg-gray-50 flex items-center gap-1.5"
             >
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                 <polyline points="9 11 12 14 22 4" />

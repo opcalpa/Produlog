@@ -3,6 +3,7 @@ import { saveStore } from '../lib/cloudStorage';
 import { wsKey, BASE_KEYS } from '../lib/workspaceKey';
 import { read as idbRead, write as idbWrite } from '../lib/idbStorage';
 import { IMAGE_ROLES, LEGACY_TYPE_TO_ROLE } from '../utils/imageAnalyzer';
+import { matchImagesToSkus } from '../lib/autoLinkImages';
 
 export { IMAGE_ROLES };
 
@@ -550,6 +551,26 @@ const useImageStore = create((set, get) => ({
       if (collectAllImages(get().folders).length > before) created += 1;
     }
     return created;
+  },
+
+  // Deterministic image→SKU linking (0 credits). Tags each untagged library
+  // image whose filename contains a product SKU. Returns { linked, unmatched }
+  // so the caller can route the leftovers to a "needs your eye" review.
+  autoLinkImagesBySku(skus) {
+    const images = collectAllImages(get().folders);
+    const { matches, unmatched } = matchImagesToSkus(images, skus);
+    if (matches.length) {
+      let folders = get().folders;
+      for (const m of matches) {
+        folders = updateImageInAll(folders, m.imageId, (img) => ({
+          ...img,
+          tags: { ...img.tags, skus: [...(img.tags?.skus || []), m.sku] },
+        }));
+      }
+      set({ folders });
+      persist(get);
+    }
+    return { linked: matches.length, unmatched: unmatched.length };
   },
 
   // PERMANENT delete (hard remove). Used by the Trash view's "delete forever".
