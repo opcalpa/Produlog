@@ -15,6 +15,7 @@ import { parseCSV } from '../../utils/csv';
 import { inferColumnTypes } from '../../utils/inferColumnTypes';
 import { mirrorCsvImagesToLibrary } from '../../utils/mirrorCsvImages';
 import { resolveVibe } from '../../agent/vibeRules';
+import generateCatalog from '../../agent/generateCatalog';
 import ColumnReviewStep from './ColumnReviewStep';
 
 /* =========================================================================
@@ -394,7 +395,7 @@ function BottomBar({ step, canNext, onBack, onNext }) {
   const last = step === STEPS.length - 1;
   return (
     <div style={{ height: 64, background: 'var(--bg-2)', borderTop: '1px solid var(--rule)', display: 'flex', alignItems: 'center', padding: '0 24px', gap: 12, flexShrink: 0 }}>
-      <button onClick={onBack} className="pl-btn pl-btn-caps pl-fg-2" style={{ fontSize: 11, opacity: step === 0 ? 0.4 : 1, pointerEvents: step === 0 ? 'none' : 'auto' }}>← Back</button>
+      <button onClick={onBack} className="pl-btn pl-btn-caps pl-fg-2" style={{ fontSize: 11 }}>← Back</button>
       <span style={{ flex: 1 }} />
       <span className="pl-mono pl-caps pl-fg-3" style={{ fontSize: 10 }}>{step + 1} of {STEPS.length}</span>
       <button
@@ -408,8 +409,151 @@ function BottomBar({ step, canNext, onBack, onNext }) {
   );
 }
 
+/* ── The new front door: choose "generate from a spreadsheet" vs the classic
+   step-by-step wizard. Additive — the manual flow below is 100% unchanged. ── */
+const forkCard = { position: 'relative', padding: 24, border: '1.5px solid var(--rule)', background: 'var(--bg-2)', textAlign: 'left', cursor: 'pointer', transition: 'all 0.18s', width: '100%' };
+function forkGlyph(acid) {
+  return { width: 40, height: 40, border: '1px solid ' + (acid ? 'var(--accent)' : 'var(--fg-3)'), color: acid ? 'var(--accent)' : 'var(--fg-3)', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontFamily: 'var(--mono)', fontSize: 18, flexShrink: 0 };
+}
+
+function ModeFork({ onManual, onGenerate, onSkip }) {
+  return (
+    <div className="pl-root" style={{ position: 'fixed', inset: 0, zIndex: 9999, display: 'flex', flexDirection: 'column' }}>
+      <TopBar onSkip={onSkip} />
+      <div style={{ flex: 1, overflow: 'auto', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'var(--bg)' }}>
+        <div style={{ width: '100%', maxWidth: 720, padding: '48px 40px' }}>
+          <StepHeader
+            kicker="00 / Welcome"
+            title={<>How do you want to <span className="pl-acid">begin</span>?</>}
+            body="Two ways in. Generate a finished catalog from a spreadsheet in seconds — or set everything up yourself, step by step."
+          />
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+            <button onClick={onGenerate} style={forkCard}>
+              <span className="pl-chip acid" style={{ position: 'absolute', top: 16, right: 16 }}>fastest</span>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 14, marginBottom: 8 }}>
+                <span style={forkGlyph(true)}>✦</span>
+                <div className="pl-display" style={{ fontSize: 24, fontWeight: 700, letterSpacing: '-0.025em' }}>Generate from a spreadsheet</div>
+              </div>
+              <div className="pl-fg-2" style={{ fontSize: 14, lineHeight: 1.55 }}>Upload a CSV and describe the vibe — Produlog builds a laid-out catalog for you in seconds. No credits, no drawing. You land in the editor, ready to tweak.</div>
+            </button>
+            <button onClick={onManual} style={forkCard}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 14, marginBottom: 8 }}>
+                <span style={forkGlyph(false)}>○</span>
+                <div className="pl-display" style={{ fontSize: 24, fontWeight: 700, letterSpacing: '-0.025em' }}>Set it up myself</div>
+              </div>
+              <div className="pl-fg-2" style={{ fontSize: 14, lineHeight: 1.55 }}>Answer a few questions, choose sample data or import your own, and pick a template. The step-by-step way.</div>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function GenerateFlow({ onBack, onSkip, onGenerate }) {
+  const [csvText, setCsvText] = useState('');
+  const [csvMeta, setCsvMeta] = useState(null); // { name, rows, cols, error? }
+  const [vibe, setVibe] = useState('');
+  const [brandName, setBrandName] = useState('');
+  const [dragOver, setDragOver] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const fileRef = useRef(null);
+
+  const readFile = (file) => {
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      const text = ev.target.result;
+      const { headers, rows } = parseCSV(text);
+      if (!headers.length) { setCsvText(''); setCsvMeta({ name: file.name, error: true }); return; }
+      setCsvText(text);
+      setCsvMeta({ name: file.name, rows: rows.length, cols: headers.length });
+    };
+    reader.readAsText(file);
+  };
+
+  const run = () => {
+    if (!csvText || busy) return;
+    setBusy(true);
+    // Deterministic (0 credits) — defer a tick so the button state paints first.
+    setTimeout(() => onGenerate(csvText, vibe.trim(), brandName.trim()), 30);
+  };
+
+  const field = { width: '100%', fontSize: 13, padding: '11px 12px', background: 'var(--bg)', border: '1px solid var(--rule-2)', color: 'var(--fg)', fontFamily: 'inherit', marginTop: 6 };
+  const label = { fontSize: 9 };
+
+  return (
+    <div className="pl-root" style={{ position: 'fixed', inset: 0, zIndex: 9999, display: 'flex', flexDirection: 'column' }}>
+      <TopBar onSkip={onSkip} />
+      <div style={{ flex: 1, overflow: 'auto', background: 'var(--bg)' }}>
+        <div style={{ width: '100%', maxWidth: 640, margin: '0 auto', padding: 40 }}>
+          <button onClick={onBack} className="pl-btn pl-btn-caps pl-fg-3" style={{ fontSize: 10, marginBottom: 24 }}>← Back</button>
+          <StepHeader
+            kicker="00 / Generate"
+            title={<>Spreadsheet in, <span className="pl-acid">catalog</span> out.</>}
+            body="Drop your product spreadsheet and describe the look. We build the layout, group your products and place your images — deterministically, no credits."
+          />
+          {/* CSV dropzone */}
+          <div
+            onClick={() => fileRef.current?.click()}
+            onDragOver={(e) => { e.preventDefault(); setDragOver(true); }}
+            onDragLeave={() => setDragOver(false)}
+            onDrop={(e) => { e.preventDefault(); setDragOver(false); readFile(e.dataTransfer.files?.[0]); }}
+            style={{
+              padding: '30px 20px', textAlign: 'center', cursor: 'pointer', marginBottom: 22,
+              border: '1.5px dashed ' + (dragOver ? 'var(--accent)' : csvMeta && !csvMeta.error ? 'var(--accent)' : 'var(--rule-2)'),
+              background: dragOver || (csvMeta && !csvMeta.error) ? 'rgba(212,237,31,0.05)' : 'var(--bg-2)',
+              transition: 'all 0.18s',
+            }}
+          >
+            {csvMeta && !csvMeta.error ? (
+              <>
+                <div className="pl-mono" style={{ fontSize: 18, marginBottom: 6, color: 'var(--accent)' }}>✓</div>
+                <div style={{ fontSize: 13 }}><span className="pl-acid">{csvMeta.name}</span></div>
+                <div className="pl-fg-3" style={{ fontSize: 11, marginTop: 4 }}>{csvMeta.rows} rows · {csvMeta.cols} columns — click to choose a different file</div>
+              </>
+            ) : (
+              <>
+                <div className="pl-mono" style={{ fontSize: 18, marginBottom: 6, color: 'var(--accent)' }}>↑</div>
+                <div style={{ fontSize: 13 }}>Drop your spreadsheet here — or <span className="pl-acid">click to choose a file</span></div>
+                <div className="pl-fg-3" style={{ fontSize: 11, marginTop: 4 }}>{csvMeta?.error ? 'Could not read that file — is it a .csv?' : '.csv · semicolon or comma — Swedish Excel works as-is'}</div>
+              </>
+            )}
+          </div>
+          {/* Vibe */}
+          <div className="pl-mono pl-caps pl-fg-3" style={label}>✦ Describe the vibe <span className="pl-fg-4">(optional)</span></div>
+          <input
+            value={vibe}
+            onChange={(e) => setVibe(e.target.value)}
+            placeholder="skandinaviskt, dämpat, editorial · lyxigt mörkt · warm earthy"
+            style={{ ...field, marginBottom: 18 }}
+          />
+          {/* Brand name */}
+          <div className="pl-mono pl-caps pl-fg-3" style={label}>Brand name <span className="pl-fg-4">(optional)</span></div>
+          <input
+            value={brandName}
+            onChange={(e) => setBrandName(e.target.value)}
+            placeholder="e.g. Maja Linen Studio"
+            style={{ ...field, marginBottom: 28 }}
+          />
+          <button
+            onClick={run}
+            disabled={!csvText || busy}
+            className={csvText && !busy ? 'pl-btn pl-btn-acid pl-btn-caps pl-btn-lg' : 'pl-btn pl-btn-line pl-btn-caps pl-btn-lg'}
+            style={{ fontSize: 11, width: '100%', opacity: csvText && !busy ? 1 : 0.5, pointerEvents: csvText && !busy ? 'auto' : 'none' }}
+          >
+            {busy ? 'Building your catalog…' : 'Generate my catalog →'}
+          </button>
+        </div>
+      </div>
+      <input ref={fileRef} type="file" accept=".csv,text/csv" style={{ display: 'none' }} onChange={(e) => { readFile(e.target.files?.[0]); e.target.value = ''; }} />
+    </div>
+  );
+}
+
 export default function OnboardingWizard({ onComplete }) {
   const navigate = useNavigate();
+  const [mode, setMode] = useState(null); // null = front-door fork · 'manual' · 'generate'
   const [step, setStep] = useState(0);
   const [role, setRole] = useState(null);
   const [industry, setIndustry] = useState(null);
@@ -528,7 +672,33 @@ export default function OnboardingWizard({ onComplete }) {
     navigate('/catalog');
   }, [step, dataChoice, template, applySampleData, applyBlank, finish, navigate, openCsvDialog]);
 
-  const onBack = useCallback(() => setStep((s) => Math.max(0, s - 1)), []);
+  // Step 0 Back returns to the front-door fork; deeper steps go back one.
+  const onBack = useCallback(() => {
+    setStep((s) => {
+      if (s === 0) { setMode(null); return 0; }
+      return s - 1;
+    });
+  }, []);
+
+  // "Generate from a spreadsheet" path — runs the deterministic conductor
+  // (0 credits) end-to-end, then lands the user in the finished catalog.
+  const runGenerate = useCallback((csvText, vibe, brandNameInput) => {
+    try {
+      generateCatalog({ csv: csvText, vibe, brandProfile: brandNameInput ? { brandName: brandNameInput } : undefined });
+    } catch (err) {
+      console.warn('[onboarding] generate failed:', err?.message);
+    }
+    finish();
+    navigate('/catalog');
+  }, [finish, navigate]);
+
+  // Front-door fork — the new first screen. Manual flow below is untouched.
+  if (mode === null) {
+    return <ModeFork onManual={() => { setMode('manual'); setStep(0); }} onGenerate={() => setMode('generate')} onSkip={finish} />;
+  }
+  if (mode === 'generate') {
+    return <GenerateFlow onBack={() => setMode(null)} onSkip={finish} onGenerate={runGenerate} />;
+  }
 
   if (pendingImport) {
     return (

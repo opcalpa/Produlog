@@ -46,11 +46,12 @@ Bygger på: catalogTemplates.js (CATALOG_TEMPLATES arketyper), analyze-design-sc
 
 ---
 id: describe-to-draft-onboarding
-status: todo
+status: done
 priority: P1
 tags: [agent, pivot, onboarding, ux, additive]
 created: 2026-06-26
-updated: 2026-06-26
+updated: 2026-07-12
+done: 2026-07-12 — Ny ytterdörrs-gaffel i OnboardingWizard (mode: null/manual/generate). (A) "Set it up myself" = befintliga 4-stegs-wizarden HELT ORÖRD (gatad bakom mode==='manual', Back på steg 0 → tillbaka till gaffeln). (B) "Generate from a spreadsheet" = ny GenerateFlow: CSV-drop (rå text) + valfri vibe + valfritt varumärkesnamn → generateCatalog({csv,vibe,brandProfile}) (deterministisk dirigent, 0 credits) → land i /catalog med färdig katalog. Skyddsräcke 1 (additivt) + 2 (0 credits) uppfyllda. Build+lint rent. VERIFIERING: build+lint+bundle-strings live; motorn (generateCatalog/buildCatalogPlan) redan smoke-testad 23/23. Full live-E2E (generera i inloggat förstagångsläge) EJ körd — kräver färskt konto; Calle kan testa eller ge access. RESUME-not: driva onboarding-generate live + ev. visa dirigentens decisions[] (review-rail-curation-ui P2 finns).
 ---
 ## Ny ytterdörr: "beskriv → utkast" (additivt val)
 Bygg om OnboardingWizard till en gaffel: (A) "Börja tomt (manuellt)" = dagens flöde, oförändrat; (B) "Generera från vibe" = ladda upp CSV + skriv/välj en vibe → dirigenten kör → land i en FÄRDIG katalog på sekunder. Hero-momentet: kalkylark in + vibe → klar katalog, inget ritande.
