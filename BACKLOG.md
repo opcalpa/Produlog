@@ -649,11 +649,12 @@ Cowork R4 fynd 5: 1000 rader → 501 sidor pagineras korrekt i editorn (~9–15 
 
 ---
 id: empty-state-aktiveringstrappa
-status: todo
+status: done
 priority: P1
 tags: [ux, activation, premium, vanessa, cowork-feedback]
 created: 2026-07-10
-updated: 2026-07-10
+updated: 2026-07-12
+done: 2026-07-12 — Inline checklist-kort (Calles val 2026-07-12) i hemvyns topp (TablePage): src/components/onboarding/ActivationChecklist.jsx. 3 steg, var och en härledd ur RIKTIGT store-state så de bockar av sig själva och hela kortet försvinner när alla 3 klara: (1) Name your brand = profile.brandName satt → /profile, (2) Upload product photos = ≥1 bild i biblioteket → /images, (3) Set up your collection page = profile.seasonTitle satt → /catalog. Progressbar + dismissbar (localStorage pl-activation-dismissed). Build+lint rent. Framtida polish: kunde återanvända Kaisas "Visa mig"-spotlight per steg (valdes bort till förmån för robust inline-kort).
 ---
 ## Tomt-läge-aktiveringstrappa: stäng gapet mellan /demo-glansen och eget konto
 Cowork R6 fynd 2 (Vanessa-review): /demo säljer drömmen perfekt (Nordbrenn-hero, collection-sida, foton, färgprickar) men ett nystartat eget konto ser ut som en annan produkt — "Untitled catalog", "Workspace", grå platthållarkort, och inget knuffar mot de tre steg som ger demo-känslan. Bygg en synlig "gör din katalog demo-fin"-trappa i eget-kontots tomma läge: (1) döp katalog/varumärke, (2) ladda upp produktfoton (återanvänd Kaisas Visa mig-spotlight!), (3) aktivera collection-sida. Byggstenarna finns — de säljs inte. Bedömd som största kvarvarande betalviljeblockern.
