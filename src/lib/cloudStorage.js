@@ -1,9 +1,15 @@
 import { supabase } from './supabase'
 import { getActiveWorkspaceId, stripWsPrefix } from './workspaceKey'
 
+const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL;
+const SUPABASE_ANON_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY;
+
 // Cache user to avoid repeated auth calls
 let cachedUser = null;
 let userPromise = null;
+// Access token cached synchronously so the beforeunload keepalive flush can
+// authenticate without awaiting (you can't await inside beforeunload).
+let cachedAccessToken = null;
 
 async function getUser() {
   if (cachedUser) return cachedUser;
@@ -22,6 +28,7 @@ async function getUser() {
 // Listen for auth changes to update cache
 supabase.auth.onAuthStateChange((event, session) => {
   cachedUser = session?.user || null;
+  cachedAccessToken = session?.access_token || null;
 });
 
 // Active team id is read lazily at each call — cheap synchronous localStorage
@@ -30,6 +37,14 @@ supabase.auth.onAuthStateChange((event, session) => {
 function getTeamId() {
   return getActiveWorkspaceId();
 }
+
+// Optimistic-concurrency bookkeeping: the updated_at we last saw for each
+// (team, store_key). Set on load and on our own successful writes. A write is
+// only allowed to overwrite the cloud row if it hasn't advanced past this — so
+// a second session can no longer silently clobber a newer snapshot. No schema
+// change needed: the guard rides the existing updated_at column.
+const lastKnownUpdatedAt = {};   // "teamId::cleanKey" -> ISO string
+function ccKey(teamId, cleanKey) { return teamId + '::' + cleanKey; }
 
 export async function loadStore(storeKey) {
   const user = await getUser();
@@ -43,12 +58,13 @@ export async function loadStore(storeKey) {
 
   const { data, error } = await supabase
     .from('user_data')
-    .select('data')
+    .select('data, updated_at')
     .eq('team_id', teamId)
     .eq('store_key', cleanKey)
     .maybeSingle()
 
   if (error) return null;
+  if (data?.updated_at) lastKnownUpdatedAt[ccKey(teamId, cleanKey)] = data.updated_at;
   return data?.data || null;
 }
 
@@ -76,6 +92,18 @@ export function subscribeSaveStatus(listener) {
 // Stable reference between changes — required by useSyncExternalStore.
 export function getSaveStatusSnapshot() {
   return statusSnapshot;
+}
+
+// Concurrency-conflict pub/sub. Fires when a write was refused because the
+// cloud already holds a newer snapshot, so the app can offer a reload/reconcile
+// instead of silently losing the other session's data.
+const conflictListeners = new Set();
+export function subscribeSaveConflict(listener) {
+  conflictListeners.add(listener);
+  return () => conflictListeners.delete(listener);
+}
+function notifyConflict(storeKey) {
+  conflictListeners.forEach((fn) => { try { fn(storeKey); } catch { /* listener threw */ } });
 }
 
 function markSaving(storeKey) {
@@ -108,144 +136,240 @@ function markDone(storeKey, ok) {
   }
 }
 
+// Debounced save — batches rapid updates
+const saveTimers = {};
+const pendingSaves = {};
+const retryCounts = {};
+const MAX_RETRIES = 4;
+
 // Are there writes that haven't reached Supabase yet? Used by the
 // beforeunload guard. Synchronous on purpose (no awaiting auth).
 export function hasPendingSaves() {
   return inFlightCount > 0 || Object.keys(saveTimers).length > 0;
 }
 
-// Debounced save — batches rapid updates
-const saveTimers = {};
-const pendingSaves = {};
+// Perform one team-scoped write with optimistic concurrency.
+// Returns 'ok' | 'conflict' | 'error'.
+async function writeUserData(user, teamId, cleanKey, data) {
+  const now = new Date().toISOString();
+  const key = ccKey(teamId, cleanKey);
+  const known = lastKnownUpdatedAt[key];
+
+  if (known) {
+    // Guarded UPDATE: only lands if the cloud row hasn't advanced past what we
+    // last saw. This is atomic in Postgres, so there's no read-modify-write
+    // race — a concurrent newer write makes this match 0 rows.
+    const { data: rows, error } = await supabase
+      .from('user_data')
+      .update({ data, updated_at: now })
+      .eq('team_id', teamId)
+      .eq('store_key', cleanKey)
+      .lte('updated_at', known)
+      .select('updated_at');
+    if (error) return 'error';
+    if (rows && rows.length === 1) {
+      lastKnownUpdatedAt[key] = now;
+      return 'ok';
+    }
+    // 0 rows: either the row is newer (conflict) or it no longer exists.
+    const { data: cur, error: readErr } = await supabase
+      .from('user_data')
+      .select('updated_at')
+      .eq('team_id', teamId)
+      .eq('store_key', cleanKey)
+      .maybeSingle();
+    if (readErr) return 'error';
+    if (cur?.updated_at) return 'conflict';   // newer snapshot exists — don't clobber
+    // Row vanished — fall through to (re)create it.
+  }
+
+  // No prior snapshot this session (fresh store) or the row was absent — upsert
+  // to create it.
+  const { error } = await supabase
+    .from('user_data')
+    .upsert({
+      user_id: user.id,
+      team_id: teamId,
+      store_key: cleanKey,
+      data,
+      updated_at: now,
+    }, { onConflict: 'team_id,store_key' });
+  if (error) return 'error';
+  lastKnownUpdatedAt[key] = now;
+  return 'ok';
+}
 
 export async function saveStore(storeKey, storeData) {
-  pendingSaves[storeKey] = storeData;
+  pendingSaves[storeKey] = storeData;   // payload stays until a write SUCCEEDS
+  retryCounts[storeKey] = 0;            // a fresh edit resets the retry budget
   markSaving(storeKey);
 
   if (saveTimers[storeKey]) clearTimeout(saveTimers[storeKey]);
+  saveTimers[storeKey] = setTimeout(() => { runSave(storeKey); }, 1000); // 1s debounce
+}
 
-  saveTimers[storeKey] = setTimeout(async () => {
-    const data = pendingSaves[storeKey];
-    delete pendingSaves[storeKey];
-    delete saveTimers[storeKey];
+async function runSave(storeKey) {
+  delete saveTimers[storeKey];
+  const data = pendingSaves[storeKey];
+  if (data === undefined) { markDone(storeKey, true); return; }
 
-    let ok = true;
-    try {
-      const user = await getUser();
-      // Guest / signed-out: nothing persists. Treat as settled (the
-      // indicator is hidden for guests anyway) so the counter doesn't stick.
-      if (!user) return;
+  let result = 'ok';
+  try {
+    const user = await getUser();
+    // Guest / signed-out: nothing persists. Settle so the counter doesn't stick.
+    if (!user) { delete pendingSaves[storeKey]; delete retryCounts[storeKey]; markDone(storeKey, true); return; }
 
-      const cleanKey = stripWsPrefix(storeKey);
+    const cleanKey = stripWsPrefix(storeKey);
 
-      // Demo account writes ONLY to the public demo_data table — it never
-      // has a workspace, so it doesn't participate in team-scoped storage.
-      if (user.email === 'demo@getprodulog.com') {
-        const { error } = await supabase
-          .from('demo_data')
-          .upsert({
-            store_key: cleanKey,
-            data,
-            updated_at: new Date().toISOString(),
-          }, { onConflict: 'store_key' });
-        if (error) ok = false;
-        return;
-      }
-
-      const teamId = getTeamId();
-      if (!teamId) return;
-
+    if (user.email === 'demo@getprodulog.com') {
+      // Demo account writes only to the public demo_data table (single-writer,
+      // low stakes) — plain upsert, no concurrency guard.
       const { error } = await supabase
-        .from('user_data')
-        .upsert({
-          user_id: user.id,
-          team_id: teamId,
-          store_key: cleanKey,
-          data,
-          updated_at: new Date().toISOString(),
-        }, { onConflict: 'team_id,store_key' });
-      if (error) ok = false;
-    } catch (e) {
-      ok = false;
-      console.warn('[cloudStorage] Save failed:', e.message);
-    } finally {
-      markDone(storeKey, ok);
+        .from('demo_data')
+        .upsert({ store_key: cleanKey, data, updated_at: new Date().toISOString() }, { onConflict: 'store_key' });
+      result = error ? 'error' : 'ok';
+    } else {
+      const teamId = getTeamId();
+      if (!teamId) { delete pendingSaves[storeKey]; delete retryCounts[storeKey]; markDone(storeKey, true); return; }
+      result = await writeUserData(user, teamId, cleanKey, data);
     }
-  }, 1000); // 1 second debounce
+  } catch (e) {
+    result = 'error';
+    console.warn('[cloudStorage] Save failed:', e?.message);
+  }
+
+  if (result === 'ok') {
+    delete pendingSaves[storeKey];
+    delete retryCounts[storeKey];
+    markDone(storeKey, true);
+    return;
+  }
+
+  if (result === 'conflict') {
+    // A newer cloud snapshot exists — refuse to overwrite it (no clobber, no
+    // infinite retry). Signal so the app can reload/reconcile.
+    delete pendingSaves[storeKey];
+    delete retryCounts[storeKey];
+    console.warn('[cloudStorage] Save skipped for', storeKey, '— cloud has a newer version. Reload to reconcile.');
+    notifyConflict(storeKey);
+    markDone(storeKey, false);
+    return;
+  }
+
+  // Transient error → keep the payload and retry with bounded exponential
+  // backoff. This is the fix for silently dropped saves on flaky connections.
+  const n = (retryCounts[storeKey] || 0) + 1;
+  retryCounts[storeKey] = n;
+  if (n > MAX_RETRIES) {
+    console.warn('[cloudStorage] Save giving up after', MAX_RETRIES, 'retries:', storeKey);
+    markDone(storeKey, false);   // payload stays in pendingSaves for a later flush/edit
+    return;
+  }
+  const delay = Math.min(1000 * 2 ** n, 15000);
+  saveTimers[storeKey] = setTimeout(() => { runSave(storeKey); }, delay); // stays "in flight"
 }
 
 // Flush any debounced saves immediately. Call this before destructive
 // navigation (brand switch, logout, reload) so the user doesn't lose the
 // last typed changes to the 1-second debounce window.
 export async function flushPendingSaves() {
-  const keys = Object.keys(saveTimers);
-  if (keys.length === 0) return;
+  const keys = new Set([...Object.keys(saveTimers), ...Object.keys(pendingSaves)]);
+  if (keys.size === 0) return;
 
   const user = await getUser();
   if (!user) {
-    // Clear timers so they don't fire stale data after reload.
     for (const key of keys) {
-      clearTimeout(saveTimers[key]);
+      if (saveTimers[key]) clearTimeout(saveTimers[key]);
       delete saveTimers[key];
       delete pendingSaves[key];
+      delete retryCounts[key];
       markDone(key, true);
     }
     return;
   }
 
-  const writes = [];
-  const processedKeys = [];
   for (const storeKey of keys) {
-    clearTimeout(saveTimers[storeKey]);
-    const data = pendingSaves[storeKey];
+    if (saveTimers[storeKey]) clearTimeout(saveTimers[storeKey]);
     delete saveTimers[storeKey];
-    delete pendingSaves[storeKey];
-    processedKeys.push(storeKey);
+    const data = pendingSaves[storeKey];
+    if (data === undefined) { markDone(storeKey, true); continue; }
 
     const cleanKey = stripWsPrefix(storeKey);
-    const teamId = getTeamId();
-
-    if (user.email === 'demo@getprodulog.com') {
-      writes.push(
-        supabase.from('demo_data').upsert(
+    try {
+      let result;
+      if (user.email === 'demo@getprodulog.com') {
+        const { error } = await supabase.from('demo_data').upsert(
           { store_key: cleanKey, data, updated_at: new Date().toISOString() },
-          { onConflict: 'store_key' }
-        )
-      );
-      continue;
+          { onConflict: 'store_key' });
+        result = error ? 'error' : 'ok';
+      } else {
+        const teamId = getTeamId();
+        if (!teamId) { delete pendingSaves[storeKey]; markDone(storeKey, true); continue; }
+        result = await writeUserData(user, teamId, cleanKey, data);
+      }
+      if (result === 'ok') { delete pendingSaves[storeKey]; delete retryCounts[storeKey]; markDone(storeKey, true); }
+      else if (result === 'conflict') { delete pendingSaves[storeKey]; delete retryCounts[storeKey]; notifyConflict(storeKey); markDone(storeKey, false); }
+      else { markDone(storeKey, false); } // keep payload on transient error
+    } catch (e) {
+      console.warn('[cloudStorage] flush failed:', e?.message);
+      markDone(storeKey, false);
+    }
+  }
+}
+
+// Keepalive exit-flush. An async flush can't complete inside beforeunload, so
+// the last ≤1s debounced edit used to be lost on close/reload. keepalive:true
+// fetches survive the unload (like sendBeacon, but they can carry the auth
+// headers Supabase REST needs). Blind upsert is acceptable for the single
+// last-edit-on-exit; the guarded path above covers steady-state concurrency.
+function sendExitBeacons() {
+  const keys = Object.keys(pendingSaves);
+  if (!keys.length || !cachedUser || !SUPABASE_URL || !SUPABASE_ANON_KEY) return;
+  const isDemo = cachedUser.email === 'demo@getprodulog.com';
+  const token = cachedAccessToken || SUPABASE_ANON_KEY;
+
+  for (const storeKey of keys) {
+    const data = pendingSaves[storeKey];
+    if (data === undefined) continue;
+    const cleanKey = stripWsPrefix(storeKey);
+    const now = new Date().toISOString();
+
+    let table, onConflict, row;
+    if (isDemo) {
+      table = 'demo_data';
+      onConflict = 'store_key';
+      row = { store_key: cleanKey, data, updated_at: now };
+    } else {
+      const teamId = getTeamId();
+      if (!teamId) continue;
+      table = 'user_data';
+      onConflict = 'team_id,store_key';
+      row = { user_id: cachedUser.id, team_id: teamId, store_key: cleanKey, data, updated_at: now };
     }
 
-    if (!teamId) continue;
-    writes.push(
-      supabase.from('user_data').upsert(
-        {
-          user_id: user.id,
-          team_id: teamId,
-          store_key: cleanKey,
-          data,
-          updated_at: new Date().toISOString(),
+    try {
+      fetch(`${SUPABASE_URL}/rest/v1/${table}?on_conflict=${onConflict}`, {
+        method: 'POST',
+        keepalive: true,
+        headers: {
+          'Content-Type': 'application/json',
+          apikey: SUPABASE_ANON_KEY,
+          Authorization: `Bearer ${token}`,
+          Prefer: 'resolution=merge-duplicates',
         },
-        { onConflict: 'team_id,store_key' }
-      )
-    );
-  }
-
-  try {
-    await Promise.all(writes);
-    processedKeys.forEach((k) => markDone(k, true));
-  } catch (e) {
-    console.warn('[cloudStorage] flush failed:', e?.message);
-    processedKeys.forEach((k) => markDone(k, false));
+        body: JSON.stringify([row]),
+      });
+    } catch { /* best effort on exit */ }
   }
 }
 
 // Best-effort save-on-exit. If a logged-in user closes/reloads with writes
-// still inside the 1s debounce window, flush them and warn so changes aren't
-// lost. Guests never reach here (cachedUser is null), so the demo never nags.
+// still inside the 1s debounce window, flush them via keepalive fetch and warn
+// so changes aren't lost. Guests never reach here (cachedUser is null).
 if (typeof window !== 'undefined') {
   window.addEventListener('beforeunload', (e) => {
     if (cachedUser && hasPendingSaves()) {
-      flushPendingSaves();
+      sendExitBeacons();
       e.preventDefault();
       e.returnValue = '';
     }
@@ -264,11 +388,12 @@ export async function loadStoreForTeam(teamId, storeKey) {
 
   const { data, error } = await supabase
     .from('user_data')
-    .select('data')
+    .select('data, updated_at')
     .eq('team_id', teamId)
     .eq('store_key', cleanKey)
     .maybeSingle()
 
   if (error) return null;
+  if (data?.updated_at) lastKnownUpdatedAt[ccKey(teamId, cleanKey)] = data.updated_at;
   return data?.data || null;
 }

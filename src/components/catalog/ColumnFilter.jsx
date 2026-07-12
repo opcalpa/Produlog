@@ -505,7 +505,35 @@ export default function ColumnFilter({
       {showImagesSection && (
         <>
           <div className="mt-3 mb-2 pt-2" style={{ borderTop: '1px solid var(--rule)' }}>
-            <span className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--fg-3)' }}>Image library folders</span>
+            {/* Master toggle for the whole image library. Unchecking clears every
+                folder below in one move (previously the only way was hunting the
+                per-folder checkboxes). The badge + "(from folders below)" label
+                makes it read as distinct from the raw data "Image" column. */}
+            <label className="flex items-center gap-2 cursor-pointer" style={{ fontSize: 11, color: 'var(--fg-2)' }}>
+              <input
+                type="checkbox"
+                checked={hasActiveImages}
+                onChange={() => {
+                  if (hasActiveImages) {
+                    onProductImageTypeChange?.([]);
+                    onCategoryImageTypeChange?.([]);
+                  } else {
+                    onProductImageTypeChange?.(productFolders.map((f) => f.id));
+                    onCategoryImageTypeChange?.(categoryFolders.map((f) => f.id));
+                  }
+                }}
+                style={cbStyle}
+                title="Toggle the whole image library on/off — unchecking clears all folders below"
+              />
+              <span className="inline-flex items-center justify-center w-4 h-4 rounded shrink-0" style={imgBadge}>
+                <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                  <rect x="3" y="3" width="18" height="18" rx="2" />
+                  <circle cx="8.5" cy="8.5" r="1.5" />
+                  <polyline points="21 15 16 10 5 21" />
+                </svg>
+              </span>
+              <span className="flex-1">Images library <span style={{ color: 'var(--fg-4)' }}>(from folders below)</span></span>
+            </label>
           </div>
 
           {productFolders.length > 0 && (

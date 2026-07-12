@@ -338,12 +338,13 @@ Påverkar: /Users/calpa/Developer/Produlog/src/components/catalog/CatalogSidebar
 
 ---
 id: inspector-as-data-editor
-status: doing
+status: done
 priority: P1
 tags: [architecture, ux, inspector, catalog, data-editing, refactor]
 branch: feat/inspector-as-data-editor
 created: 2026-05-29
-updated: 2026-05-29
+updated: 2026-07-12
+done: 2026-07-12 — Levererat via P1d-passen (session 2026-06-01b: Inspector-as-data-editor 1/2/2.1 + DataDrawer kategori-mode + Collection click-to-edit, 10 commits live) och förädlat i 2026-06-02 (Catalog Inspector rik: Style|Data-flip, per-level Main/Sub-typografi, cascade-rename). Inspector är nu universell edit-hub i Catalog-läget. Stängt vid P1-genomgång 2026-07-12.
 ---
 ## P1d — Inspector blir universell edit-hub i Catalog-läget
 Carls vision: man ska kunna utföra all normal dataredigering direkt från Catalog-läget via Inspector, så Data-läget inte behöver besökas för småfix. Idag visar Inspector bara meta-info + styling-länkar; ska bli en faktisk edit-yta som skriver tillbaka till tabellen (eller per-katalog override).
@@ -424,11 +425,12 @@ När användaren har BÅDE en image-data-kolumn (URL-värde i cellen) OCH ett ak
 
 ---
 id: images-pseudo-column-clarity
-status: todo
+status: done
 priority: P1
 tags: [ux, polish, content-tab]
 created: 2026-05-28
-updated: 2026-05-29
+updated: 2026-07-12
+done: 2026-07-12 — ColumnFilter.jsx: "Image library folders"-headern fick en riktig master-checkbox (bild-badge + label "Images library (from folders below)") som vid uncheck rensar productImageType+categoryImageType (alla folders av) i ett grepp, och vid check väljer alla folders. Distinktionen mot data-kolumnen Image tydlig. Lint rent.
 ---
 ## Tydligare Images-pseudokolumn (checkbox + label)
 Den lila Images-raden i ColumnFilter går inte att avaktivera via checkbox — användaren måste hitta folder-checkboxes som scrollar nedanför. Fix: ge raden äkta checkbox som när den unchecks rensar productImageType + categoryImageType (uncheckar alla folders). Plus tydligare label "Images library (from folders below)" så distinktionen mot data-kolumnen Image blir klar. Påverkar /Users/calpa/Developer/Produlog/src/components/catalog/ColumnFilter.jsx. ~30 min.
@@ -729,22 +731,24 @@ Två GDPR-kritiska textfel fixade: (1) policyn förnekade tracking-cookies medan
 
 ---
 id: readiness-gdpr-consent-banner
-status: todo
+status: done
 priority: P1
 tags: [readiness, legal, gdpr, analytics]
 created: 2026-07-11
-updated: 2026-07-11
+updated: 2026-07-12
+done: 2026-07-12 — Default-deny gating: index.html sätter gtag consent 'default' denied + posthog opt_out_capturing_by_default:true (inga events/cookies förrän opt-in), återställer opt-in för återvändande som redan samtyckt. Ny ConsentBanner.jsx (global i main.jsx, syns på alla routes inkl. landning) med Accept/Decline + länk till /privacy-policy → opt_in_capturing + gtag consent update. Val persistas i localStorage (pl-analytics-consent). Legal-kritikern nu HELT löst (text 07-11 + banner 07-12). KVAR (ej P1): isolera PostHog-projektet från carlpalmquist.com/Renofine.
 ---
 ## GDPR consent-gate för PostHog + GA (bygg banner)
 Policytexten är nu ärlig, men PostHog+GA laddar och trackar EU-besökare på page-load UTAN samtycke (index.html:20-36) — ePrivacy/GDPR-brott. Bygg en lätt consent-banner (default-deny i EU) som gatar posthog.init + gtag bakom opt-in, eller region-detect + default-deny. PostHog-projektet är dessutom delat med carlpalmquist.com + Renofine — överväg att isolera. Detta är den återstående halvan av Legal-kritikern (textdelen klar).
 
 ---
 id: readiness-cloud-save-data-safety
-status: todo
+status: done
 priority: P1
 tags: [readiness, data-integrity, error-handling, dataloss]
 created: 2026-07-11
-updated: 2026-07-11
+updated: 2026-07-12
+done: 2026-07-12 — src/lib/cloudStorage.js omskriven: (1) payload behålls tills upsert LYCKAS + bounded exponential backoff-retry (MAX 4, 2^n s cap 15s) — inga tyst tappade saves; (2) optimistisk samtidighet via updated_at-guardad UPDATE (.lte(updated_at, known), atomär i Postgres, migreringsfri) — en andra session kan inte längre tyst klottra över en nyare snapshot; konflikt → skippa clobber + notifyConflict (ny subscribeSaveConflict pub/sub) + reload-uppmaning; (3) beforeunload använder keepalive-fetch (sendExitBeacons) mot Supabase REST istället för async-flush som ej hann → sista ≤1s-editen räddas. Demo-kontot behåller enkel LWW (single-writer). Build+lint rent, alla anropare kompatibla. Ej UI-inkopplat: subscribeSaveConflict finns men ingen reload-prompt lyssnar än (framtida kort).
 ---
 ## Cloud-save datasäkerhet: retry + optimistisk samtidighet + sendBeacon-flush
 Tre relaterade datalucker i src/lib/cloudStorage.js: (1) misslyckad debounced save släpps tyst — pendingSaves[storeKey] raderas FÖRE upsert-await, ingen retry (:128-129,167-172); (2) rena last-writer-wins utan version/updated_at → två samtidiga sessioner klottrar över varandras hela blob (:158-167, propagerar till alla store-persist); (3) beforeunload-flush är async och hinner inte → sista ≤1s-editen tappas (:180-253). Fix: behåll payload tills upsert lyckas + bounded backoff-retry; lägg version/updated_at optimistic-concurrency; sendBeacon/keepalive för exit-flush. Samma buggklass som orsakade 3-dagars-outagen. Calle kör själv parallella sessioner → (2) biter på riktigt.

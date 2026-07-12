@@ -8,6 +8,7 @@ import ShareViewer from './components/share/ShareViewer';
 import PrivacyPolicy from './components/legal/PrivacyPolicy';
 import TermsOfService from './components/legal/TermsOfService';
 import ErrorBoundary from './components/common/ErrorBoundary';
+import ConsentBanner from './components/common/ConsentBanner';
 import './index.css';
 // Direction B "Instrument" design system — tokens + .pl-* primitives global,
 // dark reset scoped to .pl-root so the still-Tailwind app is unchanged.
@@ -29,6 +30,7 @@ ReactDOM.createRoot(document.getElementById('root')).render(
         } />
       </Routes>
     </BrowserRouter>
+    <ConsentBanner />
     </ErrorBoundary>
   </React.StrictMode>
 );
