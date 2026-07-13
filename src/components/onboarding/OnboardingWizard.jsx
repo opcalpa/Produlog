@@ -686,8 +686,9 @@ export default function OnboardingWizard({ onComplete }) {
   const runGenerate = useCallback((csvText, vibe, brandNameInput) => {
     try {
       const { decisions } = generateCatalog({ csv: csvText, vibe, brandProfile: brandNameInput ? { brandName: brandNameInput } : undefined });
-      // Hand the conductor's decisions to the catalog editor's review rail.
-      useGenerationStore.getState().setDecisions(decisions || []);
+      // Hand the conductor's decisions + the vibe to the catalog review rail
+      // (the vibe feeds the optional "Refine with AI" action there).
+      useGenerationStore.getState().setDecisions(decisions || [], vibe || '');
     } catch (err) {
       console.warn('[onboarding] generate failed:', err?.message);
     }

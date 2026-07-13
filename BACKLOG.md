@@ -173,11 +173,12 @@ SKYDDSRÄCKE 1: allt manuellt redigerande finns kvar oförändrat under huven; b
 
 ---
 id: vibe-brain-ai-optional
-status: todo
+status: done
 priority: P2
 tags: [agent, pivot, ai, cost-capped, opt-in]
 created: 2026-06-26
-updated: 2026-06-26
+updated: 2026-07-13
+done: 2026-07-13 — Opt-in "✦ Refine with AI" byggd. Edge-fn supabase/functions/vibe-refine/index.ts: EN bounded Haiku-call (claude-haiku-4-5, max_tokens 1024), server-nyckel, structured output (samma design-spec-schema som analyze-design). Metering modellerad på agent-route: userIdFromAuth-rate-limit (per-user dag 50 + global månad 5000), cache på (version+vibe+kolumner+styles), traceLLM-meter, USER_FACING-fel. ÅTERANVÄNDER agent_route_cache/usage → INGEN ny migration. Payload-vakt: bara kolumnNAMN + 2-3 exempelvärden lämnar browsern, aldrig hela datat. Klient: src/lib/vibeRefine.js (refineVibeDesign + specToDocumentStyles = samma mappning som DesignInspector + columnSummary) + knapp i GenerationSummaryRail (visas bara när vibe fanns; busy/fel/✓-states; applicerar via setDocumentStyle). Skyddsräcke 2: av default, grundgenerering 0 credits. VERIFIERING: client build+lint rent; edge-fn ej deno-typecheckad lokalt (deno ej installerat) men exakt agent-route/analyze-design-mönster. DEPLOY: frontend via push; edge-fn via supabase functions deploy vibe-refine (Calles klartecken "deploy och kör" 2026-07-13).
 ---
 ## Valfri AI-förfining av vibe→design (bounded, mätt, server-nyckel)
 Opt-in "✨ Förfina med AI"-knapp som gör EN liten structured-output-call (Haiku) för att finjustera schemat bortom regeltabellen när användaren vill. INTE en agent-loop. Server-side på Calles nyckel (betatestare matar aldrig nycklar). Krav: cache (per vibe+kolumn-hash), rate-limit per användare/session, token-tak, och en meter så Calle ser förbrukning. Av som default; grundgenerering förblir 0 credits.
@@ -198,11 +199,12 @@ Bygger på image-roles-arbetet (P1a klart, P1b/P1c pågående). ~1–2 dgr.
 
 ---
 id: programmatic-pdf-export
-status: todo
+status: doing
 priority: P2
 tags: [export, agent, pivot, infra]
 created: 2026-06-26
-updated: 2026-06-26
+updated: 2026-07-12
+progress: 2026-07-12 UTREDNING (Calle bad "kör P2-produkt"): Kortet är I STORT SETT REDAN LÖST. functions/api/render-pdf.js ÄR en programmatisk kod-väg: POST /api/render-pdf { path, format, auth, cookies } → application/pdf-bytes (via CF Browser Rendering, ej print-dialog). ExportDialog använder den redan. Det som ÅTERSTÅR för Fas-5-visionen (MCP/Shopify svarar med fil/länk) är INTE ett nybygge utan en KOMPOSITION: (1) generera katalog headless → skapa en share-link-URL (shareCatalog finns redan) → render-pdf på den URL:en → returnera fil; (2) auth/token på endpointen (överlappar readiness-pdf-endpoint-hardening P2) så en agent kan anropa den säkert. Rekommendation: stäng detta kort som "kod-väg finns" och flytta Fas-5-kompositionen till catalog-generate-mcp-shopify (P3) + hårdningen till readiness-pdf-endpoint-hardening (P2). Ingen ny render-kod behövs.
 ---
 ## Programmatisk PDF-export (kod-väg, ej bara print-dialog)
 Idag finns ingen direkt API-väg till PDF (förlitar sig på browser-print). Krävs för "agent producerar output" + Fas 5 (MCP/Shopify svarar med en fil/länk). Behöver teknikval (headless render-route som Demo-koden antyder, alt. lib). ~1 dag + utredning.

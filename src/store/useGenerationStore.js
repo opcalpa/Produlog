@@ -6,14 +6,15 @@ import { create } from 'zustand';
 // on purpose — it's a transient post-generation summary, not persisted state.
 const useGenerationStore = create((set) => ({
   decisions: [],   // [{ key, label, value, reason }]
+  vibe: '',        // the vibe text the user typed (feeds optional AI refine)
   seenAt: null,    // ms epoch when set (lets the rail auto-expire if stale)
 
-  setDecisions(decisions) {
-    set({ decisions: Array.isArray(decisions) ? decisions : [], seenAt: Date.now() });
+  setDecisions(decisions, vibe = '') {
+    set({ decisions: Array.isArray(decisions) ? decisions : [], vibe: vibe || '', seenAt: Date.now() });
   },
 
   clearDecisions() {
-    set({ decisions: [], seenAt: null });
+    set({ decisions: [], vibe: '', seenAt: null });
   },
 }));
 
