@@ -7,6 +7,7 @@ import DemoPage from './components/demo/DemoPage';
 import ShareViewer from './components/share/ShareViewer';
 import PrivacyPolicy from './components/legal/PrivacyPolicy';
 import TermsOfService from './components/legal/TermsOfService';
+import PricingPage from './components/auth/PricingPage';
 import ErrorBoundary from './components/common/ErrorBoundary';
 import ConsentBanner from './components/common/ConsentBanner';
 import './index.css';
@@ -21,6 +22,7 @@ ReactDOM.createRoot(document.getElementById('root')).render(
       <Routes>
         <Route path="/privacy-policy" element={<PrivacyPolicy />} />
         <Route path="/tos" element={<TermsOfService />} />
+        <Route path="/pricing" element={<PricingPage />} />
         <Route path="/demo/*" element={<DemoPage />} />
         <Route path="/share/:id" element={<ShareViewer />} />
         <Route path="/*" element={

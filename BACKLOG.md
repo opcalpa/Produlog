@@ -678,12 +678,12 @@ Cowork R6 fynd 3a: default-namnen "Untitled catalog" och "Workspace" syns på de
 
 ---
 id: prissida-signal
-status: todo
+status: done
 priority: P2
 tags: [monetization, landing, vanessa, cowork-feedback]
-created: 2026-07-10
-updated: 2026-07-10
----
+created: 2026-07-13
+updated: 2026-07-13
+done: 2026-07-13 — Betalvilja har nu någonstans att landa OCH mäts. Ny /pricing-route (src/components/auth/PricingPage.jsx, publik): ärlig beta-framing ("gratis under beta, så här blir det vid launch, betausers låser early-bird"), 3 tiers (Beta gratis / Studio €15 / Team €49, "planned"), + HÅRD signal-fångst: "I'd pay for this"-mejlformulär som insertar i contact_messages (→ notify-contact → Calles inbox, samma pipeline som landningens kontakt) + PostHog-event (pricing_intent/pricing_tier_click, gatade av consent). Ingångar: landningens PRICE-rad ("see pricing →"), footer ("pricing"), OCH in-app Upgrade-knappen (bg-remove-premium) → /pricing i st.f. window.alert. Klick = starkaste efterfrågesignalen, nu spårbart. Build+lint rent.
 ## Prissignal: Vanessa vill betala men hittar ingen prissida
 Cowork R6 fynd 3e: enda betalsignalen i appen är "Background remove PREMIUM · Free preview: first 3 images" — bra diskret. Men när betalviljan väl finns finns ingenstans att gå: landningssidan säger bara "Free during private beta". Lägg en enkel pris-sektion/sida (även om priset är "beta = gratis, detta kommer kosta X vid launch") så att betalvilja kan landa någonstans och mätas (klick = starkaste signalen).
 

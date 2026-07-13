@@ -416,7 +416,10 @@ function Hero({ onDemo, onSignup }) {
             <span className="pl-caps pl-acid">built for</span>
             <span style={{ color: 'var(--fg-2)' }}>Fashion, home, accessories — independent labels to established houses</span>
             <span className="pl-caps pl-acid">price</span>
-            <span style={{ color: 'var(--fg-2)' }}>Free during private beta</span>
+            <span style={{ color: 'var(--fg-2)' }}>
+              Free during private beta ·{' '}
+              <a href="/pricing" style={{ color: 'var(--accent)', textDecoration: 'none' }}>see pricing →</a>
+            </span>
             <span className="pl-caps pl-acid">demo</span>
             <span style={{ color: 'var(--fg-2)' }}>No signup, no email, fully sandboxed</span>
           </div>
@@ -696,6 +699,7 @@ function Footer({ onContact }) {
             <Logo height={20} style={{ color: 'var(--fg)' }} />
           </div>
           <div className="pl-mono pl-caps" style={{ display: 'flex', gap: 24, fontSize: 10, color: 'var(--fg-3)' }}>
+            <button onClick={() => navigate('/pricing')}>pricing</button>
             <button onClick={onContact}>contact</button>
             <button onClick={() => navigate('/privacy-policy')}>privacy</button>
             <button onClick={() => navigate('/tos')}>terms</button>

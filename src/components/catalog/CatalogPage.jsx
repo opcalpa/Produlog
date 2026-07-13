@@ -887,7 +887,7 @@ export default function CatalogPage({ forceBare = false } = {}) {
                     Background remove · {cutCount} of {totalAttempted} images
                   </span>
                   <button
-                    onClick={() => window.alert('Premium upgrade coming soon. For now, this is a preview of the first ' + p.previewLimit + ' images.')}
+                    onClick={() => navigate('/pricing')}
                     className="pl-mono pl-caps"
                     style={{ fontSize: 9, color: 'var(--bg-1)', background: 'var(--accent)', border: '1px solid var(--accent)', padding: '4px 10px', cursor: 'pointer', fontWeight: 600 }}
                   >
