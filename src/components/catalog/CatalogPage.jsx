@@ -202,8 +202,18 @@ export default function CatalogPage({ forceBare = false } = {}) {
   // 'data' navigates to the table route (functional today); 'review' shows
   // a placeholder until Phase 7. Doc name is local/cosmetic for now.
   const [mode, setMode] = useState('design');
-  const [docName, setDocName] = useState('Untitled catalog');
+  const [docName, setDocName] = useState('');
   const brandName = useProfileStore((s) => s.brandName);
+  // Warm default: a fresh catalog inherits the brand's name ("Acme Catalog")
+  // instead of a cold "Untitled catalog". Seeded once; the field stays editable
+  // and an empty name shows an inviting placeholder in the app bar.
+  const docNameSeeded = useRef(false);
+  useEffect(() => {
+    if (!docNameSeeded.current && !docName && brandName && brandName.trim()) {
+      setDocName(`${brandName.trim()} Catalog`);
+      docNameSeeded.current = true;
+    }
+  }, [brandName, docName]);
   const isDemo = typeof window !== 'undefined' && window.location.pathname.startsWith('/demo');
   // The "Data" mode toggle leaves the editor for the dedicated /tables page —
   // bulk/structural data work lives there; the right inspector handles single

@@ -186,6 +186,7 @@ export default function EditorAppBar({
         <input
           value={docName}
           onChange={(e) => onDocNameChange?.(e.target.value)}
+          placeholder="Name your catalog"
           spellCheck={false}
           style={{ fontSize: 14, fontWeight: 500, color: 'var(--fg)', background: 'transparent', outline: 'none', border: 0, minWidth: 80, flex: '1 1 240px', textOverflow: 'ellipsis' }}
         />

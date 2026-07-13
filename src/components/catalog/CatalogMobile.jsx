@@ -94,7 +94,7 @@ export default function CatalogMobile({
         <span style={{ width: 26, height: 26, background: 'var(--accent)', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', color: 'var(--bg)', fontFamily: 'var(--mono)', fontSize: 12, fontWeight: 700, flexShrink: 0 }}>P</span>
         <div style={{ flex: 1, minWidth: 0 }}>
           <div className="pl-mono pl-caps" style={{ fontSize: 8, color: 'var(--fg-3)' }}>{brandName || 'Workspace'}</div>
-          <div className="pl-display" style={{ fontSize: 14, fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{docName || 'Untitled catalog'}</div>
+          <div className="pl-display" style={{ fontSize: 14, fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{docName || 'Name your catalog'}</div>
         </div>
         <button onClick={() => setSheet('style')} className="pl-mono" style={{ width: 32, height: 32, border: '1px solid var(--rule-2)', background: 'transparent', color: 'var(--fg-2)', cursor: 'pointer' }} aria-label="Catalog style">✦</button>
         <button onClick={() => setSheet('share')} className="pl-mono" style={{ width: 32, height: 32, border: '1px solid var(--rule-2)', background: 'transparent', color: 'var(--fg-2)', cursor: 'pointer' }}>↗</button>

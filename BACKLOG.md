@@ -667,12 +667,12 @@ Cowork R6 fynd 2 (Vanessa-review): /demo säljer drömmen perfekt (Nordbrenn-her
 
 ---
 id: katalognamn-i-onboarding
-status: todo
+status: done
 priority: P2
 tags: [onboarding, ux, vanessa, cowork-feedback]
 created: 2026-07-10
-updated: 2026-07-10
----
+updated: 2026-07-13
+done: 2026-07-13 — Ingen kall "Untitled catalog" mer på topbaren. CatalogPage: docName default '' + seed-en-gång-effekt som ärver varumärket ("Nordbrenn Lighting Catalog") när brandName finns (sätts av generate-flödet OCH manuellt via Profile). EditorAppBar-inputen fick placeholder "Name your catalog" (bjuder in i stället för död default), CatalogMobile-fallback likaså. PDF-filnamnet var REDAN varmt (ExportDialog buildFilename härleder ur brandName, ej "Untitled") — så den delen av kortet var redan löst. Live-verifierat: efter generate-flödet visar topbaren varumärkes-härlett namn. KVAR (litet, ej blockerande): manuella 4-stegs-wizarden frågar fortf. inte efter namn (får platshållaren) + docName persistas ej över reload (lokal state, seedas om från brand varje gång).
 ## Katalog + varumärke ska få namn tidigt (aldrig "Untitled catalog" på värdeytor)
 Cowork R6 fynd 3a: default-namnen "Untitled catalog" och "Workspace" syns på de mest värdefulla ytorna — topbaren och PDF-filnamnet ("catalog-2026-07-10.pdf"). Onboardingen frågar rollfrågor men aldrig företags-/katalognamn. Fixa: namnfält i onboardingen (eller låt Kaisa föreslå ur importdatat), PDF-filnamn från katalognamnet, och topbar-platshållare som uppmanar ("Namnge din katalog") i stället för "Untitled".
 
