@@ -483,6 +483,10 @@ export function mapTemplateToDocumentStyles(template) {
     groupHeaderBg: s.accentColor,
     groupHeaderColor: groupTextColor,
     pageMargin,
+    // Tag which template these styles came from so "Revert to template default"
+    // (and Kaisa's template-aware checks) work on EVERY path — generate, manual,
+    // and the template gallery — not just the ones that set it by hand.
+    templateId: template.id,
   };
 
   if (s.categoryHeaderStyle) result.categoryHeaderStyle = s.categoryHeaderStyle;

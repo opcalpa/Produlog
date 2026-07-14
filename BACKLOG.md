@@ -874,7 +874,7 @@ Andra halvan av Calles brand-color-fråga (2026-07-14). "Brand-rad i global pick
 
 ---
 id: smart-palette-engine
-status: doing
+status: done
 priority: P2
 tags: [brand, color, templates, taste, deterministic]
 created: 2026-07-14
