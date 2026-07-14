@@ -2,6 +2,8 @@ import { useState, useEffect } from 'react';
 import useProfileStore from '../../store/useProfileStore';
 import { wsKey, BASE_KEYS } from '../../lib/workspaceKey';
 import { FIELD, CHROME_HEAD } from './panelControls';
+import { CATALOG_TEMPLATES, mapTemplateToDocumentStyles } from '../../data/catalogTemplates';
+import { mapPaletteToTemplate } from '../../lib/paletteMapping';
 
 function loadKits() {
   try {
@@ -14,20 +16,12 @@ function saveKits(kits) {
   localStorage.setItem(wsKey(BASE_KEYS.brandKits), JSON.stringify(kits));
 }
 
-function isDark(hex) {
-  const c = hex.replace('#', '');
-  if (c.length < 6) return false;
-  const r = parseInt(c.slice(0, 2), 16);
-  const g = parseInt(c.slice(2, 4), 16);
-  const b = parseInt(c.slice(4, 6), 16);
-  return (r * 299 + g * 587 + b * 114) / 1000 < 128;
-}
-
 export default function BrandKit({ documentStyles, onDocumentStyleChange }) {
   const brandColors = useProfileStore((s) => s.brandColors);
   const [kits, setKits] = useState(loadKits);
   const [showSave, setShowSave] = useState(false);
   const [name, setName] = useState('');
+  const [applied, setApplied] = useState(null); // last mapping decisions[] for inline feedback
 
   useEffect(() => { saveKits(kits); }, [kits]);
 
@@ -52,28 +46,23 @@ export default function BrandKit({ documentStyles, onDocumentStyleChange }) {
     setKits((prev) => prev.filter((k) => k.id !== kitId));
   }
 
-  const primary = brandColors?.[0]?.hex;
-  const secondary = brandColors?.[1]?.hex;
-  const accent = brandColors?.[2]?.hex;
-  const hasBrandColors = Boolean(primary);
+  const hasBrandColors = (brandColors?.length || 0) > 0;
+  const currentTemplate = CATALOG_TEMPLATES.find((t) => t.id === documentStyles?.templateId) || null;
 
+  // Smart, contrast-guarded mapping (0 credits): the vivid colour sings as
+  // accent (price/lines), the darkest/lightest anchors readable headings, and
+  // the template canvas is kept neutral. Explicit action — never auto-applied.
   function applyBrandColors() {
-    if (!primary) return;
-    const styles = {};
-    // Primary → main text colors
-    styles.cellColor = primary;
-    styles.headerColor = primary;
-    // Secondary → header backgrounds, category header bg
-    if (secondary) {
-      styles.headerBg = secondary;
-      styles.groupHeaderBg = secondary;
-      styles.groupHeaderColor = isDark(secondary) ? '#ffffff' : primary;
-    }
-    // Accent → border accent, used sparingly
-    if (accent) {
-      styles.borderColor = accent + '40'; // 25% opacity
-    }
-    onDocumentStyleChange(styles);
+    const anchors = currentTemplate?.styles || documentStyles || {};
+    const { patch, decisions } = mapPaletteToTemplate(brandColors, anchors);
+    if (Object.keys(patch).length) { onDocumentStyleChange(patch); setApplied(decisions); }
+  }
+
+  // Non-destructive undo: restore the current template's own colour design.
+  function revertToTemplate() {
+    if (!currentTemplate) return;
+    onDocumentStyleChange(mapTemplateToDocumentStyles(currentTemplate));
+    setApplied(null);
   }
 
   return (
@@ -82,17 +71,38 @@ export default function BrandKit({ documentStyles, onDocumentStyleChange }) {
           mapping logic lives here; the redundant swatch preview row was
           removed since BrandColorsPanel renders the same swatches directly
           above in the merged "Brand" section). */}
-      {hasBrandColors && (
-        <button
-          onClick={applyBrandColors}
-          className="pl-mono pl-caps w-full"
-          style={{ fontSize: 10, padding: '8px 10px', cursor: 'pointer', background: 'var(--accent-tint)', color: 'var(--accent)', border: '1px solid var(--accent)' }}
-          title="Push the brand colors above into the catalog's text, header, and border style fields"
-        >
-          Apply brand colors to catalog
-        </button>
-      )}
-      {!hasBrandColors && (
+      {hasBrandColors ? (
+        <>
+          <button
+            onClick={applyBrandColors}
+            className="pl-mono pl-caps w-full"
+            style={{ fontSize: 10, padding: '8px 10px', cursor: 'pointer', background: 'var(--accent-tint)', color: 'var(--accent)', border: '1px solid var(--accent)' }}
+            title="Smartly map your brand colours onto this template — accent on price & lines, readable headings, canvas kept neutral"
+          >
+            Apply brand colors
+          </button>
+          {currentTemplate && (
+            <button
+              onClick={revertToTemplate}
+              className="pl-mono pl-caps w-full"
+              style={{ fontSize: 9, padding: '6px 10px', cursor: 'pointer', background: 'transparent', color: 'var(--fg-3)', border: '1px solid var(--rule-2)' }}
+              title={`Restore ${currentTemplate.name}'s original colours`}
+            >
+              Revert to template default
+            </button>
+          )}
+          {applied && (
+            <div className="pl-mono" style={{ fontSize: 9, color: 'var(--fg-3)', lineHeight: 1.6, marginTop: 2 }}>
+              {applied.map((d) => (
+                <div key={d.key} title={d.reason} style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
+                  <span style={{ width: 9, height: 9, background: d.value, border: '1px solid var(--rule-2)', flexShrink: 0 }} />
+                  <span style={{ color: 'var(--fg-4)' }}>{d.label} → {d.value}</span>
+                </div>
+              ))}
+            </div>
+          )}
+        </>
+      ) : (
         <p className="pl-mono" style={{ fontSize: 9, color: 'var(--fg-4)' }}>
           Set brand colors in Profile → Brand Assets to apply them here.
         </p>

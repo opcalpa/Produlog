@@ -871,3 +871,47 @@ updated: 2026-07-14
 ---
 ## Smart mappning brand-palett → mall-roller (öka sannolikheten att färg 1/2/3 blir snyggt)
 Andra halvan av Calles brand-color-fråga (2026-07-14). "Brand-rad i global picker" (global-color-picker, KLART) är STYR-SJÄLV-halvan — användaren applicerar sina färger var de vill. Denna är AUTO-halvan: när man applicerar sin palett/mall ska färg 1/2/3 hamna på RÄTT roller så första försöket blir snyggt (t.ex. färg1→rubrik/mörk bas, färg2→sekundär/tabellrad, färg3→accent/linjer/pris). Mallarna definierar redan roller (documentStyles-fälten); bygg en deterministisk palett→roll-mappning (ev. kontrast-/luminans-medveten så text alltid blir läsbar, återanvänd ensureReadable). Låt användaren se förslaget i beslutsraden och kunna svänga om. Deterministiskt, 0 credits. Bygger på coverTreatments/ensureReadable + brand-color-arkitekturen.
+
+---
+id: smart-palette-engine
+status: doing
+priority: P2
+tags: [brand, color, templates, taste, deterministic]
+created: 2026-07-14
+updated: 2026-07-14
+---
+## Smart palette Fas 1 — mapPaletteToTemplate + Apply/Revert
+Motorn som mappar en palett (brand colors ELLER framtida bibliotekspalett) på en malls färgroller, kontrast-vaktad. src/lib/paletteMapping.js: classifyPalette (ljushet+mättnad → mest livfull/mörkast/ljusast) + mapPaletteToTemplate(brandColors, anchorStyles) → { patch, decisions }. Fas-1-regel: accent-först (livfull→accent/pris/linjer) + stark text (mörkast/ljusast beroende på duk, ensureReadable-säkrad via contrast.js) + BEHÅLL mallens duk (ingen lerig bakgrunds-repaint). INGEN auto-apply (Calle 2026-07-14): explicit "Applicera brand colors" + "Återställ till mallens standard" (revert = mapTemplateToDocumentStyles(template)). Uppgraderar den naiva BrandKit.applyBrandColors. Fungerar på nuvarande mallar direkt (deras styles = rollankare); custom-katalog använder live documentStyles som ankare.
+
+---
+id: smart-palette-strategy
+status: todo
+priority: P3
+tags: [brand, color, templates, taste]
+created: 2026-07-14
+updated: 2026-07-14
+---
+## Smart palette Fas 2 — paletteStrategy per mall + intensitets-varianter
+Lägg fält paletteStrategy ('minimal'|'editorial'|'dark'|'warm') per mall i catalogTemplates.js så samma palett skalas rätt: återhållsamt på Nordic/Aesop, djärvt på Editorial, glödande-på-mörkt på Luxury Noir. + intensitets-varianter Djärv/Balanserad/Subtil (samma palett, olika mängd applicering). Bygger på smart-palette-engine.
+
+---
+id: palette-library
+status: todo
+priority: P3
+tags: [brand, color, library, monetization, taste]
+created: 2026-07-14
+updated: 2026-07-14
+---
+## Palette Library — kurerade paletter att prova på 1 mall
+Kurerad data-uppsättning (6-7 väl-avvägda paletter) + swatch-remsa i Design-panelen som kör SAMMA mapPaletteToTemplate-motor. Klicka en palett → live-preview på nuvarande mall → behåll/nästa. "Kör igenom 6-7 färgsammansättningar på samma mall." En motor, två källor (egna brand colors / biblioteket). Beslutsrad visar vart varje färg hamnade. Bygger på smart-palette-engine + smart-palette-strategy.
+
+---
+id: templates-role-structure-refactor
+status: todo
+priority: P3
+tags: [templates, refactor, color, foundation, demo]
+created: 2026-07-14
+updated: 2026-07-14
+---
+## Fas 4 — refaktorera mallar + demokataloger till ren roll-struktur
+Idag hårdkodar varje mall ~10 spridda hex i styles. Refaktorera till en tydlig semantisk roll-struktur (namngivna slots + paletteStrategy) så varje mall blir ett förutsägbart mål för valfri palett, och uppdatera de 3 demokatalogerna att följa samma struktur. Ökar sannolikheten att palett-applicering blir snygg vid ALLA försök. STOR/delikat (rör alla 7 mallar + demos + render-pipe) — görs SIST, när motorn+biblioteket bevisat modellen. Calle vill ha detta som fundament men de-riskat efter Fas 1-3.
