@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import useUiPrefsStore from '../../store/useUiPrefsStore';
 import { FONT_LIST } from '../../hooks/useGoogleFonts';
 import { useT } from '../../i18n/useI18n';
+import GlobalColorField from './ColorField';
 
 const DEFAULT_STYLES = {
   bgColor: '#ffffff',
@@ -18,20 +19,7 @@ function ColorField({ label, value, onChange }) {
   return (
     <label className="flex items-center justify-between gap-3 py-1.5">
       <span className="text-xs text-gray-600 flex-1">{label}</span>
-      <div className="flex items-center gap-2">
-        <input
-          type="color"
-          value={value}
-          onChange={(e) => onChange(e.target.value)}
-          className="w-7 h-7 p-0 rounded border border-gray-200 cursor-pointer"
-        />
-        <input
-          type="text"
-          value={value}
-          onChange={(e) => onChange(e.target.value)}
-          className="w-20 border border-gray-200 rounded px-2 py-1 text-[11px] font-mono outline-none focus:border-gray-400"
-        />
-      </div>
+      <GlobalColorField value={value} onChange={onChange} title={label} size={26} />
     </label>
   );
 }
@@ -61,7 +49,6 @@ export default function CustomThemeEditor({ onClose }) {
   const current = useUiPrefsStore((s) => s.customThemeStyles);
   const savedCustomThemes = useUiPrefsStore((s) => s.savedCustomThemes);
   const setPrefs = useUiPrefsStore((s) => s.setPrefs);
-  const setPref = useUiPrefsStore((s) => s.setPref);
 
   const [styles, setStyles] = useState(() => ({ ...DEFAULT_STYLES, ...(current || {}) }));
   const [saveName, setSaveName] = useState('');

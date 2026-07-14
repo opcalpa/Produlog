@@ -1,3 +1,5 @@
+import ColorField from './ColorField';
+
 // Right-rail Shape inspector (B4). Direction-B, mirrors EditorInspector's
 // visual language. Free shape elements live on usePageEditor's selection
 // (not the role-based useCatalogSelectionStore), so CatalogPage swaps this
@@ -61,11 +63,11 @@ export default function ShapeInspector({ element, onUpdate, onSnapshot, onDelete
           <div className="pl-mono pl-caps" style={{ ...LBL, marginBottom: 10 }}>Appearance</div>
           <div style={ROW}>
             <span className="pl-mono" style={LBL}>Fill</span>
-            <input type="color" value={element.fill || '#3B82F6'} onChange={(e) => set({ fill: e.target.value })} style={{ ...FIELD, padding: 2, height: 28, cursor: 'pointer' }} />
+            <ColorField value={element.fill || '#3B82F6'} onChange={(hex) => set({ fill: hex })} size={26} title="Fill" />
           </div>
           <div style={ROW}>
             <span className="pl-mono" style={LBL}>Stroke</span>
-            <input type="color" value={element.stroke || '#000000'} onChange={(e) => set({ stroke: e.target.value })} style={{ ...FIELD, padding: 2, height: 28, cursor: 'pointer' }} />
+            <ColorField value={element.stroke || '#000000'} onChange={(hex) => set({ stroke: hex })} size={26} title="Stroke" />
           </div>
           <div style={ROW}>
             <span className="pl-mono" style={LBL}>Border</span>

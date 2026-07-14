@@ -2,6 +2,7 @@ import { useState, useRef, useEffect } from 'react';
 import { FONT_WEIGHTS } from '../../hooks/useGoogleFonts';
 import { resizeImage } from './EditorToolbar';
 import FontPicker from './FontPicker';
+import ColorField from './ColorField';
 
 // Auto-seeded front/back page elements carry a _source linking them to a
 // profile / Brand Kit field (set when the user ticks the box in the Content
@@ -31,7 +32,6 @@ const SOURCE_LABELS = {
 const divider = <div style={{ width: 1, height: 20, background: 'var(--rule)', margin: '0 4px', flexShrink: 0 }} />;
 const lbl = { fontSize: 10, color: 'var(--fg-3)', whiteSpace: 'nowrap' };
 const numInput = { width: 48, padding: '3px 5px', background: 'transparent', border: '1px solid var(--rule-2)', color: 'var(--fg)', fontSize: 11, outline: 'none', fontFamily: 'var(--mono)' };
-const colorInput = { width: 24, height: 24, padding: 0, border: '1px solid var(--rule-2)', borderRadius: 2, cursor: 'pointer', background: 'transparent' };
 
 function IconBtn({ active, danger, disabled, title, onClick, children, style }) {
   return (
@@ -527,12 +527,7 @@ export default function PreviewToolbar({
                 onClick={() => onUpdateElement({ fontStyle: selectedElement.fontStyle === 'italic' ? 'normal' : 'italic' })}
                 style={{ fontStyle: 'italic', fontSize: 12, padding: '3px 8px', border: '1px solid ' + (selectedElement.fontStyle === 'italic' ? 'var(--accent)' : 'var(--rule-2)'), background: selectedElement.fontStyle === 'italic' ? 'rgba(212,237,31,0.1)' : 'transparent', color: selectedElement.fontStyle === 'italic' ? 'var(--accent)' : 'var(--fg-2)', cursor: 'pointer' }}
               >I</button>
-              <input
-                type="color"
-                value={selectedElement.color || '#000000'}
-                onChange={(e) => onUpdateElement({ color: e.target.value })}
-                style={colorInput}
-              />
+              <ColorField value={selectedElement.color || '#000000'} onChange={(hex) => onUpdateElement({ color: hex })} title="Text color" />
 
               {divider}
 
@@ -570,21 +565,11 @@ export default function PreviewToolbar({
               {divider}
               <div style={{ display: 'flex', alignItems: 'center', gap: 4 }} title="Fill color">
                 <span style={lbl}>Fill</span>
-                <input
-                  type="color"
-                  value={selectedElement.fill || '#3B82F6'}
-                  onChange={(e) => onUpdateElement({ fill: e.target.value })}
-                  style={colorInput}
-                />
+                <ColorField value={selectedElement.fill || '#3B82F6'} onChange={(hex) => onUpdateElement({ fill: hex })} title="Fill color" />
               </div>
               <div style={{ display: 'flex', alignItems: 'center', gap: 4 }} title="Border color">
                 <span style={lbl}>Border</span>
-                <input
-                  type="color"
-                  value={selectedElement.stroke || '#000000'}
-                  onChange={(e) => onUpdateElement({ stroke: e.target.value })}
-                  style={colorInput}
-                />
+                <ColorField value={selectedElement.stroke || '#000000'} onChange={(hex) => onUpdateElement({ stroke: hex })} title="Border color" />
               </div>
               <div style={{ display: 'flex', alignItems: 'center', gap: 4 }} title="Border width">
                 <input

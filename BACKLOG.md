@@ -851,3 +851,23 @@ updated: 2026-07-12
 ---
 ## DataTable.skuColumnIndex → kanoniska SKU_PATTERNS
 Hittad under images-as-roles-url-citizens (2026-07-12): src/components/table/DataTable.jsx ~rad 518 har egen exakt-match `h.name.toLowerCase() === 'sku' || 'artikelnr'` för SKU-kolumnen som driver image-library-join + dubblett-varnaren. Missar "Artikel", "Art.nr", "SKU " m.fl. — samma två-bilder-av-datat-buggklass som slagit 4 ggr. Byt till delade SKU_PATTERNS från src/utils/cardColumns.js (kanon). Litet, men verifiera image-join + duplicateSkus efteråt.
+
+---
+id: global-color-picker
+status: done
+priority: P2
+tags: [refactor, ux, single-source, color, brand]
+created: 2026-07-14
+updated: 2026-07-14
+done: 2026-07-14 — Enade färgväljaren. ColorField (src/components/catalog/ColorField.jsx — custom popover: SV-fält + hue + hex + EyeDropper-pipett + LIVE brand-colors-rad ur useProfileStore) är nu standard på ALLA live-färgval. Bytte native <input type=color> → ColorField i: ShapeInspector (fill/stroke), PreviewToolbar (textfärg/fill/border), CustomThemeEditor (dess LOKALA ColorField-dubblett borttagen → delade). Historik-tänkare (Calle bad): ingen medveten anledning fanns — ren tidslinjeskuld (native mars–maj, ColorField byggd sist 7 juni, nådde bara nyaste ytorna); popovern är fixed+viewport-klampad (klipps ej i toolbars) och döljer pipetten på mobil → drop-in. Hoppade ÖVER död kod: PageColorBar (ingen importerar) + EditorToolbar-komponentens native (renderas bara av döda FreeFormEditor; live använder bara resizeImage-utilen därifrån). Brand-palett-editorerna (Profil/BrandColorsPanel) behåller native medvetet (cirkulärt att visa brand-rad där man definierar brand-färgerna). Build+lint rent.
+
+---
+id: smart-palette-role-mapping
+status: todo
+priority: P3
+tags: [idea, brand, color, templates, taste]
+created: 2026-07-14
+updated: 2026-07-14
+---
+## Smart mappning brand-palett → mall-roller (öka sannolikheten att färg 1/2/3 blir snyggt)
+Andra halvan av Calles brand-color-fråga (2026-07-14). "Brand-rad i global picker" (global-color-picker, KLART) är STYR-SJÄLV-halvan — användaren applicerar sina färger var de vill. Denna är AUTO-halvan: när man applicerar sin palett/mall ska färg 1/2/3 hamna på RÄTT roller så första försöket blir snyggt (t.ex. färg1→rubrik/mörk bas, färg2→sekundär/tabellrad, färg3→accent/linjer/pris). Mallarna definierar redan roller (documentStyles-fälten); bygg en deterministisk palett→roll-mappning (ev. kontrast-/luminans-medveten så text alltid blir läsbar, återanvänd ensureReadable). Låt användaren se förslaget i beslutsraden och kunna svänga om. Deterministiskt, 0 credits. Bygger på coverTreatments/ensureReadable + brand-color-arkitekturen.
