@@ -7,6 +7,7 @@ import DocumentStylePanel from './DocumentStylePanel';
 import CollapsibleSection from './CollapsibleSection';
 import MasterElementsPanel from './MasterElementsPanel';
 import BrandKit from './BrandKit';
+import PaletteLibrary from './PaletteLibrary';
 import CatalogAssetsPanel from './CatalogAssetsPanel';
 import TemplatePickerPanel from './TemplatePickerPanel';
 import LayoutModeToggle from './LayoutModeToggle';
@@ -324,6 +325,12 @@ export default forwardRef(function CatalogSidebar({
               </div>
               <div className="mt-3 pt-3 border-t border-gray-100">
                 <BrandKit
+                  documentStyles={documentStyles}
+                  onDocumentStyleChange={onDocumentStyleChange}
+                />
+              </div>
+              <div className="mt-3 pt-3 border-t border-gray-100">
+                <PaletteLibrary
                   documentStyles={documentStyles}
                   onDocumentStyleChange={onDocumentStyleChange}
                 />

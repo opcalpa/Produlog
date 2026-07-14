@@ -879,6 +879,7 @@ priority: P2
 tags: [brand, color, templates, taste, deterministic]
 created: 2026-07-14
 updated: 2026-07-14
+done: 2026-07-14 — Fas 1 KLAR + LIVE-VERIFIERAT på testkontot. Apply: pris rgb(26,26,26)→rgb(233,69,96) (#e94560 = livfull Accent), namn/rubrik→rgb(26,26,46) (#1a1a2e = mörkast, kontrast-säkrad på vit duk), "vart färgerna hamnade"-raden renderar. Motor: src/lib/paletteMapping.js (commit 9282591). FÖLJDFIX (ed77706): mapTemplateToDocumentStyles taggar nu templateId → "Revert to template default" visas på ALLA vägar (var dolt på genererade kataloger som saknade templateId). Nästa: smart-palette-strategy (Fas 2) + palette-library.
 ---
 ## Smart palette Fas 1 — mapPaletteToTemplate + Apply/Revert
 Motorn som mappar en palett (brand colors ELLER framtida bibliotekspalett) på en malls färgroller, kontrast-vaktad. src/lib/paletteMapping.js: classifyPalette (ljushet+mättnad → mest livfull/mörkast/ljusast) + mapPaletteToTemplate(brandColors, anchorStyles) → { patch, decisions }. Fas-1-regel: accent-först (livfull→accent/pris/linjer) + stark text (mörkast/ljusast beroende på duk, ensureReadable-säkrad via contrast.js) + BEHÅLL mallens duk (ingen lerig bakgrunds-repaint). INGEN auto-apply (Calle 2026-07-14): explicit "Applicera brand colors" + "Återställ till mallens standard" (revert = mapTemplateToDocumentStyles(template)). Uppgraderar den naiva BrandKit.applyBrandColors. Fungerar på nuvarande mallar direkt (deras styles = rollankare); custom-katalog använder live documentStyles som ankare.
@@ -896,11 +897,12 @@ Lägg fält paletteStrategy ('minimal'|'editorial'|'dark'|'warm') per mall i cat
 
 ---
 id: palette-library
-status: todo
+status: done
 priority: P3
 tags: [brand, color, library, monetization, taste]
 created: 2026-07-14
 updated: 2026-07-14
+done: 2026-07-14 — src/data/palettes.js (7 kurerade 3-färgs-paletter med tydlig mörk/mid/livfull-spridning: Nordic Ink, Sage Studio, Warm Mono, Editorial Red, Coastal, Plum & Sand, Ink & Ochre) + src/components/catalog/PaletteLibrary.jsx (swatch-remsa i Design-panelen efter BrandKit) som kör SAMMA mapPaletteToTemplate-motor → klicka en palett = kontrast-säker live-preview på nuvarande mall, aktiv-markering, + "Template default"-revert. En motor, två källor (egna brand colors / biblioteket). Build+lint rent. Framtida: fler paletter, ev. premium-lås på biblioteket, per-mall-strategi (smart-palette-strategy Fas 2).
 ---
 ## Palette Library — kurerade paletter att prova på 1 mall
 Kurerad data-uppsättning (6-7 väl-avvägda paletter) + swatch-remsa i Design-panelen som kör SAMMA mapPaletteToTemplate-motor. Klicka en palett → live-preview på nuvarande mall → behåll/nästa. "Kör igenom 6-7 färgsammansättningar på samma mall." En motor, två källor (egna brand colors / biblioteket). Beslutsrad visar vart varje färg hamnade. Bygger på smart-palette-engine + smart-palette-strategy.
