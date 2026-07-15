@@ -5,16 +5,23 @@ import useCatalogPageStore from '../../store/useCatalogPageStore';
 import useAssistantStore from '../../store/useAssistantStore';
 import { refineVibeDesign, specToDocumentStyles, columnSummary } from '../../lib/vibeRefine';
 
-// Turn folder-ingest gaps into a concrete Kaisa follow-up ("request afterward"):
-// each gap becomes one actionable next step the user can act on now.
-function gapGuidance(gaps) {
-  const steps = gaps.map((g) => {
-    if (g.kind === 'missing-price') return '• Priser saknas — öppna tabellen och lägg till en pris­kolumn eller fyll i pris­cellerna.';
-    if (g.kind === 'unmatched-image') return `• ${g.refs?.length || 'Några'} bild(er) är inte kopplade till en produkt — öppna bild­biblioteket och tagga dem, eller döp om filerna så de innehåller produktens SKU.`;
-    if (g.kind === 'unparsed-file') return `• ${g.refs?.length || 'Några'} fil(er) kunde jag inte tolka (t.ex. PDF) — lägg in den infon manuellt så länge (AI-tolkning av dokument är på väg).`;
-    return `• ${g.hint}`;
-  });
-  return 'Här är vad som saknas för en helt färdig katalog:\n' + steps.join('\n');
+// Turn folder-ingest gaps into concrete, CLICKABLE Kaisa follow-ups ("request
+// afterward"): one message per gap, each with a "Show me" target that jumps to
+// the place to fix it (table for prices, image library for unlinked images).
+function gapMessages(gaps) {
+  const msgs = [{ role: 'assistant', text: 'Här är vad som saknas för en helt färdig katalog:' }];
+  for (const g of gaps) {
+    if (g.kind === 'missing-price') {
+      msgs.push({ role: 'assistant', text: 'Priser saknas — öppna tabellen och lägg till en priskolumn eller fyll i priscellerna.', showTarget: 'add-row' });
+    } else if (g.kind === 'unmatched-image') {
+      msgs.push({ role: 'assistant', text: `${g.refs?.length || 'Några'} bild(er) är inte kopplade till en produkt — tagga dem i bildbiblioteket, eller döp om filerna så de innehåller produktens SKU.`, showTarget: 'images' });
+    } else if (g.kind === 'unparsed-file') {
+      msgs.push({ role: 'assistant', text: `${g.refs?.length || 'Några'} fil(er) kunde jag inte tolka (t.ex. PDF) — lägg in den infon manuellt så länge (AI-tolkning av dokument är på väg).` });
+    } else {
+      msgs.push({ role: 'assistant', text: g.hint });
+    }
+  }
+  return msgs;
 }
 
 // First slice of the review-rail / curation vision: after "generate from a
@@ -41,7 +48,7 @@ export default function GenerationSummaryRail() {
   const fixWithKaisa = () => {
     const a = useAssistantStore.getState();
     a.setOpen(true);
-    a.addMessage({ role: 'assistant', text: gapGuidance(gaps) });
+    for (const m of gapMessages(gaps)) a.addMessage(m);
   };
 
   const refine = async () => {

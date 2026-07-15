@@ -63,6 +63,15 @@ export function productKeyFromFilename(name) {
 // image should NOT spawn its own product row during synthesis (it still imports
 // to the library). Uses the canonical role detector (analyzeImage w/o data).
 const NON_PRODUCT_ROLES = new Set(['banner', 'logo', 'campaign']);
+// The role detector is token-exact, so "brandlogo.png" (no separator) never
+// resolves to role 'logo'. This catches a few UNAMBIGUOUS brand-asset words as a
+// substring — words that essentially never appear in a real product name — so
+// such files don't become phantom product rows during synthesis.
+const BRAND_FILENAME_RE = /logo|favicon|watermark|letterhead|brandmark/i;
+function isBrandAsset(name, folderPath) {
+  const role = analyzeImage(name, folderPath, null).roles[0];
+  return NON_PRODUCT_ROLES.has(role) || BRAND_FILENAME_RE.test(String(name || ''));
+}
 function titleCase(key) {
   return String(key || '').split(/[-_\s]+/).filter(Boolean)
     .map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(' ') || 'Untitled';
@@ -148,9 +157,8 @@ export function buildIngestPlan(manifest = {}, opts = {}) {
     const groups = new Map(); // productKey → { sku, name, cats }
     for (const img of catImages) {
       // A banner/logo/campaign image has no product identity — import it, but
-      // don't turn it into a product row (canonical role detector, no data).
-      const role = analyzeImage(img.name, (img.path || []).join('/'), null).roles[0];
-      if (NON_PRODUCT_ROLES.has(role)) continue;
+      // don't turn it into a product row.
+      if (isBrandAsset(img.name, (img.path || []).join('/'))) continue;
       const key = productKeyFromFilename(img.name);
       if (!groups.has(key)) groups.set(key, { sku: key, name: titleCase(key), cats: img.cats });
     }
