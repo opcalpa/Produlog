@@ -221,9 +221,16 @@ export function buildIngestPlan(manifest = {}, opts = {}) {
     { key: 'categories', label: 'Kategorier', value: maxDepth ? `${maxDepth} nivå(er)` : 'Inga', reason: maxDepth ? 'Härledda ur mappstrukturen' : 'Platt mapp — inga underkategorier' },
   ];
 
+  // Fas 2: files we couldn't parse deterministically but CAN send to AI (PDFs
+  // whose bytes we read). Base64 (no data: prefix) is what ingest-interpret wants.
+  const interpretable = others
+    .filter((o) => o.dataUrl && o.mediaType === 'application/pdf')
+    .map((o) => ({ name: o.name, mediaType: o.mediaType, dataBase64: String(o.dataUrl).replace(/^data:[^,]*,/, '') }));
+
   return {
     dataMode, csv, headers, rows, categoryTree, folders,
     images: taggedImages, skus, links: { matched, unmatched }, gaps, decisions,
+    interpretable,
     vibe: opts.vibe, brandProfile: opts.brandProfile,
   };
 }
@@ -342,12 +349,20 @@ function readFileAsDataURL(file) {
   return new Promise((res) => { const r = new FileReader(); r.onload = (e) => res(e.target.result); r.onerror = () => res(''); r.readAsDataURL(file); });
 }
 
+const PDF_EXT = /\.pdf$/i;
+const MAX_PDF_BYTES = 15 * 1024 * 1024; // keep interpret payloads sane
+function isPdfFile(name, type) { return type === 'application/pdf' || PDF_EXT.test(name || ''); }
+
 async function classify(file, pathSegs, manifest) {
   const name = file.name;
   if (isImageFile(name, file.type)) {
     manifest.images.push({ name, path: pathSegs, dataUrl: await readFileAsDataURL(file) });
   } else if (isSheetFile(name, file.type)) {
     manifest.sheets.push({ name, path: pathSegs, text: await readFileAsText(file) });
+  } else if (isPdfFile(name, file.type) && (file.size || 0) <= MAX_PDF_BYTES) {
+    // Read PDFs so Fas 2 (AI interpretation) has the bytes — but they still
+    // count as "unparsed" for the deterministic plan (a gap until interpreted).
+    manifest.others.push({ name, path: pathSegs, mediaType: 'application/pdf', dataUrl: await readFileAsDataURL(file) });
   } else {
     manifest.others.push({ name, path: pathSegs });
   }

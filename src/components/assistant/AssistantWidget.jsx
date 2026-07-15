@@ -14,6 +14,7 @@ import { trackAgentEvent, saveAgentMemory, sourceOfProposal } from '../../agent/
 import { buildProactiveSuggestions } from '../../agent/proactive';
 import { buildCsvImportProposal, fileLooksLikeExcel, fileTooBig } from '../../agent/fileImport';
 import { buildIngestPlan, applyIngestPlan, readDroppedItems } from '../../agent/ingestFolder';
+import { interpretDocument, productsToTable } from '../../lib/interpretDocument';
 import useGenerationStore from '../../store/useGenerationStore';
 import { getHelperFaq } from '../layout/helperContent';
 import { routeForTarget } from '../layout/tourTargets';
@@ -114,6 +115,32 @@ export default function AssistantWidget() {
       const gaps = plan.gaps.length ? '\n\n' + plan.gaps.map((g) => `⚠︎ ${g.hint}`).join('\n') : '';
       addMessage({ role: 'assistant', text: (t('assistantFolderDone') || 'Done — built a catalog from your folder:') + '\n' + lines + gaps, showTarget: '/catalog' });
       trackAgentEvent('applied', { source: 'rules', actionType: 'ingest_folder' });
+
+      // Fas 2 slice B — the "request afterward" step, automated: a PDF the
+      // deterministic engine couldn't read gets interpreted with AI (opt-in via
+      // the explicit Kaisa drop; server-key, credit-capped). If the folder had
+      // no real spreadsheet, the PDF IS the data source, so import it; otherwise
+      // keep the spreadsheet and just surface the extracted rows.
+      if (plan.interpretable?.length) {
+        const pdf = plan.interpretable[0];
+        addMessage({ role: 'assistant', text: `✦ ${t('assistantInterpreting') || 'Reading'} ${pdf.name}…` });
+        const { result, userError, error } = await interpretDocument(pdf);
+        if (result?.products?.length) {
+          if (plan.dataMode !== 'sheet') {
+            const table = productsToTable(result.products);
+            useTableStore.getState().importData(table.headers, table.rows);
+          }
+          const more = plan.interpretable.length > 1 ? ` (+${plan.interpretable.length - 1} more PDF left)` : '';
+          addMessage({ role: 'assistant', text: `✦ ${result.products.length} product(s) read from ${pdf.name}${plan.dataMode === 'sheet' ? ' — kept your spreadsheet; review these separately' : ' — added to your catalog'}.${more}${result.note ? '\n' + result.note : ''}` });
+          trackAgentEvent('applied', { source: 'llm', actionType: 'ingest_interpret' });
+        } else if (userError) {
+          addMessage({ role: 'assistant', text: userError });
+        } else if (error === 'LOGIN_REQUIRED') {
+          addMessage({ role: 'assistant', text: t('assistantInterpretLogin') || 'Log in to interpret PDFs with AI.' });
+        } else {
+          addMessage({ role: 'assistant', text: `${t('assistantInterpretFailed') || "Couldn't read that PDF automatically"} — add ${pdf.name} by hand.` });
+        }
+      }
       navigate('/catalog');
     } catch (err) {
       addMessage({ role: 'assistant', text: (t('assistantFolderFailed') || 'Could not read that folder: ') + (err?.message || '') });
