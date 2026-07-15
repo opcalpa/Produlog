@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { CURATED_PALETTES } from '../../data/palettes';
-import { mapPaletteToTemplate } from '../../lib/paletteMapping';
+import { mapPaletteToTemplate, paletteStrategyOf } from '../../lib/paletteMapping';
 import { CATALOG_TEMPLATES, mapTemplateToDocumentStyles } from '../../data/catalogTemplates';
 import { CHROME_HEAD } from './panelControls';
 
@@ -12,6 +12,9 @@ import { CHROME_HEAD } from './panelControls';
 export default function PaletteLibrary({ documentStyles, onDocumentStyleChange }) {
   const [activeId, setActiveId] = useState(null);
   const currentTemplate = CATALOG_TEMPLATES.find((t) => t.id === documentStyles?.templateId) || null;
+  // The active mapping strategy (Fas 2) — shown so the user sees WHY palettes
+  // land the way they do on THIS template. Reads the same descriptor an agent would.
+  const strategy = paletteStrategyOf(currentTemplate?.styles || documentStyles || {});
 
   const applyPalette = (p) => {
     const anchors = currentTemplate?.styles || documentStyles || {};
@@ -28,9 +31,19 @@ export default function PaletteLibrary({ documentStyles, onDocumentStyleChange }
   return (
     <div>
       <div className="pl-mono pl-caps" style={{ ...CHROME_HEAD, margin: '0 0 6px' }}>Palette Library</div>
-      <p className="pl-mono" style={{ fontSize: 9, color: 'var(--fg-4)', margin: '0 0 8px' }}>
+      <p className="pl-mono" style={{ fontSize: 9, color: 'var(--fg-4)', margin: '0 0 6px' }}>
         Try a curated palette on this template — click to preview, contrast-safe. Revert anytime.
       </p>
+      {/* How this template maps a palette (Fas 2 strategy) — the "why" behind
+          the result, straight from the shared strategy descriptor. */}
+      <div
+        className="pl-mono"
+        title={strategy.desc}
+        style={{ fontSize: 9, color: 'var(--fg-3)', margin: '0 0 8px', padding: '5px 7px', background: 'var(--bg-3)', border: '1px solid var(--rule-2)', lineHeight: 1.5 }}
+      >
+        <span style={{ color: 'var(--accent)' }}>Mappning: {strategy.label}</span>
+        <span style={{ color: 'var(--fg-4)' }}> — {strategy.desc}</span>
+      </div>
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6 }}>
         {currentTemplate && (
           <button

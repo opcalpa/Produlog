@@ -23,6 +23,7 @@ export const CATALOG_TEMPLATES = [
       headingColor: '#1a1a1a',
       bgColor: '#ffffff',
       accentColor: '#1a1a1a',
+      paletteStrategy: 'quiet',
       tableBorderColor: '#e5e5e5',
       tableHeaderBg: '#ffffff',
       tableHeaderColor: '#999999',
@@ -86,6 +87,7 @@ export const CATALOG_TEMPLATES = [
       headingColor: '#1a1a1a',
       bgColor: '#ffffff',
       accentColor: '#333333',
+      paletteStrategy: 'quiet',
       tableBorderColor: '#d4d4d4',
       tableHeaderBg: '#fafafa',
       tableHeaderColor: '#666666',
@@ -148,6 +150,7 @@ export const CATALOG_TEMPLATES = [
       headingColor: '#1a1a1a',
       bgColor: '#f5f0eb',
       accentColor: '#e63b2e',
+      paletteStrategy: 'editorial',
       tableBorderColor: '#d6cec4',
       tableHeaderBg: '#f5f0eb',
       tableHeaderColor: '#8a7d6b',
@@ -211,6 +214,7 @@ export const CATALOG_TEMPLATES = [
       headingColor: '#ededed',
       bgColor: '#0e0e0e',
       accentColor: '#c4814f',
+      paletteStrategy: 'noir',
       tableBorderColor: '#262626',
       tableHeaderBg: '#0a0a0a',
       tableHeaderColor: '#c4814f',
@@ -276,6 +280,7 @@ export const CATALOG_TEMPLATES = [
       headingColor: '#2d2d2d',
       bgColor: '#e8e4de',
       accentColor: '#5a4a3a',
+      paletteStrategy: 'earthy',
       tableBorderColor: '#ccc5bb',
       tableHeaderBg: '#e8e4de',
       tableHeaderColor: '#7a6e60',
@@ -341,6 +346,7 @@ export const CATALOG_TEMPLATES = [
       headingColor: '#2d2d2d',
       bgColor: '#d4cfc7',
       accentColor: '#4a4a4a',
+      paletteStrategy: 'earthy',
       tableBorderColor: '#b8b3aa',
       tableHeaderBg: '#d4cfc7',
       tableHeaderColor: '#5a5a5a',
@@ -400,6 +406,7 @@ export const CATALOG_TEMPLATES = [
       headingColor: '#1a1a1a',
       bgColor: '#ffffff',
       accentColor: '#2d2d2d',
+      paletteStrategy: 'quiet',
       tableBorderColor: '#e0e0e0',
       tableHeaderBg: '#fafafa',
       tableHeaderColor: '#666666',
@@ -488,6 +495,10 @@ export function mapTemplateToDocumentStyles(template) {
     // and the template gallery — not just the ones that set it by hand.
     templateId: template.id,
   };
+
+  // Carry the palette strategy (Fas 2) so "Apply brand colors" / Palette Library
+  // land per-template even on a customised catalog, not just a pristine template.
+  if (s.paletteStrategy) result.paletteStrategy = s.paletteStrategy;
 
   if (s.categoryHeaderStyle) result.categoryHeaderStyle = s.categoryHeaderStyle;
   if (s.tableBorderStyle) result.tableBorderStyle = s.tableBorderStyle;
