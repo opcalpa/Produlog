@@ -14,6 +14,7 @@ import { trackAgentEvent, saveAgentMemory, sourceOfProposal } from '../../agent/
 import { buildProactiveSuggestions } from '../../agent/proactive';
 import { buildCsvImportProposal, fileLooksLikeExcel, fileTooBig } from '../../agent/fileImport';
 import { buildIngestPlan, applyIngestPlan, readDroppedItems } from '../../agent/ingestFolder';
+import useGenerationStore from '../../store/useGenerationStore';
 import { getHelperFaq } from '../layout/helperContent';
 import { routeForTarget } from '../layout/tourTargets';
 
@@ -107,7 +108,8 @@ export default function AssistantWidget() {
       const manifest = items ? await readDroppedItems(items) : { images: [], sheets: [], others: [] };
       const plan = buildIngestPlan(manifest, {});
       if (plan.dataMode === 'empty') { addMessage({ role: 'assistant', text: t('assistantFolderEmpty') || 'No images or spreadsheet found in that folder.' }); return; }
-      await applyIngestPlan(plan);
+      const result = await applyIngestPlan(plan);
+      useGenerationStore.getState().setDecisions(result.decisions || [], '', result.gaps || []);
       const lines = plan.decisions.map((d) => `• ${d.label}: ${d.value}`).join('\n');
       const gaps = plan.gaps.length ? '\n\n' + plan.gaps.map((g) => `⚠︎ ${g.hint}`).join('\n') : '';
       addMessage({ role: 'assistant', text: (t('assistantFolderDone') || 'Done — built a catalog from your folder:') + '\n' + lines + gaps, showTarget: '/catalog' });

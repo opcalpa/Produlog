@@ -846,7 +846,7 @@ export default function OnboardingWizard({ onComplete }) {
         plan.vibe = vibe;
         plan.brandProfile = brandNameInput ? { brandName: brandNameInput } : undefined;
         const result = await applyIngestPlan(plan);
-        useGenerationStore.getState().setDecisions(result.decisions || [], vibe || '');
+        useGenerationStore.getState().setDecisions(result.decisions || [], vibe || '', result.gaps || []);
       } catch (err) {
         console.warn('[onboarding] folder ingest failed:', err?.message);
       }

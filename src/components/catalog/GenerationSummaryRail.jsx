@@ -2,7 +2,20 @@ import { useState } from 'react';
 import useGenerationStore from '../../store/useGenerationStore';
 import useTableStore from '../../store/useTableStore';
 import useCatalogPageStore from '../../store/useCatalogPageStore';
+import useAssistantStore from '../../store/useAssistantStore';
 import { refineVibeDesign, specToDocumentStyles, columnSummary } from '../../lib/vibeRefine';
+
+// Turn folder-ingest gaps into a concrete Kaisa follow-up ("request afterward"):
+// each gap becomes one actionable next step the user can act on now.
+function gapGuidance(gaps) {
+  const steps = gaps.map((g) => {
+    if (g.kind === 'missing-price') return '• Priser saknas — öppna tabellen och lägg till en pris­kolumn eller fyll i pris­cellerna.';
+    if (g.kind === 'unmatched-image') return `• ${g.refs?.length || 'Några'} bild(er) är inte kopplade till en produkt — öppna bild­biblioteket och tagga dem, eller döp om filerna så de innehåller produktens SKU.`;
+    if (g.kind === 'unparsed-file') return `• ${g.refs?.length || 'Några'} fil(er) kunde jag inte tolka (t.ex. PDF) — lägg in den infon manuellt så länge (AI-tolkning av dokument är på väg).`;
+    return `• ${g.hint}`;
+  });
+  return 'Här är vad som saknas för en helt färdig katalog:\n' + steps.join('\n');
+}
 
 // First slice of the review-rail / curation vision: after "generate from a
 // spreadsheet", the catalog editor shows what the conductor decided (template,
@@ -12,13 +25,24 @@ import { refineVibeDesign, specToDocumentStyles, columnSummary } from '../../lib
 // toward the vibe (base generation stays 0 credits). Dismissible.
 export default function GenerationSummaryRail() {
   const decisions = useGenerationStore((s) => s.decisions);
+  const gaps = useGenerationStore((s) => s.gaps);
   const vibe = useGenerationStore((s) => s.vibe);
   const clear = useGenerationStore((s) => s.clearDecisions);
 
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState(null); // { ok } | { text }
 
-  if (!decisions || decisions.length === 0) return null;
+  const hasDecisions = decisions && decisions.length > 0;
+  const hasGaps = gaps && gaps.length > 0;
+  if (!hasDecisions && !hasGaps) return null;
+
+  // "Fix with Kaisa" — open the assistant and hand it the ingest gaps as a
+  // concrete follow-up list (the deterministic "request afterward" loop).
+  const fixWithKaisa = () => {
+    const a = useAssistantStore.getState();
+    a.setOpen(true);
+    a.addMessage({ role: 'assistant', text: gapGuidance(gaps) });
+  };
 
   const refine = async () => {
     if (busy) return;
@@ -67,7 +91,33 @@ export default function GenerationSummaryRail() {
             <span style={{ color: 'var(--fg)' }}>{d.value}</span>
           </span>
         ))}
+        {/* Gaps — what the ingest could NOT resolve, shown so "request afterward"
+            is visible at exactly the moment the catalog appears. Amber, distinct
+            from the decision chips. */}
+        {gaps.map((g, i) => (
+          <span
+            key={`gap_${i}`}
+            title={g.hint}
+            style={{
+              display: 'inline-flex', alignItems: 'baseline', gap: 6, whiteSpace: 'nowrap',
+              fontSize: 11, padding: '3px 9px', border: '1px solid #b7791f66',
+              borderRadius: 6, background: '#b7791f18', color: '#b7791f', cursor: 'default',
+            }}
+          >
+            <span className="pl-caps" style={{ fontSize: 9 }}>⚠ {g.hint}</span>
+          </span>
+        ))}
       </div>
+
+      {hasGaps && (
+        <button
+          onClick={fixWithKaisa}
+          className="pl-mono pl-caps"
+          style={{ fontSize: 9, color: 'var(--accent)', background: 'transparent', border: '1px solid var(--accent)', borderRadius: 6, padding: '4px 10px', cursor: 'pointer', whiteSpace: 'nowrap', flexShrink: 0 }}
+        >
+          Fix with Kaisa →
+        </button>
+      )}
 
       {msg?.text && (
         <span className="pl-mono" style={{ fontSize: 10, color: 'var(--fg-3)', whiteSpace: 'nowrap', flexShrink: 0 }}>{msg.text}</span>

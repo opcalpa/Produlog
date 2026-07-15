@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import useImageStore from '../../store/useImageStore';
 import useTableStore from '../../store/useTableStore';
 import { buildIngestPlan, applyIngestPlan } from '../../agent/ingestFolder';
+import useGenerationStore from '../../store/useGenerationStore';
 import { collectSkus } from '../../lib/autoLinkImages';
 import { analyzeImage, extractProductData } from '../../utils/imageAnalyzer';
 import RoleSelect from './RoleSelect';
@@ -419,7 +420,8 @@ export default function FolderView({ currentFolderId, onNavigate, onPreview, ima
     if (!imgs.length) { alert(t('folderNoImagesYet') || 'This folder has no images yet.'); return; }
     if (!window.confirm(t('buildCatalogConfirm') || 'Build a catalog from this folder? Products are set up from these images.')) return;
     const plan = buildIngestPlan({ images: imgs, sheets: [], others: [] }, {});
-    await applyIngestPlan(plan, { skipImages: true, productFolderIds: [currentFolderId] });
+    const result = await applyIngestPlan(plan, { skipImages: true, productFolderIds: [currentFolderId] });
+    useGenerationStore.getState().setDecisions(result.decisions || [], '', result.gaps || []);
     navigate('/catalog');
   }
 
