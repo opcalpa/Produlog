@@ -16,6 +16,7 @@ import { inferColumnTypes } from '../../utils/inferColumnTypes';
 import { mirrorCsvImagesToLibrary } from '../../utils/mirrorCsvImages';
 import { resolveVibe } from '../../agent/vibeRules';
 import generateCatalog from '../../agent/generateCatalog';
+import { buildIngestPlan, applyIngestPlan, readDroppedItems, readDirectoryFileList } from '../../agent/ingestFolder';
 import useGenerationStore from '../../store/useGenerationStore';
 import ColumnReviewStep from './ColumnReviewStep';
 
@@ -417,7 +418,7 @@ function forkGlyph(acid) {
   return { width: 40, height: 40, border: '1px solid ' + (acid ? 'var(--accent)' : 'var(--fg-3)'), color: acid ? 'var(--accent)' : 'var(--fg-3)', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontFamily: 'var(--mono)', fontSize: 18, flexShrink: 0 };
 }
 
-function ModeFork({ onManual, onGenerate, onSkip }) {
+function ModeFork({ onManual, onGenerate, onFolder, onSkip }) {
   return (
     <div className="pl-root" style={{ position: 'fixed', inset: 0, zIndex: 9999, display: 'flex', flexDirection: 'column' }}>
       <TopBar onSkip={onSkip} />
@@ -426,9 +427,17 @@ function ModeFork({ onManual, onGenerate, onSkip }) {
           <StepHeader
             kicker="00 / Welcome"
             title={<>How do you want to <span className="pl-acid">begin</span>?</>}
-            body="Two ways in. Generate a finished catalog from a spreadsheet in seconds — or set everything up yourself, step by step."
+            body="Three ways in. Drop a whole folder or a spreadsheet and let Produlog build the catalog for you — or set everything up yourself, step by step."
           />
           <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+            <button onClick={onFolder} style={forkCard}>
+              <span className="pl-chip acid" style={{ position: 'absolute', top: 16, right: 16 }}>new</span>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 14, marginBottom: 8 }}>
+                <span style={forkGlyph(true)}>❏</span>
+                <div className="pl-display" style={{ fontSize: 24, fontWeight: 700, letterSpacing: '-0.025em' }}>Drop a folder</div>
+              </div>
+              <div className="pl-fg-2" style={{ fontSize: 14, lineHeight: 1.55 }}>Drop your product folder — images, a spreadsheet, subfolders and all. Produlog reads the structure, builds your image library and a catalog from it. Subfolders become categories; filenames link images to products. No credits.</div>
+            </button>
             <button onClick={onGenerate} style={forkCard}>
               <span className="pl-chip acid" style={{ position: 'absolute', top: 16, right: 16 }}>fastest</span>
               <div style={{ display: 'flex', alignItems: 'center', gap: 14, marginBottom: 8 }}>
@@ -548,6 +557,138 @@ function GenerateFlow({ onBack, onSkip, onGenerate }) {
         </div>
       </div>
       <input ref={fileRef} type="file" accept=".csv,text/csv" style={{ display: 'none' }} onChange={(e) => { readFile(e.target.files?.[0]); e.target.value = ''; }} />
+    </div>
+  );
+}
+
+// "Drop a folder" — the whole-folder ingest door. Reads an OS folder (drag-drop
+// or picker) into a manifest, previews what the deterministic engine found
+// (products, categories, gaps), then builds the enriched library + catalog.
+function FolderFlow({ onBack, onSkip, onBuild }) {
+  const [plan, setPlan] = useState(null);
+  const [meta, setMeta] = useState(null); // { images, sheets, others } | { error }
+  const [vibe, setVibe] = useState('');
+  const [brandName, setBrandName] = useState('');
+  const [dragOver, setDragOver] = useState(false);
+  const [scanning, setScanning] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const dirRef = useRef(null);
+
+  const ingestManifest = (manifest) => {
+    const total = manifest.images.length + manifest.sheets.length + manifest.others.length;
+    if (!total) { setMeta({ error: true }); setPlan(null); return; }
+    const p = buildIngestPlan(manifest, { vibe: vibe.trim(), brandProfile: brandName.trim() ? { brandName: brandName.trim() } : undefined });
+    setPlan(p);
+    setMeta({ images: manifest.images.length, sheets: manifest.sheets.length, others: manifest.others.length });
+  };
+
+  const onDrop = async (e) => {
+    e.preventDefault(); setDragOver(false);
+    const items = e.dataTransfer.items;
+    if (!items) return;
+    setScanning(true);
+    try { ingestManifest(await readDroppedItems(items)); } finally { setScanning(false); }
+  };
+
+  const onPick = async (e) => {
+    const files = e.target.files; e.target.value = '';
+    if (!files?.length) return;
+    setScanning(true);
+    try { ingestManifest(await readDirectoryFileList(files)); } finally { setScanning(false); }
+  };
+
+  const pickDir = () => { if (dirRef.current) { dirRef.current.webkitdirectory = true; dirRef.current.click(); } };
+
+  const run = () => {
+    if (!plan || busy) return;
+    setBusy(true);
+    setTimeout(() => onBuild(plan, vibe.trim(), brandName.trim()), 30);
+  };
+
+  const field = { width: '100%', fontSize: 13, padding: '11px 12px', background: 'var(--bg)', border: '1px solid var(--rule-2)', color: 'var(--fg)', fontFamily: 'inherit', marginTop: 6 };
+  const label = { fontSize: 9 };
+  const ok = plan && plan.dataMode !== 'empty';
+
+  return (
+    <div className="pl-root" style={{ position: 'fixed', inset: 0, zIndex: 9999, display: 'flex', flexDirection: 'column' }}>
+      <TopBar onSkip={onSkip} />
+      <div style={{ flex: 1, overflow: 'auto', background: 'var(--bg)' }}>
+        <div style={{ width: '100%', maxWidth: 640, margin: '0 auto', padding: 40 }}>
+          <button onClick={onBack} className="pl-btn pl-btn-caps pl-fg-3" style={{ fontSize: 10, marginBottom: 24 }}>← Back</button>
+          <StepHeader
+            kicker="00 / Folder"
+            title={<>Folder in, <span className="pl-acid">catalog</span> out.</>}
+            body="Drop your product folder — images, a spreadsheet, subfolders and all. We read the structure, build your image library and a catalog from it. Subfolders become categories; filenames link images to products. Deterministic, no credits."
+          />
+          {/* Folder dropzone */}
+          <div
+            onClick={pickDir}
+            onDragOver={(e) => { e.preventDefault(); setDragOver(true); }}
+            onDragLeave={() => setDragOver(false)}
+            onDrop={onDrop}
+            style={{
+              padding: '30px 20px', textAlign: 'center', cursor: 'pointer', marginBottom: 22,
+              border: '1.5px dashed ' + (dragOver ? 'var(--accent)' : ok ? 'var(--accent)' : 'var(--rule-2)'),
+              background: dragOver || ok ? 'rgba(212,237,31,0.05)' : 'var(--bg-2)', transition: 'all 0.18s',
+            }}
+          >
+            {scanning ? (
+              <div style={{ fontSize: 13 }} className="pl-fg-2">Reading folder…</div>
+            ) : ok ? (
+              <>
+                <div className="pl-mono" style={{ fontSize: 18, marginBottom: 6, color: 'var(--accent)' }}>✓</div>
+                <div style={{ fontSize: 13 }}>
+                  <span className="pl-acid">{meta.images}</span> image{meta.images === 1 ? '' : 's'}
+                  {meta.sheets ? <> · <span className="pl-acid">{meta.sheets}</span> spreadsheet{meta.sheets === 1 ? '' : 's'}</> : null}
+                  {meta.others ? <> · <span className="pl-fg-3">{meta.others} other</span></> : null}
+                </div>
+                <div className="pl-fg-3" style={{ fontSize: 11, marginTop: 4 }}>click to choose a different folder</div>
+              </>
+            ) : (
+              <>
+                <div className="pl-mono" style={{ fontSize: 18, marginBottom: 6, color: 'var(--accent)' }}>❏</div>
+                <div style={{ fontSize: 13 }}>Drop your product folder here — or <span className="pl-acid">click to choose a folder</span></div>
+                <div className="pl-fg-3" style={{ fontSize: 11, marginTop: 4 }}>{meta?.error ? 'That folder had no images or spreadsheet' : 'images + optional spreadsheet · subfolders become categories'}</div>
+              </>
+            )}
+          </div>
+
+          {/* What the engine found (deterministic preview) */}
+          {ok && (
+            <div style={{ marginBottom: 22, padding: '12px 14px', border: '1px solid var(--rule-2)', background: 'var(--bg-2)' }}>
+              <div className="pl-mono pl-caps pl-fg-3" style={{ fontSize: 9, marginBottom: 8 }}>What we found</div>
+              {plan.decisions.map((d) => (
+                <div key={d.key} style={{ display: 'flex', justifyContent: 'space-between', gap: 12, fontSize: 12, padding: '2px 0' }}>
+                  <span className="pl-fg-3">{d.label}</span>
+                  <span className="pl-fg" style={{ textAlign: 'right' }}>{d.value}</span>
+                </div>
+              ))}
+              {plan.gaps.length > 0 && (
+                <div className="pl-fg-4" style={{ fontSize: 11, marginTop: 8, lineHeight: 1.5, borderTop: '1px solid var(--rule)', paddingTop: 8 }}>
+                  {plan.gaps.map((g, i) => <div key={i}>• {g.hint}</div>)}
+                  <div style={{ marginTop: 4 }} className="pl-fg-3">You can fill these in after — or ask Kaisa.</div>
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* Vibe */}
+          <div className="pl-mono pl-caps pl-fg-3" style={label}>✦ Describe the vibe <span className="pl-fg-4">(optional)</span></div>
+          <input value={vibe} onChange={(e) => setVibe(e.target.value)} placeholder="skandinaviskt, dämpat, editorial · lyxigt mörkt · warm earthy" style={{ ...field, marginBottom: 18 }} />
+          {/* Brand name */}
+          <div className="pl-mono pl-caps pl-fg-3" style={label}>Brand name <span className="pl-fg-4">(optional)</span></div>
+          <input value={brandName} onChange={(e) => setBrandName(e.target.value)} placeholder="e.g. Maja Linen Studio" style={{ ...field, marginBottom: 28 }} />
+          <button
+            onClick={run}
+            disabled={!ok || busy}
+            className={ok && !busy ? 'pl-btn pl-btn-acid pl-btn-caps pl-btn-lg' : 'pl-btn pl-btn-line pl-btn-caps pl-btn-lg'}
+            style={{ fontSize: 11, width: '100%', opacity: ok && !busy ? 1 : 0.5, pointerEvents: ok && !busy ? 'auto' : 'none' }}
+          >
+            {busy ? 'Building your catalog…' : 'Build my catalog →'}
+          </button>
+        </div>
+      </div>
+      <input ref={dirRef} type="file" multiple style={{ display: 'none' }} onChange={onPick} />
     </div>
   );
 }
@@ -696,12 +837,33 @@ export default function OnboardingWizard({ onComplete }) {
     navigate('/catalog');
   }, [finish, navigate]);
 
+  // "Drop a folder" path — deterministic folder ingest (0 credits): builds the
+  // enriched image library + a catalog from the folder, then lands in the editor.
+  // Reuses the SAME engine as the Kaisa/library doors (single source).
+  const runFolderIngest = useCallback((plan, vibe, brandNameInput) => {
+    (async () => {
+      try {
+        plan.vibe = vibe;
+        plan.brandProfile = brandNameInput ? { brandName: brandNameInput } : undefined;
+        const result = await applyIngestPlan(plan);
+        useGenerationStore.getState().setDecisions(result.decisions || [], vibe || '');
+      } catch (err) {
+        console.warn('[onboarding] folder ingest failed:', err?.message);
+      }
+      finish();
+      navigate('/catalog');
+    })();
+  }, [finish, navigate]);
+
   // Front-door fork — the new first screen. Manual flow below is untouched.
   if (mode === null) {
-    return <ModeFork onManual={() => { setMode('manual'); setStep(0); }} onGenerate={() => setMode('generate')} onSkip={finish} />;
+    return <ModeFork onManual={() => { setMode('manual'); setStep(0); }} onGenerate={() => setMode('generate')} onFolder={() => setMode('folder')} onSkip={finish} />;
   }
   if (mode === 'generate') {
     return <GenerateFlow onBack={() => setMode(null)} onSkip={finish} onGenerate={runGenerate} />;
+  }
+  if (mode === 'folder') {
+    return <FolderFlow onBack={() => setMode(null)} onSkip={finish} onBuild={runFolderIngest} />;
   }
 
   if (pendingImport) {

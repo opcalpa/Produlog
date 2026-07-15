@@ -13,6 +13,7 @@ import { llmRouteCommand, hasAiSession } from '../../agent/llmRoute';
 import { trackAgentEvent, saveAgentMemory, sourceOfProposal } from '../../agent/agentTelemetry';
 import { buildProactiveSuggestions } from '../../agent/proactive';
 import { buildCsvImportProposal, fileLooksLikeExcel, fileTooBig } from '../../agent/fileImport';
+import { buildIngestPlan, applyIngestPlan, readDroppedItems } from '../../agent/ingestFolder';
 import { getHelperFaq } from '../layout/helperContent';
 import { routeForTarget } from '../layout/tourTargets';
 
@@ -80,6 +81,41 @@ export default function AssistantWidget() {
     }
     addMessage({ role: 'assistant', proposals: [{ ...res.proposal, state: 'pending' }] });
     trackAgentEvent('proposed', { source: 'rules', actionType: 'import_data' });
+  }
+
+  // Door 2 — drop a whole folder (or a batch of images) straight into Kaisa.
+  // A single CSV keeps its confirm-first proposal (handleFile); a FOLDER or
+  // image drop is an unambiguous "ingest this" gesture, so it runs the shared
+  // engine (same as the onboarding door) and reports what it built. Additive to
+  // the image library; the table is synthesized/parsed via generateCatalog.
+  async function handleDrop(e) {
+    e.preventDefault();
+    setDragOver(false);
+    const dt = e.dataTransfer;
+    const items = dt?.items;
+    const files = dt?.files ? Array.from(dt.files) : [];
+    let hasDir = false;
+    if (items) {
+      for (let i = 0; i < items.length; i++) { if (items[i].webkitGetAsEntry?.()?.isDirectory) hasDir = true; }
+    }
+    const imageCount = files.filter((f) => f.type.startsWith('image/')).length;
+    if (!hasDir && imageCount === 0) { handleFile(files[0]); return; } // plain CSV → existing path
+
+    addMessage({ role: 'user', text: hasDir ? '📁 ' + (t('assistantFolderDropped') || 'Folder') : `🖼️ ${imageCount} ${t('images').toLowerCase()}` });
+    addMessage({ role: 'assistant', text: t('assistantReadingFolder') || 'Reading the folder…' });
+    try {
+      const manifest = items ? await readDroppedItems(items) : { images: [], sheets: [], others: [] };
+      const plan = buildIngestPlan(manifest, {});
+      if (plan.dataMode === 'empty') { addMessage({ role: 'assistant', text: t('assistantFolderEmpty') || 'No images or spreadsheet found in that folder.' }); return; }
+      await applyIngestPlan(plan);
+      const lines = plan.decisions.map((d) => `• ${d.label}: ${d.value}`).join('\n');
+      const gaps = plan.gaps.length ? '\n\n' + plan.gaps.map((g) => `⚠︎ ${g.hint}`).join('\n') : '';
+      addMessage({ role: 'assistant', text: (t('assistantFolderDone') || 'Done — built a catalog from your folder:') + '\n' + lines + gaps, showTarget: '/catalog' });
+      trackAgentEvent('applied', { source: 'rules', actionType: 'ingest_folder' });
+      navigate('/catalog');
+    } catch (err) {
+      addMessage({ role: 'assistant', text: (t('assistantFolderFailed') || 'Could not read that folder: ') + (err?.message || '') });
+    }
   }
 
   // Fas 5: röst via Web Speech API där det finns (Chrome/Edge — Produlog är
@@ -395,7 +431,7 @@ export default function AssistantWidget() {
           className="pl-grid-menu border rounded-lg"
           onDragOver={(e) => { e.preventDefault(); setDragOver(true); }}
           onDragLeave={() => setDragOver(false)}
-          onDrop={(e) => { e.preventDefault(); setDragOver(false); handleFile(e.dataTransfer?.files?.[0]); }}
+          onDrop={handleDrop}
           style={{
             position: 'fixed', right: 18, bottom: 68, zIndex: 91,
             width: PANEL_W, maxWidth: 'calc(100vw - 36px)', height: 460, maxHeight: 'calc(100vh - 120px)',

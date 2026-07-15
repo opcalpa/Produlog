@@ -1,6 +1,8 @@
 import { useState, useRef } from 'react';
+import { useNavigate } from 'react-router-dom';
 import useImageStore from '../../store/useImageStore';
 import useTableStore from '../../store/useTableStore';
+import { buildIngestPlan, applyIngestPlan } from '../../agent/ingestFolder';
 import { collectSkus } from '../../lib/autoLinkImages';
 import { analyzeImage, extractProductData } from '../../utils/imageAnalyzer';
 import RoleSelect from './RoleSelect';
@@ -276,6 +278,7 @@ function getFolderPath(folders, folderId) {
 
 export default function FolderView({ currentFolderId, onNavigate, onPreview, imageFilter }) {
   const t = useT();
+  const navigate = useNavigate();
   const folders = useImageStore((s) => s.folders);
   const addFolder = useImageStore((s) => s.addFolder);
   const addImage = useImageStore((s) => s.addImage);
@@ -397,6 +400,27 @@ export default function FolderView({ currentFolderId, onNavigate, onPreview, ima
         ? `No filenames matched a SKU — ${unmatched} image${unmatched === 1 ? '' : 's'} need tagging by hand.`
         : 'All images already carry a SKU.');
     }
+  }
+
+  // Door 3 — "Build catalog from this folder": reuse the SHARED ingest engine
+  // on images that already live in the library. Synthesizes a product table from
+  // the folder (categories from subfolders, SKU from filenames), points the
+  // catalog's product-image source at this folder, and lands in the editor.
+  async function buildCatalogFromFolder() {
+    const folder = findFolder(folders, currentFolderId);
+    if (!folder) return;
+    const base = getFolderPath(folders, currentFolderId).split('/').filter(Boolean);
+    const imgs = [];
+    const walk = (f, segs) => {
+      for (const im of f.images) if (!im.deletedAt) imgs.push({ name: im.name, path: segs, dataUrl: im.src });
+      for (const c of f.children) walk(c, [...segs, c.name]);
+    };
+    walk(folder, base);
+    if (!imgs.length) { alert(t('folderNoImagesYet') || 'This folder has no images yet.'); return; }
+    if (!window.confirm(t('buildCatalogConfirm') || 'Build a catalog from this folder? Products are set up from these images.')) return;
+    const plan = buildIngestPlan({ images: imgs, sheets: [], others: [] }, {});
+    await applyIngestPlan(plan, { skipImages: true, productFolderIds: [currentFolderId] });
+    navigate('/catalog');
   }
 
   function handleFileUpload(files, targetFolderId) {
@@ -911,6 +935,16 @@ export default function FolderView({ currentFolderId, onNavigate, onPreview, ima
             className="hidden"
             onChange={(e) => handleFileUpload(e.target.files, currentFolderId)}
           />
+          <button
+            onClick={buildCatalogFromFolder}
+            className="px-3 py-1.5 text-sm border border-gray-900 bg-gray-900 text-white rounded-md hover:bg-gray-800 flex items-center gap-1.5"
+            title="Build a catalog from this folder — synthesizes products from these images (subfolders → categories)"
+          >
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <rect x="3" y="3" width="7" height="7" /><rect x="14" y="3" width="7" height="7" /><rect x="14" y="14" width="7" height="7" /><rect x="3" y="14" width="7" height="7" />
+            </svg>
+            Build catalog from folder
+          </button>
           <button
             onClick={() => setShowPixabay(true)}
             className="px-3 py-1.5 text-sm border border-gray-300 rounded-md hover:bg-gray-50 text-gray-700 flex items-center gap-1.5"
