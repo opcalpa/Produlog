@@ -917,3 +917,42 @@ updated: 2026-07-14
 ---
 ## Fas 4 — refaktorera mallar + demokataloger till ren roll-struktur
 Idag hårdkodar varje mall ~10 spridda hex i styles. Refaktorera till en tydlig semantisk roll-struktur (namngivna slots + paletteStrategy) så varje mall blir ett förutsägbart mål för valfri palett, och uppdatera de 3 demokatalogerna att följa samma struktur. Ökar sannolikheten att palett-applicering blir snygg vid ALLA försök. STOR/delikat (rör alla 7 mallar + demos + render-pipe) — görs SIST, när motorn+biblioteket bevisat modellen. Calle vill ha detta som fundament men de-riskat efter Fas 1-3.
+
+## AI Image Studio (beslutad riktning 2026-07-16): gör halvdana bilder proffsiga — utan att hitta på produkten
+Calle-beslut: Produlog ska erbjuda en AI-fotostudio som låter små brands UTAN riktig studio ta enkla, guidade mobilfoton (produkten mot så ren bakgrund som möjligt hemma) och få proffsiga, sammanhållna katalogbilder tillbaka. Detta höjer produkten till "proffs-nivå" och förstärker "mapp in, katalog ut": rå input → premium output.
+DEN HELIGA SKILJELINJEN: AI arbetar RUNT den riktiga produkten, aldrig genom att generera själva produkten. En katalog är ett nästan-juridiskt dokument — genererade/approximerade produkter = felköp, reklamationer, förlorat brand-förtroende (Vanessa förskräcks). Riktiga produkt-pixlar bevaras ALLTID; genererat innehåll (bakgrund/miljö/ljus) är opt-in och tydligt märkt. Text-till-bild av hela produkter byggs INTE (på sin höjd hårt märkt "utkast, ej för publicering").
+Prioritetsordning (Calles rangordning): (1) produktförbättring = KEY, (2) produkt-i-miljö, (3) brand-bakgrunder. Vill framgent ha ALLA tre spåren.
+GEMENSAMMA SKYDDSRÄCKEN (alla tre kort): ADDITIVT (rör aldrig originalbilden — polerad version är ny asset, original kvar). CREDIT-MÄTT (bildgen är dyrt, krockar med 0-credit-ingest-själen → tydligt premium-gated, server-nyckel, cache + rate-limit + meter, aldrig smygdebitering). KURERAD (async-UX + "granska/välj om"-steg som skriver decisions[] — samma agent-läsbara mönster som ingest/palette). LICENS: @imgly (useAutoCutout.js) är AGPL (readiness-flaggat) — reds ut innan vi bygger vidare på cutout.
+
+---
+id: ai-studio-product-polish
+status: todo
+priority: P1
+tags: [ai-image, studio, product-photo, premium, monetization, key]
+created: 2026-07-16
+updated: 2026-07-16
+---
+## Tier 1 (KEY) — produktfoto-polering: sliskiga mobilbilder → enhetliga premium-bilder
+Ta en mapp med råa mobilfoton och gör dem proffsiga OCH sammanhållna, med produkten oförändrad: frilägg (bygg på useAutoCutout.js/@imgly) → ren eller brand-färgad bakgrund → relighting/skugga/upscale → enhetlig beskärning/format på HELA seten så katalogen ser uniform ut. Riktiga produkt-pixlar bevaras. Detta är den största, minst riskabla vinsten och kopplar direkt till "mapp in, katalog ut" (ingest-motorn matar in råa bilder, studion polerar). Grund finns redan (cutout). Behöver: bakgrunds-/relight-/upscale-pipeline (server-edge eller client), batch-UX med granskning, premium-gate. Beslutsrad visar vad som gjordes per bild.
+
+---
+id: ai-studio-product-in-scene
+status: todo
+priority: P2
+tags: [ai-image, studio, lifestyle, compositing, guided-capture]
+created: 2026-07-16
+updated: 2026-07-16
+---
+## Tier 2 — produkt-i-miljö + guidad mobilfotografering
+Klistra in den FRILAGDA riktiga produkten i en genererad livsstils-/miljöscen (riktig produkt, genererad värld) — inpainting/compositing, inte produktgenerering. Kopplat: en GUIDAD foto-flow i appen (helst mobil) som coachar användaren att ta bra råfoton hemma (ren bakgrund, jämnt ljus, rätt vinkel) så att Tier 1+2 får bästa möjliga input. Visionen: ta några guidade bilder med mobilen mot vit vägg → få tillbaka produkten snyggt placerad i passande miljöer som matchar katalogen/kollektionen. Fidelitets-skyddsräcke: produkten komponeras in oförändrad; bara världen runt genereras. Bygger på Tier 1 (cutout/polish).
+
+---
+id: ai-studio-brand-backgrounds
+status: todo
+priority: P2
+tags: [ai-image, studio, backgrounds, flux, brand, cover]
+created: 2026-07-16
+updated: 2026-07-16
+---
+## Tier 3 — brand-anpassade bakgrunder & miljöer (FLUX)
+Generera vackra, detaljrika bakgrunder/miljöer anpassade per användare/brand/katalog/kollektion — för omslag, special-sidor, kollektions-uppslag. Här spelar exakthet ingen roll (det är stämning), så generativ risk är låg. Mata brand-färger + vibe (återanvänd smart-palette/vibe-riktningen) → skräddarsydd bakgrund. Provider: fal.ai rekommenderad (snabb/billig FLUX), edge-fn som speglar vibe-refine/ingest-interpret (server-nyckel FAL_KEY, credit-cap, agent_route_cache/usage, ingen migration). Detta var den ursprungliga "flux 10 bakgrunder"-idén, nu del av studion.
