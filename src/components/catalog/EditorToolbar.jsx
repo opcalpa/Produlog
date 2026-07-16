@@ -1,7 +1,5 @@
-import { useState } from 'react';
-import { FONT_LIST, FONT_WEIGHTS } from '../../hooks/useGoogleFonts';
+import { FONT_WEIGHTS } from '../../hooks/useGoogleFonts';
 import FontPicker from './FontPicker';
-import StockImagePicker from './StockImagePicker';
 
 export function resizeImage(file, maxSize = 1200) {
   return new Promise((resolve) => {
@@ -50,7 +48,6 @@ export default function EditorToolbar({
   bgOpacity,
   onBgOpacityChange,
 }) {
-  const [stockMode, setStockMode] = useState(null); // null, 'image', 'background'
 
   async function handleAddImage() {
     const input = document.createElement('input');
@@ -96,12 +93,6 @@ export default function EditorToolbar({
       >
         Add Image
       </button>
-      <button
-        onClick={() => setStockMode('image')}
-        className="text-sm px-3 py-1.5 rounded border border-emerald-300 text-emerald-700 hover:bg-emerald-50"
-      >
-        Stock Photo
-      </button>
 
       {(pageType === 'front' || pageType === 'back' || pageType === 'free') && (
         <>
@@ -122,13 +113,6 @@ export default function EditorToolbar({
           >
             Set Background
           </button>
-          <button
-            onClick={() => setStockMode('background')}
-            className="text-sm px-3 py-1.5 rounded border border-emerald-300 text-emerald-700 hover:bg-emerald-50"
-            title="Stock photo as background"
-          >
-            Stock BG
-          </button>
           {backgroundImage && (
             <button
               onClick={onClearBackground}
@@ -140,23 +124,6 @@ export default function EditorToolbar({
         </>
       )}
 
-      <StockImagePicker
-        open={stockMode !== null}
-        onClose={() => setStockMode(null)}
-        onSelect={({ url }) => {
-          if (stockMode === 'background') {
-            const img = new Image();
-            img.crossOrigin = 'anonymous';
-            img.onload = () => onSetBackground(url, img.naturalWidth, img.naturalHeight);
-            img.src = url;
-          } else {
-            onAddImage({ src: url, width: 300, height: 200 });
-          }
-          setStockMode(null);
-        }}
-        defaultQuery={pageType === 'front' ? 'product catalog cover' : pageType === 'back' ? 'contact business' : ''}
-        preferOrientation="landscape"
-      />
 
       {/* Background opacity (when bg edit mode active) */}
       {bgEditMode && (

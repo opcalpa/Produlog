@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import useTableStore from '../../store/useTableStore';
-import StockImagePicker from '../catalog/StockImagePicker';
 import { useT } from '../../i18n/useI18n';
 import { deriveCollections } from '../../utils/deriveCollections';
 
@@ -168,7 +167,6 @@ function CollectionRow({ coll, compact = false, selected, onSelect, image, onIma
 function CollectionImageCell({ image, onImageChange, name, editing }) {
   const [showInput, setShowInput] = useState(false);
   const [urlValue, setUrlValue] = useState('');
-  const [stockOpen, setStockOpen] = useState(false);
   const fileRef = useRef(null);
 
   function handleFileUpload(e) {
@@ -234,17 +232,9 @@ function CollectionImageCell({ image, onImageChange, name, editing }) {
             )}
           </div>
           <button onClick={() => fileRef.current?.click()} className="w-full text-xs py-1 rounded transition-colors" style={{ color: 'var(--fg-2)' }}>Upload file</button>
-          <button onClick={() => { setStockOpen(true); setShowInput(false); }} className="w-full text-xs py-1 rounded transition-colors" style={{ color: 'var(--accent)' }}>Stock photos</button>
           <button onClick={() => { setShowInput(false); setUrlValue(''); }} className="w-full text-xs py-0.5" style={{ color: 'var(--fg-3)' }}>Cancel</button>
         </div>
       )}
-      <StockImagePicker
-        open={stockOpen}
-        onClose={() => setStockOpen(false)}
-        onSelect={({ url }) => { onImageChange(url); setStockOpen(false); }}
-        defaultQuery={name}
-        preferOrientation="landscape"
-      />
     </div>
   );
 }

@@ -3,7 +3,6 @@ import useTableStore from '../../store/useTableStore';
 import useImageStore from '../../store/useImageStore';
 import ImageLibraryCell from './ImageLibraryCell';
 import ImagePreviewModal from '../images/ImagePreviewModal';
-import StockImagePicker from '../catalog/StockImagePicker';
 import { useT } from '../../i18n/useI18n';
 import { deriveCategories } from '../../utils/deriveCategories';
 import { categoryRoleLabel } from '../../lib/categoryLevels';
@@ -338,7 +337,6 @@ function CategoryRow({ cat, compact = false, selected, onSelect, image, onImageC
 function CategoryImageCell({ image, onImageChange, catName, editing }) {
   const [showInput, setShowInput] = useState(false);
   const [urlValue, setUrlValue] = useState('');
-  const [stockOpen, setStockOpen] = useState(false);
   const fileRef = useRef(null);
 
   function handleFileUpload(e) {
@@ -424,13 +422,6 @@ function CategoryImageCell({ image, onImageChange, catName, editing }) {
             Upload file
           </button>
           <button
-            onClick={() => { setStockOpen(true); setShowInput(false); }}
-            className="w-full text-xs py-1 rounded transition-colors"
-            style={{ color: 'var(--accent)' }}
-          >
-            Stock photos
-          </button>
-          <button
             onClick={() => { setShowInput(false); setUrlValue(''); }}
             className="w-full text-xs py-0.5"
             style={{ color: 'var(--fg-3)' }}
@@ -439,13 +430,6 @@ function CategoryImageCell({ image, onImageChange, catName, editing }) {
           </button>
         </div>
       )}
-      <StockImagePicker
-        open={stockOpen}
-        onClose={() => setStockOpen(false)}
-        onSelect={({ url }) => { onImageChange(url); setStockOpen(false); }}
-        defaultQuery={catName}
-        preferOrientation="landscape"
-      />
     </div>
   );
 }

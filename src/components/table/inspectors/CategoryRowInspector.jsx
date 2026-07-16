@@ -1,5 +1,4 @@
 import { useState, useEffect, useRef, Fragment } from 'react';
-import StockImagePicker from '../../catalog/StockImagePicker';
 import { productsInCategory } from '../../../utils/deriveCategories';
 
 // Right-rail inspector for a category-table row. Edits a category's
@@ -34,7 +33,6 @@ export default function CategoryRowInspector({
     onNameChange?.(v);
   }
   const [urlValue, setUrlValue] = useState('');
-  const [stockOpen, setStockOpen] = useState(false);
   const fileRef = useRef(null);
 
   const L = { fontSize: 9, color: 'var(--fg-3)' };
@@ -106,7 +104,6 @@ export default function CategoryRowInspector({
         </div>
         <div style={{ display: 'flex', gap: 4 }}>
           <button style={lineBtn} onClick={() => fileRef.current?.click()}>↑ Upload</button>
-          <button style={{ ...lineBtn, color: 'var(--accent)', borderColor: 'var(--accent)' }} onClick={() => setStockOpen(true)}>✦ Stock</button>
         </div>
         <div style={{ display: 'flex', gap: 4, marginTop: 6 }}>
           <input
@@ -185,13 +182,6 @@ export default function CategoryRowInspector({
       </div>
       )}
 
-      <StockImagePicker
-        open={stockOpen}
-        onClose={() => setStockOpen(false)}
-        onSelect={({ url }) => { onImageChange(url); setStockOpen(false); }}
-        defaultQuery={cat.name}
-        preferOrientation="landscape"
-      />
     </>
   );
 
