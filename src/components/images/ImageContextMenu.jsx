@@ -5,7 +5,7 @@ import { resolveRole } from '../../utils/imageAnalyzer';
 import { RoleMenuList } from './RoleSelect';
 import { useT } from '../../i18n/useI18n';
 import { cutoutImage } from '../../lib/removeBackground';
-import { studioBackdrop } from '../../lib/enhanceImage';
+import { useStudioEnhance } from '../../hooks/useStudioEnhance';
 
 export default function ImageContextMenu({ image, folderId, position, onClose, onPreview }) {
   const t = useT();
@@ -14,14 +14,12 @@ export default function ImageContextMenu({ image, folderId, position, onClose, o
   const [skuSearch, setSkuSearch] = useState('');
   const ref = useRef(null);
   const [cutoutPct, setCutoutPct] = useState(null); // null = idle, 0..100 = running
-  const [studioPct, setStudioPct] = useState(null); // null = idle, 0..100 = running
+  const { pct: studioPct, enhance: studioEnhance, revert: studioRevert } = useStudioEnhance();
   const renameImage = useImageStore((s) => s.renameImage);
   const softDeleteImage = useImageStore((s) => s.softDeleteImage);
   const updateImageTags = useImageStore((s) => s.updateImageTags);
   const applyCutout = useImageStore((s) => s.applyCutout);
   const revertCutout = useImageStore((s) => s.revertCutout);
-  const applyEnhancement = useImageStore((s) => s.applyEnhancement);
-  const revertEnhancement = useImageStore((s) => s.revertEnhancement);
   const customRoles = useImageStore((s) => s.customRoles);
   const headers = useTableStore((s) => s.headers);
   const rows = useTableStore((s) => s.rows);
@@ -93,24 +91,13 @@ export default function ImageContextMenu({ image, folderId, position, onClose, o
   }
 
   async function handleStudioBackdrop() {
-    setStudioPct(0);
-    try {
-      // Enhance from the true original if a cutout was applied, so we don't
-      // stack a backdrop onto an already-transparent cutout.
-      const source = image.originalSrc || image.src;
-      const dataUrl = await studioBackdrop(source, { backdrop: 'white', aspect: 'square' }, (p) => setStudioPct(Math.round(p * 100)));
-      applyEnhancement(image.id, dataUrl, { type: 'studio-backdrop', backdrop: 'white' });
-      setStudioPct(null);
-      onClose();
-    } catch (err) {
-      console.error('[studio] backdrop failed:', err?.message || err, err);
-      setStudioPct(null);
-      alert(t('enhanceError'));
-    }
+    const ok = await studioEnhance(image);
+    if (ok) onClose();
+    else alert(t('enhanceError'));
   }
 
   function handleRevertEnhancement() {
-    revertEnhancement(image.id);
+    studioRevert(image);
     onClose();
   }
 

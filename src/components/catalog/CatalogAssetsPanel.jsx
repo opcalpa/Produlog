@@ -1,9 +1,10 @@
 import { useState, useRef, useEffect, useMemo } from 'react';
 import useImageStore from '../../store/useImageStore';
 import { useT } from '../../i18n/useI18n';
-import { ASSET_CATEGORIES, primaryCategory } from '../../lib/assetCategories';
+import { ASSET_CATEGORIES } from '../../lib/assetCategories';
 import { ensureFolder } from '../../lib/imageFolders';
 import PixabaySearchModal from '../images/PixabaySearchModal';
+import { useStudioEnhance } from '../../hooks/useStudioEnhance';
 
 function collectFoldersByType(folders, type) {
   let result = [];
@@ -23,6 +24,12 @@ function collectImages(folder) {
 function ImageActionMenu({ image, position, onClose, onPlaceOnPage, onSetAsBackground }) {
   const t = useT();
   const ref = useRef(null);
+  const { pct: studioPct, enhance: studioEnhance, revert: studioRevert } = useStudioEnhance();
+
+  async function handleStudio() {
+    const ok = await studioEnhance(image);
+    if (ok) onClose();
+  }
 
   useEffect(() => {
     function handleClick(e) {
@@ -77,6 +84,34 @@ function ImageActionMenu({ image, position, onClose, onPlaceOnPage, onSetAsBackg
         </svg>
         {t('setAsBackground')}
       </button>
+      {studioPct !== null ? (
+        <div className="w-full text-left px-3 py-2 flex items-center gap-2.5" style={{ color: 'var(--fg-2)' }}>
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" className="animate-spin"><path d="M21 12a9 9 0 1 1-6.219-8.56" /></svg>
+          {t('enhancing', studioPct)}
+        </div>
+      ) : image.enhanced ? (
+        <button
+          onClick={() => { studioRevert(image); onClose(); }}
+          className="w-full text-left px-3 py-2 flex items-center gap-2.5"
+          style={{ color: 'var(--fg)' }}
+          onMouseEnter={(e) => { e.currentTarget.style.background = 'var(--bg-3)'; }}
+          onMouseLeave={(e) => { e.currentTarget.style.background = 'transparent'; }}
+        >
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5"><path d="M3 7v6h6" /><path d="M21 17a9 9 0 0 0-15-6.7L3 13" /></svg>
+          {t('revertEnhancement')}
+        </button>
+      ) : (
+        <button
+          onClick={handleStudio}
+          className="w-full text-left px-3 py-2 flex items-center gap-2.5"
+          style={{ color: 'var(--fg)' }}
+          onMouseEnter={(e) => { e.currentTarget.style.background = 'var(--bg-3)'; }}
+          onMouseLeave={(e) => { e.currentTarget.style.background = 'transparent'; }}
+        >
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5"><path d="M12 3l1.9 4.3L18 9l-4.1 1.7L12 15l-1.9-4.3L6 9l4.1-1.7L12 3z" /></svg>
+          {t('studioBackdrop')}
+        </button>
+      )}
     </div>
   );
 }
