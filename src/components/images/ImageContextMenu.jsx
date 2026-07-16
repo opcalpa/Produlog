@@ -91,8 +91,8 @@ export default function ImageContextMenu({ image, folderId, position, onClose, o
   }
 
   async function handleStudioBackdrop() {
-    const ok = await studioEnhance(image);
-    if (ok) onClose();
+    const status = await studioEnhance(image);
+    if (status === 'ok' || status === 'quota') onClose(); // quota routes to /pricing
     else alert(t('enhanceError'));
   }
 

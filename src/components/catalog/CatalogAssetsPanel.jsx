@@ -27,8 +27,8 @@ function ImageActionMenu({ image, position, onClose, onPlaceOnPage, onSetAsBackg
   const { pct: studioPct, enhance: studioEnhance, revert: studioRevert } = useStudioEnhance();
 
   async function handleStudio() {
-    const ok = await studioEnhance(image);
-    if (ok) onClose();
+    const status = await studioEnhance(image);
+    if (status !== 'error') onClose(); // 'ok' applied · 'quota' routed to /pricing
   }
 
   useEffect(() => {

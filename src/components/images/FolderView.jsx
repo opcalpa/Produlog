@@ -15,6 +15,7 @@ import TypeAssignmentWizard from './TypeAssignmentWizard';
 import AiAnalysisDialog from './AiAnalysisDialog';
 import PixabaySearchModal from './PixabaySearchModal';
 import { studioBackdrop } from '../../lib/enhanceImage';
+import { hasStudioRunsLeft, recordStudioRuns } from '../../lib/studioQuota';
 import { ensureFolder } from '../../lib/imageFolders';
 import { useT } from '../../i18n/useI18n';
 
@@ -722,6 +723,9 @@ export default function FolderView({ currentFolderId, onNavigate, onPreview, ima
   async function handleBulkStudioBackdrop() {
     const ids = Array.from(selectedImages);
     if (ids.length === 0 || bulkStudio) return;
+    // Free-taste gate (shared quota): once the free runs are spent, route to
+    // /pricing instead of running the batch.
+    if (!hasStudioRunsLeft()) { navigate('/pricing'); return; }
     const byId = new Map();
     for (const f of folders) for (const img of (f.images || [])) byId.set(img.id, img);
     const entries = [];
@@ -738,6 +742,7 @@ export default function FolderView({ currentFolderId, onNavigate, onPreview, ima
       setBulkStudio({ done: i + 1, total: ids.length });
     }
     const matched = bulkApplyEnhancement(entries);
+    if (matched > 0) recordStudioRuns(matched);
     setBulkStudio(null);
     setBulkActionResult({ action: 'enhanced', matched, requested: ids.length });
     setTimeout(() => setBulkActionResult(null), 3500);
