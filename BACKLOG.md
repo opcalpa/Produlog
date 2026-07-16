@@ -927,6 +927,8 @@ PLACERING / IA (Calle-beslut 2026-07-16) — EN delad "Enhance"-affordance, INTE
   1. Bildbiblioteket → src/components/images/ImageContextMenu.jsx (där cutout/"Remove background" redan bor — enhance-actions bredvid).
   2. Design → Assets → src/components/catalog/CatalogAssetsPanel.jsx (ImageActionMenu, bredvid "Place on page"/"Set as background").
   3. Katalog-inspector → src/components/catalog/EditorInspector.jsx (där bild-filter/färg-kontroller för valt bild-element redan renderas — enhance i samma sektion).
+SCOPE / BATCH (Calle-beslut 2026-07-16): enhance ska funka på EN bild, ett valt ANTAL i en serie, ELLER alla av samma sort/bildkategori — alltid med bekräfta-urval-steg (confirm-first, som allt annat). Återbruk, INTE nytt rör: multi-select finns redan (FolderView: selectedImages-Set + checkbox-overlay + isSelecting/onToggleSelect + bulk-mönstret bulkUpdateImageTags på urval) och "alla av en sort" är redan ett filter (CatalogAssetsPanel activeCategory-chips + roll/tag-filter). Enhance blir ännu en bulk-action ovanpå samma urvals-Set + Select all. Async batch-progress + kurering per bild (välj om enskilda), skriver decisions[].
+MODULÄRT (Calle-krav 2026-07-16): funktionerna byggs som EN modul (motor + delad komponent), aldrig kopior per yta. Konsekvens: när en funktion förfinas förbättras den samtidigt i ALLA tre dörrarna — gratis, för det finns en enda implementation. Anti-mönstret (logik kopierad per surface) är precis det vi städade bort med Unsplash-dubbletten; enhance ska aldrig hamna där.
 
 ---
 id: ai-studio-product-polish
