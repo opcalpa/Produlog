@@ -26,13 +26,13 @@ import { routeForTarget } from '../layout/tourTargets';
 // rader. Ger routern inget faller SAMMA text vidare till hjälpläget
 // (FAQ + show_me-spotlight) — en enda ingång.
 //
-// Beta-grind: syns bara i dev eller när localStorage-flaggan är satt
-// (`localStorage.setItem('produlog:assistant', '1')`).
+// Out of beta (2026-07-16): Kaisa is available to everyone. Kept as a kill
+// switch — set `localStorage.setItem('produlog:assistant', '0')` to hide it.
 export function isAssistantEnabled() {
   try {
-    if (localStorage.getItem('produlog:assistant') === '1') return true;
+    if (localStorage.getItem('produlog:assistant') === '0') return false;
   } catch { /* ignore */ }
-  return import.meta.env.DEV;
+  return true;
 }
 
 const PANEL_W = 340;
@@ -470,7 +470,6 @@ export default function AssistantWidget() {
           {/* Header */}
           <div style={{ display: 'flex', alignItems: 'center', gap: 7, padding: '10px 13px 9px', borderBottom: '1px solid var(--rule-2)' }}>
             <span className="pl-mono pl-caps" style={{ ...mono9, fontSize: 10, color: 'var(--fg)' }}>{t('assistantName')}</span>
-            <span className="pl-mono pl-caps" style={{ ...mono9, padding: '1px 5px', background: 'var(--accent)', color: 'var(--bg)', fontWeight: 600 }}>BETA</span>
             <button
               onClick={() => setOpen(false)}
               style={{ marginLeft: 'auto', width: 20, height: 20, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'transparent', border: 0, color: 'var(--fg-3)', cursor: 'pointer', fontSize: 13 }}
