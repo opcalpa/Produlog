@@ -102,7 +102,8 @@ export default function ImageContextMenu({ image, folderId, position, onClose, o
       applyEnhancement(image.id, dataUrl, { type: 'studio-backdrop', backdrop: 'white' });
       setStudioPct(null);
       onClose();
-    } catch {
+    } catch (err) {
+      console.error('[studio] backdrop failed:', err?.message || err, err);
       setStudioPct(null);
       alert(t('enhanceError'));
     }
