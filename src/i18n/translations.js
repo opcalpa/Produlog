@@ -303,6 +303,13 @@ export const translations = {
     restoreBackground: 'Restore background',
     removingBackground: 'Removing background… {0}%',
     removeBackgroundError: 'Background removal failed. Try another image.',
+    studioBackdrop: 'Studio backdrop',
+    studioBackdropDone: 'Studio backdrop applied',
+    revertEnhancement: 'Revert to original',
+    enhancing: 'Enhancing… {0}%',
+    enhancingBatch: 'Enhancing {0} of {1}…',
+    enhanceError: 'Enhancement failed. Try another image.',
+    enhanceBatchDone: 'Studio backdrop applied to {0} of {1}',
     subfolderNamePrompt: 'Subfolder name:',
 
     // Image roles — labels
@@ -1078,6 +1085,13 @@ export const translations = {
     restoreBackground: 'Återställ bakgrund',
     removingBackground: 'Tar bort bakgrund… {0}%',
     removeBackgroundError: 'Bakgrundsborttagning misslyckades. Prova en annan bild.',
+    studioBackdrop: 'Studio-bakgrund',
+    studioBackdropDone: 'Studio-bakgrund applicerad',
+    revertEnhancement: 'Återställ original',
+    enhancing: 'Förbättrar… {0}%',
+    enhancingBatch: 'Förbättrar {0} av {1}…',
+    enhanceError: 'Förbättring misslyckades. Prova en annan bild.',
+    enhanceBatchDone: 'Studio-bakgrund applicerad på {0} av {1}',
     subfolderNamePrompt: 'Undermappens namn:',
 
     // Image roles — labels

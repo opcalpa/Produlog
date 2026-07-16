@@ -794,6 +794,64 @@ const useImageStore = create((set, get) => ({
     persist(get);
   },
 
+  // AI Image Studio (Tier 1). Swap src for a studio-enhanced version, keeping
+  // the pre-enhance state (src + cutout flag) so it can be reverted exactly.
+  // Mirrors applyCutout/revertCutout; the enhanced result is a flat composited
+  // photo, so cutout is cleared (no transparent-template treatment). Additive:
+  // the original is never destroyed.
+  applyEnhancement(imageId, enhancedSrc, meta) {
+    if (!imageId || !enhancedSrc) return;
+    set({
+      folders: updateImageInAll(get().folders, imageId, (img) => ({
+        ...img,
+        preEnhance: img.preEnhance || { src: img.src, cutout: !!img.cutout },
+        src: enhancedSrc,
+        cutout: false,
+        enhanced: true,
+        enhancement: meta || { type: 'studio-backdrop' },
+      })),
+    });
+    persist(get);
+  },
+
+  revertEnhancement(imageId) {
+    if (!imageId) return;
+    set({
+      folders: updateImageInAll(get().folders, imageId, (img) => {
+        if (!img.preEnhance) return img;
+        const { preEnhance, enhancement: _enhancement, enhanced: _enhanced, ...rest } = img;
+        return { ...rest, src: preEnhance.src, cutout: !!preEnhance.cutout };
+      }),
+    });
+    persist(get);
+  },
+
+  // Atomic batch — apply many enhancements in one set()+persist so a
+  // "x of y done" summary is honest and no race exists between sets. `entries`
+  // = [{ id, src, meta }] (src already computed by the caller per image).
+  bulkApplyEnhancement(entries) {
+    const map = new Map((entries || []).filter((e) => e && e.id && e.src).map((e) => [e.id, e]));
+    if (map.size === 0) return 0;
+    let matched = 0;
+    let folders = get().folders;
+    for (const [id, e] of map) {
+      folders = updateImageInAll(folders, id, (img) => {
+        matched += 1;
+        return {
+          ...img,
+          preEnhance: img.preEnhance || { src: img.src, cutout: !!img.cutout },
+          src: e.src,
+          cutout: false,
+          enhanced: true,
+          enhancement: e.meta || { type: 'studio-backdrop' },
+        };
+      });
+    }
+    set({ folders });
+    persist(get);
+    return matched;
+  },
+
   // Atomic bulk variants — single set() + persist so feedback can show
   // "x of y" honestly and no race exists between consecutive zustand sets.
   bulkRemoveImages(imageIds) {

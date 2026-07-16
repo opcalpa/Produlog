@@ -14,6 +14,7 @@ import ImageContextMenu from './ImageContextMenu';
 import TypeAssignmentWizard from './TypeAssignmentWizard';
 import AiAnalysisDialog from './AiAnalysisDialog';
 import PixabaySearchModal from './PixabaySearchModal';
+import { studioBackdrop } from '../../lib/enhanceImage';
 import { ensureFolder } from '../../lib/imageFolders';
 import { useT } from '../../i18n/useI18n';
 
@@ -300,8 +301,10 @@ export default function FolderView({ currentFolderId, onNavigate, onPreview, ima
   const bulkUpdateImageTags = useImageStore((s) => s.bulkUpdateImageTags);
   const bulkRemoveImages = useImageStore((s) => s.bulkRemoveImages);
   const bulkMoveImages = useImageStore((s) => s.bulkMoveImages);
+  const bulkApplyEnhancement = useImageStore((s) => s.bulkApplyEnhancement);
   const [bulkAssignResult, setBulkAssignResult] = useState(null);
   const [bulkActionResult, setBulkActionResult] = useState(null);
+  const [bulkStudio, setBulkStudio] = useState(null); // null | { done, total }
   const [confirmingBulkDelete, setConfirmingBulkDelete] = useState(false);
   const [showMoveToPicker, setShowMoveToPicker] = useState(false);
   const [contextMenu, setContextMenu] = useState(null);
@@ -712,6 +715,36 @@ export default function FolderView({ currentFolderId, onNavigate, onPreview, ima
     setBulkRole('');
   }
 
+  // AI Image Studio (Tier 1) — apply a uniform studio backdrop across the whole
+  // selection so a mixed set of phone photos becomes one coherent set. 0
+  // credits, client-side; the enhancement runs per image (progress), then a
+  // single atomic store write. Failures are skipped, not fatal (honest count).
+  async function handleBulkStudioBackdrop() {
+    const ids = Array.from(selectedImages);
+    if (ids.length === 0 || bulkStudio) return;
+    const byId = new Map();
+    for (const f of folders) for (const img of (f.images || [])) byId.set(img.id, img);
+    const entries = [];
+    setBulkStudio({ done: 0, total: ids.length });
+    for (let i = 0; i < ids.length; i++) {
+      const img = byId.get(ids[i]);
+      if (img) {
+        try {
+          const src = img.originalSrc || img.src;
+          const dataUrl = await studioBackdrop(src, { backdrop: 'white', aspect: 'square' });
+          entries.push({ id: ids[i], src: dataUrl, meta: { type: 'studio-backdrop', backdrop: 'white' } });
+        } catch { /* skip this image, keep going */ }
+      }
+      setBulkStudio({ done: i + 1, total: ids.length });
+    }
+    const matched = bulkApplyEnhancement(entries);
+    setBulkStudio(null);
+    setBulkActionResult({ action: 'enhanced', matched, requested: ids.length });
+    setTimeout(() => setBulkActionResult(null), 3500);
+    setSelectedImages(new Set());
+    setSelectMode(false);
+  }
+
   // Active view: per-image delete = move to Trash (recoverable, no confirm).
   function handleSoftDelete(id) {
     softDeleteImage(id);
@@ -822,7 +855,9 @@ export default function FolderView({ currentFolderId, onNavigate, onPreview, ima
               ? t('bulkRestored', matched, requested)
               : action === 'download'
                 ? t('bulkDownloaded', matched, requested)
-                : t('bulkMoved', matched, requested);
+                : action === 'enhanced'
+                  ? t('enhanceBatchDone', matched, requested)
+                  : t('bulkMoved', matched, requested);
         return (
           <div className="mb-4 bg-green-50 border border-green-200 text-green-900 rounded-lg p-3 flex items-center gap-2">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="flex-shrink-0">
@@ -1103,6 +1138,15 @@ export default function FolderView({ currentFolderId, onNavigate, onPreview, ima
                 className="px-3 py-1 text-sm border border-gray-300 text-gray-700 rounded-md hover:bg-gray-100 disabled:opacity-40 disabled:cursor-not-allowed"
               >
                 {t('bulkDownload')}
+              </button>
+              <button
+                onClick={handleBulkStudioBackdrop}
+                disabled={selectedImages.size === 0 || !!bulkStudio}
+                className="px-3 py-1 text-sm border border-indigo-300 text-indigo-700 rounded-md hover:bg-indigo-50 disabled:opacity-40 disabled:cursor-not-allowed inline-flex items-center gap-1.5"
+                title={t('studioBackdrop')}
+              >
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6"><path d="M12 3l1.9 4.3L18 9l-4.1 1.7L12 15l-1.9-4.3L6 9l4.1-1.7L12 3z" /></svg>
+                {bulkStudio ? t('enhancingBatch', bulkStudio.done, bulkStudio.total) : t('studioBackdrop')}
               </button>
             </>
           )}

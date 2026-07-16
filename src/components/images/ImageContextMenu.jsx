@@ -5,6 +5,7 @@ import { resolveRole } from '../../utils/imageAnalyzer';
 import { RoleMenuList } from './RoleSelect';
 import { useT } from '../../i18n/useI18n';
 import { cutoutImage } from '../../lib/removeBackground';
+import { studioBackdrop } from '../../lib/enhanceImage';
 
 export default function ImageContextMenu({ image, folderId, position, onClose, onPreview }) {
   const t = useT();
@@ -13,11 +14,14 @@ export default function ImageContextMenu({ image, folderId, position, onClose, o
   const [skuSearch, setSkuSearch] = useState('');
   const ref = useRef(null);
   const [cutoutPct, setCutoutPct] = useState(null); // null = idle, 0..100 = running
+  const [studioPct, setStudioPct] = useState(null); // null = idle, 0..100 = running
   const renameImage = useImageStore((s) => s.renameImage);
   const softDeleteImage = useImageStore((s) => s.softDeleteImage);
   const updateImageTags = useImageStore((s) => s.updateImageTags);
   const applyCutout = useImageStore((s) => s.applyCutout);
   const revertCutout = useImageStore((s) => s.revertCutout);
+  const applyEnhancement = useImageStore((s) => s.applyEnhancement);
+  const revertEnhancement = useImageStore((s) => s.revertEnhancement);
   const customRoles = useImageStore((s) => s.customRoles);
   const headers = useTableStore((s) => s.headers);
   const rows = useTableStore((s) => s.rows);
@@ -77,7 +81,7 @@ export default function ImageContextMenu({ image, folderId, position, onClose, o
       applyCutout(image.id, dataUrl);
       setCutoutPct(null);
       onClose();
-    } catch (e) {
+    } catch {
       setCutoutPct(null);
       alert(t('removeBackgroundError'));
     }
@@ -85,6 +89,27 @@ export default function ImageContextMenu({ image, folderId, position, onClose, o
 
   function handleRestoreBackground() {
     revertCutout(image.id);
+    onClose();
+  }
+
+  async function handleStudioBackdrop() {
+    setStudioPct(0);
+    try {
+      // Enhance from the true original if a cutout was applied, so we don't
+      // stack a backdrop onto an already-transparent cutout.
+      const source = image.originalSrc || image.src;
+      const dataUrl = await studioBackdrop(source, { backdrop: 'white', aspect: 'square' }, (p) => setStudioPct(Math.round(p * 100)));
+      applyEnhancement(image.id, dataUrl, { type: 'studio-backdrop', backdrop: 'white' });
+      setStudioPct(null);
+      onClose();
+    } catch {
+      setStudioPct(null);
+      alert(t('enhanceError'));
+    }
+  }
+
+  function handleRevertEnhancement() {
+    revertEnhancement(image.id);
     onClose();
   }
 
@@ -288,6 +313,36 @@ export default function ImageContextMenu({ image, folderId, position, onClose, o
                 <path d="M3 15l5-5 4 4 3-3 6 6" />
               </svg>
               {t('removeBackground')}
+            </button>
+          )}
+          {/* Studio backdrop — AI Image Studio, Tier 1 (0 credits) */}
+          {studioPct !== null ? (
+            <div className="px-3 py-2 text-xs text-gray-500 flex items-center gap-2.5">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" className="animate-spin">
+                <path d="M21 12a9 9 0 1 1-6.219-8.56" />
+              </svg>
+              {t('enhancing', studioPct)}
+            </div>
+          ) : image.enhanced ? (
+            <button
+              onClick={handleRevertEnhancement}
+              className="w-full text-left px-3 py-2 hover:bg-gray-50 flex items-center gap-2.5 text-gray-700"
+            >
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
+                <path d="M3 7v6h6" />
+                <path d="M21 17a9 9 0 0 0-15-6.7L3 13" />
+              </svg>
+              {t('revertEnhancement')}
+            </button>
+          ) : (
+            <button
+              onClick={handleStudioBackdrop}
+              className="w-full text-left px-3 py-2 hover:bg-gray-50 flex items-center gap-2.5 text-gray-700"
+            >
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
+                <path d="M12 3l1.9 4.3L18 9l-4.1 1.7L12 15l-1.9-4.3L6 9l4.1-1.7L12 3z" />
+              </svg>
+              {t('studioBackdrop')}
             </button>
           )}
           <div className="border-t border-gray-100 my-1" />
