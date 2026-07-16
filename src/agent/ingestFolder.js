@@ -21,13 +21,41 @@ import { collectSkus } from '../lib/autoLinkImages';
 
 // --- filklassning ---------------------------------------------------------
 const IMAGE_EXT = /\.(jpe?g|png|gif|webp|avif|bmp|svg|heic|heif)$/i;
-const SHEET_EXT = /\.(csv|tsv|txt)$/i;
+// Explicit tabular formats — always a data table. .txt is handled separately
+// (only a table if it actually LOOKS tabular; prose .txt must not become rows).
+const CSV_EXT = /\.(csv|tsv)$/i;
+const TEXT_EXT = /\.txt$/i;
+const EXCEL_EXT = /\.(xlsx|xlsm|xlsb|xls)$/i;
 
 function isImageFile(name, type) {
   return (type && type.startsWith('image/')) || IMAGE_EXT.test(name || '');
 }
-function isSheetFile(name, type) {
-  return SHEET_EXT.test(name || '') || type === 'text/csv' || type === 'text/tab-separated-values';
+function isCsvFile(name, type) {
+  return CSV_EXT.test(name || '') || type === 'text/csv' || type === 'text/tab-separated-values';
+}
+function isTextFile(name, type) {
+  return TEXT_EXT.test(name || '') || type === 'text/plain';
+}
+function isExcelFile(name, type) {
+  return EXCEL_EXT.test(name || '')
+    || (type || '').includes('spreadsheetml') // .xlsx
+    || type === 'application/vnd.ms-excel';    // .xls
+}
+
+// A .txt file is a data table ONLY if it actually looks tabular: several lines
+// that share a consistent delimiter with ≥2 columns. Otherwise it's prose (a
+// readme, notes) and must land in the gaps — never blindly parsed into phantom
+// product rows. Checks the Swedish semicolon first (parseCSV smart-detects it).
+export function looksTabular(text) {
+  const lines = String(text || '').split(/\r?\n/).filter((l) => l.trim()).slice(0, 20);
+  if (lines.length < 2) return false;
+  for (const delim of [';', ',', '\t']) {
+    const cols = lines.map((l) => l.split(delim).length);
+    if (cols[0] < 2) continue;
+    const match = cols.filter((c) => c === cols[0]).length;
+    if (match / cols.length >= 0.6) return true;
+  }
+  return false;
 }
 
 // --- filnamn → produktnyckel (för syntes utan kalkylark) ------------------
@@ -215,7 +243,7 @@ export function buildIngestPlan(manifest = {}, opts = {}) {
   const folders = [...folderSet.values()];
 
   const decisions = [
-    { key: 'source', label: 'Datakälla', value: dataMode === 'sheet' ? `Kalkylark (${sheet.name})` : 'Syntetiserad ur bilderna', reason: dataMode === 'sheet' ? 'Hittade ett kalkylark i mappen' : 'Inget kalkylark — byggde produkter ur bildfilnamnen' },
+    { key: 'source', label: 'Datakälla', value: dataMode === 'sheet' ? `Kalkylark (${sheet.name})` : 'Syntetiserad ur bilderna', reason: dataMode === 'sheet' ? (sheet.from === 'excel' ? 'Läste produkttabellen ur Excel-filen' : 'Hittade ett kalkylark i mappen') : 'Inget kalkylark — byggde produkter ur bildfilnamnen' },
     { key: 'products', label: 'Produkter', value: String(rows.length), reason: `${rows.length} produktrad(er)` },
     { key: 'images', label: 'Bilder', value: String(taggedImages.length), reason: `${matched.length} kopplade, ${unmatched.length} okopplade` },
     { key: 'categories', label: 'Kategorier', value: maxDepth ? `${maxDepth} nivå(er)` : 'Inga', reason: maxDepth ? 'Härledda ur mappstrukturen' : 'Platt mapp — inga underkategorier' },
@@ -353,12 +381,53 @@ const PDF_EXT = /\.pdf$/i;
 const MAX_PDF_BYTES = 15 * 1024 * 1024; // keep interpret payloads sane
 function isPdfFile(name, type) { return type === 'application/pdf' || PDF_EXT.test(name || ''); }
 
+// A real Excel file is a container: .xlsx/.xlsm/.xlsb are ZIP (magic "PK"),
+// legacy .xls is an OLE2 compound file. SheetJS is happy to fall back to reading
+// unknown bytes as raw text — which would turn a mislabeled/corrupt file into
+// garbage product rows. Reject anything that isn't a genuine spreadsheet
+// container so it lands honestly in the gaps instead.
+function isRealSpreadsheetContainer(bytes) {
+  if (!bytes || bytes.length < 8) return false;
+  const zip = bytes[0] === 0x50 && bytes[1] === 0x4b; // "PK" — xlsx/xlsm/xlsb
+  const ole = bytes[0] === 0xd0 && bytes[1] === 0xcf && bytes[2] === 0x11 && bytes[3] === 0xe0; // .xls
+  return zip || ole;
+}
+
+// Excel → CSV, entirely in the browser (0 credits, offline). SheetJS is loaded
+// lazily so it never weighs down the initial bundle — only pulled in when an
+// actual .xlsx/.xls lands in the folder. Picks the sheet with the most rows
+// (skips empty tabs); returns '' on any failure so the caller routes it to gaps.
+export async function readExcelAsCsv(file) {
+  try {
+    const buf = await file.arrayBuffer();
+    if (!isRealSpreadsheetContainer(new Uint8Array(buf))) return '';
+    const XLSX = await import('xlsx');
+    const wb = XLSX.read(buf, { type: 'array' });
+    let best = null; let bestRows = -1;
+    for (const sheetName of wb.SheetNames) {
+      const ws = wb.Sheets[sheetName];
+      const rows = ws && ws['!ref'] ? XLSX.utils.decode_range(ws['!ref']).e.r : -1;
+      if (rows > bestRows) { bestRows = rows; best = ws; }
+    }
+    if (!best) return '';
+    return XLSX.utils.sheet_to_csv(best);
+  } catch { return ''; }
+}
+
 async function classify(file, pathSegs, manifest) {
   const name = file.name;
   if (isImageFile(name, file.type)) {
     manifest.images.push({ name, path: pathSegs, dataUrl: await readFileAsDataURL(file) });
-  } else if (isSheetFile(name, file.type)) {
+  } else if (isExcelFile(name, file.type)) {
+    const csv = await readExcelAsCsv(file);
+    if (csv && csv.trim()) manifest.sheets.push({ name, path: pathSegs, text: csv, from: 'excel' });
+    else manifest.others.push({ name, path: pathSegs }); // unreadable Excel → gap, not a silent drop
+  } else if (isCsvFile(name, file.type)) {
     manifest.sheets.push({ name, path: pathSegs, text: await readFileAsText(file) });
+  } else if (isTextFile(name, file.type)) {
+    const text = await readFileAsText(file);
+    if (looksTabular(text)) manifest.sheets.push({ name, path: pathSegs, text });
+    else manifest.others.push({ name, path: pathSegs }); // prose .txt → gap, never phantom rows
   } else if (isPdfFile(name, file.type) && (file.size || 0) <= MAX_PDF_BYTES) {
     // Read PDFs so Fas 2 (AI interpretation) has the bytes — but they still
     // count as "unparsed" for the deterministic plan (a gap until interpreted).
