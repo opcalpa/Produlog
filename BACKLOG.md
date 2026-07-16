@@ -932,14 +932,21 @@ MODULÄRT (Calle-krav 2026-07-16): funktionerna byggs som EN modul (motor + dela
 
 ---
 id: ai-studio-product-polish
-status: todo
+status: in-progress
 priority: P1
 tags: [ai-image, studio, product-photo, premium, monetization, key]
 created: 2026-07-16
 updated: 2026-07-16
+progress: 2026-07-16 — FÖRSTA capability LIVE: studio-bakgrund (0 credits). src/lib/enhanceImage.js:studioBackdrop() (cutout → komponera RIKTIGA produkt-pixlar centrerat på ren backdrop, enhetlig padding+format; client-side, ingen nyckel). Store: useImageStore.applyEnhancement/revertEnhancement/bulkApplyEnhancement (additivt + reverterbart via preEnhance{src,cutout}). Delad hook src/hooks/useStudioEnhance.js = EN implementation. Dörr 1 (bibliotek: ImageContextMenu, single + FolderView bulk över urval) + Dörr 2 (Assets: CatalogAssetsPanel ImageActionMenu) LIVE via hooken. Commits 8aef326 + 8b1e4c4. VERIFIERING: canvas-halvan + wiring bevisade live; @imgly-cutout-steget kör INTE i headless-debuggen (befintliga "Remove background" failar likadant där) → slutresultatet EJ headless-verifierat, testa i riktig browser.
 ---
 ## Tier 1 (KEY) — produktfoto-polering: sliskiga mobilbilder → enhetliga premium-bilder
 Ta en mapp med råa mobilfoton och gör dem proffsiga OCH sammanhållna, med produkten oförändrad: frilägg (bygg på useAutoCutout.js/@imgly) → ren eller brand-färgad bakgrund → relighting/skugga/upscale → enhetlig beskärning/format på HELA seten så katalogen ser uniform ut. Riktiga produkt-pixlar bevaras. Detta är den största, minst riskabla vinsten och kopplar direkt till "mapp in, katalog ut" (ingest-motorn matar in råa bilder, studion polerar). Grund finns redan (cutout). Behöver: bakgrunds-/relight-/upscale-pipeline (server-edge eller client), batch-UX med granskning, premium-gate. Beslutsrad visar vad som gjordes per bild.
+ÖPPET (nästa slices, motorn stödjer redan):
+  a. BACKDROP-ALTERNATIV i UI: studioBackdrop() stödjer redan white/brand/soft + aspect — exponera ett val (brand-färg via brand colors, soft-gradient) istället för hårdkodat white.
+  b. DÖRR 3 (katalog-inspektor, EditorInspector.jsx) — DESIGN-GAFFEL först: katalog-bildelementet mappar inte rakt till ett biblioteksbild-id. Två semantiker: (i) förbättra BIBLIOTEKSBILDEN överallt (samma applyEnhancement, kräver element→image-id-resolution) vs (ii) bara DENNA placering (skriv element-scoped imgSrc-override, rör inte biblioteket). Välj innan bygge.
+  c. WEB-WORKER: @imgly-cutout kör på main-tråden → fryser UI:t under inferens. Single = kort, men BATCH förstärker det rejält. Flytta cutout/compose till en web-worker (eller OffscreenCanvas) för icke-blockerande batch. Samma begränsning gäller redan befintliga "Remove background".
+  d. PREMIUM-GATE: ✦-actions bakom betallager vid intent-ögonblicket (cutout ev. kvar gratis som smakprov). Kräver tier-check + upgrade-prompt-återanvändning.
+  e. AI-CAPABILITIES (relight/cleanup/upscale/scen) på SAMMA modul när fal.ai-nyckel finns (se Tier 2/3).
 
 ---
 id: ai-studio-product-in-scene
