@@ -14,7 +14,7 @@ import { trackAgentEvent, saveAgentMemory, sourceOfProposal } from '../../agent/
 import { buildProactiveSuggestions } from '../../agent/proactive';
 import { buildCsvImportProposal, fileLooksLikeExcel, fileTooBig } from '../../agent/fileImport';
 import { buildIngestPlan, applyIngestPlan, readDroppedItems } from '../../agent/ingestFolder';
-import { interpretDocument, productsToTable } from '../../lib/interpretDocument';
+import { interpretAllPdfs, productsToTable } from '../../lib/interpretDocument';
 import useGenerationStore from '../../store/useGenerationStore';
 import { getHelperFaq } from '../layout/helperContent';
 import { routeForTarget } from '../layout/tourTargets';
@@ -122,23 +122,22 @@ export default function AssistantWidget() {
       // no real spreadsheet, the PDF IS the data source, so import it; otherwise
       // keep the spreadsheet and just surface the extracted rows.
       if (plan.interpretable?.length) {
-        const pdf = plan.interpretable[0];
-        addMessage({ role: 'assistant', text: `✦ ${t('assistantInterpreting') || 'Reading'} ${pdf.name}…` });
-        const { result, userError, error } = await interpretDocument(pdf);
-        if (result?.products?.length) {
+        const { products, perFile } = await interpretAllPdfs(plan.interpretable, (pdf) => {
+          addMessage({ role: 'assistant', text: `✦ ${t('assistantInterpreting') || 'Reading'} ${pdf.name}…` });
+        });
+        if (products.length) {
           if (plan.dataMode !== 'sheet') {
-            const table = productsToTable(result.products);
+            const table = productsToTable(products);
             useTableStore.getState().importData(table.headers, table.rows);
           }
-          const more = plan.interpretable.length > 1 ? ` (+${plan.interpretable.length - 1} more PDF left)` : '';
-          addMessage({ role: 'assistant', text: `✦ ${result.products.length} product(s) read from ${pdf.name}${plan.dataMode === 'sheet' ? ' — kept your spreadsheet; review these separately' : ' — added to your catalog'}.${more}${result.note ? '\n' + result.note : ''}` });
+          const files = perFile.filter((f) => f.count).length;
+          addMessage({ role: 'assistant', text: `✦ ${products.length} product(s) read from ${files} PDF(s)${plan.dataMode === 'sheet' ? ' — kept your spreadsheet; review these separately' : ' — added to your catalog'}.` });
           trackAgentEvent('applied', { source: 'llm', actionType: 'ingest_interpret' });
-        } else if (userError) {
-          addMessage({ role: 'assistant', text: userError });
-        } else if (error === 'LOGIN_REQUIRED') {
-          addMessage({ role: 'assistant', text: t('assistantInterpretLogin') || 'Log in to interpret PDFs with AI.' });
         } else {
-          addMessage({ role: 'assistant', text: `${t('assistantInterpretFailed') || "Couldn't read that PDF automatically"} — add ${pdf.name} by hand.` });
+          const first = perFile[0] || {};
+          if (first.userError) addMessage({ role: 'assistant', text: first.userError });
+          else if (first.error === 'LOGIN_REQUIRED') addMessage({ role: 'assistant', text: t('assistantInterpretLogin') || 'Log in to interpret PDFs with AI.' });
+          else addMessage({ role: 'assistant', text: `${t('assistantInterpretFailed') || "Couldn't read that PDF automatically"} — add it by hand.` });
         }
       }
       navigate('/catalog');

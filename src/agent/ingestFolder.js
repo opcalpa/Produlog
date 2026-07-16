@@ -125,6 +125,36 @@ function commonPrefixLength(images) {
   return Math.min(n, Math.max(0, maxDepth - 1));
 }
 
+// --- multi-sheet merge ----------------------------------------------------
+// Two spreadsheets that share the SAME column signature (an Excel export + a
+// CSV that are two halves of one price list, or several CSVs) are one dataset.
+// Concatenate them, drop exact-duplicate rows, and re-id. Sheets with a
+// DIFFERENT signature are NOT force-fitted — mismatched columns concatenated
+// blindly is the "two-columns-of-the-same-data" bug class — they're returned as
+// `skippedSheets` so the caller can surface them as a gap.
+function sheetSignature(headers) {
+  return headers.map((h) => String(h.name || '').trim().toLowerCase()).join('|');
+}
+export function mergeSameSchemaSheets(usableSheets) {
+  const base = parseCSV(usableSheets[0].text);
+  const headers = base.headers;
+  const sig = sheetSignature(headers);
+  const seen = new Set();
+  const rows = [];
+  const rowKey = (r) => r.cells.map((c) => String(c).trim().toLowerCase()).join('');
+  const pushRows = (rs) => { for (const r of rs) { const k = rowKey(r); if (!seen.has(k)) { seen.add(k); rows.push(r); } } };
+  const mergedFrom = [usableSheets[0].name];
+  const skippedSheets = [];
+  pushRows(base.rows);
+  for (const s of usableSheets.slice(1)) {
+    const p = parseCSV(s.text);
+    if (sig && sheetSignature(p.headers) === sig) { pushRows(p.rows); mergedFrom.push(s.name); }
+    else skippedSheets.push(s.name);
+  }
+  rows.forEach((r, i) => { r.id = `r${i}`; });
+  return { headers, rows, mergedFrom, skippedSheets, from: usableSheets[0].from, multi: mergedFrom.length > 1 };
+}
+
 /**
  * buildIngestPlan(manifest, opts) — REN. Inga sidoeffekter.
  *
@@ -170,13 +200,26 @@ export function buildIngestPlan(manifest = {}, opts = {}) {
 
   // --- datakälla -----------------------------------------------------------
   let headers, rows, csv, dataMode, productData;
-  const sheet = sheets.slice().sort((a, b) => (b.text?.length || 0) - (a.text?.length || 0))[0];
+  let sheetMerge = null;
+  // Largest sheet first = the base/authoritative one. Multiple sheets with the
+  // SAME columns (Excel + CSV that are two parts of one list, or several CSVs)
+  // are merged; mismatched ones are surfaced as a gap, never force-fitted.
+  const usableSheets = sheets.filter((s) => s.text && s.text.trim()).sort((a, b) => b.text.length - a.text.length);
 
-  if (sheet && sheet.text && sheet.text.trim()) {
-    // Kalkylark finns → det är auktoritativt (samma smart-parse som CSV-dörren).
+  if (usableSheets.length) {
     dataMode = 'sheet';
-    csv = sheet.text;
-    ({ headers, rows } = parseCSV(csv));
+    if (usableSheets.length === 1) {
+      // Single sheet → unchanged path (raw text straight to the generator).
+      const only = usableSheets[0];
+      csv = only.text;
+      ({ headers, rows } = parseCSV(csv));
+      sheetMerge = { mergedFrom: [only.name], skippedSheets: [], from: only.from, multi: false };
+    } else {
+      sheetMerge = mergeSameSchemaSheets(usableSheets);
+      headers = sheetMerge.headers;
+      rows = sheetMerge.rows;
+      csv = generateCSV(headers, rows);
+    }
     productData = extractProductData(headers, rows);
   } else {
     // Inget kalkylark → syntetisera tabellen UR bilderna (kompisens vision:
@@ -233,6 +276,7 @@ export function buildIngestPlan(manifest = {}, opts = {}) {
   const hasPrice = headers.some((h) => h.type === 'price' || /pris|price/i.test(h.name || ''));
   if (!hasPrice) gaps.push({ kind: 'missing-price', refs: [], hint: 'Ingen priskolumn hittades — lägg till priser för en färdig katalog' });
   if (others.length) gaps.push({ kind: 'unparsed-file', refs: others.map((o) => o.name), hint: `${others.length} fil(er) kunde inte tolkas automatiskt (t.ex. PDF)` });
+  if (sheetMerge?.skippedSheets?.length) gaps.push({ kind: 'unmerged-sheet', refs: sheetMerge.skippedSheets, hint: `${sheetMerge.skippedSheets.length} kalkylark hade andra kolumner och slogs inte ihop — granska separat` });
 
   // --- kategoriträd (för insyn) --------------------------------------------
   const categoryTree = buildCategoryTree(catImages.map((i) => i.cats));
@@ -243,7 +287,7 @@ export function buildIngestPlan(manifest = {}, opts = {}) {
   const folders = [...folderSet.values()];
 
   const decisions = [
-    { key: 'source', label: 'Datakälla', value: dataMode === 'sheet' ? `Kalkylark (${sheet.name})` : 'Syntetiserad ur bilderna', reason: dataMode === 'sheet' ? (sheet.from === 'excel' ? 'Läste produkttabellen ur Excel-filen' : 'Hittade ett kalkylark i mappen') : 'Inget kalkylark — byggde produkter ur bildfilnamnen' },
+    { key: 'source', label: 'Datakälla', value: dataMode === 'sheet' ? `Kalkylark (${sheetMerge.mergedFrom[0]})${sheetMerge.multi ? ` +${sheetMerge.mergedFrom.length - 1}` : ''}` : 'Syntetiserad ur bilderna', reason: dataMode === 'sheet' ? (sheetMerge.multi ? `Slog ihop ${sheetMerge.mergedFrom.length} kalkylark med samma kolumner` : (sheetMerge.from === 'excel' ? 'Läste produkttabellen ur Excel-filen' : 'Hittade ett kalkylark i mappen')) : 'Inget kalkylark — byggde produkter ur bildfilnamnen' },
     { key: 'products', label: 'Produkter', value: String(rows.length), reason: `${rows.length} produktrad(er)` },
     { key: 'images', label: 'Bilder', value: String(taggedImages.length), reason: `${matched.length} kopplade, ${unmatched.length} okopplade` },
     { key: 'categories', label: 'Kategorier', value: maxDepth ? `${maxDepth} nivå(er)` : 'Inga', reason: maxDepth ? 'Härledda ur mappstrukturen' : 'Platt mapp — inga underkategorier' },

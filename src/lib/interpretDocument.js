@@ -33,6 +33,34 @@ export async function interpretDocument({ fileName, mediaType, dataBase64 }) {
   return { result: body.result || null };
 }
 
+// Interpret EVERY PDF the deterministic engine flagged (not just the first),
+// combine their products and dedup by SKU|name. `onProgress(pdf)` fires before
+// each call so a door can show "Reading X…". Returns combined products plus a
+// per-file log (count/userError/error) so the caller can report outcomes.
+// Stops early on LOGIN_REQUIRED — no point calling the rest unauthenticated.
+export async function interpretAllPdfs(interpretable, onProgress) {
+  const products = [];
+  const seen = new Set();
+  const perFile = [];
+  for (const pdf of interpretable || []) {
+    if (typeof onProgress === 'function') onProgress(pdf);
+    const { result, userError, error } = await interpretDocument({ fileName: pdf.name, mediaType: pdf.mediaType, dataBase64: pdf.dataBase64 });
+    if (error === 'LOGIN_REQUIRED') { perFile.push({ name: pdf.name, error }); break; }
+    if (result?.products?.length) {
+      let added = 0;
+      for (const p of result.products) {
+        const key = `${String(p?.sku || '').trim().toLowerCase()}|${String(p?.name || '').trim().toLowerCase()}`;
+        if (key === '|' || seen.has(key)) continue;
+        seen.add(key); products.push(p); added += 1;
+      }
+      perFile.push({ name: pdf.name, count: added, note: result.note });
+    } else {
+      perFile.push({ name: pdf.name, userError, error });
+    }
+  }
+  return { products, perFile };
+}
+
 // Turn extracted products into canonical table headers + rows, ready for
 // useTableStore.importData. Same column shape the folder synth uses (Name / SKU
 // / Category / Price) so downstream heuristics (cardColumns) all apply.

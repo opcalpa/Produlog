@@ -17,6 +17,7 @@ import { mirrorCsvImagesToLibrary } from '../../utils/mirrorCsvImages';
 import { resolveVibe } from '../../agent/vibeRules';
 import generateCatalog from '../../agent/generateCatalog';
 import { buildIngestPlan, applyIngestPlan, readDroppedItems, readDirectoryFileList } from '../../agent/ingestFolder';
+import { interpretAllPdfs, productsToTable } from '../../lib/interpretDocument';
 import useGenerationStore from '../../store/useGenerationStore';
 import ColumnReviewStep from './ColumnReviewStep';
 
@@ -846,7 +847,20 @@ export default function OnboardingWizard({ onComplete }) {
         plan.vibe = vibe;
         plan.brandProfile = brandNameInput ? { brandName: brandNameInput } : undefined;
         const result = await applyIngestPlan(plan);
-        useGenerationStore.getState().setDecisions(result.decisions || [], vibe || '', result.gaps || []);
+        let gaps = result.gaps || [];
+        // Fas 2 — same PDF interpretation the Kaisa door runs, now here too:
+        // any PDF the deterministic engine couldn't read gets AI-interpreted
+        // (login/credit-gated). No spreadsheet → the PDFs ARE the data source,
+        // so import them; otherwise keep the spreadsheet (PDF rows stay a gap).
+        if (plan.interpretable?.length) {
+          const { products } = await interpretAllPdfs(plan.interpretable);
+          if (products.length && plan.dataMode !== 'sheet') {
+            const table = productsToTable(products);
+            useTableStore.getState().importData(table.headers, table.rows);
+            gaps = gaps.filter((g) => g.kind !== 'unparsed-file');
+          }
+        }
+        useGenerationStore.getState().setDecisions(result.decisions || [], vibe || '', gaps);
       } catch (err) {
         console.warn('[onboarding] folder ingest failed:', err?.message);
       }
