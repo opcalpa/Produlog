@@ -13,7 +13,7 @@ import { llmRouteCommand, hasAiSession } from '../../agent/llmRoute';
 import { trackAgentEvent, saveAgentMemory, sourceOfProposal } from '../../agent/agentTelemetry';
 import { buildProactiveSuggestions } from '../../agent/proactive';
 import { buildCsvImportProposal, fileLooksLikeExcel, fileTooBig } from '../../agent/fileImport';
-import { buildIngestPlan, applyIngestPlan, readDroppedItems } from '../../agent/ingestFolder';
+import { buildIngestPlan, applyIngestPlan, readDroppedItems, readDirectoryFileList } from '../../agent/ingestFolder';
 import { interpretAllPdfs, productsToTable } from '../../lib/interpretDocument';
 import useGenerationStore from '../../store/useGenerationStore';
 import { getHelperFaq } from '../layout/helperContent';
@@ -59,6 +59,7 @@ export default function AssistantWidget() {
   const inputRef = useRef(null);
   const recognitionRef = useRef(null);
   const fileInputRef = useRef(null);
+  const folderInputRef = useRef(null);
 
   // Fas 6: fil i chatten. En släppt/vald CSV går genom EXAKT samma pipeline
   // som manuella importen (parse → inferens → typade headers) och blir ett
@@ -85,28 +86,16 @@ export default function AssistantWidget() {
     trackAgentEvent('proposed', { source: 'rules', actionType: 'import_data' });
   }
 
-  // Door 2 — drop a whole folder (or a batch of images) straight into Kaisa.
-  // A single CSV keeps its confirm-first proposal (handleFile); a FOLDER or
-  // image drop is an unambiguous "ingest this" gesture, so it runs the shared
-  // engine (same as the onboarding door) and reports what it built. Additive to
-  // the image library; the table is synthesized/parsed via generateCatalog.
-  async function handleDrop(e) {
-    e.preventDefault();
-    setDragOver(false);
-    const dt = e.dataTransfer;
-    const items = dt?.items;
-    const files = dt?.files ? Array.from(dt.files) : [];
-    let hasDir = false;
-    if (items) {
-      for (let i = 0; i < items.length; i++) { if (items[i].webkitGetAsEntry?.()?.isDirectory) hasDir = true; }
-    }
-    const imageCount = files.filter((f) => f.type.startsWith('image/')).length;
-    if (!hasDir && imageCount === 0) { handleFile(files[0]); return; } // plain CSV → existing path
-
-    addMessage({ role: 'user', text: hasDir ? '📁 ' + (t('assistantFolderDropped') || 'Folder') : `🖼️ ${imageCount} ${t('images').toLowerCase()}` });
+  // Shared ingest tail: given a manifest (from a folder drop OR the folder
+  // picker), build a catalog with the same deterministic engine as the
+  // onboarding door and report what it built — then AI-interpret any PDFs the
+  // engine couldn't read. `readManifest` is a thunk so a drag-drop can capture
+  // its DataTransfer entries synchronously (webkitGetAsEntry is event-scoped).
+  async function runIngest(readManifest, userLabel) {
+    addMessage({ role: 'user', text: userLabel });
     addMessage({ role: 'assistant', text: t('assistantReadingFolder') || 'Reading the folder…' });
     try {
-      const manifest = items ? await readDroppedItems(items) : { images: [], sheets: [], others: [] };
+      const manifest = await readManifest();
       const plan = buildIngestPlan(manifest, {});
       if (plan.dataMode === 'empty') { addMessage({ role: 'assistant', text: t('assistantFolderEmpty') || 'No images or spreadsheet found in that folder.' }); return; }
       const result = await applyIngestPlan(plan);
@@ -145,6 +134,38 @@ export default function AssistantWidget() {
       addMessage({ role: 'assistant', text: (t('assistantFolderFailed') || 'Could not read that folder: ') + (err?.message || '') });
     }
   }
+
+  // Door 2 — drop a whole folder (or a batch of images) straight into Kaisa.
+  // A single CSV keeps its confirm-first proposal (handleFile); a FOLDER or
+  // image drop is an unambiguous "ingest this" gesture, so it runs the shared
+  // engine (same as the onboarding door). readDroppedItems must capture the
+  // DataTransfer entries synchronously, so it's passed as a thunk to runIngest.
+  async function handleDrop(e) {
+    e.preventDefault();
+    setDragOver(false);
+    const dt = e.dataTransfer;
+    const items = dt?.items;
+    const files = dt?.files ? Array.from(dt.files) : [];
+    let hasDir = false;
+    if (items) {
+      for (let i = 0; i < items.length; i++) { if (items[i].webkitGetAsEntry?.()?.isDirectory) hasDir = true; }
+    }
+    const imageCount = files.filter((f) => f.type.startsWith('image/')).length;
+    if (!hasDir && imageCount === 0) { handleFile(files[0]); return; } // plain CSV → existing path
+    const label = hasDir ? '📁 ' + (t('assistantFolderDropped') || 'Folder') : `🖼️ ${imageCount} ${t('images').toLowerCase()}`;
+    await runIngest(() => (items ? readDroppedItems(items) : Promise.resolve({ images: [], sheets: [], others: [] })), label);
+  }
+
+  // Door 2b — the "Choose folder" fallback. Not everyone can (or wants to) drag
+  // an OS folder into the widget, and drag-drop can't be automated/tested. A
+  // webkitdirectory picker reaches the exact same shared ingest engine, mirroring
+  // the onboarding door. webkitdirectory is set imperatively (JSX-unfriendly).
+  async function handleFolderPick(e) {
+    const files = Array.from(e.target.files || []);
+    e.target.value = '';
+    if (files.length) await runIngest(() => readDirectoryFileList(files), '📁 ' + (t('assistantFolderDropped') || 'Folder'));
+  }
+  const pickFolder = () => { const el = folderInputRef.current; if (el) { el.webkitdirectory = true; el.multiple = true; el.value = ''; el.click(); } };
 
   // Fas 5: röst via Web Speech API där det finns (Chrome/Edge — Produlog är
   // desktop-tung). Mic-knappen döljs helt där stödet saknas (Safari/iOS);
@@ -614,6 +635,23 @@ export default function AssistantWidget() {
             >
               <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
                 <path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48" />
+              </svg>
+            </button>
+            <input
+              ref={folderInputRef}
+              type="file"
+              style={{ display: 'none' }}
+              onChange={handleFolderPick}
+            />
+            <button
+              onClick={pickFolder}
+              title={t('assistantPickFolder')}
+              aria-label={t('assistantPickFolder')}
+              data-testid="assistant-pick-folder"
+              style={{ width: 32, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'transparent', color: 'var(--fg-3)', border: '1px solid var(--rule-2)', cursor: 'pointer' }}
+            >
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z" />
               </svg>
             </button>
             <input
