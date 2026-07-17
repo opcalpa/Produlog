@@ -120,7 +120,8 @@ export default function AssistantWidget() {
             useTableStore.getState().importData(table.headers, table.rows);
           }
           const files = perFile.filter((f) => f.count).length;
-          addMessage({ role: 'assistant', text: `✦ ${products.length} product(s) read from ${files} PDF(s)${plan.dataMode === 'sheet' ? ' — kept your spreadsheet; review these separately' : ' — added to your catalog'}.` });
+          const pdfKey = plan.dataMode === 'sheet' ? 'assistantPdfReadKept' : 'assistantPdfReadAdded';
+          addMessage({ role: 'assistant', text: `✦ ${t(pdfKey, products.length, files)}` });
           trackAgentEvent('applied', { source: 'llm', actionType: 'ingest_interpret' });
         } else {
           const first = perFile[0] || {};

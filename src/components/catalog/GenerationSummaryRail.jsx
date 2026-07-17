@@ -4,6 +4,7 @@ import useTableStore from '../../store/useTableStore';
 import useCatalogPageStore from '../../store/useCatalogPageStore';
 import useAssistantStore from '../../store/useAssistantStore';
 import { refineVibeDesign, specToDocumentStyles, columnSummary } from '../../lib/vibeRefine';
+import { useT } from '../../i18n/useI18n';
 
 // Turn folder-ingest gaps into concrete, CLICKABLE Kaisa follow-ups ("request
 // afterward"): one message per gap, each with a "Show me" target that jumps to
@@ -36,6 +37,7 @@ export default function GenerationSummaryRail() {
   const vibe = useGenerationStore((s) => s.vibe);
   const clear = useGenerationStore((s) => s.clearDecisions);
 
+  const t = useT();
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState(null); // { ok } | { text }
 
@@ -122,7 +124,7 @@ export default function GenerationSummaryRail() {
           className="pl-mono pl-caps"
           style={{ fontSize: 9, color: 'var(--accent)', background: 'transparent', border: '1px solid var(--accent)', borderRadius: 6, padding: '4px 10px', cursor: 'pointer', whiteSpace: 'nowrap', flexShrink: 0 }}
         >
-          Fix with Kaisa →
+          {t('summaryFixWithKaisa')}
         </button>
       )}
 
@@ -142,7 +144,7 @@ export default function GenerationSummaryRail() {
           className="pl-mono pl-caps"
           style={{ fontSize: 9, color: 'var(--accent)', background: 'transparent', border: '1px solid var(--accent)', borderRadius: 6, padding: '4px 10px', cursor: busy ? 'default' : 'pointer', whiteSpace: 'nowrap', flexShrink: 0, opacity: busy ? 0.6 : 1 }}
         >
-          {busy ? 'Refining…' : '✦ Refine with AI'}
+          {busy ? t('summaryRefining') : t('summaryRefineWithAI')}
         </button>
       )}
       <button
@@ -150,7 +152,7 @@ export default function GenerationSummaryRail() {
         className="pl-mono pl-caps"
         style={{ fontSize: 9, color: 'var(--fg-3)', background: 'transparent', border: '1px solid var(--rule-2)', borderRadius: 6, padding: '4px 10px', cursor: 'pointer', whiteSpace: 'nowrap', flexShrink: 0 }}
       >
-        Got it ✕
+        {t('summaryGotIt')}
       </button>
     </div>
   );

@@ -103,6 +103,7 @@ function ImageActionMenu({ image, position, onClose, onPlaceOnPage, onSetAsBackg
       ) : (
         <button
           onClick={handleStudio}
+          title={t('studioBackdropHint')}
           className="w-full text-left px-3 py-2 flex items-center gap-2.5"
           style={{ color: 'var(--fg)' }}
           onMouseEnter={(e) => { e.currentTarget.style.background = 'var(--bg-3)'; }}

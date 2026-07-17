@@ -325,6 +325,7 @@ export default function ImageContextMenu({ image, folderId, position, onClose, o
           ) : (
             <button
               onClick={handleStudioBackdrop}
+              title={t('studioBackdropHint')}
               className="w-full text-left px-3 py-2 hover:bg-gray-50 flex items-center gap-2.5 text-gray-700"
             >
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">

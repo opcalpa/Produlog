@@ -286,11 +286,23 @@ export function buildIngestPlan(manifest = {}, opts = {}) {
   for (const img of taggedImages) folderSet.set((img.path || []).join('/'), img.path || []);
   const folders = [...folderSet.values()];
 
+  // Categories come from the folder tree (image sub-folders) OR a category
+  // COLUMN in the product data. Count whichever applies so the summary never
+  // says "Inga" when the table clearly has categories (the column case).
+  const catColIdx = headers.findIndex((h) => /kategori|category/i.test(String(h?.name || '')));
+  const colCats = catColIdx >= 0
+    ? new Set(rows.map((r) => String(r.cells?.[catColIdx] ?? '').trim()).filter(Boolean))
+    : new Set();
+  const catValue = colCats.size ? `${colCats.size} st` : (maxDepth ? `${maxDepth} nivå(er)` : 'Inga');
+  const catReason = colCats.size
+    ? 'Ur kategori-kolumnen i produktdatan'
+    : (maxDepth ? 'Härledda ur mappstrukturen' : 'Platt mapp — inga underkategorier');
+
   const decisions = [
     { key: 'source', label: 'Datakälla', value: dataMode === 'sheet' ? `Kalkylark (${sheetMerge.mergedFrom[0]})${sheetMerge.multi ? ` +${sheetMerge.mergedFrom.length - 1}` : ''}` : 'Syntetiserad ur bilderna', reason: dataMode === 'sheet' ? (sheetMerge.multi ? `Slog ihop ${sheetMerge.mergedFrom.length} kalkylark med samma kolumner` : (sheetMerge.from === 'excel' ? 'Läste produkttabellen ur Excel-filen' : 'Hittade ett kalkylark i mappen')) : 'Inget kalkylark — byggde produkter ur bildfilnamnen' },
     { key: 'products', label: 'Produkter', value: String(rows.length), reason: `${rows.length} produktrad(er)` },
     { key: 'images', label: 'Bilder', value: String(taggedImages.length), reason: `${matched.length} kopplade, ${unmatched.length} okopplade` },
-    { key: 'categories', label: 'Kategorier', value: maxDepth ? `${maxDepth} nivå(er)` : 'Inga', reason: maxDepth ? 'Härledda ur mappstrukturen' : 'Platt mapp — inga underkategorier' },
+    { key: 'categories', label: 'Kategorier', value: catValue, reason: catReason },
   ];
 
   // Fas 2: files we couldn't parse deterministically but CAN send to AI (PDFs
@@ -439,22 +451,42 @@ function isRealSpreadsheetContainer(bytes) {
 
 // Excel → CSV, entirely in the browser (0 credits, offline). SheetJS is loaded
 // lazily so it never weighs down the initial bundle — only pulled in when an
-// actual .xlsx/.xls lands in the folder. Picks the sheet with the most rows
-// (skips empty tabs); returns '' on any failure so the caller routes it to gaps.
+// actual .xlsx/.xls lands in the folder. Returns '' on any failure so the
+// caller routes it to gaps.
+//
+// A workbook is often ONE dataset split across tabs (e.g. "Candles" + "Scents",
+// same columns). We convert every non-empty sheet, take the tab with the most
+// rows as the base, and append the rows of every OTHER tab that shares the same
+// header signature — so the whole assortment comes in, not just the biggest tab.
+// Tabs with a different signature (a "Notes" sheet) are dropped rather than
+// force-fitted into mismatched columns. Header-signature comparison is done on
+// raw first lines; rows are concatenated verbatim so quoted fields stay intact.
+function excelHeaderSig(headerLine) {
+  return headerLine.split(',').map((c) => c.trim().toLowerCase()).join('|');
+}
 export async function readExcelAsCsv(file) {
   try {
     const buf = await file.arrayBuffer();
     if (!isRealSpreadsheetContainer(new Uint8Array(buf))) return '';
     const XLSX = await import('xlsx');
     const wb = XLSX.read(buf, { type: 'array' });
-    let best = null; let bestRows = -1;
+    const sheets = [];
     for (const sheetName of wb.SheetNames) {
       const ws = wb.Sheets[sheetName];
-      const rows = ws && ws['!ref'] ? XLSX.utils.decode_range(ws['!ref']).e.r : -1;
-      if (rows > bestRows) { bestRows = rows; best = ws; }
+      if (!ws || !ws['!ref']) continue;
+      const csv = XLSX.utils.sheet_to_csv(ws);
+      const lines = csv.split('\n').filter((l) => l.trim() !== '');
+      if (lines.length < 2) continue; // header-only / empty tab → nothing to import
+      sheets.push({ lines, sig: excelHeaderSig(lines[0]), dataRows: lines.length - 1 });
     }
-    if (!best) return '';
-    return XLSX.utils.sheet_to_csv(best);
+    if (!sheets.length) return '';
+    sheets.sort((a, b) => b.dataRows - a.dataRows); // base = the tab with most rows
+    const base = sheets[0];
+    const out = [...base.lines];
+    for (const s of sheets.slice(1)) {
+      if (s.sig && s.sig === base.sig) out.push(...s.lines.slice(1)); // same schema → append rows only
+    }
+    return out.join('\n');
   } catch { return ''; }
 }
 
