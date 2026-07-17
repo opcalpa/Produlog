@@ -8,14 +8,14 @@ export default defineConfig({
     strictPort: true,
   },
   build: {
-    rollupOptions: {
-      // @imgly/background-removal imports onnxruntime-web/webgpu but ships
-      // 25+ MB wasm files that exceed Cloudflare Pages' 25 MiB per-file
-      // limit. We externalize so Rollup leaves the imports as runtime —
-      // matches the behavior that succeeded on every prior prod build
-      // (Vite ≤5 silently warned + externalized). The cutout feature
-      // degrades gracefully at runtime — same state prod has been in.
-      external: [/^onnxruntime-web/],
-    },
+    // @imgly/background-removal dynamically imports onnxruntime-web. We used to
+    // externalize it (to dodge Cloudflare Pages' 25 MiB per-file limit), but
+    // that left a bare `import("onnxruntime-web")` in the output that the
+    // browser can't resolve — so the cutout engine (Remove background AND the
+    // AI Studio backdrop) failed 100% of the time in prod and hung the tab.
+    // In onnxruntime-web 1.21 (pinned by @imgly 1.7) the largest wasm is
+    // ~22.8 MiB, under CF's per-file limit, and @imgly loads its wasm from its
+    // own CDN anyway — so we bundle it normally and the specifier resolves.
+    chunkSizeWarningLimit: 30000,
   },
 });
