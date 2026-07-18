@@ -9,6 +9,7 @@
     "preview": "vite preview",
     "pages:dev": "wrangler pages dev dist --compatibility-date=2025-04-01",
     "lint": "eslint .",
+    "eval:conductor": "node evals/conductor/run.mjs",
     "prepare": "husky || true"
   },
   "lint-staged": {

@@ -1015,12 +1015,12 @@ FIX (additivt): route:a interpretAllPdfs-output genom SAMMA confirm-first-yta so
 
 ---
 id: sil-conductor-deterministic-evals
-status: todo
+status: done
 priority: P2
 tags: [sil-proposal, agent-proposed, evals, taste, regression, deterministic, zero-cost]
 created: 2026-07-17
-updated: 2026-07-17
----
+updated: 2026-07-18
+done: 2026-07-18 — Byggt evals/conductor/ (golden.json + run.mjs) som speglar evals/agent-route men helt utan LLM/nyckel. run.mjs kör resolveVibe() + buildCatalogPlan() direkt (esbuild bundlar de extensionslösa src-importerna; kärnan är 100% lokal → CI behöver bara esbuild, ingen CDN-tarball). 16 golden-cases: 8 vibe→mall-routningar (sv+en), justerings-labels, empty-default, + 2 anti-cases som låser inflektionsvakten ("Ljusverket"≠ljus, "Lyxor"≠lyx, cowork R3), + 4 plan-cases (group-by-nivå, bildroll=main, och ett REGRESSIONSFALL för sil-price-heuristic: "Amount"→priskolumn). 16/16 gröna. npm-script `eval:conductor` + ny CI-workflow .github/workflows/evals.yml (kör på ändring i src/agent, cardColumns, inferColumnTypes, catalogTemplates). Regel: varje verkligt fynd om fel mall/gruppering/roll blir ett golden-case INNAN fix.
 ## Dirigentens deterministiska smak-motor (vibe→mall→styles) har noll evals — exakt där smak driftar osett
 🤖 SIL-förslag (agent-genererat, ej triagerat). Value: high · Effort: S. Strikt additivt, 0 credits, kör gratis i CI.
 Hela grund-genererings-vägen (0 credits, ingen LLM) ÄR den deterministiska smak-motorn: vibeRules.js resolveVibe/scoreTemplate/matchesKeyword (rad 87-160, ren) nyckelords-scorer en fri vibe till en av 7 arketyper + en documentStyles-patch; buildCatalogPlan.js:80 anropar resolveVibe, :83-86 mergar patchen; generateCatalog kedjar vidare. Det finns INTE ETT test över detta (grep buildCatalogPlan|resolveVibe|generateCatalog i evals/ = tomt; find *.test.js = tomt). Exakt här driftar kvalitet osett: ny keyword i TEMPLATE_KEYWORDS, tweak av scoreTemplates längd-viktning, eller edit av INFLECTIONS kan tyst flippa "skandinaviskt, dämpat" från nordic-minimal till editorial-red utan att något fångar det. Koden bär redan battle-scar-kommentarer för regressioner detta skulle låsa (t.ex. "cowork R3 fynd 2": "Ljusverket"→"ljus"→fel mall). Betyder MER än en vanlig util för Fas 5 (MCP/Shopify) återanvänder samma rena kärna server-side → drift shippar dit också.

@@ -1,0 +1,37 @@
+name: evals
+
+# Deterministic conductor evals — guards the taste engine (vibe → template /
+# adjustments) and buildCatalogPlan's decisions against silent drift. 0 credits,
+# no API key, no secrets. Only esbuild is installed (it bundles the pure core's
+# extensionless imports), so this never touches the CDN-tarball deps.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'src/agent/**'
+      - 'src/utils/inferColumnTypes.js'
+      - 'src/utils/cardColumns.js'
+      - 'src/data/catalogTemplates.js'
+      - 'evals/conductor/**'
+  pull_request:
+    paths:
+      - 'src/agent/**'
+      - 'src/utils/inferColumnTypes.js'
+      - 'src/utils/cardColumns.js'
+      - 'src/data/catalogTemplates.js'
+      - 'evals/conductor/**'
+  workflow_dispatch:
+
+jobs:
+  conductor:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Install esbuild only (no CDN-tarball deps)
+        run: npm i --no-save esbuild
+      - name: Run conductor evals
+        run: node evals/conductor/run.mjs

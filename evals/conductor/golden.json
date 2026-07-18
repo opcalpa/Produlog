@@ -1,0 +1,43 @@
+{
+  "_note": "Deterministic conductor evals — 0 credits, no API key. Guards the taste engine (resolveVibe → template/adjustments) and buildCatalogPlan's decisions[] against silent drift. Every real 'cowork Rx' or SIL finding about wrong template/grouping/roles should become a regression case here BEFORE the fix. Run: node evals/conductor/run.mjs",
+  "vibeCases": [
+    { "name": "nordic-minimal", "vibe": "skandinaviskt, dämpat och lugnt", "expect": { "templateId": "nordic-minimal", "scoreMin": 1 } },
+    { "name": "luxury-noir", "vibe": "lyxigt, mörkt och dramatiskt", "expect": { "templateId": "luxury-noir", "scoreMin": 1 } },
+    { "name": "editorial-red-bold", "vibe": "djärvt magasin, ett statement", "expect": { "templateId": "editorial-red", "scoreMin": 1 } },
+    { "name": "tokyo-precision-grid", "vibe": "japansk precision, tätt rutnät", "expect": { "templateId": "tokyo-precision", "adjustmentLabels": ["rutnäts-layout"] } },
+    { "name": "warm-sand-craft", "vibe": "varmt, jordnära hantverk", "expect": { "templateId": "warm-sand", "scoreMin": 1 } },
+    { "name": "aesop-clean-apothecary", "vibe": "apotek, kliniskt, hudvård", "expect": { "templateId": "aesop-clean", "scoreMin": 1 } },
+    { "name": "rayon-pro-pricelist", "vibe": "b2b grossist prislista", "expect": { "templateId": "rayon-pro", "adjustmentLabels": ["tabell-layout"] } },
+    { "name": "english-vibe-routes-too", "vibe": "dark, dramatic, premium", "expect": { "templateId": "luxury-noir", "scoreMin": 1 } },
+    { "name": "empty-defaults-to-nordic", "vibe": "", "expect": { "templateId": "nordic-minimal", "score": 0 } },
+    { "name": "airy-adds-spacing-adjustment", "vibe": "skandinaviskt och luftigt", "expect": { "templateId": "nordic-minimal", "adjustmentLabels": ["luftig spacing"] } },
+    { "name": "ANTI-ljusverket-not-a-nordic-keyword", "vibe": "Ljusverket", "expect": { "templateId": "nordic-minimal", "score": 0, "matchedExcludes": ["ljus"] }, "note": "A brand name containing 'ljus' must NOT match the nordic 'ljus' keyword — the inflection guard (cowork R3 finding 2). Score must be 0." },
+    { "name": "ANTI-lyxor-brand-not-luxury", "vibe": "Lyxor Design", "expect": { "score": 0, "matchedExcludes": ["lyx"] }, "note": "A brand name 'Lyxor' must NOT match the 'lyx' luxury keyword — '-or' is not a known Swedish inflection, so the guard rejects it. (Contrast: 'Prislistan' SHOULD match 'prislista' since '-n' is a valid definite-form ending.)" }
+  ],
+  "planCases": [
+    {
+      "name": "single-category-groups-one-level",
+      "csv": "Namn,Kategori,Pris\nEkstol,Möbler,1299\nGolvlampa,Belysning,899\nSoffbord,Möbler,2490\n",
+      "vibe": "nordisk",
+      "expect": { "templateId": "nordic-minimal", "groupByLevel": 1, "rowCount": 3 }
+    },
+    {
+      "name": "no-category-is-flat-list",
+      "csv": "Namn,Pris\nEkstol,1299\nGolvlampa,899\n",
+      "vibe": "",
+      "expect": { "groupByLevel": 0, "rowCount": 2 }
+    },
+    {
+      "name": "image-url-column-becomes-main-role",
+      "csv": "Namn,Pris,Bild\nEkstol,1299,https://images.example.com/ekstol.jpg\nGolvlampa,899,https://images.example.com/lampa.jpg\n",
+      "vibe": "",
+      "expect": { "hasImageRoleMain": true, "rowCount": 2 }
+    },
+    {
+      "name": "amount-column-is-detected-as-price",
+      "csv": "Produkt,Amount,Kategori\nEkstol,1299,Möbler\nGolvlampa,899,Belysning\n",
+      "vibe": "",
+      "expect": { "hasPriceColumn": true, "note": "regression for sil-price-heuristic-single-source: 'Amount' must be typed/detected as a price column" }
+    }
+  ]
+}
