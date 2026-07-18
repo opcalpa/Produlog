@@ -988,12 +988,12 @@ FIX (fullt additivt): anropa befintliga mirrorCsvImagesToLibrary(plan.headers, p
 
 ---
 id: sil-price-heuristic-single-source
-status: todo
+status: done
 priority: P2
 tags: [sil-proposal, agent-proposed, bugfix, correctness, refactor, two-images-of-the-data]
 created: 2026-07-17
-updated: 2026-07-17
----
+updated: 2026-07-18
+done: 2026-07-18 — Bekräftad + fixad. cardColumns.js är nu enda källan: kanonisk isPriceName/isPriceHeader/priceColumnIndex + isCategoryName/isCategoryHeader byggda ur UNIONEN av alla moduler (word-boundary, inkl. amount|sum|belopp|msrp|rrp). inferColumnTypes, formatCell, commandRules (FIELD_PRICE_RE borttagen), proactive pekar nu alla dit. add_product/kort/grid/tabell/context/accessory använde redan cardColumns.isPriceHeader → fixas automatiskt. Node-test bevisar: "Belopp"/"Amount"/"MSRP"/"Sum"/"RRP" matchar nu (tappades förut tyst), inga falsmatchar (Surprise/Prison/Comprised), regressioner bevarade. Demo-katalog verifierad: priser renderar, 0 konsolfel.
 ## Pris-/kategori-heuristik duplicerad i 5 moduler med divergerande regexar → dirigenten kan tappa ett pris tyst
 🤖 SIL-förslag (agent-genererat, ej triagerat). Value: high · Effort: M. Additiv delad-util-refaktor.
 Fyra oberoende pris-header-predikat som INTE håller med varandra: src/utils/inferColumnTypes.js:29 PRICE_NAME_RE; src/utils/formatCell.js:7 (styr om en cell RENDERAS som pris); src/utils/cardColumns.js:22-27 isPriceHeader; src/agent/commandRules.js:29 FIELD_PRICE_RE. Samma split för kategorier (inferColumnTypes.js:27 lös `/(category|kateg|grupp|section|sub)/` vs proactive.js:18 ankrad `/^(category|kategori|...)$/i`). applyProposals.js:86 add_product hittar priskolumn via isPriceHeader; proactive.js:34 via FIELD_PRICE_RE.
@@ -1002,12 +1002,12 @@ FIX (additivt): gör cardColumns.js till enda källa — ett isPriceHeader/price
 
 ---
 id: sil-pdf-extract-confirm-gate
-status: todo
+status: done
 priority: P2
 tags: [sil-proposal, agent-proposed, bugfix, safety, ingest, curation, pivot]
 created: 2026-07-17
-updated: 2026-07-17
----
+updated: 2026-07-18
+done: 2026-07-18 — Bekräftad + fixad. AI-extraherade PDF-rader går inte längre rakt in i importData. Kaisa (AssistantWidget): emitteras som en pending import_data-proposal (samma confirm-yta som CSV-drop) med modellens per-fil-noter som reason. Onboarding (runFolderIngest): sätter pendingImport → ColumnReviewStep (nu med valfri onConfirm/onCancel) och skjuter upp finish/navigate tills användaren bekräftar. Deterministiska sheet-vägen orörd. Build+lint rent, Kaisa öppnar utan fel. Full confirm-gate-E2E kräver inloggat konto + riktig PDF (edge-fn) → Cowork verifierar.
 ## AI-extraherade PDF-produkter auto-importeras utan granskning → fel priser landar tyst som sanningskälla
 🤖 SIL-förslag (agent-genererat, ej triagerat). Value: high · Effort: M. Additivt (återanvänder confirm-first-ytan).
 ingest-interpret är det ENDA credit-spenderande, hallucinations-benägna steget i hela generings-flödet: en Haiku-call läser en leverantörs-PDF och extraherar produktrader (namn/sku/pris/kategori). Dess egen systemprompt medger felmoderna ("never guess", "skip headers, footers, totals, shipping lines") — exakt de fel som läcker (shipping-rad läst som produkt, fel pris, missad SKU). Ändå går de extraherade raderna i BÅDA dörrarna rakt in i useTableStore.importData() och blir katalogens data med bara en post-hoc chattrad ("X produkter lästa"). Ingen diff, ingen bekräftelse, ingen reject innan AI:ns output blir prissanning i en B2B-produkt där fel pris är ett verkligt kommersiellt fel. Motsäger appens EGET mönster: en enkel CSV-drop BEHÅLLER sin confirm-first-review (AssistantWidget:138-139; OnboardingWizard pendingImport:883-889) men de HÖGRE-RISK AI-extraherade raderna hoppar över samma grind. Pivoten ("UI blir granskningsyta, människan regisserar") undergrävs precis där review betyder mest.

@@ -115,14 +115,29 @@ export default function AssistantWidget() {
           addMessage({ role: 'assistant', text: `✦ ${t('assistantInterpreting') || 'Reading'} ${pdf.name}…` });
         });
         if (products.length) {
-          if (plan.dataMode !== 'sheet') {
-            const table = productsToTable(products);
-            useTableStore.getState().importData(table.headers, table.rows);
-          }
           const files = perFile.filter((f) => f.count).length;
-          const pdfKey = plan.dataMode === 'sheet' ? 'assistantPdfReadKept' : 'assistantPdfReadAdded';
-          addMessage({ role: 'assistant', text: `✦ ${t(pdfKey, products.length, files)}` });
-          trackAgentEvent('applied', { source: 'llm', actionType: 'ingest_interpret' });
+          if (plan.dataMode !== 'sheet') {
+            // AI-extracted rows are the one hallucination-prone step (wrong price,
+            // a shipping line read as a product). Gate them behind the SAME
+            // confirm-first proposal a CSV drop gets — a pending import_data the
+            // user reviews and applies — instead of writing them silently as
+            // catalog truth. The model's per-file notes ride along as context.
+            const table = productsToTable(products);
+            const notes = perFile.map((f) => f.note).filter(Boolean).join(' · ');
+            addMessage({ role: 'assistant', proposals: [{
+              id: `pdf_${Date.now()}`,
+              action: { type: 'import_data', headers: table.headers, rows: table.rows },
+              summary: t('assistantPdfReadAdded', products.length, files),
+              confidence: 0.75,
+              reason: notes ? `${t('assistantPdfReviewNote')} ${notes}` : t('assistantPdfReviewNote'),
+              state: 'pending',
+            }] });
+            trackAgentEvent('proposed', { source: 'llm', actionType: 'import_data' });
+          } else {
+            // Spreadsheet is the source of truth — the PDF rows are just surfaced.
+            addMessage({ role: 'assistant', text: `✦ ${t('assistantPdfReadKept', products.length, files)}` });
+            trackAgentEvent('applied', { source: 'llm', actionType: 'ingest_interpret' });
+          }
         } else {
           const first = perFile[0] || {};
           if (first.userError) addMessage({ role: 'assistant', text: first.userError });

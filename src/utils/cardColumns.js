@@ -14,17 +14,38 @@ export const SKU_PATTERNS =
   /^(sku|art\.?\s*(nr|no)\.?|artikel|artikelnr\.?|artikelnummer|item\s*(no|nr|number)\.?|ean|gtin|id)$/i;
 
 // A column reads as price when it is TYPED as price (import inference or a
-// manual type pick) or when the header name says so. The name fallback keeps
-// old untyped tables working; compounds like "Utpris"/"Inpris" match via the
-// trailing-pris rule (same reasoning as inferColumnTypes: Swedish compounds
-// have no word boundary before the stem).
-const PRICE_NAME = /^(price|pris|cost|kostnad|retail|rek\.?\s*pris)$/i;
-const PRICE_COMPOUND = /pris\b/i;
+// manual type pick) or when the header name says so. This is the SINGLE source
+// every module imports (inference, cell rendering, commands, proactive nudges,
+// add_product) so they can never disagree — when they did, a price silently
+// vanished: an "Amount"/"Belopp"/"MSRP" column that inference didn't type
+// (many empty cells) rendered as a price via formatCell but was invisible to
+// add_product's isPriceHeader, so "…, 2995 kr" was dropped. The stem list is
+// the UNION of every module's historical list; word-boundary (not anchored) so
+// "Retail Price (SEK)" and empty-heavy columns match too. Swedish compounds
+// (Utpris/Inpris/Rek. pris) match via the trailing-pris rule.
+const PRICE_NAME_RE = /\b(price|cost|kostnad|retail|msrp|rrp|amount|sum|belopp)\b|pris\b/i;
+export function isPriceName(name) {
+  return PRICE_NAME_RE.test((name || '').trim());
+}
 export function isPriceHeader(header) {
   if (!header) return false;
   if (header.type === 'price') return true;
-  const name = (header.name || '').trim();
-  return PRICE_NAME.test(name) || PRICE_COMPOUND.test(name);
+  return isPriceName(header.name);
+}
+export function priceColumnIndex(headers) {
+  return Array.isArray(headers) ? headers.findIndex((h) => isPriceHeader(h)) : -1;
+}
+
+// Category-header detection — same single-source reasoning as price. Union of
+// inference's loose typing list and proactive's anchored nudge list.
+const CATEGORY_NAME_RE = /\b(category|categories|kateg|grupp|group|section|sub)\b|kategori(er)?\b/i;
+export function isCategoryName(name) {
+  return CATEGORY_NAME_RE.test((name || '').trim());
+}
+export function isCategoryHeader(header) {
+  if (!header) return false;
+  if (header.type === 'category') return true;
+  return isCategoryName(header.name);
 }
 
 // Placeholder-initial för bildlösa kort: namn-initial → artikelnummer-

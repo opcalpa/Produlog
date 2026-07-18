@@ -4,7 +4,7 @@
 // raw string a database would store. Premium feel requires that locale-aware
 // formatting happens automatically.
 
-const PRICE_NAME_RE = /\b(price|pris|cost|kostnad|msrp|rrp|retail|amount|sum|belopp)\b/i;
+import { isPriceName } from './cardColumns';
 
 const CURRENCY_PATTERN = /\b(SEK|USD|EUR|GBP|JPY|NOK|DKK|CHF|CAD|AUD)\b/i;
 
@@ -26,7 +26,7 @@ export function extractCurrencyFromName(name) {
 }
 
 export function looksLikePriceHeader(name) {
-  return PRICE_NAME_RE.test(name || '');
+  return isPriceName(name);
 }
 
 export function parseNumeric(value) {

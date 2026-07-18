@@ -10,12 +10,9 @@
 import useTableStore from '../store/useTableStore';
 import useCatalogPageStore from '../store/useCatalogPageStore';
 import useProfileStore from '../store/useProfileStore';
-import { FIELD_PRICE_RE } from './commandRules';
 import { nameColumnIndex } from './agentContext';
-import { SKU_PATTERNS } from '../utils/cardColumns';
+import { SKU_PATTERNS, isPriceHeader, isCategoryHeader } from '../utils/cardColumns';
 import { isCategoryRole } from '../lib/categoryLevels';
-
-const CATEGORY_NAME_RE = /^(category|kategori|categories|kategorier)$/i;
 
 let _pid = 0;
 
@@ -31,9 +28,7 @@ export function buildProactiveSuggestions(t) {
   const tips = [];
 
   // 1. Priskolumn med tomma celler → tips med antal + exempel.
-  const priceIdx = headers.findIndex(
-    (h) => h.type === 'price' || FIELD_PRICE_RE.test((h.name || '').trim()),
-  );
+  const priceIdx = headers.findIndex((h) => isPriceHeader(h));
   if (priceIdx >= 0 && rows.length) {
     const missing = rows.filter((r) => !String(r.cells[priceIdx] ?? '').trim() && !r.hidden);
     if (missing.length) {
@@ -58,7 +53,7 @@ export function buildProactiveSuggestions(t) {
   // (samma muskel som "gruppera per …").
   const hasCategoryRole = headers.some((h) => isCategoryRole(h.role) || h.type === 'category');
   if (!hasCategoryRole) {
-    const catIdx = headers.findIndex((h) => CATEGORY_NAME_RE.test((h.name || '').trim()));
+    const catIdx = headers.findIndex((h) => isCategoryHeader(h));
     if (catIdx >= 0) {
       actionable.push({
         id: `proact_${++_pid}`,

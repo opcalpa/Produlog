@@ -11,6 +11,7 @@
 // review step, so false positives cost one click instead of silent damage.
 
 import { ACCESSORY_ROLE } from '../lib/accessoryColumns';
+import { isPriceName, isCategoryName } from './cardColumns';
 
 // Loose http(s) URL match — we don't require a file extension because
 // real-world image URLs (Unsplash, Shopify, Cloudinary) end on a query
@@ -21,12 +22,8 @@ const URL_RE = /^https?:\/\/\S+$/i;
 
 const IMAGE_NAME_RE = /\b(bild|image|photo|photo\s*url|foto|picture|img|url.*bild|bild.*url)\b/i;
 
-// Svenska sammansättningar saknar ordgräns framför stammen (Underkategori,
-// Huvudkategori, Utpris, Inpris) — därför matchas kategori/pris utan ledande
-// \b men MED avslutande \b ("prislista" träffas alltså inte av pris\b).
-const CATEGORY_NAME_RE = /\b(category|kateg|grupp|section|sub)\b|kategori(er)?\b/i;
-
-const PRICE_NAME_RE = /\b(price|cost|kostnad|msrp|rrp|retail|amount|sum|belopp)\b|pris\b/i;
+// Price/category name detection lives in cardColumns (single source, shared with
+// rendering + commands + proactive so the heuristics can never drift apart).
 
 // Accessory-link column ("Tillbehör till", "Accessory of") — declares which
 // parent products a row is an add-on for. Detected by name only; the values
@@ -166,7 +163,7 @@ export function inferColumnTypes(headers, rows) {
     }
 
     // --- Category detection ---
-    if (CATEGORY_NAME_RE.test(name)) {
+    if (isCategoryName(name)) {
       return {
         type: 'category',
         categoryLevel: inferCategoryLevel(name),
@@ -178,7 +175,7 @@ export function inferColumnTypes(headers, rows) {
     // --- Price detection ---
     // Requires both: name suggests price AND >=70% of values are numeric.
     // This avoids tagging SKU/ID columns (all digits but not prices).
-    if (PRICE_NAME_RE.test(name)) {
+    if (isPriceName(name)) {
       const numFrac = numericShare(values);
       if (numFrac >= 0.7) {
         return {

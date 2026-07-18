@@ -21,12 +21,13 @@
 
 import { CATALOG_TEMPLATES } from '../data/catalogTemplates';
 import { resolveVibe } from './vibeRules';
-import { NAME_PATTERNS } from '../utils/cardColumns';
+import { NAME_PATTERNS, isPriceName, isPriceHeader } from '../utils/cardColumns';
 
 const norm = (v) => String(v ?? '').trim().toLowerCase();
 
-// Samma fält-igenkänning som accessoryColumns.js använder — beprövad.
-const FIELD_PRICE_RE = /^(price|pris|utpris|cost|kostnad|retail|rek\.?\s*pris)$/i;
+// Pris-igenkänning delas nu med cardColumns (isPriceName/isPriceHeader) —
+// samma union som inferens/rendering, så en priskolumn agenten INTE hittar
+// (t.ex. "Belopp"/"Amount") aldrig kan tappa priset tyst.
 // Delad namnkolumns-definition med katalogkorten (svenska synonymer som
 // "Ben."/Benämning ingår) — agentens namnmodell får aldrig glida ifrån det
 // användaren faktiskt SER på korten (cowork R3 fynd 1).
@@ -165,8 +166,8 @@ export function matchColumn(query, headers) {
   if (!q) return null;
   const variants = columnQueryVariants(q);
   let hit = headers.find((h) => variants.includes(norm(h.name)));
-  if (!hit && variants.some((x) => FIELD_PRICE_RE.test(x))) {
-    hit = headers.find((h) => h.type === 'price' || FIELD_PRICE_RE.test((h.name || '').trim()));
+  if (!hit && variants.some((x) => isPriceName(x))) {
+    hit = headers.find((h) => isPriceHeader(h));
   }
   if (!hit && variants.some((x) => FIELD_NAME_RE.test(x))) {
     hit = headers.find((h) => FIELD_NAME_RE.test((h.name || '').trim()));
@@ -448,4 +449,4 @@ export function routeCommand(text, context, lang = 'sv') {
   return out;
 }
 
-export { FIELD_NAME_RE, FIELD_PRICE_RE, HELP_TOPICS };
+export { FIELD_NAME_RE, HELP_TOPICS };

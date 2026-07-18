@@ -855,9 +855,25 @@ export default function OnboardingWizard({ onComplete }) {
         if (plan.interpretable?.length) {
           const { products } = await interpretAllPdfs(plan.interpretable);
           if (products.length && plan.dataMode !== 'sheet') {
+            // AI-extracted rows are the hallucination-prone step — gate them
+            // behind the SAME review as a CSV import (wrong prices must be
+            // curated before becoming catalog truth) instead of importing
+            // silently. Defer finish/navigate until the user confirms.
             const table = productsToTable(products);
-            useTableStore.getState().importData(table.headers, table.rows);
-            gaps = gaps.filter((g) => g.kind !== 'unparsed-file');
+            useGenerationStore.getState().setDecisions(result.decisions || [], vibe || '', gaps);
+            setPendingImport({
+              headers: table.headers,
+              rows: table.rows,
+              suggestions: inferColumnTypes(table.headers, table.rows),
+              onConfirm: (finalHeaders) => {
+                useTableStore.getState().importData(finalHeaders, table.rows);
+                try { mirrorCsvImagesToLibrary(finalHeaders, table.rows); } catch { /* ignore */ }
+                useGenerationStore.getState().setDecisions(result.decisions || [], vibe || '', gaps.filter((g) => g.kind !== 'unparsed-file'));
+                setPendingImport(null); finish(); navigate('/catalog');
+              },
+              onCancel: () => { setPendingImport(null); finish(); navigate('/catalog'); },
+            });
+            return; // wait for the review — don't finish/navigate yet
           }
         }
         useGenerationStore.getState().setDecisions(result.decisions || [], vibe || '', gaps);
@@ -887,8 +903,8 @@ export default function OnboardingWizard({ onComplete }) {
           headers={pendingImport.headers}
           rows={pendingImport.rows}
           suggestions={pendingImport.suggestions}
-          onConfirm={handleReviewConfirm}
-          onCancel={() => setPendingImport(null)}
+          onConfirm={pendingImport.onConfirm || handleReviewConfirm}
+          onCancel={pendingImport.onCancel || (() => setPendingImport(null))}
         />
       </div>
     );
