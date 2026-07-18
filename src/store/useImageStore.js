@@ -318,6 +318,17 @@ const useImageStore = create((set, get) => ({
     set({ hydrated: true });
   },
 
+  // Instantiate a demo seed's image library into a MEMBER's own workspace
+  // ("start from an example"). Unlike the guest seed path, this is NOT guest
+  // mode: guestMode stays false so persist() writes the folders to IDB + cloud.
+  // hydrated:true stops a later hydrate() from overwriting them with the
+  // (empty) IDB cache before this write lands.
+  loadSeedFolders(folders) {
+    if (!folders) return;
+    set({ folders, guestMode: false, hydrated: true });
+    persist(get);
+  },
+
   // Pin a specific library image as the hero for a (kind,value,role) cell.
   // Passing imageId = null clears the pin (falls back to most-recent default).
   setImageSelection(kind, value, role, imageId) {

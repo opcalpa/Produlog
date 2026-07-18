@@ -13,6 +13,7 @@ import { NAME_PATTERNS, SKU_PATTERNS } from '../../utils/cardColumns';
 import { mirrorCsvImagesToLibrary } from '../../utils/mirrorCsvImages';
 import ColumnReviewStep from '../onboarding/ColumnReviewStep';
 import ActivationChecklist from '../onboarding/ActivationChecklist';
+import SampleStarterCard from '../onboarding/SampleStarterCard';
 import SkuBuilderModal from './SkuBuilderModal';
 import DataRowInspector from './inspectors/DataRowInspector';
 import CategoryRowInspector from './inspectors/CategoryRowInspector';
@@ -666,6 +667,7 @@ export default function TablePage() {
       {/* Content row: scrollable surface + (table view) dark right Inspector */}
       <div className="flex flex-1 min-h-0">
         <div className="flex-1 overflow-auto min-w-0 pb-4">
+          <SampleStarterCard />
           <ActivationChecklist />
           {showProducts && !productsCollapsed && viewMode === 'table' && (
             <DataTable

@@ -1052,14 +1052,12 @@ PostHog är redan inkopplat (readiness-gdpr-consent-banner klar: default-deny + 
 
 ---
 id: sil-seed-sample-catalog
-status: todo
+status: done
 priority: P2
 tags: [sil-proposal, agent-proposed, onboarding, cold-start, activation, zero-cost, vanessa]
 created: 2026-07-17
-updated: 2026-07-17
----
-## Så in en färdig, redigerbar exempelkatalog i ett nytt tomt konto ("Börja från ett exempel")
-🤖 SIL-förslag (agent-genererat, ej triagerat). Value: high · Effort: S. Fullt additivt, 0 credits.
+updated: 2026-07-18
+done: 2026-07-18 — SHIPPAT. Ny empty-state-dörr "Börja från detta exempel" (SampleStarterCard.jsx) i tabellvyn: ett klick instansierar en FÄRDIG premium demo-seed (bilder+omslag+mall) in i medlemmens EGNA workspace, persisterat. Skyddsräcke-rent: (a) EN motor — bröt ut seed→katalog-logiken till ren buildSeedDocAndPages (src/data/seedCatalog.js) som BÅDE /demo-gästen OCH nya loadSampleIntoWorkspace() kör; (b) additivt/icke-destruktivt — vaktas på orört konto (rows===defaultRows + tomt varumärke + 0 bilder), annars döljs; "Börja tomt" + "Generera"-gafflarna orörda; (c) 3 nya persisterande store-actions (loadSeedTable/loadSeedProfile/loadSeedFolders, medlemsläge ej gäst); (d) funnel-ärligt — laddar sample ≠ data_imported, egen event activation_sample_loaded. Verifierat live: /demo intakt (Maja renderar cover+hero+11 bilder via delade motorn), gäst-vakt döljer kortet, pure-engine-test grön, lint+build grönt. EJ live-verifierat: kortets render + persistens på inloggat orört konto (kräver auth) → Cowork-brief.
 empty-state-aktiveringstrappa (done) fångar problemet ordagrant: "/demo säljer drömmen perfekt … men ett nystartat eget konto ser ut som en annan produkt — Untitled catalog, grå platthållarkort." De två shippade svaren kräver att användaren tar med egen data (describe-to-draft behöver rå CSV; trappan nudgar mot tomma steg). Demo-seeds finns redan som data (src/data/demoSeeds/*.js) och loadCatalogState är en publik store-action. Mönster: Linear/Notion/Superhuman "riktig, redigerbar sample-data vid first-run". Instansiera en FÄRDIG, premium-katalog IN i användarens workspace som de kan gutta och byta ut, inte bara titta på: Vanessa ser premium i SITT konto på ett klick, byter sen produkter → tomma läget blir en kurationsyta (exakt pivotens tes). Anropar bara loadCatalogState med en befintlig demo-seed; "Börja tomt (manuellt)" + "Generera från kalkylark"-gafflarna orörda som likvärdiga val. Kompletterar aktiveringstrappan (ger äntligen Vanessa innehåll att kurera).
 
 ---

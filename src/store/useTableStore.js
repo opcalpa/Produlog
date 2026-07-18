@@ -555,6 +555,17 @@ const useTableStore = create((set, get) => ({
     persist(get);
   },
 
+  // Instantiate a demo seed's table into a MEMBER's own workspace (the
+  // "start from an example" empty-state door). Distinct from importData on
+  // purpose: it must NOT fire the DATA_IMPORTED activation event — loading a
+  // sample isn't the user bringing their own data, so counting it would
+  // pollute the activation funnel. Persists like any real edit.
+  loadSeedTable(tableSeed) {
+    if (!tableSeed) return;
+    set({ ...tableSeed });
+    persist(get);
+  },
+
   importData(headers, rows) {
     set({ headers, rows });
     persist(get);

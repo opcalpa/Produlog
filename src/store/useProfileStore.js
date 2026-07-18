@@ -70,6 +70,14 @@ const useProfileStore = create((set, get) => ({
     persist(get);
   },
 
+  // Instantiate a demo seed's brand profile into a member's own workspace
+  // ("start from an example"). Persists like any real profile edit.
+  loadSeedProfile(profileSeed) {
+    if (!profileSeed) return;
+    set({ ...profileSeed });
+    persist(get);
+  },
+
   setBrandLogo(dataUrl) {
     set({ brandLogo: dataUrl });
     persist(get);

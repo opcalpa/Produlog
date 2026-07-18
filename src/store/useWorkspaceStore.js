@@ -17,6 +17,8 @@ import useCatalogPageStore from './useCatalogPageStore';
 import useProfileStore from './useProfileStore';
 import useImageStore from './useImageStore';
 import useUiPrefsStore from './useUiPrefsStore';
+import { buildSeedDocAndPages } from '../data/seedCatalog';
+import { trackActivation } from '../lib/activation';
 
 export const MAX_TEAMS = 2;
 
@@ -81,36 +83,71 @@ const useWorkspaceStore = create((set, get) => ({
     // front/season pages render from THIS brand's profile.
     useCatalogPageStore.getState().resetPagesForGuest?.();
 
-    // Build a COMPLETE documentStyles: start from the store's current defaults,
-    // layer the seed's templateId (via the proven mapTemplateToDocumentStyles so
-    // no keys go missing), then any explicit per-seed doc overrides.
+    // Build the catalog-page patch via the shared seed engine (also used by
+    // loadSampleIntoWorkspace for a member's own account — one engine, no drift).
+    const { CATALOG_TEMPLATES, mapTemplateToDocumentStyles } = await import('../data/catalogTemplates');
+    const template = seed.templateId ? (CATALOG_TEMPLATES.find((t) => t.id === seed.templateId) || null) : null;
     const cps = useCatalogPageStore.getState();
-    let documentStyles = { ...cps.documentStyles };
-    if (seed.templateId) {
-      const { CATALOG_TEMPLATES, mapTemplateToDocumentStyles } = await import('../data/catalogTemplates');
-      const tpl = CATALOG_TEMPLATES.find((t) => t.id === seed.templateId);
-      if (tpl) documentStyles = { ...documentStyles, ...mapTemplateToDocumentStyles(tpl), templateId: tpl.id };
-    }
-    if (seed.catalog?.documentStyles) documentStyles = { ...documentStyles, ...seed.catalog.documentStyles };
-    const next = { documentStyles };
-    if (seed.catalog?.pageOrder) next.pageOrder = seed.catalog.pageOrder;
-    // Merge per page (not replace) so a seed can set e.g. just the front
-    // cover's heroImage without wiping the other special pages set up by
-    // resetPagesForGuest() above.
-    if (seed.catalog?.specialPages) {
-      const cur = useCatalogPageStore.getState().specialPages;
-      const merged = { ...cur };
-      for (const [pid, patch] of Object.entries(seed.catalog.specialPages)) {
-        merged[pid] = { ...(cur[pid] || {}), ...patch };
-      }
-      next.specialPages = merged;
-    }
+    const next = buildSeedDocAndPages(seed, {
+      baseDocumentStyles: cps.documentStyles,
+      baseSpecialPages: cps.specialPages,
+      basePageOrder: cps.pageOrder,
+      template,
+      mapTemplateToDocumentStyles,
+    });
     useCatalogPageStore.setState(next);
 
     // Front cover is left blank so the adaptive FrontCoverContent auto-renders
     // a composed cover (brand logo + title + eyebrow), contrast-aware over an
     // optional hero image — richer than the old bare centred-logo element.
     set({ isGuest: true, activeId: `demo-${id}` });
+  },
+
+  // "Start from an example" — instantiate a FINISHED, premium demo catalog
+  // (imagery + cover + template) into a MEMBER's own workspace so it persists
+  // and becomes fully editable. Mirrors enterGuestMode's store hydration but
+  // in member mode: it uses each store's persisting seed-loader (so the data
+  // survives reload / syncs to cloud) and never flips isGuest. Fully additive
+  // to the "start blank" / "generate from a spreadsheet" doors — a third,
+  // equally-valid starting point. Callers should only offer this on a pristine
+  // account (nothing real to overwrite); it also no-ops for guests.
+  async loadSampleIntoWorkspace(sampleId) {
+    if (get().isGuest) return; // guests already run the seed via /demo
+    const { DEMO_SEEDS, DEFAULT_SAMPLE_ID } = await import('../data/demoSeeds');
+    const id = sampleId || DEFAULT_SAMPLE_ID;
+    const seed = DEMO_SEEDS[id];
+    if (!seed) return;
+
+    if (seed.table) useTableStore.getState().loadSeedTable(seed.table);
+    if (seed.profile) useProfileStore.getState().loadSeedProfile(seed.profile);
+    if (seed.imageFolders) useImageStore.getState().loadSeedFolders(seed.imageFolders);
+
+    // Point the catalog image lookup at THIS brand's product folder (the
+    // catalogProductImageType pref persists, so it must track the seed).
+    const prodFolderId = seed.table?.headers?.find((h) => h.type === 'image-library')?.imageType;
+    useUiPrefsStore.getState().setPrefs({
+      catalogProductImageType: prodFolderId ? [prodFolderId] : null,
+      catalogCategoryImageType: null,
+    });
+
+    // Reset special pages to a clean base, then apply the seed's cover/pages
+    // via the shared engine and persist through loadCatalogState.
+    useCatalogPageStore.getState().resetPagesForGuest?.();
+    const { CATALOG_TEMPLATES, mapTemplateToDocumentStyles } = await import('../data/catalogTemplates');
+    const template = seed.templateId ? (CATALOG_TEMPLATES.find((t) => t.id === seed.templateId) || null) : null;
+    const cps = useCatalogPageStore.getState();
+    const next = buildSeedDocAndPages(seed, {
+      baseDocumentStyles: cps.documentStyles,
+      baseSpecialPages: cps.specialPages,
+      basePageOrder: cps.pageOrder,
+      template,
+      mapTemplateToDocumentStyles,
+    });
+    useCatalogPageStore.getState().loadCatalogState(next);
+
+    // Distinct from data_imported: the user chose a sample, they didn't bring
+    // their own products — keep the activation funnel honest.
+    try { trackActivation('activation_sample_loaded', { sample: id }); } catch { /* ignore */ }
   },
 
   // Fetch the user's teams from Supabase, along with each team's brand logo

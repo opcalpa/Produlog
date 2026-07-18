@@ -709,6 +709,13 @@ export const translations = {
     suggestedRole: 'Suggested role',
     suggestedSku: 'Suggested SKU',
 
+    // Start-from-an-example (empty-account sample instantiation)
+    sampleStarterTitle: 'See a premium catalog in your own account',
+    sampleStarterBody: 'Start from a finished, fully-designed sample — photos, cover and layout included. Swap in your own products whenever you like.',
+    sampleStarterCta: 'Start from this example',
+    sampleStarterPick: 'Or pick a style',
+    sampleStarterLoading: 'Building your catalog…',
+
     // Demo mode
     demoMode: 'Demo Mode',
     demoDescription: 'Explore the app with sample data. Sign up to save your own.',
@@ -1518,6 +1525,13 @@ export const translations = {
     aiDescription: 'Beskrivning',
     suggestedRole: 'Föreslagen roll',
     suggestedSku: 'Föreslagen SKU',
+
+    // Start-from-an-example (empty-account sample instantiation)
+    sampleStarterTitle: 'Se en premiumkatalog i ditt eget konto',
+    sampleStarterBody: 'Börja från en färdig, formgiven exempelkatalog — med bilder, omslag och layout. Byt ut mot dina egna produkter när du vill.',
+    sampleStarterCta: 'Börja från detta exempel',
+    sampleStarterPick: 'Eller välj en stil',
+    sampleStarterLoading: 'Bygger din katalog…',
 
     // Demo mode
     demoMode: 'Demoläge',
