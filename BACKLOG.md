@@ -969,3 +969,134 @@ updated: 2026-07-16
 ---
 ## Tier 3 — brand-anpassade bakgrunder & miljöer (FLUX)
 Generera vackra, detaljrika bakgrunder/miljöer anpassade per användare/brand/katalog/kollektion — för omslag, special-sidor, kollektions-uppslag. Här spelar exakthet ingen roll (det är stämning), så generativ risk är låg. Mata brand-färger + vibe (återanvänd smart-palette/vibe-riktningen) → skräddarsydd bakgrund. Provider: fal.ai rekommenderad (snabb/billig FLUX), edge-fn som speglar vibe-refine/ingest-interpret (server-nyckel FAL_KEY, credit-cap, agent_route_cache/usage, ingen migration). Detta var den ursprungliga "flux 10 bakgrunder"-idén, nu del av studion.
+
+## SIL-förslag 2026-07-17
+🤖 Automatiskt genererade förbättringsförslag (scout+audit → SIL Proposer). EJ triagerade av Calle — läs, omprioritera, arkivera det som inte håller. Alla respekterar de två hårda skyddsräckena (1 additivt/aldrig destruktivt, 2 deterministisk-först/LLM-valfri/server-nyckel/mätt). De 10 är findings som scout+audit rankade "high value"; lägre-värde-refaktorer (EditorInspector-monolit, store-boilerplate) och sådant som redan täcks av review-rail-curation-ui utelämnades.
+
+---
+id: sil-generate-mirror-csv-images
+status: done
+priority: P2
+tags: [sil-proposal, agent-proposed, bugfix, generation, images, pivot]
+created: 2026-07-17
+updated: 2026-07-18
+done: 2026-07-18 — Bekräftad + fixad. applyCatalogPlan() i generateCatalog.js anropar nu mirrorCsvImagesToLibrary(plan.headers, plan.rows) efter importData, try/catch precis som manuella vägen (OnboardingWizard:769/TablePage:769). Verifierat: (1) node-test bevisar buildCatalogPlan typar en bild-URL-kolumn som 'image-library' — exakt vad mirror-helpern filtrerar på; (2) mirror-helpern är redan bevisad (shippad i manuella vägarna). Full browser-E2E genom generate-dörren ej körd (onboarding auth-gated + demo re-seed), men bevis-kedjan komplett. Delas av generate-dörren OCH mapp-ingesten (applyIngestPlan→generateCatalog). Commit efter dd68307.
+## Generate-vägen speglar aldrig CSV-bild-URL:er till biblioteket → bildlös katalog
+🤖 SIL-förslag (agent-genererat, ej triagerat). Value: high · Effort: S. Skyddsräcke-rent (additivt).
+src/agent/generateCatalog.js applyCatalogPlan() anropar bara table.importData(plan.headers, plan.rows) (~rad 36) och ALDRIG mirrorCsvImagesToLibrary(). Katalog-renderaren löser produkt/kategori-bilder ENBART ur bildbiblioteket via useImageLookup → useImageStore.folders (src/hooks/useImageLookup.js, CatalogPage.jsx:291), nyckl:at på SKU/kategori-taggar. mirrorCsvImagesToLibrary är steget som lägger CSV-bild-URL-celler i det biblioteket — anropas i BÅDA manuella vägarna (OnboardingWizard.jsx:769 handleReviewConfirm + TablePage.jsx:769) men INTE i generate-vägen (runGenerate → generateCatalog → applyCatalogPlan). Exakt asymmetrin som undergräver "kalkylark in, katalog ut": en användare som exporterar produkter-med-bild-URL:er (Shopify/WooCommerce-CSV) genom den SNABBASTE, mest promotade dörren landar på en utlagd men BILDLÖS katalog, medan den långsammare manuella vägen renderar bilder korrekt. Wow-momentet är hela pitchen och det failar tyst för den vanligaste verkliga CSV-formen.
+FIX (fullt additivt): anropa befintliga mirrorCsvImagesToLibrary(plan.headers, plan.rows) inuti applyCatalogPlan() (eller i runGenerate direkt efter generateCatalog), wrappat i try/catch precis som manuella vägen. Ingen ny datamodell, återanvänder samma publika helper manuella flödet redan litar på.
+
+---
+id: sil-price-heuristic-single-source
+status: todo
+priority: P2
+tags: [sil-proposal, agent-proposed, bugfix, correctness, refactor, two-images-of-the-data]
+created: 2026-07-17
+updated: 2026-07-17
+---
+## Pris-/kategori-heuristik duplicerad i 5 moduler med divergerande regexar → dirigenten kan tappa ett pris tyst
+🤖 SIL-förslag (agent-genererat, ej triagerat). Value: high · Effort: M. Additiv delad-util-refaktor.
+Fyra oberoende pris-header-predikat som INTE håller med varandra: src/utils/inferColumnTypes.js:29 PRICE_NAME_RE; src/utils/formatCell.js:7 (styr om en cell RENDERAS som pris); src/utils/cardColumns.js:22-27 isPriceHeader; src/agent/commandRules.js:29 FIELD_PRICE_RE. Samma split för kategorier (inferColumnTypes.js:27 lös `/(category|kateg|grupp|section|sub)/` vs proactive.js:18 ankrad `/^(category|kategori|...)$/i`). applyProposals.js:86 add_product hittar priskolumn via isPriceHeader; proactive.js:34 via FIELD_PRICE_RE.
+KONKRET FEL: en priskolumn "Belopp"/"Amount"/"MSRP"/"Sum" som inferens INTE typade som price (vanligt när den har många tomma celler = exakt "saknade priser"-fallet) matchar formatCell (så ifyllda värden renderar som pris) men INTE isPriceHeader/FIELD_PRICE_RE. Användaren säger "lägg till produkt X, 2995 kr" → applyProposals add_product kör findIndex(isPriceHeader), hittar ingen kolumn, TAPPAR 2995 tyst — precis vad kommentaren applyProposals.js:84 ("får aldrig tappas tyst") vaktar mot. Samtidigt fyrar proactives missing-price-nudge aldrig för samma kolumn. Heuristikerna är load-bearing för pivoten (de avgör vad dirigenten skriver).
+FIX (additivt): gör cardColumns.js till enda källa — ett isPriceHeader/priceColumnIndex + ett kategori-predikat, byggt ur UNIONEN av nuvarande namnlistor — och peka om formatCell, inferColumnTypes, commandRules, proactive att importera den. Ingen ny datamodell. Distinkt från datatable-sku-canonical (SKU i DataTable); kompletterar readiness-tests-ci som vill testa just denna buggklass (slagit 4 ggr).
+
+---
+id: sil-pdf-extract-confirm-gate
+status: todo
+priority: P2
+tags: [sil-proposal, agent-proposed, bugfix, safety, ingest, curation, pivot]
+created: 2026-07-17
+updated: 2026-07-17
+---
+## AI-extraherade PDF-produkter auto-importeras utan granskning → fel priser landar tyst som sanningskälla
+🤖 SIL-förslag (agent-genererat, ej triagerat). Value: high · Effort: M. Additivt (återanvänder confirm-first-ytan).
+ingest-interpret är det ENDA credit-spenderande, hallucinations-benägna steget i hela generings-flödet: en Haiku-call läser en leverantörs-PDF och extraherar produktrader (namn/sku/pris/kategori). Dess egen systemprompt medger felmoderna ("never guess", "skip headers, footers, totals, shipping lines") — exakt de fel som läcker (shipping-rad läst som produkt, fel pris, missad SKU). Ändå går de extraherade raderna i BÅDA dörrarna rakt in i useTableStore.importData() och blir katalogens data med bara en post-hoc chattrad ("X produkter lästa"). Ingen diff, ingen bekräftelse, ingen reject innan AI:ns output blir prissanning i en B2B-produkt där fel pris är ett verkligt kommersiellt fel. Motsäger appens EGET mönster: en enkel CSV-drop BEHÅLLER sin confirm-first-review (AssistantWidget:138-139; OnboardingWizard pendingImport:883-889) men de HÖGRE-RISK AI-extraherade raderna hoppar över samma grind. Pivoten ("UI blir granskningsyta, människan regisserar") undergrävs precis där review betyder mest.
+FIX (additivt): route:a interpretAllPdfs-output genom SAMMA confirm-first-yta som CSV-droppen — sätt pendingImport (OnboardingWizard) / emit pending proposal (AssistantWidget) med extraherade rader + per-fil-noten modellen returnerar ("vad jag hoppade över/var osäker på"), så människan kurerar före landning. Återanvänder importData vid Genomför, ingen ny datamodell. Filer: src/components/assistant/AssistantWidget.jsx:117-121, src/components/onboarding/OnboardingWizard.jsx:855-862.
+
+---
+id: sil-conductor-deterministic-evals
+status: todo
+priority: P2
+tags: [sil-proposal, agent-proposed, evals, taste, regression, deterministic, zero-cost]
+created: 2026-07-17
+updated: 2026-07-17
+---
+## Dirigentens deterministiska smak-motor (vibe→mall→styles) har noll evals — exakt där smak driftar osett
+🤖 SIL-förslag (agent-genererat, ej triagerat). Value: high · Effort: S. Strikt additivt, 0 credits, kör gratis i CI.
+Hela grund-genererings-vägen (0 credits, ingen LLM) ÄR den deterministiska smak-motorn: vibeRules.js resolveVibe/scoreTemplate/matchesKeyword (rad 87-160, ren) nyckelords-scorer en fri vibe till en av 7 arketyper + en documentStyles-patch; buildCatalogPlan.js:80 anropar resolveVibe, :83-86 mergar patchen; generateCatalog kedjar vidare. Det finns INTE ETT test över detta (grep buildCatalogPlan|resolveVibe|generateCatalog i evals/ = tomt; find *.test.js = tomt). Exakt här driftar kvalitet osett: ny keyword i TEMPLATE_KEYWORDS, tweak av scoreTemplates längd-viktning, eller edit av INFLECTIONS kan tyst flippa "skandinaviskt, dämpat" från nordic-minimal till editorial-red utan att något fångar det. Koden bär redan battle-scar-kommentarer för regressioner detta skulle låsa (t.ex. "cowork R3 fynd 2": "Ljusverket"→"ljus"→fel mall). Betyder MER än en vanlig util för Fas 5 (MCP/Shopify) återanvänder samma rena kärna server-side → drift shippar dit också.
+FIX (spegla evals/agent-route-harnessen): evals/conductor/golden.json (vibe-sträng → förväntat templateId + förväntade justerings-labels + anti-cases som "Ljusverket"≠nordic-keyword) + run.mjs som importerar resolveVibe/buildCatalogPlan direkt och asserterar decisions[] (vald mall, group-by-nivå, bildroll-strategi, palett-roll-mappning) via snapshot/characterization. Ingen API-nyckel, 0 kostnad. Seeda med varje "cowork Rx fynd"-kommentar som regressionsfall. Slottar rakt in i ci.yml som readiness-tests-ci vill ha; ger även sil-catalog-quality-eval-harness en fixture-uppsättning att bygga på.
+
+---
+id: sil-catalog-readiness-score
+status: todo
+priority: P2
+tags: [sil-proposal, agent-proposed, curation, activation, deterministic, zero-cost, vanessa]
+created: 2026-07-17
+updated: 2026-07-17
+---
+## "Catalog Readiness Score" — promota proactive.js-checkarna till en alltid-synlig publiceringstrygghets-mätare
+🤖 SIL-förslag (agent-genererat, ej triagerat). Value: high · Effort: S. Additivt, 0 credits (read-only-lins).
+src/agent/proactive.js beräknar REDAN exakt rätt luckor (tomma pris-celler, ingen kategoriroll, saknat varumärke, ingen mall) men bara som engångstips "max EN gång per session". Rama om samma deterministiska checkar till en förstaklass, alltid-synlig readiness-panel: per-katalog-% + gap-lista ("78% klar — 6 produkter saknar foto, 3 saknar pris, 1 lågupplöst bild, 2 okategoriserade"), varje rad en klick-för-att-fixa-kurationspunkt (återanvänd spotlight/ConfirmDiff-plumbingen). Svarar direkt på Vanessas fråga "är detta bra nog att skicka till kund?" och landar dead-center på "människan regisserar"-pivoten. Kompletterar ActivationChecklist + GenerationSummaryRail utan att duplicera (de är onboarding/first-run; detta är en löpande publiceringstrygghets-gauge). Utöka gap-setet med konkurrent-flaggade (Akeneo/Plytix completeness-score): bild-upplösningsminimum (2026-feed-spec 500x500px), saknad SKU, inkonsekvent kategoridjup.
+
+---
+id: sil-activation-funnel-posthog
+status: todo
+priority: P2
+tags: [sil-proposal, agent-proposed, analytics, activation, growth, measurement]
+created: 2026-07-17
+updated: 2026-07-17
+---
+## Instrumentera aktiverings-funneln i PostHog + definiera "aha"-metriken (du optimerar aktivering blint)
+🤖 SIL-förslag (agent-genererat, ej triagerat). Value: high · Effort: S. Additivt, 0 credits, consent-gate-respekterat.
+PostHog är redan inkopplat (readiness-gdpr-consent-banner klar: default-deny + opt-in capture live) men INGET kort definierar/instrumenterar en aktiverings-funnel. Hela strategin är "premium nog att Vanessa betalar utan tvekan" — ändå finns ingen mätt signup→första-katalog→första-export/share-drop-off. ActivationChecklist + empty-state-aktiveringstrappa (båda done) shippar en 3-stegs-trappa men inget spårar completion-rate eller var folk hoppar av. Fira deterministiska events vid: signup, första CSV/generate, första katalognamn, första export, första share, + varje ActivationChecklist-steg. Bygg EN PostHog-funnel + en north-star ("konton som når första export"). Ren mätning — berättar retroaktivt om den redan byggda aktiveringstrappan faktiskt funkar och de-riskar varje efterföljande onboarding/prissignal-bet. Respektera consent-grinden (events först efter opt-in — redan hanterat). Mönster: Reforge/Amplitude activation-metric + funnel.
+
+---
+id: sil-seed-sample-catalog
+status: todo
+priority: P2
+tags: [sil-proposal, agent-proposed, onboarding, cold-start, activation, zero-cost, vanessa]
+created: 2026-07-17
+updated: 2026-07-17
+---
+## Så in en färdig, redigerbar exempelkatalog i ett nytt tomt konto ("Börja från ett exempel")
+🤖 SIL-förslag (agent-genererat, ej triagerat). Value: high · Effort: S. Fullt additivt, 0 credits.
+empty-state-aktiveringstrappa (done) fångar problemet ordagrant: "/demo säljer drömmen perfekt … men ett nystartat eget konto ser ut som en annan produkt — Untitled catalog, grå platthållarkort." De två shippade svaren kräver att användaren tar med egen data (describe-to-draft behöver rå CSV; trappan nudgar mot tomma steg). Demo-seeds finns redan som data (src/data/demoSeeds/*.js) och loadCatalogState är en publik store-action. Mönster: Linear/Notion/Superhuman "riktig, redigerbar sample-data vid first-run". Instansiera en FÄRDIG, premium-katalog IN i användarens workspace som de kan gutta och byta ut, inte bara titta på: Vanessa ser premium i SITT konto på ett klick, byter sen produkter → tomma läget blir en kurationsyta (exakt pivotens tes). Anropar bara loadCatalogState med en befintlig demo-seed; "Börja tomt (manuellt)" + "Generera från kalkylark"-gafflarna orörda som likvärdiga val. Kompletterar aktiveringstrappan (ger äntligen Vanessa innehåll att kurera).
+
+---
+id: sil-catalog-quality-eval-harness
+status: todo
+priority: P3
+tags: [sil-proposal, agent-proposed, evals, taste, vlm-judge, deterministic]
+created: 2026-07-17
+updated: 2026-07-17
+---
+## Katalog-kvalitets-evals: deterministisk design-lint + VLM-as-judge (parvis, Arena-stil) mot en golden set — den saknade halvan av "smak är vallgraven"
+🤖 SIL-förslag (agent-genererat, ej triagerat). Value: high · Effort: L. Lint-halvan 0-credit i CI; VLM-halvan offline dev-harness på Calles nyckel (aldrig runtime-kostnad/användare).
+evals/ mäter bara agent-ROUTING (golden.json + run.mjs — "make it luxurious"→Luxury Noir), aldrig om den producerade katalogen SER premium ut. Smak påstås men mäts aldrig (Calle ögonkollar varje generering). Bygg loopen som mäter det, i samma golden-set-disciplin som Kaisa:
+(1) DETERMINISTISK design-lint FÖRST (skyddsräcke 2, 0 credits, CI): rendera genererad katalog + poängsätt objektiva proxies för polish — WCAG-kontrast på varje text/bg-par (återanvänd contrast.js/ensureReadable), bild-aspect-konsistens över setet, orphan/kvarlöpar-kort på sista sidan (känd defekt sista-sidan-balans), textöverflöde/trunkering, brand-färg-koherens.
+(2) VLM-as-judge för det subjektiva: screenshota renderad katalog → vision-modell med explicit art-director-RUBRIK (hierarki, whitespace-rytm, alignment, premium-känsla). VIKTIGT: PARVIS jämförelse (A vs B: "vilken läser mer premium?"), inte absolut 1-10 — LMSYS Chatbot-Arena-lärdomen är att pointwise estetik-poäng är brusiga/rank-inkonsekventa medan parvis/Bradley-Terry är stabilt. Gör "är vibeRules v2 bättre än v1?" till ett scoreat A/B över fixerade (CSV+vibe)-fixtures; varje smakklagomål från beta-outreach blir ett golden-case. Bygg ovanpå sil-conductor-deterministic-evals fixture-set.
+
+---
+id: sil-reference-image-conductor-input
+status: todo
+priority: P3
+tags: [sil-proposal, agent-proposed, taste, style-transfer, llm-optional, metered]
+created: 2026-07-17
+updated: 2026-07-17
+---
+## Gör referensbilden till en förstaklass dirigent-input: "här är min CSV — få hela katalogen att se ut som DENNA" (smak-transfer, motorn finns redan)
+🤖 SIL-förslag (agent-genererat, ej triagerat). Value: high · Effort: M. Opt-in/paid-väg; grundgenerering förblir 0-credit nyckelords-vibes.
+supabase/functions/analyze-design/index.ts GÖR redan referensbild→strukturerad design-spec (Sonnet, samma spec-schema som vibe-refine/DesignInspector konsumerar via specToDocumentStyles) men matar bara den manuella DesignInspector idag; generate-flödet (generateCatalog) tar bara fri-text-vibe. Nyckelords-vibes är lossy taste-input; en Vanessa tänker i referenser ("få det att se ut som denna Aesop-lookbook / konkurrentens katalog / detta Pinterest-moodboard"). NYTT jobb = WIRING, inte ny modell: valfri referensbild-drop i GenerateFlow bredvid vibe-fältet → kör analyze-design → mata dess spec in i buildCatalogPlan som stil-ankare (deterministisk paginate/group/bildval kör ovanpå, skyddsräcke 1 additivt — skriver bara via setDocumentStyle/setBrandColors).
+TVÅ villkor för skyddsräckena: (a) opt-in + tydligt paid/LLM-väg (grundgenerering stannar 0-credit); (b) analyze-design MÅSTE få per-user-metering + server-side systemPrompt-härdning (readiness-paid-endpoints-metering flaggar det) INNAN den exponeras för betausers — annars kostnadshål. Beroende: readiness-paid-endpoints-metering.
+
+---
+id: sil-shoppable-catalog-links-qr
+status: todo
+priority: P3
+tags: [sil-proposal, agent-proposed, distribution, output, shopify-onramp, deterministic]
+created: 2026-07-17
+updated: 2026-07-17
+---
+## Gör den delade katalogen shoppable: valfri köp-URL-kolumn + tappbara länkar i web-share-vyn + QR på PDF:en
+🤖 SIL-förslag (agent-genererat, ej triagerat). Value: high · Effort: M. Deterministiskt + additivt.
+Varje statisk-PDF-konkurrent förlorar mot "katalogen är en kanal, inte en artefakt" (Publitas content-to-commerce; Flipsnack trackbara länkar + per-produkt-köpknappar + QR-distribution som 2026-standard). Produlogs differentiator: den håller strukturerade produktrader → kan rendera varje produkts valfria "köp-URL" som tappbar länk i web-share-vyn OCH stämpla en QR-kod på PDF:en som deep-linkar till produkten/live-share-sidan. Ny valfri kolumnroll (buyUrl), en render-gren i Preview-komponenterna, ett QR-element i PDF-kompositionen (functions/api/render-pdf.js producerar redan bytesen — lägg bara till elementet). shareCatalog + render-pdf finns redan. Strategisk bonus: naturlig on-ramp till P3 Shopify-spåret (catalog-generate-mcp-shopify) — Shopify-exporter bär redan produkt-URL:er → "importera Shopify-CSV → shoppable katalog med fungerande köplänkar". Ger betabrands en anledning att dela + en metrik att rapportera tillbaka (matar outreach-loopen).

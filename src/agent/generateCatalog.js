@@ -15,6 +15,7 @@ import useTableStore from '../store/useTableStore';
 import useCatalogPageStore from '../store/useCatalogPageStore';
 import useProfileStore from '../store/useProfileStore';
 import { buildCatalogPlan } from './buildCatalogPlan';
+import { mirrorCsvImagesToLibrary } from '../utils/mirrorCsvImages';
 
 export { buildCatalogPlan };
 
@@ -34,6 +35,12 @@ export function applyCatalogPlan(plan) {
   // 1. Produktdata → tabellen (samma action som manuell import).
   if (Array.isArray(plan.headers) && Array.isArray(plan.rows)) {
     table.importData(plan.headers, plan.rows);
+    // Spegla bild-URL-celler (Shopify/Woo-CSV) till bildbiblioteket — samma steg
+    // båda MANUELLA vägarna redan kör (OnboardingWizard/TablePage). Utan det
+    // renderar den snabbaste, mest promotade generate-dörren en BILDLÖS katalog,
+    // eftersom renderaren löser produktbilder enbart ur biblioteket. Additivt,
+    // best-effort (try/catch precis som manuella vägen).
+    try { mirrorCsvImagesToLibrary(plan.headers, plan.rows); } catch { /* ignore */ }
   }
 
   // 2. Mall-stilar → katalogens documentStyles (shallow-merge i storen).
