@@ -1040,12 +1040,12 @@ src/agent/proactive.js beräknar REDAN exakt rätt luckor (tomma pris-celler, in
 
 ---
 id: sil-activation-funnel-posthog
-status: todo
+status: done
 priority: P2
 tags: [sil-proposal, agent-proposed, analytics, activation, growth, measurement]
 created: 2026-07-17
-updated: 2026-07-17
----
+updated: 2026-07-18
+done: 2026-07-18 — Instrumenterat. Ny src/lib/activation.js (trackActivation-helper, consent-säker no-op, kastar aldrig). Events: activation_signup (AuthGuard onAuthStateChange, gate:at på nyskapad user → login räknas ej, + posthog.identify), activation_data_imported (useTableStore.importData = enda chokepointen för all data-in; gäst-demo hydrerar via setState så ingen demo-pollution), activation_first_export (ExportDialog PDF-nedladdning = north-star), activation_first_share (SharePanel publish), activation_checklist_step (ActivationChecklist, en gång/steg/device via localStorage). Lint+build rent. Live event-verifiering mot PostHog efter deploy. PostHog-funnel + north-star-insight skapas via MCP.
 ## Instrumentera aktiverings-funneln i PostHog + definiera "aha"-metriken (du optimerar aktivering blint)
 🤖 SIL-förslag (agent-genererat, ej triagerat). Value: high · Effort: S. Additivt, 0 credits, consent-gate-respekterat.
 PostHog är redan inkopplat (readiness-gdpr-consent-banner klar: default-deny + opt-in capture live) men INGET kort definierar/instrumenterar en aktiverings-funnel. Hela strategin är "premium nog att Vanessa betalar utan tvekan" — ändå finns ingen mätt signup→första-katalog→första-export/share-drop-off. ActivationChecklist + empty-state-aktiveringstrappa (båda done) shippar en 3-stegs-trappa men inget spårar completion-rate eller var folk hoppar av. Fira deterministiska events vid: signup, första CSV/generate, första katalognamn, första export, första share, + varje ActivationChecklist-steg. Bygg EN PostHog-funnel + en north-star ("konton som når första export"). Ren mätning — berättar retroaktivt om den redan byggda aktiveringstrappan faktiskt funkar och de-riskar varje efterföljande onboarding/prissignal-bet. Respektera consent-grinden (events först efter opt-in — redan hanterat). Mönster: Reforge/Amplitude activation-metric + funnel.

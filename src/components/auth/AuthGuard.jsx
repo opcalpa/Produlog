@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
 import { supabase } from '../../lib/supabase'
 import LandingPage from './LandingPage'
+import { trackActivation, ACTIVATION } from '../../lib/activation'
 
 export default function AuthGuard({ children }) {
   const [session, setSession] = useState(null)
@@ -13,7 +14,19 @@ export default function AuthGuard({ children }) {
       setLoading(false)
     })
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
-      (_event, session) => setSession(session)
+      (event, session) => {
+        setSession(session)
+        if (event === 'SIGNED_IN' && session?.user) {
+          try { window.posthog?.identify?.(session.user.id) } catch { /* consent off */ }
+          // activation_signup fires once per NEW account. SIGNED_IN also fires on
+          // every login/session-restore, so gate on a freshly-created user
+          // (covers both email signUp and the Google OAuth redirect).
+          const createdAt = session.user.created_at ? Date.parse(session.user.created_at) : 0
+          if (createdAt && Date.now() - createdAt < 120000) {
+            trackActivation(ACTIVATION.SIGNUP, { method: session.user.app_metadata?.provider || 'email' })
+          }
+        }
+      }
     )
     return () => subscription.unsubscribe()
   }, [])

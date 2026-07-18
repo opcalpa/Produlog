@@ -1,7 +1,8 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import useProfileStore from '../../store/useProfileStore';
 import useImageStore from '../../store/useImageStore';
+import { trackActivation, ACTIVATION } from '../../lib/activation';
 
 // Empty-account activation ladder. Closes the gap between the polished /demo and
 // a fresh own account (Cowork R6 / Vanessa review — the biggest remaining
@@ -9,6 +10,7 @@ import useImageStore from '../../store/useImageStore';
 // itself off as the user does the work, and the whole card disappears once all
 // three are done. Dismissable for users who'd rather not be nudged.
 const DISMISS_KEY = 'pl-activation-dismissed';
+const FIRED_KEY = 'pl-activation-fired';
 
 function countImages(folders) {
   let n = 0;
@@ -28,6 +30,23 @@ export default function ActivationChecklist() {
   const [dismissed, setDismissed] = useState(() => {
     try { return localStorage.getItem(DISMISS_KEY) === '1'; } catch { return false; }
   });
+
+  // Fire an activation_checklist_step event the first time each step flips to
+  // done — once per step per device (localStorage-tracked), so the funnel sees
+  // the ladder's real completion rate without duplicate events on re-render.
+  useEffect(() => {
+    const doneKeys = [];
+    if (brandName && brandName.trim()) doneKeys.push('brand');
+    if (countImages(folders) > 0) doneKeys.push('photos');
+    if (seasonTitle && seasonTitle.trim()) doneKeys.push('collection');
+    let fired;
+    try { fired = new Set(JSON.parse(localStorage.getItem(FIRED_KEY) || '[]')); } catch { fired = new Set(); }
+    let changed = false;
+    for (const key of doneKeys) {
+      if (!fired.has(key)) { trackActivation(ACTIVATION.CHECKLIST_STEP, { step: key }); fired.add(key); changed = true; }
+    }
+    if (changed) { try { localStorage.setItem(FIRED_KEY, JSON.stringify([...fired])); } catch { /* ignore */ } }
+  }, [brandName, seasonTitle, folders]);
 
   const steps = [
     {

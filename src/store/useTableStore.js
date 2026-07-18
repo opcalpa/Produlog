@@ -8,6 +8,7 @@ import { wsKey, BASE_KEYS } from '../lib/workspaceKey';
 import useCatalogPageStore from './useCatalogPageStore';
 import useImageStore from './useImageStore';
 import { categoryElementId } from '../lib/catalogOverrides';
+import { trackActivation, ACTIVATION } from '../lib/activation';
 import { SKU_PATTERNS } from '../utils/cardColumns';
 
 // URL-as-citizen: when a URL lands in an image column, mirror it into the
@@ -557,6 +558,11 @@ const useTableStore = create((set, get) => ({
   importData(headers, rows) {
     set({ headers, rows });
     persist(get);
+    // Activation funnel: the single deterministic chokepoint for "data entered
+    // the catalog" (CSV, generate, folder ingest, PDF confirm, manual). Guest
+    // demo seeds hydrate via setState, not importData, so this never counts a
+    // demo view as activation.
+    trackActivation(ACTIVATION.DATA_IMPORTED, { rows: rows?.length || 0, columns: headers?.length || 0 });
   },
 }));
 

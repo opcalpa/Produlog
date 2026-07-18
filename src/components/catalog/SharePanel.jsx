@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useT } from '../../i18n/useI18n';
 import { supabase } from '../../lib/supabase';
 import { publishCatalog, updateShareSettings, revokeShare } from '../../lib/shareCatalog';
+import { trackActivation, ACTIVATION } from '../../lib/activation';
 
 const emptySettings = {
   title: '',
@@ -48,6 +49,7 @@ export default function SharePanel() {
     try {
       const { id, url } = await publishCatalog(toSettingsArg());
       setPublished({ id, url, viewCount: 0 });
+      trackActivation(ACTIVATION.FIRST_SHARE); // activation milestone: catalog made public
     } catch (e) {
       setError(e?.message || 'Publish failed');
     } finally {

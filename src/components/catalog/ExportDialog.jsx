@@ -3,6 +3,7 @@ import { useLocation } from 'react-router-dom';
 import SharePanel from './SharePanel';
 import useProfileStore from '../../store/useProfileStore';
 import { useT } from '../../i18n/useI18n';
+import { trackActivation, ACTIVATION } from '../../lib/activation';
 
 export default function ExportDialog({ onPrint, onClose }) {
   const t = useT();
@@ -56,6 +57,7 @@ export default function ExportDialog({ onPrint, onClose }) {
       a.click();
       a.remove();
       setTimeout(() => URL.revokeObjectURL(url), 1000);
+      trackActivation(ACTIVATION.FIRST_EXPORT, { format: 'A4' }); // north-star milestone
       setStatus('idle');
       onClose();
     } catch (err) {
