@@ -33,6 +33,7 @@ import useCatalogSelectionStore from '../../hooks/useCatalogSelection';
 import { SKU_PATTERNS } from '../../utils/cardColumns';
 import DocumentPreview from './DocumentPreview';
 import GenerationSummaryRail from './GenerationSummaryRail';
+import ReadinessGauge from './ReadinessGauge';
 import ClickToEditNudge from './ClickToEditNudge';
 import PreviewToolbar from './PreviewToolbar';
 import CanvasContextMenu from './CanvasContextMenu';
@@ -864,6 +865,7 @@ export default function CatalogPage({ forceBare = false } = {}) {
   return (
     <div className="flex flex-col" style={{ height: 'calc(100vh - 57px)' }}>
       <GenerationSummaryRail />
+      <ReadinessGauge />
       {autoCutout.progress && (
         <div
           className="pl-mono"

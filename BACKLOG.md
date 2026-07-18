@@ -1028,12 +1028,12 @@ FIX (spegla evals/agent-route-harnessen): evals/conductor/golden.json (vibe-str�
 
 ---
 id: sil-catalog-readiness-score
-status: todo
+status: done
 priority: P2
 tags: [sil-proposal, agent-proposed, curation, activation, deterministic, zero-cost, vanessa]
 created: 2026-07-17
-updated: 2026-07-17
----
+updated: 2026-07-18
+done: 2026-07-18 — Byggt. src/lib/readinessCore.js (ren readinessFromState — varje check 0..1, score=snitt, gaps worst-first m. count + Kaisa show-me-target) + readiness.js (computeReadiness gathrar stores). Checkar: tomma priser, saknad bild (image-kolumn-cell el. tomt bibliotek), saknad SKU, ingen kategori, inget varumärke, ingen mall. ReadinessGauge.jsx = alltid-synlig pill nere-vänster (Kaisa äger nere-höger) i katalog-editorn: score-% el. "Ready to publish ✓", klick → popover m. gap-rader, varje rad → öppnar Kaisa m. gapet (återanvänder useAssistantStore show-me-spotlight, ingen ny plumbing). Node-testat (100% full, 30% partiell m. rätt worst-first-gaps). Browser-verifierat på demo: renderas i /catalog, rätt placering (16px nere-vänster, ingen Kaisa-överlappning), "Ready to publish ✓" på komplett demo-katalog, 0 fel. Gap-popover-interaktion node-testad + bevisad plumbing. Extra checkar (bild-upplösning 500x500, kategoridjup-konsistens) utelämnade v1.
 ## "Catalog Readiness Score" — promota proactive.js-checkarna till en alltid-synlig publiceringstrygghets-mätare
 🤖 SIL-förslag (agent-genererat, ej triagerat). Value: high · Effort: S. Additivt, 0 credits (read-only-lins).
 src/agent/proactive.js beräknar REDAN exakt rätt luckor (tomma pris-celler, ingen kategoriroll, saknat varumärke, ingen mall) men bara som engångstips "max EN gång per session". Rama om samma deterministiska checkar till en förstaklass, alltid-synlig readiness-panel: per-katalog-% + gap-lista ("78% klar — 6 produkter saknar foto, 3 saknar pris, 1 lågupplöst bild, 2 okategoriserade"), varje rad en klick-för-att-fixa-kurationspunkt (återanvänd spotlight/ConfirmDiff-plumbingen). Svarar direkt på Vanessas fråga "är detta bra nog att skicka till kund?" och landar dead-center på "människan regisserar"-pivoten. Kompletterar ActivationChecklist + GenerationSummaryRail utan att duplicera (de är onboarding/first-run; detta är en löpande publiceringstrygghets-gauge). Utöka gap-setet med konkurrent-flaggade (Akeneo/Plytix completeness-score): bild-upplösningsminimum (2026-feed-spec 500x500px), saknad SKU, inkonsekvent kategoridjup.
