@@ -1,7 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import useTableStore from '../../store/useTableStore';
-import useProfileStore from '../../store/useProfileStore';
 import useImageStore from '../../store/useImageStore';
 import useWorkspaceStore from '../../store/useWorkspaceStore';
 import { defaultRows } from '../../data/sampleData';
@@ -32,7 +31,6 @@ export default function SampleStarterCard() {
   const navigate = useNavigate();
   const t = useT();
   const rows = useTableStore((s) => s.rows);
-  const brandName = useProfileStore((s) => s.brandName);
   const folders = useImageStore((s) => s.folders);
   const isGuest = useWorkspaceStore((s) => s.isGuest);
   const loadSampleIntoWorkspace = useWorkspaceStore((s) => s.loadSampleIntoWorkspace);
@@ -48,10 +46,16 @@ export default function SampleStarterCard() {
     return () => { alive = false; };
   }, []);
 
+  // Show only when there's no real PRODUCT data yet (nothing to overwrite) and
+  // no uploaded images. Covers a fresh account (which boots holding the very
+  // `defaultRows` reference — a zero-cost "unworked" signal) AND a new, still-
+  // empty brand (0-row custom schema). Brand name is intentionally NOT required:
+  // loadSeedProfile preserves a name the user already set, so offering the
+  // sample on a named-but-empty brand stays non-destructive.
+  const hasProductData = rows.some((r) => (r.cells || []).some((c) => (c || '').trim() !== ''));
   const pristine = !isGuest
-    && rows === defaultRows
-    && (!brandName || !brandName.trim())
-    && countImages(folders) === 0;
+    && countImages(folders) === 0
+    && (rows === defaultRows || !hasProductData);
 
   if (!pristine) return null;
 

@@ -71,10 +71,30 @@ const useProfileStore = create((set, get) => ({
   },
 
   // Instantiate a demo seed's brand profile into a member's own workspace
-  // ("start from an example"). Persists like any real profile edit.
+  // ("start from an example"). Identity-preserving: any IDENTITY field the user
+  // has ALREADY set (e.g. they named a new brand before starting from a sample)
+  // is kept — only the seed's DESIGN/collection fields (palette, fonts, season
+  // cover story) and any still-empty identity fields are applied. This makes
+  // the door non-destructive for BOTH a fresh account (empty identity → seed
+  // fills everything, incl. brand name) and a new named brand (name kept, look
+  // filled in). Persists like any real profile edit.
   loadSeedProfile(profileSeed) {
     if (!profileSeed) return;
-    set({ ...profileSeed });
+    const IDENTITY_FIELDS = [
+      'brandName', 'companyName', 'brandLogo', 'brandStory', 'brandImage',
+      'websiteUrl', 'instagram', 'facebook', 'twitter', 'linkedin', 'youtube', 'tiktok', 'pinterest',
+      'companyAddress', 'addressLine2', 'postalCode', 'city', 'country',
+    ];
+    const cur = get();
+    const patch = { ...profileSeed };
+    for (const k of IDENTITY_FIELDS) {
+      const existing = cur[k];
+      const isSet = Array.isArray(existing)
+        ? existing.length > 0
+        : existing != null && String(existing).trim() !== '';
+      if (isSet) delete patch[k]; // keep the user's own value
+    }
+    set(patch);
     persist(get);
   },
 
