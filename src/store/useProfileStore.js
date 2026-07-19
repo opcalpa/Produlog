@@ -78,7 +78,7 @@ const useProfileStore = create((set, get) => ({
   // the door non-destructive for BOTH a fresh account (empty identity → seed
   // fills everything, incl. brand name) and a new named brand (name kept, look
   // filled in). Persists like any real profile edit.
-  loadSeedProfile(profileSeed) {
+  loadSeedProfile(profileSeed, opts = {}) {
     if (!profileSeed) return;
     const IDENTITY_FIELDS = [
       'brandName', 'companyName', 'brandLogo', 'brandStory', 'brandImage',
@@ -87,12 +87,21 @@ const useProfileStore = create((set, get) => ({
     ];
     const cur = get();
     const patch = { ...profileSeed };
+    // The user's chosen brand name can live OUTSIDE the profile: when they name
+    // a new brand, the name is stored on the team (team.name) while this
+    // profile's brandName is still empty (seedEmptyWorkspace never sets it). The
+    // caller passes that name as opts.brandName so the sample pins it onto the
+    // profile instead of flooding the cover/switcher with the seed's name.
+    const keepBrandName = (opts.brandName || '').trim();
     for (const k of IDENTITY_FIELDS) {
       const existing = cur[k];
       const isSet = Array.isArray(existing)
         ? existing.length > 0
         : existing != null && String(existing).trim() !== '';
-      if (isSet) delete patch[k]; // keep the user's own value
+      if (isSet) { delete patch[k]; continue; } // keep the user's own value
+      if (k === 'brandName' && keepBrandName) {
+        patch.brandName = keepBrandName; // pin the team name the user chose
+      }
     }
     set(patch);
     persist(get);

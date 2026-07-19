@@ -22,6 +22,13 @@ import { trackActivation } from '../lib/activation';
 
 export const MAX_TEAMS = 2;
 
+// Placeholder brand names auto-assigned to a brand the user has NOT named
+// (signup default + createTeam fallback). Treated as "no real identity" so
+// "start from an example" may fill a polished seed name over them, but a name
+// the user actually typed is preserved. Keep in sync with App.jsx (default
+// 'Min brand'), createTeam ('Ny brand'), and migration 001 ('Min brand').
+const DEFAULT_TEAM_NAMES = new Set(['Min brand', 'Ny brand', 'My brand', 'My Brand', 'My first brand']);
+
 function readActiveIdFromStorage() {
   try {
     return localStorage.getItem(ACTIVE_TEAM_KEY) || null;
@@ -118,8 +125,19 @@ const useWorkspaceStore = create((set, get) => ({
     const seed = DEMO_SEEDS[id];
     if (!seed) return;
 
+    // Resolve the member's OWN brand identity BEFORE hydrating: if they named
+    // this brand, that name lives on the team (team.name) while the profile's
+    // brandName is still empty. Keep it — pouring a sample must never rename a
+    // brand the user deliberately named (additive, never destructive). The
+    // default placeholder ("Min brand" / "Ny brand") is NOT a real identity, so
+    // there we let the seed's polished name through (the demo magic).
+    const activeTeam = get().teams.find((tm) => tm.id === get().activeId);
+    const rawTeamName = (activeTeam?.name || '').trim();
+    const isPlaceholderName = !rawTeamName || DEFAULT_TEAM_NAMES.has(rawTeamName);
+    const keepBrandName = isPlaceholderName ? '' : rawTeamName;
+
     if (seed.table) useTableStore.getState().loadSeedTable(seed.table);
-    if (seed.profile) useProfileStore.getState().loadSeedProfile(seed.profile);
+    if (seed.profile) useProfileStore.getState().loadSeedProfile(seed.profile, { brandName: keepBrandName });
     if (seed.imageFolders) useImageStore.getState().loadSeedFolders(seed.imageFolders);
 
     // Point the catalog image lookup at THIS brand's product folder (the
