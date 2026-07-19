@@ -90,19 +90,23 @@ const useProfileStore = create((set, get) => ({
     // The user's chosen brand name can live OUTSIDE the profile: when they name
     // a new brand, the name is stored on the team (team.name) while this
     // profile's brandName is still empty (seedEmptyWorkspace never sets it). The
-    // caller passes that name as opts.brandName so the sample pins it onto the
-    // profile instead of flooding the cover/switcher with the seed's name.
+    // caller passes that name as opts.brandName. Its presence also means the
+    // brand ALREADY HAS a user-chosen identity, so the sample must contribute
+    // DESIGN + content only and NEVER the seed's identity — its logo, story,
+    // company, address and socials all spell/depict the demo brand and would
+    // otherwise flood this profile's still-empty identity fields (e.g. Maja's
+    // wordmark logo on the cover of a brand the user named "Aurora Ceramics").
+    // Palette / fonts / season framing are NOT identity → they still flow in.
     const keepBrandName = (opts.brandName || '').trim();
+    const ownIdentity = Boolean(keepBrandName);
     for (const k of IDENTITY_FIELDS) {
       const existing = cur[k];
       const isSet = Array.isArray(existing)
         ? existing.length > 0
         : existing != null && String(existing).trim() !== '';
-      if (isSet) { delete patch[k]; continue; } // keep the user's own value
-      if (k === 'brandName' && keepBrandName) {
-        patch.brandName = keepBrandName; // pin the team name the user chose
-      }
+      if (isSet || ownIdentity) delete patch[k]; // keep the user's own identity
     }
+    if (ownIdentity) patch.brandName = keepBrandName; // pin the team name chosen
     set(patch);
     persist(get);
   },

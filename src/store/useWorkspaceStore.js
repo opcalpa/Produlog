@@ -127,10 +127,12 @@ const useWorkspaceStore = create((set, get) => ({
 
     // Resolve the member's OWN brand identity BEFORE hydrating: if they named
     // this brand, that name lives on the team (team.name) while the profile's
-    // brandName is still empty. Keep it — pouring a sample must never rename a
-    // brand the user deliberately named (additive, never destructive). The
-    // default placeholder ("Min brand" / "Ny brand") is NOT a real identity, so
-    // there we let the seed's polished name through (the demo magic).
+    // identity fields are still empty. Its presence tells loadSeedProfile to
+    // keep the WHOLE identity (name, logo, story, company, address, socials) as
+    // the user's — the sample then contributes design + content only, never the
+    // demo brand's identity (additive, never destructive). The default
+    // placeholder ("Min brand" / "Ny brand") is NOT a real identity, so there we
+    // let the seed's full polished identity through (the demo magic).
     const activeTeam = get().teams.find((tm) => tm.id === get().activeId);
     const rawTeamName = (activeTeam?.name || '').trim();
     const isPlaceholderName = !rawTeamName || DEFAULT_TEAM_NAMES.has(rawTeamName);
