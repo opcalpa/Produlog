@@ -52,7 +52,7 @@ const rows = [
   r(['Ebba Throw', 'ML-105', 'Living', 'Brushed linen 290g', 'Ember', '149', 'Throws']),
   r(['Kerstin Curtain', 'ML-106', 'Living', 'Open weave 120g', 'Bone', '229', 'Curtains']),
   r(['Vera Napkin Set', 'ML-107', 'Dining', 'Soft linen 200g', 'Wheat', '39', 'Napkins']),
-  r(['Maja Robe', 'ML-108', 'Bedroom', 'Stonewashed linen 165g', 'Sand', '169', 'Robes']),
+  r(['Signe Robe', 'ML-108', 'Bedroom', 'Stonewashed linen 165g', 'Sand', '169', 'Robes']),
 ];
 
 export default {
@@ -143,7 +143,7 @@ export default {
         img('105', 'Ebba Throw', 'ML-105', 'Living'),
         img('106', 'Kerstin Curtain', 'ML-106', 'Living'),
         img('107', 'Vera Napkin Set', 'ML-107', 'Dining'),
-        img('108', 'Maja Robe', 'ML-108', 'Bedroom'),
+        img('108', 'Signe Robe', 'ML-108', 'Bedroom'),
         // ── Detail (texture/fabric close-ups, 5 distinct rotated) ──
         roleImg('dt-101', 'Lina Bedlinen — fabric detail', 'ML-101', 'Bedroom', 'detail', 7794365, ['texture','close-up']),
         roleImg('dt-102', 'Astrid Tablecloth — fabric detail', 'ML-102', 'Dining', 'detail', 7794355, ['texture','crumpled']),
@@ -152,7 +152,7 @@ export default {
         roleImg('dt-105', 'Ebba Throw — fabric detail', 'ML-105', 'Living', 'detail', 7002964, ['fabric','flat-lay']),
         roleImg('dt-106', 'Kerstin Curtain — fabric detail', 'ML-106', 'Living', 'detail', 7794365, ['texture','close-up']),
         roleImg('dt-107', 'Vera Napkin — fabric detail', 'ML-107', 'Dining', 'detail', 7794355, ['texture','crumpled']),
-        roleImg('dt-108', 'Maja Robe — fabric detail', 'ML-108', 'Bedroom', 'detail', 7794364, ['texture','rough']),
+        roleImg('dt-108', 'Signe Robe — fabric detail', 'ML-108', 'Bedroom', 'detail', 7794364, ['texture','rough']),
         // ── Lifestyle (room scenes, 5 distinct rotated) ──
         roleImg('lf-101', 'Lina Bedlinen — bedroom scene', 'ML-101', 'Bedroom', 'lifestyle', 2029719, ['bedroom','natural-light']),
         roleImg('lf-102', 'Astrid Tablecloth — still life', 'ML-102', 'Dining', 'lifestyle', 8762876, ['still-life','beige']),
@@ -161,7 +161,7 @@ export default {
         roleImg('lf-105', 'Ebba Throw — living scene', 'ML-105', 'Living', 'lifestyle', 4792349, ['bedroom','sunlight']),
         roleImg('lf-106', 'Kerstin Curtain — interior scene', 'ML-106', 'Living', 'lifestyle', 6603475, ['interior','warm']),
         roleImg('lf-107', 'Vera Napkin — still life', 'ML-107', 'Dining', 'lifestyle', 8762876, ['still-life','beige']),
-        roleImg('lf-108', 'Maja Robe — bedroom scene', 'ML-108', 'Bedroom', 'lifestyle', 2029719, ['bedroom','natural-light']),
+        roleImg('lf-108', 'Signe Robe — bedroom scene', 'ML-108', 'Bedroom', 'lifestyle', 2029719, ['bedroom','natural-light']),
       ],
     },
     {
