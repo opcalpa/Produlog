@@ -443,6 +443,15 @@ export default function FrontCoverContent({ documentStyles, pageColors = {}, bar
               onClick={canDrag ? guard(dLogo, () => select('front-logo', 'pageLogo')) : undefined}
               style={{ maxHeight: 42 * logoScale, maxWidth: '55%', width: 'auto', objectFit: 'contain', cursor: canDrag ? 'move' : undefined, ...offOf('front-logo') }}
             />
+          ) : (brandName || companyName) ? (
+            // No logo image → a compact type wordmark of the brand name keeps the
+            // masthead from reading empty (e.g. a member who started from a sample,
+            // kept their own brand name, and hasn't uploaded a logo yet). The big
+            // serif title still closes the cover below; this mirrors the logo+title
+            // structure a brand WITH a logo gets.
+            <span style={{ fontFamily: ds.headingFont || ds.fontFamily || bodyFont, fontWeight: 600, fontSize: 15, letterSpacing: '0.14em', textTransform: 'uppercase', color: ink, maxWidth: '60%' }}>
+              {brandName || companyName}
+            </span>
           ) : <span />}
           {(eyebrow || editingField === 'frontEyebrow') && (
             <EditablePageText
