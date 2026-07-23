@@ -1098,3 +1098,56 @@ updated: 2026-07-17
 ## Gör den delade katalogen shoppable: valfri köp-URL-kolumn + tappbara länkar i web-share-vyn + QR på PDF:en
 🤖 SIL-förslag (agent-genererat, ej triagerat). Value: high · Effort: M. Deterministiskt + additivt.
 Varje statisk-PDF-konkurrent förlorar mot "katalogen är en kanal, inte en artefakt" (Publitas content-to-commerce; Flipsnack trackbara länkar + per-produkt-köpknappar + QR-distribution som 2026-standard). Produlogs differentiator: den håller strukturerade produktrader → kan rendera varje produkts valfria "köp-URL" som tappbar länk i web-share-vyn OCH stämpla en QR-kod på PDF:en som deep-linkar till produkten/live-share-sidan. Ny valfri kolumnroll (buyUrl), en render-gren i Preview-komponenterna, ett QR-element i PDF-kompositionen (functions/api/render-pdf.js producerar redan bytesen — lägg bara till elementet). shareCatalog + render-pdf finns redan. Strategisk bonus: naturlig on-ramp till P3 Shopify-spåret (catalog-generate-mcp-shopify) — Shopify-exporter bär redan produkt-URL:er → "importera Shopify-CSV → shoppable katalog med fungerande köplänkar". Ger betabrands en anledning att dela + en metrik att rapportera tillbaka (matar outreach-loopen).
+
+## Fable-plan 2026-07-23 (beslutad ordning — helhetsanalys stabilitet/UX/strategi)
+
+---
+id: fable-1-e2e-safety-net
+status: doing
+priority: P1
+tags: [stability, testing, observability]
+created: 2026-07-23
+updated: 2026-07-23
+---
+## Skyddsnät: Playwright-smoke på gyllene flödena + felrapportering + panel-boundaries
+54k rader UI utan ett enda automatiskt test — identitetsläckan 07-19 uppstod exakt där koden är mest hopkopplad (brand-byte fläktar ut i 5 stores) och inget skydd fanns. Tre delar: (1) Playwright-smoke-svit på de gyllene flödena (landing, /demo brand-pick → tabell → katalog → mallbyte, bildbibliotek, /share-states, exportdialog) körd lokalt + i CI. (2) Global felrapportering: window.onerror + unhandledrejection → PostHog captureException (finns redan i index.html, consent-gated), dedupe + rate-limit. (3) Error boundaries per panel (idag EN global — krasch i inspektorn släcker hela appen inkl. användarens tabell).
+
+---
+id: fable-2-one-door-onboarding
+status: todo
+priority: P1
+tags: [ux, activation, onboarding]
+created: 2026-07-23
+---
+## En dörr in: "Släpp in vad du har" — kollapsa onboardingens 4 dörrar till en
+Ny användare möter idag 4 dörrar (mapp, spreadsheet, manuell 4-stegs-wizard, exempel) + skip + demo = valparalys för Vanessa. Motorn under är redan EN (ingestFolder/generateCatalog) — bara UI:t exponerar valet. Kollapsa till en enda drop-yta som tar mapp/Excel/CSV/PDF/bilder — eller ingenting (→ exemplet). Systemet avgör resten och visar "Vad vi hittade"-preview. Canva-löftet i ett steg. Skyddsräcke: alla befintliga vägar finns kvar under "avancerat", inget rivs.
+
+---
+id: fable-3-web-catalog-hero
+status: todo
+priority: P1
+tags: [growth, share, strategy]
+created: 2026-07-23
+---
+## Webbkatalogen som hjälteoutput + mottagarspårning ("Retailer X öppnade sidan 7")
+Share-links har redan lösenord, utgångsdatum, mottagarfält och visningsräknare — men positioneras som bisak vs PDF. Vänd: levande katalog-URL som alltid visar aktuell data = differentiatorn mot PDF-som-blir-gammal. Bygg per-mottagar-länkar (fältet finns!) + händelselogg (öppnad när, vilka sidor, hur länge) + en enkel "dina länkar"-vy som visar signalen för brandet. Det är säljsignal små brands aldrig haft, på infra som redan finns. Detta är kilen mot use caset sales agents/distributörer/retailers.
+
+---
+id: fable-4-linesheet-mode
+status: todo
+priority: P2
+tags: [strategy, wholesale, export]
+created: 2026-07-23
+---
+## Linesheet-läge: wholesale-prisväxel per länk + order-kolumn i export + "begär prislista"
+Det starkaste use caset: nya designbrands som säljer B2B skickar linesheets (ful Excel eller dyr InDesign-PDF idag; NuORDER/JOOR = enterprise; Catalog Machine föll i teardown). Tre billiga byggen som stänger gapet utan att bli marknadsplats: (1) prislisteväxel retail/wholesale per share-länk, (2) orderrad-kolumn (antal) i PDF/Excel-exporten — så tas order faktiskt idag, (3) "begär prislista"-knapp i share-vyn. Direkt betalbart; rätt ögonblick att slå på riktiga pricing-tiers.
+
+---
+id: fable-5-cleanup
+status: todo
+priority: P2
+tags: [cleanup, refactor, i18n]
+created: 2026-07-23
+---
+## Städ: död kod ut, EditorInspector-split, onboarding-i18n, xlsx-vendoring
+(1) Radera bekräftat död kod: FreeFormEditor.jsx + EditorCanvas.jsx (939 rader, ingen importerar dem; EditorToolbars default-export död, resizeImage-util lever) + "Old stuff/". (2) Dela EditorInspector.jsx (2 233 rader) i paneler innan nästa feature. (3) OnboardingWizard är hårdkodad engelska medan Kaisa svarar svenska-först — dra genom t(). (4) xlsx installeras från CDN-tarball (single point of failure) — vendora tarball i repo eller byt till npm-utgåva. (5) @imgly-wasm ligger 22,8 MB mot CF:s 25 MB-tak — dokumentera + pin:a versionen hårt.

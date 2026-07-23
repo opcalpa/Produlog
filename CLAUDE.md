@@ -1,0 +1,18 @@
+# Produlog — CLAUDE.md
+
+Produlog: B2B SaaS som auto-genererar **premium produktkataloger** från CSV + en "vibe" (beauty/fashion/FMCG). Live i prod på getprodulog.com. Läses/skrivs av pappens Developer-flik via BACKLOG.md.
+
+## Strategisk riktning (2026-06-26): agent bygger, människa regisserar
+Från "verktyg du opererar" → "agent du regisserar". Användaren ger produktdata + en vibe, en dirigent producerar en färdig katalog, UI:t blir en gransknings-/kurationsyta. **Smak är vallgraven.** Sekundärt spår: paketera "generera katalog" som MCP/Shopify-app.
+
+## HÅRDA SKYDDSRÄCKEN (gäller alla agent-kort — se BACKLOG.md för fullständig text)
+1. **Additivt, aldrig destruktivt.** Det manuella läget lämnas 100% intakt. Dirigenten skriver BARA via befintliga publika store-actions (loadCatalogState/setDocumentStyle/setBrandColors osv), ingen parallell renderare, ingen ny datamodell. Manuellt läge ÄR kurationsytan.
+2. Se BACKLOG.md för det andra skyddsräcket (BACKLOG.md är sanningskällan för skyddsräcken + strategi).
+
+## Självförbättrings-loop (SIL)
+Produlog kör Calles portfölj-loop (full modell: `~/.claude/skills/starta-projekt/self-improvement-loop.md`). Tre regler:
+1. **Instrumentera** AI-anrop till aidev-admin (`lab:produlog:…`) — observe-lagret.
+2. **Alla förslag → BACKLOG.md** (format: /Users/calpa/Developer/PA/BACKLOG_FORMAT.md), aldrig tysta refaktorer.
+3. **Shippa bakom eval-gate** (bygg + klara eval-tröskel → deploy, annars block).
+
+On-demand Scout+Audit-workflow: `/Users/calpa/Developer/Produlog/.claude/sil-scout-audit-workflow.js` → skriver backlog-kort under `## SIL-förslag <datum>`; Calle triagerar i pappens Developer-flik. Agenter FÖRESLÅR alltid, applicerar aldrig auto på prod.
