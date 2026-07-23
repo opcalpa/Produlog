@@ -1,8 +1,123 @@
 import { useEffect, useState } from 'react';
 import { useT } from '../../i18n/useI18n';
 import { supabase } from '../../lib/supabase';
-import { publishCatalog, updateShareSettings, revokeShare } from '../../lib/shareCatalog';
+import { publishCatalog, updateShareSettings, revokeShare, listMyShares, getShareStats } from '../../lib/shareCatalog';
 import { trackActivation, ACTIVATION } from '../../lib/activation';
+
+// Per-link viewer stats (owner-only RPC): opens, unique visits, last opened,
+// most-viewed pages. The sales signal a small brand never had.
+function LinkStats({ id, t }) {
+  const [stats, setStats] = useState(null);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    let on = true;
+    getShareStats(id).then((s) => on && setStats(s)).catch(() => on && setFailed(true));
+    return () => { on = false; };
+  }, [id]);
+  if (failed) return null;
+  if (!stats) return <p className="text-[10px] text-gray-400">{t('shareStatsLoading')}</p>;
+  const pages = (Array.isArray(stats.pages) ? [...stats.pages] : [])
+    .sort((a, b) => b.views - a.views)
+    .slice(0, 8);
+  const max = Math.max(1, ...pages.map((p) => p.views));
+  return (
+    <div className="space-y-1.5 pt-1">
+      <div className="flex gap-3 text-[10px] text-gray-600">
+        <span className="font-medium">{t('shareOpens', stats.opens ?? 0)}</span>
+        <span>{t('shareUniqueVisits', stats.sessions ?? 0)}</span>
+      </div>
+      <p className="text-[10px] text-gray-400">
+        {stats.last_open ? t('shareLastOpened', new Date(stats.last_open).toLocaleString()) : t('shareNeverOpened')}
+      </p>
+      {pages.length > 0 && (
+        <div>
+          <p className="text-[10px] text-gray-500 mb-1">{t('sharePageViews')}</p>
+          <div className="space-y-0.5">
+            {pages.map((p) => (
+              <div key={p.page} className="flex items-center gap-2 text-[10px] text-gray-500">
+                <span className="w-7 shrink-0">p.{p.page}</span>
+                <div className="flex-1 h-1.5 bg-gray-100 rounded overflow-hidden">
+                  <div className="h-full rounded" style={{ width: `${(p.views / max) * 100}%`, background: 'var(--accent)' }} />
+                </div>
+                <span className="w-6 text-right">{p.views}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// "Your links" — every published link with recipient label, stats on expand,
+// copy + revoke. Previously links vanished from the UI after the panel closed.
+function MyLinks({ t, refreshKey, onRevoked }) {
+  const [links, setLinks] = useState(null);
+  const [expanded, setExpanded] = useState(null);
+  const [copiedId, setCopiedId] = useState(null);
+
+  useEffect(() => {
+    let on = true;
+    listMyShares().then((l) => on && setLinks(l)).catch(() => on && setLinks([]));
+    return () => { on = false; };
+  }, [refreshKey]);
+
+  if (links === null) return <div className="h-5 animate-pulse bg-gray-100 rounded" />;
+  if (!links.length) return <p className="text-[10px] text-gray-400">{t('shareNoLinks')}</p>;
+
+  const copy = async (id) => {
+    try {
+      await navigator.clipboard.writeText(`${window.location.origin}/share/${id}`);
+      setCopiedId(id);
+      setTimeout(() => setCopiedId(null), 1500);
+    } catch { /* clipboard unavailable */ }
+  };
+
+  const revoke = async (id) => {
+    try {
+      await revokeShare(id);
+      setLinks((l) => l.filter((x) => x.id !== id));
+      onRevoked?.(id);
+    } catch { /* surfaced via list staying put */ }
+  };
+
+  return (
+    <div className="space-y-1">
+      {links.map((l) => (
+        <div key={l.id} className="border border-gray-100 rounded-lg">
+          <button
+            onClick={() => setExpanded(expanded === l.id ? null : l.id)}
+            className="w-full flex items-center gap-2 px-2.5 py-2 text-left"
+          >
+            <span className="flex-1 min-w-0">
+              <span className="block text-[11px] text-gray-700 truncate">{l.title || 'Catalog'}</span>
+              {l.recipient_name && (
+                <span className="block text-[10px] text-gray-400 truncate">→ {l.recipient_name}</span>
+              )}
+            </span>
+            <span className="text-[10px] text-gray-400 shrink-0">{t('shareViews', l.view_count ?? 0)}</span>
+            <span className="text-gray-300 text-[10px]">{expanded === l.id ? '▾' : '▸'}</span>
+          </button>
+          {expanded === l.id && (
+            <div className="px-2.5 pb-2.5 space-y-2 border-t border-gray-50">
+              <LinkStats id={l.id} t={t} />
+              <div className="flex gap-1.5">
+                <button onClick={() => copy(l.id)}
+                  className="flex-1 text-[10px] border border-gray-200 rounded py-1 hover:bg-gray-50">
+                  {copiedId === l.id ? t('copied') : t('copyLink')}
+                </button>
+                <button onClick={() => revoke(l.id)}
+                  className="flex-1 text-[10px] border border-red-200 text-red-600 rounded py-1 hover:bg-red-50">
+                  {t('shareRevoke')}
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
+      ))}
+    </div>
+  );
+}
 
 const emptySettings = {
   title: '',
@@ -22,6 +137,8 @@ export default function SharePanel() {
   const [busy, setBusy] = useState(false);
   const [copied, setCopied] = useState(false);
   const [error, setError] = useState('');
+  const [linksRefresh, setLinksRefresh] = useState(0);
+  const [showLinks, setShowLinks] = useState(false);
 
   useEffect(() => {
     supabase.auth.getUser().then(({ data }) => setAuthed(!!data?.user));
@@ -49,6 +166,7 @@ export default function SharePanel() {
     try {
       const { id, url } = await publishCatalog(toSettingsArg());
       setPublished({ id, url, viewCount: 0 });
+      setLinksRefresh((n) => n + 1);
       trackActivation(ACTIVATION.FIRST_SHARE); // activation milestone: catalog made public
     } catch (e) {
       setError(e?.message || 'Publish failed');
@@ -216,6 +334,24 @@ export default function SharePanel() {
       )}
 
       {error && <p className="text-[11px] text-red-600">{error}</p>}
+
+      <div className="pt-1 border-t border-gray-100">
+        <button
+          onClick={() => setShowLinks((v) => !v)}
+          className="text-[11px] text-gray-500 hover:text-gray-700"
+        >
+          {showLinks ? '▾ ' : '▸ '}{t('shareYourLinks')}
+        </button>
+        {showLinks && (
+          <div className="pt-2">
+            <MyLinks
+              t={t}
+              refreshKey={linksRefresh}
+              onRevoked={(id) => { if (published?.id === id) setPublished(null); }}
+            />
+          </div>
+        )}
+      </div>
     </div>
   );
 }

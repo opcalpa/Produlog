@@ -139,6 +139,23 @@ export async function listMyShares() {
   return data || [];
 }
 
+// Viewer analytics — per-LINK, never per-person (privacy decision 2026-07-23):
+// no cookies/fingerprinting; session is a random per-tab key so the owner can
+// count unique visits without identifying anyone. Fire-and-forget.
+export function logShareEvent(id, kind, page = null, session = null) {
+  supabase
+    .rpc('log_share_event', { p_id: id, p_kind: kind, p_page: page, p_session: session })
+    .then(() => {}, () => {});
+}
+
+// Owner-only aggregates for one link:
+// { opens, sessions, last_open, pages: [{ page, views }] }
+export async function getShareStats(id) {
+  const { data, error } = await supabase.rpc('get_share_stats', { p_id: id });
+  if (error) throw error;
+  return Array.isArray(data) ? data[0] : data;
+}
+
 // Public — lightweight gate metadata (no snapshot). Drives the password
 // prompt + OG tags before unlocking.
 export async function getShareMeta(id) {

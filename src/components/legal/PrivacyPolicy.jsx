@@ -66,6 +66,7 @@ export default function PrivacyPolicy() {
 
         <Section title="7. Cookies & Analytics">
           <p>We use essential cookies and local storage for authentication and session management. We also use privacy-focused product analytics (PostHog and Google Analytics) to understand how the service is used; these may set cookies or similar identifiers. We do not use advertising cookies or sell your data. You can limit analytics through your browser settings or "Do Not Track" signal.</p>
+          <p>When you view a catalog through a shared link, we record anonymous viewing statistics for the link's owner: that the link was opened, which catalog pages were viewed, and a random per-visit identifier used only to count unique visits. We do not set tracking cookies on viewers, and we do not collect names, email addresses, or any other information identifying who viewed a shared catalog.</p>
         </Section>
 
         <Section title="8. Changes to This Policy">

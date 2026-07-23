@@ -11,7 +11,56 @@ import useCatalogPageStore from '../../store/useCatalogPageStore';
 import useProfileStore from '../../store/useProfileStore';
 import useImageStore from '../../store/useImageStore';
 import useUiPrefsStore from '../../store/useUiPrefsStore';
-import { getShareMeta, getSharedCatalog } from '../../lib/shareCatalog';
+import { getShareMeta, getSharedCatalog, logShareEvent } from '../../lib/shareCatalog';
+
+// Random per-tab session key (sessionStorage) — lets the owner count unique
+// visits without any cookie/fingerprint of the viewer.
+function shareSessionKey(id) {
+  const k = `produlog-share-session-${id}`;
+  try {
+    let v = sessionStorage.getItem(k);
+    if (!v) { v = crypto.randomUUID(); sessionStorage.setItem(k, v); }
+    return v;
+  } catch {
+    return '';
+  }
+}
+
+// Logs 'open' once, then 'page_view' per page as it scrolls into view (60%
+// visible, once per page per mount). Pages mount asynchronously while the
+// pagination engine measures, so a MutationObserver keeps attaching.
+function useShareAnalytics(id, active) {
+  useEffect(() => {
+    if (!active || !id) return;
+    const session = shareSessionKey(id);
+    logShareEvent(id, 'open', null, session);
+
+    const seen = new Set();
+    const io = new IntersectionObserver((entries) => {
+      for (const e of entries) {
+        if (!e.isIntersecting) continue;
+        const n = Number(e.target.getAttribute('data-page'));
+        if (Number.isNaN(n) || seen.has(n)) continue;
+        seen.add(n);
+        logShareEvent(id, 'page_view', n + 1, session); // 1-indexed for humans
+      }
+    }, { threshold: 0.6 });
+
+    const observed = new WeakSet();
+    const attach = () => {
+      document.querySelectorAll('[data-page]').forEach((el) => {
+        if (observed.has(el)) return;
+        observed.add(el);
+        io.observe(el);
+      });
+    };
+    attach();
+    const mo = new MutationObserver(attach);
+    mo.observe(document.body, { childList: true, subtree: true });
+
+    return () => { io.disconnect(); mo.disconnect(); };
+  }, [id, active]);
+}
 
 function setMeta(name, content, attr = 'name') {
   if (!content) return;
@@ -42,6 +91,8 @@ export default function ShareViewer() {
   const [pwError, setPwError] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const seeded = useRef(false);
+
+  useShareAnalytics(id, phase === 'ready');
 
   useEffect(() => {
     let cancelled = false;

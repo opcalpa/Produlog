@@ -87,7 +87,16 @@ export default function ExportDialog({ onPrint, onClose }) {
         </div>
 
         <div className="p-6 space-y-4">
+          {/* Hero output (fable-3): the live share link — always current data,
+              trackable per link. PDF is the take-away artifact below it. */}
           <div>
+            <p className="text-[11px] uppercase tracking-wider text-gray-400 mb-2">{t('shareLiveLabel')}</p>
+            <SharePanel />
+            <p className="text-[11px] text-gray-400 mt-2">{t('shareLiveHint')}</p>
+          </div>
+
+          <div className="border-t border-gray-100 pt-4">
+            <p className="text-[11px] uppercase tracking-wider text-gray-400 mb-2">{t('pdfSectionLabel')}</p>
             <button
               onClick={handleDownloadPdf}
               disabled={working}
@@ -144,9 +153,6 @@ export default function ExportDialog({ onPrint, onClose }) {
             </div>
           </div>
 
-          <div className="border-t border-gray-100 pt-4">
-            <SharePanel />
-          </div>
         </div>
       </div>
     </div>

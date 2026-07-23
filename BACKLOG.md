@@ -1127,10 +1127,12 @@ Ny användare möter idag 4 dörrar (mapp, spreadsheet, manuell 4-stegs-wizard, 
 
 ---
 id: fable-3-web-catalog-hero
-status: todo
+status: done
 priority: P1
 tags: [growth, share, strategy]
 created: 2026-07-23
+updated: 2026-07-23
+done: 2026-07-23 — share_events-migration i prod (spårar LÄNKEN aldrig personen: open+page_view, slumpat per-flik-session-uuid, inga viewer-cookies). log_share_event (anon, validerar länk, 50k-backstop) + get_share_stats (ägare) — båda verifierade live (204/401). ShareViewer loggar open + page_view via IntersectionObserver. SharePanel: NY "Dina länkar"-vy (listMyShares var obruklig förut — länkar försvann ur UI:t) med öppningar/unika besök/senast öppnad/mest-visade-sidor-barer + copy/revoke. ExportDialog omvänd hierarki: live-länken FÖRST ("alltid aktuell"), PDF under ("ögonblicksbild"). Privacy policy-stycke tillagt. KVAR: end-to-end event-verifiering på riktig länk kräver inloggat konto (Cowork-runda).
 ---
 ## Webbkatalogen som hjälteoutput + mottagarspårning ("Retailer X öppnade sidan 7")
 Share-links har redan lösenord, utgångsdatum, mottagarfält och visningsräknare — men positioneras som bisak vs PDF. Vänd: levande katalog-URL som alltid visar aktuell data = differentiatorn mot PDF-som-blir-gammal. Bygg per-mottagar-länkar (fältet finns!) + händelselogg (öppnad när, vilka sidor, hur länge) + en enkel "dina länkar"-vy som visar signalen för brandet. Det är säljsignal små brands aldrig haft, på infra som redan finns. Detta är kilen mot use caset sales agents/distributörer/retailers.
