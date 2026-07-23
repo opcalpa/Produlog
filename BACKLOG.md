@@ -1103,21 +1103,24 @@ Varje statisk-PDF-konkurrent förlorar mot "katalogen är en kanal, inte en arte
 
 ---
 id: fable-1-e2e-safety-net
-status: doing
+status: done
 priority: P1
 tags: [stability, testing, observability]
 created: 2026-07-23
 updated: 2026-07-23
+done: 2026-07-23 — 811e15c live. 4/4 smoke gröna lokalt (8s) + CI smoke.yml grön på GitHub. errorReporting.js → PostHog captureException (dedupe+rate-limit), PanelBoundary på alla routes i App+DemoPage (silent för assistenten). Prod verifierad: index-D9XdsM_a.js, /demo-katalog paginerar, Maja-identitet intakt.
 ---
 ## Skyddsnät: Playwright-smoke på gyllene flödena + felrapportering + panel-boundaries
 54k rader UI utan ett enda automatiskt test — identitetsläckan 07-19 uppstod exakt där koden är mest hopkopplad (brand-byte fläktar ut i 5 stores) och inget skydd fanns. Tre delar: (1) Playwright-smoke-svit på de gyllene flödena (landing, /demo brand-pick → tabell → katalog → mallbyte, bildbibliotek, /share-states, exportdialog) körd lokalt + i CI. (2) Global felrapportering: window.onerror + unhandledrejection → PostHog captureException (finns redan i index.html, consent-gated), dedupe + rate-limit. (3) Error boundaries per panel (idag EN global — krasch i inspektorn släcker hela appen inkl. användarens tabell).
 
 ---
 id: fable-2-one-door-onboarding
-status: todo
+status: done
 priority: P1
 tags: [ux, activation, onboarding]
 created: 2026-07-23
+updated: 2026-07-23
+done: 2026-07-23 — UnifiedDoor är nya första skärmen: EN drop-yta (mapp/CSV/Excel/PDF/bilder → samma ingest-motor) + "Start from an example" + "More ways in" (gamla gaffeln kvar, med Back). 2 latenta buggar fixade på köpet: (1) levande FileList tömdes före läsning i mapp-väljaren, (2) PDF-kolumngranskningen kunde aldrig visas från mapp-dörren (pendingImport efter mode-returer). Dev-preview-route /__preview/onboarding (DEV-only, verifierat struken ur prod-bundle). Visuellt verifierad via Playwright (4 skärmdumpar i verify-artifacts/). OBS: inloggad livekontroll återstår (Cowork-runda).
 ---
 ## En dörr in: "Släpp in vad du har" — kollapsa onboardingens 4 dörrar till en
 Ny användare möter idag 4 dörrar (mapp, spreadsheet, manuell 4-stegs-wizard, exempel) + skip + demo = valparalys för Vanessa. Motorn under är redan EN (ingestFolder/generateCatalog) — bara UI:t exponerar valet. Kollapsa till en enda drop-yta som tar mapp/Excel/CSV/PDF/bilder — eller ingenting (→ exemplet). Systemet avgör resten och visar "Vad vi hittade"-preview. Canva-löftet i ett steg. Skyddsräcke: alla befintliga vägar finns kvar under "avancerat", inget rivs.

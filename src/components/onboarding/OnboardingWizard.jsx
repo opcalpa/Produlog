@@ -419,12 +419,13 @@ function forkGlyph(acid) {
   return { width: 40, height: 40, border: '1px solid ' + (acid ? 'var(--accent)' : 'var(--fg-3)'), color: acid ? 'var(--accent)' : 'var(--fg-3)', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontFamily: 'var(--mono)', fontSize: 18, flexShrink: 0 };
 }
 
-function ModeFork({ onManual, onGenerate, onFolder, onSkip }) {
+function ModeFork({ onManual, onGenerate, onFolder, onSkip, onBack }) {
   return (
     <div className="pl-root" style={{ position: 'fixed', inset: 0, zIndex: 9999, display: 'flex', flexDirection: 'column' }}>
       <TopBar onSkip={onSkip} />
       <div style={{ flex: 1, overflow: 'auto', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'var(--bg)' }}>
         <div style={{ width: '100%', maxWidth: 720, padding: '48px 40px' }}>
+          {onBack && <button onClick={onBack} className="pl-btn pl-btn-caps pl-fg-3" style={{ fontSize: 10, marginBottom: 24 }}>← Back</button>}
           <StepHeader
             kicker="00 / Welcome"
             title={<>How do you want to <span className="pl-acid">begin</span>?</>}
@@ -592,8 +593,9 @@ function FolderFlow({ onBack, onSkip, onBuild }) {
   };
 
   const onPick = async (e) => {
-    const files = e.target.files; e.target.value = '';
-    if (!files?.length) return;
+    // Copy the FileList BEFORE clearing value — it is live and empties with it.
+    const files = Array.from(e.target.files || []); e.target.value = '';
+    if (!files.length) return;
     setScanning(true);
     try { ingestManifest(await readDirectoryFileList(files)); } finally { setScanning(false); }
   };
@@ -690,6 +692,164 @@ function FolderFlow({ onBack, onSkip, onBuild }) {
         </div>
       </div>
       <input ref={dirRef} type="file" multiple style={{ display: 'none' }} onChange={onPick} />
+    </div>
+  );
+}
+
+/* ── "One door in" (fable-2): THE first screen. One drop surface that takes
+   whatever the user has — a folder, a spreadsheet, PDFs, loose images, or a
+   mix — and routes it through the SAME deterministic ingest engine as the
+   folder/Kaisa doors (readDroppedItems → buildIngestPlan). Nothing yet →
+   start from the example. The old three-way fork lives on under "More ways
+   in" (additive guardrail — no path removed). ── */
+function UnifiedDoor({ onBuild, onSample, onMore, onSkip }) {
+  const [plan, setPlan] = useState(null);
+  const [meta, setMeta] = useState(null); // { images, sheets, others } | { error }
+  const [vibe, setVibe] = useState('');
+  const [brandName, setBrandName] = useState('');
+  const [dragOver, setDragOver] = useState(false);
+  const [scanning, setScanning] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const fileRef = useRef(null);
+  const dirRef = useRef(null);
+
+  const ingestManifest = (manifest) => {
+    const total = manifest.images.length + manifest.sheets.length + manifest.others.length;
+    if (!total) { setMeta({ error: true }); setPlan(null); return; }
+    const p = buildIngestPlan(manifest, { vibe: vibe.trim(), brandProfile: brandName.trim() ? { brandName: brandName.trim() } : undefined });
+    setPlan(p);
+    setMeta({ images: manifest.images.length, sheets: manifest.sheets.length, others: manifest.others.length });
+  };
+
+  const onDrop = async (e) => {
+    e.preventDefault(); setDragOver(false);
+    const items = e.dataTransfer.items;
+    if (!items) return;
+    setScanning(true);
+    try { ingestManifest(await readDroppedItems(items)); } finally { setScanning(false); }
+  };
+
+  const onPickFiles = async (e) => {
+    // Copy the FileList BEFORE clearing value — it is live and empties with it.
+    const files = Array.from(e.target.files || []); e.target.value = '';
+    if (!files.length) return;
+    setScanning(true);
+    try { ingestManifest(await readDirectoryFileList(files)); } finally { setScanning(false); }
+  };
+
+  const run = () => {
+    if (!plan || busy) return;
+    setBusy(true);
+    setTimeout(() => onBuild(plan, vibe.trim(), brandName.trim()), 30);
+  };
+
+  const field = { width: '100%', fontSize: 13, padding: '11px 12px', background: 'var(--bg)', border: '1px solid var(--rule-2)', color: 'var(--fg)', fontFamily: 'inherit', marginTop: 6 };
+  const ok = plan && (plan.dataMode !== 'empty' || meta?.images > 0);
+
+  return (
+    <div className="pl-root" style={{ position: 'fixed', inset: 0, zIndex: 9999, display: 'flex', flexDirection: 'column' }}>
+      <TopBar onSkip={onSkip} />
+      <div style={{ flex: 1, overflow: 'auto', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'var(--bg)' }}>
+        <div style={{ width: '100%', maxWidth: 720, padding: '48px 40px' }}>
+          <StepHeader
+            kicker="00 / Welcome"
+            title={<>Drop in <span className="pl-acid">what you have</span>.</>}
+            body="A folder, a spreadsheet, a PDF, loose product photos — or all of it at once. Produlog reads what you drop and builds your catalog from it. Deterministic, no credits."
+          />
+          {/* The one drop surface */}
+          <div
+            onClick={() => fileRef.current?.click()}
+            onDragOver={(e) => { e.preventDefault(); setDragOver(true); }}
+            onDragLeave={() => setDragOver(false)}
+            onDrop={onDrop}
+            style={{
+              padding: '38px 24px', textAlign: 'center', cursor: 'pointer', marginBottom: 14,
+              border: '1.5px dashed ' + (dragOver ? 'var(--accent)' : ok ? 'var(--accent)' : 'var(--rule-2)'),
+              background: dragOver || ok ? 'rgba(212,237,31,0.05)' : 'var(--bg-2)', transition: 'all 0.18s',
+            }}
+          >
+            {scanning ? (
+              <div style={{ fontSize: 13 }} className="pl-fg-2">Reading what you dropped…</div>
+            ) : ok ? (
+              <>
+                <div className="pl-mono" style={{ fontSize: 20, marginBottom: 6, color: 'var(--accent)' }}>✓</div>
+                <div style={{ fontSize: 13 }}>
+                  {meta.images ? <><span className="pl-acid">{meta.images}</span> image{meta.images === 1 ? '' : 's'}</> : null}
+                  {meta.sheets ? <>{meta.images ? ' · ' : ''}<span className="pl-acid">{meta.sheets}</span> spreadsheet{meta.sheets === 1 ? '' : 's'}</> : null}
+                  {meta.others ? <> · <span className="pl-fg-3">{meta.others} other</span></> : null}
+                </div>
+                <div className="pl-fg-3" style={{ fontSize: 11, marginTop: 4 }}>click to choose different files</div>
+              </>
+            ) : (
+              <>
+                <div className="pl-mono" style={{ fontSize: 20, marginBottom: 8, color: 'var(--accent)' }}>❏</div>
+                <div style={{ fontSize: 14 }}>Drop your folder or files here — or <span className="pl-acid">click to choose files</span></div>
+                <div className="pl-fg-3" style={{ fontSize: 11, marginTop: 6 }}>
+                  {meta?.error ? 'Nothing readable in that — try a folder, spreadsheet, PDF or images' : 'folder · .csv · Excel · PDF · images — subfolders become categories'}
+                </div>
+                <button
+                  onClick={(e) => { e.stopPropagation(); if (dirRef.current) { dirRef.current.webkitdirectory = true; dirRef.current.click(); } }}
+                  className="pl-btn pl-btn-caps pl-fg-3"
+                  style={{ fontSize: 10, marginTop: 12 }}
+                >
+                  choose a whole folder instead →
+                </button>
+              </>
+            )}
+          </div>
+
+          {/* What the engine found (deterministic preview) */}
+          {ok && (
+            <div style={{ marginBottom: 18, padding: '12px 14px', border: '1px solid var(--rule-2)', background: 'var(--bg-2)' }}>
+              <div className="pl-mono pl-caps pl-fg-3" style={{ fontSize: 9, marginBottom: 8 }}>What we found</div>
+              {plan.decisions.map((d) => (
+                <div key={d.key} style={{ display: 'flex', justifyContent: 'space-between', gap: 12, fontSize: 12, padding: '2px 0' }}>
+                  <span className="pl-fg-3">{d.label}</span>
+                  <span className="pl-fg" style={{ textAlign: 'right' }}>{d.value}</span>
+                </div>
+              ))}
+              {plan.gaps.length > 0 && (
+                <div className="pl-fg-4" style={{ fontSize: 11, marginTop: 8, lineHeight: 1.5, borderTop: '1px solid var(--rule)', paddingTop: 8 }}>
+                  {plan.gaps.map((g, i) => <div key={i}>• {g.hint}</div>)}
+                  <div style={{ marginTop: 4 }} className="pl-fg-3">You can fill these in after — or ask Kaisa.</div>
+                </div>
+              )}
+            </div>
+          )}
+
+          {ok && (
+            <>
+              <div className="pl-mono pl-caps pl-fg-3" style={{ fontSize: 9 }}>✦ Describe the vibe <span className="pl-fg-4">(optional)</span></div>
+              <input value={vibe} onChange={(e) => setVibe(e.target.value)} placeholder="skandinaviskt, dämpat, editorial · lyxigt mörkt · warm earthy" style={{ ...field, marginBottom: 14 }} />
+              <div className="pl-mono pl-caps pl-fg-3" style={{ fontSize: 9 }}>Brand name <span className="pl-fg-4">(optional)</span></div>
+              <input value={brandName} onChange={(e) => setBrandName(e.target.value)} placeholder="e.g. Maja Linen Studio" style={{ ...field, marginBottom: 22 }} />
+              <button
+                onClick={run}
+                disabled={busy}
+                className={!busy ? 'pl-btn pl-btn-acid pl-btn-caps pl-btn-lg' : 'pl-btn pl-btn-line pl-btn-caps pl-btn-lg'}
+                style={{ fontSize: 11, width: '100%', opacity: !busy ? 1 : 0.5, pointerEvents: !busy ? 'auto' : 'none' }}
+              >
+                {busy ? 'Building your catalog…' : 'Build my catalog →'}
+              </button>
+            </>
+          )}
+
+          {/* Quiet secondary paths — nothing to drop yet, or the classic ways in */}
+          {!ok && (
+            <div style={{ display: 'flex', alignItems: 'center', gap: 18, marginTop: 20 }}>
+              <button onClick={onSample} className="pl-btn pl-btn-line pl-btn-caps" style={{ fontSize: 10 }}>
+                Nothing yet? Start from an example →
+              </button>
+              <span style={{ flex: 1 }} />
+              <button onClick={onMore} className="pl-btn pl-btn-caps pl-fg-3" style={{ fontSize: 10 }}>
+                More ways in
+              </button>
+            </div>
+          )}
+        </div>
+      </div>
+      <input ref={fileRef} type="file" multiple accept=".csv,.xlsx,.xls,.pdf,image/*,text/csv" style={{ display: 'none' }} onChange={onPickFiles} />
+      <input ref={dirRef} type="file" multiple style={{ display: 'none' }} onChange={onPickFiles} />
     </div>
   );
 }
@@ -885,17 +1045,25 @@ export default function OnboardingWizard({ onComplete }) {
     })();
   }, [finish, navigate]);
 
-  // Front-door fork — the new first screen. Manual flow below is untouched.
-  if (mode === null) {
-    return <ModeFork onManual={() => { setMode('manual'); setStep(0); }} onGenerate={() => setMode('generate')} onFolder={() => setMode('folder')} onSkip={finish} />;
-  }
-  if (mode === 'generate') {
-    return <GenerateFlow onBack={() => setMode(null)} onSkip={finish} onGenerate={runGenerate} />;
-  }
-  if (mode === 'folder') {
-    return <FolderFlow onBack={() => setMode(null)} onSkip={finish} onBuild={runFolderIngest} />;
-  }
+  // "Start from an example" — sample data + the default template, straight
+  // into the editor. One click, zero decisions.
+  const runSample = useCallback(() => {
+    applySampleData();
+    const tmpl = resolveVibe('').template;
+    if (tmpl) {
+      const docStyles = mapTemplateToDocumentStyles(tmpl);
+      useCatalogPageStore.setState({
+        documentStyles: { ...useCatalogPageStore.getState().documentStyles, ...docStyles, templateId: tmpl.id },
+      });
+    }
+    finish();
+    navigate('/catalog');
+  }, [applySampleData, finish, navigate]);
 
+  // Column review must render before the mode screens: the PDF-interpret gate
+  // (runFolderIngest) sets pendingImport while a door is still mounted — with
+  // the door checked first, the review could never appear (latent bug in the
+  // folder door, inherited by the unified door).
   if (pendingImport) {
     return (
       <div className="pl-root" style={{ position: 'fixed', inset: 0, zIndex: 9999, overflow: 'auto', background: 'var(--bg)' }}>
@@ -908,6 +1076,21 @@ export default function OnboardingWizard({ onComplete }) {
         />
       </div>
     );
+  }
+
+  // "One door in" — THE first screen (fable-2). The old three-way fork stays
+  // reachable under "More ways in"; every classic path below is untouched.
+  if (mode === null) {
+    return <UnifiedDoor onBuild={runFolderIngest} onSample={runSample} onMore={() => setMode('fork')} onSkip={finish} />;
+  }
+  if (mode === 'fork') {
+    return <ModeFork onBack={() => setMode(null)} onManual={() => { setMode('manual'); setStep(0); }} onGenerate={() => setMode('generate')} onFolder={() => setMode('folder')} onSkip={finish} />;
+  }
+  if (mode === 'generate') {
+    return <GenerateFlow onBack={() => setMode('fork')} onSkip={finish} onGenerate={runGenerate} />;
+  }
+  if (mode === 'folder') {
+    return <FolderFlow onBack={() => setMode('fork')} onSkip={finish} onBuild={runFolderIngest} />;
   }
 
   return (
