@@ -36,6 +36,33 @@ export function priceColumnIndex(headers) {
   return Array.isArray(headers) ? headers.findIndex((h) => isPriceHeader(h)) : -1;
 }
 
+// Wholesale price detection (linesheet mode, fable-4) — additive on top of the
+// price canon: a wholesale column IS a price column whose name also says so.
+// Swedish B2B exports: Inpris/Inköpspris/Grossistpris; English: Wholesale/Trade.
+const WHOLESALE_NAME_RE = /\b(wholesale|grossist(pris)?|inpris|ink[öo]pspris|trade|b2b)\b/i;
+export function isWholesaleName(name) {
+  return WHOLESALE_NAME_RE.test((name || '').trim());
+}
+export function isWholesaleHeader(header) {
+  return isPriceHeader(header) && isWholesaleName(header?.name);
+}
+export function wholesalePriceColumnIndex(headers) {
+  return Array.isArray(headers) ? headers.findIndex((h) => isWholesaleHeader(h)) : -1;
+}
+
+// The price column a catalog should RENDER given documentStyles.priceMode.
+// 'wholesale' → the wholesale column when one exists (never a blank catalog
+// when none does). Default/retail → first NON-wholesale price column, so a
+// sheet with "Inpris" before "Utpris" doesn't leak purchase prices into a
+// retail-facing catalog; falls back to the plain first-price pick.
+export function renderPriceColumnIndex(headers, priceMode) {
+  if (!Array.isArray(headers)) return -1;
+  const wholesale = wholesalePriceColumnIndex(headers);
+  if (priceMode === 'wholesale' && wholesale >= 0) return wholesale;
+  const retail = headers.findIndex((h) => isPriceHeader(h) && !isWholesaleName(h?.name));
+  return retail >= 0 ? retail : priceColumnIndex(headers);
+}
+
 // Category-header detection — same single-source reasoning as price. Union of
 // inference's loose typing list and proactive's anchored nudge list.
 const CATEGORY_NAME_RE = /\b(category|categories|kateg|grupp|group|section|sub)\b|kategori(er)?\b/i;

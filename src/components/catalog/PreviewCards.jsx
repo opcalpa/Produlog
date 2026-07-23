@@ -11,7 +11,7 @@ import { heroRoleFor } from '../../lib/imageRoleColumns';
 import ColorChips, { parseColors } from './ColorChips';
 import AccessoryStrip from './AccessoryStrip';
 import { isAccessoryRole } from '../../lib/accessoryColumns';
-import { NAME_PATTERNS, fallbackNameIndex, isPriceHeader, placeholderInitial } from '../../utils/cardColumns';
+import { NAME_PATTERNS, fallbackNameIndex, isPriceHeader, placeholderInitial, isWholesaleName, wholesalePriceColumnIndex } from '../../utils/cardColumns';
 
 function HeroImage({ src, aspectRatio, focalX, focalY, bgColor, productName, sku, categoryName, accentColor, font, elementId, styleOverride, treatment }) {
   const [failed, setFailed] = useState(false);
@@ -138,6 +138,17 @@ const PreviewCards = forwardRef(function PreviewCards(
   }
   // Fallback: first text column that isn't SKU-ish as name
   if (nameColIndex === null) nameColIndex = fallbackNameIndex(textColumns, headers);
+
+  // Linesheet price mode (fable-4): 'wholesale' shows the wholesale column as
+  // THE card price; retail default never auto-picks a wholesale/purchase-price
+  // column when a retail one exists.
+  if (ds.priceMode === 'wholesale') {
+    const w = wholesalePriceColumnIndex(headers);
+    if (w >= 0) priceColIndex = w;
+  } else if (priceColIndex !== null && isWholesaleName(headers[priceColIndex]?.name)) {
+    const retail = headers.findIndex((h) => isPriceHeader(h) && !isWholesaleName(h?.name));
+    if (retail >= 0) priceColIndex = retail;
+  }
 
   const gridStyle = {
     display: 'grid',

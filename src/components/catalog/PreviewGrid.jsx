@@ -11,7 +11,7 @@ import { heroRoleFor } from '../../lib/imageRoleColumns';
 import ColorChips, { parseColors } from './ColorChips';
 import AccessoryStrip from './AccessoryStrip';
 import { isAccessoryRole } from '../../lib/accessoryColumns';
-import { NAME_PATTERNS, isPriceHeader, fallbackNameIndex, placeholderInitial } from '../../utils/cardColumns';
+import { NAME_PATTERNS, isPriceHeader, fallbackNameIndex, placeholderInitial, isWholesaleName, wholesalePriceColumnIndex } from '../../utils/cardColumns';
 
 function HeroImage({ src, aspectRatio, focalX, focalY, bgColor, productName, sku, categoryName, accentColor, font, elementId, styleOverride, treatment }) {
   const [failed, setFailed] = useState(false);
@@ -97,6 +97,15 @@ const PreviewGrid = forwardRef(function PreviewGrid(
   // initial-letter placeholder works when header names don't match strict
   // NAME_PATTERNS, and "Artikel"/SKU code columns never become the title).
   if (nameColIndex === null) nameColIndex = fallbackNameIndex(textColIndexes, headers);
+
+  // Linesheet price mode (fable-4): same swap as Cards — see PreviewCards.
+  if (ds.priceMode === 'wholesale') {
+    const w = wholesalePriceColumnIndex(headers);
+    if (w >= 0) priceColIndex = w;
+  } else if (priceColIndex !== null && isWholesaleName(headers[priceColIndex]?.name)) {
+    const retail = headers.findIndex((h) => isPriceHeader(h) && !isWholesaleName(h?.name));
+    if (retail >= 0) priceColIndex = retail;
+  }
 
   const gridStyle = {
     display: 'grid',

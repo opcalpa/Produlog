@@ -76,15 +76,29 @@ export function buildCatalogSnapshot() {
   };
 }
 
+// Linesheet flags (fable-4) patch the SNAPSHOT's documentStyles only — the
+// link renders wholesale prices / an order column while the editor state
+// stays untouched. Per-link, reversible, additive.
+function applyLinesheetPatch(snapshot, settings) {
+  if (!snapshot?.catalog || (!settings.wholesalePrices && !settings.orderColumn)) return snapshot;
+  snapshot.catalog.documentStyles = {
+    ...snapshot.catalog.documentStyles,
+    ...(settings.wholesalePrices ? { priceMode: 'wholesale' } : {}),
+    ...(settings.orderColumn ? { showOrderColumn: true } : {}),
+  };
+  return snapshot;
+}
+
 // Publish (insert). `settings` = { title, password, expiresAt, recipientName,
-// showPoweredBy, ogTitle, ogDescription, ogImage }. Returns { id, url } or
-// throws. Password is hashed server-side in the RPC (pgcrypto).
+// showPoweredBy, ogTitle, ogDescription, ogImage, wholesalePrices,
+// orderColumn }. Returns { id, url } or throws. Password is hashed
+// server-side in the RPC (pgcrypto).
 export async function publishCatalog(settings = {}) {
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) throw new Error('not-authenticated');
 
   const id = genShareId();
-  const snapshot = buildCatalogSnapshot();
+  const snapshot = applyLinesheetPatch(buildCatalogSnapshot(), settings);
   const teamId = getActiveWorkspaceId() || null;
 
   const { error } = await supabase.rpc('publish_shared_catalog', {
@@ -118,7 +132,7 @@ export async function updateShareSettings(id, settings = {}, reSnapshot = false)
     p_og_title: settings.ogTitle ?? null,
     p_og_description: settings.ogDescription ?? null,
     p_og_image: settings.ogImage ?? null,
-    p_snapshot: reSnapshot ? buildCatalogSnapshot() : null,
+    p_snapshot: reSnapshot ? applyLinesheetPatch(buildCatalogSnapshot(), settings) : null,
   });
   if (error) throw error;
 }

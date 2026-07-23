@@ -30,7 +30,7 @@ import EditorInspector from './EditorInspector';
 import ShapeInspector from './ShapeInspector';
 import CatalogSelectionStyles from './CatalogSelectionStyles';
 import useCatalogSelectionStore from '../../hooks/useCatalogSelection';
-import { SKU_PATTERNS } from '../../utils/cardColumns';
+import { SKU_PATTERNS, isPriceHeader, isWholesaleName } from '../../utils/cardColumns';
 import DocumentPreview from './DocumentPreview';
 import GenerationSummaryRail from './GenerationSummaryRail';
 import ReadinessGauge from './ReadinessGauge';
@@ -103,7 +103,14 @@ export default function CatalogPage({ forceBare = false } = {}) {
     }
     const keyNames = ['name', 'namn', 'product', 'size', 'storlek', 'price', 'pris', 'sku', 'artikelnr'];
     const textIndices = allIndices.filter((i) => headers[i]?.type !== 'image-library');
-    const keyIndices = textIndices.filter((i) => keyNames.includes(headers[i]?.name?.toLowerCase()));
+    // Price columns go through the canon (isPriceHeader) instead of exact name
+    // match — Swedish sheets say "Utpris"/"Rek. pris", which the old list
+    // missed, yielding catalogs with no price at all. Wholesale/purchase-price
+    // columns (Inpris/Grossistpris) are deliberately NOT auto-shown: they only
+    // render via the per-link linesheet swap, never by default.
+    const keyIndices = textIndices.filter((i) =>
+      keyNames.includes(headers[i]?.name?.toLowerCase())
+      || (isPriceHeader(headers[i]) && !isWholesaleName(headers[i]?.name)));
     // Prepend the first image-library column as default hero, if any.
     const firstImage = allIndices.find((i) => headers[i]?.type === 'image-library');
     const base = keyIndices.length >= 2 ? keyIndices : textIndices;

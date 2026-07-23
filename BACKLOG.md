@@ -1139,10 +1139,12 @@ Share-links har redan lösenord, utgångsdatum, mottagarfält och visningsräkna
 
 ---
 id: fable-4-linesheet-mode
-status: todo
+status: done
 priority: P2
 tags: [strategy, wholesale, export]
 created: 2026-07-23
+updated: 2026-07-23
+done: 2026-07-23 — Wholesale-kanon i cardColumns (isWholesaleName/wholesalePriceColumnIndex: Inpris/Grossistpris/Wholesale/Trade). priceMode='wholesale' per share-LÄNK (snapshot-patch, editorn orörd): Table byter retail-kolumnens värden+rubrik, Cards/Grid byter auto-priset. showOrderColumn: tom Antal/Qty-kolumn sist i tabellen — länken/PDF:en blir orderformulär. SharePanel: "Linesheet (B2B)"-sektion (grossist-checkbox gated på att kolumn finns). BONUSBUGG FIXAD: auto-detect av synliga kolumner exact-matchade 'pris' → svenska ark ("Utpris") fick katalog HELT utan priser; nu via kanonen, och grossistkolumner auto-visas ALDRIG (inköpspriser läcker inte). Headless-verifierat: retail 1 490 kr/Inpris dold → flip 745 kr + rubrik Inpris + Antal-kolumn (3 skärmdumpar). UTSKJUTET: "begär prislista"-knapp i share-vyn (kräver kontakt-PII-design + notify-wiring).
 ---
 ## Linesheet-läge: wholesale-prisväxel per länk + order-kolumn i export + "begär prislista"
 Det starkaste use caset: nya designbrands som säljer B2B skickar linesheets (ful Excel eller dyr InDesign-PDF idag; NuORDER/JOOR = enterprise; Catalog Machine föll i teardown). Tre billiga byggen som stänger gapet utan att bli marknadsplats: (1) prislisteväxel retail/wholesale per share-länk, (2) orderrad-kolumn (antal) i PDF/Excel-exporten — så tas order faktiskt idag, (3) "begär prislista"-knapp i share-vyn. Direkt betalbart; rätt ögonblick att slå på riktiga pricing-tiers.

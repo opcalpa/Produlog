@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import { useT } from '../../i18n/useI18n';
 import { supabase } from '../../lib/supabase';
+import useTableStore from '../../store/useTableStore';
+import { wholesalePriceColumnIndex } from '../../utils/cardColumns';
 import { publishCatalog, updateShareSettings, revokeShare, listMyShares, getShareStats } from '../../lib/shareCatalog';
 import { trackActivation, ACTIVATION } from '../../lib/activation';
 
@@ -126,6 +128,8 @@ const emptySettings = {
   recipientName: '',
   showPoweredBy: true,
   ogTitle: '',
+  wholesalePrices: false,
+  orderColumn: false,
 };
 
 export default function SharePanel() {
@@ -144,6 +148,10 @@ export default function SharePanel() {
     supabase.auth.getUser().then(({ data }) => setAuthed(!!data?.user));
   }, []);
 
+  // Linesheet: the wholesale toggle only makes sense when the table actually
+  // has a wholesale-price column (Inpris/Grossistpris/Wholesale …).
+  const hasWholesale = useTableStore((s) => wholesalePriceColumnIndex(s.headers) >= 0);
+
   function set(key, val) {
     setSettings((s) => ({ ...s, [key]: val }));
   }
@@ -157,6 +165,8 @@ export default function SharePanel() {
       recipientName: settings.recipientName || null,
       showPoweredBy: settings.showPoweredBy !== false,
       ogTitle: settings.ogTitle || null,
+      wholesalePrices: settings.wholesalePrices === true,
+      orderColumn: settings.orderColumn === true,
     };
   }
 
@@ -189,6 +199,8 @@ export default function SharePanel() {
         recipientName: a.recipientName,
         showPoweredBy: a.showPoweredBy,
         ogTitle: a.ogTitle,
+        wholesalePrices: a.wholesalePrices,
+        orderColumn: a.orderColumn,
       }, true);
     } catch (e) {
       setError(e?.message || 'Update failed');
@@ -271,6 +283,19 @@ export default function SharePanel() {
         <input type="checkbox" checked={settings.showPoweredBy} onChange={(e) => set('showPoweredBy', e.target.checked)}
           className="rounded w-3.5 h-3.5" />
         {t('sharePoweredBy')}
+      </label>
+
+      <p className="text-[10px] uppercase tracking-wider text-gray-400 pt-2">{t('shareLinesheetLabel')}</p>
+      <label className={`flex items-center gap-2 text-[11px] pt-0.5 ${hasWholesale ? 'text-gray-600' : 'text-gray-300'}`}>
+        <input type="checkbox" disabled={!hasWholesale} checked={settings.wholesalePrices}
+          onChange={(e) => set('wholesalePrices', e.target.checked)} className="rounded w-3.5 h-3.5" />
+        {t('shareWholesale')}
+      </label>
+      {!hasWholesale && <p className="text-[10px] text-gray-400 pl-5">{t('shareWholesaleNone')}</p>}
+      <label className="flex items-center gap-2 text-[11px] text-gray-600">
+        <input type="checkbox" checked={settings.orderColumn}
+          onChange={(e) => set('orderColumn', e.target.checked)} className="rounded w-3.5 h-3.5" />
+        {t('shareOrderColumn')}
       </label>
     </div>
   );

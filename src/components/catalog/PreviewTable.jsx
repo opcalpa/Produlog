@@ -16,7 +16,7 @@ function capitalise(s) {
   return s.charAt(0).toUpperCase() + s.slice(1);
 }
 
-import { NAME_PATTERNS, SKU_PATTERNS, isPriceHeader, placeholderInitial } from '../../utils/cardColumns';
+import { NAME_PATTERNS, SKU_PATTERNS, isPriceHeader, placeholderInitial, isWholesaleName, wholesalePriceColumnIndex } from '../../utils/cardColumns';
 
 function FallbackThumbnail({ src, size, bgColor, productName, sku, categoryName, accentColor, font }) {
   const [failed, setFailed] = useState(false);
@@ -164,7 +164,20 @@ const PreviewTable = forwardRef(function PreviewTable(
     const pos = Math.min(Math.max(0, rawPos), columns.length);
     columns.splice(pos, 0, { type: 'image', role });
   }
+  // Linesheet order column (fable-4): an empty write-in column appended last,
+  // so a printed/shared linesheet doubles as an order form.
+  if (ds.showOrderColumn) columns.push({ type: 'order' });
   const colCount = columns.length;
+
+  // Linesheet price mode (fable-4): 'wholesale' renders the wholesale column's
+  // values (and title) in place of the retail price column — used per share
+  // link via the snapshot's documentStyles, the editor's own state untouched.
+  const priceSwap = (() => {
+    if (ds.priceMode !== 'wholesale') return null;
+    const to = wholesalePriceColumnIndex(headers);
+    const from = headers.findIndex((h) => isPriceHeader(h) && !isWholesaleName(h?.name));
+    return to >= 0 && from >= 0 && to !== from ? { from, to } : null;
+  })();
 
   // Contrast-aware fallbacks so dark-themed pages don't end up with the default
   // slate-grey text invisible against a near-black background.
@@ -231,7 +244,21 @@ const PreviewTable = forwardRef(function PreviewTable(
                   </th>
                 );
               }
+              if (col.type === 'order') {
+                return (
+                  <th
+                    key="__order"
+                    className={`${cellBorderClass} px-3 py-2 text-left`}
+                    style={{ ...thStyle, width: 64 }}
+                  >
+                    {ds.orderColumnLabel || 'Qty'}
+                  </th>
+                );
+              }
               const titleHidden = (ds.hiddenColumnTitles || []).includes(col.realIndex);
+              const swappedTitle = priceSwap && col.realIndex === priceSwap.from
+                ? headers[priceSwap.to]?.name
+                : null;
               return (
                 <th
                   key={col.header.id}
@@ -239,7 +266,7 @@ const PreviewTable = forwardRef(function PreviewTable(
                   style={thStyle}
                   data-style-target="header-bg" data-style-label="Header bg & color"
                 >
-                  {titleHidden ? '' : ((ds.columnTitleOverrides || {})[col.realIndex] || col.header.name)}
+                  {titleHidden ? '' : ((ds.columnTitleOverrides || {})[col.realIndex] || swappedTitle || col.header.name)}
                 </th>
               );
             })}
@@ -308,7 +335,7 @@ const PreviewTable = forwardRef(function PreviewTable(
           // Nested accessory sub-rows — indented "└ +" lines directly under
           // their parent, so the relationship reads in a scannable table too.
           const accList = (ds.accessoriesEnabled !== false ? accessories?.byParentId?.get(row.id) : null) || null;
-          const priceRealIdx = headers.findIndex((h) => isPriceHeader(h));
+          const priceRealIdx = priceSwap ? priceSwap.to : headers.findIndex((h) => isPriceHeader(h));
           const accSubRows = accList ? accList.map((a) => {
             const aSku = skuColumnIndex >= 0 ? a.cells[skuColumnIndex] : null;
             const aName = (nameColRealIndex >= 0 ? a.cells[nameColRealIndex] : '') || aSku || '';
@@ -416,9 +443,16 @@ const PreviewTable = forwardRef(function PreviewTable(
                     </td>
                   );
                 }
+                if (col.type === 'order') {
+                  return (
+                    <td key="__order" className={`${cellBorderClass} px-3 py-1`} style={tdStyle}>
+                      <div style={{ minHeight: 18 }} />
+                    </td>
+                  );
+                }
                 const header = col.header;
                 if (!header) return null;
-                const value = row.cells[col.realIndex] ?? '';
+                const value = row.cells[priceSwap && col.realIndex === priceSwap.from ? priceSwap.to : col.realIndex] ?? '';
                 const isImageCol = header.type === 'image' || header.type === 'image-library';
                 const cellEid = cellElementId(row.id, header.id);
                 const isNameCol = col.realIndex === nameColRealIndex;
