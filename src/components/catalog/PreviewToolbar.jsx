@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect } from 'react';
 import { FONT_WEIGHTS } from '../../hooks/useGoogleFonts';
-import { resizeImage } from './EditorToolbar';
+import { resizeImage } from '../../utils/resizeImage';
 import FontPicker from './FontPicker';
 import ColorField from './ColorField';
 

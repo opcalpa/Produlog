@@ -1,6 +1,6 @@
 import { useState, useCallback, useRef, useEffect } from 'react';
 import useCatalogPageStore from '../store/useCatalogPageStore';
-import { resizeImage } from '../components/catalog/EditorToolbar';
+import { resizeImage } from '../utils/resizeImage';
 
 const SNAP_THRESHOLD = 5;
 
@@ -141,7 +141,7 @@ export default function usePageEditor(pageId, pageWidthPx, pageHeightPx) {
     store.snapshot();
     const newIds = [];
     for (const el of clipboardElements) {
-      const { id, ...rest } = el;
+      const { id: _id, ...rest } = el;
       const newId = store.addElement(pageId, { ...rest, x: (rest.x || 0) + 20, y: (rest.y || 0) + 20 });
       if (newId) newIds.push(newId);
     }
@@ -160,7 +160,7 @@ export default function usePageEditor(pageId, pageWidthPx, pageHeightPx) {
     store.snapshot();
     const newIds = [];
     for (const el of sel) {
-      const { id, ...rest } = el;
+      const { id: _id, ...rest } = el;
       const newId = store.addElement(pageId, { ...rest, x: (rest.x || 0) + 20, y: (rest.y || 0) + 20 });
       if (newId) newIds.push(newId);
     }

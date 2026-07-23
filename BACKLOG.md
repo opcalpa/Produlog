@@ -1151,10 +1151,12 @@ Det starkaste use caset: nya designbrands som säljer B2B skickar linesheets (fu
 
 ---
 id: fable-5-cleanup
-status: todo
+status: doing
 priority: P2
 tags: [cleanup, refactor, i18n]
 created: 2026-07-23
+updated: 2026-07-23
 ---
 ## Städ: död kod ut, EditorInspector-split, onboarding-i18n, xlsx-vendoring
-(1) Radera bekräftat död kod: FreeFormEditor.jsx + EditorCanvas.jsx (939 rader, ingen importerar dem; EditorToolbars default-export död, resizeImage-util lever) + "Old stuff/". (2) Dela EditorInspector.jsx (2 233 rader) i paneler innan nästa feature. (3) OnboardingWizard är hårdkodad engelska medan Kaisa svarar svenska-först — dra genom t(). (4) xlsx installeras från CDN-tarball (single point of failure) — vendora tarball i repo eller byt till npm-utgåva. (5) @imgly-wasm ligger 22,8 MB mot CF:s 25 MB-tak — dokumentera + pin:a versionen hårt.
+KLART 2026-07-23: (1) död kod raderad — FreeFormEditor.jsx + EditorCanvas.jsx + EditorToolbar.jsx (~1 200 rader; resizeImage-utilen extraherad till src/utils/resizeImage.js, 2 importörer omkopplade) + "Old stuff/" ur repot. (4) xlsx vendorerad: vendor/xlsx-0.20.3.tgz (sha256 8dc73fc3…) — CDN-länken är inte längre single point of failure för installs/CI. (5) @imgly/background-removal pinnad exakt 1.7.0 (wasm 22,8 MB mot CF:s 25 MB-tak — bumpa ALDRIG utan att kolla wasm-storleken, se vite.config.js-kommentar).
+KVAR (Opus-session, mekaniskt m skyddsnätet): (2) dela EditorInspector.jsx (2 233 rader) i paneler. (3) OnboardingWizard hårdkodad engelska — dra genom t() (inkl. nya UnifiedDoor).
