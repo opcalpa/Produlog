@@ -22,6 +22,7 @@ import DemoBrandPicker from './DemoBrandPicker';
 import GuestSignupModal from './GuestSignupModal';
 import useWorkspaceStore from '../../store/useWorkspaceStore';
 import useAppTheme from '../../hooks/useAppTheme';
+import PanelBoundary from '../common/PanelBoundary';
 
 // Demo account email (data from this account is loaded for public visitors):
 // demo@getprodulog.com
@@ -236,15 +237,15 @@ export default function DemoPage() {
         {!bare && location.pathname.replace(/^\/demo/, '').replace(/\/$/, '') !== '/catalog' && <Navigation />}
         <main className={bare ? "flex-1" : "flex-1 min-h-0 pb-14 md:pb-0"}>
           <Routes>
-            <Route path="/" element={<TablePage />} />
-            <Route path="/catalog" element={<CatalogPage />} />
-            <Route path="/images" element={<ImagesPage />} />
-            <Route path="/profile" element={<ProfilePage />} />
+            <Route path="/" element={<PanelBoundary label="demo-table"><TablePage /></PanelBoundary>} />
+            <Route path="/catalog" element={<PanelBoundary label="demo-catalog-editor"><CatalogPage /></PanelBoundary>} />
+            <Route path="/images" element={<PanelBoundary label="demo-images"><ImagesPage /></PanelBoundary>} />
+            <Route path="/profile" element={<PanelBoundary label="demo-profile"><ProfilePage /></PanelBoundary>} />
           </Routes>
         </main>
         {!bare && <ProfileDrawer />}
         {!bare && <GuestSignupModal />}
-        {!bare && <AssistantWidget />}
+        {!bare && <PanelBoundary label="demo-assistant" silent><AssistantWidget /></PanelBoundary>}
         <SpotlightOverlay />
       </div>
     </DemoProvider>

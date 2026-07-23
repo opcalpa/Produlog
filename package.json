@@ -10,7 +10,8 @@
     "pages:dev": "wrangler pages dev dist --compatibility-date=2025-04-01",
     "lint": "eslint .",
     "eval:conductor": "node evals/conductor/run.mjs",
-    "prepare": "husky || true"
+    "prepare": "husky || true",
+    "test:e2e": "playwright test"
   },
   "lint-staged": {
     "src/**/*.{js,jsx}": "eslint --max-warnings 0"
@@ -28,6 +29,7 @@
   },
   "devDependencies": {
     "@eslint/js": "^9.39.4",
+    "@playwright/test": "^1.61.1",
     "@tailwindcss/typography": "^0.5.19",
     "@vitejs/plugin-react": "^4.3.4",
     "autoprefixer": "^10.4.20",

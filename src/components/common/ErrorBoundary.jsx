@@ -1,5 +1,6 @@
 import React from 'react';
 import Logo from './Logo';
+import { reportError } from '../../lib/errorReporting';
 
 // Top-level safety net: a render-time throw anywhere below this boundary would
 // otherwise white-screen the whole SPA with no recovery. Instead we catch it,
@@ -16,12 +17,7 @@ export default class ErrorBoundary extends React.Component {
 
   componentDidCatch(error, info) {
     // Report so a real user's crash isn't invisible.
-    try {
-      if (typeof window !== 'undefined' && window.posthog?.captureException) {
-        window.posthog.captureException(error, { componentStack: info?.componentStack });
-      }
-    } catch { /* reporting must never throw */ }
-    console.error('[ErrorBoundary]', error, info?.componentStack);
+    reportError(error, { source: 'ErrorBoundary', componentStack: info?.componentStack });
   }
 
   render() {

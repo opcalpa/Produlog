@@ -18,6 +18,7 @@ import useImageStore from './store/useImageStore';
 import useUiPrefsStore from './store/useUiPrefsStore';
 import useWorkspaceStore from './store/useWorkspaceStore';
 import useAppTheme from './hooks/useAppTheme';
+import PanelBoundary from './components/common/PanelBoundary';
 import { ACTIVE_TEAM_KEY, BASE_KEYS } from './lib/workspaceKey';
 
 // Rename every `ws-<oldId>-*` localStorage cache key to `ws-<newId>-*`
@@ -302,14 +303,14 @@ export default function App() {
       {!bare && !onCatalog && <Navigation />}
       <main className={bare ? "flex-1 min-w-0" : "flex-1 min-h-0 min-w-0 overflow-x-hidden pb-14 md:pb-0"}>
         <Routes>
-          <Route path="/" element={<TablePage />} />
-          <Route path="/catalog" element={<CatalogPage />} />
-          <Route path="/images" element={<ImagesPage />} />
-          <Route path="/profile" element={<ProfilePage />} />
+          <Route path="/" element={<PanelBoundary label="table"><TablePage /></PanelBoundary>} />
+          <Route path="/catalog" element={<PanelBoundary label="catalog-editor"><CatalogPage /></PanelBoundary>} />
+          <Route path="/images" element={<PanelBoundary label="images"><ImagesPage /></PanelBoundary>} />
+          <Route path="/profile" element={<PanelBoundary label="profile"><ProfilePage /></PanelBoundary>} />
         </Routes>
       </main>
       {!bare && <ProfileDrawer />}
-      {!bare && <AssistantWidget />}
+      {!bare && <PanelBoundary label="assistant" silent><AssistantWidget /></PanelBoundary>}
       <SpotlightOverlay />
     </div>
   );

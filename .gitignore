@@ -13,3 +13,7 @@ supabase/.temp/
 # Local-only design references (jpegs, mood-boards) — not part of the product
 Design/Catalog Inspo/
 verify-artifacts/
+
+# Playwright
+test-results/
+playwright-report/
