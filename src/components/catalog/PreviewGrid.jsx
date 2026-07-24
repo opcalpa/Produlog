@@ -11,7 +11,7 @@ import { heroRoleFor } from '../../lib/imageRoleColumns';
 import ColorChips, { parseColors } from './ColorChips';
 import AccessoryStrip from './AccessoryStrip';
 import { isAccessoryRole } from '../../lib/accessoryColumns';
-import { NAME_PATTERNS, isPriceHeader, fallbackNameIndex, placeholderInitial, isWholesaleName, wholesalePriceColumnIndex } from '../../utils/cardColumns';
+import { NAME_PATTERNS, isPriceHeader, fallbackNameIndex, placeholderInitial, isWholesaleName, priceCellSourceIndex } from '../../utils/cardColumns';
 
 function HeroImage({ src, aspectRatio, focalX, focalY, bgColor, productName, sku, categoryName, accentColor, font, elementId, styleOverride, treatment }) {
   const [failed, setFailed] = useState(false);
@@ -98,14 +98,13 @@ const PreviewGrid = forwardRef(function PreviewGrid(
   // NAME_PATTERNS, and "Artikel"/SKU code columns never become the title).
   if (nameColIndex === null) nameColIndex = fallbackNameIndex(textColIndexes, headers);
 
-  // Linesheet price mode (fable-4): same swap as Cards — see PreviewCards.
-  if (ds.priceMode === 'wholesale') {
-    const w = wholesalePriceColumnIndex(headers);
-    if (w >= 0) priceColIndex = w;
-  } else if (priceColIndex !== null && isWholesaleName(headers[priceColIndex]?.name)) {
+  // Retail default never auto-picks a wholesale column; wholesale mode swaps
+  // VALUES at read sites (priceCellSourceIndex) — see PreviewCards.
+  if (ds.priceMode !== 'wholesale' && priceColIndex !== null && isWholesaleName(headers[priceColIndex]?.name)) {
     const retail = headers.findIndex((h) => isPriceHeader(h) && !isWholesaleName(h?.name));
     if (retail >= 0) priceColIndex = retail;
   }
+  const priceSrc = (ci) => priceCellSourceIndex(ci, headers, ds.priceMode);
 
   const gridStyle = {
     display: 'grid',
@@ -325,7 +324,7 @@ const PreviewGrid = forwardRef(function PreviewGrid(
                         opacity: 0.75,
                       }, overrideStyle(overrides, cellElementId(row.id, headers[priceColIndex]?.id || 'price')))}
                     >
-                      {formatCellValue(row.cells[priceColIndex] ?? '', headers[priceColIndex])}
+                      {formatCellValue(row.cells[priceSrc(priceColIndex)] ?? '', headers[priceColIndex])}
                     </div>
                   )}
                 </>
@@ -335,7 +334,7 @@ const PreviewGrid = forwardRef(function PreviewGrid(
                   const header = headers[ci];
                   if (!header || header.type === 'image' || header.type === 'image-library' || header.type === 'colors') return null;
                   if (isAccessoryRole(header.role)) return null;
-                  const val = row.cells[ci] ?? '';
+                  const val = row.cells[priceSrc(ci)] ?? '';
                   if (!val) return null;
                   const isName = ci === nameColIndex || NAME_PATTERNS.test(header.name);
                   const isDesc = ci === descColIndex;

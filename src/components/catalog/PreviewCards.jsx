@@ -11,7 +11,7 @@ import { heroRoleFor } from '../../lib/imageRoleColumns';
 import ColorChips, { parseColors } from './ColorChips';
 import AccessoryStrip from './AccessoryStrip';
 import { isAccessoryRole } from '../../lib/accessoryColumns';
-import { NAME_PATTERNS, fallbackNameIndex, isPriceHeader, placeholderInitial, isWholesaleName, wholesalePriceColumnIndex } from '../../utils/cardColumns';
+import { NAME_PATTERNS, fallbackNameIndex, isPriceHeader, placeholderInitial, isWholesaleName, priceCellSourceIndex } from '../../utils/cardColumns';
 
 function HeroImage({ src, aspectRatio, focalX, focalY, bgColor, productName, sku, categoryName, accentColor, font, elementId, styleOverride, treatment }) {
   const [failed, setFailed] = useState(false);
@@ -139,16 +139,15 @@ const PreviewCards = forwardRef(function PreviewCards(
   // Fallback: first text column that isn't SKU-ish as name
   if (nameColIndex === null) nameColIndex = fallbackNameIndex(textColumns, headers);
 
-  // Linesheet price mode (fable-4): 'wholesale' shows the wholesale column as
-  // THE card price; retail default never auto-picks a wholesale/purchase-price
-  // column when a retail one exists.
-  if (ds.priceMode === 'wholesale') {
-    const w = wholesalePriceColumnIndex(headers);
-    if (w >= 0) priceColIndex = w;
-  } else if (priceColIndex !== null && isWholesaleName(headers[priceColIndex]?.name)) {
+  // Retail default never auto-picks a wholesale/purchase-price column when a
+  // retail one exists. Wholesale mode swaps VALUES at the read sites below
+  // (priceCellSourceIndex) so layout slots stay intact — an index swap made
+  // the displaced retail column linger as a plain meta line (cowork R6b).
+  if (ds.priceMode !== 'wholesale' && priceColIndex !== null && isWholesaleName(headers[priceColIndex]?.name)) {
     const retail = headers.findIndex((h) => isPriceHeader(h) && !isWholesaleName(h?.name));
     if (retail >= 0) priceColIndex = retail;
   }
+  const priceSrc = (ci) => priceCellSourceIndex(ci, headers, ds.priceMode);
 
   const gridStyle = {
     display: 'grid',
@@ -291,7 +290,7 @@ const PreviewCards = forwardRef(function PreviewCards(
                       data-element-id={cellEid} data-role={ROLE.meta}
                       style={applyStyle({ ...metaStyle(ds), whiteSpace: 'nowrap' }, overrideStyle(overrides, cellEid))}
                     >
-                      {formatCellValue(row.cells[ci] ?? '', header)}
+                      {formatCellValue(row.cells[priceSrc(ci)] ?? '', header)}
                     </div>
                   );
                 })}
@@ -362,14 +361,14 @@ const PreviewCards = forwardRef(function PreviewCards(
                       {row.cells[nameColIndex] ?? ''}
                     </div>
                   )}
-                  {priceColIndex !== null && String(row.cells[priceColIndex] ?? '').trim() !== '' && (
+                  {priceColIndex !== null && String(row.cells[priceSrc(priceColIndex)] ?? '').trim() !== '' && (
                     <div
                       data-style-target="body" data-style-label="Price"
                       data-element-id={cellElementId(row.id, headers[priceColIndex].id)}
                       data-role={ROLE.meta}
                       style={applyStyle({ ...priceStyle(ds), opacity: 0.85 }, overrideStyle(overrides, cellElementId(row.id, headers[priceColIndex].id)))}
                     >
-                      {formatCellValue(row.cells[priceColIndex] ?? '', headers[priceColIndex])}
+                      {formatCellValue(row.cells[priceSrc(priceColIndex)] ?? '', headers[priceColIndex])}
                     </div>
                   )}
                 </>
@@ -378,7 +377,7 @@ const PreviewCards = forwardRef(function PreviewCards(
                 textColumns.map((ci) => {
                   const header = headers[ci];
                   if (!header) return null;
-                  const value = row.cells[ci] ?? '';
+                  const value = row.cells[priceSrc(ci)] ?? '';
                   const isDesc = ci === descColIndex;
                   const isName = ci === nameColIndex;
                   const isPrice = ci === priceColIndex;

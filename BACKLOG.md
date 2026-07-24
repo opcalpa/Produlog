@@ -1102,6 +1102,16 @@ Varje statisk-PDF-konkurrent förlorar mot "katalogen är en kanal, inte en arte
 ## Fable-plan 2026-07-23 (beslutad ordning — helhetsanalys stabilitet/UX/strategi)
 
 ---
+id: fable-6-editor-brand-switcher
+status: todo
+priority: P3
+tags: [ux, editor, cowork-fynd]
+created: 2026-07-24
+---
+## Brand-växlaren saknas i katalog-editorn (workspace-blocket är en död etikett)
+Cowork-fynd R6/R6b: EditorAppBar:s workspace-block (avatar + namn) ser klickbart ut men är en statisk label — Navigation (som bär den riktiga BrandSwitcher-dropdownen) är dold på /catalog. Två testrundor försökte klicka på den; en människa gör samma sak. Man kan inte byta/skapa brand från editorn utan att gå till Tables-vyn. Fix: rendera BrandSwitcher (compact) i EditorAppBar — kräver mörk-tema-pass på triggern (hover:bg-gray-100/text-gray-900 är ljus-stylad; själva dropdownen använder redan CSS-vars). Litet men äkta aktiveringshinder.
+
+---
 id: fable-1-e2e-safety-net
 status: done
 priority: P1

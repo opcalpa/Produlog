@@ -50,6 +50,19 @@ export function wholesalePriceColumnIndex(headers) {
   return Array.isArray(headers) ? headers.findIndex((h) => isWholesaleHeader(h)) : -1;
 }
 
+// Value-level wholesale swap: the index whose CELL VALUE should render in a
+// given column's slot, honoring documentStyles.priceMode. In wholesale mode
+// every RETAIL price slot reads the wholesale column's value instead — layout
+// slots stay intact, so the price never renders twice or disappears
+// (cowork R6b: a visual card showed retail big + wholesale small at once).
+export function priceCellSourceIndex(ci, headers, priceMode) {
+  if (priceMode !== 'wholesale') return ci;
+  const h = headers?.[ci];
+  if (!isPriceHeader(h) || isWholesaleName(h?.name)) return ci;
+  const w = wholesalePriceColumnIndex(headers);
+  return w >= 0 ? w : ci;
+}
+
 // The price column a catalog should RENDER given documentStyles.priceMode.
 // 'wholesale' → the wholesale column when one exists (never a blank catalog
 // when none does). Default/retail → first NON-wholesale price column, so a
@@ -87,12 +100,14 @@ export function placeholderInitial(name, sku) {
   return '◇';
 }
 
-// Fallback name pick: first candidate whose header isn't SKU-ish; if every
-// text column looks like a code column, keep the old first-column behavior.
+// Fallback name pick: first candidate whose header isn't SKU-ish AND isn't a
+// price column (a price fallback title rendered "349" as the product name on
+// name-less sheets — cowork R6b). If every text column looks like a code or
+// price column, keep the old first-column behavior.
 export function fallbackNameIndex(candidateIndexes, headers) {
   if (!candidateIndexes || candidateIndexes.length === 0) return null;
-  const nonSku = candidateIndexes.find(
-    (ci) => !SKU_PATTERNS.test((headers[ci]?.name || '').trim())
+  const good = candidateIndexes.find(
+    (ci) => !SKU_PATTERNS.test((headers[ci]?.name || '').trim()) && !isPriceHeader(headers[ci])
   );
-  return nonSku ?? candidateIndexes[0];
+  return good ?? candidateIndexes[0];
 }
