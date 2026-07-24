@@ -444,9 +444,17 @@ const PreviewTable = forwardRef(function PreviewTable(
                   );
                 }
                 if (col.type === 'order') {
+                  // The write-in line must be visible in EVERY table style —
+                  // borderless/header-less templates rendered an invisible
+                  // empty cell (cowork R6: "ingen Antal-kolumn någonstans").
                   return (
-                    <td key="__order" className={`${cellBorderClass} px-3 py-1`} style={tdStyle}>
-                      <div style={{ minHeight: 18 }} />
+                    <td key="__order" className={`${cellBorderClass} px-3 py-1`} style={{ ...tdStyle, whiteSpace: 'nowrap' }}>
+                      {ds.hideColumnHeaders && (
+                        <span style={{ fontSize: '0.72em', opacity: 0.55, marginRight: 6, textTransform: 'uppercase', letterSpacing: '0.06em' }}>
+                          {ds.orderColumnLabel || 'Qty'}
+                        </span>
+                      )}
+                      <span style={{ display: 'inline-block', minWidth: 44, borderBottom: '1px solid currentColor', opacity: 0.4, height: '1em', verticalAlign: 'bottom' }} />
                     </td>
                   );
                 }

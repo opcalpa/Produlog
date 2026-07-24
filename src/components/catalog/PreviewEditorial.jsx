@@ -7,7 +7,7 @@ import { pickTextColor, luminance } from '../../utils/contrast';
 import useAutoCutoutStore from '../../store/useAutoCutoutStore';
 import { resolveHeroCutout } from '../../lib/heroCutout';
 import { heroRoleFor } from '../../lib/imageRoleColumns';
-import { placeholderInitial } from '../../utils/cardColumns';
+import { placeholderInitial, isPriceHeader, isWholesaleName, wholesalePriceColumnIndex } from '../../utils/cardColumns';
 
 function HeroImage({ src, focalX, focalY, bgColor, productName, sku, categoryName, accentColor, font, elementId, styleOverride, treatment }) {
   const [failed, setFailed] = useState(false);
@@ -158,7 +158,9 @@ export default function PreviewEditorial({
   const nameColIndex = textColumns[0] ?? null;
   const productName = nameColIndex !== null ? (row.cells[nameColIndex] ?? '') : '';
 
-  // Try to find price and description columns by header name
+  // Price via the cardColumns canon (was a local includes('price') check that
+  // missed Swedish "Pris"/"Utpris" AND ignored linesheet priceMode — cowork
+  // R6 fynd: a wholesale link in editorial layout kept showing retail).
   let priceColIndex = null;
   let descColIndex = null;
   const otherColumns = [];
@@ -168,13 +170,22 @@ export default function PreviewEditorial({
     const header = headers[ci];
     if (!header) continue;
     const lowerName = header.name.toLowerCase();
-    if (!priceColIndex && (lowerName.includes('price') || lowerName.includes('cost') || lowerName.includes('msrp'))) {
+    if (priceColIndex === null && isPriceHeader(header)) {
       priceColIndex = ci;
     } else if (!descColIndex && (lowerName.includes('desc') || lowerName.includes('about') || lowerName.includes('detail'))) {
       descColIndex = ci;
     } else {
       otherColumns.push(ci);
     }
+  }
+
+  // Linesheet price mode (fable-4): same swap as Cards/Grid.
+  if (ds.priceMode === 'wholesale') {
+    const w = wholesalePriceColumnIndex(headers);
+    if (w >= 0) priceColIndex = w;
+  } else if (priceColIndex !== null && isWholesaleName(headers[priceColIndex]?.name)) {
+    const retail = headers.findIndex((h) => isPriceHeader(h) && !isWholesaleName(h?.name));
+    if (retail >= 0) priceColIndex = retail;
   }
 
   const priceHeader = priceColIndex !== null ? headers[priceColIndex] : null;

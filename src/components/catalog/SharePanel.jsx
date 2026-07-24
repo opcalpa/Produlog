@@ -167,6 +167,7 @@ export default function SharePanel() {
       ogTitle: settings.ogTitle || null,
       wholesalePrices: settings.wholesalePrices === true,
       orderColumn: settings.orderColumn === true,
+      orderColumnLabel: t('orderColumnWord'),
     };
   }
 
@@ -201,6 +202,7 @@ export default function SharePanel() {
         ogTitle: a.ogTitle,
         wholesalePrices: a.wholesalePrices,
         orderColumn: a.orderColumn,
+        orderColumnLabel: a.orderColumnLabel,
       }, true);
     } catch (e) {
       setError(e?.message || 'Update failed');

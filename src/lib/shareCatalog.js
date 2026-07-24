@@ -84,7 +84,7 @@ function applyLinesheetPatch(snapshot, settings) {
   snapshot.catalog.documentStyles = {
     ...snapshot.catalog.documentStyles,
     ...(settings.wholesalePrices ? { priceMode: 'wholesale' } : {}),
-    ...(settings.orderColumn ? { showOrderColumn: true } : {}),
+    ...(settings.orderColumn ? { showOrderColumn: true, orderColumnLabel: settings.orderColumnLabel || 'Qty' } : {}),
   };
   return snapshot;
 }
