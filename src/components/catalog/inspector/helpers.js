@@ -1,0 +1,102 @@
+/* Pure, non-JSX helpers + shared role vocabulary for the Inspector modules.
+   Extracted verbatim from EditorInspector.jsx — no behaviour change. */
+
+// Pulls the category {type, name} out of a `cat-<type>::<name>` element id.
+// Returns null for non-category ids.
+export function categoryFromElementId(id) {
+  const m = /^cat-(cat|sub)::(.+)$/.exec(id || '');
+  return m ? { type: m[1], name: m[2] } : null;
+}
+
+export const ROLE_LABEL = {
+  productName: 'Product name',
+  productPrice: 'Price',
+  productMeta: 'Meta',
+  productDesc: 'Description',
+  sectionTitle: 'Section title',
+  productImage: 'Product image',
+  productCard: 'Product card',
+  accessoryBlock: 'Accessories',
+  seasonTitle: 'Collection title',
+  seasonSubtitle: 'Collection subtitle',
+  seasonDescription: 'Collection description',
+  // Universal special-page text roles (shared across Front/Collection/Brand/
+  // Back/TOC). One Description styles every page's body copy at once.
+  pageEyebrow: 'Eyebrow',
+  pageTitle: 'Title',
+  pageDescription: 'Description',
+  pageContact: 'Contact',
+  pageLogo: 'Logo',
+  coverDivider: 'Divider',
+  // Free user-added objects (overlay on top of the template).
+  freeText: 'Text',
+  freeShape: 'Shape',
+  freeImage: 'Image',
+  // Cover background — clicking the empty area of the Front / Back page selects
+  // the cover itself, opening its whole-composition controls (CoverBody).
+  cover: 'Cover',
+  // Page chrome — document-wide singletons, selectable by clicking the page,
+  // its header / footer / page number directly on the canvas.
+  page: 'Page',
+  pageHeader: 'Page header',
+  pageFooter: 'Page footer',
+  pageNumber: 'Page number',
+};
+
+export function roleLabel(role) {
+  return ROLE_LABEL[role] || role || 'Element';
+}
+
+// Free user-added overlay objects — per-element, no global/just-this scope.
+export const FREE_ROLES = ['freeText', 'freeShape', 'freeImage'];
+
+// Which page a given element id lives on, for the inspector locator line.
+// Returns null for ids that aren't on a composed special page (e.g. products).
+export function pageLocator(id) {
+  if (!id) return null;
+  if (id.startsWith('front-') || id.startsWith('page_front')) return 'Front page';
+  if (id.startsWith('back-') || id.startsWith('page_back')) return 'Back page';
+  if (id.startsWith('brand-') || id.startsWith('page_brand')) return 'Brand page';
+  if (id.startsWith('season-') || id.startsWith('page_season')) return 'Collection page';
+  if (id.startsWith('toc') || id.startsWith('page_toc')) return 'Contents';
+  return null;
+}
+
+// Row ids whose any category column equals `value` — the products of a section.
+export function categoryRowIds(rows, headers, value) {
+  const catCols = (headers || [])
+    .map((h, i) => (h && (h.type === 'category' || /category|kategori/i.test(h.name || ''))) ? i : -1)
+    .filter((i) => i >= 0);
+  const ids = [];
+  for (const r of rows || []) {
+    if (!r || r._groupHeader) continue;
+    if (catCols.some((ci) => String(r.cells?.[ci] ?? '').trim() === value)) ids.push(r.id);
+  }
+  return ids;
+}
+
+export function cardIdOf(elId) {
+  return (elId || '').split('::')[0] + '::card';
+}
+
+// Locate a free element (and its owning page) by id across all special pages.
+export function findFreeElement(specialPages, id) {
+  for (const pid of Object.keys(specialPages || {})) {
+    const el = (specialPages[pid].elements || []).find((e) => e.id === id);
+    if (el) return { pageId: pid, el };
+  }
+  return null;
+}
+
+export function rowIdFromElementId(id) {
+  const m = /^row-(.+?)::/.exec(id || '');
+  return m ? m[1] : null;
+}
+
+export function pickFirst(s, keys) {
+  for (const k of keys) {
+    const v = s[k];
+    if (v !== null && v !== undefined && v !== '') return v;
+  }
+  return undefined;
+}

@@ -133,16 +133,19 @@ export default function BrandSwitcher({ compact = false }) {
         <button
           type="button"
           onClick={() => setOpen((v) => !v)}
-          className="flex items-center gap-2 px-2 py-1.5 rounded-md hover:bg-gray-100 transition-colors max-w-[200px]"
+          className="flex items-center gap-2 px-2 py-1.5 rounded-md transition-colors max-w-[200px]"
+          style={{ background: 'transparent' }}
+          onMouseEnter={(e) => (e.currentTarget.style.background = 'var(--bg-3)')}
+          onMouseLeave={(e) => (e.currentTarget.style.background = 'transparent')}
           title={displayNameFor(active)}
         >
           <BrandAvatar teamId={active.id} name={displayNameFor(active)} logo={logoFor(active)} size={24} />
           {!compact && (
-            <span className="text-sm font-semibold text-gray-900 truncate">
+            <span className="text-sm font-semibold truncate" style={{ color: 'var(--fg)' }}>
               {displayNameFor(active)}
             </span>
           )}
-          <svg width="12" height="12" viewBox="0 0 16 16" fill="currentColor" className={`text-gray-400 transition-transform ${open ? 'rotate-180' : ''}`}>
+          <svg width="12" height="12" viewBox="0 0 16 16" fill="currentColor" style={{ color: 'var(--fg-3)' }} className={`transition-transform ${open ? 'rotate-180' : ''}`}>
             <path d="M4.427 6.427a.75.75 0 0 1 1.06-.073L8 8.572l2.513-2.218a.75.75 0 1 1 .994 1.125l-3 2.647a.75.75 0 0 1-.994 0l-3-2.647a.75.75 0 0 1-.086-1.052z" />
           </svg>
         </button>

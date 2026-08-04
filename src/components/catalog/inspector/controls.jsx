@@ -1,0 +1,414 @@
+/* Shared small controls for the catalog Inspector. Extracted verbatim from
+   EditorInspector.jsx — no behaviour change. */
+
+import useCatalogPageStore from '../../../store/useCatalogPageStore';
+import useTableStore from '../../../store/useTableStore';
+import useProfileStore from '../../../store/useProfileStore';
+import useProfileDrawer from '../../../store/useProfileDrawer';
+import { ROW, LABEL, FIELD, CHROME_HEAD } from '../panelControls';
+import { COVER_COMPANY_OBJECTS, COVER_SOCIAL_OBJECTS } from '../../../lib/coverObjects';
+import { pickRenderer } from '../../../lib/layoutNormalize';
+import { roleLabel, rowIdFromElementId, categoryRowIds, cardIdOf, findFreeElement } from './helpers';
+
+export function ScopeToggle({ scope, setScope, role, roleCount, multiCount = 0, roleOverrideCount = 0, onResetRole }) {
+  const label = roleLabel(role);
+  const justN = multiCount > 1 ? multiCount : 1;
+  return (
+    <div style={{ marginTop: 12, padding: 8, background: 'var(--bg)', border: '1px solid var(--rule-2)' }}>
+      <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--fg-3)', marginBottom: 6 }}>Apply changes to</div>
+      <div style={{ display: 'flex', gap: 4 }}>
+        <button
+          onClick={() => setScope('global')}
+          className="pl-mono pl-caps"
+          style={{
+            flex: 1, padding: '6px 8px', fontSize: 9, cursor: 'pointer',
+            background: scope === 'global' ? 'var(--accent)' : 'transparent',
+            color: scope === 'global' ? 'var(--bg)' : 'var(--fg-3)',
+            border: '1px solid ' + (scope === 'global' ? 'var(--accent)' : 'var(--rule-2)'),
+            fontWeight: scope === 'global' ? 600 : 400,
+          }}
+        >
+          All {label}s · {roleCount}
+        </button>
+        <button
+          onClick={() => setScope('override')}
+          className="pl-mono pl-caps"
+          style={{
+            flex: 1, padding: '6px 8px', fontSize: 9, cursor: 'pointer',
+            background: scope === 'override' ? 'var(--warn)' : 'transparent',
+            color: scope === 'override' ? 'var(--bg)' : 'var(--fg-3)',
+            border: '1px solid ' + (scope === 'override' ? 'var(--warn)' : 'var(--rule-2)'),
+            fontWeight: scope === 'override' ? 600 : 400,
+          }}
+        >
+          {multiCount > 1 ? `Just these · ${justN}` : 'Just this · 1'}
+        </button>
+      </div>
+      <div className="pl-mono" style={{ fontSize: 9, color: 'var(--fg-4)', marginTop: 6, lineHeight: 1.5 }}>
+        {scope === 'global'
+          ? `Changes affect every ${label.toLowerCase()} on every page.`
+          : multiCount > 1
+            ? `Changes override the global style for these ${justN} elements.`
+            : 'Changes override the global style for just this element.'}
+      </div>
+      {scope === 'override' && roleOverrideCount > 0 && (
+        <button onClick={onResetRole} className="pl-mono pl-caps"
+          style={{ marginTop: 8, width: '100%', padding: '6px 8px', fontSize: 9, cursor: 'pointer', background: 'transparent', color: 'var(--warn)', border: '1px solid var(--rule-2)' }}>
+          Reset all {label.toLowerCase()} overrides · {roleOverrideCount}
+        </button>
+      )}
+    </div>
+  );
+}
+
+export function BodyPlaceholder({ kind, phase }) {
+  return (
+    <div style={{ flex: 1, overflow: 'auto', padding: 20 }}>
+      <div style={{ padding: 14, background: 'var(--bg-3)', border: '1px solid var(--rule)', borderLeft: '2px solid var(--accent)' }}>
+        <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--accent)', marginBottom: 6 }}>↳ {kind} controls</div>
+        <div style={{ fontSize: 12, lineHeight: 1.55, color: 'var(--fg-2)' }}>
+          Selection + scope are live. The {kind.toLowerCase()} editing controls land in Phase {phase}.
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export function PositionControl({ single, onSnapshot }) {
+  const overrides = useCatalogPageStore((s) => s.overrides);
+  const setOverride = useCatalogPageStore((s) => s.setOverride);
+  const o = overrides[single.id]?.overrides || {};
+  const dx = o.dx || 0;
+  const dy = o.dy || 0;
+  const moved = !!(dx || dy);
+  const nudge = (ddx, ddy) => { onSnapshot?.(); setOverride(single.id, single.role, { dx: dx + ddx, dy: dy + ddy }); };
+  const reset = () => { onSnapshot?.(); setOverride(single.id, single.role, { dx: null, dy: null }); };
+  // Align the object's center to the page axis. The cover is a centered flex
+  // column, so we can't read a stored x/y — instead measure the live canvas node
+  // and its cover root (which carries the zoom) and convert the screen-space
+  // delta back into layout-pixel offset.
+  const centerOn = (axis) => {
+    const node = [...document.querySelectorAll(`[data-element-id="${single.id}"]`)]
+      .sort((a, b) => b.getBoundingClientRect().width - a.getBoundingClientRect().width)[0];
+    const root = node?.closest('[data-cover-root]');
+    if (!node || !root) return;
+    const z = parseFloat(root.getAttribute('data-cover-zoom')) || 1;
+    const nr = node.getBoundingClientRect();
+    const rr = root.getBoundingClientRect();
+    onSnapshot?.();
+    if (axis === 'x') {
+      const d = ((rr.left + rr.width / 2) - (nr.left + nr.width / 2)) / z;
+      setOverride(single.id, single.role, { dx: Math.round(dx + d) });
+    } else {
+      const d = ((rr.top + rr.height / 2) - (nr.top + nr.height / 2)) / z;
+      setOverride(single.id, single.role, { dy: Math.round(dy + d) });
+    }
+  };
+  const NudgeBtn = ({ label, onClick, title }) => (
+    <button onClick={onClick} title={title} className="pl-mono"
+      style={{ width: 26, height: 24, cursor: 'pointer', background: 'var(--bg-3)', color: 'var(--fg)', border: '1px solid var(--rule-2)', fontSize: 12, lineHeight: 1 }}>{label}</button>
+  );
+  return (
+    <div style={{ padding: '14px 16px', borderTop: '1px solid var(--rule)' }}>
+      <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--fg-3)', marginBottom: 8 }}>Position</div>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 8 }}>
+        <div style={{ display: 'flex', gap: 4 }}>
+          <NudgeBtn label="←" onClick={() => nudge(-1, 0)} title="Vänster" />
+          <NudgeBtn label="→" onClick={() => nudge(1, 0)} title="Höger" />
+          <NudgeBtn label="↑" onClick={() => nudge(0, -1)} title="Upp" />
+          <NudgeBtn label="↓" onClick={() => nudge(0, 1)} title="Ner" />
+        </div>
+        <span className="pl-mono" style={{ fontSize: 10, color: 'var(--fg-3)' }}>{dx}, {dy}</span>
+      </div>
+      <div style={{ display: 'flex', gap: 4, marginBottom: 8 }}>
+        <button onClick={() => centerOn('x')} title="Centrera horisontellt på sidan" className="pl-mono pl-caps"
+          style={{ flex: 1, height: 24, cursor: 'pointer', background: 'var(--bg-3)', color: 'var(--fg)', border: '1px solid var(--rule-2)', fontSize: 9 }}>↔ Centrera</button>
+        <button onClick={() => centerOn('y')} title="Centrera vertikalt på sidan" className="pl-mono pl-caps"
+          style={{ flex: 1, height: 24, cursor: 'pointer', background: 'var(--bg-3)', color: 'var(--fg)', border: '1px solid var(--rule-2)', fontSize: 9 }}>↕ Centrera</button>
+      </div>
+      <div className="pl-mono" style={{ fontSize: 9, color: 'var(--fg-4)', marginBottom: moved ? 8 : 0, lineHeight: 1.5 }}>
+        Dra objektet på sidan eller nudga med piltangenter (Shift = 10px).
+      </div>
+      {moved && (
+        <button onClick={reset} className="pl-mono pl-caps"
+          style={{ fontSize: 10, width: '100%', padding: 8, cursor: 'pointer', background: 'transparent', color: 'var(--warn)', border: '1px solid var(--warn)' }}>
+          Återställ till mall
+        </button>
+      )}
+    </div>
+  );
+}
+
+// Per-product format toggle (Card ↔ Row). The catalog's Layout (Table/Visual)
+// sets the default; this overrides it for the selected product(s) so the page
+// can mix both. Stored in documentStyles.productFormats keyed by row id; a
+// value equal to the baseline default is removed (so the product simply
+// follows the catalog again).
+export function ProductFormatControl({ ids, onSnapshot }) {
+  const documentStyles = useCatalogPageStore((s) => s.documentStyles);
+  const setDocumentStyle = useCatalogPageStore((s) => s.setDocumentStyle);
+  const renderer = pickRenderer(documentStyles);
+  const baseFormat = renderer === 'table' ? 'row' : 'card';
+  const rowIds = [...new Set((ids || []).map((id) => rowIdFromElementId(id)).filter(Boolean))];
+  const formats = documentStyles.productFormats || {};
+  const cur = formats[rowIds[0]] || baseFormat;
+  const apply = (fmt) => {
+    onSnapshot?.();
+    const next = { ...formats };
+    rowIds.forEach((rid) => {
+      if (fmt === baseFormat) delete next[rid];
+      else next[rid] = fmt;
+    });
+    setDocumentStyle({ productFormats: next });
+  };
+  return (
+    <div style={{ padding: '12px 16px', borderBottom: '1px solid var(--rule)' }}>
+      <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--fg-3)', marginBottom: 8 }}>
+        Display as{ids.length > 1 ? ` · ${rowIds.length}` : ''}
+      </div>
+      <div style={{ display: 'flex', gap: 4 }}>
+        {[{ k: 'card', l: 'Card' }, { k: 'row', l: 'Row' }].map((o) => (
+          <button key={o.k} onClick={() => apply(o.k)} className="pl-mono pl-caps"
+            style={{
+              flex: 1, padding: '7px 0', fontSize: 10, cursor: 'pointer',
+              background: cur === o.k ? 'var(--accent)' : 'transparent',
+              color: cur === o.k ? 'var(--bg)' : 'var(--fg-3)',
+              border: '1px solid ' + (cur === o.k ? 'var(--accent)' : 'var(--rule-2)'),
+              fontWeight: cur === o.k ? 600 : 400,
+            }}>{o.l}</button>
+        ))}
+      </div>
+      <div className="pl-mono" style={{ fontSize: 9, color: 'var(--fg-4)', marginTop: 6, lineHeight: 1.5 }}>
+        {cur === baseFormat ? 'Follows the catalog layout.' : 'Overrides the catalog layout for this product.'}
+      </div>
+    </div>
+  );
+}
+
+// Section-level format: select a category header → make the WHOLE section render
+// as cards or rows in one move. This is the "big chunk" control between the
+// catalog-wide Layout and the per-product toggle. Writes the same per-product
+// productFormats map for every product in the section.
+export function SectionFormatControl({ value, onSnapshot }) {
+  const documentStyles = useCatalogPageStore((s) => s.documentStyles);
+  const setDocumentStyle = useCatalogPageStore((s) => s.setDocumentStyle);
+  const rows = useTableStore((s) => s.rows);
+  const headers = useTableStore((s) => s.headers);
+  const renderer = pickRenderer(documentStyles);
+  const baseFormat = renderer === 'table' ? 'row' : 'card';
+  const ids = categoryRowIds(rows, headers, value);
+  const formats = documentStyles.productFormats || {};
+  const effs = ids.map((id) => formats[id] || baseFormat);
+  const cur = effs.length && effs.every((e) => e === effs[0]) ? effs[0] : null;
+  const apply = (fmt) => {
+    onSnapshot?.();
+    const next = { ...formats };
+    ids.forEach((id) => { if (fmt === baseFormat) delete next[id]; else next[id] = fmt; });
+    setDocumentStyle({ productFormats: next });
+  };
+  if (ids.length === 0) return null;
+  return (
+    <div style={{ marginBottom: 16, paddingBottom: 16, borderBottom: '1px solid var(--rule)' }}>
+      <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--fg-3)', marginBottom: 6 }}>
+        Whole section displays as · {ids.length}
+      </div>
+      <div style={{ display: 'flex', gap: 4 }}>
+        {[{ k: 'card', l: 'Cards' }, { k: 'row', l: 'Rows' }].map((o) => (
+          <button key={o.k} onClick={() => apply(o.k)} className="pl-mono pl-caps"
+            style={{
+              flex: 1, padding: '7px 0', fontSize: 10, cursor: 'pointer',
+              background: cur === o.k ? 'var(--accent)' : 'transparent',
+              color: cur === o.k ? 'var(--bg)' : 'var(--fg-3)',
+              border: '1px solid ' + (cur === o.k ? 'var(--accent)' : 'var(--rule-2)'),
+              fontWeight: cur === o.k ? 600 : 400,
+            }}>{o.l}</button>
+        ))}
+      </div>
+      <div className="pl-mono" style={{ fontSize: 9, color: 'var(--fg-4)', marginTop: 6, lineHeight: 1.5 }}>
+        {cur === null ? 'Mixed — set all products in this section at once.' : 'Sets every product in this section.'}
+      </div>
+    </div>
+  );
+}
+
+// Per-card "featured" size. In a uniform grid a single image can't have its
+// own width — making it bigger means spanning more grid cells. So "Just this"
+// size = a manual featured override written to the CARD element (which wins
+// over the rule-based featuredMode). Applies to every selected card so a
+// Shift/Cmd multi-selection can feature several at once.
+const CARD_SPANS = {
+  normal: { gridColumn: 'auto', gridRow: 'auto' },
+  large: { gridColumn: 'span 2', gridRow: 'span 2' },
+  full: { gridColumn: '1 / -1', gridRow: 'auto' },
+};
+export function CardFeaturedControl({ ids, onSnapshot, label = 'Size' }) {
+  const overrides = useCatalogPageStore((s) => s.overrides);
+  const setOverride = useCatalogPageStore((s) => s.setOverride);
+  const cardIds = [...new Set((ids || []).map(cardIdOf))];
+  const firstOv = (overrides[cardIds[0]] && overrides[cardIds[0]].overrides) || {};
+  const level = firstOv.gridColumn === '1 / -1' ? 'full'
+    : firstOv.gridColumn === 'span 2' ? 'large'
+      : firstOv.gridColumn === 'auto' ? 'normal' : null;
+  const apply = (lvl) => {
+    onSnapshot?.();
+    cardIds.forEach((cid) => setOverride(cid, 'productCard', CARD_SPANS[lvl]));
+  };
+  return (
+    <div style={ROW}>
+      <span className="pl-mono pl-caps" style={LABEL}>{label}</span>
+      <div style={{ display: 'flex', gap: 4 }}>
+        {[
+          { key: 'normal', label: 'Normal' },
+          { key: 'large', label: 'Large' },
+          { key: 'full', label: 'Full' },
+        ].map((o) => (
+          <button key={o.key} onClick={() => apply(o.key)} className="pl-mono"
+            style={{
+              flex: 1, padding: '5px 0', fontSize: 9, cursor: 'pointer',
+              background: level === o.key ? 'var(--accent)' : 'transparent',
+              color: level === o.key ? 'var(--bg)' : 'var(--fg-3)',
+              border: '1px solid ' + (level === o.key ? 'var(--accent)' : 'var(--rule-2)'),
+            }}>{o.label}</button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+// Multiline-aware text field in the inspector idiom.
+export function PageTextField({ label, value, placeholder, multiline, onChange }) {
+  return (
+    <div style={{ marginBottom: 8 }}>
+      <span className="pl-mono pl-caps" style={{ ...LABEL, display: 'block', marginBottom: 4 }}>{label}</span>
+      {multiline ? (
+        <textarea value={value || ''} placeholder={placeholder} rows={3}
+          onChange={(e) => onChange(e.target.value)} style={{ ...FIELD, resize: 'vertical', lineHeight: 1.4 }} />
+      ) : (
+        <input type="text" value={value || ''} placeholder={placeholder}
+          onChange={(e) => onChange(e.target.value)} style={FIELD} />
+      )}
+    </div>
+  );
+}
+
+// Which company / social details appear in the cover contact block. Shown at
+// the top of the contact-block inspector (role `pageContact`) so picking the
+// fields and styling them live in one place. Writes per-field via setCoverField
+// (merges one flag — never clobbers the rest).
+export function ContactFieldsControl({ single, onSnapshot }) {
+  const specialPages = useCatalogPageStore((s) => s.specialPages);
+  const setCoverField = useCatalogPageStore((s) => s.setCoverField);
+  const profile = useProfileStore();
+  const setField = useProfileStore((s) => s.setField);
+  const openProfile = useProfileDrawer((s) => s.openProfile);
+  const pageId = single.id.startsWith('back') ? 'page_back' : 'page_front';
+  const coverFields = specialPages?.[pageId]?.coverFields || {};
+  const toggle = (source, on) => { onSnapshot?.(); setCoverField(pageId, source, on); };
+
+  // The contact VALUES live in the Profile (one source of truth). The toggle
+  // decides which show; an inline field lets the user fill the value without
+  // leaving — it writes straight to the Profile. The multi-part address is too
+  // big for inline, so it links out to the Profile drawer.
+  // Plain function (not a nested component) so the inline input keeps focus
+  // across re-renders — a `<Row/>` element would remount on every keystroke.
+  const row = (source, label) => {
+    const on = !!coverFields[source];
+    const hasValue = !!profile[source];
+    const isAddress = source === 'companyAddress';
+    return (
+      <div key={source} style={{ marginBottom: 6 }}>
+        <button onClick={() => toggle(source, !on)} className="pl-mono"
+          style={{
+            display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8,
+            width: '100%', padding: '6px 8px', fontSize: 11, cursor: 'pointer', textAlign: 'left',
+            background: on ? 'var(--bg-3)' : 'transparent', color: on ? 'var(--fg)' : 'var(--fg-3)',
+            border: '1px solid ' + (on ? 'var(--accent)' : 'var(--rule-2)'),
+          }}>
+          <span>{label}{!hasValue && <span style={{ color: 'var(--fg-4)', marginLeft: 6 }}>· empty</span>}</span>
+          <span className="pl-caps" style={{ fontSize: 9, color: on ? 'var(--accent)' : 'var(--fg-4)' }}>{on ? 'On' : 'Off'}</span>
+        </button>
+        {on && (isAddress ? (
+          <button onClick={openProfile} className="pl-mono"
+            style={{ marginTop: 4, fontSize: 9, color: 'var(--accent)', background: 'transparent', border: 0, cursor: 'pointer', padding: '0 2px' }}>
+            Edit address in Profile →
+          </button>
+        ) : (
+          <input type="text" value={profile[source] || ''} placeholder={`Your ${label.toLowerCase()}…`}
+            onChange={(e) => { onSnapshot?.(); setField(source, e.target.value); }}
+            style={{ ...FIELD, marginTop: 4 }} />
+        ))}
+      </div>
+    );
+  };
+
+  return (
+    <div style={{ padding: '14px 16px', borderBottom: '1px solid var(--rule)' }}>
+      <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--fg-3)', marginBottom: 8 }}>Company details</div>
+      {COVER_COMPANY_OBJECTS.map((o) => row(o.source, o.label))}
+      <div className="pl-mono pl-caps" style={{ ...CHROME_HEAD, marginTop: 12 }}>Social</div>
+      {COVER_SOCIAL_OBJECTS.map((o) => row(o.source, o.label))}
+      <div className="pl-mono" style={{ fontSize: 9, color: 'var(--fg-4)', marginTop: 8, lineHeight: 1.5 }}>
+        Values are saved to your Profile and reused everywhere. Empty fields stay hidden.
+      </div>
+    </div>
+  );
+}
+
+// Position footer for a free object — absolute x/y nudge + center on the page
+// axes (measured off the DOM, so it works at any zoom). Mirrors the cover
+// PositionControl visually so positioning feels identical for every object.
+export function FreeElementPosition({ single, onSnapshot }) {
+  const specialPages = useCatalogPageStore((s) => s.specialPages);
+  const updateElement = useCatalogPageStore((s) => s.updateElement);
+  const found = findFreeElement(specialPages, single.id);
+  if (!found) return null;
+  const { pageId, el } = found;
+  const x = Math.round(el.x || 0);
+  const y = Math.round(el.y || 0);
+  const nudge = (ddx, ddy) => { onSnapshot?.(); updateElement(pageId, single.id, { x: x + ddx, y: y + ddy }); };
+  const center = (axis) => {
+    const node = document.querySelector(`[data-elements-overlay] [data-element-id="${single.id}"]`);
+    const page = node?.closest('[data-special-page-id]');
+    if (!node || !page) return;
+    const nr = node.getBoundingClientRect();
+    const pr = page.getBoundingClientRect();
+    // Zoom from a cover root if present, else derive from the element's own box.
+    const zAttr = page.querySelector('[data-cover-zoom]')?.getAttribute('data-cover-zoom');
+    const z = (zAttr && parseFloat(zAttr)) || (el.width ? nr.width / el.width : 1) || 1;
+    onSnapshot?.();
+    if (axis === 'x') {
+      const d = ((pr.left + pr.width / 2) - (nr.left + nr.width / 2)) / z;
+      updateElement(pageId, single.id, { x: Math.round(x + d) });
+    } else {
+      const d = ((pr.top + pr.height / 2) - (nr.top + nr.height / 2)) / z;
+      updateElement(pageId, single.id, { y: Math.round(y + d) });
+    }
+  };
+  const NudgeBtn = ({ label, onClick, title }) => (
+    <button onClick={onClick} title={title} className="pl-mono"
+      style={{ width: 26, height: 24, cursor: 'pointer', background: 'var(--bg-3)', color: 'var(--fg)', border: '1px solid var(--rule-2)', fontSize: 12, lineHeight: 1 }}>{label}</button>
+  );
+  return (
+    <div style={{ padding: '14px 16px', borderTop: '1px solid var(--rule)' }}>
+      <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--fg-3)', marginBottom: 8 }}>Position</div>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 8 }}>
+        <div style={{ display: 'flex', gap: 4 }}>
+          <NudgeBtn label="←" onClick={() => nudge(-1, 0)} title="Vänster" />
+          <NudgeBtn label="→" onClick={() => nudge(1, 0)} title="Höger" />
+          <NudgeBtn label="↑" onClick={() => nudge(0, -1)} title="Upp" />
+          <NudgeBtn label="↓" onClick={() => nudge(0, 1)} title="Ner" />
+        </div>
+        <span className="pl-mono" style={{ fontSize: 10, color: 'var(--fg-3)' }}>{x}, {y}</span>
+      </div>
+      <div style={{ display: 'flex', gap: 4 }}>
+        <button onClick={() => center('x')} title="Centrera horisontellt på sidan" className="pl-mono pl-caps"
+          style={{ flex: 1, height: 24, cursor: 'pointer', background: 'var(--bg-3)', color: 'var(--fg)', border: '1px solid var(--rule-2)', fontSize: 9 }}>↔ Centrera</button>
+        <button onClick={() => center('y')} title="Centrera vertikalt på sidan" className="pl-mono pl-caps"
+          style={{ flex: 1, height: 24, cursor: 'pointer', background: 'var(--bg-3)', color: 'var(--fg)', border: '1px solid var(--rule-2)', fontSize: 9 }}>↕ Centrera</button>
+      </div>
+      <div className="pl-mono" style={{ fontSize: 9, color: 'var(--fg-4)', marginTop: 8, lineHeight: 1.5 }}>
+        Dra objektet på sidan eller nudga med piltangenter (Shift = 10px).
+      </div>
+    </div>
+  );
+}

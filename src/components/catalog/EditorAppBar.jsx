@@ -16,6 +16,7 @@ import SaveStatusIndicator from './SaveStatusIndicator';
 import { COLOR_MODE_CYCLE, COLOR_MODE_NEXT_LABEL, COLOR_MODE_ICONS } from '../layout/Navigation';
 import FeedbackButton from '../layout/FeedbackButton';
 import useProfileDrawer from '../../store/useProfileDrawer';
+import BrandSwitcher from '../workspace/BrandSwitcher';
 
 const NI = {
   images: <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" /><circle cx="8.5" cy="8.5" r="1.5" /><polyline points="21 15 16 10 5 21" /></svg>,
@@ -39,11 +40,6 @@ const I = {
   review: (
     <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
       <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" /><circle cx="12" cy="12" r="3" />
-    </svg>
-  ),
-  chevron: (
-    <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
-      <polyline points="6 9 12 15 18 9" />
     </svg>
   ),
   play: (
@@ -137,7 +133,6 @@ function ProfileMenu({ initial, label, onProfile, onSignOut, onSignIn, isDemo, t
 }
 
 export default function EditorAppBar({
-  workspaceName,
   docName,
   onDocNameChange,
   mode,
@@ -167,16 +162,20 @@ export default function EditorAppBar({
       className="pl-root"
       style={{ height: 48, background: 'var(--bg-2)', borderBottom: '1px solid var(--rule)', display: 'flex', alignItems: 'stretch', flexShrink: 0, color: 'var(--fg)' }}
     >
-      {/* Workspace */}
+      {/* Workspace — mirrors the Navigation bar's block: the "P" app mark plus a
+          live BrandSwitcher (switch/create brand without leaving the editor). In
+          the demo there is no real account, so show a static "Demo" label like
+          Navigation does rather than a switcher that implies a signed-in team. */}
       <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '0 14px', borderRight: '1px solid var(--rule)' }}>
         <span style={{ width: 24, height: 24, background: 'var(--accent)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--bg)', fontFamily: 'var(--mono)', fontSize: 12, fontWeight: 700 }}>P</span>
-        <div className="pl-mono" style={{ fontSize: 11 }}>
-          <div className="pl-caps" style={{ fontSize: 9, color: 'var(--fg-3)' }}>workspace</div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 4, color: 'var(--fg)' }}>
-            <span style={{ maxWidth: 160, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{workspaceName}</span>
-            <span style={{ color: 'var(--fg-3)' }}>{I.chevron}</span>
+        {isDemo ? (
+          <div className="pl-mono" style={{ fontSize: 11 }}>
+            <div className="pl-caps" style={{ fontSize: 9, color: 'var(--fg-3)' }}>workspace</div>
+            <div style={{ color: 'var(--fg)' }}>Demo</div>
           </div>
-        </div>
+        ) : (
+          <BrandSwitcher />
+        )}
       </div>
 
       {/* Doc name — no breadcrumb prefix; the workspace block on the left

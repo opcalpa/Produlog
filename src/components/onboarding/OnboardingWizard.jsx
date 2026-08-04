@@ -20,6 +20,7 @@ import { buildIngestPlan, applyIngestPlan, readDroppedItems, readDirectoryFileLi
 import { interpretAllPdfs, productsToTable } from '../../lib/interpretDocument';
 import useGenerationStore from '../../store/useGenerationStore';
 import ColumnReviewStep from './ColumnReviewStep';
+import { useT } from '../../i18n/useI18n';
 
 /* =========================================================================
    First-run onboarding — Direction B (Instrument), 4 steps.
@@ -29,28 +30,31 @@ import ColumnReviewStep from './ColumnReviewStep';
    Template step keeps CATALOG_TEMPLATES + mapTemplateToDocumentStyles.
    ========================================================================= */
 
+// Labels/descriptions carry i18n keys (resolved via t() at render) so the whole
+// onboarding respects the language toggle. The demo brand *samples* below stay as
+// proper nouns (real Swedish brand names) — they are preview content, not UI copy.
 const STEPS = [
-  { id: 'role', label: 'About you', n: 1 },
-  { id: 'industry', label: 'Your industry', n: 2 },
-  { id: 'data', label: 'Your data', n: 3 },
-  { id: 'template', label: 'Your starting point', n: 4 },
+  { id: 'role', labelKey: 'obStepRole', n: 1 },
+  { id: 'industry', labelKey: 'obStepIndustry', n: 2 },
+  { id: 'data', labelKey: 'obStepData', n: 3 },
+  { id: 'template', labelKey: 'obStepTemplate', n: 4 },
 ];
 
 const ROLES = [
-  { id: 'founder', label: 'Founder / owner', desc: 'You make the things. You sell the things.' },
-  { id: 'designer', label: 'Designer / studio', desc: 'You make catalogs for clients.' },
-  { id: 'agency', label: 'Sales agent / rep', desc: 'You sell on behalf of brands.' },
-  { id: 'team', label: 'Marketing / brand', desc: 'You ship season decks and look-books.' },
-  { id: 'other', label: 'Something else', desc: 'Tell us in your own words.' },
+  { id: 'founder', labelKey: 'obRoleFounder', descKey: 'obRoleFounderDesc' },
+  { id: 'designer', labelKey: 'obRoleDesigner', descKey: 'obRoleDesignerDesc' },
+  { id: 'agency', labelKey: 'obRoleAgency', descKey: 'obRoleAgencyDesc' },
+  { id: 'team', labelKey: 'obRoleTeam', descKey: 'obRoleTeamDesc' },
+  { id: 'other', labelKey: 'obRoleOther', descKey: 'obRoleOtherDesc' },
 ];
 
 const INDUSTRIES = [
-  { id: 'fashion', label: 'Fashion & apparel', count: 142, sample: { name: 'Maja Linen Studio', city: 'Falkenberg', accent: '#c47a4a', tagline: 'Heritage linen, woven slowly.' } },
-  { id: 'home', label: 'Home & interior', count: 89, sample: { name: 'Studio Nord', city: 'Stockholm', accent: '#345b7a', tagline: 'Quiet objects for the room.' } },
-  { id: 'lighting', label: 'Lighting & objects', count: 31, sample: { name: 'Nordbrenn', city: 'Stockholm', accent: '#b78a3d', tagline: 'Brass, ceramic, patience.' } },
-  { id: 'ceramics', label: 'Ceramics & craft', count: 24, sample: { name: 'Studio Argile', city: 'Marseille', accent: '#7c4a2b', tagline: 'Earth, thumbed by hand.' } },
-  { id: 'food', label: 'Food & beverage', count: 18, sample: { name: 'Halland Bryggeri', city: 'Halmstad', accent: '#9c5328', tagline: 'Cask-aged, locally hopped.' } },
-  { id: 'other', label: 'Something else', count: null, sample: { name: 'Your studio', city: 'Wherever', accent: '#d4ed1f', tagline: 'You name it.' } },
+  { id: 'fashion', labelKey: 'obIndustryFashion', count: 142, sample: { name: 'Maja Linen Studio', city: 'Falkenberg', accent: '#c47a4a', tagline: 'Heritage linen, woven slowly.' } },
+  { id: 'home', labelKey: 'obIndustryHome', count: 89, sample: { name: 'Studio Nord', city: 'Stockholm', accent: '#345b7a', tagline: 'Quiet objects for the room.' } },
+  { id: 'lighting', labelKey: 'obIndustryLighting', count: 31, sample: { name: 'Nordbrenn', city: 'Stockholm', accent: '#b78a3d', tagline: 'Brass, ceramic, patience.' } },
+  { id: 'ceramics', labelKey: 'obIndustryCeramics', count: 24, sample: { name: 'Studio Argile', city: 'Marseille', accent: '#7c4a2b', tagline: 'Earth, thumbed by hand.' } },
+  { id: 'food', labelKey: 'obIndustryFood', count: 18, sample: { name: 'Halland Bryggeri', city: 'Halmstad', accent: '#9c5328', tagline: 'Cask-aged, locally hopped.' } },
+  { id: 'other', labelKey: 'obIndustryOther', count: null, sample: { name: 'Your studio', city: 'Wherever', accent: '#d4ed1f', tagline: 'You name it.' } },
 ];
 
 /* Mini catalog preview for the template cards — renders the real template
@@ -88,18 +92,20 @@ function MiniTemplatePreview({ styles: s }) {
 }
 
 function TopBar({ onSkip }) {
+  const t = useT();
   return (
     <div style={{ height: 48, background: 'var(--bg-2)', borderBottom: '1px solid var(--rule)', display: 'flex', alignItems: 'center', padding: '0 24px', gap: 12, flexShrink: 0 }}>
       <span style={{ width: 24, height: 24, background: 'var(--accent)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--bg)', fontFamily: 'var(--mono)', fontSize: 12, fontWeight: 700 }}>P</span>
       <span className="pl-display" style={{ fontSize: 16, fontWeight: 700 }}>produlog</span>
-      <span className="pl-mono pl-caps pl-fg-3" style={{ fontSize: 9, padding: '3px 6px', border: '1px solid var(--rule)', marginLeft: 6 }}>welcome</span>
+      <span className="pl-mono pl-caps pl-fg-3" style={{ fontSize: 9, padding: '3px 6px', border: '1px solid var(--rule)', marginLeft: 6 }}>{t('obWelcomeBadge')}</span>
       <span style={{ flex: 1 }} />
-      <button onClick={onSkip} className="pl-btn pl-btn-caps pl-fg-3" style={{ fontSize: 10 }}>Skip setup →</button>
+      <button onClick={onSkip} className="pl-btn pl-btn-caps pl-fg-3" style={{ fontSize: 10 }}>{t('obSkipSetup')}</button>
     </div>
   );
 }
 
 function ProgressRail({ step }) {
+  const t = useT();
   const pct = ((step + 1) / STEPS.length) * 100;
   return (
     <div style={{ background: 'var(--bg-2)', borderBottom: '1px solid var(--rule)', padding: '16px 24px' }}>
@@ -118,13 +124,13 @@ function ProgressRail({ step }) {
                 fontWeight: i === step ? 600 : 400,
               }}
             >
-              {i < step ? '✓' : String(s.n).padStart(2, '0')} · {s.label}
+              {i < step ? '✓' : String(s.n).padStart(2, '0')} · {t(s.labelKey)}
             </span>
             {i < STEPS.length - 1 && <span style={{ color: 'var(--fg-4)', fontSize: 9 }}>—</span>}
           </div>
         ))}
         <span style={{ flex: 1 }} />
-        <span className="pl-mono pl-caps pl-fg-3" style={{ fontSize: 9 }}>{Math.round(pct)}% complete</span>
+        <span className="pl-mono pl-caps pl-fg-3" style={{ fontSize: 9 }}>{t('obPercentComplete', Math.round(pct))}</span>
       </div>
       <div style={{ height: 2, background: 'var(--rule)', position: 'relative' }}>
         <div style={{ height: '100%', background: 'var(--accent)', width: pct + '%', transition: 'width 0.4s cubic-bezier(0.16, 1, 0.3, 1)' }} />
@@ -144,12 +150,13 @@ function StepHeader({ kicker, title, body }) {
 }
 
 function RoleStep({ role, setRole }) {
+  const t = useT();
   return (
     <>
       <StepHeader
-        kicker="01 / About you"
-        title={<>What brings you <span className="pl-acid">here</span>?</>}
-        body="So we can pick a starting point that actually fits. You can change this later."
+        kicker={t('obRoleKicker')}
+        title={<>{t('obRoleTitleA')}<span className="pl-acid">{t('obRoleTitleHi')}</span>{t('obRoleTitleB')}</>}
+        body={t('obRoleBody')}
       />
       <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
         {ROLES.map((r) => (
@@ -159,10 +166,10 @@ function RoleStep({ role, setRole }) {
             style={{ padding: '16px 18px', border: '1px solid ' + (role === r.id ? 'var(--accent)' : 'var(--rule)'), background: role === r.id ? 'rgba(212,237,31,0.05)' : 'var(--bg-2)', textAlign: 'left', cursor: 'pointer', transition: 'all 0.18s' }}
           >
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 14, marginBottom: 6 }}>
-              <span className="pl-display" style={{ fontSize: 18, fontWeight: 600, letterSpacing: '-0.02em', lineHeight: 1.15, color: role === r.id ? 'var(--accent)' : 'var(--fg)' }}>{r.label}</span>
-              {role === r.id && <span className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--accent)', whiteSpace: 'nowrap' }}>SELECTED</span>}
+              <span className="pl-display" style={{ fontSize: 18, fontWeight: 600, letterSpacing: '-0.02em', lineHeight: 1.15, color: role === r.id ? 'var(--accent)' : 'var(--fg)' }}>{t(r.labelKey)}</span>
+              {role === r.id && <span className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--accent)', whiteSpace: 'nowrap' }}>{t('obSelected')}</span>}
             </div>
-            <div className="pl-fg-2" style={{ fontSize: 13, lineHeight: 1.5 }}>{r.desc}</div>
+            <div className="pl-fg-2" style={{ fontSize: 13, lineHeight: 1.5 }}>{t(r.descKey)}</div>
           </button>
         ))}
       </div>
@@ -171,12 +178,13 @@ function RoleStep({ role, setRole }) {
 }
 
 function IndustryStep({ industry, setIndustry }) {
+  const t = useT();
   return (
     <>
       <StepHeader
-        kicker="02 / Your industry"
-        title={<>What do you <span className="pl-acid">make</span>?</>}
-        body="We'll pick a sample dataset that looks like yours. Switch later — your real products come next."
+        kicker={t('obIndustryKicker')}
+        title={<>{t('obIndustryTitleA')}<span className="pl-acid">{t('obIndustryTitleHi')}</span>{t('obIndustryTitleB')}</>}
+        body={t('obIndustryBody')}
       />
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
         {INDUSTRIES.map((it) => (
@@ -187,10 +195,10 @@ function IndustryStep({ industry, setIndustry }) {
           >
             <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', marginBottom: 6 }}>
               <span style={{ width: 28, height: 28, background: it.sample.accent, display: 'inline-block' }} />
-              {it.count != null && <span className="pl-mono pl-caps pl-fg-4" style={{ fontSize: 9 }}>{it.count} brands</span>}
+              {it.count != null && <span className="pl-mono pl-caps pl-fg-4" style={{ fontSize: 9 }}>{t('obBrandsCount', it.count)}</span>}
             </div>
-            <div className="pl-display" style={{ fontSize: 17, fontWeight: 600, lineHeight: 1.15, color: industry === it.id ? 'var(--accent)' : 'var(--fg)' }}>{it.label}</div>
-            <div className="pl-mono pl-caps pl-fg-3" style={{ fontSize: 9, marginTop: 4 }}>sample · {it.sample.name}</div>
+            <div className="pl-display" style={{ fontSize: 17, fontWeight: 600, lineHeight: 1.15, color: industry === it.id ? 'var(--accent)' : 'var(--fg)' }}>{t(it.labelKey)}</div>
+            <div className="pl-mono pl-caps pl-fg-3" style={{ fontSize: 9, marginTop: 4 }}>{t('obSamplePrefix', it.sample.name)}</div>
           </button>
         ))}
       </div>
@@ -199,19 +207,20 @@ function IndustryStep({ industry, setIndustry }) {
 }
 
 function DataStep({ choice, setChoice, industry, onBrowseCsv, onCsvFile }) {
-  const itName = INDUSTRIES.find((i) => i.id === industry)?.sample?.name || 'sample brand';
+  const t = useT();
+  const itName = INDUSTRIES.find((i) => i.id === industry)?.sample?.name || t('obSampleBrandFallback');
   const [dragOver, setDragOver] = useState(false);
   const cards = [
-    { id: 'sample', glyph: '✓', accentGlyph: true, title: 'Use sample data', body: `We pre-fill a ${itName} catalog with products, photos, and a season's worth of layouts. Editable like a fresh doc. Swap in your real data when you're ready.`, recommended: true },
-    { id: 'csv', glyph: '↑', title: 'Import from CSV / Excel', body: "Drag a spreadsheet here. We'll detect columns automatically — you can fix anything that's wrong before it lands." },
-    { id: 'blank', glyph: '○', title: 'Start empty', body: 'Empty database. You add products one by one. Best for very small collections or if you just want to explore.' },
+    { id: 'sample', glyph: '✓', accentGlyph: true, title: t('obDataSampleTitle'), body: t('obDataSampleBody', itName), recommended: true },
+    { id: 'csv', glyph: '↑', title: t('obDataCsvTitle'), body: t('obDataCsvBody') },
+    { id: 'blank', glyph: '○', title: t('obDataBlankTitle'), body: t('obDataBlankBody') },
   ];
   return (
     <>
       <StepHeader
-        kicker="03 / Your data"
-        title={<>How do you want to <span className="pl-acid">start</span>?</>}
-        body={`Most people pick option 1 — you'll see a fully-built ${itName} catalog you can edit. Replace it with your real products in five minutes.`}
+        kicker={t('obDataKicker')}
+        title={<>{t('obDataTitleA')}<span className="pl-acid">{t('obDataTitleHi')}</span>{t('obDataTitleB')}</>}
+        body={t('obDataBody', itName)}
       />
       <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
         {cards.map((c) => (
@@ -220,7 +229,7 @@ function DataStep({ choice, setChoice, industry, onBrowseCsv, onCsvFile }) {
             onClick={() => setChoice(c.id)}
             style={{ padding: 20, border: '1.5px solid ' + (choice === c.id ? 'var(--accent)' : 'var(--rule)'), background: choice === c.id ? 'rgba(212,237,31,0.05)' : 'var(--bg-2)', textAlign: 'left', position: 'relative', cursor: 'pointer', transition: 'all 0.18s' }}
           >
-            {c.recommended && <span className="pl-chip acid" style={{ position: 'absolute', top: 14, right: 14 }}>recommended</span>}
+            {c.recommended && <span className="pl-chip acid" style={{ position: 'absolute', top: 14, right: 14 }}>{t('obRecommended')}</span>}
             <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 8 }}>
               <span style={{ width: 36, height: 36, border: '1px solid ' + (c.accentGlyph ? 'var(--accent)' : 'var(--fg-3)'), color: c.accentGlyph ? 'var(--accent)' : 'var(--fg-3)', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontFamily: 'var(--mono)' }}>{c.glyph}</span>
               <div className="pl-display" style={{ fontSize: 22, fontWeight: 700, letterSpacing: '-0.025em', lineHeight: 1.15 }}>{c.title}</div>
@@ -244,8 +253,8 @@ function DataStep({ choice, setChoice, industry, onBrowseCsv, onCsvFile }) {
             }}
           >
             <div className="pl-mono" style={{ fontSize: 18, marginBottom: 6, color: 'var(--accent)' }}>↑</div>
-            <div style={{ fontSize: 13 }}>Drop your spreadsheet here — or <span className="pl-acid">click to choose a file</span></div>
-            <div className="pl-fg-3" style={{ fontSize: 11, marginTop: 4 }}>.csv · semicolon or comma — Swedish Excel works as-is</div>
+            <div style={{ fontSize: 13 }}>{t('obDropSpreadsheetA')}<span className="pl-acid">{t('obChooseFile')}</span></div>
+            <div className="pl-fg-3" style={{ fontSize: 11, marginTop: 4 }}>{t('obCsvHint')}</div>
           </div>
         )}
       </div>
@@ -254,6 +263,7 @@ function DataStep({ choice, setChoice, industry, onBrowseCsv, onCsvFile }) {
 }
 
 function TemplateStep({ template, setTemplate }) {
+  const t = useT();
   // "Describe the vibe → we pick the layout." Additive shortcut on top of the
   // manual cards: reuses the headless engine's deterministic vibe→template
   // brain (resolveVibe, 0 credits, no LLM). Picking a card by hand still works.
@@ -269,26 +279,26 @@ function TemplateStep({ template, setTemplate }) {
   return (
     <>
       <StepHeader
-        kicker="04 / Your starting point"
-        title={<>A <span className="pl-acid">layout</span> to start from.</>}
-        body="Describe the vibe and we'll pick — or choose a card by hand. You can switch anytime; your data stays put."
+        kicker={t('obTemplateKicker')}
+        title={<>{t('obTemplateTitleA')}<span className="pl-acid">{t('obTemplateTitleHi')}</span>{t('obTemplateTitleB')}</>}
+        body={t('obTemplateBody')}
       />
       <div style={{ marginBottom: 22, padding: 16, border: '1px solid var(--rule)', background: 'var(--bg-2)' }}>
-        <div className="pl-mono pl-caps pl-fg-3" style={{ fontSize: 9, marginBottom: 8 }}>✦ Describe the vibe — we'll pick the layout</div>
+        <div className="pl-mono pl-caps pl-fg-3" style={{ fontSize: 9, marginBottom: 8 }}>{t('obVibePickLabel')}</div>
         <div style={{ display: 'flex', gap: 8 }}>
           <input
             value={vibeText}
             onChange={(e) => setVibeText(e.target.value)}
             onKeyDown={(e) => { if (e.key === 'Enter') applyVibe(); }}
-            placeholder="e.g. skandinaviskt, dämpat, editorial · lyxigt mörkt · warm earthy"
+            placeholder={t('obVibePlaceholder')}
             style={{ flex: 1, fontSize: 13, padding: '10px 12px', background: 'var(--bg)', border: '1px solid var(--rule-2)', color: 'var(--fg)', fontFamily: 'inherit' }}
           />
-          <button onClick={applyVibe} className="pl-btn pl-btn-acid pl-btn-caps" style={{ fontSize: 10, whiteSpace: 'nowrap' }}>Pick for me →</button>
+          <button onClick={applyVibe} className="pl-btn pl-btn-acid pl-btn-caps" style={{ fontSize: 10, whiteSpace: 'nowrap' }}>{t('obPickForMe')}</button>
         </div>
         {pick && (
           <div className="pl-mono pl-fg-3" style={{ fontSize: 10, marginTop: 10 }}>
             → <span style={{ color: 'var(--accent)' }}>{pick.name}</span>
-            {pick.matched.length ? ` · matched: ${pick.matched.join(', ')}` : ' · default (no strong match)'} — selected below; pick another card to override.
+            {pick.matched.length ? t('obVibeMatched', pick.matched.join(', ')) : t('obVibeDefault')}{t('obVibeSelectedBelow')}
           </div>
         )}
       </div>
@@ -301,7 +311,7 @@ function TemplateStep({ template, setTemplate }) {
           >
             <div style={{ position: 'relative' }}>
               <MiniTemplatePreview styles={tmpl.styles} />
-              {template?.id === tmpl.id && <span className="pl-chip acid" style={{ position: 'absolute', top: 8, left: 8 }}>selected</span>}
+              {template?.id === tmpl.id && <span className="pl-chip acid" style={{ position: 'absolute', top: 8, left: 8 }}>{t('obSelectedChip')}</span>}
             </div>
             <div style={{ padding: '10px 12px 14px' }}>
               <div className="pl-display" style={{ fontSize: 15, fontWeight: 700, color: template?.id === tmpl.id ? 'var(--accent)' : 'var(--fg)' }}>{tmpl.name}</div>
@@ -315,6 +325,7 @@ function TemplateStep({ template, setTemplate }) {
 }
 
 function PreviewCover({ brandName, tagline, city, accent, step, templateName }) {
+  const t = useT();
   const hasContent = step >= 1;
   const hasData = step >= 2;
   const isBlank = step === 0;
@@ -326,7 +337,7 @@ function PreviewCover({ brandName, tagline, city, accent, step, templateName }) 
       {isBlank ? (
         <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', flexDirection: 'column', gap: 10 }}>
           <span style={{ width: 48, height: 48, borderRadius: '50%', border: '1.5px solid var(--fg-4)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 22, color: 'var(--fg-3)' }}>?</span>
-          <span className="pl-mono pl-caps pl-fg-3" style={{ fontSize: 10 }}>Your catalog will appear here</span>
+          <span className="pl-mono pl-caps pl-fg-3" style={{ fontSize: 10 }}>{t('obPreviewEmpty')}</span>
         </div>
       ) : (
         <>
@@ -344,7 +355,7 @@ function PreviewCover({ brandName, tagline, city, accent, step, templateName }) 
                   <div style={{ fontStyle: 'italic' }}>slow cloth.</div>
                 </>
               ) : (
-                <div style={{ opacity: 0.25 }}>Title appears<br />here.</div>
+                <div style={{ opacity: 0.25 }}>{t('obPreviewTitle1')}<br />{t('obPreviewTitle2')}</div>
               )}
             </div>
             <div style={{ fontFamily: 'Inter Tight, sans-serif', fontSize: 12, color: accent, fontWeight: 300 }}>{hasContent ? tagline : ''}</div>
@@ -360,6 +371,7 @@ function PreviewCover({ brandName, tagline, city, accent, step, templateName }) 
 }
 
 function RightPreview({ industry, dataChoice, template, step }) {
+  const t = useT();
   const it = INDUSTRIES.find((i) => i.id === industry);
   const accent = it?.sample.accent || 'var(--accent)';
   const brandName = it?.sample.name || 'Your studio';
@@ -370,9 +382,9 @@ function RightPreview({ industry, dataChoice, template, step }) {
       <div style={{ padding: '14px 20px', borderBottom: '1px solid var(--rule)', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
         <div className="pl-mono pl-caps pl-fg-3" style={{ fontSize: 10, display: 'flex', alignItems: 'center', gap: 8 }}>
           <span className="pl-dot" />
-          <span>Live preview</span>
+          <span>{t('obLivePreview')}</span>
         </div>
-        <span className="pl-mono pl-fg-4" style={{ fontSize: 10 }}>{step >= 2 ? 'products · pages' : '— products · — pages'}</span>
+        <span className="pl-mono pl-fg-4" style={{ fontSize: 10 }}>{step >= 2 ? t('obProductsPages') : t('obProductsPagesEmpty')}</span>
       </div>
       <div className="pl-gridbg" style={{ flex: 1, padding: 32, display: 'flex', alignItems: 'center', justifyContent: 'center', position: 'relative', overflow: 'hidden' }}>
         <div style={{ position: 'relative', width: 320, height: 432 }}>
@@ -380,13 +392,13 @@ function RightPreview({ industry, dataChoice, template, step }) {
         </div>
       </div>
       <div className="pl-mono" style={{ padding: '14px 20px', borderTop: '1px solid var(--rule)', background: 'var(--bg)' }}>
-        <div className="pl-caps pl-fg-3" style={{ fontSize: 9, marginBottom: 8 }}>Your selections</div>
+        <div className="pl-caps pl-fg-3" style={{ fontSize: 9, marginBottom: 8 }}>{t('obYourSelections')}</div>
         <div style={{ display: 'grid', gridTemplateColumns: 'auto 1fr', rowGap: 5, columnGap: 12, fontSize: 11 }}>
-          <span className="pl-fg-4">industry</span>
-          <span style={{ color: it ? 'var(--fg)' : 'var(--fg-4)' }}>{it ? it.label.toLowerCase() : '—'}</span>
-          <span className="pl-fg-4">data</span>
-          <span style={{ color: step >= 2 ? 'var(--fg)' : 'var(--fg-4)' }}>{step >= 2 ? (dataChoice === 'sample' ? `${it?.sample.name || 'sample'} (sample)` : dataChoice === 'csv' ? 'CSV import' : 'empty') : '—'}</span>
-          <span className="pl-fg-4">template</span>
+          <span className="pl-fg-4">{t('obSelIndustry')}</span>
+          <span style={{ color: it ? 'var(--fg)' : 'var(--fg-4)' }}>{it ? t(it.labelKey).toLowerCase() : '—'}</span>
+          <span className="pl-fg-4">{t('obSelData')}</span>
+          <span style={{ color: step >= 2 ? 'var(--fg)' : 'var(--fg-4)' }}>{step >= 2 ? (dataChoice === 'sample' ? t('obSelSample', it?.sample.name || t('obSampleWord')) : dataChoice === 'csv' ? t('obSelCsv') : t('obSelEmpty')) : '—'}</span>
+          <span className="pl-fg-4">{t('obSelTemplate')}</span>
           <span style={{ color: template ? 'var(--accent)' : 'var(--fg-4)' }}>{template?.name || '—'}</span>
         </div>
       </div>
@@ -395,18 +407,19 @@ function RightPreview({ industry, dataChoice, template, step }) {
 }
 
 function BottomBar({ step, canNext, onBack, onNext }) {
+  const t = useT();
   const last = step === STEPS.length - 1;
   return (
     <div style={{ height: 64, background: 'var(--bg-2)', borderTop: '1px solid var(--rule)', display: 'flex', alignItems: 'center', padding: '0 24px', gap: 12, flexShrink: 0 }}>
-      <button onClick={onBack} className="pl-btn pl-btn-caps pl-fg-2" style={{ fontSize: 11 }}>← Back</button>
+      <button onClick={onBack} className="pl-btn pl-btn-caps pl-fg-2" style={{ fontSize: 11 }}>{t('obBack')}</button>
       <span style={{ flex: 1 }} />
-      <span className="pl-mono pl-caps pl-fg-3" style={{ fontSize: 10 }}>{step + 1} of {STEPS.length}</span>
+      <span className="pl-mono pl-caps pl-fg-3" style={{ fontSize: 10 }}>{t('obStepOfN', step + 1, STEPS.length)}</span>
       <button
         onClick={onNext}
         className={canNext ? 'pl-btn pl-btn-acid pl-btn-caps pl-btn-lg' : 'pl-btn pl-btn-line pl-btn-caps pl-btn-lg'}
         style={{ fontSize: 11, opacity: canNext ? 1 : 0.5, pointerEvents: canNext ? 'auto' : 'none' }}
       >
-        {last ? 'Open the editor →' : 'Continue →'}
+        {last ? t('obOpenEditor') : t('obContinue')}
       </button>
     </div>
   );
@@ -420,40 +433,41 @@ function forkGlyph(acid) {
 }
 
 function ModeFork({ onManual, onGenerate, onFolder, onSkip, onBack }) {
+  const t = useT();
   return (
     <div className="pl-root" style={{ position: 'fixed', inset: 0, zIndex: 9999, display: 'flex', flexDirection: 'column' }}>
       <TopBar onSkip={onSkip} />
       <div style={{ flex: 1, overflow: 'auto', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'var(--bg)' }}>
         <div style={{ width: '100%', maxWidth: 720, padding: '48px 40px' }}>
-          {onBack && <button onClick={onBack} className="pl-btn pl-btn-caps pl-fg-3" style={{ fontSize: 10, marginBottom: 24 }}>← Back</button>}
+          {onBack && <button onClick={onBack} className="pl-btn pl-btn-caps pl-fg-3" style={{ fontSize: 10, marginBottom: 24 }}>{t('obBack')}</button>}
           <StepHeader
-            kicker="00 / Welcome"
-            title={<>How do you want to <span className="pl-acid">begin</span>?</>}
-            body="Three ways in. Drop a whole folder or a spreadsheet and let Produlog build the catalog for you — or set everything up yourself, step by step."
+            kicker={t('obForkKicker')}
+            title={<>{t('obForkTitleA')}<span className="pl-acid">{t('obForkTitleHi')}</span>{t('obForkTitleB')}</>}
+            body={t('obForkBody')}
           />
           <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
             <button onClick={onFolder} style={forkCard}>
-              <span className="pl-chip acid" style={{ position: 'absolute', top: 16, right: 16 }}>new</span>
+              <span className="pl-chip acid" style={{ position: 'absolute', top: 16, right: 16 }}>{t('obChipNew')}</span>
               <div style={{ display: 'flex', alignItems: 'center', gap: 14, marginBottom: 8 }}>
                 <span style={forkGlyph(true)}>❏</span>
-                <div className="pl-display" style={{ fontSize: 24, fontWeight: 700, letterSpacing: '-0.025em' }}>Drop a folder</div>
+                <div className="pl-display" style={{ fontSize: 24, fontWeight: 700, letterSpacing: '-0.025em' }}>{t('obForkFolderTitle')}</div>
               </div>
-              <div className="pl-fg-2" style={{ fontSize: 14, lineHeight: 1.55 }}>Drop your product folder — images, a spreadsheet, subfolders and all. Produlog reads the structure, builds your image library and a catalog from it. Subfolders become categories; filenames link images to products. No credits.</div>
+              <div className="pl-fg-2" style={{ fontSize: 14, lineHeight: 1.55 }}>{t('obForkFolderBody')}</div>
             </button>
             <button onClick={onGenerate} style={forkCard}>
-              <span className="pl-chip acid" style={{ position: 'absolute', top: 16, right: 16 }}>fastest</span>
+              <span className="pl-chip acid" style={{ position: 'absolute', top: 16, right: 16 }}>{t('obChipFastest')}</span>
               <div style={{ display: 'flex', alignItems: 'center', gap: 14, marginBottom: 8 }}>
                 <span style={forkGlyph(true)}>✦</span>
-                <div className="pl-display" style={{ fontSize: 24, fontWeight: 700, letterSpacing: '-0.025em' }}>Generate from a spreadsheet</div>
+                <div className="pl-display" style={{ fontSize: 24, fontWeight: 700, letterSpacing: '-0.025em' }}>{t('obForkGenerateTitle')}</div>
               </div>
-              <div className="pl-fg-2" style={{ fontSize: 14, lineHeight: 1.55 }}>Upload a CSV and describe the vibe — Produlog builds a laid-out catalog for you in seconds. No credits, no drawing. You land in the editor, ready to tweak.</div>
+              <div className="pl-fg-2" style={{ fontSize: 14, lineHeight: 1.55 }}>{t('obForkGenerateBody')}</div>
             </button>
             <button onClick={onManual} style={forkCard}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 14, marginBottom: 8 }}>
                 <span style={forkGlyph(false)}>○</span>
-                <div className="pl-display" style={{ fontSize: 24, fontWeight: 700, letterSpacing: '-0.025em' }}>Set it up myself</div>
+                <div className="pl-display" style={{ fontSize: 24, fontWeight: 700, letterSpacing: '-0.025em' }}>{t('obForkManualTitle')}</div>
               </div>
-              <div className="pl-fg-2" style={{ fontSize: 14, lineHeight: 1.55 }}>Answer a few questions, choose sample data or import your own, and pick a template. The step-by-step way.</div>
+              <div className="pl-fg-2" style={{ fontSize: 14, lineHeight: 1.55 }}>{t('obForkManualBody')}</div>
             </button>
           </div>
         </div>
@@ -463,6 +477,7 @@ function ModeFork({ onManual, onGenerate, onFolder, onSkip, onBack }) {
 }
 
 function GenerateFlow({ onBack, onSkip, onGenerate }) {
+  const t = useT();
   const [csvText, setCsvText] = useState('');
   const [csvMeta, setCsvMeta] = useState(null); // { name, rows, cols, error? }
   const [vibe, setVibe] = useState('');
@@ -499,11 +514,11 @@ function GenerateFlow({ onBack, onSkip, onGenerate }) {
       <TopBar onSkip={onSkip} />
       <div style={{ flex: 1, overflow: 'auto', background: 'var(--bg)' }}>
         <div style={{ width: '100%', maxWidth: 640, margin: '0 auto', padding: 40 }}>
-          <button onClick={onBack} className="pl-btn pl-btn-caps pl-fg-3" style={{ fontSize: 10, marginBottom: 24 }}>← Back</button>
+          <button onClick={onBack} className="pl-btn pl-btn-caps pl-fg-3" style={{ fontSize: 10, marginBottom: 24 }}>{t('obBack')}</button>
           <StepHeader
-            kicker="00 / Generate"
-            title={<>Spreadsheet in, <span className="pl-acid">catalog</span> out.</>}
-            body="Drop your product spreadsheet and describe the look. We build the layout, group your products and place your images — deterministically, no credits."
+            kicker={t('obGenerateKicker')}
+            title={<>{t('obGenerateTitleA')}<span className="pl-acid">{t('obGenerateTitleHi')}</span>{t('obGenerateTitleB')}</>}
+            body={t('obGenerateBody')}
           />
           {/* CSV dropzone */}
           <div
@@ -522,30 +537,30 @@ function GenerateFlow({ onBack, onSkip, onGenerate }) {
               <>
                 <div className="pl-mono" style={{ fontSize: 18, marginBottom: 6, color: 'var(--accent)' }}>✓</div>
                 <div style={{ fontSize: 13 }}><span className="pl-acid">{csvMeta.name}</span></div>
-                <div className="pl-fg-3" style={{ fontSize: 11, marginTop: 4 }}>{csvMeta.rows} rows · {csvMeta.cols} columns — click to choose a different file</div>
+                <div className="pl-fg-3" style={{ fontSize: 11, marginTop: 4 }}>{t('obCsvSuccess', csvMeta.rows, csvMeta.cols)}</div>
               </>
             ) : (
               <>
                 <div className="pl-mono" style={{ fontSize: 18, marginBottom: 6, color: 'var(--accent)' }}>↑</div>
-                <div style={{ fontSize: 13 }}>Drop your spreadsheet here — or <span className="pl-acid">click to choose a file</span></div>
-                <div className="pl-fg-3" style={{ fontSize: 11, marginTop: 4 }}>{csvMeta?.error ? 'Could not read that file — is it a .csv?' : '.csv · semicolon or comma — Swedish Excel works as-is'}</div>
+                <div style={{ fontSize: 13 }}>{t('obDropSpreadsheetA')}<span className="pl-acid">{t('obChooseFile')}</span></div>
+                <div className="pl-fg-3" style={{ fontSize: 11, marginTop: 4 }}>{csvMeta?.error ? t('obCsvError') : t('obCsvHint')}</div>
               </>
             )}
           </div>
           {/* Vibe */}
-          <div className="pl-mono pl-caps pl-fg-3" style={label}>✦ Describe the vibe <span className="pl-fg-4">(optional)</span></div>
+          <div className="pl-mono pl-caps pl-fg-3" style={label}>{t('obVibeOptLabel')} <span className="pl-fg-4">{t('obOptional')}</span></div>
           <input
             value={vibe}
             onChange={(e) => setVibe(e.target.value)}
-            placeholder="skandinaviskt, dämpat, editorial · lyxigt mörkt · warm earthy"
+            placeholder={t('obVibePlaceholder')}
             style={{ ...field, marginBottom: 18 }}
           />
           {/* Brand name */}
-          <div className="pl-mono pl-caps pl-fg-3" style={label}>Brand name <span className="pl-fg-4">(optional)</span></div>
+          <div className="pl-mono pl-caps pl-fg-3" style={label}>{t('obBrandNameLabel')} <span className="pl-fg-4">{t('obOptional')}</span></div>
           <input
             value={brandName}
             onChange={(e) => setBrandName(e.target.value)}
-            placeholder="e.g. Maja Linen Studio"
+            placeholder={t('obBrandPlaceholder')}
             style={{ ...field, marginBottom: 28 }}
           />
           <button
@@ -554,7 +569,7 @@ function GenerateFlow({ onBack, onSkip, onGenerate }) {
             className={csvText && !busy ? 'pl-btn pl-btn-acid pl-btn-caps pl-btn-lg' : 'pl-btn pl-btn-line pl-btn-caps pl-btn-lg'}
             style={{ fontSize: 11, width: '100%', opacity: csvText && !busy ? 1 : 0.5, pointerEvents: csvText && !busy ? 'auto' : 'none' }}
           >
-            {busy ? 'Building your catalog…' : 'Generate my catalog →'}
+            {busy ? t('obBuilding') : t('obGenerateCta')}
           </button>
         </div>
       </div>
@@ -567,6 +582,7 @@ function GenerateFlow({ onBack, onSkip, onGenerate }) {
 // or picker) into a manifest, previews what the deterministic engine found
 // (products, categories, gaps), then builds the enriched library + catalog.
 function FolderFlow({ onBack, onSkip, onBuild }) {
+  const t = useT();
   const [plan, setPlan] = useState(null);
   const [meta, setMeta] = useState(null); // { images, sheets, others } | { error }
   const [vibe, setVibe] = useState('');
@@ -617,11 +633,11 @@ function FolderFlow({ onBack, onSkip, onBuild }) {
       <TopBar onSkip={onSkip} />
       <div style={{ flex: 1, overflow: 'auto', background: 'var(--bg)' }}>
         <div style={{ width: '100%', maxWidth: 640, margin: '0 auto', padding: 40 }}>
-          <button onClick={onBack} className="pl-btn pl-btn-caps pl-fg-3" style={{ fontSize: 10, marginBottom: 24 }}>← Back</button>
+          <button onClick={onBack} className="pl-btn pl-btn-caps pl-fg-3" style={{ fontSize: 10, marginBottom: 24 }}>{t('obBack')}</button>
           <StepHeader
-            kicker="00 / Folder"
-            title={<>Folder in, <span className="pl-acid">catalog</span> out.</>}
-            body="Drop your product folder — images, a spreadsheet, subfolders and all. We read the structure, build your image library and a catalog from it. Subfolders become categories; filenames link images to products. Deterministic, no credits."
+            kicker={t('obFolderKicker')}
+            title={<>{t('obFolderTitleA')}<span className="pl-acid">{t('obFolderTitleHi')}</span>{t('obFolderTitleB')}</>}
+            body={t('obFolderBody')}
           />
           {/* Folder dropzone */}
           <div
@@ -636,22 +652,22 @@ function FolderFlow({ onBack, onSkip, onBuild }) {
             }}
           >
             {scanning ? (
-              <div style={{ fontSize: 13 }} className="pl-fg-2">Reading folder…</div>
+              <div style={{ fontSize: 13 }} className="pl-fg-2">{t('obReadingFolder')}</div>
             ) : ok ? (
               <>
                 <div className="pl-mono" style={{ fontSize: 18, marginBottom: 6, color: 'var(--accent)' }}>✓</div>
                 <div style={{ fontSize: 13 }}>
-                  <span className="pl-acid">{meta.images}</span> image{meta.images === 1 ? '' : 's'}
-                  {meta.sheets ? <> · <span className="pl-acid">{meta.sheets}</span> spreadsheet{meta.sheets === 1 ? '' : 's'}</> : null}
-                  {meta.others ? <> · <span className="pl-fg-3">{meta.others} other</span></> : null}
+                  <span className="pl-acid">{meta.images}</span> {meta.images === 1 ? t('obImage') : t('obImages')}
+                  {meta.sheets ? <> · <span className="pl-acid">{meta.sheets}</span> {meta.sheets === 1 ? t('obSpreadsheet') : t('obSpreadsheets')}</> : null}
+                  {meta.others ? <> · <span className="pl-fg-3">{meta.others} {t('obOther')}</span></> : null}
                 </div>
-                <div className="pl-fg-3" style={{ fontSize: 11, marginTop: 4 }}>click to choose a different folder</div>
+                <div className="pl-fg-3" style={{ fontSize: 11, marginTop: 4 }}>{t('obChooseDifferentFolder')}</div>
               </>
             ) : (
               <>
                 <div className="pl-mono" style={{ fontSize: 18, marginBottom: 6, color: 'var(--accent)' }}>❏</div>
-                <div style={{ fontSize: 13 }}>Drop your product folder here — or <span className="pl-acid">click to choose a folder</span></div>
-                <div className="pl-fg-3" style={{ fontSize: 11, marginTop: 4 }}>{meta?.error ? 'That folder had no images or spreadsheet' : 'images + optional spreadsheet · subfolders become categories'}</div>
+                <div style={{ fontSize: 13 }}>{t('obDropFolderA')}<span className="pl-acid">{t('obChooseFolder')}</span></div>
+                <div className="pl-fg-3" style={{ fontSize: 11, marginTop: 4 }}>{meta?.error ? t('obFolderEmpty') : t('obFolderHint')}</div>
               </>
             )}
           </div>
@@ -659,7 +675,7 @@ function FolderFlow({ onBack, onSkip, onBuild }) {
           {/* What the engine found (deterministic preview) */}
           {ok && (
             <div style={{ marginBottom: 22, padding: '12px 14px', border: '1px solid var(--rule-2)', background: 'var(--bg-2)' }}>
-              <div className="pl-mono pl-caps pl-fg-3" style={{ fontSize: 9, marginBottom: 8 }}>What we found</div>
+              <div className="pl-mono pl-caps pl-fg-3" style={{ fontSize: 9, marginBottom: 8 }}>{t('obWhatWeFound')}</div>
               {plan.decisions.map((d) => (
                 <div key={d.key} style={{ display: 'flex', justifyContent: 'space-between', gap: 12, fontSize: 12, padding: '2px 0' }}>
                   <span className="pl-fg-3">{d.label}</span>
@@ -669,25 +685,25 @@ function FolderFlow({ onBack, onSkip, onBuild }) {
               {plan.gaps.length > 0 && (
                 <div className="pl-fg-4" style={{ fontSize: 11, marginTop: 8, lineHeight: 1.5, borderTop: '1px solid var(--rule)', paddingTop: 8 }}>
                   {plan.gaps.map((g, i) => <div key={i}>• {g.hint}</div>)}
-                  <div style={{ marginTop: 4 }} className="pl-fg-3">You can fill these in after — or ask Kaisa.</div>
+                  <div style={{ marginTop: 4 }} className="pl-fg-3">{t('obFillGapsLater')}</div>
                 </div>
               )}
             </div>
           )}
 
           {/* Vibe */}
-          <div className="pl-mono pl-caps pl-fg-3" style={label}>✦ Describe the vibe <span className="pl-fg-4">(optional)</span></div>
-          <input value={vibe} onChange={(e) => setVibe(e.target.value)} placeholder="skandinaviskt, dämpat, editorial · lyxigt mörkt · warm earthy" style={{ ...field, marginBottom: 18 }} />
+          <div className="pl-mono pl-caps pl-fg-3" style={label}>{t('obVibeOptLabel')} <span className="pl-fg-4">{t('obOptional')}</span></div>
+          <input value={vibe} onChange={(e) => setVibe(e.target.value)} placeholder={t('obVibePlaceholder')} style={{ ...field, marginBottom: 18 }} />
           {/* Brand name */}
-          <div className="pl-mono pl-caps pl-fg-3" style={label}>Brand name <span className="pl-fg-4">(optional)</span></div>
-          <input value={brandName} onChange={(e) => setBrandName(e.target.value)} placeholder="e.g. Maja Linen Studio" style={{ ...field, marginBottom: 28 }} />
+          <div className="pl-mono pl-caps pl-fg-3" style={label}>{t('obBrandNameLabel')} <span className="pl-fg-4">{t('obOptional')}</span></div>
+          <input value={brandName} onChange={(e) => setBrandName(e.target.value)} placeholder={t('obBrandPlaceholder')} style={{ ...field, marginBottom: 28 }} />
           <button
             onClick={run}
             disabled={!ok || busy}
             className={ok && !busy ? 'pl-btn pl-btn-acid pl-btn-caps pl-btn-lg' : 'pl-btn pl-btn-line pl-btn-caps pl-btn-lg'}
             style={{ fontSize: 11, width: '100%', opacity: ok && !busy ? 1 : 0.5, pointerEvents: ok && !busy ? 'auto' : 'none' }}
           >
-            {busy ? 'Building your catalog…' : 'Build my catalog →'}
+            {busy ? t('obBuilding') : t('obBuildCta')}
           </button>
         </div>
       </div>
@@ -703,6 +719,7 @@ function FolderFlow({ onBack, onSkip, onBuild }) {
    start from the example. The old three-way fork lives on under "More ways
    in" (additive guardrail — no path removed). ── */
 function UnifiedDoor({ onBuild, onSample, onMore, onSkip }) {
+  const t = useT();
   const [plan, setPlan] = useState(null);
   const [meta, setMeta] = useState(null); // { images, sheets, others } | { error }
   const [vibe, setVibe] = useState('');
@@ -752,9 +769,9 @@ function UnifiedDoor({ onBuild, onSample, onMore, onSkip }) {
       <div style={{ flex: 1, overflow: 'auto', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'var(--bg)' }}>
         <div style={{ width: '100%', maxWidth: 720, padding: '48px 40px' }}>
           <StepHeader
-            kicker="00 / Welcome"
-            title={<>Drop in <span className="pl-acid">what you have</span>.</>}
-            body="A folder, a spreadsheet, a PDF, loose product photos — or all of it at once. Produlog reads what you drop and builds your catalog from it. Deterministic, no credits."
+            kicker={t('obWelcomeKicker')}
+            title={<>{t('obUnifiedTitleA')}<span className="pl-acid">{t('obUnifiedTitleHi')}</span>{t('obUnifiedTitleB')}</>}
+            body={t('obUnifiedBody')}
           />
           {/* The one drop surface */}
           <div
@@ -769,30 +786,30 @@ function UnifiedDoor({ onBuild, onSample, onMore, onSkip }) {
             }}
           >
             {scanning ? (
-              <div style={{ fontSize: 13 }} className="pl-fg-2">Reading what you dropped…</div>
+              <div style={{ fontSize: 13 }} className="pl-fg-2">{t('obReadingDropped')}</div>
             ) : ok ? (
               <>
                 <div className="pl-mono" style={{ fontSize: 20, marginBottom: 6, color: 'var(--accent)' }}>✓</div>
                 <div style={{ fontSize: 13 }}>
-                  {meta.images ? <><span className="pl-acid">{meta.images}</span> image{meta.images === 1 ? '' : 's'}</> : null}
-                  {meta.sheets ? <>{meta.images ? ' · ' : ''}<span className="pl-acid">{meta.sheets}</span> spreadsheet{meta.sheets === 1 ? '' : 's'}</> : null}
-                  {meta.others ? <> · <span className="pl-fg-3">{meta.others} other</span></> : null}
+                  {meta.images ? <><span className="pl-acid">{meta.images}</span> {meta.images === 1 ? t('obImage') : t('obImages')}</> : null}
+                  {meta.sheets ? <>{meta.images ? ' · ' : ''}<span className="pl-acid">{meta.sheets}</span> {meta.sheets === 1 ? t('obSpreadsheet') : t('obSpreadsheets')}</> : null}
+                  {meta.others ? <> · <span className="pl-fg-3">{meta.others} {t('obOther')}</span></> : null}
                 </div>
-                <div className="pl-fg-3" style={{ fontSize: 11, marginTop: 4 }}>click to choose different files</div>
+                <div className="pl-fg-3" style={{ fontSize: 11, marginTop: 4 }}>{t('obChooseDifferentFiles')}</div>
               </>
             ) : (
               <>
                 <div className="pl-mono" style={{ fontSize: 20, marginBottom: 8, color: 'var(--accent)' }}>❏</div>
-                <div style={{ fontSize: 14 }}>Drop your folder or files here — or <span className="pl-acid">click to choose files</span></div>
+                <div style={{ fontSize: 14 }}>{t('obDropFilesA')}<span className="pl-acid">{t('obChooseFiles')}</span></div>
                 <div className="pl-fg-3" style={{ fontSize: 11, marginTop: 6 }}>
-                  {meta?.error ? 'Nothing readable in that — try a folder, spreadsheet, PDF or images' : 'folder · .csv · Excel · PDF · images — subfolders become categories'}
+                  {meta?.error ? t('obUnifiedEmpty') : t('obUnifiedHint')}
                 </div>
                 <button
                   onClick={(e) => { e.stopPropagation(); if (dirRef.current) { dirRef.current.webkitdirectory = true; dirRef.current.click(); } }}
                   className="pl-btn pl-btn-caps pl-fg-3"
                   style={{ fontSize: 10, marginTop: 12 }}
                 >
-                  choose a whole folder instead →
+                  {t('obChooseFolderInstead')}
                 </button>
               </>
             )}
@@ -801,7 +818,7 @@ function UnifiedDoor({ onBuild, onSample, onMore, onSkip }) {
           {/* What the engine found (deterministic preview) */}
           {ok && (
             <div style={{ marginBottom: 18, padding: '12px 14px', border: '1px solid var(--rule-2)', background: 'var(--bg-2)' }}>
-              <div className="pl-mono pl-caps pl-fg-3" style={{ fontSize: 9, marginBottom: 8 }}>What we found</div>
+              <div className="pl-mono pl-caps pl-fg-3" style={{ fontSize: 9, marginBottom: 8 }}>{t('obWhatWeFound')}</div>
               {plan.decisions.map((d) => (
                 <div key={d.key} style={{ display: 'flex', justifyContent: 'space-between', gap: 12, fontSize: 12, padding: '2px 0' }}>
                   <span className="pl-fg-3">{d.label}</span>
@@ -811,7 +828,7 @@ function UnifiedDoor({ onBuild, onSample, onMore, onSkip }) {
               {plan.gaps.length > 0 && (
                 <div className="pl-fg-4" style={{ fontSize: 11, marginTop: 8, lineHeight: 1.5, borderTop: '1px solid var(--rule)', paddingTop: 8 }}>
                   {plan.gaps.map((g, i) => <div key={i}>• {g.hint}</div>)}
-                  <div style={{ marginTop: 4 }} className="pl-fg-3">You can fill these in after — or ask Kaisa.</div>
+                  <div style={{ marginTop: 4 }} className="pl-fg-3">{t('obFillGapsLater')}</div>
                 </div>
               )}
             </div>
@@ -819,17 +836,17 @@ function UnifiedDoor({ onBuild, onSample, onMore, onSkip }) {
 
           {ok && (
             <>
-              <div className="pl-mono pl-caps pl-fg-3" style={{ fontSize: 9 }}>✦ Describe the vibe <span className="pl-fg-4">(optional)</span></div>
-              <input value={vibe} onChange={(e) => setVibe(e.target.value)} placeholder="skandinaviskt, dämpat, editorial · lyxigt mörkt · warm earthy" style={{ ...field, marginBottom: 14 }} />
-              <div className="pl-mono pl-caps pl-fg-3" style={{ fontSize: 9 }}>Brand name <span className="pl-fg-4">(optional)</span></div>
-              <input value={brandName} onChange={(e) => setBrandName(e.target.value)} placeholder="e.g. Maja Linen Studio" style={{ ...field, marginBottom: 22 }} />
+              <div className="pl-mono pl-caps pl-fg-3" style={{ fontSize: 9 }}>{t('obVibeOptLabel')} <span className="pl-fg-4">{t('obOptional')}</span></div>
+              <input value={vibe} onChange={(e) => setVibe(e.target.value)} placeholder={t('obVibePlaceholder')} style={{ ...field, marginBottom: 14 }} />
+              <div className="pl-mono pl-caps pl-fg-3" style={{ fontSize: 9 }}>{t('obBrandNameLabel')} <span className="pl-fg-4">{t('obOptional')}</span></div>
+              <input value={brandName} onChange={(e) => setBrandName(e.target.value)} placeholder={t('obBrandPlaceholder')} style={{ ...field, marginBottom: 22 }} />
               <button
                 onClick={run}
                 disabled={busy}
                 className={!busy ? 'pl-btn pl-btn-acid pl-btn-caps pl-btn-lg' : 'pl-btn pl-btn-line pl-btn-caps pl-btn-lg'}
                 style={{ fontSize: 11, width: '100%', opacity: !busy ? 1 : 0.5, pointerEvents: !busy ? 'auto' : 'none' }}
               >
-                {busy ? 'Building your catalog…' : 'Build my catalog →'}
+                {busy ? t('obBuilding') : t('obBuildCta')}
               </button>
             </>
           )}
@@ -838,11 +855,11 @@ function UnifiedDoor({ onBuild, onSample, onMore, onSkip }) {
           {!ok && (
             <div style={{ display: 'flex', alignItems: 'center', gap: 18, marginTop: 20 }}>
               <button onClick={onSample} className="pl-btn pl-btn-line pl-btn-caps" style={{ fontSize: 10 }}>
-                Nothing yet? Start from an example →
+                {t('obStartFromExample')}
               </button>
               <span style={{ flex: 1 }} />
               <button onClick={onMore} className="pl-btn pl-btn-caps pl-fg-3" style={{ fontSize: 10 }}>
-                More ways in
+                {t('obMoreWaysIn')}
               </button>
             </div>
           )}
