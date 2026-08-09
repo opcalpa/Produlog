@@ -128,7 +128,7 @@ export const CATALOG_TEMPLATES = [
       // Technical type-led cover inside a hairline registration frame; a
       // contained mono photo, monospace title — the precision archetype.
       coverAlign: 'left',
-      coverAccent: 'rule',
+      coverAccent: 'double',
       coverLayout: 'type-led',
       coverImageTreatment: 'mono',
       coverFrame: true,
@@ -259,7 +259,7 @@ export const CATALOG_TEMPLATES = [
       // title. Keeps the photo's warm colour (on-brand brass glow) but a STRONG
       // scrim guarantees the white title + logo read over any bright image.
       coverAlign: 'center',
-      coverAccent: 'rule',
+      coverAccent: 'diamond',
       coverLayout: 'center-low',
       coverScrim: 0.42,
       previewImage: PV(31242611),
@@ -447,7 +447,7 @@ export const CATALOG_TEMPLATES = [
       // Clean professional type-led cover — title up top with the asterisk
       // mark, a contained mono photo below. Structured and quiet.
       coverAlign: 'left',
-      coverAccent: 'asterisk',
+      coverAccent: 'tapered',
       coverLayout: 'type-led',
       coverImageTreatment: 'mono',
       previewImage: PV(8017404),

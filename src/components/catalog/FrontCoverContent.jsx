@@ -11,6 +11,7 @@ import useCoverDrag from '../../hooks/useCoverDrag';
 import useAutoScrim from '../../hooks/useAutoScrim';
 import { coverImageFilterFor } from '../../lib/coverTreatments';
 import { resolveDividerStyle } from '../../lib/dividerStyle';
+import CoverDivider, { dividerColorFor } from './CoverDivider';
 
 const EID = { frontEyebrow: 'front-eyebrow', frontTitle: 'front-title' };
 // Field (page-data key) → universal semantic text-role. Each text keeps a
@@ -232,18 +233,12 @@ export default function FrontCoverContent({ documentStyles, pageColors = {}, bar
           style={{
             margin: align === 'left' ? '24px 0 0' : '22px auto 0',
             cursor: bareMode ? undefined : (canDrag ? 'move' : 'pointer'),
-            // Motif per template: a filled dot, a typographic asterisk, or the
-            // default fine rule. Thickness scales dot/asterisk so the divider
-            // inspector still tunes their weight.
-            ...(accent === 'dot'
-              ? { width: Math.max(ruleThickness * 6, 12), height: Math.max(ruleThickness * 6, 12), borderRadius: '50%', backgroundColor: motifColor }
-              : accent === 'asterisk'
-                ? { fontSize: Math.max(ruleThickness * 13, 28), lineHeight: 1, color: motifColor }
-                : { width: ruleWidth, height: ruleThickness, backgroundColor: ruleColor }),
+            display: 'block',
+            width: 'fit-content',
             ...offOf('front-divider'),
           }}
         >
-          {accent === 'asterisk' ? '✳' : null}
+          <CoverDivider variant={accent} color={dividerColorFor(accent, ruleColor, motifColor)} thickness={ruleThickness} length={ruleWidth} />
         </div>
       )}
 
@@ -314,15 +309,12 @@ export default function FrontCoverContent({ documentStyles, pageColors = {}, bar
               onClick={bareMode ? undefined : (canDrag ? guard(dDivider, () => select('front-divider', 'coverDivider')) : () => select('front-divider', 'coverDivider'))}
               style={{
                 marginTop: 18, cursor: bareMode ? undefined : (canDrag ? 'move' : 'pointer'),
-                ...(accent === 'dot'
-                  ? { width: Math.max(ruleThickness * 6, 12), height: Math.max(ruleThickness * 6, 12), borderRadius: '50%', backgroundColor: motif }
-                  : accent === 'asterisk'
-                    ? { fontSize: Math.max(ruleThickness * 13, 28), lineHeight: 1, color: motif }
-                    : { width: ruleWidth, height: ruleThickness, backgroundColor: motif }),
+                display: 'block',
+                width: 'fit-content',
                 ...offOf('front-divider'),
               }}
             >
-              {accent === 'asterisk' ? '✳' : null}
+              <CoverDivider variant={accent} color={dividerColorFor(accent, motif, motif)} thickness={ruleThickness} length={ruleWidth} />
             </div>
           )}
         </div>
@@ -403,15 +395,12 @@ export default function FrontCoverContent({ documentStyles, pageColors = {}, bar
               onClick={bareMode ? undefined : (canDrag ? guard(dDivider, () => select('front-divider', 'coverDivider')) : () => select('front-divider', 'coverDivider'))}
               style={{
                 marginTop: 18, cursor: bareMode ? undefined : (canDrag ? 'move' : 'pointer'),
-                ...(accent === 'dot'
-                  ? { width: Math.max(ruleThickness * 6, 12), height: Math.max(ruleThickness * 6, 12), borderRadius: '50%', backgroundColor: ds.accentColor || bandText }
-                  : accent === 'asterisk'
-                    ? { fontSize: Math.max(ruleThickness * 13, 28), lineHeight: 1, color: ds.accentColor || bandText }
-                    : { width: ruleWidth, height: ruleThickness, backgroundColor: ds.accentColor || 'rgba(255,255,255,0.5)' }),
+                display: 'block',
+                width: 'fit-content',
                 ...offOf('front-divider'),
               }}
             >
-              {accent === 'asterisk' ? '✳' : null}
+              <CoverDivider variant={accent} color={dividerColorFor(accent, ds.accentColor || 'rgba(255,255,255,0.5)', ds.accentColor || bandText)} thickness={ruleThickness} length={ruleWidth} />
             </div>
           )}
           <CoverContactBlock eid="front-contact" align="left" coverFields={coverFields} profile={profile} ds={ds} bodyColor={bandEyebrow} shadow={undefined} bareMode={bareMode} editable={editable} zoom={zoom} />
@@ -476,8 +465,10 @@ export default function FrontCoverContent({ documentStyles, pageColors = {}, bar
             data-style-target="rule" data-style-label="Cover divider"
             onPointerDown={canDrag ? dDivider.onPointerDown : undefined}
             onClick={bareMode ? undefined : (canDrag ? guard(dDivider, () => select('front-divider', 'coverDivider')) : () => select('front-divider', 'coverDivider'))}
-            style={{ height: Math.max(ruleThickness - 1, 1), width: '100%', backgroundColor: muted, marginTop: 12, cursor: bareMode ? undefined : (canDrag ? 'move' : 'pointer'), ...offOf('front-divider') }}
-          />
+            style={{ width: '100%', marginTop: 12, cursor: bareMode ? undefined : (canDrag ? 'move' : 'pointer'), ...offOf('front-divider') }}
+          >
+            <CoverDivider variant={accent} color={dividerColorFor(accent, muted, ds.accentColor || muted)} thickness={ruleThickness} fullWidth />
+          </div>
         )}
 
         {/* Framed, treated photo panel — or an accent block when no image */}

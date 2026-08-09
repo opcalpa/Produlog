@@ -9,6 +9,7 @@ import useCoverDrag from '../../hooks/useCoverDrag';
 import useAutoScrim from '../../hooks/useAutoScrim';
 import { coverImageFilterFor } from '../../lib/coverTreatments';
 import { resolveDividerStyle } from '../../lib/dividerStyle';
+import CoverDivider, { dividerColorFor } from './CoverDivider';
 
 const EID = { brandName: 'brand-name', brandStory: 'brand-story' };
 // Field → universal semantic text-role (shared across all special pages).
@@ -146,16 +147,13 @@ export default function BrandIntroContent({ documentStyles, pageColors = {}, bar
           style={{
             marginBottom: 16,
             cursor: bareMode ? undefined : (canDrag ? 'move' : 'pointer'),
+            display: 'block',
+            width: 'fit-content',
             ...(center ? { marginLeft: 'auto', marginRight: 'auto' } : {}),
-            ...(accent === 'dot'
-              ? { width: Math.max(dv.thickness * 6, 12), height: Math.max(dv.thickness * 6, 12), borderRadius: '50%', backgroundColor: fullBleed ? 'rgba(255,255,255,0.85)' : (ds.accentColor || ruleColor) }
-              : accent === 'asterisk'
-                ? { fontSize: Math.max(dv.thickness * 13, 28), lineHeight: 1, color: fullBleed ? 'rgba(255,255,255,0.85)' : (ds.accentColor || ruleColor) }
-                : { width: dv.length, height: dv.thickness, backgroundColor: ruleColor, opacity: fullBleed ? 1 : 0.6 }),
             ...offOf('brand-divider'),
           }}
         >
-          {accent === 'asterisk' ? '✳' : null}
+          <CoverDivider variant={accent} color={dividerColorFor(accent, ruleColor, fullBleed ? 'rgba(255,255,255,0.85)' : (ds.accentColor || ruleColor))} thickness={dv.thickness} length={dv.length} />
         </div>
       )}
       {(brandStory || editingField === 'brandStory') && (

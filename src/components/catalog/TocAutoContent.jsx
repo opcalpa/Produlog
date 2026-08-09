@@ -6,6 +6,7 @@ import { pageTextStyle } from '../../lib/pageTextStyle';
 import EditablePageText from './EditablePageText';
 import useCoverDrag from '../../hooks/useCoverDrag';
 import { resolveDividerStyle } from '../../lib/dividerStyle';
+import CoverDivider, { dividerColorFor } from './CoverDivider';
 
 export default function TocAutoContent({ categories, documentStyles, categoryPageMap = {}, pageColors = {}, bareMode = false, editable = false, zoom = 1 }) {
   const t = useT();
@@ -84,15 +85,12 @@ export default function TocAutoContent({ categories, documentStyles, categoryPag
           style={{
             margin: align === 'left' ? '0 0 36px' : '0 auto 36px',
             cursor: bareMode ? undefined : (canDrag ? 'move' : 'pointer'),
-            ...(accent === 'dot'
-              ? { width: Math.max(dv.thickness * 6, 12), height: Math.max(dv.thickness * 6, 12), borderRadius: '50%', backgroundColor: ds.accentColor || ruleColor }
-              : accent === 'asterisk'
-                ? { fontSize: Math.max(dv.thickness * 14, 28), lineHeight: 1, color: ds.accentColor || ruleColor }
-                : { width: dv.length, height: dv.thickness, backgroundColor: ruleColor }),
+            display: 'block',
+            width: 'fit-content',
             ...offOf('toc-divider'),
           }}
         >
-          {accent === 'asterisk' ? '✳' : null}
+          <CoverDivider variant={accent} color={dividerColorFor(accent, ruleColor, ds.accentColor || ruleColor)} thickness={dv.thickness} length={dv.length} />
         </div>
       )}
       <ul style={{ listStyle: 'none', padding: 0, margin: 0 }}>

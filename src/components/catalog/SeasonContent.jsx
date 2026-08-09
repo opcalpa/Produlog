@@ -8,6 +8,7 @@ import useCoverDrag from '../../hooks/useCoverDrag';
 import useAutoScrim from '../../hooks/useAutoScrim';
 import { coverImageFilterFor } from '../../lib/coverTreatments';
 import { resolveDividerStyle } from '../../lib/dividerStyle';
+import CoverDivider, { dividerColorFor } from './CoverDivider';
 
 // Stable element-ids for the three season text fields. One per field, since
 // there's only ever a single instance of each on the Collection page.
@@ -237,15 +238,12 @@ export default function SeasonContent({ documentStyles, pageColors = {}, bareMod
             style={{
               margin: align === 'left' ? '20px 0' : '20px auto',
               cursor: bareMode ? undefined : (canDrag ? 'move' : 'pointer'),
-              ...(accent === 'dot'
-                ? { width: Math.max(dv.thickness * 7, 12), height: Math.max(dv.thickness * 7, 12), borderRadius: '50%', backgroundColor: (hasImage || isDarkBg) ? 'rgba(255,255,255,0.85)' : (ds.accentColor || ds.borderColor || '#cbd5e1') }
-                : accent === 'asterisk'
-                  ? { fontSize: Math.max(dv.thickness * 15, 30), lineHeight: 1, color: (hasImage || isDarkBg) ? 'rgba(255,255,255,0.85)' : (ds.accentColor || ds.borderColor || '#cbd5e1') }
-                  : { width: dv.length, height: dv.thickness, backgroundColor: dv.color }),
+              display: 'block',
+              width: 'fit-content',
               ...offOf('season-divider'),
             }}
           >
-            {accent === 'asterisk' ? '✳' : null}
+            <CoverDivider variant={accent} color={dividerColorFor(accent, dv.color, (hasImage || isDarkBg) ? 'rgba(255,255,255,0.85)' : (ds.accentColor || ds.borderColor || '#cbd5e1'))} thickness={dv.thickness} length={dv.length} />
           </div>
         )}
 

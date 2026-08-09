@@ -3,6 +3,7 @@
 
 import useCatalogPageStore from '../../../store/useCatalogPageStore';
 import ColorField from '../ColorField';
+import CoverDivider, { DIVIDER_VARIANTS, normalizeDividerVariant } from '../CoverDivider';
 import LayoutPanel from '../LayoutPanel';
 import DocumentStylePanel from '../DocumentStylePanel';
 import {
@@ -192,6 +193,35 @@ export function DividerBody({ single, scope, onSnapshot }) {
   return (
     <div style={{ padding: '14px 16px' }}>
       <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--fg-3)', marginBottom: 10 }}>Divider</div>
+      {/* Form picker — the divider is a form object: pick its character
+          (line / tapered / dot / dashed…). Catalog-wide (renderers read
+          ds.coverAccent). Swatches preview the real form in the current
+          divider colour on a paper chip so the choice is honest. */}
+      <div style={{ marginBottom: 14 }}>
+        <span style={{ ...LABEL, display: 'block', marginBottom: 8 }}>FORM</span>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 6 }}>
+          {DIVIDER_VARIANTS.map((v) => {
+            const active = normalizeDividerVariant(ds.coverAccent) === v.id;
+            return (
+              <button
+                key={v.id}
+                type="button"
+                title={v.label}
+                onClick={() => { onSnapshot?.(); setDocumentStyle({ coverAccent: v.id }); }}
+                style={{
+                  display: 'flex', alignItems: 'center', justifyContent: 'center',
+                  height: 34, padding: '0 8px', cursor: 'pointer', borderRadius: 3,
+                  background: '#efe9df',
+                  border: '1.5px solid ' + (active ? 'var(--accent)' : 'var(--rule-2)'),
+                  outline: active ? '1px solid var(--accent)' : 'none',
+                }}
+              >
+                <CoverDivider variant={v.id} color={color} thickness={2} length={38} />
+              </button>
+            );
+          })}
+        </div>
+      </div>
       <div style={ROW}>
         <span style={LABEL}>COLOR</span>
         <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
@@ -215,8 +245,8 @@ export function DividerBody({ single, scope, onSnapshot }) {
       </div>
       <div className="pl-mono" style={{ fontSize: 9, color: 'var(--fg-4)', marginTop: 4, lineHeight: 1.5 }}>
         {isOverride
-          ? 'Overrides the divider style for just this one.'
-          : 'One divider style across the whole catalog. Dots / asterisks scale with thickness.'}
+          ? 'Colour, thickness & length override just this one; the form is catalog-wide.'
+          : 'One divider form & style across the whole catalog. Forms scale with thickness.'}
       </div>
     </div>
   );

@@ -11,6 +11,7 @@ import useCoverDrag from '../../hooks/useCoverDrag';
 import useAutoScrim from '../../hooks/useAutoScrim';
 import { coverImageFilterFor } from '../../lib/coverTreatments';
 import { resolveDividerStyle } from '../../lib/dividerStyle';
+import CoverDivider, { dividerColorFor } from './CoverDivider';
 
 const EID = { backHeading: 'back-heading', backMessage: 'back-message' };
 // Field → universal semantic text-role (shared across all special pages).
@@ -162,15 +163,12 @@ export default function BackCoverContent({ documentStyles, pageColors = {}, bare
             style={{
               margin: align === 'left' ? '18px 0' : '18px auto',
               cursor: bareMode ? undefined : (canDrag ? 'move' : 'pointer'),
-              ...(accent === 'dot'
-                ? { width: Math.max(ruleThickness * 6, 12), height: Math.max(ruleThickness * 6, 12), borderRadius: '50%', backgroundColor: motifColor }
-                : accent === 'asterisk'
-                  ? { fontSize: Math.max(ruleThickness * 13, 28), lineHeight: 1, color: motifColor }
-                  : { width: ruleWidth, height: ruleThickness, backgroundColor: ruleColor }),
+              display: 'block',
+              width: 'fit-content',
               ...offOf('back-divider'),
             }}
           >
-            {accent === 'asterisk' ? '✳' : null}
+            <CoverDivider variant={accent} color={dividerColorFor(accent, ruleColor, motifColor)} thickness={ruleThickness} length={ruleWidth} />
           </div>
         )}
 
