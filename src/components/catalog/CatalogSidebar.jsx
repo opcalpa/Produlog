@@ -73,33 +73,59 @@ export default forwardRef(function CatalogSidebar({
   const hasActiveImages = hasActiveImageLibrary(productImageType, categoryImageType);
   const imageRoleColumns = resolveImageRoleColumns(documentStyles, hasActiveImages);
   const imageRoleColumnPositions = resolveImageRoleColumnPositions(documentStyles, imageRoleColumns);
+  // Which accordion section is open. '' = all collapsed. Single-open: opening
+  // one closes the others (the section menu stays compact next to the SIDOR
+  // rail). Was the tab-rail's activeTab; kept the name so focusStyleSection and
+  // the produlog:sidebar-tab event still drive it unchanged.
   const [activeTab, setActiveTab] = useState('pages');
   const [showInspector, setShowInspector] = useState(false);
-  // Child-panel collapse: rail icons stay visible, the content panel hides.
-  // Clicking the already-active rail icon toggles this. Clicking a different
-  // icon while collapsed expands and switches sections.
-  const [panelCollapsed, setPanelCollapsed] = useState(false);
   const t = useT();
 
-  // The guided helper switches the sidebar to a given tab before its
-  // spotlight can find a section that only renders under that tab.
+  // The guided helper opens a given section before its spotlight can find a
+  // control that only renders while that section is expanded.
   useEffect(() => {
     function onTab(e) {
       if (!e.detail) return;
-      setPanelCollapsed(false);
       setActiveTab(e.detail);
     }
     window.addEventListener('produlog:sidebar-tab', onTab);
     return () => window.removeEventListener('produlog:sidebar-tab', onTab);
   }, []);
 
+  // Toggle a section: click the open header to collapse it, any other to open.
   function handleTabClick(id) {
-    if (activeTab === id) {
-      setPanelCollapsed((c) => !c);
-    } else {
-      setPanelCollapsed(false);
-      setActiveTab(id);
-    }
+    setActiveTab((cur) => (cur === id ? '' : id));
+  }
+
+  // Accordion section header — same icon + caps label + dark-chrome styling as
+  // the former tab rail, now a full-width expandable row.
+  function renderSectionHeader(id) {
+    const tab = TABS.find((x) => x.id === id);
+    const open = activeTab === id;
+    return (
+      <button
+        onClick={() => handleTabClick(id)}
+        className="pl-tt"
+        data-tt={open ? `${tab.label} · click to collapse` : tab.label}
+        style={{
+          width: '100%', display: 'flex', alignItems: 'center', gap: 10,
+          height: 46, padding: '0 14px', cursor: 'pointer', flexShrink: 0,
+          color: open ? 'var(--accent)' : 'var(--fg-2)',
+          background: open ? 'var(--accent-tint)' : 'transparent',
+          borderBottom: '1px solid var(--rule)',
+          borderLeft: '2px solid ' + (open ? 'var(--accent)' : 'transparent'),
+          transition: 'all 0.15s',
+        }}
+      >
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0 }}>
+          <path d={tab.icon} />
+        </svg>
+        <span className="pl-mono pl-caps" style={{ fontSize: 10, flex: 1, textAlign: 'left', letterSpacing: '0.08em' }}>{tab.label}</span>
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" style={{ transition: 'transform 0.2s', transform: open ? 'rotate(180deg)' : 'none', opacity: 0.6 }}>
+          <polyline points="6 9 12 15 18 9" />
+        </svg>
+      </button>
+    );
   }
 
   const focusStyleSection = useCallback((target) => {
@@ -197,72 +223,75 @@ export default forwardRef(function CatalogSidebar({
 
   return (
     <aside
-      className="shrink-0 flex relative"
-      style={{ width: panelCollapsed ? 48 : width, background: 'var(--bg)', borderRight: '1px solid var(--rule)' }}
+      className="pl-root shrink-0 flex flex-col relative"
+      style={{ width, background: 'var(--bg)', borderRight: '1px solid var(--rule)', color: 'var(--fg)' }}
     >
-      {/* Tab rail — Direction B dark chrome (48px icon column) */}
-      <div
-        className="pl-root"
-        style={{ width: 48, flexShrink: 0, background: 'var(--bg-2)', borderRight: '1px solid var(--rule)', display: 'flex', flexDirection: 'column', color: 'var(--fg)' }}
-      >
-        {TABS.map((tab) => {
-          const active = activeTab === tab.id && !panelCollapsed;
-          return (
-            <button
-              key={tab.id}
-              onClick={() => handleTabClick(tab.id)}
-              className="pl-tt"
-              data-tt={active ? `${tab.label} · click to collapse` : tab.label}
-              style={{
-                height: 56,
-                display: 'flex',
-                flexDirection: 'column',
-                alignItems: 'center',
-                justifyContent: 'center',
-                gap: 4,
-                color: active ? 'var(--accent)' : 'var(--fg-3)',
-                background: active ? 'var(--accent-tint)' : 'transparent',
-                borderRight: '2px solid ' + (active ? 'var(--accent)' : 'transparent'),
-                transition: 'all 0.15s',
-              }}
-            >
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <path d={tab.icon} />
-              </svg>
-              <span className="pl-mono pl-caps" style={{ fontSize: 8 }}>{tab.label}</span>
-            </button>
-          );
-        })}
-        <div style={{ flex: 1 }} />
-        <button
-          onClick={() => setPanelCollapsed((c) => !c)}
-          className="pl-tt"
-          data-tt={panelCollapsed ? 'Expand panel' : 'Collapse panel'}
-          style={{ height: 44, display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--fg-4)' }}
-        >
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-            {panelCollapsed
-              ? <polyline points="9 18 15 12 9 6" />
-              : <polyline points="15 18 9 12 15 6" />}
-          </svg>
-        </button>
-      </div>
-
-      {/* Tab content — light Tailwind panels dark-skinned via .pl-panel-dark */}
-      {!panelCollapsed && (
-      <div className="pl-panel-dark flex-1 min-w-0 overflow-y-auto sidebar-scroll p-5 flex flex-col gap-5">
+      {/* Accordion of expandable sections (single-open). Each header keeps the
+          former tab rail's icon + caps label + dark-chrome styling; expanding
+          one shows the exact same content the tab did. The SIDOR page rail is a
+          separate panel to the left now. */}
+      <div className="flex-1 min-h-0 overflow-y-auto sidebar-scroll flex flex-col">
+        {renderSectionHeader('pages')}
         {activeTab === 'pages' && (
-          // Rendered directly (no "Pages" CollapsibleSection wrapper) — the rail
-          // icon "PAGES" already labels the tab, so an internal "Pages" header
-          // with a collapse caret is redundant. The page cards collapse
-          // individually. Same reasoning as the Assets tab below.
-          <div style={{ padding: '12px 14px' }}>
+          // Page on/off cards — the SIDOR thumbnail rail is its own left panel now.
+          <div className="pl-panel-dark" style={{ padding: '12px 14px' }}>
             <PageListPanel onEditPage={onEditPage} tocCategories={tocCategories} onScrollToPage={onScrollToPage} />
           </div>
         )}
 
+        {renderSectionHeader('content')}
+        {activeTab === 'content' && (
+          <div className="pl-panel-dark p-5 flex flex-col gap-5">
+            {/* Products first: you pick WHICH products belong in the catalog
+                before deciding WHAT info to show about them. Filters flattened:
+                each category column gets its own CollapsibleSection. Group by
+                lives under Layout in the Design tab now — grouping is a
+                presentation decision, not a row-inclusion one. */}
+            <ConsolidatedFilters
+              headers={headers}
+              rows={rows}
+              categoryFilters={categoryFilters}
+              onCategoryToggle={onCategoryToggle}
+              collectionValues={collectionValues}
+              collectionFilter={collectionFilter}
+              onCollectionToggle={onCollectionToggle}
+              filteredByCategory={filteredByCategory}
+              nameColumnIndex={nameColumnIndex}
+              excludedProductIds={excludedProductIds}
+              onExcludedProductsChange={onExcludedProductsChange}
+            />
+
+            <CollapsibleSection title="Info" icon="M9 4v16M15 4v16M3 8h18M3 16h18">
+              <ColumnFilter
+                headers={displayHeaders}
+                allHeaders={headers}
+                selectedColumns={selectedColumns}
+                onToggle={onColumnsChange}
+                hideColumnHeaders={documentStyles?.hideColumnHeaders || false}
+                onHideColumnHeadersChange={(v) => onDocumentStyleChange({ hideColumnHeaders: v })}
+                hiddenColumnTitles={documentStyles?.hiddenColumnTitles || []}
+                onHiddenColumnTitlesChange={(v) => onDocumentStyleChange({ hiddenColumnTitles: v })}
+                columnTitleOverrides={documentStyles?.columnTitleOverrides || {}}
+                onColumnTitleOverridesChange={(v) => onDocumentStyleChange({ columnTitleOverrides: v })}
+                productImageType={productImageType}
+                onProductImageTypeChange={onProductImageTypeChange}
+                categoryImageType={categoryImageType}
+                onCategoryImageTypeChange={onCategoryImageTypeChange}
+                imageRoleColumns={imageRoleColumns}
+                onImageRoleColumnsChange={(v) => onDocumentStyleChange({ imageRoleColumns: v })}
+                imageRoleColumnPositions={imageRoleColumnPositions}
+                onImageRoleColumnPositionsChange={(v) => onDocumentStyleChange({ imageRoleColumnPositions: v })}
+                availableRoles={availableRoles}
+                showImageColumnTitles={!!documentStyles?.showImageColumnTitles}
+                onShowImageColumnTitlesChange={(v) => onDocumentStyleChange({ showImageColumnTitles: v })}
+              />
+            </CollapsibleSection>
+          </div>
+        )}
+
+        {renderSectionHeader('design')}
         {activeTab === 'design' && (
-          <>
+          <div className="pl-panel-dark p-5 flex flex-col gap-5">
             {/* Primary Table/Visual switch surfaced here too — it's a
                 catalog-wide presentation decision, so it belongs with the
                 main settings, not buried behind a product-page click. Same
@@ -369,79 +398,23 @@ export default forwardRef(function CatalogSidebar({
             {/* Brand Kit section was here — folded into the top "Brand"
                 section above so swatches + Apply button + presets all live
                 together. */}
-          </>
+          </div>
         )}
 
-        {activeTab === 'content' && (
-          <>
-            {/* Products first: you pick WHICH products belong in the catalog
-                before deciding WHAT info to show about them. Filters flattened:
-                each category column gets its own CollapsibleSection. Group by
-                lives under Layout in the Design tab now — grouping is a
-                presentation decision, not a row-inclusion one. */}
-            <ConsolidatedFilters
-              headers={headers}
-              rows={rows}
-              categoryFilters={categoryFilters}
-              onCategoryToggle={onCategoryToggle}
-              collectionValues={collectionValues}
-              collectionFilter={collectionFilter}
-              onCollectionToggle={onCollectionToggle}
-              filteredByCategory={filteredByCategory}
-              nameColumnIndex={nameColumnIndex}
-              excludedProductIds={excludedProductIds}
-              onExcludedProductsChange={onExcludedProductsChange}
-            />
-
-            <CollapsibleSection title="Info" icon="M9 4v16M15 4v16M3 8h18M3 16h18">
-              <ColumnFilter
-                headers={displayHeaders}
-                allHeaders={headers}
-                selectedColumns={selectedColumns}
-                onToggle={onColumnsChange}
-                hideColumnHeaders={documentStyles?.hideColumnHeaders || false}
-                onHideColumnHeadersChange={(v) => onDocumentStyleChange({ hideColumnHeaders: v })}
-                hiddenColumnTitles={documentStyles?.hiddenColumnTitles || []}
-                onHiddenColumnTitlesChange={(v) => onDocumentStyleChange({ hiddenColumnTitles: v })}
-                columnTitleOverrides={documentStyles?.columnTitleOverrides || {}}
-                onColumnTitleOverridesChange={(v) => onDocumentStyleChange({ columnTitleOverrides: v })}
-                productImageType={productImageType}
-                onProductImageTypeChange={onProductImageTypeChange}
-                categoryImageType={categoryImageType}
-                onCategoryImageTypeChange={onCategoryImageTypeChange}
-                imageRoleColumns={imageRoleColumns}
-                onImageRoleColumnsChange={(v) => onDocumentStyleChange({ imageRoleColumns: v })}
-                imageRoleColumnPositions={imageRoleColumnPositions}
-                onImageRoleColumnPositionsChange={(v) => onDocumentStyleChange({ imageRoleColumnPositions: v })}
-                availableRoles={availableRoles}
-                showImageColumnTitles={!!documentStyles?.showImageColumnTitles}
-                onShowImageColumnTitlesChange={(v) => onDocumentStyleChange({ showImageColumnTitles: v })}
-              />
-            </CollapsibleSection>
-          </>
-        )}
-
+        {renderSectionHeader('assets')}
         {activeTab === 'assets' && (
-          // Single-section tab — render the panel directly without a
-          // CollapsibleSection wrapper. The rail icon "ASSETS" already
-          // labels what's inside, so an internal "Catalog Assets" title
-          // with a collapse caret is pure noise when there's nothing else
-          // to collapse against. Re-wrap if/when this tab grows additional
-          // sections (Brand Kit, Recent uploads, etc.).
-          <div style={{ padding: '12px 14px' }}>
+          // Single-section panel — the assets library (place on page / set as bg).
+          <div className="pl-panel-dark" style={{ padding: '12px 14px' }}>
             <CatalogAssetsPanel onPlaceOnPage={onPlaceAssetOnPage} onSetAsBackground={onSetAssetAsBackground} />
           </div>
         )}
       </div>
-      )}
 
-      {/* Drag handle — hidden when child panel is collapsed (nothing to resize). */}
-      {!panelCollapsed && (
-        <div
-          onMouseDown={onDragHandle}
-          className="absolute top-0 right-0 w-1.5 h-full cursor-col-resize hover:bg-indigo-400 transition-colors"
-        />
-      )}
+      {/* Drag handle — resize the section menu from its right edge. */}
+      <div
+        onMouseDown={onDragHandle}
+        className="absolute top-0 right-0 w-1.5 h-full cursor-col-resize hover:bg-indigo-400 transition-colors"
+      />
 
       {/* Design Inspector modal */}
       {showInspector && (

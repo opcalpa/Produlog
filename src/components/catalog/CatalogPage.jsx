@@ -957,9 +957,27 @@ export default function CatalogPage({ forceBare = false } = {}) {
         />
       ) : (
       <div className="flex flex-1 overflow-hidden min-h-0">
-      {/* Sidebar always rendered — child-panel collapse is handled internally
-          via the rail toggle (clicking the active section icon or the bottom
-          chevron). The dark icon rail stays visible at all times. */}
+      {/* SIDOR page rail — its own always-visible panel, furthest left. Was a
+          right-side rail that only showed when the inspector was collapsed;
+          promoted to a permanent left panel so page navigation is always at
+          hand and the section menu to its right can flow as an accordion. */}
+      <PageRail
+        sideRail
+        currentPageIndex={pageInfo.current ? pageInfo.current - 1 : 0}
+        dataPageCount={pageInfo.dataPageCount || 0}
+        pageWidthPx={pageWidthPx}
+        pageHeightPx={pageHeightPx}
+        tocCategories={tocCategories}
+        onScrollToPage={(idx) => {
+          const container = previewContainerRef.current;
+          if (!container) return;
+          const pages = container.querySelectorAll('[data-page]');
+          const target = pages[idx];
+          if (target) target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }}
+        onEditPage={setEditingPageId}
+      />
+      {/* Section menu — accordion of Pages/Content/Design/Assets. */}
       <CatalogSidebar
         ref={sidebarRef}
         headers={headers}
@@ -1226,24 +1244,6 @@ export default function CatalogPage({ forceBare = false } = {}) {
             <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="15 18 9 12 15 6" /></svg>
             Inspector
           </button>
-          <div style={{ flex: 1, minHeight: 0, display: 'flex' }}>
-            <PageRail
-              sideRail
-              currentPageIndex={pageInfo.current ? pageInfo.current - 1 : 0}
-              dataPageCount={pageInfo.dataPageCount || 0}
-              pageWidthPx={pageWidthPx}
-              pageHeightPx={pageHeightPx}
-              tocCategories={tocCategories}
-              onScrollToPage={(idx) => {
-                const container = previewContainerRef.current;
-                if (!container) return;
-                const pages = container.querySelectorAll('[data-page]');
-                const target = pages[idx];
-                if (target) target.scrollIntoView({ behavior: 'smooth', block: 'center' });
-              }}
-              onEditPage={setEditingPageId}
-            />
-          </div>
         </div>
       )}
       <CatalogSelectionStyles />
