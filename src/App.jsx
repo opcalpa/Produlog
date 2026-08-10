@@ -13,13 +13,14 @@ import { loadStoreForTeam } from './lib/cloudStorage';
 import { write as idbWrite } from './lib/idbStorage';
 import useTableStore from './store/useTableStore';
 import useCatalogPageStore from './store/useCatalogPageStore';
+import useCatalogsStore from './store/useCatalogsStore';
 import useProfileStore from './store/useProfileStore';
 import useImageStore from './store/useImageStore';
 import useUiPrefsStore from './store/useUiPrefsStore';
 import useWorkspaceStore from './store/useWorkspaceStore';
 import useAppTheme from './hooks/useAppTheme';
 import PanelBoundary from './components/common/PanelBoundary';
-import { ACTIVE_TEAM_KEY, BASE_KEYS } from './lib/workspaceKey';
+import { ACTIVE_TEAM_KEY, ACTIVE_CATALOG_KEY, BASE_KEYS, catalogKeyForTeam } from './lib/workspaceKey';
 
 // Rename every `ws-<oldId>-*` localStorage cache key to `ws-<newId>-*`
 // so stores that already hydrated with the old prefix still find their
@@ -160,16 +161,22 @@ export default function App() {
         // `<uuid-tail>-<key>` cloud row, while loading the bare BASE_KEY hit a
         // stale pre-workspace `<key>` row — making the app boot with old
         // catalog/image data even though newer data existed. Load what we save.
-        const [tableData, catalogData, profileData, imageData, uiPrefsData] = await Promise.all([
+        // Multi-catalog: the active catalog id is a per-team localStorage pointer
+        // (null/'default' → legacy unsuffixed key). Load THAT catalog's row.
+        const activeCatalogId = (() => {
+          try { return localStorage.getItem(`ws-${activeId}-${ACTIVE_CATALOG_KEY}`) || null; } catch { return null; }
+        })();
+        const catKey = catalogKeyForTeam(activeId, activeCatalogId);
+        const [tableData, catalogData, profileData, imageData, uiPrefsData, registryData] = await Promise.all([
           loadStoreForTeam(activeId, `ws-${activeId}-${BASE_KEYS.table}`),
-          loadStoreForTeam(activeId, `ws-${activeId}-${BASE_KEYS.catalog}`),
+          loadStoreForTeam(activeId, catKey),
           loadStoreForTeam(activeId, `ws-${activeId}-${BASE_KEYS.profile}`),
           loadStoreForTeam(activeId, `ws-${activeId}-${BASE_KEYS.images}`),
           loadStoreForTeam(activeId, `ws-${activeId}-${BASE_KEYS.uiPrefs}`),
+          loadStoreForTeam(activeId, `ws-${activeId}-${BASE_KEYS.catalogs}`),
         ]);
 
         const tableKey = `ws-${activeId}-${BASE_KEYS.table}`;
-        const catalogKey = `ws-${activeId}-${BASE_KEYS.catalog}`;
         const imagesKey = `ws-${activeId}-${BASE_KEYS.images}`;
         const uiPrefsKey = `ws-${activeId}-${BASE_KEYS.uiPrefs}`;
 
@@ -187,15 +194,28 @@ export default function App() {
         }
 
         // Catalog: only apply cloud if local is empty
-        const localCatalog = localStorage.getItem(catalogKey);
+        const localCatalog = localStorage.getItem(catKey);
         if (catalogData?.specialPages && !localCatalog) {
           useCatalogPageStore.setState({
             specialPages: catalogData.specialPages,
             pageOrder: catalogData.pageOrder || useCatalogPageStore.getState().pageOrder,
             documentStyles: { ...useCatalogPageStore.getState().documentStyles, ...catalogData.documentStyles },
             ...(catalogData._nextId ? { _nextId: catalogData._nextId } : {}),
+            // Per-catalog element overrides — previously dropped on cloud load
+            // (localStorage-only), which lost per-element edits on a fresh device.
+            ...(catalogData.overrides ? { overrides: catalogData.overrides } : {}),
           });
-          localStorage.setItem(catalogKey, JSON.stringify(catalogData));
+          localStorage.setItem(catKey, JSON.stringify(catalogData));
+        }
+
+        // Catalog registry (multi-catalog list + names): apply cloud if local is
+        // empty (new device). The active-id pointer was already read at init, so
+        // applyCloud only adopts the LIST, not the active cursor.
+        const registryKey = `ws-${activeId}-${BASE_KEYS.catalogs}`;
+        const localRegistry = localStorage.getItem(registryKey);
+        if (registryData?.catalogs && !localRegistry) {
+          useCatalogsStore.getState().applyCloud(registryData);
+          localStorage.setItem(registryKey, JSON.stringify(registryData));
         }
 
         // Profile: cloud fills in missing fields (non-destructive merge)

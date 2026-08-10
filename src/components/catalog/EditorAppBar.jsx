@@ -17,6 +17,7 @@ import { COLOR_MODE_CYCLE, COLOR_MODE_NEXT_LABEL, COLOR_MODE_ICONS } from '../la
 import FeedbackButton from '../layout/FeedbackButton';
 import useProfileDrawer from '../../store/useProfileDrawer';
 import BrandSwitcher from '../workspace/BrandSwitcher';
+import CatalogSwitcher from './CatalogSwitcher';
 
 const NI = {
   images: <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" /><circle cx="8.5" cy="8.5" r="1.5" /><polyline points="21 15 16 10 5 21" /></svg>,
@@ -187,8 +188,11 @@ export default function EditorAppBar({
           onChange={(e) => onDocNameChange?.(e.target.value)}
           placeholder="Name your catalog"
           spellCheck={false}
-          style={{ fontSize: 14, fontWeight: 500, color: 'var(--fg)', background: 'transparent', outline: 'none', border: 0, minWidth: 80, flex: '1 1 240px', textOverflow: 'ellipsis' }}
+          style={{ fontSize: 14, fontWeight: 500, color: 'var(--fg)', background: 'transparent', outline: 'none', border: 0, minWidth: 80, flex: '0 1 240px', textOverflow: 'ellipsis' }}
         />
+        {/* Multi-catalog: switch / new / duplicate / delete within this brand.
+            Demo has no real persistence, so no switcher there. */}
+        {!isDemo && <CatalogSwitcher />}
       </div>
 
       {/* Ship cluster — the check-and-output actions (Review → Present → Save →

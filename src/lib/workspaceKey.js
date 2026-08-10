@@ -52,12 +52,46 @@ export const BASE_KEYS = {
   categoryExtraData: 'produlog-category-extra-data',
   review: 'produlog-review',
   userTemplates: 'produlog-user-templates',
+  catalogs: 'produlog-catalogs', // per-brand catalog registry (list + names + active id)
 };
 
 // Strip any `ws-<id>-` prefix from a store_key. Used by cloudStorage so
 // cloud rows always have clean base keys — team_id is the isolation axis.
 export function stripWsPrefix(key) {
   return key.replace(/^ws-[^-]+-/, '');
+}
+
+// ── Multi-catalog support ──────────────────────────────────────────────────
+// A brand (team) can hold several catalogs. The active catalog id is stored
+// per-team (under the ws- prefix). A null/'default' id maps to the LEGACY
+// unsuffixed catalog key, so pre-existing single-catalog data is never migrated
+// or moved — the default catalog IS the old row. Extra catalogs append
+// `::cat-<id>`; the `::` survives stripWsPrefix (only the ws- prefix is stripped),
+// so each catalog becomes its own user_data row keyed by (team_id, store_key).
+export const ACTIVE_CATALOG_KEY = 'produlog-active-catalog-id';
+
+export function getActiveCatalogId() {
+  if (isDemoContext()) return null;
+  try {
+    return localStorage.getItem(wsKey(ACTIVE_CATALOG_KEY)) || null;
+  } catch {
+    return null;
+  }
+}
+
+// Catalog storage key for an EXPLICIT team + catalog (used at boot, where the
+// active team id is known before the store modules finish hydrating).
+export function catalogKeyForTeam(teamId, catalogId) {
+  const base = teamId ? `ws-${teamId}-${BASE_KEYS.catalog}` : BASE_KEYS.catalog;
+  return (!catalogId || catalogId === 'default') ? base : `${base}::cat-${catalogId}`;
+}
+
+// Catalog storage key for the currently active team + active catalog. Equals
+// wsKey(BASE_KEYS.catalog) exactly when no extra catalog is selected (back-compat).
+export function catalogKey() {
+  const base = wsKey(BASE_KEYS.catalog);
+  const id = getActiveCatalogId();
+  return (!id || id === 'default') ? base : `${base}::cat-${id}`;
 }
 
 // Backwards-compat alias expected by older imports. Kept so the first-gen

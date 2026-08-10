@@ -1170,3 +1170,60 @@ updated: 2026-07-23
 ## Städ: död kod ut, EditorInspector-split, onboarding-i18n, xlsx-vendoring
 KLART 2026-07-23: (1) död kod raderad — FreeFormEditor.jsx + EditorCanvas.jsx + EditorToolbar.jsx (~1 200 rader; resizeImage-utilen extraherad till src/utils/resizeImage.js, 2 importörer omkopplade) + "Old stuff/" ur repot. (4) xlsx vendorerad: vendor/xlsx-0.20.3.tgz (sha256 8dc73fc3…) — CDN-länken är inte längre single point of failure för installs/CI. (5) @imgly/background-removal pinnad exakt 1.7.0 (wasm 22,8 MB mot CF:s 25 MB-tak — bumpa ALDRIG utan att kolla wasm-storleken, se vite.config.js-kommentar).
 KVAR (Opus-session, mekaniskt m skyddsnätet): (2) dela EditorInspector.jsx (2 233 rader) i paneler. (3) OnboardingWizard hårdkodad engelska — dra genom t() (inkl. nya UnifiedDoor).
+
+---
+id: multi-catalog-per-brand
+status: doing
+priority: P2
+tags: [growth, architecture, additive, idea]
+created: 2026-08-10
+updated: 2026-08-10
+---
+BYGGT 2026-08-10 (verifierat inloggat på Swedign, ej än prod-verifierat): catalogKey()/catalogKeyForTeam() + ACTIVE_CATALOG_KEY i workspaceKey.js (default/null=legacy-nyckel → back-compat), useCatalogsStore.js (register + create/switch/rename/duplicate/delete, reload-baserat byte), CatalogSwitcher.jsx i app-baren, docName↔register (namn persisteras äntligen), App.jsx-bootstrap laddar per-katalog-nyckel + register + overrides-fix. Verifierat: skapa/växla/isolering/rename-persist/radera+guard/duplicera. Ingen DB-migration.
+
+## Flera kataloger per brand (skapa / lista / öppna / byt namn / duplicera)
+**Idag: en brand = exakt EN katalog (1:1). Ingen väg att skapa en parallell katalog, ingen katalog-lista att återgå till, och katalognamnet sparas inte ens.** Vill man ha två kataloger på samma varumärke (säsong A/W vs S/S, wholesale-linesheet vs retail, olika kunder) är enda vägen idag att skapa en ny *brand*. Verifierat 2026-08-10 (kod + inloggad live-app).
+
+**Nuläge (evidens):**
+- Katalogen lagras som ETT JSON-block på en KONSTANT nyckel `produlog-catalog-pages` per brand, kopplad till `team_id`. Load = `.eq('team_id',…).eq('store_key',…).maybeSingle()` (src/lib/cloudStorage.js:59-64), save = upsert `onConflict: 'team_id,store_key'` (src/lib/cloudStorage.js:196). Varje sparning skriver över SAMMA rad — aldrig en ny. Ingen `catalogs`-tabell, inget `catalog_id`.
+- Ingen "Ny katalog"/"Mina kataloger"/katalog-väljare i UI:t (bara brand-väljaren + template-galleriet). Konto-menyn = Profil/Logga ut.
+- Katalognamnet ("Swedign Catalog") = kosmetiskt lokalt React-state, seedas ur brandnamnet, persistas EJ (CatalogPage.jsx:211-213). Redan flaggat i `katalognamn-i-onboarding` ("docName persistas ej över reload").
+- "Spara som mall" = separat koncept (återanvändbar DESIGN-mall på andra brands, egen store `produlog-user-templates`), inte en andra katalog.
+
+**Varför lätt-ish (ingen destruktiv migration):** `user_data`-tabellen tillåter REDAN godtyckligt många rader per team — 1:1-låsningen sitter bara i (a) konstant `store_key`, (b) kosmetiskt namn, (c) saknad UI. Så det är mest store-plumbing + ny yta, inte schema-migration.
+
+**Bygg-plan (additivt, Skyddsräcke 1 — manuella läget orört):**
+1. Baka `catalogId` in i store-nyckeln, t.ex. `produlog-catalog-pages:<catalogId>` (wsKey/workspaceKey.js) → N kataloger per brand utan DB-ändring. Bakåtkompat: befintlig nyckel = "default"-katalogen.
+2. Persistera namnet som riktig per-katalog-metadata (idag kastas det).
+3. Katalog-index per brand: liten lista `{id, namn, uppdaterad, thumb?}` (egen store_key, cloud-synkad som allt annat).
+4. Ny UI: "Mina kataloger"-lista (empty-state-dörr + i editorns app-bar) med Ny / Öppna / Byt namn / Duplicera / Radera. Öppna = `loadCatalogState` på vald katalogs blob (befintlig publik action → inget nytt renderlager).
+
+**Strategisk koppling:** riktig lucka för säsongs-/kund-kataloger, kopplar till linesheet + dela-länk-arbetet (shared_catalogs kan redan hålla flera publicerade snapshots). Bra kandidat att låta dirigenten seeda en ny katalog i.
+
+---
+id: consolidate-pagerail-pagelist
+status: doing
+priority: P3
+tags: [ux, refactor, cleanup, idea]
+created: 2026-08-10
+updated: 2026-08-10
+---
+BYGGT 2026-08-10 (verifierat i demo-läget): PageListPanel.jsx raderad, PAGES-sektionen ur CatalogSidebar (meny=CONTENT/DESIGN/ASSETS), PageRail fick "+ Lägg till sida"-popover (avslagna specials + Tom sida via togglePage/addFreePage) + per-miniatyr dölj-kontroll (togglePage). Mönster A valt. focusStyleSection page-* repointat till onEditPage (Inspector).
+
+## Sido-struktur på ETT ställe: slå ihop SIDOR-railen + PAGES-sektionen
+**IA-skavank:** editorns vänstersida har två sido-saker sida vid sida som är lätta att blanda ihop — "SIDOR"-railen (numrerade miniatyrer, PageRail.jsx, monterad i CatalogPage.jsx:964 som `sideRail`) OCH "PAGES"-sektionen i accordion-menyn (PageListPanel.jsx, monterad via CatalogSidebar.jsx:238). Två "sidor"-koncept = förvirring.
+
+**Kärnobservation (gör lösningen liten):** PageRail gör REDAN nästan allt PageListPanel gör — lägga till (`addFreePage`), ta bort (`removeFreePage`), byta namn (`updatePageLabel`), ändra ordning (drag → `setPageOrder`), öppna/scrolla. Railen visar bara *påslagna* sidor (`visibleEntries`-filter, PageRail.jsx:119-128). **Det ENDA unika PageListPanel har är på/av-toggeln för de 5 specialsidorna** (`togglePage('page_front'|'page_toc'|'page_brand'|'page_season'|'page_back')`, PageListPanel.jsx:105-119) + "Set up in Profile"-hintar för Story/Collection. Det är hela överlappet.
+
+**Lösning (direktion vald 2026-08-10):**
+1. **Flytta på/av-reglagen in i SIDOR-railen** och **radera PageListPanel** (PAGES-sektionen ur accordionen). Menyn blir ren: CONTENT / DESIGN / ASSETS. Logisk uppdelning: **railen = struktur & navigation, menyn = stil & innehåll.** Layout/Templates(Mall)/Varumärke/Format/Assets rörs INTE — de bor kvar i menyn.
+2. **Öppen del-fråga — hur slår man PÅ en avslagen specialsida (som saknar miniatyr)?** Två mönster:
+   - **(A, rekommenderad) "+ Lägg till sida"-meny** överst i railen som listar de specialsidor som inte är på än (Index/Story/Collection/Back) + "Tom sida". Varje miniatyr får en ⋯-meny (Öppna / Dölj=togglePage off / Byt namn). Renast rail, matchar Keynote/PowerPoint. Enklast att bygga.
+   - **(B) "Spök"-miniatyrer**: railen visar alla specialsidor jämt, avslagna som nedtonade med öga-ikon (klick = på). Starkaste "en sanning" men mer att rendera + plottrigt med många sidor.
+3. **Placering: railen stannar som separat vänsterkolumn (default)** + behåll hopfäll-strimlan (`produlog-pagerail-collapsed` finns redan) som bredd-ventil. Motivering: railens superkraft är ÖVERBLICK — full-höjd kolumn visar ~8–10 miniatyrer på en gång (Keynote/PowerPoint/InDesign-konvention för flersidiga dokument). "Alltid synlig" har vi redan (kolumnen är permanent). Botten-fäst-i-panelen-hybrid (railen under Assets, alltid expanderad, single-open ovanför) övervägdes — smart, men kläms av den utfällda inställnings-sektionen → tappar överblicken. Position "till höger om menyn" bortvald (petar reglagen bort från canvasen).
+
+**Framtida, EJ nu (dokumenterat så scope inte glider):**
+- Om kompakt-efterfrågan dyker upp: en billig **växel vänster-kolumn ⇄ i-panelen** (menyval, flippar `sideRail`↔`bottomRail`/`embedded` — varianterna finns redan i PageRail, persista en flagga). Timmar, inte dagar.
+- **Medvetet bortvalt som överarbetat:** flyttbar drag-n-drop-modul med dock-zoner. Power-user/IDE-feature, fel för Vanessa-personan, dyr + två layout-lägen att aldrig-gå-sönder. Bygg INTE spekulativt; välj bra default (denna), servera ev. framtida behov med växeln ovan.
+
+**Skyddsräcke 1 (additivt):** allt via befintliga publika store-actions (togglePage/addFreePage/removeFreePage/updatePageLabel/setPageOrder). Ingen ny datamodell, manuella läget orört. Netto: −1 komponent (PageListPanel), railen får en liten "+ Lägg till/⋯"-kontroll.

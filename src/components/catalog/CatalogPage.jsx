@@ -18,12 +18,13 @@ import TemplateAppliedToast from './TemplateAppliedToast';
 import useIsMobile from '../../hooks/useIsMobile';
 import useImageStore from '../../store/useImageStore';
 import useUiPrefsStore from '../../store/useUiPrefsStore';
-import { wsKey, BASE_KEYS } from '../../lib/workspaceKey';
+import { catalogKey } from '../../lib/workspaceKey';
 import { collectValidIds } from '../../lib/catalogOverrides';
 import { collectionColumnIndex, parseCollections, uniqueCollections } from '../../lib/collectionColumns';
 import { accessoryColumnIndex, buildAccessoryMap } from '../../lib/accessoryColumns';
 import { useT } from '../../i18n/useI18n';
 import useProfileStore from '../../store/useProfileStore';
+import useCatalogsStore from '../../store/useCatalogsStore';
 import CatalogSidebar from './CatalogSidebar';
 import EditorAppBar from './EditorAppBar';
 import EditorInspector from './EditorInspector';
@@ -70,7 +71,7 @@ export default function CatalogPage({ forceBare = false } = {}) {
     useCallback((state) => {
       useCatalogPageStore.setState(state);
       const { specialPages, pageOrder, _nextId, documentStyles, overrides } = useCatalogPageStore.getState();
-      localStorage.setItem(wsKey(BASE_KEYS.catalog), JSON.stringify({ specialPages, pageOrder, _nextId, documentStyles, overrides }));
+      localStorage.setItem(catalogKey(), JSON.stringify({ specialPages, pageOrder, _nextId, documentStyles, overrides }));
     }, [])
   );
 
@@ -212,17 +213,29 @@ export default function CatalogPage({ forceBare = false } = {}) {
   const [mode, setMode] = useState('design');
   const [docName, setDocName] = useState('');
   const brandName = useProfileStore((s) => s.brandName);
-  // Warm default: a fresh catalog inherits the brand's name ("Acme Catalog")
-  // instead of a cold "Untitled catalog". Seeded once; the field stays editable
-  // and an empty name shows an inviting placeholder in the app bar.
+  const isDemo = typeof window !== 'undefined' && window.location.pathname.startsWith('/demo');
+  // Multi-catalog: the app-bar name IS the active catalog's name, persisted in
+  // the catalog registry (useCatalogsStore). Seed from there; fall back to the
+  // brand-derived name ("Acme Catalog") so a fresh/default catalog is never a
+  // cold "Untitled catalog". Editing the field renames the active catalog.
+  const catalogsList = useCatalogsStore((s) => s.catalogs);
+  const activeCatalogId = useCatalogsStore((s) => s.activeId);
+  const renameCatalog = useCatalogsStore((s) => s.renameCatalog);
+  const activeCatalogName = (catalogsList.find((c) => c.id === activeCatalogId)?.name || '').trim();
   const docNameSeeded = useRef(false);
   useEffect(() => {
-    if (!docNameSeeded.current && !docName && brandName && brandName.trim()) {
-      setDocName(`${brandName.trim()} Catalog`);
+    if (docNameSeeded.current || docName) return;
+    const seed = (!isDemo && activeCatalogName)
+      || (brandName && brandName.trim() ? `${brandName.trim()} Catalog` : '');
+    if (seed) {
+      setDocName(seed);
       docNameSeeded.current = true;
     }
-  }, [brandName, docName]);
-  const isDemo = typeof window !== 'undefined' && window.location.pathname.startsWith('/demo');
+  }, [brandName, docName, activeCatalogName, isDemo]);
+  const handleDocNameChange = useCallback((v) => {
+    setDocName(v);
+    if (!isDemo && activeCatalogId) renameCatalog(activeCatalogId, v);
+  }, [isDemo, activeCatalogId, renameCatalog]);
   // The "Data" mode toggle leaves the editor for the dedicated /tables page —
   // bulk/structural data work lives there; the right inspector handles single
   // products in-context. (The in-editor mini data drawer was removed to avoid
@@ -932,7 +945,7 @@ export default function CatalogPage({ forceBare = false } = {}) {
       <EditorAppBar
         workspaceName={brandName || 'Workspace'}
         docName={docName}
-        onDocNameChange={setDocName}
+        onDocNameChange={handleDocNameChange}
         pageCount={pageInfo.total || 0}
         mode={mode}
         onModeChange={handleModeChange}

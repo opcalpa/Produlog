@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import { saveStore } from '../lib/cloudStorage';
-import { wsKey, BASE_KEYS } from '../lib/workspaceKey';
+import { catalogKey } from '../lib/workspaceKey';
 import { defaultCoverFields } from '../lib/coverObjects';
 
 const defaultDocumentStyles = {
@@ -101,7 +101,7 @@ const defaultDocumentStyles = {
 
 function loadFromStorage() {
   try {
-    const raw = localStorage.getItem(wsKey(BASE_KEYS.catalog));
+    const raw = localStorage.getItem(catalogKey());
     if (raw) {
       const parsed = JSON.parse(raw);
       if (parsed.specialPages && parsed.pageOrder) return parsed;
@@ -115,7 +115,7 @@ function loadFromStorage() {
 function persist(get) {
   const { specialPages, pageOrder, _nextId, documentStyles, overrides } = get();
   const data = { specialPages, pageOrder, _nextId, documentStyles, overrides };
-  const key = wsKey(BASE_KEYS.catalog);
+  const key = catalogKey();
   localStorage.setItem(key, JSON.stringify(data));
   saveStore(key, data);
 }
