@@ -1,8 +1,14 @@
 import { useMemo, useRef, useState } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import useCatalogPageStore from '../../store/useCatalogPageStore';
+import useProfileStore from '../../store/useProfileStore';
+import useProfileDrawer from '../../store/useProfileDrawer';
 import { useT } from '../../i18n/useI18n';
 import SpecialPagePreview from './SpecialPagePreview';
+
+// Fixed display order for the special (template) pages in the "Add page" menu —
+// mirrors the old PageListPanel card order (Front, Index, Story, Collection, Back).
+const SPECIAL_ORDER = ['page_front', 'page_toc', 'page_brand', 'page_season', 'page_back'];
 
 const THUMB_WIDTH = 92;
 
@@ -98,10 +104,48 @@ export default function PageRail({ currentPageIndex, onScrollToPage, onEditPage,
   const removeFreePage = useCatalogPageStore((s) => s.removeFreePage);
   const setPageOrder = useCatalogPageStore((s) => s.setPageOrder);
   const updatePageLabel = useCatalogPageStore((s) => s.updatePageLabel);
+  const togglePage = useCatalogPageStore((s) => s.togglePage);
+
+  // Profile presence — drives the "needs profile data" hint on Story/Collection,
+  // preserved from the old PageListPanel BrandCard/SeasonCard.
+  const { hasBrandData, hasSeasonData } = useProfileStore(useShallow((s) => ({
+    hasBrandData: Boolean(s.brandStory || s.brandImage),
+    hasSeasonData: Boolean(s.seasonTitle || s.seasonImage),
+  })));
 
   const dragFrom = useRef(null);
+  const addBtnRef = useRef(null);
   const [dragOverIdx, setDragOverIdx] = useState(null);
   const [renamingId, setRenamingId] = useState(null);
+  // "Add page" menu: which disabled special pages / blank page can be added.
+  const [addMenu, setAddMenu] = useState(null); // null | { left, top }
+
+  // Special (template) pages always exist in specialPages (enabled:false when
+  // off), so re-enabling one is just togglePage(id) — no creation. List the
+  // ones currently OFF for the "Add page" menu, in canonical order.
+  const disabledSpecials = useMemo(
+    () => SPECIAL_ORDER.filter((id) => specialPages[id] && !specialPages[id].enabled),
+    [specialPages],
+  );
+
+  function openAddMenu() {
+    const r = addBtnRef.current?.getBoundingClientRect();
+    if (r) setAddMenu({ left: Math.round(r.right + 6), top: Math.round(r.top) });
+    else setAddMenu({ left: 100, top: 100 });
+  }
+  function enableSpecial(id) {
+    togglePage(id);          // enabled:false → true; the thumbnail appears in the rail
+    onEditPage?.(id);        // open it for editing (parity with old PageListPanel add)
+    setAddMenu(null);
+  }
+  function addBlankPage() {
+    const id = addFreePage();
+    onEditPage?.(id);
+    setAddMenu(null);
+  }
+  function hideSpecial(id) {
+    togglePage(id);          // enabled:true → false; drops out of visibleEntries
+  }
   const [collapsed, setCollapsed] = useState(() => {
     try {
       return localStorage.getItem('produlog-pagerail-collapsed') === '1';
@@ -318,7 +362,80 @@ export default function PageRail({ currentPageIndex, onScrollToPage, onEditPage,
             <svg width="8" height="8" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3"><line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" /></svg>
           </button>
         )}
+
+        {/* Hide button (special / template pages) — turns the page off via
+            togglePage, so it drops out of visibleEntries. Re-add it from the
+            "+ Add page" menu. Uses togglePage (NOT removeFreePage, which guards
+            type==='free'). */}
+        {!isFree && !isData && pageObj && renamingId !== entry.id && (
+          <button
+            onClick={(e) => {
+              e.stopPropagation();
+              hideSpecial(entry.id);
+            }}
+            className="absolute top-1 left-1 w-4 h-4 rounded-full bg-white border border-gray-200 text-gray-300 hover:text-gray-700 hover:border-gray-400 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center"
+            title={t('hidePage') || 'Hide page'}
+          >
+            <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M17.94 17.94A10 10 0 0 1 12 20C7 20 2.73 16.11 1 12a18.5 18.5 0 0 1 5.06-5.94M9.9 4.24A9 9 0 0 1 12 4c5 0 9.27 3.89 11 8a18.5 18.5 0 0 1-2.16 3.19M1 1l22 22" /></svg>
+          </button>
+        )}
       </div>
+    );
+  }
+
+  // "+ Add page" popover — lists the disabled special/template pages (re-enable
+  // via togglePage) plus a blank page. Fixed-positioned so the narrow rail's
+  // overflow never clips it. Rendered inside each variant's return.
+  function renderAddMenu() {
+    if (!addMenu) return null;
+    const hover = {
+      onMouseEnter: (e) => { e.currentTarget.style.background = 'var(--bg-3)'; },
+      onMouseLeave: (e) => { e.currentTarget.style.background = 'transparent'; },
+    };
+    const rowStyle = { display: 'flex', alignItems: 'center', gap: 8, width: '100%', textAlign: 'left', padding: '7px 8px', color: 'var(--fg)', fontSize: 13, borderRadius: 8, background: 'transparent', transition: 'background 0.12s' };
+    return (
+      <>
+        <div style={{ position: 'fixed', inset: 0, zIndex: 60 }} onClick={() => setAddMenu(null)} />
+        <div
+          style={{ position: 'fixed', left: addMenu.left, top: addMenu.top, zIndex: 61, width: 210, maxHeight: '70vh', overflowY: 'auto', background: 'var(--bg-2)', border: '1px solid var(--rule)', borderRadius: 10, boxShadow: '0 12px 32px rgba(0,0,0,0.28)', padding: 6 }}
+          onClick={(e) => e.stopPropagation()}
+        >
+          <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--fg-4)', letterSpacing: '0.1em', padding: '4px 8px 6px' }}>
+            {t('addPage') || 'Add page'}
+          </div>
+          {disabledSpecials.length === 0 && (
+            <div style={{ fontSize: 11, color: 'var(--fg-4)', padding: '2px 8px 8px' }}>
+              {t('allTemplatePagesOn') || 'All template pages are on.'}
+            </div>
+          )}
+          {disabledSpecials.map((id) => {
+            const page = specialPages[id];
+            const needsProfile = (id === 'page_brand' && !hasBrandData) || (id === 'page_season' && !hasSeasonData);
+            return (
+              <div key={id}>
+                <button {...hover} onClick={() => enableSpecial(id)} style={rowStyle}>
+                  <span style={{ color: 'var(--fg-3)', display: 'flex', flexShrink: 0 }}><TypeIcon type={page.type} /></span>
+                  <span style={{ flex: 1, minWidth: 0 }}>{labelForEntry({ id, type: page.type }, specialPages, t)}</span>
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" style={{ color: 'var(--fg-4)', flexShrink: 0 }}><line x1="12" y1="5" x2="12" y2="19" /><line x1="5" y1="12" x2="19" y2="12" /></svg>
+                </button>
+                {needsProfile && (
+                  <button
+                    onClick={() => { setAddMenu(null); useProfileDrawer.getState().openProfile(); }}
+                    style={{ fontSize: 10, color: 'var(--accent)', padding: '0 8px 6px 30px', textAlign: 'left', width: '100%', textDecoration: 'underline', textUnderlineOffset: 2 }}
+                  >
+                    {t('setUpInProfile') || 'Set up in Profile'}
+                  </button>
+                )}
+              </div>
+            );
+          })}
+          <div style={{ height: 1, background: 'var(--rule)', margin: '6px 4px' }} />
+          <button {...hover} onClick={addBlankPage} style={rowStyle}>
+            <span style={{ color: 'var(--fg-3)', display: 'flex', flexShrink: 0 }}><TypeIcon type="free" /></span>
+            <span style={{ flex: 1, minWidth: 0 }}>{t('addFreePage') || 'Blank page'}</span>
+          </button>
+        </div>
+      </>
     );
   }
 
@@ -348,8 +465,9 @@ export default function PageRail({ currentPageIndex, onScrollToPage, onEditPage,
         <div style={{ flex: 1, overflowY: 'auto', overflowX: 'hidden', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8, padding: '10px 0' }}>
           {physicalList.map((item) => renderThumb(item))}
           <button
-            onClick={() => addFreePage()}
-            title={t('addFreePage') || '+ Add free page'}
+            ref={addBtnRef}
+            onClick={openAddMenu}
+            title={t('addPage') || 'Add page'}
             className="pl-iconbtn"
             style={{ flexShrink: 0, width: thumbW, height: 84, border: '1px dashed var(--rule-2)', color: 'var(--fg-3)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
           >
@@ -358,6 +476,7 @@ export default function PageRail({ currentPageIndex, onScrollToPage, onEditPage,
             </svg>
           </button>
         </div>
+        {renderAddMenu()}
       </div>
     );
   }

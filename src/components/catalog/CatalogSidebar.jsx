@@ -2,7 +2,6 @@ import { useState, useEffect, useMemo, useCallback, useImperativeHandle, forward
 import ColumnFilter from './ColumnFilter';
 import { FilterDropdown } from './FilterDropdown';
 import SizeControls from './SizeControls';
-import PageListPanel from './PageListPanel';
 import DocumentStylePanel from './DocumentStylePanel';
 import CollapsibleSection from './CollapsibleSection';
 import MasterElementsPanel from './MasterElementsPanel';
@@ -25,7 +24,6 @@ import {
 // Direction B 6-tab rail. Existing panels are re-bucketed (not rewritten);
 // focusStyleSection's tab targets are kept in sync below.
 const TABS = [
-  { id: 'pages', label: 'Pages', icon: 'M9 12h6m-6 4h6m2 5H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5.586a1 1 0 0 1 .707.293l5.414 5.414a1 1 0 0 1 .293.707V19a2 2 0 0 1-2 2z' },
   { id: 'content', label: 'Content', icon: 'M4 6h16M4 12h16M4 18h16' },
   { id: 'design', label: 'Design', icon: 'M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5' },
   { id: 'assets', label: 'Assets', icon: 'M4 16l4.586-4.586a2 2 0 0 1 2.828 0L16 16m-2-2l1.586-1.586a2 2 0 0 1 2.828 0L20 14m-6-6h.01M6 20h12a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2z' },
@@ -46,7 +44,6 @@ export default forwardRef(function CatalogSidebar({
   width,
   onDragHandle,
   onEditPage,
-  tocCategories,
   documentStyles,
   onDocumentStyleChange,
   onApplyTemplate,
@@ -64,7 +61,6 @@ export default forwardRef(function CatalogSidebar({
   // availableRoles is the union of role tags present in selected product
   // folders, computed in CatalogPage via useImageLookup.
   availableRoles = [],
-  onScrollToPage,
   onPlaceAssetOnPage,
   onSetAssetAsBackground,
 }, ref) {
@@ -76,8 +72,9 @@ export default forwardRef(function CatalogSidebar({
   // Which accordion section is open. '' = all collapsed. Single-open: opening
   // one closes the others (the section menu stays compact next to the SIDOR
   // rail). Was the tab-rail's activeTab; kept the name so focusStyleSection and
-  // the produlog:sidebar-tab event still drive it unchanged.
-  const [activeTab, setActiveTab] = useState('pages');
+  // the produlog:sidebar-tab event still drive it unchanged. Default 'content'
+  // now that the PAGES section moved into the SIDOR rail.
+  const [activeTab, setActiveTab] = useState('content');
   const [showInspector, setShowInspector] = useState(false);
   const t = useT();
 
@@ -129,36 +126,19 @@ export default forwardRef(function CatalogSidebar({
   }
 
   const focusStyleSection = useCallback((target) => {
-    // Page-type targets live in the Content tab (Pages section),
-    // all other targets live in the Design tab.
-    const pageCardTargets = {
-      'page-front': 'page-card-front',
-      'page-toc': 'page-card-toc',
-      'page-brand': 'page-card-brand',
-      'page-season': 'page-card-season',
-      'page-back': 'page-card-back',
+    // Page-type targets (the special/template pages) are now edited via the
+    // Inspector — the PAGES on/off cards moved into the SIDOR rail. Opening the
+    // page for editing is the equivalent of the old "scroll to its card".
+    const pageEditTargets = {
+      'page-front': 'page_front',
+      'page-toc': 'page_toc',
+      'page-brand': 'page_brand',
+      'page-season': 'page_season',
+      'page-back': 'page_back',
     };
 
-    if (pageCardTargets[target]) {
-      setActiveTab('pages');
-      requestAnimationFrame(() => {
-        setTimeout(() => {
-          const el = document.getElementById(pageCardTargets[target]);
-          if (el) {
-            // Expand the card if collapsed (click its collapse button)
-            const collapseBtn = el.querySelector('button');
-            const chevron = el.querySelector('svg');
-            if (chevron?.classList?.contains('-rotate-90') && collapseBtn) {
-              collapseBtn.click();
-            }
-            setTimeout(() => {
-              el.scrollIntoView({ behavior: 'smooth', block: 'center' });
-              el.classList.add('style-highlight');
-              setTimeout(() => el.classList.remove('style-highlight'), 2000);
-            }, 100);
-          }
-        }, 100);
-      });
+    if (pageEditTargets[target]) {
+      onEditPage?.(pageEditTargets[target]);
       return;
     }
 
@@ -212,7 +192,7 @@ export default forwardRef(function CatalogSidebar({
         }, 150);
       }, 100);
     });
-  }, []);
+  }, [onEditPage]);
 
   useImperativeHandle(ref, () => ({ focusStyleSection }), [focusStyleSection]);
 
@@ -231,14 +211,6 @@ export default forwardRef(function CatalogSidebar({
           one shows the exact same content the tab did. The SIDOR page rail is a
           separate panel to the left now. */}
       <div className="flex-1 min-h-0 overflow-y-auto sidebar-scroll flex flex-col">
-        {renderSectionHeader('pages')}
-        {activeTab === 'pages' && (
-          // Page on/off cards — the SIDOR thumbnail rail is its own left panel now.
-          <div className="pl-panel-dark" style={{ padding: '12px 14px' }}>
-            <PageListPanel onEditPage={onEditPage} tocCategories={tocCategories} onScrollToPage={onScrollToPage} />
-          </div>
-        )}
-
         {renderSectionHeader('content')}
         {activeTab === 'content' && (
           <div className="pl-panel-dark p-5 flex flex-col gap-5">
