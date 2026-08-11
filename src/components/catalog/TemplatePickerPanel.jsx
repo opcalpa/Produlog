@@ -1,9 +1,10 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useMemo } from 'react';
 import { CATALOG_TEMPLATES, mapTemplateToDocumentStyles } from '../../data/catalogTemplates';
 import useUserTemplatesStore from '../../store/useUserTemplatesStore';
 import SaveAsTemplateModal from './SaveAsTemplateModal';
 import TemplateDetailModal from './TemplateDetailModal';
-import { MiniCatalogPreview, dsToPreviewStyles } from './templatePreview';
+import { MiniCatalogPreview, dsToPreviewStyles, sampleProductsFromTable } from './templatePreview';
+import useTableStore from '../../store/useTableStore';
 
 /* Collect all unique Google Fonts used by templates and preload them */
 const SYSTEM_FONTS = new Set([
@@ -36,7 +37,7 @@ function preloadTemplateFonts() {
 }
 
 // One template card — Direction B chrome (dark/mono/acid), warm-paper preview inside.
-function TemplateCard({ tpl, isActive, previewStyles, badge, onApply, onDetails, onDelete }) {
+function TemplateCard({ tpl, isActive, previewStyles, badge, onApply, onDetails, onDelete, products }) {
   return (
     <div
       className="group"
@@ -48,7 +49,7 @@ function TemplateCard({ tpl, isActive, previewStyles, badge, onApply, onDetails,
       }}
     >
       <button onClick={() => onApply(tpl)} style={{ display: 'block', border: 0, padding: 0, background: 'none', cursor: 'pointer', textAlign: 'left' }}>
-        <MiniCatalogPreview styles={previewStyles} />
+        <MiniCatalogPreview styles={previewStyles} products={products} />
       </button>
       <div style={{ padding: '7px 9px 8px', display: 'flex', flexDirection: 'column', gap: 2 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
@@ -94,6 +95,10 @@ function TemplateCard({ tpl, isActive, previewStyles, badge, onApply, onDetails,
 }
 
 export default function TemplatePickerPanel({ onApply, onApplyFull, onOpenSaveTemplate, documentStyles }) {
+  const tableHeaders = useTableStore((s) => s.headers);
+  const tableRows = useTableStore((s) => s.rows);
+  // Real products so every thumbnail previews YOUR catalog (memo: rows are stable refs).
+  const products = useMemo(() => sampleProductsFromTable(tableHeaders, tableRows, 3), [tableHeaders, tableRows]);
   // Active template is the one whose ID is stored in documentStyles, so the
   // "Current" marker survives reloads, route changes, and remounts.
   const activeId = documentStyles?.templateId || null;
@@ -140,7 +145,7 @@ export default function TemplatePickerPanel({ onApply, onApplyFull, onOpenSaveTe
           <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--fg-3)', marginBottom: 8 }}>Custom templates</div>
           <div className="grid grid-cols-2" style={{ gap: 8 }}>
             {fullTemplates.map((t) => (
-              <TemplateCard key={t.id} tpl={t} isActive={activeId === t.id} previewStyles={dsToPreviewStyles(t.styles || t.catalog?.documentStyles)} badge="Full" onApply={applyUser} onDetails={() => setDetail({ tpl: t, isUser: true })} onDelete={handleDelete} />
+              <TemplateCard key={t.id} tpl={t} isActive={activeId === t.id} previewStyles={dsToPreviewStyles(t.styles || t.catalog?.documentStyles)} badge="Full" onApply={applyUser} onDetails={() => setDetail({ tpl: t, isUser: true })} onDelete={handleDelete} products={products} />
             ))}
           </div>
         </div>
@@ -151,7 +156,7 @@ export default function TemplatePickerPanel({ onApply, onApplyFull, onOpenSaveTe
           <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--fg-3)', marginBottom: 8 }}>Your style themes</div>
           <div className="grid grid-cols-2" style={{ gap: 8 }}>
             {styleTemplates.map((t) => (
-              <TemplateCard key={t.id} tpl={t} isActive={activeId === t.id} previewStyles={dsToPreviewStyles(t.styles)} onApply={applyUser} onDetails={() => setDetail({ tpl: t, isUser: true })} onDelete={handleDelete} />
+              <TemplateCard key={t.id} tpl={t} isActive={activeId === t.id} previewStyles={dsToPreviewStyles(t.styles)} onApply={applyUser} onDetails={() => setDetail({ tpl: t, isUser: true })} onDelete={handleDelete} products={products} />
             ))}
           </div>
         </div>
@@ -163,7 +168,7 @@ export default function TemplatePickerPanel({ onApply, onApplyFull, onOpenSaveTe
         )}
         <div className="grid grid-cols-2" style={{ gap: 8 }}>
           {CATALOG_TEMPLATES.map((t) => (
-            <TemplateCard key={t.id} tpl={t} isActive={activeId === t.id} previewStyles={t.styles} onApply={applyBuiltIn} onDetails={() => setDetail({ tpl: t, isUser: false })} />
+            <TemplateCard key={t.id} tpl={t} isActive={activeId === t.id} previewStyles={t.styles} onApply={applyBuiltIn} onDetails={() => setDetail({ tpl: t, isUser: false })} products={products} />
           ))}
         </div>
       </div>
@@ -182,6 +187,7 @@ export default function TemplatePickerPanel({ onApply, onApplyFull, onOpenSaveTe
         <TemplateDetailModal
           template={detail.tpl}
           isUser={detail.isUser}
+          products={products}
           onApply={() => { (detail.isUser ? applyUser : applyBuiltIn)(detail.tpl); setDetail(null); }}
           onClose={() => setDetail(null)}
         />

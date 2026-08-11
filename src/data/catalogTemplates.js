@@ -14,6 +14,10 @@ export const CATALOG_TEMPLATES = [
     id: 'nordic-minimal',
     name: 'Nordic Minimal',
     description: 'White canvas, serif + sans contrast, extreme whitespace',
+    // Gallery-card cover statement + personality chips (design-DNA metadata,
+    // additive — never read by the render engine, only by gallery/detail UI).
+    coverLine: 'Quiet forms.',
+    personality: ['calm', 'airy', 'serif'],
     styles: {
       fontFamily: 'DM Sans',
       headingFont: 'Playfair Display',
@@ -78,6 +82,8 @@ export const CATALOG_TEMPLATES = [
     id: 'tokyo-precision',
     name: 'Tokyo Precision',
     description: 'Strict grid, small text, numbered products, technical elegance',
+    coverLine: 'Stocklist.',
+    personality: ['technical', 'dense', 'numbered'],
     styles: {
       fontFamily: 'Space Grotesk',
       headingFont: 'IBM Plex Serif',
@@ -141,6 +147,8 @@ export const CATALOG_TEMPLATES = [
     id: 'editorial-red',
     name: 'Editorial Bold',
     description: 'Oversized type, dramatic red accent, asymmetric layouts',
+    coverLine: 'Issue 04.',
+    personality: ['bold', 'loud', 'asymmetric'],
     styles: {
       fontFamily: 'Inter',
       headingFont: 'Bebas Neue',
@@ -205,6 +213,8 @@ export const CATALOG_TEMPLATES = [
     id: 'luxury-noir',
     name: 'Luxury Noir',
     description: 'Dark backdrop, warm accents, dramatic studio lighting',
+    coverLine: 'After dark.',
+    personality: ['moody', 'opulent', 'serif'],
     styles: {
       fontFamily: 'Jost',
       headingFont: 'Cormorant',
@@ -271,6 +281,8 @@ export const CATALOG_TEMPLATES = [
     id: 'warm-sand',
     name: 'Warm Sand',
     description: 'Sand tones, soft shadows, featured product emphasis',
+    coverLine: 'Sun-worn.',
+    personality: ['warm', 'organic', 'soft'],
     styles: {
       fontFamily: 'Outfit',
       headingFont: 'Lora',
@@ -337,6 +349,8 @@ export const CATALOG_TEMPLATES = [
     id: 'aesop-clean',
     name: 'Aesop Clean',
     description: 'Category-driven sections, warm grey, editorial left column',
+    coverLine: 'Made slowly.',
+    personality: ['restrained', 'apothecary', 'editorial'],
     styles: {
       fontFamily: 'Inter',
       headingFont: 'Georgia',
@@ -397,6 +411,8 @@ export const CATALOG_TEMPLATES = [
     id: 'rayon-pro',
     name: 'Rayon Pro',
     description: 'Clean white, structured specs, geometric sans, professional',
+    coverLine: 'Line sheet.',
+    personality: ['structured', 'professional', 'tabular'],
     styles: {
       fontFamily: 'DM Sans',
       headingFont: 'DM Serif Display',

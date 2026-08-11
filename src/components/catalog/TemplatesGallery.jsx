@@ -1,7 +1,10 @@
 import { useState, useMemo, useEffect } from 'react';
 import { CATALOG_TEMPLATES, mapTemplateToDocumentStyles } from '../../data/catalogTemplates';
 import useCatalogPageStore from '../../store/useCatalogPageStore';
+import useTableStore from '../../store/useTableStore';
 import DesignInspector from './DesignInspector';
+import TemplateDetailModal from './TemplateDetailModal';
+import { TemplateCoverPreview, TemplateDnaStrip, sampleProductsFromTable } from './templatePreview';
 
 // Full-page, pre-editor "New catalog" gallery (B5). Target:
 // surfaces/templates.html. The in-editor TemplatePickerPanel only
@@ -30,32 +33,19 @@ const CATEGORIES = [
   { id: 'industrial', label: 'Industrial' },
 ];
 
-function CoverPreview({ t }) {
-  const s = t.styles || {};
-  const paper = s.catalogBgColor || s.bgColor || '#ffffff';
-  const ink = s.headingColor || '#1a1a1a';
-  const accent = s.accentColor || '#1a1a1a';
-  const headFont = s.headingFont || s.fontFamily || 'serif';
-  return (
-    <div style={{ position: 'absolute', inset: 0, background: paper, color: ink, padding: '18px 16px', display: 'flex', flexDirection: 'column' }}>
-      <span style={{ fontFamily: 'var(--mono)', fontSize: 8, letterSpacing: '0.16em', opacity: 0.55, textTransform: 'uppercase' }}>Collection 2026</span>
-      <div style={{ flex: 1 }} />
-      <div style={{ fontFamily: `'${headFont}', serif`, fontSize: 30, fontWeight: 500, lineHeight: 0.95, letterSpacing: '-0.03em' }}>{t.name}</div>
-      <div style={{ fontSize: 9, fontWeight: 300, marginTop: 8, color: accent, lineHeight: 1.4 }}>{t.description}</div>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', marginTop: 12 }}>
-        <span style={{ fontFamily: 'var(--mono)', fontSize: 7, opacity: 0.4, letterSpacing: '0.15em', textTransform: 'uppercase' }}>{t.name}</span>
-        <span style={{ width: 18, height: 18, background: accent }} />
-      </div>
-    </div>
-  );
-}
-
 export default function TemplatesGallery({ workspaceName, onUseTemplate, onBlank, onCancel }) {
   const setDocumentStyle = useCatalogPageStore((s) => s.setDocumentStyle);
+  const headers = useTableStore((s) => s.headers);
+  const rows = useTableStore((s) => s.rows);
   const [cat, setCat] = useState('all');
   const [sort, setSort] = useState('popular');
   const [applying, setApplying] = useState(null);
   const [showInspector, setShowInspector] = useState(false);
+  const [detail, setDetail] = useState(null);
+
+  // Real products for the card previews — the gallery shows YOUR catalog in
+  // seven design systems, not placeholder copy.
+  const products = useMemo(() => sampleProductsFromTable(headers, rows, 3), [headers, rows]);
 
   useEffect(() => {
     // Preload template heading/body fonts so the editor opens styled.
@@ -79,7 +69,7 @@ export default function TemplatesGallery({ workspaceName, onUseTemplate, onBlank
     let r = CATALOG_TEMPLATES.slice();
     if (cat !== 'all') r = r.filter((t) => STYLE_OF[t.id] === cat);
     return r;
-  }, [cat, sort]);
+  }, [cat]);
 
   function use(t) {
     setApplying(t.id);
@@ -158,23 +148,32 @@ export default function TemplatesGallery({ workspaceName, onUseTemplate, onBlank
           <div style={{ padding: '24px 40px 80px' }}>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(248px, 1fr))', gap: 26 }}>
               {(sort === 'name' ? [...filtered].sort((a, b) => a.name.localeCompare(b.name)) : filtered).map((t) => (
-                <div key={t.id} style={{ cursor: 'pointer' }}>
-                  <div style={{ aspectRatio: '3 / 4', position: 'relative', overflow: 'hidden', border: '1px solid var(--rule)', boxShadow: '0 14px 30px -10px rgba(0,0,0,0.45)', marginBottom: 12 }}>
-                    <CoverPreview t={t} />
+                <div key={t.id}>
+                  {/* Cover is the hero — click opens the design-DNA detail view */}
+                  <button
+                    onClick={() => setDetail(t)}
+                    aria-label={`View ${t.name} details`}
+                    style={{ all: 'unset', boxSizing: 'border-box', display: 'block', width: '100%', aspectRatio: '3 / 4', position: 'relative', overflow: 'hidden', border: '1px solid var(--rule)', boxShadow: '0 14px 30px -10px rgba(0,0,0,0.45)', marginBottom: 12, cursor: 'pointer', transition: 'border-color .15s, transform .15s' }}
+                    onMouseEnter={(e) => { e.currentTarget.style.borderColor = 'var(--accent)'; e.currentTarget.style.transform = 'translateY(-2px)'; }}
+                    onMouseLeave={(e) => { e.currentTarget.style.borderColor = 'var(--rule)'; e.currentTarget.style.transform = 'none'; }}
+                  >
+                    <TemplateCoverPreview template={t} products={products} />
+                  </button>
+                  <div style={{ display: 'flex', alignItems: 'baseline', gap: 8 }}>
+                    <span className="pl-display" style={{ fontSize: 16, fontWeight: 700, letterSpacing: '-0.02em' }}>{t.name}</span>
+                    <span className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--fg-4)' }}>{STYLE_OF[t.id]}</span>
+                    <span style={{ flex: 1 }} />
                     <button
                       onClick={() => use(t)}
                       disabled={applying === t.id}
                       className="pl-mono pl-caps"
-                      style={{ position: 'absolute', bottom: 12, left: 12, right: 12, fontSize: 10, padding: '9px 10px', background: 'var(--accent)', color: 'var(--bg)', border: 0, fontWeight: 600, cursor: 'pointer' }}
+                      style={{ fontSize: 9.5, padding: '4px 9px', background: 'transparent', border: '1px solid var(--rule-2)', color: 'var(--accent)', cursor: 'pointer', flexShrink: 0 }}
                     >
                       {applying === t.id ? 'Opening…' : 'Use this →'}
                     </button>
                   </div>
-                  <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between' }}>
-                    <span className="pl-display" style={{ fontSize: 16, fontWeight: 700, letterSpacing: '-0.02em' }}>{t.name}</span>
-                    <span className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--fg-4)' }}>{STYLE_OF[t.id]}</span>
-                  </div>
-                  <div style={{ fontSize: 11, color: 'var(--fg-3)', marginTop: 2, lineHeight: 1.4 }}>{t.description}</div>
+                  <div style={{ fontSize: 11, color: 'var(--fg-3)', marginTop: 3, lineHeight: 1.4 }}>{t.description}</div>
+                  <TemplateDnaStrip template={t} />
                 </div>
               ))}
 
@@ -196,6 +195,15 @@ export default function TemplatesGallery({ workspaceName, onUseTemplate, onBlank
         <DesignInspector
           onApply={(styles) => { setDocumentStyle(styles); onUseTemplate?.(); }}
           onClose={() => setShowInspector(false)}
+        />
+      )}
+
+      {detail && (
+        <TemplateDetailModal
+          template={detail}
+          products={products}
+          onApply={() => { use(detail); setDetail(null); }}
+          onClose={() => setDetail(null)}
         />
       )}
     </div>

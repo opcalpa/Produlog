@@ -11,6 +11,35 @@ function titleCase(v) {
   return String(v).replace(/[-_]/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
 }
 
+// Miniature page-flow strip: how a catalogue on this template runs from cover
+// to back page. Synthetic tiles in the template's paper/ink/accent — a cheap
+// echo of the handoff detail-mock's all-pages filmstrip.
+function PageRhythmStrip({ styles: s }) {
+  const paper = s.catalogBgColor || s.bgColor || '#ffffff';
+  const ink = s.headingColor || '#1a1a1a';
+  const accent = s.accentColor || ink;
+  const tiles = [
+    { label: 'Cover', body: <div style={{ position: 'absolute', left: 6, bottom: 6, right: 6 }}><div style={{ height: 3, width: '70%', background: ink, marginBottom: 2 }} /><div style={{ height: 1.5, width: 12, background: accent }} /></div> },
+    { label: 'Intro', body: <div style={{ position: 'absolute', inset: 6 }}><div style={{ height: 2, width: '50%', background: ink, opacity: 0.8, marginBottom: 3 }} />{[0, 1, 2].map((i) => <div key={i} style={{ height: 1, width: '90%', background: ink, opacity: 0.25, marginBottom: 2 }} />)}</div> },
+    { label: 'Products', body: <div style={{ position: 'absolute', inset: 6, display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 2 }}>{[0, 1, 2, 3].map((i) => <div key={i} style={{ background: ink, opacity: 0.12 }} />)}</div>, count: '×N' },
+    { label: 'Index', body: <div style={{ position: 'absolute', inset: 6 }}>{[0, 1, 2, 3, 4].map((i) => <div key={i} style={{ height: 1, width: i % 2 ? '75%' : '85%', background: ink, opacity: 0.3, marginBottom: 2.5 }} />)}</div> },
+    { label: 'Back', body: <div style={{ position: 'absolute', left: 6, bottom: 6 }}><div style={{ width: 8, height: 8, background: accent, opacity: 0.85 }} /></div> },
+  ];
+  return (
+    <div style={{ marginTop: 22 }}>
+      <div className="pl-mono" style={{ fontSize: 9, textTransform: 'uppercase', letterSpacing: '0.08em', color: 'var(--fg-4)', marginBottom: 8, textAlign: 'center' }}>Page rhythm</div>
+      <div style={{ display: 'flex', justifyContent: 'center', gap: 8 }}>
+        {tiles.map((t) => (
+          <div key={t.label} style={{ textAlign: 'center' }}>
+            <div style={{ width: 44, height: 58, background: paper, border: '1px solid var(--rule)', position: 'relative', overflow: 'hidden' }}>{t.body}</div>
+            <div className="pl-mono" style={{ fontSize: 8, color: 'var(--fg-4)', marginTop: 4 }}>{t.label}{t.count ? ` ${t.count}` : ''}</div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 function Spec({ label, value }) {
   return (
     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', fontSize: 11, color: 'var(--fg-2)', padding: '5px 0', borderBottom: '1px solid var(--rule)' }}>
@@ -20,12 +49,14 @@ function Spec({ label, value }) {
   );
 }
 
-export default function TemplateDetailModal({ template, isUser = false, onApply, onClose }) {
+export default function TemplateDetailModal({ template, isUser = false, onApply, onClose, products }) {
   const raw = template.styles || {};
   const preview = isUser ? dsToPreviewStyles(raw) : raw;
 
   const headingFont = preview.headingFont || preview.fontFamily || 'serif';
   const bodyFont = preview.fontFamily || 'sans-serif';
+  const sampleName = products?.[0]?.name || 'Silk Blazer';
+  const samplePrice = products?.[0]?.price || '€890';
   const swatches = [
     ['Paper', preview.catalogBgColor || preview.bgColor],
     ['Heading', preview.headingColor],
@@ -65,6 +96,9 @@ export default function TemplateDetailModal({ template, isUser = false, onApply,
               <div className="pl-display" style={{ fontSize: 34, fontWeight: 700, letterSpacing: '-0.02em' }}>{template.name}</div>
               {!isUser && <span className="pl-chip">{titleCase(template.category || 'template')}</span>}
               {isUser && <span className="pl-chip" style={{ borderColor: 'var(--accent)', color: 'var(--accent)' }}>Your template</span>}
+              {Array.isArray(template.personality) && template.personality.map((p) => (
+                <span key={p} className="pl-mono" style={{ fontSize: 9, padding: '2px 7px', background: 'var(--bg-3)', color: 'var(--fg-3)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>{p}</span>
+              ))}
             </div>
             {template.description && (
               <div style={{ fontSize: 13, color: 'var(--fg-2)', lineHeight: 1.5, maxWidth: 520, marginBottom: 24 }}>{template.description}</div>
@@ -72,12 +106,15 @@ export default function TemplateDetailModal({ template, isUser = false, onApply,
             {/* big preview on dark, like a page on the canvas */}
             <div style={{ display: 'flex', justifyContent: 'center', padding: '8px 0 4px' }}>
               <div style={{ width: 300, boxShadow: '0 20px 50px rgba(0,0,0,0.45)', border: '1px solid var(--rule)' }}>
-                <MiniCatalogPreview styles={preview} />
+                <MiniCatalogPreview styles={preview} products={products} />
               </div>
             </div>
             <div className="pl-mono" style={{ fontSize: 9, color: 'var(--fg-4)', textAlign: 'center', marginTop: 10 }}>
               live preview · your data flows into this layout when applied
             </div>
+
+            {/* page rhythm — how a catalogue built on this template flows */}
+            <PageRhythmStrip styles={preview} />
           </div>
 
           {/* RIGHT — system inspection */}
@@ -86,7 +123,15 @@ export default function TemplateDetailModal({ template, isUser = false, onApply,
             <div style={{ fontFamily: `"${headingFont}", serif`, fontSize: 28, lineHeight: 1, marginBottom: 4 }}>{template.name}</div>
             <div className="pl-mono" style={{ fontSize: 10, color: 'var(--fg-3)', marginBottom: 14 }}>Heading · {headingFont}</div>
             <div style={{ fontFamily: `"${bodyFont}", sans-serif`, fontSize: 12, marginBottom: 2 }}>Stonewashed linen, heavyweight</div>
-            <div className="pl-mono" style={{ fontSize: 10, color: 'var(--fg-3)', marginBottom: 22 }}>Body · {bodyFont}</div>
+            <div className="pl-mono" style={{ fontSize: 10, color: 'var(--fg-3)', marginBottom: 14 }}>Body · {bodyFont}</div>
+            {/* role samples — set in the template's own role type, with YOUR data */}
+            {(raw.nameFontFamily || raw.priceFontFamily) && (
+              <div style={{ marginBottom: 22, padding: '8px 10px', background: 'var(--bg-3)', border: '1px solid var(--rule)' }}>
+                <div style={{ fontFamily: `"${raw.nameFontFamily || bodyFont}", sans-serif`, fontSize: 12, fontWeight: raw.nameFontWeight || '600', textTransform: raw.productNameTransform !== 'none' ? raw.productNameTransform : 'none', letterSpacing: raw.productNameSpacing ? `${raw.productNameSpacing / 10}px` : 'normal', marginBottom: 2 }}>{sampleName}</div>
+                <div style={{ fontFamily: `"${raw.priceFontFamily || bodyFont}", sans-serif`, fontSize: 10, fontWeight: raw.priceFontWeight || '400', letterSpacing: raw.priceLetterSpacing ? `${raw.priceLetterSpacing / 2}px` : 'normal', opacity: 0.75 }}>{samplePrice}</div>
+                <div className="pl-mono" style={{ fontSize: 9, color: 'var(--fg-4)', marginTop: 5 }}>Name · Price — as your products render</div>
+              </div>
+            )}
 
             <div style={sectionHeader}>Color</div>
             <div style={{ display: 'flex', gap: 6, marginBottom: 22 }}>
