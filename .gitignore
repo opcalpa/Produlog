@@ -17,3 +17,15 @@ verify-artifacts/
 # Playwright
 test-results/
 playwright-report/
+
+# Design-eval harness outputs (generated) + local-only anchor imagery.
+# manifest.json + RUBRIC.md ARE committed; the reference catalog screenshots are
+# third-party, local-calibration-only, and must never be distributed via git.
+evals/design-lint/reports/
+evals/design-judge/shots/
+evals/design-judge/cache/
+evals/design-judge/reports/
+evals/design-judge/anchors/**/*.png
+evals/design-judge/anchors/**/*.jpg
+evals/design-judge/anchors/**/*.jpeg
+evals/design-judge/anchors/**/.DS_Store

@@ -10,6 +10,8 @@
     "pages:dev": "wrangler pages dev dist --compatibility-date=2025-04-01",
     "lint": "eslint .",
     "eval:conductor": "node evals/conductor/run.mjs",
+    "eval:design-lint": "node evals/design-lint/run.mjs",
+    "eval:design-judge": "node evals/design-judge/run.mjs",
     "prepare": "husky || true",
     "test:e2e": "playwright test"
   },

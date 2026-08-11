@@ -1,0 +1,40 @@
+{
+  "_comment": "Design-lint trösklar + per-fixture ratchet. Regeln (som evals/conductor): varje äkta katalog-fulhet blir ett listat case, aldrig en sänkt global tröskel. allow.lowContrastRoles accepterar en HEL roll för en fixture (systemisk dämpad furniture / medveten accent); allow.lowContrastElementIds accepterar ETT element.",
+  "_baseline": "Baseline 2026-08-10 (första körningen). Accepterade poster nedan är MEDVETNA designval eller Fas C-poleringsmål, INTE en tyst godkänning — se kommentar per fixture. Regressioner utöver detta fångas rött. Fas C (mall-lyftet) ska antingen höja kontrasten eller bekräfta avsikten och då tömma listan.",
+  "rubricVersion": "lint-1",
+  "thresholds": {
+    "contrastNormal": 4.5,
+    "contrastLarge": 3.0,
+    "overflowTolerancePx": 2,
+    "orphanMinTotalCards": 6,
+    "aspectStdevMax": 0.35,
+    "maxOversizedPages": 0
+  },
+  "fixtures": [
+    {
+      "id": "maja-warm-sand",
+      "_note": "Endast dämpade sidnummer (recessiv furniture, ~2.0). Fas C-kandidat: bump pageNumber-opacitet.",
+      "allow": { "lowContrastRoles": ["pageNumber"], "lowContrastElementIds": [], "orphanOk": false }
+    },
+    {
+      "id": "nordbrenn-luxury-noir",
+      "_note": "Ren — hemmamallen klarar allt (cover/season-titlar korrekt obedömbara över hero-bild).",
+      "allow": { "lowContrastRoles": [], "lowContrastElementIds": [], "orphanOk": false }
+    },
+    {
+      "id": "argile-aesop-clean",
+      "_note": "Endast dämpade sidnummer. Fas C-kandidat.",
+      "allow": { "lowContrastRoles": ["pageNumber"], "lowContrastElementIds": [], "orphanOk": false }
+    },
+    {
+      "id": "maja-nordic-minimal",
+      "_note": "STRESS-TEST-kors (maja-data på nordic-mall). Sidnummer + dämpat grått pris (productMeta 2.85 på vitt) = ÄKTA Fas C-mål: prisläsbarheten bör höjas.",
+      "allow": { "lowContrastRoles": ["pageNumber", "productMeta"], "lowContrastElementIds": [], "orphanOk": false }
+    },
+    {
+      "id": "nordbrenn-editorial-red",
+      "_note": "STRESS-TEST-kors. Sidnummer + accentröd pris/kortnummer (3.55–3.69) = mallens medvetna varumärkesuttryck (priceColor=accent). Fas C bekräftar eller mörkar accenten något.",
+      "allow": { "lowContrastRoles": ["pageNumber", "productPrice", "productCard"], "lowContrastElementIds": [], "orphanOk": false }
+    }
+  ]
+}

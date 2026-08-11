@@ -16,16 +16,12 @@ import './index.css';
 import { lazy, Suspense } from 'react';
 
 // Dev-only: bare catalog render + store handles on window, so headless
-// verification scripts can drive editor state without an account. The whole
-// block is DEV-gated and stripped from prod builds.
-const DevCatalogPreview = lazy(async () => {
-  const [{ default: CatalogPage }, catalogStore] = await Promise.all([
-    import('./components/catalog/CatalogPage'),
-    import('./store/useCatalogPageStore'),
-  ]);
-  window.__produlogDev = { useCatalogPageStore: catalogStore.default };
-  return { default: () => <Suspense fallback={null}><CatalogPage forceBare /></Suspense> };
-});
+// verification scripts (and the design-eval harness) can drive editor state
+// without an account. With ?seed=<id>&template=<id> the loader hydrates that
+// fixture via the guest seeding path; with no params it renders current store
+// state (previous behaviour). The whole block is DEV-gated and stripped from
+// prod builds.
+const DevCatalogPreview = lazy(() => import('./dev/DevCatalogFixture'));
 // Direction B "Instrument" design system — tokens + .pl-* primitives global,
 // dark reset scoped to .pl-root so the still-Tailwind app is unchanged.
 import './styles/produlog-system.css';
@@ -48,7 +44,10 @@ ReactDOM.createRoot(document.getElementById('root')).render(
           <Route path="/__preview/onboarding" element={<OnboardingWizard onComplete={() => {}} />} />
         )}
         {import.meta.env.DEV && (
-          <Route path="/__preview/catalog" element={<DevCatalogPreview />} />
+          <Route
+            path="/__preview/catalog"
+            element={<Suspense fallback={null}><DevCatalogPreview /></Suspense>}
+          />
         )}
         <Route path="/*" element={
           <AuthGuard>

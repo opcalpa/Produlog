@@ -1,0 +1,12 @@
+{
+  "_comment": "Delad fixture-matris för BÅDA design-eval-faserna (design-lint + design-judge). id = stabil slug som används i URL, screenshot-mappar och cache-nycklar. URL: /__preview/catalog?seed=<seed>&template=<template>. Utöka till alla 7 mallar inför baseline-turneringen.",
+  "renderPath": "/__preview/catalog",
+  "port": 5013,
+  "fixtures": [
+    { "id": "maja-warm-sand",         "seed": "maja",      "template": "warm-sand" },
+    { "id": "nordbrenn-luxury-noir",  "seed": "nordbrenn", "template": "luxury-noir" },
+    { "id": "argile-aesop-clean",     "seed": "argile",    "template": "aesop-clean" },
+    { "id": "maja-nordic-minimal",    "seed": "maja",      "template": "nordic-minimal" },
+    { "id": "nordbrenn-editorial-red","seed": "nordbrenn", "template": "editorial-red" }
+  ]
+}

@@ -40,4 +40,15 @@ export default [
     files: ['*.config.js', 'scripts/**/*.js'],
     languageOptions: { globals: { ...globals.node } },
   },
+  {
+    // Eval harnesses are node scripts (process/console/fetch); some modules also
+    // ship in-page functions run via page.evaluate (document/window/getComputedStyle),
+    // so grant both. Covers evals/conductor, evals/design-lint, evals/design-judge.
+    files: ['evals/**/*.mjs'],
+    languageOptions: {
+      ecmaVersion: 'latest',
+      sourceType: 'module',
+      globals: { ...globals.node, ...globals.browser },
+    },
+  },
 ]

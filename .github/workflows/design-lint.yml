@@ -1,0 +1,54 @@
+name: design-lint
+
+# Deterministic catalog-quality lint (the 0-credit half of the catalog-quality
+# evals). Renders each fixture (seed × template) headless via /__preview/catalog
+# and audits the rendered DOM for objective polish defects — WCAG contrast,
+# text overflow/truncation, orphan cards, image-aspect spread, oversized pages.
+# No LLM / API key. The subjective VLM-as-judge half (evals/design-judge) is a
+# manual offline npm script and is NEVER wired into CI.
+#
+# Keeps evals.yml browser-free; this job installs chromium like smoke.yml does.
+# The lint runner spawns its own vite dev server (evals/lib/harness.mjs), so no
+# webServer config is needed. Remote images are stubbed in-browser → hermetic.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'src/components/catalog/**'
+      - 'src/data/**'
+      - 'src/utils/contrast.js'
+      - 'src/dev/DevCatalogFixture.jsx'
+      - 'evals/design-lint/**'
+      - 'evals/lib/**'
+      - 'evals/design-fixtures.json'
+      - '.github/workflows/design-lint.yml'
+  pull_request:
+    paths:
+      - 'src/components/catalog/**'
+      - 'src/data/**'
+      - 'src/utils/contrast.js'
+      - 'src/dev/DevCatalogFixture.jsx'
+      - 'evals/design-lint/**'
+      - 'evals/lib/**'
+      - 'evals/design-fixtures.json'
+  workflow_dispatch:
+
+jobs:
+  design-lint:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+      - name: Install dependencies
+        run: npm ci
+      - name: Install Playwright chromium
+        run: npx playwright install --with-deps chromium
+      - name: Provide Vite env (anon-key vars from committed .env.production)
+        run: cp .env.production .env.local
+      - name: Run design-lint
+        run: npm run eval:design-lint

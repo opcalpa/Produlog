@@ -1,0 +1,15 @@
+{
+  "_comment": "Referens-ankare för den parvisa turneringen. Bilderna ligger lokalt (gitignorerade — tredjeparts-katalogscreenshots, endast för bedömning, distribueras aldrig). world-class = riktningen; claude-design-bar = MINIMIRIBBAN mallarna ska slå (Calle lägger 2-3 Claude Design-outputs); baseline = frysta mallar (auto från anchors/baseline/<id>-<axis>.png).",
+  "rubricVersion": "judge-1",
+  "anchors": [
+    { "id": "wc-volumen-armchair-spec", "tier": "world-class", "product": "world-class/wc-volumen-armchair-spec.png" },
+    { "id": "wc-hermanmiller-dcw", "tier": "world-class", "product": "world-class/wc-hermanmiller-dcw.png" },
+    { "id": "wc-bazaar-shoes-bags", "tier": "world-class", "product": "world-class/wc-bazaar-shoes-bags.png" },
+    { "id": "wc-wood-tables", "tier": "world-class", "product": "world-class/wc-wood-tables.png" },
+    { "id": "wc-dining-table-round", "tier": "world-class", "product": "world-class/wc-dining-table-round.png" },
+    { "id": "wc-dining-table-pedestal", "tier": "world-class", "product": "world-class/wc-dining-table-pedestal.png" },
+    { "id": "wc-furniture-index-grid", "tier": "world-class", "product": "world-class/wc-furniture-index-grid.png" },
+    { "id": "wc-wood-section-cover", "tier": "world-class", "cover": "world-class/wc-wood-section-cover.png" },
+    { "id": "wc-byredo-wordmark-cover", "tier": "world-class", "cover": "world-class/wc-byredo-wordmark-cover.png" }
+  ]
+}
