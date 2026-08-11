@@ -1227,3 +1227,71 @@ BYGGT 2026-08-10 (verifierat i demo-läget): PageListPanel.jsx raderad, PAGES-se
 - **Medvetet bortvalt som överarbetat:** flyttbar drag-n-drop-modul med dock-zoner. Power-user/IDE-feature, fel för Vanessa-personan, dyr + två layout-lägen att aldrig-gå-sönder. Bygg INTE spekulativt; välj bra default (denna), servera ev. framtida behov med växeln ovan.
 
 **Skyddsräcke 1 (additivt):** allt via befintliga publika store-actions (togglePage/addFreePage/removeFreePage/updatePageLabel/setPageOrder). Ingen ny datamodell, manuella läget orört. Netto: −1 komponent (PageListPanel), railen får en liten "+ Lägg till/⋯"-kontroll.
+
+---
+id: template-dna-gallery
+status: doing
+priority: P2
+tags: [ux, design, growth, handoff-audit]
+created: 2026-08-11
+updated: 2026-08-11
+---
+## Template-galleri med design-DNA: äkta uppslag på korten + rik detaljvy
+Från design-handoff-auditen 2026-08-11 (explorations/scr-templates-v2 + surfaces/templates.html + visuell sida-vid-sida-diff mot dagens byggda galleri). **Fynd:** strukturen (rail, rubrik, sort) migrerades troget men kort-hantverket tappades — dagens omslags-tumnaglar är ~70% tom yta (generisk CoverPreview), metaraden är tunn (namn + stil-etikett) och en permanent acid-CTA på varje kort skriker ×7. Mockens kort är sju små riktiga katalogomslag med personlighet.
+
+**Bygg (3 delar, IA:n rörs INTE):**
+1. **Äkta uppslags-tumnaglar:** ersätt CoverPreview med befintliga MiniCatalogPreview (/Users/calpa/Developer/Produlog/src/components/catalog/templatePreview.jsx) så varje kort visar en riktig mini-katalog **med användarens egna produkter** ("previews show YOUR products"-principen från explorations-onboardingen — motorn finns, används bara i TemplateDetailModal idag).
+2. **DNA-metaremsa per kort** (från scr-templates-v2): palettprickar, typsnittsnamnet renderat i typsnittet, personlighets-taggar, N-up + sidantal. Lugnare CTA (omslaget är hjälten, handling i metaraden). Kräver 2 nya additiva fält per mall i CATALOG_TEMPLATES (tagline, personality[]).
+3. **Detaljvyn till mockens nivå** (surfaces/template-detail.html): typografi-roller renderade i sina typsnitt, "Layouts included"-lista, sidfilmremsa, singel-Apply + ångra-toast (Try/Replace/Duplicate förblir medvetet borttaget per round-2-beslut). Både i pre-editor-galleriet (TemplatesGallery) och TemplateDetailModal.
+
+**Synergi:** DNA-dimensionerna = design-judge-rubrikens dimensioner (evals/design-judge/RUBRIC.md) — galleri och kvalitetsmätning talar samma språk; framtida eval-badge på korten möjlig.
+
+---
+id: kaisa-batch-ops-review
+status: todo
+priority: P2
+tags: [kaisa, ai, ux, handoff-audit]
+created: 2026-08-11
+updated: 2026-08-11
+---
+## Kaisa batch-operationer med granskningsbara diffar
+Från explorations/scr-ai-thread + scr-ai-architecture (handoff-audit 2026-08-11) — AI-trådens starkaste obyggda bit. Kaisa är idag enbart chatt-FAB; detta är hennes naturliga nästa kapacitet: "skriv om alla 47 beskrivningar mer lyxigt" → **intent-förhandsvisning innan körning** ("47 beskrivningar · ~6 sek · original orörda") → körning med **per-rad-diff** (gammal → ny) och accept/redigera/hoppa över + confidence-gate för auto-accept (hög auto, låg till granskning). Passar skyddsräcket perfekt: agenten FÖRESLÅR, applicerar aldrig auto.
+
+**Scope v1:** EN operation (ton-omskrivning av beskrivningar, via befintlig edge-fn-mönster med metering). SKIPPA språkvariant-lagringen (description.sv) först — det är ett större datamodell-beslut. Entrépunkter: Kaisa-chatten + ev. ✦ i kolumnhuvudet. Beroende: readiness-paid-endpoints-metering för kostnadsvakt.
+
+---
+id: brandkit-where-applied
+status: todo
+priority: P3
+tags: [ux, design, agentic, handoff-audit]
+created: 2026-08-11
+updated: 2026-08-11
+---
+## Brand Kit "where applied" — visa vilken token som driver vad
+Från explorations/scr-brand-kit (handoff-audit 2026-08-11). BrandKit.jsx sparar/laddar bara paletter idag (verifierat). Bygg: **annoterad live-preview** — en renderad exempelsida där varje element pekar ut vilken brand-token som driver det (LOGO/TYPE/COLOR-badge + tokennamn + värde), hover på element → token highlightas. + "N kataloger använder denna kit"-läsning (blast radius innan Save).
+
+**Billig:** mappningen token→documentStyles finns redan (mapPaletteToTemplate-decisions + roleTypography.js). **Strategisk träff:** agent-läsbar arkitektur — det som blir läsbart för Vanessa ("vad går sönder om jag byter font?") blir läsbart för Kaisa/dirigenten.
+
+---
+id: composition-model-spec
+status: todo
+priority: P3
+tags: [docs, architecture, strategy, handoff-audit]
+created: 2026-08-11
+updated: 2026-08-11
+---
+## Skriv specs/composition-model.md — namnge kompositionsmodellen
+Från explorations/scr-composition-a/b/c (⭐⭐ i arkivets egen triage, handoff-audit 2026-08-11): "Catalog = Content × Template × Page-order över en workspace-databas" — formuleringen av hur Produlog skiljer sig från Canva (katalog = vy över data, nästa säsong återanvänder ~90%). **Insikt: vi har redan halvbyggt modellen utan att namnge den** — multi-katalog per brand = flera kompositioner över samma data; Samlingar = filter-som-objekt light; user-templates + Brand Kit = återanvändbara lager.
+
+**Gör:** ETT dokument (inga kodändringar) som namnger modellen, mappar byggt↔obyggt och blir dirigentens/Kaisas vokabulärkarta (kopplar till agentic-legible-architecture-riktningen). Framtida bitar under paraplyet, som EGNA framtida kort när de motiveras: editorial library (workspace-återanvändbara uppslag — verifierat frånvarande), rhythm rules (generalisering av featuredMode: "var 6:e → featured 2×"), depth-spektrat (global ratt: samma data som 2-sidigt bildrutnät eller 12-sidig editorial — säljande dirigent-input). Smart bindings livscykel (drift/freeze/computed) dokumenteras som v2-riktning, formula columns förblir deferred.
+
+---
+id: content-affects-readout
+status: todo
+priority: P4
+tags: [idea, ux, handoff-audit]
+created: 2026-08-11
+updated: 2026-08-11
+---
+## "Påverkar"-läsning i Content-fliken
+Från explorations/scr-composition-a artboard 2 (handoff-audit 2026-08-11): när användaren filtrerar produkter/kategorier i Content, visa en liten konsekvens-läsning — "2 av 4 uppslag renderas · Hair-intro döljs · index byggs om". Förlängning av befintliga decisions[]-rälsen (samma förklarings-mönster som dirigenten). Parkerad tills Content-fliken ändå rörs.
