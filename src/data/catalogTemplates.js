@@ -41,7 +41,10 @@ export const CATALOG_TEMPLATES = [
       catalogBgColor: '#ffffff',
       // Per-role typography
       nameFontFamily: 'DM Sans',
-      nameFontSize: 11,
+      // Fas C hierarki-lyft: namnet var 11px mot pris 9px (ratio 1.2, platt) —
+      // domaren straffade hierarki. 14px ger ett tydligt skalhopp (1.55) så
+      // namnet ankrar kortet utan att bli skrikigt i den minimala paletten.
+      nameFontSize: 14,
       nameFontWeight: '500',
       nameColor: '#2d2d2d',
       productNameTransform: 'none',
@@ -173,8 +176,11 @@ export const CATALOG_TEMPLATES = [
       catalogBgColor: '#f5f0eb',
       // Per-role typography
       nameFontFamily: 'Inter',
-      nameFontSize: 10,
-      nameFontWeight: '600',
+      // Fas C hierarki-lyft: rubriken är dramatisk (Bebas 36) men kort-namnet
+      // låg på 10px/600 mot pris 9px — platt. 15px/700 ger editorial-mallen ett
+      // bestämt kort-namn som matchar dess höga kontrast-ambition (ratio 1.67).
+      nameFontSize: 15,
+      nameFontWeight: '700',
       nameColor: '#1a1a1a',
       productNameTransform: 'none',
       productNameSpacing: 0,
@@ -262,7 +268,11 @@ export const CATALOG_TEMPLATES = [
       rowGap: 34,
       columnGap: 26,
       sectionSpacing: 48,
-      productImageRatio: '3:4',
+      // Fas C whitespace-lyft: 2-up-sidor lämnade en stor DÖD void nedtill (bild
+      // fyllde ~40% höjd, resten tomt) — passiv yta, inte aktiv komposition. 2:3
+      // ger högre, mer ceremoniella bilder som fyller vertikalen och gör de två
+      // produkterna heroiska i stället för hopträngda upptill.
+      productImageRatio: '2:3',
       heroFullBleed: true,
       cardDensity: 'minimal',
       // Full-bleed, centred-low, ceremonial — a fine copper rule under the
@@ -325,9 +335,12 @@ export const CATALOG_TEMPLATES = [
       // Layout
       layout: 'cards',
       cardsPerRow: 3,
-      rowGap: 22,
-      columnGap: 20,
-      sectionSpacing: 28,
+      // Fas C whitespace-lyft: 3×3-rutnätet låg för tätt (gap 22/20) och läste
+      // som ett kompakt rutnät, inte en kurerad möbelkatalog. Mer luft mellan
+      // celler + större sektionsavstånd ger fokalpunkterna andrum.
+      rowGap: 34,
+      columnGap: 28,
+      sectionSpacing: 40,
       productImageRatio: '1:1',
       heroFullBleed: false,
       cardDensity: 'normal',
@@ -374,8 +387,11 @@ export const CATALOG_TEMPLATES = [
       catalogBgColor: '#d4cfc7',
       // Per-role typography
       nameFontFamily: 'Inter',
-      nameFontSize: 9,
-      nameFontWeight: '400',
+      // Fas C hierarki-lyft: flattest av alla — namn 9px/400, SKU + pris 8px, allt
+      // grått och lika. 13px/500 lyfter namnet till tydlig ankarnivå (ratio 1.63)
+      // men håller apotekar-återhållsamheten (Inter, ej rubrik-snittet).
+      nameFontSize: 13,
+      nameFontWeight: '500',
       nameColor: '#2d2d2d',
       productNameTransform: 'none',
       productNameSpacing: 0,

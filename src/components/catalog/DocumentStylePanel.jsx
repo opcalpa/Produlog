@@ -129,6 +129,7 @@ export default function DocumentStylePanel({ documentStyles, onDocumentStyleChan
             <ChromeSelect label="Ratio" value={s.productImageRatio ?? '3:4'}
               options={[
                 { value: '1:1', label: '1:1 Square' },
+                { value: '2:3', label: '2:3 Tall' },
                 { value: '3:4', label: '3:4 Portrait' },
                 { value: '4:3', label: '4:3 Landscape' },
                 { value: '16:9', label: '16:9 Wide' },

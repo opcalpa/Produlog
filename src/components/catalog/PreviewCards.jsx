@@ -78,6 +78,7 @@ function HeroImage({ src, aspectRatio, focalX, focalY, bgColor, productName, sku
 
 const RATIO_MAP = {
   '1:1': '1 / 1',
+  '2:3': '2 / 3',
   '3:4': '3 / 4',
   '4:3': '4 / 3',
   '16:9': '16 / 9',
