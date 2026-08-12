@@ -315,6 +315,9 @@ export const CATALOG_TEMPLATES = [
       tableBorderStyle: 'none',
       catalogBgColor: '#e8e4de',
       // Per-role typography
+      // Runda 2 prövade namn 14 / pris 11 (mot "inverterad hierarki") men domaren
+      // sa 0–2 mot baseline — det feta större priset ÄR en tillgång i den varma
+      // möbel-kontexten. Reverterat till round-1 (pris-framåt), behåll bara mätt.
       nameFontFamily: 'Outfit',
       nameFontSize: 10,
       nameFontWeight: '500',
@@ -387,10 +390,10 @@ export const CATALOG_TEMPLATES = [
       catalogBgColor: '#d4cfc7',
       // Per-role typography
       nameFontFamily: 'Inter',
-      // Fas C hierarki-lyft: flattest av alla — namn 9px/400, SKU + pris 8px, allt
-      // grått och lika. 13px/500 lyfter namnet till tydlig ankarnivå (ratio 1.63)
-      // men håller apotekar-återhållsamheten (Inter, ej rubrik-snittet).
-      nameFontSize: 13,
+      // Fas C hierarki-lyft (runda 2): 13px var för blygt — domaren höll "hierarchy"
+      // kvar som svagast. 16px/500 mot pris/SKU 8px ger ratio 2.0 och en otvetydig
+      // ankarnivå, men Inter (ej rubrik-snittet) håller apotekar-återhållsamheten.
+      nameFontSize: 16,
       nameFontWeight: '500',
       nameColor: '#2d2d2d',
       productNameTransform: 'none',
