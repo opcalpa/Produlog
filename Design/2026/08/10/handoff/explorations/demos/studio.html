@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Produlog Demo — Studio</title>
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Italiana&family=Outfit:wght@200;300;400;500;600;700;800&family=Fraunces:ital,wght@0,400;1,400&family=JetBrains+Mono:wght@400;500&display=swap" />
+<style>
+  :root {
+    --paper:   #f1ece1;     /* cream */
+    --paper-2: #e6dfd0;
+    --paper-3: #d9d0bc;
+    --ink:     #2b2922;
+    --ink-2:   #4a4639;
+    --ink-3:   #847e6c;
+    --ink-4:   #b3ad9a;
+    --rule:    #d0c8b3;
+    --rule-2:  #2b2922;
+    --sage:    #6b7a64;
+    --sage-2:  #4e5b48;
+    --terra:   #b86b3c;
+    --terra-2: #9c5328;
+    --display: 'Italiana', 'Cormorant Garamond', serif;
+    --body:    'Outfit', system-ui, sans-serif;
+    --serif:   'Fraunces', serif;
+    --mono:    'JetBrains Mono', ui-monospace, monospace;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; height: 100%; background: var(--paper); color: var(--ink); font-family: var(--body); -webkit-font-smoothing: antialiased; font-weight: 300; }
+  body { overflow: hidden; }
+  button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+
+  .mono { font-family: var(--mono); }
+  .caps { text-transform: uppercase; letter-spacing: 0.16em; }
+  .display { font-family: var(--display); font-weight: 400; letter-spacing: -0.005em; }
+
+  ::-webkit-scrollbar { width: 10px; height: 10px; }
+  ::-webkit-scrollbar-thumb { background: var(--rule); border-radius: 0; }
+  ::-webkit-scrollbar-track { background: transparent; }
+
+  /* Soft hover */
+  .hov { transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1); }
+  .hov:hover { transform: translateY(-2px); }
+
+  /* Paper grain */
+  .paper-grain {
+    background-image:
+      radial-gradient(rgba(0,0,0,0.018) 1px, transparent 1px),
+      radial-gradient(rgba(0,0,0,0.013) 1px, transparent 1px);
+    background-size: 3px 3px, 7px 7px;
+    background-position: 0 0, 1px 2px;
+  }
+
+  /* Generate fade */
+  @keyframes warm-pulse {
+    0%, 100% { background-color: rgba(184, 107, 60, 0); }
+    50% { background-color: rgba(184, 107, 60, 0.06); }
+  }
+  .gen-pulse { animation: warm-pulse 0.8s ease-in-out; }
+
+  /* Hotspot mark */
+  @keyframes ring {
+    0%   { box-shadow: 0 0 0 0 rgba(184,107,60,0.35); }
+    70%  { box-shadow: 0 0 0 16px rgba(184,107,60,0); }
+    100% { box-shadow: 0 0 0 0 rgba(184,107,60,0); }
+  }
+  .dot-num {
+    width: 24px; height: 24px; border-radius: 50%;
+    background: var(--terra); color: white;
+    display: inline-flex; align-items: center; justify-content: center;
+    font-family: var(--mono); font-size: 11px;
+    animation: ring 2s infinite;
+  }
+
+  .pick-row:hover { background: var(--paper-2); }
+</style>
+</head>
+<body>
+<div id="root"></div>
+
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+<script src="shared-data.js"></script>
+<script type="text/babel" src="studio-app.jsx"></script>
+</body>
+</html>

@@ -1,0 +1,229 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Produlog — Template detail</title>
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Inter+Tight:wght@300;400;500;600;700;800&family=Fraunces:ital,wght@0,400;0,500;1,400&family=Cormorant:ital,wght@0,400;0,500;1,400&family=DM+Sans:wght@300;400;500;700&display=swap" />
+<link rel="stylesheet" href="../produlog-system.css" />
+<style>
+  body { overflow: auto; }
+  .page-strip { display: grid; grid-template-columns: repeat(8, 1fr); gap: 12px; }
+  .pp { background: #f3eee4; position: relative; aspect-ratio: 3/4; box-shadow: 0 8px 20px rgba(0,0,0,0.35); cursor: pointer; transition: transform 0.18s; }
+  .pp:hover { transform: translateY(-3px); box-shadow: 0 14px 30px rgba(0,0,0,0.45); }
+  .pp-num { position: absolute; bottom: -22px; left: 0; font-family: var(--mono); font-size: 9px; color: var(--fg-3); text-transform: uppercase; letter-spacing: 0.06em; }
+  .pp-active { box-shadow: 0 0 0 2px var(--accent), 0 14px 30px rgba(0,0,0,0.5); }
+  .swatch { width: 26px; height: 26px; border: 1px solid var(--rule-2); cursor: pointer; }
+  .swatch.on { box-shadow: 0 0 0 2px var(--accent); }
+</style>
+</head>
+<body>
+<!-- Top bar -->
+<div style="height: 48px; background: var(--bg-2); border-bottom: 1px solid var(--rule); display: flex; align-items: center; padding: 0 18px; gap: 14px;">
+  <button class="pl-btn pl-fg-3 pl-btn-caps" style="font-size: 10px;">← Templates</button>
+  <span class="pl-mono pl-fg-3" style="font-size: 10px;">/ Editorial / Halland</span>
+  <span style="flex: 1;"></span>
+  <button class="pl-btn pl-btn-line pl-btn-caps" style="font-size: 10px;">★ Favorite</button>
+  <button class="pl-btn pl-fg-3 pl-btn-caps" style="font-size: 10px;">Cancel</button>
+  <button class="pl-btn pl-btn-acid pl-btn-caps" style="font-size: 10px;">Apply template →</button>
+</div>
+
+<div style="display: grid; grid-template-columns: 1fr 320px; min-height: calc(100vh - 48px);">
+
+  <!-- LEFT — pages -->
+  <div style="padding: 34px 40px; overflow: auto;">
+    <!-- Hero -->
+    <div style="margin-bottom: 30px; display: flex; align-items: baseline; gap: 18px;">
+      <div style="font-family: var(--serif); font-size: 56px; font-weight: 400; letter-spacing: -0.03em; line-height: 1;">Halland</div>
+      <div style="flex: 1;">
+        <div class="pl-mono pl-caps pl-fg-3" style="font-size: 10px;">EDITORIAL · FASHION · POPULAR</div>
+        <div class="pl-fg-2" style="font-size: 14px; margin-top: 6px; max-width: 540px; line-height: 1.5;">
+          Italic serif headings, generous space, warm paper. Designed for fashion brands with a story to tell.
+          Six page-layout variants, four cover treatments, master elements included.
+        </div>
+      </div>
+      <div class="pl-mono pl-fg-3" style="font-size: 11px;">
+        <div>28 pages</div>
+        <div>~4 min to apply</div>
+        <div>Used by 184 brands</div>
+      </div>
+    </div>
+
+    <!-- Hero spread -->
+    <div style="background: #f3eee4; padding: 36px 56px; margin-bottom: 36px; box-shadow: 0 20px 50px rgba(0,0,0,0.4); display: grid; grid-template-columns: 1fr 1fr; gap: 56px; aspect-ratio: 2 / 1;">
+      <div style="display: flex; flex-direction: column; justify-content: space-between;">
+        <div>
+          <div class="pl-mono" style="font-size: 9px; color: #8e887d; text-transform: uppercase; letter-spacing: 0.16em; margin-bottom: 30px;">Spring · MMXXVI</div>
+          <div style="font-family: 'Cormorant', serif; font-style: italic; font-weight: 400; font-size: 56px; color: #1a1814; letter-spacing: -0.02em; line-height: 1; margin-bottom: 14px;">Halland</div>
+          <div style="font-family: 'Cormorant', serif; font-style: italic; font-size: 24px; color: #5a564e; line-height: 1.3;">Slow textiles<br/>from the Swedish coast</div>
+        </div>
+        <div class="pl-mono" style="font-size: 9px; color: #8e887d; text-transform: uppercase; letter-spacing: 0.16em;">vol. 14 · 28 pp.</div>
+      </div>
+      <div style="background: oklch(0.85 0.04 30); position: relative;">
+        <div style="position: absolute; bottom: 16px; left: 16px; right: 16px; height: 1px; background: rgba(255,255,255,0.5);"></div>
+        <div style="position: absolute; bottom: 22px; left: 16px; font-family: 'DM Sans', sans-serif; font-size: 9px; color: rgba(255,255,255,0.8); text-transform: uppercase; letter-spacing: 0.1em;">001 · Lina Bedlinen Set</div>
+      </div>
+    </div>
+
+    <!-- All pages strip -->
+    <div class="pl-section-header" style="margin-bottom: 18px;">All 28 pages</div>
+    <div style="display: grid; grid-template-columns: repeat(7, 1fr); gap: 14px 14px;">
+      <!-- 4 distinct page templates, repeated -->
+      <div class="pp pp-active" style="padding: 12px;">
+        <div style="font-family: 'Cormorant', serif; font-style: italic; font-size: 18px; color: #1a1814; line-height: 0.9;">Halland</div>
+        <div style="background: oklch(0.85 0.04 30); margin-top: 10px; aspect-ratio: 3/4;"></div>
+      </div>
+      <div class="pp" style="padding: 10px;">
+        <div style="font-family: 'Cormorant', serif; font-style: italic; font-size: 12px; color: #1a1814; margin-bottom: 8px;">Contents</div>
+        <div style="font-family: 'DM Sans', sans-serif; font-size: 7px; color: #5a564e; line-height: 1.5;">
+          01 · Cover<br/>03 · Bedroom<br/>09 · Dining<br/>17 · Kitchen<br/>23 · Living
+        </div>
+      </div>
+      <div class="pp" style="padding: 8px;">
+        <div style="font-family: 'Cormorant', serif; font-style: italic; font-size: 11px; color: #1a1814; margin-bottom: 6px;">Bedroom</div>
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 4px;">
+          <div style="background: oklch(0.85 0.04 30); aspect-ratio: 3/4;"></div>
+          <div style="background: oklch(0.85 0.04 45); aspect-ratio: 3/4;"></div>
+        </div>
+      </div>
+      <div class="pp" style="padding: 8px;">
+        <div style="font-family: 'Cormorant', serif; font-style: italic; font-size: 10px;">Made slowly</div>
+        <div style="background: oklch(0.85 0.04 50); margin-top: 4px; aspect-ratio: 16/9;"></div>
+        <div style="font-family: 'DM Sans', sans-serif; font-size: 5px; color: #5a564e; line-height: 1.4; margin-top: 4px;">In small batches, on the<br/>Halland coast since 1968.</div>
+      </div>
+      <div class="pp" style="padding: 8px;">
+        <div style="font-family: 'Cormorant', serif; font-style: italic; font-size: 11px; color: #1a1814; margin-bottom: 6px;">Dining</div>
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 4px;">
+          <div style="background: oklch(0.85 0.04 50); aspect-ratio: 3/4;"></div>
+          <div style="background: oklch(0.85 0.04 70); aspect-ratio: 3/4;"></div>
+        </div>
+      </div>
+      <div class="pp" style="padding: 8px;">
+        <div style="background: oklch(0.85 0.04 45); aspect-ratio: 1; margin-bottom: 4px;"></div>
+        <div style="font-family: 'Cormorant', serif; font-style: italic; font-size: 8px;">Astrid Tablecloth</div>
+        <div style="font-family: 'DM Sans', sans-serif; font-size: 6px; color: #5a564e;">€129</div>
+      </div>
+      <div class="pp" style="padding: 8px;">
+        <div style="font-family: 'DM Sans', sans-serif; font-size: 5px; color: #5a564e; line-height: 1.4;">
+          <div style="display: flex; justify-content: space-between; border-bottom: 0.5px solid #d8d1bf; padding: 2px 0;"><span>ML-101</span><span>€189</span></div>
+          <div style="display: flex; justify-content: space-between; border-bottom: 0.5px solid #d8d1bf; padding: 2px 0;"><span>ML-102</span><span>€129</span></div>
+          <div style="display: flex; justify-content: space-between; border-bottom: 0.5px solid #d8d1bf; padding: 2px 0;"><span>ML-103</span><span>€59</span></div>
+          <div style="display: flex; justify-content: space-between; border-bottom: 0.5px solid #d8d1bf; padding: 2px 0;"><span>ML-104</span><span>€24</span></div>
+        </div>
+      </div>
+      <!-- repeat patterns for visual richness -->
+      <div class="pp" style="padding: 8px;">
+        <div style="font-family: 'Cormorant', serif; font-style: italic; font-size: 11px;">Kitchen</div>
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin-top: 6px;">
+          <div style="background: oklch(0.85 0.04 70); aspect-ratio: 3/4;"></div>
+          <div style="background: oklch(0.85 0.04 90); aspect-ratio: 3/4;"></div>
+        </div>
+      </div>
+      <div class="pp" style="padding: 8px;">
+        <div style="background: oklch(0.85 0.04 90); aspect-ratio: 1; margin-bottom: 4px;"></div>
+        <div style="font-family: 'Cormorant', serif; font-style: italic; font-size: 8px;">Hanna Apron</div>
+      </div>
+      <div class="pp" style="padding: 8px;">
+        <div style="font-family: 'Cormorant', serif; font-style: italic; font-size: 11px;">Living</div>
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin-top: 6px;">
+          <div style="background: oklch(0.85 0.04 25); aspect-ratio: 3/4;"></div>
+          <div style="background: oklch(0.85 0.04 55); aspect-ratio: 3/4;"></div>
+        </div>
+      </div>
+      <div class="pp" style="padding: 8px;">
+        <div style="font-family: 'Cormorant', serif; font-style: italic; font-size: 10px;">Threads & finishes</div>
+        <div style="background: oklch(0.85 0.04 30); aspect-ratio: 16/9; margin-top: 4px;"></div>
+      </div>
+      <div class="pp" style="padding: 8px;">
+        <div style="display: flex; gap: 4px;">
+          <div style="width: 14px; height: 14px; background: oklch(0.85 0.04 30);"></div>
+          <div style="width: 14px; height: 14px; background: oklch(0.85 0.04 50);"></div>
+          <div style="width: 14px; height: 14px; background: oklch(0.85 0.04 70);"></div>
+        </div>
+        <div style="font-family: 'DM Sans', sans-serif; font-size: 6px; margin-top: 6px; color: #5a564e;">Sand · Wheat · Pebble</div>
+      </div>
+      <div class="pp" style="padding: 8px;">
+        <div style="font-family: 'Cormorant', serif; font-style: italic; font-size: 10px;">Stockists</div>
+        <div style="font-family: 'DM Sans', sans-serif; font-size: 5px; line-height: 1.5; color: #5a564e; margin-top: 4px;">
+          Halmstad · Falkenberg<br/>Varberg · Göteborg<br/>Stockholm · Malmö
+        </div>
+      </div>
+      <div class="pp" style="padding: 10px; display:flex; flex-direction: column; justify-content: space-between;">
+        <div style="font-family: 'Cormorant', serif; font-style: italic; font-size: 12px; line-height: 1.1;">Thank you<br/>for looking.</div>
+        <div style="font-family: 'DM Sans', sans-serif; font-size: 6px; color: #5a564e;">majalinen.se</div>
+      </div>
+    </div>
+    <div class="pl-mono pl-fg-4" style="font-size: 10px; text-align: center; margin-top: 24px;">+ 14 more pages</div>
+  </div>
+
+  <!-- RIGHT — system inspection -->
+  <div style="background: var(--bg-2); border-left: 1px solid var(--rule); padding: 22px 18px; overflow: auto;">
+    <div class="pl-section-header" style="margin-bottom: 12px;">Typography</div>
+    <div style="font-family: 'Cormorant', serif; font-style: italic; font-size: 32px; line-height: 1; margin-bottom: 4px;">Halland</div>
+    <div class="pl-mono pl-fg-3" style="font-size: 10px; margin-bottom: 16px;">Cormorant · italic · 32–56pt</div>
+
+    <div style="font-family: 'DM Sans', sans-serif; font-size: 12px; margin-bottom: 2px;">Stonewashed linen, heavyweight</div>
+    <div class="pl-mono pl-fg-3" style="font-size: 10px; margin-bottom: 24px;">DM Sans · 11–14pt</div>
+
+    <div class="pl-section-header" style="margin-bottom: 12px;">Color</div>
+    <div style="display: flex; gap: 6px; margin-bottom: 16px;">
+      <div class="swatch on" style="background: #f3eee4;" title="Paper"></div>
+      <div class="swatch" style="background: #1a1814;" title="Ink"></div>
+      <div class="swatch" style="background: #5a564e;" title="Ink-2"></div>
+      <div class="swatch" style="background: #c47a4a;" title="Accent"></div>
+      <div class="swatch" style="background: #d8d1bf;" title="Rule"></div>
+    </div>
+
+    <div class="pl-section-header" style="margin-bottom: 12px;">Layouts included</div>
+    <div style="display: flex; flex-direction: column; gap: 4px; margin-bottom: 22px;">
+      <div style="display: flex; justify-content: space-between; font-size: 11px; color: var(--fg-2); padding: 5px 0; border-bottom: 1px solid var(--rule);">
+        <span>Cover · editorial</span><span class="pl-mono pl-fg-4" style="font-size: 9px;">1×</span>
+      </div>
+      <div style="display: flex; justify-content: space-between; font-size: 11px; color: var(--fg-2); padding: 5px 0; border-bottom: 1px solid var(--rule);">
+        <span>Editorial spread</span><span class="pl-mono pl-fg-4" style="font-size: 9px;">4×</span>
+      </div>
+      <div style="display: flex; justify-content: space-between; font-size: 11px; color: var(--fg-2); padding: 5px 0; border-bottom: 1px solid var(--rule);">
+        <span>Cards · 2-up</span><span class="pl-mono pl-fg-4" style="font-size: 9px;">12×</span>
+      </div>
+      <div style="display: flex; justify-content: space-between; font-size: 11px; color: var(--fg-2); padding: 5px 0; border-bottom: 1px solid var(--rule);">
+        <span>Stocklist · table</span><span class="pl-mono pl-fg-4" style="font-size: 9px;">2×</span>
+      </div>
+      <div style="display: flex; justify-content: space-between; font-size: 11px; color: var(--fg-2); padding: 5px 0;">
+        <span>Section divider</span><span class="pl-mono pl-fg-4" style="font-size: 9px;">4×</span>
+      </div>
+    </div>
+
+    <div class="pl-section-header" style="margin-bottom: 12px;">Apply</div>
+    <div style="display: flex; flex-direction: column; gap: 6px;">
+      <button class="pl-btn pl-btn-acid pl-btn-caps" style="font-size: 10px; justify-content: center;">Apply template</button>
+      <button class="pl-btn pl-fg-3 pl-btn-caps" style="font-size: 10px; justify-content: center;">Cancel</button>
+    </div>
+
+    <div class="pl-mono pl-fg-4" style="font-size: 9px; line-height: 1.6; margin-top: 14px;">
+      Applying replaces the current catalog's design with this template (your data stays).
+      It's a single, undoable action — <kbd>⌘</kbd>+<kbd>Z</kbd> reverts.
+    </div>
+
+    <!-- Discoverable "back out any time" pattern — the in-editor toast that fires after Apply -->
+    <div class="pl-section-header" style="margin-bottom: 10px; margin-top: 22px;">After apply · toast pattern</div>
+    <div style="
+        background: var(--bg-3); border: 1px solid var(--accent);
+        padding: 10px 12px; display: flex; align-items: center; gap: 10px;
+        font-family: var(--mono); font-size: 11px; color: var(--fg);
+        box-shadow: 0 8px 24px rgba(0,0,0,0.4);
+        opacity: 0.85;
+      ">
+      <span class="pl-dot good"></span>
+      <span>Template applied</span>
+      <span style="flex: 1;"></span>
+      <button class="pl-btn pl-fg-3 pl-btn-caps" style="font-size: 9px; padding: 3px 7px;">Undo</button>
+    </div>
+    <div class="pl-mono pl-fg-4" style="font-size: 9px; line-height: 1.6; margin-top: 8px;">
+      Bottom-centre toast, ~6s auto-dismiss · <kbd>⌘</kbd>+<kbd>Z</kbd> also reverts. Replaces the previous Try / Replace / Duplicate menu.
+    </div>
+  </div>
+</div>
+</body>
+</html>

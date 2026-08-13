@@ -1,0 +1,443 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Produlog — Data mode</title>
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Inter+Tight:wght@300;400;500;600;700;800&family=Fraunces:ital,wght@0,400;0,500;1,400&display=swap" />
+<link rel="stylesheet" href="../produlog-system.css" />
+<style>
+  /* Cell-level grid styling */
+  .dm-cell { padding: 8px 12px; border-right: 1px solid var(--rule); border-bottom: 1px solid var(--rule); font-size: 12px; color: var(--fg); display: flex; align-items: center; min-height: 38px; }
+  .dm-cell:focus, .dm-cell:focus-within { box-shadow: inset 0 0 0 2px var(--accent); outline: none; background: rgba(212,237,31,0.04); position: relative; z-index: 2; }
+  .dm-row:hover .dm-cell { background: rgba(255,255,255,0.015); }
+  .dm-row.selected .dm-cell { background: rgba(212,237,31,0.04); }
+  .dm-header { padding: 8px 12px; border-right: 1px solid var(--rule); border-bottom: 1px solid var(--rule-2); background: var(--bg-2); color: var(--fg-3); font-family: var(--mono); font-size: 10px; text-transform: uppercase; letter-spacing: 0.08em; display: flex; align-items: center; gap: 6px; cursor: pointer; min-height: 32px; }
+  .dm-header:hover { color: var(--fg); background: var(--bg-3); }
+  .dm-gutter { padding: 8px 8px; border-right: 1px solid var(--rule); border-bottom: 1px solid var(--rule); background: var(--bg-2); color: var(--fg-4); font-family: var(--mono); font-size: 10px; min-height: 38px; display: flex; align-items: center; justify-content: center; cursor: pointer; }
+  .dm-gutter:hover { background: var(--bg-3); color: var(--fg-2); }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+<script type="text/babel">
+const { useState } = React;
+
+const HEADERS = [
+  { id: 'sku',      name: 'SKU',       type: 'text',     w: 90 },
+  { id: 'image',    name: 'Image',     type: 'image',    w: 80 },
+  { id: 'product',  name: 'Product',   type: 'text',     w: 220 },
+  { id: 'category', name: 'Category',  type: 'category', w: 140 },
+  { id: 'fabric',   name: 'Fabric',    type: 'text',     w: 180 },
+  { id: 'color',    name: 'Color',     type: 'text',     w: 100 },
+  { id: 'price',    name: 'Price',     type: 'number',   w: 90, align: 'right' },
+  { id: 'stock',    name: 'In stock',  type: 'number',   w: 90, align: 'right' },
+  { id: 'status',   name: 'Status',    type: 'enum',     w: 100 },
+  { id: 'updated',  name: 'Updated',   type: 'date',     w: 110 },
+];
+
+const ROWS = [
+  ['ML-101', '#e8dcc8', 'Lina Bedlinen Set',  'Bedroom',  'Stonewashed linen 165g', 'Sand',   '€189', 12, 'Active', '2 days ago'],
+  ['ML-102', '#d8c8ae', 'Astrid Tablecloth',  'Dining',   'Heavy linen 245g',       'Oat',    '€129', 8,  'Active', '2 days ago'],
+  ['ML-103', '#b8a888', 'Hanna Apron',        'Kitchen',  'Linen blend 210g',       'Clay',   '€59',  24, 'Active', '2 days ago'],
+  ['ML-104', '#9c8868', 'Saga Tea Towel',     'Kitchen',  'Waffle linen 180g',      'Pebble', '€24',  64, 'Active', '2 days ago'],
+  ['ML-105', '#7c6850', 'Ebba Throw',         'Living',   'Brushed linen 290g',     'Ember',  '€149', 6,  'Active', 'today'],
+  ['ML-106', '#e8dcc8', 'Kerstin Curtain',    'Living',   'Open weave 120g',        'Bone',   '€229', 0,  'Draft',  'today'],
+  ['ML-107', '#d8c8ae', 'Vera Napkin Set',    'Dining',   'Soft linen 200g',        'Wheat',  '€39',  32, 'Active', '5 days ago'],
+  ['ML-108', '#b8a888', 'Maja Robe',          'Bedroom',  'Stonewashed linen 165g', 'Sand',   '€169', 4,  'Active', '5 days ago'],
+];
+
+const CATEGORY_COLORS = { Bedroom: '#8b6f4a', Dining: '#6b7a64', Kitchen: '#a8556a', Living: '#54595e' };
+const STATUS_COLORS   = { Active: 'var(--good)', Draft: 'var(--fg-3)', Archived: 'var(--fg-4)' };
+
+function App() {
+  const [filterCat, setFilterCat] = useState(null);
+  const [search, setSearch] = useState('');
+  const [selected, setSelected] = useState(new Set([0])); // ML-101 selected
+  const [activeCell, setActiveCell] = useState({ row: 0, col: 6 }); // €189
+
+  const visibleRows = ROWS.filter((r) => {
+    if (filterCat && r[3] !== filterCat) return false;
+    if (search && !r.join(' ').toLowerCase().includes(search.toLowerCase())) return false;
+    return true;
+  });
+
+  return (
+    <div style={{ height: '100vh', display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
+      <AppBar />
+      <SecondaryBar filterCat={filterCat} setFilterCat={setFilterCat} search={search} setSearch={setSearch} count={visibleRows.length} />
+      <div style={{ flex: 1, display: 'flex', minHeight: 0 }}>
+        <Sidebar />
+        <TableArea rows={visibleRows} selected={selected} setSelected={setSelected} activeCell={activeCell} setActiveCell={setActiveCell} />
+        <Inspector selected={selected} activeCell={activeCell} />
+      </div>
+      <StatusFooter selected={selected} total={visibleRows.length} />
+    </div>
+  );
+}
+
+function AppBar() {
+  return (
+    <div style={{ height: 48, background: 'var(--bg-2)', borderBottom: '1px solid var(--rule)', display: 'flex', alignItems: 'stretch' }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '0 14px', borderRight: '1px solid var(--rule)' }}>
+        <span style={{ width: 24, height: 24, background: 'var(--accent)', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', color: 'var(--bg)', fontFamily: 'var(--mono)', fontSize: 12, fontWeight: 700 }}>P</span>
+        <div className="pl-mono" style={{ fontSize: 11 }}>
+          <div className="pl-caps pl-fg-3" style={{ fontSize: 9 }}>workspace</div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>Maja Linen Studio <Chev /></div>
+        </div>
+      </div>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '0 16px', flex: 1 }}>
+        <span className="pl-mono pl-fg-3" style={{ fontSize: 11 }}>Catalogs / </span>
+        <span style={{ fontSize: 14, fontWeight: 500 }}>AW26 · Issue 04</span>
+        <span className="pl-chip">A4 · 14 pages</span>
+      </div>
+      {/* Mode toggle — Data is active */}
+      <div style={{ display: 'flex', borderLeft: '1px solid var(--rule)', borderRight: '1px solid var(--rule)' }}>
+        {[
+          { id: 'design',  label: 'Design',  icon: '✦' },
+          { id: 'data',    label: 'Data',    icon: '▦', active: true },
+          { id: 'review',  label: 'Review',  icon: '◐' },
+        ].map((m) => (
+          <button key={m.id}
+            style={{ height: '100%', padding: '0 16px', display: 'inline-flex', alignItems: 'center', gap: 8,
+                     color: m.active ? 'var(--accent)' : 'var(--fg-2)',
+                     background: m.active ? 'rgba(212,237,31,0.07)' : 'transparent',
+                     borderBottom: '2px solid ' + (m.active ? 'var(--accent)' : 'transparent'),
+                     fontSize: 12, fontWeight: 500 }}>
+            <span>{m.icon}</span>{m.label}
+          </button>
+        ))}
+      </div>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '0 14px' }}>
+        <button className="pl-btn pl-btn-line pl-btn-caps" style={{ fontSize: 10 }}>⌘K Share link</button>
+        <button className="pl-btn pl-btn-acid pl-btn-caps" style={{ fontSize: 10 }}>↓ Export</button>
+        <span style={{ width: 1, height: 22, background: 'var(--rule)', margin: '0 6px' }} />
+        <span className="pl-avatar">C</span>
+      </div>
+    </div>
+  );
+}
+
+function SecondaryBar({ filterCat, setFilterCat, search, setSearch, count }) {
+  return (
+    <div style={{ height: 42, background: 'var(--bg-2)', borderBottom: '1px solid var(--rule)', display: 'flex', alignItems: 'center', padding: '0 14px', gap: 8 }}>
+      <span className="pl-mono pl-caps pl-fg-3" style={{ fontSize: 10 }}>products / {count} rows</span>
+      <span style={{ width: 1, height: 18, background: 'var(--rule)', margin: '0 4px' }} />
+
+      {/* Search */}
+      <div style={{ display: 'flex', alignItems: 'center', gap: 6, background: 'var(--bg-3)', padding: '4px 10px', border: '1px solid var(--rule-2)', flex: '0 0 240px' }}>
+        <SearchIcon />
+        <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search products…"
+          className="pl-mono"
+          style={{ background: 'transparent', border: 0, outline: 'none', fontSize: 11, color: 'var(--fg)', flex: 1, width: '100%' }} />
+      </div>
+
+      {/* Filter chips */}
+      <span className="pl-mono pl-caps pl-fg-3" style={{ fontSize: 9, marginLeft: 8 }}>filter</span>
+      {['Bedroom', 'Dining', 'Kitchen', 'Living'].map((c) => (
+        <button key={c} onClick={() => setFilterCat(filterCat === c ? null : c)}
+          className="pl-mono pl-caps"
+          style={{ fontSize: 9, padding: '4px 8px', border: '1px solid ' + (filterCat === c ? 'var(--accent)' : 'var(--rule-2)'),
+            background: filterCat === c ? 'rgba(212,237,31,0.08)' : 'transparent',
+            color: filterCat === c ? 'var(--accent)' : 'var(--fg-3)',
+            display: 'inline-flex', alignItems: 'center', gap: 5 }}>
+          <span style={{ width: 8, height: 8, background: CATEGORY_COLORS[c] }} />{c}
+        </button>
+      ))}
+      <button className="pl-btn pl-fg-3 pl-mono pl-caps" style={{ fontSize: 9, padding: '4px 8px', border: '1px dashed var(--rule-2)' }}>+ Add filter</button>
+
+      <span style={{ flex: 1 }} />
+
+      <button className="pl-btn pl-btn-line pl-mono pl-caps" style={{ fontSize: 10 }}>
+        <SortIcon /> Sort
+      </button>
+      <button className="pl-btn pl-btn-line pl-mono pl-caps" style={{ fontSize: 10 }}>
+        <ColIcon /> Columns
+      </button>
+      <span style={{ width: 1, height: 18, background: 'var(--rule)', margin: '0 4px' }} />
+      <button className="pl-btn pl-btn-line pl-mono pl-caps" style={{ fontSize: 10 }}>↑ Import CSV</button>
+      <button className="pl-btn pl-btn-acid pl-mono pl-caps" style={{ fontSize: 10 }}>+ New product</button>
+    </div>
+  );
+}
+
+function Sidebar() {
+  return (
+    <aside style={{ width: 220, flexShrink: 0, background: 'var(--bg-2)', borderRight: '1px solid var(--rule)', padding: '18px 0', overflow: 'auto' }}>
+      <div style={{ padding: '0 18px 14px' }}>
+        <div className="pl-mono pl-caps pl-fg-3" style={{ fontSize: 9, marginBottom: 10 }}>Tables</div>
+        <button className="pl-btn pl-btn-line" style={{ width: '100%', justifyContent: 'flex-start', gap: 8, padding: '8px 10px', borderColor: 'var(--accent)', background: 'rgba(212,237,31,0.06)' }}>
+          <TableIcon /> <span style={{ fontSize: 12, color: 'var(--accent)' }}>products</span>
+          <span style={{ flex: 1 }} />
+          <span className="pl-mono pl-fg-3" style={{ fontSize: 10 }}>8</span>
+        </button>
+        <button className="pl-btn" style={{ width: '100%', justifyContent: 'flex-start', gap: 8, padding: '8px 10px', color: 'var(--fg-2)', marginTop: 2 }}>
+          <TableIcon /> <span style={{ fontSize: 12 }}>retailers</span>
+          <span style={{ flex: 1 }} />
+          <span className="pl-mono pl-fg-3" style={{ fontSize: 10 }}>23</span>
+        </button>
+        <button className="pl-btn" style={{ width: '100%', justifyContent: 'flex-start', gap: 8, padding: '8px 10px', color: 'var(--fg-2)' }}>
+          <TableIcon /> <span style={{ fontSize: 12 }}>seasons</span>
+          <span style={{ flex: 1 }} />
+          <span className="pl-mono pl-fg-3" style={{ fontSize: 10 }}>5</span>
+        </button>
+        <button className="pl-btn pl-fg-3 pl-mono pl-caps" style={{ marginTop: 8, padding: '6px 10px', fontSize: 9 }}>+ New table</button>
+      </div>
+
+      <div style={{ padding: '14px 18px', borderTop: '1px solid var(--rule)' }}>
+        <div className="pl-mono pl-caps pl-fg-3" style={{ fontSize: 9, marginBottom: 10 }}>Views</div>
+        {[
+          { label: 'All products',     icon: '▦', count: 8,  active: true },
+          { label: 'Active only',      icon: '○', count: 7,  active: false },
+          { label: 'By category',      icon: '◫', count: 4,  active: false },
+          { label: 'Low stock',        icon: '⚠', count: 2,  active: false },
+          { label: 'Drafts',           icon: '◐', count: 1,  active: false },
+        ].map((v) => (
+          <button key={v.label} className="pl-btn" style={{ width: '100%', justifyContent: 'flex-start', gap: 8, padding: '6px 10px',
+            color: v.active ? 'var(--accent)' : 'var(--fg-2)',
+            background: v.active ? 'rgba(212,237,31,0.05)' : 'transparent',
+            borderLeft: '2px solid ' + (v.active ? 'var(--accent)' : 'transparent') }}>
+            <span style={{ color: v.active ? 'var(--accent)' : 'var(--fg-4)' }}>{v.icon}</span>
+            <span style={{ fontSize: 12 }}>{v.label}</span>
+            <span style={{ flex: 1 }} />
+            <span className="pl-mono pl-fg-3" style={{ fontSize: 10 }}>{v.count}</span>
+          </button>
+        ))}
+      </div>
+
+      <div style={{ padding: '14px 18px', borderTop: '1px solid var(--rule)' }}>
+        <div className="pl-mono pl-caps pl-fg-3" style={{ fontSize: 9, marginBottom: 10 }}>Linked from</div>
+        <div style={{ padding: 10, background: 'var(--bg-3)', border: '1px solid var(--rule)', fontSize: 11 }}>
+          <div className="pl-mono pl-caps pl-fg-3" style={{ fontSize: 9, marginBottom: 4 }}>catalog</div>
+          <div style={{ color: 'var(--fg)' }}>AW26 · Issue 04</div>
+          <div className="pl-mono pl-caps pl-fg-4" style={{ fontSize: 9, marginTop: 4 }}>14 pages · live</div>
+        </div>
+      </div>
+    </aside>
+  );
+}
+
+function TableArea({ rows, selected, setSelected, activeCell, setActiveCell }) {
+  const totalW = HEADERS.reduce((s, h) => s + h.w, 0) + 36; // + gutter
+
+  function toggleRow(i) {
+    setSelected((s) => {
+      const next = new Set(s);
+      if (next.has(i)) next.delete(i); else next.add(i);
+      return next;
+    });
+  }
+
+  return (
+    <div style={{ flex: 1, minWidth: 0, overflow: 'auto', background: 'var(--bg)' }}>
+      <div style={{ minWidth: totalW, display: 'grid', gridTemplateColumns: `36px ${HEADERS.map((h) => h.w + 'px').join(' ')}` }}>
+        {/* Header row */}
+        <div className="dm-gutter" style={{ background: 'var(--bg-2)', borderBottom: '1px solid var(--rule-2)' }}>
+          <input type="checkbox" style={{ accentColor: 'var(--accent)' }} />
+        </div>
+        {HEADERS.map((h) => (
+          <div key={h.id} className="dm-header">
+            <ColTypeGlyph t={h.type} />
+            <span>{h.name}</span>
+            <span style={{ flex: 1 }} />
+            <span className="pl-fg-4" style={{ fontSize: 9 }}>▾</span>
+          </div>
+        ))}
+
+        {/* Data rows */}
+        {rows.map((row, i) => (
+          <Row key={i} row={row} idx={i} selected={selected.has(i)}
+            toggleRow={toggleRow}
+            activeCell={activeCell} setActiveCell={setActiveCell} />
+        ))}
+
+        {/* Add-row footer */}
+        <div className="dm-gutter" style={{ color: 'var(--fg-3)', cursor: 'pointer' }}>+</div>
+        {HEADERS.map((h, i) => (
+          <div key={h.id} style={{ borderRight: '1px solid var(--rule)', borderBottom: '1px solid var(--rule)', padding: '8px 12px', fontSize: 11, color: 'var(--fg-4)', fontStyle: i === 0 ? 'italic' : 'normal' }} className="pl-mono">
+            {i === 0 ? 'New product…' : ''}
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function Row({ row, idx, selected, toggleRow, activeCell, setActiveCell }) {
+  return (
+    <>
+      <div className={'dm-gutter dm-row' + (selected ? ' selected' : '')}>
+        <input type="checkbox" checked={selected} onChange={() => toggleRow(idx)} style={{ accentColor: 'var(--accent)' }} />
+      </div>
+      {HEADERS.map((h, ci) => (
+        <CellRender key={h.id} h={h} ci={ci} ri={idx} value={row[ci]} selected={selected}
+          active={activeCell.row === idx && activeCell.col === ci}
+          onFocus={() => setActiveCell({ row: idx, col: ci })} />
+      ))}
+    </>
+  );
+}
+
+function CellRender({ h, ci, ri, value, selected, active, onFocus }) {
+  const cls = 'dm-cell dm-row' + (selected ? ' selected' : '') + (active ? ' active' : '');
+  const style = { justifyContent: h.align === 'right' ? 'flex-end' : 'flex-start' };
+  if (h.type === 'image') {
+    return (
+      <div className={cls} style={style} tabIndex={0} onFocus={onFocus}>
+        <div style={{ width: 36, height: 36, background: value, position: 'relative', backgroundImage: 'repeating-linear-gradient(135deg, transparent 0, transparent 8px, rgba(0,0,0,0.06) 8px, rgba(0,0,0,0.06) 9px)' }} />
+      </div>
+    );
+  }
+  if (h.type === 'category') {
+    return (
+      <div className={cls} tabIndex={0} onFocus={onFocus}>
+        <span className="pl-chip" style={{ borderColor: CATEGORY_COLORS[value], color: 'var(--fg)', padding: '2px 8px' }}>
+          <span style={{ width: 6, height: 6, background: CATEGORY_COLORS[value] }} />
+          <span style={{ fontFamily: 'var(--display)', textTransform: 'none', letterSpacing: 0, fontSize: 11 }}>{value}</span>
+        </span>
+      </div>
+    );
+  }
+  if (h.type === 'enum') {
+    return (
+      <div className={cls} tabIndex={0} onFocus={onFocus}>
+        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 11 }}>
+          <span style={{ width: 6, height: 6, borderRadius: '50%', background: STATUS_COLORS[value] }} />
+          <span style={{ color: STATUS_COLORS[value] }}>{value}</span>
+        </span>
+      </div>
+    );
+  }
+  if (h.type === 'date') {
+    return (
+      <div className={cls + ' pl-mono'} tabIndex={0} onFocus={onFocus} style={{ fontSize: 11, color: 'var(--fg-3)' }}>{value}</div>
+    );
+  }
+  if (h.type === 'number' && h.id === 'price') {
+    return (
+      <div className={cls + ' pl-mono'} style={{ ...style, color: 'var(--accent)' }} tabIndex={0} onFocus={onFocus} contentEditable suppressContentEditableWarning>
+        {value}
+      </div>
+    );
+  }
+  if (h.type === 'number') {
+    return (
+      <div className={cls + ' pl-mono'} style={{ ...style, color: value === 0 ? 'var(--warn)' : 'var(--fg-2)' }} tabIndex={0} onFocus={onFocus}>{value}</div>
+    );
+  }
+  if (h.id === 'sku') {
+    return (
+      <div className={cls + ' pl-mono'} tabIndex={0} onFocus={onFocus} style={{ fontSize: 11, color: 'var(--fg-3)' }} contentEditable suppressContentEditableWarning>
+        {value}
+      </div>
+    );
+  }
+  return (
+    <div className={cls} tabIndex={0} onFocus={onFocus} contentEditable suppressContentEditableWarning>{value}</div>
+  );
+}
+
+function Inspector({ selected, activeCell }) {
+  const row = ROWS[activeCell.row];
+  const header = HEADERS[activeCell.col];
+
+  return (
+    <aside style={{ width: 280, flexShrink: 0, borderLeft: '1px solid var(--rule)', background: 'var(--bg-2)', display: 'flex', flexDirection: 'column' }}>
+      {/* Selected product card */}
+      <div style={{ padding: '16px 18px', borderBottom: '1px solid var(--rule)' }}>
+        <div className="pl-mono pl-caps pl-fg-3" style={{ fontSize: 9, marginBottom: 6 }}>{selected.size > 1 ? `${selected.size} products selected` : 'Active row'}</div>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 6 }}>
+          <div style={{ width: 40, height: 40, background: row[1], backgroundImage: 'repeating-linear-gradient(135deg, transparent 0, transparent 8px, rgba(0,0,0,0.06) 8px, rgba(0,0,0,0.06) 9px)' }} />
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <div className="pl-display" style={{ fontSize: 15, fontWeight: 600, letterSpacing: '-0.015em', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{row[2]}</div>
+            <div className="pl-mono pl-caps pl-fg-3" style={{ fontSize: 9 }}>{row[0]} · {row[3]}</div>
+          </div>
+        </div>
+      </div>
+
+      {/* Cell inspector */}
+      <div style={{ padding: '14px 18px', borderBottom: '1px solid var(--rule)' }}>
+        <div className="pl-mono pl-caps pl-fg-3" style={{ fontSize: 9, marginBottom: 10 }}>Cell · {header.name}</div>
+        <div style={{ display: 'grid', gridTemplateColumns: 'auto 1fr', rowGap: 8, columnGap: 12, fontSize: 11 }}>
+          <span className="pl-mono pl-fg-3">type</span><span className="pl-mono" style={{ color: 'var(--accent)' }}>{header.type}</span>
+          <span className="pl-mono pl-fg-3">value</span><span className="pl-mono">{row[activeCell.col]}</span>
+          <span className="pl-mono pl-fg-3">used in</span><span className="pl-mono pl-fg-2">8 catalog cards · cover</span>
+          <span className="pl-mono pl-fg-3">last edit</span><span className="pl-mono pl-fg-2">today, by you</span>
+        </div>
+        <div className="pl-mono" style={{ marginTop: 14, padding: 10, background: 'rgba(212,237,31,0.05)', border: '1px solid var(--accent)', fontSize: 10, color: 'var(--accent)', display: 'flex', alignItems: 'center', gap: 8 }}>
+          <span>↳</span> Editing this propagates to 8 catalog pages.
+        </div>
+      </div>
+
+      {/* History */}
+      <div style={{ padding: '14px 18px', borderBottom: '1px solid var(--rule)', flex: 1, overflow: 'auto' }}>
+        <div className="pl-mono pl-caps pl-fg-3" style={{ fontSize: 9, marginBottom: 10 }}>History · {row[0]}</div>
+        {[
+          { who: 'You',     what: 'Price changed €179 → €189',  when: 'today' },
+          { who: 'Linnea',  what: 'Added image astrid_02.jpg',   when: 'yesterday' },
+          { who: 'You',     what: 'Stock set 8 → 12',            when: '2 days ago' },
+          { who: 'You',     what: 'Created',                     when: '5 days ago' },
+        ].map((a, i) => (
+          <div key={i} style={{ display: 'flex', gap: 10, padding: '6px 0', fontSize: 11, borderBottom: i < 3 ? '1px solid var(--rule)' : 0 }}>
+            <span className="pl-avatar sm">{a.who === 'You' ? 'C' : 'L'}</span>
+            <div style={{ flex: 1 }}>
+              <div className="pl-fg-2"><span style={{ color: 'var(--fg)' }}>{a.who}</span> {a.what}</div>
+              <div className="pl-mono pl-caps pl-fg-4" style={{ fontSize: 8, marginTop: 1 }}>{a.when}</div>
+            </div>
+          </div>
+        ))}
+      </div>
+
+      {/* Actions */}
+      <div style={{ padding: '12px 18px', borderTop: '1px solid var(--rule)', display: 'flex', flexDirection: 'column', gap: 4 }}>
+        <button className="pl-btn pl-btn-line pl-mono pl-caps" style={{ fontSize: 10, padding: '8px 10px', justifyContent: 'center' }}>Duplicate row</button>
+        <button className="pl-btn pl-btn-line pl-mono pl-caps" style={{ fontSize: 10, padding: '8px 10px', justifyContent: 'center' }}>Send to draft</button>
+        <button className="pl-btn pl-mono pl-caps" style={{ fontSize: 10, padding: '8px 10px', justifyContent: 'center', color: 'var(--warn)' }}>Delete row</button>
+      </div>
+    </aside>
+  );
+}
+
+function StatusFooter({ selected, total }) {
+  return (
+    <div style={{ height: 30, background: 'var(--bg-2)', borderTop: '1px solid var(--rule)', display: 'flex', alignItems: 'center', padding: '0 14px', fontFamily: 'var(--mono)', fontSize: 10, color: 'var(--fg-3)', gap: 12 }}>
+      <span className="pl-dot" />
+      <span>{selected.size} of {total} selected</span>
+      <span style={{ color: 'var(--fg-4)' }}>·</span>
+      <span>Sum of price: <span className="pl-acid">€887</span></span>
+      <span style={{ color: 'var(--fg-4)' }}>·</span>
+      <span>Avg stock: 18.75</span>
+      <span style={{ flex: 1 }} />
+      <span>Auto-saved 2s ago</span>
+      <span style={{ color: 'var(--fg-4)' }}>·</span>
+      <span>↩ Undo (⌘Z)</span>
+    </div>
+  );
+}
+
+/* ----- Icons ----- */
+const I = (p, vb = '0 0 24 24') => <svg width="13" height="13" viewBox={vb} fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">{p}</svg>;
+const TableIcon  = () => I(<><rect x="3" y="3" width="18" height="18" rx="1" /><line x1="3" y1="9" x2="21" y2="9" /><line x1="9" y1="3" x2="9" y2="21" /></>);
+const Chev = () => <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><polyline points="6 9 12 15 18 9" /></svg>;
+const SearchIcon = () => I(<><circle cx="11" cy="11" r="7" /><line x1="21" y1="21" x2="16.65" y2="16.65" /></>);
+const SortIcon = () => I(<><line x1="3" y1="6" x2="11" y2="6" /><line x1="3" y1="12" x2="13" y2="12" /><line x1="3" y1="18" x2="9" y2="18" /><polyline points="16 6 16 18 21 14" /></>);
+const ColIcon = () => I(<><rect x="3" y="3" width="18" height="18" /><line x1="9" y1="3" x2="9" y2="21" /><line x1="15" y1="3" x2="15" y2="21" /></>);
+
+function ColTypeGlyph({ t }) {
+  if (t === 'image') return <span style={{ color: 'var(--accent)', fontSize: 9 }}>▦</span>;
+  if (t === 'number') return <span style={{ color: 'var(--fg-3)', fontSize: 9 }}>#</span>;
+  if (t === 'category') return <span style={{ color: 'var(--fg-3)', fontSize: 9 }}>◇</span>;
+  if (t === 'date') return <span style={{ color: 'var(--fg-3)', fontSize: 9 }}>◔</span>;
+  if (t === 'enum') return <span style={{ color: 'var(--fg-3)', fontSize: 9 }}>○</span>;
+  return <span style={{ color: 'var(--fg-3)', fontSize: 9 }}>T</span>;
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+</script>
+</body>
+</html>

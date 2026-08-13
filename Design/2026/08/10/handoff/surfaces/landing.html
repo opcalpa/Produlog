@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Produlog — Spreadsheet in. Catalog out.</title>
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Inter+Tight:wght@300;400;500;600;700;800;900&family=Fraunces:ital,wght@0,400;0,500;1,400&display=swap" />
+<style>
+  :root {
+    --bg: #0a0a0c;
+    --bg-2: #131318;
+    --bg-3: #1c1c22;
+    --bg-4: #25252d;
+    --fg: #ededec;
+    --fg-2: #a8a8ac;
+    --fg-3: #66666c;
+    --fg-4: #3a3a40;
+    --rule: #26262d;
+    --rule-2: #3a3a45;
+    --accent: #d4ed1f;
+    --accent-2: #b8cf18;
+    --warn: #ff8a5c;
+    --paper: #f3eee4;
+    --ink: #1a1814;
+    --ink-2: #5a564e;
+    --ink-3: #8e887d;
+    --rule-paper: #d8d1bf;
+    --serif: 'Fraunces', serif;
+    --display: 'Inter Tight', system-ui, sans-serif;
+    --mono: 'JetBrains Mono', ui-monospace, monospace;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: var(--bg); color: var(--fg); font-family: var(--display); -webkit-font-smoothing: antialiased; font-feature-settings: 'ss01', 'cv11'; }
+  button, a { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; text-decoration: none; }
+  .mono { font-family: var(--mono); font-feature-settings: 'ss02', 'cv03'; }
+  .caps { text-transform: uppercase; letter-spacing: 0.08em; }
+  .serif { font-family: var(--serif); }
+  .display { font-family: var(--display); font-weight: 700; letter-spacing: -0.045em; line-height: 0.92; }
+
+  ::-webkit-scrollbar { width: 10px; height: 10px; }
+  ::-webkit-scrollbar-thumb { background: var(--rule); }
+  ::-webkit-scrollbar-track { background: transparent; }
+
+  .acid { color: var(--accent); }
+  .acid-bg { background: var(--accent); color: var(--bg); }
+
+  /* Grid background */
+  .gridbg {
+    background-image:
+      linear-gradient(to right, var(--rule) 1px, transparent 1px),
+      linear-gradient(to bottom, var(--rule) 1px, transparent 1px);
+    background-size: 40px 40px;
+  }
+
+  /* Dot status */
+  @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
+  .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); animation: blink 1.8s infinite; display: inline-block; }
+
+  /* Marquee */
+  @keyframes marquee {
+    from { transform: translateX(0); }
+    to   { transform: translateX(-50%); }
+  }
+  .marquee-track { display: inline-flex; gap: 32px; animation: marquee 60s linear infinite; white-space: nowrap; }
+
+  /* Paper */
+  .paper-grain {
+    background-image:
+      radial-gradient(rgba(0,0,0,0.018) 1px, transparent 1px),
+      radial-gradient(rgba(0,0,0,0.013) 1px, transparent 1px);
+    background-size: 3px 3px, 7px 7px;
+    background-position: 0 0, 1px 2px;
+  }
+
+  /* Hero scan animation */
+  @keyframes scan-line {
+    0% { transform: translateY(-100%); }
+    100% { transform: translateY(100vh); }
+  }
+
+  /* Selectable */
+  .pick { transition: all 0.18s ease; }
+  .pick:hover { background: var(--bg-3); border-color: var(--rule-2) !important; }
+
+  /* CTA hover */
+  .cta-acid:hover { background: var(--accent-2); }
+  .cta-line:hover { border-color: var(--accent); color: var(--accent); }
+
+  /* Logo grid line */
+  .logoline { display: flex; align-items: center; gap: 6px; }
+
+  /* Live cursor blink */
+  @keyframes caret { 0%, 100% { opacity: 1; } 50% { opacity: 0; } }
+  .caret { animation: caret 1s infinite; display: inline-block; width: 2px; background: var(--accent); margin-left: 2px; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+<script src="_shared/shared-data.js"></script>
+<script type="text/babel" src="landing-app.jsx"></script>
+</body>
+</html>
