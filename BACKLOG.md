@@ -1295,3 +1295,42 @@ updated: 2026-08-11
 ---
 ## "Påverkar"-läsning i Content-fliken
 Från explorations/scr-composition-a artboard 2 (handoff-audit 2026-08-11): när användaren filtrerar produkter/kategorier i Content, visa en liten konsekvens-läsning — "2 av 4 uppslag renderas · Hair-intro döljs · index byggs om". Förlängning av befintliga decisions[]-rälsen (samma förklarings-mönster som dirigenten). Parkerad tills Content-fliken ändå rörs.
+
+---
+id: kaisa-owns-nudges
+status: todo
+priority: P2
+tags: [kaisa, ux, agent, consolidation]
+created: 2026-08-13
+updated: 2026-08-13
+---
+## Kaisa äger dialogen — konsolidera nudge-ytorna, mätaren blir en tyst glimt
+Idag tävlar TRE ytor om "gör det här härnäst": 84%-mätaren (ReadinessGauge, nere t.v.), ett KATALOG-STATUS-kort ("59 produkter saknar foto → ÅTGÄRDA", trol. GenerationSummaryRail.jsx) och Kaisa (AssistantWidget.jsx). För Vanessa läser tre nudge-röster rörigt — inte "en agent jag regisserar".
+
+**Princip: State = glimt. Dialog = Kaisa.**
+- Behåll 84%-indikatorn som TYST tillstånds-glimt (ring + %, inga egna action-knappar). Klick → öppnar Kaisa ("vad är de sista 16%?"). Den blir en DÖRR till Kaisa, inte ett eget verktyg.
+- KATALOG-STATUS-kortet ska INTE leva eget liv. "59 saknar foto → ÅTGÄRDA" blir ett Kaisa-meddelande med GENOMFÖR/AVFÄRDA (samma mönster som Category-taggförslaget redan har i dagens Kaisa).
+
+Regel framåt: allt som FÖRESLÅR en åtgärd eller FÖRKLARAR ett problem = Kaisas mark. Allt som bara VISAR tillstånd = får vara ambient. Resultat: en varm röst (Kaisa) + en tyst mätare, inte tre.
+
+Skyddsräcke 1: additivt, manuella läget orört; Kaisa skriver bara via befintliga publika store-actions. Vi tar inte bort mätaren — vi tar bort den konkurrerande nudge-rutan och låter Kaisa äga rösten.
+Filer: /Users/calpa/Developer/Produlog/src/components/catalog/ReadinessGauge.jsx · /Users/calpa/Developer/Produlog/src/components/catalog/GenerationSummaryRail.jsx · /Users/calpa/Developer/Produlog/src/components/assistant/AssistantWidget.jsx
+Härrör från designdiskussion 2026-08-13 (Calle på skärmdump med 84%-pill + status-kort + Kaisa samtidigt). Kopplar till [[kaisa-table-column-doctor]].
+
+---
+id: kaisa-table-column-doctor
+status: todo
+priority: P2
+tags: [kaisa, data, column-types, agent]
+created: 2026-08-13
+updated: 2026-08-13
+---
+## Kaisa som tabell- & kolumn-doktor — kunnig om alla kolumntyper + tabellformer
+Vidga Kaisas proaktiva förmåga (hon gör redan rätt: ser att "Category" ÄR en kategorikolumn men inte är taggad) till full täckning, så hon blir den som hjälper användaren till rena, användbara produkt/data-tabeller:
+- **Kolumntyper:** känner igen alla typer (text/pris/bild/kategori/SKU/nummer/datum) och föreslår rätt typ när data "ser ut som" något — pris utan pris-typ, bild-URL:er i en textkolumn, SKU-mönster, datum. Bygger på befintlig inferens (src/utils/inferColumnTypes.js) — exponera den som Kaisa-nudges i stället för tyst auto/manuellt.
+- **Tabellformer:** vet vilka tabell-/katalogupplägg som passar (line sheet vs lookbook vs kategoridriven) och kan föreslå "din data passar bäst som X — vill du ställa om?".
+- **Renhet:** dubbletter, tomma rader, blandade enheter, saknade foton → Kaisa-nudges med fix-knapp, aldrig separata flytande rutor (kopplar till [[kaisa-owns-nudges]]).
+
+Alla förslag via GENOMFÖR/AVFÄRDA. Skyddsräcke: additivt — Kaisa skriver bara via publika store-actions (typ-taggning, gruppering, mall-byte); manuella läget orört.
+Filer: /Users/calpa/Developer/Produlog/src/components/assistant/AssistantWidget.jsx · /Users/calpa/Developer/Produlog/src/utils/inferColumnTypes.js
+Härrör från samma designdiskussion 2026-08-13 — Calles mål: "Kaisa tar över så mycket dialog som möjligt i sitt uppdrag att hjälpa användarna skapa snygga kataloger och rena tabeller".
