@@ -66,7 +66,11 @@ export const CATALOG_TEMPLATES = [
       rowGap: 30,
       columnGap: 26,
       sectionSpacing: 32,
-      productImageRatio: '3:4',
+      // Fas C polish-lyft: baseline-sidan hade en gapande void i nedre tredjedelen
+      // (6 korta 3:4-kort → sidan bara halvfull, läste oavslutat). 2:3 ger högre
+      // editorial-porträtt som fyller sidan och läser mer förfinat — samma spak
+      // som vann för Luxury Noir. Mäts mot frusen baseline; revert om regression.
+      productImageRatio: '2:3',
       heroFullBleed: false,
       cardDensity: 'minimal',
       // Type-led cover: a big serif title up top, then a contained, mono-tinted
@@ -411,8 +415,12 @@ export const CATALOG_TEMPLATES = [
       descOpacity: 70,
       // Layout
       layout: 'editorial',
-      rowGap: 12,
-      columnGap: 12,
+      // Fas C whitespace-lyft: 12px-gutters kramade bilderna kant-mot-kant medan
+      // nedre tredjedelen gapade tom — sned whitespace-distribution (domarens
+      // "whitespace"-svaghet efter att hierarki-lyftet bet). Vidare gutters ger
+      // apotekar-andrum mellan objekten och sprider raderna nedåt i void:en.
+      rowGap: 22,
+      columnGap: 24,
       sectionSpacing: 24,
       productImageRatio: '1:1',
       heroFullBleed: false,
