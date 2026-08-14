@@ -49,6 +49,45 @@ function extractJson(text) {
   }
 }
 
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+// Transient HTTP statuses worth retrying (rate-limit, overload, gateway blips).
+const RETRYABLE_STATUS = new Set([408, 409, 429, 500, 502, 503, 504, 529]);
+
+// POST once with a per-attempt timeout. Distinguishes a "retryable" failure
+// (network throw or transient status) from a terminal one (4xx like a bad
+// request/auth — retrying those just wastes money and time).
+async function postOnce(body, apiKey, timeoutMs) {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+  let res;
+  try {
+    res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: {
+        'x-api-key': apiKey,
+        'anthropic-version': '2023-06-01',
+        'content-type': 'application/json',
+      },
+      body: JSON.stringify(body),
+      signal: ctrl.signal,
+    });
+  } catch (err) {
+    // fetch threw (DNS/connreset/abort-timeout) — always retryable.
+    const e = new Error(`network: ${err.message || err}`);
+    e.retryable = true;
+    throw e;
+  } finally {
+    clearTimeout(timer);
+  }
+  if (!res.ok) {
+    const errText = await res.text();
+    const e = new Error(`API ${res.status}: ${errText.slice(0, 300)}`);
+    e.retryable = RETRYABLE_STATUS.has(res.status);
+    throw e;
+  }
+  return res.json();
+}
+
 export async function judgePair({ model, apiKey, rubric, aB64, bB64, axis }) {
   const body = {
     model,
@@ -69,21 +108,23 @@ export async function judgePair({ model, apiKey, rubric, aB64, bB64, axis }) {
     output_config: { format: { type: 'json_schema', schema: VERDICT_SCHEMA } },
   };
 
-  const res = await fetch('https://api.anthropic.com/v1/messages', {
-    method: 'POST',
-    headers: {
-      'x-api-key': apiKey,
-      'anthropic-version': '2023-06-01',
-      'content-type': 'application/json',
-    },
-    body: JSON.stringify(body),
-  });
-
-  if (!res.ok) {
-    const errText = await res.text();
-    throw new Error(`API ${res.status}: ${errText.slice(0, 300)}`);
+  // Retry transient failures with exponential backoff + jitter. The judge fans
+  // out ~150 requests each carrying two multi-MB base64 PNGs, so occasional
+  // connection resets are expected — without this they surfaced as dropped
+  // verdicts that muddied the pairwise win counts and forced re-runs.
+  const MAX_ATTEMPTS = 4;
+  let data;
+  for (let attempt = 1; ; attempt++) {
+    try {
+      data = await postOnce(body, apiKey, 90_000);
+      break;
+    } catch (err) {
+      if (!err.retryable || attempt >= MAX_ATTEMPTS) throw err;
+      const backoff = Math.round(500 * 2 ** (attempt - 1) * (1 + Math.random() * 0.3));
+      await sleep(backoff);
+    }
   }
-  const data = await res.json();
+
   const textBlock = (data.content || []).find((b) => b.type === 'text');
   if (!textBlock) throw new Error('no text block in judge response');
   return extractJson(textBlock.text);
