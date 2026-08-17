@@ -1247,12 +1247,14 @@ status: todo
 priority: P2
 tags: [kaisa, ai, ux, handoff-audit]
 created: 2026-08-11
-updated: 2026-08-11
----
+updated: 2026-08-17
+progress: 2026-08-17 — Calle-riktning + REKOMMENDERAT FÖRSTA USE CASE: bulk-bildroll. Live-observation: Calle bad Kaisa "kan du ändra alla bilder jag laddade upp så dom blir Produktbilder istället?" → Kaisa pekade på att sätta huvudbild PER PRODUKT och MISSADE att bulk-verktyget redan finns (Bilder-sidan: Markera alla → "Tilldela roll" med roll-dropdown). Två tier:
+progress2: TIER B (billig precursor, 0 credits, deterministisk — gör först): Kaisa ska KÄNNA TILL och rekommendera befintliga bulk-förmågor i stället för sämre per-objekt-svar. Hör ihop med [[kaisa-table-column-doctor]] (kapabilitetsmedvetenhet). Här: "markera alla i mappen → Tilldela roll → Produktbild". Ingen ny exekvering, bara bättre svar.
+progress3: TIER A (denna kort, den riktiga visionen): Kaisa EXEKVERAR bulk-rollen — "sätt alla 13 uppladdade bilder till Produktbild?" → intent-förhandsvisning → bekräfta → applicera via publik bulk-roll-store-action → ångringsbart. Bild-roll-bulk är ett IDEALT första batch-op (rent, säkert, 0-credit/deterministiskt — INGEN edge-fn/metering behövs, till skillnad från ton-omskrivning), hög frekvens. Bygg detta FÖRE beskrivnings-omskrivningen. UPPSTRÖMS-friktion att notera: filnamns-auto-taggningen gissade exotiska roller (Miljöbild/Gruppbild/Banner från "lifestyle"/"napkin"/etc.) som användaren inte ville ha → överväg default 'main' vid tvetydighet + gör bulk-korrigeringen till ett Kaisa-nudge. Calle lutar åt P1.
 ## Kaisa batch-operationer med granskningsbara diffar
 Från explorations/scr-ai-thread + scr-ai-architecture (handoff-audit 2026-08-11) — AI-trådens starkaste obyggda bit. Kaisa är idag enbart chatt-FAB; detta är hennes naturliga nästa kapacitet: "skriv om alla 47 beskrivningar mer lyxigt" → **intent-förhandsvisning innan körning** ("47 beskrivningar · ~6 sek · original orörda") → körning med **per-rad-diff** (gammal → ny) och accept/redigera/hoppa över + confidence-gate för auto-accept (hög auto, låg till granskning). Passar skyddsräcket perfekt: agenten FÖRESLÅR, applicerar aldrig auto.
 
-**Scope v1:** EN operation (ton-omskrivning av beskrivningar, via befintlig edge-fn-mönster med metering). SKIPPA språkvariant-lagringen (description.sv) först — det är ett större datamodell-beslut. Entrépunkter: Kaisa-chatten + ev. ✦ i kolumnhuvudet. Beroende: readiness-paid-endpoints-metering för kostnadsvakt.
+**Scope v1 (uppdaterat 2026-08-17):** börja med **bulk-bildroll** (0-credit, deterministisk, ångringsbar) som första batch-op — INTE ton-omskrivningen (som kräver edge-fn + metering). Ton-omskrivning blir andra operationen. SKIPPA språkvariant-lagringen (description.sv) först — större datamodell-beslut. Entrépunkter: Kaisa-chatten + ev. ✦ i kolumnhuvudet / Bilder-sidan. Beroende (för ton-omskrivning, ej för bildroll): readiness-paid-endpoints-metering.
 
 ---
 id: brandkit-where-applied
