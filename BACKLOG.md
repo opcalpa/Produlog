@@ -1330,3 +1330,41 @@ Vidga Kaisas proaktiva förmåga (hon gör redan rätt: ser att "Category" ÄR e
 Alla förslag via GENOMFÖR/AVFÄRDA. Skyddsräcke: additivt — Kaisa skriver bara via publika store-actions (typ-taggning, gruppering, mall-byte); manuella läget orört.
 Filer: /Users/calpa/Developer/Produlog/src/components/assistant/AssistantWidget.jsx · /Users/calpa/Developer/Produlog/src/utils/inferColumnTypes.js
 Härrör från samma designdiskussion 2026-08-13 — Calles mål: "Kaisa tar över så mycket dialog som möjligt i sitt uppdrag att hjälpa användarna skapa snygga kataloger och rena tabeller".
+
+---
+id: onboarding-image-step
+status: todo
+priority: P1
+tags: [onboarding, images, wow, pmf, agentic]
+created: 2026-08-17
+updated: 2026-08-17
+---
+## Onboarding-steg efter CSV: "Var är dina produktbilder?" (drag mapp / klistra cloud-URL) → matcha åt användaren
+Calles observation 2026-08-17: i "Generate from a spreadsheet"-mini-onboardingen (se [[describe-to-draft-onboarding]]) släpper man CSV + skriver brand + vibe, men INGET frågas om bilder. En CSV KAN bära bild-URL:er (funkar redan), men i verkligheten ligger bilderna ofta i en lokal mapp eller en cloud-mapp (Drive/Dropbox). Resultatet: den nygenererade katalogen saknar bilder direkt efter onboarding = missad wow-effekt precis i det ögonblick vi mest behöver den (första-gångs-användarens "aha").
+
+Bygg ETT steg direkt efter CSV: **"Var är dina produktbilder?"** med två vägar:
+1. **Dra & släpp en mapp** med bilderna (lokalt).
+2. **Klistra in en delnings-URL** till en cloud-mapp (Drive/Dropbox/etc) med alla bilderna.
+
+Sedan **matchar vi dem åt användaren utan att flytta på dem** — via SKU i filnamnet (återanvänd `autoLinkImagesBySku` från [[auto-image-sku-linking]] + mapp-motorn `ingestFolder.js`). Mål: **direkt efter mini-onboardingen visa en snygg katalog som redan innehåller bilder**, inte grå platthållare. Kompletterar [[review-rail-curation-ui]] (dirigentens beslutsrad) och [[empty-state-aktiveringstrappa]]/sample-seed genom att fylla den sista uppenbara luckan (bild-innehåll) i first-run.
+
+Skyddsräcke: additivt — bilderna importeras via befintliga bild-store-actions; matchningen är deterministisk (0 credits). Cloud-URL-vägen kräver ett teknikval (hämta mappinnehåll från Drive/Dropbox share-länk — sannolikt en edge-fn; leverantörs-scope + auth = Calles beslut) → kan börja med lokal mapp-drop (motorn finns) och lägga cloud-URL som andra skiva. Öppen fråga: hur hantera bilder utan SKU i filnamnet → faller in i [[onboarding-verifying-dialog]] (verifierande frågor).
+
+---
+id: onboarding-verifying-dialog
+status: todo
+priority: P2
+tags: [onboarding, agentic, kaisa, dialog, images, curation]
+created: 2026-08-17
+updated: 2026-08-17
+---
+## Onboarding som verifierande dialog — ställ frågor som hjälper oss matcha bilder, välja omslag/founder-bild, städa data
+Calles riktning 2026-08-17: han gillar att mini-onboardingen är en DIALOG där vi kan ställa verifierande frågor till användaren. Gör den återbesökbar och vidga den från "släpp CSV" till en kort, smart intervju (Kaisa-röst, samma dialogyta) som samlar precis det som krävs för att Produlog ska fungera **klockrent** på användarens data — och inget mer (varje fråga måste skapa värde, se princip nedan).
+
+Frågor dialogen kan ställa (bara när svaret faktiskt behövs, härlett ur datan):
+- **Bildmatchning:** när bilder inte auto-matchar mot produkter (SKU saknas i filnamn) → fråga/föreslå koppling, gör **temporära speglings-/aliasnamn** av bilderna så rätt produktbild hamnar på rätt produktdata i katalogen.
+- **Omslag:** "vilken bild vill du ha på framsidan?" (bakgrundsbild till front page).
+- **Founder's story:** välj founder-/varumärkesbild + ev. kort story-text.
+- **Datakorrigeringar:** saknade priser, otaggade kolumntyper, blandade enheter → verifierande frågor i stället för tyst gissning (starkt släkt med [[kaisa-table-column-doctor]] + [[kaisa-owns-nudges]]).
+
+Princip (Calle): **allt vi kräver av användaren måste verkligen behövas för att skapa värde.** Dialogen ska motivera varje fråga (visa vad svaret ger) och hoppa över det den kan härleda själv. Bygger på [[onboarding-image-step]] (bild-inhämtning) + dirigenten ([[review-rail-curation-ui]]). Skyddsräcke: additivt, agenten föreslår/verifierar men skriver bara via publika store-actions; manuella läget orört.
