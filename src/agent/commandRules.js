@@ -128,6 +128,8 @@ const L = {
     bulkImageRole: 'Ja! Snabbaste vägen att sätta samma roll på många bilder: gå till Bilder, öppna mappen, klicka Markera alla, välj rollen (t.ex. Produktbild) i listan och klicka Tilldela roll — så ändras alla markerade bilder på en gång.',
     bulkImageRoleExec: (n, role) => `Sätter alla ${n} bilder till "${role}" (kan ångras)`,
     rewriteIntent: (col) => `Skriver om "${col}" åt dig …`,
+    fillIntent: (col) => `Fyller i tomma "${col}" åt dig …`,
+    translateIntent: (col, langLabel) => `Översätter "${col}" till ${langLabel} …`,
   },
   en: {
     setTemplate: (name) => `Switch template to ${name}`,
@@ -148,6 +150,8 @@ const L = {
     bulkImageRole: 'Yes! Fastest way to give many images the same role: go to Images, open the folder, click Select all, pick the role (e.g. Product image) from the list and click Assign role — that changes every selected image at once.',
     bulkImageRoleExec: (n, role) => `Set all ${n} images to "${role}" (undoable)`,
     rewriteIntent: (col) => `Rewriting "${col}" for you …`,
+    fillIntent: (col) => `Filling in empty "${col}" for you …`,
+    translateIntent: (col, langLabel) => `Translating "${col}" into ${langLabel} …`,
   },
 };
 
@@ -418,6 +422,47 @@ const TEXT_TARGET_RE = /\b(beskrivning(ar|arna|en)?|beskriv|description|descript
 const STYLE_MOD_RE = /\b(mer|more|mindre|kortare|längre|langre|lyxig\w*|proffs\w*|professionell\w*|lekfull\w*|formell\w*|casual|säljande|saljande|elegant\w*|minimalis\w*)\b/i;
 const DESC_NAME_RE = /beskriv|description|\bdesc\b|about|detalj|\bcopy\b|ingress/i;
 
+// Fyll luckor (Fas 2): skriv beskrivningar för produkter som SAKNAR text. Skiljs
+// från omskrivning genom ett "saknas/tom/utan/luckor"-signalord (eller ett
+// "fyll i / fyll luckor / fill gaps"-uttryck) — så "skriv om beskrivningarna"
+// (rewrite) aldrig fångas här. Frågor ("varför saknas …?") gate:as bort innan.
+const FILL_PHRASE_RE = /\bfyll\w*\s+(i|ut|in|luck\w*|tomma|de\b|dom\b)|\bfill\w*\s+(in|out|gaps?|blanks?|missing|the\b)/i;
+// "utan" bara som "utan beskrivning/text" (inte "utan krångel"). Svenska å/ä/ö
+// kräver ingen \b-vakt — orden är distinkta nog och ASCII-\b matchar ändå inte
+// före icke-ASCII-tecken.
+const MISSING_RE = /(saknas|saknar|tomma|tomt|\btom\b|missing|without|empty|blank|luck(a|an|or|orna))|utan\s+(beskriv|text|desc)/i;
+const FILL_VERB_RE = /(fyll\w*|generera|generate|skapa|create|skriv\w*|write|lägg\s+till|lagg\s+till|\badd\b)/i;
+
+// Översättning (Fas 3): "översätt alla beskrivningar till spanska". Kräver ett
+// översätt-verb + ett målspråk. INGEN inledande \b — ASCII-word-boundary
+// matchar aldrig före "ö" (så "\böversätt" fångar ingenting). Målspråket löses
+// mot LANG_LEXICON (samma koder som katalogens språkväljare + edge-fn:en).
+// Skapar en grupperad språkvariant-kolumn ("Beskrivning (ES)") — bas orörd.
+const TRANSLATE_VERB_RE = /översätt\w*|oversätt\w*|oversatt\w*|\btranslate[srd]?\b|\btranslation\b/i;
+const LANG_LEXICON = [
+  { code: 'es', re: /spanska|spansk|espa[nñ]ol|spanish/i, label: 'Español' },
+  { code: 'en', re: /engelska|engelsk|english/i, label: 'English' },
+  { code: 'sv', re: /svenska|svensk|swedish/i, label: 'Svenska' },
+  { code: 'de', re: /tyska|tysk|deutsch|german/i, label: 'Deutsch' },
+  { code: 'fr', re: /franska|fransk|fran[cç]ais|french/i, label: 'Français' },
+  { code: 'it', re: /italienska|italiensk|italiano|italian/i, label: 'Italiano' },
+  { code: 'nl', re: /nederländska|holländska|hollandska|dutch|nederlands/i, label: 'Nederlands' },
+  { code: 'da', re: /danska|dansk|danish/i, label: 'Dansk' },
+  { code: 'no', re: /norska|norsk|norwegian/i, label: 'Norsk' },
+  { code: 'fi', re: /finska|finsk|suomi|finnish/i, label: 'Suomi' },
+  { code: 'pt', re: /portugisiska|portugisisk|portugu[eê]s|portuguese/i, label: 'Português' },
+  { code: 'pl', re: /polska|polsk|polski|polish/i, label: 'Polski' },
+  { code: 'zh', re: /kinesiska|kinesisk|chinese|mandarin|中文/i, label: '中文' },
+  { code: 'ja', re: /japanska|japansk|japanese|日本語/i, label: '日本語' },
+  { code: 'ko', re: /koreanska|koreansk|korean|한국어/i, label: '한국어' },
+  { code: 'ru', re: /ryska|rysk|russian|русский/i, label: 'Русский' },
+  { code: 'ar', re: /arabiska|arabisk|arabic|العربية/i, label: 'العربية' },
+];
+function resolveTargetLang(t) {
+  for (const l of LANG_LEXICON) if (l.re.test(t)) return l;
+  return null;
+}
+
 // Hitta den bästa "beskrivnings"-kolumnen: namn-match först, annars den
 // text-kolumn (ej namn/SKU/pris/kategori) med LÄNGST snitttext (beskrivningar
 // är långa). Returnerar index eller -1.
@@ -514,6 +559,45 @@ export function routeCommand(text, context, lang = 'sv') {
       )];
     }
     return [proposal({ type: 'show_me', target: 'images-bulk', text: L[lg].bulkImageRole }, '', 0.9)];
+  }
+
+  // Fas 3 ÖVERSÄTTNING: "översätt alla beskrivningar till spanska". Kräver ett
+  // översätt-verb + ett igenkänt målspråk. Panelen skapar en grupperad
+  // språkvariant-kolumn ("Beskrivning (ES)") och fyller den — bas-cellerna
+  // rörs aldrig. Måste ligga FÖRE fill/rewrite (delar text-referens).
+  if (TRANSLATE_VERB_RE.test(t)) {
+    const target = resolveTargetLang(t);
+    if (target) {
+      const colIndex = descriptionColumnIndex(ctx.headers);
+      if (colIndex >= 0) {
+        return [proposal(
+          { type: 'batch_text_rewrite_intent', mode: 'translate', targetLang: target.code, langLabel: target.label,
+            colIndex, colName: ctx.headers[colIndex].name, instruction: stripped },
+          L[lg].translateIntent(ctx.headers[colIndex].name, target.label),
+          0.85,
+        )];
+      }
+    }
+  }
+
+  // Fas 2 FYLL LUCKOR: "fyll i beskrivningar som saknas" / "skriv beskrivningar
+  // för de som saknar". Skiljs från omskrivning via ett saknas/tom/luckor-
+  // signalord (eller ett "fyll i / fill gaps"-uttryck) mot en text-referens, så
+  // "skriv om beskrivningarna" (rewrite) aldrig fångas här. Panelen väljer de
+  // TOMMA cellerna och skriver dem ur produktens attribut (per-rad-diff).
+  {
+    const fillByMissing = MISSING_RE.test(t) && TEXT_TARGET_RE.test(t) && FILL_VERB_RE.test(t);
+    const fillByPhrase = FILL_PHRASE_RE.test(t) && (TEXT_TARGET_RE.test(t) || /luck\w*|gaps?|blanks?|missing/i.test(t));
+    if (fillByMissing || fillByPhrase) {
+      const colIndex = descriptionColumnIndex(ctx.headers);
+      if (colIndex >= 0) {
+        return [proposal(
+          { type: 'batch_text_rewrite_intent', mode: 'fill', colIndex, colName: ctx.headers[colIndex].name, instruction: stripped },
+          L[lg].fillIntent(ctx.headers[colIndex].name),
+          0.85,
+        )];
+      }
+    }
   }
 
   // Batch text-omskrivning: "skriv om alla beskrivningar mer lyxigt" / "korta

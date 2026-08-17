@@ -32,6 +32,32 @@ export function matchSku(filename, normalizedSkus) {
   return best?.raw || null;
 }
 
+// onboarding-verifying-dialog: for images that had NO SKU match, suggest the
+// most likely product by fuzzy filename↔product-name (tokens, ignoring the
+// role/index suffix). Returns, per image, the best guess (or null) so the
+// verifying step can pre-fill a suggestion the user confirms — never a silent
+// guess. products: [{ rowId, name, sku }].
+export function suggestImageMatches(images, products) {
+  const prods = (products || [])
+    .map((p) => ({ ...p, n: norm(p.name) }))
+    .filter((p) => p.n.length >= 2 && p.sku);
+  return (images || []).map((img) => {
+    const base = String(img.name || '')
+      .replace(/\.[a-z0-9]+$/i, '')
+      .replace(/[_\- ]+(main|packshot|lifestyle|detail|hero|front|back|group|\d+)$/i, '');
+    const nf = norm(base);
+    let best = null;
+    for (const p of prods) {
+      let score = 0;
+      if (nf && p.n === nf) score = 3;
+      else if (nf && nf.includes(p.n)) score = 2;
+      else if (nf && p.n.includes(nf) && p.n.length >= 4) score = 1.5;
+      if (score > (best?.score || 0)) best = { rowId: p.rowId, name: p.name, sku: p.sku, score };
+    }
+    return { imageId: img.id, filename: img.name || '', src: img.src, suggested: best && best.score >= 1.5 ? best : null };
+  });
+}
+
 // Match a set of images to SKUs. Images that already carry a SKU tag are left
 // alone (respect prior curation). Returns matches + the unmatched image ids
 // (the confidence-gated "needs your eye" queue).

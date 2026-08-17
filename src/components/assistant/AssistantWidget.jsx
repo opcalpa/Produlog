@@ -441,42 +441,81 @@ export default function AssistantWidget() {
       addMessage({ role: 'assistant', text: `${t('assistantRewriteLoginHint')}\n\n${t('assistantGuestAiHint')}` });
       return;
     }
-    const { colIndex, colName, instruction } = action;
-    const { rows } = useTableStore.getState();
+    const mode = action.mode || 'rewrite';
+    const { colIndex, colName, instruction, targetLang, langLabel } = action;
+    const { headers, rows } = useTableStore.getState();
     const nameIdx = buildAgentContext().nameColIndex;
-    const items = rows
-      .filter((r) => !r.hidden && String(r.cells?.[colIndex] ?? '').trim())
-      .map((r) => ({
-        rowId: r.id,
-        name: nameIdx >= 0 ? String(r.cells?.[nameIdx] ?? '').trim() : '',
-        text: String(r.cells?.[colIndex] ?? '').trim(),
-      }));
-    if (!items.length) {
-      addMessage({ role: 'assistant', text: t('assistantRewriteNothing', colName) });
+
+    // Bygg attribut-kontext för fyll-läget: produktens övriga (icke-tomma)
+    // kolumnvärden, exkl. målkolumnen + bild-/URL-kolumner. Modellen skriver
+    // BARA ur dessa fakta (edge-fn:en hittar aldrig på).
+    const isContextCol = (h, i) =>
+      i !== colIndex && h.type !== 'image' &&
+      !/bild|image|photo|foto|url|länk|link|logo|thumbnail/i.test((h.name || ''));
+    const buildContext = (r) => headers
+      .map((h, i) => ({ h, i, v: String(r.cells?.[i] ?? '').trim() }))
+      .filter(({ h, i, v }) => v && isContextCol(h, i))
+      .map(({ h, v }) => `${h.name}: ${v}`)
+      .join('; ')
+      .slice(0, 500);
+
+    // fill → TOMMA celler (skriv nya); rewrite/translate → celler MED text.
+    const source = rows.filter((r) => !r.hidden);
+    const items = (mode === 'fill'
+      ? source.filter((r) => !String(r.cells?.[colIndex] ?? '').trim())
+      : source.filter((r) => String(r.cells?.[colIndex] ?? '').trim())
+    ).map((r) => ({
+      rowId: r.id,
+      name: nameIdx >= 0 ? String(r.cells?.[nameIdx] ?? '').trim() : '',
+      text: String(r.cells?.[colIndex] ?? '').trim(),
+      ...(mode === 'fill' ? { context: buildContext(r) } : {}),
+    }));
+    // fyll kräver att produkten har NÅGOT att beskrivas ur (namn eller attribut).
+    const usable = mode === 'fill' ? items.filter((it) => it.name || it.context) : items;
+    if (!usable.length) {
+      const emptyMsg = mode === 'fill' ? t('assistantFillNothing', colName)
+        : mode === 'translate' ? t('assistantTranslateNothing', colName)
+        : t('assistantRewriteNothing', colName);
+      addMessage({ role: 'assistant', text: emptyMsg });
       return;
     }
     setBusy(true);
-    addMessage({ role: 'assistant', text: t('assistantRewriteWorking', items.length, colName) });
+    const workingMsg = mode === 'fill' ? t('assistantFillWorking', usable.length, colName)
+      : mode === 'translate' ? t('assistantTranslateWorking', usable.length, langLabel)
+      : t('assistantRewriteWorking', usable.length, colName);
+    addMessage({ role: 'assistant', text: workingMsg });
     try {
-      const res = await batchRewrite({ instruction, columnName: colName, items, lang });
+      const res = await batchRewrite({ instruction, columnName: colName, items: usable, lang, mode, targetLang });
       if (res.userError) { addMessage({ role: 'assistant', text: res.userError }); return; }
       if (res.error) { addMessage({ role: 'assistant', text: t('assistantRewriteFailed') }); return; }
-      const textById = new Map(items.map((it) => [it.rowId, it.text]));
-      const nameById = new Map(items.map((it) => [it.rowId, it.name]));
+      const textById = new Map(usable.map((it) => [it.rowId, it.text]));
+      const nameById = new Map(usable.map((it) => [it.rowId, it.name]));
+      // För översättning skrivs resultatet till en NY grupperad variant-kolumn,
+      // inte över bas-cellen → oldValue = original (visas som referens, inte
+      // överskrivs). För fill är oldValue tom. För rewrite = befintlig text.
       const edits = (res.edits || [])
-        .filter((e) => textById.has(e.rowId) && String(e.text ?? '') !== textById.get(e.rowId))
+        .filter((e) => textById.has(e.rowId) && String(e.text ?? '').trim() &&
+          (mode === 'translate' || String(e.text ?? '') !== textById.get(e.rowId)))
         .map((e) => ({ rowId: e.rowId, colIndex, name: nameById.get(e.rowId) || '', oldValue: textById.get(e.rowId), newValue: String(e.text) }));
-      if (!edits.length) { addMessage({ role: 'assistant', text: t('assistantRewriteNoChange') }); return; }
+      if (!edits.length) {
+        const noneMsg = mode === 'fill' ? t('assistantFillNoChange')
+          : mode === 'translate' ? t('assistantTranslateNoChange') : t('assistantRewriteNoChange');
+        addMessage({ role: 'assistant', text: noneMsg });
+        return;
+      }
+      // Översättning → en add_language_column-action (skapar variant-kolumnen +
+      // fyller). fill/rewrite → batch_text_transform (skriver i samma kolumn).
+      const transformAction = mode === 'translate'
+        ? { type: 'add_language_column', edits, baseColIndex: colIndex, baseColName: colName, targetLang, langLabel }
+        : { type: 'batch_text_transform', edits, colName, mode };
+      const summary = mode === 'fill' ? t('assistantFillReview', edits.length, colName)
+        : mode === 'translate' ? t('assistantTranslateReview', edits.length, langLabel)
+        : t('assistantRewriteReview', edits.length, colName);
       addMessage({
         role: 'assistant',
-        proposals: [{
-          id: `rw_${Date.now()}`,
-          summary: t('assistantRewriteReview', edits.length, colName),
-          action: { type: 'batch_text_transform', edits, colName },
-          state: 'pending',
-        }],
+        proposals: [{ id: `rw_${Date.now()}`, summary, action: transformAction, state: 'pending' }],
       });
-      trackAgentEvent('proposed', { source: 'edge', actionType: 'batch_text_transform' });
+      trackAgentEvent('proposed', { source: 'edge', actionType: transformAction.type });
     } catch {
       addMessage({ role: 'assistant', text: t('assistantRewriteFailed') });
     } finally {
@@ -492,9 +531,14 @@ export default function AssistantWidget() {
       .filter((e) => !rowState[e.rowId]?.skip)
       .map((e) => ({ ...e, newValue: rowState[e.rowId]?.value != null ? rowState[e.rowId].value : e.newValue }));
     if (!finalEdits.length) { dismissProposal(msg, p.id); return; }
+    const appliedSummary = p.action.type === 'add_language_column'
+      ? t('assistantTranslateApplied', finalEdits.length, p.action.langLabel || '')
+      : p.action.mode === 'fill'
+      ? t('assistantFillApplied', finalEdits.length, p.action.colName || '')
+      : t('assistantRewriteApplied', finalEdits.length, p.action.colName || '');
     const applied = {
       ...p,
-      summary: t('assistantRewriteApplied', finalEdits.length, p.action.colName || ''),
+      summary: appliedSummary,
       action: { ...p.action, edits: finalEdits },
     };
     const { snapshot, receipts } = applyProposals([applied]);
@@ -641,8 +685,8 @@ export default function AssistantWidget() {
                       <div key={p.id} style={{ border: '1px solid var(--rule-2)', background: 'var(--bg-3)', padding: '8px 10px', opacity: p.state === 'dismissed' ? 0.45 : 1 }}>
                         <div style={{ fontSize: 11.5, color: 'var(--fg)', lineHeight: 1.45 }}>{p.summary}</div>
                         {p.reason && <div style={{ fontSize: 10, color: 'var(--fg-3)', marginTop: 3, lineHeight: 1.4 }}>{p.reason}</div>}
-                        {p.action.type === 'batch_text_transform' ? (
-                          /* Batch text-omskrivning: per-rad-diff (gammal → ny, redigerbar, hoppa) */
+                        {(p.action.type === 'batch_text_transform' || p.action.type === 'add_language_column') ? (
+                          /* Batch text-transform / översättning: per-rad-diff (källa → ny, redigerbar, hoppa) */
                           p.state === 'pending' ? (
                             <>
                               <div className="pl-scroll-x-hidden" style={{ maxHeight: 260, overflowY: 'auto', marginTop: 6, display: 'flex', flexDirection: 'column', gap: 6 }}>
@@ -662,7 +706,9 @@ export default function AssistantWidget() {
                                           {skip ? t('assistantRewriteInclude') : t('assistantRewriteSkip')}
                                         </button>
                                       </div>
-                                      <div style={{ fontSize: 10, color: 'var(--fg-4)', textDecoration: 'line-through', marginTop: 2, lineHeight: 1.35 }}>{e.oldValue}</div>
+                                      {e.oldValue
+                                        ? <div style={{ fontSize: 10, color: 'var(--fg-4)', textDecoration: p.action.type === 'add_language_column' ? 'none' : 'line-through', marginTop: 2, lineHeight: 1.35 }}>{e.oldValue}</div>
+                                        : <div style={{ fontSize: 10, color: 'var(--fg-4)', fontStyle: 'italic', marginTop: 2 }}>{t('assistantFillEmptyBefore')}</div>}
                                       <textarea
                                         value={val}
                                         disabled={skip}

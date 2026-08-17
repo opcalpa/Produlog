@@ -17,6 +17,7 @@ import useGridPagination from './useGridPagination';
 import useCatalogPageStore from '../../store/useCatalogPageStore';
 import useProfileStore from '../../store/useProfileStore';
 import { lifestyleBandConfig, resolveLifestyleImage, lifestylePanelBg } from '../../lib/lifestyleBand';
+import { projectRowsForLang } from '../../utils/langVariants';
 
 const MM_TO_PX = 3.78;
 const PAGE_GAP = 32;
@@ -113,7 +114,7 @@ async function compressOne(img) {
 
 export default function DocumentPreview({
   headers,
-  rows,
+  rows: rowsInput,
   selectedColumns,
   size,
   zoom,
@@ -163,6 +164,16 @@ export default function DocumentPreview({
   const rawMargin = documentStyles?.pageMargin ?? 24;
   const maxMargin = Math.floor(Math.min(widthPx, heightPx) * 0.4);
   const pageMargin = Math.max(0, Math.min(rawMargin, maxMargin));
+
+  // Fas 3 översättning: projicera raderna för aktivt katalog-språk. En bas-
+  // beskrivningskolumn med en variant för valt språk renderar variantens text
+  // i sin plats (fallback bas). Noll kostnad på enspråks-vägen (returnerar
+  // rowsInput oförändrat). Allt nedströms (decoratedRows, grupperade entry.rows)
+  // härleds från detta → hela katalogen följer språkvalet.
+  const rows = useMemo(
+    () => projectRowsForLang(headers, rowsInput, documentStyles?.catalogLang),
+    [headers, rowsInput, documentStyles?.catalogLang],
+  );
 
   const specialPages = useCatalogPageStore((s) => s.specialPages);
   const pageOrder = useCatalogPageStore((s) => s.pageOrder);
