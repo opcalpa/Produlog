@@ -127,6 +127,7 @@ const L = {
     noColumnMatch: (q) => `Hittade ingen kolumn som matchar "${q}"`,
     bulkImageRole: 'Ja! Snabbaste vägen att sätta samma roll på många bilder: gå till Bilder, öppna mappen, klicka Markera alla, välj rollen (t.ex. Produktbild) i listan och klicka Tilldela roll — så ändras alla markerade bilder på en gång.',
     bulkImageRoleExec: (n, role) => `Sätter alla ${n} bilder till "${role}" (kan ångras)`,
+    rewriteIntent: (col) => `Skriver om "${col}" åt dig …`,
   },
   en: {
     setTemplate: (name) => `Switch template to ${name}`,
@@ -146,6 +147,7 @@ const L = {
     noColumnMatch: (q) => `No column matches "${q}"`,
     bulkImageRole: 'Yes! Fastest way to give many images the same role: go to Images, open the folder, click Select all, pick the role (e.g. Product image) from the list and click Assign role — that changes every selected image at once.',
     bulkImageRoleExec: (n, role) => `Set all ${n} images to "${role}" (undoable)`,
+    rewriteIntent: (col) => `Rewriting "${col}" for you …`,
   },
 };
 
@@ -405,6 +407,33 @@ function ruleHideProduct(t, ctx, lang) {
   )];
 }
 
+// — Batch text-transform (Kaisa batch-ops, ton-omskrivning) ————————————
+// "skriv om alla beskrivningar mer lyxigt" / "korta ner texterna" → en
+// batch-omskrivning av en textkolumn. Detektera AVSIKT + MÅLKOLUMN deterministiskt
+// (0 credits); själva omskrivningen är en async edge-fn (metered, login) som
+// panelen kör och sedan visar en per-rad-diff. Instruktionen skickas ordagrant
+// till modellen, så vi behöver inte tolka stilen — bara veta vilken kolumn.
+const REWRITE_VERB_RE = /\b(skriv\s?om|skriver\s?om|omformulera|formulera\s?om|förbättra|forbattra|piffa|putsa|korta(\s?ner)?|förkorta|forkorta|förläng|forlang|rewrite|rephrase|reword|improve|polish|shorten|lengthen|proofread)\b|fixa\s+(stavning|grammatik|texten)/i;
+const TEXT_TARGET_RE = /\b(beskrivning(ar|arna|en)?|beskriv|description|descriptions|texten|texterna|texter|copy)\b/i;
+const STYLE_MOD_RE = /\b(mer|more|mindre|kortare|längre|langre|lyxig\w*|proffs\w*|professionell\w*|lekfull\w*|formell\w*|casual|säljande|saljande|elegant\w*|minimalis\w*)\b/i;
+const DESC_NAME_RE = /beskriv|description|\bdesc\b|about|detalj|\bcopy\b|ingress/i;
+
+// Hitta den bästa "beskrivnings"-kolumnen: namn-match först, annars den
+// text-kolumn (ej namn/SKU/pris/kategori) med LÄNGST snitttext (beskrivningar
+// är långa). Returnerar index eller -1.
+function descriptionColumnIndex(headers) {
+  let idx = headers.findIndex((h) => DESC_NAME_RE.test((h.name || '').trim()));
+  if (idx >= 0) return idx;
+  // products saknar cell-längder; falla tillbaka på headers-heuristik: första
+  // otypade textkolumn som inte är namn/SKU/pris (namnkolumnen hoppas via FIELD_NAME_RE).
+  idx = headers.findIndex((h) =>
+    (!h.type || h.type === 'text') &&
+    !FIELD_NAME_RE.test((h.name || '').trim()) &&
+    !isPriceHeader(h) &&
+    !/sku|art\.?\s*(nr|no)|artikel|ean|gtin|kategori|category/i.test((h.name || '').trim()));
+  return idx;
+}
+
 // Kapabilitetsfråga → ärligt svar om vad Kaisa faktiskt kan (Fas 2).
 // Hjälpen får aldrig förneka förmågor eller hitta på sådana som inte finns —
 // listan bor i i18n (assistantCapabilities) och speglar action-katalogen.
@@ -485,6 +514,27 @@ export function routeCommand(text, context, lang = 'sv') {
       )];
     }
     return [proposal({ type: 'show_me', target: 'images-bulk', text: L[lg].bulkImageRole }, '', 0.9)];
+  }
+
+  // Batch text-omskrivning: "skriv om alla beskrivningar mer lyxigt" / "korta
+  // ner texterna". Kräver en omskrivnings-avsikt (verb ELLER stil-modifierare)
+  // MOT en text/beskrivnings-referens — så "gör den mer lyxig" (design) INTE
+  // fångas här. Löser målkolumnen (namngiven ELLER beskrivnings-kolumnen) och
+  // returnerar en intent (panelen kör edge-fn:en + visar per-rad-diff).
+  {
+    const hasVerb = REWRITE_VERB_RE.test(t);
+    const hasStyleOnText = STYLE_MOD_RE.test(t) && TEXT_TARGET_RE.test(t);
+    if ((hasVerb && TEXT_TARGET_RE.test(t)) || hasStyleOnText) {
+      // v1 riktar alltid beskrivnings-kolumnen (namngivna kolumner = senare skiva).
+      const colIndex = descriptionColumnIndex(ctx.headers);
+      if (colIndex >= 0) {
+        return [proposal(
+          { type: 'batch_text_rewrite_intent', colIndex, colName: ctx.headers[colIndex].name, instruction: stripped },
+          L[lg].rewriteIntent(ctx.headers[colIndex].name),
+          0.85,
+        )];
+      }
+    }
   }
 
   // Specifika regler före generella; första träffen på samma "ämne" vinner.

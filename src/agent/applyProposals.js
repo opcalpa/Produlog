@@ -24,6 +24,7 @@ export const MUTATING_TYPES = new Set([
   'set_template', 'set_document_style', 'set_column_role',
   'rename_column', 'update_product', 'add_product', 'hide_product',
   'import_data', 'bulk_image_role', 'remove_rows', 'set_column_type',
+  'batch_text_transform',
 ]);
 
 function applyOne(action) {
@@ -99,6 +100,18 @@ function applyOne(action) {
       // Ersätter tabellen — ångras via composite-snapshoten.
       if (!Array.isArray(action.headers) || !Array.isArray(action.rows) || !action.rows.length) return null;
       table.importData(action.headers, action.rows);
+      return { nav: 'data' };
+    }
+    case 'batch_text_transform': {
+      // Kaisa batch text-transform (ton-omskrivning m.fl.): skriv de granskade
+      // (accepterade/redigerade) omskrivningarna till cellerna i EN
+      // setCells-skrivning → ångras via table-snapshoten. Vakt: bara edits som
+      // faktiskt ändrar värdet appliceras.
+      const updates = (action.edits || [])
+        .filter((e) => e && e.rowId && e.colIndex >= 0 && String(e.newValue ?? '') !== String(e.oldValue ?? ''))
+        .map((e) => ({ rowId: e.rowId, colIndex: e.colIndex, value: String(e.newValue ?? '') }));
+      if (!updates.length) return null;
+      table.setCells(updates);
       return { nav: 'data' };
     }
     case 'set_column_type': {

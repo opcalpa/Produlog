@@ -15,6 +15,7 @@ import { buildProactiveSuggestions } from '../../agent/proactive';
 import { buildCsvImportProposal, fileLooksLikeExcel, fileTooBig } from '../../agent/fileImport';
 import { buildIngestPlan, applyIngestPlan, readDroppedItems, readDirectoryFileList } from '../../agent/ingestFolder';
 import { interpretAllPdfs, productsToTable } from '../../lib/interpretDocument';
+import { batchRewrite } from '../../lib/batchRewrite';
 import useGenerationStore from '../../store/useGenerationStore';
 import { getHelperFaq } from '../layout/helperContent';
 import { routeForTarget } from '../layout/tourTargets';
@@ -53,6 +54,9 @@ export default function AssistantWidget() {
   const setProactiveShown = useAssistantStore((s) => s.setProactiveShown);
   const [input, setInput] = useState('');
   const [busy, setBusy] = useState(false);
+  // Per-proposal review state for batch text-transforms:
+  // { [proposalId]: { [rowId]: { skip: bool, value: string } } }
+  const [batchState, setBatchState] = useState({});
   const [listening, setListening] = useState(false);
   const [dragOver, setDragOver] = useState(false);
   const threadRef = useRef(null);
@@ -342,6 +346,12 @@ export default function AssistantWidget() {
     // Fil 1: deterministiska regeltabellen — alltid först, 0 credits.
     const proposals = routeCommand(text, buildAgentContext(), lang);
     const unknowns = proposals.filter((p) => p.action.type === 'unknown');
+
+    // Batch text-omskrivning: en async edge-fn-op (metered, login) — inte ett
+    // deterministiskt kuvert. Kör den separat och visa en per-rad-diff.
+    const rewriteIntent = proposals.find((p) => p.action.type === 'batch_text_rewrite_intent');
+    if (rewriteIntent) { await handleBatchRewrite(rewriteIntent.action); return; }
+
     if (renderEnvelopes(proposals.filter((p) => p.action.type !== 'unknown'))) return;
 
     // Fil 2: LLM-routern — bara inloggade (verify_jwt + kostnadsskydd).
@@ -419,6 +429,80 @@ export default function AssistantWidget() {
         }
       }
     }
+  }
+
+  // Batch text-omskrivning (ton-omskrivning m.fl.): async edge-fn-op. Läser
+  // målkolumnens text, kör en metered rewrite, och lägger fram resultatet som
+  // ett batch_text_transform-förslag med per-rad-diff (gammal → ny, redigerbar,
+  // hoppa). Login + kostnadstak gäller server-side; gäst får inloggnings-hint.
+  async function handleBatchRewrite(action) {
+    const signedIn = await hasAiSession();
+    if (!signedIn) {
+      addMessage({ role: 'assistant', text: `${t('assistantRewriteLoginHint')}\n\n${t('assistantGuestAiHint')}` });
+      return;
+    }
+    const { colIndex, colName, instruction } = action;
+    const { rows } = useTableStore.getState();
+    const nameIdx = buildAgentContext().nameColIndex;
+    const items = rows
+      .filter((r) => !r.hidden && String(r.cells?.[colIndex] ?? '').trim())
+      .map((r) => ({
+        rowId: r.id,
+        name: nameIdx >= 0 ? String(r.cells?.[nameIdx] ?? '').trim() : '',
+        text: String(r.cells?.[colIndex] ?? '').trim(),
+      }));
+    if (!items.length) {
+      addMessage({ role: 'assistant', text: t('assistantRewriteNothing', colName) });
+      return;
+    }
+    setBusy(true);
+    addMessage({ role: 'assistant', text: t('assistantRewriteWorking', items.length, colName) });
+    try {
+      const res = await batchRewrite({ instruction, columnName: colName, items, lang });
+      if (res.userError) { addMessage({ role: 'assistant', text: res.userError }); return; }
+      if (res.error) { addMessage({ role: 'assistant', text: t('assistantRewriteFailed') }); return; }
+      const textById = new Map(items.map((it) => [it.rowId, it.text]));
+      const nameById = new Map(items.map((it) => [it.rowId, it.name]));
+      const edits = (res.edits || [])
+        .filter((e) => textById.has(e.rowId) && String(e.text ?? '') !== textById.get(e.rowId))
+        .map((e) => ({ rowId: e.rowId, colIndex, name: nameById.get(e.rowId) || '', oldValue: textById.get(e.rowId), newValue: String(e.text) }));
+      if (!edits.length) { addMessage({ role: 'assistant', text: t('assistantRewriteNoChange') }); return; }
+      addMessage({
+        role: 'assistant',
+        proposals: [{
+          id: `rw_${Date.now()}`,
+          summary: t('assistantRewriteReview', edits.length, colName),
+          action: { type: 'batch_text_transform', edits, colName },
+          state: 'pending',
+        }],
+      });
+      trackAgentEvent('proposed', { source: 'edge', actionType: 'batch_text_transform' });
+    } catch {
+      addMessage({ role: 'assistant', text: t('assistantRewriteFailed') });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  // Genomför en granskad batch: applicera bara icke-hoppade rader, med den (ev.
+  // redigerade) texten. Samma applyProposals-väg → kvitto + Ångra ärvs.
+  function applyBatch(msg, p) {
+    const rowState = batchState[p.id] || {};
+    const finalEdits = p.action.edits
+      .filter((e) => !rowState[e.rowId]?.skip)
+      .map((e) => ({ ...e, newValue: rowState[e.rowId]?.value != null ? rowState[e.rowId].value : e.newValue }));
+    if (!finalEdits.length) { dismissProposal(msg, p.id); return; }
+    const applied = {
+      ...p,
+      summary: t('assistantRewriteApplied', finalEdits.length, p.action.colName || ''),
+      action: { ...p.action, edits: finalEdits },
+    };
+    const { snapshot, receipts } = applyProposals([applied]);
+    updateMessage(msg.id, {
+      proposals: msg.proposals.map((x) => (x.id === p.id ? { ...x, state: 'applied' } : x)),
+    });
+    trackAgentEvent('applied', { source: 'edge', actionType: 'batch_text_transform' });
+    addMessage({ role: 'assistant', receipt: { items: receipts, snapshot, undone: false } });
   }
 
   function dismissProposal(msg, id) {
@@ -557,31 +641,80 @@ export default function AssistantWidget() {
                       <div key={p.id} style={{ border: '1px solid var(--rule-2)', background: 'var(--bg-3)', padding: '8px 10px', opacity: p.state === 'dismissed' ? 0.45 : 1 }}>
                         <div style={{ fontSize: 11.5, color: 'var(--fg)', lineHeight: 1.45 }}>{p.summary}</div>
                         {p.reason && <div style={{ fontSize: 10, color: 'var(--fg-3)', marginTop: 3, lineHeight: 1.4 }}>{p.reason}</div>}
-                        {/* Kandidat-väljare vid osäker match */}
-                        {p.candidates && p.state === 'pending' && (
-                          <div style={{ marginTop: 6 }}>
-                            <div className="pl-mono pl-caps" style={{ ...mono9, color: 'var(--fg-3)', marginBottom: 3 }}>{t('assistantWhich')}</div>
-                            <select
-                              value={p.action.rowId}
-                              onChange={(e) => pickCandidate(m, p, e.target.value)}
-                              style={{ width: '100%', fontSize: 11, padding: '4px 6px', background: 'var(--bg-2)', color: 'var(--fg)', border: '1px solid var(--rule-2)' }}
-                            >
-                              {p.candidates.map((c) => <option key={c.rowId} value={c.rowId}>{c.label}</option>)}
-                            </select>
-                          </div>
-                        )}
-                        <div style={{ display: 'flex', gap: 6, marginTop: 7 }}>
-                          {p.state === 'pending' ? (
+                        {p.action.type === 'batch_text_transform' ? (
+                          /* Batch text-omskrivning: per-rad-diff (gammal → ny, redigerbar, hoppa) */
+                          p.state === 'pending' ? (
                             <>
-                              <button className="pl-mono pl-caps" style={btnSmall} onClick={() => applyFromMessage(m, [p.id])}>{t('assistantApply')}</button>
-                              <button className="pl-mono pl-caps" style={btnGhost} onClick={() => dismissProposal(m, p.id)}>{t('assistantDismiss')}</button>
+                              <div className="pl-scroll-x-hidden" style={{ maxHeight: 260, overflowY: 'auto', marginTop: 6, display: 'flex', flexDirection: 'column', gap: 6 }}>
+                                {p.action.edits.map((e) => {
+                                  const rs = (batchState[p.id] || {})[e.rowId] || {};
+                                  const skip = !!rs.skip;
+                                  const val = rs.value != null ? rs.value : e.newValue;
+                                  return (
+                                    <div key={e.rowId} style={{ border: '1px solid var(--rule-2)', padding: '5px 6px', opacity: skip ? 0.4 : 1 }}>
+                                      <div style={{ display: 'flex', justifyContent: 'space-between', gap: 6, alignItems: 'baseline' }}>
+                                        <span className="pl-mono pl-caps" style={{ ...mono9, color: 'var(--fg-3)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{e.name || '—'}</span>
+                                        <button
+                                          className="pl-mono pl-caps"
+                                          style={{ ...mono9, background: 'transparent', border: 0, color: skip ? 'var(--accent)' : 'var(--fg-3)', cursor: 'pointer', flexShrink: 0 }}
+                                          onClick={() => setBatchState((s) => ({ ...s, [p.id]: { ...(s[p.id] || {}), [e.rowId]: { ...rs, skip: !skip } } }))}
+                                        >
+                                          {skip ? t('assistantRewriteInclude') : t('assistantRewriteSkip')}
+                                        </button>
+                                      </div>
+                                      <div style={{ fontSize: 10, color: 'var(--fg-4)', textDecoration: 'line-through', marginTop: 2, lineHeight: 1.35 }}>{e.oldValue}</div>
+                                      <textarea
+                                        value={val}
+                                        disabled={skip}
+                                        rows={2}
+                                        onChange={(ev) => { const nv = ev.target.value; setBatchState((s) => ({ ...s, [p.id]: { ...(s[p.id] || {}), [e.rowId]: { ...rs, value: nv } } })); }}
+                                        style={{ width: '100%', fontSize: 11, marginTop: 3, background: 'var(--bg-2)', color: 'var(--fg)', border: '1px solid var(--rule-2)', padding: '3px 5px', resize: 'vertical', lineHeight: 1.4 }}
+                                      />
+                                    </div>
+                                  );
+                                })}
+                              </div>
+                              <div style={{ display: 'flex', gap: 6, marginTop: 7 }}>
+                                <button className="pl-mono pl-caps" style={btnSmall} onClick={() => applyBatch(m, p)}>{t('assistantApply')}</button>
+                                <button className="pl-mono pl-caps" style={btnGhost} onClick={() => dismissProposal(m, p.id)}>{t('assistantDismiss')}</button>
+                              </div>
                             </>
                           ) : (
-                            <span className="pl-mono pl-caps" style={{ ...mono9, color: p.state === 'applied' ? 'var(--accent)' : 'var(--fg-3)' }}>
-                              {p.state === 'applied' ? t('assistantApplied') : t('assistantDismissed')}
-                            </span>
-                          )}
-                        </div>
+                            <div style={{ display: 'flex', gap: 6, marginTop: 7 }}>
+                              <span className="pl-mono pl-caps" style={{ ...mono9, color: p.state === 'applied' ? 'var(--accent)' : 'var(--fg-3)' }}>
+                                {p.state === 'applied' ? t('assistantApplied') : t('assistantDismissed')}
+                              </span>
+                            </div>
+                          )
+                        ) : (
+                          <>
+                            {/* Kandidat-väljare vid osäker match */}
+                            {p.candidates && p.state === 'pending' && (
+                              <div style={{ marginTop: 6 }}>
+                                <div className="pl-mono pl-caps" style={{ ...mono9, color: 'var(--fg-3)', marginBottom: 3 }}>{t('assistantWhich')}</div>
+                                <select
+                                  value={p.action.rowId}
+                                  onChange={(e) => pickCandidate(m, p, e.target.value)}
+                                  style={{ width: '100%', fontSize: 11, padding: '4px 6px', background: 'var(--bg-2)', color: 'var(--fg)', border: '1px solid var(--rule-2)' }}
+                                >
+                                  {p.candidates.map((c) => <option key={c.rowId} value={c.rowId}>{c.label}</option>)}
+                                </select>
+                              </div>
+                            )}
+                            <div style={{ display: 'flex', gap: 6, marginTop: 7 }}>
+                              {p.state === 'pending' ? (
+                                <>
+                                  <button className="pl-mono pl-caps" style={btnSmall} onClick={() => applyFromMessage(m, [p.id])}>{t('assistantApply')}</button>
+                                  <button className="pl-mono pl-caps" style={btnGhost} onClick={() => dismissProposal(m, p.id)}>{t('assistantDismiss')}</button>
+                                </>
+                              ) : (
+                                <span className="pl-mono pl-caps" style={{ ...mono9, color: p.state === 'applied' ? 'var(--accent)' : 'var(--fg-3)' }}>
+                                  {p.state === 'applied' ? t('assistantApplied') : t('assistantDismissed')}
+                                </span>
+                              )}
+                            </div>
+                          </>
+                        )}
                       </div>
                     ))}
                     {m.proposals.filter((p) => p.state === 'pending').length > 1 && (
