@@ -53,6 +53,7 @@ export const BASE_KEYS = {
   review: 'produlog-review',
   userTemplates: 'produlog-user-templates',
   catalogs: 'produlog-catalogs', // per-brand catalog registry (list + names + active id)
+  assistant: 'produlog-assistant', // Kaisa chat thread (sessionStorage, snapshot-stripped)
 };
 
 // Strip any `ws-<id>-` prefix from a store_key. Used by cloudStorage so

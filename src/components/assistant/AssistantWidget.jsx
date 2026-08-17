@@ -613,13 +613,16 @@ export default function AssistantWidget() {
                         {r.ok ? '· ' : '✕ '}{r.summary}{!r.ok ? ` — ${t('assistantFailed')}` : ''}
                       </button>
                     ))}
-                    {m.receipt.items.some((r) => r.ok) && (
+                    {m.receipt.items.some((r) => r.ok) && m.receipt.undone && (
                       <div style={{ marginTop: 6 }}>
-                        {m.receipt.undone ? (
-                          <span className="pl-mono pl-caps" style={{ ...mono9, color: 'var(--fg-3)' }}>{t('assistantUndone')}</span>
-                        ) : (
-                          <button className="pl-mono pl-caps" style={btnGhost} onClick={() => undoReceipt(m)}>{t('assistantUndo')}</button>
-                        )}
+                        <span className="pl-mono pl-caps" style={{ ...mono9, color: 'var(--fg-3)' }}>{t('assistantUndone')}</span>
+                      </div>
+                    )}
+                    {/* Ångra visas bara när snapshot finns kvar (samma session) —
+                        en persisterad tråd (efter omladdning) tappar snapshot. */}
+                    {m.receipt.items.some((r) => r.ok) && !m.receipt.undone && m.receipt.snapshot && (
+                      <div style={{ marginTop: 6 }}>
+                        <button className="pl-mono pl-caps" style={btnGhost} onClick={() => undoReceipt(m)}>{t('assistantUndo')}</button>
                       </div>
                     )}
                   </div>

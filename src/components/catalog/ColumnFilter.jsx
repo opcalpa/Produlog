@@ -251,6 +251,13 @@ export default function ColumnFilter({
   const showImagesSection = productFolders.length > 0 || categoryFolders.length > 0;
   const canAddRoleColumns = !!onImageRoleColumnsChange && hasActiveImages;
 
+  // Both a raw data "Image" column (URL cells) and the library can feed the same
+  // slot. Render precedence is column URL → library match (PreviewCards cascade),
+  // so surface a quiet hint — otherwise the library looks "ignored" wherever an
+  // Image cell already holds a URL.
+  const hasUrlImageColumn = selectedDataItems.some((it) => it.header?.type === 'image');
+  const showSourceConflictHint = hasUrlImageColumn && productFolders.length > 0;
+
   const cbStyle = { accentColor: 'var(--accent)' };
   const imgBadge = { background: 'var(--accent-tint)', color: 'var(--accent)' };
 
@@ -535,6 +542,21 @@ export default function ColumnFilter({
               <span className="flex-1">Images library <span style={{ color: 'var(--fg-4)' }}>(from folders below)</span></span>
             </label>
           </div>
+
+          {showSourceConflictHint && (
+            <div
+              className="mb-2"
+              style={{
+                fontSize: 10.5, lineHeight: 1.45, color: 'var(--fg-3)',
+                background: 'var(--bg-3)', border: '1px solid var(--rule-2)',
+                borderRadius: 4, padding: '5px 8px',
+              }}
+            >
+              Both an <strong style={{ color: 'var(--fg-2)' }}>Image</strong> column and the library are
+              active. When a row's Image cell has a URL it's used first — the library fills in only where
+              that cell is empty.
+            </div>
+          )}
 
           {productFolders.length > 0 && (
             <div className="mb-2">

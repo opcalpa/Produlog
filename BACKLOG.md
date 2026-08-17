@@ -199,11 +199,12 @@ Bygger på image-roles-arbetet (P1a klart, P1b/P1c pågående). ~1–2 dgr.
 
 ---
 id: programmatic-pdf-export
-status: doing
+status: done
 priority: P2
 tags: [export, agent, pivot, infra]
 created: 2026-06-26
-updated: 2026-07-12
+updated: 2026-08-17
+done: 2026-08-17 — STÄNGD som "kod-väg finns" (bekräftat på nytt i triage): functions/api/render-pdf.js ÄR en programmatisk endpoint — POST /api/render-pdf { path, format, landscape, auth, cookies } → application/pdf-bytes via CF Browser Rendering (puppeteer, ej print-dialog), och ExportDialog anropar den redan. Ingen ny render-kod behövs. Restscope flyttat: Fas-5-kompositionen (headless generera → share-link → render-pdf → returnera fil) = catalog-generate-mcp-shopify (P3); endpoint-auth/SSRF/rate-limit = readiness-pdf-endpoint-hardening (P1).
 progress: 2026-07-12 UTREDNING (Calle bad "kör P2-produkt"): Kortet är I STORT SETT REDAN LÖST. functions/api/render-pdf.js ÄR en programmatisk kod-väg: POST /api/render-pdf { path, format, auth, cookies } → application/pdf-bytes (via CF Browser Rendering, ej print-dialog). ExportDialog använder den redan. Det som ÅTERSTÅR för Fas-5-visionen (MCP/Shopify svarar med fil/länk) är INTE ett nybygge utan en KOMPOSITION: (1) generera katalog headless → skapa en share-link-URL (shareCatalog finns redan) → render-pdf på den URL:en → returnera fil; (2) auth/token på endpointen (överlappar readiness-pdf-endpoint-hardening P2) så en agent kan anropa den säkert. Rekommendation: stäng detta kort som "kod-väg finns" och flytta Fas-5-kompositionen till catalog-generate-mcp-shopify (P3) + hårdningen till readiness-pdf-endpoint-hardening (P2). Ingen ny render-kod behövs.
 ---
 ## Programmatisk PDF-export (kod-väg, ej bara print-dialog)
@@ -420,14 +421,12 @@ Ny katalog-template enligt Carls spec: 2 produkter per sida med horisontell bryt
 
 ---
 id: image-source-conflict-hint
-status: todo
+status: done
 priority: P3
 tags: [ux, polish, content-tab]
 created: 2026-05-28
-updated: 2026-05-28
----
-## Hint när både data-Image-kolumn + Images-lookup är aktiva
-När användaren har BÅDE en image-data-kolumn (URL-värde i cellen) OCH ett aktivt image-library-folder visa en liten info-rad: "URL-cellen används först, library som fallback." Hjälper användare förstå prioritet utan att läsa kod. Påverkar /Users/calpa/Developer/Produlog/src/components/catalog/ColumnFilter.jsx (visuell hint nära Images-sub-sektionen). ~20 min.
+updated: 2026-08-17
+done: 2026-08-17 — ColumnFilter.jsx: när tabellen har BÅDE en rå data-Image-kolumn (header.type==='image', URL-celler) OCH minst ett product-folder i biblioteket visas en tyst info-rad direkt under "Images library"-mastertogglen: "Both an Image column and the library are active. When a row's Image cell has a URL it's used first — the library fills in only where that cell is empty." Prioriteten verifierad mot renderkoden (PreviewCards.jsx kaskad: kolumn-URL → library-match → kategori). Detektionen skiljer rå 'image' (URL) från 'image-library' (biblioteks-kolumn) — hinten gäller bara den förra. Engelsk sträng medvetet (hela Images-sektionen är hårdkodad engelska; svep in i i18n-inspector-svenska-passet). VERIFIERAT i Chrome: inget falskt positivt (demon saknar rå URL-kolumn → hinten korrekt frånvarande), panelen renderar utan fel; build+lint rent. OBS: positiva visuella fallet (båda källor aktiva) ej triggat live — kräver en CSV med image-URL-kolumn; hinten är en statisk gated div, säker by construction.
 
 ---
 id: images-pseudo-column-clarity
@@ -633,14 +632,12 @@ Cowork-rapport 2026-07-10 R2 fynd 6b: en öppen flik kör gamla bundlen tills an
 
 ---
 id: kaisa-thread-persistens
-status: todo
+status: done
 priority: P3
 tags: [kaisa, ux, cowork-feedback]
 created: 2026-07-10
-updated: 2026-07-10
----
-## Kaisa: chatthistorik ska överleva sidomladdning
-Cowork R4 fynd 4b: proaktiva tipsen var för sega (fixat med datasignatur-omskanning) men historiken är för flyktig — en sidomladdning nollställer hela tråden. Persistera useAssistantStore-messages per workspace (sessionStorage räcker; localStorage om tråden ska överleva omstart). Tänk på composite-undo-snapshots (receipt.snapshot) — de ska INTE persisteras, bara texterna/kvittostatus.
+updated: 2026-08-17
+done: 2026-08-17 — useAssistantStore speglar nu tråden till sessionStorage (nyckel BASE_KEYS.assistant='produlog-assistant', workspace-scoped via wsKey) på varje add/update/clear. slimForStorage() strippar det som inte ska överleva en omladdning: väntande proposals + kvittots tunga composite-snapshot (receipt.snapshot) — bara text + show_me-mål + kvittostatus (undone) persistas. Id-räknaren återupptas från hydrerad tråd så nya id:n ej krockar. AssistantWidget: Ångra-knappen visas bara när snapshot finns kvar (samma session) — persisterade kvitton visar posten utan död Ångra-knapp. sessionStorage (ej localStorage) medvetet valt: tråden är en arbetssession, rensas när fliken stängs. VERIFIERAT i Chrome (:9003, demo/Maja): skickade meddelande → sessionStorage fick 2 msg (0 snapshot-läcka) → reload → tråden rehydrerades och renderades i panelen (user-fråga + Kaisas svar), överlevde även navigering Data→/catalog. Build+lint rent.
 
 ---
 id: pdf-perf-storkatalog

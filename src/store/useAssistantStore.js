@@ -1,18 +1,71 @@
 import { create } from 'zustand';
+import { wsKey, BASE_KEYS } from '../lib/workspaceKey';
 
-// Chatt-tillstånd för Assistenten (Fas 0). Medvetet INTE persistat —
-// tråden är en arbetssession, katalogen är sanningen. Ångra-punkter
-// (composite-snapshots) bor på respektive kvitto-meddelande.
+// Chatt-tillstånd för Assistenten (Kaisa). Tråden speglas till sessionStorage
+// så den ÖVERLEVER en sidomladdning (F5/navigering), men rensas när fliken
+// stängs — tråden är en arbetssession, katalogen är sanningen.
+//
+// Vad som persistas: ren text + show_me-mål + kvitto-STATUS. Det som medvetet
+// INTE persistas: väntande proposals (skulle bli inaktuella mot färskt state)
+// och kvittots composite-snapshot (tung + ångra kan ändå inte garanteras över
+// en omladdning). Persisterade kvitton visar därför posten men ingen Ångra-knapp.
 //
 // message: { id, role: 'user'|'assistant',
 //            text?,            — ren text (svar, hälsning, unknown)
-//            proposals?,       — kuvert som väntar på Genomför/avfärda
-//            receipt?,         — { items: [{summary, ok, nav}], snapshot }
+//            proposals?,       — kuvert som väntar på Genomför/avfärda (ej persistad)
+//            receipt?,         — { items: [{summary, ok, nav}], snapshot, undone }
 //            showTarget? }     — show_me-mål (panelen ringar + länkar)
-let _mid = 0;
-const useAssistantStore = create((set) => ({
+
+function storageKey() {
+  return wsKey(BASE_KEYS.assistant);
+}
+
+// Strippa det som inte ska överleva en omladdning: väntande proposals och
+// kvittots tunga snapshot (ångra-punkten). undone-status behålls.
+function slimForStorage(messages) {
+  return messages.map((m) => {
+    const slim = { id: m.id, role: m.role };
+    if (m.text !== undefined) slim.text = m.text;
+    if (m.showTarget !== undefined) slim.showTarget = m.showTarget;
+    if (m.receipt) {
+      const { snapshot, ...rest } = m.receipt; // eslint-disable-line no-unused-vars
+      slim.receipt = rest;
+    }
+    return slim;
+  });
+}
+
+function loadThread() {
+  try {
+    const raw = sessionStorage.getItem(storageKey());
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed)) return parsed;
+    }
+  } catch {
+    // ignore parse/access errors — börja med tom tråd
+  }
+  return [];
+}
+
+function persistThread(messages) {
+  try {
+    sessionStorage.setItem(storageKey(), JSON.stringify(slimForStorage(messages)));
+  } catch {
+    // sessionStorage kan saknas/vara full — tråden funkar ändå i minnet
+  }
+}
+
+const initialMessages = loadThread();
+// Fortsätt id-räknaren där den hydrerade tråden slutade så nya id:n ej krockar.
+let _mid = initialMessages.reduce((max, m) => {
+  const n = Number(String(m.id).replace(/^am_/, ''));
+  return Number.isFinite(n) && n > max ? n : max;
+}, 0);
+
+const useAssistantStore = create((set, get) => ({
   open: false,
-  messages: [],
+  messages: initialMessages,
   proactiveShown: false, // Fas 4: förslagen visas max en gång per session
 
   setProactiveShown(v) {
@@ -25,15 +78,18 @@ const useAssistantStore = create((set) => ({
   addMessage(msg) {
     const id = `am_${++_mid}`;
     set((s) => ({ messages: [...s.messages, { id, ...msg }] }));
+    persistThread(get().messages);
     return id;
   },
   updateMessage(id, patch) {
     set((s) => ({
       messages: s.messages.map((m) => (m.id === id ? { ...m, ...patch } : m)),
     }));
+    persistThread(get().messages);
   },
   clearThread() {
     set({ messages: [] });
+    persistThread([]);
   },
 }));
 
