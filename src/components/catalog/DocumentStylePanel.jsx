@@ -92,7 +92,7 @@ export default function DocumentStylePanel({ documentStyles, onDocumentStyleChan
 
       {/* Images — layout sizing + treatment merged into a single group. */}
       {isProduct && (
-      <StyleGroup id="style-section-images" label="Images" defaultOpen>
+      <StyleGroup id="style-section-images" label="Images">
         <ChromeSlider label={isCardLike ? 'Hero' : 'Product'} min={isCardLike ? 60 : 20} max={isCardLike ? 300 : 120}
           value={s.productImageSize ?? (isCardLike ? 140 : 40)}
           onChange={(v) => set('productImageSize', v)} />
@@ -155,7 +155,7 @@ export default function DocumentStylePanel({ documentStyles, onDocumentStyleChan
 
       {/* Spacing — every gap / margin in one place. */}
       {isProduct && (
-      <StyleGroup id="style-section-spacing" label="Spacing" defaultOpen>
+      <StyleGroup id="style-section-spacing" label="Spacing">
         <ChromeSlider label="Page margin" value={s.pageMargin ?? 24} min={0} max={60}
           onChange={(v) => {
             if (s.gridGapLockToMargin) onDocumentStyleChange({ pageMargin: v, rowGap: v, columnGap: v });
