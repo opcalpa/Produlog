@@ -429,11 +429,10 @@ export default function Navigation() {
         })}
       </div>
 
-      {/* Right cluster — identical to EditorAppBar */}
+      {/* Right cluster — identical to EditorAppBar. NB: no Tables icon here — the
+          Design/Data mode toggle already owns navigation to the data surface, so
+          a second ☰→/ button was a redundant duplicate (removed 2026-08-17). */}
       <div style={{ display: 'flex', alignItems: 'center', gap: 4, padding: '0 12px' }}>
-        <button onClick={() => navigate(p('/'))} style={{ ...iconBtn, color: isTable ? 'var(--accent)' : 'var(--fg-3)' }} title={t('navTables')}>
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 10h18M3 14h18M3 18h18M3 6h18" /></svg>
-        </button>
         <button onClick={() => navigate(p('/images'))} data-tour="images" style={{ ...iconBtn, color: isImages ? 'var(--accent)' : 'var(--fg-3)' }} title={t('navImages')}>
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" /><circle cx="8.5" cy="8.5" r="1.5" /><polyline points="21 15 16 10 5 21" /></svg>
         </button>
