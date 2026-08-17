@@ -1297,11 +1297,12 @@ Från explorations/scr-composition-a artboard 2 (handoff-audit 2026-08-11): när
 
 ---
 id: kaisa-owns-nudges
-status: todo
+status: done
 priority: P2
 tags: [kaisa, ux, agent, consolidation]
 created: 2026-08-13
-updated: 2026-08-13
+updated: 2026-08-17
+done: 2026-08-17 (commit 472ea14, live-verifierat på /catalog) — ReadinessGauge är nu en REN TYST GLIMT: bara ring + score (+ brist-antal), INGEN egen popover och INGA egna fix-knappar. Klick = DÖRR till Kaisa: öppnar assistenten och lämnar över "vad är kvar till 100%?"-uppdelningen som klick-att-fixa show-me-meddelanden (readinessKaisaIntro + en rad per brist, deduplicerat via nudge:'readiness' så två klick i rad ej staplar). Den gamla gauge-popovern VAR det konkurrerande "N produkter saknar foto → Fix"-statuskortet → borttagen = kortets regel (state=ambient, dialog=Kaisa) landad. GenerationSummaryRail dirigerar redan sina brister till Kaisa via EN dörr (fixWithKaisa) + dess beslut-chippar är ambient transparens, så den lämnades orörd. VERIFIERAT live: gauge "98% klar · 1" → klick → Kaisa "Din katalog är 98% klar... 1 produkter saknar pris · Visa mig →". Filer: ReadinessGauge.jsx (omskriven), translations.js (readinessKaisaIntro/AllGood sv+en).
 ---
 ## Kaisa äger dialogen — konsolidera nudge-ytorna, mätaren blir en tyst glimt
 Idag tävlar TRE ytor om "gör det här härnäst": 84%-mätaren (ReadinessGauge, nere t.v.), ett KATALOG-STATUS-kort ("59 produkter saknar foto → ÅTGÄRDA", trol. GenerationSummaryRail.jsx) och Kaisa (AssistantWidget.jsx). För Vanessa läser tre nudge-röster rörigt — inte "en agent jag regisserar".
@@ -1323,6 +1324,7 @@ priority: P2
 tags: [kaisa, data, column-types, agent]
 created: 2026-08-13
 updated: 2026-08-17
+progress2: 2026-08-17 (commit 472ea14) — RENHETS-SKIVA shippad: två nya proactive.js-checkar. (6) TOMMA RADER (alla celler blanka) → EXEKVERBART: remove_rows-proposal m Genomför/Avfärda (otvetydigt säkert + ångerbart via composite-snapshoten; ny remove_rows-action i applyProposals applicerar i EN setRows-skrivning). (7) DUBBLETTRADER (exakt identiska celler) → TIPS till tabellen (vilken förekomst som behålls är användarens omdöme → peka, radera ej tyst; NUL-separerad rad-signatur mot cell-gräns-kollision; tomma rader dubbelräknas ej). 7/7 vite-node-test. Apply/undo delar Tier A:s beprövade pipeline. KVAR: typ-nudges (SKU/pris-utan-pristyp/datum — inferColumnTypes kräver namnsignal så content-baserade behöver ny plumbing), tabellformer (line sheet vs lookbook), blandade enheter.
 progress: 2026-08-17 — FÖRSTA SKIVAN shippad (kolumntyper): Kaisas proaktiva doktor upptäcker nu en vanlig textkolumn vars celler MEST är bild-URLs men som aldrig taggats som bild (→ bilderna renderas inte i katalogen). src/agent/proactive.js check #5 återanvänder inferColumnTypes och triggar BARA på innehållsbeviset (confidence 'high' = ≥50% riktiga URLs), aldrig på namnet ensamt → ingen falsk-positiv på support-/länk-kolumner. Levereras som ett TIP (text + "Visa mig"), inte auto-action — det finns medvetet ingen set_column_type-action, och att bygga en vore en feature, inte en skiva (rätt fix bor i kolumnrubrikens typmeny, dit tipset pekar via nytt tour-anchor data-tour="column-header" på tabellhuvudet, registrerat i tourTargets.js). i18n sv/en (assistantTipImageUrlsInText). VERIFIERAT: vite-node-test mot riktiga inferColumnTypes (URL-kolumn detekterad + namnger kolumnen, textkolumn ej flaggad); anchor resolver i DOM på data-vyn (TR, full bredd); render-vägen identisk med de 4 befintliga tipsen. Build+lint rent. KVAR (fullt kort): fler typ-nudges (SKU-mönster, pris-utan-pristyp, datum) kräver antingen befintliga actions eller ny plumbing; tabellformer (line sheet vs lookbook); renhet (dubbletter/tomma rader/blandade enheter). Nästa naturliga bit efter denna skiva.
 ---
 ## Kaisa som tabell- & kolumn-doktor — kunnig om alla kolumntyper + tabellformer
