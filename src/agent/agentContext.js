@@ -8,6 +8,7 @@
 
 import useTableStore from '../store/useTableStore';
 import useCatalogPageStore from '../store/useCatalogPageStore';
+import useImageStore from '../store/useImageStore';
 import { NAME_PATTERNS, SKU_PATTERNS, isPriceHeader } from '../utils/cardColumns';
 import { formatPrice, extractCurrencyFromName } from '../utils/formatCell';
 
@@ -55,6 +56,11 @@ export function buildAgentContext() {
     })).filter((p) => p.name),
     nameColIndex: nameIdx,
     priceColIndex: priceIdx,
+    // Bild-summering för Kaisa batch-ops (Tier A). Bara antal — nog för att
+    // avgöra exekvera-vs-rekommendera och bygga förhandsvisningen ("alla N
+    // bilder"). Rollerna löses i commandRules; själva id:na läses färskt vid
+    // apply (applyProposals) så ingen stale-lista följer med förslaget.
+    images: { total: useImageStore.getState().getAllImages().length },
     documentStyles: {
       templateId: documentStyles.templateId || null,
       layout: documentStyles.layout,

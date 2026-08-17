@@ -12,6 +12,7 @@
 
 import useCatalogPageStore from '../store/useCatalogPageStore';
 import useTableStore from '../store/useTableStore';
+import useImageStore from '../store/useImageStore';
 import { CATALOG_TEMPLATES, mapTemplateToDocumentStyles } from '../data/catalogTemplates';
 import { captureAgentSnapshot } from './agentSnapshot';
 import { nameColumnIndex } from './agentContext';
@@ -22,7 +23,7 @@ import { isPriceHeader } from '../utils/cardColumns';
 export const MUTATING_TYPES = new Set([
   'set_template', 'set_document_style', 'set_column_role',
   'rename_column', 'update_product', 'add_product', 'hide_product',
-  'import_data',
+  'import_data', 'bulk_image_role',
 ]);
 
 function applyOne(action) {
@@ -99,6 +100,19 @@ function applyOne(action) {
       if (!Array.isArray(action.headers) || !Array.isArray(action.rows) || !action.rows.length) return null;
       table.importData(action.headers, action.rows);
       return { nav: 'data' };
+    }
+    case 'bulk_image_role': {
+      // Kaisa batch-ops Tier A: sätt SAMMA roll på alla bilder i biblioteket
+      // via samma publika action som FolderView ("Markera alla → Tilldela
+      // roll"). id:na läses FÄRSKT här (inte från förslaget) så en bild som
+      // laddats upp mellan förslag och bekräftelse följer med. Ångra via
+      // composite-snapshoten (agentSnapshot täcker useImageStore.folders).
+      if (!action.role) return null;
+      const imageStore = useImageStore.getState();
+      const ids = imageStore.getAllImages().map((img) => img.id);
+      if (!ids.length) return null;
+      const matched = imageStore.bulkUpdateImageTags(ids, { roles: [action.role] });
+      return matched ? { nav: 'images' } : null;
     }
     default:
       return null;

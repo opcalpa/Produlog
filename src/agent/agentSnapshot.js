@@ -12,6 +12,7 @@
 import useCatalogPageStore from '../store/useCatalogPageStore';
 import useTableStore from '../store/useTableStore';
 import useProfileStore from '../store/useProfileStore';
+import useImageStore from '../store/useImageStore';
 
 // Profilfält som Fas 0-actions kan ändra (set_brand / generate_catalog).
 const PROFILE_FIELDS = ['brandName', 'companyName', 'brandStory'];
@@ -28,6 +29,12 @@ export function captureAgentSnapshot() {
       brandColors: JSON.parse(JSON.stringify(profile.brandColors || [])),
       brandLogo: profile.brandLogo || '',
     },
+    // Bild-biblioteket (Kaisa batch-ops Tier A muterar roller här). Vi håller
+    // REFERENSEN, inte en djupklon: useImageStore uppdaterar alltid immutabelt
+    // (nya folder/img-objekt via map), så de gamla objekten min ref pekar på
+    // rörs aldrig — och base64-träd kan vara flera MB, så en klon per
+    // Kaisa-action (även mall-byten) vore onödigt tung.
+    images: useImageStore.getState().folders,
   };
 }
 
@@ -49,4 +56,5 @@ export function restoreAgentSnapshot(snap) {
       else profile.clearBrandLogo();
     }
   }
+  if (snap.images) useImageStore.getState().setFolders(snap.images);
 }

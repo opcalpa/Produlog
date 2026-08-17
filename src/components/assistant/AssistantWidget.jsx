@@ -261,7 +261,11 @@ export default function AssistantWidget() {
   if (!enabled) return null;
 
   const base = isDemo ? '/demo' : '';
-  const routeForSurface = (surface) => (surface === 'catalog' ? `${base}/catalog` : (base || '/'));
+  const routeForSurface = (surface) => {
+    if (surface === 'catalog') return `${base}/catalog`;
+    if (surface === 'images') return `${base}/images`;
+    return base || '/';
+  };
 
   function goToSurface(surface) {
     const route = routeForSurface(surface);

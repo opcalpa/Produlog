@@ -17,6 +17,7 @@ import { mirrorCsvImagesToLibrary } from '../../utils/mirrorCsvImages';
 import { resolveVibe } from '../../agent/vibeRules';
 import generateCatalog from '../../agent/generateCatalog';
 import { buildIngestPlan, applyIngestPlan, readDroppedItems, readDirectoryFileList } from '../../agent/ingestFolder';
+import { collectSkus } from '../../lib/autoLinkImages';
 import { interpretAllPdfs, productsToTable } from '../../lib/interpretDocument';
 import useGenerationStore from '../../store/useGenerationStore';
 import ColumnReviewStep from './ColumnReviewStep';
@@ -485,6 +486,14 @@ function GenerateFlow({ onBack, onSkip, onGenerate }) {
   const [dragOver, setDragOver] = useState(false);
   const [busy, setBusy] = useState(false);
   const fileRef = useRef(null);
+  // onboarding-image-step: images dropped alongside the CSV. Read into an
+  // ingest manifest here; the actual import + SKU-link happens in runGenerate
+  // AFTER the table exists (so filenames can match the CSV's SKUs).
+  const [imgManifest, setImgManifest] = useState(null); // manifest | null
+  const [imgMeta, setImgMeta] = useState(null); // { images } | { error }
+  const [imgDragOver, setImgDragOver] = useState(false);
+  const [imgScanning, setImgScanning] = useState(false);
+  const imgDirRef = useRef(null);
 
   const readFile = (file) => {
     if (!file) return;
@@ -499,11 +508,32 @@ function GenerateFlow({ onBack, onSkip, onGenerate }) {
     reader.readAsText(file);
   };
 
+  const ingestImages = (manifest) => {
+    const imgs = manifest?.images || [];
+    if (!imgs.length) { setImgMeta({ error: true }); setImgManifest(null); return; }
+    setImgManifest(manifest);
+    setImgMeta({ images: imgs.length });
+  };
+  const onImgDrop = async (e) => {
+    e.preventDefault(); setImgDragOver(false);
+    const items = e.dataTransfer.items;
+    if (!items) return;
+    setImgScanning(true);
+    try { ingestImages(await readDroppedItems(items)); } finally { setImgScanning(false); }
+  };
+  const onImgPick = async (e) => {
+    const files = Array.from(e.target.files || []); e.target.value = '';
+    if (!files.length) return;
+    setImgScanning(true);
+    try { ingestImages(await readDirectoryFileList(files)); } finally { setImgScanning(false); }
+  };
+  const pickImgDir = () => { if (imgDirRef.current) { imgDirRef.current.webkitdirectory = true; imgDirRef.current.click(); } };
+
   const run = () => {
     if (!csvText || busy) return;
     setBusy(true);
     // Deterministic (0 credits) — defer a tick so the button state paints first.
-    setTimeout(() => onGenerate(csvText, vibe.trim(), brandName.trim()), 30);
+    setTimeout(() => onGenerate(csvText, vibe.trim(), brandName.trim(), imgManifest), 30);
   };
 
   const field = { width: '100%', fontSize: 13, padding: '11px 12px', background: 'var(--bg)', border: '1px solid var(--rule-2)', color: 'var(--fg)', fontFamily: 'inherit', marginTop: 6 };
@@ -547,6 +577,39 @@ function GenerateFlow({ onBack, onSkip, onGenerate }) {
               </>
             )}
           </div>
+          {/* onboarding-image-step: product images (optional) — matched to the
+              CSV's products by SKU-in-filename, nothing moved. */}
+          <div className="pl-mono pl-caps pl-fg-3" style={{ ...label, marginBottom: 6 }}>{t('obImageStepLabel')} <span className="pl-fg-4">{t('obOptional')}</span></div>
+          <div
+            onClick={pickImgDir}
+            onDragOver={(e) => { e.preventDefault(); setImgDragOver(true); }}
+            onDragLeave={() => setImgDragOver(false)}
+            onDrop={onImgDrop}
+            style={{
+              padding: '22px 20px', textAlign: 'center', cursor: 'pointer', marginBottom: 18,
+              border: '1.5px dashed ' + (imgDragOver ? 'var(--accent)' : imgMeta && !imgMeta.error ? 'var(--accent)' : 'var(--rule-2)'),
+              background: imgDragOver || (imgMeta && !imgMeta.error) ? 'rgba(212,237,31,0.05)' : 'var(--bg-2)',
+              transition: 'all 0.18s',
+            }}
+          >
+            {imgScanning ? (
+              <div style={{ fontSize: 13 }} className="pl-fg-2">{t('obReadingImages')}</div>
+            ) : imgMeta && !imgMeta.error ? (
+              <>
+                <div className="pl-mono" style={{ fontSize: 16, marginBottom: 6, color: 'var(--accent)' }}>✓</div>
+                <div style={{ fontSize: 13 }}>
+                  <span className="pl-acid">{imgMeta.images}</span> {imgMeta.images === 1 ? t('obImage') : t('obImages')} · <span className="pl-fg-3">{t('obImagesMatched')}</span>
+                </div>
+                <div className="pl-fg-3" style={{ fontSize: 11, marginTop: 4 }}>{t('obChooseDifferentImages')}</div>
+              </>
+            ) : (
+              <>
+                <div className="pl-mono" style={{ fontSize: 16, marginBottom: 6, color: 'var(--accent)' }}>❏</div>
+                <div style={{ fontSize: 13 }}>{t('obDropImagesA')}<span className="pl-acid">{t('obChooseImageFolder')}</span></div>
+                <div className="pl-fg-3" style={{ fontSize: 11, marginTop: 4 }}>{t('obImagesHint')}</div>
+              </>
+            )}
+          </div>
           {/* Vibe */}
           <div className="pl-mono pl-caps pl-fg-3" style={label}>{t('obVibeOptLabel')} <span className="pl-fg-4">{t('obOptional')}</span></div>
           <input
@@ -574,6 +637,7 @@ function GenerateFlow({ onBack, onSkip, onGenerate }) {
         </div>
       </div>
       <input ref={fileRef} type="file" accept=".csv,text/csv" style={{ display: 'none' }} onChange={(e) => { readFile(e.target.files?.[0]); e.target.value = ''; }} />
+      <input ref={imgDirRef} type="file" multiple style={{ display: 'none' }} onChange={onImgPick} />
     </div>
   );
 }
@@ -872,6 +936,7 @@ function UnifiedDoor({ onBuild, onSample, onMore, onSkip }) {
 }
 
 export default function OnboardingWizard({ onComplete }) {
+  const t = useT();
   const navigate = useNavigate();
   const [mode, setMode] = useState(null); // null = front-door fork · 'manual' · 'generate'
   const [step, setStep] = useState(0);
@@ -1002,18 +1067,32 @@ export default function OnboardingWizard({ onComplete }) {
 
   // "Generate from a spreadsheet" path — runs the deterministic conductor
   // (0 credits) end-to-end, then lands the user in the finished catalog.
-  const runGenerate = useCallback((csvText, vibe, brandNameInput) => {
+  const runGenerate = useCallback((csvText, vibe, brandNameInput, imageManifest) => {
     try {
       const { decisions } = generateCatalog({ csv: csvText, vibe, brandProfile: brandNameInput ? { brandName: brandNameInput } : undefined });
       // Hand the conductor's decisions + the vibe to the catalog review rail
       // (the vibe feeds the optional "Refine with AI" action there).
       useGenerationStore.getState().setDecisions(decisions || [], vibe || '');
+      // onboarding-image-step: import the dropped product images into the
+      // library and link them to products by SKU-in-filename — WITHOUT moving
+      // anything and WITHOUT re-synthesizing the table (the CSV is the data
+      // source). Reuses the same public store actions as the folder door +
+      // FolderView, so the manual mode stays untouched (guardrail 1). 0 credits.
+      const imgs = imageManifest?.images || [];
+      if (imgs.length) {
+        const imageStore = useImageStore.getState();
+        const folderId = imageStore.addFolder(null, t('obImagesFolderName'), { types: ['product'] });
+        imageStore.addImages(folderId, imgs.map((im) => ({ name: im.name, src: im.dataUrl })));
+        // generateCatalog just wrote the table via importData → read its SKUs.
+        const { headers, rows } = useTableStore.getState();
+        imageStore.autoLinkImagesBySku(collectSkus(headers, rows));
+      }
     } catch (err) {
       console.warn('[onboarding] generate failed:', err?.message);
     }
     finish();
     navigate('/catalog');
-  }, [finish, navigate]);
+  }, [finish, navigate, t]);
 
   // "Drop a folder" path — deterministic folder ingest (0 credits): builds the
   // enriched image library + a catalog from the folder, then lands in the editor.

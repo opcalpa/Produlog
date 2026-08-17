@@ -63,7 +63,34 @@ const BULK_RE = /\b(alla|all|flera|samtliga|varenda|varje|bulk|massa|multiple|ev
 const IMG_RE = /\b(bild|bilder|bilderna|image|images|foto|photo|photos)\b/i;
 // Trailing \w* so Swedish plural/definite forms match (produktbild→produktbilder,
 // huvudbild→huvudbilderna, roll→rollen/roller, tagg→tagga/taggar).
-const IMG_ROLE_VERB_RE = /\b(roll|role|produktbild|huvudbild|huvudprodukt|packshot|lifestyle|miljöbild|gruppbild|banner|tagg|tilldela|assign|main)\w*/i;
+const IMG_ROLE_VERB_RE = /\b(roll|role|produktbild|produktfoto|product|huvudbild|huvudprodukt|hero|packshot|lifestyle|miljöbild|gruppbild|group|banner|detalj|detail|tagg|tilldela|assign|main)\w*/i;
+
+// Tier A: resolve a CONCRETE target image-role from the text so Kaisa can
+// EXECUTE the bulk change (not just recommend the tool). Order = most specific
+// first; the stored values are canonical roles from imageAnalyzer (main/detail/
+// packshot/lifestyle/group/banner are IMAGE_ROLES keys; 'product' is a valid
+// group-level role — the same value RoleSelect emits for "Produktbild"). If no
+// specific role is named ("tilldela roll" alone), returns null → fall back to
+// the Tier B recommendation (we must never guess the role).
+const IMAGE_ROLE_LEXICON = [
+  { role: 'main', re: /\b(huvudbild|huvudprodukt|hero|huvud|main)\w*/i },
+  { role: 'packshot', re: /\bpackshot\w*/i },
+  { role: 'lifestyle', re: /\b(lifestyle|miljöbild|miljobild|miljö|miljo)\w*/i },
+  { role: 'group', re: /\b(gruppbild|group)\w*/i },
+  { role: 'banner', re: /\bbanner\w*/i },
+  { role: 'detail', re: /\b(detaljbild|detalj|detail|närbild|narbild|closeup)\w*/i },
+  // Product last: "huvudprodukt" contains "produkt" — main must win above.
+  { role: 'product', re: /\b(produktbild|produktfoto|product)\w*/i },
+];
+function resolveImageRole(t) {
+  for (const { role, re } of IMAGE_ROLE_LEXICON) if (re.test(t)) return role;
+  return null;
+}
+const ROLE_LABELS = {
+  sv: { main: 'Huvudbild', packshot: 'Packshot', lifestyle: 'Miljöbild', group: 'Gruppbild', banner: 'Banner', detail: 'Detaljbild', product: 'Produktbild' },
+  en: { main: 'Main image', packshot: 'Packshot', lifestyle: 'Lifestyle', group: 'Group photo', banner: 'Banner', detail: 'Detail', product: 'Product image' },
+};
+const roleLabel = (role, lang) => (ROLE_LABELS[lang] || ROLE_LABELS.sv)[role] || role;
 
 // Hjälp-ämnen → tour-ankare (samma registry som FAQ:n). Nyckelorden speglar
 // helperContent-frågorna så svaret och ringen alltid pekar på riktiga UI:t.
@@ -99,6 +126,7 @@ const L = {
     noProductMatch: (q) => `Hittade ingen produkt som matchar "${q}"`,
     noColumnMatch: (q) => `Hittade ingen kolumn som matchar "${q}"`,
     bulkImageRole: 'Ja! Snabbaste vägen att sätta samma roll på många bilder: gå till Bilder, öppna mappen, klicka Markera alla, välj rollen (t.ex. Produktbild) i listan och klicka Tilldela roll — så ändras alla markerade bilder på en gång.',
+    bulkImageRoleExec: (n, role) => `Sätter alla ${n} bilder till "${role}" (kan ångras)`,
   },
   en: {
     setTemplate: (name) => `Switch template to ${name}`,
@@ -117,6 +145,7 @@ const L = {
     noProductMatch: (q) => `No product matches "${q}"`,
     noColumnMatch: (q) => `No column matches "${q}"`,
     bulkImageRole: 'Yes! Fastest way to give many images the same role: go to Images, open the folder, click Select all, pick the role (e.g. Product image) from the list and click Assign role — that changes every selected image at once.',
+    bulkImageRoleExec: (n, role) => `Set all ${n} images to "${role}" (undoable)`,
   },
 };
 
@@ -416,6 +445,7 @@ export function routeCommand(text, context, lang = 'sv') {
     headers: context?.headers || [],
     products: context?.products || [],
     documentStyles: context?.documentStyles || {},
+    images: context?.images || { total: 0 },
   };
   const lg = L[lang] ? lang : 'sv';
   const stripped = stripPoliteness(text);
@@ -434,13 +464,26 @@ export function routeCommand(text, context, lang = 'sv') {
     return []; // panelen visar FAQ-fallback
   }
 
-  // Kaisa batch-ops Tier B: "ändra/sätt rollen på ALLA/FLERA bilder" är en
-  // bulk-avsikt som annars föll till LLM:en och fick ett svagt per-produkt-svar.
-  // Fånga den deterministiskt FÖRE action-reglerna (så den inte misstolkas som
-  // en per-produkt-redigering) och REKOMMENDERA det befintliga bulk-verktyget
-  // (Bilder → Markera alla → Tilldela roll). Kaisa exekverar inte här — det är
-  // Tier A (bulk-roll-action med bekräfta + ångra) i kaisa-batch-ops-review.
+  // Kaisa batch-ops (bulk image-role): "ändra/sätt rollen på ALLA/FLERA bilder"
+  // är en bulk-avsikt som annars föll till LLM:en och fick ett svagt
+  // per-produkt-svar. Fånga den deterministiskt FÖRE action-reglerna (så den
+  // inte misstolkas som en per-produkt-redigering).
+  //   TIER A: finns bilder OCH en konkret roll namnges ("gör alla till
+  //   produktbilder") → EXEKVERA via bulk_image_role (bekräfta + ångra, 0
+  //   credits, deterministiskt).
+  //   TIER B (fallback): inga bilder ännu, eller ingen specifik roll ("tilldela
+  //   roll" ensamt) → rekommendera det manuella bulk-verktyget. Vi gissar
+  //   ALDRIG rollen.
   if (BULK_RE.test(t) && IMG_RE.test(t) && IMG_ROLE_VERB_RE.test(t)) {
+    const total = ctx.images?.total || 0;
+    const role = resolveImageRole(t);
+    if (total > 0 && role) {
+      return [proposal(
+        { type: 'bulk_image_role', role, count: total },
+        L[lg].bulkImageRoleExec(total, roleLabel(role, lg)),
+        0.9,
+      )];
+    }
     return [proposal({ type: 'show_me', target: 'images-bulk', text: L[lg].bulkImageRole }, '', 0.9)];
   }
 

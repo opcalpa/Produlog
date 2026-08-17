@@ -18,6 +18,7 @@ import useProfileStore from './store/useProfileStore';
 import useImageStore from './store/useImageStore';
 import useUiPrefsStore from './store/useUiPrefsStore';
 import useWorkspaceStore from './store/useWorkspaceStore';
+import useSyncStore from './store/useSyncStore';
 import useAppTheme from './hooks/useAppTheme';
 import PanelBoundary from './components/common/PanelBoundary';
 import { ACTIVE_TEAM_KEY, ACTIVE_CATALOG_KEY, BASE_KEYS, catalogKeyForTeam } from './lib/workspaceKey';
@@ -110,6 +111,7 @@ export default function App() {
           // know the user's state.
           if (showOnboarding === null) setShowOnboarding(true);
           setSynced(true);
+          useSyncStore.getState().setSynced(true);
           return;
         }
 
@@ -279,6 +281,7 @@ export default function App() {
         if (showOnboarding === null) setShowOnboarding(true);
       }
       setSynced(true);
+      useSyncStore.getState().setSynced(true);
       // Headless PDF renderer waits on this signal before declaring the page
       // ready, so it only snapshots after cloud-synced data has hydrated stores.
       try { window.__produlog_data_synced = true; } catch { /* ignore */ }
