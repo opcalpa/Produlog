@@ -54,6 +54,17 @@ export function stripPoliteness(text) {
 // LLM:en (som kan svara ärligt) i stället för regeltabellen (cowork R2 fynd 1).
 const QUESTION_RE = /^(?:hur|varför|varfor|why|var\s+(?:hittar|finns|ligger)|vad\s+(?:är|betyder)|how|where|what\s+(?:is|does))\b/i;
 
+// Bulk image-role intent (Kaisa batch-ops Tier B) — recognise "give ALL/MANY
+// images a role" so Kaisa recommends the existing bulk tool instead of a weak
+// per-product answer. Requires all three: a bulk signal + an image signal + a
+// real ROLE signal (role word or assign verb — NOT a generic change verb, so
+// "make all images bigger" doesn't false-trigger).
+const BULK_RE = /\b(alla|all|flera|samtliga|varenda|varje|bulk|massa|multiple|every|each|dom|de)\b/i;
+const IMG_RE = /\b(bild|bilder|bilderna|image|images|foto|photo|photos)\b/i;
+// Trailing \w* so Swedish plural/definite forms match (produktbild→produktbilder,
+// huvudbild→huvudbilderna, roll→rollen/roller, tagg→tagga/taggar).
+const IMG_ROLE_VERB_RE = /\b(roll|role|produktbild|huvudbild|huvudprodukt|packshot|lifestyle|miljöbild|gruppbild|banner|tagg|tilldela|assign|main)\w*/i;
+
 // Hjälp-ämnen → tour-ankare (samma registry som FAQ:n). Nyckelorden speglar
 // helperContent-frågorna så svaret och ringen alltid pekar på riktiga UI:t.
 const HELP_TOPICS = [
@@ -87,6 +98,7 @@ const L = {
     whichProduct: 'Flera produkter matchar — välj vilken:',
     noProductMatch: (q) => `Hittade ingen produkt som matchar "${q}"`,
     noColumnMatch: (q) => `Hittade ingen kolumn som matchar "${q}"`,
+    bulkImageRole: 'Ja! Snabbaste vägen att sätta samma roll på många bilder: gå till Bilder, öppna mappen, klicka Markera alla, välj rollen (t.ex. Produktbild) i listan och klicka Tilldela roll — så ändras alla markerade bilder på en gång.',
   },
   en: {
     setTemplate: (name) => `Switch template to ${name}`,
@@ -104,6 +116,7 @@ const L = {
     whichProduct: 'Several products match — pick one:',
     noProductMatch: (q) => `No product matches "${q}"`,
     noColumnMatch: (q) => `No column matches "${q}"`,
+    bulkImageRole: 'Yes! Fastest way to give many images the same role: go to Images, open the folder, click Select all, pick the role (e.g. Product image) from the list and click Assign role — that changes every selected image at once.',
   },
 };
 
@@ -419,6 +432,16 @@ export function routeCommand(text, context, lang = 'sv') {
     const target = matchHelpTopic(t);
     if (target) return [proposal({ type: 'show_me', target }, '', 0.9)];
     return []; // panelen visar FAQ-fallback
+  }
+
+  // Kaisa batch-ops Tier B: "ändra/sätt rollen på ALLA/FLERA bilder" är en
+  // bulk-avsikt som annars föll till LLM:en och fick ett svagt per-produkt-svar.
+  // Fånga den deterministiskt FÖRE action-reglerna (så den inte misstolkas som
+  // en per-produkt-redigering) och REKOMMENDERA det befintliga bulk-verktyget
+  // (Bilder → Markera alla → Tilldela roll). Kaisa exekverar inte här — det är
+  // Tier A (bulk-roll-action med bekräfta + ångra) i kaisa-batch-ops-review.
+  if (BULK_RE.test(t) && IMG_RE.test(t) && IMG_ROLE_VERB_RE.test(t)) {
+    return [proposal({ type: 'show_me', target: 'images-bulk', text: L[lg].bulkImageRole }, '', 0.9)];
   }
 
   // Specifika regler före generella; första träffen på samma "ämne" vinner.

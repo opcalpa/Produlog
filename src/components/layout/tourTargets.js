@@ -17,6 +17,10 @@ export const TOUR_TARGETS = {
   'add-row': { surface: 'data' },
   'column-header': { surface: 'data' },
   images: { surface: 'current' },
+  // Kaisa bulk image-role recommendation lands the user on the Images page
+  // (where Select all → Assign role lives). No specific anchor — the message
+  // text carries the steps; navigation is the useful part.
+  'images-bulk': { surface: 'images' },
   'section-template': { surface: 'catalog', prep: { event: 'produlog:sidebar-tab', detail: 'design' } },
   'section-brand': { surface: 'catalog', prep: { event: 'produlog:sidebar-tab', detail: 'design' } },
   export: { surface: 'catalog' },
