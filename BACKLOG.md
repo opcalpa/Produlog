@@ -1385,3 +1385,21 @@ Calles spån 2026-08-17: utöka onboardingen med design-frågor på ett LÄTTSAM
 - **Claude Design-assist (valfritt):** kan föreslå/anpassa palett+typografi utifrån brand-namn/vibe/bilder (bunden, opt-in — som vibe-refine).
 
 Princip (Calle, samma som [[onboarding-verifying-dialog]]): varje fråga måste skapa värde och gå snabbt; allt ska kunna hoppas över med en vettig default. Mål: en ny användare gör 3–4 lätta grafiska val och landar i en katalog som redan känns som DERAS varumärke = wow. Skyddsräcke: additivt, sätter bara via publika store-actions (setBrandColors/setDocumentStyle/mapTemplateToDocumentStyles). Släkt: [[onboarding-image-step]] (bilder), [[review-rail-curation-ui]] (visa vad som valdes).
+
+---
+id: empty-table-onramp
+status: todo
+priority: P1
+tags: [onboarding, empty-state, activation, wow, agentic]
+created: 2026-08-17
+---
+## Onboarding-onramp återaktiveras vid tom tabell (0 rader) — inline, stängbar, valfri
+Calles riktning 2026-08-17: onboardingen ska inte bara visas vid första besöket. **Så fort datatabellen har 0 rader** ska snabb-onrampen (släpp CSV · beskriv känsla · släpp bilder · börja från exempel) erbjudas igen — för ALLA användare, inte bara nya. Motivering: tom tabell = exakt ögonblicket någon behöver hjälp att komma igång; en onboarding är trivial att stänga, så uppsidan (kom-igång-hjälp) > nedsidan.
+
+Krav:
+- **Triggas på tom tabell** (rows.length === 0), inte på engångs-flaggan `produlog-onboarding-done`. Dvs state-härlett (samma filosofi som [[empty-state-aktiveringstrappa]]/ActivationChecklist), inte "har onboardat en gång".
+- **Stäng-knapp** — kan alltid stängas ner (denna session).
+- **Förifyllt brandnamn** om ett sparat sådant finns (profile.brandName), redigerbart.
+- **Helt valfri — i sin helhet OCH per steg.** Värde ska kunna skapas genom att bara släppa en CSV, ELLER genom att fullfölja alla steg (brand-förklaring, bilder etc). Inget steg får vara obligatoriskt.
+
+Rekommenderad FORM (Claude 2026-08-17): gör det som en **inline tom-tabell-panel** (där det bara rutnätet är idag) snarare än att låta full-screen-wizarden poppa om varje gång — samma nytta, ingen modal-trötthet för den som raderar-för-att-re-importera, och rör inte auth/sync-gaten i App.jsx. GOTCHA: trigga bara efter att cloud-sync avgjort att tabellen verkligen är tom (annars blinkar onrampen under laddning). Återanvänder generera-dörren ([[describe-to-draft-onboarding]]) + [[onboarding-image-step]] + sample-seed. Skyddsräcke: additivt, skriver bara via publika store-actions; manuella läget orört.
