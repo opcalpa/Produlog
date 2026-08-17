@@ -11,6 +11,7 @@ import TermsOfService from './components/legal/TermsOfService';
 import PricingPage from './components/auth/PricingPage';
 import ErrorBoundary from './components/common/ErrorBoundary';
 import ConsentBanner from './components/common/ConsentBanner';
+import UpdateToast from './components/common/UpdateToast';
 import { installGlobalErrorReporting } from './lib/errorReporting';
 import './index.css';
 import { lazy, Suspense } from 'react';
@@ -57,6 +58,7 @@ ReactDOM.createRoot(document.getElementById('root')).render(
       </Routes>
     </BrowserRouter>
     <ConsentBanner />
+    <UpdateToast />
     </ErrorBoundary>
   </React.StrictMode>
 );

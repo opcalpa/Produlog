@@ -1,8 +1,43 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
+import { execSync } from 'node:child_process';
+
+// A stable id for THIS build. Prefer the git short hash; fall back to a
+// timestamp when git isn't available (e.g. a tarball build). Injected into the
+// client as import.meta.env.VITE_BUILD_ID and written to /version.json so an
+// open tab can notice when a newer build has shipped (see useVersionCheck).
+function resolveBuildId() {
+  try {
+    return execSync('git rev-parse --short HEAD', { stdio: ['ignore', 'pipe', 'ignore'] })
+      .toString().trim();
+  } catch {
+    return `t${Date.now()}`;
+  }
+}
+const BUILD_ID = resolveBuildId();
+
+// Emits /version.json into the build output so the running app can poll it.
+// Dev has no version.json (the fetch 404s and the hint stays silent), which is
+// correct — you don't nag yourself to reload during local dev.
+function emitVersionJson() {
+  return {
+    name: 'produlog-version-json',
+    apply: 'build',
+    generateBundle() {
+      this.emitFile({
+        type: 'asset',
+        fileName: 'version.json',
+        source: JSON.stringify({ v: BUILD_ID }),
+      });
+    },
+  };
+}
 
 export default defineConfig({
-  plugins: [react()],
+  plugins: [react(), emitVersionJson()],
+  define: {
+    'import.meta.env.VITE_BUILD_ID': JSON.stringify(BUILD_ID),
+  },
   server: {
     port: 5003,
     strictPort: true,

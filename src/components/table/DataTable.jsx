@@ -1233,7 +1233,7 @@ export default function DataTable({
       <table className={`app-themed border-collapse border ${compact ? 'table-fixed' : 'w-full'}`} style={compact ? { width: 'max-content', minWidth: '100%' } : undefined}>
         <thead>
           {/* Header row */}
-          <tr>
+          <tr data-tour="column-header">
             {/* Select all checkbox */}
             <th className={`border ${compact ? 'px-1 py-1' : 'px-2 py-1.5'} sticky top-0 z-20 text-center`} style={{ width: 36 }}>
               <input

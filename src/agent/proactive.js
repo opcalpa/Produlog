@@ -13,6 +13,7 @@ import useProfileStore from '../store/useProfileStore';
 import { nameColumnIndex } from './agentContext';
 import { SKU_PATTERNS, isPriceHeader, isCategoryHeader } from '../utils/cardColumns';
 import { isCategoryRole } from '../lib/categoryLevels';
+import { inferColumnTypes } from '../utils/inferColumnTypes';
 
 let _pid = 0;
 
@@ -80,6 +81,28 @@ export function buildProactiveSuggestions(t) {
   // 4. Varumärkesnamn saknas → visa Brand-sektionen.
   if (!String(profile.brandName || '').trim() && !String(profile.companyName || '').trim()) {
     tips.push({ text: t('assistantTipNoBrand'), target: 'section-brand' });
+  }
+
+  // 5. Kolumn-doktorn: en vanlig textkolumn vars celler mest är bild-URLs men
+  // som aldrig taggats som bild → bilderna renderas inte i katalogen. Återanvänder
+  // import-heuristiken (inferColumnTypes) och triggar BARA på innehållsbeviset
+  // (high = ≥50% riktiga URLs), aldrig på namnet ensamt, så en support-/länk-
+  // kolumn inte flaggas. Bara ett tips (första träffen), pekar på kolumnrubrikerna.
+  if (rows.length) {
+    const inferred = inferColumnTypes(headers, rows);
+    const urlColIdx = headers.findIndex((h, i) => {
+      const s = inferred[i];
+      return (
+        !h.hidden &&
+        h.type !== 'image' &&
+        h.type !== 'image-library' &&
+        s?.type === 'image-library' &&
+        s.confidence === 'high'
+      );
+    });
+    if (urlColIdx >= 0) {
+      tips.push({ text: t('assistantTipImageUrlsInText', headers[urlColIdx].name), target: 'column-header' });
+    }
   }
 
   return { actionable, tips };

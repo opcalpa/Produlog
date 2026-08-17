@@ -621,14 +621,12 @@ Omfattning: Inspector-panelerna (CatalogInspector, panelControls-primitiverna, A
 
 ---
 id: new-version-hint
-status: todo
+status: done
 priority: P3
 tags: [ux, deploy, reliability, cowork-feedback]
 created: 2026-07-10
-updated: 2026-07-10
----
-## "Ny version finns"-hint i öppna sessioner
-Cowork-rapport 2026-07-10 R2 fynd 6b: en öppen flik kör gamla bundlen tills användaren hård-laddar (cmd+shift+R) — deployer plockas aldrig upp och användaren får ingen hint. Idé: index.html-versionsstämpel (eller /version.json) pollas glest; vid ny hash visas en diskret "Ny version — ladda om"-toast. Viktigt efter buggfix-deployer (testloopen träffade exakt detta).
+updated: 2026-08-17
+done: 2026-08-17 — vite.config.js: BUILD_ID = git short-hash (fallback timestamp), injiceras som import.meta.env.VITE_BUILD_ID + en plugin (emitVersionJson, apply:'build') skriver /version.json = {v:BUILD_ID} i bundlen. src/hooks/useVersionCheck.js pollar /version.json (no-store) på mount + var 5:e min + vid window-focus/visibilitychange, jämför mot laddad VITE_BUILD_ID, sätter true vid skillnad och slutar polla; varje felväg (offline/404/malformad) = no-op → aldrig falskt larm. src/components/common/UpdateToast.jsx = diskret nedre-mitten-pill "En ny version av Produlog finns · Ladda om · ✕" (i18n sv/en), monterad i main.jsx bredvid ConsentBanner (z under consent så första-laddaren ser samtycket först). Tyst i dev (ingen version.json → 404). VERIFIERAT i Chrome mot prod-bygge (vite preview): baseline versioner matchar → ingen toast; skrev om /version.json till nytt id + focus → toast dök upp (rätt stil/placering/svenska); "Ladda om" → sidan laddade om (sentinel raderad). Build emitterar version.json (hash matchar HEAD). Build+lint rent.
 
 ---
 id: kaisa-thread-persistens
@@ -1316,11 +1314,12 @@ Härrör från designdiskussion 2026-08-13 (Calle på skärmdump med 84%-pill + 
 
 ---
 id: kaisa-table-column-doctor
-status: todo
+status: doing
 priority: P2
 tags: [kaisa, data, column-types, agent]
 created: 2026-08-13
-updated: 2026-08-13
+updated: 2026-08-17
+progress: 2026-08-17 — FÖRSTA SKIVAN shippad (kolumntyper): Kaisas proaktiva doktor upptäcker nu en vanlig textkolumn vars celler MEST är bild-URLs men som aldrig taggats som bild (→ bilderna renderas inte i katalogen). src/agent/proactive.js check #5 återanvänder inferColumnTypes och triggar BARA på innehållsbeviset (confidence 'high' = ≥50% riktiga URLs), aldrig på namnet ensamt → ingen falsk-positiv på support-/länk-kolumner. Levereras som ett TIP (text + "Visa mig"), inte auto-action — det finns medvetet ingen set_column_type-action, och att bygga en vore en feature, inte en skiva (rätt fix bor i kolumnrubrikens typmeny, dit tipset pekar via nytt tour-anchor data-tour="column-header" på tabellhuvudet, registrerat i tourTargets.js). i18n sv/en (assistantTipImageUrlsInText). VERIFIERAT: vite-node-test mot riktiga inferColumnTypes (URL-kolumn detekterad + namnger kolumnen, textkolumn ej flaggad); anchor resolver i DOM på data-vyn (TR, full bredd); render-vägen identisk med de 4 befintliga tipsen. Build+lint rent. KVAR (fullt kort): fler typ-nudges (SKU-mönster, pris-utan-pristyp, datum) kräver antingen befintliga actions eller ny plumbing; tabellformer (line sheet vs lookbook); renhet (dubbletter/tomma rader/blandade enheter). Nästa naturliga bit efter denna skiva.
 ---
 ## Kaisa som tabell- & kolumn-doktor — kunnig om alla kolumntyper + tabellformer
 Vidga Kaisas proaktiva förmåga (hon gör redan rätt: ser att "Category" ÄR en kategorikolumn men inte är taggad) till full täckning, så hon blir den som hjälper användaren till rena, användbara produkt/data-tabeller:

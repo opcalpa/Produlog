@@ -15,6 +15,7 @@ export const TOUR_TARGETS = {
   'csv-menu': { surface: 'data' },
   'tools-menu': { surface: 'data' },
   'add-row': { surface: 'data' },
+  'column-header': { surface: 'data' },
   images: { surface: 'current' },
   'section-template': { surface: 'catalog', prep: { event: 'produlog:sidebar-tab', detail: 'design' } },
   'section-brand': { surface: 'catalog', prep: { event: 'produlog:sidebar-tab', detail: 'design' } },
