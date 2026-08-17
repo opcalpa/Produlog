@@ -181,3 +181,32 @@ export function PanelGroup({ title, children }) {
     </div>
   );
 }
+
+// Compact collapsible group (Direction-B header). Shared so the right-side
+// Inspector sections (Images/Spacing/Table colours in DocumentStylePanel AND
+// Layout/Lifestyle/Swatches/Accessories/Group-by in LayoutPanel) all collapse
+// identically and default collapsed. Keeps the `.pb-3` content class —
+// focusStyleSection() (CatalogSidebar) detects an open group by querying it.
+export function StyleGroup({ id, label, defaultOpen = false, children }) {
+  const [open, setOpen] = useState(defaultOpen);
+  return (
+    <div id={id} style={{ borderBottom: '1px solid var(--rule)' }}>
+      <button
+        type="button"
+        onClick={() => setOpen((v) => !v)}
+        className="pl-mono pl-caps flex items-center justify-between w-full"
+        style={{ padding: '9px 0', fontSize: 9, color: 'var(--fg-3)', background: 'transparent', border: 0, cursor: 'pointer' }}
+      >
+        {label}
+        <svg
+          width="12" height="12" viewBox="0 0 16 16" fill="none"
+          className={`transition-transform duration-150 ${open ? '' : '-rotate-90'}`}
+          style={{ color: 'var(--fg-3)' }}
+        >
+          <path d="M4 6l4 4 4-4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+      </button>
+      {open && <div className="pb-3">{children}</div>}
+    </div>
+  );
+}

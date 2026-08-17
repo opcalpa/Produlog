@@ -4,7 +4,7 @@ import { categoryRoleLabel } from '../../lib/categoryLevels';
 import LayoutModeToggle from './LayoutModeToggle';
 import {
   ChromeSlider, ChromeSeg, ChromeSelect, ChromeToggle,
-  ChromeText, CHROME_HEAD,
+  ChromeText, StyleGroup,
 } from './panelControls';
 
 // User-facing layout has two choices: Table (data-first) and Visual
@@ -15,7 +15,6 @@ import {
 // The renderer still uses the underlying PreviewCards/Grid/Editorial
 // components; layoutNormalize.pickRenderer maps the new model to them.
 
-const DIVIDER = { borderTop: '1px solid var(--rule)', paddingTop: 10, marginTop: 6 };
 const HINT = { fontSize: 9, color: 'var(--fg-4)', lineHeight: 1.5, marginTop: 2 };
 
 export default function LayoutPanel({
@@ -34,7 +33,11 @@ export default function LayoutPanel({
   const isTable = n.layout === 'table';
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+    <div style={{ display: 'flex', flexDirection: 'column' }}>
+      {/* Every section is a collapsible StyleGroup (default collapsed) — same
+          primitive as the sibling Images/Spacing/Table-colours sections below,
+          so the whole product-page inspector minimises consistently. */}
+      <StyleGroup label="Layout">
       {/* Top-level: Table vs Visual — shared with the left DESIGN tab */}
       <LayoutModeToggle documentStyles={s} onDocumentStyleChange={onDocumentStyleChange} />
 
@@ -84,11 +87,12 @@ export default function LayoutPanel({
           Tabular row layout — best for catalogs where data scanability matters more than image impact.
         </p>
       )}
+      </StyleGroup>
 
       {/* Lifestyle band (miljöbild-zon) — opt-in environmental photo down one
           edge of every product page. Hidden for the 1-per-row editorial layout. */}
       {!(isVisual && n.itemsPerRow === 1) && (
-        <div style={DIVIDER}>
+        <StyleGroup label="Lifestyle image">
           <ChromeToggle label="Lifestyle image" on={!!s.lifestyleEnabled}
             onChange={(v) => set('lifestyleEnabled', v)} />
           {!s.lifestyleEnabled && (
@@ -121,12 +125,12 @@ export default function LayoutPanel({
               )}
             </>
           )}
-        </div>
+        </StyleGroup>
       )}
 
       {/* Colour swatches ("färgprickar") — the colourways a product comes in.
           Data lives in a Colors column; these are display defaults. */}
-      <div style={DIVIDER}>
+      <StyleGroup label="Color swatches">
         <ChromeToggle label="Color swatches" on={s.colorDotsEnabled !== false}
           onChange={(v) => set('colorDotsEnabled', v)} />
         {s.colorDotsEnabled === false ? (
@@ -148,11 +152,11 @@ export default function LayoutPanel({
             </p>
           </>
         )}
-      </div>
+      </StyleGroup>
 
       {/* Accessories ("tillbehör") — add-ons linked to a parent product via an
           Accessory of column, shown as a strip under the parent's card. */}
-      <div style={DIVIDER}>
+      <StyleGroup label="Accessories">
         <ChromeToggle label="Accessories" on={s.accessoriesEnabled !== false}
           onChange={(v) => set('accessoriesEnabled', v)} />
         {s.accessoriesEnabled === false ? (
@@ -176,13 +180,12 @@ export default function LayoutPanel({
             </p>
           </>
         )}
-      </div>
+      </StyleGroup>
 
       {/* Group by — rows grouped by category column(s). Presentation decision,
           so it lives under Layout. Tag category columns in Content → Info. */}
       {groupBy && onGroupByChange && (
-        <div style={DIVIDER}>
-          <div className="pl-mono pl-caps" style={{ ...CHROME_HEAD, margin: '0 0 8px' }}>Group by</div>
+        <StyleGroup label="Group by">
           {categoryColumns.length === 0 ? (
             <p className="pl-mono" style={HINT}>Tag a column as a category in Content → Info to enable grouping.</p>
           ) : (
@@ -240,7 +243,7 @@ export default function LayoutPanel({
               );
             })
           )}
-        </div>
+        </StyleGroup>
       )}
 
       {/* Category-header presentation (Style / BG / Text) moved to the Inspector:

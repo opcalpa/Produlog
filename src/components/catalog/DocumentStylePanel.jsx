@@ -1,9 +1,8 @@
-import { useState } from 'react';
 import FontPicker from './FontPicker';
 import { pickRenderer as pickRendererImported } from '../../lib/layoutNormalize';
 import {
   ROW, LABEL, FIELD, FONT_TRIGGER, CHROME_HEAD,
-  ChromeSlider, ChromeSelect, ChromeColor, ChromeToggle, ChromeSeg,
+  ChromeSlider, ChromeSelect, ChromeColor, ChromeToggle, ChromeSeg, StyleGroup,
 } from './panelControls';
 
 // R1 (left-panel cleanup): the "Per role · catalog-wide" block (Name / Price
@@ -17,33 +16,6 @@ import {
 
 function FontSelect({ value, onChange }) {
   return <FontPicker value={value} onChange={onChange} triggerClassName="" triggerStyle={FONT_TRIGGER} />;
-}
-
-/** Compact collapsible group within the style panel (Direction-B header).
-    Keeps the `.pb-3` content class — focusStyleSection() detects an open
-    StyleGroup by querying for it (CatalogSidebar.jsx). */
-function StyleGroup({ id, label, defaultOpen = false, children }) {
-  const [open, setOpen] = useState(defaultOpen);
-  return (
-    <div id={id} style={{ borderBottom: '1px solid var(--rule)' }}>
-      <button
-        type="button"
-        onClick={() => setOpen((v) => !v)}
-        className="pl-mono pl-caps flex items-center justify-between w-full"
-        style={{ padding: '9px 0', fontSize: 9, color: 'var(--fg-3)', background: 'transparent', border: 0, cursor: 'pointer' }}
-      >
-        {label}
-        <svg
-          width="12" height="12" viewBox="0 0 16 16" fill="none"
-          className={`transition-transform duration-150 ${open ? '' : '-rotate-90'}`}
-          style={{ color: 'var(--fg-3)' }}
-        >
-          <path d="M4 6l4 4 4-4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-        </svg>
-      </button>
-      {open && <div className="pb-3">{children}</div>}
-    </div>
-  );
 }
 
 // Multi-home split (decision_layout_to_inspector): `scope` decides WHICH groups

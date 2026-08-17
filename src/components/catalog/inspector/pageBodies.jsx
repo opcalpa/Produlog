@@ -23,8 +23,8 @@ export function PageBody({ onSnapshot, layoutProps }) {
         {/* Layout — moved here from the old left "Layout" panel. Clicking a
             product page is now the one place to set catalog-wide product
             presentation: grid mode, lifestyle image, colour swatches, grouping.
-            Same LayoutPanel component (panelControls primitives) → zero drift. */}
-        <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--fg-3)', marginBottom: 10 }}>Layout</div>
+            LayoutPanel's own sections are now collapsible StyleGroups (its first
+            group is labelled "Layout"), so no separate static header here. */}
         <LayoutPanel
           documentStyles={ds}
           onDocumentStyleChange={set}
