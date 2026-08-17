@@ -85,7 +85,7 @@ export default function GenerationSummaryRail() {
       <span className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--accent)', whiteSpace: 'nowrap', flexShrink: 0 }}>
         ✦ Generated for you
       </span>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 8, flex: 1, minWidth: 0 }}>
+      <div className="pl-scroll-x-hidden" style={{ display: 'flex', alignItems: 'center', gap: 8, flex: 1, minWidth: 0 }}>
         {decisions.map((d) => (
           <span
             key={d.key}
