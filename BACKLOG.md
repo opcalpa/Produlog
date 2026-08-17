@@ -1243,11 +1243,12 @@ Från design-handoff-auditen 2026-08-11 (explorations/scr-templates-v2 + surface
 
 ---
 id: kaisa-batch-ops-review
-status: doing
+status: done
 priority: P2
 tags: [kaisa, ai, ux, handoff-audit]
 created: 2026-08-11
 updated: 2026-08-17
+tierA_done: 2026-08-17 (commit 6563014, live-verifierat på /demo) — TIER A SHIPPAT: Kaisa EXEKVERAR nu bulk-bildrollen. "gör alla bilder till produktbilder" → förhandsvisning ("Sätter alla 27 bilder till Produktbild (kan ångras)") → GENOMFÖR → applicerad via publik bulkUpdateImageTags → ÅNGRA. commandRules resolveImageRole löser konkret roll ur texten (main/product/lifestyle/…) och exekverar BARA när bilder finns + roll namnges; annars faller den till Tier B-rekommendationen (gissar aldrig rollen). Ny bulk_image_role-action i applyProposals; composite-snapshotten täcker nu useImageStore.folders → ångra återställer roller. Kvitto-nav → /images. assistantCapabilities uppdaterad (bilder ej längre "kan inte ändra än"). 8/8 vite-node routing-test. VERIFIERAT live på /demo (Maja Linen): 27 bilder → Produktbild (filter bekräftade), Ångra återställde utan dataförlust. KVAR (om Calle vill, eget kort): ton-omskrivning av beskrivningar (kräver edge-fn + metering, readiness-paid-endpoints-metering).
 tierB_done: 2026-08-17 (commit 2eeac28, prod live-verifierat) — TIER B SHIPPAT: routeCommand fångar bulk-bildroll-avsikt deterministiskt (BULK_RE + IMG_RE + IMG_ROLE_VERB_RE, åtstramat så "gör alla bilder större" ej triggar) FÖRE action-reglerna → show_me med rekommendation (L.bulkImageRole sv/en) + navigerar till Bilder via nytt images-bulk-tour-mål. 10/10 routing-test (vite-node). VERIFIERAT live i Kaisa (Koyoto Tash): "kan du ändra alla bilder till produktbilder istället?" → "Ja! ...Markera alla → Tilldela roll → Produktbild — så ändras alla markerade på en gång." 0 credits. KVAR = TIER A (Kaisa EXEKVERAR bulk-rollen m bekräfta+ångra) + ton-omskrivning (edge-fn/metering).
 progress: 2026-08-17 — Calle-riktning + REKOMMENDERAT FÖRSTA USE CASE: bulk-bildroll. Live-observation: Calle bad Kaisa "kan du ändra alla bilder jag laddade upp så dom blir Produktbilder istället?" → Kaisa pekade på att sätta huvudbild PER PRODUKT och MISSADE att bulk-verktyget redan finns (Bilder-sidan: Markera alla → "Tilldela roll" med roll-dropdown). Två tier:
 progress2: TIER B (billig precursor, 0 credits, deterministisk — gör först): Kaisa ska KÄNNA TILL och rekommendera befintliga bulk-förmågor i stället för sämre per-objekt-svar. Hör ihop med [[kaisa-table-column-doctor]] (kapabilitetsmedvetenhet). Här: "markera alla i mappen → Tilldela roll → Produktbild". Ingen ny exekvering, bara bättre svar.
@@ -1336,11 +1337,12 @@ Härrör från samma designdiskussion 2026-08-13 — Calles mål: "Kaisa tar öv
 
 ---
 id: onboarding-image-step
-status: todo
+status: done
 priority: P1
 tags: [onboarding, images, wow, pmf, agentic]
 created: 2026-08-17
 updated: 2026-08-17
+phase1_done: 2026-08-17 (commit 6563014, live-verifierat på färskt konto) — LOKAL MAPP-DROP SHIPPAT: nytt valfritt "Produktbilder"-steg i generate-från-kalkylark-flödet (GenerateFlow), mellan CSV och vibe. Släpp en mapp med bilder → vid generering importeras de i biblioteket och SKU-länkas via filnamn (återanvänder autoLinkImagesBySku + ingestFolder-motorn), inget flyttas, 0 credits. VERIFIERAT end-to-end: LYK-101-bild importerad + taggad SKU:LYK-101, mappen "Uppladdade bilder · 1 produkter". KVAR (phase 2, eget teknikval = Calle): cloud-URL-vägen (hämta Drive/Dropbox-mappinnehåll, sannolikt edge-fn) + bilder UTAN SKU i filnamnet → [[onboarding-verifying-dialog]].
 ---
 ## Onboarding-steg efter CSV: "Var är dina produktbilder?" (drag mapp / klistra cloud-URL) → matcha åt användaren
 Calles observation 2026-08-17: i "Generate from a spreadsheet"-mini-onboardingen (se [[describe-to-draft-onboarding]]) släpper man CSV + skriver brand + vibe, men INGET frågas om bilder. En CSV KAN bära bild-URL:er (funkar redan), men i verkligheten ligger bilderna ofta i en lokal mapp eller en cloud-mapp (Drive/Dropbox). Resultatet: den nygenererade katalogen saknar bilder direkt efter onboarding = missad wow-effekt precis i det ögonblick vi mest behöver den (första-gångs-användarens "aha").
@@ -1391,10 +1393,11 @@ Princip (Calle, samma som [[onboarding-verifying-dialog]]): varje fråga måste 
 
 ---
 id: empty-table-onramp
-status: todo
+status: done
 priority: P1
 tags: [onboarding, empty-state, activation, wow, agentic]
 created: 2026-08-17
+done: 2026-08-17 (commit 6563014, live-verifierat på färskt konto) — SHIPPAT som REKOMMENDERAD FORM: inline EmptyTableOnramp-panel i TablePage (INTE full-screen-wizard som poppar om), triggar state-härlett på rows.length===0 (ej engångs-flaggan), för ALLA användare. Stängbar (denna session), brand-medveten titel (profile.brandName), dörrar: "Importera ett kalkylark" (→ befintlig CSV-import) + "Lägg till produktbilder" (→ /images). Ny useSyncStore ger REAKTIV "cloud-sync klar"-flagga (App.jsx flippar den där window.__produlog_data_synced sätts) så onrampen aldrig blinkar under laddning — löser flicker-gotchan utan att röra App.jsx auth/sync-gaten. Disjunkt från SampleStarterCard (som äger pristine/exempel-dörren; döljs när bilder finns). VERIFIERAT: tömde tabellen → "Fyll katalogen för Lykke Textiles" + dörrar + Dölj döljer för sessionen.
 ---
 ## Onboarding-onramp återaktiveras vid tom tabell (0 rader) — inline, stängbar, valfri
 Calles riktning 2026-08-17: onboardingen ska inte bara visas vid första besöket. **Så fort datatabellen har 0 rader** ska snabb-onrampen (släpp CSV · beskriv känsla · släpp bilder · börja från exempel) erbjudas igen — för ALLA användare, inte bara nya. Motivering: tom tabell = exakt ögonblicket någon behöver hjälp att komma igång; en onboarding är trivial att stänga, så uppsidan (kom-igång-hjälp) > nedsidan.
