@@ -23,7 +23,7 @@ import { isPriceHeader } from '../utils/cardColumns';
 export const MUTATING_TYPES = new Set([
   'set_template', 'set_document_style', 'set_column_role',
   'rename_column', 'update_product', 'add_product', 'hide_product',
-  'import_data', 'bulk_image_role', 'remove_rows',
+  'import_data', 'bulk_image_role', 'remove_rows', 'set_column_type',
 ]);
 
 function applyOne(action) {
@@ -99,6 +99,14 @@ function applyOne(action) {
       // Ersätter tabellen — ångras via composite-snapshoten.
       if (!Array.isArray(action.headers) || !Array.isArray(action.rows) || !action.rows.length) return null;
       table.importData(action.headers, action.rows);
+      return { nav: 'data' };
+    }
+    case 'set_column_type': {
+      // Kaisa data-doktor: sätt en kolumns typ (t.ex. 'price') via SAMMA
+      // publika action som kolumnrubrikens typmeny (updateHeaderType) — så
+      // priser formateras/sorteras som pengar. Ångras via table-snapshoten.
+      if (!(action.colIndex >= 0) || !action.colType) return null;
+      table.updateHeaderType(action.colIndex, action.colType, action.meta || {});
       return { nav: 'data' };
     }
     case 'remove_rows': {

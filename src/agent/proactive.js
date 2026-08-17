@@ -146,5 +146,60 @@ export function buildProactiveSuggestions(t) {
     }
   }
 
+  // 8. Kolumntyp: en kolumn vars VÄRDEN ser ut som priser men som inte är satt
+  // som pris-kolumn → priserna formateras/sorteras inte som pengar. Content-
+  // baserat (som check 5): triggar BARA när INGEN priskolumn alls känns igen på
+  // namn (namn-detektionen missade en udda-namngiven priskolumn) OCH värdena är
+  // övervägande monetära MED ett monetärt tecken (valuta eller decimal) — så en
+  // ren heltalskolumn (antal/år/id) aldrig flaggas som pris. EXEKVERBART: sätt
+  // typ = price via publika updateHeaderType (samma som typmenyn), ångerbart.
+  const hasPriceCol = headers.some((h) => isPriceHeader(h));
+  if (!hasPriceCol && rows.length >= 3) {
+    const nameIdx = nameColumnIndex(headers);
+    const CUR_RE = /(kr|sek|:-|€|\$|£|usd|eur)/i;
+    const analyzeMoney = (raw) => {
+      const hadCur = CUR_RE.test(raw);
+      const hasDec = /[.,]\d{1,2}\s*(kr|sek|:-|€|\$|£|usd|eur)?\s*$/i.test(raw);
+      const digits = raw.replace(CUR_RE, '').replace(/[\s.,:-]/g, '');
+      return { isNum: /^\d+$/.test(digits), hadCur, hasDec, intLen: digits.length };
+    };
+    const normCurrency = (c) => {
+      const s = String(c).toLowerCase();
+      if (s === '€' || s === 'eur') return '€';
+      if (s === '$' || s === 'usd') return '$';
+      if (s === '£') return '£';
+      return 'kr';
+    };
+    let best = null;
+    headers.forEach((h, ci) => {
+      if (ci === nameIdx || h.hidden) return;
+      if (['price', 'image', 'image-library', 'category'].includes(h.type)) return;
+      if (SKU_PATTERNS.test((h.name || '').trim())) return;
+      if (isCategoryHeader(h) || isCategoryRole(h.role)) return;
+      const vals = rows.map((r) => String(r.cells[ci] ?? '').trim()).filter(Boolean);
+      if (vals.length < 3) return;
+      const money = vals.filter((v) => {
+        const a = analyzeMoney(v);
+        return a.isNum && a.intLen >= 1 && a.intLen < 7; // <7 → ej EAN/GTIN/id-lika
+      });
+      const share = money.length / vals.length;
+      // Monetärt tecken (valuta ELLER decimal) i minst några värden — annars är
+      // det lika gärna antal/år och vi gissar inte pris på rena heltal.
+      const monetarySignal = money.some((v) => { const a = analyzeMoney(v); return a.hadCur || a.hasDec; });
+      if (share >= 0.7 && monetarySignal && new Set(vals).size >= 2 && (!best || share > best.share)) {
+        const curTok = (vals.find((v) => CUR_RE.test(v)) || '').match(CUR_RE);
+        best = { ci, name: h.name, share, currency: curTok ? normCurrency(curTok[1]) : 'kr' };
+      }
+    });
+    if (best) {
+      actionable.push({
+        id: `proact_${++_pid}`,
+        action: { type: 'set_column_type', colIndex: best.ci, colType: 'price', meta: { currency: best.currency } },
+        summary: t('assistantTipPriceColumn', best.name),
+        confidence: 0.85,
+      });
+    }
+  }
+
   return { actionable, tips };
 }
