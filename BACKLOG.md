@@ -1243,11 +1243,12 @@ Från design-handoff-auditen 2026-08-11 (explorations/scr-templates-v2 + surface
 
 ---
 id: kaisa-batch-ops-review
-status: todo
+status: doing
 priority: P2
 tags: [kaisa, ai, ux, handoff-audit]
 created: 2026-08-11
 updated: 2026-08-17
+tierB_done: 2026-08-17 (commit 2eeac28, prod live-verifierat) — TIER B SHIPPAT: routeCommand fångar bulk-bildroll-avsikt deterministiskt (BULK_RE + IMG_RE + IMG_ROLE_VERB_RE, åtstramat så "gör alla bilder större" ej triggar) FÖRE action-reglerna → show_me med rekommendation (L.bulkImageRole sv/en) + navigerar till Bilder via nytt images-bulk-tour-mål. 10/10 routing-test (vite-node). VERIFIERAT live i Kaisa (Koyoto Tash): "kan du ändra alla bilder till produktbilder istället?" → "Ja! ...Markera alla → Tilldela roll → Produktbild — så ändras alla markerade på en gång." 0 credits. KVAR = TIER A (Kaisa EXEKVERAR bulk-rollen m bekräfta+ångra) + ton-omskrivning (edge-fn/metering).
 progress: 2026-08-17 — Calle-riktning + REKOMMENDERAT FÖRSTA USE CASE: bulk-bildroll. Live-observation: Calle bad Kaisa "kan du ändra alla bilder jag laddade upp så dom blir Produktbilder istället?" → Kaisa pekade på att sätta huvudbild PER PRODUKT och MISSADE att bulk-verktyget redan finns (Bilder-sidan: Markera alla → "Tilldela roll" med roll-dropdown). Två tier:
 progress2: TIER B (billig precursor, 0 credits, deterministisk — gör först): Kaisa ska KÄNNA TILL och rekommendera befintliga bulk-förmågor i stället för sämre per-objekt-svar. Hör ihop med [[kaisa-table-column-doctor]] (kapabilitetsmedvetenhet). Här: "markera alla i mappen → Tilldela roll → Produktbild". Ingen ny exekvering, bara bättre svar.
 progress3: TIER A (denna kort, den riktiga visionen): Kaisa EXEKVERAR bulk-rollen — "sätt alla 13 uppladdade bilder till Produktbild?" → intent-förhandsvisning → bekräfta → applicera via publik bulk-roll-store-action → ångringsbart. Bild-roll-bulk är ett IDEALT första batch-op (rent, säkert, 0-credit/deterministiskt — INGEN edge-fn/metering behövs, till skillnad från ton-omskrivning), hög frekvens. Bygg detta FÖRE beskrivnings-omskrivningen. UPPSTRÖMS-friktion att notera: filnamns-auto-taggningen gissade exotiska roller (Miljöbild/Gruppbild/Banner från "lifestyle"/"napkin"/etc.) som användaren inte ville ha → överväg default 'main' vid tvetydighet + gör bulk-korrigeringen till ett Kaisa-nudge. Calle lutar åt P1.
