@@ -1368,3 +1368,20 @@ Frågor dialogen kan ställa (bara när svaret faktiskt behövs, härlett ur dat
 - **Datakorrigeringar:** saknade priser, otaggade kolumntyper, blandade enheter → verifierande frågor i stället för tyst gissning (starkt släkt med [[kaisa-table-column-doctor]] + [[kaisa-owns-nudges]]).
 
 Princip (Calle): **allt vi kräver av användaren måste verkligen behövas för att skapa värde.** Dialogen ska motivera varje fråga (visa vad svaret ger) och hoppa över det den kan härleda själv. Bygger på [[onboarding-image-step]] (bild-inhämtning) + dirigenten ([[review-rail-curation-ui]]). Skyddsräcke: additivt, agenten föreslår/verifierar men skriver bara via publika store-actions; manuella läget orört.
+
+---
+id: onboarding-visual-style-presets
+status: todo
+priority: P2
+tags: [onboarding, design, presets, brand-identity, claude-design, wow]
+created: 2026-08-17
+---
+## Onboarding: enkla grafiska stil-val (färg/form-presets) + brand colors/font/logo
+Calles spån 2026-08-17: utöka onboardingen med design-frågor på ett LÄTTSAMT, grafiskt sätt — inte textfält utan **tilltalande, indikativa presets att klicka** (som många moderna appar: "vilken stil är du?" med små färg-/form-rutor, inte formulär). Konkret:
+- **Brand colors?** — välj palett (eller hoppa). Återanvänd smart-palett-motorn ([[smart-palette-role-mapping]], [[smart-palette-strategy]]): en handfull vackra palett-presets + "klistra din HEX".
+- **Font?** — några kuraterade typografi-par (rubrik/brödtext) som miniatyrer, inte en 80-fonts-lista.
+- **Logo?** — ladda upp / hoppa (används på omslag + header).
+- **Stil-presets ("färg och form"):** 4–6 klickbara miniatyrer som var och en sätter mall + palett + typografi i ett svep (bygger på de 7 arketyperna + vibe-motorn, [[describe-to-draft-onboarding]]). Ger ett grafiskt alternativ till att skriva vibe i ord (punkt kompletterar, ersätter inte, fritexten).
+- **Claude Design-assist (valfritt):** kan föreslå/anpassa palett+typografi utifrån brand-namn/vibe/bilder (bunden, opt-in — som vibe-refine).
+
+Princip (Calle, samma som [[onboarding-verifying-dialog]]): varje fråga måste skapa värde och gå snabbt; allt ska kunna hoppas över med en vettig default. Mål: en ny användare gör 3–4 lätta grafiska val och landar i en katalog som redan känns som DERAS varumärke = wow. Skyddsräcke: additivt, sätter bara via publika store-actions (setBrandColors/setDocumentStyle/mapTemplateToDocumentStyles). Släkt: [[onboarding-image-step]] (bilder), [[review-rail-curation-ui]] (visa vad som valdes).
