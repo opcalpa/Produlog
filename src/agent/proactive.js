@@ -105,5 +105,46 @@ export function buildProactiveSuggestions(t) {
     }
   }
 
+  // 6. Renhet: helt tomma rader (alla celler blanka). Importerad data samlar
+  // ofta på sig sådana — de blir spökluckor i katalogen. EXEKVERBART: att ta
+  // bort tomma rader är otvetydigt säkert + ångerbart (composite-snapshoten
+  // täcker tabellen), så det får en fix-knapp (Genomför/Avfärda), inte bara
+  // ett tips. Bara icke-dolda rader.
+  const emptyRowIds = rows
+    .filter((r) => !r.hidden && (r.cells || []).every((c) => !String(c ?? '').trim()))
+    .map((r) => r.id);
+  if (emptyRowIds.length) {
+    actionable.push({
+      id: `proact_${++_pid}`,
+      action: { type: 'remove_rows', rowIds: emptyRowIds },
+      summary: t(emptyRowIds.length === 1 ? 'assistantTipEmptyRowsOne' : 'assistantTipEmptyRows', emptyRowIds.length),
+      confidence: 0.9,
+    });
+  }
+
+  // 7. Renhet: exakta dubblettrader (alla celler identiska). Vilken förekomst
+  // som ska behållas är användarens omdöme (två rader kan vara en avsiktlig
+  // variant), så vi PEKAR (tips → tabellen) i stället för att tömma tyst.
+  // Räknar antalet överflödiga rader (alla utom första förekomsten); tomma
+  // rader räknas i check 6, inte här.
+  if (rows.length > 1) {
+    const seen = new Set();
+    let dupes = 0;
+    for (const r of rows) {
+      if (r.hidden) continue;
+      const cells = (r.cells || []).map((c) => String(c ?? '').trim());
+      if (cells.every((c) => !c)) continue;
+      const sig = cells.join('');
+      if (seen.has(sig)) dupes += 1;
+      else seen.add(sig);
+    }
+    if (dupes) {
+      tips.push({
+        text: t(dupes === 1 ? 'assistantTipDuplicateRowsOne' : 'assistantTipDuplicateRows', dupes),
+        target: 'add-row',
+      });
+    }
+  }
+
   return { actionable, tips };
 }

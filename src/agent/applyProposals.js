@@ -23,7 +23,7 @@ import { isPriceHeader } from '../utils/cardColumns';
 export const MUTATING_TYPES = new Set([
   'set_template', 'set_document_style', 'set_column_role',
   'rename_column', 'update_product', 'add_product', 'hide_product',
-  'import_data', 'bulk_image_role',
+  'import_data', 'bulk_image_role', 'remove_rows',
 ]);
 
 function applyOne(action) {
@@ -99,6 +99,18 @@ function applyOne(action) {
       // Ersätter tabellen — ångras via composite-snapshoten.
       if (!Array.isArray(action.headers) || !Array.isArray(action.rows) || !action.rows.length) return null;
       table.importData(action.headers, action.rows);
+      return { nav: 'data' };
+    }
+    case 'remove_rows': {
+      // Kaisa data-doktor: ta bort en känd uppsättning rader (t.ex. helt tomma)
+      // i EN skrivning via publika setRows (undviker N persists) — ångras via
+      // composite-snapshoten (table-skivan). Vakt: bara om något faktiskt tas bort.
+      const ids = new Set(action.rowIds || []);
+      if (!ids.size) return null;
+      const before = table.rows;
+      const next = before.filter((r) => !ids.has(r.id));
+      if (next.length === before.length) return null;
+      table.setRows(next);
       return { nav: 'data' };
     }
     case 'bulk_image_role': {

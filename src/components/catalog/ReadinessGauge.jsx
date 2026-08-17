@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import useTableStore from '../../store/useTableStore';
 import useProfileStore from '../../store/useProfileStore';
 import useImageStore from '../../store/useImageStore';
@@ -8,13 +7,16 @@ import { readinessFromState, countImages } from '../../lib/readinessCore';
 import { useT } from '../../i18n/useI18n';
 
 // Catalog Readiness gauge — an always-visible "is this good enough to send to a
-// customer?" score, sitting bottom-left (Kaisa owns bottom-right). Answers
-// Vanessa's core question and lands on the "human directs" pivot: every gap row
-// is a click-to-fix that hands the gap to Kaisa's existing show-me spotlight.
-// Fully reactive: it re-derives from the same stores the catalog renders from.
+// customer?" score, bottom-left (Kaisa owns bottom-right).
+//
+// kaisa-owns-nudges: this is a SILENT state-glimt, not a second tool. It shows
+// the ring + score only — no gap list, no fix buttons of its own. Clicking it
+// is a DOOR to Kaisa: it opens the assistant and hands over the "what's left?"
+// breakdown as Kaisa messages (each a click-to-fix show-me), so there is ONE
+// voice that proposes/explains (Kaisa) and one ambient indicator (this). Fully
+// reactive: re-derives from the same stores the catalog renders from.
 export default function ReadinessGauge() {
   const t = useT();
-  const [open, setOpen] = useState(false);
 
   const headers = useTableStore((s) => s.headers);
   const rows = useTableStore((s) => s.rows);
@@ -38,46 +40,33 @@ export default function ReadinessGauge() {
     return t(map[g.key] || g.key, g.count ?? '');
   };
 
-  const fix = (g) => {
+  // Open Kaisa and let her own the dialogue. State (this gauge) never proposes;
+  // it hands the gaps to Kaisa as click-to-fix show-me messages. Dedupe: if the
+  // last thing Kaisa said is already this readiness breakdown, just re-open the
+  // panel instead of stacking a duplicate.
+  const openInKaisa = () => {
     const a = useAssistantStore.getState();
     a.setOpen(true);
-    a.addMessage({ role: 'assistant', text: gapLabel(g), showTarget: g.target });
-    setOpen(false);
+    const msgs = a.messages;
+    const last = msgs[msgs.length - 1];
+    if (last && last.nudge === 'readiness') return;
+    if (!gaps.length) {
+      a.addMessage({ role: 'assistant', text: t('readinessKaisaAllGood'), nudge: 'readiness' });
+      return;
+    }
+    a.addMessage({ role: 'assistant', text: t('readinessKaisaIntro', score), nudge: 'readiness' });
+    for (const g of gaps) {
+      // Tag every gap line 'readiness' too so the dedupe above (which checks the
+      // LAST message) catches back-to-back clicks — the last message is a gap,
+      // not the intro.
+      a.addMessage({ role: 'assistant', text: gapLabel(g), showTarget: g.target, nudge: 'readiness' });
+    }
   };
 
   return (
     <div style={{ position: 'fixed', left: 16, bottom: 16, zIndex: 50 }}>
-      {open && gaps.length > 0 && (
-        <div
-          className="pl-panel-dark"
-          style={{
-            position: 'absolute', bottom: 44, left: 0, width: 260, padding: 10,
-            background: 'var(--bg-2, #17171a)', border: '1px solid var(--rule-2, #3a3a40)',
-            borderRadius: 10, boxShadow: '0 8px 30px rgba(0,0,0,0.4)',
-          }}
-        >
-          <div className="pl-caps" style={{ fontSize: 9, color: 'var(--fg-3)', marginBottom: 8 }}>{t('readinessTitle')}</div>
-          {gaps.map((g, i) => (
-            <button
-              key={`${g.key}_${i}`}
-              onClick={() => fix(g)}
-              className="w-full text-left"
-              style={{
-                display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8,
-                width: '100%', padding: '6px 8px', marginBottom: 2, borderRadius: 6,
-                background: 'transparent', border: '1px solid transparent', cursor: 'pointer', color: 'var(--fg-2, #c9c9cf)',
-              }}
-              onMouseEnter={(e) => { e.currentTarget.style.background = 'var(--bg-3, #212127)'; }}
-              onMouseLeave={(e) => { e.currentTarget.style.background = 'transparent'; }}
-            >
-              <span style={{ fontSize: 12 }}>⚠ {gapLabel(g)}</span>
-              <span className="pl-caps" style={{ fontSize: 9, color: 'var(--accent, #b6ff3a)', flexShrink: 0 }}>{t('readinessFix')} →</span>
-            </button>
-          ))}
-        </div>
-      )}
       <button
-        onClick={() => setOpen((o) => !o)}
+        onClick={openInKaisa}
         title={t('readinessTitle')}
         data-testid="readiness-gauge"
         className="pl-mono"
