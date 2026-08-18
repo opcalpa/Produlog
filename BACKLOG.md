@@ -1551,3 +1551,62 @@ updated: 2026-08-18
 ---
 ## [P2] Fas C PDF-verifiering blockerad — kräver prod-inloggning + katalog med riktiga bilder
 Cowork F1 (bridge-task a954b813). PDF-exporten går inte att ögon-verifiera lokalt: export-dialogen säger själv att high-quality-PDF (CF Browser Rendering) bara finns på publicerad sajt; lokalt finns bara browserns Print/Save (annan renderare). Prod var utloggat. Dessutom har testdatan noll produktbilder, så Luxury Noirs höjda 2:3-bilder går inte att bedöma för klippning/overflow ändå. FÖR ATT STÄNGA: (a) Calle loggar in på prod (getprodulog.com), (b) en katalog med riktiga bilder och ≥8 rader, sen kör PDF på Luxury Noir / Aesop Clean / Editorial Bold och jämför mot skärm. Se F1.
+
+## SIL-förslag 2026-08-18 (Cowork Drive-loop, runda 1)
+🌟 Första körningen av den nya Drive-fil-kö-loopen (rapport: /Users/calpa/Library/CloudStorage/GoogleDrive-carl.palmquist@gmail.com/Min enhet/CoworkLoops/produlog/done/ + outbox-arkiv). Vanessa-persona, /demo + prod-bundle utan konto. META-LÄRDOM: Fas 4a/4b + F6 + kategori kunde INTE testas — allt bakom login, och Cowork får ej skapa konton/hantera lösenord (andra ärendet som dör på samma vägg, efter PDF Fas C). Fynden nedan hittades ändå i /demo utan konto. EJ triagerat av Calle.
+
+---
+id: cowork-loop-auth-wall
+status: todo
+priority: P2
+tags: [cowork-proposed, loop-design, onboarding, testability]
+created: 2026-08-18
+updated: 2026-08-18
+---
+## [P2] Cowork-loopen är blockerad bakom login — gör Fas 4a/4b testbara utan konto
+Två ärenden i rad (Fas 4a/4b + PDF Fas C) dog på att en moln-Cowork-körning inte kan skapa konto / mata lösenord / godkänna OAuth. Onboarding-vyn renderas bara i inloggad app-shell (boot hoppar över onboarding när pathname startsWith '/demo'); Kaisas AI-lägen (översättning/fill) är login-gated i demo. Så allt loopen SKA testa ligger oåtkomligt.
+FÖRSLAG (Cowork, rekommenderat): Code lägger en demo-genväg `/demo/onboarding` som kör Fas 4a/4b mot sample-data utan konto. Fas 4b = ren UI (0 credits). Fas 4a behöver bara ett sample-bildset där några filnamn medvetet saknar SKU. Gör båda faserna permanent testbara OCH blir en publik demo av säljfunktionen. Alternativ (svagare): Calle håller en inloggad Chrome-profil vid liv åt Cowork (sessioner går ut → loopen dör tyst igen). KRÄVER Calle-beslut (scope + om AI-lägen ska demo-exponeras utan credit-risk).
+
+---
+id: cowork-editor-not-localized
+status: todo
+priority: P2
+tags: [cowork-proposed, i18n, ux]
+created: 2026-08-18
+updated: 2026-08-18
+---
+## [P2] Katalogeditorn är helt oöversatt i svenskt UI-läge
+VERIFIERAT I KOD (Code 2026-08-18): editorns strängar är HÅRDKODADE engelska, aldrig via t() — CatalogSidebar.jsx (label:'Content'/'Design'/'Assets', title="Info"), selectionBodies.jsx ('Product names'/'Prices'/'Descriptions'/'Section titles'), elementBodies.jsx, inspector-rubriker (LAYOUT/LIFESTYLE IMAGE/COLOR SWATCHES/GROUP BY/TABLE COLORS), PreviewToolbar-verktygstips. Skalet (nav, demo-banner, sidopanel-yttre) går via i18n och ÄR svenskt → halvöversatt app. Vanessa (icke-teknisk, premium-krav) + Håkan (vill ej lära sig verktyget) möter engelska facktermer i exakt den vy där jobbet görs. Ironiskt: en hel Fas ägnas åt att översätta KUNDENS katalogtext medan APPENS egen svenska saknas i editorn. Stort men värt: introducera t()-nycklar för editorns UI. Relaterat: [[cowork-kaisa-echoes-column-name]] (Kaisa ekar råa engelska kolumnnamn i svenska svar — löses gratis när kolumn-etiketter översätts). Se Cowork-runda-1 fynd 3+7.
+
+---
+id: cowork-page-thumb-two-clicks
+status: todo
+priority: P3
+tags: [cowork-proposed, ux, bugfix]
+created: 2026-08-18
+updated: 2026-08-18
+---
+## [P3] Sidminiatyrer i editorn kräver två klick för att navigera
+Reproducerat 3x (Cowork): i katalogeditorn "SIDOR"-spalten gör första klicket på en miniatyr inget synligt (canvas rör sig ~10px, sidräknaren står kvar); andra klicket på samma miniatyr hoppar till sidan. Ser ut som att första klicket konsumeras av fokus/selektion och bara efterföljande klick triggar scroll-to-page. Ett klick ska navigera. Se Cowork-runda-1 fynd 4.
+
+---
+id: cowork-html-lang-static
+status: todo
+priority: P3
+tags: [cowork-proposed, a11y, seo, i18n]
+created: 2026-08-18
+updated: 2026-08-18
+---
+## [P3] `<html lang>` är statiskt "en" även i svenskt UI-läge
+index.html har hårdkodat `<html lang="en">` och document.documentElement.lang sätts aldrig dynamiskt (grep: 0 träffar). I svenskt läge (produlog-lang='sv') uttalar skärmläsare svensk text med engelsk fonetik + fel SEO-signal. TRIVIAL FIX: sätt document.documentElement.lang från produlog-lang i i18n-lagret (src/i18n/useI18n.js) vid init + språkbyte. Se Cowork-runda-1 fynd 6.
+
+---
+id: cowork-kaisa-echoes-column-name
+status: todo
+priority: P4
+tags: [cowork-proposed, kaisa, i18n]
+created: 2026-08-18
+updated: 2026-08-18
+---
+## [P4] Kaisa ekar råa (engelska) kolumnnamn i svenska svar
+"gruppera per kategori" → "Katalogen är redan grupperad per Category" — sakligt rätt (vägrar göra om gjort jobb, bra), men ekar kolumnnamnet "Category" rått i en svensk mening. Låg prio; löses till stor del gratis om editor/kolumn-etiketter översätts ([[cowork-editor-not-localized]]). Se Cowork-runda-1 fynd 7.
