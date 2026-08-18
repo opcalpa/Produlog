@@ -16,6 +16,7 @@ import { buildCsvImportProposal, fileLooksLikeExcel, fileTooBig } from '../../ag
 import { buildIngestPlan, applyIngestPlan, readDroppedItems, readDirectoryFileList } from '../../agent/ingestFolder';
 import { interpretAllPdfs, productsToTable } from '../../lib/interpretDocument';
 import { batchRewrite } from '../../lib/batchRewrite';
+import { findLangVariantIndex } from '../../utils/langVariants';
 import useGenerationStore from '../../store/useGenerationStore';
 import { getHelperFaq } from '../layout/helperContent';
 import { routeForTarget } from '../layout/tourTargets';
@@ -403,6 +404,16 @@ export default function AssistantWidget() {
     if (!chosen.length) return;
     const mutating = chosen.filter((p) => MUTATING_TYPES.has(p.action.type));
     const exports = chosen.filter((p) => p.action.type === 'export_catalog');
+    // "Fräscha upp översättningen" — panel-ägd (som export): kör om samma intent
+    // med force, vilket skriver över den befintliga språkkolumnen.
+    const retranslate = chosen.find((p) => p.action.type === 'confirm_retranslate');
+    if (retranslate) {
+      updateMessage(msg.id, {
+        proposals: msg.proposals.map((p) => (p.id === retranslate.id ? { ...p, state: 'applied' } : p)),
+      });
+      handleBatchRewrite(retranslate.action.intent);
+      return;
+    }
 
     let receipt = null;
     if (mutating.length) {
@@ -445,6 +456,24 @@ export default function AssistantWidget() {
     const { colIndex, colName, instruction, targetLang, langLabel } = action;
     const { headers, rows } = useTableStore.getState();
     const nameIdx = buildAgentContext().nameColIndex;
+
+    // Språk-hushållning: EN kolumn per språk och baskolumn. Finns översättningen
+    // redan → bränn inga tokens; fråga om användaren vill fräscha upp den
+    // (ny AI-körning som SKRIVER ÖVER samma kolumn) eller behålla den som är.
+    const existingVariantIdx = mode === 'translate' ? findLangVariantIndex(headers, colIndex, targetLang) : -1;
+    if (existingVariantIdx >= 0 && !action.force) {
+      addMessage({
+        role: 'assistant',
+        text: t('assistantTranslateExists', langLabel, headers[existingVariantIdx].name),
+        proposals: [{
+          id: `retr_${Date.now()}`,
+          summary: t('assistantTranslateRefresh', langLabel),
+          action: { type: 'confirm_retranslate', intent: { ...action, force: true } },
+          state: 'pending',
+        }],
+      });
+      return;
+    }
 
     // Bygg attribut-kontext för fyll-läget: produktens övriga (icke-tomma)
     // kolumnvärden, exkl. målkolumnen + bild-/URL-kolumner. Modellen skriver
@@ -503,13 +532,21 @@ export default function AssistantWidget() {
         addMessage({ role: 'assistant', text: noneMsg });
         return;
       }
-      // Översättning → en add_language_column-action (skapar variant-kolumnen +
-      // fyller). fill/rewrite → batch_text_transform (skriver i samma kolumn).
-      const transformAction = mode === 'translate'
-        ? { type: 'add_language_column', edits, baseColIndex: colIndex, baseColName: colName, targetLang, langLabel }
-        : { type: 'batch_text_transform', edits, colName, mode };
+      // Översättning → add_language_column (skapar variant-kolumnen + fyller).
+      // MEN finns kolumnen redan (användaren valde "fräscha upp") skrivs samma
+      // kolumn om via batch_text_transform → aldrig en dubblett per språk.
+      // fill/rewrite → batch_text_transform (skriver i samma kolumn).
+      const transformAction = mode !== 'translate'
+        ? { type: 'batch_text_transform', edits, colName, mode }
+        : existingVariantIdx >= 0
+          ? { type: 'batch_text_transform', mode: 'translate', colName: headers[existingVariantIdx].name,
+              edits: edits.map((e) => ({ ...e, colIndex: existingVariantIdx, oldValue: rows.find((r) => r.id === e.rowId)?.cells?.[existingVariantIdx] || '' })) }
+          : { type: 'add_language_column', edits, baseColIndex: colIndex, baseColName: colName, targetLang, langLabel };
       const summary = mode === 'fill' ? t('assistantFillReview', edits.length, colName)
-        : mode === 'translate' ? t('assistantTranslateReview', edits.length, langLabel)
+        : mode === 'translate'
+          ? (existingVariantIdx >= 0
+              ? t('assistantTranslateReviewRefresh', edits.length, headers[existingVariantIdx].name)
+              : t('assistantTranslateReview', edits.length, langLabel))
         : t('assistantRewriteReview', edits.length, colName);
       addMessage({
         role: 'assistant',
@@ -533,6 +570,8 @@ export default function AssistantWidget() {
     if (!finalEdits.length) { dismissProposal(msg, p.id); return; }
     const appliedSummary = p.action.type === 'add_language_column'
       ? t('assistantTranslateApplied', finalEdits.length, p.action.langLabel || '')
+      : p.action.mode === 'translate'
+      ? t('assistantTranslateRefreshed', finalEdits.length, p.action.colName || '')
       : p.action.mode === 'fill'
       ? t('assistantFillApplied', finalEdits.length, p.action.colName || '')
       : t('assistantRewriteApplied', finalEdits.length, p.action.colName || '');

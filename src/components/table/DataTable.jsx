@@ -10,6 +10,7 @@ import ImagePreviewModal from '../images/ImagePreviewModal';
 import UploadAndCreateColumnModal from './UploadAndCreateColumnModal';
 import { useT } from '../../i18n/useI18n';
 import { parseNumeric, parseDate, isNumericType } from '../../utils/formatCell';
+import { buildColumnGroups } from '../../utils/langVariants';
 import { candidatesFor } from '../../lib/imageResolve';
 import { CATEGORY_ROLES, categoryLevelLabel, levelOfRole } from '../../lib/categoryLevels';
 import { findDuplicateSkus } from '../../lib/skuBuilder';
@@ -719,6 +720,16 @@ export default function DataTable({
     return { colAbsorbed: absorbed, colRunOf: runOf };
   }, [headers]);
 
+  // column-groups: a base column + its variant columns (today: language
+  // variants, inserted right after their base so the group is contiguous).
+  // groupByIndex lets the header tab layer span a group in one cell.
+  const { columnGroups, groupByIndex } = useMemo(() => {
+    const groups = buildColumnGroups(headers);
+    const byIndex = new Map();
+    for (const g of groups) for (const i of g.memberIndexes) byIndex.set(i, g);
+    return { columnGroups: groups, groupByIndex: byIndex };
+  }, [headers]);
+
   function handleDragStart(colIndex) {
     dragFromIndex.current = colIndex;
   }
@@ -1232,6 +1243,66 @@ export default function DataTable({
 
       <table className={`app-themed border-collapse border ${compact ? 'table-fixed' : 'w-full'}`} style={compact ? { width: 'max-content', minWidth: '100%' } : undefined}>
         <thead>
+          {/* column-groups tab layer — a thin row above the headers that spans a
+              base column and its variants (e.g. Beskrivning + its translations),
+              with one click to collapse/expand the whole group. Only rendered
+              when a group actually exists, so single-language tables are
+              untouched. Column slots mirror the header row exactly (absorbed
+              hidden-run indexes are skipped) so alignment never drifts. */}
+          {columnGroups.length > 0 && (
+            <tr>
+              <th className="border-0 sticky top-0 z-20" style={{ width: 36, padding: 0, background: 'var(--bg-2)' }} />
+              {(() => {
+                const cells = [];
+                let i = 0;
+                while (i < headers.length) {
+                  if (colAbsorbed.has(i)) { i += 1; continue; }
+                  const g = groupByIndex.get(i);
+                  if (!g) {
+                    cells.push(<th key={`gt-${i}`} className="border-0 sticky top-0 z-20" style={{ padding: 0, background: 'var(--bg-2)' }} />);
+                    i += 1;
+                    continue;
+                  }
+                  let slots = 0;
+                  let k = i;
+                  while (k < headers.length && groupByIndex.get(k) === g) {
+                    if (!colAbsorbed.has(k)) slots += 1;
+                    k += 1;
+                  }
+                  const collapsed = g.variantIndexes.every((vi) => headers[vi]?.hidden);
+                  cells.push(
+                    <th
+                      key={`gt-${g.baseIndex}`}
+                      colSpan={slots}
+                      onClick={() => setColumnsHidden(g.variantIndexes, !collapsed)}
+                      title={collapsed ? t('columnGroupExpand', g.name) : t('columnGroupCollapse', g.name)}
+                      className="border-0 sticky top-0 z-20 cursor-pointer select-none group/cg"
+                      style={{ padding: '0 0 2px', background: 'var(--bg-2)' }}
+                    >
+                      <div
+                        className="pl-mono pl-caps"
+                        style={{
+                          display: 'flex', alignItems: 'center', gap: 5, justifyContent: 'center',
+                          fontSize: 8.5, letterSpacing: '0.06em', color: 'var(--fg-3)',
+                          padding: '2px 6px', margin: '0 2px',
+                          borderTop: '1px solid var(--rule-2)', borderLeft: '1px solid var(--rule-2)', borderRight: '1px solid var(--rule-2)',
+                          borderTopLeftRadius: 3, borderTopRightRadius: 3,
+                          background: 'var(--bg-3)',
+                        }}
+                      >
+                        <span style={{ fontSize: 8 }}>{collapsed ? '▸' : '▾'}</span>
+                        <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{g.name}</span>
+                        <span style={{ color: 'var(--fg-4)' }}>{g.variantIndexes.length + 1}</span>
+                      </div>
+                    </th>
+                  );
+                  i = k;
+                }
+                return cells;
+              })()}
+              <th className="border-0 sticky top-0 z-20" style={{ padding: 0, background: 'var(--bg-2)' }} />
+            </tr>
+          )}
           {/* Header row */}
           <tr data-tour="column-header">
             {/* Select all checkbox */}

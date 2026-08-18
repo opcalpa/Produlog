@@ -7,6 +7,7 @@ import { saveStore } from '../lib/cloudStorage';
 import { wsKey, BASE_KEYS } from '../lib/workspaceKey';
 import useCatalogPageStore from './useCatalogPageStore';
 import useImageStore from './useImageStore';
+import useUiPrefsStore from './useUiPrefsStore';
 import { categoryElementId } from '../lib/catalogOverrides';
 import { trackActivation, ACTIVATION } from '../lib/activation';
 import { SKU_PATTERNS } from '../utils/cardColumns';
@@ -212,12 +213,27 @@ const useTableStore = create((set, get) => ({
       variantOf: base.id,
     };
     const editMap = new Map((edits || []).map((e) => [e.rowId, e.newValue]));
-    const nextHeaders = [...headers, newHeader];
-    const nextRows = rows.map((r) => ({
-      ...r,
-      cells: [...r.cells, editMap.has(r.id) ? String(editMap.get(r.id) ?? '') : ''],
-    }));
+    // Sätt varianten DIREKT EFTER sin bas (och efter basens redan befintliga
+    // varianter) i stället för sist i tabellen — så hör gruppen ihop visuellt
+    // och kan bära ett sammanbindande flik-lager (se column-groups-kortet).
+    let insertAt = baseColIndex + 1;
+    while (insertAt < headers.length && headers[insertAt]?.variantOf === base.id) insertAt += 1;
+    const nextHeaders = [...headers.slice(0, insertAt), newHeader, ...headers.slice(insertAt)];
+    const nextRows = rows.map((r) => {
+      const v = editMap.has(r.id) ? String(editMap.get(r.id) ?? '') : '';
+      return { ...r, cells: [...r.cells.slice(0, insertAt), v, ...r.cells.slice(insertAt)] };
+    });
     set({ headers: nextHeaders, rows: nextRows });
+    // Katalogens valda kolumner är INDEX-baserade — en insättning mitt i
+    // tabellen måste remappas, annars skulle katalogen tyst börja rendera
+    // grannkolumnen (och variant-kolumnen får aldrig smyga in som egen rad).
+    try {
+      const prefs = useUiPrefsStore.getState();
+      const sel = prefs.catalogSelectedColumns;
+      if (Array.isArray(sel)) {
+        prefs.setPref('catalogSelectedColumns', sel.map((i) => (i >= insertAt ? i + 1 : i)));
+      }
+    } catch { /* prefs unavailable — selection stays auto-detect */ }
     persist(get);
     return newHeader.id;
   },

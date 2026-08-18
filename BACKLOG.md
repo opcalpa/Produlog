@@ -15,6 +15,30 @@ TVÅ HÅRDA SKYDDSRÄCKEN (gäller alla agent-kort nedan):
 2. DETERMINISTISK FÖRST, LLM VALFRI, SERVER-NYCKEL, MÄTT. Grundgenerering = ren kod = 0 credits (CSV-parse, infer, mall, paginering, auto-bildval, brand). Vibe→mall via nyckelords-regeltabell, ingen LLM i grundläget. AI = opt-in "Förfina med AI", EN liten bounded Haiku-call (inte agent-loop), server-side på Calles nyckel (betatestare matar aldrig nycklar), med cache + rate-limit + meter. Budget-skydd är ett krav, inte en eftertanke.
 
 ---
+id: column-groups
+status: doing
+priority: P2
+tags: [data, table, columns, ux, i18n, calle-vision]
+created: 2026-08-18
+updated: 2026-08-18
+slice1_done: 2026-08-18 (live-verifierat) — COLLAPSE + FLIK-LAGER shippat. Nya språkvariant-kolumner infogas nu DIREKT EFTER sin bas (useTableStore.addLanguageColumn, med remap av catalogSelectedColumns sa katalogen aldrig tyst byter kolumn) -> gruppen ar sammanhangande. buildColumnGroups(headers) i langVariants.js ger [{baseIndex,name,variantIndexes,memberIndexes,span}]. DataTable renderar en tunn FLIK-RAD i thead ovanfor kolumnhuvudena som spanner gruppen (colSpan mot faktiska renderade slots, absorberade hidden-run-index hoppas over sa alignment aldrig driftar), med gruppnamn + antal + chevron. Klick = falla ihop/expandera hela gruppen via publika setColumnsHidden (icke-destruktivt). Renderas BARA nar en grupp finns -> enspraks-tabeller helt ororda. VERIFIERAT live: "Beskrivning 2"-flik spanner Beskrivning + Beskrivning (Espanol); klick -> varianten blev en '<>'-markor + chevron vande; klick igen -> aterstalld. KVAR: skiva 3 (fargmarkering per kolumn/grupp) + skiva 4 (generalisera till header.groupOf bortom sprak).
+---
+## Kolumn-grupper — parent-kolumn som samlar varianter (språk m.fl.), med flik-lager, collapse och färg
+Calles vision (2026-08-18, ur översättnings-diskussionen): kunna **gruppera kolumner under en parent-kolumn** i datafliken, så att t.ex. alla produktbeskrivningar — originalet + varje översatt språkvariant — hör visuellt och funktionellt ihop. Man ska snabbt kunna **fälla ihop en hel grupp** (dölja alla översättningar, behålla basen), **färgmarkera** både enskilda kolumner och hela grupper, och se ett **övre flik-/parenteslager** ovanför kolumnhuvudena som binder samman gruppen.
+
+**Varför nu:** översättningsfunktionen ([[kaisa-batch-ops-review]] Fas 3) skapar riktiga, permanenta text-kolumner per språk — precis som Calle ville ("hålla permanenta datat med önskade översatta språk"). Med 3-4 språk blir tabellen snabbt bred och grupperingen går från trevlig till nödvändig. Relationen finns REDAN halvbyggd: varje språkvariant-kolumn bär `lang` + `variantOf` (baskolumnens header-id) — se /Users/calpa/Developer/Produlog/src/utils/langVariants.js. Detta kort generaliserar den till ett förstklassigt grupp-koncept.
+
+**Skivor:**
+1. **Collapse av språkgrupp** (första skivan, minst): baskolumnen får en fäll-ihop-affordans som döljer/visar sina varianter i ett svep. Återanvänder befintliga `toggleColumnHidden`/`setColumnsHidden` (icke-destruktivt — datat finns kvar).
+2. **Flik-lager**: en tunn rad ovanför kolumnhuvudena som spänner över gruppens kolumner med gruppnamnet ("Beskrivning") — den visuella sammanbindningen.
+3. **Färgmarkering**: färg per kolumn OCH per grupp (grupp-färgen tonar sina barn). Kopplar till ColorField-kanon.
+4. **Generalisera bortom språk**: en grupp ska kunna bäras av vilken parent som helst (prisvarianter per marknad, storleksgrupper, säsonger). Modellen blir `header.groupOf` (parent-id) + valfri `groupColor`; `variantOf`/`lang` blir specialfallet "språkvariant".
+
+**Skyddsräcke:** additivt — grupp-metadata på headers, inga celler flyttas, ingen ny datamodell för VÄRDEN (cellmodellen förblir platt). Manuella läget orört; allt via publika store-actions.
+Filer: /Users/calpa/Developer/Produlog/src/utils/langVariants.js · /Users/calpa/Developer/Produlog/src/store/useTableStore.js · /Users/calpa/Developer/Produlog/src/components/table/TableHeader.jsx · /Users/calpa/Developer/Produlog/src/components/table/DataTable.jsx
+
+---
+---
 id: agent-conductor-core
 status: done
 priority: P1

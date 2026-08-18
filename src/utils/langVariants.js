@@ -17,6 +17,46 @@ export function isLangVariant(header) {
   return !!(header && header.lang && header.variantOf);
 }
 
+// Find an EXISTING variant column for (base column, language). One language =
+// one column per base — re-translating updates that column instead of stacking
+// duplicates (and lets us skip the AI call entirely unless the user asks for a
+// refresh). Returns the column index, or -1.
+export function findLangVariantIndex(headers, baseColIndex, lang) {
+  const base = (headers || [])[baseColIndex];
+  if (!base || !lang) return -1;
+  return (headers || []).findIndex((h) => isLangVariant(h) && h.lang === lang && h.variantOf === base.id);
+}
+
+// Column groups (column-groups card, slice 1+2): a base column plus the variant
+// columns that belong to it. Variants are inserted right after their base, so a
+// group is a contiguous run the header tab layer can span. Returns
+// [{ baseIndex, name, memberIndexes, variantIndexes, span }] — only for bases
+// that actually have variants (a lone column is not a group).
+export function buildColumnGroups(headers) {
+  const list = headers || [];
+  const groups = [];
+  for (let i = 0; i < list.length; i += 1) {
+    const base = list[i];
+    if (!base || isLangVariant(base)) continue;
+    const variantIndexes = [];
+    let j = i + 1;
+    while (j < list.length && isLangVariant(list[j]) && list[j].variantOf === base.id) {
+      variantIndexes.push(j);
+      j += 1;
+    }
+    if (variantIndexes.length) {
+      groups.push({
+        baseIndex: i,
+        name: base.name,
+        variantIndexes,
+        memberIndexes: [i, ...variantIndexes],
+        span: variantIndexes.length + 1,
+      });
+    }
+  }
+  return groups;
+}
+
 // Distinct languages available for the catalog switcher = base (source) + every
 // variant language present in the headers. `baseLabel` names the source option.
 export function availableCatalogLangs(headers, baseLabel = 'Original') {

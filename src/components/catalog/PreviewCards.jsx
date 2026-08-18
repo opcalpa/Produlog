@@ -150,6 +150,18 @@ const PreviewCards = forwardRef(function PreviewCards(
   }
   const priceSrc = (ci) => priceCellSourceIndex(ci, headers, ds.priceMode);
 
+  // Deliberate card reading order — NOT raw column order. A card is a designed
+  // object: the name identifies it, the description sells it, and the price
+  // closes it. Rendering in spreadsheet order let a selected price column wedge
+  // itself between name and description (they belong together), leaving three
+  // evenly-weighted lines that read as a field list instead of a card.
+  const cardTextOrder = [
+    ...(nameColIndex !== null ? [nameColIndex] : []),
+    ...(descColIndex !== null ? [descColIndex] : []),
+    ...textColumns.filter((ci) => ci !== nameColIndex && ci !== descColIndex && ci !== priceColIndex),
+    ...(priceColIndex !== null ? [priceColIndex] : []),
+  ];
+
   const gridStyle = {
     display: 'grid',
     gridTemplateColumns: `repeat(${cardsPerRow}, 1fr)`,
@@ -374,8 +386,8 @@ const PreviewCards = forwardRef(function PreviewCards(
                   )}
                 </>
               ) : (
-                // Normal mode: all columns
-                textColumns.map((ci) => {
+                // Normal mode: all columns, in the deliberate card order
+                cardTextOrder.map((ci) => {
                   const header = headers[ci];
                   if (!header) return null;
                   const value = row.cells[priceSrc(ci)] ?? '';
@@ -397,7 +409,7 @@ const PreviewCards = forwardRef(function PreviewCards(
                         display: '-webkit-box',
                         WebkitLineClamp: 3,
                         WebkitBoxOrient: 'vertical',
-                        marginTop: '2px',
+                        marginTop: '4px',
                       } : isName ? {
                         ...nameStyle(ds),
                         lineHeight: 1.3,
@@ -411,6 +423,10 @@ const PreviewCards = forwardRef(function PreviewCards(
                         // större" ska ha samma effekt i alla layouter.
                         ...priceStyle(ds),
                         lineHeight: 1.4,
+                        // Priset stänger kortet — ett eget litet andrum efter
+                        // texten gör det till en avslutande beat i stället för
+                        // ännu en rad i högen (bara när något föregår det).
+                        marginTop: descColIndex !== null || nameColIndex !== null ? '8px' : 0,
                         whiteSpace: 'nowrap',
                         overflow: 'hidden',
                         textOverflow: 'ellipsis',
