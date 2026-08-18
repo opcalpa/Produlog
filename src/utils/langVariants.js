@@ -115,6 +115,36 @@ function baseToVariantIndex(headers, lang) {
   return map;
 }
 
+// Does picking the active language actually change anything on screen? The
+// translation projects onto its BASE column's slot, so a switch is only visible
+// when at least one base column that has a variant for `lang` is among the
+// columns the catalog actually renders (selectedColumns). When none are, the
+// switch is silent — the user pays credits, flips the globe, and nothing moves
+// (cowork 2026-08-18 F6). Returns { hidden, baseIndexes, baseName }:
+//   hidden      — true when `lang` is a translation whose base(s) are all
+//                 unselected → the switch has no visible effect.
+//   baseIndexes — the hidden base column indexes (to reveal in one action).
+//   baseName    — the first hidden base column's name (for the CTA label).
+// hidden is false for the base language (no translation active) and whenever a
+// base is already visible.
+export function activeLangVisibility(headers, selectedColumns, lang) {
+  if (!lang || !headers?.length) return { hidden: false, baseIndexes: [], baseName: '' };
+  const selected = new Set(selectedColumns || []);
+  const idToIndex = new Map();
+  headers.forEach((h, i) => { if (h?.id != null) idToIndex.set(h.id, i); });
+  const baseIndexes = [];
+  let anyVisible = false;
+  for (const h of headers) {
+    if (!isLangVariant(h) || h.lang !== lang) continue;
+    const baseIdx = idToIndex.get(h.variantOf);
+    if (baseIdx == null) continue;
+    if (selected.has(baseIdx)) { anyVisible = true; break; }
+    baseIndexes.push(baseIdx);
+  }
+  if (anyVisible || !baseIndexes.length) return { hidden: false, baseIndexes: [], baseName: '' };
+  return { hidden: true, baseIndexes, baseName: headers[baseIndexes[0]]?.name || '' };
+}
+
 // Project rows so that, for the active language, each base column that has a
 // variant renders the variant's cell value (fallback to the base cell when the
 // variant cell is empty). Returns rows unchanged when lang is falsy / no

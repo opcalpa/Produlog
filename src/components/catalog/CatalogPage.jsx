@@ -32,7 +32,7 @@ import ShapeInspector from './ShapeInspector';
 import CatalogSelectionStyles from './CatalogSelectionStyles';
 import useCatalogSelectionStore from '../../hooks/useCatalogSelection';
 import { SKU_PATTERNS, isPriceHeader, isWholesaleName, nameColumnIndex as pickNameColumnIndex } from '../../utils/cardColumns';
-import { isLangVariant, availableCatalogLangs } from '../../utils/langVariants';
+import { isLangVariant, availableCatalogLangs, activeLangVisibility } from '../../utils/langVariants';
 import DocumentPreview from './DocumentPreview';
 import GenerationSummaryRail from './GenerationSummaryRail';
 import ReadinessGauge from './ReadinessGauge';
@@ -128,6 +128,26 @@ export default function CatalogPage({ forceBare = false } = {}) {
 
   // Fas 3: språk katalogen kan visas i = original + varje översatt variant.
   const catalogLangs = useMemo(() => availableCatalogLangs(headers, t('catalogLangOriginal')), [headers, t]);
+
+  // F6: is the active language actually visible? A translation projects onto its
+  // base column's slot, so if that column isn't rendered, the switch does
+  // nothing. Build a notice (with a one-click "reveal the base column" fix) when
+  // so — instead of a silent no-op the user reads as broken.
+  const activeLang = documentStyles?.catalogLang || '';
+  const langNotice = useMemo(() => {
+    const vis = activeLangVisibility(headers, selectedColumns, activeLang);
+    if (!vis.hidden) return null;
+    return {
+      note: t('catalogLangHiddenNote'),
+      revealLabel: t('catalogLangReveal', vis.baseName),
+      onReveal: () => setSelectedColumns((prev) => {
+        const cur = Array.isArray(prev) ? prev : [];
+        const add = vis.baseIndexes.filter((i) => !cur.includes(i));
+        return add.length ? [...cur, ...add] : cur;
+      }),
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [headers, selectedColumns, activeLang, t]);
 
   // Keep selectedColumns in sync when headers are added/removed
   // Only remove invalid indices — do NOT auto-add new columns (that would override user's choice)
@@ -1124,8 +1144,9 @@ export default function CatalogPage({ forceBare = false } = {}) {
           onToggleGrid={() => setShowGrid((v) => !v)}
           onPresentation={() => setPresentationMode(true)}
           catalogLangs={catalogLangs}
-          activeLang={documentStyles?.catalogLang || ''}
+          activeLang={activeLang}
           onSetLang={(code) => setDocumentStyle({ catalogLang: code })}
+          langNotice={langNotice}
           spacingMode={spacingMode}
           onToggleSpacing={() => setSpacingMode((v) => !v)}
         />

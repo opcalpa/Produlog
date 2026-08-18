@@ -158,7 +158,7 @@ function AddMenu({ onInsert }) {
 // source language + every translated variant. Picking one sets ds.catalogLang,
 // which projects the rows so translated columns render in their base column's
 // place. Only rendered when >1 language exists.
-function LangSwitcher({ langs, active, onSet }) {
+function LangSwitcher({ langs, active, onSet, notice }) {
   const [open, setOpen] = useState(false);
   const ref = useRef(null);
   useEffect(() => {
@@ -170,12 +170,15 @@ function LangSwitcher({ langs, active, onSet }) {
     return () => { document.removeEventListener('mousedown', onDown); document.removeEventListener('keydown', onKey); };
   }, [open]);
   const current = langs.find((l) => l.code === active) || langs[0];
+  const warn = 'var(--warn, #ff8a5c)';
   return (
+    <div style={{ display: 'flex', alignItems: 'center', gap: 7, flexShrink: 0 }}>
     <div ref={ref} style={{ position: 'relative', flexShrink: 0 }}>
       <button onClick={() => setOpen((o) => !o)} title="Catalog language" className="pl-mono"
-        style={{ display: 'flex', alignItems: 'center', gap: 6, height: 28, padding: '0 9px', background: open ? 'var(--bg-3)' : 'transparent', border: '1px solid ' + (active ? 'var(--accent)' : 'var(--rule-2)'), color: active ? 'var(--accent)' : 'var(--fg-2)', cursor: 'pointer', fontSize: 11 }}>
+        style={{ display: 'flex', alignItems: 'center', gap: 6, height: 28, padding: '0 9px', background: open ? 'var(--bg-3)' : 'transparent', border: '1px solid ' + (notice ? warn : active ? 'var(--accent)' : 'var(--rule-2)'), color: notice ? warn : active ? 'var(--accent)' : 'var(--fg-2)', cursor: 'pointer', fontSize: 11 }}>
         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10" /><line x1="2" y1="12" x2="22" y2="12" /><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10A15.3 15.3 0 0 1 12 2z" /></svg>
         <span style={{ maxWidth: 90, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{current.label}</span>
+        {notice && <span title={notice.note} style={{ color: warn, fontSize: 12, lineHeight: 1 }}>⚠︎</span>}
         <svg width="9" height="9" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" style={{ opacity: 0.7 }}><path d="M4 6l4 4 4-4" /></svg>
       </button>
       {open && (
@@ -186,6 +189,19 @@ function LangSwitcher({ langs, active, onSet }) {
               {l.label}{l.code === active && <span>✓</span>}
             </button>
           ))}
+        </div>
+      )}
+    </div>
+      {/* F6: the picked language projects onto its base column's slot — when that
+          column isn't rendered here, the switch is silent. Say so, and offer the
+          one-click fix (reveal the base column) instead of leaving the user
+          staring at an unchanged page (cowork 2026-08-18 F6). */}
+      {notice && (
+        <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexShrink: 1, minWidth: 0 }}>
+          <span className="pl-mono" style={{ fontSize: 10, color: 'var(--fg-3)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{notice.note}</span>
+          <button onClick={notice.onReveal} className="pl-mono" style={{ flexShrink: 0, height: 24, padding: '0 8px', fontSize: 10, background: 'transparent', border: '1px solid ' + warn, color: warn, cursor: 'pointer', whiteSpace: 'nowrap' }}>
+            {notice.revealLabel}
+          </button>
         </div>
       )}
     </div>
@@ -242,6 +258,7 @@ export default function PreviewToolbar({
   catalogLangs,
   activeLang,
   onSetLang,
+  langNotice,
 }) {
   function fitWidth() {
     if (!containerRef?.current) return;
@@ -651,7 +668,7 @@ export default function PreviewToolbar({
       {/* Language switcher — appears only when translated variant columns exist.
           Picks WHICH language the catalog renders (base column ↔ its variant). */}
       {!editingPageId && Array.isArray(catalogLangs) && catalogLangs.length > 1 && (
-        <LangSwitcher langs={catalogLangs} active={activeLang || ''} onSet={onSetLang} />
+        <LangSwitcher langs={catalogLangs} active={activeLang || ''} onSet={onSetLang} notice={langNotice} />
       )}
 
       {/* Spacing inspector toggle */}
