@@ -1463,11 +1463,12 @@ Rekommenderad FORM (Claude 2026-08-17): gör det som en **inline tom-tabell-pane
 
 ---
 id: cowork-lang-switch-no-visible-effect
-status: doing
+status: done
 priority: P1
 tags: [sil-proposal, cowork-proposed, i18n, ux, bugfix]
 created: 2026-08-18
 updated: 2026-08-18
+done: 2026-08-18 (commit a1e49ae, live) — activeLangVisibility(headers, selectedColumns, lang) i langVariants.js avgör om det aktiva språkets bas-kolumn faktiskt renderas. När inte → LangSwitcher (PreviewToolbar) visar ⚠ på pillen + rad "Den här vyn visar inte den översatta texten än" + ett-kliks-knapp "Visa [kolumn]" som lägger bas-kolumnen i selectedColumns (publik setPref). Efter klick renderas den översatta texten direkt. Verifierat E2E i Chrome: Español + dold beskrivning → notis+⚠; klick → spansk text i korten. Unit 4/4. VALDE alternativ (b) ur förslaget (informera+vägled) framför (a) dölj — tystnad är sämsta svaret. Kvarstår ur F6 som EGET kort: [[cowork-category-not-translated]] (kategorietiketter översätts ej).
 ---
 ## [P1] Språkväljaren kan sättas till ett läge utan synlig effekt
 Cowork F6 + Vanessa-blickens #1. Globe-språkväljaren dyker upp korrekt när en variantkolumn finns och markerar valt språk, MEN byte till Español ger en pixelidentisk katalogsida i mallar som inte renderar beskrivningar (t.ex. Luxury Noir). Användaren betalar AI-credits, får "Added 10 translations", flippar switchen — och ingenting händer. Det är där förtroendet spricker, inte i motorn (som är bra).
