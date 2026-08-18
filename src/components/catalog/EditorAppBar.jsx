@@ -62,8 +62,8 @@ const I = {
 // "ship" cluster (Review → Present → Export) — it's the check-before-output
 // step, so it reads better next to Present/Export than among the edit surfaces.
 const EDIT_MODES = [
-  { id: 'design', label: 'Design', icon: I.design },
-  { id: 'data', label: 'Data', icon: I.data },
+  { id: 'design', labelKey: 'editorTabDesign', icon: I.design },
+  { id: 'data', labelKey: 'editorTabData', icon: I.data },
 ];
 
 // The avatar IS the profile button: clicking it opens a small menu with
@@ -186,7 +186,7 @@ export default function EditorAppBar({
         <input
           value={docName}
           onChange={(e) => onDocNameChange?.(e.target.value)}
-          placeholder="Name your catalog"
+          placeholder={t('editorNameCatalog')}
           spellCheck={false}
           style={{ fontSize: 14, fontWeight: 500, color: 'var(--fg)', background: 'transparent', outline: 'none', border: 0, minWidth: 80, flex: '0 1 240px', textOverflow: 'ellipsis' }}
         />
@@ -206,7 +206,7 @@ export default function EditorAppBar({
         <button
           onClick={() => onModeChange?.('review')}
           className="pl-tt"
-          data-tt="Review"
+          data-tt={t('editorReview')}
           style={{
             display: 'flex', alignItems: 'center', gap: 6, padding: '6px 10px', fontSize: 11, fontWeight: 500, cursor: 'pointer',
             color: mode === 'review' ? 'var(--accent)' : 'var(--fg-2)',
@@ -214,12 +214,12 @@ export default function EditorAppBar({
             border: '1px solid ' + (mode === 'review' ? 'var(--accent)' : 'var(--rule-2)'),
           }}
         >
-          {I.review} Review
+          {I.review} {t('editorReview')}
         </button>
         {/* Secondary actions = icon-only with hover tooltip (big-app standard:
             Present is icon-only in Figma/Keynote/Pitch). Export stays labeled
             as the primary CTA. */}
-        <button onClick={onPresent} className="pl-iconbtn pl-tt" data-tt="Present" aria-label="Present">
+        <button onClick={onPresent} className="pl-iconbtn pl-tt" data-tt={t('editorPresent')} aria-label={t('editorPresent')}>
           {I.play}
         </button>
         {onSaveTemplate && (
@@ -227,8 +227,8 @@ export default function EditorAppBar({
             {I.save}
           </button>
         )}
-        <button onClick={onExport} data-tour="export" className="pl-btn pl-btn-acid pl-btn-caps pl-tt" data-tt="Export" style={{ fontSize: 10, padding: '8px 14px' }}>
-          {I.download} Export
+        <button onClick={onExport} data-tour="export" className="pl-btn pl-btn-acid pl-btn-caps pl-tt" data-tt={t('editorExport')} style={{ fontSize: 10, padding: '8px 14px' }}>
+          {I.download} {t('editorExport')}
         </button>
       </div>
 
@@ -238,12 +238,13 @@ export default function EditorAppBar({
       <div style={{ display: 'flex', alignItems: 'stretch', borderLeft: '1px solid var(--rule)', borderRight: '1px solid var(--rule)' }}>
         {EDIT_MODES.map((m) => {
           const active = mode === m.id;
+          const mLabel = t(m.labelKey);
           return (
             <button
               key={m.id}
               onClick={() => onModeChange?.(m.id)}
               className="pl-tt"
-              data-tt={m.label}
+              data-tt={mLabel}
               style={{
                 padding: '0 14px',
                 display: 'flex',
@@ -256,7 +257,7 @@ export default function EditorAppBar({
                 fontWeight: 500,
               }}
             >
-              {m.icon} {m.label}
+              {m.icon} {mLabel}
             </button>
           );
         })}

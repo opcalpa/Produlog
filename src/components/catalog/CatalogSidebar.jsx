@@ -24,9 +24,9 @@ import {
 // Direction B 6-tab rail. Existing panels are re-bucketed (not rewritten);
 // focusStyleSection's tab targets are kept in sync below.
 const TABS = [
-  { id: 'content', label: 'Content', icon: 'M4 6h16M4 12h16M4 18h16' },
-  { id: 'design', label: 'Design', icon: 'M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5' },
-  { id: 'assets', label: 'Assets', icon: 'M4 16l4.586-4.586a2 2 0 0 1 2.828 0L16 16m-2-2l1.586-1.586a2 2 0 0 1 2.828 0L20 14m-6-6h.01M6 20h12a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2z' },
+  { id: 'content', labelKey: 'editorSideContent', icon: 'M4 6h16M4 12h16M4 18h16' },
+  { id: 'design', labelKey: 'editorSideDesign', icon: 'M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5' },
+  { id: 'assets', labelKey: 'editorSideAssets', icon: 'M4 16l4.586-4.586a2 2 0 0 1 2.828 0L16 16m-2-2l1.586-1.586a2 2 0 0 1 2.828 0L20 14m-6-6h.01M6 20h12a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2z' },
 ];
 
 export default forwardRef(function CatalogSidebar({
@@ -103,7 +103,7 @@ export default forwardRef(function CatalogSidebar({
       <button
         onClick={() => handleTabClick(id)}
         className="pl-tt"
-        data-tt={open ? `${tab.label} · click to collapse` : tab.label}
+        data-tt={open ? `${t(tab.labelKey)} · ${t('editorClickCollapse')}` : t(tab.labelKey)}
         style={{
           width: '100%', display: 'flex', alignItems: 'center', gap: 10,
           height: 46, padding: '0 14px', cursor: 'pointer', flexShrink: 0,
@@ -117,7 +117,7 @@ export default forwardRef(function CatalogSidebar({
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0 }}>
           <path d={tab.icon} />
         </svg>
-        <span className="pl-mono pl-caps" style={{ fontSize: 10, flex: 1, textAlign: 'left', letterSpacing: '0.08em' }}>{tab.label}</span>
+        <span className="pl-mono pl-caps" style={{ fontSize: 10, flex: 1, textAlign: 'left', letterSpacing: '0.08em' }}>{t(tab.labelKey)}</span>
         <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" style={{ transition: 'transform 0.2s', transform: open ? 'rotate(180deg)' : 'none', opacity: 0.6 }}>
           <polyline points="6 9 12 15 18 9" />
         </svg>
@@ -233,7 +233,7 @@ export default forwardRef(function CatalogSidebar({
               onExcludedProductsChange={onExcludedProductsChange}
             />
 
-            <CollapsibleSection title="Info" icon="M9 4v16M15 4v16M3 8h18M3 16h18">
+            <CollapsibleSection title={t('editorSecInfo')} icon="M9 4v16M15 4v16M3 8h18M3 16h18">
               <ColumnFilter
                 headers={displayHeaders}
                 allHeaders={headers}
@@ -461,7 +461,7 @@ function ConsolidatedFilters({
   // dropdown, so opening it required two clicks for the same choice.
   return (
     <CollapsibleSection
-      title="Products"
+      title={t('editorSecProducts')}
       icon="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"
     >
       {hasCollections && (
