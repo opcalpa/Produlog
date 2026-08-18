@@ -17,6 +17,7 @@ import { mirrorCsvImagesToLibrary } from '../../utils/mirrorCsvImages';
 import { resolveVibe } from '../../agent/vibeRules';
 import { CURATED_PALETTES } from '../../data/palettes';
 import { STYLE_PRESETS, applyStylePreset } from '../../lib/onboardingStyle';
+import { getDemoOnboardingSample } from '../../data/demoOnboardingSample';
 import generateCatalog from '../../agent/generateCatalog';
 import { buildIngestPlan, applyIngestPlan, readDroppedItems, readDirectoryFileList } from '../../agent/ingestFolder';
 import { collectSkus, matchImagesToSkus, suggestImageMatches } from '../../lib/autoLinkImages';
@@ -496,7 +497,7 @@ function ModeFork({ onManual, onGenerate, onFolder, onSkip, onBack }) {
   );
 }
 
-function GenerateFlow({ onBack, onSkip, onGenerate }) {
+function GenerateFlow({ onBack, onSkip, onGenerate, demoMode = false }) {
   const t = useT();
   const [csvText, setCsvText] = useState('');
   const [csvMeta, setCsvMeta] = useState(null); // { name, rows, cols, error? }
@@ -556,6 +557,17 @@ function GenerateFlow({ onBack, onSkip, onGenerate }) {
     setTimeout(() => onGenerate(csvText, vibe.trim(), brandName.trim(), imgManifest, preset), 30);
   };
 
+  // Demo shortcut: load a canned CSV + image set (some filenames lack the SKU)
+  // so Fas 4a/4b are testable without uploading files or an account. 0 credits.
+  const loadDemoSample = () => {
+    const { csv, csvMeta: meta, manifest } = getDemoOnboardingSample();
+    setCsvText(csv);
+    setCsvMeta(meta);
+    setImgManifest(manifest);
+    setImgMeta({ images: manifest.images.length });
+    setBrandName('Nordiska Apoteket');
+  };
+
   // Pick a style preset: fills the vibe (transparent + still editable) and marks
   // the chosen preset so runGenerate can apply its template + palette. Clicking
   // the active one again clears it (back to free-text only).
@@ -573,12 +585,23 @@ function GenerateFlow({ onBack, onSkip, onGenerate }) {
       <TopBar onSkip={onSkip} />
       <div style={{ flex: 1, overflow: 'auto', background: 'var(--bg)' }}>
         <div style={{ width: '100%', maxWidth: 640, margin: '0 auto', padding: 40 }}>
-          <button onClick={onBack} className="pl-btn pl-btn-caps pl-fg-3" style={{ fontSize: 10, marginBottom: 24 }}>{t('obBack')}</button>
+          {onBack && <button onClick={onBack} className="pl-btn pl-btn-caps pl-fg-3" style={{ fontSize: 10, marginBottom: 24 }}>{t('obBack')}</button>}
           <StepHeader
             kicker={t('obGenerateKicker')}
             title={<>{t('obGenerateTitleA')}<span className="pl-acid">{t('obGenerateTitleHi')}</span>{t('obGenerateTitleB')}</>}
             body={t('obGenerateBody')}
           />
+          {/* Demo shortcut: one click loads sample data so the whole flow (incl.
+              the Fas 4a verifying dialog) runs without an upload or account. */}
+          {demoMode && (
+            <button
+              onClick={loadDemoSample}
+              className="pl-btn pl-btn-caps"
+              style={{ fontSize: 11, marginBottom: 20, padding: '10px 16px', background: 'var(--accent)', color: 'var(--bg)', border: 0, width: '100%' }}
+            >
+              {t('obDemoTrySample')}
+            </button>
+          )}
           {/* CSV dropzone */}
           <div
             onClick={() => fileRef.current?.click()}
@@ -994,10 +1017,15 @@ function UnifiedDoor({ onBuild, onSample, onMore, onSkip }) {
   );
 }
 
-export default function OnboardingWizard({ onComplete }) {
+export default function OnboardingWizard({ onComplete, demoMode = false }) {
   const t = useT();
   const navigate = useNavigate();
-  const [mode, setMode] = useState(null); // null = front-door fork · 'manual' · 'generate'
+  // In the demo shortcut (/demo/onboarding) the finished catalog lives under
+  // /demo/catalog, and we must never write the real onboarding-done flag.
+  const catalogPath = demoMode ? '/demo/catalog' : '/catalog';
+  // Demo shortcut lands straight in the generate flow (that's where Fas 4a/4b
+  // live) so the tester sees the presets + sample button without extra clicks.
+  const [mode, setMode] = useState(demoMode ? 'generate' : null); // null = front-door fork · 'manual' · 'generate'
   const [step, setStep] = useState(0);
   const [role, setRole] = useState(null);
   const [industry, setIndustry] = useState(null);
@@ -1009,9 +1037,11 @@ export default function OnboardingWizard({ onComplete }) {
   const csvImported = useRef(false);
 
   const finish = useCallback(() => {
-    localStorage.setItem('produlog-onboarding-done', '1');
+    // Demo runs must not flip the real onboarding-done flag — that would
+    // suppress the wizard for a returning signed-in user on the same browser.
+    if (!demoMode) localStorage.setItem('produlog-onboarding-done', '1');
     onComplete();
-  }, [onComplete]);
+  }, [onComplete, demoMode]);
 
   const applySampleData = useCallback(() => {
     useTableStore.getState().importData(sampleHeaders, sampleRows);
@@ -1114,8 +1144,8 @@ export default function OnboardingWizard({ onComplete }) {
       });
     }
     finish();
-    navigate('/catalog');
-  }, [step, dataChoice, template, applySampleData, applyBlank, finish, navigate, openCsvDialog]);
+    navigate(catalogPath);
+  }, [step, dataChoice, template, applySampleData, applyBlank, finish, navigate, openCsvDialog, catalogPath]);
 
   // Step 0 Back returns to the front-door fork; deeper steps go back one.
   const onBack = useCallback(() => {
@@ -1173,8 +1203,8 @@ export default function OnboardingWizard({ onComplete }) {
       console.warn('[onboarding] generate failed:', err?.message);
     }
     finish();
-    navigate('/catalog');
-  }, [finish, navigate, t]);
+    navigate(catalogPath);
+  }, [finish, navigate, t, catalogPath]);
 
   // "Drop a folder" path — deterministic folder ingest (0 credits): builds the
   // enriched image library + a catalog from the folder, then lands in the editor.
@@ -1207,9 +1237,9 @@ export default function OnboardingWizard({ onComplete }) {
                 useTableStore.getState().importData(finalHeaders, table.rows);
                 try { mirrorCsvImagesToLibrary(finalHeaders, table.rows); } catch { /* ignore */ }
                 useGenerationStore.getState().setDecisions(result.decisions || [], vibe || '', gaps.filter((g) => g.kind !== 'unparsed-file'));
-                setPendingImport(null); finish(); navigate('/catalog');
+                setPendingImport(null); finish(); navigate(catalogPath);
               },
-              onCancel: () => { setPendingImport(null); finish(); navigate('/catalog'); },
+              onCancel: () => { setPendingImport(null); finish(); navigate(catalogPath); },
             });
             return; // wait for the review — don't finish/navigate yet
           }
@@ -1219,9 +1249,9 @@ export default function OnboardingWizard({ onComplete }) {
         console.warn('[onboarding] folder ingest failed:', err?.message);
       }
       finish();
-      navigate('/catalog');
+      navigate(catalogPath);
     })();
-  }, [finish, navigate]);
+  }, [finish, navigate, catalogPath]);
 
   // "Start from an example" — sample data + the default template, straight
   // into the editor. One click, zero decisions.
@@ -1235,8 +1265,8 @@ export default function OnboardingWizard({ onComplete }) {
       });
     }
     finish();
-    navigate('/catalog');
-  }, [applySampleData, finish, navigate]);
+    navigate(catalogPath);
+  }, [applySampleData, finish, navigate, catalogPath]);
 
   // Column review must render before the mode screens: the PDF-interpret gate
   // (runFolderIngest) sets pendingImport while a door is still mounted — with
@@ -1266,7 +1296,7 @@ export default function OnboardingWizard({ onComplete }) {
         const imageStore = useImageStore.getState();
         for (const m of matches) imageStore.bulkUpdateImageTags([m.imageId], { skus: [m.sku] });
       }
-      setPendingImageVerify(null); finish(); navigate('/catalog');
+      setPendingImageVerify(null); finish(); navigate(catalogPath);
     };
     return (
       <div className="pl-root" style={{ position: 'fixed', inset: 0, zIndex: 9999, overflow: 'auto', background: 'var(--bg)' }}>
@@ -1292,7 +1322,7 @@ export default function OnboardingWizard({ onComplete }) {
     return <ModeFork onBack={() => setMode(null)} onManual={() => { setMode('manual'); setStep(0); }} onGenerate={() => setMode('generate')} onFolder={() => setMode('folder')} onSkip={finish} />;
   }
   if (mode === 'generate') {
-    return <GenerateFlow onBack={() => setMode('fork')} onSkip={finish} onGenerate={runGenerate} />;
+    return <GenerateFlow onBack={demoMode ? null : () => setMode('fork')} onSkip={finish} onGenerate={runGenerate} demoMode={demoMode} />;
   }
   if (mode === 'folder') {
     return <FolderFlow onBack={() => setMode('fork')} onSkip={finish} onBuild={runFolderIngest} />;

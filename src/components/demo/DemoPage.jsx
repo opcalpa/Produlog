@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
-import { Routes, Route, useLocation } from 'react-router-dom';
+import { Routes, Route, useLocation, useNavigate } from 'react-router-dom';
 import Navigation from '../layout/Navigation';
+import OnboardingWizard from '../onboarding/OnboardingWizard';
 import TablePage from '../table/TablePage';
 import CatalogPage from '../catalog/CatalogPage';
 import ImagesPage from '../images/ImagesPage';
@@ -75,6 +76,7 @@ async function loadDemoAccountData() {
 export default function DemoPage() {
   useAppTheme();
   const location = useLocation();
+  const navigate = useNavigate();
   const backupRef = useRef(null);
   const [loading, setLoading] = useState(true);
   const [brand, setBrand] = useState(null); // chosen demo brand (A.4 picker)
@@ -239,6 +241,9 @@ export default function DemoPage() {
           <Routes>
             <Route path="/" element={<PanelBoundary label="demo-table"><TablePage /></PanelBoundary>} />
             <Route path="/catalog" element={<PanelBoundary label="demo-catalog-editor"><CatalogPage /></PanelBoundary>} />
+            {/* Demo shortcut into the onboarding generate flow (Fas 4a/4b),
+                testable without an account — see cowork-loop-auth-wall. */}
+            <Route path="/onboarding" element={<PanelBoundary label="demo-onboarding"><OnboardingWizard demoMode onComplete={() => navigate('/demo/catalog')} /></PanelBoundary>} />
             <Route path="/images" element={<PanelBoundary label="demo-images"><ImagesPage /></PanelBoundary>} />
             <Route path="/profile" element={<PanelBoundary label="demo-profile"><ProfilePage /></PanelBoundary>} />
           </Routes>
