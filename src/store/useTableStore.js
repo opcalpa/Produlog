@@ -193,6 +193,35 @@ const useTableStore = create((set, get) => ({
     persist(get);
   },
 
+  // Fas 3 translation — create a language VARIANT of a base text column (e.g.
+  // "Beskrivning (Español)") and fill it from edits [{ rowId, newValue }]. The
+  // variant is a normal, editable column carrying lang/langLabel/variantOf so
+  // the catalog switcher can render it in the base column's place. Base cells
+  // are untouched. Returns the new header id (or null if the base is gone).
+  addLanguageColumn(baseColIndex, { lang, langLabel, edits } = {}) {
+    const { headers, rows } = get();
+    const base = headers[baseColIndex];
+    if (!base || !lang) return null;
+    const suffix = langLabel || String(lang).toUpperCase();
+    const newHeader = {
+      id: genId(),
+      name: `${base.name || 'Column'} (${suffix})`,
+      type: 'text',
+      lang,
+      langLabel: suffix,
+      variantOf: base.id,
+    };
+    const editMap = new Map((edits || []).map((e) => [e.rowId, e.newValue]));
+    const nextHeaders = [...headers, newHeader];
+    const nextRows = rows.map((r) => ({
+      ...r,
+      cells: [...r.cells, editMap.has(r.id) ? String(editMap.get(r.id) ?? '') : ''],
+    }));
+    set({ headers: nextHeaders, rows: nextRows });
+    persist(get);
+    return newHeader.id;
+  },
+
   // P1c.A — atomic helper: text column pre-tagged with a category-level
   // role ('category-1' | 'category-2'). Uses the conventional column name
   // ("Category" / "Subcategory") so users don't have to rename it after.

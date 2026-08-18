@@ -2,14 +2,18 @@ import { supabase } from './supabase';
 
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL;
 
-// Kaisa batch text-transform (tone rewrite / shorten / polish …). ONE bounded
-// server-side Haiku call that rewrites a column of product text per an
-// instruction. Login + metering are enforced server-side; this wrapper mirrors
-// refineVibeDesign's auth + USER_FACING_ error convention.
+// Kaisa batch text-transform (tone rewrite / shorten / polish / fill / translate).
+// ONE bounded server-side Haiku call over a column of product text. Login +
+// metering are enforced server-side; this wrapper mirrors refineVibeDesign's
+// auth + USER_FACING_ error convention.
 //
-// items: [{ rowId, name, text }] — the target column's current text + product
-// name (for context). Returns { edits: [{ rowId, text }] } | { userError } | { error }.
-export async function batchRewrite({ instruction, columnName, items, lang = 'sv' }) {
+// mode: 'rewrite' (default) | 'fill' | 'translate'
+//   rewrite   — items: [{ rowId, name, text }], needs `instruction`.
+//   fill      — items: [{ rowId, name, context }], writes a new description from
+//               attributes (text is empty by definition).
+//   translate — items: [{ rowId, name, text }], needs `targetLang` (e.g. 'es').
+// Returns { edits: [{ rowId, text }] } | { userError } | { error }.
+export async function batchRewrite({ instruction, columnName, items, lang = 'sv', mode = 'rewrite', targetLang }) {
   const { data } = await supabase.auth.getSession();
   const token = data?.session?.access_token;
   if (!token) return { error: 'LOGIN_REQUIRED' };
@@ -19,7 +23,7 @@ export async function batchRewrite({ instruction, columnName, items, lang = 'sv'
     res = await fetch(`${SUPABASE_URL}/functions/v1/batch-rewrite`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
-      body: JSON.stringify({ instruction, columnName, items, lang }),
+      body: JSON.stringify({ instruction, columnName, items, lang, mode, targetLang }),
     });
   } catch {
     return { error: 'OFFLINE' };

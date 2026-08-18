@@ -154,6 +154,44 @@ function AddMenu({ onInsert }) {
   );
 }
 
+// Catalog language switcher (Fas 3 translation). A globe pill listing the
+// source language + every translated variant. Picking one sets ds.catalogLang,
+// which projects the rows so translated columns render in their base column's
+// place. Only rendered when >1 language exists.
+function LangSwitcher({ langs, active, onSet }) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef(null);
+  useEffect(() => {
+    if (!open) return;
+    const onDown = (e) => { if (ref.current && !ref.current.contains(e.target)) setOpen(false); };
+    const onKey = (e) => { if (e.key === 'Escape') setOpen(false); };
+    document.addEventListener('mousedown', onDown);
+    document.addEventListener('keydown', onKey);
+    return () => { document.removeEventListener('mousedown', onDown); document.removeEventListener('keydown', onKey); };
+  }, [open]);
+  const current = langs.find((l) => l.code === active) || langs[0];
+  return (
+    <div ref={ref} style={{ position: 'relative', flexShrink: 0 }}>
+      <button onClick={() => setOpen((o) => !o)} title="Catalog language" className="pl-mono"
+        style={{ display: 'flex', alignItems: 'center', gap: 6, height: 28, padding: '0 9px', background: open ? 'var(--bg-3)' : 'transparent', border: '1px solid ' + (active ? 'var(--accent)' : 'var(--rule-2)'), color: active ? 'var(--accent)' : 'var(--fg-2)', cursor: 'pointer', fontSize: 11 }}>
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10" /><line x1="2" y1="12" x2="22" y2="12" /><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10A15.3 15.3 0 0 1 12 2z" /></svg>
+        <span style={{ maxWidth: 90, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{current.label}</span>
+        <svg width="9" height="9" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" style={{ opacity: 0.7 }}><path d="M4 6l4 4 4-4" /></svg>
+      </button>
+      {open && (
+        <div className="pl-mono" style={{ position: 'absolute', top: 'calc(100% + 6px)', right: 0, zIndex: 60, minWidth: 150, background: 'var(--bg-2)', border: '1px solid var(--rule)', boxShadow: '0 12px 28px rgba(0,0,0,0.4)', padding: 4 }}>
+          {langs.map((l) => (
+            <button key={l.code || 'base'} onClick={() => { onSet?.(l.code); setOpen(false); }} className="pl-mono"
+              style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, width: '100%', textAlign: 'left', padding: '7px 10px', fontSize: 11, background: 'transparent', border: 0, color: l.code === active ? 'var(--accent)' : 'var(--fg-2)', cursor: 'pointer' }}>
+              {l.label}{l.code === active && <span>✓</span>}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
 export default function PreviewToolbar({
   zoom,
   onInsertElement,
@@ -201,6 +239,9 @@ export default function PreviewToolbar({
   onToggleGrid,
   spacingMode,
   onToggleSpacing,
+  catalogLangs,
+  activeLang,
+  onSetLang,
 }) {
   function fitWidth() {
     if (!containerRef?.current) return;
@@ -605,6 +646,12 @@ export default function PreviewToolbar({
               så stora kataloger inte ser trunkerade ut (cowork R4 fynd 5). */}
           Page {pageInfo.current} of {pageInfo.measuring ? '…' : pageInfo.total}
         </span>
+      )}
+
+      {/* Language switcher — appears only when translated variant columns exist.
+          Picks WHICH language the catalog renders (base column ↔ its variant). */}
+      {!editingPageId && Array.isArray(catalogLangs) && catalogLangs.length > 1 && (
+        <LangSwitcher langs={catalogLangs} active={activeLang || ''} onSet={onSetLang} />
       )}
 
       {/* Spacing inspector toggle */}

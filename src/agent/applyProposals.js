@@ -24,7 +24,7 @@ export const MUTATING_TYPES = new Set([
   'set_template', 'set_document_style', 'set_column_role',
   'rename_column', 'update_product', 'add_product', 'hide_product',
   'import_data', 'bulk_image_role', 'remove_rows', 'set_column_type',
-  'batch_text_transform',
+  'batch_text_transform', 'add_language_column',
 ]);
 
 function applyOne(action) {
@@ -113,6 +113,18 @@ function applyOne(action) {
       if (!updates.length) return null;
       table.setCells(updates);
       return { nav: 'data' };
+    }
+    case 'add_language_column': {
+      // Fas 3 översättning: skapa en grupperad språkvariant-kolumn av bas-
+      // kolumnen och fyll den med de granskade översättningarna via publika
+      // addLanguageColumn. Bas-cellerna rörs aldrig; ångras via table-snapshoten
+      // (kolumnen försvinner). Vakt: bara om något faktiskt ska skrivas.
+      const edits = (action.edits || []).filter((e) => e && e.rowId && String(e.newValue ?? '').trim());
+      if (!(action.baseColIndex >= 0) || !action.targetLang || !edits.length) return null;
+      const newId = table.addLanguageColumn(action.baseColIndex, {
+        lang: action.targetLang, langLabel: action.langLabel, edits,
+      });
+      return newId ? { nav: 'data' } : null;
     }
     case 'set_column_type': {
       // Kaisa data-doktor: sätt en kolumns typ (t.ex. 'price') via SAMMA

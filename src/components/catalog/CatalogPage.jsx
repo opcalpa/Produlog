@@ -32,6 +32,7 @@ import ShapeInspector from './ShapeInspector';
 import CatalogSelectionStyles from './CatalogSelectionStyles';
 import useCatalogSelectionStore from '../../hooks/useCatalogSelection';
 import { SKU_PATTERNS, isPriceHeader, isWholesaleName } from '../../utils/cardColumns';
+import { isLangVariant, availableCatalogLangs } from '../../utils/langVariants';
 import DocumentPreview from './DocumentPreview';
 import GenerationSummaryRail from './GenerationSummaryRail';
 import ReadinessGauge from './ReadinessGauge';
@@ -103,7 +104,10 @@ export default function CatalogPage({ forceBare = false } = {}) {
       return catalogSelectedColumns.filter((i) => i < headers.length);
     }
     const keyNames = ['name', 'namn', 'product', 'size', 'storlek', 'price', 'pris', 'sku', 'artikelnr'];
-    const textIndices = allIndices.filter((i) => headers[i]?.type !== 'image-library');
+    // Språkvariant-kolumner ("Beskrivning (ES)") hålls UTANFÖR katalogens
+    // auto-valda kolumner — de renderas via språkväljaren i bas-kolumnens plats,
+    // aldrig som en egen extra rad.
+    const textIndices = allIndices.filter((i) => headers[i]?.type !== 'image-library' && !isLangVariant(headers[i]));
     // Price columns go through the canon (isPriceHeader) instead of exact name
     // match — Swedish sheets say "Utpris"/"Rek. pris", which the old list
     // missed, yielding catalogs with no price at all. Wholesale/purchase-price
@@ -121,6 +125,9 @@ export default function CatalogPage({ forceBare = false } = {}) {
     const withColors = [...base, ...colorsIndices];
     return firstImage != null ? [firstImage, ...withColors] : withColors;
   }, [catalogSelectedColumns, headers]);
+
+  // Fas 3: språk katalogen kan visas i = original + varje översatt variant.
+  const catalogLangs = useMemo(() => availableCatalogLangs(headers, t('catalogLangOriginal')), [headers, t]);
 
   // Keep selectedColumns in sync when headers are added/removed
   // Only remove invalid indices — do NOT auto-add new columns (that would override user's choice)
@@ -1115,6 +1122,9 @@ export default function CatalogPage({ forceBare = false } = {}) {
           showGrid={showGrid}
           onToggleGrid={() => setShowGrid((v) => !v)}
           onPresentation={() => setPresentationMode(true)}
+          catalogLangs={catalogLangs}
+          activeLang={documentStyles?.catalogLang || ''}
+          onSetLang={(code) => setDocumentStyle({ catalogLang: code })}
           spacingMode={spacingMode}
           onToggleSpacing={() => setSpacingMode((v) => !v)}
         />

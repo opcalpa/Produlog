@@ -15,13 +15,32 @@ import { parseCSV } from '../../utils/csv';
 import { inferColumnTypes } from '../../utils/inferColumnTypes';
 import { mirrorCsvImagesToLibrary } from '../../utils/mirrorCsvImages';
 import { resolveVibe } from '../../agent/vibeRules';
+import { CURATED_PALETTES } from '../../data/palettes';
+import { STYLE_PRESETS, applyStylePreset } from '../../lib/onboardingStyle';
 import generateCatalog from '../../agent/generateCatalog';
 import { buildIngestPlan, applyIngestPlan, readDroppedItems, readDirectoryFileList } from '../../agent/ingestFolder';
-import { collectSkus } from '../../lib/autoLinkImages';
+import { collectSkus, matchImagesToSkus, suggestImageMatches } from '../../lib/autoLinkImages';
+import { SKU_PATTERNS, NAME_PATTERNS } from '../../utils/cardColumns';
+import VerifyImagesStep from './VerifyImagesStep';
 import { interpretAllPdfs, productsToTable } from '../../lib/interpretDocument';
 import useGenerationStore from '../../store/useGenerationStore';
 import ColumnReviewStep from './ColumnReviewStep';
 import { useT } from '../../i18n/useI18n';
+
+// Products the verifying dialog can link images to = rows with a SKU (the
+// association the catalog renders by). name via the shared NAME_PATTERNS.
+function buildMatchProducts(headers, rows) {
+  const skuIdx = (headers || []).findIndex((h) => h?.name && SKU_PATTERNS.test(h.name));
+  if (skuIdx < 0) return [];
+  const nameIdx = (headers || []).findIndex((h) => h?.name && NAME_PATTERNS.test(h.name));
+  return (rows || [])
+    .map((r) => ({
+      rowId: r.id,
+      name: nameIdx >= 0 ? String(r.cells?.[nameIdx] ?? '').trim() : '',
+      sku: String(r.cells?.[skuIdx] ?? '').trim(),
+    }))
+    .filter((p) => p.sku);
+}
 
 /* =========================================================================
    First-run onboarding — Direction B (Instrument), 4 steps.
@@ -483,6 +502,7 @@ function GenerateFlow({ onBack, onSkip, onGenerate }) {
   const [csvMeta, setCsvMeta] = useState(null); // { name, rows, cols, error? }
   const [vibe, setVibe] = useState('');
   const [brandName, setBrandName] = useState('');
+  const [preset, setPreset] = useState(null); // onboarding-visual-style-presets
   const [dragOver, setDragOver] = useState(false);
   const [busy, setBusy] = useState(false);
   const fileRef = useRef(null);
@@ -533,7 +553,16 @@ function GenerateFlow({ onBack, onSkip, onGenerate }) {
     if (!csvText || busy) return;
     setBusy(true);
     // Deterministic (0 credits) — defer a tick so the button state paints first.
-    setTimeout(() => onGenerate(csvText, vibe.trim(), brandName.trim(), imgManifest), 30);
+    setTimeout(() => onGenerate(csvText, vibe.trim(), brandName.trim(), imgManifest, preset), 30);
+  };
+
+  // Pick a style preset: fills the vibe (transparent + still editable) and marks
+  // the chosen preset so runGenerate can apply its template + palette. Clicking
+  // the active one again clears it (back to free-text only).
+  const pickPreset = (p) => {
+    if (preset === p.id) { setPreset(null); return; }
+    setPreset(p.id);
+    setVibe(t(p.labelKey));
   };
 
   const field = { width: '100%', fontSize: 13, padding: '11px 12px', background: 'var(--bg)', border: '1px solid var(--rule-2)', color: 'var(--fg)', fontFamily: 'inherit', marginTop: 6 };
@@ -610,11 +639,41 @@ function GenerateFlow({ onBack, onSkip, onGenerate }) {
               </>
             )}
           </div>
+          {/* onboarding-visual-style-presets: pick a look graphically — each sets
+              a template + curated palette in one click. Complements (doesn't
+              replace) the free-text vibe below. */}
+          <div className="pl-mono pl-caps pl-fg-3" style={{ ...label, marginBottom: 8 }}>{t('obPresetLabel')} <span className="pl-fg-4">{t('obOptional')}</span></div>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 8, marginBottom: 18 }}>
+            {STYLE_PRESETS.map((p) => {
+              const pal = CURATED_PALETTES.find((c) => c.id === p.paletteId);
+              const active = preset === p.id;
+              return (
+                <button
+                  key={p.id}
+                  onClick={() => pickPreset(p)}
+                  className="pl-mono"
+                  style={{
+                    display: 'flex', flexDirection: 'column', gap: 6, padding: '10px 10px', cursor: 'pointer', textAlign: 'left',
+                    border: '1.5px solid ' + (active ? 'var(--accent)' : 'var(--rule-2)'),
+                    background: active ? 'rgba(212,237,31,0.06)' : 'var(--bg-2)',
+                    transition: 'all 0.15s',
+                  }}
+                >
+                  <div style={{ display: 'flex', gap: 0, height: 22, overflow: 'hidden', borderRadius: 2 }}>
+                    {(pal?.colors || ['#ccc', '#999', '#666']).map((c, i) => (
+                      <div key={i} style={{ flex: 1, background: c }} />
+                    ))}
+                  </div>
+                  <span style={{ fontSize: 10.5, color: active ? 'var(--accent)' : 'var(--fg-2)' }}>{t(p.labelKey)}</span>
+                </button>
+              );
+            })}
+          </div>
           {/* Vibe */}
           <div className="pl-mono pl-caps pl-fg-3" style={label}>{t('obVibeOptLabel')} <span className="pl-fg-4">{t('obOptional')}</span></div>
           <input
             value={vibe}
-            onChange={(e) => setVibe(e.target.value)}
+            onChange={(e) => { setVibe(e.target.value); if (preset) setPreset(null); }}
             placeholder={t('obVibePlaceholder')}
             style={{ ...field, marginBottom: 18 }}
           />
@@ -945,6 +1004,7 @@ export default function OnboardingWizard({ onComplete }) {
   const [dataChoice, setDataChoice] = useState('sample');
   const [template, setTemplate] = useState(null);
   const [pendingImport, setPendingImport] = useState(null);
+  const [pendingImageVerify, setPendingImageVerify] = useState(null); // onboarding-verifying-dialog
   const csvInputRef = useRef(null);
   const csvImported = useRef(false);
 
@@ -1067,9 +1127,13 @@ export default function OnboardingWizard({ onComplete }) {
 
   // "Generate from a spreadsheet" path — runs the deterministic conductor
   // (0 credits) end-to-end, then lands the user in the finished catalog.
-  const runGenerate = useCallback((csvText, vibe, brandNameInput, imageManifest) => {
+  const runGenerate = useCallback((csvText, vibe, brandNameInput, imageManifest, stylePreset) => {
     try {
       const { decisions } = generateCatalog({ csv: csvText, vibe, brandProfile: brandNameInput ? { brandName: brandNameInput } : undefined });
+      // onboarding-visual-style-presets: a chosen preset applies its template +
+      // curated palette AFTER the engine's vibe pick (the preset is the explicit
+      // choice → it wins). Same public engine as the manual Design panel.
+      if (stylePreset) applyStylePreset(stylePreset);
       // Hand the conductor's decisions + the vibe to the catalog review rail
       // (the vibe feeds the optional "Refine with AI" action there).
       useGenerationStore.getState().setDecisions(decisions || [], vibe || '');
@@ -1085,7 +1149,25 @@ export default function OnboardingWizard({ onComplete }) {
         imageStore.addImages(folderId, imgs.map((im) => ({ name: im.name, src: im.dataUrl })));
         // generateCatalog just wrote the table via importData → read its SKUs.
         const { headers, rows } = useTableStore.getState();
-        imageStore.autoLinkImagesBySku(collectSkus(headers, rows));
+        const skus = collectSkus(headers, rows);
+        imageStore.autoLinkImagesBySku(skus);
+
+        // onboarding-verifying-dialog: any image that DIDN'T match a product by
+        // SKU-in-filename would otherwise land as a placeholder. If there are
+        // such images AND products with SKUs to link to, show a short verifying
+        // step (fuzzy suggestion → confirm) before the editor. Only asks when
+        // there's a real gap to fill; otherwise straight through.
+        const manifestSrcs = new Set(imgs.map((im) => im.dataUrl));
+        const newImgs = imageStore.getAllImages().filter((i) => manifestSrcs.has(i.src));
+        const { unmatched } = matchImagesToSkus(newImgs, skus);
+        const products = buildMatchProducts(headers, rows);
+        if (unmatched.length && products.length) {
+          const unmatchedImgs = newImgs.filter((i) => unmatched.includes(i.id));
+          const suggestions = suggestImageMatches(unmatchedImgs, products);
+          useGenerationStore.getState().setDecisions(decisions || [], vibe || '');
+          setPendingImageVerify({ suggestions, products });
+          return; // wait for the verifying step — don't finish/navigate yet
+        }
       }
     } catch (err) {
       console.warn('[onboarding] generate failed:', err?.message);
@@ -1170,6 +1252,33 @@ export default function OnboardingWizard({ onComplete }) {
           onConfirm={pendingImport.onConfirm || handleReviewConfirm}
           onCancel={pendingImport.onCancel || (() => setPendingImport(null))}
         />
+      </div>
+    );
+  }
+
+  // onboarding-verifying-dialog: after generate, images that didn't SKU-match
+  // get a short verifying step before the editor (links via the public image
+  // store, then lands in /catalog). Renders before the mode screens for the
+  // same reason ColumnReviewStep does (a door may still be mounted).
+  if (pendingImageVerify) {
+    const done = (matches) => {
+      if (matches?.length) {
+        const imageStore = useImageStore.getState();
+        for (const m of matches) imageStore.bulkUpdateImageTags([m.imageId], { skus: [m.sku] });
+      }
+      setPendingImageVerify(null); finish(); navigate('/catalog');
+    };
+    return (
+      <div className="pl-root" style={{ position: 'fixed', inset: 0, zIndex: 9999, overflow: 'auto', background: 'var(--bg)' }}>
+        <TopBar onSkip={() => done([])} />
+        <div style={{ flex: 1, overflow: 'auto', background: 'var(--bg)' }}>
+          <VerifyImagesStep
+            suggestions={pendingImageVerify.suggestions}
+            products={pendingImageVerify.products}
+            onConfirm={done}
+            onSkip={() => done([])}
+          />
+        </div>
       </div>
     );
   }
