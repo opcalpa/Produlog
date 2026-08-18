@@ -9,23 +9,14 @@
 import useTableStore from '../store/useTableStore';
 import useCatalogPageStore from '../store/useCatalogPageStore';
 import useImageStore from '../store/useImageStore';
-import { NAME_PATTERNS, SKU_PATTERNS, isPriceHeader } from '../utils/cardColumns';
+import { isPriceHeader, nameColumnIndex } from '../utils/cardColumns';
 import { formatPrice, extractCurrencyFromName } from '../utils/formatCell';
 
 // Namnkolumnen: SAMMA heuristik som katalogkorten (delade cardColumns) —
 // svenska synonymer ("Ben.") känns igen och en SKU-kolumn ("Artikel") blir
-// aldrig namnkälla. Utan detta presenterades importerade produkter för Kaisa
-// som LMP-koder: produktfrågor via riktiga namn missade, golden-svaret fick
-// fel fakta och add_product skrev namnet i Artikel (cowork R3 fynd 1/3/5).
-export function nameColumnIndex(headers) {
-  let i = headers.findIndex((h) => NAME_PATTERNS.test((h.name || '').trim()));
-  if (i < 0) {
-    i = headers.findIndex((h) =>
-      (!h.type || h.type === 'text') && !SKU_PATTERNS.test((h.name || '').trim()));
-  }
-  if (i < 0) i = headers.findIndex((h) => !h.type || h.type === 'text');
-  return i;
-}
+// aldrig namnkälla. Bor nu i cardColumns (en enda kanon som katalogen OCKSÅ
+// använder, cowork 2026-08-18 F7). Re-exporteras här för befintliga importer.
+export { nameColumnIndex };
 
 export function buildAgentContext() {
   const { headers, rows } = useTableStore.getState();

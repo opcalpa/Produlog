@@ -24,7 +24,7 @@ export const MUTATING_TYPES = new Set([
   'set_template', 'set_document_style', 'set_column_role',
   'rename_column', 'update_product', 'add_product', 'hide_product',
   'import_data', 'bulk_image_role', 'remove_rows', 'set_column_type',
-  'batch_text_transform', 'add_language_column',
+  'batch_text_transform', 'add_language_column', 'extract_columns',
 ]);
 
 function applyOne(action) {
@@ -125,6 +125,46 @@ function applyOne(action) {
         lang: action.targetLang, langLabel: action.langLabel, edits,
       });
       return newId ? { nav: 'data' } : null;
+    }
+    case 'extract_columns': {
+      // Fas 4 EXTRAHERA: skriv ut attribut ur fritext till egna kolumner.
+      // ADDITIVT: en befintlig kolumn med samma namn återanvänds och BARA
+      // tomma celler skrivs — icke-tomma värden ägs av användaren och rörs
+      // aldrig. Nya kolumner skapas via publika addColumn + updateHeader
+      // (samma komponering som add_product: addRow + updateCell). Allt ångras
+      // via composite-snapshoten.
+      const cols = (action.columns || []).map((c) => String(c ?? '').trim()).filter(Boolean);
+      const rowsIn = (action.rows || []).filter((r) => r && r.rowId);
+      if (!cols.length || !rowsIn.length) return null;
+      const eq = (a, b) => String(a ?? '').trim().toLowerCase() === String(b ?? '').trim().toLowerCase();
+      const colIndexes = [];
+      for (const name of cols) {
+        let idx = useTableStore.getState().headers.findIndex((h) => eq(h.name, name));
+        if (idx < 0) {
+          useTableStore.getState().addColumn();
+          const after = useTableStore.getState();
+          idx = after.headers.length - 1;
+          after.updateHeader(idx, name);
+        }
+        colIndexes.push(idx);
+      }
+      const fresh = useTableStore.getState();
+      const rowById = new Map(fresh.rows.map((r) => [r.id, r]));
+      const updates = [];
+      for (const r of rowsIn) {
+        const row = rowById.get(r.rowId);
+        if (!row) continue;
+        (r.values || []).forEach((v, i) => {
+          const value = String(v ?? '').trim();
+          const colIdx = colIndexes[i];
+          if (!value || !(colIdx >= 0)) return;
+          if (String(row.cells?.[colIdx] ?? '').trim()) return; // aldrig över befintligt
+          updates.push({ rowId: r.rowId, colIndex: colIdx, value });
+        });
+      }
+      if (!updates.length) return null;
+      fresh.setCells(updates);
+      return { nav: 'data' };
     }
     case 'set_column_type': {
       // Kaisa data-doktor: sätt en kolumns typ (t.ex. 'price') via SAMMA

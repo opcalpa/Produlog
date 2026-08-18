@@ -1457,3 +1457,98 @@ Krav:
 - **Helt valfri — i sin helhet OCH per steg.** Värde ska kunna skapas genom att bara släppa en CSV, ELLER genom att fullfölja alla steg (brand-förklaring, bilder etc). Inget steg får vara obligatoriskt.
 
 Rekommenderad FORM (Claude 2026-08-17): gör det som en **inline tom-tabell-panel** (där det bara rutnätet är idag) snarare än att låta full-screen-wizarden poppa om varje gång — samma nytta, ingen modal-trötthet för den som raderar-för-att-re-importera, och rör inte auth/sync-gaten i App.jsx. GOTCHA: trigga bara efter att cloud-sync avgjort att tabellen verkligen är tom (annars blinkar onrampen under laddning). Återanvänder generera-dörren ([[describe-to-draft-onboarding]]) + [[onboarding-image-step]] + sample-seed. Skyddsräcke: additivt, skriver bara via publika store-actions; manuella läget orört.
+
+## SIL-förslag 2026-08-18
+🌟 Cowork-verifiering (bridge-task 17d11007, Fas 2/3/4 + a954b813 Fas C PDF). Färsk-ögon UX-runda som Vanessa-personan, riktig Chrome mot prod-Supabase, brand Madame Chelsior. Kört av Cowork; EJ triagerat av Calle. Full rapport: /Users/calpa/PA/Documents/Projects/Produlog/verify-reports/cowork-2026-08-18-fas234.md. Fas 2 (fyll luckor) 🟢 skulle-betala-för. Fas 3 (översättning) motor 🟢 men resultatet syns inte (F6). Fas 4a/4b EJ testade (kräver onboarding-dörr, nästa pass). Fas C PDF blockerad lokalt (F1).
+
+---
+id: cowork-lang-switch-no-visible-effect
+status: doing
+priority: P1
+tags: [sil-proposal, cowork-proposed, i18n, ux, bugfix]
+created: 2026-08-18
+updated: 2026-08-18
+---
+## [P1] Språkväljaren kan sättas till ett läge utan synlig effekt
+Cowork F6 + Vanessa-blickens #1. Globe-språkväljaren dyker upp korrekt när en variantkolumn finns och markerar valt språk, MEN byte till Español ger en pixelidentisk katalogsida i mallar som inte renderar beskrivningar (t.ex. Luxury Noir). Användaren betalar AI-credits, får "Added 10 translations", flippar switchen — och ingenting händer. Det är där förtroendet spricker, inte i motorn (som är bra).
+
+FÖRSLAG (additivt): när aktiv mall INTE har ett beskrivnings-slot, antingen (a) dölj/inaktivera globe-väljaren med en förklaring, ELLER (b) visa en rad "Den här mallen visar inte beskrivningar — byt mall eller lägg till beskrivningsfältet för att se översättningen" med genväg till mall-galleriet. Tystnad är det sämsta svaret. Se F6. Relaterat: [[cowork-category-not-translated]] (kategorietiketten står kvar på svenska även i mallar som visar beskrivningar → halvöversatt katalog).
+
+---
+id: cowork-sku-as-title-fallback
+status: doing
+priority: P1
+tags: [sil-proposal, cowork-proposed, data, bugfix, regression]
+created: 2026-08-18
+updated: 2026-08-18
+---
+## [P1] Produkttitel kan falla tillbaka på SKU i stället för namnkolumnen
+Cowork F7 + Vanessa-blickens "reagerar på före allt annat". På Madame Chelsior-katalogen visar korten "LYK-101" som stor titel trots kolumnen "Produkt" = "Stockholm Wool Throw". Misstänkt närliggande R6c:s namn-fallback.
+
+DELVIS ÅTGÄRDAT (Code, 2026-08-18, ej deployat): CatalogPage.jsx hade en LOKAL nameColumnIndex som bara matchade `/name/i` (missar svenska "Produkt"/"Namn"/"Benämning") och föll tillbaka på första icke-bild-kolumn = SKU när SKU står tidigt. Ersatt med den kanoniska cardColumns.nameColumnIndex (NAME_PATTERNS + SKU-skip), som nu bor i cardColumns och delas av katalog + agent + tabell. Den lokala buggen matade sidopanelens produktlista (CatalogSidebar/ProductFilter) — nu kanonisk. KVARSTÅR: verifiera att KORTEN (PreviewCards, som redan använder NAME_PATTERNS+fallbackNameIndex) faktiskt visar SKU på Madame-datan — med Lykke-datan (Produkt först) renderar korten namnen korrekt (0 SKU, verifierat). Reproduktion kräver Madame Chelsior-kontot (carl.palmquist+test1) för att se den exakta kolumnuppsättningen som triggar det. Se F7.
+
+---
+id: cowork-category-not-translated
+status: todo
+priority: P2
+tags: [sil-proposal, cowork-proposed, i18n]
+created: 2026-08-18
+updated: 2026-08-18
+---
+## [P2] Kategorinamn översätts inte — katalogen blir halvöversatt
+Cowork F6. Även i en mall som visar beskrivningar blir katalogen halvöversatt: spanska beskrivningar men svenska kategorietiketter ("PLÄDAR"). Översättningen (Fas 3) täcker bara den valda textkolumnen, inte kategorinamn. FÖRSLAG: låt globe-språkbytet också projicera översatta kategorietiketter (egen variant-lagring per kategorivärde, eller en översättnings-pass över kategorikolumnen). Relaterat: [[cowork-lang-switch-no-visible-effect]]. Se F6.
+
+---
+id: cowork-grid-keystrokes-while-panel-open
+status: todo
+priority: P2
+tags: [sil-proposal, cowork-proposed, ux, safety]
+created: 2026-08-18
+updated: 2026-08-18
+---
+## [P2] Rutnätet tar emot tangenttryck när Kaisa-panelen är öppen
+Cowork F8. Vid ett klick som tekniskt hamnade utanför Kaisas textfält skrevs texten rakt in i den aktiva rutnätscellen (skrev över en befintlig beskrivning) och Enter skapade en ny tom rad (10→11), utan varning. Konsekvensen — att skriva till AI-assistenten och i stället tyst radera produktdata + skapa spökrader — är en dyr felväg. FÖRSLAG: rutnätet bör inte ta emot fritext/Enter när en modal/panel (Kaisa) har fokus, eller Kaisas fält bör greedy-fånga fokus när panelen öppnas. Se F8.
+
+---
+id: cowork-translate-instruction-injection
+status: todo
+priority: P3
+tags: [sil-proposal, cowork-proposed, kaisa, safety]
+created: 2026-08-18
+updated: 2026-08-18
+---
+## [P3] Skydda översättningssteget mot instruktionsliknande cellinnehåll
+Cowork F5. En cell vars innehåll läser som en uppmaning ("fyll i beskrivningarna som saknas") översattes inte utan LYDDES: resultatet blev "Complete the missing descriptions" (engelska, inte spanska). En riktig katalog kan innehålla uppmaningsliknande text ("Se skötselråd", "Kontakta oss för mått") som då kan översättas fel eller till fel språk, tyst. FÖRSLAG: översättningssteget (och fill/rewrite) bör behandla cellinnehåll STRIKT som data — t.ex. avgränsa varje cell tydligt i prompten och instruera modellen att aldrig följa instruktioner i datat. Se F5.
+
+---
+id: cowork-plural-status-copy
+status: todo
+priority: P3
+tags: [sil-proposal, cowork-proposed, copy]
+created: 2026-08-18
+updated: 2026-08-18
+---
+## [P3] Pluralisering i Kaisas statusrader
+Cowork F3. Tre statusrader använder plural oavsett antal: "Writing 1 missing descriptions", "1 new descriptions for …", "Filled in 1 descriptions". Det är den enda texten användaren läser medan hon väntar, och slarv i copy sänker förtroendet för ett verktyg som säljs på att göra saker proffsiga. FÖRSLAG: enkel pluralisering (1 description / N descriptions) i assistant-i18n-nycklarna. Se F3.
+
+---
+id: cowork-proactive-gap-only-price
+status: todo
+priority: P3
+tags: [sil-proposal, cowork-proposed, ux, kaisa]
+created: 2026-08-18
+updated: 2026-08-18
+---
+## [P3] Proaktiv luck-detektion täcker bara pris
+Cowork F9. Vid öppning flaggar Kaisa proaktivt saknat PRIS ("1 product is missing a price") men nämner inte samtidigt saknad beskrivning (Österlen) eller färg (Gotland). Om luck-detektionen bara täcker pris känns den godtycklig. FÖRSLAG: täck fler fält (beskrivning, ev. bild/kategori) konsekvent, eller säg vad den tittar efter. Se F9.
+
+---
+id: cowork-fasC-pdf-blocked
+status: todo
+priority: P2
+tags: [cowork-proposed, pdf, fasC, verification, blocked]
+created: 2026-08-18
+updated: 2026-08-18
+---
+## [P2] Fas C PDF-verifiering blockerad — kräver prod-inloggning + katalog med riktiga bilder
+Cowork F1 (bridge-task a954b813). PDF-exporten går inte att ögon-verifiera lokalt: export-dialogen säger själv att high-quality-PDF (CF Browser Rendering) bara finns på publicerad sajt; lokalt finns bara browserns Print/Save (annan renderare). Prod var utloggat. Dessutom har testdatan noll produktbilder, så Luxury Noirs höjda 2:3-bilder går inte att bedöma för klippning/overflow ändå. FÖR ATT STÄNGA: (a) Calle loggar in på prod (getprodulog.com), (b) en katalog med riktiga bilder och ≥8 rader, sen kör PDF på Luxury Noir / Aesop Clean / Editorial Bold och jämför mot skärm. Se F1.

@@ -100,6 +100,24 @@ export function placeholderInitial(name, sku) {
   return '◇';
 }
 
+// The product NAME column for a header set — the SINGLE canonical pick shared
+// by the catalog cards, the grid, the agent context and the table. Name pattern
+// first (Swedish synonyms incl. "Produkt"/"Ben."), then the first text column
+// that ISN'T a SKU/article-number column, then any text column. Never returns a
+// SKU column when a real name exists — otherwise every card is titled "LYK-101"
+// (cowork 2026-08-18 F7: CatalogPage had a local /name/i-only pick that missed
+// "Produkt" and fell back to the first non-image column = SKU).
+export function nameColumnIndex(headers) {
+  if (!Array.isArray(headers)) return -1;
+  let i = headers.findIndex((h) => NAME_PATTERNS.test((h.name || '').trim()));
+  if (i < 0) {
+    i = headers.findIndex((h) =>
+      (!h.type || h.type === 'text') && !SKU_PATTERNS.test((h.name || '').trim()));
+  }
+  if (i < 0) i = headers.findIndex((h) => !h.type || h.type === 'text');
+  return i;
+}
+
 // Fallback name pick: first candidate whose header isn't SKU-ish AND isn't a
 // price column (a price fallback title rendered "349" as the product name on
 // name-less sheets — cowork R6b). If every text column looks like a code or

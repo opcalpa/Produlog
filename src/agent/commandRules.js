@@ -130,6 +130,7 @@ const L = {
     rewriteIntent: (col) => `Skriver om "${col}" åt dig …`,
     fillIntent: (col) => `Fyller i tomma "${col}" åt dig …`,
     translateIntent: (col, langLabel) => `Översätter "${col}" till ${langLabel} …`,
+    extractIntent: (col) => `Extraherar attribut ur "${col}" …`,
   },
   en: {
     setTemplate: (name) => `Switch template to ${name}`,
@@ -152,6 +153,7 @@ const L = {
     rewriteIntent: (col) => `Rewriting "${col}" for you …`,
     fillIntent: (col) => `Filling in empty "${col}" for you …`,
     translateIntent: (col, langLabel) => `Translating "${col}" into ${langLabel} …`,
+    extractIntent: (col) => `Extracting attributes from "${col}" …`,
   },
 };
 
@@ -417,9 +419,12 @@ function ruleHideProduct(t, ctx, lang) {
 // (0 credits); själva omskrivningen är en async edge-fn (metered, login) som
 // panelen kör och sedan visar en per-rad-diff. Instruktionen skickas ordagrant
 // till modellen, så vi behöver inte tolka stilen — bara veta vilken kolumn.
-const REWRITE_VERB_RE = /\b(skriv\s?om|skriver\s?om|omformulera|formulera\s?om|förbättra|forbattra|piffa|putsa|korta(\s?ner)?|förkorta|forkorta|förläng|forlang|rewrite|rephrase|reword|improve|polish|shorten|lengthen|proofread)\b|fixa\s+(stavning|grammatik|texten)/i;
+// "jämna ut"/"städa"/"snygga till" (längd-/städ-presets, Fas 2-rest) är också
+// omskrivningar — samma motor, instruktionen skickas ordagrant. Inledande \b
+// utelämnas före ord som börjar på å/ä/ö (ASCII-\b matchar aldrig där).
+const REWRITE_VERB_RE = /\b(skriv\s?om|skriver\s?om|omformulera|formulera\s?om|förbättra|forbattra|piffa|putsa|korta(\s?ner)?|förkorta|forkorta|förläng|forlang|städa|stada|snygga\s?till|rewrite|rephrase|reword|improve|polish|shorten|lengthen|proofread|tidy)\b|jämna\s?ut|jamna\s?ut|clean\s?up|even\s?out|fixa\s+(stavning|grammatik|texten)/i;
 const TEXT_TARGET_RE = /\b(beskrivning(ar|arna|en)?|beskriv|description|descriptions|texten|texterna|texter|copy)\b/i;
-const STYLE_MOD_RE = /\b(mer|more|mindre|kortare|längre|langre|lyxig\w*|proffs\w*|professionell\w*|lekfull\w*|formell\w*|casual|säljande|saljande|elegant\w*|minimalis\w*)\b/i;
+const STYLE_MOD_RE = /\b(mer|more|mindre|kortare|längre|langre|lyxig\w*|proffs\w*|professionell\w*|lekfull\w*|formell\w*|casual|säljande|saljande|elegant\w*|minimalis\w*|konsekvent\w*|enhetlig\w*|consistent)\b/i;
 const DESC_NAME_RE = /beskriv|description|\bdesc\b|about|detalj|\bcopy\b|ingress/i;
 
 // Fyll luckor (Fas 2): skriv beskrivningar för produkter som SAKNAR text. Skiljs
@@ -439,6 +444,13 @@ const FILL_VERB_RE = /(fyll\w*|generera|generate|skapa|create|skriv\w*|write|lä
 // mot LANG_LEXICON (samma koder som katalogens språkväljare + edge-fn:en).
 // Skapar en grupperad språkvariant-kolumn ("Beskrivning (ES)") — bas orörd.
 const TRANSLATE_VERB_RE = /översätt\w*|oversätt\w*|oversatt\w*|\btranslate[srd]?\b|\btranslation\b/i;
+
+// Fas 4 EXTRAHERA: "extrahera material och färg ur beskrivningarna" — dra ut
+// attribut ur fritext till egna kolumner. Kräver ett extraherings-verb + en
+// text- ELLER attribut-referens (så "dra ut" ensamt aldrig triggar).
+// Instruktionen skickas ordagrant — edge-fn:en avgör vilka attribut.
+const EXTRACT_VERB_RE = /extrahera\w*|\bextract\w*|(?:dra|plocka|bryt|lyft)\s+ut|pull\s+out/i;
+const EXTRACT_HINT_RE = /attribut|attributes|egenskap\w*|propert(y|ies)|kolumn\w*|columns?|\bfält\b|\bfalt\b|fields?|material|färg\w*|farg\w*|colou?r|storlek\w*|\bsizes?\b|mått|\bmatt\b|dimension|skötsel|skotsel|\bcare\b/i;
 const LANG_LEXICON = [
   { code: 'es', re: /spanska|spansk|espa[nñ]ol|spanish/i, label: 'Español' },
   { code: 'en', re: /engelska|engelsk|english/i, label: 'English' },
@@ -580,6 +592,21 @@ export function routeCommand(text, context, lang = 'sv') {
     }
   }
 
+  // Fas 4 EXTRAHERA: "extrahera material och färg ur beskrivningarna" — dra ut
+  // attribut ur fritext till egna kolumner (bara TOMMA celler skrivs; befintlig
+  // data rörs aldrig). Ligger FÖRE fill/rewrite (delar text-referens) — och
+  // "extrahera" är inget rewrite-verb, så ordningen är säkerhetsbälte, inte krav.
+  if (EXTRACT_VERB_RE.test(t) && (TEXT_TARGET_RE.test(t) || EXTRACT_HINT_RE.test(t))) {
+    const colIndex = descriptionColumnIndex(ctx.headers);
+    if (colIndex >= 0) {
+      return [proposal(
+        { type: 'batch_text_rewrite_intent', mode: 'extract', colIndex, colName: ctx.headers[colIndex].name, instruction: stripped },
+        L[lg].extractIntent(ctx.headers[colIndex].name),
+        0.85,
+      )];
+    }
+  }
+
   // Fas 2 FYLL LUCKOR: "fyll i beskrivningar som saknas" / "skriv beskrivningar
   // för de som saknar". Skiljs från omskrivning via ett saknas/tom/luckor-
   // signalord (eller ett "fyll i / fill gaps"-uttryck) mot en text-referens, så
@@ -649,4 +676,6 @@ export function routeCommand(text, context, lang = 'sv') {
   return out;
 }
 
-export { FIELD_NAME_RE, HELP_TOPICS };
+// descriptionColumnIndex exporteras för panelens preset-chips (visas bara när
+// en beskrivnings-kolumn faktiskt finns — samma heuristik som routingen).
+export { FIELD_NAME_RE, HELP_TOPICS, descriptionColumnIndex };

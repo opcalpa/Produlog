@@ -5,7 +5,7 @@ import { useDemoMode } from '../demo/DemoContext';
 import useAssistantStore from '../../store/useAssistantStore';
 import useSpotlightStore from '../../store/useSpotlightStore';
 import useTableStore from '../../store/useTableStore';
-import { routeCommand, matchHelpTopic } from '../../agent/commandRules';
+import { routeCommand, matchHelpTopic, descriptionColumnIndex } from '../../agent/commandRules';
 import { buildAgentContext } from '../../agent/agentContext';
 import { applyProposals, MUTATING_TYPES } from '../../agent/applyProposals';
 import { restoreAgentSnapshot } from '../../agent/agentSnapshot';
@@ -322,10 +322,14 @@ export default function AssistantWidget() {
     return cards.length + answers.length + showMes.length > 0;
   }
 
-  async function send() {
-    const text = input.trim();
+  // textOverride: preset-chipsen skickar sitt kanoniska kommando genom EXAKT
+  // samma pipeline som skriven text (capture-först, 0 credits) — chipen lär
+  // samtidigt ut frasen. Obs: knappens onClick skickar ett event — bara
+  // strängar räknas som override.
+  async function send(textOverride) {
+    const text = (typeof textOverride === 'string' ? textOverride : input).trim();
     if (!text || busy) return;
-    setInput('');
+    if (typeof textOverride !== 'string') setInput('');
     addMessage({ role: 'user', text });
 
     // "ångra (det där)" i chatten = tryck på senaste kvittots ÅNGRA-knapp.
@@ -504,6 +508,7 @@ export default function AssistantWidget() {
     if (!usable.length) {
       const emptyMsg = mode === 'fill' ? t('assistantFillNothing', colName)
         : mode === 'translate' ? t('assistantTranslateNothing', colName)
+        : mode === 'extract' ? t('assistantExtractNothing', colName)
         : t('assistantRewriteNothing', colName);
       addMessage({ role: 'assistant', text: emptyMsg });
       return;
@@ -511,14 +516,65 @@ export default function AssistantWidget() {
     setBusy(true);
     const workingMsg = mode === 'fill' ? t('assistantFillWorking', usable.length, colName)
       : mode === 'translate' ? t('assistantTranslateWorking', usable.length, langLabel)
+      : mode === 'extract' ? t('assistantExtractWorking', usable.length, colName)
       : t('assistantRewriteWorking', usable.length, colName);
     addMessage({ role: 'assistant', text: workingMsg });
     try {
-      const res = await batchRewrite({ instruction, columnName: colName, items: usable, lang, mode, targetLang });
+      // EXTRAHERA skickar med befintliga (icke-bild) kolumnnamn så modellen
+      // föreslår GENUINT nya attribut, inte sådant som redan har en egen kolumn.
+      const existingColumns = mode === 'extract'
+        ? headers.filter((h) => h.type !== 'image' && !/bild|image|photo|foto|url|länk|link|logo|thumbnail/i.test(h.name || '')).map((h) => h.name).filter(Boolean)
+        : undefined;
+      const res = await batchRewrite({ instruction, columnName: colName, items: usable, lang, mode, targetLang, existingColumns });
       if (res.userError) { addMessage({ role: 'assistant', text: res.userError }); return; }
-      if (res.error) { addMessage({ role: 'assistant', text: t('assistantRewriteFailed') }); return; }
+      if (res.error) { addMessage({ role: 'assistant', text: t(mode === 'extract' ? 'assistantExtractFailed' : 'assistantRewriteFailed') }); return; }
       const textById = new Map(usable.map((it) => [it.rowId, it.text]));
       const nameById = new Map(usable.map((it) => [it.rowId, it.name]));
+
+      // EXTRAHERA: svaret är kolumner + per-rad värde-arrayer (inte text-edits).
+      // Guard: en äldre deployad edge-fn (utan extract-mode) svarar utan
+      // columns → ärligt fel i stället för fel-applicering.
+      if (mode === 'extract') {
+        const columns = (res.columns || []).map((c) => String(c ?? '').trim()).filter(Boolean);
+        if (!columns.length) { addMessage({ role: 'assistant', text: t('assistantExtractNoChange') }); return; }
+        // Sanningsenlig review: applyren skriver BARA tomma celler (ny kolumn
+        // eller befintlig tom cell). Räkna ut det HÄR så korten aldrig visar en
+        // rad som sedan tyst hoppas — annars ser en no-op ut som ett fel.
+        const eq = (a, b) => String(a ?? '').trim().toLowerCase() === String(b ?? '').trim().toLowerCase();
+        const colTargetIdx = columns.map((name) => { const i = headers.findIndex((h) => eq(h.name, name)); return i; });
+        const rowById = new Map(rows.map((r) => [r.id, r]));
+        const isWritable = (colIdx, rowId) => {
+          const ci = colTargetIdx[colIdx];
+          if (ci < 0) return true;                                    // ny kolumn → allt tomt
+          const row = rowById.get(rowId);
+          return !!row && !String(row.cells?.[ci] ?? '').trim();      // befintlig → bara tom cell
+        };
+        // Behåll bara kolumner som har minst en skrivbar, icke-tom cell.
+        const keepIdx = columns
+          .map((_c, i) => i)
+          .filter((i) => (res.edits || []).some((e) => Array.isArray(e.values) && String(e.values[i] ?? '').trim() && textById.has(e.rowId) && isWritable(i, e.rowId)));
+        const keepCols = keepIdx.map((i) => columns[i]);
+        const exRows = (res.edits || [])
+          .filter((e) => textById.has(e.rowId) && Array.isArray(e.values))
+          .map((e) => ({
+            rowId: e.rowId,
+            name: nameById.get(e.rowId) || '',
+            values: keepIdx.map((i) => (isWritable(i, e.rowId) ? String(e.values[i] ?? '').trim() : '')),
+          }))
+          .filter((r) => r.values.some((v) => v.trim()));
+        if (!keepCols.length || !exRows.length) { addMessage({ role: 'assistant', text: t('assistantExtractNoChange') }); return; }
+        addMessage({
+          role: 'assistant',
+          proposals: [{
+            id: `ex_${Date.now()}`,
+            summary: t('assistantExtractReview', exRows.length, keepCols.join(' · ')),
+            action: { type: 'extract_columns', columns: keepCols, rows: exRows, colName },
+            state: 'pending',
+          }],
+        });
+        trackAgentEvent('proposed', { source: 'edge', actionType: 'extract_columns' });
+        return;
+      }
       // För översättning skrivs resultatet till en NY grupperad variant-kolumn,
       // inte över bas-cellen → oldValue = original (visas som referens, inte
       // överskrivs). För fill är oldValue tom. För rewrite = befintlig text.
@@ -588,6 +644,35 @@ export default function AssistantWidget() {
     addMessage({ role: 'assistant', receipt: { items: receipts, snapshot, undone: false } });
   }
 
+  // Genomför en granskad extrahering: bara icke-hoppade rader, med (ev.
+  // redigerade) värden. batchState per rad: { skip, values: { [colIdx]: v } }.
+  // Samma applyProposals-väg → kvitto + Ångra ärvs.
+  function applyExtract(msg, p) {
+    const rowState = batchState[p.id] || {};
+    const finalRows = p.action.rows
+      .filter((r) => !rowState[r.rowId]?.skip)
+      .map((r) => ({
+        ...r,
+        values: r.values.map((v, i) => {
+          const ov = rowState[r.rowId]?.values?.[i];
+          return ov != null ? ov : v;
+        }),
+      }))
+      .filter((r) => r.values.some((v) => String(v ?? '').trim()));
+    if (!finalRows.length) { dismissProposal(msg, p.id); return; }
+    const applied = {
+      ...p,
+      summary: t('assistantExtractApplied', finalRows.length, p.action.columns.join(' · ')),
+      action: { ...p.action, rows: finalRows },
+    };
+    const { snapshot, receipts } = applyProposals([applied]);
+    updateMessage(msg.id, {
+      proposals: msg.proposals.map((x) => (x.id === p.id ? { ...x, state: 'applied' } : x)),
+    });
+    trackAgentEvent('applied', { source: 'edge', actionType: 'extract_columns' });
+    addMessage({ role: 'assistant', receipt: { items: receipts, snapshot, undone: false } });
+  }
+
   function dismissProposal(msg, id) {
     const prop = msg.proposals.find((p) => p.id === id);
     updateMessage(msg.id, {
@@ -628,6 +713,25 @@ export default function AssistantWidget() {
     restoreAgentSnapshot(msg.receipt.snapshot);
     updateMessage(msg.id, { receipt: { ...msg.receipt, undone: true } });
     trackAgentEvent('undone', { actionType: msg.receipt.items?.[0]?.summary ? 'receipt' : null });
+  }
+
+  // Preset-chips (Fas 2-rest): kanoniska batch-transform-kommandon som chips
+  // ovanför inputfältet — visas bara när det finns en beskrivnings-kolumn med
+  // text (samma heuristik som routingen), så de aldrig pekar in i tomma luften.
+  // Klick = skicka frasen genom vanliga send() (capture-först, bekräfta-först).
+  const TRANSFORM_PRESETS = [
+    ['assistantPresetShorten', 'assistantPresetShortenCmd'],
+    ['assistantPresetEven', 'assistantPresetEvenCmd'],
+    ['assistantPresetCleanup', 'assistantPresetCleanupCmd'],
+    ['assistantPresetExtract', 'assistantPresetExtractCmd'],
+  ];
+  let showPresets = false;
+  if (open) {
+    try {
+      const { headers, rows } = useTableStore.getState();
+      const di = descriptionColumnIndex(headers);
+      showPresets = di >= 0 && rows.some((r) => !r.hidden && String(r.cells?.[di] ?? '').trim());
+    } catch { /* table store unavailable — chips stay hidden */ }
   }
 
   const mono9 = { fontSize: 9, letterSpacing: '0.08em' };
@@ -724,7 +828,54 @@ export default function AssistantWidget() {
                       <div key={p.id} style={{ border: '1px solid var(--rule-2)', background: 'var(--bg-3)', padding: '8px 10px', opacity: p.state === 'dismissed' ? 0.45 : 1 }}>
                         <div style={{ fontSize: 11.5, color: 'var(--fg)', lineHeight: 1.45 }}>{p.summary}</div>
                         {p.reason && <div style={{ fontSize: 10, color: 'var(--fg-3)', marginTop: 3, lineHeight: 1.4 }}>{p.reason}</div>}
-                        {(p.action.type === 'batch_text_transform' || p.action.type === 'add_language_column') ? (
+                        {p.action.type === 'extract_columns' ? (
+                          /* Extrahering: per-rad kort med ett litet fält per attribut-kolumn */
+                          p.state === 'pending' ? (
+                            <>
+                              <div className="pl-scroll-x-hidden" style={{ maxHeight: 260, overflowY: 'auto', marginTop: 6, display: 'flex', flexDirection: 'column', gap: 6 }}>
+                                {p.action.rows.map((r) => {
+                                  const rs = (batchState[p.id] || {})[r.rowId] || {};
+                                  const skip = !!rs.skip;
+                                  return (
+                                    <div key={r.rowId} style={{ border: '1px solid var(--rule-2)', padding: '5px 6px', opacity: skip ? 0.4 : 1 }}>
+                                      <div style={{ display: 'flex', justifyContent: 'space-between', gap: 6, alignItems: 'baseline' }}>
+                                        <span className="pl-mono pl-caps" style={{ ...mono9, color: 'var(--fg-3)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{r.name || '—'}</span>
+                                        <button
+                                          className="pl-mono pl-caps"
+                                          style={{ ...mono9, background: 'transparent', border: 0, color: skip ? 'var(--accent)' : 'var(--fg-3)', cursor: 'pointer', flexShrink: 0 }}
+                                          onClick={() => setBatchState((s) => ({ ...s, [p.id]: { ...(s[p.id] || {}), [r.rowId]: { ...rs, skip: !skip } } }))}
+                                        >
+                                          {skip ? t('assistantRewriteInclude') : t('assistantRewriteSkip')}
+                                        </button>
+                                      </div>
+                                      {p.action.columns.map((c, i) => (
+                                        <div key={c} style={{ display: 'flex', alignItems: 'center', gap: 5, marginTop: 3 }}>
+                                          <span className="pl-mono pl-caps" style={{ ...mono9, color: 'var(--fg-4)', flexShrink: 0, width: 76, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={c}>{c}</span>
+                                          <input
+                                            value={rs.values?.[i] != null ? rs.values[i] : r.values[i]}
+                                            disabled={skip}
+                                            onChange={(ev) => { const nv = ev.target.value; setBatchState((s) => { const prevRs = (s[p.id] || {})[r.rowId] || {}; return { ...s, [p.id]: { ...(s[p.id] || {}), [r.rowId]: { ...prevRs, values: { ...(prevRs.values || {}), [i]: nv } } } }; }); }}
+                                            style={{ flex: 1, minWidth: 0, fontSize: 11, background: 'var(--bg-2)', color: 'var(--fg)', border: '1px solid var(--rule-2)', padding: '2px 5px' }}
+                                          />
+                                        </div>
+                                      ))}
+                                    </div>
+                                  );
+                                })}
+                              </div>
+                              <div style={{ display: 'flex', gap: 6, marginTop: 7 }}>
+                                <button className="pl-mono pl-caps" style={btnSmall} onClick={() => applyExtract(m, p)}>{t('assistantApply')}</button>
+                                <button className="pl-mono pl-caps" style={btnGhost} onClick={() => dismissProposal(m, p.id)}>{t('assistantDismiss')}</button>
+                              </div>
+                            </>
+                          ) : (
+                            <div style={{ display: 'flex', gap: 6, marginTop: 7 }}>
+                              <span className="pl-mono pl-caps" style={{ ...mono9, color: p.state === 'applied' ? 'var(--accent)' : 'var(--fg-3)' }}>
+                                {p.state === 'applied' ? t('assistantApplied') : t('assistantDismissed')}
+                              </span>
+                            </div>
+                          )
+                        ) : (p.action.type === 'batch_text_transform' || p.action.type === 'add_language_column') ? (
                           /* Batch text-transform / översättning: per-rad-diff (källa → ny, redigerbar, hoppa) */
                           p.state === 'pending' ? (
                             <>
@@ -858,8 +1009,25 @@ export default function AssistantWidget() {
             )}
           </div>
 
+          {/* Preset-chips: batch-transform-genvägar (skickar kanoniska kommandon) */}
+          {showPresets && (
+            <div style={{ display: 'flex', gap: 5, padding: '7px 13px 0', overflowX: 'auto', scrollbarWidth: 'none', flexShrink: 0, borderTop: '1px solid var(--rule-2)' }}>
+              {TRANSFORM_PRESETS.map(([labelKey, cmdKey]) => (
+                <button
+                  key={labelKey}
+                  className="pl-mono pl-caps"
+                  disabled={busy}
+                  onClick={() => send(t(cmdKey))}
+                  style={{ ...mono9, flexShrink: 0, padding: '3px 8px', background: 'transparent', color: 'var(--fg-3)', border: '1px solid var(--rule-2)', borderRadius: 3, cursor: 'pointer', whiteSpace: 'nowrap', opacity: busy ? 0.5 : 1 }}
+                >
+                  ✦ {t(labelKey)}
+                </button>
+              ))}
+            </div>
+          )}
+
           {/* Input */}
-          <div style={{ display: 'flex', gap: 7, padding: '9px 13px', borderTop: '1px solid var(--rule-2)' }}>
+          <div style={{ display: 'flex', gap: 7, padding: '9px 13px', borderTop: showPresets ? 0 : '1px solid var(--rule-2)' }}>
             <input
               ref={fileInputRef}
               type="file"

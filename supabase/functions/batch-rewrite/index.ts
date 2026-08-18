@@ -3,7 +3,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2"
 import { traceLLM } from "../_shared/aidev-trace.ts"
 
 // batch-rewrite — Kaisa's batch text-transform engine. ONE bounded Haiku
-// structured-output call over a whole column of product text. Three modes share
+// structured-output call over a whole column of product text. Four modes share
 // this endpoint (all metered identically, one batch = one metered call):
 //   - rewrite   (default): rewrite existing text per an instruction ("more
 //     luxurious", "shorter", "fix the grammar"). Language is PRESERVED.
@@ -12,6 +12,9 @@ import { traceLLM } from "../_shared/aidev-trace.ts"
 //     language follows the source data.
 //   - translate : translate existing text into a target language. Facts are
 //     preserved; the LANGUAGE changes (this is the ONE mode that translates).
+//   - extract   : pull structured attributes (material, color, size …) OUT of
+//     the free text into a small shared set of columns. Values must be stated
+//     in the text — empty string when absent, never a guess.
 // The result is reviewed per-row (old/blank/source → new, accept/edit/skip) and
 // applied via the normal undoable table write. Server-key (users never supply
 // keys or the prompt).
@@ -21,7 +24,7 @@ import { traceLLM } from "../_shared/aidev-trace.ts"
 // HARD-CODED server-side (never client-supplied — the analyze-image mistake the
 // readiness-paid-endpoints-metering card calls out).
 
-const VERSION = 'batch-rewrite:v2';
+const VERSION = 'batch-rewrite:v3';
 const MODEL = 'claude-haiku-4-5';
 const MAX_TOKENS = 4096;
 const DAILY_LIMIT_PER_USER = 50;
@@ -121,6 +124,55 @@ function translatePrompt(targetName: string) {
   );
 }
 
+const EXTRACT_PROMPT =
+  'You are a data specialist for premium product catalogs. You are given an ' +
+  'optional user instruction, an optional list of columns that ALREADY EXIST, ' +
+  'and a list of product entries (id, product name, and one free-text column — ' +
+  'usually a description). EXTRACT structured attributes from each entry into a ' +
+  'SMALL shared set of NEW columns.\n' +
+  'Hard rules:\n' +
+  '- If the instruction names specific attributes, extract exactly those. ' +
+  'Otherwise choose up to 4 attributes that genuinely recur across the texts ' +
+  '(e.g. material, color, size, care, origin).\n' +
+  '- NEVER propose a column that already exists (case-insensitive match against ' +
+  'the existing-columns list, or an obvious synonym of one). Only pull out ' +
+  'attributes that are NOT already their own column — the point is to structure ' +
+  'what is currently buried in the free text.\n' +
+  '- Name the columns in the SAME LANGUAGE as the source data.\n' +
+  '- Every value must be stated in (or directly readable from) that entry\'s ' +
+  'text or product name. NEVER guess or infer a value that is not written — ' +
+  'return an empty string for that entry instead.\n' +
+  '- Values are short (a word or a few words), not sentences. Keep units and ' +
+  'spelling as written in the source.\n' +
+  '- Return the columns array ONCE, and for each id a values array aligned ' +
+  'with the columns (same length, same order).\n' +
+  '- If nothing worth extracting remains (everything is already a column), ' +
+  'return an empty columns array.\n' +
+  '- Never output anything except the structured result.';
+
+const MAX_EXTRACT_COLUMNS = 5;
+
+const EXTRACT_SCHEMA = {
+  type: 'object',
+  additionalProperties: false,
+  properties: {
+    columns: { type: 'array', items: { type: 'string' } },
+    edits: {
+      type: 'array',
+      items: {
+        type: 'object',
+        additionalProperties: false,
+        properties: {
+          rowId: { type: 'string' },
+          values: { type: 'array', items: { type: 'string' } },
+        },
+        required: ['rowId', 'values'],
+      },
+    },
+  },
+  required: ['columns', 'edits'],
+};
+
 const SCHEMA = {
   type: 'object',
   additionalProperties: false,
@@ -154,8 +206,8 @@ serve(async (req) => {
     if (!userId) return json(req, { error: 'USER_FACING_LOGIN: Log in to let Kaisa edit your text.' }, 401);
 
     const body = await req.json();
-    const mode: string = ['rewrite', 'fill', 'translate'].includes(body?.mode) ? body.mode : 'rewrite';
-    const { instruction, columnName, items, targetLang } = body;
+    const mode: string = ['rewrite', 'fill', 'translate', 'extract'].includes(body?.mode) ? body.mode : 'rewrite';
+    const { instruction, columnName, items, targetLang, existingColumns } = body;
     if (!Array.isArray(items) || !items.length) return json(req, { error: 'items is required' }, 400);
     if (mode === 'rewrite' && (!instruction || typeof instruction !== 'string')) {
       return json(req, { error: 'instruction is required' }, 400);
@@ -204,10 +256,21 @@ serve(async (req) => {
     const systemPrompt =
       mode === 'fill' ? FILL_PROMPT
       : mode === 'translate' ? translatePrompt(targetName!)
+      : mode === 'extract' ? EXTRACT_PROMPT
       : REWRITE_PROMPT;
 
     let userText: string;
-    if (mode === 'fill') {
+    if (mode === 'extract') {
+      const existing = Array.isArray(existingColumns)
+        ? existingColumns.map((c: unknown) => String(c ?? '').trim()).filter(Boolean).slice(0, 40)
+        : [];
+      userText =
+        (instruction ? `Instruction: ${String(instruction).slice(0, 300)}\n` : '') +
+        (columnName ? `Source column: ${String(columnName).slice(0, 60)}\n` : '') +
+        (existing.length ? `Columns that ALREADY exist (do NOT propose these or their synonyms): ${existing.join(', ')}\n` : '') +
+        `\nEntries (extract attributes from each entry's text; return the exact rowId):\n` +
+        safeItems.map((it) => `- rowId: ${it.rowId}\n  product: ${it.name || '(unnamed)'}\n  text: ${it.text}`).join('\n');
+    } else if (mode === 'fill') {
       userText =
         (columnName ? `Column to write: ${String(columnName).slice(0, 60)}\n` : '') +
         `\nProducts (write each product's description; return the exact rowId):\n` +
@@ -235,7 +298,7 @@ serve(async (req) => {
         model: MODEL,
         max_tokens: MAX_TOKENS,
         system: [{ type: 'text', text: systemPrompt, cache_control: { type: 'ephemeral' } }],
-        output_config: { format: { type: 'json_schema', schema: SCHEMA } },
+        output_config: { format: { type: 'json_schema', schema: mode === 'extract' ? EXTRACT_SCHEMA : SCHEMA } },
         messages: [{ role: 'user', content: userText }],
       }),
     });
@@ -250,19 +313,37 @@ serve(async (req) => {
     });
 
     const textBlock = Array.isArray(data.content) ? data.content.find((b: { type: string }) => b.type === 'text')?.text : null;
-    let parsed: { edits?: Array<{ rowId?: string; text?: string }> } | null = null;
+    let parsed: { edits?: Array<{ rowId?: string; text?: string; values?: string[] }>; columns?: string[] } | null = null;
     try { parsed = JSON.parse(textBlock || ''); } catch { /* leave null */ }
     if (!parsed || !Array.isArray(parsed.edits)) return json(req, { error: 'AI returned no usable edits' }, 502);
 
     // Keep only edits that map to an item we sent (guards against hallucinated ids).
     const sentIds = new Set(safeItems.map((it) => it.rowId));
-    const edits = parsed.edits
-      .filter((e) => e && typeof e.rowId === 'string' && sentIds.has(e.rowId) && typeof e.text === 'string')
-      .map((e) => ({ rowId: e.rowId as string, text: String(e.text).slice(0, MAX_TEXT_LEN * 2) }));
 
     // Book usage (accounting failure must not fail a good response). Wrap in a
     // real Promise — the Postgrest builder is thenable but has no .catch.
     try { await admin.from('agent_route_usage').insert({ user_id: userId }); } catch { /* ignore */ }
+
+    if (mode === 'extract') {
+      // Columns are capped + cleaned; each edit's values array is aligned to
+      // the final columns list (slice) with short, trimmed values.
+      const columns = (Array.isArray(parsed.columns) ? parsed.columns : [])
+        .map((c) => String(c ?? '').trim().slice(0, 40))
+        .filter(Boolean)
+        .slice(0, MAX_EXTRACT_COLUMNS);
+      if (!columns.length) return json(req, { error: 'AI returned no usable columns' }, 502);
+      const extractEdits = parsed.edits
+        .filter((e) => e && typeof e.rowId === 'string' && sentIds.has(e.rowId) && Array.isArray(e.values))
+        .map((e) => ({
+          rowId: e.rowId as string,
+          values: columns.map((_c, i) => String(e.values?.[i] ?? '').trim().slice(0, 120)),
+        }));
+      return json(req, { columns, edits: extractEdits });
+    }
+
+    const edits = parsed.edits
+      .filter((e) => e && typeof e.rowId === 'string' && sentIds.has(e.rowId) && typeof e.text === 'string')
+      .map((e) => ({ rowId: e.rowId as string, text: String(e.text).slice(0, MAX_TEXT_LEN * 2) }));
 
     return json(req, { edits });
   } catch (err) {

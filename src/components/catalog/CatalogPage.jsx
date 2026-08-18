@@ -31,7 +31,7 @@ import EditorInspector from './EditorInspector';
 import ShapeInspector from './ShapeInspector';
 import CatalogSelectionStyles from './CatalogSelectionStyles';
 import useCatalogSelectionStore from '../../hooks/useCatalogSelection';
-import { SKU_PATTERNS, isPriceHeader, isWholesaleName } from '../../utils/cardColumns';
+import { SKU_PATTERNS, isPriceHeader, isWholesaleName, nameColumnIndex as pickNameColumnIndex } from '../../utils/cardColumns';
 import { isLangVariant, availableCatalogLangs } from '../../utils/langVariants';
 import DocumentPreview from './DocumentPreview';
 import GenerationSummaryRail from './GenerationSummaryRail';
@@ -701,12 +701,13 @@ export default function CatalogPage({ forceBare = false } = {}) {
     return categoryFilteredRows.filter((row) => !excludedProductIds.has(row.id));
   }, [categoryFilteredRows, excludedProductIds]);
 
+  // Canonical name-column pick (cardColumns) — Swedish synonyms incl. "Produkt"
+  // and never a SKU fallback. A local /name/i-only version titled every card
+  // with the article number (cowork 2026-08-18 F7). Clamp to 0 so downstream
+  // index math (which assumes a valid column) never sees -1 on an empty sheet.
   const nameColumnIndex = useMemo(() => {
-    const nameIdx = headers.findIndex((h) => /name/i.test(h.name));
-    if (nameIdx >= 0) return nameIdx;
-    // Fallback: first non-image column
-    const nonImage = headers.findIndex((h) => !/image|img|photo|picture/i.test(h.name));
-    return nonImage >= 0 ? nonImage : 0;
+    const i = pickNameColumnIndex(headers);
+    return i >= 0 ? i : 0;
   }, [headers]);
 
   // Accessories ("Tillbehör till") — parent→add-on lookup built from the rows
