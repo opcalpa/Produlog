@@ -51,7 +51,7 @@ export default function TableHeader({
   onFileDrop,
 }) {
   const t = useT();
-  const { updateHeader, updateHeaderType, removeColumn, setHeaderRole, toggleColumnHidden } = useTableStore();
+  const { updateHeader, updateHeaderType, removeColumn, setHeaderRole, toggleColumnHidden, setHeaderColor } = useTableStore();
   const rows = useTableStore((s) => s.rows);
   const headers = useTableStore((s) => s.headers);
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -142,6 +142,9 @@ export default function TableHeader({
       style={{
         ...(width ? { width, minWidth: width, maxWidth: width } : {}),
         ...(pinStyle || {}),
+        // Kolumnfärg (column-groups skiva 3): en tydlig ton i huvudet +
+        // en färgad underkant. Selection/drop-states vinner över färgen.
+        ...(header.color ? { background: `color-mix(in srgb, ${header.color} 30%, var(--bg-2))`, boxShadow: `inset 0 -2px 0 0 ${header.color}` } : {}),
         ...(isDragOver ? { boxShadow: 'inset 2px 0 0 0 var(--accent)' } : {}),
         ...(selected ? { background: 'color-mix(in srgb, var(--accent) 45%, var(--bg))', boxShadow: 'inset 0 -2px 0 0 var(--accent), inset 0 0 0 1px var(--accent)' } : {}),
         ...(fileDropHover ? { boxShadow: 'inset 0 0 0 2px var(--accent)', background: 'var(--accent-tint)' } : {}),
@@ -248,6 +251,7 @@ export default function TableHeader({
           onTogglePin={onTogglePin}
           filterValue={filterValue}
           onFilterChange={onFilterChange}
+          onSetColor={(ci, color) => setHeaderColor(ci, color)}
           onClose={() => setMenuPosition(null)}
         />
       )}

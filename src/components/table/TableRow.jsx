@@ -9,6 +9,7 @@ import AccessoryPicker from './AccessoryPicker';
 import { isAccessoryRole } from '../../lib/accessoryColumns';
 import { useT } from '../../i18n/useI18n';
 import { formatCellValue, isNumericType, parseDate } from '../../utils/formatCell';
+import { effectiveColumnColor } from '../../utils/langVariants';
 
 // Keep only what a numeric column accepts while typing (digits, separators,
 // sign) so letters never land in a Number/Amount cell.
@@ -246,6 +247,10 @@ export default function TableRow({ row, headers, skuColumnIndex, duplicateSkus, 
             style={{
               ...(hasWidth ? { maxWidth: hasWidth, width: hasWidth } : {}),
               ...(isPinned ? { position: 'sticky', left: 0, backgroundColor: 'var(--app-bg, var(--bg-2))' } : {}),
+              // Kolumnfärg (column-groups skiva 3): mycket lätt ton så datat
+              // läses obehindrat. Språkvarianter ärver basens färg (gruppen
+              // tonas som EN enhet). Selection/active-states nedan vinner.
+              ...((() => { const c = effectiveColumnColor(headers, header); return c ? { background: `color-mix(in srgb, ${c} 10%, transparent)` } : {}; })()),
               // Multi-cell selection tint sits under the active-cell border.
               ...(isCellSelected && !isActiveCell ? { background: 'color-mix(in srgb, var(--accent) 16%, transparent)' } : {}),
               ...(isActiveCell ? { boxShadow: 'inset 0 0 0 1px var(--accent)', background: 'color-mix(in srgb, var(--accent) 8%, transparent)' } : {}),

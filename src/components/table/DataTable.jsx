@@ -1270,6 +1270,9 @@ export default function DataTable({
                     k += 1;
                   }
                   const collapsed = g.variantIndexes.every((vi) => headers[vi]?.hidden);
+                  // Grupp-fliken ärver basens kolumnfärg (skiva 3) — gruppen
+                  // läses som EN färgad enhet när basen är markerad.
+                  const gc = headers[g.baseIndex]?.color;
                   cells.push(
                     <th
                       key={`gt-${g.baseIndex}`}
@@ -1283,11 +1286,14 @@ export default function DataTable({
                         className="pl-mono pl-caps"
                         style={{
                           display: 'flex', alignItems: 'center', gap: 5, justifyContent: 'center',
-                          fontSize: 8.5, letterSpacing: '0.06em', color: 'var(--fg-3)',
+                          fontSize: 8.5, letterSpacing: '0.06em',
+                          color: gc ? `color-mix(in srgb, ${gc} 60%, var(--fg))` : 'var(--fg-3)',
                           padding: '2px 6px', margin: '0 2px',
-                          borderTop: '1px solid var(--rule-2)', borderLeft: '1px solid var(--rule-2)', borderRight: '1px solid var(--rule-2)',
+                          borderTop: `1px solid ${gc || 'var(--rule-2)'}`,
+                          borderLeft: `1px solid ${gc || 'var(--rule-2)'}`,
+                          borderRight: `1px solid ${gc || 'var(--rule-2)'}`,
                           borderTopLeftRadius: 3, borderTopRightRadius: 3,
-                          background: 'var(--bg-3)',
+                          background: gc ? `color-mix(in srgb, ${gc} 18%, var(--bg-3))` : 'var(--bg-3)',
                         }}
                       >
                         <span style={{ fontSize: 8 }}>{collapsed ? '▸' : '▾'}</span>

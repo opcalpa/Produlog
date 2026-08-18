@@ -185,6 +185,19 @@ const useTableStore = create((set, get) => ({
     persist(get);
   },
 
+  // column-groups skiva 3: färgmarkera en kolumn (null = ta bort färgen).
+  // Färgen bor på headern (som hidden/role) — cellerna tonas lätt i tabellen
+  // och grupp-fliken ärver basens färg. Ren metadata, rör aldrig cellvärden.
+  setHeaderColor(colIndex, color) {
+    const nextHeaders = get().headers.map((h, i) => {
+      if (i !== colIndex) return h;
+      const { color: _drop, ...rest } = h;
+      return color ? { ...rest, color } : rest;
+    });
+    set({ headers: nextHeaders });
+    persist(get);
+  },
+
   addColumn() {
     const { headers, rows } = get();
     const newHeader = { id: genId(), name: `Column ${headers.length + 1}`, type: 'text' };

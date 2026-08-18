@@ -5,6 +5,10 @@ import { IMAGE_ROLES, IMAGE_ROLE_GROUPS } from '../../utils/imageAnalyzer';
 import { CATEGORY_ROLES, categoryLevelLabel, isCategoryRole, levelOfRole } from '../../lib/categoryLevels';
 import { ACCESSORY_ROLE, isAccessoryRole } from '../../lib/accessoryColumns';
 
+// Curated column-marker palette — muted tones that tint without shouting
+// (the data must stay readable through the tint). Shared with the group tab.
+export const COLUMN_COLORS = ['#8fb4d9', '#9ec9a8', '#e3c98f', '#dba3a3', '#b5a8d6', '#a8cfd0'];
+
 // Right-click context menu mounted at absolute (x,y) coordinates over
 // a table column header. Lets the user reclassify a column as
 // Text / Image / Category and pick the appropriate detail (role / level),
@@ -36,6 +40,7 @@ export default function ColumnHeaderMenu({
   onTogglePin,
   filterValue,
   onFilterChange,
+  onSetColor,
   onClose,
 }) {
   const t = useT();
@@ -282,6 +287,34 @@ export default function ColumnHeaderMenu({
         {isPinned ? t('unpinColumn') : t('pinColumn')}
         {isPinned && <span className="ml-auto text-indigo-500">✓</span>}
       </button>
+
+      {/* column-groups skiva 3: färgmarkera kolumnen. Kurerade dämpade toner
+          (samma familj som tabellens övriga chrome) + "ingen". Färgen tonar
+          kolumnhuvud + celler lätt, och grupp-fliken ärver basens färg. */}
+      {onSetColor && (
+        <div className="px-3 py-1.5">
+          <div className="text-[11px] text-gray-500 mb-1">{t('columnColor')}</div>
+          <div className="flex items-center gap-1.5">
+            <button
+              onClick={() => { onSetColor(colIndex, null); onClose(); }}
+              title={t('columnColorNone')}
+              className="w-5 h-5 rounded-full border border-gray-300 flex items-center justify-center text-gray-400 hover:border-gray-500"
+              style={{ fontSize: 10, background: 'white' }}
+            >
+              ∅
+            </button>
+            {COLUMN_COLORS.map((c) => (
+              <button
+                key={c}
+                onClick={() => { onSetColor(colIndex, c); onClose(); }}
+                className="w-5 h-5 rounded-full border hover:scale-110 transition-transform"
+                style={{ background: c, borderColor: header.color === c ? '#111' : 'rgba(0,0,0,0.15)', borderWidth: header.color === c ? 2 : 1 }}
+                title={c}
+              />
+            ))}
+          </div>
+        </div>
+      )}
 
       {/* Migrate an existing column of image URLs into the library as linked
           citizens (one-shot; new URLs are auto-imported on edit). */}

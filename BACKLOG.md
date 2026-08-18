@@ -15,13 +15,30 @@ TVÅ HÅRDA SKYDDSRÄCKEN (gäller alla agent-kort nedan):
 2. DETERMINISTISK FÖRST, LLM VALFRI, SERVER-NYCKEL, MÄTT. Grundgenerering = ren kod = 0 credits (CSV-parse, infer, mall, paginering, auto-bildval, brand). Vibe→mall via nyckelords-regeltabell, ingen LLM i grundläget. AI = opt-in "Förfina med AI", EN liten bounded Haiku-call (inte agent-loop), server-side på Calles nyckel (betatestare matar aldrig nycklar), med cache + rate-limit + meter. Budget-skydd är ett krav, inte en eftertanke.
 
 ---
+id: card-field-order-override
+status: todo
+priority: P3
+tags: [catalog, cards, layout, flexibility, calle-vision]
+created: 2026-08-18
+---
+## Valfri fältordning i kort/tabell-lägen — genomtänkt default, enkel override
+Calles riktning 2026-08-18: appen ska alltid ha en genomtänkt, snygg, strategisk DEFAULT-ordning i varje läge (detta är visionen — smak som default), men flexibiliteten ska tillåta att man ENKELT overridar den — t.ex. visa priset FÖRST på korten, eller en egen ordning i tabellen.
+
+Nuläge: korten renderar sedan 7a7bf25 i en medveten kortordning (namn → beskrivning → övrig meta → pris sist) i stället för rå kolumnordning. Tabellen har redan drag-och-släpp-kolumnordning (reorderColumn). Det som saknas är att KORTEN kan respektera ett uttryckligt användarval.
+
+Bygg: en "Fältordning"-kontroll i Layout-panelen (Design → Product pages) med två lägen: "Smart (rekommenderad)" = dagens kortordning, "Tabellens ordning" = följ kolumnordningen (som användaren redan kan dra om). Ev. tredje läge senare: fri drag-ordning direkt i panelen. Skyddsräcke: additivt — defaulten förblir smart-ordningen; override är opt-in per katalog (documentStyles.cardFieldOrder). Kopplar till [[column-groups]] (samma filosofi: default med valfrihet, inget tvång).
+
+---
+---
 id: column-groups
 status: doing
 priority: P2
 tags: [data, table, columns, ux, i18n, calle-vision]
 created: 2026-08-18
 updated: 2026-08-18
-slice1_done: 2026-08-18 (live-verifierat) — COLLAPSE + FLIK-LAGER shippat. Nya språkvariant-kolumner infogas nu DIREKT EFTER sin bas (useTableStore.addLanguageColumn, med remap av catalogSelectedColumns sa katalogen aldrig tyst byter kolumn) -> gruppen ar sammanhangande. buildColumnGroups(headers) i langVariants.js ger [{baseIndex,name,variantIndexes,memberIndexes,span}]. DataTable renderar en tunn FLIK-RAD i thead ovanfor kolumnhuvudena som spanner gruppen (colSpan mot faktiska renderade slots, absorberade hidden-run-index hoppas over sa alignment aldrig driftar), med gruppnamn + antal + chevron. Klick = falla ihop/expandera hela gruppen via publika setColumnsHidden (icke-destruktivt). Renderas BARA nar en grupp finns -> enspraks-tabeller helt ororda. VERIFIERAT live: "Beskrivning 2"-flik spanner Beskrivning + Beskrivning (Espanol); klick -> varianten blev en '<>'-markor + chevron vande; klick igen -> aterstalld. KVAR: skiva 3 (fargmarkering per kolumn/grupp) + skiva 4 (generalisera till header.groupOf bortom sprak).
+slice1_done: 2026-08-18 (live-verifierat) — COLLAPSE + FLIK-LAGER shippat. Nya språkvariant-kolumner infogas nu DIREKT EFTER sin bas (useTableStore.addLanguageColumn, med remap av catalogSelectedColumns sa katalogen aldrig tyst byter kolumn) -> gruppen ar sammanhangande. buildColumnGroups(headers) i langVariants.js ger [{baseIndex,name,variantIndexes,memberIndexes,span}]. DataTable renderar en tunn FLIK-RAD i thead ovanfor kolumnhuvudena som spanner gruppen (colSpan mot faktiska renderade slots, absorberade hidden-run-index hoppas over sa alignment aldrig driftar), med gruppnamn + antal + chevron. Klick = falla ihop/expandera hela gruppen via publika setColumnsHidden (icke-destruktivt). Renderas BARA nar en grupp finns -> enspraks-tabeller helt ororda. VERIFIERAT live: "Beskrivning 2"-flik spanner Beskrivning + Beskrivning (Espanol); klick -> varianten blev en '<>'-markor + chevron vande; klick igen -> aterstalld. slice3_done: 2026-08-18 (live-verifierat) — FÄRGMARKERING shippat: högerklick på kolumnhuvud → Färg-rad i ColumnHeaderMenu (6 kurerade dämpade toner + ingen; COLUMN_COLORS). setHeaderColor (publik store-action, ren header-metadata). Rendering: kolumnhuvud tonas (30% mix + färgad underkant), celler mycket lätt (10% — datat läses obehindrat), grupp-fliken ärver basens färg, och SPRÅKVARIANTER ÄRVER basens färg utan egen markering (effectiveColumnColor) → gruppen läses som EN färgad enhet. Selection/active-states vinner alltid över färgen.
+princip_valfrihet: Calle 2026-08-18 — grupper är HELT VALFRIA, tvingas aldrig. En grupp uppstår bara när varianter faktiskt finns (idag: översättning). Centrala kolumner (Produkt/SKU/Pris) förblir ogrupperade för alltid om användaren vill. Framtida idé: KAISA FÖRESLÅR gruppering som städ-nudge ("du har 14 kolumner — vill du samla de här 5 spec-kolumnerna under 'Detaljer'?") med Genomför/Avfärda, aldrig auto — hör ihop med [[kaisa-table-column-doctor]].
+KVAR: skiva 4 (generalisera till header.groupOf bortom språk — prisvarianter per marknad, storleksgrupper; manuell "skapa grupp av markerade kolumner").
 ---
 ## Kolumn-grupper — parent-kolumn som samlar varianter (språk m.fl.), med flik-lager, collapse och färg
 Calles vision (2026-08-18, ur översättnings-diskussionen): kunna **gruppera kolumner under en parent-kolumn** i datafliken, så att t.ex. alla produktbeskrivningar — originalet + varje översatt språkvariant — hör visuellt och funktionellt ihop. Man ska snabbt kunna **fälla ihop en hel grupp** (dölja alla översättningar, behålla basen), **färgmarkera** både enskilda kolumner och hela grupper, och se ett **övre flik-/parenteslager** ovanför kolumnhuvudena som binder samman gruppen.

@@ -57,6 +57,19 @@ export function buildColumnGroups(headers) {
   return groups;
 }
 
+// Effective marker color for a column (skiva 3): its own color, else — for a
+// language variant — the base column's color, so a colored group tints its
+// children without each variant needing its own marking.
+export function effectiveColumnColor(headers, header) {
+  if (!header) return null;
+  if (header.color) return header.color;
+  if (isLangVariant(header)) {
+    const base = (headers || []).find((h) => h?.id === header.variantOf);
+    return base?.color || null;
+  }
+  return null;
+}
+
 // Distinct languages available for the catalog switcher = base (source) + every
 // variant language present in the headers. `baseLabel` names the source option.
 export function availableCatalogLangs(headers, baseLabel = 'Original') {
