@@ -32,7 +32,7 @@ import ShapeInspector from './ShapeInspector';
 import CatalogSelectionStyles from './CatalogSelectionStyles';
 import useCatalogSelectionStore from '../../hooks/useCatalogSelection';
 import { SKU_PATTERNS, isPriceHeader, isWholesaleName, nameColumnIndex as pickNameColumnIndex } from '../../utils/cardColumns';
-import { isLangVariant, availableCatalogLangs, activeLangVisibility } from '../../utils/langVariants';
+import { isLangVariant, availableCatalogLangs, activeLangVisibility, findLangVariantIndex } from '../../utils/langVariants';
 import DocumentPreview from './DocumentPreview';
 import GenerationSummaryRail from './GenerationSummaryRail';
 import ReadinessGauge from './ReadinessGauge';
@@ -129,25 +129,7 @@ export default function CatalogPage({ forceBare = false } = {}) {
   // Fas 3: språk katalogen kan visas i = original + varje översatt variant.
   const catalogLangs = useMemo(() => availableCatalogLangs(headers, t('catalogLangOriginal')), [headers, t]);
 
-  // F6: is the active language actually visible? A translation projects onto its
-  // base column's slot, so if that column isn't rendered, the switch does
-  // nothing. Build a notice (with a one-click "reveal the base column" fix) when
-  // so — instead of a silent no-op the user reads as broken.
   const activeLang = documentStyles?.catalogLang || '';
-  const langNotice = useMemo(() => {
-    const vis = activeLangVisibility(headers, selectedColumns, activeLang);
-    if (!vis.hidden) return null;
-    return {
-      note: t('catalogLangHiddenNote'),
-      revealLabel: t('catalogLangReveal', vis.baseName),
-      onReveal: () => setSelectedColumns((prev) => {
-        const cur = Array.isArray(prev) ? prev : [];
-        const add = vis.baseIndexes.filter((i) => !cur.includes(i));
-        return add.length ? [...cur, ...add] : cur;
-      }),
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [headers, selectedColumns, activeLang, t]);
 
   // Keep selectedColumns in sync when headers are added/removed
   // Only remove invalid indices — do NOT auto-add new columns (that would override user's choice)
@@ -186,6 +168,30 @@ export default function CatalogPage({ forceBare = false } = {}) {
 
   const [pageInfo, setPageInfo] = useState({ current: 1, total: 0 });
   const [groupBy, setGroupBy] = useState({ enabled: false, columnIndex: null, secondaryColumnIndex: null, showPrimaryImage: true, showSecondaryImage: true });
+
+  // F6 + kategori-översättning: is the active language actually visible? A
+  // translation projects onto its base column's slot, so if that column is
+  // neither a rendered card column NOR the active grouping column (whose values
+  // surface as group headers), the switch does nothing. Show a notice with a
+  // one-click "reveal the base column" fix instead of a silent no-op.
+  const langNotice = useMemo(() => {
+    const groupBaseIdx = groupBy.enabled
+      ? [groupBy.columnIndex, groupBy.secondaryColumnIndex].filter((i) => i != null)
+      : [];
+    const vis = activeLangVisibility(headers, selectedColumns, activeLang, groupBaseIdx);
+    if (!vis.hidden) return null;
+    return {
+      note: t('catalogLangHiddenNote'),
+      revealLabel: t('catalogLangReveal', vis.baseName),
+      onReveal: () => setSelectedColumns((prev) => {
+        const cur = Array.isArray(prev) ? prev : [];
+        const add = vis.baseIndexes.filter((i) => !cur.includes(i));
+        return add.length ? [...cur, ...add] : cur;
+      }),
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [headers, selectedColumns, activeLang, groupBy, t]);
+
   const [editingPageId, setEditingPageId] = useState(null);
   // Right-click context menu for catalog objects ({ x, y, id, role } | null).
   const [objMenu, setObjMenu] = useState(null);
@@ -760,7 +766,20 @@ export default function CatalogPage({ forceBare = false } = {}) {
     const hidePrimaryImage = groupBy.showPrimaryImage === false;
     const hideSecondaryImage = groupBy.showSecondaryImage === false;
 
-    // Sort rows by primary group, then secondary group
+    // F6/kategori-översättning: group headers must render in the active catalog
+    // language. Break/sort/lookup on the BASE (source) value so grouping stays
+    // stable and category images/descriptions (keyed on the base value) still
+    // resolve; only the DISPLAYED label uses the language variant's value
+    // (fallback to base when a variant cell is empty). Zero cost when no variant.
+    const catVariantIdx = activeLang ? findLangVariantIndex(headers, colIdx, activeLang) : -1;
+    const subVariantIdx = (activeLang && subColIdx !== null) ? findLangVariantIndex(headers, subColIdx, activeLang) : -1;
+    const displayVal = (row, vi, base) => {
+      if (vi < 0) return base;
+      const tv = String(row.cells[vi] ?? '').trim();
+      return tv || base;
+    };
+
+    // Sort rows by primary group, then secondary group (on the base value)
     const sorted = [...flowRows].sort((a, b) => {
       const cmp1 = (a.cells[colIdx] ?? '').localeCompare(b.cells[colIdx] ?? '');
       if (cmp1 !== 0 || subColIdx === null) return cmp1;
@@ -776,11 +795,12 @@ export default function CatalogPage({ forceBare = false } = {}) {
         lastGroup = groupVal;
         lastSubGroup = null;
         const catKey = `${colHeader.name}::${groupVal}`;
+        const label = displayVal(row, catVariantIdx, groupVal);
         result.push({
           id: `_group_${colHeader.name}_${groupVal}`,
           _groupHeader: true,
           _groupLevel: 0,
-          categoryName: groupVal || '(Uncategorized)',
+          categoryName: label || '(Uncategorized)',
           categoryType: colHeader.name,
           categoryImage: hidePrimaryImage ? '' : (categoryImages[catKey] || ''),
           categoryDescription: categoryDescriptions[catKey] || '',
@@ -791,11 +811,12 @@ export default function CatalogPage({ forceBare = false } = {}) {
         if (subVal !== lastSubGroup) {
           lastSubGroup = subVal;
           const catKey = `${subColHeader.name}::${subVal}`;
+          const subLabel = displayVal(row, subVariantIdx, subVal);
           result.push({
             id: `_group_${colHeader.name}_${groupVal}_sub_${subVal}`,
             _groupHeader: true,
             _groupLevel: 1,
-            categoryName: subVal || '(Uncategorized)',
+            categoryName: subLabel || '(Uncategorized)',
             categoryType: subColHeader.name,
             categoryImage: hideSecondaryImage ? '' : (categoryImages[catKey] || ''),
             categoryDescription: categoryDescriptions[catKey] || '',
@@ -805,7 +826,7 @@ export default function CatalogPage({ forceBare = false } = {}) {
       result.push(row);
     }
     return result;
-  }, [flowRows, groupBy, headers, categoryImages, categoryDescriptions]);
+  }, [flowRows, groupBy, headers, categoryImages, categoryDescriptions, activeLang]);
 
   // Compute TOC categories from display rows group headers or first category column
   // Each entry is { name, level } where level 0 = primary, 1 = subcategory
@@ -815,15 +836,26 @@ export default function CatalogPage({ forceBare = false } = {}) {
         .filter((r) => r._groupHeader)
         .map((r) => ({ name: r.categoryName, level: r._groupLevel ?? 0 }));
     }
-    // Fallback: unique values from first category column
+    // Fallback: unique values from first category column, rendered in the active
+    // language (variant value when present, base otherwise). Uniqueness/sort on
+    // the base value so groups stay stable across languages.
     if (categoryColumns.length > 0) {
       const colIdx = categoryColumns[0].index;
-      const unique = [...new Set(filteredRows.map((r) => (r.cells[colIdx] ?? '').trim()).filter(Boolean))];
-      unique.sort();
-      return unique.map((name) => ({ name, level: 0 }));
+      const catVarIdx = activeLang ? findLangVariantIndex(headers, colIdx, activeLang) : -1;
+      const seen = new Set();
+      const out = [];
+      for (const r of filteredRows) {
+        const base = (r.cells[colIdx] ?? '').trim();
+        if (!base || seen.has(base)) continue;
+        seen.add(base);
+        const label = catVarIdx >= 0 ? (String(r.cells[catVarIdx] ?? '').trim() || base) : base;
+        out.push({ base, name: label });
+      }
+      out.sort((a, b) => a.base.localeCompare(b.base));
+      return out.map(({ name }) => ({ name, level: 0 }));
     }
     return [];
-  }, [displayRows, groupBy, categoryColumns, filteredRows]);
+  }, [displayRows, groupBy, categoryColumns, filteredRows, headers, activeLang]);
 
   // Pre-editor "New catalog" templates gallery (B5). Reached via ?new=1
   // so it layers on the existing /catalog mount without new App routing

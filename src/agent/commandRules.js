@@ -21,7 +21,7 @@
 
 import { CATALOG_TEMPLATES } from '../data/catalogTemplates';
 import { resolveVibe } from './vibeRules';
-import { NAME_PATTERNS, isPriceName, isPriceHeader } from '../utils/cardColumns';
+import { NAME_PATTERNS, isPriceName, isPriceHeader, isCategoryHeader } from '../utils/cardColumns';
 
 const norm = (v) => String(v ?? '').trim().toLowerCase();
 
@@ -475,6 +475,19 @@ function resolveTargetLang(t) {
   return null;
 }
 
+// "översätt KATEGORIERNA till X" should target the category column, not the
+// description (cowork 2026-08-18 F6 follow-up: a half-translated catalog with
+// Spanish descriptions but Swedish category headers). Category reference in the
+// text → find the category column (role category-1 = primary grouping first,
+// then any category role, then the type/name heuristic).
+const CATEGORY_REF_RE = /kategori\w*|categor(y|ies)/i;
+function categoryColumnIndex(headers) {
+  let i = (headers || []).findIndex((h) => /^category-1$/.test(h.role || ''));
+  if (i < 0) i = (headers || []).findIndex((h) => /^category-\d$/.test(h.role || ''));
+  if (i < 0) i = (headers || []).findIndex((h) => isCategoryHeader(h));
+  return i;
+}
+
 // Hitta den bästa "beskrivnings"-kolumnen: namn-match först, annars den
 // text-kolumn (ej namn/SKU/pris/kategori) med LÄNGST snitttext (beskrivningar
 // är långa). Returnerar index eller -1.
@@ -580,7 +593,11 @@ export function routeCommand(text, context, lang = 'sv') {
   if (TRANSLATE_VERB_RE.test(t)) {
     const target = resolveTargetLang(t);
     if (target) {
-      const colIndex = descriptionColumnIndex(ctx.headers);
+      // "översätt kategorierna" → category column; otherwise the description
+      // column. Category ask with no category column falls back to description.
+      const wantsCategory = CATEGORY_REF_RE.test(t);
+      let colIndex = wantsCategory ? categoryColumnIndex(ctx.headers) : descriptionColumnIndex(ctx.headers);
+      if (colIndex < 0 && wantsCategory) colIndex = descriptionColumnIndex(ctx.headers);
       if (colIndex >= 0) {
         return [proposal(
           { type: 'batch_text_rewrite_intent', mode: 'translate', targetLang: target.code, langLabel: target.label,

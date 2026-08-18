@@ -126,10 +126,14 @@ function baseToVariantIndex(headers, lang) {
 //   baseIndexes — the hidden base column indexes (to reveal in one action).
 //   baseName    — the first hidden base column's name (for the CTA label).
 // hidden is false for the base language (no translation active) and whenever a
-// base is already visible.
-export function activeLangVisibility(headers, selectedColumns, lang) {
+// base is already visible. A base counts as visible when it's among the rendered
+// columns (selectedColumns) OR among `alsoVisibleBaseIndexes` — the grouping
+// columns, whose translated values surface as group headers even though the
+// column itself isn't a card field (kategori-översättning must not be flagged
+// hidden just because the category column isn't a selected card column).
+export function activeLangVisibility(headers, selectedColumns, lang, alsoVisibleBaseIndexes = []) {
   if (!lang || !headers?.length) return { hidden: false, baseIndexes: [], baseName: '' };
-  const selected = new Set(selectedColumns || []);
+  const visible = new Set([...(selectedColumns || []), ...(alsoVisibleBaseIndexes || [])]);
   const idToIndex = new Map();
   headers.forEach((h, i) => { if (h?.id != null) idToIndex.set(h.id, i); });
   const baseIndexes = [];
@@ -138,7 +142,7 @@ export function activeLangVisibility(headers, selectedColumns, lang) {
     if (!isLangVariant(h) || h.lang !== lang) continue;
     const baseIdx = idToIndex.get(h.variantOf);
     if (baseIdx == null) continue;
-    if (selected.has(baseIdx)) { anyVisible = true; break; }
+    if (visible.has(baseIdx)) { anyVisible = true; break; }
     baseIndexes.push(baseIdx);
   }
   if (anyVisible || !baseIndexes.length) return { hidden: false, baseIndexes: [], baseName: '' };

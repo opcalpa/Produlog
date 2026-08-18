@@ -1490,14 +1490,12 @@ DELVIS ÅTGÄRDAT (Code, 2026-08-18, ej deployat): CatalogPage.jsx hade en LOKAL
 
 ---
 id: cowork-category-not-translated
-status: todo
+status: done
 priority: P2
 tags: [sil-proposal, cowork-proposed, i18n]
 created: 2026-08-18
 updated: 2026-08-18
----
-## [P2] Kategorinamn översätts inte — katalogen blir halvöversatt
-Cowork F6. Även i en mall som visar beskrivningar blir katalogen halvöversatt: spanska beskrivningar men svenska kategorietiketter ("PLÄDAR"). Översättningen (Fas 3) täcker bara den valda textkolumnen, inte kategorinamn. FÖRSLAG: låt globe-språkbytet också projicera översatta kategorietiketter (egen variant-lagring per kategorivärde, eller en översättnings-pass över kategorikolumnen). Relaterat: [[cowork-lang-switch-no-visible-effect]]. Se F6.
+done: 2026-08-18 (commit <pending>, live-verifierat lokalt) — 3 delar: (A) CatalogPage displayRows + tocCategories projicerar grupperingskolumnens variant-värde för aktivt språk (brytning/sort/bild-lookup på bas-värde, visning på översatt) — grupp-rubriker + TOC blir översatta. (B) commandRules: "översätt kategorierna till X" riktar kategorikolumnen (role category-* / isCategoryHeader) i st.f. beskrivnings-kolumnen → skapar Kategori (ES)-variant via samma translate-mode/add_language_column. (C) activeLangVisibility tar grupperingskolumner som "synliga" så F6-notisen inte felflaggar en kategori-översättning (kategori-kol är sällan en kort-kolumn). Verifierat E2E i Chrome: "översätt kategorierna till spanska" → Kategori (Español)-variant (Plädar→Mantas, Filtar→Mantas gruesas); byt till Español → katalogen HELÖVERSATT (MANTAS/MANTAS GRUESAS/COJINES + spanska beskrivningar), ingen ⚠. routing 25/25, F6/cat 6/6, build rent. Möjlig förbättring: dedup unika kategorivärden före översättning (idag per-rad; Haiku deterministisk nog men N celler → N översättningar). Relaterat: [[cowork-lang-switch-no-visible-effect]]. Se F6.
 
 ---
 id: cowork-grid-keystrokes-while-panel-open
