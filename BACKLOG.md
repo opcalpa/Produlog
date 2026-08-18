@@ -1570,11 +1570,12 @@ FÖRSLAG (Cowork, rekommenderat): Code lägger en demo-genväg `/demo/onboarding
 
 ---
 id: cowork-editor-not-localized
-status: todo
+status: doing
 priority: P2
 tags: [cowork-proposed, i18n, ux]
 created: 2026-08-18
 updated: 2026-08-18
+progress: 2026-08-18 (commit 0ec09dc, live) — SKIVA 1 klar: editorns synliga ram lokaliserad. EditorAppBar (Granska/Exportera/Presentera/"Namnge din katalog"/Design/Data via t()) + CatalogSidebar (Innehåll/Produkter/Info/Design/Resurser + tab-tooltips). Nya nycklar editor* i translations.js. Verifierat i Chrome sv-läge. KVAR SKIVA 2: högerinspektorn (LAYOUT/LIFESTYLE IMAGE/COLOR SWATCHES/ACCESSORIES/GROUP BY/IMAGES/SPACING/TABLE COLORS + SELECTION-rubriker + hjälptext) — bor spritt i selectionBodies/elementBodies/pageBodies via SectionLabel-komponenter, djupare/högre risk. Även kvar: PreviewToolbar-verktygstips, ChromeSeg-labels (Align mm).
 ---
 ## [P2] Katalogeditorn är helt oöversatt i svenskt UI-läge
 VERIFIERAT I KOD (Code 2026-08-18): editorns strängar är HÅRDKODADE engelska, aldrig via t() — CatalogSidebar.jsx (label:'Content'/'Design'/'Assets', title="Info"), selectionBodies.jsx ('Product names'/'Prices'/'Descriptions'/'Section titles'), elementBodies.jsx, inspector-rubriker (LAYOUT/LIFESTYLE IMAGE/COLOR SWATCHES/GROUP BY/TABLE COLORS), PreviewToolbar-verktygstips. Skalet (nav, demo-banner, sidopanel-yttre) går via i18n och ÄR svenskt → halvöversatt app. Vanessa (icke-teknisk, premium-krav) + Håkan (vill ej lära sig verktyget) möter engelska facktermer i exakt den vy där jobbet görs. Ironiskt: en hel Fas ägnas åt att översätta KUNDENS katalogtext medan APPENS egen svenska saknas i editorn. Stort men värt: introducera t()-nycklar för editorns UI. Relaterat: [[cowork-kaisa-echoes-column-name]] (Kaisa ekar råa engelska kolumnnamn i svenska svar — löses gratis när kolumn-etiketter översätts). Se Cowork-runda-1 fynd 3+7.
