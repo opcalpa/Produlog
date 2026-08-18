@@ -41,6 +41,13 @@ export default function ColumnHeaderMenu({
   filterValue,
   onFilterChange,
   onSetColor,
+  // column-groups skiva 4 (alla valfria — grupper tvingas aldrig)
+  canGroupSelection = 0,   // >0 = antal markerade att gruppera under denna kolumn
+  onGroupSelected,
+  isGroupedMember = false, // denna kolumn har groupOf → kan lämna gruppen
+  onUngroup,
+  hasGroupChildren = false, // denna kolumn är parent för en manuell grupp
+  onDissolveGroup,
   onClose,
 }) {
   const t = useT();
@@ -330,6 +337,41 @@ export default function ColumnHeaderMenu({
             </svg>
             Import URLs to library
           </button>
+        </>
+      )}
+
+      {/* column-groups skiva 4: manuell gruppering — bara på uttrycklig
+          handling, aldrig auto. Parent = kolumnen menyn öppnades på. */}
+      {(canGroupSelection > 0 || isGroupedMember || hasGroupChildren) && (
+        <>
+          <div className="border-t border-gray-100 my-1" />
+          {canGroupSelection > 0 && (
+            <button
+              onClick={() => { onGroupSelected?.(); onClose(); }}
+              className="w-full flex items-center gap-2 px-3 py-1.5 text-left text-gray-700 hover:bg-gray-50"
+            >
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="2" y="6" width="6" height="12" rx="1" /><rect x="9" y="6" width="6" height="12" rx="1" /><rect x="16" y="6" width="6" height="12" rx="1" /><path d="M2 3h20" /></svg>
+              {t('groupSelectedCols', canGroupSelection, header.name)}
+            </button>
+          )}
+          {isGroupedMember && (
+            <button
+              onClick={() => { onUngroup?.(); onClose(); }}
+              className="w-full flex items-center gap-2 px-3 py-1.5 text-left text-gray-700 hover:bg-gray-50"
+            >
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="9" y="6" width="6" height="12" rx="1" /><path d="M4 9l-2 3 2 3M20 9l2 3-2 3" /></svg>
+              {t('ungroupColumn')}
+            </button>
+          )}
+          {hasGroupChildren && (
+            <button
+              onClick={() => { onDissolveGroup?.(); onClose(); }}
+              className="w-full flex items-center gap-2 px-3 py-1.5 text-left text-gray-700 hover:bg-gray-50"
+            >
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="2" y="6" width="6" height="12" rx="1" /><rect x="16" y="6" width="6" height="12" rx="1" /><line x1="10" y1="12" x2="14" y2="12" /><line x1="12" y1="4" x2="12" y2="20" transform="rotate(45 12 12)" /></svg>
+              {t('dissolveGroup', header.name)}
+            </button>
+          )}
         </>
       )}
 

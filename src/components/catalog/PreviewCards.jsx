@@ -155,12 +155,19 @@ const PreviewCards = forwardRef(function PreviewCards(
   // closes it. Rendering in spreadsheet order let a selected price column wedge
   // itself between name and description (they belong together), leaving three
   // evenly-weighted lines that read as a field list instead of a card.
-  const cardTextOrder = [
-    ...(nameColIndex !== null ? [nameColIndex] : []),
-    ...(descColIndex !== null ? [descColIndex] : []),
-    ...textColumns.filter((ci) => ci !== nameColIndex && ci !== descColIndex && ci !== priceColIndex),
-    ...(priceColIndex !== null ? [priceColIndex] : []),
-  ];
+  //
+  // card-field-order-override: the smart order is the DEFAULT; ds.cardFieldOrder
+  // = 'table' opts into the data table's own column order instead (which the
+  // user can drag-reorder there) — e.g. price first. Curated default, easy
+  // override; the app never forces the smart order.
+  const cardTextOrder = ds.cardFieldOrder === 'table'
+    ? textColumns
+    : [
+      ...(nameColIndex !== null ? [nameColIndex] : []),
+      ...(descColIndex !== null ? [descColIndex] : []),
+      ...textColumns.filter((ci) => ci !== nameColIndex && ci !== descColIndex && ci !== priceColIndex),
+      ...(priceColIndex !== null ? [priceColIndex] : []),
+    ];
 
   const gridStyle = {
     display: 'grid',
@@ -425,8 +432,9 @@ const PreviewCards = forwardRef(function PreviewCards(
                         lineHeight: 1.4,
                         // Priset stänger kortet — ett eget litet andrum efter
                         // texten gör det till en avslutande beat i stället för
-                        // ännu en rad i högen (bara när något föregår det).
-                        marginTop: descColIndex !== null || nameColIndex !== null ? '8px' : 0,
+                        // ännu en rad i högen. Bara i smart-ordningen (i
+                        // tabellordning kan priset ligga först — då ingen marg).
+                        marginTop: ds.cardFieldOrder !== 'table' && (descColIndex !== null || nameColIndex !== null) ? '8px' : 0,
                         whiteSpace: 'nowrap',
                         overflow: 'hidden',
                         textOverflow: 'ellipsis',

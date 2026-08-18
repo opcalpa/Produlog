@@ -447,7 +447,7 @@ export default function DataTable({
   onVisibleRowsChange,
 }) {
   const t = useT();
-  const { headers, rows, addColumn, addCategoryColumn, addCollectionColumn, addAccessoryColumn, addColumnOfType, addRow, addTypedColumn, removeColumn, reorderColumn, setColumnsHidden, removeColumns, moveColumns, setRowsHidden, moveRows, setCells } = useTableStore();
+  const { headers, rows, addColumn, addCategoryColumn, addCollectionColumn, addAccessoryColumn, addColumnOfType, addRow, addTypedColumn, removeColumn, reorderColumn, setColumnsHidden, removeColumns, moveColumns, setRowsHidden, moveRows, setCells, groupColumns } = useTableStore();
   const folders = useImageStore((s) => s.folders);
 
   // Track which folder IDs are already added as image-library columns
@@ -1369,6 +1369,9 @@ export default function DataTable({
                   pinStyle={isPinned ? { position: 'sticky', left: 0, zIndex: 30, backgroundColor: 'var(--app-header-bg, var(--bg-2))' } : undefined}
                   onDoubleClick={() => setEditingTitle(!editingTitle)}
                   onFileDrop={(ci, files) => setUploadModalFiles(files)}
+                  canGroupSelection={selectedColumns.has(i) && selectedColumns.size >= 2 ? selectedColumns.size - 1 : 0}
+                  onGroupSelected={() => { groupColumns(i, [...selectedColumns].filter((c) => c !== i)); clearColSelection(); }}
+                  hasGroupChildren={headers.some((h) => h.groupOf === header.id)}
                 />
               );
             })}

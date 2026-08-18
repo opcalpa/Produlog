@@ -185,6 +185,79 @@ const useTableStore = create((set, get) => ({
     persist(get);
   },
 
+  // column-groups skiva 4: skapa en grupp av markerade kolumner. Den klickade
+  // kolumnen blir PARENT (ger gruppen sitt namn); övriga markerade får
+  // groupOf=parent.id och FLYTTAS intill parenten (grupper är sammanhängande
+  // körningar — flik-lagret spänner dem). Kolumner som redan är språkvarianter
+  // av en ANNAN bas filtreras bort (variantOf äger dem). Katalogens index-
+  // baserade kolumnval remappas via old→new så inget tyst byter kolumn.
+  // Grupper är alltid VALFRIA — detta körs bara på uttrycklig användarhandling.
+  groupColumns(parentIndex, memberIndexes) {
+    const { headers, rows } = get();
+    const parent = headers[parentIndex];
+    if (!parent) return;
+    const members = [...new Set(memberIndexes)]
+      .filter((i) => i !== parentIndex && headers[i]
+        && !(headers[i].variantOf && headers[i].variantOf !== parent.id));
+    if (!members.length) return;
+
+    const nextHeadersRaw = headers.map((h, i) =>
+      members.includes(i) && !h.variantOf ? { ...h, groupOf: parent.id } : h);
+
+    // Permutera: nya medlemmar läggs direkt efter parent + dess befintliga
+    // grupp-block, i sin nuvarande relativa ordning. insertAt räknas som
+    // antalet KVARVARANDE kolumner som ursprungligen satt före block-slutet —
+    // robust även när en markerad kolumn ligger direkt efter blocket.
+    const memberSet = new Set(members);
+    let blockEnd = parentIndex + 1;
+    while (blockEnd < headers.length
+      && (headers[blockEnd]?.variantOf === parent.id || headers[blockEnd]?.groupOf === parent.id)) blockEnd += 1;
+    const order = headers.map((_, i) => i);
+    const moving = order.filter((i) => memberSet.has(i));
+    const remaining = order.filter((i) => !memberSet.has(i));
+    const insertAt = remaining.filter((i) => i < blockEnd).length;
+    const newOrder = [...remaining.slice(0, insertAt), ...moving, ...remaining.slice(insertAt)];
+
+    const nextHeaders = newOrder.map((i) => nextHeadersRaw[i]);
+    const nextRows = rows.map((r) => ({ ...r, cells: newOrder.map((i) => r.cells[i]) }));
+    set({ headers: nextHeaders, rows: nextRows });
+    try {
+      const prefs = useUiPrefsStore.getState();
+      const sel = prefs.catalogSelectedColumns;
+      if (Array.isArray(sel)) {
+        const oldToNew = new Map(newOrder.map((oldI, newI) => [oldI, newI]));
+        prefs.setPref('catalogSelectedColumns', sel.map((i) => oldToNew.get(i)).filter((i) => i != null));
+      }
+    } catch { /* prefs unavailable */ }
+    persist(get);
+  },
+
+  // Ta bort EN kolumn ur sin (manuella) grupp. Språkvarianter berörs inte —
+  // deras variantOf är en datarelation, inte en visuell gruppering.
+  ungroupColumn(colIndex) {
+    const nextHeaders = get().headers.map((h, i) => {
+      if (i !== colIndex || !h.groupOf) return h;
+      const { groupOf: _drop, ...rest } = h;
+      return rest;
+    });
+    set({ headers: nextHeaders });
+    persist(get);
+  },
+
+  // Lös upp en hel manuell grupp (alla groupOf-barn släpps). Språkvarianter
+  // under samma parent behåller sin variantOf-relation.
+  dissolveGroup(parentIndex) {
+    const parent = get().headers[parentIndex];
+    if (!parent) return;
+    const nextHeaders = get().headers.map((h) => {
+      if (h.groupOf !== parent.id) return h;
+      const { groupOf: _drop, ...rest } = h;
+      return rest;
+    });
+    set({ headers: nextHeaders });
+    persist(get);
+  },
+
   // column-groups skiva 3: färgmarkera en kolumn (null = ta bort färgen).
   // Färgen bor på headern (som hidden/role) — cellerna tonas lätt i tabellen
   // och grupp-fliken ärver basens färg. Ren metadata, rör aldrig cellvärden.

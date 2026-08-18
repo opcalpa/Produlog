@@ -49,9 +49,13 @@ export default function TableHeader({
   pinStyle,
   onDoubleClick,
   onFileDrop,
+  // column-groups skiva 4
+  canGroupSelection = 0,
+  onGroupSelected,
+  hasGroupChildren = false,
 }) {
   const t = useT();
-  const { updateHeader, updateHeaderType, removeColumn, setHeaderRole, toggleColumnHidden, setHeaderColor } = useTableStore();
+  const { updateHeader, updateHeaderType, removeColumn, setHeaderRole, toggleColumnHidden, setHeaderColor, ungroupColumn, dissolveGroup } = useTableStore();
   const rows = useTableStore((s) => s.rows);
   const headers = useTableStore((s) => s.headers);
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -252,6 +256,12 @@ export default function TableHeader({
           filterValue={filterValue}
           onFilterChange={onFilterChange}
           onSetColor={(ci, color) => setHeaderColor(ci, color)}
+          canGroupSelection={canGroupSelection}
+          onGroupSelected={onGroupSelected}
+          isGroupedMember={!!header.groupOf}
+          onUngroup={() => ungroupColumn(colIndex)}
+          hasGroupChildren={hasGroupChildren}
+          onDissolveGroup={() => dissolveGroup(colIndex)}
           onClose={() => setMenuPosition(null)}
         />
       )}

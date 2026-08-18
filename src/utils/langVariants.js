@@ -17,6 +17,18 @@ export function isLangVariant(header) {
   return !!(header && header.lang && header.variantOf);
 }
 
+// column-groups skiva 4 — generalized membership. A column belongs to a group
+// either as a language variant (variantOf) or as a manually grouped member
+// (groupOf, set via "group selected columns"). Groups are ALWAYS optional —
+// nothing is ever forced onto a column (Calle's principle).
+export function groupParentId(header) {
+  if (!header) return null;
+  return header.variantOf || header.groupOf || null;
+}
+export function isGroupMember(header) {
+  return !!groupParentId(header);
+}
+
 // Find an EXISTING variant column for (base column, language). One language =
 // one column per base — re-translating updates that column instead of stacking
 // duplicates (and lets us skip the AI call entirely unless the user asks for a
@@ -27,20 +39,23 @@ export function findLangVariantIndex(headers, baseColIndex, lang) {
   return (headers || []).findIndex((h) => isLangVariant(h) && h.lang === lang && h.variantOf === base.id);
 }
 
-// Column groups (column-groups card, slice 1+2): a base column plus the variant
-// columns that belong to it. Variants are inserted right after their base, so a
-// group is a contiguous run the header tab layer can span. Returns
+// Column groups (column-groups card, slice 1+2, generalized in slice 4): a
+// base/parent column plus the member columns that belong to it — language
+// variants (variantOf) AND manually grouped columns (groupOf). Members sit
+// right after their base (enforced on creation), so a group is a contiguous
+// run the header tab layer can span. Returns
 // [{ baseIndex, name, memberIndexes, variantIndexes, span }] — only for bases
-// that actually have variants (a lone column is not a group).
+// that actually have members (a lone column is not a group). variantIndexes =
+// the children (kept under its historical name; slice 1 shipped with it).
 export function buildColumnGroups(headers) {
   const list = headers || [];
   const groups = [];
   for (let i = 0; i < list.length; i += 1) {
     const base = list[i];
-    if (!base || isLangVariant(base)) continue;
+    if (!base || isGroupMember(base)) continue;
     const variantIndexes = [];
     let j = i + 1;
-    while (j < list.length && isLangVariant(list[j]) && list[j].variantOf === base.id) {
+    while (j < list.length && groupParentId(list[j]) === base.id) {
       variantIndexes.push(j);
       j += 1;
     }
@@ -57,14 +72,16 @@ export function buildColumnGroups(headers) {
   return groups;
 }
 
-// Effective marker color for a column (skiva 3): its own color, else — for a
-// language variant — the base column's color, so a colored group tints its
-// children without each variant needing its own marking.
+// Effective marker color for a column (skiva 3): its own color, else — for any
+// group member (language variant OR manually grouped) — the base column's
+// color, so a colored group tints its children without each member needing its
+// own marking.
 export function effectiveColumnColor(headers, header) {
   if (!header) return null;
   if (header.color) return header.color;
-  if (isLangVariant(header)) {
-    const base = (headers || []).find((h) => h?.id === header.variantOf);
+  const pid = groupParentId(header);
+  if (pid) {
+    const base = (headers || []).find((h) => h?.id === pid);
     return base?.color || null;
   }
   return null;

@@ -63,6 +63,16 @@ export default function LayoutPanel({
             options={[{ value: 'normal', label: 'Normal' }, { value: 'minimal', label: 'Minimal' }]}
             onChange={(v) => set('cardDensity', v)} />
 
+          {/* card-field-order-override: curated default, easy opt-out. Smart =
+              name → description → price (the designed card order). Table =
+              follow the data table's column order (drag columns there). */}
+          <ChromeSeg label="Field order" value={s.cardFieldOrder ?? 'smart'}
+            options={[
+              { value: 'smart', label: 'Smart', title: 'Name → description → price (recommended)' },
+              { value: 'table', label: 'Table', title: "Follow the data table's column order — drag columns there to change it" },
+            ]}
+            onChange={(v) => set('cardFieldOrder', v)} />
+
           {n.itemsPerRow > 1 && (
             <>
               <ChromeSelect label="Featured" value={s.featuredMode ?? 'none'}
