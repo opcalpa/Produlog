@@ -1,4 +1,5 @@
 import FontPicker from './FontPicker';
+import { useT } from '../../i18n/useI18n';
 import { pickRenderer as pickRendererImported } from '../../lib/layoutNormalize';
 import {
   ROW, LABEL, FIELD, FONT_TRIGGER, CHROME_HEAD,
@@ -28,6 +29,7 @@ function FontSelect({ value, onChange }) {
 //   'product' = product-page presentation (image treatment, spacing, table
 //               colours) — rendered inside the Inspector on a selected product.
 export default function DocumentStylePanel({ documentStyles, onDocumentStyleChange, scope = 'global' }) {
+  const t = useT();
   const s = documentStyles;
   const set = (key, val) => onDocumentStyleChange({ [key]: val });
   const isGlobal = scope === 'global';
@@ -50,7 +52,7 @@ export default function DocumentStylePanel({ documentStyles, onDocumentStyleChan
     <>
       {hint('Body / Head fonts apply to anything without a role-specific override. Click any text on the canvas to edit per-role style in the right Inspector.')}
       <div style={ROW}>
-        <span className="pl-mono pl-caps" style={LABEL}>Body</span>
+        <span className="pl-mono pl-caps" style={LABEL}>{t('inspFontBody')}</span>
         <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
           <div style={{ flex: 1, minWidth: 0 }}><FontSelect value={s.fontFamily} onChange={(v) => set('fontFamily', v)} /></div>
           <input type="number" min={8} max={24} value={s.fontSize}
@@ -59,7 +61,7 @@ export default function DocumentStylePanel({ documentStyles, onDocumentStyleChan
         </div>
       </div>
       <div style={ROW}>
-        <span className="pl-mono pl-caps" style={LABEL}>Head</span>
+        <span className="pl-mono pl-caps" style={LABEL}>{t('inspFontHead')}</span>
         <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
           <div style={{ flex: 1, minWidth: 0 }}><FontSelect value={s.headerFontFamily} onChange={(v) => set('headerFontFamily', v)} /></div>
           <input type="number" min={8} max={24} value={s.headerFontSize}
@@ -85,20 +87,20 @@ export default function DocumentStylePanel({ documentStyles, onDocumentStyleChan
 
       {/* Legacy combined 'global' scope keeps the collapsible group. */}
       {isGlobal && (
-      <StyleGroup id="style-section-document-defaults" label="Document defaults" defaultOpen>
+      <StyleGroup id="style-section-document-defaults" label={t("inspDocDefaults")} defaultOpen>
         {fontRows}
       </StyleGroup>
       )}
 
       {/* Images — layout sizing + treatment merged into a single group. */}
       {isProduct && (
-      <StyleGroup id="style-section-images" label="Images">
-        <ChromeSlider label={isCardLike ? 'Hero' : 'Product'} min={isCardLike ? 60 : 20} max={isCardLike ? 300 : 120}
+      <StyleGroup id="style-section-images" label={t("inspImages")}>
+        <ChromeSlider label={isCardLike ? t('inspHero') : t('inspProduct')} min={isCardLike ? 60 : 20} max={isCardLike ? 300 : 120}
           value={s.productImageSize ?? (isCardLike ? 140 : 40)}
           onChange={(v) => set('productImageSize', v)} />
         {isCardLike && (
           <>
-            <ChromeSelect label="Ratio" value={s.productImageRatio ?? '3:4'}
+            <ChromeSelect label={t("inspRatio")} value={s.productImageRatio ?? '3:4'}
               options={[
                 { value: '1:1', label: '1:1 Square' },
                 { value: '2:3', label: '2:3 Tall' },
@@ -107,27 +109,27 @@ export default function DocumentStylePanel({ documentStyles, onDocumentStyleChan
                 { value: '16:9', label: '16:9 Wide' },
               ]}
               onChange={(v) => set('productImageRatio', v)} />
-            <ChromeSelect label="Background" value={s.imageBgMode ?? 'solid'}
+            <ChromeSelect label={t("inspBackground")} value={s.imageBgMode ?? 'solid'}
               options={[{ value: 'solid', label: 'Solid (fill frame)' }, { value: 'transparent', label: 'Transparent (cutouts)' }]}
               onChange={(v) => set('imageBgMode', v)} />
-            <ChromeSelect label="Shadow" value={s.imageShadow ?? 'none'}
-              options={[{ value: 'none', label: 'None' }, { value: 'soft', label: 'Soft' }, { value: 'lift', label: 'Lift' }, { value: 'glow', label: 'Glow' }]}
+            <ChromeSelect label={t("inspShadow")} value={s.imageShadow ?? 'none'}
+              options={[{ value: 'none', label: t('inspShadowNone') }, { value: 'soft', label: t('inspShadowSoft') }, { value: 'lift', label: t('inspShadowLift') }, { value: 'glow', label: t('inspShadowGlow') }]}
               onChange={(v) => set('imageShadow', v)} />
-            <div className="pl-mono pl-caps" style={{ ...CHROME_HEAD, margin: '10px 0 6px' }}>Focal point</div>
+            <div className="pl-mono pl-caps" style={{ ...CHROME_HEAD, margin: '10px 0 6px' }}>{t('inspFocalPoint')}</div>
             <ChromeSlider label="X" value={s.productImageFocalX ?? 50} min={0} max={100} suffix=""
               onChange={(v) => set('productImageFocalX', v)} />
             <ChromeSlider label="Y" value={s.productImageFocalY ?? 50} min={0} max={100} suffix=""
               onChange={(v) => set('productImageFocalY', v)} />
-            <ChromeToggle label="Full bleed" on={!!s.heroFullBleed} onChange={(v) => set('heroFullBleed', v)} />
+            <ChromeToggle label={t("inspFullBleed")} on={!!s.heroFullBleed} onChange={(v) => set('heroFullBleed', v)} />
           </>
         )}
-        <ChromeSlider label={isCardLike ? 'Column' : 'Category'} value={s.categoryImageSize ?? 32} min={16} max={120}
+        <ChromeSlider label={isCardLike ? t('inspColumn') : t('inspCategory')} value={s.categoryImageSize ?? 32} min={16} max={120}
           onChange={(v) => set('categoryImageSize', v)} />
-        <ChromeColor label="Image bg" value={s.productImageBg || '#f3f4f6'} onChange={(v) => set('productImageBg', v)} />
+        <ChromeColor label={t("inspImageBg")} value={s.productImageBg || '#f3f4f6'} onChange={(v) => set('productImageBg', v)} />
 
         {/* Photo effects — catalog-wide image treatment. */}
         <div style={{ borderTop: '1px solid var(--rule)', marginTop: 12, paddingTop: 10 }}>
-          <div className="pl-mono pl-caps" style={{ ...CHROME_HEAD, margin: '0 0 8px' }}>Effects</div>
+          <div className="pl-mono pl-caps" style={{ ...CHROME_HEAD, margin: '0 0 8px' }}>{t('inspEffects')}</div>
           <div className="flex items-start gap-2">
             <input
               id="photos-autocutout"
@@ -138,15 +140,15 @@ export default function DocumentStylePanel({ documentStyles, onDocumentStyleChan
             />
             <div className="flex-1 min-w-0">
               <label htmlFor="photos-autocutout" className="flex items-center gap-1.5 cursor-pointer" style={{ fontSize: 11, color: 'var(--fg)' }}>
-                Background remove
+$1{t("inspBgRemove")}
                 <span className="pl-mono pl-caps" style={{ fontSize: 8, letterSpacing: 1, padding: '1px 5px', background: 'var(--accent)', color: 'var(--bg)', borderRadius: 3, fontWeight: 600 }}>Premium</span>
               </label>
               <p className="pl-mono" style={{ fontSize: 9, color: 'var(--fg-4)', marginTop: 2, lineHeight: 1.4 }}>Free preview: first 3 images. Upgrade for full catalog.</p>
             </div>
           </div>
           <div style={{ marginTop: 8 }}>
-            <ChromeToggle label="Black & white" on={!!s.photoBW} onChange={(v) => set('photoBW', v)} />
-            <ChromeSlider label="Saturation" value={s.photoSaturation ?? 100} min={0} max={150} suffix="%"
+            <ChromeToggle label={t("inspBW")} on={!!s.photoBW} onChange={(v) => set('photoBW', v)} />
+            <ChromeSlider label={t("inspSaturation")} value={s.photoSaturation ?? 100} min={0} max={150} suffix="%"
               onChange={(v) => set('photoSaturation', v)} />
           </div>
         </div>
@@ -155,8 +157,8 @@ export default function DocumentStylePanel({ documentStyles, onDocumentStyleChan
 
       {/* Spacing — every gap / margin in one place. */}
       {isProduct && (
-      <StyleGroup id="style-section-spacing" label="Spacing">
-        <ChromeSlider label="Page margin" value={s.pageMargin ?? 24} min={0} max={60}
+      <StyleGroup id="style-section-spacing" label={t("inspSpacing")}>
+        <ChromeSlider label={t("inspPageMargin")} value={s.pageMargin ?? 24} min={0} max={60}
           onChange={(v) => {
             if (s.gridGapLockToMargin) onDocumentStyleChange({ pageMargin: v, rowGap: v, columnGap: v });
             else set('pageMargin', v);
@@ -169,11 +171,11 @@ export default function DocumentStylePanel({ documentStyles, onDocumentStyleChan
           const colGap = locked ? pageMargin : (s.columnGap ?? 12);
           return (
             <>
-              <ChromeSlider label="Row gap" value={rowGap} min={0} max={60} disabled={locked}
+              <ChromeSlider label={t("inspRowGap")} value={rowGap} min={0} max={60} disabled={locked}
                 onChange={(v) => set('rowGap', v)} />
-              <ChromeSlider label="Col gap" value={colGap} min={0} max={60} disabled={locked}
+              <ChromeSlider label={t("inspColGap")} value={colGap} min={0} max={60} disabled={locked}
                 onChange={(v) => set('columnGap', v)} />
-              <ChromeToggle label="Lock to margin" on={locked}
+              <ChromeToggle label={t("inspLockMargin")} on={locked}
                 onChange={(v) => {
                   if (v) onDocumentStyleChange({ gridGapLockToMargin: true, rowGap: pageMargin, columnGap: pageMargin });
                   else set('gridGapLockToMargin', false);
@@ -183,33 +185,33 @@ export default function DocumentStylePanel({ documentStyles, onDocumentStyleChan
         })()}
 
         {(isCards || isGrid || isEditorial) && (
-          <ChromeSlider label="Image→text" value={s.imageTextGap ?? 10} min={0} max={40}
+          <ChromeSlider label={t("inspImageText")} value={s.imageTextGap ?? 10} min={0} max={40}
             onChange={(v) => set('imageTextGap', v)} />
         )}
 
-        <ChromeSlider label="Section" value={s.sectionSpacing ?? 16} min={0} max={40}
+        <ChromeSlider label={t("inspSection")} value={s.sectionSpacing ?? 16} min={0} max={40}
           onChange={(v) => set('sectionSpacing', v)} />
       </StyleGroup>
       )}
 
       {/* Table colors — only relevant in table-layout mode */}
       {isProduct && (
-      <StyleGroup id="style-section-colors" label="Table colors">
-        <ChromeColor label="Body text" value={s.cellColor} onChange={(v) => set('cellColor', v)} />
-        <ChromeColor label="Header text" value={s.headerColor} onChange={(v) => set('headerColor', v)} />
-        <ChromeColor label="Header bg" value={s.headerBg && s.headerBg !== 'transparent' ? s.headerBg : '#f3f4f6'} onChange={(v) => set('headerBg', v)} />
-        <ChromeColor label="Cell bg" value={s.cellBg || '#ffffff'} onChange={(v) => set('cellBg', v)} />
-        <ChromeColor label="Borders" value={s.borderColor} onChange={(v) => set('borderColor', v)} />
-        <ChromeSeg label="Border" value={s.tableBorderStyle || 'cells'}
-          options={[{ value: 'cells', label: 'Cells' }, { value: 'rows', label: 'Rows' }, { value: 'none', label: 'None' }]}
+      <StyleGroup id="style-section-colors" label={t("inspTableColors")}>
+        <ChromeColor label={t("inspBodyText")} value={s.cellColor} onChange={(v) => set('cellColor', v)} />
+        <ChromeColor label={t("inspHeaderText")} value={s.headerColor} onChange={(v) => set('headerColor', v)} />
+        <ChromeColor label={t("inspHeaderBg")} value={s.headerBg && s.headerBg !== 'transparent' ? s.headerBg : '#f3f4f6'} onChange={(v) => set('headerBg', v)} />
+        <ChromeColor label={t("inspCellBg")} value={s.cellBg || '#ffffff'} onChange={(v) => set('cellBg', v)} />
+        <ChromeColor label={t("inspBorders")} value={s.borderColor} onChange={(v) => set('borderColor', v)} />
+        <ChromeSeg label={t("inspBorder")} value={s.tableBorderStyle || 'cells'}
+          options={[{ value: 'cells', label: t('inspBorderCells') }, { value: 'rows', label: 'Rows' }, { value: 'none', label: t('inspShadowNone') }]}
           onChange={(v) => set('tableBorderStyle', v)} />
       </StyleGroup>
       )}
 
       {/* Page background only (global, cascades to every page). */}
       {(isGlobal || isPage) && (
-      <StyleGroup id="style-section-page" label="Page background">
-        <ChromeColor label="Page bg" value={s.catalogBgColor || '#ffffff'} onChange={(v) => set('catalogBgColor', v)} />
+      <StyleGroup id="style-section-page" label={t("inspPageBg")}>
+        <ChromeColor label={t("inspPageBgColor")} value={s.catalogBgColor || '#ffffff'} onChange={(v) => set('catalogBgColor', v)} />
         {s.catalogBgColor && s.catalogBgColor !== '#ffffff' && (
           <button onClick={() => set('catalogBgColor', '#ffffff')} className="pl-mono pl-caps"
             style={{ fontSize: 9, color: 'var(--fg-3)', background: 'transparent', border: 0, cursor: 'pointer', padding: 0 }}>Reset to white</button>

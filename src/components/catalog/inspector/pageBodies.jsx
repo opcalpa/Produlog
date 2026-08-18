@@ -2,6 +2,7 @@
    verbatim from EditorInspector.jsx — no behaviour change. */
 
 import useCatalogPageStore from '../../../store/useCatalogPageStore';
+import { useT } from '../../../i18n/useI18n';
 import ColorField from '../ColorField';
 import CoverDivider, { DIVIDER_VARIANTS, normalizeDividerVariant } from '../CoverDivider';
 import LayoutPanel from '../LayoutPanel';
@@ -14,6 +15,7 @@ import {
 // "Page" object — clicking empty page area. One home for every page-wide
 // spacing field: edge margin + the gaps between products + category spacing.
 export function PageBody({ onSnapshot, layoutProps }) {
+  const t = useT();
   const ds = useCatalogPageStore((s) => s.documentStyles);
   const setDocumentStyle = useCatalogPageStore((s) => s.setDocumentStyle);
   const set = (patch) => { onSnapshot?.(); setDocumentStyle(patch); };
@@ -42,7 +44,7 @@ export function PageBody({ onSnapshot, layoutProps }) {
         </div>
 
         <div className="pl-mono" style={{ fontSize: 9, color: 'var(--fg-4)', marginTop: 12, lineHeight: 1.5 }}>
-          Catalog-wide product pages. Base fonts & page background live in the left Global menu; click a single product image to size just that one.
+          {t("inspHelpProductPages")}
         </div>
       </div>
     </div>

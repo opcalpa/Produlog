@@ -37,21 +37,21 @@ export default function LayoutPanel({
       {/* Every section is a collapsible StyleGroup (default collapsed) — same
           primitive as the sibling Images/Spacing/Table-colours sections below,
           so the whole product-page inspector minimises consistently. */}
-      <StyleGroup label="Layout">
+      <StyleGroup label={t("inspLayout")}>
       {/* Top-level: Table vs Visual — shared with the left DESIGN tab */}
       <LayoutModeToggle documentStyles={s} onDocumentStyleChange={onDocumentStyleChange} />
 
       {/* Visual sub-controls */}
       {isVisual && (
         <>
-          <ChromeSlider label="Per row" value={n.itemsPerRow} min={1} max={6} suffix=""
+          <ChromeSlider label={t("inspPerRow")} value={n.itemsPerRow} min={1} max={6} suffix=""
             onChange={(v) => set('cardsPerRow', v)} />
           {n.itemsPerRow === 1 && (
-            <p className="pl-mono" style={HINT}>One item per page — editorial hero presentation.</p>
+            <p className="pl-mono" style={HINT}>{t("inspHintOnePerRow")}</p>
           )}
 
           {n.itemsPerRow > 1 && (
-            <ChromeSeg label="Labels" value={n.labelStyle}
+            <ChromeSeg label={t("inspLabels")} value={n.labelStyle}
               options={[
                 { value: 'inline', label: 'Name: X', title: 'Inline label with colon' },
                 { value: 'caps', label: 'NAME X', title: 'Small caps label inline' },
@@ -59,31 +59,31 @@ export default function LayoutPanel({
               onChange={(v) => set('labelStyle', v)} />
           )}
 
-          <ChromeSelect label="Density" value={s.cardDensity ?? 'normal'}
-            options={[{ value: 'normal', label: 'Normal' }, { value: 'minimal', label: 'Minimal' }]}
+          <ChromeSelect label={t("inspDensity")} value={s.cardDensity ?? 'normal'}
+            options={[{ value: 'normal', label: t('inspDensityNormal') }, { value: 'minimal', label: t('inspDensityMinimal') }]}
             onChange={(v) => set('cardDensity', v)} />
 
           {/* card-field-order-override: curated default, easy opt-out. Smart =
               name → description → price (the designed card order). Table =
               follow the data table's column order (drag columns there). */}
-          <ChromeSeg label="Field order" value={s.cardFieldOrder ?? 'smart'}
+          <ChromeSeg label={t("inspFieldOrder")} value={s.cardFieldOrder ?? 'smart'}
             options={[
-              { value: 'smart', label: 'Smart', title: 'Name → description → price (recommended)' },
-              { value: 'table', label: 'Table', title: "Follow the data table's column order — drag columns there to change it" },
+              { value: 'smart', label: t('inspFieldSmart'), title: 'Name → description → price (recommended)' },
+              { value: 'table', label: t('inspFieldTable'), title: "Follow the data table's column order — drag columns there to change it" },
             ]}
             onChange={(v) => set('cardFieldOrder', v)} />
 
           {n.itemsPerRow > 1 && (
             <>
-              <ChromeSelect label="Featured" value={s.featuredMode ?? 'none'}
+              <ChromeSelect label={t("inspFeatured")} value={s.featuredMode ?? 'none'}
                 options={[
-                  { value: 'none', label: 'None' },
-                  { value: 'first-in-category', label: '1st in category' },
-                  { value: 'every-nth', label: 'Every Nth' },
+                  { value: 'none', label: t('inspFeaturedNone') },
+                  { value: 'first-in-category', label: t('inspFeatured1st') },
+                  { value: 'every-nth', label: t('inspFeaturedNth') },
                 ]}
                 onChange={(v) => set('featuredMode', v)} />
               {s.featuredMode === 'every-nth' && (
-                <ChromeSelect label="Every N" value={String(s.featuredNth ?? 5)}
+                <ChromeSelect label={t("inspEveryN")} value={String(s.featuredNth ?? 5)}
                   options={[{ value: '3', label: '3' }, { value: '4', label: '4' }, { value: '5', label: '5' }, { value: '6', label: '6' }]}
                   onChange={(v) => set('featuredNth', Number(v))} />
               )}
@@ -102,15 +102,15 @@ export default function LayoutPanel({
       {/* Lifestyle band (miljöbild-zon) — opt-in environmental photo down one
           edge of every product page. Hidden for the 1-per-row editorial layout. */}
       {!(isVisual && n.itemsPerRow === 1) && (
-        <StyleGroup label="Lifestyle image">
-          <ChromeToggle label="Lifestyle image" on={!!s.lifestyleEnabled}
+        <StyleGroup label={t("inspLifestyle")}>
+          <ChromeToggle label={t("inspLifestyle")} on={!!s.lifestyleEnabled}
             onChange={(v) => set('lifestyleEnabled', v)} />
           {!s.lifestyleEnabled && (
-            <p className="pl-mono" style={HINT}>Pair products with an environmental photo down one edge of each page.</p>
+            <p className="pl-mono" style={HINT}>{t("inspHintLifestyle")}</p>
           )}
           {s.lifestyleEnabled && (
             <>
-              <ChromeSeg label="Edge" value={s.lifestyleEdge || 'right'}
+              <ChromeSeg label={t("inspEdge")} value={s.lifestyleEdge || 'right'}
                 options={[
                   { value: 'left', label: '◧', title: 'left' },
                   { value: 'right', label: '◨', title: 'right' },
@@ -118,20 +118,20 @@ export default function LayoutPanel({
                   { value: 'bottom', label: '⬓', title: 'bottom' },
                 ]}
                 onChange={(v) => set('lifestyleEdge', v)} />
-              <ChromeSlider label="Size" value={Math.round((s.lifestyleSize ?? 0.34) * 100)} min={20} max={50} suffix="%"
+              <ChromeSlider label={t("inspSize")} value={Math.round((s.lifestyleSize ?? 0.34) * 100)} min={20} max={50} suffix="%"
                 onChange={(v) => set('lifestyleSize', v / 100)} />
-              <ChromeSeg label="Image" value={s.lifestyleSource || 'auto'}
+              <ChromeSeg label={t("inspImage")} value={s.lifestyleSource || 'auto'}
                 options={[
-                  { value: 'auto', label: 'Auto', title: "Each page uses its category's lifestyle photo" },
-                  { value: 'custom', label: 'Custom', title: 'One image on every page' },
+                  { value: 'auto', label: t('inspImageAuto'), title: "Each page uses its category's lifestyle photo" },
+                  { value: 'custom', label: t('inspImageCustom'), title: 'One image on every page' },
                 ]}
                 onChange={(v) => set('lifestyleSource', v)} />
               {s.lifestyleSource === 'custom' && (
-                <ChromeText label="URL" value={s.lifestyleImage || ''} placeholder="Paste image URL…"
+                <ChromeText label={t("inspUrl")} value={s.lifestyleImage || ''} placeholder={t("inspPasteUrl")}
                   onChange={(v) => set('lifestyleImage', v.trim() || null)} />
               )}
               {s.lifestyleSource === 'auto' && (
-                <p className="pl-mono" style={HINT}>Falls back to your cover photo when a category has no lifestyle image.</p>
+                <p className="pl-mono" style={HINT}>{t("inspHintLifestyleAuto")}</p>
               )}
             </>
           )}
@@ -140,8 +140,8 @@ export default function LayoutPanel({
 
       {/* Colour swatches ("färgprickar") — the colourways a product comes in.
           Data lives in a Colors column; these are display defaults. */}
-      <StyleGroup label="Color swatches">
-        <ChromeToggle label="Color swatches" on={s.colorDotsEnabled !== false}
+      <StyleGroup label={t("inspColorSwatches")}>
+        <ChromeToggle label={t("inspColorSwatches")} on={s.colorDotsEnabled !== false}
           onChange={(v) => set('colorDotsEnabled', v)} />
         {s.colorDotsEnabled === false ? (
           <p className="pl-mono" style={HINT}>
@@ -149,13 +149,13 @@ export default function LayoutPanel({
           </p>
         ) : (
           <>
-            <ChromeSeg label="Shape" value={s.colorDotsShape || 'dot'}
+            <ChromeSeg label={t("inspShape")} value={s.colorDotsShape || 'dot'}
               options={[{ value: 'dot', label: '● Dots' }, { value: 'square', label: '■ Squares' }]}
               onChange={(v) => set('colorDotsShape', v)} />
-            <ChromeSlider label="Size" value={s.colorDotsSize ?? 11} min={7} max={20}
+            <ChromeSlider label={t("inspSize")} value={s.colorDotsSize ?? 11} min={7} max={20}
               onChange={(v) => set('colorDotsSize', v)} />
-            <ChromeSelect label="Place" value={s.colorDotsPlacement || 'below-text'}
-              options={[{ value: 'below-text', label: 'Below text' }, { value: 'below-image', label: 'Below image' }]}
+            <ChromeSelect label={t("inspPlace")} value={s.colorDotsPlacement || 'below-text'}
+              options={[{ value: 'below-text', label: t('inspPlaceBelowText') }, { value: 'below-image', label: t('inspPlaceBelowImage') }]}
               onChange={(v) => set('colorDotsPlacement', v)} />
             <p className="pl-mono" style={HINT}>
               Set each product's colours in a <strong>Colors</strong> column (Content → table).
@@ -166,8 +166,8 @@ export default function LayoutPanel({
 
       {/* Accessories ("tillbehör") — add-ons linked to a parent product via an
           Accessory of column, shown as a strip under the parent's card. */}
-      <StyleGroup label="Accessories">
-        <ChromeToggle label="Accessories" on={s.accessoriesEnabled !== false}
+      <StyleGroup label={t("inspAccessories")}>
+        <ChromeToggle label={t("inspAccessories")} on={s.accessoriesEnabled !== false}
           onChange={(v) => set('accessoriesEnabled', v)} />
         {s.accessoriesEnabled === false ? (
           <p className="pl-mono" style={HINT}>
@@ -175,14 +175,14 @@ export default function LayoutPanel({
           </p>
         ) : (
           <>
-            <ChromeSeg label="Show as" value={s.accessoriesDisplay || 'strip'}
+            <ChromeSeg label={t("inspShowAs")} value={s.accessoriesDisplay || 'strip'}
               options={[
-                { value: 'strip', label: 'Rows', title: 'Compact "+ name price" rows' },
-                { value: 'cards', label: 'Mini cards', title: 'Small thumbnail tiles' },
-                { value: 'table', label: 'Mini table', title: 'Data rows: name · sku · price' },
+                { value: 'strip', label: t('inspAccRows'), title: 'Compact "+ name price" rows' },
+                { value: 'cards', label: t('inspAccMiniCards'), title: 'Small thumbnail tiles' },
+                { value: 'table', label: t('inspAccMiniTable'), title: 'Data rows: name · sku · price' },
               ]}
               onChange={(v) => set('accessoriesDisplay', v)} />
-            <ChromeToggle label="Only under parent" on={s.accessoriesHideFromFlow !== false}
+            <ChromeToggle label={t("inspOnlyUnderParent")} on={s.accessoriesHideFromFlow !== false}
               onChange={(v) => set('accessoriesHideFromFlow', v)} />
             <p className="pl-mono" style={HINT}>
               Link products with an <strong>Accessory of</strong> column (Content → table).
@@ -195,9 +195,9 @@ export default function LayoutPanel({
       {/* Group by — rows grouped by category column(s). Presentation decision,
           so it lives under Layout. Tag category columns in Content → Info. */}
       {groupBy && onGroupByChange && (
-        <StyleGroup label="Group by">
+        <StyleGroup label={t("inspGroupBy")}>
           {categoryColumns.length === 0 ? (
-            <p className="pl-mono" style={HINT}>Tag a column as a category in Content → Info to enable grouping.</p>
+            <p className="pl-mono" style={HINT}>{t("inspHintGroupByEmpty")}</p>
           ) : (
             categoryColumns.map(({ header, index }) => {
               const isPrimary = groupBy.enabled && groupBy.columnIndex === index;
@@ -235,7 +235,7 @@ export default function LayoutPanel({
                   <span>{label}</span>
                   {isPrimary && (
                     <span className="ml-auto flex items-center gap-1.5">
-                      <span className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--accent)' }}>Primary</span>
+                      <span className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--accent)' }}>{t('inspPrimary')}</span>
                       <button className="pl-mono pl-caps"
                         onClick={(e) => { e.preventDefault(); e.stopPropagation(); onGroupByChange({ ...groupBy, showPrimaryImage: !(groupBy.showPrimaryImage ?? true) }); }}
                         style={imgBtn(groupBy.showPrimaryImage ?? true)} title="Toggle category image">Img</button>
@@ -243,7 +243,7 @@ export default function LayoutPanel({
                   )}
                   {isSecondary && (
                     <span className="ml-auto flex items-center gap-1.5">
-                      <span className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--fg-3)' }}>Sub-group</span>
+                      <span className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--fg-3)' }}>{t('inspSubGroup')}</span>
                       <button className="pl-mono pl-caps"
                         onClick={(e) => { e.preventDefault(); e.stopPropagation(); onGroupByChange({ ...groupBy, showSecondaryImage: !(groupBy.showSecondaryImage ?? true) }); }}
                         style={imgBtn(groupBy.showSecondaryImage ?? true)} title="Toggle category image">Img</button>

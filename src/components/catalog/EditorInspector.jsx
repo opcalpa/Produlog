@@ -11,6 +11,7 @@
    editor-app.jsx:841-993. */
 
 import { useState, useEffect, useMemo } from 'react';
+import { useT } from '../../i18n/useI18n';
 import useCatalogSelectionStore from '../../hooks/useCatalogSelection';
 import ArrangePanel from './ArrangePanel';
 import useCatalogPageStore from '../../store/useCatalogPageStore';
@@ -43,6 +44,7 @@ const SPECIAL_PAGE_NAME = {
 const SEMANTIC_PAGE_ROLES = ['pageTitle', 'pageEyebrow', 'pageDescription', 'pageContact', 'coverDivider', 'pageLogo'];
 
 export default function EditorInspector({ onSnapshot, onReplaceImage, width = 280, imageLookup = null, groupBy, categoryColumns, onGroupByChange }) {
+  const t = useT();
   const selected = useCatalogSelectionStore((s) => s.selected);
   const overrides = useCatalogPageStore((s) => s.overrides);
   const documentStyles = useCatalogPageStore((s) => s.documentStyles);
@@ -176,7 +178,7 @@ export default function EditorInspector({ onSnapshot, onReplaceImage, width = 28
           </div>
         ) : (
           <div className="pl-mono" style={{ fontSize: 14, fontWeight: 600, color: 'var(--fg)', marginTop: 2 }}>
-            Nothing selected
+            {t('inspNothingSelected')}
           </div>
         )}
 
@@ -187,8 +189,8 @@ export default function EditorInspector({ onSnapshot, onReplaceImage, width = 28
         {dataModeAvailable && (
           <div style={{ marginTop: 12, display: 'flex', gap: 0, border: '1px solid var(--rule-2)', background: 'var(--bg)' }}>
             {[
-              { key: 'style', label: 'Style' },
-              { key: 'data',  label: 'Data' },
+              { key: 'style', label: t('inspTabStyle') },
+              { key: 'data', label: t('inspTabData') },
             ].map(({ key, label }) => {
               const active = mode === key;
               return (
