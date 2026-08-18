@@ -1557,11 +1557,12 @@ Cowork F1 (bridge-task a954b813). PDF-exporten går inte att ögon-verifiera lok
 
 ---
 id: cowork-loop-auth-wall
-status: todo
+status: done
 priority: P2
 tags: [cowork-proposed, loop-design, onboarding, testability]
 created: 2026-08-18
 updated: 2026-08-18
+done: 2026-08-18 (commit 9da1eea, live) — LÖST via demo-genväg. Route /demo/onboarding monterar OnboardingWizard i demoMode (0-credit, ingen login, skriver ej onboarding-done). "Prova med exempeldata"-knapp laddar inbyggt sample (8 produkter m SKU + 8 bilder varav 3 utan SKU) → Fas 4a-dialog triggas, Fas 4b-presets syns. E2E-verifierat i Chrome + live på prod. Fas 4a/4b nu permanent testbara av loopen utan konto.
 ---
 ## [P2] Cowork-loopen är blockerad bakom login — gör Fas 4a/4b testbara utan konto
 Två ärenden i rad (Fas 4a/4b + PDF Fas C) dog på att en moln-Cowork-körning inte kan skapa konto / mata lösenord / godkänna OAuth. Onboarding-vyn renderas bara i inloggad app-shell (boot hoppar över onboarding när pathname startsWith '/demo'); Kaisas AI-lägen (översättning/fill) är login-gated i demo. Så allt loopen SKA testa ligger oåtkomligt.
