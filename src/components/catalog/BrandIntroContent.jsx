@@ -3,6 +3,7 @@ import useProfileStore from '../../store/useProfileStore';
 import useCatalogSelectionStore from '../../hooks/useCatalogSelection';
 import { pickTextColor } from '../../utils/contrast';
 import { pageTextStyle } from '../../lib/pageTextStyle';
+import { coverTransform } from '../../lib/coverObjects';
 import useCatalogPageStore from '../../store/useCatalogPageStore';
 import EditablePageText from './EditablePageText';
 import useCoverDrag from '../../hooks/useCoverDrag';
@@ -55,10 +56,7 @@ export default function BrandIntroContent({ documentStyles, pageColors = {}, bar
     fn();
   };
   // Per-object position offset (drag / arrow-key nudge), stored in the override.
-  const offOf = (eid) => {
-    const o = overrides[eid]?.overrides;
-    return o && (o.dx || o.dy) ? { transform: `translate(${o.dx || 0}px, ${o.dy || 0}px)` } : null;
-  };
+  const offOf = (eid) => coverTransform(overrides[eid]?.overrides);
 
   const bodyFont = ds.fontFamily || 'Arial, sans-serif';
   const pageBg = pageColors.customBg || '';

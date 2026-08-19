@@ -27,6 +27,16 @@ export function coverTransform(o) {
   return { transform: parts.join(' ') };
 }
 
+// Logo width resolution shared by every cover: the template default (`def`)
+// until the user takes manual control on the canvas — an explicit width box
+// (logoW, from an e/w resize) wins; any manual scale (logoScale ≠ 1) uncaps the
+// width so a deliberately-large logo isn't strangled by the template %.
+export function logoMaxWidth(o, def) {
+  if (o?.logoW != null) return o.logoW;
+  if (o?.logoScale != null && o.logoScale !== 1) return 'none';
+  return def;
+}
+
 export const COVER_COMPANY_OBJECTS = [
   { source: 'companyName', label: 'Company Name' },
   { source: 'brandName', label: 'Brand Name' },

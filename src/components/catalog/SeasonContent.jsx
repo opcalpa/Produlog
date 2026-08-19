@@ -3,6 +3,7 @@ import useProfileStore from '../../store/useProfileStore';
 import useCatalogPageStore from '../../store/useCatalogPageStore';
 import useCatalogSelectionStore from '../../hooks/useCatalogSelection';
 import { pageTextStyle } from '../../lib/pageTextStyle';
+import { coverTransform } from '../../lib/coverObjects';
 import EditablePageText from './EditablePageText';
 import useCoverDrag from '../../hooks/useCoverDrag';
 import useAutoScrim from '../../hooks/useAutoScrim';
@@ -70,10 +71,7 @@ export default function SeasonContent({ documentStyles, pageColors = {}, bareMod
   };
   const selectField = (field) => { if (!bareMode) select(SEASON_EID[field], ROLE[field]); };
   // Per-object position offset (drag / arrow-key nudge), stored in the override.
-  const offOf = (eid) => {
-    const o = overrides[eid]?.overrides;
-    return o && (o.dx || o.dy) ? { transform: `translate(${o.dx || 0}px, ${o.dy || 0}px)` } : null;
-  };
+  const offOf = (eid) => coverTransform(overrides[eid]?.overrides);
 
   // Per-template composition: where the type block sits + the accent motif.
   const align = ds.coverAlign === 'left' ? 'left' : 'center';

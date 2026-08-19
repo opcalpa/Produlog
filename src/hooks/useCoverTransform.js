@@ -1,33 +1,34 @@
 import { useRef, useEffect, useCallback } from 'react';
 import useCatalogPageStore from '../store/useCatalogPageStore';
 
-// Resize + rotate a STRUCTURED cover object (logo in slice 1) directly on the
-// canvas, writing the result into the same non-destructive override map that
-// useCoverDrag writes dx/dy to — so undo/redo, persist, cloud-sync and the
-// inspector's "reset overrides" cover it for free, and the template stays the
-// zero state.
+// Resize + rotate a STRUCTURED cover object directly on the canvas, writing the
+// result into the same non-destructive override map useCoverDrag writes dx/dy to
+// — so undo/redo, persist, cloud-sync and the inspector's "reset overrides" cover
+// it for free, and the template stays the zero state.
 //
 // Same perf model as useElementTransform/useCoverDrag: mutate the live DOM node
 // (and the selection frame) during the gesture, commit to the store ONCE on
-// pointerup (single re-render whose computed style already matches the DOM).
+// pointerup. `syncFrame` (from CoverTransformFrame) re-measures + repositions the
+// frame after each size change so it keeps hugging the object.
 //
-//   eid, role — the object's data-element-id + override key (e.g. 'pageLogo')
-//   mode      — 'logo' (slice 1). Text roles arrive in slice 2.
-//   node      — the object's DOM node (the <img> for a logo)
-//   frameRef  — the selection-frame node, mutated live so it tracks the object
-//   zoom      — canvas scale, so a screen delta maps to layout px
-//
-// Logo geometry: corners scale uniformly (logoScale, driven off the base height
-// of 70px in the renderer, cap removed); the e/w edges set a px width box
-// (logoW) so a logo can be made narrower without distortion (objectFit stays
-// 'contain'); the knob writes rotation. Height-only edges (n/s) are omitted for
-// images — they duplicate the corners for a contain-fit logo.
-
-export default function useCoverTransform({ eid, role, mode = 'logo', node, frameRef, zoom = 1, enabled = true }) {
+//   mode 'logo' — corners scale uniformly (logoScale, cap removed, driven off the
+//     true maxHeight-height after uncapping width); e/w set a px width box (logoW,
+//     objectFit stays 'contain' → no distortion). n/s omitted for images.
+//   mode 'text' — corners scale the font (fontSize px); no e/w (wrap-width lives
+//     in a later slice). Height ratio → font ratio.
+//   rotate (both) — the knob writes rotation (deg); Shift snaps to 15°.
+export default function useCoverTransform({ eid, role, mode = 'logo', node, frameRef, measureBox, zoom = 1, enabled = true }) {
   const op = useRef(null);
   const setOverride = useCatalogPageStore((s) => s.setOverride);
-
   const curOverride = useCallback(() => useCatalogPageStore.getState().overrides[eid]?.overrides || {}, [eid]);
+
+  const syncFrame = useCallback(() => {
+    if (!frameRef?.current || !measureBox) return;
+    const b = measureBox();
+    if (!b) return;
+    const f = frameRef.current.style;
+    f.left = `${b.left}px`; f.top = `${b.top}px`; f.width = `${b.width}px`; f.height = `${b.height}px`;
+  }, [frameRef, measureBox]);
 
   const startResize = useCallback((dir) => (e) => {
     if (!enabled || e.button !== 0 || !node) return;
@@ -37,13 +38,13 @@ export default function useCoverTransform({ eid, role, mode = 'logo', node, fram
       kind: 'resize', dir,
       startX: e.clientX, startY: e.clientY,
       scale0: o.logoScale ?? 1, logoW0: o.logoW ?? null,
-      // h0/w0 are measured on the FIRST move, AFTER uncapping maxWidth, so the
-      // start height equals the true maxHeight-driven height (base*scale0) even
-      // when the logo was width-capped — otherwise live≠committed and it jumps.
+      fontSize0: mode === 'text' ? parseFloat(getComputedStyle(node).fontSize) || 16 : 0,
+      // h0/w0 measured on the FIRST move (logo: after uncapping width, so the
+      // start height is the true maxHeight-driven height even when width-capped).
       h0: 0, w0: 0, measured: false,
-      scale: null, logoW: null, moved: false,
+      scale: null, logoW: null, fontSize: null, moved: false,
     };
-  }, [enabled, node, curOverride]);
+  }, [enabled, node, curOverride, mode]);
 
   const startRotate = useCallback((e) => {
     if (!enabled || e.button !== 0 || !node) return;
@@ -63,31 +64,32 @@ export default function useCoverTransform({ eid, role, mode = 'logo', node, fram
       if (o.kind === 'resize') {
         const d = o.dir;
         if (!o.measured) {
-          // Uncap width so height becomes the true constraint, then measure.
-          node.style.maxWidth = 'none';
-          o.h0 = node.offsetHeight || 1;
+          if (mode === 'logo') node.style.maxWidth = 'none'; // uncap → height is the true constraint
+          o.h0 = (mode === 'text' ? (frameRef?.current?.offsetHeight || node.offsetHeight) : node.offsetHeight) || 1;
           o.w0 = node.offsetWidth || 1;
           o.measured = true;
         }
         const affectsW = d.includes('e') || d.includes('w');
         const affectsH = d.includes('n') || d.includes('s');
-        if (affectsW && affectsH) {
-          // Corner → uniform scale, driven off the vertical drag. Height is now
-          // the constraint (width uncapped), so newH maps straight to the scale.
+        if (mode === 'text') {
+          // Corners scale the font off the vertical drag (any corner).
+          const dys = (e.clientY - o.startY) / z;
+          const newH = Math.max(6, o.h0 + (d.includes('s') ? dys : -dys));
+          o.fontSize = Math.max(6, Math.round(o.fontSize0 * (newH / o.h0)));
+          node.style.fontSize = `${o.fontSize}px`;
+        } else if (affectsW && affectsH) {
+          // Logo corner → uniform scale.
           const dys = (e.clientY - o.startY) / z;
           const newH = Math.max(8, o.h0 + (d.includes('s') ? dys : -dys));
           o.scale = Math.max(0.2, o.scale0 * (newH / o.h0));
           node.style.maxHeight = `${newH}px`;
         } else if (affectsW) {
-          // Edge → width box (narrower/wider), aspect preserved by contain.
+          // Logo edge → width box (narrower/wider), aspect preserved by contain.
           const dxs = (e.clientX - o.startX) / z;
           o.logoW = Math.max(8, Math.round(o.w0 + (d.includes('e') ? dxs : -dxs)));
           node.style.maxWidth = `${o.logoW}px`;
         }
-        if (frameRef?.current) {
-          frameRef.current.style.width = `${node.offsetWidth}px`;
-          frameRef.current.style.height = `${node.offsetHeight}px`;
-        }
+        syncFrame();
       } else {
         const ang = Math.atan2(e.clientY - o.cy, e.clientX - o.cx) * 180 / Math.PI + 90;
         o.rot = e.shiftKey ? Math.round(ang / 15) * 15 : Math.round(ang);
@@ -102,6 +104,7 @@ export default function useCoverTransform({ eid, role, mode = 'logo', node, fram
       document.body.style.userSelect = '';
       if (o.kind === 'resize') {
         const patch = {};
+        if (o.fontSize != null) patch.fontSize = o.fontSize;
         if (o.scale != null) patch.logoScale = Number(o.scale.toFixed(3));
         if (o.logoW != null) patch.logoW = o.logoW;
         if (Object.keys(patch).length) setOverride(eid, role, patch);
@@ -115,7 +118,7 @@ export default function useCoverTransform({ eid, role, mode = 'logo', node, fram
       document.removeEventListener('pointermove', onMove);
       document.removeEventListener('pointerup', onUp);
     };
-  }, [enabled, eid, role, mode, zoom, node, frameRef, setOverride]);
+  }, [enabled, eid, role, mode, zoom, node, frameRef, setOverride, syncFrame]);
 
   return { startResize, startRotate };
 }

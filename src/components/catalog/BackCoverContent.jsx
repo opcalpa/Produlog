@@ -6,7 +6,7 @@ import { pickTextColor, luminance } from '../../utils/contrast';
 import { pageTextStyle } from '../../lib/pageTextStyle';
 import EditablePageText from './EditablePageText';
 import CoverContactBlock from './CoverContactBlock';
-import { coverContactGroups } from '../../lib/coverObjects';
+import { coverContactGroups, coverTransform, logoMaxWidth } from '../../lib/coverObjects';
 import useCoverDrag from '../../hooks/useCoverDrag';
 import useAutoScrim from '../../hooks/useAutoScrim';
 import { coverImageFilterFor } from '../../lib/coverTreatments';
@@ -72,10 +72,7 @@ export default function BackCoverContent({ documentStyles, pageColors = {}, bare
   const motifColor = onDark ? 'rgba(255,255,255,0.85)' : (ds.accentColor || ds.borderColor || '#cbd5e1');
 
   // Per-object position offset (drag / arrow-key nudge) — see FrontCoverContent.
-  const offOf = (eid) => {
-    const o = overrides[eid]?.overrides;
-    return o && (o.dx || o.dy) ? { transform: `translate(${o.dx || 0}px, ${o.dy || 0}px)` } : null;
-  };
+  const offOf = (eid) => coverTransform(overrides[eid]?.overrides);
 
   // Drag-to-move — one hook per movable object (fixed set, so unconditional).
   const canDrag = editable && !bareMode;
@@ -133,7 +130,7 @@ export default function BackCoverContent({ documentStyles, pageColors = {}, bare
             data-style-target="image" data-style-label="Closing logo"
             onPointerDown={canDrag ? dLogo.onPointerDown : undefined}
             onClick={canDrag ? guard(dLogo, () => select('back-logo', 'pageLogo')) : undefined}
-            style={{ maxHeight: 56 * logoScale, maxWidth: '50%', width: 'auto', objectFit: 'contain', marginBottom: 26, filter: onDark ? 'brightness(0) invert(1)' : undefined, cursor: canDrag ? 'move' : undefined, ...offOf('back-logo') }}
+            style={{ maxHeight: 56 * logoScale, maxWidth: logoMaxWidth(logoEntry?.overrides, '50%'), width: 'auto', objectFit: 'contain', marginBottom: 26, filter: onDark ? 'brightness(0) invert(1)' : undefined, cursor: canDrag ? 'move' : undefined, ...offOf('back-logo') }}
           />
         )}
 

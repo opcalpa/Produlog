@@ -6,7 +6,7 @@ import { pickTextColor, luminance } from '../../utils/contrast';
 import { pageTextStyle } from '../../lib/pageTextStyle';
 import EditablePageText from './EditablePageText';
 import CoverContactBlock from './CoverContactBlock';
-import { coverContactGroups, coverTransform } from '../../lib/coverObjects';
+import { coverContactGroups, coverTransform, logoMaxWidth } from '../../lib/coverObjects';
 import useCoverDrag from '../../hooks/useCoverDrag';
 import useAutoScrim from '../../hooks/useAutoScrim';
 import { coverImageFilterFor } from '../../lib/coverTreatments';
@@ -82,12 +82,8 @@ export default function FrontCoverContent({ documentStyles, pageColors = {}, bar
   const logoEntry = overrides['front-logo'];
   const logoSrc = logoEntry?.imgSrc || brandLogo;
   const logoScale = logoEntry?.overrides?.logoScale ?? 1;
-  const logoW = logoEntry?.overrides?.logoW ?? null;
   const showLogo = pageColors.includeLogo !== false && Boolean(logoSrc);
-  // Logo width cap: the template default until the user takes manual control on
-  // the canvas — an explicit width box (logoW) wins; any manual scale uncaps the
-  // width so a deliberately-large logo isn't strangled by the template %.
-  const logoMaxW = (def) => (logoW != null ? logoW : (logoScale !== 1 ? 'none' : def));
+  const logoMaxW = (def) => logoMaxWidth(logoEntry?.overrides, def);
 
   // Contrast: white over an image OR a dark page background (e.g. Luxury Noir),
   // otherwise a colour derived from the page bg (a pinned customTextColor wins).
