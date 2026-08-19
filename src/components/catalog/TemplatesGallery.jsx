@@ -198,14 +198,23 @@ export default function TemplatesGallery({ workspaceName, onUseTemplate, onBlank
         />
       )}
 
-      {detail && (
-        <TemplateDetailModal
-          template={detail}
-          products={products}
-          onApply={() => { use(detail); setDetail(null); }}
-          onClose={() => setDetail(null)}
-        />
-      )}
+      {detail && (() => {
+        // Arrows / ←→ keys flip through the currently VISIBLE (filtered + sorted)
+        // list, so browsing matches what the gallery shows.
+        const visible = sort === 'name' ? [...filtered].sort((a, b) => a.name.localeCompare(b.name)) : filtered;
+        const idx = visible.findIndex((x) => x.id === detail.id);
+        const go = (d) => { if (idx >= 0 && visible.length > 1) setDetail(visible[(idx + d + visible.length) % visible.length]); };
+        return (
+          <TemplateDetailModal
+            template={detail}
+            products={products}
+            onApply={() => { use(detail); setDetail(null); }}
+            onClose={() => setDetail(null)}
+            onPrev={visible.length > 1 ? () => go(-1) : undefined}
+            onNext={visible.length > 1 ? () => go(1) : undefined}
+          />
+        );
+      })()}
     </div>
   );
 }

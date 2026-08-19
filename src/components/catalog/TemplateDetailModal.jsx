@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { MiniCatalogPreview, dsToPreviewStyles } from './templatePreview';
 
@@ -49,7 +50,43 @@ function Spec({ label, value }) {
   );
 }
 
-export default function TemplateDetailModal({ template, isUser = false, onApply, onClose, products }) {
+// Chevron used for prev/next template flipping.
+function NavChevron({ dir, onClick }) {
+  return (
+    <button
+      onClick={onClick}
+      aria-label={dir === 'prev' ? 'Previous template' : 'Next template'}
+      title={dir === 'prev' ? 'Previous template (←)' : 'Next template (→)'}
+      style={{
+        position: 'absolute', top: '50%', transform: 'translateY(-50%)',
+        [dir === 'prev' ? 'left' : 'right']: 'max(12px, 2vw)', zIndex: 2,
+        width: 44, height: 44, borderRadius: '50%',
+        display: 'flex', alignItems: 'center', justifyContent: 'center',
+        background: 'rgba(20,20,24,0.7)', border: '1px solid var(--rule-2)', color: '#fff',
+        cursor: 'pointer', backdropFilter: 'blur(2px)',
+      }}
+    >
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        {dir === 'prev' ? <polyline points="15 18 9 12 15 6" /> : <polyline points="9 18 15 12 9 6" />}
+      </svg>
+    </button>
+  );
+}
+
+export default function TemplateDetailModal({ template, isUser = false, onApply, onClose, onPrev, onNext, products }) {
+  // Flip between templates without leaving the enlarged view — arrows on screen
+  // + ←/→ keys; Esc closes. (cowork/Calle: hard to reach this view and no way to
+  // browse templates once inside it.)
+  useEffect(() => {
+    const onKey = (e) => {
+      if (e.key === 'ArrowLeft' && onPrev) { e.preventDefault(); onPrev(); }
+      else if (e.key === 'ArrowRight' && onNext) { e.preventDefault(); onNext(); }
+      else if (e.key === 'Escape') onClose?.();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onPrev, onNext, onClose]);
+
   const raw = template.styles || {};
   const preview = isUser ? dsToPreviewStyles(raw) : raw;
 
@@ -70,6 +107,8 @@ export default function TemplateDetailModal({ template, isUser = false, onApply,
   return createPortal(
     <div className="pl-root" style={{ position: 'fixed', inset: 0, zIndex: 1050 }}>
       <div onClick={onClose} style={{ position: 'absolute', inset: 0, background: 'rgba(0,0,0,0.65)' }} />
+      {onPrev && <NavChevron dir="prev" onClick={onPrev} />}
+      {onNext && <NavChevron dir="next" onClick={onNext} />}
       <div
         role="dialog"
         aria-label={`Template: ${template.name}`}

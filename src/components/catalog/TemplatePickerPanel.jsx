@@ -48,7 +48,10 @@ function TemplateCard({ tpl, isActive, previewStyles, badge, onApply, onDetails,
         background: 'var(--bg-2)', cursor: 'pointer', transition: 'border-color 0.12s',
       }}
     >
-      <button onClick={() => onApply(tpl)} style={{ display: 'block', border: 0, padding: 0, background: 'none', cursor: 'pointer', textAlign: 'left' }}>
+      {/* First click opens the enlarged detail view (Apply lives there) — same
+          as the gallery, so the review view is easy to reach. Falls back to a
+          direct apply if no detail handler is wired. */}
+      <button onClick={() => (onDetails ? onDetails(tpl) : onApply(tpl))} style={{ display: 'block', border: 0, padding: 0, background: 'none', cursor: 'pointer', textAlign: 'left' }}>
         <MiniCatalogPreview styles={previewStyles} products={products} />
       </button>
       <div style={{ padding: '7px 9px 8px', display: 'flex', flexDirection: 'column', gap: 2 }}>
@@ -183,15 +186,24 @@ export default function TemplatePickerPanel({ onApply, onApplyFull, onOpenSaveTe
       {showSave && (
         <SaveAsTemplateModal documentStyles={documentStyles} onClose={() => setShowSave(false)} />
       )}
-      {detail && (
-        <TemplateDetailModal
-          template={detail.tpl}
-          isUser={detail.isUser}
-          products={products}
-          onApply={() => { (detail.isUser ? applyUser : applyBuiltIn)(detail.tpl); setDetail(null); }}
-          onClose={() => setDetail(null)}
-        />
-      )}
+      {detail && (() => {
+        // Flip through the SAME group (built-in vs your templates) with the
+        // modal's arrows / ←→ keys, wrapping around.
+        const list = detail.isUser ? userTemplates : CATALOG_TEMPLATES;
+        const idx = list.findIndex((x) => x.id === detail.tpl.id);
+        const go = (d) => { if (idx >= 0 && list.length > 1) setDetail({ tpl: list[(idx + d + list.length) % list.length], isUser: detail.isUser }); };
+        return (
+          <TemplateDetailModal
+            template={detail.tpl}
+            isUser={detail.isUser}
+            products={products}
+            onApply={() => { (detail.isUser ? applyUser : applyBuiltIn)(detail.tpl); setDetail(null); }}
+            onClose={() => setDetail(null)}
+            onPrev={list.length > 1 ? () => go(-1) : undefined}
+            onNext={list.length > 1 ? () => go(1) : undefined}
+          />
+        );
+      })()}
     </div>
   );
 }
