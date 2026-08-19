@@ -191,7 +191,7 @@ export default function BackCoverContent({ documentStyles, pageColors = {}, bare
         )}
 
         {/* Shared contact / social block (same component as the Front cover). */}
-        <CoverContactBlock eid="back-contact" coverFields={coverFields} profile={profile} ds={ds} bodyColor={bodyColor} shadow={shadow} bareMode={bareMode} editable={editable} zoom={zoom} />
+        <CoverContactBlock eid="back-contact" pageId={pageColors.id}coverFields={coverFields} profile={profile} ds={ds} bodyColor={bodyColor} shadow={shadow} bareMode={bareMode} editable={editable} zoom={zoom} />
       </div>
     </div>
   );

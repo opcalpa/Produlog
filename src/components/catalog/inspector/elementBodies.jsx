@@ -56,6 +56,7 @@ const PAGE_CFG = {
       { label: 'Title', src: 'page', key: 'frontTitle', phProfile: 'brandName', phFallback: 'Cover title' },
     ],
     logo: true,
+    contact: true,
   },
   back: {
     image: { src: 'page', key: 'heroImage', focus: true, scrim: false },
@@ -64,6 +65,7 @@ const PAGE_CFG = {
       { label: 'Message', src: 'page', key: 'backMessage', ph: 'A closing note…', multiline: true },
     ],
     logo: true,
+    contact: true,
   },
   brand: {
     archetype: 'brand',
@@ -255,6 +257,14 @@ export function CoverBody({ single, onSnapshot }) {
               </div>
             )}
           </>
+        )}
+        {/* Contact block show/hide — same pattern as Logo. Off removes the whole
+            module (incl. the empty "+ Contact details" placeholder) from the
+            cover; flipping it back on is the discoverable re-add path. Values
+            stay in Profile, so toggling is lossless. */}
+        {cfg.contact && (
+          <ChromeToggle label="Contact" on={page.includeContact !== false}
+            onChange={(v) => set({ includeContact: v })} />
         )}
         {/* Page-type-specific show/hide toggles (e.g. Contents list options). */}
         {(cfg.toggles || []).map((tg) => (

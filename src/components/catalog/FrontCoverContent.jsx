@@ -243,7 +243,7 @@ export default function FrontCoverContent({ documentStyles, pageColors = {}, bar
       )}
 
       {/* Shared contact / social block (same component on the Back cover). */}
-      <CoverContactBlock eid="front-contact" align={align} coverFields={coverFields} profile={profile} ds={ds} bodyColor={bodyColor} shadow={shadow} bareMode={bareMode} editable={editable} zoom={zoom} />
+      <CoverContactBlock eid="front-contact" pageId={pageColors.id}align={align} coverFields={coverFields} profile={profile} ds={ds} bodyColor={bodyColor} shadow={shadow} bareMode={bareMode} editable={editable} zoom={zoom} />
     </>
   );
 
@@ -325,7 +325,7 @@ export default function FrontCoverContent({ documentStyles, pageColors = {}, bar
             </div>
           )
           : <div style={{ flex: '1 1 auto' }} />}
-        <CoverContactBlock eid="front-contact" align="left" coverFields={coverFields} profile={profile} ds={ds} bodyColor={mutedTone} shadow={undefined} bareMode={bareMode} editable={editable} zoom={zoom} />
+        <CoverContactBlock eid="front-contact" pageId={pageColors.id}align="left" coverFields={coverFields} profile={profile} ds={ds} bodyColor={mutedTone} shadow={undefined} bareMode={bareMode} editable={editable} zoom={zoom} />
       </div>
     );
   }
@@ -403,7 +403,7 @@ export default function FrontCoverContent({ documentStyles, pageColors = {}, bar
               <CoverDivider variant={accent} color={dividerColorFor(accent, ds.accentColor || 'rgba(255,255,255,0.5)', ds.accentColor || bandText)} thickness={ruleThickness} length={ruleWidth} />
             </div>
           )}
-          <CoverContactBlock eid="front-contact" align="left" coverFields={coverFields} profile={profile} ds={ds} bodyColor={bandEyebrow} shadow={undefined} bareMode={bareMode} editable={editable} zoom={zoom} />
+          <CoverContactBlock eid="front-contact" pageId={pageColors.id}align="left" coverFields={coverFields} profile={profile} ds={ds} bodyColor={bandEyebrow} shadow={undefined} bareMode={bareMode} editable={editable} zoom={zoom} />
         </div>
       </div>
     );
@@ -497,7 +497,7 @@ export default function FrontCoverContent({ documentStyles, pageColors = {}, bar
           dataStyleTarget="header" dataStyleLabel="Cover title"
           style={{ ...pageTextStyle('pageTitle', ds, overrides[EID.frontTitle]?.overrides, { defaultVariant: 'L', fallbackColor: ink }), maxWidth: '100%', overflowWrap: 'break-word', textAlign: 'left', ...offOf(EID.frontTitle) }}
         />
-        <CoverContactBlock eid="front-contact" align="left" coverFields={coverFields} profile={profile} ds={ds} bodyColor={muted} shadow={undefined} bareMode={bareMode} editable={editable} zoom={zoom} />
+        <CoverContactBlock eid="front-contact" pageId={pageColors.id}align="left" coverFields={coverFields} profile={profile} ds={ds} bodyColor={muted} shadow={undefined} bareMode={bareMode} editable={editable} zoom={zoom} />
       </div>
     );
   }
