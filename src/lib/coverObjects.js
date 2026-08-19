@@ -9,6 +9,24 @@
 // text-role, so its format is controlled from one place across every cover,
 // with an optional per-page override (keyed by the block's eid).
 
+// Compose a cover object's non-destructive transform from its override entry:
+// a drag/nudge offset (dx, dy) + an on-canvas rotation (degrees). The template
+// layout is the zero state; this only shifts/rotates the object off its anchor.
+// Returns a style patch ({ transform }) or null when untouched, so it can be
+// spread straight into the element's inline style. Shared by every cover render
+// site (front/back/season/brand) + the transform frame overlay.
+export function coverTransform(o) {
+  if (!o) return null;
+  const dx = o.dx || 0;
+  const dy = o.dy || 0;
+  const rot = o.rotation || 0;
+  if (!dx && !dy && !rot) return null;
+  const parts = [];
+  if (dx || dy) parts.push(`translate(${dx}px, ${dy}px)`);
+  if (rot) parts.push(`rotate(${rot}deg)`);
+  return { transform: parts.join(' ') };
+}
+
 export const COVER_COMPANY_OBJECTS = [
   { source: 'companyName', label: 'Company Name' },
   { source: 'brandName', label: 'Brand Name' },

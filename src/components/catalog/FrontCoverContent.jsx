@@ -6,7 +6,7 @@ import { pickTextColor, luminance } from '../../utils/contrast';
 import { pageTextStyle } from '../../lib/pageTextStyle';
 import EditablePageText from './EditablePageText';
 import CoverContactBlock from './CoverContactBlock';
-import { coverContactGroups } from '../../lib/coverObjects';
+import { coverContactGroups, coverTransform } from '../../lib/coverObjects';
 import useCoverDrag from '../../hooks/useCoverDrag';
 import useAutoScrim from '../../hooks/useAutoScrim';
 import { coverImageFilterFor } from '../../lib/coverTreatments';
@@ -82,7 +82,12 @@ export default function FrontCoverContent({ documentStyles, pageColors = {}, bar
   const logoEntry = overrides['front-logo'];
   const logoSrc = logoEntry?.imgSrc || brandLogo;
   const logoScale = logoEntry?.overrides?.logoScale ?? 1;
+  const logoW = logoEntry?.overrides?.logoW ?? null;
   const showLogo = pageColors.includeLogo !== false && Boolean(logoSrc);
+  // Logo width cap: the template default until the user takes manual control on
+  // the canvas — an explicit width box (logoW) wins; any manual scale uncaps the
+  // width so a deliberately-large logo isn't strangled by the template %.
+  const logoMaxW = (def) => (logoW != null ? logoW : (logoScale !== 1 ? 'none' : def));
 
   // Contrast: white over an image OR a dark page background (e.g. Luxury Noir),
   // otherwise a colour derived from the page bg (a pinned customTextColor wins).
@@ -119,12 +124,9 @@ export default function FrontCoverContent({ documentStyles, pageColors = {}, bar
   const contact = coverContactGroups(coverFields, profile);
   const hasContact = contact.companyLines.length > 0 || contact.socials.length > 0;
 
-  // Per-object position offset (drag / arrow-key nudge), stored in the element's
-  // override. Template layout = zero offset; this just translates off the anchor.
-  const offOf = (eid) => {
-    const o = overrides[eid]?.overrides;
-    return o && (o.dx || o.dy) ? { transform: `translate(${o.dx || 0}px, ${o.dy || 0}px)` } : null;
-  };
+  // Per-object transform: drag/nudge offset (dx, dy) + on-canvas rotation.
+  // Template layout = zero state; this just shifts/rotates off the anchor.
+  const offOf = (eid) => coverTransform(overrides[eid]?.overrides);
 
   // Drag-to-move — one hook per movable object (fixed set, so unconditional).
   const canDrag = editable && !bareMode;
@@ -188,7 +190,7 @@ export default function FrontCoverContent({ documentStyles, pageColors = {}, bar
           data-style-target="image" data-style-label="Cover logo"
           onPointerDown={canDrag ? dLogo.onPointerDown : undefined}
           onClick={canDrag ? guard(dLogo, () => select('front-logo', 'pageLogo')) : undefined}
-          style={{ maxHeight: 70 * logoScale, maxWidth: '60%', width: 'auto', objectFit: 'contain', marginBottom: 26, filter: onDark ? 'brightness(0) invert(1)' : undefined, cursor: canDrag ? 'move' : undefined, ...offOf('front-logo') }}
+          style={{ maxHeight: 70 * logoScale, maxWidth: logoMaxW('60%'), width: 'auto', objectFit: 'contain', marginBottom: 26, filter: onDark ? 'brightness(0) invert(1)' : undefined, cursor: canDrag ? 'move' : undefined, ...offOf('front-logo') }}
         />
       )}
 
@@ -243,7 +245,7 @@ export default function FrontCoverContent({ documentStyles, pageColors = {}, bar
       )}
 
       {/* Shared contact / social block (same component on the Back cover). */}
-      <CoverContactBlock eid="front-contact" pageId={pageColors.id}align={align} coverFields={coverFields} profile={profile} ds={ds} bodyColor={bodyColor} shadow={shadow} bareMode={bareMode} editable={editable} zoom={zoom} />
+      <CoverContactBlock eid="front-contact" pageId={pageColors.id} align={align} coverFields={coverFields} profile={profile} ds={ds} bodyColor={bodyColor} shadow={shadow} bareMode={bareMode} editable={editable} zoom={zoom} />
     </>
   );
 
@@ -268,7 +270,7 @@ export default function FrontCoverContent({ documentStyles, pageColors = {}, bar
               data-style-target="image" data-style-label="Cover logo"
               onPointerDown={canDrag ? dLogo.onPointerDown : undefined}
               onClick={canDrag ? guard(dLogo, () => select('front-logo', 'pageLogo')) : undefined}
-              style={{ maxHeight: 40 * logoScale, maxWidth: '55%', width: 'auto', objectFit: 'contain', marginBottom: 22, filter: onDark ? 'brightness(0) invert(1)' : undefined, cursor: canDrag ? 'move' : undefined, ...offOf('front-logo') }}
+              style={{ maxHeight: 40 * logoScale, maxWidth: logoMaxW('55%'), width: 'auto', objectFit: 'contain', marginBottom: 22, filter: onDark ? 'brightness(0) invert(1)' : undefined, cursor: canDrag ? 'move' : undefined, ...offOf('front-logo') }}
             />
           )}
           {(eyebrow || editingField === 'frontEyebrow') && (
@@ -354,7 +356,7 @@ export default function FrontCoverContent({ documentStyles, pageColors = {}, bar
               data-style-target="image" data-style-label="Cover logo"
               onPointerDown={canDrag ? dLogo.onPointerDown : undefined}
               onClick={canDrag ? guard(dLogo, () => select('front-logo', 'pageLogo')) : undefined}
-              style={{ maxHeight: 40 * logoScale, maxWidth: '55%', width: 'auto', objectFit: 'contain', marginBottom: 18, filter: 'brightness(0) invert(1)', cursor: canDrag ? 'move' : undefined, ...offOf('front-logo') }}
+              style={{ maxHeight: 40 * logoScale, maxWidth: logoMaxW('55%'), width: 'auto', objectFit: 'contain', marginBottom: 18, filter: 'brightness(0) invert(1)', cursor: canDrag ? 'move' : undefined, ...offOf('front-logo') }}
             />
           )}
           {(eyebrow || editingField === 'frontEyebrow') && (
@@ -430,7 +432,7 @@ export default function FrontCoverContent({ documentStyles, pageColors = {}, bar
               data-style-target="image" data-style-label="Cover logo"
               onPointerDown={canDrag ? dLogo.onPointerDown : undefined}
               onClick={canDrag ? guard(dLogo, () => select('front-logo', 'pageLogo')) : undefined}
-              style={{ maxHeight: 42 * logoScale, maxWidth: '55%', width: 'auto', objectFit: 'contain', cursor: canDrag ? 'move' : undefined, ...offOf('front-logo') }}
+              style={{ maxHeight: 42 * logoScale, maxWidth: logoMaxW('55%'), width: 'auto', objectFit: 'contain', cursor: canDrag ? 'move' : undefined, ...offOf('front-logo') }}
             />
           ) : (brandName || companyName) ? (
             // No logo image → a compact type wordmark of the brand name keeps the

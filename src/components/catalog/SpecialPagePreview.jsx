@@ -1,13 +1,16 @@
 import TocAutoContent from './TocAutoContent';
 import BrandIntroContent from './BrandIntroContent';
 import SeasonContent from './SeasonContent';
+import { useRef } from 'react';
 import FrontCoverContent from './FrontCoverContent';
 import BackCoverContent from './BackCoverContent';
 import PageElementsOverlay from './PageElementsOverlay';
+import CoverTransformFrame from './CoverTransformFrame';
 import { useT } from '../../i18n/useI18n';
 
 export default function SpecialPagePreview({ page, tocCategories, documentStyles, categoryPageMap, bareMode: bareModeProp = false, editable = false, zoom = 1 }) {
   const t = useT();
+  const containerRef = useRef(null);
   // Suppress editor scaffolding (placeholder text, hover overlays) in any
   // customer-facing surface: headless PDF (?bare=1), public share viewer
   // (forceBare prop → bareMode prop), or in-editor presentation mode.
@@ -47,9 +50,10 @@ export default function SpecialPagePreview({ page, tocCategories, documentStyles
   }
 
   return (
-    <div style={{ position: 'relative', width: '100%', height: '100%' }}>
+    <div ref={containerRef} style={{ position: 'relative', width: '100%', height: '100%' }}>
       {structured}
       <PageElementsOverlay pageId={page.id} elements={page.elements || []} editable={canEdit} zoom={zoom} />
+      {canEdit && structured && <CoverTransformFrame containerRef={containerRef} zoom={zoom} enabled={canEdit} />}
     </div>
   );
 }
