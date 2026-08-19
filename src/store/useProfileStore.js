@@ -70,6 +70,29 @@ const useProfileStore = create((set, get) => ({
     persist(get);
   },
 
+  // Wipe a previous demo brand's identity + content back to a blank profile,
+  // KEEPING brandName (the caller sets the new one). Symmetric with the catalog
+  // store's resetPagesForGuest — used by the demo onboarding generate flow so a
+  // freshly generated catalog never inherits the loaded demo brand's logo,
+  // story, socials, address OR its season/collection cover (title, image,
+  // description) — the leak cowork fynd 2 caught (Maja's "slow cloth" linen
+  // cover on a skincare catalog). Lives here so new profile fields are cleared
+  // in one place, next to where they're declared. Never touched by members.
+  resetForGuest() {
+    set({
+      companyName: '', companyAddress: '', addressLine2: '', postalCode: '', city: '', country: '',
+      brandLogo: '', brandImage: '', brandStory: '', tagline: '',
+      websiteUrl: '', instagram: '', facebook: '', twitter: '', linkedin: '', youtube: '', tiktok: '', pinterest: '',
+      seasonTitle: '', seasonSubtitle: '', seasonImage: '', seasonDescription: '', seasonBgColor: '',
+      brandColors: [
+        { name: 'Primary', hex: '#1a1a2e' },
+        { name: 'Secondary', hex: '#c9a96e' },
+        { name: 'Accent', hex: '#e94560' },
+      ],
+    });
+    persist(get);
+  },
+
   // Instantiate a demo seed's brand profile into a member's own workspace
   // ("start from an example"). Identity-preserving: any IDENTITY field the user
   // has ALREADY set (e.g. they named a new brand before starting from a sample)

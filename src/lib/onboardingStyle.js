@@ -11,12 +11,12 @@ import { mapPaletteToTemplate } from './paletteMapping';
 // vibe remains primary). Kept out of the component file so Fast Refresh + the
 // component/logic split stay clean.
 export const STYLE_PRESETS = [
-  { id: 'scandi',     labelKey: 'obPresetScandi',     vibe: 'clean scandinavian minimal, calm and airy',   templateId: 'nordic-minimal',  paletteId: 'sage-studio' },
-  { id: 'editorial',  labelKey: 'obPresetEditorial',  vibe: 'bold editorial magazine, high contrast',       templateId: 'editorial-red',   paletteId: 'editorial-red' },
-  { id: 'noir',       labelKey: 'obPresetNoir',       vibe: 'dark luxurious premium, elegant noir',         templateId: 'luxury-noir',     paletteId: 'ink-ochre' },
-  { id: 'warm',       labelKey: 'obPresetWarm',       vibe: 'warm artisan handmade, earthy and natural',    templateId: 'warm-sand',       paletteId: 'warm-mono' },
-  { id: 'apothecary', labelKey: 'obPresetApothecary', vibe: 'calm apothecary botanical, refined and clean', templateId: 'aesop-clean',     paletteId: 'coastal' },
-  { id: 'tokyo',      labelKey: 'obPresetTokyo',      vibe: 'precise modern minimal, technical japanese',   templateId: 'tokyo-precision', paletteId: 'nordic-ink' },
+  { id: 'scandi',     labelKey: 'obPresetScandi',     vibeKey: 'obPresetVibeScandi',     vibe: 'clean scandinavian minimal, calm and airy',   templateId: 'nordic-minimal',  paletteId: 'sage-studio' },
+  { id: 'editorial',  labelKey: 'obPresetEditorial',  vibeKey: 'obPresetVibeEditorial',  vibe: 'bold editorial magazine, high contrast',       templateId: 'editorial-red',   paletteId: 'editorial-red' },
+  { id: 'noir',       labelKey: 'obPresetNoir',       vibeKey: 'obPresetVibeNoir',       vibe: 'dark luxurious premium, elegant noir',         templateId: 'luxury-noir',     paletteId: 'ink-ochre' },
+  { id: 'warm',       labelKey: 'obPresetWarm',       vibeKey: 'obPresetVibeWarm',       vibe: 'warm artisan handmade, earthy and natural',    templateId: 'warm-sand',       paletteId: 'warm-mono' },
+  { id: 'apothecary', labelKey: 'obPresetApothecary', vibeKey: 'obPresetVibeApothecary', vibe: 'calm apothecary botanical, refined and clean', templateId: 'aesop-clean',     paletteId: 'coastal' },
+  { id: 'tokyo',      labelKey: 'obPresetTokyo',      vibeKey: 'obPresetVibeTokyo',      vibe: 'precise modern minimal, technical japanese',   templateId: 'tokyo-precision', paletteId: 'nordic-ink' },
 ];
 
 // Apply a preset's template + palette via the public document-style engine.

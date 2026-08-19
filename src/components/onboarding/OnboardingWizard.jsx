@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import useTableStore from '../../store/useTableStore';
 import useImageStore from '../../store/useImageStore';
 import useCatalogPageStore from '../../store/useCatalogPageStore';
+import useProfileStore from '../../store/useProfileStore';
 import { CATALOG_TEMPLATES, mapTemplateToDocumentStyles } from '../../data/catalogTemplates';
 import {
   defaultHeaders as sampleHeaders,
@@ -568,13 +569,24 @@ function GenerateFlow({ onBack, onSkip, onGenerate, demoMode = false }) {
     setBrandName('Nordiska Apoteket');
   };
 
-  // Pick a style preset: fills the vibe (transparent + still editable) and marks
-  // the chosen preset so runGenerate can apply its template + palette. Clicking
-  // the active one again clears it (back to free-text only).
+  // Pick a style preset: marks the chosen preset (its template + palette are
+  // applied in runGenerate) AND prefills the vibe field with descriptive words —
+  // but ONLY when the field is empty or still holds a previous preset's prefill,
+  // so words the user typed themselves are never destroyed (cowork fynd 3:
+  // clicking a preset wiped free-text and dropped the LABEL, not descriptors).
+  // Preset + free-text coexist; clicking the active preset again clears it (and
+  // its prefilled words, if untouched).
+  const presetVibe = (p) => (p?.vibeKey ? t(p.vibeKey) : p?.vibe) || '';
   const pickPreset = (p) => {
-    if (preset === p.id) { setPreset(null); return; }
+    const cur = vibe.trim();
+    if (preset === p.id) {
+      setPreset(null);
+      if (cur === presetVibe(p)) setVibe(''); // only clear if still our prefill
+      return;
+    }
+    const prev = STYLE_PRESETS.find((x) => x.id === preset);
     setPreset(p.id);
-    setVibe(t(p.labelKey));
+    if (!cur || (prev && cur === presetVibe(prev))) setVibe(presetVibe(p));
   };
 
   const field = { width: '100%', fontSize: 13, padding: '11px 12px', background: 'var(--bg)', border: '1px solid var(--rule-2)', color: 'var(--fg)', fontFamily: 'inherit', marginTop: 6 };
@@ -712,7 +724,11 @@ function GenerateFlow({ onBack, onSkip, onGenerate, demoMode = false }) {
             onClick={run}
             disabled={!csvText || busy}
             className={csvText && !busy ? 'pl-btn pl-btn-acid pl-btn-caps pl-btn-lg' : 'pl-btn pl-btn-line pl-btn-caps pl-btn-lg'}
-            style={{ fontSize: 11, width: '100%', opacity: csvText && !busy ? 1 : 0.5, pointerEvents: csvText && !busy ? 'auto' : 'none' }}
+            // The disabled state used to be 11px faint text (opacity 0.5) that
+            // read as "off", so users hunted for the real button (cowork fynd 7).
+            // Give it button presence: full lg size + a filled bg so it reads as
+            // the primary action, waiting for data.
+            style={{ width: '100%', opacity: csvText && !busy ? 1 : 0.72, pointerEvents: csvText && !busy ? 'auto' : 'none', ...(csvText && !busy ? {} : { background: 'var(--bg-2)' }) }}
           >
             {busy ? t('obBuilding') : t('obGenerateCta')}
           </button>
@@ -1159,6 +1175,25 @@ export default function OnboardingWizard({ onComplete, demoMode = false }) {
   // (0 credits) end-to-end, then lands the user in the finished catalog.
   const runGenerate = useCallback((csvText, vibe, brandNameInput, imageManifest, stylePreset) => {
     try {
+      // Demo onboarding is a fresh "spreadsheet in, catalog out" flow, but a demo
+      // brand may already be loaded (the /demo brand picker, or a previous run in
+      // this session). Its identity + cover would otherwise bleed into the
+      // generated catalog — cowork fynd 2: Maja's wordmark logo, "slow cloth"
+      // linen story and linen hero photo landed on a skincare catalog. Neutralise
+      // the previous brand BEFORE generating so the cover renders only from the
+      // new brand name. generateCatalog re-sets brandName right after. Public
+      // store actions only — the manual flow (non-demo) is untouched (guardrail 1).
+      if (demoMode) {
+        useProfileStore.getState().resetForGuest?.();
+        useCatalogPageStore.getState().resetPagesForGuest?.();
+        // Fresh image library each run: re-running the demo generate would
+        // otherwise ADD a second "product images" folder on top of the first,
+        // so the verify dialog asked about the same files twice (cowork fynd 4:
+        // "5 kunde jag inte koppla" with lifestyle-bathroom-shelf.svg ×2).
+        // guestMode:true keeps demo images out of IDB; hydrated:true stops a
+        // late hydrate from re-populating them.
+        useImageStore.setState({ folders: [], guestMode: true, hydrated: true });
+      }
       const { decisions } = generateCatalog({ csv: csvText, vibe, brandProfile: brandNameInput ? { brandName: brandNameInput } : undefined });
       // onboarding-visual-style-presets: a chosen preset applies its template +
       // curated palette AFTER the engine's vibe pick (the preset is the explicit
@@ -1204,7 +1239,7 @@ export default function OnboardingWizard({ onComplete, demoMode = false }) {
     }
     finish();
     navigate(catalogPath);
-  }, [finish, navigate, t, catalogPath]);
+  }, [finish, navigate, t, catalogPath, demoMode]);
 
   // "Drop a folder" path — deterministic folder ingest (0 credits): builds the
   // enriched image library + a catalog from the folder, then lands in the editor.

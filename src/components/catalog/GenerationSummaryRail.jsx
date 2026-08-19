@@ -3,6 +3,7 @@ import useGenerationStore from '../../store/useGenerationStore';
 import useTableStore from '../../store/useTableStore';
 import useCatalogPageStore from '../../store/useCatalogPageStore';
 import useAssistantStore from '../../store/useAssistantStore';
+import useWorkspaceStore from '../../store/useWorkspaceStore';
 import { refineVibeDesign, specToDocumentStyles, columnSummary } from '../../lib/vibeRefine';
 import { useT } from '../../i18n/useI18n';
 
@@ -36,6 +37,7 @@ export default function GenerationSummaryRail() {
   const gaps = useGenerationStore((s) => s.gaps);
   const vibe = useGenerationStore((s) => s.vibe);
   const clear = useGenerationStore((s) => s.clearDecisions);
+  const isGuest = useWorkspaceStore((s) => s.isGuest);
 
   const t = useT();
   const [busy, setBusy] = useState(false);
@@ -117,6 +119,14 @@ export default function GenerationSummaryRail() {
           </span>
         ))}
       </div>
+
+      {/* Demo catalogs live only in memory — a hard reload drops them back to
+          the sample brand. Say so, so the loss isn't silent (cowork fynd 9). */}
+      {isGuest && (
+        <span className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--fg-4)', whiteSpace: 'nowrap', flexShrink: 0 }}>
+          {t('summaryDemoNotSaved')}
+        </span>
+      )}
 
       {hasGaps && (
         <button

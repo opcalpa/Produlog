@@ -37,10 +37,34 @@ export function matchSku(filename, normalizedSkus) {
 // role/index suffix). Returns, per image, the best guess (or null) so the
 // verifying step can pre-fill a suggestion the user confirms — never a silent
 // guess. products: [{ rowId, name, sku }].
+// Generic words that carry no product identity — they appear across many
+// products (or are photo-role words in filenames), so a match on them alone is
+// noise, not a signal. A DISTINCTIVE token (a scent/variant like "lavender",
+// "bergamot") is what pins an image to one product.
+const IMG_MATCH_STOPWORDS = new Set([
+  'hand', 'wash', 'cream', 'lotion', 'body', 'shower', 'soap', 'spray', 'balm', 'serum', 'scrub',
+  'studio', 'lifestyle', 'flatlay', 'packshot', 'detail', 'hero', 'front', 'back', 'group', 'main', 'image', 'photo', 'product',
+]);
+const tokens = (s) =>
+  String(s || '')
+    .toLowerCase()
+    .split(/[^a-z0-9]+/)
+    .filter((w) => w.length >= 5 && !IMG_MATCH_STOPWORDS.has(w));
+
 export function suggestImageMatches(images, products) {
   const prods = (products || [])
-    .map((p) => ({ ...p, n: norm(p.name) }))
+    .map((p) => ({ ...p, n: norm(p.name), toks: tokens(p.name) }))
     .filter((p) => p.n.length >= 2 && p.sku);
+  // Index distinctive tokens → the products carrying them, so a token is only
+  // trusted for a suggestion when it points at exactly ONE product (ambiguous
+  // tokens shared by several products are ignored rather than guessed wrong).
+  const tokenOwners = new Map();
+  for (const p of prods) {
+    for (const tk of new Set(p.toks)) {
+      if (!tokenOwners.has(tk)) tokenOwners.set(tk, []);
+      tokenOwners.get(tk).push(p);
+    }
+  }
   return (images || []).map((img) => {
     const base = String(img.name || '')
       .replace(/\.[a-z0-9]+$/i, '')
@@ -53,6 +77,25 @@ export function suggestImageMatches(images, products) {
       else if (nf && nf.includes(p.n)) score = 2;
       else if (nf && p.n.includes(nf) && p.n.length >= 4) score = 1.5;
       if (score > (best?.score || 0)) best = { rowId: p.rowId, name: p.name, sku: p.sku, score };
+    }
+    // Token fallback: when whole-name containment found nothing, a distinctive
+    // word in the filename that belongs to exactly one product is a good guess
+    // — e.g. "studio-lavender-flatlay.svg" → "Lavender Dreams Body Lotion"
+    // (cowork fynd 6: the dialog guessed nothing on obvious name overlaps).
+    if (!best || best.score < 1.5) {
+      const owned = new Map(); // product → count of distinctive tokens it uniquely owns
+      for (const tk of new Set(tokens(base))) {
+        const owners = tokenOwners.get(tk);
+        if (owners && owners.length === 1) {
+          const p = owners[0];
+          owned.set(p, (owned.get(p) || 0) + 1);
+        }
+      }
+      let tokBest = null;
+      for (const [p, count] of owned) {
+        if (count > (tokBest?.count || 0)) tokBest = { p, count };
+      }
+      if (tokBest) best = { rowId: tokBest.p.rowId, name: tokBest.p.name, sku: tokBest.p.sku, score: 1.5 };
     }
     return { imageId: img.id, filename: img.name || '', src: img.src, suggested: best && best.score >= 1.5 ? best : null };
   });

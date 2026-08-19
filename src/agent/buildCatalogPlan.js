@@ -112,8 +112,13 @@ export function buildCatalogPlan({ csv, vibe, brandProfile } = {}) {
     {
       key: 'images',
       label: 'Bildroller',
-      value: imageRoles.length ? [...new Set(imageRoles)].join(', ') : 'Inga bildkolumner',
-      reason: `${imageRoles.length} bildkolumn(er) identifierade`,
+      // No image COLUMN in the data isn't a gap — the renderer resolves product
+      // images from the image library. Say that, so uploaded/linked library
+      // images don't read as "didn't come through" (cowork fynd 8).
+      value: imageRoles.length ? [...new Set(imageRoles)].join(', ') : 'Från bildbiblioteket',
+      reason: imageRoles.length
+        ? `${imageRoles.length} bildkolumn(er) identifierade`
+        : 'Inga bildkolumner i datan — produktbilder hämtas ur bildbiblioteket',
     },
     {
       key: 'columns',

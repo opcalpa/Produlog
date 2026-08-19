@@ -96,6 +96,20 @@ export default function DemoPage() {
       // sessionStorage), otherwise wait for the brand picker. The demo_data path
       // below is bare/headless only (PDF export), so it stays unchanged.
       if (!bareMode) {
+        // Direct-link into the onboarding demo (/demo/onboarding) must NOT show
+        // the brand picker (cowork fynd 1: cold load landed in "pick a brand").
+        // It's a fresh "spreadsheet in, catalog out" flow, so enter a BLANK guest
+        // sandbox — no demo-brand identity/cover to bleed into the generated
+        // catalog (cowork fynd 2). Unknown seed id → enterGuestMode just flips
+        // isGuest without hydrating any brand.
+        const path = window.location.pathname.replace(/^\/demo/, '').replace(/\/$/, '');
+        if (path === '/onboarding') {
+          await useWorkspaceStore.getState().enterGuestMode('__onboarding_blank__');
+          setBrand('__onboarding__');
+          setLoading(false);
+          try { window.__produlog_data_synced = true; } catch { /* ignore */ }
+          return;
+        }
         const saved = sessionStorage.getItem('produlog-demo-brand');
         if (saved) {
           await useWorkspaceStore.getState().enterGuestMode(saved);

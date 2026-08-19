@@ -18,6 +18,7 @@ import { interpretAllPdfs, productsToTable } from '../../lib/interpretDocument';
 import { batchRewrite } from '../../lib/batchRewrite';
 import { findLangVariantIndex } from '../../utils/langVariants';
 import useGenerationStore from '../../store/useGenerationStore';
+import useGuestModal from '../../store/useGuestModal';
 import { getHelperFaq } from '../layout/helperContent';
 import { routeForTarget } from '../layout/tourTargets';
 
@@ -453,7 +454,7 @@ export default function AssistantWidget() {
   async function handleBatchRewrite(action) {
     const signedIn = await hasAiSession();
     if (!signedIn) {
-      addMessage({ role: 'assistant', text: `${t('assistantRewriteLoginHint')}\n\n${t('assistantGuestAiHint')}` });
+      addMessage({ role: 'assistant', text: `${t('assistantRewriteLoginHint')}\n\n${t('assistantGuestAiHint')}`, loginCta: true });
       return;
     }
     const mode = action.mode || 'rewrite';
@@ -818,6 +819,18 @@ export default function AssistantWidget() {
                     style={{ marginTop: 5, fontSize: 10, padding: '3px 8px', border: '1px solid var(--accent)', color: 'var(--accent)', background: 'transparent', borderRadius: 4, cursor: 'pointer' }}
                   >
                     {t('helperShowMe')}
+                  </button>
+                )}
+                {/* Clickable log-in when Kaisa's answer was gated on an account —
+                    the hint used to be dead text (cowork fynd 10). Opens the same
+                    signup gate the save/export actions use. */}
+                {m.loginCta && (
+                  <button
+                    onClick={() => useGuestModal.getState().show({ reason: 'save' })}
+                    className="pl-mono"
+                    style={{ marginTop: 5, fontSize: 10, padding: '3px 8px', border: '1px solid var(--accent)', color: 'var(--bg)', background: 'var(--accent)', borderRadius: 4, cursor: 'pointer' }}
+                  >
+                    {t('assistantLoginCta')}
                   </button>
                 )}
 
