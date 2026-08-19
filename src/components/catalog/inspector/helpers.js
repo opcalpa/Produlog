@@ -43,7 +43,41 @@ export const ROLE_LABEL = {
   pageNumber: 'Page number',
 };
 
-export function roleLabel(role) {
+// role → i18n key, so every downstream label (inspector header, scope toggle,
+// empty-state) localizes. ROLE_LABEL stays as the English fallback.
+export const ROLE_KEY = {
+  productName: 'roleProductName',
+  productPrice: 'rolePrice',
+  productMeta: 'roleMeta',
+  productDesc: 'roleDescription',
+  sectionTitle: 'roleSectionTitle',
+  productImage: 'roleProductImage',
+  productCard: 'roleProductCard',
+  accessoryBlock: 'roleAccessories',
+  seasonTitle: 'roleCollectionTitle',
+  seasonSubtitle: 'roleCollectionSubtitle',
+  seasonDescription: 'roleCollectionDescription',
+  pageEyebrow: 'roleEyebrow',
+  pageTitle: 'roleTitle',
+  pageDescription: 'roleDescription',
+  pageContact: 'roleContact',
+  pageLogo: 'roleLogo',
+  coverDivider: 'roleDivider',
+  freeText: 'roleText',
+  freeShape: 'roleShape',
+  freeImage: 'roleImage',
+  cover: 'roleCover',
+  page: 'rolePage',
+  pageHeader: 'rolePageHeader',
+  pageFooter: 'rolePageFooter',
+  pageNumber: 'rolePageNumber',
+};
+
+// roleLabel(t, role) — pass the t() from useT(). Falls back to the English
+// ROLE_LABEL map when no t is given (keeps non-React callers working).
+export function roleLabel(t, role) {
+  const key = ROLE_KEY[role];
+  if (key && typeof t === 'function') return t(key);
   return ROLE_LABEL[role] || role || 'Element';
 }
 
@@ -51,14 +85,15 @@ export function roleLabel(role) {
 export const FREE_ROLES = ['freeText', 'freeShape', 'freeImage'];
 
 // Which page a given element id lives on, for the inspector locator line.
-// Returns null for ids that aren't on a composed special page (e.g. products).
+// Returns an i18n key (localized by the caller via t()); null for ids that
+// aren't on a composed special page (e.g. products).
 export function pageLocator(id) {
   if (!id) return null;
-  if (id.startsWith('front-') || id.startsWith('page_front')) return 'Front page';
-  if (id.startsWith('back-') || id.startsWith('page_back')) return 'Back page';
-  if (id.startsWith('brand-') || id.startsWith('page_brand')) return 'Brand page';
-  if (id.startsWith('season-') || id.startsWith('page_season')) return 'Collection page';
-  if (id.startsWith('toc') || id.startsWith('page_toc')) return 'Contents';
+  if (id.startsWith('front-') || id.startsWith('page_front')) return 'locFrontPage';
+  if (id.startsWith('back-') || id.startsWith('page_back')) return 'locBackPage';
+  if (id.startsWith('brand-') || id.startsWith('page_brand')) return 'locBrandPage';
+  if (id.startsWith('season-') || id.startsWith('page_season')) return 'locCollectionPage';
+  if (id.startsWith('toc') || id.startsWith('page_toc')) return 'locContents';
   return null;
 }
 

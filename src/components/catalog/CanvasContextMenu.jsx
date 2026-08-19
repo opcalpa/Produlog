@@ -141,7 +141,7 @@ export default function CanvasContextMenu({
   }
 
   const socialItems = [
-    { source: 'websiteUrl', label: 'Website', icon: 'websiteUrl' },
+    { source: 'websiteUrl', label: t('ctxWebsite'), icon: 'websiteUrl' },
     { source: 'instagram', label: 'Instagram', icon: 'instagram' },
     { source: 'facebook', label: 'Facebook', icon: 'facebook' },
     { source: 'twitter', label: 'X (Twitter)', icon: 'twitter' },
@@ -212,22 +212,22 @@ export default function CanvasContextMenu({
 
         {/* Add elements */}
         <MenuItem
-          label="Add Text"
+          label={t('ctxAddText')}
           onClick={() => { editor.handleAddTextAt(canvasX, canvasY); onClose(); }}
           icon={<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M4 7V4h16v3M9 20h6M12 4v16" /></svg>}
         />
         <MenuItem
-          label="Add Image"
+          label={t('ctxAddImage')}
           onClick={() => { editor.handleAddImageAt(canvasX, canvasY); onClose(); }}
           icon={<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="3" y="3" width="18" height="18" rx="2" /><circle cx="8.5" cy="8.5" r="1.5" /><polyline points="21 15 16 10 5 21" /></svg>}
         />
         <MenuItem
-          label="Set Background Image"
+          label={t('ctxSetBgImage')}
           onClick={handleAddBackgroundImage}
           icon={<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="3" y="3" width="18" height="18" rx="2" /><path d="M3 16l5-5 5 5" /><path d="M14 14l3-3 4 4" /></svg>}
         />
         <MenuItem
-          label="Pixabay background…"
+          label={t('ctxPixabayBg')}
           onClick={() => setShowPixabay(true)}
           icon={<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="11" cy="11" r="8" /><line x1="21" y1="21" x2="16.65" y2="16.65" /></svg>}
         />
@@ -236,7 +236,7 @@ export default function CanvasContextMenu({
             removed (× on canvas / Contact toggle off). Only shown when relevant. */}
         {['front', 'back'].includes(editor.page?.type) && editor.page?.includeContact === false && (
           <MenuItem
-            label="Add contact block"
+            label={t('ctxAddContactBlock')}
             onClick={() => {
               const { setPageColors } = useCatalogPageStore.getState();
               if (editor.page?.id) setPageColors(editor.page.id, { includeContact: true });
@@ -249,25 +249,25 @@ export default function CanvasContextMenu({
         <Divider />
 
         {/* Company Details submenu */}
-        <SubMenu label="Company Details">
+        <SubMenu label={t('ctxCompanyDetails')}>
           <MenuItem
-            label="Company Name"
+            label={t('ctxCompanyName')}
             onClick={() => addProfileText('companyName', 24, 'bold')}
             disabled={!profileFields.companyName}
           />
           <MenuItem
-            label="Brand Name"
+            label={t('ctxBrandName')}
             onClick={() => addProfileText('brandName', 32, 'bold')}
             disabled={!profileFields.brandName}
           />
           <MenuItem
-            label="Company Address"
+            label={t('ctxCompanyAddress')}
             onClick={() => addProfileText('companyAddress', 12)}
             disabled={!profileFields.companyAddress}
           />
 
           <Divider />
-          <SectionLabel label="Social Media" />
+          <SectionLabel label={t('ctxSocialMedia')} />
 
           {socialItems.map(({ source, label, icon }) => {
             const Icon = socialIcons[icon];
@@ -286,7 +286,7 @@ export default function CanvasContextMenu({
         {/* Brand Logo */}
         {profileFields.brandLogo && (
           <MenuItem
-            label="Add Brand Logo"
+            label={t('ctxAddBrandLogo')}
             onClick={() => {
               const { addElement } = useCatalogPageStore.getState();
               const pageId = editor.page?.id;
@@ -308,12 +308,12 @@ export default function CanvasContextMenu({
         {ctxHasSelection && (
           <>
             <Divider />
-            <SectionLabel label="Align to Page" />
+            <SectionLabel label={t('ctxAlignToPage')} />
             <div className="px-2 py-1 flex gap-1">
               {[
-                { dir: 'left', label: 'Left', icon: 'M4 4v16M7 6h10M7 12h7' },
-                { dir: 'centerH', label: 'Center', icon: 'M12 4v16M6 6h12M7 12h10' },
-                { dir: 'right', label: 'Right', icon: 'M20 4v16M7 6h10M10 12h7' },
+                { dir: 'left', label: t('alignLeft'), icon: 'M4 4v16M7 6h10M7 12h7' },
+                { dir: 'centerH', label: t('alignCenter'), icon: 'M12 4v16M6 6h12M7 12h10' },
+                { dir: 'right', label: t('alignRight'), icon: 'M20 4v16M7 6h10M10 12h7' },
               ].map(({ dir, label, icon }) => (
                 <button
                   key={dir}
@@ -327,9 +327,9 @@ export default function CanvasContextMenu({
             </div>
             <div className="px-2 pb-1 flex gap-1">
               {[
-                { dir: 'top', label: 'Top', icon: 'M4 4h16M6 7v10M12 7v7' },
-                { dir: 'centerV', label: 'Middle', icon: 'M4 12h16M6 6v12M12 7v10' },
-                { dir: 'bottom', label: 'Bottom', icon: 'M4 20h16M6 7v10M12 10v7' },
+                { dir: 'top', label: t('alignTop'), icon: 'M4 4h16M6 7v10M12 7v7' },
+                { dir: 'centerV', label: t('alignMiddle'), icon: 'M4 12h16M6 6v12M12 7v10' },
+                { dir: 'bottom', label: t('alignBottom'), icon: 'M4 20h16M6 7v10M12 10v7' },
               ].map(({ dir, label, icon }) => (
                 <button
                   key={dir}
@@ -347,28 +347,28 @@ export default function CanvasContextMenu({
         {ctxMultiSelect && (
           <>
             <Divider />
-            <SectionLabel label="Align to Each Other" />
+            <SectionLabel label={t('ctxAlignToEachOther')} />
             <div className="px-2 py-1 flex gap-1">
-              {['left', 'centerH', 'right'].map((dir) => (
+              {[['left', 'alignLeft'], ['centerH', 'alignCenter'], ['right', 'alignRight']].map(([dir, k]) => (
                 <button
                   key={dir}
-                  title={dir}
+                  title={t(k)}
                   onClick={() => editor.alignToSelection(dir)}
                   className="flex-1 py-1 rounded border border-gray-200 hover:bg-indigo-50 hover:border-indigo-300 text-xs text-gray-600"
                 >
-                  {dir === 'centerH' ? 'Center' : dir.charAt(0).toUpperCase() + dir.slice(1)}
+                  {t(k)}
                 </button>
               ))}
             </div>
             <div className="px-2 pb-1 flex gap-1">
-              {['top', 'centerV', 'bottom'].map((dir) => (
+              {[['top', 'alignTop'], ['centerV', 'alignMiddle'], ['bottom', 'alignBottom']].map(([dir, k]) => (
                 <button
                   key={dir}
-                  title={dir}
+                  title={t(k)}
                   onClick={() => editor.alignToSelection(dir)}
                   className="flex-1 py-1 rounded border border-gray-200 hover:bg-indigo-50 hover:border-indigo-300 text-xs text-gray-600"
                 >
-                  {dir === 'centerV' ? 'Middle' : dir.charAt(0).toUpperCase() + dir.slice(1)}
+                  {t(k)}
                 </button>
               ))}
             </div>

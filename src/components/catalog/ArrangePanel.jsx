@@ -1,6 +1,7 @@
 import { useMemo, useState, useEffect } from 'react';
 import useCatalogPageStore from '../../store/useCatalogPageStore';
 import { resolveFreeEls, autoAxis as autoAxisFor, currentGap, layoutWithGap, align as alignEls } from '../../lib/arrangeFreeObjects';
+import { useT } from '../../i18n/useI18n';
 
 // Arrange controls for a multi-selection of free overlay objects (text / shape /
 // image). Shown in the Inspector whenever 2+ free elements are selected. Mirrors
@@ -24,6 +25,7 @@ const seg = (active) => ({
 const HEAD = { fontSize: 9, color: 'var(--fg-3)', letterSpacing: '0.08em', margin: '0 0 6px' };
 
 export default function ArrangePanel({ selectedIds, onSnapshot }) {
+  const t = useT();
   const specialPages = useCatalogPageStore((s) => s.specialPages);
   const updateElement = useCatalogPageStore((s) => s.updateElement);
   const snapshot = useCatalogPageStore((s) => s.snapshot);
@@ -54,17 +56,17 @@ export default function ArrangePanel({ selectedIds, onSnapshot }) {
   const align = (dir) => { (onSnapshot || snapshot)(); alignEls(updateElement, pageId, els, dir); };
 
   const alignBtns = [
-    { dir: 'left', icon: 'M4 4v16M7 6h10M7 12h7', title: 'Align left' },
-    { dir: 'centerH', icon: 'M12 4v16M6 6h12M7 12h10', title: 'Center horizontally' },
-    { dir: 'right', icon: 'M20 4v16M7 6h10M10 12h7', title: 'Align right' },
-    { dir: 'top', icon: 'M4 4h16M6 7v10M12 7v7', title: 'Align top' },
-    { dir: 'centerV', icon: 'M4 12h16M6 6v12M12 7v10', title: 'Center vertically' },
-    { dir: 'bottom', icon: 'M4 20h16M6 7v10M12 10v7', title: 'Align bottom' },
+    { dir: 'left', icon: 'M4 4v16M7 6h10M7 12h7', title: t('arrangeAlignLeft') },
+    { dir: 'centerH', icon: 'M12 4v16M6 6h12M7 12h10', title: t('arrangeCenterH') },
+    { dir: 'right', icon: 'M20 4v16M7 6h10M10 12h7', title: t('arrangeAlignRight') },
+    { dir: 'top', icon: 'M4 4h16M6 7v10M12 7v7', title: t('arrangeAlignTop') },
+    { dir: 'centerV', icon: 'M4 12h16M6 6v12M12 7v10', title: t('arrangeCenterV') },
+    { dir: 'bottom', icon: 'M4 20h16M6 7v10M12 10v7', title: t('arrangeAlignBottom') },
   ];
 
   return (
     <div style={{ padding: '12px 16px', borderBottom: '1px solid var(--rule)' }}>
-      <div className="pl-mono pl-caps" style={HEAD}>Arrange · {els.length}</div>
+      <div className="pl-mono pl-caps" style={HEAD}>{t('arrangeTitle', els.length)}</div>
 
       {/* Align to each other */}
       <div style={{ display: 'flex', gap: 4, marginBottom: 8 }}>
@@ -76,19 +78,19 @@ export default function ArrangePanel({ selectedIds, onSnapshot }) {
       </div>
 
       {/* Distribute axis + equal-gap action */}
-      <div className="pl-mono pl-caps" style={HEAD}>Distribute</div>
+      <div className="pl-mono pl-caps" style={HEAD}>{t('arrangeDistribute')}</div>
       <div style={{ display: 'flex', gap: 4, marginBottom: 8 }}>
-        <button type="button" className="pl-mono pl-caps" style={seg(axis === 'h')} onClick={() => setAxis('h')}>Horizontal</button>
-        <button type="button" className="pl-mono pl-caps" style={seg(axis === 'v')} onClick={() => setAxis('v')}>Vertical</button>
+        <button type="button" className="pl-mono pl-caps" style={seg(axis === 'h')} onClick={() => setAxis('h')}>{t('arrangeHorizontal')}</button>
+        <button type="button" className="pl-mono pl-caps" style={seg(axis === 'v')} onClick={() => setAxis('v')}>{t('arrangeVertical')}</button>
       </div>
       <button type="button" className="pl-mono pl-caps" onClick={distribute}
         style={{ ...btn, padding: '7px 0', fontSize: 9, letterSpacing: '0.06em', marginBottom: 10 }}>
-        Even spacing
+        {t('arrangeEvenSpacing')}
       </button>
 
       {/* Uniform gap slider */}
       <div className="flex items-center justify-between" style={{ marginBottom: 4 }}>
-        <span className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--fg-3)' }}>Gap</span>
+        <span className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--fg-3)' }}>{t('arrangeGap')}</span>
         <span className="pl-mono" style={{ fontSize: 10, color: 'var(--fg-2)' }}>{gap}px</span>
       </div>
       <input

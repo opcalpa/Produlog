@@ -10,7 +10,8 @@ import { TEXT_INSPECTOR_ROLES } from '../../../lib/inspectorTextStyle';
 import DataRowInspector from '../../table/inspectors/DataRowInspector';
 import CategoryRowInspector from '../../table/inspectors/CategoryRowInspector';
 import { deriveCategories } from '../../../utils/deriveCategories';
-import { FREE_ROLES, categoryFromElementId, rowIdFromElementId, pickFirst } from './helpers';
+import { FREE_ROLES, categoryFromElementId, rowIdFromElementId, pickFirst, roleLabel } from './helpers';
+import { useT } from '../../../i18n/useI18n';
 import { BodyPlaceholder, PositionControl, ContactFieldsControl, FreeElementPosition } from './controls';
 import { PageBody, PageHeaderBody, PageFooterBody, PageNumberBody, DividerBody } from './pageBodies';
 import { TextBody, ImageBody, LogoBody, CardBody, SectionBody, FreeElementBody, CoverBody } from './elementBodies';
@@ -19,6 +20,7 @@ import { TextBody, ImageBody, LogoBody, CardBody, SectionBody, FreeElementBody, 
 // Embedded inside the Catalog Inspector's existing shell — DataRowInspector
 // / CategoryRowInspector get hideChrome=true so they skip their own asides.
 export function DataModeBody({ single, isCategorySelection, imageLookup }) {
+  const t = useT();
   const rows = useTableStore((s) => s.rows);
   const headers = useTableStore((s) => s.headers);
   const categoryImages = useTableStore((s) => s.categoryImages);
@@ -30,7 +32,7 @@ export function DataModeBody({ single, isCategorySelection, imageLookup }) {
   if (isCategorySelection) {
     const info = categoryFromElementId(single.id);
     if (!info) {
-      return <div className="pl-mono" style={{ padding: '14px 16px', fontSize: 11, color: 'var(--fg-4)' }}>Could not resolve category from selection.</div>;
+      return <div className="pl-mono" style={{ padding: '14px 16px', fontSize: 11, color: 'var(--fg-4)' }}>{t('selCantResolveCategory')}</div>;
     }
     const cats = deriveCategories(headers, rows);
     const cat = cats.find((c) => c.name === info.name) || { key: info.name, name: info.name, type: info.type === 'sub' ? 'Subcategory' : 'Category', count: 0 };
@@ -73,7 +75,7 @@ export function DataModeBody({ single, isCategorySelection, imageLookup }) {
   const rowSlug = rowIdFromElementId(single.id);
   const matchedRow = rowSlug ? rows.find((r) => String(r.id) === String(rowSlug)) : null;
   if (!matchedRow) {
-    return <div className="pl-mono" style={{ padding: '14px 16px', fontSize: 11, color: 'var(--fg-4)' }}>Could not resolve row from selection.</div>;
+    return <div className="pl-mono" style={{ padding: '14px 16px', fontSize: 11, color: 'var(--fg-4)' }}>{t('selCantResolveRow')}</div>;
   }
   const selectedRows = new Set([matchedRow.id]);
   return (
@@ -96,6 +98,7 @@ export function DataModeBody({ single, isCategorySelection, imageLookup }) {
 const COVER_ROLES = ['pageEyebrow', 'pageTitle', 'pageDescription', 'pageContact', 'pageLogo', 'coverDivider'];
 
 export function SelectedBody({ single, extraIds = [], scope, hasOverride, onSnapshot, onReplaceImage, layoutProps }) {
+  const t = useT();
   const role = single.role;
   if (role === 'sectionTitle') return <SectionBody single={single} onSnapshot={onSnapshot} />;
 
@@ -128,7 +131,7 @@ export function SelectedBody({ single, extraIds = [], scope, hasOverride, onSnap
   } else if (role === 'pageNumber') {
     body = <PageNumberBody onSnapshot={onSnapshot} />;
   } else {
-    body = <BodyPlaceholder kind="Element" phase="4.8" />;
+    body = <BodyPlaceholder kind={t('selElement')} phase="4.8" />;
   }
 
   // Cover objects get a Position footer (offset nudge/center) below their body.
@@ -153,12 +156,13 @@ export function SelectedBody({ single, extraIds = [], scope, hasOverride, onSnap
 }
 
 export function MultiBody({ count }) {
+  const t = useT();
   return (
     <div style={{ flex: 1, overflow: 'auto', padding: 20 }}>
       <div style={{ padding: 14, background: 'var(--bg-3)', border: '1px solid var(--rule)', borderLeft: '2px solid var(--warn)' }}>
-        <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--warn)', marginBottom: 6 }}>↳ {count} elements</div>
+        <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--warn)', marginBottom: 6 }}>{t('selNElements', count)}</div>
         <div style={{ fontSize: 12, lineHeight: 1.55, color: 'var(--fg-2)' }}>
-          Shared / mixed multi-edit lands in Phase 4.7. Esc or click the background to clear.
+          {t('selMultiEditPhase')}
         </div>
       </div>
     </div>
@@ -171,13 +175,14 @@ export function MultiBody({ count }) {
 // first matching element on the canvas, so the Inspector adapts and the
 // "All …"-toggle becomes the catalog-wide edit path.
 const QUICK_JUMP_ROLES = [
-  { role: 'productName',  label: 'Product names',  fontKeys: ['nameFontFamily', 'headerFontFamily'], sizeKeys: ['nameFontSize', 'headerFontSize'] },
-  { role: 'productPrice', label: 'Prices',         fontKeys: ['priceFontFamily', 'fontFamily'],      sizeKeys: ['priceFontSize', 'fontSize'] },
-  { role: 'productDesc',  label: 'Descriptions',   fontKeys: ['descFontFamily', 'fontFamily'],       sizeKeys: ['descFontSize', 'fontSize'] },
-  { role: 'sectionTitle', label: 'Section titles', fontKeys: ['headerFontFamily'],                   sizeKeys: ['headerFontSize'] },
+  { role: 'productName',  labelKey: 'selJumpProductNames',  fontKeys: ['nameFontFamily', 'headerFontFamily'], sizeKeys: ['nameFontSize', 'headerFontSize'] },
+  { role: 'productPrice', labelKey: 'selJumpPrices',        fontKeys: ['priceFontFamily', 'fontFamily'],      sizeKeys: ['priceFontSize', 'fontSize'] },
+  { role: 'productDesc',  labelKey: 'selJumpDescriptions',  fontKeys: ['descFontFamily', 'fontFamily'],       sizeKeys: ['descFontSize', 'fontSize'] },
+  { role: 'sectionTitle', labelKey: 'selJumpSectionTitles', fontKeys: ['headerFontFamily'],                   sizeKeys: ['headerFontSize'] },
 ];
 
 export function DocumentInspector({ overrides }) {
+  const t = useT();
   const rows = useTableStore((s) => s.rows);
   const documentStyles = useCatalogPageStore((s) => s.documentStyles);
   const select = useCatalogSelectionStore((s) => s.select);
@@ -218,23 +223,27 @@ export function DocumentInspector({ overrides }) {
     <div style={{ flex: 1, overflow: 'auto' }}>
       <div style={{ padding: 16, background: 'var(--bg-3)', borderBottom: '1px solid var(--rule)' }}>
         <div style={{ fontSize: 12, color: 'var(--fg-2)', lineHeight: 1.55 }}>
-          <span className="pl-acid">↳ Tip:</span> Click any element on the page to inspect and edit it. Choose <strong>All …</strong> to change the global style, or <strong>Just this</strong> to override one element.
+          <span className="pl-acid">{t('selTipLabel')}</span> {t('selTipIntro')} {t('selTipChoose').split(/(\{0\}|\{1\})/).map((part, i) => (
+            part === '{0}' ? <strong key={i}>{t('selScopeAll')}</strong>
+              : part === '{1}' ? <strong key={i}>{t('selScopeJustThis')}</strong>
+              : part
+          ))}
         </div>
       </div>
 
       <div style={{ padding: 20, borderBottom: '1px solid var(--rule)' }}>
-        <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--fg-3)', marginBottom: 8 }}>Document</div>
+        <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--fg-3)', marginBottom: 8 }}>{t('selDocument')}</div>
         <div className="pl-mono" style={{ display: 'grid', gridTemplateColumns: '1fr auto', rowGap: 6, fontSize: 11 }}>
-          <span style={{ color: 'var(--fg-3)' }}>Products</span><span>{productCount}</span>
-          <span style={{ color: 'var(--fg-3)' }}>Overrides</span>
+          <span style={{ color: 'var(--fg-3)' }}>{t('selProducts')}</span><span>{productCount}</span>
+          <span style={{ color: 'var(--fg-3)' }}>{t('selOverrides')}</span>
           <span style={{ color: overrideCount ? 'var(--warn)' : 'var(--accent)' }}>
-            {overrideCount} active
+            {t('selNActive', overrideCount)}
           </span>
         </div>
       </div>
 
       <div style={{ padding: 20 }}>
-        <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--fg-3)', marginBottom: 10 }}>Typography · jump to edit</div>
+        <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--fg-3)', marginBottom: 10 }}>{t('selTypographyJump')}</div>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
           {QUICK_JUMP_ROLES.map((r) => {
             const font = pickFirst(documentStyles, r.fontKeys);
@@ -254,9 +263,9 @@ export function DocumentInspector({ overrides }) {
                   border: '1px solid var(--rule-2)', cursor: enabled ? 'pointer' : 'not-allowed',
                   borderRadius: 0,
                 }}
-                title={enabled ? `Select first ${r.label.toLowerCase().slice(0, -1)} on this page` : 'None on this page'}
+                title={enabled ? t('selSelectFirstOnPage', roleLabel(t, r.role).toLowerCase()) : t('selNoneOnPage')}
               >
-                <span style={{ color: enabled ? 'var(--fg)' : 'var(--fg-4)' }}>{r.label}</span>
+                <span style={{ color: enabled ? 'var(--fg)' : 'var(--fg-4)' }}>{t(r.labelKey)}</span>
                 <span className="pl-mono" style={{ fontSize: 9, color: 'var(--fg-3)', whiteSpace: 'nowrap' }}>
                   {font || '—'} · {size || '—'} · {count}
                 </span>
@@ -265,7 +274,7 @@ export function DocumentInspector({ overrides }) {
           })}
         </div>
         <div className="pl-mono" style={{ fontSize: 9, color: 'var(--fg-4)', marginTop: 10, lineHeight: 1.5 }}>
-          Or click any element on the canvas — Inspector adapts to what you clicked.
+          {t('selOrClickCanvas')}
         </div>
       </div>
     </div>

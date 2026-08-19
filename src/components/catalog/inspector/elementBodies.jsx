@@ -2,6 +2,7 @@
    for the catalog Inspector. Extracted verbatim from EditorInspector.jsx —
    no behaviour change. */
 
+import { useT } from '../../../i18n/useI18n';
 import useCatalogPageStore from '../../../store/useCatalogPageStore';
 import useTableStore from '../../../store/useTableStore';
 import useProfileStore from '../../../store/useProfileStore';
@@ -29,17 +30,17 @@ import { CardFeaturedControl, SectionFormatControl, PageTextField } from './cont
 // Cover composition archetypes — the same flip the left panel used to own,
 // now living next to the cover in the Inspector (click the front page → here).
 const COVER_STYLE_OPTS = [
-  { v: '', label: 'Template default' },
-  { v: 'center-low', label: 'Full image · centered' },
-  { v: 'bottom-left', label: 'Full image · bottom left' },
-  { v: 'top-left', label: 'Typographic · top left' },
-  { v: 'panel', label: 'Panel · framed image' },
-  { v: 'split-left', label: 'Split · image + text band' },
+  { v: '', label: 'elTemplateDefault' },
+  { v: 'center-low', label: 'elFullImageCentered' },
+  { v: 'bottom-left', label: 'elFullImageBottomLeft' },
+  { v: 'top-left', label: 'elTypographicTopLeft' },
+  { v: 'panel', label: 'elPanelFramedImage' },
+  { v: 'split-left', label: 'elSplitImageTextBand' },
 ];
 const BRAND_LAYOUT_OPTS = [
-  { v: 'image-top', label: 'Image on top' },
-  { v: 'text-only', label: 'Text only' },
-  { v: 'full-bleed', label: 'Full-bleed image' },
+  { v: 'image-top', label: 'elImageOnTop' },
+  { v: 'text-only', label: 'elTextOnly' },
+  { v: 'full-bleed', label: 'elFullBleedImage' },
 ];
 
 // Per-page-type config for the one SpecialPageBody. Each composed special page
@@ -52,8 +53,8 @@ const PAGE_CFG = {
     archetype: 'cover',
     image: { src: 'page', key: 'heroImage', focus: true, scrim: true },
     text: [
-      { label: 'Eyebrow', src: 'page', key: 'frontEyebrow', ph: 'Catalogue · 2026' },
-      { label: 'Title', src: 'page', key: 'frontTitle', phProfile: 'brandName', phFallback: 'Cover title' },
+      { label: 'elEyebrow', src: 'page', key: 'frontEyebrow', ph: 'elPhCatalogue2026' },
+      { label: 's3Title', src: 'page', key: 'frontTitle', phProfile: 'brandName', phFallback: 'elPhCoverTitle' },
     ],
     logo: true,
     contact: true,
@@ -61,8 +62,8 @@ const PAGE_CFG = {
   back: {
     image: { src: 'page', key: 'heroImage', focus: true, scrim: false },
     text: [
-      { label: 'Heading', src: 'page', key: 'backHeading', ph: 'Thank you' },
-      { label: 'Message', src: 'page', key: 'backMessage', ph: 'A closing note…', multiline: true },
+      { label: 'elHeading', src: 'page', key: 'backHeading', ph: 'elPhThankYou' },
+      { label: 'elMessage', src: 'page', key: 'backMessage', ph: 'elPhClosingNote', multiline: true },
     ],
     logo: true,
     contact: true,
@@ -71,17 +72,17 @@ const PAGE_CFG = {
     archetype: 'brand',
     image: { src: 'profile', key: 'brandImage', focus: false, scrim: false },
     text: [
-      { label: 'Name', src: 'profile', key: 'brandName', ph: 'Brand name' },
-      { label: 'Story', src: 'profile', key: 'brandStory', ph: 'Tell your brand story…', multiline: true },
+      { label: 'elName', src: 'profile', key: 'brandName', ph: 'elPhBrandName' },
+      { label: 'elStory', src: 'profile', key: 'brandStory', ph: 'elPhBrandStory', multiline: true },
     ],
     logo: false,
   },
   season: {
     image: { src: 'profile', key: 'seasonImage', focus: false, scrim: false },
     text: [
-      { label: 'Subtitle', src: 'profile', key: 'seasonSubtitle', ph: 'Collection subtitle' },
-      { label: 'Title', src: 'profile', key: 'seasonTitle', ph: 'Collection title' },
-      { label: 'Description', src: 'profile', key: 'seasonDescription', ph: 'Collection description', multiline: true },
+      { label: 'elSubtitle', src: 'profile', key: 'seasonSubtitle', ph: 'elPhCollectionSubtitle' },
+      { label: 's3Title', src: 'profile', key: 'seasonTitle', ph: 'elPhCollectionTitle' },
+      { label: 's3Description', src: 'profile', key: 'seasonDescription', ph: 'elPhCollectionDescription', multiline: true },
     ],
     logo: false,
   },
@@ -89,11 +90,11 @@ const PAGE_CFG = {
     // Contents has no image/archetype/logo — just its title, what the list
     // shows, and the divider. All page-level booleans (default ON → !== false).
     text: [
-      { label: 'Title', src: 'page', key: 'tocTitle', ph: 'Contents' },
+      { label: 's3Title', src: 'page', key: 'tocTitle', ph: 'elPhContents' },
     ],
     toggles: [
-      { label: 'Subcategories', key: 'tocShowSub' },
-      { label: 'Page numbers', key: 'tocShowPageNumbers' },
+      { label: 'elSubcategories', key: 'tocShowSub' },
+      { label: 'elPageNumbers', key: 'tocShowPageNumbers' },
     ],
     logo: false,
   },
@@ -105,6 +106,7 @@ const PAGE_CFG = {
 // presence/content. Page-level styling persists via setPageColors; Brand /
 // Collection text persists to the Profile (its single source of truth).
 export function CoverBody({ single, onSnapshot }) {
+  const t = useT();
   const specialPages = useCatalogPageStore((s) => s.specialPages);
   const documentStyles = useCatalogPageStore((s) => s.documentStyles);
   const setPageColors = useCatalogPageStore((s) => s.setPageColors);
@@ -156,49 +158,49 @@ export function CoverBody({ single, onSnapshot }) {
         {cfg.archetype && (
           <>
             <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--fg-3)', marginBottom: 8 }}>
-              {cfg.archetype === 'brand' ? 'Layout' : 'Cover style'}
+              {cfg.archetype === 'brand' ? t('s3Layout') : t('elCoverStyle')}
             </div>
             {cfg.archetype === 'brand' ? (
               <select value={page.brandLayout || (hasImage ? 'image-top' : 'text-only')} onChange={(e) => set({ brandLayout: e.target.value })}
                 style={{ ...FIELD, marginBottom: 6, cursor: 'pointer' }}>
-                {BRAND_LAYOUT_OPTS.map((o) => <option key={o.v} value={o.v}>{o.label}</option>)}
+                {BRAND_LAYOUT_OPTS.map((o) => <option key={o.v} value={o.v}>{t(o.label)}</option>)}
               </select>
             ) : (
               <select value={cl} onChange={(e) => set({ coverLayout: e.target.value })}
                 style={{ ...FIELD, marginBottom: 6, cursor: 'pointer' }}>
-                {COVER_STYLE_OPTS.map((o) => <option key={o.v} value={o.v}>{o.label}</option>)}
+                {COVER_STYLE_OPTS.map((o) => <option key={o.v} value={o.v}>{t(o.label)}</option>)}
               </select>
             )}
           </>
         )}
 
         {/* Image + focal point */}
-        {img && <div className="pl-mono pl-caps" style={CHROME_HEAD}>Image</div>}
+        {img && <div className="pl-mono pl-caps" style={CHROME_HEAD}>{t('s3Image')}</div>}
         {img && (
           <div style={ROW}>
-            <span className="pl-mono pl-caps" style={LABEL}>Photo</span>
+            <span className="pl-mono pl-caps" style={LABEL}>{t('s3Photo')}</span>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
               <PageImagePicker value={imgVal} onChange={setImg} onClear={() => setImg('')} />
               <span className="pl-mono" style={{ fontSize: 10, color: 'var(--fg-3)' }}>
-                {hasImage ? 'Change / remove' : 'Add a photo'}
+                {hasImage ? t('elChangeRemove') : t('elAddPhoto')}
               </span>
             </div>
           </div>
         )}
         {img && hasImage && (
           <div style={ROW}>
-            <span className="pl-mono pl-caps" style={LABEL}>Color</span>
+            <span className="pl-mono pl-caps" style={LABEL}>{t('s3Color')}</span>
             <ImageColorControl value={page.imgColor} src={imgVal} templatePreset={templatePresetKey(documentStyles)} onChange={(c) => set({ imgColor: c })} />
           </div>
         )}
         {img && img.focus && hasImage && (
           <div style={ROW}>
-            <span className="pl-mono pl-caps" style={LABEL}>Focus</span>
+            <span className="pl-mono pl-caps" style={LABEL}>{t('s3Focus')}</span>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 18px)', gap: 3 }}>
               {focusCells.flatMap((y) => focusCells.map((x) => {
                 const active = px === x && py === y;
                 return (
-                  <button key={`${x}-${y}`} type="button" title={`Focus ${x}% / ${y}%`}
+                  <button key={`${x}-${y}`} type="button" title={t('elFocusXY', x, y)}
                     onClick={() => set({ heroPosX: x, heroPosY: y })}
                     style={{
                       width: 18, height: 18, cursor: 'pointer', padding: 0,
@@ -212,48 +214,48 @@ export function CoverBody({ single, onSnapshot }) {
         )}
         {showScrim && (
           <div style={ROW}>
-            <span className="pl-mono pl-caps" style={LABEL}>Dim</span>
+            <span className="pl-mono pl-caps" style={LABEL}>{t('s3Dim')}</span>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
               <input type="range" min={0} max={0.7} step={0.02} value={effectiveScrim ?? 0.3}
                 onChange={(e) => set({ coverScrim: parseFloat(e.target.value) })}
                 style={{ flex: 1, accentColor: 'var(--accent)' }} />
               <span className="pl-mono" style={{ fontSize: 10, color: 'var(--fg-3)', width: 44, textAlign: 'right' }}>
                 {scrim == null
-                  ? (autoScrim != null ? `auto ${Math.round(autoScrim * 100)}` : 'auto')
+                  ? (autoScrim != null ? t('elAutoValue', Math.round(autoScrim * 100)) : t('elAuto'))
                   : `${Math.round(scrim * 100)}%`}
               </span>
               {scrim != null && (
                 <button onClick={() => set({ coverScrim: null })} className="pl-mono pl-caps"
-                  style={{ fontSize: 9, padding: '2px 4px', cursor: 'pointer', background: 'transparent', color: 'var(--fg-3)', border: '1px solid var(--rule-2)' }}>auto</button>
+                  style={{ fontSize: 9, padding: '2px 4px', cursor: 'pointer', background: 'transparent', color: 'var(--fg-3)', border: '1px solid var(--rule-2)' }}>{t('elAuto')}</button>
               )}
             </div>
           </div>
         )}
 
         {/* Text content */}
-        {(cfg.text || []).length > 0 && <div className="pl-mono pl-caps" style={CHROME_HEAD}>Text</div>}
+        {(cfg.text || []).length > 0 && <div className="pl-mono pl-caps" style={CHROME_HEAD}>{t('s3Text')}</div>}
         {(cfg.text || []).map((f) => {
           const val = f.src === 'profile' ? profile[f.key] : page[f.key];
-          const ph = f.phProfile ? (profile[f.phProfile] || f.phFallback) : f.ph;
+          const ph = f.phProfile ? (profile[f.phProfile] || t(f.phFallback)) : t(f.ph);
           const onChange = (v) => (f.src === 'profile' ? setProfile(f.key, v) : set({ [f.key]: v }));
-          return <PageTextField key={f.key} label={f.label} value={val} placeholder={ph} multiline={f.multiline} onChange={onChange} />;
+          return <PageTextField key={f.key} label={t(f.label)} value={val} placeholder={ph} multiline={f.multiline} onChange={onChange} />;
         })}
 
         {/* Colours */}
-        <div className="pl-mono pl-caps" style={CHROME_HEAD}>Colours</div>
-        {colorRow('Background', 'customBg', 'theme')}
-        {colorRow('Text', 'customTextColor', 'auto')}
+        <div className="pl-mono pl-caps" style={CHROME_HEAD}>{t('s3Colours')}</div>
+        {colorRow(t('s3Background'), 'customBg', t('elTheme'))}
+        {colorRow(t('s3Text'), 'customTextColor', t('elAuto'))}
 
         {/* Elements — show/hide toggles (reachable even when off; click the part
             itself for its detailed styling). */}
-        <div className="pl-mono pl-caps" style={CHROME_HEAD}>Elements</div>
+        <div className="pl-mono pl-caps" style={CHROME_HEAD}>{t('s3Elements')}</div>
         {cfg.logo && (
           <>
-            <ChromeToggle label="Logo" on={page.includeLogo !== false && !!brandLogo}
+            <ChromeToggle label={t('s3Logo')} on={page.includeLogo !== false && !!brandLogo}
               onChange={(v) => set({ includeLogo: v })} />
             {!brandLogo && (
               <div className="pl-mono" style={{ fontSize: 9, color: 'var(--fg-4)', marginBottom: 8, lineHeight: 1.5 }}>
-                Add a brand logo in Profile to show it here.
+                {t('elAddBrandLogoHint')}
               </div>
             )}
           </>
@@ -263,19 +265,19 @@ export function CoverBody({ single, onSnapshot }) {
             cover; flipping it back on is the discoverable re-add path. Values
             stay in Profile, so toggling is lossless. */}
         {cfg.contact && (
-          <ChromeToggle label="Contact" on={page.includeContact !== false}
+          <ChromeToggle label={t('s3Contact')} on={page.includeContact !== false}
             onChange={(v) => set({ includeContact: v })} />
         )}
         {/* Page-type-specific show/hide toggles (e.g. Contents list options). */}
         {(cfg.toggles || []).map((tg) => (
-          <ChromeToggle key={tg.key} label={tg.label} on={page[tg.key] !== false}
+          <ChromeToggle key={tg.key} label={t(tg.label)} on={page[tg.key] !== false}
             onChange={(v) => set({ [tg.key]: v })} />
         ))}
-        <ChromeToggle label="Divider" on={page.showRule !== false}
+        <ChromeToggle label={t('s3Divider')} on={page.showRule !== false}
           onChange={(v) => set({ showRule: v })} />
 
         <div className="pl-mono" style={{ fontSize: 9, color: 'var(--fg-4)', marginTop: 12, lineHeight: 1.5 }}>
-          Click the title or divider on the page to style each one.{img ? ' Click the contact block to choose which details show.' : ''}
+          {t('elClickTitleDividerHint')}{img ? ' ' + t('elClickContactHint') : ''}
         </div>
       </div>
     </div>
@@ -285,12 +287,13 @@ export function CoverBody({ single, onSnapshot }) {
 // Controls for a free user-added overlay object (text / shape / image). Writes
 // straight to the element via updateElement; per-element only (no global scope).
 export function FreeElementBody({ single, onSnapshot }) {
+  const t = useT();
   const specialPages = useCatalogPageStore((s) => s.specialPages);
   const updateElement = useCatalogPageStore((s) => s.updateElement);
   const removeElement = useCatalogPageStore((s) => s.removeElement);
   const clearSel = useCatalogSelectionStore((s) => s.clear);
   const found = findFreeElement(specialPages, single.id);
-  if (!found) return <div className="pl-mono" style={{ padding: '14px 16px', fontSize: 11, color: 'var(--fg-4)' }}>Object not found.</div>;
+  if (!found) return <div className="pl-mono" style={{ padding: '14px 16px', fontSize: 11, color: 'var(--fg-4)' }}>{t('elObjectNotFound')}</div>;
   const { pageId, el } = found;
   const set = (patch) => { onSnapshot?.(); updateElement(pageId, single.id, patch); };
   const del = () => { onSnapshot?.(); removeElement(pageId, single.id); clearSel(); };
@@ -309,54 +312,55 @@ export function FreeElementBody({ single, onSnapshot }) {
       <div style={{ padding: 16 }}>
         {el.type === 'text' && (
           <>
-            <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--fg-3)', marginBottom: 8 }}>Text</div>
-            <textarea value={el.content || ''} placeholder="Type…" onChange={(e) => set({ content: e.target.value })} rows={2} style={{ ...FIELD, resize: 'vertical', marginBottom: 8 }} />
+            <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--fg-3)', marginBottom: 8 }}>{t('s3Text')}</div>
+            <textarea value={el.content || ''} placeholder={t('elTypePlaceholder')} onChange={(e) => set({ content: e.target.value })} rows={2} style={{ ...FIELD, resize: 'vertical', marginBottom: 8 }} />
             <div style={ROW}>
-              <span className="pl-mono pl-caps" style={LABEL}>Font</span>
+              <span className="pl-mono pl-caps" style={LABEL}>{t('s3Font')}</span>
               <FontPicker value={el.fontFamily || 'Arial'} onChange={(v) => set({ fontFamily: v })} triggerClassName="" triggerStyle={FONT_TRIGGER} />
             </div>
-            {slider('Size', 'fontSize', 8, 96, el.fontSize || 16)}
+            {slider(t('s3Size'), 'fontSize', 8, 96, el.fontSize || 16)}
             <div style={ROW}>
-              <span className="pl-mono pl-caps" style={LABEL}>Weight</span>
+              <span className="pl-mono pl-caps" style={LABEL}>{t('s3Weight')}</span>
               <select value={String(el.fontWeight || 400)} onChange={(e) => set({ fontWeight: Number(e.target.value) })} className="pl-mono" style={FIELD}>{FONT_WEIGHTS.map((w) => <option key={w.value} value={String(w.value)}>{w.label}</option>)}</select>
             </div>
             <div style={ROW}>
-              <span className="pl-mono pl-caps" style={LABEL}>Align</span>
+              <span className="pl-mono pl-caps" style={LABEL}>{t('s3Align')}</span>
               <div style={{ display: 'flex', gap: 4 }}>{['left', 'center', 'right'].map((a) => (
                 <button key={a} onClick={() => set({ textAlign: a })} className="pl-mono" style={{ flex: 1, padding: '5px 0', fontSize: 9, cursor: 'pointer', background: el.textAlign === a ? 'var(--accent)' : 'transparent', color: el.textAlign === a ? 'var(--bg)' : 'var(--fg-3)', border: '1px solid ' + (el.textAlign === a ? 'var(--accent)' : 'var(--rule-2)') }}>{a[0].toUpperCase()}</button>
               ))}</div>
             </div>
-            <div style={ROW}><span className="pl-mono pl-caps" style={LABEL}>Color</span><ColorField value={el.color || '#111111'} onChange={(hex) => set({ color: hex })} /></div>
+            <div style={ROW}><span className="pl-mono pl-caps" style={LABEL}>{t('s3Color')}</span><ColorField value={el.color || '#111111'} onChange={(hex) => set({ color: hex })} /></div>
           </>
         )}
         {el.type === 'shape' && (
           <>
-            <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--fg-3)', marginBottom: 8 }}>Shape</div>
-            <div style={ROW}><span className="pl-mono pl-caps" style={LABEL}>Fill</span><ColorField value={el.fill || '#3B82F6'} onChange={(hex) => set({ fill: hex })} /></div>
-            {slider('Border', 'strokeWidth', 0, 12, el.strokeWidth || 0)}
-            {(el.strokeWidth || 0) > 0 && <div style={ROW}><span className="pl-mono pl-caps" style={LABEL}>Stroke</span><ColorField value={el.stroke || '#000000'} onChange={(hex) => set({ stroke: hex })} /></div>}
-            {el.shape !== 'circle' && slider('Radius', 'borderRadius', 0, 60, el.borderRadius || 0)}
+            <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--fg-3)', marginBottom: 8 }}>{t('s3Shape')}</div>
+            <div style={ROW}><span className="pl-mono pl-caps" style={LABEL}>{t('s3Fill')}</span><ColorField value={el.fill || '#3B82F6'} onChange={(hex) => set({ fill: hex })} /></div>
+            {slider(t('s3Border'), 'strokeWidth', 0, 12, el.strokeWidth || 0)}
+            {(el.strokeWidth || 0) > 0 && <div style={ROW}><span className="pl-mono pl-caps" style={LABEL}>{t('s3Stroke')}</span><ColorField value={el.stroke || '#000000'} onChange={(hex) => set({ stroke: hex })} /></div>}
+            {el.shape !== 'circle' && slider(t('s3Radius'), 'borderRadius', 0, 60, el.borderRadius || 0)}
           </>
         )}
         {el.type === 'image' && (
           <>
-            <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--fg-3)', marginBottom: 8 }}>Image</div>
-            <div style={ROW}><span className="pl-mono pl-caps" style={LABEL}>Photo</span><PageImagePicker value={el.src || ''} onChange={(d) => set({ src: d })} onClear={() => set({ src: '' })} /></div>
+            <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--fg-3)', marginBottom: 8 }}>{t('s3Image')}</div>
+            <div style={ROW}><span className="pl-mono pl-caps" style={LABEL}>{t('s3Photo')}</span><PageImagePicker value={el.src || ''} onChange={(d) => set({ src: d })} onClear={() => set({ src: '' })} /></div>
           </>
         )}
-        <div className="pl-mono pl-caps" style={CHROME_HEAD}>Size</div>
+        <div className="pl-mono pl-caps" style={CHROME_HEAD}>{t('s3Size')}</div>
         {/* Width up to 1300 so a free line can span a landscape-A4 page
             (~1123px); height down to 1 for hairline rules. */}
-        {slider('Width', 'width', 1, 1300, el.width || 100)}
-        {slider('Height', 'height', 1, 900, el.height || 100)}
-        <button onClick={del} className="pl-mono pl-caps" style={{ marginTop: 14, width: '100%', padding: 8, fontSize: 10, cursor: 'pointer', background: 'transparent', color: 'var(--bad)', border: '1px solid var(--bad)' }}>Delete object</button>
-        <div className="pl-mono" style={{ fontSize: 9, color: 'var(--fg-4)', marginTop: 10, lineHeight: 1.5 }}>Drag to move; drag a handle to resize (hold Shift to keep proportions); use the top knob to rotate.{el.type === 'text' ? ' Double-click to edit the text.' : ''}</div>
+        {slider(t('s3Width'), 'width', 1, 1300, el.width || 100)}
+        {slider(t('s3Height'), 'height', 1, 900, el.height || 100)}
+        <button onClick={del} className="pl-mono pl-caps" style={{ marginTop: 14, width: '100%', padding: 8, fontSize: 10, cursor: 'pointer', background: 'transparent', color: 'var(--bad)', border: '1px solid var(--bad)' }}>{t('elDeleteObject')}</button>
+        <div className="pl-mono" style={{ fontSize: 9, color: 'var(--fg-4)', marginTop: 10, lineHeight: 1.5 }}>{t('elFreeDragHint')}{el.type === 'text' ? ' ' + t('elDoubleClickEdit') : ''}</div>
       </div>
     </div>
   );
 }
 
 export function SectionBody({ single, onSnapshot }) {
+  const t = useT();
   const documentStyles = useCatalogPageStore((s) => s.documentStyles);
   const setDocumentStyle = useCatalogPageStore((s) => s.setDocumentStyle);
 
@@ -399,7 +403,7 @@ export function SectionBody({ single, onSnapshot }) {
 
   return (
     <div style={{ flex: 1, overflow: 'auto', padding: 16 }}>
-      <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--fg-3)', marginBottom: 6 }}>{isSub ? 'Sub Category' : 'Main Category'}</div>
+      <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--fg-3)', marginBottom: 6 }}>{isSub ? t('elSubCategory') : t('elMainCategory')}</div>
       <div style={{ padding: '8px 10px', background: 'var(--bg-3)', border: '1px solid var(--rule-2)', fontSize: 13, color: 'var(--fg)', marginBottom: 16, wordBreak: 'break-word' }}>
         {value}
       </div>
@@ -410,31 +414,31 @@ export function SectionBody({ single, onSnapshot }) {
           here from the left Layout panel (scope = what you select). Main gets the
           full set; Sub maps to its two real treatments (compact row / divider)
           and writes its own key so it can differ from Main. */}
-      <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--fg-3)', marginBottom: 6, marginTop: 4 }}>Presentation</div>
+      <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--fg-3)', marginBottom: 6, marginTop: 4 }}>{t('s3Presentation')}</div>
       <ChromeSelect
-        label="Style"
+        label={t('s3Style')}
         value={isSub ? (documentStyles?.subCategoryHeaderStyle ?? 'inline') : (documentStyles?.categoryHeaderStyle ?? 'inline')}
         options={isSub
-          ? [{ value: 'inline', label: 'Inline row' }, { value: 'banner', label: 'Divider' }]
+          ? [{ value: 'inline', label: t('elInlineRow') }, { value: 'banner', label: t('s3Divider') }]
           : [
-              { value: 'inline', label: 'Inline' },
-              { value: 'banner', label: 'Banner' },
-              { value: 'editorial', label: 'Editorial' },
-              { value: 'overlay', label: 'Overlay' },
-              { value: 'full-page', label: 'Full Page' },
+              { value: 'inline', label: t('elInline') },
+              { value: 'banner', label: t('elBanner') },
+              { value: 'editorial', label: t('elEditorial') },
+              { value: 'overlay', label: t('elOverlay') },
+              { value: 'full-page', label: t('elFullPage') },
             ]}
         onChange={(v) => { onSnapshot?.(); setDocumentStyle({ [isSub ? 'subCategoryHeaderStyle' : 'categoryHeaderStyle']: v }); }}
       />
 
-      <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--fg-3)', marginBottom: 6, marginTop: 14 }}>Title</div>
+      <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--fg-3)', marginBottom: 6, marginTop: 14 }}>{t('s3Title')}</div>
 
       <div style={ROW}>
-        <span className="pl-mono pl-caps" style={LABEL}>Family</span>
+        <span className="pl-mono pl-caps" style={LABEL}>{t('s3Family')}</span>
         <FontPicker value={family} onChange={(v) => setKey('FontFamily', v)} triggerClassName="" triggerStyle={FONT_TRIGGER} />
       </div>
 
       <div style={ROW}>
-        <span className="pl-mono pl-caps" style={LABEL}>Size</span>
+        <span className="pl-mono pl-caps" style={LABEL}>{t('s3Size')}</span>
         <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
           <input type="range" min={8} max={48} value={size}
             onChange={(e) => setKey('FontSize', Number(e.target.value))}
@@ -446,32 +450,32 @@ export function SectionBody({ single, onSnapshot }) {
       </div>
 
       <div style={ROW}>
-        <span className="pl-mono pl-caps" style={LABEL}>Color</span>
+        <span className="pl-mono pl-caps" style={LABEL}>{t('s3Color')}</span>
         <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-          <ColorField value={/^#[0-9a-f]{6}$/i.test(color) ? color : '#1a1a1a'} onChange={(hex) => setKey('Color', hex)} title="Text color" />
+          <ColorField value={/^#[0-9a-f]{6}$/i.test(color) ? color : '#1a1a1a'} onChange={(hex) => setKey('Color', hex)} title={t('s3TextColor')} />
           <input value={color} onChange={(e) => setKey('Color', e.target.value)}
             className="pl-mono" style={FIELD} />
         </div>
       </div>
 
       <div style={ROW}>
-        <span className="pl-mono pl-caps" style={LABEL}>BG</span>
+        <span className="pl-mono pl-caps" style={LABEL}>{t('elBg')}</span>
         <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-          <ColorField value={/^#[0-9a-f]{6}$/i.test(bg) ? bg : '#ffffff'} onChange={(hex) => setKey('Bg', hex)} title="Background" />
+          <ColorField value={/^#[0-9a-f]{6}$/i.test(bg) ? bg : '#ffffff'} onChange={(hex) => setKey('Bg', hex)} title={t('s3Background')} />
           <input value={bg} onChange={(e) => setKey('Bg', e.target.value)}
             className="pl-mono" style={FIELD} />
         </div>
       </div>
 
-      <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--fg-3)', marginBottom: 6, marginTop: 14 }}>Description</div>
+      <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--fg-3)', marginBottom: 6, marginTop: 14 }}>{t('s3Description')}</div>
 
       <div style={ROW}>
-        <span className="pl-mono pl-caps" style={LABEL}>Family</span>
+        <span className="pl-mono pl-caps" style={LABEL}>{t('s3Family')}</span>
         <FontPicker value={descFamily} onChange={(v) => setKey('DescFontFamily', v)} triggerClassName="" triggerStyle={FONT_TRIGGER} />
       </div>
 
       <div style={ROW}>
-        <span className="pl-mono pl-caps" style={LABEL}>Size</span>
+        <span className="pl-mono pl-caps" style={LABEL}>{t('s3Size')}</span>
         <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
           <input type="range" min={8} max={32} value={descSize}
             onChange={(e) => setKey('DescFontSize', Number(e.target.value))}
@@ -483,23 +487,24 @@ export function SectionBody({ single, onSnapshot }) {
       </div>
 
       <div style={ROW}>
-        <span className="pl-mono pl-caps" style={LABEL}>Color</span>
+        <span className="pl-mono pl-caps" style={LABEL}>{t('s3Color')}</span>
         <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-          <ColorField value={/^#[0-9a-f]{6}$/i.test(descColorShown) ? descColorShown : '#666666'} onChange={(hex) => setKey('DescColor', hex)} title="Description color" />
-          <input value={descColorRaw} placeholder="follows title @ 70%"
+          <ColorField value={/^#[0-9a-f]{6}$/i.test(descColorShown) ? descColorShown : '#666666'} onChange={(hex) => setKey('DescColor', hex)} title={t('elDescriptionColor')} />
+          <input value={descColorRaw} placeholder={t('elFollowsTitle70')}
             onChange={(e) => setKey('DescColor', e.target.value)}
             className="pl-mono" style={FIELD} />
         </div>
       </div>
 
       <div className="pl-mono" style={{ fontSize: 10, color: 'var(--fg-4)', marginTop: 14, lineHeight: 1.55 }}>
-        Edits apply to every {isSub ? 'sub-' : ''}category header in the catalog. Switch to <strong>Data</strong> above to rename, swap image, or edit the description text.
+        {t('elSectionEditsPre', isSub ? t('elCatHeaderSub') : t('elCatHeaderMain'))} <strong>Data</strong> {t('elSectionEditsPost')}
       </div>
     </div>
   );
 }
 
 export function TextBody({ single, extraIds = [], scope, hasOverride, onSnapshot }) {
+  const t = useT();
   const documentStyles = useCatalogPageStore((s) => s.documentStyles);
   const overrides = useCatalogPageStore((s) => s.overrides);
   const setDocumentStyle = useCatalogPageStore((s) => s.setDocumentStyle);
@@ -536,9 +541,9 @@ export function TextBody({ single, extraIds = [], scope, hasOverride, onSnapshot
     return (
       <div style={{ flex: 1, overflow: 'auto', padding: 20 }}>
         <div style={{ padding: 14, background: 'var(--bg-3)', border: '1px solid var(--rule)', borderLeft: '2px solid var(--warn)' }}>
-          <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--warn)', marginBottom: 6 }}>↳ No global style</div>
+          <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--warn)', marginBottom: 6 }}>{t('elNoGlobalStyle')}</div>
           <div style={{ fontSize: 12, lineHeight: 1.55, color: 'var(--fg-2)' }}>
-            {roleLabel(role)} has no document-wide style of its own. Switch to <span style={{ color: 'var(--warn)' }}>Just this</span> to override it per element.
+            {roleLabel(t, role)} {t('elHasNoDocStylePre')} <span style={{ color: 'var(--warn)' }}>{t('elJustThis')}</span> {t('elOverridePerElement')}
           </div>
         </div>
       </div>
@@ -553,26 +558,26 @@ export function TextBody({ single, extraIds = [], scope, hasOverride, onSnapshot
             scope, surface the same per-card featured sizes. */}
         {role === 'productName' && isOverride && (
           <>
-            <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--fg-3)', marginBottom: 10 }}>Card size</div>
+            <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--fg-3)', marginBottom: 10 }}>{t('elCardSize')}</div>
             <CardFeaturedControl ids={ids} onSnapshot={onSnapshot} />
             <div className="pl-mono" style={{ fontSize: 9, color: 'var(--fg-4)', margin: '0 0 16px', lineHeight: 1.5 }}>
-              Feature this card{ids.length > 1 ? ` (${ids.length} selected)` : ''}. Large = 2×2, Full = whole row.
+              {t('elFeatureCard', ids.length > 1 ? t('elNSelected', ids.length) : '')}
             </div>
           </>
         )}
 
-        <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--fg-3)', marginBottom: 10 }}>Typography</div>
+        <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--fg-3)', marginBottom: 10 }}>{t('elTypography')}</div>
 
         {fields.includes('fontFamily') && (
           <div style={ROW}>
-            <span className="pl-mono pl-caps" style={LABEL}>Family</span>
+            <span className="pl-mono pl-caps" style={LABEL}>{t('s3Family')}</span>
             <FontPicker value={eff.fontFamily} onChange={(v) => apply('fontFamily', v)} triggerClassName="" triggerStyle={FONT_TRIGGER} />
           </div>
         )}
 
         {fields.includes('sizeVariant') && (
           <div style={ROW}>
-            <span className="pl-mono pl-caps" style={LABEL}>Size step</span>
+            <span className="pl-mono pl-caps" style={LABEL}>{t('elSizeStep')}</span>
             <div style={{ display: 'flex', gap: 4 }}>
               {['S', 'M', 'L'].map((v) => {
                 const on = eff.sizeVariant === v;
@@ -593,7 +598,7 @@ export function TextBody({ single, extraIds = [], scope, hasOverride, onSnapshot
 
         {fields.includes('fontSize') && (
           <div style={ROW}>
-            <span className="pl-mono pl-caps" style={LABEL}>{fields.includes('sizeVariant') ? 'Exact px' : 'Size'}</span>
+            <span className="pl-mono pl-caps" style={LABEL}>{fields.includes('sizeVariant') ? t('elExactPx') : t('s3Size')}</span>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
               <input type="range" min={6} max={72} value={eff.fontSize}
                 onChange={(e) => apply('fontSize', Number(e.target.value))}
@@ -607,7 +612,7 @@ export function TextBody({ single, extraIds = [], scope, hasOverride, onSnapshot
 
         {fields.includes('fontWeight') && (
           <div style={ROW}>
-            <span className="pl-mono pl-caps" style={LABEL}>Weight</span>
+            <span className="pl-mono pl-caps" style={LABEL}>{t('s3Weight')}</span>
             <select className="pl-mono" style={FIELD} value={eff.fontWeight}
               onChange={(e) => apply('fontWeight', e.target.value)}>
               {FONT_WEIGHTS.map((w) => (
@@ -619,9 +624,9 @@ export function TextBody({ single, extraIds = [], scope, hasOverride, onSnapshot
 
         {fields.includes('color') && (
           <div style={ROW}>
-            <span className="pl-mono pl-caps" style={LABEL}>Color</span>
+            <span className="pl-mono pl-caps" style={LABEL}>{t('s3Color')}</span>
             <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-              <ColorField value={/^#[0-9a-f]{6}$/i.test(eff.color) ? eff.color : '#000000'} onChange={(hex) => apply('color', hex)} title="Text color" />
+              <ColorField value={/^#[0-9a-f]{6}$/i.test(eff.color) ? eff.color : '#000000'} onChange={(hex) => apply('color', hex)} title={t('s3TextColor')} />
               <input value={eff.color} onChange={(e) => apply('color', e.target.value)}
                 className="pl-mono" style={FIELD} />
             </div>
@@ -630,7 +635,7 @@ export function TextBody({ single, extraIds = [], scope, hasOverride, onSnapshot
 
         {fields.includes('italic') && (
           <div style={ROW}>
-            <span className="pl-mono pl-caps" style={LABEL}>Italic</span>
+            <span className="pl-mono pl-caps" style={LABEL}>{t('s3Italic')}</span>
             <button onClick={() => apply('italic', !eff.italic)} className="pl-mono"
               style={{
                 width: 34, height: 28, fontStyle: 'italic', fontSize: 14, cursor: 'pointer',
@@ -643,7 +648,7 @@ export function TextBody({ single, extraIds = [], scope, hasOverride, onSnapshot
 
         {fields.includes('lineHeight') && (
           <div style={ROW}>
-            <span className="pl-mono pl-caps" style={LABEL}>Line ht</span>
+            <span className="pl-mono pl-caps" style={LABEL}>{t('s3LineHeight')}</span>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
               <input type="range" min={0.8} max={2.4} step={0.05} value={eff.lineHeight}
                 onChange={(e) => apply('lineHeight', Number(e.target.value))}
@@ -655,7 +660,7 @@ export function TextBody({ single, extraIds = [], scope, hasOverride, onSnapshot
 
         {fields.includes('letterSpacing') && (
           <div style={ROW}>
-            <span className="pl-mono pl-caps" style={LABEL}>Letter</span>
+            <span className="pl-mono pl-caps" style={LABEL}>{t('s3Letter')}</span>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
               <input type="range" min={-3} max={12} step={0.5} value={eff.letterSpacing}
                 onChange={(e) => apply('letterSpacing', Number(e.target.value))}
@@ -668,10 +673,10 @@ export function TextBody({ single, extraIds = [], scope, hasOverride, onSnapshot
 
       {isOverride && hasOverride && (
         <div style={{ padding: '14px 16px', borderTop: '1px solid var(--rule)', background: 'rgba(255,138,92,0.05)' }}>
-          <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--warn)', marginBottom: 8 }}>● This element has an override</div>
+          <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--warn)', marginBottom: 8 }}>{t('elHasOverride', t('elNounElement'))}</div>
           <button onClick={onClear} className="pl-mono pl-caps"
             style={{ fontSize: 10, width: '100%', padding: 8, cursor: 'pointer', background: 'transparent', color: 'var(--warn)', border: '1px solid var(--warn)' }}>
-            Clear override · revert to global
+            {t('elClearOverride')}
           </button>
         </div>
       )}
@@ -679,7 +684,7 @@ export function TextBody({ single, extraIds = [], scope, hasOverride, onSnapshot
       {!isOverride && (
         <div style={{ padding: '12px 16px', borderTop: '1px solid var(--rule)' }}>
           <div className="pl-mono" style={{ fontSize: 9, color: 'var(--fg-4)', lineHeight: 1.5 }}>
-            Editing the catalog-wide {roleLabel(role).toLowerCase()} style — same field as "Per role" in the left Design panel. Switch to <span style={{ color: 'var(--warn)' }}>Just this</span> to override only this element.
+            {t('elEditingCatalogWidePre', roleLabel(t, role).toLowerCase())} <span style={{ color: 'var(--warn)' }}>{t('elJustThis')}</span> {t('elOverrideOnlyElement')}
           </div>
         </div>
       )}
@@ -692,6 +697,7 @@ const RATIO_CSS = { '1:1': '1 / 1', '3:4': '3 / 4', '4:3': '4 / 3', '16:9': '16 
 const CSS_RATIO = { '1 / 1': '1:1', '3 / 4': '3:4', '4 / 3': '4:3', '16 / 9': '16:9' };
 
 export function ImageBody({ single, extraIds = [], scope, hasOverride, onSnapshot, onReplaceImage }) {
+  const t = useT();
   const documentStyles = useCatalogPageStore((s) => s.documentStyles);
   const overrides = useCatalogPageStore((s) => s.overrides);
   const setDocumentStyle = useCatalogPageStore((s) => s.setDocumentStyle);
@@ -753,16 +759,16 @@ export function ImageBody({ single, extraIds = [], scope, hasOverride, onSnapsho
   return (
     <div style={{ flex: 1, overflow: 'auto' }}>
       <div style={{ padding: 16 }}>
-        <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--fg-3)', marginBottom: 10 }}>Source</div>
+        <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--fg-3)', marginBottom: 10 }}>{t('s3Source')}</div>
         <button onClick={() => onReplaceImage?.(single.id, single.role)} className="pl-mono pl-caps"
           style={{ fontSize: 10, width: '100%', padding: 9, cursor: 'pointer', background: 'transparent', color: 'var(--fg)', border: '1px solid var(--rule-2)' }}>
-          Replace image…
+          {t('elReplaceImage')}
         </button>
 
-        <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--fg-3)', margin: '16px 0 10px' }}>Size</div>
+        <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--fg-3)', margin: '16px 0 10px' }}>{t('s3Size')}</div>
         {isTableLayout ? (
           <div style={ROW}>
-            <span className="pl-mono pl-caps" style={LABEL}>Size</span>
+            <span className="pl-mono pl-caps" style={LABEL}>{t('s3Size')}</span>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
               <input type="range" min={24} max={140} step={2} value={pis}
                 onChange={(e) => setGlobal({ productImageSize: Number(e.target.value) })}
@@ -776,13 +782,13 @@ export function ImageBody({ single, extraIds = [], scope, hasOverride, onSnapsho
           <>
             <CardFeaturedControl ids={ids} onSnapshot={onSnapshot} />
             <div className="pl-mono" style={{ fontSize: 9, color: 'var(--fg-4)', marginTop: -2, lineHeight: 1.5 }}>
-              Feature this card{ids.length > 1 ? ` (${ids.length} selected)` : ''}. Large = 2×2, Full = whole row.
+              {t('elFeatureCard', ids.length > 1 ? t('elNSelected', ids.length) : '')}
             </div>
           </>
         ) : (
           <>
             <div style={ROW}>
-              <span className="pl-mono pl-caps" style={LABEL}>Size</span>
+              <span className="pl-mono pl-caps" style={LABEL}>{t('s3Size')}</span>
               <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                 {/* Higher slider = bigger image = fewer columns (value = 7 − cardsPerRow). */}
                 <input type="range" min={1} max={6} step={1} value={7 - cpr}
@@ -792,15 +798,15 @@ export function ImageBody({ single, extraIds = [], scope, hasOverride, onSnapsho
               </div>
             </div>
             <div className="pl-mono" style={{ fontSize: 9, color: 'var(--fg-4)', marginTop: -2, lineHeight: 1.5 }}>
-              Catalog-wide grid. Switch to <span style={{ color: 'var(--warn)' }}>Just this</span> to feature one card.
+              {t('elCatalogWideGridPre')} <span style={{ color: 'var(--warn)' }}>{t('elJustThis')}</span> {t('elFeatureOneCard')}
             </div>
           </>
         )}
 
-        <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--fg-3)', margin: '16px 0 10px' }}>Crop &amp; fit</div>
+        <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--fg-3)', margin: '16px 0 10px' }}>{t('elCropFit')}</div>
 
         <div style={ROW}>
-          <span className="pl-mono pl-caps" style={LABEL}>Ratio</span>
+          <span className="pl-mono pl-caps" style={LABEL}>{t('elRatio')}</span>
           <div style={{ display: 'flex', gap: 4 }}>
             {IMG_RATIOS.map((r) => (
               <button key={r} onClick={() => onRatio(r)} className="pl-mono"
@@ -815,7 +821,7 @@ export function ImageBody({ single, extraIds = [], scope, hasOverride, onSnapsho
         </div>
 
         <div style={ROW}>
-          <span className="pl-mono pl-caps" style={LABEL}>Focus X</span>
+          <span className="pl-mono pl-caps" style={LABEL}>{t('elFocusX')}</span>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
             <input type="range" min={0} max={100} value={fx}
               onChange={(e) => onFocus(Number(e.target.value), fy)}
@@ -824,7 +830,7 @@ export function ImageBody({ single, extraIds = [], scope, hasOverride, onSnapsho
           </div>
         </div>
         <div style={ROW}>
-          <span className="pl-mono pl-caps" style={LABEL}>Focus Y</span>
+          <span className="pl-mono pl-caps" style={LABEL}>{t('elFocusY')}</span>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
             <input type="range" min={0} max={100} value={fy}
               onChange={(e) => onFocus(fx, Number(e.target.value))}
@@ -835,9 +841,9 @@ export function ImageBody({ single, extraIds = [], scope, hasOverride, onSnapsho
 
         {isOverride && (
           <>
-            <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--fg-3)', margin: '16px 0 10px' }}>Treatment</div>
+            <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--fg-3)', margin: '16px 0 10px' }}>{t('s3Treatment')}</div>
             <div style={ROW}>
-              <span className="pl-mono pl-caps" style={LABEL}>Opacity</span>
+              <span className="pl-mono pl-caps" style={LABEL}>{t('s3Opacity')}</span>
               <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                 <input type="range" min={0} max={100} value={opacity}
                   onChange={(e) => setOv({ opacity: Number(e.target.value) / 100 })}
@@ -846,7 +852,7 @@ export function ImageBody({ single, extraIds = [], scope, hasOverride, onSnapsho
               </div>
             </div>
             <div style={ROW}>
-              <span className="pl-mono pl-caps" style={LABEL}>Color</span>
+              <span className="pl-mono pl-caps" style={LABEL}>{t('s3Color')}</span>
               {/* Per-image colour — preset row (B&W/Sepia/Warm/…) + fine sliders.
                   Replaces the catalog-wide photo tone for just this image; clears
                   any legacy grayscale filter so the two controls never fight. */}
@@ -863,10 +869,10 @@ export function ImageBody({ single, extraIds = [], scope, hasOverride, onSnapsho
 
       {isOverride && hasOverride && (
         <div style={{ padding: '14px 16px', borderTop: '1px solid var(--rule)', background: 'rgba(255,138,92,0.05)' }}>
-          <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--warn)', marginBottom: 8 }}>● This image has an override</div>
+          <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--warn)', marginBottom: 8 }}>{t('elHasOverride', t('elNounImage'))}</div>
           <button onClick={() => { before(); ids.forEach((id) => clearOverride(id)); }} className="pl-mono pl-caps"
             style={{ fontSize: 10, width: '100%', padding: 8, cursor: 'pointer', background: 'transparent', color: 'var(--warn)', border: '1px solid var(--warn)' }}>
-            Clear override · revert to global
+            {t('elClearOverride')}
           </button>
         </div>
       )}
@@ -874,7 +880,7 @@ export function ImageBody({ single, extraIds = [], scope, hasOverride, onSnapsho
       {!isOverride && (
         <div style={{ padding: '12px 16px', borderTop: '1px solid var(--rule)' }}>
           <div className="pl-mono" style={{ fontSize: 9, color: 'var(--fg-4)', lineHeight: 1.5 }}>
-            Editing the catalog-wide image style — same field as "Images" in the left Design panel. Switch to <span style={{ color: 'var(--warn)' }}>Just this</span> to override only this image.
+            {t('elEditingImagePre')} <span style={{ color: 'var(--warn)' }}>{t('elJustThis')}</span> {t('elOverrideOnlyImage')}
           </div>
         </div>
       )}
@@ -888,6 +894,7 @@ export function ImageBody({ single, extraIds = [], scope, hasOverride, onSnapsho
 // cover it for free. Components render `overrides[id]?.imgSrc || brandLogo` at
 // `overrides[id]?.overrides.logoScale`.
 export function LogoBody({ single, hasOverride, onSnapshot, onReplaceImage }) {
+  const t = useT();
   const overrides = useCatalogPageStore((s) => s.overrides);
   const setOverride = useCatalogPageStore((s) => s.setOverride);
   const clearOverride = useCatalogPageStore((s) => s.clearOverride);
@@ -899,18 +906,18 @@ export function LogoBody({ single, hasOverride, onSnapshot, onReplaceImage }) {
   return (
     <div style={{ flex: 1, overflow: 'auto' }}>
       <div style={{ padding: 16 }}>
-        <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--fg-3)', marginBottom: 10 }}>Source</div>
+        <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--fg-3)', marginBottom: 10 }}>{t('s3Source')}</div>
         <button onClick={() => onReplaceImage?.(single.id, 'pageLogo')} className="pl-mono pl-caps"
           style={{ fontSize: 10, width: '100%', padding: 9, cursor: 'pointer', background: 'transparent', color: 'var(--fg)', border: '1px solid var(--rule-2)' }}>
-          {swapped ? 'Replace logo…' : 'Use a different logo…'}
+          {swapped ? t('elReplaceLogo') : t('elUseDifferentLogo')}
         </button>
         <div className="pl-mono" style={{ fontSize: 9, color: 'var(--fg-4)', marginTop: 8, lineHeight: 1.5 }}>
-          {swapped ? 'A custom logo is set for this page.' : 'Showing your brand logo from Profile.'}
+          {swapped ? t('elCustomLogoSet') : t('elShowingBrandLogo')}
         </div>
 
-        <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--fg-3)', margin: '16px 0 10px' }}>Size</div>
+        <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--fg-3)', margin: '16px 0 10px' }}>{t('s3Size')}</div>
         <div style={ROW}>
-          <span className="pl-mono pl-caps" style={LABEL}>Scale</span>
+          <span className="pl-mono pl-caps" style={LABEL}>{t('elScale')}</span>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
             <input type="range" min={50} max={220} value={Math.round(scale * 100)}
               onChange={(e) => { onSnapshot?.(); setOverride(single.id, 'pageLogo', { logoScale: Number(e.target.value) / 100 }); }}
@@ -922,10 +929,10 @@ export function LogoBody({ single, hasOverride, onSnapshot, onReplaceImage }) {
 
       {hasOverride && (
         <div style={{ padding: '14px 16px', borderTop: '1px solid var(--rule)', background: 'rgba(255,138,92,0.05)' }}>
-          <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--warn)', marginBottom: 8 }}>● This logo is customised</div>
+          <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--warn)', marginBottom: 8 }}>{t('elLogoCustomised')}</div>
           <button onClick={() => { onSnapshot?.(); clearOverride(single.id); }} className="pl-mono pl-caps"
             style={{ fontSize: 10, width: '100%', padding: 8, cursor: 'pointer', background: 'transparent', color: 'var(--warn)', border: '1px solid var(--warn)' }}>
-            Reset · use brand logo
+            {t('elResetBrandLogo')}
           </button>
         </div>
       )}
@@ -934,6 +941,7 @@ export function LogoBody({ single, hasOverride, onSnapshot, onReplaceImage }) {
 }
 
 export function CardBody({ single, extraIds = [], hasOverride, onSnapshot }) {
+  const t = useT();
   const overrides = useCatalogPageStore((s) => s.overrides);
   const setOverride = useCatalogPageStore((s) => s.setOverride);
   const clearOverride = useCatalogPageStore((s) => s.clearOverride);
@@ -948,8 +956,8 @@ export function CardBody({ single, extraIds = [], hasOverride, onSnapshot }) {
   const row = (rows || []).find((r) => String(r.id) === String(rid));
   const label = row
     ? (row.cells || []).map((c) => (c == null ? '' : String(c).trim()))
-        .find((c) => c && !/^https?:|^data:image|\.(png|jpe?g|webp|gif|svg)$/i.test(c)) || `Row ${rid}`
-    : `Row ${rid}`;
+        .find((c) => c && !/^https?:|^data:image|\.(png|jpe?g|webp|gif|svg)$/i.test(c)) || t('elRow', rid)
+    : t('elRow', rid);
 
   const bg = ov.backgroundColor || '#ffffff';
   const borderC = (typeof ov.border === 'string' && (ov.border.match(/#[0-9a-fA-F]{3,8}|rgb[a]?\([^)]+\)/) || [])[0]) || '#e5e7eb';
@@ -961,39 +969,39 @@ export function CardBody({ single, extraIds = [], hasOverride, onSnapshot }) {
   return (
     <div style={{ flex: 1, overflow: 'auto' }}>
       <div style={{ padding: 16 }}>
-        <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--fg-3)', marginBottom: 10 }}>Linked product</div>
+        <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--fg-3)', marginBottom: 10 }}>{t('elLinkedProduct')}</div>
         <div style={{ padding: '8px 10px', background: 'var(--bg-3)', border: '1px solid var(--rule-2)', fontSize: 12, color: 'var(--fg)', marginBottom: 16, wordBreak: 'break-word' }}>
-          {extraIds.length ? `${ids.length} cards selected` : label}
+          {extraIds.length ? t('elNCardsSelected', ids.length) : label}
         </div>
 
-        <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--fg-3)', marginBottom: 10 }}>Size</div>
+        <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--fg-3)', marginBottom: 10 }}>{t('s3Size')}</div>
         <CardFeaturedControl ids={ids} onSnapshot={onSnapshot} />
         <div className="pl-mono" style={{ fontSize: 9, color: 'var(--fg-4)', margin: '0 0 16px', lineHeight: 1.5 }}>
-          Feature this card{ids.length > 1 ? ` (${ids.length} selected)` : ''}. Large = 2×2, Full = whole row.
+          {t('elFeatureCard', ids.length > 1 ? t('elNSelected', ids.length) : '')}
         </div>
 
-        <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--fg-3)', marginBottom: 10 }}>Card style · override</div>
+        <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--fg-3)', marginBottom: 10 }}>{t('elCardStyleOverride')}</div>
 
         <div style={ROW}>
-          <span className="pl-mono pl-caps" style={LABEL}>Fill</span>
+          <span className="pl-mono pl-caps" style={LABEL}>{t('s3Fill')}</span>
           <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-            <ColorField value={/^#[0-9a-f]{6}$/i.test(bg) ? bg : '#ffffff'} onChange={(hex) => setOv({ backgroundColor: hex })} title="Card fill" />
+            <ColorField value={/^#[0-9a-f]{6}$/i.test(bg) ? bg : '#ffffff'} onChange={(hex) => setOv({ backgroundColor: hex })} title={t('elCardFill')} />
             <input value={bg} onChange={(e) => setOv({ backgroundColor: e.target.value })}
               className="pl-mono" style={FIELD} />
           </div>
         </div>
 
         <div style={ROW}>
-          <span className="pl-mono pl-caps" style={LABEL}>Border</span>
+          <span className="pl-mono pl-caps" style={LABEL}>{t('s3Border')}</span>
           <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-            <ColorField value={/^#[0-9a-f]{6}$/i.test(borderC) ? borderC : '#e5e7eb'} onChange={(hex) => setOv({ border: `1px solid ${hex}` })} title="Card border" />
+            <ColorField value={/^#[0-9a-f]{6}$/i.test(borderC) ? borderC : '#e5e7eb'} onChange={(hex) => setOv({ border: `1px solid ${hex}` })} title={t('elCardBorder')} />
             <input value={borderC} onChange={(e) => setOv({ border: `1px solid ${e.target.value}` })}
               className="pl-mono" style={FIELD} />
           </div>
         </div>
 
         <div style={ROW}>
-          <span className="pl-mono pl-caps" style={LABEL}>Radius</span>
+          <span className="pl-mono pl-caps" style={LABEL}>{t('s3Radius')}</span>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
             <input type="range" min={0} max={32} value={radius}
               onChange={(e) => setOv({ borderRadius: `${e.target.value}px` })}
@@ -1003,7 +1011,7 @@ export function CardBody({ single, extraIds = [], hasOverride, onSnapshot }) {
         </div>
 
         <div style={ROW}>
-          <span className="pl-mono pl-caps" style={LABEL}>Padding</span>
+          <span className="pl-mono pl-caps" style={LABEL}>{t('s3Padding')}</span>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
             <input type="range" min={0} max={40} value={pad}
               onChange={(e) => setOv({ padding: `${e.target.value}px` })}
@@ -1015,10 +1023,10 @@ export function CardBody({ single, extraIds = [], hasOverride, onSnapshot }) {
 
       {hasOverride && (
         <div style={{ padding: '14px 16px', borderTop: '1px solid var(--rule)', background: 'rgba(255,138,92,0.05)' }}>
-          <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--warn)', marginBottom: 8 }}>● This card has an override</div>
+          <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--warn)', marginBottom: 8 }}>{t('elHasOverride', t('elNounCard'))}</div>
           <button onClick={() => { onSnapshot?.(); ids.forEach((id) => clearOverride(id)); }} className="pl-mono pl-caps"
             style={{ fontSize: 10, width: '100%', padding: 8, cursor: 'pointer', background: 'transparent', color: 'var(--warn)', border: '1px solid var(--warn)' }}>
-            Clear override · revert to global
+            {t('elClearOverride')}
           </button>
         </div>
       )}

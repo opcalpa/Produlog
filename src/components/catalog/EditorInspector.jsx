@@ -120,21 +120,21 @@ export default function EditorInspector({ onSnapshot, onReplaceImage, width = 28
     >
       <div style={{ padding: '14px 16px', borderBottom: '1px solid var(--rule)', background: single || multi ? 'var(--bg-3)' : 'transparent' }}>
         <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--fg-3)' }}>
-          {multi && !sameRole ? 'Multi-selection'
+          {multi && !sameRole ? t('hdrMultiSelection')
             : primary ? (() => {
                 // For category headers, label the level (Main / Sub) instead
                 // of the technical role "sectionTitle".
                 if (primary.role === 'sectionTitle') {
                   const cm = /^cat-(cat|sub)::/.exec(primary.id || '');
-                  return 'Selection · ' + (cm && cm[1] === 'sub' ? 'Sub Category' : 'Main Category');
+                  return t('hdrSelectionPrefix', cm && cm[1] === 'sub' ? t('hdrSubCategory') : t('hdrMainCategory'));
                 }
                 // The composed special pages select as one "Page".
-                if (primary.role === 'cover') return 'Selection · Page';
+                if (primary.role === 'cover') return t('hdrSelectionPrefix', t('hdrPage'));
                 // Data/product spread → framed as the catalog-wide product pages.
-                if (primary.role === 'page') return 'Selection · Product pages';
-                return 'Selection · ' + roleLabel(primary.role) + (sameRole ? ` · ${selected.length}` : '');
+                if (primary.role === 'page') return t('hdrSelectionPrefix', t('hdrProductPages'));
+                return t('hdrSelectionPrefix', roleLabel(t, primary.role)) + (sameRole ? ` · ${selected.length}` : '');
               })()
-            : 'Inspector'}
+            : t('hdrInspector')}
         </div>
         {primary ? (
           <div className="pl-mono" style={{ fontSize: 15, fontWeight: 600, color: 'var(--accent)', marginTop: 2, wordBreak: 'break-all' }}>
@@ -147,34 +147,34 @@ export default function EditorInspector({ onSnapshot, onReplaceImage, width = 28
               }
               // Product/data spread — "Product pages · all" makes the scope
               // explicit (vs special pages, which select individually).
-              if (primary.role === 'page') return 'Product pages · all';
+              if (primary.role === 'page') return t('hdrProductPagesAll');
               // Accessory block — document-wide style, so frame it as "all"
               // rather than exposing the technical acc-<rowid> address.
-              if (primary.role === 'accessoryBlock') return 'Accessories · all products';
+              if (primary.role === 'accessoryBlock') return t('hdrAccessoriesAll');
               if (PAGE_CHROME_ROLES.includes(primary.role)) {
-                return roleLabel(primary.role) + ' · all pages';
+                return t('hdrRoleAllPages', roleLabel(t, primary.role));
               }
               if (primary.role === 'cover') {
-                return SPECIAL_PAGE_NAME[primary.id.replace(/::cover$/, '')] || 'Page';
+                return SPECIAL_PAGE_NAME[primary.id.replace(/::cover$/, '')] || t('hdrPage');
               }
-              if (FREE_ROLES.includes(primary.role)) return roleLabel(primary.role);
+              if (FREE_ROLES.includes(primary.role)) return roleLabel(t, primary.role);
               // Recurring TYPE on a special page → "Title · Back page", framing
               // it as the shared type located on a page, not a per-page object.
               if (!sameRole) {
                 const loc = pageLocator(primary.id);
                 if (loc && SEMANTIC_PAGE_ROLES.includes(primary.role)) {
-                  return roleLabel(primary.role) + ' · ' + loc;
+                  return t('hdrRoleLoc', roleLabel(t, primary.role), t(loc));
                 }
               }
-              return sameRole ? `${selected.length} ${roleLabel(primary.role).toLowerCase()}s` : primary.id;
+              return sameRole ? t('hdrNRoles', selected.length, roleLabel(t, primary.role).toLowerCase()) : primary.id;
             })()}
             {hasOverride && (
-              <span className="pl-mono pl-caps" style={{ marginLeft: 8, fontSize: 9, color: 'var(--warn)', whiteSpace: 'nowrap' }}>● override</span>
+              <span className="pl-mono pl-caps" style={{ marginLeft: 8, fontSize: 9, color: 'var(--warn)', whiteSpace: 'nowrap' }}>{t('hdrOverride')}</span>
             )}
           </div>
         ) : multi ? (
           <div className="pl-mono" style={{ fontSize: 15, fontWeight: 600, color: 'var(--accent)', marginTop: 2 }}>
-            {selected.length} elements
+            {t('hdrNElements', selected.length)}
           </div>
         ) : (
           <div className="pl-mono" style={{ fontSize: 14, fontWeight: 600, color: 'var(--fg)', marginTop: 2 }}>

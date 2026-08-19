@@ -9,13 +9,15 @@ import { ROW, LABEL, FIELD, CHROME_HEAD } from '../panelControls';
 import { COVER_COMPANY_OBJECTS, COVER_SOCIAL_OBJECTS } from '../../../lib/coverObjects';
 import { pickRenderer } from '../../../lib/layoutNormalize';
 import { roleLabel, rowIdFromElementId, categoryRowIds, cardIdOf, findFreeElement } from './helpers';
+import { useT } from '../../../i18n/useI18n';
 
 export function ScopeToggle({ scope, setScope, role, roleCount, multiCount = 0, roleOverrideCount = 0, onResetRole }) {
-  const label = roleLabel(role);
+  const t = useT();
+  const label = roleLabel(t, role);
   const justN = multiCount > 1 ? multiCount : 1;
   return (
     <div style={{ marginTop: 12, padding: 8, background: 'var(--bg)', border: '1px solid var(--rule-2)' }}>
-      <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--fg-3)', marginBottom: 6 }}>Apply changes to</div>
+      <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--fg-3)', marginBottom: 6 }}>{t('ctlApplyChangesTo')}</div>
       <div style={{ display: 'flex', gap: 4 }}>
         <button
           onClick={() => setScope('global')}
@@ -28,7 +30,7 @@ export function ScopeToggle({ scope, setScope, role, roleCount, multiCount = 0, 
             fontWeight: scope === 'global' ? 600 : 400,
           }}
         >
-          All {label}s · {roleCount}
+          {t('ctlAllRoleCount', label, roleCount)}
         </button>
         <button
           onClick={() => setScope('override')}
@@ -41,20 +43,20 @@ export function ScopeToggle({ scope, setScope, role, roleCount, multiCount = 0, 
             fontWeight: scope === 'override' ? 600 : 400,
           }}
         >
-          {multiCount > 1 ? `Just these · ${justN}` : 'Just this · 1'}
+          {multiCount > 1 ? t('ctlJustTheseN', justN) : t('ctlJustThis1')}
         </button>
       </div>
       <div className="pl-mono" style={{ fontSize: 9, color: 'var(--fg-4)', marginTop: 6, lineHeight: 1.5 }}>
         {scope === 'global'
-          ? `Changes affect every ${label.toLowerCase()} on every page.`
+          ? t('ctlChangesGlobal', label.toLowerCase())
           : multiCount > 1
-            ? `Changes override the global style for these ${justN} elements.`
-            : 'Changes override the global style for just this element.'}
+            ? t('ctlChangesOverrideN', justN)
+            : t('ctlChangesOverride1')}
       </div>
       {scope === 'override' && roleOverrideCount > 0 && (
         <button onClick={onResetRole} className="pl-mono pl-caps"
           style={{ marginTop: 8, width: '100%', padding: '6px 8px', fontSize: 9, cursor: 'pointer', background: 'transparent', color: 'var(--warn)', border: '1px solid var(--rule-2)' }}>
-          Reset all {label.toLowerCase()} overrides · {roleOverrideCount}
+          {t('ctlResetRoleOverrides', label.toLowerCase(), roleOverrideCount)}
         </button>
       )}
     </div>
@@ -62,12 +64,13 @@ export function ScopeToggle({ scope, setScope, role, roleCount, multiCount = 0, 
 }
 
 export function BodyPlaceholder({ kind, phase }) {
+  const t = useT();
   return (
     <div style={{ flex: 1, overflow: 'auto', padding: 20 }}>
       <div style={{ padding: 14, background: 'var(--bg-3)', border: '1px solid var(--rule)', borderLeft: '2px solid var(--accent)' }}>
-        <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--accent)', marginBottom: 6 }}>↳ {kind} controls</div>
+        <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--accent)', marginBottom: 6 }}>{t('ctlKindControls', kind)}</div>
         <div style={{ fontSize: 12, lineHeight: 1.55, color: 'var(--fg-2)' }}>
-          Selection + scope are live. The {kind.toLowerCase()} editing controls land in Phase {phase}.
+          {t('ctlKindPhase', kind.toLowerCase(), phase)}
         </div>
       </div>
     </div>
@@ -75,6 +78,7 @@ export function BodyPlaceholder({ kind, phase }) {
 }
 
 export function PositionControl({ single, onSnapshot }) {
+  const t = useT();
   const overrides = useCatalogPageStore((s) => s.overrides);
   const setOverride = useCatalogPageStore((s) => s.setOverride);
   const o = overrides[single.id]?.overrides || {};
@@ -110,29 +114,29 @@ export function PositionControl({ single, onSnapshot }) {
   );
   return (
     <div style={{ padding: '14px 16px', borderTop: '1px solid var(--rule)' }}>
-      <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--fg-3)', marginBottom: 8 }}>Position</div>
+      <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--fg-3)', marginBottom: 8 }}>{t('s3Position')}</div>
       <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 8 }}>
         <div style={{ display: 'flex', gap: 4 }}>
-          <NudgeBtn label="←" onClick={() => nudge(-1, 0)} title="Vänster" />
-          <NudgeBtn label="→" onClick={() => nudge(1, 0)} title="Höger" />
-          <NudgeBtn label="↑" onClick={() => nudge(0, -1)} title="Upp" />
-          <NudgeBtn label="↓" onClick={() => nudge(0, 1)} title="Ner" />
+          <NudgeBtn label="←" onClick={() => nudge(-1, 0)} title={t('alignLeft')} />
+          <NudgeBtn label="→" onClick={() => nudge(1, 0)} title={t('alignRight')} />
+          <NudgeBtn label="↑" onClick={() => nudge(0, -1)} title={t('alignTop')} />
+          <NudgeBtn label="↓" onClick={() => nudge(0, 1)} title={t('alignBottom')} />
         </div>
         <span className="pl-mono" style={{ fontSize: 10, color: 'var(--fg-3)' }}>{dx}, {dy}</span>
       </div>
       <div style={{ display: 'flex', gap: 4, marginBottom: 8 }}>
-        <button onClick={() => centerOn('x')} title="Centrera horisontellt på sidan" className="pl-mono pl-caps"
-          style={{ flex: 1, height: 24, cursor: 'pointer', background: 'var(--bg-3)', color: 'var(--fg)', border: '1px solid var(--rule-2)', fontSize: 9 }}>↔ Centrera</button>
-        <button onClick={() => centerOn('y')} title="Centrera vertikalt på sidan" className="pl-mono pl-caps"
-          style={{ flex: 1, height: 24, cursor: 'pointer', background: 'var(--bg-3)', color: 'var(--fg)', border: '1px solid var(--rule-2)', fontSize: 9 }}>↕ Centrera</button>
+        <button onClick={() => centerOn('x')} title={t('ctlCenterHTitle')} className="pl-mono pl-caps"
+          style={{ flex: 1, height: 24, cursor: 'pointer', background: 'var(--bg-3)', color: 'var(--fg)', border: '1px solid var(--rule-2)', fontSize: 9 }}>{t('ctlCenterH')}</button>
+        <button onClick={() => centerOn('y')} title={t('ctlCenterVTitle')} className="pl-mono pl-caps"
+          style={{ flex: 1, height: 24, cursor: 'pointer', background: 'var(--bg-3)', color: 'var(--fg)', border: '1px solid var(--rule-2)', fontSize: 9 }}>{t('ctlCenterV')}</button>
       </div>
       <div className="pl-mono" style={{ fontSize: 9, color: 'var(--fg-4)', marginBottom: moved ? 8 : 0, lineHeight: 1.5 }}>
-        Dra objektet på sidan eller nudga med piltangenter (Shift = 10px).
+        {t('ctlDragHint')}
       </div>
       {moved && (
         <button onClick={reset} className="pl-mono pl-caps"
           style={{ fontSize: 10, width: '100%', padding: 8, cursor: 'pointer', background: 'transparent', color: 'var(--warn)', border: '1px solid var(--warn)' }}>
-          Återställ till mall
+          {t('ctlResetToTemplate')}
         </button>
       )}
     </div>
@@ -145,6 +149,7 @@ export function PositionControl({ single, onSnapshot }) {
 // value equal to the baseline default is removed (so the product simply
 // follows the catalog again).
 export function ProductFormatControl({ ids, onSnapshot }) {
+  const t = useT();
   const documentStyles = useCatalogPageStore((s) => s.documentStyles);
   const setDocumentStyle = useCatalogPageStore((s) => s.setDocumentStyle);
   const renderer = pickRenderer(documentStyles);
@@ -164,10 +169,10 @@ export function ProductFormatControl({ ids, onSnapshot }) {
   return (
     <div style={{ padding: '12px 16px', borderBottom: '1px solid var(--rule)' }}>
       <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--fg-3)', marginBottom: 8 }}>
-        Display as{ids.length > 1 ? ` · ${rowIds.length}` : ''}
+        {t('ctlDisplayAs')}{ids.length > 1 ? ` · ${rowIds.length}` : ''}
       </div>
       <div style={{ display: 'flex', gap: 4 }}>
-        {[{ k: 'card', l: 'Card' }, { k: 'row', l: 'Row' }].map((o) => (
+        {[{ k: 'card', l: t('s3Card') }, { k: 'row', l: t('s3Row') }].map((o) => (
           <button key={o.k} onClick={() => apply(o.k)} className="pl-mono pl-caps"
             style={{
               flex: 1, padding: '7px 0', fontSize: 10, cursor: 'pointer',
@@ -179,7 +184,7 @@ export function ProductFormatControl({ ids, onSnapshot }) {
         ))}
       </div>
       <div className="pl-mono" style={{ fontSize: 9, color: 'var(--fg-4)', marginTop: 6, lineHeight: 1.5 }}>
-        {cur === baseFormat ? 'Follows the catalog layout.' : 'Overrides the catalog layout for this product.'}
+        {cur === baseFormat ? t('ctlFollowsLayout') : t('ctlOverridesLayout')}
       </div>
     </div>
   );
@@ -190,6 +195,7 @@ export function ProductFormatControl({ ids, onSnapshot }) {
 // catalog-wide Layout and the per-product toggle. Writes the same per-product
 // productFormats map for every product in the section.
 export function SectionFormatControl({ value, onSnapshot }) {
+  const t = useT();
   const documentStyles = useCatalogPageStore((s) => s.documentStyles);
   const setDocumentStyle = useCatalogPageStore((s) => s.setDocumentStyle);
   const rows = useTableStore((s) => s.rows);
@@ -210,10 +216,10 @@ export function SectionFormatControl({ value, onSnapshot }) {
   return (
     <div style={{ marginBottom: 16, paddingBottom: 16, borderBottom: '1px solid var(--rule)' }}>
       <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--fg-3)', marginBottom: 6 }}>
-        Whole section displays as · {ids.length}
+        {t('ctlWholeSectionAs', ids.length)}
       </div>
       <div style={{ display: 'flex', gap: 4 }}>
-        {[{ k: 'card', l: 'Cards' }, { k: 'row', l: 'Rows' }].map((o) => (
+        {[{ k: 'card', l: t('s3Cards') }, { k: 'row', l: t('s3Rows') }].map((o) => (
           <button key={o.k} onClick={() => apply(o.k)} className="pl-mono pl-caps"
             style={{
               flex: 1, padding: '7px 0', fontSize: 10, cursor: 'pointer',
@@ -225,7 +231,7 @@ export function SectionFormatControl({ value, onSnapshot }) {
         ))}
       </div>
       <div className="pl-mono" style={{ fontSize: 9, color: 'var(--fg-4)', marginTop: 6, lineHeight: 1.5 }}>
-        {cur === null ? 'Mixed — set all products in this section at once.' : 'Sets every product in this section.'}
+        {cur === null ? t('ctlSectionMixed') : t('ctlSectionSets')}
       </div>
     </div>
   );
@@ -241,7 +247,8 @@ const CARD_SPANS = {
   large: { gridColumn: 'span 2', gridRow: 'span 2' },
   full: { gridColumn: '1 / -1', gridRow: 'auto' },
 };
-export function CardFeaturedControl({ ids, onSnapshot, label = 'Size' }) {
+export function CardFeaturedControl({ ids, onSnapshot, label }) {
+  const t = useT();
   const overrides = useCatalogPageStore((s) => s.overrides);
   const setOverride = useCatalogPageStore((s) => s.setOverride);
   const cardIds = [...new Set((ids || []).map(cardIdOf))];
@@ -255,12 +262,12 @@ export function CardFeaturedControl({ ids, onSnapshot, label = 'Size' }) {
   };
   return (
     <div style={ROW}>
-      <span className="pl-mono pl-caps" style={LABEL}>{label}</span>
+      <span className="pl-mono pl-caps" style={LABEL}>{label || t('s3Size')}</span>
       <div style={{ display: 'flex', gap: 4 }}>
         {[
-          { key: 'normal', label: 'Normal' },
-          { key: 'large', label: 'Large' },
-          { key: 'full', label: 'Full' },
+          { key: 'normal', label: t('s3Normal') },
+          { key: 'large', label: t('s3Large') },
+          { key: 'full', label: t('s3Full') },
         ].map((o) => (
           <button key={o.key} onClick={() => apply(o.key)} className="pl-mono"
             style={{
@@ -296,6 +303,7 @@ export function PageTextField({ label, value, placeholder, multiline, onChange }
 // fields and styling them live in one place. Writes per-field via setCoverField
 // (merges one flag — never clobbers the rest).
 export function ContactFieldsControl({ single, onSnapshot }) {
+  const t = useT();
   const specialPages = useCatalogPageStore((s) => s.specialPages);
   const setCoverField = useCatalogPageStore((s) => s.setCoverField);
   const profile = useProfileStore();
@@ -324,16 +332,16 @@ export function ContactFieldsControl({ single, onSnapshot }) {
             background: on ? 'var(--bg-3)' : 'transparent', color: on ? 'var(--fg)' : 'var(--fg-3)',
             border: '1px solid ' + (on ? 'var(--accent)' : 'var(--rule-2)'),
           }}>
-          <span>{label}{!hasValue && <span style={{ color: 'var(--fg-4)', marginLeft: 6 }}>· empty</span>}</span>
-          <span className="pl-caps" style={{ fontSize: 9, color: on ? 'var(--accent)' : 'var(--fg-4)' }}>{on ? 'On' : 'Off'}</span>
+          <span>{label}{!hasValue && <span style={{ color: 'var(--fg-4)', marginLeft: 6 }}>{t('ctlEmpty')}</span>}</span>
+          <span className="pl-caps" style={{ fontSize: 9, color: on ? 'var(--accent)' : 'var(--fg-4)' }}>{on ? t('ctlOn') : t('ctlOff')}</span>
         </button>
         {on && (isAddress ? (
           <button onClick={openProfile} className="pl-mono"
             style={{ marginTop: 4, fontSize: 9, color: 'var(--accent)', background: 'transparent', border: 0, cursor: 'pointer', padding: '0 2px' }}>
-            Edit address in Profile →
+            {t('ctlEditAddress')}
           </button>
         ) : (
-          <input type="text" value={profile[source] || ''} placeholder={`Your ${label.toLowerCase()}…`}
+          <input type="text" value={profile[source] || ''} placeholder={t('ctlYourField', label.toLowerCase())}
             onChange={(e) => { onSnapshot?.(); setField(source, e.target.value); }}
             style={{ ...FIELD, marginTop: 4 }} />
         ))}
@@ -343,12 +351,12 @@ export function ContactFieldsControl({ single, onSnapshot }) {
 
   return (
     <div style={{ padding: '14px 16px', borderBottom: '1px solid var(--rule)' }}>
-      <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--fg-3)', marginBottom: 8 }}>Company details</div>
+      <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--fg-3)', marginBottom: 8 }}>{t('ctlCompanyDetails')}</div>
       {COVER_COMPANY_OBJECTS.map((o) => row(o.source, o.label))}
-      <div className="pl-mono pl-caps" style={{ ...CHROME_HEAD, marginTop: 12 }}>Social</div>
+      <div className="pl-mono pl-caps" style={{ ...CHROME_HEAD, marginTop: 12 }}>{t('ctlSocial')}</div>
       {COVER_SOCIAL_OBJECTS.map((o) => row(o.source, o.label))}
       <div className="pl-mono" style={{ fontSize: 9, color: 'var(--fg-4)', marginTop: 8, lineHeight: 1.5 }}>
-        Values are saved to your Profile and reused everywhere. Empty fields stay hidden.
+        {t('ctlContactHint')}
       </div>
     </div>
   );
@@ -358,6 +366,7 @@ export function ContactFieldsControl({ single, onSnapshot }) {
 // axes (measured off the DOM, so it works at any zoom). Mirrors the cover
 // PositionControl visually so positioning feels identical for every object.
 export function FreeElementPosition({ single, onSnapshot }) {
+  const t = useT();
   const specialPages = useCatalogPageStore((s) => s.specialPages);
   const updateElement = useCatalogPageStore((s) => s.updateElement);
   const found = findFreeElement(specialPages, single.id);
@@ -390,24 +399,24 @@ export function FreeElementPosition({ single, onSnapshot }) {
   );
   return (
     <div style={{ padding: '14px 16px', borderTop: '1px solid var(--rule)' }}>
-      <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--fg-3)', marginBottom: 8 }}>Position</div>
+      <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--fg-3)', marginBottom: 8 }}>{t('s3Position')}</div>
       <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 8 }}>
         <div style={{ display: 'flex', gap: 4 }}>
-          <NudgeBtn label="←" onClick={() => nudge(-1, 0)} title="Vänster" />
-          <NudgeBtn label="→" onClick={() => nudge(1, 0)} title="Höger" />
-          <NudgeBtn label="↑" onClick={() => nudge(0, -1)} title="Upp" />
-          <NudgeBtn label="↓" onClick={() => nudge(0, 1)} title="Ner" />
+          <NudgeBtn label="←" onClick={() => nudge(-1, 0)} title={t('alignLeft')} />
+          <NudgeBtn label="→" onClick={() => nudge(1, 0)} title={t('alignRight')} />
+          <NudgeBtn label="↑" onClick={() => nudge(0, -1)} title={t('alignTop')} />
+          <NudgeBtn label="↓" onClick={() => nudge(0, 1)} title={t('alignBottom')} />
         </div>
         <span className="pl-mono" style={{ fontSize: 10, color: 'var(--fg-3)' }}>{x}, {y}</span>
       </div>
       <div style={{ display: 'flex', gap: 4 }}>
-        <button onClick={() => center('x')} title="Centrera horisontellt på sidan" className="pl-mono pl-caps"
-          style={{ flex: 1, height: 24, cursor: 'pointer', background: 'var(--bg-3)', color: 'var(--fg)', border: '1px solid var(--rule-2)', fontSize: 9 }}>↔ Centrera</button>
-        <button onClick={() => center('y')} title="Centrera vertikalt på sidan" className="pl-mono pl-caps"
-          style={{ flex: 1, height: 24, cursor: 'pointer', background: 'var(--bg-3)', color: 'var(--fg)', border: '1px solid var(--rule-2)', fontSize: 9 }}>↕ Centrera</button>
+        <button onClick={() => center('x')} title={t('ctlCenterHTitle')} className="pl-mono pl-caps"
+          style={{ flex: 1, height: 24, cursor: 'pointer', background: 'var(--bg-3)', color: 'var(--fg)', border: '1px solid var(--rule-2)', fontSize: 9 }}>{t('ctlCenterH')}</button>
+        <button onClick={() => center('y')} title={t('ctlCenterVTitle')} className="pl-mono pl-caps"
+          style={{ flex: 1, height: 24, cursor: 'pointer', background: 'var(--bg-3)', color: 'var(--fg)', border: '1px solid var(--rule-2)', fontSize: 9 }}>{t('ctlCenterV')}</button>
       </div>
       <div className="pl-mono" style={{ fontSize: 9, color: 'var(--fg-4)', marginTop: 8, lineHeight: 1.5 }}>
-        Dra objektet på sidan eller nudga med piltangenter (Shift = 10px).
+        {t('ctlDragHint')}
       </div>
     </div>
   );

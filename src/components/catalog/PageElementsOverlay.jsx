@@ -4,6 +4,7 @@ import useCatalogSelectionStore from '../../hooks/useCatalogSelection';
 import useFreeElementDrag from '../../hooks/useFreeElementDrag';
 import useElementTransform from '../../hooks/useElementTransform';
 import TransformFrame from './TransformFrame';
+import { useT } from '../../i18n/useI18n';
 
 // Free user-added objects (text / shape / image) rendered as an interactive
 // OVERLAY on top of a page's structured template composition. This is what
@@ -18,6 +19,7 @@ import TransformFrame from './TransformFrame';
 const ROLE = { text: 'freeText', shape: 'freeShape', image: 'freeImage' };
 
 function FreeElementView({ pageId, el, editable, zoom }) {
+  const t = useT();
   const select = useCatalogSelectionStore((s) => s.select);
   const toggle = useCatalogSelectionStore((s) => s.toggle);
   const selected = useCatalogSelectionStore((s) => s.selected.some((x) => x.id === el.id));
@@ -85,7 +87,7 @@ function FreeElementView({ pageId, el, editable, zoom }) {
         />
       );
     } else {
-      inner = <div style={{ ...textStyle, pointerEvents: 'none' }}>{el.content || (editable ? 'Text' : '')}</div>;
+      inner = <div style={{ ...textStyle, pointerEvents: 'none' }}>{el.content || (editable ? t('freeTextPlaceholder') : '')}</div>;
     }
   } else if (el.type === 'image') {
     inner = <img src={el.src} alt="" style={{ width: '100%', height: '100%', objectFit: 'contain', pointerEvents: 'none' }} />;

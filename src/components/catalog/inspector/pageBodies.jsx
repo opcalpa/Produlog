@@ -51,39 +51,40 @@ export function PageBody({ onSnapshot, layoutProps }) {
   );
 }
 
-const ALIGN_OPTS = [
-  { value: 'left', label: '◧', title: 'Left' },
-  { value: 'center', label: '▣', title: 'Center' },
-  { value: 'right', label: '◨', title: 'Right' },
+const alignOpts = (t) => [
+  { value: 'left', label: '◧', title: t('alignLeft') },
+  { value: 'center', label: '▣', title: t('alignCenter') },
+  { value: 'right', label: '◨', title: t('alignRight') },
 ];
 
 export function PageHeaderBody({ onSnapshot }) {
+  const t = useT();
   const ds = useCatalogPageStore((s) => s.documentStyles);
   const setDocumentStyle = useCatalogPageStore((s) => s.setDocumentStyle);
   const set = (patch) => { onSnapshot?.(); setDocumentStyle(patch); };
   return (
     <div style={{ flex: 1, overflow: 'auto' }}>
       <div style={{ padding: 16 }}>
-        <ChromeToggle label="Show" on={!!ds.showHeader} onChange={(v) => set({ showHeader: v })} />
-        <ChromeToggle label="Logo" on={!!ds.headerLogoEnabled} onChange={(v) => set({ headerLogoEnabled: v })} />
-        <div className="pl-mono pl-caps" style={CHROME_HEAD}>Content</div>
-        <ChromeText label="Text" value={ds.headerContent} placeholder="Header text…"
+        <ChromeToggle label={t('s3Show')} on={!!ds.showHeader} onChange={(v) => set({ showHeader: v })} />
+        <ChromeToggle label={t('s3Logo')} on={!!ds.headerLogoEnabled} onChange={(v) => set({ headerLogoEnabled: v })} />
+        <div className="pl-mono pl-caps" style={CHROME_HEAD}>{t('s3Content')}</div>
+        <ChromeText label={t('s3Text')} value={ds.headerContent} placeholder={t('pgHeaderText')}
           onChange={(v) => set({ headerContent: v })} />
-        <ChromeSeg label="Align" value={ds.headerLayout || 'center'}
-          options={[...ALIGN_OPTS, { value: 'space-between', label: '⇿', title: 'Space between' }]}
+        <ChromeSeg label={t('s3Align')} value={ds.headerLayout || 'center'}
+          options={[...alignOpts(t), { value: 'space-between', label: '⇿', title: t('pgSpaceBetween') }]}
           onChange={(v) => set({ headerLayout: v })} />
-        <ChromeColor label="Text color" value={ds.pageHeaderColor || ds.pageElementColor || '#9ca3af'}
+        <ChromeColor label={t('s3TextColor')} value={ds.pageHeaderColor || ds.pageElementColor || '#9ca3af'}
           onChange={(v) => set({ pageHeaderColor: v })} />
-        <div className="pl-mono pl-caps" style={CHROME_HEAD}>Rule</div>
-        <ChromeToggle label="Line" on={ds.headerRule !== false} onChange={(v) => set({ headerRule: v })} />
+        <div className="pl-mono pl-caps" style={CHROME_HEAD}>{t('s3Rule')}</div>
+        <ChromeToggle label={t('s3Line')} on={ds.headerRule !== false} onChange={(v) => set({ headerRule: v })} />
         {ds.headerRule !== false && (
-          <ChromeColor label="Line color" value={ds.headerRuleColor || '#e5e7eb'}
+          <ChromeColor label={t('pgLineColor')} value={ds.headerRuleColor || '#e5e7eb'}
             onChange={(v) => set({ headerRuleColor: v })} />
         )}
-        <div className="pl-mono pl-caps" style={CHROME_HEAD}>Box</div>
-        <ChromeSlider label="Height" value={ds.headerHeight ?? 24} min={12} max={72}
+        <div className="pl-mono pl-caps" style={CHROME_HEAD}>{t('s3Box')}</div>
+        <ChromeSlider label={t('s3Height')} value={ds.headerHeight ?? 24} min={12} max={72}
           onChange={(v) => set({ headerHeight: v })} />
-        <ChromeSlider label="Offset" value={ds.headerOffset ?? 4} min={0} max={40}
+        <ChromeSlider label={t('s3Offset')} value={ds.headerOffset ?? 4} min={0} max={40}
           onChange={(v) => set({ headerOffset: v })} />
       </div>
     </div>
@@ -91,30 +92,31 @@ export function PageHeaderBody({ onSnapshot }) {
 }
 
 export function PageFooterBody({ onSnapshot }) {
+  const t = useT();
   const ds = useCatalogPageStore((s) => s.documentStyles);
   const setDocumentStyle = useCatalogPageStore((s) => s.setDocumentStyle);
   const set = (patch) => { onSnapshot?.(); setDocumentStyle(patch); };
   return (
     <div style={{ flex: 1, overflow: 'auto' }}>
       <div style={{ padding: 16 }}>
-        <ChromeToggle label="Show" on={!!ds.showFooter} onChange={(v) => set({ showFooter: v })} />
-        <div className="pl-mono pl-caps" style={CHROME_HEAD}>Content</div>
-        <ChromeText label="Text" value={ds.footerContent} placeholder="Footer text…"
+        <ChromeToggle label={t('s3Show')} on={!!ds.showFooter} onChange={(v) => set({ showFooter: v })} />
+        <div className="pl-mono pl-caps" style={CHROME_HEAD}>{t('s3Content')}</div>
+        <ChromeText label={t('s3Text')} value={ds.footerContent} placeholder={t('pgFooterText')}
           onChange={(v) => set({ footerContent: v })} />
-        <ChromeSeg label="Align" value={ds.footerLayout || 'center'} options={ALIGN_OPTS}
+        <ChromeSeg label={t('s3Align')} value={ds.footerLayout || 'center'} options={alignOpts(t)}
           onChange={(v) => set({ footerLayout: v })} />
-        <ChromeColor label="Text color" value={ds.pageFooterColor || ds.pageElementColor || '#9ca3af'}
+        <ChromeColor label={t('s3TextColor')} value={ds.pageFooterColor || ds.pageElementColor || '#9ca3af'}
           onChange={(v) => set({ pageFooterColor: v })} />
-        <div className="pl-mono pl-caps" style={CHROME_HEAD}>Rule</div>
-        <ChromeToggle label="Line" on={ds.footerRule !== false} onChange={(v) => set({ footerRule: v })} />
+        <div className="pl-mono pl-caps" style={CHROME_HEAD}>{t('s3Rule')}</div>
+        <ChromeToggle label={t('s3Line')} on={ds.footerRule !== false} onChange={(v) => set({ footerRule: v })} />
         {ds.footerRule !== false && (
-          <ChromeColor label="Line color" value={ds.footerRuleColor || '#e5e7eb'}
+          <ChromeColor label={t('pgLineColor')} value={ds.footerRuleColor || '#e5e7eb'}
             onChange={(v) => set({ footerRuleColor: v })} />
         )}
-        <div className="pl-mono pl-caps" style={CHROME_HEAD}>Box</div>
-        <ChromeSlider label="Height" value={ds.footerHeight ?? 24} min={12} max={72}
+        <div className="pl-mono pl-caps" style={CHROME_HEAD}>{t('s3Box')}</div>
+        <ChromeSlider label={t('s3Height')} value={ds.footerHeight ?? 24} min={12} max={72}
           onChange={(v) => set({ footerHeight: v })} />
-        <ChromeSlider label="Offset" value={ds.footerOffset ?? 4} min={0} max={40}
+        <ChromeSlider label={t('s3Offset')} value={ds.footerOffset ?? 4} min={0} max={40}
           onChange={(v) => set({ footerOffset: v })} />
       </div>
     </div>
@@ -122,32 +124,33 @@ export function PageFooterBody({ onSnapshot }) {
 }
 
 export function PageNumberBody({ onSnapshot }) {
+  const t = useT();
   const ds = useCatalogPageStore((s) => s.documentStyles);
   const setDocumentStyle = useCatalogPageStore((s) => s.setDocumentStyle);
   const set = (patch) => { onSnapshot?.(); setDocumentStyle(patch); };
   return (
     <div style={{ flex: 1, overflow: 'auto' }}>
       <div style={{ padding: 16 }}>
-        <ChromeToggle label="Show" on={!!ds.showPageNumbers} onChange={(v) => set({ showPageNumbers: v })} />
-        <div className="pl-mono pl-caps" style={CHROME_HEAD}>Placement</div>
-        <ChromeSeg label="Position" value={ds.pageNumberPosition || 'bottom-center'}
+        <ChromeToggle label={t('s3Show')} on={!!ds.showPageNumbers} onChange={(v) => set({ showPageNumbers: v })} />
+        <div className="pl-mono pl-caps" style={CHROME_HEAD}>{t('s3Placement')}</div>
+        <ChromeSeg label={t('s3Position')} value={ds.pageNumberPosition || 'bottom-center'}
           options={[
-            { value: 'bottom-left', label: '◧', title: 'Left' },
-            { value: 'bottom-center', label: '▣', title: 'Center' },
-            { value: 'bottom-right', label: '◨', title: 'Right' },
+            { value: 'bottom-left', label: '◧', title: t('alignLeft') },
+            { value: 'bottom-center', label: '▣', title: t('alignCenter') },
+            { value: 'bottom-right', label: '◨', title: t('alignRight') },
           ]}
           onChange={(v) => set({ pageNumberPosition: v })} />
-        <ChromeSeg label="Format" value={ds.pageNumberFormat || 'plain'}
+        <ChromeSeg label={t('s3Format')} value={ds.pageNumberFormat || 'plain'}
           options={[
             { value: 'plain', label: '1' },
             { value: 'dash', label: '—1—' },
             { value: 'of-total', label: '1/5' },
           ]}
           onChange={(v) => set({ pageNumberFormat: v })} />
-        <ChromeSlider label="Offset" value={ds.pageNumberOffset ?? 8} min={0} max={40}
+        <ChromeSlider label={t('s3Offset')} value={ds.pageNumberOffset ?? 8} min={0} max={40}
           onChange={(v) => set({ pageNumberOffset: v })} />
-        <div className="pl-mono pl-caps" style={CHROME_HEAD}>Style</div>
-        <ChromeColor label="Text color" value={ds.pageNumberColor || ds.pageElementColor || '#9ca3af'}
+        <div className="pl-mono pl-caps" style={CHROME_HEAD}>{t('s3Style')}</div>
+        <ChromeColor label={t('s3TextColor')} value={ds.pageNumberColor || ds.pageElementColor || '#9ca3af'}
           onChange={(v) => set({ pageNumberColor: v })} />
       </div>
     </div>
@@ -162,6 +165,7 @@ export function PageNumberBody({ onSnapshot }) {
 // (show/hide) stays per-page — that's a page choice, not the type's style.
 const DIVIDER_DEFAULTS = { color: '#cbd5e1', thickness: 2, length: 54 };
 export function DividerBody({ single, scope, onSnapshot }) {
+  const t = useT();
   const ds = useCatalogPageStore((s) => s.documentStyles);
   const overrides = useCatalogPageStore((s) => s.overrides);
   const setDocumentStyle = useCatalogPageStore((s) => s.setDocumentStyle);
@@ -194,13 +198,13 @@ export function DividerBody({ single, scope, onSnapshot }) {
 
   return (
     <div style={{ padding: '14px 16px' }}>
-      <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--fg-3)', marginBottom: 10 }}>Divider</div>
+      <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--fg-3)', marginBottom: 10 }}>{t('s3Divider')}</div>
       {/* Form picker — the divider is a form object: pick its character
           (line / tapered / dot / dashed…). Catalog-wide (renderers read
           ds.coverAccent). Swatches preview the real form in the current
           divider colour on a paper chip so the choice is honest. */}
       <div style={{ marginBottom: 14 }}>
-        <span style={{ ...LABEL, display: 'block', marginBottom: 8 }}>FORM</span>
+        <span style={{ ...LABEL, display: 'block', marginBottom: 8 }}>{t('pgFormCaps')}</span>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 6 }}>
           {DIVIDER_VARIANTS.map((v) => {
             const active = normalizeDividerVariant(ds.coverAccent) === v.id;
@@ -225,21 +229,21 @@ export function DividerBody({ single, scope, onSnapshot }) {
         </div>
       </div>
       <div style={ROW}>
-        <span style={LABEL}>COLOR</span>
+        <span style={LABEL}>{t('pgColorCaps')}</span>
         <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
-          <ColorField value={color} onChange={(hex) => set({ dividerColor: hex })} title="Divider color" />
+          <ColorField value={color} onChange={(hex) => set({ dividerColor: hex })} title={t('pgDividerColor')} />
           <input type="text" value={color} onChange={(e) => set({ dividerColor: e.target.value })} style={FIELD} />
         </div>
       </div>
       <div style={ROW}>
-        <span style={LABEL}>THICKNESS</span>
+        <span style={LABEL}>{t('pgThicknessCaps')}</span>
         <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
           <input type="range" min={1} max={8} value={thickness} onChange={(e) => set({ dividerThickness: Number(e.target.value) })} style={{ flex: 1 }} />
           <span className="pl-mono" style={{ fontSize: 10, color: 'var(--fg-3)', width: 28, textAlign: 'right' }}>{thickness}px</span>
         </div>
       </div>
       <div style={ROW}>
-        <span style={LABEL}>LENGTH</span>
+        <span style={LABEL}>{t('pgLengthCaps')}</span>
         <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
           <input type="range" min={16} max={800} value={Math.min(length, 800)} onChange={(e) => set({ dividerLength: Number(e.target.value) })} style={{ flex: 1 }} />
           <span className="pl-mono" style={{ fontSize: 10, color: 'var(--fg-3)', width: 32, textAlign: 'right' }}>{length}px</span>
@@ -247,8 +251,8 @@ export function DividerBody({ single, scope, onSnapshot }) {
       </div>
       <div className="pl-mono" style={{ fontSize: 9, color: 'var(--fg-4)', marginTop: 4, lineHeight: 1.5 }}>
         {isOverride
-          ? 'Colour, thickness & length override just this one; the form is catalog-wide.'
-          : 'One divider form & style across the whole catalog. Forms scale with thickness.'}
+          ? t('pgDividerOverrideHint')
+          : t('pgDividerGlobalHint')}
       </div>
     </div>
   );

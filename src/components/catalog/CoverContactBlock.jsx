@@ -4,6 +4,7 @@ import { coverContactGroups } from '../../lib/coverObjects';
 import useCatalogPageStore from '../../store/useCatalogPageStore';
 import useCatalogSelectionStore from '../../hooks/useCatalogSelection';
 import useCoverDrag from '../../hooks/useCoverDrag';
+import { useT } from '../../i18n/useI18n';
 
 // Shared contact / social footer for the Front AND Back covers. ONE
 // implementation — both pages render this. Company group (name / brand /
@@ -14,6 +15,7 @@ import useCoverDrag from '../../hooks/useCoverDrag';
 //
 // Props: eid, align, coverFields, profile, ds, bodyColor, shadow, bareMode, editable, zoom.
 export default function CoverContactBlock({ eid, pageId, align = 'center', coverFields = {}, profile = {}, ds = {}, bodyColor, shadow, bareMode = false, editable = false, zoom = 1 }) {
+  const t = useT();
   const overrides = useCatalogPageStore((s) => s.overrides);
   const select = useCatalogSelectionStore((s) => s.select);
   const selected = useCatalogSelectionStore((s) => s.selected.some((x) => x.id === eid));
@@ -42,7 +44,7 @@ export default function CoverContactBlock({ eid, pageId, align = 'center', cover
   const RemoveX = ({ style }) => (removeModule && editable && !bareMode ? (
     <button
       type="button"
-      title="Remove contact block"
+      title={t('removeContactBlock')}
       onPointerDown={(e) => e.stopPropagation()}
       onClick={(e) => { e.stopPropagation(); removeModule(); }}
       style={{
@@ -76,7 +78,7 @@ export default function CoverContactBlock({ eid, pageId, align = 'center', cover
           borderRadius: 4, padding: '6px 10px', display: 'inline-block',
         }}
       >
-        + Contact details
+        {t('addContactDetails')}
         <RemoveX style={{ top: -9, right: -9 }} />
       </div>
     );
