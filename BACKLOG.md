@@ -1613,3 +1613,26 @@ updated: 2026-08-18
 ---
 ## [P4] Kaisa ekar råa (engelska) kolumnnamn i svenska svar
 "gruppera per kategori" → "Katalogen är redan grupperad per Category" — sakligt rätt (vägrar göra om gjort jobb, bra), men ekar kolumnnamnet "Category" rått i en svensk mening. Låg prio; löses till stor del gratis om editor/kolumn-etiketter översätts ([[cowork-editor-not-localized]]). Se Cowork-runda-1 fynd 7.
+
+---
+id: public-scripted-kaisa-hero
+status: todo
+priority: P2
+tags: [growth, kaisa, landing, idea, additive]
+created: 2026-08-19
+---
+## Publik "Kaisa bygger en katalog"-hero (scriptad, 0 tokens) — Renaida-modellen
+Adaptera Renofines publika chatbot-modell (Renaida) till Kaisa på landningssidan. KÄRNPRINCIP: den publika dörren anropar INGEN AI — förförfattade flöden, ren frontend, 0 backend, 0 tokens, inget att missbruka (ingen prompt-injection/skenande faktura), alltid on-brand, sekundsnabbt. Wow:et är inte chatten utan att Kaisa BYGGER en synlig artefakt på ~5 sek. Riktig LLM (inkl. brand-ingest, [[feat/brand-ingest]]) stannar BAKOM login där vi mäter/begränsar.
+
+FUNNEL: publik scriptad wow → registrering → den RIKTIGA brand-ingesten (redan byggd) levererar på riktigt inne i appen. Den scriptade "matcha din shops stil"-hero:n är teaser; den inloggade ingesten är payoff.
+
+HERO-ÖGONBLICK (välj 3–4, var och en = kort flöde → artefakt-kort → EN CTA):
+1. Vibe → omslag: chip/fritext "warm, editorial, linen" → Kaisa monterar ett mini-omslagskort.
+2. Stökigt kalkylark → snyggt produktkort: rå CSV-rad animeras till ett stylat kort (before/after).
+3. "Släpp din look" (nickar till brand-ingest): klistra in shop-URL → Kaisa "läser" (typing) → visar katalog omstylad i det varumärkets färg/typsnitt. Förbakad med 2–3 exempel-brands så den känns live. CTA: "Gör det med ditt riktiga varumärke → skapa konto".
+4. En katalog, alla språk / linesheet: kort flippar till wholesale-linesheet eller annat språk.
+
+MEKANIK (speglar Renaida): flöden → beats på timers + "skriver…"-indikator; förslagschips startar flöde; fritext → nyckelordsmatchning (flerspråkig, återanvänd i18n) → närmaste flöde; varm fallback → knuff till konto, aldrig återvändsgränd; lokaliserat; designtokens + accentfärg ENBART på CTA:n så den känns inbyggd. Allt frontend, inga tokens.
+
+ÖPPNA FRÅGOR (kräver Calles ok — publik copy/brand): vilka 3–4 hero-flöden? Godkänn Kaisa-rösten/copyn per flöde. Rate-limit behövs EJ (0 AI). Bygg-plats: landningssidan (LandingPage.jsx).
+KÄLLA: Renaida-förklaringen (Calle delade 2026-08-19). "KajsAI"-ordleken värd att behålla.
