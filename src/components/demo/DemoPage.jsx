@@ -9,6 +9,7 @@ import ProfilePage from '../profile/ProfilePage';
 import ProfileDrawer from '../profile/ProfileDrawer';
 import SpotlightOverlay from '../layout/SpotlightOverlay';
 import AssistantWidget from '../assistant/AssistantWidget';
+import BrandIngestOverlay from '../ingest/BrandIngestOverlay';
 import useTableStore from '../../store/useTableStore';
 import useProfileStore from '../../store/useProfileStore';
 import useImageStore from '../../store/useImageStore';
@@ -265,6 +266,7 @@ export default function DemoPage() {
         {!bare && <ProfileDrawer />}
         {!bare && <GuestSignupModal />}
         {!bare && <PanelBoundary label="demo-assistant" silent><AssistantWidget /></PanelBoundary>}
+        {!bare && <PanelBoundary label="demo-brand-ingest" silent><BrandIngestOverlay /></PanelBoundary>}
         <SpotlightOverlay />
       </div>
     </DemoProvider>

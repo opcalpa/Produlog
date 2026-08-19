@@ -706,6 +706,55 @@ const useTableStore = create((set, get) => ({
     // demo view as activation.
     trackActivation(ACTIVATION.DATA_IMPORTED, { rows: rows?.length || 0, columns: headers?.length || 0 });
   },
+
+  // Additive column merge — brand-ingest "add as new columns" path. Joins the
+  // NEW columns of a dropped sheet onto the EXISTING rows, matched by a key
+  // column (SKU if present on both sides, else the first column). Never wipes:
+  // existing headers/rows are preserved, only new columns are appended and
+  // filled per matched row. Unmatched incoming rows are ignored (this is
+  // "enrich my table", not "replace it"). Name-collision columns are skipped.
+  // Returns { added, matched, skipped } for an honest receipt.
+  mergeColumns(incomingHeaders, incomingRows, opts = {}) {
+    const { headers, rows } = get();
+    if (!Array.isArray(incomingHeaders) || !incomingHeaders.length || !Array.isArray(incomingRows)) {
+      return { added: 0, matched: 0, skipped: 0 };
+    }
+    const norm = (v) => String(v ?? '').trim().toLowerCase();
+    const keyOf = (hs) => {
+      const i = (hs || []).findIndex((h) => h?.name && SKU_PATTERNS.test(h.name));
+      return i >= 0 ? i : 0;
+    };
+    const exKey = opts.keyName
+      ? Math.max(0, headers.findIndex((h) => norm(h?.name) === norm(opts.keyName)))
+      : keyOf(headers);
+    const inKey = keyOf(incomingHeaders);
+    const existingNames = new Set(headers.map((h) => norm(h?.name)));
+    // Columns to add: everything except the incoming key col and any name-dup.
+    const addCols = incomingHeaders
+      .map((h, i) => ({ h, i }))
+      .filter(({ h, i }) => i !== inKey && !!norm(h?.name) && !existingNames.has(norm(h?.name)));
+    const skipped = incomingHeaders.length - addCols.length;
+    if (!addCols.length) return { added: 0, matched: 0, skipped };
+    const inByKey = new Map();
+    incomingRows.forEach((r) => { const k = norm(r.cells?.[inKey]); if (k && !inByKey.has(k)) inByKey.set(k, r); });
+    const newHeaders = [...headers];
+    addCols.forEach(({ h }) => {
+      const { role: _role, variantOf: _variantOf, groupOf: _groupOf, id: _id, ...rest } = h || {};
+      newHeaders.push({ ...rest, id: genId(), name: rest.name || `Column ${newHeaders.length + 1}`, type: rest.type || 'text' });
+    });
+    let matched = 0;
+    const seen = new Set();
+    const newRows = rows.map((r) => {
+      const k = norm(r.cells?.[exKey]);
+      const inRow = k ? inByKey.get(k) : null;
+      if (inRow && !seen.has(k)) { matched += 1; seen.add(k); }
+      const extra = addCols.map(({ i }) => (inRow ? String(inRow.cells?.[i] ?? '') : ''));
+      return { ...r, cells: [...r.cells, ...extra] };
+    });
+    set({ headers: newHeaders, rows: newRows });
+    persist(get);
+    return { added: addCols.length, matched, skipped };
+  },
 }));
 
 export default useTableStore;

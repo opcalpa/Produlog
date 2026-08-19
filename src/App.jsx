@@ -8,6 +8,7 @@ import ProfilePage from './components/profile/ProfilePage';
 import ProfileDrawer from './components/profile/ProfileDrawer';
 import SpotlightOverlay from './components/layout/SpotlightOverlay';
 import AssistantWidget from './components/assistant/AssistantWidget';
+import BrandIngestOverlay from './components/ingest/BrandIngestOverlay';
 import OnboardingWizard from './components/onboarding/OnboardingWizard';
 import { loadStoreForTeam } from './lib/cloudStorage';
 import { write as idbWrite } from './lib/idbStorage';
@@ -334,6 +335,7 @@ export default function App() {
       </main>
       {!bare && <ProfileDrawer />}
       {!bare && <PanelBoundary label="assistant" silent><AssistantWidget /></PanelBoundary>}
+      {!bare && <PanelBoundary label="brand-ingest" silent><BrandIngestOverlay /></PanelBoundary>}
       <SpotlightOverlay />
     </div>
   );

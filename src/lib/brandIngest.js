@@ -1,0 +1,250 @@
+/* brandIngest — the router behind "drop → detect → confirm → apply".
+   classifyDrop.js decides WHAT a drop is; this module DOES the chosen intent by
+   calling ONLY existing public store actions + existing edge functions. No new
+   data model, no parallel renderer (guardrail 1). Shared by the global drop
+   overlay AND Kaisa so both behave identically.
+
+   Intent tokens → what they do:
+     replaceTable  → parse/interpret → useTableStore.importData
+     addColumns    → parse/interpret → useTableStore.mergeColumns (join by SKU/name)
+     applyDesign   → analyze-design (image) → setDocumentStyle + brand palette
+     addToLibrary  → useImageStore.addFolder + addImages
+     captureUrl    → /api/capture-site (screenshot + DOM styles) → applyDesign
+*/
+
+import { supabase } from './supabase';
+import { parseCSV } from '../utils/csv';
+import { inferColumnTypes } from '../utils/inferColumnTypes';
+import { mergeHeaderTypes } from '../agent/buildCatalogPlan';
+import { readExcelAsCsv } from '../agent/ingestFolder';
+import { interpretDocument, productsToTable } from './interpretDocument';
+import { specToDocumentStyles } from './vibeRefine';
+import useTableStore from '../store/useTableStore';
+import useCatalogPageStore from '../store/useCatalogPageStore';
+import useProfileStore from '../store/useProfileStore';
+import useImageStore from '../store/useImageStore';
+
+const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL;
+
+// ── helpers ──────────────────────────────────────────────────────────────
+function fileToDataUrl(file) {
+  return new Promise((resolve, reject) => {
+    const r = new FileReader();
+    r.onload = () => resolve(r.result);
+    r.onerror = reject;
+    r.readAsDataURL(file);
+  });
+}
+
+async function fileToBase64(file) {
+  const dataUrl = await fileToDataUrl(file);
+  return String(dataUrl).replace(/^data:[^;]+;base64,/, '');
+}
+
+// ── DESIGN capture (image OR pdf → spec) ─────────────────────────────────
+// verify_jwt on → send the user's JWT. Accepts { imageBase64 } (screenshot /
+// inspiration / remote image url) or { pdfBase64 } (a catalog PDF read natively
+// by the model as document pages — no client rasterisation).
+export async function analyzeDesignSource({ imageBase64, pdfBase64 } = {}) {
+  const { data: { session } } = await supabase.auth.getSession();
+  if (!session?.access_token) return { error: 'LOGIN_REQUIRED' };
+  let res;
+  try {
+    res = await fetch(`${SUPABASE_URL}/functions/v1/analyze-design`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.access_token}` },
+      body: JSON.stringify(pdfBase64 ? { pdfBase64 } : { imageBase64 }),
+    });
+  } catch { return { error: 'OFFLINE' }; }
+  if (!res.ok) return { error: `analyze-design ${res.status}` };
+  const data = await res.json().catch(() => ({}));
+  if (data.error) return { error: data.error };
+  try {
+    const raw = String(data.content || '').replace(/```json\n?|\n?```/g, '').trim();
+    return { spec: JSON.parse(raw) };
+  } catch { return { error: 'PARSE' }; }
+}
+
+// Apply a captured design spec ADDITIVELY through existing public actions:
+// catalog documentStyles (undoable), the Brand Kit palette, and register the
+// captured fonts so they're pickable.
+export function applyDesignSpec(spec) {
+  if (!spec) return { applied: false };
+  const page = useCatalogPageStore.getState();
+  page.snapshot?.();
+  const patch = specToDocumentStyles(spec);
+  if (patch) page.setDocumentStyle(patch);
+
+  const profile = useProfileStore.getState();
+  const colors = [
+    spec.accentColor && { name: 'Accent', hex: spec.accentColor },
+    spec.headingColor && { name: 'Heading', hex: spec.headingColor },
+    spec.bgColor && { name: 'Background', hex: spec.bgColor },
+    spec.textColor && { name: 'Text', hex: spec.textColor },
+  ].filter(Boolean);
+  if (colors.length) profile.setBrandColors(colors);
+  [spec.headingFont, spec.bodyFont].filter(Boolean).forEach((name) => {
+    try { profile.addCustomFont?.({ name }); } catch { /* best-effort */ }
+  });
+  return { applied: true, description: spec.description || '', fonts: [spec.headingFont, spec.bodyFont].filter(Boolean) };
+}
+
+// ── DATA capture (sheet/pdf → {headers, rows}) ───────────────────────────
+export async function fileToTable(file) {
+  try {
+    let csvText;
+    if (/\.(xlsx|xls|numbers|ods)$/i.test(file.name) || /sheet|excel/i.test(file.type)) {
+      csvText = await readExcelAsCsv(file);
+    } else {
+      csvText = await file.text();
+    }
+    const { headers, rows } = parseCSV(csvText || '');
+    if (!headers?.length || !rows?.length) return { error: 'EMPTY' };
+    const types = inferColumnTypes(headers, rows);
+    return { headers: mergeHeaderTypes(headers, types), rows };
+  } catch (e) {
+    return { error: String(e?.message || e) };
+  }
+}
+
+// A PDF's DESIGN — the same file, read as document pages by the vision model.
+export async function pdfToDesign(file) {
+  const pdfBase64 = await fileToBase64(file);
+  return analyzeDesignSource({ pdfBase64 });
+}
+
+// A PDF is read natively by the interpret edge fn (login-gated, cost-capped).
+export async function pdfToTable(file) {
+  const dataBase64 = await fileToBase64(file);
+  const { result, userError, error } = await interpretDocument({
+    fileName: file.name, mediaType: file.type || 'application/pdf', dataBase64,
+  });
+  if (error) return { error };
+  if (userError) return { userError };
+  if (!result?.products?.length) return { error: 'NO_PRODUCTS' };
+  return productsToTable(result.products);
+}
+
+// ── IMAGE capture (files → library) ──────────────────────────────────────
+export async function addFilesToLibrary(files, folderName = 'Ingested') {
+  const store = useImageStore.getState();
+  const folderId = store.addFolder(null, folderName, {});
+  const imagesData = [];
+  for (const f of files) imagesData.push({ name: f.name, src: await fileToDataUrl(f) });
+  store.addImages(folderId, imagesData);
+  return { count: imagesData.length };
+}
+
+// ── URL capture (website → design) ───────────────────────────────────────
+// Calls the /api/capture-site CF function: it screenshots the page AND reads
+// the live DOM's computed fonts/colors (ground-truth). We overlay that truth
+// onto the VLM's aesthetic read (hybrid), or fall back to DOM-only.
+export async function captureSiteDesign(url) {
+  let res;
+  try {
+    res = await fetch('/api/capture-site', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ url }),
+    });
+  } catch { return { error: 'OFFLINE' }; }
+  if (!res.ok) return { error: `capture-site ${res.status}` };
+  const data = await res.json().catch(() => ({}));
+  if (data.error) return { error: data.error };
+  const d = data.domStyles || {};
+  let host = url; try { host = new URL(url).hostname.replace(/^www\./, ''); } catch { /* keep */ }
+
+  if (data.screenshotBase64) {
+    const vlm = await analyzeDesignSource({ imageBase64: data.screenshotBase64 });
+    if (vlm.spec) {
+      const s = { ...vlm.spec };
+      if (d.headingFont) s.headingFont = d.headingFont;   // DOM ground-truth wins
+      if (d.bodyFont) s.bodyFont = d.bodyFont;
+      if (d.accentColor) s.accentColor = d.accentColor;
+      if (d.bgColor) s.bgColor = d.bgColor;
+      if (d.textColor) s.textColor = d.textColor;
+      return { spec: s, source: 'hybrid' };
+    }
+    if (vlm.error === 'LOGIN_REQUIRED' && !(d.headingFont || d.bodyFont)) return { error: 'LOGIN_REQUIRED' };
+  }
+  if (d.headingFont || d.bodyFont || d.accentColor) {
+    return {
+      spec: {
+        bgColor: d.bgColor || '#ffffff', textColor: d.textColor || '#1a1a1a',
+        accentColor: d.accentColor || '#333333', headingColor: d.headingColor || d.textColor || '#1a1a1a',
+        bodyFont: d.bodyFont || 'Inter', headingFont: d.headingFont || d.bodyFont || 'Inter',
+        spacing: 'normal', description: `Captured from ${host}`,
+      },
+      source: 'dom',
+    };
+  }
+  return { error: 'NO_DESIGN' };
+}
+
+// ── the intent runner ────────────────────────────────────────────────────
+// runIngestIntent(token, cls, payload) → a result object the UI turns into a
+// receipt/toast. `cls` is the classifyDrop result; payload = { file, files, url }.
+// Result shapes: { ok, kind, ...counts } | { error } | { userError } | { needLogin }.
+export async function runIngestIntent(token, cls, payload = {}) {
+  const { file, files, url } = payload;
+  try {
+    switch (token) {
+      case 'replaceTable':
+      case 'addColumns': {
+        const table = cls.kind === 'pdf' ? await pdfToTable(file) : await fileToTable(file);
+        if (table.error === 'LOGIN_REQUIRED') return { needLogin: true };
+        if (table.userError) return { userError: table.userError };
+        if (table.error) return { error: table.error };
+        if (token === 'replaceTable') {
+          useTableStore.getState().importData(table.headers, table.rows);
+          return { ok: true, kind: 'replaceTable', nav: 'data', rows: table.rows.length, columns: table.headers.length };
+        }
+        const m = useTableStore.getState().mergeColumns(table.headers, table.rows);
+        return { ok: true, kind: 'addColumns', nav: 'data', ...m };
+      }
+      case 'applyDesign': {
+        // Image → analyze the screenshot; PDF → analyze its pages natively.
+        let out;
+        if (cls.kind === 'pdf') out = await pdfToDesign(file);
+        else if (file && (file.type || '').startsWith('image/')) out = await analyzeDesignSource({ imageBase64: await fileToDataUrl(file) });
+        else return { error: 'NOT_IMAGE' };
+        if (out.error === 'LOGIN_REQUIRED') return { needLogin: true };
+        if (out.error) return { error: out.error };
+        const applied = applyDesignSpec(out.spec);
+        return { ok: true, kind: 'applyDesign', ...applied };
+      }
+      case 'ingestBoth': {
+        // Calle's PDF dream: pull in BOTH the product data AND the design feel
+        // from one dropped catalog PDF. Both are login-gated (server key).
+        const table = await pdfToTable(file);
+        if (table.error === 'LOGIN_REQUIRED') return { needLogin: true };
+        const design = await pdfToDesign(file);
+        if (design.error === 'LOGIN_REQUIRED') return { needLogin: true };
+        let rows = 0, columns = 0, designApplied = false;
+        if (!table.error && !table.userError) {
+          useTableStore.getState().importData(table.headers, table.rows);
+          rows = table.rows.length; columns = table.headers.length;
+        }
+        if (!design.error && design.spec) { applyDesignSpec(design.spec); designApplied = true; }
+        if (!rows && !designApplied) return { error: table.error || design.error || 'NO_RESULT' };
+        return { ok: true, kind: 'ingestBoth', nav: 'data', rows, columns, designApplied };
+      }
+      case 'addToLibrary': {
+        const list = files?.length ? files : (file ? [file] : []);
+        if (!list.length) return { error: 'NO_FILES' };
+        const r = await addFilesToLibrary(list);
+        return { ok: true, kind: 'addToLibrary', nav: 'images', ...r };
+      }
+      case 'captureUrl': {
+        const { spec, error, source } = await captureSiteDesign(url);
+        if (error === 'LOGIN_REQUIRED') return { needLogin: true };
+        if (error) return { error };
+        const applied = applyDesignSpec(spec);
+        return { ok: true, kind: 'captureUrl', source, ...applied };
+      }
+      default:
+        return { error: 'UNKNOWN_INTENT' };
+    }
+  } catch (e) {
+    return { error: String(e?.message || e) };
+  }
+}

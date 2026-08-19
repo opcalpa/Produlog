@@ -29,9 +29,11 @@ function getCorsHeaders(req: Request) {
 // data here). Caching only engages once the cached prefix exceeds the model
 // minimum (~2048 tokens for Sonnet 4.6); the marker is harmless below that.
 const SYSTEM_PROMPT =
-  'You are a senior catalog/brand art director. You are shown one inspiration ' +
-  'image (a brand catalog page, lookbook spread, moodboard, or web/print design). ' +
-  'Reverse-engineer its visual design language so it can be applied as a product ' +
+  'You are a senior catalog/brand art director. You are shown a design source — ' +
+  'an inspiration image (a brand catalog page, lookbook spread, moodboard, or ' +
+  'web/print design) OR the pages of a catalog PDF. When several pages are shown, ' +
+  'judge the DOMINANT, consistent visual language across them. ' +
+  'Reverse-engineer that visual design language so it can be applied as a product ' +
   'catalog template. Judge the DESIGN, not the photographed products. Extract: ' +
   'the dominant background tone, primary body text color, one accent color, and ' +
   'a heading color (all as #RRGGBB hex, never pure #000000 — use soft near-blacks ' +
@@ -47,7 +49,7 @@ serve(async (req) => {
   }
 
   try {
-    const { imageBase64 } = await req.json()
+    const { imageBase64, pdfBase64 } = await req.json()
     const apiKey = Deno.env.get('ANTHROPIC_API_KEY')
 
     if (!apiKey) {
@@ -56,26 +58,33 @@ serve(async (req) => {
         { status: 500, headers: { ...getCorsHeaders(req), 'Content-Type': 'application/json' } }
       )
     }
-    if (!imageBase64 || typeof imageBase64 !== 'string') {
+    // Two sources of design: an IMAGE (uploaded screenshot / inspiration, or a
+    // remote image URL) OR a catalog PDF. For a PDF we hand Claude a native
+    // `document` block — the model sees the rendered pages itself, so we judge
+    // the real layout/fonts/colours/spacing with no client-side rasterisation.
+    let sourceBlock: Record<string, unknown>;
+    if (pdfBase64 && typeof pdfBase64 === 'string') {
+      const data = pdfBase64.replace(/^data:application\/pdf;base64,/, '');
+      sourceBlock = { type: 'document', source: { type: 'base64', media_type: 'application/pdf', data } };
+    } else if (imageBase64 && typeof imageBase64 === 'string') {
+      // Accept a data URL (uploaded file) or a remote http(s) URL.
+      if (imageBase64.startsWith('data:')) {
+        const m = imageBase64.match(/^data:(image\/[a-zA-Z0-9.+-]+);base64,(.*)$/);
+        if (!m) {
+          return new Response(
+            JSON.stringify({ error: 'Unsupported image data URL' }),
+            { status: 400, headers: { ...getCorsHeaders(req), 'Content-Type': 'application/json' } }
+          )
+        }
+        sourceBlock = { type: 'image', source: { type: 'base64', media_type: m[1], data: m[2] } };
+      } else {
+        sourceBlock = { type: 'image', source: { type: 'url', url: imageBase64 } };
+      }
+    } else {
       return new Response(
-        JSON.stringify({ error: 'imageBase64 is required' }),
+        JSON.stringify({ error: 'imageBase64 or pdfBase64 is required' }),
         { status: 400, headers: { ...getCorsHeaders(req), 'Content-Type': 'application/json' } }
       )
-    }
-
-    // Accept a data URL (uploaded file) or a remote http(s) URL.
-    let imageSource: Record<string, unknown>;
-    if (imageBase64.startsWith('data:')) {
-      const m = imageBase64.match(/^data:(image\/[a-zA-Z0-9.+-]+);base64,(.*)$/);
-      if (!m) {
-        return new Response(
-          JSON.stringify({ error: 'Unsupported image data URL' }),
-          { status: 400, headers: { ...getCorsHeaders(req), 'Content-Type': 'application/json' } }
-        )
-      }
-      imageSource = { type: 'base64', media_type: m[1], data: m[2] };
-    } else {
-      imageSource = { type: 'url', url: imageBase64 };
     }
 
     const schema = {
@@ -115,8 +124,8 @@ serve(async (req) => {
           {
             role: 'user',
             content: [
-              { type: 'image', source: imageSource },
-              { type: 'text', text: 'Analyze this design and return the catalog design spec.' },
+              sourceBlock,
+              { type: 'text', text: 'Analyze this design (judge the visual language, not the products shown) and return the catalog design spec.' },
             ],
           },
         ],

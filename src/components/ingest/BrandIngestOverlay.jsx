@@ -1,0 +1,237 @@
+import { useState, useEffect, useRef, useCallback } from 'react';
+import { useT } from '../../i18n/useI18n';
+import { classifyDrop } from '../../lib/classifyDrop';
+import { runIngestIntent } from '../../lib/brandIngest';
+import useGuestModal from '../../store/useGuestModal';
+
+/* BrandIngestOverlay — the global "drop → detect → confirm → apply" layer.
+
+   Two independent surfaces:
+   1. A drag HINT overlay (pointer-events:none, pure visual) shown while a file/
+      link is dragged over the app. Because it never captures pointer events, the
+      5 existing drop zones (Kaisa, image library, design inspector, column
+      uploader, onboarding) keep working untouched.
+   2. A confirm DIALOG (a real modal) that asks Calle's "Aha, this looks like…"
+      question and routes the chosen intent through brandIngest → existing store
+      actions.
+
+   Window-level listeners own the logic. On drop we bow out when a specific zone
+   already handled it (`e.defaultPrevented`), so this only acts on drops that
+   would otherwise do nothing. */
+
+const INTENT_META = {
+  ingestBoth: { label: 'intentBoth', desc: 'intentBothDesc' },
+  replaceTable: { label: 'intentReplaceTable', desc: 'intentReplaceTableDesc' },
+  addColumns: { label: 'intentAddColumns', desc: 'intentAddColumnsDesc' },
+  applyDesign: { label: 'intentApplyDesign', desc: 'intentApplyDesignDesc' },
+  addToLibrary: { label: 'intentAddToLibrary', desc: 'intentAddToLibraryDesc' },
+  captureUrl: { label: 'intentCaptureUrl', desc: 'intentCaptureUrlDesc' },
+};
+
+// Does this drag carry something we ingest (files or a link)?
+function dragHasPayload(e) {
+  const types = e.dataTransfer?.types;
+  if (!types) return false;
+  return Array.from(types).some((t) => t === 'Files' || t === 'text/uri-list' || t === 'text/plain');
+}
+
+export default function BrandIngestOverlay() {
+  const t = useT();
+  const [dragging, setDragging] = useState(false);
+  const [dialog, setDialog] = useState(null);   // { cls, payload }
+  const [running, setRunning] = useState(false);
+  const [result, setResult] = useState(null);   // runIngestIntent result + { intent }
+  const depth = useRef(0);
+
+  const reset = useCallback(() => { depth.current = 0; setDragging(false); }, []);
+
+  useEffect(() => {
+    const onEnter = (e) => {
+      if (!dragHasPayload(e)) return;
+      depth.current += 1;
+      setDragging(true);
+    };
+    const onLeave = () => {
+      depth.current = Math.max(0, depth.current - 1);
+      if (depth.current === 0) setDragging(false);
+    };
+    const onOver = (e) => {
+      // Allow drops on otherwise-inert areas of the app.
+      if (dragHasPayload(e)) e.preventDefault();
+    };
+    const onDrop = (e) => {
+      // A specific zone (Kaisa / library / canvas) already took it → stay out.
+      if (e.defaultPrevented) { reset(); return; }
+      if (!dragHasPayload(e)) { reset(); return; }
+      e.preventDefault();
+      reset();
+      const files = Array.from(e.dataTransfer.files || []);
+      const text = e.dataTransfer.getData('text/uri-list') || e.dataTransfer.getData('text/plain') || '';
+      const cls = classifyDrop({ files, text });
+      if (!cls.intents?.length) {
+        setResult({ error: cls.kind === 'unknown' ? 'UNSUPPORTED_FILE' : 'EMPTY', intent: null });
+        return;
+      }
+      setResult(null);
+      setDialog({
+        cls,
+        payload: { file: files[0], files, url: cls.kind === 'url' ? cls.meta?.url : undefined },
+      });
+    };
+    window.addEventListener('dragenter', onEnter);
+    window.addEventListener('dragleave', onLeave);
+    window.addEventListener('dragover', onOver);
+    window.addEventListener('drop', onDrop);
+    return () => {
+      window.removeEventListener('dragenter', onEnter);
+      window.removeEventListener('dragleave', onLeave);
+      window.removeEventListener('dragover', onOver);
+      window.removeEventListener('drop', onDrop);
+    };
+  }, [reset]);
+
+  const run = useCallback(async (token) => {
+    if (!dialog) return;
+    setRunning(true);
+    const res = await runIngestIntent(token, dialog.cls, dialog.payload);
+    setRunning(false);
+    setDialog(null);
+    if (res.needLogin) {
+      useGuestModal.getState().show({ reason: 'upload' });
+      setResult({ needLogin: true, intent: token });
+      return;
+    }
+    setResult({ ...res, intent: token });
+  }, [dialog]);
+
+  const count = dialog?.cls?.meta?.files?.length || 0;
+  const questionText = dialog ? t(dialog.cls.question, count) : '';
+
+  return (
+    <>
+      {/* 1. Drag hint — pure visual, never captures pointer events */}
+      {dragging && !dialog && (
+        <div
+          style={{
+            position: 'fixed', inset: 0, zIndex: 9998, pointerEvents: 'none',
+            display: 'flex', alignItems: 'center', justifyContent: 'center',
+            background: 'rgba(15,15,20,0.55)', backdropFilter: 'blur(2px)',
+          }}
+        >
+          <div style={{
+            border: '2px dashed var(--accent, #6366f1)', borderRadius: 18, padding: '34px 48px',
+            background: 'var(--bg-2, #16161c)', color: 'var(--fg, #fff)', textAlign: 'center',
+            boxShadow: '0 24px 80px rgba(0,0,0,0.45)', maxWidth: 460,
+          }}>
+            <div style={{ fontSize: 34, marginBottom: 10 }}>⤵</div>
+            <div style={{ fontSize: 17, fontWeight: 600, marginBottom: 6 }}>{t('ingestDropTitle')}</div>
+            <div style={{ fontSize: 13, color: 'var(--fg-3, #9aa)' }}>{t('ingestDropHint')}</div>
+          </div>
+        </div>
+      )}
+
+      {/* 2. Confirm dialog */}
+      {dialog && (
+        <div
+          style={{ position: 'fixed', inset: 0, zIndex: 9999, display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+        >
+          <div style={{ position: 'absolute', inset: 0, background: 'rgba(0,0,0,0.5)', backdropFilter: 'blur(3px)' }}
+            onClick={() => !running && setDialog(null)} />
+          <div style={{
+            position: 'relative', width: 'min(460px, 92vw)', background: 'var(--bg-2, #16161c)',
+            color: 'var(--fg, #fff)', border: '1px solid var(--rule, #333)', borderRadius: 16,
+            padding: '22px 22px 18px', boxShadow: '0 24px 90px rgba(0,0,0,0.5)',
+          }}>
+            <div style={{ fontSize: 12, letterSpacing: '0.08em', textTransform: 'uppercase', color: 'var(--fg-3, #9aa)', marginBottom: 6 }}>
+              {dialog.cls.label}
+            </div>
+            <div style={{ fontSize: 18, fontWeight: 600, lineHeight: 1.35, marginBottom: 16 }}>
+              <span style={{ color: 'var(--accent, #8b8bff)' }}>{t('ingestAha')} </span>{questionText}
+            </div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+              {dialog.cls.intents.map((it) => {
+                const meta = INTENT_META[it.token] || { label: it.token, desc: it.token };
+                return (
+                  <button
+                    key={it.token}
+                    onClick={() => run(it.token)}
+                    disabled={running}
+                    style={{
+                      textAlign: 'left', padding: '11px 13px', borderRadius: 11, cursor: running ? 'wait' : 'pointer',
+                      background: it.primary ? 'var(--accent, #6366f1)' : 'transparent',
+                      color: it.primary ? 'var(--bg, #0d0d12)' : 'var(--fg, #fff)',
+                      border: '1px solid ' + (it.primary ? 'var(--accent, #6366f1)' : 'var(--rule-2, #444)'),
+                      opacity: running ? 0.6 : 1,
+                    }}
+                  >
+                    <div style={{ fontWeight: 600, fontSize: 14 }}>{t(meta.label)}</div>
+                    <div style={{ fontSize: 12, opacity: 0.8, marginTop: 2 }}>{t(meta.desc)}</div>
+                  </button>
+                );
+              })}
+            </div>
+            <button
+              onClick={() => !running && setDialog(null)}
+              disabled={running}
+              style={{
+                marginTop: 12, width: '100%', padding: '8px', borderRadius: 9, cursor: 'pointer',
+                background: 'transparent', color: 'var(--fg-3, #9aa)', border: 'none', fontSize: 13,
+              }}
+            >
+              {running ? t('ingestBusy') : t('ingestCancel')}
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* 3. Result toast */}
+      {result && <ResultToast result={result} t={t} onClose={() => setResult(null)} />}
+    </>
+  );
+}
+
+function ResultToast({ result, t, onClose }) {
+  useEffect(() => {
+    if (result.error || result.ok) {
+      const id = setTimeout(onClose, 6000);
+      return () => clearTimeout(id);
+    }
+  }, [result, onClose]);
+
+  let msg = '';
+  let tone = 'ok';
+  if (result.needLogin) { msg = t('ingestNeedLogin'); tone = 'warn'; }
+  else if (result.error) {
+    tone = 'warn';
+    const map = { UNSUPPORTED_FILE: 'ingestErrUnsupported', EMPTY: 'ingestErrEmpty', NO_PRODUCTS: 'ingestErrNoProducts', NOT_IMAGE: 'ingestErrNotImage', NO_DESIGN: 'ingestErrNoDesign' };
+    msg = map[result.error] ? t(map[result.error]) : t('ingestErr', String(result.error));
+  } else if (result.userError) { tone = 'warn'; msg = result.userError; }
+  else if (result.ok) {
+    if (result.kind === 'replaceTable') msg = t('ingestDoneReplace', result.rows, result.columns);
+    else if (result.kind === 'addColumns') msg = result.added ? t('ingestDoneColumns', result.added, result.matched) : t('ingestDoneColumnsNone');
+    else if (result.kind === 'applyDesign' || result.kind === 'captureUrl') msg = t('ingestDoneDesign');
+    else if (result.kind === 'addToLibrary') msg = t('ingestDoneLibrary', result.count);
+    else if (result.kind === 'ingestBoth') msg = result.rows ? t('ingestDoneBoth', result.rows) : t('ingestDoneDesign');
+  }
+
+  return (
+    <div style={{ position: 'fixed', bottom: 22, left: '50%', transform: 'translateX(-50%)', zIndex: 10000, maxWidth: '92vw' }}>
+      <div style={{
+        display: 'flex', alignItems: 'center', gap: 12, padding: '12px 16px', borderRadius: 12,
+        background: 'var(--bg-2, #16161c)', color: 'var(--fg, #fff)',
+        border: '1px solid ' + (tone === 'warn' ? 'var(--warn, #d9a441)' : 'var(--accent, #6366f1)'),
+        boxShadow: '0 16px 50px rgba(0,0,0,0.4)', fontSize: 14,
+      }}>
+        <span>{tone === 'warn' ? '⚠' : '✓'}</span>
+        <span>{msg}</span>
+        {result.needLogin && (
+          <button onClick={() => { useGuestModal.getState().show({ reason: 'upload' }); onClose(); }}
+            style={{ background: 'none', border: 'none', color: 'var(--accent, #8b8bff)', cursor: 'pointer', fontWeight: 600 }}>
+            {t('ingestLogin')}
+          </button>
+        )}
+        <button onClick={onClose} style={{ background: 'none', border: 'none', color: 'var(--fg-3, #9aa)', cursor: 'pointer', fontSize: 16, lineHeight: 1 }}>×</button>
+      </div>
+    </div>
+  );
+}
