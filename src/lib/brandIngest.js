@@ -23,6 +23,7 @@ import useTableStore from '../store/useTableStore';
 import useCatalogPageStore from '../store/useCatalogPageStore';
 import useProfileStore from '../store/useProfileStore';
 import useImageStore from '../store/useImageStore';
+import { FONT_LIST } from '../hooks/useGoogleFonts';
 
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL;
 
@@ -150,15 +151,25 @@ const GENERIC_FONTS = new Set([
   'sans-serif', 'serif', 'monospace', 'cursive', 'fantasy', 'math', 'emoji',
   'inherit', 'initial', 'unset', 'revert', 'revert-layer', 'none', 'normal',
 ]);
+// The fonts Produlog can actually LOAD (web-safe + the bundled Google set). A
+// DOM font not in here would render as the browser default (Times) if applied,
+// so it must NOT win over the VLM's pick — same gate as the generics below.
+const LOADABLE_FONTS = new Set(FONT_LIST.flatMap((f) => [f.name, f.value]).map((n) => String(n).toLowerCase()));
 function cleanCapturedFont(name) {
   const raw = String(name || '').trim();
   if (!raw) return null;
   const low = raw.toLowerCase();
   if (GENERIC_FONTS.has(low)) return null;
-  if (raw === low && /^[a-z][a-z0-9 -]*$/.test(raw)) {
-    return raw.replace(/\b[a-z]/g, (c) => c.toUpperCase());
-  }
-  return raw;
+  // Title-case fully-lowercase names (Tailwind ships `inter`) so they match the
+  // catalog's `Inter` entry.
+  const normalized = (raw === low && /^[a-z][a-z0-9 -]*$/.test(raw))
+    ? raw.replace(/\b[a-z]/g, (c) => c.toUpperCase())
+    : raw;
+  // Ground-truth only wins when it's a font we can render. A site's proprietary
+  // webfont (e.g. `byredoSans`) is real but unloadable here → drop it so the
+  // VLM's tasteful, loadable pick survives instead of falling back to Times.
+  if (!LOADABLE_FONTS.has(normalized.toLowerCase())) return null;
+  return normalized;
 }
 
 // Calls the /api/capture-site CF function: it screenshots the page AND reads
