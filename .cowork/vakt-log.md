@@ -4,3 +4,5 @@ Triage-dagbok för produlog-loop-cowork-vakt (schemalagd moln-agent, varje timme
 Läses i live-session vid "hej". Vakten lägger fynden i BACKLOG.md; denna fil = kort spårlogg.
 
 - 2026-08-20 SEED (av live-session): `2026-08-20-rapport-url-brand-ingest-hybrid.md` redan hand-triagerad (fynd 1 fixad i 1ce9bb2; fynd 2/3/5/6 i BACKLOG.md via 7bf4198). Förbokad i processed-reports.txt så vakten inte dubbeltriagerar.
+- 2026-08-20 triagerade `rapport-fasC-pdf.md`: 3 fynd (1 blocker, 2 skav). BLOCKER — "Ladda ner PDF" på prod returnerar en helt annan katalog (Studio Argile, keramik) oavsett aktiv katalog/mall; fas C går inte att mäta förrän det är fixat.
+- 2026-08-20 triagerade `2026-08-20-rapport-sectionrail-katalogmeny-inloggad.md`: 6 fynd (1 blocker, 3 allvarligt, 2 skav). Alla fyra katalogoperationerna fungerar på datanivå och persisteras — men UI:t uppdateras inte förrän man laddar om, och varje operation kastar en falsk röd "KUNDE INTE SPARA".

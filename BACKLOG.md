@@ -38,6 +38,46 @@ Cowork 2026-08-20: aesop-ingesten gav ACCENT = ren länk-blå `#0000EE` (webblä
 ## Design-panelen: småskav i typsnitts-dropdown + sifferfält (Cowork-fynd 6, skav)
 Cowork 2026-08-20: (1) typsnitts-dropdownen öppnas nedåt och hamnar delvis under viewportens underkant (popup-rect y=795 i 928px-fönster) — svår att nå; (2) Escape stänger inte dropdownen (måste klicka utanför); (3) sifferfälten (BRÖD/RUBRIK-storlek) markerar inte alltid innehållet vid trippelklick → `32` blev `2232` en gång (Cmd+A först funkar). NÄSTA: flip dropdown uppåt när den inte får plats nedåt; Escape-stäng; select-all-on-focus på sifferfälten.
 
+## Cowork-triage 2026-08-20
+Triagerat av cowork-vakten ur två rapporter: `rapport-fasC-pdf.md` (Fas C, PDF-export av lyfta mallar) och `2026-08-20-rapport-sectionrail-katalogmeny-inloggad.md` (SectionRail katalog-meny inloggad mot prod). Båda kördes som Vanessa mot prod på testkontot `carl.palmquist+prodtest2` (workspace Maja Linen Studio). Ej triagerat av Calle.
+
+## "LADDA NER PDF" exporterar FEL katalog — annat varumärke (Cowork-fynd, blocker)
+Molnrenderaren returnerar en 3-sidig PDF för varumärket **STUDIO ARGILE** (keramik, SKU AR-301…AR-308) oavsett vilken katalog eller mall som är aktiv — Maja Linen Studios linneprodukter syns inte alls. Trust-but-verify: tre exporter, två olika kataloger med olika mallar och olika sidantal, gav **byte-identisk** output (3 841 330 byte). AR-30x-datan finns bara i ett äldre localStorage-workspace (`ws-ff827b5b-…`), och "Dina länkar" säger "Inga publicerade länkar ännu" — ändå kommer en PDF ut i stället för ett felmeddelande.
+REPRO: getprodulog.com → brand Maja Linen Studio → Design → välj valfri katalog → ladda om → Exportera → LADDA NER PDF (~15 s) → öppna filen.
+NÄSTA: utred om katalog-/workspace-id över huvud taget skickas till molnrenderaren, eller om den läser en fast/stale snapshot. Tills det sitter bör knappen felmeddela eller döljas — att tyst leverera ett annat företags sortiment till en inköpschef är värre än att inte kunna exportera. Blockerar hela Fas C-mätningen (Luxury Noir 2:3, Aesop Clean 16px, Editorial Bold 15px, PDF vs skärm). Katalogen "Catalog copy" ligger kvar med Luxury Noir applicerat + 8 produkter med riktiga bilder, redo att återanvända vid omkörning.
+
+## Katalogoperationer uppdaterar inte vyn — kräver omladdning (Cowork-fynd, blocker)
+Alla fyra operationerna i DESIGN-hovermenyn (byt / ny / duplicera / ta bort) gör rätt på datanivå och persisteras, men rubriken i raden, sidlistan (SIDOR) och canvas fortsätter visa den **gamla** katalogen tills man laddar om manuellt. Fångad sekvens: `activeId` i store = `Catalog 4 copy copy`, rubriken stod på `Catalog 4`, menyns bock låg på `Catalog 4 copy copy` — tre olika sanningar på skärmen samtidigt. Samma sak sågs i Fas C-rundan (headern stod kvar på gamla katalognamnet efter byte + duplicering).
+REPRO: /catalog inloggad → hovra DESIGN → klicka annan katalog → jämför rubrik med bocken i menyn → ladda om.
+NÄSTA: få vyn att följa `activeId` utan omladdning. Vanessa klickar två gånger till och drar slutsatsen att knappen är trasig — menyn blir oanvändbar trots korrekt logik under. Otestat och värt att kolla i samma veva: katalogbyte med OSPARADE ändringar i canvas — varnar appen, eller tappas arbetet tyst? Där kan dagens stale-vy bli riktig dataförlust.
+
+## Falsk röd "KUNDE INTE SPARA" vid varje katalogoperation (Cowork-fynd, allvarligt)
+En röd **KUNDE INTE SPARA**/SAVE FAILED-chip tänds vid ny katalog, duplicera, byt och ta bort — men datan ÄR sparad; efter omladdning finns allt korrekt. Konsolen i Fas C-rundan: `[cloudStorage] Save skipped for ws-7be85957-…-produlog-catalogs — cloud has a newer version. Reload to reconcile.`
+REPRO: valfri av de fyra operationerna, titta uppe till vänster om "Granska".
+NÄSTA: antingen tyst automatisk reconcile, eller ett eget vänligt UI-läge för "cloud has a newer version" med en "Ladda om"-knapp — inte rött "kunde inte spara" för något som faktiskt sparades. Cowork kallar detta rundans dyraste fynd trots att det tekniskt är kosmetiskt: rött "kunde inte spara" i ett betalverktyg är det som får en att stänga fliken.
+
+## Lead: trunkerad `store_key` i Supabase-konfliktkollen (Cowork-fynd, allvarligt)
+Enda Supabase-anropet kring spar, verbatim: `GET …/rest/v1/user_data?select=updated_at&team_id=eq.7be85957-d70e-42d8-b8b4-a36d6b745bda&store_key=eq.d70e-42d8-b8b4-a36d6b745bda-produlog-catalogs`. Nyckeln i localStorage heter `ws-7be85957-d70e-42d8-b8b4-a36d6b745bda-produlog-catalogs` — i anropet saknas prefixet `ws-7be85957-` (exakt 12 tecken), så `store_key` börjar mitt inne i team-UUID:t. En sådan query matchar ingen rad → tolkas rimligtvis som misslyckad/konfliktande spar → röd banner, medan den lokala skrivningen ändå går igenom.
+OSÄKERT: Cowork har inte sett spar-koden — hypotes byggd på ett observerat anrop. Avklippningen på exakt `ws-` + 9 tecken luktar hårdkodad `slice(12)` eller en `replace` av fel prefixlängd.
+NÄSTA: verifiera mot koden; om det stämmer bör det fälla den falska sparbannern ovan.
+
+## Katalogval från Data-ytan/Bilder gör URL och vy osynkade (Cowork-fynd, allvarligt)
+Står man på TABELLER eller Bilder och väljer katalog via DESIGN-hovermenyn repointas URL:en till `/catalog`, men vyn byter inte yta. På Bilder-fallet: URL `/catalog`, brödsmula **Bilder**, bildbiblioteket kvar på skärmen. Ingen white-screen, men URL och innehåll säger olika saker — och en omladdning kastar användaren till en helt annan vy än den hon tittade på.
+REPRO: /images inloggad → hovra DESIGN → välj annan katalog → jämför adressfält med brödsmula.
+NÄSTA: samma rot som stale-vyn ovan enligt Cowork — bör lösas i samma svep.
+
+## "Ta bort katalog" använder native `window.confirm()` (Cowork-fynd, skav)
+Texten är korrekt svensk (`Ta bort "Catalog 2 copy"? Detta går inte att ångra.`) och rätt katalog togs bort. Två problem: (a) en grå system-dialogruta är stilbrott i en annars genomdesignad produkt — Vanessa läser "billigt"; (b) den blockerar hela renderaren — fliken frös i >45 s tills dialogen släpptes och inget annat i appen gick att röra. Efter borttagning landar man dessutom på katalogen med tomt namn (`default`), inte på närmast kvarvarande — fungerar, men känns godtyckligt.
+NÄSTA: byt `confirm()` mot appens egen dialog; bestäm en avsiktlig landningskatalog efter borttagning.
+
+## Nya kataloger heter "Catalog N" på engelska även i svenskt UI (Cowork-fynd, skav)
+Duplicering namnger begripligt (`Catalog 2 copy`, `Catalog 2 copy copy`), men grundnamnet är alltid engelskt `Catalog N` oavsett språkval. Katalogen med tomt namn faller dessutom tillbaka på `<Workspace> Catalog`, så listan innehåller ett namn användaren aldrig satt.
+NÄSTA: lokalisera default-katalognamnet; överväg om tomt-namn-fallbacken ska visas som platshållare i stället för som ett riktigt namn. Släkt med [[cowork-editor-not-localized]].
+
+## Luxury Noir på skärm: nedre ~35 % av varje produktsida är tom (Cowork-fynd, skav)
+Positivt först: Luxury Noirs skärmversion höll måttet — mörk botten, 2 produkter/sida, höga 2:3-bilder som fyller kortet utan synlig felklippning, radetikett `01 · BEDROOM` + versal spärrad titel + pris under, inga radbrytningar eller kollisioner. Cowork skulle skickat den till kund. Skavet: nedre ~35 % av varje produktsida är tom svart yta — kan vara avsiktlig luft, men läser mer som att sidan tog slut i förtid än som redaktionell marginal.
+NÄSTA: designbedömning (Calle), inte en bugg. Kan inte jämföras mot PDF förrän export-blockern ovan är löst.
+
 ---
 id: card-field-order-override
 status: done
