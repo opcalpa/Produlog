@@ -15,9 +15,41 @@ import useTableStore from '../store/useTableStore';
 import useCatalogPageStore from '../store/useCatalogPageStore';
 import useProfileStore from '../store/useProfileStore';
 import { buildCatalogPlan } from './buildCatalogPlan';
+import { mapPaletteToTemplate } from '../lib/paletteMapping';
 import { mirrorCsvImagesToLibrary } from '../utils/mirrorCsvImages';
 
 export { buildCatalogPlan };
+
+/**
+ * designExistingCatalog({ vibe }) — the in-app conductor over the CURRENT
+ * table. Builds a plan from the live headers/rows + a vibe and applies ONLY
+ * the design half (template documentStyles + the user's brand palette folded
+ * onto the template's colour roles) — never re-imports data, so existing rows,
+ * ids and edits are untouched. Same public actions the manual template/BrandKit
+ * controls use; deterministic, 0 credits. Returns { plan, decisions, template }.
+ */
+export function designExistingCatalog({ vibe } = {}) {
+  const table = useTableStore.getState();
+  const catalog = useCatalogPageStore.getState();
+  const profile = useProfileStore.getState();
+  const headers = table.headers || [];
+  const rows = table.rows || [];
+
+  const plan = buildCatalogPlan({ headers, rows, vibe });
+  catalog.setDocumentStyle(plan.documentStyles);
+
+  const decisions = [...(plan.decisions || [])];
+  const brandColors = profile.brandColors;
+  if (Array.isArray(brandColors) && brandColors.length) {
+    const mapped = mapPaletteToTemplate(brandColors, plan.documentStyles);
+    if (mapped.patch && Object.keys(mapped.patch).length) {
+      catalog.setDocumentStyle(mapped.patch);
+      if (mapped.decisions?.length) decisions.push(...mapped.decisions);
+    }
+  }
+
+  return { plan, decisions, template: plan.template };
+}
 
 /**
  * applyCatalogPlan(plan) — skriver en katalogplan till appens stores via

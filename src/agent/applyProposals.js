@@ -13,8 +13,10 @@
 import useCatalogPageStore from '../store/useCatalogPageStore';
 import useTableStore from '../store/useTableStore';
 import useImageStore from '../store/useImageStore';
+import useGenerationStore from '../store/useGenerationStore';
 import { CATALOG_TEMPLATES, mapTemplateToDocumentStyles } from '../data/catalogTemplates';
 import { captureAgentSnapshot } from './agentSnapshot';
+import { designExistingCatalog } from './generateCatalog';
 import { nameColumnIndex } from './agentContext';
 import { isPriceHeader } from '../utils/cardColumns';
 
@@ -25,12 +27,24 @@ export const MUTATING_TYPES = new Set([
   'rename_column', 'update_product', 'add_product', 'hide_product',
   'import_data', 'bulk_image_role', 'remove_rows', 'set_column_type',
   'batch_text_transform', 'add_language_column', 'extract_columns',
+  'generate_catalog',
 ]);
 
 function applyOne(action) {
   const catalog = useCatalogPageStore.getState();
   const table = useTableStore.getState();
   switch (action.type) {
+    case 'generate_catalog': {
+      // The conductor: design the WHOLE catalog from a vibe in one pass —
+      // template + colour roles + grouping — over the current table, additively
+      // (design half only, never re-imports data). Reversible via the composite
+      // snapshot; the decisions land in the review rail for curation.
+      catalog.snapshot();
+      const res = designExistingCatalog({ vibe: action.vibe });
+      if (!res) return null;
+      useGenerationStore.getState().setDecisions(res.decisions || [], action.vibe || '');
+      return { nav: 'catalog' };
+    }
     case 'set_template': {
       const tpl = CATALOG_TEMPLATES.find((t) => t.id === action.templateId);
       if (!tpl) return null; // deterministisk vakt: okänt id appliceras aldrig

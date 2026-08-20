@@ -17,6 +17,17 @@ export const ACTIVATION = {
   CHECKLIST_STEP: 'activation_checklist_step',
 };
 
+// Public Kaisa hero (landing) funnel — which scripted flow drives signups.
+// Top-of-funnel, fires before consent for anonymous visitors is common, so it
+// stays no-op until opt-in like every other event here. Join to
+// activation_signup in PostHog to see flow → conversion.
+export const KAISA_HERO = {
+  FLOW: 'kaisa_hero_flow',        // { flow, via: 'chip' | 'text' }
+  BUILT: 'kaisa_hero_built',      // { flow } — artifact revealed (the wow moment)
+  CTA: 'kaisa_hero_cta',          // { flow, action: 'signup' | 'demo' }
+  FALLBACK: 'kaisa_hero_fallback',// {} — free text matched no flow
+};
+
 export function trackActivation(event, props = {}) {
   try {
     if (typeof window !== 'undefined') window.posthog?.capture?.(event, props);

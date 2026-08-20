@@ -14,6 +14,9 @@ import { trackAgentEvent, saveAgentMemory, sourceOfProposal } from '../../agent/
 import { buildProactiveSuggestions } from '../../agent/proactive';
 import { buildCsvImportProposal, fileLooksLikeExcel, fileTooBig } from '../../agent/fileImport';
 import { buildIngestPlan, applyIngestPlan, readDroppedItems, readDirectoryFileList } from '../../agent/ingestFolder';
+import { classifyDrop } from '../../lib/classifyDrop';
+import { runIngestIntent } from '../../lib/brandIngest';
+import { conductorCommand } from '../../agent/conductorCommand';
 import { interpretAllPdfs, productsToTable } from '../../lib/interpretDocument';
 import { batchRewrite } from '../../lib/batchRewrite';
 import { findLangVariantIndex } from '../../utils/langVariants';
@@ -39,6 +42,35 @@ export function isAssistantEnabled() {
 }
 
 const PANEL_W = 340;
+
+// Brand-ingest intents offered inside the chat (mirrors BrandIngestOverlay so
+// both surfaces read identically). token → translation keys.
+const INGEST_INTENT_META = {
+  ingestBoth: { label: 'intentBoth', desc: 'intentBothDesc' },
+  replaceTable: { label: 'intentReplaceTable', desc: 'intentReplaceTableDesc' },
+  addColumns: { label: 'intentAddColumns', desc: 'intentAddColumnsDesc' },
+  applyDesign: { label: 'intentApplyDesign', desc: 'intentApplyDesignDesc' },
+  addToLibrary: { label: 'intentAddToLibrary', desc: 'intentAddToLibraryDesc' },
+  captureUrl: { label: 'intentCaptureUrl', desc: 'intentCaptureUrlDesc' },
+};
+
+// Phrase a runIngestIntent result as a chat receipt line (same keys the overlay
+// toast uses). Returns { text, tone, needLogin }.
+function ingestResultLine(result, t) {
+  if (result.needLogin) return { text: t('ingestNeedLogin'), tone: 'warn', needLogin: true };
+  if (result.error) {
+    const map = { UNSUPPORTED_FILE: 'ingestErrUnsupported', EMPTY: 'ingestErrEmpty', NO_PRODUCTS: 'ingestErrNoProducts', NOT_IMAGE: 'ingestErrNotImage', NO_DESIGN: 'ingestErrNoDesign' };
+    return { text: map[result.error] ? t(map[result.error]) : t('ingestErr', String(result.error)), tone: 'warn' };
+  }
+  if (result.userError) return { text: result.userError, tone: 'warn' };
+  let text = '';
+  if (result.kind === 'replaceTable') text = t('ingestDoneReplace', result.rows, result.columns);
+  else if (result.kind === 'addColumns') text = result.added ? t('ingestDoneColumns', result.added, result.matched) : t('ingestDoneColumnsNone');
+  else if (result.kind === 'applyDesign' || result.kind === 'captureUrl') text = t('ingestDoneDesign');
+  else if (result.kind === 'addToLibrary') text = t('ingestDoneLibrary', result.count);
+  else if (result.kind === 'ingestBoth') text = result.rows ? t('ingestDoneBoth', result.rows) : t('ingestDoneDesign');
+  return { text, tone: 'ok', nav: result.nav };
+}
 
 export default function AssistantWidget() {
   const t = useT();
@@ -172,10 +204,49 @@ export default function AssistantWidget() {
     if (items) {
       for (let i = 0; i < items.length; i++) { if (items[i].webkitGetAsEntry?.()?.isDirectory) hasDir = true; }
     }
-    const imageCount = files.filter((f) => f.type.startsWith('image/')).length;
-    if (!hasDir && imageCount === 0) { handleFile(files[0]); return; } // plain CSV → existing path
-    const label = hasDir ? '📁 ' + (t('assistantFolderDropped') || 'Folder') : `🖼️ ${imageCount} ${t('images').toLowerCase()}`;
-    await runIngest(() => (items ? readDroppedItems(items) : Promise.resolve({ images: [], sheets: [], others: [] })), label);
+    // A real folder → the multi-file ingest engine (richer: synth tables, gaps).
+    if (hasDir) {
+      await runIngest(() => (items ? readDroppedItems(items) : Promise.resolve({ images: [], sheets: [], others: [] })), '📁 ' + (t('assistantFolderDropped') || 'Folder'));
+      return;
+    }
+    // Otherwise Kaisa classifies the drop and OFFERS the intents in-chat
+    // (replace / add columns / match style / library / both) — the deep
+    // integration: the conversation itself routes through brand-ingest instead
+    // of silently doing one thing. Falls back to the CSV confirm-card for a
+    // single unclassifiable file.
+    const url = dt?.getData ? (dt.getData('text/uri-list') || dt.getData('text/plain') || '').trim() : '';
+    const cls = classifyDrop({ files, text: url });
+    if (cls.intents?.length) { offerIngest(cls, { files, file: files[0], url: cls.meta?.url }); return; }
+    if (files[0]) handleFile(files[0]);
+  }
+
+  // Post the "Aha, this looks like…" choice card into the thread. The user picks
+  // an intent; runChosenIntent executes it via the shared brand-ingest runner.
+  function offerIngest(cls, payload) {
+    const count = cls.meta?.files?.length || cls.meta?.batch?.length || 0;
+    addMessage({ role: 'user', text: '📎 ' + (cls.label || t('assistantFileDropped') || 'Dropped') });
+    addMessage({ role: 'assistant', ingestChoice: { cls, payload, count } });
+    trackAgentEvent('proposed', { source: 'rules', actionType: 'brand_ingest' });
+  }
+
+  async function runChosenIntent(msg, token) {
+    if (busy) return;
+    setBusy(true);
+    updateMessage(msg.id, { ingestChoice: { ...msg.ingestChoice, chosen: token } });
+    try {
+      const res = await runIngestIntent(token, msg.ingestChoice.cls, msg.ingestChoice.payload);
+      const line = ingestResultLine(res, t);
+      if (line.needLogin) { addMessage({ role: 'assistant', text: line.text, loginCta: true }); return; }
+      const showTarget = line.tone === 'ok'
+        ? (line.nav === 'images' ? 'images-bulk' : line.nav === 'data' ? 'column-header' : 'section-template')
+        : null;
+      addMessage({ role: 'assistant', text: line.text, showTarget });
+      if (line.tone === 'ok') trackAgentEvent('applied', { source: 'rules', actionType: 'brand_ingest' });
+    } catch (err) {
+      addMessage({ role: 'assistant', text: t('ingestErr', String(err?.message || err)) });
+    } finally {
+      setBusy(false);
+    }
   }
 
   // Door 2b — the "Choose folder" fallback. Not everyone can (or wants to) drag
@@ -348,6 +419,11 @@ export default function AssistantWidget() {
       }
       return;
     }
+
+    // Dirigenten: "bygg/designa hela katalogen [som X]" — matchas FÖRE den
+    // stora routern (som lämnas orörd) och blir ett generate_catalog-kort.
+    const conductorEnv = conductorCommand(text, buildAgentContext(), lang);
+    if (conductorEnv && renderEnvelopes([conductorEnv])) return;
 
     // Fil 1: deterministiska regeltabellen — alltid först, 0 credits.
     const proposals = routeCommand(text, buildAgentContext(), lang);
@@ -832,6 +908,43 @@ export default function AssistantWidget() {
                   >
                     {t('assistantLoginCta')}
                   </button>
+                )}
+
+                {/* Brand-ingest "Aha, this looks like…" choice card — Kaisa
+                    offers replace / add columns / match style / library / both
+                    right in the conversation. */}
+                {m.ingestChoice && (
+                  <div style={{ width: '100%', border: '1px solid var(--rule-2)', background: 'var(--bg-3)', padding: '8px 10px' }}>
+                    <div style={{ fontSize: 11.5, color: 'var(--fg)', lineHeight: 1.45 }}>
+                      <span style={{ color: 'var(--accent)' }}>{t('ingestAha')} </span>{t(m.ingestChoice.cls.question, m.ingestChoice.count)}
+                    </div>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: 5, marginTop: 8 }}>
+                      {m.ingestChoice.cls.intents.map((it) => {
+                        const meta = INGEST_INTENT_META[it.token] || { label: it.token, desc: it.token };
+                        const chosen = m.ingestChoice.chosen;
+                        const highlight = it.primary && !chosen;
+                        return (
+                          <button
+                            key={it.token}
+                            disabled={!!chosen || busy}
+                            onClick={() => runChosenIntent(m, it.token)}
+                            className="pl-mono"
+                            style={{
+                              textAlign: 'left', padding: '7px 9px',
+                              border: '1px solid ' + (highlight ? 'var(--accent)' : 'var(--rule-2)'),
+                              background: highlight ? 'var(--accent)' : 'transparent',
+                              color: highlight ? 'var(--bg)' : 'var(--fg)',
+                              opacity: chosen && chosen !== it.token ? 0.4 : 1,
+                              cursor: chosen ? 'default' : 'pointer',
+                            }}
+                          >
+                            <div style={{ fontWeight: 600, fontSize: 11.5 }}>{t(meta.label)}{chosen === it.token ? ' ✓' : ''}</div>
+                            <div style={{ fontSize: 10, color: highlight ? 'var(--bg)' : 'var(--fg-3)', marginTop: 2 }}>{t(meta.desc)}</div>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
                 )}
 
                 {/* Förslagskort (ConfirmDiff) */}

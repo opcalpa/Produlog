@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from 'react'
 import useIsMobile from '../../hooks/useIsMobile'
+import { trackActivation, KAISA_HERO } from '../../lib/activation'
 
 /* =========================================================================
    Kaisa public hero — scripted, 0 AI, 0 backend, 0 tokens (Renaida model).
@@ -286,9 +287,13 @@ export default function KaisaHero({ onDemo, onSignup }) {
     if (threadRef.current) threadRef.current.scrollTop = threadRef.current.scrollHeight
   }, [messages, typing, artifact, cta])
 
-  async function runFlow(flow) {
+  const activeFlowRef = useRef(null)
+
+  async function runFlow(flow, via = 'chip') {
     const myRun = ++runIdRef.current
     clearTimers()
+    activeFlowRef.current = flow.id
+    trackActivation(KAISA_HERO.FLOW, { flow: flow.id, via })
     setRunning(true)
     setArtifact(null)
     setCta(null)
@@ -314,6 +319,7 @@ export default function KaisaHero({ onDemo, onSignup }) {
     setCta(flow.cta)
     setStatus('done ✓')
     setRunning(false)
+    trackActivation(KAISA_HERO.BUILT, { flow: flow.id })
   }
 
   function startChip(chipId) {
@@ -331,14 +337,16 @@ export default function KaisaHero({ onDemo, onSignup }) {
     const id = routeText(text)
     if (id === 'look') {
       const dom = domainFrom(text) || 'your shop'
-      return runFlow(buildFlow('look', pickPalette(text), `Read my look · ${dom}`))
+      return runFlow(buildFlow('look', pickPalette(text), `Read my look · ${dom}`), 'text')
     }
-    if (id === 'vibe') return runFlow(buildFlow('vibe', pickPalette(text), text))
-    if (id === 'sheet') return runFlow(buildFlow('sheet', pickPalette(text), text))
-    if (id === 'langs') return runFlow(buildFlow('langs', PALETTES.linen, text))
+    if (id === 'vibe') return runFlow(buildFlow('vibe', pickPalette(text), text), 'text')
+    if (id === 'sheet') return runFlow(buildFlow('sheet', pickPalette(text), text), 'text')
+    if (id === 'langs') return runFlow(buildFlow('langs', PALETTES.linen, text), 'text')
     // Warm fallback — never a dead end. Nudge to the real thing behind login.
     const myRun = ++runIdRef.current
     clearTimers()
+    activeFlowRef.current = 'fallback'
+    trackActivation(KAISA_HERO.FALLBACK, {})
     setArtifact(null)
     setMessages((m) => [...m, { role: 'user', text }])
     ;(async () => {
@@ -351,7 +359,10 @@ export default function KaisaHero({ onDemo, onSignup }) {
     })()
   }
 
-  const doCta = (action) => (action === 'demo' ? onDemo?.() : onSignup?.())
+  const doCta = (action) => {
+    trackActivation(KAISA_HERO.CTA, { flow: activeFlowRef.current || 'unknown', action })
+    return action === 'demo' ? onDemo?.() : onSignup?.()
+  }
 
   return (
     <div style={{ background: 'var(--bg-2)', border: '1px solid var(--rule-2)', boxShadow: '0 30px 80px -20px rgba(0,0,0,0.6), 0 0 0 1px rgba(212,237,31,0.08)', position: 'relative', display: 'flex', flexDirection: 'column' }}>
@@ -447,7 +458,7 @@ export default function KaisaHero({ onDemo, onSignup }) {
               </button>
             </form>
             {cta && (
-              <button onClick={() => onDemo?.()} className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--fg-4)', background: 'transparent', border: 0, textAlign: 'center', cursor: 'pointer' }}>
+              <button onClick={() => doCta('demo')} className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--fg-4)', background: 'transparent', border: 0, textAlign: 'center', cursor: 'pointer' }}>
                 or open the full demo →
               </button>
             )}

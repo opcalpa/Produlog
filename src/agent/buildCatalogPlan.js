@@ -70,11 +70,22 @@ function normalizeBrand(brandProfile = {}) {
  *   decisions: object[],        // agentens val (review-rail-curation-ui)
  * }}
  */
-export function buildCatalogPlan({ csv, vibe, brandProfile } = {}) {
-  // 1. Parsa + inferera kolumntyper (rena utils).
-  const { headers, rows } = parseCSV(csv || '');
-  const columnTypes = inferColumnTypes(headers, rows);
-  const finalHeaders = mergeHeaderTypes(headers, columnTypes);
+export function buildCatalogPlan({ csv, headers: preHeaders, rows: preRows, vibe, brandProfile } = {}) {
+  // 1. Parsa + inferera kolumntyper (rena utils) — ELLER ta emot redan typade
+  //    headers/rows direkt (in-app-dirigenten designar den befintliga tabellen
+  //    utan att re-importera; samma rena kärna, ingen ny väg). Additivt: csv-
+  //    vägen är orörd.
+  let finalHeaders, rows, columnTypes;
+  if (Array.isArray(preHeaders) && Array.isArray(preRows)) {
+    finalHeaders = preHeaders;
+    rows = preRows;
+    columnTypes = preHeaders.map((h) => ({ type: h.type || 'text' }));
+  } else {
+    const parsed = parseCSV(csv || '');
+    columnTypes = inferColumnTypes(parsed.headers, parsed.rows);
+    finalHeaders = mergeHeaderTypes(parsed.headers, columnTypes);
+    rows = parsed.rows;
+  }
 
   // 2. Vibe → mall + deterministiska justeringar (0 credits).
   const vibeResult = resolveVibe(vibe);
