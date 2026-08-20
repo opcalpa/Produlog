@@ -193,7 +193,14 @@ async function writeUserData(user, teamId, cleanKey, data) {
       .eq('store_key', cleanKey)
       .maybeSingle();
     if (readErr) return 'error';
-    if (cur?.updated_at) return 'conflict';   // newer snapshot exists — don't clobber
+    if (cur?.updated_at) {
+      // Diagnostic: log the baseline-vs-cloud gap so a recurring FALSE conflict
+      // (cloud advanced within one session with no other device) is traceable.
+      // A large/legit gap = real multi-device edit; a tiny gap right after an
+      // exit-beacon = the stale-baseline bug this session also fixes.
+      console.warn('[cloudStorage] conflict', cleanKey, '· baseline', known, '· cloud', cur.updated_at);
+      return 'conflict';   // newer snapshot exists — don't clobber
+    }
     // Row vanished — fall through to (re)create it.
   }
 
@@ -373,6 +380,13 @@ function sendExitBeacons() {
         },
         body: JSON.stringify([row]),
       });
+      // This beacon advances the cloud row's updated_at to `now`. If the page
+      // SURVIVES (a cancelled reload — e.g. a blocked catalog-switch, or the user
+      // dismissing the "leave site?" prompt), the in-memory baseline would still
+      // hold the OLD updated_at, so the next guarded save reads cloud-is-newer
+      // and shows a FALSE "Reload to sync". Advance the baseline to match what we
+      // just wrote so a surviving session stays consistent (P3 root cause).
+      if (!isDemo && row.team_id) lastKnownUpdatedAt[ccKey(row.team_id, cleanKey)] = now;
     } catch { /* best effort on exit */ }
   }
 }
