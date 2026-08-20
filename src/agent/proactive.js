@@ -28,6 +28,26 @@ export function buildProactiveSuggestions(t) {
   const actionable = [];
   const tips = [];
 
+  // 0. DIRIGENT-ERBJUDANDE (skiva 2): det FINNS produkter men katalog-designen
+  // är fortfarande orörd → erbjud att bygga hela katalogen i ett ångerbart svep
+  // (generate_catalog → designExistingCatalog, samma kort/Ångra som allt annat).
+  // Läggs först (rubrik-erbjudandet) och ersätter det mjukare "välj en mall"-
+  // tipset (check 3) så Kaisa inte tjatar dubbelt. designTouched återanvänds där.
+  const designTouched =
+    (documentStyles.fontFamily && documentStyles.fontFamily !== 'Arial') ||
+    (documentStyles.headerFontFamily && documentStyles.headerFontFamily !== 'Arial') ||
+    (documentStyles.catalogBgColor && documentStyles.catalogBgColor.toLowerCase() !== '#ffffff');
+  const hasProducts = rows.some((r) => !r.hidden && (r.cells || []).some((cell) => String(cell ?? '').trim()));
+  const offerConductor = hasProducts && !documentStyles.templateId && !designTouched;
+  if (offerConductor) {
+    actionable.push({
+      id: `proact_${++_pid}`,
+      action: { type: 'generate_catalog', vibe: '' },
+      summary: t('assistantOfferBuildCatalog'),
+      confidence: 0.7,
+    });
+  }
+
   // 1. Priskolumn med tomma celler → tips med antal + exempel.
   const priceIdx = headers.findIndex((h) => isPriceHeader(h));
   if (priceIdx >= 0 && rows.length) {
@@ -70,11 +90,9 @@ export function buildProactiveSuggestions(t) {
   // (wizard-onboardade) saknar id:t trots vald mall — då avslöjar de
   // mall-satta typsnitten/bakgrunden att designen inte är orörd, och tipset
   // ska INTE motsäga användarens val (cowork R3 fynd 7d).
-  const designTouched =
-    (documentStyles.fontFamily && documentStyles.fontFamily !== 'Arial') ||
-    (documentStyles.headerFontFamily && documentStyles.headerFontFamily !== 'Arial') ||
-    (documentStyles.catalogBgColor && documentStyles.catalogBgColor.toLowerCase() !== '#ffffff');
-  if (!documentStyles.templateId && !designTouched) {
+  // designTouched beräknas överst (återanvänds av dirigent-erbjudandet). Hoppa
+  // över tipset när vi redan erbjudit hela bygget.
+  if (!offerConductor && !documentStyles.templateId && !designTouched) {
     tips.push({ text: t('assistantTipNoTemplate'), target: 'section-template' });
   }
 
