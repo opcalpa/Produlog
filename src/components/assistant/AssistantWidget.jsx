@@ -789,7 +789,30 @@ export default function AssistantWidget() {
     if (!msg.receipt?.snapshot || msg.receipt.undone) return;
     restoreAgentSnapshot(msg.receipt.snapshot);
     updateMessage(msg.id, { receipt: { ...msg.receipt, undone: true } });
+    // The "Generated for you" rail describes the design that was just reverted —
+    // leaving it up claims a design that no longer exists and undermines the undo.
+    // Clearing when empty is a no-op, so this is safe for any receipt.
+    useGenerationStore.getState().clearDecisions();
     trackAgentEvent('undone', { actionType: msg.receipt.items?.[0]?.summary ? 'receipt' : null });
+  }
+
+  // Start a fresh Kaisa thread. The proactive "build the whole catalog?" offer
+  // only fires on an empty thread, and the thread lives per BRAND — so after the
+  // first generation it never reappears (e.g. in a new catalog). This resets the
+  // gate and re-scans immediately, so a new odesignad katalog gets the offer
+  // again. (The open-effect won't refire on its own — the panel is already open.)
+  function newThread() {
+    useAssistantStore.getState().clearThread();
+    proactiveSigRef.current = null;
+    const { actionable, tips } = buildProactiveSuggestions(t);
+    setProactiveShown(true);
+    if (!actionable.length && !tips.length) return;
+    addMessage({ role: 'assistant', text: t('assistantProactiveIntro') });
+    for (const tip of tips) addMessage({ role: 'assistant', text: tip.text, showTarget: tip.target });
+    if (actionable.length) {
+      addMessage({ role: 'assistant', proposals: actionable.map((p) => ({ ...p, state: 'pending' })) });
+      for (const p of actionable) trackAgentEvent('proposed', { source: 'rules', actionType: p.action.type });
+    }
   }
 
   // Preset-chips (Fas 2-rest): kanoniska batch-transform-kommandon som chips
@@ -859,9 +882,17 @@ export default function AssistantWidget() {
           {/* Header */}
           <div style={{ display: 'flex', alignItems: 'center', gap: 7, padding: '10px 13px 9px', borderBottom: '1px solid var(--rule-2)' }}>
             <span className="pl-mono pl-caps" style={{ ...mono9, fontSize: 10, color: 'var(--fg)' }}>{t('assistantName')}</span>
+            {messages.length > 0 && (
+              <button
+                onClick={newThread}
+                className="pl-mono pl-caps"
+                style={{ marginLeft: 'auto', ...mono9, fontSize: 8.5, color: 'var(--fg-3)', background: 'transparent', border: '1px solid var(--rule-2)', borderRadius: 5, padding: '3px 7px', cursor: 'pointer' }}
+                title={t('assistantNewThreadHint')}
+              >{t('assistantNewThread')}</button>
+            )}
             <button
               onClick={() => setOpen(false)}
-              style={{ marginLeft: 'auto', width: 20, height: 20, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'transparent', border: 0, color: 'var(--fg-3)', cursor: 'pointer', fontSize: 13 }}
+              style={{ marginLeft: messages.length > 0 ? 6 : 'auto', width: 20, height: 20, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'transparent', border: 0, color: 'var(--fg-3)', cursor: 'pointer', fontSize: 13 }}
               aria-label={t('close')}
             >✕</button>
           </div>

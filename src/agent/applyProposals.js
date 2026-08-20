@@ -43,7 +43,13 @@ function applyOne(action) {
       const res = designExistingCatalog({ vibe: action.vibe });
       if (!res) return null;
       useGenerationStore.getState().setDecisions(res.decisions || [], action.vibe || '');
-      return { nav: 'catalog' };
+      // Receipt should describe what was DONE (the actual template/accent/grouping
+      // choices), not echo the offer's question. Build a concise summary from the
+      // real decisions; the loop below prefers res.summary over p.summary.
+      const summary = (res.decisions || [])
+        .map((d) => `${d.label} ${d.value}`)
+        .join(' · ') || null;
+      return { nav: 'catalog', summary };
     }
     case 'set_template': {
       const tpl = CATALOG_TEMPLATES.find((t) => t.id === action.templateId);
@@ -234,7 +240,7 @@ export function applyProposals(proposals) {
     const res = applyOne(p.action);
     receipts.push({
       id: p.id,
-      summary: p.summary,
+      summary: res?.summary || p.summary, // action can describe what it DID (else the proposal's text)
       ok: !!res,
       nav: res?.nav || null,
       createdRowId: res?.createdRowId || null,

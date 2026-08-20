@@ -1203,6 +1203,8 @@ export const translations = {
 
     // Kaisa (agent chat)
     assistantName: 'Kaisa',
+    assistantNewThread: 'New thread',
+    assistantNewThreadHint: 'Clear this chat and start fresh — brings back the "build the whole catalog?" offer.',
     assistantTooltip: 'Kaisa — tell me what to do and I do it',
     assistantGreeting: 'Hi, I\'m Kaisa! Tell me what you want and I\'ll do it — you confirm every change first, and everything can be undone.\n\nTry:\n· "make it more luxurious"\n· "switch to Nordic Minimal"\n· "set the price of Cloudberry Hand Wash to 169"\n· "group by category"\n· "export as PDF"\n· "how do I add images?"',
     assistantPlaceholder: 'Tell me what you want to do…',
@@ -2714,6 +2716,8 @@ export const translations = {
 
     // Kaisa (agent-chatt)
     assistantName: 'Kaisa',
+    assistantNewThread: 'Ny tråd',
+    assistantNewThreadHint: 'Rensa chatten och börja om — tar tillbaka "bygg hela katalogen?"-erbjudandet.',
     assistantTooltip: 'Kaisa — säg vad du vill göra så gör jag det',
     assistantGreeting: 'Hej, jag är Kaisa! Säg vad du vill så gör jag det — du bekräftar varje ändring först, och allt går att ångra.\n\nTesta:\n· "gör den mer lyxig"\n· "byt till Nordic Minimal"\n· "sätt priset på Cloudberry Hand Wash till 169"\n· "gruppera per kategori"\n· "exportera som PDF"\n· "hur lägger jag till bilder?"',
     assistantPlaceholder: 'Skriv vad du vill göra…',
