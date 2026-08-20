@@ -113,6 +113,29 @@ NÄSTA: osäkert om det är avsiktligt — värt att Calle bekräftar att det ma
 Brand-menyn listade `Min brand` / `Maja Linen Studio` (på svenska) och `Studio Argile` / `Testmärke AB` (på engelska), medan headern samtidigt visade `Maja Linen Studio` respektive `Studio Argile` för samma brands. Tre olika namnkällor för två brands gjorde det svårt att veta vilken brand man stod i.
 NÄSTA: enhetlig namnkälla för brand-väljare + header.
 
+Tillägg (cowork-vakt, ur `2026-08-20-rapport-omtest-byredo-font-fix.md` — omtest av font-fixen i 1ce9bb2): fixen HÅLLER på DOM-vägen (byredo → DM Sans/Futura, ingen `byredoSans`, ingen Times; regressioner tailwindcss.com och aesop.com PASS). Men samma "blir Times"-symptom kan komma in via en annan dörr. Fynden nedan.
+
+## VLM:ens eget fontval kan vara icke-laddbart — `Garamond` blir tyst Times (Cowork-fynd, allvarligt)
+Cowork 2026-08-20 (prod, testkonto `carl.palmquist+prodtest2`, brand Studio Argile / Catalog 3): drop av `diptyqueparis.com` → "Match my website's look" gav BODY `Garamond`, HEAD `Cormorant`. Panelen ser rätt ut, men mätning (canvas `measureText` + DOM-span, två metoder) visar att `Garamond` inte finns i webbläsaren: `"Garamond", monospace` landar på exakt monospace-bredden (866.89px) → matchar inte, faller igenom → bar `Garamond` = default-serif = Times. Rubriken (`Cormorant`, 659.30px ≠ serif) är laddad; det är brödtexten (SKU/pris/alla datacell-värden) som blir Times. Fixen i 1ce9bb2 gäller alltså bara DOM-fonten, inte det VLM:en själv väljer.
+REPRO: getprodulog.com → öppna katalog → global drop `diptyqueparis.com` → "Match my website's look" → Design ▸ Brand ▸ Typography visar BODY `Garamond` → mät `"Garamond", monospace` vs `monospace` i konsolen.
+NÄSTA: kör `cleanCapturedFont`/laddbarhetsgrinden på VLM-svaret också (mest robust), eller mappa `Garamond → EB Garamond` (finns hos Google), eller plocka bort `Garamond` ur web-safe-listan. Observerat 1 gång; att `Garamond` inte renderar är hårt verifierat, att VLM:en väljer just den är ett enskilt utfall.
+
+## Infångad font skrivs utan fallback-stack — `font-family: Futura` (Cowork-fynd, skav)
+Cowork 2026-08-20: byredo-droppen gav korrekt `DM Sans`/`Futura` (båda laddade, ingen Times) MEN den genererade CSS:en är bara `font-family: Futura` — ingen fallback-stack. Futura finns på macOS men inte Windows/Linux och inte hos Google → på en Windows-maskin (och ev. serverside PDF-render) blir det Times igen. Samma sak för rubrik-fonterna (`Cormorant`/`Garamond`, ensamma). Ett `, sans-serif`/`, serif`-tillägg skulle degradera värsta fallet från "Times" till "rätt kategori, fel snitt".
+REPRO: efter byredo-drop, konsol: `getComputedStyle(...).fontFamily` på en brödtext-cell → `"Futura"` utan stack.
+NÄSTA: skriv alltid ut kategori-fallback (`"<font>", <laddbart alternativ>, sans-serif|serif`) så sans/serif överlever även när namnet inte gör det. Släkt med fyndet ovan.
+
+## Färgheuristiken bekräftad igen (accent vit / länk-blå) — bekräftar backlog-fynd 5 (Cowork-fynd, skav)
+Cowork 2026-08-20 bekräftar det kända färgskavet ([[Brand-ingest färg-heuristik]] ovan) med nya mätvärden: byredo.com → ACCENT vit på vit botten (osynlig); aesop.com → ACCENT ren länk-blå; tailwindcss.com → ACCENT nästan-svart, HEADING marinblå (rimligt); diptyqueparis.com → ACCENT svart (rimligt). Mönster: saknar sajten tydlig accent plockas antingen bakgrunden (vit) eller en `<a>`-färg. Inget nytt krav — bra jämförelsebas när färgfixen landar.
+
+## "YOUR FONTS"-väljaren förhandsvisar inte fonterna (Cowork-fynd, skav)
+Cowork 2026-08-20: font-dropdownen samlar infångade typsnitt under "YOUR FONTS" med en "AaBbCc 123"-provrad, men alla provrader renderas i gränssnittets egen sans — inte i respektive typsnitt. Provraden gör därför ingen nytta och döljer just laddbarhets-problemet (hade Garamonds provrad faktiskt visats i Garamond hade Times-fallet synts direkt).
+NÄSTA: sätt `font-family` på provraden — liten ändring som samtidigt blir en gratis laddbarhetsindikator.
+
+## Icke-laddbara infångade fonter blir kvar i "YOUR FONTS" (Cowork-fynd, idé)
+Cowork 2026-08-20: `Garamond` ligger kvar i "YOUR FONTS" efter infångning, så användaren kan välja den igen manuellt och få Times utan förvarning. Om laddbarhetsgrinden ändå finns vore det billigt att filtrera bort icke-laddbara ur listan eller märka dem ("kan inte laddas").
+NÄSTA: filtrera eller märk icke-laddbara infångade fonter i väljaren.
+
 ---
 id: card-field-order-override
 status: done
