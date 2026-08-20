@@ -71,10 +71,27 @@ export async function analyzeDesignSource({ imageBase64, pdfBase64 } = {}) {
 // captured fonts so they're pickable.
 export function applyDesignSpec(spec) {
   if (!spec) return { applied: false };
+  // Resolve the AI's own font choices to loadable ones (same gate the DOM path
+  // uses, now on the VLM's picks too). An unloadable font like the VLM's
+  // "Garamond" would silently render as Times; resolveDesignFont maps near-hits
+  // (Garamond→EB Garamond) or returns null → we then drop the key so the current,
+  // loadable font stays instead. This is why the shared funnel is the right seam:
+  // every AI design path (image, PDF, URL) flows through here.
+  const resolved = { ...spec };
+  const h = resolveDesignFont(spec.headingFont);
+  const b = resolveDesignFont(spec.bodyFont);
+  if (h) resolved.headingFont = h; else delete resolved.headingFont;
+  if (b) resolved.bodyFont = b; else delete resolved.bodyFont;
+
   const page = useCatalogPageStore.getState();
   page.snapshot?.();
-  const patch = specToDocumentStyles(spec);
-  if (patch) page.setDocumentStyle(patch);
+  const patch = specToDocumentStyles(resolved);
+  if (patch) {
+    // Strip undefined values (a dropped font must NOT overwrite the current one
+    // with undefined → that would clear it to the Arial default).
+    for (const k of Object.keys(patch)) if (patch[k] === undefined) delete patch[k];
+    page.setDocumentStyle(patch);
+  }
 
   const profile = useProfileStore.getState();
   const colors = [
@@ -84,10 +101,12 @@ export function applyDesignSpec(spec) {
     spec.textColor && { name: 'Text', hex: spec.textColor },
   ].filter(Boolean);
   if (colors.length) profile.setBrandColors(colors);
-  [spec.headingFont, spec.bodyFont].filter(Boolean).forEach((name) => {
+  // Only register fonts we can actually load — never leave an unloadable name in
+  // the "Your fonts" picker for the user to re-pick into Times.
+  [resolved.headingFont, resolved.bodyFont].filter(Boolean).forEach((name) => {
     try { profile.addCustomFont?.({ name }); } catch { /* best-effort */ }
   });
-  return { applied: true, description: spec.description || '', fonts: [spec.headingFont, spec.bodyFont].filter(Boolean) };
+  return { applied: true, description: spec.description || '', fonts: [resolved.headingFont, resolved.bodyFont].filter(Boolean) };
 }
 
 // ── DATA capture (sheet/pdf → {headers, rows}) ───────────────────────────
@@ -170,6 +189,36 @@ function cleanCapturedFont(name) {
   // VLM's tasteful, loadable pick survives instead of falling back to Times.
   if (!LOADABLE_FONTS.has(normalized.toLowerCase())) return null;
   return normalized;
+}
+
+// Common premium/system fonts a VLM (or a site) may name that aren't in
+// FONT_LIST, mapped to the nearest font Produlog CAN load — so the AI's own
+// choice degrades to a beautiful loadable face instead of silently becoming
+// Times. Targets are all verified present in FONT_LIST.
+const FONT_ALIASES = {
+  'garamond': 'EB Garamond',
+  'adobe garamond': 'EB Garamond',
+  'cormorant': 'Cormorant Garamond',
+  'baskerville': 'Libre Baskerville',
+  'didot': 'Playfair Display',
+  'bodoni': 'Playfair Display',
+  'helvetica neue': 'Helvetica',
+  'times': 'Times New Roman',
+  'futura': 'Poppins',
+  'avenir': 'Nunito Sans',
+  'gill sans': 'Lato',
+  'proxima nova': 'Montserrat',
+};
+
+// Resolve any font name (VLM/DOM/manual) to one Produlog reliably renders:
+// the FONT_LIST name as-is when loadable, else a near-hit alias, else null.
+// null means "don't apply" — the caller keeps the current, loadable font, so a
+// premium catalog never silently drops to the browser default serif (Times).
+export function resolveDesignFont(name) {
+  const direct = cleanCapturedFont(name);
+  if (direct) return direct;
+  const alias = FONT_ALIASES[String(name || '').trim().toLowerCase()];
+  return alias ? (cleanCapturedFont(alias) || null) : null;
 }
 
 // Calls the /api/capture-site CF function: it screenshots the page AND reads
