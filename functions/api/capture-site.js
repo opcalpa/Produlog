@@ -57,40 +57,59 @@ export async function onRequestPost({ request, env }) {
     // Let webfonts settle so computed font-family reflects the real face.
     await page.evaluate(() => (document.fonts && document.fonts.ready) ? document.fonts.ready : null).catch(() => {});
 
-    const domStyles = await page.evaluate(() => {
+    // IMPORTANT: this body runs INSIDE the page and is passed as a STRING, not a
+    // function literal, on purpose. Cloudflare's Pages build (esbuild with
+    // keepNames) wraps named function/arrow expressions with an `__name(...)`
+    // helper. That helper is a module-scope binding in the Worker — it does NOT
+    // exist in the browser page context. So a function-literal body with inner
+    // named const-arrow helpers (firstFamily/toHex/cs/pick) threw
+    // `ReferenceError: __name` on every site, and the old silent `.catch(()=>({}))`
+    // swallowed it → domStyles was always `{}` in prod. A string body is opaque
+    // to the bundler, so nothing gets rewritten and it runs clean.
+    // (Note: no backticks / ${} inside the string — the hex value is built with
+    // concatenation so the outer template literal doesn't try to interpolate it.)
+    const pageProbe = `(() => {
       const firstFamily = (ff) => String(ff || '').split(',')[0].replace(/["']/g, '').trim();
       const toHex = (c) => {
-        const m = String(c || '').match(/rgba?\(([^)]+)\)/);
+        const m = String(c || '').match(/rgba?\\(([^)]+)\\)/);
         if (!m) return null;
-        const [r, g, b, a] = m[1].split(',').map((n) => parseFloat(n));
-        if (a === 0) return null; // fully transparent → ignore
+        const parts = m[1].split(',').map((n) => parseFloat(n));
+        const r = parts[0], g = parts[1], b = parts[2], a = parts[3];
+        if (a === 0) return null;
         const hx = (n) => Math.max(0, Math.min(255, Math.round(n))).toString(16).padStart(2, '0');
-        return `#${hx(r)}${hx(g)}${hx(b)}`;
+        return '#' + hx(r) + hx(g) + hx(b);
       };
       const cs = (el) => (el ? getComputedStyle(el) : null);
       const pick = (sel) => document.querySelector(sel);
 
-      // Body background — walk up until a non-transparent bg is found.
       let bgEl = document.body, bgColor = null;
-      for (let i = 0; i < 4 && bgEl; i++) { const c = toHex(cs(bgEl)?.backgroundColor); if (c) { bgColor = c; break; } bgEl = bgEl.parentElement; }
+      for (let i = 0; i < 4 && bgEl; i++) { const c = toHex(cs(bgEl) && cs(bgEl).backgroundColor); if (c) { bgColor = c; break; } bgEl = bgEl.parentElement; }
 
       const h1 = pick('h1') || pick('h2') || pick('header h2, header h1');
       const para = pick('p') || pick('article p') || document.body;
-      // Accent: first prominent button/CTA background, else a link color.
-      const btn = [...document.querySelectorAll('button, a[class*="btn"], [role="button"], .button, a.cta')]
-        .find((b) => { const c = toHex(cs(b)?.backgroundColor); return c && c !== bgColor; });
+      const btn = Array.prototype.slice.call(document.querySelectorAll('button, a[class*="btn"], [role="button"], .button, a.cta'))
+        .find((b) => { const c = toHex(cs(b) && cs(b).backgroundColor); return c && c !== bgColor; });
       const link = pick('a');
 
-      const bodyCs = cs(document.body);
+      const h1cs = cs(h1), paraCs = cs(para), bodyCs = cs(document.body), linkCs = cs(link);
       return {
-        headingFont: firstFamily(cs(h1)?.fontFamily) || firstFamily(bodyCs?.fontFamily) || null,
-        bodyFont: firstFamily(cs(para)?.fontFamily) || firstFamily(bodyCs?.fontFamily) || null,
-        headingColor: toHex(cs(h1)?.color) || null,
-        textColor: toHex(cs(para)?.color) || toHex(bodyCs?.color) || null,
+        headingFont: firstFamily(h1cs && h1cs.fontFamily) || firstFamily(bodyCs && bodyCs.fontFamily) || null,
+        bodyFont: firstFamily(paraCs && paraCs.fontFamily) || firstFamily(bodyCs && bodyCs.fontFamily) || null,
+        headingColor: (h1cs && toHex(h1cs.color)) || null,
+        textColor: (paraCs && toHex(paraCs.color)) || (bodyCs && toHex(bodyCs.color)) || null,
         bgColor: bgColor || '#ffffff',
-        accentColor: (btn && toHex(cs(btn)?.backgroundColor)) || toHex(cs(link)?.color) || null,
+        accentColor: (btn && cs(btn) && toHex(cs(btn).backgroundColor)) || (linkCs && toHex(linkCs.color)) || null,
       };
-    }).catch(() => ({}));
+    })()`;
+
+    let domStyles;
+    try {
+      domStyles = await page.evaluate(pageProbe);
+    } catch (err) {
+      // Non-silent: surface the reason so a smoke-test can see WHY it failed
+      // instead of an indistinguishable empty object.
+      domStyles = { __error: String((err && err.message) || err) };
+    }
 
     const shot = await page.screenshot({ type: 'jpeg', quality: 68, encoding: 'base64' }).catch(() => null);
 
