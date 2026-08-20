@@ -116,6 +116,12 @@ const useCatalogsStore = create((set, get) => ({
     writePointer(id);
     set({ activeId: id });
     get().persist();
+    // persist() queues a debounced cloud save of the catalogs registry, which
+    // arms the beforeunload guard (cloudStorage) — that guard then CANCELS the
+    // reload below, leaving a stale view (menu checkmark moves, header/canvas
+    // don't). Drain it first so hasPendingSaves() is false at reload time, the
+    // same no-pending-at-reload invariant BrandSwitcher relies on.
+    await flushPendingSaves();
     window.location.reload();
   },
 
@@ -131,6 +137,7 @@ const useCatalogsStore = create((set, get) => ({
     writePointer(id);
     set({ catalogs: [...get().catalogs, entry], activeId: id });
     get().persist();
+    await flushPendingSaves(); // drain the registry save so beforeunload doesn't block the reload
     window.location.reload();
     return id;
   },
@@ -153,6 +160,7 @@ const useCatalogsStore = create((set, get) => ({
     writePointer(id);
     set({ catalogs: [...get().catalogs, entry], activeId: id });
     get().persist();
+    await flushPendingSaves(); // drain the registry save so beforeunload doesn't block the reload
     window.location.reload();
     return id;
   },
@@ -171,7 +179,10 @@ const useCatalogsStore = create((set, get) => ({
     }
     set({ catalogs: nextCatalogs, activeId: nextActive });
     get().persist();
-    if (switching) window.location.reload();
+    if (switching) {
+      await flushPendingSaves(); // drain the registry save so beforeunload doesn't block the reload
+      window.location.reload();
+    }
   },
 }));
 
