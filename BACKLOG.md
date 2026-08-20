@@ -78,6 +78,41 @@ NÄSTA: lokalisera default-katalognamnet; överväg om tomt-namn-fallbacken ska 
 Positivt först: Luxury Noirs skärmversion höll måttet — mörk botten, 2 produkter/sida, höga 2:3-bilder som fyller kortet utan synlig felklippning, radetikett `01 · BEDROOM` + versal spärrad titel + pris under, inga radbrytningar eller kollisioner. Cowork skulle skickat den till kund. Skavet: nedre ~35 % av varje produktsida är tom svart yta — kan vara avsiktlig luft, men läser mer som att sidan tog slut i förtid än som redaktionell marginal.
 NÄSTA: designbedömning (Calle), inte en bugg. Kan inte jämföras mot PDF förrän export-blockern ovan är löst.
 
+Ytterligare triagerat 2026-08-20: `2026-08-20-rapport-dirigent-skiva2-inloggad.md` (Dirigent skiva 2, inloggad prod-test, `carl.palmquist+prodtest2`, brands Studio Argile + Maja Linen Studio) — proaktivt bygg-erbjudande (A) och regression via chatt (C). Verdict: A/C fungerar och känns premium, men erbjudandet är i praktiken engångs per brand + tre UI-tillstånd skaver mot förtroendet. Del B (bygg-från-noll, tom tabell) gick inte att nå på kontot — se ticket `dirigent-skiva2-0820`. Ej triagerat av Calle.
+
+## Kaisa-erbjudandet är i praktiken engångs per brand — tråden är inte per katalog (Cowork-fynd, allvarligt)
+Efter att ha kört det proaktiva bygg-erbjudandet i en katalog, öppnades en ny odesignad katalog i SAMMA brand — Kaisa-panelen visade den gamla tråden (hälsning + genomförd/ångrad post) och **inget nytt erbjudande**. Kontrolltest i en annan brand (tom tråd) gav erbjudandet direkt i en ny katalog → gatingen sitter på "tom tråd", och tråden lever per brand, inte per katalog. Det finns ingen "ny tråd"/rensa-knapp i panelen, så när tråden en gång fått innehåll kan erbjudandet aldrig återuppstå i den branden.
+REPRO: getprodulog.com → Design → Kataloger → Ny katalog → ladda om → Kaisa (erbjudande syns) → Genomför eller Ångra → Kataloger → Ny katalog → ladda om → Kaisa = inget erbjudande.
+NÄSTA: gör Kaisa-tråden per katalog, eller lägg till en "ny tråd"-knapp i panelen. En ny odesignad katalog är exakt det läge erbjudandet finns till för — idag får bara den första katalogen i en brand hjälpen.
+
+## "Generated for you"-raden ligger kvar efter Ångra (Cowork-fynd, skav)
+Genomför → Ångra: canvasen återställdes korrekt (2 sidor → 1, designad grid → platt datablad), men toppraden fortsatte visa `MALL Nordic Minimal · GRUPPERING Ingen · BILDROLLER Från bildbiblioteket · KOLUMNTYPER 7 kolumner · ACCENT #9a7b5a · RUBRIKER #1a1a1a · BAKGRUND #ffffff` (och efter en chatt-runda även `JUSTERINGAR editorial-layout` + `✦ FÖRFINA MED AI`) — kvar även efter flera sekunders väntan.
+NÄSTA: raden är kvittot på vad Kaisa gjorde; att den påstår en design som inte längre finns undergräver ångra-löftet. Rensa/dölj raden när ett bygge ångras.
+
+## Katalogbyte ritar inte om editorn förrän omladdning — bekräftar känt fel även i dirigent-flödet (Cowork-fynd, skav)
+Samma bug som redan loggad ovan ("Katalogoperationer uppdaterar inte vyn"), nu även sedd i dirigent-kontext: Kataloger → Ny katalog (eller välj annan katalog) flyttar bocken i menyn korrekt, men brödsmulan och canvasen fortsätter visa den förra katalogen tills sidan laddas om. Brand-byte ritar om direkt — så felet är specifikt för kataloger.
+NÄSTA: ingen ny åtgärd utöver den redan loggade — men detta bekräftar att felet träffar båda flödena (manuellt och dirigent) och därmed är bredare/allvarligare än en enskild yta.
+
+## Rött "SAVE FAILED" vid katalogskapande — men allt sparades — bekräftar känt fel (Cowork-fynd, skav)
+Samma mönster som den redan loggade "KUNDE INTE SPARA"-bannern ovan, nu vid katalogSKAPANDE specifikt (inte bara byte/duplicera/ta bort): `● SAVE FAILED` blinkade rött i topplisten när en tredje katalog skapades i en brand; efter omladdning fanns katalogen kvar, komplett. Inga console-errors fångade den här gången (spårning startade efter händelsen).
+NÄSTA: samma rotorsak misstänks (se store_key-truncation-kortet ovan); "SAVE FAILED" är den mest skrämmande texten en icke-teknisk användare kan se — falsklarm här kostar oproportionerligt mycket förtroende.
+
+## Kvittot efter "Genomför" ekar frågan i stället för att beskriva vad som gjordes (Cowork-fynd, skav)
+Efter Genomför visas `KLART — DET HÄR GENOMFÖRDE JAG: · Vill du att jag bygger hela katalogen? Jag väljer mall, färgroller och gruppering från din data i ett svep — justera vad du vill efteråt (och ångra).` — det är erbjudandets FRÅGA, inte resultatet. Toppraden vet redan svaret (Nordic Minimal, accent #9a7b5a, ingen gruppering) men den informationen syns inte i kvittot. Via chatt-vägen blir kvittot `· Bygg hela katalogen — editorial` — bättre men fortfarande kommandot snarare än utfallet.
+NÄSTA: låt kvittot lista de faktiska valen (mall, accent, gruppering) i stället för frågetexten/kommandot — liten ändring, stor effekt på upplevd kompetens.
+
+## Erbjudandet lovar gruppering men landar "Ingen (platt lista)" (Cowork-fynd, idé)
+Erbjudandetexten säger "Jag väljer mall, färgroller **och gruppering** från din data" — datan hade tydliga `Category Main`/`Category Sub`-kolumner (Decor/Tableware + 6 underkategorier), men resultatet blev `GRUPPERING: Ingen (platt lista)`.
+NÄSTA: antingen ska dirigenten faktiskt gruppera när kategorikolumner finns, eller så bör löftet i erbjudandetexten tonas ned så det inte lovar mer än det levererar.
+
+## "som editorial" gav samma mall som standardbygget (Cowork-fynd, idé)
+`bygg hela katalogen som editorial` landade `MALL Nordic Minimal`, accent `#9a7b5a` — identiskt med det proaktiva standarderbjudandet. Enda skillnaden var `JUSTERINGAR: editorial-layout`. Vibe-ordet påverkar layouten men inte mallvalet.
+NÄSTA: osäkert om det är avsiktligt — värt att Calle bekräftar att det matchar intentionen, annars bör vibe-ord kunna påverka mallvalet också.
+
+## Brand-väljaren visar andra namn än headern (Cowork-fynd, skav, sidofynd)
+Brand-menyn listade `Min brand` / `Maja Linen Studio` (på svenska) och `Studio Argile` / `Testmärke AB` (på engelska), medan headern samtidigt visade `Maja Linen Studio` respektive `Studio Argile` för samma brands. Tre olika namnkällor för två brands gjorde det svårt att veta vilken brand man stod i.
+NÄSTA: enhetlig namnkälla för brand-väljare + header.
+
 ---
 id: card-field-order-override
 status: done
