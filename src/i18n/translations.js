@@ -168,6 +168,8 @@ export const translations = {
     saveSaving: 'Saving…',
     saveSaved: 'Saved',
     saveError: 'Save failed',
+    saveConflict: 'Reload to sync',
+    saveConflictHint: 'This was updated elsewhere — your local changes are safe. Click to reload the latest.',
     saveOffline: 'Offline',
     saveLastSaved: 'Last saved {0}',
 
@@ -1688,6 +1690,8 @@ export const translations = {
     saveSaving: 'Sparar…',
     saveSaved: 'Sparat',
     saveError: 'Kunde inte spara',
+    saveConflict: 'Ladda om för att synka',
+    saveConflictHint: 'Det här uppdaterades någon annanstans — dina lokala ändringar är kvar. Klicka för att ladda om senaste.',
     saveOffline: 'Offline',
     saveLastSaved: 'Senast sparat {0}',
 

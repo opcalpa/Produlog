@@ -117,6 +117,20 @@ function markSaving(storeKey) {
   }
 }
 
+// A concurrency CONFLICT is not a failed save — the local write landed, the
+// cloud just holds a newer snapshot. Surface it as its own calm "reload to
+// sync" state, never the red "Save failed" (which reads as data loss and is the
+// single biggest trust-killer users reported). Settles the in-flight counter
+// like markDone so the counter never sticks.
+function markConflict(storeKey) {
+  if (inFlight[storeKey]) {
+    delete inFlight[storeKey];
+    inFlightCount = Math.max(0, inFlightCount - 1);
+  }
+  saveState = 'conflict';
+  emitStatus();
+}
+
 function markDone(storeKey, ok) {
   if (inFlight[storeKey]) {
     delete inFlight[storeKey];
@@ -252,7 +266,7 @@ async function runSave(storeKey) {
     delete retryCounts[storeKey];
     console.warn('[cloudStorage] Save skipped for', storeKey, '— cloud has a newer version. Reload to reconcile.');
     notifyConflict(storeKey);
-    markDone(storeKey, false);
+    markConflict(storeKey);
     return;
   }
 

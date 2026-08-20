@@ -9,7 +9,9 @@ import useWorkspaceStore from '../../store/useWorkspaceStore';
 import { useT } from '../../i18n/useI18n';
 
 // '' = base .pl-dot (acid, blinking). Settled states pick a static color.
-const DOT_VARIANT = { saving: '', saved: 'good', error: 'bad', offline: 'warn' };
+// 'conflict' is a recoverable "cloud is newer" state (the local edit is safe) —
+// amber like offline, NEVER red, so it doesn't read as data loss.
+const DOT_VARIANT = { saving: '', saved: 'good', error: 'bad', offline: 'warn', conflict: 'warn' };
 
 export default function SaveStatusIndicator() {
   const isGuest = useWorkspaceStore((s) => s.isGuest);
@@ -23,17 +25,20 @@ export default function SaveStatusIndicator() {
     saved: t('saveSaved'),
     error: t('saveError'),
     offline: t('saveOffline'),
+    conflict: t('saveConflict'),
   }[state];
 
+  const isConflict = state === 'conflict';
   const dotClass = `pl-dot${DOT_VARIANT[state] ? ' ' + DOT_VARIANT[state] : ''}`;
-  const title = lastSavedAt
-    ? t('saveLastSaved', new Date(lastSavedAt).toLocaleTimeString())
-    : '';
+  const title = isConflict
+    ? t('saveConflictHint')
+    : (lastSavedAt ? t('saveLastSaved', new Date(lastSavedAt).toLocaleTimeString()) : '');
 
   return (
     <span
       className="pl-mono pl-caps pl-tt"
       data-tt={title || undefined}
+      onClick={isConflict ? () => window.location.reload() : undefined}
       style={{
         display: 'inline-flex',
         alignItems: 'center',
@@ -43,6 +48,8 @@ export default function SaveStatusIndicator() {
         whiteSpace: 'nowrap',
         userSelect: 'none',
         marginRight: 4,
+        cursor: isConflict ? 'pointer' : undefined,
+        textDecoration: isConflict ? 'underline' : undefined,
       }}
     >
       <span
