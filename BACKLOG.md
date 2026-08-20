@@ -136,6 +136,23 @@ NÄSTA: sätt `font-family` på provraden — liten ändring som samtidigt blir 
 Cowork 2026-08-20: `Garamond` ligger kvar i "YOUR FONTS" efter infångning, så användaren kan välja den igen manuellt och få Times utan förvarning. Om laddbarhetsgrinden ändå finns vore det billigt att filtrera bort icke-laddbara ur listan eller märka dem ("kan inte laddas").
 NÄSTA: filtrera eller märk icke-laddbara infångade fonter i väljaren.
 
+## Cowork-triage 2026-08-20 (kväll)
+Triagerat av cowork-vakten ur `2026-08-20-rapport-omtest-katalogbyte-reaktivt.md` — omtest av katalogoperationerna (byt/ny/duplicera/ta bort) efter fixarna i `37f086f`/`5c53323`, prod-test på testkontot `carl.palmquist+prodtest2` (brand Studio Argile). Verdict: **fixen håller** — alla fyra operationerna uppdaterar vyn direkt, inget rött "KUNDE INTE SPARA", ingen URL/yta-osynk kvar. Även bonusscenariot (katalogbyte mitt under pågående sparning) tappar inget arbete. 3 kosmetiska fynd kvarstår (1 allvarligt, 2 skav). Ej triagerat av Calle.
+
+## Radering av katalog använder native `window.confirm()` — bryter varumärke + fryser automation (Cowork-fynd, allvarligt)
+"Delete this catalog" kör `window.confirm("Delete \"Catalog 4\"? This can't be undone.")` — Chromes egen gråa systemdialog ("getprodulog.com says…"), otextad på svenska trots att språkväljaren står på SV. Det är den enda platsen i katalogflödet där varumärket bryts. Bieffekt: en native `confirm()` blockerar hela renderprocessen — Coworks första flik gick inte att röra alls efter klicket och fick stängas, vilket gör steget okörbart i en agent-loop utan att först stubba `window.confirm`.
+REPRO: https://getprodulog.com/catalog → chevron bredvid katalognamnet → "Delete this catalog".
+NÄSTA: byt till en egen React-dialog i Produlogs formspråk (gärna med kataloguppgifter, "3 sidor kommer tas bort" + Avbryt/Ta bort) — löser både varumärket och testbarheten.
+
+## Dubblett av katalog får namnet "Catalog copy" — källans namn försvinner (Cowork-fynd, skav)
+"Duplicate this catalog" på "Studio Argile Catalog" (3 sidor) ger en korrekt kopia med alla sidor, men den heter bara **"Catalog copy"** — inte "Studio Argile Catalog copy". Två dubbletter från olika källkataloger blir därför båda "Catalog copy" och listan går inte att läsa.
+NÄSTA: namnge `<källans namn> copy`, och vid upprepning `… copy 2`.
+
+## Katalognamnets klickyta kolliderar med chevron-knappen — lätt att råka döpa om (Cowork-fynd, skav)
+Ett klick siktat på chevronen (för att öppna katalogmenyn) landar i stället i namnfältet i redigeringsläge. Uppmätt: `input[placeholder="Name your catalog"]` är 240px brett oavsett textlängd och slutar på x≈589; chevronknappen börjar på x≈597 — bara ~8px marginal, och hela tomrummet efter namnet är klickbart till redigering. Ingen skada skedde i testet (Escape/blur lämnade namnet orört) men risken för en oavsiktlig omdöpning finns.
+REPRO: klicka ~40px till höger om katalognamnet i toppraden.
+NÄSTA: gör tomrummet efter namnet icke-klickbart för redigering, eller krymp fältet till textens bredd.
+
 ---
 id: card-field-order-override
 status: done

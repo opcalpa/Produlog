@@ -3,3 +3,4 @@ rapport-fasC-pdf.md
 2026-08-20-rapport-sectionrail-katalogmeny-inloggad.md
 2026-08-20-rapport-dirigent-skiva2-inloggad.md
 2026-08-20-rapport-omtest-byredo-font-fix.md
+2026-08-20-rapport-omtest-katalogbyte-reaktivt.md
