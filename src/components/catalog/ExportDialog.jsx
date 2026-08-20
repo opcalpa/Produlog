@@ -4,6 +4,7 @@ import SharePanel from './SharePanel';
 import useProfileStore from '../../store/useProfileStore';
 import { useT } from '../../i18n/useI18n';
 import { trackActivation, ACTIVATION } from '../../lib/activation';
+import { ACTIVE_TEAM_KEY, ACTIVE_CATALOG_KEY, wsKey } from '../../lib/workspaceKey';
 
 export default function ExportDialog({ onPrint, onClose }) {
   const t = useT();
@@ -27,10 +28,17 @@ export default function ExportDialog({ onPrint, onClose }) {
       const path = location.pathname || '/catalog';
       const filename = buildFilename(brandName);
       const auth = readSupabaseSession();
+      // The cloud renderer is a FRESH browser that only gets the auth token, so
+      // it has no idea which WORKSPACE or CATALOG the user is looking at — those
+      // are localStorage-only pointers. Without them the app booted into
+      // teams[0] (an old workspace) and exported a completely different brand's
+      // catalog. Ship the two active pointers so render-pdf can seed them and
+      // the headless app hydrates the SAME catalog the user is viewing.
+      const seed = readActivePointers();
       const res = await fetch('/api/render-pdf', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ path, filename, format: 'A4', auth }),
+        body: JSON.stringify({ path, filename, format: 'A4', auth, seed }),
       });
       if (!res.ok) {
         // 404 on the /api/render-pdf route means the Cloudflare Pages Function
@@ -192,4 +200,22 @@ function readSupabaseSession() {
   } catch {
     return null;
   }
+}
+
+// The [{key,value}] localStorage pointers the headless renderer needs to boot
+// into the SAME workspace + catalog the user is viewing. Both keys are read at
+// module init by workspaceKey/useCatalogsStore, so seeding them before the
+// /catalog navigation makes the app hydrate the right catalog from the cloud.
+// The catalog pointer only exists in localStorage when a non-default catalog is
+// active (writePointer removes it for the default) — omit it when absent.
+function readActivePointers() {
+  const seed = [];
+  try {
+    const teamId = localStorage.getItem(ACTIVE_TEAM_KEY);
+    if (teamId) seed.push({ key: ACTIVE_TEAM_KEY, value: teamId });
+    const catPointerKey = wsKey(ACTIVE_CATALOG_KEY);
+    const catId = localStorage.getItem(catPointerKey);
+    if (catId) seed.push({ key: catPointerKey, value: catId });
+  } catch { /* best-effort */ }
+  return seed;
 }

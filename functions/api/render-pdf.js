@@ -27,7 +27,7 @@ export async function onRequestPost({ request, env }) {
     return json({ error: 'Body must be JSON.' }, 400);
   }
 
-  const { path = '/demo/catalog', landscape = false, format = 'A4', cookies = [], filename = 'catalog.pdf', auth } = body || {};
+  const { path = '/demo/catalog', landscape = false, format = 'A4', cookies = [], filename = 'catalog.pdf', auth, seed = [] } = body || {};
   if (typeof path !== 'string' || !path.startsWith('/')) {
     return json({ error: 'path must start with "/"' }, 400);
   }
@@ -57,19 +57,33 @@ export async function onRequestPost({ request, env }) {
     // Viewport at A4 96dpi — keeps measured layout consistent with the on-screen preview.
     await page.setViewport({ width: 794, height: 1123, deviceScaleFactor: 2 });
 
-    // Seed Supabase session into localStorage so AuthGuard sees a logged-in user.
+    // Seed localStorage BEFORE navigating to the catalog. Two things go in:
+    //   1. the Supabase session (auth) so AuthGuard sees a logged-in user, and
+    //   2. the active-workspace + active-catalog POINTERS (seed[]) so the app
+    //      boots into the SAME catalog the user is viewing. Without the pointers
+    //      the fresh headless browser fell back to teams[0] and rendered a
+    //      completely different workspace's catalog.
     // Pattern: visit the origin first to attach to its localStorage, set the
-    // entry, then navigate to the bare catalog. evaluateOnNewDocument has been
+    // entries, then navigate to the bare catalog. evaluateOnNewDocument has been
     // flaky for storage timing in past tests; this two-step is reliable.
+    const seedEntries = [];
     if (auth && typeof auth.storageKey === 'string' && typeof auth.value === 'string') {
+      seedEntries.push({ key: auth.storageKey, value: auth.value });
+    }
+    if (Array.isArray(seed)) {
+      for (const s of seed) {
+        if (s && typeof s.key === 'string' && typeof s.value === 'string') {
+          seedEntries.push({ key: s.key, value: s.value });
+        }
+      }
+    }
+    if (seedEntries.length) {
       await page.goto(`${origin}/favicon-32.png`, { waitUntil: 'domcontentloaded', timeout: 15000 }).catch(() => {});
-      await page.evaluate(
-        (key, value) => {
-          try { localStorage.setItem(key, value); } catch { /* ignore */ }
-        },
-        auth.storageKey,
-        auth.value,
-      );
+      await page.evaluate((entries) => {
+        for (const e of entries) {
+          try { localStorage.setItem(e.key, e.value); } catch { /* ignore */ }
+        }
+      }, seedEntries);
     }
 
     await page.goto(target.toString(), { waitUntil: 'networkidle0', timeout: 60000 });
