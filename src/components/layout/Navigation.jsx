@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect } from 'react';
-import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { supabase } from '../../lib/supabase';
 import useIsMobile from '../../hooks/useIsMobile';
 import useUiPrefsStore from '../../store/useUiPrefsStore';
@@ -11,6 +11,7 @@ import CustomThemeEditor from '../catalog/CustomThemeEditor';
 import BrandSwitcher from '../workspace/BrandSwitcher';
 import Logo from '../common/Logo';
 import FeedbackButton from './FeedbackButton';
+import SectionRail from './SectionRail';
 
 function LangToggle() {
   const lang = useLang();
@@ -195,11 +196,8 @@ function ThemeToggle() {
 
 export default function Navigation() {
   const t = useT();
-  const [open, setOpen] = useState(false);
-  const dropdownRef = useRef(null);
   const location = useLocation();
   const navigate = useNavigate();
-  const [searchParams] = useSearchParams();
   const isMobile = useIsMobile();
   const isDemo = useDemoMode();
 
@@ -221,22 +219,6 @@ export default function Navigation() {
       supabase.auth.signOut();
     }
   }
-  const currentView = searchParams.get('view') || 'all';
-
-  useEffect(() => {
-    if (!open) return;
-    function handleClick(e) {
-      if (dropdownRef.current && !dropdownRef.current.contains(e.target)) setOpen(false);
-    }
-    document.addEventListener('mousedown', handleClick);
-    return () => document.removeEventListener('mousedown', handleClick);
-  }, [open]);
-
-  function handleNav(view) {
-    setOpen(false);
-    navigate(view === 'all' ? p('/') : `${p('/')}?view=${view}`);
-  }
-
   // ── MOBILE: Bottom nav ──
   if (isMobile) {
     return (
@@ -316,38 +298,9 @@ export default function Navigation() {
   }
 
   // ── DESKTOP: Top nav ──
-  const viewLabel = isTable && currentView !== 'all'
-    ? currentView === 'products' ? t('navProductTable')
-      : currentView === 'collections' ? t('navCollectionsTable')
-        : t('navCategoryTable')
-    : t('navTables');
-
-  // Route-adaptive breadcrumb label (the segment after "Workspace /")
+  // Route-adaptive label for sibling routes (Images/Profile) — the SectionRail
+  // shows it as static entity text when neither section is active.
   const sectionLabel = isImages ? t('navImages') : isProfile ? t('navProfile') : t('navTables');
-  // Persistent Design / Data mode toggle — identical to the catalog
-  // EditorAppBar so the top chrome never "switches paradigm" between routes.
-  // On non-catalog routes Data is the active mode (this IS the data surface).
-  // Review is intentionally NOT here: it's the check-before-output step of the
-  // Design surface, so it lives in the EditorAppBar's ship cluster only.
-  // Icons mirror EditorAppBar's mode toggle so the top chrome looks identical
-  // across routes (the Data-surface app bar was rendering label-only).
-  const MODE_ICONS = {
-    design: (
-      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-        <path d="M12 19l7-7 3 3-7 7-3-3z" /><path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z" /><path d="M2 2l7.586 7.586" /><circle cx="11" cy="11" r="2" />
-      </svg>
-    ),
-    data: (
-      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-        <rect x="3" y="3" width="18" height="18" rx="1" /><line x1="3" y1="9" x2="21" y2="9" /><line x1="3" y1="15" x2="21" y2="15" /><line x1="9" y1="3" x2="9" y2="21" />
-      </svg>
-    ),
-  };
-  const MODES = [
-    { id: 'design', label: 'Design', icon: MODE_ICONS.design, onClick: () => navigate(p('/catalog')) },
-    { id: 'data', label: 'Data', icon: MODE_ICONS.data, onClick: () => navigate(p('/')) },
-  ];
-  const activeMode = isTable ? 'data' : null;
   const iconBtn = { display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 30, height: 30, color: 'var(--fg-3)', background: 'transparent', border: 0, cursor: 'pointer' };
 
   return (
@@ -365,69 +318,10 @@ export default function Navigation() {
         )}
       </div>
 
-      {/* Breadcrumb — section + (on Tables) the All/Products/Categories switcher */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '0 16px', flex: 1, minWidth: 0 }}>
-        <span className="pl-mono" style={{ fontSize: 11, color: 'var(--fg-3)', whiteSpace: 'nowrap' }}>{sectionLabel} /</span>
-        {isTable && (
-          <div className="relative" ref={dropdownRef}>
-            <button
-              onClick={() => setOpen(!open)}
-              className="pl-view-trigger inline-flex items-center gap-1.5"
-              style={{ fontSize: 14, fontWeight: 500, color: 'var(--fg)', background: 'transparent', border: 0, cursor: 'pointer' }}
-            >
-              {currentView === 'all' ? t('navAllTables') : viewLabel}
-              <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="var(--fg-3)" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className={`transition-transform ${open ? 'rotate-180' : ''}`}>
-                <polyline points="6 9 12 15 18 9" />
-              </svg>
-            </button>
-            {open && (
-              <div className="pl-grid-menu absolute left-0 top-full mt-1.5 border rounded-lg z-50" style={{ minWidth: 200, padding: '5px 0' }}>
-                {[
-                  { view: 'all', label: t('navAllTables') },
-                  { view: 'products', label: t('navProductTable') },
-                  { view: 'categories', label: t('navCategoryTable') },
-                  // Collections sits alone below a rule — it's a derived
-                  // sibling module, not part of the core trio.
-                  { view: 'collections', label: t('navCollectionsTable'), divider: true },
-                ].map(({ view, label, divider }) => {
-                  const sel = isTable && currentView === view;
-                  return (
-                    <div key={view}>
-                      {divider && <div style={{ borderTop: '1px solid var(--rule)', margin: '5px 0' }} />}
-                      <button
-                        onClick={() => handleNav(view)}
-                        className="pl-mono pl-caps w-full text-left flex items-center justify-between gap-3"
-                        style={{ fontSize: 11, letterSpacing: '0.06em', padding: '9px 14px', color: sel ? 'var(--accent)' : 'var(--fg-2)', background: 'transparent', border: 0, cursor: 'pointer', boxShadow: sel ? 'inset 2px 0 0 0 var(--accent)' : 'none' }}
-                      >
-                        {label}
-                        {sel && (
-                          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12" /></svg>
-                        )}
-                      </button>
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-          </div>
-        )}
-      </div>
-
-      {/* Mode toggle — persistent across Catalog/Data/Review */}
-      <div style={{ display: 'flex', alignItems: 'stretch', borderLeft: '1px solid var(--rule)', borderRight: '1px solid var(--rule)' }}>
-        {MODES.map((m) => {
-          const active = activeMode === m.id;
-          return (
-            <button
-              key={m.id}
-              onClick={m.onClick}
-              style={{ padding: '0 14px', display: 'flex', alignItems: 'center', gap: 8, color: active ? 'var(--accent)' : 'var(--fg-2)', background: active ? 'rgba(212,237,31,0.07)' : 'transparent', borderBottom: '2px solid ' + (active ? 'var(--accent)' : 'transparent'), border: 'none', borderBottomWidth: 2, fontSize: 12, fontWeight: 500, cursor: 'pointer' }}
-            >
-              {m.icon} {m.label}
-            </button>
-          );
-        })}
-      </div>
+      {/* Section rail — Tabeller · Design word pair + the active section's
+          entity (IA redesign 2026-08-20). Replaces both the old breadcrumb
+          block AND the right-hand Design/Data mode toggle. */}
+      <SectionRail active={isTable ? 'data' : null} sectionLabel={sectionLabel} />
 
       {/* Right cluster — identical to EditorAppBar. NB: no Tables icon here — the
           Design/Data mode toggle already owns navigation to the data surface, so

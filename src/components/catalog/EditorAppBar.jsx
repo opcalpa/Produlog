@@ -17,7 +17,7 @@ import { COLOR_MODE_CYCLE, COLOR_MODE_NEXT_LABEL, COLOR_MODE_ICONS } from '../la
 import FeedbackButton from '../layout/FeedbackButton';
 import useProfileDrawer from '../../store/useProfileDrawer';
 import BrandSwitcher from '../workspace/BrandSwitcher';
-import CatalogSwitcher from './CatalogSwitcher';
+import SectionRail from '../layout/SectionRail';
 
 const NI = {
   images: <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" /><circle cx="8.5" cy="8.5" r="1.5" /><polyline points="21 15 16 10 5 21" /></svg>,
@@ -57,14 +57,6 @@ const I = {
     </svg>
   ),
 };
-
-// Editing modes (centre toggle). Review is a mode too, but lives in the right
-// "ship" cluster (Review → Present → Export) — it's the check-before-output
-// step, so it reads better next to Present/Export than among the edit surfaces.
-const EDIT_MODES = [
-  { id: 'design', labelKey: 'editorTabDesign', icon: I.design },
-  { id: 'data', labelKey: 'editorTabData', icon: I.data },
-];
 
 // The avatar IS the profile button: clicking it opens a small menu with
 // "Profile settings" (opens the profile drawer) and "Sign out". This folds
@@ -179,21 +171,17 @@ export default function EditorAppBar({
         )}
       </div>
 
-      {/* Doc name — no breadcrumb prefix; the workspace block on the left
-          gives context. Page-meta badge hides at narrow widths to prevent
-          collision with the mode tabs. */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '0 16px', flex: 1, minWidth: 0 }}>
-        <input
-          value={docName}
-          onChange={(e) => onDocNameChange?.(e.target.value)}
-          placeholder={t('editorNameCatalog')}
-          spellCheck={false}
-          style={{ fontSize: 14, fontWeight: 500, color: 'var(--fg)', background: 'transparent', outline: 'none', border: 0, minWidth: 80, flex: '0 1 240px', textOverflow: 'ellipsis' }}
-        />
-        {/* Multi-catalog: switch / new / duplicate / delete within this brand.
-            Demo has no real persistence, so no switcher there. */}
-        {!isDemo && <CatalogSwitcher />}
-      </div>
+      {/* Section rail — Tabeller · Design word pair + the catalog title as the
+          design-mode entity (inline rename + catalog menu). Replaces the old
+          bare docName block AND the right-hand Design/Data tabs; the old
+          CatalogSwitcher chevron's menu lives inside the rail now. Clicking
+          DESIGN while in review mode returns to design. */}
+      <SectionRail
+        active="design"
+        docName={docName}
+        onDocNameChange={onDocNameChange}
+        onDesignClick={() => onModeChange?.('design')}
+      />
 
       {/* Ship cluster — the check-and-output actions (Review → Present → Save →
           Export) sit to the LEFT of the mode toggle. That way flipping
@@ -230,37 +218,6 @@ export default function EditorAppBar({
         <button onClick={onExport} data-tour="export" className="pl-btn pl-btn-acid pl-btn-caps pl-tt" data-tt={t('editorExport')} style={{ fontSize: 10, padding: '8px 14px' }}>
           {I.download} {t('editorExport')}
         </button>
-      </div>
-
-      {/* Mode toggle — editing surfaces only (Review lives in the ship cluster).
-          Anchored just before the utility cluster so it aligns with the
-          Navigation bar's toggle and doesn't jump between Design/Data. */}
-      <div style={{ display: 'flex', alignItems: 'stretch', borderLeft: '1px solid var(--rule)', borderRight: '1px solid var(--rule)' }}>
-        {EDIT_MODES.map((m) => {
-          const active = mode === m.id;
-          const mLabel = t(m.labelKey);
-          return (
-            <button
-              key={m.id}
-              onClick={() => onModeChange?.(m.id)}
-              className="pl-tt"
-              data-tt={mLabel}
-              style={{
-                padding: '0 14px',
-                display: 'flex',
-                alignItems: 'center',
-                gap: 8,
-                color: active ? 'var(--accent)' : 'var(--fg-2)',
-                background: active ? 'var(--accent-tint)' : 'transparent',
-                borderBottom: '2px solid ' + (active ? 'var(--accent)' : 'transparent'),
-                fontSize: 12,
-                fontWeight: 500,
-              }}
-            >
-              {m.icon} {mLabel}
-            </button>
-          );
-        })}
       </div>
 
       {/* Utility cluster — app-level nav (Images / theme / language / profile).
