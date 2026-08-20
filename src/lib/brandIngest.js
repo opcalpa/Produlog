@@ -136,6 +136,31 @@ export async function addFilesToLibrary(files, folderName = 'Ingested') {
 }
 
 // ── URL capture (website → design) ───────────────────────────────────────
+// The DOM's computed font-family often resolves to a generic CSS keyword or a
+// system-font-stack token (a huge share of sites ship `system-ui`/`-apple-system`
+// /`sans-serif`). Those are NOT nameable, loadable typefaces — letting them
+// "win" over the VLM's aesthetic pick downgrades a premium catalog to the OS
+// font and litters the font picker with junk entries. Return null for those so
+// ground-truth only overrides when it's a real named face. Also title-case
+// fully-lowercase names (Tailwind ships `inter`) so they match the "Inter"
+// catalog entry instead of creating a mismatched duplicate.
+const GENERIC_FONTS = new Set([
+  'system-ui', 'ui-sans-serif', 'ui-serif', 'ui-monospace', 'ui-rounded',
+  '-apple-system', 'apple-system', 'blinkmacsystemfont',
+  'sans-serif', 'serif', 'monospace', 'cursive', 'fantasy', 'math', 'emoji',
+  'inherit', 'initial', 'unset', 'revert', 'revert-layer', 'none', 'normal',
+]);
+function cleanCapturedFont(name) {
+  const raw = String(name || '').trim();
+  if (!raw) return null;
+  const low = raw.toLowerCase();
+  if (GENERIC_FONTS.has(low)) return null;
+  if (raw === low && /^[a-z][a-z0-9 -]*$/.test(raw)) {
+    return raw.replace(/\b[a-z]/g, (c) => c.toUpperCase());
+  }
+  return raw;
+}
+
 // Calls the /api/capture-site CF function: it screenshots the page AND reads
 // the live DOM's computed fonts/colors (ground-truth). We overlay that truth
 // onto the VLM's aesthetic read (hybrid), or fall back to DOM-only.
@@ -151,6 +176,10 @@ export async function captureSiteDesign(url) {
   const data = await res.json().catch(() => ({}));
   if (data.error) return { error: data.error };
   const d = data.domStyles || {};
+  // Drop generic/system-stack fonts and normalize case before they overlay the
+  // spec — colors (hex) are always usable, fonts are not.
+  d.headingFont = cleanCapturedFont(d.headingFont);
+  d.bodyFont = cleanCapturedFont(d.bodyFont);
   let host = url; try { host = new URL(url).hostname.replace(/^www\./, ''); } catch { /* keep */ }
 
   if (data.screenshotBase64) {
