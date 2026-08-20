@@ -21,10 +21,10 @@ priority: P2
 tags: [bug, brand-ingest, capture-site, cloudflare]
 created: 2026-08-20
 ---
-## capture-site: DOM ground-truth (domStyles) returnerar {} i prod
-Smoke-test 2026-08-20 (efter deploy): `/api/capture-site` screenshot-vägen funkar överallt (puppeteer renderar, 40–125 KB jpeg), MEN `domStyles` = `{}` på ALLA testade sajter (aesop, HN, tailwindcss; linear.app gav "Capture failed"). En lyckad `page.evaluate` returnerar alltid minst `bgColor:'#ffffff'` + font-fallbacks → tomt objekt betyder att evaluaten **kastar** under Cloudflare Browser Rendering (raden har `.catch(() => ({}))` som sväljer felet).
-KONSEKVENS: icke-blockerande. URL→design-hybriden funkar ändå via screenshot→VLM (analyze-design), men tappar 0-token-ground-truth-precisionen för typsnitt/färger (raden "DOM ground-truth wins" blir aldrig aktiv → alltid ren-VLM-fallback). Säljpunkten "läser sajtens riktiga färger/typsnitt gratis" gäller alltså inte i prod just nu.
-NÄSTA STEG: gör `.catch` icke-tyst (logga felet i svaret bakom en debug-flagga), redeploya, kör om ett capture mot tailwindcss.com och läs felet. Trolig orsak: CF Browser Renderings `page.evaluate(fn)` med closure/getComputedStyle-timing. Kräver Calles CF-deploy för att verifiera fix (capture-site är en Pages Function).
+## ✅ LÖST 2026-08-20 (f6a8a07) — capture-site: DOM ground-truth (domStyles) returnerade {} i prod
+ROTORSAK: inte closure/timing. CF:s Pages-build (esbuild `keepNames`) lindar varje namngiven funktions/arrow-expression i en `__name(...)`-wrapper. Den wrappern är en modul-scope-binding i Workern och finns INTE inne i webbläsarsidan. Den gamla `page.evaluate(fn)`-bodyn hade inre namngivna const-arrow-hjälpare (`toHex`/`firstFamily`/`cs`/`pick`) → hela evaluaten kastade `ReferenceError: __name` på VARJE sajt, och den tysta `.catch(() => ({}))` svalde det → `domStyles` alltid `{}`. Syster-fn `render-pdf.js` slapp för att dess evaluate-body är en enkel arrow utan inre hjälpare.
+FIX: (1) skicka in-page-proben som en STRÄNG i stället för funktions-literal (ogenomtränglig för bundlern → ingen `__name`-injektion), (2) icke-tyst catch → returnerar `{ __error }` i stället för omöjligt-att-skilja tomt objekt, (3) inga backticks/`${}`/optional-chaining i strängen så yttre template-literalen inte interpolerar.
+VERIFIERAT LIVE (prod f6a8a07): tailwindcss.com → `{headingFont:"inter", textColor:"#000000", accentColor:"#000000", bgColor:"#ffffff"}`; aesop.com → `{headingFont:"system-ui", headingColor:"#313131", textColor:"#313131", accentColor:"#0000ee"}`. Riktiga per-sajt-läsningar, `__error` (none). 0-token-ground-truth-vägen ("DOM ground-truth wins") är nu aktiv i prod. (Notis: CF Browser Rendering har låg samtidighets-rate-limit → 429 "Unable to create new browser" vid snabba upprepade anrop; sprid ut capture-anrop.)
 
 ---
 id: card-field-order-override
