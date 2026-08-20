@@ -4,6 +4,7 @@ import { useT } from '../../i18n/useI18n';
 import { useDemoMode } from '../demo/DemoContext';
 import useCatalogsStore from '../../store/useCatalogsStore';
 import useProfileStore from '../../store/useProfileStore';
+import ConfirmDialog from '../table/ConfirmDialog';
 
 /* SectionRail — the left-hand primary nav shared by BOTH top bars (Navigation
    on the Data surface, EditorAppBar on the Design surface). IA redesign
@@ -48,6 +49,7 @@ export default function SectionRail({ active, sectionLabel, docName, onDocNameCh
 
   // open: null | 'tables' | 'catalogs'
   const [open, setOpen] = useState(null);
+  const [askDelete, setAskDelete] = useState(false);
   const rootRef = useRef(null);
   const timers = useRef({});
 
@@ -61,7 +63,7 @@ export default function SectionRail({ active, sectionLabel, docName, onDocNameCh
       : currentView === 'collections' ? t('navCollectionsTable')
         : t('navAllTables');
 
-  const nameOf = useCallback((c) => (c?.name || '').trim() || (brandName?.trim() ? `${brandName.trim()} Catalog` : 'Untitled catalog'), [brandName]);
+  const nameOf = useCallback((c) => (c?.name || '').trim() || (brandName?.trim() ? t('railCatalogOfBrand', brandName.trim()) : t('railUntitledCatalog')), [brandName, t]);
   const activeCatalog = catalogs.find((c) => c.id === activeId) || catalogs[0];
 
   // Hover choreography: enter arms an open timer, leave arms a close timer;
@@ -173,11 +175,9 @@ export default function SectionRail({ active, sectionLabel, docName, onDocNameCh
   );
 
   function confirmDelete() {
-    const canDelete = catalogs.length > 1;
-    if (!canDelete) return;
-    if (window.confirm(t('railDeleteCatalogConfirm', nameOf(activeCatalog)))) {
-      useCatalogsStore.getState().deleteCatalog(activeId);
-    }
+    if (catalogs.length <= 1) return; // never delete the last catalog
+    setOpen(null);         // close the hover menu behind the dialog
+    setAskDelete(true);    // app-themed dialog instead of native confirm() (which froze the app for ~45s)
   }
 
   const catalogsMenu = (
@@ -198,13 +198,13 @@ export default function SectionRail({ active, sectionLabel, docName, onDocNameCh
         );
       })}
       <div style={{ borderTop: '1px solid var(--rule)', margin: '4px 0' }} />
-      <button onClick={() => { setOpen(null); useCatalogsStore.getState().createCatalog(`Catalog ${catalogs.length + 1}`); }} style={rowBase} {...hover}>
+      <button onClick={() => { setOpen(null); useCatalogsStore.getState().createCatalog(t('railNewCatalogName', catalogs.length + 1)); }} style={rowBase} {...hover}>
         <span style={{ width: 18, display: 'flex', justifyContent: 'center', color: 'var(--fg-3)' }}>
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round"><line x1="12" y1="5" x2="12" y2="19" /><line x1="5" y1="12" x2="19" y2="12" /></svg>
         </span>
         <span style={{ flex: 1 }}>{t('railNewCatalog')}</span>
       </button>
-      <button onClick={() => { setOpen(null); useCatalogsStore.getState().duplicateCatalog(activeId); }} style={rowBase} {...hover}>
+      <button onClick={() => { setOpen(null); const s = (activeCatalog?.name || '').trim(); useCatalogsStore.getState().duplicateCatalog(activeId, s ? t('railCopySuffix', s) : t('railNewCatalogName', catalogs.length + 1)); }} style={rowBase} {...hover}>
         <span style={{ width: 18, display: 'flex', justifyContent: 'center', color: 'var(--fg-3)' }}>
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="9" y="9" width="11" height="11" rx="1.5" /><path d="M5 15V5a1 1 0 0 1 1-1h9" /></svg>
         </span>
@@ -284,6 +284,18 @@ export default function SectionRail({ active, sectionLabel, docName, onDocNameCh
           </>
         )}
       </div>
+
+      {askDelete && (
+        <ConfirmDialog
+          title={t('railDeleteCatalog')}
+          message={t('railDeleteCatalogConfirm', nameOf(activeCatalog))}
+          confirmLabel={t('railDeleteCatalog')}
+          cancelLabel={t('cancel')}
+          danger
+          onConfirm={() => { setAskDelete(false); useCatalogsStore.getState().deleteCatalog(activeId); }}
+          onCancel={() => setAskDelete(false)}
+        />
+      )}
     </div>
   );
 }
