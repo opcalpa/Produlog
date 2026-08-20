@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from 'react'
 import useIsMobile from '../../hooks/useIsMobile'
+import { useLang } from '../../i18n/useI18n'
 import { trackActivation, KAISA_HERO } from '../../lib/activation'
 
 /* =========================================================================
@@ -52,6 +53,153 @@ function routeText(text) {
   return null
 }
 
+// All visitor-facing copy lives here, bilingual. useLang() (the same store the
+// whole app uses — it auto-detects `sv` browsers AND honours a stored choice)
+// picks the variant, so a Swedish visitor gets a Swedish hero while the
+// free-text router still accepts EN+SV keywords. Aesthetic descriptors
+// (palette.vibe) stay in English on purpose — premium fashion vocabulary reads
+// that way in both markets.
+const COPY = {
+  en: {
+    greeting: "Hi — I'm Kaisa. Give me a look, a vibe, or a messy spreadsheet, and I'll build a page in seconds. Try one:",
+    chips: [
+      { id: 'look', label: 'Drop your look', hint: 'Paste a shop URL' },
+      { id: 'vibe', label: 'Describe a vibe', hint: 'warm · editorial · linen' },
+      { id: 'sheet', label: 'Messy spreadsheet', hint: 'a raw CSV row' },
+      { id: 'langs', label: 'Every language', hint: 'one catalog, many markets' },
+    ],
+    chipTrigger: {
+      look: 'Drop your look · maja-linen.com',
+      vibe: 'warm · editorial · linen',
+      sheet: 'Turn a messy spreadsheet into a card',
+      langs: 'One catalog, every language',
+    },
+    lookTrigger: (dom) => `Read my look · ${dom}`,
+    yourShop: 'your shop',
+    flows: {
+      look: (p, label) => ({
+        beats: [
+          { text: `Reading ${label.replace(/^.*?· /, '')}…`, typing: 900 },
+          { text: `Got it — I'm seeing ${p.vibe}. Let me restyle a catalog page in that.`, typing: 800, pause: 400 },
+        ],
+        buildMs: 1100, artifact: 'catalog',
+        done: 'Here it is — your products, in your brand.',
+        cta: 'Do it with your real shop → Start free',
+      }),
+      vibe: (p) => ({
+        beats: [
+          { text: `${p.vibe} — nice. Setting the mood.`, typing: 750 },
+          { text: 'Building a cover…', typing: 700, pause: 300 },
+        ],
+        buildMs: 1000, artifact: 'cover',
+        done: 'A cover, on the vibe. Every page can follow it.',
+        cta: 'Turn your products into this → Start free',
+      }),
+      sheet: () => ({
+        beats: [
+          { text: "Here's a raw row straight from a spreadsheet — no images, no styling.", typing: 800 },
+          { text: 'Watch.', typing: 650, pause: 300 },
+        ],
+        buildMs: 1000, artifact: 'beforeafter',
+        done: 'Same data. A finished product card. Multiply that by your whole list.',
+        cta: 'Drop your CSV → Start free',
+      }),
+      langs: () => ({
+        beats: [
+          { text: 'One catalog, every market. Translations live as real columns — no re-layout.', typing: 850 },
+          { text: 'Flipping languages…', typing: 700, pause: 300 },
+        ],
+        buildMs: 900, artifact: 'langs',
+        done: 'EN, SV, FR — one source of truth. Wholesale linesheets work the same way.',
+        cta: 'Sell in every language → Start free',
+      }),
+    },
+    fallback: "This preview is scripted — but I do exactly this for real inside Produlog, on your own products. Want to try it?",
+    fallbackCta: 'Build it for real → Start free',
+    status: { preview: 'scripted preview', building: 'building…', done: 'done ✓' },
+    stageIdle1: 'Kaisa builds it here',
+    stageIdle2: 'pick a prompt on the left →',
+    stageBuilding: 'building your artifact…',
+    footerNote: "scripted preview · the real Kaisa reads your own brand once you're in",
+    openDemo: 'open full demo →',
+    orOpenDemo: 'or open the full demo →',
+    placeholderIdle: 'or type a URL, a vibe, anything…',
+    placeholderCta: 'ask for something else…',
+    before: 'before · raw row', after: 'after · styled card',
+    langsFoot: 'one source · every market',
+    collection: 'The collection', pieces: (n) => `${n} pieces`,
+  },
+  sv: {
+    greeting: 'Hej — jag är Kaisa. Ge mig en look, en känsla eller ett stökigt kalkylark, så bygger jag en sida på några sekunder. Testa en:',
+    chips: [
+      { id: 'look', label: 'Släpp din look', hint: 'Klistra in en shop-URL' },
+      { id: 'vibe', label: 'Beskriv en känsla', hint: 'varm · redaktionell · linne' },
+      { id: 'sheet', label: 'Stökigt kalkylark', hint: 'en rå CSV-rad' },
+      { id: 'langs', label: 'Alla språk', hint: 'en katalog, många marknader' },
+    ],
+    chipTrigger: {
+      look: 'Släpp din look · maja-linen.com',
+      vibe: 'varm · redaktionell · linne',
+      sheet: 'Gör ett stökigt kalkylark till ett kort',
+      langs: 'En katalog, alla språk',
+    },
+    lookTrigger: (dom) => `Läs min look · ${dom}`,
+    yourShop: 'din shop',
+    flows: {
+      look: (p, label) => ({
+        beats: [
+          { text: `Läser ${label.replace(/^.*?· /, '')}…`, typing: 900 },
+          { text: `Klart — jag ser ${p.vibe}. Låt mig stajla om en katalogsida i den stilen.`, typing: 800, pause: 400 },
+        ],
+        buildMs: 1100, artifact: 'catalog',
+        done: 'Här är den — dina produkter, i ditt varumärke.',
+        cta: 'Gör det med din riktiga shop → Kom igång gratis',
+      }),
+      vibe: (p) => ({
+        beats: [
+          { text: `${p.vibe} — snyggt. Sätter stämningen.`, typing: 750 },
+          { text: 'Bygger ett omslag…', typing: 700, pause: 300 },
+        ],
+        buildMs: 1000, artifact: 'cover',
+        done: 'Ett omslag, på känslan. Varje sida kan följa det.',
+        cta: 'Förvandla dina produkter till detta → Kom igång gratis',
+      }),
+      sheet: () => ({
+        beats: [
+          { text: 'Här är en rå rad rakt ur ett kalkylark — inga bilder, ingen styling.', typing: 800 },
+          { text: 'Kolla här.', typing: 650, pause: 300 },
+        ],
+        buildMs: 1000, artifact: 'beforeafter',
+        done: 'Samma data. Ett färdigt produktkort. Multiplicera med hela din lista.',
+        cta: 'Släpp din CSV → Kom igång gratis',
+      }),
+      langs: () => ({
+        beats: [
+          { text: 'En katalog, alla marknader. Översättningar lever som riktiga kolumner — ingen omlayout.', typing: 850 },
+          { text: 'Växlar språk…', typing: 700, pause: 300 },
+        ],
+        buildMs: 900, artifact: 'langs',
+        done: 'EN, SV, FR — en källa. Grossist-linesheets funkar likadant.',
+        cta: 'Sälj på alla språk → Kom igång gratis',
+      }),
+    },
+    fallback: 'Den här förhandsvisningen är scriptad — men jag gör precis detta på riktigt inne i Produlog, på dina egna produkter. Vill du testa?',
+    fallbackCta: 'Bygg det på riktigt → Kom igång gratis',
+    status: { preview: 'scriptad förhandsvisning', building: 'bygger…', done: 'klar ✓' },
+    stageIdle1: 'Kaisa bygger den här',
+    stageIdle2: 'välj en prompt till vänster →',
+    stageBuilding: 'bygger din artefakt…',
+    footerNote: 'scriptad förhandsvisning · riktiga Kaisa läser ditt eget varumärke när du är inne',
+    openDemo: 'öppna full demo →',
+    orOpenDemo: 'eller öppna hela demot →',
+    placeholderIdle: 'eller skriv en URL, en känsla, vad som helst…',
+    placeholderCta: 'be om något annat…',
+    before: 'före · rå rad', after: 'efter · stajlat kort',
+    langsFoot: 'en källa · varje marknad',
+    collection: 'Kollektionen', pieces: (n) => `${n} delar`,
+  },
+}
+
 /* ------------------------------------------------------------------ atoms */
 
 function Swatch({ p, i = 0, ratio = '3 / 4', big = false }) {
@@ -95,7 +243,8 @@ function TypingDots() {
 
 /* -------------------------------------------------------------- artifacts */
 
-function ArtifactCover({ p }) {
+function ArtifactCover({ p, lang = 'en' }) {
+  const c = COPY[lang] || COPY.en
   return (
     <div className="pl-paper" style={{ width: '100%', maxWidth: 240, margin: '0 auto', aspectRatio: '3 / 4', background: p.paper, color: p.ink, position: 'relative', overflow: 'hidden', boxShadow: '0 20px 50px -14px rgba(0,0,0,0.55)' }}>
       <div className="pl-mono pl-caps" style={{ position: 'absolute', top: 16, left: 18, right: 18, display: 'flex', justifyContent: 'space-between', fontSize: 7, color: p.sub, letterSpacing: '0.18em' }}>
@@ -106,14 +255,15 @@ function ArtifactCover({ p }) {
         <Swatch p={p} i={0} ratio="1 / 1.15" big />
       </div>
       <div style={{ position: 'absolute', bottom: 18, left: 18, right: 18 }}>
-        <div style={{ fontFamily: 'Fraunces, serif', fontStyle: 'italic', fontSize: 24, letterSpacing: '-0.02em', lineHeight: 0.95 }}>The<br />Collection</div>
+        <div style={{ fontFamily: 'Fraunces, serif', fontStyle: 'italic', fontSize: 24, letterSpacing: '-0.02em', lineHeight: 0.95 }}>{c.collection}</div>
         <div className="pl-mono pl-caps" style={{ fontSize: 7, color: p.sub, marginTop: 8, letterSpacing: '0.18em' }}>{p.vibe}</div>
       </div>
     </div>
   )
 }
 
-function ArtifactCatalog({ p }) {
+function ArtifactCatalog({ p, lang = 'en' }) {
+  const c = COPY[lang] || COPY.en
   const products = ['Lina Bedlinen', 'Astrid Cloth', 'Hanna Apron', 'Saga Towel', 'Ebba Throw', 'Kerstin Drape']
   const prices = ['€189', '€129', '€59', '€24', '€149', '€229']
   return (
@@ -124,8 +274,8 @@ function ArtifactCatalog({ p }) {
       </div>
       <div style={{ padding: '40px 18px 20px', height: '100%', display: 'flex', flexDirection: 'column' }}>
         <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', marginBottom: 10 }}>
-          <div style={{ fontFamily: 'Fraunces, serif', fontStyle: 'italic', fontSize: 17, letterSpacing: '-0.02em' }}>The collection</div>
-          <div className="pl-mono pl-caps" style={{ fontSize: 6, color: p.sub }}>6 pieces</div>
+          <div style={{ fontFamily: 'Fraunces, serif', fontStyle: 'italic', fontSize: 17, letterSpacing: '-0.02em' }}>{c.collection}</div>
+          <div className="pl-mono pl-caps" style={{ fontSize: 6, color: p.sub }}>{c.pieces(6)}</div>
         </div>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 8, flex: 1 }}>
           {products.map((name, i) => (
@@ -142,21 +292,22 @@ function ArtifactCatalog({ p }) {
   )
 }
 
-function ArtifactBeforeAfter({ p }) {
+function ArtifactBeforeAfter({ p, lang = 'en' }) {
   // Vertical stack (before → down-arrow → after). The artifact stage is a
   // narrow portrait column, so side-by-side clips the styled card; stacking
   // fits and reads as a clean transformation.
+  const c = COPY[lang] || COPY.en
   return (
     <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8, width: '100%', maxWidth: 210, margin: '0 auto' }}>
       <div style={{ width: '100%' }}>
-        <div className="pl-mono pl-caps" style={{ fontSize: 8, color: 'var(--fg-4)', marginBottom: 5 }}>before · raw row</div>
+        <div className="pl-mono pl-caps" style={{ fontSize: 8, color: 'var(--fg-4)', marginBottom: 5 }}>{c.before}</div>
         <div className="pl-mono" style={{ fontSize: 9, color: 'var(--fg-3)', background: 'var(--bg)', border: '1px solid var(--rule)', padding: '9px 10px', lineHeight: 1.5, overflowX: 'auto', whiteSpace: 'nowrap' }}>
           ML-101,<span style={{ color: 'var(--fg-2)' }}>Lina Bedlinen Set</span>,Bedroom,,,<span style={{ color: 'var(--fg-2)' }}>€189</span>
         </div>
       </div>
       <div className="pl-mono" style={{ color: 'var(--accent)', textAlign: 'center', fontSize: 16, lineHeight: 1 }}>↓</div>
       <div style={{ width: '100%' }}>
-        <div className="pl-mono pl-caps" style={{ fontSize: 8, color: 'var(--fg-4)', marginBottom: 5 }}>after · styled card</div>
+        <div className="pl-mono pl-caps" style={{ fontSize: 8, color: 'var(--fg-4)', marginBottom: 5 }}>{c.after}</div>
         <div className="pl-paper" style={{ background: p.paper, color: p.ink, padding: 12, boxShadow: '0 16px 40px -12px rgba(0,0,0,0.5)', maxWidth: 150, margin: '0 auto' }}>
           <Swatch p={p} i={0} />
           <div style={{ fontFamily: 'Fraunces, serif', fontStyle: 'italic', fontSize: 15, letterSpacing: '-0.02em', marginTop: 8, lineHeight: 1 }}>Lina Bedlinen Set</div>
@@ -168,7 +319,8 @@ function ArtifactBeforeAfter({ p }) {
   )
 }
 
-function ArtifactLangs({ p }) {
+function ArtifactLangs({ p, lang = 'en' }) {
+  const c = COPY[lang] || COPY.en
   const variants = [
     { tag: 'EN', title: 'The Collection', line: 'Lina Bedlinen Set', cat: 'Bedroom' },
     { tag: 'SV', title: 'Kollektionen', line: 'Lina Sängkläder', cat: 'Sovrum' },
@@ -195,85 +347,39 @@ function ArtifactLangs({ p }) {
         <div style={{ fontFamily: 'Fraunces, serif', fontSize: 13, marginTop: 8 }}>{v.line}</div>
         <div className="pl-mono pl-caps" style={{ fontSize: 6.5, color: p.sub, marginTop: 3, letterSpacing: '0.15em' }}>{v.cat} · €189</div>
       </div>
-      <div className="pl-mono pl-caps" style={{ textAlign: 'center', fontSize: 8, color: 'var(--fg-4)', marginTop: 8 }}>one source · every market</div>
+      <div className="pl-mono pl-caps" style={{ textAlign: 'center', fontSize: 8, color: 'var(--fg-4)', marginTop: 8 }}>{c.langsFoot}</div>
     </div>
   )
 }
 
 /* --------------------------------------------------------- flow scripting */
 
+
 // Build a flow object for a chip/text. `p` = resolved palette; `label` names
-// what the user "said" so the transcript reads naturally.
-function buildFlow(id, p, label) {
-  const flows = {
-    look: {
-      trigger: label,
-      beats: [
-        { text: `Reading ${label.replace(/^.*?· /, '')}…`, typing: 900 },
-        { text: `Got it — I'm seeing ${p.vibe}. Let me restyle a catalog page in that.`, typing: 800, pause: 400 },
-      ],
-      buildMs: 1100,
-      done: 'Here it is — your products, in your brand.',
-      artifact: 'catalog',
-      cta: { label: 'Do it with your real shop → Start free', action: 'signup' },
-    },
-    vibe: {
-      trigger: label,
-      beats: [
-        { text: `${p.vibe} — nice. Setting the mood.`, typing: 750 },
-        { text: 'Building a cover…', typing: 700, pause: 300 },
-      ],
-      buildMs: 1000,
-      done: 'A cover, on the vibe. Every page can follow it.',
-      artifact: 'cover',
-      cta: { label: 'Turn your products into this → Start free', action: 'signup' },
-    },
-    sheet: {
-      trigger: label,
-      beats: [
-        { text: "Here's a raw row straight from a spreadsheet — no images, no styling.", typing: 800 },
-        { text: 'Watch.', typing: 650, pause: 300 },
-      ],
-      buildMs: 1000,
-      done: 'Same data. A finished product card. Multiply that by your whole list.',
-      artifact: 'beforeafter',
-      cta: { label: 'Drop your CSV → Start free', action: 'signup' },
-    },
-    langs: {
-      trigger: label,
-      beats: [
-        { text: 'One catalog, every market. Translations live as real columns — no re-layout.', typing: 850 },
-        { text: 'Flipping languages…', typing: 700, pause: 300 },
-      ],
-      buildMs: 900,
-      done: 'EN, SV, FR — one source of truth. Wholesale linesheets work the same way.',
-      artifact: 'langs',
-      cta: { label: 'Sell in every language → Start free', action: 'signup' },
-    },
+// what the user "said" so the transcript reads naturally; `lang` picks copy.
+function buildFlow(id, p, label, lang = 'en') {
+  const c = COPY[lang] || COPY.en
+  const f = c.flows[id](p, label)
+  return {
+    id, palette: p, trigger: label,
+    beats: f.beats, buildMs: f.buildMs, done: f.done, artifact: f.artifact,
+    cta: { label: f.cta, action: 'signup' },
   }
-  return { id, palette: p, ...flows[id] }
 }
-
-const CHIPS = [
-  { id: 'look', label: 'Drop your look', hint: 'Paste a shop URL' },
-  { id: 'vibe', label: 'Describe a vibe', hint: 'warm · editorial · linen' },
-  { id: 'sheet', label: 'Messy spreadsheet', hint: 'a raw CSV row' },
-  { id: 'langs', label: 'Every language', hint: 'one catalog, many markets' },
-]
-
-const GREETING = "Hi — I'm Kaisa. Give me a look, a vibe, or a messy spreadsheet, and I'll build a page in seconds. Try one:"
 
 /* --------------------------------------------------------------- widget */
 
 export default function KaisaHero({ onDemo, onSignup }) {
   const isMobile = useIsMobile()
-  const [messages, setMessages] = useState([{ role: 'kaisa', text: GREETING }])
+  const lang = useLang()
+  const c = COPY[lang] || COPY.en
+  const [messages, setMessages] = useState(() => [{ role: 'kaisa', text: (COPY[lang] || COPY.en).greeting }])
   const [typing, setTyping] = useState(false)
   const [artifact, setArtifact] = useState(null) // { kind, palette }
   const [cta, setCta] = useState(null)
   const [input, setInput] = useState('')
   const [running, setRunning] = useState(false)
-  const [status, setStatus] = useState('scripted preview')
+  const [status, setStatus] = useState('preview') // key into COPY[lang].status
 
   const runIdRef = useRef(0)
   const timers = useRef([])
@@ -297,7 +403,7 @@ export default function KaisaHero({ onDemo, onSignup }) {
     setRunning(true)
     setArtifact(null)
     setCta(null)
-    setStatus('building…')
+    setStatus('building')
     setMessages((m) => [...m, { role: 'user', text: flow.trigger }])
     await wait(350)
     for (const beat of flow.beats) {
@@ -317,16 +423,14 @@ export default function KaisaHero({ onDemo, onSignup }) {
     setArtifact({ kind: flow.artifact, palette: flow.palette })
     setMessages((m) => [...m, { role: 'kaisa', text: flow.done }])
     setCta(flow.cta)
-    setStatus('done ✓')
+    setStatus('done')
     setRunning(false)
     trackActivation(KAISA_HERO.BUILT, { flow: flow.id })
   }
 
   function startChip(chipId) {
-    if (chipId === 'look') return runFlow(buildFlow('look', PALETTES.linen, 'Drop your look · maja-linen.com'))
-    if (chipId === 'vibe') return runFlow(buildFlow('vibe', PALETTES.linen, 'warm · editorial · linen'))
-    if (chipId === 'sheet') return runFlow(buildFlow('sheet', PALETTES.linen, 'Turn a messy spreadsheet into a card'))
-    if (chipId === 'langs') return runFlow(buildFlow('langs', PALETTES.linen, 'One catalog, every language'))
+    const label = c.chipTrigger[chipId]
+    if (COPY[lang]?.flows[chipId] || COPY.en.flows[chipId]) return runFlow(buildFlow(chipId, PALETTES.linen, label, lang))
   }
 
   function submitText(e) {
@@ -336,12 +440,12 @@ export default function KaisaHero({ onDemo, onSignup }) {
     setInput('')
     const id = routeText(text)
     if (id === 'look') {
-      const dom = domainFrom(text) || 'your shop'
-      return runFlow(buildFlow('look', pickPalette(text), `Read my look · ${dom}`), 'text')
+      const dom = domainFrom(text) || c.yourShop
+      return runFlow(buildFlow('look', pickPalette(text), c.lookTrigger(dom), lang), 'text')
     }
-    if (id === 'vibe') return runFlow(buildFlow('vibe', pickPalette(text), text), 'text')
-    if (id === 'sheet') return runFlow(buildFlow('sheet', pickPalette(text), text), 'text')
-    if (id === 'langs') return runFlow(buildFlow('langs', PALETTES.linen, text), 'text')
+    if (id === 'vibe') return runFlow(buildFlow('vibe', pickPalette(text), text, lang), 'text')
+    if (id === 'sheet') return runFlow(buildFlow('sheet', pickPalette(text), text, lang), 'text')
+    if (id === 'langs') return runFlow(buildFlow('langs', PALETTES.linen, text, lang), 'text')
     // Warm fallback — never a dead end. Nudge to the real thing behind login.
     const myRun = ++runIdRef.current
     clearTimers()
@@ -354,8 +458,8 @@ export default function KaisaHero({ onDemo, onSignup }) {
       await wait(700)
       if (myRun !== runIdRef.current) return
       setTyping(false)
-      setMessages((m) => [...m, { role: 'kaisa', text: "This preview is scripted — but I do exactly this for real inside Produlog, on your own products. Want to try it?" }])
-      setCta({ label: 'Build it for real → Start free', action: 'signup' })
+      setMessages((m) => [...m, { role: 'kaisa', text: c.fallback }])
+      setCta({ label: c.fallbackCta, action: 'signup' })
     })()
   }
 
@@ -378,7 +482,7 @@ export default function KaisaHero({ onDemo, onSignup }) {
         <span className="pl-caps" style={{ letterSpacing: '0.1em' }}>kaisa</span>
         <span style={{ color: 'var(--fg-4)' }}>· produlog assistant</span>
         <span style={{ flex: 1 }} />
-        <span className={status === 'building…' ? 'pl-acid' : ''}>{status}</span>
+        <span className={status === 'building' ? 'pl-acid' : ''}>{c.status[status]}</span>
       </div>
 
       <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : '1fr 1.05fr', minHeight: isMobile ? 'auto' : 460 }}>
@@ -427,19 +531,19 @@ export default function KaisaHero({ onDemo, onSignup }) {
               </button>
             ) : (
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6 }}>
-                {CHIPS.map((c) => (
+                {c.chips.map((chip) => (
                   <button
-                    key={c.id}
-                    onClick={() => startChip(c.id)}
+                    key={chip.id}
+                    onClick={() => startChip(chip.id)}
                     disabled={running}
                     className="pl-mono"
                     style={{ textAlign: 'left', padding: '7px 9px', border: '1px solid var(--rule-2)', background: 'transparent', color: 'var(--fg-2)', fontSize: 10, opacity: running ? 0.5 : 1, cursor: running ? 'default' : 'pointer', lineHeight: 1.3 }}
                     onMouseEnter={(e) => { if (!running) e.currentTarget.style.borderColor = 'var(--rule-3)' }}
                     onMouseLeave={(e) => { e.currentTarget.style.borderColor = 'var(--rule-2)' }}
                   >
-                    <span className="pl-caps" style={{ color: 'var(--fg)', letterSpacing: '0.04em' }}>{c.label}</span>
+                    <span className="pl-caps" style={{ color: 'var(--fg)', letterSpacing: '0.04em' }}>{chip.label}</span>
                     <br />
-                    <span style={{ color: 'var(--fg-4)', fontSize: 9 }}>{c.hint}</span>
+                    <span style={{ color: 'var(--fg-4)', fontSize: 9 }}>{chip.hint}</span>
                   </button>
                 ))}
               </div>
@@ -449,7 +553,7 @@ export default function KaisaHero({ onDemo, onSignup }) {
               <input
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
-                placeholder={cta ? 'ask for something else…' : 'or type a URL, a vibe, anything…'}
+                placeholder={cta ? c.placeholderCta : c.placeholderIdle}
                 className="pl-input pl-mono"
                 style={{ flex: 1, padding: '9px 11px', fontSize: 11, minWidth: 0 }}
               />
@@ -459,7 +563,7 @@ export default function KaisaHero({ onDemo, onSignup }) {
             </form>
             {cta && (
               <button onClick={() => doCta('demo')} className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--fg-4)', background: 'transparent', border: 0, textAlign: 'center', cursor: 'pointer' }}>
-                or open the full demo →
+                {c.orOpenDemo}
               </button>
             )}
           </div>
@@ -467,24 +571,24 @@ export default function KaisaHero({ onDemo, onSignup }) {
 
         {/* right: artifact stage */}
         <div style={{ background: 'var(--bg-3)', padding: isMobile ? '24px 18px' : '26px 22px', position: 'relative', overflow: 'hidden', display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: isMobile ? 260 : 'auto' }}>
-          {status === 'building…' && <div className="pl-scanline" />}
+          {status === 'building' && <div className="pl-scanline" />}
           {artifact ? (
             <div key={artifact.kind + artifact.palette.key} style={{ width: '100%', animation: 'pl-fade-up 0.5s ease-out' }}>
-              {artifact.kind === 'cover' && <ArtifactCover p={artifact.palette} />}
-              {artifact.kind === 'catalog' && <ArtifactCatalog p={artifact.palette} />}
-              {artifact.kind === 'beforeafter' && <ArtifactBeforeAfter p={artifact.palette} />}
-              {artifact.kind === 'langs' && <ArtifactLangs p={artifact.palette} />}
+              {artifact.kind === 'cover' && <ArtifactCover p={artifact.palette} lang={lang} />}
+              {artifact.kind === 'catalog' && <ArtifactCatalog p={artifact.palette} lang={lang} />}
+              {artifact.kind === 'beforeafter' && <ArtifactBeforeAfter p={artifact.palette} lang={lang} />}
+              {artifact.kind === 'langs' && <ArtifactLangs p={artifact.palette} lang={lang} />}
             </div>
           ) : (
             <div className="pl-mono pl-caps" style={{ textAlign: 'center', color: 'var(--fg-4)', fontSize: 10, lineHeight: 1.8, letterSpacing: '0.12em' }}>
               {running ? (
-                <span className="pl-acid">building your artifact…</span>
+                <span className="pl-acid">{c.stageBuilding}</span>
               ) : (
                 <>
                   <div style={{ fontSize: 30, marginBottom: 12, opacity: 0.5 }}>◳</div>
-                  Kaisa builds it here
+                  {c.stageIdle1}
                   <br />
-                  <span style={{ fontSize: 9 }}>pick a prompt on the left →</span>
+                  <span style={{ fontSize: 9 }}>{c.stageIdle2}</span>
                 </>
               )}
             </div>
@@ -495,9 +599,9 @@ export default function KaisaHero({ onDemo, onSignup }) {
       {/* footer strip */}
       <div className="pl-mono" style={{ borderTop: '1px solid var(--rule)', padding: '10px 14px', fontSize: 10, color: 'var(--fg-3)', display: 'flex', alignItems: 'center', flexWrap: 'wrap', rowGap: 6, gap: 10 }}>
         <span style={{ color: 'var(--accent)' }}>↳</span>
-        <span>scripted preview · the real Kaisa reads your own brand once you're in</span>
+        <span>{c.footerNote}</span>
         <span style={{ flex: 1 }} />
-        <button onClick={() => onDemo?.()} style={{ color: 'var(--accent)' }}>open full demo →</button>
+        <button onClick={() => onDemo?.()} style={{ color: 'var(--accent)' }}>{c.openDemo}</button>
       </div>
     </div>
   )
