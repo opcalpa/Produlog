@@ -2,6 +2,7 @@ import { useState, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
 import Logo from '../common/Logo'
 import KaisaHero from './KaisaHero'
+import LiveMiniDemo from './LiveMiniDemo'
 import useIsMobile from '../../hooks/useIsMobile'
 
 /* =========================================================================
@@ -253,6 +254,36 @@ function HowSection() {
   )
 }
 
+function SeeItLiveSection({ onDemo }) {
+  const isMobile = useIsMobile()
+  return (
+    <section id="live" style={{ borderBottom: '1px solid var(--rule)', background: 'var(--bg)' }}>
+      <div style={{ maxWidth: 1340, margin: '0 auto', padding: isMobile ? '48px 20px' : '80px 48px' }}>
+        <div className="pl-section-header" style={{ marginBottom: 22 }}>
+          <span>§ 03 / see it live</span>
+        </div>
+        <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : '1fr 1.15fr', gap: isMobile ? 28 : 64, alignItems: 'center' }}>
+          <div>
+            <h2 className="pl-display" style={{ fontSize: isMobile ? 30 : 52, margin: '0 0 18px', lineHeight: isMobile ? 1.1 : undefined }}>
+              Not a mockup.
+              <br />
+              The <span className="pl-acid">real editor.</span>
+            </h2>
+            <p style={{ fontSize: isMobile ? 15 : 16, color: 'var(--fg-2)', lineHeight: 1.55, fontWeight: 300, maxWidth: isMobile ? '100%' : 420, marginBottom: 22 }}>
+              Kaisa builds the first draft — you take it from there. Edit any price, switch the layout preset, and watch the page
+              redraw instantly. This is the actual tool, sandboxed. No signup, nothing saved.
+            </p>
+            <button onClick={onDemo} className="pl-mono pl-caps pl-cta-line" style={{ padding: '14px 22px', fontSize: 12 }}>
+              open the full demo →
+            </button>
+          </div>
+          <LiveMiniDemo onDemo={onDemo} />
+        </div>
+      </div>
+    </section>
+  )
+}
+
 function FeaturesSection() {
   const isMobile = useIsMobile()
   const features = [
@@ -269,7 +300,7 @@ function FeaturesSection() {
     <section id="features" style={{ borderBottom: '1px solid var(--rule)' }}>
       <div style={{ maxWidth: 1340, margin: '0 auto', padding: isMobile ? '48px 20px' : '80px 48px' }}>
         <div className="pl-section-header" style={{ marginBottom: 22 }}>
-          <span>§ 03 / what's inside</span>
+          <span>§ 04 / what's inside</span>
         </div>
         <h2 className="pl-display" style={{ fontSize: isMobile ? 30 : 56, margin: isMobile ? '0 0 32px' : '0 0 52px', maxWidth: 800, lineHeight: isMobile ? 1.1 : undefined }}>
           More than a template tool.
@@ -294,7 +325,7 @@ function CtaSection({ onDemo, onSignup }) {
     <section style={{ borderBottom: '1px solid var(--rule)', background: 'var(--bg)', position: 'relative', overflow: 'hidden' }}>
       <div className="pl-gridbg" style={{ position: 'absolute', inset: 0, opacity: 0.6 }} />
       <div style={{ maxWidth: 1340, margin: '0 auto', padding: isMobile ? '64px 20px' : '110px 48px', position: 'relative', textAlign: 'center' }}>
-        <div className="pl-mono pl-caps" style={{ fontSize: 10, color: 'var(--fg-3)', marginBottom: 18 }}>§ 04 / get started</div>
+        <div className="pl-mono pl-caps" style={{ fontSize: 10, color: 'var(--fg-3)', marginBottom: 18 }}>§ 05 / get started</div>
         <h2 className="pl-display" style={{ fontSize: isMobile ? 44 : 96, margin: '0 0 26px', lineHeight: isMobile ? 1.05 : undefined }}>
           Ready to ship
           <br />
@@ -327,7 +358,7 @@ function ContactSection({ contactRef }) {
     <section ref={contactRef} id="contact" style={{ borderBottom: '1px solid var(--rule)' }}>
       <div style={{ maxWidth: 1340, margin: '0 auto', padding: isMobile ? '48px 20px' : '80px 48px' }}>
         <div className="pl-section-header" style={{ marginBottom: 22 }}>
-          <span>§ 05 / get in touch</span>
+          <span>§ 06 / get in touch</span>
         </div>
         <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : '1fr 1fr', gap: isMobile ? 28 : 80, alignItems: 'start' }}>
           <div>
@@ -571,6 +602,7 @@ export default function LandingPage({ onGoogleLogin, onSubmit, onForgotPassword,
       <Hero onDemo={goDemo} onSignup={openSignup} />
       <ReplacesSection />
       <HowSection />
+      <SeeItLiveSection onDemo={goDemo} />
       <FeaturesSection />
       <CtaSection onDemo={goDemo} onSignup={openSignup} />
       <ContactSection contactRef={contactRef} />
