@@ -15,6 +15,18 @@ TVÅ HÅRDA SKYDDSRÄCKEN (gäller alla agent-kort nedan):
 2. DETERMINISTISK FÖRST, LLM VALFRI, SERVER-NYCKEL, MÄTT. Grundgenerering = ren kod = 0 credits (CSV-parse, infer, mall, paginering, auto-bildval, brand). Vibe→mall via nyckelords-regeltabell, ingen LLM i grundläget. AI = opt-in "Förfina med AI", EN liten bounded Haiku-call (inte agent-loop), server-side på Calles nyckel (betatestare matar aldrig nycklar), med cache + rate-limit + meter. Budget-skydd är ett krav, inte en eftertanke.
 
 ---
+id: capture-site-domstyles-empty
+status: todo
+priority: P2
+tags: [bug, brand-ingest, capture-site, cloudflare]
+created: 2026-08-20
+---
+## capture-site: DOM ground-truth (domStyles) returnerar {} i prod
+Smoke-test 2026-08-20 (efter deploy): `/api/capture-site` screenshot-vägen funkar överallt (puppeteer renderar, 40–125 KB jpeg), MEN `domStyles` = `{}` på ALLA testade sajter (aesop, HN, tailwindcss; linear.app gav "Capture failed"). En lyckad `page.evaluate` returnerar alltid minst `bgColor:'#ffffff'` + font-fallbacks → tomt objekt betyder att evaluaten **kastar** under Cloudflare Browser Rendering (raden har `.catch(() => ({}))` som sväljer felet).
+KONSEKVENS: icke-blockerande. URL→design-hybriden funkar ändå via screenshot→VLM (analyze-design), men tappar 0-token-ground-truth-precisionen för typsnitt/färger (raden "DOM ground-truth wins" blir aldrig aktiv → alltid ren-VLM-fallback). Säljpunkten "läser sajtens riktiga färger/typsnitt gratis" gäller alltså inte i prod just nu.
+NÄSTA STEG: gör `.catch` icke-tyst (logga felet i svaret bakom en debug-flagga), redeploya, kör om ett capture mot tailwindcss.com och läs felet. Trolig orsak: CF Browser Renderings `page.evaluate(fn)` med closure/getComputedStyle-timing. Kräver Calles CF-deploy för att verifiera fix (capture-site är en Pages Function).
+
+---
 id: card-field-order-override
 status: done
 priority: P3
