@@ -14,7 +14,7 @@ import { trackAgentEvent, saveAgentMemory, sourceOfProposal } from '../../agent/
 import { buildProactiveSuggestions } from '../../agent/proactive';
 import { buildCsvImportProposal, fileLooksLikeExcel, fileTooBig } from '../../agent/fileImport';
 import { buildIngestPlan, applyIngestPlan, readDroppedItems, readDirectoryFileList } from '../../agent/ingestFolder';
-import { classifyDrop } from '../../lib/classifyDrop';
+import { classifyDrop, urlFromText } from '../../lib/classifyDrop';
 import { runIngestIntent } from '../../lib/brandIngest';
 import { conductorCommand } from '../../agent/conductorCommand';
 import { interpretAllPdfs, productsToTable } from '../../lib/interpretDocument';
@@ -402,6 +402,24 @@ export default function AssistantWidget() {
     const text = (typeof textOverride === 'string' ? textOverride : input).trim();
     if (!text || busy) return;
     if (typeof textOverride !== 'string') setInput('');
+
+    // A pasted/typed URL is the most natural "match my brand" gesture. Catch it
+    // client-side (0 credits) and offer the same in-chat ingest card as a drop,
+    // instead of shipping it to the router which answers "not related to your
+    // catalog" (Cowork fynd 3). urlFromText requires the WHOLE message to be a
+    // URL (bare domains need a known TLD) so abbreviations like "t.ex" or a
+    // sentence that merely contains a link are never hijacked.
+    const urlMsg = urlFromText(text);
+    if (urlMsg) {
+      const cls = classifyDrop({ text: urlMsg });
+      if (cls.intents?.length) {
+        addMessage({ role: 'user', text });
+        addMessage({ role: 'assistant', ingestChoice: { cls, payload: { url: cls.meta?.url }, count: 0 } });
+        trackAgentEvent('proposed', { source: 'rules', actionType: 'brand_ingest' });
+        return;
+      }
+    }
+
     addMessage({ role: 'user', text });
 
     // "ångra (det där)" i chatten = tryck på senaste kvittots ÅNGRA-knapp.

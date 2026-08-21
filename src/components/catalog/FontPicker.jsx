@@ -25,8 +25,15 @@ export default function FontPicker({ value, onChange, previewText, triggerClassN
     function handleClick(e) {
       if (ref.current && !ref.current.contains(e.target) && dropRef.current && !dropRef.current.contains(e.target)) setOpen(false);
     }
-    if (open) document.addEventListener('mousedown', handleClick);
-    return () => document.removeEventListener('mousedown', handleClick);
+    function handleKey(e) { if (e.key === 'Escape') { e.stopPropagation(); setOpen(false); } }
+    if (open) {
+      document.addEventListener('mousedown', handleClick);
+      document.addEventListener('keydown', handleKey);
+    }
+    return () => {
+      document.removeEventListener('mousedown', handleClick);
+      document.removeEventListener('keydown', handleKey);
+    };
   }, [open]);
 
   function handleOpen() {
@@ -34,11 +41,18 @@ export default function FontPicker({ value, onChange, previewText, triggerClassN
     if (!open && ref.current) {
       const rect = ref.current.getBoundingClientRect();
       const w = Math.min(320, Math.max(240, rect.width + 60));
-      setDropPos({
-        top: rect.bottom + 4,
-        left: Math.max(8, rect.right - w),
-        width: w,
-      });
+      const left = Math.max(8, rect.right - w);
+      // The list caps at max-h-96 (384px). If it won't fit below and there's more
+      // room above, flip it up — anchored to the trigger's TOP via `bottom` so it
+      // grows upward and stays glued to the trigger regardless of its height
+      // (Cowork fynd 6: the dropdown opened downward off the bottom of the view).
+      const DROP_H = 384;
+      const spaceBelow = window.innerHeight - rect.bottom;
+      if (spaceBelow < DROP_H && rect.top > spaceBelow) {
+        setDropPos({ bottom: Math.max(8, window.innerHeight - rect.top + 4), left, width: w });
+      } else {
+        setDropPos({ top: rect.bottom + 4, left, width: w });
+      }
     }
     setOpen(!open);
   }
@@ -111,7 +125,7 @@ export default function FontPicker({ value, onChange, previewText, triggerClassN
       </button>
 
       {open && (
-        <div ref={dropRef} className="fixed z-[9999] bg-white border border-gray-200 rounded-lg shadow-xl max-h-96 overflow-hidden flex flex-col" style={{ top: dropPos.top, left: dropPos.left, width: dropPos.width }}>
+        <div ref={dropRef} className="fixed z-[9999] bg-white border border-gray-200 rounded-lg shadow-xl max-h-96 overflow-hidden flex flex-col" style={{ top: dropPos.top, bottom: dropPos.bottom, left: dropPos.left, width: dropPos.width }}>
           {/* Search */}
           <div className="p-2 border-b border-gray-100">
             <input

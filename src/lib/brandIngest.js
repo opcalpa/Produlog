@@ -221,6 +221,26 @@ function cleanCapturedFont(name) {
   return normalized;
 }
 
+// An ACCENT color read straight from the DOM is usually the brand's — except two
+// traps that show up constantly: (1) the browser's default unstyled-link blue
+// (#0000EE / #0000FF and near), which is a link color, not a brand color; and
+// (2) (near-)white, which is invisible as an accent on a light catalog. Return
+// null for those so the VLM's tasteful pick wins instead. Non-hex values (rgb(),
+// named) are left untouched — we can't judge them. Accent ONLY: a white bg or a
+// blue heading can be perfectly legitimate.
+function cleanCapturedAccent(hex) {
+  if (typeof hex !== 'string') return null;
+  let h = hex.trim().toLowerCase();
+  const m3 = /^#([0-9a-f])([0-9a-f])([0-9a-f])$/.exec(h);
+  if (m3) h = `#${m3[1]}${m3[1]}${m3[2]}${m3[2]}${m3[3]}${m3[3]}`;
+  const m = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/.exec(h);
+  if (!m) return hex;
+  const r = parseInt(m[1], 16), g = parseInt(m[2], 16), b = parseInt(m[3], 16);
+  if (r < 60 && g < 60 && b > 170) return null;   // unstyled-link blue
+  if (r >= 240 && g >= 240 && b >= 240) return null; // (near-)white
+  return hex;
+}
+
 // Common premium/system fonts a VLM (or a site) may name that aren't in
 // FONT_LIST, mapped to the nearest font Produlog CAN load — so the AI's own
 // choice degrades to a beautiful loadable face instead of silently becoming
@@ -267,9 +287,13 @@ export async function captureSiteDesign(url) {
   if (data.error) return { error: data.error };
   const d = data.domStyles || {};
   // Drop generic/system-stack fonts and normalize case before they overlay the
-  // spec — colors (hex) are always usable, fonts are not.
+  // spec — most colors are usable, but the ACCENT has two DOM traps: the
+  // browser's unstyled-link blue and (near-)white — both read as "captured
+  // wrong" in a premium catalog. Null them so the VLM's aesthetic accent wins
+  // (same "DOM truth isn't always usable" gate we apply to fonts).
   d.headingFont = cleanCapturedFont(d.headingFont);
   d.bodyFont = cleanCapturedFont(d.bodyFont);
+  d.accentColor = cleanCapturedAccent(d.accentColor);
   let host = url; try { host = new URL(url).hostname.replace(/^www\./, ''); } catch { /* keep */ }
 
   if (data.screenshotBase64) {

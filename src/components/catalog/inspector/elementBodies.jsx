@@ -444,6 +444,7 @@ export function SectionBody({ single, onSnapshot }) {
             onChange={(e) => setKey('FontSize', Number(e.target.value))}
             style={{ flex: 1, accentColor: 'var(--accent)' }} />
           <input type="number" min={8} max={72} value={size}
+            onFocus={(e) => e.target.select()}
             onChange={(e) => setKey('FontSize', Number(e.target.value) || 13)}
             className="pl-mono" style={{ ...FIELD, width: 48, padding: '4px 6px' }} />
         </div>
@@ -481,6 +482,7 @@ export function SectionBody({ single, onSnapshot }) {
             onChange={(e) => setKey('DescFontSize', Number(e.target.value))}
             style={{ flex: 1, accentColor: 'var(--accent)' }} />
           <input type="number" min={8} max={48} value={descSize}
+            onFocus={(e) => e.target.select()}
             onChange={(e) => setKey('DescFontSize', Number(e.target.value) || 11)}
             className="pl-mono" style={{ ...FIELD, width: 48, padding: '4px 6px' }} />
         </div>
@@ -604,6 +606,7 @@ export function TextBody({ single, extraIds = [], scope, hasOverride, onSnapshot
                 onChange={(e) => apply('fontSize', Number(e.target.value))}
                 style={{ flex: 1, accentColor: accent }} />
               <input type="number" value={eff.fontSize}
+                onFocus={(e) => e.target.select()}
                 onChange={(e) => apply('fontSize', Number(e.target.value))}
                 className="pl-mono" style={{ ...FIELD, width: 52 }} />
             </div>

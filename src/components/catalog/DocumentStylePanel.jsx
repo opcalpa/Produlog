@@ -56,6 +56,7 @@ export default function DocumentStylePanel({ documentStyles, onDocumentStyleChan
         <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
           <div style={{ flex: 1, minWidth: 0 }}><FontSelect value={s.fontFamily} onChange={(v) => set('fontFamily', v)} /></div>
           <input type="number" min={8} max={24} value={s.fontSize}
+            onFocus={(e) => e.target.select()}
             onChange={(e) => set('fontSize', Number(e.target.value))}
             className="pl-mono" style={{ ...FIELD, width: 44 }} />
         </div>
@@ -65,6 +66,7 @@ export default function DocumentStylePanel({ documentStyles, onDocumentStyleChan
         <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
           <div style={{ flex: 1, minWidth: 0 }}><FontSelect value={s.headerFontFamily} onChange={(v) => set('headerFontFamily', v)} /></div>
           <input type="number" min={8} max={24} value={s.headerFontSize}
+            onFocus={(e) => e.target.select()}
             onChange={(e) => set('headerFontSize', Number(e.target.value))}
             className="pl-mono" style={{ ...FIELD, width: 44 }} />
           <button onClick={() => set('headerBold', !s.headerBold)} className="pl-mono"

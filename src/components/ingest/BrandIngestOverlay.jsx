@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { useT } from '../../i18n/useI18n';
-import { classifyDrop } from '../../lib/classifyDrop';
+import { classifyDrop, urlFromText } from '../../lib/classifyDrop';
 import { runIngestIntent, restoreDesignSnapshot } from '../../lib/brandIngest';
 import useGuestModal from '../../store/useGuestModal';
 
@@ -78,15 +78,40 @@ export default function BrandIngestOverlay() {
         payload: { file: files[0], files, url: cls.kind === 'url' ? cls.meta?.url : undefined },
       });
     };
+    // Cmd/Ctrl+V anywhere that ISN'T a text field = the same ingest gesture as a
+    // drop (Cowork fynd 3: pasting a URL was the natural move but nothing
+    // listened). We bow out when the paste lands in an input/textarea/
+    // contentEditable so fields keep their own paste, and only act on a pasted
+    // file or a bare URL — never on ordinary copied text.
+    const onPaste = (e) => {
+      const tag = (e.target?.tagName || '').toLowerCase();
+      if (tag === 'input' || tag === 'textarea' || e.target?.isContentEditable) return;
+      const cd = e.clipboardData;
+      if (!cd) return;
+      const files = Array.from(cd.files || []);
+      const raw = cd.getData('text/uri-list') || cd.getData('text/plain') || '';
+      const url = urlFromText(raw);
+      if (!files.length && !url) return;   // nothing ingestable (plain copied text)
+      const cls = classifyDrop({ files, text: files.length ? '' : url });
+      if (!cls.intents?.length) return;
+      e.preventDefault();
+      setResult(null);
+      setDialog({
+        cls,
+        payload: { file: files[0], files, url: cls.kind === 'url' ? cls.meta?.url : undefined },
+      });
+    };
     window.addEventListener('dragenter', onEnter);
     window.addEventListener('dragleave', onLeave);
     window.addEventListener('dragover', onOver);
     window.addEventListener('drop', onDrop);
+    window.addEventListener('paste', onPaste);
     return () => {
       window.removeEventListener('dragenter', onEnter);
       window.removeEventListener('dragleave', onLeave);
       window.removeEventListener('dragover', onOver);
       window.removeEventListener('drop', onDrop);
+      window.removeEventListener('paste', onPaste);
     };
   }, [reset]);
 

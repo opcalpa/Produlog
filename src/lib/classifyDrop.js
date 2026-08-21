@@ -41,6 +41,28 @@ export function isUrlString(s) {
   }
 }
 
+// Common TLDs used to tell a bare domain (aesop.com) from an abbreviation that
+// merely LOOKS like one (Swedish "t.ex", "bl.a", "m.m", or "3.5") — the latter
+// are all valid URL hosts syntactically, so isUrlString('https://t.ex') is true.
+// A typed/pasted brand link almost always ends in one of these; requiring it
+// kills the false positives that would otherwise fire brand-ingest mid-sentence.
+const COMMON_TLD = /\.(com|net|org|io|co|shop|store|design|studio|art|nu|app|xyz|se|no|dk|fi|is|de|fr|nl|uk|eu|us|ca|au|es|it|ch|be|at|pl|pt|jp|cn|in|br)(?:\/|$)/i;
+
+// Turn free text into a usable http(s) URL, or null. Accepts a full URL as-is;
+// promotes a bare domain (aesop.com, byredo.com/en) to https:// ONLY when it
+// carries a known TLD. Whitespace anywhere → not a URL. Shared by the Kaisa
+// send-guard and the global paste listener so both judge URLs identically.
+export function urlFromText(text) {
+  const t = (text || '').trim();
+  if (!t || /\s/.test(t)) return null;
+  if (isUrlString(t)) return t;
+  if (/^[a-z0-9-]+(\.[a-z0-9-]+)+(\/\S*)?$/i.test(t) && COMMON_TLD.test(t)) {
+    const candidate = 'https://' + t;
+    if (isUrlString(candidate)) return candidate;
+  }
+  return null;
+}
+
 // Classify one File. Returns { kind, label, question, intents:[{token,label,primary?}], meta }.
 export function classifyFile(file) {
   const name = file?.name || '';
