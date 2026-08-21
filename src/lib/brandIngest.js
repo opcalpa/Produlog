@@ -84,6 +84,20 @@ export function applyDesignSpec(spec) {
   if (b) resolved.bodyFont = b; else delete resolved.bodyFont;
 
   const page = useCatalogPageStore.getState();
+  const profile = useProfileStore.getState();
+
+  // Capture the exact BEFORE-state so the ingest is fully reversible in ONE
+  // action. A URL/PDF/image drop rewrites typography AND the palette across two
+  // separate stores (catalog documentStyles + profile brandColors), and those
+  // live on different undo tracks (the toolbar Undo reads the useUndoRedo hook,
+  // not this lib call) — so the drop-overlay path had no working undo at all.
+  // We snapshot both here and hand the caller a `restoreDesignSnapshot`-ready
+  // object for an explicit "Undo style match" button. See [[brandIngest]].
+  const undo = {
+    documentStyles: JSON.parse(JSON.stringify(page.documentStyles || {})),
+    brandColors: JSON.parse(JSON.stringify(profile.brandColors || [])),
+  };
+
   page.snapshot?.();
   const patch = specToDocumentStyles(resolved);
   if (patch) {
@@ -93,7 +107,6 @@ export function applyDesignSpec(spec) {
     page.setDocumentStyle(patch);
   }
 
-  const profile = useProfileStore.getState();
   const colors = [
     spec.accentColor && { name: 'Accent', hex: spec.accentColor },
     spec.headingColor && { name: 'Heading', hex: spec.headingColor },
@@ -106,7 +119,24 @@ export function applyDesignSpec(spec) {
   [resolved.headingFont, resolved.bodyFont].filter(Boolean).forEach((name) => {
     try { profile.addCustomFont?.({ name }); } catch { /* best-effort */ }
   });
-  return { applied: true, description: spec.description || '', fonts: [resolved.headingFont, resolved.bodyFont].filter(Boolean) };
+  return { applied: true, description: spec.description || '', fonts: [resolved.headingFont, resolved.bodyFont].filter(Boolean), undo };
+}
+
+// Reverse an applyDesignSpec() in one gesture: put the captured documentStyles
+// and brandColors back. setDocumentStyle merges, but `before` is the COMPLETE
+// pre-ingest documentStyles object (fixed shape from defaultDocumentStyles), so
+// merging it wholesale overwrites every value the ingest touched back to what it
+// was. Registered fonts are left in the picker (additive, harmless). Returns
+// true when there was something to restore.
+export function restoreDesignSnapshot(undo) {
+  if (!undo) return false;
+  try {
+    if (undo.documentStyles) useCatalogPageStore.getState().setDocumentStyle(undo.documentStyles);
+    if (undo.brandColors) useProfileStore.getState().setBrandColors(undo.brandColors);
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 // ── DATA capture (sheet/pdf → {headers, rows}) ───────────────────────────
@@ -308,14 +338,14 @@ export async function runIngestIntent(token, cls, payload = {}) {
         if (table.error === 'LOGIN_REQUIRED') return { needLogin: true };
         const design = await pdfToDesign(file);
         if (design.error === 'LOGIN_REQUIRED') return { needLogin: true };
-        let rows = 0, columns = 0, designApplied = false;
+        let rows = 0, columns = 0, designApplied = false, undo;
         if (!table.error && !table.userError) {
           useTableStore.getState().importData(table.headers, table.rows);
           rows = table.rows.length; columns = table.headers.length;
         }
-        if (!design.error && design.spec) { applyDesignSpec(design.spec); designApplied = true; }
+        if (!design.error && design.spec) { const a = applyDesignSpec(design.spec); designApplied = true; undo = a.undo; }
         if (!rows && !designApplied) return { error: table.error || design.error || 'NO_RESULT' };
-        return { ok: true, kind: 'ingestBoth', nav: 'data', rows, columns, designApplied };
+        return { ok: true, kind: 'ingestBoth', nav: 'data', rows, columns, designApplied, undo };
       }
       case 'addToLibrary': {
         const list = files?.length ? files : (file ? [file] : []);

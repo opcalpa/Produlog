@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { useT } from '../../i18n/useI18n';
 import { classifyDrop } from '../../lib/classifyDrop';
-import { runIngestIntent } from '../../lib/brandIngest';
+import { runIngestIntent, restoreDesignSnapshot } from '../../lib/brandIngest';
 import useGuestModal from '../../store/useGuestModal';
 
 /* BrandIngestOverlay — the global "drop → detect → confirm → apply" layer.
@@ -191,16 +191,23 @@ export default function BrandIngestOverlay() {
 }
 
 function ResultToast({ result, t, onClose }) {
+  const [undone, setUndone] = useState(false);
+  // A design ingest silently rewrote typography + palette — give the user a real
+  // way back before the toast fades. Keep that toast up longer (12s) than a
+  // plain confirmation (6s) so "Undo style match" is actually reachable.
+  const canUndoDesign = result.ok && !!result.undo
+    && (result.kind === 'applyDesign' || result.kind === 'captureUrl' || result.kind === 'ingestBoth');
   useEffect(() => {
     if (result.error || result.ok) {
-      const id = setTimeout(onClose, 6000);
+      const id = setTimeout(onClose, canUndoDesign && !undone ? 12000 : 6000);
       return () => clearTimeout(id);
     }
-  }, [result, onClose]);
+  }, [result, onClose, canUndoDesign, undone]);
 
   let msg = '';
   let tone = 'ok';
-  if (result.needLogin) { msg = t('ingestNeedLogin'); tone = 'warn'; }
+  if (undone) { msg = t('ingestUndoneDesign'); tone = 'ok'; }
+  else if (result.needLogin) { msg = t('ingestNeedLogin'); tone = 'warn'; }
   else if (result.error) {
     tone = 'warn';
     const map = { UNSUPPORTED_FILE: 'ingestErrUnsupported', EMPTY: 'ingestErrEmpty', NO_PRODUCTS: 'ingestErrNoProducts', NOT_IMAGE: 'ingestErrNotImage', NO_DESIGN: 'ingestErrNoDesign' };
@@ -224,6 +231,12 @@ function ResultToast({ result, t, onClose }) {
       }}>
         <span>{tone === 'warn' ? '⚠' : '✓'}</span>
         <span>{msg}</span>
+        {canUndoDesign && !undone && (
+          <button onClick={() => { if (restoreDesignSnapshot(result.undo)) setUndone(true); }}
+            style={{ background: 'none', border: 'none', color: 'var(--accent, #8b8bff)', cursor: 'pointer', fontWeight: 600, whiteSpace: 'nowrap' }}>
+            {t('ingestUndoDesign')}
+          </button>
+        )}
         {result.needLogin && (
           <button onClick={() => { useGuestModal.getState().show({ reason: 'upload' }); onClose(); }}
             style={{ background: 'none', border: 'none', color: 'var(--accent, #8b8bff)', cursor: 'pointer', fontWeight: 600 }}>
