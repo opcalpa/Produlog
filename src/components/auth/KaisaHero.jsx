@@ -15,43 +15,27 @@ import { trackActivation, KAISA_HERO } from '../../lib/activation'
    inside the app. This teaser's payoff is the logged-in ingest.
 
    Copy lives in the FLOWS/COPY data below so it stays localizable later; the
-   surrounding LandingPage is English-only today, so this matches it. The
-   free-text router accepts EN + SV keywords so a Swedish visitor still routes.
+   surrounding LandingPage is English-only today, so this matches it.
+   BUTTONS ONLY (Calle 2026-08-23): no free-text input on the public page — a
+   scripted demo pretending to take prompts under-delivers. Every run is a
+   curated chip; replays rotate through the pre-baked palettes so a second
+   click on the same chip delivers a visibly different brand.
    Design tokens + accent are inherited from produlog-system.css; accent is on
    the CTA only (Renaida rule).
    ========================================================================= */
 
-// Pre-baked brand palettes for "drop your look" + "vibe". No fetch happens —
-// a typed URL/vibe is keyword-matched to one of these so the preview feels
-// live while staying honest (it's a scripted preview; the real read is inside).
+// Pre-baked brand palettes for the chips. No fetch happens — each run is
+// scripted against one of these so the preview feels live while staying
+// honest (it's a scripted preview; the real read is inside).
 const PALETTES = {
-  linen: { key: 'linen', vibe: 'warm · editorial · linen', paper: '#f3eee4', ink: '#1a1a1a', accent: '#c47a4a', sub: '#7a6a58', name: 'Maja Linen Studio' },
-  brass: { key: 'brass', vibe: 'dark · architectural · brass', paper: '#ece9e3', ink: '#141416', accent: '#b78a3d', sub: '#4a4a4a', name: 'Nordbrenn Lighting' },
-  clay: { key: 'clay', vibe: 'soft · matte · ceramic', paper: '#efe9df', ink: '#211d1a', accent: '#9c6b4a', sub: '#6b6258', name: 'Studio Argile' },
+  linen: { key: 'linen', vibe: 'warm · editorial · linen', paper: '#f3eee4', ink: '#1a1a1a', accent: '#c47a4a', sub: '#7a6a58', name: 'Maja Linen Studio', domain: 'maja-linen.com' },
+  brass: { key: 'brass', vibe: 'dark · architectural · brass', paper: '#ece9e3', ink: '#141416', accent: '#b78a3d', sub: '#4a4a4a', name: 'Nordbrenn Lighting', domain: 'nordbrenn.no' },
+  clay: { key: 'clay', vibe: 'soft · matte · ceramic', paper: '#efe9df', ink: '#211d1a', accent: '#9c6b4a', sub: '#6b6258', name: 'Studio Argile', domain: 'studio-argile.fr' },
 }
 
-function pickPalette(text) {
-  const s = (text || '').toLowerCase()
-  if (/dark|black|architect|brass|lux|lighting|metal|bold|dramatic|smok|mörk|natt|lyx/.test(s)) return PALETTES.brass
-  if (/clay|ceramic|matte|stone|earth|craft|quiet|grey|gray|lera|keramik|sten|mjuk/.test(s)) return PALETTES.clay
-  return PALETTES.linen
-}
-
-function domainFrom(text) {
-  const m = (text || '').match(/([a-z0-9-]+\.[a-z]{2,})(\/|\s|$)/i)
-  return m ? m[1].toLowerCase() : null
-}
-
-// Free-text → nearest flow. EN + SV keywords. Returns a flow id or null.
-function routeText(text) {
-  const s = (text || '').toLowerCase().trim()
-  if (!s) return null
-  if (domainFrom(s) || /url|link|shop|site|store|website|butik|länk|sajt|hemsida|\.com|\.se|http/.test(s)) return 'look'
-  if (/vibe|mood|feel|warm|dark|soft|editorial|aesthetic|style|känsla|stämning|stil/.test(s)) return 'vibe'
-  if (/csv|excel|spreadsheet|sheet|row|column|price|kalkylark|rad|kolumn|pris|tabell/.test(s)) return 'sheet'
-  if (/language|languages|translate|linesheet|wholesale|market|export|språk|översätt|grossist|marknad/.test(s)) return 'langs'
-  return null
-}
+// Rotation order for successive runs — first click always lands on linen
+// (the warmest, most on-brand look), replays walk the wheel.
+const PALETTE_ORDER = [PALETTES.linen, PALETTES.brass, PALETTES.clay]
 
 // All visitor-facing copy lives here, bilingual. useLang() (the same store the
 // whole app uses — it auto-detects `sv` browsers AND honours a stored choice)
@@ -69,13 +53,10 @@ const COPY = {
       { id: 'langs', label: 'Every language', hint: 'one catalog, many markets' },
     ],
     chipTrigger: {
-      look: 'Drop your look · maja-linen.com',
-      vibe: 'warm · editorial · linen',
       sheet: 'Turn a messy spreadsheet into a card',
       langs: 'One catalog, every language',
     },
     lookTrigger: (dom) => `Read my look · ${dom}`,
-    yourShop: 'your shop',
     flows: {
       look: (p, label) => ({
         beats: [
@@ -114,8 +95,6 @@ const COPY = {
         cta: 'Sell in every language → Start free',
       }),
     },
-    fallback: "This preview is scripted — but I do exactly this for real inside Produlog, on your own products. Want to try it?",
-    fallbackCta: 'Build it for real → Start free',
     status: { preview: 'scripted preview', building: 'building…', done: 'done ✓' },
     stageIdle1: 'Kaisa builds it here',
     stageIdle2: 'pick a prompt on the left →',
@@ -123,8 +102,7 @@ const COPY = {
     footerNote: "scripted preview · the real Kaisa reads your own brand once you're in",
     openDemo: 'open full demo →',
     orOpenDemo: 'or open the full demo →',
-    placeholderIdle: 'or type a URL, a vibe, anything…',
-    placeholderCta: 'ask for something else…',
+    tryAnother: 'try another — same chip gives a new brand',
     before: 'before · raw row', after: 'after · styled card',
     langsFoot: 'one source · every market',
     collection: 'The collection', pieces: (n) => `${n} pieces`,
@@ -138,13 +116,10 @@ const COPY = {
       { id: 'langs', label: 'Alla språk', hint: 'en katalog, många marknader' },
     ],
     chipTrigger: {
-      look: 'Släpp din look · maja-linen.com',
-      vibe: 'varm · redaktionell · linne',
       sheet: 'Gör ett stökigt kalkylark till ett kort',
       langs: 'En katalog, alla språk',
     },
     lookTrigger: (dom) => `Läs min look · ${dom}`,
-    yourShop: 'din shop',
     flows: {
       look: (p, label) => ({
         beats: [
@@ -183,8 +158,6 @@ const COPY = {
         cta: 'Sälj på alla språk → Kom igång gratis',
       }),
     },
-    fallback: 'Den här förhandsvisningen är scriptad — men jag gör precis detta på riktigt inne i Produlog, på dina egna produkter. Vill du testa?',
-    fallbackCta: 'Bygg det på riktigt → Kom igång gratis',
     status: { preview: 'scriptad förhandsvisning', building: 'bygger…', done: 'klar ✓' },
     stageIdle1: 'Kaisa bygger den här',
     stageIdle2: 'välj en prompt till vänster →',
@@ -192,8 +165,7 @@ const COPY = {
     footerNote: 'scriptad förhandsvisning · riktiga Kaisa läser ditt eget varumärke när du är inne',
     openDemo: 'öppna full demo →',
     orOpenDemo: 'eller öppna hela demot →',
-    placeholderIdle: 'eller skriv en URL, en känsla, vad som helst…',
-    placeholderCta: 'be om något annat…',
+    tryAnother: 'testa fler — samma knapp ger ett nytt varumärke',
     before: 'före · rå rad', after: 'efter · stajlat kort',
     langsFoot: 'en källa · varje marknad',
     collection: 'Kollektionen', pieces: (n) => `${n} delar`,
@@ -279,7 +251,9 @@ function ArtifactCatalog({ p, lang = 'en' }) {
         </div>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 8, flex: 1 }}>
           {products.map((name, i) => (
-            <div key={i}>
+            // Staggered entrance — the page visibly "fills in" product by
+            // product, which is the delivery wow of the scripted build.
+            <div key={i} style={{ animation: 'pl-fade-up 0.4s ease-out both', animationDelay: `${120 + i * 90}ms` }}>
               <Swatch p={p} i={i} />
               <div style={{ fontFamily: 'Fraunces, serif', fontSize: 8, marginTop: 3, lineHeight: 1.15 }}>{name}</div>
               <div className="pl-mono" style={{ fontSize: 6, color: p.accent, marginTop: 1 }}>{prices[i]}</div>
@@ -305,8 +279,8 @@ function ArtifactBeforeAfter({ p, lang = 'en' }) {
           ML-101,<span style={{ color: 'var(--fg-2)' }}>Lina Bedlinen Set</span>,Bedroom,,,<span style={{ color: 'var(--fg-2)' }}>€189</span>
         </div>
       </div>
-      <div className="pl-mono" style={{ color: 'var(--accent)', textAlign: 'center', fontSize: 16, lineHeight: 1 }}>↓</div>
-      <div style={{ width: '100%' }}>
+      <div className="pl-mono" style={{ color: 'var(--accent)', textAlign: 'center', fontSize: 16, lineHeight: 1, animation: 'pl-fade-up 0.35s ease-out both', animationDelay: '250ms' }}>↓</div>
+      <div style={{ width: '100%', animation: 'pl-fade-up 0.45s ease-out both', animationDelay: '450ms' }}>
         <div className="pl-mono pl-caps" style={{ fontSize: 8, color: 'var(--fg-4)', marginBottom: 5 }}>{c.after}</div>
         <div className="pl-paper" style={{ background: p.paper, color: p.ink, padding: 12, boxShadow: '0 16px 40px -12px rgba(0,0,0,0.5)', maxWidth: 150, margin: '0 auto' }}>
           <Swatch p={p} i={0} />
@@ -377,7 +351,6 @@ export default function KaisaHero({ onDemo, onSignup }) {
   const [typing, setTyping] = useState(false)
   const [artifact, setArtifact] = useState(null) // { kind, palette }
   const [cta, setCta] = useState(null)
-  const [input, setInput] = useState('')
   const [running, setRunning] = useState(false)
   const [status, setStatus] = useState('preview') // key into COPY[lang].status
 
@@ -399,7 +372,7 @@ export default function KaisaHero({ onDemo, onSignup }) {
     const myRun = ++runIdRef.current
     clearTimers()
     activeFlowRef.current = flow.id
-    trackActivation(KAISA_HERO.FLOW, { flow: flow.id, via })
+    trackActivation(KAISA_HERO.FLOW, { flow: flow.id, via, palette: flow.palette?.key })
     setRunning(true)
     setArtifact(null)
     setCta(null)
@@ -428,39 +401,19 @@ export default function KaisaHero({ onDemo, onSignup }) {
     trackActivation(KAISA_HERO.BUILT, { flow: flow.id })
   }
 
-  function startChip(chipId) {
-    const label = c.chipTrigger[chipId]
-    if (COPY[lang]?.flows[chipId] || COPY.en.flows[chipId]) return runFlow(buildFlow(chipId, PALETTES.linen, label, lang))
-  }
+  // Every run rotates the palette wheel, so replaying ANY chip delivers a
+  // visibly different brand. The chip label reflects the palette it will use
+  // where that reads naturally (look = its domain, vibe = its descriptors).
+  const spinRef = useRef(0)
 
-  function submitText(e) {
-    e?.preventDefault()
-    const text = input.trim()
-    if (!text || running) return
-    setInput('')
-    const id = routeText(text)
-    if (id === 'look') {
-      const dom = domainFrom(text) || c.yourShop
-      return runFlow(buildFlow('look', pickPalette(text), c.lookTrigger(dom), lang), 'text')
-    }
-    if (id === 'vibe') return runFlow(buildFlow('vibe', pickPalette(text), text, lang), 'text')
-    if (id === 'sheet') return runFlow(buildFlow('sheet', pickPalette(text), text, lang), 'text')
-    if (id === 'langs') return runFlow(buildFlow('langs', PALETTES.linen, text, lang), 'text')
-    // Warm fallback — never a dead end. Nudge to the real thing behind login.
-    const myRun = ++runIdRef.current
-    clearTimers()
-    activeFlowRef.current = 'fallback'
-    trackActivation(KAISA_HERO.FALLBACK, {})
-    setArtifact(null)
-    setMessages((m) => [...m, { role: 'user', text }])
-    ;(async () => {
-      setTyping(true)
-      await wait(700)
-      if (myRun !== runIdRef.current) return
-      setTyping(false)
-      setMessages((m) => [...m, { role: 'kaisa', text: c.fallback }])
-      setCta({ label: c.fallbackCta, action: 'signup' })
-    })()
+  function startChip(chipId) {
+    if (!(COPY[lang]?.flows[chipId] || COPY.en.flows[chipId])) return
+    const p = PALETTE_ORDER[spinRef.current++ % PALETTE_ORDER.length]
+    const label =
+      chipId === 'look' ? c.lookTrigger(p.domain)
+      : chipId === 'vibe' ? p.vibe
+      : c.chipTrigger[chipId]
+    return runFlow(buildFlow(chipId, p, label, lang))
   }
 
   const doCta = (action) => {
@@ -519,9 +472,12 @@ export default function KaisaHero({ onDemo, onSignup }) {
             )}
           </div>
 
-          {/* chips + cta + input */}
+          {/* cta + chips — buttons only, no free text on the public page.
+              The chips stay after a run so the visitor can fire the next
+              flow (or the same one again — the palette wheel makes replays
+              land on a new brand). */}
           <div style={{ padding: '8px 12px 12px', borderTop: '1px solid var(--rule)', display: 'flex', flexDirection: 'column', gap: 8 }}>
-            {cta ? (
+            {cta && (
               <button
                 onClick={() => doCta(cta.action)}
                 className="pl-mono pl-caps pl-cta-acid"
@@ -529,38 +485,29 @@ export default function KaisaHero({ onDemo, onSignup }) {
               >
                 {cta.label}
               </button>
-            ) : (
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6 }}>
-                {c.chips.map((chip) => (
-                  <button
-                    key={chip.id}
-                    onClick={() => startChip(chip.id)}
-                    disabled={running}
-                    className="pl-mono"
-                    style={{ textAlign: 'left', padding: '7px 9px', border: '1px solid var(--rule-2)', background: 'transparent', color: 'var(--fg-2)', fontSize: 10, opacity: running ? 0.5 : 1, cursor: running ? 'default' : 'pointer', lineHeight: 1.3 }}
-                    onMouseEnter={(e) => { if (!running) e.currentTarget.style.borderColor = 'var(--rule-3)' }}
-                    onMouseLeave={(e) => { e.currentTarget.style.borderColor = 'var(--rule-2)' }}
-                  >
-                    <span className="pl-caps" style={{ color: 'var(--fg)', letterSpacing: '0.04em' }}>{chip.label}</span>
-                    <br />
-                    <span style={{ color: 'var(--fg-4)', fontSize: 9 }}>{chip.hint}</span>
-                  </button>
-                ))}
+            )}
+            {cta && (
+              <div className="pl-mono pl-caps" style={{ fontSize: 8, color: 'var(--fg-4)', textAlign: 'center', letterSpacing: '0.08em' }}>
+                {c.tryAnother}
               </div>
             )}
-
-            <form onSubmit={submitText} style={{ display: 'flex', gap: 6 }}>
-              <input
-                value={input}
-                onChange={(e) => setInput(e.target.value)}
-                placeholder={cta ? c.placeholderCta : c.placeholderIdle}
-                className="pl-input pl-mono"
-                style={{ flex: 1, padding: '9px 11px', fontSize: 11, minWidth: 0 }}
-              />
-              <button type="submit" disabled={running || !input.trim()} className="pl-mono pl-caps" style={{ padding: '9px 12px', fontSize: 10, border: '1px solid var(--rule-2)', color: 'var(--fg-2)', background: 'transparent', opacity: running || !input.trim() ? 0.4 : 1, cursor: running || !input.trim() ? 'default' : 'pointer' }}>
-                ↵
-              </button>
-            </form>
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6 }}>
+              {c.chips.map((chip) => (
+                <button
+                  key={chip.id}
+                  onClick={() => startChip(chip.id)}
+                  disabled={running}
+                  className="pl-mono"
+                  style={{ textAlign: 'left', padding: '7px 9px', border: '1px solid var(--rule-2)', background: 'transparent', color: 'var(--fg-2)', fontSize: 10, opacity: running ? 0.5 : 1, cursor: running ? 'default' : 'pointer', lineHeight: 1.3 }}
+                  onMouseEnter={(e) => { if (!running) e.currentTarget.style.borderColor = 'var(--rule-3)' }}
+                  onMouseLeave={(e) => { e.currentTarget.style.borderColor = 'var(--rule-2)' }}
+                >
+                  <span className="pl-caps" style={{ color: 'var(--fg)', letterSpacing: '0.04em' }}>{chip.label}</span>
+                  <br />
+                  <span style={{ color: 'var(--fg-4)', fontSize: 9 }}>{chip.hint}</span>
+                </button>
+              ))}
+            </div>
             {cta && (
               <button onClick={() => doCta('demo')} className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--fg-4)', background: 'transparent', border: 0, textAlign: 'center', cursor: 'pointer' }}>
                 {c.orOpenDemo}
