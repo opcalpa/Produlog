@@ -13,7 +13,7 @@ import { deriveCategories } from '../../../utils/deriveCategories';
 import { FREE_ROLES, categoryFromElementId, rowIdFromElementId, pickFirst, roleLabel } from './helpers';
 import { useT } from '../../../i18n/useI18n';
 import { BodyPlaceholder, PositionControl, ContactFieldsControl, FreeElementPosition } from './controls';
-import { PageBody, PageHeaderBody, PageFooterBody, PageNumberBody, DividerBody } from './pageBodies';
+import { PageBody, PageHeaderBody, PageFooterBody, PageNumberBody, DividerBody, CardRuleBody } from './pageBodies';
 import { TextBody, ImageBody, LogoBody, CardBody, SectionBody, FreeElementBody, CoverBody } from './elementBodies';
 
 // Renders the Tables-style vertical data form for the selected element.
@@ -118,6 +118,8 @@ export function SelectedBody({ single, extraIds = [], scope, hasOverride, onSnap
     body = <CardBody single={single} extraIds={extraIds} hasOverride={hasOverride} onSnapshot={onSnapshot} />;
   } else if (role === 'coverDivider') {
     body = <DividerBody single={single} scope={scope} onSnapshot={onSnapshot} />;
+  } else if (role === 'productRule') {
+    body = <CardRuleBody single={single} scope={scope} onSnapshot={onSnapshot} />;
   } else if (role === 'freeText' || role === 'freeShape' || role === 'freeImage') {
     body = <FreeElementBody single={single} onSnapshot={onSnapshot} />;
   } else if (role === 'cover') {

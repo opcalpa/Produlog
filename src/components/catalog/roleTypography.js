@@ -26,6 +26,21 @@ export function priceStyle(ds) {
   };
 }
 
+// productEyebrow — the small "02 · KITCHEN" kicker above the product name on
+// minimal cards. Own documentStyles keys (cascade: eyebrow → body font,
+// accent → heading colour) so it's a first-class selectable object like name
+// and price, with the previously-hardcoded values as fallbacks.
+export function eyebrowStyle(ds) {
+  return {
+    fontFamily: ds.eyebrowFontFamily || ds.fontFamily,
+    fontSize: `${ds.eyebrowFontSize || 8}px`,
+    fontWeight: ds.eyebrowFontWeight || '400',
+    color: ds.eyebrowColor || ds.accentColor || ds.headingColor,
+    letterSpacing: '0.22em',
+    textTransform: 'uppercase',
+  };
+}
+
 // productMeta — secondary cells (SKU, Category label, etc). Previously inherited
 // from priceStyle which forced coupling between Price and Meta typography. Now
 // has its own documentStyles keys (cascade: meta → body) so users can style

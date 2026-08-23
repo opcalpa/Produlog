@@ -68,6 +68,12 @@ export function cellElementId(rowId, headerId) {
 export function nameElementId(rowId) {
   return `row-${rowId}::name`;
 }
+export function eyebrowElementId(rowId) {
+  return `row-${rowId}::eyebrow`;
+}
+export function ruleElementId(rowId) {
+  return `row-${rowId}::rule`;
+}
 export function imageElementId(rowId) {
   return `row-${rowId}::image`;
 }
@@ -87,6 +93,8 @@ export const ROLE = {
   image: 'productImage',
   card: 'productCard',
   section: 'sectionTitle',
+  eyebrow: 'productEyebrow',
+  rule: 'productRule',
 };
 
 /** Build the set of currently-valid element-ids for gcOverrides(). */
@@ -97,6 +105,8 @@ export function collectValidIds(rows, headers) {
     ids.add(nameElementId(row.id));
     ids.add(imageElementId(row.id));
     ids.add(cardElementId(row.id));
+    ids.add(eyebrowElementId(row.id));
+    ids.add(ruleElementId(row.id));
     for (const h of headers || []) ids.add(cellElementId(row.id, h.id));
   }
   return ids;

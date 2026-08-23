@@ -257,3 +257,73 @@ export function DividerBody({ single, scope, onSnapshot }) {
     </div>
   );
 }
+
+// The small rule under the product name on minimal cards — its own object
+// type (role productRule), separate from the cover Divider so their global
+// styles don't fight (a 54px cover rule would swallow a 32px card rule).
+// GLOBAL writes ds.cardRule{Color,Thickness,Length,Opacity} → every card;
+// OVERRIDE writes plain CSS onto the selected rule's override entry.
+const CARD_RULE_DEFAULTS = { thickness: 1, length: 32, opacity: 0.4 };
+export function CardRuleBody({ single, scope, onSnapshot }) {
+  const t = useT();
+  const ds = useCatalogPageStore((s) => s.documentStyles);
+  const overrides = useCatalogPageStore((s) => s.overrides);
+  const setDocumentStyle = useCatalogPageStore((s) => s.setDocumentStyle);
+  const setOverride = useCatalogPageStore((s) => s.setOverride);
+  const isOverride = scope === 'override';
+  const ov = overrides[single.id]?.overrides || {};
+
+  const gColor = ds.cardRuleColor || ds.accentColor || '#1a1a1a';
+  const gThickness = ds.cardRuleThickness ?? CARD_RULE_DEFAULTS.thickness;
+  const gLength = ds.cardRuleLength ?? CARD_RULE_DEFAULTS.length;
+  const gOpacity = ds.cardRuleOpacity ?? CARD_RULE_DEFAULTS.opacity;
+  const color = isOverride ? (ov.background ?? gColor) : gColor;
+  const thickness = isOverride ? (ov.height ?? gThickness) : gThickness;
+  const length = isOverride ? (ov.width ?? gLength) : gLength;
+  const opacity = isOverride ? (ov.opacity ?? gOpacity) : gOpacity;
+
+  const set = (globalPatch, cssPatch) => {
+    onSnapshot?.();
+    if (isOverride) setOverride(single.id, 'productRule', cssPatch);
+    else setDocumentStyle(globalPatch);
+  };
+
+  return (
+    <div style={{ padding: '14px 16px' }}>
+      <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--fg-3)', marginBottom: 10 }}>{t('roleDivider')}</div>
+      <div style={ROW}>
+        <span style={LABEL}>{t('pgColorCaps')}</span>
+        <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
+          <ColorField value={color} onChange={(hex) => set({ cardRuleColor: hex }, { background: hex })} title={t('pgDividerColor')} />
+          <input type="text" value={color} onChange={(e) => set({ cardRuleColor: e.target.value }, { background: e.target.value })} style={FIELD} />
+        </div>
+      </div>
+      <div style={ROW}>
+        <span style={LABEL}>{t('pgThicknessCaps')}</span>
+        <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+          <input type="range" min={1} max={8} value={thickness} onChange={(e) => set({ cardRuleThickness: Number(e.target.value) }, { height: Number(e.target.value) })} style={{ flex: 1 }} />
+          <span className="pl-mono" style={{ fontSize: 10, color: 'var(--fg-3)', width: 28, textAlign: 'right' }}>{thickness}px</span>
+        </div>
+      </div>
+      <div style={ROW}>
+        <span style={LABEL}>{t('pgLengthCaps')}</span>
+        <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+          <input type="range" min={8} max={200} value={Math.min(length, 200)} onChange={(e) => set({ cardRuleLength: Number(e.target.value) }, { width: Number(e.target.value) })} style={{ flex: 1 }} />
+          <span className="pl-mono" style={{ fontSize: 10, color: 'var(--fg-3)', width: 32, textAlign: 'right' }}>{length}px</span>
+        </div>
+      </div>
+      <div style={ROW}>
+        <span style={LABEL}>{t('s3Opacity')}</span>
+        <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+          <input type="range" min={10} max={100} value={Math.round(opacity * 100)} onChange={(e) => set({ cardRuleOpacity: Number(e.target.value) / 100 }, { opacity: Number(e.target.value) / 100 })} style={{ flex: 1 }} />
+          <span className="pl-mono" style={{ fontSize: 10, color: 'var(--fg-3)', width: 32, textAlign: 'right' }}>{Math.round(opacity * 100)}%</span>
+        </div>
+      </div>
+      <div className="pl-mono" style={{ fontSize: 9, color: 'var(--fg-4)', marginTop: 4, lineHeight: 1.5 }}>
+        {isOverride
+          ? t('pgDividerOverrideHint')
+          : t('pgDividerGlobalHint')}
+      </div>
+    </div>
+  );
+}

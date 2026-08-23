@@ -104,7 +104,7 @@ export default function EditorInspector({ onSnapshot, onReplaceImage, width = 28
   // body into the same vertical "All fields" form that Tables renders.
   // Lets the user edit row/category data without leaving Catalog mode.
   const [mode, setMode] = useState('style');
-  const productRoles = ['productName', 'productPrice', 'productMeta', 'productDesc', 'productImage', 'productCard'];
+  const productRoles = ['productName', 'productPrice', 'productMeta', 'productDesc', 'productImage', 'productCard', 'productEyebrow', 'productRule'];
   const isProductSelection = !!(primary && productRoles.includes(primary.role));
   const isCategorySelection = !!(primary && primary.role === 'sectionTitle');
   const dataModeAvailable = isProductSelection || isCategorySelection;

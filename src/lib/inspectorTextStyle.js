@@ -10,19 +10,20 @@
 //    (incl. italic / line-height / letter-spacing, which the global
 //    per-role path has no key for).
 
-import { nameStyle, priceStyle, descStyle, metaStyle } from '../components/catalog/roleTypography';
+import { nameStyle, priceStyle, descStyle, metaStyle, eyebrowStyle } from '../components/catalog/roleTypography';
 import { pageRoleGlobalStyle, PAGE_TEXT_ROLES } from './pageTextStyle';
 
 // Product roles + the 3 universal special-page roles all flow through the
 // same TextBody inspector. Page roles additionally expose an S/M/L size
 // control (see supportedFields) on top of family/weight/colour.
-export const TEXT_INSPECTOR_ROLES = ['productName', 'productPrice', 'productDesc', 'productMeta', ...PAGE_TEXT_ROLES];
+export const TEXT_INSPECTOR_ROLES = ['productName', 'productPrice', 'productDesc', 'productMeta', 'productEyebrow', ...PAGE_TEXT_ROLES];
 
 const ROLE_FN = {
   productName: nameStyle,
   productPrice: priceStyle,
   productDesc: descStyle,
   productMeta: metaStyle,
+  productEyebrow: eyebrowStyle,
   pageTitle: (ds) => pageRoleGlobalStyle('pageTitle', ds),
   pageEyebrow: (ds) => pageRoleGlobalStyle('pageEyebrow', ds),
   pageDescription: (ds) => pageRoleGlobalStyle('pageDescription', ds),
@@ -35,6 +36,7 @@ const GLOBAL_KEYS = {
   productPrice: { family: 'priceFontFamily', size: 'priceFontSize', weight: 'priceFontWeight', color: 'priceColor' },
   productDesc: { family: 'descFontFamily', size: 'descFontSize', weight: 'descFontWeight', color: 'descColor', italic: 'descFontStyle' },
   productMeta: { family: 'metaFontFamily', size: 'metaFontSize', weight: 'metaFontWeight', color: 'metaColor' },
+  productEyebrow: { family: 'eyebrowFontFamily', size: 'eyebrowFontSize', weight: 'eyebrowFontWeight', color: 'eyebrowColor' },
   pageTitle: { family: 'pageTitleFontFamily', size: 'pageTitleFontSize', weight: 'pageTitleFontWeight', color: 'pageTitleColor' },
   pageEyebrow: { family: 'pageEyebrowFontFamily', size: 'pageEyebrowFontSize', weight: 'pageEyebrowFontWeight', color: 'pageEyebrowColor' },
   pageDescription: { family: 'pageDescFontFamily', size: 'pageDescFontSize', weight: 'pageDescFontWeight', color: 'pageDescColor', italic: 'pageDescFontStyle' },

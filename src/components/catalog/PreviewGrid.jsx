@@ -1,8 +1,8 @@
 import { forwardRef, useState } from 'react';
 import CategoryHeader from './CategoryHeader';
 import useCatalogPageStore from '../../store/useCatalogPageStore';
-import { applyStyle, overrideStyle, overrideImageSrc, overrideImgColor, cellElementId, nameElementId, cardElementId, imageElementId, ROLE } from '../../lib/catalogOverrides';
-import { nameStyle, priceStyle, descStyle, metaStyle, imageTreatment } from './roleTypography';
+import { applyStyle, overrideStyle, overrideImageSrc, overrideImgColor, cellElementId, nameElementId, cardElementId, imageElementId, eyebrowElementId, ruleElementId, ROLE } from '../../lib/catalogOverrides';
+import { nameStyle, priceStyle, descStyle, metaStyle, eyebrowStyle, imageTreatment } from './roleTypography';
 import { formatCellValue } from '../../utils/formatCell';
 import { pickTextColor, luminance } from '../../utils/contrast';
 import useAutoCutoutStore from '../../store/useAutoCutoutStore';
@@ -276,15 +276,16 @@ const PreviewGrid = forwardRef(function PreviewGrid(
                 // Minimal: name only (+ optional price)
                 <>
                   {ds.cardEyebrow && (categoryName || true) && (
-                    <div style={{
-                      fontFamily: ds.fontFamily || 'inherit',
-                      fontSize: 8,
-                      letterSpacing: '0.22em',
-                      textTransform: 'uppercase',
-                      color: ds.accentColor || ds.headingColor,
-                      marginBottom: 4,
-                      opacity: 0.95,
-                    }}>
+                    <div
+                      data-style-target="body" data-style-label="Eyebrow"
+                      data-element-id={eyebrowElementId(row.id)}
+                      data-role={ROLE.eyebrow}
+                      style={applyStyle({
+                        ...eyebrowStyle(ds),
+                        marginBottom: 4,
+                        opacity: 0.95,
+                      }, overrideStyle(overrides, eyebrowElementId(row.id)))}
+                    >
                       {String(_rowIdx + 1).padStart(2, '0')}{categoryName ? ` · ${categoryName}` : ''}
                     </div>
                   )}
@@ -306,14 +307,25 @@ const PreviewGrid = forwardRef(function PreviewGrid(
                     </div>
                   )}
                   {ds.cardRule && (
-                    <div style={{
-                      height: 1,
-                      background: ds.accentColor || 'currentColor',
-                      opacity: 0.4,
-                      width: 32,
-                      marginTop: 6,
-                      marginBottom: 4,
-                    }} />
+                    // Selectable card divider. The 4px paddings are a click
+                    // hitbox (a 1px bar is unhittable) — background-clip keeps
+                    // the painted bar at the content height, so thickness
+                    // overrides stay honest.
+                    <div
+                      data-element-id={ruleElementId(row.id)}
+                      data-role={ROLE.rule}
+                      style={applyStyle({
+                        height: ds.cardRuleThickness ?? 1,
+                        background: ds.cardRuleColor || ds.accentColor || 'currentColor',
+                        opacity: ds.cardRuleOpacity ?? 0.4,
+                        width: ds.cardRuleLength ?? 32,
+                        padding: '4px 0',
+                        backgroundClip: 'content-box',
+                        boxSizing: 'content-box',
+                        marginTop: 2,
+                        marginBottom: 0,
+                      }, overrideStyle(overrides, ruleElementId(row.id)))}
+                    />
                   )}
                   {priceColIndex !== null && (
                     <div
