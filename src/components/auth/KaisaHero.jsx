@@ -145,6 +145,7 @@ const COPY = {
     before: 'before · raw row', after: 'after · styled card',
     langsFoot: 'one source · every market',
     collection: 'The collection', pieces: (n) => `${n} pieces`,
+    viewCards: 'Cards', viewTable: 'Table',
   },
   sv: {
     greeting: 'Hej — jag är Kaisa. Ge mig en look, en känsla eller ett stökigt kalkylark, så bygger jag en sida på några sekunder. Testa en:',
@@ -208,6 +209,7 @@ const COPY = {
     before: 'före · rå rad', after: 'efter · stajlat kort',
     langsFoot: 'en källa · varje marknad',
     collection: 'Kollektionen', pieces: (n) => `${n} delar`,
+    viewCards: 'Kort', viewTable: 'Tabell',
   },
 }
 
@@ -254,7 +256,9 @@ function ArtifactCover({ p, lang = 'en' }) {
         <span>{p.name}</span>
         <span>AW26</span>
       </div>
-      <div style={{ position: 'absolute', inset: '34px 18px 54px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+      {/* Image stops well above the title block — big, but with clear air
+          between photo and "The collection" (Calle 2026-08-23). */}
+      <div style={{ position: 'absolute', inset: '34px 18px 96px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
         <ProductImg src={p.cover} ratio="1 / 1.15" style={{ height: '100%' }} />
       </div>
       <div style={{ position: 'absolute', bottom: 18, left: 18, right: 18 }}>
@@ -268,30 +272,64 @@ function ArtifactCover({ p, lang = 'en' }) {
 function ArtifactCatalog({ p, lang = 'en' }) {
   const c = COPY[lang] || COPY.en
   const products = p.products
+  // Cards ↔ Table flip — the modeless-layout muscle is central to Produlog,
+  // so the delivered artifact demos it: same data, two presentations
+  // (Calle 2026-08-23). Mirrors the language tags on the langs artifact.
+  const [view, setView] = useState('cards')
+  const hairline = `1px solid ${p.sub}55`
   return (
-    <div className="pl-paper" style={{ width: '100%', maxWidth: 280, margin: '0 auto', aspectRatio: '210 / 250', background: p.paper, color: p.ink, position: 'relative', overflow: 'hidden', fontFamily: 'Inter Tight, sans-serif', boxShadow: '0 20px 50px -14px rgba(0,0,0,0.55)' }}>
-      <div className="pl-mono pl-caps" style={{ position: 'absolute', top: 14, left: 18, right: 18, display: 'flex', justifyContent: 'space-between', fontSize: 7, color: p.sub, opacity: 0.8, letterSpacing: '0.15em' }}>
-        <span>{p.name}</span>
-        <span>Issue 04</span>
+    <div style={{ width: '100%', maxWidth: 280, margin: '0 auto' }}>
+      <div className="pl-mono pl-caps" style={{ display: 'flex', gap: 6, justifyContent: 'center', marginBottom: 10, fontSize: 8 }}>
+        {[['cards', c.viewCards], ['table', c.viewTable]].map(([id, label]) => (
+          <button
+            key={id}
+            onClick={() => setView(id)}
+            style={{ padding: '3px 9px', cursor: 'pointer', background: 'transparent', border: '1px solid ' + (view === id ? p.accent : 'var(--rule-2)'), color: view === id ? p.accent : 'var(--fg-4)', transition: 'all 0.2s', letterSpacing: '0.1em', textTransform: 'uppercase' }}
+          >
+            {label}
+          </button>
+        ))}
       </div>
-      <div style={{ padding: '40px 18px 20px', height: '100%', display: 'flex', flexDirection: 'column' }}>
-        <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', marginBottom: 10 }}>
-          <div style={{ fontFamily: 'Fraunces, serif', fontStyle: 'italic', fontSize: 17, letterSpacing: '-0.02em' }}>{c.collection}</div>
-          <div className="pl-mono pl-caps" style={{ fontSize: 6, color: p.sub }}>{c.pieces(6)}</div>
+      <div className="pl-paper" style={{ aspectRatio: '210 / 250', background: p.paper, color: p.ink, position: 'relative', overflow: 'hidden', fontFamily: 'Inter Tight, sans-serif', boxShadow: '0 20px 50px -14px rgba(0,0,0,0.55)' }}>
+        <div className="pl-mono pl-caps" style={{ position: 'absolute', top: 14, left: 18, right: 18, display: 'flex', justifyContent: 'space-between', fontSize: 7, color: p.sub, opacity: 0.8, letterSpacing: '0.15em' }}>
+          <span>{p.name}</span>
+          <span>Issue 04</span>
         </div>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 8, flex: 1 }}>
-          {products.map((prod, i) => (
-            // Staggered entrance — the page visibly "fills in" product by
-            // product, which is the delivery wow of the scripted build.
-            <div key={i} style={{ minWidth: 0, animation: 'pl-fade-up 0.4s ease-out both', animationDelay: `${120 + i * 90}ms` }}>
-              <ProductImg src={prod.img} />
-              <div style={{ fontFamily: 'Fraunces, serif', fontSize: 8, marginTop: 3, lineHeight: 1.15, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{prod.name}</div>
-              <div className="pl-mono" style={{ fontSize: 6, color: p.accent, marginTop: 1 }}>{prod.price}</div>
+        <div style={{ padding: '40px 18px 20px', height: '100%', display: 'flex', flexDirection: 'column' }}>
+          <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', marginBottom: 10 }}>
+            <div style={{ fontFamily: 'Fraunces, serif', fontStyle: 'italic', fontSize: 17, letterSpacing: '-0.02em' }}>{c.collection}</div>
+            <div className="pl-mono pl-caps" style={{ fontSize: 6, color: p.sub }}>{c.pieces(6)}</div>
+          </div>
+          {view === 'cards' ? (
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 8, flex: 1 }}>
+              {products.map((prod, i) => (
+                // Staggered entrance — the page visibly "fills in" product by
+                // product, which is the delivery wow of the scripted build.
+                <div key={i} style={{ minWidth: 0, animation: 'pl-fade-up 0.4s ease-out both', animationDelay: `${120 + i * 90}ms` }}>
+                  <ProductImg src={prod.img} />
+                  <div style={{ fontFamily: 'Fraunces, serif', fontSize: 8, marginTop: 3, lineHeight: 1.15, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{prod.name}</div>
+                  <div className="pl-mono" style={{ fontSize: 6, color: p.accent, marginTop: 1 }}>{prod.price}</div>
+                </div>
+              ))}
             </div>
-          ))}
+          ) : (
+            <div style={{ flex: 1, display: 'flex', flexDirection: 'column' }}>
+              <div className="pl-mono pl-caps" style={{ display: 'flex', justifyContent: 'space-between', fontSize: 6, color: p.sub, letterSpacing: '0.12em', paddingBottom: 4, borderBottom: `1px solid ${p.ink}` }}>
+                <span>Product</span>
+                <span>Price</span>
+              </div>
+              {products.map((prod, i) => (
+                <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 7, padding: '5px 0', borderBottom: hairline, animation: 'pl-fade-up 0.35s ease-out both', animationDelay: `${80 + i * 60}ms` }}>
+                  <ProductImg src={prod.img} ratio="1 / 1" style={{ width: 16, flexShrink: 0 }} />
+                  <span style={{ fontFamily: 'Fraunces, serif', fontSize: 8.5, flex: 1, minWidth: 0, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{prod.name}</span>
+                  <span className="pl-mono" style={{ fontSize: 6.5, color: p.accent, fontFeatureSettings: '"tnum"', whiteSpace: 'nowrap' }}>{prod.price}</span>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
+        <div className="pl-mono" style={{ position: 'absolute', bottom: 10, left: 0, right: 0, textAlign: 'center', fontSize: 6, color: p.sub, opacity: 0.7, letterSpacing: '0.18em' }}>— 06 —</div>
       </div>
-      <div className="pl-mono" style={{ position: 'absolute', bottom: 10, left: 0, right: 0, textAlign: 'center', fontSize: 6, color: p.sub, opacity: 0.7, letterSpacing: '0.18em' }}>— 06 —</div>
     </div>
   )
 }
