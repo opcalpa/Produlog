@@ -43,6 +43,8 @@ export function dsToPreviewStyles(ds = {}) {
     productNameTransform: ds.productNameTransform,
     productImageRatio: ds.productImageRatio,
     rowGap: ds.rowGap,
+    layout: ds.layout,
+    cardsPerRow: ds.cardsPerRow,
   };
 }
 
@@ -90,7 +92,18 @@ export function MiniCatalogPreview({ styles: s, products }) {
   const priceColor = s.priceColor || s.color;
   const nameTransform = s.productNameTransform && s.productNameTransform !== 'none' ? s.productNameTransform : 'none';
   const gap = s.rowGap ? `${Math.max(1, Math.round(s.rowGap / 6))}px` : '2px';
-  const rowsData = (products && products.length ? products : FALLBACK_PRODUCTS).slice(0, 3);
+  const baseData = products && products.length ? products : FALLBACK_PRODUCTS;
+  const rowsData = baseData.slice(0, 3);
+
+  // Honor the template's actual product-page layout: card templates preview a
+  // card grid at their own cardsPerRow, only table templates preview a table.
+  // (Calle 2026-08-23: a table "Collection" page under-sold every card
+  // template — all previews looked like the same list, just recolored.)
+  const isCards = s.layout != null && s.layout !== 'table';
+  const cols = Math.min(Math.max(Number(s.cardsPerRow) || 3, 1), 4);
+  const cardCount = cols === 1 ? 2 : cols * 2;
+  const cardsData = Array.from({ length: cardCount }, (_, i) => baseData[i % baseData.length]);
+  const imgRatio = s.productImageRatio === '3:4' ? '3 / 4' : s.productImageRatio === '4:3' ? '4 / 3' : '1 / 1';
 
   return (
     <div className="w-full relative overflow-hidden" style={{ backgroundColor: s.catalogBgColor || s.bgColor, aspectRatio: '3 / 4', padding: '10px 9px 8px' }}>
@@ -105,6 +118,24 @@ export function MiniCatalogPreview({ styles: s, products }) {
         Collection
       </div>
       <div style={{ height: '1.5px', width: '18px', backgroundColor: s.accentColor, marginBottom: '6px', borderRadius: '1px' }} />
+      {isCards ? (
+        <div style={{ display: 'grid', gridTemplateColumns: `repeat(${cols}, 1fr)`, gap: cols >= 4 ? '3px' : '5px' }}>
+          {cardsData.map((p, i) => (
+            <div key={i} style={{ border: borderVal, padding: noBorders ? 0 : '2px' }}>
+              <div style={{ aspectRatio: imgRatio, backgroundColor: imgBg, display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: '2.5px' }}>
+                <div style={{ width: '35%', height: '28%', borderRadius: '0.5px', backgroundColor: imgIcon }} />
+              </div>
+              <div style={{ fontFamily: `"${nameFont}", sans-serif`, fontSize: cols >= 4 ? '3.5px' : '4.5px', fontWeight: nameWeight, color: nameColor, textTransform: nameTransform, lineHeight: 1.25, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                {p.name}
+              </div>
+              <div style={{ fontFamily: `"${priceFont}", sans-serif`, fontSize: cols >= 4 ? '3.5px' : '4.5px', fontWeight: priceWeight, color: priceColor, opacity: 0.8, fontFeatureSettings: '"tnum"', whiteSpace: 'nowrap' }}>
+                {p.price}
+              </div>
+            </div>
+          ))}
+        </div>
+      ) : (
+      <>
       {!noBorders && (
         <div className="flex items-center gap-1" style={{ backgroundColor: s.tableHeaderBg, border: borderVal, borderRadius: '1.5px', padding: '2px 3px', marginBottom: gap }}>
           <div style={{ width: '8px' }} />
@@ -127,6 +158,8 @@ export function MiniCatalogPreview({ styles: s, products }) {
           </div>
         ))}
       </div>
+      </>
+      )}
       <div className="absolute bottom-0 left-0 right-0" style={{ height: '2.5px', backgroundColor: s.accentColor, opacity: 0.8 }} />
     </div>
   );
