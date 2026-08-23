@@ -26,11 +26,50 @@ import { trackActivation, KAISA_HERO } from '../../lib/activation'
 
 // Pre-baked brand palettes for the chips. No fetch happens — each run is
 // scripted against one of these so the preview feels live while staying
-// honest (it's a scripted preview; the real read is inside).
+// honest (it's a scripted preview; the real read is inside). Products +
+// images come straight from the demo-brand seeds (/public/demo-assets), so
+// the hero delivers the SAME premium catalogs the full demo opens with.
+const A = (brand, file) => `/demo-assets/${brand}/${file}.jpg`
 const PALETTES = {
-  linen: { key: 'linen', vibe: 'warm · editorial · linen', paper: '#f3eee4', ink: '#1a1a1a', accent: '#c47a4a', sub: '#7a6a58', name: 'Maja Linen Studio', domain: 'maja-linen.com' },
-  brass: { key: 'brass', vibe: 'dark · architectural · brass', paper: '#ece9e3', ink: '#141416', accent: '#b78a3d', sub: '#4a4a4a', name: 'Nordbrenn Lighting', domain: 'nordbrenn.no' },
-  clay: { key: 'clay', vibe: 'soft · matte · ceramic', paper: '#efe9df', ink: '#211d1a', accent: '#9c6b4a', sub: '#6b6258', name: 'Studio Argile', domain: 'studio-argile.fr' },
+  linen: {
+    key: 'linen', vibe: 'warm · editorial · linen', paper: '#f3eee4', ink: '#1a1a1a', accent: '#c47a4a', sub: '#7a6a58',
+    name: 'Maja Linen Studio', domain: 'maja-linen.com', cover: A('maja', 'cover'),
+    row: { sku: 'ML-101', cat: 'Bedroom' },
+    products: [
+      { name: 'Lina Bedlinen Set', price: '€189', img: A('maja', 'ml-101') },
+      { name: 'Astrid Tablecloth', price: '€129', img: A('maja', 'ml-102') },
+      { name: 'Hanna Apron', price: '€59', img: A('maja', 'ml-103') },
+      { name: 'Saga Tea Towel', price: '€24', img: A('maja', 'ml-104') },
+      { name: 'Ebba Throw', price: '€149', img: A('maja', 'ml-105') },
+      { name: 'Kerstin Curtain', price: '€229', img: A('maja', 'ml-106') },
+    ],
+  },
+  brass: {
+    key: 'brass', vibe: 'dark · architectural · brass', paper: '#ece9e3', ink: '#141416', accent: '#b78a3d', sub: '#4a4a4a',
+    name: 'Nordbrenn Lighting', domain: 'nordbrenn.no', cover: A('nordbrenn', 'cover'),
+    row: { sku: 'NB-201', cat: 'Pendants' },
+    products: [
+      { name: 'Brenn Pendant 40', price: '2 490 kr', img: A('nordbrenn', 'nb-201') },
+      { name: 'Fjord Floor Lamp', price: '3 290 kr', img: A('nordbrenn', 'nb-202') },
+      { name: 'Glöd Table Lamp', price: '1 490 kr', img: A('nordbrenn', 'nb-203') },
+      { name: 'Skog Wall Sconce', price: '1 190 kr', img: A('nordbrenn', 'nb-204') },
+      { name: 'Måne Pendant Cluster', price: '4 890 kr', img: A('nordbrenn', 'nb-205') },
+      { name: 'Lykta Portable Lamp', price: '990 kr', img: A('nordbrenn', 'nb-206') },
+    ],
+  },
+  clay: {
+    key: 'clay', vibe: 'soft · matte · ceramic', paper: '#efe9df', ink: '#211d1a', accent: '#9c6b4a', sub: '#6b6258',
+    name: 'Studio Argile', domain: 'studio-argile.fr', cover: A('argile', 'cover'),
+    row: { sku: 'AR-301', cat: 'Vases' },
+    products: [
+      { name: 'Galet Vase', price: '€89', img: A('argile', 'ar-301') },
+      { name: 'Sable Serving Bowl', price: '€69', img: A('argile', 'ar-302') },
+      { name: 'Lune Dinner Plate', price: '€32', img: A('argile', 'ar-303') },
+      { name: 'Brume Mug', price: '€24', img: A('argile', 'ar-304') },
+      { name: 'Argile Carafe', price: '€74', img: A('argile', 'ar-305') },
+      { name: 'Pierre Side Plate', price: '€26', img: A('argile', 'ar-306') },
+    ],
+  },
 }
 
 // Rotation order for successive runs — first click always lands on linen
@@ -174,25 +213,17 @@ const COPY = {
 
 /* ------------------------------------------------------------------ atoms */
 
-function Swatch({ p, i = 0, ratio = '3 / 4', big = false }) {
-  const shades = ['#e8dcc8', '#d8c8ae', '#c4b494', '#b0a080', '#948060']
-  const letters = ['L', 'A', 'S', 'E', 'K', 'N']
+// Real product photo from the demo-brand assets — the artifacts render the
+// SAME premium images the full demo opens with (Calle 2026-08-23: placeholder
+// swatches under-sold what a Produlog catalog actually looks like).
+function ProductImg({ src, ratio = '3 / 4', style }) {
   return (
-    <div
-      style={{
-        aspectRatio: ratio,
-        width: '100%',
-        background: shades[i % shades.length],
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        backgroundImage: 'repeating-linear-gradient(135deg, transparent 0, transparent 9px, rgba(0,0,0,0.05) 9px, rgba(0,0,0,0.05) 10px)',
-      }}
-    >
-      <span style={{ fontFamily: 'Fraunces, serif', fontStyle: 'italic', fontSize: big ? 52 : 20, color: p.accent, opacity: 0.85 }}>
-        {letters[i % letters.length]}
-      </span>
-    </div>
+    <img
+      src={src}
+      alt=""
+      loading="lazy"
+      style={{ aspectRatio: ratio, width: '100%', objectFit: 'cover', display: 'block', ...style }}
+    />
   )
 }
 
@@ -224,7 +255,7 @@ function ArtifactCover({ p, lang = 'en' }) {
         <span>AW26</span>
       </div>
       <div style={{ position: 'absolute', inset: '34px 18px 54px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-        <Swatch p={p} i={0} ratio="1 / 1.15" big />
+        <ProductImg src={p.cover} ratio="1 / 1.15" style={{ height: '100%' }} />
       </div>
       <div style={{ position: 'absolute', bottom: 18, left: 18, right: 18 }}>
         <div style={{ fontFamily: 'Fraunces, serif', fontStyle: 'italic', fontSize: 24, letterSpacing: '-0.02em', lineHeight: 0.95 }}>{c.collection}</div>
@@ -236,8 +267,7 @@ function ArtifactCover({ p, lang = 'en' }) {
 
 function ArtifactCatalog({ p, lang = 'en' }) {
   const c = COPY[lang] || COPY.en
-  const products = ['Lina Bedlinen', 'Astrid Cloth', 'Hanna Apron', 'Saga Towel', 'Ebba Throw', 'Kerstin Drape']
-  const prices = ['€189', '€129', '€59', '€24', '€149', '€229']
+  const products = p.products
   return (
     <div className="pl-paper" style={{ width: '100%', maxWidth: 280, margin: '0 auto', aspectRatio: '210 / 250', background: p.paper, color: p.ink, position: 'relative', overflow: 'hidden', fontFamily: 'Inter Tight, sans-serif', boxShadow: '0 20px 50px -14px rgba(0,0,0,0.55)' }}>
       <div className="pl-mono pl-caps" style={{ position: 'absolute', top: 14, left: 18, right: 18, display: 'flex', justifyContent: 'space-between', fontSize: 7, color: p.sub, opacity: 0.8, letterSpacing: '0.15em' }}>
@@ -250,13 +280,13 @@ function ArtifactCatalog({ p, lang = 'en' }) {
           <div className="pl-mono pl-caps" style={{ fontSize: 6, color: p.sub }}>{c.pieces(6)}</div>
         </div>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 8, flex: 1 }}>
-          {products.map((name, i) => (
+          {products.map((prod, i) => (
             // Staggered entrance — the page visibly "fills in" product by
             // product, which is the delivery wow of the scripted build.
-            <div key={i} style={{ animation: 'pl-fade-up 0.4s ease-out both', animationDelay: `${120 + i * 90}ms` }}>
-              <Swatch p={p} i={i} />
-              <div style={{ fontFamily: 'Fraunces, serif', fontSize: 8, marginTop: 3, lineHeight: 1.15 }}>{name}</div>
-              <div className="pl-mono" style={{ fontSize: 6, color: p.accent, marginTop: 1 }}>{prices[i]}</div>
+            <div key={i} style={{ minWidth: 0, animation: 'pl-fade-up 0.4s ease-out both', animationDelay: `${120 + i * 90}ms` }}>
+              <ProductImg src={prod.img} />
+              <div style={{ fontFamily: 'Fraunces, serif', fontSize: 8, marginTop: 3, lineHeight: 1.15, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{prod.name}</div>
+              <div className="pl-mono" style={{ fontSize: 6, color: p.accent, marginTop: 1 }}>{prod.price}</div>
             </div>
           ))}
         </div>
@@ -276,17 +306,17 @@ function ArtifactBeforeAfter({ p, lang = 'en' }) {
       <div style={{ width: '100%' }}>
         <div className="pl-mono pl-caps" style={{ fontSize: 8, color: 'var(--fg-4)', marginBottom: 5 }}>{c.before}</div>
         <div className="pl-mono" style={{ fontSize: 9, color: 'var(--fg-3)', background: 'var(--bg)', border: '1px solid var(--rule)', padding: '9px 10px', lineHeight: 1.5, overflowX: 'auto', whiteSpace: 'nowrap' }}>
-          ML-101,<span style={{ color: 'var(--fg-2)' }}>Lina Bedlinen Set</span>,Bedroom,,,<span style={{ color: 'var(--fg-2)' }}>€189</span>
+          {p.row.sku},<span style={{ color: 'var(--fg-2)' }}>{p.products[0].name}</span>,{p.row.cat},,,<span style={{ color: 'var(--fg-2)' }}>{p.products[0].price}</span>
         </div>
       </div>
       <div className="pl-mono" style={{ color: 'var(--accent)', textAlign: 'center', fontSize: 16, lineHeight: 1, animation: 'pl-fade-up 0.35s ease-out both', animationDelay: '250ms' }}>↓</div>
       <div style={{ width: '100%', animation: 'pl-fade-up 0.45s ease-out both', animationDelay: '450ms' }}>
         <div className="pl-mono pl-caps" style={{ fontSize: 8, color: 'var(--fg-4)', marginBottom: 5 }}>{c.after}</div>
         <div className="pl-paper" style={{ background: p.paper, color: p.ink, padding: 12, boxShadow: '0 16px 40px -12px rgba(0,0,0,0.5)', maxWidth: 150, margin: '0 auto' }}>
-          <Swatch p={p} i={0} />
-          <div style={{ fontFamily: 'Fraunces, serif', fontStyle: 'italic', fontSize: 15, letterSpacing: '-0.02em', marginTop: 8, lineHeight: 1 }}>Lina Bedlinen Set</div>
-          <div className="pl-mono pl-caps" style={{ fontSize: 6.5, color: p.sub, marginTop: 5, letterSpacing: '0.15em' }}>Bedroom</div>
-          <div style={{ fontFamily: 'Fraunces, serif', fontSize: 15, color: p.accent, marginTop: 6 }}>€189</div>
+          <ProductImg src={p.products[0].img} />
+          <div style={{ fontFamily: 'Fraunces, serif', fontStyle: 'italic', fontSize: 15, letterSpacing: '-0.02em', marginTop: 8, lineHeight: 1 }}>{p.products[0].name}</div>
+          <div className="pl-mono pl-caps" style={{ fontSize: 6.5, color: p.sub, marginTop: 5, letterSpacing: '0.15em' }}>{p.row.cat}</div>
+          <div style={{ fontFamily: 'Fraunces, serif', fontSize: 15, color: p.accent, marginTop: 6 }}>{p.products[0].price}</div>
         </div>
       </div>
     </div>
@@ -317,7 +347,7 @@ function ArtifactLangs({ p, lang = 'en' }) {
       <div className="pl-paper" style={{ background: p.paper, color: p.ink, aspectRatio: '3 / 3.4', position: 'relative', overflow: 'hidden', boxShadow: '0 20px 50px -14px rgba(0,0,0,0.55)', padding: 16 }}>
         <div className="pl-mono pl-caps" style={{ fontSize: 6.5, color: p.sub, letterSpacing: '0.15em', display: 'flex', justifyContent: 'space-between' }}><span>{p.name}</span><span>{v.tag}</span></div>
         <div style={{ fontFamily: 'Fraunces, serif', fontStyle: 'italic', fontSize: 19, letterSpacing: '-0.02em', margin: '10px 0 12px' }}>{v.title}</div>
-        <Swatch p={p} i={0} ratio="3 / 2" />
+        <ProductImg src={PALETTES.linen.products[0].img} ratio="3 / 2" />
         <div style={{ fontFamily: 'Fraunces, serif', fontSize: 13, marginTop: 8 }}>{v.line}</div>
         <div className="pl-mono pl-caps" style={{ fontSize: 6.5, color: p.sub, marginTop: 3, letterSpacing: '0.15em' }}>{v.cat} · €189</div>
       </div>
@@ -408,7 +438,9 @@ export default function KaisaHero({ onDemo, onSignup }) {
 
   function startChip(chipId) {
     if (!(COPY[lang]?.flows[chipId] || COPY.en.flows[chipId])) return
-    const p = PALETTE_ORDER[spinRef.current++ % PALETTE_ORDER.length]
+    // langs stays pinned to linen — its artifact carries hand-written EN/SV/FR
+    // product translations, so the content and the brand must match.
+    const p = chipId === 'langs' ? PALETTES.linen : PALETTE_ORDER[spinRef.current++ % PALETTE_ORDER.length]
     const label =
       chipId === 'look' ? c.lookTrigger(p.domain)
       : chipId === 'vibe' ? p.vibe
