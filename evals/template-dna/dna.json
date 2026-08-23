@@ -1,0 +1,397 @@
+{
+  "_comment": "BASELINE-DNA för mallbiblioteket. Genererad av evals/template-dna/run.mjs --write. Läses av fabrikens grind 2: en ny mall måste skilja sig 3 axlar från varenda post här och bära minst 1 eget uttryck.",
+  "rules": {
+    "minAxisDistance": 3,
+    "minSignature": 1
+  },
+  "axes": [
+    {
+      "id": "paper",
+      "label": "Papper",
+      "why": "Det första ögat läser. Mörkt vs vitt vs varmtonat är den största enskilda skillnaden mellan två kataloger."
+    },
+    {
+      "id": "typePairing",
+      "label": "Typsnittspar",
+      "why": "Parformen (display-röst över brödröst) är mallens röst."
+    },
+    {
+      "id": "typeHierarchy",
+      "label": "Hierarki",
+      "why": "Skalhoppet mellan produktnamn och pris — platt läser som en lista, dramatiskt som en editorial."
+    },
+    {
+      "id": "displayScale",
+      "label": "Displayskala",
+      "why": "Hur stort rubriken tar plats — 14px teknisk vs 36px oversized är två olika temperament."
+    },
+    {
+      "id": "layout",
+      "label": "Layout",
+      "why": "Grundformen på produktsidan: kort, tabell, rutnät eller editorial."
+    },
+    {
+      "id": "density",
+      "label": "Täthet",
+      "why": "Hur mycket luft sidan andas. Mäts på faktiska gap, inte på spacing-etiketten (den ljuger ibland)."
+    },
+    {
+      "id": "imageShape",
+      "label": "Bildform",
+      "why": "Kvadrat läser produktkatalog, porträtt läser mode/editorial, full-bleed läser magasin."
+    },
+    {
+      "id": "imageTreatment",
+      "label": "Bildbehandling",
+      "why": "Mono/duotone/orörd + skugga — mallens fotografiska signatur."
+    },
+    {
+      "id": "accentUse",
+      "label": "Accentbruk",
+      "why": "En färgstark accent är ett varumärkeslöfte; en accent som bara är mörk text är ett tyst val."
+    },
+    {
+      "id": "coverArchetype",
+      "label": "Omslagsarketyp",
+      "why": "Omslagets komposition — den enskilt mest minnesvärda sidan."
+    },
+    {
+      "id": "nameTreatment",
+      "label": "Namnbehandling",
+      "why": "Versalt med spärr vs gemener — sätter tonen på varje produktkort."
+    }
+  ],
+  "templates": [
+    {
+      "id": "nordic-minimal",
+      "name": "Nordic Minimal",
+      "axes": {
+        "paper": "white",
+        "typePairing": "serif-display+sans",
+        "typeHierarchy": "strong",
+        "displayScale": "large",
+        "layout": "cards-3up",
+        "density": "expansive",
+        "imageShape": "2:3",
+        "imageTreatment": "mono/soft",
+        "accentUse": "neutral",
+        "coverArchetype": "type-led",
+        "nameTreatment": "sentence"
+      },
+      "traits": [
+        "italicSerifDesc"
+      ],
+      "signature": {
+        "traits": [],
+        "axes": [
+          {
+            "axis": "displayScale",
+            "label": "Displayskala",
+            "value": "large"
+          },
+          {
+            "axis": "imageShape",
+            "label": "Bildform",
+            "value": "2:3"
+          }
+        ],
+        "count": 2
+      }
+    },
+    {
+      "id": "tokyo-precision",
+      "name": "Tokyo Precision",
+      "axes": {
+        "paper": "white",
+        "typePairing": "serif-text+grotesk",
+        "typeHierarchy": "flat",
+        "displayScale": "small",
+        "layout": "table",
+        "density": "normal",
+        "imageShape": "1:1",
+        "imageTreatment": "mono/none",
+        "accentUse": "neutral",
+        "coverArchetype": "type-led",
+        "nameTreatment": "uppercase"
+      },
+      "traits": [
+        "coverFrame"
+      ],
+      "signature": {
+        "traits": [
+          "coverFrame"
+        ],
+        "axes": [
+          {
+            "axis": "typePairing",
+            "label": "Typsnittspar",
+            "value": "serif-text+grotesk"
+          },
+          {
+            "axis": "displayScale",
+            "label": "Displayskala",
+            "value": "small"
+          },
+          {
+            "axis": "imageTreatment",
+            "label": "Bildbehandling",
+            "value": "mono/none"
+          }
+        ],
+        "count": 4
+      }
+    },
+    {
+      "id": "editorial-red",
+      "name": "Editorial Bold",
+      "axes": {
+        "paper": "tinted-warm",
+        "typePairing": "condensed-display+sans",
+        "typeHierarchy": "strong",
+        "displayScale": "oversized",
+        "layout": "grid-2up",
+        "density": "airy",
+        "imageShape": "3:4-fullbleed",
+        "imageTreatment": "none/lift",
+        "accentUse": "chromatic-warm",
+        "coverArchetype": "band-bottom",
+        "nameTreatment": "sentence"
+      },
+      "traits": [
+        "solidImageBg",
+        "condensedDisplay",
+        "dotAccent"
+      ],
+      "signature": {
+        "traits": [
+          "solidImageBg",
+          "condensedDisplay",
+          "dotAccent"
+        ],
+        "axes": [
+          {
+            "axis": "typePairing",
+            "label": "Typsnittspar",
+            "value": "condensed-display+sans"
+          },
+          {
+            "axis": "imageShape",
+            "label": "Bildform",
+            "value": "3:4-fullbleed"
+          },
+          {
+            "axis": "imageTreatment",
+            "label": "Bildbehandling",
+            "value": "none/lift"
+          },
+          {
+            "axis": "coverArchetype",
+            "label": "Omslagsarketyp",
+            "value": "band-bottom"
+          }
+        ],
+        "count": 7
+      }
+    },
+    {
+      "id": "luxury-noir",
+      "name": "Luxury Noir",
+      "axes": {
+        "paper": "dark",
+        "typePairing": "serif-display+geometric",
+        "typeHierarchy": "moderate",
+        "displayScale": "oversized",
+        "layout": "grid-2up",
+        "density": "expansive",
+        "imageShape": "2:3-fullbleed",
+        "imageTreatment": "none/soft",
+        "accentUse": "chromatic-warm",
+        "coverArchetype": "center-low",
+        "nameTreatment": "uppercase-wide"
+      },
+      "traits": [
+        "cardEyebrow",
+        "cardRule",
+        "coverScrim",
+        "darkPaper",
+        "italicSerifDesc",
+        "wideTracking",
+        "centeredCover",
+        "diamondAccent"
+      ],
+      "signature": {
+        "traits": [
+          "cardEyebrow",
+          "cardRule",
+          "coverScrim",
+          "darkPaper",
+          "wideTracking",
+          "centeredCover",
+          "diamondAccent"
+        ],
+        "axes": [
+          {
+            "axis": "paper",
+            "label": "Papper",
+            "value": "dark"
+          },
+          {
+            "axis": "typePairing",
+            "label": "Typsnittspar",
+            "value": "serif-display+geometric"
+          },
+          {
+            "axis": "typeHierarchy",
+            "label": "Hierarki",
+            "value": "moderate"
+          },
+          {
+            "axis": "imageShape",
+            "label": "Bildform",
+            "value": "2:3-fullbleed"
+          },
+          {
+            "axis": "coverArchetype",
+            "label": "Omslagsarketyp",
+            "value": "center-low"
+          },
+          {
+            "axis": "nameTreatment",
+            "label": "Namnbehandling",
+            "value": "uppercase-wide"
+          }
+        ],
+        "count": 13
+      }
+    },
+    {
+      "id": "warm-sand",
+      "name": "Warm Sand",
+      "axes": {
+        "paper": "tinted-warm",
+        "typePairing": "serif-text+geometric",
+        "typeHierarchy": "flat",
+        "displayScale": "medium",
+        "layout": "cards-3up",
+        "density": "expansive",
+        "imageShape": "1:1",
+        "imageTreatment": "warm-duotone/lift",
+        "accentUse": "muted-warm",
+        "coverArchetype": "panel",
+        "nameTreatment": "uppercase"
+      },
+      "traits": [
+        "featuredMode",
+        "duotone",
+        "italicSerifDesc"
+      ],
+      "signature": {
+        "traits": [
+          "featuredMode",
+          "duotone"
+        ],
+        "axes": [
+          {
+            "axis": "typePairing",
+            "label": "Typsnittspar",
+            "value": "serif-text+geometric"
+          },
+          {
+            "axis": "imageTreatment",
+            "label": "Bildbehandling",
+            "value": "warm-duotone/lift"
+          },
+          {
+            "axis": "accentUse",
+            "label": "Accentbruk",
+            "value": "muted-warm"
+          },
+          {
+            "axis": "coverArchetype",
+            "label": "Omslagsarketyp",
+            "value": "panel"
+          }
+        ],
+        "count": 6
+      }
+    },
+    {
+      "id": "aesop-clean",
+      "name": "Aesop Clean",
+      "axes": {
+        "paper": "tinted-warm",
+        "typePairing": "serif-text+sans",
+        "typeHierarchy": "dramatic",
+        "displayScale": "medium",
+        "layout": "editorial",
+        "density": "airy",
+        "imageShape": "1:1",
+        "imageTreatment": "none/soft",
+        "accentUse": "neutral",
+        "coverArchetype": "split-left",
+        "nameTreatment": "sentence"
+      },
+      "traits": [
+        "editorialLayout",
+        "italicSerifDesc"
+      ],
+      "signature": {
+        "traits": [
+          "editorialLayout"
+        ],
+        "axes": [
+          {
+            "axis": "typePairing",
+            "label": "Typsnittspar",
+            "value": "serif-text+sans"
+          },
+          {
+            "axis": "typeHierarchy",
+            "label": "Hierarki",
+            "value": "dramatic"
+          },
+          {
+            "axis": "layout",
+            "label": "Layout",
+            "value": "editorial"
+          },
+          {
+            "axis": "coverArchetype",
+            "label": "Omslagsarketyp",
+            "value": "split-left"
+          }
+        ],
+        "count": 5
+      }
+    },
+    {
+      "id": "rayon-pro",
+      "name": "Rayon Pro",
+      "axes": {
+        "paper": "white",
+        "typePairing": "serif-display+sans",
+        "typeHierarchy": "flat",
+        "displayScale": "medium",
+        "layout": "table",
+        "density": "normal",
+        "imageShape": "1:1",
+        "imageTreatment": "mono/soft",
+        "accentUse": "neutral",
+        "coverArchetype": "type-led",
+        "nameTreatment": "sentence"
+      },
+      "traits": [
+        "cellBorders",
+        "taperedAccent"
+      ],
+      "signature": {
+        "traits": [
+          "cellBorders",
+          "taperedAccent"
+        ],
+        "axes": [],
+        "count": 2
+      }
+    }
+  ]
+}

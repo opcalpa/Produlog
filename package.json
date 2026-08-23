@@ -12,6 +12,8 @@
     "eval:conductor": "node evals/conductor/run.mjs",
     "eval:design-lint": "node evals/design-lint/run.mjs",
     "eval:design-judge": "node evals/design-judge/run.mjs",
+    "template:dna": "node evals/template-dna/run.mjs",
+    "template:gate": "node evals/template-dna/run.mjs --file",
     "prepare": "husky || true",
     "test:e2e": "playwright test"
   },

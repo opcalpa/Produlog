@@ -1798,7 +1798,7 @@ MÅL (Calles fråga 2026-08-23): kunna producera nya katalogmallar snabbare, som
 
 GRIND 1 — objektkontraktet (✅ KLAR 2026-08-23, 81fd9a2): design-lintens regel 6 fäller varje mall där text/dekor saknar precis identitet. Nya mallar ärver selekterbarheten gratis (mallar är ren data i catalogTemplates.js som renderas genom rollmaskineriet); grinden fångar den som smyger in en ny anonym dekoration i en RENDERARE. Fixture-matrisen täcker nu alla 7 mallar × 4 renderare.
 
-GRIND 2 — DNA-först, referens-först (BYGG HÄR HÄRNÄST): varje ny mall börjar som ett DNA-kort (palett, typsnittspar, N-up, bildbehandling, cover-accent, sidrytm, signaturdrag) HÄRLETT ur en verklig AD-referens — de 19 referensbilderna / 7 arketyperna är råvaran ([[catalog_design_reference]]). Det är det som ger "byggd av en topptalang"-känslan: komposition från verkliga förebilder, aldrig interpolerade defaults. REGLER: (a) minst 3 DNA-axlar måste skilja från ALLA befintliga mallar (annars är det en variant, inte en mall); (b) varje mall måste ha ETT signaturdrag (en dividerform, en bildton, en numrerad kicker, en asymmetrisk marginal); (c) DNA-kortet skrivs innan en rad kod. Leverabel: en `evals/template-dna/`-mapp med ett DNA-schema + de 7 befintliga mallarnas DNA extraherat som baslinje, så "skiljer sig på 3 axlar" blir mätbart i stället för känsla.
+GRIND 2 — DNA-först, referens-först (✅ KLAR 2026-08-23): varje ny mall börjar som ett DNA-kort (palett, typsnittspar, N-up, bildbehandling, cover-accent, sidrytm, signaturdrag) HÄRLETT ur en verklig AD-referens — de 19 referensbilderna / 7 arketyperna är råvaran ([[catalog_design_reference]]). Det är det som ger "byggd av en topptalang"-känslan: komposition från verkliga förebilder, aldrig interpolerade defaults. REGLER: (a) minst 3 DNA-axlar måste skilja från ALLA befintliga mallar (annars är det en variant, inte en mall); (b) varje mall måste ha ETT signaturdrag (en dividerform, en bildton, en numrerad kicker, en asymmetrisk marginal); (c) DNA-kortet skrivs innan en rad kod. LEVERERAT: `evals/template-dna/` (schema.mjs + run.mjs + dna.json + README + candidates/). 55 style-fält → 11 kategoriska axlar. `npm run template:dna` ger baseline, distinkthetsmatris och VITA FLÄCKAR; `npm run template:gate <fil.json>` grindar en kandidat (exit 1 vid underkänt). Tre krav: (1) axel-avstånd ≥3 mot varenda befintlig, (2) minst ett eget uttryck — unikt strukturellt drag ELLER unikt axelvärde, (3) renderbart. Signaturen är HÄRLEDD, inte handskriven: en handskriven trait-lista fällde en giltig kandidat vars uttryck listan inte förutsåg, så unika axelvärden räknas som signatur. Renderbarhetskontrollen fångar att renderarna faller TYST tillbaka på default för okända värden — ett DNA-kort får inte lova något motorn inte kan bygga. Verifierat: alla 7 befintliga passerar, en syntetisk omfärgnings-klon fälls (1 axels avstånd), kandidaten swiss-index passerar (9 axlar).
 
 GRIND 3 — eval-gaten (FINNS REDAN, koppla på): kandidaten renderas mot alla 3 demo-seeds → design-lint (kontrast/spill/orphan/aspect/selekterbarhet) → VLM-domaren mot golv/tak-ankarna + turnering mot de 7 befintliga. Bara kandidater som slår GOLVET går vidare till Calle. KÄND BEGRÄNSNING ([[project_catalog_quality_evals]]): capture är inte deterministisk → domaren filtrerar grovstrul, INTE finsmak. Den ska aldrig få sista ordet.
 
@@ -1830,3 +1830,31 @@ created: 2026-08-23
 Design-lintens ratchet accepterar idag `pageNumber` som "recessiv furniture" i warm-sand, aesop-clean, nordic-minimal, editorial-red och (nytt 2026-08-23) tokyo-precision + rayon-pro — men siffrorna är låga: 2.54 i tabellmallarna, ~2.0 i warm-sand. Det är listat som MEDVETET dämpat, inte bortsopat, men bör avgöras: antingen (a) höj `pageNumberColor`/opaciteten globalt tills alla mallar klarar 4.5 (sidnummer är liten text), eller (b) bekräfta att sidnummer är ren furniture och sänk kravet för just den rollen med skriven rationale i golden.json.
 REKOMMENDATION: (a) — ett sidnummer man inte kan läsa i en PDF-utskrift är ett äkta kvalitetsfel för en betalande katalogkund, och lyftet är en enda nyckel i mall-datan.
 Verifiera: `node evals/design-lint/run.mjs --verbose`, töm sedan `pageNumber` ur allow-listorna.
+
+---
+id: fontsinuse-role-families
+status: todo
+priority: P2
+tags: [bug, fonts, catalog, latent]
+created: 2026-08-23
+---
+## Latent: roll-typsnitt (namn/pris/beskrivning) laddas aldrig om de skiljer sig från brödtext/rubrik
+Hittat av template-DNA-grindens renderbarhetskontroll 2026-08-23. `CatalogPage.jsx:79` bygger `fontsInUse` av ENDAST `documentStyles.fontFamily` + `documentStyles.headerFontFamily` (plus specialsidornas fria element). `nameFontFamily`, `priceFontFamily` och `descFontFamily` samlas INTE — så en roll-familj som skiljer sig från båda begärs aldrig från Google Fonts och renderas med systemfallback.
+
+INGEN SYNLIG BUGG I DAG: alla 7 mallar sätter roll-familjerna till samma två värden som body/heading, så de täcks av en slump. Men luckan är öppen för (a) nya mallar som vill ge priset en egen familj, (b) användarens egna val i Inspektorn (TextBody kan sätta `priceFontFamily` fritt via FontPicker), (c) brand-ingest/VLM som föreslår en tredje familj. I alla tre fallen väljer användaren en font som tyst inte laddas.
+
+FIX-SKISS (liten, additiv): lägg till de tre roll-nycklarna i `fontsInUse`-memon + dess dep-array. Överväg samtidigt att ta med `pageTitleFontFamily`/`pageEyebrowFontFamily`-familjen om de kan avvika. Verifiera med nätverksloggen (css2-URL:en ska innehålla familjen) — `document.fonts.check()` DUGER INTE, den returnerar true även när fallback används.
+Grinden fångar detta för nya mallar redan i dag (fäller kandidaten), så kortet gäller själva app-luckan.
+
+---
+id: template-fonts-outside-fontlist
+status: todo
+priority: P3
+tags: [fonts, templates, ux]
+created: 2026-08-23
+---
+## Tre mallar använder typsnitt som inte går att välja i FontPicker
+Hittat av template-DNA-grinden 2026-08-23. `Tokyo Precision` (IBM Plex Serif) och `Luxury Noir` (Cormorant, Jost) sätter familjer som INTE finns i `FONT_LIST` (src/hooks/useGoogleFonts.js). Konsekvens: fonten laddas visserligen — `buildGoogleFontsUrl` bygger css2-URL:en av vilken familj som helst, verifierat i nätverksloggen — men den syns inte i FontPicker och täcks inte av `preloadAllFonts`. Användaren som ändrar rubriktypsnittet i Luxury Noir kan alltså **inte byta tillbaka till mallens eget typsnitt**, och ser det aldrig i dropdownens förhandsvisning.
+
+VAL: (a) lägg till 'Cormorant', 'Jost', 'IBM Plex Serif' i FONT_LIST (enklast, 3 rader, gör mallarnas egna typsnitt valbara), eller (b) byt mallarna till närmaste familj som redan finns ('Cormorant Garamond' finns; 'Jost'→'Poppins'/'Outfit'; 'IBM Plex Serif'→'Source Serif 4') — men det ÄNDRAR shippad design och kräver eval-omkörning. REKOMMENDATION: (a).
+Grinden varnar (fäller inte) på detta i dag: `npm run template:dna -- --check luxury-noir`.
