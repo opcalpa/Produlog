@@ -41,6 +41,18 @@ export function eyebrowStyle(ds) {
   };
 }
 
+// tableColumnHeader — the <thead> row of the Table layout. Own documentStyles
+// keys (cascade: columnHeader -> header -> body) so column titles can be styled
+// as their own object, like every other thing on the page.
+export function columnHeaderStyle(ds) {
+  return {
+    fontFamily: ds.columnHeaderFontFamily || ds.headerFontFamily || ds.fontFamily,
+    fontSize: `${ds.columnHeaderFontSize || ds.headerFontSize || ds.fontSize}px`,
+    fontWeight: ds.columnHeaderFontWeight || (ds.headerBold === false ? 'normal' : 'bold'),
+    color: ds.columnHeaderColor || undefined,
+  };
+}
+
 // productMeta — secondary cells (SKU, Category label, etc). Previously inherited
 // from priceStyle which forced coupling between Price and Meta typography. Now
 // has its own documentStyles keys (cascade: meta → body) so users can style

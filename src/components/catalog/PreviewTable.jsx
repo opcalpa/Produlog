@@ -3,8 +3,8 @@ import { formatCellValue } from '../../utils/formatCell';
 import { isAccessoryRole } from '../../lib/accessoryColumns';
 import { pickTextColor, luminance, ensureReadable } from '../../utils/contrast';
 import useCatalogPageStore from '../../store/useCatalogPageStore';
-import { applyStyle, overrideStyle, cellElementId, cardElementId, nameElementId, ROLE } from '../../lib/catalogOverrides';
-import { nameStyle, metaStyle } from './roleTypography';
+import { applyStyle, overrideStyle, cellElementId, cardElementId, nameElementId, columnHeaderElementId, ROLE } from '../../lib/catalogOverrides';
+import { nameStyle, metaStyle, columnHeaderStyle } from './roleTypography';
 import ColorChips, { parseColors } from './ColorChips';
 import { resolveImageRoleColumns, resolveImageRoleColumnPositions } from '../../lib/imageRoleColumns';
 
@@ -228,7 +228,7 @@ const PreviewTable = forwardRef(function PreviewTable(
       style={tableStyle}
       data-style-target="border" data-style-label="Border style & color"
     >
-      {!ds.hideColumnHeaders && (
+      {!ds.tableHeaderHidden && (
         <thead>
           <tr>
             {columns.map((col) => {
@@ -259,12 +259,17 @@ const PreviewTable = forwardRef(function PreviewTable(
               const swappedTitle = priceSwap && col.realIndex === priceSwap.from
                 ? headers[priceSwap.to]?.name
                 : null;
+              // Column titles are objects too: click one to restyle every
+              // column header at once, or just that column ("Just this").
+              const thEid = columnHeaderElementId(col.header.id);
               return (
                 <th
                   key={col.header.id}
                   className={`${cellBorderClass} px-3 py-2 text-left`}
-                  style={thStyle}
+                  style={applyStyle({ ...thStyle, ...columnHeaderStyle(ds) }, overrideStyle(overrides, thEid))}
                   data-style-target="header-bg" data-style-label="Header bg & color"
+                  data-element-id={thEid}
+                  data-role={ROLE.columnHeader}
                 >
                   {titleHidden ? '' : ((ds.columnTitleOverrides || {})[col.realIndex] || swappedTitle || col.header.name)}
                 </th>
@@ -449,7 +454,7 @@ const PreviewTable = forwardRef(function PreviewTable(
                   // empty cell (cowork R6: "ingen Antal-kolumn någonstans").
                   return (
                     <td key="__order" className={`${cellBorderClass} px-3 py-1`} style={{ ...tdStyle, whiteSpace: 'nowrap' }}>
-                      {ds.hideColumnHeaders && (
+                      {ds.tableHeaderHidden && (
                         <span style={{ fontSize: '0.72em', opacity: 0.55, marginRight: 6, textTransform: 'uppercase', letterSpacing: '0.06em' }}>
                           {ds.orderColumnLabel || 'Qty'}
                         </span>

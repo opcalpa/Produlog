@@ -45,6 +45,7 @@ function roleLabel(role, t) {
 export default function ColumnFilter({
   headers, allHeaders, selectedColumns, onToggle,
   hideColumnHeaders, onHideColumnHeadersChange,
+  tableHeaderHidden, onTableHeaderHiddenChange,
   hiddenColumnTitles = [], onHiddenColumnTitlesChange,
   // Catalog-only override: shown in the published catalog instead of header.name
   // when set. Keyed by real column index. Empty string / equal to header.name
@@ -601,15 +602,33 @@ export default function ColumnFilter({
       )}
 
       <hr className="my-2" style={{ border: 0, borderTop: '1px solid var(--rule)' }} />
-      <label className="flex items-center gap-2" style={{ fontSize: 11, color: 'var(--fg-3)' }}>
-        <input
-          type="checkbox"
-          checked={hideColumnHeaders}
-          onChange={(e) => onHideColumnHeadersChange(e.target.checked)}
-          style={cbStyle}
-        />
-        Hide column titles
-      </label>
+      {/* Two different things that used to share one flag (fixed 2026-08-23):
+          in a TABLE the switch means the <thead> row; in cards/grid/editorial it
+          means the per-field "PRODUCT NAME:" prefixes. Showing the one that
+          actually applies to the current layout keeps the other from looking
+          broken (toggling it did nothing visible). The table variant also lives
+          under the Table button in Layout — same store field, no drift. */}
+      {isTableLayout ? (
+        <label className="flex items-center gap-2" style={{ fontSize: 11, color: 'var(--fg-3)' }}>
+          <input
+            type="checkbox"
+            checked={!!tableHeaderHidden}
+            onChange={(e) => onTableHeaderHiddenChange?.(e.target.checked)}
+            style={cbStyle}
+          />
+          {t('colHideTableHeaders')}
+        </label>
+      ) : (
+        <label className="flex items-center gap-2" style={{ fontSize: 11, color: 'var(--fg-3)' }}>
+          <input
+            type="checkbox"
+            checked={hideColumnHeaders}
+            onChange={(e) => onHideColumnHeadersChange(e.target.checked)}
+            style={cbStyle}
+          />
+          {t('colHideFieldLabels')}
+        </label>
+      )}
       {/* Image-column titles only exist in the Table layout (cards render no
           per-column headers), so the toggle hides outside it. Needs an image
           column on the page too. */}

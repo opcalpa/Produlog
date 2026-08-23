@@ -241,6 +241,8 @@ export default forwardRef(function CatalogSidebar({
                 onToggle={onColumnsChange}
                 hideColumnHeaders={documentStyles?.hideColumnHeaders || false}
                 onHideColumnHeadersChange={(v) => onDocumentStyleChange({ hideColumnHeaders: v })}
+                tableHeaderHidden={documentStyles?.tableHeaderHidden || false}
+                onTableHeaderHiddenChange={(v) => onDocumentStyleChange({ tableHeaderHidden: v })}
                 hiddenColumnTitles={documentStyles?.hiddenColumnTitles || []}
                 onHiddenColumnTitlesChange={(v) => onDocumentStyleChange({ hiddenColumnTitles: v })}
                 columnTitleOverrides={documentStyles?.columnTitleOverrides || {}}

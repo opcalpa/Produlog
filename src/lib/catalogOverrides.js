@@ -74,6 +74,11 @@ export function eyebrowElementId(rowId) {
 export function ruleElementId(rowId) {
   return `row-${rowId}::rule`;
 }
+// Table column header cell. Keyed by the COLUMN (not a row) — one identity per
+// column title, shared across every page the table spans.
+export function columnHeaderElementId(headerId) {
+  return `col-${headerId}::title`;
+}
 export function imageElementId(rowId) {
   return `row-${rowId}::image`;
 }
@@ -95,6 +100,7 @@ export const ROLE = {
   section: 'sectionTitle',
   eyebrow: 'productEyebrow',
   rule: 'productRule',
+  columnHeader: 'tableColumnHeader',
 };
 
 /** Build the set of currently-valid element-ids for gcOverrides(). */
@@ -109,6 +115,7 @@ export function collectValidIds(rows, headers) {
     ids.add(ruleElementId(row.id));
     for (const h of headers || []) ids.add(cellElementId(row.id, h.id));
   }
+  for (const h of headers || []) ids.add(columnHeaderElementId(h.id));
   return ids;
 }
 

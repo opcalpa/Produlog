@@ -21,8 +21,14 @@ const defaultDocumentStyles = {
   productImageSize: 40,
   categoryImageSize: 32,
   // Hide "PRODUKTNAMN:", "PRIS (SEK):" prefixes from Cards/Grid/Editorial by default.
-  // Table layout always shows headers (it's a table). Users can re-enable in the column panel.
+  // Users can re-enable in the column panel.
   hideColumnHeaders: true,
+  // Table layout's <thead> is a SEPARATE decision — a table without column
+  // titles is unreadable, so it defaults to visible. (Until 2026-08-23 the
+  // table read hideColumnHeaders, i.e. the card-field-prefix flag, so every
+  // table catalog silently shipped headerless against the intent stated
+  // above. Own key = the two can no longer leak into each other.)
+  tableHeaderHidden: false,
   categoryHeaderStyle: 'inline', // inline, banner, editorial, overlay, full-page
   productNameTransform: 'none', // none, uppercase, capitalize
   productNameSpacing: 0, // letter-spacing in em * 100 (e.g. 8 = 0.08em)
