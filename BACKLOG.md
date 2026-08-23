@@ -1785,3 +1785,48 @@ MEKANIK (speglar Renaida): flöden → beats på timers + "skriver…"-indikator
 
 ÖPPNA FRÅGOR (kräver Calles ok — publik copy/brand): vilka 3–4 hero-flöden? Godkänn Kaisa-rösten/copyn per flöde. Rate-limit behövs EJ (0 AI). Bygg-plats: landningssidan (LandingPage.jsx).
 KÄLLA: Renaida-förklaringen (Calle delade 2026-08-19). "KajsAI"-ordleken värd att behålla.
+
+---
+id: template-factory-pipeline
+status: todo
+priority: P2
+tags: [design, evals, templates, quality, idea]
+created: 2026-08-23
+---
+## Template-fabriken: höj takten på nya mallar UTAN att tappa AD-kvaliteten (4 grindar)
+MÅL (Calles fråga 2026-08-23): kunna producera nya katalogmallar snabbare, som ändå känns designade av en riktigt duktig Art Director / grafisk formgivare — inte genererade. Smaken är vallgraven, så pipelinen ska sålla bort skräp automatiskt och lämna KURATIONEN till Calle.
+
+GRIND 1 — objektkontraktet (✅ KLAR 2026-08-23, 81fd9a2): design-lintens regel 6 fäller varje mall där text/dekor saknar precis identitet. Nya mallar ärver selekterbarheten gratis (mallar är ren data i catalogTemplates.js som renderas genom rollmaskineriet); grinden fångar den som smyger in en ny anonym dekoration i en RENDERARE. Fixture-matrisen täcker nu alla 7 mallar × 4 renderare.
+
+GRIND 2 — DNA-först, referens-först (BYGG HÄR HÄRNÄST): varje ny mall börjar som ett DNA-kort (palett, typsnittspar, N-up, bildbehandling, cover-accent, sidrytm, signaturdrag) HÄRLETT ur en verklig AD-referens — de 19 referensbilderna / 7 arketyperna är råvaran ([[catalog_design_reference]]). Det är det som ger "byggd av en topptalang"-känslan: komposition från verkliga förebilder, aldrig interpolerade defaults. REGLER: (a) minst 3 DNA-axlar måste skilja från ALLA befintliga mallar (annars är det en variant, inte en mall); (b) varje mall måste ha ETT signaturdrag (en dividerform, en bildton, en numrerad kicker, en asymmetrisk marginal); (c) DNA-kortet skrivs innan en rad kod. Leverabel: en `evals/template-dna/`-mapp med ett DNA-schema + de 7 befintliga mallarnas DNA extraherat som baslinje, så "skiljer sig på 3 axlar" blir mätbart i stället för känsla.
+
+GRIND 3 — eval-gaten (FINNS REDAN, koppla på): kandidaten renderas mot alla 3 demo-seeds → design-lint (kontrast/spill/orphan/aspect/selekterbarhet) → VLM-domaren mot golv/tak-ankarna + turnering mot de 7 befintliga. Bara kandidater som slår GOLVET går vidare till Calle. KÄND BEGRÄNSNING ([[project_catalog_quality_evals]]): capture är inte deterministisk → domaren filtrerar grovstrul, INTE finsmak. Den ska aldrig få sista ordet.
+
+GRIND 4 — Calle kurerar: batch-generera 5–10 DNA-kandidater per arketyp, låt grind 1–3 auto-sålla, presentera överlevarna i ett galleri (template-DNA-galleriet finns redan) för godkännande/avslag. Takten kommer från batchen + auto-sållningen; smaken delegeras aldrig.
+
+NÄSTA KONKRETA SKIVA: grind 2:s DNA-schema + extrahera de 7 befintligas DNA. Släkt med [[project_agentic_legible_architecture]] (samma läsbara vokabulär).
+
+---
+id: table-row-images-unselectable
+status: todo
+priority: P3
+tags: [inspector, selectability, table, additive]
+created: 2026-08-23
+---
+## Produktbilder i TABELL-rader har ingen egen identitet (känd lucka ur selekterbarhets-auditen)
+Vid audit 2026-08-23 (alla 7 mallar, alla 4 renderare) var kontraktet uppfyllt överallt UTOM: i tabell-layout (tokyo-precision, rayon-pro) saknar den enskilda radens produktbild eget `data-element-id`/`data-role` — närmaste identitet är tabellytan (`page`). Följd: användaren kan inte klicka EN radbild för att byta bild eller justera just den (går bara via ytpanelen som gäller alla). Kort-layouterna har detta sedan tidigare (`row-<id>::image`, ROLE.image).
+
+FIX-SKISS (additiv, samma mönster som överrad/avdelare 2026-08-23): stämpla `imageElementId(row.id)` + `ROLE.image` på radbilden i PreviewTable.jsx → ImageBody-inspektorn (byt bild, färg/filter, "alla bilder / bara denna") blir tillgänglig gratis eftersom rollen redan finns. Verifiera med `node evals/design-lint/run.mjs --only maja-tokyo-precision` (bilder rapporteras i `unidentified` men fäller inte — efter fixen ska listan vara tom där).
+MEDVETET UNDANTAG som INTE ska ändras: omslagets hjältebild pekar på `cover` by design (klick väljer hela kompositionen, inkl. bildbyte).
+
+---
+id: pagenumber-contrast-fas-c
+status: todo
+priority: P3
+tags: [design, evals, polish, templates]
+created: 2026-08-23
+---
+## Fas C-polering: sidnumrens kontrast är under WCAG i 5 av 7 mallar
+Design-lintens ratchet accepterar idag `pageNumber` som "recessiv furniture" i warm-sand, aesop-clean, nordic-minimal, editorial-red och (nytt 2026-08-23) tokyo-precision + rayon-pro — men siffrorna är låga: 2.54 i tabellmallarna, ~2.0 i warm-sand. Det är listat som MEDVETET dämpat, inte bortsopat, men bör avgöras: antingen (a) höj `pageNumberColor`/opaciteten globalt tills alla mallar klarar 4.5 (sidnummer är liten text), eller (b) bekräfta att sidnummer är ren furniture och sänk kravet för just den rollen med skriven rationale i golden.json.
+REKOMMENDATION: (a) — ett sidnummer man inte kan läsa i en PDF-utskrift är ett äkta kvalitetsfel för en betalande katalogkund, och lyftet är en enda nyckel i mall-datan.
+Verifiera: `node evals/design-lint/run.mjs --verbose`, töm sedan `pageNumber` ur allow-listorna.
