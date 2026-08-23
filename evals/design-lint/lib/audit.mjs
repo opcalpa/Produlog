@@ -10,6 +10,10 @@
 //   - an orphaned single product card on the last data page
 //   - product-image source aspect-ratio spread (heavy-crop risk)
 //   - oversized pages (a single row taller than the page box)
+//   - UNIDENTIFIED OBJECTS: rendered text/rules that carry no precise
+//     data-element-id + data-role, i.e. things the user cannot select and
+//     restyle (the "template objects must behave as if the user placed them"
+//     contract — see the 2026-08-23 card-eyebrow / card-rule regression)
 //
 // The WCAG luminance formula is the same one src/utils/contrast.js uses.
 
@@ -228,6 +232,73 @@ export function auditInPage(thresholds) {
     })
     .map((p) => p.getAttribute('data-page'));
 
+  // — 6. unidentified objects (the selectability contract) —
+  // Produlog's promise: every object in a template behaves as if the user
+  // placed it — click it, restyle it, either catalog-wide or just this one.
+  // That only works when the renderer stamps a PRECISE data-element-id +
+  // data-role on it. Container roles (a whole card / cover / page) are
+  // deliberately coarse click targets, so an object whose nearest identity is
+  // only a container is still unreachable — that is exactly how the card
+  // eyebrow ("02 · DINING") and card rule shipped unselectable.
+  const COARSE_ROLES = new Set(['productCard', 'cover', 'page']);
+  const unidentified = [];
+  const seenUnid = new Set();
+
+  function nearestIdentity(el) {
+    let n = el;
+    while (n && n !== document.body) {
+      if (n.getAttribute && n.getAttribute('data-element-id')) {
+        return { node: n, role: n.getAttribute('data-role') || null };
+      }
+      n = n.parentElement;
+    }
+    return null;
+  }
+
+  for (const page of pages) {
+    const pageId = page.getAttribute('data-page');
+    for (const el of page.querySelectorAll('*')) {
+      if (!isVisible(el)) continue;
+      const rect = el.getBoundingClientRect();
+      if (rect.width < 2 || rect.height < 2) continue;
+
+      const cs = getComputedStyle(el);
+      const ownText = [...el.childNodes]
+        .filter((n) => n.nodeType === 3)
+        .map((n) => n.nodeValue.trim())
+        .join(' ')
+        .trim();
+
+      // What KIND of object is this? Only three kinds are auditable:
+      //   text  — carries its own copy
+      //   rule  — a hairline/bar decoration (a painted box thinner than 5px)
+      //   image — a rendered photo
+      let kind = null;
+      if (ownText) kind = 'text';
+      else if (el.tagName === 'IMG') kind = 'image';
+      else if (el.children.length === 0 && rect.width >= 2 && rect.height >= 2) {
+        const painted =
+          (parseColor(cs.backgroundColor)?.a || 0) > 0.05 ||
+          (cs.backgroundImage && cs.backgroundImage !== 'none');
+        const thin = rect.height <= 5 || rect.width <= 5;
+        if (painted && thin) kind = 'rule';
+      }
+      if (!kind) continue;
+
+      const identity = nearestIdentity(el);
+      // Precise identity = the element itself is identified, OR it sits inside
+      // a non-container role (e.g. the <span> inside a productName node).
+      if (identity && (identity.node === el || !COARSE_ROLES.has(identity.role))) continue;
+
+      const label = kind === 'text' ? ownText.slice(0, 40) : `${Math.round(rect.width)}×${Math.round(rect.height)}`;
+      const onlyRole = identity ? identity.role : null;
+      const key = `${kind}|${label}|${onlyRole}`;
+      if (seenUnid.has(key)) continue;
+      seenUnid.add(key);
+      unidentified.push({ kind, label, onlyRole, page: pageId, tag: el.tagName });
+    }
+  }
+
   return {
     contrastViolations,
     unjudgeable,
@@ -235,6 +306,7 @@ export function auditInPage(thresholds) {
     orphan,
     aspect,
     oversizedPages,
+    unidentified,
     pageCount: pages.length,
     dataPageCount: dataPages.length,
     totalCards,

@@ -1,5 +1,5 @@
 {
-  "_comment": "Design-lint trösklar + per-fixture ratchet. Regeln (som evals/conductor): varje äkta katalog-fulhet blir ett listat case, aldrig en sänkt global tröskel. allow.lowContrastRoles accepterar en HEL roll för en fixture (systemisk dämpad furniture / medveten accent); allow.lowContrastElementIds accepterar ETT element.",
+  "_comment": "Design-lint trösklar + per-fixture ratchet. Regeln (som evals/conductor): varje äkta katalog-fulhet blir ett listat case, aldrig en sänkt global tröskel. allow.lowContrastRoles accepterar en HEL roll för en fixture (systemisk dämpad furniture / medveten accent); allow.lowContrastElementIds accepterar ETT element; allow.unidentified accepterar ETT oselekterbart objekt (använd ytterst sparsamt — kontraktet är att allt ska gå att klicka och styla).",
   "_baseline": "Baseline 2026-08-10 (första körningen). Accepterade poster nedan är MEDVETNA designval eller Fas C-poleringsmål, INTE en tyst godkänning — se kommentar per fixture. Regressioner utöver detta fångas rött. Fas C (mall-lyftet) ska antingen höja kontrasten eller bekräfta avsikten och då tömma listan.",
   "rubricVersion": "lint-1",
   "thresholds": {
@@ -33,8 +33,18 @@
     },
     {
       "id": "nordbrenn-editorial-red",
-      "_note": "STRESS-TEST-kors. Sidnummer + accentröd pris/kortnummer (3.55–3.69) = mallens medvetna varumärkesuttryck (priceColor=accent). Fas C bekräftar eller mörkar accenten något.",
-      "allow": { "lowContrastRoles": ["pageNumber", "productPrice", "productCard"], "lowContrastElementIds": [], "orphanOk": false }
+      "_note": "STRESS-TEST-kors. Sidnummer + accentröd pris/kortnummer (3.55–3.69) = mallens medvetna varumärkesuttryck (priceColor=accent). productEyebrow tillkom 2026-08-23: kickern ('01 · PENDANTS') ÄR samma accentröda #e63b2e på #f5f0eb — den var osynlig för linten så länge den saknade egen roll, nu syns den. Samma medvetna uttryck, samma Fas C-fråga: bekräfta eller mörka accenten.",
+      "allow": { "lowContrastRoles": ["pageNumber", "productPrice", "productCard", "productEyebrow"], "lowContrastElementIds": [], "orphanOk": false }
+    },
+    {
+      "id": "maja-tokyo-precision",
+      "_note": "NY 2026-08-23 (tabell-mall, täcker PreviewTable-renderaren). Baseline: endast dämpade sidnummer (2.54) — samma recessiva furniture som warm-sand/aesop-clean. Fas C-kandidat: bump pageNumber-opacitet globalt.",
+      "allow": { "lowContrastRoles": ["pageNumber"], "lowContrastElementIds": [], "orphanOk": false }
+    },
+    {
+      "id": "argile-rayon-pro",
+      "_note": "NY 2026-08-23 (andra tabell-mallen). Baseline: endast dämpade sidnummer (2.54), samma som ovan.",
+      "allow": { "lowContrastRoles": ["pageNumber"], "lowContrastElementIds": [], "orphanOk": false }
     }
   ]
 }

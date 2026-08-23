@@ -65,6 +65,20 @@ function scoreLint(fixture, report) {
     errors.push(`${report.oversizedPages.length} oversized-sidor (max ${T.maxOversizedPages}): ${report.oversizedPages.join(',')}`);
   }
 
+  // Selekterbarhets-kontraktet: text och dekor-linjer MÅSTE ha precis identitet
+  // (data-element-id + icke-container-roll), annars kan användaren inte klicka
+  // och styla dem — det var exakt buggen med kortens överrad + avdelare.
+  // Bilder rapporteras men fäller inte (omslagets hjältebild väljer omslaget by
+  // design; tabellradernas produktbilder är en känd, backloggad lucka).
+  const allowLabels = new Set(allow.unidentified || []);
+  for (const u of report.unidentified || []) {
+    if (u.kind === 'image') continue;
+    if (allowLabels.has(u.label)) continue;
+    errors.push(
+      `oselekterbart objekt (${u.kind}) "${u.label}" — ${u.onlyRole ? `bara ${u.onlyRole}` : 'ingen identitet'} på sida ${u.page}`
+    );
+  }
+
   return errors;
 }
 
@@ -130,9 +144,11 @@ for (const fixture of fixtures) {
       pass += 1;
       console.log(`  ✓ ${fixture.id}`);
       if (verbose) {
+        const unidImgs = (report.unidentified || []).filter((u) => u.kind === 'image').length;
         console.log(
           `      → ${report.dataPageCount} datasidor, ${report.totalCards} kort, ` +
-            `aspect-stdev ${report.aspect?.stdev}, ${report.unjudgeable} obedömbara text-noder`
+            `aspect-stdev ${report.aspect?.stdev}, ${report.unjudgeable} obedömbara text-noder` +
+            (unidImgs ? `, ${unidImgs} bilder utan egen identitet (rapporterat, fäller ej)` : '')
         );
       }
     } else {
