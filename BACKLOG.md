@@ -1858,3 +1858,47 @@ Hittat av template-DNA-grinden 2026-08-23. `Tokyo Precision` (IBM Plex Serif) oc
 
 VAL: (a) lägg till 'Cormorant', 'Jost', 'IBM Plex Serif' i FONT_LIST (enklast, 3 rader, gör mallarnas egna typsnitt valbara), eller (b) byt mallarna till närmaste familj som redan finns ('Cormorant Garamond' finns; 'Jost'→'Poppins'/'Outfit'; 'IBM Plex Serif'→'Source Serif 4') — men det ÄNDRAR shippad design och kräver eval-omkörning. REKOMMENDATION: (a).
 Grinden varnar (fäller inte) på detta i dag: `npm run template:dna -- --check luxury-noir`.
+
+---
+id: canvas-smart-guides
+status: todo
+priority: P2
+tags: [editor, free-objects, ux, idea]
+created: 2026-08-23
+---
+## Smart guides: snappa och rikta fria objekt mot varandra MEDAN man drar
+Calle 2026-08-23: "addera objekt som kan flyttas runt fritt och alignas med andra objekt på sidan".
+
+FINNS REDAN (viktigt att veta innan något byggs): fria objekt går att lägga till på tre sätt — `+ ADD` i toolbaren (text / form / linje / bild), HÖGERKLICK på canvas (lägger objektet vid muspekaren, plus kontaktblock och varumärkeslogga), och drag-släpp av bild. De är dragbara, selekterbara som egna roller (freeText/freeShape/freeImage) och `ArrangePanel` ger Figma-lik align + distribute + jämn spacing så fort 2+ är markerade.
+
+LUCKAN: all riktning sker EFTER markering, via panelen. Det finns ingen live-återkoppling under själva draget — inga snapp-linjer mot andra objekts kanter/centrum, ingen snapp mot sidmarginal eller mot produktrutnätets kolumner. Det är skillnaden mellan "går att rikta" och "känns som Figma/Keynote".
+
+FIX-SKISS: under drag i PageElementsOverlay, beräkna kandidatlinjer (vänster/center/höger/topp/mitt/botten) från övriga fria objekt på sidan + sidmarginalerna; snappa inom ~4px och rita en tunn accent-linje så länge snappet håller. Rent additivt (bara draget påverkas). Håll tröskeln i skärmpixlar, inte dokumentpixlar, så den känns lika vid alla zoom-nivåer (samma fälla som CoverDivider-mätningen: offsetWidth, ej gBCR).
+
+---
+id: inspector-freetext-values
+status: todo
+priority: P3
+tags: [editor, inspector, ux, idea]
+created: 2026-08-23
+---
+## Skriv värden som fritext i Inspectorn i stället för att dra reglage
+Calle 2026-08-23: "kanske borde man kunna skriva fritext i inspectorn ... 'produkter per sida'".
+
+I dag är flera centrala värden bara reglage (PER RAD, täthet, avstånd). Ett reglage är bra för att känna sig fram men uselt när man VET vad man vill ha ("3 per rad", "12 produkter per sida"). Sifferfälten som finns fick select-all-vid-fokus 2026-08-21, så mönstret finns redan att kopiera.
+
+FIX-SKISS: para varje reglage med ett litet sifferfält (samma rad, höger) — samma komponent återanvänd, så det gäller överallt på en gång. Överväg "produkter per sida" som ett HÄRLETT fält: användaren skriver ett tal, appen löser ut kolumner × rader mot sidhöjden. Det är ett riktigt användarspråk ("hur många produkter får plats") medan cardsPerRow är verktygets språk.
+
+---
+id: kaisa-layout-vocabulary
+status: todo
+priority: P2
+tags: [kaisa, agent, layout]
+created: 2026-08-23
+---
+## Kaisa förstår layout-kommandon ("3 per rad", "fler produkter per sida")
+Calle 2026-08-23: vill kunna säga "produkter per sida" till Kaisa.
+
+MOTORN FINNS REDAN: `applyProposals` har `set_document_style`, som skriver vilken documentStyles-nyckel som helst via de publika store-actions — inklusive `cardsPerRow`, `rowGap`, `columnGap`, `cardDensity`. Ingen ny datamodell behövs. Luckan är alltså inte förmåga utan VOKABULÄR: routern/prompten exponerar inte layout-begreppen, så en fråga om produkter per sida landar troligen i fallback.
+
+FIX-SKISS: lägg layout-intentionerna i kommandoregeltabellen (deterministiskt först, enligt skyddsräcke 2 — "3 per rad" behöver ingen LLM) med tydlig mappning till documentStyles-nycklar, och låt "produkter per sida" lösas via samma härledning som kortet inspector-freetext-values föreslår. Kvitto + Ångra som vanligt, så en missförstådd layout-ändring aldrig är en återvändsgränd.
