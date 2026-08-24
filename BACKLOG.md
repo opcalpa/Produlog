@@ -1916,3 +1916,36 @@ NYCKLAR ATT MAPPA: `cardsPerRow` ("3 per rad", "två i bredd"), `rowGap`/`column
 "PRODUKTER PER SIDA" är det svåra och det mest värdefulla: det är användarens språk medan `cardsPerRow` är verktygets. Kräver en härledning tal → kolumner × rader mot sidhöjden — samma räkning som kortet [[inspector-freetext-values]] behöver, så bygg den EN gång i en delad helper och låt både Inspectorn och Kaisa kalla den.
 
 Obs: routern är ren (inga store-imports) och tar `ctx` — håll den regeln. Artighetsprefix skalas redan bort av `stripPoliteness`, så "kan du lägga 3 per rad?" routas som imperativ automatiskt. Kvitto + Ångra rider på befintlig proposal-mekanik.
+
+---
+id: small-text-contrast-editorial-red
+status: todo
+priority: P2
+tags: [design, evals, accessibility, templates]
+created: 2026-08-24
+---
+## Editorial Bold: den MINSTA texten på kortet har LÄGST kontrast (kicker 3.69, pris 3.55)
+Upptäckt när CI-failet på 87355ac granskades i efterhand (2026-08-24). Mot papper #f5f0eb:
+- kicker "01 · PENDANTS" — accentröd #e63b2e, **8px** → **3.69:1**
+- pris — dämpad gråbrun #8a7d6b, **9px** → **3.55:1**
+- produktnamn — #1a1a1a, 15px → 15.37:1 (utmärkt)
+
+Det är baklänges: läsbarhet kräver MER kontrast ju mindre texten är, och här har den minsta texten minst. Båda ligger under WCAG AA (4.5 för normal text). I en tryckt katalog — som är hela produktens syfte — är 8px på 3.69:1 ansträngande, och en betalande katalogkund märker det.
+
+VIKTIGT OM RATCHET-LISTAN: båda är i dag allow-listade i /Users/calpa/Developer/Produlog/evals/design-lint/golden.json. Motiveringen där innehöll ett FAKTAFEL som rättades 2026-08-24 — den påstod "priceColor=accent", men priset är gråbrunt, inte accentrött. Noteringen ärvdes från baseline 2026-08-10 och upprepades utan kontroll. Ratchet-poster måste stämma, annars döljer de exakt det de ska synliggöra.
+
+BESLUT SOM BEHÖVS (Calle, smakfråga): (a) mörka accenten till ~#c22a1e och priset till ~#6f6355 så båda når 4.5 — behåller uttrycket, lyfter läsbarheten; (b) höj kickern/priset några px; eller (c) bekräfta medvetet att detta är varumärkesuttryck och skriv rationalen i golden.json. Släkt med [[pagenumber-contrast-fas-c]] men SKILT: sidnummer är furniture, det här är produktinformation kunden ska kunna läsa.
+
+---
+id: run-design-lint-before-push
+status: todo
+priority: P3
+tags: [process, evals, ci]
+created: 2026-08-24
+---
+## Processglapp: design-lint kördes inte lokalt innan push → CI blev röd på main
+87355ac gjorde main röd i 7 minuter. Orsaken var inte en bugg i koden utan i arbetsordningen: commiten gav kickern en egen roll (productEyebrow), vilket gjorde dess kontrast SYNLIG för linten för första gången — och design-lint kördes aldrig lokalt innan push. Felet upptäcktes först i CI.
+
+Klassen är generell och kommer återkomma: **varje gång ett objekt får en ny roll eller börjar renderas, kan design-lint se något den inte såg förut.** Det är precis meningen med grinden, men den ska smälla lokalt, inte på main.
+
+FÖRSLAG: (a) enklast — lägg till en rad i /Users/calpa/Developer/Produlog/CLAUDE.md: rör du en Preview*-renderare, roleTypography, catalogOverrides eller catalogTemplates → kör `npm run eval:design-lint` INNAN push; eller (b) husky pre-push-hook som kör linten när just de sökvägarna är ändrade (~80 s, acceptabelt vid push men för långsamt för varje commit). REKOMMENDATION: (a) först — (b) riskerar att bli irriterande nog att man använder --no-verify.
