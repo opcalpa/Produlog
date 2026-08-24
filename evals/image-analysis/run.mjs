@@ -38,10 +38,16 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 // ⚠️ OpenAI-priset är INTE verifierat mot en källa i den här körningen — det
 // står här för att ge en storleksordning. Kontrollera på openai.com/pricing
 // innan du fattar ett kostnadsbeslut på siffran.
+// Anthropic: claude-api-skillens modelltabell (2026-06-24).
+// OpenAI: hämtat från developers.openai.com/api/docs/pricing 2026-08-25.
+// Cachad input ligger på 0,1x hos BÅDA leverantörerna, så kostnadsformeln
+// nedan gäller för båda.
 const PRICES = {
   'claude-haiku-4-5': { in: 1.00, out: 5.00, provider: 'anthropic' },
   'claude-sonnet-5': { in: 2.00, out: 10.00, provider: 'anthropic' }, // intropris t.o.m. 2026-08-31 (ord. 3/15)
-  'gpt-4o-mini': { in: 0.15, out: 0.60, provider: 'openai', unverifiedPrice: true },
+  'gpt-5.5': { in: 5.00, out: 30.00, provider: 'openai' },
+  'gpt-5.4-mini': { in: 0.75, out: 4.50, provider: 'openai' },
+  'gpt-4o-mini': { in: 0.15, out: 0.60, provider: 'openai' },
 };
 
 const IMAGE_ROLES = [
@@ -174,36 +180,58 @@ async function callAnthropic(model, systemPrompt, c) {
 
 async function callOpenAI(model, systemPrompt, c) {
   const img = readImage(c.file);
+  // 🔑 RÄTTVIS JÄMFÖRELSE. Första versionen gav Anthropic structured output men
+  // lät OpenAI parsa JSON ur fritext — och rapporterade sedan OpenAIs
+  // parse-krascher som "20 fel". Det var mitt eval som var riggat, inte
+  // modellen som var opålitlig. OpenAI har json_schema med strict:true; använd
+  // det, annars mäter man sin egen bugg.
+  const body = {
+    model,
+    max_completion_tokens: 2000,
+    response_format: {
+      type: 'json_schema',
+      json_schema: { name: 'image_analysis', strict: true, schema: SCHEMA },
+    },
+    messages: [
+      { role: 'system', content: systemPrompt },
+      {
+        role: 'user',
+        content: [
+          { type: 'text', text: buildUserPrompt(c) },
+          // detail:'high' — den gamla koden körde 'low' (bilden låses till 85
+          // tokens oavsett storlek). Det är billigt men det är också en
+          // kvalitetsnedsättning, och jämför man 'low' mot Anthropics fulla
+          // bild jämför man inte modeller utan inställningar.
+          { type: 'image_url', image_url: { url: `data:${img.mediaType};base64,${img.data}`, detail: 'high' } },
+        ],
+      },
+    ],
+  };
+  // gpt-5.x avvisar temperature; äldre modeller mår bra av låg temperatur.
+  if (!/^gpt-5/.test(model)) body.temperature = 0.1;
+
   const res = await fetch('https://api.openai.com/v1/chat/completions', {
     method: 'POST',
     headers: {
       Authorization: `Bearer ${process.env.OPENAI_API_KEY}`,
       'content-type': 'application/json',
     },
-    body: JSON.stringify({
-      model,
-      max_tokens: 400,
-      temperature: 0.1,
-      // 🔑 detail:'low' är vad den GAMLA koden använde och är själva skälet att
-      // OpenAI såg så billig ut: bilden låses till 85 tokens oavsett storlek.
-      // Det är också en kvalitetsnedsättning — 'high' här, annars jämför vi
-      // äpplen med päron och premiumkravet faller på fel modell.
-      messages: [
-        { role: 'system', content: systemPrompt },
-        {
-          role: 'user',
-          content: [
-            { type: 'text', text: buildUserPrompt(c) },
-            { type: 'image_url', image_url: { url: `data:${img.mediaType};base64,${img.data}`, detail: 'high' } },
-          ],
-        },
-      ],
-    }),
+    body: JSON.stringify(body),
   });
   const j = await res.json();
   if (j.error) throw new Error(j.error.message);
-  const raw = j.choices[0].message.content.replace(/```json\n?|\n?```/g, '').trim();
-  return { parsed: JSON.parse(raw), usage: { in: j.usage.prompt_tokens, out: j.usage.completion_tokens, cacheWrite: 0, cacheRead: 0 } };
+  const raw = j.choices[0].message.content;
+  if (!raw) throw new Error('tomt svar (troligen slut på max_completion_tokens)');
+  return {
+    parsed: JSON.parse(raw),
+    usage: {
+      in: j.usage.prompt_tokens,
+      out: j.usage.completion_tokens,
+      cacheWrite: 0,
+      // OpenAI cachar automatiskt prompter över ~1024 tokens och redovisar det här.
+      cacheRead: j.usage.prompt_tokens_details?.cached_tokens || 0,
+    },
+  };
 }
 
 // ── Kör ─────────────────────────────────────────────────────────────────────
@@ -261,7 +289,7 @@ async function main() {
     // Cache: skrivning kostar 1,25x, läsning 0,1x. Utan de leden är kalkylen
     // fel åt BÅDA hållen — den överskattar en cachad modell och underskattar
     // engångskostnaden för att fylla cachen.
-    const cost = (tin / 1e6) * p.in
+    const cost = p.in === null ? null : (tin / 1e6) * p.in
       + (cWrite / 1e6) * p.in * 1.25
       + (cRead / 1e6) * p.in * 0.1
       + (tout / 1e6) * p.out;
@@ -274,8 +302,10 @@ async function main() {
     if (p.provider === 'anthropic' && cRead === 0) {
       console.log('   ⚠️  CACHE SLÅR INTE (cache_read = 0) — kostnaden är då mångdubbelt högre än planerat.');
     }
-    console.log(`   kostnad: $${cost.toFixed(4)} för ${cases.length} bilder`);
-    console.log(`   per 200 bilder: $${((cost / cases.length) * 200).toFixed(2)}`);
+    console.log(cost === null
+      ? '   kostnad: pris ej känt för den här modellen — se token-raden ovan'
+      : `   kostnad: $${cost.toFixed(4)} för ${cases.length} bilder`);
+    if (cost !== null) console.log(`   per 200 bilder: $${((cost / cases.length) * 200).toFixed(2)}`);
     if (errors) console.log(`   ⚠️  ${errors} fel`);
     if (misses.length) console.log(`   missar: ${misses.slice(0, 6).join(' · ')}`);
     console.log('');

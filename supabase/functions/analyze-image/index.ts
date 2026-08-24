@@ -31,15 +31,19 @@ import { SYSTEM_PROMPT } from "./prompt.ts"
 // anrop: Haiku 2 141 färska tokens båda gångerna; Sonnet 605 färska + 2 177
 // från cache. Faktisk kostnad per bild blir då $0,0028 (Sonnet, intropris) mot
 // $0,0025 (Haiku) — cachen äter upp hela prisskillnaden.
-// ⚠️ EVALET SKILJER DEM INTE PÅ KVALITET — var ärlig om det. SKU-matchningen
-// landade på 96% för BÅDA (Sonnet 22/23, Haiku 23/24; skillnaden är brus), och
-// roll-accuracy går inte att mäta än eftersom seed-etiketterna är en schablon
-// (se evals/image-analysis/run.mjs). Valet av Sonnet vilar alltså på TVÅ
-// mätta fakta — kostnadsparitet tack vare cachen, och att prompten är 6 000
-// tecken ren disambiguering där den starkare modellen är den rimliga defaulten
-// — plus Calles uttryckliga prioritering av kvalitet över marginal. Det är ett
-// omdöme, inte ett mätresultat. Skulle ett riktigt roll-facit någon gång visa
-// att Haiku är likvärdig är bytet tillbaka en enda rad.
+// OPENAI PRÖVADES OCKSÅ, RÄTTVIST (2026-08-25). Första jämförelsen var riggad:
+// Anthropic fick structured output medan OpenAI fick parsa JSON ur fritext, och
+// dess parse-krascher rapporterades som "20 fel". Med json_schema/strict på
+// båda sidor och Calles egen nyckel, mätt på 33 riktiga produktbilder:
+//   Sonnet 5      SKU 22/22 (100%)   $0,75 per 200 bilder
+//   gpt-5.5       SKU 24/24 (100%)   $3,71 per 200 bilder   (ingen cache slog)
+//   gpt-5.4-mini  SKU 21/24  (88%)   $0,40 per 200 bilder
+// gpt-5.5 är alltså LIKVÄRDIG i kvalitet men 5x dyrare — den saknade cache och
+// kostar $5/$30 mot Sonnets $2/$10. gpt-5.4-mini är billigast men tappar SKU,
+// och fel SKU fäster fel foto på fel produkt i en premiumkatalog. Sonnet vinner
+// på mätta siffror, inte på leverantörslojalitet.
+// ⚠️ ROLL-ACCURACY ÄR FORTFARANDE OMÄTT för alla tre — seed-etiketterna är en
+// schablon (se evals/image-analysis/run.mjs). SKU är den enda äkta grinden.
 // ⚠️ Om systemprompten någon gång KRYMPER under 1 024 tokens slutar cachen
 // gälla och kostnaden tredubblas tyst. Kör evals/image-analysis/run.mjs efter
 // varje promptändring och kontrollera att cache_read > 0.
