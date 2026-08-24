@@ -40,8 +40,8 @@ användaren just nu. Värde kan vänta en vecka; skada kan det inte.
 10. `pagenumber-contrast-fas-c` ✅ KLART 2026-08-25 (datasidor 4.79–7.6, noll under; rest = omslagets siffra, eget kort) + `sista-sidan-balans` ✅ KLART 2026-08-25 (horisontell centrering via delad helper; pagineringen orörd).
 
 **TIER 4 — innan första betalningen**
-11. `readiness-dev-prod-db-split` — EXAKT uppsättningen bakom 3-dagars-avbrottet i juni.
-12. `readiness-paid-endpoints-metering` · 13. `readiness-account-deletion` · 14. `readiness-tests-ci`
+11. `readiness-paid-endpoints-metering` · 12. `readiness-account-deletion` · 13. `readiness-tests-ci`
+14. `readiness-dev-prod-db-split` — ⬇️ NEDFLYTTAD 2026-08-25 (låg plats 11). Kortets motivering var ett faktafel: juni-avbrottet var en kodregression (`b02ae26` → `ReferenceError: r is not defined`), inte databasen. Den destruktiva vektorn kortet antydde finns inte i koden. Kvar är schemaslarv + smutsiga rader — verkligt men inte akut, och Renofine kör samma uppsättning med 307 migrationer utan att brinna.
 
 **TIER 5 — nya förmågor**
 15. `master-free-objects` · 16. `page-scope-data-pages` (bygg efter `scope-vocabulary-per-anchor`s tabell)
@@ -1084,10 +1084,20 @@ status: todo
 priority: P2
 tags: [readiness, config, safety]
 created: 2026-07-11
-updated: 2026-07-11
+updated: 2026-08-25
 ---
 ## Separera dev/prod Supabase-databas
-.env.local och .env.production pekar på SAMMA projekt (ouobcxtqrpwilwoscqsq). Lokal dev/migreringar/seed-tester skriver rakt in i prod-DB:n som servar riktiga användare — exakt setupen bakom 3-dagars-outagen. Fix: eget Supabase-projekt för lokal, peka .env.local dit. Minst: no-destructive-seed-guard när VITE_SUPABASE_URL == prod-ref.
+.env.local och .env.production pekar på SAMMA projekt (ouobcxtqrpwilwoscqsq). Lokal dev och migreringar skriver rakt in i prod-DB:n som servar riktiga användare.
+
+⚠️ **MOTIVERINGEN VAR FEL — rättad 2026-08-25.** Kortet påstod att detta var "exakt setupen bakom 3-dagars-outagen" i juni. Det stämmer inte. Juni-avbrottet var en ren kodregression: `b02ae26` tog bort row-factory-hjälparna (`r`/`img`/`lifeImg`) ur demo-seedarna → `ReferenceError: r is not defined` vid module-evaluation → hela appen kraschade. Hotfix `e70e0aa`, CF-deploy 20 s. Databasen var aldrig inblandad (se [[session_2026-06-01]]: "pure regression … Inte arkitektur"). Formuleringen skrevs under readiness-granskningen 07-11 och lånade avbrottet som skräckexempel; den upprepades sedan ordagrant i sessions-recaps utan kontroll — samma klass som ratchet-faktafelet 08-23.
+
+MÄTT 2026-08-25, den destruktiva vektorn kortet antydde FINNS INTE: enda `.delete()` mot Supabase är `shared_catalogs` (shareCatalog.js:141) och `teams` (useWorkspaceStore.js:284), båda `.eq('id', …)` på användarens eget objekt. Inga seed-skript som tömmer tabeller. `no-destructive-seed-guard` skyddar alltså mot något som inte existerar.
+
+VERKLIG kvarvarande risk (lägre, men äkta): (1) migrationer körda lokalt går rakt på prod-schemat (6 st i supabase/migrations), (2) lokal dev inloggad som riktigt konto skriver riktiga rader i prod-tabellerna. Klass: smuts + schemaslarv, inte "kan slå ut prod".
+
+KONTEXT: ingen av Calles appar har en split. Renofine har ETT projekt (pfyxywuchbakuphxhgec), ingen .env.production alls (prod-värden i CF Pages dashboard), **307 migrationer** och Playwright-e2e mot riktiga testkonton — samma uppsättning som här, med betydligt större exponering. Se motsvarande kort i Renofines backlog.
+
+Fix om/när det tas: eget Supabase-projekt för lokal, peka .env.local dit.
 
 ---
 id: readiness-account-deletion
