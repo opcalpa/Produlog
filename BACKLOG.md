@@ -14,6 +14,43 @@ TVÅ HÅRDA SKYDDSRÄCKEN (gäller alla agent-kort nedan):
 1. ADDITIVT, ALDRIG DESTRUKTIVT. Det manuella läget (dagens editor) lämnas 100% intakt. Dirigenten skriver BARA via befintliga publika store-actions (loadCatalogState/setDocumentStyle/setBrandColors osv) — ingen parallell renderare, ingen ny datamodell. "Börja tomt (manuellt)" finns kvar som likvärdigt val. Manuellt läge ÄR kurationsytan.
 2. DETERMINISTISK FÖRST, LLM VALFRI, SERVER-NYCKEL, MÄTT. Grundgenerering = ren kod = 0 credits (CSV-parse, infer, mall, paginering, auto-bildval, brand). Vibe→mall via nyckelords-regeltabell, ingen LLM i grundläget. AI = opt-in "Förfina med AI", EN liten bounded Haiku-call (inte agent-loop), server-side på Calles nyckel (betatestare matar aldrig nycklar), med cache + rate-limit + meter. Budget-skydd är ett krav, inte en eftertanke.
 
+## ▶ NÄSTA ORDNING — beslutad av Calle 2026-08-24 (kör uppifrån och ned)
+
+Calles ord: "vill ta dom i denna ordning". Ordningen är REKOMMENDERAD, inte samma som
+P-etiketterna: två P2:or lyfts till P1 och den enda P1:an skjuts till plats tre.
+Skälet: `ai-studio-product-polish` gör produkten mer VÄRD, medan de två andra SKADAR
+användaren just nu. Värde kan vänta en vecka; skada kan det inte.
+
+**TIER 0 — väntar på Calles beslut (blockerar mig, kostar minuter)**
+1. `small-text-contrast-editorial-red` — smakbeslut: mörka accent+pris, höj px, eller bekräfta som varumärkesuttryck.
+2. **swiss-index** (inget kort — `evals/template-dna/candidates/swiss-index.json`) — grindad grön, EJ inskriven i `catalogTemplates.js`. Ja/nej. Grind 4 = Calle, smaken delegeras aldrig.
+3. `readiness-imgly-agpl-license` — affärsbeslut: köp kommersiell licens, byt bibliotek, eller acceptera medvetet.
+
+**TIER 1 — två hål som läcker NU (små fixar, hög skada)**
+4. `readiness-pdf-endpoint-hardening` — P2 men i praktiken P1: endpointen är oautentiserad och publik i dag, vem som helst kan starta Calles betalda rendering + SSRF via `//attacker.com/x`.
+5. `cowork-grid-keystrokes-while-panel-open` — P2 men i praktiken P1: text till Kaisa kan hamna i tabellcellen och skriva över produktdata TYST. Värsta sortens bugg — offret upptäcker den inte.
+
+**TIER 2 — avsluta det halvfärdiga**
+6. `ai-studio-product-polish` (P1, in-progress) — ⚠️ FÖRST: verifiera i en RIKTIG webbläsare. Cutout-steget kör inte headless, så slutresultatet är aldrig bevisat — kärnfunktionen kan vara trasig i prod utan att någon vet. Verifiera → sen bygg vidare.
+7. `role-based-category-detection` lager 2+3 (in-progress) — metadata-nycklar `${namn}::${värde}` → roll-nycklade + migrering, sen släpp namnlåset. Först då blir kolumnnamn fria ("Rum", "Serie").
+
+**TIER 3 — trovärdighet**
+8. `i18n-inspector-svenska` — halvöversatt känns mindre pålitligt än helt engelskt.
+9. `fontsinuse-role-families` + `template-fonts-outside-fontlist` — typsnitt som tyst inte laddas.
+10. `pagenumber-contrast-fas-c` + `sista-sidan-balans` — små saker en betalande katalogkund märker direkt.
+
+**TIER 4 — innan första betalningen**
+11. `readiness-dev-prod-db-split` — EXAKT uppsättningen bakom 3-dagars-avbrottet i juni.
+12. `readiness-paid-endpoints-metering` · 13. `readiness-account-deletion` · 14. `readiness-tests-ci`
+
+**TIER 5 — nya förmågor**
+15. `master-free-objects` · 16. `page-scope-data-pages` (bygg efter `scope-vocabulary-per-anchor`s tabell)
+17. `onboarding-verifying-dialog` + `onboarding-visual-style-presets` — störst effekt på om en NY användare någonsin når en färdig katalog.
+18. `inspector-freetext-values` (kan återanvända `solveItemsPerRow` från 0645e83) · 19. `template-factory-pipeline` grind 3+4
+
+**TIER 6 — tillväxt & senare (~35 kort):** publik launch, outreach, MCP/Shopify, shoppable+QR, röst för iOS, N-nivå-kategorier, team-invites, P3/P4-skav ur Cowork.
+
+---
 ---
 id: capture-site-domstyles-empty
 status: todo
