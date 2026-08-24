@@ -1221,6 +1221,26 @@ export const translations = {
     aiFellBackLimit: "{n} of {total} images were read from their filenames instead — today's AI analyses are used up. They are back tomorrow.",
     aiFellBackUnavailable: '{n} of {total} images were read from their filenames instead — AI analysis could not be reached. The suggestions below are filename guesses, not image analysis.',
 
+    // Konto & data (GDPR art. 17)
+    accountAndData: 'Account & data',
+    deleteAccount: 'Delete account',
+    deleteAccountIntro: 'Delete your account and everything stored with it. This cannot be undone.',
+    deleteAccountWorking: 'Working…',
+    deleteAccountWhatGoes: 'This will be permanently deleted:',
+    deleteAccountNothingStored: 'Nothing is stored on your account yet.',
+    deleteAccountTypeEmail: 'Type {email} to confirm.',
+    deleteAccountConfirm: 'Delete permanently',
+    deleteAccountDone: 'Your account and data have been deleted. Signing you out…',
+    deleteAccountTeamBlocked: 'You own a team that other people are still members of. Deleting your account would delete their catalogs too. Transfer ownership or remove the other members first.',
+    deleteAccountTable_user_data: 'Catalogs and product data',
+    deleteAccountTable_shared_catalogs: 'Share links',
+    deleteAccountTable_agent_memory: "Kaisa's memory",
+    deleteAccountTable_agent_events: 'Assistant history',
+    deleteAccountTable_agent_route_usage: 'AI usage log',
+    deleteAccountTable_edge_fn_usage: 'AI usage log (images)',
+    deleteAccountTable_team_members: 'Team memberships',
+    deleteAccountTable_teams: 'Teams you own',
+
     // Kaisa (agent chat)
     assistantName: 'Kaisa',
     assistantNewThread: 'New thread',
@@ -2753,6 +2773,26 @@ export const translations = {
     aiFellBackSignedOut: '{n} av {total} bilder lästes ur filnamnet i stället. Logga in för att använda AI-analys.',
     aiFellBackLimit: '{n} av {total} bilder lästes ur filnamnet i stället — dagens AI-analyser är slut. De är tillbaka i morgon.',
     aiFellBackUnavailable: '{n} av {total} bilder lästes ur filnamnet i stället — AI-analysen gick inte att nå. Förslagen nedan är filnamnsgissningar, inte bildanalys.',
+
+    // Konto & data (GDPR art. 17)
+    accountAndData: 'Konto & data',
+    deleteAccount: 'Radera konto',
+    deleteAccountIntro: 'Radera ditt konto och allt som är sparat i det. Det går inte att ångra.',
+    deleteAccountWorking: 'Arbetar…',
+    deleteAccountWhatGoes: 'Det här raderas permanent:',
+    deleteAccountNothingStored: 'Inget är sparat på ditt konto än.',
+    deleteAccountTypeEmail: 'Skriv {email} för att bekräfta.',
+    deleteAccountConfirm: 'Radera permanent',
+    deleteAccountDone: 'Ditt konto och din data är raderade. Loggar ut dig…',
+    deleteAccountTeamBlocked: 'Du äger ett team där andra fortfarande är medlemmar. Att radera ditt konto skulle radera deras kataloger också. Flytta över ägarskapet eller ta bort de andra medlemmarna först.',
+    deleteAccountTable_user_data: 'Kataloger och produktdata',
+    deleteAccountTable_shared_catalogs: 'Delningslänkar',
+    deleteAccountTable_agent_memory: 'Kaisas minne',
+    deleteAccountTable_agent_events: 'Assistenthistorik',
+    deleteAccountTable_agent_route_usage: 'AI-förbrukningslogg',
+    deleteAccountTable_edge_fn_usage: 'AI-förbrukningslogg (bilder)',
+    deleteAccountTable_team_members: 'Teammedlemskap',
+    deleteAccountTable_teams: 'Team du äger',
 
     // Kaisa (agent-chatt)
     assistantName: 'Kaisa',

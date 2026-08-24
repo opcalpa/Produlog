@@ -3,6 +3,7 @@ import { useShallow } from 'zustand/react/shallow';
 import useProfileStore from '../../store/useProfileStore';
 import { socialIcons, socialFieldLabels } from '../icons/SocialIcons';
 import { supabase } from '../../lib/supabase';
+import DeleteAccountSection from './DeleteAccountSection';
 import { useT } from '../../i18n/useI18n';
 import { resizeImage } from '../../lib/resizeImage';
 
@@ -528,6 +529,11 @@ export default function ProfilePage() {
               </div>
             );
           })}
+        </CollapsibleProfileSection>
+
+        {/* ── F. Konto & data (GDPR art. 17) — sist, som ett eget farligt hörn ── */}
+        <CollapsibleProfileSection title={t('accountAndData')}>
+          <DeleteAccountSection />
         </CollapsibleProfileSection>
 
       </div>

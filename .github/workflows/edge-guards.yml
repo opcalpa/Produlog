@@ -28,4 +28,4 @@ jobs:
         with:
           node-version: '20'
       - name: Run guard tests
-        run: node --test tests/edge-guards.test.mjs tests/auto-tagged.test.mjs
+        run: node --test tests/edge-guards.test.mjs tests/auto-tagged.test.mjs tests/deletion-plan.test.mjs

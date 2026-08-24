@@ -1171,6 +1171,22 @@ updated: 2026-07-11
 ## Self-service kontoradering (GDPR Art. 17)
 Radering är bara "kontakta oss" idag → rätten till radering är inte handlingsbar i produkten. Bygg in-app "Radera konto & data"-flöde (eller minst dokumenterad, tidsbunden manuell process). Kopplas ihop med signup-samtycke (ToS/Privacy-checkbox saknas i AuthGuard + GuestSignupModal).
 
+## ✅ RADERINGEN KLAR 2026-08-25 — byggd, deployad och BEVISAD på ett riktigt konto
+
+**MÄTT FÖRE — kortet var delvis fel, och mitt första utkast var mer fel:**
+- Kortet: "policyn PÅSTÅR att det går = falskt". ❌ Produlogs integritetspolicy är ÄRLIG: *"You may request deletion of your account and associated data at any time by contacting us"* + riktig adress `hello@getprodulog.com` i §9. Den formuleringen kom från RENOFINES kort och jag upprepade den om Produlog utan att läsa. Artikel 17 kräver inte heller självbetjäning — en kontaktväg är laglig om begäran faktiskt utförs. Så detta var **ingen regelöverträdelse**, vilket jag felaktigt sa till Calle.
+- 🔑 **MITT EGET UTKAST BYGGDE PÅ EN FALSK PREMISS:** jag inventerade främmandenycklar via `information_schema` och drog slutsatsen "INGEN FK pekar på auth.users" → skrev en migrering som la på åtta. Fel: `information_schema.constraint_column_usage` visar inte korsschema-nycklar mot `auth` (rollen saknar rättigheter där). **pg_catalog** visade att FEM redan fanns. **LÄXA: fråga pg_catalog om FK:er som korsar ett schema du inte äger — information_schema ljuger genom utelämnande.**
+
+**DET VERKLIGA HÅLET var mindre men äkta:** fyra tabeller som tillkommit senare (`agent_memory`, `agent_events`, `agent_route_usage`, `edge_fn_usage`) saknade koppling helt → varje kontoradering hade lämnat Kaisas minne och användarens AI-historik kvar för alltid. Åtgärdat i migrering `20260825140000` (verifierat 0 föräldralösa före).
+
+**LEVERERAT:** edge-fn `delete-account` (torrkörning + skarpt läge, bekräftelse = användarens EGEN e-post, inte en ja-knapp) · `_shared/deletionPlan.js` med 8 test, mutations-verifierade · `DeleteAccountSection` i profilen som visar exakt vad som försvinner INNAN man bekräftar · 18 i18n-nycklar i båda språken.
+
+🔑 **SKYDDET SOM KRÄVDE MEST TANKE:** `user_data.team_id → teams ON DELETE CASCADE` fanns redan, och `user_data.team_id` är **NOT NULL** — varje katalog hänger alltså på ett team. En naiv kontoradering som tar ägarens team hade tyst raderat ALLA medlemmars kataloger. `planAccountDeletion` vägrar därför hellre än gissar: äger du ett team där andra är kvar blockeras hela raderingen tills ägarskapet flyttats. `teams.owner_id` och `team_invitations.invited_by` lämnas som NO ACTION så en rå dashboard-radering FALLERAR i stället för att förstöra andras arbete.
+
+**BEVISAT PÅ RIKTIGT KONTO (prod):** skapade ett engångskonto, gav det rader i sex tabeller, körde torrkörning (räknade rätt), fel bekräftelse (nekad, 400), skarp radering (200). Efterkontroll i DB: **0 rader kvar i samtliga sju tabeller inkl. auth.users**, andra användare orörda (106 user_data, 27 teams oförändrat), 0 föräldralösa. Testkontona uppstädade — databasen tillbaka på exakt 27 användare.
+
+**KVAR på kortet:** samtyckesrutan vid registrering (ToS/Privacy saknas fortfarande i `AuthGuard` + `GuestSignupModal`) — verifierat att den inte finns, eget mindre kort.
+
 ---
 id: readiness-tests-ci
 status: todo
