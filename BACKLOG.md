@@ -35,8 +35,8 @@ användaren just nu. Värde kan vänta en vecka; skada kan det inte.
 7. ~~`role-based-category-detection` lager 2+3~~ — ✅ KLART 2026-08-25. Nycklar roll-baserade + migrering på disk/moln/delningslänk, namnlåset borta på alla fyra ställen. Kolumnnamn ÄR fria.
 
 **TIER 3 — trovärdighet**
-8. `i18n-inspector-svenska` — halvöversatt känns mindre pålitligt än helt engelskt.
-9. `fontsinuse-role-families` + `template-fonts-outside-fontlist` — typsnitt som tyst inte laddas.
+8. `i18n-inspector-svenska` — ⚠️ INAKTUELLT KORT, mät före du kör: i18n-skivorna i augusti stängde det. Inspektorn har 237 t()-anrop och en/sv är i PARITET (1430 nycklar vardera, noll saknade); strängarna kortet nämner (LAYOUT, PER ROW, DENSITY, ACCESSORIES) finns inte kvar. Kvar: ETT hårdkodat "Data" i elementBodies.jsx + en lint-vakt mot nya hårdkodade strängar. Skriv om kortet till den städningen.
+9. ~~`fontsinuse-role-families` + `template-fonts-outside-fontlist`~~ — ✅ KLART 2026-08-25. Roll-familjer härleds nu ur nyckelformen; tre saknade typsnitt tillagda i väljaren. Vakt: tests/e2e/fonts-load.spec.js.
 10. `pagenumber-contrast-fas-c` + `sista-sidan-balans` — små saker en betalande katalogkund märker direkt.
 
 **TIER 4 — innan första betalningen**
@@ -1917,7 +1917,7 @@ Verifiera: `node evals/design-lint/run.mjs --verbose`, töm sedan `pageNumber` u
 
 ---
 id: fontsinuse-role-families
-status: todo
+status: done
 priority: P2
 tags: [bug, fonts, catalog, latent]
 created: 2026-08-23
@@ -1927,12 +1927,14 @@ Hittat av template-DNA-grindens renderbarhetskontroll 2026-08-23. `CatalogPage.j
 
 INGEN SYNLIG BUGG I DAG: alla 7 mallar sätter roll-familjerna till samma två värden som body/heading, så de täcks av en slump. Men luckan är öppen för (a) nya mallar som vill ge priset en egen familj, (b) användarens egna val i Inspektorn (TextBody kan sätta `priceFontFamily` fritt via FontPicker), (c) brand-ingest/VLM som föreslår en tredje familj. I alla tre fallen väljer användaren en font som tyst inte laddas.
 
-FIX-SKISS (liten, additiv): lägg till de tre roll-nycklarna i `fontsInUse`-memon + dess dep-array. Överväg samtidigt att ta med `pageTitleFontFamily`/`pageEyebrowFontFamily`-familjen om de kan avvika. Verifiera med nätverksloggen (css2-URL:en ska innehålla familjen) — `document.fonts.check()` DUGER INTE, den returnerar true även när fallback används.
+✅ LÖST 2026-08-25. `fontsInUse` HÄRLEDER nu familjerna ur nycklarnas form (`/[Ff]ontFamily$/` över hela documentStyles) i stället för att räkna upp två — en ny roll-familj täcks automatiskt i stället för att tyst falla utanför, vilket är exakt så luckan uppstod. Dep-arrayen är `documentStyles` (ofarligt sedan useGoogleFonts kedjar på URL-strängen, se [[google-fonts-unloaded-after-first-render]]). VERIFIERAT MED MÄTNING, inte fonts.check(): satte `priceFontFamily: 'Abril Fatface'` (en TREDJE familj) via appens egen store-instans på /__preview/catalog → css2-URL:en innehöll `Abril+Fatface`, prisets computed font-family blev "Abril Fatface", och textbredden 281 skilde sig från både serif 261 och sans 289. Permanent vakt: `tests/e2e/fonts-load.spec.js`. 🔑 Testet måste POLLA bredden — css2-SVARET kommer före fontfilen, så en enda mätning direkt efter nätverksanropet fångar fortfarande fallbacken.
+
+URSPRUNGLIG FIX-SKISS: lägg till de tre roll-nycklarna i `fontsInUse`-memon + dess dep-array. Överväg samtidigt att ta med `pageTitleFontFamily`/`pageEyebrowFontFamily`-familjen om de kan avvika. Verifiera med nätverksloggen (css2-URL:en ska innehålla familjen) — `document.fonts.check()` DUGER INTE, den returnerar true även när fallback används.
 Grinden fångar detta för nya mallar redan i dag (fäller kandidaten), så kortet gäller själva app-luckan.
 
 ---
 id: template-fonts-outside-fontlist
-status: todo
+status: done
 priority: P3
 tags: [fonts, templates, ux]
 created: 2026-08-23
@@ -1940,7 +1942,9 @@ created: 2026-08-23
 ## Tre mallar använder typsnitt som inte går att välja i FontPicker
 Hittat av template-DNA-grinden 2026-08-23. `Tokyo Precision` (IBM Plex Serif) och `Luxury Noir` (Cormorant, Jost) sätter familjer som INTE finns i `FONT_LIST` (src/hooks/useGoogleFonts.js). Konsekvens: fonten laddas visserligen — `buildGoogleFontsUrl` bygger css2-URL:en av vilken familj som helst, verifierat i nätverksloggen — men den syns inte i FontPicker och täcks inte av `preloadAllFonts`. Användaren som ändrar rubriktypsnittet i Luxury Noir kan alltså **inte byta tillbaka till mallens eget typsnitt**, och ser det aldrig i dropdownens förhandsvisning.
 
-VAL: (a) lägg till 'Cormorant', 'Jost', 'IBM Plex Serif' i FONT_LIST (enklast, 3 rader, gör mallarnas egna typsnitt valbara), eller (b) byt mallarna till närmaste familj som redan finns ('Cormorant Garamond' finns; 'Jost'→'Poppins'/'Outfit'; 'IBM Plex Serif'→'Source Serif 4') — men det ÄNDRAR shippad design och kräver eval-omkörning. REKOMMENDATION: (a).
+✅ LÖST 2026-08-25 med alternativ (a): 'Cormorant', 'IBM Plex Serif' (serif) och 'Jost' (sans) tillagda i FONT_LIST. Shippad design orörd. Mätt före: tokyo-precision saknade IBM Plex Serif, luxury-noir saknade Jost + Cormorant. Mätt efter: NOLL mallar har ett typsnitt utanför listan. Permanent vakt i `tests/e2e/fonts-load.spec.js` — den går igenom ALLA mallar, så en framtida mall med ett okänt typsnitt fälls. (Cormorant Garamond fanns redan och är en ANNAN familj än Cormorant.)
+
+URSPRUNGLIGT VAL: (a) lägg till 'Cormorant', 'Jost', 'IBM Plex Serif' i FONT_LIST (enklast, 3 rader, gör mallarnas egna typsnitt valbara), eller (b) byt mallarna till närmaste familj som redan finns ('Cormorant Garamond' finns; 'Jost'→'Poppins'/'Outfit'; 'IBM Plex Serif'→'Source Serif 4') — men det ÄNDRAR shippad design och kräver eval-omkörning. REKOMMENDATION: (a).
 Grinden varnar (fäller inte) på detta i dag: `npm run template:dna -- --check luxury-noir`.
 
 ---

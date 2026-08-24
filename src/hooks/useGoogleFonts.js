@@ -35,6 +35,8 @@ export const FONT_LIST = [
   { name: 'Work Sans', value: 'Work Sans', isSystem: false, category: 'sans-serif' },
   { name: 'Rubik', value: 'Rubik', isSystem: false, category: 'sans-serif' },
   { name: 'Outfit', value: 'Outfit', isSystem: false, category: 'sans-serif' },
+  // Jost sätts av Luxury Noir — se noteringen vid Cormorant nedan.
+  { name: 'Jost', value: 'Jost', isSystem: false, category: 'sans-serif' },
   { name: 'Manrope', value: 'Manrope', isSystem: false, category: 'sans-serif' },
   { name: 'DM Sans', value: 'DM Sans', isSystem: false, category: 'sans-serif' },
   { name: 'Nunito Sans', value: 'Nunito Sans', isSystem: false, category: 'sans-serif' },
@@ -60,6 +62,14 @@ export const FONT_LIST = [
   { name: 'Libre Baskerville', value: 'Libre Baskerville', isSystem: false, category: 'serif' },
   { name: 'Crimson Text', value: 'Crimson Text', isSystem: false, category: 'serif' },
   { name: 'Cormorant Garamond', value: 'Cormorant Garamond', isSystem: false, category: 'serif' },
+  // Cormorant och IBM Plex Serif SÄTTS av Luxury Noir respektive Tokyo Precision
+  // men saknades i listan. Fonten laddades (buildGoogleFontsUrl bygger URL:en av
+  // vilken familj som helst) — men den syntes inte i FontPicker, så en användare
+  // som ändrade rubriktypsnittet i de mallarna kunde inte välja TILLBAKA mallens
+  // eget. En ändring utan väg tillbaka. (Cormorant Garamond ovan är en ANNAN
+  // familj än Cormorant — därför båda.)
+  { name: 'Cormorant', value: 'Cormorant', isSystem: false, category: 'serif' },
+  { name: 'IBM Plex Serif', value: 'IBM Plex Serif', isSystem: false, category: 'serif' },
   { name: 'EB Garamond', value: 'EB Garamond', isSystem: false, category: 'serif' },
   { name: 'Bitter', value: 'Bitter', isSystem: false, category: 'serif' },
   { name: 'Source Serif 4', value: 'Source Serif 4', isSystem: false, category: 'serif' },

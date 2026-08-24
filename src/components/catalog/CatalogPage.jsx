@@ -78,19 +78,35 @@ export default function CatalogPage({ forceBare = false } = {}) {
     }, [])
   );
 
-  // Collect all font families in use for Google Fonts loading
+  // Vilka typsnittsfamiljer ska hämtas från Google Fonts?
+  //
+  // Förut listades bara `fontFamily` + `headerFontFamily`. Alla ROLL-familjer —
+  // nameFontFamily, priceFontFamily, descFontFamily, metaFontFamily,
+  // eyebrowFontFamily, columnHeaderFontFamily och sidrollernas — samlades INTE
+  // in. En roll som pekade på en TREDJE familj begärdes därför aldrig och
+  // renderades med systemfallback: användaren väljer "Playfair" för priset i
+  // Inspektorn, ser namnet stå kvar i väljaren, och texten ritas i något annat.
+  // Ingen varning, inget som säger emot. Ingen mall utlöste det (alla åtta råkar
+  // använda samma två familjer överallt), men Inspektorns FontPicker,
+  // brand-ingest och nya mallar kan alla sätta en avvikande familj.
+  //
+  // Listan HÄRLEDS nu ur nycklarnas form i stället för att räknas upp — en ny
+  // roll-familj täcks automatiskt i stället för att tyst falla utanför, vilket
+  // är exakt så den här luckan uppstod. `[Ff]ontFamily$` fångar både
+  // `fontFamily` och alla `xxxFontFamily`.
   const fontsInUse = useMemo(() => {
     const fonts = new Set();
-    if (documentStyles.fontFamily) fonts.add(documentStyles.fontFamily);
-    if (documentStyles.headerFontFamily) fonts.add(documentStyles.headerFontFamily);
-    // Collect from all special page elements
+    for (const [key, value] of Object.entries(documentStyles || {})) {
+      if (value && typeof value === 'string' && /[Ff]ontFamily$/.test(key)) fonts.add(value);
+    }
+    // Fria element på specialsidor bär sin egen familj.
     for (const page of Object.values(specialPages)) {
       for (const el of page.elements || []) {
         if (el.fontFamily) fonts.add(el.fontFamily);
       }
     }
     return [...fonts];
-  }, [documentStyles.fontFamily, documentStyles.headerFontFamily, specialPages]);
+  }, [documentStyles, specialPages]);
 
   useGoogleFonts(fontsInUse);
 
