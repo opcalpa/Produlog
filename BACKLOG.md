@@ -1861,7 +1861,7 @@ Grinden varnar (fäller inte) på detta i dag: `npm run template:dna -- --check 
 
 ---
 id: canvas-smart-guides
-status: todo
+status: done
 priority: P2
 tags: [editor, free-objects, ux, idea]
 created: 2026-08-23
@@ -1881,6 +1881,8 @@ UPPGIFTEN: kalla `computeGuides` från `useFreeElementDrag.onMove` (den räknar 
 
 ⚠️ FÄLLOR: (a) `SNAP_THRESHOLD=5` är i LAYOUT-px i den gamla koden — i det lägeslösa fallet måste tröskeln vara `5 / zoom` så snappet känns lika starkt vid alla zoom-nivåer (draget arbetar redan i layout-px via `sdx / z`). (b) Snappet får inte döda dead-zonen på rad 47 (4px innan drag räknas). (c) `snapshot()` tas redan vid dragets start — snappet ska inte lägga till fler undo-steg. (d) Sidmått: `usePageEditor` matas med `pageWidthPx/pageHeightPx` från `CatalogPage.jsx:606` — återanvänd samma källa, hårdkoda inte A4.
 
+✅ LEVERERAT 2026-08-24 (182c579). `computeGuides` flyttad ordagrant till `src/lib/snapGuides.js` med tröskeln som parameter; `usePageEditor` importerar den utan att skicka tröskel → beteendet där är bevisat oförändrat (diff av den extraherade kroppen mot originalet: identisk). `useFreeElementDrag` kallar den från `onMove` med `SNAP_THRESHOLD / zoom`, fryser snapp-målen vid greppet och hoppar över dolda objekt. `PageElementsOverlay` ritar två förmonterade streckade linjer som draget skriver direkt till — ett setState per pointermove hade ritat om varje objekt på sidan för att flytta EN linje. AVVIKELSE från punkt (d): sidmåtten mäts på overlay-noden (`offsetWidth`, inte gBCR — zoom-transformen sitter på en förälder) i stället för att trädas ned genom SpecialPagePreview; det är samma tal, mätt där koordinatsystemet faktiskt bor. Verifierat live: 7 px glapp snappar vid 50% men inte vid 100%.
+
 ---
 id: inspector-freetext-values
 status: todo
@@ -1897,7 +1899,7 @@ FIX-SKISS: para varje reglage med ett litet sifferfält (samma rad, höger) — 
 
 ---
 id: kaisa-layout-vocabulary
-status: todo
+status: done
 priority: P2
 tags: [kaisa, agent, layout]
 created: 2026-08-23
@@ -1916,6 +1918,14 @@ NYCKLAR ATT MAPPA: `cardsPerRow` ("3 per rad", "två i bredd"), `rowGap`/`column
 "PRODUKTER PER SIDA" är det svåra och det mest värdefulla: det är användarens språk medan `cardsPerRow` är verktygets. Kräver en härledning tal → kolumner × rader mot sidhöjden — samma räkning som kortet [[inspector-freetext-values]] behöver, så bygg den EN gång i en delad helper och låt både Inspectorn och Kaisa kalla den.
 
 Obs: routern är ren (inga store-imports) och tar `ctx` — håll den regeln. Artighetsprefix skalas redan bort av `stripPoliteness`, så "kan du lägga 3 per rad?" routas som imperativ automatiskt. Kvitto + Ångra rider på befintlig proposal-mekanik.
+
+✅ LEVERERAT 2026-08-24 (0645e83). `ruleLayout` i `commandRules.js`, registrerad före `ruleSizes`: per rad, produkter per sida, tabell/kort-läge, tätare/luftigare, minimal korttäthet. Lägesbytet går via `applyLayoutChoice`.
+
+🔑 **"Produkter per sida" MÄTER, den gissar inte** — `src/lib/productsPerPage.js`. Första versionen räknade korthöjden ur documentStyles (bildratio + typsnitt + paddingar). Den stämde exakt på mallen den kalibrerades mot (Warm Sand, 1–6 kolumner) och slog **2× fel** på nästa: Editorial Bold kör grid-renderaren, som lägger överrad + avdelare under bilden och struntar i `heroFullBleed`. Kortets innehåll är alltså mall-beroende på ett sätt en formel inte kan följa utan att duplicera fyra renderare. Nu mäts den renderade katalogen (`measurePageGeometry`): **kort minus bild ÄR textblocket**, oavsett vad mallen lagt där, och bara bilden skalas med spaltbredden. Förutsagd korthöjd 384 px mot uppmätta 384; rader per sida stämmer för 1–6 kolumner i båda mallarna. Utan renderad produktsida (tabellvyn) svarar den inte alls → hjälpläget. LÄXA att bära vidare: när ett tal beror på hur en MALL renderar, mät utfallet — härled det inte ur inställningarna.
+
+TVÅ BUGGAR HITTADE UNDER BYGGET, båda nu regressionsfall i `evals/conductor` (körs i CI): (1) "gör layouten tätare" gav OCKSÅ ett helt mallbyte till Tokyo Precision — precisa layout-svar stänger nu de generella reglerna via en `exclusive`-flagga i routerns loop; (2) ordet "kort" i vilken mening som helst kapade lägesbytet, så "gör korten minimala" blev ett layout-byte — grenen kräver nu konstruktionen "som/till <läge>". Dessutom: är katalogen redan i efterfrågat läge SVARAR Kaisa det i stället för att tiga (tystnaden lät vibe-regeln svara något annat).
+
+KVAR: Inspectorns fritextfält (`inspector-freetext-values`) kan nu kalla samma `solveItemsPerRow` — helpern är byggd för att delas.
 
 ---
 id: small-text-contrast-editorial-red
