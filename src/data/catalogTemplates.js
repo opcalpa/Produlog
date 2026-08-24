@@ -507,6 +507,84 @@ export const CATALOG_TEMPLATES = [
     },
   },
 
+  // 8. SWISS INDEX — Cold grid, all-grotesk, tight setting, technical frame.
+  // International Typographic Style (Müller-Brockmann / Vignelli), Braun-era
+  // product sheets, Vitra/USM/Knoll system catalogues. Fills the library's one
+  // blind spot: all 7 templates above are warm or neutral, so a technical,
+  // industrial or architectural product had no template speaking its language.
+  // Ensam om 8 DNA-axlar (grindad mot de 7: närmast är Warm Sand, 9 axlar isär).
+  {
+    id: 'swiss-index',
+    name: 'Swiss Index',
+    description: 'Kallt rutnät, grotesk genomgående, tät sättning, teknisk ram',
+    coverLine: 'Index.',
+    personality: ['systematic', 'cool', 'gridded'],
+    styles: {
+      fontFamily: 'Archivo',
+      headingFont: 'Archivo',
+      fontSize: 8,
+      headingSize: 20,
+      color: '#3a4046',
+      headingColor: '#12171c',
+      bgColor: '#e8eef3',
+      accentColor: '#0b52a0',
+      paletteStrategy: 'quiet',
+      tableBorderColor: '#bcc8d2',
+      tableHeaderBg: '#dde6ed',
+      tableHeaderColor: '#4a545e',
+      tableStripeBg: '#e2e9ef',
+      spacing: 'normal',
+      imageStyle: 'square',
+      imageBgMode: 'transparent',
+      imageShadow: 'none',
+      categoryHeaderStyle: 'inline',
+      tableBorderStyle: 'cells',
+      catalogBgColor: '#e8eef3',
+      // Per-role typography — one family throughout, weight and size carry the
+      // hierarchy instead of a second face. That IS the Swiss argument.
+      nameFontFamily: 'Archivo',
+      nameFontSize: 10,
+      nameFontWeight: '600',
+      nameColor: '#12171c',
+      productNameTransform: 'uppercase',
+      productNameSpacing: 3,
+      priceFontFamily: 'Archivo',
+      priceFontSize: 8,
+      priceFontWeight: '400',
+      priceColor: '#0b52a0',
+      priceLetterSpacing: 0,
+      descFontFamily: 'Archivo',
+      descFontSize: 7,
+      descFontWeight: '400',
+      descFontStyle: 'normal',
+      // AVVIKELSE från kandidatfilen: descColor #4a545e → #3c444c. Kandidatens
+      // värde gav 4.12:1 vid descOpacity 80 mot papperet — under WCAG AA, och
+      // exakt samma fälla som Editorial Bold just åtgärdats för. #3c444c ger
+      // 4.99:1 och ligger kvar i samma kalla gråskala.
+      descColor: '#3c444c',
+      descOpacity: 80,
+      // Layout — 3-upp tätt cellrutnät, liggande 4:3 (bibliotekets enda).
+      layout: 'grid',
+      cardsPerRow: 3,
+      rowGap: 10,
+      columnGap: 10,
+      sectionSpacing: 16,
+      productImageRatio: '4:3',
+      heroFullBleed: false,
+      cardDensity: 'normal',
+      // Teknisk registreringsram som omslag — befintlig 'frame'-arketyp, ingen
+      // ny cover-motor krävs. Kandidatens noterade 'grid-index'-omslag (ett
+      // register som framsida) vore starkare men kräver ny arketyp → eget kort.
+      coverAlign: 'left',
+      coverAccent: 'double',
+      coverLayout: 'frame',
+      coverFrame: true,
+      // Tät svartvit flygvy över ett stadsrutnät — systematisk, kall,
+      // arkitektonisk. Verifierad genom att faktiskt titta på bilden, inte
+      // bara på att URL:en svarar 200.
+      previewImage: PV(1105766),
+    },
+  },
 ];
 
 function isLight(hex) {

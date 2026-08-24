@@ -23,7 +23,7 @@ användaren just nu. Värde kan vänta en vecka; skada kan det inte.
 
 **TIER 0 — väntar på Calles beslut (blockerar mig, kostar minuter)**
 1. `small-text-contrast-editorial-red` — smakbeslut: mörka accent+pris, höj px, eller bekräfta som varumärkesuttryck.
-2. **swiss-index** (inget kort — `evals/template-dna/candidates/swiss-index.json`) — grindad grön, EJ inskriven i `catalogTemplates.js`. Ja/nej. Grind 4 = Calle, smaken delegeras aldrig.
+2. ~~**swiss-index**~~ — ✅ **JA av Calle 2026-08-25, inskriven som mall 8.** Grind 4 passerad. Avvikelser från kandidatfilen: descColor #4a545e → #3c444c (kandidatens värde gav 4.12:1 vid opacity 80 — samma fälla som Editorial Bold just åtgärdats för) och previewImage tillagd. Fixture `nordbrenn-swiss-index` inlagd i design-fixtures + golden (endast pageNumber allow-listad, samma som alla andra mallar). Bygget att komma dit avslöjade `price-not-own-object-on-normal-cards` — priset saknade egen roll på ALLA cardDensity-normal-mallar.
 3. `readiness-imgly-agpl-license` — affärsbeslut: köp kommersiell licens, byt bibliotek, eller acceptera medvetet.
 
 **TIER 1 — två hål som läcker NU (små fixar, hög skada)**

@@ -118,9 +118,7 @@
         "coverFrame"
       ],
       "signature": {
-        "traits": [
-          "coverFrame"
-        ],
+        "traits": [],
         "axes": [
           {
             "axis": "typePairing",
@@ -138,7 +136,7 @@
             "value": "mono/none"
           }
         ],
-        "count": 4
+        "count": 3
       }
     },
     {
@@ -241,11 +239,6 @@
             "value": "serif-display+geometric"
           },
           {
-            "axis": "typeHierarchy",
-            "label": "Hierarki",
-            "value": "moderate"
-          },
-          {
             "axis": "imageShape",
             "label": "Bildform",
             "value": "2:3-fullbleed"
@@ -261,7 +254,7 @@
             "value": "uppercase-wide"
           }
         ],
-        "count": 13
+        "count": 12
       }
     },
     {
@@ -386,11 +379,77 @@
       ],
       "signature": {
         "traits": [
-          "cellBorders",
           "taperedAccent"
         ],
         "axes": [],
-        "count": 2
+        "count": 1
+      }
+    },
+    {
+      "id": "swiss-index",
+      "name": "Swiss Index",
+      "axes": {
+        "paper": "tinted-cool",
+        "typePairing": "grotesk+grotesk",
+        "typeHierarchy": "moderate",
+        "displayScale": "medium",
+        "layout": "grid-3up",
+        "density": "tight",
+        "imageShape": "4:3",
+        "imageTreatment": "none/none",
+        "accentUse": "chromatic-cool",
+        "coverArchetype": "frame",
+        "nameTreatment": "uppercase"
+      },
+      "traits": [
+        "coverFrame",
+        "cellBorders"
+      ],
+      "signature": {
+        "traits": [],
+        "axes": [
+          {
+            "axis": "paper",
+            "label": "Papper",
+            "value": "tinted-cool"
+          },
+          {
+            "axis": "typePairing",
+            "label": "Typsnittspar",
+            "value": "grotesk+grotesk"
+          },
+          {
+            "axis": "layout",
+            "label": "Layout",
+            "value": "grid-3up"
+          },
+          {
+            "axis": "density",
+            "label": "Täthet",
+            "value": "tight"
+          },
+          {
+            "axis": "imageShape",
+            "label": "Bildform",
+            "value": "4:3"
+          },
+          {
+            "axis": "imageTreatment",
+            "label": "Bildbehandling",
+            "value": "none/none"
+          },
+          {
+            "axis": "accentUse",
+            "label": "Accentbruk",
+            "value": "chromatic-cool"
+          },
+          {
+            "axis": "coverArchetype",
+            "label": "Omslagsarketyp",
+            "value": "frame"
+          }
+        ],
+        "count": 8
       }
     }
   ]

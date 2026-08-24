@@ -1,14 +1,47 @@
 {
-  "_comment": "Delad fixture-matris för BÅDA design-eval-faserna (design-lint + design-judge). id = stabil slug som används i URL, screenshot-mappar och cache-nycklar. URL: /__preview/catalog?seed=<seed>&template=<template>. Täcker alla 7 mallar (2026-08-23) så selekterbarhets-kontraktet och polish-linten gäller HELA biblioteket, inte ett urval.",
+  "_comment": "Delad fixture-matris för BÅDA design-eval-faserna (design-lint + design-judge). id = stabil slug som används i URL, screenshot-mappar och cache-nycklar. URL: /__preview/catalog?seed=<seed>&template=<template>. Täcker alla 8 mallar (swiss-index tillagd 2026-08-25) så selekterbarhets-kontraktet och polish-linten gäller HELA biblioteket, inte ett urval.",
   "renderPath": "/__preview/catalog",
   "port": 5013,
   "fixtures": [
-    { "id": "maja-warm-sand",         "seed": "maja",      "template": "warm-sand" },
-    { "id": "nordbrenn-luxury-noir",  "seed": "nordbrenn", "template": "luxury-noir" },
-    { "id": "argile-aesop-clean",     "seed": "argile",    "template": "aesop-clean" },
-    { "id": "maja-nordic-minimal",    "seed": "maja",      "template": "nordic-minimal" },
-    { "id": "nordbrenn-editorial-red","seed": "nordbrenn", "template": "editorial-red" },
-    { "id": "maja-tokyo-precision",   "seed": "maja",      "template": "tokyo-precision" },
-    { "id": "argile-rayon-pro",       "seed": "argile",    "template": "rayon-pro" }
+    {
+      "id": "maja-warm-sand",
+      "seed": "maja",
+      "template": "warm-sand"
+    },
+    {
+      "id": "nordbrenn-luxury-noir",
+      "seed": "nordbrenn",
+      "template": "luxury-noir"
+    },
+    {
+      "id": "argile-aesop-clean",
+      "seed": "argile",
+      "template": "aesop-clean"
+    },
+    {
+      "id": "maja-nordic-minimal",
+      "seed": "maja",
+      "template": "nordic-minimal"
+    },
+    {
+      "id": "nordbrenn-editorial-red",
+      "seed": "nordbrenn",
+      "template": "editorial-red"
+    },
+    {
+      "id": "maja-tokyo-precision",
+      "seed": "maja",
+      "template": "tokyo-precision"
+    },
+    {
+      "id": "argile-rayon-pro",
+      "seed": "argile",
+      "template": "rayon-pro"
+    },
+    {
+      "id": "nordbrenn-swiss-index",
+      "seed": "nordbrenn",
+      "template": "swiss-index"
+    }
   ]
 }
