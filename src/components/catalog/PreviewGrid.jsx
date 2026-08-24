@@ -11,6 +11,7 @@ import { heroRoleFor } from '../../lib/imageRoleColumns';
 import ColorChips, { parseColors } from './ColorChips';
 import AccessoryStrip from './AccessoryStrip';
 import { isAccessoryRole } from '../../lib/accessoryColumns';
+import { orphanColumnStart } from '../../lib/pageBalance';
 import { NAME_PATTERNS, isPriceHeader, fallbackNameIndex, placeholderInitial, isWholesaleName, priceCellSourceIndex } from '../../utils/cardColumns';
 
 function HeroImage({ src, aspectRatio, focalX, focalY, bgColor, productName, sku, categoryName, accentColor, font, elementId, styleOverride, treatment }) {
@@ -106,6 +107,16 @@ const PreviewGrid = forwardRef(function PreviewGrid(
     if (retail >= 0) priceColIndex = retail;
   }
   const priceSrc = (ci) => priceCellSourceIndex(ci, headers, ds.priceMode);
+
+  // Sista sidan med FÄRRE kort än en full rad: ett ensamt kort uppe till vänster
+  // med resten av sidan tomt läser inte som ett designval, det läser som att
+  // något gick fel i sista steget — och det är det sista intrycket katalogen
+  // ger. Centrera resten HORISONTELLT i stället. (Vertikal centrering är redan
+  // prövad och REVERTERAD — se alignContent-noteringen nedan; den läste som
+  // trasig, inte som luft. Korten behåller sin bredd: bara startspalten
+  // flyttas, så inget annat i layouten ändras.)
+  const orphanStart = orphanColumnStart(rows.filter((r) => !r._groupHeader).length, cardsPerRow);
+  let firstCardSeen = false;
 
   const gridStyle = {
     display: 'grid',
@@ -240,6 +251,9 @@ const PreviewGrid = forwardRef(function PreviewGrid(
           );
         }
 
+        const shiftThisCard = orphanStart > 0 && !firstCardSeen && !isFeatured;
+        if (!firstCardSeen) firstCardSeen = true;
+
         return (
           <div
             key={row.id}
@@ -249,6 +263,7 @@ const PreviewGrid = forwardRef(function PreviewGrid(
               display: 'flex',
               flexDirection: 'column',
               ...(isFeatured ? { gridColumn: 'span 2', gridRow: 'span 2' } : {}),
+              ...(shiftThisCard ? { gridColumnStart: orphanStart } : {}),
             }, overrideStyle(overrides, gCardEid))}
           >
             <HeroImage

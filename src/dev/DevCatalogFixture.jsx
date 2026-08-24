@@ -23,6 +23,7 @@
 import { useEffect, useState, lazy, Suspense } from 'react';
 import useWorkspaceStore from '../store/useWorkspaceStore';
 import useCatalogPageStore from '../store/useCatalogPageStore';
+import useTableStore from '../store/useTableStore';
 
 const CatalogPage = lazy(() => import('../components/catalog/CatalogPage'));
 
@@ -33,7 +34,11 @@ export default function DevCatalogFixture() {
     let cancelled = false;
     (async () => {
       // Keep the existing headless store handle other dev scripts rely on.
-      window.__produlogDev = { useCatalogPageStore };
+      // useTableStore ligger med av samma skäl som useCatalogPageStore: en
+      // dynamisk `import()` inne i page.evaluate ger en SEPARAT store-instans,
+      // så ett test som ändrar rader den vägen påverkar inte den renderade
+      // katalogen — det ser ut som att ändringen inte gjorde något.
+      window.__produlogDev = { useCatalogPageStore, useTableStore };
 
       const params = new URLSearchParams(window.location.search);
       const seed = params.get('seed');

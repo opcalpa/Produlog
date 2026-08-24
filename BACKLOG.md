@@ -37,7 +37,7 @@ användaren just nu. Värde kan vänta en vecka; skada kan det inte.
 **TIER 3 — trovärdighet**
 8. `i18n-inspector-svenska` — ⚠️ INAKTUELLT KORT, mät före du kör: i18n-skivorna i augusti stängde det. Inspektorn har 237 t()-anrop och en/sv är i PARITET (1430 nycklar vardera, noll saknade); strängarna kortet nämner (LAYOUT, PER ROW, DENSITY, ACCESSORIES) finns inte kvar. Kvar: ETT hårdkodat "Data" i elementBodies.jsx + en lint-vakt mot nya hårdkodade strängar. Skriv om kortet till den städningen.
 9. ~~`fontsinuse-role-families` + `template-fonts-outside-fontlist`~~ — ✅ KLART 2026-08-25. Roll-familjer härleds nu ur nyckelformen; tre saknade typsnitt tillagda i väljaren. Vakt: tests/e2e/fonts-load.spec.js.
-10. `pagenumber-contrast-fas-c` ✅ KLART 2026-08-25 (datasidor 4.79–7.6, noll under; rest = omslagets siffra, eget kort) + `sista-sidan-balans` — kvar.
+10. `pagenumber-contrast-fas-c` ✅ KLART 2026-08-25 (datasidor 4.79–7.6, noll under; rest = omslagets siffra, eget kort) + `sista-sidan-balans` ✅ KLART 2026-08-25 (horisontell centrering via delad helper; pagineringen orörd).
 
 **TIER 4 — innan första betalningen**
 11. `readiness-dev-prod-db-split` — EXAKT uppsättningen bakom 3-dagars-avbrottet i juni.
@@ -927,14 +927,26 @@ Två sammanhängande rester efter [[pagenumber-contrast-fas-c]] 2026-08-25.
 
 ---
 id: sista-sidan-balans
-status: todo
+status: done
 priority: P3
 tags: [pdf, layout, pagination, cowork-feedback]
 created: 2026-07-10
 updated: 2026-07-10
 ---
 ## Sista katalogsidan: ensamt kvarlöpar-kort ser övergivet ut
-Cowork R7 fynd 3: udda antal produkter ger en sista PDF-sida med ETT kort uppe till vänster och resten tomt. Snyggare: balansera sista sidan (centrera udda kort, eller ge dem sällskap av kontaktblock/collection-innehåll). Syns i varje katalog med udda produktantal — lågt allvar, hög frekvens. Rör pagineringsmotorn (reference_pagination_engine) så ta den varsamt.
+✅ LÖST 2026-08-25 — och UTAN att röra pagineringsmotorn.
+
+Cowork R7 fynd 3: udda antal produkter ger en sista PDF-sida med ETT kort uppe till vänster och resten tomt. Reproducerat (Warm Sand, 10 produkter → sidor [9, 1]): kortet låg uppe till vänster med ~92% av sidan tom, och det läser som att något gick fel i sista steget.
+
+FIXEN ÄR AVSIKTLIGT DEN MINSTA MÖJLIGA: `orphanColumnStart` (`src/lib/pageBalance.js`) flyttar bara STARTSPALTEN för sidans första kort så resten centreras horisontellt. Korten behåller sin bredd, radhöjden är orörd, pagineringen rörs inte alls.
+
+🔑 CENTRERA INTE VERTIKALT. Det är redan prövat och REVERTERAT — `alignContent: 'space-evenly'` gjorde en halvfull sista sida vertikalt centrerad med en tredjedel tomt ovanför, vilket läste som trasigt snarare än som luft (cowork R2 fynd 5). Läxan låg redan som en kommentar i PreviewGrid; den räddade mig från att göra om samma sak.
+
+🔑 FEL FIL FÖRST: jag ändrade PreviewGrid och renderingen såg identisk ut — Warm Sand kör `layout: 'cards'`, alltså PreviewCards. Det finns FYRA kort-/sidrenderare (cards, grid, table, editorial) och en regel som bara ligger i en av dem ser ut att fungera tills någon byter mall. Regeln bor därför i en delad helper som BÅDA kort-renderarna importerar.
+
+VERIFIERAT: `tests/e2e/page-balance.spec.js` vaktar båda halvorna — matematiken (1 av 3 → spalt 2, 2 av 4 → spalt 2, full rad → 0, en-spaltslayout → 0) OCH att en FULL sida inte får en enda förskjuten kolumnstart. Den andra halvan är den som annars går sönder tyst. design-lint 8/8 (orphan-regeln fortsatt aktiv), e2e 9/9, conductor 30/30.
+
+KVAR (medvetet ej gjort): att ge kvarlöparna SÄLLSKAP (kontaktblock/collection-innehåll) är en riktig feature, inte en balansering — det hör till special-sid-innehåll och bör tas som eget kort om Calle vill ha det.
 
 ---
 id: prod-readiness-review-2026-07-11

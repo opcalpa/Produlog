@@ -12,6 +12,7 @@ import ColorChips, { parseColors } from './ColorChips';
 import AccessoryStrip from './AccessoryStrip';
 import { isAccessoryRole } from '../../lib/accessoryColumns';
 import { NAME_PATTERNS, fallbackNameIndex, isPriceHeader, placeholderInitial, isWholesaleName, priceCellSourceIndex } from '../../utils/cardColumns';
+import { orphanColumnStart } from '../../lib/pageBalance';
 
 function HeroImage({ src, aspectRatio, focalX, focalY, bgColor, productName, sku, categoryName, accentColor, font, elementId, styleOverride, treatment }) {
   const [failed, setFailed] = useState(false);
@@ -169,6 +170,12 @@ const PreviewCards = forwardRef(function PreviewCards(
       ...(priceColIndex !== null ? [priceColIndex] : []),
     ];
 
+  // Sista sidan med färre kort än en full rad: centrera dem horisontellt i
+  // stället för att lämna ett ensamt kort uppe till vänster. Delad regel med
+  // PreviewGrid — se lib/pageBalance.
+  const orphanStart = orphanColumnStart(rows.filter((r) => !r._groupHeader).length, cardsPerRow);
+  let firstCardSeen = false;
+
   const gridStyle = {
     display: 'grid',
     gridTemplateColumns: `repeat(${cardsPerRow}, 1fr)`,
@@ -319,6 +326,9 @@ const PreviewCards = forwardRef(function PreviewCards(
           );
         }
 
+        const shiftThisCard = orphanStart > 0 && !firstCardSeen && !isFeatured;
+        if (!firstCardSeen) firstCardSeen = true;
+
         return (
           <div
             key={row.id}
@@ -327,6 +337,7 @@ const PreviewCards = forwardRef(function PreviewCards(
             style={applyStyle({
               ...cardStyle,
               ...(isFeatured ? { gridColumn: 'span 2', gridRow: 'span 2' } : {}),
+              ...(shiftThisCard ? { gridColumnStart: orphanStart } : {}),
             }, overrideStyle(overrides, cardEid))}
           >
             <HeroImage
