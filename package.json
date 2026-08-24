@@ -15,7 +15,8 @@
     "template:dna": "node evals/template-dna/run.mjs",
     "template:gate": "node evals/template-dna/run.mjs --file",
     "prepare": "husky || true",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "test:guards": "node --test tests/edge-guards.test.mjs"
   },
   "lint-staged": {
     "src/**/*.{js,jsx}": "eslint --max-warnings 0"

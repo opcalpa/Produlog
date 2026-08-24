@@ -1,0 +1,73 @@
+// Rena grind-funktioner för de betalda edge-funktionerna.
+//
+// Medvetet .js och inte .ts: Deno importerar .js rakt av, och Node kan importera
+// samma fil i ett test. Samma trick som agent-route/prompt.js. Grindarna är den
+// del av härdningen som faktiskt går att bevisa utan en Deno-runtime, så de ska
+// ligga där ett test når dem — inte inbakade i index.ts.
+//
+// Testas av tests/edge-guards.test.mjs.
+
+/**
+ * Plockar ut användarens id ur Authorization-headern.
+ *
+ * 🔑 VARFÖR DEN HÄR FUNKTIONEN ÄR HELA POÄNGEN: Supabases anon-/publishable-nyckel
+ * ligger i den publika klientbundlen och PASSERAR gatewayens verify_jwt. Den bär
+ * ingen `sub`-claim — den är ingen användare. En funktion som bara litar på att
+ * gatewayen släppte igenom anropet är därför öppen för internet. Det var precis
+ * analyze-images tillstånd fram till 2026-08-25.
+ *
+ * Returnerar null för: anon-nyckeln, publishable-nycklar (inte ens JWT:er),
+ * saknad header, trasiga tokens. Alla ska nekas likadant.
+ */
+export function userIdFromAuth(req) {
+  try {
+    const token = (req.headers.get('authorization') || '').replace(/^Bearer\s+/i, '');
+    const payload = JSON.parse(atob(token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')));
+    // Nyckel-tokens (anon/service_role) har en role-claim men ingen riktig användare.
+    if (payload.role === 'anon') return null;
+    return typeof payload.sub === 'string' && payload.sub ? payload.sub : null;
+  } catch {
+    return null;
+  }
+}
+
+// OpenAI:s eget tak för bildinput.
+export const MAX_IMAGE_BYTES = 8 * 1024 * 1024;
+
+/**
+ * analyze-image: bilden måste vara en INBÄDDAD data-URL.
+ *
+ * Strängen gick tidigare rakt in i OpenAI:s `image_url.url`, och OpenAI hämtar
+ * http(s)-URL:er själv — alltså ett hämta-godtycklig-URL-primitiv på vårt konto,
+ * utan storlekstak.
+ */
+export function validateImage(raw) {
+  if (typeof raw !== 'string' || !raw) return { ok: false, error: 'imageBase64 is required' };
+  const m = raw.match(/^data:(image\/[a-zA-Z0-9.+-]+);base64,(.+)$/);
+  if (!m) return { ok: false, error: 'imageBase64 must be a base64 image data URL' };
+  // base64 → bytes ≈ längd × 3/4; räcker gott för ett tak.
+  const approxBytes = Math.floor(m[2].length * 0.75);
+  if (approxBytes > MAX_IMAGE_BYTES) return { ok: false, error: 'image too large (max 8 MB)' };
+  return { ok: true, url: raw };
+}
+
+/**
+ * analyze-design: brandIngest skickar legitima FJÄRR-bild-URL:er (en bild fångad
+ * från kundens sajt), så url-källan kan inte tas bort som i analyze-image. Men
+ * strängen gick ovaliderad till Anthropic, som hämtar den själv — samma klass som
+ * SSRF-hålet i PDF-endpointen (fixat 2026-08-25). Kräv https, neka allt inåtpekande.
+ */
+export function isSafeRemoteImageURL(raw) {
+  let u;
+  try { u = new URL(raw); } catch { return false; }
+  if (u.protocol !== 'https:') return false;
+  const h = u.hostname.toLowerCase();
+  if (h === 'localhost' || h.endsWith('.localhost') || h.endsWith('.internal') || h.endsWith('.local')) return false;
+  if (h.includes(':')) return false; // IPv6-literal (inkl. ::1) — ingen legitim användning här
+  // Råa IPv4-adresser: neka privata/loopback/link-local-intervall.
+  if (/^\d{1,3}(\.\d{1,3}){3}$/.test(h)) {
+    const [a, b] = h.split('.').map(Number);
+    if (a === 127 || a === 10 || a === 0 || (a === 192 && b === 168) || (a === 172 && b >= 16 && b <= 31) || (a === 169 && b === 254)) return false;
+  }
+  return true;
+}

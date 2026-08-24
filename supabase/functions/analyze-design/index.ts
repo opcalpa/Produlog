@@ -1,29 +1,23 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts"
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2"
 import { traceLLM } from "../_shared/aidev-trace.ts"
+import { getCorsHeaders, jsonResponse } from "../_shared/cors.ts"
+import { userIdFromAuth, checkUsage, recordUsage } from "../_shared/usage.ts"
+import { isSafeRemoteImageURL } from "../_shared/guards.js"
 
 // Design Inspector — sends an inspiration image to Claude vision and returns
 // a structured catalog design spec. Raw fetch (Deno edge, no SDK), mirroring
 // the analyze-image function. Model: claude-sonnet-4-6 (latest Sonnet).
+//
+// ⚠️ HÄRDAD 2026-08-25. Klienterna (DesignInspector, brandIngest) krävde redan
+// en riktig session, men SERVERN kontrollerade inget — den litade på gatewayens
+// verify_jwt, som anon-nyckeln passerar. Klientens login-gate var alltså en
+// artighet, inte en grind. Nu krävs `sub` server-side, och anropen mäts.
 
-const ALLOWED_ORIGINS = [
-  'http://localhost:5174', // Produlog dev port
-  'http://localhost:5175',
-  'http://localhost:5176',
-  'http://localhost:3000',
-  'https://getprodulog.com',
-  'https://www.getprodulog.com',
-  'https://produlog.pages.dev',
-];
+const DAILY_LIMIT_PER_USER = 30;    // Sonnet + vision, dyraste anropet vi har
+const MONTHLY_LIMIT_GLOBAL = 2000;
 
-function getCorsHeaders(req: Request) {
-  const origin = req.headers.get('origin') || '';
-  const allowedOrigin = ALLOWED_ORIGINS.includes(origin) ? origin : ALLOWED_ORIGINS[0];
-  return {
-    'Access-Control-Allow-Origin': allowedOrigin,
-    'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
-    'Access-Control-Allow-Methods': 'POST, OPTIONS',
-  };
-}
+// isSafeRemoteImageURL bor i _shared/guards.js (Deno + Node) så den kan testas.
 
 // Stable so the prompt-cache prefix never shifts (no timestamps / per-request
 // data here). Caching only engages once the cached prefix exceeds the model
@@ -49,15 +43,28 @@ serve(async (req) => {
   }
 
   try {
-    const { imageBase64, pdfBase64 } = await req.json()
     const apiKey = Deno.env.get('ANTHROPIC_API_KEY')
-
     if (!apiKey) {
-      return new Response(
-        JSON.stringify({ error: 'Anthropic API key not configured' }),
-        { status: 500, headers: { ...getCorsHeaders(req), 'Content-Type': 'application/json' } }
-      )
+      return jsonResponse(req, { error: 'Anthropic API key not configured' }, 500)
     }
+
+    // Riktig inloggad användare krävs — anon-nyckeln bär ingen sub-claim.
+    const userId = userIdFromAuth(req);
+    if (!userId) {
+      return jsonResponse(req, { error: 'USER_FACING_LOGIN: Logga in för att analysera en design.' }, 401)
+    }
+
+    const { imageBase64, pdfBase64 } = await req.json()
+
+    const admin = createClient(
+      Deno.env.get('SUPABASE_URL')!,
+      Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!,
+    );
+    const limited = await checkUsage(admin, 'analyze-design', userId, {
+      dailyPerUser: DAILY_LIMIT_PER_USER,
+      monthlyGlobal: MONTHLY_LIMIT_GLOBAL,
+    });
+    if (limited) return jsonResponse(req, { error: limited.error }, limited.status)
     // Two sources of design: an IMAGE (uploaded screenshot / inspiration, or a
     // remote image URL) OR a catalog PDF. For a PDF we hand Claude a native
     // `document` block — the model sees the rendered pages itself, so we judge
@@ -77,14 +84,13 @@ serve(async (req) => {
           )
         }
         sourceBlock = { type: 'image', source: { type: 'base64', media_type: m[1], data: m[2] } };
-      } else {
+      } else if (isSafeRemoteImageURL(imageBase64)) {
         sourceBlock = { type: 'image', source: { type: 'url', url: imageBase64 } };
+      } else {
+        return jsonResponse(req, { error: 'image URL must be https and public' }, 400)
       }
     } else {
-      return new Response(
-        JSON.stringify({ error: 'imageBase64 or pdfBase64 is required' }),
-        { status: 400, headers: { ...getCorsHeaders(req), 'Content-Type': 'application/json' } }
-      )
+      return jsonResponse(req, { error: 'imageBase64 or pdfBase64 is required' }, 400)
     }
 
     const schema = {
@@ -135,10 +141,7 @@ serve(async (req) => {
     const data = await response.json();
 
     if (!response.ok) {
-      return new Response(
-        JSON.stringify({ error: data?.error?.message || 'Anthropic API error' }),
-        { status: response.status, headers: { ...getCorsHeaders(req), 'Content-Type': 'application/json' } }
-      )
+      return jsonResponse(req, { error: data?.error?.message || 'Anthropic API error' }, response.status)
     }
 
     // aidev-admin: push en trace for det lyckade anropet (project=produlog).
@@ -148,20 +151,16 @@ serve(async (req) => {
       label: 'analyze-design',
     });
 
+    await recordUsage(admin, 'analyze-design', userId);
+
     // With output_config.format the model returns the JSON object as the text
     // of the first content block.
     const content = Array.isArray(data.content)
       ? data.content.find((b: { type: string }) => b.type === 'text')?.text
       : null;
 
-    return new Response(
-      JSON.stringify({ content }),
-      { headers: { ...getCorsHeaders(req), 'Content-Type': 'application/json' } }
-    )
+    return jsonResponse(req, { content })
   } catch (err) {
-    return new Response(
-      JSON.stringify({ error: (err as Error).message }),
-      { status: 500, headers: { ...getCorsHeaders(req), 'Content-Type': 'application/json' } }
-    )
+    return jsonResponse(req, { error: (err as Error).message }, 500)
   }
 })

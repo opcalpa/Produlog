@@ -1,0 +1,31 @@
+name: edge-guards
+
+# Auth- och SSRF-grindarna för de BETALDA edge-funktionerna (analyze-image,
+# analyze-design, pixabay-search). Går de sönder är endpointerna öppna för
+# internet igen — vem som helst kan köra prompter på Calles OpenAI-/Anthropic-
+# konto — och det syns INTE i UI:t. Därför en egen grind.
+#
+# ⚠️ MEDVETET UTAN paths-filter. Alla andra workflows här filtrerar på sökväg,
+# och 2026-08-24 visade sig eval-grindens filter inte täcka sitt eget
+# beroendeträd → en ändring gick förbi grinden. Ett säkerhetstest ska inte
+# kunna missa en körning på grund av en lista någon glömde uppdatera. Jobbet
+# kör `node --test` utan en enda dependency och tar under en sekund, så det
+# finns ingen kostnad att spara in.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  edge-guards:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Run edge-function guard tests
+        run: node --test tests/edge-guards.test.mjs

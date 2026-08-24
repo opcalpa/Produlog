@@ -1047,14 +1047,39 @@ KVAR: bygg grönt, SSRF-svit 10/10 + token-extraktion 5/5. Ej drivet mot prod-en
 
 ---
 id: readiness-paid-endpoints-metering
-status: todo
+status: done-pending-deploy
 priority: P2
 tags: [readiness, security, api, cost]
 created: 2026-07-11
-updated: 2026-07-11
+updated: 2026-08-25
 ---
 ## Mät + validera de betalda edge-funktionerna
 analyze-image/analyze-design/pixabay-search saknar per-user-mätning (till skillnad från agent-route). analyze-image litar dessutom på klient-skickad systemPrompt och validerar aldrig imageBase64 innan OpenAI-anropet (supabase/functions/analyze-image/index.ts:29,56,61) → vem som helst med den publika anon-nyckeln kan omdirigera Calles OpenAI-räkning. Fix: portera agent-routes usage-limiter, hårdkoda systemPrompt server-side, avvisa/capa imageBase64. Även: drivna CORS-listor (tre fns listar :5174-5176, ej :5003) → bryt ut delad getCorsHeaders.
+
+## ✅ BYGGT 2026-08-25 — ⚠️ VÄNTAR PÅ EDGE-DEPLOY + MIGRERING AV CALLE
+
+**MÄTT FÖRE ARBETE (kortet stämde delvis — ett hål var värre, två var mindre):**
+- ✅ **analyze-image var verkligen öppet, och värre än beskrivet.** Klienten anropade det med den PUBLIKA anon-nyckeln (`aiImageAnalyzer.js:88`), inte en session. `systemPrompt` kom från bodyn. Och `imageBase64` gick RAKT in i OpenAI:s `image_url.url` — OpenAI hämtar http(s)-URL:er själv, så det var inte bara ett kostnadshål utan ett **hämta-godtycklig-URL-primitiv** på vårt konto, utan storlekstak.
+- ⚠️ **Kortet var för hårt mot analyze-design.** Den validerade REDAN sina data-URL:er (index.ts:71-79) och hade REDAN server-ägd systemprompt. Det som saknades var server-side auth och mätning. Fjärr-URL-grenen var dock ovaliderad (samma klass som ovan).
+- ⚠️ **Kortet var för hårt mot pixabay-search.** Den hade REDAN ett SSRF-skydd (`isAllowedImageURL`, bara pixabay.com). Saknades: auth + mätning.
+- 🔑 **Klientens login-gate var en artighet, inte en grind.** analyze-design och pixabay-search krävde `session.access_token` i klienten men SERVERN kontrollerade inget — den litade på gatewayens `verify_jwt`, **som anon-nyckeln passerar** (den är en giltig signerad JWT, den bär bara ingen `sub`). En klient-gate skyddar ingenting mot curl.
+- ⚠️ **CORS-driften var värre än kortet sa:** INGEN av de tre listade :5003. Bara agent-route gjorde det. Och CORS är ändå inte ett åtkomstskydd — det noteras nu uttryckligen i `_shared/cors.ts` så ingen tror att en origin-lista är en grind.
+
+**LEVERERAT:** `_shared/cors.ts` (en lista, :5003 inlagd, fallback-semantiken medvetet bevarad), `_shared/usage.ts` (checkUsage/recordUsage), `_shared/guards.js` (userIdFromAuth + validateImage + isSafeRemoteImageURL — `.js` så både Deno och Node når dem, samma trick som agent-route/prompt.js), `analyze-image/prompt.ts` (systemprompten flyttad ORDAGRANT från klienten, roundtrip-verifierad tecken för tecken — frestelsen att "städa" den hade tyst ändrat hur varje bild klassas), migrering `20260825120000_edge_fn_usage.sql`.
+
+Tak: analyze-image 200/dygn/användare + 20 000/månad · analyze-design 30 + 2 000 (Sonnet+vision, dyrast) · pixabay-search 300 + 20 000.
+
+🔑 **Mätningen får inte faila tyst ÖPPET.** Saknas tabellen ger PostgREST ett fel och `count` blir null → `(null ?? 0) >= limit` är false → "inom taket". Kostnadsskyddet hade varit avstängt utan ett spår (samma klass som capture-sites `domStyles:{}`). Deploy-ordningsfel (42P01) nekar därför med 503; transienta DB-fel släpps igenom men loggas.
+
+🔑 **Utloggad → deterministisk filnamnsanalys, inte ett fel.** `fallbackAnalysis` fanns redan, så login-kravet degraderar mjukt (skyddsräcke 2). 401/429 gör INTE om försöket — det hade bara bränt ett anrop till mot samma tak.
+
+**VAKT:** `tests/edge-guards.test.mjs` (13 fall) + workflow `edge-guards.yml`. **MEDVETET UTAN paths-filter** — eval-grindens filter täckte inte sitt eget beroendeträd 2026-08-24, och ett säkerhetstest ska inte kunna missa en körning på grund av en lista någon glömde. Testerna är mutations-verifierade: att ta bort anon-kontrollen, släppa igenom fjärr-URL:er, respektive tillåta http fäller 1/2/1 test.
+
+**KVAR — KRÄVER CALLE (Supabase CLI hänger i Codes shell, keyring):**
+1. `! npx supabase db push` (eller kör migrationen i dashboarden) — **FÖRE** funktionerna, annars svarar de 503.
+2. `! npx supabase functions deploy analyze-image analyze-design pixabay-search`
+Först därefter är hålet stängt i prod. Frontend-delen (anon-nyckeln borta ur anropet, prompten borta ur bundlen) går live med nästa vanliga deploy och är bakåtkompatibel med de gamla funktionerna.
+Verifierat i bundlen: prompten och `systemPrompt` finns inte längre i `dist/`.
 
 ---
 id: readiness-imgly-agpl-license

@@ -15,25 +15,20 @@
 //   PIXABAY_API_KEY — Pixabay REST API key, kept server-side only.
 
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { getCorsHeaders as sharedCors } from "../_shared/cors.ts";
+import { userIdFromAuth, checkUsage, recordUsage } from "../_shared/usage.ts";
 
-const ALLOWED_ORIGINS = [
-  'http://localhost:5174',
-  'http://localhost:5175',
-  'http://localhost:5176',
-  'http://localhost:3000',
-  'https://getprodulog.com',
-  'https://www.getprodulog.com',
-  'https://produlog.pages.dev',
-];
+// ⚠️ HÄRDAD 2026-08-25: klienten (lib/pixabay.js) krävde redan en session, men
+// servern kontrollerade inget. Pixabay-nyckeln har en egen kvot — utan grind
+// kunde vem som helst bränna den. SSRF-skyddet (isAllowedImageURL) fanns redan
+// och är orört.
+
+const DAILY_LIMIT_PER_USER = 300;   // en bildsökning är billig men kvoten är delad
+const MONTHLY_LIMIT_GLOBAL = 20000;
 
 function getCorsHeaders(req: Request) {
-  const origin = req.headers.get('origin') || '';
-  const allowedOrigin = ALLOWED_ORIGINS.includes(origin) ? origin : ALLOWED_ORIGINS[0];
-  return {
-    'Access-Control-Allow-Origin': allowedOrigin,
-    'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
-    'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
-  };
+  return sharedCors(req, 'GET, POST, OPTIONS');
 }
 
 interface PixabayHit {
@@ -124,6 +119,30 @@ serve(async (req: Request) => {
     });
   }
 
+  // Riktig inloggad användare krävs — anon-nyckeln bär ingen sub-claim.
+  const userId = userIdFromAuth(req);
+  if (!userId) {
+    return new Response(JSON.stringify({ error: 'USER_FACING_LOGIN: Logga in för att söka bilder.' }), {
+      status: 401,
+      headers: { ...cors, 'Content-Type': 'application/json' },
+    });
+  }
+
+  const admin = createClient(
+    Deno.env.get('SUPABASE_URL')!,
+    Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!,
+  );
+  const limited = await checkUsage(admin, 'pixabay-search', userId, {
+    dailyPerUser: DAILY_LIMIT_PER_USER,
+    monthlyGlobal: MONTHLY_LIMIT_GLOBAL,
+  });
+  if (limited) {
+    return new Response(JSON.stringify({ error: limited.error }), {
+      status: limited.status,
+      headers: { ...cors, 'Content-Type': 'application/json' },
+    });
+  }
+
   // ─── SEARCH (GET) ────────────────────────────────────────────────
   if (req.method === 'GET') {
     const url = new URL(req.url);
@@ -164,6 +183,7 @@ serve(async (req: Request) => {
         totalHits: data.totalHits,
         hits: (data.hits || []).map(normalizeHit),
       };
+      await recordUsage(admin, 'pixabay-search', userId);
       return new Response(JSON.stringify(out), {
         status: 200,
         headers: {
@@ -171,6 +191,10 @@ serve(async (req: Request) => {
           'Content-Type': 'application/json',
           // 24h cache per Pixabay's terms (clients MUST cache ≥24h).
           'Cache-Control': 'public, max-age=86400, s-maxage=86400',
+          // Svaret beror nu på Authorization (auth-grinden ovan) — utan Vary
+          // kan en delad cache servera ett 200-svar till en oautentiserad
+          // anropare, eller ett 401 till en inloggad.
+          'Vary': 'Authorization, Origin',
         },
       });
     } catch (e) {
@@ -221,6 +245,7 @@ serve(async (req: Request) => {
       // https://cdn.pixabay.com/photo/2020/.../foo-12345.jpg → foo-12345.jpg
       const pathname = new URL(url).pathname;
       const name = pathname.split('/').pop() || `pixabay-${id}.jpg`;
+      await recordUsage(admin, 'pixabay-search', userId);
       return new Response(JSON.stringify({
         src,
         name,

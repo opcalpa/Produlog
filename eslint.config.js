@@ -41,6 +41,16 @@ export default [
     languageOptions: { globals: { ...globals.node } },
   },
   {
+    // Node-testerna (node --test). .mjs faller utanför blocket ovan, som bara
+    // matchar {js,jsx}, så utan det här känner ESLint inte igen ens btoa/console.
+    files: ['tests/**/*.mjs'],
+    languageOptions: {
+      ecmaVersion: 'latest',
+      sourceType: 'module',
+      globals: { ...globals.node, ...globals.browser },
+    },
+  },
+  {
     // Eval harnesses are node scripts (process/console/fetch); some modules also
     // ship in-page functions run via page.evaluate (document/window/getComputedStyle),
     // so grant both. Covers evals/conductor, evals/design-lint, evals/design-judge.

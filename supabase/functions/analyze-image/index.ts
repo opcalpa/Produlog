@@ -1,24 +1,28 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts"
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2"
 import { traceLLM } from "../_shared/aidev-trace.ts"
+import { getCorsHeaders, jsonResponse } from "../_shared/cors.ts"
+import { userIdFromAuth, checkUsage, recordUsage } from "../_shared/usage.ts"
+import { validateImage } from "../_shared/guards.js"
+import { SYSTEM_PROMPT } from "./prompt.ts"
 
-const ALLOWED_ORIGINS = [
-  'http://localhost:5176',
-  'http://localhost:5175',
-  'http://localhost:3000',
-  'https://getprodulog.com',
-  'https://www.getprodulog.com',
-  'https://produlog.pages.dev',
-];
+// analyze-image — klassificerar en produktbild via OpenAI (server-side proxy).
+//
+// ⚠️ HÄRDAD 2026-08-25. Före det var funktionen i praktiken öppen för internet:
+// klienten anropade den med den PUBLIKA anon-nyckeln, systemPrompt kom från
+// request-bodyn, och imageBase64 skickades ovaliderad vidare. Vem som helst som
+// läste bundlen kunde alltså köra godtyckliga prompter på Calles OpenAI-konto.
+// Tre grindar nu: riktig användare (sub), server-ägd systemprompt, validerad
+// bildkälla. Plus mätning per användare.
 
-function getCorsHeaders(req: Request) {
-  const origin = req.headers.get('origin') || '';
-  const allowedOrigin = ALLOWED_ORIGINS.includes(origin) ? origin : ALLOWED_ORIGINS[0];
-  return {
-    'Access-Control-Allow-Origin': allowedOrigin,
-    'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
-    'Access-Control-Allow-Methods': 'POST, OPTIONS',
-  };
-}
+const DAILY_LIMIT_PER_USER = 200;   // en bildbatch är många anrop → högre än agent-routes 50
+const MONTHLY_LIMIT_GLOBAL = 20000;
+
+// 🔑 SYSTEMPROMPTEN ÄGS AV SERVERN (./prompt.ts). Den låg tidigare i klienten och
+// skickades med varje anrop — vilket gjorde funktionen till en gratis GPT-4o-mini
+// för vem som helst. Klientens systemPrompt-fält ignoreras nu helt.
+
+// validateImage bor i _shared/guards.js (Deno + Node) så den kan testas.
 
 serve(async (req) => {
   if (req.method === 'OPTIONS') {
@@ -26,23 +30,44 @@ serve(async (req) => {
   }
 
   try {
-    const { imageBase64, fileName, context, systemPrompt } = await req.json()
     const apiKey = Deno.env.get('OPENAI_API_KEY')
-
     if (!apiKey) {
-      return new Response(
-        JSON.stringify({ error: 'OpenAI API key not configured' }),
-        { status: 500, headers: { ...getCorsHeaders(req), 'Content-Type': 'application/json' } }
-      )
+      return jsonResponse(req, { error: 'OpenAI API key not configured' }, 500)
     }
+
+    // GRIND 1: riktig inloggad användare. Anon-/publishable-nyckeln bär ingen
+    // sub-claim och nekas här, oavsett att gatewayen släppte igenom anropet.
+    const userId = userIdFromAuth(req);
+    if (!userId) {
+      return jsonResponse(req, { error: 'USER_FACING_LOGIN: Logga in för att använda AI-analys av bilder.' }, 401)
+    }
+
+    const { imageBase64, fileName, context } = await req.json()
+
+    // GRIND 2: validerad bildkälla.
+    const img = validateImage(imageBase64);
+    if (!img.ok) return jsonResponse(req, { error: img.error }, 400)
+
+    const admin = createClient(
+      Deno.env.get('SUPABASE_URL')!,
+      Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!,
+    );
+
+    // GRIND 3: takgränser före det betalda anropet.
+    const limited = await checkUsage(admin, 'analyze-image', userId, {
+      dailyPerUser: DAILY_LIMIT_PER_USER,
+      monthlyGlobal: MONTHLY_LIMIT_GLOBAL,
+    });
+    if (limited) return jsonResponse(req, { error: limited.error }, limited.status)
 
     const productList = context?.products?.slice(0, 50)
       .map((p: any) => `- SKU ${p.sku}: ${p.name}${p.category ? ` [${p.category}]` : ''}`)
       .join('\n') || '(No products)';
     const categoryList = context?.categories?.join(', ') || '(No categories)';
     const folderHint = context?.folderName ? `\nUploading to folder: "${context.folderName}"` : '';
+    const safeFileName = String(fileName ?? '').slice(0, 200);
 
-    const userPrompt = `Analyze this product image.\n\nFilename: "${fileName}"${folderHint}\n\nAvailable products:\n${productList}\n\nCategories: ${categoryList}\n\nClassify and return JSON.`;
+    const userPrompt = `Analyze this product image.\n\nFilename: "${safeFileName}"${folderHint}\n\nAvailable products:\n${productList}\n\nCategories: ${categoryList}\n\nClassify and return JSON.`;
 
     const response = await fetch('https://api.openai.com/v1/chat/completions', {
       method: 'POST',
@@ -53,12 +78,12 @@ serve(async (req) => {
       body: JSON.stringify({
         model: 'gpt-4o-mini',
         messages: [
-          { role: 'system', content: systemPrompt || 'Analyze the product image and return JSON with imageRole, productSku, productCategory, description, confidence.' },
+          { role: 'system', content: SYSTEM_PROMPT },
           {
             role: 'user',
             content: [
               { type: 'text', text: userPrompt },
-              { type: 'image_url', image_url: { url: imageBase64, detail: 'low' } },
+              { type: 'image_url', image_url: { url: img.url, detail: 'low' } },
             ],
           },
         ],
@@ -70,10 +95,7 @@ serve(async (req) => {
     const data = await response.json();
 
     if (!response.ok) {
-      return new Response(
-        JSON.stringify({ error: data.error?.message || 'OpenAI API error' }),
-        { status: response.status, headers: { ...getCorsHeaders(req), 'Content-Type': 'application/json' } }
-      )
+      return jsonResponse(req, { error: data.error?.message || 'OpenAI API error' }, response.status)
     }
 
     // aidev-admin: push en trace for det lyckade anropet (project=produlog).
@@ -83,16 +105,12 @@ serve(async (req) => {
       label: 'analyze-image',
     });
 
+    await recordUsage(admin, 'analyze-image', userId);
+
     const content = data.choices?.[0]?.message?.content;
 
-    return new Response(
-      JSON.stringify({ content }),
-      { headers: { ...getCorsHeaders(req), 'Content-Type': 'application/json' } }
-    )
+    return jsonResponse(req, { content })
   } catch (err) {
-    return new Response(
-      JSON.stringify({ error: err.message }),
-      { status: 500, headers: { ...getCorsHeaders(req), 'Content-Type': 'application/json' } }
-    )
+    return jsonResponse(req, { error: (err as Error).message }, 500)
   }
 })
