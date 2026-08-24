@@ -56,9 +56,23 @@ test('userIdFromAuth: saknad/trasig header nekas', () => {
   assert.equal(userIdFromAuth(reqWith(`Bearer ${jwt({ sub: '' })}`)), null);
 });
 
-test('validateImage: en inbäddad bild accepteras', () => {
+test('validateImage: en inbäddad bild accepteras och delas upp för Anthropic', () => {
   const r = validateImage('data:image/png;base64,iVBORw0KGgo=');
   assert.equal(r.ok, true);
+  // Anthropic vill ha media_type och nyttolast var för sig — OpenAI tog hela URL:en.
+  assert.equal(r.mediaType, 'image/png');
+  assert.equal(r.data, 'iVBORw0KGgo=');
+});
+
+test('validateImage: format Anthropic inte stöder nekas FÖRE anropet', () => {
+  for (const bad of ['image/bmp', 'image/svg+xml', 'image/tiff', 'image/avif']) {
+    const r = validateImage(`data:${bad};base64,AAAA`);
+    assert.equal(r.ok, false, bad);
+    assert.match(r.error, /unsupported image type/);
+  }
+  for (const good of ['image/jpeg', 'image/png', 'image/gif', 'image/webp']) {
+    assert.equal(validateImage(`data:${good};base64,AAAA`).ok, true, good);
+  }
 });
 
 test('validateImage: fjärr-URL nekas — OpenAI skulle annars hämta den åt oss', () => {

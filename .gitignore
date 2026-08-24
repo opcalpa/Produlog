@@ -29,3 +29,6 @@ evals/design-judge/anchors/**/*.png
 evals/design-judge/anchors/**/*.jpg
 evals/design-judge/anchors/**/*.jpeg
 evals/design-judge/anchors/**/.DS_Store
+
+# Temporär fil vid "supabase secrets set --env-file" (ska raderas direkt, men aldrig committas)
+.secrets.tmp

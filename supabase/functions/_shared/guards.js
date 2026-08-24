@@ -31,8 +31,13 @@ export function userIdFromAuth(req) {
   }
 }
 
-// OpenAI:s eget tak för bildinput.
+// Anthropics tak för bildinput.
 export const MAX_IMAGE_BYTES = 8 * 1024 * 1024;
+
+// De fyra bildformat Anthropics vision-API tar emot. En .bmp eller .svg som
+// slinker igenom hade annars kostat ett helt anrop innan API:t avvisade den —
+// och användaren hade fått "något gick fel" i stället för ett begripligt besked.
+export const ANTHROPIC_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/gif', 'image/webp'];
 
 /**
  * analyze-image: bilden måste vara en INBÄDDAD data-URL.
@@ -48,7 +53,12 @@ export function validateImage(raw) {
   // base64 → bytes ≈ längd × 3/4; räcker gott för ett tak.
   const approxBytes = Math.floor(m[2].length * 0.75);
   if (approxBytes > MAX_IMAGE_BYTES) return { ok: false, error: 'image too large (max 8 MB)' };
-  return { ok: true, url: raw };
+  // Anthropic vill ha media_type och nyttolasten var för sig (till skillnad från
+  // OpenAI, som tog hela data-URL:en). `url` behålls för bakåtkompatibilitet.
+  if (!ANTHROPIC_IMAGE_TYPES.includes(m[1])) {
+    return { ok: false, error: `unsupported image type ${m[1]} (use jpeg, png, gif or webp)` };
+  }
+  return { ok: true, url: raw, mediaType: m[1], data: m[2] };
 }
 
 /**

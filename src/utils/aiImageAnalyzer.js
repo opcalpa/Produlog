@@ -1,10 +1,11 @@
 /**
  * AI Image Analyzer for Produlog
- * Uses OpenAI GPT-4o-mini Vision to analyze product images and suggest
- * categorization, tagging, and product matching.
+ * Uses Claude Haiku 4.5 vision (via the analyze-image edge function) to analyze
+ * product images and suggest categorization, tagging, and product matching.
  */
 
 import { supabase } from '../lib/supabase';
+import { downscaleDataUrl } from '../lib/resizeImage';
 
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL;
 
@@ -19,7 +20,7 @@ const analysisCache = new Map();
 
 
 /**
- * Analyze a single image via Supabase Edge Function (server-side OpenAI proxy)
+ * Analyze a single image via Supabase Edge Function (server-side Claude proxy)
  */
 export async function analyzeImage(imageBase64, fileName, context = {}) {
   if (!SUPABASE_URL) return fallbackAnalysis(fileName, context);
@@ -34,6 +35,12 @@ export async function analyzeImage(imageBase64, fileName, context = {}) {
   const { data: { session } } = await supabase.auth.getSession();
   if (!session?.access_token) return fallbackAnalysis(fileName, context);
 
+  // Kapa till Anthropics egen övre gräns (1568 px). Bilder däröver kostar exakt
+  // lika mycket i tokens men tar uppladdningstid och kan slå i 8 MB-taket.
+  // Se downscaleDataUrl för mätningen bakom siffran — den kapar INTE hårdare
+  // än så, eftersom SKU-matchningen läser text på förpackningen.
+  const sendable = await downscaleDataUrl(imageBase64);
+
   let lastError = null;
   for (let attempt = 0; attempt < 2; attempt++) {
     try {
@@ -43,7 +50,7 @@ export async function analyzeImage(imageBase64, fileName, context = {}) {
           'Content-Type': 'application/json',
           'Authorization': `Bearer ${session.access_token}`,
         },
-        body: JSON.stringify({ imageBase64, fileName, context }),
+        body: JSON.stringify({ imageBase64: sendable, fileName, context }),
       });
 
       if (!response.ok) {
@@ -64,6 +71,11 @@ export async function analyzeImage(imageBase64, fileName, context = {}) {
       const content = data.content;
       if (!content) throw new Error('Empty response from edge function');
 
+      // Edge-funktionen använder structured output (output_config.format), så
+      // svaret ÄR schemat — ingen markdown att fiska ur. Strippningen behålls
+      // ändå som gördel-och-hängslen: den är en no-op på ren JSON och kostar
+      // ingenting, och den gör klienten bakåtkompatibel med en edge-funktion
+      // som ännu inte deployats.
       const cleaned = content.replace(/```json\n?|\n?```/g, '').trim();
       const result = JSON.parse(cleaned);
 
