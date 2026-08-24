@@ -29,7 +29,13 @@ export const MAX_ITEMS_PER_ROW = 6; // samma tak som reglaget i LayoutPanel
 // produktsida står på skärmen (t.ex. i tabellvyn) — då finns inget att räkna
 // på, och tystnad är ärligare än ett antagande.
 export function measurePageGeometry(doc = typeof document !== 'undefined' ? document : null) {
-  const card = doc?.querySelector('[data-role="productCard"]');
+  // Scopat till [data-page]: DocumentPreview monterar en GÖMD mät-container
+  // (alla rader i en opaginerad hög, position:-9999px) medan `measuring` är
+  // sant — och den ligger FÖRE de synliga sidorna i DOM-ordning. En oscopad
+  // querySelector tar då ett kort ur den, och contentHeight blir hela den
+  // opaginerade högen i stället för en sidas yta. Bara riktiga sidor bär
+  // data-page-attributet.
+  const card = doc?.querySelector('[data-page] [data-role="productCard"]');
   const grid = card?.parentElement;
   const image = card?.querySelector('[data-role="productImage"]');
   if (!card || !grid) return null;

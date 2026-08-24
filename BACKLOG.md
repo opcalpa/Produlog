@@ -1980,7 +1980,7 @@ FINNS REDAN: `ScopeToggle` i /Users/calpa/Developer/Produlog/src/components/cata
 |---|---|---|
 | productName/Price/Image/Eyebrow/Rule, tableColumnHeader | en RAD (`row-<rowId>::<slot>`) | Det här objektet · Alla av rollen ← FINNS |
 | Sidbakgrund, marginal, master-header/footer, miljöbild-zon | en SIDTYP | Den här sidan · Alla produktsidor · Alla sidor ← `page-scope-data-pages` |
-| Fria objekt (`page.elements`) | en SID-INSTANS | Den här sidan (idag) · Alla produktsidor ← `master-free-objects` |
+| Fria objekt (`page.elements`) | en SID-INSTANS | Den här sidan (finns idag — men BARA på special-sidor; datasidor har inga fria objekt alls) · Alla produktsidor ← `master-free-objects` |
 | Omslag/TOC/Brand/Season | unika sidor | frågan uppstår inte |
 
 ⚠️ **PAGINERINGSFÄLLAN — läs innan något sid-scope byggs.** Produktsidorna är HÄRLEDDA: `allPages` i DocumentPreview.jsx:304-319 expanderar EN `pageOrder`-post (`__data_pages__`) till N sidor utifrån vad pagineringshookarna MÄTER. Lägg till en produkt, ändra per rad eller typsnittsstorlek — och kort nr 7 flyttar från sida 2 till sida 3. En justering nycklad på "sida 3" byter alltså tyst innehåll. Det är objektkontraktet baklänges: en ankarpunkt som ser stabil ut men inte är det. Därför får ett sid-scope ALDRIG bära produktinnehåll, bara sid-möbler där drift är uthärdlig.
@@ -2001,8 +2001,10 @@ LÄGET IDAG: special-sidor HAR per-sida-färger — `page.customBg` / `customTex
 
 VAL AV ANKARE — det här är kortets egentliga beslut:
 - (a) **Sidindex** (`dataIndex`). Enklast, men driver med pagineringen: lägger man till produkter blir "sida 3" en annan sida. Matchar dock användarens mentala modell "det tredje arket".
-- (b) **Kategori-start** — nyckla på "sidan där kategori X börjar". STABIL under paginering (kategorin flyttar med sitt innehåll) och matchar exakt den vanligaste avsikten, kapitelöppnaren. Kräver att `categoryPageMap` (DocumentPreview.jsx:255-268) redan räknar ut vilken sida en kategori startar på — den finns för TOC:en.
+- (b) **Kategori-start** — nyckla på "sidan där kategori X börjar". STABIL under paginering (kategorin flyttar med sitt innehåll) och matchar exakt den vanligaste avsikten, kapitelöppnaren. `categoryPageMap` (DocumentPreview.jsx:322) räknar redan ut detta för TOC:en — MEN ⚠️ FABLE-GRANSKNING 2026-08-24: den matchar kategorikolumner via NAMN-regex (`/category|kategori/i` på kolumnnamnet, rad 326-328), INTE via roll. En kategorikolumn döpt "Rum" med roll category-1 ger tom map (latent TOC-lucka i sig). Ankaret ska därför byggas på ROLL-taggade kolumner (samma källa som groupBy), inte på mapen som den ser ut i dag — eller så fixas mapen till roll-baserad först, vilket också lagar TOC:en.
 - REKOMMENDATION: **(b) som primärt ankare, (a) som medveten fallback** för sidor utan kategoristart, tydligt märkt i UI:t som "sida 3 (flyttar om innehållet ändras)". Bygg aldrig (a) tyst.
+
+LAGRING (Fable-granskning): lägg valen i `documentStyles` nycklade på kategori-VÄRDE (t.ex. `categoryPageBg: { "Bedroom": "#1a1a1a" }`) — då följer de med i stil-mallar via SaveAsTemplateModal och överlever paginering per definition. INTE en ny store-skiva.
 
 OMFATTNING (håll den liten): bakgrundsfärg + textfärg först. Marginal senare — den ändrar pagineringen och därmed vilken sida som ÄR sida 3, alltså en återkopplingsslinga som måste tänkas igenom separat.
 
@@ -2020,7 +2022,9 @@ Steg 2 ur [[scope-vocabulary-per-anchor]] — och den enda genuint NYA förmåga
 
 LÄGET IDAG: fria objekt bor i `specialPages[pageId].elements` och renderas av `PageElementsOverlay`, som bara monteras från `SpecialPagePreview` — alltså BARA på special-sidor. Datasidor har ingen overlay alls. Det enda som upprepas på varje datasida idag är master-header/footer, och de är hårdkodade textrader i DocumentPreview.jsx (~rad 690-740), inte objekt.
 
-UPPGIFTEN: en ny store-skiva `masterElements: []` (samma elementform som `page.elements`: type/x/y/width/height/…) + rendera `<PageElementsOverlay>` med den listan i datasidans gren av DocumentPreview. Overlayn är redan sid-agnostisk — den tar `pageId`, `elements`, `editable`, `zoom` — så renderingen är i princip gratis. Smart guides följer med automatiskt sedan 182c579.
+UPPGIFTEN: en ny store-skiva `masterElements: []` (samma elementform som `page.elements`: type/x/y/width/height/…) + rendera `<PageElementsOverlay>` med den listan i datasidans gren av DocumentPreview. Overlayn är redan sid-agnostisk — den tar `pageId`, `elements`, `editable`, `zoom` — så RENDERINGEN är i princip gratis. Smart guides följer med automatiskt sedan 182c579.
+
+⚠️ FABLE-GRANSKNING 2026-08-24 — REDIGERINGEN är INTE gratis: hela redigeringsvägen är hårdkodad mot `specialPages[pageId]` — `useFreeElementDrag.js:32`, `useElementTransform.js:17` OCH storens `addElement`/`updateElement`/`removeElement` (useCatalogPageStore.js:342-374) slår alla upp `pages[pageId]` i specialPages. Med en naiv separat skiva hittar draget aldrig elementet. REKOMMENDERAD LÖSNING: sentinel-pageId `__master__` som storens uppslag (en delad `resolvePage(pageId)`-helper) översätter till masterElements-skivan — då fungerar overlay, drag, transform, kopiera/klistra och Ångra OFÖRÄNDRADE. Alternativet (parametrisera alla fem ställena) sprider specialfall.
 
 FRÅGOR ATT LÖSA FÖRE BYGGE:
 1. **Redigeras var?** Ett master-objekt syns på N sidor. Redigerar man det på sida 2 ska ändringen slå på alla — det är hela poängen — men markeringen måste visa VILKEN instans man tog i. Förslag: elementets id är detsamma på alla sidor (`master::el_7`), selektionen är per objekt (inte per instans), och Inspectorn skriver "Alla produktsidor" i scope-raden.
@@ -2064,8 +2068,8 @@ Upptäckt vid recon 2026-08-24 för [[scope-vocabulary-per-anchor]]. Ingen bugg,
 
 TVÅ SAKER ANVÄNDAREN INTE KAN SE:
 1. `loadCatalogState` (useCatalogPageStore.js:580) gör `patch.overrides = p.overrides || {}` — den **ersätter** hela override-kartan, slår inte ihop. Applicerar du en full-mall på en katalog du finjusterat försvinner dina justeringar (Ångra finns, men överraskningen är kvar).
-2. Overrides är nycklade på rad-id (`row-col_1755…::name`). `genId()` i useTableStore.js:51 seedar från `Date.now()` och räknar upp, så id:n är i praktiken unika mellan kataloger → produktjusteringarna i en full-mall matchar ALDRIG en annan katalogs rader. De följer med som död vikt (inte fel styling — bara bloat).
+2. Overrides är nycklade på rad-id (`row-col_1755…::name`). ⚠️ FABLE-GRANSKNING 2026-08-24 rättar första reconens slutsats här: tabellen är **WORKSPACE-scopad**, inte katalog-scopad — `persist` i useTableStore.js:46 skriver till `wsKey(BASE_KEYS.table)`, och bara catalog-pages-storen får `::cat-<id>`-suffixet. Alla kataloger inom ETT brand delar alltså SAMMA tabell och SAMMA rad-id:n. Konsekvens: applicerar man en full-mall från katalog A på katalog B i samma brand så MATCHAR rad-nycklarna och per-produkt-justeringarna följer med på riktigt (kan vara önskat — det är samma produkter — men det är osynligt för användaren). Först MELLAN brands/workspaces blir de död vikt.
 
 SLUTSATS: en full-mall betyder "**bli den här katalogens design**", inte "lägg mina finjusteringar ovanpå". Det är rätt semantik för "spara min katalog som mall" och fel för "ta med finliret till nästa katalog".
 
-FIX-SKISS: (a) en rad i spara-dialogen som säger vad full-läget gör vid apply; (b) en kryssruta "ta med per-objekt-justeringar" som vid av strippar `overrides` ur snapshotten (mindre mall, inget skräp); (c) överväg att strippa `row-*`-nycklar automatiskt när en full-mall appliceras på en ANNAN katalog än den sparades från — de kan per definition inte matcha.
+FIX-SKISS: (a) en rad i spara-dialogen som säger vad full-läget gör vid apply; (b) en kryssruta "ta med per-objekt-justeringar" som vid av strippar `overrides` ur snapshotten (mindre mall, inget skräp); (c) strippa `row-*`-nycklar vars rad-id INTE finns i MÅLKATALOGENS tabell vid apply — det är den korrekta grinden. (Första formuleringen "annan katalog ⇒ kan aldrig matcha" var FEL: inom samma brand delas tabellen och nycklarna matchar — en stripp per katalog-identitet hade kastat riktiga justeringar.)
