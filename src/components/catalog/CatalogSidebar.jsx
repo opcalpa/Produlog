@@ -1,6 +1,7 @@
 import { useState, useEffect, useMemo, useCallback, useImperativeHandle, forwardRef } from 'react';
 import ColumnFilter from './ColumnFilter';
 import { FilterDropdown } from './FilterDropdown';
+import { FIELD } from './panelControls';
 import SizeControls from './SizeControls';
 import DocumentStylePanel from './DocumentStylePanel';
 import CollapsibleSection from './CollapsibleSection';
@@ -414,6 +415,8 @@ function ConsolidatedFilters({
   filteredByCategory, nameColumnIndex, excludedProductIds, onExcludedProductsChange,
 }) {
   const t = useT();
+  const [colsOpen, setColsOpen] = useState(false);
+  const [colSearch, setColSearch] = useState('');
   const catColumns = headers
     .map((h, i) => ({ header: h, index: i }))
     .filter(({ header }) => /category|kategori/i.test(header.name));
@@ -437,6 +440,51 @@ function ConsolidatedFilters({
   // siffran omöjligt kan säga olika saker. Siffran beskriver hur stor bunten är
   // i datat — den ändras alltså inte av vad som just nu är ikryssat, vilket är
   // poängen: den svarar på "hur mycket får jag om jag väljer den här?".
+  // Övriga kolumner — "alla produkter med storlek 250 ml" är lika mycket en
+  // katalog som "alla i kategorin Bedroom". Kategori var bara det första som
+  // fick en roll, inte det enda som är värt att skära sortimentet på.
+  //
+  // Tröskeln finns för att ett filter över 200 unika fritextvärden är brus,
+  // inte ett val. Kolumner över taket VISAS ändå, dämpade och med förklaring —
+  // att tyst utelämna dem hade sett ut som att appen saknade dem.
+  const MAX_FILTER_VALUES = 30;
+  const catColumnIds = new Set(catColumns.map(({ header }) => header.id));
+  const extraColumns = headers
+    .map((header, index) => ({ header, index }))
+    .filter(({ header, index }) => (
+      !catColumnIds.has(header.id)
+      && index !== nameColumnIndex
+      && !isCollectionRole(header.role)
+      && header.type !== 'image'
+      && header.type !== 'image-library'
+    ))
+    .map(({ header, index }) => {
+      const counts = new Map();
+      for (const r of rows) {
+        const v = String(r.cells[index] ?? '').trim();
+        if (v) counts.set(v, (counts.get(v) || 0) + 1);
+      }
+      return { header, index, counts, tooMany: counts.size > MAX_FILTER_VALUES };
+    })
+    // En kolumn där alla rader har samma värde (eller inget) går inte att
+    // filtrera på — den skulle bara vara en rad som inte gör något.
+    .filter(({ counts }) => counts.size >= 2)
+    // …och en kolumn där VARJE värde är unikt (SKU, artikelnummer) är en
+    // identitet, inte en dimension: den skulle lista lika många rader som det
+    // finns produkter, alla med (1). Exakt Calles skäl att hoppa över All
+    // Products. Kräver några rader innan slutsatsen dras — med tre produkter
+    // i tre färger är unikhet en tillfällighet, inte ett mönster.
+    .filter(({ counts }) => !(rows.length >= 5 && counts.size === rows.length));
+
+  const visibleExtra = colSearch.trim()
+    ? extraColumns.filter(({ header }) => header.name.toLowerCase().includes(colSearch.trim().toLowerCase()))
+    : extraColumns;
+  const activeExtraCount = extraColumns
+    .filter(({ header, counts }) => {
+      const sel = categoryFilters[header.id];
+      return Array.isArray(sel) && sel.length < counts.size;
+    }).length;
+
   const catData = catColumns.map(({ header, index }) => {
     const counts = new Map();
     for (const r of rows) {
@@ -528,6 +576,91 @@ function ConsolidatedFilters({
           />
         );
       })}
+
+      {/* Kolumner — samma radspråk som Main/Sub, men en nivå ner: en förälder
+          som söker fram VILKEN kolumn man vill filtrera på, så de vanliga två
+          inte drunknar i allt annat. Antalet aktiva filter står på raden även
+          när den är stängd: ett filter man inte ser är en tyst fälla där
+          katalogen är beskuren utan synlig orsak. */}
+      {extraColumns.length > 0 && (
+        <div>
+          <button
+            onClick={() => setColsOpen(!colsOpen)}
+            onMouseEnter={(e) => { e.currentTarget.style.background = 'var(--bg-3)'; }}
+            onMouseLeave={(e) => { e.currentTarget.style.background = 'transparent'; }}
+            className="w-full flex items-center justify-between px-3 py-2 rounded-lg transition-colors text-left"
+            style={{ background: 'transparent' }}
+          >
+            <div className="flex items-center gap-2 min-w-0">
+              <svg
+                className={`w-3 h-3 shrink-0 transition-transform ${colsOpen ? 'rotate-90' : ''}`}
+                fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor"
+                style={{ color: 'var(--fg-3)' }}
+              >
+                <path strokeLinecap="round" strokeLinejoin="round" d="m8.25 4.5 7.5 7.5-7.5 7.5" />
+              </svg>
+              <span className="text-[13px] font-medium truncate" style={{ color: 'var(--fg-2)' }}>
+                {t('filterColumns')}
+              </span>
+            </div>
+            {activeExtraCount > 0 && (
+              <span className="pl-mono shrink-0" style={{
+                fontSize: 9, padding: '2px 6px', borderRadius: 4,
+                background: 'var(--accent-tint)', color: 'var(--accent)',
+              }}>
+                {activeExtraCount}
+              </span>
+            )}
+          </button>
+
+          {colsOpen && (
+            <div className="ml-5">
+              <input
+                type="text"
+                value={colSearch}
+                onChange={(e) => setColSearch(e.target.value)}
+                placeholder={t('filterColumnsSearch')}
+                className="pl-mono w-full"
+                style={{ ...FIELD, padding: '5px 8px', marginBottom: 4 }}
+              />
+              {visibleExtra.map(({ header, counts, tooMany }) => {
+                if (tooMany) {
+                  return (
+                    <div key={header.id} className="px-3 py-2" style={{ opacity: 0.5 }}>
+                      <div className="text-[13px] truncate" style={{ color: 'var(--fg-3)' }}>{header.name}</div>
+                      <div className="pl-mono" style={{ fontSize: 9, color: 'var(--fg-4)' }}>
+                        {t('filterTooManyValues', counts.size)}
+                      </div>
+                    </div>
+                  );
+                }
+                const values = [...counts.keys()].sort();
+                const selected = categoryFilters[header.id] ?? values;
+                return (
+                  <FilterDropdown
+                    key={header.id}
+                    label={header.name}
+                    items={values.map((v) => ({ id: v, label: v, count: counts.get(v) }))}
+                    selected={new Set(selected)}
+                    onToggle={(ids, add) => {
+                      if (add) {
+                        onCategoryToggle(header.id, [...new Set([...selected, ...ids])]);
+                      } else {
+                        onCategoryToggle(header.id, selected.filter((v) => !ids.includes(v)));
+                      }
+                    }}
+                  />
+                );
+              })}
+              {visibleExtra.length === 0 && (
+                <p className="pl-mono py-2 text-center" style={{ fontSize: 10, color: 'var(--fg-4)' }}>
+                  {t('filterNoColumnMatches')}
+                </p>
+              )}
+            </div>
+          )}
+        </div>
+      )}
 
       <FilterDropdown
         label="All Products"

@@ -712,15 +712,29 @@ export default function CatalogPage({ forceBare = false } = {}) {
     );
   }, [rows, collectionColIdx, collectionFilter]);
 
+  // Filtret loopar de kolumner som HAR ett aktivt filter, inte en fast lista
+  // över kategorikolumner. Kategorierna beter sig exakt som förut (de skriver
+  // in sig i samma map), men nu kan VILKEN kolumn som helst skära sortimentet
+  // — "alla produkter med storlek 250 ml" är lika mycket en katalog som "alla
+  // i kategorin Bedroom". Kategori var bara det första som fick en roll.
+  //
+  // Set i stället för includes: kolumnväljaren kan ge många fler värden än de
+  // handfull en kategori har, och filtret körs på varje rad.
   const categoryFilteredRows = useMemo(() => {
+    const active = [];
+    for (const [headerId, allowed] of Object.entries(categoryFilters || {})) {
+      if (!Array.isArray(allowed)) continue;
+      const index = headers.findIndex((h) => h.id === headerId);
+      // Kolumnen kan ha tagits bort medan filtret låg kvar — hoppa över den
+      // hellre än att filtrera bort allt.
+      if (index < 0) continue;
+      active.push({ index, allow: new Set(allowed) });
+    }
+    if (!active.length) return collectionFilteredRows;
     return collectionFilteredRows.filter((row) =>
-      categoryColumns.every(({ header, index }) => {
-        const allowed = categoryFilters[header.id];
-        if (!allowed) return true;
-        return allowed.includes(row.cells[index]);
-      })
+      active.every(({ index, allow }) => allow.has(row.cells[index]))
     );
-  }, [collectionFilteredRows, categoryColumns, categoryFilters]);
+  }, [collectionFilteredRows, headers, categoryFilters]);
 
   const filteredRows = useMemo(() => {
     if (excludedProductIds.size === 0) return categoryFilteredRows;
