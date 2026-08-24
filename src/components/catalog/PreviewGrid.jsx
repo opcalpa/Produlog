@@ -351,6 +351,18 @@ const PreviewGrid = forwardRef(function PreviewGrid(
                   if (!val) return null;
                   const isName = ci === nameColIndex || NAME_PATTERNS.test(header.name);
                   const isDesc = ci === descColIndex;
+                  // The price is its OWN object here too. Only the `minimal`
+                  // branch above used to give it ROLE.price + priceStyle; this
+                  // branch swept every non-name/non-desc column into ROLE.meta,
+                  // so on any `cardDensity: 'normal'` template the price lost
+                  // both its accent colour and its identity — it could not be
+                  // selected or styled as a price, and a template whose whole
+                  // argument was a coloured price rendered it plain grey.
+                  // metaStyle's own comment already states the intent ("style
+                  // SKU labels distinctly from prices"); only this branch
+                  // disagreed. Box metrics stay identical to meta so nothing
+                  // reflows — typography and colour are all that change.
+                  const isPrice = !isName && !isDesc && ci === priceColIndex;
                   const hiddenTitle = (ds.hiddenColumnTitles || []).includes(ci);
                   const gCellEid = cellElementId(row.id, header.id);
                   return (
@@ -359,7 +371,7 @@ const PreviewGrid = forwardRef(function PreviewGrid(
                       data-style-target={isName ? 'header' : isDesc ? 'body' : 'body'}
                       data-style-label={isName ? 'Product name' : isDesc ? 'Description' : 'Price'}
                       data-element-id={gCellEid}
-                      data-role={isName ? ROLE.name : isDesc ? ROLE.desc : ROLE.meta}
+                      data-role={isName ? ROLE.name : isDesc ? ROLE.desc : isPrice ? ROLE.price : ROLE.meta}
                       style={applyStyle(isDesc ? {
                         ...descStyle(ds),
                         lineHeight: 1.55,
@@ -376,7 +388,7 @@ const PreviewGrid = forwardRef(function PreviewGrid(
                         WebkitLineClamp: 2,
                         WebkitBoxOrient: 'vertical',
                       } : {
-                        ...metaStyle(ds),
+                        ...(isPrice ? priceStyle(ds) : metaStyle(ds)),
                         lineHeight: 1.3,
                         whiteSpace: 'nowrap',
                         overflow: 'hidden',

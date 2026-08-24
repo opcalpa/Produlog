@@ -411,7 +411,11 @@ export const CATALOG_TEMPLATES = [
       priceFontFamily: 'Inter',
       priceFontSize: 8,
       priceFontWeight: '300',
-      priceColor: '#5a5a5a',
+      // 4.45:1 mot papperet #d4cfc7 — strax UNDER WCAG AA. Blev synligt för
+      // design-lint först 2026-08-25, när priset fick egen roll i grid-
+      // renderarens 'normal'-gren (det räknades som productMeta förut).
+      // #545454 = 4.89:1, samma dämpade grå två steg djupare.
+      priceColor: '#545454',
       priceLetterSpacing: 0,
       descFontFamily: 'Georgia',
       descFontSize: 8,
