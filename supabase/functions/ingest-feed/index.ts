@@ -20,7 +20,12 @@ import { isSafeFeedURL, nextHopIsSafe, looksLikeHtmlPage, MAX_FEED_BYTES } from 
 const VERSION = 'ingest-feed:v1';
 const MAX_REDIRECTS = 3;
 const TIMEOUT_MS = 15_000;
-const LIMITS = { perUserPerDay: 60, globalPerMonth: 5000 };
+// Fältnamnen MÅSTE matcha UsageLimits i _shared/usage.ts. Stavar man fel blir
+// gränsen `undefined`, och `(count ?? 0) >= undefined` är false — taket hade
+// varit tyst avstängt utan ett enda spår. Samma tyst-öppet-klass som
+// kommentaren i checkUsage varnar för; jag gick i den fällan vid första
+// skrivningen 2026-08-25.
+const LIMITS = { dailyPerUser: 60, monthlyGlobal: 5000 };
 
 serve(async (req: Request) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: getCorsHeaders(req) });

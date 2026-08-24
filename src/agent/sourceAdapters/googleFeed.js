@@ -53,6 +53,36 @@ export const PREFERRED_ORDER = [
   'Pris', 'Reapris', 'Bild', 'Fler bilder',
 ];
 
+// Kolumner vars betydelse specen SLÅR FAST, och där gissning därför är fel
+// verktyg. Merchant-specen säger att `link` är produktsidans adress och
+// `image_link` är bilden — det är inget att härleda.
+//
+// 🔑 Hittad på riktig data 2026-08-25, inte i en fixtur: `inferColumnTypes`
+// avgör bilder på VÄRDENA (>=50 % ser ut som URL:er) och det slår namnet. En
+// produktsidas URL ser exakt ut som en bild-URL, så `Produktlänk` typades som
+// image-library — varje produktsida hade renderats som en trasig bild. Mina
+// egna testfeedar saknade <link>, vilket är varför de inte fångade det.
+const KNOWN_TYPES = {
+  'Produktlänk': 'text',
+  'Bild': 'image-library',
+  'Fler bilder': 'image-library',
+};
+
+/**
+ * Lägg källans egen kunskap ovanpå den generella typningen.
+ * Rör bara kolumner specen definierar; allt annat lämnas åt inferensen.
+ */
+export function applyKnownTypes(headers) {
+  return headers.map((h) => {
+    const known = KNOWN_TYPES[h.name];
+    if (!known || h.type === known) return h;
+    const next = { ...h, type: known };
+    if (known === 'image-library') next.imageRole = h.imageRole || 'main';
+    else delete next.imageRole;
+    return next;
+  });
+}
+
 const ENTITIES = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' };
 
 export function decodeEntities(s) {
@@ -168,4 +198,14 @@ export function parseGoogleFeed(text) {
 export function feedToTable(text) {
   const { records, format } = parseGoogleFeed(text);
   return { ...tableFromRecords(records, { preferredOrder: PREFERRED_ORDER }), format };
+}
+
+/**
+ * Feed-text → FÄRDIGT typad tabell, redo för buildCatalogPlan.
+ * Det här är den enda ingången en anropare behöver.
+ */
+export function feedToTypedTable(text, { typeTable }) {
+  const { headers, rows, format } = feedToTable(text);
+  const typed = typeTable({ headers, rows });
+  return { headers: applyKnownTypes(typed.headers), rows: typed.rows, format };
 }

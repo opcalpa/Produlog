@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
   decodeEntities, parseFeedXml, splitProductType, labelRecord,
-  parseGoogleFeed, feedToTable,
+  parseGoogleFeed, feedToTable, feedToTypedTable,
 } from '../../src/agent/sourceAdapters/googleFeed.js';
 import { columnsFromRecords, tableFromRecords } from '../../src/agent/sourceAdapters/productTable.js';
 import { typeTable } from '../../src/agent/buildCatalogPlan.js';
@@ -20,6 +20,7 @@ const RSS = `<?xml version="1.0"?>
       <title>Brenn Pendant 40</title>
       <description><![CDATA[Mässing & rökt glas.]]></description>
       <g:price>2490.00 SEK</g:price>
+      <link>https://nordbrenn.se/produkter/nb-201</link>
       <g:image_link>https://cdn.example.com/nb-201.jpg</g:image_link>
       <g:additional_image_link>https://cdn.example.com/nb-201-b.jpg</g:additional_image_link>
       <g:additional_image_link>https://cdn.example.com/nb-201-c.jpg</g:additional_image_link>
@@ -262,5 +263,28 @@ describe('hela vägen: feed → typad tabell', () => {
     const names = typed.headers.map((h) => h.name);
     expect(names).not.toContain('condition');
     expect(names).not.toContain('custom_label_0');
+  });
+});
+
+describe('applyKnownTypes — specen slår gissningen', () => {
+  // Regressionen som riktig data avslöjade: bilddetekteringen är värdedriven,
+  // och en produktsidas URL ser exakt ut som en bild-URL. Utan den här
+  // korrigeringen renderas varje produktsida som en trasig bild.
+  const typed = feedToTypedTable(RSS, { typeTable });
+  const byName = (n) => typed.headers.find((h) => h.name === n);
+
+  it('produktlänken är INTE en bildkolumn', () => {
+    expect(byName('Produktlänk').type).toBe('text');
+    expect(byName('Produktlänk').imageRole).toBeUndefined();
+  });
+
+  it('bilden är fortfarande en bildkolumn', () => {
+    expect(byName('Bild').type).toBe('image-library');
+    expect(byName('Bild').imageRole).toBe('main');
+  });
+
+  it('lämnar kolumner specen inte definierar åt inferensen', () => {
+    expect(byName('Pris').type).toBe('price');
+    expect(byName('Kategori 1').type).toBe('category');
   });
 });
