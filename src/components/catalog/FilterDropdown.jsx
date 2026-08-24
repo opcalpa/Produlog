@@ -117,7 +117,15 @@ export function FilterDropdown({ label, items, selected, onToggle, showSearch = 
                   onChange={() => handleToggleOne(item.id)}
                   style={{ accentColor: 'var(--accent)' }}
                 />
-                <span className="truncate">{item.label}</span>
+                {/* Antalet produkter bakom värdet. Diskret — samma typsnitt och
+                    storlek som etiketten, bara dämpad färg, så raden fortsätter
+                    läsas som EN sak och siffran aldrig konkurrerar med namnet. */}
+                <span className="flex-1 min-w-0 flex items-baseline gap-1">
+                  <span className="truncate">{item.label}</span>
+                  {item.count != null && (
+                    <span className="shrink-0" style={{ color: 'var(--fg-4)' }}>({item.count})</span>
+                  )}
+                </span>
               </label>
             ))}
             {visible.length === 0 && (

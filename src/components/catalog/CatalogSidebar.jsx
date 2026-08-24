@@ -15,6 +15,7 @@ import BrandLogoPanel from './BrandLogoPanel';
 import DesignInspector from './DesignInspector';
 import { useT } from '../../i18n/useI18n';
 import { categoryRoleLabel } from '../../lib/categoryLevels';
+import { isCollectionRole, parseCollections } from '../../lib/collectionColumns';
 import {
   hasActiveImageLibrary,
   resolveImageRoleColumns,
@@ -432,10 +433,19 @@ function ConsolidatedFilters({
     return set;
   }, [filteredByCategory, excludedProductIds]);
 
+  // Värdena OCH deras antal härleds i samma pass ur samma rader, så listan och
+  // siffran omöjligt kan säga olika saker. Siffran beskriver hur stor bunten är
+  // i datat — den ändras alltså inte av vad som just nu är ikryssat, vilket är
+  // poängen: den svarar på "hur mycket får jag om jag väljer den här?".
   const catData = catColumns.map(({ header, index }) => {
-    const uniqueValues = [...new Set(rows.map((r) => r.cells[index]).filter(Boolean))].sort();
+    const counts = new Map();
+    for (const r of rows) {
+      const v = r.cells[index];
+      if (v) counts.set(v, (counts.get(v) || 0) + 1);
+    }
+    const uniqueValues = [...counts.keys()].sort();
     const selected = categoryFilters[header.id] ?? uniqueValues;
-    return { header, index, uniqueValues, selected };
+    return { header, index, uniqueValues, selected, counts };
   });
 
   // Dropdown label derives from the category level (Main / Sub / Level N — the
@@ -448,10 +458,28 @@ function ConsolidatedFilters({
   // Collection filter (Multi-Collection Fas 1). Mirrors the category dropdown:
   // `collectionFilter ?? all` so an untouched filter shows every collection
   // checked. Only rendered when a Collection column has been tagged.
+  const collectionColIndex = headers.findIndex((h) => isCollectionRole(h.role));
+  const collectionCounts = useMemo(() => {
+    const m = new Map();
+    if (collectionColIndex < 0) return m;
+    for (const r of rows) {
+      for (const name of parseCollections(r.cells[collectionColIndex])) {
+        m.set(name, (m.get(name) || 0) + 1);
+      }
+    }
+    return m;
+  }, [rows, collectionColIndex]);
+
   const hasCollections = collectionValues.length > 0;
   const collectionSelected = collectionFilter ?? collectionValues;
   const collectionSelectedSet = new Set(collectionSelected);
-  const collectionItems = collectionValues.map((v) => ({ id: v, label: v }));
+  // Samlingar är komma-separerade i EN cell (en produkt kan höra till flera),
+  // så antalet räknas per parsat namn — inte per rad. Utan detta hade
+  // samlingsraderna varit de enda utan siffra, och en lista där bara vissa
+  // rader har siffror läser som att de andra saknar innehåll.
+  const collectionItems = collectionValues.map((v) => ({
+    id: v, label: v, count: collectionCounts.get(v) ?? 0,
+  }));
 
   if (catColumns.length === 0 && productItems.length === 0 && !hasCollections) {
     return null;
@@ -481,9 +509,9 @@ function ConsolidatedFilters({
         />
       )}
 
-      {catData.map(({ header, uniqueValues, selected }) => {
+      {catData.map(({ header, uniqueValues, selected, counts }) => {
         const selectedSet = new Set(selected);
-        const items = uniqueValues.map((v) => ({ id: v, label: v }));
+        const items = uniqueValues.map((v) => ({ id: v, label: v, count: counts.get(v) }));
         return (
           <FilterDropdown
             key={header.id}
