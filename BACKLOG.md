@@ -1873,7 +1873,13 @@ FINNS REDAN (viktigt att veta innan något byggs): fria objekt går att lägga t
 
 LUCKAN: all riktning sker EFTER markering, via panelen. Det finns ingen live-återkoppling under själva draget — inga snapp-linjer mot andra objekts kanter/centrum, ingen snapp mot sidmarginal eller mot produktrutnätets kolumner. Det är skillnaden mellan "går att rikta" och "känns som Figma/Keynote".
 
-FIX-SKISS: under drag i PageElementsOverlay, beräkna kandidatlinjer (vänster/center/höger/topp/mitt/botten) från övriga fria objekt på sidan + sidmarginalerna; snappa inom ~4px och rita en tunn accent-linje så länge snappet håller. Rent additivt (bara draget påverkas). Håll tröskeln i skärmpixlar, inte dokumentpixlar, så den känns lika vid alla zoom-nivåer (samma fälla som CoverDivider-mätningen: offsetWidth, ej gBCR).
+🔑 **RECON 2026-08-23 — logiken FINNS REDAN, den är bara inte kopplad till den lägeslösa vägen.** Det här är alltså inte ett bygge från noll utan en ihopkoppling. Appen har TVÅ system för fria objekt:
+1. **Läges-baserat (äldre)**: `editingPageId` → `CanvasElement` + `usePageEditor.js`. Har FULL snapp-logik: `computeGuides(elId, rect, allElements, pageW, pageH)` på rad 10 (SNAP_THRESHOLD=5) som snappar mot sidcentrum, andra objekts centrum, och deras kanter (x / x+width / y / y+height) — och returnerar `{snapped, guides:[{axis:'v'|'h', pos}]}`. Guiderna RENDERAS redan som streckade linjer i `DocumentPreview.jsx:877` (`#f43f5e`, zIndex 50), men bara inuti editingPage-grenen.
+2. **Lägeslöst (det Calle använder)**: `PageElementsOverlay.jsx` → `FreeElementView` + `hooks/useFreeElementDrag.js`. INGEN snapp alls.
+
+UPPGIFTEN: kalla `computeGuides` från `useFreeElementDrag.onMove` (den räknar redan `x`/`y` i layout-px på rad 55–56 och skriver `el.style.left/top` live), och rendera guide-linjerna från `PageElementsOverlay` (som redan får `pageId` + `zoom`). Elementen i store har `x, y, width, height` (se `arrangeFreeObjects.js`), så ingen DOM-mätning behövs — och `align()` där visar samma kant-vokabulär (left/centerH/right/top/centerV/bottom) om fler linjetyper ska stödjas.
+
+⚠️ FÄLLOR: (a) `SNAP_THRESHOLD=5` är i LAYOUT-px i den gamla koden — i det lägeslösa fallet måste tröskeln vara `5 / zoom` så snappet känns lika starkt vid alla zoom-nivåer (draget arbetar redan i layout-px via `sdx / z`). (b) Snappet får inte döda dead-zonen på rad 47 (4px innan drag räknas). (c) `snapshot()` tas redan vid dragets start — snappet ska inte lägga till fler undo-steg. (d) Sidmått: `usePageEditor` matas med `pageWidthPx/pageHeightPx` från `CatalogPage.jsx:606` — återanvänd samma källa, hårdkoda inte A4.
 
 ---
 id: inspector-freetext-values
@@ -1901,4 +1907,12 @@ Calle 2026-08-23: vill kunna säga "produkter per sida" till Kaisa.
 
 MOTORN FINNS REDAN: `applyProposals` har `set_document_style`, som skriver vilken documentStyles-nyckel som helst via de publika store-actions — inklusive `cardsPerRow`, `rowGap`, `columnGap`, `cardDensity`. Ingen ny datamodell behövs. Luckan är alltså inte förmåga utan VOKABULÄR: routern/prompten exponerar inte layout-begreppen, så en fråga om produkter per sida landar troligen i fallback.
 
-FIX-SKISS: lägg layout-intentionerna i kommandoregeltabellen (deterministiskt först, enligt skyddsräcke 2 — "3 per rad" behöver ingen LLM) med tydlig mappning till documentStyles-nycklar, och låt "produkter per sida" lösas via samma härledning som kortet inspector-freetext-values föreslår. Kvitto + Ångra som vanligt, så en missförstådd layout-ändring aldrig är en återvändsgränd.
+🔑 **RECON 2026-08-23 — exakt var koden ska in.** `src/agent/commandRules.js` (698 rader) är den deterministiska routern (0 credits, skyddsräcke 2). Skriv en ny `ruleLayout(t, ctx, lang)` och registrera den i `rules`-arrayen på rad 669 — lägg den FÖRE `ruleSizes`, eftersom "större kort" annars kan fångas av storleksregeln.
+
+MALL ATT KOPIERA: `ruleSizes` (rad 285) är nästan identisk i form — den läser `ctx.documentStyles`, räknar fram ett nytt värde och returnerar `[proposal({ type: 'set_document_style', patch: { ... } }, L[lang].summary(från, till), confidence)]`. `set_document_style` finns redan i `applyProposals.js:65` och skriver via publika store-actions, så INGEN ny action-typ, ingen ny datamodell.
+
+NYCKLAR ATT MAPPA: `cardsPerRow` ("3 per rad", "två i bredd"), `rowGap`/`columnGap`/`sectionSpacing` ("tätare", "luftigare"), `cardDensity` ("minimal"), `layout` ("visa som tabell/kort" — men se till att gå via `applyLayoutChoice` från `lib/layoutNormalize.js`, samma väg som LayoutModeToggle, annars glider lägena isär).
+
+"PRODUKTER PER SIDA" är det svåra och det mest värdefulla: det är användarens språk medan `cardsPerRow` är verktygets. Kräver en härledning tal → kolumner × rader mot sidhöjden — samma räkning som kortet [[inspector-freetext-values]] behöver, så bygg den EN gång i en delad helper och låt både Inspectorn och Kaisa kalla den.
+
+Obs: routern är ren (inga store-imports) och tar `ctx` — håll den regeln. Artighetsprefix skalas redan bort av `stripPoliteness`, så "kan du lägga 3 per rad?" routas som imperativ automatiskt. Kvitto + Ångra rider på befintlig proposal-mekanik.
