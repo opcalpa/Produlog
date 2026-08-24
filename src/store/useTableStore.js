@@ -58,14 +58,53 @@ const stored = loadFromStorage();
 
 // Lager 2-migrering vid hydrering: metadata som lagrats med NAMN-nyckel skrivs
 // om till ROLL-nyckel för varje rolltaggad kolumn. Idempotent och icke-
-// destruktiv, så den är säker att köra varje gång — och den måste köras varje
-// gång, för data kan komma från disk, från molnet eller ur en delad katalog.
+// destruktiv, så den är säker att köra varje gång.
 const migratedStored = migrateStoredMetaKeys(stored?.headers ?? defaultHeaders, {
   categoryDescriptions: stored?.categoryDescriptions ?? {},
   categoryImages: stored?.categoryImages ?? {},
 });
 
-const useTableStore = create((set, get) => ({
+// …men hydreringen är BARA en av vägarna in. Tabelldata sätts också med rå
+// `setState` från demo-seeds (useWorkspaceStore), molnsynken, en delad katalog,
+// onboardingen och DemoPage — sex ställen i dag, och det sjunde är alltid på
+// väg. Att lappa varje anropspunkt är precis hur den här sortens lucka uppstår.
+//
+// Därför bor normaliseringen i STOREN, samma doktrin som namnlåsets vakt följde:
+// varje skrivning som rör headers eller kategorimetadata passerar migreringen.
+// Den är idempotent, så för data som redan är roll-nycklad är det en no-op
+// (`changed === false` → objektet returneras orört, ingen extra render).
+const withMetaKeyMigration = (config) => (set, get, api) => {
+  const normalise = (partial, state, replace) => {
+    const next = typeof partial === 'function' ? partial(state) : partial;
+    if (!next || typeof next !== 'object') return next;
+    const touches = 'headers' in next || 'categoryDescriptions' in next || 'categoryImages' in next;
+    if (!touches) return next;
+    // Vid replace:true finns inget gammalt state att falla tillbaka på — då
+    // hade en fallback smugit tillbaka nycklar anroparen medvetet tog bort.
+    const base = replace ? {} : state;
+    const migrated = migrateStoredMetaKeys(next.headers ?? base.headers, {
+      categoryDescriptions: next.categoryDescriptions ?? base.categoryDescriptions,
+      categoryImages: next.categoryImages ?? base.categoryImages,
+    });
+    if (!migrated.changed) return next;
+    return {
+      ...next,
+      categoryDescriptions: migrated.categoryDescriptions,
+      categoryImages: migrated.categoryImages,
+    };
+  };
+  const wrappedSet = (partial, replace) =>
+    set((state) => normalise(partial, state, replace), replace);
+  // 🔑 BÅDA vägarna måste wrappas. `set` täcker storens egna actions, men
+  // demo-seeds, molnsynken och delningsläsaren anropar `useTableStore.setState`
+  // — alltså api.setState, som INTE går genom `set`. Att bara wrappa `set` såg
+  // korrekt ut och lämnade exakt den väg oskyddad som seedsen använder; ett
+  // e2e-fall för seed-formen fällde det.
+  api.setState = wrappedSet;
+  return config(wrappedSet, get, api);
+};
+
+const useTableStore = create(withMetaKeyMigration((set, get) => ({
   headers: stored?.headers ?? defaultHeaders,
   rows: stored?.rows ?? defaultRows,
   categoryImages: migratedStored.categoryImages,
@@ -812,6 +851,6 @@ const useTableStore = create((set, get) => ({
     persist(get);
     return { added: addCols.length, matched, skipped };
   },
-}));
+})));
 
 export default useTableStore;

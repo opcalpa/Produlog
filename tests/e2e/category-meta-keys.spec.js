@@ -97,3 +97,41 @@ test('kategori-metadata överlever omdöpning och migreras från namn-nycklar', 
   expect(result.keyRoleTagged).toBe('@category-2::v');
   expect(result.keyRoleless).toBe('Material::Ek');
 });
+
+// Seed-vägen: demo-brands sätts med RÅ setState (useWorkspaceStore), och deras
+// metadata är namn-nycklad i seed-filerna ('Category::Indoor'). Utan
+// normaliseringen i storen hade hela demot tappat sina kategoribilder och
+// -beskrivningar i samma sekund som nycklarna blev roll-baserade — och demot är
+// trattens första intryck. Vakten bor i storen så alla sex setState-vägar täcks.
+test('rå setState (seed-vägen) normaliseras också', async ({ page }) => {
+  await page.goto('/demo');
+  await expect.poll(() => page.evaluate(() => document.readyState), { timeout: 20_000 }).toBe('complete');
+
+  const r = await page.evaluate(async () => {
+    const { default: useTableStore } = await import('/src/store/useTableStore.js');
+    const { deriveCategories } = await import('/src/utils/deriveCategories.js');
+    // Exakt formen på en demo-seed: rolltaggade kolumner, namn-nycklad metadata.
+    useTableStore.setState({
+      headers: [
+        { id: 'h0', name: 'Name', type: 'text' },
+        { id: 'h1', name: 'Category', role: 'category-1', type: 'text' },
+      ],
+      rows: [{ id: 'r1', cells: ['Lampa', 'Indoor'] }],
+      categoryDescriptions: { 'Category::Indoor': 'Fixtures for the considered interior.' },
+      categoryImages: { 'Category::Indoor': 'indoor.jpg' },
+    });
+    const st = useTableStore.getState();
+    const cat = deriveCategories(st.headers, st.rows).find((c) => c.name === 'Indoor');
+    return {
+      key: cat && cat.key,
+      desc: cat && st.categoryDescriptions[cat.key],
+      img: cat && st.categoryImages[cat.key],
+      oldGone: !('Category::Indoor' in st.categoryDescriptions),
+    };
+  });
+
+  expect(r.key).toBe('@category-1::Indoor');
+  expect(r.desc).toBe('Fixtures for the considered interior.');   // beskrivningen överlevde
+  expect(r.img).toBe('indoor.jpg');                               // bilden överlevde
+  expect(r.oldGone).toBe(true);                                   // och normaliserades faktiskt
+});
