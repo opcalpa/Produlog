@@ -25,7 +25,6 @@ import { resolveVibe } from './vibeRules';
 // applyLayoutChoice är SAMMA väg LayoutModeToggle går, så Kaisas lägesbyte
 // aldrig kan glida ifrån knappens.
 import { normalizeLayout, applyLayoutChoice } from '../lib/layoutNormalize';
-import { isCategoryRole, categoryColumnName, levelOfRole } from '../lib/categoryLevels';
 import { solveItemsPerRow, MIN_ITEMS_PER_ROW, MAX_ITEMS_PER_ROW } from '../lib/productsPerPage';
 import { NAME_PATTERNS, isPriceName, isPriceHeader, isCategoryHeader } from '../utils/cardColumns';
 
@@ -131,7 +130,6 @@ const L = {
     densityMinimal: 'Skalar av korten till minimal täthet',
     densityNormal: 'Återställer normal korttäthet',
     visualWithPerRow: (n) => `Byter till bild-layout med ${n} produkter per rad`,
-    categoryNameLocked: (col) => `"${col}" är en kategorikolumn — namnet följer kategorinivån och går inte att döpa fritt (kategoribilder och beskrivningar hänger på det). Vill du ha ett eget namn: ta bort kategorirollen på kolumnen först.`,
     alreadyTable: 'Katalogen är redan i tabell-layout.',
     alreadyVisual: 'Katalogen är redan i bild-layout med kort.',
     alreadyPerRow: (n) => `Katalogen visar redan ${n} produkter per rad.`,
@@ -168,7 +166,6 @@ const L = {
     densityMinimal: 'Strip the cards back to minimal density',
     densityNormal: 'Back to normal card density',
     visualWithPerRow: (n) => `Switch to image layout with ${n} products per row`,
-    categoryNameLocked: (col) => `"${col}" is a category column — its name follows the category level and can't be renamed freely (category images and descriptions are keyed on it). If you want a custom name, remove the category role from the column first.`,
     alreadyTable: 'The catalog is already in table layout.',
     alreadyVisual: 'The catalog is already in image layout with cards.',
     alreadyPerRow: (n) => `The catalog already shows ${n} products per row.`,
@@ -540,17 +537,13 @@ function ruleRenameColumn(t, ctx, lang, raw = t) {
   if (!col) {
     return [proposal({ type: 'unknown', rawText: t, reason: L[lang].noColumnMatch(m[1]) }, L[lang].noColumnMatch(m[1]), 0.3)];
   }
-  // Kategorikolumners namn ägs av rollen (nivånamnet) och bär dessutom
-  // kategoribildernas/-beskrivningarnas nycklar. Storen vägrar skrivningen, så
-  // ett förslag här hade blivit en knapp som inte gör något. Förklara i
-  // stället — och säg vad man GÖR i stället.
-  if (isCategoryRole(col.role)) {
-    // Citera det användaren SER i tabellhuvudet (det kanoniska nivånamnet),
-    // inte det lagrade namnet — de skiljer sig för kategorikolumner, och ett
-    // svar om en kolumn man inte känner igen hjälper ingen.
-    const shown = categoryColumnName(levelOfRole(col.role)) || col.name;
-    return [proposal({ type: 'answer' }, L[lang].categoryNameLocked(shown), 1, { exclusive: true })];
-  }
+  // NAMNLÅSET ÄR BORTTAGET (lager 3, 2026-08-25). Det fanns för att metadata-
+  // nycklarna bar kolumnNAMNET, så en omdöpning orphanade kategoribilder och
+  // -beskrivningar och fick kategorifiltret att sluta filtrera. Nycklarna följer
+  // nu ROLLEN (`@category-1::Bedroom`) och detekteringen går via roll → typ →
+  // namn, så en omdöpning är ofarlig — och kolumnnamn får vara fria: "Rum",
+  // "Serie", "Familj". Kategorikolumner går därför genom samma väg som alla
+  // andra kolumner härifrån.
   // Kurerat namn: kort, som skrivet av användaren men trimmat.
   const newName = m[2].trim().replace(/\s+/g, ' ').slice(0, 40);
   return [proposal(

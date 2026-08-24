@@ -12,6 +12,7 @@ import useProfileStore from '../../store/useProfileStore';
 import useImageStore from '../../store/useImageStore';
 import useUiPrefsStore from '../../store/useUiPrefsStore';
 import { getShareMeta, getSharedCatalog, logShareEvent } from '../../lib/shareCatalog';
+import { migrateStoredMetaKeys } from '../../lib/categoryMetaKeys';
 
 // Random per-tab session key (sessionStorage) — lets the owner count unique
 // visits without any cookie/fingerprint of the viewer.
@@ -75,7 +76,20 @@ function setMeta(name, content, attr = 'name') {
 
 function seedStores(snapshot) {
   if (!snapshot) return;
-  if (snapshot.table) useTableStore.setState(snapshot.table);
+  if (snapshot.table) {
+    // Lager 2-migrering på DELNINGSVÄGEN. Länkar som publicerades före
+    // 2026-08-25 bär namn-nycklad kategorimetadata; utan detta hade en redan
+    // utskickad länk plötsligt visat kategorier utan bild eller beskrivning.
+    // Idempotent → nyare snapshots påverkas inte.
+    const t = snapshot.table;
+    const migrated = migrateStoredMetaKeys(t.headers, {
+      categoryDescriptions: t.categoryDescriptions,
+      categoryImages: t.categoryImages,
+    });
+    useTableStore.setState(migrated.changed
+      ? { ...t, categoryDescriptions: migrated.categoryDescriptions, categoryImages: migrated.categoryImages }
+      : t);
+  }
   if (snapshot.catalog) useCatalogPageStore.setState(snapshot.catalog);
   if (snapshot.profile) useProfileStore.setState(snapshot.profile);
   if (snapshot.images) useImageStore.setState({ ...snapshot.images, hydrated: true });

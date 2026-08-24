@@ -44,9 +44,12 @@ export function DataModeBody({ single, isCategorySelection, imageLookup }) {
     const libraryImage = imageLookup?.getCategoryImage?.(cat.name) || '';
     const overrideImage = categoryImages[cat.key] || '';
     const effectiveImage = overrideImage || libraryImage;
-    // cat.key format = `${headerName}::${value}` (see deriveCategories).
-    // Strip the value side to find which column drives this category row.
-    const headerName = cat.key.split('::')[0];
+    // Vilken kolumn driver den här kategoriraden? Läs den ur cat.colIndex —
+    // INTE genom att splitta cat.key. Nyckeln är roll-baserad för rolltaggade
+    // kolumner sedan lager 2 (`@category-1::Bedroom`), så en split hade gett
+    // "@category-1" i stället för ett kolumnnamn och omdöpningen hade tyst
+    // slutat hitta kolumnen.
+    const headerName = headers?.[cat.colIndex]?.name ?? cat.key.split('::')[0];
     return (
       <div style={{ flex: 1, overflow: 'auto' }}>
         <CategoryRowInspector

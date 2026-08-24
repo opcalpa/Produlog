@@ -1,4 +1,5 @@
 import { loadStore } from './cloudStorage';
+import { migrateStoredMetaKeys } from './categoryMetaKeys';
 import useTableStore from '../store/useTableStore';
 import useImageStore from '../store/useImageStore';
 import useProfileStore from '../store/useProfileStore';
@@ -23,6 +24,23 @@ export async function syncFromCloud() {
     try {
       const cloudData = await loadStore(key);
       if (!cloudData) continue;
+
+      // Lager 2-migrering på MOLNVÄGEN. Hydreringen i useTableStore migrerar
+      // det som lästes från disk, men molndata sätts direkt med setState och
+      // hade annars gått förbi: en användare vars molnkopia fortfarande är
+      // namn-nycklad skulle på en ny enhet få kategoribilder och -beskrivningar
+      // som tyst inte matchar något. Migreringen är idempotent, så den kostar
+      // ingenting för data som redan är roll-nycklad.
+      if (key === 'produlog-data' && cloudData.headers) {
+        const migrated = migrateStoredMetaKeys(cloudData.headers, {
+          categoryDescriptions: cloudData.categoryDescriptions,
+          categoryImages: cloudData.categoryImages,
+        });
+        if (migrated.changed) {
+          cloudData.categoryDescriptions = migrated.categoryDescriptions;
+          cloudData.categoryImages = migrated.categoryImages;
+        }
+      }
 
       const localRaw = localStorage.getItem(key);
       const localData = localRaw ? JSON.parse(localRaw) : null;

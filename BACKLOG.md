@@ -31,8 +31,8 @@ användaren just nu. Värde kan vänta en vecka; skada kan det inte.
 5. `cowork-grid-keystrokes-while-panel-open` — P2 men i praktiken P1: text till Kaisa kan hamna i tabellcellen och skriva över produktdata TYST. Värsta sortens bugg — offret upptäcker den inte.
 
 **TIER 2 — avsluta det halvfärdiga**
-6. `ai-studio-product-polish` (P1, in-progress) — ⚠️ FÖRST: verifiera i en RIKTIG webbläsare. Cutout-steget kör inte headless, så slutresultatet är aldrig bevisat — kärnfunktionen kan vara trasig i prod utan att någon vet. Verifiera → sen bygg vidare.
-7. `role-based-category-detection` lager 2+3 (in-progress) — metadata-nycklar `${namn}::${värde}` → roll-nycklade + migrering, sen släpp namnlåset. Först då blir kolumnnamn fria ("Rum", "Serie").
+6. `ai-studio-product-polish` — ✅ VERIFIERAD 2026-08-25, och premissen var fel: cutouten KÖR headless. Det som failade var en relativ sökväg som källa (kom tillbaka som index.html). Fixat + dörren körd i UI:t. Kvarvarande slices (backdrop-val, dörr 3, web-worker, premium-gate) står kvar på kortet.
+7. ~~`role-based-category-detection` lager 2+3~~ — ✅ KLART 2026-08-25. Nycklar roll-baserade + migrering på disk/moln/delningslänk, namnlåset borta på alla fyra ställen. Kolumnnamn ÄR fria.
 
 **TIER 3 — trovärdighet**
 8. `i18n-inspector-svenska` — halvöversatt känns mindre pålitligt än helt engelskt.
@@ -2243,7 +2243,7 @@ Tier 2 = [[role-based-category-detection]]: gör namnen fria på riktigt. Tills 
 
 ---
 id: role-based-category-detection
-status: in-progress
+status: done
 priority: P2
 tags: [architecture, data, refactor]
 created: 2026-08-24
@@ -2253,7 +2253,14 @@ Uppföljaren som gör kolumnnamn fria ("Rum", "Serie", "Familj"). ⚠️ Fable-g
 
 TRE LAGER: (1) Detekteringsställena — `/category|kategori/i` på 12 ställen; namn-ENBART på 4 (ConsolidatedFilters, CatalogPage:683, DocumentPreview:327 categoryPageMap, imageAnalyzer), resten har `h.type === 'category' ||`-vakt — men `addCategoryColumn`/`setHeaderRole` sätter ALDRIG type='category', så type-vakten skyddar bara legacy-data. 🔑 RÄTT MÖNSTER FINNS REDAN: `deriveCategories.js:25-42` gör roll-först → type-fallback → namn-fallback. Extrahera den prioritetsordningen till en delad helper (t.ex. `lib/categoryColumns.js`) och peka alla 12 ställen på den. (2) Metadata-nycklarna — `categoryDescriptions`/`categoryImages` är `${namn}::${värde}`; så länge de är namn-nycklade kräver varje rename migrering. Byt till `${roll}::${värde}` (cat/sub-prefixen i catEidType visar vägen) + engångsmigrering av lagrad data. (3) Släpp namnlåset i setHeaderRole + ta bort Tier 1-vakten ur [[category-rename-breaks-lock]].
 
-✅ LAGER 1 LEVERERAT 2026-08-24 (850a4c1): `src/lib/categoryColumns.js` med roll→typ→namn, inkopplad i produktväljaren, CatalogPage.categoryColumns och DocumentPreview.categoryPageMap. Bieffekt som är en FIX: rolltaggade kolumner sorteras på nivå, så Nordbrenn-seeden slutar visa "Sub" över "Main". KVAR: lager 2 (metadata-nycklar `${namn}::${värde}` → `${roll}::${värde}` + migrering) och lager 3 (släpp namnlåset). Notera att lager 1 är försvar på djupet så länge låset finns — värdet realiseras först när 2+3 gör namnen fria.
+✅ LAGER 1 LEVERERAT 2026-08-24 (850a4c1): `src/lib/categoryColumns.js` med roll→typ→namn, inkopplad i produktväljaren, CatalogPage.categoryColumns och DocumentPreview.categoryPageMap. Bieffekt som är en FIX: rolltaggade kolumner sorteras på nivå, så Nordbrenn-seeden slutar visa "Sub" över "Main".
+
+✅ LAGER 2+3 LEVERERADE 2026-08-25 — KOLUMNNAMN ÄR FRIA. Nyckeln är nu `@${roll}::${värde}` för rolltaggade kolumner (`src/lib/categoryMetaKeys.js`), namn-nyckel behålls för rollösa legacy-kolumner. `@`-prefixet gör formerna omöjliga att förväxla.
+  · MIGRERING körs på ALLA TRE vägarna in: hydrering i useTableStore (disk), `syncFromCloud` (molnet — den sätter state direkt och hade annars gått förbi, så en användare på ny enhet fått tomma kategoribilder) och `ShareViewer` (länkar publicerade före i dag). Idempotent och icke-destruktiv, så den kan köras varje gång.
+  · LÅSET BORTTAGET på alla fyra ställen det satt: `updateHeader` (storens vakt), `commandRules` (Kaisa vägrade och svarade i stället), `TableHeader` (dubbelklick avstängt) OCH `TableHeader.displayName`, som VISADE det kanoniska nivånamnet oavsett vad kolumnen hette — den sista hade annars gjort omdöpningen osynlig. `setHeaderRole` slutar döpa om en kolumn som redan har ett namn (samma mönster accessory-rollen redan följde); kanoniskt nivånamn används bara som fyllnad för en namnlös kolumn.
+  · NYCKLARNA FLYTTAS VID ROLLBYTE: tagga → namn-nyckel blir roll-nyckel, avtagga → tillbaka till namn, nivåbyte → följer med. Utan det hade av-/påtaggning orphanat allt som redan fanns.
+  · EVAL VÄND: `kategorikolumn-namn-ar-last` → `kategorikolumn-gar-att-doopa-fritt`. Fallet vaktar nu motsatsen, så en återinförd lås-regression fälls.
+  · VERIFIERAT: 17 migreringspåståenden + 12 store-påståenden gröna (omdöpning → rollen kvar, kolumnen detekteras, beskrivning OCH bild matchar fortfarande, radantal stämmer; av/på-taggning bevarar metadata och användarens namn). Permanent regressionsvakt tillagd: `tests/e2e/category-meta-keys.spec.js`. Conductor 30/30, design-lint 8/8, e2e 5/5, bygg + lint rena.
 
 ORDNING: (1) är säker att göra först (roll-först ändrar inget för kanoniskt namngivna kolumner — regexen matchar ju redan). (2)+(3) hänger ihop och tas tillsammans.
 

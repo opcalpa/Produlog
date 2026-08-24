@@ -49,6 +49,7 @@ import { autoPickImageFolders } from '../../utils/autoPopulate';
 import { deriveCategories } from '../../utils/deriveCategories';
 import ExportDialog from './ExportDialog';
 import SaveAsTemplateModal from './SaveAsTemplateModal';
+import { categoryMetaKey } from '../../lib/categoryMetaKeys';
 
 const MM_TO_PX = 3.78;
 // Object roles the right-click context menu acts on.
@@ -806,7 +807,7 @@ export default function CatalogPage({ forceBare = false } = {}) {
       if (groupVal !== lastGroup) {
         lastGroup = groupVal;
         lastSubGroup = null;
-        const catKey = `${colHeader.name}::${groupVal}`;
+        const catKey = categoryMetaKey(colHeader, groupVal);
         const label = displayVal(row, catVariantIdx, groupVal);
         result.push({
           id: `_group_${colHeader.name}_${groupVal}`,
@@ -822,7 +823,7 @@ export default function CatalogPage({ forceBare = false } = {}) {
         const subVal = (row.cells[subColIdx] ?? '').trim();
         if (subVal !== lastSubGroup) {
           lastSubGroup = subVal;
-          const catKey = `${subColHeader.name}::${subVal}`;
+          const catKey = categoryMetaKey(subColHeader, subVal);
           const subLabel = displayVal(row, subVariantIdx, subVal);
           result.push({
             id: `_group_${colHeader.name}_${groupVal}_sub_${subVal}`,

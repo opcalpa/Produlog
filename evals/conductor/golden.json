@@ -288,7 +288,7 @@
       }
     },
     {
-      "name": "kategorikolumn-namn-ar-last",
+      "name": "kategorikolumn-gar-att-doopa-fritt",
       "text": "byt namn på kolumnen Category Main till Rum",
       "headers": [
         {
@@ -307,14 +307,10 @@
         }
       ],
       "expect": {
-        "actionType": "answer",
-        "forbidActionTypes": [
-          "rename_column",
-          "unknown",
-          "update_product"
-        ]
+        "actionType": "rename_column",
+        "nameEquals": "Rum"
       },
-      "note": "Reproducerad datakorruption: rename bröt namnlåset → kategorifiltret slutade filtrera och kategoribilder/-beskrivningar (nycklade på ${namn}::${värde}) orphanades. Storen vägrar nu; Kaisa förklarar i stället för att visa en knapp som inte gör något."
+      "note": "VÄNT 2026-08-25 (lager 3). Fallet kodade namnLÅSET: rename på en kategorikolumn skulle vägras. Låset fanns för att metadata nycklades på ${namn}::${värde} — en omdöpning orphanade kategoribilder/-beskrivningar och fick kategorifiltret att sluta filtrera. Nycklarna följer nu ROLLEN (@category-1::Bedroom) och detekteringen går roll → typ → namn, så omdöpningen är ofarlig. Fallet vaktar nu MOTSATSEN: kolumnnamn SKA vara fria (\"Rum\", \"Serie\", \"Familj\"), annars har vi återinfört låset."
     },
     {
       "name": "vanlig-kolumn-gar-fortfarande-att-doopa",

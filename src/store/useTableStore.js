@@ -3,6 +3,7 @@ import { defaultHeaders, defaultRows } from '../data/sampleData';
 import { categoryColumnName, isCategoryRole, levelOfRole } from '../lib/categoryLevels';
 import { isCollectionRole, COLLECTION_ROLE, COLLECTION_COLUMN_NAME, collectionColumnIndex, parseCollections } from '../lib/collectionColumns';
 import { isAccessoryRole, ACCESSORY_ROLE, ACCESSORY_COLUMN_NAME } from '../lib/accessoryColumns';
+import { categoryMetaKey, migrateStoredMetaKeys, rekeyPrefix, ROLE_KEY_PREFIX } from '../lib/categoryMetaKeys';
 import { saveStore } from '../lib/cloudStorage';
 import { wsKey, BASE_KEYS } from '../lib/workspaceKey';
 import useCatalogPageStore from './useCatalogPageStore';
@@ -55,11 +56,20 @@ function genId() {
 
 const stored = loadFromStorage();
 
+// Lager 2-migrering vid hydrering: metadata som lagrats med NAMN-nyckel skrivs
+// om till ROLL-nyckel för varje rolltaggad kolumn. Idempotent och icke-
+// destruktiv, så den är säker att köra varje gång — och den måste köras varje
+// gång, för data kan komma från disk, från molnet eller ur en delad katalog.
+const migratedStored = migrateStoredMetaKeys(stored?.headers ?? defaultHeaders, {
+  categoryDescriptions: stored?.categoryDescriptions ?? {},
+  categoryImages: stored?.categoryImages ?? {},
+});
+
 const useTableStore = create((set, get) => ({
   headers: stored?.headers ?? defaultHeaders,
   rows: stored?.rows ?? defaultRows,
-  categoryImages: stored?.categoryImages ?? {},
-  categoryDescriptions: stored?.categoryDescriptions ?? {},
+  categoryImages: migratedStored.categoryImages,
+  categoryDescriptions: migratedStored.categoryDescriptions,
   // Multi-Collection Fas 1 — per-collection metadata, keyed by the plain
   // collection name (dedicated maps, mirrors category{Images,Descriptions}).
   // Fas 2's per-collection intro pages will read from these same slices.
@@ -498,26 +508,37 @@ const useTableStore = create((set, get) => ({
     persist(get);
   },
 
-  // Returnerar false när namnet är LÅST och inget skrevs — annars true.
+  // Returnerar true när namnet skrevs. (Returvärdet fanns för namnLÅSET, som
+  // togs bort 2026-08-25 i lager 3 — det behålls så anropare inte behöver
+  // ändras, och för att en framtida vakt ska ha en väg att säga nej.)
   //
-  // Kategorikolumners namn ägs av rollen: setHeaderRole döper om till det
-  // kanoniska nivånamnet OCH migrerar `categoryDescriptions`/`categoryImages`,
-  // som är nycklade på `${namn}::${värde}`. Den här funktionen är en RÅ
-  // skrivning utan den migreringen, så en fri omdöpning här gör två skador
-  // samtidigt: metadatan orphanas tyst, och varje namn-baserad detektering
-  // nedströms (produktväljaren, gruppera-efter, kategorifiltreringen, TOC:ens
-  // sidkarta) tappar kolumnen — filtret slutar alltså filtrera.
+  // HISTORIK: fram till lager 2 var kategorikolumners namn LÅSTA. Skälet var
+  // att `categoryDescriptions`/`categoryImages` nycklades på `${namn}::${värde}`
+  // — en omdöpning här orphanade metadatan tyst OCH fick varje namn-baserad
+  // detektering nedströms att tappa kolumnen, så kategorifiltret slutade
+  // filtrera. Låset var alltså ett plåster på att identiteten satt i namnet.
   //
-  // Tabell-UI:t vet redan om låset (dubbelklick är avstängt för kategori-
-  // kolumner i TableHeader), men Kaisas rename_column gick förbi. Vakten bor
-  // här i stället för i anropspunkten så ALLA vägar täcks — även framtida.
+  // Nu sitter identiteten i ROLLEN: rolltaggade kolumners metadata nycklas på
+  // `@${roll}::${värde}` och överlever varje omdöpning utan migrering, och
+  // detekteringen går via lib/categoryColumns (roll → typ → namn). Därmed finns
+  // inget kvar att skydda, och kolumnnamn får äntligen vara fria — "Rum",
+  // "Serie", "Familj". För kolumner UTAN roll är nyckeln fortfarande
+  // namn-baserad, så DÄR migreras metadatan här i stället.
   updateHeader(colIndex, name) {
-    const target = get().headers[colIndex];
-    if (target && isCategoryRole(target.role)) return false;
-    const nextHeaders = get().headers.map((h, i) =>
-      i === colIndex ? { ...h, name } : h
-    );
-    set({ headers: nextHeaders });
+    const { headers, categoryDescriptions, categoryImages } = get();
+    const target = headers[colIndex];
+    if (!target) return false;
+    const nextHeaders = headers.map((h, i) => (i === colIndex ? { ...h, name } : h));
+    const patch = { headers: nextHeaders };
+    // Legacy (rollös) kolumn → nyckeln bär namnet, så den måste följa med.
+    // Rolltaggad kolumn → nyckeln rörs inte alls, det är hela poängen.
+    if (!isCategoryRole(target.role) && target.name && name && target.name !== name) {
+      const d = rekeyPrefix(categoryDescriptions, target.name, name);
+      const i = rekeyPrefix(categoryImages, target.name, name);
+      if (d.changed) patch.categoryDescriptions = d.map;
+      if (i.changed) patch.categoryImages = i.map;
+    }
+    set(patch);
     persist(get);
     return true;
   },
@@ -553,8 +574,13 @@ const useTableStore = create((set, get) => ({
     // likewise name-locked so it's self-describing. An accessory column keeps
     // the user's own header (e.g. "Tillbehör till") — detection is role-based,
     // so the canonical name is only used when the column has no name yet.
+    // Lager 3: en kategorikolumns namn är INTE längre låst till nivånamnet.
+    // Har kolumnen redan ett namn användaren valt behålls det — identiteten
+    // sitter i rollen, inte i strängen. Kanoniskt nivånamn används bara som
+    // fyllnad för en namnlös kolumn. Samma mönster som accessory-rollen nedan
+    // redan följde; nu är de tre konsekventa.
     const newName = role && isCategoryRole(role)
-      ? categoryColumnName(levelOfRole(role))
+      ? (oldName && oldName.trim() ? oldName : categoryColumnName(levelOfRole(role)))
       : role && isCollectionRole(role)
         ? COLLECTION_COLUMN_NAME
         : role && isAccessoryRole(role)
@@ -575,20 +601,34 @@ const useTableStore = create((set, get) => ({
       return h;
     });
     const patch = { headers: nextHeaders };
-    // The column name is part of the per-category metadata key
-    // (`${name}::${value}`), so when it changes migrate the descriptions/images
-    // slices so existing entries keep matching.
-    if (newName && oldName && newName !== oldName) {
-      const prefix = `${oldName}::`;
-      const migrate = (obj) => {
-        const out = {};
-        for (const [k, v] of Object.entries(obj || {})) {
-          out[k.startsWith(prefix) ? `${newName}::${k.slice(prefix.length)}` : k] = v;
-        }
-        return out;
-      };
-      patch.categoryDescriptions = migrate(categoryDescriptions);
-      patch.categoryImages = migrate(categoryImages);
+    // Metadata-nycklarna byter FORM när rollen sätts eller tas bort:
+    //   tagga   → `${namn}::v`      blir `@${roll}::v`   (namn slutar spela roll)
+    //   avtagga → `@${gammalRoll}::v` blir `${namn}::v`  (namnet tar över igen)
+    // Utan detta hade en av- eller påtaggning orphanat allt som redan fanns.
+    const wasRole = target?.role;
+    let descs = categoryDescriptions;
+    let imgs = categoryImages;
+    let touched = false;
+    const rekeyBoth = (from, to) => {
+      const d = rekeyPrefix(descs, from, to);
+      const i = rekeyPrefix(imgs, from, to);
+      descs = d.map; imgs = i.map;
+      touched = touched || d.changed || i.changed;
+    };
+    if (isCategoryRole(role) && !isCategoryRole(wasRole) && oldName) {
+      rekeyBoth(oldName, `${ROLE_KEY_PREFIX}${role}`);
+    } else if (isCategoryRole(wasRole) && !isCategoryRole(role)) {
+      rekeyBoth(`${ROLE_KEY_PREFIX}${wasRole}`, newName || oldName || '');
+    } else if (isCategoryRole(role) && isCategoryRole(wasRole) && role !== wasRole) {
+      // Nivåbyte (category-1 → category-2): rollen ÄR nyckeln, så den följer med.
+      rekeyBoth(`${ROLE_KEY_PREFIX}${wasRole}`, `${ROLE_KEY_PREFIX}${role}`);
+    } else if (newName && oldName && newName !== oldName && !isCategoryRole(role)) {
+      // Rollös omdöpning via den här vägen (t.ex. collection-namnlåset).
+      rekeyBoth(oldName, newName);
+    }
+    if (touched) {
+      patch.categoryDescriptions = descs;
+      patch.categoryImages = imgs;
     }
     set(patch);
     persist(get);
@@ -636,8 +676,9 @@ const useTableStore = create((set, get) => ({
       cells[colIdx] = v;
       return { ...row, cells };
     });
-    const oldKey = `${headerName}::${oldValue}`;
-    const newKey = `${headerName}::${v}`;
+    // Nyckeln följer kolumnens identitet (roll när den finns), inte dess namn.
+    const oldKey = categoryMetaKey(headers[colIdx], oldValue);
+    const newKey = categoryMetaKey(headers[colIdx], v);
     const nextDescs = { ...categoryDescriptions };
     if (nextDescs[oldKey] !== undefined) {
       nextDescs[newKey] = nextDescs[oldKey];

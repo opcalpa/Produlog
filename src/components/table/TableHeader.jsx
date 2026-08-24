@@ -88,11 +88,15 @@ export default function TableHeader({
   const [menuPosition, setMenuPosition] = useState(null);
   const [fileDropHover, setFileDropHover] = useState(false);
   const isImageCol = header.type === 'image' || header.type === 'image-library';
-  // Category columns are self-naming (locked to the canonical "Category Main"
-  // etc.) so they read clearly when browsing headers and can't be free-text
-  // renamed.
+  // Kategorikolumner hette förut ALLTID sitt kanoniska nivånamn ("Category
+  // Main") — både i visningen här och i lagringen — och dubbelklick var
+  // avstängt. Det var ett plåster: metadata-nycklarna bar kolumnnamnet, så en
+  // omdöpning orphanade kategoribilder/-beskrivningar. Sedan lager 2 nycklas de
+  // på ROLLEN och överlever varje omdöpning, så namnet är fritt (lager 3) —
+  // visa det användaren faktiskt valt. ◇-ikonen bredvid markerar fortfarande
+  // att kolumnen är en kategorikolumn, så nivån syns utan att kapa namnet.
   const isCatCol = isCategoryRole(header.role);
-  const displayName = isCatCol ? categoryColumnName(levelOfRole(header.role)) : header.name;
+  const displayName = header.name || (isCatCol ? categoryColumnName(levelOfRole(header.role)) : '');
 
   function handleBlur() {
     if (name.trim() && name !== header.name) {
@@ -135,7 +139,7 @@ export default function TableHeader({
         onDrop?.();
       }}
       onDragEnd={onDragEnd}
-      onDoubleClick={isCatCol ? undefined : onDoubleClick}
+      onDoubleClick={onDoubleClick}
       onContextMenu={(e) => {
         e.preventDefault();
         setMenuPosition({ x: e.clientX, y: e.clientY });

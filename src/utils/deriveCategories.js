@@ -14,6 +14,7 @@
 // identically.
 
 import { CATEGORY_ROLES } from '../lib/categoryLevels';
+import { categoryMetaKey } from '../lib/categoryMetaKeys';
 
 const ROLE_ORDER = CATEGORY_ROLES;
 
@@ -51,11 +52,10 @@ export function deriveCategories(headers, rows) {
     }
     for (const [name, count] of Object.entries(counts)) {
       result.push({
-        // Key stays `${header.name}::${value}` so existing categoryImages /
-        // categoryDescriptions slices keep matching without a migration.
-        // The `role` field below is what new UI surfaces (Group by, level
-        // grouping in CategoryTable) read.
-        key: `${header.name}::${name}`,
+        // Lager 2: nyckeln följer ROLLEN när kolumnen är rolltaggad, annars
+        // kolumnnamnet (legacy). Roll-nyckeln överlever en omdöpning, vilket
+        // är hela skälet till att namnlåset kunde tas bort. Se categoryMetaKeys.
+        key: categoryMetaKey(header, name),
         name,
         type: header.name,
         role: header.role || null,
