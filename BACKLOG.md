@@ -2073,3 +2073,63 @@ TVÅ SAKER ANVÄNDAREN INTE KAN SE:
 SLUTSATS: en full-mall betyder "**bli den här katalogens design**", inte "lägg mina finjusteringar ovanpå". Det är rätt semantik för "spara min katalog som mall" och fel för "ta med finliret till nästa katalog".
 
 FIX-SKISS: (a) en rad i spara-dialogen som säger vad full-läget gör vid apply; (b) en kryssruta "ta med per-objekt-justeringar" som vid av strippar `overrides` ur snapshotten (mindre mall, inget skräp); (c) strippa `row-*`-nycklar vars rad-id INTE finns i MÅLKATALOGENS tabell vid apply — det är den korrekta grinden. (Första formuleringen "annan katalog ⇒ kan aldrig matcha" var FEL: inom samma brand delas tabellen och nycklarna matchar — en stripp per katalog-identitet hade kastat riktiga justeringar.)
+
+---
+id: category-rename-breaks-lock
+status: todo
+priority: P1
+tags: [data, kaisa, bug]
+created: 2026-08-24
+---
+## Omdöpt kategorikolumn bryter namnlåset → filter försvinner OCH metadata orphanas
+Reproducerat live 2026-08-24: "byt namn på kolumnen Category Main till Rum" via Kaisa → rollen category-1 överlever, men Main-filtret FÖRSVINNER ur produktväljaren. Fable-granskningen visade att det är värre än filtret:
+
+🔑 **Kodbasen har redan en doktrin: kategorikolumners namn är LÅSTA till kanoniska nivånamn.** `setHeaderRole` (useTableStore.js:531) döper om vid taggning och MIGRERAR samtidigt `categoryDescriptions`/`categoryImages` — de är nycklade på `${namn}::${värde}` (rad 563-570). Men `updateHeader` (rad 501) är en rå skrivning: inget lås, ingen migrering. Kaisas `rename_column` går via updateHeader. Konsekvens av en rename på en rolltaggad kolumn: (1) alla namn-regex-detekteringsställen tappar kolumnen — produktväljaren, gruppera-efter, kategorifiltreringen SLUTAR FILTRERA (CatalogPage:683 categoryColumns matar båda), TOC:ens sidkarta; (2) kategoribilder + beskrivningar ORPHANAS tyst (nycklarna pekar på gamla namnet).
+
+FIX (Tier 1, liten — plugga läckan där den är): `ruleRenameColumn` svarar ärligt i stället för att applicera när målkolumnen bär kategori-/collection-roll ("namnet är låst till nivånamnet — ta bort rollen om du vill döpa fritt"), och tabell-UI:ts rename-väg får samma vakt. EN kontrollpunkt: updateHeader kan själv vägra/varna när kolumnen har låst roll, så alla vägar täcks.
+
+Tier 2 = [[role-based-category-detection]]: gör namnen fria på riktigt. Tills dess är låset sanningen — upprätthåll det.
+
+---
+id: role-based-category-detection
+status: todo
+priority: P2
+tags: [architecture, data, refactor]
+created: 2026-08-24
+---
+## Kategoridetektering på ROLL överallt — och metadata-nycklar utan namn
+Uppföljaren som gör kolumnnamn fria ("Rum", "Serie", "Familj"). ⚠️ Fable-granskningen RÄTTAR första förslaget ("lagar tre ställen i ett svep"): det är INTE en svep, det är en migrering, och den är större än regex-ställena.
+
+TRE LAGER: (1) Detekteringsställena — `/category|kategori/i` på 12 ställen; namn-ENBART på 4 (ConsolidatedFilters, CatalogPage:683, DocumentPreview:327 categoryPageMap, imageAnalyzer), resten har `h.type === 'category' ||`-vakt — men `addCategoryColumn`/`setHeaderRole` sätter ALDRIG type='category', så type-vakten skyddar bara legacy-data. 🔑 RÄTT MÖNSTER FINNS REDAN: `deriveCategories.js:25-42` gör roll-först → type-fallback → namn-fallback. Extrahera den prioritetsordningen till en delad helper (t.ex. `lib/categoryColumns.js`) och peka alla 12 ställen på den. (2) Metadata-nycklarna — `categoryDescriptions`/`categoryImages` är `${namn}::${värde}`; så länge de är namn-nycklade kräver varje rename migrering. Byt till `${roll}::${värde}` (cat/sub-prefixen i catEidType visar vägen) + engångsmigrering av lagrad data. (3) Släpp namnlåset i setHeaderRole + ta bort Tier 1-vakten ur [[category-rename-breaks-lock]].
+
+ORDNING: (1) är säker att göra först (roll-först ändrar inget för kanoniskt namngivna kolumner — regexen matchar ju redan). (2)+(3) hänger ihop och tas tillsammans.
+
+---
+id: kaisa-lowercase-payloads
+status: todo
+priority: P2
+tags: [kaisa, bug, data]
+created: 2026-08-24
+---
+## Kaisa skriver gemener in i datat — en KLASS, inte en enskild bugg
+Reproducerat: "byt namn ... till Rum" → kolumnen döps till "rum". Fable-granskningen visade att det inte är isolerat: routern normaliserar HELA texten till lowercase (`norm(stripped)` i routeCommand) och alla payload-extraherande regler klipper sina värden ur den strängen. Drabbade: `ruleRenameColumn` (nya namnet), `ruleAddProduct` (produktnamnet — "lägg till Ekstol" blir "ekstol"), `ruleUpdateProduct` (textvärden — "sätt färgen till Sand" blir "sand"; siffror opåverkade).
+
+FIX EN GÅNG FÖR KLASSEN: mönstren ska MATCHA mot lowercase (som nu) men EXTRAHERA ur den skiftlägesbevarade `stripped`-strängen. Enklaste vägen: kör payload-reglernas regexar mot `stripped` med /i-flagga (matchning skiftlägesokänslig, fångstgruppen bevarar användarens skiftläge). `stripped` finns redan i routeCommand-scopet — skicka med den till reglerna (4:e argument eller på ctx). Lägg eval-fall i evals/conductor routeCases: "lägg till produkten Ekstol" → name === "Ekstol" (exakt skiftläge), och motsvarande för rename + update.
+
+---
+id: columns-picker-product-filter
+status: todo
+priority: P2
+tags: [editor, sidebar, ux]
+created: 2026-08-24
+---
+## Columns picker: filtrera produktvalet på VILKEN kolumn som helst (storlek, färg …)
+Calle 2026-08-24: "låt säga att man vill skapa en snabb katalog med alla produkter med storlek ex. 250ml, eller med en viss färg" — övriga kolumner sökbara i en underliggande picker så Main/Sub-vyn inte blir plottrig.
+
+DESIGN (Calles skiss håller): Main/Sub/Collections/All Products ligger kvar exakt som idag. Under dem EN rad "Kolumner" som expanderar till sökbar kolumnlista; vald kolumn får sin värdelista som en vanlig `FilterDropdown` (samma komponent, samma räknare-i-parentes som shippades 3c232b1 — siffrorna gör MEST nytta här, där man inte vet hur stor bunten är).
+
+RECON (verifierad): filtreringsvägen är redan generisk — `categoryFilteredRows` (CatalogPage:715-723) loopar kolumner med `allowed = filters[header.id]` och exact-match på cellvärdet. Utvidgningen är en parallell `columnFilters`-state med SAMMA loopform, ELLER ännu enklare: låt categoryFilters-objektet bära godtyckliga header.id och utvidga kolumnlistan som loopas. `FilterDropdown` behöver noll ändringar.
+
+TRE RÄCKEN: (1) AKTIVA FILTER MÅSTE SYNAS STÄNGDA — "Kolumner (2)" eller aktiva kolumnnamn på raden, annars en tyst tillståndsfälla där katalogen är filtrerad utan synlig orsak. (2) TRÖSKEL: bara kolumner med hanterbart antal unika värden (förslag ≤30) listas som valbara; övriga visas dimmade med förklaring — ett filter över 200 unika fritextvärden är brus. (3) FLERVÄRDESCELLER: kolumner vars celler är komma-listor (Colors!) behöver parse-per-värde som Collections (`parseCollections`-mönstret) — v1 kan köra exact-match men då ska Colors-kolumnen få tröskel-dimning, inte ett trasigt filter.
+
+BEROENDE: inget hårt — men [[category-rename-breaks-lock]] bör tas först så väljar-grunden inte kan tappa kolumner under fötterna på den nya pickern.
