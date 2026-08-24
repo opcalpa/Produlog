@@ -25,6 +25,7 @@ import { resolveVibe } from './vibeRules';
 // applyLayoutChoice är SAMMA väg LayoutModeToggle går, så Kaisas lägesbyte
 // aldrig kan glida ifrån knappens.
 import { normalizeLayout, applyLayoutChoice } from '../lib/layoutNormalize';
+import { isCategoryRole, categoryColumnName, levelOfRole } from '../lib/categoryLevels';
 import { solveItemsPerRow, MIN_ITEMS_PER_ROW, MAX_ITEMS_PER_ROW } from '../lib/productsPerPage';
 import { NAME_PATTERNS, isPriceName, isPriceHeader, isCategoryHeader } from '../utils/cardColumns';
 
@@ -130,6 +131,7 @@ const L = {
     densityMinimal: 'Skalar av korten till minimal täthet',
     densityNormal: 'Återställer normal korttäthet',
     visualWithPerRow: (n) => `Byter till bild-layout med ${n} produkter per rad`,
+    categoryNameLocked: (col) => `"${col}" är en kategorikolumn — namnet följer kategorinivån och går inte att döpa fritt (kategoribilder och beskrivningar hänger på det). Vill du ha ett eget namn: ta bort kategorirollen på kolumnen först.`,
     alreadyTable: 'Katalogen är redan i tabell-layout.',
     alreadyVisual: 'Katalogen är redan i bild-layout med kort.',
     alreadyPerRow: (n) => `Katalogen visar redan ${n} produkter per rad.`,
@@ -166,6 +168,7 @@ const L = {
     densityMinimal: 'Strip the cards back to minimal density',
     densityNormal: 'Back to normal card density',
     visualWithPerRow: (n) => `Switch to image layout with ${n} products per row`,
+    categoryNameLocked: (col) => `"${col}" is a category column — its name follows the category level and can't be renamed freely (category images and descriptions are keyed on it). If you want a custom name, remove the category role from the column first.`,
     alreadyTable: 'The catalog is already in table layout.',
     alreadyVisual: 'The catalog is already in image layout with cards.',
     alreadyPerRow: (n) => `The catalog already shows ${n} products per row.`,
@@ -526,12 +529,27 @@ function ruleGroup(t, ctx, lang) {
   )];
 }
 
-function ruleRenameColumn(t, ctx, lang) {
-  const m = t.match(/(?:byt namn på|döp om|dop om|rename)\s+(?:kolumnen?\s+|column\s+)?["']?(.+?)["']?\s+(?:till|to)\s+["']?(.+?)["']?$/);
+// `raw` = texten med användarens SKIFTLÄGE kvar (bara artighet bortskalad).
+// Routern kör allt annat mot en lowercasead kopia, men det VÄRDE som skrivs in
+// i datat måste komma härifrån — annars blir "Rum" till "rum". /i-flaggan gör
+// matchningen precis lika skiftlägesokänslig som förut.
+function ruleRenameColumn(t, ctx, lang, raw = t) {
+  const m = raw.match(/(?:byt namn på|döp om|dop om|rename)\s+(?:kolumnen?\s+|column\s+)?["']?(.+?)["']?\s+(?:till|to)\s+["']?(.+?)["']?$/i);
   if (!m) return null;
   const col = matchColumn(m[1], ctx.headers);
   if (!col) {
     return [proposal({ type: 'unknown', rawText: t, reason: L[lang].noColumnMatch(m[1]) }, L[lang].noColumnMatch(m[1]), 0.3)];
+  }
+  // Kategorikolumners namn ägs av rollen (nivånamnet) och bär dessutom
+  // kategoribildernas/-beskrivningarnas nycklar. Storen vägrar skrivningen, så
+  // ett förslag här hade blivit en knapp som inte gör något. Förklara i
+  // stället — och säg vad man GÖR i stället.
+  if (isCategoryRole(col.role)) {
+    // Citera det användaren SER i tabellhuvudet (det kanoniska nivånamnet),
+    // inte det lagrade namnet — de skiljer sig för kategorikolumner, och ett
+    // svar om en kolumn man inte känner igen hjälper ingen.
+    const shown = categoryColumnName(levelOfRole(col.role)) || col.name;
+    return [proposal({ type: 'answer' }, L[lang].categoryNameLocked(shown), 1, { exclusive: true })];
   }
   // Kurerat namn: kort, som skrivet av användaren men trimmat.
   const newName = m[2].trim().replace(/\s+/g, ' ').slice(0, 40);
@@ -542,8 +560,15 @@ function ruleRenameColumn(t, ctx, lang) {
   )];
 }
 
-function ruleUpdateProduct(t, ctx, lang) {
-  const m = t.match(/(?:ändra|andra|sätt|satt|uppdatera|byt|change|set|update)\s+(?:the\s+)?(.+?)\s+(?:på|för|for|of|on)\s+(.+?)\s+(?:till|to)\s+(.+)$/);
+// Cellvärdet är användarens text — extraheras ur `raw` (se ruleRenameColumn).
+// Kolumn- och produktfrågorna normaliseras ändå av matchColumn/matchProducts.
+function ruleUpdateProduct(t, ctx, lang, raw = t) {
+  // "byt namn PÅ kolumnen X TILL Y" matchar den generella verb-på-till-formen
+  // nedan och gav ett falskt "hittade ingen produkt som matchar 'kolumnen X'"
+  // BREDVID det riktiga svaret. Ett kolumnbyte är aldrig en produktändring —
+  // lämna den meningen till ruleRenameColumn.
+  if (/(?:byt namn|döp om|dop om|rename)/.test(t)) return null;
+  const m = raw.match(/(?:ändra|andra|sätt|satt|uppdatera|byt|change|set|update)\s+(?:the\s+)?(.+?)\s+(?:på|för|for|of|on)\s+(.+?)\s+(?:till|to)\s+(.+)$/i);
   if (!m) return null;
   const [, fieldQ, productQ, rawValue] = m;
   const col = matchColumn(fieldQ, ctx.headers);
@@ -567,8 +592,9 @@ function ruleUpdateProduct(t, ctx, lang) {
   )];
 }
 
-function ruleAddProduct(t, _ctx, lang) {
-  const m = t.match(/(?:lägg till|lagg till|skapa|add|create)\s+(?:en\s+|ny\s+|nya\s+|a\s+|new\s+)*(?:produkt(?:en)?|product|rad|row)\s*(?:som heter|med namnet|called|named)?\s*["']?(.*?)["']?$/);
+// Produktnamnet är användarens text — extraheras ur `raw` (se ruleRenameColumn).
+function ruleAddProduct(t, _ctx, lang, raw = t) {
+  const m = raw.match(/(?:lägg till|lagg till|skapa|add|create)\s+(?:en\s+|ny\s+|nya\s+|a\s+|new\s+)*(?:produkt(?:en)?|product|rad|row)\s*(?:som heter|med namnet|called|named)?\s*["']?(.*?)["']?$/i);
   if (!m) return null;
   let rest = m[1].trim();
   // Pris i kommandot ("…, 2 995 kr") plockas ut till value — det får aldrig
@@ -879,7 +905,7 @@ export function routeCommand(text, context, lang = 'sv') {
   const out = [];
   const seenTypes = new Set();
   for (const rule of rules) {
-    const res = rule(t, ctx, lg);
+    const res = rule(t, ctx, lg, stripped);
     if (!res) continue;
     // `exclusive` = regeln svarade precist på HELA meningen; generella regler
     // efter den skulle bara lägga till ett sämre andraförslag. Flaggan är

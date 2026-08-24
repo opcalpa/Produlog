@@ -86,7 +86,11 @@ function applyOne(action) {
     }
     case 'rename_column': {
       if (!(action.colIndex >= 0) || !action.name) return null;
-      table.updateHeader(action.colIndex, action.name);
+      // updateHeader vägrar på rolllåsta kolumner. null = ingenting hände, så
+      // inget kvitto skrivs — ett "Klart" på en ändring som inte skedde är
+      // exakt det som förstör förtroendet (samma ärlighetsvakt som
+      // set_document_style har).
+      if (!table.updateHeader(action.colIndex, action.name)) return null;
       return { nav: 'data' };
     }
     case 'update_product': {

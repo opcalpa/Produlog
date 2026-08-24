@@ -1,88 +1,388 @@
 {
   "_note": "Deterministic conductor evals — 0 credits, no API key. Guards the taste engine (resolveVibe → template/adjustments) and buildCatalogPlan's decisions[] against silent drift. Every real 'cowork Rx' or SIL finding about wrong template/grouping/roles should become a regression case here BEFORE the fix. Run: node evals/conductor/run.mjs",
   "vibeCases": [
-    { "name": "nordic-minimal", "vibe": "skandinaviskt, dämpat och lugnt", "expect": { "templateId": "nordic-minimal", "scoreMin": 1 } },
-    { "name": "luxury-noir", "vibe": "lyxigt, mörkt och dramatiskt", "expect": { "templateId": "luxury-noir", "scoreMin": 1 } },
-    { "name": "editorial-red-bold", "vibe": "djärvt magasin, ett statement", "expect": { "templateId": "editorial-red", "scoreMin": 1 } },
-    { "name": "tokyo-precision-grid", "vibe": "japansk precision, tätt rutnät", "expect": { "templateId": "tokyo-precision", "adjustmentLabels": ["rutnäts-layout"] } },
-    { "name": "warm-sand-craft", "vibe": "varmt, jordnära hantverk", "expect": { "templateId": "warm-sand", "scoreMin": 1 } },
-    { "name": "aesop-clean-apothecary", "vibe": "apotek, kliniskt, hudvård", "expect": { "templateId": "aesop-clean", "scoreMin": 1 } },
-    { "name": "rayon-pro-pricelist", "vibe": "b2b grossist prislista", "expect": { "templateId": "rayon-pro", "adjustmentLabels": ["tabell-layout"] } },
-    { "name": "english-vibe-routes-too", "vibe": "dark, dramatic, premium", "expect": { "templateId": "luxury-noir", "scoreMin": 1 } },
-    { "name": "empty-defaults-to-nordic", "vibe": "", "expect": { "templateId": "nordic-minimal", "score": 0 } },
-    { "name": "airy-adds-spacing-adjustment", "vibe": "skandinaviskt och luftigt", "expect": { "templateId": "nordic-minimal", "adjustmentLabels": ["luftig spacing"] } },
-    { "name": "ANTI-ljusverket-not-a-nordic-keyword", "vibe": "Ljusverket", "expect": { "templateId": "nordic-minimal", "score": 0, "matchedExcludes": ["ljus"] }, "note": "A brand name containing 'ljus' must NOT match the nordic 'ljus' keyword — the inflection guard (cowork R3 finding 2). Score must be 0." },
-    { "name": "ANTI-lyxor-brand-not-luxury", "vibe": "Lyxor Design", "expect": { "score": 0, "matchedExcludes": ["lyx"] }, "note": "A brand name 'Lyxor' must NOT match the 'lyx' luxury keyword — '-or' is not a known Swedish inflection, so the guard rejects it. (Contrast: 'Prislistan' SHOULD match 'prislista' since '-n' is a valid definite-form ending.)" }
+    {
+      "name": "nordic-minimal",
+      "vibe": "skandinaviskt, dämpat och lugnt",
+      "expect": {
+        "templateId": "nordic-minimal",
+        "scoreMin": 1
+      }
+    },
+    {
+      "name": "luxury-noir",
+      "vibe": "lyxigt, mörkt och dramatiskt",
+      "expect": {
+        "templateId": "luxury-noir",
+        "scoreMin": 1
+      }
+    },
+    {
+      "name": "editorial-red-bold",
+      "vibe": "djärvt magasin, ett statement",
+      "expect": {
+        "templateId": "editorial-red",
+        "scoreMin": 1
+      }
+    },
+    {
+      "name": "tokyo-precision-grid",
+      "vibe": "japansk precision, tätt rutnät",
+      "expect": {
+        "templateId": "tokyo-precision",
+        "adjustmentLabels": [
+          "rutnäts-layout"
+        ]
+      }
+    },
+    {
+      "name": "warm-sand-craft",
+      "vibe": "varmt, jordnära hantverk",
+      "expect": {
+        "templateId": "warm-sand",
+        "scoreMin": 1
+      }
+    },
+    {
+      "name": "aesop-clean-apothecary",
+      "vibe": "apotek, kliniskt, hudvård",
+      "expect": {
+        "templateId": "aesop-clean",
+        "scoreMin": 1
+      }
+    },
+    {
+      "name": "rayon-pro-pricelist",
+      "vibe": "b2b grossist prislista",
+      "expect": {
+        "templateId": "rayon-pro",
+        "adjustmentLabels": [
+          "tabell-layout"
+        ]
+      }
+    },
+    {
+      "name": "english-vibe-routes-too",
+      "vibe": "dark, dramatic, premium",
+      "expect": {
+        "templateId": "luxury-noir",
+        "scoreMin": 1
+      }
+    },
+    {
+      "name": "empty-defaults-to-nordic",
+      "vibe": "",
+      "expect": {
+        "templateId": "nordic-minimal",
+        "score": 0
+      }
+    },
+    {
+      "name": "airy-adds-spacing-adjustment",
+      "vibe": "skandinaviskt och luftigt",
+      "expect": {
+        "templateId": "nordic-minimal",
+        "adjustmentLabels": [
+          "luftig spacing"
+        ]
+      }
+    },
+    {
+      "name": "ANTI-ljusverket-not-a-nordic-keyword",
+      "vibe": "Ljusverket",
+      "expect": {
+        "templateId": "nordic-minimal",
+        "score": 0,
+        "matchedExcludes": [
+          "ljus"
+        ]
+      },
+      "note": "A brand name containing 'ljus' must NOT match the nordic 'ljus' keyword — the inflection guard (cowork R3 finding 2). Score must be 0."
+    },
+    {
+      "name": "ANTI-lyxor-brand-not-luxury",
+      "vibe": "Lyxor Design",
+      "expect": {
+        "score": 0,
+        "matchedExcludes": [
+          "lyx"
+        ]
+      },
+      "note": "A brand name 'Lyxor' must NOT match the 'lyx' luxury keyword — '-or' is not a known Swedish inflection, so the guard rejects it. (Contrast: 'Prislistan' SHOULD match 'prislista' since '-n' is a valid definite-form ending.)"
+    }
   ],
   "_routeNote": "Layout-vokabulären i commandRules.ruleLayout. Geometrin i 'geometry' är MÄTT i webbläsaren på riktiga kataloger (Maja/Warm Sand 3 per rad respektive Nordbrenn/Editorial Bold 2 per rad) — förväntningarna nedan är alltså inte modellens egna tal utan verifierade mot renderad sida.",
   "routeCases": [
     {
       "name": "per-rad-satter-kolumner",
       "text": "4 per rad",
-      "styles": { "layout": "visual", "cardsPerRow": 3, "labelStyle": "caps" },
-      "expect": { "actionType": "set_document_style", "patch": { "cardsPerRow": 4, "layout": "visual" } }
+      "styles": {
+        "layout": "visual",
+        "cardsPerRow": 3,
+        "labelStyle": "caps"
+      },
+      "expect": {
+        "actionType": "set_document_style",
+        "patch": {
+          "cardsPerRow": 4,
+          "layout": "visual"
+        }
+      }
     },
     {
       "name": "ordform-i-bredd",
       "text": "två i bredd",
-      "styles": { "layout": "visual", "cardsPerRow": 3 },
-      "expect": { "actionType": "set_document_style", "patch": { "cardsPerRow": 2 } }
+      "styles": {
+        "layout": "visual",
+        "cardsPerRow": 3
+      },
+      "expect": {
+        "actionType": "set_document_style",
+        "patch": {
+          "cardsPerRow": 2
+        }
+      }
     },
     {
       "name": "artighet-routas-som-imperativ",
       "text": "kan du lägga 4 per rad?",
-      "styles": { "layout": "visual", "cardsPerRow": 3 },
-      "expect": { "actionType": "set_document_style", "patch": { "cardsPerRow": 4 } },
+      "styles": {
+        "layout": "visual",
+        "cardsPerRow": 3
+      },
+      "expect": {
+        "actionType": "set_document_style",
+        "patch": {
+          "cardsPerRow": 4
+        }
+      },
       "note": "stripPoliteness ska göra frågan till en instruktion (Renaida-läxan)."
     },
     {
       "name": "per-sida-loser-ut-kolumner",
       "text": "16 produkter per sida",
-      "styles": { "layout": "visual", "cardsPerRow": 3 },
-      "geometry": { "contentWidth": 738, "contentHeight": 1067, "columnWidth": 227, "cardHeight": 278, "imageAspect": 1, "chromeHeight": 51, "rowGap": 34, "columnGap": 28 },
-      "expect": { "actionType": "set_document_style", "patch": { "cardsPerRow": 4 }, "summaryIncludes": "4 rader" },
+      "styles": {
+        "layout": "visual",
+        "cardsPerRow": 3
+      },
+      "geometry": {
+        "contentWidth": 738,
+        "contentHeight": 1067,
+        "columnWidth": 227,
+        "cardHeight": 278,
+        "imageAspect": 1,
+        "chromeHeight": 51,
+        "rowGap": 34,
+        "columnGap": 28
+      },
+      "expect": {
+        "actionType": "set_document_style",
+        "patch": {
+          "cardsPerRow": 4
+        },
+        "summaryIncludes": "4 rader"
+      },
       "note": "Uppmätt i webbläsaren: 4 per rad ger kort på 214 px och 4 rader på sidan = 16."
     },
     {
       "name": "per-sida-annan-mall-annat-svar",
       "text": "6 produkter per sida",
-      "styles": { "layout": "grid", "cardsPerRow": 2 },
-      "geometry": { "contentWidth": 738, "contentHeight": 1067, "columnWidth": 358, "cardHeight": 553, "imageAspect": 1.3324, "chromeHeight": 76, "rowGap": 26, "columnGap": 22 },
-      "expect": { "actionType": "set_document_style", "patch": { "cardsPerRow": 3 }, "summaryIncludes": "2 rader" },
+      "styles": {
+        "layout": "grid",
+        "cardsPerRow": 2
+      },
+      "geometry": {
+        "contentWidth": 738,
+        "contentHeight": 1067,
+        "columnWidth": 358,
+        "cardHeight": 553,
+        "imageAspect": 1.3324,
+        "chromeHeight": 76,
+        "rowGap": 26,
+        "columnGap": 22
+      },
+      "expect": {
+        "actionType": "set_document_style",
+        "patch": {
+          "cardsPerRow": 3
+        },
+        "summaryIncludes": "2 rader"
+      },
       "note": "Editorial Bold: överrad + avdelare gör kortet högre än Warm Sands. Uppmätt efter tillämpning: 384 px kort, 2 rader. Det här fallet fällde den tidigare FORMEL-baserade räknaren (den svarade 4 per rad) och är anledningen till att geometrin mäts i stället för att härledas."
     },
     {
       "name": "per-sida-utan-matt-tiger",
       "text": "16 produkter per sida",
-      "styles": { "layout": "visual", "cardsPerRow": 3 },
-      "expect": { "count": 0 },
+      "styles": {
+        "layout": "visual",
+        "cardsPerRow": 3
+      },
+      "expect": {
+        "count": 0
+      },
       "note": "Ingen renderad produktsida att mäta → inget förslag alls. Texten faller vidare till hjälpläget; en gissad siffra vore värre än inget svar."
     },
     {
       "name": "redan-sa-svarar-i-stallet",
       "text": "3 per rad",
-      "styles": { "layout": "visual", "cardsPerRow": 3 },
-      "expect": { "actionType": "answer", "forbidActionTypes": ["set_document_style", "set_template"] }
+      "styles": {
+        "layout": "visual",
+        "cardsPerRow": 3
+      },
+      "expect": {
+        "actionType": "answer",
+        "forbidActionTypes": [
+          "set_document_style",
+          "set_template"
+        ]
+      }
     },
     {
       "name": "ANTI-tathet-ger-inte-mallbyte",
       "text": "gör layouten tätare",
-      "styles": { "layout": "visual", "cardsPerRow": 3, "rowGap": 34, "columnGap": 28, "sectionSpacing": 40 },
-      "expect": { "actionType": "set_document_style", "patch": { "rowGap": 30 }, "forbidActionTypes": ["set_template"] },
+      "styles": {
+        "layout": "visual",
+        "cardsPerRow": 3,
+        "rowGap": 34,
+        "columnGap": 28,
+        "sectionSpacing": 40
+      },
+      "expect": {
+        "actionType": "set_document_style",
+        "patch": {
+          "rowGap": 30
+        },
+        "forbidActionTypes": [
+          "set_template"
+        ]
+      },
       "note": "Före ruleLayout svarade vibe-regeln på 'tätare' med ett HELT mallbyte till Tokyo Precision. Ett precist layout-svar ska stänga de generella reglerna (exclusive)."
     },
     {
       "name": "ANTI-kort-i-annan-mening-byter-inte-layout",
       "text": "gör korten minimala",
-      "styles": { "layout": "visual", "cardsPerRow": 3 },
-      "expect": { "actionType": "set_document_style", "patch": { "cardDensity": "minimal" } },
+      "styles": {
+        "layout": "visual",
+        "cardsPerRow": 3
+      },
+      "expect": {
+        "actionType": "set_document_style",
+        "patch": {
+          "cardDensity": "minimal"
+        }
+      },
       "note": "Ordet 'kort' får inte ensamt utlösa lägesbytet — layout-grenen kräver konstruktionen 'som/till <läge>'."
     },
     {
       "name": "tabellage-gar-via-samma-vag-som-knappen",
       "text": "visa som tabell",
-      "styles": { "layout": "visual", "cardsPerRow": 3 },
-      "expect": { "actionType": "set_document_style", "patch": { "layout": "table" } }
+      "styles": {
+        "layout": "visual",
+        "cardsPerRow": 3
+      },
+      "expect": {
+        "actionType": "set_document_style",
+        "patch": {
+          "layout": "table"
+        }
+      }
+    },
+    {
+      "name": "kategorikolumn-namn-ar-last",
+      "text": "byt namn på kolumnen Category Main till Rum",
+      "headers": [
+        {
+          "id": "h0",
+          "name": "Name",
+          "role": null,
+          "type": "text",
+          "index": 0
+        },
+        {
+          "id": "h1",
+          "name": "Category Main",
+          "role": "category-1",
+          "type": "text",
+          "index": 1
+        }
+      ],
+      "expect": {
+        "actionType": "answer",
+        "forbidActionTypes": [
+          "rename_column",
+          "unknown",
+          "update_product"
+        ]
+      },
+      "note": "Reproducerad datakorruption: rename bröt namnlåset → kategorifiltret slutade filtrera och kategoribilder/-beskrivningar (nycklade på ${namn}::${värde}) orphanades. Storen vägrar nu; Kaisa förklarar i stället för att visa en knapp som inte gör något."
+    },
+    {
+      "name": "vanlig-kolumn-gar-fortfarande-att-doopa",
+      "text": "byt namn på kolumnen Color till Kulör",
+      "headers": [
+        {
+          "id": "h0",
+          "name": "Name",
+          "role": null,
+          "type": "text",
+          "index": 0
+        },
+        {
+          "id": "h2",
+          "name": "Color",
+          "role": null,
+          "type": "text",
+          "index": 1
+        }
+      ],
+      "expect": {
+        "actionType": "rename_column",
+        "nameEquals": "Kulör",
+        "forbidActionTypes": [
+          "unknown"
+        ]
+      },
+      "note": "Låset får bara gälla rolltaggade kolumner. Skiftläget bevaras: 'Kulör', inte 'kulör'."
+    },
+    {
+      "name": "skiftlage-bevaras-i-produktnamn",
+      "text": "lägg till produkten Ekstol Deluxe",
+      "expect": {
+        "actionType": "add_product",
+        "nameEquals": "Ekstol Deluxe"
+      },
+      "note": "Routern lowercasar hela texten för matchning; payloaden måste komma ur den skiftlägesbevarade strängen. Var 'ekstol deluxe' före fixen."
+    },
+    {
+      "name": "skiftlage-bevaras-i-cellvarde",
+      "text": "sätt Color på Ekstol till Sand",
+      "headers": [
+        {
+          "id": "h0",
+          "name": "Name",
+          "role": null,
+          "type": "text",
+          "index": 0
+        },
+        {
+          "id": "h2",
+          "name": "Color",
+          "role": null,
+          "type": "text",
+          "index": 1
+        }
+      ],
+      "products": [
+        {
+          "rowId": "r1",
+          "name": "Ekstol"
+        }
+      ],
+      "expect": {
+        "actionType": "update_product",
+        "valueEquals": "Sand"
+      },
+      "note": "Samma klass som produktnamnet — 'Sand' skrevs som 'sand' i cellen."
     }
   ],
   "planCases": [
@@ -90,25 +390,38 @@
       "name": "single-category-groups-one-level",
       "csv": "Namn,Kategori,Pris\nEkstol,Möbler,1299\nGolvlampa,Belysning,899\nSoffbord,Möbler,2490\n",
       "vibe": "nordisk",
-      "expect": { "templateId": "nordic-minimal", "groupByLevel": 1, "rowCount": 3 }
+      "expect": {
+        "templateId": "nordic-minimal",
+        "groupByLevel": 1,
+        "rowCount": 3
+      }
     },
     {
       "name": "no-category-is-flat-list",
       "csv": "Namn,Pris\nEkstol,1299\nGolvlampa,899\n",
       "vibe": "",
-      "expect": { "groupByLevel": 0, "rowCount": 2 }
+      "expect": {
+        "groupByLevel": 0,
+        "rowCount": 2
+      }
     },
     {
       "name": "image-url-column-becomes-main-role",
       "csv": "Namn,Pris,Bild\nEkstol,1299,https://images.example.com/ekstol.jpg\nGolvlampa,899,https://images.example.com/lampa.jpg\n",
       "vibe": "",
-      "expect": { "hasImageRoleMain": true, "rowCount": 2 }
+      "expect": {
+        "hasImageRoleMain": true,
+        "rowCount": 2
+      }
     },
     {
       "name": "amount-column-is-detected-as-price",
       "csv": "Produkt,Amount,Kategori\nEkstol,1299,Möbler\nGolvlampa,899,Belysning\n",
       "vibe": "",
-      "expect": { "hasPriceColumn": true, "note": "regression for sil-price-heuristic-single-source: 'Amount' must be typed/detected as a price column" }
+      "expect": {
+        "hasPriceColumn": true,
+        "note": "regression for sil-price-heuristic-single-source: 'Amount' must be typed/detected as a price column"
+      }
     }
   ]
 }

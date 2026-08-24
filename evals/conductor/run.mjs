@@ -128,6 +128,14 @@ function scoreRoute(c, proposals) {
     if (e.summaryIncludes && !String(hit.summary).includes(e.summaryIncludes)) {
       errors.push(`summary "${hit.summary}" saknar "${e.summaryIncludes}"`);
     }
+    // Skiftlägeskänsliga payload-kontroller: värdet som skrivs in i datat ska
+    // vara användarens text, inte routerns lowercasade matchningskopia.
+    if (e.nameEquals != null && hit.action.name !== e.nameEquals) {
+      errors.push(`action.name ${JSON.stringify(hit.action.name)} ≠ ${JSON.stringify(e.nameEquals)}`);
+    }
+    if (e.valueEquals != null && hit.action.value !== e.valueEquals) {
+      errors.push(`action.value ${JSON.stringify(hit.action.value)} ≠ ${JSON.stringify(e.valueEquals)}`);
+    }
   }
   return errors;
 }
@@ -184,7 +192,7 @@ for (const c of golden.routeCases || []) {
   try {
     const ctx = {
       headers: c.headers || [{ id: 'h1', name: 'Namn', role: null, type: 'text', index: 0 }],
-      products: [],
+      products: c.products || [],
       documentStyles: c.styles || {},
       pageGeometry: c.geometry || null,
     };

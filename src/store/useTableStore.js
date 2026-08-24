@@ -498,12 +498,28 @@ const useTableStore = create((set, get) => ({
     persist(get);
   },
 
+  // Returnerar false när namnet är LÅST och inget skrevs — annars true.
+  //
+  // Kategorikolumners namn ägs av rollen: setHeaderRole döper om till det
+  // kanoniska nivånamnet OCH migrerar `categoryDescriptions`/`categoryImages`,
+  // som är nycklade på `${namn}::${värde}`. Den här funktionen är en RÅ
+  // skrivning utan den migreringen, så en fri omdöpning här gör två skador
+  // samtidigt: metadatan orphanas tyst, och varje namn-baserad detektering
+  // nedströms (produktväljaren, gruppera-efter, kategorifiltreringen, TOC:ens
+  // sidkarta) tappar kolumnen — filtret slutar alltså filtrera.
+  //
+  // Tabell-UI:t vet redan om låset (dubbelklick är avstängt för kategori-
+  // kolumner i TableHeader), men Kaisas rename_column gick förbi. Vakten bor
+  // här i stället för i anropspunkten så ALLA vägar täcks — även framtida.
   updateHeader(colIndex, name) {
+    const target = get().headers[colIndex];
+    if (target && isCategoryRole(target.role)) return false;
     const nextHeaders = get().headers.map((h, i) =>
       i === colIndex ? { ...h, name } : h
     );
     set({ headers: nextHeaders });
     persist(get);
+    return true;
   },
 
   updateHeaderType(colIndex, type, meta) {
