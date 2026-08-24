@@ -384,11 +384,33 @@ describe('flushPendingSaves — the brand-switch / logout / reload escape hatch'
     fake.failNext(1);
     await cs.flushPendingSaves();
 
-    // Still owed — a later edit or flush can still get it out.
-    expect(cs.hasPendingSaves()).toBe(true);
+    // Still owed — a later edit or flush can still get it out, and the exit
+    // beacon must know about it.
+    expect(cs.hasUnsavedPayloads()).toBe(true);
+    // …but no write is on its way any more, so nothing may block a navigation.
+    expect(cs.hasPendingSaves()).toBe(false);
+
     await cs.flushPendingSaves();
     expect(fake.read('user_data', { team_id: TEAM, store_key: 'produlog-data' }).data)
       .toEqual({ rows: [1] });
+    expect(cs.hasUnsavedPayloads()).toBe(false);
+  });
+
+  // The regression this split exists to prevent: switchCatalog reloads THROUGH
+  // the beforeunload guard, so if a permanently-stuck payload kept reporting
+  // "pending", every catalog switch after one failed save would be cancelled
+  // and leave the editor showing the previous catalog.
+  it('a payload that exhausted its retries does not keep blocking navigation', async () => {
+    fake.signIn(USER);
+    const cs = await loadModule();
+
+    fake.failNext(20);
+    cs.saveStore('produlog-data', { rows: [1] });
+    await flushDebounce();
+    await vi.advanceTimersByTimeAsync(120_000);
+
+    expect(cs.hasUnsavedPayloads()).toBe(true);   // still worth beaconing
+    expect(cs.hasPendingSaves()).toBe(false);     // but nothing to wait for
   });
 
   it('is a no-op when nothing is pending', async () => {

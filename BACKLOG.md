@@ -40,7 +40,7 @@ användaren just nu. Värde kan vänta en vecka; skada kan det inte.
 10. `pagenumber-contrast-fas-c` ✅ KLART 2026-08-25 (datasidor 4.79–7.6, noll under; rest = omslagets siffra, eget kort) + `sista-sidan-balans` ✅ KLART 2026-08-25 (horisontell centrering via delad helper; pagineringen orörd).
 
 **TIER 4 — innan första betalningen — ✅ AVKLARAD 2026-08-25**
-11. ~~`readiness-paid-endpoints-metering`~~ ✅ · 12. ~~`readiness-account-deletion`~~ ✅ (rest: samtyckesrutan vid registrering, eget litet kort) · 13. ~~`readiness-tests-ci`~~ ✅ 2026-08-25 — 143 unit-test + lint/unit-grind på varje PR; hittade och fixade två riktiga buggar (pris som produkttitel, osynligt osparat arbete). Två nya kort ur arbetet: `cloud-store-key-uuid-mangling` (P2, kräver migrering) och `syncfromcloud-dead-code` (P3).
+11. ~~`readiness-paid-endpoints-metering`~~ ✅ · 12. ~~`readiness-account-deletion`~~ ✅ (rest: samtyckesrutan — ✅ KLAR 2026-08-25) · 13. ~~`readiness-tests-ci`~~ ✅ 2026-08-25 — 143 unit-test + lint/unit-grind på varje PR; hittade och fixade två riktiga buggar (pris som produkttitel, osynligt osparat arbete). Två nya kort ur arbetet: `cloud-store-key-uuid-mangling` (P2, kräver migrering) och `syncfromcloud-dead-code` (P3).
 14. `readiness-dev-prod-db-split` — ⬇️ NEDFLYTTAD 2026-08-25 (låg plats 11). Kortets motivering var ett faktafel: juni-avbrottet var en kodregression (`b02ae26` → `ReferenceError: r is not defined`), inte databasen. Den destruktiva vektorn kortet antydde finns inte i koden. Kvar är schemaslarv + smutsiga rader — verkligt men inte akut, och Renofine kör samma uppsättning med 307 migrationer utan att brinna.
 
 **TIER 5 — nya förmågor**
@@ -1185,7 +1185,19 @@ Radering är bara "kontakta oss" idag → rätten till radering är inte handlin
 
 **BEVISAT PÅ RIKTIGT KONTO (prod):** skapade ett engångskonto, gav det rader i sex tabeller, körde torrkörning (räknade rätt), fel bekräftelse (nekad, 400), skarp radering (200). Efterkontroll i DB: **0 rader kvar i samtliga sju tabeller inkl. auth.users**, andra användare orörda (106 user_data, 27 teams oförändrat), 0 föräldralösa. Testkontona uppstädade — databasen tillbaka på exakt 27 användare.
 
-**KVAR på kortet:** samtyckesrutan vid registrering (ToS/Privacy saknas fortfarande i `AuthGuard` + `GuestSignupModal`) — verifierat att den inte finns, eget mindre kort.
+**KVAR på kortet:** ✅ INGET — samtyckesrutan byggd 2026-08-25.
+
+Kortets formulering var delvis fel: `GuestSignupModal` registrerar ingen, den navigerar
+bara till `/`. Och `AuthGuard` äger inget formulär — det bor i `LandingPage.LoginModal`.
+Det är alltså EN yta, inte två.
+
+Byggt: kryssruta i registreringsläget som grindar BÅDA vägarna (Google-knappen sitter
+UTANFÖR formuläret och skapar konton lika gärna, så native `required` räcker inte —
+den fick en egen JS-grind med synlig förklaring). Inloggningsläget frågar inget men
+visar samma två länkar, eftersom OAuth-knappen kan skapa ett helt nytt konto även där.
+Länkarna öppnas i NY FLIK så ett halvskrivet formulär inte kastas bort.
+Kontrasten mättes: husets hjälptext-ton gav 3.25:1 vid 11px — under AA. Samtyckestexten
+kör `--fg-2` vid 12px = 7.81:1. Vakt: `tests/e2e/signup-consent.spec.js` (7 fall).
 
 ---
 id: readiness-tests-ci
@@ -2513,3 +2525,32 @@ så om någon kopplade in den skulle den tyst hitta noll rader.
 
 Antingen radera, eller koppla in den medvetet efter att nyckelfrågan är löst. Hör
 ihop med de ~1537 raderna död kod i `readiness-polish-p3`.
+
+---
+id: hasPendingSaves-blocked-navigation
+status: done
+priority: P1
+tags: [bug, cloud, data, regression, self-inflicted]
+created: 2026-08-25
+---
+## ✅ LÖST 2026-08-25 (samma dag den infördes) — min egen fix armerade utgångsvakten för hårt
+I `readiness-tests-ci` lät jag `hasPendingSaves()` räkna även `pendingSaves`, så att
+utgångs-beaconen skulle fira för arbete som fastnat. Rätt problem, fel mekanism:
+**samma funktion styr `beforeunload`:s preventDefault**, och `switchCatalog` laddar om
+RAKT IGENOM den vakten. En payload som gett upp efter MAX_RETRIES ligger kvar resten av
+sessionen → varje katalogbyte efter ETT misslyckat sparande hade avbrutits och lämnat
+editorn på föregående katalog (exakt buggen kommentaren i useCatalogsStore varnar för).
+
+Upptäckt av e2e-sviten, inte av mig: den gick från 20 s till 5–6 min med "worker process
+did not exit, force-killed it". Jag felattribuerade det TVÅ gånger (route-stubbning,
+sedan arbetartryck — jag hann till och med låsa `workers: 2` i playwright.config innan
+mätningen fällde även den förklaringen). Det som avgjorde var att backa EN rad och köra
+om: 21 s och rent.
+
+Fix: två frågor, åtskilda. `hasPendingSaves()` = "är en skrivning på väg?" (timers +
+in-flight) → får blockera navigering. `hasUnsavedPayloads()` = "finns arbete som aldrig
+nådde molnet?" → beaconas alltid, blockerar aldrig. Beaconing kostar inget och kan rädda
+datat; blockering kan inte.
+
+🔑 **En vakt som är för ivrig är också en bugg.** Och: en hängande testsvit är ett
+symptom att spåra, inte brus att konfigurera bort.

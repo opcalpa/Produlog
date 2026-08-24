@@ -10,7 +10,7 @@ export default function PrivacyPolicy() {
       </nav>
       <div className="max-w-3xl mx-auto px-6 py-16">
         <h1 className="text-3xl font-semibold tracking-tight mb-1">Privacy Policy</h1>
-        <p className="text-sm mb-10" style={{ color: 'var(--fg-3)' }}>Last updated: July 11, 2026</p>
+        <p className="text-sm mb-10" style={{ color: 'var(--fg-3)' }}>Last updated: August 25, 2026</p>
 
         <Section title="1. Information We Collect">
           <p>When you use Produlog, we may collect the following information:</p>
@@ -51,21 +51,23 @@ export default function PrivacyPolicy() {
         </Section>
 
         <Section title="5. Data Retention">
-          <p>We retain your data for as long as your account is active. You may request deletion of your account and associated data at any time by contacting us.</p>
+          <p>We retain your data for as long as your account is active. You can delete your account and all associated data yourself at any time from your profile page — the deletion is immediate and permanent, and it removes your product data, catalogs, images, and account record. You may also contact us if you would prefer that we handle it for you.</p>
+          <p>If you own a workspace that other people are still members of, self-service deletion is blocked rather than carried out, because removing the workspace would take their catalogs with it. Contact us and we will help you transfer or wind it down first.</p>
         </Section>
 
         <Section title="6. Your Rights">
           <p>You have the right to:</p>
           <ul>
             <li>Access the personal data we hold about you.</li>
-            <li>Request correction or deletion of your data.</li>
+            <li>Request correction of your data, or delete it yourself from your profile page.</li>
             <li>Export your product data at any time via the built-in CSV export.</li>
             <li>Withdraw consent for data processing.</li>
           </ul>
         </Section>
 
         <Section title="7. Cookies & Analytics">
-          <p>We use essential cookies and local storage for authentication and session management. We also use privacy-focused product analytics (PostHog and Google Analytics) to understand how the service is used; these may set cookies or similar identifiers. We do not use advertising cookies or sell your data. You can limit analytics through your browser settings or "Do Not Track" signal.</p>
+          <p>We use essential cookies and local storage for authentication and session management. We also use product analytics (PostHog and Google Analytics) to understand how the service is used; these may set cookies or similar identifiers. We do not use advertising cookies and we do not sell your data.</p>
+          <p>Analytics stay switched off until you actively allow them. On your first visit we ask, and nothing is captured unless you accept. You can change your mind by clearing this site&apos;s data in your browser, which makes the choice appear again.</p>
           <p>When you view a catalog through a shared link, we record anonymous viewing statistics for the link's owner: that the link was opened, which catalog pages were viewed, and a random per-visit identifier used only to count unique visits. We do not set tracking cookies on viewers, and we do not collect names, email addresses, or any other information identifying who viewed a shared catalog.</p>
         </Section>
 

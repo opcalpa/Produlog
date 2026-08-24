@@ -460,12 +460,45 @@ function Footer({ onContact }) {
   )
 }
 
+// Shared link styling for the two legal documents. They open in a NEW TAB on
+// purpose: this modal holds a half-typed email and password, and navigating
+// away in-place would throw that away — which is how a consent link ends up
+// being something people click past instead of read.
+function LegalLinks() {
+  const style = { color: 'var(--accent)', textDecoration: 'underline' }
+  return (
+    <>
+      <a href="/tos" target="_blank" rel="noopener noreferrer" style={style}>terms of service</a>
+      {' and '}
+      <a href="/privacy-policy" target="_blank" rel="noopener noreferrer" style={style}>privacy policy</a>
+    </>
+  )
+}
+
 function LoginModal({ onClose, onGoogleLogin, onSubmit, onForgotPassword, error, initialSignUp = false }) {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [isSignUp, setIsSignUp] = useState(initialSignUp)
   const [resetSent, setResetSent] = useState(false)
   const [submitting, setSubmitting] = useState(false)
+  // Explicit, affirmative acceptance before an account exists. Required in
+  // sign-up mode only — a returning user accepted at sign-up and should not be
+  // asked again to log in.
+  const [acceptedTerms, setAcceptedTerms] = useState(false)
+  const [consentError, setConsentError] = useState('')
+  const consentBlocked = isSignUp && !acceptedTerms
+
+  // "Continue with google" sits OUTSIDE the form and creates an account just as
+  // readily as the email path does, so it has to honour the same gate — a
+  // checkbox that only guards the email button would be decoration.
+  async function handleGoogle() {
+    if (consentBlocked) {
+      setConsentError('Please accept the terms and privacy policy to create an account.')
+      return
+    }
+    setConsentError('')
+    await onGoogleLogin()
+  }
 
   return (
     <div style={{ position: 'fixed', inset: 0, zIndex: 100, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
@@ -501,7 +534,7 @@ function LoginModal({ onClose, onGoogleLogin, onSubmit, onForgotPassword, error,
 
         <button
           type="button"
-          onClick={onGoogleLogin}
+          onClick={handleGoogle}
           disabled={submitting}
           className="pl-mono pl-caps"
           style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10, border: '1px solid var(--rule-2)', padding: '12px 14px', fontSize: 11, color: 'var(--fg)', opacity: submitting ? 0.5 : 1, cursor: submitting ? 'default' : 'pointer' }}
@@ -565,6 +598,38 @@ function LoginModal({ onClose, onGoogleLogin, onSubmit, onForgotPassword, error,
           </button>
         )}
 
+        {isSignUp ? (
+          <>
+            <label
+              htmlFor="accept-terms"
+              style={{ display: 'flex', alignItems: 'flex-start', gap: 9, fontSize: 12, lineHeight: 1.5, color: 'var(--fg-2)', cursor: 'pointer' }}
+            >
+              <input
+                id="accept-terms"
+                name="acceptTerms"
+                type="checkbox"
+                required
+                checked={acceptedTerms}
+                onChange={(e) => { setAcceptedTerms(e.target.checked); if (e.target.checked) setConsentError('') }}
+                style={{ marginTop: 2, flexShrink: 0, accentColor: 'var(--accent)', width: 14, height: 14, cursor: 'pointer' }}
+              />
+              <span>I have read and agree to the <LegalLinks />.</span>
+            </label>
+            {consentError && (
+              <p className="pl-mono" style={{ fontSize: 11, color: 'var(--bad)', margin: 0 }} role="alert">
+                {consentError}
+              </p>
+            )}
+          </>
+        ) : (
+          // Login mode asks for nothing, but the OAuth button above can still
+          // mint a brand-new account for someone who has never signed up, so
+          // the documents stay one click away rather than only in the footer.
+          <p style={{ fontSize: 11, lineHeight: 1.5, color: 'var(--fg-2)', margin: 0 }}>
+            By continuing you agree to our <LegalLinks />.
+          </p>
+        )}
+
         <button type="submit" disabled={submitting} className="pl-mono pl-caps pl-cta-acid" style={{ padding: '12px 16px', fontSize: 12, fontWeight: 600, opacity: submitting ? 0.6 : 1, cursor: submitting ? 'default' : 'pointer' }}>
           {submitting ? (isSignUp ? 'creating…' : 'signing in…') : (isSignUp ? 'create account →' : 'sign in →')}
         </button>
@@ -573,6 +638,7 @@ function LoginModal({ onClose, onGoogleLogin, onSubmit, onForgotPassword, error,
           onClick={() => {
             setIsSignUp(!isSignUp)
             setResetSent(false)
+            setConsentError('')
           }}
           className="pl-mono pl-caps"
           style={{ fontSize: 9, color: 'var(--fg-3)' }}

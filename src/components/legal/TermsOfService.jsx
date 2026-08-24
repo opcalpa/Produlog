@@ -10,7 +10,7 @@ export default function TermsOfService() {
       </nav>
       <div className="max-w-3xl mx-auto px-6 py-16">
         <h1 className="text-3xl font-semibold tracking-tight mb-1">Terms of Service</h1>
-        <p className="text-sm mb-10" style={{ color: 'var(--fg-3)' }}>Last updated: March 23, 2026</p>
+        <p className="text-sm mb-10" style={{ color: 'var(--fg-3)' }}>Last updated: August 25, 2026</p>
 
         <Section title="1. Acceptance of Terms">
           <p>By accessing or using Produlog ("the Service"), you agree to be bound by these Terms of Service. If you do not agree, please do not use the Service.</p>
@@ -54,7 +54,7 @@ export default function TermsOfService() {
         </Section>
 
         <Section title="8. Termination">
-          <p>You may stop using the Service and delete your account at any time. We reserve the right to suspend or terminate accounts that violate these terms, with notice when reasonably possible.</p>
+          <p>You may stop using the Service at any time, and you can delete your account and its data yourself from your profile page. We reserve the right to suspend or terminate accounts that violate these terms, with notice when reasonably possible.</p>
         </Section>
 
         <Section title="9. Limitation of Liability">

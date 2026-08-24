@@ -156,20 +156,30 @@ const pendingSaves = {};
 const retryCounts = {};
 const MAX_RETRIES = 4;
 
-// Are there writes that haven't reached Supabase yet? Used by the beforeunload
-// guard and by switchCatalog before it reloads. Synchronous on purpose (no
-// awaiting auth).
+// TWO different questions, deliberately kept apart — conflating them cost us a
+// regression on 2026-08-25 that only the e2e suite surfaced.
 //
-// pendingSaves MUST be counted, not just the timers and the in-flight counter.
-// A payload survives its write on two paths — a flush that hit a transient
-// error, and a runSave that gave up after MAX_RETRIES — and on both of them the
-// timer is gone and the counter has settled. Reporting "nothing pending" there
-// meant the exit beacon never fired for exactly the work most at risk, and
-// switchCatalog reloaded straight over it. Found by the unit tests 2026-08-25.
+// 1. "Is a write still coming?" — a timer is armed or a request is in flight.
+//    Waiting helps, so switchCatalog/BrandSwitcher drain on this before they
+//    reload, and it is what may legitimately block an unload with a prompt.
 export function hasPendingSaves() {
-  return inFlightCount > 0
-    || Object.keys(saveTimers).length > 0
-    || Object.keys(pendingSaves).length > 0;
+  return inFlightCount > 0 || Object.keys(saveTimers).length > 0;
+}
+
+// 2. "Is there work that never reached the cloud?" — a payload survives its
+//    write on two paths (a flush that hit a transient error, and a runSave that
+//    gave up after MAX_RETRIES) and on BOTH the timer is gone and the counter
+//    has settled. This is the work most at risk, and the exit beacon must fire
+//    for it.
+//
+//    It must NOT gate the unload prompt as well: a payload that has given up
+//    stays here for the rest of the session, so blocking on it would nag the
+//    user on every navigation forever — and switchCatalog reloads THROUGH this
+//    guard, so a single failed save would silently leave the editor showing the
+//    old catalog. Beaconing costs nothing and can still rescue the data;
+//    blocking cannot.
+export function hasUnsavedPayloads() {
+  return Object.keys(pendingSaves).length > 0;
 }
 
 // Perform one team-scoped write with optimistic concurrency.
@@ -406,8 +416,12 @@ function sendExitBeacons() {
 // so changes aren't lost. Guests never reach here (cachedUser is null).
 if (typeof window !== 'undefined') {
   window.addEventListener('beforeunload', (e) => {
-    if (cachedUser && hasPendingSaves()) {
-      sendExitBeacons();
+    if (!cachedUser) return;
+    // Always try to rescue whatever never landed — including a payload that has
+    // exhausted its retries, which is precisely the work the user would lose.
+    if (hasPendingSaves() || hasUnsavedPayloads()) sendExitBeacons();
+    // Only interrupt the user when a write is genuinely still on its way.
+    if (hasPendingSaves()) {
       e.preventDefault();
       e.returnValue = '';
     }
