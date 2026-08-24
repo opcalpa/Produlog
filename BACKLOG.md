@@ -2011,6 +2011,20 @@ TVÅ BUGGAR HITTADE UNDER BYGGET, båda nu regressionsfall i `evals/conductor` (
 KVAR: Inspectorns fritextfält (`inspector-freetext-values`) kan nu kalla samma `solveItemsPerRow` — helpern är byggd för att delas.
 
 ---
+id: design-lint-ignores-element-opacity
+status: todo
+priority: P2
+tags: [evals, design-lint, accessibility]
+created: 2026-08-25
+---
+## design-lint väger inte in element-opacity → underrapporterar kontrastbrott
+Upptäckt 2026-08-25 när aesop-clean-priset fälldes. Linten rapporterade **4.45:1** för `rgb(90,90,90)` mot `rgb(212,207,199)`. Men elementet renderas med `opacity: 0.75` (PreviewGrid sätter det på både pris- och meta-cellerna), så den FAKTISKT upplevda kontrasten är ca **2.88:1** — långt värre än vad grinden såg.
+
+Linten läser alltså computed `color` och paint-stacken men folder inte in elementets egen `opacity`. Konsekvens: varje roll som renderas med opacity < 1 (pris och meta i grid-renderaren, beskrivningar via `descOpacity`, dämpade sidnummer) mäts snällare än verkligheten. Ratchet-listorna bygger på de siffrorna, så vi kan ha allow-poster som ser marginella ut men i praktiken är grova.
+
+FÖRSLAG: multiplicera in effektiv alpha i `auditInPage` innan kontrastberäkningen — gå uppåt genom föräldrarna och ackumulera `opacity` (och alpha i `color: rgba(...)`), blenda mot den uppmätta bakgrunden, mät sedan. Kör sedan om baseline och triagera vad som faller ut: det blir sannolikt flera nya träffar, och de är ÄKTA. Släkt med [[pagenumber-contrast-fas-c]].
+
+---
 id: google-fonts-unloaded-after-first-render
 status: done
 priority: P1
