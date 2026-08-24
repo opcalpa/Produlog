@@ -17,6 +17,7 @@ import DesignInspector from './DesignInspector';
 import { useT } from '../../i18n/useI18n';
 import { categoryRoleLabel } from '../../lib/categoryLevels';
 import { isCollectionRole, parseCollections } from '../../lib/collectionColumns';
+import { categoryColumnsOf } from '../../lib/categoryColumns';
 import {
   hasActiveImageLibrary,
   resolveImageRoleColumns,
@@ -417,9 +418,7 @@ function ConsolidatedFilters({
   const t = useT();
   const [colsOpen, setColsOpen] = useState(false);
   const [colSearch, setColSearch] = useState('');
-  const catColumns = headers
-    .map((h, i) => ({ header: h, index: i }))
-    .filter(({ header }) => /category|kategori/i.test(header.name));
+  const catColumns = categoryColumnsOf(headers);
 
   const productItems = useMemo(() => {
     return filteredByCategory.map((row) => ({

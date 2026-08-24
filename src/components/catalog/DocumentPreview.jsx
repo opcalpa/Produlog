@@ -18,6 +18,7 @@ import useCatalogPageStore from '../../store/useCatalogPageStore';
 import useProfileStore from '../../store/useProfileStore';
 import { lifestyleBandConfig, resolveLifestyleImage, lifestylePanelBg } from '../../lib/lifestyleBand';
 import { projectRowsForLang } from '../../utils/langVariants';
+import { categoryColumnsOf } from '../../lib/categoryColumns';
 
 const MM_TO_PX = 3.78;
 const PAGE_GAP = 32;
@@ -323,9 +324,9 @@ export default function DocumentPreview({
     const map = {};
     if (!tocCategories || tocCategories.length === 0) return map;
     // Find all category column indices
-    const catColIndices = headers
-      .map((h, i) => /category|kategori/i.test(h.name) ? i : -1)
-      .filter((i) => i >= 0);
+    // Delad detektering: en rolltaggad kolumn med fritt namn ("Rum") gav en
+    // TOM sidkarta här, dvs TOC:en tappade sina sidnummer.
+    const catColIndices = categoryColumnsOf(headers).map(({ index }) => index);
     if (catColIndices.length === 0) return map;
 
     allPages.forEach((entry, pageIdx) => {

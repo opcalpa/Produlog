@@ -10,6 +10,7 @@ import useCoverNudge from '../../hooks/useCoverNudge';
 import useFreeObjectKeys from '../../hooks/useFreeObjectKeys';
 import useMarqueeSelect from '../../hooks/useMarqueeSelect';
 import { resolveFreeEls, distribute as distributeEls, align as alignEls } from '../../lib/arrangeFreeObjects';
+import { categoryColumnsOf } from '../../lib/categoryColumns';
 import CatalogContextMenu from './CatalogContextMenu';
 import useImageLookup from '../../hooks/useImageLookup';
 import useAutoCutout from '../../hooks/useAutoCutout';
@@ -676,13 +677,10 @@ export default function CatalogPage({ forceBare = false } = {}) {
     return () => clearTimeout(t);
   }, [rows, headers]);
 
-  const categoryColumns = useMemo(
-    () =>
-      headers
-        .map((h, i) => ({ header: h, index: i }))
-        .filter(({ header }) => /category|kategori/i.test(header.name)),
-    [headers]
-  );
+  // Delad detektering (roll → typ → namn). Var en ren namn-regex, vilket gjorde
+  // en rolltaggad kolumn med fritt namn osynlig för både väljaren och
+  // grupperingen. Se lib/categoryColumns.js.
+  const categoryColumns = useMemo(() => categoryColumnsOf(headers), [headers]);
 
   function handleCategoryToggle(headerId, values) {
     setCategoryFilters((prev) => ({ ...prev, [headerId]: values }));
