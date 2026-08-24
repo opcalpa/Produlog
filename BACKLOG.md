@@ -2076,7 +2076,7 @@ FIX-SKISS: (a) en rad i spara-dialogen som säger vad full-läget gör vid apply
 
 ---
 id: category-rename-breaks-lock
-status: todo
+status: done
 priority: P1
 tags: [data, kaisa, bug]
 created: 2026-08-24
@@ -2092,7 +2092,7 @@ Tier 2 = [[role-based-category-detection]]: gör namnen fria på riktigt. Tills 
 
 ---
 id: role-based-category-detection
-status: todo
+status: in-progress
 priority: P2
 tags: [architecture, data, refactor]
 created: 2026-08-24
@@ -2102,11 +2102,13 @@ Uppföljaren som gör kolumnnamn fria ("Rum", "Serie", "Familj"). ⚠️ Fable-g
 
 TRE LAGER: (1) Detekteringsställena — `/category|kategori/i` på 12 ställen; namn-ENBART på 4 (ConsolidatedFilters, CatalogPage:683, DocumentPreview:327 categoryPageMap, imageAnalyzer), resten har `h.type === 'category' ||`-vakt — men `addCategoryColumn`/`setHeaderRole` sätter ALDRIG type='category', så type-vakten skyddar bara legacy-data. 🔑 RÄTT MÖNSTER FINNS REDAN: `deriveCategories.js:25-42` gör roll-först → type-fallback → namn-fallback. Extrahera den prioritetsordningen till en delad helper (t.ex. `lib/categoryColumns.js`) och peka alla 12 ställen på den. (2) Metadata-nycklarna — `categoryDescriptions`/`categoryImages` är `${namn}::${värde}`; så länge de är namn-nycklade kräver varje rename migrering. Byt till `${roll}::${värde}` (cat/sub-prefixen i catEidType visar vägen) + engångsmigrering av lagrad data. (3) Släpp namnlåset i setHeaderRole + ta bort Tier 1-vakten ur [[category-rename-breaks-lock]].
 
+✅ LAGER 1 LEVERERAT 2026-08-24 (850a4c1): `src/lib/categoryColumns.js` med roll→typ→namn, inkopplad i produktväljaren, CatalogPage.categoryColumns och DocumentPreview.categoryPageMap. Bieffekt som är en FIX: rolltaggade kolumner sorteras på nivå, så Nordbrenn-seeden slutar visa "Sub" över "Main". KVAR: lager 2 (metadata-nycklar `${namn}::${värde}` → `${roll}::${värde}` + migrering) och lager 3 (släpp namnlåset). Notera att lager 1 är försvar på djupet så länge låset finns — värdet realiseras först när 2+3 gör namnen fria.
+
 ORDNING: (1) är säker att göra först (roll-först ändrar inget för kanoniskt namngivna kolumner — regexen matchar ju redan). (2)+(3) hänger ihop och tas tillsammans.
 
 ---
 id: kaisa-lowercase-payloads
-status: todo
+status: done
 priority: P2
 tags: [kaisa, bug, data]
 created: 2026-08-24
@@ -2118,7 +2120,7 @@ FIX EN GÅNG FÖR KLASSEN: mönstren ska MATCHA mot lowercase (som nu) men EXTRA
 
 ---
 id: columns-picker-product-filter
-status: todo
+status: done
 priority: P2
 tags: [editor, sidebar, ux]
 created: 2026-08-24
