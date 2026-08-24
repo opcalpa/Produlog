@@ -103,18 +103,28 @@ export function placeholderInitial(name, sku) {
 // The product NAME column for a header set — the SINGLE canonical pick shared
 // by the catalog cards, the grid, the agent context and the table. Name pattern
 // first (Swedish synonyms incl. "Produkt"/"Ben."), then the first text column
-// that ISN'T a SKU/article-number column, then any text column. Never returns a
-// SKU column when a real name exists — otherwise every card is titled "LYK-101"
-// (cowork 2026-08-18 F7: CatalogPage had a local /name/i-only pick that missed
+// that is neither a SKU/article-number nor a price column, then a code column,
+// and only as a last resort anything text-ish. Never returns a SKU column when
+// a real name exists — otherwise every card is titled "LYK-101" (cowork
+// 2026-08-18 F7: CatalogPage had a local /name/i-only pick that missed
 // "Produkt" and fell back to the first non-image column = SKU).
+//
+// The price exclusion is the same rule fallbackNameIndex already had, and it
+// belongs here too: an UNTYPED price column ("Pris" on a sheet inference never
+// typed) reads as a plain text column, so a name-less sheet titled every card
+// "349". Found by the unit tests 2026-08-25 — the two sibling picks disagreed,
+// which is the same two-images-of-the-data class that has hit four times. When
+// codes are the only thing left, a SKU title is honest; a price title is not.
+const isTextish = (h) => !h.type || h.type === 'text';
 export function nameColumnIndex(headers) {
   if (!Array.isArray(headers)) return -1;
   let i = headers.findIndex((h) => NAME_PATTERNS.test((h.name || '').trim()));
   if (i < 0) {
     i = headers.findIndex((h) =>
-      (!h.type || h.type === 'text') && !SKU_PATTERNS.test((h.name || '').trim()));
+      isTextish(h) && !SKU_PATTERNS.test((h.name || '').trim()) && !isPriceHeader(h));
   }
-  if (i < 0) i = headers.findIndex((h) => !h.type || h.type === 'text');
+  if (i < 0) i = headers.findIndex((h) => isTextish(h) && !isPriceHeader(h));
+  if (i < 0) i = headers.findIndex(isTextish);
   return i;
 }
 

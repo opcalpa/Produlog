@@ -39,8 +39,8 @@ användaren just nu. Värde kan vänta en vecka; skada kan det inte.
 9. ~~`fontsinuse-role-families` + `template-fonts-outside-fontlist`~~ — ✅ KLART 2026-08-25. Roll-familjer härleds nu ur nyckelformen; tre saknade typsnitt tillagda i väljaren. Vakt: tests/e2e/fonts-load.spec.js.
 10. `pagenumber-contrast-fas-c` ✅ KLART 2026-08-25 (datasidor 4.79–7.6, noll under; rest = omslagets siffra, eget kort) + `sista-sidan-balans` ✅ KLART 2026-08-25 (horisontell centrering via delad helper; pagineringen orörd).
 
-**TIER 4 — innan första betalningen**
-11. `readiness-paid-endpoints-metering` · 12. `readiness-account-deletion` · 13. `readiness-tests-ci`
+**TIER 4 — innan första betalningen — ✅ AVKLARAD 2026-08-25**
+11. ~~`readiness-paid-endpoints-metering`~~ ✅ · 12. ~~`readiness-account-deletion`~~ ✅ (rest: samtyckesrutan vid registrering, eget litet kort) · 13. ~~`readiness-tests-ci`~~ ✅ 2026-08-25 — 143 unit-test + lint/unit-grind på varje PR; hittade och fixade två riktiga buggar (pris som produkttitel, osynligt osparat arbete). Två nya kort ur arbetet: `cloud-store-key-uuid-mangling` (P2, kräver migrering) och `syncfromcloud-dead-code` (P3).
 14. `readiness-dev-prod-db-split` — ⬇️ NEDFLYTTAD 2026-08-25 (låg plats 11). Kortets motivering var ett faktafel: juni-avbrottet var en kodregression (`b02ae26` → `ReferenceError: r is not defined`), inte databasen. Den destruktiva vektorn kortet antydde finns inte i koden. Kvar är schemaslarv + smutsiga rader — verkligt men inte akut, och Renofine kör samma uppsättning med 307 migrationer utan att brinna.
 
 **TIER 5 — nya förmågor**
@@ -1189,14 +1189,50 @@ Radering är bara "kontakta oss" idag → rätten till radering är inte handlin
 
 ---
 id: readiness-tests-ci
-status: todo
+status: done
 priority: P2
 tags: [readiness, testing, ci]
 created: 2026-07-11
-updated: 2026-07-11
+updated: 2026-08-25
 ---
-## Minimal testbas + CI-gate (bara det stabila + smärtsamma)
-Noll unit-tester i ~51k LOC. Skriv INTE en full svit på kod som ändrar form — men de STABILA + återkommande-buggiga bitarna är värda vitest: cardColumns namn/SKU/pris-heuristik (buggklass som slagit 4 ggr) + cloud-save/sync-logik (datalossklassen). Sen en enkel ci.yml som gatar PR med `eslint .` + `node evals/agent-route/run.mjs` + `vitest run`. 12 färdiga test-briefs i session_2026-07-11-minnet.
+## ✅ KLART 2026-08-25 — Minimal testbas + CI-gate (bara det stabila + smärtsamma)
+Levererat: `vitest.config.js` + `tests/unit/` (143 test) och `.github/workflows/ci.yml`
+(lint + unit på varje PR och push, **medvetet utan paths-filter** — samma skäl som
+edge-guards.yml). `npm run test:unit`.
+
+- `cardColumns.test.js` (120) — namn/SKU/pris/grossist/kategori-heuristiken, skriven
+  ur riktiga svenska ERB-header-uppsättningar, inte ur regexen.
+- `cloudStorage.test.js` (23) — datalossklassen mot en Supabase-dubbel som faktiskt
+  implementerar den villkorade uppdateringen, så samtidighetsgrinden testas på riktigt
+  i stället för att bara bekräfta att vi anropar rätt metodnamn.
+- **Mutations-verifierat:** fem separata sabotage (avväpnad `lte`-grind, nollad
+  retry-budget, tystad konfliktsignal, borttagen prisuteslutning, återställd
+  `hasPendingSaves`) fäller alla minst ett test.
+
+**TRE FELAKTIGA PREMISSER I KORTET (sju veckor gammalt — mät före du kör):**
+1. *"Noll unit-tester."* Fel sedan augusti: 27 `node --test`-vakter + 9 Playwright-fall
+   fanns redan. Kortet beskrev juli.
+2. *"En enkel ci.yml."* Det fanns redan fyra PR-grindande workflows. Det som SAKNADES
+   var lint — och skälet var att `npm run lint` gav **6004 fel**. Mätningen: 6003 av
+   dem låg i `Design/`, `verify-artifacts/` och `.claude/`. **`src/` var redan rent
+   (0 fel, 11 varningar).** Bruset dolde alltså att grinden gick att slå på direkt;
+   tre ignore-rader räckte. `readiness-polish-p3` säger fortfarande "lint-ignore
+   Design/** + evals/**" — evals/ hade redan ett eget config-block.
+3. *"cloud-**sync**-logik".* Test-brief 4 (`syncFromCloud.test.js`) skrevs inte:
+   `syncFromCloud` är **död kod** (exporterad, aldrig importerad). Se eget kort.
+
+**TVÅ RIKTIGA BUGGAR SOM TESTERNA HITTADE** (båda fixade i samma commit):
+- `nameColumnIndex` uteslöt inte priskolumnen, till skillnad från systerfunktionen
+  `fallbackNameIndex`. En **otypad** priskolumn läser som vanlig text, så ett ark utan
+  namnkolumn titulerade varje kort med sitt PRIS ("349"). Samma
+  två-bilder-av-datat-klass som slagit fyra gånger — de två syskonplockningarna var
+  oense. Träffade kortrubrik, sidomenyns etikett, produktfiltret OCH det Kaisa får
+  veta att produkten heter, samtidigt.
+- `hasPendingSaves()` räknade bara timers och in-flight-räknaren, aldrig `pendingSaves`.
+  En payload överlever sin skrivning på två vägar (flush som fick nätverksfel, och
+  runSave som gett upp efter MAX_RETRIES) och på båda är timern borta och räknaren
+  nollställd. Alltså: **utgångs-beaconen avfyrades aldrig för exakt det arbete som
+  löpte störst risk**, och `switchCatalog` laddade om rakt över det.
 
 ---
 id: readiness-polish-p3
@@ -2431,3 +2467,49 @@ RECON (verifierad): filtreringsvägen är redan generisk — `categoryFilteredRo
 TRE RÄCKEN: (1) AKTIVA FILTER MÅSTE SYNAS STÄNGDA — "Kolumner (2)" eller aktiva kolumnnamn på raden, annars en tyst tillståndsfälla där katalogen är filtrerad utan synlig orsak. (2) TRÖSKEL: bara kolumner med hanterbart antal unika värden (förslag ≤30) listas som valbara; övriga visas dimmade med förklaring — ett filter över 200 unika fritextvärden är brus. (3) FLERVÄRDESCELLER: kolumner vars celler är komma-listor (Colors!) behöver parse-per-värde som Collections (`parseCollections`-mönstret) — v1 kan köra exact-match men då ska Colors-kolumnen få tröskel-dimning, inte ett trasigt filter.
 
 BEROENDE: inget hårt — men [[category-rename-breaks-lock]] bör tas först så väljar-grunden inte kan tappa kolumner under fötterna på den nya pickern.
+
+---
+id: cloud-store-key-uuid-mangling
+status: todo
+priority: P2
+tags: [bug, cloud, data, migration, latent]
+created: 2026-08-25
+---
+## `stripWsPrefix` stympar UUID-team-id → molnraderna har smutsiga `store_key`
+`stripWsPrefix` är `/^ws-[^-]+-/`. `[^-]+` kan inte spänna över bindestrecken i ett
+UUID, så bara UUID:ts FÖRSTA segment tas bort och resten limmas fast på basnyckeln.
+
+Mätt mot prod 2026-08-25: nästan varje `user_data`-rad heter
+`3809-424a-b8bb-661edcca9a2c-produlog-data` i stället för `produlog-data`. Bara två
+team har rena nycklar (från tiden före ws-schemat).
+
+**Ofarligt IDAG** eftersom läsning och skrivning stympar identiskt — App.jsx:s
+bootstrap skickar ws-nyckeln på båda hållen. Den enda anropare som skulle gå sönder,
+`syncFromCloud`, läser den RENA nyckeln och är död kod (eget kort).
+
+⚠️ **Fixa inte med en enradsändring.** Att rätta regexen döper om varje befintlig rads
+`store_key` → alla nuvarande användare tappar sina kataloger. Det här kräver en
+migrering (skriv om `store_key` i tabellen och släpp fixen samtidigt), inte en
+refaktor. Beteendet är tills vidare fastspikat i `tests/unit/cloudStorage.test.js`
+just för att ingen ska "städa" det i förbifarten.
+
+---
+id: syncfromcloud-dead-code
+status: todo
+priority: P3
+tags: [cleanup, cloud, trap]
+created: 2026-08-25
+---
+## `src/lib/syncFromCloud.js` är död kod — och ser ut som moln→lokal-vägen
+Exporterad, aldrig importerad (verifierat 2026-08-25). Den riktiga moln→lokal-vägen är
+`loadStoreForTeam` i App.jsx:174-179.
+
+Värre än vanlig död kod: filen *läser trovärdig ut* — den har en genomtänkt
+moln-vs-lokal-matris, en migreringsgrind för kategorinycklar och kommentarer på
+svenska. Nästa person som felsöker "min data kom inte tillbaka på ny dator" landar här
+och felsöker en fil som aldrig körs. Dessutom använder den den RENA store-nyckeln, som
+inte matchar vad som faktiskt ligger i molnet (se `cloud-store-key-uuid-mangling`) —
+så om någon kopplade in den skulle den tyst hitta noll rader.
+
+Antingen radera, eller koppla in den medvetet efter att nyckelfrågan är löst. Hör
+ihop med de ~1537 raderna död kod i `readiness-polish-p3`.

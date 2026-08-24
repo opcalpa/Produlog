@@ -17,6 +17,7 @@
     "prepare": "husky || true",
     "test:e2e": "playwright test",
     "test:guards": "node --test tests/edge-guards.test.mjs tests/auto-tagged.test.mjs tests/deletion-plan.test.mjs",
+    "test:unit": "vitest run",
     "eval:image-analysis": "node evals/image-analysis/run.mjs"
   },
   "lint-staged": {
@@ -48,6 +49,7 @@
     "postcss": "^8.4.49",
     "tailwindcss": "^3.4.16",
     "vite": "^6.0.3",
+    "vitest": "^4.1.11",
     "wrangler": "^3.90.0"
   }
 }

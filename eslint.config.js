@@ -4,7 +4,18 @@ import reactHooks from 'eslint-plugin-react-hooks'
 import globals from 'globals'
 
 export default [
-  { ignores: ['dist/**', 'node_modules/**', 'functions/**', 'public/**', '.wrangler/**'] },
+  {
+    ignores: [
+      'dist/**', 'node_modules/**', 'functions/**', 'public/**', '.wrangler/**',
+      // Not application code, and the reason `npm run lint` was unusable as a
+      // CI gate: 6003 of its 6004 errors lived here. Design/ holds the redesign
+      // handoff artifacts (reference snippets, not shipped), verify-artifacts/
+      // holds throwaway one-shot verification scripts pasted into a browser,
+      // and .claude/ holds agent workflow scripts. src/ was already clean — the
+      // noise was hiding that, so nobody could gate on it.
+      'Design/**', 'verify-artifacts/**', '.claude/**',
+    ],
+  },
   js.configs.recommended,
   {
     files: ['**/*.{js,jsx}'],

@@ -156,10 +156,20 @@ const pendingSaves = {};
 const retryCounts = {};
 const MAX_RETRIES = 4;
 
-// Are there writes that haven't reached Supabase yet? Used by the
-// beforeunload guard. Synchronous on purpose (no awaiting auth).
+// Are there writes that haven't reached Supabase yet? Used by the beforeunload
+// guard and by switchCatalog before it reloads. Synchronous on purpose (no
+// awaiting auth).
+//
+// pendingSaves MUST be counted, not just the timers and the in-flight counter.
+// A payload survives its write on two paths — a flush that hit a transient
+// error, and a runSave that gave up after MAX_RETRIES — and on both of them the
+// timer is gone and the counter has settled. Reporting "nothing pending" there
+// meant the exit beacon never fired for exactly the work most at risk, and
+// switchCatalog reloaded straight over it. Found by the unit tests 2026-08-25.
 export function hasPendingSaves() {
-  return inFlightCount > 0 || Object.keys(saveTimers).length > 0;
+  return inFlightCount > 0
+    || Object.keys(saveTimers).length > 0
+    || Object.keys(pendingSaves).length > 0;
 }
 
 // Perform one team-scoped write with optimistic concurrency.

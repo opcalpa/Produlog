@@ -1,0 +1,46 @@
+name: ci
+
+# The always-on PR gate: lint + the unit tests for the two bug classes that
+# have actually cost us in prod (cardColumns' header heuristics, and the
+# cloud-save path where work goes missing). Seconds to run, no browser, no
+# secrets, no API keys.
+#
+# ⚠️ DELIBERATELY WITHOUT A paths FILTER, same as edge-guards.yml. Every
+# path-filtered workflow here is one forgotten list entry away from letting a
+# change through, and that happened for real on 2026-08-24 when the eval gate's
+# filter did not cover its own dependency tree. This job is cheap enough that
+# there is nothing to save by filtering.
+#
+# What it deliberately does NOT run: the Playwright smoke suite (smoke.yml,
+# needs a browser), the catalog design lint (design-lint.yml, needs a browser),
+# the conductor evals (evals.yml), and the edge-function guards (edge-guards.yml,
+# kept standalone so a security gate cannot fail because an npm install did).
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  ci:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+
+      - name: Install
+        run: npm ci
+
+      # Errors fail the build; the remaining warnings stay visible without
+      # blocking, so this gate could be turned on today instead of after a
+      # cleanup that would have kept postponing it.
+      - name: Lint
+        run: npm run lint
+
+      - name: Unit tests
+        run: npm run test:unit
