@@ -18,14 +18,14 @@ import { useT } from '../../i18n/useI18n';
 
 const ROLE = { text: 'freeText', shape: 'freeShape', image: 'freeImage' };
 
-function FreeElementView({ pageId, el, editable, zoom }) {
+function FreeElementView({ pageId, el, editable, zoom, overlayRef, onGuides }) {
   const t = useT();
   const select = useCatalogSelectionStore((s) => s.select);
   const toggle = useCatalogSelectionStore((s) => s.toggle);
   const selected = useCatalogSelectionStore((s) => s.selected.some((x) => x.id === el.id));
   const updateElement = useCatalogPageStore((s) => s.updateElement);
   const wrapperRef = useRef(null);
-  const { onPointerDown } = useFreeElementDrag({ pageId, elementId: el.id, zoom, enabled: editable });
+  const { onPointerDown } = useFreeElementDrag({ pageId, elementId: el.id, zoom, enabled: editable, overlayRef, onGuides });
   const { startResize, startRotate } = useElementTransform({ pageId, elementId: el.id, nodeRef: wrapperRef, zoom, enabled: editable });
   const [editing, setEditing] = useState(false);
   const role = ROLE[el.type] || 'freeText';
@@ -118,13 +118,57 @@ function FreeElementView({ pageId, el, editable, zoom }) {
 }
 
 export default function PageElementsOverlay({ pageId, elements = [], editable = false, zoom = 1 }) {
+  const overlayRef = useRef(null);
+  const vGuideRef = useRef(null);
+  const hGuideRef = useRef(null);
+
+  // The drag mutates left/top on the DOM node instead of going through state,
+  // and the guides follow the same rule: written straight to two pre-mounted
+  // lines. A setState per pointermove would re-render every object on the page
+  // just to move one dashed line.
+  const showGuides = useRef((guides) => {
+    const v = guides.find((g) => g.axis === 'v');
+    const h = guides.find((g) => g.axis === 'h');
+    if (vGuideRef.current) {
+      vGuideRef.current.style.display = v ? 'block' : 'none';
+      if (v) vGuideRef.current.style.left = `${v.pos}px`;
+    }
+    if (hGuideRef.current) {
+      hGuideRef.current.style.display = h ? 'block' : 'none';
+      if (h) hGuideRef.current.style.top = `${h.pos}px`;
+    }
+  }).current;
+
   const visible = elements.filter((el) => !el.hidden);
   if (visible.length === 0) return null;
   return (
-    <div data-elements-overlay style={{ position: 'absolute', inset: 0, pointerEvents: 'none' }}>
+    <div ref={overlayRef} data-elements-overlay style={{ position: 'absolute', inset: 0, pointerEvents: 'none' }}>
       {visible.map((el) => (
-        <FreeElementView key={el.id} pageId={pageId} el={el} editable={editable} zoom={zoom} />
+        <FreeElementView
+          key={el.id}
+          pageId={pageId}
+          el={el}
+          editable={editable}
+          zoom={zoom}
+          overlayRef={overlayRef}
+          onGuides={showGuides}
+        />
       ))}
+      {/* Snap guides — same dashed rose line as the older page-edit mode, so
+          the alignment feedback reads identically in both. Mounted hidden and
+          revealed by the drag; only ever one per axis. */}
+      {editable && (
+        <>
+          <div
+            ref={vGuideRef} data-snap-guide="v" aria-hidden
+            style={{ position: 'absolute', top: 0, left: 0, width: 0, height: '100%', borderLeft: '1px dashed #f43f5e', pointerEvents: 'none', zIndex: 60, display: 'none' }}
+          />
+          <div
+            ref={hGuideRef} data-snap-guide="h" aria-hidden
+            style={{ position: 'absolute', left: 0, top: 0, width: '100%', height: 0, borderTop: '1px dashed #f43f5e', pointerEvents: 'none', zIndex: 60, display: 'none' }}
+          />
+        </>
+      )}
     </div>
   );
 }

@@ -1,67 +1,13 @@
 import { useState, useCallback, useRef, useEffect } from 'react';
 import useCatalogPageStore from '../store/useCatalogPageStore';
 import { resizeImage } from '../utils/resizeImage';
-
-const SNAP_THRESHOLD = 5;
+// Snapping lives in lib/snapGuides so the modeless free-object drag
+// (useFreeElementDrag) aligns by exactly the same rules as this older
+// page-edit mode — one vocabulary, two drag paths.
+import { computeGuides } from '../lib/snapGuides';
 
 // Module-level clipboard to avoid re-renders
 let clipboardElements = [];
-
-function computeGuides(elId, rect, allElements, pageW, pageH) {
-  const guides = [];
-  const snapped = { ...rect };
-  const elCenterX = rect.x + rect.width / 2;
-  const elCenterY = rect.y + rect.height / 2;
-  const pageCenterX = pageW / 2;
-  const pageCenterY = pageH / 2;
-  let snappedX = false;
-  let snappedY = false;
-
-  if (Math.abs(elCenterX - pageCenterX) < SNAP_THRESHOLD) {
-    snapped.x = pageCenterX - rect.width / 2;
-    guides.push({ axis: 'v', pos: pageCenterX });
-    snappedX = true;
-  }
-  if (Math.abs(elCenterY - pageCenterY) < SNAP_THRESHOLD) {
-    snapped.y = pageCenterY - rect.height / 2;
-    guides.push({ axis: 'h', pos: pageCenterY });
-    snappedY = true;
-  }
-
-  for (const other of allElements) {
-    if (other.id === elId) continue;
-    const ocx = other.x + other.width / 2;
-    const ocy = other.y + other.height / 2;
-    if (!snappedX && Math.abs(elCenterX - ocx) < SNAP_THRESHOLD) {
-      snapped.x = ocx - rect.width / 2;
-      guides.push({ axis: 'v', pos: ocx });
-      snappedX = true;
-    }
-    if (!snappedY && Math.abs(elCenterY - ocy) < SNAP_THRESHOLD) {
-      snapped.y = ocy - rect.height / 2;
-      guides.push({ axis: 'h', pos: ocy });
-      snappedY = true;
-    }
-  }
-
-  for (const other of allElements) {
-    if (other.id === elId) continue;
-    if (!snappedX && Math.abs(rect.x - other.x) < SNAP_THRESHOLD) {
-      snapped.x = other.x; guides.push({ axis: 'v', pos: other.x }); snappedX = true;
-    }
-    if (!snappedX && Math.abs((rect.x + rect.width) - (other.x + other.width)) < SNAP_THRESHOLD) {
-      snapped.x = other.x + other.width - rect.width; guides.push({ axis: 'v', pos: other.x + other.width }); snappedX = true;
-    }
-    if (!snappedY && Math.abs(rect.y - other.y) < SNAP_THRESHOLD) {
-      snapped.y = other.y; guides.push({ axis: 'h', pos: other.y }); snappedY = true;
-    }
-    if (!snappedY && Math.abs((rect.y + rect.height) - (other.y + other.height)) < SNAP_THRESHOLD) {
-      snapped.y = other.y + other.height - rect.height; guides.push({ axis: 'h', pos: other.y + other.height }); snappedY = true;
-    }
-  }
-
-  return { guides, snapped };
-}
 
 function clamp(v, min, max) {
   return Math.min(max, Math.max(min, v));
