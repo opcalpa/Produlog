@@ -4,6 +4,10 @@ name: evals
 # adjustments) and buildCatalogPlan's decisions against silent drift. 0 credits,
 # no API key, no secrets. Only esbuild is installed (it bundles the pure core's
 # extensionless imports), so this never touches the CDN-tarball deps.
+#
+# ⚠️ Sökvägslistan nedan MÅSTE täcka bundlens hela transitiva träd, annars kan en
+# ändring gå förbi grinden. Regenerera listan när en import läggs till:
+#   node -e "const{build}=require('esbuild');build({stdin:{contents:[\"export{resolveVibe}from'./src/agent/vibeRules.js';\",\"export{buildCatalogPlan}from'./src/agent/buildCatalogPlan.js';\",\"export{routeCommand}from'./src/agent/commandRules.js';\"].join('\\n'),resolveDir:'.',loader:'js'},bundle:true,format:'esm',platform:'node',write:false,metafile:true}).then(r=>console.log(Object.keys(r.metafile.inputs).filter(f=>f.startsWith('src/')).sort().join('\\n')))"
 
 on:
   push:
@@ -12,14 +16,22 @@ on:
       - 'src/agent/**'
       - 'src/utils/inferColumnTypes.js'
       - 'src/utils/cardColumns.js'
+      - 'src/utils/csv.js'
       - 'src/data/catalogTemplates.js'
+      - 'src/lib/accessoryColumns.js'
+      - 'src/lib/layoutNormalize.js'
+      - 'src/lib/productsPerPage.js'
       - 'evals/conductor/**'
   pull_request:
     paths:
       - 'src/agent/**'
       - 'src/utils/inferColumnTypes.js'
       - 'src/utils/cardColumns.js'
+      - 'src/utils/csv.js'
       - 'src/data/catalogTemplates.js'
+      - 'src/lib/accessoryColumns.js'
+      - 'src/lib/layoutNormalize.js'
+      - 'src/lib/productsPerPage.js'
       - 'evals/conductor/**'
   workflow_dispatch:
 
