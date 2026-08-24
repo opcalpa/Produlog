@@ -37,7 +37,7 @@ användaren just nu. Värde kan vänta en vecka; skada kan det inte.
 **TIER 3 — trovärdighet**
 8. `i18n-inspector-svenska` — ⚠️ INAKTUELLT KORT, mät före du kör: i18n-skivorna i augusti stängde det. Inspektorn har 237 t()-anrop och en/sv är i PARITET (1430 nycklar vardera, noll saknade); strängarna kortet nämner (LAYOUT, PER ROW, DENSITY, ACCESSORIES) finns inte kvar. Kvar: ETT hårdkodat "Data" i elementBodies.jsx + en lint-vakt mot nya hårdkodade strängar. Skriv om kortet till den städningen.
 9. ~~`fontsinuse-role-families` + `template-fonts-outside-fontlist`~~ — ✅ KLART 2026-08-25. Roll-familjer härleds nu ur nyckelformen; tre saknade typsnitt tillagda i väljaren. Vakt: tests/e2e/fonts-load.spec.js.
-10. `pagenumber-contrast-fas-c` + `sista-sidan-balans` — små saker en betalande katalogkund märker direkt.
+10. `pagenumber-contrast-fas-c` ✅ KLART 2026-08-25 (datasidor 4.79–7.6, noll under; rest = omslagets siffra, eget kort) + `sista-sidan-balans` — kvar.
 
 **TIER 4 — innan första betalningen**
 11. `readiness-dev-prod-db-split` — EXAKT uppsättningen bakom 3-dagars-avbrottet i juni.
@@ -910,6 +910,20 @@ updated: 2026-07-13
 done: 2026-07-13 — Betalvilja har nu någonstans att landa OCH mäts. Ny /pricing-route (src/components/auth/PricingPage.jsx, publik): ärlig beta-framing ("gratis under beta, så här blir det vid launch, betausers låser early-bird"), 3 tiers (Beta gratis / Studio €15 / Team €49, "planned"), + HÅRD signal-fångst: "I'd pay for this"-mejlformulär som insertar i contact_messages (→ notify-contact → Calles inbox, samma pipeline som landningens kontakt) + PostHog-event (pricing_intent/pricing_tier_click, gatade av consent). Ingångar: landningens PRICE-rad ("see pricing →"), footer ("pricing"), OCH in-app Upgrade-knappen (bg-remove-premium) → /pricing i st.f. window.alert. Klick = starkaste efterfrågesignalen, nu spårbart. Build+lint rent.
 ## Prissignal: Vanessa vill betala men hittar ingen prissida
 Cowork R6 fynd 3e: enda betalsignalen i appen är "Background remove PREMIUM · Free preview: first 3 images" — bra diskret. Men när betalviljan väl finns finns ingenstans att gå: landningssidan säger bara "Free during private beta". Lägg en enkel pris-sektion/sida (även om priset är "beta = gratis, detta kommer kosta X vid launch") så att betalvilja kan landa någonstans och mätas (klick = starkaste signalen).
+
+---
+id: pagenumber-cover-and-per-page-allow
+status: todo
+priority: P3
+tags: [design, evals, polish, cover]
+created: 2026-08-25
+---
+## Omslagets sidnummer + design-lintens allow är för grov (per roll, inte per sida)
+Två sammanhängande rester efter [[pagenumber-contrast-fas-c]] 2026-08-25.
+
+**1. Omslagets siffra.** Datasidornas sidnummer härleds nu ur papperet och klarar 4.5–7.6. SPECIALSIDOR (omslag, säsong, brand, TOC) behåller den ljusa neutralen `#9ca3af`, eftersom siffran där ligger på en komponerad yta — en hjältebild vars ton koden inte känner. På mörka omslag läser den bra (editorial-red passerar), på ljusa gör den det inte (warm-sand 2.0, nordic-minimal/tokyo/rayon 2.54). Det är samma klass som text-över-omslagsbild, som redan har en lösning i huset: scrim (`coverScrim`) eller `onDark`-logiken i FrontCoverContent. FÖRSLAG: låt sidnumret på specialsidor följa samma onDark-bedömning som omslagets övriga text, i stället för en fast neutral.
+
+**2. Grinden kan inte uttrycka sanningen.** `allow.lowContrastRoles` gäller en roll på ALLA sidor i fixturen. Fyra fixtures måste därför allow-lista `pageNumber` för OMSLAGETS skull — vilket samtidigt gör grinden blind för en framtida regression på deras DATASIDOR. Elementets id (`page::pageNumber`) är detsamma på varje sida, så `lowContrastElementIds` hjälper inte heller. FÖRSLAG: låt `auditInPage` bära sidindex/sidtyp per violation och tillåt `allow.lowContrastRoles` att kvalificeras (t.ex. `"pageNumber@special"`). Då blir allow-posten exakt så bred som sanningen. (Att i stället ge specialsidors sidnummer ett EGET element-id vore mer objektkontrakts-riktigt men orphanar befintliga overrides — väg det.)
 
 ---
 id: sista-sidan-balans
@@ -1905,14 +1919,22 @@ MEDVETET UNDANTAG som INTE ska ändras: omslagets hjältebild pekar på `cover` 
 
 ---
 id: pagenumber-contrast-fas-c
-status: todo
+status: done
 priority: P3
 tags: [design, evals, polish, templates]
 created: 2026-08-23
 ---
 ## Fas C-polering: sidnumrens kontrast är under WCAG i 5 av 7 mallar
 Design-lintens ratchet accepterar idag `pageNumber` som "recessiv furniture" i warm-sand, aesop-clean, nordic-minimal, editorial-red och (nytt 2026-08-23) tokyo-precision + rayon-pro — men siffrorna är låga: 2.54 i tabellmallarna, ~2.0 i warm-sand. Det är listat som MEDVETET dämpat, inte bortsopat, men bör avgöras: antingen (a) höj `pageNumberColor`/opaciteten globalt tills alla mallar klarar 4.5 (sidnummer är liten text), eller (b) bekräfta att sidnummer är ren furniture och sänk kravet för just den rollen med skriven rationale i golden.json.
-REKOMMENDATION: (a) — ett sidnummer man inte kan läsa i en PDF-utskrift är ett äkta kvalitetsfel för en betalande katalogkund, och lyftet är en enda nyckel i mall-datan.
+✅ LÖST 2026-08-25 med alternativ (a), men INTE som kortet trodde. Det var aldrig "en nyckel i mall-datan": INGEN mall satte `pageNumberColor` — alla åtta föll igenom till ett hårdkodat `#9ca3af` i DocumentPreview. Alltså EN fallback att rätta, inte åtta.
+
+FIXEN HÄRLEDER i stället för att hårdkoda: `furnitureColor(papper)` i utils/contrast.js ger den LJUSASTE (mest återhållsamma) ton som ändå klarar 4.5, i papperets egen färgfamilj. Furniture-intentionen behålls, läsbarheten vinner — och det fungerar på en användares egen brand-färg lika bra som på de åtta mallarna. 🔑 Andra ledet är inte kosmetik: `quietReadable` ensam hade GJORT Luxury Noir SÄMRE (7.6 → 4.8) eftersom den siktar på precis 4.5; `furnitureColor` behåller därför den föredragna tonen när den redan räcker. En fix som försämrar en mall som redan var bra är ingen fix. Dessutom ett steg FÖRBI tröskeln, inte precis på den — Aesop landade annars på exakt 4.50 och en avrundning i grinden kunde fälla den på 4.49.
+
+MÄTT (datasidor, alla 8 mallar): före 1.64–2.54 med sju under 4.5 — efter **4.79–7.6, noll under**. Luxury Noir oförändrad. `pageNumber` BORTTAGEN ur allow-listan för aesop-clean, luxury-noir, editorial-red och swiss-index — fyra fixtures ratchetar nu hårdare än före. De fyra som behåller posten gör det ENBART för omslagets skull (warm-sand, nordic-minimal, tokyo-precision, rayon-pro).
+
+🔑 GRINDEN FÄLLDE TVÅ AV MINA FÖRSÖK, båda för att jag GISSADE var siffran ligger: först antog jag att bakgrunden alltid är papperet (omslagets siffra ligger på hjältebilden → 3.33), sedan att omslagsbilden är `page.backgroundImage` (den kommer från omslagsMOTORN, så villkoret slog aldrig till). Rätt villkor är sidTYPEN. Specialsidor behåller därför den ljusa neutralen — se `pagenumber-cover-and-per-page-allow` för resten.
+
+URSPRUNGLIG REKOMMENDATION: (a) — ett sidnummer man inte kan läsa i en PDF-utskrift är ett äkta kvalitetsfel för en betalande katalogkund.
 Verifiera: `node evals/design-lint/run.mjs --verbose`, töm sedan `pageNumber` ur allow-listorna.
 
 ---

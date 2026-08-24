@@ -13,7 +13,7 @@
   "fixtures": [
     {
       "id": "maja-warm-sand",
-      "_note": "Endast dämpade sidnummer (recessiv furniture, ~2.0). Fas C-kandidat: bump pageNumber-opacitet.",
+      "_note": "Endast dämpade sidnummer (recessiv furniture, ~2.0). Fas C-kandidat: bump pageNumber-opacitet. | pageNumber 2026-08-25: DATASIDORNAS sidnummer klarar nu 4.5 (härledd ur papperet, furnitureColor). Kvar är ENBART OMSLAGETS siffra, som ligger på en komponerad yta vars ton koden inte känner — samma klass som text-över-omslagsbild, inte samma som papperskontrast. Allow-posten är därför för GROV: den täcker rollen på alla sidor, inte bara omslaget. Se BACKLOG pagenumber-cover-and-per-page-allow.",
       "allow": {
         "lowContrastRoles": [
           "pageNumber"
@@ -33,22 +33,20 @@
     },
     {
       "id": "argile-aesop-clean",
-      "_note": "Endast dämpade sidnummer. Fas C-kandidat.",
+      "_note": "Endast dämpade sidnummer. Fas C-kandidat. | pageNumber BORTTAGEN ur allow-listan 2026-08-25: fallbacken är inte längre hårdkodad #9ca3af utan härledd ur papperet (furnitureColor), så alla mallar klarar 4.5. Grinden fäller nu en regression i stället för att acceptera den.",
       "allow": {
-        "lowContrastRoles": [
-          "pageNumber"
-        ],
+        "lowContrastRoles": [],
         "lowContrastElementIds": [],
         "orphanOk": false
       }
     },
     {
       "id": "maja-nordic-minimal",
-      "_note": "STRESS-TEST-kors (maja-data på nordic-mall). Sidnummer + dämpat grått pris (productMeta 2.85 på vitt) = ÄKTA Fas C-mål: prisläsbarheten bör höjas.",
+      "_note": "STRESS-TEST-kors (maja-data på nordic-mall). Sidnummer + dämpat grått pris (productMeta 2.85 på vitt) = ÄKTA Fas C-mål: prisläsbarheten bör höjas. | pageNumber 2026-08-25: DATASIDORNAS sidnummer klarar nu 4.5 (härledd ur papperet, furnitureColor). Kvar är ENBART OMSLAGETS siffra, som ligger på en komponerad yta vars ton koden inte känner — samma klass som text-över-omslagsbild, inte samma som papperskontrast. Allow-posten är därför för GROV: den täcker rollen på alla sidor, inte bara omslaget. Se BACKLOG pagenumber-cover-and-per-page-allow.",
       "allow": {
         "lowContrastRoles": [
-          "pageNumber",
-          "productMeta"
+          "productMeta",
+          "pageNumber"
         ],
         "lowContrastElementIds": [],
         "orphanOk": false
@@ -56,18 +54,16 @@
     },
     {
       "id": "nordbrenn-editorial-red",
-      "_note": "STRESS-TEST-kors. LÖST 2026-08-25 (Calles beslut): kickern var accentröd #e63b2e = 3.69 och priset gråbrunt #8a7d6b = 3.55 — den MINSTA texten på kortet hade LÄGST kontrast, tvärtemot vad läsbarhet kräver i tryck. Mallen kör nu accent #c22a1e (5.09) + pris #6f6355 (5.16), och paletten editorial-red bär samma vivid så onboardingens editorial-preset inte skriver tillbaka den ljusa röda. Tre allow-poster BORTTAGNA i samma svep: productEyebrow + productPrice är nu ÖVER 4.5, och productCard var STALE — den producerade inga brott i rapporten (descColor renderas inte vid cardDensity 'minimal'). Kvar: bara pageNumber (2.24), samma recessiva furniture som warm-sand/aesop-clean/tokyo — hanteras samlat i BACKLOG pagenumber-contrast-fas-c. Ratchet-poster måste stämma, annars döljer de exakt det de ska synliggöra.",
+      "_note": "STRESS-TEST-kors. LÖST 2026-08-25 (Calles beslut): kickern var accentröd #e63b2e = 3.69 och priset gråbrunt #8a7d6b = 3.55 — den MINSTA texten på kortet hade LÄGST kontrast, tvärtemot vad läsbarhet kräver i tryck. Mallen kör nu accent #c22a1e (5.09) + pris #6f6355 (5.16), och paletten editorial-red bär samma vivid så onboardingens editorial-preset inte skriver tillbaka den ljusa röda. Tre allow-poster BORTTAGNA i samma svep: productEyebrow + productPrice är nu ÖVER 4.5, och productCard var STALE — den producerade inga brott i rapporten (descColor renderas inte vid cardDensity 'minimal'). Kvar: bara pageNumber (2.24), samma recessiva furniture som warm-sand/aesop-clean/tokyo — hanteras samlat i BACKLOG pagenumber-contrast-fas-c. Ratchet-poster måste stämma, annars döljer de exakt det de ska synliggöra. | pageNumber BORTTAGEN ur allow-listan 2026-08-25: fallbacken är inte längre hårdkodad #9ca3af utan härledd ur papperet (furnitureColor), så alla mallar klarar 4.5. Grinden fäller nu en regression i stället för att acceptera den.",
       "allow": {
-        "lowContrastRoles": [
-          "pageNumber"
-        ],
+        "lowContrastRoles": [],
         "lowContrastElementIds": [],
         "orphanOk": false
       }
     },
     {
       "id": "maja-tokyo-precision",
-      "_note": "NY 2026-08-23 (tabell-mall, täcker PreviewTable-renderaren). Baseline: endast dämpade sidnummer (2.54) — samma recessiva furniture som warm-sand/aesop-clean. Fas C-kandidat: bump pageNumber-opacitet globalt.",
+      "_note": "NY 2026-08-23 (tabell-mall, täcker PreviewTable-renderaren). Baseline: endast dämpade sidnummer (2.54) — samma recessiva furniture som warm-sand/aesop-clean. Fas C-kandidat: bump pageNumber-opacitet globalt. | pageNumber 2026-08-25: DATASIDORNAS sidnummer klarar nu 4.5 (härledd ur papperet, furnitureColor). Kvar är ENBART OMSLAGETS siffra, som ligger på en komponerad yta vars ton koden inte känner — samma klass som text-över-omslagsbild, inte samma som papperskontrast. Allow-posten är därför för GROV: den täcker rollen på alla sidor, inte bara omslaget. Se BACKLOG pagenumber-cover-and-per-page-allow.",
       "allow": {
         "lowContrastRoles": [
           "pageNumber"
@@ -78,7 +74,7 @@
     },
     {
       "id": "argile-rayon-pro",
-      "_note": "NY 2026-08-23 (andra tabell-mallen). Baseline: endast dämpade sidnummer (2.54), samma som ovan.",
+      "_note": "NY 2026-08-23 (andra tabell-mallen). Baseline: endast dämpade sidnummer (2.54), samma som ovan. | pageNumber 2026-08-25: DATASIDORNAS sidnummer klarar nu 4.5 (härledd ur papperet, furnitureColor). Kvar är ENBART OMSLAGETS siffra, som ligger på en komponerad yta vars ton koden inte känner — samma klass som text-över-omslagsbild, inte samma som papperskontrast. Allow-posten är därför för GROV: den täcker rollen på alla sidor, inte bara omslaget. Se BACKLOG pagenumber-cover-and-per-page-allow.",
       "allow": {
         "lowContrastRoles": [
           "pageNumber"
@@ -89,11 +85,9 @@
     },
     {
       "id": "nordbrenn-swiss-index",
-      "_note": "NY 2026-08-25 (mall 8, kall grid-mall — täcker grid-renderaren med cardDensity 'normal'). Baseline: ENDAST dämpade sidnummer (2.17), exakt samma recessiva furniture som warm-sand/aesop-clean/nordic-minimal/tokyo — ingen mall-specifik dispens. Priset klarar 6.58 (#0b52a0 mot #e8eef3) och namnet 15.41, alltså inga produktdata-brott. Sidnumret hanteras samlat i BACKLOG pagenumber-contrast-fas-c.",
+      "_note": "NY 2026-08-25 (mall 8, kall grid-mall — täcker grid-renderaren med cardDensity 'normal'). Baseline: ENDAST dämpade sidnummer (2.17), exakt samma recessiva furniture som warm-sand/aesop-clean/nordic-minimal/tokyo — ingen mall-specifik dispens. Priset klarar 6.58 (#0b52a0 mot #e8eef3) och namnet 15.41, alltså inga produktdata-brott. Sidnumret hanteras samlat i BACKLOG pagenumber-contrast-fas-c. | pageNumber BORTTAGEN ur allow-listan 2026-08-25: fallbacken är inte längre hårdkodad #9ca3af utan härledd ur papperet (furnitureColor), så alla mallar klarar 4.5. Grinden fäller nu en regression i stället för att acceptera den.",
       "allow": {
-        "lowContrastRoles": [
-          "pageNumber"
-        ],
+        "lowContrastRoles": [],
         "lowContrastElementIds": [],
         "orphanOk": false
       }

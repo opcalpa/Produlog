@@ -19,6 +19,7 @@ import useProfileStore from '../../store/useProfileStore';
 import { lifestyleBandConfig, resolveLifestyleImage, lifestylePanelBg } from '../../lib/lifestyleBand';
 import { projectRowsForLang } from '../../utils/langVariants';
 import { categoryColumnsOf } from '../../lib/categoryColumns';
+import { furnitureColor } from '../../utils/contrast';
 
 const MM_TO_PX = 3.78;
 const PAGE_GAP = 32;
@@ -753,7 +754,25 @@ export default function DocumentPreview({
                       ...(documentStyles.pageNumberPosition === 'bottom-center' || !documentStyles.pageNumberPosition
                         ? { left: 0, right: 0, textAlign: 'center' }
                         : {}),
-                      fontFamily: documentStyles.fontFamily, fontSize: documentStyles.pageElementFontSize || 9, color: documentStyles.pageNumberColor || documentStyles.pageElementColor || '#9ca3af',
+                      fontFamily: documentStyles.fontFamily, fontSize: documentStyles.pageElementFontSize || 9, color: documentStyles.pageNumberColor || documentStyles.pageElementColor
+                        // FALLBACKEN är härledd ur PAPPERET, inte hårdkodad. Ett fast
+                        // #9ca3af gav 1.64–2.54:1 i 7 av 8 mallar — läsbart på skärm,
+                        // borta i tryck, och en tryckt katalog är hela produktens syfte.
+                        // furnitureColor behåller #9ca3af där det redan räcker (Luxury
+                        // Noirs mörka duk) och sänker bara tonen där det inte gör det.
+                        //
+                        // MEN bara när bakgrunden VERKLIGEN är papperet. En SPECIALSIDA
+                        // (omslag, säsong, brand, TOC) är en egen komponerad yta — omslagets
+                        // mörka botten kommer från omslagsmotorns hjältebild, inte från
+                        // page.backgroundImage, så ett villkor på DEN missade fallet och en
+                        // mörk pappershärledd ton försvann rakt in i bilden (uppmätt 3.33).
+                        // Känner vi sidans egen färg används den; annars den ljusa neutralen,
+                        // som är det som läser på ett okänt foto. Användarens eget val rörs aldrig.
+                        || (entry.type === 'special'
+                          ? (entry.page?.customBg
+                            ? furnitureColor(entry.page.customBg)
+                            : '#9ca3af')
+                          : furnitureColor(documentStyles.catalogBgColor || documentStyles.bgColor || '#ffffff')),
                       zIndex: 2,
                     }}
                   >
@@ -1017,7 +1036,25 @@ export default function DocumentPreview({
                     ...(documentStyles.pageNumberPosition === 'bottom-center' || !documentStyles.pageNumberPosition ? { left: 0, right: 0, textAlign: 'center' } : {}),
                     left: documentStyles.pageNumberPosition === 'bottom-left' ? pageMargin : undefined,
                     right: documentStyles.pageNumberPosition === 'bottom-right' ? pageMargin : undefined,
-                    fontFamily: documentStyles.fontFamily, fontSize: documentStyles.pageElementFontSize || 9, color: documentStyles.pageNumberColor || documentStyles.pageElementColor || '#9ca3af',
+                    fontFamily: documentStyles.fontFamily, fontSize: documentStyles.pageElementFontSize || 9, color: documentStyles.pageNumberColor || documentStyles.pageElementColor
+                        // FALLBACKEN är härledd ur PAPPERET, inte hårdkodad. Ett fast
+                        // #9ca3af gav 1.64–2.54:1 i 7 av 8 mallar — läsbart på skärm,
+                        // borta i tryck, och en tryckt katalog är hela produktens syfte.
+                        // furnitureColor behåller #9ca3af där det redan räcker (Luxury
+                        // Noirs mörka duk) och sänker bara tonen där det inte gör det.
+                        //
+                        // MEN bara när bakgrunden VERKLIGEN är papperet. En SPECIALSIDA
+                        // (omslag, säsong, brand, TOC) är en egen komponerad yta — omslagets
+                        // mörka botten kommer från omslagsmotorns hjältebild, inte från
+                        // page.backgroundImage, så ett villkor på DEN missade fallet och en
+                        // mörk pappershärledd ton försvann rakt in i bilden (uppmätt 3.33).
+                        // Känner vi sidans egen färg används den; annars den ljusa neutralen,
+                        // som är det som läser på ett okänt foto. Användarens eget val rörs aldrig.
+                        || (entry.type === 'special'
+                          ? (entry.page?.customBg
+                            ? furnitureColor(entry.page.customBg)
+                            : '#9ca3af')
+                          : furnitureColor(documentStyles.catalogBgColor || documentStyles.bgColor || '#ffffff')),
                   }}>
                     {documentStyles.pageNumberFormat === 'dash' ? `— ${idx + 1} —` : documentStyles.pageNumberFormat === 'of-total' ? `${idx + 1} of ${allPages.length}` : `${idx + 1}`}
                   </div>

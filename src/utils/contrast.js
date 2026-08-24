@@ -52,3 +52,49 @@ export function pickPlaceholderAccent(pageBgHex, fallbackAccent) {
   if (lum > 0.85) return fallbackAccent || '#cbd5e1'; // light page: soft slate
   return fallbackAccent || '#9ca3af'; // mid-toned page
 }
+
+// Den TYSTASTE tonen som fortfarande går att läsa.
+//
+// Sidnummer och liknande "möbeltextur" ska vara diskreta — men 7 av 8 mallar
+// föll tillbaka på ett hårdkodat #9ca3af som ger 1.64–2.54:1 mot sina papper.
+// På skärm anar man siffran; i en UTSKRIVEN katalog, som är hela produktens
+// syfte, är den borta. Kunden bläddrar i sin egen katalog och hittar inte sidan.
+//
+// I stället för en ny hårdkodad färg (som bara skulle vara rätt för ETT papper)
+// härleds tonen ur papperet: blanda papperets egen färg mot sin kontrastpol tills
+// `target` nås, och stanna DÄR. Resultatet är den ljusaste — alltså mest
+// återhållsamma — ton som klarar kravet, i papperets egen färgfamilj. Fungerar
+// lika bra på Luxury Noirs mörka duk som på Warm Sands varma, och på en
+// användares egen brand-färg.
+export function quietReadable(bgHex, { target = 4.5, fallback = '#9ca3af' } = {}) {
+  const bg = hexToRgb(bgHex);
+  if (!bg) return fallback;
+  const lb = luminance(bgHex);
+  // Ljust papper → gå mot svart. Mörkt papper → gå mot vitt.
+  const pole = lb > 0.45 ? { r: 0, g: 0, b: 0 } : { r: 255, g: 255, b: 255 };
+  const toHex = (v) => Math.round(v).toString(16).padStart(2, '0');
+  const mix = (t) => `#${toHex(bg.r + (pole.r - bg.r) * t)}${toHex(bg.g + (pole.g - bg.g) * t)}${toHex(bg.b + (pole.b - bg.b) * t)}`;
+  // Ett steg FÖRBI tröskeln, inte precis på den: annars landar t.ex. Aesop Clean
+  // på exakt 4.50 och en avrundning i grinden (som mäter renderad rgb, inte den
+  // här hexen) kan fälla den på 4.49. Marginalen kostar en knappt synlig nyans.
+  for (let t = 0.05; t <= 1.0001; t += 0.02) {
+    const lt = luminance(mix(t));
+    const ratio = (Math.max(lt, lb) + 0.05) / (Math.min(lt, lb) + 0.05);
+    if (ratio >= target) return mix(Math.min(1, t + 0.02));
+  }
+  return lb > 0.45 ? '#000000' : '#ffffff';
+}
+
+// Möbel-färg (sidnummer m.fl.): behåll den föredragna tonen om den redan är
+// läsbar mot papperet, annars den tystaste ton som klarar kravet.
+//
+// 🔑 Det andra ledet är inte kosmetik: `quietReadable` ensam hade GJORT Luxury
+// Noir sämre (7.6 → 4.8), eftersom den siktar på precis 4.5. En fix som
+// försämrar en mall som redan var bra är ingen fix.
+export function furnitureColor(bgHex, preferred = '#9ca3af', target = 4.5) {
+  if (!hexToRgb(bgHex) || !hexToRgb(preferred)) return preferred;
+  const lt = luminance(preferred);
+  const lb = luminance(bgHex);
+  const ratio = (Math.max(lt, lb) + 0.05) / (Math.min(lt, lb) + 0.05);
+  return ratio >= target ? preferred : quietReadable(bgHex, { target, fallback: preferred });
+}
