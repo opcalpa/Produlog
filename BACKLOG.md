@@ -1959,3 +1959,113 @@ created: 2026-08-24
 Klassen är generell och kommer återkomma: **varje gång ett objekt får en ny roll eller börjar renderas, kan design-lint se något den inte såg förut.** Det är precis meningen med grinden, men den ska smälla lokalt, inte på main.
 
 FÖRSLAG: (a) enklast — lägg till en rad i /Users/calpa/Developer/Produlog/CLAUDE.md: rör du en Preview*-renderare, roleTypography, catalogOverrides eller catalogTemplates → kör `npm run eval:design-lint` INNAN push; eller (b) husky pre-push-hook som kör linten när just de sökvägarna är ändrade (~80 s, acceptabelt vid push men för långsamt för varje commit). REKOMMENDATION: (a) först — (b) riskerar att bli irriterande nog att man använder --no-verify.
+
+---
+id: scope-vocabulary-per-anchor
+status: todo
+priority: P2
+tags: [editor, inspector, ux, architecture]
+created: 2026-08-24
+---
+## Scope-vokabulär: visa BARA de scoper som är sanna för det markerade objektet
+Calle 2026-08-24: "ifall dessa förflyttningar, storleksändringar etc ska gälla genomgående i katalogen (Alla sidor) eller just för detta objekt … kanske blir det This Page, Alla Product Pages eller sist All Pages."
+
+Detta kort är PARAPLYET/beslutet. De tre korten under det (`page-scope-data-pages`, `master-free-objects`, `product-object-position-offset`) är byggstegen.
+
+FINNS REDAN: `ScopeToggle` i /Users/calpa/Developer/Produlog/src/components/catalog/inspector/controls.jsx ger tvåställig "Alla \<roll\> (N)" vs "Bara detta / Bara dessa N". Den är ROLL-baserad, inte sid-baserad. `overrides`-kartan bär både stil OCH geometri (dx/dy, logoScale, rotation) — se `useCoverDrag`/`useCoverTransform` — så per-objekt-justeringar är redan icke-destruktiva och rider på Ångra + moln-synk.
+
+🔑 **KÄRNBESLUTET: scope är inte EN axel utan flera, för att objekt är förankrade i olika saker.** En universell treställig växel (This Page / All Product Pages / All Pages) exponerar kombinationer som är meningslösa för hälften av objekten — och lockar in i pagineringsfällan nedan.
+
+| Objektklass | Förankrat i | Ärliga scoper |
+|---|---|---|
+| productName/Price/Image/Eyebrow/Rule, tableColumnHeader | en RAD (`row-<rowId>::<slot>`) | Det här objektet · Alla av rollen ← FINNS |
+| Sidbakgrund, marginal, master-header/footer, miljöbild-zon | en SIDTYP | Den här sidan · Alla produktsidor · Alla sidor ← `page-scope-data-pages` |
+| Fria objekt (`page.elements`) | en SID-INSTANS | Den här sidan (idag) · Alla produktsidor ← `master-free-objects` |
+| Omslag/TOC/Brand/Season | unika sidor | frågan uppstår inte |
+
+⚠️ **PAGINERINGSFÄLLAN — läs innan något sid-scope byggs.** Produktsidorna är HÄRLEDDA: `allPages` i DocumentPreview.jsx:304-319 expanderar EN `pageOrder`-post (`__data_pages__`) till N sidor utifrån vad pagineringshookarna MÄTER. Lägg till en produkt, ändra per rad eller typsnittsstorlek — och kort nr 7 flyttar från sida 2 till sida 3. En justering nycklad på "sida 3" byter alltså tyst innehåll. Det är objektkontraktet baklänges: en ankarpunkt som ser stabil ut men inte är det. Därför får ett sid-scope ALDRIG bära produktinnehåll, bara sid-möbler där drift är uthärdlig.
+
+UI-REGEL som följer: Inspectorn visar scope-knapparna för den klass det markerade objektet tillhör — aldrig en generell trestegsväxel. Etiketterna skrivs i objektets språk ("Alla priser (23)", "Alla produktsidor"), inte som en abstrakt nivåskala.
+
+---
+id: page-scope-data-pages
+status: todo
+priority: P2
+tags: [editor, inspector, ux]
+created: 2026-08-24
+---
+## "Den här sidan" för sid-möbler på produktsidor (bakgrund, marginal)
+Steg 1 ur [[scope-vocabulary-per-anchor]]. Vanligaste riktiga önskan: "gör kapitelöppnaren mörk", "ge den här uppslaget mer luft".
+
+LÄGET IDAG: special-sidor HAR per-sida-färger — `page.customBg` / `customTextColor`, satta via `setPageColors(pageId, colors)` (useCatalogPageStore.js:486) och lästa i DocumentPreview.jsx:602 (`entry.type === 'special' && entry.page?.customBg`). **Produktsidor har ingenting** — de faller på globala `documentStyles.catalogBgColor`, och det finns inte ens en post per datasida att hänga något på (`pageOrder` har EN `__data_pages__`-post).
+
+VAL AV ANKARE — det här är kortets egentliga beslut:
+- (a) **Sidindex** (`dataIndex`). Enklast, men driver med pagineringen: lägger man till produkter blir "sida 3" en annan sida. Matchar dock användarens mentala modell "det tredje arket".
+- (b) **Kategori-start** — nyckla på "sidan där kategori X börjar". STABIL under paginering (kategorin flyttar med sitt innehåll) och matchar exakt den vanligaste avsikten, kapitelöppnaren. Kräver att `categoryPageMap` (DocumentPreview.jsx:255-268) redan räknar ut vilken sida en kategori startar på — den finns för TOC:en.
+- REKOMMENDATION: **(b) som primärt ankare, (a) som medveten fallback** för sidor utan kategoristart, tydligt märkt i UI:t som "sida 3 (flyttar om innehållet ändras)". Bygg aldrig (a) tyst.
+
+OMFATTNING (håll den liten): bakgrundsfärg + textfärg först. Marginal senare — den ändrar pagineringen och därmed vilken sida som ÄR sida 3, alltså en återkopplingsslinga som måste tänkas igenom separat.
+
+VAKTA: bare/PDF-vägen (`?bare=1`) måste rendera samma sid-färger, annars ser exporten annorlunda ut än editorn. Se regressionspunkterna i [[reference_pagination_engine]].
+
+---
+id: master-free-objects
+status: todo
+priority: P2
+tags: [editor, free-objects, ux]
+created: 2026-08-24
+---
+## Fria objekt som upprepas på ALLA produktsidor (vattenstämpel, säsongsbadge)
+Steg 2 ur [[scope-vocabulary-per-anchor]] — och den enda genuint NYA förmågan i klustret.
+
+LÄGET IDAG: fria objekt bor i `specialPages[pageId].elements` och renderas av `PageElementsOverlay`, som bara monteras från `SpecialPagePreview` — alltså BARA på special-sidor. Datasidor har ingen overlay alls. Det enda som upprepas på varje datasida idag är master-header/footer, och de är hårdkodade textrader i DocumentPreview.jsx (~rad 690-740), inte objekt.
+
+UPPGIFTEN: en ny store-skiva `masterElements: []` (samma elementform som `page.elements`: type/x/y/width/height/…) + rendera `<PageElementsOverlay>` med den listan i datasidans gren av DocumentPreview. Overlayn är redan sid-agnostisk — den tar `pageId`, `elements`, `editable`, `zoom` — så renderingen är i princip gratis. Smart guides följer med automatiskt sedan 182c579.
+
+FRÅGOR ATT LÖSA FÖRE BYGGE:
+1. **Redigeras var?** Ett master-objekt syns på N sidor. Redigerar man det på sida 2 ska ändringen slå på alla — det är hela poängen — men markeringen måste visa VILKEN instans man tog i. Förslag: elementets id är detsamma på alla sidor (`master::el_7`), selektionen är per objekt (inte per instans), och Inspectorn skriver "Alla produktsidor" i scope-raden.
+2. **Undantag per sida?** Motstå i v1. "Dölj på den här sidan" är en `overrides`-post och kan komma senare — men bara om behovet visar sig, annars blir master-objekt lika rörigt som det de ersätter.
+3. **PDF/bare** måste rendera dem (`editable=false` → overlayn är redan inert men positionerad, precis vad som behövs).
+4. **Z-ordning** mot produktkorten: master-objekt ovanpå, som ett vattenmärke — men overlayn är `pointerEvents:none` på tomma ytor, så korten är fortsatt klickbara.
+
+VÄRDE: det här är det som gör "spara om till egen mall" verkligt kraftfullt — en mall kan bära ett återkommande grafiskt element, inte bara stilnycklar.
+
+---
+id: product-object-position-offset
+status: todo
+priority: P3
+tags: [editor, free-objects, design, taste]
+created: 2026-08-24
+---
+## Flytta produktkortens delar på canvas — med "Alla" som förvalt scope
+Steg 3 ur [[scope-vocabulary-per-anchor]]. **Bygg först när steg 1 och 2 visat att behovet finns.**
+
+LÄGET IDAG: produktkortens objekt (namn, pris, bild, överrad, avdelare) går INTE att dra. Drag/resize/rotate finns bara på omslagsobjekt (`useCoverDrag` + `useCoverTransform`, roll-gatade i `CoverTransformFrame.SUPPORTED`) och på fria objekt (`useFreeElementDrag`). Produktkorten layoutas av mallen; Inspectorn ändrar storlek/typografi/färg, inte position.
+
+MUSKELN FINNS: `coverTransform(o)` i /Users/calpa/Developer/Produlog/src/lib/coverObjects.js:18 gör redan `{dx, dy, rotation}` → `{transform: 'translate(...) rotate(...)'}`, och renderarna kör redan `applyStyle(bas, overrideStyle(overrides, eid))` på varje objekt. Ett positions-offset per produktobjekt är alltså: skriv dx/dy till `overrides[eid]` och sprid in `coverTransform(...)` i samma style-merge. INGEN ny datamodell, ingen ny skrivväg — samma icke-destruktiva karta som redan bär Ångra, persist och "återställ överskrivningar".
+
+🔑 **SMAKRÄCKET — det här är kortets viktigaste rad.** Smak är vallgraven, och en mall är ett designat system. Fri positionering av pris och namn per kort är den snabbaste vägen till en katalog som ser hemmagjord ut. Därför: scope-växeln ska stå på **"Alla priser"** som förval när man drar ett produktobjekt, så att en flytt normalt betyder "jag designar om MALLEN", inte "jag pillar på ett kort". Per-kort-avvikelse ska kräva ett aktivt val till "Bara detta".
+
+KONSEKVENS AV FÖRVALET: ett roll-globalt offset kan inte bo i `overrides` (som är per element-id) utan behöver nycklar i `documentStyles` — t.ex. `nameOffsetX/Y`, `priceOffsetX/Y`. Det är den egentliga nya ytan i kortet, och den ska in i `SaveAsTemplateModal`s `LAYOUT_KEYS` så en sparad mall bär flyttningarna.
+
+VAKTA: design-lint (selekterbarhets-gaten) kör på renderad DOM — ett `transform` på ett objekt får inte göra det oselekterbart eller flytta det utanför sidan. Kör `npm run eval:design-lint` innan push.
+
+---
+id: full-template-override-semantics
+status: todo
+priority: P3
+tags: [templates, ux, data]
+created: 2026-08-24
+---
+## En full-mall ERSÄTTER dina per-objekt-justeringar — säg det i dialogen
+Upptäckt vid recon 2026-08-24 för [[scope-vocabulary-per-anchor]]. Ingen bugg, men en tyst semantik som kommer bita.
+
+`SaveAsTemplateModal` sparar i två smaker: `kind:'style'` (bara valda stilnycklar) och `kind:'full'` — en hel katalog-snapshot via `getCatalogSnapshot()` (useCatalogPageStore.js:571): documentStyles + specialPages + pageOrder + **overrides** + sidstorlek. Bra: dina dragna omslagsobjekt och fria objekt FÖLJER redan med i en full-mall.
+
+TVÅ SAKER ANVÄNDAREN INTE KAN SE:
+1. `loadCatalogState` (useCatalogPageStore.js:580) gör `patch.overrides = p.overrides || {}` — den **ersätter** hela override-kartan, slår inte ihop. Applicerar du en full-mall på en katalog du finjusterat försvinner dina justeringar (Ångra finns, men överraskningen är kvar).
+2. Overrides är nycklade på rad-id (`row-col_1755…::name`). `genId()` i useTableStore.js:51 seedar från `Date.now()` och räknar upp, så id:n är i praktiken unika mellan kataloger → produktjusteringarna i en full-mall matchar ALDRIG en annan katalogs rader. De följer med som död vikt (inte fel styling — bara bloat).
+
+SLUTSATS: en full-mall betyder "**bli den här katalogens design**", inte "lägg mina finjusteringar ovanpå". Det är rätt semantik för "spara min katalog som mall" och fel för "ta med finliret till nästa katalog".
+
+FIX-SKISS: (a) en rad i spara-dialogen som säger vad full-läget gör vid apply; (b) en kryssruta "ta med per-objekt-justeringar" som vid av strippar `overrides` ur snapshotten (mindre mall, inget skräp); (c) överväg att strippa `row-*`-nycklar automatiskt när en full-mall appliceras på en ANNAN katalog än den sparades från — de kan per definition inte matcha.
