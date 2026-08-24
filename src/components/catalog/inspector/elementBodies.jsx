@@ -499,7 +499,7 @@ export function SectionBody({ single, onSnapshot }) {
       </div>
 
       <div className="pl-mono" style={{ fontSize: 10, color: 'var(--fg-4)', marginTop: 14, lineHeight: 1.55 }}>
-        {t('elSectionEditsPre', isSub ? t('elCatHeaderSub') : t('elCatHeaderMain'))} <strong>Data</strong> {t('elSectionEditsPost')}
+        {t('elSectionEditsPre', isSub ? t('elCatHeaderSub') : t('elCatHeaderMain'))} <strong>{t('navTables')}</strong> {t('elSectionEditsPost')}
       </div>
     </div>
   );

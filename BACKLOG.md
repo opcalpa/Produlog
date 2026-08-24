@@ -838,13 +838,24 @@ Trigger: när beta-outreach gett tillräckligt med signal/feedback. Innehåll: p
 
 ---
 id: i18n-inspector-svenska
-status: todo
+status: done
 priority: P2
 tags: [i18n, ux, inspector, cowork-feedback]
 created: 2026-07-10
 updated: 2026-07-10
 ---
-## Fullständig svenska i höger-inspektorn (halvöversatt idag)
+## ✅ I HUVUDSAK LÖST — stängt 2026-08-25 efter MÄTNING, inte efter att ha körts som skrivet
+Kortet skrevs 2026-07-10. i18n-skivorna i augusti (session 08-19b: ram, inspektor ~100 nycklar, element-selektion ~250 nycklar) åt upp det utan att kortet uppdaterades.
+
+MÄTT 2026-08-25 före något arbete: inspektor-filerna har 237 `t()`-anrop, och `translations.js` har **1430 nycklar i BÅDE en och sv — noll saknade åt något håll**. De exakta strängar kortet klagar på (LAYOUT, PER ROW, DENSITY, ACCESSORIES) finns inte kvar i koden.
+
+KVAR VAR EN ENDA: `elementBodies.jsx` hårdkodade `<strong>Data</strong>` i hjälptexten under kategori-rubriksektionen — och den var dessutom FEL i svenska, för fliken heter "Tabeller". Nu `t('navTables')`.
+
+LÄXA: ett kort som ligger sju veckor beskriver inte nödvändigtvis nuläget. Mät före du kör — annars bygger man om något som redan är byggt.
+
+REST (eget litet kort om Calle vill): en lint-vakt mot nya hårdkodade strängar i inspector-filerna, så halvläget inte kan återuppstå tyst.
+
+## HISTORIK — Fullständig svenska i höger-inspektorn (halvöversatt 2026-07-10)
 Cowork-rapport 2026-07-10 fynd 6 (Håkan E2E): SV-läget översätter vänsterpanelen men hela höger-inspektorn förblir engelsk (LAYOUT, PER ROW, DENSITY, ACCESSORIES, "Link products with an Accessory of column") och brödtext under TYPOGRAFI. Halvöversatt känns mindre pålitligt än helt engelskt — premium-personan straffar inkonsekvens.
 Omfattning: Inspector-panelerna (CatalogInspector, panelControls-primitiverna, AccessoryStrip-kontroller, typografi-sektionerna) behöver t()-nycklar + svenska strängar i translations.js. Stort men mekaniskt — gör i ett svep så inget nytt halvläge uppstår, och lint-vakta gärna hårdkodade strängar i inspector-filerna efteråt.
 
