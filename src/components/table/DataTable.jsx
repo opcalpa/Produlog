@@ -908,8 +908,31 @@ export default function DataTable({
   const isPasteableCol = (header) =>
     header && header.type !== 'image' && header.type !== 'image-library';
 
+  // Which surface owns the keyboard right now. The grid listens on `document`,
+  // so it hears every keystroke on the page — including ones meant for Kaisa.
+  // Focus alone could not tell them apart: clicking inside Kaisa's panel but
+  // missing her textarea (a message, a chip, the padding) leaves focus on a
+  // plain div or on <body>, exactly like clicking a grid cell does. The old
+  // tagName guard therefore let those keystrokes through and they overwrote the
+  // anchor cell — Enter even appended a phantom row — silently. Tracking the
+  // last POINTERDOWN models the user's actual intent: "I clicked into Kaisa,
+  // so what I type next belongs to Kaisa." Any surface that owns the keyboard
+  // marks itself with data-keyboard-scope.
+  const keyboardOwnedElsewhereRef = useRef(false);
+
   useEffect(() => {
+    function onPointerDown(e) {
+      const t = e.target;
+      keyboardOwnedElsewhereRef.current =
+        typeof t?.closest === 'function' && !!t.closest('[data-keyboard-scope]');
+    }
     function onKey(e) {
+      if (keyboardOwnedElsewhereRef.current) {
+        // Still on screen → the grid stays silent. Gone (closed via Escape,
+        // say) → release the grid without waiting for another click.
+        if (document.querySelector('[data-keyboard-scope]')) return;
+        keyboardOwnedElsewhereRef.current = false;
+      }
       // Never hijack the browser's copy/paste while typing in a field.
       const tag = (e.target?.tagName || '').toLowerCase();
       if (tag === 'input' || tag === 'textarea' || e.target?.isContentEditable) return;
@@ -1082,8 +1105,13 @@ export default function DataTable({
         }
       }
     }
+    // Capture phase: the flag must be set before any stopPropagation upstream.
+    document.addEventListener('pointerdown', onPointerDown, true);
     document.addEventListener('keydown', onKey);
-    return () => document.removeEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('pointerdown', onPointerDown, true);
+      document.removeEventListener('keydown', onKey);
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 

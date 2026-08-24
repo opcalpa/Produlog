@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect } from 'react';
 
 export const FONT_WEIGHTS = [
   { value: 100, label: 'Thin' },
@@ -131,36 +131,29 @@ export function preloadAllFonts() {
 }
 
 export default function useGoogleFonts(fontNames) {
-  const linkRef = useRef(null);
-  const prevUrlRef = useRef(null);
+  // Depend on the URL STRING, never on the array's identity.
+  //
+  // The old version keyed the effect on `fontNames` and kept a `prevUrlRef`
+  // "nothing changed" short-circuit. Those two combined into a silent killer:
+  // CatalogPage rebuilds this array on every render whose `specialPages`
+  // changed, so the effect re-ran constantly — the CLEANUP removed the
+  // stylesheet, and the body then hit `url === prevUrlRef.current` and returned
+  // early WITHOUT putting it back. The catalog's font was requested once, then
+  // unloaded for good, and every page fell back to the browser's default serif.
+  //
+  // Measured before the fix (MutationObserver on <head>, swiss-index fixture):
+  // "ADD …family=Archivo…" immediately followed by "REMOVE …", zero Archivo
+  // FontFace objects, and the rendered text measuring pixel-identical to serif.
+  // A URL-string dep makes the "unchanged" case a no-op by definition, so the
+  // short-circuit that caused the bug is no longer needed at all.
+  const url = buildGoogleFontsUrl(fontNames);
 
   useEffect(() => {
-    const url = buildGoogleFontsUrl(fontNames);
-
-    // No change needed
-    if (url === prevUrlRef.current) return;
-    prevUrlRef.current = url;
-
-    // Remove old link if any
-    if (linkRef.current) {
-      linkRef.current.remove();
-      linkRef.current = null;
-    }
-
-    // Nothing to load
-    if (!url) return;
-
+    if (!url) return undefined;
     const link = document.createElement('link');
     link.rel = 'stylesheet';
     link.href = url;
     document.head.appendChild(link);
-    linkRef.current = link;
-
-    return () => {
-      if (linkRef.current) {
-        linkRef.current.remove();
-        linkRef.current = null;
-      }
-    };
-  }, [fontNames]);
+    return () => link.remove();
+  }, [url]);
 }

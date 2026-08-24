@@ -986,14 +986,27 @@ Tre relaterade datalucker i src/lib/cloudStorage.js: (1) misslyckad debounced sa
 
 ---
 id: readiness-pdf-endpoint-hardening
-status: todo
+status: done
 priority: P2
 tags: [readiness, security, api, cost]
 created: 2026-07-11
-updated: 2026-07-11
+updated: 2026-08-25
+done: 2026-08-25
 ---
-## PDF-endpoint: kräv JWT + blockera SSRF-path + rate-limit
-functions/api/render-pdf.js:33-40 är oautentiserad, validerar path bara med startsWith('/') → `//attacker.com/x` löses till extern origin som headless-browsern navigerar (SSRF), och vem som helst kan starta betald Browser Rendering (kostnad/DoS på Calles konto). Fix: verifiera Supabase-JWT server-side, avvisa path om ej `^/(?!/)` (blockera `//` + backslash) eller hårdpinna origin-hostname, lägg per-user rate-limit.
+## ✅ LÖST 2026-08-25 — PDF-endpoint: JWT-krav + SSRF-stopp + burst-broms
+URSPRUNG: functions/api/render-pdf.js var oautentiserad och validerade path bara med `startsWith('/')`.
+
+**SSRF — verifierat, inte antaget.** `new URL('//attacker.com/x', origin)` löses till `https://attacker.com/x`, och den headless-browsern navigerade dit **med anroparens seedade localStorage-credentials**. Nu avvisas `//`-prefix och backslash, och efter parse krävs dessutom `target.origin === origin` (hängslen och livrem — vad parsern än gör får den inte lämna origin). Testet läser gate-villkoret ORDAGRANT ur källfilen så det inte kan divergera, och skriver ut vad gamla regeln hade släppt igenom: `//attacker.com/x` och `/\attacker.com` → båda `https://attacker.com`.
+
+**AUTH.** Supabase-token verifieras server-side mot `/auth/v1/user`. Projektets URL är PINNAD i koden, medvetet — att härleda den ur tokenens `iss` hade låtit en angripare peka verifieringen mot sin egen alltid-ja-server. Både URL och publishable key är publika (ligger i klient-bundlen), så pinningen läcker ingenting. `/demo/*` lämnas ÖPPET by design: en besökare som exporterar demo-katalogen är ett trattsteg, inte missbruk — att gate:a det hade brutit gästflödet.
+
+**BACK-COMPAT:** tokenen plockas ur `auth.value` (sessions-bloben klienten redan skickar) ELLER ur en `Authorization: Bearer`-header → ExportDialog behövde inte ändras. Både plain JSON och `base64-`-wrappad sessionslagring hanteras, så en supabase-js-bump inte tyst gör varje export till 401.
+
+**COOKIES:** `domain` pinnas nu till target-hosten i stället för att tas från request-bodyn.
+
+**RATE-LIMIT:** en ÄRLIG burst-broms (5/min per user-id eller IP) — per isolate, alltså INTE en global limiter. Kommentaren i koden säger det rakt ut så den inte förväxlas med det riktiga skyddet. Se `pdf-endpoint-durable-ratelimit`.
+
+KVAR: bygg grönt, SSRF-svit 10/10 + token-extraktion 5/5. Ej drivet mot prod-endpointen (kräver deploy + Browser Rendering).
 
 ---
 id: readiness-paid-endpoints-metering
@@ -1008,14 +1021,25 @@ analyze-image/analyze-design/pixabay-search saknar per-user-mätning (till skill
 
 ---
 id: readiness-imgly-agpl-license
-status: todo
+status: accepted-debt
 priority: P2
 tags: [readiness, legal, dependencies]
 created: 2026-07-11
-updated: 2026-07-11
+updated: 2026-08-25
 ---
-## Beslut: AGPL-3.0 på @imgly/background-removal i kommersiell closed-source
-IMG.LY dual-licensar (AGPL default ELLER betald kommersiell). AGPL §13:s nätverksklausul är oförenlig med proprietär SaaS om man inte har kommersiell licens. Ofarligt nu (pre-revenue, solo) men blir en riktig blockerare vid fundraise/förvärv/skala. Sleeper — inte panik-riv, men fatta ett MEDVETET beslut: (a) skaffa IMG.LY-kommersiell licens, eller (b) planera byte till permissivt/server-side cutout. Bara känna till skulden räcker på kort sikt.
+## ✅ BESLUTAT 2026-08-25 (Calle): AGPL-skulden accepteras MEDVETET, med tröskel
+IMG.LY dual-licensar (AGPL default ELLER betald kommersiell). AGPL §13:s nätverksklausul är oförenlig med proprietär SaaS om man inte har kommersiell licens. Ofarligt nu (pre-revenue, solo) men blir en riktig blockerare vid fundraise/förvärv/skala.
+
+**BESLUT: alternativ (c) — acceptera medvetet nu.** Ingen licens köps, inget bibliotek byts i dag. Skillnaden mot i går är att skulden är REGISTRERAD med en tröskel, inte glömd — det är den skillnaden som räknas juridiskt och i en due diligence.
+
+**TRÖSKEL — åtgärdas FÖRE det som inträffar först:**
+1. Första betalande kunden, ELLER
+2. Första riktiga investerar-/förvärvssamtalet (redan ett datarum-samtal räknas), ELLER
+3. `@imgly/background-removal` börjar köras server-side (skulle utlösa §13 skarpare än klient-side gör).
+
+**ÅTGÄRD när tröskeln nås:** köp IMG.LY-kommersiell licens (snabbast, löpande kostnad) eller byt till permissivt/server-side cutout (engångsbygge, cutout-kvalitet måste utvärderas). Beslutet tas DÅ, med intäkt eller finansiering på plats.
+
+Kortet lämnas öppet som `accepted-debt` — det ska INTE stängas, för då försvinner tröskeln ur synfältet.
 
 ---
 id: readiness-dev-prod-db-split
@@ -1684,14 +1708,36 @@ updated: 2026-08-18
 done: 2026-08-18 (commit <pending>, live-verifierat lokalt) — 3 delar: (A) CatalogPage displayRows + tocCategories projicerar grupperingskolumnens variant-värde för aktivt språk (brytning/sort/bild-lookup på bas-värde, visning på översatt) — grupp-rubriker + TOC blir översatta. (B) commandRules: "översätt kategorierna till X" riktar kategorikolumnen (role category-* / isCategoryHeader) i st.f. beskrivnings-kolumnen → skapar Kategori (ES)-variant via samma translate-mode/add_language_column. (C) activeLangVisibility tar grupperingskolumner som "synliga" så F6-notisen inte felflaggar en kategori-översättning (kategori-kol är sällan en kort-kolumn). Verifierat E2E i Chrome: "översätt kategorierna till spanska" → Kategori (Español)-variant (Plädar→Mantas, Filtar→Mantas gruesas); byt till Español → katalogen HELÖVERSATT (MANTAS/MANTAS GRUESAS/COJINES + spanska beskrivningar), ingen ⚠. routing 25/25, F6/cat 6/6, build rent. Möjlig förbättring: dedup unika kategorivärden före översättning (idag per-rad; Haiku deterministisk nog men N celler → N översättningar). Relaterat: [[cowork-lang-switch-no-visible-effect]]. Se F6.
 
 ---
-id: cowork-grid-keystrokes-while-panel-open
+id: pdf-endpoint-durable-ratelimit
 status: todo
+priority: P3
+tags: [readiness, security, api, cost, cloudflare]
+created: 2026-08-25
+---
+## PDF-endpointens rate-limit är per isolate, inte global
+Härdningen 2026-08-25 lade en burst-broms (5/min per user/IP) i render-pdf.js. Den är ÄRLIGT etiketterad i koden som otillräcklig: Workers-isolat är per-colo och kortlivade, så en angripare som sprider anrop över colos — eller bara väntar ut en eviction — passerar obehindrat. Den stoppar det billiga fallet (en klient i tight loop mot ett isolat) och inget mer.
+
+För ett riktigt tak krävs delad state: en KV- eller Durable-Object-binding, som Calle måste lägga till i Pages-projektet (Settings → Functions → Bindings) innan koden kan använda den. Därför P3 och separat kort — auth-grinden är det som faktiskt stänger kostnadsläckan i dag (bara inloggade kan rendera icke-demo-sidor), rate-limiten är andra försvarslinjen.
+
+---
+id: cowork-grid-keystrokes-while-panel-open
+status: done
 priority: P2
 tags: [sil-proposal, cowork-proposed, ux, safety]
 created: 2026-08-18
-updated: 2026-08-18
+updated: 2026-08-25
+done: 2026-08-25
 ---
-## [P2] Rutnätet tar emot tangenttryck när Kaisa-panelen är öppen
+## ✅ LÖST 2026-08-25 — rutnätet tar inte längre emot tangenttryck som hör till Kaisa
+ROTORSAK: DataTable lyssnar på `document`, så den hör VARJE tangenttryck på sidan. Vakten var `e.target.tagName !== input/textarea` — och den räcker inte, för ett klick inne i Kaisas panel som missar textarean lämnar fokus på en vanlig `div` eller på `<body>`, **exakt som ett klick i en rutnätscell gör**. De två fallen går inte att skilja åt på fokus.
+
+FIX: spåra senaste POINTERDOWN i stället för fokus — det modellerar användarens faktiska avsikt ("jag klickade in i Kaisa, alltså hör det jag skriver till Kaisa"). Ytor som äger tangentbordet märker sig med `data-keyboard-scope`; Kaisas panel gör det nu. Vakten släpper rutnätet igen om scope-elementet försvunnit ur DOM:en (stängt med Escape) utan att kräva ett nytt klick. Lyssnaren är registrerad i CAPTURE-fas så flaggan hinner sättas före ev. stopPropagation uppströms.
+
+VERIFIERAT MED A/B PÅ RIKTIGA APPEN (lokal dev, /demo → Maja, identisk sekvens två gånger; enda skillnaden var om `data-keyboard-scope` fanns kvar):
+- **UTAN vakten — buggen reproducerad:** rader 20 → **21** (spökrad) och cell `Bedroom` → `fyll i beskrivningarna` (produktdata överskriven). Exakt Coworks F8.
+- **MED vakten:** rader 20 → 20, data oförändrad.
+
+🔑 MÄT-LÄXA (samma familj som [[reference_measure_dont_derive]]): de tre första verifieringsförsöken gav falskt "läcka". Orsaken var att ett klick i en cell öppnar celleditorn DIREKT (Edit Lock olåst by default), så "celleditor öppen" mätte klicket, inte tangenttrycket — och Escape stänger inte den editorn. Ett grönt/rött utfall från EN körning bevisar ingenting när utgångsläget inte är kontrollerat; A/B mot samma app var det som gjorde det till ett bevis.
 Cowork F8. Vid ett klick som tekniskt hamnade utanför Kaisas textfält skrevs texten rakt in i den aktiva rutnätscellen (skrev över en befintlig beskrivning) och Enter skapade en ny tom rad (10→11), utan varning. Konsekvensen — att skriva till AI-assistenten och i stället tyst radera produktdata + skapa spökrader — är en dyr felväg. FÖRSLAG: rutnätet bör inte ta emot fritext/Enter när en modal/panel (Kaisa) har fokus, eller Kaisas fält bör greedy-fånga fokus när panelen öppnas. Se F8.
 
 ---
@@ -1965,12 +2011,65 @@ TVÅ BUGGAR HITTADE UNDER BYGGET, båda nu regressionsfall i `evals/conductor` (
 KVAR: Inspectorns fritextfält (`inspector-freetext-values`) kan nu kalla samma `solveItemsPerRow` — helpern är byggd för att delas.
 
 ---
-id: small-text-contrast-editorial-red
+id: google-fonts-unloaded-after-first-render
+status: done
+priority: P1
+tags: [bug, fonts, catalog, rendering]
+created: 2026-08-25
+done: 2026-08-25
+---
+## ✅ LÖST 2026-08-25 (P1) — katalogens typsnitt laddades av och kom aldrig tillbaka
+Hittad av en olycka: Swiss Index renderades i SERIF trots `fontFamily: 'Archivo'`. Första hypotesen (headless når inte Google Fonts) föll när nätet var uppe igen och CSS-anropet svarade **200** — men typsnittet ritade fortfarande serif. Editorial Bold var lika drabbad, alltså inte mall-specifikt.
+
+ROTORSAK i `src/hooks/useGoogleFonts.js`: effekten kedjades på `fontNames` (en ARRAY) och hade dessutom en `prevUrlRef`-genväg "url oförändrad → returnera". De två tillsammans blev en tyst dödare:
+1. CatalogPage bygger om arrayen varje render vars `specialPages` ändrats (`useMemo`-dep) → ny identitet → effekten kör om.
+2. **Cleanup tar bort `<link>`-taggen.**
+3. Effektkroppen träffar `url === prevUrlRef.current` → **returnerar tidigt utan att lägga tillbaka den.**
+
+Typsnittet hämtades alltså en gång och avlastades sedan för gott; hela katalogen föll tillbaka på webbläsarens default-serif.
+
+MÄTT FÖRE (MutationObserver på `<head>`, swiss-index-fixturen): `ADD …family=Archivo…` följt av `REMOVE …`, **0** Archivo-FontFace-objekt, och texten pixelidentisk i bredd med `serif` (261 px mot sans 289).
+MÄTT EFTER: link-taggen ligger kvar, **27** FontFace-objekt, bredd **287** ≠ serif. Editorial Bold renderar nu Inter som avsett.
+
+FIX: kedja effekten på URL-STRÄNGEN i stället för arrayens identitet. Då blir "oförändrat" en no-op per definition och genvägen som orsakade buggen behövs inte alls — den togs bort.
+
+🔑 LÄXA: `document.fonts.check()` ljuger (räknar fallback som träff). Det som avgjorde var att MÄTA textbredd mot `serif` och `sans-serif` och att observera DOM-mutationerna. Släkt med [[fontsinuse-role-families]] och [[template-fonts-outside-fontlist]] — de rör VILKA familjer som samlas in; det här rörde att den insamlade familjen aldrig blev kvar.
+
+---
+id: accent-as-text-unguarded
 status: todo
+priority: P2
+tags: [design, accessibility, palettes, architecture]
+created: 2026-08-25
+---
+## `mapPaletteToTemplate` skriver accentColor RÅTT — men accent är TEXT sedan 2026-08-23
+Hittad när small-text-contrast-fixen kontrollerades längs onboardingvägen (2026-08-25).
+
+`src/lib/paletteMapping.js:142` bär kommentaren *"Price is TEXT → guard readability; accentColor/border keep the raw hue"*. Den premissen var sann när den skrevs. Den slutade vara sann **2026-08-23**, när kickern fick en egen roll: `roleTypography.js:38` sätter `productEyebrow`-färgen till `ds.eyebrowColor || ds.accentColor || ds.headingColor`. Accenten renderas alltså som **8px text** — den minsta texten i hela katalogen — men går fortfarande oguardad genom palett-mappningen (`priceColor` guardas, `accentColor` inte, paletteMapping.js:143 vs 163).
+
+KONSEKVENS: vilken användarpalett eller brand-färg som helst med en ljus/svag vivid ger en oläsbar kicker på VARJE mall som renderar productEyebrow. Editorial-red-fallet plåstrades genom att mörka palettens vivid, men det är en punktfix på ETT värde — nästa brand-färg en användare släpper in träffar samma hål.
+
+Samma klass som ratchet-felet 08-23 och `productsPerPage`-formeln 08-24: **ett antagande som var sant en gång, upprepat utan omprövning efter att verkligheten ändrades.** Kommentaren i koden är beviset — den beskriver ett system som inte längre finns.
+
+FÖRSLAG (kräver Calles smakbeslut, därför inte gjort direkt): guarda accenten för TEXT-användning utan att röra hue för borders/marks. Konkret: låt `productEyebrow` läsa en härledd `eyebrowColor = ensureReadable(accentColor, bg)` i stället för rå `accentColor`, så behåller `accentColor` sin råa hue där den är dekor (linjer, prickar, coverAccent) och blir läsbar bara där den är text. Alternativ B: guarda `accentColor` i patchen — enklare, men ändrar dekor-hue för alla användare, vilket är en riktig designändring.
+
+---
+id: small-text-contrast-editorial-red
+status: done
 priority: P2
 tags: [design, evals, accessibility, templates]
 created: 2026-08-24
+done: 2026-08-25
 ---
+## ✅ LÖST 2026-08-25 (Calles beslut: alternativ a — mörka färgerna)
+Kickern `accentColor` **#e63b2e → #c22a1e** (3.69 → **5.09**) och priset `priceColor` **#8a7d6b → #6f6355** (3.55 → **5.16**), båda mot papper #f5f0eb. Storlekarna orörda → paginering och radräkning oförändrade. Uttrycket består: fortfarande röd kicker och dämpat gråbrunt pris, två steg djupare.
+
+**FYND UNDER FIXEN — halvfixen som nästan slank igenom:** `src/lib/onboardingStyle.js:15` parar "editorial"-preseten (templateId `editorial-red`) MED paletten `editorial-red`, och `mapPaletteToTemplate` skriver `accentColor: vivid` **RÅTT** — bara `priceColor` går genom `ensureReadable` (paletteMapping.js:143,163). En ny användare som väljer Editorial i onboardingen hade alltså fått tillbaka #e63b2e ovanpå mallens fix. Därför mörkades palettens vivid i `src/data/palettes.js` också. Se nytt kort `accent-as-text-unguarded` för den generella luckan.
+
+RATCHET STÄDAD: `nordbrenn-editorial-red` i golden.json tappade TRE allow-poster — `productEyebrow` + `productPrice` klarar nu 4.5, och `productCard` var **stale** (producerade inga brott alls; descColor renderas inte vid `cardDensity: 'minimal'`). Kvar: bara `pageNumber` (2.24) → [[pagenumber-contrast-fas-c]]. VERIFIERAT: `npm run eval:design-lint` 7 gröna / 0 röda med den strama listan.
+
+---
+## HISTORIK (problembeskrivningen som ledde till beslutet)
 ## Editorial Bold: den MINSTA texten på kortet har LÄGST kontrast (kicker 3.69, pris 3.55)
 Upptäckt när CI-failet på 87355ac granskades i efterhand (2026-08-24). Mot papper #f5f0eb:
 - kicker "01 · PENDANTS" — accentröd #e63b2e, **8px** → **3.69:1**

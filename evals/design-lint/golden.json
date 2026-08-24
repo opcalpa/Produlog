@@ -56,13 +56,10 @@
     },
     {
       "id": "nordbrenn-editorial-red",
-      "_note": "STRESS-TEST-kors. RÄTTAD 2026-08-24: den gamla noteringen påstod 'priceColor=accent' — FEL. Priset är #8a7d6b (dämpad gråbrun) = 3.55 mot papper #f5f0eb; det är KICKERN som är accentröd #e63b2e = 3.69. Båda ligger alltså i samma spann, men av olika skäl, och båda är UNDER WCAG AA för normal text. productEyebrow tillkom 2026-08-23 och blev synlig för linten först när kickern fick egen roll (den ärvde productCard förut). ÖPPET BESLUT (se BACKLOG small-text-contrast-editorial-red): kickern är 8px och priset 9px — den MINSTA texten på kortet ligger lägst i kontrast, vilket är tvärtemot vad läsbarhet kräver, särskilt i tryck. Antingen mörka accenten/priset tills 4.5 nås, eller bekräfta medvetet med skriven rationale.",
+      "_note": "STRESS-TEST-kors. LÖST 2026-08-25 (Calles beslut): kickern var accentröd #e63b2e = 3.69 och priset gråbrunt #8a7d6b = 3.55 — den MINSTA texten på kortet hade LÄGST kontrast, tvärtemot vad läsbarhet kräver i tryck. Mallen kör nu accent #c22a1e (5.09) + pris #6f6355 (5.16), och paletten editorial-red bär samma vivid så onboardingens editorial-preset inte skriver tillbaka den ljusa röda. Tre allow-poster BORTTAGNA i samma svep: productEyebrow + productPrice är nu ÖVER 4.5, och productCard var STALE — den producerade inga brott i rapporten (descColor renderas inte vid cardDensity 'minimal'). Kvar: bara pageNumber (2.24), samma recessiva furniture som warm-sand/aesop-clean/tokyo — hanteras samlat i BACKLOG pagenumber-contrast-fas-c. Ratchet-poster måste stämma, annars döljer de exakt det de ska synliggöra.",
       "allow": {
         "lowContrastRoles": [
-          "pageNumber",
-          "productPrice",
-          "productCard",
-          "productEyebrow"
+          "pageNumber"
         ],
         "lowContrastElementIds": [],
         "orphanOk": false

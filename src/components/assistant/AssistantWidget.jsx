@@ -887,6 +887,11 @@ export default function AssistantWidget() {
       {open && (
         <div
           className="pl-grid-menu border rounded-lg"
+          // Claims the keyboard while the panel is open. DataTable listens on
+          // `document`, so without this marker a click in here that misses the
+          // textarea let the next keystroke land in the active grid cell —
+          // overwriting product data silently. See DataTable's pointerdown guard.
+          data-keyboard-scope="assistant"
           onDragOver={(e) => { e.preventDefault(); setDragOver(true); }}
           onDragLeave={() => setDragOver(false)}
           onDrop={handleDrop}

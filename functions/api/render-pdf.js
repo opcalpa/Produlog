@@ -15,6 +15,80 @@
 
 import puppeteer from '@cloudflare/puppeteer';
 
+// PUBLIC Supabase coordinates — deliberately not secrets: both values ship in
+// the client bundle. They are pinned HERE (rather than derived from the token's
+// `iss`) precisely because the token is attacker-controlled: a forged JWT can
+// claim any issuer, and validating it against the issuer it names would let an
+// attacker point verification at their own always-say-yes server.
+// Override per-environment with SUPABASE_URL / SUPABASE_ANON_KEY Pages vars.
+const SUPABASE_URL_FALLBACK = 'https://ouobcxtqrpwilwoscqsq.supabase.co';
+const SUPABASE_KEY_FALLBACK = 'sb_publishable_TpSTv5pcE04Hy1DPybXwkQ_2dKVA8xD';
+
+// Paths that may be rendered WITHOUT a session. /demo/* is public marketing
+// data — a visitor exporting the demo catalog is a funnel step, not an abuse
+// case — so gating it behind auth would break the guest flow by design.
+function isPublicPath(pathname) {
+  return pathname === '/demo' || pathname.startsWith('/demo/');
+}
+
+// Best-effort burst brake. NOT a global rate limiter: Workers isolates are
+// per-colo and short-lived, so an attacker spreading requests across colos (or
+// simply waiting out an eviction) is not stopped by this. It exists to blunt
+// the cheap case — one client in a tight loop hitting one isolate — and must
+// not be mistaken for the real thing. Durable limiter = backlog card
+// `pdf-endpoint-durable-ratelimit` (needs a KV/DO binding Calle must add).
+const RATE = { windowMs: 60_000, maxPerWindow: 5 };
+const hits = new Map();
+function overRateLimit(key) {
+  const now = Date.now();
+  const list = (hits.get(key) || []).filter((t) => now - t < RATE.windowMs);
+  list.push(now);
+  hits.set(key, list);
+  if (hits.size > 500) {
+    for (const [k, v] of hits) if (!v.some((t) => now - t < RATE.windowMs)) hits.delete(k);
+  }
+  return list.length > RATE.maxPerWindow;
+}
+
+// Verify a Supabase access token against the PINNED project. Returns the user
+// id on success, null on any failure — no partial trust.
+async function verifyUser(token, env) {
+  if (!token || typeof token !== 'string') return null;
+  const base = env.SUPABASE_URL || env.VITE_SUPABASE_URL || SUPABASE_URL_FALLBACK;
+  const key = env.SUPABASE_ANON_KEY || env.VITE_SUPABASE_ANON_KEY || SUPABASE_KEY_FALLBACK;
+  try {
+    const res = await fetch(`${base}/auth/v1/user`, {
+      headers: { apikey: key, Authorization: `Bearer ${token}` },
+    });
+    if (!res.ok) return null;
+    const user = await res.json();
+    return user && typeof user.id === 'string' ? user.id : null;
+  } catch {
+    return null;
+  }
+}
+
+// The client ships the whole Supabase session blob (localStorage value). Dig the
+// access token out of it, and also accept a plain Authorization header.
+function tokenFrom(request, auth) {
+  const header = request.headers.get('Authorization') || '';
+  if (header.startsWith('Bearer ')) return header.slice(7).trim();
+  if (auth && typeof auth.value === 'string') {
+    // supabase-js 2.99 stores the session as plain JSON, but some versions
+    // wrap it as "base64-<payload>". Handle both so a dependency bump can
+    // never silently turn every PDF export into a 401.
+    let raw = auth.value;
+    if (raw.startsWith('base64-')) {
+      try { raw = atob(raw.slice(7)); } catch { return null; }
+    }
+    try {
+      const parsed = JSON.parse(raw);
+      if (typeof parsed?.access_token === 'string') return parsed.access_token;
+    } catch { /* not JSON → no token */ }
+  }
+  return null;
+}
+
 export async function onRequestPost({ request, env }) {
   if (!env.BROWSER) {
     return json({ error: 'Browser Rendering binding "BROWSER" is not configured for this Pages project.' }, 500);
@@ -28,14 +102,44 @@ export async function onRequestPost({ request, env }) {
   }
 
   const { path = '/demo/catalog', landscape = false, format = 'A4', cookies = [], filename = 'catalog.pdf', auth, seed = [] } = body || {};
-  if (typeof path !== 'string' || !path.startsWith('/')) {
-    return json({ error: 'path must start with "/"' }, 400);
+
+  // — SSRF gate —
+  // `startsWith('/')` alone was NOT enough: new URL('//attacker.com/x', origin)
+  // resolves to https://attacker.com/x (protocol-relative), which the headless
+  // browser would then navigate — with the caller's seeded credentials in
+  // localStorage. Backslashes are normalised to slashes by the URL parser, so
+  // '/\\attacker.com' is the same attack wearing a hat.
+  if (typeof path !== 'string' || !path.startsWith('/') || path.startsWith('//') || path.includes('\\')) {
+    return json({ error: 'path must be a relative path on this origin' }, 400);
   }
 
   // Build absolute URL on this origin and ensure ?bare=1.
   const origin = new URL(request.url).origin;
-  const target = new URL(path, origin);
+  let target;
+  try {
+    target = new URL(path, origin);
+  } catch {
+    return json({ error: 'path is not a valid URL path' }, 400);
+  }
+  // Belt and braces: whatever the parser made of it, refuse to leave this origin.
+  if (target.origin !== origin) {
+    return json({ error: 'path must resolve to this origin' }, 400);
+  }
   target.searchParams.set('bare', '1');
+
+  // — Auth gate —
+  // Browser Rendering is a PAID capability on Calle's account. Unauthenticated
+  // callers could previously spend it freely (cost + DoS). Public demo paths
+  // stay open on purpose; everything else needs a real session.
+  const userId = await verifyUser(tokenFrom(request, auth), env);
+  if (!isPublicPath(target.pathname) && !userId) {
+    return json({ error: 'Authentication required to render this path.' }, 401);
+  }
+
+  const rateKey = userId || `ip:${request.headers.get('CF-Connecting-IP') || 'unknown'}`;
+  if (overRateLimit(rateKey)) {
+    return json({ error: 'Too many render requests — try again in a minute.' }, 429);
+  }
 
   let browser;
   try {
@@ -47,7 +151,10 @@ export async function onRequestPost({ request, env }) {
       await page.setCookie(...cookies.map((c) => ({
         name: String(c.name),
         value: String(c.value),
-        domain: c.domain || new URL(target).hostname,
+        // Domain is PINNED to the target host — never taken from the request
+        // body. A client-supplied domain would let a caller plant cookies for
+        // an unrelated host inside the headless browser.
+        domain: target.hostname,
         path: c.path || '/',
         httpOnly: !!c.httpOnly,
         secure: c.secure !== false,

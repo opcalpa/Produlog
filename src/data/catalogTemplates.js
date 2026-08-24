@@ -164,7 +164,11 @@ export const CATALOG_TEMPLATES = [
       color: '#3d3d3d',
       headingColor: '#1a1a1a',
       bgColor: '#f5f0eb',
-      accentColor: '#e63b2e',
+      // Kontrast-beslut 2026-08-25 (Calle): kickern renderas som 8px TEXT via
+      // productEyebrow (roleTypography: eyebrowColor || accentColor), och den
+      // gamla #e63b2e gav 3.69:1 mot papperet — den MINSTA texten hade LÄGST
+      // kontrast. Två steg djupare röd når 5.09:1 utan att tappa uttrycket.
+      accentColor: '#c22a1e',
       paletteStrategy: 'editorial',
       tableBorderColor: '#d6cec4',
       tableHeaderBg: '#f5f0eb',
@@ -191,7 +195,9 @@ export const CATALOG_TEMPLATES = [
       priceFontFamily: 'Inter',
       priceFontSize: 9,
       priceFontWeight: '300',
-      priceColor: '#8a7d6b',
+      // Samma beslut: priset låg på 3.55:1 vid 9px. #6f6355 = 5.16:1, fortfarande
+      // en dämpad gråbrun mot det bestämda produktnamnet (15.37:1).
+      priceColor: '#6f6355',
       priceLetterSpacing: 0,
       descFontFamily: 'Inter',
       descFontSize: 8,
@@ -496,6 +502,7 @@ export const CATALOG_TEMPLATES = [
       previewImage: PV(8017404),
     },
   },
+
 ];
 
 function isLight(hex) {
