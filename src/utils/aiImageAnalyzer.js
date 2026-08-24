@@ -23,7 +23,7 @@ const analysisCache = new Map();
  * Analyze a single image via Supabase Edge Function (server-side Claude proxy)
  */
 export async function analyzeImage(imageBase64, fileName, context = {}) {
-  if (!SUPABASE_URL) return fallbackAnalysis(fileName, context);
+  if (!SUPABASE_URL) return fallbackAnalysis(fileName, context, 'no-backend');
 
   // Check cache
   const cacheKey = `${fileName}_${imageBase64.slice(-40)}`;
@@ -33,7 +33,7 @@ export async function analyzeImage(imageBase64, fileName, context = {}) {
   // betald opt-in-förmåga (skyddsräcke 2: deterministiskt först), och den
   // härledda rollen är fortfarande användbar.
   const { data: { session } } = await supabase.auth.getSession();
-  if (!session?.access_token) return fallbackAnalysis(fileName, context);
+  if (!session?.access_token) return fallbackAnalysis(fileName, context, 'signed-out');
 
   // Kapa till Anthropics egen övre gräns (1568 px). Bilder däröver kostar exakt
   // lika mycket i tokens men tar uppladdningstid och kan slå i 8 MB-taket.
@@ -58,7 +58,7 @@ export async function analyzeImage(imageBase64, fileName, context = {}) {
         // 401 (utloggad) och 429 (takgräns) ändrar sig inte av ett omförsök —
         // att försöka igen bränner bara ett anrop till mot samma tak.
         if (response.status === 401 || response.status === 429) {
-          const fb = fallbackAnalysis(fileName, context);
+          const fb = fallbackAnalysis(fileName, context, response.status === 429 ? 'limit' : 'signed-out');
           fb._aiError = errBody.slice(0, 200);
           return fb;
         }
@@ -89,7 +89,7 @@ export async function analyzeImage(imageBase64, fileName, context = {}) {
   }
 
   console.warn(`[AI] Analysis failed for ${fileName}:`, lastError?.message);
-  const fb = fallbackAnalysis(fileName, context);
+  const fb = fallbackAnalysis(fileName, context, 'unavailable');
   fb._aiError = lastError?.message;
   return fb;
 }
@@ -130,7 +130,7 @@ function validateResult(raw, context) {
 /**
  * Fallback analysis when AI is unavailable — uses filename and folder heuristics
  */
-function fallbackAnalysis(fileName, context = {}) {
+function fallbackAnalysis(fileName, context = {}, reason = 'unavailable') {
   const name = fileName.toLowerCase().replace(/\.[^.]+$/, '');
   const tokens = name.replace(/[^a-z0-9åäö]/g, ' ').split(/\s+/);
 
@@ -190,7 +190,11 @@ function fallbackAnalysis(fileName, context = {}) {
     productCategory,
     description: '',
     confidence: productSku ? 0.6 : 0.3,
+    // 🔑 _fallback ÄR INTE DEKORATION. Den fanns redan men lästes av ingen, och
+    // det var precis buggen: filnamnsheuristik presenterades som AI-analys.
+    // _fallbackReason gör orsaken visningsbar så användaren får veta VARFÖR.
     _fallback: true,
+    _fallbackReason: reason,
   };
 }
 
@@ -209,7 +213,7 @@ export async function analyzeImageBatch(images, context, onProgress) {
           const result = await analyzeImage(img.base64, img.fileName, context);
           return { ...img, analysis: result };
         } catch (err) {
-          return { ...img, analysis: fallbackAnalysis(img.fileName, context), error: err.message };
+          return { ...img, analysis: fallbackAnalysis(img.fileName, context, 'unavailable'), error: err.message };
         }
       })
     );

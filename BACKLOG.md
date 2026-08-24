@@ -1100,8 +1100,22 @@ UPPTÄCKT under härdningen av `readiness-paid-endpoints-metering`. `npx supabas
 
 **Rättar också ett faktafel i kortet ovan (och i mitt eget svar till Calle):** "vem som helst kan omdirigera Calles OpenAI-räkning" var **inte exploaterbart** — det fanns ingen nyckel att fakturera. Hålet var LATENT: det hade blivit verkligt i samma sekund som nyckeln lades till. Härdningen var alltså rätt att göra först, men beskrivningen av akutgraden var fel. Samma klass som ratchet-faktafelet 08-23 och juni-avbrottsmotiveringen i `readiness-dev-prod-db-split` — en ärvd formulering som upprepades utan att mätas.
 
-**BESLUT KRÄVS AV CALLE:** (a) lägg till `OPENAI_API_KEY` och slå på funktionen på riktigt (kostar pengar, taken finns nu), (b) porta analyze-image till Anthropic-nyckeln som redan finns, eller (c) stäng av AI-bildanalysen i UI:t tills vidare.
-**Oavsett val, gör detta:** låt inte fallback presenteras som AI. `hasAiKey()` kan inte veta — antingen läs `_fallback` i AiAnalysisDialog och märk raderna ärligt, eller lägg en billig health-check.
+**BESLUT: (b) — Calle 2026-08-25.** Portad till Anthropic-nyckeln (se `readiness-paid-endpoints-metering`), modell Claude Sonnet 5.
+
+## ✅ ÄRLIGHETSDELEN KLAR 2026-08-25 — verifierad i appen
+
+Den farligaste halvan var inte den saknade nyckeln utan att UI:t *ljög*. Åtgärdat:
+
+🔑 **DEN KONKRETA SKADAN, som kortet inte hade sett:** `handleApply` hade REDAN en medveten vakt mot att otillförlitliga taggar bär auto-tagged-märket (`hasTag && confidence >= 0.5`, med en kommentar om att ett felmärkt värde "lands in the wrong catalog filter bucket while looking trustworthy"). Men `fallbackAnalysis` sätter **`confidence: 0.6` när filnamnet innehåller en känd SKU** — alltså ÖVER tröskeln. Filnamnsgissningar gick rakt igenom vakten och in i katalogen märkta som AI-analys. Vakten skyddade mot exakt det den släppte igenom.
+Läxan: **konfidens är inte proveniens.** En hög siffra från fel källa är farligare än en låg från rätt.
+
+LEVERERAT: `_fallbackReason` genom hela kedjan (`signed-out` / `limit` / `unavailable` / `no-backend`) · gul banderoll överst i granskningsvyn som säger vad som hände och varför · per-rad-etikett "Från filnamnet" · konfidenskolumnen visar `—` i stället för en grön prick på 60% · regeln bruten ut till `src/lib/autoTagged.js` med 5 test, mutations-verifierade (tas fallback-kontrollen bort faller 1 test) · i18n i BÅDA språken (5 nycklar, paritet kontrollerad).
+
+VERIFIERAT I APPEN (localhost:5003, /demo/images, utloggat = fallback-fallet): laddade upp `nb-201_front.jpg` → banderollen "AI-analysen kördes inte · 1 av 1 bilder lästes ur filnamnet i stället. Logga in för att använda AI-analys." → raden märkt "Från filnamnet", säkerhet `—` → efter Tillämpa alla har bilden roll **Huvudbild**, SKU **NB-201**, kategori **Pendants** men **inget auto-taggat-märke**. Under den gamla regeln hade den burit det.
+
+NOT: banderollen är ljus (`bg-amber-50`) i den mörka dialogen. Det är husets befintliga konvention — `FolderView.jsx:889` använder identiska klasser för sin partial-notis, och ingen amber-variant finns i dark-lagret. Att göra notisfärgerna mörkerlägesmedvetna är en egen designfråga för ALLA notiser, inte något det här kortet ska smyga in.
+
+KVAR: `hasAiKey()` returnerar fortfarande true enbart på `VITE_SUPABASE_URL` — den kan inte veta något om server-hemligheten. Det är nu ofarligt (fallback är ärlig), men en billig health-check hade låtit UI:t dölja AI-knappen helt när tjänsten är nere. Eget litet kort om det någonsin skaver.
 
 ---
 id: readiness-imgly-agpl-license

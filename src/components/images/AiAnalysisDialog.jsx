@@ -2,8 +2,14 @@ import { useState, useEffect } from 'react';
 import { analyzeImageBatch } from '../../utils/aiImageAnalyzer';
 import { useT } from '../../i18n/useI18n';
 import RoleSelect from './RoleSelect';
+import { shouldAutoTag } from '../../lib/autoTagged';
 
-function ConfidenceDot({ value }) {
+function ConfidenceDot({ value, fallback, label }) {
+  // En filnamnsgissning har ingen AI-konfidens att visa. Att rita en grön
+  // prick på 60% var det som fick heuristiken att se ut som ett omdöme.
+  if (fallback) {
+    return <span className="text-xs text-gray-400" title={label}>—</span>;
+  }
   const color = value >= 0.8 ? 'bg-emerald-500' : value >= 0.5 ? 'bg-amber-400' : 'bg-red-400';
   const pct = Math.round((value || 0) * 100);
   return (
@@ -84,6 +90,11 @@ export default function AiAnalysisDialog({ images, context, folderName, onApply,
         description: r.analysis?.description || '',
         confidence: r.analysis?.confidence || 0,
         error: r.error || null,
+        // Bär fram att raden kom från filnamnet och inte från AI:n. Fanns i
+        // datan hela tiden (_fallback) men lästes av ingen — därför såg
+        // filnamnsgissningar ut som AI-analys, med trovärdig konfidens.
+        fallback: !!r.analysis?._fallback,
+        fallbackReason: r.analysis?._fallbackReason || null,
       })));
       setPhase('review');
     }
@@ -91,6 +102,17 @@ export default function AiAnalysisDialog({ images, context, folderName, onApply,
     run();
     return () => { cancelled = true; };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Hur många rader kom från filnamnet, och varför? Skälet styr texten:
+  // utloggad och takgräns är åtgärdbara för användaren, "otillgänglig" är det
+  // inte — men alla tre måste sägas, annars ljuger vyn.
+  const fallbackRows = results.filter((r) => r.fallback);
+  const fallbackReason = fallbackRows[0]?.fallbackReason || null;
+  const fallbackNotice = !fallbackRows.length ? null : t(
+    fallbackReason === 'signed-out' ? 'aiFellBackSignedOut'
+      : fallbackReason === 'limit' ? 'aiFellBackLimit'
+        : 'aiFellBackUnavailable',
+  ).replace('{n}', String(fallbackRows.length)).replace('{total}', String(results.length));
 
   function updateResult(index, field, value) {
     setResults((prev) => prev.map((r, i) => i === index ? { ...r, [field]: value } : r));
@@ -102,8 +124,9 @@ export default function AiAnalysisDialog({ images, context, folderName, onApply,
       // actionable tag with adequate confidence. A low-confidence /
       // empty result must NOT wear the badge, or it lands in the wrong
       // catalog filter bucket while looking trustworthy.
-      const hasTag = !!(r.imageRole || r.productSku || r.productCategory);
-      const autoTagged = hasTag && (r.confidence ?? 0) >= 0.5;
+      // Regeln bor i lib/autoTagged.js så den går att testa — den har haft två
+      // separata buggar och rör vilken hink bilden hamnar i vid filtrering.
+      const autoTagged = shouldAutoTag(r);
       return {
         name: r.fileName,
         src: r.base64,
@@ -179,6 +202,14 @@ export default function AiAnalysisDialog({ images, context, folderName, onApply,
         )}
 
         {/* Review phase */}
+        {phase === 'review' && fallbackNotice && (
+          // Ärligt kvitto överst. Utan det såg en helt AI-lös körning exakt ut
+          // som en lyckad — samma tabell, samma konfidenssiffror, ingen skillnad.
+          <div className="mx-6 mt-4 px-4 py-3 rounded-lg bg-amber-50 border border-amber-200">
+            <p className="text-xs font-medium text-amber-900">{t('aiFellBackTitle')}</p>
+            <p className="text-2xs text-amber-800 mt-0.5">{fallbackNotice}</p>
+          </div>
+        )}
         {phase === 'review' && (
           <div className="flex-1 overflow-auto">
             <table className="w-full text-sm">
@@ -209,6 +240,9 @@ export default function AiAnalysisDialog({ images, context, folderName, onApply,
                       </span>
                       {row.error && (
                         <span className="text-2xs text-red-500 block mt-0.5">{t('aiAnalysisFailed')}</span>
+                      )}
+                      {!row.error && row.fallback && (
+                        <span className="text-2xs text-amber-600 block mt-0.5">{t('aiFromFilename')}</span>
                       )}
                     </td>
                     {/* Role dropdown */}
@@ -257,7 +291,7 @@ export default function AiAnalysisDialog({ images, context, folderName, onApply,
                     </td>
                     {/* Confidence */}
                     <td className="px-4 py-3">
-                      <ConfidenceDot value={row.confidence} />
+                      <ConfidenceDot value={row.confidence} fallback={row.fallback} label={t('aiFromFilename')} />
                     </td>
                   </tr>
                 ))}

@@ -27,5 +27,5 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '20'
-      - name: Run edge-function guard tests
-        run: node --test tests/edge-guards.test.mjs
+      - name: Run guard tests
+        run: node --test tests/edge-guards.test.mjs tests/auto-tagged.test.mjs

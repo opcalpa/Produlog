@@ -16,7 +16,7 @@
     "template:gate": "node evals/template-dna/run.mjs --file",
     "prepare": "husky || true",
     "test:e2e": "playwright test",
-    "test:guards": "node --test tests/edge-guards.test.mjs",
+    "test:guards": "node --test tests/edge-guards.test.mjs tests/auto-tagged.test.mjs",
     "eval:image-analysis": "node evals/image-analysis/run.mjs"
   },
   "lint-staged": {

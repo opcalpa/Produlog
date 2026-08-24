@@ -1215,6 +1215,11 @@ export const translations = {
     emptyPageEditHint: 'Empty page — click to edit',
     tocEditingHint: 'Style via Design panel',
     aiAnalysisFailed: 'Analysis failed',
+    aiFromFilename: 'From filename',
+    aiFellBackTitle: 'AI analysis did not run',
+    aiFellBackSignedOut: '{n} of {total} images were read from their filenames instead. Sign in to use AI analysis.',
+    aiFellBackLimit: "{n} of {total} images were read from their filenames instead — today's AI analyses are used up. They are back tomorrow.",
+    aiFellBackUnavailable: '{n} of {total} images were read from their filenames instead — AI analysis could not be reached. The suggestions below are filename guesses, not image analysis.',
 
     // Kaisa (agent chat)
     assistantName: 'Kaisa',
@@ -2743,6 +2748,11 @@ export const translations = {
     tocEditingHint: 'Styla via Design-panelen',
     emptyPageEditHint: 'Tom sida — klicka för att redigera',
     aiAnalysisFailed: 'Analysen misslyckades',
+    aiFromFilename: 'Från filnamnet',
+    aiFellBackTitle: 'AI-analysen kördes inte',
+    aiFellBackSignedOut: '{n} av {total} bilder lästes ur filnamnet i stället. Logga in för att använda AI-analys.',
+    aiFellBackLimit: '{n} av {total} bilder lästes ur filnamnet i stället — dagens AI-analyser är slut. De är tillbaka i morgon.',
+    aiFellBackUnavailable: '{n} av {total} bilder lästes ur filnamnet i stället — AI-analysen gick inte att nå. Förslagen nedan är filnamnsgissningar, inte bildanalys.',
 
     // Kaisa (agent-chatt)
     assistantName: 'Kaisa',
