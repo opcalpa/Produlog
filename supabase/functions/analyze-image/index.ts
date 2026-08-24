@@ -30,16 +30,22 @@ serve(async (req) => {
   }
 
   try {
-    const apiKey = Deno.env.get('OPENAI_API_KEY')
-    if (!apiKey) {
-      return jsonResponse(req, { error: 'OpenAI API key not configured' }, 500)
-    }
-
-    // GRIND 1: riktig inloggad användare. Anon-/publishable-nyckeln bär ingen
-    // sub-claim och nekas här, oavsett att gatewayen släppte igenom anropet.
+    // GRIND 1 FÖRST: riktig inloggad användare. Anon-/publishable-nyckeln bär
+    // ingen sub-claim och nekas här, oavsett att gatewayen släppte igenom anropet.
+    //
+    // 🔑 AUTH FÖRE KONFIGKONTROLLEN. Nyckelkontrollen låg först, så en anonym
+    // anropare fick 500 "OpenAI API key not configured" — funktionen berättade
+    // om sitt eget konfigtillstånd för vem som helst innan den kollade vem som
+    // frågade. Det avslöjade också verifieringen live (2026-08-25): grinden såg
+    // ut att inte fungera, men 500:an kom före den.
     const userId = userIdFromAuth(req);
     if (!userId) {
       return jsonResponse(req, { error: 'USER_FACING_LOGIN: Logga in för att använda AI-analys av bilder.' }, 401)
+    }
+
+    const apiKey = Deno.env.get('OPENAI_API_KEY')
+    if (!apiKey) {
+      return jsonResponse(req, { error: 'OpenAI API key not configured' }, 500)
     }
 
     const { imageBase64, fileName, context } = await req.json()

@@ -1081,6 +1081,28 @@ Tak: analyze-image 200/dygn/användare + 20 000/månad · analyze-design 30 + 2 
 Först därefter är hålet stängt i prod. Frontend-delen (anon-nyckeln borta ur anropet, prompten borta ur bundlen) går live med nästa vanliga deploy och är bakåtkompatibel med de gamla funktionerna.
 Verifierat i bundlen: prompten och `systemPrompt` finns inte längre i `dist/`.
 
+## ✅ DEPLOYAT + VERIFIERAT LIVE 2026-08-25
+Calle körde `db push` + `functions deploy`. Verifierat mot prod med curl: anon-nyckeln ur den publika bundlen ger **401 USER_FACING_LOGIN på alla tre**; utan header stoppar gatewayen först. Tabellen finns (RLS på, 3 index, 0 rader) → inget 503-läge.
+🔑 **Auth måste ligga FÖRE konfigkontrollen.** Första verifieringen såg ut att visa att grinden inte fungerade på analyze-image (500 i stället för 401) — men 500:an kom från nyckelkontrollen som låg först. Funktionen berättade om sitt eget konfigtillstånd för anonyma anropare innan den kollade vem som frågade. Omordnat + omdeployat, sedan 401.
+🔑 **Supabase-CLI:t hänger INTE längre i Codes shell** (minnesnoteringen från 08-18 är inaktuell) — `npx supabase functions deploy` kördes härifrån utan problem.
+
+---
+id: analyze-image-has-no-openai-key
+status: todo
+priority: P1
+tags: [bug, ai, images, trust]
+created: 2026-08-25
+---
+## analyze-image har ALDRIG fungerat i prod — och UI:t påstår motsatsen
+UPPTÄCKT under härdningen av `readiness-paid-endpoints-metering`. `npx supabase secrets list` visar **ingen `OPENAI_API_KEY`** i projektet (ANTHROPIC_API_KEY och PIXABAY_API_KEY finns). Funktionen returnerar alltså 500 "OpenAI API key not configured" på varje anrop och når aldrig OpenAI.
+
+**Konsekvens i produkten, och den är förtroendeskadlig:** `hasAiKey()` returnerar true så länge `VITE_SUPABASE_URL` är satt — den vet ingenting om server-hemligheten. Så knappen "AI-analys" VISAS (FolderView.jsx:1352), uppladdningsflödet erbjuder AI-steget (FolderView.jsx:443), batchen körs, och `analyzeImage` faller tyst tillbaka på `fallbackAnalysis` (filnamnsheuristik). `AiAnalysisDialog` läser bara `r.error` — som är null på fallback-vägen, för `analyzeImage` kastar inte, den returnerar `fb`. **Användaren ser filnamnsgissningar presenterade som AI-analys**, med confidence 0.3–0.6 som ser trovärdig ut. `_fallback`-flaggan finns i datan men läses inte av någon.
+
+**Rättar också ett faktafel i kortet ovan (och i mitt eget svar till Calle):** "vem som helst kan omdirigera Calles OpenAI-räkning" var **inte exploaterbart** — det fanns ingen nyckel att fakturera. Hålet var LATENT: det hade blivit verkligt i samma sekund som nyckeln lades till. Härdningen var alltså rätt att göra först, men beskrivningen av akutgraden var fel. Samma klass som ratchet-faktafelet 08-23 och juni-avbrottsmotiveringen i `readiness-dev-prod-db-split` — en ärvd formulering som upprepades utan att mätas.
+
+**BESLUT KRÄVS AV CALLE:** (a) lägg till `OPENAI_API_KEY` och slå på funktionen på riktigt (kostar pengar, taken finns nu), (b) porta analyze-image till Anthropic-nyckeln som redan finns, eller (c) stäng av AI-bildanalysen i UI:t tills vidare.
+**Oavsett val, gör detta:** låt inte fallback presenteras som AI. `hasAiKey()` kan inte veta — antingen läs `_fallback` i AiAnalysisDialog och märk raderna ärligt, eller lägg en billig health-check.
+
 ---
 id: readiness-imgly-agpl-license
 status: accepted-debt
