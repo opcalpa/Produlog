@@ -81,3 +81,53 @@ export function isSafeRemoteImageURL(raw) {
   }
   return true;
 }
+
+// ── Feed-import (Google Merchant / Meta Commerce) ──────────────────────────
+//
+// "Klistra in din feed-URL" betyder att servern hämtar en adress användaren
+// valt. Det är samma SSRF-primitiv som fanns i render-pdf och capture-site,
+// och den ska grindas likadant.
+
+/**
+ * Får servern hämta den här adressen?
+ *
+ * Samma regeluppsättning som isSafeRemoteImageURL — https, ingen localhost,
+ * inga privata/loopback/link-local IPv4-intervall, ingen IPv6-literal.
+ *
+ * ⚠️ KÄND BEGRÄNSNING, medvetet dokumenterad i stället för bortglömd: det här
+ * är en NAMN-grind, inte en resolver-grind. Ett publikt värdnamn som pekar på
+ * 10.x passerar (DNS-rebinding). Samma nivå som resten av kodbasen ligger på
+ * (se kommentaren i capture-site.js). Den riktiga fixen är att slå upp adressen
+ * och grinda på den upplösta IP:n; det ligger som eget readiness-kort.
+ */
+export function isSafeFeedURL(raw) {
+  return isSafeRemoteImageURL(raw);
+}
+
+/**
+ * Följer en omdirigering till en adress vi inte får hämta?
+ *
+ * Det här är hålet namn-grinden ensam INTE täcker: en helt legitim publik URL
+ * kan 302:a vidare till http://169.254.169.254 (molnens metadata-endpoint).
+ * Varje hopp måste därför prövas på nytt, inte bara den användaren skrev.
+ */
+export function nextHopIsSafe(location, base) {
+  if (!location) return false;
+  try { return isSafeFeedURL(new URL(location, base).toString()); } catch { return false; }
+}
+
+/**
+ * Ser svaret ut som en vanlig webbsida i stället för en feed?
+ *
+ * Den vanligaste felinmatningen är att handlaren klistrar in sin butiks-URL.
+ * Utan den här kontrollen blir resultatet en tom import utan förklaring, vilket
+ * läser som att funktionen är trasig snarare än att adressen var fel.
+ */
+export function looksLikeHtmlPage(text) {
+  const head = String(text || '').slice(0, 2000).toLowerCase();
+  if (/<(item|entry)\b/.test(head)) return false;      // en feed vinner alltid
+  return /<!doctype html|<html\b|<head\b|<body\b/.test(head);
+}
+
+/** Tak för hur mycket vi läser innan vi avbryter. */
+export const MAX_FEED_BYTES = 10 * 1024 * 1024;

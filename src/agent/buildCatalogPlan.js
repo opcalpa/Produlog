@@ -31,6 +31,17 @@ function mergeHeaderTypes(headers, suggestions) {
   });
 }
 
+// Typa en RÅ tabell (headers utan type + rows) med exakt samma regel som
+// csv-vägen använder. Exporterad så källadaptrarna (feed-URL, Shopify, Woo)
+// kan återanvända den i stället för att var och en bygga sin egen typning —
+// två kopior av den regeln är precis den två-bilder-av-datat-klass som redan
+// kostat oss fyra gånger. Ren, ingen store, inga credits.
+export function typeTable({ headers, rows } = {}) {
+  const h = Array.isArray(headers) ? headers : [];
+  const r = Array.isArray(rows) ? rows : [];
+  return { headers: mergeHeaderTypes(h, inferColumnTypes(h, r)), rows: r };
+}
+
 // Normalisera ett löst brandProfile-objekt till de fält adaptern sätter.
 // Allt valfritt — saknas något hoppas det bara över (additivt).
 function normalizeBrand(brandProfile = {}) {

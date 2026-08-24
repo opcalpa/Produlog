@@ -10,11 +10,7 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import {
-  userIdFromAuth,
-  validateImage,
-  isSafeRemoteImageURL,
-} from '../supabase/functions/_shared/guards.js';
+import { userIdFromAuth, validateImage, isSafeRemoteImageURL, isSafeFeedURL, nextHopIsSafe, looksLikeHtmlPage } from '../supabase/functions/_shared/guards.js';
 
 // Minimal Request-stand-in — guards.js rör bara headers.get().
 const reqWith = (auth) => ({
@@ -139,4 +135,71 @@ test('isSafeRemoteImageURL: 172.x utanför det privata intervallet är publikt',
   assert.equal(isSafeRemoteImageURL('https://172.15.0.1/x.png'), true);
   assert.equal(isSafeRemoteImageURL('https://172.32.0.1/x.png'), true);
   assert.equal(isSafeRemoteImageURL('https://172.31.255.255/x.png'), false);
+});
+
+// ── ingest-feed: "klistra in din feed-URL" är en SSRF-primitiv ──────────────
+// Servern hämtar en adress användaren valt. Går grinden sönder kan vem som
+// helst med ett konto läsa vår interna nätverksyta via vår egen egress, och
+// det syns inte i UI:t.
+
+test('isSafeFeedURL: publika https-feedar släpps', () => {
+  for (const u of [
+    'https://cdn.shopify.com/s/files/1/feed.xml',
+    'https://example.se/produkter.tsv',
+    'https://172.32.1.1/feed.xml',   // utanför det privata 172.16-31-intervallet
+  ]) assert.equal(isSafeFeedURL(u), true, u);
+});
+
+test('isSafeFeedURL: inåtpekande och okrypterade mål nekas', () => {
+  for (const u of [
+    'http://cdn.example.com/feed.xml',      // ingen https
+    'https://localhost/feed.xml',
+    'https://127.0.0.1/feed.xml',
+    'https://10.0.0.5/feed.xml',
+    'https://192.168.1.1/feed.xml',
+    'https://172.20.1.1/feed.xml',
+    'https://169.254.169.254/latest/meta-data/',   // molnets metadata-endpoint
+    'https://[::1]/feed.xml',
+    'https://db.internal/feed.xml',
+    'file:///etc/passwd',
+    'inte-en-url',
+  ]) assert.equal(isSafeFeedURL(u), false, u);
+});
+
+test('nextHopIsSafe: en omdirigering till metadata-endpointen stoppas', () => {
+  // Hålet namn-grinden ensam INTE täcker: den första adressen är helt legitim.
+  assert.equal(nextHopIsSafe('http://169.254.169.254/latest', 'https://ok.example.com/f'), false);
+  assert.equal(nextHopIsSafe('https://10.0.0.5/x', 'https://ok.example.com/f'), false);
+});
+
+test('nextHopIsSafe: en vanlig relativ omdirigering tillåts', () => {
+  assert.equal(nextHopIsSafe('/v2/feed.xml', 'https://ok.example.com/feed'), true);
+  assert.equal(nextHopIsSafe('https://cdn.example.com/feed.xml', 'https://ok.example.com/f'), true);
+});
+
+test('nextHopIsSafe: saknad Location är inte "säker" by default', () => {
+  assert.equal(nextHopIsSafe(null, 'https://ok.example.com/f'), false);
+  assert.equal(nextHopIsSafe('', 'https://ok.example.com/f'), false);
+});
+
+test('looksLikeHtmlPage: butikens startsida känns igen som fel inmatning', () => {
+  assert.equal(looksLikeHtmlPage('<!DOCTYPE html><html><body>Välkommen'), true);
+  assert.equal(looksLikeHtmlPage('<html lang="sv"><head><title>Butik'), true);
+});
+
+test('looksLikeHtmlPage: en riktig feed får ALDRIG avvisas som webbsida', () => {
+  // Det farliga fallet är INTE en enkel feed — det är en feed vars beskrivning
+  // innehåller RÅ html i en CDATA-sektion, vilket är helt normalt för rika
+  // produkttexter. Utan feed-undantaget skulle en sådan feed avvisas med
+  // "det där är en webbsida", och handlaren hade ingen chans att förstå varför.
+  const richFeed = '<?xml version="1.0"?><rss xmlns:g="http://base.google.com/ns/1.0"><channel>'
+    + '<link>https://butik.se</link><item><g:id>1</g:id>'
+    + '<description><![CDATA[<html><body><p>Handblåst glas</p></body></html>]]></description>'
+    + '</item></channel></rss>';
+  assert.equal(looksLikeHtmlPage(richFeed), false);
+
+  const plainFeed = '<?xml version="1.0"?><rss><channel><link>https://butik.se</link>'
+    + '<item><g:id>1</g:id><link>https://butik.se/p/1</link></item></channel></rss>';
+  assert.equal(looksLikeHtmlPage(plainFeed), false);
+  assert.equal(looksLikeHtmlPage('id\ttitle\tprice\nX\tVas\t99'), false);
 });

@@ -1,0 +1,171 @@
+// Google Merchant / Meta Commerce produktfeed → records.
+//
+// Varför den här källan är värd mest av alla: varje handlare som annonserar på
+// Google eller Meta HAR redan en feed-URL med hela produktdatabasen. En parser
+// täcker Shopify, Woo, Wix, Squarespace, Abicart m.fl. samtidigt, utan auth och
+// utan att fråga någon plattform om lov.
+//
+// Ren och huvudlös med flit: ingen fetch här inne. Hämtningen (och dess
+// SSRF-grind) bor server-side; den här filen tar en färdig sträng, vilket är
+// det som gör den testbar utan nätverk.
+
+import { parseCSV } from '../../utils/csv';
+import { tableFromRecords } from './productTable';
+
+// Google-fältnamn → kolumnnamn en människa vill se i tabellen.
+//
+// Det här är inte kosmetika. `inferColumnTypes` är NAMN-driven för allt utom
+// bilder (som är värdedrivna), så en rå feed-kolumn som `product_type` skulle
+// aldrig upptäckas som kategori och handlarens egen sortering vore förlorad.
+// Översättningen är alltså vad som gör att typningen fungerar med avsikt i
+// stället för av tur. Mätt 2026-08-25 mot inferColumnTypes.
+const FIELD_LABELS = {
+  id: 'SKU',
+  title: 'Produktnamn',
+  description: 'Beskrivning',
+  price: 'Pris',
+  sale_price: 'Reapris',
+  image_link: 'Bild',
+  additional_image_link: 'Fler bilder',
+  brand: 'Varumärke',
+  link: 'Produktlänk',
+  availability: 'Lagerstatus',
+  color: 'Färg',
+  size: 'Storlek',
+  material: 'Material',
+  pattern: 'Mönster',
+  item_group_id: 'Variantgrupp',
+  gtin: 'GTIN',
+  mpn: 'MPN',
+};
+
+// Fält som nästan alltid är brus i en katalog. Att ta med dem ger en tabell
+// full av kolumner användaren måste städa bort innan hen ser något värde.
+const SKIP = new Set([
+  'condition', 'google_product_category', 'adult', 'identifier_exists',
+  'shipping', 'shipping_weight', 'tax', 'age_group', 'gender',
+  'custom_label_0', 'custom_label_1', 'custom_label_2', 'custom_label_3', 'custom_label_4',
+]);
+
+// Kolumnordning en människa förväntar sig: identitet, namn, pris, bild, resten.
+export const PREFERRED_ORDER = [
+  'SKU', 'Produktnamn', 'Beskrivning', 'Varumärke',
+  'Pris', 'Reapris', 'Bild', 'Fler bilder',
+];
+
+const ENTITIES = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' };
+
+export function decodeEntities(s) {
+  return String(s).replace(/&(#x?[0-9a-f]+|[a-z]+);/gi, (m, body) => {
+    if (body[0] === '#') {
+      const code = body[1] === 'x' || body[1] === 'X'
+        ? parseInt(body.slice(2), 16)
+        : parseInt(body.slice(1), 10);
+      return Number.isFinite(code) ? String.fromCodePoint(code) : m;
+    }
+    const key = body.toLowerCase();
+    return key in ENTITIES ? ENTITIES[key] : m;
+  });
+}
+
+function cleanValue(raw) {
+  let v = String(raw ?? '');
+  // CDATA först — innehållet får INTE entity-avkodas, det är redan literalt.
+  const cdata = v.match(/^\s*<!\[CDATA\[([\s\S]*?)\]\]>\s*$/);
+  if (cdata) return cdata[1].trim();
+  v = v.replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1');
+  return decodeEntities(v).trim();
+}
+
+// Normalisera ett taggnamn: släpp namnrymden (g:, mp:) och gör gemener.
+const bareTag = (t) => t.replace(/^[^:]+:/, '').toLowerCase();
+
+/**
+ * Plocka ut <item>- eller <entry>-block och deras direkta barn.
+ *
+ * Avsiktligt INTE en generell XML-parser: produktfeedar är maskingenererade,
+ * platta och välformade, och ett fullt DOM-beroende skulle behöva följa med in
+ * i edge-funktionen. Den här hanterar det som faktiskt förekommer i fält —
+ * namnrymder, CDATA, entiteter, självstängande taggar och upprepade fält.
+ */
+export function parseFeedXml(text) {
+  const records = [];
+  const itemRe = /<(item|entry)\b[^>]*>([\s\S]*?)<\/\1\s*>/gi;
+  let m;
+  while ((m = itemRe.exec(text)) !== null) {
+    const body = m[2];
+    const rec = {};
+    const fieldRe = /<([A-Za-z_][\w.:-]*)\b[^>]*?(?:\/>|>([\s\S]*?)<\/\1\s*>)/g;
+    let f;
+    while ((f = fieldRe.exec(body)) !== null) {
+      const tag = bareTag(f[1]);
+      if (f[2] === undefined) continue;           // självstängande = inget värde
+      const value = cleanValue(f[2]);
+      if (!value) continue;
+      // Upprepade fält (additional_image_link) blir kommaseparerade, vilket är
+      // formen Produlogs multi-värde redan använder.
+      rec[tag] = rec[tag] ? `${rec[tag]}, ${value}` : value;
+    }
+    if (Object.keys(rec).length) records.push(rec);
+  }
+  return records;
+}
+
+/**
+ * product_type = handlarens EGEN sortering, med ">" som nivåavgränsare
+ * ("Hem > Belysning > Pendlar"). Det mappar rakt på Produlogs N-nivå-kategorier,
+ * och nivån härleds ur den avslutande siffran i "Kategori N" — så det här är
+ * gratis struktur som annars hade blivit en textkolumn.
+ */
+export function splitProductType(value) {
+  const parts = String(value || '')
+    .split('>')
+    .map((p) => p.trim())
+    .filter(Boolean);
+  const out = {};
+  parts.forEach((p, i) => { out[`Kategori ${i + 1}`] = p; });
+  return out;
+}
+
+/** Ett rått feed-fältobjekt → en record med mänskliga kolumnnamn. */
+export function labelRecord(raw) {
+  const rec = {};
+  for (const [key, value] of Object.entries(raw)) {
+    if (SKIP.has(key)) continue;
+    if (key === 'product_type') { Object.assign(rec, splitProductType(value)); continue; }
+    // Okända fält behålls med sitt eget namn — att tyst tappa handlarens data
+    // är värre än en extra kolumn hen kan dölja.
+    rec[FIELD_LABELS[key] || key] = value;
+  }
+  return rec;
+}
+
+/**
+ * Feed-text (XML eller avgränsad) → { records, format }.
+ * Formatet detekteras på innehållet, inte på Content-Type: feed-URL:er serveras
+ * regelbundet som text/plain oavsett vad de innehåller.
+ */
+export function parseGoogleFeed(text) {
+  const raw = String(text || '');
+  if (/<(item|entry)\b/i.test(raw)) {
+    return { format: 'xml', records: parseFeedXml(raw).map(labelRecord) };
+  }
+  // Avgränsad feed: parseCSV detekterar avgränsaren själv (tabb ingår).
+  const { headers, rows } = parseCSV(raw);
+  const keys = headers.map((h) => bareTag(h.name || ''));
+  const records = rows.map((r) => {
+    const rec = {};
+    keys.forEach((k, i) => {
+      const v = r.cells[i];
+      if (v !== undefined && String(v).trim() !== '') rec[k] = String(v).trim();
+    });
+    return rec;
+  }).filter((r) => Object.keys(r).length);
+  return { format: 'delimited', records: records.map(labelRecord) };
+}
+
+/** Bekvämlighet: feed-text → { headers, rows } redo för typeTable. */
+export function feedToTable(text) {
+  const { records, format } = parseGoogleFeed(text);
+  return { ...tableFromRecords(records, { preferredOrder: PREFERRED_ORDER }), format };
+}
