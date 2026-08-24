@@ -2554,3 +2554,104 @@ datat; blockering kan inte.
 
 🔑 **En vakt som är för ivrig är också en bugg.** Och: en hängande testsvit är ett
 symptom att spåra, inte brus att konfigurera bort.
+
+---
+id: integrations-feed-import
+status: todo
+priority: P2
+tags: [agent-proposed, growth, integration, ingest]
+created: 2026-08-25
+---
+## Google Shopping-feed som import ("klistra in din feed-URL")
+Ur `specs/integrations-strategi-2026-08.md` (PA-sessionen 2026-08-24), punkt 1.
+Varje handlare som annonserar på Google/Meta har redan en produktfeed (XML/TSV enligt
+Merchant-specen) med titlar, beskrivningar, priser, bild-URL:er och varianter. EN parser
+täcker Shopify, Woo, Wix, Squarespace m.fl. utan auth och utan godkännande.
+
+**PA:s bärande antagande PRÖVAT MOT KODEN — det håller.** `buildCatalogPlan` tar redan
+`{ csv, headers, rows, vibe, brandProfile }` och accepterar färdigtypade `headers`+`rows`
+rakt av, med noll store-beroende; `applyCatalogPlan` är den enda som skriver. En adapter
+är alltså bokstavligen `feed → { headers, rows }`. Sömmen finns, den behöver inte byggas.
+
+**Men byggkostnaden i dokumentet ("Låg") är för låg, av två skäl som mätningen visade:**
+1. **CORS.** Webbläsaren får inte hämta en godtycklig handlar-feed. Det här kräver en
+   server-sida, alltså en edge-funktion — inte en ren klient-parser.
+2. **SSRF.** "Användaren klistrar in en URL som vi hämtar" är exakt den ytan vi härdade
+   två gånger den här veckan (render-pdf 08-25, capture-site). Grinden finns att
+   återanvända i `supabase/functions/_shared/guards.js` (`isSafeRemoteImageURL`), men den
+   måste med i estimatet. Realistiskt **Medel**, inte Låg.
+3. Feedar är ofta tiotusentals rader medan hela nuvarande vägen antar en fil en människa
+   laddat upp. Ett tak/paginering är ett designbeslut, inte en detalj.
+
+**Dokumentets brasklapp är däremot för PESSIMISTISK:** den varnar för att feed-bilder bara
+är URL:er. `images-as-roles-url-citizens` (P1b) är **done** — URL-bilder ÄR redan
+library-citizens med samma metadata-shape. Feedens bild-URL:er landar alltså som riktiga
+bilder utan nytt arbete. Det stärker punkten relativt dokumentets egen text.
+
+Öppen fråga till Calle: tak för antal produkter, och om varianter ska bli egna rader eller
+vikas ihop (påverkar `inferColumnTypes` och kategorihärledningen).
+
+---
+id: integrations-shopify-token
+status: todo
+priority: P2
+tags: [agent-proposed, growth, integration, ingest]
+created: 2026-08-25
+---
+## Shopify-import via custom app-token
+Ur `specs/integrations-strategi-2026-08.md`, punkt 2. Handlaren skapar en custom app i sin
+egen admin (Settings → Apps → Develop apps), ger `read_products` och klistrar in
+Admin API-token. **Noll Shopify-godkännande i det spåret** — app-store-granskningen är ett
+senare, separat kort (punkt 8) och tas när custom-app-spåret gett betalande kunder.
+
+Delar adapter-söm med `integrations-feed-import`: samma `→ { headers, rows }` in i
+`buildCatalogPlan`. Ger bilder i FULL upplösning, vilket feed-spåret inte gör — det är den
+verkliga skillnaden mellan de två, inte plattformstäckningen.
+
+Ligger redan i CLAUDE.md:s strategiska riktning ("paketera som MCP/Shopify-app").
+
+Att tänka på: en token som klistras in är en hemlighet som ska lagras. Var den bor
+(user_data vs egen tabell med RLS) är ett säkerhetsbeslut som ska tas FÖRE bygget, inte
+efter — jfr veckans fynd att klientens login-gate inte var en grind.
+
+---
+id: integrations-feed-export
+status: todo
+priority: P3
+tags: [agent-proposed, growth, integration, retention]
+created: 2026-08-25
+---
+## Feed-EXPORT: katalogen blir kundens Merchant/Meta-feed
+Ur `specs/integrations-strategi-2026-08.md`, punkt 5.
+
+⚠️ **JAG FLYTTAR NER DEN UR FÖRSTA VÅGEN, och skälet är arkitektoniskt.** Dokumentet
+grupperar den med punkt 1+2 för att de "delar samma adapter mot buildCatalogPlan". Det
+stämmer inte: export går åt MOTSATT håll och rör aldrig `buildCatalogPlan`. Merchant
+Center HÄMTAR dessutom en URL på schema, så det krävs en publik, stabil, server-serverad
+endpoint — vilket är **delningslänks-infrastrukturen** (`shared_catalogs` + `share_events`
+finns i prod), inte importsömmen. Annan söm, annan risk, annat bygge.
+
+Värdet i dokumentet står kvar: Produlog blir produktdatans nav i stället för en utskrift,
+vilket höjer bytkostnaden. Men det är retention, inte förvärv, och det ska inte konkurrera
+med de två som faktiskt sänker tid-till-värde.
+
+Bygg efter att minst en av importvägarna bevisat sig.
+
+---
+id: integrations-mcp-server
+status: todo
+priority: P3
+tags: [agent-proposed, growth, integration, mcp, idea]
+created: 2026-08-25
+---
+## MCP-server: "generera katalog" som verktyg
+Ur `specs/integrations-strategi-2026-08.md`, punkt 6. Medvetet UTANFÖR första vågen —
+growth-värdet är spekulativt — men billigt och strategiskt redan förankrat i CLAUDE.md.
+
+Kodläget stöder påståendet: `buildCatalogPlan` är dokumenterad som "huvudlös/ren från
+start… exakt samma kärna återanvänds av Fas 5 (MCP/Shopify-app) server-side", och
+`applyCatalogPlan` är den enda biten som rör stores. En MCP-server behöver alltså inte
+någon ny kärna, bara ett tunt skal.
+
+Dokumentets sidopoäng är värd att notera: det är den bästa berättelsen utåt (jobbsök,
+LinkedIn) av allt på listan.

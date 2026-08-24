@@ -16,3 +16,6 @@ Produlog kör Calles portfölj-loop (full modell: `~/.claude/skills/starta-proje
 3. **Shippa bakom eval-gate** (bygg + klara eval-tröskel → deploy, annars block).
 
 On-demand Scout+Audit-workflow: `/Users/calpa/Developer/Produlog/.claude/sil-scout-audit-workflow.js` → skriver backlog-kort under `## SIL-förslag <datum>`; Calle triagerar i pappens Developer-flik. Agenter FÖRESLÅR alltid, applicerar aldrig auto på prod.
+
+## Kanoniska källor utöver BACKLOG.md
+- `specs/integrations-strategi-2026-08.md` — integrations-rangordning (intag/distribution/öppna standarder), gatekeeper-status per plattform med källor, och Produlog-agentens kodgranskning av bärande antaganden. Läs den före allt integrationsarbete; korten den gav upphov till heter `integrations-*` i BACKLOG.md.
