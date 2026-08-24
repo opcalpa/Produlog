@@ -10,6 +10,7 @@ import useTableStore from '../store/useTableStore';
 import useCatalogPageStore from '../store/useCatalogPageStore';
 import useImageStore from '../store/useImageStore';
 import { isPriceHeader, nameColumnIndex } from '../utils/cardColumns';
+import { measurePageGeometry } from '../lib/productsPerPage';
 import { formatPrice, extractCurrencyFromName } from '../utils/formatCell';
 
 // Namnkolumnen: SAMMA heuristik som katalogkorten (delade cardColumns) —
@@ -52,6 +53,11 @@ export function buildAgentContext() {
     // bilder"). Rollerna löses i commandRules; själva id:na läses färskt vid
     // apply (applyProposals) så ingen stale-lista följer med förslaget.
     images: { total: useImageStore.getState().getAllImages().length },
+    // Sidgeometri MÄTT på den renderade katalogen (kortets höjd, dess bild,
+    // spaltbredd). Enda vägen att svara ärligt på "hur många produkter får
+    // plats på en sida": kortets innehåll är mall-beroende och går inte att
+    // räkna fram ur documentStyles. null när ingen produktsida visas.
+    pageGeometry: measurePageGeometry(),
     documentStyles: {
       templateId: documentStyles.templateId || null,
       layout: documentStyles.layout,
@@ -59,6 +65,15 @@ export function buildAgentContext() {
       fontSize: documentStyles.fontSize,
       priceFontSize: documentStyles.priceFontSize || documentStyles.fontSize,
       pageMargin: documentStyles.pageMargin,
+      // Layout-vokabulären: nycklarna en fråga om "per rad", "tätare" eller
+      // "produkter per sida" faktiskt handlar om.
+      cardsPerRow: documentStyles.cardsPerRow,
+      labelStyle: documentStyles.labelStyle,
+      cardDensity: documentStyles.cardDensity,
+      rowGap: documentStyles.rowGap,
+      columnGap: documentStyles.columnGap,
+      sectionSpacing: documentStyles.sectionSpacing,
+      gridGapLockToMargin: documentStyles.gridGapLockToMargin,
     },
   };
 }

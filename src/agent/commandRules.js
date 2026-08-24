@@ -21,6 +21,11 @@
 
 import { CATALOG_TEMPLATES } from '../data/catalogTemplates';
 import { resolveVibe } from './vibeRules';
+// Rena lib-moduler (inga store-importer — routern måste förbli ren).
+// applyLayoutChoice är SAMMA väg LayoutModeToggle går, så Kaisas lägesbyte
+// aldrig kan glida ifrån knappens.
+import { normalizeLayout, applyLayoutChoice } from '../lib/layoutNormalize';
+import { solveItemsPerRow, MIN_ITEMS_PER_ROW, MAX_ITEMS_PER_ROW } from '../lib/productsPerPage';
 import { NAME_PATTERNS, isPriceName, isPriceHeader, isCategoryHeader } from '../utils/cardColumns';
 
 const norm = (v) => String(v ?? '').trim().toLowerCase();
@@ -114,6 +119,21 @@ const L = {
     adjustments: (labels) => `Justerar: ${labels.join(', ')}`,
     headingSize: (from, to) => `Rubrikstorlek ${from} → ${to} pt`,
     bodySize: (from, to) => `Textstorlek ${from} → ${to} pt`,
+    perRow: (from, to) => `Produkter per rad ${from} → ${to}`,
+    // "Cirka" är inte blygsamhet: pagineringen MÄTER den riktiga sidan, den
+    // här siffran är räknad på ett jämnt rutnät. Lova aldrig exakt antal.
+    perPage: (want, cols, rows) => `Cirka ${want} produkter per sida: ${cols} per rad, ${rows} rader`,
+    layoutTable: 'Byter till tabell-layout',
+    layoutVisual: 'Byter till bild-layout med kort',
+    tighter: 'Drar ihop luften mellan korten',
+    looser: 'Ger korten mer luft',
+    densityMinimal: 'Skalar av korten till minimal täthet',
+    densityNormal: 'Återställer normal korttäthet',
+    visualWithPerRow: (n) => `Byter till bild-layout med ${n} produkter per rad`,
+    alreadyTable: 'Katalogen är redan i tabell-layout.',
+    alreadyVisual: 'Katalogen är redan i bild-layout med kort.',
+    alreadyPerRow: (n) => `Katalogen visar redan ${n} produkter per rad.`,
+    alreadyPerPage: (n, cols) => `Sidan rymmer redan ungefär ${n} produkter — ${cols} per rad.`,
     exportPdf: 'Öppnar exporten med PDF-nedladdning',
     exportShare: 'Öppnar exporten med delbar länk',
     group: (col) => `Grupperar katalogen per ${col}`,
@@ -137,6 +157,19 @@ const L = {
     adjustments: (labels) => `Adjust: ${labels.join(', ')}`,
     headingSize: (from, to) => `Heading size ${from} → ${to} pt`,
     bodySize: (from, to) => `Body text size ${from} → ${to} pt`,
+    perRow: (from, to) => `Products per row ${from} → ${to}`,
+    perPage: (want, cols, rows) => `About ${want} products per page: ${cols} per row, ${rows} rows`,
+    layoutTable: 'Switch to table layout',
+    layoutVisual: 'Switch to image layout with cards',
+    tighter: 'Tighten the space between cards',
+    looser: 'Give the cards more room',
+    densityMinimal: 'Strip the cards back to minimal density',
+    densityNormal: 'Back to normal card density',
+    visualWithPerRow: (n) => `Switch to image layout with ${n} products per row`,
+    alreadyTable: 'The catalog is already in table layout.',
+    alreadyVisual: 'The catalog is already in image layout with cards.',
+    alreadyPerRow: (n) => `The catalog already shows ${n} products per row.`,
+    alreadyPerPage: (n, cols) => `The page already fits about ${n} products — ${cols} per row.`,
     exportPdf: 'Open export with PDF download',
     exportShare: 'Open export with shareable link',
     group: (col) => `Group the catalog by ${col}`,
@@ -280,6 +313,166 @@ function ruleVibe(t, ctx, lang) {
     }
   }
   return out.length ? out : null;
+}
+
+// --- Layout-vokabulär -------------------------------------------------------
+// Motorn fanns redan: set_document_style skriver vilken documentStyles-nyckel
+// som helst via de publika store-actions. Det som saknades var ORDEN — en
+// fråga om "produkter per sida" hade ingenstans att ta vägen och föll till
+// hjälpläget. Reglerna nedan mappar användarens språk (per rad, tätare,
+// produkter per sida) på verktygets nycklar (cardsPerRow, rowGap, …).
+
+const WORD_NUMBERS = {
+  en: 1, ett: 1, one: 1, två: 2, tva: 2, two: 2, tre: 3, three: 3,
+  fyra: 4, four: 4, fem: 5, five: 5, sex: 6, six: 6,
+  sju: 7, seven: 7, åtta: 8, atta: 8, eight: 8, nio: 9, nine: 9, tio: 10, ten: 10,
+  tolv: 12, twelve: 12, femton: 15, fifteen: 15, tjugo: 20, twenty: 20,
+};
+
+// "3" / "tre" → 3. Returnerar null när ingen siffra är utskriven, vilket är
+// skillnaden mellan "3 per rad" (sätt) och "fler per rad" (stega).
+function parseCount(raw) {
+  if (raw == null) return null;
+  const s = String(raw).trim();
+  if (/^\d+$/.test(s)) return Number(s);
+  return WORD_NUMBERS[s] ?? null;
+}
+
+const COUNT_RE = '(\\d+|[a-zåäö]+)';
+const MORE_RE = /(fler|flera|mer|more|öka|oka|increase|tätare|tatare|kompakt)/;
+const FEWER_RE = /(färre|farre|fewer|less|mindre|minska|reduce|decrease|luftigare|glesare)/;
+
+function clampPerRow(n) {
+  return Math.max(MIN_ITEMS_PER_ROW, Math.min(MAX_ITEMS_PER_ROW, n));
+}
+
+function ruleLayout(t, ctx, lang) {
+  const ds = ctx.documentStyles || {};
+  const current = normalizeLayout(ds);
+  // Varje träff här är ett PRECIST svar på en layout-fråga. `exclusive` stoppar
+  // de generella reglerna längre ner (vibe-/mall-matchningen), som annars
+  // svarar på "gör layouten tätare" med ett helt mallbyte — två förslag där
+  // det ena är uppenbart fel läser som att appen inte förstod.
+  const patch = (p, summary, confidence) => [proposal(
+    { type: 'set_document_style', patch: p }, summary, confidence, { exclusive: true },
+  )];
+  // Redan så? Svara det. Tystnad här lät den generella vibe-regeln ta över och
+  // besvara "visa som kort" med ett mallbyte — samma fälla som kvitto-lögnen
+  // applyProposals vaktar mot, fast ett steg tidigare.
+  const already = (summary) => [proposal({ type: 'answer' }, summary, 1, { exclusive: true })];
+
+  // 1. Layout-läge: "visa som tabell" / "byt till kort".
+  //    Kräver konstruktionen "som/till <läge>" eller ordet "<läge>layout" —
+  //    inte bara att ordet "kort" råkar finnas i meningen, annars kapar den
+  //    här grenen fraser som "gör korten minimala".
+  //    Går via applyLayoutChoice — SAMMA väg som LayoutModeToggle. Skriver vi
+  //    layout-nyckeln direkt tappas cardsPerRow/labelStyle och lägena glider isär.
+  const modeAs = t.match(/\b(?:som|till|to|as)\s+(?:en\s+|ett\s+|a\s+)?(tabell\w*|table|kort|cards?|rutnät|rutnat|grid|bilder)\b/);
+  const modeWord = t.match(/\b(tabell|kort|bild|grid|rutnät|rutnat|table|card)[-\s]?layout\b/);
+  const mode = modeAs?.[1] || modeWord?.[1];
+  if (mode && !/(tabellfärg|tabellfarg|table colour|table color)/.test(t)) {
+    const wantsTable = /^(tabell|table)/.test(mode);
+    const target = wantsTable ? 'table' : 'visual';
+    if (current.layout === target) {
+      return already(wantsTable ? L[lang].alreadyTable : L[lang].alreadyVisual);
+    }
+    return patch(
+      applyLayoutChoice(ds, target),
+      wantsTable ? L[lang].layoutTable : L[lang].layoutVisual,
+      0.85,
+    );
+  }
+
+  // 2. Produkter per SIDA — användarens språk. cardsPerRow är verktygets, så
+  //    talet löses ut mot sidhöjden (delad räknare med Inspectorn).
+  const perPage = t.match(new RegExp(`${COUNT_RE}\\s*(?:produkter?|artiklar|items?|products?|kort|cards?|st)?\\s*(?:per|på|pa|i)\\s*(?:sida|sidan|page)`));
+  const perPageVague = /(?:produkter?|items?|products?|kort|cards?)\s*(?:per|på|pa|i)\s*(?:sida|sidan|page)/.test(t);
+  if (perPage || perPageVague) {
+    const want = perPage ? parseCount(perPage[1]) : null;
+    if (want) {
+      const solved = solveItemsPerRow(ctx.pageGeometry, want);
+      // Ingen renderad produktsida att mäta (tabellvyn, tom katalog) eller
+      // tabell-layout, som inte har något kolumnantal att lösa ut — då är
+      // tystnad ärligare än en gissning, och texten faller vidare till
+      // hjälpläget.
+      if (!solved) return null;
+      if (solved.itemsPerRow === current.itemsPerRow) {
+        return already(L[lang].alreadyPerPage(solved.perPage, solved.itemsPerRow));
+      }
+      return patch(
+        { ...applyLayoutChoice(ds, 'visual'), cardsPerRow: solved.itemsPerRow },
+        L[lang].perPage(want, solved.itemsPerRow, solved.rowsPerPage),
+        0.75,
+      );
+    }
+    // "fler produkter per sida" utan tal → ett steg tätare rutnät.
+    const step = MORE_RE.test(t) ? 1 : FEWER_RE.test(t) ? -1 : 0;
+    if (step) {
+      const to = clampPerRow(current.itemsPerRow + step);
+      if (to === current.itemsPerRow) return null;
+      return patch(
+        { ...applyLayoutChoice(ds, 'visual'), cardsPerRow: to },
+        L[lang].perRow(current.itemsPerRow, to),
+        0.7,
+      );
+    }
+  }
+
+  // 3. Produkter per RAD — "3 per rad", "två i bredd", "4 kolumner".
+  const perRow = t.match(new RegExp(`${COUNT_RE}\\s*(?:produkter?|kort|cards?|items?|st|stycken)?\\s*(?:per|i|på|pa)\\s*(?:rad|raden|row)`))
+    || t.match(new RegExp(`${COUNT_RE}\\s*(?:i\\s*bredd|kolumner|columns?|across)`));
+  const perRowVague = /(?:per|i|på|pa)\s*(?:rad|raden|row)\b/.test(t) || /\bi\s*bredd\b/.test(t);
+  if (perRow || perRowVague) {
+    const raw = perRow ? parseCount(perRow[1]) : null;
+    const to = raw
+      ? clampPerRow(raw)
+      : clampPerRow(current.itemsPerRow + (MORE_RE.test(t) ? 1 : FEWER_RE.test(t) ? -1 : 0));
+    if (to === current.itemsPerRow && current.layout === 'visual') {
+      return already(L[lang].alreadyPerRow(to));
+    }
+    return patch(
+      { ...applyLayoutChoice(ds, 'visual'), cardsPerRow: to },
+      // Kommer vi från tabell-läget är kolumnbytet inte hela sanningen — hela
+      // layouten byts. Kvittot måste säga det som faktiskt händer.
+      current.layout === 'visual' ? L[lang].perRow(current.itemsPerRow, to) : L[lang].visualWithPerRow(to),
+      raw ? 0.9 : 0.7,
+    );
+  }
+
+  // 4. Täthet i luft: "tätare" / "luftigare". Ordparet är laddat åt olika håll
+  //    i steg 2 (fler per sida = tätare), så det här greppet kräver att texten
+  //    faktiskt handlar om luft/avstånd och inte om antal.
+  const airWords = /(luft|luftig|tätare|tatare|tight|kompakt|compact|glesare|avstånd|avstand|spacing|marginal|mellanrum)/.test(t);
+  if (airWords) {
+    const tighter = /(tätare|tatare|tight|kompakt|compact|mindre luft|minska)/.test(t);
+    const looser = /(luftigare|glesare|mer luft|mer plats|öka|oka|looser|more (?:air|room|space))/.test(t);
+    if (tighter || looser) {
+      const delta = tighter ? -4 : 4;
+      const rowGap = Math.max(0, Math.min(60, (Number(ds.rowGap) || 12) + delta));
+      const columnGap = Math.max(0, Math.min(60, (Number(ds.columnGap) || 12) + delta));
+      const sectionSpacing = Math.max(0, Math.min(40, (Number(ds.sectionSpacing ?? 16)) + delta));
+      return patch(
+        // Låset gör att Inspectorns reglage VISAR sidmarginalen i stället för
+        // det värde som gäller. Släpper vi det inte skulle panelen och sidan
+        // säga olika saker efter Kaisas ändring.
+        { rowGap, columnGap, sectionSpacing, ...(ds.gridGapLockToMargin ? { gridGapLockToMargin: false } : {}) },
+        tighter ? L[lang].tighter : L[lang].looser,
+        0.8,
+      );
+    }
+  }
+
+  // 5. Korttäthet: "minimal" / "avskalad" vs "normal".
+  if (/(minimal|avskalad|avskalat|stripped|bare)/.test(t) && /(kort|card|layout|design|täthet|tathet|density)/.test(t)) {
+    if (ds.cardDensity === 'minimal') return null;
+    return patch({ cardDensity: 'minimal' }, L[lang].densityMinimal, 0.8);
+  }
+  if (/\bnormal\w*\b/.test(t) && /(kort|card|täthet|tathet|density)/.test(t)) {
+    if ((ds.cardDensity ?? 'normal') === 'normal') return null;
+    return patch({ cardDensity: 'normal' }, L[lang].densityNormal, 0.8);
+  }
+
+  return null;
 }
 
 function ruleSizes(t, ctx, lang) {
@@ -545,6 +738,8 @@ export function routeCommand(text, context, lang = 'sv') {
     products: context?.products || [],
     documentStyles: context?.documentStyles || {},
     images: context?.images || { total: 0 },
+    // Mätt sidgeometri, eller null när ingen produktsida är renderad.
+    pageGeometry: context?.pageGeometry || null,
   };
   const lg = L[lang] ? lang : 'sv';
   const stripped = stripPoliteness(text);
@@ -673,6 +868,10 @@ export function routeCommand(text, context, lang = 'sv') {
     ruleHideProduct,
     ruleAddProduct,
     ruleExport,
+    // Före ruleSizes: "fler produkter per sida" och "mindre luft" innehåller
+    // storleksord, och storleksregeln skriver samma action-typ (en typ per tur
+    // — först till kvarn). Layout-tolkningen är den rätta för de fraserna.
+    ruleLayout,
     ruleSizes,
     ruleTemplateByName,
     ruleVibe,
@@ -682,13 +881,19 @@ export function routeCommand(text, context, lang = 'sv') {
   for (const rule of rules) {
     const res = rule(t, ctx, lg);
     if (!res) continue;
+    // `exclusive` = regeln svarade precist på HELA meningen; generella regler
+    // efter den skulle bara lägga till ett sämre andraförslag. Flaggan är
+    // router-intern och följer inte med i kuvertet.
+    const stop = res.some((p) => p.exclusive);
     for (const p of res) {
+      delete p.exclusive;
       // En action-typ per tur — "byt till luxury noir" ska inte ge både
       // namn-träffens och vibe-träffens mallbyte.
       if (seenTypes.has(p.action.type)) continue;
       seenTypes.add(p.action.type);
       out.push(p);
     }
+    if (stop) break;
   }
   return out;
 }

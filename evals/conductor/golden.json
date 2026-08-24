@@ -14,6 +14,77 @@
     { "name": "ANTI-ljusverket-not-a-nordic-keyword", "vibe": "Ljusverket", "expect": { "templateId": "nordic-minimal", "score": 0, "matchedExcludes": ["ljus"] }, "note": "A brand name containing 'ljus' must NOT match the nordic 'ljus' keyword — the inflection guard (cowork R3 finding 2). Score must be 0." },
     { "name": "ANTI-lyxor-brand-not-luxury", "vibe": "Lyxor Design", "expect": { "score": 0, "matchedExcludes": ["lyx"] }, "note": "A brand name 'Lyxor' must NOT match the 'lyx' luxury keyword — '-or' is not a known Swedish inflection, so the guard rejects it. (Contrast: 'Prislistan' SHOULD match 'prislista' since '-n' is a valid definite-form ending.)" }
   ],
+  "_routeNote": "Layout-vokabulären i commandRules.ruleLayout. Geometrin i 'geometry' är MÄTT i webbläsaren på riktiga kataloger (Maja/Warm Sand 3 per rad respektive Nordbrenn/Editorial Bold 2 per rad) — förväntningarna nedan är alltså inte modellens egna tal utan verifierade mot renderad sida.",
+  "routeCases": [
+    {
+      "name": "per-rad-satter-kolumner",
+      "text": "4 per rad",
+      "styles": { "layout": "visual", "cardsPerRow": 3, "labelStyle": "caps" },
+      "expect": { "actionType": "set_document_style", "patch": { "cardsPerRow": 4, "layout": "visual" } }
+    },
+    {
+      "name": "ordform-i-bredd",
+      "text": "två i bredd",
+      "styles": { "layout": "visual", "cardsPerRow": 3 },
+      "expect": { "actionType": "set_document_style", "patch": { "cardsPerRow": 2 } }
+    },
+    {
+      "name": "artighet-routas-som-imperativ",
+      "text": "kan du lägga 4 per rad?",
+      "styles": { "layout": "visual", "cardsPerRow": 3 },
+      "expect": { "actionType": "set_document_style", "patch": { "cardsPerRow": 4 } },
+      "note": "stripPoliteness ska göra frågan till en instruktion (Renaida-läxan)."
+    },
+    {
+      "name": "per-sida-loser-ut-kolumner",
+      "text": "16 produkter per sida",
+      "styles": { "layout": "visual", "cardsPerRow": 3 },
+      "geometry": { "contentWidth": 738, "contentHeight": 1067, "columnWidth": 227, "cardHeight": 278, "imageAspect": 1, "chromeHeight": 51, "rowGap": 34, "columnGap": 28 },
+      "expect": { "actionType": "set_document_style", "patch": { "cardsPerRow": 4 }, "summaryIncludes": "4 rader" },
+      "note": "Uppmätt i webbläsaren: 4 per rad ger kort på 214 px och 4 rader på sidan = 16."
+    },
+    {
+      "name": "per-sida-annan-mall-annat-svar",
+      "text": "6 produkter per sida",
+      "styles": { "layout": "grid", "cardsPerRow": 2 },
+      "geometry": { "contentWidth": 738, "contentHeight": 1067, "columnWidth": 358, "cardHeight": 553, "imageAspect": 1.3324, "chromeHeight": 76, "rowGap": 26, "columnGap": 22 },
+      "expect": { "actionType": "set_document_style", "patch": { "cardsPerRow": 3 }, "summaryIncludes": "2 rader" },
+      "note": "Editorial Bold: överrad + avdelare gör kortet högre än Warm Sands. Uppmätt efter tillämpning: 384 px kort, 2 rader. Det här fallet fällde den tidigare FORMEL-baserade räknaren (den svarade 4 per rad) och är anledningen till att geometrin mäts i stället för att härledas."
+    },
+    {
+      "name": "per-sida-utan-matt-tiger",
+      "text": "16 produkter per sida",
+      "styles": { "layout": "visual", "cardsPerRow": 3 },
+      "expect": { "count": 0 },
+      "note": "Ingen renderad produktsida att mäta → inget förslag alls. Texten faller vidare till hjälpläget; en gissad siffra vore värre än inget svar."
+    },
+    {
+      "name": "redan-sa-svarar-i-stallet",
+      "text": "3 per rad",
+      "styles": { "layout": "visual", "cardsPerRow": 3 },
+      "expect": { "actionType": "answer", "forbidActionTypes": ["set_document_style", "set_template"] }
+    },
+    {
+      "name": "ANTI-tathet-ger-inte-mallbyte",
+      "text": "gör layouten tätare",
+      "styles": { "layout": "visual", "cardsPerRow": 3, "rowGap": 34, "columnGap": 28, "sectionSpacing": 40 },
+      "expect": { "actionType": "set_document_style", "patch": { "rowGap": 30 }, "forbidActionTypes": ["set_template"] },
+      "note": "Före ruleLayout svarade vibe-regeln på 'tätare' med ett HELT mallbyte till Tokyo Precision. Ett precist layout-svar ska stänga de generella reglerna (exclusive)."
+    },
+    {
+      "name": "ANTI-kort-i-annan-mening-byter-inte-layout",
+      "text": "gör korten minimala",
+      "styles": { "layout": "visual", "cardsPerRow": 3 },
+      "expect": { "actionType": "set_document_style", "patch": { "cardDensity": "minimal" } },
+      "note": "Ordet 'kort' får inte ensamt utlösa lägesbytet — layout-grenen kräver konstruktionen 'som/till <läge>'."
+    },
+    {
+      "name": "tabellage-gar-via-samma-vag-som-knappen",
+      "text": "visa som tabell",
+      "styles": { "layout": "visual", "cardsPerRow": 3 },
+      "expect": { "actionType": "set_document_style", "patch": { "layout": "table" } }
+    }
+  ],
   "planCases": [
     {
       "name": "single-category-groups-one-level",

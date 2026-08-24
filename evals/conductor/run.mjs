@@ -34,6 +34,7 @@ async function loadConductor() {
       contents: [
         "export { resolveVibe } from './src/agent/vibeRules.js';",
         "export { buildCatalogPlan } from './src/agent/buildCatalogPlan.js';",
+        "export { routeCommand } from './src/agent/commandRules.js';",
       ].join('\n'),
       resolveDir: root,
       loader: 'js',
@@ -98,8 +99,41 @@ function scorePlan(c, plan) {
   return errors;
 }
 
+// Layout-vokabulären (commandRules.ruleLayout). Kontrollerar BÅDE att rätt
+// nyckel skrivs och att inget extra förslag hänger med — flera av fallen finns
+// just för att en generell regel tidigare svarade i stället.
+function scoreRoute(c, proposals) {
+  const e = c.expect;
+  const errors = [];
+  if (e.count != null && proposals.length !== e.count) {
+    errors.push(`${proposals.length} förslag ≠ ${e.count}`);
+    return errors;
+  }
+  for (const forbidden of e.forbidActionTypes || []) {
+    if (proposals.some((p) => p.action.type === forbidden)) {
+      errors.push(`förbjuden action-typ "${forbidden}" föreslogs`);
+    }
+  }
+  if (e.actionType != null) {
+    const hit = proposals.find((p) => p.action.type === e.actionType);
+    if (!hit) {
+      errors.push(`ingen action av typ ${e.actionType} (fick ${JSON.stringify(proposals.map((p) => p.action.type))})`);
+      return errors;
+    }
+    for (const [k, v] of Object.entries(e.patch || {})) {
+      if (hit.action.patch?.[k] !== v) {
+        errors.push(`patch.${k} = ${JSON.stringify(hit.action.patch?.[k])} ≠ ${JSON.stringify(v)}`);
+      }
+    }
+    if (e.summaryIncludes && !String(hit.summary).includes(e.summaryIncludes)) {
+      errors.push(`summary "${hit.summary}" saknar "${e.summaryIncludes}"`);
+    }
+  }
+  return errors;
+}
+
 // — Kör ————————————————————————————————————————————————————————————
-const { resolveVibe, buildCatalogPlan } = await loadConductor();
+const { resolveVibe, buildCatalogPlan, routeCommand } = await loadConductor();
 console.log('conductor evals · deterministisk · 0 credits\n');
 
 let pass = 0;
@@ -142,6 +176,32 @@ for (const c of golden.planCases || []) {
   } catch (err) {
     fail += 1;
     console.log(`  ✗ plan/${c.name} — körfel: ${err.message}`);
+  }
+}
+
+for (const c of golden.routeCases || []) {
+  if (only && c.name !== only) continue;
+  try {
+    const ctx = {
+      headers: c.headers || [{ id: 'h1', name: 'Namn', role: null, type: 'text', index: 0 }],
+      products: [],
+      documentStyles: c.styles || {},
+      pageGeometry: c.geometry || null,
+    };
+    const proposals = routeCommand(c.text, ctx, c.lang || 'sv');
+    const errors = scoreRoute(c, proposals);
+    if (!errors.length) {
+      pass += 1;
+      console.log(`  ✓ route/${c.name}`);
+      if (verbose) console.log(`      → ${JSON.stringify(proposals.map((p) => [p.action.type, p.summary]))}`);
+    } else {
+      fail += 1;
+      console.log(`  ✗ route/${c.name}`);
+      for (const e of errors) console.log(`      ${e}`);
+    }
+  } catch (err) {
+    fail += 1;
+    console.log(`  ✗ route/${c.name} — körfel: ${err.message}`);
   }
 }
 
