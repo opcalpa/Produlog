@@ -1,0 +1,390 @@
+[
+ {
+  "id": 3485200,
+  "name": "Spearmint Breeze Original 35g",
+  "slug": "spearmint-breeze-original-35g",
+  "parent": 0,
+  "type": "simple",
+  "variation": "",
+  "permalink": "https://www.nopong.com.au/product/spearmint-breeze-original-35g/",
+  "sku": "AU-B-SB-NPO-35",
+  "short_description": "<p data-path-to-node=\"9\">Spearmint Breeze is a Super Limited Edition release featured in our sleek Midnight Range. A breath of fresh and crisp spearmint air, this is the exact same scent from our Secret Scenta 2025! Designed in our effective original bicarb based formula, this tin is clinically tested to reduce body odour for up to 24 hours. At 35g, it’s the perfect entry point or travel companion, offering a full month of freshness.</p>",
+  "on_sale": false,
+  "prices": {
+   "price": "895",
+   "regular_price": "895",
+   "sale_price": "895",
+   "price_range": null,
+   "currency_code": "AUD",
+   "currency_symbol": "$",
+   "currency_minor_unit": 2,
+   "currency_decimal_separator": ".",
+   "currency_thousand_separator": ",",
+   "currency_prefix": "$",
+   "currency_suffix": ""
+  },
+  "price_html": "<span class=\"woocommerce-Price-amount amount\"><span class=\"woocommerce-Price-currencySymbol\">&#036;</span>8.95</span>",
+  "average_rating": "0",
+  "review_count": 0,
+  "images": [
+   {
+    "id": 3460367,
+    "src": "https://www.nopong.com.au/wp-content/uploads/2020/10/AU-35g-Spearmint-Breeze-BB.jpg",
+    "thumbnail": "https://www.nopong.com.au/wp-content/uploads/2020/10/AU-35g-Spearmint-Breeze-BB.jpg?quality=65&w=300",
+    "srcset": "https://www.nopong.com.au/wp-content/uploads/2020/10/AU-35g-Spearmint-Breeze-BB.jpg 1000w, https://www.nopong.com.au/wp-content/uploads/2020/10/AU-35g-Spearmint-Breeze-BB.jpg?resize=150,150 150w, https://www.nopong.com.au/wp-content/uploads/2020/10/AU-35g-Spearmint-Breeze-BB.jpg?resize=300,300 300w, https://www.nopong.com.au/wp-content/uploads/2020/10/AU-35g-Spearmint-Breeze-BB.jpg?resize=768,768 768w, https://www.nopong.com.au/wp-content/uploads/2020/10/AU-35g-Spearmint-Breeze-BB.jpg?resize=600,600 600w, https://www.nopong.com.au/wp-content/uploads/2020/10/AU-35g-Spearmint-Breeze-BB.jpg?resize=100,100 100w",
+    "sizes": "(max-width: 1000px) 100vw, 1000px",
+    "thumbnail_srcset": "https://www.nopong.com.au/wp-content/uploads/2020/10/AU-35g-Spearmint-Breeze-BB.jpg 1000w, https://www.nopong.com.au/wp-content/uploads/2020/10/AU-35g-Spearmint-Breeze-BB.jpg?resize=150,150 150w, https://www.nopong.com.au/wp-content/uploads/2020/10/AU-35g-Spearmint-Breeze-BB.jpg?resize=300,300 300w, https://www.nopong.com.au/wp-content/uploads/2020/10/AU-35g-Spearmint-Breeze-BB.jpg?resize=768,768 768w, https://www.nopong.com.au/wp-content/uploads/2020/10/AU-35g-Spearmint-Breeze-BB.jpg?resize=600,600 600w, https://www.nopong.com.au/wp-content/uploads/2020/10/AU-35g-Spearmint-Breeze-BB.jpg?resize=100,100 100w",
+    "thumbnail_sizes": "(max-width: 300px) 100vw, 300px",
+    "name": "Spearmint Breeze Original 35g",
+    "alt": "Spearmint Breeze Original 35g"
+   }
+  ],
+  "categories": [
+   {
+    "id": 2199,
+    "name": "35g Tins",
+    "slug": "35g-tins",
+    "link": "https://www.nopong.com.au/product-category/35g-tins/"
+   },
+   {
+    "id": 2209,
+    "name": "Beachy Breeze",
+    "slug": "beachy-breeze",
+    "link": "https://www.nopong.com.au/product-category/beachy-breeze/"
+   },
+   {
+    "id": 679,
+    "name": "Bicarb Based",
+    "slug": "original",
+    "link": "https://www.nopong.com.au/product-category/original/"
+   },
+   {
+    "id": 2146,
+    "name": "LIMITED EDITION",
+    "slug": "limited-edition",
+    "link": "https://www.nopong.com.au/product-category/limited-edition/"
+   },
+   {
+    "id": 1958,
+    "name": "Retail",
+    "slug": "retail",
+    "link": "https://www.nopong.com.au/product-category/retail/"
+   },
+   {
+    "id": 1695,
+    "name": "Secret Scenta",
+    "slug": "secret-scenta",
+    "link": "https://www.nopong.com.au/product-category/secret-scenta/"
+   }
+  ],
+  "tags": [],
+  "brands": [],
+  "grouped_products": [],
+  "has_options": false,
+  "is_purchasable": true,
+  "is_in_stock": true,
+  "is_on_backorder": false,
+  "low_stock_remaining": null,
+  "stock_availability": {
+   "text": "In stock",
+   "class": "in-stock"
+  },
+  "sold_individually": false,
+  "weight": "55",
+  "dimensions": {
+   "length": "",
+   "width": "",
+   "height": ""
+  },
+  "formatted_weight": "55 g",
+  "formatted_dimensions": "N/A",
+  "is_password_protected": false,
+  "_links": {
+   "self": [
+    {
+     "href": "https://www.nopong.com.au/wp-json/wc/store/v1/products/3485200",
+     "targetHints": {
+      "allow": [
+       "GET"
+      ]
+     }
+    }
+   ],
+   "collection": [
+    {
+     "href": "https://www.nopong.com.au/wp-json/wc/store/v1/products"
+    }
+   ],
+   "cross_sells": [
+    {
+     "embeddable": true,
+     "href": "https://www.nopong.com.au/wp-json/wc/store/v1/products?include=3383472"
+    }
+   ],
+   "related": [
+    {
+     "embeddable": true,
+     "href": "https://www.nopong.com.au/wp-json/wc/store/v1/products?related=3485200&per_page=10"
+    }
+   ]
+  }
+ },
+ {
+  "id": 3485198,
+  "name": "Spearmint Breeze Bicarb Free 35g",
+  "slug": "spearmint-breeze-bicarb-free-35g",
+  "parent": 0,
+  "type": "simple",
+  "variation": "",
+  "permalink": "https://www.nopong.com.au/product/spearmint-breeze-bicarb-free-35g/",
+  "sku": "AU-B-SB-BCF-35",
+  "short_description": "<p>Spearmint Breeze is a Super Limited Edition release featured in our sleek Midnight Range. A breath of fresh and crisp spearmint air, this is the exact same scent from our Secret Scenta 2025! Designed for those sensitive to Bicarb, this low-fragrance tin is clinically tested to reduce body odour for up to 24 hours. At 35g, it’s the perfect entry point or travel companion, offering a full month of freshness.</p>",
+  "on_sale": false,
+  "prices": {
+   "price": "895",
+   "regular_price": "895",
+   "sale_price": "895",
+   "price_range": null,
+   "currency_code": "AUD",
+   "currency_symbol": "$",
+   "currency_minor_unit": 2,
+   "currency_decimal_separator": ".",
+   "currency_thousand_separator": ",",
+   "currency_prefix": "$",
+   "currency_suffix": ""
+  },
+  "price_html": "<span class=\"woocommerce-Price-amount amount\"><span class=\"woocommerce-Price-currencySymbol\">&#036;</span>8.95</span>",
+  "average_rating": "0",
+  "review_count": 0,
+  "images": [
+   {
+    "id": 3460368,
+    "src": "https://www.nopong.com.au/wp-content/uploads/2020/10/AU-35g-Spearmint-Breeze-BCF.jpg",
+    "thumbnail": "https://www.nopong.com.au/wp-content/uploads/2020/10/AU-35g-Spearmint-Breeze-BCF.jpg?quality=65&w=300",
+    "srcset": "https://www.nopong.com.au/wp-content/uploads/2020/10/AU-35g-Spearmint-Breeze-BCF.jpg 1000w, https://www.nopong.com.au/wp-content/uploads/2020/10/AU-35g-Spearmint-Breeze-BCF.jpg?resize=150,150 150w, https://www.nopong.com.au/wp-content/uploads/2020/10/AU-35g-Spearmint-Breeze-BCF.jpg?resize=300,300 300w, https://www.nopong.com.au/wp-content/uploads/2020/10/AU-35g-Spearmint-Breeze-BCF.jpg?resize=768,768 768w, https://www.nopong.com.au/wp-content/uploads/2020/10/AU-35g-Spearmint-Breeze-BCF.jpg?resize=600,600 600w, https://www.nopong.com.au/wp-content/uploads/2020/10/AU-35g-Spearmint-Breeze-BCF.jpg?resize=100,100 100w",
+    "sizes": "(max-width: 1000px) 100vw, 1000px",
+    "thumbnail_srcset": "https://www.nopong.com.au/wp-content/uploads/2020/10/AU-35g-Spearmint-Breeze-BCF.jpg 1000w, https://www.nopong.com.au/wp-content/uploads/2020/10/AU-35g-Spearmint-Breeze-BCF.jpg?resize=150,150 150w, https://www.nopong.com.au/wp-content/uploads/2020/10/AU-35g-Spearmint-Breeze-BCF.jpg?resize=300,300 300w, https://www.nopong.com.au/wp-content/uploads/2020/10/AU-35g-Spearmint-Breeze-BCF.jpg?resize=768,768 768w, https://www.nopong.com.au/wp-content/uploads/2020/10/AU-35g-Spearmint-Breeze-BCF.jpg?resize=600,600 600w, https://www.nopong.com.au/wp-content/uploads/2020/10/AU-35g-Spearmint-Breeze-BCF.jpg?resize=100,100 100w",
+    "thumbnail_sizes": "(max-width: 300px) 100vw, 300px",
+    "name": "Spearmint Breeze Bicarb Free 35g",
+    "alt": "Spearmint Breeze Bicarb Free 35g"
+   }
+  ],
+  "categories": [
+   {
+    "id": 2199,
+    "name": "35g Tins",
+    "slug": "35g-tins",
+    "link": "https://www.nopong.com.au/product-category/35g-tins/"
+   },
+   {
+    "id": 2209,
+    "name": "Beachy Breeze",
+    "slug": "beachy-breeze",
+    "link": "https://www.nopong.com.au/product-category/beachy-breeze/"
+   },
+   {
+    "id": 680,
+    "name": "Bicarb Free",
+    "slug": "bicarb-free",
+    "link": "https://www.nopong.com.au/product-category/bicarb-free/"
+   },
+   {
+    "id": 2146,
+    "name": "LIMITED EDITION",
+    "slug": "limited-edition",
+    "link": "https://www.nopong.com.au/product-category/limited-edition/"
+   },
+   {
+    "id": 1958,
+    "name": "Retail",
+    "slug": "retail",
+    "link": "https://www.nopong.com.au/product-category/retail/"
+   },
+   {
+    "id": 1695,
+    "name": "Secret Scenta",
+    "slug": "secret-scenta",
+    "link": "https://www.nopong.com.au/product-category/secret-scenta/"
+   }
+  ],
+  "tags": [],
+  "brands": [],
+  "grouped_products": [],
+  "has_options": false,
+  "is_purchasable": true,
+  "is_in_stock": true,
+  "is_on_backorder": false,
+  "low_stock_remaining": null,
+  "stock_availability": {
+   "text": "In stock",
+   "class": "in-stock"
+  },
+  "sold_individually": false,
+  "weight": "55",
+  "dimensions": {
+   "length": "",
+   "width": "",
+   "height": ""
+  },
+  "formatted_weight": "55 g",
+  "formatted_dimensions": "N/A",
+  "is_password_protected": false,
+  "_links": {
+   "self": [
+    {
+     "href": "https://www.nopong.com.au/wp-json/wc/store/v1/products/3485198",
+     "targetHints": {
+      "allow": [
+       "GET"
+      ]
+     }
+    }
+   ],
+   "collection": [
+    {
+     "href": "https://www.nopong.com.au/wp-json/wc/store/v1/products"
+    }
+   ],
+   "cross_sells": [
+    {
+     "embeddable": true,
+     "href": "https://www.nopong.com.au/wp-json/wc/store/v1/products?include=3383472"
+    }
+   ],
+   "related": [
+    {
+     "embeddable": true,
+     "href": "https://www.nopong.com.au/wp-json/wc/store/v1/products?related=3485198&per_page=10"
+    }
+   ]
+  }
+ },
+ {
+  "id": 3467135,
+  "name": "Shelf Ready Tray &#8211; No Pong Low Fragrance, Bicarb Free",
+  "slug": "shelf-ready-tray-no-pong-low-fragrance-bicarb-free-2",
+  "parent": 0,
+  "type": "simple",
+  "variation": "",
+  "permalink": "https://www.nopong.com.au/product/shelf-ready-tray-no-pong-low-fragrance-bicarb-free-2/",
+  "sku": "AU-SRT-OG-BCF-35&#215;12-TW",
+  "short_description": "<p class=\"ai-optimize-27 ai-optimize-introduction\">12 x 35g Units</p>\n<ul>\n<li class=\"ai-optimize-28\">Low Fragrance, Bicarb Free @ $6.00 excl GST per unit</li>\n<li class=\"ai-optimize-29\">Pre-packed Shelf Ready Tray</li>\n</ul>",
+  "on_sale": false,
+  "prices": {
+   "price": "7920",
+   "regular_price": "7920",
+   "sale_price": "7920",
+   "price_range": null,
+   "currency_code": "AUD",
+   "currency_symbol": "$",
+   "currency_minor_unit": 2,
+   "currency_decimal_separator": ".",
+   "currency_thousand_separator": ",",
+   "currency_prefix": "$",
+   "currency_suffix": ""
+  },
+  "price_html": "<span class=\"woocommerce-Price-amount amount\"><span class=\"woocommerce-Price-currencySymbol\">&#036;</span>79.20</span>",
+  "average_rating": "0",
+  "review_count": 0,
+  "images": [
+   {
+    "id": 3407555,
+    "src": "https://www.nopong.com.au/wp-content/uploads/2025/09/AU-BCF-SRT-1.jpg",
+    "thumbnail": "https://www.nopong.com.au/wp-content/uploads/2025/09/AU-BCF-SRT-1.jpg?quality=65&w=300",
+    "srcset": "https://www.nopong.com.au/wp-content/uploads/2025/09/AU-BCF-SRT-1.jpg 1000w, https://www.nopong.com.au/wp-content/uploads/2025/09/AU-BCF-SRT-1.jpg?resize=150,150 150w, https://www.nopong.com.au/wp-content/uploads/2025/09/AU-BCF-SRT-1.jpg?resize=300,300 300w, https://www.nopong.com.au/wp-content/uploads/2025/09/AU-BCF-SRT-1.jpg?resize=768,768 768w, https://www.nopong.com.au/wp-content/uploads/2025/09/AU-BCF-SRT-1.jpg?resize=600,600 600w, https://www.nopong.com.au/wp-content/uploads/2025/09/AU-BCF-SRT-1.jpg?resize=100,100 100w",
+    "sizes": "(max-width: 1000px) 100vw, 1000px",
+    "thumbnail_srcset": "https://www.nopong.com.au/wp-content/uploads/2025/09/AU-BCF-SRT-1.jpg 1000w, https://www.nopong.com.au/wp-content/uploads/2025/09/AU-BCF-SRT-1.jpg?resize=150,150 150w, https://www.nopong.com.au/wp-content/uploads/2025/09/AU-BCF-SRT-1.jpg?resize=300,300 300w, https://www.nopong.com.au/wp-content/uploads/2025/09/AU-BCF-SRT-1.jpg?resize=768,768 768w, https://www.nopong.com.au/wp-content/uploads/2025/09/AU-BCF-SRT-1.jpg?resize=600,600 600w, https://www.nopong.com.au/wp-content/uploads/2025/09/AU-BCF-SRT-1.jpg?resize=100,100 100w",
+    "thumbnail_sizes": "(max-width: 300px) 100vw, 300px",
+    "name": "No Pong Shelf Ready Tray &#8211; Bicarb Free",
+    "alt": "No Pong Shelf Ready Tray - Bicarb Free"
+   },
+   {
+    "id": 3441320,
+    "src": "https://www.nopong.com.au/wp-content/uploads/2022/04/BCF-4.webp",
+    "thumbnail": "https://www.nopong.com.au/wp-content/uploads/2022/04/BCF-4.webp?quality=65&w=300",
+    "srcset": "https://www.nopong.com.au/wp-content/uploads/2022/04/BCF-4.webp 1200w, https://www.nopong.com.au/wp-content/uploads/2022/04/BCF-4.webp?resize=150,150 150w, https://www.nopong.com.au/wp-content/uploads/2022/04/BCF-4.webp?resize=300,300 300w, https://www.nopong.com.au/wp-content/uploads/2022/04/BCF-4.webp?resize=768,768 768w, https://www.nopong.com.au/wp-content/uploads/2022/04/BCF-4.webp?resize=1024,1024 1024w, https://www.nopong.com.au/wp-content/uploads/2022/04/BCF-4.webp?resize=600,600 600w, https://www.nopong.com.au/wp-content/uploads/2022/04/BCF-4.webp?resize=100,100 100w",
+    "sizes": "(max-width: 1200px) 100vw, 1200px",
+    "thumbnail_srcset": "https://www.nopong.com.au/wp-content/uploads/2022/04/BCF-4.webp 1200w, https://www.nopong.com.au/wp-content/uploads/2022/04/BCF-4.webp?resize=150,150 150w, https://www.nopong.com.au/wp-content/uploads/2022/04/BCF-4.webp?resize=300,300 300w, https://www.nopong.com.au/wp-content/uploads/2022/04/BCF-4.webp?resize=768,768 768w, https://www.nopong.com.au/wp-content/uploads/2022/04/BCF-4.webp?resize=1024,1024 1024w, https://www.nopong.com.au/wp-content/uploads/2022/04/BCF-4.webp?resize=600,600 600w, https://www.nopong.com.au/wp-content/uploads/2022/04/BCF-4.webp?resize=100,100 100w",
+    "thumbnail_sizes": "(max-width: 300px) 100vw, 300px",
+    "name": "Bicarb Free, Low Fragrance 35g",
+    "alt": "Bicarb Free, Low Fragrance 35g"
+   },
+   {
+    "id": 3441321,
+    "src": "https://www.nopong.com.au/wp-content/uploads/2022/04/BCF-essential-oils-copy.webp",
+    "thumbnail": "https://www.nopong.com.au/wp-content/uploads/2022/04/BCF-essential-oils-copy.webp?quality=65&w=300",
+    "srcset": "https://www.nopong.com.au/wp-content/uploads/2022/04/BCF-essential-oils-copy.webp 1200w, https://www.nopong.com.au/wp-content/uploads/2022/04/BCF-essential-oils-copy.webp?resize=150,150 150w, https://www.nopong.com.au/wp-content/uploads/2022/04/BCF-essential-oils-copy.webp?resize=300,300 300w, https://www.nopong.com.au/wp-content/uploads/2022/04/BCF-essential-oils-copy.webp?resize=768,768 768w, https://www.nopong.com.au/wp-content/uploads/2022/04/BCF-essential-oils-copy.webp?resize=1024,1024 1024w, https://www.nopong.com.au/wp-content/uploads/2022/04/BCF-essential-oils-copy.webp?resize=600,600 600w, https://www.nopong.com.au/wp-content/uploads/2022/04/BCF-essential-oils-copy.webp?resize=100,100 100w",
+    "sizes": "(max-width: 1200px) 100vw, 1200px",
+    "thumbnail_srcset": "https://www.nopong.com.au/wp-content/uploads/2022/04/BCF-essential-oils-copy.webp 1200w, https://www.nopong.com.au/wp-content/uploads/2022/04/BCF-essential-oils-copy.webp?resize=150,150 150w, https://www.nopong.com.au/wp-content/uploads/2022/04/BCF-essential-oils-copy.webp?resize=300,300 300w, https://www.nopong.com.au/wp-content/uploads/2022/04/BCF-essential-oils-copy.webp?resize=768,768 768w, https://www.nopong.com.au/wp-content/uploads/2022/04/BCF-essential-oils-copy.webp?resize=1024,1024 1024w, https://www.nopong.com.au/wp-content/uploads/2022/04/BCF-essential-oils-copy.webp?resize=600,600 600w, https://www.nopong.com.au/wp-content/uploads/2022/04/BCF-essential-oils-copy.webp?resize=100,100 100w",
+    "thumbnail_sizes": "(max-width: 300px) 100vw, 300px",
+    "name": "Bicarb Free, Low Fragrance Essential Oils",
+    "alt": "Bicarb Free, Low Fragrance Essential Oils"
+   }
+  ],
+  "categories": [
+   {
+    "id": 680,
+    "name": "Bicarb Free",
+    "slug": "bicarb-free",
+    "link": "https://www.nopong.com.au/product-category/bicarb-free/"
+   },
+   {
+    "id": 2201,
+    "name": "Shelf Ready Tray",
+    "slug": "shelf-ready-tray",
+    "link": "https://www.nopong.com.au/product-category/shelf-ready-tray/"
+   },
+   {
+    "id": 2220,
+    "name": "TerryWhite",
+    "slug": "terrywhite",
+    "link": "https://www.nopong.com.au/product-category/terrywhite/"
+   }
+  ],
+  "tags": [],
+  "brands": [],
+  "grouped_products": [],
+  "has_options": false,
+  "is_purchasable": true,
+  "is_in_stock": true,
+  "is_on_backorder": false,
+  "low_stock_remaining": null,
+  "stock_availability": {
+   "text": "",
+   "class": "in-stock"
+  },
+  "sold_individually": false,
+  "weight": "689",
+  "dimensions": {
+   "length": "180",
+   "width": "60",
+   "height": "75"
+  },
+  "formatted_weight": "689 g",
+  "formatted_dimensions": "180 × 60 × 75 cm",
+  "is_password_protected": false,
+  "_links": {
+   "self": [
+    {
+     "href": "https://www.nopong.com.au/wp-json/wc/store/v1/products/3467135",
+     "targetHints": {
+      "allow": [
+       "GET"
+      ]
+     }
+    }
+   ],
+   "collection": [
+    {
+     "href": "https://www.nopong.com.au/wp-json/wc/store/v1/products"
+    }
+   ],
+   "related": [
+    {
+     "embeddable": true,
+     "href": "https://www.nopong.com.au/wp-json/wc/store/v1/products?related=3467135&per_page=10"
+    }
+   ]
+  }
+ }
+]

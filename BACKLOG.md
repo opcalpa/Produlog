@@ -2683,11 +2683,28 @@ Släkt: `integrations-store-url-import` (byggde safeFetch), `integrations-feed-i
 
 ---
 id: integrations-woo-unverified
-status: todo
+status: done
 priority: P3
 tags: [integration, ingest, verify]
 created: 2026-08-25
 ---
+## ✅ VERIFIERAD 2026-08-25 — Woo-dörren bevisad mot riktiga butiker
+Calles poäng: "det är väl bara att googla på best woocommerce stores". Rätt, och
+lathet av mig att lämna den otestad. Fem riktiga Woo-butiker fingeravtryckta
+(landyachtz, nopong, bamford, smilebrilliant, rootscience — alla med öppet Store API).
+
+**nopong.com gick in som `woocommerce`, 24/50 produkter.** Alla mina
+dokumentations-antaganden bekräftades av verkligheten: `prices.price` = "895" med
+`currency_minor_unit: 2` → 8.95 AUD, `sku`, `is_in_stock`, `categories[0].name`.
+Svaret sparat som `tests/fixtures/store/woo-products.json` och testat (3 nya test).
+
+🔑 **Fyndet som är värt mer än verifieringen:** landyachtz.com svarar **200 OK på
+Store API:t med en kropp på TRE BYTES** — bara en UTF-8 BOM, ingen JSON. Kaskaden
+gjorde rätt av sig själv (parsningen föll → JSON-LD-dörren → 24 produkter), men det
+spikar en regel: "200 OK" får aldrig betyda "lita på innehållet". Fastspikat i test
+så ingen "förenklar" bort looksLikeWooPayload-kontrollen.
+
+### Ursprungligt kort (bevarat)
 ## WooCommerce Store API-dörren är BYGGD men aldrig bevisad mot en riktig butik
 `ingest-store` prövar `/wp-json/wc/store/v1/products` som dörr 2, och adaptern
 (`wooRecord`) hanterar Store API:ns minor-unit-priser. Men jag har ALDRIG sett

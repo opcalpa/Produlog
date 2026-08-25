@@ -21,6 +21,7 @@ const fx = (n) => readFileSync(new URL(`../fixtures/store/${n}`, import.meta.url
 const shopify = JSON.parse(fx('shopify-products.json'));
 const centraPage = fx('centra-product-page.html');
 const centraIndex = fx('centra-sitemap-index.xml');
+const woo = JSON.parse(fx('woo-products.json'));
 
 describe('storeOriginFromUrl', () => {
   it('tar emot det en människa faktiskt klistrar in', () => {
@@ -101,6 +102,47 @@ describe('JSON-LD-dörren (nudiejeans.com, riktig produktsida)', () => {
     expect(extractJsonLdProducts(g).map((p) => p.name)).toEqual(['X']);
     const m = '<script type="application/ld+json">' + JSON.stringify({ '@type': 'ItemPage', mainEntity: { '@type': 'Product', name: 'Y' } }) + '</script>';
     expect(extractJsonLdProducts(m).map((p) => p.name)).toEqual(['Y']);
+  });
+});
+
+describe('WooCommerce-dörren (nopong.com, riktigt Store API-svar)', () => {
+  // Kortet integrations-woo-unverified: dörren var byggd på dokumentationen och
+  // hade ALDRIG setts svara från en riktig butik. Nu har den det, och varje
+  // antagande nedan är mätt i stället för läst.
+  it('känns igen som Woo och inte som något annat', () => {
+    expect(looksLikeWooPayload(woo)).toBe(true);
+    expect(looksLikeShopifyPayload(woo)).toBe(false);
+    // 🔑 Och det omvända fallet, mätt i prod: landyachtz.com svarar 200 på
+    // Store API:t med en kropp på TRE BYTES — bara en UTF-8 BOM, ingen JSON.
+    // "200 OK" får aldrig betyda "lita på innehållet"; kaskaden ska falla
+    // vidare till nästa dörr, vilket den gjorde (24 produkter via JSON-LD).
+    expect(looksLikeWooPayload(null)).toBe(false);
+    expect(looksLikeWooPayload([])).toBe(false);
+    expect(looksLikeWooPayload([{ name: 'x' }])).toBe(false); // saknar prices/permalink
+  });
+
+  it('räknar om minor-unit-priser och bär butikens valuta', () => {
+    const [r] = storeItemsToRecords(woo, 'woocommerce');
+    // prices.price = "895" med currency_minor_unit 2 → 8.95, inte 895.
+    expect(r['Pris']).toBe('8.95 AUD');
+    expect(r['Produktnamn']).toBe('Spearmint Breeze Original 35g');
+    expect(r['SKU']).toBe('AU-B-SB-NPO-35');
+    expect(r['Lagerstatus']).toBe('in stock');
+    expect(r['Kategori 1']).toBe('35g Tins');
+    expect(r['Bild']).toMatch(/^https:\/\//);
+    // Ordinarie pris = samma som priset här → ska INTE bli en egen kolumn,
+    // annars visar katalogen ett meningslöst överstruket pris.
+    expect(r['Ordinarie pris']).toBeUndefined();
+  });
+
+  it('landar i samma kolumner som Shopify och feeden', () => {
+    const typed = typeTable(storeToTable(woo, 'woocommerce'));
+    const headers = applyKnownTypes(typed.headers);
+    expect(headers.find((h) => h.name === 'Pris')?.type).toBe('price');
+    expect(headers.find((h) => h.name === 'Pris')?.currency).toBe('AUD');
+    expect(headers.find((h) => h.name === 'Bild')?.type).toBe('image-library');
+    expect(headers.find((h) => h.name === 'Produktlänk')?.type).toBe('text');
+    expect(headers[nameColumnIndex(headers)].name).toBe('Produktnamn');
   });
 });
 
