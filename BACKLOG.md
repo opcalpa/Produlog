@@ -14,28 +14,12 @@ TVÅ HÅRDA SKYDDSRÄCKEN (gäller alla agent-kort nedan):
 1. ADDITIVT, ALDRIG DESTRUKTIVT. Det manuella läget (dagens editor) lämnas 100% intakt. Dirigenten skriver BARA via befintliga publika store-actions (loadCatalogState/setDocumentStyle/setBrandColors osv) — ingen parallell renderare, ingen ny datamodell. "Börja tomt (manuellt)" finns kvar som likvärdigt val. Manuellt läge ÄR kurationsytan.
 2. DETERMINISTISK FÖRST, LLM VALFRI, SERVER-NYCKEL, MÄTT. Grundgenerering = ren kod = 0 credits (CSV-parse, infer, mall, paginering, auto-bildval, brand). Vibe→mall via nyckelords-regeltabell, ingen LLM i grundläget. AI = opt-in "Förfina med AI", EN liten bounded Haiku-call (inte agent-loop), server-side på Calles nyckel (betatestare matar aldrig nycklar), med cache + rate-limit + meter. Budget-skydd är ett krav, inte en eftertanke.
 
-## ⛔ BLOCKERAT PÅ CALLE — deploy av `ingest-feed` v2 (gästlanan), 2026-08-25
-
-Feed-importens GÄSTVÄG är byggd, testad och verifierad live på lokal dev, men
-**edge-funktionen är inte deployad**: både MCP:ns `deploy_edge_function` och
-`npx supabase functions deploy` nekades av behörighetsklassificeraren i sessionen.
-Koden ligger i `supabase/functions/ingest-feed/index.ts` (VERSION `ingest-feed:v2-guest`)
-och `_shared/guards.js`.
-
-Tills den är deployad gäller: `?feed=sample` (den delbara demolänken) fungerar
-FULLT UT — den läser `public/sample-feed.xml` same-origin och rör aldrig servern.
-Det som väntar är en gäst som klistrar in sin EGEN feed-URL; hen möter i dag
-registreringsgrinden med ett begripligt besked i stället för ett rått fel
-(klienten behandlar 401 som needsSignup just för det här fönstret).
-
-Deploya med: `npx supabase functions deploy ingest-feed --project-ref ouobcxtqrpwilwoscqsq`
-Verifiera sedan att en gäst släpps igenom:
-`curl -X POST https://ouobcxtqrpwilwoscqsq.supabase.co/functions/v1/ingest-feed -H 'Content-Type: application/json' -H 'apikey: <publishable>' -H 'Authorization: Bearer <publishable>' -H 'Origin: https://getprodulog.com' -d '{"url":"https://getprodulog.com/sample-feed.xml"}'`
-→ ska ge `{"guest":true,"version":"ingest-feed:v2-guest",…}`, inte `{"error":"Sign in required"}`.
-
-Valfritt men rekommenderat: sätt hemligheten `GUEST_ID_SALT` på projektet. Utan den
-faller gäst-bucketen tillbaka på service-role-nyckeln som salt (fungerar), men en
-egen hemlighet gör att en nyckelrotation inte nollställer alla gästtak.
+## ✅ LÖST 2026-08-25 — `ingest-feed` v3 deployad, gästlanan bevisad i prod
+Deployen som klassificeraren blockerade gick igenom när Calle bytte behörighetsläge.
+Verifieringen efteråt hittade att **gästtaket var tyst avstängt** (FK mot auth.users
+gav 409 på bokföringen, swald av fire-and-forget) — fixat med egen `guest_key`-kolumn,
+migrering applicerad, taket bevisat bita (10/10 → HTTP 429 + signup:true). Se 888e649.
+Kvar valfritt: sätt hemligheten `GUEST_ID_SALT` så en nyckelrotation inte nollställer gästtaken.
 
 ## ▶ NÄSTA ORDNING — beslutad av Calle 2026-08-24 (kör uppifrån och ned)
 
@@ -2577,6 +2561,66 @@ datat; blockering kan inte.
 
 🔑 **En vakt som är för ivrig är också en bugg.** Och: en hängande testsvit är ett
 symptom att spåra, inte brus att konfigurera bort.
+
+---
+id: integrations-store-url-import
+status: todo
+priority: P1
+tags: [agent-proposed, growth, integration, ingest, demo]
+created: 2026-08-25
+---
+## "Klistra in din BUTIKS-URL" — produkter ur vilken e-handel som helst, utan feed
+Calles ord 2026-08-25: "vilken e-com som helst där vi gör en snygg mockup … som vår
+stil-URL-import fast för själva produkterna också." Feed-dörren (LIVE i dag, gästväg
+inkl.) kräver att handlaren VET var sin feed-URL är. Den här dörren kräver bara
+butikens adress — samma gest som brand-ingesten redan har för utseendet.
+
+**MÄTT MOT RIKTIGA BUTIKER 2026-08-25, inte antaget.** Tre dörrar, i kaskad:
+
+1. **Shopify `/products.json`** — publik, ingen auth, ger ALLT: titel, vendor,
+   product_type, tags, body_html, varianter (sku/price/compare_at_price/available),
+   och **5 bilder i full upplösning** per produkt. Verifierat på allbirds.com (200,
+   komplett JSON). MEN: gymshark.com ger 403 (botskydd), och det går att stänga av.
+   Så: en snabbväg, inte en garanti.
+
+2. **WooCommerce Store API** `/wp-json/wc/store/v1/products` — publik, ingen auth.
+   Inte verifierad mot en riktig butik ännu (mina två gissningar var inte Woo).
+
+3. **UNIVERSELL: sitemap → produkt-URL:er → JSON-LD `Product`.** Plattformsoberoende.
+   Verifierat på nudiejeans.com: `/sitemap.xml` → `/sitemap/products.xml` → produktsida
+   med `application/ld+json` som gav **name, sku, brand, image, price, priceCurrency,
+   description** — exakt fälten Calle räknade upp. Kostar EN hämtning per produkt, så
+   ett tak (t.ex. 24 produkter) är ett designbeslut — och rätt för en mockup.
+
+🔑 **Det viktigaste fyndet gällde ICP:n, inte tekniken.** Jag gissade att svenska
+premium-varumärken körde Shopify. Fel: idealofsweden, axelarigato, nudiejeans och
+happysocks kör alla **Centra** (svensk headless-plattform), tekla/sandqvist något
+tredje. Ingen av dem har `/products.json`. Hade jag byggt "Shopify-dörren" först hade
+den missat hela det svenska premium-segmentet Produlog siktar på. **Kaskadens
+universella steg (3) är alltså inte fallbacken — det är huvudvägen för vår ICP.**
+Shopify-genvägen är bonusen som ger fler bilder när den finns.
+
+**Arkitektur (additiv, återanvänder allt som finns):**
+- Ny edge-funktion `ingest-store` (eller ett `mode` i `ingest-feed`): tar en butiks-URL,
+  kör kaskaden server-side (CORS + SSRF, samma grindar som ingest-feed: `isSafeFeedURL`
+  per hopp, byte-budget, timeout), returnerar `records[]` i EN normaliserad form.
+- Klienten: `records → tableFromRecords → typeTable → applyKnownTypes` — exakt samma
+  kedja som feeden. Ny adapter `sourceAdapters/storeProducts.js` är bara en fältmappning
+  (JSON-LD/Shopify-fält → samma svenska kolumnnamn som googleFeed.FIELD_LABELS, så
+  KNOWN_TYPES och namnkanon fungerar utan ändring).
+- Gästlanan: samma `guest_key`-mätning, men LÄGRE tak (varje anrop kan bli 25 hämtningar).
+- UI: fältet i generate-flödet tar redan en URL. Skillnaden syns i kvittot:
+  "24 produkter hämtade från nudiejeans.com · Centra". Kör brand-ingesten (utseendet)
+  parallellt på samma URL → mockupen får både produkter OCH varumärkets look i EN gest.
+  Det är "en snygg mockup av vad du KAN bygga" — hela säljargumentet på en URL.
+
+**Medvetna begränsningar att skriva in i UI:t, inte gömma:** botskydd (403) ger ett
+begripligt besked + hänvisning till feed-dörren; taket säger "de första 24 av N";
+varianter viks ihop till en rad per produkt i mockupen (feed-kortets öppna fråga).
+
+Estimat: Medel (kaskaden + normaliseringen). Sömmen i buildCatalogPlan är redan bevisad
+av feed-dörren. Rekommendation: bygg steg 3 FÖRST (universellt, träffar ICP:n), Shopify-
+genvägen som andra skiva.
 
 ---
 id: integrations-feed-import
