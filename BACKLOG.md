@@ -2564,11 +2564,39 @@ symptom att spåra, inte brus att konfigurera bort.
 
 ---
 id: integrations-store-url-import
-status: todo
+status: done
 priority: P1
 tags: [agent-proposed, growth, integration, ingest, demo]
 created: 2026-08-25
 ---
+## ✅ BYGGD OCH LIVE 2026-08-25 (e4deee6) — "Klistra in din BUTIKS-URL"
+`ingest-store` v4 deployad. Verifierat live: allbirds 24/50 (shopify, 420ms),
+gymshark 24/50, nudiejeans 23/321 (jsonld), sandqvist 10/10 (startsideskörd).
+Kaskaden blev FYRA steg, inte tre: robots.txt-utpekad sitemap lades till (tekla.com
+har ingen /sitemap.xml men deklarerar sin egen sökväg), och startsideskörd som sista
+utväg (räddade sandqvist).
+
+**ICP-KORRIGERING FRÅN CALLE 2026-08-25 — mitt fynd nedan var rätt mätning på fel
+urval.** Jag mätte ETABLERADE svenska premium-brands (Centra) och drog slutsatsen att
+ICP:n inte kör Shopify. De etablerade har redan designers och är inte ICP:n; ICP:n är
+de mindre Shopify-aspiranterna som vill lansera sig. Båda dörrarna är huvudvägar.
+
+**Fyra fel mätningen avslöjade, alla fixade:** (1) SSRF — `file:///etc/passwd` blev
+`https://file` och passerade grinden; (2) taket räknade FRAMGÅNGAR, inte arbete, så
+misslyckade anrop gav ~30 hämtningar gratis och obegränsat; (3) valutan härleddes ur
+kolumnNAMNET som ingen källa sätter → allbirds renderades "140 kr" (gällde feed-vägen
+också); (4) entitetstabellen kunde fem namn, butiksbeskrivningar är HTML.
+
+**Medvetet EJ byggt:** OpenGraph-fallback för JS-renderade butiker (happysocks m.fl.).
+Mätt: ger titel + bild men INGET pris. En katalog utan priser är inte värd koden —
+de hänvisas till feed-dörren, som har högre tak.
+
+**Kvar som egna kort:** Shopify custom app-token (full upplösning + varianter för
+inloggade, `integrations-shopify-token`), WooCommerce Store API är byggd men OVERIFIERAD
+mot en riktig Woo-butik, och `safeFetchText` bör ersätta ingest-feeds inlinade kopia
+av samma hämtningslogik (två kopior driver isär).
+
+### Ursprungligt kort (bevarat)
 ## "Klistra in din BUTIKS-URL" — produkter ur vilken e-handel som helst, utan feed
 Calles ord 2026-08-25: "vilken e-com som helst där vi gör en snygg mockup … som vår
 stil-URL-import fast för själva produkterna också." Feed-dörren (LIVE i dag, gästväg
@@ -2621,6 +2649,59 @@ varianter viks ihop till en rad per produkt i mockupen (feed-kortets öppna frå
 Estimat: Medel (kaskaden + normaliseringen). Sömmen i buildCatalogPlan är redan bevisad
 av feed-dörren. Rekommendation: bygg steg 3 FÖRST (universellt, träffar ICP:n), Shopify-
 genvägen som andra skiva.
+
+---
+id: ingest-safefetch-consolidation
+status: todo
+priority: P2
+tags: [refactor, security, ingest]
+created: 2026-08-25
+---
+## Två kopior av samma hämtningslogik (SSRF + byte-budget + timeout)
+`ingest-store` fick `_shared/safeFetch.ts` — SSRF-grind per omdirigeringshopp,
+byte-budget under läsning, timeout. `ingest-feed` har SAMMA logik inlinad i sin
+index.ts sedan tidigare. Den lämnades medvetet orörd (den är bevisad i prod och
+skulle inte röras i samma commit som en ny funktion), men två kopior av en
+SÄKERHETSregel är precis den klass som redan kostat fyra gånger i det här
+projektet — och här är konsekvensen av drift att en grind tyst blir svagare i
+en av vägarna.
+
+Skillnader som redan finns mellan kopiorna, och som visar hur snabbt det går:
+- safeFetch skickar en webbläsarlik `user-agent`. Det var inte kosmetika: med
+  den plockade gymshark.com:s Shopify-dörr upp 24 produkter, utan den gav samma
+  butik 403. ingest-feed skickar fortfarande `Produlog-feed-import/1` och skulle
+  alltså nekas av samma butik.
+- safeFetch tar det den hunnit läsa när byte-taket slår i (sidhuvudet räcker för
+  JSON-LD); ingest-feed avbryter med 413. Båda är rätt för sin källa, men det är
+  ett medvetet val som ska stå skrivet, inte en slump.
+
+FÖRSLAG: låt ingest-feed använda safeFetchText med ett `onOverBudget: 'fail'`-läge
+så 413-beteendet bevaras exakt. Verifiera mot en riktig feed FÖRE och EFTER
+(samma feed, samma svar) — feed-dörren är live och får inte tappa något.
+
+Släkt: `integrations-store-url-import` (byggde safeFetch), `integrations-feed-import`.
+
+---
+id: integrations-woo-unverified
+status: todo
+priority: P3
+tags: [integration, ingest, verify]
+created: 2026-08-25
+---
+## WooCommerce Store API-dörren är BYGGD men aldrig bevisad mot en riktig butik
+`ingest-store` prövar `/wp-json/wc/store/v1/products` som dörr 2, och adaptern
+(`wooRecord`) hanterar Store API:ns minor-unit-priser. Men jag har ALDRIG sett
+den svara: mina två gissningar på Woo-butiker (barebones.com, sandqvist.com) var
+inte Woo, och sandqvist gick in via startsideskörden i stället.
+
+Koden är alltså otestad mot verkligheten, och veckans mönster säger vad det
+brukar betyda: `minor_unit`-omräkningen, `is_in_stock`-fältet och
+`categories[0].name` är alla antaganden från dokumentationen, inte mätningar.
+
+GÖR: hitta en riktig Woo-butik (WordPress + WooCommerce, kolla `wp-content` i
+HTML:en), kör den genom dörren, och spara svaret som fixtur i
+`tests/fixtures/store/` precis som shopify-products.json — så testet mäter
+verkligheten och inte mina antaganden.
 
 ---
 id: integrations-feed-import
