@@ -12,7 +12,7 @@ import { heroRoleFor } from '../../lib/imageRoleColumns';
 import ColorChips, { parseColors } from './ColorChips';
 import AccessoryStrip from './AccessoryStrip';
 import { isAccessoryRole } from '../../lib/accessoryColumns';
-import { NAME_PATTERNS, fallbackNameIndex, isPriceHeader, isDescriptionHeader, placeholderInitial, isWholesaleName, priceCellSourceIndex, resolveCardFieldOrder, reorderCardFields } from '../../utils/cardColumns';
+import { NAME_PATTERNS, fallbackNameIndex, isPriceHeader, isDescriptionHeader, placeholderInitial, isWholesaleName, priceCellSourceIndex, resolveCardFieldOrder, reorderCardFields, resolveMinimalFieldOrder } from '../../utils/cardColumns';
 import { orphanColumnStart } from '../../lib/pageBalance';
 
 function HeroImage({ src, aspectRatio, focalX, focalY, bgColor, productName, sku, categoryName, accentColor, font, elementId, styleOverride, treatment }) {
@@ -179,6 +179,14 @@ const PreviewCards = forwardRef(function PreviewCards(
     fieldLabels,
     onFieldContextMenu
   );
+
+  // The `minimal` density draws exactly two fields (name + price) from its own
+  // branch below. They are still FIELDS, so they need the same drag affordance
+  // — the first cut wired it only into the normal branch, which is why the
+  // feature was invisible on getprodulog.com: the live demo renders `minimal`.
+  // Same order source as everything else, narrowed to the pair this branch
+  // draws, so a drag here writes the same cardFieldOrder as a drag there.
+  const minimalOrder = resolveMinimalFieldOrder(cardTextOrder, { nameColIndex, priceColIndex });
 
   // Sista sidan med färre kort än en full rad: centrera dem horisontellt i
   // stället för att lämna ett ensamt kort uppe till vänster. Delad regel med
@@ -384,35 +392,40 @@ const PreviewCards = forwardRef(function PreviewCards(
                 // Minimal mode: product name + price. A product catalog card
                 // without a price reads as broken (cowork R2 fynd 3) — price
                 // must never be gated behind the label-style choice.
-                <>
-                  {nameColIndex !== null && (
+                // Element ids, roles and styles are byte-identical to the
+                // hand-written pair this loop replaced; only the ORDER is now
+                // data-driven, and the fields carry the drag affordance.
+                minimalOrder.map((ci) => {
+                  const isName = ci === nameColIndex;
+                  const header = headers[ci];
+                  if (!header) return null;
+                  const eid = isName ? nameElementId(row.id) : cellElementId(row.id, header.id);
+                  const value = row.cells[priceSrc(ci)] ?? '';
+                  // The name always renders (an empty title still holds the
+                  // card's shape); an empty price renders nothing at all.
+                  if (!isName && String(value).trim() === '') return null;
+                  return (
                     <div
-                      data-style-target="header" data-style-label="Product name"
-                      data-element-id={nameElementId(row.id)}
-                      data-role={ROLE.name}
-                      style={applyStyle({
+                      key={header.id}
+                      data-style-target={isName ? 'header' : 'body'}
+                      data-style-label={isName ? 'Product name' : 'Price'}
+                      data-element-id={eid}
+                      data-role={isName ? ROLE.name : ROLE.meta}
+                      style={Object.assign(applyStyle(isName ? {
                         ...nameStyle(ds),
                         lineHeight: 1.3,
                         overflow: 'hidden',
                         display: '-webkit-box',
                         WebkitLineClamp: 2,
                         WebkitBoxOrient: 'vertical',
-                      }, overrideStyle(overrides, nameElementId(row.id)))}
+                      } : { ...priceStyle(ds), opacity: 0.85 }, overrideStyle(overrides, eid)), fieldDrag.fieldStyle(row.id, ci))}
+                      {...fieldDrag.fieldProps(row.id, ci)}
                     >
-                      {row.cells[nameColIndex] ?? ''}
+                      {fieldDrag.handle(row.id, ci)}
+                      {isName ? (row.cells[nameColIndex] ?? '') : formatCellValue(value, header)}
                     </div>
-                  )}
-                  {priceColIndex !== null && String(row.cells[priceSrc(priceColIndex)] ?? '').trim() !== '' && (
-                    <div
-                      data-style-target="body" data-style-label="Price"
-                      data-element-id={cellElementId(row.id, headers[priceColIndex].id)}
-                      data-role={ROLE.meta}
-                      style={applyStyle({ ...priceStyle(ds), opacity: 0.85 }, overrideStyle(overrides, cellElementId(row.id, headers[priceColIndex].id)))}
-                    >
-                      {formatCellValue(row.cells[priceSrc(priceColIndex)] ?? '', headers[priceColIndex])}
-                    </div>
-                  )}
-                </>
+                  );
+                })
               ) : (
                 // Normal mode: all columns, in the deliberate card order
                 cardTextOrder.map((ci) => {

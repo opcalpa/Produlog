@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { resolveCardFieldOrder, reorderCardFields } from '../../src/utils/cardColumns';
+import { resolveCardFieldOrder, reorderCardFields, resolveMinimalFieldOrder } from '../../src/utils/cardColumns';
 
 // The card order is a CATALOG rule with three forms (smart / table / explicit).
 // The explicit form stores column IDs rather than indexes, because the table is
@@ -102,5 +102,35 @@ describe('reorderCardFields', () => {
     const resolved = resolveCardFieldOrder('smart', ctx);
     const next = reorderCardFields(resolved, headers, 3, 0);
     expect(resolveCardFieldOrder(next, ctx)).toEqual([3, 0, 1, 2]);
+  });
+});
+
+// The `minimal` density renders name + price from a branch of its own in both
+// renderers. That branch shipped WITHOUT the drag wiring, so on every minimal
+// template — the live demo among them — the feature was invisible while every
+// local test passed. These pin the shared resolution the branch now uses.
+describe('resolveMinimalFieldOrder', () => {
+  it('keeps the smart order: name above price', () => {
+    expect(resolveMinimalFieldOrder([0, 1, 2, 3], { nameColIndex: 0, priceColIndex: 3 })).toEqual([0, 3]);
+  });
+
+  it('follows a dragged order that puts the price first', () => {
+    const dragged = reorderCardFields([0, 1, 2, 3], headers, 3, 0); // price → top
+    const resolved = resolveCardFieldOrder(dragged, ctx);
+    expect(resolveMinimalFieldOrder(resolved, { nameColIndex: 0, priceColIndex: 3 })).toEqual([3, 0]);
+  });
+
+  it('ignores the fields minimal never draws', () => {
+    expect(resolveMinimalFieldOrder([1, 2], { nameColIndex: 0, priceColIndex: 3 })).toEqual([0, 3]);
+  });
+
+  it('falls back to name+price rather than dropping one of only two fields', () => {
+    // Price hidden from the resolved order — returning [0] would render a card
+    // with no price at all, which reads as broken (cowork R2 fynd 3).
+    expect(resolveMinimalFieldOrder([0, 1], { nameColIndex: 0, priceColIndex: 3 })).toEqual([0, 3]);
+  });
+
+  it('handles a catalog with no price column', () => {
+    expect(resolveMinimalFieldOrder([0, 1], { nameColIndex: 0, priceColIndex: null })).toEqual([0]);
   });
 });

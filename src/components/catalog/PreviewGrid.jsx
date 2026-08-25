@@ -1,4 +1,4 @@
-import { forwardRef, useState } from 'react';
+import { Fragment, forwardRef, useState } from 'react';
 import useFieldDrag from './useFieldDrag';
 import CategoryHeader from './CategoryHeader';
 import useCatalogPageStore from '../../store/useCatalogPageStore';
@@ -13,7 +13,7 @@ import ColorChips, { parseColors } from './ColorChips';
 import AccessoryStrip from './AccessoryStrip';
 import { isAccessoryRole } from '../../lib/accessoryColumns';
 import { orphanColumnStart } from '../../lib/pageBalance';
-import { NAME_PATTERNS, isPriceHeader, fallbackNameIndex, placeholderInitial, isWholesaleName, priceCellSourceIndex, resolveCardFieldOrder, reorderCardFields } from '../../utils/cardColumns';
+import { NAME_PATTERNS, isPriceHeader, fallbackNameIndex, placeholderInitial, isWholesaleName, priceCellSourceIndex, resolveCardFieldOrder, reorderCardFields, resolveMinimalFieldOrder } from '../../utils/cardColumns';
 
 function HeroImage({ src, aspectRatio, focalX, focalY, bgColor, productName, sku, categoryName, accentColor, font, elementId, styleOverride, treatment }) {
   const [failed, setFailed] = useState(false);
@@ -127,6 +127,11 @@ const PreviewGrid = forwardRef(function PreviewGrid(
     fieldLabels,
     onFieldContextMenu
   );
+
+  // Mirrors PreviewCards: the `minimal` density draws name + price from its own
+  // branch, and those two are fields like any other. Wiring the drag only into
+  // the normal branch is what hid the whole feature in production.
+  const minimalOrder = resolveMinimalFieldOrder(gridFieldOrder, { nameColIndex, priceColIndex });
 
   // Sista sidan med FÄRRE kort än en full rad: ett ensamt kort uppe till vänster
   // med resten av sidan tomt läser inte som ett designval, det läser som att
@@ -324,57 +329,61 @@ const PreviewGrid = forwardRef(function PreviewGrid(
                       {String(_rowIdx + 1).padStart(2, '0')}{categoryName ? ` · ${categoryName}` : ''}
                     </div>
                   )}
-                  {nameColIndex !== null && (
-                    <div
-                      data-style-target="header" data-style-label="Product name"
-                      data-element-id={nameElementId(row.id)}
-                      data-role={ROLE.name}
-                      style={applyStyle({
-                        ...nameStyle(ds),
-                        lineHeight: 1.3,
-                        overflow: 'hidden',
-                        display: '-webkit-box',
-                        WebkitLineClamp: 2,
-                        WebkitBoxOrient: 'vertical',
-                      }, overrideStyle(overrides, nameElementId(row.id)))}
-                    >
-                      {row.cells[nameColIndex] ?? ''}
-                    </div>
-                  )}
-                  {ds.cardRule && (
-                    // Selectable card divider. The 4px paddings are a click
-                    // hitbox (a 1px bar is unhittable) — background-clip keeps
-                    // the painted bar at the content height, so thickness
-                    // overrides stay honest.
-                    <div
-                      data-element-id={ruleElementId(row.id)}
-                      data-role={ROLE.rule}
-                      style={applyStyle({
-                        height: ds.cardRuleThickness ?? 1,
-                        background: ds.cardRuleColor || ds.accentColor || 'currentColor',
-                        opacity: ds.cardRuleOpacity ?? 0.4,
-                        width: ds.cardRuleLength ?? 32,
-                        padding: '4px 0',
-                        backgroundClip: 'content-box',
-                        boxSizing: 'content-box',
-                        marginTop: 2,
-                        marginBottom: 0,
-                      }, overrideStyle(overrides, ruleElementId(row.id)))}
-                    />
-                  )}
-                  {priceColIndex !== null && (
-                    <div
-                      data-style-target="body" data-style-label="Price"
-                      data-element-id={cellElementId(row.id, headers[priceColIndex]?.id || 'price')}
-                      data-role={ROLE.price}
-                      style={applyStyle({
-                        ...priceStyle(ds),
-                        opacity: 0.75,
-                      }, overrideStyle(overrides, cellElementId(row.id, headers[priceColIndex]?.id || 'price')))}
-                    >
-                      {formatCellValue(row.cells[priceSrc(priceColIndex)] ?? '', headers[priceColIndex])}
-                    </div>
-                  )}
+                  {minimalOrder.map((ci, idx) => {
+                    const isName = ci === nameColIndex;
+                    const eid = isName
+                      ? nameElementId(row.id)
+                      : cellElementId(row.id, headers[ci]?.id || 'price');
+                    return (
+                      <Fragment key={headers[ci]?.id || (isName ? 'name' : 'price')}>
+                        <div
+                          data-style-target={isName ? 'header' : 'body'}
+                          data-style-label={isName ? 'Product name' : 'Price'}
+                          data-element-id={eid}
+                          data-role={isName ? ROLE.name : ROLE.price}
+                          style={Object.assign(applyStyle(isName ? {
+                            ...nameStyle(ds),
+                            lineHeight: 1.3,
+                            overflow: 'hidden',
+                            display: '-webkit-box',
+                            WebkitLineClamp: 2,
+                            WebkitBoxOrient: 'vertical',
+                          } : {
+                            ...priceStyle(ds),
+                            opacity: 0.75,
+                          }, overrideStyle(overrides, eid)), fieldDrag.fieldStyle(row.id, ci))}
+                          {...fieldDrag.fieldProps(row.id, ci)}
+                        >
+                          {fieldDrag.handle(row.id, ci)}
+                          {isName
+                            ? (row.cells[nameColIndex] ?? '')
+                            : formatCellValue(row.cells[priceSrc(ci)] ?? '', headers[ci])}
+                        </div>
+                        {idx === 0 && ds.cardRule && (
+                          // Selectable card divider. The 4px paddings are a click
+                          // hitbox (a 1px bar is unhittable) — background-clip keeps
+                          // the painted bar at the content height, so thickness
+                          // overrides stay honest. It separates the two fields, so
+                          // it stays BETWEEN them whichever way they are ordered.
+                          <div
+                            data-element-id={ruleElementId(row.id)}
+                            data-role={ROLE.rule}
+                            style={applyStyle({
+                              height: ds.cardRuleThickness ?? 1,
+                              background: ds.cardRuleColor || ds.accentColor || 'currentColor',
+                              opacity: ds.cardRuleOpacity ?? 0.4,
+                              width: ds.cardRuleLength ?? 32,
+                              padding: '4px 0',
+                              backgroundClip: 'content-box',
+                              boxSizing: 'content-box',
+                              marginTop: 2,
+                              marginBottom: 0,
+                            }, overrideStyle(overrides, ruleElementId(row.id)))}
+                          />
+                        )}
+                      </Fragment>
+                    );
+                  })}
                 </>
               ) : (
                 // Normal: all columns

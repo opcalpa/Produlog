@@ -222,6 +222,26 @@ export function resolveCardFieldOrder(cardFieldOrder, ctx) {
   ];
 }
 
+// The `minimal` card density draws exactly two fields — the product name and
+// the price — from its own branch in both renderers. It must still honour the
+// order the user dragged, and both renderers must agree on it, so the pair is
+// resolved HERE rather than twice in JSX.
+//
+// Why this exists: the drag affordance was first wired only into the "all
+// columns" branch. Every `minimal` template — which is what the live demo
+// renders — therefore showed no grip at all, and the feature looked broken in
+// production while passing every local test. Sharing the resolution keeps the
+// two branches from drifting apart again.
+//
+// Falls back to [name, price] whenever the resolved order doesn't contain both
+// (a hidden column, a freshly imported sheet): a partial order would silently
+// drop one of the only two fields the card has.
+export function resolveMinimalFieldOrder(resolvedIndexes, { nameColIndex, priceColIndex }) {
+  const fields = [nameColIndex, priceColIndex].filter((ci) => ci !== null && ci !== undefined && ci >= 0);
+  const inOrder = (resolvedIndexes || []).filter((ci) => fields.includes(ci));
+  return inOrder.length === fields.length ? inOrder : fields;
+}
+
 // Move one column to another position and return the explicit ID order to
 // store. Takes the CURRENTLY RESOLVED order so a drag from the smart order
 // produces exactly what the user sees, plus the one change they made — never
