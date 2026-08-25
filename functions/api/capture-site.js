@@ -184,6 +184,69 @@ export async function onRequestPost({ request, env }) {
       }
 
       const h1cs = cs(h1), paraCs = cs(para), bodyCs = cs(document.body), linkCs = cs(link);
+
+      // ── FORMSIGNALER ──────────────────────────────────────────────────────
+      //
+      // Färgerna ovan säger VILKA färger varumärket har. De här säger hur det
+      // BETER SIG: rundat eller skarpt, luftigt eller tätt, bildlett eller
+      // typografilett. Omslagsbiblioteket väljer komposition och "karaktär" ur
+      // precis de här talen (se design-handoffens matcher/character/intensity).
+      //
+      // Allt här är RÅA MÄTNINGAR. Formlerna som väger ihop dem bor i
+      // src/lib/coverSignals.js där enhetstester når dem — den här strängen
+      // körs inne i en headless sida och kan inte testas.
+      const vw = Math.max(1, window.innerWidth);
+      const vh = Math.max(1, window.innerHeight);
+      const num = (v) => { const n = parseFloat(v); return Number.isFinite(n) ? n : 0; };
+      const clamp01 = (n) => Math.max(0, Math.min(1, n));
+
+      // Formspråket bor på knappar, kort och bilder — inte på <div>-lådor.
+      const formEls = Array.prototype.slice.call(
+        document.querySelectorAll('button, a[class*="btn"], [class*="card"], [class*="Card"], input, img'),
+      ).filter(visible).slice(0, 60);
+
+      // MEDIAN, inte max: en enda pill-formad knapp (radius 999) ska inte göra
+      // hela sajten "mjuk". Medianen är vad ögat faktiskt läser som formspråk.
+      const radii = formEls.map((el) => num(cs(el).borderTopLeftRadius)).sort((a, b) => a - b);
+      const radiusPx = radii.length ? radii[Math.floor(radii.length / 2)] : 0;
+
+      // Skuggans SPRIDNING (tredje px-talet i box-shadow), inte dess närvaro.
+      let maxBlur = 0;
+      formEls.forEach((el) => {
+        const m = String((cs(el) && cs(el).boxShadow) || '').match(/-?\\d+(?:\\.\\d+)?px/g);
+        if (m && m.length >= 3) maxBlur = Math.max(maxBlur, Math.abs(parseFloat(m[2])));
+      });
+
+      // LUFT: rutnätsprovtagning av första skärmen. Att summera elementytor
+      // dubbelräknar varje nästlad container; att fråga "vad ligger under den
+      // här punkten" gör det inte. 240 punkter kostar ingenting.
+      let ink = 0, samples = 0;
+      for (let gx = 0; gx < 20; gx++) {
+        for (let gy = 0; gy < 12; gy++) {
+          samples++;
+          const el = document.elementFromPoint((gx + 0.5) * vw / 20, (gy + 0.5) * vh / 12);
+          if (!el) continue;
+          if (el.matches('img, svg, video, picture, canvas')) { ink++; continue; }
+          const ownText = Array.prototype.some.call(el.childNodes || [], (n) => n.nodeType === 3 && n.textContent.trim());
+          const st = cs(el);
+          const ownBg = toHex(st && st.backgroundColor);
+          if (ownText || (ownBg && ownBg !== bgColor)) ink++;
+        }
+      }
+      const inkShare = samples ? ink / samples : 0.5;
+
+      // BILDSIGNAL: hur stor del av första skärmen som faktiskt ÄR bild.
+      let imgArea = 0;
+      Array.prototype.slice.call(document.querySelectorAll('img, picture, video')).forEach((el) => {
+        if (!visible(el)) return;
+        const r = el.getBoundingClientRect();
+        if (r.top > vh || r.bottom < 0) return;              // under vikten = inte hjälten
+        const w = Math.max(0, Math.min(r.right, vw) - Math.max(r.left, 0));
+        const h = Math.max(0, Math.min(r.bottom, vh) - Math.max(r.top, 0));
+        imgArea += w * h;
+      });
+      const ogImage = pick('meta[property="og:image"], meta[name="og:image"]');
+
       return {
         headingFont: firstFamily(h1cs && h1cs.fontFamily) || firstFamily(bodyCs && bodyCs.fontFamily) || null,
         bodyFont: firstFamily(paraCs && paraCs.fontFamily) || firstFamily(bodyCs && bodyCs.fontFamily) || null,
@@ -193,6 +256,16 @@ export async function onRequestPost({ request, env }) {
         accentColor: (btn && cs(btn) && toHex(cs(btn).backgroundColor)) || (linkCs && toHex(linkCs.color)) || null,
         logo: logo,
         logoFrom: logoFrom,
+        // Råa formsignaler — vägs samman i src/lib/coverSignals.js.
+        signals: {
+          radiusPx: Math.round(radiusPx * 10) / 10,
+          shadowBlurPx: Math.round(maxBlur * 10) / 10,
+          inkShare: Math.round(inkShare * 1000) / 1000,
+          heroImageShare: Math.round(clamp01(imgArea / (vw * vh)) * 1000) / 1000,
+          hasOgImage: !!(ogImage && ogImage.getAttribute('content')),
+          textChars: (document.body.innerText || '').length,
+          viewport: { w: vw, h: vh },
+        },
       };
     })()`;
 
