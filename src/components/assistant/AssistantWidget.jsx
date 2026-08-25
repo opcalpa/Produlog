@@ -16,6 +16,7 @@ import { buildCsvImportProposal, fileLooksLikeExcel, fileTooBig } from '../../ag
 import { buildIngestPlan, applyIngestPlan, readDroppedItems, readDirectoryFileList } from '../../agent/ingestFolder';
 import { classifyDrop, urlFromText } from '../../lib/classifyDrop';
 import { runIngestIntent, ingestReceipt } from '../../lib/brandIngest';
+import useIsMobile from '../../hooks/useIsMobile';
 import { conductorCommand } from '../../agent/conductorCommand';
 import { interpretAllPdfs, productsToTable } from '../../lib/interpretDocument';
 import { batchRewrite } from '../../lib/batchRewrite';
@@ -76,6 +77,13 @@ function ingestResultLine(result, t) {
 
 export default function AssistantWidget() {
   const t = useT();
+  // 🔑 MOBILMENYN LIGGER UNDER OSS. Navigation renderar `fixed bottom-0` med
+  // h-14 (56 px) + safe-area på mobil. FAB:en satt på bottom:18 och hamnade
+  // därmed rakt ovanpå "Logga in"-fliken — träfftest på iPhone-viewport
+  // 2026-08-25: ett tryck mitt på fliken landade i KAISA, inte i inloggningen.
+  // En gäst som vill skapa konto från mobilmenyn kunde alltså inte.
+  const isMobile = useIsMobile();
+  const fabBottom = isMobile ? 'calc(56px + env(safe-area-inset-bottom) + 14px)' : 18;
   const lang = useLang();
   const navigate = useNavigate();
   const location = useLocation();
@@ -872,7 +880,7 @@ export default function AssistantWidget() {
         aria-label={t('assistantTooltip')}
         data-tour="assistant"
         style={{
-          position: 'fixed', right: 18, bottom: 18, zIndex: 90,
+          position: 'fixed', right: 18, bottom: fabBottom, zIndex: 90,
           width: 42, height: 42, display: 'flex', alignItems: 'center', justifyContent: 'center',
           background: open ? 'var(--bg-2)' : 'var(--accent)', color: open ? 'var(--accent)' : 'var(--bg)',
           border: open ? '1px solid var(--accent)' : 0, borderRadius: 21, cursor: 'pointer',
@@ -898,7 +906,7 @@ export default function AssistantWidget() {
           onDragLeave={() => setDragOver(false)}
           onDrop={handleDrop}
           style={{
-            position: 'fixed', right: 18, bottom: 68, zIndex: 91,
+            position: 'fixed', right: 18, bottom: isMobile ? 'calc(56px + env(safe-area-inset-bottom) + 64px)' : 68, zIndex: 91,
             width: PANEL_W, maxWidth: 'calc(100vw - 36px)', height: 460, maxHeight: 'calc(100vh - 120px)',
             display: 'flex', flexDirection: 'column', overflow: 'hidden',
             outline: dragOver ? '2px dashed var(--accent)' : 'none', outlineOffset: -4,

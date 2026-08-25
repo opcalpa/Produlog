@@ -29,9 +29,16 @@ export default function DemoBanner() {
         <span className="pl-mono pl-caps" style={{ fontSize: 10, letterSpacing: '0.08em', color: LIME, fontWeight: 600 }}>{t('demoMode')}</span>
         <span className="hidden md:inline truncate" style={{ color: '#8a8a80' }}>&mdash; {t('demoDescription')}</span>
       </div>
+      {/* 🔑 VARUMÄRKESVÄLJAREN DÖLJS PÅ MOBIL. Mätt på iPhone-viewport
+          2026-08-25: högergruppen är flex-shrink-0 och blev ~378 px bred på en
+          390 px-skärm, så den sköts in ÖVER vänstergruppen — "DEMOLÄGE"
+          ritades under dropdownen med 54 px överlapp, och listen svämmade 2 px
+          utanför sidan. Det är det FÖRSTA en mobilgäst ser i demon.
+          Byta demo-varumärke är en bekvämlighet; att listen ser trasig ut är
+          ett förtroendetapp. Väljaren finns kvar från sm och uppåt. */}
       <div className="flex items-center gap-3 flex-shrink-0">
         {BRAND_INDEX.length > 1 && (
-          <label className="flex items-center gap-1.5">
+          <label className="hidden sm:flex items-center gap-1.5">
             <span className="hidden sm:inline pl-mono pl-caps" style={{ fontSize: 9, color: '#8a8a80' }}>{t('demoBrandLabel')}</span>
             <select
               value={current}
