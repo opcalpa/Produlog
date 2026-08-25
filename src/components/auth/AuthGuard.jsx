@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react'
 import { supabase } from '../../lib/supabase'
 import LandingPage from './LandingPage'
 import { trackActivation, ACTIVATION } from '../../lib/activation'
+import { captureAttribution, readAttribution } from '../../lib/attribution'
 
 export default function AuthGuard({ children }) {
   const [session, setSession] = useState(null)
@@ -9,6 +10,8 @@ export default function AuthGuard({ children }) {
   const [error, setError] = useState('')
 
   useEffect(() => {
+    // First touch, before anything can redirect us away (OAuth eats the referrer).
+    captureAttribution()
     supabase.auth.getSession().then(({ data }) => {
       setSession(data.session)
       setLoading(false)
@@ -23,7 +26,14 @@ export default function AuthGuard({ children }) {
           // (covers both email signUp and the Google OAuth redirect).
           const createdAt = session.user.created_at ? Date.parse(session.user.created_at) : 0
           if (createdAt && Date.now() - createdAt < 120000) {
-            trackActivation(ACTIVATION.SIGNUP, { method: session.user.app_metadata?.provider || 'email' })
+            // Attribution rides along: PostHog's own $referring_domain is the
+            // OAuth return, not where the visitor actually came from.
+            const attr = readAttribution()
+            try { window.posthog?.setPersonProperties?.(attr) } catch { /* consent off */ }
+            trackActivation(ACTIVATION.SIGNUP, {
+              method: session.user.app_metadata?.provider || 'email',
+              ...attr,
+            })
           }
         }
       }

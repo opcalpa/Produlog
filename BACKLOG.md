@@ -71,7 +71,10 @@ Trafiken: **85 % från Facebook** (m./lm./l.facebook = mobil-appen), **77 % mobi
 4. `guest-claim-on-signup` — P1. Brygga 2: gästens arbetsyta överlever registreringen. Utan den är grinden en fälla.
 5. `first-share-as-activation` — P2. Brygga 3: efter första import → dirigenten bygger → landa i katalogen → DELA-länk som primär (gratis, mobilvänlig, viral). PDF blir milstolpe två.
 6. `plg-feature-discovery` — P1. Upptäckt som SYSTEM: förmågeregister + en renderare + ett event + Kaisa läser samma register. **Skill skriven:** `.claude/skills/plg/SKILL.md` — varje förmågekort passerar fyra frågor innan `done`.
-7. `cover-from-url-identity` — P1. Spår B: konstbibliotek i 8 namngivna kompositioner (4 kantiga, 4 mjuka), färgade av bg/text/accent/heading, formkaraktär härledd ur sajten. Grind 4 = Calle på ett kontaktark. Första skivan = 4 kompositioner.
+7. `cover-from-url-identity` — P1. ⏸ **VÄNTAR på Claude Design runda 2 + Calles grind 4.** Omformulerat 22:40: tre familjer (typledd/fotoledd/materialledd), komposition = förinställning av befintliga cover-objekt. Opus kan förbereda EN sak utan att vänta: objektslaget `kind:'shape'` (svg + färgplats + opacitet) i coverObjects.js, så förinställningarna har något att landa i.
+8. `catalog-direct-manipulation` — P1. ⬆️ UPPFLYTTAD 2026-08-25: direktmanipulation är själv en PLG-krok (att ta i katalogen gör den till MIN). Går direkt efter mätdagen, före Cowork-allvarliga. Exekveringsnoter i kortet (grepp-vid-hover, katalogregel, tredje form).
+
+**EXEKVERINGSORDNING FÖR OPUS (Fable 2026-08-25 kväll):** 1 → 8 → 2 → 4 → 3 → 6 → 5 → Cowork-allvarliga ×7 (+ de två nya blockers ur pass 2/3: PDF renderar fel katalog, Ångra i TABLES). Kort 7 väntar på Calle. Allt annat är exekverbart utan mer planering.
 
 **✅ CALLE-BESLUT 2026-08-25 (alla tre tagna, samma kväll):**
 1. **IP-tak: (a)+(c) — "ja vi kör".** Sessionstak 2 försök som primär grind, IP-tak högt (30/h) som ren missbruksbroms, generös grindtext. Turnstile (b) förbereds bakom feature-flag och slås på först om loggarna visar missbruk. Inskrivet i `hero-url-live-taste`.
@@ -2794,6 +2797,26 @@ fria objekt använder. CatalogContextMenu.jsx finns (generisk items-lista).
 
 Skyddsräcke 1: additivt, bara publika store-actions, manuellt läge orört.
 
+**Exekveringsnoter (Fable 2026-08-25, så Opus inte behöver gissa):**
+- **Interaktionskonflikt:** fälten är redan klick-för-att-redigera (inspector-as-data-
+  editor). Dra får därför INTE starta på vanligt musned. Lösning: ett grepp (⋮⋮) som
+  visas vid hover på fältets vänsterkant; drag startar bara från greppet. Touch: håll
+  300 ms. Klick förblir redigering.
+- **Ordningen är en katalogregel:** dra på ETT kort skriver `ds.cardFieldOrder = [colId…]`
+  och alla kort följer. Visa det under draget (alla kort speglar live), annars tror
+  användaren att hen flyttade ett fält på ett kort.
+- **Bevara de två gamla formerna** ('smart' | 'table'); arrayen är en tredje. Layout-
+  panelens seg får ett tredje läge "Egen" som tänds automatiskt när arrayen finns.
+- **Högerklick på fält:** återanvänd `CatalogContextMenu` (generisk items-lista finns):
+  "Dölj det här fältet" (= samma toggle som Produktinfo-panelen), "Fältordning…" (öppnar
+  panelens seg), "Produkter…". Inga nya store-actions behövs för de två sista.
+- **Verifiera:** dra pris överst → alla kort → PDF-export visar samma ordning → Ångra
+  återställer → Kaisa "pris överst" ger samma array. design-lint efteråt (nytt objekt kan
+  bli synligt för linten, jfr `run-design-lint-before-push`).
+- **Upptäckt (plg-grind):** Yta: katalogens kort. Gest: greppet syns vid hover + en
+  `TryThisCard` i `catalog-idle`: "Dra ett fält för att ändra ordningen". Tänds när:
+  `rows.length > 0 && !plg['drag-field'].tried`. Mäts: `plg_card {capability:'drag-field'}`.
+
 ---
 id: visual-mode-fits-checked-fields
 status: todo
@@ -2992,6 +3015,46 @@ plus en "före"-ruta som visar dagens tomma omslag. Fil:
 Calle dödar/behåller per komposition; de överlevande blir `COVER_ART` i `coverArt.js`.
 Rättighetstexten (spår A) avvaktas fortsatt (Calles beslut 2026-08-25).
 
+**STRATEGISKIFTE samma kväll (Calle): formen görs i Claude Design, inte i kod.**
+Kontaktarkets fyra kompositioner var programmerarkonst — korrekta, smaklösa. Ny ordning:
+Claude Design = formfabriken (grind 3), vårt kontrakt = grinden, Calle = grind 4 med
+verktyget i handen. Det som INTE ändras: assettypen. En PNG kan inte färganpassas,
+skalas till A4-tryck, lämna typblocket ifred eller ångras — så leveransen är **inline
+SVG i `viewBox 0 0 210 297` med fyra färgplatser som `var(--paper|--text|--heading|
+--accent)`**, lyft ur artboardens källa (inte PNG-export) in i `coverArt.js`. Ett artboard
+per komposition (1240×1754), tre paletter × två karaktärer på samma artboard så
+parametriseringen bevisas visuellt. Olika arkformat är INTE olika assets — samma SVG i
+olika ramar. Prompten med hela kontraktet:
+/Users/calpa/Developer/Produlog/design/claude-design-prompt-omslag.txt
+Grinden på det som kommer tillbaka: design-lint (kontrast i typzonen) + de sex hårda
+reglerna i prompten (ingen text/raster/backdrop-filter, ≤2 platser, accent ≤35 %, skyddad
+zon x20–110/y200–280 mm).
+
+**RUNDA 1 UTVÄRDERAD (Calle + Fable, 22:40):** bättre än kontaktarket, ingenjörsnoterna
+värdefulla (luminansmasker → gradienter utan forkad markup; stegade band = säkraste
+renderingen). Men mätt mot referensvarumärkena (Tekla, Byredo, Aesop, Molton Brown, Acne,
+Nitty Gritty, A.PRESSE, Axel Arigato) är det fortfarande "former på papper" — **inget av
+dem skulle sätta `field` eller `blob` på sitt omslag.** Abstrakta former signalerar mall.
+
+**OMFORMULERING → tre familjer, och kompositionen är OBJEKT, inte ett lager:**
+1. **Typledd** (Tekla/Byredo/Acne): ingen konst; kompositionen är typens placering+skala +
+   pappersfärg. Utökar `type-led`: *monument* · *viskning* · *ryggrad* (vertikal) · *index*
+   (kolofon). 0 tokens, 0 bilder — premium-nivån till lägsta kostnad.
+2. **Fotoledd** (Arigato/A.PRESSE/Nitty Gritty): inramning (helsida/panel/split) +
+   behandling; bilden från spår A eller egen. Finns till ~80 % (coverLayout+coverTreatments).
+3. **Materialledd** (Aesop/Molton Brown): formerna, men TYSTARE — korn, papperston,
+   hårlinje, `bar`; `field`/`blob` som ≤ 8 % tint blir material i stället för form.
+
+**Arkitekturbeslut:** en komposition = **förinställning av befintliga cover-objekt**
+(coverObjects.js + PageElementsOverlay: flytt/resize/rotation/smart guides finns). Varje
+fält/stapel/blob är ETT objekt: markerbart, flyttbart, skalbart, ångerbart, färgplats
+bytbar. INTE ett renderat `coverArt`-lager (kontraktet ovan ersätts av
+`COVER_PRESETS` → `pageColors.coverObjects`). Nodredigering (bezier) byggs INTE —
+flytta/skala/rotera/opacitet räcker. Skälet är Calles "hook"-insikt: omslaget är en första
+skiss användaren inbjuds att röra = PLG-slot `catalog-idle`. Håller skyddsräcke 1
+(manuellt läge ÄR kurationsytan) och Kaisa kan säga "tystare" = byt förinställning.
+Runda-2-prompt: /Users/calpa/Developer/Produlog/design/claude-design-prompt-omslag-r2.txt
+
 **Upptäckt (plg-grind):** Yta: omslaget självt + kvittot efter URL-import ("Omslaget
 följer din sajts färger — Blanda / Ångra"). Gest: "Blanda". Tänds när: `coverArt` sattes av
 ingest. Mäts: `plg_card {capability:'cover-art', action:'tried'}` = tryck på Blanda.
@@ -3074,11 +3137,46 @@ siffrorna.
 
 ---
 id: funnel-measure-the-middle
-status: todo
+status: done
 priority: P1
 tags: [growth, funnel, analytics, posthog]
 created: 2026-08-25
+updated: 2026-08-25
 ---
+## ✅ BYGGT 2026-08-25 (Opus 5) — mitten av tratten är instrumenterad
+
+**Levererat:** `FUNNEL`-vokabulären i activation.js (`guest_import`, `guest_gate`,
+`produlog_onboarding_step`) · gästgrinden mäts nu i `useGuestModal.show` (shown) +
+GuestSignupModal (signup/dismiss — inklusive Escape och bakgrundsklick, som annars
+räknats som ingenting) · URL-importens UTFALL mäts på EN plats (`importProductsFromUrl`,
+så de fyra ytorna aldrig kan driva isär) med `source` genom hela kedjan (kaisa ·
+ingest-overlay · onboarding · demo-onboarding) · wizardens steg · `activation_sample_loaded`
+flyttad in i `ACTIVATION` · **attributionen räddad**: `attribution.js` (ren kärna +
+skal, som readinessCore) snapshottar första besöket och hängs på `activation_signup` som
+både event- och person-properties. **Cookielöst läge byggt** enligt Calles beslut:
+`persistence:'memory'` + autocapture av innan samtycke, ConsentBanner växlar upp till
+riktig persistens vid ja och stänger av allt vid nej.
+9 nya enhetstest (attribution), 276 gröna totalt, lint 0 fel, bygge grönt.
+
+**PostHog:** dashboard **"Produlog — tratten"** (915585) med tre paneler:
+tratten (N72FhUiC, host-filtrerad, 6 steg) · gästgrinden per handling+orsak (rWtBF6EZ) ·
+gästimportens utfall per yta (ViU83pDa).
+https://eu.posthog.com/project/140317/dashboard/915585
+
+**⚠️ RÄTTELSE till punkt 8 (mätt, inte antaget):** "titta på 10 inspelningar" **går inte** —
+session replay är AVSTÄNGT för Produlog (`disable_session_recording: true` i index.html,
+med kommentaren att den delade 5k/mån-budgeten är reserverad för /forge). Det är alltså
+inte en glömska utan ett medvetet val. **Calle-beslut:** slå på replay för en begränsad
+period (t.ex. bara `/` + `/demo/*`, 2 veckor kring lanseringen) för att se vad de mobila
+Facebook-besökarna gör under sina ~25 sekunder — eller behåll budgeten hos /forge.
+
+**Punkt 5 (testkontofilter) kvarstår som manuellt steg:** PostHog-MCP:n exponerar ingen
+project-settings-skrivning. Sätt "Filter out internal and test users" i projektets
+inställningar till `$host = localhost` + Calles e-post, annars räknas egna körningar
+som aktivering (augustis 2 exporter var sannolikt Calle).
+
+---
+## HISTORIK — problembeskrivningen
 ## Mät mitten av tratten — i dag är allt mellan landning och signup mörkt
 
 Fable-passet 2026-08-25 mätte det som går att mäta: 294 → 58 → 26 → 0 (se prologen).
@@ -3142,6 +3240,17 @@ Kvitto på mobilen säger vad som HÄNDE: "Skickat till x@y.se. Öppna mejlet p�
 **Mäts:** `kaisa_hero_cta {action:'handoff'}` → `activation_signup {method:'magiclink',
 device:'mobile'}` → första `$pageview` på desktop med samma person. Tratt-steget som i dag
 inte existerar.
+
+**⚠️ Premiss som faller på första testet om den inte hanteras (Fable 2026-08-25):**
+länken begärs på MOBILEN och öppnas på DATORN = två olika webbläsare. Supabase magic link
+i **PKCE-flödet kräver samma webbläsare** (code_verifier ligger i den som begärde) → länken
+på datorn ger "invalid flow state". Bygg därför handoffen med **`verifyOtp({ type:
+'magiclink', token_hash })`** via `{{ .TokenHash }}` i mejlmallen (egen redirect-sida som
+verifierar), ELLER 6-siffrig e-postkod (`{{ .Token }}`) som skrivs in på datorn. Testa
+uttryckligen: begär på iPhone, öppna på Mac. Gästadoptionen (`guest-claim-on-signup`) måste
+då också hämta gästens state från **mobilen**, inte från datorns localStorage → gästens
+smakprov skickas med i handoff-anropet (server-side `handoff_drafts`-rad, TTL 24 h) och
+adopteras på datorn efter verifiering. Det är en rad i Supabase, inte en ny motor.
 
 **Upptäckt (plg-grind):** Yta: hjältens scen efter smakprov + `/demo/*` på mobil (ersätter
 "Registrera för att spara" när `$device_type === 'Mobile'`). Gest: "Skicka till min dator".

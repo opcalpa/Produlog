@@ -1,7 +1,8 @@
-import { useEffect } from 'react';
+import { useCallback, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import useGuestModal from '../../store/useGuestModal';
 import { useT } from '../../i18n/useI18n';
+import { trackActivation, FUNNEL } from '../../lib/activation';
 
 // The contextual signup gate. `usePersist` (and guest-gated UI actions like
 // table edits) call useGuestModal.show({ reason }) — this renders the modal.
@@ -21,18 +22,26 @@ export default function GuestSignupModal() {
   const reason = useGuestModal((s) => s.reason);
   const dismiss = useGuestModal((s) => s.dismiss);
 
+  // Walking away from the gate is the funnel's biggest unmeasured moment —
+  // count it wherever it happens (Escape, backdrop, "not now").
+  const close = useCallback(() => {
+    trackActivation(FUNNEL.GUEST_GATE, { reason: reason || 'save', action: 'dismiss' });
+    dismiss();
+  }, [reason, dismiss]);
+
   useEffect(() => {
     if (!open) return;
-    function onKey(e) { if (e.key === 'Escape') dismiss(); }
+    function onKey(e) { if (e.key === 'Escape') close(); }
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
-  }, [open, dismiss]);
+  }, [open, close]);
 
   if (!open) return null;
 
   const title = t(TITLE_KEY[reason] || 'guestGateTitleSave');
 
   function goSignup() {
+    trackActivation(FUNNEL.GUEST_GATE, { reason: reason || 'save', action: 'signup' });
     dismiss();
     navigate('/');
   }
@@ -41,7 +50,7 @@ export default function GuestSignupModal() {
     <div
       className="fixed inset-0 z-[200] flex items-center justify-center p-6"
       style={{ background: 'rgba(0,0,0,0.55)' }}
-      onClick={dismiss}
+      onClick={close}
     >
       <div
         className="pl-panel-dark w-full"
@@ -76,7 +85,7 @@ export default function GuestSignupModal() {
               {t('guestGateCta')} →
             </button>
             <button
-              onClick={dismiss}
+              onClick={close}
               className="pl-mono pl-caps"
               style={{
                 padding: '11px 14px', fontSize: 11, letterSpacing: '0.08em', cursor: 'pointer',

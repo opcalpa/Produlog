@@ -1,0 +1,71 @@
+// Where did this visitor come from? — survives the OAuth round trip.
+//
+// Measured 2026-08-25: all 5 signups in 90 days were attributed to `$direct`,
+// 156 ms after a pageview. That is the Google OAuth return landing on our own
+// origin — the real referrer (85 % of traffic is Facebook) is lost the moment
+// the browser leaves for accounts.google.com. So we snapshot the FIRST touch
+// ourselves, before any redirect, and attach it to activation_signup.
+//
+// Split like readinessCore/readiness: `buildAttribution` is a PURE function of
+// the three inputs, so it is testable in the node test environment (which has
+// no `window` on purpose), and `captureAttribution` is the thin browser shell.
+//
+// Storage: localStorage, first-touch-wins (never overwritten by a later visit).
+// It holds no identifiers — campaign metadata and a referrer HOST, never a path.
+
+const KEY = 'pl-attr';
+
+const UTM_KEYS = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term'];
+
+/**
+ * Pure: ({ search, referrer, pathname, now }) → the snapshot to store.
+ * Never throws on malformed input — a bad referrer just means no domain.
+ */
+export function buildAttribution({ search = '', referrer = '', pathname = '/', now } = {}) {
+  const snap = { landedAt: now || new Date().toISOString() };
+  let params;
+  try { params = new URLSearchParams(search); } catch { params = new URLSearchParams(); }
+  UTM_KEYS.forEach((k) => {
+    const v = params.get(k);
+    if (v) snap[k] = v.slice(0, 120);
+  });
+  // Host only, never the full URL: the referring path can carry personal
+  // context (a private group, a search query) that we have no business storing.
+  if (referrer) {
+    try { snap.referrer_domain = new URL(referrer).hostname; } catch { /* malformed */ }
+  }
+  snap.landing_path = String(pathname || '/').slice(0, 120);
+  return snap;
+}
+
+/**
+ * Capture first-touch attribution once per browser. Safe to call on every load.
+ * Returns the stored snapshot (existing or newly written), or null when there
+ * is no browser / storage is blocked.
+ */
+export function captureAttribution() {
+  if (typeof window === 'undefined') return null;
+  try {
+    const existing = localStorage.getItem(KEY);
+    if (existing) return JSON.parse(existing);
+    const snap = buildAttribution({
+      search: window.location.search,
+      referrer: typeof document !== 'undefined' ? document.referrer : '',
+      pathname: window.location.pathname,
+    });
+    localStorage.setItem(KEY, JSON.stringify(snap));
+    return snap;
+  } catch {
+    return null; // storage blocked / private mode — attribution is best-effort
+  }
+}
+
+/** The stored snapshot, or an empty object. Never throws. */
+export function readAttribution() {
+  try {
+    const raw = localStorage.getItem(KEY);
+    return raw ? JSON.parse(raw) : {};
+  } catch {
+    return {};
+  }
+}

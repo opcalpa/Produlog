@@ -23,9 +23,18 @@ export default function ConsentBanner() {
   const decide = (granted) => {
     try { localStorage.setItem(KEY, granted ? 'granted' : 'denied'); } catch { /* storage blocked */ }
     if (granted) {
-      try { window.posthog?.opt_in_capturing?.(); } catch { /* posthog absent */ }
+      // Leave the anonymous cookieless mode (index.html) for full capture:
+      // real persistence so a visitor can be followed across sessions, and
+      // autocapture on. set_config first, so the opt-in record itself is
+      // written to the persistent store rather than to memory.
+      try {
+        window.posthog?.set_config?.({ persistence: 'localStorage+cookie', autocapture: true });
+        window.posthog?.unregister?.('pl_anon');
+        window.posthog?.opt_in_capturing?.();
+      } catch { /* posthog absent */ }
       try { window.gtag?.('consent', 'update', { ad_storage: 'granted', analytics_storage: 'granted' }); } catch { /* gtag absent */ }
     } else {
+      // Declined means declined: stop the anonymous funnel measurement too.
       try { window.posthog?.opt_out_capturing?.(); } catch { /* posthog absent */ }
     }
     setVisible(false);

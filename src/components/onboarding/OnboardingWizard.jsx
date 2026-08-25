@@ -5,6 +5,7 @@ import useImageStore from '../../store/useImageStore';
 import useCatalogPageStore from '../../store/useCatalogPageStore';
 import useProfileStore from '../../store/useProfileStore';
 import { CATALOG_TEMPLATES, mapTemplateToDocumentStyles } from '../../data/catalogTemplates';
+import { trackActivation, FUNNEL } from '../../lib/activation';
 import {
   defaultHeaders as sampleHeaders,
   defaultRows as sampleRows,
@@ -668,7 +669,9 @@ function GenerateFlow({ onBack, onSkip, onGenerate, demoMode = false }) {
       } else {
         // Feed eller butik? Kaskaden avgör — användaren ska aldrig behöva veta
         // vilken sorts adress hon hade.
-        table = await importProductsFromUrl(value);
+        table = await importProductsFromUrl(value, {
+          source: demoMode ? 'demo-onboarding' : 'onboarding',
+        });
       }
       if (table.needsSignup) {
         // 🔑 MODALEN ENSAM RÄCKER INTE HÄR. GuestSignupModal monteras i DemoPage,
@@ -708,7 +711,7 @@ function GenerateFlow({ onBack, onSkip, onGenerate, demoMode = false }) {
     } catch {
       setFeedState({ loading: false, error: t('obFeedFailed') });
     }
-  }, [t, brandName]);
+  }, [t, brandName, demoMode]);
 
   // Delbar demolänk: /demo/onboarding?feed=sample (exempelfeeden) eller
   // ?feed=<https-url> (en handlares egen feed, förifylld inför ett samtal).
@@ -1310,6 +1313,19 @@ export default function OnboardingWizard({ onComplete, demoMode = false }) {
   const [pendingImageVerify, setPendingImageVerify] = useState(null); // onboarding-verifying-dialog
   const csvInputRef = useRef(null);
   const csvImported = useRef(false);
+
+  // Wizard progress — the funnel step that was dark until 2026-08-25. Named
+  // produlog_* because this PostHog project is shared with Renofine, which
+  // already owns plain `onboarding_step_completed`. Fires once per step per
+  // mount (StrictMode double-invokes effects in dev; the ref keeps it honest).
+  const stepFired = useRef(new Set());
+  useEffect(() => {
+    const id = mode === null ? 'fork' : (STEPS[step]?.id || `step-${step}`);
+    const key = `${mode || 'fork'}:${id}`;
+    if (stepFired.current.has(key)) return;
+    stepFired.current.add(key);
+    trackActivation(FUNNEL.ONBOARDING_STEP, { step: id, mode: mode || 'fork', demo: demoMode });
+  }, [step, mode, demoMode]);
 
   const finish = useCallback(() => {
     // Demo runs must not flip the real onboarding-done flag — that would

@@ -1,8 +1,15 @@
 // Activation-funnel events — one thin, deterministic helper so every milestone
 // fires the same shape and the funnel can't drift.
 //
-// Consent-safe: PostHog only captures after the user opts in via ConsentBanner
-// (opt_in_capturing); before that capture() is a no-op, and the try/catch also
+// Consent model (Calle's decision 2026-08-25, "vi trackar det vi kan"):
+// PostHog runs in ONE of three modes, decided in index.html before React mounts.
+//   no choice yet → anonymous, COOKIELESS funnel measurement (persistence:'memory',
+//                   no identify, no autocapture, no replay). Nothing is stored on
+//                   the visitor's device, so every page load is a new anonymous
+//                   visitor: we get volume per step, never cross-session identity.
+//   accepted      → full capture with cookie persistence (ConsentBanner switches).
+//   declined      → opt_out_capturing, nothing fires at all.
+// capture() is a no-op in the declined mode, and the try/catch below also
 // tolerates posthog being absent entirely (blocked, offline, not yet loaded).
 // Never throws into the calling flow.
 //
@@ -15,6 +22,9 @@ export const ACTIVATION = {
   FIRST_EXPORT: 'activation_first_export',
   FIRST_SHARE: 'activation_first_share',
   CHECKLIST_STEP: 'activation_checklist_step',
+  // Was a raw string in useWorkspaceStore — moved in so the vocabulary is the
+  // only source of event names (funnel-measure-the-middle, point 6).
+  SAMPLE_LOADED: 'activation_sample_loaded',
 };
 
 // Public Kaisa hero (landing) funnel — which scripted flow drives signups.
@@ -22,10 +32,27 @@ export const ACTIVATION = {
 // stays no-op until opt-in like every other event here. Join to
 // activation_signup in PostHog to see flow → conversion.
 export const KAISA_HERO = {
-  FLOW: 'kaisa_hero_flow',        // { flow, via: 'chip' | 'text' }
+  FLOW: 'kaisa_hero_flow',        // { flow, via: 'chip' | 'text' | 'url' }
   BUILT: 'kaisa_hero_built',      // { flow } — artifact revealed (the wow moment)
-  CTA: 'kaisa_hero_cta',          // { flow, action: 'signup' | 'demo' }
+  CTA: 'kaisa_hero_cta',          // { flow, action: 'signup' | 'demo' | 'handoff' }
   FALLBACK: 'kaisa_hero_fallback',// {} — free text matched no flow
+};
+
+// The MIDDLE of the funnel — everything between landing and signup that was
+// dark until 2026-08-25. Measured 90 days: 294 landed → 58 reached /demo →
+// 26 reached /demo/catalog → 0 signed up that way, and we could not see why.
+export const FUNNEL = {
+  // A guest pasted a shop/feed URL. Fires on the OUTCOME, never on intent, so
+  // "ok:false" is a real failure and not an abandoned typing session.
+  // { source, ok, products, failReason }
+  GUEST_IMPORT: 'guest_import',
+  // The hard signup gate. 'shown' is the one we have never been able to count.
+  // { reason, action: 'shown' | 'signup' | 'dismiss' }
+  GUEST_GATE: 'guest_gate',
+  // Onboarding wizard progress. Named with the produlog_ prefix because the
+  // PostHog project is shared with Renofine, which owns plain `onboarding_*`.
+  // { step, mode }
+  ONBOARDING_STEP: 'produlog_onboarding_step',
 };
 
 export function trackActivation(event, props = {}) {

@@ -36,16 +36,38 @@
     <script>
       !function(t,e){var o,n,p,r;e.__SV||(window.posthog=e,e._i=[],e.init=function(i,s,a){function g(t,e){var o=e.split(".");2==o.length&&(t=t[o[0]],e=o[1]),t[e]=function(){t.push([e].concat(Array.prototype.slice.call(arguments,0)))}}(p=t.createElement("script")).type="text/javascript",p.crossOrigin="anonymous",p.async=!0,p.src=s.api_host.replace(".i.posthog.com","-assets.i.posthog.com")+"/static/array.js",(r=t.getElementsByTagName("script")[0]).parentNode.insertBefore(p,r);var u=e;for(void 0!==a?u=e[a]=[]:a="posthog",u.people=u.people||[],u.toString=function(t){var e="posthog";return"posthog"!==a&&(e+="."+a),t||(e+=" (stub)"),e},u.people.toString=function(){return u.toString(1)+".people (stub)"},o="init capture register register_once register_for_session unregister unregister_for_session getFeatureFlag getFeatureFlagPayload isFeatureEnabled reloadFeatureFlags updateEarlyAccessFeatureEnrollment getEarlyAccessFeatures on onFeatureFlags onSessionId getSurveys getActiveMatchingSurveys renderSurvey canRenderSurvey getNextSurveyStep identify setPersonProperties group resetGroups setPersonPropertiesForFlags resetPersonPropertiesForFlags setGroupPropertiesForFlags resetGroupPropertiesForFlags reset get_distinct_id getGroups get_session_id get_session_replay_url alias set_config startSessionRecording stopSessionRecording sessionRecordingStarted captureException loadToolbar get_property getSessionProperty createPersonProfile opt_in_capturing opt_out_capturing has_opted_in_capturing has_opted_out_capturing clear_opt_in_out_capturing debug getPageViewId captureTraceFeedback captureTraceMetric".split(" "),n=0;n<o.length;n++)g(u,o[n]);e._i.push([i,s,a])},e.__SV=1)}(document,window.posthog||[]);
       if (location.hostname !== "localhost" && location.hostname !== "127.0.0.1") {
-        // opt_out_capturing_by_default: no events or cookies until the user
-        // accepts in the consent banner (then ConsentBanner calls opt_in_capturing).
-        posthog.init("phc_GSqZtlNZ8rPjEk6EYXIqClgFBMUBDaFB7NaOaxhMTtC", { api_host: "https://eu.i.posthog.com", person_profiles: "identified_only", defaults: "2025-05-24", disable_session_recording: true, opt_out_capturing_by_default: true });
-        // Returning visitor who already consented: restore opt-in before React mounts.
-        try {
-          if (localStorage.getItem("pl-analytics-consent") === "granted") {
-            posthog.opt_in_capturing();
-            gtag('consent', 'update', { ad_storage: 'granted', analytics_storage: 'granted' });
-          }
-        } catch (e) { /* storage blocked */ }
+        // THREE consent modes (Calle 2026-08-25, "vi trackar det vi kan").
+        //   granted  → full capture, cookie persistence, autocapture on.
+        //   denied   → opt_out_capturing: nothing fires, ever.
+        //   no choice yet → ANONYMOUS COOKIELESS funnel measurement:
+        //       persistence "memory" (nothing written to the device, no
+        //       device-id surviving the tab), autocapture off, replay off,
+        //       person_profiles identified_only so no profile is created.
+        //       Trade-off we accept: every page load is a new anonymous
+        //       visitor, so we get volume per funnel step — never
+        //       cross-session identity. Documented in the privacy policy.
+        var plConsent = null;
+        try { plConsent = localStorage.getItem("pl-analytics-consent"); } catch (e) { /* storage blocked */ }
+        var plGranted = plConsent === "granted";
+        posthog.init("phc_GSqZtlNZ8rPjEk6EYXIqClgFBMUBDaFB7NaOaxhMTtC", {
+          api_host: "https://eu.i.posthog.com",
+          person_profiles: "identified_only",
+          defaults: "2025-05-24",
+          disable_session_recording: true,
+          opt_out_capturing_by_default: true,
+          autocapture: plGranted,
+          persistence: plGranted ? "localStorage+cookie" : "memory"
+        });
+        if (plGranted) {
+          // Returning visitor who already consented: restore opt-in before React mounts.
+          posthog.opt_in_capturing();
+          try { gtag('consent', 'update', { ad_storage: 'granted', analytics_storage: 'granted' }); } catch (e) { /* gtag absent */ }
+        } else if (plConsent !== "denied") {
+          // Undecided: measure the funnel anonymously. Google Analytics stays
+          // denied (it is cookie-based); only PostHog runs, in memory.
+          posthog.opt_in_capturing();
+          posthog.register({ pl_anon: true });
+        }
       }
     </script>
   </head>

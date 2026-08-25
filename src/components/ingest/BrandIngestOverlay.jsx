@@ -135,7 +135,7 @@ export default function BrandIngestOverlay() {
   const run = useCallback(async (token) => {
     if (!dialog) return;
     setRunning(true);
-    const res = await runIngestIntent(token, dialog.cls, dialog.payload);
+    const res = await runIngestIntent(token, dialog.cls, { ...dialog.payload, source: dialog.payload?.source || 'ingest-overlay' });
     setRunning(false);
     setDialog(null);
     if (res.needLogin) {

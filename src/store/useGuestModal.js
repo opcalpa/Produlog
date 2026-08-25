@@ -3,13 +3,20 @@
 // Ported from Design/20260518/handoff/components/useGuestModal.js (canonical).
 
 import { create } from 'zustand';
+import { trackActivation, FUNNEL } from '../lib/activation';
 
 const useGuestModal = create((set) => ({
   open: false,
   reason: null, // 'save' | 'exportPdf' | 'createShare' | 'upload' | null
   payload: null, // optional context for analytics
 
-  show: ({ reason, payload }) => set({ open: true, reason, payload }),
+  show: ({ reason, payload }) => {
+    // The gate is 100 % hard, and until now completely invisible in the funnel:
+    // we could not tell how many guests hit it, or which action they were
+    // reaching for when they did (funnel-measure-the-middle, point 2).
+    trackActivation(FUNNEL.GUEST_GATE, { reason: reason || 'save', action: 'shown' });
+    set({ open: true, reason, payload });
+  },
   dismiss: () => set({ open: false, reason: null, payload: null }),
 }));
 

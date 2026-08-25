@@ -1,0 +1,34 @@
+Round 2. Thank you, the engineering notes were genuinely useful and I will keep the luminance-mask technique and the stepped bands. But I showed the four compositions to the brands we are building this for, in my head: Tekla, Byredo, Aesop, Molton Brown, Acne Studios, Nitty Gritty, A.PRESSE, Axel Arigato. None of them would put field or blob on their cover. Abstract shapes read as template. Those brands use three things on a cover: typography with a lot of air, one photograph treated with care, or material (paper tone, grain, a hairline). So we are reframing.
+
+NEW BRIEF: three families instead of one shape library
+
+FAMILY 1, TYPE LED (Tekla, Byredo, Acne Studios)
+No art at all. The composition IS the placement and scale of the type block, plus the paper tone. Design four covers where the only elements are: brand name, a small eyebrow line (season or year), a thin divider, a small colophon line (city, number of pieces). Use placeholder words BRAND NAME, AUTUMN 2026, STOCKHOLM, 24 PIECES, set in a neutral serif and a neutral grotesk (we will swap in the brand's own fonts).
+  monument   the brand name at a scale that nearly fills the page width, everything else tiny
+  whisper    the brand name at 9 pt in one corner, the rest of the page empty paper
+  spine      the brand name set vertically along one edge, like a book spine
+  index      a colophon: eyebrow, name, divider, city, count, stacked small, lower left
+For each: show three paper tones (the paper values below) and note where the type block bounds are, as a rectangle in mm, because in our editor every element is a movable object.
+
+FAMILY 2, PHOTO LED (Axel Arigato, A.PRESSE, Nitty Gritty)
+The composition is a FRAME for one photograph plus the type block. Use a neutral grey rectangle labelled PHOTO where the image goes; do not generate imagery. Design three frames:
+  full bleed   photo edge to edge, type on a quiet band or scrim at the bottom
+  panel        photo as a panel with generous paper margin, type below it
+  split        photo on one half, paper on the other, type on the paper half
+Give the photo rectangle bounds in mm and say which of the four colour slots the type uses on each frame.
+
+FAMILY 3, MATERIAL LED (Aesop, Molton Brown)
+Here your shapes belong, but far quieter than round 1. The colour should feel like a material, not a graphic. Redo bar, field, wash and blob at material strength: fills at 4 to 8 percent tint of accent, grain via feTurbulence in the text slot at 3 to 4 percent, a single hairline in the text slot allowed. The page should read as paper that happens to be tinted, not as a poster. Same two characters as before, sharp and soft.
+
+WHAT CHANGES IN THE OUTPUT FORMAT (important)
+
+In our editor a cover is a set of movable objects, not a background image. So each composition must be delivered as a list of OBJECTS, each with a name, a bounding box in mm on the 210 x 297 page, a colour slot, an opacity, and the SVG markup for that single object. Example of the shape I need per object:
+
+  { name: "bar", x: 14, y: 12, w: 8, h: 273, slot: "accent", opacity: 1, svg: "<rect .../>" }
+
+One composition = one to three such objects plus the type block position. No composition may need more than three objects. The user will drag, resize and recolour them, so every object must look right on its own and at other sizes; nothing may depend on exact pixel alignment with another object.
+
+EVERYTHING ELSE FROM ROUND 1 STILL APPLIES
+Four colour slots only (paper, text, heading, accent) as var() references, never your own hex. The three palettes: Editorial Red paper #f2ede4 text #1a1a1a accent #c22a1e; Nordic Ink paper #f4f1ea text #1b2a41 accent #d1495b; Ink and Ochre paper #f5f2ec text #23231f accent #c46a1b. No raster, no fonts, no backdrop-filter, no blend modes. Print safe, 5 mm from edges. One artboard per composition at 1240 x 1754, three palettes side by side.
+
+The test for every cover you propose: would Tekla's art director put this in front of a buyer without changing anything but the fonts and the name. If the honest answer is no, say why and propose the quieter version.

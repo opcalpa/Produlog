@@ -371,8 +371,8 @@ const hostOfUrl = (url) => {
 };
 
 /** Butiks-/feed-adress → produkter i tabellen. Delad av ingestProducts och ingestBoth. */
-async function pullProductsFromUrl(url) {
-  const table = await importProductsFromUrl(url);
+async function pullProductsFromUrl(url, source = 'ingest') {
+  const table = await importProductsFromUrl(url, { source });
   if (table.needsSignup) return { needLogin: true };
   // Serverns fel är redan skrivna för en människa ("det där ser ut som en
   // webbsida, inte en feed") — visa dem ordagrant hellre än en kod.
@@ -446,6 +446,10 @@ export function ingestReceipt(result) {
 // Result shapes: { ok, kind, ...counts } | { error } | { userError } | { needLogin }.
 export async function runIngestIntent(token, cls, payload = {}) {
   const { file, files, url } = payload;
+  // Which SURFACE the URL came from — the funnel dimension we could not see.
+  // Callers pass it in the payload; 'ingest' is the honest default for a caller
+  // that has not been taught yet, never a guess at a specific door.
+  const source = payload.source || 'ingest';
   try {
     switch (token) {
       case 'replaceTable':
@@ -473,7 +477,7 @@ export async function runIngestIntent(token, cls, payload = {}) {
         return { ok: true, kind: 'applyDesign', ...applied };
       }
       case 'ingestProducts': {
-        const out = await pullProductsFromUrl(url);
+        const out = await pullProductsFromUrl(url, source);
         if (!out.ok) return out;
         return { ...out, kind: 'ingestProducts', nav: 'data' };
       }
@@ -486,7 +490,7 @@ export async function runIngestIntent(token, cls, payload = {}) {
           // skärmdump + VLM) tar sekunder — sekventiellt hade dubblat väntan på
           // exakt det flöde som ska imponera.
           const [products, design] = await Promise.all([
-            pullProductsFromUrl(url),
+            pullProductsFromUrl(url, source),
             captureSiteDesign(url),
           ]);
           // 🔑 DE TVÅ BENEN HAR OLIKA GRINDAR. Produkthämtningen har en gästlana;

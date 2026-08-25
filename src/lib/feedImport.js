@@ -3,6 +3,7 @@ import { feedToTable, feedToTypedTable, applyKnownTypes, applyKnownTypesToSugges
 import { storeToTable } from '../agent/sourceAdapters/storeProducts';
 import { typeTable } from '../agent/buildCatalogPlan';
 import { inferColumnTypes } from '../utils/inferColumnTypes';
+import { trackActivation, FUNNEL } from './activation';
 
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL;
 const ANON_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY;
@@ -218,8 +219,20 @@ async function viaBothDoors(url, feedDoor, storeDoor) {
  * Formen är butiksdörrens (platform/origin/total/shopName saknas bara när
  * feeden svarade), så anroparen behöver aldrig veta vilken dörr som öppnades.
  */
-export function importProductsFromUrl(url) {
-  return viaBothDoors(url, importFeedAsTable, importStoreAsTable);
+export async function importProductsFromUrl(url, meta = {}) {
+  const out = await viaBothDoors(url, importFeedAsTable, importStoreAsTable);
+  // ONE place measures the outcome, so the four surfaces can never drift apart
+  // on what "an import happened" means (funnel-measure-the-middle, point 1).
+  // Fires on the RESULT, never on intent: a half-typed URL is not a failure.
+  trackActivation(FUNNEL.GUEST_IMPORT, {
+    source: meta.source || 'unknown',
+    ok: !out.error && !out.needsSignup,
+    products: out.rows?.length || 0,
+    platform: out.platform || null,
+    // needsSignup is the quota/guest gate, not a broken store — keep them apart.
+    failReason: out.needsSignup ? 'gated' : (out.error ? String(out.error).slice(0, 120) : null),
+  });
+  return out;
 }
 
 /**

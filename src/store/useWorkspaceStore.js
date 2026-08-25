@@ -18,7 +18,7 @@ import useProfileStore from './useProfileStore';
 import useImageStore from './useImageStore';
 import useUiPrefsStore from './useUiPrefsStore';
 import { buildSeedDocAndPages } from '../data/seedCatalog';
-import { trackActivation } from '../lib/activation';
+import { trackActivation, ACTIVATION } from '../lib/activation';
 
 export const MAX_TEAMS = 2;
 
@@ -167,7 +167,7 @@ const useWorkspaceStore = create((set, get) => ({
 
     // Distinct from data_imported: the user chose a sample, they didn't bring
     // their own products — keep the activation funnel honest.
-    try { trackActivation('activation_sample_loaded', { sample: id }); } catch { /* ignore */ }
+    try { trackActivation(ACTIVATION.SAMPLE_LOADED, { sample: id }); } catch { /* ignore */ }
   },
 
   // Fetch the user's teams from Supabase, along with each team's brand logo

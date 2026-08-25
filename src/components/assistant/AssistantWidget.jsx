@@ -247,7 +247,7 @@ export default function AssistantWidget() {
     setBusy(true);
     updateMessage(msg.id, { ingestChoice: { ...msg.ingestChoice, chosen: token } });
     try {
-      const res = await runIngestIntent(token, msg.ingestChoice.cls, msg.ingestChoice.payload);
+      const res = await runIngestIntent(token, msg.ingestChoice.cls, { ...msg.ingestChoice.payload, source: 'kaisa' });
       const line = ingestResultLine(res, t);
       if (line.needLogin) { addMessage({ role: 'assistant', text: line.text, loginCta: true }); return; }
       const showTarget = line.tone === 'ok'

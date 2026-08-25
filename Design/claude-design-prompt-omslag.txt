@@ -1,0 +1,54 @@
+You are designing the FRONT COVER ART LIBRARY for Produlog, a B2B tool that auto-generates premium printed product catalogs (A4) for small fashion, beauty and interior brands. The cover is the first thing a brand owner sees after importing their shop, and it must feel like THEIR brand within seconds, using only four colours we already extract from their website. Think Aesop, Kinfolk, Swiss editorial, Scandinavian minimalism: quiet, confident, expensive. Never generic SaaS, never stock-photo, never busy.
+
+WHAT YOU ARE MAKING
+
+Not images. A small library of recolourable VECTOR COMPOSITIONS that sit as a background layer on an A4 portrait cover, underneath a type block that our product renders on top (logo, small eyebrow line, brand name, a thin divider, a contact line). You design the art. We own the type.
+
+CANVAS
+
+One artboard per composition, 1240 x 1754 px (A4 portrait at 150 dpi). Inside each artboard, show the SAME composition three times side by side, once per palette below, so I can see that it survives recolouring. If a composition only looks good in one palette, it is wrong.
+
+THE FOUR COLOUR SLOTS (this is the whole point)
+
+Every fill and stroke must use one of these named slots, never a literal colour of your own:
+  paper    the page background
+  text     the dark ink colour
+  heading  the heading colour (often equal to text)
+  accent   the one vivid brand colour
+Write the art as inline SVG with viewBox="0 0 210 297" (millimetres) and use CSS custom properties for the slots: fill="var(--accent)", fill="var(--paper)", stroke="var(--text)" and so on. Opacity is allowed (that is how you get tints). Mixing your own hex values is not.
+
+The three real palettes to preview with:
+  Editorial Red   paper #f2ede4  text #1a1a1a  heading #1a1a1a  accent #c22a1e
+  Nordic Ink      paper #f4f1ea  text #1b2a41  heading #1b2a41  accent #d1495b
+  Ink and Ochre   paper #f5f2ec  text #23231f  heading #23231f  accent #c46a1b
+
+HARD RULES (a composition that breaks one is unusable, however beautiful)
+
+1. No text of any kind. No letters, numbers, logos, placeholders. The type block is ours.
+2. No raster: no photos, no embedded images, no textures from images. Pure SVG shapes, paths, gradients, and at most these SVG filters: feGaussianBlur, feTurbulence. No backdrop-filter, no CSS blend modes (the PDF renderer does not honour them).
+3. At most TWO of the slots (plus paper) in any one composition. Accent covers at most 35 percent of the page area.
+4. A protected zone for our type block: the rectangle from x=20 to x=110 and y=200 to y=280 (in the 210 x 297 mm space) must stay quiet: plain paper, or a tint under 10 percent, no edges cutting through it.
+5. No fonts, no external references, no scripts. The SVG must be self contained and deterministic.
+6. Print safe: shapes may bleed off the page edges, but nothing important sits within 5 mm of an edge.
+
+TWO FORM CHARACTERS
+
+Each composition comes in two characters, because we derive the character from the brand's own website (button corner radius and heading typeface):
+  sharp   straight edges, right angles, facets, hard gradient stops
+  soft    radii, bulging curves, blur, long even fades
+Same composition, same placement of mass, different edging. Show both characters for every composition (so each artboard holds 2 characters x 3 palettes = 6 covers, arranged in two rows).
+
+THE FIRST FOUR COMPOSITIONS TO DESIGN
+
+  field   one large colour field, asymmetrically offset, Swiss poster feeling
+  bar     a single vertical accent bar along one edge, the smallest possible gesture
+  wash    a radial wash from one corner, accent fading into paper
+  blob    one large organic mass in accent at low opacity, blurred in the soft character, faceted in the sharp one
+
+Name each composition, keep the names above, and write ONE sentence per composition explaining why a brand owner would feel it is theirs (this sentence becomes the explanation our assistant shows the user).
+
+WHAT I WILL DO WITH THE RESULT
+
+I will lift the inline SVG straight out of each artboard into our code, so keep each composition as ONE svg element with the slots as var() references, no wrapper divs with baked colours, no absolute positioning that only works in this canvas. If you need the three palettes on one artboard, set the variables on a parent element per instance and reuse the identical svg markup three times. Do not fork the markup per palette.
+
+If any rule above conflicts with making it beautiful, keep the rule and tell me which rule hurt. I would rather see four honest compositions than eight that I cannot use.
