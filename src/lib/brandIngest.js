@@ -367,10 +367,27 @@ export async function captureSiteDesign(url) {
 //
 // Butikens eget namn (Shopify meta.json) vinner över en gissning ur raderna —
 // handlaren som heter något annat än sina produkters `vendor` ska se SITT namn.
+// Texten som BESKRIVER det gamla sortimentet är en del av samma läcka.
+//
+// Namnet byttes redan, men demo-seedens redaktionella copy stod kvar: efter en
+// import av 24 träningsplagg löd omslaget fortfarande "LONG DAYS, SLOW CLOTH"
+// och kollektionssidan påstod åtta linneplagg (Cowork, allvarligt). En rubrik
+// som ljuger om produkterna under sig är värre än en tom rubrik.
+//
+// Medvetet SMALARE än `resetForGuest`: bara den copy som talar om sortimentet.
+// Färger och logga rörs inte — de ägs av design-benet och av identitetsreglerna,
+// och att nolla dem här hade kunnat radera det importen precis hämtat.
+// Vi ersätter inte texten med en gissning; tomt är ärligt, påhittat är inte det.
+const GUEST_COPY_ABOUT_PRODUCTS = ['seasonTitle', 'seasonSubtitle', 'seasonDescription', 'brandStory', 'tagline'];
+
 function adoptShopIdentityForGuest(table) {
   if (!useWorkspaceStore.getState().isGuest) return '';
+  const profile = useProfileStore.getState();
   const name = String(table.shopName || brandFromTable(table.headers, table.rows) || '').trim();
-  if (name) useProfileStore.getState().setField('brandName', name);
+  if (name) {
+    GUEST_COPY_ABOUT_PRODUCTS.forEach((f) => { if (profile[f]) profile.setField(f, ''); });
+    profile.setField('brandName', name);
+  }
   return name;
 }
 
