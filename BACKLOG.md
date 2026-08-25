@@ -2918,10 +2918,14 @@ inte gör något är värsta sortens kvitto. `share-link` pekar nu på det befin
 `produlog:open-export` (SharePanel bor inne i exportdialogen — verifierat att knappen
 öppnar den), och `build-catalog`/`save-template` är tips utan knapp tills de har en väg.
 
+**`after-import`-ytan monterad** i tabellvyn (TablePage). Verifierat att den korrekt visar
+INGENTING i demon — där är designen redan rörd och loggan satt, så inget kort är
+berättigat. Det är regeln som fungerar, inte en bugg.
+
 **Kvar (skiva 2):** de fyra ad hoc-hjälparna (ActivationChecklist, ClickToEditNudge,
 EmptyTableOnramp, proactive.js) är INTE migrerade än — de lever kvar parallellt.
-`empty-table`- och `after-import`-ytorna är inte monterade. Kaisa läser inte registret än.
-`userTemplates` är hårdkodad till 0 i signalerna.
+`empty-table`-ytan är inte monterad separat (EmptyTableOnramp äger den ytan i dag).
+Kaisa läser inte registret än. `userTemplates` är hårdkodad till 0 i signalerna.
 
 ---
 ## HISTORIK
@@ -3395,11 +3399,31 @@ kvittot "Din butik följde med". (3) Grindtexten byter från "Registrera för at
 
 ---
 id: first-share-as-activation
-status: todo
+status: doing
 priority: P2
 tags: [growth, funnel, share, export, kaisa]
 created: 2026-08-25
 ---
+## ⏳ HALVT 2026-08-25 (Opus 5) — delningen är nu det som föreslås, men INGET byggs automatiskt
+
+**Gjort:** `share-link` ligger i förmågeregistret med HÖGST prioritet på katalogytan och
+tänds på `designTouched && !milestones.firstShareAt` — alltså exakt "har byggt men aldrig
+delat". Verifierat live: kortet syns, knappen öppnar delningsdialogen, milstolpen
+`firstShareAt` sätts vid publicering och släcker kortet för gott. `firstExportAt` och
+`firstImportAt` sätts också.
+
+**MEDVETET INTE GJORT — auto-körning av dirigenten efter import.** Kortet föreslog att
+dirigenten skulle bygga katalogen automatiskt och navigera dit. Det bryter mot projektets
+egen regel (CLAUDE.md/SIL): **agenter FÖRESLÅR alltid, applicerar aldrig auto.** Att skriva
+om någons katalogdesign utan att hen bett om det är samma klass av övertramp som en tyst
+refaktor. Implementeringen är i stället `build-catalog`-posten i registret: den NAMNGER
+nästa steg när produkter finns och designen är orörd, och användaren väljer.
+
+**Kvar:** PDF-knappen är inte nedtonad till sekundär före första delningen, och
+PDF-tystnaden (Cowork-fyndet) är inte fixad.
+
+---
+## HISTORIK
 ## Brygga 3: efter första import → katalogen byggd → DELA-länk som första export
 
 Mätt: 1 import → 0 export på 90 dagar. Efter import landar användaren i TABELLEN, inte i

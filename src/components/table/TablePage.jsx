@@ -15,6 +15,7 @@ import ColumnReviewStep from '../onboarding/ColumnReviewStep';
 import ActivationChecklist from '../onboarding/ActivationChecklist';
 import SampleStarterCard from '../onboarding/SampleStarterCard';
 import EmptyTableOnramp from '../onboarding/EmptyTableOnramp';
+import TryThisCard from '../onboarding/TryThisCard';
 import ImportFromUrlDialog from './ImportFromUrlDialog';
 import SkuBuilderModal from './SkuBuilderModal';
 import DataRowInspector from './inspectors/DataRowInspector';
@@ -685,6 +686,11 @@ export default function TablePage() {
           />
           <SampleStarterCard />
           <ActivationChecklist />
+          {/* Feature discovery for the data surface (plg-feature-discovery).
+              'after-import' is the slot that names the next step once products
+              exist — deliberately a SUGGESTION, never an auto-run: agents
+              propose, they never apply on their own (CLAUDE.md). */}
+          <TryThisCard slot="after-import" style={{ margin: '12px 0 0 12px' }} />
           {showProducts && !productsCollapsed && viewMode === 'table' && (
             <DataTable
               searchQuery={searchQuery}
