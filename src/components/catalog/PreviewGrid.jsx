@@ -1,4 +1,5 @@
 import { forwardRef, useState } from 'react';
+import useFieldDrag from './useFieldDrag';
 import CategoryHeader from './CategoryHeader';
 import useCatalogPageStore from '../../store/useCatalogPageStore';
 import { applyStyle, overrideStyle, overrideImageSrc, overrideImgColor, cellElementId, nameElementId, cardElementId, imageElementId, eyebrowElementId, ruleElementId, ROLE } from '../../lib/catalogOverrides';
@@ -12,7 +13,7 @@ import ColorChips, { parseColors } from './ColorChips';
 import AccessoryStrip from './AccessoryStrip';
 import { isAccessoryRole } from '../../lib/accessoryColumns';
 import { orphanColumnStart } from '../../lib/pageBalance';
-import { NAME_PATTERNS, isPriceHeader, fallbackNameIndex, placeholderInitial, isWholesaleName, priceCellSourceIndex } from '../../utils/cardColumns';
+import { NAME_PATTERNS, isPriceHeader, fallbackNameIndex, placeholderInitial, isWholesaleName, priceCellSourceIndex, resolveCardFieldOrder, reorderCardFields } from '../../utils/cardColumns';
 
 function HeroImage({ src, aspectRatio, focalX, focalY, bgColor, productName, sku, categoryName, accentColor, font, elementId, styleOverride, treatment }) {
   const [failed, setFailed] = useState(false);
@@ -54,7 +55,7 @@ const RATIO_MAP = {
 };
 
 const PreviewGrid = forwardRef(function PreviewGrid(
-  { headers, rows, selectedColumns, documentStyles, imageLookup, skuColumnIndex, accessories },
+  { headers, rows, selectedColumns, documentStyles, imageLookup, skuColumnIndex, accessories, onReorderField, fieldLabels, onFieldContextMenu },
   ref
 ) {
   const ds = documentStyles || {};
@@ -107,6 +108,25 @@ const PreviewGrid = forwardRef(function PreviewGrid(
     if (retail >= 0) priceColIndex = retail;
   }
   const priceSrc = (ci) => priceCellSourceIndex(ci, headers, ds.priceMode);
+
+  // catalog-direct-manipulation, grid renderer. Deliberately NARROWER than in
+  // PreviewCards: the grid's designed order IS the table order, so only an
+  // EXPLICIT dragged order changes anything here. Resolving 'smart' would
+  // silently re-sort every existing grid catalog — additive, never destructive.
+  const gridTextColumns = selectedColumns.filter((ci) => {
+    const h = headers[ci];
+    return h && h.type !== 'image' && h.type !== 'image-library' && h.type !== 'colors' && !isAccessoryRole(h.role);
+  });
+  const gridFieldOrder = Array.isArray(ds.cardFieldOrder)
+    ? resolveCardFieldOrder(ds.cardFieldOrder, {
+      headers, textColumns: gridTextColumns, nameColIndex, descColIndex, priceColIndex,
+    })
+    : selectedColumns;
+  const fieldDrag = useFieldDrag(
+    onReorderField && ((from, to) => onReorderField(reorderCardFields(gridFieldOrder.filter((ci) => gridTextColumns.includes(ci)), headers, from, to))),
+    fieldLabels,
+    onFieldContextMenu
+  );
 
   // Sista sidan med FÄRRE kort än en full rad: ett ensamt kort uppe till vänster
   // med resten av sidan tomt läser inte som ett designval, det läser som att
@@ -358,7 +378,7 @@ const PreviewGrid = forwardRef(function PreviewGrid(
                 </>
               ) : (
                 // Normal: all columns
-                selectedColumns.map((ci) => {
+                gridFieldOrder.map((ci) => {
                   const header = headers[ci];
                   if (!header || header.type === 'image' || header.type === 'image-library' || header.type === 'colors') return null;
                   if (isAccessoryRole(header.role)) return null;
@@ -387,7 +407,8 @@ const PreviewGrid = forwardRef(function PreviewGrid(
                       data-style-label={isName ? 'Product name' : isDesc ? 'Description' : 'Price'}
                       data-element-id={gCellEid}
                       data-role={isName ? ROLE.name : isDesc ? ROLE.desc : isPrice ? ROLE.price : ROLE.meta}
-                      style={applyStyle(isDesc ? {
+                      {...fieldDrag.fieldProps(row.id, ci)}
+                      style={Object.assign(applyStyle(isDesc ? {
                         ...descStyle(ds),
                         lineHeight: 1.55,
                         overflow: 'hidden',
@@ -409,8 +430,9 @@ const PreviewGrid = forwardRef(function PreviewGrid(
                         overflow: 'hidden',
                         textOverflow: 'ellipsis',
                         opacity: 0.75,
-                      }, overrideStyle(overrides, gCellEid))}
+                      }, overrideStyle(overrides, gCellEid)), fieldDrag.fieldStyle(row.id, ci))}
                     >
+                      {fieldDrag.handle(row.id, ci)}
                       {!isDesc && !hiddenTitle && !isName && !ds.hideColumnHeaders && (
                         <span style={{ fontSize: '0.85em', textTransform: 'uppercase', letterSpacing: '0.05em', marginRight: 4, opacity: 0.6 }}>
                           {(ds.columnTitleOverrides || {})[ci] || header.name}

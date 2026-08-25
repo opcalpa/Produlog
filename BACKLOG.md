@@ -2803,11 +2803,15 @@ gröna. Hittades bara genom att mäta i DOM:en (`el.style.position` var tom meda
 `getComputedStyle` visade `relative` från en CSS-regel). Lärdomen är den gamla:
 **mät i DOM:en, härled inte** — och `getComputedStyle` kan bekräfta en lögn.
 
+**GRID-LUCKAN STÄNGD samma kväll (verifierat live):** `pickRenderer` gör Visual +
+`labelStyle:'caps'` till **PreviewGrid** — demons default, alltså det en typisk användare
+faktiskt ser. Nu inkopplad med samma hook och samma resolver. Medvetet SNÄVARE där:
+gridens designade ordning ÄR tabellordningen, så bara en EXPLICIT dragen ordning ändrar
+något (att resolva 'smart' hade tyst sorterat om varje befintlig grid-katalog).
+Verifierat: drag av sista fältet ("Indoor") till första platsen flyttade det på korten.
+
 **KVAR (skiva 2, ärlig avgränsning):**
-1. **Bara cards-renderaren.** `pickRenderer`: Visual + `labelStyle:'caps'` → **PreviewGrid**,
-   `'inline'` → PreviewCards. Demons default är caps, alltså ser en typisk användare
-   INTE greppet än. Grid (och Editorial) behöver samma inkoppling — samma hook, samma
-   resolver, ingen ny logik.
+1. **Editorial-renderaren** (Visual + itemsPerRow=1) saknar fortfarande inkopplingen.
 2. **Bara `cardDensity: 'normal'`.** Minimal-läget renderar namn+pris i en egen gren utan
    fältlistan.
 3. **Touch:** håll-300 ms saknas; i dag krävs mus.

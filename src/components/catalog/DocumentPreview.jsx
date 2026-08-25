@@ -946,7 +946,7 @@ export default function DocumentPreview({
                       isEditorial ? (
                         <PreviewEditorial headers={headers} rows={entry.rows} selectedColumns={selectedColumns} documentStyles={documentStyles} imageLookup={imageLookup} skuColumnIndex={skuColumnIndex} />
                       ) : isGrid ? (
-                        <PreviewGrid headers={headers} rows={entry.rows} selectedColumns={selectedColumns} documentStyles={documentStyles} imageLookup={imageLookup} skuColumnIndex={skuColumnIndex} accessories={accessories} />
+                        <PreviewGrid headers={headers} rows={entry.rows} selectedColumns={selectedColumns} documentStyles={documentStyles} imageLookup={imageLookup} skuColumnIndex={skuColumnIndex} accessories={accessories} onReorderField={onReorderField} fieldLabels={fieldLabels} onFieldContextMenu={onFieldContextMenu} />
                       ) : isCards ? (
                         <PreviewCards headers={headers} rows={entry.rows} selectedColumns={selectedColumns} documentStyles={documentStyles} imageLookup={imageLookup} skuColumnIndex={skuColumnIndex} accessories={accessories} onReorderField={onReorderField} fieldLabels={fieldLabels} onFieldContextMenu={onFieldContextMenu} />
                       ) : (
@@ -1012,7 +1012,7 @@ export default function DocumentPreview({
                   isEditorial ? (
                     <PreviewEditorial headers={headers} rows={entry.rows} selectedColumns={selectedColumns} documentStyles={documentStyles} imageLookup={imageLookup} skuColumnIndex={skuColumnIndex} />
                   ) : isGrid ? (
-                    <PreviewGrid headers={headers} rows={entry.rows} selectedColumns={selectedColumns} documentStyles={documentStyles} imageLookup={imageLookup} skuColumnIndex={skuColumnIndex} accessories={accessories} />
+                    <PreviewGrid headers={headers} rows={entry.rows} selectedColumns={selectedColumns} documentStyles={documentStyles} imageLookup={imageLookup} skuColumnIndex={skuColumnIndex} accessories={accessories} onReorderField={onReorderField} fieldLabels={fieldLabels} onFieldContextMenu={onFieldContextMenu} />
                   ) : isCards ? (
                     <PreviewCards headers={headers} rows={entry.rows} selectedColumns={selectedColumns} documentStyles={documentStyles} imageLookup={imageLookup} skuColumnIndex={skuColumnIndex} accessories={accessories} onReorderField={onReorderField} fieldLabels={fieldLabels} onFieldContextMenu={onFieldContextMenu} />
                   ) : (
