@@ -13,7 +13,7 @@ import {
 } from '../../data/sampleData';
 import { sampleImageFolders } from '../../data/sampleImages';
 import { parseCSV } from '../../utils/csv';
-import { importFromFeedUrl, importFeedAsTable, importStoreAsTable, parseFeedText } from '../../lib/feedImport';
+import { importProductsForReview, importProductsFromUrl, parseFeedText, brandFromTable } from '../../lib/feedImport';
 import useGuestModal from '../../store/useGuestModal';
 import { inferColumnTypes } from '../../utils/inferColumnTypes';
 import { mirrorCsvImagesToLibrary } from '../../utils/mirrorCsvImages';
@@ -32,45 +32,14 @@ import ColumnReviewStep from './ColumnReviewStep';
 import { useT } from '../../i18n/useI18n';
 
 
-// Är adressen en FEED eller en BUTIK?
+// `looksLikeFeedUrl` och kaskaden feed↔butik bodde här tills 2026-08-25. De
+// flyttade till src/lib/feedImport.js när Kaisa, editorn och landningssidan
+// också började behöva dem — se `importProductsFromUrl`.
 //
-// Vi frågar inte användaren — hon vet oftast inte skillnaden, och att tvinga
-// henne välja rätt dörr är exakt den friktion den här funktionen finns för att
-// ta bort. Feedar är igenkännliga: de slutar på ett filformat, eller ligger på
-// en känd feed-sökväg. Allt annat behandlas som en butik.
-//
-// Gissar vi FEL är det billigt: servern svarar begripligt ("det där är en
-// webbsida, inte en feed") och vi provar den andra dörren automatiskt.
-const FEED_HINTS = /\.(xml|tsv|csv|txt)(\?|$)|\/feed|merchant|shopping[-_]?feed|google[-_]?feed|product[-_]?feed/i;
-export function looksLikeFeedUrl(url) {
-  return FEED_HINTS.test(String(url || ''));
-}
-
-// Varumärket en feed själv bär (Merchant-specens `brand` → kolumnen
-// "Varumärke"). Utan det blir omslaget TOMT för en gäst som bara klistrade in
-// en adress — mätt 2026-08-25: katalogen byggdes rätt, men första sidan sa
-// "Add a cover title", vilket är den sämsta möjliga första sidan i en demo.
-//
-// Vanligaste värdet vinner, inte det första: en handlarfeed innehåller ofta
-// enstaka rader från underleverantörer, och ett stickprov på rad 1 hade gjort
-// katalogens omslag till en slump.
-//
-// Värdet FÖRIFYLLER fältet i stället för att skickas förbi UI:t — användaren
-// ska se vad katalogen kommer heta och kunna ändra det. En tyst härledning är
-// samma sorts osynliga val som identitets-läckan i sample-startern var.
-function brandFromTable(headers, rows) {
-  const i = (headers || []).findIndex((h) => /^(varum[äa]rke|brand|m[äa]rke)$/i.test((h?.name || '').trim()));
-  if (i < 0) return '';
-  const counts = new Map();
-  for (const r of rows || []) {
-    const v = String(r?.cells?.[i] ?? '').trim();
-    if (v) counts.set(v, (counts.get(v) || 0) + 1);
-  }
-  let best = '';
-  let bestN = 0;
-  for (const [v, n] of counts) if (n > bestN) { best = v; bestN = n; }
-  return best;
-}
+// `brandFromTable` FÖRIFYLLER varumärkesfältet i stället för att skickas förbi
+// UI:t — användaren ska se vad katalogen kommer heta och kunna ändra det. En
+// tyst härledning är samma sorts osynliga val som identitets-läckan i
+// sample-startern var.
 
 // Värdnamnet ur en feed-adress, att kvittera med. En hel feed-URL är ofta 150
 // tecken signerad querystring — "shop.example.com" är det användaren känner
@@ -679,23 +648,10 @@ function GenerateFlow({ onBack, onSkip, onGenerate, demoMode = false }) {
         const res = await fetch('/sample-feed.xml');
         if (!res.ok) throw new Error(`sample-feed ${res.status}`);
         table = parseFeedText(await res.text());
-      } else if (looksLikeFeedUrl(value)) {
-        table = await importFeedAsTable(value);
-        // Gissade vi fel — det var en butikssida, inte en feed — prövar vi
-        // butiksdörren i stället för att lämna tillbaka ett fel. Användaren
-        // ska aldrig behöva veta vilken sorts adress hon hade.
-        if (table.error && !table.needsSignup) {
-          const viaStore = await importStoreAsTable(value);
-          if (!viaStore.error) table = viaStore;
-        }
       } else {
-        table = await importStoreAsTable(value);
-        // Och omvänt: en feed på en oväntad adress ska inte falla bara för att
-        // den saknade .xml i namnet.
-        if (table.error && !table.needsSignup) {
-          const viaFeed = await importFeedAsTable(value);
-          if (!viaFeed.error) table = viaFeed;
-        }
+        // Feed eller butik? Kaskaden avgör — användaren ska aldrig behöva veta
+        // vilken sorts adress hon hade.
+        table = await importProductsFromUrl(value);
       }
       if (table.needsSignup) {
         // 🔑 MODALEN ENSAM RÄCKER INTE HÄR. GuestSignupModal monteras i DemoPage,
@@ -1383,7 +1339,10 @@ export default function OnboardingWizard({ onComplete, demoMode = false }) {
   const [feedState, setFeedState] = useState({ loading: false, error: '' });
   const handleFeedUrl = useCallback(async (url) => {
     setFeedState({ loading: true, error: '' });
-    const res = await importFromFeedUrl(url);
+    // Butiks-adress ELLER feed — samma kaskad som gästvägen. Den inloggade
+    // vägen behåller kolumndoktorn: hon har ett varumärke att skydda och ska
+    // se vad som kommer in innan tabellen skrivs.
+    const res = await importProductsForReview(url);
     if (res.needsSignup) {
       setFeedState({ loading: false, error: '' });
       useGuestModal.getState().show({ reason: 'upload' });

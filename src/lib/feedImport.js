@@ -168,3 +168,110 @@ export async function importStoreAsTable(url) {
     guest: data.guest,
   };
 }
+
+// ── EN adress, rätt dörr ───────────────────────────────────────────────────
+//
+// Allt ovanför kräver att anroparen VET om adressen är en feed eller en butik.
+// Ingen användare vet det, och att fråga henne är precis den friktion dörren
+// finns för att ta bort. Härifrån och ned finns därför bara en primitiv:
+// `importProductsFromUrl` — klistra in vad som helst, vi hittar produkterna.
+//
+// Bodde tidigare inne i OnboardingWizard.fetchFeed. Den låg fel: Kaisa,
+// paste-i-editorn och den inloggade onboardingen behöver samma kaskad, och en
+// kopia per yta hade blivit fyra bilder av samma regel som börjar avvika i
+// tysthet — samma klass av fel som redan kostat oss fyra gånger.
+
+// Är adressen en FEED eller en BUTIK?
+//
+// Feedar är igenkännliga: de slutar på ett filformat, eller ligger på en känd
+// feed-sökväg. Allt annat behandlas som en butik. Gissar vi FEL är det billigt:
+// servern svarar begripligt ("det där är en webbsida, inte en feed") och
+// kaskaden provar den andra dörren automatiskt.
+const FEED_HINTS = /\.(xml|tsv|csv|txt)(\?|$)|\/feed|merchant|shopping[-_]?feed|google[-_]?feed|product[-_]?feed/i;
+export function looksLikeFeedUrl(url) {
+  return FEED_HINTS.test(String(url || ''));
+}
+
+/**
+ * Prova den troliga dörren först, den andra som fallback.
+ *
+ * Vid fel behålls FÖRSTA dörrens besked, inte den andras: gissade vi "feed"
+ * och båda föll, är "det här ser inte ut som en feed" mer användbart än
+ * butiksdörrens sista suck. Undantaget är gästgrinden — den ska alltid vinna
+ * över ett felmeddelande, för den har ett svar (skapa konto) medan felet inte har.
+ */
+async function viaBothDoors(url, feedDoor, storeDoor) {
+  const value = String(url || '').trim();
+  if (!value) return { error: 'Klistra in adressen till din butik.' };
+
+  const [first, second] = looksLikeFeedUrl(value) ? [feedDoor, storeDoor] : [storeDoor, feedDoor];
+  const out = await first(value);
+  if (!out.error || out.needsSignup) return out;
+
+  const alt = await second(value);
+  if (alt.needsSignup) return alt;
+  return alt.error ? out : alt;
+}
+
+/**
+ * Butiks- ELLER feed-adress → färdigtypad tabell, redo för dirigenten.
+ * Formen är butiksdörrens (platform/origin/total/shopName saknas bara när
+ * feeden svarade), så anroparen behöver aldrig veta vilken dörr som öppnades.
+ */
+export function importProductsFromUrl(url) {
+  return viaBothDoors(url, importFeedAsTable, importStoreAsTable);
+}
+
+/**
+ * Typade headers → kolumndoktorns förslagsform.
+ *
+ * Butiksdörren har redan typat tabellen (typeTable + källans egen kunskap), så
+ * doktorn ska visa DE typerna — inte gissa om från namnen. `confidence: 'high'`
+ * är ärligt här: typen kommer ur Shopifys eget schema, inte ur en heuristik.
+ */
+export function suggestionsFromTypedHeaders(headers) {
+  return (headers || []).map((h) => {
+    const s = { type: h?.type || 'text', confidence: 'high', reason: 'Hämtad från din butik' };
+    if (h?.imageRole) s.imageRole = h.imageRole;
+    if (h?.categoryLevel) s.categoryLevel = h.categoryLevel;
+    if (h?.currency) s.currency = h.currency;
+    if (h?.role) s.role = h.role;
+    return s;
+  });
+}
+
+async function importStoreForReview(url) {
+  const out = await importStoreAsTable(url);
+  if (out.error || out.needsSignup) return out;
+  return { ...out, suggestions: suggestionsFromTypedHeaders(out.headers) };
+}
+
+/**
+ * Butiks- ELLER feed-adress → kolumndoktorns form ({ headers, rows, suggestions }).
+ * Samma kaskad som ovan; skillnaden är bara att den inloggade vägen granskar
+ * innan tabellen skrivs.
+ */
+export function importProductsForReview(url) {
+  return viaBothDoors(url, importFromFeedUrl, importStoreForReview);
+}
+
+/**
+ * Varumärket en tabell själv bär (kolumnen "Varumärke"/"Brand").
+ *
+ * Vanligaste värdet vinner, inte det första: en handlarfeed innehåller ofta
+ * enstaka rader från underleverantörer, och ett stickprov på rad 1 hade gjort
+ * katalogens omslag till en slump.
+ */
+export function brandFromTable(headers, rows) {
+  const i = (headers || []).findIndex((h) => /^(varum[äa]rke|brand|m[äa]rke)$/i.test((h?.name || '').trim()));
+  if (i < 0) return '';
+  const counts = new Map();
+  for (const r of rows || []) {
+    const v = String(r?.cells?.[i] ?? '').trim();
+    if (v) counts.set(v, (counts.get(v) || 0) + 1);
+  }
+  let best = '';
+  let bestN = 0;
+  for (const [v, n] of counts) if (n > bestN) { best = v; bestN = n; }
+  return best;
+}
