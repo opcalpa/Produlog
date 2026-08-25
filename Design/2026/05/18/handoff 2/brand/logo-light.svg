@@ -1,7 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 96" width="360" height="96">
-  <title>Produlog — vertical bars (light)</title>
-  <rect width="360" height="96" fill="#ffffff"></rect>
-  <rect x="92" y="23" width="5" height="50" fill="#d4ed1f"></rect>
-  <rect x="263" y="23" width="5" height="50" fill="#d4ed1f"></rect>
-  <text x="180" y="48" font-family="&#39;JetBrains Mono&#39;, ui-monospace, monospace" font-size="28" font-weight="600" letter-spacing="-0.02em" fill="#0a0a0c" text-anchor="middle" dominant-baseline="central">produlog</text>
-</svg>

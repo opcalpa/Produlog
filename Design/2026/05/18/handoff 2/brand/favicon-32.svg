@@ -1,7 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32">
-  <title>Produlog favicon — vertical bars 32</title>
-  <rect width="32" height="32" fill="#0a0a0c"></rect>
-  <rect x="6" y="7" width="2" height="18" fill="#d4ed1f"></rect>
-  <rect x="24" y="7" width="2" height="18" fill="#d4ed1f"></rect>
-  <text x="16" y="16" font-family="&#39;JetBrains Mono&#39;, ui-monospace, monospace" font-size="13" font-weight="700" letter-spacing="-0.02em" fill="#ededec" text-anchor="middle" dominant-baseline="central">p</text>
-</svg>
