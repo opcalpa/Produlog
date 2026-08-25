@@ -37,6 +37,22 @@ function isPublicPath(pathname) {
 // the cheap case — one client in a tight loop hitting one isolate — and must
 // not be mistaken for the real thing. Durable limiter = backlog card
 // `pdf-endpoint-durable-ratelimit` (needs a KV/DO binding Calle must add).
+// Cloudflares egen gräns på Browser Rendering — se den utförliga noteringen i
+// capture-site.js, där den mättes 2026-08-26 (fem anrop → ett svar, fyra 429).
+// 🔁 IDENTISK KOPIA. CF Pages routar varje fil under functions/, så det finns
+// ingen delad modulplats här än. Ändrar du den ena, ändra den andra.
+const BROWSER_BUSY = /unable to create new browser|rate limit exceeded|429/i;
+
+async function launchBrowser(puppeteerLib, binding) {
+  try {
+    return await puppeteerLib.launch(binding);
+  } catch (err) {
+    if (!BROWSER_BUSY.test(String(err?.message || err))) throw err;
+    await new Promise((r) => setTimeout(r, 2500));
+    return puppeteerLib.launch(binding);
+  }
+}
+
 const RATE = { windowMs: 60_000, maxPerWindow: 5 };
 const hits = new Map();
 function overRateLimit(key) {
@@ -143,7 +159,7 @@ export async function onRequestPost({ request, env }) {
 
   let browser;
   try {
-    browser = await puppeteer.launch(env.BROWSER);
+    browser = await launchBrowser(puppeteer, env.BROWSER);
     const page = await browser.newPage();
 
     // Forward auth cookies so the worker can render a user's private catalog.
@@ -218,7 +234,11 @@ export async function onRequestPost({ request, env }) {
     });
   } catch (err) {
     try { await browser?.close(); } catch { /* ignore */ }
-    return json({ error: 'Render failed', detail: String(err?.message || err) }, 500);
+    const msg = String(err?.message || err);
+    if (BROWSER_BUSY.test(msg)) {
+      return json({ error: 'We are busy right now — try the PDF again in a moment.', busy: true, detail: msg }, 503);
+    }
+    return json({ error: 'Render failed', detail: msg }, 500);
   }
 }
 

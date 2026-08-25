@@ -300,9 +300,17 @@ export async function captureSiteDesign(url) {
       body: JSON.stringify({ url }),
     });
   } catch { return { error: 'OFFLINE' }; }
+  // 503 = Cloudflares Browser Rendering är upptagen, inte "din sajt gick inte
+  // att läsa". Servern skiljer på dem sedan 2026-08-26; klienten måste bära
+  // den skillnaden vidare, annars läser handlaren kapacitetsbrist som ett
+  // omdöme om sin egen butik och gör inte om försöket.
+  if (res.status === 503) {
+    const busy = await res.json().catch(() => ({}));
+    return { error: busy.error || 'We are busy right now — try again in a moment.', busy: true };
+  }
   if (!res.ok) return { error: `capture-site ${res.status}` };
   const data = await res.json().catch(() => ({}));
-  if (data.error) return { error: data.error };
+  if (data.error) return { error: data.error, busy: !!data.busy };
   const d = data.domStyles || {};
   // Drop generic/system-stack fonts and normalize case before they overlay the
   // spec — most colors are usable, but the ACCENT has two DOM traps: the

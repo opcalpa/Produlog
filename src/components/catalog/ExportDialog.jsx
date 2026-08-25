@@ -54,6 +54,15 @@ export default function ExportDialog({ onPrint, onClose }) {
             : (t('downloadPdfUnavailable') || 'High-quality PDF is temporarily unavailable — use Print / Save as PDF below.'));
           return;
         }
+        // 503 = renderarna är upptagna, inte trasiga. Ett lugnt "prova igen om
+        // en stund" är sant och handlingsbart; ett rött "500 {json}" får
+        // användaren att tro att katalogen är sönder.
+        if (res.status === 503) {
+          const busy = await res.json().catch(() => ({}));
+          setStatus('info');
+          setErrorMsg(busy.error || 'We are busy right now — try the PDF again in a moment.');
+          return;
+        }
         const detail = await res.text().catch(() => '');
         throw new Error(`${res.status} ${detail || res.statusText}`);
       }

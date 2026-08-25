@@ -40,6 +40,33 @@ function isBlockedHost(hostname) {
 // an attacker spreading requests across colos is not stopped by this. It blunts
 // the cheap case. The durable limiter needs a KV/DO binding — backlog card
 // `pdf-endpoint-durable-ratelimit` covers both endpoints.
+// Cloudflares EGEN gräns på Browser Rendering, som är helt skild från vår.
+//
+// Mätt 2026-08-26 mot prod: fem sekventiella capture-anrop gav ETT svar och
+// fyra `Unable to create new browser: code: 429`. Kontot får starta väldigt få
+// webbläsare per tidsfönster, och funktionen presenterade det som "Capture
+// failed" — samma opaka besked som ett trasigt varumärke. Det är exakt Coworks
+// fynd i en annan förklädnad: "samma indata gav fel första gången, lyckades vid
+// omkörning". Handlaren gör inte om ett misslyckat försök, hon läser det som
+// att produkten inte klarar hennes butik och lämnar.
+//
+// Ett försök till efter en kort paus, sedan ett ÄRLIGT besked med 503 (vi är
+// upptagna) i stället för 500 (något gick sönder).
+// 🔁 render-pdf.js har en identisk kopia av den här hjälparen — CF Pages
+// routar varje fil under functions/, så det finns ingen delad modulplats här
+// än. Ändrar du den ena, ändra den andra.
+const BROWSER_BUSY = /unable to create new browser|rate limit exceeded|429/i;
+
+async function launchBrowser(puppeteerLib, binding) {
+  try {
+    return await puppeteerLib.launch(binding);
+  } catch (err) {
+    if (!BROWSER_BUSY.test(String(err?.message || err))) throw err;
+    await new Promise((r) => setTimeout(r, 2500));
+    return puppeteerLib.launch(binding);
+  }
+}
+
 const RATE = { windowMs: 60_000, maxPerWindow: 8 };
 const hits = new Map();
 function overRateLimit(key) {
@@ -78,7 +105,7 @@ export async function onRequestPost({ request, env }) {
 
   let browser;
   try {
-    browser = await puppeteer.launch(env.BROWSER);
+    browser = await launchBrowser(puppeteer, env.BROWSER);
     const page = await browser.newPage();
     await page.setViewport({ width: 1280, height: 900, deviceScaleFactor: 1 });
 
@@ -327,7 +354,14 @@ export async function onRequestPost({ request, env }) {
     });
   } catch (err) {
     try { await browser?.close(); } catch { /* ignore */ }
-    return json({ error: 'Capture failed', detail: String(err?.message || err) }, 500);
+    const msg = String(err?.message || err);
+    // "Vi är upptagna" och "din sajt gick inte att läsa" är två helt olika
+    // besked för handlaren. Att blanda ihop dem kostade oss ett fynd i
+    // Cowork-passet — hon läste kapacitetsbristen som ett omdöme om sin butik.
+    if (BROWSER_BUSY.test(msg)) {
+      return json({ error: 'We are busy right now — try again in a moment.', busy: true, detail: msg }, 503);
+    }
+    return json({ error: 'Capture failed', detail: msg }, 500);
   }
 }
 
