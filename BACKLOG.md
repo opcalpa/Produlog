@@ -2732,6 +2732,85 @@ funktioner) — behörighetsklassificeraren blockerade `supabase functions deplo
 auto-läge; Calle byter läge.
 
 ---
+id: plg-feature-discovery
+status: todo
+priority: P1
+tags: [growth, plg, funnel, onboarding, kaisa, ui]
+created: 2026-08-25
+---
+## Funktionsupptäckt som system: "Try this", kampanjrutor, hjälpare — inte en i taget
+
+Calle 2026-08-25: "allt rör sig mot agentiskt chattande eller voice — oavsett
+inputkälla ska hanteringen vara flexibel, och användaren förstår inte våra tankar.
+Hur ska de ens veta att det går att bara skicka en URL utan något annat? Vi måste
+jobba mycket hårdare på funnel och PLG — jag har mest fokuserat på funktionalitet.
+Snygga små popups eller info-hjälpare som premierar nya features, 'Try this!',
+kampanjrutor. URL-importen ÄR en sådan värdig feature."
+
+**Beviset från i dag:** butiks-URL-importen fanns i motorn i ett dygn utan att
+synas någonstans; loggan byggdes och fick noll copy förrän Calle frågade; Varumärke-
+knappen gjorde ett tyst tredje beteende. Mönstret är att förmågor byggs utan
+UPPTÄCKT. Det ska inte lösas kort för kort utan som ett SYSTEM:
+
+1. **En intent-router oavsett källa** (princip, se minnet agentic_legible): URL, fil,
+   text, röst → samma klassificering → samma valkort. Varumärke-knappen kopplades in
+   på det i dag (`produlog:ingest-url`). Nästa: Kaisa-röst, drag från annan flik.
+2. **"Try this"-rutor** för nya förmågor: en liten, snygg, avfärdbar kampanjruta med
+   EN gest ("klistra in din butiks-URL"), visad max N gånger, aldrig i vägen för
+   arbete. Behöver: register över förmågor + sett/avfärdat per användare + placering
+   (editorns tomma yta, efter första import, efter första export).
+3. **Kontextuella hjälpare** som premierar nästa steg utifrån state (tabell tom →
+   URL; katalog byggd → PDF/dela; stil ändrad → "spara som mall").
+4. **Mät** — activation.js har vokabulären; varje ruta ska ge FLOW/BUILT/CTA.
+
+**Ett eget skill-förslag:** en `plg`-/funnel-skill i `.claude/skills/` som varje
+feature-kort passerar: "hur upptäcks den, var, med vilken gest, hur mäts den".
+Samma sorts grind som eval-gaten är för kvalitet.
+
+Hör ihop med `hero-url-live-taste` och Fable-passet för funnelstrategi.
+
+---
+id: cover-from-url-identity
+status: todo
+priority: P1
+tags: [design, cover, brand-ingest, ingest, wow, templates]
+created: 2026-08-25
+---
+## Omslaget efter en URL-import ska KÄNNAS som varumärket — två spår
+
+Calle 2026-08-25: "det första man ser, default och efter URL-import, är front page
+— och nästan inget ändras på den. Vore så coolt om front page kändes som URL-
+identiteten." Mätt på demokontot med axelarigato.com: loggan kom, färgerna kom,
+men omslaget behöll demons bakgrundsbild och komposition. Identiteten syntes inte
+där den syns mest.
+
+**Spår A — plocka en stor bild från sajten** (hero/bakgrund) → `pageColors.heroImage`
+på omslag/collection/brand story, som vi redan plockar loggan.
+Mätt 2026-08-25 på axelarigato.com/men: NOLL stora <img> i DOM:en (lazy/JS-
+renderade), noll CSS-bakgrunder, ingen video. Enda kandidaten är `og:image`
+(1200×630, storyblok) — ett socialt kort i liggande format, ofta med inbränd text.
+Slutsats: A fungerar på Shopify-butiker med hero-bilder i DOM, men FALLER på just
+den premium-klass (headless) Calle testade med. Kan inte vara enda vägen.
+Plus rättighetsfrågan: Calle vill ha en kort accept-text ("bara URL:er/material du
+har rätt att använda") — men AVVAKTA den tills senare för att maximera WOW och PR nu.
+
+**Spår B — förgenererat konstverksbibliotek, färgat av varumärket** (det som skalar):
+en uppsättning strategiskt skapade bakgrundskompositioner — kantiga (geometri,
+raster, skarpa fält) och mjuka (blobbar, blur, gradienter, skiftande färger i antal
+och skala) — som parametriseras av det vi REDAN hämtar: bg/text/accent/heading-
+färgerna + en formkaraktär (kantig/mjuk) härledd ur sajten (hörnradier på knappar,
+typsnittets karaktär). Noll tokens per katalog, allt förarbete görs en gång.
+Bor naturligt i `coverTreatments.js` (COVER_TREATMENTS/COVER_COLOR_PRESETS finns
+redan som frö) + ett `coverArt`-fält i documentStyles, renderat som SVG/CSS-lager
+under loggan. Agentläsbart per [[project_agentic_legible_architecture]]: namngivna
+former, `decisions[]` för varför en form/färg valdes, reversibelt.
+
+**Ordning:** B först (fungerar på ALLA sajter, skalar utan tokens, ingen rättighets-
+fråga), A som förhöjning där en bild faktiskt finns. Grind 4 (smak) = Calle på
+formbiblioteket innan det shippas. Det här är ett Fable-jobb i designfasen
+(formspråk + parametrisering), Opus i exekveringen.
+
+---
 id: hero-url-live-taste
 status: todo
 priority: P1
