@@ -176,3 +176,63 @@ export function fallbackNameIndex(candidateIndexes, headers) {
   );
   return good ?? candidateIndexes[0];
 }
+
+// ── Card FIELD ORDER — the single resolver (catalog-direct-manipulation) ────
+//
+// Three forms, in one place so the renderer, the Layout panel and Kaisa can
+// never disagree about what "the order" means:
+//
+//   'smart' (default) — the designed reading order: name identifies, the
+//                       description sells, the price closes.
+//   'table'           — follow the data table's own column order.
+//   [colId, colId…]   — an explicit user order, dragged directly on a card.
+//
+// The explicit form stores column IDs, not indexes: a column that is moved,
+// hidden or renamed in the table must not silently reshuffle the cards. IDs
+// that no longer exist are dropped; columns the user has since added are
+// appended in table order, so a new column APPEARS instead of vanishing.
+export function resolveCardFieldOrder(cardFieldOrder, ctx) {
+  const { headers = [], textColumns = [], nameColIndex = null, descColIndex = null, priceColIndex = null } = ctx || {};
+
+  if (Array.isArray(cardFieldOrder)) {
+    const indexOfId = new Map(headers.map((h, i) => [h?.id, i]));
+    const allowed = new Set(textColumns);
+    const seen = new Set();
+    const picked = [];
+    cardFieldOrder.forEach((id) => {
+      const ci = indexOfId.get(id);
+      // Only columns that are actually rendered on the card, and only once.
+      if (ci === undefined || !allowed.has(ci) || seen.has(ci)) return;
+      seen.add(ci);
+      picked.push(ci);
+    });
+    // Anything the saved order doesn't mention (added later, or hidden then
+    // shown again) keeps its table position at the end — never dropped.
+    textColumns.forEach((ci) => { if (!seen.has(ci)) picked.push(ci); });
+    return picked;
+  }
+
+  if (cardFieldOrder === 'table') return [...textColumns];
+
+  return [
+    ...(nameColIndex !== null ? [nameColIndex] : []),
+    ...(descColIndex !== null ? [descColIndex] : []),
+    ...textColumns.filter((ci) => ci !== nameColIndex && ci !== descColIndex && ci !== priceColIndex),
+    ...(priceColIndex !== null ? [priceColIndex] : []),
+  ];
+}
+
+// Move one column to another position and return the explicit ID order to
+// store. Takes the CURRENTLY RESOLVED order so a drag from the smart order
+// produces exactly what the user sees, plus the one change they made — never
+// a jump back to table order.
+export function reorderCardFields(resolvedIndexes, headers, fromIndex, toIndex) {
+  const ids = resolvedIndexes.map((ci) => headers[ci]?.id).filter((id) => id !== undefined);
+  const from = resolvedIndexes.indexOf(fromIndex);
+  const to = resolvedIndexes.indexOf(toIndex);
+  if (from === -1 || to === -1 || from === to) return ids;
+  const next = [...ids];
+  const [moved] = next.splice(from, 1);
+  next.splice(to, 0, moved);
+  return next;
+}

@@ -125,6 +125,12 @@ export default function DocumentPreview({
   tocCategories,
   documentStyles,
   onEditPage,
+  // Drag a field on a card to reorder every card. Absent on the bare/PDF
+  // mount and on the off-screen measuring pass, which keeps those two byte
+  // -identical to each other (see useFieldDrag).
+  onReorderField,
+  fieldLabels,
+  onFieldContextMenu,
   // Inline editing props
   editingPageId,
   selectedElementIds,
@@ -942,7 +948,7 @@ export default function DocumentPreview({
                       ) : isGrid ? (
                         <PreviewGrid headers={headers} rows={entry.rows} selectedColumns={selectedColumns} documentStyles={documentStyles} imageLookup={imageLookup} skuColumnIndex={skuColumnIndex} accessories={accessories} />
                       ) : isCards ? (
-                        <PreviewCards headers={headers} rows={entry.rows} selectedColumns={selectedColumns} documentStyles={documentStyles} imageLookup={imageLookup} skuColumnIndex={skuColumnIndex} accessories={accessories} />
+                        <PreviewCards headers={headers} rows={entry.rows} selectedColumns={selectedColumns} documentStyles={documentStyles} imageLookup={imageLookup} skuColumnIndex={skuColumnIndex} accessories={accessories} onReorderField={onReorderField} fieldLabels={fieldLabels} onFieldContextMenu={onFieldContextMenu} />
                       ) : (
                         <PreviewTable headers={headers} rows={entry.rows} selectedColumns={selectedColumns} documentStyles={documentStyles} imageLookup={imageLookup} skuColumnIndex={skuColumnIndex} accessories={accessories} />
                       )
@@ -1008,7 +1014,7 @@ export default function DocumentPreview({
                   ) : isGrid ? (
                     <PreviewGrid headers={headers} rows={entry.rows} selectedColumns={selectedColumns} documentStyles={documentStyles} imageLookup={imageLookup} skuColumnIndex={skuColumnIndex} accessories={accessories} />
                   ) : isCards ? (
-                    <PreviewCards headers={headers} rows={entry.rows} selectedColumns={selectedColumns} documentStyles={documentStyles} imageLookup={imageLookup} skuColumnIndex={skuColumnIndex} accessories={accessories} />
+                    <PreviewCards headers={headers} rows={entry.rows} selectedColumns={selectedColumns} documentStyles={documentStyles} imageLookup={imageLookup} skuColumnIndex={skuColumnIndex} accessories={accessories} onReorderField={onReorderField} fieldLabels={fieldLabels} onFieldContextMenu={onFieldContextMenu} />
                   ) : (
                     <PreviewTable headers={headers} rows={entry.rows} selectedColumns={selectedColumns} documentStyles={documentStyles} imageLookup={imageLookup} skuColumnIndex={skuColumnIndex} accessories={accessories} />
                   )

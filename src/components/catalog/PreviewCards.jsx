@@ -1,4 +1,5 @@
 import { forwardRef, useState } from 'react';
+import useFieldDrag from './useFieldDrag';
 import CategoryHeader from './CategoryHeader';
 import useCatalogPageStore from '../../store/useCatalogPageStore';
 import { applyStyle, overrideStyle, overrideImageSrc, overrideImgColor, cellElementId, nameElementId, cardElementId, imageElementId, ROLE } from '../../lib/catalogOverrides';
@@ -11,7 +12,7 @@ import { heroRoleFor } from '../../lib/imageRoleColumns';
 import ColorChips, { parseColors } from './ColorChips';
 import AccessoryStrip from './AccessoryStrip';
 import { isAccessoryRole } from '../../lib/accessoryColumns';
-import { NAME_PATTERNS, fallbackNameIndex, isPriceHeader, isDescriptionHeader, placeholderInitial, isWholesaleName, priceCellSourceIndex } from '../../utils/cardColumns';
+import { NAME_PATTERNS, fallbackNameIndex, isPriceHeader, isDescriptionHeader, placeholderInitial, isWholesaleName, priceCellSourceIndex, resolveCardFieldOrder, reorderCardFields } from '../../utils/cardColumns';
 import { orphanColumnStart } from '../../lib/pageBalance';
 
 function HeroImage({ src, aspectRatio, focalX, focalY, bgColor, productName, sku, categoryName, accentColor, font, elementId, styleOverride, treatment }) {
@@ -86,7 +87,7 @@ const RATIO_MAP = {
 };
 
 const PreviewCards = forwardRef(function PreviewCards(
-  { headers, rows, selectedColumns, documentStyles, imageLookup, skuColumnIndex, accessories },
+  { headers, rows, selectedColumns, documentStyles, imageLookup, skuColumnIndex, accessories, onReorderField, fieldLabels, onFieldContextMenu },
   ref
 ) {
   const ds = documentStyles || {};
@@ -160,14 +161,24 @@ const PreviewCards = forwardRef(function PreviewCards(
   // = 'table' opts into the data table's own column order instead (which the
   // user can drag-reorder there) — e.g. price first. Curated default, easy
   // override; the app never forces the smart order.
-  const cardTextOrder = ds.cardFieldOrder === 'table'
-    ? textColumns
-    : [
-      ...(nameColIndex !== null ? [nameColIndex] : []),
-      ...(descColIndex !== null ? [descColIndex] : []),
-      ...textColumns.filter((ci) => ci !== nameColIndex && ci !== descColIndex && ci !== priceColIndex),
-      ...(priceColIndex !== null ? [priceColIndex] : []),
-    ];
+  //
+  // catalog-direct-manipulation: a third form, an explicit array of column IDs,
+  // written by dragging a field on a card. All three forms resolve in ONE place
+  // (cardColumns.js) so the renderer, the Layout panel and Kaisa cannot drift.
+  const cardTextOrder = resolveCardFieldOrder(ds.cardFieldOrder, {
+    headers, textColumns, nameColIndex, descColIndex, priceColIndex,
+  });
+
+  // A drag hands back the EXPLICIT id order. Deriving it here — from the order
+  // actually on screen — is what makes dragging out of the smart order produce
+  // "what I saw, plus my one change" instead of a jump to raw table order.
+  // Inert unless the editor passed a handler: the measuring pass and the PDF
+  // render must stay byte-identical (reference_measure_dont_derive).
+  const fieldDrag = useFieldDrag(
+    onReorderField && ((from, to) => onReorderField(reorderCardFields(cardTextOrder, headers, from, to))),
+    fieldLabels,
+    onFieldContextMenu
+  );
 
   // Sista sidan med färre kort än en full rad: centrera dem horisontellt i
   // stället för att lämna ett ensamt kort uppe till vänster. Delad regel med
@@ -419,7 +430,7 @@ const PreviewCards = forwardRef(function PreviewCards(
                       data-style-label={isName ? 'Product name' : isDesc ? 'Description' : isPrice ? 'Price' : 'Body text'}
                       data-element-id={cellEid}
                       data-role={isName ? ROLE.name : isDesc ? ROLE.desc : ROLE.meta}
-                      style={applyStyle(isDesc ? {
+                      style={Object.assign(applyStyle(isDesc ? {
                         ...descStyle(ds),
                         lineHeight: 1.5,
                         overflow: 'hidden',
@@ -444,7 +455,10 @@ const PreviewCards = forwardRef(function PreviewCards(
                         // texten gör det till en avslutande beat i stället för
                         // ännu en rad i högen. Bara i smart-ordningen (i
                         // tabellordning kan priset ligga först — då ingen marg).
-                        marginTop: ds.cardFieldOrder !== 'table' && (descColIndex !== null || nameColIndex !== null) ? '8px' : 0,
+                        // …only when the price actually IS last: with an
+                        // explicit dragged order it can sit anywhere, and a
+                        // gap above a mid-card price reads as a mistake.
+                        marginTop: cardTextOrder[cardTextOrder.length - 1] === ci && cardTextOrder.length > 1 ? '8px' : 0,
                         whiteSpace: 'nowrap',
                         overflow: 'hidden',
                         textOverflow: 'ellipsis',
@@ -454,8 +468,13 @@ const PreviewCards = forwardRef(function PreviewCards(
                         whiteSpace: 'nowrap',
                         overflow: 'hidden',
                         textOverflow: 'ellipsis',
-                      }, overrideStyle(overrides, cellEid))}
+                      // applyStyle takes exactly (base, override) — a third
+                      // argument is silently ignored, so the drag affordance
+                      // has to be merged onto the RESULT, not passed alongside.
+                      }, overrideStyle(overrides, cellEid)), fieldDrag.fieldStyle(row.id, ci))}
+                      {...fieldDrag.fieldProps(row.id, ci)}
                     >
+                      {fieldDrag.handle(row.id, ci)}
                       {!isDesc && !ds.hideColumnHeaders && !(ds.hiddenColumnTitles || []).includes(ci) && (
                         <>
                           <span

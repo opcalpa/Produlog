@@ -66,12 +66,21 @@ export default function LayoutPanel({
           {/* card-field-order-override: curated default, easy opt-out. Smart =
               name → description → price (the designed card order). Table =
               follow the data table's column order (drag columns there). */}
-          <ChromeSeg label={t("inspFieldOrder")} value={s.cardFieldOrder ?? 'smart'}
+          {/* The third option, "Custom", is not something you pick — it lights
+              up because you dragged a field on a card. Showing it only then
+              keeps the panel honest: a mode you cannot enter from here would
+              read as broken (catalog-direct-manipulation). Picking Smart or
+              Table again discards the dragged order, which is also the way
+              back. */}
+          <ChromeSeg label={t("inspFieldOrder")} value={Array.isArray(s.cardFieldOrder) ? 'custom' : (s.cardFieldOrder ?? 'smart')}
             options={[
               { value: 'smart', label: t('inspFieldSmart'), title: 'Name → description → price (recommended)' },
               { value: 'table', label: t('inspFieldTable'), title: "Follow the data table's column order — drag columns there to change it" },
+              ...(Array.isArray(s.cardFieldOrder)
+                ? [{ value: 'custom', label: t('inspFieldCustom'), title: t('inspFieldCustomTitle') }]
+                : []),
             ]}
-            onChange={(v) => set('cardFieldOrder', v)} />
+            onChange={(v) => { if (v !== 'custom') set('cardFieldOrder', v); }} />
 
           {n.itemsPerRow > 1 && (
             <>

@@ -231,6 +231,48 @@ export default function CatalogPage({ forceBare = false } = {}) {
     setEditingPageId(pageId);
     setPendingSelectId(elId || null);
   }, []);
+  // Dragging a field on a card reorders EVERY card — it is a catalog rule, not
+  // a per-card one. Snapshot first so one Cmd+Z puts it back, and store the
+  // explicit id order the renderer computed (catalog-direct-manipulation).
+  const handleReorderField = useCallback((ids) => {
+    if (!Array.isArray(ids) || ids.length === 0) return;
+    useCatalogPageStore.getState().snapshot();
+    setDocumentStyle({ cardFieldOrder: ids });
+  }, [setDocumentStyle]);
+  const fieldLabels = useMemo(() => ({ reorder: t('fieldDragReorder') }), [t]);
+
+  // Right-click a field ON THE PAGE and get the controls that used to live only
+  // in the sidebar. Everything here routes through the SAME public actions the
+  // panels use — no parallel path (guardrail 1).
+  const [fieldMenu, setFieldMenu] = useState(null); // { ci, x, y }
+  const handleFieldContextMenu = useCallback((ci, x, y) => setFieldMenu({ ci, x, y }), []);
+  const fieldMenuItems = useMemo(() => {
+    if (!fieldMenu) return [];
+    const ci = fieldMenu.ci;
+    const name = headers[ci]?.name || '';
+    const setOrder = (v) => {
+      useCatalogPageStore.getState().snapshot();
+      setDocumentStyle({ cardFieldOrder: v });
+    };
+    return [
+      {
+        label: `${t('ctxHideField')} — ${name}`,
+        fn: () => {
+          // Same list the Product info panel writes, so the checkbox there
+          // simply reflects what just happened on the page.
+          const current = selectedColumns.filter((i) => i !== ci);
+          if (current.length === 0) return; // never empty the card entirely
+          setPref('catalogSelectedColumns', current);
+        },
+      },
+      { divider: true },
+      { label: `${t('inspFieldOrder')}: ${t('inspFieldSmart')}`, fn: () => setOrder('smart') },
+      { label: `${t('inspFieldOrder')}: ${t('inspFieldTable')}`, fn: () => setOrder('table') },
+      { divider: true },
+      { label: t('ctxProducts'), fn: () => navigate('/') },
+    ];
+  }, [fieldMenu, headers, selectedColumns, setPref, setDocumentStyle, t, navigate]);
+
   const [replaceImageTarget, setReplaceImageTarget] = useState(null);
   const [inspectorImageTarget, setInspectorImageTarget] = useState(null);
   const [showExport, setShowExport] = useState(false);
@@ -1230,6 +1272,9 @@ export default function CatalogPage({ forceBare = false } = {}) {
           onPageInfo={setPageInfo}
           tocCategories={tocCategories}
           documentStyles={documentStyles}
+          onReorderField={handleReorderField}
+          fieldLabels={fieldLabels}
+          onFieldContextMenu={handleFieldContextMenu}
           onEditPage={handleEditPage}
           editingPageId={editingPageId}
           selectedElementIds={editor.selectedIds}
@@ -1389,6 +1434,9 @@ export default function CatalogPage({ forceBare = false } = {}) {
       )}
       {objMenu && (
         <CatalogContextMenu x={objMenu.x} y={objMenu.y} items={buildMenuItems(objMenu)} onClose={() => setObjMenu(null)} />
+      )}
+      {fieldMenu && (
+        <CatalogContextMenu x={fieldMenu.x} y={fieldMenu.y} items={fieldMenuItems} onClose={() => setFieldMenu(null)} />
       )}
     </div>
   );

@@ -2769,11 +2769,52 @@ auto-läge; Calle byter läge.
 
 ---
 id: catalog-direct-manipulation
-status: todo
+status: doing
 priority: P1
 tags: [editor, ux, drag-drop, context-menu, agentic]
 created: 2026-08-25
+updated: 2026-08-25
 ---
+## ✅ SKIVA 1 BYGGD 2026-08-25 (Opus 5) — dra fält + högerklick i cards-renderaren
+
+**Levererat och LIVE-VERIFIERAT i Chrome (:9003, dev :5003):**
+- **Tredje formen** `cardFieldOrder: [colId…]` bredvid `'smart' | 'table'`. Resolvern bor
+  i `cardColumns.js` (kanon) som REN funktion → renderaren, Layout-panelen och Kaisa kan
+  inte driva isär. Kolumn-ID:n, inte index: en kolumn som flyttas/döps om i tabellen får
+  inte tyst kasta om alla kort. Okända id:n släpps, nya kolumner läggs till sist (syns
+  hellre än försvinner). **14 nya enhetstest.**
+- **Greppet (⠿)** syns vid hover på fältets vänsterkant, `useFieldDrag.jsx`. Drag startar
+  ALDRIG på texten — fälten är redan klick-för-att-redigera. Greppet är absolut
+  positionerat: kortets höjd MÄTS i ett separat pass för pagineringen, och ett grepp i
+  flödet hade gjort editorns kort högre än de mätta.
+- **Katalogregel, inte per kort:** drop-indikatorn ritas på ALLA kort vid det fältet.
+  Verifierat: drag "pris överst" på ett kort → alla 8 kort leder med priset.
+- **Ångerbar:** snapshot före → ett Cmd+Z återställde ordningen (verifierat).
+- **Layout-panelen** får ett tredje läge **"Egen"** som bara syns när en dragen ordning
+  finns — ett läge man inte kan välja hade lästs som trasigt. Smart/Tabell är vägen ut.
+- **Högerklick på ett fält** ger "Dölj det här fältet — <namn>" (skriver SAMMA
+  `catalogSelectedColumns` som Produktinfo-panelen), "Fältordning: Smart/Tabell" och
+  "Produkter…". Verifierat: dölj SKU → borta på alla 16 kort.
+- **Exportvägen orörd:** `?bare=1` har noll grepp och noll ändrade fält-stilar (mätt).
+
+**🔑 EGEN PREMISS SOM VAR FEL:** `applyStyle(base, override)` tar exakt TVÅ argument — mitt
+tredje ignorerades TYST, så drag-stilen aldrig applicerades trots att lint och bygge var
+gröna. Hittades bara genom att mäta i DOM:en (`el.style.position` var tom medan
+`getComputedStyle` visade `relative` från en CSS-regel). Lärdomen är den gamla:
+**mät i DOM:en, härled inte** — och `getComputedStyle` kan bekräfta en lögn.
+
+**KVAR (skiva 2, ärlig avgränsning):**
+1. **Bara cards-renderaren.** `pickRenderer`: Visual + `labelStyle:'caps'` → **PreviewGrid**,
+   `'inline'` → PreviewCards. Demons default är caps, alltså ser en typisk användare
+   INTE greppet än. Grid (och Editorial) behöver samma inkoppling — samma hook, samma
+   resolver, ingen ny logik.
+2. **Bara `cardDensity: 'normal'`.** Minimal-läget renderar namn+pris i en egen gren utan
+   fältlistan.
+3. **Touch:** håll-300 ms saknas; i dag krävs mus.
+4. Kaisa kan läsa formen men har ingen `set_card_field_order`-kommandoyta än.
+
+---
+## HISTORIK — den ursprungliga beskrivningen
 ## Styr katalogen direkt från förhandsvisningen: dra-och-släpp fältordning + högerklick
 
 Calle 2026-08-25: "En större men dröm-feature: inte bara drag-n-drop i vänsterpanelen
