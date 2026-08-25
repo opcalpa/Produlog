@@ -498,6 +498,57 @@ export default function KaisaHero({ onDemo, onSignup, onTryShop }) {
     return onSignup?.()
   }
 
+  // 🔑 PÅ MOBIL KOMMER CTA:N EFTER ARTEFAKTEN, INTE FÖRE.
+  // Kolumnerna staplas på mobil, och eftersom CTA:n bor i chatt-kolumnen
+  // hamnade den MELLAN Kaisas "Här är den — dina produkter, dina priser, ditt
+  // varumärke" och det hon faktiskt byggt. Mätt på iPhone-viewport
+  // 2026-08-25: 301 px av köp-uppmaning och chips innan beviset syntes.
+  // Besökaren ombads alltså agera innan hon sett resultatet — på desktop står
+  // artefakten bredvid och argumentet håller, på mobil vändes det bakvänt.
+  // cta + chips — buttons only, no free text on the public page. The chips stay
+  // after a run so the visitor can fire the next flow (or the same one again —
+  // the palette wheel makes replays land on a new brand).
+  const ctaBlock = (
+      <div style={{ padding: '8px 12px 12px', borderTop: '1px solid var(--rule)', display: 'flex', flexDirection: 'column', gap: 8 }}>
+        {cta && (
+          <button
+            onClick={() => doCta(cta.action)}
+            className="pl-mono pl-caps pl-cta-acid"
+            style={{ padding: '12px 14px', fontSize: 11, fontWeight: 600, width: '100%', textAlign: 'center' }}
+          >
+            {cta.label}
+          </button>
+        )}
+        {cta && (
+          <div className="pl-mono pl-caps" style={{ fontSize: 8, color: 'var(--fg-4)', textAlign: 'center', letterSpacing: '0.08em' }}>
+            {c.tryAnother}
+          </div>
+        )}
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6 }}>
+          {c.chips.map((chip) => (
+            <button
+              key={chip.id}
+              onClick={() => startChip(chip.id)}
+              disabled={running}
+              className="pl-mono"
+              style={{ textAlign: 'left', padding: '7px 9px', border: '1px solid var(--rule-2)', background: 'transparent', color: 'var(--fg-2)', fontSize: 10, opacity: running ? 0.5 : 1, cursor: running ? 'default' : 'pointer', lineHeight: 1.3 }}
+              onMouseEnter={(e) => { if (!running) e.currentTarget.style.borderColor = 'var(--rule-3)' }}
+              onMouseLeave={(e) => { e.currentTarget.style.borderColor = 'var(--rule-2)' }}
+            >
+              <span className="pl-caps" style={{ color: 'var(--fg)', letterSpacing: '0.04em' }}>{chip.label}</span>
+              <br />
+              <span style={{ color: 'var(--fg-4)', fontSize: 9 }}>{chip.hint}</span>
+            </button>
+          ))}
+        </div>
+        {cta && (
+          <button onClick={() => doCta('demo')} className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--fg-4)', background: 'transparent', border: 0, textAlign: 'center', cursor: 'pointer' }}>
+            {c.orOpenDemo}
+          </button>
+        )}
+      </div>
+  )
+
   return (
     <div style={{ background: 'var(--bg-2)', border: '1px solid var(--rule-2)', boxShadow: '0 30px 80px -20px rgba(0,0,0,0.6), 0 0 0 1px rgba(212,237,31,0.08)', position: 'relative', display: 'flex', flexDirection: 'column' }}>
       {/* chrome bar */}
@@ -549,48 +600,7 @@ export default function KaisaHero({ onDemo, onSignup, onTryShop }) {
             )}
           </div>
 
-          {/* cta + chips — buttons only, no free text on the public page.
-              The chips stay after a run so the visitor can fire the next
-              flow (or the same one again — the palette wheel makes replays
-              land on a new brand). */}
-          <div style={{ padding: '8px 12px 12px', borderTop: '1px solid var(--rule)', display: 'flex', flexDirection: 'column', gap: 8 }}>
-            {cta && (
-              <button
-                onClick={() => doCta(cta.action)}
-                className="pl-mono pl-caps pl-cta-acid"
-                style={{ padding: '12px 14px', fontSize: 11, fontWeight: 600, width: '100%', textAlign: 'center' }}
-              >
-                {cta.label}
-              </button>
-            )}
-            {cta && (
-              <div className="pl-mono pl-caps" style={{ fontSize: 8, color: 'var(--fg-4)', textAlign: 'center', letterSpacing: '0.08em' }}>
-                {c.tryAnother}
-              </div>
-            )}
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6 }}>
-              {c.chips.map((chip) => (
-                <button
-                  key={chip.id}
-                  onClick={() => startChip(chip.id)}
-                  disabled={running}
-                  className="pl-mono"
-                  style={{ textAlign: 'left', padding: '7px 9px', border: '1px solid var(--rule-2)', background: 'transparent', color: 'var(--fg-2)', fontSize: 10, opacity: running ? 0.5 : 1, cursor: running ? 'default' : 'pointer', lineHeight: 1.3 }}
-                  onMouseEnter={(e) => { if (!running) e.currentTarget.style.borderColor = 'var(--rule-3)' }}
-                  onMouseLeave={(e) => { e.currentTarget.style.borderColor = 'var(--rule-2)' }}
-                >
-                  <span className="pl-caps" style={{ color: 'var(--fg)', letterSpacing: '0.04em' }}>{chip.label}</span>
-                  <br />
-                  <span style={{ color: 'var(--fg-4)', fontSize: 9 }}>{chip.hint}</span>
-                </button>
-              ))}
-            </div>
-            {cta && (
-              <button onClick={() => doCta('demo')} className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--fg-4)', background: 'transparent', border: 0, textAlign: 'center', cursor: 'pointer' }}>
-                {c.orOpenDemo}
-              </button>
-            )}
-          </div>
+          {!isMobile && ctaBlock}
         </div>
 
         {/* right: artifact stage */}
@@ -618,6 +628,10 @@ export default function KaisaHero({ onDemo, onSignup, onTryShop }) {
             </div>
           )}
         </div>
+
+        {/* På mobil är detta grid-radens tredje barn: beviset står färdigt
+            ovanför, och FÖRST därefter frågar vi. */}
+        {isMobile && ctaBlock}
       </div>
 
       {/* footer strip */}
