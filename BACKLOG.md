@@ -2600,8 +2600,19 @@ Commits: 1c9ffc0 (en hjärna) · 47c66ce (Kaisa + paste) · 2326187 (verktyget) 
    bredvid mönstret (`CURRENCY_CHOICES`).
 3. `Bild` och `Fler bilder` delade rollen "Huvudbild". KNOWN_TYPES bär nu rollen,
    inte bara typen — `Fler bilder` = `angle`.
+4. **Bara synlig i PROD** (stil-benet är en CF-funktion som saknas lokalt): en gäst
+   som valde "Båda" fick tabellen UTBYTT — omslaget sa Allbirds, 14 sidor — och ett
+   kvitto som sa "Logga in". Tyst dataändring med ett kvitto som påstod att inget
+   hänt. Rotorsak var min egen gren: de två benen har olika grindar (produkter =
+   gästlana, stil = inloggning), och jag behandlade båda som samma stopp. Nu är bara
+   produktbenets grind ett äkta stopp; annars kvitteras det som hände plus "Logga in
+   för att matcha stilen också", med knappen kvar. Fixat i 48bc14a.
 
-**Vakter:** 30 nya unit-test (feedImport, classifyDrop/ingestReceipt, columnReview)
+**Verifierat i prod (48bc14a):** hjälten, hero-CTA:n → /demo/onboarding, valkortets
+tre knappar, "Båda" med stil (nopong: kvitto + Ångra) och utan stil (allbirds: ärligt
+kvitto + Logga in), och gästens omslag som säger ALLBIRDS.
+
+**Vakter:** 32 nya unit-test (feedImport, classifyDrop/ingestReceipt, columnReview)
 + 3 Playwright-test som vaktar SYNLIGHETEN på de tre ytorna. Dörrordningen,
 gäst-guarden och båda doktor-fixarna mutations-verifierade.
 
