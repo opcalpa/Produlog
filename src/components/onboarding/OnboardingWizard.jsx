@@ -13,6 +13,8 @@ import {
 } from '../../data/sampleData';
 import { sampleImageFolders } from '../../data/sampleImages';
 import { parseCSV } from '../../utils/csv';
+import { importFromFeedUrl } from '../../lib/feedImport';
+import useGuestModal from '../../store/useGuestModal';
 import { inferColumnTypes } from '../../utils/inferColumnTypes';
 import { mirrorCsvImagesToLibrary } from '../../utils/mirrorCsvImages';
 import { resolveVibe } from '../../agent/vibeRules';
@@ -228,13 +230,19 @@ function IndustryStep({ industry, setIndustry }) {
   );
 }
 
-function DataStep({ choice, setChoice, industry, onBrowseCsv, onCsvFile }) {
+function DataStep({ choice, setChoice, industry, onBrowseCsv, onCsvFile, onFeedUrl, feedState }) {
   const t = useT();
   const itName = INDUSTRIES.find((i) => i.id === industry)?.sample?.name || t('obSampleBrandFallback');
   const [dragOver, setDragOver] = useState(false);
+  const [feedUrl, setFeedUrl] = useState('');
   const cards = [
     { id: 'sample', glyph: '✓', accentGlyph: true, title: t('obDataSampleTitle'), body: t('obDataSampleBody', itName), recommended: true },
     { id: 'csv', glyph: '↑', title: t('obDataCsvTitle'), body: t('obDataCsvBody') },
+    // Fjärde ytterdörren. Den täcker Shopify, Woo, Wix, Squarespace m.fl. på
+    // en gång, eftersom alla som annonserar på Google eller Meta redan HAR en
+    // feed — och den kräver varken inloggning hos plattformen eller att vi
+    // ber någon om lov.
+    { id: 'feed', glyph: '⟳', title: t('obDataFeedTitle'), body: t('obDataFeedBody') },
     { id: 'blank', glyph: '○', title: t('obDataBlankTitle'), body: t('obDataBlankBody') },
   ];
   return (
@@ -277,6 +285,47 @@ function DataStep({ choice, setChoice, industry, onBrowseCsv, onCsvFile }) {
             <div className="pl-mono" style={{ fontSize: 18, marginBottom: 6, color: 'var(--accent)' }}>↑</div>
             <div style={{ fontSize: 13 }}>{t('obDropSpreadsheetA')}<span className="pl-acid">{t('obChooseFile')}</span></div>
             <div className="pl-fg-3" style={{ fontSize: 11, marginTop: 4 }}>{t('obCsvHint')}</div>
+          </div>
+        )}
+
+        {/* Samma resonemang som CSV-släppytan ovan: valet ensamt får inte se ut
+            som att ingenting hände. Adressfältet visas direkt under kortet. */}
+        {choice === 'feed' && (
+          <div style={{ marginTop: 2, padding: '20px', border: '1.5px dashed var(--rule-2)', background: 'var(--bg-2)' }}>
+            <div className="pl-fg-3" style={{ fontSize: 11, marginBottom: 10, lineHeight: 1.5 }}>
+              {t('obFeedHint')}
+            </div>
+            <div style={{ display: 'flex', gap: 8 }}>
+              <input
+                type="url"
+                value={feedUrl}
+                onChange={(e) => setFeedUrl(e.target.value)}
+                onKeyDown={(e) => { if (e.key === 'Enter' && !feedState?.loading) { e.preventDefault(); onFeedUrl?.(feedUrl); } }}
+                placeholder="https://…/feed.xml"
+                className="pl-input pl-mono"
+                style={{ flex: 1, padding: '10px 12px', fontSize: 12 }}
+              />
+              <button
+                type="button"
+                onClick={() => onFeedUrl?.(feedUrl)}
+                disabled={feedState?.loading || !feedUrl.trim()}
+                className="pl-mono pl-caps"
+                style={{
+                  padding: '10px 16px', fontSize: 11, border: '1px solid var(--accent)',
+                  color: feedState?.loading || !feedUrl.trim() ? 'var(--fg-3)' : 'var(--accent)',
+                  background: 'transparent',
+                  cursor: feedState?.loading || !feedUrl.trim() ? 'default' : 'pointer',
+                  opacity: feedState?.loading || !feedUrl.trim() ? 0.5 : 1,
+                }}
+              >
+                {feedState?.loading ? t('obFeedFetching') : t('obFeedFetch')}
+              </button>
+            </div>
+            {feedState?.error && (
+              <p className="pl-mono" role="alert" style={{ fontSize: 11, color: 'var(--bad)', marginTop: 10, lineHeight: 1.5 }}>
+                {feedState.error}
+              </p>
+            )}
           </div>
         )}
       </div>
@@ -1095,6 +1144,24 @@ export default function OnboardingWizard({ onComplete, demoMode = false }) {
     reader.readAsText(file);
   }, []);
 
+  // Feed-URL → samma pendingImport som CSV, alltså samma kolumndoktor. Att
+  // återanvända granskningssteget i stället för att rendera direkt är ett
+  // medvetet val: feed-data är stökigare än en fil någon själv exporterat, och
+  // ett fult första intryck kostar mer än ett extra steg.
+  const [feedState, setFeedState] = useState({ loading: false, error: '' });
+  const handleFeedUrl = useCallback(async (url) => {
+    setFeedState({ loading: true, error: '' });
+    const res = await importFromFeedUrl(url);
+    if (res.needsSignup) {
+      setFeedState({ loading: false, error: '' });
+      useGuestModal.getState().show({ reason: 'upload' });
+      return;
+    }
+    if (res.error) { setFeedState({ loading: false, error: res.error }); return; }
+    setFeedState({ loading: false, error: '' });
+    setPendingImport({ headers: res.headers, rows: res.rows, suggestions: res.suggestions });
+  }, []);
+
   const handleCsvFile = useCallback((e) => {
     readCsvFile(e.target.files?.[0]);
     e.target.value = '';
@@ -1140,6 +1207,15 @@ export default function OnboardingWizard({ onComplete, demoMode = false }) {
             openCsvDialog(); // review flow advances on confirm
             return;
           }
+        } else if (dataChoice === 'feed') {
+          // MÅSTE stå före `else`-grenen: den kör applyBlank(), så ett
+          // "Fortsätt" innan feeden hämtats hade tömt tabellen i stället för
+          // att vänta. Och att bara returnera tyst läser som att ingenting
+          // hände — samma fälla som CSV-dörren redan lärt sig (cowork R2).
+          if (!csvImported.current) {
+            setFeedState((s) => ({ ...s, error: t('obFeedFetchFirst') }));
+            return;
+          }
         } else if (dataChoice === 'sample') {
           applySampleData();
         } else {
@@ -1161,7 +1237,7 @@ export default function OnboardingWizard({ onComplete, demoMode = false }) {
     }
     finish();
     navigate(catalogPath);
-  }, [step, dataChoice, template, applySampleData, applyBlank, finish, navigate, openCsvDialog, catalogPath]);
+  }, [step, dataChoice, template, applySampleData, applyBlank, finish, navigate, openCsvDialog, catalogPath, t]);
 
   // Step 0 Back returns to the front-door fork; deeper steps go back one.
   const onBack = useCallback(() => {
@@ -1371,7 +1447,7 @@ export default function OnboardingWizard({ onComplete, demoMode = false }) {
         <div style={{ padding: '64px 56px', background: 'var(--bg)', overflow: 'auto' }}>
           {step === 0 && <RoleStep role={role} setRole={setRole} />}
           {step === 1 && <IndustryStep industry={industry} setIndustry={setIndustry} />}
-          {step === 2 && <DataStep choice={dataChoice} setChoice={setDataChoice} industry={industry} onBrowseCsv={openCsvDialog} onCsvFile={readCsvFile} />}
+          {step === 2 && <DataStep choice={dataChoice} setChoice={setDataChoice} industry={industry} onBrowseCsv={openCsvDialog} onCsvFile={readCsvFile} onFeedUrl={handleFeedUrl} feedState={feedState} />}
           {step === 3 && <TemplateStep template={template} setTemplate={setTemplate} />}
         </div>
         <RightPreview industry={industry} dataChoice={dataChoice} template={template} step={step} />

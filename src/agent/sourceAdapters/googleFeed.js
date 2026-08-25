@@ -69,6 +69,23 @@ const KNOWN_TYPES = {
 };
 
 /**
+ * Samma korrigering, men på inferensens FÖRSLAG i stället för färdiga headers.
+ * Kolumndoktorn arbetar med förslag, så den vägen behöver den här formen —
+ * och båda vägarna läser ur samma KNOWN_TYPES så de aldrig kan säga emot
+ * varandra om vad `link` är.
+ */
+export function applyKnownTypesToSuggestions(headers, suggestions) {
+  return suggestions.map((s, i) => {
+    const known = KNOWN_TYPES[headers[i]?.name];
+    if (!known || s.type === known) return s;
+    const next = { ...s, type: known, confidence: 'high', reason: 'Feed-specen definierar kolumnen' };
+    if (known === 'image-library') next.imageRole = s.imageRole || 'main';
+    else delete next.imageRole;
+    return next;
+  });
+}
+
+/**
  * Lägg källans egen kunskap ovanpå den generella typningen.
  * Rör bara kolumner specen definierar; allt annat lämnas åt inferensen.
  */
