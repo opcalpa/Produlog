@@ -26,9 +26,40 @@ function isBlockedHost(hostname) {
   return false;
 }
 
+// Best-effort burst brake — LIFTED VERBATIM FROM render-pdf.js, which got one
+// during the paid-endpoint hardening while this endpoint was missed. Both launch
+// the SAME paid Browser Rendering capability on Calle's account, and this one is
+// callable by anyone with a URL.
+//
+// Deliberately NOT an auth gate: brand ingest is a GUEST feature by design —
+// pasting your shop URL and seeing your own colours is the funnel's whole
+// opening move, and requiring an account there would close the door the funnel
+// work just opened. A rate limit costs a legitimate visitor nothing.
+//
+// Same caveat as render-pdf: Workers isolates are per-colo and short-lived, so
+// an attacker spreading requests across colos is not stopped by this. It blunts
+// the cheap case. The durable limiter needs a KV/DO binding — backlog card
+// `pdf-endpoint-durable-ratelimit` covers both endpoints.
+const RATE = { windowMs: 60_000, maxPerWindow: 8 };
+const hits = new Map();
+function overRateLimit(key) {
+  const now = Date.now();
+  const list = (hits.get(key) || []).filter((t) => now - t < RATE.windowMs);
+  list.push(now);
+  hits.set(key, list);
+  if (hits.size > 500) {
+    for (const [k, v] of hits) if (!v.some((t) => now - t < RATE.windowMs)) hits.delete(k);
+  }
+  return list.length > RATE.maxPerWindow;
+}
+
 export async function onRequestPost({ request, env }) {
   if (!env.BROWSER) {
     return json({ error: 'Browser Rendering binding "BROWSER" is not configured for this Pages project.' }, 500);
+  }
+
+  if (overRateLimit(`ip:${request.headers.get('CF-Connecting-IP') || 'unknown'}`)) {
+    return json({ error: 'Too many capture requests — try again in a minute.' }, 429);
   }
 
   let body;
