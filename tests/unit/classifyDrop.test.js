@@ -151,3 +151,21 @@ describe('ingestReceipt — kvittot får aldrig överdriva', () => {
     }
   });
 });
+
+describe('ingestBoth via URL — de två benen har olika grindar', () => {
+  // 🔑 Buggen, mätt i PROD 2026-08-25: stilmatchningen är inloggningsgrindad,
+  // produkthämtningen har en gästlana. Att låta stilens LOGIN_REQUIRED stoppa
+  // hela resultatet gav en gäst en UTBYTT tabell (omslaget sa Allbirds, 14
+  // sidor) och ett kvitto som sa "Logga in" — en tyst dataändring med ett
+  // kvitto som påstod att inget hände. Värre än ett fel.
+  it('produkterna kvitteras även när stilen kräver konto', () => {
+    const r = ingestReceipt({ kind: 'ingestBoth', rows: 24, total: 50, host: 'allbirds.com', designApplied: false });
+    expect(r.key).toBe('ingestDoneProductsPartial');
+    expect(r.args).toEqual([24, 50, 'allbirds.com']);
+  });
+
+  it('hint-strängen finns på båda språken och nämner inloggning', () => {
+    expect(T.en.ingestStyleNeedsLogin).toMatch(/sign in/i);
+    expect(T.sv.ingestStyleNeedsLogin).toMatch(/logga in/i);
+  });
+});

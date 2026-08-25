@@ -67,7 +67,11 @@ function ingestResultLine(result, t) {
   // Formuleringen bor i brandIngest (ingestReceipt) — delad med paste-overlayens
   // toast, så de två ytorna aldrig kan säga olika saker om samma händelse.
   const { key, args } = ingestReceipt(result);
-  return { text: key ? t(key, ...args) : '', tone: 'ok', nav: result.nav };
+  let text = key ? t(key, ...args) : '';
+  // Stilen kräver konto men produkterna kom in — erbjud vägen dit i stället
+  // för att tiga om halva det hon bad om.
+  if (result.designNeedsLogin) text = `${text} ${t('ingestStyleNeedsLogin')}`.trim();
+  return { text, tone: 'ok', nav: result.nav, needLogin: result.designNeedsLogin };
 }
 
 export default function AssistantWidget() {

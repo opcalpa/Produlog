@@ -869,6 +869,8 @@ export const translations = {
     // read as if the rest of the range was lost.
     ingestDoneProductsPartial: 'Imported the first {0} of {1} products from {2}.',
     ingestDoneBothPartial: 'Imported the first {0} of {1} products and matched the look.',
+    // Halva jobbet gjort och halva bakom en grind — säg båda delarna.
+    ingestStyleNeedsLogin: 'Sign in to match its look too.',
     ingestDoneColumns: 'Added {0} columns to {1} matched products.',
     ingestDoneColumnsNone: 'No matching products — nothing added. Replace the table instead?',
     ingestDoneDesign: 'Applied the captured look to your catalog.',
@@ -2451,6 +2453,7 @@ export const translations = {
     ingestDoneProducts: 'Importerade {0} produkter från {1}.',
     ingestDoneProductsPartial: 'Importerade de första {0} av {1} produkter från {2}.',
     ingestDoneBothPartial: 'Importerade de första {0} av {1} produkter och matchade stilen.',
+    ingestStyleNeedsLogin: 'Logga in för att matcha stilen också.',
     ingestDoneColumns: 'La till {0} kolumner på {1} matchade produkter.',
     ingestDoneColumnsNone: 'Inga matchande produkter — inget tillagt. Ersätt tabellen istället?',
     ingestDoneDesign: 'Tillämpade den infångade stilen på din katalog.',

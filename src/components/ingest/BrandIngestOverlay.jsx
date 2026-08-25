@@ -243,6 +243,7 @@ function ResultToast({ result, t, onClose }) {
     // Delad formulering med Kaisa-chatten — se ingestReceipt.
     const { key, args } = ingestReceipt(result);
     if (key) msg = t(key, ...args);
+    if (result.designNeedsLogin) msg = `${msg} ${t('ingestStyleNeedsLogin')}`.trim();
   }
 
   return (
@@ -261,7 +262,9 @@ function ResultToast({ result, t, onClose }) {
             {t('ingestUndoDesign')}
           </button>
         )}
-        {result.needLogin && (
+        {/* Även den DELVIS lyckade vägen (produkterna kom in, stilen kräver
+            konto) ska ha knappen — annars är hintens uppmaning en återvändsgränd. */}
+        {(result.needLogin || result.designNeedsLogin) && (
           <button onClick={() => { useGuestModal.getState().show({ reason: 'upload' }); onClose(); }}
             style={{ background: 'none', border: 'none', color: 'var(--accent, #8b8bff)', cursor: 'pointer', fontWeight: 600 }}>
             {t('ingestLogin')}

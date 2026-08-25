@@ -466,7 +466,15 @@ export async function runIngestIntent(token, cls, payload = {}) {
             pullProductsFromUrl(url),
             captureSiteDesign(url),
           ]);
-          if (products.needLogin || design.error === 'LOGIN_REQUIRED') return { needLogin: true };
+          // 🔑 DE TVÅ BENEN HAR OLIKA GRINDAR. Produkthämtningen har en gästlana;
+          // stilmatchningen är inloggningsgrindad (den kostar en modell). Att
+          // låta stilens LOGIN_REQUIRED stoppa hela resultatet var en bugg jag
+          // byggde in och mätte i prod 2026-08-25: tabellen HADE redan bytts ut
+          // (omslaget sa Allbirds, 14 sidor) medan kvittot sa "Logga in" — alltså
+          // en tyst dataändring med ett kvitto som påstod att inget hände. Bara
+          // produktbenets grind är ett äkta stopp; då är ingenting skrivet.
+          const designNeedsLogin = design.error === 'LOGIN_REQUIRED';
+          if (products.needLogin) return { needLogin: true };
 
           // Partiellt OK, som i PDF-fallet: fick vi produkterna men inte looken
           // (eller tvärtom) är det ett resultat, inte ett fel. Att kasta bort
@@ -474,13 +482,19 @@ export async function runIngestIntent(token, cls, payload = {}) {
           let undo;
           let designApplied = false;
           if (!design.error && design.spec) { const a = applyDesignSpec(design.spec); designApplied = true; undo = a.undo; }
-          if (!products.ok && !designApplied) return products.userError ? products : { error: design.error || 'NO_RESULT' };
+          if (!products.ok && !designApplied) {
+            if (designNeedsLogin) return { needLogin: true };
+            return products.userError ? products : { error: design.error || 'NO_RESULT' };
+          }
           return {
             ok: true, kind: 'ingestBoth', nav: 'data',
             rows: products.rows || 0, columns: products.columns || 0,
             platform: products.platform, total: products.total,
             host: products.host || hostOfUrl(url),
-            designApplied, source: design.source, undo,
+            // Stilen gick inte att hämta ÄN — kvittot ska erbjuda vägen dit i
+            // stället för att tiga om halva det hon bad om.
+            designApplied, designNeedsLogin: designNeedsLogin && !designApplied,
+            source: design.source, undo,
           };
         }
         // Calle's PDF dream: pull in BOTH the product data AND the design feel
