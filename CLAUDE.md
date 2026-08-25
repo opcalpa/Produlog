@@ -14,6 +14,7 @@ Produlog kör Calles portfölj-loop (full modell: `~/.claude/skills/starta-proje
 1. **Instrumentera** AI-anrop till aidev-admin (`lab:produlog:…`) — observe-lagret.
 2. **Alla förslag → BACKLOG.md** (format: /Users/calpa/Developer/PA/BACKLOG_FORMAT.md), aldrig tysta refaktorer.
 3. **Shippa bakom eval-gate** (bygg + klara eval-tröskel → deploy, annars block).
+4. **PLG-grinden (2026-08-25):** en förmåga utan upptäckt finns inte. Varje kort som ger användaren en ny förmåga passerar `.claude/skills/plg/SKILL.md` (yta · gest · tillstånd · mätning) innan `done`. Registret är `src/lib/capabilities.js` (kort `plg-feature-discovery`) — inga nya lokala localStorage-hjälpare.
 
 On-demand Scout+Audit-workflow: `/Users/calpa/Developer/Produlog/.claude/sil-scout-audit-workflow.js` → skriver backlog-kort under `## SIL-förslag <datum>`; Calle triagerar i pappens Developer-flik. Agenter FÖRESLÅR alltid, applicerar aldrig auto på prod.
 

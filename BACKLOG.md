@@ -57,6 +57,24 @@ användaren just nu. Värde kan vänta en vecka; skada kan det inte.
 
 **TIER 6 — tillväxt & senare (~35 kort):** publik launch, outreach, MCP/Shopify, shoppable+QR, röst för iOS, N-nivå-kategorier, team-invites, P3/P4-skav ur Cowork.
 
+## ▶ FABLE-PASS 2026-08-25 — funnel · PLG · omslag (MÄTT, sedan beslutat)
+
+**Siffrorna (PostHog, 90 dagar, bara samtyckande besökare, projektet delas med Renofine → allt splittat på `$host`):**
+getprodulog.com: **294** landar → **58** når /demo (20 %, median 26 s) → **26** når /demo/catalog (9 %) → **0** registrerar sig den vägen. Totalt 5 signups (alla `$direct`, 156 ms efter sidladdning = Google-OAuth-retur, attributionen tappas i redirecten) → **1** data_imported (juli) → **0** first_export (juli). Augusti: 3 landningar, 2 importer, 2 exporter = sannolikt Calle själv (inget testkontofilter finns).
+Trafiken: **85 % från Facebook** (m./lm./l.facebook = mobil-appen), **77 % mobil**. Mobil: 226 → 41 demo → 19 demo/catalog → 0. Hjältens `kaisa_hero_*` har noll rader — inte en bugg: hjälten shippade 20/8 och augusti har 3 samtyckande besökare.
+
+**Slutsats:** flaskhalsen är inte "för få features". Det är att (1) en mobil Facebook-besökare möter en desktop-editor med någon annans varumärke, (2) gästen som ändå går vidare möter en grind som kastar arbetet, (3) den som importerar aldrig når en export, och (4) mitten av tratten är omätt så vi inte ens ser var. Ordningen nedan är ordningen att bygga i.
+
+1. `funnel-measure-the-middle` — P1, 1 dag. Innan något annat: mät smakprov/grind/wizard, filtrera Calle, rädda attributionen, titta på 10 mobilinspelningar.
+2. `hero-url-live-taste` — P1. Smakprovet i hjälten (egen URL → 3 produkter + färger + logga på < 15 s). **Beslut inskrivet i kortet; IP-tak-frågan väntar på Calle.**
+3. `mobile-handoff-magic-link` — P1. Brygga 1: "Skicka till min dator" = magic link som skapar kontot OCH bär gästarbetet. Mobilbesökarens CTA är inte "registrera dig".
+4. `guest-claim-on-signup` — P1. Brygga 2: gästens arbetsyta överlever registreringen. Utan den är grinden en fälla.
+5. `first-share-as-activation` — P2. Brygga 3: efter första import → dirigenten bygger → landa i katalogen → DELA-länk som primär (gratis, mobilvänlig, viral). PDF blir milstolpe två.
+6. `plg-feature-discovery` — P1. Upptäckt som SYSTEM: förmågeregister + en renderare + ett event + Kaisa läser samma register. **Skill skriven:** `.claude/skills/plg/SKILL.md` — varje förmågekort passerar fyra frågor innan `done`.
+7. `cover-from-url-identity` — P1. Spår B: konstbibliotek i 8 namngivna kompositioner (4 kantiga, 4 mjuka), färgade av bg/text/accent/heading, formkaraktär härledd ur sajten. Grind 4 = Calle på ett kontaktark. Första skivan = 4 kompositioner.
+
+**Calle-beslut som väntar (fråga, gissa inte):** IP-tak a/b/c (rekommendation i kortet) · PostHog cookieless-läge för anonym trattmätning före samtycke (juridisk avvägning) · kontaktarket för omslagsformerna (grind 4) · `small-text-contrast-editorial-red` · `readiness-imgly-agpl-license`.
+
 ---
 ---
 id: capture-site-domstyles-empty
@@ -2835,6 +2853,45 @@ Samma sorts grind som eval-gaten är för kvalitet.
 
 Hör ihop med `hero-url-live-taste` och Fable-passet för funnelstrategi.
 
+### Fable-beslut 2026-08-25 — JA till system, JA till skill. Så här:
+Inventering (mätt i kod): fyra ad hoc-hjälpare finns redan, var och en med egen
+localStorage-flagga och egen komponent — `ActivationChecklist` (`pl-activation-dismissed`),
+`ClickToEditNudge` (`produlog-catalog-click-to-edit-seen`), `EmptyTableOnramp` (bara
+useState), Kaisas `proactive.js` (8 checkar, en gång per session, ingen persistens). Ingen
+mäter "visad → provad". Ingen delar predikat med de andra. Det är precis "kort för kort".
+
+**Arkitektur (EN motor, per agentic_legible):**
+1. **`src/lib/capabilities.js`** — registret. Varje post:
+   `{ id, slot: 'empty-table'|'after-import'|'catalog-idle'|'after-export'|'kaisa',
+   gesture: t-nyckel (EN mening), when: (state) => bool, act: () => intent
+   (dispatch 'produlog:ingest-url' / öppna dialog / navigera), priority, maxShows: 3 }`.
+   `when` läser store-state via samma adapter som proactive.js — aldrig timers.
+2. **`milestones`-slice** i useWorkspaceStore, persisterad: `firstImportAt, firstExportAt,
+   firstShareAt` + `plg: { [id]: { shown, tried, dismissedAt } }` (localStorage `pl-plg`).
+   Behövs för att export/dela i dag BARA finns som fire-and-forget-events — inget state
+   kan tända eller släcka en ruta på dem.
+3. **`TryThisCard`** — en renderare, monterad i slotarna. Regler ur skillen: max en synlig,
+   aldrig på canvasen, aldrig under drag, avfärdad = 30 dagar, provad = aldrig igen.
+4. **Kaisa läser samma register:** `proactive.js` tips = registerposter med `slot:'kaisa'`
+   (checkarna 1–8 blir poster). UI och agent delar predikat och copy.
+5. **Ett event:** `plg_card {capability, action:'shown'|'tried'|'dismissed', slot}` i
+   activation.js. Aldrig nya råa strängar.
+6. **Intent-routern får två ingångar till:** röst (Kaisa Fas 5 Web Speech → `classifyDrop
+   ({text})`) och drag från annan flik (`dataTransfer` `text/uri-list` → samma). Då är
+   URL, fil, text, röst, knapp, drop = EN väg.
+
+**Första sex posterna** (i tänd-ordning för en ny användare): `paste-shop-url`
+(empty-table) · `build-catalog` (rows>0 && !designTouched) · `share-link` (designTouched &&
+!firstShareAt) · `fetch-logo` (brandLogo tom && websiteUrl) · `translate-columns` (rows>0
+&& ett språk) · `save-as-template` (designTouched && inga egna mallar).
+
+**Migrering (additivt, efteråt):** ActivationChecklist/ClickToEditNudge/EmptyTableOnramp
+blir registerposter; komponenterna tas bort först när posterna bevisligen tänds rätt.
+
+**Skill:** `.claude/skills/plg/SKILL.md` — fyra frågor (yta, gest, tillstånd, mätning) som
+varje förmågekort svarar på innan `done`. Samma slags grind som eval-gaten. Kortmallen
+"**Upptäckt (plg-grind):**" används i korten från och med nu.
+
 ---
 id: cover-from-url-identity
 status: todo
@@ -2875,6 +2932,61 @@ former, `decisions[]` för varför en form/färg valdes, reversibelt.
 fråga), A som förhöjning där en bild faktiskt finns. Grind 4 (smak) = Calle på
 formbiblioteket innan det shippas. Det här är ett Fable-jobb i designfasen
 (formspråk + parametrisering), Opus i exekveringen.
+
+### Fable-design 2026-08-25 — formspråket (spår B)
+**Mätt i kod först:** omslaget (`FrontCoverContent.jsx`) ritar i ordning bg-färg →
+`pageColors.heroImage` → scrim → läsbarhetsgradient → arketypens band/panel → typblock.
+`applyDesignSpec` (all URL-ingest) skriver typsnitt, färger, logga — men rör ALDRIG
+`pageColors` eller något `cover*`-fält. Det är hela orsaken till att demons bild står kvar.
+`capture-site` returnerar exakt `headingFont, bodyFont, headingColor, textColor, bgColor,
+accentColor, logo` — ingen hörnradie, ingen spärrning, ingenting om form. Ingen
+mönster-/gradient-/blob-generator finns; närmaste släkting är `CoverDivider` (7 SVG-former
+ur `{color, thickness, length}`) och `coverTreatments.js` (filter). PDF:en renderas av
+riktig Chromium (`render-pdf.js`, printBackground) → SVG-filter (`feGaussianBlur`,
+`feTurbulence`) är säkra; `backdrop-filter` är det inte och används inte på sidinnehåll.
+
+**Kontraktet (agentläsbart):**
+- Nytt `documentStyles.coverArt = { composition, seed, intensity }` + `coverArtFrom` i
+  decisions. Mallens DNA får en default-komposition; per-sida-override i `pageColors`
+  precis som `coverLayout` i dag (samma resolver-kedja som dividern).
+- Nytt lager i renderordningen, **mellan bg-färg och heroImage**: renderas när
+  `coverArt` är satt; om `heroImage` också finns ligger bilden ovanpå (spår A = förhöjning).
+- `src/lib/coverArt.js`: `COVER_ART` = namngivna kompositioner, var och en en REN funktion
+  `(palette, character, seed) → SVG` (deterministisk: samma varumärke → samma omslag,
+  "Blanda" stegar seed). Palette = bg/text/accent/heading som redan hämtas. Aldrig fler
+  än TVÅ palettfärger + bg per komposition; accent täcker ≤ 35 % av ytan; typblockets
+  kontrast går genom samma vakt som i dag (scrim-vägen återanvänds).
+- **Formkaraktär** härleds ur sajten — `capture-site` utökas med `buttonRadius` (median
+  border-radius på knappar/länkar med bakgrund), `headingLetterSpacing`, `headingClass`
+  (serif/sans/display). Regel: radius ≥ 8 px eller serif-display → `soft`; radius ≤ 2 px
+  och sans → `sharp`; annars mallens default. Skrivs som `decisions[]`: "knapparna på
+  sajten är kantiga (2 px) → geometrisk komposition". Faller mätningen → mallens default,
+  aldrig gissning.
+
+**Biblioteket — 8 kompositioner, 4 kantiga + 4 mjuka (förslag till grind 4):**
+Kantiga: `field` (ett stort färgfält asymmetriskt förskjutet, Swiss) · `grid` (fint raster
+i textfärg 6–8 % opacitet) · `bar` (vertikal accentstapel längs en kant) · `stack` (2–3
+horisontella band bg/accent/heading vid 10 %).
+Mjuka: `wash` (radial gradient accent→bg, 30 %, ett hörn) · `blob` (EN stor organisk path i
+accent, låg opacitet, feGaussianBlur 40) · `haze` (tre överlappande blurrade ellipser i
+bg-tonad accent/heading) · `grain` (bg + feTurbulence-korn i textfärg 4 %).
+Mall-defaults: nordic-minimal→field · tokyo-precision→grid · editorial-red→bar ·
+luxury-noir→haze · warm-sand→wash · aesop-clean→blob · rayon-pro→stack · swiss-index→field.
+
+**Identitetsregeln vid URL-import:** samma som loggan — "fyller bara tom ruta": har
+användaren satt egen `heroImage` rörs den inte. Är `heroImage` demons/seedens bild (gäst,
+sample-starter) byts den mot `coverArt`, och Ångra bär det. Spår A (og:image/hero) läggs
+ovanpå bara om bilden passerar storlek/aspekt-kontroll; annars är B hela omslaget.
+
+**Grind 4 (Calles smak) — så här:** första skivan = 4 kompositioner (`field`, `bar`,
+`wash`, `blob`). Rendera ett KONTAKTARK på `/demo/cover-art` (samma mönster som template-
+DNA-galleriet): 4 kompositioner × 3 riktiga paletter (nopong, gymshark, en varm) × 2
+karaktärer. Calle dödar/behåller per ruta innan något shippas. Rättighetstexten avvaktas
+fortsatt (Calles beslut 2026-08-25).
+
+**Upptäckt (plg-grind):** Yta: omslaget självt + kvittot efter URL-import ("Omslaget
+följer din sajts färger — Blanda / Ångra"). Gest: "Blanda". Tänds när: `coverArt` sattes av
+ingest. Mäts: `plg_card {capability:'cover-art', action:'tried'}` = tryck på Blanda.
 
 ---
 id: hero-url-live-taste
@@ -2927,6 +3039,145 @@ Egen genomlysning värd ett eget kort när det här är byggt: mät var besökar
 faktiskt tappas mellan landning → smakprov → demo/signup → första import → första
 export. Vokabulären finns; det som saknas är brygg-stegen och att någon TITTAR på
 siffrorna.
+
+### Fable-beslut 2026-08-25 (mätt: 77 % av besökarna är mobila, 85 % från Facebook)
+**Bygg det — men smakprovet är inte slutet på flödet, det är början på en handoff.**
+- **Vad gästen får:** URL in → `ingest-store` med `limit=3` + DOM-proben (0 tokens, inget
+  konto) → tre kort i sajtens färger/typsnitt + loggan, renderat i hjältens scen på < 15 s.
+  Faller proben: visa produkterna i en av våra paletter, säg "jag hittade produkterna,
+  färgerna får du när du är inne" — aldrig ett fel, aldrig "matchade designen" utan design.
+- **CTA efter smakprovet beror på enheten:** desktop → "Öppna i editorn — utan konto"
+  (`/demo/onboarding` med resultatet förifyllt, inte en tom URL-ruta igen). Mobil →
+  "Skicka till min dator" (`mobile-handoff-magic-link`). Chipsen står kvar som exempel.
+- **Måste mätas från dag 1** (`funnel-measure-the-middle`): `kaisa_hero_flow {via:'url'}`,
+  `kaisa_hero_built {source:'live', products, designFrom:'dom'|'fallback'}`,
+  `kaisa_hero_cta {action:'openEditor'|'handoff'|'signup'}`, plus fail-orsak.
+- **IP-tak — rekommendation (a)+(c), (b) förberedd som strömbrytare:** sessionstak 2 försök
+  (cookie/localStorage) som primär grind; IP-tak högt (30/h) som ren missbruksbroms —
+  lanseringspubliken sitter på delade nät (kontor, mobiloperatörers NAT) och ska aldrig
+  mötas av en grind de inte förtjänat. Grindtexten generös: "Du har provat två butiker —
+  öppna demon eller skapa konto så fortsätter vi där." Turnstile (b) är gratis på vår
+  stack och osynlig i managed-läge, men kostar en widget + kan blocka privacy-webbläsare;
+  koppla in den bakom en feature-flag och slå på bara om loggarna visar missbruk. Kostnaden
+  som skyddas är Browser Rendering-anrop i capture-site, inte tokens. **Calle beslutar.**
+
+---
+id: funnel-measure-the-middle
+status: todo
+priority: P1
+tags: [growth, funnel, analytics, posthog]
+created: 2026-08-25
+---
+## Mät mitten av tratten — i dag är allt mellan landning och signup mörkt
+
+Fable-passet 2026-08-25 mätte det som går att mäta: 294 → 58 → 26 → 0 (se prologen).
+Men allt som avgör konverteringen ligger MELLAN de stegen och saknar events:
+
+1. **Smakprov/gästimport:** `guest_import {source:'hero'|'demo-onboarding', ok, products,
+   designFrom, failReason}` i `importProductsFromUrl`-vägen för gäster.
+2. **Grinden:** `guest_gate {reason, action:'shown'|'signup'|'dismiss'}` i
+   `useGuestModal.show` + `GuestSignupModal`. I dag vet vi inte ens hur många som ser den.
+3. **Wizard-stegen** i OnboardingWizard (Renofines `onboarding_*` ligger i samma projekt —
+   använd `produlog_onboarding_step {step}` så det inte blandas).
+4. **Attributionen tappas i Google-OAuth-returen** (5 signups = `$direct`, 156 ms efter
+   pageview). Spara `utm_*` + `document.referrer` i localStorage före `signInWithOAuth`,
+   skicka som person-properties på `activation_signup`. `$initial_referring_domain` finns
+   redan som person-property — använd den i insikterna tills dess.
+5. **Testkontofilter:** Calles user-id + `localhost` som "internal users" i PostHog-
+   projektet, annars är augustis 2 exporter "aktivering".
+6. **`activation_sample_loaded`** (useWorkspaceStore.js:170) är en rå sträng utanför
+   vokabulären — flytta in i `ACTIVATION`.
+7. **En sparad PostHog-insikt "Produlog-tratt"** (host-filtrerad, samma steg som ovan) +
+   en dashboard, så att någon faktiskt tittar. Länk in i BACKLOG-prologen.
+8. **Titta på 10 inspelningar** av mobila Facebook-besökare (session replay är på): vad
+   gör de på landningen under de ~25 sekunderna innan de lämnar? Billigaste insikten som
+   finns; gör det innan smakprovet designas färdigt.
+
+**Calle-beslut:** PostHog cookieless/anonymt läge för tratt-events FÖRE samtycke (inga
+cookies, ingen identify, bara aggregat). Siffrorna ovan är samtyckande minoritet; vi vet
+inte hur stor. Juridisk avvägning (ePrivacy) — Fable rekommenderar att fråga, inte anta.
+
+---
+id: mobile-handoff-magic-link
+status: todo
+priority: P1
+tags: [growth, funnel, mobile, auth, kaisa]
+created: 2026-08-25
+---
+## Brygga 1: "Skicka till min dator" — mobilbesökarens CTA är inte "registrera dig"
+
+77 % av besökarna kommer på mobil, från Facebook-appen. Produkten är en desktop-editor.
+Gårdagens mobilpass gjorde landningen och onboardingen användbara på telefon, men den
+ärliga sanningen är att ingen bygger en katalog på en iPhone i Facebooks webbläsare — hen
+ska få ett WOW på 15 sekunder och en enda gest för att fortsätta där arbetet går att göra.
+
+**Gesten:** efter smakprovet (`hero-url-live-taste`) visas på mobil EN knapp: "Skicka till
+min dator" → e-postfält → Supabase `signInWithOtp` (magic link, `shouldCreateUser: true`).
+Det skapar kontot utan lösenordsformulär, och länken öppnas på datorn i det inloggade
+läget med gästens smakprov redan adopterat (`guest-claim-on-signup`). Mejlet är
+transaktionellt (Resend finns): "Här är din katalog-start för <butik> — öppna på datorn".
+Kvitto på mobilen säger vad som HÄNDE: "Skickat till x@y.se. Öppna mejlet på datorn."
+
+**Mäts:** `kaisa_hero_cta {action:'handoff'}` → `activation_signup {method:'magiclink',
+device:'mobile'}` → första `$pageview` på desktop med samma person. Tratt-steget som i dag
+inte existerar.
+
+**Upptäckt (plg-grind):** Yta: hjältens scen efter smakprov + `/demo/*` på mobil (ersätter
+"Registrera för att spara" när `$device_type === 'Mobile'`). Gest: "Skicka till min dator".
+Tänds när: smakprov klart && mobil. Mäts: ovan.
+
+---
+id: guest-claim-on-signup
+status: todo
+priority: P1
+tags: [growth, funnel, guest, auth, bugfix]
+created: 2026-08-25
+---
+## Brygga 2: gästens arbetsyta ska överleva registreringen — annars är grinden en fälla
+
+Cowork pass 2 mätte: "Butiksimport i demo försvinner vid nästa navigering". Pass 1:
+"Registrera för att spara kastar bort arbetet" (navigeringen fixad, men datat?). Fable-
+passet läste koden: gästgrinden är 100 % hård (`usePersist.gate` → `GUEST_GATED`), och
+det finns ingen adoptionsväg — `enterGuestMode` bygger en sandlåda, `SIGNED_IN` bygger en
+ny tom arbetsyta. Så flödet "importera min butik som gäst → registrera" slutar i en tom
+tabell. Det är det värsta stället i tratten att förlora någon: hen har just sett sitt
+varumärke i en katalog och blir belönad med noll.
+
+**Bygg:** (1) gästens state (rader, documentStyles, brandColors, logga, coverObjects)
+persisteras i localStorage under `pl-guest-workspace` vid varje ändring — inte bara i
+minnet. (2) På första `SIGNED_IN` för ett NYTT konto (samma 120 s-vakt som
+`activation_signup`): `claimGuestWorkspace()` läser nyckeln, skapar katalogen i kontot
+via befintliga publika store-actions (skyddsräcke 1: additivt), raderar nyckeln, visar
+kvittot "Din butik följde med". (3) Grindtexten byter från "Registrera för att spara" till
+"Skapa konto — allt du gjort följer med". (4) Samma adoption på magic-link-returen.
+
+**Mäts:** `guest_claim {rows, hadDesign, hadLogo}` direkt efter `activation_signup`.
+
+---
+id: first-share-as-activation
+status: todo
+priority: P2
+tags: [growth, funnel, share, export, kaisa]
+created: 2026-08-25
+---
+## Brygga 3: efter första import → katalogen byggd → DELA-länk som första export
+
+Mätt: 1 import → 0 export på 90 dagar. Efter import landar användaren i TABELLEN, inte i
+katalogen; dirigent-erbjudandet (proactive.js check 0) visas bara om hen öppnar Kaisa med
+tom tråd, vilket ingen gör. PDF-exporten har en bekräftelsegrind, kostar Browser Rendering
+och "tystnar" (Cowork pass 1). Delningslänken är gratis, omedelbar, fungerar på mobil och
+är den enda virala loopen vi har (mottagaren ser katalogen).
+
+**Bygg:** (1) direkt efter `activation_data_imported` på ett konto utan `designTouched`:
+kör dirigenten (`generateCatalog` över befintliga muskler, ångerbart) och navigera till
+`/catalog` med kvittot "Katalogen är byggd av dina N produkter — Ångra". (2) I katalogens
+appbar: "Dela" primär, "PDF" sekundär tills `milestones.firstShareAt` finns. (3) Nordstjärnan
+för lanseringstratten = `activation_first_share`; `activation_first_export` blir milstolpe
+två. (4) Fixa PDF-tystnaden i samma slag (Cowork-kortet).
+
+**Upptäckt (plg-grind):** Yta: katalogens tomma högerspalt + Kaisa. Gest: "Dela som länk".
+Tänds när: `designTouched && !milestones.firstShareAt`. Mäts: `plg_card
+{capability:'share-link'}` → `activation_first_share`.
 
 ---
 id: store-url-visibility
