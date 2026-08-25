@@ -58,7 +58,12 @@ export const CAPABILITIES = [
     gestureKey: 'plgDragFieldGesture',
     // Built 2026-08-25 and, without this entry, discoverable only by hovering
     // exactly the right pixel — the same mistake, one day later.
-    when: (s) => s.rows > 0 && s.onCatalog,
+    //
+    // `fieldDragSupported` matters: the Editorial renderer puts name, price and
+    // description in FIXED slots — that composition IS the design there, so
+    // there is no field order to drag. Offering the tip on a surface where the
+    // gesture does not exist would be worse than staying quiet.
+    when: (s) => s.rows > 0 && s.onCatalog && s.fieldDragSupported,
     act: null, // the gesture IS the discovery; the card only names it
   },
   {

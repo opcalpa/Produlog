@@ -2825,8 +2825,17 @@ gridens designade ordning ÄR tabellordningen, så bara en EXPLICIT dragen ordni
 något (att resolva 'smart' hade tyst sorterat om varje befintlig grid-katalog).
 Verifierat: drag av sista fältet ("Indoor") till första platsen flyttade det på korten.
 
+**EDITORIAL: INTE en lucka, ett designval.** Mätt i prod 2026-08-25 — demons default är
+Editorial-renderaren, och där ligger namn, pris och beskrivning i FASTA slots: den
+kompositionen ÄR designen, det finns ingen fältordning att dra i (bara `otherColumns`
+loopas). Att koppla in draget där hade antytt att hela kortet är omordningsbart. Däremot
+fick tipset en vakt: `drag-field` visas bara när renderaren faktiskt stöder gesten
+(`pickRenderer` ∈ cards|grid) — annars hade PLG-kortet lovat en gest som inte finns.
+
 **KVAR (skiva 2, ärlig avgränsning):**
-1. **Editorial-renderaren** (Visual + itemsPerRow=1) saknar fortfarande inkopplingen.
+1. **Prod-demon visar Editorial**, så en besökare möter inte fältdraget förrän hen byter
+   till Visual + "Name: X"/"NAME X". Nästa steg är inte mer kod utan ett val: ska demons
+   default vara en layout som visar upp förmågan?
 2. **Bara `cardDensity: 'normal'`.** Minimal-läget renderar namn+pris i en egen gren utan
    fältlistan.
 3. **Touch:** håll-300 ms saknas; i dag krävs mus.

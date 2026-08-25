@@ -17,6 +17,7 @@ const base = {
   userTemplates: 0,
   milestones: {},
   onCatalog: false,
+  fieldDragSupported: true,
 };
 
 describe('capability register', () => {
@@ -83,6 +84,14 @@ describe('capability register', () => {
     Object.defineProperty(broken, 'rows', { get() { throw new Error('boom'); } });
     expect(() => pickCapability(SLOTS.EMPTY_TABLE, broken, never)).not.toThrow();
     expect(pickCapability(SLOTS.EMPTY_TABLE, broken, never)).toBeNull();
+  });
+
+  it('stays silent about field-drag on a renderer that has no field order', () => {
+    // Editorial puts name/price/description in fixed slots — the composition IS
+    // the design there, so the gesture does not exist and must not be offered.
+    const editorial = { ...base, rows: 10, designTouched: true, onCatalog: true, fieldDragSupported: false };
+    const quietShare = (id) => id === 'share-link';
+    expect(pickCapability(SLOTS.CATALOG_IDLE, editorial, quietShare)?.id).not.toBe('drag-field');
   });
 
   it('capabilityById finds a real entry and tolerates a stale id', () => {

@@ -5,6 +5,7 @@ import useProfileStore from '../../store/useProfileStore';
 import usePlgStore from '../../store/usePlgStore';
 import { useT } from '../../i18n/useI18n';
 import { pickCapability } from '../../lib/capabilities';
+import { pickRenderer } from '../../lib/layoutNormalize';
 import { trackActivation } from '../../lib/activation';
 
 // The ONE renderer for feature discovery (plg-feature-discovery).
@@ -46,6 +47,8 @@ export default function TryThisCard({ slot, suppressed = false, style }) {
     userTemplates: 0,
     milestones: milestones || {},
     onCatalog: slot === 'catalog-idle',
+    // Only the cards and grid renderers have a draggable field list.
+    fieldDragSupported: ['cards', 'grid'].includes(pickRenderer(documentStyles)),
   }), [rows, documentStyles, brandLogo, websiteUrl, milestones, slot]);
 
   // `cards` is in the dep list so the pick re-runs after a dismiss/try.
