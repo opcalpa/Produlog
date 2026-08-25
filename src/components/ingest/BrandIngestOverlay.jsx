@@ -244,6 +244,9 @@ function ResultToast({ result, t, onClose }) {
     const { key, args } = ingestReceipt(result);
     if (key) msg = t(key, ...args);
     if (result.designNeedsLogin) msg = `${msg} ${t('ingestStyleNeedsLogin')}`.trim();
+  // Loggan landade — säg det. En logotyp som tyst dyker upp på omslaget
+  // är en ändring av hennes identitet, inte en detalj.
+  if (result.logoApplied) msg = `${msg} ${t('ingestLogoAdded')}`.trim();
   }
 
   return (

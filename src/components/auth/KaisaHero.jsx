@@ -86,7 +86,7 @@ const COPY = {
   en: {
     greeting: "Hi — I'm Kaisa. Give me your shop URL, a look, a vibe, or a messy spreadsheet, and I'll build a page in seconds. Try one:",
     chips: [
-      { id: 'look', label: 'Paste your shop URL', hint: 'your products + your look' },
+      { id: 'look', label: 'Paste your shop URL', hint: 'products + fonts, colours, logo' },
       { id: 'vibe', label: 'Describe a vibe', hint: 'warm · editorial · linen' },
       { id: 'sheet', label: 'Messy spreadsheet', hint: 'a raw CSV row' },
       { id: 'langs', label: 'Every language', hint: 'one catalog, many markets' },
@@ -153,7 +153,7 @@ const COPY = {
   sv: {
     greeting: 'Hej — jag är Kaisa. Ge mig din butiks-adress, en look, en känsla eller ett stökigt kalkylark, så bygger jag en sida på några sekunder. Testa en:',
     chips: [
-      { id: 'look', label: 'Klistra in din butiks-adress', hint: 'dina produkter + din look' },
+      { id: 'look', label: 'Klistra in din butiks-adress', hint: 'produkter + typsnitt, färger, logotyp' },
       { id: 'vibe', label: 'Beskriv en känsla', hint: 'varm · redaktionell · linne' },
       { id: 'sheet', label: 'Stökigt kalkylark', hint: 'en rå CSV-rad' },
       { id: 'langs', label: 'Alla språk', hint: 'en katalog, många marknader' },

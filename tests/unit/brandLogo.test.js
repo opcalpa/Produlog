@@ -81,3 +81,25 @@ describe('logotyp från en infångad sajt', () => {
     expect(profile.brandLogo).toBe('data:image/png;base64,HENNES');
   });
 });
+
+describe('kvittot berättar att loggan följde med', () => {
+  it('applyDesignSpec rapporterar när en logga faktiskt sattes', async () => {
+    const { applyDesignSpec } = await load();
+    expect(applyDesignSpec(SPEC).logoApplied).toBe(true);
+  });
+
+  it('rapporterar INTE när rutan redan var tagen', async () => {
+    const { applyDesignSpec } = await load();
+    profile.brandLogo = 'data:image/png;base64,HENNES';
+    // Annars hade kvittot sagt "din logotyp följde med" om en logga hon
+    // redan hade — samma överdrift som "och matchade stilen" var i morse.
+    expect(applyDesignSpec(SPEC).logoApplied).toBe(false);
+  });
+
+  it('rapporterar inte när specen saknar logga', async () => {
+    const { applyDesignSpec } = await load();
+    const { logo, ...utan } = SPEC;
+    expect(logo).toBeTruthy();
+    expect(applyDesignSpec(utan).logoApplied).toBe(false);
+  });
+});

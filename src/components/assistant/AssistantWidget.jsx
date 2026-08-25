@@ -72,6 +72,9 @@ function ingestResultLine(result, t) {
   // Stilen kräver konto men produkterna kom in — erbjud vägen dit i stället
   // för att tiga om halva det hon bad om.
   if (result.designNeedsLogin) text = `${text} ${t('ingestStyleNeedsLogin')}`.trim();
+  // Loggan landade — säg det. En logotyp som tyst dyker upp på omslaget
+  // är en ändring av hennes identitet, inte en detalj.
+  if (result.logoApplied) text = `${text} ${t('ingestLogoAdded')}`.trim();
   return { text, tone: 'ok', nav: result.nav, needLogin: result.designNeedsLogin };
 }
 

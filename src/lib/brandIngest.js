@@ -125,13 +125,14 @@ export function applyDesignSpec(spec) {
   // här stilen", inte om att byta ut sin logotyp — och en tyst överskrivning
   // upptäcks kanske först i en utskickad PDF. Är rutan tom är loggan däremot
   // det mest igenkännbara vi kan ge henne gratis.
-  if (spec.logo && !String(profile.brandLogo || '').trim()) profile.setBrandLogo(spec.logo);
+  let logoApplied = false;
+  if (spec.logo && !String(profile.brandLogo || '').trim()) { profile.setBrandLogo(spec.logo); logoApplied = true; }
   // Only register fonts we can actually load — never leave an unloadable name in
   // the "Your fonts" picker for the user to re-pick into Times.
   [resolved.headingFont, resolved.bodyFont].filter(Boolean).forEach((name) => {
     try { profile.addCustomFont?.({ name }); } catch { /* best-effort */ }
   });
-  return { applied: true, description: spec.description || '', fonts: [resolved.headingFont, resolved.bodyFont].filter(Boolean), undo };
+  return { applied: true, description: spec.description || '', fonts: [resolved.headingFont, resolved.bodyFont].filter(Boolean), logoApplied, undo };
 }
 
 // Reverse an applyDesignSpec() in one gesture: put the captured documentStyles
@@ -497,7 +498,8 @@ export async function runIngestIntent(token, cls, payload = {}) {
           // 24 hämtade produkter för att en skärmdump föll vore illa.
           let undo;
           let designApplied = false;
-          if (!design.error && design.spec) { const a = applyDesignSpec(design.spec); designApplied = true; undo = a.undo; }
+          let logoApplied = false;
+          if (!design.error && design.spec) { const a = applyDesignSpec(design.spec); designApplied = true; undo = a.undo; logoApplied = !!a.logoApplied; }
           if (!products.ok && !designApplied) {
             if (designNeedsLogin) return { needLogin: true };
             return products.userError ? products : { error: design.error || 'NO_RESULT' };
@@ -510,7 +512,7 @@ export async function runIngestIntent(token, cls, payload = {}) {
             // Stilen gick inte att hämta ÄN — kvittot ska erbjuda vägen dit i
             // stället för att tiga om halva det hon bad om.
             designApplied, designNeedsLogin: designNeedsLogin && !designApplied,
-            source: design.source, undo,
+            logoApplied, source: design.source, undo,
           };
         }
         // Calle's PDF dream: pull in BOTH the product data AND the design feel
@@ -524,9 +526,10 @@ export async function runIngestIntent(token, cls, payload = {}) {
           useTableStore.getState().importData(table.headers, table.rows);
           rows = table.rows.length; columns = table.headers.length;
         }
-        if (!design.error && design.spec) { const a = applyDesignSpec(design.spec); designApplied = true; undo = a.undo; }
+        let logoApplied = false;
+        if (!design.error && design.spec) { const a = applyDesignSpec(design.spec); designApplied = true; undo = a.undo; logoApplied = !!a.logoApplied; }
         if (!rows && !designApplied) return { error: table.error || design.error || 'NO_RESULT' };
-        return { ok: true, kind: 'ingestBoth', nav: 'data', rows, columns, designApplied, undo };
+        return { ok: true, kind: 'ingestBoth', nav: 'data', rows, columns, designApplied, logoApplied, undo };
       }
       case 'addToLibrary': {
         const list = files?.length ? files : (file ? [file] : []);

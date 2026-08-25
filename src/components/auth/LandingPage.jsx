@@ -121,7 +121,7 @@ function Hero({ onDemo, onSignup, onTryShop }) {
             of stitching together Excel, PowerPoint, Keynote, Slides and InDesign every season.
           </p>
           <p style={{ fontSize: isMobile ? 14 : 16, lineHeight: 1.45, color: 'var(--fg)', maxWidth: isMobile ? '100%' : 520, margin: isMobile ? '0 0 24px' : '0 0 32px', fontWeight: 500 }}>
-            Paste your shop URL and watch a catalog build itself <span style={{ color: 'var(--fg-3)', fontWeight: 300 }}>— products, prices and images, straight from Shopify, WooCommerce or most shops. A spreadsheet works too.</span>
+            Paste your shop URL and watch a catalog build itself <span style={{ color: 'var(--fg-3)', fontWeight: 300 }}>— your products, prices and images, plus your fonts, colours and logo. Straight from Shopify, WooCommerce or most shops. A spreadsheet works too.</span>
           </p>
           <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 10, marginBottom: isMobile ? 28 : 36 }}>
             <button onClick={onDemo} className="pl-mono pl-caps pl-cta-acid" style={{ padding: isMobile ? '14px 22px' : '17px 30px', fontSize: isMobile ? 12 : 13, fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: 10 }}>
@@ -295,7 +295,7 @@ function FeaturesSection() {
   const features = [
     // Ligger först med avsikt: det är den enda posten som tar bort ARBETE
     // innan du börjar, och den som avgör om en icke-Excel-människa ens provar.
-    { t: 'Paste your shop URL', d: 'Products, prices, images and your look — straight from Shopify, WooCommerce or most shops. No CSV, no account to try.' },
+    { t: 'Paste your shop URL', d: 'Products, prices and images — plus your fonts, colours and logo. Straight from Shopify, WooCommerce or most shops. No CSV, no account to try.' },
     { t: 'Image library, properly', d: 'Tag photos by product, by category, by mood. The catalog finds the right shot.' },
     { t: 'Master elements', d: 'Logos, page numbers, footers — defined once, present on every page.' },
     { t: 'Brand kits', d: 'Save your fonts and colors as a kit. Apply to any catalog with one click.' },
