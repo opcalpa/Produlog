@@ -1443,7 +1443,10 @@ export const translations = {
     obStorePlaceholder: 'yourshop.com',
     obStoreSuccessPartial: 'the first {0} of {1} products — enough to see what your catalog looks like',
     obFeedSuccess: '{0} products · {1} columns — straight from your feed',
-    obFeedSignupNeeded: 'Create a free account to import your own feed — or try the sample feed above, no account needed.',
+    // Säger "din butik eller feed" — dörren tar båda, och besökaren skrev
+    // oftast en butiksadress. "din egen feed" lät som ett annat verktyg än
+    // det hon just använde.
+    obFeedSignupNeeded: 'Create a free account to import your own shop or feed — or try the sample above, no account needed.',
     obFeedTrySample: 'no feed at hand? try a sample one',
     obFeedUseAnother: 'use a different source',
     obFeedFailed: 'We could not read that feed. Check the address and try again.',
@@ -3026,7 +3029,7 @@ export const translations = {
     obStorePlaceholder: 'dinbutik.se',
     obStoreSuccessPartial: 'de första {0} av {1} produkterna — nog för att se hur din katalog blir',
     obFeedSuccess: '{0} produkter · {1} kolumner — direkt ur din feed',
-    obFeedSignupNeeded: 'Skapa ett gratiskonto för att importera din egen feed — eller prova exempelfeeden ovan, den kräver inget konto.',
+    obFeedSignupNeeded: 'Skapa ett gratiskonto för att importera din egen butik eller feed — eller prova exemplet ovan, det kräver inget konto.',
     obFeedTrySample: 'ingen feed till hands? prova en exempelfeed',
     obFeedUseAnother: 'använd en annan källa',
     obFeedFailed: 'Vi kunde inte läsa den feeden. Kontrollera adressen och försök igen.',
