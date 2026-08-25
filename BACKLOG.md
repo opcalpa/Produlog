@@ -2655,3 +2655,30 @@ någon ny kärna, bara ett tunt skal.
 
 Dokumentets sidopoäng är värd att notera: det är den bästa berättelsen utåt (jobbsök,
 LinkedIn) av allt på listan.
+
+---
+id: feed-import-guest-reachable
+status: todo
+priority: P2
+tags: [agent-proposed, growth, integration, activation]
+created: 2026-08-25
+---
+## Feed-dörren är inte nåbar för en gäst — det underminerar hela growth-argumentet
+Mätt 2026-08-25, inte gissat: `demoMode` tvingar `OnboardingWizard` till
+generate-flödet (`mode = 'generate'`), så `DataStep` — där feed-dörren bor — visas
+aldrig i `/demo`. Den inloggade vägen har alltid en session, så `needsSignup`-grenen
+i `src/lib/feedImport.js` är i praktiken död kod.
+
+Konsekvens: dörren hjälper bara den som REDAN registrerat sig. Påståendet i
+`specs/integrations-strategi-2026-08.md` att feed-importen gör demon självsäljande
+håller alltså inte i nuvarande form — intaget sänker tid-till-värde för befintliga
+användare, men skaffar inga.
+
+Två vägar, båda kräver Calles beslut:
+1. **Egen feed-ingång i generate-flödet.** Starkast: gästen klistrar in sin feed och
+   SER sin egen katalog byggas före registrering. Men `ingest-feed` kräver ett riktigt
+   `sub`, så antingen en gästväg med eget (hårdare) tak, eller bygg katalogen först
+   och låt registreringsgrinden möta vid SPARA.
+2. **Delbar demolänk med förifylld exempelfeed** — billigare, svagare.
+
+Distinkt från `integrations-feed-import` (som är byggd och live).
