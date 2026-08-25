@@ -28,7 +28,7 @@ import {
 // tak än feeden, en total tidsbudget, och ett hårt tak på antal produkter.
 // Det är en MOCKUP-dörr — "se vad du kan bygga" — inte en synk.
 
-const VERSION = 'ingest-store:v4-meter-work';
+const VERSION = 'ingest-store:v5-limit';
 const MAX_PRODUCTS = 24;
 const MAX_SITEMAPS = 3;
 const CONCURRENCY = 6;
@@ -57,9 +57,20 @@ serve(async (req: Request) => {
   const limits = isGuest ? GUEST_LIMITS : LIMITS;
 
   let raw = '';
+  let want = MAX_PRODUCTS;
   try {
     const body = await req.json();
     raw = String(body?.url || '').trim();
+    // `limit` — hur många produkter anroparen faktiskt behöver.
+    //
+    // Landningssidans smakprov vill visa TRE produkter, inte 24. Skillnaden är
+    // inte kosmetisk: dörr 3 hämtar en sida PER produkt, så ett smakprov som
+    // ber om 24 betalar ~30 hämtningar och ~40 sekunders budget för att sedan
+    // kasta 21 av dem. Hjälten ska kännas snabb, och det här är hela skälet.
+    //
+    // Klämt mot [1, MAX_PRODUCTS]: en anropare får sänka taket, aldrig höja det.
+    const n = Number(body?.limit);
+    if (Number.isFinite(n) && n >= 1) want = Math.min(Math.floor(n), MAX_PRODUCTS);
   } catch {
     return jsonResponse(req, { error: 'Invalid JSON body' }, 400);
   }
@@ -125,7 +136,7 @@ serve(async (req: Request) => {
             shopName = typeof m?.name === 'string' ? m.name : '';
           } catch { /* metan är en bonus, inte ett krav */ }
         }
-        return done('shopify', all.slice(0, MAX_PRODUCTS), all.length, { currency, shopName });
+        return done('shopify', all.slice(0, want), all.length, { currency, shopName });
       }
     } else if (r.status === 403 || r.status === 429) {
       notes.push(`shopify:${r.status}`);
@@ -140,7 +151,7 @@ serve(async (req: Request) => {
       try { json = JSON.parse(r.text); } catch { /* inte Woo */ }
       if (looksLikeWooPayload(json)) {
         const all = json as unknown[];
-        return done('woocommerce', all.slice(0, MAX_PRODUCTS), all.length);
+        return done('woocommerce', all.slice(0, want), all.length);
       }
     }
   }
@@ -170,7 +181,7 @@ serve(async (req: Request) => {
         safeFetchText(u, { timeoutMs: PAGE_TIMEOUT_MS, maxBytes: MAX_SITEMAP_BYTES, accept: 'application/xml, text/xml' })));
       pageUrls = fetched.filter((f) => f.ok).flatMap((f) => parseSitemap(f.text).urls);
     }
-    const picked = pickProductUrls(pageUrls, MAX_PRODUCTS);
+    const picked = pickProductUrls(pageUrls, want);
     if (picked.urls.length) { productUrls = picked.urls; total = picked.total; break; }
   }
 
@@ -180,12 +191,12 @@ serve(async (req: Request) => {
   if (!productUrls.length && timeLeft() > 12_000) {
     const harvested: string[] = [];
     for (const path of ['/', '/collections/all', '/shop', '/products']) {
-      if (harvested.length >= MAX_PRODUCTS || timeLeft() < 10_000) break;
+      if (harvested.length >= want || timeLeft() < 10_000) break;
       const r = await safeFetchText(`${origin}${path}`, { timeoutMs: PAGE_TIMEOUT_MS, maxBytes: MAX_PAGE_BYTES, accept: 'text/html' });
       if (r.ok) harvested.push(...productLinksFromHtml(r.text, origin));
     }
     if (harvested.length) {
-      const picked = pickProductUrls([...new Set(harvested)], MAX_PRODUCTS);
+      const picked = pickProductUrls([...new Set(harvested)], want);
       productUrls = picked.urls;
       total = picked.total;
       notes.push('via:homepage');
