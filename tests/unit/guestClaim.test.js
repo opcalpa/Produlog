@@ -1,0 +1,130 @@
+import { describe, it, expect, beforeEach, vi } from 'vitest';
+
+// The guest claim decides whether a brand-new account starts with the work the
+// person just did, or with an empty table. Both failure directions are bad and
+// both have precedent in this codebase:
+//   • claiming NOTHING lost the import (the bug this card fixes),
+//   • claiming TOO MUCH would push a demo seed's identity into a real account
+//     (the sample-starter identity leak, fixed 2026-08-25 in loadSeedProfile).
+// These tests pin the boundary between them.
+
+const table = { importData: vi.fn() };
+const page = { loadCatalogState: vi.fn() };
+const profileState = {
+  brandLogo: '',
+  setField: vi.fn(),
+  setBrandColors: vi.fn(),
+  setBrandLogo: vi.fn(),
+};
+
+vi.mock('../../src/store/useTableStore', () => ({ default: { getState: () => table } }));
+vi.mock('../../src/store/useCatalogPageStore', () => ({ default: { getState: () => page } }));
+vi.mock('../../src/store/useProfileStore', () => ({ default: { getState: () => profileState } }));
+
+const { markGuestWork, readGuestClaim, clearGuestClaim, claimGuestWorkspace } =
+  await import('../../src/lib/guestClaim');
+
+const GUEST_TABLE = {
+  headers: [{ id: 'h1', name: 'Namn' }, { id: 'h2', name: 'Pris' }],
+  rows: [{ id: 'r1', cells: ['Kudde', '499'] }],
+};
+
+describe('guest claim', () => {
+  beforeEach(() => {
+    localStorage.clear();
+    vi.clearAllMocks();
+    profileState.brandLogo = '';
+  });
+
+  it('claims nothing when the guest never brought their own data', () => {
+    localStorage.setItem('produlog-data', JSON.stringify(GUEST_TABLE));
+    // No marker → this could be a returning member's stale local data.
+    expect(claimGuestWorkspace()).toBeNull();
+    expect(table.importData).not.toHaveBeenCalled();
+  });
+
+  it('claims the table when the guest did import', () => {
+    markGuestWork('import', { rows: 1 });
+    localStorage.setItem('produlog-data', JSON.stringify(GUEST_TABLE));
+
+    const receipt = claimGuestWorkspace();
+
+    expect(table.importData).toHaveBeenCalledWith(GUEST_TABLE.headers, GUEST_TABLE.rows);
+    expect(receipt).toMatchObject({ rows: 1, columns: 2, hadDesign: false, hadLogo: false });
+  });
+
+  it('carries design and brand identity, and reports them honestly', () => {
+    markGuestWork('import');
+    localStorage.setItem('produlog-data', JSON.stringify(GUEST_TABLE));
+    localStorage.setItem('produlog-catalog-pages', JSON.stringify({ documentStyles: { catalogBgColor: '#eee' } }));
+    localStorage.setItem('produlog-profile', JSON.stringify({
+      brandName: 'Nopong', brandColors: ['#111'], brandLogo: 'data:image/png;base64,x',
+    }));
+
+    const receipt = claimGuestWorkspace();
+
+    expect(page.loadCatalogState).toHaveBeenCalled();
+    expect(profileState.setField).toHaveBeenCalledWith('brandName', 'Nopong');
+    expect(profileState.setBrandColors).toHaveBeenCalledWith(['#111']);
+    expect(profileState.setBrandLogo).toHaveBeenCalled();
+    expect(receipt).toMatchObject({ hadDesign: true, hadLogo: true });
+  });
+
+  it('never overwrites a logo the new account already has', () => {
+    markGuestWork('import');
+    profileState.brandLogo = 'data:image/png;base64,MINE';
+    localStorage.setItem('produlog-data', JSON.stringify(GUEST_TABLE));
+    localStorage.setItem('produlog-profile', JSON.stringify({ brandLogo: 'data:image/png;base64,GUEST' }));
+
+    const receipt = claimGuestWorkspace();
+
+    expect(profileState.setBrandLogo).not.toHaveBeenCalled();
+    expect(receipt.hadLogo).toBe(false);
+  });
+
+  it('does not carry demo-seed identity fields it was not told to carry', () => {
+    markGuestWork('import');
+    localStorage.setItem('produlog-data', JSON.stringify(GUEST_TABLE));
+    localStorage.setItem('produlog-profile', JSON.stringify({
+      brandName: 'Nordbrenn', contactEmail: 'demo@example.com', vatNumber: 'SE123',
+    }));
+
+    claimGuestWorkspace();
+
+    const fields = profileState.setField.mock.calls.map(([f]) => f);
+    expect(fields).toContain('brandName');
+    expect(fields).not.toContain('contactEmail');
+    expect(fields).not.toContain('vatNumber');
+  });
+
+  it('ignores an empty guest table rather than wiping the new account', () => {
+    markGuestWork('import');
+    localStorage.setItem('produlog-data', JSON.stringify({ headers: [], rows: [] }));
+
+    expect(claimGuestWorkspace()).toBeNull();
+    expect(table.importData).not.toHaveBeenCalled();
+  });
+
+  it('expires a day-old sandbox — that is not "my work" any more', () => {
+    localStorage.setItem('pl-guest-claim', JSON.stringify({ at: Date.now() - 25 * 3600 * 1000, kind: 'import' }));
+    localStorage.setItem('produlog-data', JSON.stringify(GUEST_TABLE));
+
+    expect(readGuestClaim()).toBeNull();
+    expect(claimGuestWorkspace()).toBeNull();
+  });
+
+  it('claims once — a second signup on the same browser gets nothing', () => {
+    markGuestWork('import');
+    localStorage.setItem('produlog-data', JSON.stringify(GUEST_TABLE));
+
+    expect(claimGuestWorkspace()).not.toBeNull();
+    expect(claimGuestWorkspace()).toBeNull();
+  });
+
+  it('survives corrupt storage without throwing', () => {
+    localStorage.setItem('pl-guest-claim', '{broken');
+    expect(readGuestClaim()).toBeNull();
+    expect(() => claimGuestWorkspace()).not.toThrow();
+    expect(() => clearGuestClaim()).not.toThrow();
+  });
+});

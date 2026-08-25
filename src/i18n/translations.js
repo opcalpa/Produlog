@@ -1228,6 +1228,7 @@ export const translations = {
     guestGateTitleUpload: 'Sign up to upload images',
     guestGateBody: "You're in a live demo — your edits show here but aren't saved. Create a free account to keep them and make this catalog your own.",
     guestGateCta: 'Create free account',
+    guestGateCarryOver: 'Your imported products, colours and logo come with you.',
     guestGateDismiss: 'Keep exploring',
     navSignIn: 'Log in',
 
@@ -2823,6 +2824,7 @@ export const translations = {
     guestGateTitleUpload: 'Registrera dig för att ladda upp bilder',
     guestGateBody: 'Du är i en live-demo — dina ändringar syns här men sparas inte. Skapa ett gratiskonto för att behålla dem och göra katalogen till din.',
     guestGateCta: 'Skapa gratiskonto',
+    guestGateCarryOver: 'Dina importerade produkter, färger och logotyp följer med.',
     guestGateDismiss: 'Fortsätt utforska',
     navSignIn: 'Logga in',
 

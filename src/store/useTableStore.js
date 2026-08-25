@@ -6,6 +6,8 @@ import { isAccessoryRole, ACCESSORY_ROLE, ACCESSORY_COLUMN_NAME } from '../lib/a
 import { categoryMetaKey, migrateStoredMetaKeys, rekeyPrefix, ROLE_KEY_PREFIX } from '../lib/categoryMetaKeys';
 import { saveStore } from '../lib/cloudStorage';
 import { wsKey, BASE_KEYS } from '../lib/workspaceKey';
+import useWorkspaceStore from './useWorkspaceStore';
+import { markGuestWork } from '../lib/guestClaim';
 import useCatalogPageStore from './useCatalogPageStore';
 import useImageStore from './useImageStore';
 import useUiPrefsStore from './useUiPrefsStore';
@@ -801,6 +803,15 @@ const useTableStore = create(withMetaKeyMigration((set, get) => ({
     // demo seeds hydrate via setState, not importData, so this never counts a
     // demo view as activation.
     trackActivation(ACTIVATION.DATA_IMPORTED, { rows: rows?.length || 0, columns: headers?.length || 0 });
+    // A guest who brings their OWN products has something worth keeping. Mark
+    // it so signing up adopts the sandbox instead of dropping them into an
+    // empty table (guest-claim-on-signup). Demo seeds hydrate via setState,
+    // never through here, so a pristine sample is never marked.
+    try {
+      if (useWorkspaceStore.getState().isGuest) {
+        markGuestWork('import', { rows: rows?.length || 0 });
+      }
+    } catch { /* never break an import over bookkeeping */ }
   },
 
   // Additive column merge — brand-ingest "add as new columns" path. Joins the

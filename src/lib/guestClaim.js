@@ -1,0 +1,112 @@
+// The guest's work must survive signing up (guest-claim-on-signup).
+//
+// Measured 2026-08-25: the signup gate is 100 % hard (usePersist.gate throws
+// GUEST_GATED), and there was no adoption path at all — `enterGuestMode`
+// builds a sandbox, SIGNED_IN builds a fresh member workspace, and the two
+// never meet. So "import my shop as a guest → sign up" ended in an EMPTY
+// table. That is the worst possible place in the funnel to lose someone: they
+// have just seen their own brand in a catalog, and the reward is nothing.
+//
+// How it works, and why this way:
+//   • In demo context `getActiveWorkspaceId()` returns null, so the stores
+//     already persist to the UNPREFIXED base keys (`produlog-data`, …). The
+//     guest's work is therefore on disk — orphaned, not lost.
+//   • Those same base keys can also hold stale pre-workspaces data from a
+//     member who was never a guest. Copying that into a new account would be
+//     worse than copying nothing, so a claim only happens when this marker
+//     says a guest did REAL work recently.
+//   • "Real work" = the guest brought their own products in (importData).
+//     A pristine demo seed is never claimed: adopting an unfinished sample
+//     catalog into someone's brand-new account is not a gift.
+
+import useTableStore from '../store/useTableStore';
+import useCatalogPageStore from '../store/useCatalogPageStore';
+import useProfileStore from '../store/useProfileStore';
+import { BASE_KEYS } from './workspaceKey';
+
+const KEY = 'pl-guest-claim';
+const MAX_AGE_MS = 24 * 60 * 60 * 1000; // a day-old sandbox is not "my work"
+
+// Brand identity the guest actually chose. Deliberately narrow — the demo
+// seed's own identity fields must not ride along into a real account (the
+// same leak that had to be fixed for the sample starter, loadSeedProfile).
+const CLAIMABLE_PROFILE_FIELDS = ['brandName', 'companyName', 'websiteUrl', 'seasonTitle'];
+
+function readJson(key) {
+  try {
+    const raw = localStorage.getItem(key);
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null; // corrupt or blocked — treat as "nothing to claim"
+  }
+}
+
+/** Record that a guest brought their own data in. Safe to call repeatedly. */
+export function markGuestWork(kind, meta = {}) {
+  try {
+    localStorage.setItem(KEY, JSON.stringify({ at: Date.now(), kind, ...meta }));
+  } catch { /* storage blocked — the claim simply won't happen */ }
+}
+
+export function readGuestClaim() {
+  const c = readJson(KEY);
+  if (!c || typeof c.at !== 'number') return null;
+  if (Date.now() - c.at > MAX_AGE_MS) return null;
+  return c;
+}
+
+export function clearGuestClaim() {
+  try { localStorage.removeItem(KEY); } catch { /* ignore */ }
+}
+
+/**
+ * Adopt the guest sandbox into the freshly created account.
+ *
+ * Writes ONLY through public store actions (guardrail 1: additive, no parallel
+ * data path) — importData, loadCatalogState, setField/setBrandColors/
+ * setBrandLogo — so the member's normal persist + cloud sync picks it up.
+ *
+ * Returns a receipt describing what ACTUALLY moved, or null when there was
+ * nothing to claim. The caller shows the receipt; it must never claim more
+ * than happened (four receipt lies were found in one day on 2026-08-25).
+ */
+export function claimGuestWorkspace() {
+  const claim = readGuestClaim();
+  if (!claim) return null;
+
+  const table = readJson(BASE_KEYS.table);
+  const rows = table?.rows;
+  const headers = table?.headers;
+  if (!Array.isArray(rows) || rows.length === 0 || !Array.isArray(headers) || headers.length === 0) {
+    clearGuestClaim();
+    return null;
+  }
+
+  const catalog = readJson(BASE_KEYS.catalog);
+  const profile = readJson(BASE_KEYS.profile);
+
+  // Products first — everything else decorates them.
+  useTableStore.getState().importData(headers, rows);
+
+  let hadDesign = false;
+  if (catalog && (catalog.documentStyles || catalog.specialPages)) {
+    useCatalogPageStore.getState().loadCatalogState(catalog);
+    hadDesign = !!catalog.documentStyles;
+  }
+
+  let hadLogo = false;
+  if (profile) {
+    const p = useProfileStore.getState();
+    CLAIMABLE_PROFILE_FIELDS.forEach((f) => {
+      if (profile[f]) p.setField(f, profile[f]);
+    });
+    if (Array.isArray(profile.brandColors) && profile.brandColors.length) p.setBrandColors(profile.brandColors);
+    // The logo only ever FILLS AN EMPTY SLOT — same identity rule as the
+    // ingest path. A brand-new account is empty, but this keeps the rule in
+    // one shape everywhere rather than relying on that.
+    if (profile.brandLogo && !p.brandLogo) { p.setBrandLogo(profile.brandLogo); hadLogo = true; }
+  }
+
+  clearGuestClaim();
+  return { rows: rows.length, columns: headers.length, hadDesign, hadLogo, kind: claim.kind || 'unknown' };
+}

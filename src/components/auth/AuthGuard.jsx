@@ -3,6 +3,35 @@ import { supabase } from '../../lib/supabase'
 import LandingPage from './LandingPage'
 import { trackActivation, ACTIVATION } from '../../lib/activation'
 import { captureAttribution, readAttribution } from '../../lib/attribution'
+import { claimGuestWorkspace, readGuestClaim } from '../../lib/guestClaim'
+import { getActiveWorkspaceId } from '../../lib/workspaceKey'
+
+// Adopt the guest sandbox once the new account actually HAS a workspace.
+// Running it on SIGNED_IN alone would read the unprefixed guest keys and
+// persist straight back into them, because wsKey() still resolves to the base
+// key until the team id lands. Polls briefly, then gives up quietly — a failed
+// claim must never block someone from getting into their new account.
+function adoptGuestWorkAfterWorkspaceReady(timeoutMs = 8000) {
+  if (!readGuestClaim()) return
+  const startedAt = Date.now()
+  const tick = () => {
+    if (getActiveWorkspaceId()) {
+      try {
+        const receipt = claimGuestWorkspace()
+        // Say what HAPPENED, not what was attempted.
+        if (receipt) {
+          try {
+            window.dispatchEvent(new CustomEvent('produlog:guest-claimed', { detail: receipt }))
+            window.posthog?.capture?.('guest_claim', receipt)
+          } catch { /* consent off */ }
+        }
+      } catch { /* the account still works without the sandbox */ }
+      return
+    }
+    if (Date.now() - startedAt < timeoutMs) setTimeout(tick, 250)
+  }
+  tick()
+}
 
 export default function AuthGuard({ children }) {
   const [session, setSession] = useState(null)
@@ -34,6 +63,10 @@ export default function AuthGuard({ children }) {
               method: session.user.app_metadata?.provider || 'email',
               ...attr,
             })
+            // The guest sandbox comes WITH them. Deferred until the member
+            // workspace id exists, otherwise the claim would persist straight
+            // back into the unprefixed guest keys it just read from.
+            adoptGuestWorkAfterWorkspaceReady()
           }
         }
       }

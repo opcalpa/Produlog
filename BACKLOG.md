@@ -3303,11 +3303,46 @@ Tänds när: smakprov klart && mobil. Mäts: ovan.
 
 ---
 id: guest-claim-on-signup
-status: todo
+status: done
 priority: P1
 tags: [growth, funnel, guest, auth, bugfix]
 created: 2026-08-25
+updated: 2026-08-25
 ---
+## ✅ BYGGT 2026-08-25 (Opus 5) — gästens arbete följer med in i kontot
+
+**Mätt först, och premissen i kortet var delvis fel:** gästens arbete FANNS redan på disk.
+I demo-kontext returnerar `getActiveWorkspaceId()` null, så stores persisterar till de
+OPREFIXADE basnycklarna (`produlog-data` m.fl.). Det var alltså inte "sparas bara i
+minnet" — det var föräldralöst: kontot får en egen `ws-<team>-`-nyckel och de gamla
+nycklarna lästes aldrig igen.
+
+**Levererat:** `src/lib/guestClaim.js` — `markGuestWork` (sätts BARA när gästen kör
+`importData`, dvs tar in EGNA produkter; demo-seeds hydrerar via setState och markeras
+aldrig) + `claimGuestWorkspace` som adopterar tabell, katalogdesign och varumärkes-
+identitet genom PUBLIKA store-actions (`importData`, `loadCatalogState`, `setField`,
+`setBrandColors`, `setBrandLogo`) — skyddsräcke 1 hållet, ingen parallell datamodell.
+Kopplat i AuthGuard på nytt konto, men **fördröjt tills workspace-id:t finns** (annars
+hade claimen skrivit tillbaka i samma gästnycklar den just läste). Kvitto som event
+(`produlog:guest-claimed` + `guest_claim` i PostHog) med vad som FAKTISKT flyttades.
+
+**Två gränser som är själva poängen:** loggan fyller bara TOM ruta, och bara en
+kort vitlista identitetsfält bärs över — demo-seedens `contactEmail`/`vatNumber` ska
+aldrig hamna i någons riktiga konto (samma läcka som `loadSeedProfile` fick fixa).
+Sandlådan går ut efter 24 h och claimas bara EN gång.
+
+**Copy:** gästgrinden visar raden "Dina importerade produkter, färger och logotyp följer
+med" — men BARA när det finns något att bära över. Ett löfte vi kan hålla, aldrig en
+generisk tröst.
+
+**9 nya enhetstest** (299 gröna totalt) som spikar båda felriktningarna: claima för lite
+(förlorad import) och claima för mycket (seed-identitet i riktigt konto).
+
+**Kvar:** ingen toast efter claimen — datat syns bara. Eventet finns för den som vill
+lägga kvittot på en yta senare.
+
+---
+## HISTORIK
 ## Brygga 2: gästens arbetsyta ska överleva registreringen — annars är grinden en fälla
 
 Cowork pass 2 mätte: "Butiksimport i demo försvinner vid nästa navigering". Pass 1:

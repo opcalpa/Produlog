@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import useGuestModal from '../../store/useGuestModal';
 import { useT } from '../../i18n/useI18n';
 import { trackActivation, FUNNEL } from '../../lib/activation';
+import { readGuestClaim } from '../../lib/guestClaim';
 
 // The contextual signup gate. `usePersist` (and guest-gated UI actions like
 // table edits) call useGuestModal.show({ reason }) — this renders the modal.
@@ -38,6 +39,9 @@ export default function GuestSignupModal() {
 
   if (!open) return null;
 
+  // Read at render time: the guest may have imported since the modal last showed.
+  const claim = readGuestClaim();
+
   const title = t(TITLE_KEY[reason] || 'guestGateTitleSave');
 
   function goSignup() {
@@ -70,9 +74,16 @@ export default function GuestSignupModal() {
           <h2 className="pl-display" style={{ fontSize: 24, fontWeight: 700, letterSpacing: '-0.02em', lineHeight: 1.15, margin: '0 0 10px' }}>
             {title}
           </h2>
-          <p style={{ fontSize: 13, fontWeight: 300, lineHeight: 1.55, color: 'var(--fg-2)', margin: '0 0 22px' }}>
+          <p style={{ fontSize: 13, fontWeight: 300, lineHeight: 1.55, color: 'var(--fg-2)', margin: '0 0 12px' }}>
             {t('guestGateBody')}
           </p>
+          {/* Only shown when there IS something to carry over — a promise we
+              can keep, never a generic reassurance (guest-claim-on-signup). */}
+          {claim && (
+            <p className="pl-mono" style={{ fontSize: 11, lineHeight: 1.5, color: 'var(--accent)', margin: '0 0 22px' }}>
+              {t('guestGateCarryOver')}
+            </p>
+          )}
           <div style={{ display: 'flex', gap: 10 }}>
             <button
               onClick={goSignup}
