@@ -129,7 +129,9 @@ export default function DemoPage() {
         }
         const saved = sessionStorage.getItem('produlog-demo-brand');
         if (saved) {
-          await useWorkspaceStore.getState().enterGuestMode(saved);
+          // RESTORE, not pick: keep whatever the guest imported into this
+          // sandbox instead of stamping the sample back over it.
+          await useWorkspaceStore.getState().enterGuestMode(saved, { keepExistingWork: true });
           setBrand(saved);
         }
         setLoading(false);

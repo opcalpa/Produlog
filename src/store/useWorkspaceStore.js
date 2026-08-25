@@ -62,11 +62,30 @@ const useWorkspaceStore = create((set, get) => ({
   // pull seed data into the main bundle. Each slice is applied defensively
   // — a partial/absent seed degrades gracefully rather than throwing, and
   // nothing here touches Supabase, so member save flow is untouched.
-  async enterGuestMode(sampleId) {
+  // `opts.keepExistingWork` is for RESTORING a brand the guest already picked
+  // (after a reload), as opposed to PICKING one. The difference matters: the
+  // seed slices below are raw setState, so re-seeding replaces an imported
+  // catalog in memory while the guest's real products sit untouched on disk —
+  // the table silently reverts to 8 sample rows and the import looks lost.
+  // Picking a brand still re-seeds; that IS the request.
+  async enterGuestMode(sampleId, opts = {}) {
     const { DEMO_SEEDS, DEFAULT_SAMPLE_ID } = await import('../data/demoSeeds');
     const id = sampleId || DEFAULT_SAMPLE_ID;
     const seed = DEMO_SEEDS[id];
     if (!seed) { set({ isGuest: true, activeId: `demo-${id}` }); return; }
+
+    const { hasClaimableGuestWork, clearGuestClaim } = await import('../lib/guestClaim');
+    if (opts.keepExistingWork && hasClaimableGuestWork()) {
+      // The stores already hydrated this work from localStorage at module
+      // init. Flip the flags and leave it alone.
+      set({ isGuest: true, activeId: `demo-${id}` });
+      return;
+    }
+    // We ARE about to replace the sandbox with a sample. Whatever the guest
+    // imported is no longer what they are looking at, so it must stop being
+    // what signup would adopt — otherwise the claim receipt describes a
+    // catalog the user abandoned two clicks ago.
+    clearGuestClaim();
 
     if (seed.table) useTableStore.setState(seed.table);
     if (seed.profile) useProfileStore.setState(seed.profile);

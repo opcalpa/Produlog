@@ -55,6 +55,26 @@ export function readGuestClaim() {
   return c;
 }
 
+/**
+ * Is there real guest work on disk right now?
+ *
+ * The same question the claim asks at signup, asked earlier: before re-seeding
+ * a demo brand over a sandbox. A guest who imported 24 products and then
+ * reloaded used to get the 8-product sample back, because restoring the picked
+ * brand re-ran the seed — their work was still on disk, just no longer on
+ * screen (Cowork: "butiksimport i demo försvinner vid nästa navigering").
+ *
+ * Both halves are required: the marker proves a guest brought their OWN data in
+ * recently, and the rows prove it is still there. The marker alone would let a
+ * stale one-hour-old flag protect an empty table.
+ */
+export function hasClaimableGuestWork() {
+  if (!readGuestClaim()) return false;
+  const table = readJson(BASE_KEYS.table);
+  return Array.isArray(table?.rows) && table.rows.length > 0
+    && Array.isArray(table?.headers) && table.headers.length > 0;
+}
+
 export function clearGuestClaim() {
   try { localStorage.removeItem(KEY); } catch { /* ignore */ }
 }

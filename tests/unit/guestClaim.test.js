@@ -21,7 +21,7 @@ vi.mock('../../src/store/useTableStore', () => ({ default: { getState: () => tab
 vi.mock('../../src/store/useCatalogPageStore', () => ({ default: { getState: () => page } }));
 vi.mock('../../src/store/useProfileStore', () => ({ default: { getState: () => profileState } }));
 
-const { markGuestWork, readGuestClaim, clearGuestClaim, claimGuestWorkspace } =
+const { markGuestWork, readGuestClaim, clearGuestClaim, claimGuestWorkspace, hasClaimableGuestWork } =
   await import('../../src/lib/guestClaim');
 
 const GUEST_TABLE = {
@@ -126,5 +126,41 @@ describe('guest claim', () => {
     expect(readGuestClaim()).toBeNull();
     expect(() => claimGuestWorkspace()).not.toThrow();
     expect(() => clearGuestClaim()).not.toThrow();
+  });
+});
+
+// The same question, asked before re-seeding a demo brand rather than at
+// signup. Restoring a picked brand used to stamp the 8-row sample back over a
+// guest's 24-product import — the work was still on disk, just off screen.
+describe('hasClaimableGuestWork', () => {
+  beforeEach(() => {
+    localStorage.clear();
+    vi.clearAllMocks();
+  });
+
+  it('is false on a pristine demo seed (no marker)', () => {
+    localStorage.setItem('produlog-data', JSON.stringify(GUEST_TABLE));
+    expect(hasClaimableGuestWork()).toBe(false);
+  });
+
+  it('is true once the guest imported their own products', () => {
+    localStorage.setItem('produlog-data', JSON.stringify(GUEST_TABLE));
+    markGuestWork('import', { rows: 1 });
+    expect(hasClaimableGuestWork()).toBe(true);
+  });
+
+  it('is false when the marker outlived the data', () => {
+    // A stale flag must not protect an empty table from being seeded.
+    markGuestWork('import', { rows: 24 });
+    expect(hasClaimableGuestWork()).toBe(false);
+    localStorage.setItem('produlog-data', JSON.stringify({ headers: [], rows: [] }));
+    expect(hasClaimableGuestWork()).toBe(false);
+  });
+
+  it('is false again after the claim is cleared', () => {
+    localStorage.setItem('produlog-data', JSON.stringify(GUEST_TABLE));
+    markGuestWork('import', { rows: 1 });
+    clearGuestClaim();
+    expect(hasClaimableGuestWork()).toBe(false);
   });
 });
