@@ -2563,6 +2563,30 @@ datat; blockering kan inte.
 symptom att spåra, inte brus att konfigurera bort.
 
 ---
+id: ingest-server-errors-english
+status: todo
+priority: P3
+tags: [i18n, ingest, polish]
+created: 2026-08-25
+---
+## Serverns felmeddelanden vid butiks-/feed-import är engelska i svenskt UI
+
+Mätt på iPhone-viewport mot prod 2026-08-25: `tekla.com` (JS-renderad butik) gav
+"We found product pages but could not read product data from them. Paste your product
+feed URL instead." i ett annars helsvenskt gränssnitt. ~20 användarvända strängar i
+`ingest-store` + `ingest-feed` (gästtak, SSRF-avslag, "det där är en webbsida",
+för stor feed, redirects…). Gästen möter dem i sitt sämsta ögonblick — när något inte
+fungerade.
+
+**Calle 2026-08-25: OK med engelska på specialfunktioner just nu, funktionen är
+primär.** Parkerad tills efter nätverkslanseringen.
+
+**Rätt fix när den tas:** servern skickar en `code` bredvid `error`; klienten
+översätter via i18n och faller tillbaka på serverns text. Kräver edge-deploy (två
+funktioner) — behörighetsklassificeraren blockerade `supabase functions deploy` i
+auto-läge; Calle byter läge.
+
+---
 id: store-url-visibility
 status: done
 priority: P1
