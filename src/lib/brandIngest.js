@@ -10,6 +10,8 @@
      applyDesign   → analyze-design (image) → setDocumentStyle + brand palette
      addToLibrary  → useImageStore.addFolder + addImages
      captureUrl    → /api/capture-site (screenshot + DOM styles) → applyDesign
+     ingestProducts→ ingest-store/ingest-feed (importProductsFromUrl) → importData
+     ingestBoth    → PDF: data + look. URL: products + look, fetched in parallel.
 */
 
 import { supabase } from './supabase';
@@ -23,6 +25,8 @@ import useTableStore from '../store/useTableStore';
 import useCatalogPageStore from '../store/useCatalogPageStore';
 import useProfileStore from '../store/useProfileStore';
 import useImageStore from '../store/useImageStore';
+import useWorkspaceStore from '../store/useWorkspaceStore';
+import { importProductsFromUrl, brandFromTable } from './feedImport';
 import { FONT_LIST } from '../hooks/useGoogleFonts';
 
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL;
@@ -323,6 +327,96 @@ export async function captureSiteDesign(url) {
   return { error: 'NO_DESIGN' };
 }
 
+// 🔑 IDENTITETEN ÄR HENNES — utom i sandlådan.
+//
+// En gäst i /demo/catalog ärver demo-seedens identitet. Importerar hon
+// Allbirds produkter står det fortfarande "Nordbrenn" över ett uppslag med
+// sneakers — exakt cowork-fynd 2 (identitetsläckan), och det första hon ser.
+// Gästsandlådan har ingen identitet värd att skydda, så butikens eget namn
+// vinner där.
+//
+// En INLOGGAD användares varumärke rörs däremot ALDRIG. En tyst överskrivning
+// av hennes namn är samma bugg som sample-starterns identitetsläcka var, och
+// den kostar mer: hon upptäcker den kanske först i en utskickad PDF.
+//
+// Butikens eget namn (Shopify meta.json) vinner över en gissning ur raderna —
+// handlaren som heter något annat än sina produkters `vendor` ska se SITT namn.
+function adoptShopIdentityForGuest(table) {
+  if (!useWorkspaceStore.getState().isGuest) return '';
+  const name = String(table.shopName || brandFromTable(table.headers, table.rows) || '').trim();
+  if (name) useProfileStore.getState().setField('brandName', name);
+  return name;
+}
+
+const hostOfUrl = (url) => {
+  try { return new URL(url).hostname.replace(/^www\./, ''); } catch { return String(url || ''); }
+};
+
+/** Butiks-/feed-adress → produkter i tabellen. Delad av ingestProducts och ingestBoth. */
+async function pullProductsFromUrl(url) {
+  const table = await importProductsFromUrl(url);
+  if (table.needsSignup) return { needLogin: true };
+  // Serverns fel är redan skrivna för en människa ("det där ser ut som en
+  // webbsida, inte en feed") — visa dem ordagrant hellre än en kod.
+  if (table.error) return { userError: table.error };
+
+  useTableStore.getState().importData(table.headers, table.rows);
+  adoptShopIdentityForGuest(table);
+  return {
+    ok: true,
+    rows: table.rows.length,
+    columns: table.headers.length,
+    platform: table.platform,
+    // `total` = vad butiken HAR, `rows` = vad vi tog. Utan skillnaden läser en
+    // 24-raders katalog som att resten av sortimentet tappats bort.
+    total: table.total,
+    host: hostOfUrl(table.origin || url),
+  };
+}
+
+/**
+ * Ett lyckat resultat → { key, args } för kvittot. EN formulering, två ytor
+ * (Kaisa-chatten och paste-overlayens toast) — de hade var sin kopia, och
+ * kopiorna hann bli osanna:
+ *
+ * 🔑 "Importerade 24 produkter OCH matchade designen" skrevs så fort rader
+ * fanns, ÄVEN när stil-benet föll. Mätt 2026-08-25 i /demo/catalog: allt
+ * användaren fick var produkterna, men kvittot påstod att katalogen bytt
+ * utseende — och undo-knappen saknades, för det fanns inget att ångra. Ett
+ * kvitto som överdriver är värre än inget: nästa gång tror hon inte på det.
+ * Därför läser formuleringen `designApplied`, inte radantalet.
+ */
+export function ingestReceipt(result) {
+  const { kind, rows, columns, total, host, count, added, matched, designApplied } = result;
+  const partial = total > rows;
+  switch (kind) {
+    case 'replaceTable': return { key: 'ingestDoneReplace', args: [rows, columns] };
+    case 'addColumns': return added ? { key: 'ingestDoneColumns', args: [added, matched] } : { key: 'ingestDoneColumnsNone', args: [] };
+    case 'applyDesign':
+    case 'captureUrl': return { key: 'ingestDoneDesign', args: [] };
+    case 'addToLibrary': return { key: 'ingestDoneLibrary', args: [count] };
+    case 'ingestProducts':
+      return partial
+        ? { key: 'ingestDoneProductsPartial', args: [rows, total, host] }
+        : { key: 'ingestDoneProducts', args: [rows, host] };
+    case 'ingestBoth': {
+      if (!rows) return { key: 'ingestDoneDesign', args: [] };
+      // Bara produkterna kom in → säg bara det. En PDF har ingen värd att
+      // nämna, så där är rader·kolumner det ärliga kvittot.
+      if (!designApplied) {
+        if (!host) return { key: 'ingestDoneReplace', args: [rows, columns] };
+        return partial
+          ? { key: 'ingestDoneProductsPartial', args: [rows, total, host] }
+          : { key: 'ingestDoneProducts', args: [rows, host] };
+      }
+      return partial
+        ? { key: 'ingestDoneBothPartial', args: [rows, total] }
+        : { key: 'ingestDoneBoth', args: [rows] };
+    }
+    default: return { key: '', args: [] };
+  }
+}
+
 // ── the intent runner ────────────────────────────────────────────────────
 // runIngestIntent(token, cls, payload) → a result object the UI turns into a
 // receipt/toast. `cls` is the classifyDrop result; payload = { file, files, url }.
@@ -355,7 +449,40 @@ export async function runIngestIntent(token, cls, payload = {}) {
         const applied = applyDesignSpec(out.spec);
         return { ok: true, kind: 'applyDesign', ...applied };
       }
+      case 'ingestProducts': {
+        const out = await pullProductsFromUrl(url);
+        if (!out.ok) return out;
+        return { ...out, kind: 'ingestProducts', nav: 'data' };
+      }
       case 'ingestBoth': {
+        // En butiks-URL är samma "kan vara BÅDA" som en katalog-PDF: sidan bär
+        // produkterna OCH looken. Det ÄR säljargumentet — en färdig mockup av
+        // DIN butik i en gest.
+        if (cls.kind === 'url') {
+          // PARALLELLT. Två oberoende hämtningar där den ena (capture-site med
+          // skärmdump + VLM) tar sekunder — sekventiellt hade dubblat väntan på
+          // exakt det flöde som ska imponera.
+          const [products, design] = await Promise.all([
+            pullProductsFromUrl(url),
+            captureSiteDesign(url),
+          ]);
+          if (products.needLogin || design.error === 'LOGIN_REQUIRED') return { needLogin: true };
+
+          // Partiellt OK, som i PDF-fallet: fick vi produkterna men inte looken
+          // (eller tvärtom) är det ett resultat, inte ett fel. Att kasta bort
+          // 24 hämtade produkter för att en skärmdump föll vore illa.
+          let undo;
+          let designApplied = false;
+          if (!design.error && design.spec) { const a = applyDesignSpec(design.spec); designApplied = true; undo = a.undo; }
+          if (!products.ok && !designApplied) return products.userError ? products : { error: design.error || 'NO_RESULT' };
+          return {
+            ok: true, kind: 'ingestBoth', nav: 'data',
+            rows: products.rows || 0, columns: products.columns || 0,
+            platform: products.platform, total: products.total,
+            host: products.host || hostOfUrl(url),
+            designApplied, source: design.source, undo,
+          };
+        }
         // Calle's PDF dream: pull in BOTH the product data AND the design feel
         // from one dropped catalog PDF. Both are login-gated (server key).
         const table = await pdfToTable(file);

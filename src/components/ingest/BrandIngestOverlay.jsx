@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { useT } from '../../i18n/useI18n';
 import { classifyDrop, urlFromText } from '../../lib/classifyDrop';
-import { runIngestIntent, restoreDesignSnapshot } from '../../lib/brandIngest';
+import { runIngestIntent, restoreDesignSnapshot, ingestReceipt } from '../../lib/brandIngest';
 import useGuestModal from '../../store/useGuestModal';
 
 /* BrandIngestOverlay — the global "drop → detect → confirm → apply" layer.
@@ -26,6 +26,7 @@ const INTENT_META = {
   applyDesign: { label: 'intentApplyDesign', desc: 'intentApplyDesignDesc' },
   addToLibrary: { label: 'intentAddToLibrary', desc: 'intentAddToLibraryDesc' },
   captureUrl: { label: 'intentCaptureUrl', desc: 'intentCaptureUrlDesc' },
+  ingestProducts: { label: 'intentProducts', desc: 'intentProductsDesc' },
 };
 
 // Does this drag carry something we ingest (files or a link)?
@@ -239,11 +240,9 @@ function ResultToast({ result, t, onClose }) {
     msg = map[result.error] ? t(map[result.error]) : t('ingestErr', String(result.error));
   } else if (result.userError) { tone = 'warn'; msg = result.userError; }
   else if (result.ok) {
-    if (result.kind === 'replaceTable') msg = t('ingestDoneReplace', result.rows, result.columns);
-    else if (result.kind === 'addColumns') msg = result.added ? t('ingestDoneColumns', result.added, result.matched) : t('ingestDoneColumnsNone');
-    else if (result.kind === 'applyDesign' || result.kind === 'captureUrl') msg = t('ingestDoneDesign');
-    else if (result.kind === 'addToLibrary') msg = t('ingestDoneLibrary', result.count);
-    else if (result.kind === 'ingestBoth') msg = result.rows ? t('ingestDoneBoth', result.rows) : t('ingestDoneDesign');
+    // Delad formulering med Kaisa-chatten — se ingestReceipt.
+    const { key, args } = ingestReceipt(result);
+    if (key) msg = t(key, ...args);
   }
 
   return (

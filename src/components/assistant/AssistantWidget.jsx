@@ -15,7 +15,7 @@ import { buildProactiveSuggestions } from '../../agent/proactive';
 import { buildCsvImportProposal, fileLooksLikeExcel, fileTooBig } from '../../agent/fileImport';
 import { buildIngestPlan, applyIngestPlan, readDroppedItems, readDirectoryFileList } from '../../agent/ingestFolder';
 import { classifyDrop, urlFromText } from '../../lib/classifyDrop';
-import { runIngestIntent } from '../../lib/brandIngest';
+import { runIngestIntent, ingestReceipt } from '../../lib/brandIngest';
 import { conductorCommand } from '../../agent/conductorCommand';
 import { interpretAllPdfs, productsToTable } from '../../lib/interpretDocument';
 import { batchRewrite } from '../../lib/batchRewrite';
@@ -52,6 +52,7 @@ const INGEST_INTENT_META = {
   applyDesign: { label: 'intentApplyDesign', desc: 'intentApplyDesignDesc' },
   addToLibrary: { label: 'intentAddToLibrary', desc: 'intentAddToLibraryDesc' },
   captureUrl: { label: 'intentCaptureUrl', desc: 'intentCaptureUrlDesc' },
+  ingestProducts: { label: 'intentProducts', desc: 'intentProductsDesc' },
 };
 
 // Phrase a runIngestIntent result as a chat receipt line (same keys the overlay
@@ -63,13 +64,10 @@ function ingestResultLine(result, t) {
     return { text: map[result.error] ? t(map[result.error]) : t('ingestErr', String(result.error)), tone: 'warn' };
   }
   if (result.userError) return { text: result.userError, tone: 'warn' };
-  let text = '';
-  if (result.kind === 'replaceTable') text = t('ingestDoneReplace', result.rows, result.columns);
-  else if (result.kind === 'addColumns') text = result.added ? t('ingestDoneColumns', result.added, result.matched) : t('ingestDoneColumnsNone');
-  else if (result.kind === 'applyDesign' || result.kind === 'captureUrl') text = t('ingestDoneDesign');
-  else if (result.kind === 'addToLibrary') text = t('ingestDoneLibrary', result.count);
-  else if (result.kind === 'ingestBoth') text = result.rows ? t('ingestDoneBoth', result.rows) : t('ingestDoneDesign');
-  return { text, tone: 'ok', nav: result.nav };
+  // Formuleringen bor i brandIngest (ingestReceipt) — delad med paste-overlayens
+  // toast, så de två ytorna aldrig kan säga olika saker om samma händelse.
+  const { key, args } = ingestReceipt(result);
+  return { text: key ? t(key, ...args) : '', tone: 'ok', nav: result.nav };
 }
 
 export default function AssistantWidget() {

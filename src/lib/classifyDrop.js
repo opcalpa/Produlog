@@ -5,11 +5,13 @@
    never touches stores, so it stays trivially testable.
 
    Intent tokens (stable contract with the router):
-     'replaceTable'  — parse rows → replace the product table
-     'addColumns'    — parse rows → merge as new column(s) onto the current table
-     'applyDesign'   — reverse-engineer a look → apply to the catalog design
-     'addToLibrary'  — put image(s) into the image library
-     'captureUrl'    — screenshot + read a website's design → applyDesign
+     'replaceTable'    — parse rows → replace the product table
+     'addColumns'      — parse rows → merge as new column(s) onto the current table
+     'applyDesign'     — reverse-engineer a look → apply to the catalog design
+     'addToLibrary'    — put image(s) into the image library
+     'captureUrl'      — screenshot + read a website's design → applyDesign
+     'ingestProducts'  — fetch a shop's products (Shopify/Woo/JSON-LD) → replace table
+     'ingestBoth'      — both of the above from ONE source (PDF or shop URL)
 */
 
 const DATA_EXT = ['csv', 'tsv', 'xlsx', 'xls', 'numbers', 'ods'];
@@ -118,15 +120,25 @@ export function classifyFile(file) {
   return { kind: 'unknown', label: name || 'File', question: 'ingestQUnknown', intents: [], meta: { ext, type } };
 }
 
-// Classify a dropped/pasted URL string (a website to reverse-engineer).
+// Classify a dropped/pasted URL string (a shop to pull products and/or look from).
+//
+// A shop URL is the same "can be BOTH" case as a catalog PDF: the page carries
+// the products AND the look. It offered only the look until 2026-08-25, which
+// meant the strongest thing we do — a finished mockup of YOUR shop in one
+// gesture — was unreachable from the one place users actually paste a URL.
+// Leading with 'ingestBoth' (as the PDF case already does) is the whole pitch.
 export function classifyUrl(url) {
   let host = '';
   try { host = new URL(url).hostname.replace(/^www\./, ''); } catch { /* keep empty */ }
   return {
     kind: 'url',
     label: host || url,
-    question: 'ingestQUrl',               // "Aha, your website — want your catalog to match its look?"
-    intents: [{ token: 'captureUrl', primary: true }],
+    question: 'ingestQUrl',               // "Aha, your shop — products, look, or both?"
+    intents: [
+      { token: 'ingestBoth', primary: true },
+      { token: 'ingestProducts' },
+      { token: 'captureUrl' },
+    ],
     meta: { url, host },
   };
 }
