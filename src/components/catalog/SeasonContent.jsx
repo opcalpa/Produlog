@@ -102,7 +102,9 @@ export default function SeasonContent({ documentStyles, pageColors = {}, bareMod
     fallbackLength: 50,
   });
 
-  if (!hasContent && !hasImage) {
+  // Se BrandIntroContent: tomrums-texten är en redigerings-affordance och får
+  // aldrig renderas i export, delningslänk eller presentation.
+  if (!hasContent && !hasImage && !bareMode) {
     return (
       <div style={{ width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 40 }}>
         <p style={{ color: '#94a3b8', fontSize: 14, fontFamily: bodyFont, textAlign: 'center' }}>

@@ -81,7 +81,13 @@ export default function BrandIntroContent({ documentStyles, pageColors = {}, bar
   const accent = ds.coverAccent || 'rule';
   const center = ds.coverAlign ? ds.coverAlign === 'center' : (layout !== 'image-top');
 
-  if (!hasContent && !hasImage) {
+  // Tomrums-texten är en REDIGERINGS-affordance, inte innehåll. Front- och
+  // baksidan hade redan `&& !bareMode`; den här och Collection-sidan hade det
+  // inte, så "Add your brand story… in the sidebar" följde med rakt ut i
+  // PDF:en och i delningslänken (Cowork, allvarligt). En tom sida läser som
+  // luft; en instruktion till någon annan läser som att katalogen inte var
+  // färdig när den skickades.
+  if (!hasContent && !hasImage && !bareMode) {
     return (
       <div style={{ width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 40 }}>
         <p style={{ color: '#94a3b8', fontSize: 14, fontFamily: bodyFont, textAlign: 'center' }}>
