@@ -73,6 +73,45 @@ bläckandel, bildandel över vikten, og:image och textvolym — och `src/lib/cov
 implementerar handoffens tre formler med 20 enhetstester. Proben lämnar bara råtal; all
 viktning som kan vara fel bor där ett test når den.
 
+## Mätningen mot riktiga sajter sänkte två av handoffens regler
+
+Signalerna kördes mot prod 2026-08-26. Två fel föll ut som ingen läsning hade hittat.
+
+**1. Handoffens postergrind faller på handoffens eget testfall.**
+Regeln är `accentChroma > 0.6 || density > 0.6`, och en rad senare står att posternivån
+"fails the Tekla test by design — never offer it to quiet ones". Uppmätt på riktiga
+tekla.com: täthet **0.94**, chroma 0.39, intensitet 0.63 → grinden öppnade och Tekla fick
+**poster**. Precis det utfall texten förbjuder.
+
+Felet är att **täthet inte är ljudnivå**. En innehållsrik startsida är inte en skrikig brand.
+Chroma är därför ett krav i vår implementation, inte ett av två alternativ. Med rättelsen
+läser Tekla som `editorial` i foto-familjen — vilket också är vad sajten faktiskt är.
+
+**2. En botvägg producerar självsäkert fel signaler.**
+aesop.com mötte oss med en vägg: 261 tecken, noll bilder, och DOM:ens enda "accent" var
+webbläsarens **ostylade länkblå** `#0000ee` — som har chroma **0.90**, det högsta värdet i
+hela mätserien. Modellen rankade `monument` högst, alltså ett omslag valt på maximal luft och
+en färg sajten aldrig valt.
+
+Två rättelser: accenten tvättas nu genom samma två fällor som `brandIngest.cleanCapturedAccent`
+redan filtrerar (länkblå, nästan-vitt) **före** chroma-mätningen, och avläsningen bär ett
+`confident`-fält. En osäker avläsning får rangordna internt men **föreslår ingenting** —
+konsumenten faller tillbaka på varumärkets egen palett. Ett förslag som påstår sig ha läst
+din sajt när det bara sett en cookie-ruta är sämre än inget förslag.
+
+| Sajt | luft | täthet | bild | chroma | karaktär | nivå | förslag |
+|---|---|---|---|---|---|---|---|
+| tekla.com | 0.05 | 0.94 | 0.83 | 0.39 | 0.06 | editorial | fullbleed · panel · split |
+| aesop.com (botvägg) | 0.87 | 0.10 | 0.00 | 0.00 | 0.00 | material | — (osäker avläsning) |
+
+## En tredje sak mätningen avslöjade, utanför omslagsmodellen
+
+Fem sekventiella `capture-site`-anrop gav **ett** svar och fyra
+`Unable to create new browser: code: 429`. Cloudflares Browser Rendering har en egen snäv
+gräns, och båda våra endpointer visade den som ett vanligt fel. Det är Coworks
+"samma indata gav fel första gången, lyckades vid omkörning" i en annan förklädnad.
+Åtgärdat separat (`cbac19f`): omförsök + 503 + ärligt besked hela vägen till användaren.
+
 ## Vad jag INTE bygger, och varför
 
 - **Ingen artwork.** Grind 4 är Calles. Kompositionernas SVG är färdig data i `templates.json`

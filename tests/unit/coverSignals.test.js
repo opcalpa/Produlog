@@ -114,6 +114,20 @@ describe('intensity', () => {
     expect(intensityTier(quiet)).toBe('material');
   });
 
+  it('en INNEHÅLLSRIK men lågmäld sajt är inte högljudd — riktiga tekla.com', () => {
+    // Exakt mätvärdena från prod 2026-08-26. Handoffens egen grind
+    // (`chroma > 0.6 || density > 0.6`) gav POSTER här, alltså precis det
+    // utfall handoffen förbjuder på raden under. Täthet är inte ljudnivå.
+    const tekla = normalizeSignals(site({
+      headingFont: 'Open Sans',
+      accentColor: '#0063a3',
+      signals: { radiusPx: 0, shadowBlurPx: 12, inkShare: 0.95, heroImageShare: 0.389, hasOgImage: true, textChars: 5520 },
+    }));
+    expect(tekla.density).toBeGreaterThan(0.6);   // grinden hade öppnat …
+    expect(tekla.accentChroma).toBeLessThan(0.6); // … men färgen är inte skrikig
+    expect(intensityTier(tekla)).not.toBe('poster');
+  });
+
   it('släpper fram poster för en skrikig, tät sajt', () => {
     const loud = normalizeSignals(site({ accentColor: '#ff2d00', signals: { inkShare: 0.9, textChars: 9000 } }));
     expect(loud.accentChroma).toBeGreaterThan(0.6);
@@ -149,9 +163,38 @@ describe('matchCompositions', () => {
   });
 });
 
+describe('förtroende för avläsningen', () => {
+  it('räknar inte webbläsarens ostylade länkblå som varumärkets accent', () => {
+    // aesop.com mötte oss med en botvägg 2026-08-26. DOM:ens enda "accent" var
+    // #0000ee, som har den högsta chroman i hela mätserien — ett omslag hade
+    // valts på en färg sajten aldrig valt.
+    const walled = normalizeSignals(site({ accentColor: '#0000ee' }));
+    expect(walled.accentChroma).toBe(0);
+    expect(normalizeSignals(site({ accentColor: '#ffffff' })).accentChroma).toBe(0);
+  });
+
+  it('föreslår ingenting när vi inte såg sajten', () => {
+    const walled = readSite(site({
+      accentColor: '#0000ee',
+      signals: { inkShare: 0.13, heroImageShare: 0.001, textChars: 261 },
+    }));
+    expect(walled.confident).toBe(false);
+    expect(walled.ranked).toEqual([]);
+  });
+
+  it('en riktig sida räknas som sedd', () => {
+    expect(readSite(site({ signals: { textChars: 5520, heroImageShare: 0.39 } })).confident).toBe(true);
+    // Bildtung landningssida med nästan ingen text duger också.
+    expect(readSite(site({ signals: { textChars: 80, heroImageShare: 0.6 } })).confident).toBe(true);
+  });
+});
+
 describe('readSite', () => {
   it('ger hela avläsningen i ett objekt', () => {
-    const out = readSite(site({ headingFont: 'Fraunces', accentColor: '#c46a1b', bgColor: '#f5f2ec' }));
+    const out = readSite(site({
+      headingFont: 'Fraunces', accentColor: '#c46a1b', bgColor: '#f5f2ec',
+      signals: { radiusPx: 8, inkShare: 0.3, textChars: 2400 },
+    }));
     expect(out).toHaveProperty('signals');
     expect(out).toHaveProperty('character');
     expect(out).toHaveProperty('tier');
