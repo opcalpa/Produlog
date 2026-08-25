@@ -305,6 +305,53 @@ NÄSTA: antingen humanisera taggen (title-case, understreck→mellanslag) eller 
 111 nycklar, 13 olika `ws-<uuid>`-workspaces, 0,63 MB totalt vid mättillfället — långt från 5MB-taket men växer monotont och kommer förr eller senare ge ett ospårbart "kunde inte spara".
 NÄSTA: återanvänd samma demo-workspace-id per session, eller rensa gamla workspaces vid uppstart.
 
+## Cowork-triage 2026-08-25 — Pass 3 (utloggat demo, "jag vill göra det till mitt")
+Triagerat av cowork-vakten ur `2026-08-25-rapport-genomlysning-pass3.md` — persona Vanessa, kört utloggat i `/demo` med Maja Linen Studio (mallbyte, färger, logga, produktredigering, ångra, sidor, Kaisa, export). Verdict: att göra katalogen till sin egen fungerar förvånansvärt bra — mallbytet och Kaisa är riktigt starka — men ÅNGRA är trasigt på nästan allt som räknas, och en uppladdad logga tvingas till vit på omslaget utan att man får veta det. Noll konsolfel. Ej triagerat av Calle.
+
+## Ångra fungerar inte för det mesta i TABLES, och historiken nollställs tyst (Cowork-fynd, blocker)
+Minst tre separata ångra-system, sinsemellan oense. (a) Produktdata (namn, pris) i TABLES går inte att ångra alls — inget Ångra i verktygsfältet, TOOLS-menyn har bara "Analyze columns"/"SKU builder", Cmd+Z gör ingenting efter en cellredigering. (b) Kaisas ändringar (t.ex. kolumnbyte Pris → "Rek. pris") ångras inte av Cmd+Z, bara av Kaisas egen UNDO-chip i kvittot ("UNDONE — EVERYTHING RESTORED"). Efter en sekvens mallbyten + färgändring + produktredigeringar + sida till/från stod både Undo- och Redo-knappen `disabled` trots allt som gjorts — historiken var tom. Bonusskav: den disabled-knappen renderas med `opacity: 1`, ser klickbar ut.
+REPRO: `/demo/catalog` → TABLES → dubbelklick valfri cell → ändra → Enter → Cmd+Z (ingenting händer).
+NÄSTA: kartlägg vilka handlingar som hamnar i vilken historik (rapportens gissning: designhistoriken är den enda riktiga, tabelldata har ingen, Kaisa har sin egen per kvitto, brand-färger ligger utanför alla tre) — värt ett eget pass innan fix.
+
+## Ett Cmd+Z ångrade fel sak och lämnade panelen ljugande om aktiva brand-färger (Cowork-fynd, allvarligt)
+Bytte mall till Editorial Bold → satte accentfärg → APPLY BRAND COLORS (kvitto visas) → Cmd+Z. Färgändringen ångrades inte som eget steg — i stället hoppade katalogen tillbaka två synliga steg, hela vägen till föregående mall (Luxury Noir), verifierat i DOM (bakgrund/font/prisfärg bytte). Samtidigt fortsatte vänsterpanelen visa den nya (rosa) ACCENT-swatchen och det gamla kvittot. Cmd+Shift+Z återställde båda stegen på en gång — de är hopslagna till ett enda historiksteg. Tolkning: brand-färger verkar inte ligga i historiken alls utan räknas om från mallen; panelen uppdateras inte med.
+REPRO: byt mall → sätt accentfärg → APPLY BRAND COLORS → Cmd+Z → jämför DOM-render mot panelens swatch/kvitto.
+NÄSTA: samma rotorsak som föregående kort — brand-färger behöver antingen en egen historikpost eller panelen måste läsa av det faktiska renderade tillståndet efter en ångra.
+
+## Uppladdad logga tvingas till vit på omslaget utan varning (Cowork-fynd, allvarligt)
+DESIGN → Brand → REPLACE, laddar upp en magenta PNG-logga. Panelens förhandsvisning visar rätt färg, men omslaget renderar loggan helvit. Verifierat i DOM: omslagets `<img>` har `filter: brightness(0) invert(1)`, panelens förhandsvisning har `filter: none` — de två ytorna visar bokstavligen olika bilder. Vanessa ser rätt färg i panelen och upptäcker först i PDF:en att loggan är vit. Följdfynd: hjälptexten lovar loggan på "covers and page headers" men den syns bara på omslaget (inte sida 2 eller produktsidor); loggan går heller inte att flytta/finjustera, bara fem cover-style-presets.
+REPRO: DESIGN → Brand → REPLACE → ladda upp en färgad/flerfärgad PNG-logga → jämför panelens preview mot omslagets `<img>` (DOM-filter).
+NÄSTA: ta bort det ovillkorade `brightness(0) invert(1)`-filtret på omslaget, eller gör det till ett synligt val ("monokrom på mörkt omslag") — och testa mot ljust omslag också, filtret kan slå annorlunda där.
+
+## "Apply brand colors" kontrollerar inte kontrasten på priset (Cowork-fynd, allvarligt)
+Accent `#ff2d9b` på bakgrund `#f5f0ea` mätt till 3.04:1 vid 9px pristext — under WCAG AA:s 4.5:1-krav för liten text, och priset blir visuellt den blekaste texten på produktsidan. Knappens egen tooltip och palettbiblioteket lovar uttryckligen "readable headings"/"contrast-safe", vilket löftet alltså inte håller för priset. Följdfynd: att byta accentfärg i färgväljaren gör inget synligt förrän man hittar den separata APPLY BRAND COLORS-knappen, som ligger under logga + färgrutor + hela typografiblocket, utanför synfältet — läser som att färgbytet är trasigt. Färgväljaren är dessutom en rå `<input type="color">` (OS-färghjul), svagt intryck för ett premiumverktyg.
+REPRO: sätt ACCENT till en ljus/mättad färg → APPLY BRAND COLORS på Editorial Bold → mät kontrast accent-mot-bakgrund på pristexten.
+NÄSTA: klampa accenten mot bakgrunden när den används på pris, eller varna i kvittot när kontrasten hamnar under AA.
+
+## Sidminiatyrerna slutar navigera efter att man lagt till en fri sida (Cowork-fynd, skav)
+PAGES → "+" → "Add free page": sidan skapas och listan uppdateras, men vyn stannar på den gamla sidan och klick på valfri miniatyr gör ingenting förrän man trycker DONE (då fungerar navigering direkt igen). Måste scrolla manuellt för att hitta den nya sidan.
+REPRO: DESIGN → PAGES "+" → Add free page → klicka valfri miniatyr (inget händer) → DONE → klicka igen (fungerar).
+NÄSTA: navigering via miniatyrer ska fungera även i fri-sido-redigeringsläget.
+
+## Kaisas kvitto läcker interna slugs som "Adjust: editorial-layout" (Cowork-fynd, skav)
+De flesta Kaisa-kommandon får ett bra, konkret kvitto ("Products per row 2 → 3", "Rename column Price → Rek. pris" — svenska "Pris" mappades korrekt). Men "byt till editorial" svarar `Adjust: editorial-layout` — en utvecklarslug i en dialog användaren ska godkänna, och samma slug står kvar i "DONE — HERE'S WHAT I DID". Alla kvitton är dessutom på engelska trots att UI-språket står på SV. Varje ändring visas dubbelt (förslagskort + separat "DONE"-kort).
+REPRO: skriv en layout-relaterad kommando till Kaisa (t.ex. "byt till editorial") på svenskt UI-språk.
+NÄSTA: mappa layout-slugs till läsbara, språkanpassade beskrivningar innan de visas i kvittot.
+
+## Signup-modalen avbryter varje produktredigering, inte bara första gången (Cowork-fynd, skav)
+"Sign up to save your changes" poppar upp vid VARJE produktredigering (testat på tre av åtta produkter), mitt i inmatningen innan värdet committats. Inget data går förlorat efter "KEEP EXPLORING", men åtta produkter = åtta avbrott precis när användaren börjar känna ägarskap.
+REPRO: redigera flera produkter i rad som gäst i TABLES.
+NÄSTA: visa nudgen en gång per session, inte per redigering.
+
+## Kaisas egna exempelprompter fungerar inte i demo och refererar produkter som inte finns (Cowork-fynd, skav)
+Panelen listar exempel som "make it more luxurious" / fritextomskrivning, men de kräver inloggning i demo ("Log in and I'll rewrite the text for you"). Gränsen är hederligt kommunicerad, men exemplen själva ligger på fel sida om den. Dessutom föreslår exempellistan "set the price of Cloudberry Hand Wash to 169" — en produkt som inte finns i Maja Linen Studio-katalogen.
+REPRO: som gäst, be Kaisa om valfri fritextomskrivning från panelens egna exempel.
+NÄSTA: filtrera exempelprompter till vad demo-Kaisa faktiskt kan göra, och till produkter som finns i aktiv katalog.
+
+## Känd tangentbordsläcka (cowork-grid-keystrokes-while-panel-open) reproducerades INTE i pass 3 (Cowork-fynd, idé)
+Tre varianter testade (cell markerad/redigeringsläge, klick i Kaisas textfält, skriv text) — texten hamnade enbart i Kaisas fält i alla tre fallen, ingen tyst överskrivning av celldata. Ser ut att hålla i prod idag.
+NÄSTA: räkna som verifierat men kör en formell regressionstest innan `cowork-grid-keystrokes-while-panel-open` (redan `status: done`) stängs helt ur bevakningen.
+
 ---
 id: card-field-order-override
 status: done
