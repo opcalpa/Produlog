@@ -73,7 +73,12 @@ Trafiken: **85 % från Facebook** (m./lm./l.facebook = mobil-appen), **77 % mobi
 6. `plg-feature-discovery` — P1. Upptäckt som SYSTEM: förmågeregister + en renderare + ett event + Kaisa läser samma register. **Skill skriven:** `.claude/skills/plg/SKILL.md` — varje förmågekort passerar fyra frågor innan `done`.
 7. `cover-from-url-identity` — P1. Spår B: konstbibliotek i 8 namngivna kompositioner (4 kantiga, 4 mjuka), färgade av bg/text/accent/heading, formkaraktär härledd ur sajten. Grind 4 = Calle på ett kontaktark. Första skivan = 4 kompositioner.
 
-**Calle-beslut som väntar (fråga, gissa inte):** IP-tak a/b/c (rekommendation i kortet) · PostHog cookieless-läge för anonym trattmätning före samtycke (juridisk avvägning) · kontaktarket för omslagsformerna (grind 4) · `small-text-contrast-editorial-red` · `readiness-imgly-agpl-license`.
+**✅ CALLE-BESLUT 2026-08-25 (alla tre tagna, samma kväll):**
+1. **IP-tak: (a)+(c) — "ja vi kör".** Sessionstak 2 försök som primär grind, IP-tak högt (30/h) som ren missbruksbroms, generös grindtext. Turnstile (b) förbereds bakom feature-flag och slås på först om loggarna visar missbruk. Inskrivet i `hero-url-live-taste`.
+2. **Anonym trattmätning: JA — "vi trackar det vi kan".** Cookieless/aggregerad mätning av tratt-events före samtycke, inom det ePrivacy tillåter: inga cookies, ingen `identify`, ingen persistens per person. Inskrivet i `funnel-measure-the-middle` med den tekniska formen (`persistence: 'memory'` + `person_profiles: 'identified_only'`).
+3. **Kontaktarket (grind 4): JA — "ja tack".** Första skivan `field` · `bar` · `wash` · `blob` renderas som kontaktark för Calles smakbeslut INNAN något shippas. Inskrivet i `cover-from-url-identity`.
+
+**Rättelse samma kväll:** de två sista punkterna i min lista (`small-text-contrast-editorial-red`, `readiness-imgly-agpl-license`) var INTE öppna — båda avgjordes 2026-08-25 tidigare på dagen (a: färgerna mörkade till 5.09/5.16; c: AGPL-skulden accepterad med tröskel). Jag bar dem vidare från NASTA-UPP.md utan att läsa korten. Samma klass som ratchet-faktafelet 08-23 och `readiness-dev-prod-db-split`-motiveringen: en formulering ärvd och upprepad utan kontroll. **Läs kortet, inte överlämningen.**
 
 ---
 ---
@@ -2978,11 +2983,14 @@ användaren satt egen `heroImage` rörs den inte. Är `heroImage` demons/seedens
 sample-starter) byts den mot `coverArt`, och Ångra bär det. Spår A (og:image/hero) läggs
 ovanpå bara om bilden passerar storlek/aspekt-kontroll; annars är B hela omslaget.
 
-**Grind 4 (Calles smak) — så här:** första skivan = 4 kompositioner (`field`, `bar`,
-`wash`, `blob`). Rendera ett KONTAKTARK på `/demo/cover-art` (samma mönster som template-
-DNA-galleriet): 4 kompositioner × 3 riktiga paletter (nopong, gymshark, en varm) × 2
-karaktärer. Calle dödar/behåller per ruta innan något shippas. Rättighetstexten avvaktas
-fortsatt (Calles beslut 2026-08-25).
+**Grind 4 (Calles smak) — ✅ JA 2026-08-25 ("ja tack"), kontaktark FÖRE bygge:**
+Första skivan = 4 kompositioner (`field`, `bar`, `wash`, `blob`). Kontaktarket renderades
+som fristående HTML/SVG (ingen prod-kod rörd) med **riktiga paletter ur
+`src/data/palettes.js`** — Editorial Red, Nordic Ink, Ink & Ochre — × 2 formkaraktärer,
+plus en "före"-ruta som visar dagens tomma omslag. Fil:
+/Users/calpa/Developer/Produlog/design/cover-art-contact-sheet.html
+Calle dödar/behåller per komposition; de överlevande blir `COVER_ART` i `coverArt.js`.
+Rättighetstexten (spår A) avvaktas fortsatt (Calles beslut 2026-08-25).
 
 **Upptäckt (plg-grind):** Yta: omslaget självt + kvittot efter URL-import ("Omslaget
 följer din sajts färger — Blanda / Ångra"). Gest: "Blanda". Tänds när: `coverArt` sattes av
@@ -3059,7 +3067,10 @@ siffrorna.
   öppna demon eller skapa konto så fortsätter vi där." Turnstile (b) är gratis på vår
   stack och osynlig i managed-läge, men kostar en widget + kan blocka privacy-webbläsare;
   koppla in den bakom en feature-flag och slå på bara om loggarna visar missbruk. Kostnaden
-  som skyddas är Browser Rendering-anrop i capture-site, inte tokens. **Calle beslutar.**
+  som skyddas är Browser Rendering-anrop i capture-site, inte tokens.
+  **✅ CALLE 2026-08-25: (a)+(c), "ja vi kör".** Sessionstak 2 primärt, IP 30/h som
+  missbruksbroms, generös grindtext. Turnstile byggs bakom flagga men är AV vid lansering
+  — slås på först om `guest_import`-loggarna visar faktiskt missbruk.
 
 ---
 id: funnel-measure-the-middle
@@ -3093,9 +3104,19 @@ Men allt som avgör konverteringen ligger MELLAN de stegen och saknar events:
    gör de på landningen under de ~25 sekunderna innan de lämnar? Billigaste insikten som
    finns; gör det innan smakprovet designas färdigt.
 
-**Calle-beslut:** PostHog cookieless/anonymt läge för tratt-events FÖRE samtycke (inga
-cookies, ingen identify, bara aggregat). Siffrorna ovan är samtyckande minoritet; vi vet
-inte hur stor. Juridisk avvägning (ePrivacy) — Fable rekommenderar att fråga, inte anta.
+**✅ CALLE-BESLUT 2026-08-25: "ja vi trackar det vi kan".** Anonym, cookielös trattmätning
+före samtycke — inom det ePrivacy tillåter, inte mer. Teknisk form:
+- PostHog initieras i **`persistence: 'memory'`** + **`person_profiles: 'identified_only'`**
+  när samtycke saknas: inga cookies, inget localStorage, ingen device-id som överlever
+  fliken, ingen personprofil. Bara aggregerade händelser.
+- **Bara tratt-events** i det läget (`$pageview`, `kaisa_hero_*`, `guest_import`,
+  `guest_gate`), aldrig session replay, aldrig `identify`, aldrig autocapture.
+- Accepterar samtycke → `opt_in_capturing()` + byt till cookie-persistens som i dag.
+  Nekar → stäng av helt (nuvarande beteende består).
+- **Konsekvens att vara ärlig om:** utan persistens blir varje sidladdning en ny anonym
+  besökare, så flerstegs-trattar över sessioner går inte att mäta på den datan. Vi får
+  volym per steg och per enhet — vilket är exakt det vi saknar i dag — men inte
+  personbunden konvertering. Uppdatera integritetspolicyn med den formuleringen.
 
 ---
 id: mobile-handoff-magic-link
