@@ -100,6 +100,7 @@ export function applyDesignSpec(spec) {
   const undo = {
     documentStyles: JSON.parse(JSON.stringify(page.documentStyles || {})),
     brandColors: JSON.parse(JSON.stringify(profile.brandColors || [])),
+    brandLogo: profile.brandLogo || '',
   };
 
   page.snapshot?.();
@@ -118,6 +119,13 @@ export function applyDesignSpec(spec) {
     spec.textColor && { name: 'Text', hex: spec.textColor },
   ].filter(Boolean);
   if (colors.length) profile.setBrandColors(colors);
+
+  // 🔑 EN LOGGA SKRIVS ALDRIG ÖVER. Samma regel som varumärkesnamnet:
+  // förifyll en TOM ruta, rör aldrig en hon redan valt. Hon bad om "matcha den
+  // här stilen", inte om att byta ut sin logotyp — och en tyst överskrivning
+  // upptäcks kanske först i en utskickad PDF. Är rutan tom är loggan däremot
+  // det mest igenkännbara vi kan ge henne gratis.
+  if (spec.logo && !String(profile.brandLogo || '').trim()) profile.setBrandLogo(spec.logo);
   // Only register fonts we can actually load — never leave an unloadable name in
   // the "Your fonts" picker for the user to re-pick into Times.
   [resolved.headingFont, resolved.bodyFont].filter(Boolean).forEach((name) => {
@@ -137,6 +145,10 @@ export function restoreDesignSnapshot(undo) {
   try {
     if (undo.documentStyles) useCatalogPageStore.getState().setDocumentStyle(undo.documentStyles);
     if (undo.brandColors) useProfileStore.getState().setBrandColors(undo.brandColors);
+    // Loggan sätts bara i en tom ruta, så `brandLogo: ''` betyder "hon hade
+    // ingen" — och då ska Ångra ta bort den vi la dit. `undefined` (en äldre
+    // ögonblicksbild utan fältet) lämnar den däremot orörd.
+    if (undo.brandLogo !== undefined) useProfileStore.getState().setBrandLogo(undo.brandLogo);
     return true;
   } catch {
     return false;
@@ -309,17 +321,21 @@ export async function captureSiteDesign(url) {
       if (d.accentColor) s.accentColor = d.accentColor;
       if (d.bgColor) s.bgColor = d.bgColor;
       if (d.textColor) s.textColor = d.textColor;
+      // Loggan finns bara i DOM-vägen — VLM:en ser den på skärmdumpen men kan
+      // inte lämna ifrån sig en bild. Den rider därför med oavsett källa.
+      if (d.logo) s.logo = d.logo;
       return { spec: s, source: 'hybrid' };
     }
     if (vlm.error === 'LOGIN_REQUIRED' && !(d.headingFont || d.bodyFont)) return { error: 'LOGIN_REQUIRED' };
   }
-  if (d.headingFont || d.bodyFont || d.accentColor) {
+  if (d.headingFont || d.bodyFont || d.accentColor || d.logo) {
     return {
       spec: {
         bgColor: d.bgColor || '#ffffff', textColor: d.textColor || '#1a1a1a',
         accentColor: d.accentColor || '#333333', headingColor: d.headingColor || d.textColor || '#1a1a1a',
         bodyFont: d.bodyFont || 'Inter', headingFont: d.headingFont || d.bodyFont || 'Inter',
         spacing: 'normal', description: `Captured from ${host}`,
+        logo: d.logo || undefined,
       },
       source: 'dom',
     };
