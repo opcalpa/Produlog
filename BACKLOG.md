@@ -2687,10 +2687,11 @@ FÖRSLAG att pröva i ordning, billigast först:
    till användaren "din butik behöver några sekunder till".
 2. Bara för INLOGGADE, aldrig gäster. Gästen får dagens besked som pekar på
    feed-dörren (som har högre tak och läser samma butiker fint).
-3. Shopify-headless har en genväg som INTE kräver webbläsare: butiken har
-   fortfarande sin `myshopify.com`-domän, och den svarar på products.json även
-   när det kundvända skalet är headless. Slå upp den via meta.json/sitemap.
-   Billigast av alla tre om den håller — pröva den FÖRST, mot troubadourgoods.
+3. ⛔ Shopify-headless-genvägen (leta butikens `myshopify.com`-domän och fråga
+   DEN i stället) — **PRÖVAD 2026-08-25 OCH FUNGERAR INTE.** troubadourgoods
+   exponerar ingen myshopify-domän i sin HTML, och dess `meta.json` svarar också
+   med HTML. Idén var min egen och är avfärdad; jaga den inte igen. Det som
+   återstår är alltså faktiskt webbläsar-rendering (1 eller 2 ovan).
 
 75 % täckning utan webbläsare är redan högt nog för att dörren ska bära; det här
 kortet är för att komma från 75 % till ~90 %, inte för att laga något trasigt.
