@@ -1,7 +1,7 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts"
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2"
 import { getCorsHeaders, jsonResponse } from "../_shared/cors.ts"
-import { userIdFromAuth, checkUsage, recordUsage } from "../_shared/usage.ts"
+import { userIdFromAuth, checkUsage, recordUsage, checkGuestUsage, recordGuestUsage } from "../_shared/usage.ts"
 import { isSafeFeedURL, nextHopIsSafe, looksLikeHtmlPage, MAX_FEED_BYTES, guestIdFromRequest } from "../_shared/guards.js"
 
 // ingest-feed — hämtar en Google Merchant / Meta Commerce produktfeed.
@@ -17,7 +17,7 @@ import { isSafeFeedURL, nextHopIsSafe, looksLikeHtmlPage, MAX_FEED_BYTES, guestI
 //
 // 0 credits — ingen LLM är inblandad.
 
-const VERSION = 'ingest-feed:v2-guest';
+const VERSION = 'ingest-feed:v3-guest-metered';
 const MAX_REDIRECTS = 3;
 const TIMEOUT_MS = 15_000;
 // Fältnamnen MÅSTE matcha UsageLimits i _shared/usage.ts. Stavar man fel blir
@@ -65,6 +65,9 @@ serve(async (req: Request) => {
   // bränna de betalande användarnas månadstak.
   const usageKey = isGuest ? 'ingest-feed-guest' : 'ingest-feed';
   const limits = isGuest ? GUEST_LIMITS : LIMITS;
+  // Gästens räknare bor i `guest_key`, inte i `user_id`: den kolumnen har en
+  // främmandenyckel mot auth.users, och en gäst finns inte där. Skrev vi dit
+  // ändå gav Postgres 409 och taket blev tyst avstängt (mätt i prod 2026-08-25).
 
   let url = '';
   try {
@@ -83,7 +86,9 @@ serve(async (req: Request) => {
     Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '',
   );
 
-  const overLimit = await checkUsage(admin, usageKey, identity, limits);
+  const overLimit = isGuest
+    ? await checkGuestUsage(admin, usageKey, identity, limits)
+    : await checkUsage(admin, usageKey, identity, limits);
   if (overLimit) {
     // checkUsage:s text är skriven för de betalda AI-funktionerna ("dagens
     // AI-anrop är slut"). För en gäst är det både fel och en återvändsgränd —
@@ -157,7 +162,8 @@ serve(async (req: Request) => {
       }, 422);
     }
 
-    await recordUsage(admin, usageKey, identity);
+    if (isGuest) await recordGuestUsage(admin, usageKey, identity);
+    else await recordUsage(admin, usageKey, identity);
     return jsonResponse(req, { text, bytes, finalUrl: current, guest: isGuest, version: VERSION });
   } catch (e) {
     const aborted = (e as Error)?.name === 'AbortError';
