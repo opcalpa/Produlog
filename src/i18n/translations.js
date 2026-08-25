@@ -43,7 +43,9 @@ export const translations = {
     editorSideContent: 'Content',
     editorSideDesign: 'Design',
     editorSideAssets: 'Assets',
-    editorSecInfo: 'Info',
+    // "Info" ensamt sa inte VILKEN info. Sektionen väljer vilka produktfält
+    // (namn, SKU, pris, kategori, bildroller) som syns på korten.
+    editorSecInfo: 'Product info',
     editorSecProducts: 'Products',
     editorClickCollapse: 'click to collapse',
     // Editor inspector (editor-i18n skiva 2: LayoutPanel + DocumentStylePanel + EditorInspector)
@@ -1640,7 +1642,7 @@ export const translations = {
     editorSideContent: 'Innehåll',
     editorSideDesign: 'Design',
     editorSideAssets: 'Resurser',
-    editorSecInfo: 'Info',
+    editorSecInfo: 'Produktinfo',
     editorSecProducts: 'Produkter',
     editorClickCollapse: 'klicka för att fälla ihop',
     // Editor-inspektor (editor-i18n skiva 2)
