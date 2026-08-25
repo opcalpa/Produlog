@@ -7,7 +7,7 @@ import { pickTextColor, luminance } from '../../utils/contrast';
 import useAutoCutoutStore from '../../store/useAutoCutoutStore';
 import { resolveHeroCutout } from '../../lib/heroCutout';
 import { heroRoleFor } from '../../lib/imageRoleColumns';
-import { placeholderInitial, isPriceHeader, isWholesaleName, wholesalePriceColumnIndex } from '../../utils/cardColumns';
+import { placeholderInitial, isPriceHeader, isWholesaleName, wholesalePriceColumnIndex, NAME_PATTERNS, fallbackNameIndex } from '../../utils/cardColumns';
 
 function HeroImage({ src, focalX, focalY, bgColor, productName, sku, categoryName, accentColor, font, elementId, styleOverride, treatment }) {
   const [failed, setFailed] = useState(false);
@@ -154,8 +154,22 @@ export default function PreviewEditorial({
     rawHeroSrc, ds, cutouts, requestCutout, imageLookup?.isCutout?.(rawHeroSrc)
   );
 
-  // Separate name (first text column), price, description, and other columns
-  const nameColIndex = textColumns[0] ?? null;
+  // Separate name, price, description, and other columns.
+  //
+  // 🔑 DEN HÄR RADEN VAR ETT TREDJE SYSKON SOM SA EMOT. Den tog `textColumns[0]`
+  // — första textkolumnen — medan PreviewCards och PreviewGrid båda använder
+  // NAME_PATTERNS + fallbackNameIndex, den plockning cardColumns.js beskriver
+  // som "the SINGLE canonical pick shared by the catalog cards, the grid, the
+  // agent context and the table". Editorial fick aldrig det memot.
+  //
+  // Konsekvens, mätt på en riktig Google-feed 2026-08-25: feedens kolumnordning
+  // börjar på `SKU`, så VARJE kort i Editorial-mallen titulerades "NB-201" i
+  // stället för "Brenn Pendant 40". Samma sak gäller vilket kalkylark som helst
+  // vars första kolumn är ett artikelnummer — buggen är alltså inte feedens,
+  // feeden bara avslöjade den. Fjärde gången samma två-bilder-av-datat-klass.
+  const namedCol = textColumns.find((ci) => NAME_PATTERNS.test((headers[ci]?.name || '').trim()));
+  // `?? null` och inte `||`: kolumnindex 0 är falsigt men fullt giltigt.
+  const nameColIndex = namedCol ?? fallbackNameIndex(textColumns, headers) ?? null;
   const productName = nameColIndex !== null ? (row.cells[nameColIndex] ?? '') : '';
 
   // Price via the cardColumns canon (was a local includes('price') check that

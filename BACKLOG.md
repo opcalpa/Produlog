@@ -14,6 +14,29 @@ TVÅ HÅRDA SKYDDSRÄCKEN (gäller alla agent-kort nedan):
 1. ADDITIVT, ALDRIG DESTRUKTIVT. Det manuella läget (dagens editor) lämnas 100% intakt. Dirigenten skriver BARA via befintliga publika store-actions (loadCatalogState/setDocumentStyle/setBrandColors osv) — ingen parallell renderare, ingen ny datamodell. "Börja tomt (manuellt)" finns kvar som likvärdigt val. Manuellt läge ÄR kurationsytan.
 2. DETERMINISTISK FÖRST, LLM VALFRI, SERVER-NYCKEL, MÄTT. Grundgenerering = ren kod = 0 credits (CSV-parse, infer, mall, paginering, auto-bildval, brand). Vibe→mall via nyckelords-regeltabell, ingen LLM i grundläget. AI = opt-in "Förfina med AI", EN liten bounded Haiku-call (inte agent-loop), server-side på Calles nyckel (betatestare matar aldrig nycklar), med cache + rate-limit + meter. Budget-skydd är ett krav, inte en eftertanke.
 
+## ⛔ BLOCKERAT PÅ CALLE — deploy av `ingest-feed` v2 (gästlanan), 2026-08-25
+
+Feed-importens GÄSTVÄG är byggd, testad och verifierad live på lokal dev, men
+**edge-funktionen är inte deployad**: både MCP:ns `deploy_edge_function` och
+`npx supabase functions deploy` nekades av behörighetsklassificeraren i sessionen.
+Koden ligger i `supabase/functions/ingest-feed/index.ts` (VERSION `ingest-feed:v2-guest`)
+och `_shared/guards.js`.
+
+Tills den är deployad gäller: `?feed=sample` (den delbara demolänken) fungerar
+FULLT UT — den läser `public/sample-feed.xml` same-origin och rör aldrig servern.
+Det som väntar är en gäst som klistrar in sin EGEN feed-URL; hen möter i dag
+registreringsgrinden med ett begripligt besked i stället för ett rått fel
+(klienten behandlar 401 som needsSignup just för det här fönstret).
+
+Deploya med: `npx supabase functions deploy ingest-feed --project-ref ouobcxtqrpwilwoscqsq`
+Verifiera sedan att en gäst släpps igenom:
+`curl -X POST https://ouobcxtqrpwilwoscqsq.supabase.co/functions/v1/ingest-feed -H 'Content-Type: application/json' -H 'apikey: <publishable>' -H 'Authorization: Bearer <publishable>' -H 'Origin: https://getprodulog.com' -d '{"url":"https://getprodulog.com/sample-feed.xml"}'`
+→ ska ge `{"guest":true,"version":"ingest-feed:v2-guest",…}`, inte `{"error":"Sign in required"}`.
+
+Valfritt men rekommenderat: sätt hemligheten `GUEST_ID_SALT` på projektet. Utan den
+faller gäst-bucketen tillbaka på service-role-nyckeln som salt (fungerar), men en
+egen hemlighet gör att en nyckelrotation inte nollställer alla gästtak.
+
 ## ▶ NÄSTA ORDNING — beslutad av Calle 2026-08-24 (kör uppifrån och ned)
 
 Calles ord: "vill ta dom i denna ordning". Ordningen är REKOMMENDERAD, inte samma som

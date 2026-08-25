@@ -31,6 +31,50 @@ export function userIdFromAuth(req) {
   }
 }
 
+/**
+ * Adressen anropet kom ifrån, så gott vi kan veta den.
+ *
+ * Används ENBART som takgränsnyckel för gästlanan (se guestIdFromRequest).
+ * Den går att förfalska med en egen `x-forwarded-for` — men Supabases gateway
+ * SÄTTER headern, den vidarebefordrar inte klientens, så det första värdet är
+ * gatewayens observation. Även om någon kom förbi det finns det globala taket
+ * kvar under, och det är det som skyddar plånboken.
+ */
+export function clientIpFromRequest(req) {
+  const xff = req.headers.get('x-forwarded-for') || '';
+  const first = xff.split(',')[0].trim();
+  return first || req.headers.get('cf-connecting-ip') || req.headers.get('x-real-ip') || '';
+}
+
+/** Bucketen alla gäster delar när vi inte kan skilja dem åt. Fast, giltig uuid. */
+export const SHARED_GUEST_ID = '00000000-0000-4000-8000-0000feed0001';
+
+/**
+ * Pseudonym, stabil identitet för en INTE inloggad besökare.
+ *
+ * Varför den behövs: gästlanan måste kunna ha ett tak per besökare, och
+ * `edge_fn_usage.user_id` är `uuid not null`. Att skapa riktiga anonyma
+ * auth-användare för varje besökare hade förorenat auth.users permanent för en
+ * demo — det här är en takgränsnyckel, inte ett konto.
+ *
+ * 🔑 SALTET GÖR DEN ICKE-VÄNDBAR. En rå IP-hash är trivial att brute-forcea
+ * (hela IPv4-rymden är 2^32) och skulle alltså vara personuppgiften själv,
+ * lagrad i klartext-ekvivalent form. Med ett hemligt salt är raden bara en
+ * räknare. Saknas saltet får ingen egen bucket — då delar alla gäster EN, och
+ * det globala taket blir det som gäller. Det är fel åt rätt håll.
+ *
+ * Saknas IP helt hamnar besökaren i den delade bucketen av samma skäl: hellre
+ * en gemensam gräns än en gräns som inte finns.
+ */
+export async function guestIdFromRequest(req, salt) {
+  const ip = clientIpFromRequest(req);
+  if (!ip || !salt) return SHARED_GUEST_ID;
+  const bytes = new TextEncoder().encode(`${salt}:feed-guest:${ip}`);
+  const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes));
+  const hex = Array.from(digest.slice(0, 16), (b) => b.toString(16).padStart(2, '0')).join('');
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20, 32)}`;
+}
+
 // Anthropics tak för bildinput.
 export const MAX_IMAGE_BYTES = 8 * 1024 * 1024;
 

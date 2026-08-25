@@ -2,7 +2,7 @@ import { serve } from "https://deno.land/std@0.168.0/http/server.ts"
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2"
 import { getCorsHeaders, jsonResponse } from "../_shared/cors.ts"
 import { userIdFromAuth, checkUsage, recordUsage } from "../_shared/usage.ts"
-import { isSafeFeedURL, nextHopIsSafe, looksLikeHtmlPage, MAX_FEED_BYTES } from "../_shared/guards.js"
+import { isSafeFeedURL, nextHopIsSafe, looksLikeHtmlPage, MAX_FEED_BYTES, guestIdFromRequest } from "../_shared/guards.js"
 
 // ingest-feed — hämtar en Google Merchant / Meta Commerce produktfeed.
 //
@@ -17,7 +17,7 @@ import { isSafeFeedURL, nextHopIsSafe, looksLikeHtmlPage, MAX_FEED_BYTES } from 
 //
 // 0 credits — ingen LLM är inblandad.
 
-const VERSION = 'ingest-feed:v1';
+const VERSION = 'ingest-feed:v2-guest';
 const MAX_REDIRECTS = 3;
 const TIMEOUT_MS = 15_000;
 // Fältnamnen MÅSTE matcha UsageLimits i _shared/usage.ts. Stavar man fel blir
@@ -27,17 +27,44 @@ const TIMEOUT_MS = 15_000;
 // skrivningen 2026-08-25.
 const LIMITS = { dailyPerUser: 60, monthlyGlobal: 5000 };
 
+// GÄSTLANAN — eget tak, egen `fn`-etikett, egen budget.
+//
+// 🔑 VARFÖR DEN HÄR FUNKTIONEN AVVIKER FRÅN "AUTH FÖRE ALLT ANNAT":
+// regeln kom ur analyze-image, där ett anrop kostar pengar hos Anthropic. Här
+// finns ingen LLM och inga credits — kostnaden är bandbredd, och den är redan
+// hårt begränsad av MAX_FEED_BYTES och TIMEOUT_MS. Att kräva konto här köpte
+// alltså ingen kostnadssäkerhet; det gjorde bara att en besökare måste
+// registrera sig innan hen fått se att produkten fungerar, vilket var hela
+// poängen med dörren.
+//
+// Det som ERSÄTTER auth-grinden, inte det som togs bort:
+//  · SSRF-grinden per omdirigeringshopp — oförändrad, och den är den som spelar roll.
+//  · Ett eget, mycket lägre tak per gäst-bucket (per IP, saltad).
+//  · En egen `fn`-etikett så gästtrafik ALDRIG kan äta upp de inloggades
+//    månadsbudget — de två lanorna räknas var för sig.
+//
+// Kvarstående medveten risk: funktionen är en hämta-publik-https-URL-proxy för
+// icke inloggade, taket 10/dygn/IP. Godtagbart för en demo, dokumenterat så
+// nästa läsare inte tror att grinden glömdes bort.
+const GUEST_LIMITS = { dailyPerUser: 10, monthlyGlobal: 1000 };
+
 serve(async (req: Request) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: getCorsHeaders(req) });
   if (req.method !== 'POST') return jsonResponse(req, { error: 'Method not allowed' }, 405);
 
-  // 🔑 AUTH FÖRE ALLT ANNAT — inklusive före konfig- och indatakontroller.
-  // Anon-nyckeln passerar gatewayens verify_jwt (den är en giltig signerad JWT
-  // utan `sub`), så en funktion som bara litar på gatewayen är öppen för
-  // internet. Och ett felmeddelande som kommer FÖRE grinden berättar om vårt
-  // tillstånd för anonyma — det maskerade grinden i vår egen verifiering 08-25.
+  // IDENTITET FÖRE ALLT ANNAT — fortfarande. Skillnaden mot de betalda
+  // funktionerna är att en saknad `sub` här inte betyder NEJ, den betyder
+  // "gästlanans tak gäller". Se GUEST_LIMITS ovan för varför.
   const userId = userIdFromAuth(req);
-  if (!userId) return jsonResponse(req, { error: 'Sign in required' }, 401);
+  const isGuest = !userId;
+  const identity = userId || await guestIdFromRequest(
+    req,
+    Deno.env.get('GUEST_ID_SALT') || Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') || '',
+  );
+  // Egen etikett = egen budget. Med samma `fn` hade en gästkampanj kunnat
+  // bränna de betalande användarnas månadstak.
+  const usageKey = isGuest ? 'ingest-feed-guest' : 'ingest-feed';
+  const limits = isGuest ? GUEST_LIMITS : LIMITS;
 
   let url = '';
   try {
@@ -56,8 +83,22 @@ serve(async (req: Request) => {
     Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '',
   );
 
-  const overLimit = await checkUsage(admin, 'ingest-feed', userId, LIMITS);
-  if (overLimit) return jsonResponse(req, { error: overLimit.error }, overLimit.status);
+  const overLimit = await checkUsage(admin, usageKey, identity, limits);
+  if (overLimit) {
+    // checkUsage:s text är skriven för de betalda AI-funktionerna ("dagens
+    // AI-anrop är slut"). För en gäst är det både fel och en återvändsgränd —
+    // taket är inte ett fel hen ska vänta ut, det är exakt den punkt där ett
+    // konto är svaret. `signup: true` låter klienten visa registreringsgrinden
+    // i stället för ett rött felmeddelande.
+    if (isGuest && overLimit.status === 429) {
+      return jsonResponse(req, {
+        error: 'You have tried a few feeds already. Create a free account to keep importing.',
+        guest: true,
+        signup: true,
+      }, 429);
+    }
+    return jsonResponse(req, { error: overLimit.error, guest: isGuest }, overLimit.status);
+  }
 
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
@@ -116,8 +157,8 @@ serve(async (req: Request) => {
       }, 422);
     }
 
-    await recordUsage(admin, 'ingest-feed', userId);
-    return jsonResponse(req, { text, bytes, finalUrl: current, version: VERSION });
+    await recordUsage(admin, usageKey, identity);
+    return jsonResponse(req, { text, bytes, finalUrl: current, guest: isGuest, version: VERSION });
   } catch (e) {
     const aborted = (e as Error)?.name === 'AbortError';
     return jsonResponse(req, {

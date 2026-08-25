@@ -1,4 +1,4 @@
-import { useState, useRef, useCallback } from 'react';
+import { useState, useRef, useCallback, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import useTableStore from '../../store/useTableStore';
 import useImageStore from '../../store/useImageStore';
@@ -13,7 +13,7 @@ import {
 } from '../../data/sampleData';
 import { sampleImageFolders } from '../../data/sampleImages';
 import { parseCSV } from '../../utils/csv';
-import { importFromFeedUrl } from '../../lib/feedImport';
+import { importFromFeedUrl, importFeedAsTable, parseFeedText } from '../../lib/feedImport';
 import useGuestModal from '../../store/useGuestModal';
 import { inferColumnTypes } from '../../utils/inferColumnTypes';
 import { mirrorCsvImagesToLibrary } from '../../utils/mirrorCsvImages';
@@ -30,6 +30,39 @@ import { interpretAllPdfs, productsToTable } from '../../lib/interpretDocument';
 import useGenerationStore from '../../store/useGenerationStore';
 import ColumnReviewStep from './ColumnReviewStep';
 import { useT } from '../../i18n/useI18n';
+
+// Varumärket en feed själv bär (Merchant-specens `brand` → kolumnen
+// "Varumärke"). Utan det blir omslaget TOMT för en gäst som bara klistrade in
+// en adress — mätt 2026-08-25: katalogen byggdes rätt, men första sidan sa
+// "Add a cover title", vilket är den sämsta möjliga första sidan i en demo.
+//
+// Vanligaste värdet vinner, inte det första: en handlarfeed innehåller ofta
+// enstaka rader från underleverantörer, och ett stickprov på rad 1 hade gjort
+// katalogens omslag till en slump.
+//
+// Värdet FÖRIFYLLER fältet i stället för att skickas förbi UI:t — användaren
+// ska se vad katalogen kommer heta och kunna ändra det. En tyst härledning är
+// samma sorts osynliga val som identitets-läckan i sample-startern var.
+function brandFromTable(headers, rows) {
+  const i = (headers || []).findIndex((h) => /^(varum[äa]rke|brand|m[äa]rke)$/i.test((h?.name || '').trim()));
+  if (i < 0) return '';
+  const counts = new Map();
+  for (const r of rows || []) {
+    const v = String(r?.cells?.[i] ?? '').trim();
+    if (v) counts.set(v, (counts.get(v) || 0) + 1);
+  }
+  let best = '';
+  let bestN = 0;
+  for (const [v, n] of counts) if (n > bestN) { best = v; bestN = n; }
+  return best;
+}
+
+// Värdnamnet ur en feed-adress, att kvittera med. En hel feed-URL är ofta 150
+// tecken signerad querystring — "shop.example.com" är det användaren känner
+// igen som sitt. Faller tillbaka på råtexten om den inte går att tolka.
+function hostOf(url) {
+  try { return new URL(url).hostname.replace(/^www\./, ''); } catch { return String(url || ''); }
+}
 
 // Products the verifying dialog can link images to = rows with a SKU (the
 // association the catalog renders by). name via the shared NAME_PATTERNS.
@@ -565,6 +598,21 @@ function GenerateFlow({ onBack, onSkip, onGenerate, demoMode = false }) {
   const [imgDragOver, setImgDragOver] = useState(false);
   const [imgScanning, setImgScanning] = useState(false);
   const imgDirRef = useRef(null);
+  // GÄSTVÄGEN för feed-import. Fram till nu bodde feed-dörren bara i DataStep,
+  // och `demoMode` tvingar wizarden hit till generate-flödet — alltså kunde en
+  // besökare aldrig nå den. Dörren hjälpte bara den som redan registrerat sig,
+  // vilket är precis tvärtemot vad den byggdes för.
+  //
+  // Skillnaden mot DataStep-vägen är MEDVETEN: där landar feeden i
+  // kolumndoktorn (granskning före rendering), här går den rakt in i
+  // dirigenten. En besökare som ännu inte vet vad produkten gör orkar inte
+  // städa kolumner först — hen ska se katalogen. Kolumndoktorn finns kvar i
+  // editorn för den som vill rätta något.
+  const [feedUrl, setFeedUrl] = useState('');
+  const [feedTable, setFeedTable] = useState(null); // { headers, rows }
+  const [feedMeta, setFeedMeta] = useState(null);   // { rows, cols, label }
+  const [feedState, setFeedState] = useState({ loading: false, error: '' });
+  const autoRan = useRef(false);
 
   const readFile = (file) => {
     if (!file) return;
@@ -575,6 +623,8 @@ function GenerateFlow({ onBack, onSkip, onGenerate, demoMode = false }) {
       if (!headers.length) { setCsvText(''); setCsvMeta({ name: file.name, error: true }); return; }
       setCsvText(text);
       setCsvMeta({ name: file.name, rows: rows.length, cols: headers.length });
+      // Symmetriskt med fetchFeed: den senast valda källan är DEN källan.
+      setFeedTable(null); setFeedMeta(null); setFeedState({ loading: false, error: '' });
     };
     reader.readAsText(file);
   };
@@ -600,11 +650,74 @@ function GenerateFlow({ onBack, onSkip, onGenerate, demoMode = false }) {
   };
   const pickImgDir = () => { if (imgDirRef.current) { imgDirRef.current.webkitdirectory = true; imgDirRef.current.click(); } };
 
+  // Hämta en feed. `sample` är exempelfeeden som ligger i appen själv — den
+  // hämtas same-origin, rör aldrig edge-funktionen och kan därför inte gå
+  // sönder för att någon annans server är nere eller för att gästtaket är slut.
+  // Det är vad som gör den delbara länken värd att skicka till en främling.
+  const fetchFeed = useCallback(async (raw) => {
+    const value = String(raw || '').trim();
+    if (!value) return;
+    setFeedState({ loading: true, error: '' });
+    try {
+      let table;
+      if (value === 'sample') {
+        const res = await fetch('/sample-feed.xml');
+        if (!res.ok) throw new Error(`sample-feed ${res.status}`);
+        table = parseFeedText(await res.text());
+      } else {
+        table = await importFeedAsTable(value);
+      }
+      if (table.needsSignup) {
+        // 🔑 MODALEN ENSAM RÄCKER INTE HÄR. GuestSignupModal monteras i DemoPage,
+        // men GenerateFlow är själv `position: fixed; z-index: 9999` och lägger
+        // sig ÖVER den — mätt 2026-08-25: gästen fick noll återkoppling, alltså
+        // exakt "läser som att ingenting hände". Beskedet visas därför i
+        // feed-rutan där blicken redan är, och modalen anropas ändå för de ytor
+        // där den syns.
+        setFeedState({ loading: false, error: '', signup: true });
+        useGuestModal.getState().show({ reason: 'upload' });
+        return;
+      }
+      if (table.error) { setFeedState({ loading: false, error: table.error }); return; }
+      setFeedTable({ headers: table.headers, rows: table.rows });
+      setFeedMeta({
+        rows: table.rows.length,
+        cols: table.headers.length,
+        label: value === 'sample' ? 'sample-feed.xml' : hostOf(value),
+      });
+      // Förifyll varumärket ur feeden — men bara om fältet är TOMT. Ett namn
+      // användaren själv skrivit får aldrig skrivas över (samma regel som
+      // stilpresetens vibe-förifyllning redan följer).
+      const feedBrand = brandFromTable(table.headers, table.rows);
+      if (feedBrand && !brandName.trim()) setBrandName(feedBrand);
+      // En feed ersätter en tidigare uppladdad CSV som datakälla — att ha två
+      // aktiva källor och tyst välja en är den sortens tvetydighet som gör att
+      // användaren inte förstår vad hen fick.
+      setCsvText(''); setCsvMeta(null);
+      setFeedState({ loading: false, error: '' });
+    } catch {
+      setFeedState({ loading: false, error: t('obFeedFailed') });
+    }
+  }, [t, brandName]);
+
+  // Delbar demolänk: /demo/onboarding?feed=sample (exempelfeeden) eller
+  // ?feed=<https-url> (en handlares egen feed, förifylld inför ett samtal).
+  // Kör EN gång — autoRan hindrar att en omrendering hämtar om.
+  useEffect(() => {
+    if (autoRan.current) return;
+    const param = new URLSearchParams(window.location.search).get('feed');
+    if (!param) return;
+    autoRan.current = true;
+    setFeedUrl(param === 'sample' ? '' : param);
+    fetchFeed(param);
+  }, [fetchFeed]);
+
+  const hasData = !!csvText || !!feedTable;
   const run = () => {
-    if (!csvText || busy) return;
+    if (!hasData || busy) return;
     setBusy(true);
     // Deterministic (0 credits) — defer a tick so the button state paints first.
-    setTimeout(() => onGenerate(csvText, vibe.trim(), brandName.trim(), imgManifest, preset), 30);
+    setTimeout(() => onGenerate(csvText, vibe.trim(), brandName.trim(), imgManifest, preset, feedTable), 30);
   };
 
   // Demo shortcut: load a canned CSV + image set (some filenames lack the SKU)
@@ -690,6 +803,84 @@ function GenerateFlow({ onBack, onSkip, onGenerate, demoMode = false }) {
               </>
             )}
           </div>
+          {/* Feed-dörren — gästvägen. Ligger direkt under CSV-ytan därför att
+              den för de flesta handlare är den LÄTTARE vägen: en adress att
+              klistra in i stället för en export de först måste leta rätt på. */}
+          <div className="pl-mono pl-caps pl-fg-3" style={{ ...label, marginBottom: 6 }}>{t('obFeedOrLabel')}</div>
+          <div style={{ padding: 16, border: '1.5px solid ' + (feedMeta ? 'var(--accent)' : 'var(--rule-2)'), background: feedMeta ? 'rgba(212,237,31,0.05)' : 'var(--bg-2)', marginBottom: 18, transition: 'all 0.18s' }}>
+            {feedMeta ? (
+              <div style={{ textAlign: 'center' }}>
+                <div className="pl-mono" style={{ fontSize: 16, marginBottom: 6, color: 'var(--accent)' }}>✓</div>
+                <div style={{ fontSize: 13 }}><span className="pl-acid">{feedMeta.label}</span></div>
+                {/* Egen sträng, inte obCsvSuccess: den slutar på "klicka för
+                    att välja en annan FIL", och en feed är ingen fil. */}
+                <div className="pl-fg-3" style={{ fontSize: 11, marginTop: 4 }}>{t('obFeedSuccess', feedMeta.rows, feedMeta.cols)}</div>
+                <button
+                  type="button"
+                  onClick={() => { setFeedTable(null); setFeedMeta(null); }}
+                  className="pl-btn pl-btn-caps pl-fg-3"
+                  style={{ fontSize: 10, marginTop: 8 }}
+                >
+                  {t('obFeedUseAnother')}
+                </button>
+              </div>
+            ) : (
+              <>
+                <div className="pl-fg-3" style={{ fontSize: 11, marginBottom: 10, lineHeight: 1.5 }}>{t('obFeedHint')}</div>
+                <div style={{ display: 'flex', gap: 8 }}>
+                  <input
+                    type="url"
+                    value={feedUrl}
+                    onChange={(e) => setFeedUrl(e.target.value)}
+                    onKeyDown={(e) => { if (e.key === 'Enter' && !feedState.loading) { e.preventDefault(); fetchFeed(feedUrl); } }}
+                    placeholder="https://…/feed.xml"
+                    className="pl-input pl-mono"
+                    style={{ flex: 1, padding: '10px 12px', fontSize: 12 }}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => fetchFeed(feedUrl)}
+                    disabled={feedState.loading || !feedUrl.trim()}
+                    className="pl-mono pl-caps"
+                    style={{
+                      padding: '10px 16px', fontSize: 11, border: '1px solid var(--accent)',
+                      color: feedState.loading || !feedUrl.trim() ? 'var(--fg-3)' : 'var(--accent)',
+                      background: 'transparent',
+                      cursor: feedState.loading || !feedUrl.trim() ? 'default' : 'pointer',
+                      opacity: feedState.loading || !feedUrl.trim() ? 0.5 : 1,
+                    }}
+                  >
+                    {feedState.loading ? t('obFeedFetching') : t('obFeedFetch')}
+                  </button>
+                </div>
+                {/* Ingen egen feed till hands ska inte vara en återvändsgränd —
+                    då blir exempelfeeden vägen vidare i stället för att
+                    besökaren stänger fliken. */}
+                <button
+                  type="button"
+                  onClick={() => fetchFeed('sample')}
+                  disabled={feedState.loading}
+                  className="pl-btn pl-btn-caps pl-fg-3"
+                  style={{ fontSize: 10, marginTop: 10 }}
+                >
+                  {t('obFeedTrySample')}
+                </button>
+                {feedState.error && (
+                  <p className="pl-mono" role="alert" style={{ fontSize: 11, color: 'var(--bad)', marginTop: 10, lineHeight: 1.5 }}>
+                    {feedState.error}
+                  </p>
+                )}
+                {/* Taket är inget FEL — därför accentfärg och inte röd. Och
+                    exempelfeeden ligger kvar ovanför, så det finns en väg
+                    vidare även för den som inte vill registrera sig nu. */}
+                {feedState.signup && (
+                  <p className="pl-mono" role="status" style={{ fontSize: 11, color: 'var(--accent)', marginTop: 10, lineHeight: 1.5 }}>
+                    {t('obFeedSignupNeeded')}
+                  </p>
+                )}
+              </>
+            )}
+          </div>
           {/* onboarding-image-step: product images (optional) — matched to the
               CSV's products by SKU-in-filename, nothing moved. */}
           <div className="pl-mono pl-caps pl-fg-3" style={{ ...label, marginBottom: 6 }}>{t('obImageStepLabel')} <span className="pl-fg-4">{t('obOptional')}</span></div>
@@ -771,13 +962,13 @@ function GenerateFlow({ onBack, onSkip, onGenerate, demoMode = false }) {
           />
           <button
             onClick={run}
-            disabled={!csvText || busy}
-            className={csvText && !busy ? 'pl-btn pl-btn-acid pl-btn-caps pl-btn-lg' : 'pl-btn pl-btn-line pl-btn-caps pl-btn-lg'}
+            disabled={!hasData || busy}
+            className={hasData && !busy ? 'pl-btn pl-btn-acid pl-btn-caps pl-btn-lg' : 'pl-btn pl-btn-line pl-btn-caps pl-btn-lg'}
             // The disabled state used to be 11px faint text (opacity 0.5) that
             // read as "off", so users hunted for the real button (cowork fynd 7).
             // Give it button presence: full lg size + a filled bg so it reads as
             // the primary action, waiting for data.
-            style={{ width: '100%', opacity: csvText && !busy ? 1 : 0.72, pointerEvents: csvText && !busy ? 'auto' : 'none', ...(csvText && !busy ? {} : { background: 'var(--bg-2)' }) }}
+            style={{ width: '100%', opacity: hasData && !busy ? 1 : 0.72, pointerEvents: hasData && !busy ? 'auto' : 'none', ...(hasData && !busy ? {} : { background: 'var(--bg-2)' }) }}
           >
             {busy ? t('obBuilding') : t('obGenerateCta')}
           </button>
@@ -1249,7 +1440,7 @@ export default function OnboardingWizard({ onComplete, demoMode = false }) {
 
   // "Generate from a spreadsheet" path — runs the deterministic conductor
   // (0 credits) end-to-end, then lands the user in the finished catalog.
-  const runGenerate = useCallback((csvText, vibe, brandNameInput, imageManifest, stylePreset) => {
+  const runGenerate = useCallback((csvText, vibe, brandNameInput, imageManifest, stylePreset, feedTable) => {
     try {
       // Demo onboarding is a fresh "spreadsheet in, catalog out" flow, but a demo
       // brand may already be loaded (the /demo brand picker, or a previous run in
@@ -1270,7 +1461,15 @@ export default function OnboardingWizard({ onComplete, demoMode = false }) {
         // late hydrate from re-populating them.
         useImageStore.setState({ folders: [], guestMode: true, hydrated: true });
       }
-      const { decisions } = generateCatalog({ csv: csvText, vibe, brandProfile: brandNameInput ? { brandName: brandNameInput } : undefined });
+      // En feed kommer FÄRDIGTYPAD (feedToTypedTable → typeTable + specens egen
+      // kunskap om `link`/`image_link`). Att serialisera den till CSV och låta
+      // buildCatalogPlan typa om den hade kastat bort just det — och återinfört
+      // buggen där produktsidans URL renderas som en trasig bild. Kärnan tar
+      // redan emot headers/rows direkt, så feeden går in genom den dörren.
+      const source = feedTable
+        ? { headers: feedTable.headers, rows: feedTable.rows }
+        : { csv: csvText };
+      const { decisions } = generateCatalog({ ...source, vibe, brandProfile: brandNameInput ? { brandName: brandNameInput } : undefined });
       // onboarding-visual-style-presets: a chosen preset applies its template +
       // curated palette AFTER the engine's vibe pick (the preset is the explicit
       // choice → it wins). Same public engine as the manual Design panel.

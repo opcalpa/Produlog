@@ -32,7 +32,7 @@ import EditorInspector from './EditorInspector';
 import ShapeInspector from './ShapeInspector';
 import CatalogSelectionStyles from './CatalogSelectionStyles';
 import useCatalogSelectionStore from '../../hooks/useCatalogSelection';
-import { SKU_PATTERNS, isPriceHeader, isWholesaleName, nameColumnIndex as pickNameColumnIndex } from '../../utils/cardColumns';
+import { SKU_PATTERNS, isKeyCatalogColumn, nameColumnIndex as pickNameColumnIndex } from '../../utils/cardColumns';
 import { isLangVariant, availableCatalogLangs, activeLangVisibility, findLangVariantIndex } from '../../utils/langVariants';
 import DocumentPreview from './DocumentPreview';
 import GenerationSummaryRail from './GenerationSummaryRail';
@@ -121,7 +121,18 @@ export default function CatalogPage({ forceBare = false } = {}) {
     if (catalogSelectedColumns !== null) {
       return catalogSelectedColumns.filter((i) => i < headers.length);
     }
-    const keyNames = ['name', 'namn', 'product', 'size', 'storlek', 'price', 'pris', 'sku', 'artikelnr'];
+    // 🔑 EN FJÄRDE HANDRULLAD NAMNLISTA, borttagen 2026-08-25. Listan hette
+    // ['name','namn','product','size','storlek','price','pris','sku','artikelnr']
+    // och saknade `produktnamn` — en synonym NAME_PATTERNS täckt hela tiden.
+    // Följden var värre än en felaktig kortrubrik: namnkolumnen valdes aldrig
+    // in i katalogen ALLS, så renderaren fick bara SKU att titulera med och
+    // gjorde det korrekt givet vad den fick. Mätt på en riktig Google-feed
+    // (kolumnerna SKU · Produktnamn · Pris): varje kort hette "NB-201".
+    //
+    // Att felsöka det i renderaren leder fel — det är samma två-bilder-av-datat
+    // -klass som redan kostat fyra gånger, och botemedlet är detsamma varje
+    // gång: läs ur cardColumns kanon i stället för att skriva en lista till.
+    // Regeln bor nu i cardColumns (isKeyCatalogColumn) där ett test når den.
     // Språkvariant-kolumner ("Beskrivning (ES)") hålls UTANFÖR katalogens
     // auto-valda kolumner — de renderas via språkväljaren i bas-kolumnens plats,
     // aldrig som en egen extra rad.
@@ -131,9 +142,7 @@ export default function CatalogPage({ forceBare = false } = {}) {
     // missed, yielding catalogs with no price at all. Wholesale/purchase-price
     // columns (Inpris/Grossistpris) are deliberately NOT auto-shown: they only
     // render via the per-link linesheet swap, never by default.
-    const keyIndices = textIndices.filter((i) =>
-      keyNames.includes(headers[i]?.name?.toLowerCase())
-      || (isPriceHeader(headers[i]) && !isWholesaleName(headers[i]?.name)));
+    const keyIndices = textIndices.filter((i) => isKeyCatalogColumn(headers[i]));
     // Prepend the first image-library column as default hero, if any.
     const firstImage = allIndices.find((i) => headers[i]?.type === 'image-library');
     const base = keyIndices.length >= 2 ? keyIndices : textIndices;

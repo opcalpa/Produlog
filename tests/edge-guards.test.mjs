@@ -10,7 +10,7 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { userIdFromAuth, validateImage, isSafeRemoteImageURL, isSafeFeedURL, nextHopIsSafe, looksLikeHtmlPage } from '../supabase/functions/_shared/guards.js';
+import { userIdFromAuth, validateImage, isSafeRemoteImageURL, isSafeFeedURL, nextHopIsSafe, looksLikeHtmlPage, clientIpFromRequest, guestIdFromRequest, SHARED_GUEST_ID } from '../supabase/functions/_shared/guards.js';
 
 // Minimal Request-stand-in — guards.js rör bara headers.get().
 const reqWith = (auth) => ({
@@ -202,4 +202,49 @@ test('looksLikeHtmlPage: en riktig feed får ALDRIG avvisas som webbsida', () =>
     + '<item><g:id>1</g:id><link>https://butik.se/p/1</link></item></channel></rss>';
   assert.equal(looksLikeHtmlPage(plainFeed), false);
   assert.equal(looksLikeHtmlPage('id\ttitle\tprice\nX\tVas\t99'), false);
+});
+
+// ── Gästlanan (feed-import utan konto) ────────────────────────────────────
+//
+// Den här grinden ERSÄTTER auth-grinden för ingest-feed, så den måste hålla
+// lika hårt. Det som prövas: att en gäst får en STABIL bucket (annars är taket
+// verkningslöst — varje anrop hade sett ut som en ny besökare), att två olika
+// besökare får OLIKA buckets, och att en saknad IP eller ett saknat salt
+// faller tillbaka på den delade bucketen i stället för att tyst ge var och en
+// obegränsat utrymme.
+
+const ipReq = (headers) => ({ headers: new Headers(headers) });
+
+test('clientIpFromRequest: gatewayens första x-forwarded-for-värde vinner', () => {
+  assert.equal(clientIpFromRequest(ipReq({ 'x-forwarded-for': '203.0.113.7, 10.0.0.1' })), '203.0.113.7');
+  assert.equal(clientIpFromRequest(ipReq({ 'cf-connecting-ip': '198.51.100.4' })), '198.51.100.4');
+  assert.equal(clientIpFromRequest(ipReq({})), '');
+});
+
+test('guestIdFromRequest: samma besökare får samma bucket varje gång', async () => {
+  const req = ipReq({ 'x-forwarded-for': '203.0.113.7' });
+  const a = await guestIdFromRequest(req, 'salt');
+  const b = await guestIdFromRequest(req, 'salt');
+  assert.equal(a, b);
+  // Måste vara en giltig uuid — kolumnen är `uuid not null`, och en sträng som
+  // inte är det hade fällt bokföringen (fire-and-forget) TYST, alltså tak av.
+  assert.match(a, /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/);
+});
+
+test('guestIdFromRequest: två besökare delar inte bucket', async () => {
+  const a = await guestIdFromRequest(ipReq({ 'x-forwarded-for': '203.0.113.7' }), 'salt');
+  const b = await guestIdFromRequest(ipReq({ 'x-forwarded-for': '203.0.113.8' }), 'salt');
+  assert.notEqual(a, b);
+});
+
+test('guestIdFromRequest: saltet gör bucketen omöjlig att räkna ut utifrån', async () => {
+  // Utan salt vore raden en IP-hash, alltså personuppgiften själv: hela IPv4
+  // går att brute-forcea på sekunder. Byte av salt måste ge ett annat värde.
+  const req = ipReq({ 'x-forwarded-for': '203.0.113.7' });
+  assert.notEqual(await guestIdFromRequest(req, 'salt-a'), await guestIdFromRequest(req, 'salt-b'));
+});
+
+test('guestIdFromRequest: saknad IP eller saknat salt → DELAD bucket, aldrig fri lejd', async () => {
+  assert.equal(await guestIdFromRequest(ipReq({}), 'salt'), SHARED_GUEST_ID);
+  assert.equal(await guestIdFromRequest(ipReq({ 'x-forwarded-for': '203.0.113.7' }), ''), SHARED_GUEST_ID);
 });

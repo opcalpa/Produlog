@@ -128,6 +128,27 @@ export function nameColumnIndex(headers) {
   return i;
 }
 
+// Är kolumnen en av de FÅ som en katalog visar som standard vid första besöket?
+//
+// Regeln bodde tidigare som en handskriven namnlista i CatalogPage
+// (['name','namn','product','size','storlek','price','pris','sku','artikelnr']).
+// Den saknade `produktnamn` — en synonym NAME_PATTERNS täckt hela tiden — så en
+// Google-feed (SKU · Produktnamn · Pris) fick namnkolumnen bortvald ur katalogen
+// helt, och korten kunde bara titulera med SKU. Mätt på riktig data 2026-08-25.
+//
+// Att den bor HÄR är hela poängen: det var den fjärde parallella namnlistan i
+// kodbasen, och varje sådan lista driver isär från de andra i tysthet.
+// Storleks-synonymerna saknar egen kanon och listas därför fortfarande här.
+const SIZE_NAMES = ['size', 'storlek'];
+export function isKeyCatalogColumn(header) {
+  const name = (header?.name || '').trim();
+  if (!name) return false;
+  if (NAME_PATTERNS.test(name) || SKU_PATTERNS.test(name)) return true;
+  if (SIZE_NAMES.includes(name.toLowerCase())) return true;
+  // Inköps-/grossistpris visas aldrig som standard — bara via linesheet-swappen.
+  return isPriceHeader(header) && !isWholesaleName(name);
+}
+
 // Fallback name pick: first candidate whose header isn't SKU-ish AND isn't a
 // price column (a price fallback title rendered "349" as the product name on
 // name-less sheets — cowork R6b). If every text column looks like a code or

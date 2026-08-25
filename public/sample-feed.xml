@@ -1,0 +1,143 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Exempelfeed för den publika demon (/demo/onboarding?feed=sample).
+
+  VARFÖR DEN LIGGER I APPEN OCH INTE PÅ EN EXTERN ADRESS: den delbara länken är
+  ett säljargument, och ett säljargument får inte bero på att någon annans server
+  svarar. Den här filen hämtas same-origin, rör aldrig edge-funktionen och äter
+  därför inget gästtak — den fungerar likadant på localhost som i prod, i dag som
+  om ett år.
+
+  Den är MEDVETET en riktig Google Merchant RSS 2.0 med feedens skarpa kanter,
+  inte en städad fixtur: <link> finns (kolumnen som typades som bild 2026-08-25),
+  product_type har ">"-nivåer, priser bär valuta, en produkt har sale_price och
+  en saknar beskrivning. En exempelfeed som är snällare än verkligheten bevisar
+  ingenting. Bilderna är samma hostade demo-assets som Nordbrenn-seeden.
+-->
+<rss version="2.0" xmlns:g="http://base.google.com/ns/1.0">
+  <channel>
+    <title>Nordbrenn Lighting — produktfeed</title>
+    <link>https://getprodulog.com</link>
+    <description>Arkitektonisk belysning i mässing och rökt glas.</description>
+
+    <item>
+      <g:id>NB-201</g:id>
+      <g:title>Brenn Pendant 40</g:title>
+      <g:description><![CDATA[Pendel i borstad mässing med 40 cm skärm. Ger ett varmt, riktat ljus över matbord och köksö.]]></g:description>
+      <g:link>https://getprodulog.com/p/nb-201</g:link>
+      <g:image_link>/demo-assets/nordbrenn/nb-201.jpg</g:image_link>
+      <g:price>2490.00 SEK</g:price>
+      <g:brand>Nordbrenn</g:brand>
+      <g:product_type>Inomhus &gt; Pendlar</g:product_type>
+      <g:availability>in stock</g:availability>
+      <g:condition>new</g:condition>
+      <g:material>Borstad mässing</g:material>
+      <g:color>Mässing</g:color>
+    </item>
+
+    <item>
+      <g:id>NB-202</g:id>
+      <g:title>Fjord Floor Lamp</g:title>
+      <g:description><![CDATA[Golvlampa i pulverlackerat stål med integrerad LED och steglös dimmer.]]></g:description>
+      <g:link>https://getprodulog.com/p/nb-202</g:link>
+      <g:image_link>/demo-assets/nordbrenn/nb-202.jpg</g:image_link>
+      <g:price>3290.00 SEK</g:price>
+      <g:brand>Nordbrenn</g:brand>
+      <g:product_type>Inomhus &gt; Golv</g:product_type>
+      <g:availability>in stock</g:availability>
+      <g:condition>new</g:condition>
+      <g:material>Pulverlackerat stål</g:material>
+      <g:color>Grafit</g:color>
+    </item>
+
+    <item>
+      <g:id>NB-203</g:id>
+      <g:title>Glöd Table Lamp</g:title>
+      <g:description><![CDATA[Bordslampa i opalglas. Mjukt, spritt ljus — tänkt för nattduksbord och fönsternisch.]]></g:description>
+      <g:link>https://getprodulog.com/p/nb-203</g:link>
+      <g:image_link>/demo-assets/nordbrenn/nb-203.jpg</g:image_link>
+      <g:price>1490.00 SEK</g:price>
+      <g:sale_price>1190.00 SEK</g:sale_price>
+      <g:brand>Nordbrenn</g:brand>
+      <g:product_type>Inomhus &gt; Bord</g:product_type>
+      <g:availability>in stock</g:availability>
+      <g:condition>new</g:condition>
+      <g:material>Opalglas</g:material>
+      <g:color>Opalvit</g:color>
+    </item>
+
+    <item>
+      <g:id>NB-204</g:id>
+      <g:title>Skog Wall Sconce</g:title>
+      <g:link>https://getprodulog.com/p/nb-204</g:link>
+      <g:image_link>/demo-assets/nordbrenn/nb-204.jpg</g:image_link>
+      <g:price>1190.00 SEK</g:price>
+      <g:brand>Nordbrenn</g:brand>
+      <g:product_type>Utomhus &gt; Vägg</g:product_type>
+      <g:availability>in stock</g:availability>
+      <g:condition>new</g:condition>
+      <g:material>Svärtat stål</g:material>
+      <g:color>Svart</g:color>
+    </item>
+
+    <item>
+      <g:id>NB-205</g:id>
+      <g:title>Måne Pendant Cluster</g:title>
+      <g:description><![CDATA[Tre pendlar i rökt glas på gemensamt takfäste. Hängs på olika höjd för djup.]]></g:description>
+      <g:link>https://getprodulog.com/p/nb-205</g:link>
+      <g:image_link>/demo-assets/nordbrenn/nb-205.jpg</g:image_link>
+      <g:price>4890.00 SEK</g:price>
+      <g:brand>Nordbrenn</g:brand>
+      <g:product_type>Inomhus &gt; Pendlar</g:product_type>
+      <g:availability>in stock</g:availability>
+      <g:condition>new</g:condition>
+      <g:material>Rökt glas</g:material>
+      <g:color>Rökgrå</g:color>
+    </item>
+
+    <item>
+      <g:id>NB-206</g:id>
+      <g:title>Lykta Portable Lamp</g:title>
+      <g:description><![CDATA[Uppladdningsbar lykta i anodiserat aluminium. IP54 — tål att stå kvar på altanen.]]></g:description>
+      <g:link>https://getprodulog.com/p/nb-206</g:link>
+      <g:image_link>/demo-assets/nordbrenn/nb-206.jpg</g:image_link>
+      <g:price>990.00 SEK</g:price>
+      <g:brand>Nordbrenn</g:brand>
+      <g:product_type>Utomhus &gt; Portabelt</g:product_type>
+      <g:availability>in stock</g:availability>
+      <g:condition>new</g:condition>
+      <g:material>Anodiserat aluminium</g:material>
+      <g:color>Terrakotta</g:color>
+    </item>
+
+    <item>
+      <g:id>NB-207</g:id>
+      <g:title>Norr Floor Reader</g:title>
+      <g:description><![CDATA[Läslampa i valnöt och mässing med vridbart huvud.]]></g:description>
+      <g:link>https://getprodulog.com/p/nb-207</g:link>
+      <g:image_link>/demo-assets/nordbrenn/nb-207.jpg</g:image_link>
+      <g:price>3690.00 SEK</g:price>
+      <g:brand>Nordbrenn</g:brand>
+      <g:product_type>Inomhus &gt; Golv</g:product_type>
+      <g:availability>in stock</g:availability>
+      <g:condition>new</g:condition>
+      <g:material>Valnöt &amp; mässing</g:material>
+      <g:color>Valnöt</g:color>
+    </item>
+
+    <item>
+      <g:id>NB-208</g:id>
+      <g:title>Eld Ceiling Spot</g:title>
+      <g:description><![CDATA[Infälld spot i matt svart legering. GU10, riktbar 30°.]]></g:description>
+      <g:link>https://getprodulog.com/p/nb-208</g:link>
+      <g:image_link>/demo-assets/nordbrenn/nb-208.jpg</g:image_link>
+      <g:price>690.00 SEK</g:price>
+      <g:brand>Nordbrenn</g:brand>
+      <g:product_type>Inomhus &gt; Tak</g:product_type>
+      <g:availability>in stock</g:availability>
+      <g:condition>new</g:condition>
+      <g:material>Matt svart legering</g:material>
+      <g:color>Matt svart</g:color>
+    </item>
+  </channel>
+</rss>
