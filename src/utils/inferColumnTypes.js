@@ -87,6 +87,43 @@ function numericShare(values) {
   return n / values.length;
 }
 
+/**
+ * Valutan som VÄRDENA i kolumnen bär ("140.00 USD", "1 299 kr", "€ 89").
+ *
+ * 🔑 MÄT, HÄRLED INTE. `extractCurrency` läser bara kolumnNAMNET, och nästan
+ * ingen källa namnger valutan: en Google-feed och en Shopify-butik heter båda
+ * bara "Pris". Följden var att VARJE icke-svensk källa renderades i kronor —
+ * allbirds priser stod som "140 kr" för en butik som säljer i dollar (mätt
+ * 2026-08-25). Det gällde feed-vägen lika mycket som butiksvägen; feeden
+ * råkade bara ha SEK i sitt första testfall.
+ *
+ * Kräver majoritet och enighet: hittas flera olika valutor bland värdena
+ * returneras null, för då är kolumnen blandad och en gissning gör mer skada
+ * än nytta.
+ */
+function currencyFromValues(values) {
+  const seen = new Map();
+  let withCurrency = 0;
+  for (const v of values) {
+    const s = String(v ?? '');
+    let code = null;
+    const m = s.match(CURRENCY_PATTERN);
+    if (m) code = m[1].toUpperCase();
+    else if (/\bkr\b/i.test(s)) code = 'SEK';
+    else if (/\$/.test(s)) code = '$';
+    else if (/€/.test(s)) code = '€';
+    else if (/£/.test(s)) code = 'GBP';
+    if (!code) continue;
+    withCurrency++;
+    seen.set(code, (seen.get(code) || 0) + 1);
+  }
+  if (!values.length || withCurrency / values.length < 0.5) return null;
+  if (seen.size !== 1) return null;
+  const code = [...seen.keys()][0];
+  if (code === 'SEK' || code === 'NOK' || code === 'DKK') return 'kr';
+  return code;
+}
+
 function extractCurrency(name) {
   if (!name) return null;
   const m = name.match(CURRENCY_PATTERN);
@@ -180,7 +217,9 @@ export function inferColumnTypes(headers, rows) {
       if (numFrac >= 0.7) {
         return {
           type: 'price',
-          currency: extractCurrency(name) || 'kr',
+          // Namnet vinner när det faktiskt säger något ("Pris (EUR)"), annars
+          // värdena, och först därefter faller vi tillbaka på kronor.
+          currency: extractCurrency(name) || currencyFromValues(values) || 'kr',
           confidence: 'high',
           reason: `${Math.round(numFrac * 100)}% numeriska värden + namn tyder på pris`,
         };

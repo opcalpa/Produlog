@@ -1,5 +1,6 @@
 import { supabase } from './supabase';
-import { feedToTable, feedToTypedTable, applyKnownTypesToSuggestions } from '../agent/sourceAdapters/googleFeed';
+import { feedToTable, feedToTypedTable, applyKnownTypes, applyKnownTypesToSuggestions } from '../agent/sourceAdapters/googleFeed';
+import { storeToTable } from '../agent/sourceAdapters/storeProducts';
 import { typeTable } from '../agent/buildCatalogPlan';
 import { inferColumnTypes } from '../utils/inferColumnTypes';
 
@@ -113,4 +114,57 @@ export async function importFeedAsTable(url) {
   const parsed = parseFeedText(fetched.text);
   if (parsed.error) return parsed;
   return { ...parsed, bytes: fetched.bytes, finalUrl: fetched.finalUrl, guest: fetched.guest };
+}
+
+// ── Butiks-URL ─────────────────────────────────────────────────────────────
+//
+// Skillnaden mot feeden är vad ANVÄNDAREN måste veta: feed-dörren kräver att
+// hon hittat sin feed-URL i Merchant Center; den här kräver bara butikens
+// adress. Serverns kaskad (Shopify → WooCommerce → JSON-LD) avgör hur
+// produkterna hämtas; klienten bryr sig bara om vilken form de kom i, och
+// normaliserar dem till EXAKT samma kolumner som feeden landar i.
+
+/** Butiks-URL → färdigtypad tabell + vad vi lyckades hämta. */
+export async function importStoreAsTable(url) {
+  const clean = String(url || '').trim();
+  if (!clean) return { error: 'Klistra in adressen till din butik.' };
+
+  const { data: { session } } = await supabase.auth.getSession();
+  const token = session?.access_token || ANON_KEY;
+
+  let res;
+  try {
+    res = await fetch(`${SUPABASE_URL}/functions/v1/ingest-store`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}`, apikey: ANON_KEY },
+      body: JSON.stringify({ url: clean }),
+    });
+  } catch {
+    return { error: MESSAGES.OFFLINE };
+  }
+
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    if (data.signup || res.status === 401) return { needsSignup: true, error: data.error };
+    return { error: data.error || `Servern svarade ${res.status}.` };
+  }
+
+  const { headers, rows } = storeToTable(data.items || [], data.platform, data.origin, { currency: data.currency });
+  if (!headers.length || !rows.length) {
+    return { error: 'Vi nådde butiken men kunde inte läsa några produkter. Prova att klistra in din produktfeed-adress i stället.' };
+  }
+  const typed = typeTable({ headers, rows });
+  return {
+    headers: applyKnownTypes(typed.headers),
+    rows: typed.rows,
+    platform: data.platform,
+    origin: data.origin,
+    // `total` = hur många produkter butiken HAR, `count` = hur många vi tog.
+    // Skillnaden måste sägas i UI:t, annars läser en 24-raders katalog som
+    // att resten av sortimentet försvann.
+    count: data.count,
+    total: data.total,
+    shopName: data.shopName || '',
+    guest: data.guest,
+  };
 }

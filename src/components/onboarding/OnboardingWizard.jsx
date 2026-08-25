@@ -13,7 +13,7 @@ import {
 } from '../../data/sampleData';
 import { sampleImageFolders } from '../../data/sampleImages';
 import { parseCSV } from '../../utils/csv';
-import { importFromFeedUrl, importFeedAsTable, parseFeedText } from '../../lib/feedImport';
+import { importFromFeedUrl, importFeedAsTable, importStoreAsTable, parseFeedText } from '../../lib/feedImport';
 import useGuestModal from '../../store/useGuestModal';
 import { inferColumnTypes } from '../../utils/inferColumnTypes';
 import { mirrorCsvImagesToLibrary } from '../../utils/mirrorCsvImages';
@@ -30,6 +30,21 @@ import { interpretAllPdfs, productsToTable } from '../../lib/interpretDocument';
 import useGenerationStore from '../../store/useGenerationStore';
 import ColumnReviewStep from './ColumnReviewStep';
 import { useT } from '../../i18n/useI18n';
+
+
+// Är adressen en FEED eller en BUTIK?
+//
+// Vi frågar inte användaren — hon vet oftast inte skillnaden, och att tvinga
+// henne välja rätt dörr är exakt den friktion den här funktionen finns för att
+// ta bort. Feedar är igenkännliga: de slutar på ett filformat, eller ligger på
+// en känd feed-sökväg. Allt annat behandlas som en butik.
+//
+// Gissar vi FEL är det billigt: servern svarar begripligt ("det där är en
+// webbsida, inte en feed") och vi provar den andra dörren automatiskt.
+const FEED_HINTS = /\.(xml|tsv|csv|txt)(\?|$)|\/feed|merchant|shopping[-_]?feed|google[-_]?feed|product[-_]?feed/i;
+export function looksLikeFeedUrl(url) {
+  return FEED_HINTS.test(String(url || ''));
+}
 
 // Varumärket en feed själv bär (Merchant-specens `brand` → kolumnen
 // "Varumärke"). Utan det blir omslaget TOMT för en gäst som bara klistrade in
@@ -334,7 +349,7 @@ function DataStep({ choice, setChoice, industry, onBrowseCsv, onCsvFile, onFeedU
                 value={feedUrl}
                 onChange={(e) => setFeedUrl(e.target.value)}
                 onKeyDown={(e) => { if (e.key === 'Enter' && !feedState?.loading) { e.preventDefault(); onFeedUrl?.(feedUrl); } }}
-                placeholder="https://…/feed.xml"
+                placeholder={t('obStorePlaceholder')}
                 className="pl-input pl-mono"
                 style={{ flex: 1, padding: '10px 12px', fontSize: 12 }}
               />
@@ -664,8 +679,23 @@ function GenerateFlow({ onBack, onSkip, onGenerate, demoMode = false }) {
         const res = await fetch('/sample-feed.xml');
         if (!res.ok) throw new Error(`sample-feed ${res.status}`);
         table = parseFeedText(await res.text());
-      } else {
+      } else if (looksLikeFeedUrl(value)) {
         table = await importFeedAsTable(value);
+        // Gissade vi fel — det var en butikssida, inte en feed — prövar vi
+        // butiksdörren i stället för att lämna tillbaka ett fel. Användaren
+        // ska aldrig behöva veta vilken sorts adress hon hade.
+        if (table.error && !table.needsSignup) {
+          const viaStore = await importStoreAsTable(value);
+          if (!viaStore.error) table = viaStore;
+        }
+      } else {
+        table = await importStoreAsTable(value);
+        // Och omvänt: en feed på en oväntad adress ska inte falla bara för att
+        // den saknade .xml i namnet.
+        if (table.error && !table.needsSignup) {
+          const viaFeed = await importFeedAsTable(value);
+          if (!viaFeed.error) table = viaFeed;
+        }
       }
       if (table.needsSignup) {
         // 🔑 MODALEN ENSAM RÄCKER INTE HÄR. GuestSignupModal monteras i DemoPage,
@@ -683,12 +713,19 @@ function GenerateFlow({ onBack, onSkip, onGenerate, demoMode = false }) {
       setFeedMeta({
         rows: table.rows.length,
         cols: table.headers.length,
-        label: value === 'sample' ? 'sample-feed.xml' : hostOf(value),
+        label: value === 'sample' ? 'sample-feed.xml' : hostOf(table.origin || value),
+        // Butiksdörren tar bara de första N produkterna. Att INTE säga det
+        // hade fått en 24-raders katalog att läsa som att resten av
+        // sortimentet tappats bort.
+        total: table.total && table.total > table.rows.length ? table.total : null,
       });
       // Förifyll varumärket ur feeden — men bara om fältet är TOMT. Ett namn
       // användaren själv skrivit får aldrig skrivas över (samma regel som
       // stilpresetens vibe-förifyllning redan följer).
-      const feedBrand = brandFromTable(table.headers, table.rows);
+      // Butikens eget namn (Shopify meta.json) vinner över en gissning ur
+      // raderna — den handlare som heter något annat än sina produkters
+      // `vendor` ska se SITT namn på omslaget.
+      const feedBrand = table.shopName || brandFromTable(table.headers, table.rows);
       if (feedBrand && !brandName.trim()) setBrandName(feedBrand);
       // En feed ersätter en tidigare uppladdad CSV som datakälla — att ha två
       // aktiva källor och tyst välja en är den sortens tvetydighet som gör att
@@ -814,7 +851,11 @@ function GenerateFlow({ onBack, onSkip, onGenerate, demoMode = false }) {
                 <div style={{ fontSize: 13 }}><span className="pl-acid">{feedMeta.label}</span></div>
                 {/* Egen sträng, inte obCsvSuccess: den slutar på "klicka för
                     att välja en annan FIL", och en feed är ingen fil. */}
-                <div className="pl-fg-3" style={{ fontSize: 11, marginTop: 4 }}>{t('obFeedSuccess', feedMeta.rows, feedMeta.cols)}</div>
+                <div className="pl-fg-3" style={{ fontSize: 11, marginTop: 4 }}>
+                  {feedMeta.total
+                    ? t('obStoreSuccessPartial', feedMeta.rows, feedMeta.total)
+                    : t('obFeedSuccess', feedMeta.rows, feedMeta.cols)}
+                </div>
                 <button
                   type="button"
                   onClick={() => { setFeedTable(null); setFeedMeta(null); }}
@@ -833,7 +874,7 @@ function GenerateFlow({ onBack, onSkip, onGenerate, demoMode = false }) {
                     value={feedUrl}
                     onChange={(e) => setFeedUrl(e.target.value)}
                     onKeyDown={(e) => { if (e.key === 'Enter' && !feedState.loading) { e.preventDefault(); fetchFeed(feedUrl); } }}
-                    placeholder="https://…/feed.xml"
+                    placeholder={t('obStorePlaceholder')}
                     className="pl-input pl-mono"
                     style={{ flex: 1, padding: '10px 12px', fontSize: 12 }}
                   />

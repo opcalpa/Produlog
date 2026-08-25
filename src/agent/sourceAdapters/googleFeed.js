@@ -100,7 +100,26 @@ export function applyKnownTypes(headers) {
   });
 }
 
-const ENTITIES = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' };
+// De fem XML-entiteterna räckte för en Google-feed, men inte för butiksdata:
+// Shopify- och WooCommerce-beskrivningar är HTML och full av NAMNGIVNA
+// Latin-1-entiteter. Utan dem renderade katalogen "Handgjord i Sm&aring;land"
+// (fångat av ett test mot allbirds body_html 2026-08-25). Numeriska entiteter
+// (&#8217;) fungerade redan; det var namnen som saknades.
+//
+// Listan är MEDVETET kort — de tecken nordisk och europeisk produkttext
+// faktiskt använder, plus typografin webbutiker älskar (’ – —). En komplett
+// HTML5-entitetstabell är 2000+ poster och hör hemma i ett bibliotek, inte här.
+const ENTITIES = {
+  amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ',
+  aring: 'å', Aring: 'Å', auml: 'ä', Auml: 'Ä', ouml: 'ö', Ouml: 'Ö',
+  oslash: 'ø', Oslash: 'Ø', aelig: 'æ', AElig: 'Æ',
+  eacute: 'é', Eacute: 'É', egrave: 'è', ecirc: 'ê', agrave: 'à', acirc: 'â',
+  uuml: 'ü', Uuml: 'Ü', szlig: 'ß', ccedil: 'ç', ntilde: 'ñ',
+  rsquo: '’', lsquo: '‘', ldquo: '“', rdquo: '”',
+  ndash: '–', mdash: '—', hellip: '…', middot: '·', bull: '•',
+  deg: '°', euro: '€', pound: '£', reg: '®', copy: '©', trade: '™',
+  times: '×', frac12: '½', frac14: '¼', shy: '', zwnj: '', zwj: '',
+};
 
 export function decodeEntities(s) {
   return String(s).replace(/&(#x?[0-9a-f]+|[a-z]+);/gi, (m, body) => {
@@ -110,6 +129,10 @@ export function decodeEntities(s) {
         : parseInt(body.slice(1), 10);
       return Number.isFinite(code) ? String.fromCodePoint(code) : m;
     }
+    // EXAKT form först: entitetsnamn är skiftlägeskänsliga i HTML, och
+    // `&Aring;` (Å) skiljer sig från `&aring;` (å). Ett rent toLowerCase-uppslag
+    // hade gemenat varje versal — "Ångström" blir "ångström", tyst.
+    if (body in ENTITIES) return ENTITIES[body];
     const key = body.toLowerCase();
     return key in ENTITIES ? ENTITIES[key] : m;
   });

@@ -1,0 +1,374 @@
+{
+ "products": [
+  {
+   "id": 7205198004304,
+   "title": "Women's Dasher NZ - Blizzard/Deep Navy (Blizzard Sole)",
+   "handle": "womens-dasher-nz-blizzard-deep-navy",
+   "body_html": "<p>A new take on our fan-favorite Dasher, made for busy days and spontaneous plans. Lightweight, breathable comfort keeps you cool as you move, with added heel protection where it counts. Fast when you want. Comfortable always.</p>",
+   "vendor": "Allbirds",
+   "product_type": "Shoes",
+   "tags": [
+    "allbirds::carbon-score => undefined",
+    "allbirds::cfId => color-c09d6e63b4a11feebc68f762220735d5",
+    "allbirds::complete => true",
+    "allbirds::edition => classic",
+    "allbirds::gender => womens",
+    "allbirds::hue => blue",
+    "allbirds::hue => white",
+    "allbirds::master => womens-dasher-nz",
+    "allbirds::material => tree",
+    "allbirds::price-tier => msrp",
+    "allbirds::silhouette => dasher",
+    "FLEX3818571 (PL 553696876312)",
+    "loop::returnable => true",
+    "OOS DNS",
+    "WAVE 2 ECDC",
+    "WAVE 2 WCDC",
+    "YCRF_womens-perform-shoes",
+    "YGroup_ygroup_womens-dasher-nz"
+   ],
+   "variants": [
+    {
+     "id": 41271218896976,
+     "title": "5",
+     "option1": "5",
+     "option2": null,
+     "option3": null,
+     "sku": "A12464W050",
+     "requires_shipping": true,
+     "taxable": true,
+     "featured_image": null,
+     "available": true,
+     "price": "140.00",
+     "grams": 761,
+     "compare_at_price": null,
+     "position": 1,
+     "product_id": 7205198004304,
+     "created_at": "2025-08-06T20:08:21-07:00",
+     "updated_at": "2026-08-24T23:27:21-07:00"
+    },
+    {
+     "id": 41271218929744,
+     "title": "5.5",
+     "option1": "5.5",
+     "option2": null,
+     "option3": null,
+     "sku": "A12464W055",
+     "requires_shipping": true,
+     "taxable": true,
+     "featured_image": null,
+     "available": true,
+     "price": "140.00",
+     "grams": 761,
+     "compare_at_price": null,
+     "position": 2,
+     "product_id": 7205198004304,
+     "created_at": "2025-08-06T20:08:21-07:00",
+     "updated_at": "2026-08-24T23:27:21-07:00"
+    }
+   ],
+   "images": [
+    {
+     "id": 35670608871504,
+     "created_at": "2026-01-20T14:39:36-08:00",
+     "position": 1,
+     "updated_at": "2026-01-20T14:39:39-08:00",
+     "product_id": 7205198004304,
+     "variant_ids": [],
+     "src": "https://cdn.shopify.com/s/files/1/1104/4168/files/A12464_26Q1_Dasher-NZ-Blizzard-Deep-Navy-Blizzard_PDP_LEFT_e38509e9-51da-49a3-a794-53de6797a109.png?v=1768948779",
+     "width": 4000,
+     "height": 4000
+    },
+    {
+     "id": 35670608904272,
+     "created_at": "2026-01-20T14:39:36-08:00",
+     "position": 2,
+     "updated_at": "2026-01-20T14:39:39-08:00",
+     "product_id": 7205198004304,
+     "variant_ids": [],
+     "src": "https://cdn.shopify.com/s/files/1/1104/4168/files/A12464_26Q1_Dasher-NZ-Blizzard-Deep-Navy-Blizzard_PDP_BACK_147b2d53-d690-4834-839e-a493d91622d3.png?v=1768948779",
+     "width": 4000,
+     "height": 4000
+    },
+    {
+     "id": 35670608937040,
+     "created_at": "2026-01-20T14:39:36-08:00",
+     "position": 3,
+     "updated_at": "2026-01-20T14:39:39-08:00",
+     "product_id": 7205198004304,
+     "variant_ids": [],
+     "src": "https://cdn.shopify.com/s/files/1/1104/4168/files/A12464_26Q1_Dasher-NZ-Blizzard-Deep-Navy-Blizzard_PDP_TD_ba41e658-df71-418f-a4e0-960192597068.png?v=1768948779",
+     "width": 4000,
+     "height": 4000
+    }
+   ],
+   "options": [
+    {
+     "name": "Size",
+     "position": 1,
+     "values": [
+      "5",
+      "5.5",
+      "6",
+      "6.5",
+      "7",
+      "7.5",
+      "8",
+      "8.5",
+      "9",
+      "9.5",
+      "10",
+      "10.5",
+      "11"
+     ]
+    }
+   ]
+  },
+  {
+   "id": 7205191974992,
+   "title": "Men's Dasher NZ - Anthracite (Dark Anthracite Sole)",
+   "handle": "mens-dasher-nz-anthracite",
+   "body_html": "<p>A new take on our fan-favorite Dasher, made for busy days and spontaneous plans. Lightweight, breathable comfort keeps you cool as you move, with added heel protection where it counts. Fast when you want. Comfortable always.</p>",
+   "vendor": "Allbirds",
+   "product_type": "Shoes",
+   "tags": [
+    "allbirds::carbon-score => undefined",
+    "allbirds::cfId => color-ec0dcc8441508c674c885b8c8a990cfa",
+    "allbirds::complete => true",
+    "allbirds::edition => limited",
+    "allbirds::gender => mens",
+    "allbirds::hue => grey",
+    "allbirds::master => mens-dasher-nz",
+    "allbirds::material => tree",
+    "allbirds::price-tier => msrp",
+    "allbirds::silhouette => dasher",
+    "FLEX3818571 (PL 553696876312)",
+    "loop::returnable => true",
+    "OOS DNS",
+    "WAVE 2 WCDC",
+    "YCRF_mens-perform-shoes",
+    "YGroup_ygroup_mens-dasher-nz"
+   ],
+   "variants": [
+    {
+     "id": 41271176757328,
+     "title": "8",
+     "option1": "8",
+     "option2": null,
+     "option3": null,
+     "sku": "A12417M080",
+     "requires_shipping": true,
+     "taxable": true,
+     "featured_image": null,
+     "available": true,
+     "price": "140.00",
+     "grams": 914,
+     "compare_at_price": null,
+     "position": 1,
+     "product_id": 7205191974992,
+     "created_at": "2025-08-06T18:54:33-07:00",
+     "updated_at": "2026-08-24T23:27:21-07:00"
+    },
+    {
+     "id": 41271176790096,
+     "title": "8.5",
+     "option1": "8.5",
+     "option2": null,
+     "option3": null,
+     "sku": "A12417M085",
+     "requires_shipping": true,
+     "taxable": true,
+     "featured_image": null,
+     "available": true,
+     "price": "140.00",
+     "grams": 927,
+     "compare_at_price": null,
+     "position": 2,
+     "product_id": 7205191974992,
+     "created_at": "2025-08-06T18:54:33-07:00",
+     "updated_at": "2026-08-24T23:27:21-07:00"
+    }
+   ],
+   "images": [
+    {
+     "id": 35670548119632,
+     "created_at": "2026-01-20T14:26:43-08:00",
+     "position": 1,
+     "updated_at": "2026-01-20T14:26:45-08:00",
+     "product_id": 7205191974992,
+     "variant_ids": [],
+     "src": "https://cdn.shopify.com/s/files/1/1104/4168/files/A12416_26Q1_Dasher-NZ-Anthracite-Dark-Anthr_PDP_LEFT.png?v=1768948005",
+     "width": 4000,
+     "height": 4000
+    },
+    {
+     "id": 35670548152400,
+     "created_at": "2026-01-20T14:26:43-08:00",
+     "position": 2,
+     "updated_at": "2026-01-20T14:26:45-08:00",
+     "product_id": 7205191974992,
+     "variant_ids": [],
+     "src": "https://cdn.shopify.com/s/files/1/1104/4168/files/A12416_26Q1_Dasher-NZ-Anthracite-Dark-Anthr_PDP_BACK.png?v=1768948005",
+     "width": 4000,
+     "height": 4000
+    },
+    {
+     "id": 35670548185168,
+     "created_at": "2026-01-20T14:26:43-08:00",
+     "position": 3,
+     "updated_at": "2026-01-20T14:26:46-08:00",
+     "product_id": 7205191974992,
+     "variant_ids": [],
+     "src": "https://cdn.shopify.com/s/files/1/1104/4168/files/A12416_26Q1_Dasher-NZ-Anthracite-Dark-Anthr_PDP_TD.png?v=1768948006",
+     "width": 4000,
+     "height": 4000
+    }
+   ],
+   "options": [
+    {
+     "name": "Size",
+     "position": 1,
+     "values": [
+      "8",
+      "8.5",
+      "9",
+      "9.5",
+      "10",
+      "10.5",
+      "11",
+      "11.5",
+      "12",
+      "12.5",
+      "13",
+      "14",
+      "15"
+     ]
+    }
+   ]
+  },
+  {
+   "id": 7199699927120,
+   "title": "Men's Strider - Medium Grey (Blizzard Sole)",
+   "handle": "mens-strider-medium-grey",
+   "body_html": "<p>Made to match the pace of life in motion, the Strider offers comfort and versatility with style to spare. Springy, stretchy, and supportive, it’s your AM to PM pick for all-day, every day wearability.</p>",
+   "vendor": "Allbirds",
+   "product_type": "Shoes",
+   "tags": [
+    "allbirds::carbon-score => undefined",
+    "allbirds::cfId => color-5c1b83ad086f3c3e7029020d0c7f6b2e",
+    "allbirds::complete => true",
+    "allbirds::edition => classic",
+    "allbirds::gender => mens",
+    "allbirds::hue => grey",
+    "allbirds::master => mens-strider",
+    "allbirds::material => tree",
+    "allbirds::price-tier => tier-2",
+    "allbirds::silhouette => dasher",
+    "DNAM BRANDS",
+    "loop::returnable => true",
+    "SF OUTLET INVENTORY",
+    "shoprunner",
+    "WAVE 2 WCDC",
+    "WRENTHAM OUTLETS",
+    "YCRF_mens-perform-shoes",
+    "YGroup_ygroup_mens-strider"
+   ],
+   "variants": [
+    {
+     "id": 41243839496272,
+     "title": "8",
+     "option1": "8",
+     "option2": null,
+     "option3": null,
+     "sku": "A11718M080",
+     "requires_shipping": true,
+     "taxable": true,
+     "featured_image": null,
+     "available": false,
+     "price": "130.00",
+     "grams": 903,
+     "compare_at_price": null,
+     "position": 1,
+     "product_id": 7199699927120,
+     "created_at": "2025-07-23T14:43:12-07:00",
+     "updated_at": "2026-08-24T23:27:21-07:00"
+    },
+    {
+     "id": 41243839529040,
+     "title": "8.5",
+     "option1": "8.5",
+     "option2": null,
+     "option3": null,
+     "sku": "A11718M085",
+     "requires_shipping": true,
+     "taxable": true,
+     "featured_image": null,
+     "available": false,
+     "price": "130.00",
+     "grams": 925,
+     "compare_at_price": null,
+     "position": 2,
+     "product_id": 7199699927120,
+     "created_at": "2025-07-23T14:43:12-07:00",
+     "updated_at": "2026-08-24T23:27:21-07:00"
+    }
+   ],
+   "images": [
+    {
+     "id": 34732509102160,
+     "created_at": "2025-08-11T15:31:16-07:00",
+     "position": 1,
+     "updated_at": "2025-08-11T15:31:20-07:00",
+     "product_id": 7199699927120,
+     "variant_ids": [],
+     "src": "https://cdn.shopify.com/s/files/1/1104/4168/files/A11729_25Q3_Strider-Medium-Grey-Blizzard-Sole_PDP_LEFT.png?v=1754951480",
+     "width": 4000,
+     "height": 4000
+    },
+    {
+     "id": 34732509003856,
+     "created_at": "2025-08-11T15:31:16-07:00",
+     "position": 2,
+     "updated_at": "2025-08-11T15:31:20-07:00",
+     "product_id": 7199699927120,
+     "variant_ids": [],
+     "src": "https://cdn.shopify.com/s/files/1/1104/4168/files/A11729_25Q3_Strider-Medium-Grey-Blizzard-Sole_PDP_BACK.png?v=1754951480",
+     "width": 4000,
+     "height": 4000
+    },
+    {
+     "id": 34732509069392,
+     "created_at": "2025-08-11T15:31:16-07:00",
+     "position": 3,
+     "updated_at": "2025-08-11T15:31:20-07:00",
+     "product_id": 7199699927120,
+     "variant_ids": [],
+     "src": "https://cdn.shopify.com/s/files/1/1104/4168/files/A11729_25Q3_Strider-Medium-Grey-Blizzard-Sole_PDP_TD.png?v=1754951480",
+     "width": 4000,
+     "height": 4000
+    }
+   ],
+   "options": [
+    {
+     "name": "Size",
+     "position": 1,
+     "values": [
+      "8",
+      "8.5",
+      "9",
+      "9.5",
+      "10",
+      "10.5",
+      "11",
+      "11.5",
+      "12",
+      "12.5",
+      "13",
+      "13.5",
+      "14"
+     ]
+    }
+   ]
+  }
+ ]
+}

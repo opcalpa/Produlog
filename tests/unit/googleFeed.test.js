@@ -53,7 +53,18 @@ describe('decodeEntities', () => {
   });
 
   it('leaves an unknown entity alone rather than eating it', () => {
-    expect(decodeEntities('100&euro;')).toBe('100&euro;');
+    // Exemplet var `&euro;` fram till 2026-08-25. Den är KÄND nu: butiksdata
+    // (Shopify/Woo body_html) är HTML och full av namngivna entiteter som
+    // annars renderades rått i katalogen. Avsikten — att en okänd entitet inte
+    // ska ätas upp — är oförändrad, bara exemplet är utbytt mot ett som
+    // fortfarande är okänt.
+    expect(decodeEntities('100&notanentity;')).toBe('100&notanentity;');
+    expect(decodeEntities('&euro;100')).toBe('€100');
+  });
+
+  it('respekterar skiftläge i entitetsnamn', () => {
+    // &Aring; är Å, &aring; är å. Ett rent toLowerCase-uppslag gemenade tyst.
+    expect(decodeEntities('&Aring;ngstr&ouml;m')).toBe('Ångström');
   });
 });
 
