@@ -22,7 +22,7 @@ import { useT } from '../../i18n/useI18n';
 // GOTCHA (why the `synced` gate): before cloud sync resolves, a synced-but-not-
 // yet-hydrated table reads as 0 rows for a beat. Waiting for useSyncStore.synced
 // stops the onramp from flashing during load.
-export default function EmptyTableOnramp({ onImportCsv }) {
+export default function EmptyTableOnramp({ onImportCsv, onImportUrl }) {
   const t = useT();
   const navigate = useNavigate();
   const rows = useTableStore((s) => s.rows);
@@ -79,9 +79,15 @@ export default function EmptyTableOnramp({ onImportCsv }) {
           {t('emptyOnrampBody')}
         </div>
 
+        {/* Butiks-adressen är PRIMÄR dörren. Den kräver ingen fil, ingen
+            export och ingen Excel-vana — och den tar med bilderna, vilket en
+            CSV nästan aldrig gör. CSV blir sekundär för den som redan har en. */}
         <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8, marginTop: 14 }}>
-          <button onClick={() => onImportCsv?.()} style={doorBtn(true)}>
-            {t('emptyOnrampImport')} →
+          <button onClick={() => onImportUrl?.()} style={doorBtn(true)}>
+            {t('emptyOnrampImportUrl')} →
+          </button>
+          <button onClick={() => onImportCsv?.()} style={doorBtn(false)}>
+            {t('emptyOnrampImport')}
           </button>
           <button onClick={() => navigate('/images')} style={doorBtn(false)}>
             {t('emptyOnrampImages')}

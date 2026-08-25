@@ -1,0 +1,137 @@
+import { useState } from 'react';
+import ColumnReviewStep from '../onboarding/ColumnReviewStep';
+import { importProductsForReview } from '../../lib/feedImport';
+import { mirrorCsvImagesToLibrary } from '../../utils/mirrorCsvImages';
+import useTableStore from '../../store/useTableStore';
+import useGuestModal from '../../store/useGuestModal';
+import { useT } from '../../i18n/useI18n';
+
+// import-from-url-dialog — "klistra in din butiks-adress" inne i verktyget.
+//
+// Fanns bara i onboardingen tills 2026-08-25, vilket betydde att den som redan
+// var förbi första dagen bara hade EN väg in: Import CSV. Den som inte lever i
+// Excel har då ingen väg alls.
+//
+// Additivt (skyddsräcke 1): dialogen äger ingen data. Den hämtar, visar EXAKT
+// samma kolumndoktor som CSV-vägen och skriver via importData — inga nya
+// store-actions, ingen parallell modell.
+export default function ImportFromUrlDialog({ onClose }) {
+  const t = useT();
+  const importData = useTableStore((s) => s.importData);
+  const [url, setUrl] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const [pending, setPending] = useState(null); // { headers, rows, suggestions }
+
+  const fetchIt = async () => {
+    const value = url.trim();
+    if (!value || busy) return;
+    setBusy(true);
+    setError('');
+    try {
+      const res = await importProductsForReview(value);
+      // Gästgrinden har ett svar (skapa konto), inte bara ett fel — men den
+      // måste synas HÄR, i rutan blicken redan vilar på. En modal ensam räckte
+      // inte i gästflödet (GenerateFlow ligger över den), och samma lärdom
+      // gäller varje ruta som kan möta grinden.
+      if (res.needsSignup) {
+        setError(res.error || t('importUrlNeedAccount'));
+        useGuestModal.getState().show({ reason: 'upload' });
+        return;
+      }
+      if (res.error) { setError(res.error); return; }
+      setPending({ headers: res.headers, rows: res.rows, suggestions: res.suggestions });
+    } catch {
+      setError(t('importUrlFailed'));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const confirm = (finalHeaders) => {
+    importData(finalHeaders, pending.rows);
+    try { mirrorCsvImagesToLibrary(finalHeaders, pending.rows); } catch { /* ignore */ }
+    onClose?.();
+  };
+
+  return (
+    <div
+      className="fixed inset-0 z-[100] flex items-start justify-center p-4 overflow-y-auto"
+      style={{ background: 'rgba(0,0,0,0.6)', backdropFilter: 'blur(8px)' }}
+      onMouseDown={(e) => { if (e.target === e.currentTarget) onClose?.(); }}
+    >
+      <div
+        className="w-full my-8 p-6"
+        style={{
+          maxWidth: pending ? 896 : 520,
+          background: 'var(--bg)',
+          border: '1px solid var(--rule-2)',
+          boxShadow: '0 40px 80px rgba(0,0,0,0.5)',
+        }}
+      >
+        {pending ? (
+          <ColumnReviewStep
+            headers={pending.headers}
+            rows={pending.rows}
+            suggestions={pending.suggestions}
+            onConfirm={confirm}
+            onCancel={() => setPending(null)}
+          />
+        ) : (
+          <>
+            <div className="pl-display" style={{ fontSize: 18, fontWeight: 700, color: 'var(--fg)' }}>
+              {t('importUrlTitle')}
+            </div>
+            <div style={{ fontSize: 13, color: 'var(--fg-2)', marginTop: 6, lineHeight: 1.55 }}>
+              {t('importUrlBody')}
+            </div>
+
+            <input
+              autoFocus
+              value={url}
+              onChange={(e) => { setUrl(e.target.value); if (error) setError(''); }}
+              onKeyDown={(e) => { if (e.key === 'Enter') fetchIt(); }}
+              placeholder={t('obStorePlaceholder')}
+              spellCheck={false}
+              style={{
+                width: '100%', marginTop: 16, height: 40, padding: '0 12px',
+                background: 'var(--bg-3)', border: '1px solid var(--rule-2)',
+                color: 'var(--fg)', fontSize: 14, outline: 'none',
+              }}
+            />
+
+            {error && (
+              <div style={{ marginTop: 10, fontSize: 13, color: 'var(--warn, #d9a441)', lineHeight: 1.5 }}>
+                {error}
+              </div>
+            )}
+
+            <div style={{ display: 'flex', gap: 8, marginTop: 18, justifyContent: 'flex-end' }}>
+              <button
+                onClick={onClose}
+                style={{
+                  height: 34, padding: '0 16px', borderRadius: 8, fontSize: 13, cursor: 'pointer',
+                  background: 'var(--bg-3)', color: 'var(--fg)', border: '1px solid var(--rule-2)',
+                }}
+              >
+                {t('cancel')}
+              </button>
+              <button
+                onClick={fetchIt}
+                disabled={!url.trim() || busy}
+                style={{
+                  height: 34, padding: '0 16px', borderRadius: 8, fontSize: 13, fontWeight: 600,
+                  cursor: !url.trim() || busy ? 'default' : 'pointer',
+                  background: 'var(--accent, #b6ff3a)', color: 'var(--accent-fg, #0b0b0c)',
+                  border: 'none', opacity: !url.trim() || busy ? 0.5 : 1,
+                }}
+              >
+                {busy ? t('importUrlFetching') : t('importUrlFetch')}
+              </button>
+            </div>
+          </>
+        )}
+      </div>
+    </div>
+  );
+}

@@ -33,6 +33,25 @@ const ACCESSORY_NAME_RE = /\b(accessor(y|ies)|tillbehör|tillbehor)\b/i;
 // Patterns to extract a currency from header names like "Pris (SEK)", "Cost USD".
 const CURRENCY_PATTERN = /\b(SEK|NOK|DKK|USD|EUR|GBP|JPY|CHF|CAD|AUD)\b/i;
 
+/**
+ * Valutorna kolumndoktorns väljare erbjuder — bor HÄR, bredvid mönstret som
+ * hittar dem, för att de två inte ska kunna glida isär.
+ *
+ * 🔑 De gjorde det: mönstret kände tio koder, väljaren erbjöd fyra. En
+ * australisk Woo-butik visade "8.95 AUD" i exempelkolumnen och "kr" i väljaren
+ * bredvid (mätt på nopong.com 2026-08-25). Värdet som skrevs var rätt, men det
+ * som VISADES var fel — samma tappade förtroende som "140 kr" på en amerikansk
+ * butik. SEK/NOK/DKK delar post för att de normaliseras till 'kr'.
+ */
+export const CURRENCY_CHOICES = [
+  ['kr', 'kr (SEK/NOK/DKK)'], ['USD', 'USD'], ['EUR', 'EUR'], ['GBP', 'GBP'],
+  ['AUD', 'AUD'], ['CAD', 'CAD'], ['CHF', 'CHF'], ['JPY', 'JPY'],
+  ['$', '$'], ['€', '€'], ['£', '£'],
+];
+
+/** Alla koder detekteringen kan producera — testens facit mot CURRENCY_CHOICES. */
+export const DETECTABLE_CURRENCIES = ['kr', 'USD', 'EUR', 'GBP', 'JPY', 'CHF', 'CAD', 'AUD', '$', '€', '£'];
+
 // Hints for which image role a column likely carries, in priority order.
 // First match wins.
 const ROLE_HINTS = [

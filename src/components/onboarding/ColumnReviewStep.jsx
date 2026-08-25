@@ -1,6 +1,7 @@
 import { useState, useMemo } from 'react';
 import { useT } from '../../i18n/useI18n';
 import { IMAGE_ROLES, IMAGE_ROLE_GROUPS } from '../../utils/imageAnalyzer';
+import { CURRENCY_CHOICES } from '../../utils/inferColumnTypes';
 
 // Review step shown after CSV parse. User confirms the auto-detected
 // column types before we commit them to the table store.
@@ -30,6 +31,15 @@ function sampleValues(rows, colIndex, max = 3) {
     }
   }
   return seen;
+}
+
+// Valutalistan bor bredvid detekteringen (inferColumnTypes) så de inte kan
+// glida isär. En upptäckt valuta utanför listan läggs ändå till i stället för
+// att tyst falla tillbaka på första posten — en <select> vars value saknar
+// option visar alltid fel.
+export function currencyOptions(current) {
+  if (!current || CURRENCY_CHOICES.some(([v]) => v === current)) return CURRENCY_CHOICES;
+  return [...CURRENCY_CHOICES, [current, current]];
 }
 
 const CONF_COLOR = { high: 'var(--good)', medium: 'var(--warn)', low: 'var(--fg-3)' };
@@ -198,13 +208,9 @@ export default function ColumnReviewStep({ headers, rows, suggestions, onConfirm
                           onChange={(e) => setDecision(i, { currency: e.target.value })}
                           style={SELECT_STYLE}
                         >
-                          <option value="kr">kr (SEK/NOK/DKK)</option>
-                          <option value="USD">USD</option>
-                          <option value="EUR">EUR</option>
-                          <option value="GBP">GBP</option>
-                          <option value="$">$</option>
-                          <option value="€">€</option>
-                          <option value="£">£</option>
+                          {currencyOptions(d.currency).map(([value, label]) => (
+                            <option key={value} value={value}>{label}</option>
+                          ))}
                         </select>
                       )}
                     </td>

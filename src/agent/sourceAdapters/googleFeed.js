@@ -62,11 +62,37 @@ export const PREFERRED_ORDER = [
 // produktsidas URL ser exakt ut som en bild-URL, så `Produktlänk` typades som
 // image-library — varje produktsida hade renderats som en trasig bild. Mina
 // egna testfeedar saknade <link>, vilket är varför de inte fångade det.
+//
+// 🔑 ROLLEN ÄR OCKSÅ KÄND, INTE BARA TYPEN. `Fler bilder` bär specens
+// `additional_image_link` (och Shopifys images[1..], och Woos galleri) — alltså
+// FLER VINKLAR av samma produkt, aldrig huvudbilden. Inferensen kunde inte veta
+// det: den härleder rollen ur namnet och faller tillbaka på 'main', så både
+// `Bild` och `Fler bilder` landade som "Huvudbild". Två huvudbildskolumner på
+// samma produkt är den tvetydighet som gör att katalogen väljer olika bild i
+// olika lägen. Mätt i kolumndoktorn mot nopong.com 2026-08-25.
 const KNOWN_TYPES = {
-  'Produktlänk': 'text',
-  'Bild': 'image-library',
-  'Fler bilder': 'image-library',
+  'Produktlänk': { type: 'text' },
+  'Bild': { type: 'image-library', imageRole: 'main' },
+  'Fler bilder': { type: 'image-library', imageRole: 'angle' },
 };
+
+/** Har källan redan sagt vad kolumnen ÄR — typ och (för bilder) roll? */
+function knownFor(name) {
+  return KNOWN_TYPES[name] || null;
+}
+
+/** Stämmer det som redan står där med källans egen kunskap? */
+function agrees(current, known) {
+  return current.type === known.type
+    && (known.type !== 'image-library' || current.imageRole === known.imageRole);
+}
+
+function withKnown(current, known, extra) {
+  const next = { ...current, ...extra, type: known.type };
+  if (known.type === 'image-library') next.imageRole = known.imageRole;
+  else delete next.imageRole;
+  return next;
+}
 
 /**
  * Samma korrigering, men på inferensens FÖRSLAG i stället för färdiga headers.
@@ -76,12 +102,9 @@ const KNOWN_TYPES = {
  */
 export function applyKnownTypesToSuggestions(headers, suggestions) {
   return suggestions.map((s, i) => {
-    const known = KNOWN_TYPES[headers[i]?.name];
-    if (!known || s.type === known) return s;
-    const next = { ...s, type: known, confidence: 'high', reason: 'Feed-specen definierar kolumnen' };
-    if (known === 'image-library') next.imageRole = s.imageRole || 'main';
-    else delete next.imageRole;
-    return next;
+    const known = knownFor(headers[i]?.name);
+    if (!known || agrees(s, known)) return s;
+    return withKnown(s, known, { confidence: 'high', reason: 'Feed-specen definierar kolumnen' });
   });
 }
 
@@ -91,12 +114,9 @@ export function applyKnownTypesToSuggestions(headers, suggestions) {
  */
 export function applyKnownTypes(headers) {
   return headers.map((h) => {
-    const known = KNOWN_TYPES[h.name];
-    if (!known || h.type === known) return h;
-    const next = { ...h, type: known };
-    if (known === 'image-library') next.imageRole = h.imageRole || 'main';
-    else delete next.imageRole;
-    return next;
+    const known = knownFor(h.name);
+    if (!known || agrees(h, known)) return h;
+    return withKnown(h, known);
   });
 }
 

@@ -15,6 +15,7 @@ import ColumnReviewStep from '../onboarding/ColumnReviewStep';
 import ActivationChecklist from '../onboarding/ActivationChecklist';
 import SampleStarterCard from '../onboarding/SampleStarterCard';
 import EmptyTableOnramp from '../onboarding/EmptyTableOnramp';
+import ImportFromUrlDialog from './ImportFromUrlDialog';
 import SkuBuilderModal from './SkuBuilderModal';
 import DataRowInspector from './inspectors/DataRowInspector';
 import CategoryRowInspector from './inspectors/CategoryRowInspector';
@@ -428,6 +429,7 @@ export default function TablePage() {
   const [importDialogCsv, setImportDialogCsv] = useState(null);
   const [importFileName, setImportFileName] = useState('');
   const [analyzing, setAnalyzing] = useState(null); // { suggestions } or null
+  const [importUrlOpen, setImportUrlOpen] = useState(false);
   const fileInputRef = useRef(null);
   const [searchParams] = useSearchParams();
 
@@ -578,6 +580,15 @@ export default function TablePage() {
             triggerStyle={TB_BTN}
             icon={<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" /><polyline points="14 2 14 8 20 8" /></svg>}
             items={[
+              // Butiks-adressen ligger FÖRST: den är den lättare vägen in för
+              // alla som inte lever i Excel, och den enda som tar med bilderna.
+              // Menyetiketten förblir "CSV" — rundturen hänger på tour-id:t.
+              {
+                label: t('importUrlMenu'),
+                title: t('importUrlTitle'),
+                onClick: () => setImportUrlOpen(true),
+                icon: <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" /><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" /></svg>,
+              },
               {
                 label: 'Import CSV',
                 title: t('importCsv'),
@@ -668,7 +679,10 @@ export default function TablePage() {
       {/* Content row: scrollable surface + (table view) dark right Inspector */}
       <div className="flex flex-1 min-h-0">
         <div className="flex-1 overflow-auto min-w-0 pb-4">
-          <EmptyTableOnramp onImportCsv={() => fileInputRef.current?.click()} />
+          <EmptyTableOnramp
+            onImportCsv={() => fileInputRef.current?.click()}
+            onImportUrl={() => setImportUrlOpen(true)}
+          />
           <SampleStarterCard />
           <ActivationChecklist />
           {showProducts && !productsCollapsed && viewMode === 'table' && (
@@ -755,6 +769,9 @@ export default function TablePage() {
           onClose={() => { setImportDialogCsv(null); setImportFileName(''); }}
         />
       )}
+
+      {/* Butiks-/feed-adress → kolumndoktorn → tabellen */}
+      {importUrlOpen && <ImportFromUrlDialog onClose={() => setImportUrlOpen(false)} />}
 
       {/* Analyze columns modal — re-runs inference on the current table */}
       {analyzing && (
