@@ -2587,6 +2587,58 @@ funktioner) — behörighetsklassificeraren blockerade `supabase functions deplo
 auto-läge; Calle byter läge.
 
 ---
+id: hero-url-live-taste
+status: todo
+priority: P1
+tags: [growth, funnel, landing, kaisa, ingest, guest]
+created: 2026-08-25
+---
+## Egen butiks-URL direkt i hjälten — "smakprov" för gäst, sen grind
+
+Calle 2026-08-25: "tillåt folk att testa med egen URL direkt på gäst-landningssidan
+i test-Kaisa. Drar in typ max 3 produkter, färg/vibe/känsla. Max 2 försök per IP och
+session, sen till demo eller signup."
+
+**Detta ÄNDRAR beslutet från 2026-08-23** ("BUTTONS ONLY på publika sidan — lägg
+INTE till ett fritextfält i hjälten"). Skillnaden som gör omprövningen rimlig: det
+gamla beslutet gällde fritext som måste TOLKAS (och kan falla på
+`kaisa_hero_fallback`). En URL är ett entydigt fält med deterministiskt utfall.
+
+### Det som redan finns (inget nytt behöver byggas)
+- `ingest-store` har gästlana med per-IP-tak som bokförs FÖRE arbetet (888e649).
+- Design-benet har TVÅ vägar: VLM (inloggningsgrindad) och **DOM-proben, som
+  varken kräver konto eller kostar tokens**. Verifierat i prod 2026-08-25:
+  nopong.com fick färger+typsnitt som GÄST; allbirds föll till LOGIN_REQUIRED för
+  att dess DOM-probe inte hittade något användbart. "Färg, vibe och känsla" för en
+  gäst är alltså redan möjligt till 0 kr.
+- Funnel-vokabulären finns: `KAISA_HERO.FLOW/BUILT/CTA/FALLBACK` i activation.js,
+  och FLOW har redan `via: 'chip' | 'text'` — fritext var förutsedd i eventformen.
+
+### Att bygga
+1. URL-fält i hjälten (ersätter inte chipsen — de blir exempel bredvid).
+2. Server: `limit`-parameter till `ingest-store` så ett landningssidesanrop hämtar
+   3 produkter i stället för 24. Billigare och snabbare — hjälten ska kännas snabb.
+3. Design via DOM-proben, aldrig VLM, på den publika ytan. Faller proben → visa
+   produkterna ändå med en av våra egna paletter, aldrig ett fel.
+4. Tak: 2 försök per IP+session, sen grind → demo eller signup.
+5. Samma funnel i demon (`/demo/onboarding` har redan fältet men ingen grind-logik
+   som leder VIDARE efter försöket).
+
+### 🔑 Öppen risk som måste lösas innan bygget
+Per-IP-tak på en PUBLIK landningssida träffar delade IP:n: kontor, mobiloperatörers
+NAT, konferenser. Precis Calles lanseringspublik — flera i samma nätverk kan bränna
+varandras försök och mötas av en grind de inte förtjänat. Alternativ att välja
+mellan: (a) sessions-/cookiebaserat tak som primärt + IP-tak bara som
+missbruks-broms med mycket högre tröskel, (b) proof-of-work/turnstile i stället för
+tak, (c) acceptera och gör grindtexten generös ("du har testat klart — öppna demon").
+
+### Funnel-arbetet i stort (Calles ord: "funnel-arbete är något vi behöver fokusera på")
+Egen genomlysning värd ett eget kort när det här är byggt: mät var besökaren
+faktiskt tappas mellan landning → smakprov → demo/signup → första import → första
+export. Vokabulären finns; det som saknas är brygg-stegen och att någon TITTAR på
+siffrorna.
+
+---
 id: store-url-visibility
 status: done
 priority: P1
