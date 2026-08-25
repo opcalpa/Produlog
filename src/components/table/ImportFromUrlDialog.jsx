@@ -92,6 +92,12 @@ export default function ImportFromUrlDialog({ onClose }) {
               onChange={(e) => { setUrl(e.target.value); if (error) setError(''); }}
               onKeyDown={(e) => { if (e.key === 'Enter') fetchIt(); }}
               placeholder={t('obStorePlaceholder')}
+              // Samma mobilregler som onboardingens fält: URL-tangentbord utan
+              // att versalisera eller rättstava en domän. INTE type="url" —
+              // det kräver ett schema, och vi ber om "tekla.com".
+              inputMode="url"
+              autoCapitalize="off"
+              autoCorrect="off"
               spellCheck={false}
               style={{
                 width: '100%', marginTop: 16, height: 40, padding: '0 12px',

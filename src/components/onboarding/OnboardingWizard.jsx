@@ -31,6 +31,23 @@ import useGenerationStore from '../../store/useGenerationStore';
 import ColumnReviewStep from './ColumnReviewStep';
 import { useT } from '../../i18n/useI18n';
 
+// 🔑 INTE type="url". Vi BER folk skriva "tekla.com" — och `type="url"` kräver
+// ett schema, så fältet står som ogiltigt (`Ange en webbadress`) hela tiden
+// någon skriver precis det vi bad om. Mätt på iPhone-viewport 2026-08-25:
+// checkValidity() = false för "tekla.com". Det fungerar i dag bara för att vi
+// aldrig frågar webbläsaren om giltighet — en form-wrapper eller en :invalid-
+// regel hade tystat dörren utan att någon förstod varför.
+//
+// `inputMode="url"` ger ändå mobiltangentbordet med .com och /, och de tre
+// av-flaggorna hindrar att telefonen versaliserar eller rättstavar en domän.
+const URL_FIELD_PROPS = {
+  type: 'text',
+  inputMode: 'url',
+  autoCapitalize: 'off',
+  autoCorrect: 'off',
+  spellCheck: false,
+};
+
 
 // `looksLikeFeedUrl` och kaskaden feed↔butik bodde här tills 2026-08-25. De
 // flyttade till src/lib/feedImport.js när Kaisa, editorn och landningssidan
@@ -312,15 +329,15 @@ function DataStep({ choice, setChoice, industry, onBrowseCsv, onCsvFile, onFeedU
             <div className="pl-fg-3" style={{ fontSize: 11, marginBottom: 10, lineHeight: 1.5 }}>
               {t('obFeedHint')}
             </div>
-            <div style={{ display: 'flex', gap: 8 }}>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
               <input
-                type="url"
+                {...URL_FIELD_PROPS}
                 value={feedUrl}
                 onChange={(e) => setFeedUrl(e.target.value)}
                 onKeyDown={(e) => { if (e.key === 'Enter' && !feedState?.loading) { e.preventDefault(); onFeedUrl?.(feedUrl); } }}
                 placeholder={t('obStorePlaceholder')}
                 className="pl-input pl-mono"
-                style={{ flex: 1, padding: '10px 12px', fontSize: 12 }}
+                style={{ flex: '1 1 200px', minWidth: 0, padding: '10px 12px', fontSize: 12 }}
               />
               <button
                 type="button"
@@ -799,15 +816,17 @@ function GenerateFlow({ onBack, onSkip, onGenerate, demoMode = false }) {
             ) : (
               <>
                 <div className="pl-fg-3" style={{ fontSize: 11, marginBottom: 10, lineHeight: 1.5 }}>{t('obFeedHint')}</div>
-                <div style={{ display: 'flex', gap: 8 }}>
+                {/* Radbryts på mobil: på 390 px blev fältet 184 px brett bredvid
+                    knappen, och en butiksadress fick plats med ~15 tecken. */}
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
                   <input
-                    type="url"
+                    {...URL_FIELD_PROPS}
                     value={feedUrl}
                     onChange={(e) => setFeedUrl(e.target.value)}
                     onKeyDown={(e) => { if (e.key === 'Enter' && !feedState.loading) { e.preventDefault(); fetchFeed(feedUrl); } }}
                     placeholder={t('obStorePlaceholder')}
                     className="pl-input pl-mono"
-                    style={{ flex: 1, padding: '10px 12px', fontSize: 12 }}
+                    style={{ flex: '1 1 200px', minWidth: 0, padding: '10px 12px', fontSize: 12 }}
                   />
                   <button
                     type="button"
