@@ -4,3 +4,5 @@ rapport-fasC-pdf.md
 2026-08-20-rapport-dirigent-skiva2-inloggad.md
 2026-08-20-rapport-omtest-byredo-font-fix.md
 2026-08-20-rapport-omtest-katalogbyte-reaktivt.md
+2026-08-25-rapport-genomlysning-pass1.md
+2026-08-25-rapport-genomlysning-pass2.md

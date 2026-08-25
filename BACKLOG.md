@@ -207,6 +207,104 @@ Ett klick siktat på chevronen (för att öppna katalogmenyn) landar i stället 
 REPRO: klicka ~40px till höger om katalognamnet i toppraden.
 NÄSTA: gör tomrummet efter namnet icke-klickbart för redigering, eller krymp fältet till textens bredd.
 
+## Cowork-triage 2026-08-25 — Pass 1 (gäst utan konto)
+Triagerat av cowork-vakten ur `2026-08-25-rapport-genomlysning-pass1.md` — persona Vanessa, gäst utan konto, butiks-URL som huvudväg in, prod desktop utloggat. Verdict: vägen in fungerar tekniskt men gästen möter tre väggar utan förklaring — en osynlig importkvot som ljuger om orsaken, en PDF-export som tystnar, och en "Spara mina data"-knapp som kastar bort allt och landar på startsidan; Cowork tappade Vanessa i steg 8. Noll konsolfel under passet. Ej triagerat av Calle.
+
+## "SIGN UP TO SAVE YOUR DATA" kastar bort arbetet och landar på startsidan (Cowork-fynd, blocker)
+Gäst bygger en katalog i `/demo/catalog`, klickar `SIGN UP TO SAVE YOUR DATA` uppe till höger → navigerar till `https://getprodulog.com/` (marknadsstartsidan, scrollY 0). Ingen registreringsmodal öppnas, katalogen är oåterkallelig borta, och att gå tillbaka till `/demo/catalog` ger bara brand-väljaren. Knappen är en `<button>` utan `href` — JS-handlern navigerar fel. Registreringsmodalen finns och är bra (nås via `START FREE →`) men nämner aldrig katalogen hon just byggde.
+REPRO: `/demo/catalog` → `OPEN MAJA →` → klicka `SIGN UP TO SAVE YOUR DATA`.
+NÄSTA: knappen ska öppna registreringsmodalen direkt med katalogen kvar i bakgrunden och ett löfte om att den följer med.
+
+## Osynlig gästkvot ger felaktigt UI-meddelande som döljer orsaken (Cowork-fynd, allvarligt)
+Efter 2–3 lyckade gästimporter svarar servern korrekt 429 med `"You have tried a few shops already. Create a free account to keep importing."`, men UI:t slänger den texten och visar i stället en egen mening som motsäger sig själv ("no account needed" i samma andetag som "create an account"). Vanessa får aldrig veta att hon förbrukat sina fria försök och läser det som att produkten inte kan importera hennes butik.
+REPRO: importera 2–3 butiker i följd som gäst i `/demo/onboarding`, sedan valfri fjärde adress.
+NÄSTA: visa `error`-fältet från 429-svaret rakt av i UI:t. (Gjorde `bellroy.com`-testet i passet ogiltigt — behöver köras om med färsk kvot.)
+
+## Gymshark-import: samma indata gav fel första gången, lyckades vid omkörning (Cowork-fynd, allvarligt)
+Tre identiska försök med `gymshark.com`: #1 rött fel ("could not find any products"), #2 lyckades, #3 (efter reload) 429-kvot. Vanessa gör inte om ett misslyckat försök en gång till — hon läser felet som "min butik funkar inte här" och lämnar. `nopong.com` (WooCommerce) lyckades däremot på första försöket.
+REPRO: skriv `gymshark.com` utan protokoll, klicka FETCH, upprepa.
+NÄSTA: hitta varför första anropet failar (timing/cold start?) så första försöket blir det som lyckas.
+
+## Klistra-in-flödet hänger 30s på "Working…" och byter sedan till orelaterad modal (Cowork-fynd, allvarligt)
+Klistra `allbirds.com` i katalogen (Cmd+V), väljer `Both — data + look`. `ingest-store` svarar 429 på under en sekund, men modalen står kvar på "Working…" i ~30s och byter sedan till en modal med rubriken "Sign up to upload images" — utan koppling till vad som gjordes. `capture-site` (stilen) lyckades (200) samtidigt som `ingest-store` (produkterna) gav 429, och ingen del av det syns för användaren.
+REPRO: klistra en shop-URL utanför textfält (global drop) som gäst efter kvoten är förbrukad.
+NÄSTA: modalen ska reagera på 429-svaret direkt i stället för att timea ut till fel state; visa vad som lyckades/misslyckades (stil vs produkter separat).
+
+## PDF-exporten tystnar utan bekräftelse eller fel (Cowork-fynd, allvarligt)
+`EXPORT → DOWNLOAD PDF` som gäst: knappen visar "⟳ PREPARING PDF…" i ~35s, sedan stängs hela export-dialogen av sig själv — ingen toast, ingen bekräftelse, inget felmeddelande. Användaren vet inte om en fil laddades ner. Knappen ser dessutom helt öppen ut (ingen gräns-markering) till skillnad från "Share Catalog" som ärligt säger "Sign in to publish".
+REPRO: som gäst, `/demo/catalog` → Export → Download PDF, vänta ut den.
+NÄSTA: antingen är PDF gratis för gäster (säg det, visa resultat) eller så är den inte (säg det innan de 35 sekunderna).
+
+## "Reload"-toast för ny version kan radera ett osparat gäst-demo (Cowork-fynd, allvarligt)
+Två motsägande meddelanden syns samtidigt: headerbandet "DEMO — NOT SAVED, DON'T RELOAD" och en toast "A new version of Produlog is available. RELOAD ×". RELOAD är den enda framträdande knappen i toasten — klickar hon den förlorar hon allt gäst-arbetet.
+REPRO: bygg en gäst-demo tills version-toasten dyker upp.
+NÄSTA: undertryck version-toasten helt i gästläge, eller varna explicit att den raderar demot.
+
+## Genererad demokatalog ser oavslutad ut på flera punkter samtidigt (Cowork-fynd, allvarligt)
+Fyra separata symptom i samma katalog: (1) omslaget är 65% tom röd yta utan titel/bild/säsong, med redigerar-platshållaren "+ CONTACT DETAILS" synlig direkt på sidan; (2) sida 2 "Collection" innehåller instruktionstexten "Add a collection title and image in the sidebar…" — den följer med i export; (3) produktsidor har bara 2 produkter per A4 med ~45% tom yta under; (4) vibe-fältet ("calm nordic, muted, lots of white space") påverkar inte omslaget — resultatet blev brandgul-rött trots att verktygsraden säger `MALL Nordic Minimal`.
+REPRO: `/demo/onboarding` → skriv en vibe → generera katalog → granska omslag + sida 2 + produktsidor.
+NÄSTA: minst dölj editor-affordances (platshållartext) i genererad output; utred varför vibe-fältet inte styr omslagsfärg.
+
+## Blandat språk i UI:t trots engelsk språkinställning (Cowork-fynd, allvarligt)
+`localStorage['produlog-lang'] === "en"` och `<html lang="en">`, men verktygsraden i katalogen visar hårdkodad svenska: `MALL`, `GRUPPERING`, `BILDROLLER`, `KOLUMNTYPER`, `VARUMÄRKE`, samt värden som `Från bildbiblioteket`, `8 kolumner`, och vibe-platshållaren `skandinaviskt, dämpat, editorial · lyxigt mörkt · warm earthy`. Detta är statiska UI-strängar, inte serverfelmeddelanden.
+REPRO: sätt `produlog-lang` till `en`, öppna katalogverktygsraden.
+NÄSTA: hitta och i18n:a de hårdkodade svenska strängarna i verktygsraden/vibe-platshållaren.
+
+## Två "sample data"-vägar med väldigt olika kvalitet, den sämre är mest framträdande (Cowork-fynd, skav)
+`TRY IT WITH SAMPLE DATA` i onboardingen ger platshållar-SVG:er med text som "Lifestyle"/"Almond" — ser billigt ut. `/demo/catalog → OPEN MAJA →` ger en genuint vacker katalog med äkta foto. Onboardingens stora gröna knapp pekar på den sämre av de två. Dessutom: hjältesektionens CTA lovar ett URL-fält som inte finns på hjälten, och landningen efter "TRY IT WITH YOUR REAL SHOP" möts av "TRY IT WITH SAMPLE DATA" som mest dominanta knapp.
+REPRO: startsidan → jämför hjälte-CTA:er och deras landningar.
+NÄSTA: låt den bästa demon (Maja-katalogen) vara den som visas framträdande.
+
+## Kaisa som gäst är en nyckelordsmatchare men presenterar sig som fri-text-assistent (Cowork-fynd, skav)
+Hälsningen lovar "Tell me what you want and I'll do it", men fri text ("hello kaisa") ger "I can't map that to an action yet… sign in and I'll understand free-form requests too". Exempelprompterna är dessutom hårdkodade till fel katalog (föreslår en apotekscremeprodukt i en linne-brand).
+REPRO: skriv valfri fri text till Kaisa som gäst i en icke-default brand.
+NÄSTA: sätt förväntan rätt redan i hälsningen; matcha exempelprompter mot aktiv katalog.
+
+## Samlingsfynd: mindre skav från gäst-passet (Cowork-fynd, skav)
+"the first 24 of 50 products" visas identiskt oavsett faktiskt butiksstorlek (påstående som blir fel). Katalognamnet i brödsmulan hänger kvar från förra demot tills reload. "USE A DIFFERENT SOURCE" markerar inte gammal text i fältet (`gymshark.comnopong.com`-buggen). "Ready to publish ✓" och "NOT SAVED" visas samtidigt. Bildmatchningssteget visar ingen bild, bara en färgad ruta — går inte att svara på frågan. Kaisa-panelen klipps av högerkanten.
+NÄSTA: samla som småfixar, ingen är blockerande enskilt.
+
+## Cowork-triage 2026-08-25 — Pass 2 (CSV/butiks-väg, utloggat demo)
+Triagerat av cowork-vakten ur `2026-08-25-rapport-genomlysning-pass2.md` — persona Håkan + Vanessa, kört utloggat i `/demo` mot prod v2.4.0 (CSV-väg, butiks-väg, kolumndoktor, katalog, PDF, persistens). Verdict: importen är imponerande bra (semikolon-CSV, åäö, priser, kategorinivåer landar rätt, gamla artikelnummer-buggen borta) — men det som byggs i demo når aldrig PDF:en och överlever inte en navigering, så Håkan och Vanessa tappas i köpögonblicket. Noll konsolfel. Ej triagerat av Calle.
+
+## "Download PDF" renderar en helt annan katalog än den som visas i editorn (Cowork-fynd, blocker)
+Import av 8 lampor i Nordbrenn-demon ger en 6-sidig katalog i editorn, men Download PDF ger 4 sidor av Nordbrenns orörda standardkatalog utan Håkans produkter. Orsak: `/api/render-pdf` seedas bara med `produlog-active-team-id` och `auth: null` — allt användaren faktiskt gjort ligger i localStorage och följer aldrig med till den headless-renderade servern. Verifierat med tre olika kataloger: alla ger identisk PDF-byte-storlek (3 340 176 byte) oavsett redigering.
+REPRO: `/demo` → Nordbrenn → CSV → Import → DESIGN (fler sidor än 4) → Export → Download PDF → räkna sidor.
+NÄSTA: bekräfta om `auth` skickas för inloggade (då hämtas sparad data serverside och detta är demo-only) — men demot är ändå det som ska sälja produkten.
+
+## Butiksimport i demo försvinner vid nästa navigering (Cowork-fynd, allvarligt)
+Import av 24 Gymshark-produkter via "From shop / feed URL" syns korrekt i tabell och katalog (12 A4-sidor). Navigera `/demo/catalog → /demo` och tabellen visar exempeldata igen, noll träffar på Gymshark — även efter 18s väntan. Ett fönster fanns där katalogvyn och tabellvyn sa emot varandra samtidigt. Demo-väljarens text "Nothing is saved; your own data stays untouched" läses av användaren som "min riktiga data rörs inte", inte "ditt arbete raderas vid flikbyte".
+REPRO: `/demo` → CSV → From shop/feed URL → `gymshark.com` → Apply → DESIGN → TABLES.
+NÄSTA: antingen behåll importerad data under sessionen, eller varna tydligt innan import att demo inte sparas.
+
+## Omslaget behåller exempelvarumärket efter butiksimport i demo (Cowork-fynd, allvarligt)
+Efter import av 24 Gymshark-produkter står omslaget kvar med "MAJA LINEN STUDIO · … · LONG DAYS, SLOW CLOTH" och en text som påstår åtta linneplagg ovanpå de 24 importerade träningsplaggen. Regeln att inloggades varumärke aldrig ska skrivas över är rätt, men demots exempelvarumärke är inte användarens identitet och bör inte skyddas på samma sätt.
+NÄSTA: låt omslaget följa importen i utloggat demo-läge, eller fall tillbaka på neutral text.
+
+## Sidräknaren fastnar på "Page 1 of …" efter större import (Cowork-fynd, allvarligt)
+Med 24 produkter renderas 12 sidor korrekt i DOM (794×1123px, A4), men verktygsfältets räknare stod kvar på "Page 1 of …" i över 40s och sidopanelen visade fel antal poster. Med 8 produkter (Håkans lampor) löste räknaren sig korrekt till "Page 1 of 6".
+NÄSTA: om pagineringen är dyr vid stora importer, visa en spinner i stället för en ellips som aldrig försvinner.
+
+## `/demo/tables` renderar ett tomt appskal vid direktnavigering (Cowork-fynd, skav)
+`https://getprodulog.com/demo/tables` ger bara header, brand-väljare och brödsmula — ingen tabell, inget verktygsfält (`document.body.innerText.length === 210` efter 10s). Inga konsolfel. `/demo` fungerar normalt. Alla som bokmärker/delar tabell-URL:en landar på en tom app.
+NÄSTA: antingen redirecta `/demo/tables` till fungerande state, eller fixa direktnavigeringen.
+
+## CSV-import: "Replace all" är förvalt och enda primärknappen, riskerar oavsiktlig skrivning (Cowork-fynd, skav)
+Steg 3 av 3 i CSV-importen: "Replace all" (märkt "⚠ DESTRUCTIVE") är förmarkerat, "Add rows" (märkt "✓ 16 products") är omarkerat, och knappen heter "REPLACE AND IMPORT". En användare som klickar Continue/Continue/Continue skriver över allt.
+NÄSTA: byt förval till "Add rows", eller låt primärknappens text spegla vad som faktiskt är valt.
+
+## CSV-importen saknar kolumndoktor som butiksimporten har (Cowork-fynd, skav)
+Butiksimporten har en stark kolumndoktor ("Review your columns", typade gissningar per kolumn). CSV-menyns flöde är bara File → Preview → Replace/merge — ingen granskning/godkännande av kolumntolkning, trots att gissningarna faktiskt blev rätt i testet. Ej testat om det inloggade onboarding-flödet har kolumndoktorn.
+NÄSTA: återanvänd samma kolumndoktor-steg i CSV-menyns flöde som i butiksimporten.
+
+## Kategorinivå 4 visar råa maskin-taggar från feeden (Cowork-fynd, skav)
+Gymshark-importens Kategori 1–4 blir `Womens / Apparel / SS Tops / crew_neck` — den fjärde nivån är en oformaterad snake_case-tagg.
+NÄSTA: antingen humanisera taggen (title-case, understreck→mellanslag) eller hoppa över kategorinivåer som inte är läsbara.
+
+## localStorage växer med ett nytt workspace per demo-besök, städas aldrig (Cowork-fynd, idé)
+111 nycklar, 13 olika `ws-<uuid>`-workspaces, 0,63 MB totalt vid mättillfället — långt från 5MB-taket men växer monotont och kommer förr eller senare ge ett ospårbart "kunde inte spara".
+NÄSTA: återanvänd samma demo-workspace-id per session, eller rensa gamla workspaces vid uppstart.
+
 ---
 id: card-field-order-override
 status: done
