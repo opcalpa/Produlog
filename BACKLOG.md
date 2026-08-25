@@ -2482,6 +2482,16 @@ tags: [editor, inspector, ux]
 created: 2026-08-24
 ---
 ## "Den här sidan" för sid-möbler på produktsidor (bakgrund, marginal)
+
+**+ MILJÖBILDEN (Calle 2026-08-25):** "Såg att man kan aktivera Lifestyle image i
+inspektorn, och det blir automatiskt Alla sidor när en produktsida är markerad. En sådan
+funktion måste kunna aktiveras på en unik produktsida — vad är sannolikheten att man
+vill ha det på VARJE sida, i exakt samma position?" Läget: `lifestyleEnabled/Edge/Size`
+är katalog-globala i documentStyles, och lifestyleBand.js säger uttryckligen att bandets
+FOTAVTRYCK måste vara lika på alla datasidor (mätningsbaserad paginering) — bara BILDEN
+varierar per sida i dag. Per-sida PÅ/AV kräver alltså att pagineringen tål sidor med
+olika innehållsbredd, eller att bandet på "av"-sidor ersätts av tomrum med samma mått
+(fulare, men billigt). Ta beslutet tillsammans med kortets övriga per-sida-möbler.
 Steg 1 ur [[scope-vocabulary-per-anchor]]. Vanligaste riktiga önskan: "gör kapitelöppnaren mörk", "ge den här uppslaget mer luft".
 
 LÄGET IDAG: special-sidor HAR per-sida-färger — `page.customBg` / `customTextColor`, satta via `setPageColors(pageId, colors)` (useCatalogPageStore.js:486) och lästa i DocumentPreview.jsx:602 (`entry.type === 'special' && entry.page?.customBg`). **Produktsidor har ingenting** — de faller på globala `documentStyles.catalogBgColor`, och det finns inte ens en post per datasida att hänga något på (`pageOrder` har EN `__data_pages__`-post).
@@ -2730,6 +2740,62 @@ primär.** Parkerad tills efter nätverkslanseringen.
 översätter via i18n och faller tillbaka på serverns text. Kräver edge-deploy (två
 funktioner) — behörighetsklassificeraren blockerade `supabase functions deploy` i
 auto-läge; Calle byter läge.
+
+---
+id: catalog-direct-manipulation
+status: todo
+priority: P1
+tags: [editor, ux, drag-drop, context-menu, agentic]
+created: 2026-08-25
+---
+## Styr katalogen direkt från förhandsvisningen: dra-och-släpp fältordning + högerklick
+
+Calle 2026-08-25: "En större men dröm-feature: inte bara drag-n-drop i vänsterpanelen
+(Produktinfo) för kolumnordning, utan direkt i katalogen. Superviktig. Kanske även
+högerklick där som leder till Visa › Produkter / Produktinfo, så man styr katalogen
+direkt från förhandsvisningsytan."
+
+**Läget:** fältordningen på kort är antingen "smart" (namn → beskrivning → övrigt → pris,
+PreviewCards.jsx) eller tabellens egen ordning (`cardFieldOrder: 'table'`). Fälten bär
+redan `data-role` + `data-element-id` — samma objektkontrakt som smart guides och
+fria objekt använder. CatalogContextMenu.jsx finns (generisk items-lista).
+
+**Att bygga:**
+1. Dra ett fält på ett kort → ny ordning skrivs som `ds.cardFieldOrder = [colId…]` (ny
+   tredje form utöver 'smart' | 'table'), genom EN store-action, ångerbar. Gäller alla
+   kort (det är en katalogregel, inte en per-kort-regel).
+2. Högerklick på ett fält/kort → "Visa/dölj det här fältet", "Fältordning…",
+   "Produkter…" — samma actions som Produktinfo-panelen, öppnade från ytan.
+3. Agentläsbart (se minnet agentic_legible): Kaisa ska kunna säga "pris överst" via
+   samma cardFieldOrder-form. Vokabulär + decisions[].
+
+Skyddsräcke 1: additivt, bara publika store-actions, manuellt läge orört.
+
+---
+id: visual-mode-fits-checked-fields
+status: todo
+priority: P2
+tags: [editor, layout, cards, pagination]
+created: 2026-08-25
+---
+## Visual-läget ska ge plats åt de fält användaren bockat i — inte tvärtom
+
+Calle 2026-08-25: "När jag kör Visual får vi inte med någon beskrivning alls, den får
+inte plats för bilderna är så otroligt stora. Beskrivningen ska kunna visas i Visual —
+då får bilderna bli mindre och färre per sida. Användaren väljer alltid vilken info som
+är ibockad."
+
+**Halva orsaken var inte plats:** korten letade efter kolumnnamn med "desc", så
+"Beskrivning" — namnet vår egen import ger — matchade aldrig. Svenska kataloger
+renderade ALDRIG en beskrivning på kort. Fixat 2026-08-25 (isDescriptionHeader i
+cardColumns, EN regel för Cards + Editorial). Verifiera först att beskrivningen nu syns
+innan resten byggs.
+
+**Kvar:** när ibockade textfält inte får plats i kortets höjd ska layouten ge vika —
+bildens andel av kortet minskar och/eller kort-per-sida sänks — i stället för att
+klippa (WebkitLineClamp: 1 i dag). Princip: ibockat fält = kontrakt; bildstorlek och
+täthet är det som förhandlas. Bygg som en regel i `solveItemsPerRow`/cardDensity med
+decisions[], inte som en specialfix.
 
 ---
 id: plg-feature-discovery

@@ -7,7 +7,7 @@ import { pickTextColor, luminance } from '../../utils/contrast';
 import useAutoCutoutStore from '../../store/useAutoCutoutStore';
 import { resolveHeroCutout } from '../../lib/heroCutout';
 import { heroRoleFor } from '../../lib/imageRoleColumns';
-import { placeholderInitial, isPriceHeader, isWholesaleName, wholesalePriceColumnIndex, NAME_PATTERNS, fallbackNameIndex } from '../../utils/cardColumns';
+import { placeholderInitial, isPriceHeader, isDescriptionHeader, isWholesaleName, wholesalePriceColumnIndex, NAME_PATTERNS, fallbackNameIndex } from '../../utils/cardColumns';
 
 function HeroImage({ src, focalX, focalY, bgColor, productName, sku, categoryName, accentColor, font, elementId, styleOverride, treatment }) {
   const [failed, setFailed] = useState(false);
@@ -183,10 +183,9 @@ export default function PreviewEditorial({
     if (ci === nameColIndex) continue;
     const header = headers[ci];
     if (!header) continue;
-    const lowerName = header.name.toLowerCase();
     if (priceColIndex === null && isPriceHeader(header)) {
       priceColIndex = ci;
-    } else if (!descColIndex && (lowerName.includes('desc') || lowerName.includes('about') || lowerName.includes('detail'))) {
+    } else if (!descColIndex && isDescriptionHeader(header)) {
       descColIndex = ci;
     } else {
       otherColumns.push(ci);

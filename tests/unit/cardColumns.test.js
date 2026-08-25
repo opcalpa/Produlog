@@ -4,6 +4,8 @@ import {
   SKU_PATTERNS,
   isPriceName,
   isPriceHeader,
+  isDescriptionHeader,
+  descriptionColumnIndex,
   priceColumnIndex,
   isWholesaleName,
   isWholesaleHeader,
@@ -313,5 +315,26 @@ describe('fallbackNameIndex — the last-resort pick agrees with nameColumnIndex
       const all = hs.map((_, i) => i);
       expect(fallbackNameIndex(all, hs)).toBe(nameColumnIndex(hs));
     }
+  });
+});
+
+describe('isDescriptionHeader — EN regel, svenska namn inkluderade', () => {
+  // 🔑 "Beskrivning" är namnet VÅR EGEN import ger kolumnen, och korten hittade
+  // den aldrig: två renderare letade var för sig efter "desc". Svenska kataloger
+  // renderade aldrig en beskrivning, och det lästes som platsbrist.
+  it('känner igen svenska och engelska beskrivningskolumner', () => {
+    for (const name of ['Beskrivning', 'beskrivning', 'Kort beskrivning', 'Description', 'Product description', 'About', 'Details', 'Produkttext', 'Om produkten', 'Brödtext']) {
+      expect(isDescriptionHeader({ name }), name).toBe(true);
+    }
+  });
+  it('tar inte namn, SKU, pris eller kategori för en beskrivning', () => {
+    for (const name of ['Produktnamn', 'Name', 'SKU', 'Pris', 'Price', 'Kategori 1', 'Bild', 'Material', 'Färg']) {
+      expect(isDescriptionHeader({ name }), name).toBe(false);
+    }
+    expect(isDescriptionHeader(null)).toBe(false);
+  });
+  it('descriptionColumnIndex hittar första', () => {
+    expect(descriptionColumnIndex([{ name: 'SKU' }, { name: 'Produktnamn' }, { name: 'Beskrivning' }])).toBe(2);
+    expect(descriptionColumnIndex([{ name: 'SKU' }])).toBe(-1);
   });
 });

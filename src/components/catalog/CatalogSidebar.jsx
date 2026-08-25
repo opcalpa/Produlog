@@ -72,12 +72,15 @@ export default forwardRef(function CatalogSidebar({
   const hasActiveImages = hasActiveImageLibrary(productImageType, categoryImageType);
   const imageRoleColumns = resolveImageRoleColumns(documentStyles, hasActiveImages);
   const imageRoleColumnPositions = resolveImageRoleColumnPositions(documentStyles, imageRoleColumns);
-  // Which accordion section is open. '' = all collapsed. Single-open: opening
-  // one closes the others (the section menu stays compact next to the SIDOR
-  // rail). Was the tab-rail's activeTab; kept the name so focusStyleSection and
-  // the produlog:sidebar-tab event still drive it unchanged. Default 'content'
-  // now that the PAGES section moved into the SIDOR rail.
-  const [activeTab, setActiveTab] = useState('content');
+  // Which accordion sections are open — a SET, not one id. Single-open gjorde
+  // att INNEHÅLL (vilka fält som är ibockade) och DESIGN (Tabell/Visual) aldrig
+  // syntes samtidigt; Calle 2026-08-25: "jobbigt att flippa Tabell vs Visual
+  // och sedan inte direkt kunna ändra vilken info som är iklickad, eller bara
+  // se detta". Nu stänger en sektion bara sig själv. focusStyleSection och
+  // produlog:sidebar-tab ÖPPNAR sin sektion utan att stänga andra.
+  const [openTabs, setOpenTabs] = useState(() => new Set(['content']));
+  const isTabOpen = (id) => openTabs.has(id);
+  const openTab = (id) => setOpenTabs((cur) => (cur.has(id) ? cur : new Set([...cur, id])));
   const [showInspector, setShowInspector] = useState(false);
   const t = useT();
 
@@ -86,22 +89,26 @@ export default forwardRef(function CatalogSidebar({
   useEffect(() => {
     function onTab(e) {
       if (!e.detail) return;
-      setActiveTab(e.detail);
+      setOpenTabs((cur) => (cur.has(e.detail) ? cur : new Set([...cur, e.detail])));
     }
     window.addEventListener('produlog:sidebar-tab', onTab);
     return () => window.removeEventListener('produlog:sidebar-tab', onTab);
   }, []);
 
-  // Toggle a section: click the open header to collapse it, any other to open.
+  // Toggle a section: only itself — the others stay as they are.
   function handleTabClick(id) {
-    setActiveTab((cur) => (cur === id ? '' : id));
+    setOpenTabs((cur) => {
+      const next = new Set(cur);
+      if (next.has(id)) next.delete(id); else next.add(id);
+      return next;
+    });
   }
 
   // Accordion section header — same icon + caps label + dark-chrome styling as
   // the former tab rail, now a full-width expandable row.
   function renderSectionHeader(id) {
     const tab = TABS.find((x) => x.id === id);
-    const open = activeTab === id;
+    const open = isTabOpen(id);
     return (
       <button
         onClick={() => handleTabClick(id)}
@@ -145,7 +152,7 @@ export default forwardRef(function CatalogSidebar({
       return;
     }
 
-    setActiveTab('design');
+    openTab('design');
     requestAnimationFrame(() => {
       setTimeout(() => {
         const targetMap = {
@@ -215,7 +222,7 @@ export default forwardRef(function CatalogSidebar({
           separate panel to the left now. */}
       <div className="flex-1 min-h-0 overflow-y-auto sidebar-scroll flex flex-col">
         {renderSectionHeader('content')}
-        {activeTab === 'content' && (
+        {isTabOpen('content') && (
           <div className="pl-panel-dark p-5 flex flex-col gap-5">
             {/* Products first: you pick WHICH products belong in the catalog
                 before deciding WHAT info to show about them. Filters flattened:
@@ -267,7 +274,7 @@ export default forwardRef(function CatalogSidebar({
         )}
 
         {renderSectionHeader('design')}
-        {activeTab === 'design' && (
+        {isTabOpen('design') && (
           <div className="pl-panel-dark p-5 flex flex-col gap-5">
             {/* Primary Table/Visual switch surfaced here too — it's a
                 catalog-wide presentation decision, so it belongs with the
@@ -379,7 +386,7 @@ export default forwardRef(function CatalogSidebar({
         )}
 
         {renderSectionHeader('assets')}
-        {activeTab === 'assets' && (
+        {isTabOpen('assets') && (
           // Single-section panel — the assets library (place on page / set as bg).
           <div className="pl-panel-dark" style={{ padding: '12px 14px' }}>
             <CatalogAssetsPanel onPlaceOnPage={onPlaceAssetOnPage} onSetAsBackground={onSetAssetAsBackground} />

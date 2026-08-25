@@ -27,6 +27,22 @@ const PRICE_NAME_RE = /\b(price|cost|kostnad|retail|msrp|rrp|amount|sum|belopp)\
 export function isPriceName(name) {
   return PRICE_NAME_RE.test((name || '').trim());
 }
+// 🔑 BESKRIVNINGEN FÖRSVANN PÅ SVENSKA. Cards och Editorial letade var för sig
+// efter kolumnnamn som innehåller "desc" — så "Beskrivning" (det namn VÅR EGEN
+// butiks-/feed-import ger kolumnen) matchade aldrig, och svenska kataloger
+// renderade aldrig någon beskrivning på korten. Calle läste det som platsbrist
+// ("bilderna är så stora") — det var en strängjämförelse. Två renderare med var
+// sin kopia = samma två-bilder-av-datat-klass som redan slagit fyra gånger.
+// Härifrån finns EN regel; renderarna får inte ha egna.
+const DESC_PATTERNS = /desc|beskriv|about|detail|produkttext|om produkten|brödtext|body/i;
+export function isDescriptionHeader(header) {
+  if (!header) return false;
+  return DESC_PATTERNS.test(String(header.name || ''));
+}
+export function descriptionColumnIndex(headers) {
+  return Array.isArray(headers) ? headers.findIndex((h) => isDescriptionHeader(h)) : -1;
+}
+
 export function isPriceHeader(header) {
   if (!header) return false;
   if (header.type === 'price') return true;

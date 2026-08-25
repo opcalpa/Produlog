@@ -11,7 +11,7 @@ import { heroRoleFor } from '../../lib/imageRoleColumns';
 import ColorChips, { parseColors } from './ColorChips';
 import AccessoryStrip from './AccessoryStrip';
 import { isAccessoryRole } from '../../lib/accessoryColumns';
-import { NAME_PATTERNS, fallbackNameIndex, isPriceHeader, placeholderInitial, isWholesaleName, priceCellSourceIndex } from '../../utils/cardColumns';
+import { NAME_PATTERNS, fallbackNameIndex, isPriceHeader, isDescriptionHeader, placeholderInitial, isWholesaleName, priceCellSourceIndex } from '../../utils/cardColumns';
 import { orphanColumnStart } from '../../lib/pageBalance';
 
 function HeroImage({ src, aspectRatio, focalX, focalY, bgColor, productName, sku, categoryName, accentColor, font, elementId, styleOverride, treatment }) {
@@ -132,8 +132,7 @@ const PreviewCards = forwardRef(function PreviewCards(
       if (priceColIndex === null && isPriceHeader(header)) {
         priceColIndex = ci;
       }
-      const lname = header.name.toLowerCase();
-      if (descColIndex === null && (lname.includes('desc') || lname.includes('about') || lname.includes('detail'))) {
+      if (descColIndex === null && isDescriptionHeader(header)) {
         descColIndex = ci;
       }
     }
