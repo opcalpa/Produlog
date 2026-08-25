@@ -950,16 +950,10 @@ export const translations = {
     colors: 'Colors',
     brandSecFonts: 'Typography',
     brandLogoHint: 'Your logo appears on covers and page headers. Shared with Profile.',
-    // Uttrycklig hämtning från Varumärke-panelen. Till skillnad från loggan
-    // som kommer på köpet vid en stilmatchning har hon HÄR bett om den —
-    // så knappen får ersätta, med Ångra.
+    // Varumärke-panelens kran: öppnar SAMMA valkort (produkter / stil / båda)
+    // som paste och Kaisa. Loggan följer med stilen.
     brandLogoFetch: 'Fetch from my website',
-    brandLogoFetching: 'Looking…',
     brandLogoFetchGo: 'Fetch',
-    brandLogoFetchNone: "Couldn't find a logo on that site. Try uploading it instead.",
-    brandLogoFetchFail: "Couldn't reach that address.",
-    brandLogoFetched: 'Logo fetched.',
-    brandLogoUndo: 'Undo',
     headingFont: 'Heading font',
     bodyFont: 'Body font',
     pageBackground: 'Page background',
@@ -2548,12 +2542,7 @@ export const translations = {
     brandSecFonts: 'Typografi',
     brandLogoHint: 'Din logotyp visas på omslag och sidhuvuden. Delas med Profilen.',
     brandLogoFetch: 'Hämta från min webbplats',
-    brandLogoFetching: 'Letar…',
     brandLogoFetchGo: 'Hämta',
-    brandLogoFetchNone: 'Hittade ingen logotyp på den sajten. Prova att ladda upp den i stället.',
-    brandLogoFetchFail: 'Kunde inte nå adressen.',
-    brandLogoFetched: 'Logotyp hämtad.',
-    brandLogoUndo: 'Ångra',
     headingFont: 'Rubrikfont',
     bodyFont: 'Brödtext-font',
     pageBackground: 'Sidbakgrund',

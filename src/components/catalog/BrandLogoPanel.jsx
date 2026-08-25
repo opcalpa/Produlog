@@ -1,7 +1,6 @@
 import { useRef, useState } from 'react';
 import useProfileStore from '../../store/useProfileStore';
 import { resizeImage } from '../../lib/resizeImage';
-import { fetchSiteLogo } from '../../lib/brandIngest';
 import { urlFromText } from '../../lib/classifyDrop';
 import { useT } from '../../i18n/useI18n';
 
@@ -11,11 +10,13 @@ import { useT } from '../../i18n/useI18n';
 // logo is workspace-level identity, not per-catalog documentStyles. Placement
 // on covers/headers still lives in the Inspector / Format toggles.
 //
-// "Hämta från min webbplats" (2026-08-25): samma DOM-probe som stilmatchningen
-// använder, men BARA loggan — ingen VLM, inga tokens. Till skillnad från
-// loggan som kommer på köpet vid en stilmatchning (som aldrig rör en befintlig)
-// har hon HÄR bett om den, så knappen får ersätta — med Ångra. En knapp som
-// heter "hämta min logga" och sedan inte gör det är värre än överskrivningen.
+// "Hämta från min webbplats" (2026-08-25) är en KRAN, inte en egen väg: den
+// öppnar samma valkort som paste och Kaisa — produkter, stil, eller båda —
+// via produlog:ingest-url. Första versionen hämtade bara loggan, tyst, och
+// Calle läste det som ett fel när han klistrade in sin butik och varken
+// produkter eller färger ändrades. Tre beteenden för samma "URL in" är den
+// sortens inkonsekvens som gör en produkt svår att lita på. Loggan följer
+// med stilen, och överlagringens toast är kvittot (med Ångra stilmatchning).
 export default function BrandLogoPanel() {
   const t = useT();
   const brandLogo = useProfileStore((s) => s.brandLogo);
@@ -25,9 +26,6 @@ export default function BrandLogoPanel() {
 
   const [fetchOpen, setFetchOpen] = useState(false);
   const [url, setUrl] = useState('');
-  const [busy, setBusy] = useState(false);
-  const [note, setNote] = useState(null);      // { text, tone: 'ok' | 'warn' }
-  const [previous, setPrevious] = useState(null); // loggan FÖRE hämtningen, för Ångra
 
   async function handleUpload(e) {
     const file = e.target.files?.[0];
@@ -37,34 +35,12 @@ export default function BrandLogoPanel() {
     if (inputRef.current) inputRef.current.value = '';
   }
 
-  async function fetchFromSite() {
+  function openIngest() {
     const full = urlFromText(url);
-    if (!full || busy) return;
-    setBusy(true);
-    setNote(null);
-    try {
-      const res = await fetchSiteLogo(full);
-      if (res.logo) {
-        setPrevious(brandLogo || '');
-        setBrandLogo(res.logo);
-        setNote({ text: t('brandLogoFetched'), tone: 'ok' });
-        setFetchOpen(false);
-        setUrl('');
-      } else {
-        setNote({ text: res.error === 'NO_LOGO' ? t('brandLogoFetchNone') : t('brandLogoFetchFail'), tone: 'warn' });
-      }
-    } catch {
-      setNote({ text: t('brandLogoFetchFail'), tone: 'warn' });
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  function undoFetch() {
-    if (previous === null) return;
-    if (previous) setBrandLogo(previous); else clearBrandLogo();
-    setPrevious(null);
-    setNote(null);
+    if (!full) return;
+    window.dispatchEvent(new CustomEvent('produlog:ingest-url', { detail: { url: full } }));
+    setFetchOpen(false);
+    setUrl('');
   }
 
   const btn = {
@@ -74,12 +50,12 @@ export default function BrandLogoPanel() {
 
   return (
     <div className="flex flex-col gap-2">
-      {/* Kranen som fyller rutan under — ligger överst med avsikt. */}
+      {/* Kranen som fyller rutorna under — ligger överst med avsikt. */}
       {!fetchOpen ? (
         <button
           className="pl-mono pl-caps"
           style={{ ...btn, width: '100%', color: 'var(--accent)', borderColor: 'var(--accent)' }}
-          onClick={() => { setFetchOpen(true); setNote(null); }}
+          onClick={() => setFetchOpen(true)}
         >
           {t('brandLogoFetch')}
         </button>
@@ -89,7 +65,7 @@ export default function BrandLogoPanel() {
             autoFocus
             value={url}
             onChange={(e) => setUrl(e.target.value)}
-            onKeyDown={(e) => { if (e.key === 'Enter') fetchFromSite(); if (e.key === 'Escape') setFetchOpen(false); }}
+            onKeyDown={(e) => { if (e.key === 'Enter') openIngest(); if (e.key === 'Escape') setFetchOpen(false); }}
             placeholder={t('obStorePlaceholder')}
             inputMode="url"
             autoCapitalize="off"
@@ -100,21 +76,12 @@ export default function BrandLogoPanel() {
           />
           <button
             className="pl-mono pl-caps"
-            style={{ ...btn, color: 'var(--accent)', borderColor: 'var(--accent)', opacity: busy || !urlFromText(url) ? 0.5 : 1 }}
-            disabled={busy || !urlFromText(url)}
-            onClick={fetchFromSite}
+            style={{ ...btn, color: 'var(--accent)', borderColor: 'var(--accent)', opacity: urlFromText(url) ? 1 : 0.5 }}
+            disabled={!urlFromText(url)}
+            onClick={openIngest}
           >
-            {busy ? t('brandLogoFetching') : t('brandLogoFetchGo')}
+            {t('brandLogoFetchGo')}
           </button>
-        </div>
-      )}
-
-      {note && (
-        <div className="pl-mono" style={{ fontSize: 9, lineHeight: 1.5, color: note.tone === 'warn' ? 'var(--warn, #d9a441)' : 'var(--good, #7fd18a)', display: 'flex', gap: 8, alignItems: 'center' }}>
-          <span style={{ flex: 1 }}>{note.text}</span>
-          {note.tone === 'ok' && previous !== null && (
-            <button className="pl-mono pl-caps" style={{ ...btn, padding: '2px 6px' }} onClick={undoFetch}>{t('brandLogoUndo')}</button>
-          )}
         </div>
       )}
 

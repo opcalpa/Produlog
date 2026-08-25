@@ -102,17 +102,33 @@ export default function BrandIngestOverlay() {
         payload: { file: files[0], files, url: cls.kind === 'url' ? cls.meta?.url : undefined },
       });
     };
+    // Samma valkort, öppnat från en KNAPP (Varumärke ▸ "Hämta från min
+    // webbplats") i stället för en gest. Calle 2026-08-25 klistrade in sin
+    // butik där och fick BARA loggan — ingen fråga, ingen stil, inga produkter
+    // — och läste det som ett fel. Tre beteenden för samma "URL in" är den
+    // sortens inkonsekvens som gör en produkt svår att lita på. Följer
+    // konventionen från produlog:open-export.
+    const onIngestUrl = (e) => {
+      const url = urlFromText(e?.detail?.url || '');
+      if (!url) return;
+      const cls = classifyDrop({ files: [], text: url });
+      if (!cls.intents?.length) return;
+      setResult(null);
+      setDialog({ cls, payload: { url } });
+    };
     window.addEventListener('dragenter', onEnter);
     window.addEventListener('dragleave', onLeave);
     window.addEventListener('dragover', onOver);
     window.addEventListener('drop', onDrop);
     window.addEventListener('paste', onPaste);
+    window.addEventListener('produlog:ingest-url', onIngestUrl);
     return () => {
       window.removeEventListener('dragenter', onEnter);
       window.removeEventListener('dragleave', onLeave);
       window.removeEventListener('dragover', onOver);
       window.removeEventListener('drop', onDrop);
       window.removeEventListener('paste', onPaste);
+      window.removeEventListener('produlog:ingest-url', onIngestUrl);
     };
   }, [reset]);
 
