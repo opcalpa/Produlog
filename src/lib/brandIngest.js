@@ -27,6 +27,7 @@ import useProfileStore from '../store/useProfileStore';
 import useImageStore from '../store/useImageStore';
 import useWorkspaceStore from '../store/useWorkspaceStore';
 import { importProductsFromUrl, brandFromTable } from './feedImport';
+import { mirrorCsvImagesToLibrary } from '../utils/mirrorCsvImages';
 import { FONT_LIST } from '../hooks/useGoogleFonts';
 
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL;
@@ -288,6 +289,24 @@ export function resolveDesignFont(name) {
   return alias ? (cleanCapturedFont(alias) || null) : null;
 }
 
+// Bara loggan — ingen VLM, inga tokens. Varumärke-panelens "Hämta från min
+// webbplats" ska inte kosta ett modellanrop för en bild som DOM-proben redan
+// hittar gratis. Returnerar { logo } | { error: 'NO_LOGO' | 'OFFLINE' | ... }.
+export async function fetchSiteLogo(url) {
+  let res;
+  try {
+    res = await fetch('/api/capture-site', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ url }),
+    });
+  } catch { return { error: 'OFFLINE' }; }
+  if (!res.ok) return { error: `capture-site ${res.status}` };
+  const data = await res.json().catch(() => ({}));
+  if (data.error) return { error: data.error };
+  const logo = data.domStyles && data.domStyles.logo;
+  return logo ? { logo, from: data.domStyles.logoFrom } : { error: 'NO_LOGO' };
+}
+
 // Calls the /api/capture-site CF function: it screenshots the page AND reads
 // the live DOM's computed fonts/colors (ground-truth). We overlay that truth
 // onto the VLM's aesthetic read (hybrid), or fall back to DOM-only.
@@ -378,6 +397,11 @@ async function pullProductsFromUrl(url) {
   if (table.error) return { userError: table.error };
 
   useTableStore.getState().importData(table.headers, table.rows);
+  // Samma spegling som CSV-, onboarding- och dialogvägen gör: bild-URL:erna
+  // blir länkade poster i bildbiblioteket (ingen kopia, ingen lagring), taggade
+  // med SKU så katalogen hittar dem. Saknades HÄR — den enda importvägen som
+  // inte gjorde det, alltså exakt den Kaisa och paste använder.
+  try { mirrorCsvImagesToLibrary(table.headers, table.rows); } catch { /* best-effort */ }
   adoptShopIdentityForGuest(table);
   return {
     ok: true,

@@ -1,10 +1,9 @@
-import { useNavigate } from 'react-router-dom';
 import { useT } from '../../i18n/useI18n';
 import { BRAND_INDEX } from '../../data/demoSeeds';
+import useGuestModal from '../../store/useGuestModal';
 
 export default function DemoBanner() {
   const t = useT();
-  const navigate = useNavigate();
 
   let current = '';
   try { current = sessionStorage.getItem('produlog-demo-brand') || ''; } catch { /* ignore */ }
@@ -54,8 +53,14 @@ export default function DemoBanner() {
             </select>
           </label>
         )}
+        {/* 🔑 COWORK-FYND (blocker, 2026-08-25): knappen navigerade till "/" —
+            marknadsstartsidan. Gästen som just byggt en katalog och klickade
+            "registrera dig för att spara" LANDADE PÅ LANDNINGSSIDAN, katalogen
+            borta, ingen modal. Det är motsatsen till vad knappen lovar.
+            Registreringsmodalen (GuestSignupModal) monteras i DemoPage, så
+            den finns under oss — öppna den, med katalogen kvar i bakgrunden. */}
         <button
-          onClick={() => navigate('/')}
+          onClick={() => useGuestModal.getState().show({ reason: 'save' })}
           className="pl-mono pl-caps"
           style={{ background: LIME, color: '#111110', padding: '5px 12px', fontSize: 10, fontWeight: 700, border: 0, cursor: 'pointer', letterSpacing: '0.06em' }}
         >
