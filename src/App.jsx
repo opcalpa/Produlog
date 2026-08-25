@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Routes, Route, useLocation } from 'react-router-dom';
+import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import Navigation from './components/layout/Navigation';
 import TablePage from './components/table/TablePage';
 import CatalogPage from './components/catalog/CatalogPage';
@@ -331,6 +331,13 @@ export default function App() {
           <Route path="/catalog" element={<PanelBoundary label="catalog-editor"><CatalogPage /></PanelBoundary>} />
           <Route path="/images" element={<PanelBoundary label="images"><ImagesPage /></PanelBoundary>} />
           <Route path="/profile" element={<PanelBoundary label="profile"><ProfilePage /></PanelBoundary>} />
+          {/* The table view is called TABLES everywhere in the UI, so people
+              type and bookmark /tables. It had no route: React Router matched
+              nothing and <main> rendered empty — a blank app, no error, no
+              console output. A catch-all keeps every other near-miss out of
+              that same silent dead end. */}
+          <Route path="/tables" element={<Navigate to="/" replace />} />
+          <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </main>
       {!bare && <ProfileDrawer />}

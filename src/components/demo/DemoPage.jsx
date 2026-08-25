@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Routes, Route, useLocation, useNavigate } from 'react-router-dom';
+import { Routes, Route, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import Navigation from '../layout/Navigation';
 import OnboardingWizard from '../onboarding/OnboardingWizard';
 import TablePage from '../table/TablePage';
@@ -295,6 +295,12 @@ export default function DemoPage() {
             <Route path="/onboarding" element={<PanelBoundary label="demo-onboarding"><OnboardingWizard demoMode onComplete={() => navigate('/demo/catalog')} /></PanelBoundary>} />
             <Route path="/images" element={<PanelBoundary label="demo-images"><ImagesPage /></PanelBoundary>} />
             <Route path="/profile" element={<PanelBoundary label="demo-profile"><ProfilePage /></PanelBoundary>} />
+            {/* /demo/tables was measured returning a bare shell (body text 210
+                chars, no console error): the path simply had no route. Anyone
+                who bookmarked or shared the demo table URL landed on an empty
+                app. Same catch-all as the member router. */}
+            <Route path="/tables" element={<Navigate to="/demo" replace />} />
+            <Route path="*" element={<Navigate to="/demo" replace />} />
           </Routes>
         </main>
         {!bare && <ProfileDrawer />}

@@ -680,7 +680,12 @@ function GenerateFlow({ onBack, onSkip, onGenerate, demoMode = false }) {
         // exakt "läser som att ingenting hände". Beskedet visas därför i
         // feed-rutan där blicken redan är, och modalen anropas ändå för de ytor
         // där den syns.
-        setFeedState({ loading: false, error: '', signup: true });
+        // Servern vet VARFÖR grinden stängde — förbrukad gästkvot läser helt
+        // annorlunda än "du måste ha konto för att importera alls". Att slänga
+        // den texten och visa den generiska i stället lät Vanessa läsa taket
+        // som "produkten kan inte importera min butik" (Cowork, allvarligt).
+        // Serverns besked först, vår copy bara när servern tiger.
+        setFeedState({ loading: false, error: '', signup: true, signupMsg: table.error || '' });
         useGuestModal.getState().show({ reason: 'upload' });
         return;
       }
@@ -869,7 +874,7 @@ function GenerateFlow({ onBack, onSkip, onGenerate, demoMode = false }) {
                     vidare även för den som inte vill registrera sig nu. */}
                 {feedState.signup && (
                   <p className="pl-mono" role="status" style={{ fontSize: 11, color: 'var(--accent)', marginTop: 10, lineHeight: 1.5 }}>
-                    {t('obFeedSignupNeeded')}
+                    {feedState.signupMsg || t('obFeedSignupNeeded')}
                   </p>
                 )}
               </>
@@ -1382,7 +1387,9 @@ export default function OnboardingWizard({ onComplete, demoMode = false }) {
     // se vad som kommer in innan tabellen skrivs.
     const res = await importProductsForReview(url);
     if (res.needsSignup) {
-      setFeedState({ loading: false, error: '' });
+      // Samma regel som gästvägen: säg det servern sa. Utan detta stängdes
+      // rutan tyst och modalen var den enda ledtråden om vad som hänt.
+      setFeedState({ loading: false, error: res.error || '' });
       useGuestModal.getState().show({ reason: 'upload' });
       return;
     }

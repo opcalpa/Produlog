@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { createPortal } from 'react-dom';
 import useVersionCheck from '../../hooks/useVersionCheck';
 import { useT } from '../../i18n/useI18n';
+import useWorkspaceStore from '../../store/useWorkspaceStore';
 
 // Bottom-centre "a new version shipped — reload" nudge. Appears only when a
 // newer build has deployed while this tab stayed open (useVersionCheck), and
@@ -11,9 +12,15 @@ import { useT } from '../../i18n/useI18n';
 export default function UpdateToast() {
   const t = useT();
   const updateReady = useVersionCheck();
+  const isGuest = useWorkspaceStore((s) => s.isGuest);
   const [dismissed, setDismissed] = useState(false);
 
-  if (!updateReady || dismissed) return null;
+  // Never nudge a guest to reload. Their sandbox showed the header band
+  // "DEMO — NOT SAVED, DON'T RELOAD" and this toast at the same time, with
+  // RELOAD as the only prominent button in it (Cowork, allvarligt): the app
+  // contradicting itself, with the loud half being the destructive one. A guest
+  // session is short — the new build can wait for their next visit.
+  if (isGuest || !updateReady || dismissed) return null;
 
   return createPortal(
     <div
