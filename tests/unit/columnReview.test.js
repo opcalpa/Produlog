@@ -1,7 +1,10 @@
 import { describe, it, expect } from 'vitest';
-import { inferColumnTypes, CURRENCY_CHOICES, DETECTABLE_CURRENCIES } from '../../src/utils/inferColumnTypes';
+// Allt som testas här är RENT. Kolumndoktorns komponent importeras med flit
+// INTE: den drar in i18n som läser `navigator`, en global som bara finns i
+// nyare Node — testet gick lokalt och föll i CI. En regel värd att vakta ska
+// gå att pröva utan att montera React.
+import { inferColumnTypes, CURRENCY_CHOICES, DETECTABLE_CURRENCIES, currencyOptions } from '../../src/utils/inferColumnTypes';
 import { applyKnownTypes, applyKnownTypesToSuggestions } from '../../src/agent/sourceAdapters/googleFeed';
-import { currencyOptions } from '../../src/components/onboarding/ColumnReviewStep';
 
 // Kolumndoktorn är den sista rutan innan produktdata blir en katalog. Två fel
 // hittade där 2026-08-25, båda på riktig butiksdata (nopong.com, AU/Woo):

@@ -52,6 +52,19 @@ export const CURRENCY_CHOICES = [
 /** Alla koder detekteringen kan producera — testens facit mot CURRENCY_CHOICES. */
 export const DETECTABLE_CURRENCIES = ['kr', 'USD', 'EUR', 'GBP', 'JPY', 'CHF', 'CAD', 'AUD', '$', '€', '£'];
 
+/**
+ * Valen att visa när kolumnen redan bär `current`.
+ *
+ * En upptäckt valuta utanför listan läggs till i stället för att tyst falla
+ * tillbaka på första posten — en <select> vars value saknar option visar
+ * alltid fel. Bor här, inte i komponenten, så regeln går att pröva utan att
+ * ett test behöver montera React.
+ */
+export function currencyOptions(current) {
+  if (!current || CURRENCY_CHOICES.some(([v]) => v === current)) return CURRENCY_CHOICES;
+  return [...CURRENCY_CHOICES, [current, current]];
+}
+
 // Hints for which image role a column likely carries, in priority order.
 // First match wins.
 const ROLE_HINTS = [
