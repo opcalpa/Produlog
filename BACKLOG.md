@@ -74,7 +74,22 @@ Trafiken: **85 % från Facebook** (m./lm./l.facebook = mobil-appen), **77 % mobi
 7. `cover-from-url-identity` — P1. ⏸ **VÄNTAR på Claude Design runda 2 + Calles grind 4.** Omformulerat 22:40: tre familjer (typledd/fotoledd/materialledd), komposition = förinställning av befintliga cover-objekt. Opus kan förbereda EN sak utan att vänta: objektslaget `kind:'shape'` (svg + färgplats + opacitet) i coverObjects.js, så förinställningarna har något att landa i.
 8. `catalog-direct-manipulation` — P1. ⬆️ UPPFLYTTAD 2026-08-25: direktmanipulation är själv en PLG-krok (att ta i katalogen gör den till MIN). Går direkt efter mätdagen, före Cowork-allvarliga. Exekveringsnoter i kortet (grepp-vid-hover, katalogregel, tredje form).
 
-**EXEKVERINGSORDNING FÖR OPUS (Fable 2026-08-25 kväll):** 1 → 8 → 2 → 4 → 3 → 6 → 5 → Cowork-allvarliga ×7 (+ de två nya blockers ur pass 2/3: PDF renderar fel katalog, Ångra i TABLES). Kort 7 väntar på Calle. Allt annat är exekverbart utan mer planering.
+**EXEKVERINGSORDNING (Fable planerade, Opus 5 körde 2026-08-25 kväll):**
+✅ 1 `funnel-measure-the-middle` · ✅ 8 `catalog-direct-manipulation` (skiva 1 + grid) ·
+✅ 4 `guest-claim-on-signup` · ✅ 6 `plg-feature-discovery` (skiva 1) ·
+⏳ 5 `first-share-as-activation` (upptäckten klar; auto-bygget medvetet ej gjort — bryter
+mot "agenter föreslår, applicerar aldrig auto").
+
+**⛔ STOPPADE PÅ SERVER-ÄNDRINGAR — kräver Calles beslut, inte mer planering:**
+- **2 `hero-url-live-taste`** behöver `limit`-parametern i edge-funktionen `ingest-store`
+  (ett smakprov ska hämta 3 produkter, inte 24) → en **prod-deploy av en edge-funktion**.
+- **3 `mobile-handoff-magic-link`** behöver Supabase **mejlmall** (`{{ .TokenHash }}` eller
+  `{{ .Token }}`) + en `handoff_drafts`-tabell → **prod-konfiguration + migration**.
+Båda är specificerade i sina kort. Säg till så kör jag dem — jag deployar inte till prod
+oombedd.
+
+**SEDAN:** Cowork-allvarliga ×7 + de två nya blockers (PDF renderar fel katalog, Ångra i
+TABLES). Kort 7 (omslaget) väntar på Claude Design + Calles grind 4.
 
 **✅ CALLE-BESLUT 2026-08-25 (alla tre tagna, samma kväll):**
 1. **IP-tak: (a)+(c) — "ja vi kör".** Sessionstak 2 försök som primär grind, IP-tak högt (30/h) som ren missbruksbroms, generös grindtext. Turnstile (b) förbereds bakom feature-flag och slås på först om loggarna visar missbruk. Inskrivet i `hero-url-live-taste`.
