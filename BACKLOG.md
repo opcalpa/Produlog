@@ -2651,6 +2651,51 @@ av feed-dörren. Rekommendation: bygg steg 3 FÖRST (universellt, träffar ICP:n
 genvägen som andra skiva.
 
 ---
+id: ingest-headless-storefronts
+status: todo
+priority: P2
+tags: [ingest, integration, limitation]
+created: 2026-08-25
+---
+## Headless/JS-renderade butiker går inte att läsa utan webbläsare
+MÄTT UTFALL 2026-08-25 på 16 riktiga butiker: **12 lyckades, 4 föll — och alla
+fyra av samma skäl.**
+
+Lyckades (12):
+- Shopify (7): allbirds, gymshark, velasca, lazyoaf, magicspoon, pangaia, drinkolipop
+- WooCommerce (2): nopong (AUD), smilebrilliant
+- JSON-LD (3): nudiejeans (Centra), landyachtz, sandqvist (via startsideskörd)
+
+Föll (4): troubadourgoods, bellroy, happysocks, rootscience. Alla är headless /
+klientrenderade storefronts: HTML:en som servern skickar innehåller varken
+produktdata eller JSON-LD, den fylls i av JavaScript i webbläsaren.
+troubadourgoods är extra lärorik — dess `/products.json` svarar **200 med HTML**
+(SPA-catch-all på Vercel), alltså samma "200 betyder inte innehåll"-fälla som
+landyachtz Store API. Kaskaden klarade båda, men bara för att den validerar
+formen och inte statuskoden.
+
+**Vi HAR verktyget redan:** CF Browser Rendering, som `capture-site` och
+`render-pdf` använder. En femte dörr vore "rendera sidan och läs den då".
+
+MEN: den är dyr (en riktig webbläsare per sida × 24 sidor), har låg
+samtidighetsgräns (429 "Unable to create new browser" vid snabba anrop, se
+capture-site-kortet) och skulle behöva ett eget, mycket lägre tak. Att köra den
+för GÄSTER är antagligen fel affär.
+
+FÖRSLAG att pröva i ordning, billigast först:
+1. Rendera bara ETT prov (1-2 sidor) för att avgöra om det är värt mer — och säg
+   till användaren "din butik behöver några sekunder till".
+2. Bara för INLOGGADE, aldrig gäster. Gästen får dagens besked som pekar på
+   feed-dörren (som har högre tak och läser samma butiker fint).
+3. Shopify-headless har en genväg som INTE kräver webbläsare: butiken har
+   fortfarande sin `myshopify.com`-domän, och den svarar på products.json även
+   när det kundvända skalet är headless. Slå upp den via meta.json/sitemap.
+   Billigast av alla tre om den håller — pröva den FÖRST, mot troubadourgoods.
+
+75 % täckning utan webbläsare är redan högt nog för att dörren ska bära; det här
+kortet är för att komma från 75 % till ~90 %, inte för att laga något trasigt.
+
+---
 id: ingest-safefetch-consolidation
 status: todo
 priority: P2
