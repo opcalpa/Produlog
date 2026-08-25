@@ -5,6 +5,7 @@ import useTableStore from '../../store/useTableStore';
 import { wholesalePriceColumnIndex } from '../../utils/cardColumns';
 import { publishCatalog, updateShareSettings, revokeShare, listMyShares, getShareStats } from '../../lib/shareCatalog';
 import { trackActivation, ACTIVATION } from '../../lib/activation';
+import usePlgStore from '../../store/usePlgStore';
 
 // Per-link viewer stats (owner-only RPC): opens, unique visits, last opened,
 // most-viewed pages. The sales signal a small brand never had.
@@ -178,7 +179,8 @@ export default function SharePanel() {
       const { id, url } = await publishCatalog(toSettingsArg());
       setPublished({ id, url, viewCount: 0 });
       setLinksRefresh((n) => n + 1);
-      trackActivation(ACTIVATION.FIRST_SHARE); // activation milestone: catalog made public
+      trackActivation(ACTIVATION.FIRST_SHARE);
+      usePlgStore.getState().markMilestone('firstShareAt'); // activation milestone: catalog made public
     } catch (e) {
       setError(e?.message || 'Publish failed');
     } finally {

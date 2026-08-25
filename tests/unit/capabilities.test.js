@@ -1,0 +1,92 @@
+import { describe, it, expect } from 'vitest';
+import { pickCapability, CAPABILITIES, SLOTS, capabilityById } from '../../src/lib/capabilities';
+
+// The register decides what a user is told about, and when. Two failure modes
+// matter: telling them nothing (the store-URL import sat invisible for a day),
+// and telling them everything at once (a column of tips is noise, not help).
+// These tests pin both edges, plus the smell rules that keep it from nagging.
+
+const never = () => false;
+const always = () => true;
+
+const base = {
+  rows: 0,
+  designTouched: false,
+  hasLogo: false,
+  websiteUrl: '',
+  userTemplates: 0,
+  milestones: {},
+  onCatalog: false,
+};
+
+describe('capability register', () => {
+  it('every entry answers the four PLG questions', () => {
+    CAPABILITIES.forEach((c) => {
+      expect(c.id, 'id').toBeTruthy();
+      expect(Object.values(SLOTS), `slot of ${c.id}`).toContain(c.slot);
+      expect(typeof c.when, `when of ${c.id}`).toBe('function');
+      expect(c.labelKey, `label of ${c.id}`).toBeTruthy();
+      expect(c.gestureKey, `gesture of ${c.id}`).toBeTruthy();
+    });
+  });
+
+  it('ids are unique — two entries would fight over the same memory', () => {
+    const ids = CAPABILITIES.map((c) => c.id);
+    expect(new Set(ids).size).toBe(ids.length);
+  });
+
+  it('offers the shop-URL import on an empty table', () => {
+    const cap = pickCapability(SLOTS.EMPTY_TABLE, base, never);
+    expect(cap?.id).toBe('paste-shop-url');
+  });
+
+  it('stops offering it once products are in', () => {
+    expect(pickCapability(SLOTS.EMPTY_TABLE, { ...base, rows: 12 }, never)).toBeNull();
+  });
+
+  it('returns only ONE card even when several are eligible', () => {
+    const signals = { ...base, rows: 10, designTouched: true, onCatalog: true };
+    const cap = pickCapability(SLOTS.CATALOG_IDLE, signals, never);
+    expect(cap).not.toBeNull();
+    expect(Array.isArray(cap)).toBe(false);
+  });
+
+  it('ranks the share link above the field-drag tip — it is the viral loop', () => {
+    const signals = { ...base, rows: 10, designTouched: true, onCatalog: true };
+    expect(pickCapability(SLOTS.CATALOG_IDLE, signals, never).id).toBe('share-link');
+  });
+
+  it('falls through to the next card once the top one is quiet', () => {
+    const signals = { ...base, rows: 10, designTouched: true, onCatalog: true };
+    const quiet = (id) => id === 'share-link';
+    expect(pickCapability(SLOTS.CATALOG_IDLE, signals, quiet).id).toBe('drag-field');
+  });
+
+  it('stops offering the share link after the first share', () => {
+    const signals = { ...base, rows: 10, designTouched: true, onCatalog: true, milestones: { firstShareAt: 'x' } };
+    expect(pickCapability(SLOTS.CATALOG_IDLE, signals, never).id).not.toBe('share-link');
+  });
+
+  it('offers the logo fetch only when a website is known and no logo is set', () => {
+    const withSite = { ...base, rows: 5, websiteUrl: 'nopong.com' };
+    const quietBuild = (id) => id === 'build-catalog';
+    expect(pickCapability(SLOTS.AFTER_IMPORT, withSite, quietBuild).id).toBe('fetch-logo');
+    expect(pickCapability(SLOTS.AFTER_IMPORT, { ...withSite, hasLogo: true }, quietBuild)).toBeNull();
+  });
+
+  it('shows nothing at all when everything is quiet', () => {
+    expect(pickCapability(SLOTS.EMPTY_TABLE, base, always)).toBeNull();
+  });
+
+  it('a throwing predicate hides that card instead of breaking the surface', () => {
+    const broken = { ...base };
+    Object.defineProperty(broken, 'rows', { get() { throw new Error('boom'); } });
+    expect(() => pickCapability(SLOTS.EMPTY_TABLE, broken, never)).not.toThrow();
+    expect(pickCapability(SLOTS.EMPTY_TABLE, broken, never)).toBeNull();
+  });
+
+  it('capabilityById finds a real entry and tolerates a stale id', () => {
+    expect(capabilityById('paste-shop-url')?.slot).toBe(SLOTS.EMPTY_TABLE);
+    expect(capabilityById('nope')).toBeNull();
+  });
+});

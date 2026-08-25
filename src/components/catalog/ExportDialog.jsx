@@ -4,6 +4,7 @@ import SharePanel from './SharePanel';
 import useProfileStore from '../../store/useProfileStore';
 import { useT } from '../../i18n/useI18n';
 import { trackActivation, ACTIVATION } from '../../lib/activation';
+import usePlgStore from '../../store/usePlgStore';
 import { ACTIVE_TEAM_KEY, ACTIVE_CATALOG_KEY, wsKey } from '../../lib/workspaceKey';
 
 export default function ExportDialog({ onPrint, onClose }) {
@@ -65,7 +66,8 @@ export default function ExportDialog({ onPrint, onClose }) {
       a.click();
       a.remove();
       setTimeout(() => URL.revokeObjectURL(url), 1000);
-      trackActivation(ACTIVATION.FIRST_EXPORT, { format: 'A4' }); // north-star milestone
+      trackActivation(ACTIVATION.FIRST_EXPORT, { format: 'A4' });
+      usePlgStore.getState().markMilestone('firstExportAt'); // north-star milestone
       setStatus('idle');
       onClose();
     } catch (err) {

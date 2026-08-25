@@ -2890,11 +2890,41 @@ decisions[], inte som en specialfix.
 
 ---
 id: plg-feature-discovery
-status: todo
+status: doing
 priority: P1
 tags: [growth, plg, funnel, onboarding, kaisa, ui]
 created: 2026-08-25
 ---
+## ✅ SKIVA 1 BYGGD 2026-08-25 (Opus 5) — registret, minnet, renderaren, eventet
+
+**Levererat:** `src/lib/capabilities.js` (registret, 6 poster, varje post svarar på
+skillens fyra frågor) · `src/store/usePlgStore.js` (milstolpar + per-kort-minne, persisterat)
+· `src/components/onboarding/TryThisCard.jsx` (EN renderare) · ett event `plg_card
+{capability, action, slot}`. Monterat i katalogeditorn (`catalog-idle`).
+**Milstolparna finns nu som STATE** — export och delning fanns tidigare bara som
+fire-and-forget-events, så inget i appen kunde fråga "har hen någonsin exporterat?", vilket
+är precis vad en kontextuell hjälpare behöver. **12 nya enhetstest, 311 gröna.**
+
+**TVÅ FYND UR LIVE-VERIFIERINGEN (båda fixade, båda osynliga i kod):**
+1. **Varje omladdning räknades som en visning** → tre omladdningar hade tyst pensionerat
+   kortet innan användaren hunnit läsa det. Nu: en visning per kort och session.
+2. **Nästa kort dök upp DIREKT när det första avfärdades** — whack-a-mole, exakt det tjat
+   reglerna finns för att förhindra. Nu: en yta är tyst resten av sessionen efter en
+   handling. Ett erbjudande per yta och besök.
+
+**Och en tredje, i granskningen av mig själv:** jag hade hittat på tre event
+(`produlog:open-share/build-catalog/save-template`) som INGEN lyssnar på — knappar som
+inte gör något är värsta sortens kvitto. `share-link` pekar nu på det befintliga
+`produlog:open-export` (SharePanel bor inne i exportdialogen — verifierat att knappen
+öppnar den), och `build-catalog`/`save-template` är tips utan knapp tills de har en väg.
+
+**Kvar (skiva 2):** de fyra ad hoc-hjälparna (ActivationChecklist, ClickToEditNudge,
+EmptyTableOnramp, proactive.js) är INTE migrerade än — de lever kvar parallellt.
+`empty-table`- och `after-import`-ytorna är inte monterade. Kaisa läser inte registret än.
+`userTemplates` är hårdkodad till 0 i signalerna.
+
+---
+## HISTORIK
 ## Funktionsupptäckt som system: "Try this", kampanjrutor, hjälpare — inte en i taget
 
 Calle 2026-08-25: "allt rör sig mot agentiskt chattande eller voice — oavsett

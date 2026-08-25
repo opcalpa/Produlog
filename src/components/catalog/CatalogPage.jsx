@@ -12,6 +12,7 @@ import useMarqueeSelect from '../../hooks/useMarqueeSelect';
 import { resolveFreeEls, distribute as distributeEls, align as alignEls } from '../../lib/arrangeFreeObjects';
 import { categoryColumnsOf } from '../../lib/categoryColumns';
 import CatalogContextMenu from './CatalogContextMenu';
+import TryThisCard from '../onboarding/TryThisCard';
 import useImageLookup from '../../hooks/useImageLookup';
 import useAutoCutout from '../../hooks/useAutoCutout';
 import useUndoRedo from '../../hooks/useUndoRedo';
@@ -1437,6 +1438,16 @@ export default function CatalogPage({ forceBare = false } = {}) {
       )}
       {fieldMenu && (
         <CatalogContextMenu x={fieldMenu.x} y={fieldMenu.y} items={fieldMenuItems} onClose={() => setFieldMenu(null)} />
+      )}
+      {/* Feature discovery, one card at a time (plg-feature-discovery).
+          Suppressed while a menu is open or an element is being edited — a
+          nudge that lands mid-gesture is an interruption, not help. */}
+      {!showExport && (
+        <TryThisCard
+          slot="catalog-idle"
+          suppressed={!!fieldMenu || !!objMenu || !!editor.editingElementId}
+          style={{ position: 'fixed', left: 20, bottom: 20, zIndex: 400 }}
+        />
       )}
     </div>
   );

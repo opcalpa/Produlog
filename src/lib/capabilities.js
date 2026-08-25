@@ -1,0 +1,116 @@
+// THE CAPABILITY REGISTER — one source for feature discovery.
+//
+// Why this exists (plg-feature-discovery): the store-URL import sat in the
+// engine for a full day without appearing on any surface; the logo fetch
+// shipped with no copy; the Brand button did a silent third thing. The pattern
+// was never "we forgot" — it was that discovery had no home, so it was invented
+// per feature, ad hoc, or not at all. Four helpers already existed before this
+// file, each with its own component and its own localStorage flag, and not one
+// of them measured whether it worked.
+//
+// The rule this encodes: A CAPABILITY WITHOUT DISCOVERY DOES NOT EXIST.
+// Every entry answers the four questions from .claude/skills/plg/SKILL.md —
+// where it is discovered (slot), with what gesture, on what state (when), and
+// how it is measured (one event, plg_card, with the id as a property).
+//
+// `when` reads store state only. It must be a PREDICATE, never a timer: a card
+// that appears because time passed is an interruption, one that appears because
+// the table is empty is help.
+
+export const SLOTS = {
+  EMPTY_TABLE: 'empty-table',   // nothing imported yet
+  AFTER_IMPORT: 'after-import', // products exist, catalog untouched
+  CATALOG_IDLE: 'catalog-idle', // looking at a built catalog
+  KAISA: 'kaisa',               // surfaced by the assistant instead of drawn
+};
+
+// Lower number wins when two cards are eligible for the same slot. Only ONE
+// card is ever visible — a column of tips is noise, not help.
+export const CAPABILITIES = [
+  {
+    id: 'paste-shop-url',
+    slot: SLOTS.EMPTY_TABLE,
+    priority: 10,
+    labelKey: 'plgPasteShopUrl',
+    gestureKey: 'plgPasteShopUrlGesture',
+    // The single most valuable thing a new user can do, and the one that was
+    // invisible for a day.
+    when: (s) => s.rows === 0,
+    act: () => window.dispatchEvent(new CustomEvent('produlog:ingest-url')),
+  },
+  {
+    id: 'build-catalog',
+    slot: SLOTS.AFTER_IMPORT,
+    priority: 10,
+    labelKey: 'plgBuildCatalog',
+    gestureKey: 'plgBuildCatalogGesture',
+    when: (s) => s.rows > 0 && !s.designTouched,
+    // Tip only. The conductor is reached through Kaisa, and inventing a
+    // `produlog:build-catalog` event with no listener would give the user a
+    // button that does nothing — the worst kind of receipt.
+    act: null,
+  },
+  {
+    id: 'drag-field',
+    slot: SLOTS.CATALOG_IDLE,
+    priority: 20,
+    labelKey: 'plgDragField',
+    gestureKey: 'plgDragFieldGesture',
+    // Built 2026-08-25 and, without this entry, discoverable only by hovering
+    // exactly the right pixel — the same mistake, one day later.
+    when: (s) => s.rows > 0 && s.onCatalog,
+    act: null, // the gesture IS the discovery; the card only names it
+  },
+  {
+    id: 'share-link',
+    slot: SLOTS.CATALOG_IDLE,
+    priority: 10,
+    labelKey: 'plgShareLink',
+    gestureKey: 'plgShareLinkGesture',
+    // Free, instant, works on a phone, and the only viral loop we have —
+    // so it outranks the PDF, which costs a render and has a confirm gate.
+    when: (s) => s.designTouched && !s.milestones.firstShareAt,
+    // SharePanel lives inside the export dialog, so this reuses the ONE event
+    // that already has a listener rather than adding a parallel path.
+    act: () => window.dispatchEvent(new CustomEvent('produlog:open-export')),
+  },
+  {
+    id: 'fetch-logo',
+    slot: SLOTS.AFTER_IMPORT,
+    priority: 20,
+    labelKey: 'plgFetchLogo',
+    gestureKey: 'plgFetchLogoGesture',
+    when: (s) => !s.hasLogo && !!s.websiteUrl,
+    act: () => window.dispatchEvent(new CustomEvent('produlog:ingest-url', { detail: { url: '' } })),
+  },
+  {
+    id: 'save-template',
+    slot: SLOTS.CATALOG_IDLE,
+    priority: 30,
+    labelKey: 'plgSaveTemplate',
+    gestureKey: 'plgSaveTemplateGesture',
+    when: (s) => s.designTouched && s.userTemplates === 0,
+    act: null, // tip only until the save-template dialog has an event to open it
+  },
+];
+
+/**
+ * The one capability to offer in `slot`, or null.
+ *
+ * `signals` is the plain state snapshot (see plgSignals); `isQuiet(id)` comes
+ * from usePlgStore and enforces the smell rules (tried / dismissed / seen
+ * enough). Kept pure so the choice is testable without React.
+ */
+export function pickCapability(slot, signals, isQuiet) {
+  return CAPABILITIES
+    .filter((c) => c.slot === slot)
+    .filter((c) => !isQuiet(c.id))
+    .filter((c) => {
+      try { return c.when(signals); } catch { return false; }
+    })
+    .sort((a, b) => a.priority - b.priority)[0] || null;
+}
+
+export function capabilityById(id) {
+  return CAPABILITIES.find((c) => c.id === id) || null;
+}

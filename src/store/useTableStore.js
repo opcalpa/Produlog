@@ -8,6 +8,7 @@ import { saveStore } from '../lib/cloudStorage';
 import { wsKey, BASE_KEYS } from '../lib/workspaceKey';
 import useWorkspaceStore from './useWorkspaceStore';
 import { markGuestWork } from '../lib/guestClaim';
+import usePlgStore from './usePlgStore';
 import useCatalogPageStore from './useCatalogPageStore';
 import useImageStore from './useImageStore';
 import useUiPrefsStore from './useUiPrefsStore';
@@ -808,6 +809,7 @@ const useTableStore = create(withMetaKeyMigration((set, get) => ({
     // empty table (guest-claim-on-signup). Demo seeds hydrate via setState,
     // never through here, so a pristine sample is never marked.
     try {
+      usePlgStore.getState().markMilestone('firstImportAt');
       if (useWorkspaceStore.getState().isGuest) {
         markGuestWork('import', { rows: rows?.length || 0 });
       }
