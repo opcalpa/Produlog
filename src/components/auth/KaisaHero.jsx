@@ -84,9 +84,9 @@ const PALETTE_ORDER = [PALETTES.linen, PALETTES.brass, PALETTES.clay]
 // that way in both markets.
 const COPY = {
   en: {
-    greeting: "Hi — I'm Kaisa. Give me a look, a vibe, or a messy spreadsheet, and I'll build a page in seconds. Try one:",
+    greeting: "Hi — I'm Kaisa. Give me your shop URL, a look, a vibe, or a messy spreadsheet, and I'll build a page in seconds. Try one:",
     chips: [
-      { id: 'look', label: 'Drop your look', hint: 'Paste a shop URL' },
+      { id: 'look', label: 'Paste your shop URL', hint: 'your products + your look' },
       { id: 'vibe', label: 'Describe a vibe', hint: 'warm · editorial · linen' },
       { id: 'sheet', label: 'Messy spreadsheet', hint: 'a raw CSV row' },
       { id: 'langs', label: 'Every language', hint: 'one catalog, many markets' },
@@ -103,8 +103,11 @@ const COPY = {
           { text: `Got it — I'm seeing ${p.vibe}. Let me restyle a catalog page in that.`, typing: 800, pause: 400 },
         ],
         buildMs: 1100, artifact: 'catalog',
-        done: 'Here it is — your products, in your brand.',
-        cta: 'Do it with your real shop → Start free',
+        done: 'Here it is — your products, your prices, your brand.',
+        // Den starkaste inbjudan är att PRÖVA med sin egen butik, utan konto —
+        // inte att registrera sig först. Därför 'tryShop' → /demo/onboarding
+        // där URL-fältet redan väntar. Övriga flöden behåller signup.
+        cta: 'Try it with your real shop — no account →', ctaAction: 'tryShop',
       }),
       vibe: (p) => ({
         beats: [
@@ -148,9 +151,9 @@ const COPY = {
     viewCards: 'Cards', viewTable: 'Table',
   },
   sv: {
-    greeting: 'Hej — jag är Kaisa. Ge mig en look, en känsla eller ett stökigt kalkylark, så bygger jag en sida på några sekunder. Testa en:',
+    greeting: 'Hej — jag är Kaisa. Ge mig din butiks-adress, en look, en känsla eller ett stökigt kalkylark, så bygger jag en sida på några sekunder. Testa en:',
     chips: [
-      { id: 'look', label: 'Släpp din look', hint: 'Klistra in en shop-URL' },
+      { id: 'look', label: 'Klistra in din butiks-adress', hint: 'dina produkter + din look' },
       { id: 'vibe', label: 'Beskriv en känsla', hint: 'varm · redaktionell · linne' },
       { id: 'sheet', label: 'Stökigt kalkylark', hint: 'en rå CSV-rad' },
       { id: 'langs', label: 'Alla språk', hint: 'en katalog, många marknader' },
@@ -167,8 +170,8 @@ const COPY = {
           { text: `Klart — jag ser ${p.vibe}. Låt mig stajla om en katalogsida i den stilen.`, typing: 800, pause: 400 },
         ],
         buildMs: 1100, artifact: 'catalog',
-        done: 'Här är den — dina produkter, i ditt varumärke.',
-        cta: 'Gör det med din riktiga shop → Kom igång gratis',
+        done: 'Här är den — dina produkter, dina priser, ditt varumärke.',
+        cta: 'Prova med din riktiga butik — utan konto →', ctaAction: 'tryShop',
       }),
       vibe: (p) => ({
         beats: [
@@ -405,13 +408,13 @@ function buildFlow(id, p, label, lang = 'en') {
   return {
     id, palette: p, trigger: label,
     beats: f.beats, buildMs: f.buildMs, done: f.done, artifact: f.artifact,
-    cta: { label: f.cta, action: 'signup' },
+    cta: { label: f.cta, action: f.ctaAction || 'signup' },
   }
 }
 
 /* --------------------------------------------------------------- widget */
 
-export default function KaisaHero({ onDemo, onSignup }) {
+export default function KaisaHero({ onDemo, onSignup, onTryShop }) {
   const isMobile = useIsMobile()
   const lang = useLang()
   const c = COPY[lang] || COPY.en
@@ -488,7 +491,11 @@ export default function KaisaHero({ onDemo, onSignup }) {
 
   const doCta = (action) => {
     trackActivation(KAISA_HERO.CTA, { flow: activeFlowRef.current || 'unknown', action })
-    return action === 'demo' ? onDemo?.() : onSignup?.()
+    if (action === 'demo') return onDemo?.()
+    // 'tryShop' landar i gäst-onboardingen med URL-fältet synligt. Faller
+    // tillbaka på demon om värden inte skickat in någon hanterare.
+    if (action === 'tryShop') return (onTryShop || onDemo)?.()
+    return onSignup?.()
   }
 
   return (

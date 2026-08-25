@@ -769,37 +769,12 @@ function GenerateFlow({ onBack, onSkip, onGenerate, demoMode = false }) {
               {t('obDemoTrySample')}
             </button>
           )}
-          {/* CSV dropzone */}
-          <div
-            onClick={() => fileRef.current?.click()}
-            onDragOver={(e) => { e.preventDefault(); setDragOver(true); }}
-            onDragLeave={() => setDragOver(false)}
-            onDrop={(e) => { e.preventDefault(); setDragOver(false); readFile(e.dataTransfer.files?.[0]); }}
-            style={{
-              padding: '30px 20px', textAlign: 'center', cursor: 'pointer', marginBottom: 22,
-              border: '1.5px dashed ' + (dragOver ? 'var(--accent)' : csvMeta && !csvMeta.error ? 'var(--accent)' : 'var(--rule-2)'),
-              background: dragOver || (csvMeta && !csvMeta.error) ? 'rgba(212,237,31,0.05)' : 'var(--bg-2)',
-              transition: 'all 0.18s',
-            }}
-          >
-            {csvMeta && !csvMeta.error ? (
-              <>
-                <div className="pl-mono" style={{ fontSize: 18, marginBottom: 6, color: 'var(--accent)' }}>✓</div>
-                <div style={{ fontSize: 13 }}><span className="pl-acid">{csvMeta.name}</span></div>
-                <div className="pl-fg-3" style={{ fontSize: 11, marginTop: 4 }}>{t('obCsvSuccess', csvMeta.rows, csvMeta.cols)}</div>
-              </>
-            ) : (
-              <>
-                <div className="pl-mono" style={{ fontSize: 18, marginBottom: 6, color: 'var(--accent)' }}>↑</div>
-                <div style={{ fontSize: 13 }}>{t('obDropSpreadsheetA')}<span className="pl-acid">{t('obChooseFile')}</span></div>
-                <div className="pl-fg-3" style={{ fontSize: 11, marginTop: 4 }}>{csvMeta?.error ? t('obCsvError') : t('obCsvHint')}</div>
-              </>
-            )}
-          </div>
-          {/* Feed-dörren — gästvägen. Ligger direkt under CSV-ytan därför att
-              den för de flesta handlare är den LÄTTARE vägen: en adress att
-              klistra in i stället för en export de först måste leta rätt på. */}
-          <div className="pl-mono pl-caps pl-fg-3" style={{ ...label, marginBottom: 6 }}>{t('obFeedOrLabel')}</div>
+          {/* Butiks-/feed-dörren ligger FÖRST sedan 2026-08-25. Den var
+              tidigare ett "eller" under CSV-ytan, vilket gjorde kalkylarket
+              till huvudnumret — och kalkylarket är den svårare vägen: en
+              export du först måste leta rätt på, oftast utan bilderna. En
+              adress har handlaren i huvudet. */}
+          <div className="pl-mono pl-caps pl-fg-3" style={{ ...label, marginBottom: 6 }}>{t('obStoreLabel')}</div>
           <div style={{ padding: 16, border: '1.5px solid ' + (feedMeta ? 'var(--accent)' : 'var(--rule-2)'), background: feedMeta ? 'rgba(212,237,31,0.05)' : 'var(--bg-2)', marginBottom: 18, transition: 'all 0.18s' }}>
             {feedMeta ? (
               <div style={{ textAlign: 'center' }}>
@@ -875,6 +850,34 @@ function GenerateFlow({ onBack, onSkip, onGenerate, demoMode = false }) {
                     {t('obFeedSignupNeeded')}
                   </p>
                 )}
+              </>
+            )}
+          </div>
+          {/* CSV dropzone — nu andrahandsvägen, för den som redan HAR en fil. */}
+          <div className="pl-mono pl-caps pl-fg-3" style={{ ...label, marginBottom: 6 }}>{t('obCsvOrLabel')}</div>
+          <div
+            onClick={() => fileRef.current?.click()}
+            onDragOver={(e) => { e.preventDefault(); setDragOver(true); }}
+            onDragLeave={() => setDragOver(false)}
+            onDrop={(e) => { e.preventDefault(); setDragOver(false); readFile(e.dataTransfer.files?.[0]); }}
+            style={{
+              padding: '30px 20px', textAlign: 'center', cursor: 'pointer', marginBottom: 22,
+              border: '1.5px dashed ' + (dragOver ? 'var(--accent)' : csvMeta && !csvMeta.error ? 'var(--accent)' : 'var(--rule-2)'),
+              background: dragOver || (csvMeta && !csvMeta.error) ? 'rgba(212,237,31,0.05)' : 'var(--bg-2)',
+              transition: 'all 0.18s',
+            }}
+          >
+            {csvMeta && !csvMeta.error ? (
+              <>
+                <div className="pl-mono" style={{ fontSize: 18, marginBottom: 6, color: 'var(--accent)' }}>✓</div>
+                <div style={{ fontSize: 13 }}><span className="pl-acid">{csvMeta.name}</span></div>
+                <div className="pl-fg-3" style={{ fontSize: 11, marginTop: 4 }}>{t('obCsvSuccess', csvMeta.rows, csvMeta.cols)}</div>
+              </>
+            ) : (
+              <>
+                <div className="pl-mono" style={{ fontSize: 18, marginBottom: 6, color: 'var(--accent)' }}>↑</div>
+                <div style={{ fontSize: 13 }}>{t('obDropSpreadsheetA')}<span className="pl-acid">{t('obChooseFile')}</span></div>
+                <div className="pl-fg-3" style={{ fontSize: 11, marginTop: 4 }}>{csvMeta?.error ? t('obCsvError') : t('obCsvHint')}</div>
               </>
             )}
           </div>

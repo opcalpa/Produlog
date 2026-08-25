@@ -96,7 +96,7 @@ function Nav({ onDemo, onLogin, onSignup, onContact }) {
   )
 }
 
-function Hero({ onDemo, onSignup }) {
+function Hero({ onDemo, onSignup, onTryShop }) {
   const isMobile = useIsMobile()
   return (
     <section className="pl-gridbg" style={{ borderBottom: '1px solid var(--rule)', position: 'relative' }}>
@@ -106,8 +106,13 @@ function Hero({ onDemo, onSignup }) {
             <span className="pl-dot" />
             <span>/ public beta · for brands &amp; studios</span>
           </div>
+          {/* Rubriken sa "Spreadsheet in. Catalog out." fram till 2026-08-25.
+              Den lovade det svåraste steget: att du först skaffar fram en
+              export. Butiks-adressen är både lättare och mer imponerande — och
+              den enda av de två som tar med bilderna. Kalkylarket lever kvar
+              som andrahandsväg, i brödtexten och i flödet. */}
           <h1 className="pl-display" style={{ fontSize: isMobile ? 44 : 92, margin: isMobile ? '0 0 16px' : '0 0 24px', lineHeight: isMobile ? 1.05 : undefined }}>
-            Spreadsheet in.
+            Your shop in.
             <br />
             <span className="pl-acid">Catalog out.</span>
           </h1>
@@ -116,7 +121,7 @@ function Hero({ onDemo, onSignup }) {
             of stitching together Excel, PowerPoint, Keynote, Slides and InDesign every season.
           </p>
           <p style={{ fontSize: isMobile ? 14 : 16, lineHeight: 1.45, color: 'var(--fg)', maxWidth: isMobile ? '100%' : 520, margin: isMobile ? '0 0 24px' : '0 0 32px', fontWeight: 500 }}>
-            Catalog production from days to hours <span style={{ color: 'var(--fg-3)', fontWeight: 300 }}>— no more copy-pasting between spreadsheets and slides.</span>
+            Paste your shop URL and watch a catalog build itself <span style={{ color: 'var(--fg-3)', fontWeight: 300 }}>— products, prices and images, straight from Shopify, WooCommerce or most shops. A spreadsheet works too.</span>
           </p>
           <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 10, marginBottom: isMobile ? 28 : 36 }}>
             <button onClick={onDemo} className="pl-mono pl-caps pl-cta-acid" style={{ padding: isMobile ? '14px 22px' : '17px 30px', fontSize: isMobile ? 12 : 13, fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: 10 }}>
@@ -142,7 +147,7 @@ function Hero({ onDemo, onSignup }) {
         </div>
 
         <div style={{ position: 'relative' }}>
-          <KaisaHero onDemo={onDemo} onSignup={onSignup} />
+          <KaisaHero onDemo={onDemo} onSignup={onSignup} onTryShop={onTryShop} />
         </div>
       </div>
       <div style={{ borderTop: '1px solid var(--rule)', padding: '16px 0', overflow: 'hidden', background: 'var(--bg-2)' }}>
@@ -286,7 +291,11 @@ function SeeItLiveSection({ onDemo }) {
 
 function FeaturesSection() {
   const isMobile = useIsMobile()
+  const cols = isMobile ? 2 : 4
   const features = [
+    // Ligger först med avsikt: det är den enda posten som tar bort ARBETE
+    // innan du börjar, och den som avgör om en icke-Excel-människa ens provar.
+    { t: 'Paste your shop URL', d: 'Products, prices, images and your look — straight from Shopify, WooCommerce or most shops. No CSV, no account to try.' },
     { t: 'Image library, properly', d: 'Tag photos by product, by category, by mood. The catalog finds the right shot.' },
     { t: 'Master elements', d: 'Logos, page numbers, footers — defined once, present on every page.' },
     { t: 'Brand kits', d: 'Save your fonts and colors as a kit. Apply to any catalog with one click.' },
@@ -295,6 +304,9 @@ function FeaturesSection() {
     { t: 'Export anywhere', d: 'High-res PDF, web link, or hand-off to print. Vector text, embedded fonts.' },
     { t: 'Drag-to-rearrange pages', d: 'Page rail with thumbnails. Reorder, duplicate, add cover variants in seconds.' },
     { t: 'Live preview', d: 'No "publish" step. Edit a price; the page redraws. Confidence by feedback.' },
+    { t: 'Kaisa, on hand', d: 'Say it in plain words — she restyles pages, fills the gaps in your data and shows you what she changed.' },
+    { t: 'Column doctor', d: 'Messy headers read, typed and cleaned up before they ever reach a page. You approve every call.' },
+    { t: 'Wholesale linesheets', d: 'The same products as a trade sheet — order quantities, wholesale prices, no re-layout.' },
   ]
   return (
     <section id="features" style={{ borderBottom: '1px solid var(--rule)' }}>
@@ -305,13 +317,19 @@ function FeaturesSection() {
         <h2 className="pl-display" style={{ fontSize: isMobile ? 30 : 56, margin: isMobile ? '0 0 32px' : '0 0 52px', maxWidth: 800, lineHeight: isMobile ? 1.1 : undefined }}>
           More than a template tool.
         </h2>
-        <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr 1fr' : 'repeat(4, 1fr)', gap: 1, background: 'var(--rule)', border: '1px solid var(--rule)' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: `repeat(${cols}, 1fr)`, gap: 1, background: 'var(--rule)', border: '1px solid var(--rule)' }}>
           {features.map((f, i) => (
             <div key={f.t} style={{ background: 'var(--bg)', padding: isMobile ? '22px 18px' : '28px 24px', minHeight: isMobile ? 'auto' : 180, display: 'flex', flexDirection: 'column' }}>
               <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--fg-4)', marginBottom: 14 }}>{String(i + 1).padStart(2, '0')}</div>
               <div className="pl-display" style={{ fontSize: 19, fontWeight: 700, letterSpacing: '-0.02em', marginBottom: 8 }}>{f.t}</div>
               <div style={{ fontSize: 13, color: 'var(--fg-2)', lineHeight: 1.5, fontWeight: 300 }}>{f.d}</div>
             </div>
+          ))}
+          {/* Rutnätet ritas av 1px glapp mot en linjefärgad botten, så en
+              ofylld sista rad blir ett grått block. Fyll ut den — då tål
+              gridet vilket antal poster som helst. */}
+          {Array.from({ length: (cols - (features.length % cols)) % cols }, (_, i) => (
+            <div key={`fill-${i}`} aria-hidden style={{ background: 'var(--bg)', minHeight: isMobile ? 0 : 180 }} />
           ))}
         </div>
       </div>
@@ -657,6 +675,9 @@ export default function LandingPage({ onGoogleLogin, onSubmit, onForgotPassword,
   const contactRef = useRef(null)
 
   const goDemo = () => navigate('/demo')
+  // Butiks-adressen förtjänar sin egen landning: gäst-onboardingen, där
+  // URL-fältet väntar. /demo öppnar editorn med exempeldata i stället.
+  const goTryShop = () => navigate('/demo/onboarding')
   const openSignup = () => { setSignUpMode(true); setShowLogin(true) }
   const openLogin = () => { setSignUpMode(false); setShowLogin(true) }
   const scrollToContact = () => contactRef.current?.scrollIntoView({ behavior: 'smooth' })
@@ -665,7 +686,7 @@ export default function LandingPage({ onGoogleLogin, onSubmit, onForgotPassword,
     <div className="pl-root" style={{ minHeight: '100vh', overflowX: 'hidden', maxWidth: '100vw' }}>
       <StatusBar />
       <Nav onDemo={goDemo} onLogin={openLogin} onSignup={openSignup} onContact={scrollToContact} />
-      <Hero onDemo={goDemo} onSignup={openSignup} />
+      <Hero onDemo={goDemo} onSignup={openSignup} onTryShop={goTryShop} />
       <ReplacesSection />
       <HowSection />
       <SeeItLiveSection onDemo={goDemo} />

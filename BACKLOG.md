@@ -2563,6 +2563,52 @@ datat; blockering kan inte.
 symptom att spåra, inte brus att konfigurera bort.
 
 ---
+id: store-url-visibility
+status: done
+priority: P1
+tags: [growth, ingest, onboarding, landing, kaisa]
+created: 2026-08-25
+---
+## ✅ BYGGD OCH VERIFIERAD 2026-08-25 — butiks-URL:en syns på alla fyra ytor
+
+Motorn (`integrations-store-url-import`) var byggd men OSYNLIG: den enda ytan som
+erbjöd den var gäst-onboardingen, och där låg den som ett "eller" under CSV-släppet.
+Calle: "det är en mäktig funktion som förtjänar mycket synlighet — URL hade varit
+mer imponerande på en bredare, icke-Excel-älskande marknad."
+
+Commits: 1c9ffc0 (en hjärna) · 47c66ce (Kaisa + paste) · 2326187 (verktyget) · den här (publikt).
+
+**Fyra ytor + planens tre beslut**
+- **En primitiv, inte fyra.** `importProductsFromUrl` i feedImport.js äger kaskaden
+  feed↔butik. Låg tidigare inne i OnboardingWizard.fetchFeed.
+- **B1** `classifyUrl` ger tre intents med `ingestBoth` primär → fixar Kaisa i
+  gästdemon, Kaisa i produkten och paste-i-verktyget på en gång. URL-ingestBoth
+  hämtar produkter + stil PARALLELLT.
+- **B2** gäst får butikens namn på omslaget; inloggad rörs ALDRIG.
+- **B3** hero-CTA:n "prova med din riktiga butik — utan konto" → `/demo/onboarding`.
+- Verktyget: `ImportFromUrlDialog` + CSV-menyn leder med butiken + onrampens primärknapp.
+- Publikt: rubriken "Spreadsheet in." → **"Your shop in."**, ny första feature-post,
+  gäst-flödets rubrik "Kalkylark in" → "Din butik in" och URL-fältet FÖRE CSV-släppet.
+  Feature-gridet fylldes till 12 (3×4) och tål nu vilket antal som helst.
+
+**🔑 Tre buggar som verifieringen hittade, alla äldre än kortet**
+1. Kvittot skrev "och matchade designen" så fort rader fanns — även när stil-benet
+   föll. Gällde PDF-vägen lika mycket. Formuleringen bor nu i `ingestReceipt`, delad
+   av båda ytorna, och läser `designApplied` — inte radantalet.
+2. Kolumndoktorns valutaväljare erbjöd fyra koder medan detekteringen kan tio: en
+   australisk Woo-butik visade "8.95 AUD" bredvid väljarens "kr". Listan bor nu
+   bredvid mönstret (`CURRENCY_CHOICES`).
+3. `Bild` och `Fler bilder` delade rollen "Huvudbild". KNOWN_TYPES bär nu rollen,
+   inte bara typen — `Fler bilder` = `angle`.
+
+**Vakter:** 30 nya unit-test (feedImport, classifyDrop/ingestReceipt, columnReview)
++ 3 Playwright-test som vaktar SYNLIGHETEN på de tre ytorna. Dörrordningen,
+gäst-guarden och båda doktor-fixarna mutations-verifierade.
+
+**Rest:** onrampens knapp och DataStep-texten är inte drivna live — de kräver en
+inloggad session och debug-Chrome saknar en.
+
+---
 id: integrations-store-url-import
 status: done
 priority: P1
