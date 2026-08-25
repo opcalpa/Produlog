@@ -23,3 +23,4 @@ On-demand Scout+Audit-workflow: `/Users/calpa/Developer/Produlog/.claude/sil-sco
 
 ## Kanoniska källor utöver BACKLOG.md
 - `specs/integrations-strategi-2026-08.md` — integrations-rangordning (intag/distribution/öppna standarder), gatekeeper-status per plattform med källor, och Produlog-agentens kodgranskning av bärande antaganden. Läs den före allt integrationsarbete; korten den gav upphov till heter `integrations-*` i BACKLOG.md.
+- `specs/omslagsmodell-2026-08.md` — hur design-handoffens mallmodell möter vårt objektkontrakt: vilka kompositioner som är rena förinställningar och vilka som kräver ett nytt objektslag (mätt i `templates.json`, inte läst), varför **slots går före former**, och de två av handoffens regler som föll när de mättes mot riktiga sajter. Läs den före allt omslags-/mallarbete; korten heter `cover-*` i BACKLOG.md.

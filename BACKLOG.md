@@ -3855,3 +3855,121 @@ Två vägar, båda kräver Calles beslut:
 2. **Delbar demolänk med förifylld exempelfeed** — billigare, svagare.
 
 Distinkt från `integrations-feed-import` (som är byggd och live).
+
+---
+## ▶ DESIGN-HANDOFF 2026-08-25 → dynamiska mallmodeller
+
+Beslutsunderlaget: `specs/omslagsmodell-2026-08.md` (mätt 2026-08-26, inte läst ur handoffen).
+Kärnfyndet: 7 av 11 kompositioner kräver **ingen** ny primitiv, 4 gör det — men det som
+faktiskt blockerar är inte formen, det är att varje färg i dag är en literal hex i stället för
+en slot-referens. **Slots före former.** Grind 4 (smaken) är Calles i varje kort nedan.
+
+---
+id: cover-slots-in-documentstyles
+status: todo
+priority: P1
+tags: [catalog, cover, design-handoff, tokens]
+created: 2026-08-26
+---
+## Slot-lagret: fyra färgreferenser som löses vid rendering, inte vid applicering
+
+Blockerar allt annat i handoffen. Varje färg på ett cover-objekt skrivs i dag som literal hex
+vid appliceringstillfället; handoffens objekt refererar `var(--accent)` och löses vid
+rendering. Utan den skillnaden kan ett palettbyte inte färga om en komposition, "URL → hela
+katalogen" har ingenting att propagera, och `themeExport` har inget att exportera.
+
+**Att bygga**
+1. Deklarera `accentColor` i `defaultDocumentStyles`. Den SKRIVS redan av `paletteMapping.js:163`
+   och LÄSES på flera ställen, men saknas i defaults — varje ny katalog ärver `undefined` för
+   precis den färg hela propageringen hänger på. Mätt 2026-08-26.
+2. Ett valfritt `slot`-fält (`paper` · `text` · `heading` · `accent`) på cover-/fria objekt,
+   upplöst vid rendering. **Additivt:** ett objekt utan slot behåller sin literala färg för alltid.
+3. Slot-väljare i Inspector i stället för fri färgpicker för objekt som HAR en slot — det är
+   det som håller varje omslag på varumärket (handoffens egen regel).
+
+Underlaget finns: `mapPaletteToTemplate` mappar redan palett → duk/accent/text med `decisions[]`.
+
+---
+id: cover-composition-presets
+status: todo
+priority: P1
+tags: [catalog, cover, design-handoff, templates, plg]
+created: 2026-08-26
+---
+## De sju kompositioner som inte kräver någon ny primitiv
+
+Mätt i `templates.json`: type-familjen (monument, whisper, spine, index) har
+`objects: { sharp: [], soft: [] }` — noll konstobjekt, de är rena typblock. Foto-familjen
+(fullbleed, panel, split) har exakt en solid rektangel i `paper`-sloten plus en hörnradie.
+Båda går att uttrycka med objekt vi redan har: eyebrow/namn/avdelare/kolofon är flyttbara
+cover-objekt, och dagens fria `shape` ÄR en rektangel med fyllning och radie.
+
+En komposition = en **förinställning av befintliga objekt** (mm-positioner ur `typeObjects`),
+inte ett nytt renderat lager. Skyddsräcke 1 oförändrat.
+
+Beror på `cover-slots-in-documentstyles`. Passerar PLG-grinden före `done` (yta · gest ·
+tillstånd · mätning) — en komposition ingen hittar finns inte.
+
+---
+id: cover-shape-svg-object
+status: todo
+priority: P2
+tags: [catalog, cover, design-handoff, objects]
+created: 2026-08-26
+---
+## Ett smalt nytt objektslag för material-familjen
+
+De fyra material-kompositionerna (bar, field, wash, blob) går INTE att uttrycka med dagens
+`shape`, som är en CSS-`div` (`background`, `border`, `borderRadius`, cirkel via 50 %). De
+kräver luminansmasker, `feTurbulence`-korn, `feGaussianBlur` och stegade `<g><circle>`-grupper.
+Här är utvidgningen befogad — och bara här.
+
+**Smalt:** ett objektslag som bär SVG-markup i sidans mm-rymd (`viewBox="0 0 210 297"`) med
+slot-bunden fyllning och opacitet. Ingen generell ritmotor.
+
+🔑 `defs` är DOKUMENTNIVÅ. De måste emitteras en gång per dokument, aldrig per sida — annars
+mäter pagineringens mätpass en annan sida än den vi ritar (`reference_measure_dont_derive`).
+
+Handoffen ber oss verifiera att PDF-renderaren klarar masker. **Den gör det** — vår PDF-väg är
+Cloudflare Browser Rendering = headless Chrome, samma motor som editorn. Reservplanen med
+per-instans-gradient-id:n behövs inte.
+
+---
+id: cover-theme-propagation
+status: todo
+priority: P2
+tags: [catalog, cover, design-handoff, templates]
+created: 2026-08-26
+---
+## Omslaget leder, inre sidor följer — ETT tema-objekt, aldrig kopierade former
+
+Den valda kompositionen exporterar ett tema (`themeExport` i `templates.json`); Collection,
+Brand Story och produktsidor konsumerar **tokens**, aldrig former. Det är den enda formen som
+garanterar att omslag och inre sidor inte kan säga emot varandra.
+
+Två frågor handoffen ställer och som är Calles:
+- Bor tema-objektet på katalogen eller som en varumärkestillgång som återanvänds mellan kataloger?
+- Ska ett mallbyte propagera destruktivt, eller visa en diff först?
+
+**Skyddsräcke 1 svarar på den andra:** visa diffen ("det här restylear 14 sidor — applicera?").
+Beror på `cover-slots-in-documentstyles`.
+
+---
+id: cover-url-suggestion-surface
+status: todo
+priority: P2
+tags: [catalog, cover, design-handoff, ingest, growth, plg]
+created: 2026-08-26
+---
+## Förslagsytan: topp-3 omslag ur en URL, aldrig ett automatiskt lås
+
+Motorn finns sedan 2026-08-26 (`src/lib/coverSignals.js` + formsignalerna i `capture-site`).
+Det som saknas är ytan: visa de tre högst rankade kompositionerna med vinnaren FÖRVALD, aldrig
+låst. Handoffen är uttrycklig på den punkten och skyddsräcket säger samma sak — agenter
+föreslår, applicerar aldrig auto.
+
+🔑 Avläsningen bär `confident`. Är den falsk (botvägg, cookieruta) föreslår vi INGENTING och
+faller tillbaka på varumärkets egen palett. Mätt på aesop.com: en vägg gav 261 tecken, noll
+bilder och länkblått som "accent" — modellen hade självsäkert föreslagit fel omslag.
+
+Passerar PLG-grinden före `done`. Beror på `cover-composition-presets`.
