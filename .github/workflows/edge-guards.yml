@@ -26,6 +26,6 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version-file: '.nvmrc'
       - name: Run guard tests
         run: node --test tests/edge-guards.test.mjs tests/auto-tagged.test.mjs tests/deletion-plan.test.mjs

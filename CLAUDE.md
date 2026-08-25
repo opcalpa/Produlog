@@ -17,5 +17,8 @@ Produlog kör Calles portfölj-loop (full modell: `~/.claude/skills/starta-proje
 
 On-demand Scout+Audit-workflow: `/Users/calpa/Developer/Produlog/.claude/sil-scout-audit-workflow.js` → skriver backlog-kort under `## SIL-förslag <datum>`; Calle triagerar i pappens Developer-flik. Agenter FÖRESLÅR alltid, applicerar aldrig auto på prod.
 
+## Nodeversion — CI kör 20, och det ska kännas lokalt
+`.nvmrc` är enda sanningen; alla fem workflows läser den via `node-version-file`, och `engines` i package.json deklarerar samma sak. En utvecklarmaskin kan ändå köra nyare Node, så `tests/unit/setup.js` **raderar globaler som tillkommit efter Node 20** (i dag: `navigator`) före sviten. Utan det blir kod som lutar sig mot en nyare global grön lokalt och röd i CI — det hände 2026-08-25 (`ReferenceError: navigator is not defined`, i18n läser `navigator.language`). Bumpas CI:s version: ändra `.nvmrc`, `engines` och krymp listan i setup.js.
+
 ## Kanoniska källor utöver BACKLOG.md
 - `specs/integrations-strategi-2026-08.md` — integrations-rangordning (intag/distribution/öppna standarder), gatekeeper-status per plattform med källor, och Produlog-agentens kodgranskning av bärande antaganden. Läs den före allt integrationsarbete; korten den gav upphov till heter `integrations-*` i BACKLOG.md.
