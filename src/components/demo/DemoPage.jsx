@@ -74,6 +74,22 @@ async function loadDemoAccountData() {
   }
 }
 
+// Does localStorage already hold a catalog worth rendering? True only when the
+// products key carries actual rows — the stores write their key on every boot,
+// so "the key exists" proves nothing. Deliberately narrow: a false positive
+// would render an empty page instead of the demo.
+function hasSeededCatalog() {
+  try {
+    const raw = localStorage.getItem('produlog-data');
+    if (!raw) return false;
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed?.rows) && parsed.rows.length > 0
+      && Array.isArray(parsed?.headers) && parsed.headers.length > 0;
+  } catch {
+    return false;
+  }
+}
+
 export default function DemoPage() {
   useAppTheme();
   const location = useLocation();
@@ -116,6 +132,22 @@ export default function DemoPage() {
           await useWorkspaceStore.getState().enterGuestMode(saved);
           setBrand(saved);
         }
+        setLoading(false);
+        try { window.__produlog_data_synced = true; } catch { /* ignore */ }
+        return;
+      }
+
+      // BARE MODE IS THE PDF RENDERER. It arrives with the user's own catalog
+      // already seeded into localStorage by /api/render-pdf — and everything
+      // below this line used to overwrite exactly those keys with the demo
+      // account's data. That is why three different edited catalogs produced
+      // byte-identical PDFs: the export rendered the demo seed every time, no
+      // matter what the user had built.
+      //
+      // So: if real work is already present, render THAT and load nothing. The
+      // demo-account path stays untouched for the case it was written for — a
+      // bare render with an empty storage (the public demo export).
+      if (hasSeededCatalog()) {
         setLoading(false);
         try { window.__produlog_data_synced = true; } catch { /* ignore */ }
         return;

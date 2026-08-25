@@ -5,7 +5,7 @@ import useProfileStore from '../../store/useProfileStore';
 import { useT } from '../../i18n/useI18n';
 import { trackActivation, ACTIVATION } from '../../lib/activation';
 import usePlgStore from '../../store/usePlgStore';
-import { ACTIVE_TEAM_KEY, ACTIVE_CATALOG_KEY, wsKey } from '../../lib/workspaceKey';
+import { ACTIVE_TEAM_KEY, ACTIVE_CATALOG_KEY, BASE_KEYS, wsKey, catalogKey } from '../../lib/workspaceKey';
 
 export default function ExportDialog({ onPrint, onClose }) {
   const t = useT();
@@ -68,8 +68,13 @@ export default function ExportDialog({ onPrint, onClose }) {
       setTimeout(() => URL.revokeObjectURL(url), 1000);
       trackActivation(ACTIVATION.FIRST_EXPORT, { format: 'A4' });
       usePlgStore.getState().markMilestone('firstExportAt'); // north-star milestone
-      setStatus('idle');
-      onClose();
+      // Confirm before closing. The old code closed the dialog the instant the
+      // blob arrived, so after ~35 seconds of "PREPARING PDF…" the whole dialog
+      // simply vanished — no toast, no filename, nothing. Testers could not tell
+      // a finished export from a crash (Cowork: "PDF-exporten tystnar").
+      setStatus('done');
+      setErrorMsg(filename);
+      setTimeout(() => onClose(), 2600);
     } catch (err) {
       setStatus('error');
       setErrorMsg(String(err?.message || err));
@@ -138,6 +143,11 @@ export default function ExportDialog({ onPrint, onClose }) {
             {status === 'info' && errorMsg && (
               <p className="text-[12px] mt-2" style={{ color: 'var(--fg-3)' }}>{errorMsg}</p>
             )}
+            {status === 'done' && (
+              <p className="text-[12px] mt-2" style={{ color: 'var(--accent, #b6ff3a)' }}>
+                {t('downloadPdfDone') || 'PDF downloaded.'}{errorMsg && <span style={{ color: 'var(--fg-3)' }}> — {errorMsg}</span>}
+              </p>
+            )}
           </div>
 
           <div className="border-t border-gray-100 pt-4">
@@ -204,20 +214,63 @@ function readSupabaseSession() {
   }
 }
 
-// The [{key,value}] localStorage pointers the headless renderer needs to boot
-// into the SAME workspace + catalog the user is viewing. Both keys are read at
-// module init by workspaceKey/useCatalogsStore, so seeding them before the
-// /catalog navigation makes the app hydrate the right catalog from the cloud.
-// The catalog pointer only exists in localStorage when a non-default catalog is
-// active (writePointer removes it for the default) — omit it when absent.
+// Everything the headless renderer needs in order to draw THE SAME catalog the
+// user is looking at, as [{key, value}] localStorage entries.
+//
+// Two rounds of the same bug taught this shape:
+//
+//  1. Pointers only. The cloud renderer is a FRESH browser, so it had no idea
+//     which WORKSPACE or CATALOG was open — those are localStorage-only
+//     pointers. It booted into teams[0] and exported another brand's catalog.
+//  2. Pointers were not enough either. A GUEST has nothing in the cloud to
+//     hydrate FROM: their products, design and brand live only in localStorage.
+//     The headless browser therefore rendered the pristine demo seed — three
+//     different edited catalogs produced byte-identical PDFs (3 340 176 B).
+//     That is the worst kind of export bug: it succeeds, and it is wrong.
+//
+// So we ship the state itself, not just the pointers. For a member this is the
+// same data the cloud holds (plus any edit not yet synced — which is what is on
+// screen, and therefore what the PDF should show); for a guest it is the only
+// copy that exists.
+//
+// The keys are the SAME ones the stores read at boot, resolved through wsKey()
+// here. The renderer navigates to the same path, so demo/member prefixing
+// resolves identically on the other side.
+const SEED_BUDGET_BYTES = 6_000_000;
+
 function readActivePointers() {
   const seed = [];
+  const push = (key, value) => {
+    if (typeof key === 'string' && typeof value === 'string' && value !== '') seed.push({ key, value });
+  };
   try {
-    const teamId = localStorage.getItem(ACTIVE_TEAM_KEY);
-    if (teamId) seed.push({ key: ACTIVE_TEAM_KEY, value: teamId });
-    const catPointerKey = wsKey(ACTIVE_CATALOG_KEY);
-    const catId = localStorage.getItem(catPointerKey);
-    if (catId) seed.push({ key: catPointerKey, value: catId });
-  } catch { /* best-effort */ }
+    // Pointers first — tiny, and they decide how every key below is namespaced
+    // on the far side.
+    push(ACTIVE_TEAM_KEY, localStorage.getItem(ACTIVE_TEAM_KEY));
+    push(wsKey(ACTIVE_CATALOG_KEY), localStorage.getItem(wsKey(ACTIVE_CATALOG_KEY)));
+
+    // Essential: without these two the render is not this catalog at all, so
+    // they go in whatever they weigh. Everything after them is decoration and
+    // yields to the budget.
+    [catalogKey(), wsKey(BASE_KEYS.table)].forEach((k) => push(k, localStorage.getItem(k)));
+
+    // Decoration, in the order it changes what the page looks like.
+    const optional = [
+      wsKey(BASE_KEYS.uiPrefs),                // selected columns, per-row, density
+      wsKey(BASE_KEYS.profile),                // brand name, colours, logo
+      wsKey(BASE_KEYS.catalogs),               // catalog registry (names)
+      wsKey(BASE_KEYS.categoryExtraColumns),
+      wsKey(BASE_KEYS.categoryExtraData),
+      wsKey(BASE_KEYS.images),                 // image library — can be the heavy one
+    ];
+    let spent = seed.reduce((n, e) => n + e.value.length, 0);
+    for (const k of optional) {
+      const v = localStorage.getItem(k);
+      if (!v) continue;
+      if (spent + v.length > SEED_BUDGET_BYTES) continue; // skip, never truncate
+      push(k, v);
+      spent += v.length;
+    }
+  } catch { /* best-effort: a partial seed still beats the wrong catalog */ }
   return seed;
 }
