@@ -133,7 +133,31 @@ export function applyDesignSpec(spec) {
   [resolved.headingFont, resolved.bodyFont].filter(Boolean).forEach((name) => {
     try { profile.addCustomFont?.({ name }); } catch { /* best-effort */ }
   });
-  return { applied: true, description: spec.description || '', fonts: [resolved.headingFont, resolved.bodyFont].filter(Boolean), logoApplied, undo };
+  // Vad vi FAKTISKT läste av, i den form panelen visar den. Tolkningen har
+  // hittills bara funnits som en effekt (färger bytte, typsnitt bytte) och
+  // aldrig som något användaren kan granska — en fel accent (en CTA-knapp i
+  // stället för varumärkets färg) upptäcktes först på omslaget. `dropped` är
+  // lika viktig som värdena: ett typsnitt sajten bar men vi inte kan ladda ska
+  // synas som "kunde inte användas", inte tigas ihjäl. Se
+  // `ingest-interpretation-panel`.
+  const read = {
+    paper: spec.bgColor || null,
+    text: spec.textColor || null,
+    heading: spec.headingColor || null,
+    accent: spec.accentColor || null,
+    headingFont: resolved.headingFont || null,
+    bodyFont: resolved.bodyFont || null,
+    logo: spec.logo || null,
+    logoApplied,
+    dropped: {
+      // Fanns i avläsningen men föll på laddbarhets-grinden ovan.
+      headingFont: !!spec.headingFont && !resolved.headingFont,
+      bodyFont: !!spec.bodyFont && !resolved.bodyFont,
+      // Loggan hittades men rutan var redan tagen — vi rör aldrig en vald logga.
+      logo: !!spec.logo && !logoApplied,
+    },
+  };
+  return { applied: true, description: spec.description || '', fonts: [resolved.headingFont, resolved.bodyFont].filter(Boolean), logoApplied, undo, read };
 }
 
 // Reverse an applyDesignSpec() in one gesture: put the captured documentStyles
@@ -534,7 +558,8 @@ export async function runIngestIntent(token, cls, payload = {}) {
           let undo;
           let designApplied = false;
           let logoApplied = false;
-          if (!design.error && design.spec) { const a = applyDesignSpec(design.spec); designApplied = true; undo = a.undo; logoApplied = !!a.logoApplied; }
+          let read;
+          if (!design.error && design.spec) { const a = applyDesignSpec(design.spec); designApplied = true; undo = a.undo; logoApplied = !!a.logoApplied; read = a.read; }
           if (!products.ok && !designApplied) {
             if (designNeedsLogin) return { needLogin: true };
             return products.userError ? products : { error: design.error || 'NO_RESULT' };
@@ -547,7 +572,7 @@ export async function runIngestIntent(token, cls, payload = {}) {
             // Stilen gick inte att hämta ÄN — kvittot ska erbjuda vägen dit i
             // stället för att tiga om halva det hon bad om.
             designApplied, designNeedsLogin: designNeedsLogin && !designApplied,
-            logoApplied, source: design.source, undo,
+            logoApplied, source: design.source, undo, read,
           };
         }
         // Calle's PDF dream: pull in BOTH the product data AND the design feel
@@ -562,9 +587,10 @@ export async function runIngestIntent(token, cls, payload = {}) {
           rows = table.rows.length; columns = table.headers.length;
         }
         let logoApplied = false;
-        if (!design.error && design.spec) { const a = applyDesignSpec(design.spec); designApplied = true; undo = a.undo; logoApplied = !!a.logoApplied; }
+        let read;
+        if (!design.error && design.spec) { const a = applyDesignSpec(design.spec); designApplied = true; undo = a.undo; logoApplied = !!a.logoApplied; read = a.read; }
         if (!rows && !designApplied) return { error: table.error || design.error || 'NO_RESULT' };
-        return { ok: true, kind: 'ingestBoth', nav: 'data', rows, columns, designApplied, logoApplied, undo };
+        return { ok: true, kind: 'ingestBoth', nav: 'data', rows, columns, designApplied, logoApplied, undo, read };
       }
       case 'addToLibrary': {
         const list = files?.length ? files : (file ? [file] : []);
@@ -577,7 +603,7 @@ export async function runIngestIntent(token, cls, payload = {}) {
         if (error === 'LOGIN_REQUIRED') return { needLogin: true };
         if (error) return { error };
         const applied = applyDesignSpec(spec);
-        return { ok: true, kind: 'captureUrl', source, ...applied };
+        return { ok: true, kind: 'captureUrl', source, host: hostOfUrl(url), ...applied };
       }
       default:
         return { error: 'UNKNOWN_INTENT' };

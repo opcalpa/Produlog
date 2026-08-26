@@ -3,6 +3,7 @@ import { useT } from '../../i18n/useI18n';
 import { classifyDrop, urlFromText } from '../../lib/classifyDrop';
 import { runIngestIntent, restoreDesignSnapshot, ingestReceipt } from '../../lib/brandIngest';
 import useGuestModal from '../../store/useGuestModal';
+import InterpretationPanel from './InterpretationPanel';
 
 /* BrandIngestOverlay — the global "drop → detect → confirm → apply" layer.
 
@@ -266,7 +267,13 @@ function ResultToast({ result, t, onClose }) {
   }
 
   return (
-    <div style={{ position: 'fixed', bottom: 22, left: '50%', transform: 'translateX(-50%)', zIndex: 10000, maxWidth: '92vw' }}>
+    <div style={{ position: 'fixed', bottom: 22, left: '50%', transform: 'translateX(-50%)', zIndex: 10000, maxWidth: '92vw', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8 }}>
+      {/* Tolkningen visas OVANFÖR kvittot, och bara när den faktiskt gjordes:
+          kvittot säger vad som hände, panelen vad vi läste av. Ångrat resultat
+          → ingen tolkning kvar att visa. */}
+      {!undone && result.ok && result.read && (
+        <InterpretationPanel read={result.read} host={result.host} compact />
+      )}
       <div style={{
         display: 'flex', alignItems: 'center', gap: 12, padding: '12px 16px', borderRadius: 12,
         background: 'var(--bg-2, #16161c)', color: 'var(--fg, #fff)',

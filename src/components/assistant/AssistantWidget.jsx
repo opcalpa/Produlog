@@ -16,6 +16,7 @@ import { buildCsvImportProposal, fileLooksLikeExcel, fileTooBig } from '../../ag
 import { buildIngestPlan, applyIngestPlan, readDroppedItems, readDirectoryFileList } from '../../agent/ingestFolder';
 import { classifyDrop, urlFromText } from '../../lib/classifyDrop';
 import { runIngestIntent, ingestReceipt } from '../../lib/brandIngest';
+import InterpretationPanel from '../ingest/InterpretationPanel';
 import useIsMobile from '../../hooks/useIsMobile';
 import { conductorCommand } from '../../agent/conductorCommand';
 import { interpretAllPdfs, productsToTable } from '../../lib/interpretDocument';
@@ -253,7 +254,9 @@ export default function AssistantWidget() {
       const showTarget = line.tone === 'ok'
         ? (line.nav === 'images' ? 'images-bulk' : line.nav === 'data' ? 'column-header' : 'section-template')
         : null;
-      addMessage({ role: 'assistant', text: line.text, showTarget });
+      // Samma tolkningspanel som paste-overlayn: kvittot säger vad som hände,
+      // panelen vad vi läste av. EN komponent, båda dörrarna.
+      addMessage({ role: 'assistant', text: line.text, showTarget, read: res.read, host: res.host });
       if (line.tone === 'ok') trackAgentEvent('applied', { source: 'rules', actionType: 'brand_ingest' });
     } catch (err) {
       addMessage({ role: 'assistant', text: t('ingestErr', String(err?.message || err)) });
@@ -952,6 +955,13 @@ export default function AssistantWidget() {
                     whiteSpace: 'pre-line',
                   }}>
                     {m.text}
+                  </div>
+                )}
+                {/* Vad vi läste av ur sajten — under kvittotexten, samma
+                    komponent som paste-overlayn använder. */}
+                {m.read && (
+                  <div style={{ marginTop: 6, maxWidth: '96%' }}>
+                    <InterpretationPanel read={m.read} host={m.host} compact />
                   </div>
                 )}
                 {/* show_me-chip under ett hjälpsvar */}

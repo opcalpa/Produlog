@@ -34,6 +34,15 @@ function slimForStorage(messages) {
     // ytorna, det var persistensen som tappade den. En flagga som bara styr
     // en knapp är billig att spara och dyr att glömma.
     if (m.loginCta) slim.loginCta = m.loginCta;
+    // Tolkningen ("vi läste av") är små platta värden och SKA överleva: den är
+    // kvittots bevis, och i skiva 2 blir raderna redigerbara. Loggan är dock en
+    // data-URL som kan vara stor — sessionStorage har ~5 MB och tråden är inte
+    // rätt plats för den. Panelen faller tillbaka på "behöll din" utan bild.
+    if (m.read) {
+      const { logo, ...rest } = m.read; // eslint-disable-line no-unused-vars
+      slim.read = rest;
+      if (m.host) slim.host = m.host;
+    }
     if (m.receipt) {
       const { snapshot, ...rest } = m.receipt; // eslint-disable-line no-unused-vars
       slim.receipt = rest;

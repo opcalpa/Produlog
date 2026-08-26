@@ -127,7 +127,7 @@ att kombinera; tre och fyra är positioneringen; fem väntar tills manifestet ha
 
 ---
 id: ingest-interpretation-panel
-status: todo
+status: doing
 priority: P1
 tags: [ingest, brand-ingest, plg, ui, growth]
 created: 2026-08-26
@@ -158,9 +158,31 @@ Regler:
 - Ingen VLM. Allt panelen visar är deterministiskt avläst; den ärliga formuleringen är "vi läste av",
   inte "vi förstod".
 
-Skivor: (1) panelen som read-only kvitto i overlayn efter ingest, tre färger + logga + typsnitt med
-källa; (2) klick-för-att-byta på färgraderna (ColorField, kanon) och byt-logga; (3) bildfärgs-förslaget
-när accent saknas; (4) samma panel nåbar i efterhand under DESIGN → Varumärke ("Vad vi läste av").
+Skivor: (1) ✅ **KLAR 2026-08-26** panelen som read-only kvitto i overlayn efter ingest, tre färger +
+logga + typsnitt med källa; (2) klick-för-att-byta på färgraderna (ColorField, kanon) och byt-logga;
+(3) bildfärgs-förslaget när accent saknas; (4) samma panel nåbar i efterhand under DESIGN → Varumärke
+("Vad vi läste av").
+
+**SKIVA 1 LEVERERAD 2026-08-26.** `applyDesignSpec` returnerar nu `read` (papper/text/accent,
+typsnitt, logga) + `dropped` — de fall där avläsningen fanns men INTE kunde användas. Ny komponent
+`src/components/ingest/InterpretationPanel.jsx` renderar den, monterad på BÅDA URL-dörrarna: ovanför
+paste-overlayns kvittotoast och som ett kort i Kaisa-tråden (samma komponent, en implementation).
+Rubriken är "Vi läste av {host}" — aldrig "vi förstod": allt panelen visar är deterministiskt avläst.
+`read` persistas i tråden (utan logo-dataURL:en, som inte hör hemma i sessionStorage) så panelen
+överlever en omladdning; logga-raden säger då "hämtad från din sajt" i stället för att ljuga om att
+inget hittades.
+
+🔑 **MÄTNINGEN FÄLLDE MIN EGEN PANEL.** Etiketterna sattes i `--fg-3` som resten av
+sekundärtexten — mätt i DOM:en gav det **3,25:1** vid 9,5 px, under AA. Tredje gången samma fälla i
+repot (descColor 4,12 · Editorial Bold). `--fg-2` ger 7,81:1 i mörkt tema och 7,75:1 i ljust, och
+hierarkin mot värdet (15,8:1) håller ändå. Båda teman mätta, inte antagna.
+
+VERIFIERAT LIVE (lokal dev :5003, gäst, capture-site mockad — CF-funktionen kör inte lokalt):
+Kaisa-vägen ger panelen under kvittot; overlay-vägen ger den ovanför toasten med "Ångra
+stilmatchning" kvar; reload behåller panelen; logga-raden sa korrekt "behöll din" på ett demo-brand
+som redan hade en logga. Vakt: `tests/unit/interpretationRead.test.js` (4 test — värdena, det
+oladdbara typsnittet, loggan vi inte rörde, loggan vi la till). 359 unit-test gröna, bygget grönt.
+KVAR: skiva 2–4 + deploy.
 
 **Upptäckt (plg-grind):**
 - Yta: overlayn direkt efter en URL-/mapp-import (ingen väntan) + DESIGN → Varumärke i efterhand.

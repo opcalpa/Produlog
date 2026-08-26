@@ -911,6 +911,19 @@ export const translations = {
     // happens when they take it, not which door it is.
     ingestNeedLogin: "Create a free account and I'll match your site's design.",
     ingestLogin: 'Create account →',
+    // "We read" — the interpretation panel. Never "we understood": everything
+    // shown here is a deterministic reading, and a reading can be wrong.
+    ingestReadTitle: 'What we read',
+    ingestReadTitleFrom: 'What we read from {0}',
+    ingestReadPaper: 'Paper',
+    ingestReadText: 'Text',
+    ingestReadAccent: 'Accent',
+    ingestReadFonts: 'Fonts',
+    ingestReadLogo: 'Logo',
+    ingestReadNothing: 'nothing clear',
+    ingestReadFontUnusable: "found one we can't use",
+    ingestReadLogoKept: 'kept yours',
+    ingestReadLogoAdded: 'added from your site',
     // Trash / restore
     moveToTrash: 'Move to Trash',
     restore: 'Restore',
@@ -2525,6 +2538,19 @@ export const translations = {
     // Gästen har inget konto att "logga in" på — grinden är en registrering.
     ingestNeedLogin: 'Skapa ett gratiskonto så matchar jag designen mot din sajt.',
     ingestLogin: 'Skapa konto →',
+    // "Vi läste av" — aldrig "vi förstod". Allt här är en avläsning, och en
+    // avläsning kan vara fel.
+    ingestReadTitle: 'Vi läste av',
+    ingestReadTitleFrom: 'Vi läste av {0}',
+    ingestReadPaper: 'Papper',
+    ingestReadText: 'Text',
+    ingestReadAccent: 'Accent',
+    ingestReadFonts: 'Typsnitt',
+    ingestReadLogo: 'Logotyp',
+    ingestReadNothing: 'inget tydligt',
+    ingestReadFontUnusable: 'hittade ett vi inte kan använda',
+    ingestReadLogoKept: 'behöll din',
+    ingestReadLogoAdded: 'hämtad från din sajt',
     // Papperskorg / återställ
     moveToTrash: 'Flytta till papperskorgen',
     restore: 'Återställ',
