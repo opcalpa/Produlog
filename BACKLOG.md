@@ -5200,8 +5200,21 @@ Nordbrenn = Lookbook). Sen Calle med riktig mus (se `cowork-drag-feel-needs-huma
 
 ---
 id: cowork-field-menu-move-up-down
-status: todo
-priority: P2
+status: done
+done: 2026-08-27 — BYGGT (Opus). "Flytta upp"/"Flytta ner" i fältets högerklicksmeny,
+  gråade i ändarna, ångerbara via samma historik som draget. CatalogContextMenu fick stöd för
+  `disabled` (posten SYNS men går inte att välja — att dölja den hade fått menyn att byta höjd
+  mellan två högerklick).
+  🔑 Menyn får ordningen SKICKAD av renderaren (`onFieldContextMenu(ci, x, y, order)`), samma
+  lista `reorderCardFields` arbetar i — den härleds aldrig i CatalogPage. Annars hade "Flytta
+  upp" betytt något annat än att dra ett steg uppåt.
+  e2e `field-menu-move.spec.js`, grön live. 🔑 TRE ANTAGANDEN FÖLL, ALLA I TESTET: priset
+  ritas i en EGEN gren utanför `cardTextOrder.map` (så DOM-ordning ≠ effektiv ordning); Majas
+  kort har TVÅ `productMeta` (så `.first()` klickade samma element två gånger); och
+  kortselektorn matchar VARJE kort (24 fält över åtta kort). Produkten var rätt hela tiden.
+  kvar: Alt+↑/↓ på markerat fält. Kräver att den effektiva ordningen finns utanför
+  högerklicket, och att lösa det med en andra härledning är precis vad kortet förbjuder —
+  eget slice.priority: P2
 tags: [catalog, ux, a11y, cowork]
 created: 2026-08-27
 ---
@@ -5282,8 +5295,16 @@ drag i `field-grip-drag.spec.js`.
 
 ---
 id: cowork-hidden-field-loses-position
-status: todo
-priority: P2
+status: done
+done: 2026-08-27 — BYGGT (Opus). `src/lib/columnOrderMemory.js`: urvalet bär VILKA
+  kolumner som visas, ett minne bredvid bär VAR de stod. Vid återbock hittas närmaste
+  föregående granne som fortfarande är vald; finns ingen hör fältet hemma FÖRST, inte sist.
+  Minnet uppdateras också vid drag, annars pekar det på gårdagens ordning. 9 unit-test +
+  e2e `column-position-memory.spec.js`, A/B-bevisad (utan fixen: "hamnade på plats 5 i
+  stället för 4" — exakt Coworks "näst sist").
+  🔑 Testet krävde ett stabilt fäste: kryssrutornas ORDNINGSTAL pekar på fel saker
+  (listan börjar med "Select All" och slutar med bildmapparnas rutor). Raderna bär nu
+  `data-column-index`.priority: P2
 tags: [catalog, bugfix, cowork]
 created: 2026-08-27
 ---
@@ -5308,8 +5329,18 @@ store-action.
 
 ---
 id: cowork-swatches-on-but-column-unchecked
-status: todo
-priority: P2
+status: done
+done: 2026-08-27 — BYGGT (Opus). `src/lib/colorVariantsColumn.js` håller de TVÅ villkoren
+  renderarna kräver på ett ställe: panelens flagga OCH att en colors-kolumn är vald. Reglaget
+  speglar nu verkligheten (kan aldrig visa PÅ när inget ritas), att slå PÅ bockar också i
+  kolumnen (via samma platsminne som ColumnFilter, så den landar där den stod), att slå AV rör
+  inte kolumnvalet. Ny rad när kolumnen finns men är obockad: "Fältet Färger är avstängt i
+  Innehåll → Produktinfo" + "Slå på". Den gamla hinten visas bara när kolumnen SAKNAS.
+  🔑 `catalogSelectedColumns === null` betyder AUTO-VALT, inte "inget valt" — och auto-valet
+  tar alltid med colors-kolumner. Att läsa null som tomt hade varnat på varje ny katalog.
+  🔑 KONTROLLERAT, INTE ANTAGET: tillbehörsblocket (AccessoryDisplayPanel) har INTE samma
+  fel — det läser relationsdata (`accessories.byParentId`), aldrig `selectedColumns`. Kortets
+  punkt 4 föll alltså på mätning; ingenting ändrat där.priority: P2
 tags: [catalog, inspector, ux, cowork, plg]
 created: 2026-08-27
 ---
@@ -5408,8 +5439,17 @@ admin-panel.
 
 ---
 id: cowork-technical-labels-leak
-status: todo
-priority: P2
+status: done
+done: 2026-08-27 — BYGGT (Opus). Inspektorns rubrik: den sista utvägen var `primary.id`,
+  och eftersom `sameRole` kräver `multi` föll en ENSAM markering ALLTID dit — därav
+  "col-h1::title". Nu `roleLabel(t, primary.role)`; adressen lever kvar som `title` för
+  felsökning. Hover-brickan: `content: attr(data-role)` gav "PRODUCTNAME". Etiketterna emitteras
+  nu som EN CSS-regel per roll från CatalogSelectionStyles — inte som ett nytt attribut på 78
+  anropsställen i 22 filer, där en ny renderare tyst hade fått en tom bricka. Följer språkbytet.
+  `roleLabel`s sista fallback humaniserar camelCase i stället för att skriva ut variabelnamnet.
+  Vakter: `tests/unit/roleLabels.test.js` (varje roll som sätts i koden måste ha en etikett i
+  BÅDA språken) + e2e `role-labels-leak.spec.js` som läser ::after ur den RENDERADE stilen.
+  Båda A/B-bevisade.priority: P2
 tags: [catalog, inspector, copy, cowork]
 created: 2026-08-27
 ---
@@ -5458,7 +5498,15 @@ klampa `current = Math.min(closest, total)`. Rendering `PreviewToolbar.jsx:664` 
 
 ---
 id: cowork-drag-feel-needs-human
-status: todo
+status: doing
+progress: 2026-08-27 — UPPDRAGET LAGT (Opus), väntar på svar. Cowork-brief i Drive-inboxen:
+  `2026-08-27-uppdrag-kansla-panelkant-grepp-egenbutik.md`. Sex ytor (panelkantens 4px/300ms,
+  greppets nya rännsten + Flytta upp/ner, egen butik i väljaren, färgprickarnas hint, dolda
+  fältets plats, tekniska etiketter). Briefen GRINDAR på version.json — den får inte köras
+  förrän dagens deploy är ute, annars rapporteras gårdagens produkt. HTML5-dragets tak står
+  uttryckligen i briefen: kan Cowork inte driva draget ska den SÄGA det, inte gissa.
+  kvar: Calles egna 7 steg med riktig mus (stegen står nedan) — bara han kan svara på om
+  draget känns mjukt eller hackigt.
 priority: P2
 tags: [catalog, dnd, ux, cowork, needs-calle]
 created: 2026-08-27
@@ -5822,8 +5870,28 @@ demot igen — mitt i ett möte. **CTO:** det här hände i en investerardemo. E
 
 ---
 id: ingest-magento-placeholder-and-sku-names
-status: todo
-priority: P2
+status: done
+done: 2026-08-27 — BYGGT (Opus), och KORTETS EGEN PREMISS FÖLL PÅ MÄTNING.
+  Calle trodde butiken var byredo.com; den stämde (Magento 2, headless Next.js-front —
+  store views us_en/eu_de, /media/catalog/product/cache/-sökvägar). Men symptomet var INTE
+  det kortet gissade. Hela dörr 3 kördes mot den riktiga butiken med projektets egen kod:
+  24 rader, 20 med bild, 0 namn som såg ut som SKU. Ingen Magento-platshållare fanns på
+  sidan över huvud taget, och "0065247009" som Calle såg som ett NAMN är byredos SKU-FÄLT.
+  🔑 DEN VERKLIGA ROTEN, mätt på 14 parfymsidor: 13 av 14 är `ProductGroup`, vars gruppnod
+  saknar BÅDE bild och pris — allt ligger i `hasVariant`. `collectProducts` pushar gruppnoden
+  och RETURNERAR; den kliver aldrig ner. Katalogen fick alltså TOMMA kort för varje parfym
+  butiken säljer, inte falska bilder. Efter fixen: 14/14 med bild, pris OCH sku.
+  Byggt: `flattenProductGroup` (gruppen vinner där den har värde, varianterna fyller
+  luckorna per fält), `pageFallbacks` (og:image/og:title/h1 bärs med som `__page`),
+  platshållarvakt (regex + ≥40 %-regel med golv på 5 rader), namnvakt (SKU-namn → h1),
+  `detectStoreEngine` (eget fält — `platform` styr normaliseraren och får inte överlastas),
+  och INSTRUMENTERING: edge-fn loggar {host, door, engine, products, withLdImage,
+  withOgFallback} + host/engine i PostHog `guest_import` + `imagesMissing`. Fixtur:
+  riktiga bytes ur byredos bal-d-afrique-sida. 13 nya unit-test, A/B-bevisade.
+  🔑 EN FALSK MÄTNING PÅ VÄGEN: en enkel sökning på "mage/" gav 19 träffar på byredos sida —
+  alla i ordet "i·mage/". Detekteringen bygger nu på media-sökvägen, som är äkta.
+  kvar: Magentos galleri-JSON (`magento-init`) — ingen av byredos sidor behövde den, och
+  regeln ska mätas på tre riktiga Magento-butiker innan den skrivs.priority: P2
 tags: [ingest, data-quality, bugfix, instrumentation]
 created: 2026-08-27
 ---
@@ -5880,8 +5948,31 @@ oförändrade (12/16-mätningen från 2026-08-25d ska bestå).
 
 ---
 id: ingest-url-into-own-brand-not-over-demo
-status: todo
-priority: P2
+status: done
+done: 2026-08-27 — BYGGT (Opus). Demot skrivs aldrig över: en gäst som läser in sin
+  butiks-URL får ett EGET varumärke i samma väljare ("Din butik · byredo.com" bredvid
+  "Demo-varumärken"), och demot är ett klick bort.
+  🔑 KORTETS TEKNISKA VÄG VAR RIKTIG MEN FICK GÖRAS ADDITIV. Att generellt prefixa demots
+  nycklar hade brutit två saker kortet inte nämnde: `/demo?bare=1` (PDF-renderaren) och den
+  publika demo-exporten skriver BASNYCKLAR direkt, så varje publik demo-PDF hade blivit tom.
+  Lösning: demo-varumärkena behåller sitt oprefixade utrymme EXAKT som förut (null →
+  basnyckeln), och bara en inläst butik får `guest-<uuid>`. Egen nyckel, inte ACTIVE_TEAM_KEY
+  — den kan bära ett gammalt team-id från en inloggad som senare besöker /demo.
+  Byggt: `getGuestWorkspaceId/setGuestWorkspaceId` i workspaceKey, `src/lib/guestBrands.js`
+  (register + aktivera/lämna/glöm), flippen sker i runIngestIntent FÖRE importData, väljaren
+  i DemoBanner med optgroups.
+  🔑 TRE FÖLJDFEL SOM HADE VARIT TYSTA: (1) `guestClaim` läste BASE_KEYS rakt av → signup
+  hade adopterat DEMOTS produkter i stället för kundens; utrymmet läses nu ur claim-markören,
+  inte ur pekaren (claimen körs efter registreringen, då pekaren redan bytt). (2) En inläsning
+  som bara hämtade DESIGNEN sätter ingen claim-markör → demoseeden hade körts rakt in i den
+  inlästa butikens utrymme vid nästa omladdning; `enterGuestMode` behandlar nu ett aktivt eget
+  varumärke som "rör inte". (3) PDF-exporten räknar nycklarna i en FÄRSK webbläsare → utan
+  gästpekaren i seeden hade den exporterat demot. 16 nya unit-test, båda de farligaste
+  A/B-bevisade.
+  Ångra hela inläsningen blev enklare på köpet: det är ett BYTE TILLBAKA (demots data ligger
+  orörd), inte en återställning av slices.
+  kvar: "Ersätt · Lägg till · Ny katalog" för INLOGGADE i tolkningspanelen — eget slice,
+  orört av det här.priority: P2
 tags: [ingest, growth, guest, multi-brand, architecture]
 created: 2026-08-27
 ---
