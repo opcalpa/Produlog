@@ -1,6 +1,15 @@
 import { useT } from '../../i18n/useI18n';
 import { BRAND_INDEX } from '../../data/demoSeeds';
 import useGuestModal from '../../store/useGuestModal';
+import IngestUndoBar from '../ingest/IngestUndoBar';
+import { clearIngestSnapshot } from '../../lib/ingestSnapshot';
+import { clearGuestClaim } from '../../lib/guestClaim';
+import { trackActivation, FUNNEL } from '../../lib/activation';
+
+// Sentinelvärde, inte ett brand-id: väljaren är den enda menyn en gäst har, och
+// "tillbaka till demot" hör hemma bredvid "byt demo" snarare än i en egen knapp
+// som konkurrerar med registrera-CTA:n.
+const RESTORE = '__restore__';
 
 export default function DemoBanner() {
   const t = useT();
@@ -8,10 +17,26 @@ export default function DemoBanner() {
   let current = '';
   try { current = sessionStorage.getItem('produlog-demo-brand') || ''; } catch { /* ignore */ }
 
-  // Switch demo brand: persist the pick and reload so DemoPage's bootstrap
-  // re-hydrates the stores from the chosen seed (same path as the picker).
+  // 🔑 ÅTERSTÄLLNING VAR OMÖJLIG PÅ SAMMA VARUMÄRKE. Att välja det brand man
+  // redan står på var en no-op (`id === current` → return), så en gäst vars
+  // URL-inläsning blev dålig kunde bara komma tillbaka till Majas demodata genom
+  // att byta till Nordbrenn och tillbaka — vilket ingen hittar. Mätt live i en
+  // investerardemo 2026-08-26. Reseeden ligger nu som ett EGET val i samma meny,
+  // med en bekräftelse eftersom den kastar det gästen läst in.
   function switchBrand(id) {
-    if (!id || id === current) return;
+    if (!id) return;
+    if (id === RESTORE) {
+      if (!window.confirm(t('demoRestoreConfirm'))) return;
+      trackActivation(FUNNEL.DEMO_RESTORE, { brand: current || null });
+      // Reload ÄR reseeden: DemoPage:s bootstrap kör enterGuestMode, och utan
+      // gäst-claimen tar den seed-vägen i stället för keepExistingWork-vägen.
+      // Snapshotten städas med — det finns inget kvar att ångra tillbaka till.
+      clearGuestClaim();
+      clearIngestSnapshot();
+      window.location.reload();
+      return;
+    }
+    if (id === current) return;
     try { sessionStorage.setItem('produlog-demo-brand', id); } catch { /* ignore */ }
     window.location.reload();
   }
@@ -36,6 +61,11 @@ export default function DemoBanner() {
           Byta demo-varumärke är en bekvämlighet; att listen ser trasig ut är
           ett förtroendetapp. Väljaren finns kvar från sm och uppåt. */}
       <div className="flex items-center gap-3 flex-shrink-0">
+        {/* Ångra-vägen står FÖRE varumärkesväljaren: den är tidskritisk (något
+            blev nyss fel) medan väljaren är en bekvämlighet. Döljs på mobil av
+            samma skäl som väljaren — högergruppen är flex-shrink-0 och sköts in
+            över "DEMOLÄGE" på 390 px. */}
+        <span className="hidden sm:flex"><IngestUndoBar dark /></span>
         {BRAND_INDEX.length > 1 && (
           <label className="hidden sm:flex items-center gap-1.5">
             <span className="hidden sm:inline pl-mono pl-caps" style={{ fontSize: 9, color: '#8a8a80' }}>{t('demoBrandLabel')}</span>
@@ -50,6 +80,7 @@ export default function DemoBanner() {
               {BRAND_INDEX.map((b) => (
                 <option key={b.id} value={b.id} className="text-gray-900">{b.label}</option>
               ))}
+              {current && <option value={RESTORE} className="text-gray-900">{t('demoRestoreOption')}</option>}
             </select>
           </label>
         )}

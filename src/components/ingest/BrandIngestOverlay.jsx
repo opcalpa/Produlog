@@ -3,6 +3,8 @@ import { useT } from '../../i18n/useI18n';
 import { classifyDrop, urlFromText } from '../../lib/classifyDrop';
 import { isIngestableDrag } from '../../lib/dragTypes';
 import { runIngestIntent, restoreDesignSnapshot, ingestReceipt } from '../../lib/brandIngest';
+import { readIngestSnapshot, restoreIngestSnapshot } from '../../lib/ingestSnapshot';
+import { trackActivation, FUNNEL } from '../../lib/activation';
 import useGuestModal from '../../store/useGuestModal';
 import InterpretationPanel from './InterpretationPanel';
 
@@ -257,21 +259,31 @@ export default function BrandIngestOverlay() {
 
 function ResultToast({ result, t, onClose }) {
   const [undone, setUndone] = useState(false);
+  const [undoneAll, setUndoneAll] = useState(null);
   // A design ingest silently rewrote typography + palette — give the user a real
   // way back before the toast fades. Keep that toast up longer (12s) than a
   // plain confirmation (6s) so "Undo style match" is actually reachable.
   const canUndoDesign = result.ok && !!result.undo
     && (result.kind === 'applyDesign' || result.kind === 'captureUrl' || result.kind === 'ingestBoth');
+  // 🔑 HELA inläsningen, inte bara stilen. Produktbenet (importData) låg utanför
+  // varje ångra-spår som fanns, så en ren `ingestProducts` hade ingen knapp alls
+  // och en `ingestBoth` erbjöd bara halva vägen tillbaka. Snapshotten på disk är
+  // sanningen om vad som går att ångra — den lever kvar efter att toasten
+  // försvunnit (se IngestUndoBar), så knappen här är den SNABBA vägen, inte den
+  // enda.
+  const undoAllSnap = (result.ok && !undone && !undoneAll) ? readIngestSnapshot() : null;
+  const canUndoAll = !!undoAllSnap;
   useEffect(() => {
     if (result.error || result.ok) {
-      const id = setTimeout(onClose, canUndoDesign && !undone ? 12000 : 6000);
+      const id = setTimeout(onClose, (canUndoDesign || canUndoAll) && !undone && !undoneAll ? 12000 : 6000);
       return () => clearTimeout(id);
     }
-  }, [result, onClose, canUndoDesign, undone]);
+  }, [result, onClose, canUndoDesign, canUndoAll, undone, undoneAll]);
 
   let msg = '';
   let tone = 'ok';
-  if (undone) { msg = t('ingestUndoneDesign'); tone = 'ok'; }
+  if (undoneAll) { msg = undoneAll.imagesOmitted ? t('ingestUndoneAllNoImages') : t('ingestUndoneAll'); tone = 'ok'; }
+  else if (undone) { msg = t('ingestUndoneDesign'); tone = 'ok'; }
   else if (result.needLogin) { msg = t('ingestNeedLogin'); tone = 'warn'; }
   else if (result.error) {
     tone = 'warn';
@@ -293,7 +305,7 @@ function ResultToast({ result, t, onClose }) {
       {/* Tolkningen visas OVANFÖR kvittot, och bara när den faktiskt gjordes:
           kvittot säger vad som hände, panelen vad vi läste av. Ångrat resultat
           → ingen tolkning kvar att visa. */}
-      {!undone && result.ok && result.read && (
+      {!undone && !undoneAll && result.ok && result.read && (
         <InterpretationPanel read={result.read} host={result.host} compact />
       )}
       <div style={{
@@ -304,9 +316,29 @@ function ResultToast({ result, t, onClose }) {
       }}>
         <span>{tone === 'warn' ? '⚠' : '✓'}</span>
         <span>{msg}</span>
-        {canUndoDesign && !undone && (
+        {/* Hela inläsningen först: den är det användaren menar med "nej, ta bort
+            det där". Stilmatchningen är det finkorniga valet och står kvar
+            bredvid för den som VILL behålla produkterna men inte looken. */}
+        {canUndoAll && (
+          <button onClick={async () => {
+            const receipt = await restoreIngestSnapshot(undoAllSnap);
+            if (receipt.ok) {
+              trackActivation(FUNNEL.INGEST_UNDO, {
+                kind: undoAllSnap?.kind || null,
+                host: undoAllSnap?.host || null,
+                secondsSinceImport: undoAllSnap?.at ? Math.round((Date.now() - undoAllSnap.at) / 1000) : null,
+                reseeded: !!receipt.reseeded,
+              });
+              setUndoneAll(receipt);
+            }
+          }}
+            style={{ background: 'none', border: 'none', color: 'var(--accent, #8b8bff)', cursor: 'pointer', fontWeight: 700, whiteSpace: 'nowrap' }}>
+            {t('ingestUndoAll')}
+          </button>
+        )}
+        {canUndoDesign && !undone && !undoneAll && (
           <button onClick={() => { if (restoreDesignSnapshot(result.undo)) setUndone(true); }}
-            style={{ background: 'none', border: 'none', color: 'var(--accent, #8b8bff)', cursor: 'pointer', fontWeight: 600, whiteSpace: 'nowrap' }}>
+            style={{ background: 'none', border: 'none', color: 'var(--fg-2, #ccc)', cursor: 'pointer', fontWeight: 600, whiteSpace: 'nowrap' }}>
             {t('ingestUndoDesign')}
           </button>
         )}

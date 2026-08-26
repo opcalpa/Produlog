@@ -23,6 +23,10 @@ vi.mock('../../src/store/useCatalogPageStore.js', () => ({ default: { getState: 
 vi.mock('../../src/store/useTableStore.js', () => ({ default: { getState: () => ({}) } }));
 vi.mock('../../src/store/useImageStore.js', () => ({ default: { getState: () => ({}) } }));
 vi.mock('../../src/store/useWorkspaceStore.js', () => ({ default: { getState: () => ({ isGuest: true }) } }));
+// brandIngest tar en ångra-ögonblicksbild före varje URL-inläsning
+// (ingestSnapshot), och den läser även uiPrefs. Utan mocken drar storen in
+// auth-lyssnaren och hela sviten faller på en nod som inte har någon session.
+vi.mock('../../src/store/useUiPrefsStore.js', () => ({ default: { getState: () => ({ setPrefs: vi.fn() }) } }));
 vi.mock('../../src/lib/supabase.js', () => ({ supabase: { auth: { getSession: async () => ({ data: { session: null } }) } } }));
 
 const LOGO = 'data:image/svg+xml;utf8,%3Csvg%3E%3C/svg%3E';

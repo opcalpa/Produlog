@@ -49,6 +49,16 @@ export const FUNNEL = {
   // The hard signup gate. 'shown' is the one we have never been able to count.
   // { reason, action: 'shown' | 'signup' | 'dismiss' }
   GUEST_GATE: 'guest_gate',
+  // A URL import was taken back. `secondsSinceImport` is the reason this exists:
+  // the old undo lived in a 12-second toast, and this is the only way to learn
+  // whether that window was ever long enough. A high median here means the
+  // toast was never the right surface.
+  // { kind, host, secondsSinceImport, reseeded }
+  INGEST_UNDO: 'ingest_undo',
+  // The guest asked for the sample brand back. Distinct from INGEST_UNDO: this
+  // one is reachable even when no snapshot survives, so it is the floor of
+  // "could they get out at all".  { brand }
+  DEMO_RESTORE: 'demo_restore',
   // Onboarding wizard progress. Named with the produlog_ prefix because the
   // PostHog project is shared with Renofine, which owns plain `onboarding_*`.
   // { step, mode }

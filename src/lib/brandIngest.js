@@ -28,6 +28,7 @@ import useProfileStore from '../store/useProfileStore';
 import useImageStore from '../store/useImageStore';
 import useWorkspaceStore from '../store/useWorkspaceStore';
 import { importProductsFromUrl, brandFromTable } from './feedImport';
+import { captureIngestSnapshot } from './ingestSnapshot';
 import { mirrorCsvImagesToLibrary } from '../utils/mirrorCsvImages';
 import { FONT_LIST } from '../hooks/useGoogleFonts';
 
@@ -559,6 +560,20 @@ export async function runIngestIntent(token, cls, payload = {}) {
   // Callers pass it in the payload; 'ingest' is the honest default for a caller
   // that has not been taught yet, never a guess at a specific door.
   const source = payload.source || 'ingest';
+
+  // 🔑 SNAPSHOTTEN TAS HÄR, INTE I VARJE BEN. En URL-inläsning upplevs som EN
+  // handling men skriver i två (produkterna via importData, looken via
+  // applyDesignSpec) — och för `ingestBoth` körs de parallellt. En snapshot före
+  // switchen är därför det enda läget som säkert ligger FÖRE allt som skrivs,
+  // och den gör hela inläsningen ångerbar i en gest i stället för att ge
+  // användaren två halva ångra-knappar. Design-benets egen `undo` finns kvar
+  // orörd: den är finkornig ("bara stilen") och används av samma toast.
+  // Filsläpp (replaceTable/applyDesign) ligger utanför det här kortet — de har
+  // samma hål och får ett eget kort hellre än ett halvgjort försök här.
+  if (token === 'ingestProducts' || token === 'ingestBoth' || token === 'captureUrl') {
+    try { captureIngestSnapshot({ kind: token, host: hostOfUrl(url) }); } catch { /* aldrig blockera en inläsning för en ångra-kopia */ }
+  }
+
   try {
     switch (token) {
       case 'replaceTable':

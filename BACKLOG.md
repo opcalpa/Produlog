@@ -5645,7 +5645,23 @@ Cowork-passet.
 
 ---
 id: ingest-url-revert-whole-import
-status: todo
+status: done
+done: 2026-08-27 — BYGGT (Opus). `src/lib/ingestSnapshot.js` (capture/read/restore, snapshot på
+  DISK så den överlever reload), snapshot tas i `runIngestIntent` FÖRE switchen så EN snapshot
+  täcker båda benen, `IngestUndoBar` (kvarstående "Inläst från <host> · Ångra inläsningen" i
+  DemoBanner), "↺ Återställ demodata" som eget val i brand-väljaren (fixar `id === current`-no-op:en),
+  toasten erbjuder hela inläsningen före stilmatchningen, FUNNEL.INGEST_UNDO + DEMO_RESTORE.
+  🔑 TVÅ MÄTNINGAR STYRDE DESIGNEN: (1) gästens bilder skrivs ALDRIG till disk
+  (useImageStore.persist returnerar tidigt på guestMode) → seeden är bildernas sanning, så
+  återställningen kör enterGuestMode(demoBrandId) och lägger snapshotten OVANPÅ (gästens egna
+  ändringar före importen vinner över seeden). (2) restore går via `loadSeedTable`, aldrig
+  `importData` — annars räknas en ÅNGRING som en import i aktiveringstratten. Verifierat live på
+  localhost:5003 i Chrome :9003: importerat läge överlever reload → ångra-baren kvar → klick →
+  produkterna + bilderna tillbaka, claim + snapshot rensade; och reseed-vägen fungerar UTAN
+  snapshot. Tester: 13 unit (A/B-bevisade) + 2 e2e (A/B-bevisade: båda röda utan ytorna).
+  482 unit, 24 e2e, lint rent.
+kvar: filsläpp (replaceTable/applyDesign) har SAMMA hål — eget kort. Medlemmar har ingen
+  KVARSTÅENDE yta (bara toasten + baren i demot) förrän tolkningspanelens skiva 4 finns.
 priority: P1
 tags: [ingest, growth, guest, undo, bugfix, plg]
 created: 2026-08-27
