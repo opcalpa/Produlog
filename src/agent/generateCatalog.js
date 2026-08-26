@@ -17,6 +17,7 @@ import useProfileStore from '../store/useProfileStore';
 import { buildCatalogPlan } from './buildCatalogPlan';
 import { mapPaletteToTemplate } from '../lib/paletteMapping';
 import { mirrorCsvImagesToLibrary } from '../utils/mirrorCsvImages';
+import { groupingFromHeaders } from '../lib/grouping';
 
 export { buildCatalogPlan };
 
@@ -78,6 +79,16 @@ export function applyCatalogPlan(plan) {
   // 2. Mall-stilar → katalogens documentStyles (shallow-merge i storen).
   if (plan.documentStyles) {
     catalog.setDocumentStyle(plan.documentStyles);
+  }
+
+  // 2b. GRUPPERINGEN — planen räknade ut den, ingenting applicerade den.
+  // Cowork-fyndet: erbjudandet lovar "jag väljer gruppering från din data",
+  // sammanfattningen sa "Category Main › Category Sub", och katalogen blev en
+  // platt lista. Ett löfte i en kvittotext är inget löfte. Bara när planen
+  // FANN kategorikolumner (plan.groupBy) — annars är "platt lista" ärligt.
+  if (Array.isArray(plan.groupBy) && plan.groupBy.length && Array.isArray(plan.headers)) {
+    const grouping = groupingFromHeaders(plan.headers);
+    if (grouping) catalog.setDocumentStyle({ grouping });
   }
 
   // 3. Varumärke → profil-storen (bara satta fält).

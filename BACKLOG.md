@@ -450,7 +450,7 @@ action:'shown'|'tried'}` + `template_flip {from, to, axes, anchor:'chapter'|'col
 
 ---
 id: grouping-is-document-data
-status: todo
+status: done
 priority: P1
 tags: [bugfix, pagination, pdf, architecture, conductor]
 created: 2026-08-26
@@ -474,6 +474,31 @@ katalog får rubriker den inte bett om. Vakt: unit-test på roll→index-härled
 Playwright: gruppera → reload → rubriker kvar → `?bare=1` → samma rubriker.
 Förutsättning för `chapter-scoped-layout` och `template-building-blocks-flip`; värd att göra
 även om de aldrig byggs.
+
+**LÖST 2026-08-26.** `src/lib/grouping.js` (rent lager, 10 test): `groupingToGroupBy` /
+`groupByToGrouping` / `groupingFromHeaders`. CatalogPage är ETT seam — panelen och renderaren
+talar fortfarande index, översättningen sker i en `useMemo` + en `useCallback`, LayoutPanel är
+orörd. `applyCatalogPlan` skriver grupperingen när planen fann kategorikolumner, så dirigentens
+löfte blir sant i katalogen och inte bara i kvittotexten.
+
+🔑 **AVVIKELSE FRÅN SPECEN, och mätningen vände den.** Specen sa eget store-fält
+(`useCatalogPageStore.grouping`). Men payload-vägarna är FYRA nycklar — specialPages, pageOrder,
+documentStyles, overrides — och persist, loadCatalogState, delningslänken, moln-synken,
+gäst-claimet, agent-snapshoten OCH `readActivePointers` (PDF-seeden) bär exakt dem. Ett femte
+fält hade krävt ändring i var och en; den som glömdes hade blivit samma tysta tapp igen.
+`documentStyles.grouping` rider med gratis. Mall-läckage är ingen risk: SaveAsTemplate kopierar
+en allow-lista och `grouping` står inte i den (kapitelindelning är katalogens data, inte mallens
+smak). Nyckeln är ROLLEN; en borttagen roll ger AV, aldrig en gissad ersättare.
+
+VERIFIERAT (lokal dev :5003): gruppera → **2 kapitel** → omladdning → **2 kvar** (var 0);
+sparad form `{primary:{role:'category-1'}}`. PDF-vägen simulerad som workern gör den (fräsch
+localStorage, seedad med `produlog-catalog-pages` + `produlog-data`, `?bare=1`): **INOMHUS /
+UTOMHUS renderas som kapitel — tidigare noll.** 378 unit-test gröna, bygget grönt.
+
+SIDOFYND (eget kort värt att skriva): demo-rutten håller sin tabell BARA i minnet —
+`produlog-data` på disk var en gammal Shopify-import medan skärmen visade Nordbrenn. En
+PDF-export från demoläget seedar därför fel tabell. Samma familj som gästimport-fyndet 26/8,
+men i seed-vägen.
 
 ---
 id: chapter-scoped-layout

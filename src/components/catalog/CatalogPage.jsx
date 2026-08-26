@@ -11,6 +11,7 @@ import useFreeObjectKeys from '../../hooks/useFreeObjectKeys';
 import useMarqueeSelect from '../../hooks/useMarqueeSelect';
 import { resolveFreeEls, distribute as distributeEls, align as alignEls } from '../../lib/arrangeFreeObjects';
 import { categoryColumnsOf } from '../../lib/categoryColumns';
+import { groupingToGroupBy, groupByToGrouping } from '../../lib/grouping';
 import CatalogContextMenu from './CatalogContextMenu';
 import TryThisCard from '../onboarding/TryThisCard';
 import useImageLookup from '../../hooks/useImageLookup';
@@ -195,7 +196,18 @@ export default function CatalogPage({ forceBare = false } = {}) {
   });
 
   const [pageInfo, setPageInfo] = useState({ current: 1, total: 0 });
-  const [groupBy, setGroupBy] = useState({ enabled: false, columnIndex: null, secondaryColumnIndex: null, showPrimaryImage: true, showSecondaryImage: true });
+  // Kapitelindelningen är DOKUMENTDATA (documentStyles.grouping), inte lokal
+  // state. Panelen talar fortfarande kolumnINDEX — översättningen sker här, i
+  // ETT seam, så LayoutPanel och renderaren är orörda. Se src/lib/grouping.js
+  // för varför den bor i documentStyles och nycklas på roll.
+  const groupBy = useMemo(
+    () => groupingToGroupBy(documentStyles?.grouping, headers),
+    [documentStyles?.grouping, headers],
+  );
+  const setGroupBy = useCallback((next) => {
+    const value = typeof next === 'function' ? next(groupBy) : next;
+    setDocumentStyle({ grouping: groupByToGrouping(value, headers) });
+  }, [groupBy, headers, setDocumentStyle]);
 
   // F6 + kategori-översättning: is the active language actually visible? A
   // translation projects onto its base column's slot, so if that column is
