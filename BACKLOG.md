@@ -322,9 +322,22 @@ NÄSTA: antingen behåll importerad data under sessionen, eller varna tydligt in
 Efter import av 24 Gymshark-produkter står omslaget kvar med "MAJA LINEN STUDIO · … · LONG DAYS, SLOW CLOTH" och en text som påstår åtta linneplagg ovanpå de 24 importerade träningsplaggen. Regeln att inloggades varumärke aldrig ska skrivas över är rätt, men demots exempelvarumärke är inte användarens identitet och bör inte skyddas på samma sätt.
 NÄSTA: låt omslaget följa importen i utloggat demo-läge, eller fall tillbaka på neutral text.
 
-## Sidräknaren fastnar på "Page 1 of …" efter större import (Cowork-fynd, allvarligt)
+## ❎ EJ REPRODUCERBAR 2026-08-26 — Sidräknaren fastnar på "Page 1 of …" efter större import (Cowork-fynd, allvarligt)
 Med 24 produkter renderas 12 sidor korrekt i DOM (794×1123px, A4), men verktygsfältets räknare stod kvar på "Page 1 of …" i över 40s och sidopanelen visade fel antal poster. Med 8 produkter (Håkans lampor) löste räknaren sig korrekt till "Page 1 of 6".
 NÄSTA: om pagineringen är dyr vid stora importer, visa en spinner i stället för en ellips som aldrig försvinner.
+
+**MÄTT 2026-08-26, tre försök, inget gav ellipsen:**
+1. 24 genererade produkter, standardlayout → `Page 1 of 5` efter **503 ms**.
+2. Samma 24 produkter tvingade till Coworks form (cards-renderaren, 2 per rad, höga
+   2:3-bilder) → **13 sidor**, `Page 1 of 13` efter **403 ms**.
+3. Samma igen med 24 LÅNGSAMMA FJÄRRBILDER (picsum, 800×1200) — hypotesen att mätpasset
+   väntar på bilddekodning → `Page 1 of 13` efter 402 ms, oförändrad i **45 sekunder**.
+
+Ellipsen visas bara medan `measuring` är sant, och den flaggan faller inom en rAF i alla tre
+fallen. Sannolikt stängd av pagineringsarbetet i slutet av augusti. Behandlas som löst tills
+någon ser den igen — och då behövs Coworks EXAKTA katalogtillstånd, inte bara radantalet.
+Samma hantering som `cowork-grid-keystrokes-while-panel-open` fick när den inte gick att
+återskapa.
 
 ## `/demo/tables` renderar ett tomt appskal vid direktnavigering (Cowork-fynd, skav)
 `https://getprodulog.com/demo/tables` ger bara header, brand-väljare och brödsmula — ingen tabell, inget verktygsfält (`document.body.innerText.length === 210` efter 10s). Inga konsolfel. `/demo` fungerar normalt. Alla som bokmärker/delar tabell-URL:en landar på en tom app.
