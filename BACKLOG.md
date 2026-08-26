@@ -5642,3 +5642,155 @@ mycket? Uppdrag i Drive-inbox efter bygget.
 **End user:** klicka på något i katalogen och menyn visar var du ändrar det — utan att leta i
 listor. **CTO:** ren UI, ingen datamodell; risken är "menyn hoppar" — därav öppna-aldrig-toggla och
 Cowork-passet.
+
+---
+id: ingest-url-revert-whole-import
+status: todo
+priority: P1
+tags: [ingest, growth, guest, undo, bugfix, plg]
+created: 2026-08-27
+---
+## En URL-inläsning går inte att ångra — och på demot går det inte ens att komma tillbaka till demodatan
+Calle 2026-08-26, LIVE i en investerardemo: läste in en butiks-URL som gäst på Maja Linen Studio,
+resultatet var dåligt (se `ingest-magento-placeholder-and-sku-names`), "ville snabbt rensa bort denna
+URL-tolkade data och återgå till demodatan och bilderna, men kunde inte göra det". Gäst-återvändsgränd
+→ P1 (regeln i `feedback_fable_analyze_only`).
+
+**Rotorsak (mätt av sökagent — verifiera fil:rad):**
+- UNDO:n från 2026-08-21 täcker BARA design-benet: `applyDesignSpec` (`src/lib/brandIngest.js:78–221`)
+  snapshottar `documentStyles/brandColors/brandLogo` (116–120). Själva tabellskrivningen
+  `useTableStore.getState().importData(headers, rows)` (`brandIngest.js:490`) tar INGEN snapshot,
+  och `canUndoDesign` (`BrandIngestOverlay.jsx:259–270`) exkluderar `kind:'ingestProducts'` — ren
+  URL-import får ingen Ångra-knapp alls. Ingen Ctrl+Z heller: `useUndoRedo` bevakar bara
+  `useCatalogPageStore`, aldrig `useTableStore`.
+- Reload återställer INTE demot — medvetet: `enterGuestMode(…, {keepExistingWork:true})`
+  (`useWorkspaceStore.js:71–83`) behåller gästens import så att den inte "ser förlorad ut". Rätt
+  beslut för en lyckad import, fel för en misslyckad — och det finns ingen utväg: ingen
+  "Återställ demodata" finns (0 träffar), och brand-väljaren i `DemoBanner.jsx:13–17` är no-op för
+  samma brand (`if (id === current) return`). Enda vägen är byta till Nordbrenn och tillbaka — det
+  hittar ingen.
+- Toasten lever 12 s (design) / 6 s (övrigt). Ett beslut som "var det här bra?" tar längre än så.
+
+**Fix (minsta steget — inläsningen som HELHET blir ångerbar, och den är ångerbar tills nästa källa):**
+1. `snapshotBeforeIngest()` i `brandIngest.js` före `importData`: sparar de fem stores som
+   `enterGuestMode` skriver (table, profile, images, uiPrefs, catalogPages) — samma lista, samma
+   ordning, EN funktion (`src/lib/ingestSnapshot.js`), persistad i localStorage under
+   `pl-ingest-undo` (så den överlever reload; gästens data är redan där). Tas för ALLA kinds
+   (`ingestProducts`, `ingestBoth`, `captureUrl`), gäst som inloggad.
+2. **Persistent affordans, inte toast:** så länge senaste källan är en URL-inläsning visar
+   tolkningspanelen "Vi läste av" (finns på båda URL-dörrarna) en rad "Inläst från <host> ·
+   **Ångra inläsningen**" — och i gästläge visar `DemoBanner` samma sak bredvid brand-väljaren.
+   Försvinner först när användaren gör en ny import eller klickar bort den. Toasten behålls som
+   första signal.
+3. `restoreIngestSnapshot()` skriver tillbaka de fem stores + `clearGuestClaim()` om snapshotten
+   var demodatan. Går via befintliga store-actions (skyddsräcke 1), ingen parallell laddare.
+4. **"Återställ demodata"** som egen post i `DemoBanner`:s brand-väljare för demobrands (fixar
+   `id === current`-no-op: samma brand = reseed med bekräftelse "Det du läst in försvinner").
+5. Källboken (`brandSources.js`) ska markera källan `url:<host>` som ångrad så identitetsfält som
+   kom från den faller tillbaka — annars ligger butikens logga kvar på Majas katalog.
+
+**PLG** (`.claude/skills/plg/SKILL.md`): yta = tolkningspanelen + demobannern; gest = en knapp;
+tillstånd = syns bara när en URL-inläsning är senaste källan; mätning = PostHog `ingest_undo
+{kind, host, secondsSinceImport}` — tiden säger om 12 s-toasten någonsin räckte.
+
+**Verifiering:** e2e gäst: /demo → Maja → läs in fixtur-URL (lokal mock) → produkter ersatta →
+reload → fortfarande ersatta (dagens beteende bevarat) → "Ångra inläsningen" → Majas 8 rader +
+bilder + logga tillbaka, `pl-guest-claim` rensad. Inloggad: samma, utan claim. Unit på
+snapshot/restore-paret (round-trip alla fem stores).
+
+**End user:** provar sin butik på demot, ser att det blev fel, klickar Ångra och står på det snygga
+demot igen — mitt i ett möte. **CTO:** det här hände i en investerardemo. Ett verktyg som inte kan
+ångra sin egen import är inte "agenten bygger, människan regisserar" — regissören måste kunna säga nej.
+
+---
+id: ingest-magento-placeholder-and-sku-names
+status: todo
+priority: P2
+tags: [ingest, data-quality, bugfix, instrumentation]
+created: 2026-08-27
+---
+## Magento-butik: varje produkt fick Magentos platshållarbild och artikelnumret som namn — och vi loggar inte ens vilken URL det var
+Calle 2026-08-26 (skärmdumpar): det grå "M"-märket på alla 17 produkter är **Magentos
+standard-platshållare** (`/catalog/product/placeholder/…`), inte ett CDN-skydd. Namnen är
+artikelnummer ("0065247009").
+
+**Rotorsak (mätt):**
+- Magento är varken Shopify eller Woo → dörr 3 (sitemap → produktsida → JSON-LD) i
+  `supabase/functions/ingest-store/index.ts:117–236`. Bild = **enbart** JSON-LD `Product.image`
+  (`src/agent/sourceAdapters/storeProducts.js:90`), tas ordagrant utan validering. Ingen läsning av
+  `og:image`, `<img data-src/srcset>` finns (`_shared/storeCrawl.js` plockar bara `<a href>`).
+  Magento fyller JSON-LD `image` med platshållaren när produkten saknar tilldelad bild ELLER när
+  temat lägger riktiga bilder i galleriets JS-config, inte i JSON-LD.
+- Namn = **enbart** JSON-LD `Product.name` (`storeProducts.js:86`); ingen h1/og:title-reserv, ingen
+  "ser det ut som ett SKU?"-vakt. Butiken skrev artikelnumret i `name` — vi tog det rakt av.
+- **0 träffar på "magento"/"placeholder"** i src/ och supabase/. Ingen plattformsdetektering utöver
+  Shopify/Woo.
+- **Ingen URL loggas någonstans**: edge-funktionen har 0 `console.log`, `edge_fn_usage` saknar
+  URL-kolumn, PostHog `guest_import` (`feedImport.js:227–234`) bär `source/ok/products/platform` men
+  inte host. Importen går inte att spela upp igen från telemetri — vi måste fråga Calle.
+
+**Fix:**
+1. **Platshållarvakt** (`src/agent/sourceAdapters/storeProducts.js`, ren + testbar): en bild-URL
+   förkastas om den matchar `/placeholder/|no_selection|/placeholder\.|default-product|noimage/i`
+   ELLER om **samma URL** står på ≥ 40 % av produkterna (mönstret avslöjar platshållare oavsett
+   namn). Förkastad = tom cell = ärligt "bild saknas" (bildbiblioteket/kolumndoktorn tar vid),
+   aldrig en falsk bild.
+2. **Fler bildsignaler på produktsidan** (dörr 3, `storeCrawl.js`): JSON-LD → `og:image` →
+   `<img>` i `.product-media|.gallery|[data-gallery-role]` med `data-src|srcset|src`, i den ordningen,
+   första som passerar vakten. Magento specifikt: `magento-init`-JSON (`"data":[{"img":…}]`) i
+   `[data-gallery-role=gallery-placeholder]` — mät på tre riktiga Magento-butiker innan regeln
+   skrivs (`reference_measure_dont_derive`).
+3. **Namnvakt**: `name` som matchar `/^[\d\s\-_.]{5,}$/` eller är identiskt med `sku` → ta
+   `og:title`/`<h1>` om de finns; annars behåll och flagga raden `nameLooksLikeSku` så
+   kolumndoktorn (Kaisa) föreslår "Namn saknas — vill du att jag skriver dem ur beskrivningen?".
+4. **Plattformsetikett** `platform:'magento'` när `Magento_` i HTML/`X-Magento-*`-headers — bara för
+   tolkningspanelen ("Vi läste av en Magento-butik") och telemetrin.
+5. **Instrumentering (SIL-regel 1):** edge-funktionen loggar `{host, door, products, imagesKept,
+   imagesDropped, platform}` (host är en publik butik, ingen PII) + kolumn `host` i `edge_fn_usage`;
+   PostHog `guest_import` får `host`. Utan det är varje misslyckad import ett rykte.
+
+**Behöver Calle:** butiks-URL:en från demon (för fixtur + replay). Ligger `Fler bilder` också på
+platshållaren? (Skärmdumpen visar bara "Bild".)
+
+**Verifiering:** unit: platshållar-regex + 40 %-regeln + namnvakt på fixtur ur Calles URL; e2e mot
+lokal mock-Magento (sitemap + 3 produktsidor med platshållare i JSON-LD och riktig bild i
+`data-src`) → 3 riktiga bilder, 0 platshållare, namn ur h1. Regressions-test: Shopify/Woo-dörrarna
+oförändrade (12/16-mätningen från 2026-08-25d ska bestå).
+
+**End user:** klistrar in sin Magento-butik och får sina riktiga produktbilder och namn — eller ett
+ärligt "saknas", aldrig 17 grå loggor.
+
+---
+id: ingest-url-into-own-brand-not-over-demo
+status: todo
+priority: P2
+tags: [ingest, growth, guest, multi-brand, architecture]
+created: 2026-08-27
+---
+## Riktningen: en inläst butik blir ett EGET varumärke bredvid demobrandsen — demot skrivs aldrig över, och "Ersätt · Lägg till · Ny katalog" för inloggade
+Calle 2026-08-26 föreslog "URL data › Save to account / Overwrite account data / Clear/Revert".
+`ingest-url-revert-whole-import` är det minsta steget (ångra). Det här är den bättre formen.
+
+**Varför:** en gäst som klistrar in sin URL på Maja vill se SIN butik — inte Maja med fel data.
+Mentala modellen i brand-väljaren finns redan: "DEMO BRAND · Maja Linen Studio ▾". Låt inläsningen
+skapa **"Din butik · <host>"** som ett eget gästbrand i samma väljare. Då är demot orört, jämförelsen
+ett klick bort, "ångra" = byt tillbaka, och gäst-claimen vid signup tar det egna brandet (exakt det
+"SIGN UP TO SAVE YOUR DATA" lovar). Skydds­räcke 1: additivt — demoseeden rörs aldrig.
+
+**Hinder (mätt):** gästen har EN plats — stores skriver till oprefixade basnycklar (`produlog-data`
+m.fl., `DemoPage.jsx:32–39`) eftersom `getActiveWorkspaceId()` är null i demot. Multi-brand
+(`catalogKey()::cat-<id>`, `useCatalogsStore`, 2026-08-10) prefixar bara för workspaces. Steget är
+alltså: **ge gästen ett workspace-id** (`guest-<uuid>` i localStorage) så samma prefix-mekanism bär
+gästens brand — inte en ny lagringsmodell. Claim-flödet (`guestClaim.js`) läser då från prefixet.
+
+**Inloggad — Calles "Overwrite":** i dag ersätter `importData` tabellen tyst även för inloggade
+(`brandIngest.js:490`). Tolkningspanelen "Vi läste av" får valet **Ersätt produkterna i <brand> ·
+Lägg till · Ny katalog** (default: Ny katalog när brandet redan har produkter; Ersätt kräver
+bekräftelse med antal). Samma tre val för Excel/mapp/feed-dörrarna — en import-semantik, inte fyra.
+
+**Ordning:** efter `ingest-url-revert-whole-import` (ångra behövs ändå för "Ersätt"). PLG-grind före
+done. Beror på att gäst-workspace-id:t inte bryter `reference_guest_quota_measurement` (kvoten är
+per IP, inte per workspace — ok).
+
+**End user:** "här är Maja, här är min butik" i samma meny. **CTO:** det är också vägen till att
+gäster får jämföra mallar på egen data utan att någonsin förstöra demot vi visar investerare.
