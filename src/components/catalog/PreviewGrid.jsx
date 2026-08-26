@@ -126,7 +126,10 @@ const PreviewGrid = forwardRef(function PreviewGrid(
   const fieldDrag = useFieldDrag(
     onReorderField && ((from, to) => onReorderField(reorderCardFields(gridFieldOrder.filter((ci) => gridTextColumns.includes(ci)), headers, from, to))),
     fieldLabels,
-    onFieldContextMenu
+    // Menyn får DEN ORDNING DRAGET SER, inte en egen härledning: "Flytta upp"
+    // ska landa på exakt samma plats som ett drag ett steg uppåt hade gjort.
+    // (Kortet `cowork-field-menu-move-up-down`.)
+    onFieldContextMenu && ((ci, x, y) => onFieldContextMenu(ci, x, y, gridFieldOrder.filter((c) => gridTextColumns.includes(c))))
   );
 
   // Mirrors PreviewCards: the `minimal` density draws name + price from its own

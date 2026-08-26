@@ -178,7 +178,11 @@ const PreviewCards = forwardRef(function PreviewCards(
   const fieldDrag = useFieldDrag(
     onReorderField && ((from, to) => onReorderField(reorderCardFields(cardTextOrder, headers, from, to))),
     fieldLabels,
-    onFieldContextMenu
+    // Menyn får DEN ORDNING DRAGET SER — samma lista som reorderCardFields
+    // ovan arbetar i, även i minimal-läget. Att härleda en andra ordning för
+    // menyn hade gett "Flytta upp" en annan innebörd än ett drag uppåt.
+    // (Kortet `cowork-field-menu-move-up-down`.)
+    onFieldContextMenu && ((ci, x, y) => onFieldContextMenu(ci, x, y, cardTextOrder))
   );
 
   // The `minimal` density draws exactly two fields (name + price) from its own

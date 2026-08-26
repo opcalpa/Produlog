@@ -1,8 +1,13 @@
 import { useEffect, useRef } from 'react';
 
 // Modeless right-click menu for catalog objects. Presentational only — the
-// caller builds `items` ([{ label, fn, danger } | { divider:true }]) for the
-// right-clicked object's role. Closes on action / outside-click / Escape.
+// caller builds `items` ([{ label, fn, danger, disabled } | { divider:true }])
+// for the right-clicked object's role. Closes on action / outside-click / Escape.
+//
+// `disabled` finns för att en post ibland ska SYNAS men inte gå att välja —
+// "Flytta upp" på fältet som redan ligger överst. Att i stället dölja posten
+// hade fått menyn att byta höjd och innehåll mellan två högerklick, vilket
+// läser som att funktionen kommer och går.
 export default function CatalogContextMenu({ x, y, items, onClose }) {
   const ref = useRef(null);
   useEffect(() => {
@@ -21,8 +26,16 @@ export default function CatalogContextMenu({ x, y, items, onClose }) {
       {items.map((it, i) => (it.divider ? (
         <div key={`d${i}`} style={{ height: 1, background: 'var(--rule)', margin: '4px 0' }} />
       ) : (
-        <button key={i} onClick={() => { it.fn(); onClose(); }} className="pl-mono"
-          style={{ display: 'block', width: '100%', textAlign: 'left', padding: '7px 10px', fontSize: 11, background: 'transparent', border: 0, cursor: 'pointer', color: it.danger ? 'var(--bad)' : 'var(--fg-2)' }}>
+        <button key={i} onClick={() => { if (it.disabled) return; it.fn(); onClose(); }} className="pl-mono"
+          disabled={!!it.disabled}
+          aria-disabled={it.disabled ? 'true' : undefined}
+          style={{
+            display: 'block', width: '100%', textAlign: 'left', padding: '7px 10px', fontSize: 11,
+            background: 'transparent', border: 0,
+            cursor: it.disabled ? 'default' : 'pointer',
+            opacity: it.disabled ? 0.4 : 1,
+            color: it.danger ? 'var(--bad)' : 'var(--fg-2)',
+          }}>
           {it.label}
         </button>
       )))}

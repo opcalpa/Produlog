@@ -39,7 +39,7 @@ import EditorInspector from './EditorInspector';
 import ShapeInspector from './ShapeInspector';
 import CatalogSelectionStyles from './CatalogSelectionStyles';
 import useCatalogSelectionStore from '../../hooks/useCatalogSelection';
-import { SKU_PATTERNS, isKeyCatalogColumn, nameColumnIndex as pickNameColumnIndex } from '../../utils/cardColumns';
+import { SKU_PATTERNS, isKeyCatalogColumn, nameColumnIndex as pickNameColumnIndex, reorderCardFields } from '../../utils/cardColumns';
 import { isLangVariant, availableCatalogLangs, activeLangVisibility, findLangVariantIndex } from '../../utils/langVariants';
 import DocumentPreview from './DocumentPreview';
 import GenerationSummaryRail from './GenerationSummaryRail';
@@ -303,8 +303,12 @@ export default function CatalogPage({ forceBare = false } = {}) {
   // Right-click a field ON THE PAGE and get the controls that used to live only
   // in the sidebar. Everything here routes through the SAME public actions the
   // panels use — no parallel path (guardrail 1).
-  const [fieldMenu, setFieldMenu] = useState(null); // { ci, x, y }
-  const handleFieldContextMenu = useCallback((ci, x, y) => setFieldMenu({ ci, x, y }), []);
+  // `order` = den effektiva fältordningen renderaren just ritade, skickad med
+  // av PreviewCards/PreviewGrid. Den härleds ALDRIG här: menyn och draget
+  // måste arbeta i samma lista, annars betyder "Flytta upp" något annat än
+  // att dra ett steg uppåt.
+  const [fieldMenu, setFieldMenu] = useState(null); // { ci, x, y, order }
+  const handleFieldContextMenu = useCallback((ci, x, y, order) => setFieldMenu({ ci, x, y, order: Array.isArray(order) ? order : [] }), []);
   const fieldMenuItems = useMemo(() => {
     if (!fieldMenu) return [];
     const ci = fieldMenu.ci;
@@ -313,6 +317,19 @@ export default function CatalogPage({ forceBare = false } = {}) {
       useCatalogPageStore.getState().snapshot();
       setDocumentStyle({ cardFieldOrder: v });
     };
+
+    // Vägen runt greppet — och den enda vägen alls för den som inte kan
+    // använda mus (kortet `cowork-field-menu-move-up-down`). Samma utfall som
+    // ett drag: reorderCardFields byter plats och lämnar en id-lista.
+    const order = fieldMenu.order;
+    const at = order.indexOf(ci);
+    const moveBy = (delta) => {
+      const target = order[at + delta];
+      if (target === undefined) return;
+      useCatalogPageStore.getState().snapshot();
+      setDocumentStyle({ cardFieldOrder: reorderCardFields(order, headers, ci, target) });
+    };
+
     return [
       {
         label: `${t('ctxHideField')} — ${name}`,
@@ -329,6 +346,8 @@ export default function CatalogPage({ forceBare = false } = {}) {
           setPref('catalogSelectedColumns', current);
         },
       },
+      { label: t('ctxMoveFieldUp'), disabled: at <= 0, fn: () => moveBy(-1) },
+      { label: t('ctxMoveFieldDown'), disabled: at === -1 || at >= order.length - 1, fn: () => moveBy(1) },
       { divider: true },
       { label: `${t('inspFieldOrder')}: ${t('inspFieldSmart')}`, fn: () => setOrder('smart') },
       { label: `${t('inspFieldOrder')}: ${t('inspFieldTable')}`, fn: () => setOrder('table') },
