@@ -303,9 +303,14 @@ Handoff: `~/PA/Documents/Projekt/Produlog/Design/2026/08/26/Produlog.zip` → `h
    compact|normal|relaxed), `imageBgMode:'white'` (solid|transparent), `categoryHeaderStyle:'rule'`
    (inline|banner|editorial|overlay|full-page). Handoffen följde min lista exakt — felet var mitt.
    Översatta med kommentar i mallfilen, inte tyst fallback.
-3. **DNA-kortets kapacitet "4/sida" gav 2/sida.** Kortet 523 px, innerhöjd 1067, två rader =
-   1070 — tre pixlar för mycket. Handoffen räknade i mm, motorn i px. Gap 24/24 → 14/32 (bilden
-   smalare = lägre; täthet 41 = fortfarande airy). Nu 4/sida, 17 px tillgodo, mätt i DOM:en.
+3. **DNA-kortets kapacitet "4/sida" gav 2/sida — och min första rättning höll bara på ett
+   seed.** Kortet 523 px, innerhöjd 1067, två rader = 1070, tre pixlar för mycket (handoffen
+   räknade i mm, motorn i px). Gap 14/32 gav 4/sida på Maja (17 px tillgodo) — men på prod med
+   Nordbrenn åter 2/sida: **färgprickarna** lägger 21 px → 538+14+538 = 1090. Kapaciteten är
+   DATABEROENDE, och marginalen måste täcka det värsta vanliga kortet, inte det enklaste. Gap
+   14/56: bild 341×455, kort 522 med prickar → 1058, 9 px tillgodo; verifierat 4/sida på både
+   Maja och Nordbrenn. Täthetsaxeln blev 'expansive' (fortfarande 6 axlar från Nordic Minimal).
+   Härledd formel hade sagt "får plats" båda gångerna; DOM:en sa nej båda gångerna.
 4. **`layout:'editorial'` renderar inte 16:9.** PreviewEditorial läser varken ratio eller
    fullbleed; Monochromes signatur hade renderats som något annat. → grid-2up (7–9 axlar från de
    andra grid-2up-mallarna). `heroFullBleed` konsumeras bara av kortrenderaren → false.

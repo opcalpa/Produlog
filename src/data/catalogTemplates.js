@@ -653,17 +653,23 @@ export const CATALOG_TEMPLATES = [
       // kortmall. Kapacitet 4 produkter/sida (tre rader får inte plats på A4
       // med luftiga gap) — det är vad referensvarumärkena trycker.
       //
-      // MÄTT 2026-08-26: DNA-kortets gap (24/24) gav 2 per sida, inte 4. Kortet
-      // blev 523 px (bild 357×476 + text), sidans innerhöjd 1067 → två rader =
-      // 523+24+523 = 1070, TRE pixlar för mycket. Handoffen räknade i mm,
-      // motorn i px. Bredare kolumngap gör bilden smalare (och därmed lägre),
-      // mindre radgap ger andra raden plats: 518+14+518 = 1050, 17 px tillgodo.
-      // Täthet (14+32)/2 + 36/2 = 41 → fortfarande 'airy'. Härledd formel
-      // hade sagt "får plats"; DOM:en sa nej.
+      // MÄTT 2026-08-26, TVÅ GÅNGER. DNA-kortets gap (24/24) gav 2 per sida:
+      // kortet 523 px (bild 357×476 + text), innerhöjd 1067 → 523+24+523 = 1070,
+      // tre pixlar för mycket (handoffen räknade i mm, motorn i px). Första
+      // rättningen (14/32 → 518 px, 17 px tillgodo) höll på Maja men INTE på
+      // Nordbrenn: färgprickarna lägger en rad på 21 px → 538+14+538 = 1090.
+      // Kapaciteten är databeroende, och marginalen måste täcka det VÄRSTA
+      // vanliga kortet (bild + namn/pris + prickar), inte det enklaste. Bredare
+      // kolumngap = smalare bild = lägre kort: bild 341×455, kort 522 med
+      // prickar → 522+14+522 = 1058, 9 px tillgodo; utan prickar 501.
+      // Täthet (14+56)/2 + 36/2 = 53 → axeln blir 'expansive' (var 'airy');
+      // fortfarande 6 axlar från Nordic Minimal. Ett tvåradigt namn faller
+      // tillbaka på 2/sida för DEN sidan — mätningsbaserad paginering, inte
+      // klippt. Härledd formel hade sagt "får plats" båda gångerna.
       layout: 'cards',
       cardsPerRow: 2,
       rowGap: 14,
-      columnGap: 32,
+      columnGap: 56,
       sectionSpacing: 36,
       productImageRatio: '3:4',
       heroFullBleed: false,

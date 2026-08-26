@@ -85,7 +85,7 @@
     },
     {
       "id": "maja-nordic-grid",
-      "_note": "NY 2026-08-26 (kalla familjen, mall 9 — täcker cards-2up med 3:4, den enda tvåspaltiga kortmallen). Baseline: ENDAST omslagets sidnummer (2.45, #9ca3af på #fbfbfa) — ett typlett omslag utan bild, exakt samma klass som warm-sand/nordic-minimal/tokyo/rayon-pro: specialsidornas siffra behåller den ljusa neutralen medvetet (pagenumber-cover-and-per-page-allow). Datasidorna klarar 4.5 via furnitureColor. Produktdata: namn/pris #17191b 16.6:1, desc #55595e 6.9:1 — pigment, inte opacitet. Kapaciteten 4/sida MÄTTES fram: DNA-kortets gap gav 2/sida (523+24+523 = 1070 > 1067), justerat till 14/32.",
+      "_note": "NY 2026-08-26 (kalla familjen, mall 9 — täcker cards-2up med 3:4, den enda tvåspaltiga kortmallen). Baseline: ENDAST omslagets sidnummer (2.45, #9ca3af på #fbfbfa) — ett typlett omslag utan bild, exakt samma klass som warm-sand/nordic-minimal/tokyo/rayon-pro: specialsidornas siffra behåller den ljusa neutralen medvetet (pagenumber-cover-and-per-page-allow). Datasidorna klarar 4.5 via furnitureColor. Produktdata: namn/pris #17191b 16.6:1, desc #55595e 6.9:1 — pigment, inte opacitet. Kapaciteten 4/sida MÄTTES fram TVÅ gånger: DNA-kortets gap gav 2/sida (523+24+523 = 1070 > 1067); 14/32 höll på Maja men inte på Nordbrenn (färgprickarna +21 px → 1090); 14/56 ger 522 med prickar → 1058, 9 px tillgodo. Täthetsaxeln blev 'expansive'.",
       "allow": {
         "lowContrastRoles": [
           "pageNumber"

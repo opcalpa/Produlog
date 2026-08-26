@@ -440,7 +440,7 @@
         "typeHierarchy": "flat",
         "displayScale": "small",
         "layout": "cards-2up",
-        "density": "airy",
+        "density": "expansive",
         "imageShape": "3:4",
         "imageTreatment": "none/none",
         "accentUse": "muted-cool",
