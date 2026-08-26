@@ -83,10 +83,24 @@ export const ROLE_KEY = {
 
 // roleLabel(t, role) — pass the t() from useT(). Falls back to the English
 // ROLE_LABEL map when no t is given (keeps non-React callers working).
+//
+// 🔑 SISTA FALLBACKEN FÅR INTE VARA RÅ. Den returnerade tidigare `role` rakt
+// av, så en roll som saknas i kartorna ovan lade "productName" i UI:t —
+// exakt det Cowork fångade ("PRODUCTNAME", "COLORVARIANTS"). En ny roll ska
+// se oputsad ut, aldrig maskinskriven: `humanizeRole` gör "productName" till
+// "Product name" tills någon lägger in den riktiga etiketten.
 export function roleLabel(t, role) {
   const key = ROLE_KEY[role];
   if (key && typeof t === 'function') return t(key);
-  return ROLE_LABEL[role] || role || 'Element';
+  return ROLE_LABEL[role] || humanizeRole(role);
+}
+
+/** camelCase-roll → läsbar etikett. "productName" → "Product name". */
+export function humanizeRole(role) {
+  const s = String(role || '').trim();
+  if (!s) return 'Element';
+  const words = s.replace(/([a-z0-9])([A-Z])/g, '$1 $2').replace(/[-_]+/g, ' ').toLowerCase().trim();
+  return words.charAt(0).toUpperCase() + words.slice(1);
 }
 
 // Free user-added overlay objects — per-element, no global/just-this scope.

@@ -7,6 +7,8 @@ import { useMemo } from 'react';
 import useCatalogSelectionStore from '../../hooks/useCatalogSelection';
 import useCatalogPageStore from '../../store/useCatalogPageStore';
 import { hasAnyOverride } from '../../lib/catalogOverrides';
+import { ROLE_KEY, roleLabel } from './inspector/helpers';
+import { useT } from '../../i18n/useI18n';
 
 // Element-ids are store-derived (row-<id>::col-<id>, …) — no quotes/backslash
 // — but escape defensively so the attribute-selector string is always valid.
@@ -14,9 +16,37 @@ function esc(id) {
   return String(id).replace(/\\/g, '\\\\').replace(/"/g, '\\"');
 }
 
+// Innehåll i en CSS-sträng: apostrofer och backslash måste ut, annars bryter
+// ett namn som "Collection's title" hela regeln.
+function cssString(s) {
+  return String(s).replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+}
+
+/**
+ * Hover-brickans text, EN gång för alla roller.
+ *
+ * 🔑 Kortet `cowork-technical-labels-leak`: brickan skrev `attr(data-role)` —
+ * alltså variabelnamnet, versalt och ihopskrivet ("PRODUCTNAME",
+ * "COLORVARIANTS"). Kartan från maskinnamn till mänsklig etikett fanns redan i
+ * inspector/helpers.js; brickan gick bara aldrig via den.
+ *
+ * Att i stället sätta ett `data-role-label` på varje element hade betytt 78
+ * anropsställen i 22 filer — och en ny renderare som glömmer attributet hade
+ * tyst fått en tom bricka. Här räcker EN regel per roll, den följer med
+ * språkbytet, och den kan inte glömmas bort på ett enskilt ställe.
+ */
+function roleLabelCss(t) {
+  return Object.keys(ROLE_KEY)
+    .map((role) => `.pl-design-canvas [data-role="${role}"]::after{content:'${cssString(roleLabel(t, role))}';}`)
+    .join('\n');
+}
+
 export default function CatalogSelectionStyles() {
+  const t = useT();
   const selected = useCatalogSelectionStore((s) => s.selected);
   const overrides = useCatalogPageStore((s) => s.overrides);
+
+  const labelCss = useMemo(() => roleLabelCss(t), [t]);
 
   const css = useMemo(() => {
     const out = [];
@@ -37,6 +67,7 @@ export default function CatalogSelectionStyles() {
     return out.join('\n');
   }, [selected, overrides]);
 
-  if (!css) return null;
-  return <style>{css}</style>;
+  // Etiketterna gäller ALLTID, även när ingenting är markerat — brickan visas
+  // på hover, inte på selektion. Därför får de aldrig ligga bakom `if (!css)`.
+  return <style>{labelCss + (css ? `\n${css}` : '')}</style>;
 }

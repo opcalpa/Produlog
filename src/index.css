@@ -269,6 +269,12 @@ table[data-style-target]::before,
   outline-color: rgba(212, 237, 31, 0.4);
 }
 .pl-design-canvas [data-element-id]::after {
+  /* SISTA UTVÄGEN, inte normalfallet. Den mänskliga etiketten sätts per roll
+     av CatalogSelectionStyles (samma specificitet, senare i dokumentet → den
+     vinner). Att låta variabelnamnet stå kvar här är medvetet: en roll som
+     ingen har gett ett namn ska synas som oputsad, inte som en tom gul ruta.
+     Vakten `tests/unit/roleLabels.test.js` ser till att listan aldrig hamnar
+     efter. Kortet: cowork-technical-labels-leak. */
   content: attr(data-role);
   position: absolute;
   top: -20px;

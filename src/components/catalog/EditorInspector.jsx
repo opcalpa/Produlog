@@ -138,7 +138,7 @@ export default function EditorInspector({ onSnapshot, onReplaceImage, width = 28
             : t('hdrInspector')}
         </div>
         {primary ? (
-          <div className="pl-mono" style={{ fontSize: 15, fontWeight: 600, color: 'var(--accent)', marginTop: 2, wordBreak: 'break-all' }}>
+          <div className="pl-mono" title={primary.id} style={{ fontSize: 15, fontWeight: 600, color: 'var(--accent)', marginTop: 2, wordBreak: 'break-all' }}>
             {(() => {
               // Category header → show the friendly value name, not the
               // technical `cat-(cat|sub)::Value` id.
@@ -170,7 +170,16 @@ export default function EditorInspector({ onSnapshot, onReplaceImage, width = 28
                   return t('hdrRoleLoc', roleLabel(t, primary.role), t(loc));
                 }
               }
-              return sameRole ? t('hdrNRoles', selected.length, roleLabel(t, primary.role).toLowerCase()) : primary.id;
+              // 🔑 SISTA UTVÄGEN VAR EN VARIABEL. `sameRole` kräver `multi`
+              // (rad 54–57), så en ENSAM markering föll alltid hit och fick
+              // `primary.id` som rubrik: "col-h1::title", "row-3::name".
+              // Cowork 2026-08-26: "just den sortens detalj som avgör om ett
+              // verktyg känns premium eller som någons interna admin-panel."
+              // Kartan fanns redan i inspector/helpers.js — den anropades bara
+              // aldrig på den här grenen. Adressen lever kvar som `title` för
+              // felsökning, där den inte syns för Vanessa.
+              if (sameRole) return t('hdrNRoles', selected.length, roleLabel(t, primary.role).toLowerCase());
+              return roleLabel(t, primary.role) || primary.id;
             })()}
             {hasOverride && (
               <span className="pl-mono pl-caps" style={{ marginLeft: 8, fontSize: 9, color: 'var(--warn)', whiteSpace: 'nowrap' }}>{t('hdrOverride')}</span>
