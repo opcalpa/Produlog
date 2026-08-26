@@ -321,15 +321,26 @@ export function resolveSwatches(val) {
  * kortet skrevs för.
  *
  * Tar antingen råa strängar eller redan lösta swatchar.
+ *
+ * `limit` kapar listan och lägger till `{ kind: 'more', count }` sist — ÄRLIG
+ * ÖVERSPILLNING. En produkt i tolv färger ska inte spränga kortet, men den ska
+ * heller inte tyst se ut som om den fanns i fyra: "+8" säger vad som göms.
+ * Kapas inget läggs ingen 'more'-post till.
  */
-export function swatchPlan(input) {
+export function swatchPlan(input, { limit } = {}) {
   const arr = Array.isArray(input) ? input : splitColorTokens(input);
-  return arr
+  const all = arr
     .map((x) => (typeof x === 'string' ? resolveSwatch(x) : x))
     .filter((sw) => sw && sw.label !== '')
     .map((sw) => (sw.hex
-      ? { kind: 'swatch', hex: sw.hex, label: sw.label }
-      : { kind: 'label', hex: null, label: sw.label }));
+      // `source` följer med: en hex-kod HAR inget namn, och "#c4814f" bredvid
+      // pricken är sämre än ingen etikett alls (sett i Nordbrenn 2026-08-26).
+      ? { kind: 'swatch', hex: sw.hex, label: sw.label, source: sw.source }
+      : { kind: 'label', hex: null, label: sw.label, source: 'none' }));
+
+  const n = Number(limit);
+  if (!Number.isFinite(n) || n < 1 || all.length <= n) return all;
+  return [...all.slice(0, n), { kind: 'more', hex: null, count: all.length - n, source: 'none' }];
 }
 
 /**

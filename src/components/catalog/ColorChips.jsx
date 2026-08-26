@@ -8,6 +8,9 @@
 // "charcoal", "terracotta" m.fl. är INTE giltiga CSS-färger → tom cirkel med
 // kant. Nu gäller: kan namnet inte lösas visas NAMNET som text. En tom cirkel
 // påstår "här finns en färg och den är osynlig"; texten påstår bara det vi vet.
+//
+// Samma ärlighet gäller överspillningen: kapas listan visas "+N", aldrig en
+// tyst avhuggning.
 
 import { resolveSwatch, splitColorTokens, swatchPlan } from '../../lib/colorNames';
 
@@ -29,12 +32,14 @@ export function parseSwatches(val) {
  * written hex) can resolve it, and as its plain NAME when it cannot.
  *
  * `showLabels` puts the name next to every swatch (the `named` display mode).
+ * `limit` caps how many render, appending an honest "+N".
  */
 export default function ColorChips({
   colors,
   shape = 'dot',
   size = 12,
   gap = 4,
+  limit,
   borderColor = 'rgba(0,0,0,0.18)',
   justify,
   showLabels = false,
@@ -42,9 +47,10 @@ export default function ColorChips({
   style,
 }) {
   if (!colors || colors.length === 0) return null;
-  // Beslutet "prick eller text?" fattas av swatchPlan — en ren funktion som
-  // testsviten kan pröva utan att montera React.
-  const plan = swatchPlan(colors);
+  // Besluten "prick eller text?" och "vad göms?" fattas av swatchPlan — en ren
+  // funktion som testsviten kan pröva utan att montera React.
+  const plan = swatchPlan(colors, { limit });
+  if (!plan.length) return null;
 
   return (
     <div
@@ -59,6 +65,18 @@ export default function ColorChips({
       }}
     >
       {plan.map((sw, i) => {
+        // Överspillning — säger vad som göms i stället för att hugga av tyst.
+        if (sw.kind === 'more') {
+          return (
+            <span
+              key="more"
+              data-color-more="true"
+              style={{ whiteSpace: 'nowrap', lineHeight: 1.2, opacity: 0.7, ...labelStyle }}
+            >
+              +{sw.count}
+            </span>
+          );
+        }
         // Unresolvable name → show the word. Never an empty circle.
         if (sw.kind === 'label') {
           return (
@@ -86,7 +104,12 @@ export default function ColorChips({
             }}
           />
         );
-        if (!showLabels) return <span key={`${sw.label}-${i}`} style={{ display: 'inline-flex' }}>{dot}</span>;
+        // En skriven färgkod har inget NAMN att visa. "#c4814f" bredvid pricken
+        // är sämre än ingen etikett alls, så 'named' faller tillbaka på bara
+        // pricken för hex-värden (mätt på Nordbrenn, som är handsatt med hex).
+        if (!showLabels || sw.source === 'hex') {
+          return <span key={`${sw.label}-${i}`} style={{ display: 'inline-flex' }}>{dot}</span>;
+        }
         return (
           <span
             key={`${sw.label}-${i}`}

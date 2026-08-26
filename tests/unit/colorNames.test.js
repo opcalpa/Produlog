@@ -111,8 +111,8 @@ describe('swatchPlan — kortets enda hårda löfte', () => {
   it('varje oläsbart ord blir text som bär sitt namn', () => {
     const plan = swatchPlan('Regnbågsskimmer, Blahonga');
     expect(plan).toEqual([
-      { kind: 'label', hex: null, label: 'Regnbågsskimmer' },
-      { kind: 'label', hex: null, label: 'Blahonga' },
+      { kind: 'label', hex: null, label: 'Regnbågsskimmer', source: 'none' },
+      { kind: 'label', hex: null, label: 'Blahonga', source: 'none' },
     ]);
   });
 
@@ -130,6 +130,48 @@ describe('swatchPlan — kortets enda hårda löfte', () => {
   it('tomt värde ger en tom plan', () => {
     expect(swatchPlan('')).toEqual([]);
     expect(swatchPlan([])).toEqual([]);
+  });
+
+  // ÄRLIG ÖVERSPILLNING: en produkt i tolv färger får inte tyst se ut som om
+  // den fanns i fyra. Kapas listan ska "+N" säga vad som göms.
+  it('kapar vid limit och säger hur många som göms', () => {
+    const plan = swatchPlan('Sand, Oat, Clay, Bone, Navy, Ecru', { limit: 3 });
+    expect(plan).toHaveLength(4);
+    expect(plan.slice(0, 3).every((i) => i.kind === 'swatch')).toBe(true);
+    expect(plan[3]).toMatchObject({ kind: 'more', hex: null, count: 3 });
+  });
+
+  it('lägger INTE till "+N" när allt får plats', () => {
+    const plan = swatchPlan('Sand, Oat', { limit: 5 });
+    expect(plan.some((i) => i.kind === 'more')).toBe(false);
+    expect(plan).toHaveLength(2);
+  });
+
+  it('exakt på gränsen kapas inte', () => {
+    const plan = swatchPlan('Sand, Oat, Clay', { limit: 3 });
+    expect(plan).toHaveLength(3);
+    expect(plan.some((i) => i.kind === 'more')).toBe(false);
+  });
+
+  it('ogiltig eller saknad limit visar allt', () => {
+    for (const limit of [undefined, null, 0, -2, NaN, 'tre']) {
+      const plan = swatchPlan('Sand, Oat, Clay', { limit });
+      expect(plan, `limit=${String(limit)}`).toHaveLength(3);
+    }
+  });
+
+  it('räknar även oläsbara namn i det som göms', () => {
+    const plan = swatchPlan('Sand, Blahonga, Okänd', { limit: 1 });
+    expect(plan[1]).toMatchObject({ kind: 'more', hex: null, count: 2 });
+  });
+
+  // En skriven hex-kod HAR inget namn. "#c4814f" bredvid pricken är sämre än
+  // ingen etikett alls — sett på Nordbrenn, som är handsatt med hex.
+  it('märker hex-värden som source:hex så namnläget kan tiga', () => {
+    const plan = swatchPlan('#c4814f, Sand, Blahonga');
+    expect(plan[0]).toMatchObject({ kind: 'swatch', source: 'hex' });
+    expect(plan[1]).toMatchObject({ kind: 'swatch', source: 'lexicon' });
+    expect(plan[2]).toMatchObject({ kind: 'label', source: 'none' });
   });
 });
 

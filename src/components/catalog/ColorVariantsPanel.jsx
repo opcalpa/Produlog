@@ -1,14 +1,21 @@
 // Inspector body for a selected colour-variants block (data-role="colorVariants").
-// Document-wide by design: how colourways present is ONE decision for the whole
-// catalog — exactly like the accessory block it is modelled on. These controls
-// write documentStyles, so clicking any block edits them all.
 //
-// Mirrors the Colour swatches group in the left Layout panel; this is the
-// click-what-you-see route to the same state, plus the deeper options (heading)
-// that only live here. Samma mönster som AccessoryDisplayPanel.
+// MÖNSTRET (Calle 2026-08-26): vänstermenyn under Visual är SNABBVALET — det
+// man byter ofta. Markerar man blocket på canvasen ska man få samma tillstånd
+// PLUS de djupare valen. Exakt vad AccessoryDisplayPanel gör, och skälet till
+// att den panelen finns: "this is the click-what-you-see route to the same
+// state, plus the deeper options that only live here".
+//
+// Snabbvalen (finns även i vänstermenyn): på/av · Visa som · Form · Storlek · Placering
+// Djupet (BARA här):                      Justering · Max antal · Avstånd · Rubrik + fri text
+//
+// Dokumentbrett av samma skäl som tillbehören: hur färgvarianter presenteras är
+// ETT beslut för katalogen, inte ett per produkt. Klick på vilket block som
+// helst redigerar alla — och ett kapitel kan avvika via CHAPTER_STYLE_KEYS.
 
 import useCatalogPageStore from '../../store/useCatalogPageStore';
-import { CHROME_HEAD, ChromeSeg, ChromeToggle, ChromeText, ChromeSlider } from './panelControls';
+import { CHROME_HEAD, ChromeSeg, ChromeToggle, ChromeText, ChromeSlider, ChromeSelect } from './panelControls';
+import { colorVariantsMode } from './ColorVariants';
 import { useT } from '../../i18n/useI18n';
 
 export default function ColorVariantsPanel({ onSnapshot }) {
@@ -21,8 +28,10 @@ export default function ColorVariantsPanel({ onSnapshot }) {
     setDocumentStyle({ [key]: value });
   }
 
-  const mode = ds.colorVariantsDisplay || 'dots';
+  const mode = colorVariantsMode(ds);
   const on = ds.colorDotsEnabled !== false;
+  const drawsDots = mode !== 'text';
+  const max = ds.colorVariantsMax ?? 0; // 0 = visa alla
 
   return (
     <div style={{ padding: '14px 16px', overflowY: 'auto' }}>
@@ -46,7 +55,7 @@ export default function ColorVariantsPanel({ onSnapshot }) {
           />
 
           {/* Form och storlek gäller bara när en prick faktiskt ritas. */}
-          {mode !== 'text' && (
+          {drawsDots && (
             <>
               <ChromeSeg
                 label={t('inspShape')}
@@ -62,6 +71,54 @@ export default function ColorVariantsPanel({ onSnapshot }) {
                 onChange={(v) => set('colorDotsSize', v)}
               />
             </>
+          )}
+
+          <ChromeSelect
+            label={t('inspPlace')}
+            value={ds.colorDotsPlacement || 'below-text'}
+            options={[
+              { value: 'below-text', label: t('inspPlaceBelowText') },
+              { value: 'below-image', label: t('inspPlaceBelowImage') },
+            ]}
+            onChange={(v) => set('colorDotsPlacement', v)}
+          />
+
+          {/* ——— Djupet: bara nåbart genom att markera blocket ——— */}
+          <div className="pl-mono pl-caps" style={CHROME_HEAD}>{t('inspMoreOptions')}</div>
+
+          <ChromeSeg
+            label={t('inspAlign')}
+            value={ds.colorVariantsAlign || 'inherit'}
+            options={[
+              { value: 'inherit', label: t('alignInherit'), title: t('alignInheritHint') },
+              { value: 'left', label: t('alignLeft') },
+              { value: 'center', label: t('alignCenter') },
+            ]}
+            onChange={(v) => set('colorVariantsAlign', v)}
+          />
+
+          {/* Max antal — en produkt i tolv färger ska inte spränga kortet, men
+              den ska heller inte tyst se ut som om den fanns i fyra. 0 = alla. */}
+          <ChromeSlider
+            label={t('inspMaxColors')}
+            value={max}
+            min={0}
+            max={14}
+            suffix=""
+            onChange={(v) => set('colorVariantsMax', v === 0 ? null : v)}
+          />
+          <p className="pl-mono" style={{ fontSize: 9, color: 'var(--fg-3)', lineHeight: 1.5, margin: '-2px 0 10px' }}>
+            {max === 0 ? t('inspMaxColorsAll') : t('inspMaxColorsHint', max)}
+          </p>
+
+          {drawsDots && (
+            <ChromeSlider
+              label={t('inspGap')}
+              value={ds.colorVariantsGap ?? 4}
+              min={2}
+              max={16}
+              onChange={(v) => set('colorVariantsGap', v)}
+            />
           )}
 
           {/* Rubrik över blocket ("Färger"), som tillbehörens. */}

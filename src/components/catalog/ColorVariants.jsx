@@ -28,9 +28,22 @@ export function colorVariantsElementId(parentRowId) {
   return `colors-${parentRowId}`;
 }
 
+/**
+ * Standardläget (Calles beslut 2026-08-26): PRICK + NAMN. Skälet är att namnet
+ * ofta är halva varumärket — "Ember", "Pebble", "Stonewashed sand" säger något
+ * som en anonym prick inte gör. En enda konstant, läst av både renderaren och
+ * de två panelerna, så defaulten inte kan glida isär mellan dem.
+ */
+export const DEFAULT_COLOR_VARIANTS_DISPLAY = 'named';
+
 /** Är blocket påslaget för dokumentet? Delad regel för renderare och paginering. */
 export function colorVariantsEnabled(ds = {}) {
   return ds.colorDotsEnabled !== false;
+}
+
+/** Aktivt läge, med standarden på ETT ställe. */
+export function colorVariantsMode(ds = {}) {
+  return ds.colorVariantsDisplay || DEFAULT_COLOR_VARIANTS_DISPLAY;
 }
 
 export default function ColorVariants({
@@ -44,10 +57,14 @@ export default function ColorVariants({
   if (!tokens.length) return null;
 
   const swatches = tokens.map(resolveSwatch);
-  const mode = ds.colorVariantsDisplay || 'dots';
+  const mode = colorVariantsMode(ds);
   const shape = ds.colorDotsShape === 'square' ? 'square' : 'dot';
   const size = ds.colorDotsSize ?? 11;
   const border = ds.borderColor || 'rgba(0,0,0,0.18)';
+  // Djupare axlar — bara nåbara när man markerar blocket (Inspektorn).
+  const limit = ds.colorVariantsMax ?? null;
+  const align = ds.colorVariantsAlign || 'inherit';
+  const effJustify = align === 'center' ? 'center' : (align === 'left' ? 'flex-start' : justify);
 
   const heading = ds.colorVariantsHeadingEnabled
     ? ((ds.colorVariantsHeadingText || '').trim() || t('colorVariantsHeadingDefault'))
@@ -74,12 +91,20 @@ export default function ColorVariants({
 
   // Ren text: "Finns i: Sand, Ecru". Prefixet utelämnas när en rubrik redan
   // står ovanför — annars läser blocket "FÄRGER / Finns i: Sand".
-  if (mode === 'text') {
-    const names = swatches.map((s) => s.label).join(', ');
+  //
+  // 🔑 Bara ord som faktiskt ÄR namn får stå här. Ett varumärke som lagrar hex
+  // (som Nordbrenn) har inga namn — då kan text-läget inte säga något sant, och
+  // faller tillbaka på prickarna i stället för att skriva "Finns i: #c4814f".
+  const nameable = swatches.filter((s) => s.source !== 'hex');
+  if (mode === 'text' && nameable.length > 0) {
+    // Samma ärliga överspillning som prickarna: kapas listan sägs "+N".
+    const shown = limit && nameable.length > limit ? nameable.slice(0, limit) : nameable;
+    const hidden = nameable.length - shown.length;
+    const names = shown.map((s) => s.label).join(', ') + (hidden > 0 ? ` +${hidden}` : '');
     return (
       <div {...wrapperProps} style={{ marginTop: 4 }}>
         {headingEl}
-        <div style={{ ...metaStyle(ds), lineHeight: 1.35, opacity: 0.85, textAlign: justify === 'center' ? 'center' : undefined }}>
+        <div style={{ ...metaStyle(ds), lineHeight: 1.35, opacity: 0.85, textAlign: effJustify === 'center' ? 'center' : undefined }}>
           {heading ? names : `${t('colorVariantsAvailableIn')} ${names}`}
         </div>
       </div>
@@ -94,8 +119,10 @@ export default function ColorVariants({
         colors={swatches}
         shape={shape}
         size={size}
+        limit={limit}
+        gap={ds.colorVariantsGap ?? 4}
         borderColor={border}
-        justify={justify}
+        justify={effJustify}
         showLabels={named}
         // labelStyle gäller BÅDA lägena: i 'dots' är den den ärliga reservens
         // typografi (ett oupplöst "Sand" ska läsa som meta, inte som brödtext).

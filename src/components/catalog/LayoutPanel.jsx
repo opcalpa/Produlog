@@ -2,6 +2,9 @@ import { normalizeLayout } from '../../lib/layoutNormalize';
 import { useT } from '../../i18n/useI18n';
 import { categoryRoleLabel } from '../../lib/categoryLevels';
 import LayoutModeToggle from './LayoutModeToggle';
+// Standardläget bor på ETT ställe (ColorVariants), så vänstermenyn och
+// Inspektorn aldrig kan visa olika "aktivt" val.
+import { colorVariantsMode } from './ColorVariants';
 import {
   ChromeSlider, ChromeSeg, ChromeSelect, ChromeToggle,
   ChromeText, StyleGroup,
@@ -161,14 +164,14 @@ export default function LayoutPanel({
             {/* Visningsläge — samma bibliotek som Inspektorns panel läser.
                 'thumbs' (bild per färg) saknas med flit: bildbiblioteket har
                 EN variantbild per produkt, inte en per färg (mätt 2026-08-26). */}
-            <ChromeSeg label={t("inspShowAs")} value={s.colorVariantsDisplay || 'dots'}
+            <ChromeSeg label={t("inspShowAs")} value={colorVariantsMode(s)}
               options={[
                 { value: 'dots', label: t('colorModeDots'), title: t('colorModeDotsHint') },
                 { value: 'named', label: t('colorModeNamed'), title: t('colorModeNamedHint') },
                 { value: 'text', label: t('colorModeText'), title: t('colorModeTextHint') },
               ]}
               onChange={(v) => set('colorVariantsDisplay', v)} />
-            {(s.colorVariantsDisplay || 'dots') !== 'text' && (
+            {colorVariantsMode(s) !== 'text' && (
             <ChromeSeg label={t("inspShape")} value={s.colorDotsShape || 'dot'}
               options={[{ value: 'dot', label: '● Dots' }, { value: 'square', label: '■ Squares' }]}
               onChange={(v) => set('colorDotsShape', v)} />

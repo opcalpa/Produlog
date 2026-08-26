@@ -25,7 +25,7 @@ export const CHAPTER_STYLE_KEYS = [
   // Färgvarianternas FORM får avvika per kapitel (prickar i "Ytterkläder",
   // ren text i ett tyst kapitel) — precis som accessoriesDisplay. Färgernas
   // VÄRDEN är produktdata och står i tabellen, aldrig här.
-  'colorVariantsDisplay',
+  'colorVariantsDisplay', 'colorVariantsAlign', 'colorVariantsMax', 'colorVariantsGap',
   'catalogBgColor', 'pageMargin',
   'lifestyleEnabled', 'lifestyleEdge', 'lifestyleSize', 'lifestyleSource', 'lifestyleImage', 'lifestyleScrim',
 ];
