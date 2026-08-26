@@ -11,6 +11,7 @@ import useAutoScrim from '../../hooks/useAutoScrim';
 import { coverImageFilterFor } from '../../lib/coverTreatments';
 import { resolveDividerStyle } from '../../lib/dividerStyle';
 import CoverDivider, { dividerColorFor } from './CoverDivider';
+import { layoutOf } from '../../lib/pageLayouts';
 
 const EID = { brandName: 'brand-name', brandStory: 'brand-story' };
 // Field → universal semantic text-role (shared across all special pages).
@@ -74,8 +75,18 @@ export default function BrandIntroContent({ documentStyles, pageColors = {}, bar
   const hasContent = Boolean(brandStory || displayName);
   // Layout preset (selectable on the page card). Default keeps the classic
   // image-top layout when there's an image, else a centred text page.
-  const layout = pageColors.brandLayout || (hasImage ? 'image-top' : 'text-only');
+  // Via registret, så MALLEN kan sätta sidtypens default (ds.brandLayout) och
+  // sidans eget val ändå vinner. Förut lästes bara sidans nyckel, vilket gjorde
+  // att en mall inte kunde ha en egen brand story-form.
+  const layout = layoutOf('brand', pageColors, ds, hasImage ? 'image-top' : 'text-only');
   const fullBleed = layout === 'full-bleed' && hasImage;
+  // PORTRÄTT — bild till vänster, text till höger (Aesop-arketypen ur de 19
+  // referenserna). Skiljer sig strukturellt från image-top: vertikal delning i
+  // stället för horisontell, texten vertikalt centrerad i sin egen spalt, och
+  // vänsterställd oavsett mallens `coverAlign` (en smal textspalt som centreras
+  // läser som en inbjudan, inte som en berättelse). Utan bild finns inget att
+  // dela på, så den faller tillbaka på text-only.
+  const isPortrait = layout === 'portrait' && hasImage;
   // The active template's alignment wins when set; otherwise fall back to the
   // layout's natural alignment (image-top = left, others = centred).
   const accent = ds.coverAccent || 'rule';
@@ -108,7 +119,7 @@ export default function BrandIntroContent({ documentStyles, pageColors = {}, bar
   const ruleColor = dv.color;
   const showRule = pageColors.showRule !== false;
   const shadow = fullBleed ? '0 2px 8px rgba(0,0,0,0.35)' : undefined;
-  const ta = center ? 'center' : 'left';
+  const ta = (center && !isPortrait) ? 'center' : 'left';
   const showLogo = brandLogo && (layout !== 'image-top');
   // The compact image-top layout keeps a smaller title (S); the roomier
   // text-only / full-bleed layouts use the role's natural M base. Users can
@@ -188,6 +199,23 @@ export default function BrandIntroContent({ documentStyles, pageColors = {}, bar
         {autoScrim > 0 && <div style={{ position: 'absolute', inset: 0, background: `rgba(0,0,0,${autoScrim})`, pointerEvents: 'none' }} />}
         <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(0deg, rgba(0,0,0,0.5) 0%, rgba(0,0,0,0.2) 50%, rgba(0,0,0,0.3) 100%)' }} />
         <div style={{ position: 'relative', textAlign: 'center', padding: 48, maxWidth: '82%' }}>{textGroup()}</div>
+      </div>
+    );
+  }
+
+  // Porträtt: bilden äger vänstra halvan hela vägen ut i kanten, texten står i
+  // sin egen spalt med generös marginal. Samma `textGroup()` som de andra
+  // uppläggen — ett upplägg är en KOMPOSITION av samma objekt, aldrig en egen
+  // renderare med egen data (skyddsräcke 1).
+  if (isPortrait) {
+    return (
+      <div data-cover-root data-cover-zoom={zoom} style={{ width: '100%', height: '100%', display: 'flex', overflow: 'hidden', fontFamily: bodyFont, backgroundColor: pageBg || undefined }}>
+        <div style={{ flex: '0 0 48%', position: 'relative', overflow: 'hidden' }}>
+          <img src={brandImage} alt={displayName} data-style-target="image" data-style-label="Brand image" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block', filter: treatFilter }} />
+        </div>
+        <div style={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'center', alignItems: 'stretch', padding: '48px 42px', overflow: 'hidden' }}>
+          {textGroup()}
+        </div>
       </div>
     );
   }

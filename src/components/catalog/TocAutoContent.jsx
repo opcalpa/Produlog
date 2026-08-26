@@ -7,6 +7,7 @@ import EditablePageText from './EditablePageText';
 import useCoverDrag from '../../hooks/useCoverDrag';
 import { resolveDividerStyle } from '../../lib/dividerStyle';
 import CoverDivider, { dividerColorFor } from './CoverDivider';
+import { layoutOf } from '../../lib/pageLayouts';
 
 export default function TocAutoContent({ categories, documentStyles, categoryPageMap = {}, pageColors = {}, bareMode = false, editable = false, zoom = 1 }) {
   const t = useT();
@@ -54,6 +55,13 @@ export default function TocAutoContent({ categories, documentStyles, categoryPag
     return showSub || level === 0;
   });
 
+  // REGISTER — innehållet satt som ett bokregister i två spalter i stället för
+  // en lång lista. Skillnaden är strukturell, inte kosmetisk (mallfabrikens
+  // grind kräver ≥ 3 skiljande drag): två spalter i stället för en, numrering
+  // före rubriken i stället för punktlinje efter, och ingen linje per rad.
+  // En katalog med många kategorier blir en sida i stället för tre.
+  const isRegister = layoutOf('toc', pageColors, ds) === 'register';
+
   return (
     <div data-cover-root data-cover-zoom={zoom} style={{ padding: 40, fontFamily: font }}>
       <EditablePageText
@@ -93,7 +101,14 @@ export default function TocAutoContent({ categories, documentStyles, categoryPag
           <CoverDivider variant={accent} color={dividerColorFor(accent, ruleColor, ds.accentColor || ruleColor)} thickness={dv.thickness} length={dv.length} />
         </div>
       )}
-      <ul style={{ listStyle: 'none', padding: 0, margin: 0 }}>
+      <ul style={{
+        listStyle: 'none', padding: 0, margin: 0,
+        // `columns` (inte grid): raderna är olika höga när underkategorier är
+        // med, och en spaltbrytning ska hamna där texten tillåter det — inte på
+        // en fast rad. `break-inside: avoid` på raden hindrar att en rubrik
+        // klyvs mitt itu vid spaltgränsen.
+        ...(isRegister ? { columns: 2, columnGap: 34 } : null),
+      }}>
         {visible.map((entry, i) => {
           // Support both old format (plain string) and new format ({ name, level })
           const name = typeof entry === 'string' ? entry : entry.name;
@@ -106,14 +121,27 @@ export default function TocAutoContent({ categories, documentStyles, categoryPag
               key={i}
               style={{
                 fontSize: isSub ? 13 : 16,
-                padding: isSub ? '8px 0 8px 28px' : '12px 0',
-                borderBottom: isSub ? `1px solid ${borderColor}33` : `1px solid ${borderColor}`,
+                padding: isRegister ? (isSub ? '3px 0 3px 22px' : '7px 0 3px') : (isSub ? '8px 0 8px 28px' : '12px 0'),
+                borderBottom: isRegister ? 'none' : (isSub ? `1px solid ${borderColor}33` : `1px solid ${borderColor}`),
                 color: isSub ? (ds.cellColor || '#64748b') : color,
                 display: 'flex',
                 alignItems: 'baseline',
                 gap: 8,
+                ...(isRegister ? { breakInside: 'avoid' } : null),
               }}
             >
+              {/* Registret sätter sidnumret FÖRE rubriken, i en egen kolumn med
+                  tabellsiffror — det är så ett bokregister läses, och det gör
+                  punktlinjen överflödig. */}
+              {isRegister && showPageNumbers && (
+                <span style={{
+                  fontVariantNumeric: 'tabular-nums', fontSize: isSub ? 11 : 12,
+                  color: isSub ? (ds.cellColor || '#94a3b8') : headingColor,
+                  minWidth: 22, flex: '0 0 auto', opacity: 0.75,
+                }}>
+                  {pageNum}
+                </span>
+              )}
               <span
                 data-style-target="body" data-style-label="Body text"
                 style={{
@@ -126,12 +154,12 @@ export default function TocAutoContent({ categories, documentStyles, categoryPag
               <span
                 style={{
                   flex: 1,
-                  borderBottom: showPageNumbers ? `1px dotted ${isSub ? borderColor + '88' : borderColor}` : 'none',
-                  minWidth: 20,
+                  borderBottom: (showPageNumbers && !isRegister) ? `1px dotted ${isSub ? borderColor + '88' : borderColor}` : 'none',
+                  minWidth: isRegister ? 0 : 20,
                   marginBottom: 4,
                 }}
               />
-              {showPageNumbers && (
+              {showPageNumbers && !isRegister && (
                 <span
                   style={{
                     fontSize: isSub ? 12 : 14,

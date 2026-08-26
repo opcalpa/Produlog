@@ -809,7 +809,25 @@ har; Specifikationsblad därefter.
 
 ---
 id: page-type-dispositions
-status: todo
+status: doing
+done: 2026-08-27 — STEG 1 BYGGT (Opus). `src/lib/pageLayouts.js` = ETT register: varje sidtyp
+  deklarerar sin nyckel (`coverLayout`/`backLayout`/`brandLayout`/`seasonLayout`/`tocLayout`) och sina
+  arketyper; `layoutOf()` bär kaskaden sida → mall → renderarens egen regel. Inspektorn renderar nu EN
+  datastyrd väljare i stället för två hårdkodade listor + en if-sats — det var den beskrivningen som
+  gjorde att bara två av fem sidtyper hade upplägg alls. Fyra nya arketyper, en per sidtyp:
+  Innehåll REGISTER (två spalter, sidnummer före rubriken, inga radlinjer), Brand Story PORTRÄTT
+  (bild vänster 48%, text höger — Aesop), Collection TYPLEDD (typ på papper, bilden visas inte men
+  raderas ALDRIG), Baksida TYST (bara logotypen).
+  🔑 BAKSIDAN DELADE `coverLayout` MED FRAMSIDAN — att välja omslagets arketyp bytte form på
+  baksidan med. Egen nyckel nu, med regressionsvakt i unit.
+  Mätt live (Chrome :9003, alla fem sidtyper påslagna): toc column-count auto→2; brand bildbredd
+  100%→48%; season 1 bild→0; back fyra objekt→ETT (`pageLogo` ensam i DOM:en). Väljaren finns på alla
+  fyra sidtyperna med rätt svenska etiketter. 8 unit + 495 totalt, 26 e2e, lint rent.
+  Kontaktark för Calles smak (4 frågor):
+  /Users/calpa/PA/Documents/Projekt/Produlog/Design/page-type-dispositions-contact-sheet.html
+kvar: (2) upplägg-chip i SIDOR-rälsen; (3) resten av arketyperna (Bildindex, Manifest, Kolofon,
+  Mosaik, Kontakt+QR) efter Calles smakbeslut; mallarna sätter ännu inga egna defaults per sidtyp
+  (kaskaden finns, ingen mall använder den).
 priority: P1
 tags: [templates, design, inspector, cover, key]
 created: 2026-08-26

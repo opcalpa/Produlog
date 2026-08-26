@@ -12,6 +12,7 @@ import useAutoScrim from '../../hooks/useAutoScrim';
 import { coverImageFilterFor } from '../../lib/coverTreatments';
 import { resolveDividerStyle } from '../../lib/dividerStyle';
 import CoverDivider, { dividerColorFor } from './CoverDivider';
+import { layoutOf } from '../../lib/pageLayouts';
 
 const EID = { backHeading: 'back-heading', backMessage: 'back-message' };
 // Field → universal semantic text-role (shared across all special pages).
@@ -100,6 +101,13 @@ export default function BackCoverContent({ documentStyles, pageColors = {}, bare
   const contact = coverContactGroups(coverFields, profile);
   const hasContact = contact.companyLines.length > 0 || contact.socials.length > 0;
 
+  // TYST — bara loggan, centrerad på papperet. Den vanligaste riktiga
+  // baksidan i premiumsegmentet: inget tack, ingen adressrad, ingen linje.
+  // Fälten raderas INTE, de renderas bara inte — byter man tillbaka till
+  // Kontakt står texten kvar precis som den var. Ett upplägg får aldrig äta
+  // data (samma regel som mallbytet: form ändras, identitet består).
+  const isQuiet = layoutOf('back', pageColors, ds) === 'quiet';
+
   const hasAnything = Boolean(heading || message || showLogo || hasImage || hasContact || brandName || companyName);
   if (!hasAnything && !bareMode) {
     return (
@@ -130,11 +138,11 @@ export default function BackCoverContent({ documentStyles, pageColors = {}, bare
             data-style-target="image" data-style-label="Closing logo"
             onPointerDown={canDrag ? dLogo.onPointerDown : undefined}
             onClick={canDrag ? guard(dLogo, () => select('back-logo', 'pageLogo')) : undefined}
-            style={{ maxHeight: 56 * logoScale, maxWidth: logoMaxWidth(logoEntry?.overrides, '50%'), width: 'auto', objectFit: 'contain', marginBottom: 26, filter: onDark ? 'brightness(0) invert(1)' : undefined, cursor: canDrag ? 'move' : undefined, ...offOf('back-logo') }}
+            style={{ maxHeight: (isQuiet ? 84 : 56) * logoScale, maxWidth: logoMaxWidth(logoEntry?.overrides, '50%'), width: 'auto', objectFit: 'contain', marginBottom: isQuiet ? 0 : 26, filter: onDark ? 'brightness(0) invert(1)' : undefined, cursor: canDrag ? 'move' : undefined, ...offOf('back-logo') }}
           />
         )}
 
-        {(heading || editingField === 'backHeading') && (
+        {!isQuiet && (heading || editingField === 'backHeading') && (
           <EditablePageText
             value={heading}
             editing={editingField === 'backHeading'}
@@ -151,7 +159,7 @@ export default function BackCoverContent({ documentStyles, pageColors = {}, bare
           />
         )}
 
-        {showRule && (
+        {!isQuiet && showRule && (
           <div
             data-element-id="back-divider" data-role="coverDivider"
             data-style-target="rule" data-style-label="Closing divider"
@@ -169,7 +177,7 @@ export default function BackCoverContent({ documentStyles, pageColors = {}, bare
           </div>
         )}
 
-        {(message || editingField === 'backMessage') && (
+        {!isQuiet && (message || editingField === 'backMessage') && (
           <EditablePageText
             value={message}
             editing={editingField === 'backMessage'}
@@ -188,7 +196,7 @@ export default function BackCoverContent({ documentStyles, pageColors = {}, bare
         )}
 
         {/* Shared contact / social block (same component as the Front cover). */}
-        <CoverContactBlock eid="back-contact" pageId={pageColors.id}coverFields={coverFields} profile={profile} ds={ds} bodyColor={bodyColor} shadow={shadow} bareMode={bareMode} editable={editable} zoom={zoom} />
+        {!isQuiet && <CoverContactBlock eid="back-contact" pageId={pageColors.id}coverFields={coverFields} profile={profile} ds={ds} bodyColor={bodyColor} shadow={shadow} bareMode={bareMode} editable={editable} zoom={zoom} />}
       </div>
     </div>
   );

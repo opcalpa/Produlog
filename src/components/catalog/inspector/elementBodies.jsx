@@ -31,22 +31,12 @@ import {
 import { pickRenderer } from '../../../lib/layoutNormalize';
 import { roleLabel, rowIdFromElementId, findFreeElement } from './helpers';
 import { CardFeaturedControl, SectionFormatControl, PageTextField } from './controls';
+import { PAGE_LAYOUTS } from '../../../lib/pageLayouts';
 
-// Cover composition archetypes — the same flip the left panel used to own,
-// now living next to the cover in the Inspector (click the front page → here).
-const COVER_STYLE_OPTS = [
-  { v: '', label: 'elTemplateDefault' },
-  { v: 'center-low', label: 'elFullImageCentered' },
-  { v: 'bottom-left', label: 'elFullImageBottomLeft' },
-  { v: 'top-left', label: 'elTypographicTopLeft' },
-  { v: 'panel', label: 'elPanelFramedImage' },
-  { v: 'split-left', label: 'elSplitImageTextBand' },
-];
-const BRAND_LAYOUT_OPTS = [
-  { v: 'image-top', label: 'elImageOnTop' },
-  { v: 'text-only', label: 'elTextOnly' },
-  { v: 'full-bleed', label: 'elFullBleedImage' },
-];
+// Arketyperna bor i ETT register (src/lib/pageLayouts.js) i stället för i två
+// listor här plus en if-sats nedan som visste vilken som gällde. Det var den
+// beskrivningen som gjorde att bara två av fem sidtyper hade upplägg alls:
+// att lägga till en tredje krävde en ny gren, inte en ny rad.
 
 // Per-page-type config for the one SpecialPageBody. Each composed special page
 // (Front / Back / Brand / Collection) selects as role `cover`; the body adapts
@@ -132,7 +122,15 @@ export function CoverBody({ single, onSnapshot }) {
   const setImg = (d) => { if (!img) return; if (img.src === 'profile') setProfile(img.key, d); else set({ [img.key]: d }); };
   const hasImage = Boolean(imgVal);
 
-  // Front-only archetype + scrim.
+  // Upplägget för DEN HÄR sidtypen, ur registret. `layoutFallback` bär den
+  // regel renderaren följde innan varianterna fanns — Brand Story väljer
+  // fortfarande `image-top` bara när det finns en bild, och den kunskapen hör
+  // hemma hos sidan, inte i registret.
+  const kind = PAGE_CFG[page.type] ? page.type : 'front';
+  const layoutCfg = PAGE_LAYOUTS[kind] || null;
+  const layoutFallback = kind === 'brand' ? (hasImage ? 'image-top' : 'text-only') : '';
+
+  // Scrim-logiken är framsidans egen (bara den lägger typ på foto).
   const cl = page.coverLayout || '';
   const onPhoto = cl !== 'panel' && cl !== 'split-left';
   const showScrim = !!(img && img.scrim) && hasImage && onPhoto;
@@ -159,23 +157,21 @@ export function CoverBody({ single, onSnapshot }) {
   return (
     <div style={{ flex: 1, overflow: 'auto' }}>
       <div style={{ padding: 16 }}>
-        {/* Composition archetype / layout */}
-        {cfg.archetype && (
+        {/* Upplägg — EN väljare, driven av registret. Varje sidtyp som
+            deklarerar en nyckel får den automatiskt; det var så Innehåll,
+            Collection och Baksidan fick sina utan en rad UI-kod var. */}
+        {layoutCfg && (
           <>
             <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--fg-3)', marginBottom: 8 }}>
-              {cfg.archetype === 'brand' ? t('s3Layout') : t('elCoverStyle')}
+              {t(layoutCfg.titleKey)}
             </div>
-            {cfg.archetype === 'brand' ? (
-              <select value={page.brandLayout || (hasImage ? 'image-top' : 'text-only')} onChange={(e) => set({ brandLayout: e.target.value })}
-                style={{ ...FIELD, marginBottom: 6, cursor: 'pointer' }}>
-                {BRAND_LAYOUT_OPTS.map((o) => <option key={o.v} value={o.v}>{t(o.label)}</option>)}
-              </select>
-            ) : (
-              <select value={cl} onChange={(e) => set({ coverLayout: e.target.value })}
-                style={{ ...FIELD, marginBottom: 6, cursor: 'pointer' }}>
-                {COVER_STYLE_OPTS.map((o) => <option key={o.v} value={o.v}>{t(o.label)}</option>)}
-              </select>
-            )}
+            <select
+              value={page[layoutCfg.key] ?? layoutFallback}
+              onChange={(e) => set({ [layoutCfg.key]: e.target.value })}
+              style={{ ...FIELD, marginBottom: 6, cursor: 'pointer' }}
+            >
+              {layoutCfg.options.map((o) => <option key={o.v} value={o.v}>{t(o.label)}</option>)}
+            </select>
           </>
         )}
 

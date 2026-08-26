@@ -10,6 +10,7 @@ import useAutoScrim from '../../hooks/useAutoScrim';
 import { coverImageFilterFor } from '../../lib/coverTreatments';
 import { resolveDividerStyle } from '../../lib/dividerStyle';
 import CoverDivider, { dividerColorFor } from './CoverDivider';
+import { layoutOf } from '../../lib/pageLayouts';
 
 // Stable element-ids for the three season text fields. One per field, since
 // there's only ever a single instance of each on the Collection page.
@@ -92,7 +93,12 @@ export default function SeasonContent({ documentStyles, pageColors = {}, bareMod
     return (r * 299 + g * 587 + b * 114) / 1000 < 128;
   })();
 
-  const hasImage = Boolean(seasonImage);
+  // TYPLEDD — kollektionssidan som ren typografi på mallens papper, utan bild.
+  // Skiljer sig strukturellt från "ingen bild uppladdad": här FINNS bilden kvar
+  // i profilen och kommer tillbaka orörd om man byter tillbaka. Ett upplägg
+  // väljer vad som visas, det raderar aldrig.
+  const isTypeLed = layoutOf('season', pageColors, ds) === 'type-led';
+  const hasImage = Boolean(seasonImage) && !isTypeLed;
   const hasContent = Boolean(seasonTitle || seasonSubtitle);
 
   // Divider as a shared object type (see resolveDividerStyle / FrontCover).
