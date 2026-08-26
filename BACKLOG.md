@@ -724,7 +724,7 @@ sänk golvet till 6 med varning under 7 (handoffens "warn below 7").
 
 ---
 id: presentation-dispositions
-status: todo
+status: doing
 priority: P1
 tags: [templates, design, engine, key]
 created: 2026-08-26
@@ -761,6 +761,30 @@ default; (c) 5 och 6 som egna renderare, mätta i design-lint. Grind: två dispo
 skilja på ≥ 3 formaxlar (samma regel som chippen), annars är det en variant. Mät: andel
 kataloger där minst ett kapitel byter disposition — det är hela beviset för att biblioteket
 bär mer än "per rad".
+
+**STEG (a) LEVERERAT 2026-08-26.** `src/data/dispositions.js` med sju upplägg (fem motorklara,
+två märkta `engine:false` — visas som "kommer" i menyn, erbjuds inte). Vänstermenyn: under
+Visual i `LayoutModeToggle` (Calles placering: "child-val under Visuals, inte relevant för
+Tabell") — väljer upplägg för HELA katalogen och skriver `dispositionId` + formnycklar.
+Inspektorn: flip-chippen läser samma bibliotek och visar dispositionens NAMN + vad den gör.
+Verifierat live: Provark från menyn → 4-upp 1:1 katalogbrett, `dispositionId: contact-sheet`,
+identitet orörd (Jost, accent, papper).
+
+🔑 **GRINDEN FÄLLDE TRE AV MINA ÅTTA — och den tredje fällningen var den viktiga.**
+(1) "Hjälte + rutnät" skilde två axlar från Klassiskt rutnät → en variant, inte ett upplägg;
+rättad mot förlagorna (Tekla/Frama sätter hjälten i porträtt med mer luft) → fyra axlar.
+(2) "Miljöuppslag" skilde två från Klassiskt rutnät → rättad → skilde två från Provark.
+(3) Då sa siffran vad Calle redan sagt: **miljöbilden är inget upplägg, den är något man
+LÄGGER TILL i ett upplägg** ("oh här skulle jag vilja lägga in en fin miljöbild"). Borttagen
+som disposition; ortogonal i stället. En flip rör aldrig `lifestyle*` (testat), och
+`closestDispositionId` ignorerar den så en katalog med miljöbild ändå ser sitt upplägg
+markerat. Keynote-modellen: "infoga bild", inte "byt slide-layout". Sju kvar, alla ≥ 3 axlar
+från varandra, vaktat i test.
+
+Kontaktark för Calles smak (namn, urval, vilken renderare först):
+`~/PA/Documents/Projekt/Produlog/Design/dispositions-contact-sheet.html`.
+KVAR: (b) mallarna får `dispositionId` som default; (c) Specifikationsblad + Tillbehörsblock
+som renderare, i den ordning Calle väljer; (d) design-lint-fixture per motorklart upplägg.
 
 **Upptäckt (plg-grind):** Yta: chippen i Inspektorn vid vald kapitelrubrik (finns) + mallens
 detaljvy visar sin default-disposition med namn. Gest: "Gör kapitlet mer →". Tänds när:

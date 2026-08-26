@@ -19,9 +19,9 @@
 // Listan är en allow-lista med flit: en okänd nyckel ska inte kunna smyga in
 // identitet via en kapitelstil.
 export const CHAPTER_STYLE_KEYS = [
-  'layout', 'cardsPerRow', 'rowGap', 'columnGap', 'sectionSpacing',
-  'productImageRatio', 'cardDensity', 'categoryHeaderStyle',
-  'imageStyle', 'imageShadow', 'heroFullBleed',
+  'layout', 'cardsPerRow', 'labelStyle', 'rowGap', 'columnGap', 'sectionSpacing',
+  'productImageRatio', 'cardDensity', 'categoryHeaderStyle', 'featuredMode', 'featuredNth',
+  'imageStyle', 'imageShadow', 'heroFullBleed', 'accessoriesDisplay',
   'catalogBgColor', 'pageMargin',
   'lifestyleEnabled', 'lifestyleEdge', 'lifestyleSize', 'lifestyleSource', 'lifestyleImage', 'lifestyleScrim',
 ];
@@ -99,8 +99,8 @@ export function effectiveChapterStyles(documentStyles = {}, key) {
  * stilobjektet, annars hade en färgändring brutit sidan i onödan.
  */
 const GEOMETRY_KEYS = [
-  'layout', 'cardsPerRow', 'rowGap', 'columnGap', 'sectionSpacing',
-  'productImageRatio', 'cardDensity', 'heroFullBleed', 'pageMargin',
+  'layout', 'cardsPerRow', 'labelStyle', 'rowGap', 'columnGap', 'sectionSpacing',
+  'productImageRatio', 'cardDensity', 'heroFullBleed', 'pageMargin', 'featuredMode',
   'lifestyleEnabled', 'lifestyleEdge', 'lifestyleSize',
 ];
 

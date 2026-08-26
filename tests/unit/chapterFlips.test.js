@@ -1,54 +1,84 @@
 import { describe, it, expect } from 'vitest';
 import { formAxesOf, differingAxes, flipCandidates, formPatchOf } from '../../src/lib/chapterFlips';
-import { CATALOG_TEMPLATES } from '../../src/data/catalogTemplates';
+import { DISPOSITIONS, ENGINE_DISPOSITIONS, closestDispositionId, dispositionById } from '../../src/data/dispositions';
 
-const byId = (id) => CATALOG_TEMPLATES.find((t) => t.id === id).styles;
+const form = (id) => dispositionById(id).form;
 
-describe('chapterFlips', () => {
-  it('en flip måste synas — minst tre formaxlar skiljer', () => {
-    const cands = flipCandidates(byId('nordic-grid'));
-    expect(cands.length).toBeGreaterThan(0);
-    for (const c of cands) expect(c.axes.length).toBeGreaterThanOrEqual(3);
+describe('dispositioner — biblioteket', () => {
+  it('varje motorklar disposition skiljer ≥ 3 formaxlar från varje annan (annars är det en variant)', () => {
+    for (const a of ENGINE_DISPOSITIONS) {
+      for (const b of ENGINE_DISPOSITIONS) {
+        if (a.id === b.id) continue;
+        const axes = differingAxes(a.form, b.form);
+        expect(axes.length, `${a.id} vs ${b.id}: ${axes.join(',')}`).toBeGreaterThanOrEqual(3);
+      }
+    }
   });
 
-  it('mest OLIK först — inte närmast (annars ser man ingen skillnad)', () => {
-    const cands = flipCandidates(byId('nordic-grid'), { limit: 5 });
-    const counts = cands.map((c) => c.axes.length);
+  it('en disposition bär aldrig identitet', () => {
+    for (const d of DISPOSITIONS) {
+      expect(d.form.fontFamily).toBeUndefined();
+      expect(d.form.accentColor).toBeUndefined();
+      expect(d.form.catalogBgColor).toBeUndefined();
+      expect(d.form.headingFont).toBeUndefined();
+    }
+  });
+
+  it('varje disposition har en förlaga i tryck', () => {
+    for (const d of DISPOSITIONS) expect(d._reference.length).toBeGreaterThan(20);
+  });
+
+  it('closestDispositionId känner igen sin egen form', () => {
+    for (const d of ENGINE_DISPOSITIONS) expect(closestDispositionId(d.form)).toBe(d.id);
+  });
+
+  it('closestDispositionId ger null för en form som inte är någon disposition', () => {
+    expect(closestDispositionId({ layout: 'cards', cardsPerRow: 6, productImageRatio: '16:9' })).toBeNull();
+  });
+});
+
+describe('flipCandidates', () => {
+  it('erbjuder bara motorklara dispositioner', () => {
+    const ids = flipCandidates(form('classic-grid'), { limit: 20 }).map((c) => c.id);
+    expect(ids).not.toContain('spec-sheet');
+    expect(ids).not.toContain('accessory-block');
+  });
+
+  it('erbjuder aldrig kapitlets egen disposition', () => {
+    expect(flipCandidates(form('lookbook'), { limit: 20 }).map((c) => c.id)).not.toContain('lookbook');
+  });
+
+  it('mest OLIK först', () => {
+    const counts = flipCandidates(form('classic-grid'), { limit: 5 }).map((c) => c.axes.length);
     expect([...counts].sort((a, b) => b - a)).toEqual(counts);
   });
 
-  it('erbjuder aldrig kapitlets egen form som flip', () => {
-    const cands = flipCandidates(byId('luxury-noir'), { limit: 8 });
-    expect(cands.map((c) => c.id)).not.toContain('luxury-noir');
+  it('kandidaterna bär i18n-nycklar, inte hårdkodade namn', () => {
+    for (const c of flipCandidates(form('classic-grid'))) {
+      expect(c.labelKey).toMatch(/^disp/);
+      expect(c.descKey).toMatch(/^disp/);
+    }
   });
+});
 
-  it('tabell och editorial står utanför v1', () => {
-    const cands = flipCandidates(byId('nordic-grid'), { limit: 20 });
-    const layouts = cands.map((c) => CATALOG_TEMPLATES.find((t) => t.id === c.id).styles.layout);
-    expect(layouts).not.toContain('table');
-    expect(layouts).not.toContain('editorial');
-  });
-
-  it('patchen bär FORM — aldrig identitet, aldrig papper', () => {
-    const patch = formPatchOf(byId('monochrome-lookbook'));
-    expect(patch.layout).toBeDefined();
-    expect(patch.productImageRatio).toBe('16:9');
-    expect(patch.fontFamily).toBeUndefined();
-    expect(patch.accentColor).toBeUndefined();
+describe('formPatchOf', () => {
+  it('bär form — aldrig papper eller marginal', () => {
+    const patch = formPatchOf({ ...form('lookbook'), catalogBgColor: '#000', pageMargin: 40 });
+    expect(patch.layout).toBe('grid');
     expect(patch.catalogBgColor).toBeUndefined();
     expect(patch.pageMargin).toBeUndefined();
+  });
+
+  it('en flip rör aldrig miljöbilden — den är ett tillägg, inte ett upplägg', () => {
+    const patch = formPatchOf({ ...form('lookbook'), lifestyleEnabled: true, lifestyleEdge: 'left' });
+    expect(patch.lifestyleEnabled).toBeUndefined();
+    expect(patch.lifestyleEdge).toBeUndefined();
+    // …och ingen disposition bär den heller.
+    for (const d of DISPOSITIONS) expect(d.form.lifestyleEnabled).toBeUndefined();
   });
 
   it('täthet mäts på gapen, inte på spacing-etiketten', () => {
     expect(formAxesOf({ rowGap: 8, columnGap: 8, sectionSpacing: 16 }).density).toBe('tight');
     expect(formAxesOf({ rowGap: 30, columnGap: 26, sectionSpacing: 32 }).density).toBe('expansive');
-  });
-
-  it('kort-per-rad är irrelevant för tabell/editorial', () => {
-    expect(formAxesOf({ layout: 'table', cardsPerRow: 3 }).perRow).toBe('-');
-  });
-
-  it('identiska former ger noll skillnad', () => {
-    expect(differingAxes(byId('nordic-grid'), byId('nordic-grid'))).toEqual([]);
   });
 });

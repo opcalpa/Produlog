@@ -431,10 +431,11 @@ function ChapterFlips({ value, onSnapshot }) {
           >
             <FlipThumb patch={c.patch} />
             <span style={{ minWidth: 0 }}>
-              <span style={{ fontSize: 12, lineHeight: 1.3, display: 'block' }}>
-                {t('inspChapterFlipForm', String(c.patch.cardsPerRow ?? 3), c.patch.productImageRatio || '3:4')}
-              </span>
-              <span className="pl-mono" style={{ fontSize: 10.5, color: 'var(--fg-2)' }}>{c.name}</span>
+              {/* Dispositionens NAMN som huvudrad (Lookbook, Provark…) och vad
+                  den gör under — inte "3 per rad · 1:1". Namnet är det man
+                  känner igen från tryck; siffrorna är Inspektorns sak. */}
+              <span style={{ fontSize: 12, lineHeight: 1.3, display: 'block' }}>{t(c.labelKey)}</span>
+              <span style={{ fontSize: 10.5, color: 'var(--fg-2)', lineHeight: 1.35, display: 'block' }}>{t(c.descKey)}</span>
             </span>
           </button>
         ))}
