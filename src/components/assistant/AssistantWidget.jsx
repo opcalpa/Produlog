@@ -908,6 +908,11 @@ export default function AssistantWidget() {
           // textarea let the next keystroke land in the active grid cell —
           // overwriting product data silently. See DataTable's pointerdown guard.
           data-keyboard-scope="assistant"
+          // Stabil krok för regressionstestet. Måste vara SKILD från
+          // data-keyboard-scope: ett test som lokaliserar panelen via vakten
+          // kan inte bevisa att vakten fungerar — det faller då på att
+          // lokatorn försvann, inte på att data skrevs över.
+          data-testid="assistant-panel"
           onDragOver={(e) => { e.preventDefault(); setDragOver(true); }}
           onDragLeave={() => setDragOver(false)}
           onDrop={handleDrop}

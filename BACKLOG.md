@@ -35,7 +35,7 @@ användaren just nu. Värde kan vänta en vecka; skada kan det inte.
 
 **TIER 1 — två hål som läcker NU (små fixar, hög skada)**
 4. `readiness-pdf-endpoint-hardening` — P2 men i praktiken P1: endpointen är oautentiserad och publik i dag, vem som helst kan starta Calles betalda rendering + SSRF via `//attacker.com/x`.
-5. `cowork-grid-keystrokes-while-panel-open` — P2 men i praktiken P1: text till Kaisa kan hamna i tabellcellen och skriva över produktdata TYST. Värsta sortens bugg — offret upptäcker den inte.
+5. ~~`cowork-grid-keystrokes-while-panel-open`~~ — ✅ **FIXAD REDAN 2026-08-25** (pointerdown-vakt + `data-keyboard-scope`), och **REGRESSIONSTESTAD 2026-08-26**: `tests/e2e/grid-keyboard-scope.spec.js`. ⚠️ Den här raden stod kvar som öppen i tre dagar efter att buggen var löst och fick Calle att prioritera om den 2026-08-26 — listan skrevs 24/8 och uppdaterades aldrig när kortet stängdes. Lärdom: när ett kort får `status: done`, uppdatera ORDNINGEN här samtidigt, annars styr en inaktuell lista arbetet.
 
 **TIER 2 — avsluta det halvfärdiga**
 6. `ai-studio-product-polish` — ✅ VERIFIERAD 2026-08-25, och premissen var fel: cutouten KÖR headless. Det som failade var en relativ sökväg som källa (kom tillbaka som index.html). Fixat + dörren körd i UI:t. Kvarvarande slices (backdrop-val, dörr 3, web-worker, premium-gate) står kvar på kortet.
@@ -1454,7 +1454,7 @@ NÄSTA: filtrera exempelprompter till vad demo-Kaisa faktiskt kan göra, och til
 
 ## Känd tangentbordsläcka (cowork-grid-keystrokes-while-panel-open) reproducerades INTE i pass 3 (Cowork-fynd, idé)
 Tre varianter testade (cell markerad/redigeringsläge, klick i Kaisas textfält, skriv text) — texten hamnade enbart i Kaisas fält i alla tre fallen, ingen tyst överskrivning av celldata. Ser ut att hålla i prod idag.
-NÄSTA: räkna som verifierat men kör en formell regressionstest innan `cowork-grid-keystrokes-while-panel-open` (redan `status: done`) stängs helt ur bevakningen.
+✅ **KLART 2026-08-26 — den formella regressionstesten finns:** `tests/e2e/grid-keyboard-scope.spec.js`, körs i `smoke` på varje PR. Kortet är därmed stängt ur bevakningen.
 
 ---
 id: card-field-order-override
@@ -3167,6 +3167,10 @@ FIX: spåra senaste POINTERDOWN i stället för fokus — det modellerar använd
 VERIFIERAT MED A/B PÅ RIKTIGA APPEN (lokal dev, /demo → Maja, identisk sekvens två gånger; enda skillnaden var om `data-keyboard-scope` fanns kvar):
 - **UTAN vakten — buggen reproducerad:** rader 20 → **21** (spökrad) och cell `Bedroom` → `fyll i beskrivningarna` (produktdata överskriven). Exakt Coworks F8.
 - **MED vakten:** rader 20 → 20, data oförändrad.
+
+✅ **REGRESSIONSTEST 2026-08-26** (det kortet självt bad om): `tests/e2e/grid-keyboard-scope.spec.js`, i `smoke`. Byggt som ett A/B i EN körning — fas 1 vaktar (Kaisa öppen → rutnätet tyst), fas 2 kontrollerar (panelen stängd → rutnätet MÅSTE ta emot). Kontrollfasen gör testet omöjligt att bli grönt av tomhet.
+Bevisat med A/B mot koden: med `keyboardOwnedElsewhereRef` tvingad till `false` FALLER testet på exakt buggen — `Lina Bedlinen Set` → tom cell. Med vakten på: grönt.
+🔑 TRE FÄLLOR PÅ VÄGEN, alla i testet och ingen i appen: (1) första utkastet var VAKUÖST — det passerade även med vakten avstängd, för Escape i uppställningen rensade cellmarkeringen och skrivvägen kräver `ctx.anchor && sel.size`; (2) att lokalisera panelen via `data-keyboard-scope` gjorde A/B:t meningslöst — testet föll på att lokatorn försvann, inte på att data skrevs över (därför egen `data-testid="assistant-panel"`); (3) kontrollfasen fäller upp gäst-modalen som täcker skärmen, så ordningen måste vara vakt-först. Dessutom mätt: panelen stängs INTE med Escape — vaktens kodkommentar nämner Escape som hypotetiskt exempel, inte som befintlig gest.
 
 🔑 MÄT-LÄXA (samma familj som [[reference_measure_dont_derive]]): de tre första verifieringsförsöken gav falskt "läcka". Orsaken var att ett klick i en cell öppnar celleditorn DIREKT (Edit Lock olåst by default), så "celleditor öppen" mätte klicket, inte tangenttrycket — och Escape stänger inte den editorn. Ett grönt/rött utfall från EN körning bevisar ingenting när utgångsläget inte är kontrollerat; A/B mot samma app var det som gjorde det till ett bevis.
 Cowork F8. Vid ett klick som tekniskt hamnade utanför Kaisas textfält skrevs texten rakt in i den aktiva rutnätscellen (skrev över en befintlig beskrivning) och Enter skapade en ny tom rad (10→11), utan varning. Konsekvensen — att skriva till AI-assistenten och i stället tyst radera produktdata + skapa spökrader — är en dyr felväg. FÖRSLAG: rutnätet bör inte ta emot fritext/Enter när en modal/panel (Kaisa) har fokus, eller Kaisas fält bör greedy-fånga fokus när panelen öppnas. Se F8.
