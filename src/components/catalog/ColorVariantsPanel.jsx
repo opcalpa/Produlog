@@ -14,22 +14,49 @@
 // helst redigerar alla — och ett kapitel kan avvika via CHAPTER_STYLE_KEYS.
 
 import useCatalogPageStore from '../../store/useCatalogPageStore';
+import useTableStore from '../../store/useTableStore';
+import useUiPrefsStore from '../../store/useUiPrefsStore';
 import { CHROME_HEAD, ChromeSeg, ChromeToggle, ChromeText, ChromeSlider, ChromeSelect } from './panelControls';
 import { colorVariantsMode } from './ColorVariants';
+import { colorsColumnIndex, colorVariantsColumnState } from '../../lib/colorVariantsColumn';
+import { reinsertAt } from '../../lib/columnOrderMemory';
 import { useT } from '../../i18n/useI18n';
 
 export default function ColorVariantsPanel({ onSnapshot }) {
   const t = useT();
   const ds = useCatalogPageStore((s) => s.documentStyles);
   const setDocumentStyle = useCatalogPageStore((s) => s.setDocumentStyle);
+  const headers = useTableStore((s) => s.headers);
+  const catalogSelectedColumns = useUiPrefsStore((s) => s.catalogSelectedColumns);
+  const columnOrderMemory = useUiPrefsStore((s) => s.catalogColumnOrderMemory);
+  const setPref = useUiPrefsStore((s) => s.setPref);
 
   function set(key, value) {
     onSnapshot?.();
     setDocumentStyle({ [key]: value });
   }
 
+  const columnState = colorVariantsColumnState(headers, catalogSelectedColumns);
+
+  /**
+   * Bocka i färgkolumnen i katalogen. Går via samma platsminne som
+   * ColumnFilter, så kolumnen landar där den stod — inte sist.
+   */
+  function pickColorsColumn() {
+    const idx = colorsColumnIndex(headers);
+    if (idx === null) return;
+    onSnapshot?.();
+    // null = auto-valt, och auto-valet har redan kolumnen med — då finns
+    // ingenting att bocka i.
+    if (catalogSelectedColumns === null) return;
+    setPref('catalogSelectedColumns', reinsertAt(columnOrderMemory, catalogSelectedColumns, idx));
+  }
+
   const mode = colorVariantsMode(ds);
-  const on = ds.colorDotsEnabled !== false;
+  // 🔑 Reglaget speglar VERKLIGHETEN, inte bara sin egen flagga: en obockad
+  // färgkolumn ritar inga prickar hur mycket flaggan än står på. Se
+  // src/lib/colorVariantsColumn.js.
+  const on = ds.colorDotsEnabled !== false && columnState === 'ready';
   const drawsDots = mode !== 'text';
   const max = ds.colorVariantsMax ?? 0; // 0 = visa alla
 
@@ -39,7 +66,36 @@ export default function ColorVariantsPanel({ onSnapshot }) {
         {t('hdrColorVariantsAll')}
       </div>
 
-      <ChromeToggle label={t('inspShow')} on={on} onChange={(v) => set('colorDotsEnabled', v)} />
+      <ChromeToggle
+        label={t('inspShow')}
+        on={on}
+        onChange={(v) => {
+          // Slå PÅ tar också in kolumnen — annars är "på" ett löfte vi inte
+          // håller. Slå AV rör INTE kolumnvalet: att dölja fältet i tabellen
+          // är ett annat beslut, som användaren fattar i en annan meny.
+          if (v) pickColorsColumn();
+          set('colorDotsEnabled', v);
+        }}
+      />
+
+      {/* Kolumnen finns men är obockad någon annanstans — säg VAR, och erbjud
+          att fixa det härifrån i stället för att skicka på skattjakt. */}
+      {columnState === 'unpicked' && (
+        <div
+          className="flex items-center gap-2"
+          style={{ margin: '-4px 0 10px', fontSize: 9, color: 'var(--fg-3)', lineHeight: 1.5 }}
+        >
+          <span className="pl-mono flex-1">{t('colorVariantsColumnHidden')}</span>
+          <button
+            type="button"
+            onClick={pickColorsColumn}
+            className="pl-mono shrink-0"
+            style={{ fontSize: 9, color: 'var(--accent)', textDecoration: 'underline', cursor: 'pointer' }}
+          >
+            {t('colorVariantsEnableColumn')}
+          </button>
+        </div>
+      )}
 
       {on && (
         <>
@@ -152,9 +208,14 @@ export default function ColorVariantsPanel({ onSnapshot }) {
         </>
       )}
 
-      <p className="pl-mono" style={{ fontSize: 9, color: 'var(--fg-3)', lineHeight: 1.5, margin: '10px 0 0' }}>
-        {t('colorVariantsHint')}
-      </p>
+      {/* Hinten handlar om att SKAPA en färgkolumn — den hör hemma när det
+          inte finns någon. Är kolumnen bara obockad säger raden ovan det
+          exakt, och två råd om samma sak hade läst som brus. */}
+      {columnState === 'missing' && (
+        <p className="pl-mono" style={{ fontSize: 9, color: 'var(--fg-3)', lineHeight: 1.5, margin: '10px 0 0' }}>
+          {t('colorVariantsHint')}
+        </p>
+      )}
     </div>
   );
 }
