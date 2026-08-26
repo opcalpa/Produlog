@@ -254,8 +254,8 @@ ingen `origin` till `applyIngestPlan`; (c) delningslänk/moln bär boken redan (
 
 ---
 id: template-neutral-family
-status: todo
-priority: P2
+status: doing
+priority: P1
 tags: [templates, cover, design, template-factory]
 created: 2026-08-26
 ---
@@ -285,6 +285,48 @@ en mall. Familjen renderas som kontaktark för Calles smakbeslut innan något sh
 
 Mäts: andel importer med `character:'neutral'` (förväntat > 50 % för mode) och vilken mall de
 landar i efter förslaget. Om neutrala importer fortsätter landa i varma mallar är kortet inte klart.
+
+**DEL 2 LEVERERAD 2026-08-26 — Claude Design runda 3 kom tillbaka samma förmiddag och är inskriven.**
+Handoff: `~/PA/Documents/Projekt/Produlog/Design/2026/08/26/Produlog.zip` → `handoff/cold-family/`
+(det ENDA nya i zip:en mot 25/8; resten är ackumulerat). DNA-korten ligger som produktionsdata i
+`evals/template-dna/candidates/cold-family/`. Mallarna 9–11 i `src/data/catalogTemplates.js`:
+**Nordic Grid** (Tekla/HAY, cards-2up 3:4, Helvetica), **Monochrome Lookbook** (Acne/COS, grid-2up
+16:9, accent = bläck, mono-omslag, pris i IBM Plex Mono), **Japanese Margin** (Muji/Nendo, cards-4up
+1:1, Jost, tinted-neutral). Baseline: 11 mallar, 0 under axelkravet. Fixtures + golden inlagda.
+
+🔑 **FEM PREMISSER FÖLL PÅ VÄGEN — tre var mina egna.**
+1. **Grinden fällde Monochrome på en motor som inte längre finns.** Regeln "roll-familjer laddas
+   aldrig" stängdes 25/8 (`fontsInUse` samlar alla `*FontFamily`) men låg kvar i `schema.mjs`. En
+   grind mot en gammal motor är värre än ingen grind: den ser ut att bevisa något. Borttagen;
+   Plex Mono laddas, mätt i `document.fonts`.
+2. **Min prompt-vokabulär lovade tre värden motorn inte har:** `spacing:'airy'` (motorn:
+   compact|normal|relaxed), `imageBgMode:'white'` (solid|transparent), `categoryHeaderStyle:'rule'`
+   (inline|banner|editorial|overlay|full-page). Handoffen följde min lista exakt — felet var mitt.
+   Översatta med kommentar i mallfilen, inte tyst fallback.
+3. **DNA-kortets kapacitet "4/sida" gav 2/sida.** Kortet 523 px, innerhöjd 1067, två rader =
+   1070 — tre pixlar för mycket. Handoffen räknade i mm, motorn i px. Gap 24/24 → 14/32 (bilden
+   smalare = lägre; täthet 41 = fortfarande airy). Nu 4/sida, 17 px tillgodo, mätt i DOM:en.
+4. **`layout:'editorial'` renderar inte 16:9.** PreviewEditorial läser varken ratio eller
+   fullbleed; Monochromes signatur hade renderats som något annat. → grid-2up (7–9 axlar från de
+   andra grid-2up-mallarna). `heroFullBleed` konsumeras bara av kortrenderaren → false.
+5. **Japanese Margins signatur finns inte i motorn** (52 mm tom vänstermarginal + vertikal
+   överrad + spine-omslag). Handoffen sa det ärligt (`_buildCost`). Mallen renderar som ett
+   symmetriskt tyst rutnät tills `template-asymmetric-margin` är byggt — inskriven ändå, för
+   resten (papper, typ, 4-upp, kontrast) är rätt och grinden klarar den på 6 axlar.
+
+VERIFIERAT (lokal dev :5003, `/__preview/catalog?seed=…&template=…`, mätt i DOM eftersom
+skärmdumpar timear ut på förhandsvisningen): Nordic Grid papper #fbfbfa, Helvetica 9 px 500 versaler,
+3:4 (357×476), 4 kort/sida; Monochrome Inter + Plex Mono laddade, 1,78 (16:9), omslaget
+`grayscale(1)`, 6/sida; design-lint: Monochrome ren, de två andra bara omslagets sidnummer (samma
+klass som fyra befintliga typletta mallar, allow-listat med hänvisning till
+`pagenumber-cover-and-per-page-allow`). Kontaktark för grind 4 (Design's egna artboards):
+`~/PA/Documents/Projekt/Produlog/Design/2026/08/26/handoff/cold-family/Cold Family.html` — men
+grinden är på VÅR rendering, inte deras: öppna mallarna i galleriet. Calle sa "väldigt snygg nivå"
+på handoffen 2026-08-26; det räknas som grind 4 för inskrivning, inte som slutbetyg på renderingen.
+
+KVAR: del 1 (neutral som tolkningssvar + matcherns förslag) · `template-asymmetric-margin` ·
+`template-category-header-rule` (hårlinje över kategorinamn) · Inspektorns fontSize-golv 8 stoppar
+Japanese Margins 7 pt från att kunna återställas.
 
 ---
 id: ingest-toast-login-dead-end
@@ -329,6 +371,119 @@ design". 355 unit-test gröna, lint rent. KVAR: deploy till prod (buntas med nä
 konto →". Tänds när: `result.needLogin` (gäst + stilmatchning). Mäts: `GUEST_GATE
 {reason:'styleMatch', action:'shown'|'signup'|'dismiss'}` — den nya anledningen gör att just den
 här grinden går att skilja från spara/exportera i tratten.
+
+---
+id: template-building-blocks-flip
+status: todo
+priority: P1
+tags: [templates, design, kaisa, plg, architecture, key]
+created: 2026-08-26
+---
+## "Gör sidan mer →" / "Vänd den här till…" — mallarna som byggstenar, inte bara helheter
+Calles vision 2026-08-26: välj ett snyggt helhetstemplate, men styr sedan på sid-/detaljnivå med
+mallarnas smarta byggstenar — "Make this page more →", "Flip this into". Det är INTE en ny
+motor. Det är en konsekvens av det som redan är mätbart: template-DNA:ts elva axlar delar sig
+i två sorter, och de har olika ägare.
+
+**IDENTITETSAXLAR** (papper · typsnittspar · accentbruk · namnbehandling · bildbehandling) ägs av
+**varumärket** — de kommer från URL-/mappimporten via källboken (`ingest-source-provenance`) och
+följer med oavsett mall. **FORMAXLAR** (layout · täthet · bildform · hierarki · displayskala ·
+omslagsarketyp) ägs av **mallen** — och kan bytas per sida utan att identiteten rubbas.
+
+Så: en mall = en förinställning av formaxlar (+ en förslagen identitet för den som inte har
+någon). "Vänd den här sidan till lookbook" = applicera Monochrome Lookbooks FORMAXLAR på den här
+sidan (grid-2up, 16:9, airy, flat) och behåll varumärkets papper/typ/accent. "Gör sidan mer
+luftig" = flytta EN axel (täthet) ett steg. Varje flip är därmed en documentStyles-patch med
+page-scope — samma sak `page-scope-data-pages` + `scope-vocabulary-per-anchor` redan definierar,
+och samma layout-vokabulär Kaisa fick 2026-08-24. Ingen ny datamodell (skyddsräcke 1).
+
+Ytor: (1) Inspektorn vid vald sida: en chip-rad "Gör sidan mer →" med de tre NÄRMASTE formerna
+(mätt med DNA-avståndet — samma matris som grinden), varje chip visar en tumnagel av just den här
+sidan i den formen; (2) Kaisa: "gör den här sidan mer editorial" → förslag med kvitto + Ångra;
+(3) mallgalleriet visar per mall vilka formaxlar den bär, så bredden (Canva) blir läsbar som
+"det här ger den" i stället för åtta liknande tumnaglar.
+
+Grindar: en flip får aldrig bryta pagineringen tyst (mät efter, som `nordic-grid`-kapaciteten);
+en flip som ger < 3 axlars skillnad är ingen flip (chip:en visas inte); identitetsaxlar rörs
+ALDRIG av en form-flip. Bygg efter `page-scope-data-pages`; mät först hur många användare rör
+mallen efter val (i dag: okänt — `plg_card {capability:'template-flip'}`).
+
+**Upptäckt (plg-grind):** Yta: Inspektorn när en datasida är vald + efter-import-ytan ("Vill du
+se den här sidan som lookbook?"). Gest: "Gör sidan mer →". Tänds när: `pages.data.length >= 2
+&& !pageScopeTouched`. Mäts: `plg_card {capability:'template-flip', action:'shown'|'tried'}` +
+`template_flip {from, to, axes, scope}`.
+
+---
+id: ingest-identity-factors
+status: todo
+priority: P2
+tags: [ingest, brand-ingest, cover, templates, design]
+created: 2026-08-26
+---
+## URL-importen ska läsa av FLER identitetsfaktorer än färger och typsnitt
+Calle 2026-08-26: "URL och brand-importer ska kunna anpassa alla färgval, marginaler mellan
+items, fonter — mera identitetsfaktorer du kan komma på". I dag applicerar `applyDesignSpec` fyra
+färger, två typsnitt och en logga. Men `coverSignals` MÄTER redan mer ur sajten (täthet,
+whitespace, chroma, hörnradie, serif-andel) — signalerna finns, de landar bara inte i
+katalogen. Faktorerna, i ordning efter hur säkert de går att läsa av:
+
+1. **Täthet/marginaler** — whitespace-andelen i viewporten → `spacing` + rowGap/columnGap
+   (identitetsaxeln "täthet" är i dag en formaxel; en luftig sajt ska ge en luftig katalog).
+2. **Karaktär c** (handoffens formel: radie + serif + skuggmjukhet) → `imageStyle` rounded/square,
+   `coverAccent` rule/tapered, mjuka vs skarpa omslagsobjekt. Redan definierad i runda 2.
+3. **Bildbehandling** — chroma ≈ 0 på sajten OCH gråskaliga hero-bilder → `coverImageTreatment:
+   'mono'` (Monochrome Lookbook-signalen). Färgglada produktbilder på vit sajt → 'none'.
+4. **Namnbehandling** — sajten sätter rubriker i versaler + spärrning → `productNameTransform:
+   'uppercase'` + `productNameSpacing`. Mätbart i DOM-proben (text-transform, letter-spacing).
+5. **Typsnittspar** — inte bara "vilket" utan "vilken sort": grotesk+grotesk vs serif+sans styr
+   vilken mallfamilj som föreslås (kall vs varm).
+6. **Hierarki** — rubrik/brödtext-kvot på sajten → `typeHierarchy` flat/dramatic.
+
+Alla sex blir fält i källboken (`BRAND_FIELDS` utökas) så användaren äger dem efter rättning,
+och alla sex visas i tolkningspanelen ("Vi läste av: luftigt · versaler · svartvitt"). Ingen VLM:
+DOM-proben i `capture-site` mäter dem. Regeln från `template-neutral-family` gäller: neutral är
+ett svar. Gräns: en faktor som inte går att läsa säkert föreslår inget (`confident`-grinden).
+Beror på: `ingest-interpretation-panel` skiva 2 (rättning) och `template-building-blocks-flip`
+(identitets-/formaxlarna). Mäts: andel importer där ≥ 4 av 6 faktorer läses `confident`, och
+andel av dem användaren rättar (hög = dålig avläsning).
+
+---
+id: template-asymmetric-margin
+status: todo
+priority: P2
+tags: [templates, cover, engine, design]
+created: 2026-08-26
+---
+## Asymmetrisk marginal + vertikal text — Japanese Margins signatur (och spine-omslaget)
+Japanese Margin är inskriven (mall 11) men renderar som ett symmetriskt tyst rutnät: signaturen —
+en 52 mm tom vänstermarginal på varje sida med en vertikal överrad som enda invånare — kräver det
+enda motortillägget i den kalla familjen (handoffens `_buildCost`, ärligt flaggat). Billigaste
+vägen är INTE en ny marginalmodell: `LifestyleBand` (`src/lib/lifestyleBand.js`) reserverar redan
+en kant med konstant fotavtryck på varje datasida, smalnar innehållsbredden och drar en hårlinje
+mot innehållet — exakt fotavtrycket som behövs, och pagineringen förstår det redan. Det som
+saknas: (1) ett `lifestyleSource: 'blank'` som renderar bandet som TOMT papper (ingen bild, ingen
+panelfärg); (2) ett vertikalt textobjekt (writing-mode) som cover-/sidobjekt med rotation —
+`kind:'text'` med `vertical: true`, flyttbart som allt annat; (3) runda 2:s `spine`-komposition
+för omslaget (namnet längs kanten), som `cover-from-url-identity` ändå behöver. Med (1) blir
+signaturen data (`lifestyleEnabled:true, lifestyleEdge:'left', lifestyleSize:0.25,
+lifestyleSource:'blank'`) i stället för kod. Grind: DNA-galleriet ska visa
+"asymmetrisk marginal" som eget uttryck; design-lint ska mäta att bandet är tomt (0 element).
+
+---
+id: template-category-header-rule
+status: todo
+priority: P3
+tags: [templates, design, cleanup]
+created: 2026-08-26
+---
+## `categoryHeaderStyle: 'rule'` — en hårlinje över kategorinamnet
+Runda 3:s DNA-kort för Nordic Grid bad om `'rule'` (hårlinje som enda ornament). Motorn har
+inline · banner · editorial · overlay · full-page; värdet föll tyst tillbaka på inline och är
+översatt i mallfilen. Tillägget är litet (`CategoryHeader.jsx`: inline + 0,35 mm-linje i
+`--text` med 50 % opacitet ovanför, samma linje som omslagets `hairline`-objekt) men ska mätas i
+pagineringen (`useCardPagination` reserverar höjd per header-stil). Samma svep: Inspektorns
+`fontSize`-golv 8 stoppar Japanese Margins 7 pt från att kunna återställas efter en ändring —
+sänk golvet till 6 med varning under 7 (handoffens "warn below 7").
 
 ---
 id: ingest-cloud-folders

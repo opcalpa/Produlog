@@ -585,6 +585,252 @@ export const CATALOG_TEMPLATES = [
       previewImage: PV(1105766),
     },
   },
+
+  // ── DEN KALLA FAMILJEN (Claude Design runda 3, 2026-08-26) ─────────────
+  // Mätningen mot riktiga sajter visade att den VANLIGASTE kunden är tyst:
+  // svart typ på vitt, noll accent-chroma, färgen bor i produktbilderna — och
+  // alla åtta mallar ovan lutar varmt. Tre kompletta system för den kunden,
+  // byggda på Calles princip "en printad webbutik: papperet är rent, bara
+  // bilderna får vara högljudda". DNA-korten (produktionsdata från Design)
+  // ligger i evals/template-dna/candidates/cold-family/; alla tre passerar
+  // grinden (≥3 axlar från varje befintlig). Tre värden i korten fanns INTE i
+  // motorn — de var fel i MIN prompt-vokabulär, inte i handoffen — och är
+  // översatta här med kommentar i stället för att tyst falla tillbaka:
+  //   spacing 'airy' → 'relaxed' (spacingMap: compact|normal|relaxed)
+  //   imageBgMode 'white' → 'solid' (motorn: solid|transparent)
+  //   categoryHeaderStyle 'rule' → 'inline' (inline|banner|editorial|overlay|full-page;
+  //     en hårlinje över kategorinamnet vore ett litet tillägg — eget kort)
+
+  // 9. NORDIC GRID — Tekla, HAY, Frama: den danska katalogtraditionen
+  {
+    id: 'nordic-grid',
+    name: 'Nordic Grid',
+    description: 'Vitt papper, en grotesk, hårlinjer, två stora fotografier per sida',
+    coverLine: 'Autumn 2026.',
+    personality: ['quiet', 'airy', 'danish'],
+    styles: {
+      fontFamily: 'Helvetica',
+      headingFont: 'Helvetica',
+      fontSize: 8,
+      headingSize: 14,
+      color: '#17191b',
+      headingColor: '#17191b',
+      bgColor: '#fbfbfa',
+      catalogBgColor: '#fbfbfa',
+      accentColor: '#4d6066',
+      paletteStrategy: 'quiet',
+      tableBorderColor: '#d8dadb',
+      tableHeaderBg: '#f2f3f2',
+      tableHeaderColor: '#55595e',
+      tableStripeBg: '#f6f7f6',
+      spacing: 'relaxed',          // DNA-kortet: 'airy' — se familjenoten
+      imageStyle: 'square',
+      imageBgMode: 'solid',        // DNA-kortet: 'white'
+      imageShadow: 'none',
+      categoryHeaderStyle: 'inline', // DNA-kortet: 'rule'
+      tableBorderStyle: 'rows',
+      // En familj genomgående; vikt och storlek bär hierarkin. Kortets
+      // kontrastrad: desc #55595e på #fbfbfa = 6,9:1, namn/pris 16,6:1 —
+      // pigment, inte opacitet (descOpacity 100 med flit i hela familjen).
+      nameFontFamily: 'Helvetica',
+      nameFontSize: 9,
+      nameFontWeight: '500',
+      nameColor: '#17191b',
+      productNameTransform: 'uppercase',
+      productNameSpacing: 4,
+      priceFontFamily: 'Helvetica',
+      priceFontSize: 8,
+      priceFontWeight: '400',
+      priceColor: '#17191b',
+      priceLetterSpacing: 1,
+      descFontFamily: 'Helvetica',
+      descFontSize: 7,
+      descFontWeight: '400',
+      descFontStyle: 'normal',
+      descColor: '#55595e',
+      descOpacity: 100,
+      // Signaturen: cards-2up med 3:4 — bibliotekets enda tvåspaltiga
+      // kortmall. Kapacitet 4 produkter/sida (tre rader får inte plats på A4
+      // med luftiga gap) — det är vad referensvarumärkena trycker.
+      //
+      // MÄTT 2026-08-26: DNA-kortets gap (24/24) gav 2 per sida, inte 4. Kortet
+      // blev 523 px (bild 357×476 + text), sidans innerhöjd 1067 → två rader =
+      // 523+24+523 = 1070, TRE pixlar för mycket. Handoffen räknade i mm,
+      // motorn i px. Bredare kolumngap gör bilden smalare (och därmed lägre),
+      // mindre radgap ger andra raden plats: 518+14+518 = 1050, 17 px tillgodo.
+      // Täthet (14+32)/2 + 36/2 = 41 → fortfarande 'airy'. Härledd formel
+      // hade sagt "får plats"; DOM:en sa nej.
+      layout: 'cards',
+      cardsPerRow: 2,
+      rowGap: 14,
+      columnGap: 32,
+      sectionSpacing: 36,
+      productImageRatio: '3:4',
+      heroFullBleed: false,
+      cardDensity: 'minimal',
+      // Omslag: runda 2:s 'index' — traditionen signerar nere till vänster.
+      coverAlign: 'left',
+      coverAccent: 'rule',
+      coverLayout: 'type-led',
+      coverFrame: false,
+      coverImageTreatment: 'none',
+      // Vita textilier på tvättlina vid ett fönster — ljust, luftigt, tyst.
+      // Verifierad genom att titta på bilden.
+      previewImage: PV(5854034),
+    },
+  },
+
+  // 10. MONOCHROME LOOKBOOK — Acne Studios, A.PRESSE, COS
+  {
+    id: 'monochrome-lookbook',
+    name: 'Monochrome Lookbook',
+    description: 'Svart och vitt, två breda fotografier per sida, priset i mono är enda händelsen',
+    coverLine: 'Autumn 2026.',
+    personality: ['monochrome', 'editorial', 'unsentimental'],
+    styles: {
+      fontFamily: 'Inter',
+      headingFont: 'Inter',
+      fontSize: 8,
+      headingSize: 34,
+      color: '#111111',
+      headingColor: '#111111',
+      bgColor: '#fdfdfd',
+      catalogBgColor: '#fdfdfd',
+      // accentUse 'none': accenten ÄR bläcket. Bibliotekets enda mall utan
+      // accentfärg — fotografiet är dokumentets enda chroma.
+      accentColor: '#111111',
+      paletteStrategy: 'quiet',
+      tableBorderColor: '#e0e0e0',
+      tableHeaderBg: '#f4f4f4',
+      tableHeaderColor: '#4a4a4a',
+      tableStripeBg: '#f8f8f8',
+      spacing: 'relaxed',          // DNA-kortet: 'airy'
+      imageStyle: 'square',
+      imageBgMode: 'transparent',
+      imageShadow: 'none',
+      categoryHeaderStyle: 'inline',
+      tableBorderStyle: 'none',
+      nameFontFamily: 'Inter',
+      nameFontSize: 8,
+      nameFontWeight: '500',
+      nameColor: '#111111',
+      productNameTransform: 'uppercase',
+      productNameSpacing: 6,
+      // Den enda typografiska händelsen: priset i mono. Laddas via
+      // fontsInUse (alla *FontFamily-nycklar sedan 2026-08-25).
+      priceFontFamily: 'IBM Plex Mono',
+      priceFontSize: 7,
+      priceFontWeight: '400',
+      priceColor: '#111111',
+      priceLetterSpacing: 0,
+      descFontFamily: 'Inter',
+      descFontSize: 7,
+      descFontWeight: '400',
+      descFontStyle: 'normal',
+      descColor: '#4a4a4a',
+      descOpacity: 100,
+      // AVVIKELSE från DNA-kortet: layout 'editorial' → 'grid'. Mätt:
+      // PreviewEditorial läser varken productImageRatio eller heroFullBleed
+      // (den har sin egen disposition), så kortets signatur "16:9-stillbilder"
+      // hade renderats som något annat. Grid 2-upp med 16:9 full bleed ÄR
+      // "två breda fotografier per sida" och skiljer sig ändå på 7–9 axlar
+      // från de två andra grid-2up-mallarna (Editorial Red, Luxury Noir).
+      layout: 'grid',
+      cardsPerRow: 2,
+      rowGap: 36,
+      columnGap: 20,
+      sectionSpacing: 30,
+      productImageRatio: '16:9',
+      // false med flit: heroFullBleed konsumeras BARA av PreviewCards (text
+      // ovanpå bilden), inte av grid. `true` här hade varit en DNA-axel som
+      // inte renderas — och lookbooken vill ha texten UNDER fotot, på papper.
+      heroFullBleed: false,
+      cardDensity: 'minimal',
+      // Omslag: runda 2:s 'fullbleed' — foto kant till kant, typen på ett
+      // SOLITT pappersband, aldrig en scrim. Mono gör fotografiet svartvitt.
+      coverAlign: 'left',
+      coverAccent: 'rule',
+      coverLayout: 'band-bottom',
+      coverFrame: false,
+      coverImageTreatment: 'mono',
+      // Svart kostym i steg mot grå fond — COS/Acne-lookbook i en bild.
+      // Verifierad genom att titta på bilden.
+      previewImage: PV(8602141),
+    },
+  },
+
+  // 11. JAPANESE MARGIN — Muji, Kinfolk Japan, Nendo
+  {
+    id: 'japanese-margin',
+    name: 'Japanese Margin',
+    description: 'Bred tom marginal, vertikal överrad, mycket liten geometrisk typ, kallneutralt papper',
+    coverLine: 'Autumn 2026.',
+    personality: ['sparse', 'precise', 'calm'],
+    styles: {
+      fontFamily: 'Jost',
+      headingFont: 'Jost',
+      // 7 pt är rätt för förlagan; Inspektorns fält bottnar på 8, så en
+      // användare som rör siffran kan inte gå tillbaka under 8 — eget kort.
+      fontSize: 7,
+      headingSize: 13,
+      color: '#272a24',
+      headingColor: '#272a24',
+      bgColor: '#f3f4f2',
+      catalogBgColor: '#f3f4f2',
+      accentColor: '#44584a',
+      paletteStrategy: 'quiet',
+      tableBorderColor: '#d5d8d2',
+      tableHeaderBg: '#eceeea',
+      tableHeaderColor: '#565a52',
+      tableStripeBg: '#eff1ed',
+      spacing: 'relaxed',          // DNA-kortet: 'airy'
+      imageStyle: 'square',
+      imageBgMode: 'solid',        // DNA-kortet: 'white'
+      imageShadow: 'none',
+      categoryHeaderStyle: 'inline',
+      tableBorderStyle: 'rows',
+      nameFontFamily: 'Jost',
+      nameFontSize: 8,
+      nameFontWeight: '500',
+      nameColor: '#272a24',
+      productNameTransform: 'none',
+      productNameSpacing: 1,
+      priceFontFamily: 'Jost',
+      priceFontSize: 7,
+      priceFontWeight: '400',
+      priceColor: '#272a24',
+      priceLetterSpacing: 1,
+      descFontFamily: 'Jost',
+      descFontSize: 7,
+      descFontWeight: '400',
+      descFontStyle: 'normal',
+      descColor: '#565a52',
+      descOpacity: 100,
+      // cards-4up 1:1 — fyra mättade bilder läser som ett provark på tyst
+      // papper (kortets starkaste utfall i "skrikiga bilder"-testet).
+      layout: 'cards',
+      cardsPerRow: 4,
+      rowGap: 22,
+      columnGap: 18,
+      sectionSpacing: 40,
+      productImageRatio: '1:1',
+      heroFullBleed: false,
+      cardDensity: 'minimal',
+      // SIGNATUREN SAKNAS ÄN: den 52 mm tomma vänstermarginalen med vertikal
+      // överrad kräver en asymmetrisk marginal-token + vertikal text
+      // (kortets `_buildCost`, det enda i familjen). Utan den är mallen ett
+      // symmetriskt tyst rutnät — användbart, men signaturen är borta. Omslaget
+      // 'spine' (runda 2) är inte byggt; type-led tills dess. Eget kort.
+      coverAlign: 'left',
+      coverAccent: 'rule',
+      coverLayout: 'type-led',
+      coverFrame: false,
+      coverImageTreatment: 'none',
+      // En liten mörk skål i mitten av tomrum — marginalen som varumärke.
+      // Verifierad genom att titta på bilden.
+      previewImage: PV(6945262),
+    },
+  },
 ];
 
 function isLight(hex) {

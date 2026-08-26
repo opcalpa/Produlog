@@ -124,19 +124,9 @@
             "axis": "typePairing",
             "label": "Typsnittspar",
             "value": "serif-text+grotesk"
-          },
-          {
-            "axis": "displayScale",
-            "label": "Displayskala",
-            "value": "small"
-          },
-          {
-            "axis": "imageTreatment",
-            "label": "Bildbehandling",
-            "value": "mono/none"
           }
         ],
-        "count": 3
+        "count": 1
       }
     },
     {
@@ -162,7 +152,6 @@
       ],
       "signature": {
         "traits": [
-          "solidImageBg",
           "condensedDisplay",
           "dotAccent"
         ],
@@ -181,14 +170,9 @@
             "axis": "imageTreatment",
             "label": "Bildbehandling",
             "value": "none/lift"
-          },
-          {
-            "axis": "coverArchetype",
-            "label": "Omslagsarketyp",
-            "value": "band-bottom"
           }
         ],
-        "count": 7
+        "count": 5
       }
     },
     {
@@ -434,11 +418,6 @@
             "value": "4:3"
           },
           {
-            "axis": "imageTreatment",
-            "label": "Bildbehandling",
-            "value": "none/none"
-          },
-          {
             "axis": "accentUse",
             "label": "Accentbruk",
             "value": "chromatic-cool"
@@ -449,7 +428,123 @@
             "value": "frame"
           }
         ],
-        "count": 8
+        "count": 7
+      }
+    },
+    {
+      "id": "nordic-grid",
+      "name": "Nordic Grid",
+      "axes": {
+        "paper": "white",
+        "typePairing": "sans+sans",
+        "typeHierarchy": "flat",
+        "displayScale": "small",
+        "layout": "cards-2up",
+        "density": "airy",
+        "imageShape": "3:4",
+        "imageTreatment": "none/none",
+        "accentUse": "muted-cool",
+        "coverArchetype": "type-led",
+        "nameTreatment": "uppercase"
+      },
+      "traits": [
+        "solidImageBg"
+      ],
+      "signature": {
+        "traits": [],
+        "axes": [
+          {
+            "axis": "layout",
+            "label": "Layout",
+            "value": "cards-2up"
+          },
+          {
+            "axis": "imageShape",
+            "label": "Bildform",
+            "value": "3:4"
+          },
+          {
+            "axis": "accentUse",
+            "label": "Accentbruk",
+            "value": "muted-cool"
+          }
+        ],
+        "count": 3
+      }
+    },
+    {
+      "id": "monochrome-lookbook",
+      "name": "Monochrome Lookbook",
+      "axes": {
+        "paper": "white",
+        "typePairing": "sans+sans",
+        "typeHierarchy": "flat",
+        "displayScale": "oversized",
+        "layout": "grid-2up",
+        "density": "airy",
+        "imageShape": "16:9",
+        "imageTreatment": "mono/none",
+        "accentUse": "neutral",
+        "coverArchetype": "band-bottom",
+        "nameTreatment": "uppercase"
+      },
+      "traits": [],
+      "signature": {
+        "traits": [],
+        "axes": [
+          {
+            "axis": "imageShape",
+            "label": "Bildform",
+            "value": "16:9"
+          }
+        ],
+        "count": 1
+      }
+    },
+    {
+      "id": "japanese-margin",
+      "name": "Japanese Margin",
+      "axes": {
+        "paper": "tinted-neutral",
+        "typePairing": "geometric+geometric",
+        "typeHierarchy": "flat",
+        "displayScale": "small",
+        "layout": "cards-4up",
+        "density": "airy",
+        "imageShape": "1:1",
+        "imageTreatment": "none/none",
+        "accentUse": "muted-neutral",
+        "coverArchetype": "type-led",
+        "nameTreatment": "sentence"
+      },
+      "traits": [
+        "solidImageBg"
+      ],
+      "signature": {
+        "traits": [],
+        "axes": [
+          {
+            "axis": "paper",
+            "label": "Papper",
+            "value": "tinted-neutral"
+          },
+          {
+            "axis": "typePairing",
+            "label": "Typsnittspar",
+            "value": "geometric+geometric"
+          },
+          {
+            "axis": "layout",
+            "label": "Layout",
+            "value": "cards-4up"
+          },
+          {
+            "axis": "accentUse",
+            "label": "Accentbruk",
+            "value": "muted-neutral"
+          }
+        ],
+        "count": 4
       }
     }
   ]

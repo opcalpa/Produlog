@@ -84,6 +84,37 @@
       }
     },
     {
+      "id": "maja-nordic-grid",
+      "_note": "NY 2026-08-26 (kalla familjen, mall 9 — täcker cards-2up med 3:4, den enda tvåspaltiga kortmallen). Baseline: ENDAST omslagets sidnummer (2.45, #9ca3af på #fbfbfa) — ett typlett omslag utan bild, exakt samma klass som warm-sand/nordic-minimal/tokyo/rayon-pro: specialsidornas siffra behåller den ljusa neutralen medvetet (pagenumber-cover-and-per-page-allow). Datasidorna klarar 4.5 via furnitureColor. Produktdata: namn/pris #17191b 16.6:1, desc #55595e 6.9:1 — pigment, inte opacitet. Kapaciteten 4/sida MÄTTES fram: DNA-kortets gap gav 2/sida (523+24+523 = 1070 > 1067), justerat till 14/32.",
+      "allow": {
+        "lowContrastRoles": [
+          "pageNumber"
+        ],
+        "lowContrastElementIds": [],
+        "orphanOk": false
+      }
+    },
+    {
+      "id": "argile-monochrome-lookbook",
+      "_note": "NY 2026-08-26 (kalla familjen, mall 10 — täcker grid-2up med 16:9, bibliotekets enda mall utan accentfärg och med mono-omslag). Ren vid baseline: band-bottom-omslaget lägger siffran på pappersbandet. AVVIKELSE från DNA-kortet dokumenterad i catalogTemplates.js: layout editorial → grid (editorial läser inte productImageRatio), heroFullBleed true → false (konsumeras bara av kortrenderaren).",
+      "allow": {
+        "lowContrastRoles": [],
+        "lowContrastElementIds": [],
+        "orphanOk": false
+      }
+    },
+    {
+      "id": "argile-japanese-margin",
+      "_note": "NY 2026-08-26 (kalla familjen, mall 11 — täcker cards-4up 1:1 med Jost genomgående, tinted-neutral papper). Baseline: ENDAST omslagets sidnummer (2.3, #9ca3af på #f3f4f2), samma klass som nordic-grid ovan. SIGNATUREN (52 mm tom vänstermarginal + vertikal överrad + spine-omslag) är INTE byggd — mallen renderar som ett symmetriskt tyst rutnät tills asymmetrisk marginal-token finns (eget kort). Linten mäter det som finns, inte det som saknas.",
+      "allow": {
+        "lowContrastRoles": [
+          "pageNumber"
+        ],
+        "lowContrastElementIds": [],
+        "orphanOk": false
+      }
+    },
+    {
       "id": "nordbrenn-swiss-index",
       "_note": "NY 2026-08-25 (mall 8, kall grid-mall — täcker grid-renderaren med cardDensity 'normal'). Baseline: ENDAST dämpade sidnummer (2.17), exakt samma recessiva furniture som warm-sand/aesop-clean/nordic-minimal/tokyo — ingen mall-specifik dispens. Priset klarar 6.58 (#0b52a0 mot #e8eef3) och namnet 15.41, alltså inga produktdata-brott. Sidnumret hanteras samlat i BACKLOG pagenumber-contrast-fas-c. | pageNumber BORTTAGEN ur allow-listan 2026-08-25: fallbacken är inte längre hårdkodad #9ca3af utan härledd ur papperet (furnitureColor), så alla mallar klarar 4.5. Grinden fäller nu en regression i stället för att acceptera den.",
       "allow": {

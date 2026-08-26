@@ -381,15 +381,14 @@ export function renderabilityIssues(styles, fontList = null) {
       const f = styles[key];
       if (f && !known.has(f)) warnings.push(`${key}="${f}" saknas i FONT_LIST → går inte att välja i FontPicker`);
     }
-    // Latent laddningslucka: CatalogPage.fontsInUse samlar BARA fontFamily +
-    // headerFontFamily. En roll-familj som skiljer sig från båda begärs aldrig.
-    const loaded = new Set([styles.fontFamily, styles.headingFont].filter(Boolean));
-    for (const key of ['nameFontFamily', 'priceFontFamily', 'descFontFamily']) {
-      const f = styles[key];
-      if (f && !loaded.has(f)) {
-        errors.push(`${key}="${f}" laddas aldrig — CatalogPage.fontsInUse begär bara fontFamily/headerFontFamily`);
-      }
-    }
+    // Laddningsluckan är STÄNGD sedan 2026-08-25 (`fontsinuse-role-families`):
+    // CatalogPage.fontsInUse samlar numera varje nyckel som slutar på
+    // FontFamily (CatalogPage.jsx:101), så en roll-familj som skiljer sig från
+    // brödtexten laddas. Regeln som fällde det låg kvar här och fällde
+    // Monochrome Lookbook (priceFontFamily: IBM Plex Mono) 2026-08-26 — en
+    // grind som mäter mot en motor som inte längre finns är värre än ingen
+    // grind, för den ser ut att bevisa något. Kvar är bara FONT_LIST-varningen
+    // ovan: en familj utanför listan laddas men går inte att välja tillbaka.
   }
   return { errors, warnings };
 }

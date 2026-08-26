@@ -42,6 +42,21 @@
       "id": "nordbrenn-swiss-index",
       "seed": "nordbrenn",
       "template": "swiss-index"
+    },
+    {
+      "id": "maja-nordic-grid",
+      "seed": "maja",
+      "template": "nordic-grid"
+    },
+    {
+      "id": "argile-monochrome-lookbook",
+      "seed": "argile",
+      "template": "monochrome-lookbook"
+    },
+    {
+      "id": "argile-japanese-margin",
+      "seed": "argile",
+      "template": "japanese-margin"
     }
   ]
 }

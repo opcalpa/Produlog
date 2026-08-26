@@ -1,0 +1,12 @@
+{
+  "_note": "Cold family slot palettes — replace the three warm round-1/2 palettes for this family. Constraint honoured: paper luminance > 0.92 or a cool tint; accent cool or absent (= text).",
+  "palettes": [
+    { "name": "Gallery White", "paper": "#fbfbfa", "text": "#161616", "heading": "#161616", "accent": "#161616",
+      "paperLuminance": 0.965, "accentUse": "none", "note": "accent = text: for brands whose only colour is the product photograph" },
+    { "name": "Glacier", "paper": "#f1f5f7", "text": "#1a2126", "heading": "#1a2126", "accent": "#35566b",
+      "paperLuminance": 0.90, "accentUse": "muted-cool", "note": "cool-blue tint; accent on paper = 7.0:1" },
+    { "name": "Cold Sage", "paper": "#f3f5f1", "text": "#22261f", "heading": "#22261f", "accent": "#4a5f50",
+      "paperLuminance": 0.905, "accentUse": "muted-cool", "note": "cool-neutral green tint; accent on paper = 6.4:1" }
+  ],
+  "loudPhotoTestColors": { "_note": "test stand-ins for saturated product photography, NOT template colours", "red": "#b83a2e", "cobalt": "#2a4fd7", "mustard": "#d9a521", "green": "#3e7c4f" }
+}
