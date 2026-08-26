@@ -25,7 +25,6 @@ export function stripHtml(s) {
 }
 
 const firstStr = (v) => (Array.isArray(v) ? v.find((x) => typeof x === 'string') : (typeof v === 'string' ? v : ''));
-const restStrs = (v) => (Array.isArray(v) ? v.filter((x) => typeof x === 'string').slice(1) : []);
 
 // Priser i Shopifys products.json saknar valuta; i JSON-LD och Woo finns den.
 // Formen "2490.00 SEK" är den feeden redan använder, och pris-typningen läser den.
@@ -76,19 +75,109 @@ function wooRecord(p) {
   return rec;
 }
 
-function jsonLdRecord(p) {
+// ── ProductGroup: produkten ligger i varianterna ───────────────────────────
+
+const ldImage = (p) => firstStr(p?.image)
+  || (p?.image && typeof p.image === 'object' && !Array.isArray(p.image) ? p.image.url : '') || '';
+const ldOffer = (p) => (Array.isArray(p?.offers) ? p.offers[0] : p?.offers) || null;
+const ldPrice = (p) => { const o = ldOffer(p); return o?.price ?? o?.lowPrice ?? o?.priceSpecification?.price; };
+
+/**
+ * En `ProductGroup` är ofta ett TOMT SKAL: namn och beskrivning på gruppen,
+ * bild/pris/SKU först på varianterna under `hasVariant`.
+ *
+ * 🔑 MÄTT PÅ byredo.com 2026-08-26 (Magento 2, 14 parfymsidor): 13 av 14 var
+ * ProductGroup, och ALLA 13 saknade både bild och pris på gruppnoden medan
+ * första varianten hade båda. `collectProducts` pushar gruppnoden och
+ * returnerar — den kliver aldrig ner i `hasVariant`. Följden i katalogen var
+ * ett kort utan bild och utan pris för varje parfym butiken säljer. Det var
+ * INTE en platshållarbild från Magento (kortets ursprungliga gissning), utan
+ * en tom cell: vi läste rätt nod men fel nivå.
+ *
+ * Gruppen vinner där den HAR ett värde (namnet ska vara "Bal d'Afrique", inte
+ * "Bal d'Afrique 50 ml"); varianten fyller bara luckorna. Första varianten som
+ * bär ett värde används per fält — inte första varianten rakt av, eftersom
+ * bild och pris kan sitta på olika varianter.
+ */
+export function flattenProductGroup(p) {
+  const variants = Array.isArray(p?.hasVariant) ? p.hasVariant.filter((v) => v && typeof v === 'object') : [];
+  if (!variants.length) return p;
+  const out = { ...p };
+  const pick = (get) => { for (const v of variants) { const val = get(v); if (val !== undefined && val !== null && String(val).trim() !== '') return val; } return undefined; };
+
+  if (!ldImage(out)) {
+    // Bilderna samlas från ALLA varianter: en parfym i tre storlekar ger tre
+    // vinklar, vilket är precis vad "Fler bilder" är till för.
+    const imgs = [...new Set(variants.map(ldImage).filter(Boolean))];
+    if (imgs.length) out.image = imgs;
+  }
+  if (ldPrice(out) === undefined || ldPrice(out) === null) {
+    const o = pick((v) => (ldPrice(v) !== undefined && ldPrice(v) !== null ? ldOffer(v) : undefined));
+    if (o) out.offers = o;
+  }
+  if (!out.sku) out.sku = pick((v) => v.sku) || p.productGroupID || '';
+  if (!out.brand) out.brand = pick((v) => v.brand);
+  if (!out.color) out.color = pick((v) => v.color);
+  if (!out.material) out.material = pick((v) => v.material);
+  if (!out.url) out.url = pick((v) => (typeof v.url === 'string' ? v.url : ldOffer(v)?.url));
+  return out;
+}
+
+// ── Platshållare och SKU-namn ──────────────────────────────────────────────
+
+// Magentos `/catalog/product/placeholder/…` och `no_selection` är de vanligaste,
+// men mönstret är plattformsoberoende: en butik utan tilldelad bild lämnar en
+// generisk fil, och en generisk fil är ALDRIG bättre än en ärlig tom cell.
+const PLACEHOLDER_RE = /\/placeholder[/.]|no_selection|default[-_]?product|no[-_]?image|dummy[-_]image|image[-_]?coming[-_]?soon/i;
+
+/** Ser bild-URL:en ut som butikens "ingen bild"-fil? */
+export function isPlaceholderImage(url) {
+  return PLACEHOLDER_RE.test(String(url || ''));
+}
+
+// Ett namn som bara är siffror, bindestreck och punkter är ett artikelnummer.
+// Fem tecken som golv: "A4", "12" kan vara riktiga produktnamn (en storlek,
+// en modell), "0065247009" kan det inte.
+const SKU_NAME_RE = /^[\d\s\-_.]{5,}$/;
+
+/** Ser namnet ut som ett artikelnummer i stället för ett produktnamn? */
+export function looksLikeSku(name, sku) {
+  const n = String(name || '').trim();
+  if (!n) return false;
+  if (SKU_NAME_RE.test(n)) return true;
+  return !!sku && n.toLowerCase() === String(sku).trim().toLowerCase();
+}
+
+function jsonLdRecord(raw) {
+  const page = raw && typeof raw.__page === 'object' && raw.__page ? raw.__page : {};
+  const p = flattenProductGroup(raw);
   const offers = Array.isArray(p.offers) ? p.offers[0] : p.offers;
   const price = offers?.price ?? offers?.lowPrice ?? offers?.priceSpecification?.price;
   const currency = offers?.priceCurrency ?? offers?.priceSpecification?.priceCurrency;
   const brand = typeof p.brand === 'object' && p.brand ? p.brand.name : p.brand;
+  const sku = String(p.sku || p.mpn || p.productID || p.productGroupID || '').trim();
+
+  // Bilderna som en lista, platshållare bortsorterade. Först när JSON-LD:n är
+  // tom får sidans og:image ta över — den är en reserv, aldrig en konkurrent.
+  const listed = Array.isArray(p.image) ? p.image.filter((x) => typeof x === 'string')
+    : [firstStr(p.image) || (p.image && typeof p.image === 'object' ? p.image.url : '')];
+  let images = [...new Set(listed.filter(Boolean).filter((u) => !isPlaceholderImage(u)))];
+  if (!images.length && page.ogImage && !isPlaceholderImage(page.ogImage)) images = [page.ogImage];
+
+  // Ett namn som är ett artikelnummer är inget namn. Sidans <h1> går före
+  // og:title: mätt på byredo är h1 "Bal d'Afrique" medan og:title är hela
+  // SEO-raden ("… Eau de Parfum 50 ml: African Spirit").
+  let name = stripHtml(p.name);
+  if (looksLikeSku(name, sku)) name = stripHtml(page.h1) || stripHtml(page.ogTitle) || name;
+
   const rec = {
-    'SKU': String(p.sku || p.mpn || p.productID || '').trim(),
-    'Produktnamn': stripHtml(p.name),
+    'SKU': sku,
+    'Produktnamn': name,
     'Beskrivning': stripHtml(p.description),
     'Varumärke': stripHtml(brand),
     'Pris': money(price, currency),
-    'Bild': firstStr(p.image) || (p.image && typeof p.image === 'object' && p.image.url) || '',
-    'Fler bilder': restStrs(p.image).slice(0, 5).join(', '),
+    'Bild': images[0] || '',
+    'Fler bilder': images.slice(1, 6).join(', '),
     'Produktlänk': typeof p.url === 'string' ? p.url : (offers?.url || ''),
     'Färg': stripHtml(p.color),
     'Material': stripHtml(p.material),
@@ -103,6 +192,40 @@ function jsonLdRecord(p) {
 
 const clean = (rec) => Object.fromEntries(Object.entries(rec).filter(([, v]) => v !== undefined && v !== null && String(v).trim() !== ''));
 
+// Andelen produkter som måste dela EXAKT samma bild-URL för att den ska räknas
+// som butikens platshållare snarare än en riktig produktbild.
+const SHARED_IMAGE_RATIO = 0.4;
+// 🔑 Och ett golv för urvalet. Med tre produkter är "två delar bild" en
+// tillfällighet, inte ett mönster — utan golvet hade en liten butik som
+// använder samma miljöbild på två av tre produkter fått båda bilderna
+// raderade. Frekvensregeln behöver ett urval för att betyda något.
+const SHARED_IMAGE_MIN_ROWS = 5;
+
+/**
+ * Bilder som återkommer på nästan varje produkt är butikens platshållare,
+ * oavsett vad filen heter. Mönstret avslöjar dem när namnet inte gör det.
+ * Förkastad bild = tom cell = ärligt "bild saknas" (bildbiblioteket och
+ * kolumndoktorn tar vid), aldrig en falsk bild.
+ */
+export function dropSharedPlaceholders(records) {
+  const rows = Array.isArray(records) ? records : [];
+  if (rows.length < SHARED_IMAGE_MIN_ROWS) return rows;
+  const counts = new Map();
+  for (const r of rows) { const u = r['Bild']; if (u) counts.set(u, (counts.get(u) || 0) + 1); }
+  const shared = new Set([...counts].filter(([, n]) => n / rows.length >= SHARED_IMAGE_RATIO).map(([u]) => u));
+  if (!shared.size) return rows;
+  return rows.map((r) => {
+    if (!shared.has(r['Bild'])) return r;
+    // Första icke-delade bilden ur "Fler bilder" flyttar upp — en produkt kan
+    // ha platshållaren först och sin riktiga bild på plats två.
+    const rest = String(r['Fler bilder'] || '').split(', ').filter((u) => u && !shared.has(u));
+    const next = { ...r, 'Bild': rest[0] || '', 'Fler bilder': rest.slice(1).join(', ') };
+    if (!next['Bild']) delete next['Bild'];
+    if (!next['Fler bilder']) delete next['Fler bilder'];
+    return next;
+  });
+}
+
 /** Råa objekt från ingest-store → records med mänskliga kolumnnamn. */
 export function storeItemsToRecords(items, platform, origin, opts = {}) {
   const list = Array.isArray(items) ? items : [];
@@ -114,7 +237,8 @@ export function storeItemsToRecords(items, platform, origin, opts = {}) {
   const map = platform === 'shopify' ? (p) => shopifyRecord(p, origin, opts.currency)
     : platform === 'woocommerce' ? wooRecord
       : jsonLdRecord;
-  return list.map(map).map(clean).filter((r) => r['Produktnamn']);
+  const recs = list.map(map).map(clean).filter((r) => r['Produktnamn']);
+  return dropSharedPlaceholders(recs);
 }
 
 /** Bekvämlighet: items → { headers, rows } redo för typeTable (samma söm som feeden). */

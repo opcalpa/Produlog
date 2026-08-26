@@ -159,6 +159,11 @@ export async function importStoreAsTable(url) {
     headers: applyKnownTypes(typed.headers),
     rows: typed.rows,
     platform: data.platform,
+    // ButiksMOTORN, skild från dörren: tolkningspanelen kan säga "Vi läste av
+    // en Magento-butik" utan att normaliseringen får ett värde den inte kan
+    // hantera. Se detectStoreEngine i storeCrawl.js.
+    engine: data.engine || '',
+    host: data.host || '',
     origin: data.origin,
     // `total` = hur många produkter butiken HAR, `count` = hur många vi tog.
     // Skillnaden måste sägas i UI:t, annars läser en 24-raders katalog som
@@ -215,6 +220,19 @@ async function viaBothDoors(url, feedDoor, storeDoor) {
 }
 
 /**
+ * Hur många produkter kom hem UTAN bild? Det enda måttet som skiljer "importen
+ * gick" från "importen gick och katalogen är tom på bilder" — precis den
+ * skillnad byredo-importen föll på (13 av 14 parfymer utan bild, mätt).
+ */
+function countMissingImages(out) {
+  const cols = (out.headers || [])
+    .map((h, i) => (h?.type === 'image-library' || h?.type === 'image' ? i : -1))
+    .filter((i) => i >= 0);
+  if (!cols.length) return out.rows?.length || 0;
+  return (out.rows || []).filter((r) => cols.every((i) => !String(r?.[i] ?? '').trim())).length;
+}
+
+/**
  * Butiks- ELLER feed-adress → färdigtypad tabell, redo för dirigenten.
  * Formen är butiksdörrens (platform/origin/total/shopName saknas bara när
  * feeden svarade), så anroparen behöver aldrig veta vilken dörr som öppnades.
@@ -229,6 +247,13 @@ export async function importProductsFromUrl(url, meta = {}) {
     ok: !out.error && !out.needsSignup,
     products: out.rows?.length || 0,
     platform: out.platform || null,
+    // 🔑 VÄRDEN SAKNADES HELT. En misslyckad import gick inte att spela upp
+    // igen från telemetrin — byredo-buggen 2026-08-26 kostade en halv session
+    // enbart på att lista ut VILKEN butik det var. Butiksadressen är publik,
+    // ingen PII, och den är skillnaden mellan ett fynd och ett rykte.
+    host: out.host || null,
+    engine: out.engine || null,
+    imagesMissing: out.rows?.length ? countMissingImages(out) : 0,
     // needsSignup is the quota/guest gate, not a broken store — keep them apart.
     failReason: out.needsSignup ? 'gated' : (out.error ? String(out.error).slice(0, 120) : null),
   });

@@ -8,7 +8,7 @@ import {
   storeOriginFromUrl, shopifyProductsUrl, shopifyMetaUrl, wooStoreProductsUrl,
   looksLikeShopifyPayload, looksLikeWooPayload,
   parseSitemap, pickProductSitemaps, pickProductUrls, extractJsonLdProducts,
-  sitemapsFromRobots, productLinksFromHtml,
+  sitemapsFromRobots, productLinksFromHtml, pageFallbacks, detectStoreEngine,
 } from "../_shared/storeCrawl.js"
 
 // ingest-store — "klistra in din BUTIKS-URL" → produkter.
@@ -28,7 +28,7 @@ import {
 // tak än feeden, en total tidsbudget, och ett hårt tak på antal produkter.
 // Det är en MOCKUP-dörr — "se vad du kan bygga" — inte en synk.
 
-const VERSION = 'ingest-store:v5-limit';
+const VERSION = 'ingest-store:v6-variants';
 const MAX_PRODUCTS = 24;
 const MAX_SITEMAPS = 3;
 const CONCURRENCY = 6;
@@ -113,6 +113,9 @@ serve(async (req: Request) => {
   const startedAt = Date.now();
   const timeLeft = () => TOTAL_BUDGET_MS - (Date.now() - startedAt);
   const notes: string[] = [];
+  // Butiksmotorn är en ETIKETT (tolkningspanelen + telemetri), skild från
+  // `platform` som styr vilken normaliserare som körs. Se detectStoreEngine.
+  let engine = '';
 
   // ── Dörr 1: Shopify ──────────────────────────────────────────────────────
   {
@@ -204,6 +207,7 @@ serve(async (req: Request) => {
   }
 
   if (!productUrls.length) {
+    logFailure('no-product-urls');
     return jsonResponse(req, {
       error: notes.length
         ? 'That shop blocks automated visitors. Paste your product feed URL instead (Google Merchant Center → Feeds).'
@@ -221,13 +225,26 @@ serve(async (req: Request) => {
       const u = productUrls[cursor++];
       const r = await safeFetchText(u, { timeoutMs: PAGE_TIMEOUT_MS, maxBytes: MAX_PAGE_BYTES, accept: 'text/html' });
       if (!r.ok) continue;
+      if (!engine) engine = detectStoreEngine(r.text, null);
       const found = extractJsonLdProducts(r.text);
-      if (found.length) items.push({ ...(found[0] as object), url: (found[0] as { url?: string }).url || r.finalUrl });
+      // 🔑 `__page` bär sidans EGNA uppgifter (og:image, og:title, h1) vidare
+      // till normaliseringen. Utan det kan storeProducts.js aldrig rädda en
+      // produkt vars JSON-LD är mager — och på Magento är den ofta det: mätt
+      // på byredo.com 2026-08-26 saknade 13 av 14 parfymsidor både bild och
+      // pris i JSON-LD-noden vi läste. Sidan hade dem, vi tittade bara aldrig.
+      if (found.length) {
+        items.push({
+          ...(found[0] as object),
+          url: (found[0] as { url?: string }).url || r.finalUrl,
+          __page: pageFallbacks(r.text),
+        });
+      }
     }
   }
   await Promise.all(Array.from({ length: Math.min(CONCURRENCY, productUrls.length) }, worker));
 
   if (!items.length) {
+    logFailure('no-product-data', productUrls.length);
     return jsonResponse(req, {
       error: 'We found product pages but could not read product data from them. Paste your product feed URL instead.',
       notes: [...notes, `pages:${productUrls.length}`],
@@ -235,10 +252,44 @@ serve(async (req: Request) => {
   }
   return done('jsonld', items, total);
 
+  // Ett misslyckande utan spår är ett rykte. Samma rad som done() loggar, så
+  // en butik som inte går att läsa går att spela upp i stället för att gissas.
+  function logFailure(reason: string, pages = 0) {
+    const host = (() => { try { return new URL(origin).host; } catch { return ''; } })();
+    console.log(JSON.stringify({
+      fn: 'ingest-store', v: VERSION, host, engine, reason, pages,
+      guest: isGuest, elapsedMs: Date.now() - startedAt, notes,
+    }));
+  }
+
   function done(platform: Platform, items: unknown[], total: number, extra: { currency?: string; shopName?: string } = {}) {
+    if (!engine) engine = platform === 'shopify' ? 'shopify' : platform === 'woocommerce' ? 'woocommerce' : '';
+    const host = (() => { try { return new URL(origin).host; } catch { return ''; } })();
+
+    // 🔑 INSTRUMENTERING (SIL-regel 1). Fram till 2026-08-26 hade den här
+    // funktionen NOLL console.log och `edge_fn_usage` ingen URL — en import som
+    // gick fel gick inte att spela upp igen. Byredo-buggen (13 av 14 parfymer
+    // utan bild och pris) tog en halv session att återskapa enbart för att
+    // ingen visste vilken butik det var. Värden är en PUBLIK butiksadress,
+    // ingen PII; produktdata loggas aldrig.
+    const withLdImage = items.filter((it) => {
+      const im = (it as { image?: unknown }).image;
+      return typeof im === 'string' ? !!im : Array.isArray(im) ? im.length > 0 : !!im;
+    }).length;
+    const withOgFallback = items.filter((it) => {
+      const it2 = it as { image?: unknown; __page?: { ogImage?: string } };
+      const has = typeof it2.image === 'string' ? !!it2.image : Array.isArray(it2.image) ? it2.image.length > 0 : !!it2.image;
+      return !has && !!it2.__page?.ogImage;
+    }).length;
+    console.log(JSON.stringify({
+      fn: 'ingest-store', v: VERSION, host, door: platform, engine,
+      products: items.length, total, withLdImage, withOgFallback,
+      guest: isGuest, elapsedMs: Date.now() - startedAt, notes,
+    }));
+
     // Bokföringen skedde före kaskaden — se kommentaren där.
     return jsonResponse(req, {
-      platform, origin, items, count: items.length, total,
+      platform, engine, host, origin, items, count: items.length, total,
       currency: extra.currency || '', shopName: extra.shopName || '',
       elapsedMs: Date.now() - startedAt, guest: isGuest, notes, version: VERSION,
     });

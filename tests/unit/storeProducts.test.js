@@ -3,9 +3,12 @@ import { describe, it, expect } from 'vitest';
 import {
   storeOriginFromUrl, parseSitemap, pickProductSitemaps, pickProductUrls,
   extractJsonLdProducts, looksLikeShopifyPayload, looksLikeWooPayload, dedupeLocales,
-  sitemapsFromRobots, productLinksFromHtml,
+  sitemapsFromRobots, productLinksFromHtml, pageFallbacks, detectStoreEngine,
 } from '../../supabase/functions/_shared/storeCrawl.js';
-import { storeItemsToRecords, storeToTable, stripHtml } from '../../src/agent/sourceAdapters/storeProducts';
+import {
+  storeItemsToRecords, storeToTable, stripHtml,
+  flattenProductGroup, isPlaceholderImage, looksLikeSku, dropSharedPlaceholders,
+} from '../../src/agent/sourceAdapters/storeProducts';
 import { typeTable, buildCatalogPlan } from '../../src/agent/buildCatalogPlan';
 import { applyKnownTypes } from '../../src/agent/sourceAdapters/googleFeed';
 import { isKeyCatalogColumn, nameColumnIndex } from '../../src/utils/cardColumns';
@@ -22,6 +25,7 @@ const shopify = JSON.parse(fx('shopify-products.json'));
 const centraPage = fx('centra-product-page.html');
 const centraIndex = fx('centra-sitemap-index.xml');
 const woo = JSON.parse(fx('woo-products.json'));
+const magentoPage = fx('magento-productgroup-page.html');
 
 describe('storeOriginFromUrl', () => {
   it('tar emot det en människa faktiskt klistrar in', () => {
@@ -102,6 +106,149 @@ describe('JSON-LD-dörren (nudiejeans.com, riktig produktsida)', () => {
     expect(extractJsonLdProducts(g).map((p) => p.name)).toEqual(['X']);
     const m = '<script type="application/ld+json">' + JSON.stringify({ '@type': 'ItemPage', mainEntity: { '@type': 'Product', name: 'Y' } }) + '</script>';
     expect(extractJsonLdProducts(m).map((p) => p.name)).toEqual(['Y']);
+  });
+});
+
+describe('Magento/ProductGroup (byredo.com, riktig produktsida)', () => {
+  // 🔑 MÄTT 2026-08-26, och det sänkte kortets egen premiss. Kortet
+  // `ingest-magento-placeholder-and-sku-names` antog att Magento fyllde
+  // JSON-LD `image` med en PLATSHÅLLARE och `name` med ett artikelnummer.
+  // Körning av hela dörr 3 mot byredo.com visade något annat och värre:
+  // 13 av 14 parfymsidor är `ProductGroup`, vars gruppnod saknar bild OCH
+  // pris helt — allt ligger i `hasVariant`, som vi aldrig klev ner i.
+  // Katalogen fick alltså tomma kort, inte falska bilder.
+  const products = extractJsonLdProducts(magentoPage);
+
+  it('sidan ger en ProductGroup vars gruppnod saknar bild och pris', () => {
+    expect(products).toHaveLength(1);
+    const g = products[0];
+    expect(g['@type']).toBe('ProductGroup');
+    expect(g.name).toBe("Bal d'Afrique");
+    // Detta ÄR buggen, ordagrant ur butikens eget svar:
+    expect(g.image).toBeUndefined();
+    expect(g.offers).toBeUndefined();
+    expect(g.sku).toBeUndefined();
+    // …medan varianterna har allt.
+    expect(g.hasVariant.length).toBeGreaterThan(1);
+    expect(g.hasVariant[0].image).toMatch(/^https:\/\//);
+  });
+
+  it('🔑 varianten fyller luckorna — gruppen behåller sitt eget namn', () => {
+    const flat = flattenProductGroup(products[0]);
+    expect(flat.name).toBe("Bal d'Afrique"); // INTE "Bal d'Afrique 100 ml"
+    expect(Array.isArray(flat.image)).toBe(true);
+    expect(flat.image[0]).toMatch(/^https:\/\//);
+    expect(flat.sku).toBeTruthy();
+    const offer = Array.isArray(flat.offers) ? flat.offers[0] : flat.offers;
+    expect(Number(offer.price)).toBeGreaterThan(0);
+    expect(offer.priceCurrency).toBe('USD');
+  });
+
+  it('hela vägen: en parfym blir ett komplett kort i stället för ett tomt', () => {
+    const [r] = storeItemsToRecords(products, 'jsonld');
+    expect(r['Produktnamn']).toBe("Bal d'Afrique");
+    expect(r['Bild']).toMatch(/^https:\/\//);
+    expect(r['Pris']).toMatch(/^\d+(\.\d+)? USD$/);
+    expect(r['SKU']).toBeTruthy();
+    // Flera storlekar → flera vinklar, precis vad "Fler bilder" är till för.
+    expect(r['Fler bilder'].length).toBeGreaterThan(0);
+    expect(r['Beskrivning']).toMatch(/Africa/i);
+  });
+
+  it('en vanlig Product utan hasVariant rörs inte', () => {
+    const plain = { '@type': 'Product', name: 'X', image: 'https://x.se/a.jpg', sku: 'A1' };
+    expect(flattenProductGroup(plain)).toBe(plain);
+  });
+
+  it('sidans egna reserver läses: og:image, og:title, h1', () => {
+    const fb = pageFallbacks(magentoPage);
+    expect(fb.ogImage).toMatch(/^https:\/\//);
+    expect(fb.ogTitle).toMatch(/Bal d/);
+    // Helparen EXTRAHERAR, den avkodar inte — entiteterna hör till
+    // normaliseringen (stripHtml), precis som för JSON-LD-fälten. Att avkoda
+    // på två ställen är hur de börjar avvika.
+    expect(fb.h1).toBe('Bal d&#x27;Afrique');
+    expect(stripHtml(fb.h1)).toBe("Bal d'Afrique");
+    expect(pageFallbacks('').ogImage).toBe('');
+  });
+
+  it('motorn etiketteras magento — men dörren förblir jsonld', () => {
+    // 🔑 Byredo kör HEADLESS Magento: Next.js-front, noll klassiska markörer.
+    // Bara media-sökvägen avslöjar backenden. En sökning på "mage/" hade gett
+    // 19 träffar på den här sidan — alla i ordet "i·mage/".
+    expect(magentoPage).not.toMatch(/Magento_|\/static\/version\d+\//);
+    expect(detectStoreEngine(magentoPage, null)).toBe('magento');
+    expect(detectStoreEngine('<html><script src="https://cdn.shopify.com/x.js"></script>', null)).toBe('shopify');
+    expect(detectStoreEngine('<html>inget</html>', null)).toBe('');
+    expect(detectStoreEngine('<img src="https://x.se/cdn-cgi/image/format=auto/a.jpg">', null)).toBe('');
+    // 🔑 Motorn får ALDRIG hamna i `platform` — den styr normaliseraren.
+    const [r] = storeItemsToRecords(products, 'magento');
+    expect(r['Produktnamn']).toBe("Bal d'Afrique"); // föll till jsonld-grenen
+  });
+});
+
+describe('platshållarbilder och SKU-namn', () => {
+  it('känner igen butikens "ingen bild"-fil på namnet', () => {
+    for (const u of [
+      'https://x.se/media/catalog/product/placeholder/default/img.jpg',
+      'https://x.se/media/catalog/product/cache/a/no_selection.jpg',
+      'https://x.se/img/default-product.png',
+      'https://x.se/assets/no-image.svg',
+    ]) expect(isPlaceholderImage(u), u).toBe(true);
+    // En riktig produktbild får aldrig kastas.
+    expect(isPlaceholderImage('https://x.se/media/catalog/product/b/y/byr_edp_50ml.jpg')).toBe(false);
+    expect(isPlaceholderImage('')).toBe(false);
+  });
+
+  it('platshållare blir TOM cell, inte en falsk bild', () => {
+    const items = [{ '@type': 'Product', name: 'Vas', image: 'https://x.se/catalog/placeholder/default/x.jpg' }];
+    const [r] = storeItemsToRecords(items, 'jsonld');
+    expect(r['Bild']).toBeUndefined();
+    expect(r['Produktnamn']).toBe('Vas');
+  });
+
+  it('og:image räddar bilden när JSON-LD:n är tom — men konkurrerar aldrig', () => {
+    const withOg = [{ '@type': 'Product', name: 'Vas', __page: { ogImage: 'https://x.se/og.jpg' } }];
+    expect(storeItemsToRecords(withOg, 'jsonld')[0]['Bild']).toBe('https://x.se/og.jpg');
+    // Finns en riktig JSON-LD-bild vinner den.
+    const both = [{ '@type': 'Product', name: 'Vas', image: 'https://x.se/ld.jpg', __page: { ogImage: 'https://x.se/og.jpg' } }];
+    expect(storeItemsToRecords(both, 'jsonld')[0]['Bild']).toBe('https://x.se/ld.jpg');
+  });
+
+  it('ett artikelnummer som namn ersätts av sidans h1', () => {
+    expect(looksLikeSku('0065247009')).toBe(true);
+    expect(looksLikeSku('LYK-101')).toBe(false); // bokstäver → kan vara ett modellnamn
+    expect(looksLikeSku('AB-12', 'ab-12')).toBe(true); // identiskt med SKU
+    expect(looksLikeSku('Bal d\'Afrique')).toBe(false);
+    const items = [{ '@type': 'Product', name: '0065247009', sku: '0065247009', __page: { h1: 'Mojave Ghost', ogTitle: 'Mojave Ghost EDP 50 ml | Byredo' } }];
+    expect(storeItemsToRecords(items, 'jsonld')[0]['Produktnamn']).toBe('Mojave Ghost');
+  });
+
+  it('🔑 samma bild på ≥40 % av produkterna ÄR en platshållare, vad den än heter', () => {
+    const rows = Array.from({ length: 10 }, (_, i) => ({ 'Produktnamn': `P${i}`, 'Bild': i < 6 ? 'https://x.se/generic.jpg' : `https://x.se/p${i}.jpg` }));
+    const out = dropSharedPlaceholders(rows);
+    expect(out.slice(0, 6).every((r) => !r['Bild'])).toBe(true);
+    expect(out[9]['Bild']).toBe('https://x.se/p9.jpg');
+  });
+
+  it('…men en riktig bild på plats två flyttar upp i stället för att tappas', () => {
+    const rows = Array.from({ length: 10 }, (_, i) => ({
+      'Produktnamn': `P${i}`,
+      'Bild': i < 6 ? 'https://x.se/generic.jpg' : `https://x.se/p${i}.jpg`,
+      'Fler bilder': i < 6 ? `https://x.se/real${i}.jpg` : '',
+    }));
+    expect(dropSharedPlaceholders(rows)[0]['Bild']).toBe('https://x.se/real0.jpg');
+  });
+
+  it('🔑 frekvensregeln kräver ett urval — 2 av 3 är en tillfällighet', () => {
+    // Utan golvet raderade regeln båda bilderna för en liten butik som
+    // återanvänder samma miljöbild. Fem rader som golv.
+    const tiny = [
+      { 'Produktnamn': 'A', 'Bild': 'https://x.se/same.jpg' },
+      { 'Produktnamn': 'B', 'Bild': 'https://x.se/same.jpg' },
+      { 'Produktnamn': 'C', 'Bild': 'https://x.se/c.jpg' },
+    ];
+    expect(dropSharedPlaceholders(tiny)[0]['Bild']).toBe('https://x.se/same.jpg');
   });
 });
 

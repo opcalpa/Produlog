@@ -209,3 +209,67 @@ export function extractJsonLdProducts(html) {
   }
   return out;
 }
+
+// ── Sidans egna reserver ───────────────────────────────────────────────────
+
+const metaRe = (prop) =>
+  new RegExp(`<meta[^>]*(?:property|name)\\s*=\\s*["']${prop}["'][^>]*content\\s*=\\s*["']([^"']*)["']`, 'i');
+// content före property förekommer lika ofta — samma tagg, omvänd ordning.
+const metaReRev = (prop) =>
+  new RegExp(`<meta[^>]*content\\s*=\\s*["']([^"']*)["'][^>]*(?:property|name)\\s*=\\s*["']${prop}["']`, 'i');
+
+const firstMeta = (html, prop) =>
+  (html.match(metaRe(prop)) || html.match(metaReRev(prop)) || [])[1] || '';
+
+/**
+ * Vad sidan SJÄLV säger om produkten, utanför JSON-LD:n.
+ *
+ * 🔑 MÄTT PÅ byredo.com 2026-08-26 (Magento 2): 13 av 14 parfymsidor lägger
+ * produkten i en `ProductGroup` vars gruppnod saknar BÅDE bild och pris —
+ * allt ligger i `hasVariant`. På exakt de sidorna bär `og:image` den riktiga
+ * produktbilden. En sida som gör rätt enligt Open Graph men magert enligt
+ * schema.org ska inte bli ett tomt kort.
+ *
+ * Ren och testbar: ingen fetch, bara tolkning av HTML vi redan hämtat.
+ */
+export function pageFallbacks(html) {
+  const text = String(html || '');
+  const h1m = text.match(/<h1\b[^>]*>([\s\S]*?)<\/h1>/i);
+  return {
+    ogImage: firstMeta(text, 'og:image'),
+    ogTitle: firstMeta(text, 'og:title'),
+    h1: h1m ? h1m[1].replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim() : '',
+  };
+}
+
+/**
+ * Vilken butiksmotor drev sidan? Enbart för tolkningspanelen ("Vi läste av en
+ * Magento-butik") och telemetrin.
+ *
+ * 🔑 Detta är MEDVETET ett eget fält, inte `platform`. `platform` styr vilken
+ * normaliserare storeItemsToRecords väljer (shopify/woocommerce/jsonld); att
+ * skriva 'magento' där hade tyst fallit till jsonld-grenen i dag och blivit en
+ * krasch den dag grenen blir en uppslagning. Motorn är en ETIKETT, dörren är
+ * en KODVÄG — de får inte dela fält.
+ */
+export function detectStoreEngine(html, headers) {
+  const text = String(html || '');
+  const h = headers || null;
+  const hdr = (n) => {
+    try { return (h && typeof h.get === 'function' ? h.get(n) : '') || ''; } catch { return ''; }
+  };
+  if (hdr('x-magento-cache-debug') || hdr('x-magento-tags')) return 'magento';
+  // Klassisk Magento-front: moduler, versionerade statiska filer, requirejs.
+  if (/Magento_[A-Za-z]+|\/static\/version\d+\/frontend\/|["'/]mage\/[a-z]/.test(text)) return 'magento';
+  // 🔑 HEADLESS MAGENTO. Mätt på byredo.com 2026-08-26: fronten är Next.js och
+  // sidan bär NOLL av markörerna ovan — noll "Magento", noll /static/version.
+  // Det enda som avslöjar backenden är MEDIA-sökvägen, som Magento 2 alltid
+  // formar likadant: /media/catalog/product/cache/<hash>/<a>/<b>/fil.jpg.
+  // (Och en varning: en enkel sökning på "mage/" träffar "i·mage/" — den
+  // gav 19 falska träffar innan regexen ovan krävde tecknet före.)
+  if (/\/media\/catalog\/product\//.test(text)) return 'magento';
+  if (/cdn\.shopify\.com|Shopify\.theme|shopify-features/.test(text)) return 'shopify';
+  if (/wp-content\/plugins\/woocommerce|woocommerce-page|wc-block/.test(text)) return 'woocommerce';
+  if (/centra\.com|centra-checkout|__CENTRA/.test(text)) return 'centra';
+  return '';
+}
