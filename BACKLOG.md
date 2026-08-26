@@ -5573,3 +5573,72 @@ byta typsnitt → ingen scroll. Sen Cowork: "kändes hoppet som hjälp eller som
 
 **End user:** du ändrar något i menyn och ser direkt vad som hände — utan att leta. Ändrar du något
 på sidan du redan tittar på står den stilla.
+
+---
+id: selection-reveals-left-menu-row
+status: todo
+priority: P2
+tags: [catalog, ux, sidebar, selection, cowork-verify]
+created: 2026-08-27
+---
+## Klick på en produkt/ett fält/en kolumnrubrik i katalogen öppnar Innehåll i vänstermenyn och pekar diskret ut raden — Inspektorn visar objektet, menyn visar var det STYRS
+Calle 2026-08-26 (skärmdumpar, tabell-läget): klickar man produkterna i tabellen/korten ska
+vänstermenyn öppna Content med **Columns och Product info expanderade**; klickar man en
+kolumnrubrik ska "det headervärdet indikeras diskret" i Product info-listan — samtidigt som
+Inspektorn visar det selekterade objektet, "så dessa inte krockar". Spegelbilden av
+`preview-reveals-first-affected-page` (meny → canvas); det här är canvas → meny. Cowork berömde
+igår att kolumndraget i tabellen omedelbart syntes i Product info ("samma sanning, inte två") —
+det här gör den kopplingen synlig i BÅDA riktningarna.
+
+**Läget i dag (mätt):**
+- Selektionen: `src/hooks/useCatalogSelection.js` (`select(id, role)`, `primarySelected`), id-format i
+  `src/lib/catalogOverrides.js:65–89`: cell `row-<rowId>::col-<headerId>`, namn `row-<rowId>::name`,
+  bild `row-…::image`, kort `row-…::card`, kolumnrubrik `col-<headerId>::title`, kategori
+  `cat-<type>::<value>`. → Kolumnen är alltid härledbar: `headerId` → `headers.findIndex`, `::name`
+  → `nameColumnIndex`, `::image` → bildrollens kolumn.
+- Vänstermenyns öppna-tillstånd är TRE lokala `useState` utan yttre kanal: `CatalogSidebar.jsx:81`
+  `openTabs` (content/design/assets), `CollapsibleSection` (Product info) egen, och `colsOpen`
+  (`:426`, Columns-trädet i `ConsolidatedFilters`). Ingen kan öppnas utifrån i dag.
+- Product info-listan = `ColumnFilter.jsx`, rader per kolumnindex; ingen markerings-prop finns
+  (`grep highlight/active` = bara bildrollens väljare rad 433).
+
+**Fix:**
+1. `src/lib/selectionToMenu.js` (ren): `menuTargetOf(selection, headers, nameColumnIndex,
+   imageRoleColumns) → { section:'content', open:['products','columns','productInfo'],
+   columnIndex | null, productRowId | null } | null`. Kolumnrubrik/cell/namn/bild → `columnIndex`;
+   kort/rad → `productRowId` (+ kolumn null); kategori (`cat-…`) → Columns-trädet; sidobjekt
+   (`page::page`, omslag, fria objekt) → **null = rör inte menyn**.
+2. Kanal in i menyn utan att flytta state: `CatalogSidebar` får prop `reveal = { target, nonce }`.
+   Effekt på `nonce`: `openTabs.add('content')`, `CollapsibleSection` får `openNonce`-prop
+   (öppnar, stänger aldrig), `colsOpen=true`. **Reveal öppnar, togglar aldrig** — har användaren
+   redan allt öppet händer ingenting med layouten.
+3. Markeringen: `ColumnFilter` får `highlightIndex`; raden får 2 px accent-kant vänster +
+   etiketten i `--fg-1` (diskret, ingen bakgrundsplatta — mät kontrast ≥ 3:1 mot panelen som
+   design-lint gör). `ConsolidatedFilters` får `highlightProductId` för All Products-raden. Rensas
+   när selektionen tas bort. Ligger raden utanför menyns synfält → `scrollIntoView({block:
+   'nearest'})`, annars ingen scroll.
+4. `CatalogPage.jsx`: en effekt på `primarySelected` → `setReveal({ target: menuTargetOf(…),
+   nonce })`. Bara vid selektion från CANVASEN (klick/marquee), inte när Inspektorn eller Kaisa
+   programmatiskt selekterar — annars krockar det Calle vill undvika (flagga `source:'canvas'` i
+   `select()`; finns den inte: sätt den, det är ett argument).
+5. Inspektorn rörs inte: den fortsätter visa objektet. Menyn visar var objektet STYRS (vilken
+   kolumn, vilken produkt). Två ytor, två frågor, ingen krock.
+6. Rekommendation att pröva mot Calles ask: **Columns-trädet (Products › Columns = filtren) öppnas
+   bara när en kategori/eyebrow är selekterad**, inte vid varje produktklick — det är ett filterträd,
+   inte fältlistan, och det tar 6 rader höjd som skjuter Product info nedåt. Calle bad om båda
+   expanderade; bygg det så, men A/B:a i Cowork-passet (punkt 8) och stryk om det upplevs som brus.
+7. Mobil: nej (menyn är sheet).
+
+**PLG:** ingen ny förmåga, men markeringen ÄR upptäckten av att menyn och canvasen hänger ihop.
+Mätning: PostHog `selection_reveal {kind: column|product|category, opened: [...]}`.
+
+**Verifiering:** unit på `menuTargetOf` (alla id-format + null-fallen). E2E: stäng Content → klicka
+kolumnrubriken "Pris" → Content + Product info öppna, raden "Pris" markerad, Inspektorn visar
+"Column header" (ej `col-h1::title`, se `cowork-technical-labels-leak`); klicka ett kort → All
+Products-raden markerad; Escape → markering borta, sektioner KVAR öppna; klicka omslaget → menyn
+orörd. Sen **Cowork** (`feedback_cowork_for_ux_feel`): hjälper markeringen, eller hoppar menyn för
+mycket? Uppdrag i Drive-inbox efter bygget.
+
+**End user:** klicka på något i katalogen och menyn visar var du ändrar det — utan att leta i
+listor. **CTO:** ren UI, ingen datamodell; risken är "menyn hoppar" — därav öppna-aldrig-toggla och
+Cowork-passet.
