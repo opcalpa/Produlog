@@ -53,13 +53,17 @@ test('underfull sista sida centreras, full sida rörs inte', async ({ page }) =>
     }).filter(Boolean);
   }`;
 
-  // FULL rad: varje sida vars kortantal går jämnt upp i spaltantalet ska vara
-  // orörd — oavsett hur höga korten råkar vara.
+  // FULL sida rörs inte.
+  //
+  // 🔑 Räkna INTE "kort % spalter === 0" för att avgöra om en sida är full: ett
+  // hjältekort upptar två spalter, så en full rad kan vara 2 kort i 3 spalter
+  // (mätt på warm-sand: [span 2, auto]). Den regel som faktiskt gäller står i
+  // pageBalance.js — "bara underfulla sidor påverkas, vilket i praktiken bara är
+  // den sista". Alltså: ingen sida FÖRE den sista får vara förskjuten. Det är
+  // oberoende av korthöjd, hjältekort och spaltantal på en gång.
   const pages = await page.evaluate(`(${SNAP})()`);
-  const complete = pages.filter((p) => p.cols > 1 && p.count % p.cols === 0);
-  // Icke-vakuum: finns ingen full sida alls prövar assertionen ingenting.
-  expect(complete.length, 'ingen full sida att pröva mot').toBeGreaterThan(0);
-  for (const p of complete) {
+  expect(pages.length, 'fixturen måste ge mer än en sida').toBeGreaterThan(1);
+  for (const p of pages.slice(0, -1)) {
     expect(p.shifted, `sida med ${p.count} kort i ${p.cols} spalter ska vara orörd`).toBe(0);
   }
 
