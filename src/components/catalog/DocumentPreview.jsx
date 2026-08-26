@@ -17,6 +17,8 @@ import useGridPagination from './useGridPagination';
 import useCatalogPageStore from '../../store/useCatalogPageStore';
 import useProfileStore from '../../store/useProfileStore';
 import { lifestyleBandConfig, resolveLifestyleImage, lifestylePanelBg } from '../../lib/lifestyleBand';
+import useChapterPagination from './useChapterPagination';
+import { hasChapterStyles } from '../../lib/chapters';
 import { projectRowsForLang } from '../../utils/langVariants';
 import { categoryColumnsOf } from '../../lib/categoryColumns';
 import { furnitureColor } from '../../utils/contrast';
@@ -301,13 +303,37 @@ export default function DocumentPreview({
     measuring: false,
   }), [decoratedRows]);
 
-  const { pages, oversizedPages, measuring, measureRef } = isEditorial
+  // KAPITEL MED EGEN FORM (chapter-scoped-layout). Aktiveras BARA när katalogen
+  // faktiskt har kapitelstilar — utan dem rörs ingenting av dagens väg, varken
+  // hookar, mätningar eller sidor. Editorial och tabell står utanför v1
+  // (beslut (c)): de har egna paginerings-antaganden.
+  const chapterMode = hasChapterStyles(documentStyles) && (isCards || isGrid);
+  const chapterPagination = useChapterPagination({
+    rows: decoratedRows,
+    documentStyles,
+    pageHeightPx: heightPx,
+    pagePadding: pageMargin,
+    reserveTop,
+    reserveBottom,
+    deps: `${contentWidthPx}|${formatSig}|${imageLookup?.hasProductImages ? 1 : 0}`,
+    enabled: chapterMode,
+  });
+
+  const basePagination = isEditorial
     ? { ...editorialPagination, oversizedPages: [], measureRef: undefined }
     : isGrid
       ? gridPagination
       : isCards
         ? cardPagination
         : tablePagination;
+  const { pages, oversizedPages, measuring, measureRef } = chapterMode ? chapterPagination : basePagination;
+  // Vilken körnings stil varje datasida ska renderas med (kapitel-läget).
+  const runOfPage = chapterMode ? chapterPagination.pageRuns : null;
+  const stylesForDataPage = (dataIndex) => {
+    if (!chapterMode) return documentStyles;
+    const run = chapterPagination.runs[runOfPage?.[dataIndex] ?? -1];
+    return run ? run.styles : documentStyles;
+  };
 
   const allPages = useMemo(() => {
     const result = [];
@@ -507,14 +533,27 @@ export default function DocumentPreview({
       )}
 
       {/* Hidden measurement pass for Cards layout */}
-      {isCards && measuring && (
+      {isCards && measuring && !chapterMode && (
         <div style={{ position: 'absolute', left: '-9999px', top: 0, width: `${contentWidthPx}px`, visibility: "hidden", overflow: "visible" }}>
           <PreviewCards ref={measureRef} headers={headers} rows={decoratedRows} selectedColumns={selectedColumns} documentStyles={documentStyles} imageLookup={imageLookup} skuColumnIndex={skuColumnIndex} accessories={accessories} />
         </div>
       )}
 
+      {/* Mätning per FORM-KÖRNING (kapitel med egen layout). En container per
+          körning, renderad med körningens egen stil — annars hade måtten kommit
+          från en annan layout än den sidan faktiskt får. */}
+      {chapterMode && measuring && chapterPagination.runs.map((run, i) => (
+        <div key={`run-${i}`} style={{ position: 'absolute', left: '-9999px', top: 0, width: `${contentWidthPx}px`, visibility: 'hidden', overflow: 'visible' }}>
+          {pickRenderer(run.styles) === 'grid' ? (
+            <PreviewGrid ref={chapterPagination.measureRefFor(i)} headers={headers} rows={run.rows} selectedColumns={selectedColumns} documentStyles={run.styles} imageLookup={imageLookup} skuColumnIndex={skuColumnIndex} accessories={accessories} />
+          ) : (
+            <PreviewCards ref={chapterPagination.measureRefFor(i)} headers={headers} rows={run.rows} selectedColumns={selectedColumns} documentStyles={run.styles} imageLookup={imageLookup} skuColumnIndex={skuColumnIndex} accessories={accessories} />
+          )}
+        </div>
+      ))}
+
       {/* Hidden measurement pass for Grid (Lookbook) layout */}
-      {isGrid && measuring && (
+      {isGrid && measuring && !chapterMode && (
         <div style={{ position: 'absolute', left: '-9999px', top: 0, width: `${contentWidthPx}px`, visibility: "hidden", overflow: "visible" }}>
           <PreviewGrid ref={measureRef} headers={headers} rows={decoratedRows} selectedColumns={selectedColumns} documentStyles={documentStyles} imageLookup={imageLookup} skuColumnIndex={skuColumnIndex} accessories={accessories} />
         </div>
@@ -943,7 +982,13 @@ export default function DocumentPreview({
                     } : {})}
                   >
                     {entry.type === 'data' ? (
-                      isEditorial ? (
+                      chapterMode ? (
+                        pickRenderer(stylesForDataPage(entry.dataIndex)) === 'grid' ? (
+                          <PreviewGrid headers={headers} rows={entry.rows} selectedColumns={selectedColumns} documentStyles={stylesForDataPage(entry.dataIndex)} imageLookup={imageLookup} skuColumnIndex={skuColumnIndex} accessories={accessories} onReorderField={onReorderField} fieldLabels={fieldLabels} onFieldContextMenu={onFieldContextMenu} />
+                        ) : (
+                          <PreviewCards headers={headers} rows={entry.rows} selectedColumns={selectedColumns} documentStyles={stylesForDataPage(entry.dataIndex)} imageLookup={imageLookup} skuColumnIndex={skuColumnIndex} accessories={accessories} onReorderField={onReorderField} fieldLabels={fieldLabels} onFieldContextMenu={onFieldContextMenu} />
+                        )
+                      ) : isEditorial ? (
                         <PreviewEditorial headers={headers} rows={entry.rows} selectedColumns={selectedColumns} documentStyles={documentStyles} imageLookup={imageLookup} skuColumnIndex={skuColumnIndex} />
                       ) : isGrid ? (
                         <PreviewGrid headers={headers} rows={entry.rows} selectedColumns={selectedColumns} documentStyles={documentStyles} imageLookup={imageLookup} skuColumnIndex={skuColumnIndex} accessories={accessories} onReorderField={onReorderField} fieldLabels={fieldLabels} onFieldContextMenu={onFieldContextMenu} />

@@ -1,4 +1,5 @@
 import { useState, useLayoutEffect, useCallback, useRef } from 'react';
+import { chunkByVisualRows, measureItems } from '../../lib/chunkByVisualRows';
 
 /**
  * Grid (Lookbook) layout pagination using real DOM measurement.
@@ -51,71 +52,18 @@ export default function useGridPagination({
       }
 
       const contentHeight = pageHeightPx - pagePadding * 2 - reserveTop - reserveBottom;
-      const children = Array.from(grid.children);
-
-      if (children.length !== rows.length) {
+      const items = measureItems(grid, rows);
+      if (!items) {
+        // Barnantalet matchar inte raderna (ska inte hända) — en sida hellre
+        // än en felaktig brytning.
         setPages([rows]);
         setMeasuring(false);
         return;
       }
 
-      const items = children.map((el, i) => ({
-        idx: i,
-        top: el.offsetTop,
-        bottom: el.offsetTop + el.offsetHeight,
-        row: rows[i],
-      }));
-
-      const chunks = [];
-      const oversized = [];
-      let currentChunk = [];
-      let currentOversized = false;
-      let pageTopOffset = items[0].top;
-
-      for (let i = 0; i < items.length; ) {
-        const rowTop = items[i].top;
-        let rowBottom = items[i].bottom;
-        let j = i + 1;
-        while (j < items.length && Math.abs(items[j].top - rowTop) < 1) {
-          rowBottom = Math.max(rowBottom, items[j].bottom);
-          j += 1;
-        }
-
-        const heightIfIncluded = rowBottom - pageTopOffset;
-
-        if (currentChunk.length > 0 && heightIfIncluded > contentHeight) {
-          // Keep-with-next: carry trailing group-header rows forward so a
-          // section header never orphans from its products.
-          const carried = [];
-          while (
-            currentChunk.length > 0 &&
-            currentChunk[currentChunk.length - 1]?._groupHeader
-          ) {
-            carried.unshift(currentChunk.pop());
-          }
-          if (currentChunk.length > 0) {
-            chunks.push(currentChunk);
-            oversized.push(currentOversized);
-          }
-          currentChunk = carried;
-          currentOversized = false;
-          pageTopOffset = rowTop;
-        }
-
-        if (currentChunk.length === 0 && rowBottom - rowTop > contentHeight) {
-          currentOversized = true;
-        }
-
-        for (let k = i; k < j; k += 1) {
-          currentChunk.push(items[k].row);
-        }
-        i = j;
-      }
-
-      if (currentChunk.length > 0) {
-        chunks.push(currentChunk);
-        oversized.push(currentOversized);
-      }
+      // Vandringen bor i src/lib/chunkByVisualRows.js — delad med grid-hooken
+      // och körbar per kapitel (chapter-scoped-layout).
+      const { chunks, oversized } = chunkByVisualRows(items, contentHeight);
 
       setOversizedPages(oversized);
       setPages(chunks.length ? chunks : [[]]);

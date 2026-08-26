@@ -525,7 +525,7 @@ men i seed-vägen.
 
 ---
 id: chapter-scoped-layout
-status: todo
+status: doing
 priority: P2
 tags: [engine, pagination, templates, architecture]
 created: 2026-08-26
@@ -551,9 +551,45 @@ Förutsättningen för `template-building-blocks-flip`. **Beslutet är skrivet o
 - **Utanför v1:** tabell/editorial-kapitel, specialsidor mellan kapitel.
 
 Grindar: design-lint-fixture med två kapitel i olika layout; 5 kapitel × olika layout paginerar
-inom ± 20 % av i dag (mätt); TOC:ens sidkarta oförändrad. Öppna beslut (a)–(d) i specen är
-Calles. Ordning: 0 gruppering (½ dag) → 1 modell + ren chunker (1 dag) → 2 mätning per kapitel +
-brytregel (1–2 dagar) → 3 UI = flip-kortet (1 dag).
+inom ± 20 % av i dag (mätt); TOC:ens sidkarta oförändrad. **Besluten (a)–(d): ✅ ALLA JA
+(Calle 2026-08-26).**
+
+**MOTORN LEVERERAD 2026-08-26** (steg 1–2; steg 3 = UI:t är flip-kortet).
+- `src/lib/chunkByVisualRows.js` — sidbrytningen lyft ORDAGRANT ur
+  `useCardPagination` (den låg duplicerad i grid-hooken, samma 45 rader i två
+  filer). Nu ren, testbar med siffror, och körbar per körning. Båda hookarna
+  använder den; design-lint 11/11 grön efter refaktorn = beteendet oförändrat.
+- `src/lib/chapters.js` — kapitelmodellen. Nyckeln är `_chapterKey` som
+  CatalogPage sätter till `categoryMetaKey(kolumn, basvärde)`: **samma nyckel som
+  kategoribilder/-beskrivningar**, roll-baserad (`@category-1::Outdoor`) och
+  kaskaderad av `renameCategoryValue`. Aldrig `categoryName` — den är den
+  ÖVERSATTA etiketten, och en kapitelstil får inte försvinna för att katalogen
+  visas på ett annat språk. `CHAPTER_STYLE_KEYS` är en allow-lista: form +
+  sid-möbler, aldrig typsnitt/accent (testat att identitet inte kan smyga in).
+- `useChapterPagination` — mäter per körning, aktiveras bara när
+  `chapterStyles` finns och renderaren är cards/grid (beslut (c)).
+
+🔑 **ENHETEN ÄR KÖRNINGEN, INTE KAPITLET — mitt första utkast var en regression.**
+Att mäta varje kapitel för sig gör kapitelgränsen till en sidgräns, och då hade
+VARJE grupperad katalog som finns i dag paginerat om sig: kapitel som nu flyter
+ihop på en sida hade fått var sin, med halvtomma sidor som följd. En körning =
+intilliggande kapitel med identisk form, mätta tillsammans. Utan `chapterStyles`
+har alla kapitel samma form → EN körning → exakt dagens sidor. Nollregressionen
+blev därmed strukturell i stället för en förhoppning.
+
+VERIFIERAT LIVE (lokal dev :5003, Nordbrenn, gruppering på): kapitelstil
+`{layout:'grid', cardsPerRow:3, productImageRatio:'1:1'}` på Outdoor →
+Outdoor-sidan renderar **1:1** medan Indoor-sidorna är **2:3**, i samma dokument,
+och kapitlet börjar på ny sida (brytregeln). Nyckelformen bevisad genom
+uteslutning: bara den roll-baserade `@category-1::Outdoor` slår igenom. Borttagen
+`chapterStyles` → sidorna **byte-identiska** med utgångsläget (4 datasidor,
+2 kort, 0.67). 413 unit-test gröna (15 nya), bygget grönt, design-lint 11/11.
+
+KVAR: (a) sammanfogning av gränssidor — i dag börjar en ny körning alltid på ny
+sida även om föregående sida hade plats (det ÄR brytregeln, men mät om en
+halvtom sida vid gränsen stör); (b) tabell/editorial-kapitel (beslut (c): mät
+behovet först); (c) design-lint-fixture med två kapitel i olika layout;
+(d) kostnadsgrinden 5 kapitel × olika layout inom ± 20 %; (e) UI:t = flip-chipsen.
 
 ---
 id: ingest-identity-factors

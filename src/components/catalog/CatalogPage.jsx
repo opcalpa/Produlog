@@ -893,6 +893,10 @@ export default function CatalogPage({ forceBare = false } = {}) {
           id: `_group_${colHeader.name}_${groupVal}`,
           _groupHeader: true,
           _groupLevel: 0,
+          // Kapitelnyckeln: SAMMA nyckel som kategoribilder/-beskrivningar
+          // (roll-baserad, kaskaderas av renameCategoryValue) — inte den
+          // översatta etiketten. chapter-scoped-layout hänger på den.
+          _chapterKey: catKey,
           categoryName: label || '(Uncategorized)',
           categoryType: colHeader.name,
           categoryImage: hidePrimaryImage ? '' : (categoryImages[catKey] || ''),
@@ -909,6 +913,7 @@ export default function CatalogPage({ forceBare = false } = {}) {
             id: `_group_${colHeader.name}_${groupVal}_sub_${subVal}`,
             _groupHeader: true,
             _groupLevel: 1,
+            _chapterKey: catKey,
             categoryName: subLabel || '(Uncategorized)',
             categoryType: subColHeader.name,
             categoryImage: hideSecondaryImage ? '' : (categoryImages[catKey] || ''),

@@ -1,0 +1,155 @@
+// chapters.js — kapitlen som modell (kort `chapter-scoped-layout`).
+//
+// Ett KAPITEL är en sammanhängande radföljd med samma primära kategorivärde —
+// alltså exakt det gruppindelningen redan producerar: en `_groupHeader`-rad
+// följd av sina produkter. Utan gruppering finns ett enda kapitel, och då är
+// hela kapitel-motorn en no-op (dagens väg, bit för bit).
+//
+// VARFÖR KAPITLET OCH INTE SIDAN: produktsidorna är HÄRLEDDA. En justering
+// nycklad på "sida 3" byter tyst innehåll så fort en produkt läggs till, ett
+// typsnitt växer eller en bild byts — se pagineringsfällan i
+// `scope-vocabulary-per-anchor`. Kapitlet flyttar med sitt innehåll.
+//
+// Nyckeln är kategorins BASVÄRDE, samma som `categoryImages`/
+// `categoryDescriptions` redan använder, och samma som `renameCategoryValue`
+// kaskaderar. Ingen ny identitet, ingen ny kaskad.
+
+// Vad ett kapitel får styra. FORM och sid-möbler — aldrig typsnitt, aldrig
+// accent: de är identitet och bor på dokumentet (`template-building-blocks-flip`).
+// Listan är en allow-lista med flit: en okänd nyckel ska inte kunna smyga in
+// identitet via en kapitelstil.
+export const CHAPTER_STYLE_KEYS = [
+  'layout', 'cardsPerRow', 'rowGap', 'columnGap', 'sectionSpacing',
+  'productImageRatio', 'cardDensity', 'categoryHeaderStyle',
+  'imageStyle', 'imageShadow', 'heroFullBleed',
+  'catalogBgColor', 'pageMargin',
+  'lifestyleEnabled', 'lifestyleEdge', 'lifestyleSize', 'lifestyleSource', 'lifestyleImage', 'lifestyleScrim',
+];
+
+/**
+ * Dela radflödet i kapitel. En `_groupHeader` startar ett nytt kapitel; rader
+ * före den första headern bildar ett inledande kapitel utan nyckel.
+ *
+ * @returns [{ key: string|null, rows: row[] }]
+ */
+export function splitByGroupHeaders(rows = []) {
+  if (!rows.length) return [];
+  const chapters = [];
+  let current = null;
+
+  for (const row of rows) {
+    // Bara PRIMÄRA gruppheaders (`_groupLevel === 0`) bryter — en
+    // underkategori ärver sitt kapitels form (beslut (d), Calle 2026-08-26).
+    if (row?._groupHeader && (row._groupLevel ?? 0) === 0) {
+      current = { key: chapterKeyOf(row), rows: [row] };
+      chapters.push(current);
+      continue;
+    }
+    if (!current) {
+      current = { key: null, rows: [] };
+      chapters.push(current);
+    }
+    current.rows.push(row);
+  }
+  return chapters;
+}
+
+/**
+ * Kapitlets nyckel = `_chapterKey` på gruppheadern, satt av CatalogPage till
+ * `categoryMetaKey(kolumn, basvärde)`. Alltså EXAKT samma nyckel som
+ * kategoribilder och -beskrivningar redan använder: roll-baserad, oberoende av
+ * kolumnnamn, och kaskaderad av `renameCategoryValue`. Aldrig `categoryName` —
+ * den är den ÖVERSATTA etiketten, och en kapitelstil får inte försvinna för att
+ * katalogen visas på ett annat språk.
+ */
+export function chapterKeyOf(headerRow) {
+  const k = headerRow?._chapterKey;
+  const s = k == null ? '' : String(k).trim();
+  return s || null;
+}
+
+/**
+ * Kapitlets effektiva stil = dokumentets stil + kapitlets egna FORM-nycklar.
+ * Okända nycklar filtreras bort (allow-listan ovan). Saknas kapitelstil
+ * returneras dokumentets objekt OFÖRÄNDRAT — samma referens, så React-memo och
+ * paginerarnas beroendelistor ser ingen förändring alls. Det är nollregressionen
+ * i praktiken, inte bara i teorin.
+ */
+export function effectiveChapterStyles(documentStyles = {}, key) {
+  const all = documentStyles.chapterStyles;
+  if (!all || !key) return documentStyles;
+  const own = all[key];
+  if (!own) return documentStyles;
+
+  const patch = {};
+  for (const k of CHAPTER_STYLE_KEYS) {
+    if (own[k] !== undefined) patch[k] = own[k];
+  }
+  if (!Object.keys(patch).length) return documentStyles;
+  return { ...documentStyles, ...patch };
+}
+
+/**
+ * Brytregeln (beslut (b), Calle 2026-08-26): ett kapitel vars FORM skiljer sig
+ * från föregående börjar på ny sida. Två renderare kan inte dela en sida, och
+ * två `cardsPerRow` kan inte dela ett CSS-grid. Kapitel med identisk form
+ * flyter ihop precis som i dag.
+ *
+ * Jämförelsen sker på de nycklar som faktiskt ändrar geometrin — inte på hela
+ * stilobjektet, annars hade en färgändring brutit sidan i onödan.
+ */
+const GEOMETRY_KEYS = [
+  'layout', 'cardsPerRow', 'rowGap', 'columnGap', 'sectionSpacing',
+  'productImageRatio', 'cardDensity', 'heroFullBleed', 'pageMargin',
+  'lifestyleEnabled', 'lifestyleEdge', 'lifestyleSize',
+];
+
+export function formSignature(styles = {}) {
+  return GEOMETRY_KEYS.map((k) => `${k}:${styles[k] ?? ''}`).join('|');
+}
+
+export function startsNewPage(prevStyles, nextStyles) {
+  if (!prevStyles) return false; // första kapitlet börjar där flödet börjar
+  return formSignature(prevStyles) !== formSignature(nextStyles);
+}
+
+/** Har katalogen några kapitelstilar alls? Grinden för hela kapitel-läget. */
+export function hasChapterStyles(documentStyles = {}) {
+  const all = documentStyles?.chapterStyles;
+  return !!all && Object.keys(all).length > 0;
+}
+
+/**
+ * FORM-KÖRNINGAR — pagineringens verkliga enhet.
+ *
+ * Intilliggande kapitel med identisk form slås ihop till EN körning och mäts
+ * tillsammans. Det är skillnaden mellan en fix och en regression: mäter man
+ * varje kapitel för sig blir kapitelgränsen en sidgräns, och varje grupperad
+ * katalog som finns i dag hade paginerat om sig (kapitel som flyter ihop på en
+ * sida hade fått var sin). Utan `chapterStyles` har alla kapitel samma form →
+ * EN körning → exakt dagens sidor.
+ *
+ * @returns [{ rows, styles, signature, chapterKeys }]
+ */
+export function buildFormRuns(rows = [], documentStyles = {}) {
+  const chapters = splitByGroupHeaders(rows);
+  const runs = [];
+  for (const chapter of chapters) {
+    if (!chapter.rows.length) continue;
+    const styles = effectiveChapterStyles(documentStyles, chapter.key);
+    const signature = formSignature(styles);
+    const last = runs[runs.length - 1];
+    if (last && last.signature === signature) {
+      last.rows.push(...chapter.rows);
+      if (chapter.key) last.chapterKeys.push(chapter.key);
+    } else {
+      runs.push({
+        rows: [...chapter.rows],
+        styles,
+        signature,
+        chapterKeys: chapter.key ? [chapter.key] : [],
+      });
+    }
+  }
+  return runs;
+}

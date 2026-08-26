@@ -83,10 +83,10 @@ documentStyles och grupperingen i sidstoren — inte i en ny skiva.
 Uppskattning: 0 = ½ dag · 1–2 = 2–3 dagar · 3 = 1 dag. Steg 0 är värt att göra även om resten
 aldrig byggs.
 
-## Öppna beslut som är Calles
-- **(a)** Gruppering PÅ som default för **nya** byggen när rollkolumner finns? (Rekommendation:
-  ja. Befintliga kataloger orörda.)
-- **(b)** Brytregeln: ett kapitel med egen form börjar alltid på ny sida? (Rekommendation: ja —
-  det är vad tryckta kataloger gör, och det enda som håller pagineringen ärlig.)
-- **(c)** v1 utan tabell-/editorial-kapitel? (Rekommendation: ja, mät behovet först.)
-- **(d)** Underkategorier ärver i v1? (Rekommendation: ja.)
+## Besluten — ✅ ALLA FYRA JA (Calle 2026-08-26)
+- **(a) Gruppering PÅ som default för nya byggen när rollkolumner finns.** Befintliga kataloger
+  orörda (`grouping === undefined` = av). Levererat i `applyCatalogPlan`.
+- **(b) Brytregeln gäller:** ett kapitel med egen form börjar alltid på ny sida. Det är vad
+  tryckta kataloger gör, och det enda som håller pagineringen ärlig.
+- **(c) v1 utan tabell-/editorial-kapitel.** Mät behovet först.
+- **(d) Underkategorier ärver primärkapitlets form i v1.**
