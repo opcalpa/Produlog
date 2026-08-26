@@ -75,7 +75,15 @@ const useWorkspaceStore = create((set, get) => ({
     if (!seed) { set({ isGuest: true, activeId: `demo-${id}` }); return; }
 
     const { hasClaimableGuestWork, clearGuestClaim } = await import('../lib/guestClaim');
-    if (opts.keepExistingWork && hasClaimableGuestWork()) {
+    // 🔑 STÅR GÄSTEN PÅ SIN EGEN BUTIK ÄR SEEDEN ALLTID FEL SVAR.
+    //
+    // `hasClaimableGuestWork()` kräver både en färsk claim-markör OCH rader på
+    // disk. En inläsning som bara hämtade DESIGNEN (captureUrl) sätter ingen
+    // markör — och då hade en omladdning kört demoseeden rakt in i den inlästa
+    // butikens utrymme och skrivit över den. Att ett eget varumärke är aktivt
+    // är i sig beskedet att det här utrymmet inte är ett demo.
+    const { getGuestWorkspaceId } = await import('../lib/workspaceKey');
+    if (opts.keepExistingWork && (getGuestWorkspaceId() || hasClaimableGuestWork())) {
       // The stores already hydrated this work from localStorage at module
       // init. Flip the flags and leave it alone.
       set({ isGuest: true, activeId: `demo-${id}` });

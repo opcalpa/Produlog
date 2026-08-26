@@ -5,7 +5,7 @@ import useProfileStore from '../../store/useProfileStore';
 import { useT } from '../../i18n/useI18n';
 import { trackActivation, ACTIVATION } from '../../lib/activation';
 import usePlgStore from '../../store/usePlgStore';
-import { ACTIVE_TEAM_KEY, ACTIVE_CATALOG_KEY, BASE_KEYS, wsKey, catalogKey } from '../../lib/workspaceKey';
+import { ACTIVE_TEAM_KEY, ACTIVE_CATALOG_KEY, GUEST_WORKSPACE_KEY, BASE_KEYS, wsKey, catalogKey } from '../../lib/workspaceKey';
 
 export default function ExportDialog({ onPrint, onClose }) {
   const t = useT();
@@ -256,6 +256,13 @@ function readActivePointers() {
     // Pointers first — tiny, and they decide how every key below is namespaced
     // on the far side.
     push(ACTIVE_TEAM_KEY, localStorage.getItem(ACTIVE_TEAM_KEY));
+    // 🔑 GÄSTENS EGNA BUTIK ÄR OCKSÅ EN POINTER. Sedan
+    // `ingest-url-into-own-brand-not-over-demo` kan en gäst stå i ett eget
+    // `ws-<guestId>-`-utrymme, och den renderande webbläsaren är FÄRSK. Utan
+    // den här raden räknar den fram de oprefixade demonycklarna och exporterar
+    // demot — samma klass av fel som en gång gav tre olika kataloger en
+    // byte-identisk PDF.
+    push(GUEST_WORKSPACE_KEY, localStorage.getItem(GUEST_WORKSPACE_KEY));
     push(wsKey(ACTIVE_CATALOG_KEY), localStorage.getItem(wsKey(ACTIVE_CATALOG_KEY)));
 
     // Essential: without these two the render is not this catalog at all, so

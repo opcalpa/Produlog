@@ -43,8 +43,13 @@ export default function IngestUndoBar({ onDone, dark = false }) {
         host: snap?.host || null,
         secondsSinceImport: snap?.at ? Math.round((Date.now() - snap.at) / 1000) : null,
         reseeded: !!receipt.reseeded,
+        leftGuestBrand: !!receipt.leftGuestBrand,
       });
       setSnap(null);
+      // Ångringen bytte UTRYMME i stället för att skriva tillbaka slices —
+      // stores läser sina nycklar vid modulstart, så bara en omladdning kan
+      // visa demot igen. (Samma väg som varumärkesväljaren redan använder.)
+      if (receipt.needsReload) { window.location.reload(); return; }
       onDone?.(receipt);
     } finally {
       setBusy(false);

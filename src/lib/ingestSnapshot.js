@@ -112,13 +112,16 @@ function write(snap) {
  * snapshot täcker båda — det är hela poängen: användaren upplever "inläsningen"
  * som en handling, inte som två.
  */
-export function captureIngestSnapshot({ kind, host } = {}) {
+export function captureIngestSnapshot({ kind, host, guestBrandId } = {}) {
   const isGuest = useWorkspaceStore.getState().isGuest;
   const snap = {
     at: Date.now(),
     kind: kind || 'ingest',
     host: host || '',
     demoBrandId: demoBrandIdOfSandbox(),
+    // Skapade den här inläsningen ett EGET gäst-varumärke? Då är ångringen en
+    // annan och enklare sak — se restoreIngestSnapshot.
+    guestBrandId: guestBrandId || null,
     table: plainSlice(useTableStore.getState()),
     profile: plainSlice(useProfileStore.getState()),
     catalog: plainSlice(useCatalogPageStore.getState(), CATALOG_KEYS),
@@ -164,7 +167,24 @@ export async function restoreIngestSnapshot(snapshot) {
   const snap = snapshot || readIngestSnapshot();
   if (!snap) return { ok: false };
 
-  const receipt = { ok: true, rows: 0, reseeded: false, imagesOmitted: !!snap.imagesOmitted };
+  const receipt = { ok: true, rows: 0, reseeded: false, imagesOmitted: !!snap.imagesOmitted, needsReload: false };
+
+  // 0. SKAPADE INLÄSNINGEN ETT EGET VARUMÄRKE? Då är ångringen inte en
+  //    återställning — den är ett BYTE TILLBAKA. Demots data ligger orörd på
+  //    sina basnycklar (vi slutade bara skriva till dem), så att lämna det egna
+  //    utrymmet ger tillbaka exakt det gästen såg, ner till sista bokstaven.
+  //    Att i stället lägga snapshotten ovanpå hade skrivit demots innehåll in i
+  //    den inlästa butikens utrymme — två varumärken med samma data.
+  //    Anroparen laddar om: stores hydrerar från nycklarna vid modulstart.
+  if (snap.guestBrandId && useWorkspaceStore.getState().isGuest) {
+    try {
+      const { forgetGuestBrand } = await import('./guestBrands');
+      forgetGuestBrand(snap.guestBrandId);
+      clearGuestClaim();
+      clearIngestSnapshot();
+      return { ...receipt, leftGuestBrand: true, needsReload: true };
+    } catch { /* föll igenom → den vanliga återställningen nedan */ }
+  }
 
   // 1. Gäst: kör samma seed-väg som ett varumärkesbyte. Den återställer
   //    bildbiblioteket, bildmapps-pekarna (catalogProductImageType) och

@@ -22,7 +22,7 @@
 import useTableStore from '../store/useTableStore';
 import useCatalogPageStore from '../store/useCatalogPageStore';
 import useProfileStore from '../store/useProfileStore';
-import { BASE_KEYS } from './workspaceKey';
+import { BASE_KEYS, getGuestWorkspaceId } from './workspaceKey';
 
 const KEY = 'pl-guest-claim';
 const MAX_AGE_MS = 24 * 60 * 60 * 1000; // a day-old sandbox is not "my work"
@@ -41,10 +41,33 @@ function readJson(key) {
   }
 }
 
+/**
+ * VILKA nycklar gästens arbete ligger under.
+ *
+ * 🔑 Sedan `ingest-url-into-own-brand-not-over-demo` har en gäst som läst in
+ * sin egen butik ett EGET utrymme (`ws-<guestId>-…`), medan demo-varumärkena
+ * fortfarande ligger oprefixat. Att läsa BASE_KEYS rakt av — som den här filen
+ * gjorde — hade fått registreringen att adoptera DEMOTS produkter i stället för
+ * kundens egna. Exakt det signup-löftet inte får bryta.
+ *
+ * Id:t tas från claim-markören, inte från getGuestWorkspaceId(): claimen körs
+ * EFTER registreringen, då sökvägen inte längre är /demo och den aktiva
+ * workspace-pekaren redan pekar på det nya kontot.
+ */
+function guestKey(claim, baseKey) {
+  const id = claim?.workspaceId;
+  return id ? `ws-${id}-${baseKey}` : baseKey;
+}
+
 /** Record that a guest brought their own data in. Safe to call repeatedly. */
 export function markGuestWork(kind, meta = {}) {
   try {
-    localStorage.setItem(KEY, JSON.stringify({ at: Date.now(), kind, ...meta }));
+    localStorage.setItem(KEY, JSON.stringify({
+      at: Date.now(), kind,
+      // Vilket utrymme arbetet hamnade i — se guestKey ovan.
+      workspaceId: getGuestWorkspaceId(),
+      ...meta,
+    }));
   } catch { /* storage blocked — the claim simply won't happen */ }
 }
 
@@ -69,8 +92,9 @@ export function readGuestClaim() {
  * stale one-hour-old flag protect an empty table.
  */
 export function hasClaimableGuestWork() {
-  if (!readGuestClaim()) return false;
-  const table = readJson(BASE_KEYS.table);
+  const claim = readGuestClaim();
+  if (!claim) return false;
+  const table = readJson(guestKey(claim, BASE_KEYS.table));
   return Array.isArray(table?.rows) && table.rows.length > 0
     && Array.isArray(table?.headers) && table.headers.length > 0;
 }
@@ -94,7 +118,7 @@ export function claimGuestWorkspace() {
   const claim = readGuestClaim();
   if (!claim) return null;
 
-  const table = readJson(BASE_KEYS.table);
+  const table = readJson(guestKey(claim, BASE_KEYS.table));
   const rows = table?.rows;
   const headers = table?.headers;
   if (!Array.isArray(rows) || rows.length === 0 || !Array.isArray(headers) || headers.length === 0) {
@@ -102,8 +126,8 @@ export function claimGuestWorkspace() {
     return null;
   }
 
-  const catalog = readJson(BASE_KEYS.catalog);
-  const profile = readJson(BASE_KEYS.profile);
+  const catalog = readJson(guestKey(claim, BASE_KEYS.catalog));
+  const profile = readJson(guestKey(claim, BASE_KEYS.profile));
 
   // Products first — everything else decorates them.
   useTableStore.getState().importData(headers, rows);

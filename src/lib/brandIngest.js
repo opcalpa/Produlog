@@ -571,7 +571,29 @@ export async function runIngestIntent(token, cls, payload = {}) {
   // Filsläpp (replaceTable/applyDesign) ligger utanför det här kortet — de har
   // samma hål och får ett eget kort hellre än ett halvgjort försök här.
   if (token === 'ingestProducts' || token === 'ingestBoth' || token === 'captureUrl') {
-    try { captureIngestSnapshot({ kind: token, host: hostOfUrl(url) }); } catch { /* aldrig blockera en inläsning för en ångra-kopia */ }
+    // 🔑 GÄSTEN FÅR ETT EGET VARUMÄRKE INNAN NÅGOT SKRIVS.
+    //
+    // Kortet `ingest-url-into-own-brand-not-over-demo`: den som klistrar in sin
+    // butik på Majas demo vill se SIN butik, inte Maja med fel data — och
+    // demot ska finnas kvar ett klick bort. Att flippa utrymmet HÄR, före
+    // importData och applyDesignSpec, är det som gör demot orört: dess
+    // basnycklar skrivs helt enkelt inte mer.
+    //
+    // Ordningen mot snapshotten spelar roll åt andra hållet än man tror:
+    // snapshotten läser stores i MINNET, så den är identisk oavsett utrymme.
+    // Men den ska VETA att ett varumärke skapades, för då är "ångra hela
+    // inläsningen" inte en återställning av slices — det är att lämna det egna
+    // varumärket och låta demot komma tillbaka av sig självt.
+    let createdBrand = null;
+    try {
+      if (useWorkspaceStore.getState().isGuest) {
+        const { startOwnStoreBrand } = await import('./guestBrands');
+        createdBrand = startOwnStoreBrand(hostOfUrl(url));
+      }
+    } catch { /* eget varumärke är en förbättring, aldrig ett villkor för import */ }
+    try {
+      captureIngestSnapshot({ kind: token, host: hostOfUrl(url), guestBrandId: createdBrand?.id || null });
+    } catch { /* aldrig blockera en inläsning för en ångra-kopia */ }
   }
 
   try {

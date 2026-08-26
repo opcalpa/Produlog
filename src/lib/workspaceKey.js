@@ -17,8 +17,48 @@ function isDemoContext() {
   return typeof window !== 'undefined' && window.location?.pathname?.startsWith('/demo');
 }
 
+// ── Gästens EGET varumärke ─────────────────────────────────────────────────
+//
+// Kortet `ingest-url-into-own-brand-not-over-demo`: en gäst som klistrar in sin
+// butiks-URL på Majas demo vill se SIN butik — inte Maja med fel data. I dag
+// skriver inläsningen rakt över demot, eftersom gästen har EN plats: i
+// demo-kontext returnerar getActiveWorkspaceId() null, så alla stores skriver
+// till de oprefixade basnycklarna.
+//
+// 🔑 ADDITIVT, INTE ETT BYTE AV LAGRINGSMODELL. Demo-varumärkena behåller
+// EXAKT sitt oprefixade utrymme (null → wsKey ger basnyckeln, precis som
+// förut). Bara en INLÄST butik får ett eget `guest-<uuid>`, och då bär samma
+// prefix-mekanism som redan finns för workspaces gästens brand. Skälet att inte
+// prefixa allt i demot: den läget-lösa PDF-renderaren (`/demo?bare=1`) och den
+// publika demo-exporten skriver basnycklar DIREKT, så ett generellt prefix hade
+// tyst gjort varje publik demo-PDF tom.
+//
+// Egen nyckel, INTE ACTIVE_TEAM_KEY: den kan bära ett gammalt team-id från en
+// inloggad som senare besöker /demo, och att läsa det i demot vore att peka
+// gästens sandlåda in i en riktig kunds utrymme.
+export const GUEST_WORKSPACE_KEY = 'produlog-guest-workspace-id';
+
+export function getGuestWorkspaceId() {
+  try {
+    return localStorage.getItem(GUEST_WORKSPACE_KEY) || null;
+  } catch {
+    return null;
+  }
+}
+
+export function setGuestWorkspaceId(id) {
+  try {
+    if (id) localStorage.setItem(GUEST_WORKSPACE_KEY, id);
+    else localStorage.removeItem(GUEST_WORKSPACE_KEY);
+  } catch {
+    // storage blockerad — gästen får dela demots utrymme, som förut
+  }
+}
+
 export function getActiveWorkspaceId() {
-  if (isDemoContext()) return null;
+  // Demo utan eget varumärke = oprefixat, som alltid. Med ett eget varumärke
+  // bär samma prefix-mekanism gästens brand.
+  if (isDemoContext()) return getGuestWorkspaceId();
   try {
     const direct = localStorage.getItem(ACTIVE_TEAM_KEY);
     if (direct) return direct;

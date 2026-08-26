@@ -5,6 +5,7 @@ import IngestUndoBar from '../ingest/IngestUndoBar';
 import { clearIngestSnapshot } from '../../lib/ingestSnapshot';
 import { clearGuestClaim } from '../../lib/guestClaim';
 import { trackActivation, FUNNEL } from '../../lib/activation';
+import { listGuestBrands, activateGuestBrand, leaveGuestBrand, activeGuestBrand, guestBrandLabel } from '../../lib/guestBrands';
 
 // Sentinelvärde, inte ett brand-id: väljaren är den enda menyn en gäst har, och
 // "tillbaka till demot" hör hemma bredvid "byt demo" snarare än i en egen knapp
@@ -17,6 +18,13 @@ export default function DemoBanner() {
   let current = '';
   try { current = sessionStorage.getItem('produlog-demo-brand') || ''; } catch { /* ignore */ }
 
+  // Gästens EGNA inlästa butiker står i samma meny som demo-varumärkena
+  // (kortet `ingest-url-into-own-brand-not-over-demo`). Står gästen på ett eget
+  // varumärke är DET det valda värdet — demot ligger kvar, ett klick bort.
+  const ownBrands = listGuestBrands();
+  const own = activeGuestBrand();
+  const selected = own ? own.id : current;
+
   // 🔑 ÅTERSTÄLLNING VAR OMÖJLIG PÅ SAMMA VARUMÄRKE. Att välja det brand man
   // redan står på var en no-op (`id === current` → return), så en gäst vars
   // URL-inläsning blev dålig kunde bara komma tillbaka till Majas demodata genom
@@ -25,18 +33,33 @@ export default function DemoBanner() {
   // med en bekräftelse eftersom den kastar det gästen läst in.
   function switchBrand(id) {
     if (!id) return;
+    if (id === selected) return;
+
+    // Ett EGET varumärke: byt utrymme och ladda om. Stores hydrerar från sina
+    // nycklar vid modulstart, så omladdningen ÄR bytet — samma väg som ett
+    // demobyte redan använder, inte en ny mekanism.
+    if (ownBrands.some((b) => b.id === id)) {
+      if (activateGuestBrand(id)) window.location.reload();
+      return;
+    }
     if (id === RESTORE) {
+      // Bekräftelsen FÖRST. Ett tidigt `leaveGuestBrand()` här hade kastat
+      // gästen ur sin egen butik även när hon svarade Avbryt.
       if (!window.confirm(t('demoRestoreConfirm'))) return;
       trackActivation(FUNNEL.DEMO_RESTORE, { brand: current || null });
       // Reload ÄR reseeden: DemoPage:s bootstrap kör enterGuestMode, och utan
       // gäst-claimen tar den seed-vägen i stället för keepExistingWork-vägen.
       // Snapshotten städas med — det finns inget kvar att ångra tillbaka till.
+      if (own) leaveGuestBrand();
       clearGuestClaim();
       clearIngestSnapshot();
       window.location.reload();
       return;
     }
-    if (id === current) return;
+    // Tillbaka till ett demo: lämna det egna utrymmet först, annars hade
+    // demoseeden hydrerats IN i den inlästa butikens nycklar och skrivit över
+    // den import gästen nyss gjorde.
+    if (own) leaveGuestBrand();
     try { sessionStorage.setItem('produlog-demo-brand', id); } catch { /* ignore */ }
     window.location.reload();
   }
@@ -66,20 +89,31 @@ export default function DemoBanner() {
             samma skäl som väljaren — högergruppen är flex-shrink-0 och sköts in
             över "DEMOLÄGE" på 390 px. */}
         <span className="hidden sm:flex"><IngestUndoBar dark /></span>
-        {BRAND_INDEX.length > 1 && (
+        {(BRAND_INDEX.length > 1 || ownBrands.length > 0) && (
           <label className="hidden sm:flex items-center gap-1.5">
             <span className="hidden sm:inline pl-mono pl-caps" style={{ fontSize: 9, color: '#8a8a80' }}>{t('demoBrandLabel')}</span>
             <select
-              value={current}
+              value={selected}
               onChange={(e) => switchBrand(e.target.value)}
               aria-label={t('demoBrandLabel')}
               className="pl-mono outline-none cursor-pointer"
               style={{ background: 'transparent', color: '#fafaf7', fontSize: 11, padding: '3px 8px', border: '1px solid #3a3a33' }}
             >
-              {!current && <option value="" disabled className="text-gray-900">…</option>}
-              {BRAND_INDEX.map((b) => (
-                <option key={b.id} value={b.id} className="text-gray-900">{b.label}</option>
-              ))}
+              {!selected && <option value="" disabled className="text-gray-900">…</option>}
+              {/* Gästens EGNA butiker först: står de sist läses de som en
+                  eftertanke, och det är det enda varumärket som är HENNES. */}
+              {ownBrands.length > 0 && (
+                <optgroup label={t('demoOwnStoreGroup')} className="text-gray-900">
+                  {ownBrands.map((b) => (
+                    <option key={b.id} value={b.id} className="text-gray-900">{guestBrandLabel(b, t('demoOwnStore'))}</option>
+                  ))}
+                </optgroup>
+              )}
+              <optgroup label={t('demoSampleGroup')} className="text-gray-900">
+                {BRAND_INDEX.map((b) => (
+                  <option key={b.id} value={b.id} className="text-gray-900">{b.label}</option>
+                ))}
+              </optgroup>
               {current && <option value={RESTORE} className="text-gray-900">{t('demoRestoreOption')}</option>}
             </select>
           </label>
