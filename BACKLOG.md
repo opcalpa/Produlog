@@ -483,6 +483,17 @@ mallen efter val (i dag: okänt).
 `categories.length >= 2 && !chapterStyleTouched`. Mäts: `plg_card {capability:'template-flip',
 action:'shown'|'tried'}` + `template_flip {from, to, axes, anchor:'chapter'|'collection'}`.
 
+**BESLUT Calle 2026-08-27 (`Design/chapter-flip-decisions.html`):**
+01 Chippets namn: **dispositionens namn som titel** ("Lookbook", "Provark" — identitetsneutralt, lovar
+   inget typsnitt/papper) + **B som underrad** (vad som händer: "2 per rad · 4:5"). A (mallnamn) föll:
+   lovar look som inte följer med. C (karaktär) hör hemma i Kaisas språk, inte i chippet.
+02 Papper: **bara form.** Papper = identitet (varumärkets), upplägg = form; ett kapitel med eget papper
+   bryter "en katalog"-känslan (Calle: "för att katalogen fortfarande ska kännas enhetlig"). Kapitelöppnare
+   med eget papper är en FRI SIDA — eget kort när specialsidor mellan kapitel byggs.
+03 **A — med miniatyr.** Formen är hela poängen; "4-upp 1:1" ska inte behöva tolkas. 250 px för tre chip
+   är ok i en Inspektor som är kollapsad som default.
+04 Kontrastsiffrorna godkända (15,81:1 / 7,81:1).
+
 ---
 id: grouping-is-document-data
 status: done
@@ -789,6 +800,12 @@ som renderare, i den ordning Calle väljer; (d) design-lint-fixture per motorkla
 **Upptäckt (plg-grind):** Yta: chippen i Inspektorn vid vald kapitelrubrik (finns) + mallens
 detaljvy visar sin default-disposition med namn. Gest: "Gör kapitlet mer →". Tänds när:
 `categories.length >= 2 && !chapterStyleTouched`. Mäts: `template_flip {to: dispositionId}`.
+
+**BESLUT Calle 2026-08-27 (kontaktarket):** de sju uppläggen och namnen (Klassiskt rutnät · Lookbook ·
+Uppslag · Hjälte + rutnät · Provark · Specifikationsblad · Tillbehörsblock) är rätt — "vi kör på dom".
+Renderare först: **Tillbehörsblock** (rekommendation, Calle: "ta det du rekommenderar") — datamodellen
+finns redan (tillbehörssystemet LIVE 2026-07-09, Håkan-leadet), och det är det upplägg ingen konkurrent
+har; Specifikationsblad därefter.
 
 ---
 id: page-type-dispositions
