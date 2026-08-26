@@ -100,16 +100,17 @@ test('greppet går att ta tag i med musen och flyttar fältet på alla kort', as
   const grip = card.getByRole('button', { name: /flytta fältet|reorder/i }).first();
   await expect(grip, 'greppet ska dyka upp vid hover').toBeVisible({ timeout: 3_000 });
 
-  // 2) Greppet får inte ligga i luften: dess högerkant ska nudda fältets
-  //    vänsterkant. Mäts INNE i sidan med båda elementens egna rektanglar —
-  //    samma koordinatrymd, så zoomen kan inte ljuga. Det var det 3 px-glappet
-  //    som gjorde greppet ogripbart.
-  const gap = await grip.evaluate((g) => {
+  // 2) Greppets MITT ska ligga inne i fältets ruta. Mäts INNE i sidan med
+  //    båda elementens egna rektanglar — samma koordinatrymd, så zoomen kan
+  //    inte ljuga. Ett grepp helt i marginalen klipptes bort av rutnätet på
+  //    mallar där kortet saknar inre marginal (mätt på prod 2026-08-26).
+  const placement = await grip.evaluate((g) => {
     const field = g.parentElement.getBoundingClientRect();
     const me = g.getBoundingClientRect();
-    return Math.abs(me.right - field.left);
+    return { centreInsideField: me.left + me.width / 2 > field.left, gapToText: field.left - me.right };
   });
-  expect(gap, 'inget tomrum mellan grepp och fält').toBeLessThanOrEqual(1);
+  expect(placement.centreInsideField, 'greppets mitt ska ligga inne i fältet, där inget kan klippa den').toBe(true);
+  expect(placement.gapToText, 'inget tomrum mellan grepp och fält').toBeLessThanOrEqual(0);
 
   // 3) Glid från texten TILL greppet i små steg — som en hand — och kräv att
   //    greppet är det som faktiskt ligger under pekaren när vi är framme.

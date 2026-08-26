@@ -43,7 +43,16 @@ import { INTERNAL_DRAG_TYPE } from '../../lib/dragTypes';
 // `onReorder(fromColumnIndex, toColumnIndex)` is called on drop; when it is
 // absent the hook is inert and renders nothing (the PDF and measuring passes).
 
-const GRIP_W = 16;      // träffytans bredd — högerkant exakt på fältets vänsterkant
+const GRIP_W = 16;      // träffytans bredd
+// 🔑 Hur långt UTANFÖR fältets vänsterkant greppet får sticka. Första
+// versionen la hela greppet i marginalen (left: -16) — och på mallar där
+// kortet saknar inre marginal (mätt på prod 2026-08-26: fält = kort = rutnät
+// = x 408) låg det helt utanför rutnätet, som klipper med overflow:hidden.
+// Lokalt hade kortet 10 px marginal, därför "fungerade" det där. En rännsten
+// finns inte på alla mallar; greppets MITT måste ligga inne i fältets ruta,
+// där ingen förfader kan klippa bort den (fältets egen klippning lyfts vid
+// hover, se fieldStyle). 4 px utanför, 12 px över textens början.
+const GRIP_OUTSET = 4;
 const HOVER_LINGER = 120;
 
 export default function useFieldDrag(onReorder, labels = {}, onFieldContextMenu) {
@@ -165,8 +174,9 @@ export default function useFieldDrag(onReorder, labels = {}, onFieldContextMenu)
             onDragEnd={end}
             style={{
               position: 'absolute',
-              // Högerkanten EXAKT på fältets vänsterkant — inget tomrum (fel a).
-              left: -GRIP_W,
+              // Mitten INNE i fältet (se GRIP_OUTSET) — inget tomrum att falla
+              // i (fel a), och ingen förfader som kan klippa bort träffytan.
+              left: -GRIP_OUTSET,
               top: 0,
               bottom: 0,
               width: GRIP_W,
