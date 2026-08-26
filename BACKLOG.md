@@ -396,27 +396,79 @@ följer med oavsett mall. **FORMAXLAR** (layout · täthet · bildform · hierar
 omslagsarketyp) ägs av **mallen** — och kan bytas per sida utan att identiteten rubbas.
 
 Så: en mall = en förinställning av formaxlar (+ en förslagen identitet för den som inte har
-någon). "Vänd den här sidan till lookbook" = applicera Monochrome Lookbooks FORMAXLAR på den här
-sidan (grid-2up, 16:9, airy, flat) och behåll varumärkets papper/typ/accent. "Gör sidan mer
-luftig" = flytta EN axel (täthet) ett steg. Varje flip är därmed en documentStyles-patch med
-page-scope — samma sak `page-scope-data-pages` + `scope-vocabulary-per-anchor` redan definierar,
-och samma layout-vokabulär Kaisa fick 2026-08-24. Ingen ny datamodell (skyddsräcke 1).
+någon). "Vänd det här kapitlet till lookbook" = applicera Monochrome Lookbooks FORMAXLAR på det
+kapitlet (grid-2up, 16:9, airy, flat) och behåll varumärkets papper/typ/accent. "Gör kapitlet
+mer luftigt" = flytta EN axel (täthet) ett steg. Kaisas layout-vokabulär finns redan
+(`commandRules.js`: perRow · perPage · layoutTable/Visual · density, via
+`layoutNormalize.applyLayoutChoice`) — en flip är samma patch med ett ankare. Ingen ny
+datamodell (skyddsräcke 1).
 
-Ytor: (1) Inspektorn vid vald sida: en chip-rad "Gör sidan mer →" med de tre NÄRMASTE formerna
-(mätt med DNA-avståndet — samma matris som grinden), varje chip visar en tumnagel av just den här
-sidan i den formen; (2) Kaisa: "gör den här sidan mer editorial" → förslag med kvitto + Ångra;
-(3) mallgalleriet visar per mall vilka formaxlar den bär, så bredden (Canva) blir läsbar som
-"det här ger den" i stället för åtta liknande tumnaglar.
+**GRANSKNING 2026-08-26 (mätt mot koden; fyra fel i kortets första version, alla mina):**
+
+1. **"Sidan" är fel ankare — och det stod redan i backloggen.** `scope-vocabulary-per-anchor`
+   har pagineringsfällan i klartext: produktsidorna är HÄRLEDDA (`__data_pages__` expanderas
+   av det paginatorerna mäter), så ett sid-scope får aldrig bära produktinnehåll. Layout,
+   täthet och bildform är exakt det som paginerar om — en flip på "sida 3" byter innehållet på
+   sida 3 medan man tittar. Ankaret är **kapitlet** (kategori-start, roll-taggad kolumn — samma
+   rekommendation som `page-scope-data-pages`), med samling som andra ankare. Gesten heter
+   därför "Gör kapitlet mer →", aldrig "sidan". Ett kapitel som paginerar om är väntat; en sida
+   som byter innehåll är en bugg.
+2. **Motorn väljer renderare EN gång per dokument** (`pickRenderer` i DocumentPreview.jsx:190),
+   och pagineringshookarna är per renderare. Kapitel med olika layout = renderare per kapitel +
+   paginering som syr ihop kapitel med olika innehållsmått. Det är den riktiga motorkostnaden,
+   och den är inte liten — eget kort `chapter-scoped-layout` FÖRE detta. Kortets första version
+   påstod "ingen ny motor"; det stämde för patchen men inte för renderingen.
+3. **Mallbyte raderar identiteten i dag.** `TemplatesGallery.jsx:76` gör
+   `setDocumentStyle(mapTemplateToDocumentStyles(t))` — papper, accent och typsnitt skrivs
+   över. "Identitetsaxlar rörs aldrig" var alltså inte ett skydd som finns utan ett som måste
+   byggas: när källboken har fält (`brandFieldSources` icke-tom) applicerar galleriet mallens
+   form + kör `mapPaletteToTemplate(brandColors, mall)` (finns, med `paletteStrategy` per mall)
+   + brandets typsnitt tillbaka, med kvitto i decisions[]. Det ÄR Calles "helhetstemplate men
+   min identitet" — och maskineriet finns redan, det är bara inte kopplat till mallbytet.
+4. **"De tre NÄRMASTE formerna" var bakvänt.** Närmast i DNA-avstånd = mest lika = knappt
+   synlig skillnad, precis det Calle inte vill ha ("snarlika templates man knappt känner skillnad
+   på"). Chipsen ska vara de tre formerna som skiljer ≥ 3 FORMAXLAR från kapitlets nuvarande —
+   olika nog att märkas, samma identitet så de känns som "mina". Tumnaglarna kommer ur
+   `templatePreview.jsx` (galleriets miniatyr) applicerad på kapitlets första produkter, inte ur
+   tre skarpa pagineringar.
+
+Ytor (efter granskningen): (1) Inspektorn när ett kapitel (kategorirubrik) är valt: chip-raden
+"Gör kapitlet mer →"; (2) Kaisa: "gör Sovrum mer lookbook" → förslag med kvitto + Ångra; (3)
+mallgalleriet visar per mall vilka formaxlar den bär, så Canva-bredden blir läsbar som "det här
+ger den". Ordning: `chapter-scoped-layout` (motor) → identitetsbevarande mallbyte (punkt 3, kan
+gå FÖRST, är fristående och billig) → chips + Kaisa.
 
 Grindar: en flip får aldrig bryta pagineringen tyst (mät efter, som `nordic-grid`-kapaciteten);
-en flip som ger < 3 axlars skillnad är ingen flip (chip:en visas inte); identitetsaxlar rörs
-ALDRIG av en form-flip. Bygg efter `page-scope-data-pages`; mät först hur många användare rör
-mallen efter val (i dag: okänt — `plg_card {capability:'template-flip'}`).
+en flip som ger < 3 formaxlars skillnad är ingen flip; identitetsaxlar rörs aldrig av en
+form-flip — och nu finns det en mekanism som gör det sant. Mät först hur många användare rör
+mallen efter val (i dag: okänt).
 
-**Upptäckt (plg-grind):** Yta: Inspektorn när en datasida är vald + efter-import-ytan ("Vill du
-se den här sidan som lookbook?"). Gest: "Gör sidan mer →". Tänds när: `pages.data.length >= 2
-&& !pageScopeTouched`. Mäts: `plg_card {capability:'template-flip', action:'shown'|'tried'}` +
-`template_flip {from, to, axes, scope}`.
+**Upptäckt (plg-grind):** Yta: Inspektorn när en kategorirubrik är vald + efter-import-ytan
+("Vill du se Sovrum som lookbook?"). Gest: "Gör kapitlet mer →". Tänds när:
+`categories.length >= 2 && !chapterStyleTouched`. Mäts: `plg_card {capability:'template-flip',
+action:'shown'|'tried'}` + `template_flip {from, to, axes, anchor:'chapter'|'collection'}`.
+
+---
+id: chapter-scoped-layout
+status: todo
+priority: P2
+tags: [engine, pagination, templates, architecture]
+created: 2026-08-26
+---
+## Kapitel med egen layout — renderare och paginering per kategori, inte per dokument
+Förutsättningen för `template-building-blocks-flip`. I dag väljs renderaren en gång
+(`pickRenderer(documentStyles)`, DocumentPreview.jsx:190) och EN paginator mäter hela
+produktflödet. Ett kapitel (kategori-start, roll-taggad kolumn) med egen `layout`/`cardsPerRow`/
+`productImageRatio`/täthet kräver: (1) `documentStyles.chapterStyles: { "<kategorivärde>":
+{ …formnycklar } }` — nycklat på VÄRDE som `page-scope-data-pages` föreslår, så det följer med i
+sparade mallar och överlever paginering per definition; (2) att `__data_pages__`-expansionen
+delar flödet i kapitel och kör rätt paginator per kapitel med kapitlets sammanslagna stil;
+(3) att `?bare=1` (PDF) och delningslänken renderar identiskt — det är samma expansion.
+Skyddsräcke: bara FORMNYCKLAR i chapterStyles (layout, cardsPerRow, gap, ratio, cardDensity,
+categoryHeaderStyle) — aldrig färger/typsnitt, de är identitet och bor på dokumentet. Grind:
+design-lint-fixture med två kapitel i olika layout, sidbalans mätt (inga halvtomma sidor vid
+kapitelgränsen utan att `full-page`-headern valts). Mät kostnaden först: en katalog med 5 kapitel
+× olika layout ska paginera under samma tid som i dag ± 20 %, annars är det fel skärning.
 
 ---
 id: ingest-identity-factors
@@ -444,13 +496,23 @@ katalogen. Faktorerna, i ordning efter hur säkert de går att läsa av:
    vilken mallfamilj som föreslås (kall vs varm).
 6. **Hierarki** — rubrik/brödtext-kvot på sajten → `typeHierarchy` flat/dramatic.
 
-Alla sex blir fält i källboken (`BRAND_FIELDS` utökas) så användaren äger dem efter rättning,
-och alla sex visas i tolkningspanelen ("Vi läste av: luftigt · versaler · svartvitt"). Ingen VLM:
-DOM-proben i `capture-site` mäter dem. Regeln från `template-neutral-family` gäller: neutral är
-ett svar. Gräns: en faktor som inte går att läsa säkert föreslår inget (`confident`-grinden).
-Beror på: `ingest-interpretation-panel` skiva 2 (rättning) och `template-building-blocks-flip`
-(identitets-/formaxlarna). Mäts: andel importer där ≥ 4 av 6 faktorer läses `confident`, och
-andel av dem användaren rättar (hög = dålig avläsning).
+**GRANSKNING 2026-08-26 — de sex är inte samma sorts sak, och det ändrar var de landar.**
+Faktor 1 (täthet) och 6 (hierarki) är FORMAXLAR — mallen äger dem, och `template-building-
+blocks-flip` säger att en form-flip aldrig rör identiteten men också att identiteten inte får
+skriva över formen. En luftig sajt ska därför inte skriva `rowGap` in i katalogen (då ligger
+URL:en och mallen och slåss om samma nyckel), utan påverka **vilken mall matchern föreslår**:
+luftig + låg chroma + grotesk → den kalla familjen; tät + hög kontrast → Swiss Index. Det är
+runda 2:s matcher (`coverSignals.matchCompositions`) utökad från omslag till hela mallen.
+Faktorerna 2–5 (karaktär c, mono, versaler, typsnittspar) är IDENTITET och landar i
+documentStyles som i dag — och blir fält i källboken (`BRAND_FIELDS` utökas) så användaren
+äger dem efter rättning. Panelen visar alla sex ("Vi läste av: luftigt · versaler · svartvitt"),
+men bara fyra av dem är rättningsbara värden; de två andra är ett förslag ("passar den kalla
+familjen — se mallar →"). Ingen VLM: DOM-proben i `capture-site` mäter dem. Regeln från
+`template-neutral-family` gäller: neutral är ett svar. Gräns: en faktor som inte går att läsa
+säkert föreslår inget (`confident`-grinden). Beror på: `ingest-interpretation-panel` skiva 2
+(rättning) och identitetsbevarande mallbyte (punkt 3 i flip-kortet). Mäts: andel importer där
+≥ 4 av 6 faktorer läses `confident`, andel av de fyra värdena användaren rättar (hög = dålig
+avläsning), och andel som tar mallförslaget.
 
 ---
 id: template-asymmetric-margin
