@@ -19,6 +19,8 @@ import useAutoCutout from '../../hooks/useAutoCutout';
 import useUndoRedo from '../../hooks/useUndoRedo';
 import { registerUndoImpl } from '../../lib/undoBus';
 import PanelEdge, { PANEL_EDGE_W } from './PanelEdge';
+import { scopeOfStylePatch, pickRevealTarget, scrollPreviewToPage, pageVisibility } from '../../lib/previewReveal';
+import { trackActivation } from '../../lib/activation';
 import TemplateAppliedToast from './TemplateAppliedToast';
 import useIsMobile from '../../hooks/useIsMobile';
 import useImageStore from '../../store/useImageStore';
@@ -220,6 +222,7 @@ export default function CatalogPage({ forceBare = false } = {}) {
   });
 
   const [pageInfo, setPageInfo] = useState({ current: 1, total: 0 });
+
   // Kapitelindelningen är DOKUMENTDATA (documentStyles.grouping), inte lokal
   // state. Panelen talar fortfarande kolumnINDEX — översättningen sker här, i
   // ETT seam, så LayoutPanel och renderaren är orörda. Se src/lib/grouping.js
@@ -516,6 +519,64 @@ export default function CatalogPage({ forceBare = false } = {}) {
   };
   const { width: inspectorWidth, onMouseDown: onInspectorDrag } = inspectorPanel;
   const previewContainerRef = useRef(null);
+
+  // ── Förhandsvisningen går till första PÅVERKADE sidan ────────────────────
+  // Calle 2026-08-26: ändrar man Table→Visual i vänstermenyn står katalogen
+  // kvar på framsidan och man ser inte vad som hände. Målet härleds ur vilka
+  // NYCKLAR som skrevs (src/lib/previewReveal.js) — ingen kontroll kopplas för
+  // sig, så nästa reglage någon lägger till ärver beteendet gratis.
+  // Destrukturerat, inte `pageInfo.x` i effekten: hook-linteren läser
+  // `pageInfo.current` som en muterbar ref och vägrar godkänna den som beroende.
+  const { measuring: pageMeasuring, total: pageTotal, current: pageCurrent } = pageInfo;
+  const pendingReveal = useRef(null);
+  const revealNonce = useRef(0);
+  const [revealTick, setRevealTick] = useState(0);
+  const lastWheelRef = useRef(0);
+
+  // Vänstermenyns dörr. Inspektorn får INTE den här (Calle: den ligger redan
+  // vid det den ändrar), och specialsidornas egna paneler inte heller.
+  const setDocumentStyleFromMenu = useCallback((patch) => {
+    setDocumentStyle(patch);
+    const scope = scopeOfStylePatch(Object.keys(patch || {}));
+    if (scope !== 'document') {
+      pendingReveal.current = scope;
+      revealNonce.current += 1;
+      setRevealTick(revealNonce.current);
+    }
+  }, [setDocumentStyle]);
+
+  // Sidan visas EFTER ompagineringen: ett byte till tabell-läget gick 4 → 3
+  // sidor, så ett index taget före mätningen hade pekat på fel papper.
+  useEffect(() => {
+    const scope = pendingReveal.current;
+    if (!scope) return;
+    if (pageMeasuring) return; // kör om när mätningen är klar
+    const container = previewContainerRef.current;
+    if (!container) return;
+    const id = setTimeout(() => {
+      pendingReveal.current = null;
+      // En användare som just scrollat själv ska inte ryckas iväg.
+      if (Date.now() - lastWheelRef.current < 400) return;
+      const pages = [...container.querySelectorAll('[data-page]')].map((el, i) => ({
+        index: i,
+        kind: el.getAttribute('data-special-page-id') ? 'special' : 'data',
+        id: el.getAttribute('data-special-page-id') || null,
+      }));
+      const from = pageCurrent;
+      const target = pickRevealTarget(pages, scope, (i) => pageVisibility(container, i));
+      if (target != null) scrollPreviewToPage(container, target, { block: 'start' });
+      trackActivation('preview_reveal', { scope, scrolled: target != null, fromPage: from, toPage: target == null ? null : target + 1 });
+    }, 60);
+    return () => clearTimeout(id);
+  }, [revealTick, pageMeasuring, pageTotal, pageCurrent]);
+
+  useEffect(() => {
+    const el = previewContainerRef.current;
+    if (!el) return;
+    const mark = () => { lastWheelRef.current = Date.now(); };
+    el.addEventListener('wheel', mark, { passive: true });
+    return () => el.removeEventListener('wheel', mark);
+  }, []);
   const sidebarRef = useRef(null);
 
   // Modeless insert — add a free object (text/shape/line/image) onto the
@@ -1233,13 +1294,7 @@ export default function CatalogPage({ forceBare = false } = {}) {
         pageWidthPx={pageWidthPx}
         pageHeightPx={pageHeightPx}
         tocCategories={tocCategories}
-        onScrollToPage={(idx) => {
-          const container = previewContainerRef.current;
-          if (!container) return;
-          const pages = container.querySelectorAll('[data-page]');
-          const target = pages[idx];
-          if (target) target.scrollIntoView({ behavior: 'smooth', block: 'center' });
-        }}
+        onScrollToPage={(idx) => scrollPreviewToPage(previewContainerRef.current, idx)}
         onEditPage={setEditingPageId}
       />
       {/* Section menu — accordion of Pages/Content/Design/Assets. */}
@@ -1266,7 +1321,7 @@ export default function CatalogPage({ forceBare = false } = {}) {
         onEditPage={setEditingPageId}
         tocCategories={tocCategories}
         documentStyles={documentStyles}
-        onDocumentStyleChange={setDocumentStyle}
+        onDocumentStyleChange={setDocumentStyleFromMenu}
         onApplyTemplate={(partial) => {
           fullApplyPriorRef.current = null; // style apply → toast Undo uses useUndoRedo
           snapshot();
@@ -1286,13 +1341,7 @@ export default function CatalogPage({ forceBare = false } = {}) {
         onProductImageTypeChange={setProductImageType}
         onCategoryImageTypeChange={setCategoryImageType}
         availableRoles={imageLookup.availableRoles}
-        onScrollToPage={(idx) => {
-          const container = previewContainerRef.current;
-          if (!container) return;
-          const pages = container.querySelectorAll('[data-page]');
-          const target = pages[idx];
-          if (target) target.scrollIntoView({ behavior: 'smooth', block: 'center' });
-        }}
+        onScrollToPage={(idx) => scrollPreviewToPage(previewContainerRef.current, idx)}
         onPlaceAssetOnPage={(image, folderId) => {
           if (!editingPageId) return alert(t('openPageFirst'));
           const addElement = useCatalogPageStore.getState().addElement;

@@ -1,6 +1,7 @@
 import { useRef, useState, useCallback, useEffect, useLayoutEffect } from 'react';
 import DocumentPreview from './DocumentPreview';
 import useReviewStore from '../../store/useReviewStore';
+import { scrollPreviewToPage } from '../../lib/previewReveal';
 
 // Review mode (B2) — real pinned comments + threaded replies over the
 // actual catalog canvas. Target: surfaces/review-mode.html. Three panes:
@@ -87,12 +88,7 @@ export default function ReviewMode({
     return () => el.removeEventListener('scroll', onScroll);
   }, [total]);
 
-  const scrollToPage = useCallback((idx) => {
-    const el = containerRef.current;
-    if (!el) return;
-    const pages = el.querySelectorAll('[data-page]');
-    pages[idx]?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-  }, []);
+  const scrollToPage = useCallback((idx) => scrollPreviewToPage(containerRef.current, idx), []);
 
   function handleCanvasClick(e) {
     if (!pinMode) return;

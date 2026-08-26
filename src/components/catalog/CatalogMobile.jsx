@@ -5,6 +5,7 @@ import SharePanel from './SharePanel';
 import useReviewStore from '../../store/useReviewStore';
 import useCatalogPageStore from '../../store/useCatalogPageStore';
 import { CATALOG_TEMPLATES, mapTemplateToDocumentStyles } from '../../data/catalogTemplates';
+import { scrollPreviewToPage } from '../../lib/previewReveal';
 
 // Phone catalog experience (B3). Philosophy (mobile.html / spec):
 // phones BROWSE · REVIEW · SHARE — not design. So on <768px the /catalog
@@ -54,11 +55,7 @@ export default function CatalogMobile({
   const currentIdx = (pageInfo.current || 1) - 1;
   const openCount = comments.filter((c) => !c.resolved).length;
 
-  const scrollToPage = useCallback((idx) => {
-    const el = containerRef.current;
-    if (!el) return;
-    el.querySelectorAll('[data-page]')[idx]?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-  }, []);
+  const scrollToPage = useCallback((idx) => scrollPreviewToPage(containerRef.current, idx), []);
 
   // Keep the page rail's active chip in sync with scroll position.
   useEffect(() => {

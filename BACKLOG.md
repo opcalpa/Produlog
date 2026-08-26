@@ -5580,7 +5580,26 @@ lämnade dem — även efter omladdning. **CTO:** ren UI, ingen datamodell; risk
 
 ---
 id: preview-reveals-first-affected-page
-status: todo
+status: done
+done: 2026-08-27 — BYGGT (Opus). `src/lib/previewReveal.js`: `scopeOfStylePatch()` härleder målet ur
+  NYCKLARNA som skrevs (produktsidor = `CHAPTER_STYLE_KEYS`, läst ur chapters.js så listorna inte kan
+  glida isär; specialsidor via egen karta; okänd nyckel = document = ingen scroll),
+  `pickRevealTarget()` väljer första påverkade sidan, `scrollPreviewToPage()` + `pageVisibility()`.
+  Vänstermenyn får en egen dörr (`setDocumentStyleFromMenu`); Inspektorn rörs INTE (Calle: den ligger
+  redan vid det den ändrar). Scrollen sker EFTER ompagineringen (Table→Visual gick 4→3 sidor) och en
+  egen wheel inom 400 ms avbryter. Telemetri `preview_reveal {scope, scrolled, fromPage, toPage}`.
+  CLEANUP: samma fyra scroll-rader låg kopierade i FYRA filer (CatalogPage ×2, ReviewMode,
+  CatalogMobile) — nu en enda hjälpare.
+  🔑 TVÅ REGLER SOM TESTERNA HITTADE, INTE KODGRANSKNINGEN: (1) en patch som spänner över flera
+  scope är dokumentbred — annars sköt ett MALLBYTE (typografi + omslag + layout i ett svep) iväg vyn
+  till produktsida ett. (2) `dispositionId` är en bokföringsnyckel som inte renderar något; utan ett
+  undantag för den blev varje uppläggsval "blandat" och slutade scrolla — alltså precis ett av de två
+  fall Calle bad om. Hittad genom att LÄSA vad knappen skriver.
+  Avsteg (uttalat): "alltid" tolkas som "alltid när jag inte redan ser den" — ser man redan en
+  påverkad sida står vyn stilla. Stryks om Calle vill ha bokstavligen alltid.
+  13 unit + 2 e2e, alla A/B-bevisade (utan funktionen står vyn kvar på sida 1). 508 unit, 32 e2e.
+kvar: Kaisas layout-kommandon bör gå samma väg — "agenten bygger, människan regisserar" kräver att
+  människan SER vad agenten gjorde. Eget kort värt.
 priority: P2
 tags: [catalog, ux, preview, layout, cleanup]
 created: 2026-08-27
