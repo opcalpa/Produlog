@@ -9,7 +9,8 @@ import { pickTextColor, luminance } from '../../utils/contrast';
 import useAutoCutoutStore from '../../store/useAutoCutoutStore';
 import { resolveHeroCutout } from '../../lib/heroCutout';
 import { heroRoleFor } from '../../lib/imageRoleColumns';
-import ColorChips, { parseColors } from './ColorChips';
+import { parseColors } from './ColorChips';
+import ColorVariants, { colorVariantsEnabled } from './ColorVariants';
 import AccessoryStrip from './AccessoryStrip';
 import { isAccessoryRole } from '../../lib/accessoryColumns';
 import { NAME_PATTERNS, fallbackNameIndex, isPriceHeader, isDescriptionHeader, placeholderInitial, isWholesaleName, priceCellSourceIndex, resolveCardFieldOrder, reorderCardFields, resolveMinimalFieldOrder } from '../../utils/cardColumns';
@@ -229,10 +230,10 @@ const PreviewCards = forwardRef(function PreviewCards(
 
   // Colour swatches config (document-level). Chips render from the 'colors'
   // column when present and not disabled.
-  const chipShape = ds.colorDotsShape === 'square' ? 'square' : 'dot';
-  const chipSize = ds.colorDotsSize ?? 11;
+  // Shape/size/mode läses inuti ColorVariants — här behövs bara VAR blocket
+  // hamnar och OM det finns en färgkolumn alls.
   const chipPlacement = ds.colorDotsPlacement || 'below-text';
-  const showChips = ds.colorDotsEnabled !== false && colorsColIndex !== null;
+  const showChips = colorVariantsEnabled(ds) && colorsColIndex !== null;
 
   return (
     <div ref={ref} style={gridStyle}>
@@ -266,7 +267,7 @@ const PreviewCards = forwardRef(function PreviewCards(
         const isFeatured = row._featured;
         const productColors = showChips ? parseColors(row.cells[colorsColIndex]) : [];
         const chips = productColors.length > 0
-          ? <ColorChips colors={productColors} shape={chipShape} size={chipSize} borderColor={ds.borderColor || 'rgba(0,0,0,0.18)'} />
+          ? <ColorVariants value={row.cells[colorsColIndex]} ds={ds} parentRowId={row.id} />
           : null;
         const rowAccessories = ds.accessoriesEnabled !== false
           ? accessories?.byParentId?.get(row.id)

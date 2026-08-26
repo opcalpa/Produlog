@@ -163,6 +163,11 @@ export default function ColumnReviewStep({ headers, rows, suggestions, onConfirm
                         <option value="image-library">{t('columnTypeImage')}</option>
                         <option value="category">{t('columnTypeCategory')}</option>
                         <option value="price">{t('columnTypePrice')}</option>
+                        {/* 🔑 Utan denna option visar rutan "Text" medan
+                            beslutet är 'colors' — en <select> vars value saknar
+                            option faller tyst till första posten. Exakt samma
+                            lögn som valuta-väljaren hade (se inferColumnTypes). */}
+                        <option value="colors">{t('columnTypeColors')}</option>
                       </select>
                     </td>
                     <td style={{ padding: '10px 16px' }}>

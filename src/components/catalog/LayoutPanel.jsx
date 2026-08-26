@@ -158,9 +158,21 @@ export default function LayoutPanel({
           </p>
         ) : (
           <>
+            {/* Visningsläge — samma bibliotek som Inspektorns panel läser.
+                'thumbs' (bild per färg) saknas med flit: bildbiblioteket har
+                EN variantbild per produkt, inte en per färg (mätt 2026-08-26). */}
+            <ChromeSeg label={t("inspShowAs")} value={s.colorVariantsDisplay || 'dots'}
+              options={[
+                { value: 'dots', label: t('colorModeDots'), title: t('colorModeDotsHint') },
+                { value: 'named', label: t('colorModeNamed'), title: t('colorModeNamedHint') },
+                { value: 'text', label: t('colorModeText'), title: t('colorModeTextHint') },
+              ]}
+              onChange={(v) => set('colorVariantsDisplay', v)} />
+            {(s.colorVariantsDisplay || 'dots') !== 'text' && (
             <ChromeSeg label={t("inspShape")} value={s.colorDotsShape || 'dot'}
               options={[{ value: 'dot', label: '● Dots' }, { value: 'square', label: '■ Squares' }]}
               onChange={(v) => set('colorDotsShape', v)} />
+            )}
             <ChromeSlider label={t("inspSize")} value={s.colorDotsSize ?? 11} min={7} max={20}
               onChange={(v) => set('colorDotsSize', v)} />
             <ChromeSelect label={t("inspPlace")} value={s.colorDotsPlacement || 'below-text'}

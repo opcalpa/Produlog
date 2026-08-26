@@ -12,7 +12,10 @@ const headers = [
   { id: 'h2', name: 'SKU', type: 'text' },
   { id: 'h3', name: 'Category', type: 'text', role: 'category-1' },
   { id: 'h4', name: 'Fabric', type: 'text' },
-  { id: 'h5', name: 'Color', type: 'text' },
+  // Färgvarianter: typen `colors` gör kolumnen till swatchar i stället för en
+  // textrad. Värdena är NAMN (Sand, Oat, Pebble…), inte hex — precis som ett
+  // riktigt varumärke skriver dem, så demon visar förmågan så som den möts.
+  { id: 'h5', name: 'Color', type: 'colors' },
   { id: 'h6', name: 'Price', type: 'text' },
   { id: 'h7', name: 'Subcategory', type: 'text', role: 'category-2' },
 ];

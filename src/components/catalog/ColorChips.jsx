@@ -1,19 +1,35 @@
-// Color swatches ("färgprickar") — a row of small chips showing the other
-// colourways a product is available in. The colours are product-unique data:
-// they live in a 'colors' column in the product table, parsed here into CSS
-// colour tokens. Rendered next to the product (card / grid / table) at a
-// document-level placement. Round dots or squares; the user picks.
+// Color swatches ("färgprickar") — the colourways a product is available in.
+// The colours are product-unique data: they live in a `colors` column in the
+// product table, resolved here into drawable swatches via the colour lexicon
+// (`src/lib/colorNames.js`).
+//
+// 🔑 ÄRLIG RESERV (kort `color-variants-display`): tidigare skickades cellens
+// råa värde rakt in i `backgroundColor`. Mätt i Chrome: "sand", "ecru",
+// "charcoal", "terracotta" m.fl. är INTE giltiga CSS-färger → tom cirkel med
+// kant. Nu gäller: kan namnet inte lösas visas NAMNET som text. En tom cirkel
+// påstår "här finns en färg och den är osynlig"; texten påstår bara det vi vet.
 
-/** Parse a cell value ("#1b2a44, sand, #6b6256") into CSS colour tokens. */
+import { resolveSwatch, splitColorTokens, swatchPlan } from '../../lib/colorNames';
+
+/**
+ * Parse a cell value ("#1b2a44, sand, Ecru") into raw colour tokens.
+ * Kept as the public name three preview renderers already import.
+ */
 export function parseColors(val) {
-  if (!val) return [];
-  return String(val)
-    .split(/[;,/|]/)
-    .map((s) => s.trim())
-    .filter(Boolean)
-    .slice(0, 14);
+  return splitColorTokens(val);
 }
 
+/** Cell value → resolved swatches, for callers that need the labels too. */
+export function parseSwatches(val) {
+  return splitColorTokens(val).map(resolveSwatch);
+}
+
+/**
+ * A row of swatches. Each token renders as a dot/square when the lexicon (or a
+ * written hex) can resolve it, and as its plain NAME when it cannot.
+ *
+ * `showLabels` puts the name next to every swatch (the `named` display mode).
+ */
 export default function ColorChips({
   colors,
   shape = 'dot',
@@ -21,30 +37,66 @@ export default function ColorChips({
   gap = 4,
   borderColor = 'rgba(0,0,0,0.18)',
   justify,
+  showLabels = false,
+  labelStyle,
   style,
 }) {
   if (!colors || colors.length === 0) return null;
+  // Beslutet "prick eller text?" fattas av swatchPlan — en ren funktion som
+  // testsviten kan pröva utan att montera React.
+  const plan = swatchPlan(colors);
+
   return (
     <div
       data-color-chips="true"
-      style={{ display: 'flex', gap, flexWrap: 'wrap', alignItems: 'center', justifyContent: justify, ...style }}
+      style={{
+        display: 'flex',
+        gap: showLabels ? Math.max(gap, 8) : gap,
+        flexWrap: 'wrap',
+        alignItems: 'center',
+        justifyContent: justify,
+        ...style,
+      }}
     >
-      {colors.map((c, i) => (
-        <span
-          key={`${c}-${i}`}
-          title={c}
-          style={{
-            width: size,
-            height: size,
-            borderRadius: shape === 'square' ? Math.max(1, Math.round(size * 0.12)) : '50%',
-            backgroundColor: c,
-            border: `1px solid ${borderColor}`,
-            display: 'inline-block',
-            flexShrink: 0,
-            boxSizing: 'border-box',
-          }}
-        />
-      ))}
+      {plan.map((sw, i) => {
+        // Unresolvable name → show the word. Never an empty circle.
+        if (sw.kind === 'label') {
+          return (
+            <span
+              key={`${sw.label}-${i}`}
+              data-color-unresolved="true"
+              style={{ whiteSpace: 'nowrap', lineHeight: 1.2, ...labelStyle }}
+            >
+              {sw.label}
+            </span>
+          );
+        }
+        const dot = (
+          <span
+            title={sw.label}
+            style={{
+              width: size,
+              height: size,
+              borderRadius: shape === 'square' ? Math.max(1, Math.round(size * 0.12)) : '50%',
+              backgroundColor: sw.hex,
+              border: `1px solid ${borderColor}`,
+              display: 'inline-block',
+              flexShrink: 0,
+              boxSizing: 'border-box',
+            }}
+          />
+        );
+        if (!showLabels) return <span key={`${sw.label}-${i}`} style={{ display: 'inline-flex' }}>{dot}</span>;
+        return (
+          <span
+            key={`${sw.label}-${i}`}
+            style={{ display: 'inline-flex', alignItems: 'center', gap: Math.max(3, Math.round(size * 0.35)), whiteSpace: 'nowrap' }}
+          >
+            {dot}
+            <span style={{ lineHeight: 1.2, ...labelStyle }}>{sw.label}</span>
+          </span>
+        );
+      })}
     </div>
   );
 }

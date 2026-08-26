@@ -12,6 +12,7 @@
 
 import { ACCESSORY_ROLE } from '../lib/accessoryColumns';
 import { isPriceName, isCategoryName } from './cardColumns';
+import { resolvableShare } from '../lib/colorNames';
 
 // Loose http(s) URL match — we don't require a file extension because
 // real-world image URLs (Unsplash, Shopify, Cloudinary) end on a query
@@ -29,6 +30,12 @@ const IMAGE_NAME_RE = /\b(bild|image|photo|photo\s*url|foto|picture|img|url.*bil
 // parent products a row is an add-on for. Detected by name only; the values
 // are ordinary SKU/name refs so no value heuristic can confirm it.
 const ACCESSORY_NAME_RE = /\b(accessor(y|ies)|tillbehör|tillbehor)\b/i;
+
+// Färgvariant-kolumn ("Färg", "Colours", "Kulör") — driver färgprickarna.
+// Namnet ensamt räcker INTE: värdena måste också gå att rita (se
+// `resolvableShare`), annars blir kolumnen en rad tomma cirklar. Bildkolumner
+// avgörs före denna, så "Färgbild" fångas som bild.
+const COLORS_NAME_RE = /\b(färg(er)?|farg(er)?|colou?rs?|colourway|colorway|kulör|kulor|nyans)\b/i;
 
 // Patterns to extract a currency from header names like "Pris (SEK)", "Cost USD".
 const CURRENCY_PATTERN = /\b(SEK|NOK|DKK|USD|EUR|GBP|JPY|CHF|CAD|AUD)\b/i;
@@ -229,6 +236,21 @@ export function inferColumnTypes(headers, rows) {
         confidence: 'high',
         reason: 'Namnet tyder på tillbehörskoppling',
       };
+    }
+
+    // --- Colour-variant detection ---
+    // Namn OCH värden måste hålla med: en kolumn som heter "Färg" men
+    // innehåller "se bild" ska förbli text, inte bli en rad tomma prickar.
+    // Bildkolumner är redan avgjorda ovan, så "Färgbild" kan inte hamna här.
+    if (COLORS_NAME_RE.test(name)) {
+      const share = resolvableShare(values);
+      if (share >= 0.6) {
+        return {
+          type: 'colors',
+          confidence: 'high',
+          reason: `${Math.round(share * 100)}% går att rita som färg + namn tyder på färg`,
+        };
+      }
     }
 
     // --- Category detection ---

@@ -871,6 +871,117 @@ en FRI SIDA (kapitelöppnare) — ärligt mot hur tryck fungerar, och det får e
 specialsidor mellan kapitel byggs.
 
 ---
+id: color-variants-display
+status: done
+priority: P2
+tags: [catalog, inspector, data, ux, dispositions, plg]
+created: 2026-08-26
+done: 2026-08-26 — SKIVA 1–3 BYGGDA (Opus), 452 unit-test gröna, lint rent, verifierat live på
+  localhost:5003. (1) `src/lib/colorNames.js`: ~160 kuraterade sv/en färgnamn → hex,
+  `resolveSwatch`/`swatchPlan`/`resolvableShare`, kvalificerar-strippning ("Sand melange",
+  "Ljus beige"). Datat skrivs ALDRIG om. (2) Auto-detekt i `inferColumnTypes` (namn OCH
+  ≥60% ritbara värden) + `<option value="colors">` i ColumnReviewStep + Maja-seeden fick
+  typen. (3) Tre lägen `colorVariantsDisplay` = dots|named|text i ny `ColorVariants.jsx`
+  (data-role="colorVariants", syskon till AccessoryStrip) + `ColorVariantsPanel.jsx` i
+  Inspektorn + "Visa som" i LayoutPanel + `colorVariantsDisplay` i CHAPTER_STYLE_KEYS.
+  MÄTT LIVE: Maja renderar 8 swatchar ur NAMN (Sand/Oat/Wheat/Clay/Pebble/Ember/Bone);
+  6 av 7 hade varit tomma cirklar före. Kontaktark:
+  /Users/calpa/PA/Documents/Projekt/Produlog/Design/color-variants-contact-sheet.html
+kvar: Calles smakbeslut (default-läge per mallfamilj? "Finns i:"-formuleringen? lexikonets
+  toner?) + kortet `color-variant-images` nedan.
+---
+## Färgvarianter som TILLÄGG med visningslägen — syskon till tillbehörsblocket, och två datahål som går före
+Calle 2026-08-26 (kontaktarks-reflektion): tillbehörsblocket är "superbra funktionalitet/backend …
+snygg snabb presentation av tillbehörsprodukter"; "kanske har vi eller borde ha liknande
+alternativa lösningar för att visa upp Färg-alternativ? Vi har väl dom mindre cirklarna."
+
+**Mätt 2026-08-26 (Fable, ej härlett):**
+- Cirklarna finns: `ColorChips.jsx` renderar från en kolumn av typ `colors` i Cards/Grid/Table;
+  reglage i LayoutPanel: på/av, prick/kvadrat, storlek 7–20, plats under-text/under-bild.
+  Dokumentbrett — INTE i `CHAPTER_STYLE_KEYS` (kan inte avvika per kapitel, till skillnad från
+  `accessoriesDisplay` som står där).
+- **Datahål 1 — förmågan finns inte för riktiga användare.** `inferColumnTypes` sätter ALDRIG
+  typen `colors`; regexen `/color|colour|färg/` där sätter BILD-rollen `variant`, inte
+  kolumntypen. Typen väljs bara manuellt i ColumnHeaderMenu. Maja-seeden har `Color` som
+  `text` → inga prickar ens i demon; bara Nordbrenn visar dem, och den är handsatt. PLG-grinden:
+  en förmåga utan upptäckt finns inte.
+- **Datahål 2 — namn blir osynliga prickar.** `parseColors` skickar cellvärdet rakt in i
+  `backgroundColor`. Mätt i Chrome (`CSS.supports('color', …)`): navy/beige/olive/ivory JA;
+  **sand, oat, charcoal, sage, terracotta, moss, rust, camel, bone, ecru, graphite, stone,
+  forest, cream = NEJ** → tom cirkel med kant. Nordbrenn-seeden skriver hex (`#c4814f`) och
+  ljuger därför om hur det fungerar: riktiga varumärken skriver "Sand, Ecru", aldrig hex.
+- Bildrollen `variant` samlas in (mappnamn "färger/varianter" → `variant`, AI-analysen kan sätta
+  den) men INGEN katalogrenderare läser den. Per-färg-foton ligger i biblioteket och visas aldrig.
+- Ingen "variant-som-rader"-modell finns; `variantOf` är KOLUMNER (språk). En produkt i fem
+  färger är i dag antingen fem rader eller en rad + färgkolumn — kortet tar bara det senare.
+
+**Modellbeslutet (dispositionsmodellen, `project_dispositions_model`):** färgvarianter är ett
+**TILLÄGG på produktobjektet**, inte ett upplägg — exakt som tillbehörsblocket och miljöbilden.
+Det komponeras ovanpå vilket upplägg som helst; en flip rör det aldrig; i Specifikationsbladet
+blir det en rad i attribut-tabellen. Rätt form är därför `AccessoryDisplayPanel`-mönstret:
+EN dokumentbred "visa som"-väljare + samma block klickbart på canvasen (`data-role="colorVariants"`).
+Det ger produkten en uppsättning tilläggs-slots (tillbehör · färger · senare storlekar) med samma
+panel, samma vokabulär för Kaisa, samma allow-lista i `chapters.js`.
+
+**Ordning (data före form — annars renderar lägena tomma cirklar snyggare):**
+1. **Färglexikon** `src/lib/colorNames.js`: kuraterad karta sv/en mode-/inredningsnamn →
+   hex (~150: sand, ecru, oat, charcoal, terracotta, mossgrön, benvit …), `resolveSwatch(token)`
+   → `{hex, label}` eller `{hex:null, label}`. Ärlig reserv: **kan namnet inte lösas visas
+   NAMNET, aldrig en tom cirkel.** Cellvärdet skrivs aldrig om (datat förblir "Sand").
+2. **Auto-detekt** i `inferColumnTypes`: kolumnnamn `färg|färger|color|colour|colours|kulör`
+   + ≥ 60 % av cellerna löses av lexikonet eller är hex → `type: 'colors'` (confidence high).
+   Maja-seeden får typen så demon visar förmågan. Kolumndoktorn (Kaisa) föreslår typen när
+   namnet matchar men cellerna inte gör det.
+3. **Visningslägen** `ds.colorVariantsDisplay`, kandidater att MÄTA mot de 19 referenserna
+   innan de låses (DNA först, grinden ≥ 3 skiljande drag, `feedback_catalog_design`):
+   `dots` (finns) · `named` (prick + namn: "● Sand ● Ecru" — HAY/Tekla-mönstret) ·
+   `thumbs` (miniatyr per färg ur bildrollen `variant`, reserv = prick) · `text` ("Finns i:
+   Sand, Ecru" — för kalla familjen där prickar bryter tystnaden) · `spec` (rad i
+   Specifikationsbladets tabell — bara när den dispositionen finns). Rubrik-toggle som
+   tillbehören ("Färger"/"Colours", i18n-default). Lägg `colorVariants*` i `CHAPTER_STYLE_KEYS`
+   så ett kapitel kan avvika, samma som `accessoriesDisplay`.
+4. Kontaktark för Calle med de fem lägena på Nordbrenn + Maja (riktiga namn, inte hex) →
+   smakbeslut → sedan bygg. Tillbehörsblocket + färgerna i SAMMA kort på arket, så syskonskapet syns.
+
+**Skyddsräcke:** additivt — ny kolumntyp-inferens rör inte befintliga kataloger (typen sätts vid
+import/Kolumndoktor, aldrig retroaktivt tyst); `dots` förblir default så inget byter utseende.
+
+**Upptäckt (plg-grind):** Yta: LayoutPanel-gruppen "Färgvarianter" + klick på blocket i canvasen
+→ Inspektorn. Gest: "Visa som →" + "Vi läste av: 'Färg' är en färgkolumn" i tolkningspanelen
+vid import. Tänds när: `headers.some(type==='colors') && !ds.colorVariantsDisplay`. Mäts:
+`color_variants_display {from, to}` + andel importer där en färgkolumn auto-detekterades.
+Framgång: andel kataloger med färgkolumn som visar varianter (i dag ≈ 0 utanför Nordbrenn).
+
+**🔑 PREMISS SOM FÖLL (min egen, mätt 2026-08-26):** kortet lovade ett `thumbs`-läge
+(miniatyr per färg ur bildrollen `variant`). `useImageLookup` är
+`Map(roll → Map(sku → ETT src))` — det finns EN variantbild per produkt, inte en per färg.
+Läget hade visat samma bild bredvid varje färgnamn. Struket ur v1, eget kort nedan.
+Sidofynd i samma svep: `<select>` i ColumnReviewStep saknade `colors`-option, så en
+auto-detekterad färgkolumn hade VISAT "Text" medan beslutet var `colors` — exakt samma
+tysta lögn som valuta-väljaren hade (inferColumnTypes.js:36–44). Åtgärdat i samma commit.
+
+---
+id: color-variant-images
+status: todo
+priority: P3
+tags: [catalog, images, data, idea]
+created: 2026-08-26
+---
+## En bild per färg — kopplingen som `thumbs`-läget saknade
+Ur `color-variants-display`: miniatyr-per-färg föll på att bildbiblioteket bara känner
+`(sku, roll) → EN bild`. För att visa Sand-varianten bredvid ordet "Sand" krävs en koppling
+färgnamn → bild. Tre vägar, i ökande kostnad:
+1. **Filnamnskonvention** i mapp-intaget: `ML-101-sand.jpg` → suffixet matchas mot
+   färgkolumnens tokens (`normalizeColorToken` finns redan i `colorNames.js`). Billigast,
+   och mappdörren läser redan filnamn för SKU.
+2. **Egen kolumn** `Färgbilder` med kommaseparerade URL:er i samma ordning som `Färg`.
+   Ärligt men ömtåligt: två listor som måste hålla takten.
+3. **Bildtagg per färg** i biblioteket (`tags.colors: ['sand']`), som SKU/kategori redan
+   fungerar. Dyrast, men den enda som överlever att någon sorterar om färgkolumnen.
+Först när kopplingen finns är `thumbs` ett ärligt läge — dessförinnan visar det samma bild
+sju gånger. Mät: andel produkter med färgkolumn som har ≥ 1 matchad färgbild.
+
+---
 id: ingest-cloud-folders
 status: todo
 priority: P3

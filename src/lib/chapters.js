@@ -22,6 +22,10 @@ export const CHAPTER_STYLE_KEYS = [
   'layout', 'cardsPerRow', 'labelStyle', 'rowGap', 'columnGap', 'sectionSpacing',
   'productImageRatio', 'cardDensity', 'categoryHeaderStyle', 'featuredMode', 'featuredNth',
   'imageStyle', 'imageShadow', 'heroFullBleed', 'accessoriesDisplay',
+  // Färgvarianternas FORM får avvika per kapitel (prickar i "Ytterkläder",
+  // ren text i ett tyst kapitel) — precis som accessoriesDisplay. Färgernas
+  // VÄRDEN är produktdata och står i tabellen, aldrig här.
+  'colorVariantsDisplay',
   'catalogBgColor', 'pageMargin',
   'lifestyleEnabled', 'lifestyleEdge', 'lifestyleSize', 'lifestyleSource', 'lifestyleImage', 'lifestyleScrim',
 ];

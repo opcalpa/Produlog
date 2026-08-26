@@ -19,6 +19,7 @@ import { hasAnyOverride } from '../../lib/catalogOverrides';
 import { pickRenderer } from '../../lib/layoutNormalize';
 import TableSurfacePanel from './TableSurfacePanel';
 import AccessoryDisplayPanel from './AccessoryDisplayPanel';
+import ColorVariantsPanel from './ColorVariantsPanel';
 import { roleLabel, pageLocator, FREE_ROLES } from './inspector/helpers';
 import { ScopeToggle, ProductFormatControl } from './inspector/controls';
 import { SelectedBody, DataModeBody, MultiBody, DocumentInspector } from './inspector/selectionBodies';
@@ -151,6 +152,9 @@ export default function EditorInspector({ onSnapshot, onReplaceImage, width = 28
               // Accessory block — document-wide style, so frame it as "all"
               // rather than exposing the technical acc-<rowid> address.
               if (primary.role === 'accessoryBlock') return t('hdrAccessoriesAll');
+              // Färgvarianter — samma dokumentbredd som tillbehören, så samma
+              // "alla"-inramning i stället för adressen colors-<rowid>.
+              if (primary.role === 'colorVariants') return t('hdrColorVariantsAll');
               if (PAGE_CHROME_ROLES.includes(primary.role)) {
                 return t('hdrRoleAllPages', roleLabel(t, primary.role));
               }
@@ -182,7 +186,7 @@ export default function EditorInspector({ onSnapshot, onReplaceImage, width = 28
           </div>
         )}
 
-        {primary && primary.role !== 'productCard' && primary.role !== 'sectionTitle' && primary.role !== 'pageLogo' && primary.role !== 'cover' && primary.role !== 'accessoryBlock' && !FREE_ROLES.includes(primary.role) && !PAGE_CHROME_ROLES.includes(primary.role) && mode === 'style' && (
+        {primary && primary.role !== 'productCard' && primary.role !== 'sectionTitle' && primary.role !== 'pageLogo' && primary.role !== 'cover' && primary.role !== 'accessoryBlock' && primary.role !== 'colorVariants' && !FREE_ROLES.includes(primary.role) && !PAGE_CHROME_ROLES.includes(primary.role) && mode === 'style' && (
           <ScopeToggle scope={scope} setScope={setScope} role={primary.role} roleCount={roleCount} multiCount={sameRole ? selected.length : 0} roleOverrideCount={roleOverrideCount} onResetRole={resetRole} />
         )}
 
@@ -234,6 +238,8 @@ export default function EditorInspector({ onSnapshot, onReplaceImage, width = 28
         <DataModeBody single={primary} isCategorySelection={isCategorySelection} imageLookup={imageLookup} />
       ) : primary && primary.role === 'accessoryBlock' ? (
         <AccessoryDisplayPanel onSnapshot={onSnapshot} />
+      ) : primary && primary.role === 'colorVariants' ? (
+        <ColorVariantsPanel onSnapshot={onSnapshot} />
       ) : primary ? (
         <SelectedBody single={primary} extraIds={siblingIds} scope={scope} hasOverride={hasOverride} onSnapshot={onSnapshot} onReplaceImage={onReplaceImage} layoutProps={{ groupBy, categoryColumns, onGroupByChange }} />
       ) : multi ? (
