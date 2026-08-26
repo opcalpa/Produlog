@@ -5093,3 +5093,322 @@ faller tillbaka på varumärkets egen palett. Mätt på aesop.com: en vägg gav 
 bilder och länkblått som "accent" — modellen hade självsäkert föreslagit fel omslag.
 
 Passerar PLG-grinden före `done`. Beror på `cover-composition-presets`.
+
+---
+id: cowork-grip-covers-first-letters
+status: todo
+priority: P1
+tags: [catalog, dnd, ux, cowork, bugfix]
+created: 2026-08-27
+---
+## Fältgreppet (⠿) täcker de första bokstäverna — "▪NA BEDLINEN SET" läser som fel, inte som inbjudan
+Cowork 2026-08-26 (rapport `outbox/2026-08-26-rapport-uxtest-faltgrepp-och-fargvarianter.md`, fynd 1,
+"allvarligt"): brickan ritas ovanpå textens början på både Maja ("▪NA BEDLINEN SET") och Nordbrenn
+("▪RENN PENDANT 40"). Kolumnrubrikerna i tabell-läget gör rätt — där hamnar brickan i `<th>`:s
+`px-3`-padding och texten är orörd.
+
+**Rotorsak (mätt, ej härlett):** `src/components/catalog/useFieldDrag.jsx` — `GRIP_W = 16` (rad 46),
+`GRIP_OUTSET = 4` (rad 55), brickan `position:absolute; left:-4px; width:16px` (rad 175–182) relativt
+fältets egen box. Kortfälten (`nameStyle`/`priceStyle`/`metaStyle` i PreviewCards.jsx) har INGEN
+vänsterpadding → 12 px av brickan ligger över glyferna. Det är ett MEDVETET val från 2026-08-26
+(commit d40e723): på prod-mallen saknar kortet inre marginal (fält = kort = rutnät = x 408), så en
+bricka helt utanför fältet klipps av `overflow:hidden` och blir ogripbar. Coworks förslag `left:-20px`
+återinför alltså exakt hypotes 6 från igår — det går INTE att köra rakt av.
+
+**Fix — mät rännstenen, välj placering per fält (samma regel som `reference_measure_dont_derive`):**
+1. I `handle()`/hover-start: mät `gutter = fieldRect.left - clipRect.left` där `clipRect` är närmaste
+   förfader med `overflow:hidden` (eller `[data-page]`). Använd `offsetLeft`-kedjan, inte gBCR (zoom).
+2. `gutter >= GRIP_W + 2` → brickan HELT utanför texten: `left: -(GRIP_W + 2)`. Det är fallet på alla
+   mallar med kortpadding och på tabellrubrikerna.
+3. Annars (padding-lösa kort) → skapa rännstenen i stället för att täcka texten: hovrat fält får
+   `paddingLeft: GRIP_W` med `transition: padding 120ms` och brickan på `left: 0`. Texten flyttar
+   16 px åt höger under hover, som Notions ⋮⋮-rännsten, och flyttar tillbaka när musen lämnar
+   (`HOVER_LINGER` finns redan). Ingen bokstav täcks någonsin.
+4. Alternativ till 3 om Calle tycker att texten "hoppar": bricka på fältets ÖVERKANT (`top:-14px`,
+   `left:0`, liggande 16×12) — vertikalt utrymme finns nästan alltid mellan bild och namn. Calle
+   väljer 3 eller 4 på en riktig mus, inte på skärmdump.
+5. Tabellrubrikerna behåller dagens placering (Cowork: "sitter rätt").
+
+**Verifiering:** `tests/e2e/field-grip-drag.spec.js` (riktigt musdrag, A/B-bevisad) ska förbli grön;
+lägg till en assertion att brickans `getBoundingClientRect().right <= textNode.range.left` på hovrat
+fält (Range.getBoundingClientRect på första tecknet) på BÅDA demo-brands (Maja = padding-fritt kort,
+Nordbrenn = Lookbook). Sen Calle med riktig mus (se `cowork-drag-feel-needs-human`).
+
+**End user:** första sekunden avgör om Vanessa vågar dra. I dag ser det ut som att texten gick sönder.
+
+---
+id: cowork-field-menu-move-up-down
+status: todo
+priority: P2
+tags: [catalog, ux, a11y, cowork]
+created: 2026-08-27
+---
+## "Flytta upp / Flytta ner" i fältets högerklicksmeny — vägen runt greppet, och en tangentbordsväg
+Cowork fynd 9: menyn (`src/components/catalog/CatalogPage.jsx:281–306`, `fieldMenuItems`) kan dölja
+ett fält och växla Smart/Tabell-ordning, men INTE flytta ett enskilt fält. "Vill man lägga priset
+under namnet men behålla allt annat måste man dra."
+
+**Fix:** två poster efter "Hide this field": `ctxMoveFieldUp` / `ctxMoveFieldDown` (EN "Move up"/"Move
+down", SV "Flytta upp"/"Flytta ner"), disabled vid första/sista plats. Handler = samma väg som
+`handleReorderField` (rad 252–256): ta `cardFieldOrder` (eller effektiv ordning om tom — hämta den ur
+samma källa som draget använder, inte en egen härledning), byt plats med grannen, `setDocumentStyle`.
+Går via `cowork-field-order-no-undo`:s snapshot så det blir ångerbart. Kortkommando i samma veva:
+Alt+↑/↓ på markerat fält (bara när fältet är selekterat, inte i rutnätet — se
+`grid-keyboard-scope.spec.js`).
+
+**PLG:** kortets `Try this`-text i menyn räcker (gesten är menyn själv). Mätning: PostHog-event
+`field_reorder` med `via: drag|menu|keys`.
+
+**End user:** den som aldrig hittar brickan har ändå en väg. Den som inte kan använda mus har en väg.
+
+---
+id: cowork-field-order-no-undo
+status: todo
+priority: P1
+tags: [catalog, undo, bugfix, cowork, cleanup]
+created: 2026-08-27
+---
+## Fältordning och dolda fält går inte att ångra — Ångra-knappen står disabled, Cmd+Z gör inget
+Cowork fynd 2 ("allvarligt", "den enda faktiskt oåterkalleliga känslan i hela passet"): efter (a)
+drag av Namn, (b) "Field order: Table", (c) "Hide this field — Category" är Ångra disabled.
+
+**Rotorsak (mätt av sökagent, verifiera fil:rad före ändring):** det finns TVÅ ångra-mekanismer.
+- `src/hooks/useUndoRedo.js`, monterad i `CatalogPage.jsx:71–81` över `{specialPages, pageOrder,
+  documentStyles, overrides}` ur `useCatalogPageStore` — det är DEN som Ctrl+Z och knappen
+  (`PreviewToolbar.jsx:325`) använder.
+- `src/store/useCatalogPageStore.js:238–276`, en intern `_undoStack/_redoStack` med `snapshot()`/
+  `undo()`/`redo()` — vars `undo()`/`redo()` ALDRIG anropas från UI:t. Pushas, poppas aldrig. Död.
+`handleReorderField` (CatalogPage.jsx:252–256) och `setOrder` (285–288) anropar den DÖDA
+`useCatalogPageStore.getState().snapshot()` innan `setDocumentStyle({cardFieldOrder})` — det ser
+ångra-medvetet ut men träffar fel stack. "Hide this field" (291–298) tar ingen snapshot alls och
+skriver `catalogSelectedColumns` i `useUiPrefsStore.js:37`, som hooken inte ens bevakar.
+
+**Fix:**
+1. Fältordning: anropa den YTTRE hookens `snapshot` (samma som övriga documentStyles-ändringar) före
+   `setDocumentStyle` i båda ställena. Bekräfta först hur andra documentStyles-skrivare (t.ex.
+   LayoutPanel) tar snapshot — följ det mönstret, uppfinn inget.
+2. Dolda fält: `catalogSelectedColumns` är katalogens sanning (vänstermenyn, tabellen, kolumndraget
+   skriver alla dit) men ligger i uiPrefs. Lägg fältet i `useUndoRedo`:s bevakade slice (hooken får
+   läsa/skriva båda stores) — INTE flytta datat (sju payload-vägar bär det i dag). Kräver att hooken
+   kan ta en composite-selector; kolla att `restore` skriver tillbaka till rätt store.
+3. Ta bort den döda interna stacken (`_undoStack`, `snapshot`, `undo`, `redo` i useCatalogPageStore)
+   OCH alla anrop — annars återuppstår felet nästa gång någon ser `snapshot()` och tror den räcker.
+   Grep: `getState().snapshot()`.
+4. Toast med "Ångra"-länk efter "Hide this field" (katalogbred, osynlig effekt) — samma toast-komponent
+   som URL-ingest-UNDO (session 2026-08-21) använder.
+
+**Verifiering:** unit-test på hooken: reorder → canUndo true → undo → ordningen tillbaka; hide →
+undo → fältet tillbaka PÅ SAMMA PLATS (kräver `cowork-hidden-field-loses-position`). E2E: Cmd+Z efter
+drag i `field-grip-drag.spec.js`.
+
+**End user:** Vanessa som klickar "Dölj" för att se vad som händer kommer tillbaka med ett klick.
+**CTO:** ett oåterkalleligt UI är det som får en betalande kund att sluta röra reglagen.
+
+---
+id: cowork-hidden-field-loses-position
+status: todo
+priority: P2
+tags: [catalog, bugfix, cowork]
+created: 2026-08-27
+---
+## Ett dolt fält kommer tillbaka på fel plats — det var dolt, inte borttaget
+Cowork fynd 3: Category låg på plats 4; dölj → bocka i igen → hamnar näst sist.
+
+**Rotorsak:** `src/components/catalog/ColumnFilter.jsx` — avbock rad 329 `filter((c) => c !== index)`
+glömmer platsen; återbock rad 505 `onToggle([...selectedColumns, index])` lägger ALLTID sist.
+"Näst sist" uppstår för att en bildroll-kolumn är pinnad via `imageRoleColumnPositions` (rad
+200–208, `splice(pos, 0, …)`) med en fast offset räknad på den gamla, kortare listan.
+
+**Fix:** kom ihåg ordningen, inte bara urvalet. Ny uiPref `catalogColumnOrderMemory` (alla index i
+senast kända visningsordning; skrivs vid varje reorder/toggle). Vid återbock: hitta närmaste
+FÖREGÅENDE granne i minnet som fortfarande är vald och `splice` in efter den (sist bara om ingen
+granne finns). Bildroll-offseten räknas om efter insättningen. Går genom samma `onToggle`, ingen ny
+store-action.
+
+**Verifiering:** unit-test på en ren `reinsertAt(memory, selected, index)`; e2e: dölj plats 4 →
+återbocka → plats 4, med och utan hero-bildroll i listan.
+
+**End user:** "dölj" känns som en strömbrytare, inte som "ta bort och lägg till på slutet".
+
+---
+id: cowork-swatches-on-but-column-unchecked
+status: todo
+priority: P2
+tags: [catalog, inspector, ux, cowork, plg]
+created: 2026-08-27
+---
+## Inspektorn säger "Color swatches: ON" men inga prickar syns — fältet Colors var obockat i en annan meny
+Cowork fynd 4 (Nordbrenn, "allvarligt"): panelen visar ON, Named, storlek, form — inte en prick.
+Orsaken låg i Innehåll → Produktinfo där Colors var obockat. Två strömbrytare för samma sak, utan
+koppling.
+
+**Rotorsak (mätt):** `ColorVariantsPanel.jsx:32,42` skriver bara `ds.colorDotsEnabled`. Renderarna
+kräver TVÅ villkor: `PreviewCards.jsx:236` / `PreviewGrid.jsx:172` `showChips =
+colorVariantsEnabled(ds) && colorsColIndex !== null`, där `colorsColIndex` bara sätts genom att
+iterera `selectedColumns` (PreviewCards.jsx:109–120). Obockad kolumn → `null` → inget, oavsett panel.
+
+**Fix (en sanning i panelen):**
+1. Panelen härleder sitt läge ur BÅDA: `on = colorDotsEnabled !== false && colorsColumnSelected`.
+2. Slå PÅ i panelen → bocka också i kolumnen (skriv `catalogSelectedColumns` via samma `onToggle`-väg
+   som ColumnFilter, så `cowork-hidden-field-loses-position` ger rätt plats). Slå AV → rör INTE
+   kolumnvalet (att dölja fältet i tabellen är ett annat beslut).
+3. Finns kolumnen men är obockad och panelen är öppen: rad under toggeln "Fältet Colors är avstängt i
+   Innehåll → Produktinfo" + knapp "Slå på" (i18n `colorVariantsColumnHidden`/`colorVariantsEnableColumn`,
+   SV "Fältet Färger är avstängt i Innehåll → Produktinfo"/"Slå på"). Befintlig hint
+   (`colorVariantsHint`) täcker bara "kolumn saknas" — behåll den för det fallet.
+4. Samma mönster finns troligen för tillbehörsblocket (`AccessoryDisplayPanel`) — kontrollera, fixa
+   i samma veva om det gäller.
+
+**PLG:** grinden `.claude/skills/plg/SKILL.md` — tillstånd: panelen ska aldrig visa ON när inget
+renderas. Mätning: PostHog `color_variants_enable_column`.
+
+**End user:** man skruvar på ett reglage och ser något hända. Alltid.
+
+---
+id: cowork-swatch-ring-invisible-on-dark
+status: todo
+priority: P2
+tags: [catalog, design, bugfix, cowork]
+created: 2026-08-27
+---
+## Mörka färgprickar försvinner mot mörkt papper — Nordbrenns viktigaste kulör är den som inte syns
+Cowork fynd 5: *Brenn Pendant 40* mässing/nästan-svart/vit → den nästan-svarta pricken är osynlig
+på det svarta uppslaget. "Nordbrenn är en lampfirma vars färgval till stor del ÄR svart/grafit."
+
+**Rotorsak (mätt):** `ColorVariants.jsx:63` `border = ds.borderColor || 'rgba(0,0,0,0.18)'` →
+`ColorChips.jsx:101` `1px solid` — en SVART ring på svart papper.
+
+**Fix:** ringen följer texten, inte linjefärgen. Ta färgen ur `metaStyle(ds).color` (samma källa som
+namnen intill pricken, så den är garanterat läsbar på papperet) och sätt
+`border: 1px solid color-mix(in srgb, <textColor> 35%, transparent)`. Det ger mörk ring på ljust
+papper och ljus ring på mörkt, utan ny spak. Dubbelring (`box-shadow: 0 0 0 1px <paper>` innanför)
+BARA om mätningen visar att 35 % inte räcker på Nordbrenn — mät kontrast prick-mot-papper med samma
+`ensureReadable`-verktyg som design-lint använder; tröskel 1,5:1 för en ring (icke-text).
+Design-lint: ny regel "swatch mot papper < 1,5:1 utan synlig ring" så det inte återkommer på mall 12.
+
+**Verifiering:** Nordbrenn (mörk) + Maja (ljus) + Japanese Margin (vit): prickarna mätbara på alla
+tre; unit-test på ring-färgfunktionen; screenshot i kontaktarket
+`Design/color-variants-contact-sheet.html` mot mörkt papper.
+
+**End user:** den som säljer svarta lampor ser sin svarta färg.
+
+---
+id: cowork-colors-copy-heading-off-and-spelling
+status: todo
+priority: P2
+tags: [catalog, i18n, copy, cowork]
+created: 2026-08-27
+---
+## "Colours:" skrivs ut fast rubriken är AV, engelskt i en svensk katalog, och Colors/Colours spretar
+Cowork fynd 6, tre saker i ett:
+
+**(a) HEADING OFF ≠ av.** Mätt: `ColorVariants.jsx:69–71, 108` — prefixet `colorVariantsAvailableIn`
+("Colours:"/"Färger:") är MEDVETET: det ersätter rubriken så att text-läget aldrig blir ett naket
+"Sand" (som lika gärna kan läsas som material bredvid "Linen"). Coworks förväntan (OFF = bara "Sand")
+är rimlig som val men fel som default. Beslut (rekommendation): behåll prefixet som inline-etikett,
+men gör det REDIGERBART utan att slå på rubriken — fältet "Rubriktext" i `ColorVariantsPanel.jsx`
+visas alltid och används som prefix när rubriken är av (tomt fält = inget prefix alls). Då får
+Cowork sitt "bara Sand" genom att tömma fältet, och Vanessa slipper hitta fältet bakom en rubrik hon
+inte ville ha. Hjälprad under fältet: "Står före färgerna när rubriken är av."
+
+**(b) Engelskt i svensk katalog.** Mätt: katalogens rubriker/prefix (`t(...)`) följer UI-språket —
+det finns INGEN katalogspråks-inställning (grep `catalogLanguage|documentLanguage` = 0 träffar).
+En svensk katalog redigerad i engelskt UI skriver "Colours:" bredvid "189 kr". Det är ett större
+kort än det här: **kataloguttryck ska följa katalogens språk, inte UI:ts** — eget kort
+`catalog-language-independent-of-ui` (P2, hänger ihop med språkkolumnerna från 2026-08-18). Här:
+notera bara, fixa inte.
+
+**(c) Stavningen.** Mätt i `src/i18n/translations.js`: 13 nycklar, ~60/40 brittiskt/amerikanskt,
+och `colorVariantsHint` (rad 243) blandar BÅDA i samma mening ("colourways … a Colors column").
+Beslut (rekommendation): amerikanskt **Colors** överallt — kolumntypen heter `colors`, "Brand
+Colors"/"Detected colors"/"Color swatches" är redan amerikanska, och Shopify/Klaviyo-vokabulären
+som kunderna möter är amerikansk. Byt: `colorVariantsHeadingDefault`, `colorVariantsAvailableIn`,
+`colorVariantsHint`, `inspMaxColors`, `roleColorVariants`, `s3Colours`, `hdrColorVariantsAll`
+(rad 235/236/243/252/598/627/717). Svenska block orörda. Lint-vakt: ett unit-test som grep:ar
+EN-blocket efter `/colour/i` och faller.
+
+**End user:** en katalog som stavar sitt eget ord likadant överallt känns som ett verktyg, inte en
+admin-panel.
+
+---
+id: cowork-technical-labels-leak
+status: todo
+priority: P2
+tags: [catalog, inspector, copy, cowork]
+created: 2026-08-27
+---
+## "PRODUCTNAME", "COLORVARIANTS", "col-h1::title" — variabelnamn läcker till användaren
+Cowork fynd 7: hover-brickan över fält skriver rollnamnet ihopskrivet; klick på kolumnrubrik ger
+`col-h1::title` som rubrik i Inspektorn. "Just den sortens detalj som avgör om ett verktyg känns
+premium eller som någons interna admin-panel."
+
+**Rotorsak (mätt):**
+- Hover-brickan: `src/index.css:261–291` `.pl-design-canvas [data-element-id]::after { content:
+  attr(data-role); text-transform: uppercase }` — rå attributtext, går aldrig via `roleLabel`.
+- Inspektor-titeln: `EditorInspector.jsx:140–174`, fallback rad 173 `sameRole ? t('hdrNRoles', …) :
+  primary.id`; `sameRole` kräver `multi` (rad 54–57) → ENSAM selektion faller till `primary.id`.
+- Kartan finns redan: `src/components/catalog/inspector/helpers.js:11–90` (`ROLE_LABEL`, `ROLE_KEY`,
+  `roleLabel(t, role)`), t.ex. `tableColumnHeader → 'Column header'`.
+
+**Fix:**
+1. Inspektor-titel: rad 173 → för ensam selektion `roleLabel(t, primary.role)`; behåll `primary.id`
+   bara som `title`-attribut (dev-nytta). Kör igenom alla roller i ett snapshot-test: ingen titel får
+   innehålla `::` eller börja med `col-`/`row-`.
+2. Hover-brickan: 78 ställen sätter `data-element-id` (22 filer) — sätt INTE ett nytt attribut på
+   alla. Rendera etiketten centralt: `content: attr(data-role-label)`, och sätt `data-role-label` på
+   EN plats — där `data-role` sätts via `ROLE.*`-konstanterna, om det finns en gemensam wrapper;
+   annars ett litet `roleAttrs(role, t)` i catalogOverrides.js som returnerar `{ 'data-role',
+   'data-role-label' }` och byt anropen (sed-bart). Lokaliserat via `ROLE_KEY`.
+3. Vakt: e2e som hovrar tre roller och läser `getComputedStyle(el,'::after').content` — inga
+   camelCase-ord.
+
+**End user:** Vanessa ser "Product name", inte "PRODUCTNAME".
+
+---
+id: cowork-page-counter-stale
+status: todo
+priority: P3
+tags: [catalog, bugfix, cowork]
+created: 2026-08-27
+---
+## "Page 4 of 3" efter byte till tabell-layout — räknaren rättar sig först vid scroll
+Cowork fynd 8. **Rotorsak (mätt):** `DocumentPreview.jsx` — `total` uppdateras vid layoutbyte
+(effekt rad 386–391) men `current` sätts BARA i `handleScroll` (rad 457–470). Ingen scroll → gammalt
+`current` > nytt `total`.
+
+**Fix:** i samma effekt (386–391): anropa sidletaren (bryt ut `closestPage()` ur handleScroll) och
+klampa `current = Math.min(closest, total)`. Rendering `PreviewToolbar.jsx:664` orörd.
+**Verifiering:** unit-test på `closestPage`; e2e: 4 sidor → tabell → "Page 3 of 3" utan scroll.
+
+---
+id: cowork-drag-feel-needs-human
+status: todo
+priority: P2
+tags: [catalog, dnd, ux, cowork, needs-calle]
+created: 2026-08-27
+---
+## Känslan i draget är omätt — bara Calle (riktig mus) kan svara. Fem minuter.
+Cowork `review/2026-08-26-review-fardkansla-i-draget-ej-mätbar-fran-molnet.md` (status needs-carl):
+HTML5-drag (`draggable=true`) går inte att driva med syntetisk mus från molnet. Logiken är bevisad
+(alla kort, alla sidor), känslan är inte det. `tests/e2e/field-grip-drag.spec.js` kör riktigt musdrag
+lokalt — det bevisar att det GÅR, inte hur det KÄNNS.
+
+**Uppgift till Calle (steg för steg):**
+1. Öppna https://getprodulog.com/demo/catalog i Chrome, välj **Maja Linen Studio**, klicka **Design**.
+2. För musen över produktnamnet på första kortet. Vänta en halv sekund. Ser du brickan ⠿ till vänster
+   om namnet? Täcker den bokstäver? (Ja/nej — det är fynd 1.)
+3. Tryck ner på brickan, dra långsamt nedåt tills du är under priset, släpp. Titta på ALLA kort: bytte
+   namnet plats överallt?
+4. Svara på tre saker: (a) kändes draget mjukt eller hackigt? (b) släppte du rätt första gången, eller
+   gled fältet förbi? (c) vad visade "spöket" under muspekaren — ett snyggt fält, eller en
+   halvgenomskinlig textrad?
+5. Gör om steg 3 men börja draget i själva ORDET (inte brickan). Funkade det lika bra?
+6. Dra webbläsarfönstret till ungefär halva skärmen (~1200 px) och gör steg 3 igen. Går det
+   fortfarande att nå brickan på kortet längst till vänster?
+7. Byt till **Nordbrenn Lighting** och gör steg 2–3 en gång.
+Rapportera som 7 rader ("2: täcker B:et", "4a: mjukt", …). Svaren avgör om
+`cowork-grip-covers-first-letters` ska välja rännsten (3) eller överkant (4).
+
+**Om spöket är fult (4c):** HTML5-drag ärver webbläsarens ghost. Coworks förslag — pointer-events i
+stället för HTML5-drag — ger kontroll över drop-indikatorn OCH gör draget mätbart från molnet. Det är
+ett eget kort (`field-drag-pointer-events`, P3) — skriv det bara om 4c säger att ghosten skadar.
