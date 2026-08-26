@@ -2,6 +2,7 @@
    for the catalog Inspector. Extracted verbatim from EditorInspector.jsx —
    no behaviour change. */
 
+import { useMemo } from 'react';
 import { useT } from '../../../i18n/useI18n';
 import useCatalogPageStore from '../../../store/useCatalogPageStore';
 import useTableStore from '../../../store/useTableStore';
@@ -13,6 +14,10 @@ import ColorField from '../ColorField';
 import ImageColorControl from '../ImageColorControl';
 import FontPicker from '../FontPicker';
 import { templatePresetKey } from '../../../lib/coverTreatments';
+import { categoryColumnsOf } from '../../../lib/categoryColumns';
+import { categoryMetaKey } from '../../../lib/categoryMetaKeys';
+import { effectiveChapterStyles } from '../../../lib/chapters';
+import { flipCandidates } from '../../../lib/chapterFlips';
 import {
   ROW, LABEL, FIELD, FONT_TRIGGER, CHROME_HEAD, ChromeToggle, ChromeSelect,
 } from '../panelControls';
@@ -359,6 +364,124 @@ export function FreeElementBody({ single, onSnapshot }) {
   );
 }
 
+// "Gör kapitlet mer →" (kort `template-building-blocks-flip`).
+//
+// Mallen äger FORMEN, varumärket äger identiteten. En flip skriver därför bara
+// `documentStyles.chapterStyles[nyckel]` med formnycklar — papper, typsnitt och
+// accent rörs aldrig (allow-listan i chapters.js gör det omöjligt).
+//
+// Chippen visar VAD SOM HÄNDER som huvudrad och mallens namn litet under:
+// mallnamnet ensamt vore delvis osant (flippen tar inte dess typsnitt eller
+// papper), men det bär igenkänningen från galleriet. Beslutsunderlaget med tre
+// namngivningar ligger i Design/chapter-flip-decisions.html — byt rad 1/2 här
+// om Calle väljer annat.
+function ChapterFlips({ value, onSnapshot }) {
+  const t = useT();
+  const headers = useTableStore((s) => s.headers);
+  const documentStyles = useCatalogPageStore((s) => s.documentStyles);
+  const setDocumentStyle = useCatalogPageStore((s) => s.setDocumentStyle);
+
+  // Kapitelnyckeln härleds med SAMMA helper som kategoribilder använder —
+  // aldrig genom att parsa element-id:t, som bär värdet men inte rollen.
+  const chapterKey = useMemo(() => {
+    const cols = categoryColumnsOf(headers || []);
+    if (!cols.length) return null;
+    return categoryMetaKey(cols[0].header, value);
+  }, [headers, value]);
+
+  const current = useMemo(
+    () => effectiveChapterStyles(documentStyles, chapterKey),
+    [documentStyles, chapterKey],
+  );
+  const candidates = useMemo(() => flipCandidates(current, { limit: 3 }), [current]);
+  const hasOwnForm = !!(chapterKey && documentStyles?.chapterStyles?.[chapterKey]);
+
+  if (!chapterKey || !candidates.length) return null;
+
+  function apply(patch) {
+    onSnapshot?.();
+    setDocumentStyle({
+      chapterStyles: { ...(documentStyles.chapterStyles || {}), [chapterKey]: patch },
+    });
+  }
+
+  function reset() {
+    onSnapshot?.();
+    const next = { ...(documentStyles.chapterStyles || {}) };
+    delete next[chapterKey];
+    setDocumentStyle({ chapterStyles: next });
+  }
+
+  return (
+    <div style={{ marginTop: 14, marginBottom: 4 }}>
+      <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--fg-3)', marginBottom: 8 }}>
+        {t('inspChapterFlip')}
+      </div>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 7 }}>
+        {candidates.map((c) => (
+          <button
+            key={c.id}
+            onClick={() => apply(c.patch)}
+            style={{
+              display: 'flex', alignItems: 'center', gap: 9, width: '100%', textAlign: 'left',
+              background: 'transparent', border: '1px solid var(--rule-2)', borderRadius: 8,
+              padding: '8px 9px', color: 'var(--fg)', cursor: 'pointer', font: 'inherit',
+            }}
+            title={c.axes.join(' · ')}
+          >
+            <FlipThumb patch={c.patch} />
+            <span style={{ minWidth: 0 }}>
+              <span style={{ fontSize: 12, lineHeight: 1.3, display: 'block' }}>
+                {t('inspChapterFlipForm', String(c.patch.cardsPerRow ?? 3), c.patch.productImageRatio || '3:4')}
+              </span>
+              <span className="pl-mono" style={{ fontSize: 10.5, color: 'var(--fg-2)' }}>{c.name}</span>
+            </span>
+          </button>
+        ))}
+      </div>
+      {hasOwnForm && (
+        <button
+          onClick={reset}
+          className="pl-mono pl-caps"
+          style={{
+            marginTop: 8, fontSize: 9, padding: '4px 8px', background: 'transparent',
+            border: '1px solid var(--rule-2)', borderRadius: 6, color: 'var(--fg-2)', cursor: 'pointer',
+          }}
+        >
+          {t('inspChapterFlipReset')}
+        </button>
+      )}
+    </div>
+  );
+}
+
+// Miniatyr av formen — visar dispositionen innan man klickar. Kostar 42 px av
+// inspektorns 280, vilket är hela skälet att alternativet "bara text" finns i
+// beslutsunderlaget.
+function FlipThumb({ patch }) {
+  const perRow = Math.min(Number(patch.cardsPerRow) || 3, 4);
+  const ratio = patch.productImageRatio || '3:4';
+  const h = ratio === '1:1' ? 1 : ratio === '4:3' ? 0.75 : ratio === '16:9' ? 0.56 : 1.33;
+  const rows = perRow >= 3 ? 3 : 2;
+  return (
+    <span
+      aria-hidden
+      style={{
+        width: 42, height: 59, flex: '0 0 auto', border: '1px solid var(--rule-2)',
+        borderRadius: 3, background: 'var(--bg-3)', padding: 4,
+        display: 'grid', gap: 2,
+        gridTemplateColumns: `repeat(${perRow}, 1fr)`,
+        gridAutoRows: `${Math.max(4, Math.round(10 * h))}px`,
+        overflow: 'hidden',
+      }}
+    >
+      {Array.from({ length: perRow * rows }, (_, i) => (
+        <span key={i} style={{ background: 'var(--fg-4)', borderRadius: 1, display: 'block' }} />
+      ))}
+    </span>
+  );
+}
+
 export function SectionBody({ single, onSnapshot }) {
   const t = useT();
   const documentStyles = useCatalogPageStore((s) => s.documentStyles);
@@ -409,6 +532,11 @@ export function SectionBody({ single, onSnapshot }) {
       </div>
 
       <SectionFormatControl value={value} onSnapshot={onSnapshot} />
+
+      {/* "Gör kapitlet mer →" — kapitlets FORM byts, identiteten rörs aldrig.
+          Bara på primära kapitel: underkategorier ärver sitt kapitels form
+          (beslut (d), Calle 2026-08-26). */}
+      {!isSub && <ChapterFlips value={value} onSnapshot={onSnapshot} />}
 
       {/* Presentation — how this category level is laid out on the page. Moved
           here from the left Layout panel (scope = what you select). Main gets the

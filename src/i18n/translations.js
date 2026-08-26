@@ -925,6 +925,10 @@ export const translations = {
     ingestReadLogoKept: 'kept yours',
     ingestReadLogoAdded: 'added from your site',
     ingestReadKeptYours: 'kept your choice',
+    // Chapter flips — the chapter's FORM changes, the brand's identity never does.
+    inspChapterFlip: 'Make this chapter more →',
+    inspChapterFlipForm: '{0} per row · {1}',
+    inspChapterFlipReset: 'Back to the catalog\u2019s form',
     // Trash / restore
     moveToTrash: 'Move to Trash',
     restore: 'Restore',
@@ -2553,6 +2557,10 @@ export const translations = {
     ingestReadLogoKept: 'behöll din',
     ingestReadLogoAdded: 'hämtad från din sajt',
     ingestReadKeptYours: 'behöll ditt val',
+    // Kapitel-flips — kapitlets FORM byts, varumärkets identitet aldrig.
+    inspChapterFlip: 'Gör kapitlet mer →',
+    inspChapterFlipForm: '{0} per rad · {1}',
+    inspChapterFlipReset: 'Tillbaka till katalogens form',
     // Papperskorg / återställ
     moveToTrash: 'Flytta till papperskorgen',
     restore: 'Återställ',
