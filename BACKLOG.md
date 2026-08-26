@@ -5507,3 +5507,69 @@ senaste bredd; drag +80 px → bredd +80; drag under min → hopfälld; reload �
 **End user:** hela skärmbredden till katalogen med ett klick, och panelerna kommer tillbaka där man
 lämnade dem — även efter omladdning. **CTO:** ren UI, ingen datamodell; risken är gest-gränsen
 (klick som tolkas som drag) — därav 4 px/300 ms och e2e på riktig mus.
+
+---
+id: preview-reveals-first-affected-page
+status: todo
+priority: P2
+tags: [catalog, ux, preview, layout, cleanup]
+created: 2026-08-27
+---
+## Förhandsvisningen går till första sidan som PÅVERKAS av det du ändrar i vänstermenyn — inte bara Table→Visual
+Calle 2026-08-26: byter man Table→Visual eller upplägg i vänstermenyn står katalogen kvar på
+framsidan och man ser inte ändringen. "Skulle vilja ha en bredare funktionalitet som gör att man
+alltid tas till första exemplet i katalogens preview som påverkas av de ändringar man gör i
+vänstermenyn. Känns viktigare än Inspektorn, som ju alltid visas ihop med den del man ändrar."
+
+**Läget i dag (mätt av sökagent — verifiera fil:rad):**
+- Scroll-till-sida finns men är **fyra kopior** av samma fyra rader (`querySelectorAll('[data-page]')
+  [idx].scrollIntoView({smooth, center})`): `CatalogPage.jsx:1161–1167` och `1213–1219`,
+  `ReviewMode.jsx:90–95`, `CatalogMobile.jsx:57–61`. Ingen delad hjälpare, ingen store-action.
+- Sidorna bär `data-page={i}`, specialsidor `data-special-page-id` (`page_front|page_toc|page_brand|
+  page_season|page_back|free_n`), produktsidor `data-role="page"`. Kapitel är INTE en sidtyp utan en
+  körning över produktsidor (`useChapterPagination`, `lib/chapters.js`).
+- Vänstermenyns designval skriver alla via `onDocumentStyleChange` = `setDocumentStyle`
+  (`LayoutModeToggle.jsx:30–49` Table/Visual via `applyLayoutChoice`; `:70` upplägg via
+  `formPatchOf(d.form)` + `dispositionId`; `cardsPerRow` i LayoutPanel/TableStylePresets).
+  Fältval skriver `catalogSelectedColumns` (uiPrefs). Omslagets kontaktfält: `setCoverField(pageId…)`.
+- Sidräknarens `handleScroll` (`DocumentPreview.jsx:457–477`) + `measuring`-effekten (386–391) är
+  de krokar som vet när ompagineringen är klar.
+
+**Fix — härled målet ur VAD som ändrades, wire:a inte varje kontroll:**
+1. `src/lib/previewReveal.js` (ren, testbar): `scopeOfStylePatch(keys) → 'product-pages' |
+   'special:<id>' | 'chapter:<key>' | 'document'`. Kartan byggs på de nyckellistor som redan finns
+   (`CHAPTER_STYLE_KEYS` i chapters.js = produktsidor; cover-/kontaktnycklar = `special:page_front`
+   osv; typografi/palett = `'document'`). Okänd nyckel → `'document'` = **ingen scroll** (ärlig
+   reserv: hellre stilla än fel hopp). + `pickRevealTarget(pages, scope, viewport) → idx | null`:
+   returnerar **null om någon påverkad sida redan är ≥ 50 % synlig** — den som står på produktsida 4
+   och ändrar antal per rad ska INTE kastas till sida 3 (rekommendation; Calles "alltid" tolkas som
+   "alltid när jag inte redan ser den"). Annars första påverkade sidans index.
+2. EN delad `scrollPreviewToPage(container, idx)` i samma fil, ersätter de fyra kopiorna (cleanup i
+   samma commit — annars uppstår kopia fem).
+3. I `CatalogPage.jsx`: wrappa `onDocumentStyleChange` som vänstermenyn får (`:1193`) →
+   `setDocumentStyle(patch)` + `requestReveal(scopeOfStylePatch(Object.keys(patch)))`. Samma wrapper
+   runt `setPref('catalogSelectedColumns')` (scope produktsidor) och `setCoverField` (scope
+   `special:<pageId>`). Inspektorn får INTE wrappern (Calle: den ligger redan vid det den ändrar).
+4. Timing: `requestReveal` lägger scope i state; effekten som ser `measuring → false`
+   (`DocumentPreview.jsx:386–391`) utför scrollen EFTER ompagineringen (sidantalet kan ha ändrats —
+   Table→Visual gick 4→3 sidor igår). `block: 'start'` med toppmarginal under verktygsraden; korta
+   sidor `center`. En pågående användar-scroll (wheel inom 300 ms) avbryter.
+5. Kapitel-scope: Inspektorns kapitelval skriver redan nyckeln (`@category-1::Outdoor`) → första
+   sidan i den körningen; hooken `useChapterPagination` vet sidindex per körning — exponera det, härled
+   inte.
+6. Mobil (`CatalogMobile`) och `ReviewMode`: bara hjälparen (punkt 2), inget auto-reveal.
+
+**Följdkort (skriv inte nu):** Kaisa-kommandon som ändrar layout ska använda samma kanal —
+"agenten bygger, människan regisserar" kräver att människan SER vad agenten gjorde.
+
+**Mätning:** PostHog `preview_reveal {scope, scrolled: bool, fromPage, toPage}` — andelen
+`scrolled:false` säger om 50 %-regeln är rätt satt. Ingen PLG-yta (beteende, inte förmåga).
+
+**Verifiering:** unit på `scopeOfStylePatch` (alla nycklar i CHAPTER_STYLE_KEYS → product-pages;
+okänd → document) och `pickRevealTarget` (synlig → null). E2E riktigt scroll-läge: stå på framsidan →
+klicka Visual → första produktsidan i vy inom 600 ms och `Page 3 of N` i räknaren; stå på produktsida
+4 → ändra antal per rad → INGEN scroll; ändra omslagets kontaktfält från produktsida → framsidan i vy;
+byta typsnitt → ingen scroll. Sen Cowork: "kändes hoppet som hjälp eller som att tappa fotfästet?"
+
+**End user:** du ändrar något i menyn och ser direkt vad som hände — utan att leta. Ändrar du något
+på sidan du redan tittar på står den stilla.
