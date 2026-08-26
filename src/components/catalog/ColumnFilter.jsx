@@ -8,6 +8,8 @@ import { COLLECTION_ROLE, isCollectionRole } from '../../lib/collectionColumns';
 import { ACCESSORY_ROLE, isAccessoryRole } from '../../lib/accessoryColumns';
 import { FIELD, PanelPopover } from './panelControls';
 import useCatalogPageStore from '../../store/useCatalogPageStore';
+import useUiPrefsStore from '../../store/useUiPrefsStore';
+import { rememberOrder, reinsertAt } from '../../lib/columnOrderMemory';
 import { pickRenderer } from '../../lib/layoutNormalize';
 
 // Roles surfaced in the "+ Add image column" dropdown when the user's library
@@ -75,6 +77,8 @@ export default function ColumnFilter({
 }) {
   const t = useT();
   const folders = useImageStore((s) => s.folders);
+  const columnOrderMemory = useUiPrefsStore((s) => s.catalogColumnOrderMemory);
+  const setPref = useUiPrefsStore((s) => s.setPref);
   const realHeaders = allHeaders || headers;
   const displayItems = headers.map((h) => {
     const realIndex = realHeaders.findIndex((rh) => rh.id === h.id);
@@ -213,6 +217,20 @@ export default function ColumnFilter({
 
   const unselectedItems = displayItems.filter(({ index }) => !selectedColumns.includes(index));
 
+  // "Dölj" ska kännas som en STRÖMBRYTARE, inte som "ta bort och lägg sist".
+  // Urvalslistan bär bara VILKA kolumner som visas; platsen bor i minnet
+  // bredvid. Se src/lib/columnOrderMemory.js för regeln.
+  const rememberColumnOrder = (order) => setPref('catalogColumnOrderMemory', rememberOrder(columnOrderMemory, order));
+  function hideColumn(index) {
+    // Minnet skrivs FÖRE bortplockningen, medan index fortfarande står på sin
+    // plats — det är hela poängen. Efteråt är platsen borta.
+    rememberColumnOrder(selectedColumns);
+    onToggle(selectedColumns.filter((c) => c !== index));
+  }
+  function showColumn(index) {
+    onToggle(reinsertAt(columnOrderMemory, selectedColumns, index));
+  }
+
   // Drop handler. Rebuilds data-column order + per-role positions from the
   // new unified list. Per-role position = "how many data items precede it".
   function handleDrop(toIdx) {
@@ -234,6 +252,9 @@ export default function ColumnFilter({
     });
 
     onToggle(newDataOrder);
+    // Drar man om ska minnet följa med, annars pekar det på gårdagens ordning
+    // nästa gång ett fält döljs och tas tillbaka.
+    rememberColumnOrder(newDataOrder);
     if (onImageRoleColumnPositionsChange) onImageRoleColumnPositionsChange(newPositions);
     dragFrom.current = null;
     setDragOverIdx(null);
@@ -319,6 +340,12 @@ export default function ColumnFilter({
           <div
             key={header.id}
             className="flex items-center gap-1 mb-1 rounded transition-all pl-0.5"
+            // Ett stabilt fäste för raden. Utan det kunde ett test bara nå
+            // kolumnerna via kryssrutornas ORDNINGSTAL — och listan börjar med
+            // "Select All" och slutar med bildmapparnas rutor, så ordningstalen
+            // pekar på fel saker. Attributet gör raden adresserbar för både
+            // testet och utpekningen ovan.
+            data-column-index={index}
             data-highlighted={index === highlightIndex ? 'true' : undefined}
             style={{
               fontSize: 11,
@@ -335,7 +362,7 @@ export default function ColumnFilter({
             <input
               type="checkbox"
               checked={isSelected}
-              onChange={() => onToggle(selectedColumns.filter((c) => c !== index))}
+              onChange={() => hideColumn(index)}
               style={cbStyle}
             />
             {header.type === 'image-library' && (
@@ -506,12 +533,12 @@ export default function ColumnFilter({
 
       {/* Unselected data columns */}
       {unselectedItems.map(({ header, index }) => (
-        <div key={header.id} className="flex items-center gap-1 mb-1 border-l-2 border-transparent pl-0.5" style={{ fontSize: 11, color: 'var(--fg-3)' }}>
+        <div key={header.id} data-column-index={index} className="flex items-center gap-1 mb-1 border-l-2 border-transparent pl-0.5" style={{ fontSize: 11, color: 'var(--fg-3)' }}>
           <div className="w-[10px]" />
           <input
             type="checkbox"
             checked={false}
-            onChange={() => onToggle([...selectedColumns, index])}
+            onChange={() => showColumn(index)}
             style={cbStyle}
           />
           <span className="flex-1">{header.name}</span>

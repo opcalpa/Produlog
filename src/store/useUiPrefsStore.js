@@ -35,6 +35,11 @@ const useUiPrefsStore = create((set, get) => ({
 
   // Catalog preferences
   catalogSelectedColumns: stored?.catalogSelectedColumns ?? null, // null = auto-detect, or array of indices
+  // Senast kända VISNINGSORDNING över alla kolumner, valda som dolda. Urvalet
+  // ovan är bara "vilka" och kan därför aldrig minnas VAR ett dolt fält stod —
+  // därav kortet `cowork-hidden-field-loses-position` (dölj plats 4, bocka i
+  // igen, hamna näst sist). Regeln bor i src/lib/columnOrderMemory.js.
+  catalogColumnOrderMemory: stored?.catalogColumnOrderMemory ?? null,
   catalogLayout: stored?.catalogLayout ?? 'table', // 'table' | 'cards' | 'grid' | 'editorial'
   catalogCardsPerRow: stored?.catalogCardsPerRow ?? 3,
   catalogProductImageType: stored?.catalogProductImageType !== undefined ? stored.catalogProductImageType : null, // null = auto-detect, [] = user cleared
