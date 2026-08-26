@@ -5093,3 +5093,51 @@ faller tillbaka på varumärkets egen palett. Mätt på aesop.com: en vägg gav 
 bilder och länkblått som "accent" — modellen hade självsäkert föreslagit fel omslag.
 
 Passerar PLG-grinden före `done`. Beror på `cover-composition-presets`.
+
+## Cowork-triage 2026-08-26 (fältgrepp och färgvarianter)
+Triagerat av cowork-vakten ur `2026-08-26-rapport-uxtest-faltgrepp-och-fargvarianter.md` — persona Vanessa, Maja Linen Studio + Nordbrenn Lighting, `/demo`, prod. Två builds under passet (`d40e723` → `8f81b57`); kolumngreppet fanns inte i den första. Verdict: mekaniken sitter — ordningen byts katalogbrett på alla kort, alla sidor, båda mallarna — men greppet lägger sig ovanpå de första bokstäverna i fältet, och det finns ingen ångra för vare sig fältordning eller dolda fält; det är de två sakerna som gör att det känns osäkert i stället för smidigt. Draget kunde inte mätas för känsla (native HTML5 drag-and-drop går inte att driva med syntetisk musinmatning) — kräver Calle eller lokal Playwright-körning med `Input.setInterceptDrags`. Ej triagerat av Calle.
+
+## Fältgreppet täcker de första bokstäverna i produktnamnet (Cowork-fynd, allvarligt)
+Hovrar man produktnamnet på ett kort i Design-vyn ritas greppet direkt ovanpå textens start: "LINA BEDLINEN SET" läses som "▪NA BEDLINEN SET" (Maja), "BRENN PENDANT 40" tappar B:et (Nordbrenn). Brickan är `position:absolute; left:-4px; width:16px` och täcker ~12px in i texten. Kolumngreppet i tabell-läget gör redan rätt — `<th>` har `px-3` så brickan hamnar i padding-utrymmet utan att röra texten.
+REPRO: `/demo/catalog` → Maja Linen Studio → Design → hovra produktnamnet på ett kort. Samma på Nordbrenn.
+NÄSTA: flytta greppet ut ur texten (`left: -20px` eller samma padding-lösning som `<th>`), spegla lösningen som redan finns i tabell-läget.
+
+## Ingen ångra för fältordning eller dolda fält (Cowork-fynd, allvarligt)
+Tre separata katalogbreda ändringar (dra fält till ny plats, "Field order: Table", "Hide this field — Category") lämnar Ångra-knappen `disabled=true` och `Cmd+Z` gör ingenting — ingen bekräftelse, ingen toast. Det är den enda faktiskt oåterkalleliga känslan i passet: en regeländring som träffar varje kort på varje sida går inte att ta tillbaka med ett klick.
+REPRO: `/demo/catalog` → Maja → Design → högerklicka ett fält på ett kort → "Hide this field — Category" → Ångra-knappen.
+NÄSTA: koppla in fältordning och dolda fält i ångra-historiken, eller visa en toast med "Ångra" efter varje sådan ändring.
+
+## Nordbrenn: inspektorn säger "Color swatches: ON" men inga prickar syns (Cowork-fynd, allvarligt)
+COLOR SWATCHES-panelen visar ON, SHOW AS = Named, storlek/form/placering påslaget — men ingenting syns på korten. Orsaken satt i en helt annan panel: Innehåll → Produktinfo hade fältet `Colors` obockat. Två strömbrytare för samma sak i två olika menyer, utan koppling eller felmeddelande som förklarar varför inget visas.
+REPRO: `/demo/catalog` → Nordbrenn Lighting → inspektorn → COLOR SWATCHES (ON), inga prickar → Innehåll → Produktinfo → bocka i Colors → prickarna dyker upp.
+NÄSTA: låt panelen säga varför inget visas ("Fältet Colors är avstängt i Innehåll → Produktinfo") i stället för att bara stå på ON.
+
+## Dolt fält återtar inte sin gamla plats vid ombockning (Cowork-fynd, skav)
+Category låg på plats 4 (Namn, SKU, Pris, Category, Material, Färg). Dolde den, bockade i den igen i Innehåll → Produktinfo — kom tillbaka näst sist, efter Material.
+REPRO: `/demo/catalog` → Maja → Design → dölj Category → bocka i den igen i vänstermenyn.
+NÄSTA: fältet var bara dolt, inte borttaget — bör återta sin ursprungliga position.
+
+## Mörka färgprickar syns inte mot mörk sida (Cowork-fynd, skav)
+Nordbrenns "Brenn Pendant 40" har en nästan-svart färgprick som i praktiken är osynlig mot mörk botten — bara en svag ring skiljer den från bakgrunden. Samma på "Fjord Floor Lamp" (mörkgrå). Nordbrenn är en lampfirma vars viktigaste kulör är den som inte syns.
+NÄSTA: tunn kontrastring runt varje prick, så mörka toner syns på mörk botten och ljusa på ljus.
+
+## "Colours:" skrivs ut trots att rubriken är AV (Cowork-fynd, skav)
+Maja → färgprickar → SHOW AS = Text, HEADING = OFF ger ändå "Colours: Sand" på kortet i stället för bara "Sand". Dessutom spretar stavningen i appen: inspektorn "Colours · all products"/"MAX COLOURS", hjälptexten "a Colors column", vänstermenyn "Colors" — engelskt/brittiskt i en svensk katalog.
+REPRO: `/demo/catalog` → Maja → klicka färgprickarna på ett kort → SHOW AS: Text, HEADING: Off.
+NÄSTA: HEADING: OFF ska betyda ingen etikett alls. Bestäm Colors eller Colours konsekvent i hela appen.
+
+## Tekniska etiketter läcker ut i UI:t (Cowork-fynd, skav)
+Hover-brickor över fälten visar "PRODUCTNAME", "COLORVARIANTS", "TABLECOLUMNHEADER" ihopskrivet som variabelnamn. Klickar man en kolumnrubrik visas `col-h1::title` som rubrik i inspektorn.
+NÄSTA: byt ut mot läsbara namn — avgör om verktyget känns premium eller som en intern admin-panel.
+
+## "Page 4 of 3" efter mallbyte till Table-layout (Cowork-fynd, skav)
+Byte till Table-layouten krympte katalogen från 4 sidor till 3, sidräknaren stod kvar på "Page 4 of 3" tills scroll rättade den.
+NÄSTA: samma klass av räknar-lag som tidigare rapporterade sidräknarfynd — se om samma fix täcker båda.
+
+## Högerklicksmenyn saknar "flytta upp/ner" som alternativ till att dra (Cowork-fynd, idé)
+Menyn kan dölja fält och växla mellan Field order: Smart/Table, men inte flytta ett enskilt fält — vill man bara flytta priset under namnet måste man dra. Föreslaget som den billigaste fixen för alla som inte hittar/kan använda dragspaken, och ger en tangentbordsväg.
+NÄSTA: lägg till "Flytta upp" / "Flytta ner" i högerklicksmenyn.
+
+## Draget kunde inte mätas för känsla — kräver lokal körning (Cowork-fynd, idé)
+Fältgreppet bygger på webbläsarens native `draggable=true`. Cowork kan inte driva det med syntetiska musrörelser (rena musdrag gjorde ingenting, drag-events gick igenom direkt) — frågan "kändes draget smidigt eller hackigt" är obesvarad.
+NÄSTA: Calle testar manuellt, eller kör om lokalt med Playwright `Input.setInterceptDrags`.
