@@ -288,7 +288,15 @@ export default function usePageEditor(pageId, pageWidthPx, pageHeightPx) {
   function handleAddShape(shape = 'rectangle') {
     const id = addElement(pageId, {
       type: 'shape', x: 40, y: 40, width: 120, height: 120,
-      shape, fill: '#3B82F6', stroke: '#000000', strokeWidth: 0, borderRadius: 0,
+      // Handoffens öppna fråga F.2 ("shapes inherit paper palette by default,
+      // or default to acid accent?") var uttryckligen överlämnad hit. Svaret är
+      // varumärkets accent, via en SLOT och inte en hex: en ny form ska aldrig
+      // landa som en generisk Tailwind-blå på en katalog i varma jordfärger,
+      // och den ska följa med när paletten byts. Handoffens egen princip säger
+      // samma sak — "recolour = pick a slot, never a free colour picker; that's
+      // what keeps every cover on-brand". Väljer användaren en egen färg vinner
+      // den, och sloten blir tyst inaktiv.
+      shape, slot: 'accent', stroke: '#000000', strokeWidth: 0, borderRadius: 0,
     });
     setSelectedIds(id ? [id] : []);
   }

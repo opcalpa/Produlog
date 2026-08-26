@@ -5,6 +5,7 @@ import useFreeElementDrag from '../../hooks/useFreeElementDrag';
 import useElementTransform from '../../hooks/useElementTransform';
 import TransformFrame from './TransformFrame';
 import { useT } from '../../i18n/useI18n';
+import { resolveFill } from '../../lib/colorSlots';
 
 // Free user-added objects (text / shape / image) rendered as an interactive
 // OVERLAY on top of a page's structured template composition. This is what
@@ -24,6 +25,7 @@ function FreeElementView({ pageId, el, editable, zoom, overlayRef, onGuides }) {
   const toggle = useCatalogSelectionStore((s) => s.toggle);
   const selected = useCatalogSelectionStore((s) => s.selected.some((x) => x.id === el.id));
   const updateElement = useCatalogPageStore((s) => s.updateElement);
+  const documentStyles = useCatalogPageStore((s) => s.documentStyles);
   const wrapperRef = useRef(null);
   const { onPointerDown } = useFreeElementDrag({ pageId, elementId: el.id, zoom, enabled: editable, overlayRef, onGuides });
   const { startResize, startRotate } = useElementTransform({ pageId, elementId: el.id, nodeRef: wrapperRef, zoom, enabled: editable });
@@ -94,7 +96,11 @@ function FreeElementView({ pageId, el, editable, zoom, overlayRef, onGuides }) {
   } else if (el.type === 'shape') {
     const shapeStyle = {
       width: '100%', height: '100%',
-      background: el.fill || '#3B82F6',
+      // Slot-medveten fyllning: en form som pekar på `accent` följer med när
+      // varumärkets palett ändras, i stället för att frysa en hex vid den
+      // sekund den skapades. En explicit `fill` vinner alltid, så varje
+      // befintlig form ser exakt likadan ut som förut.
+      background: resolveFill(documentStyles, el, '#3B82F6'),
       border: el.strokeWidth ? `${el.strokeWidth}px solid ${el.stroke || '#000'}` : 'none',
       borderRadius: el.shape === 'circle' ? '50%' : (el.borderRadius || 0),
       pointerEvents: 'none',

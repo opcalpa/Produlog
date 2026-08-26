@@ -3892,13 +3892,24 @@ rendering. Utan den skillnaden kan ett palettbyte inte färga om en komposition,
 katalogen" har ingenting att propagera, och `themeExport` har inget att exportera.
 
 **Att bygga**
-1. Deklarera `accentColor` i `defaultDocumentStyles`. Den SKRIVS redan av `paletteMapping.js:163`
-   och LÄSES på flera ställen, men saknas i defaults — varje ny katalog ärver `undefined` för
-   precis den färg hela propageringen hänger på. Mätt 2026-08-26.
-2. Ett valfritt `slot`-fält (`paper` · `text` · `heading` · `accent`) på cover-/fria objekt,
-   upplöst vid rendering. **Additivt:** ett objekt utan slot behåller sin literala färg för alltid.
-3. Slot-väljare i Inspector i stället för fri färgpicker för objekt som HAR en slot — det är
-   det som håller varje omslag på varumärket (handoffens egen regel).
+1. ~~Deklarera `accentColor` i `defaultDocumentStyles`.~~ ❌ **FEL, rättat 2026-08-26.**
+   Premissen stämde (den skrivs av `paletteMapping.js:163` men saknas i defaults) —
+   slutsatsen gjorde det inte. `ds.accentColor` LÄSES på sex ställen, **alla** som led i en
+   `|| fallback`-kedja (`ds.eyebrowColor || ds.accentColor || ds.headingColor`,
+   `ds.accentColor || ds.borderColor`, `ds.accentColor || ruleColor` …). Ett hårt default hade
+   tagit över från fallbacken och ändrat rendering i VARJE befintlig katalog som i dag faller
+   igenom — precis vad skyddsräcke 1 förbjuder. Slotarna **härleds** i stället, utan att någonsin
+   skriva till documentStyles.
+2. ✅ **KLAR 2026-08-26** — `src/lib/colorSlots.js`: `slotColor(ds, slot)` speglar exakt de
+   fallback-kedjor renderarna redan har, och `resolveFill(ds, obj)` där en EXPLICIT `fill`
+   alltid vinner. Det är hela säkerheten i övergången: varje form som finns i dag har en fill
+   och ser likadan ut efteråt. Wired i `PageElementsOverlay`. 9 test.
+3. ✅ **KLAR 2026-08-26** — nya former får `slot: 'accent'` i stället för hårdkodad
+   `#3B82F6`. Besvarar handoffens öppna fråga F.2, som uttryckligen lämnades hit.
+   Verifierat i UI:t: en ny form renderas i katalogens accent.
+4. ⬜ KVAR: slot-väljare i Inspector för objekt som HAR en slot, i stället för fri färgpicker —
+   det är det som håller varje omslag på varumärket (handoffens egen regel).
+5. ⬜ KVAR: samma slot-upplösning på cover-objekten (i dag bara fria former).
 
 Underlaget finns: `mapPaletteToTemplate` mappar redan palett → duk/accent/text med `decisions[]`.
 
