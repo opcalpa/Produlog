@@ -98,6 +98,166 @@ TABLES). Kort 7 (omslaget) väntar på Claude Design + Calles grind 4.
 
 **Rättelse samma kväll:** de två sista punkterna i min lista (`small-text-contrast-editorial-red`, `readiness-imgly-agpl-license`) var INTE öppna — båda avgjordes 2026-08-25 tidigare på dagen (a: färgerna mörkade till 5.09/5.16; c: AGPL-skulden accepterad med tröskel). Jag bar dem vidare från NASTA-UPP.md utan att läsa korten. Samma klass som ratchet-faktafelet 08-23 och `readiness-dev-prod-db-split`-motiveringen: en formulering ärvd och upprepad utan kontroll. **Läs kortet, inte överlämningen.**
 
+## ▶ VISION 2026-08-26 (Calle) — ren katalog, snygga bilder, många DISTINKTA mallar, källor som kombineras
+
+Calles ord, kondenserade: "en katalog ska kännas som en **printad webbutik**, inte som att en
+produktbilds alla färger smetas ut över hela katalogen. Stilrena enkla bakgrundsfärger, fokus på
+så snygga produktbilder som möjligt." Moderna varumärken går mot sterila uttryck (svart/vit,
+nordiskt, japanskt sparsmakat); **färgerna lever i klädesbilderna och modellerna**, inte i sajtens
+CSS. Det gör bildhjälpen — frilägg, byt bakgrund, gör iPhone-bilder från köket till studiobilder,
+"snygg katalog av handskisser" — till ett **huvudfokus**, med lekfulla men rena designverktyg
+runtom. Mallantalet ska INTE skruvas ned: folk älskar att bläddra mallar (Canva). Kravet är att
+mallarna är **igenkännbart olika** i stil, disposition och karaktär — grinden för det finns redan
+(template-DNA, ≥3 axlars avstånd mot varje befintlig, kort `template-factory-pipeline`).
+
+Mätt mot koden 2026-08-26 (så vi inte bygger om): mapp-dörren finns (`src/agent/ingestFolder.js`,
+UnifiedDoor), betallogo-/sociala-ikon-filtret finns (`functions/api/capture-site.js:188`, första
+träffen VAR `visa.svg`), länkblå + vit accent filtreras (`src/lib/brandIngest.js:244`), osäker
+avläsning föreslår ingenting (`coverSignals.confident`), "Undo style match" finns, Studio Tier 1
+(cutout + studiobakgrund) är live. Det som SAKNAS är fyra saker, och de är korten nedan:
+
+1. `ingest-interpretation-panel` — tolkningen är osynlig. Användaren ser aldrig "det här läste vi av".
+2. `ingest-source-provenance` — källorna skriver över varandra; URL + mapp + moln kan inte kombineras.
+3. `template-neutral-family` — "stilren/neutral" är i dag ett tomt svar vi gissar färg åt; ska vara ett giltigt svar med egna mallar (bibliotekets vita fläck: allt lutar varmt).
+4. Studio-korten `ai-studio-product-in-scene` + `ai-studio-brand-backgrounds` lyfta till P1 — bildhjälpen är produkten, inte ett tillbehör.
+5. `ingest-cloud-folders` — Drive/Dropbox = samma manifest som mapp-dörren; kostnaden är OAuth-admin, inte kod.
+
+Ordning: 1 → 2 → 3 → 4 → 5. Ett är billigast och gör tolkningen ärlig; två är förutsättningen för
+att kombinera; tre och fyra är positioneringen; fem väntar tills manifestet har en källbok att landa i.
+
+---
+id: ingest-interpretation-panel
+status: todo
+priority: P1
+tags: [ingest, brand-ingest, plg, ui, growth]
+created: 2026-08-26
+---
+## "Vi läste av" — tolkningspanelen som visar vad URL:en/mappen gav och låter en rätta det
+I dag frågar `BrandIngestOverlay` "vad vill du göra?" men visar aldrig VAD vi såg. Användaren får ett
+kvitto ("Din logotyp följde med") och ett Ångra, men aldrig en bild av tolkningen — så en fel accent
+(en CTA-knapp i stället för varumärkets färg) upptäcks först på omslaget, och en rätt tolkning får
+inget förtroende. Panelen är EN yta med raderna **bakgrund · text · accent** (tre färgrutor), **logga**,
+**rubrik-/brödtypsnitt**, var och en med (a) värdet, (b) källan ("från getnordbrenn.com", "från
+mappen /brand/logo.svg") och (c) klick-för-att-byta. Allt finns redan i resultatet från
+`applyDesignSpec`/`captureSiteDesign` (`src/lib/brandIngest.js:77–136`): panelen är en RENDERING av
+det, inte en ny modell. Skrivningar går via `setBrandColors`/`setBrandLogo`/`setDocumentStyle`
+(`src/store/useProfileStore.js:137,160`) — samma publika actions som ingest själv använder.
+
+Regler:
+- **Explicit rättning vinner alltid** över nästa automatiska tolkning (samma princip som `resolveFill`
+  i `src/lib/colorSlots.js`: explicit slår härlett). En rättad accent skrivs som `source: 'user'` och
+  får inte skrivas över av en senare URL/mapp — se `ingest-source-provenance`.
+- **Osäker rad visas som osäker**, inte som gissning: när `coverSignals.confident` är falskt eller
+  accenten föll i tvätten (länkblå/vit) visar raden "Ingen tydlig accent hittad — välj en" med tre
+  förslag, varav ETT får vara **dominant ton ur produktbilderna** (medianfärg över de importerade
+  bildernas mättade pixlar). Det är den enda vägen bildfärg når katalogen: som ett FÖRSLAG i
+  panelen, aldrig auto-applicerat (Calles regel: "inte en produktbilds färger utsmetade över hela
+  katalogen").
+- Panelen är samma komponent i alla tre dörrar (onboarding, Kaisa, DESIGN → Varumärke) — EN
+  implementation, som Studio-hooken.
+- Ingen VLM. Allt panelen visar är deterministiskt avläst; den ärliga formuleringen är "vi läste av",
+  inte "vi förstod".
+
+Skivor: (1) panelen som read-only kvitto i overlayn efter ingest, tre färger + logga + typsnitt med
+källa; (2) klick-för-att-byta på färgraderna (ColorField, kanon) och byt-logga; (3) bildfärgs-förslaget
+när accent saknas; (4) samma panel nåbar i efterhand under DESIGN → Varumärke ("Vad vi läste av").
+
+**Upptäckt (plg-grind):**
+- Yta: overlayn direkt efter en URL-/mapp-import (ingen väntan) + DESIGN → Varumärke i efterhand.
+- Gest: "Så här läste vi din butik — rätta det som inte stämmer."
+- Tänds när: `brand.sources.length > 0 && !brand.interpretationReviewed`
+- Mäts: `plg_card {capability:'interpretation-panel', action:'shown'|'tried'}` + `brand_interpretation_corrected {field}` i `src/lib/activation.js`. Andel importer där MINST en rad rättas är kvalitetsmåttet på tolkningen (hög andel = tolkningen är dålig, inte att panelen är bra).
+
+---
+id: ingest-source-provenance
+status: todo
+priority: P1
+tags: [ingest, brand, architecture, agentic-legible]
+created: 2026-08-26
+---
+## Källbok på varumärket — URL, mapp och moln kombineras i stället för att skriva över varandra
+Varje dörr är i dag en engångshändelse: mapp först, sedan URL → URL:en skriver över färgerna mappen
+gav; logga från URL:en försvinner om man importerar en CSV med logga-kolumn. Calle vill kunna
+kombinera kanaler: **EN URL + en mapp + Google Drive + Dropbox** som tillsammans matar allt Produlog
+behöver. Det kräver att varumärket vet varifrån varje fält kom.
+
+Modell (additiv, inga nya renderare): `brand.sources[]` = `{ id, kind: 'url'|'folder'|'drive'|
+'dropbox'|'csv'|'user', ref, at, gave: ['logo','accent','products',…] }` och per fält en
+`provenance` (`brand.colors.accent.source = sourceId`). Samma `decisions[]`-mönster som redan är
+beslutad riktning ([[project_agentic_legible_architecture]]), applicerat på ingest. Regeln vem som
+vinner, i ordning: (1) `user` vinner alltid (rättat i tolkningspanelen), (2) senaste källan vinner för
+fält den faktiskt GAV (en mapp utan logga rör inte loggan), (3) en källa som gav ett tomt/osäkert
+värde skriver aldrig över ett säkert. Ingest-motorerna (`applyDesignSpec`, `applyIngestPlan`) får
+en `sourceId` och skriver proveniens i samma anrop som de skriver värdet — ingen efterhandsbokföring.
+
+Vad det ger: tolkningspanelen kan visa källa per rad; "Ångra URL-import" kan bli "ta bort källa X"
+(fälten den gav faller tillbaka på nästa källa, inte på blankt); Kaisa kan svara "loggan kom från
+din sajt, priserna från arket". Delningslänk/moln-sync bär `sources[]` med (det är data, inte UI).
+
+Gräns: produkter KOMBINERAS inte automatiskt mellan källor i denna skiva (två tabeller = två
+kataloger eller ett explicit "lägg till rader", som i dag). Källboken gäller identiteten (färger,
+logga, typsnitt, bilder) först; tabellsammanslagning är ett eget kort när behovet är mätt.
+
+---
+id: template-neutral-family
+status: todo
+priority: P2
+tags: [templates, cover, design, template-factory]
+created: 2026-08-26
+---
+## "Stilren/neutral" som giltigt tolkningssvar + en kall/nordisk mallfamilj (bibliotekets vita fläck)
+Mätningen mot riktiga sajter (2026-08-26, `coverSignals`) gav låg chroma på nästan alla mode-/
+livsstilssajter: svart typsnitt på vitt, färgen bor i bilderna. I dag är det ett TOMT svar — ingen
+accent → vi gissar eller lämnar blankt — och template-DNA-galleriet (`evals/template-dna/README.md:67`)
+säger att hela biblioteket lutar varmt: ingen kall accent, inget kallt papper, ingen genomgående
+grotesk. Så den vanligaste sortens varumärke möter det mallbibliotek som passar den sämst.
+
+Två delar:
+1. **Tredje utgången i `coverSignals`:** utöver `ranked[]`/`confident` ett explicit
+   `character: 'neutral'` när chroma < tröskel MEN avläsningen är säker (mycket text, hero-bild
+   finns). Neutral är ett SVAR, inte en tom accent. Det styr (a) tolkningspanelens accentrad
+   ("Din sajt är svart/vit — vill du ha en accent eller behålla det rent?"), (b) mallförslaget:
+   neutral → föreslå ur den kalla familjen, aldrig Warm Sand/Editorial-varmt.
+2. **Två–tre kalla mallar** via mallfabriken (DNA-kort FÖRST, grind 2 + Calles grind 4): t.ex.
+   "Nordic Grid" (kallt papper, genomgående grotesk, tunn linjal, mycket luft, bild bär allt),
+   "Monochrome Lookbook" (svart/vit, stor bild per uppslag, pris som enda typografiska accent) och
+   "Japanese Margin" (asymmetrisk marginal, vertikal kicker, minimal text). Swiss Index (mall 8)
+   är första steget i familjen — de nya måste ha ≥3 axlars avstånd även mot den.
+
+Canva-principen (Calle 2026-08-26): antalet mallar hålls INTE nere, bredden är en upplevelse; kravet
+är att varje mall är igenkännbart olika. Grinden `npm run template:gate` är det som skiljer "ny
+mall" från "variant man knappt ser skillnad på" — en kandidat som fälls där blir en preset, inte
+en mall. Familjen renderas som kontaktark för Calles smakbeslut innan något shippas.
+
+Mäts: andel importer med `character:'neutral'` (förväntat > 50 % för mode) och vilken mall de
+landar i efter förslaget. Om neutrala importer fortsätter landa i varma mallar är kortet inte klart.
+
+---
+id: ingest-cloud-folders
+status: todo
+priority: P3
+tags: [ingest, integrations, google-drive, dropbox, idea]
+created: 2026-08-26
+---
+## Google Drive + Dropbox som mapp-källor — samma manifest som mapp-dörren
+`ingestFolder.js` tar redan ett rent manifest (fil-lista + blobs via `readDroppedItems`/
+`readDirectoryFileList`) och gör resten: klassar tabell/bilder, härleder kategorier ur mappträdet,
+länkar bild↔SKU. En Google Drive Picker eller Dropbox Chooser som producerar SAMMA manifest kopplar
+rakt in i `buildIngestPlan` → noll ny datamodell, noll ny motor. Kostnaden är administrationen:
+OAuth-app hos Google (Picker API + drive.file-scope, verifieringsprocess för publik app) och en
+Dropbox-app (Chooser är enklast, kräver bara app-key). Byggs EFTER `ingest-source-provenance` så
+att en Drive-mapp blir en källa i källboken (`kind:'drive'`), inte ännu en överskrivare.
+
+Öppet: (a) bara engångshämtning i skiva 1 — "synka när mappen ändras" är ett eget kort och kräver
+server-side tokens; (b) stora bildmappar: hämta tumnaglar först, fulla bilder vid behov (Drive ger
+`thumbnailLink`); (c) räkna mot samma gästkvot som URL-importen.
+
+**Upptäckt (plg-grind):**
+- Yta: UnifiedDoor (första skärmen) får två ikoner bredvid "släpp en mapp": Drive, Dropbox.
+- Gest: "Välj mappen med dina produktbilder och ditt ark."
+- Tänds när: `rows === 0 || images === 0`
+- Mäts: `plg_card {capability:'cloud-folder', action:'tried', slot:'door'}` + befintligt `data_imported {source:'drive'|'dropbox'}`.
+
 ---
 ---
 id: capture-site-domstyles-empty
@@ -1578,10 +1738,11 @@ Ta en mapp med råa mobilfoton och gör dem proffsiga OCH sammanhållna, med pro
 ---
 id: ai-studio-product-in-scene
 status: todo
-priority: P2
-tags: [ai-image, studio, lifestyle, compositing, guided-capture]
+priority: P1
+tags: [ai-image, studio, lifestyle, compositing, guided-capture, key]
 created: 2026-07-16
-updated: 2026-07-16
+updated: 2026-08-26
+progress: 2026-08-26 — ⬆️ P2→P1 (Calle-vision, se "VISION 2026-08-26" i prologen). Skälet: moderna varumärken är sterila på webben och färgen bor i produktbilderna; en katalog ska vara en "printad webbutik" med rent papper och snyggast möjliga bilder. Då är bildhjälpen produkten, inte ett tillbehör — och det är där betalviljan finns (ingen betalar för en mall, folk betalar för att slippa fotograf). Bygg EFTER `ingest-interpretation-panel` + `ingest-source-provenance`; före nya mallar utöver `template-neutral-family`. Första skivan är den billigaste med störst WOW: "iPhone-bild i köket → studiobild" = Tier 1:s studioBackdrop + relight/skugga, INNAN miljöscener.
 ---
 ## Tier 2 — produkt-i-miljö + guidad mobilfotografering
 Klistra in den FRILAGDA riktiga produkten i en genererad livsstils-/miljöscen (riktig produkt, genererad värld) — inpainting/compositing, inte produktgenerering. Kopplat: en GUIDAD foto-flow i appen (helst mobil) som coachar användaren att ta bra råfoton hemma (ren bakgrund, jämnt ljus, rätt vinkel) så att Tier 1+2 får bästa möjliga input. Visionen: ta några guidade bilder med mobilen mot vit vägg → få tillbaka produkten snyggt placerad i passande miljöer som matchar katalogen/kollektionen. Fidelitets-skyddsräcke: produkten komponeras in oförändrad; bara världen runt genereras. Bygger på Tier 1 (cutout/polish).
@@ -1589,10 +1750,11 @@ Klistra in den FRILAGDA riktiga produkten i en genererad livsstils-/miljöscen (
 ---
 id: ai-studio-brand-backgrounds
 status: todo
-priority: P2
+priority: P1
 tags: [ai-image, studio, backgrounds, flux, brand, cover]
 created: 2026-07-16
-updated: 2026-07-16
+updated: 2026-08-26
+progress: 2026-08-26 — ⬆️ P2→P1 (Calle-vision, se prologen). Ramen har ändrats: bakgrunderna ska tjäna "rent papper, bilden bär allt" — alltså i första hand STILLA bakgrunder (material, ljus, textur, ton ur källboken) för omslag och kollektionsuppslag, inte färgstarka "vibe"-bilder. Matas av `ingest-source-provenance` (färger med källa) och `template-neutral-family` (neutral → material/ljus i stället för färg). Läggs EFTER `ai-studio-product-in-scene`; delar edge-fn-mönster och provider med den.
 ---
 ## Tier 3 — brand-anpassade bakgrunder & miljöer (FLUX)
 Generera vackra, detaljrika bakgrunder/miljöer anpassade per användare/brand/katalog/kollektion — för omslag, special-sidor, kollektions-uppslag. Här spelar exakthet ingen roll (det är stämning), så generativ risk är låg. Mata brand-färger + vibe (återanvänd smart-palette/vibe-riktningen) → skräddarsydd bakgrund. Provider: fal.ai rekommenderad (snabb/billig FLUX), edge-fn som speglar vibe-refine/ingest-interpret (server-nyckel FAL_KEY, credit-cap, agent_route_cache/usage, ingen migration). Detta var den ursprungliga "flux 10 bakgrunder"-idén, nu del av studion.
