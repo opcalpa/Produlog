@@ -5111,6 +5111,15 @@ bilder och länkblått som "accent" — modellen hade självsäkert föreslagit 
 
 Passerar PLG-grinden före `done`. Beror på `cover-composition-presets`.
 
+## Cowork-triage 2026-08-26 (fältgrepp och färgvarianter)
+Vaktens auto-triage av `2026-08-26-rapport-uxtest-faltgrepp-och-fargvarianter.md` (9 fynd) är
+**utvecklad till riktiga kort med rotorsak, fil:rad och exakt fix** (Code/Fable 2026-08-27):
+`cowork-grip-covers-first-letters` (P1) · `cowork-field-order-no-undo` (P1) ·
+`cowork-swatches-on-but-column-unchecked` · `cowork-hidden-field-loses-position` ·
+`cowork-swatch-ring-invisible-on-dark` · `cowork-colors-copy-heading-off-and-spelling` ·
+`cowork-technical-labels-leak` · `cowork-page-counter-stale` (P3) · `cowork-field-menu-move-up-down` ·
+`cowork-drag-feel-needs-human` (Calle). Vaktens prosa borttagen här för att inte dubblera.
+
 ---
 id: cowork-grip-covers-first-letters
 status: todo
