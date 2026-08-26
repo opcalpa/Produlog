@@ -175,10 +175,12 @@ export default function CatalogPage({ forceBare = false } = {}) {
     }
   }, [headerCount, catalogSelectedColumns, setPref]);
 
-  function setSelectedColumns(val) {
+  // useCallback så att handtag som beror på den (handleReorderColumn) inte
+  // byter identitet varje render — react-hooks/exhaustive-deps flaggade det.
+  const setSelectedColumns = useCallback((val) => {
     const next = typeof val === 'function' ? val(selectedColumns) : val;
     setPref('catalogSelectedColumns', next);
-  }
+  }, [selectedColumns, setPref]);
 
   const [categoryFilters, setCategoryFilters] = useState({});
   // Multi-Collection Fas 1 — selected collection names to preview. `null` =
@@ -253,6 +255,23 @@ export default function CatalogPage({ forceBare = false } = {}) {
     setDocumentStyle({ cardFieldOrder: ids });
   }, [setDocumentStyle]);
   const fieldLabels = useMemo(() => ({ reorder: t('fieldDragReorder') }), [t]);
+
+  // Tabell-läget: dra en kolumnrubrik → flytta kolumnen. Tabellens ordning ÄR
+  // catalogSelectedColumns (inte cardFieldOrder som korten använder), och
+  // samma väg som vänstermenyns kolumnlista skriver — en sanning, inte två.
+  // Calle 2026-08-26: "verkar jag inte kunna flytta om kolumner i Table läge"
+  // — det fanns inget drag alls på canvasen i tabell-läget.
+  const handleReorderColumn = useCallback((fromCi, toCi) => {
+    const cur = [...selectedColumns];
+    const from = cur.indexOf(fromCi);
+    const to = cur.indexOf(toCi);
+    if (from === -1 || to === -1 || from === to) return;
+    const [moved] = cur.splice(from, 1);
+    cur.splice(to, 0, moved);
+    useCatalogPageStore.getState().snapshot();
+    setSelectedColumns(cur);
+  }, [selectedColumns, setSelectedColumns]);
+  const columnLabels = useMemo(() => ({ reorder: t('columnDragReorder') }), [t]);
 
   // Right-click a field ON THE PAGE and get the controls that used to live only
   // in the sidebar. Everything here routes through the SAME public actions the
@@ -1292,6 +1311,8 @@ export default function CatalogPage({ forceBare = false } = {}) {
           documentStyles={documentStyles}
           onReorderField={handleReorderField}
           fieldLabels={fieldLabels}
+          onReorderColumn={handleReorderColumn}
+          columnLabels={columnLabels}
           onFieldContextMenu={handleFieldContextMenu}
           onEditPage={handleEditPage}
           editingPageId={editingPageId}

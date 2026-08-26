@@ -180,6 +180,7 @@ test('greppet går att ta tag i med musen och flyttar fältet på alla kort', as
   expect(side.selectedText, 'fältets text får inte markeras av ett fältdrag').not.toContain(nameText);
 
   // 6) Namnet flyttade — och på VARJE kort, inte bara det jag drog i.
+  //    (Tabell-lägets kolumndrag har ett eget test längst ner i filen.)
   //    Mäts som namnets POSITION bland fälten: två fält delar rollen
   //    productMeta, så en ren rollsekvens räcker inte för att se flytten.
   const after = await readOrders(page);
@@ -188,4 +189,64 @@ test('greppet går att ta tag i med musen och flyttar fältet på alla kort', as
   for (let i = 1; i < after.length; i++) {
     expect(after[i].indexOf('productName'), `kort ${i} ska ha namnet på samma nya plats som kort 0`).toBe(nameIdxAfter);
   }
+});
+
+// TABELL-LÄGET: dra en kolumnrubrik → kolumnen flyttar. Calle 2026-08-26, direkt
+// efter att kortens grepp börjat fungera: "verkar jag inte kunna flytta om
+// kolumner i Table läge". Mätt: det fanns inget drag alls på canvasen i
+// tabell-läget — bara vänstermenyns kolumnlista. Nu sitter samma grepp på
+// kolumnrubrikerna, och ordningen skrivs till catalogSelectedColumns (tabellens
+// egen sanning), inte till kortens cardFieldOrder.
+test('tabell-läget: dra en kolumnrubrik flyttar kolumnen', async ({ page }) => {
+  await page.addInitScript(() => { try { localStorage.setItem('pl-analytics-consent', 'denied'); } catch { /* storage blocked */ } });
+  await page.goto('/demo');
+  await page.getByRole('button', { name: /Maja Linen Studio/ }).click();
+  await expect(page.getByRole('combobox', { name: 'Demo brand' })).toHaveValue('maja', { timeout: 20_000 });
+  await page.goto('/demo/catalog');
+  await expect.poll(() => page.locator('[data-page]').count(), { timeout: 45_000 }).toBeGreaterThan(1);
+
+  // Byt till tabell-läget SOM EN ANVÄNDARE: Design → Layout → "Table".
+  // (window.__produlogDev finns bara på /__preview-fixturen, och den renderar
+  // bare-läget utan drag-handtag — så det måste vara riktiga klick här.)
+  await page.getByRole('button', { name: /^Design$/i }).first().click();
+  await page.getByRole('button', { name: /^Layout$/i }).first().click();
+  await page.getByText('Data-first rows').click();
+  const ths = page.locator('[data-page] th[data-role="tableColumnHeader"]');
+  await expect.poll(() => ths.count(), { timeout: 30_000 }).toBeGreaterThan(1);
+
+  const headerTexts = () => page.evaluate(() =>
+    [...document.querySelectorAll('[data-page] th[data-role="tableColumnHeader"]')].map((th) => th.innerText.replace(/⠿/g, '').trim()));
+  const before = await headerTexts();
+  const first = ths.first();
+  const target = ths.nth(1);
+
+  // Tabellen kan ligga under vecket efter lägesbytet — en pekare utanför
+  // viewporten hovrar ingenting.
+  await first.scrollIntoViewIfNeeded();
+  const fc = await centerOf(first);
+  await page.mouse.move(fc.x, fc.y);
+  const grip = first.getByRole('button', { name: /flytta kolumnen|move this column/i });
+  await expect(grip, 'greppet ska dyka upp på kolumnrubriken vid hover').toBeVisible({ timeout: 3_000 });
+
+  const gc = await centerOf(grip);
+  for (let x = fc.x; x >= gc.x; x -= 3) await page.mouse.move(x, gc.y);
+  await page.mouse.move(gc.x, gc.y);
+  await page.mouse.down();
+  const tc = await centerOf(target);
+  await page.mouse.move(gc.x + 2, gc.y + 2, { steps: 2 });
+  await page.mouse.move(tc.x, tc.y, { steps: 10 });
+  await page.mouse.move(tc.x + 1, tc.y, { steps: 2 });
+  await page.mouse.up();
+  await page.waitForTimeout(600);
+
+  const after = await headerTexts();
+  expect(after, 'kolumnordningen ska ha ändrats').not.toEqual(before);
+  expect(after[1], 'första kolumnen ska nu ligga på plats två').toBe(before[0]);
+  // Ingen import-overlay, ingen textmarkering — samma skydd som på korten.
+  const side = await page.evaluate(() => ({
+    ingestArmed: ['Drop to add to your catalog', 'Släpp för att lägga till i din katalog'].some((w) => document.body.innerText.includes(w)),
+    selected: String(window.getSelection && window.getSelection()).trim(),
+  }));
+  expect(side.ingestArmed).toBe(false);
+  expect(side.selected).not.toContain(before[0]);
 });

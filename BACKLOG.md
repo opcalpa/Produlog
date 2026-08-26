@@ -997,6 +997,26 @@ Regeln bor i `lib/dragTypes` bredvid den som SÄTTER typerna, så de inte kan gl
 Nytt internt drag → sätt märket först.
 
 ---
+id: table-column-drag
+status: done
+priority: P2
+tags: [catalog, dnd, table, ux]
+created: 2026-08-26
+done: 2026-08-26 — kolumnrubrikerna i tabell-läget bär nu samma grepp som kortens fält
+  (useFieldDrag i PreviewTable, onReorderColumn genom DocumentPreview). Ordningen skrivs till
+  catalogSelectedColumns — tabellens egen sanning och samma väg som vänstermenyns kolumnlista.
+  Vakt: andra testet i tests/e2e/field-grip-drag.spec.js (byter till Table via UI, riktigt
+  musdrag på rubriken). A/B: med hooken inert faller testet.
+---
+## Kolumner gick inte att flytta i tabell-läget — det fanns inget drag alls på canvasen
+Calle 2026-08-26, sekunden efter att kortens grepp börjat fungera: "däremot verkar jag inte
+kunna flytta om kolumner i Table läge". Mätt: useFieldDrag satt bara i PreviewCards och
+PreviewGrid; PreviewTable hade varken hook, draggable eller onDragStart. Enda vägen var att dra
+i vänstermenyns kolumnlista. Tabellens ordning är dessutom en ANNAN källa än kortens
+(catalogSelectedColumns vs cardFieldOrder), så flytten måste skriva dit — annars hade
+vänstermenyn och katalogen sagt olika saker om samma kolumn.
+
+---
 id: field-grip-discoverability
 status: done
 priority: P2

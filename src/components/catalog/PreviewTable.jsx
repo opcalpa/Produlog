@@ -7,6 +7,7 @@ import { applyStyle, overrideStyle, cellElementId, cardElementId, nameElementId,
 import { nameStyle, metaStyle, columnHeaderStyle } from './roleTypography';
 import ColorChips, { parseColors } from './ColorChips';
 import { resolveImageRoleColumns, resolveImageRoleColumnPositions } from '../../lib/imageRoleColumns';
+import useFieldDrag from './useFieldDrag';
 
 // Light-weight role-name capitaliser for table header cells. Avoids dragging
 // the full IMAGE_ROLES + i18n table in here — Table header text is short
@@ -100,12 +101,22 @@ function FallbackThumbnail({ src, size, bgColor, productName, sku, categoryName,
 }
 
 const PreviewTable = forwardRef(function PreviewTable(
-  { headers, rows, selectedColumns, documentStyles, imageLookup, skuColumnIndex, accessories },
+  { headers, rows, selectedColumns, documentStyles, imageLookup, skuColumnIndex, accessories, onReorderColumn, fieldLabels },
   ref
 ) {
   const visibleHeaders = selectedColumns.map((i) => headers[i]).filter(Boolean);
   const ds = documentStyles || {};
   const overrides = useCatalogPageStore((s) => s.overrides);
+
+  // Dra en KOLUMNRUBRIK för att flytta kolumnen — samma hook som korten, så
+  // gesten, greppet och skyddet mot text-drag/tolknings-overlay är identiska.
+  // Kolumnrubriken är redan ett eget objekt (data-role tableColumnHeader), så
+  // greppet får samma hem som fältgreppet har på korten. Inert (renderar
+  // ingenting) utan handler: mätpasset och PDF:en förblir byte-identiska.
+  // `onReorder(fromCi, toCi)` får riktiga kolumnindex; ordningen ägs av
+  // catalogSelectedColumns, inte av cardFieldOrder (Calle 2026-08-26).
+  const columnDrag = useFieldDrag(onReorderColumn, fieldLabels);
+  const TH_ROW = '__thead';
 
   // P1a images-as-roles: Table renders ONE image column per declared role.
   // Position per role comes from imageRoleColumnPositions; ties resolve in
@@ -266,11 +277,15 @@ const PreviewTable = forwardRef(function PreviewTable(
                 <th
                   key={col.header.id}
                   className={`${cellBorderClass} px-3 py-2 text-left`}
-                  style={applyStyle({ ...thStyle, ...columnHeaderStyle(ds) }, overrideStyle(overrides, thEid))}
+                  // fieldStyle sist: position:relative för greppet, user-select
+                  // none, och lyft klippning vid hover — samma som på korten.
+                  style={Object.assign(applyStyle({ ...thStyle, ...columnHeaderStyle(ds) }, overrideStyle(overrides, thEid)), columnDrag.fieldStyle(TH_ROW, col.realIndex))}
                   data-style-target="header-bg" data-style-label="Header bg & color"
                   data-element-id={thEid}
                   data-role={ROLE.columnHeader}
+                  {...columnDrag.fieldProps(TH_ROW, col.realIndex)}
                 >
+                  {columnDrag.handle(TH_ROW, col.realIndex)}
                   {titleHidden ? '' : ((ds.columnTitleOverrides || {})[col.realIndex] || swappedTitle || col.header.name)}
                 </th>
               );

@@ -133,6 +133,11 @@ export default function DocumentPreview({
   onReorderField,
   fieldLabels,
   onFieldContextMenu,
+  // Tabell-läget: dra en KOLUMNRUBRIK för att flytta kolumnen. Samma hook och
+  // samma frånvaro-regel som onReorderField (Calle 2026-08-26: "verkar jag
+  // inte kunna flytta om kolumner i Table läge" — det fanns inget drag alls).
+  onReorderColumn,
+  columnLabels,
   // Inline editing props
   editingPageId,
   selectedElementIds,
@@ -1007,7 +1012,7 @@ export default function DocumentPreview({
                       ) : isCards ? (
                         <PreviewCards headers={headers} rows={entry.rows} selectedColumns={selectedColumns} documentStyles={documentStyles} imageLookup={imageLookup} skuColumnIndex={skuColumnIndex} accessories={accessories} onReorderField={onReorderField} fieldLabels={fieldLabels} onFieldContextMenu={onFieldContextMenu} />
                       ) : (
-                        <PreviewTable headers={headers} rows={entry.rows} selectedColumns={selectedColumns} documentStyles={documentStyles} imageLookup={imageLookup} skuColumnIndex={skuColumnIndex} accessories={accessories} />
+                        <PreviewTable headers={headers} rows={entry.rows} selectedColumns={selectedColumns} documentStyles={documentStyles} imageLookup={imageLookup} skuColumnIndex={skuColumnIndex} accessories={accessories} onReorderColumn={onReorderColumn} fieldLabels={columnLabels} />
                       )
                     ) : (
                       <SpecialPagePreview page={entry.page} tocCategories={tocCategories} documentStyles={documentStyles} categoryPageMap={categoryPageMap} bareMode={bareMode} editable={inlineEditable} zoom={zoom} />
@@ -1073,7 +1078,7 @@ export default function DocumentPreview({
                   ) : isCards ? (
                     <PreviewCards headers={headers} rows={entry.rows} selectedColumns={selectedColumns} documentStyles={documentStyles} imageLookup={imageLookup} skuColumnIndex={skuColumnIndex} accessories={accessories} onReorderField={onReorderField} fieldLabels={fieldLabels} onFieldContextMenu={onFieldContextMenu} />
                   ) : (
-                    <PreviewTable headers={headers} rows={entry.rows} selectedColumns={selectedColumns} documentStyles={documentStyles} imageLookup={imageLookup} skuColumnIndex={skuColumnIndex} accessories={accessories} />
+                    <PreviewTable headers={headers} rows={entry.rows} selectedColumns={selectedColumns} documentStyles={documentStyles} imageLookup={imageLookup} skuColumnIndex={skuColumnIndex} accessories={accessories} onReorderColumn={onReorderColumn} fieldLabels={columnLabels} />
                   )
                 ) : (
                   <SpecialPagePreview page={entry.page} tocCategories={tocCategories} documentStyles={documentStyles} categoryPageMap={categoryPageMap} bareMode />
