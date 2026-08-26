@@ -987,7 +987,9 @@ importerade en länk när hon möblerade om ett kort.
 Mätt i Chrome: `dragenter` med bara `text/plain` → overlayens copy ("Släpp", "länk") tändes.
 Ett interntdrag sätter exakt den typen.
 
-**Fix:** privat MIME-typ `application/x-produlog-internal` som varje internt drag sätter
+**FÖLJDFIX 2026-08-26 (Calle rapporterade från LIVE att sidan FORTFARANDE blurrades):** märket räckte inte. Han drog i TEXTEN, inte i greppet — webbläsaren startar då sitt EGET text-drag (text/plain + text/html) som ingen av våra handlers hann märka. Bred spärr tillagd: BrandIngestOverlay lyssnar på dragstart/dragend i capture-fas och behandlar allt drag som BÖRJAT i dokumentet som internt. Ett yttre släpp (fil, mapp, länk) föregås aldrig av ett dragstart hos oss. 🔑 Lärdom: att märka de drag VI startar täcker bara de drag vi kommer på att märka; att fråga "började det här hos oss?" täcker alla. Verifierat: text-drag tyst, CSV från Finder tolkas fortfarande.
+
+**Ursprunglig fix:** privat MIME-typ `application/x-produlog-internal` som varje internt drag sätter
 FÖRST; `isIngestableDrag` kollar märket före nyttolasten och returnerar false för allt som
 bär det. Bildbibliotekets `application/x-catalog-asset` var redan privat och gick fri —
 fältdraget var den enda boven (mätt: bara två `setData`-anrop finns i hela src/).

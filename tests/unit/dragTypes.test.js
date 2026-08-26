@@ -50,3 +50,37 @@ describe('isIngestableDrag', () => {
     expect(isIngestableDrag(dt('application/json'))).toBe(false);
   });
 });
+
+// 🔑 Den breda spärren, tillagd 2026-08-26 efter Calles rapport från LIVE:
+// sidan blurrades fortfarande mitt i ett katalogdrag. Orsaken var att han drog
+// i TEXTEN, inte i greppet — webbläsaren startar då sitt EGET text-drag som
+// bär text/plain och som ingen av våra handlers hann märka. Att märka de drag
+// vi själva startar täcker bara de drag vi kommer på att märka; att fråga
+// "började det här hos oss?" täcker alla.
+describe('isIngestableDrag — drag som börjar inne i appen', () => {
+  it('säger NEJ till ETT VARJE internt drag, oavsett nyttolast', () => {
+    for (const types of [['text/plain'], ['text/uri-list'], ['Files'], ['text/plain', 'text/html']]) {
+      expect(
+        isIngestableDrag(dt(...types), { internalDragActive: true }),
+        `internt drag med ${types.join('+')}`,
+      ).toBe(false);
+    }
+  });
+
+  it('täcker webbläsarens egna text-drag, som saknar vårt märke helt', () => {
+    // Exakt formen på ett drag av markerad text i Chrome.
+    const textDrag = dt('text/plain', 'text/html');
+    expect(isIngestableDrag(textDrag), 'utan spärren ser det ut som en import').toBe(true);
+    expect(isIngestableDrag(textDrag, { internalDragActive: true })).toBe(false);
+  });
+
+  it('släpper fortfarande igenom ett YTTRE släpp — spärren är av då', () => {
+    // En fil från Finder föregås aldrig av ett dragstart i vårt dokument.
+    expect(isIngestableDrag(dt('Files'), { internalDragActive: false })).toBe(true);
+    expect(isIngestableDrag(dt('text/uri-list'), { internalDragActive: false })).toBe(true);
+  });
+
+  it('utelämnad flagga betyder yttre drag (bakåtkompatibelt default)', () => {
+    expect(isIngestableDrag(dt('Files'))).toBe(true);
+  });
+});

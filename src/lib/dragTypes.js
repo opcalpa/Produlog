@@ -33,10 +33,27 @@ const INGESTABLE_TYPES = ['Files', 'text/uri-list', 'text/plain'];
 /**
  * Bär detta drag något tolkningen ska reagera på?
  *
- * Ett internt drag ger ALLTID false, oavsett vilka andra typer det råkar sätta.
- * Ordningen är hela poängen: märket kollas före nyttolasten.
+ * TVÅ SPÄRRAR, i ordning:
+ *
+ * 1. `internalDragActive` — draget BÖRJADE inne i appen. Detta är den breda
+ *    spärren och den som faktiskt räcker: ett släpp utifrån (en fil från
+ *    Finder, en länk från adressfältet, en mapp) har ALDRIG föregåtts av ett
+ *    `dragstart` i vårt eget dokument. Allt som har det är per definition
+ *    användarens egen möblering.
+ *
+ *    🔑 Den här spärren tillkom 2026-08-26 efter att Calle rapporterade att
+ *    sidan fortfarande blurrades med "släpp för att tolka" mitt i ett drag i
+ *    katalogen — på LIVE. Märket i punkt 2 räckte inte, för han drog i
+ *    TEXTEN, inte i greppet: webbläsaren startar då ett eget text-drag som
+ *    bär `text/plain` och som ingen av våra handlers hade satt något märke på.
+ *    Lärdomen: att märka de drag VI startar täcker bara de drag vi kommer på
+ *    att märka. Att fråga "började det här hos oss?" täcker alla.
+ *
+ * 2. Vårt eget märke — kvar som andra försvarslinje och som dokumentation av
+ *    avsikten hos de drag vi själva startar.
  */
-export function isIngestableDrag(dataTransfer) {
+export function isIngestableDrag(dataTransfer, { internalDragActive = false } = {}) {
+  if (internalDragActive) return false;
   const types = dataTransfer?.types;
   if (!types) return false;
   const list = Array.from(types);

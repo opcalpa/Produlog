@@ -37,8 +37,8 @@ const INTENT_META = {
 // SÄTTER typerna. Den gamla varianten här sa ja till allt med `text/plain` —
 // vilket ett internt fältdrag också sätter — så att möblera om ett kort tände
 // tolkningsläget och kunde sluta i ett import-fel. Se dragTypes.js.
-function dragHasPayload(e) {
-  return isIngestableDrag(e.dataTransfer);
+function dragHasPayload(e, internalDragActive) {
+  return isIngestableDrag(e.dataTransfer, { internalDragActive });
 }
 
 export default function BrandIngestOverlay() {
@@ -48,12 +48,26 @@ export default function BrandIngestOverlay() {
   const [running, setRunning] = useState(false);
   const [result, setResult] = useState(null);   // runIngestIntent result + { intent }
   const depth = useRef(0);
+  // Började draget inne i appen? Ett släpp UTIFRÅN (fil från Finder, länk från
+  // adressfältet, mapp) föregås aldrig av ett `dragstart` i vårt dokument.
+  // Se dragTypes.js för varför den här spärren behövdes utöver märket.
+  const internalDrag = useRef(false);
 
-  const reset = useCallback(() => { depth.current = 0; setDragging(false); }, []);
+  const reset = useCallback(() => {
+    depth.current = 0;
+    internalDrag.current = false;
+    setDragging(false);
+  }, []);
 
   useEffect(() => {
+    // Ett drag som STARTAR i appen tillhör användarens möblering, aldrig
+    // importen. Capture-fas: flaggan måste vara satt innan något dragenter
+    // hinner läsas, och innan ev. stopPropagation uppströms.
+    const onDragStart = () => { internalDrag.current = true; };
+    const onDragEnd = () => { internalDrag.current = false; };
+
     const onEnter = (e) => {
-      if (!dragHasPayload(e)) return;
+      if (!dragHasPayload(e, internalDrag.current)) return;
       depth.current += 1;
       setDragging(true);
     };
@@ -63,12 +77,12 @@ export default function BrandIngestOverlay() {
     };
     const onOver = (e) => {
       // Allow drops on otherwise-inert areas of the app.
-      if (dragHasPayload(e)) e.preventDefault();
+      if (dragHasPayload(e, internalDrag.current)) e.preventDefault();
     };
     const onDrop = (e) => {
       // A specific zone (Kaisa / library / canvas) already took it → stay out.
       if (e.defaultPrevented) { reset(); return; }
-      if (!dragHasPayload(e)) { reset(); return; }
+      if (!dragHasPayload(e, internalDrag.current)) { reset(); return; }
       e.preventDefault();
       reset();
       const files = Array.from(e.dataTransfer.files || []);
@@ -121,6 +135,8 @@ export default function BrandIngestOverlay() {
       setResult(null);
       setDialog({ cls, payload: { url } });
     };
+    window.addEventListener('dragstart', onDragStart, true);
+    window.addEventListener('dragend', onDragEnd, true);
     window.addEventListener('dragenter', onEnter);
     window.addEventListener('dragleave', onLeave);
     window.addEventListener('dragover', onOver);
@@ -128,6 +144,8 @@ export default function BrandIngestOverlay() {
     window.addEventListener('paste', onPaste);
     window.addEventListener('produlog:ingest-url', onIngestUrl);
     return () => {
+      window.removeEventListener('dragstart', onDragStart, true);
+      window.removeEventListener('dragend', onDragEnd, true);
       window.removeEventListener('dragenter', onEnter);
       window.removeEventListener('dragleave', onLeave);
       window.removeEventListener('dragover', onOver);
