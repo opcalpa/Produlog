@@ -449,6 +449,33 @@ mallen efter val (i dag: okänt).
 action:'shown'|'tried'}` + `template_flip {from, to, axes, anchor:'chapter'|'collection'}`.
 
 ---
+id: grouping-is-document-data
+status: todo
+priority: P1
+tags: [bugfix, pagination, pdf, architecture, conductor]
+created: 2026-08-26
+---
+## Grupperingen försvinner vid omladdning och når aldrig PDF:en — den är UI-state, inte dokument
+MÄTT 2026-08-26 (lokal dev, Nordbrenn): GRUPPERA EFTER → Main ger 2 kapitelrubriker (INDOOR,
+OUTDOOR) → omladdning → **0**. `groupBy` är `useState` i `CatalogPage.jsx:198`: ingen store,
+ingen moln-synk, ingen delningslänk — och `?bare=1` monterar CatalogPage fräsch, så **PDF:en kan
+aldrig visa kapitel** oavsett vad editorn visar. Cowork-fyndet "Erbjudandet lovar gruppering men
+landar 'Ingen (platt lista)'" är symptomet: `buildCatalogPlan.js:114` räknar ut `groupBy` och
+skriver det i sammanfattningen, men ingenting applicerar det.
+→ *Användaren grupperar sin katalog i kapitel, exporterar, och PDF:en är en platt lista.*
+
+Fix (specen `specs/kapitel-som-ankare-2026-08.md`, punkt 1): `useCatalogPageStore.grouping =
+{ primaryRole, secondaryRole, showPrimaryImage, showSecondaryImage }` — nycklad på kolumnens
+ROLL (`category-1`/`-2`, se `categoryColumns.js`), inte index. Persisteras, synkas, bärs i
+delningslänken, läses av bare. `LayoutPanel.jsx:228–257` skriver dit; CatalogPage härleder
+`groupBy` (index) ur rollerna. `buildCatalogPlan` applicerar sin `groupBy` så planen gör det
+den lovar. **Additivt:** `grouping === undefined` = av, exakt som i dag — ingen befintlig
+katalog får rubriker den inte bett om. Vakt: unit-test på roll→index-härledningen +
+Playwright: gruppera → reload → rubriker kvar → `?bare=1` → samma rubriker.
+Förutsättning för `chapter-scoped-layout` och `template-building-blocks-flip`; värd att göra
+även om de aldrig byggs.
+
+---
 id: chapter-scoped-layout
 status: todo
 priority: P2
@@ -456,19 +483,29 @@ tags: [engine, pagination, templates, architecture]
 created: 2026-08-26
 ---
 ## Kapitel med egen layout — renderare och paginering per kategori, inte per dokument
-Förutsättningen för `template-building-blocks-flip`. I dag väljs renderaren en gång
-(`pickRenderer(documentStyles)`, DocumentPreview.jsx:190) och EN paginator mäter hela
-produktflödet. Ett kapitel (kategori-start, roll-taggad kolumn) med egen `layout`/`cardsPerRow`/
-`productImageRatio`/täthet kräver: (1) `documentStyles.chapterStyles: { "<kategorivärde>":
-{ …formnycklar } }` — nycklat på VÄRDE som `page-scope-data-pages` föreslår, så det följer med i
-sparade mallar och överlever paginering per definition; (2) att `__data_pages__`-expansionen
-delar flödet i kapitel och kör rätt paginator per kapitel med kapitlets sammanslagna stil;
-(3) att `?bare=1` (PDF) och delningslänken renderar identiskt — det är samma expansion.
-Skyddsräcke: bara FORMNYCKLAR i chapterStyles (layout, cardsPerRow, gap, ratio, cardDensity,
-categoryHeaderStyle) — aldrig färger/typsnitt, de är identitet och bor på dokumentet. Grind:
-design-lint-fixture med två kapitel i olika layout, sidbalans mätt (inga halvtomma sidor vid
-kapitelgränsen utan att `full-page`-headern valts). Mät kostnaden först: en katalog med 5 kapitel
-× olika layout ska paginera under samma tid som i dag ± 20 %, annars är det fel skärning.
+Förutsättningen för `template-building-blocks-flip`. **Beslutet är skrivet och mätt i
+`specs/kapitel-som-ankare-2026-08.md`** (kanonisk källa, 2026-08-26) — läs den före kod. Kort:
+
+- **Kapitel = primärkategorins basvärde** (samma nyckel som `categoryImages`, kaskad via
+  `renameCategoryValue`). Finns bara när gruppering är på → `grouping-is-document-data` först.
+- **Stilen bor i `documentStyles.chapterStyles[värde]`**: formnycklar + sidmöbler (bg, marginal,
+  `lifestyle*`), aldrig typsnitt/accent. Säkert från mall-läckage — `SaveAsTemplateModal`
+  kopierar en allow-lista. Får Ångra, synk, delningslänk och bare gratis.
+- **Motorn:** `splitByGroupHeaders` → per kapitel `effective = documentStyles ⊕ chapterStyles`
+  → `pickRenderer(effective)`; EN `useChapterPagination` med ref-karta och N hidden
+  mätcontainrar; `offsetTop`-vandringen lyfts ur `useCardPagination.js:87–131` till en ren,
+  testad `chunkByVisualRows` (cards och grid delar den — i dag duplicerad).
+- **Brytregeln:** ett kapitel vars form skiljer sig från föregående börjar på ny sida. Identisk
+  form flyter ihop = dagens väg = nollregression (en katalog utan `chapterStyles` ska ge
+  byte-identiska `pages`, vaktat med test).
+- **Bonus:** miljöbild-zonens "konstant fotavtryck"-invariant gäller då per kapitel → Calles
+  per-sida-önskan får svaret "per kapitel", och `page-scope-data-pages` löses utan sidankare.
+- **Utanför v1:** tabell/editorial-kapitel, specialsidor mellan kapitel.
+
+Grindar: design-lint-fixture med två kapitel i olika layout; 5 kapitel × olika layout paginerar
+inom ± 20 % av i dag (mätt); TOC:ens sidkarta oförändrad. Öppna beslut (a)–(d) i specen är
+Calles. Ordning: 0 gruppering (½ dag) → 1 modell + ren chunker (1 dag) → 2 mätning per kapitel +
+brytregel (1–2 dagar) → 3 UI = flip-kortet (1 dag).
 
 ---
 id: ingest-identity-factors
