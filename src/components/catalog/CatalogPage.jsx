@@ -17,6 +17,7 @@ import TryThisCard from '../onboarding/TryThisCard';
 import useImageLookup from '../../hooks/useImageLookup';
 import useAutoCutout from '../../hooks/useAutoCutout';
 import useUndoRedo from '../../hooks/useUndoRedo';
+import { registerUndoImpl } from '../../lib/undoBus';
 import TemplateAppliedToast from './TemplateAppliedToast';
 import useIsMobile from '../../hooks/useIsMobile';
 import useImageStore from '../../store/useImageStore';
@@ -67,18 +68,38 @@ export default function CatalogPage({ forceBare = false } = {}) {
   const setDocumentStyle = useCatalogPageStore((s) => s.setDocumentStyle);
   const specialPages = useCatalogPageStore((s) => s.specialPages);
 
-  // Undo/Redo for catalog page store
+  // Undo/Redo for catalog page store.
+  //
+  // 🔑 `catalogSelectedColumns` ÄR MED, trots att den bor i en ANNAN store.
+  // Cowork (allvarligt, 2026-08-27): "Hide this field — Category" lämnade
+  // Ångra-knappen grå. Fältet är inte en preferens i praktiken — att dölja det
+  // ändrar VARJE kort på VARJE sida, alltså precis den sortens katalogbreda
+  // regel som måste gå att ta tillbaka med ett klick. Datat FLYTTAS inte hit
+  // (sju payload-vägar bär uiPrefs som det är); historiken läser och skriver
+  // bara båda stores i samma ögonblicksbild, så de kan inte glida isär.
+  //
+  // `_nextId` är också med: den gamla store-stacken bar den, och utan den kan
+  // en ångrad sid-tillägg återanvända ett id som fortfarande refereras.
   const { snapshot, undo, redo, canUndo, canRedo } = useUndoRedo(
     useCallback(() => {
-      const { specialPages, pageOrder, documentStyles, overrides } = useCatalogPageStore.getState();
-      return { specialPages, pageOrder, documentStyles, overrides };
+      const { specialPages, pageOrder, _nextId, documentStyles, overrides } = useCatalogPageStore.getState();
+      const { catalogSelectedColumns } = useUiPrefsStore.getState();
+      return { specialPages, pageOrder, _nextId, documentStyles, overrides, catalogSelectedColumns };
     }, []),
     useCallback((state) => {
-      useCatalogPageStore.setState(state);
+      const { catalogSelectedColumns, ...pageState } = state;
+      useCatalogPageStore.setState(pageState);
+      // setPref persisterar uiPrefs på sitt eget sätt — gå via den publika
+      // vägen i stället för att skriva nyckeln här (skyddsräcke 1).
+      useUiPrefsStore.getState().setPref('catalogSelectedColumns', catalogSelectedColumns ?? null);
       const { specialPages, pageOrder, _nextId, documentStyles, overrides } = useCatalogPageStore.getState();
       localStorage.setItem(catalogKey(), JSON.stringify({ specialPages, pageOrder, _nextId, documentStyles, overrides }));
     }, [])
   );
+
+  // Storen (och därmed de ~20 ställen som redan kallar `snapshot()`) pekas mot
+  // den här historiken. Se src/lib/undoBus.js för varför det behövdes.
+  useEffect(() => registerUndoImpl({ snapshot, undo, redo }), [snapshot, undo, redo]);
 
   // Vilka typsnittsfamiljer ska hämtas från Google Fonts?
   //
@@ -294,6 +315,11 @@ export default function CatalogPage({ forceBare = false } = {}) {
           // simply reflects what just happened on the page.
           const current = selectedColumns.filter((i) => i !== ci);
           if (current.length === 0) return; // never empty the card entirely
+          // Att dölja ett fält träffar varje kort på varje sida och syns inte
+          // som en markering någonstans — det är den ändring som allra mest
+          // behöver en väg tillbaka (Cowork: "den enda faktiskt oåterkalleliga
+          // känslan i hela passet").
+          snapshot();
           setPref('catalogSelectedColumns', current);
         },
       },
@@ -303,7 +329,7 @@ export default function CatalogPage({ forceBare = false } = {}) {
       { divider: true },
       { label: t('ctxProducts'), fn: () => navigate('/') },
     ];
-  }, [fieldMenu, headers, selectedColumns, setPref, setDocumentStyle, t, navigate]);
+  }, [fieldMenu, headers, selectedColumns, setPref, setDocumentStyle, snapshot, t, navigate]);
 
   const [replaceImageTarget, setReplaceImageTarget] = useState(null);
   const [inspectorImageTarget, setInspectorImageTarget] = useState(null);

@@ -5207,7 +5207,21 @@ Alt+↑/↓ på markerat fält (bara när fältet är selekterat, inte i rutnät
 
 ---
 id: cowork-field-order-no-undo
-status: todo
+status: done
+done: 2026-08-27 — BYGGT (Opus). Roten var STÖRRE än kortet gissade: det fanns två ångra-historiker
+  som inte visste om varandra, OCH två Cmd+Z-lyssnare. `useUndoRedo` (som verktygsradens knapp läser
+  `canUndo` ur) bevakade documentStyles; `useCatalogPageStore._undoStack` gjorde det INTE — men fick
+  alla ~20 `snapshot()`-anrop (fria objekt, omslagets transform, sidredigeraren, Kaisas förslag), och
+  dess `undo()` nåddes bara av sidredigerarens EGEN tangentlyssnare. Knappen och tangenten läste
+  alltså olika historiker. Fix: `src/lib/undoBus.js` — storens `snapshot/undo/redo` behåller sitt API
+  men delegerar till den enda riktiga historiken, så alla tjugo anropsställen blev ångerbara utan att
+  röras; sidredigerarens dubbla Cmd+Z togs bort (hade annars gett TVÅ ångringar per tryck);
+  `catalogSelectedColumns` (dolda fält) och `_nextId` ingår nu i ögonblicksbilden — datat flyttas
+  INTE, historiken läser bara båda stores samtidigt; snapshot före "Dölj det här fältet".
+  Verifierat live (Chrome :9003): knappen `disabled` vid start → dölj fält → tänds → klick → fältet
+  OCH den sparade kolumnlistan tillbaka (null → [1,5,4] → null); två ändringar + en Cmd+Z = exakt
+  ett steg. Tester: 5 unit (undoBus) + 2 e2e, alla A/B-bevisade. 487 unit, 26 e2e, lint rent.
+kvar: toast med "Ångra"-länk efter dölj (kortets punkt 4) — knappen räcker nu, toasten är polish.
 priority: P1
 tags: [catalog, undo, bugfix, cowork, cleanup]
 created: 2026-08-27

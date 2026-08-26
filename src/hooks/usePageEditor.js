@@ -127,17 +127,15 @@ export default function usePageEditor(pageId, pageWidthPx, pageHeightPx) {
       const isMod = e.metaKey || e.ctrlKey;
       const store = useCatalogPageStore.getState();
 
-      // Undo / Redo — always available in catalog
-      if (isMod && e.key === 'z' && !e.shiftKey) {
-        e.preventDefault();
-        store.undo();
-        return;
-      }
-      if (isMod && e.key === 'z' && e.shiftKey) {
-        e.preventDefault();
-        store.redo();
-        return;
-      }
+      // 🔑 CMD+Z LÅG HÄR OCKSÅ, OCH DET VAR EN AV TVÅ ORSAKER TILL ATT ÅNGRA
+      // KÄNDES TRASIGT. `useUndoRedo` har en egen window-lyssnare för samma
+      // tangent; den här kallade storens undo, som poppade en ANNAN stack (utan
+      // documentStyles). Två lyssnare, två historiker, samma tangent — vilken
+      // som "vann" berodde på vad som råkat snapshottas. Sedan 2026-08-27 är
+      // storens undo/redo delegerade till samma historik, så att låta blocket
+      // stå kvar hade gett TVÅ ångringar per tryck. Tangenten ägs nu av
+      // useUndoRedo ensam; verktygsradens knapp och tangenten kan inte längre
+      // säga emot varandra.
 
       if (!pageId) return;
 

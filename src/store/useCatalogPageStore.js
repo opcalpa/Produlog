@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import { saveStore } from '../lib/cloudStorage';
 import { catalogKey } from '../lib/workspaceKey';
 import { defaultCoverFields } from '../lib/coverObjects';
+import { takeUndoSnapshot, performUndo, performRedo } from '../lib/undoBus';
 
 const defaultDocumentStyles = {
   fontFamily: 'Arial',
@@ -219,8 +220,6 @@ if (stored?.pageOrder) {
   }
 }
 
-const MAX_UNDO = 50;
-
 const useCatalogPageStore = create((set, get) => ({
   specialPages: stored?.specialPages ?? { ...defaultSpecialPages },
   pageOrder: stored?.pageOrder ?? [...defaultPageOrder],
@@ -235,47 +234,28 @@ const useCatalogPageStore = create((set, get) => ({
   overrides: stored?.overrides ?? {},
 
   // --- Undo / Redo ---
-  _undoStack: [],
-  _redoStack: [],
-
+  // 🔑 EN HISTORIK, INTE TVÅ. Fram till 2026-08-27 hade storen en EGEN
+  // undo-stack här som saknade `documentStyles` — alltså all typografi, layout
+  // OCH fältordningen. Ett tjugotal ställen kallade `snapshot()` och trodde att
+  // saken därmed var ångerbar; verktygsradens knapp läste under tiden en helt
+  // annan historik (useUndoRedo) och stod kvar `disabled`. Cowork mätte
+  // resultatet: dra ett fält, byt fältordning eller dölj ett fält → Ångra grå,
+  // Cmd+Z gör ingenting.
+  //
+  // API:t behålls exakt som det var, så inget av de tjugo anropsställena behöver
+  // röras — men de tre metoderna delegerar nu till den enda riktiga historiken
+  // (src/lib/undoBus.js). Utanför katalogen är de tysta no-ops, vilket är rätt:
+  // PDF-renderaren och testerna har ingen ångra-yta.
   snapshot() {
-    const { specialPages, pageOrder, _nextId, overrides, _undoStack } = get();
-    const snap = JSON.parse(JSON.stringify({ specialPages, pageOrder, _nextId, overrides }));
-    const next = [..._undoStack, snap];
-    if (next.length > MAX_UNDO) next.shift();
-    set({ _undoStack: next, _redoStack: [] });
+    takeUndoSnapshot();
   },
 
   undo() {
-    const { _undoStack, _redoStack, specialPages, pageOrder, _nextId, overrides } = get();
-    if (_undoStack.length === 0) return;
-    const current = JSON.parse(JSON.stringify({ specialPages, pageOrder, _nextId, overrides }));
-    const prev = _undoStack[_undoStack.length - 1];
-    set({
-      specialPages: prev.specialPages,
-      pageOrder: prev.pageOrder,
-      _nextId: prev._nextId,
-      overrides: prev.overrides ?? {},
-      _undoStack: _undoStack.slice(0, -1),
-      _redoStack: [..._redoStack, current],
-    });
-    persist(get);
+    performUndo();
   },
 
   redo() {
-    const { _undoStack, _redoStack, specialPages, pageOrder, _nextId, overrides } = get();
-    if (_redoStack.length === 0) return;
-    const current = JSON.parse(JSON.stringify({ specialPages, pageOrder, _nextId, overrides }));
-    const next = _redoStack[_redoStack.length - 1];
-    set({
-      specialPages: next.specialPages,
-      pageOrder: next.pageOrder,
-      _nextId: next._nextId,
-      overrides: next.overrides ?? {},
-      _undoStack: [..._undoStack, current],
-      _redoStack: _redoStack.slice(0, -1),
-    });
-    persist(get);
+    performRedo();
   },
 
   togglePage(id) {
