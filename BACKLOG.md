@@ -379,7 +379,7 @@ här grinden går att skilja från spara/exportera i tratten.
 
 ---
 id: template-building-blocks-flip
-status: todo
+status: doing
 priority: P1
 tags: [templates, design, kaisa, plg, architecture, key]
 created: 2026-08-26
@@ -454,6 +454,18 @@ VERIFIERAT (lokal dev :5003): URL-import → källboken äger sex fält → appl
 formen är mallens (grid, 2-upp, templateId luxury-noir), papperet varumärkets mörkaste (#1b2a41
 via noir-strategin), typsnitten Playfair/Karla kvar, namn 16,5:1, pris 5,74:1. 391 unit-test
 gröna, **design-lint 11/11 gröna** (hela mallbiblioteket).
+
+**UI:T LEVERERAT 2026-08-26 — OCH CALLE HADE RÄTT OM ATT DET BLEV TUNT.** Chippen finns
+(`ChapterFlips` i elementBodies.jsx, verifierat live: Indoor 4-upp 1:1, Outdoor orört,
+identitet orörd, återställning funkar). Men kandidaterna byggs ur MALLARNAS form, och mallarna
+skiljer sig nästan bara på identitet plus tre tal — så när identiteten skalas bort återstår
+"per rad · bildformat". Det är inte ett UI-fel utan en sanning om biblioteket: elva identiteter,
+fyra sätt att disponera en produktsida. **Kandidatkällan var fel, mekanismen är rätt.**
+Papperet rörs redan aldrig (`formPatchOf` utesluter catalogBgColor) — Calles krav "enhetligt
+papper genom hela katalogen" var uppfyllt från start. Pivot: byt källa till
+`presentation-dispositions` (nytt kort) — samma chip, samma motor, riktiga dispositioner.
+Beslutssidan `Design/chapter-flip-decisions.html` kvarstår för namn/miniatyr; fråga 02
+(papper) är avgjord: aldrig.
 
 Ytor (efter granskningen): (1) Inspektorn när ett kapitel (kategorirubrik) är valt: chip-raden
 "Gör kapitlet mer →"; (2) Kaisa: "gör Sovrum mer lookbook" → förslag med kvitto + Ångra; (3)
@@ -709,6 +721,77 @@ inline · banner · editorial · overlay · full-page; värdet föll tyst tillba
 pagineringen (`useCardPagination` reserverar höjd per header-stil). Samma svep: Inspektorns
 `fontSize`-golv 8 stoppar Japanese Margins 7 pt från att kunna återställas efter en ändring —
 sänk golvet till 6 med varning under 7 (handoffens "warn below 7").
+
+---
+id: presentation-dispositions
+status: todo
+priority: P1
+tags: [templates, design, engine, key]
+created: 2026-08-26
+---
+## Dispositioner — verklighetsbaserade sätt att disponera en produktsida, oberoende av identitet
+Calle 2026-08-26, efter att ha sett flip-chippen: "min grundtanke var att man kunde flippa
+mellan olika sätt att presentera produkterna på … verklighetsbaserade typiska
+katalogpresentationsdisponeringar, som hålls ihop av genomgående fonts osv … en annan templates
+sätt att disponera ytan/produktinfon, brandstory-infon, med dividers osv, utan att tappa
+grundidentiteten." Det de gamla Visual-presetsen (Cards/Grid/Editorial + Featured) var på väg
+mot innan de blev siffror (per rad · etiketter) i layout-omskrivningen.
+
+En DISPOSITION är ett namngivet, identitetsneutralt upplägg av en produktsida: vilken
+renderare, hur många per rad, bildformat, var texten sitter, avdelare, om det finns
+hjältekort/miljöbild-zon/spec-tabell. Den bär ALDRIG typsnitt, papper eller accent — det är
+identiteten, och den är katalogens. Varje mall väljer EN disposition som default; användaren
+byter per kapitel via flip-chippen ("Gör kapitlet mer →"), som då får en riktig kandidatkälla.
+
+Bibliotek att bygga (ur de 19 referenskatalogerna, DNA-först som mallarna):
+1. **Klassiskt rutnät** — 3-upp, 3:4, namn/pris/SKU-rad, hårlinje mellan rader. (finns ≈ cards)
+2. **Lookbook** — 2-upp stor bild, tunn bildtextremsa under, ingen beskrivning. (finns ≈ grid)
+3. **Uppslag** — en produkt, bild vänster 55 % / text höger. (finns = editorial)
+4. **Hjälte + rutnät** — första produkten 2×2, resten 3-upp. (finns = featuredMode)
+5. **Specifikationsblad** — hjältebild + spec-TABELL under (attribut i rader). NY renderare.
+6. **Tillbehörsblock** — huvudprodukt + tillbehören i en rad under. (tillbehörssystemet finns)
+7. **Miljö-uppslag** — miljöbild-zon vänster, produkter höger. (lifestyle-zonen finns)
+8. **Provark** — 4-upp 1:1, minimal text, kategorirubrik inline. (finns ≈ cards minimal)
+
+Sex av åtta är förinställningar av det som redan renderas — dispositionen är då DATA
+(`src/data/dispositions.js`: id, namn, formnycklar, `_reference`). Två (5, 6) kräver
+renderarjobb. Ordning: (a) dispositionsfilen + de sex som är data → flip-chippen läser den
+i stället för mallarna (en rad i `chapterFlips.js`); (b) mallarna får `dispositionId` som
+default; (c) 5 och 6 som egna renderare, mätta i design-lint. Grind: två dispositioner ska
+skilja på ≥ 3 formaxlar (samma regel som chippen), annars är det en variant. Mät: andel
+kataloger där minst ett kapitel byter disposition — det är hela beviset för att biblioteket
+bär mer än "per rad".
+
+**Upptäckt (plg-grind):** Yta: chippen i Inspektorn vid vald kapitelrubrik (finns) + mallens
+detaljvy visar sin default-disposition med namn. Gest: "Gör kapitlet mer →". Tänds när:
+`categories.length >= 2 && !chapterStyleTouched`. Mäts: `template_flip {to: dispositionId}`.
+
+---
+id: lifestyle-scope-chapter
+status: todo
+priority: P2
+tags: [editor, inspector, ux, lifestyle]
+created: 2026-08-26
+---
+## Miljöbild per kapitel — "Alla produktsidor | Detta kapitel", inte "denna sida"
+Calle 2026-08-26: miljöbilden hamnar på samma plats på alla produktsidor; "detta måste kunna
+aktiveras för enskilda önskade sidor, eller alla sidor men olika positioner … hela den delen
+är alltid inom 'Product Pages – All' vilket blir motsägande."
+
+Ärligt svar på ankaret: **"just den här sidan (#3)" är pagineringsfällan** — sida 3 byter
+innehåll så fort en produkt läggs till (`scope-vocabulary-per-anchor`). Det stabila ankaret
+är KAPITLET, och motorn stödjer det redan sedan `chapter-scoped-layout`: `lifestyle*` står i
+`CHAPTER_STYLE_KEYS` och i geometri-signaturen, så ett kapitel med egen miljöbild börjar på
+ny sida och håller sitt fotavtryck kapitlet ut. BILDEN varierar redan per sida (auto =
+dominerande kategori); det som blir per kapitel är PLACERING och STORLEK.
+
+UI: i LayoutPanels miljöbild-grupp en scope-växel **"Alla produktsidor | Detta kapitel"** som
+visas när en kapitelrubrik är vald (samma mönster som `ScopeToggle` för roller, men för
+sid-möbler). "Detta kapitel" skriver `chapterStyles[nyckel].lifestyle*`; "Alla" skriver som i
+dag. Rubriken i Inspektorn ska säga vilket scope som är aktivt ("Miljöbild · Utomhus"), så
+"Product Pages – All" slutar ljuga. Vill man ha en miljöbild på en unik plats i flödet är det
+en FRI SIDA (kapitelöppnare) — ärligt mot hur tryck fungerar, och det får ett eget kort när
+specialsidor mellan kapitel byggs.
 
 ---
 id: ingest-cloud-folders
