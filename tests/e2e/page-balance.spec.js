@@ -25,32 +25,64 @@ test('underfull sista sida centreras, full sida rörs inte', async ({ page }) =>
   });
   expect(math).toEqual({ full: 0, over: 0, one3: 2, two3: 1, one4: 2, two4: 2, one2: 1, zero: 0, guard: 0 });
 
-  // FULL sida: inget kort får ha fått en startspalt.
-  const fullPageShifted = await page.evaluate(() => {
-    const pages = [...document.querySelectorAll('[data-page]')];
-    const withCards = pages.filter((p) => p.querySelectorAll('[data-role="productCard"]').length > 0);
-    const last = withCards[withCards.length - 1];
-    return [...last.querySelectorAll('[data-role="productCard"]')]
-      .filter((c) => getComputedStyle(c).gridColumnStart !== 'auto').length;
-  });
-  expect(fullPageShifted).toBe(0);
+  // 🔑 TVÅ ANTAGANDEN SOM FÖLL 2026-08-26, båda om FIXTUREN och inte om regeln:
+  //
+  // 1. "`gridColumnStart !== 'auto'` betyder att balansen flyttat kortet."
+  //    Nej — ett HJÄLTEKORT (featuredMode) sätter `grid-column: span 2`, vilket
+  //    beräknas till `"span 2"`. Testet räknade alltså hjälten som en
+  //    förskjutning. En riktig förskjutning sätter ett TAL (pageBalance.js
+  //    returnerar en 1-baserad spalt), så detektorn måste kräva siffror.
+  // 2. "Sista sidan i den här fixturen är full" och "10 rader ger 1 kort på
+  //    sista sidan." Båda är funktioner av KORTHÖJDEN. När färgnamnet flyttade
+  //    under pricken växte korten 1 px — nog för att tippa vilka kort som
+  //    hamnar sist. Testet föll på att appen gjorde rätt.
+  //
+  // Nu mäts sidorna först, och regeln prövas mot det som faktiskt renderades.
+  const SNAP = `() => {
+    const isShift = (v) => /^\\d+$/.test(v);   // tal = balans; "span 2" = hjälte
+    return [...document.querySelectorAll('[data-page]')].map((p) => {
+      const cards = [...p.querySelectorAll('[data-role="productCard"]')];
+      if (!cards.length) return null;
+      const grid = cards[0].parentElement;
+      return {
+        count: cards.length,
+        cols: getComputedStyle(grid).gridTemplateColumns.split(' ').filter(Boolean).length,
+        shifted: cards.filter((c) => isShift(getComputedStyle(c).gridColumnStart)).length,
+        firstStart: getComputedStyle(cards[0]).gridColumnStart,
+      };
+    }).filter(Boolean);
+  }`;
 
-  // UNDERFULL sida: framkalla den och verifiera att första kortet flyttas.
-  const shifted = await page.evaluate(async () => {
+  // FULL rad: varje sida vars kortantal går jämnt upp i spaltantalet ska vara
+  // orörd — oavsett hur höga korten råkar vara.
+  const pages = await page.evaluate(`(${SNAP})()`);
+  const complete = pages.filter((p) => p.cols > 1 && p.count % p.cols === 0);
+  // Icke-vakuum: finns ingen full sida alls prövar assertionen ingenting.
+  expect(complete.length, 'ingen full sida att pröva mot').toBeGreaterThan(0);
+  for (const p of complete) {
+    expect(p.shifted, `sida med ${p.count} kort i ${p.cols} spalter ska vara orörd`).toBe(0);
+  }
+
+  // UNDERFULL sida: framkalla EXAKT ett ensamt kort sist. Hur många kort som
+  // ryms per sida mäts först i stället för att gissas, så testet överlever varje
+  // framtida ändring av korthöjden.
+  const perPage = Math.max(...pages.map((p) => p.count));
+  const cols = pages[0].cols;
+  const shifted = await page.evaluate(async ({ n, snap }) => {
     const useTableStore = window.__produlogDev.useTableStore;
     const src = useTableStore.getState().rows.filter((r) => !r._groupHeader);
     const out = [];
-    for (let i = 0; i < 10; i++) {
+    for (let i = 0; i < n; i++) {
       const r = src[i % src.length];
       out.push({ ...r, id: `dup-${i}`, cells: [...r.cells] });
     }
     useTableStore.setState({ rows: out });
     await new Promise((res) => setTimeout(res, 6000));
-    const pages = [...document.querySelectorAll('[data-page]')];
-    const last = pages[pages.length - 1];
-    const cards = [...last.querySelectorAll('[data-role="productCard"]')];
-    return { count: cards.length, start: cards[0] ? getComputedStyle(cards[0]).gridColumnStart : null };
-  });
-  expect(shifted.count).toBe(1);
-  expect(shifted.start).toBe('2');   // 1 kort av 3 spalter → mittspalten
+    const snapped = eval(`(${snap})()`);
+    return snapped[snapped.length - 1];
+  }, { n: perPage + 1, snap: SNAP });
+
+  expect(shifted.count, `${perPage} kort/sida + 1 ska ge ett ensamt kort sist`).toBe(1);
+  // 1 kort av N spalter → mitten (samma tal som den rena funktionen ovan ger).
+  expect(shifted.firstStart).toBe(String(Math.floor((cols - 1) / 2) + 1));
 });
