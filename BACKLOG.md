@@ -71,7 +71,7 @@ Trafiken: **85 % från Facebook** (m./lm./l.facebook = mobil-appen), **77 % mobi
 4. `guest-claim-on-signup` — P1. Brygga 2: gästens arbetsyta överlever registreringen. Utan den är grinden en fälla.
 5. `first-share-as-activation` — P2. Brygga 3: efter första import → dirigenten bygger → landa i katalogen → DELA-länk som primär (gratis, mobilvänlig, viral). PDF blir milstolpe två.
 6. `plg-feature-discovery` — P1. Upptäckt som SYSTEM: förmågeregister + en renderare + ett event + Kaisa läser samma register. **Skill skriven:** `.claude/skills/plg/SKILL.md` — varje förmågekort passerar fyra frågor innan `done`.
-7. `cover-from-url-identity` — P1. ⏸ **VÄNTAR på Claude Design runda 2 + Calles grind 4.** Omformulerat 22:40: tre familjer (typledd/fotoledd/materialledd), komposition = förinställning av befintliga cover-objekt. Opus kan förbereda EN sak utan att vänta: objektslaget `kind:'shape'` (svg + färgplats + opacitet) i coverObjects.js, så förinställningarna har något att landa i.
+7. `cover-from-url-identity` — P1. ~~⏸ VÄNTAR på Claude Design runda 2~~ → **runda 2 KOM 2026-08-25 kväll** (Design/2026/08/25 → `handoff/cover-templates/`, 11 kompositioner) och är mätt i `specs/omslagsmodell-2026-08.md`; kvar är Calles grind 4 + slot-lagrets skiva 2. **Runda 3 = den kalla mallfamiljen** (`template-neutral-family`), prompt: `~/PA/Documents/Projekt/Produlog/Design/claude-design-prompt-kall-familj-r3.txt`. Omformulerat 22:40: tre familjer (typledd/fotoledd/materialledd), komposition = förinställning av befintliga cover-objekt. Opus kan förbereda EN sak utan att vänta: objektslaget `kind:'shape'` (svg + färgplats + opacitet) i coverObjects.js, så förinställningarna har något att landa i.
 8. `catalog-direct-manipulation` — P1. ⬆️ UPPFLYTTAD 2026-08-25: direktmanipulation är själv en PLG-krok (att ta i katalogen gör den till MIN). Går direkt efter mätdagen, före Cowork-allvarliga. Exekveringsnoter i kortet (grepp-vid-hover, katalogregel, tredje form).
 
 **EXEKVERINGSORDNING (Fable planerade, Opus 5 körde 2026-08-25 kväll):**
@@ -231,6 +231,34 @@ en mall. Familjen renderas som kontaktark för Calles smakbeslut innan något sh
 
 Mäts: andel importer med `character:'neutral'` (förväntat > 50 % för mode) och vilken mall de
 landar i efter förslaget. Om neutrala importer fortsätter landa i varma mallar är kortet inte klart.
+
+---
+id: ingest-toast-login-dead-end
+status: todo
+priority: P1
+tags: [bugfix, ingest, plg, guest, growth]
+created: 2026-08-26
+---
+## "Log in to use AI design matching." är en återvändsgränd — toasten saknar knappen Kaisa-tråden har
+Calle-fynd 2026-08-26 (skärmdump): gäst klistrar in en URL, får en grå ruta "Log in to use AI design
+matching." och ingenting att klicka på. Rutan ser ut att ligga i Kaisa-panelen men är **paste-overlayns
+toast** (`src/components/ingest/BrandIngestOverlay.jsx:252` sätter `msg = t('ingestNeedLogin')`,
+tone `warn`; toasten på rad ~270–292 har bara Ångra/×). Kaisa-tråden fick knappen redan i Cowork-fynd
+10 (`AssistantWidget.jsx:970`, `loginCta` → `useGuestModal.getState().show({ reason: 'save' })`) —
+toasten glömdes. Samma budskap, två ytor, bara den ena leder vidare.
+
+Fix (liten, samma mönster): när `result.needLogin || result.designNeedsLogin` rendera en knapp i
+toasten som öppnar `useGuestModal.show({ reason: 'save' })` (samma grind som spara/exportera, gästens
+arbete följer med via `guest-claim-on-signup`). Copy per PLG-smakregeln "säg vad som HÄNDER", Calles
+förslag som utgångspunkt: **"Skapa konto så matchar vi designen mot din sajt →"** / en: "Create a free
+account and I'll match your site's design →". Inte "Log in" — gästen har inget konto att logga in på.
+Samma text i `ingestStyleNeedsLogin` (delresultatet "produkterna kom in, stilen kräver konto").
+Verifiera i Chrome (:9003) utloggad: klistra URL på /demo/catalog → toast → knapp → GuestSignupModal
+öppnas med katalogen kvar bakom.
+
+**Upptäckt (plg-grind):** Yta: toasten själv i intent-ögonblicket. Gest: "Skapa konto →". Tänds när:
+`result.needLogin` (gäst + stilmatchning). Mäts: befintligt `GUEST_GATE {reason:'save', action:'shown'}`
++ `plg_card {capability:'style-match', action:'tried'}`.
 
 ---
 id: ingest-cloud-folders
