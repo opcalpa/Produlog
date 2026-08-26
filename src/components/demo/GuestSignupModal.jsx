@@ -14,6 +14,9 @@ const TITLE_KEY = {
   exportPdf: 'guestGateTitleExportPdf',
   createShare: 'guestGateTitleCreateShare',
   upload: 'guestGateTitleUpload',
+  // Stilmatchningen är en egen anledning: modalen ska upprepa det löftet
+  // knappen gav, inte "spara dina ändringar" (som gästen inte bad om).
+  styleMatch: 'guestGateTitleStyleMatch',
 };
 
 export default function GuestSignupModal() {

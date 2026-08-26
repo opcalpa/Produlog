@@ -164,8 +164,14 @@ describe('ingestBoth via URL — de två benen har olika grindar', () => {
     expect(r.args).toEqual([24, 50, 'allbirds.com']);
   });
 
-  it('hint-strängen finns på båda språken och nämner inloggning', () => {
-    expect(T.en.ingestStyleNeedsLogin).toMatch(/sign in/i);
-    expect(T.sv.ingestStyleNeedsLogin).toMatch(/logga in/i);
+  // Copy-ändring 2026-08-26: gästen har inget konto att "logga in" på — grinden
+  // ÄR en registrering, och knappen den sitter bredvid säger "Skapa konto".
+  // Testet vaktar därför att hinten pekar mot samma dörr som knappen, inte att
+  // den råkar innehålla ordet "logga in".
+  it('hint-strängen finns på båda språken och pekar mot registrering', () => {
+    expect(T.en.ingestStyleNeedsLogin).toMatch(/account/i);
+    expect(T.sv.ingestStyleNeedsLogin).toMatch(/konto/i);
+    expect(T.en.ingestLogin).toMatch(/account/i);
+    expect(T.sv.ingestLogin).toMatch(/konto/i);
   });
 });

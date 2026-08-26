@@ -891,7 +891,7 @@ export const translations = {
     ingestDoneProductsPartial: 'Imported the first {0} of {1} products from {2}.',
     ingestDoneBothPartial: 'Imported the first {0} of {1} products and matched the look.',
     // Halva jobbet gjort och halva bakom en grind — säg båda delarna.
-    ingestStyleNeedsLogin: 'Sign in to match its look too.',
+    ingestStyleNeedsLogin: "Create a free account and I'll match its look too.",
     // Sägs BARA när en logga faktiskt landade. En logotyp som tyst dyker upp
     // på omslaget är en ändring av hennes identitet — den ska kvitteras.
     ingestLogoAdded: 'Your logo came along too.',
@@ -907,8 +907,10 @@ export const translations = {
     ingestErrNoProducts: "I couldn't find products in that PDF.",
     ingestErrNotImage: 'That needs to be an image to match its look.',
     ingestErrNoDesign: "I couldn't read a design from that.",
-    ingestNeedLogin: 'Log in to use AI design matching.',
-    ingestLogin: 'Log in →',
+    // A guest has no account to "log in" to — the gate is a signup. Say what
+    // happens when they take it, not which door it is.
+    ingestNeedLogin: "Create a free account and I'll match your site's design.",
+    ingestLogin: 'Create account →',
     // Trash / restore
     moveToTrash: 'Move to Trash',
     restore: 'Restore',
@@ -1240,6 +1242,7 @@ export const translations = {
     guestGateTitleExportPdf: 'Sign up to export as PDF',
     guestGateTitleCreateShare: 'Sign up to create a share link',
     guestGateTitleUpload: 'Sign up to upload images',
+    guestGateTitleStyleMatch: "Sign up to match your site's design",
     guestGateBody: "You're in a live demo — your edits show here but aren't saved. Create a free account to keep them and make this catalog your own.",
     guestGateCta: 'Create free account',
     guestGateCarryOver: 'Your imported products, colours and logo come with you.',
@@ -2505,7 +2508,7 @@ export const translations = {
     ingestDoneProducts: 'Importerade {0} produkter från {1}.',
     ingestDoneProductsPartial: 'Importerade de första {0} av {1} produkter från {2}.',
     ingestDoneBothPartial: 'Importerade de första {0} av {1} produkter och matchade stilen.',
-    ingestStyleNeedsLogin: 'Logga in för att matcha stilen också.',
+    ingestStyleNeedsLogin: 'Skapa ett gratiskonto så matchar jag stilen också.',
     ingestLogoAdded: 'Din logotyp följde med.',
     ingestDoneColumns: 'La till {0} kolumner på {1} matchade produkter.',
     ingestDoneColumnsNone: 'Inga matchande produkter — inget tillagt. Ersätt tabellen istället?',
@@ -2519,8 +2522,9 @@ export const translations = {
     ingestErrNoProducts: 'Jag kunde inte hitta produkter i den PDF:en.',
     ingestErrNotImage: 'Det måste vara en bild för att matcha dess stil.',
     ingestErrNoDesign: 'Jag kunde inte läsa av någon design från den.',
-    ingestNeedLogin: 'Logga in för att använda AI-stilmatchning.',
-    ingestLogin: 'Logga in →',
+    // Gästen har inget konto att "logga in" på — grinden är en registrering.
+    ingestNeedLogin: 'Skapa ett gratiskonto så matchar jag designen mot din sajt.',
+    ingestLogin: 'Skapa konto →',
     // Papperskorg / återställ
     moveToTrash: 'Flytta till papperskorgen',
     restore: 'Återställ',
@@ -2850,6 +2854,7 @@ export const translations = {
     guestGateTitleExportPdf: 'Registrera dig för att exportera som PDF',
     guestGateTitleCreateShare: 'Registrera dig för att skapa en delningslänk',
     guestGateTitleUpload: 'Registrera dig för att ladda upp bilder',
+    guestGateTitleStyleMatch: 'Registrera dig för att matcha din sajts design',
     guestGateBody: 'Du är i en live-demo — dina ändringar syns här men sparas inte. Skapa ett gratiskonto för att behålla dem och göra katalogen till din.',
     guestGateCta: 'Skapa gratiskonto',
     guestGateCarryOver: 'Dina importerade produkter, färger och logotyp följer med.',

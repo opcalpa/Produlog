@@ -234,31 +234,47 @@ landar i efter förslaget. Om neutrala importer fortsätter landa i varma mallar
 
 ---
 id: ingest-toast-login-dead-end
-status: todo
+status: done
 priority: P1
 tags: [bugfix, ingest, plg, guest, growth]
 created: 2026-08-26
+updated: 2026-08-26
 ---
-## "Log in to use AI design matching." är en återvändsgränd — toasten saknar knappen Kaisa-tråden har
-Calle-fynd 2026-08-26 (skärmdump): gäst klistrar in en URL, får en grå ruta "Log in to use AI design
-matching." och ingenting att klicka på. Rutan ser ut att ligga i Kaisa-panelen men är **paste-overlayns
-toast** (`src/components/ingest/BrandIngestOverlay.jsx:252` sätter `msg = t('ingestNeedLogin')`,
-tone `warn`; toasten på rad ~270–292 har bara Ångra/×). Kaisa-tråden fick knappen redan i Cowork-fynd
-10 (`AssistantWidget.jsx:970`, `loginCta` → `useGuestModal.getState().show({ reason: 'save' })`) —
-toasten glömdes. Samma budskap, två ytor, bara den ena leder vidare.
+## Gästgrindens knapp överlevde inte en omladdning — uppmaningen blev död text
+Calle-fynd 2026-08-26 (skärmdump): gäst ser "Log in to use AI design matching." utan något att
+klicka på.
 
-Fix (liten, samma mönster): när `result.needLogin || result.designNeedsLogin` rendera en knapp i
-toasten som öppnar `useGuestModal.show({ reason: 'save' })` (samma grind som spara/exportera, gästens
-arbete följer med via `guest-claim-on-signup`). Copy per PLG-smakregeln "säg vad som HÄNDER", Calles
-förslag som utgångspunkt: **"Skapa konto så matchar vi designen mot din sajt →"** / en: "Create a free
-account and I'll match your site's design →". Inte "Log in" — gästen har inget konto att logga in på.
-Samma text i `ingestStyleNeedsLogin` (delresultatet "produkterna kom in, stilen kräver konto").
-Verifiera i Chrome (:9003) utloggad: klistra URL på /demo/catalog → toast → knapp → GuestSignupModal
-öppnas med katalogen kvar bakom.
+🔑 **KORTETS EGEN HYPOTES VAR FEL, och mätningen visade var felet satt.** Kortet skrevs
+(Fable-passet) med premissen "toasten saknar knappen Kaisa-tråden har". Båda ytorna HADE knappen —
+`BrandIngestOverlay.jsx:286` sedan 48bc14a (25/8) och `AssistantWidget.jsx:970` sedan c822779 (19/8),
+och prod-bundlen innehöll dem (`loginCta:!0` × 2). Reproducerat live på prod: knappen syns direkt
+efter stilmatchningen. **Men efter en omladdning är den borta.** Rotorsak: `slimForStorage`
+(`src/store/useAssistantStore.js:25`) speglade tråden till sessionStorage med `text`, `showTarget`
+och kvitto-status — men INTE `loginCta`. Meddelandet hydrerades som ren text, uppmaningen stod kvar
+och vägen dit var borta. Mätt sida vid sida: prod efter reload `ctaCount: 0` (exakt skärmdumpen),
+lokal fix efter reload `ctaCount: 1`. Klassen är känd — "läs kortet, inte överlämningen" — och
+den här gången var det MITT eget kort som bar den ärvda gissningen.
 
-**Upptäckt (plg-grind):** Yta: toasten själv i intent-ögonblicket. Gest: "Skapa konto →". Tänds när:
-`result.needLogin` (gäst + stilmatchning). Mäts: befintligt `GUEST_GATE {reason:'save', action:'shown'}`
-+ `plg_card {capability:'style-match', action:'tried'}`.
+LEVERERAT 2026-08-26:
+1. `loginCta` persistas (och bär nu sin anledning som strängvärde, inte bara `true`).
+2. Copy: gästen har inget konto att logga in på. `ingestNeedLogin` → "Skapa ett gratiskonto så
+   matchar jag designen mot din sajt." · `ingestLogin` → "Skapa konto →" · `ingestStyleNeedsLogin`
+   → "Skapa ett gratiskonto så matchar jag stilen också." (en/sv).
+3. Ny gästgrindsanledning `styleMatch` → modalen säger "Registrera dig för att matcha din sajts
+   design" i stället för "spara dina ändringar" (som gästen inte bad om). Båda ytorna skickar den.
+4. Vakt: `tests/unit/assistantThreadPersist.test.js` (3 test) — flaggan skrivs, hydreras, och den
+   tunga kvitto-snapshoten strippas fortfarande. Befintligt copy-test skrevs om till att vakta att
+   hinten pekar mot samma dörr som knappen (registrering), inte mot ordet "logga in".
+
+VERIFIERAT LIVE (lokal dev :5003, gäst, capture-site-svaret mockat eftersom CF-funktionen inte kör
+lokalt): stilmatchning → "Skapa ett gratiskonto så matchar jag designen mot din sajt." + "Skapa
+konto →" → **reload → knappen finns kvar** → klick → modal "Registrera dig för att matcha din sajts
+design". 355 unit-test gröna, lint rent. KVAR: deploy till prod (buntas med nästa push).
+
+**Upptäckt (plg-grind):** Yta: Kaisa-tråden + paste-toasten i intent-ögonblicket. Gest: "Skapa
+konto →". Tänds när: `result.needLogin` (gäst + stilmatchning). Mäts: `GUEST_GATE
+{reason:'styleMatch', action:'shown'|'signup'|'dismiss'}` — den nya anledningen gör att just den
+här grinden går att skilja från spara/exportera i tratten.
 
 ---
 id: ingest-cloud-folders

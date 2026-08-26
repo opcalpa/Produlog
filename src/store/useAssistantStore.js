@@ -14,7 +14,8 @@ import { wsKey, BASE_KEYS } from '../lib/workspaceKey';
 //            text?,            — ren text (svar, hälsning, unknown)
 //            proposals?,       — kuvert som väntar på Genomför/avfärda (ej persistad)
 //            receipt?,         — { items: [{summary, ok, nav}], snapshot, undone }
-//            showTarget? }     — show_me-mål (panelen ringar + länkar)
+//            showTarget?,      — show_me-mål (panelen ringar + länkar)
+//            loginCta? }       — 'styleMatch' | true: gästgrindens knapp (persistas)
 
 function storageKey() {
   return wsKey(BASE_KEYS.assistant);
@@ -27,6 +28,12 @@ function slimForStorage(messages) {
     const slim = { id: m.id, role: m.role };
     if (m.text !== undefined) slim.text = m.text;
     if (m.showTarget !== undefined) slim.showTarget = m.showTarget;
+    // 🔑 loginCta MÅSTE överleva. Utan den kommer "skapa konto så matchar jag
+    // stilen" tillbaka som DÖD TEXT efter en omladdning: uppmaningen står kvar
+    // men vägen dit är borta. Mätt i prod 2026-08-26 — knappen fanns på båda
+    // ytorna, det var persistensen som tappade den. En flagga som bara styr
+    // en knapp är billig att spara och dyr att glömma.
+    if (m.loginCta) slim.loginCta = m.loginCta;
     if (m.receipt) {
       const { snapshot, ...rest } = m.receipt; // eslint-disable-line no-unused-vars
       slim.receipt = rest;

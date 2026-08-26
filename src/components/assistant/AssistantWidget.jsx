@@ -249,7 +249,7 @@ export default function AssistantWidget() {
     try {
       const res = await runIngestIntent(token, msg.ingestChoice.cls, { ...msg.ingestChoice.payload, source: 'kaisa' });
       const line = ingestResultLine(res, t);
-      if (line.needLogin) { addMessage({ role: 'assistant', text: line.text, loginCta: true }); return; }
+      if (line.needLogin) { addMessage({ role: 'assistant', text: line.text, loginCta: 'styleMatch' }); return; }
       const showTarget = line.tone === 'ok'
         ? (line.nav === 'images' ? 'images-bulk' : line.nav === 'data' ? 'column-header' : 'section-template')
         : null;
@@ -969,11 +969,11 @@ export default function AssistantWidget() {
                     signup gate the save/export actions use. */}
                 {m.loginCta && (
                   <button
-                    onClick={() => useGuestModal.getState().show({ reason: 'save' })}
+                    onClick={() => useGuestModal.getState().show({ reason: typeof m.loginCta === 'string' ? m.loginCta : 'save' })}
                     className="pl-mono"
                     style={{ marginTop: 5, fontSize: 10, padding: '3px 8px', border: '1px solid var(--accent)', color: 'var(--bg)', background: 'var(--accent)', borderRadius: 4, cursor: 'pointer' }}
                   >
-                    {t('assistantLoginCta')}
+                    {m.loginCta === 'styleMatch' ? t('ingestLogin') : t('assistantLoginCta')}
                   </button>
                 )}
 

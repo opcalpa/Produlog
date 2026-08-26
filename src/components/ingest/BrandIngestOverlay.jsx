@@ -284,7 +284,7 @@ function ResultToast({ result, t, onClose }) {
         {/* Även den DELVIS lyckade vägen (produkterna kom in, stilen kräver
             konto) ska ha knappen — annars är hintens uppmaning en återvändsgränd. */}
         {(result.needLogin || result.designNeedsLogin) && (
-          <button onClick={() => { useGuestModal.getState().show({ reason: 'upload' }); onClose(); }}
+          <button onClick={() => { useGuestModal.getState().show({ reason: 'styleMatch' }); onClose(); }}
             style={{ background: 'none', border: 'none', color: 'var(--accent, #8b8bff)', cursor: 'pointer', fontWeight: 600 }}>
             {t('ingestLogin')}
           </button>
