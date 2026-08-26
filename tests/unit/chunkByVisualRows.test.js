@@ -66,3 +66,50 @@ describe('chunkByVisualRows', () => {
     expect(chunks).toHaveLength(1);
   });
 });
+
+describe('keep-with-next när rubriken är för hög', () => {
+  it('en kapitelrubrik som inte ryms MED sin första produkt får egen sida', () => {
+    // Mätt i prod 2026-08-26: editorial-rubrik 589 px + kort 555 px = 1144
+    // mot 1067 användbara. Gamla koden bar rubriken framåt i evighet och
+    // packade dem ihop ändå → korten stack ut 107 px utanför papperet.
+    const items = [
+      item(0, 100, P('a')), item(0, 100, P('b')),
+      item(110, 589, H('kapitel')),
+      item(710, 555, P('c')), item(710, 555, P('d')),
+      item(1280, 555, P('e')),
+    ];
+    const { chunks } = chunkByVisualRows(items, 1067);
+    const ids = chunks.map((c) => c.map((r) => r.id));
+    // Rubriken står ensam — den delar aldrig sida med en produktrad den
+    // omöjligt kan rymmas med.
+    const headerPage = ids.find((p) => p.includes('kapitel'));
+    expect(headerPage).toEqual(['kapitel']);
+  });
+
+  it('rubrik som RYMS med sin produkt följer fortfarande med (oförändrat)', () => {
+    const items = [
+      item(0, 900, P('a')),
+      item(910, 40, H('kapitel')),
+      item(960, 100, P('b')),
+    ];
+    const { chunks } = chunkByVisualRows(items, 1000);
+    expect(chunks[1].map((r) => r.id)).toEqual(['kapitel', 'b']);
+  });
+
+  it('ingen sida får innehåll som överskrider höjden', () => {
+    const items = [
+      item(0, 100, P('a')),
+      item(110, 589, H('k1')),
+      item(710, 555, P('b')),
+      item(1280, 555, P('c')),
+    ];
+    const { chunks } = chunkByVisualRows(items, 1067);
+    // Rekonstruera varje sidas höjd ur items och kontrollera att den ryms.
+    const byId = new Map(items.map((it) => [it.row.id, it]));
+    for (const page of chunks) {
+      const geo = page.map((r) => byId.get(r.id));
+      const h = Math.max(...geo.map((g) => g.bottom)) - Math.min(...geo.map((g) => g.top));
+      expect(h).toBeLessThanOrEqual(1067);
+    }
+  });
+});

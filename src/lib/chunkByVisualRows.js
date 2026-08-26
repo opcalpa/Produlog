@@ -3,11 +3,11 @@
 // Vandringen låg ordagrant duplicerad i useCardPagination och useGridPagination
 // (samma 45 rader, två filer). Så länge den satt inne i en hook gick den varken
 // att testa utan DOM eller att köra per KAPITEL — och kapitel med egen layout
-// (`chapter-scoped-layout`) behöver exakt den här logiken, en gång per kapitel.
+// (`chapter-scoped-layout`) behöver exakt den här logiken, en gång per körning.
 //
-// Funktionen är lyft UTAN ändring i beteende: samma tolerans (1 px), samma
-// keep-with-next på gruppheaders, samma oversized-flagga. Enda skillnaden är
-// att den tar mätta tal i stället för DOM-noder, så den kan testas med siffror.
+// Funktionen är lyft utan ändring i beteende (samma 1 px-tolerans, samma
+// keep-with-next, samma oversized-flagga). Den ENDA avsiktliga skillnaden är
+// dokumenterad vid `carriedHeight` nedan.
 //
 // En "visuell rad" definieras av `top`: element som delar top (inom 1 px) hör
 // till samma rad i CSS-gridet och bryts aldrig isär — annars hade ett 2×2-kort
@@ -23,9 +23,17 @@ export function chunkByVisualRows(items, contentHeight) {
 
   const chunks = [];
   const oversized = [];
-  let currentChunk = [];
+  // Chunken bär ITEMS (rad + geometri) och plockas ned till rader först när den
+  // pushas — annars går måtten förlorade precis där keep-with-next behöver dem.
+  let current = [];
   let currentOversized = false;
   let pageTopOffset = items[0].top;
+
+  const push = (list, over) => {
+    if (!list.length) return;
+    chunks.push(list.map((it) => it.row));
+    oversized.push(over);
+  };
 
   for (let i = 0; i < items.length; ) {
     // Samla alla element som hör till den här visuella raden.
@@ -39,37 +47,48 @@ export function chunkByVisualRows(items, contentHeight) {
 
     const heightIfIncluded = rowBottom - pageTopOffset;
 
-    if (currentChunk.length > 0 && heightIfIncluded > contentHeight) {
+    if (current.length > 0 && heightIfIncluded > contentHeight) {
       // Keep-with-next: en gruppheader får aldrig bli ensam kvar längst ned —
       // den följer med sina produkter till nästa sida.
       const carried = [];
-      while (currentChunk.length > 0 && currentChunk[currentChunk.length - 1]?._groupHeader) {
-        carried.unshift(currentChunk.pop());
+      while (current.length > 0 && current[current.length - 1]?.row?._groupHeader) {
+        carried.unshift(current.pop());
       }
-      if (currentChunk.length > 0) {
-        chunks.push(currentChunk);
-        oversized.push(currentOversized);
+      push(current, currentOversized);
+
+      // 🔑 KEEP-WITH-NEXT FÅR INTE BLI ETT LÖFTE SOM INTE GÅR ATT HÅLLA.
+      // Är kapitelrubriken så hög att den + första produktraden ändå inte ryms
+      // (mätt i prod 2026-08-26: editorial-rubrik med kategoribild 589 px +
+      // kort 555 px = 1144 mot 1067 användbara), bar den gamla koden rubriken
+      // framåt om och om igen och packade dem tillsammans ändå — resultatet
+      // blev en sida där korten stack ut 107 px UTANFÖR papperet, utan att
+      // någon flagga tändes. Rätt tryckbeteende är då att rubriken får en egen
+      // sida, precis som `full-page`-arketypen redan gör.
+      const carriedHeight = carried.length
+        ? carried[carried.length - 1].bottom - carried[0].top
+        : 0;
+      if (carried.length && carriedHeight + (rowBottom - rowTop) > contentHeight) {
+        push(carried, false);
+        current = [];
+        pageTopOffset = rowTop;
+      } else {
+        current = carried;
+        pageTopOffset = carried.length ? carried[0].top : rowTop;
       }
-      currentChunk = carried;
       currentOversized = false;
-      pageTopOffset = rowTop;
     }
 
     // En enskild visuell rad som är högre än hela sidan kan inte delas — flagga
     // sidan så renderaren släpper klippningen i stället för att tyst kapa den.
-    if (currentChunk.length === 0 && rowBottom - rowTop > contentHeight) {
+    if (current.length === 0 && rowBottom - rowTop > contentHeight) {
       currentOversized = true;
     }
 
-    for (let k = i; k < j; k += 1) currentChunk.push(items[k].row);
+    for (let k = i; k < j; k += 1) current.push(items[k]);
     i = j;
   }
 
-  if (currentChunk.length > 0) {
-    chunks.push(currentChunk);
-    oversized.push(currentOversized);
-  }
-
+  push(current, currentOversized);
   return { chunks, oversized };
 }
 

@@ -606,11 +606,27 @@ så evals såg den aldrig. När den blev dokumentdata i dag exponerades:
    kravet, från funktionen vars hela syfte är att klara det. Den provar nu andra
    polen (svart mot samma band = 6,6). Tre nya test vaktar polvalet.
 
+🔑 **OCH EN FJÄRDE, HITTAD PÅ PROD MED RIKTIGA BILDER: keep-with-next var ett
+löfte som inte gick att hålla.** Mätt live: editorial-kapitelrubrik MED
+kategoribild = 589 px, kort = 555 px, användbar sidhöjd 1067. De kan alltså
+aldrig samsas — men keep-with-next bar rubriken framåt till nästa sida, packade
+den med samma omöjliga kort igen, och gjorde så varje varv: resultatet blev en
+sida där korten stack ut **107 px utanför papperet**, utan att oversized-flaggan
+tändes. Design-lint kunde inte se det: den blockerar alla icke-localhost-bilder
+(hermetisk), så kategoribilden var aldrig med och rubriken blev kort. Nu får en
+rubrik som inte ryms MED sin första produktrad en **egen öppningssida**, precis
+som `full-page`-arketypen redan gör. Verifierat: rubriken ensam på sida 2, korten
+följer, noll överspill; Outdoor-kapitlets lägre 1:1-kort ryms fortfarande med sin
+rubrik. Tre nya test, varav ett som räknar om varje sidas höjd ur måtten.
+
 KVAR: (a) sammanfogning av gränssidor — i dag börjar en ny körning alltid på ny
 sida även om föregående sida hade plats (det ÄR brytregeln, men mät om en
 halvtom sida vid gränsen stör i en riktig katalog); (b) tabell/editorial-kapitel
 (beslut (c): mät behovet först); (c) UI:t = flip-chipsen i
-`template-building-blocks-flip`.
+`template-building-blocks-flip`; (d) **design-lint är blind för bild-höjder** —
+den hermetiska bild-blockeringen gör att allt som beror på en laddad bilds
+storlek (kategoribilder, hero-bilder i rubriker) mäts fel. Eget kort värt att
+skriva: en fixture med en LOKAL bild i rätt proportioner.
 
 ---
 id: ingest-identity-factors
