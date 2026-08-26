@@ -5438,3 +5438,72 @@ Rapportera som 7 rader ("2: täcker B:et", "4a: mjukt", …). Svaren avgör om
 **Om spöket är fult (4c):** HTML5-drag ärver webbläsarens ghost. Coworks förslag — pointer-events i
 stället för HTML5-drag — ger kontroll över drop-indikatorn OCH gör draget mätbart från molnet. Det är
 ett eget kort (`field-drag-pointer-events`, P3) — skriv det bara om 4c säger att ghosten skadar.
+
+---
+id: editor-panels-edge-collapse
+status: todo
+priority: P2
+tags: [catalog, ui, ux, layout, plg, cowork-verify]
+created: 2026-08-27
+---
+## Panelkanten gör allt: klick = fäll ihop, drag = bredd — på BÅDA sidor, och den vita spalten under "‹ INSPECTOR" försvinner
+Calle 2026-08-26 (skärmdumpar): (1) hopfälld Inspektor lämnar en tom vit spalt under fliken "‹
+INSPECTOR" — "vill få bort denna white space helt". (2) Vänstermenyn ska få samma kollaps. (3) Båda
+kanterna ska vara **lika smala som vänstermenyns bredd-handtag** (den blå 6 px-linjen): ett klick
+fäller ihop, panelen ligger kvar som en tunn linje mot kanten, klick igen fäller ut, och man kan
+klick-dra till önskad storlek åt båda håll.
+
+**Rotorsak / läget i dag (mätt av sökagent — verifiera fil:rad före ändring):**
+- Inspektorns kollaps = `drawer` tri-state `'auto'|'open'|'closed'` i `CatalogPage.jsx:317`, härledd
+  `inspectorOpen` rad 722 (auto = öppnar vid selektion). Hopfälld ritas som en **92 px** kolumn
+  (`CatalogPage.jsx:1435–1447`): wrapper `flexDirection:column; height:100%` utan egen bredd, ett
+  kort `<button width:92>` — resten av kolumnen är tom `var(--bg-2)`. DET är den vita spalten.
+  Öppen har dessutom en **22 px** kollaps-list (rad 1406–1415) → hopfälld (92) är bredare än öppen-
+  listen (22). `rightReserve` rad 726 räknar på just 92/22 — måste räknas om.
+- Vänstermenyns handtag: `CatalogSidebar.jsx:397–401` `absolute right-0 w-1.5 h-full cursor-col-resize
+  hover:bg-indigo-400`, drag via `src/hooks/useResizable.js` (min 200/max 500; Inspektorn 180/480,
+  `invert`). **Ingen kollaps finns** för vänstermenyn (0 träffar). **Ingen bredd/kollaps persisteras**
+  — `useUiPrefsStore.js` saknar alla layoutnycklar; allt återställs vid reload.
+- Inga tester rör kollaps/bredd (0 träffar i tests/).
+
+**Fix — EN komponent, `PanelEdge`, används av båda sidor:**
+1. `src/components/catalog/PanelEdge.jsx`: en vertikal `<button role="separator" aria-orientation=
+   "vertical" aria-expanded>` — 6 px synlig linje (`w-1.5`), 12 px träffyta (negativ marginal), full
+   höjd, chevron-pill (20 px) i mitten som visas vid hover OCH alltid när panelen är hopfälld (som i
+   Calles bild 2, "›"). Färg: `var(--rule)`, hover `indigo-400` (behåll dagens blå — den är redan
+   inlärd), hopfälld: `var(--fg-3)` så linjen syns mot kanten.
+2. **Gest-tolkning i `useResizable`** (utöka hooken, ingen ny): mousedown → om musen släpps inom 4 px
+   och 300 ms = **klick = toggle**; annars **drag = bredd**. Drag under `min − 40` → **snäpp till
+   hopfälld** (Calle: "klick dra … från expanded till collapsed"). Drag från hopfälld → panelen
+   öppnar och följer musen från 0 (klampas till min vid släpp om man drog kortare än min). Tangentbord:
+   Enter/Space = toggle, ←/→ = ±16 px.
+3. **Hopfälld = bara kanten.** Panelbredd 0, ingen 92 px-kolumn, ingen 22 px-list. Ta bort blocket
+   `CatalogPage.jsx:1435–1447` och kollaps-listen 1406–1415; Inspektorns egna rubrikrad ("INSPECTOR"
+   + chevron) får stå kvar INNE i den öppna panelen (den tar ingen plats hopfälld). Calles idé "gör
+   titeln till en ikon" behövs då inte — linjen ÄR affordansen. Faller Cowork på att linjen inte
+   upptäcks: lägg en 20 px ikon-pill på kanten i stället för att återinföra en kolumn.
+4. `drawer`-semantik: `'auto'` gäller tills användaren rör kanten första gången; explicit hopfälld =
+   `'closed'` och auto-öppnar INTE längre vid selektion (Calle: "finns kvar som tunn linje … tills man
+   klickar"). Vänstermenyn får `sidebarOpen` boolean, default öppen.
+5. **Persistera EN nyckel** i `useUiPrefsStore`: `editorPanels = { sidebarWidth, sidebarOpen,
+   inspectorWidth, inspectorDrawer }` — inte fyra lösa nycklar. `useResizable` får `initial` ur den.
+6. `rightReserve` (rad 726) och motsvarande vänster-offset räknas på kantens 6 px, så sidan centreras
+   exakt lika hopfälld som öppen (mät i DOM, inte härled — `[data-page]` offsetLeft före/efter).
+7. Mobil (<768 px, 77 % av tratten) rörs INTE — panelerna är sheets där; `PanelEdge` renderas bara
+   på desktop.
+
+**PLG-grind** (`.claude/skills/plg/SKILL.md`): yta = kanten själv; gest = klick/drag; tillstånd =
+första hovern visar tooltip "Klicka: fäll ihop · Dra: ändra bredd" via `src/lib/capabilities.js`
+(`editor-panel-edge`, visas max 2 ggr); mätning = PostHog `panel_edge` `{side, action: collapse|
+expand|resize, via: click|drag|keys}`.
+
+**Verifiering:** e2e med RIKTIG mus (`tests/e2e/panel-edge.spec.js`, samma metod som field-grip-
+drag): klick fäller ihop → ingen element bredare än 12 px till höger om canvasen; klick fäller ut till
+senaste bredd; drag +80 px → bredd +80; drag under min → hopfälld; reload → samma tillstånd; sidans
+`offsetLeft` centrerad ±1 px i båda lägen; Tab + Enter togglar. **Sen Cowork för känslan** (regel
+`feedback_cowork_for_ux_feel`): hittar Vanessa kanten utan tooltip? Känns klick-vs-drag-gränsen rätt
+(4 px/300 ms)? Uppdrag läggs i Drive-inbox efter bygget.
+
+**End user:** hela skärmbredden till katalogen med ett klick, och panelerna kommer tillbaka där man
+lämnade dem — även efter omladdning. **CTO:** ren UI, ingen datamodell; risken är gest-gränsen
+(klick som tolkas som drag) — därav 4 px/300 ms och e2e på riktig mus.
