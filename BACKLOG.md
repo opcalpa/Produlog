@@ -998,10 +998,28 @@ Nytt internt drag → sätt märket först.
 
 ---
 id: field-grip-discoverability
-status: todo
+status: done
 priority: P2
 tags: [catalog, dnd, plg, ux]
 created: 2026-08-26
+done: 2026-08-26 — TVÅ rotorsaker, ingen av dem den kortet gissade. (1) KLIPPT: fälten klampar
+  texten med overflow:hidden + line-clamp, och greppet i marginalen UTANFÖR fältets box klipptes
+  bort helt — fanns i DOM, räknades som synligt, gick inte att träffa (elementFromPoint vid dess
+  egen mitt gav fältets förälder). Fix: useFieldDrag släpper klippningen på det HOVRADE fältet.
+  Uppmätt säkert: boxhöjd identisk hidden/visible (13→13, 26→26), text spiller inte — klampningen
+  sköts av -webkit-box, inte overflow; mätpasset är inert. (2) UNDER SCROLLSTARTEN: canvasen är
+  flex-col items-center; är sidan bredare än utrymmet (1280 px: panel 348 + sida 794 + inspektor-
+  reserv) spiller den lika åt båda håll och vänstra delen ligger FÖRE scrollstarten, klippt av
+  overflow-auto — första kolumnens kant vid x=304 när canvasen börjar vid 348. Fix: align-items
+  'safe center' i DocumentPreview. Dessutom: text-drag i fältet startade webbläsarens egen
+  textmarkering (blå överstrykning i Calles skärmbild) — user-select:none + dragstart avbryts.
+  Greppet: högerkant exakt på fältets vänsterkant, pill med kontrastbakgrund, hela radhöjden.
+  VAKT: tests/e2e/field-grip-drag.spec.js — riktigt musdrag (page.mouse, koordinater ur sidan,
+  aldrig boundingBox), ordningen ändras på ALLA kort, ingen import-overlay, ingen markering.
+  A/B: med klippningen tillbaka faller testet på exakt fyndet.
+  🔑 Fyra hypoteser föll på vägen: 3 px-glappet (verkligt men sekundärt), hover-racet,
+  sidopanelen (Playwrights boundingBox var 70 px fel pga zoom/viewport — 1280 vs 1440), och
+  "täckt" (det var klippt). Ingen syntes i koden; alla krävde hit-testing i DOM:en.
 ---
 ## Fältgreppet fungerar — men ingen hittar det (Calle hittade det inte)
 Calle 2026-08-26: "jag verkar inte kunna dra n droppa kolumner eller enskilda data fält

@@ -524,7 +524,19 @@ export default function DocumentPreview({
       // Reserve the inspector's width in the page-centering even when it's
       // collapsed, so opening it on selection doesn't re-centre (and visibly
       // jump) the page under the cursor. Keeps the base p-8 (32px) right pad.
-      style={!bareMode && rightReserve ? { paddingRight: 32 + rightReserve } : undefined}
+      //
+      // 🔑 `safe center`, inte bara center (mätt 2026-08-26 i 1280 px brett
+      // fönster): när sidan är BREDARE än utrymmet mellan panelerna centrerar
+      // `align-items: center` den ändå — och spiller lika mycket åt båda håll.
+      // Vänstra spillet ligger FÖRE scrollstarten och klipps av overflow-auto:
+      // första kortkolumnens kant (och fältgreppet i dess marginal) hamnade
+      // vid x=304 medan canvasen började vid 348 — oåtkomligt, hur man än
+      // scrollar. `safe` faller tillbaka på start-justering exakt när
+      // innehållet inte ryms, så allt går att nå med horisontell scroll; ryms
+      // det centreras det precis som förut.
+      style={bareMode
+        ? undefined
+        : { alignItems: 'safe center', ...(rightReserve ? { paddingRight: 32 + rightReserve } : null) }}
     >
       {!isCards && !isGrid && !isEditorial && measuring && (
         <div style={{ position: 'absolute', left: '-9999px', top: 0, width: `${contentWidthPx}px`, visibility: "hidden", overflow: "visible" }}>
