@@ -5491,7 +5491,27 @@ ett eget kort (`field-drag-pointer-events`, P3) — skriv det bara om 4c säger 
 
 ---
 id: editor-panels-edge-collapse
-status: todo
+status: done
+done: 2026-08-27 — BYGGT (Opus). `PanelEdge.jsx` (6 px linje, 12 px träffyta, chevron-pill som alltid
+  syns hopfälld) + `useResizable` utökad med gest-tolkning (klick ≤ 4 px/300 ms = toggla, annars drag
+  = bredd; drag under min−40 SNÄPPER ihop; drag från hopfällt läge öppnar och följer musen) + EN
+  sparad nyckel `editorPanels {sidebarWidth, sidebarOpen, inspectorWidth, inspectorOpen}`.
+  Tangentbord: Enter/Space togglar, ←/→ ±16 px, `aria-expanded`.
+  🔑 TRE SANNINGAR BLEV EN. (1) Den vita spalten var en 92 px KOLUMN med en kort knapp överst —
+  hopfälld var Inspektorn alltså BREDARE än den 22 px-list den hade öppen. Båda ytorna borttagna,
+  `rightReserve` räknar nu på kantens 6 px. (2) Inspektorns läge fanns i `drawer` OCH i hookens
+  `open` — de kunde starta i olika lägen, och då gjorde ett klick motsatsen till vad man såg. Hooken
+  äger läget nu; `drawer` säger bara OM användaren tagit över. (3) En effekt nollställde `drawer` till
+  'auto' vid VARJE markering, så ett hopfällt läge varade till nästa klick i katalogen — och sidan
+  auto-markerar sig vid montering, så den öppnade Inspektorn igen vid varje omladdning tvärs emot det
+  sparade läget. Borttagen. Dessutom: auto-följningen skriver hookens läge TYST (varken notis eller
+  disk), annars såg ett automatiskt öppnande ut som ett användarval på disk.
+  Mätt live (Chrome :9003, 1440 px): vänstermeny klick → aside borta helt, sidan flyttar 380→232;
+  drag +90 → 256→346 px; drag −400 → snäpper hopfälld; hopfälld Inspektor lämnar 9 px till
+  fönsterkanten (var 92); sidans mittpunkt 821 i BÅDA lägena; båda lägena överlever reload OCH en
+  markering. 4 e2e + 495 unit + 30 e2e totalt, lint rent.
+kvar: PLG-tooltip ("Klicka: fäll ihop · Dra: ändra bredd") ligger som `title` — inte i
+  capabilities-registret än. Cowork bör pröva om 4 px/300 ms-gränsen känns rätt i handen.
 priority: P2
 tags: [catalog, ui, ux, layout, plg, cowork-verify]
 created: 2026-08-27

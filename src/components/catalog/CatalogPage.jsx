@@ -18,6 +18,7 @@ import useImageLookup from '../../hooks/useImageLookup';
 import useAutoCutout from '../../hooks/useAutoCutout';
 import useUndoRedo from '../../hooks/useUndoRedo';
 import { registerUndoImpl } from '../../lib/undoBus';
+import PanelEdge, { PANEL_EDGE_W } from './PanelEdge';
 import TemplateAppliedToast from './TemplateAppliedToast';
 import useIsMobile from '../../hooks/useIsMobile';
 import useImageStore from '../../store/useImageStore';
@@ -340,8 +341,14 @@ export default function CatalogPage({ forceBare = false } = {}) {
   // deviation — see memory). 'auto' follows selection; 'open'/'closed'
   // are manual overrides that reset to 'auto' on the next selection change.
   const selCount = useCatalogSelectionStore((s) => s.selected.length);
-  const [drawer, setDrawer] = useState('auto');
-  const drawerSelSig = useRef('');
+  // 'auto' = följ selektionen. Ett SPARAT läge betyder att användaren själv
+  // valt en gång, och då startar vi explicit — annars hade auto-läget öppnat
+  // Inspektorn igen direkt efter varje omladdning, och "fäll ihop" hade bara
+  // hållit tills man laddade om.
+  const [drawer, setDrawer] = useState(() => {
+    const saved = useUiPrefsStore.getState().editorPanels?.inspectorOpen;
+    return typeof saved === 'boolean' ? (saved ? 'open' : 'closed') : 'auto';
+  });
   const [showApplyToast, setShowApplyToast] = useState(false);
   const [showSaveTemplate, setShowSaveTemplate] = useState(false);
   // Full-catalog template apply stashes a complete prior state here (incl.
@@ -481,8 +488,33 @@ export default function CatalogPage({ forceBare = false } = {}) {
   }, [headers]);
 
   const { zoom, zoomIn, zoomOut, resetZoom: _resetZoom, setZoom, bindPinchZoom } = useZoom(1.0);
-  const { width: sidebarWidth, onMouseDown: onSidebarDrag } = useResizable();
-  const { width: inspectorWidth, onMouseDown: onInspectorDrag } = useResizable({ initial: 280, min: 180, max: 480, invert: true });
+  // Panelkanten gör allt: klick fäller ihop, drag ändrar bredd, och BÅDA
+  // sparas (`editorPanels`) så panelerna kommer tillbaka där de lämnades.
+  const sidebarPanel = useResizable({ prefKey: 'sidebar' });
+  const inspectorPanel = useResizable({
+    initial: 280, min: 180, max: 480, invert: true, prefKey: 'inspector', defaultOpen: true,
+    // Inspektorn följer selektionen (`drawer: 'auto'`) tills användaren själv
+    // rör kanten. Då blir hennes val explicit och slutar bli överkört av nästa
+    // klick i katalogen — annars hade en hopfälld panel poppat upp igen direkt.
+    onOpenChange: (next) => setDrawer(next ? 'open' : 'closed'),
+  });
+  const { width: sidebarWidth, onMouseDown: onSidebarDrag } = sidebarPanel;
+  // Kanten skickas som en NOD in i panelen i stället för att panelen bygger
+  // den själv: då finns exakt en PanelEdge per sida, och den ser likadan ut
+  // vare sig panelen är utfälld eller hopfälld.
+  const sidebarEdge = {
+    open: sidebarPanel.open,
+    node: (
+      <PanelEdge
+        side="left"
+        open={sidebarPanel.open}
+        onMouseDown={onSidebarDrag}
+        onToggle={sidebarPanel.toggle}
+        onNudge={sidebarPanel.nudge}
+      />
+    ),
+  };
+  const { width: inspectorWidth, onMouseDown: onInspectorDrag } = inspectorPanel;
   const previewContainerRef = useRef(null);
   const sidebarRef = useRef(null);
 
@@ -745,19 +777,36 @@ export default function CatalogPage({ forceBare = false } = {}) {
   // Whether the right inspector is expanded. Single source of truth so the
   // canvas can RESERVE its width even when collapsed (no page-jump on select)
   // and the JSX below renders the matching column.
-  const inspectorOpen = drawer === 'open' ? true : drawer === 'closed' ? false : (selCount > 0 || !!editor.primarySelected);
+  // 🔑 EN SANNING. Fram till 2026-08-27 fanns två: `drawer` (som JSX:en läste)
+  // och panelhookens eget `open` (som kanten togglade). De kunde starta i olika
+  // lägen — ett sparat `inspectorOpen:false` mötte ett `drawer:'auto'` som stod
+  // öppet — och då gjorde ett klick på kanten motsatsen till vad man såg.
+  // Hooken äger läget; `drawer` säger bara OM användaren tagit över det.
+  const inspectorOpen = inspectorPanel.open;
+  // Auto-läget: Inspektorn följer selektionen tills användaren rör kanten.
+  // Efter det är hennes val explicit och överlever nästa klick i katalogen —
+  // annars hade en hopfälld panel poppat upp igen direkt.
+  const wantOpen = selCount > 0 || !!editor.primarySelected;
+  useEffect(() => {
+    if (drawer !== 'auto') return;
+    if (inspectorPanel.open !== wantOpen) inspectorPanel.setOpen(wantOpen, { silent: true });
+  }, [drawer, wantOpen, inspectorPanel]);
+
   // px the canvas pads on the right while collapsed so the page centres exactly
   // as it will once the inspector opens (22px collapse-bar + inspectorWidth,
   // minus the 92px strip that's there when collapsed).
-  const rightReserve = inspectorOpen ? 0 : Math.max(0, 22 + inspectorWidth - 92);
+  // Hur mycket canvasen håller undan till höger medan Inspektorn är hopfälld,
+  // så sidan centreras EXAKT likadant i båda lägena. Talen är kantens bredd,
+  // inte längre 22 px-listen och 92 px-kolumnen som fanns förut (båda borta).
+  const rightReserve = inspectorOpen ? 0 : Math.max(0, inspectorWidth - PANEL_EDGE_W);
 
-  // Reset the right-gutter drawer to selection-following whenever the
-  // selection itself changes (a manual open/closed override only lasts
-  // until the next selection change).
-  useEffect(() => {
-    const sig = selCount + '|' + (editor.primarySelected?.id || '');
-    if (sig !== drawerSelSig.current) { drawerSelSig.current = sig; setDrawer('auto'); }
-  }, [selCount, editor.primarySelected?.id]);
+  // 🔑 BORTTAGEN 2026-08-27: en effekt här nollställde `drawer` till 'auto' vid
+  // VARJE selektionsändring, så ett manuellt val "bara varade till nästa
+  // markering". Det var rimligt när hopfällt läge var en ful 92 px-kolumn man
+  // knappast valde med flit — men Calle bad uttryckligen om motsatsen: panelen
+  // ska ligga kvar som en tunn linje tills man klickar på den igen. Och sidan
+  // auto-markerar sig själv vid montering, så effekten öppnade dessutom
+  // Inspektorn igen vid varje omladdning, tvärs emot det sparade läget.
 
   // Apply a pending element selection once the editor has mounted the target
   // page (usePageEditor clears selection on pageId change, so this must run
@@ -1210,6 +1259,7 @@ export default function CatalogPage({ forceBare = false } = {}) {
         onPrint={() => window.print()}
         width={sidebarWidth}
         onDragHandle={onSidebarDrag}
+        edge={sidebarEdge}
         groupBy={groupBy}
         onGroupByChange={setGroupBy}
         categoryColumns={categoryColumns}
@@ -1429,16 +1479,22 @@ export default function CatalogPage({ forceBare = false } = {}) {
           />
         )}
       </div>
+      {/* 🔑 HOPFÄLLD INSPEKTOR = BARA KANTEN. Förut fanns två ytor här: en
+          22 px kollaps-list när panelen var öppen, och en 92 px KOLUMN när den
+          var stängd — där bara en kort knapp låg högst upp och resten var tom
+          bakgrund hela sidhöjden. Det var den vita spalten Calle pekade på, och
+          den var dessutom bredare hopfälld (92) än öppen (22). Nu bär
+          PanelEdge båda rollerna: klick fäller, drag ändrar bredd. */}
       {inspectorOpen ? (
         <div style={{ display: 'flex', flexShrink: 0, height: '100%', position: 'relative' }}>
-          <button
-            onClick={() => setDrawer('closed')}
-            title="Collapse inspector"
-            className="pl-root"
-            style={{ width: 22, flexShrink: 0, background: 'var(--bg-2)', borderTop: 0, borderRight: 0, borderBottom: 0, borderLeft: '1px solid var(--rule)', color: 'var(--fg-3)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
-          >
-            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="9 18 15 12 9 6" /></svg>
-          </button>
+          <PanelEdge
+            side="right"
+            open
+            onMouseDown={onInspectorDrag}
+            onToggle={() => setDrawer('closed')}
+            onNudge={inspectorPanel.nudge}
+            style={{ left: -6 }}
+          />
           {editor.primarySelected?.type === 'shape' ? (
             <ShapeInspector
               element={editor.primarySelected}
@@ -1450,25 +1506,17 @@ export default function CatalogPage({ forceBare = false } = {}) {
           ) : (
             <EditorInspector onSnapshot={snapshot} onReplaceImage={setInspectorImageTarget} width={inspectorWidth} imageLookup={imageLookup} groupBy={groupBy} categoryColumns={categoryColumns} onGroupByChange={setGroupBy} />
           )}
-          {/* Drag handle on the inner edge of the inspector — mirrors the
-              sidebar's right-edge handle but resizes from the opposite side. */}
-          <div
-            onMouseDown={onInspectorDrag}
-            style={{ position: 'absolute', top: 0, left: 22, width: 4, height: '100%', cursor: 'col-resize', zIndex: 5 }}
-            className="hover:bg-indigo-400/40"
-          />
         </div>
       ) : (
-        <div className="pl-root" style={{ display: 'flex', flexDirection: 'column', flexShrink: 0, height: '100%' }}>
-          <button
-            onClick={() => setDrawer('open')}
-            title="Open inspector"
-            className="pl-mono pl-caps"
-            style={{ width: 92, flexShrink: 0, padding: '8px 4px', fontSize: 8, letterSpacing: '0.1em', background: 'var(--bg-2)', borderLeft: '1px solid var(--rule)', borderBottom: '1px solid var(--rule)', color: 'var(--fg-3)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 4 }}
-          >
-            <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="15 18 9 12 15 6" /></svg>
-            Inspector
-          </button>
+        <div className="pl-root" style={{ position: 'relative', width: 6, flexShrink: 0, height: '100%' }}>
+          <PanelEdge
+            side="right"
+            open={false}
+            onMouseDown={onInspectorDrag}
+            onToggle={() => setDrawer('open')}
+            onNudge={inspectorPanel.nudge}
+            style={{ left: -3 }}
+          />
         </div>
       )}
       <CatalogSelectionStyles />

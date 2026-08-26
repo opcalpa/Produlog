@@ -49,6 +49,15 @@ const useUiPrefsStore = create((set, get) => ({
   // explicit user overrides set via the toggle.
   appColorMode: stored?.appColorMode ?? 'system', // 'system' | 'dark' | 'light'
 
+  // Redigerarens paneler — bredd OCH hopfällt läge, i EN nyckel.
+  //
+  // Mätt 2026-08-27: ingenting av det här sparades. `useResizable` höll bredden
+  // i lokal useState och Inspektorns `drawer` i en useState i CatalogPage, så
+  // varje omladdning satte tillbaka 256/280 px och fällde ut det man fällt ihop.
+  // En nyckel i stället för fyra, eftersom de alltid läses och skrivs ihop —
+  // fyra lösa nycklar hade blivit fyra ställen att glömma.
+  editorPanels: { sidebarWidth: 256, sidebarOpen: true, inspectorWidth: 280, inspectorOpen: null, ...(stored?.editorPanels || {}) },
+
   // Image library preferences
   imageViewMode: stored?.imageViewMode ?? 'folders', // 'folders' | 'table'
   imageFilter: { search: '', role: '', view: 'active', ...(stored?.imageFilter || {}) }, // view: 'active' | 'trash'

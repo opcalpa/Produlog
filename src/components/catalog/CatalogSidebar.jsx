@@ -46,6 +46,7 @@ export default forwardRef(function CatalogSidebar({
   onSizeChange,
   width,
   onDragHandle,
+  edge,
   onEditPage,
   documentStyles,
   onDocumentStyleChange,
@@ -210,6 +211,17 @@ export default forwardRef(function CatalogSidebar({
   // cell value (typically a URL) becomes the product's hero image when
   // checked. Show them alongside text columns in the picker.
   const displayHeaders = headers;
+
+  // Hopfälld vänstermeny = bara kanten, precis som Inspektorn. Panelen renderas
+  // inte alls: en 0-bredds-aside med overflow hade fortfarande fångat pekaren
+  // och lagt ett osynligt band över canvasens vänsterkant.
+  if (edge && edge.open === false) {
+    return (
+      <div className="pl-root shrink-0 relative" style={{ width: 6, background: 'var(--bg)', borderRight: '1px solid var(--rule)' }}>
+        {edge.node}
+      </div>
+    );
+  }
 
   return (
     <aside
@@ -395,10 +407,12 @@ export default forwardRef(function CatalogSidebar({
       </div>
 
       {/* Drag handle — resize the section menu from its right edge. */}
-      <div
-        onMouseDown={onDragHandle}
-        className="absolute top-0 right-0 w-1.5 h-full cursor-col-resize hover:bg-indigo-400 transition-colors"
-      />
+      {edge ? edge.node : (
+        <div
+          onMouseDown={onDragHandle}
+          className="absolute top-0 right-0 w-1.5 h-full cursor-col-resize hover:bg-indigo-400 transition-colors"
+        />
+      )}
 
       {/* Design Inspector modal */}
       {showInspector && (
