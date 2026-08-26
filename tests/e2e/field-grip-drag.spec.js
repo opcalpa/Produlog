@@ -100,17 +100,47 @@ test('greppet går att ta tag i med musen och flyttar fältet på alla kort', as
   const grip = card.getByRole('button', { name: /flytta fältet|reorder/i }).first();
   await expect(grip, 'greppet ska dyka upp vid hover').toBeVisible({ timeout: 3_000 });
 
-  // 2) Greppets MITT ska ligga inne i fältets ruta. Mäts INNE i sidan med
-  //    båda elementens egna rektanglar — samma koordinatrymd, så zoomen kan
-  //    inte ljuga. Ett grepp helt i marginalen klipptes bort av rutnätet på
-  //    mallar där kortet saknar inre marginal (mätt på prod 2026-08-26).
+  // 2) Greppet får inte täcka en enda BOKSTAV — och måste ändå vara gripbart.
+  //
+  //    🔑 DEN HÄR ASSERTIONEN BYTTE FORM 2026-08-27, och det är värt en rad om
+  //    varför. Fram till dess krävde den att greppets MITT låg inne i fältet.
+  //    Det var aldrig ett mål i sig — det var en PROXY för "greppet får inte
+  //    klippas bort av en förfader", vilket var buggen d40e723 löste. Cowork
+  //    mätte sedan priset för proxyn: greppet ritades ovanpå textens början
+  //    ("LINA BEDLINEN SET" lästes som "▪NA BEDLINEN SET"). Fältgreppet mäter
+  //    numera rännstenen och lägger sig utanför texten — antingen i en rännsten
+  //    som redan finns (tabellrubrikerna) eller i en det skjuter fram med en
+  //    transform (korten). Proxyn blev då falsk medan kravet bakom den står
+  //    kvar, så testet prövar nu kravet DIREKT: ingen bokstav täckt, och
+  //    greppets egen mittpunkt träffar greppet (= varken klippt eller täckt).
   const placement = await grip.evaluate((g) => {
-    const field = g.parentElement.getBoundingClientRect();
+    const field = g.parentElement;
+    // Textens första tecken, inte fältets ruta: frågan är om en BOKSTAV göms.
+    // Greppets egen ⠿-glyf ligger i samma element och måste därför hoppas över.
+    const walker = document.createTreeWalker(field, NodeFilter.SHOW_TEXT, {
+      acceptNode: (n) => (g.contains(n) ? NodeFilter.FILTER_REJECT
+        : (n.textContent.trim() ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT)),
+    });
+    let letter = null;
+    let n;
+    while ((n = walker.nextNode())) {
+      const r = document.createRange();
+      r.setStart(n, 0); r.setEnd(n, 1);
+      const b = r.getBoundingClientRect();
+      if (b.width || b.height) { letter = b; break; }
+    }
     const me = g.getBoundingClientRect();
-    return { centreInsideField: me.left + me.width / 2 > field.left, gapToText: field.left - me.right };
+    const cx = me.left + me.width / 2;
+    const cy = me.top + me.height / 2;
+    return {
+      coversLetter: letter ? me.right > letter.left + 0.5 : null,
+      hitsGrip: document.elementFromPoint(cx, cy) === g,
+      measured: !!letter,
+    };
   });
-  expect(placement.centreInsideField, 'greppets mitt ska ligga inne i fältet, där inget kan klippa den').toBe(true);
-  expect(placement.gapToText, 'inget tomrum mellan grepp och fält').toBeLessThanOrEqual(0);
+  expect(placement.measured, 'kunde inte mäta textens första tecken').toBe(true);
+  expect(placement.coversLetter, 'greppet får inte ligga över textens första bokstav').toBe(false);
+  expect(placement.hitsGrip, 'greppets mitt måste träffa greppet — annars är det klippt eller täckt').toBe(true);
 
   // 3) Glid från texten TILL greppet i små steg — som en hand — och kräv att
   //    greppet är det som faktiskt ligger under pekaren när vi är framme.

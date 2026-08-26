@@ -5122,7 +5122,25 @@ Vaktens auto-triage av `2026-08-26-rapport-uxtest-faltgrepp-och-fargvarianter.md
 
 ---
 id: cowork-grip-covers-first-letters
-status: todo
+status: done
+done: 2026-08-27 — BYGGT (Opus). `useFieldDrag.jsx`: `gutterBeforeClip()` MÄTER ledigt utrymme till
+  vänster om fältet innan första klippande förfadern (offsetLeft-kedjan, inte gBCR — canvasen är
+  zoomad). Finns rännsten (tabellrubrikernas `px-3`) läggs greppet helt utanför texten och inget
+  flyttar sig; saknas den skjuts FÄLTET 18 px med `transform` och greppet landar på fältets
+  ursprungliga vänsterkant — alltså innanför klippgränsen. Uppmätt live (Chrome :9003, Maja):
+  kort 0 täckta bokstäver, 2 px luft, greppets mitt träffar greppet; tabellrubriker `shifted:false`,
+  14 px luft. Sidantal 6 → 6 vid hover.
+  🔑 TVÅ VAL SOM MÄTNINGEN OMKULLKASTADE: (1) `transform`, INTE margin/padding — en marginal
+  krymper fältets innehållsbredd → långt namn radbryter → kortet växer → PAGINERINGEN flyttar sig;
+  att hovra får aldrig kunna ändra sidantalet. (2) INGEN övergång: 120 ms mjukanimering gjorde
+  greppet till ett RÖRLIGT MÅL (e2e siktade 408, greppet hann till 418–434 — en hand missar
+  likadant). Det fångades av testet, inte av kodgranskning.
+  Testet `field-grip-drag.spec.js` bytte assertion: "greppets mitt inne i fältet" var en PROXY för
+  "får inte klippas" och blev falsk när fixen la greppet utanför. Prövar nu kravet direkt — ingen
+  bokstav täckt (Range på första tecknet, greppets egen ⠿-glyf exkluderad) + greppets mitt träffar
+  greppet. A/B-bevisad. 482 unit, 24 e2e, lint rent.
+kvar: Coworks känslo-fråga (glider draget?) står kvar — se `cowork-drag-feel-needs-human`. Nytt
+  Cowork-pass bör pröva om det INSTANTA skiftet känns hackigt när man sveper över många kort.
 priority: P1
 tags: [catalog, dnd, ux, cowork, bugfix]
 created: 2026-08-27

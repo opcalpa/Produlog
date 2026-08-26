@@ -55,6 +55,46 @@ const GRIP_W = 16;      // träffytans bredd
 const GRIP_OUTSET = 4;
 const HOVER_LINGER = 120;
 
+// 🔑 FEMTE FELET: GREPPET LÅG ÖVER DE FÖRSTA BOKSTÄVERNA. Cowork 2026-08-26
+// (persona Vanessa, allvarligt): "LINA BEDLINEN SET" lästes som "▪NA BEDLINEN
+// SET", och på Nordbrenn försvann B:et. Det var priset för fix (a)+(d) ovan —
+// greppets mitt måste ligga INNE i fältet på mallar utan inre marginal, annars
+// klipps det bort. Två sanna krav som ser motstridiga ut.
+//
+// De är bara motstridiga när rännstenen SAKNAS. Så vi slutar gissa och MÄTER
+// den (reference_measure_dont_derive): finns det plats till vänster om fältet
+// innan någon förfader klipper, läggs greppet HELT utanför texten — det är
+// fallet på tabellrubrikerna (<th> har px-3) och på alla mallar med kortmarginal,
+// och där gör produkten redan rätt enligt Cowork. Saknas plats SKAPAR vi den i
+// stället för att täcka text: det hovrade fältet får en vänstermarginal lika
+// bred som greppet, mjukt animerad. Texten flyttar sig, ingen bokstav göms.
+const GRIP_GAP = 2;
+const GRIP_LANE = GRIP_W + GRIP_GAP;
+
+/**
+ * Ledigt utrymme till vänster om fältet innan första KLIPPANDE förfadern, i
+ * layout-pixlar.
+ *
+ * offsetLeft-kedjan, inte getBoundingClientRect: canvasen är zoomad, så gBCR
+ * ger skalade pixlar som inte går att jämföra med greppets egen bredd (samma
+ * fälla som gav ~70 px fel i fältgreppets e2e-test). offsetLeft är alltid
+ * olayoutade CSS-pixlar.
+ */
+function gutterBeforeClip(el) {
+  let x = 0;
+  let node = el;
+  // Ett djup-tak: en trasig/frikopplad nod ska aldrig kunna snurra här.
+  for (let i = 0; i < 24 && node?.offsetParent; i += 1) {
+    x += node.offsetLeft;
+    const parent = node.offsetParent;
+    const cs = getComputedStyle(parent);
+    const clips = cs.overflow !== 'visible' || cs.overflowX !== 'visible';
+    if (clips || parent.hasAttribute('data-page')) return x;
+    node = parent;
+  }
+  return x;
+}
+
 export default function useFieldDrag(onReorder, labels = {}, onFieldContextMenu) {
   const enabled = typeof onReorder === 'function';
   const [hover, setHover] = useState(null);   // { rowId, ci } — which grip shows
@@ -92,7 +132,16 @@ export default function useFieldDrag(onReorder, labels = {}, onFieldContextMenu)
         onContextMenu: onFieldContextMenu
           ? (e) => { e.preventDefault(); e.stopPropagation(); onFieldContextMenu(ci, e.clientX, e.clientY); }
           : undefined,
-        onMouseEnter: () => { cancelLeave(); setHover({ rowId, ci }); },
+        // Rännstenen mäts på det FÄLT pekaren faktiskt är på — den skiljer sig
+        // mellan mallar, mellan kort- och tabell-läget, och mellan första
+        // kolumnen och de andra. Ett tal som stämmer på det första testfallet
+        // är det farligaste av alla (reference_measure_dont_derive).
+        onMouseEnter: (e) => {
+          cancelLeave();
+          let lane = 0;
+          try { lane = gutterBeforeClip(e.currentTarget); } catch { lane = 0; }
+          setHover({ rowId, ci, roomy: lane >= GRIP_LANE });
+        },
         onMouseLeave: () => scheduleLeave(rowId, ci),
         // Fel c: ett drag som börjar på TEXTEN är webbläsarens eget text-drag,
         // inte vårt. Greppet stoppar propagation i sin egen onDragStart, så
@@ -132,8 +181,28 @@ export default function useFieldDrag(onReorder, labels = {}, onFieldContextMenu)
         position: 'relative',
         userSelect: 'none',
         WebkitUserSelect: 'none',
+        // 🔑 TRANSFORM, ALDRIG MARGIN/PADDING. En marginal hade krympt fältets
+        // innehållsbredd → ett långt produktnamn kan radbryta → kortet växer →
+        // PAGINERINGEN flyttar sig. Att hovra ett fält får aldrig kunna ändra
+        // hur många sidor katalogen har. transform ritar om utan att röra
+        // layouten alls, och eftersom den skapar ett containing block följer
+        // greppet med fältet — greppet landar därför exakt på fältets
+        // ursprungliga vänsterkant, alltså precis innanför klippgränsen.
+        //
+        // 🔑 OCH INGEN ÖVERGÅNG. Första versionen mjukanimerade skiftet i
+        // 120 ms. Det såg bättre ut och var mätbart SÄMRE: greppet sitter inne i
+        // fältet, så en animerad förflyttning gör greppet till ett RÖRLIGT MÅL.
+        // E2E-testet siktade på x=408 och greppet hade hunnit till 418–434 när
+        // pekaren kom fram — en hand hade missat likadant. Ett reglage som varit
+        // ogripbart i veckor ska inte glida undan; skiftet sker på en gång, så
+        // greppet står stilla från första bildrutan.
         ...((hover && hover.rowId === rowId && hover.ci === ci) || dragCi === ci
           ? { overflow: 'visible' }
+          : null),
+        // Ingen rännsten på den här mallen → skapa en, hellre än att lägga
+        // greppet över bokstäverna (Cowork-fynd 1).
+        ...(hover && hover.rowId === rowId && hover.ci === ci && !hover.roomy
+          ? { transform: `translateX(${GRIP_LANE}px)` }
           : null),
         ...(dragCi !== null && dropCi === ci && dragCi !== ci
           ? { boxShadow: 'inset 0 2px 0 0 var(--accent, #b6ff3a)' }
@@ -174,9 +243,14 @@ export default function useFieldDrag(onReorder, labels = {}, onFieldContextMenu)
             onDragEnd={end}
             style={{
               position: 'absolute',
-              // Mitten INNE i fältet (se GRIP_OUTSET) — inget tomrum att falla
-              // i (fel a), och ingen förfader som kan klippa bort träffytan.
-              left: -GRIP_OUTSET,
+              // Båda hovrade fallen ger samma tal, och det är hela poängen:
+              // finns en rännsten hamnar −18 i den, saknas den har fieldStyle
+              // just skjutit fältet 18 px åt höger så att −18 landar på fältets
+              // URSPRUNGLIGA vänsterkant — alltså precis innanför klippgränsen,
+              // aldrig utanför den. Utan hover (dvs. mitt i ett drag) faller vi
+              // tillbaka på det gamla säkra läget: mitten inne i fältet, som
+              // ingen förfader kan klippa bort (fel a + d40e723).
+              left: showing ? -GRIP_LANE : -GRIP_OUTSET,
               top: 0,
               bottom: 0,
               width: GRIP_W,
