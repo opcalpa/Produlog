@@ -1,4 +1,19 @@
 import { categoryElementId, ROLE } from '../../lib/catalogOverrides';
+import { furnitureColor } from '../../utils/contrast';
+
+/** Blanda en färg mot bakgrunden — dämpning som PIGMENT i stället för opacitet. */
+function fadeToward(hex, bgHex, amount) {
+  const parse = (h) => {
+    const m = /^#?([0-9a-f]{6})$/i.exec(String(h || '').trim());
+    if (!m) return null;
+    const n = parseInt(m[1], 16);
+    return { r: (n >> 16) & 255, g: (n >> 8) & 255, b: n & 255 };
+  };
+  const a = parse(hex); const b = parse(bgHex);
+  if (!a || !b) return hex;
+  const to = (v) => Math.round(v).toString(16).padStart(2, '0');
+  return `#${to(a.r + (b.r - a.r) * amount)}${to(a.g + (b.g - a.g) * amount)}${to(a.b + (b.b - a.b) * amount)}`;
+}
 import useCatalogPageStore from '../../store/useCatalogPageStore';
 
 /**
@@ -64,8 +79,18 @@ export default function CategoryHeader({ row, documentStyles, imageLookup, isSub
   const descColorRaw = isSubGroup
     ? (ds.subGroupHeaderDescColor ?? ds.groupHeaderDescColor ?? null)
     : (ds.groupHeaderDescColor ?? null);
-  const descColor = descColorRaw || headerColor;
-  const descOpacity = descColorRaw ? 1 : 0.7;
+  // 🔑 PIGMENT, INTE TRANSPARENS. Beskrivningen ärvde titelns färg och tonades
+  // med opacity 0.7 — mätt 2026-08-26 gav det 3.18:1 på Luxury Noirs
+  // accentband medan titeln (samma färg, full opacitet) klarade 4.5. Exakt
+  // samma fälla som descOpacity i mallarna: en färg som "ser dämpad ut" på
+  // skärm är borta i tryck. Dämpningen behålls när den fortfarande är läsbar,
+  // annars renderas beskrivningen med full opacitet i en härledd ton.
+  const descBandBg = headerBg && headerBg !== 'transparent'
+    ? headerBg
+    : (ds.catalogBgColor || ds.bgColor || '#ffffff');
+  const fadedDesc = descColorRaw || fadeToward(headerColor, descBandBg, 0.3);
+  const descColor = descColorRaw || furnitureColor(descBandBg, fadedDesc, 4.5);
+  const descOpacity = 1;
 
   // Subgroups — elegant text divider. Sub now picks its OWN presentation
   // (subCategoryHeaderStyle), falling back to the Main style then 'inline', so a

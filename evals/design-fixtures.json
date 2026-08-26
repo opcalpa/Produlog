@@ -57,6 +57,28 @@
       "id": "argile-japanese-margin",
       "seed": "argile",
       "template": "japanese-margin"
+    },
+    {
+      "id": "nordbrenn-two-chapters",
+      "seed": "nordbrenn",
+      "template": "luxury-noir",
+      "_note": "chapter-scoped-layout: två kapitel med OLIKA layout i samma dokument (Outdoor byter till grid 3-upp 1:1). Mallen är luxury-noir MED FLIT: den är bibliotekets enda helt rena fixture, så ett rött utfall här är kapitel-motorns fel och inte en malls kända kontrastskuld. Första försöket kördes på nordic-minimal och fällde på dess egen productMeta 2.85 — samma post som dess ordinarie fixture allow-listar.",
+      "chapters": {
+        "grouping": {
+          "primary": {
+            "role": "category-1"
+          },
+          "showPrimaryImage": true,
+          "showSecondaryImage": true
+        },
+        "chapterStyles": {
+          "@category-1::Outdoor": {
+            "layout": "grid",
+            "cardsPerRow": 3,
+            "productImageRatio": "1:1"
+          }
+        }
+      }
     }
   ]
 }

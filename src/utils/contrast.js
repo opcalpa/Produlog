@@ -70,19 +70,35 @@ export function quietReadable(bgHex, { target = 4.5, fallback = '#9ca3af' } = {}
   const bg = hexToRgb(bgHex);
   if (!bg) return fallback;
   const lb = luminance(bgHex);
-  // Ljust papper → gå mot svart. Mörkt papper → gå mot vitt.
-  const pole = lb > 0.45 ? { r: 0, g: 0, b: 0 } : { r: 255, g: 255, b: 255 };
   const toHex = (v) => Math.round(v).toString(16).padStart(2, '0');
-  const mix = (t) => `#${toHex(bg.r + (pole.r - bg.r) * t)}${toHex(bg.g + (pole.g - bg.g) * t)}${toHex(bg.b + (pole.b - bg.b) * t)}`;
-  // Ett steg FÖRBI tröskeln, inte precis på den: annars landar t.ex. Aesop Clean
-  // på exakt 4.50 och en avrundning i grinden (som mäter renderad rgb, inte den
-  // här hexen) kan fälla den på 4.49. Marginalen kostar en knappt synlig nyans.
-  for (let t = 0.05; t <= 1.0001; t += 0.02) {
-    const lt = luminance(mix(t));
-    const ratio = (Math.max(lt, lb) + 0.05) / (Math.min(lt, lb) + 0.05);
-    if (ratio >= target) return mix(Math.min(1, t + 0.02));
+  const BLACK = { r: 0, g: 0, b: 0 };
+  const WHITE = { r: 255, g: 255, b: 255 };
+  const mixTo = (pole, t) =>
+    `#${toHex(bg.r + (pole.r - bg.r) * t)}${toHex(bg.g + (pole.g - bg.g) * t)}${toHex(bg.b + (pole.b - bg.b) * t)}`;
+  const ratioOf = (hex) => {
+    const lt = luminance(hex);
+    return (Math.max(lt, lb) + 0.05) / (Math.min(lt, lb) + 0.05);
+  };
+  // Ljust papper → gå mot svart. Mörkt papper → gå mot vitt.
+  //
+  // 🔑 MEN EN MELLANTON HAR INGEN SJÄLVKLAR POL. Kapitelrubrikens accentband
+  // (#c4814f, luminans 0.28) sa "mörk botten → gå mot vitt" — och vitt når bara
+  // 3.18 där, så loopen tog slut och returnerade vitt ÄNDÅ: en färg som inte
+  // klarar kravet, utlämnad av en funktion vars hela syfte är att klara det.
+  // Mätt 2026-08-26 i fixture nordbrenn-two-chapters. Nu provas den andra polen
+  // när den första inte räcker (svart mot samma band ger 6.6).
+  const poles = lb > 0.45 ? [BLACK, WHITE] : [WHITE, BLACK];
+  for (const pole of poles) {
+    // Ett steg FÖRBI tröskeln, inte precis på den: annars landar t.ex. Aesop
+    // Clean på exakt 4.50 och en avrundning i grinden (som mäter renderad rgb,
+    // inte den här hexen) kan fälla den på 4.49. Marginalen kostar en knappt
+    // synlig nyans.
+    for (let t = 0.05; t <= 1.0001; t += 0.02) {
+      if (ratioOf(mixTo(pole, t)) >= target) return mixTo(pole, Math.min(1, t + 0.02));
+    }
   }
-  return lb > 0.45 ? '#000000' : '#ffffff';
+  // Ingen pol räcker (extremt mellangrått papper) — ta den som kommer närmast.
+  return ratioOf('#000000') >= ratioOf('#ffffff') ? '#000000' : '#ffffff';
 }
 
 // Läsbar ACCENT: behåll varumärkets kulör, flytta bara dess ljushet tills

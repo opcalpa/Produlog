@@ -57,3 +57,28 @@ describe('readableAccent', () => {
     expect(readableAccent('#c46a1b', 'inte-en-färg')).toBe('#c46a1b');
   });
 });
+
+describe('quietReadable — polvalet', () => {
+  it('en MELLANTON får den pol som faktiskt når kravet', async () => {
+    const { quietReadable, luminance: lum } = await import('../../src/utils/contrast');
+    const band = '#c4814f'; // kapitelrubrikens accentband, luminans ~0.28
+    const c = quietReadable(band, { target: 4.5 });
+    const la = lum(c), lb = lum(band);
+    const r = (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);
+    expect(r).toBeGreaterThanOrEqual(4.5);
+    // Vitt når bara 3.18 där — funktionen får inte "ge upp" och returnera det.
+    expect(c.toLowerCase()).not.toBe('#ffffff');
+  });
+
+  it('mörkt papper får fortfarande en ljus ton', async () => {
+    const { quietReadable, luminance: lum } = await import('../../src/utils/contrast');
+    const c = quietReadable('#0e0e0e', { target: 4.5 });
+    expect(lum(c)).toBeGreaterThan(lum('#0e0e0e'));
+  });
+
+  it('ljust papper får fortfarande en mörk ton', async () => {
+    const { quietReadable, luminance: lum } = await import('../../src/utils/contrast');
+    const c = quietReadable('#fbfbfa', { target: 4.5 });
+    expect(lum(c)).toBeLessThan(lum('#fbfbfa'));
+  });
+});

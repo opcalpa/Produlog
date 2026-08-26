@@ -585,11 +585,32 @@ uteslutning: bara den roll-baserade `@category-1::Outdoor` slår igenom. Borttag
 `chapterStyles` → sidorna **byte-identiska** med utgångsläget (4 datasidor,
 2 kort, 0.67). 413 unit-test gröna (15 nya), bygget grönt, design-lint 11/11.
 
+**GRINDARNA TAGNA 2026-08-26.** Ny fixture `nordbrenn-two-chapters` (fixturen kör
+`?chapters=<json>` mot `DevCatalogFixture`, som seedar gruppering + kapitelstilar;
+utan parametern beter den sig exakt som förut). Kostnadsmätning: **+11 %**
+paginering med kapitelstilar mot utan (grinden var ± 20 %), snitt av tre körningar
+efter uppvärmning.
+
+🔑 **FIXTUREN HITTADE TVÅ KONTRASTFEL SOM VARIT OSYNLIGA SEDAN GRUPPERINGEN FANNS.**
+Ingen fixture hade någonsin renderat en kapitelrubrik — grupperingen var UI-state,
+så evals såg den aldrig. När den blev dokumentdata i dag exponerades:
+1. **Kapitelrubrikens text valdes ur mallens rubrikfärg, inte mot sitt band.**
+   `isLight(accent) ? headingColor : '#ffffff'` ger LJUS text på en MÖRK mall — och
+   Luxury Noirs band är ljust: 2,72:1. Nu härledd mot bandet med `furnitureColor`.
+2. **Beskrivningen dämpades med opacitet 0,7** och föll till 3,18:1 medan titeln i
+   samma färg klarade sig. Samma "pigment, inte transparens"-fälla som `descOpacity`
+   i mallarna. Dämpningen är nu pigment (`fadeToward` + kontrollerad mot bandet).
+3. Och under dem: **`quietReadable` gav upp på en mellanton.** Bandet #c4814f
+   (luminans 0,28) sa "mörk botten → gå mot vitt", men vitt når bara 3,18 där — så
+   loopen tog slut och returnerade **vitt ändå**, alltså en färg som inte klarar
+   kravet, från funktionen vars hela syfte är att klara det. Den provar nu andra
+   polen (svart mot samma band = 6,6). Tre nya test vaktar polvalet.
+
 KVAR: (a) sammanfogning av gränssidor — i dag börjar en ny körning alltid på ny
 sida även om föregående sida hade plats (det ÄR brytregeln, men mät om en
-halvtom sida vid gränsen stör); (b) tabell/editorial-kapitel (beslut (c): mät
-behovet först); (c) design-lint-fixture med två kapitel i olika layout;
-(d) kostnadsgrinden 5 kapitel × olika layout inom ± 20 %; (e) UI:t = flip-chipsen.
+halvtom sida vid gränsen stör i en riktig katalog); (b) tabell/editorial-kapitel
+(beslut (c): mät behovet först); (c) UI:t = flip-chipsen i
+`template-building-blocks-flip`.
 
 ---
 id: ingest-identity-factors

@@ -1,3 +1,4 @@
+import { furnitureColor } from '../utils/contrast';
 /**
  * Premium Catalog Templates — Reverse-engineered from 19 reference catalogs.
  * 7 archetypes, each setting full per-role typography + layout + spacing.
@@ -855,7 +856,20 @@ export function mapTemplateToDocumentStyles(template) {
   const pageMargin = spacingMap[s.spacing] ?? 20;
 
   const headerTextColor = isLight(s.tableHeaderBg) ? s.color : s.tableHeaderColor;
-  const groupTextColor = isLight(s.accentColor) ? s.headingColor : '#ffffff';
+  // 🔑 KAPITELRUBRIKENS TEXT MÄTS MOT SITT BAND, inte mot mallens papper.
+  // Regeln var `isLight(accent) ? headingColor : '#ffffff'` — men på en MÖRK
+  // mall är headingColor ljus, så en ljus accentplatta fick ljus text: mätt
+  // 2.72:1 på Luxury Noir (design-lint 2026-08-26, fixture nordbrenn-two-chapters).
+  // Felet var osynligt tills grupperingen blev dokumentdata i dag: ingen fixture
+  // hade någonsin renderat en kapitelrubrik. `furnitureColor` behåller den
+  // föredragna tonen när den redan räcker och härleder annars den tystaste ton
+  // som klarar 4.5 ur bandets egen färg.
+  const groupBandBg = s.accentColor || s.catalogBgColor || s.bgColor || '#ffffff';
+  const groupTextColor = furnitureColor(
+    groupBandBg,
+    isLight(groupBandBg) ? (s.color || '#1a1a1a') : '#ffffff',
+    4.5,
+  );
 
   const result = {
     fontFamily: s.fontFamily,

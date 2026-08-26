@@ -132,7 +132,12 @@ const fixtures = (fixturesCfg.fixtures || []).filter((f) => !only || f.id === on
 for (const fixture of fixtures) {
   const page = await context.newPage();
   try {
-    const url = `${server.url}${renderPath}?seed=${encodeURIComponent(fixture.seed)}&template=${encodeURIComponent(fixture.template)}`;
+    // `chapters` (valfri): seedar gruppering + kapitelstilar så en fixture kan
+    // grinda en katalog där två kapitel har OLIKA layout (chapter-scoped-layout).
+    const chaptersParam = fixture.chapters
+      ? `&chapters=${encodeURIComponent(JSON.stringify(fixture.chapters))}`
+      : '';
+    const url = `${server.url}${renderPath}?seed=${encodeURIComponent(fixture.seed)}&template=${encodeURIComponent(fixture.template)}${chaptersParam}`;
     await page.goto(url, { waitUntil: 'domcontentloaded' });
     await page.waitForFunction(() => window.__produlog_ready === true, { timeout: 30000 });
 

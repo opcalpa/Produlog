@@ -64,6 +64,26 @@ export default function DevCatalogFixture() {
         }
       }
 
+      // KAPITEL (chapter-scoped-layout): `?chapters=<json>` seedar gruppering
+      // + kapitelstilar så design-lint kan grinda en katalog där två kapitel
+      // har olika layout. Utan parametern rörs ingenting — fixturen beter sig
+      // exakt som förut för alla befintliga rader i design-fixtures.json.
+      const chapters = params.get('chapters');
+      if (chapters) {
+        try {
+          const cfg = JSON.parse(chapters);
+          useCatalogPageStore.setState((s) => ({
+            documentStyles: {
+              ...s.documentStyles,
+              ...(cfg.grouping ? { grouping: cfg.grouping } : {}),
+              ...(cfg.chapterStyles ? { chapterStyles: cfg.chapterStyles } : {}),
+            },
+          }));
+        } catch {
+          // Trasig JSON ska inte ta ner fixturen — den renderar ogrupperat.
+        }
+      }
+
       // Unblock the bare-mode ready signal (see header note).
       window.__produlog_data_synced = true;
       if (!cancelled) setReady(true);
