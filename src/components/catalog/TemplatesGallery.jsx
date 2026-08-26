@@ -1,6 +1,8 @@
 import { useState, useMemo, useEffect } from 'react';
-import { CATALOG_TEMPLATES, mapTemplateToDocumentStyles } from '../../data/catalogTemplates';
+import { CATALOG_TEMPLATES } from '../../data/catalogTemplates';
+import { templateApplyPatch } from '../../lib/applyTemplate';
 import useCatalogPageStore from '../../store/useCatalogPageStore';
+import useProfileStore from '../../store/useProfileStore';
 import useTableStore from '../../store/useTableStore';
 import DesignInspector from './DesignInspector';
 import TemplateDetailModal from './TemplateDetailModal';
@@ -73,7 +75,15 @@ export default function TemplatesGallery({ workspaceName, onUseTemplate, onBlank
 
   function use(t) {
     setApplying(t.id);
-    setDocumentStyle(mapTemplateToDocumentStyles(t));
+    // Mallen bär FORMEN, varumärket sin IDENTITET. Utan detta skrev varje
+    // mallbyte över papper, accent och typsnitt — och en användare som just
+    // importerat sin butik tappade avläsningen i samma stund hon bläddrade.
+    const profile = useProfileStore.getState();
+    const { patch } = templateApplyPatch(t, {
+      brand: { colors: profile.brandColors, fieldSources: profile.brandFieldSources },
+      current: useCatalogPageStore.getState().documentStyles,
+    });
+    setDocumentStyle(patch);
     onUseTemplate?.(t);
   }
 

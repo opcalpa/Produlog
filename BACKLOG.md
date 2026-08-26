@@ -432,6 +432,29 @@ datamodell (skyddsräcke 1).
    `templatePreview.jsx` (galleriets miniatyr) applicerad på kapitlets första produkter, inte ur
    tre skarpa pagineringar.
 
+**PUNKT 3 LEVERERAD 2026-08-26 — identiteten överlever mallbytet.**
+`src/lib/applyTemplate.js` (`templateApplyPatch`, 8 test): mallen ger FORMEN, källboken avgör
+vad varumärket äger. Färger går genom `mapPaletteToTemplate` (mallens egen `paletteStrategy`,
+kontrast-säkrad) i stället för mallens hexar; typsnitten byts på mallens platser via
+`swapFontFamilies` — den bevarar PARFORMEN: Luxury Noir sätter produktnamn i sin sans, så
+varumärkets brödtypsnitt hamnar där och rubrikfonten på rubrikerna. Inkopplad på båda vägarna
+(`TemplatesGallery.use`, `TemplatePickerPanel.applyBuiltIn`). **Nollregression:** tom källbok →
+`patch` är byte-identisk med `mapTemplateToDocumentStyles` (vaktat i test).
+
+🔑 **MÄTNINGEN HITTADE ETT SYSTEMISKT KONTRASTHÅL.** Applicerat live gav priset **3,29:1** mot
+Luxury Noirs duk — under AA. Orsak: `ensureReadable` byter färg först under **2,5**, alltså långt
+under AA, och på mörk botten fick den dessutom `{ lightColor: accent }`, dvs accenten som sin egen
+"garanti". Ny `readableAccent` i `utils/contrast.js` behåller varumärkets KULÖR och flyttar bara
+ljusheten tills 4,5 nås (`quietReadable` hade räddat läsbarheten men gjort accenten grå — och då
+är "din färg följde med" en tom formulering). Redan läsbar accent lämnas orörd, samma regel som
+`furnitureColor`. Mätt live efter fixen: **5,74:1**, kulören kvar. Detta är samma familj som de
+två mallar som shippade på 4,1 — hålet fanns före mitt kort, men mitt kort gör vägen vanlig.
+
+VERIFIERAT (lokal dev :5003): URL-import → källboken äger sex fält → applicera Luxury Noir →
+formen är mallens (grid, 2-upp, templateId luxury-noir), papperet varumärkets mörkaste (#1b2a41
+via noir-strategin), typsnitten Playfair/Karla kvar, namn 16,5:1, pris 5,74:1. 391 unit-test
+gröna, **design-lint 11/11 gröna** (hela mallbiblioteket).
+
 Ytor (efter granskningen): (1) Inspektorn när ett kapitel (kategorirubrik) är valt: chip-raden
 "Gör kapitlet mer →"; (2) Kaisa: "gör Sovrum mer lookbook" → förslag med kvitto + Ångra; (3)
 mallgalleriet visar per mall vilka formaxlar den bär, så Canva-bredden blir läsbar som "det här

@@ -1,4 +1,4 @@
-import { luminance, ensureReadable } from '../utils/contrast';
+import { luminance, ensureReadable, readableAccent } from '../utils/contrast';
 
 // Smart palette — map a brand/library palette onto a template's colour ROLES,
 // contrast-guarded, so it looks intentional instead of muddy. The key idea:
@@ -140,7 +140,12 @@ export function mapPaletteToTemplate(brandColors, anchorStyles = {}) {
     accentReason = 'Din livfulla färg, dämpad mot metallisk för noir-känslan';
   }
   // Price is TEXT → guard readability; accentColor/border keep the raw hue.
-  const priceReadable = ensureReadable(accent, bg, darkBg ? { lightColor: accent } : { darkColor: accent });
+  // Priset är TEXT och ofta katalogens minsta — det ska nå AA, inte bara
+  // ensureReadables 2.5-golv. Mätt 2026-08-26: en identitetsbevarande
+  // applicering av Luxury Noir gav 3.29:1. readableAccent behåller kulören och
+  // flyttar bara ljusheten tills 4.5 nås; en accent som redan klarar det lämnas
+  // orörd.
+  const priceReadable = readableAccent(accent, bg);
 
   // 3. HEADINGS — brand-dark (or brand-light on dark) vs the template's neutral,
   // always contrast-guarded so headings are NEVER unreadable.

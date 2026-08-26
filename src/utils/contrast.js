@@ -85,6 +85,41 @@ export function quietReadable(bgHex, { target = 4.5, fallback = '#9ca3af' } = {}
   return lb > 0.45 ? '#000000' : '#ffffff';
 }
 
+// Läsbar ACCENT: behåll varumärkets kulör, flytta bara dess ljushet tills
+// kravet nås.
+//
+// 🔑 Varför inte `ensureReadable`: den byter färg först under **2.5**, alltså
+// långt under AA, och lämnar allt däröver orört. Priset i en palett-applicering
+// landade därför på 3.29:1 mot Luxury Noirs duk (mätt 2026-08-26) — samma
+// familj som de två mallar som shippade på 4.1. Och `quietReadable` går mot
+// svart/vitt, vilket räddar läsbarheten men KASTAR kulören: en accent som blir
+// grå är inte längre varumärkets färg, och identiteten var hela poängen med
+// att bevara den.
+//
+// Här blandas accenten mot kontrastpolen i små steg — kulören sitter kvar långt
+// in i blandningen, mättnaden faller sist. Redan läsbar accent lämnas orörd
+// (samma regel som furnitureColor: en fix som försämrar det som redan var bra
+// är ingen fix).
+export function readableAccent(accentHex, bgHex, target = 4.5) {
+  const acc = hexToRgb(accentHex);
+  const bg = hexToRgb(bgHex);
+  if (!acc || !bg) return accentHex;
+  const lb = luminance(bgHex);
+  const ratioOf = (hex) => {
+    const lt = luminance(hex);
+    return (Math.max(lt, lb) + 0.05) / (Math.min(lt, lb) + 0.05);
+  };
+  if (ratioOf(accentHex) >= target) return accentHex;
+
+  const pole = lb > 0.45 ? { r: 0, g: 0, b: 0 } : { r: 255, g: 255, b: 255 };
+  const toHex = (v) => Math.round(v).toString(16).padStart(2, '0');
+  const mix = (t) => `#${toHex(acc.r + (pole.r - acc.r) * t)}${toHex(acc.g + (pole.g - acc.g) * t)}${toHex(acc.b + (pole.b - acc.b) * t)}`;
+  for (let t = 0.04; t <= 1.0001; t += 0.02) {
+    if (ratioOf(mix(t)) >= target) return mix(Math.min(1, t + 0.02));
+  }
+  return lb > 0.45 ? '#000000' : '#ffffff';
+}
+
 // Möbel-färg (sidnummer m.fl.): behåll den föredragna tonen om den redan är
 // läsbar mot papperet, annars den tystaste ton som klarar kravet.
 //

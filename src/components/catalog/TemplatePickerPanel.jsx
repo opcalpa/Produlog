@@ -1,5 +1,8 @@
 import { useEffect, useState, useMemo } from 'react';
-import { CATALOG_TEMPLATES, mapTemplateToDocumentStyles } from '../../data/catalogTemplates';
+import { CATALOG_TEMPLATES } from '../../data/catalogTemplates';
+import { templateApplyPatch } from '../../lib/applyTemplate';
+import useCatalogPageStore from '../../store/useCatalogPageStore';
+import useProfileStore from '../../store/useProfileStore';
 import useUserTemplatesStore from '../../store/useUserTemplatesStore';
 import SaveAsTemplateModal from './SaveAsTemplateModal';
 import TemplateDetailModal from './TemplateDetailModal';
@@ -120,8 +123,14 @@ export default function TemplatePickerPanel({ onApply, onApplyFull, onOpenSaveTe
   const styleTemplates = userTemplates.filter((t) => !isFull(t));
 
   function applyBuiltIn(t) {
-    const mapped = mapTemplateToDocumentStyles(t);
-    onApply({ ...mapped, templateId: t.id });
+    // Samma regel som galleriet: mallen ger formen, varumärket behåller sin
+    // identitet (källboken vet vilka fält som ägs). Tom källbok = som förut.
+    const profile = useProfileStore.getState();
+    const { patch } = templateApplyPatch(t, {
+      brand: { colors: profile.brandColors, fieldSources: profile.brandFieldSources },
+      current: useCatalogPageStore.getState().documentStyles,
+    });
+    onApply({ ...patch, templateId: t.id });
   }
   function applyUser(t) {
     if (isFull(t)) {
