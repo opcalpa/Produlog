@@ -192,7 +192,7 @@ KVAR: skiva 2–4 + deploy.
 
 ---
 id: ingest-source-provenance
-status: todo
+status: doing
 priority: P1
 tags: [ingest, brand, architecture, agentic-legible]
 created: 2026-08-26
@@ -219,6 +219,38 @@ din sajt, priserna från arket". Delningslänk/moln-sync bär `sources[]` med (d
 Gräns: produkter KOMBINERAS inte automatiskt mellan källor i denna skiva (två tabeller = två
 kataloger eller ett explicit "lägg till rader", som i dag). Källboken gäller identiteten (färger,
 logga, typsnitt, bilder) först; tabellsammanslagning är ett eget kort när behovet är mätt.
+
+**SKIVA 1 LEVERERAD 2026-08-26 — modellen + de tre reglerna, ingen UI-yta än.**
+`src/lib/brandSources.js` (rent lager, 0 stores/DOM): `sources[] {id,kind,ref,at,gave[]}` +
+`fieldSources {fält → källa|'user'}` över vokabulären papper·text·heading·accent·headingFont·
+bodyFont·logo — samma ord som tolkningspanelen, så Kaisa kan tala om dem. `useProfileStore` bär och
+persistar boken (`recordBrandSource` · `claimBrandField` · `forgetBrandSource`); `applyDesignSpec`
+filtrerar spec:en FÖRE något skrivs och skriver in källan efteråt med bara de fält den gav.
+Att ta bort en källa gör fälten HERRELÖSA, inte nollställda: värdet står kvar, nästa import får
+skriva det igen.
+
+🔑 **TVÅ LÄCKOR SOM BARA MÄTNINGEN HITTADE — båda i min egen fix.**
+1. **Att skydda ett värde och sedan tappa det är värre än att skriva över det.** `setBrandColors`
+   ERSÄTTER paletten, så den skyddade accenten respekterades men FÖRSVANN ur Brand Kit. Blockerade
+   fält bärs nu vidare.
+2. **Reservvärdet fick inte hämtas ur paletten.** Första försöket slog upp gammal färg på NAMN
+   ('Accent') — men paletten är en fri lista och demo-brandets namn är andra, så uppslaget missade
+   och färgen föll bort ändå. Rätt källa är `documentStyles` (det som FAKTISKT renderas), inversen
+   av `specToDocumentStyles`. Samma lärdom som [[reference_measure_dont_derive]].
+   Bonusfynd på vägen: `borderColor: (accentColor || '#000000') + '44'` — en blockerad accent
+   läckte som SVART ram genom ett härlett fält. Ägda fält städas nu ur allt de härleder.
+
+VERIFIERAT LIVE (lokal dev :5003, tre importer i rad, capture-site mockad): källa 1 (teklafabrics)
+gav sex fält; accenten låstes som `user`; källa 2 (nordbrenn) skrev papper/text/typsnitt men gjorde
+INGET anspråk på accenten (`gave` saknar den); källa 3 (byredo) likaså, och panelen säger nu
+**"ACCENT — behöll ditt val"** i stället för "inget tydligt" (att kalla det vi såg för "inget" vore
+en lögn om precis det vi såg). Paletten behöll accenten hela vägen. Vakt:
+`tests/unit/brandSources.test.js` (7 test för de tre reglerna) + två integrationstest i
+`interpretationRead.test.js`. 368 unit-test gröna, bygget grönt.
+
+KVAR: (a) UI för boken — "ta bort källa X" och källa per rad i tolkningspanelen (kommer med
+panelens skiva 2, som också blir den enda skrivaren av `user`); (b) mapp-/CSV-dörren skickar ännu
+ingen `origin` till `applyIngestPlan`; (c) delningslänk/moln bär boken redan (det är profil-data).
 
 ---
 id: template-neutral-family

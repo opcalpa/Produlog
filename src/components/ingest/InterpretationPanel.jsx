@@ -56,10 +56,13 @@ export default function InterpretationPanel({ read, host, compact = false }) {
   if (!read) return null;
 
   const colors = [
-    ['ingestReadPaper', read.paper],
-    ['ingestReadText', read.text],
-    ['ingestReadAccent', read.accent],
+    ['ingestReadPaper', read.paper, 'paper'],
+    ['ingestReadText', read.text, 'text'],
+    ['ingestReadAccent', read.accent, 'accent'],
   ];
+  // Fält hon äger lästes av — vi valde att inte röra dem. "Inget tydligt" vore
+  // en lögn om precis det vi såg; källboken vet skillnaden, så säg den.
+  const kept = read.kept || [];
 
   return (
     <div
@@ -73,7 +76,7 @@ export default function InterpretationPanel({ read, host, compact = false }) {
         {host ? t('ingestReadTitleFrom', host) : t('ingestReadTitle')}
       </div>
 
-      {colors.map(([key, hex]) => (
+      {colors.map(([key, hex, field]) => (
         <Row key={key} label={t(key)}>
           {hex ? (
             <>
@@ -81,7 +84,7 @@ export default function InterpretationPanel({ read, host, compact = false }) {
               <span className="pl-mono" style={{ fontSize: 10.5, color: 'var(--fg-2, #ccc)' }}>{hex.toUpperCase()}</span>
             </>
           ) : (
-            <Missing text={t('ingestReadNothing')} />
+            <Missing text={kept.includes(field) ? t('ingestReadKeptYours') : t('ingestReadNothing')} />
           )}
         </Row>
       ))}

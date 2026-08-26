@@ -924,6 +924,7 @@ export const translations = {
     ingestReadFontUnusable: "found one we can't use",
     ingestReadLogoKept: 'kept yours',
     ingestReadLogoAdded: 'added from your site',
+    ingestReadKeptYours: 'kept your choice',
     // Trash / restore
     moveToTrash: 'Move to Trash',
     restore: 'Restore',
@@ -2551,6 +2552,7 @@ export const translations = {
     ingestReadFontUnusable: 'hittade ett vi inte kan använda',
     ingestReadLogoKept: 'behöll din',
     ingestReadLogoAdded: 'hämtad från din sajt',
+    ingestReadKeptYours: 'behöll ditt val',
     // Papperskorg / återställ
     moveToTrash: 'Flytta till papperskorgen',
     restore: 'Återställ',

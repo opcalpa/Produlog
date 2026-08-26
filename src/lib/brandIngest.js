@@ -21,6 +21,7 @@ import { mergeHeaderTypes } from '../agent/buildCatalogPlan';
 import { readExcelAsCsv } from '../agent/ingestFolder';
 import { interpretDocument, productsToTable } from './interpretDocument';
 import { specToDocumentStyles } from './vibeRefine';
+import { filterBySources, makeSource } from './brandSources';
 import useTableStore from '../store/useTableStore';
 import useCatalogPageStore from '../store/useCatalogPageStore';
 import useProfileStore from '../store/useProfileStore';
@@ -74,7 +75,7 @@ export async function analyzeDesignSource({ imageBase64, pdfBase64 } = {}) {
 // Apply a captured design spec ADDITIVELY through existing public actions:
 // catalog documentStyles (undoable), the Brand Kit palette, and register the
 // captured fonts so they're pickable.
-export function applyDesignSpec(spec) {
+export function applyDesignSpec(spec, origin = {}) {
   if (!spec) return { applied: false };
   // Resolve the AI's own font choices to loadable ones (same gate the DOM path
   // uses, now on the VLM's picks too). An unloadable font like the VLM's
@@ -90,6 +91,20 @@ export function applyDesignSpec(spec) {
 
   const page = useCatalogPageStore.getState();
   const profile = useProfileStore.getState();
+
+  // KÄLLBOKEN (kort `ingest-source-provenance`): ett fält användaren själv
+  // rättat ägs av henne och får inte skrivas över av nästa import. Filtret
+  // körs FÖRE något skrivs — annars vore låset en efterhandskonstruktion.
+  const readValues = {
+    paper: resolved.bgColor, text: resolved.textColor, heading: resolved.headingColor,
+    accent: resolved.accentColor, headingFont: resolved.headingFont,
+    bodyFont: resolved.bodyFont, logo: resolved.logo,
+  };
+  const { allowed, blocked } = filterBySources(readValues, profile.brandFieldSources);
+  for (const field of blocked) {
+    const key = { paper: 'bgColor', text: 'textColor', heading: 'headingColor', accent: 'accentColor', headingFont: 'headingFont', bodyFont: 'bodyFont', logo: 'logo' }[field];
+    if (key) delete resolved[key];
+  }
 
   // Capture the exact BEFORE-state so the ingest is fully reversible in ONE
   // action. A URL/PDF/image drop rewrites typography AND the palette across two
@@ -110,14 +125,45 @@ export function applyDesignSpec(spec) {
     // Strip undefined values (a dropped font must NOT overwrite the current one
     // with undefined → that would clear it to the Arial default).
     for (const k of Object.keys(patch)) if (patch[k] === undefined) delete patch[k];
+    // 🔑 EN BLOCKERAD ACCENT LÄCKER GENOM ETT HÄRLETT FÄLT. specToDocumentStyles
+    // skriver `borderColor: (accentColor || '#000000') + '44'` — utan accent blir
+    // det en SVART ram, alltså skriver låset ändå över hennes val, bara i en
+    // annan nyckel. Ägda fält måste städas ur allt de härleder, inte bara ur
+    // sig själva.
+    if (blocked.includes('accent')) delete patch.borderColor;
     page.setDocumentStyle(patch);
   }
 
+  // `resolved`, inte `spec`: ett fält hon rättat själv är redan bortfiltrerat
+  // ovan och ska inte smyga tillbaka via paletten. Men setBrandColors ERSÄTTER
+  // hela paletten — så ett blockerat fält måste bäras vidare från den gamla,
+  // annars försvinner hennes färg helt (mätt i browsern 2026-08-26: accenten
+  // var respekterad men BORTA ur paletten. Att skydda ett värde och sedan tappa
+  // det är värre än att skriva över det).
+  const prevColors = profile.brandColors || [];
+  // Var bor fältets NUVARANDE värde? I dokumentet, inte i paletten: paletten är
+  // en fri lista där namnen kan vara vad som helst (demo-brandens palett har
+  // andra namn än ingestens), medan documentStyles ÄR det som renderas. Mätt i
+  // browsern: namnuppslaget missade och den skyddade accenten föll bort ändå.
+  // Kartan är inversen av specToDocumentStyles.
+  const before = undo.documentStyles || {};
+  const RENDERED = {
+    accent: before.headerBg || before.priceColor,
+    heading: before.headerColor || before.nameColor,
+    paper: before.catalogBgColor,
+    text: before.cellColor || before.descColor,
+  };
+  const entry = (field, name, value) => {
+    if (value) return { name, hex: value };
+    if (!blocked.includes(field)) return null;
+    const kept = prevColors.find((c) => c.name === name)?.hex || RENDERED[field];
+    return kept ? { name, hex: kept } : null;
+  };
   const colors = [
-    spec.accentColor && { name: 'Accent', hex: spec.accentColor },
-    spec.headingColor && { name: 'Heading', hex: spec.headingColor },
-    spec.bgColor && { name: 'Background', hex: spec.bgColor },
-    spec.textColor && { name: 'Text', hex: spec.textColor },
+    entry('accent', 'Accent', resolved.accentColor),
+    entry('heading', 'Heading', resolved.headingColor),
+    entry('paper', 'Background', resolved.bgColor),
+    entry('text', 'Text', resolved.textColor),
   ].filter(Boolean);
   if (colors.length) profile.setBrandColors(colors);
 
@@ -127,7 +173,7 @@ export function applyDesignSpec(spec) {
   // upptäcks kanske först i en utskickad PDF. Är rutan tom är loggan däremot
   // det mest igenkännbara vi kan ge henne gratis.
   let logoApplied = false;
-  if (spec.logo && !String(profile.brandLogo || '').trim()) { profile.setBrandLogo(spec.logo); logoApplied = true; }
+  if (resolved.logo && !String(profile.brandLogo || '').trim()) { profile.setBrandLogo(resolved.logo); logoApplied = true; }
   // Only register fonts we can actually load — never leave an unloadable name in
   // the "Your fonts" picker for the user to re-pick into Times.
   [resolved.headingFont, resolved.bodyFont].filter(Boolean).forEach((name) => {
@@ -140,15 +186,29 @@ export function applyDesignSpec(spec) {
   // lika viktig som värdena: ett typsnitt sajten bar men vi inte kan ladda ska
   // synas som "kunde inte användas", inte tigas ihjäl. Se
   // `ingest-interpretation-panel`.
+  //
+  // Skriv in källan och peka de fält den faktiskt gav på den. Fälten hon äger
+  // står inte i `allowed` → källan gör inte anspråk på dem.
+  const gave = Object.keys(allowed).filter((f) => (f !== 'logo' || logoApplied));
+  if (gave.length) {
+    profile.recordBrandSource?.(
+      makeSource({ kind: origin.kind || 'url', ref: origin.ref || '', at: Date.now() }),
+      gave,
+    );
+  }
+
   const read = {
-    paper: spec.bgColor || null,
-    text: spec.textColor || null,
-    heading: spec.headingColor || null,
-    accent: spec.accentColor || null,
+    paper: resolved.bgColor || null,
+    text: resolved.textColor || null,
+    heading: resolved.headingColor || null,
+    accent: resolved.accentColor || null,
     headingFont: resolved.headingFont || null,
     bodyFont: resolved.bodyFont || null,
-    logo: spec.logo || null,
+    logo: resolved.logo || null,
     logoApplied,
+    // Fält användaren äger — lästes av, men vi rörde dem inte. Panelen ska
+    // kunna säga "din accent behölls", inte tiga om att vi såg en annan.
+    kept: blocked,
     dropped: {
       // Fanns i avläsningen men föll på laddbarhets-grinden ovan.
       headingFont: !!spec.headingFont && !resolved.headingFont,
@@ -522,7 +582,7 @@ export async function runIngestIntent(token, cls, payload = {}) {
         else return { error: 'NOT_IMAGE' };
         if (out.error === 'LOGIN_REQUIRED') return { needLogin: true };
         if (out.error) return { error: out.error };
-        const applied = applyDesignSpec(out.spec);
+        const applied = applyDesignSpec(out.spec, { kind: cls.kind === 'pdf' ? 'pdf' : 'image', ref: file?.name || '' });
         return { ok: true, kind: 'applyDesign', ...applied };
       }
       case 'ingestProducts': {
@@ -559,7 +619,7 @@ export async function runIngestIntent(token, cls, payload = {}) {
           let designApplied = false;
           let logoApplied = false;
           let read;
-          if (!design.error && design.spec) { const a = applyDesignSpec(design.spec); designApplied = true; undo = a.undo; logoApplied = !!a.logoApplied; read = a.read; }
+          if (!design.error && design.spec) { const a = applyDesignSpec(design.spec, { kind: 'url', ref: hostOfUrl(url) }); designApplied = true; undo = a.undo; logoApplied = !!a.logoApplied; read = a.read; }
           if (!products.ok && !designApplied) {
             if (designNeedsLogin) return { needLogin: true };
             return products.userError ? products : { error: design.error || 'NO_RESULT' };
@@ -588,7 +648,7 @@ export async function runIngestIntent(token, cls, payload = {}) {
         }
         let logoApplied = false;
         let read;
-        if (!design.error && design.spec) { const a = applyDesignSpec(design.spec); designApplied = true; undo = a.undo; logoApplied = !!a.logoApplied; read = a.read; }
+        if (!design.error && design.spec) { const a = applyDesignSpec(design.spec, { kind: 'pdf', ref: file?.name || '' }); designApplied = true; undo = a.undo; logoApplied = !!a.logoApplied; read = a.read; }
         if (!rows && !designApplied) return { error: table.error || design.error || 'NO_RESULT' };
         return { ok: true, kind: 'ingestBoth', nav: 'data', rows, columns, designApplied, logoApplied, undo, read };
       }
@@ -602,7 +662,7 @@ export async function runIngestIntent(token, cls, payload = {}) {
         const { spec, error, source } = await captureSiteDesign(url);
         if (error === 'LOGIN_REQUIRED') return { needLogin: true };
         if (error) return { error };
-        const applied = applyDesignSpec(spec);
+        const applied = applyDesignSpec(spec, { kind: 'url', ref: hostOfUrl(url) });
         return { ok: true, kind: 'captureUrl', source, host: hostOfUrl(url), ...applied };
       }
       default:

@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { saveStore } from '../lib/cloudStorage';
 import { wsKey, BASE_KEYS } from '../lib/workspaceKey';
+import { applySource, claimForUser, forgetSource } from '../lib/brandSources';
 
 function loadFromStorage() {
   try {
@@ -15,12 +16,14 @@ function loadFromStorage() {
 function persist(get) {
   const {
     companyName, companyAddress, addressLine2, postalCode, city, country, brandName, brandLogo, customFonts, brandColors,
+    brandSources, brandFieldSources,
     websiteUrl, instagram, facebook, twitter, linkedin, youtube, tiktok, pinterest,
     brandStory, brandImage,
     seasonTitle, seasonSubtitle, seasonImage, seasonDescription, seasonBgColor,
   } = get();
   const data = {
     companyName, companyAddress, addressLine2, postalCode, city, country, brandName, brandLogo, customFonts, brandColors,
+    brandSources, brandFieldSources,
     websiteUrl, instagram, facebook, twitter, linkedin, youtube, tiktok, pinterest,
     brandStory, brandImage,
     seasonTitle, seasonSubtitle, seasonImage, seasonDescription, seasonBgColor,
@@ -47,6 +50,11 @@ const useProfileStore = create((set, get) => ({
     { name: 'Secondary', hex: '#c9a96e' },
     { name: 'Accent', hex: '#e94560' },
   ],
+  // Källboken: varifrån varje del av identiteten kom. Se src/lib/brandSources.js
+  // — utan den skriver varje ny dörr över den förra, och Calle vill kunna
+  // kombinera URL + mapp + moln.
+  brandSources: stored?.brandSources ?? [],
+  brandFieldSources: stored?.brandFieldSources ?? {},
   websiteUrl: stored?.websiteUrl ?? '',
   instagram: stored?.instagram ?? '',
   facebook: stored?.facebook ?? '',
@@ -159,6 +167,25 @@ const useProfileStore = create((set, get) => ({
 
   setBrandColors(colors) {
     set({ brandColors: colors });
+    persist(get);
+  },
+
+  // ── Källboken (src/lib/brandSources.js) ────────────────────────────────
+  // Storen håller bara state; ALL logik om vem som vinner bor i den rena
+  // modulen, där tester når den.
+  recordBrandSource(source, fields) {
+    set(applySource(get(), source, fields));
+    persist(get);
+  },
+
+  // Användaren rättade fältet själv → det låses mot framtida importer.
+  claimBrandField(field) {
+    set(claimForUser(get(), field));
+    persist(get);
+  },
+
+  forgetBrandSource(sourceId) {
+    set(forgetSource(get(), sourceId));
     persist(get);
   },
 }));
