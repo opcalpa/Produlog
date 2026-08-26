@@ -1,7 +1,16 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 
-export default function CollapsibleSection({ id, title, icon, defaultOpen = false, tour, children }) {
+export default function CollapsibleSection({ id, title, icon, defaultOpen = false, tour, openNonce = 0, children }) {
   const [open, setOpen] = useState(defaultOpen);
+
+  // 🔑 ÖPPNAR, STÄNGER ALDRIG. En markering i katalogen ska kunna visa VAR
+  // saken styrs — men om samma signal också kunde stänga sektioner skulle
+  // menyn hoppa runt medan man klickar sig genom en sida. Nonce i stället för
+  // ett booleskt "ska vara öppen": den bär "det hände igen", vilket är det
+  // enda den här sektionen behöver veta.
+  useEffect(() => {
+    if (openNonce) setOpen(true);
+  }, [openNonce]);
   const [hover, setHover] = useState(false);
 
   return (

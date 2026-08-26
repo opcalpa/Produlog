@@ -43,6 +43,10 @@ function roleLabel(role, t) {
 }
 
 export default function ColumnFilter({
+  // Diskret utpekning av raden som hör till det man markerat i katalogen
+  // (kort `selection-reveals-left-menu-row`). Accentkant + starkare etikett,
+  // ingen bakgrundsplatta: raden ska läsas som "den här", inte som "vald".
+  highlightIndex = null,
   headers, allHeaders, selectedColumns, onToggle,
   hideColumnHeaders, onHideColumnHeadersChange,
   tableHeaderHidden, onTableHeaderHiddenChange,
@@ -315,7 +319,12 @@ export default function ColumnFilter({
           <div
             key={header.id}
             className="flex items-center gap-1 mb-1 rounded transition-all pl-0.5"
-            style={{ fontSize: 11, color: 'var(--fg-2)', borderLeft: '2px solid ' + (isDragOver ? 'var(--accent)' : 'transparent') }}
+            data-highlighted={index === highlightIndex ? 'true' : undefined}
+            style={{
+              fontSize: 11,
+              color: index === highlightIndex ? 'var(--fg)' : 'var(--fg-2)',
+              borderLeft: '2px solid ' + (isDragOver || index === highlightIndex ? 'var(--accent)' : 'transparent'),
+            }}
             draggable
             onDragStart={() => { dragFrom.current = listIdx; }}
             onDragOver={(e) => { e.preventDefault(); setDragOverIdx(listIdx); }}

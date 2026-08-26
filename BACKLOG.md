@@ -5665,7 +5665,20 @@ på sidan du redan tittar på står den stilla.
 
 ---
 id: selection-reveals-left-menu-row
-status: todo
+status: done
+done: 2026-08-27 — BYGGT (Opus). `src/lib/selectionToMenu.js`: `menuTargetOf()` LÄSER selektionens
+  id — det bär redan kolumnen (`col-<h>::title`, `row-<r>::col-<h>`, `row-<r>::name|image|card`,
+  `cat-<type>::<value>`) — och svarar med vilken sektion som ska öppnas och vilken rad som ska pekas
+  ut. Ingen ny data, ingen koppling per renderare. `CollapsibleSection` fick `openNonce` (ÖPPNAR,
+  stänger aldrig — annars hoppar menyn medan man klickar sig genom en sida), `ColumnFilter` fick
+  `highlightIndex` (2 px accentkant + starkare etikett, ingen bakgrundsplatta), CatalogPage bär
+  kanalen. Inspektorn rörs INTE: den svarar på "vad är valt?", menyn på "var ändrar jag det?".
+  Sidobjekt (omslag, fria objekt, `page::page`) rör aldrig menyn. Telemetri `selection_reveal`.
+  Testerna använder de RIKTIGA id-byggarna ur catalogOverrides — hade de skrivit av formatet som
+  strängar vore de gröna dagen formatet ändras. 8 unit + 2 e2e, A/B-bevisade. 516 unit, 34 e2e.
+kvar: Calles A/B — kortet öppnar även Products › Columns (filterträdet) vid varje produktklick, som
+  han bad om; jag misstänker att det är brus (6 rader som skjuter Produktinfo nedåt) och att det
+  hellre bör öppnas bara vid kategori-klick. Cowork bör pröva känslan.
 priority: P2
 tags: [catalog, ux, sidebar, selection, cowork-verify]
 created: 2026-08-27

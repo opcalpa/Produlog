@@ -20,6 +20,7 @@ import useUndoRedo from '../../hooks/useUndoRedo';
 import { registerUndoImpl } from '../../lib/undoBus';
 import PanelEdge, { PANEL_EDGE_W } from './PanelEdge';
 import { scopeOfStylePatch, pickRevealTarget, scrollPreviewToPage, pageVisibility } from '../../lib/previewReveal';
+import { menuTargetOf } from '../../lib/selectionToMenu';
 import { trackActivation } from '../../lib/activation';
 import TemplateAppliedToast from './TemplateAppliedToast';
 import useIsMobile from '../../hooks/useIsMobile';
@@ -201,6 +202,7 @@ export default function CatalogPage({ forceBare = false } = {}) {
 
   // useCallback så att handtag som beror på den (handleReorderColumn) inte
   // byter identitet varje render — react-hooks/exhaustive-deps flaggade det.
+
   const setSelectedColumns = useCallback((val) => {
     const next = typeof val === 'function' ? val(selectedColumns) : val;
     setPref('catalogSelectedColumns', next);
@@ -344,6 +346,9 @@ export default function CatalogPage({ forceBare = false } = {}) {
   // deviation — see memory). 'auto' follows selection; 'open'/'closed'
   // are manual overrides that reset to 'auto' on the next selection change.
   const selCount = useCatalogSelectionStore((s) => s.selected.length);
+  // Vad som är markerat i KATALOGEN (inte i sidredigeraren). Används för att
+  // peka ut var saken styrs i vänstermenyn — se src/lib/selectionToMenu.js.
+  const primarySel = useCatalogSelectionStore((s) => s.selected[0] || null);
   // 'auto' = följ selektionen. Ett SPARAT läge betyder att användaren själv
   // valt en gång, och då startar vi explicit — annars hade auto-läget öppnat
   // Inspektorn igen direkt efter varje omladdning, och "fäll ihop" hade bara
@@ -984,6 +989,23 @@ export default function CatalogPage({ forceBare = false } = {}) {
     return i >= 0 ? i : 0;
   }, [headers]);
 
+  // ── Markering i katalogen → vänstermenyn pekar ut raden ─────────────────
+  // Spegelbilden av preview-reveal. Inspektorn rörs inte: den svarar på "vad är
+  // valt?", menyn på "var ändrar jag det?" — det är så de slutar krocka.
+  const [menuReveal, setMenuReveal] = useState({ nonce: 0, target: null });
+  const revealSeq = useRef(0);
+  useEffect(() => {
+    const target = menuTargetOf(primarySel, { headers, nameColumnIndex });
+    if (!target) { setMenuReveal((r) => (r.target ? { nonce: r.nonce, target: null } : r)); return; }
+    revealSeq.current += 1;
+    setMenuReveal({ nonce: revealSeq.current, target });
+    trackActivation('selection_reveal', {
+      kind: target.category ? 'category' : (target.columnIndex != null ? 'column' : 'product'),
+      opened: target.open.join(','),
+    });
+  }, [primarySel, headers, nameColumnIndex]);
+
+
   // Accessories ("Tillbehör till") — parent→add-on lookup built from the rows
   // that survived filtering, so filters apply to accessories too. When the
   // feature is on and "hide from flow" isn't turned off, linked accessories
@@ -1315,6 +1337,7 @@ export default function CatalogPage({ forceBare = false } = {}) {
         width={sidebarWidth}
         onDragHandle={onSidebarDrag}
         edge={sidebarEdge}
+        reveal={menuReveal}
         groupBy={groupBy}
         onGroupByChange={setGroupBy}
         categoryColumns={categoryColumns}

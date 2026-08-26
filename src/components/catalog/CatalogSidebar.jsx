@@ -47,6 +47,7 @@ export default forwardRef(function CatalogSidebar({
   width,
   onDragHandle,
   edge,
+  reveal,
   onEditPage,
   documentStyles,
   onDocumentStyleChange,
@@ -80,6 +81,13 @@ export default forwardRef(function CatalogSidebar({
   // se detta". Nu stänger en sektion bara sig själv. focusStyleSection och
   // produlog:sidebar-tab ÖPPNAR sin sektion utan att stänga andra.
   const [openTabs, setOpenTabs] = useState(() => new Set(['content']));
+
+  // Reveal från canvasen: öppna Innehåll, stäng aldrig något. Se
+  // src/lib/selectionToMenu.js för varför markeringen bara ÖPPNAR.
+  useEffect(() => {
+    if (!reveal?.nonce) return;
+    setOpenTabs((prev) => (prev.has('content') ? prev : new Set([...prev, 'content'])));
+  }, [reveal?.nonce]);
   const isTabOpen = (id) => openTabs.has(id);
   const openTab = (id) => setOpenTabs((cur) => (cur.has(id) ? cur : new Set([...cur, id])));
   const [showInspector, setShowInspector] = useState(false);
@@ -242,6 +250,7 @@ export default forwardRef(function CatalogSidebar({
                 lives under Layout in the Design tab now — grouping is a
                 presentation decision, not a row-inclusion one. */}
             <ConsolidatedFilters
+              reveal={reveal}
               headers={headers}
               rows={rows}
               categoryFilters={categoryFilters}
@@ -255,8 +264,9 @@ export default forwardRef(function CatalogSidebar({
               onExcludedProductsChange={onExcludedProductsChange}
             />
 
-            <CollapsibleSection title={t('editorSecInfo')} icon="M9 4v16M15 4v16M3 8h18M3 16h18">
+            <CollapsibleSection openNonce={reveal?.target?.columnIndex != null ? reveal.nonce : 0} title={t('editorSecInfo')} icon="M9 4v16M15 4v16M3 8h18M3 16h18">
               <ColumnFilter
+                highlightIndex={reveal?.target?.columnIndex ?? null}
                 headers={displayHeaders}
                 allHeaders={headers}
                 selectedColumns={selectedColumns}
@@ -432,12 +442,14 @@ export default forwardRef(function CatalogSidebar({
 // list of clear choices. role-tagged columns (P1c: category-1 / -2)
 // get a "Main" / "Sub" badge in the section title for orientation.
 function ConsolidatedFilters({
+  reveal,
   headers, rows, categoryFilters, onCategoryToggle,
   collectionValues = [], collectionFilter = [], onCollectionToggle,
   filteredByCategory, nameColumnIndex, excludedProductIds, onExcludedProductsChange,
 }) {
   const t = useT();
   const [colsOpen, setColsOpen] = useState(false);
+  useEffect(() => { if (reveal?.nonce) setColsOpen(true); }, [reveal?.nonce]);
   const [colSearch, setColSearch] = useState('');
   const catColumns = categoryColumnsOf(headers);
 
