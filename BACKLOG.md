@@ -791,6 +791,59 @@ detaljvy visar sin default-disposition med namn. Gest: "Gör kapitlet mer →". 
 `categories.length >= 2 && !chapterStyleTouched`. Mäts: `template_flip {to: dispositionId}`.
 
 ---
+id: page-type-dispositions
+status: todo
+priority: P1
+tags: [templates, design, inspector, cover, key]
+created: 2026-08-26
+---
+## Upplägg per sidtyp — Innehåll, Brand Story, Collection, Baksida får arketyper som framsidan
+Calle 2026-08-26: "vore häftigt med liknande ändra malldisposition för alla enskilda sidtyper
+(Front page, Innehållsförteckning, Brand Story, Collection Page, Backpage) … utan att hela
+katalog-templaten behöver ändras. Har vi eller kan vi möjliggöra detta? Var ska alternativen
+leva?"
+
+**Mätt:** framsidan HAR det redan. `coverLayout` väljs per sida i Inspektorn
+(`elementBodies.jsx:174`, nio arketyper) och per-sida-valet vinner över mallens default
+(`FrontCoverContent.jsx:58`: `pageColors.coverLayout || ds.coverLayout`). De fyra andra
+sidtyperna har EN renderare var utan varianter. Men mekanismen är byggd: `FrontCoverContent`
+löser sin arketyp genom en layout-TABELL (`L`), inte en renderare per variant. Samma tabell i
+`TocAutoContent`, `BrandIntroContent`, `SeasonContent`, `BackCoverContent` ger dem varianter
+till samma kostnad — det är data, inte motor.
+
+**Var det lever — Keynote-regeln "där sidan är, är dess upplägg":**
+- Produktsidor är MÅNGA → upplägget är master-nivå → vänstermenyn under Visual (finns);
+  avvikelse per kapitel i Inspektorn (finns).
+- Specialsidor är EN sida var → det finns inget "alla vs denna" att välja; sidan ÄR scopet
+  → upplägget bor i **Inspektorn när sidan är markerad**, exakt som framsidans `coverLayout`
+  i dag. Upptäckt centralt: varje specialsida i SIDOR-rälsen får ett upplägg-chip som öppnar
+  SAMMA väljare (en komponent, två ingångar — mönstret från LayoutModeToggle).
+- Mallen sätter default per sidtyp (`ds.tocLayout` / `brandLayout` / `seasonLayout` /
+  `backLayout`, som `coverLayout` i dag); per-sida-valet (`page.layout`) vinner. Identiteten
+  rörs aldrig — samma regel som produktuppläggen. Sparade helhetsmallar bär sidornas val
+  (de ligger i `specialPages`, som redan följer med).
+
+**Arketyper att bygga (DNA-först ur de 19 referenserna; grinden ≥ 3 skiljande drag):**
+- Innehåll: *Lista* (finns) · *Register* (kapitel + sidor i två kolumner, numrerat) ·
+  *Bildindex* (kategoribilder i rutnät med sidnummer).
+- Brand Story: *Manifest* (stort citat, liten brödtext) · *Porträtt* (bild vänster, text
+  höger — Aesop) · *Bildsatt* (full-bleed bild, textband) · *Kolofon* (litet textblock, mycket
+  papper).
+- Collection: *Hjälte* (bild + titel, finns) · *Typledd* (eyebrow/titel/beskrivning på
+  papper) · *Mosaik* (3–4 produktbilder som collage + titel).
+- Baksida: *Kontakt* (finns) · *Tyst* (bara logga) · *Kontakt + QR/återförsäljare*.
+Framsidan: runda 2:s kompositioner via `cover-from-url-identity` — samma väljare.
+
+Ordning: (1) `page.layout` + väljaren i Inspektorn för alla fyra typer, med EN ny arketyp var
+(den mest efterfrågade: Register, Porträtt, Typledd, Tyst) → kontaktark för Calle; (2) rälsens
+chip; (3) resten av arketyperna efter smakbeslut. Mät: andel kataloger där minst en
+specialsida avviker från mallens default.
+
+**Upptäckt (plg-grind):** Yta: Inspektorn vid markerad specialsida + upplägg-chip i
+SIDOR-rälsen. Gest: "Byt upplägg →". Tänds när: `specialPages.<id>.enabled && !page.layout`.
+Mäts: `page_layout_flip {pageType, from, to}`.
+
+---
 id: lifestyle-scope-chapter
 status: todo
 priority: P2
