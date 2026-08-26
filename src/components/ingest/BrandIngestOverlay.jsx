@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { useT } from '../../i18n/useI18n';
 import { classifyDrop, urlFromText } from '../../lib/classifyDrop';
+import { isIngestableDrag } from '../../lib/dragTypes';
 import { runIngestIntent, restoreDesignSnapshot, ingestReceipt } from '../../lib/brandIngest';
 import useGuestModal from '../../store/useGuestModal';
 import InterpretationPanel from './InterpretationPanel';
@@ -31,10 +32,13 @@ const INTENT_META = {
 };
 
 // Does this drag carry something we ingest (files or a link)?
+//
+// 🔑 Regeln bor i `lib/dragTypes` för att den måste hållas ihop med den som
+// SÄTTER typerna. Den gamla varianten här sa ja till allt med `text/plain` —
+// vilket ett internt fältdrag också sätter — så att möblera om ett kort tände
+// tolkningsläget och kunde sluta i ett import-fel. Se dragTypes.js.
 function dragHasPayload(e) {
-  const types = e.dataTransfer?.types;
-  if (!types) return false;
-  return Array.from(types).some((t) => t === 'Files' || t === 'text/uri-list' || t === 'text/plain');
+  return isIngestableDrag(e.dataTransfer);
 }
 
 export default function BrandIngestOverlay() {

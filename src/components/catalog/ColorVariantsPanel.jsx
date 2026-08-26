@@ -86,6 +86,20 @@ export default function ColorVariantsPanel({ onSnapshot }) {
           {/* ——— Djupet: bara nåbart genom att markera blocket ——— */}
           <div className="pl-mono pl-caps" style={CHROME_HEAD}>{t('inspMoreOptions')}</div>
 
+          {/* Var namnet står i förhållande till pricken. Bara relevant i
+              namnläget — i prick- och textläget finns inget namn att placera. */}
+          {mode === 'named' && (
+            <ChromeSeg
+              label={t('inspLabelPos')}
+              value={ds.colorVariantsLabelPos === 'above' ? 'above' : 'below'}
+              options={[
+                { value: 'below', label: t('labelPosBelow') },
+                { value: 'above', label: t('labelPosAbove') },
+              ]}
+              onChange={(v) => set('colorVariantsLabelPos', v)}
+            />
+          )}
+
           <ChromeSeg
             label={t('inspAlign')}
             value={ds.colorVariantsAlign || 'inherit'}

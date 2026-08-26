@@ -1,4 +1,5 @@
 import { useCallback, useMemo, useState } from 'react';
+import { INTERNAL_DRAG_TYPE } from '../../lib/dragTypes';
 
 // Drag a FIELD on a card to reorder every card (catalog-direct-manipulation).
 //
@@ -87,7 +88,14 @@ export default function useFieldDrag(onReorder, labels = {}, onFieldContextMenu)
             onDragStart={(e) => {
               e.stopPropagation();
               e.dataTransfer.effectAllowed = 'move';
-              // Firefox refuses to start a drag without any payload.
+              // 🔑 MARKÖREN MÅSTE SÄTTAS FÖRST. Utan den trodde tolknings-
+              // overlayen (BrandIngestOverlay) att detta var en URL/fil som
+              // släpptes i fönstret: den räknar `text/plain` som nyttolast, och
+              // raden under sätter just text/plain. Följden var att ett försök
+              // att flytta ett fält tände "släpp för att tolka"-läget, och ett
+              // släpp som missade fältet gav ett import-fel. Mätt 2026-08-26.
+              e.dataTransfer.setData(INTERNAL_DRAG_TYPE, '1');
+              // Firefox refuses to start a drag without a text payload.
               e.dataTransfer.setData('text/plain', String(ci));
               setDragCi(ci);
             }}

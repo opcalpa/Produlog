@@ -43,6 +43,7 @@ export default function ColorChips({
   borderColor = 'rgba(0,0,0,0.18)',
   justify,
   showLabels = false,
+  labelPosition = 'below',
   labelStyle,
   style,
 }) {
@@ -110,13 +111,24 @@ export default function ColorChips({
         if (!showLabels || sw.source === 'hex') {
           return <span key={`${sw.label}-${i}`} style={{ display: 'inline-flex' }}>{dot}</span>;
         }
+        // Namnet står UNDER (eller över) pricken och är centrerat mot den —
+        // aldrig till höger (Calle 2026-08-26). En etikett till höger drar
+        // isär raden och läser som brödtext; centrerad under läser som en
+        // bildtext, vilket är vad den är.
+        const name = <span style={{ lineHeight: 1.2, textAlign: 'center', ...labelStyle }}>{sw.label}</span>;
         return (
           <span
             key={`${sw.label}-${i}`}
-            style={{ display: 'inline-flex', alignItems: 'center', gap: Math.max(3, Math.round(size * 0.35)), whiteSpace: 'nowrap' }}
+            style={{
+              display: 'inline-flex',
+              flexDirection: labelPosition === 'above' ? 'column-reverse' : 'column',
+              alignItems: 'center',
+              gap: Math.max(2, Math.round(size * 0.28)),
+              whiteSpace: 'nowrap',
+            }}
           >
             {dot}
-            <span style={{ lineHeight: 1.2, ...labelStyle }}>{sw.label}</span>
+            {name}
           </span>
         );
       })}

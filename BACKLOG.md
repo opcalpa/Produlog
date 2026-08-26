@@ -961,6 +961,147 @@ auto-detekterad färgkolumn hade VISAT "Text" medan beslutet var `colors` — ex
 tysta lögn som valuta-väljaren hade (inferColumnTypes.js:36–44). Åtgärdat i samma commit.
 
 ---
+id: field-drag-arms-ingest
+status: done
+priority: P1
+tags: [catalog, dnd, ingest, bug]
+created: 2026-08-26
+done: 2026-08-26 — `src/lib/dragTypes.js` (`INTERNAL_DRAG_TYPE` + `isIngestableDrag`),
+  märket sätts FÖRST i useFieldDrag:s onDragStart, BrandIngestOverlay delegerar sin
+  `dragHasPayload` dit. 8 unit-test. Verifierat live: URL-drop tänder fortfarande
+  tolkningen, fältdrag gör det inte.
+---
+## Att flytta ett fält tände URL-tolkningen — internt drag såg ut som en import
+Calle 2026-08-26, som en farhåga: "viktigt att det inte tolkas som att man ska aktivera
+tolknings drop (URL eller mapp) när man egentligen försöker flytta runt positionering av
+aktiverade bilder/kolumner." **Farhågan var redan verklighet, mätt samma dag.**
+
+`BrandIngestOverlay` lyssnar på `drop` för HELA fönstret (så att en CSV/mapp/butiks-URL kan
+släppas var som helst). Dess `dragHasPayload` sa ja till allt som bar `text/plain` — och
+`useFieldDrag` sätter `text/plain` med flit, för Firefox vägrar starta ett drag utan
+textnyttolast (kommentaren stod i koden sedan den skrevs). Alltså: **så fort man tog tag i
+fältgreppet tändes "släpp för att tolka"-läget**, och ett släpp som missade fältet gick till
+overlayen → `classifyDrop({files: [], text: "3"})` → import-fel. Appen trodde att användaren
+importerade en länk när hon möblerade om ett kort.
+
+Mätt i Chrome: `dragenter` med bara `text/plain` → overlayens copy ("Släpp", "länk") tändes.
+Ett interntdrag sätter exakt den typen.
+
+**Fix:** privat MIME-typ `application/x-produlog-internal` som varje internt drag sätter
+FÖRST; `isIngestableDrag` kollar märket före nyttolasten och returnerar false för allt som
+bär det. Bildbibliotekets `application/x-catalog-asset` var redan privat och gick fri —
+fältdraget var den enda boven (mätt: bara två `setData`-anrop finns i hela src/).
+Regeln bor i `lib/dragTypes` bredvid den som SÄTTER typerna, så de inte kan glida isär.
+Nytt internt drag → sätt märket först.
+
+---
+id: field-grip-discoverability
+status: todo
+priority: P2
+tags: [catalog, dnd, plg, ux]
+created: 2026-08-26
+---
+## Fältgreppet fungerar — men ingen hittar det (Calle hittade det inte)
+Calle 2026-08-26: "jag verkar inte kunna dra n droppa kolumner eller enskilda data fält
+direkt i katalogen? nu påstår vi det i en helper ruta, så viktigt att det faktiskt funkar
+också..!"
+
+**Mätt: förmågan FUNGERAR.** `useFieldDrag` är inkopplad hela vägen (CatalogPage →
+DocumentPreview → PreviewCards/PreviewGrid), greppet renderas vid hover och är `draggable`
+(verifierat i DOM: `⠿`, draggable=true). PLG-rutan lovar rätt sak: "Dra ett fält på ett kort
+för att ändra ordningen på alla kort · Håll över ett fält och ta tag i greppet."
+
+**Ändå misslyckades Calle.** Tre skäl, i fallande ordning:
+1. ~~Tolkningen kapade draget~~ — ✅ löst av `field-drag-arms-ingest`. Detta var det som
+   gjorde ett lyckat försök till ett *fel*, och räcker antagligen ensamt som förklaring.
+2. **Greppet är 12×12 px och sitter `left: -15`, alltså UTANFÖR fältet.** Man måste hovra
+   texten men sikta bredvid den. Ingen hover-yta binder ihop de två.
+3. **Ingen vilo-affordans.** Inget säger att fält går att flytta förrän man råkar hovra rätt.
+
+Förslag (ej byggt, kräver mätning mot pagineringen — greppet får ALDRIG ta layoutplats,
+se useFieldDrag:s regel 2): större träffyta via `::before` (padding utan layoutpåverkan),
+cursor:grab på hela fältet vid hover, och en engångs-coachmark på första katalogen.
+Mät: andel sessioner där ett fältdrag PÅBÖRJAS (dragstart), inte bara fullföljs.
+
+---
+id: drag-column-into-catalog
+status: todo
+priority: P2
+tags: [catalog, dnd, data, ux, idea]
+created: 2026-08-26
+---
+## Dra en KOLUMN från datat in i katalogen — lägga till, inte bara ordna om
+Det Calle beskrev 2026-08-26 ("dra n droppa kolumner … direkt i katalogen") finns INTE.
+`useFieldDrag` ordnar om fält som redan är valda; att TILLFÖRA ett fält går bara via
+Kolumner-väljaren i vänstermenyn. Skillnaden är hela gesten: han ville lägga till "Material"
+på korten genom att dra den dit, inte leta upp en kryssruta.
+
+Vad som krävs: en drag-källa på kolumnhuvudena (Data-ytan + Kolumner-listan) som bär
+`{ headerId }` under en privat typ (`application/x-produlog-column`, se `dragTypes.js` —
+märket gör att tolkningen håller sig undan gratis), och en drop-zon på kortet som infogar
+kolumnen i `catalogSelectedColumns` på den position man släpper. Motorn finns:
+`reorderCardFields` räknar redan om ordningen, och `onReorderField` är inkopplad.
+Öppen fråga: vad händer när man drar en BILD-kolumn på ett kort som redan har hjältebild
+(hård regel: en hjälte per kort) — troligen ska den bli miljöbild eller avvisas synligt.
+Mät: andel kataloger där minst ett fält lagts till via drag i stället för via kryssrutan.
+
+---
+id: edit-column-title-from-catalog
+status: todo
+priority: P2
+tags: [catalog, inspector, data, ux, idea]
+created: 2026-08-26
+---
+## Byt kolumnnamn direkt i katalogen — som datavärden redan går att ändra
+Calle 2026-08-26: "precis som man kan ändra Data värden direkt från inspectorn, kunna göra
+det samma när man klickar på kolumn titlar i katalogen, ifall man inser att man vill ändra
+en sådan, utan att gå till Data tabell sidan."
+
+Bitarna finns redan: kolumnrubriken ÄR ett eget objekt sedan objektkontraktet
+(`data-role="tableColumnHeader"`, kort `objektkontraktet`), Inspektorn har redan ett
+Data-läge (`DataModeBody`, `dataModeAvailable`) som skriver produktvärden, och kolumnnamn är
+FRIA sedan `role-based-category-detection` (namnlåset borta — nycklarna är roll-baserade, så
+en omdöpning kaskaderar utan att något går sönder). Kortet är alltså att koppla ihop dem:
+markerad `tableColumnHeader` → Data-fliken visar rubrikens text → skrivning går via
+`useTableStore`s befintliga rename-action, inte en ny väg.
+
+Skyddsräcke: samma som datavärdena — skriv bara via publika store-actions, och låt
+omdöpningen kaskadera precis som den gör från Data-ytan (annars uppstår två sanningar om
+vad kolumnen heter). Gäller kort-layouternas fältetiketter också, inte bara tabell-läget.
+
+---
+id: color-lexicon-user-overrides
+status: todo
+priority: P2
+tags: [catalog, inspector, data, ux, brand]
+created: 2026-08-26
+---
+## Användaren äger sina färger — eget namn och egen ton, inte vårt lexikon
+Calle 2026-08-26 om lexikonets toner: "i slutändan ska väl användarna styra själva exakt hur
+det ska vara? namn och kunna justera färgton."
+
+Han har rätt, och det är hela vallgraven i miniatyr: vårt lexikon är en bra GISSNING, men
+"Sand" hos Maja är inte "Sand" hos ett annat varumärke. I dag är `LEXICON` i
+`src/lib/colorNames.js` hårdkodad — `resolveSwatch` konsulterar bara den.
+
+**Modellen (samma som källboken):** en per-varumärke-karta `brandColorLexicon`
+(normaliserat namn → hex) som slås upp FÖRE det inbyggda lexikonet. `resolveSwatch` tar
+emot den som argument i stället för att läsa en global, så funktionen förblir ren och
+testbar. Användarens värde vinner alltid; vårt lexikon är reserven; den ärliga texten är
+sista utvägen. Datat i tabellen skrivs fortfarande aldrig om.
+
+**Ytan:** klicka en färgprick i katalogen → Inspektorn visar just den färgen med namn +
+ColorField (kanon sedan 2026-07-14) → ändringen gäller alla produkter som har det ordet.
+Det gör pricken till ett eget markerbart objekt, inte bara en punkt i ett block — samma steg
+objektkontraktet tog för överrad/avdelare/kolumnrubrik. Nås även från en lista "Färger i den
+här katalogen" så man kan justera alla på ett ställe.
+
+**Bonus som faller ut gratis:** listan visar vilka ord vi INTE kunde lösa (de som i dag
+renderas som text), vilket gör den ärliga reserven till en uppmaning i stället för en brist
+— "vi vet inte vad Regnbågsskimmer är, visa oss."
+Mät: andel kataloger med minst en egen färgdefinition; andel oupplösta ord som får en.
+
+---
 id: color-variant-images
 status: todo
 priority: P3

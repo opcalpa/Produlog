@@ -124,6 +124,7 @@ export default function ColorVariants({
         borderColor={border}
         justify={effJustify}
         showLabels={named}
+        labelPosition={ds.colorVariantsLabelPos === 'above' ? 'above' : 'below'}
         // labelStyle gäller BÅDA lägena: i 'dots' är den den ärliga reservens
         // typografi (ett oupplöst "Sand" ska läsa som meta, inte som brödtext).
         labelStyle={{ ...metaStyle(ds), opacity: 0.85 }}

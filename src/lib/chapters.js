@@ -26,6 +26,7 @@ export const CHAPTER_STYLE_KEYS = [
   // ren text i ett tyst kapitel) — precis som accessoriesDisplay. Färgernas
   // VÄRDEN är produktdata och står i tabellen, aldrig här.
   'colorVariantsDisplay', 'colorVariantsAlign', 'colorVariantsMax', 'colorVariantsGap',
+  'colorVariantsLabelPos',
   'catalogBgColor', 'pageMargin',
   'lifestyleEnabled', 'lifestyleEdge', 'lifestyleSize', 'lifestyleSource', 'lifestyleImage', 'lifestyleScrim',
 ];
