@@ -6341,6 +6341,12 @@ tabell, inte gäst, inte ren designavläsning), `useTableStore.appendRows` (namn
 nya rad-id:n så overrides inte följer med fel produkt), läge trådat genom `runIngestIntent` →
 `pullProductsFromUrl`, valsteget i `BrandIngestOverlay`. 12 unit-tester.
 
+TESTTÄCKNING (ärligt): regeln och `appendRows` har 12 unit-tester. Valsteget i UI:t har INGEN
+e2e-vakt — det visas bara för en INLOGGAD med produkter, och e2e-sviten har ingen inloggad
+session (allt kör /demo, där `isGuest` är sant och frågan med flit inte ställs). Vill man vakta
+ytan behövs antingen en testinloggning i sviten eller en exponerad handtag för `isGuest`. Skrivet
+här så nästa pass inte tror att ytan är vaktad.
+
 KVAR (eget litet kort vid behov): tredje valet **Nytt varumärke** är förberett i `targetOptions`
 men avstängt i UI:t (`canCreateBrand: false`) — det kräver `useWorkspaceStore.createTeam` +
 byte + omladdning mitt i en import, och den kedjan ska mätas för sig innan den erbjuds. Samma
