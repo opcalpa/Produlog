@@ -3,6 +3,7 @@ import { FONT_WEIGHTS } from '../../hooks/useGoogleFonts';
 import { resizeImage } from '../../utils/resizeImage';
 import FontPicker from './FontPicker';
 import ColorField from './ColorField';
+import { PANEL_BAR_H } from './PanelEdge';
 
 // Auto-seeded front/back page elements carry a _source linking them to a
 // profile / Brand Kit field (set when the user ticks the box in the Content
@@ -306,8 +307,14 @@ export default function PreviewToolbar({
         alignItems: 'center',
         flexWrap: 'wrap',
         gap: 6,
-        padding: '6px 12px',
-        minHeight: 44,
+        // Samma höjd som panelrubrikernas bar (PAGES · CATALOG · SELECTION), så
+        // hela översta raden läser som EN linje tvärs över editorn. Mätt
+        // 2026-08-27: toolbaren var 44 px, baren 33. Knapparna är 28 px och
+        // ryms; vid radbrytning på smala skärmar växer minHeight, den klipper
+        // aldrig.
+        padding: '0 12px',
+        minHeight: PANEL_BAR_H,
+        boxSizing: 'border-box',
         userSelect: 'none',
         position: 'relative',
         zIndex: 40,

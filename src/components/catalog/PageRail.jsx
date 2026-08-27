@@ -481,19 +481,26 @@ export default function PageRail({ currentPageIndex, onScrollToPage, onEditPage,
         <div className="pl-mono pl-caps" data-panel-title="pages" style={PANEL_TITLE_STYLE}>
           {t('pages') || 'Pages'}
         </div>
-        <div style={{ flex: 1, overflowY: 'auto', overflowX: 'hidden', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8, padding: '10px 0' }}>
+        {/* "+ Lägg till sida" ÖVERST och UTANFÖR rullningen, som en smal rad.
+            Calle 2026-08-27: "gör + add page smalare vertikalt och lägg den
+            överst istället, så att den enkelt alltid syns även på kataloger
+            med 15-20 produktsidor." Förut var den en 84 px hög ruta SIST i den
+            rullande listan — på en lång katalog fanns den bara för den som
+            rullade ända ned. */}
+        <button
+          ref={addBtnRef}
+          onClick={openAddMenu}
+          title={t('addPage') || 'Add page'}
+          data-page-rail-add=""
+          className="pl-iconbtn pl-mono"
+          style={{ flexShrink: 0, margin: '8px auto 0', width: thumbW, height: 26, border: '1px dashed var(--rule-2)', color: 'var(--fg-3)', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 4, fontSize: 9, letterSpacing: '0.06em' }}
+        >
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+            <line x1="12" y1="5" x2="12" y2="19" /><line x1="5" y1="12" x2="19" y2="12" />
+          </svg>
+        </button>
+        <div style={{ flex: 1, overflowY: 'auto', overflowX: 'hidden', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8, padding: '8px 0 10px' }}>
           {physicalList.map((item) => renderThumb(item))}
-          <button
-            ref={addBtnRef}
-            onClick={openAddMenu}
-            title={t('addPage') || 'Add page'}
-            className="pl-iconbtn"
-            style={{ flexShrink: 0, width: thumbW, height: 84, border: '1px dashed var(--rule-2)', color: 'var(--fg-3)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
-          >
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-              <line x1="12" y1="5" x2="12" y2="19" /><line x1="5" y1="12" x2="19" y2="12" />
-            </svg>
-          </button>
         </div>
         {renderAddMenu()}
         {edge?.node}

@@ -19,17 +19,29 @@ export const PANEL_EDGE_W = 6;
 //
 // Stilen bor här i stället för i tre komponenter, av samma skäl som allt annat
 // delat i den här kodbasen: tre kopior börjar avvika i tysthet.
+//
+// Höjden är EN siffra som toolbaren över canvasen också läser (Calle
+// 2026-08-27: "hela övre baren … har samma vertikala storlek som nya meny
+// rubrikbarsen … då skulle allt kännas som en rät linje över hela Design
+// fönstret"). Fyra celler i en rad ska inte ha fyra höjder som råkar stämma.
+export const PANEL_BAR_H = 33;
+
 export const PANEL_TITLE_STYLE = {
   fontSize: 9,
   color: 'var(--fg-3)',
   letterSpacing: '0.12em',
-  padding: '10px 16px 8px',
+  height: PANEL_BAR_H,
+  boxSizing: 'border-box',
+  display: 'flex',
+  alignItems: 'center',
+  padding: '0 16px',
   background: 'var(--bg-2)',
   borderBottom: '1px solid var(--rule)',
   textAlign: 'left',
   whiteSpace: 'nowrap',
   overflow: 'hidden',
   textOverflow: 'ellipsis',
+  flexShrink: 0,
 };
 
 // Kanten som är BÅDE grepp och knapp — en 6 px linje med 12 px träffyta.

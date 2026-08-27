@@ -71,6 +71,32 @@ test('de tre panelrubrikerna ligger på samma höjd och i samma stil', async ({ 
   const catalog = rows[1];
   expect(catalog.left - (rail.left + rail.w), 'glapp mellan PAGES och CATALOG').toBeLessThanOrEqual(7);
 
+  // Toolbaren över canvasen ligger på SAMMA rad med SAMMA höjd — "allt ska
+  // kännas som en rät linje över hela Design-fönstret". Förut var den 44 px
+  // mot barens 33.
+  const toolbar = await page.evaluate(() => {
+    const zoom = [...document.querySelectorAll('button')].find((b) => /^\s*\d+%/.test(b.textContent || ''));
+    const bar = zoom?.closest('.pl-root');
+    if (!bar) return null;
+    const r = bar.getBoundingClientRect();
+    return { top: Math.round(r.top), height: Math.round(r.height) };
+  });
+  expect(toolbar, 'toolbaren med zoom ska finnas').not.toBeNull();
+  expect(Math.abs(toolbar.top - rail.top), 'toolbaren ska börja på barens höjd').toBeLessThanOrEqual(1);
+  expect(Math.abs(toolbar.height - rail.height), `toolbaren är ${toolbar.height} px, baren ${rail.height}`).toBeLessThanOrEqual(1);
+
+  // "+ Lägg till sida" ligger ÖVERST i SIDOR-listen, utanför rullningen, och
+  // är en smal rad — inte en 84 px ruta sist i listan.
+  const add = await page.evaluate(() => {
+    const b = document.querySelector('[data-page-rail-add]');
+    const first = document.querySelector('[data-page-rail] [data-page-thumb]');
+    if (!b || !first) return null;
+    return { addTop: Math.round(b.getBoundingClientRect().top), addH: Math.round(b.getBoundingClientRect().height), firstThumbTop: Math.round(first.getBoundingClientRect().top) };
+  });
+  expect(add).not.toBeNull();
+  expect(add.addTop, 'Lägg till-raden ska ligga före första miniatyren').toBeLessThan(add.firstThumbTop);
+  expect(add.addH, 'Lägg till-raden ska vara smal').toBeLessThanOrEqual(30);
+
   // Och de säger vad panelen ÄR. Markeringsraden får bära vad som är markerat
   // efter prefixet — en produktsida auto-markerar sig vid montering, så den är
   // sällan bara "Markering".
