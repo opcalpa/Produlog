@@ -119,9 +119,21 @@ export default function EditorInspector({ onSnapshot, onReplaceImage, width = 28
       className="pl-root"
       style={{ width, flexShrink: 0, background: 'var(--bg-2)', borderLeft: '1px solid var(--rule)', display: 'flex', flexDirection: 'column', color: 'var(--fg)' }}
     >
-      <div style={{ padding: '14px 16px', borderBottom: '1px solid var(--rule)', background: single || multi ? 'var(--bg-3)' : 'transparent' }}>
-        <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--fg-3)' }}>
-          {multi && !sameRole ? t('hdrMultiSelection')
+      {/* Panelens identitet: eyebrown läser ALLTID "Selection", också tom.
+          Calle 2026-08-27: tre paneler, tre svar — PAGES, CATALOG (vad är med),
+          SELECTION (vad har jag markerat). Förut hette den tomma panelen
+          "Inspector" och den fyllda "Selection · X": samma yta, två namn, och
+          det var exakt det som gjorde att vänstermenyn och Inspektorn inte gick
+          att skilja åt. Toppvadderingen är PAGES-rubrikens (10 px) så de tre
+          raderna ligger på samma höjd. */}
+      {/* 🔑 VADDERINGEN MÅSTE SITTA PÅ RUBRIKRADEN, INTE PÅ FÖRÄLDERN. Mätt
+          2026-08-27: med `padding-top` på det här blocket låg PAGES och CATALOG
+          på y=86 medan SELECTION låg på y=96 — tio pixlar ned, precis den
+          vadderingen. De tre raderna ska ligga på samma höjd, så raden bär sin
+          egen vaddering exakt som de andra två. */}
+      <div style={{ padding: '0 16px 14px', borderBottom: '1px solid var(--rule)', background: single || multi ? 'var(--bg-3)' : 'transparent' }}>
+        <div className="pl-mono pl-caps" data-panel-title="selection" style={{ fontSize: 9, color: 'var(--fg-3)', letterSpacing: '0.12em', padding: '10px 0 8px' }}>
+          {multi && !sameRole ? t('hdrSelectionPrefix', t('hdrMultiSelection'))
             : primary ? (() => {
                 // For category headers, label the level (Main / Sub) instead
                 // of the technical role "sectionTitle".
@@ -135,7 +147,7 @@ export default function EditorInspector({ onSnapshot, onReplaceImage, width = 28
                 if (primary.role === 'page') return t('hdrSelectionPrefix', t('hdrProductPages'));
                 return t('hdrSelectionPrefix', roleLabel(t, primary.role)) + (sameRole ? ` · ${selected.length}` : '');
               })()
-            : t('hdrInspector')}
+            : t('hdrSelection')}
         </div>
         {primary ? (
           <div className="pl-mono" title={primary.id} style={{ fontSize: 15, fontWeight: 600, color: 'var(--accent)', marginTop: 2, wordBreak: 'break-all' }}>

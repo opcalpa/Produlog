@@ -240,6 +240,20 @@ export default forwardRef(function CatalogSidebar({
           former tab rail's icon + caps label + dark-chrome styling; expanding
           one shows the exact same content the tab did. The SIDOR page rail is a
           separate panel to the left now. */}
+      {/* Panelens identitet, i exakt PAGES-rubrikens stil och höjd (PageRail).
+          Calle 2026-08-27: tre paneler, tre svar. Den här äger KATALOGEN — vad
+          som är med (Content), hur den ser ut som helhet (Design), bilderna
+          (Assets). Grupp 1 och 2 av användarna ska aldrig behöva lämna den;
+          Inspektorn till höger är för den som markerar en detalj. Axeln är
+          katalog ↔ markering, INTE global ↔ detalj: Inspektorns "All" är också
+          global. Därför heter den inte "Global". */}
+      <div
+        className="pl-mono pl-caps shrink-0"
+        data-panel-title="catalog"
+        style={{ fontSize: 9, color: 'var(--fg-3)', padding: '10px 16px 8px', borderBottom: '1px solid var(--rule)', letterSpacing: '0.12em' }}
+      >
+        {t('hdrCatalogPanel')}
+      </div>
       <div className="flex-1 min-h-0 overflow-y-auto sidebar-scroll flex flex-col">
         {renderSectionHeader('content')}
         {isTabOpen('content') && (

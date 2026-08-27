@@ -475,7 +475,9 @@ export default function PageRail({ currentPageIndex, onScrollToPage, onEditPage,
         data-page-rail=""
         style={{ flexShrink: 0, width: railW, background: 'var(--bg-2)', borderRight: '1px solid var(--rule)', display: 'flex', flexDirection: 'column', color: 'var(--fg)', height: '100%' }}
       >
-        <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--fg-3)', padding: '10px 8px 8px', borderBottom: '1px solid var(--rule)', letterSpacing: '0.12em', textAlign: 'center' }}>
+        {/* Mallen för de andra två panelrubrikerna (Catalog, Selection) — samma
+            storlek, stil och höjd, så de tre läses som en rad. */}
+        <div className="pl-mono pl-caps" data-panel-title="pages" style={{ fontSize: 9, color: 'var(--fg-3)', padding: '10px 8px 8px', borderBottom: '1px solid var(--rule)', letterSpacing: '0.12em', textAlign: 'center' }}>
           {t('pages') || 'Pages'}
         </div>
         <div style={{ flex: 1, overflowY: 'auto', overflowX: 'hidden', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8, padding: '10px 0' }}>
