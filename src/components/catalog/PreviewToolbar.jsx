@@ -73,8 +73,8 @@ function ZoomControl({ zoom, onZoomIn, onZoomOut, onSetZoom, fitWidth, fitPage }
   const item = { display: 'block', width: '100%', textAlign: 'left', padding: '7px 10px', fontSize: 9, background: 'transparent', border: 0, color: 'var(--fg-2)', cursor: 'pointer' };
   return (
     <div ref={ref} style={{ position: 'relative', flexShrink: 0 }}>
-      <button onClick={() => setOpen((o) => !o)} title="Zoom" className="pl-mono"
-        style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '4px 8px', height: 28, background: open ? 'var(--bg-3)' : 'transparent', border: '1px solid var(--rule-2)', color: 'var(--fg-2)', cursor: 'pointer', fontSize: 11 }}>
+      <button onClick={() => setOpen((o) => !o)} title="Zoom" className="pl-iconbtn pl-mono"
+        style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '4px 8px', width: 'auto', height: 28, background: open ? 'var(--bg-3)' : 'transparent', border: 0, borderRadius: 0, color: 'var(--fg-2)', cursor: 'pointer', fontSize: 11 }}>
         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="11" cy="11" r="7" /><line x1="21" y1="21" x2="16.65" y2="16.65" /></svg>
         <span style={{ minWidth: 30, textAlign: 'right' }}>{pct}%</span>
         <svg width="9" height="9" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" style={{ opacity: 0.7 }}><path d="M4 6l4 4 4-4" /></svg>
@@ -137,8 +137,8 @@ function AddMenu({ onInsert }) {
   );
   return (
     <div ref={ref} style={{ position: 'relative', flexShrink: 0 }}>
-      <button onClick={() => setOpen((o) => !o)} title="Add object" className="pl-mono pl-caps"
-        style={{ display: 'flex', alignItems: 'center', gap: 6, height: 28, padding: '0 10px', background: open ? 'var(--bg-3)' : 'transparent', border: '1px solid var(--rule-2)', color: 'var(--fg-2)', cursor: 'pointer', fontSize: 10 }}>
+      <button onClick={() => setOpen((o) => !o)} title="Add object" className="pl-iconbtn pl-mono pl-caps"
+        style={{ display: 'flex', alignItems: 'center', gap: 6, width: 'auto', height: 28, padding: '0 10px', background: open ? 'var(--bg-3)' : 'transparent', border: 0, borderRadius: 0, color: 'var(--fg-2)', cursor: 'pointer', fontSize: 11 }}>
         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><line x1="12" y1="5" x2="12" y2="19" /><line x1="5" y1="12" x2="19" y2="12" /></svg>
         Add
       </button>
@@ -359,18 +359,18 @@ export default function PreviewToolbar({
           {hasSelection && selectionType && (
             <SelectionChip type={selectionType} count={selectedCount} />
           )}
-          <IconBtn onClick={onAddText} title="Add Text" style={{ border: '1px solid var(--rule-2)' }}>
+          <IconBtn onClick={onAddText} title="Add Text">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="4 7 4 4 20 4 20 7" /><line x1="9" y1="20" x2="15" y2="20" /><line x1="12" y1="4" x2="12" y2="20" /></svg>
           </IconBtn>
           <ShapeMenu onAddShape={onAddShape} />
-          <IconBtn onClick={handleAddImage} title="Add Image" style={{ border: '1px solid var(--rule-2)' }}>
+          <IconBtn onClick={handleAddImage} title="Add Image">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" /><circle cx="8.5" cy="8.5" r="1.5" /><polyline points="21 15 16 10 5 21" /></svg>
           </IconBtn>
 
           {pageType === 'front' && (
             <IconBtn
               title="Set background image"
-              style={{ border: '1px solid var(--rule-2)' }}
+             
               onClick={async () => {
                 const input = document.createElement('input');
                 input.type = 'file';
@@ -680,7 +680,7 @@ export default function PreviewToolbar({
 
       {/* Spacing inspector toggle */}
       {!editingPageId && onToggleSpacing && (
-        <IconBtn onClick={onToggleSpacing} active={spacingMode} title={spacingMode ? 'Hide spacing guides' : 'Show spacing guides'} style={{ border: '1px solid ' + (spacingMode ? 'var(--accent)' : 'var(--rule-2)') }}>
+        <IconBtn onClick={onToggleSpacing} active={spacingMode} title={spacingMode ? 'Hide spacing guides' : 'Show spacing guides'}>
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
             <path d="M21 3H3M21 21H3M12 7v10M8 7l4-4 4 4M8 17l4 4 4-4" />
           </svg>
@@ -741,7 +741,7 @@ function ShapeMenu({ onAddShape }) {
 
   return (
     <div style={{ position: 'relative' }} ref={ref}>
-      <IconBtn onClick={() => setOpen(!open)} title="Add Shape" style={{ border: '1px solid var(--rule-2)' }}>
+      <IconBtn onClick={() => setOpen(!open)} title="Add Shape">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
           <rect x="3" y="3" width="18" height="18" rx="2" />
         </svg>

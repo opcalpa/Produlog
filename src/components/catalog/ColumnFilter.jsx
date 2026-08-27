@@ -661,6 +661,7 @@ export default function ColumnFilter({
             checked={hideColumnHeaders}
             onChange={(e) => onHideColumnHeadersChange(e.target.checked)}
             style={cbStyle}
+            data-toggle="hide-field-labels"
           />
           {t('colHideFieldLabels')}
         </label>

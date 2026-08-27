@@ -1,0 +1,84 @@
+import { test, expect } from './fixtures';
+
+// Calle 2026-08-27, på Maja-mallen: "om jag klickar på 'Name:' så kan jag
+// ändra size, men det är bara på själva name värdet som ändras då, inte själva
+// header värdet Name i sig?!"
+//
+// Mätt och sant: etiketten ("NAME:", "SKU:") läste dokumentets rubrikstil,
+// värdet läste rollens. Inspektorn skrev rollen. Nu har fältets etikett ett
+// eget val i Inspektorn — Rubrik (som förut) · Som värdet · Egen.
+
+const CARD = '[data-page] [data-role="productCard"]';
+
+async function openCatalog(page) {
+  await page.goto('/demo');
+  await page.getByRole('button', { name: /Maja Linen Studio/ }).click();
+  await page.goto('/demo/catalog');
+  await expect.poll(() => page.locator('[data-page]').count(), { timeout: 45_000 }).toBeGreaterThan(1);
+  await expect(page.locator(CARD).first()).toBeVisible({ timeout: 30_000 });
+
+  // 🔑 Etiketterna är AV som standard (`hideColumnHeaders: true` i storen) och
+  // slås på i Innehåll → Produktinfo. Calles katalog hade dem på; ett första
+  // utkast av testet hoppade därför över sig självt på alla elva mallar
+  // ("labels=0" på varenda en). Gör som han: slå på dem.
+  await page.locator(`${CARD} [data-role="productName"]`).first().click(); // öppnar Produktinfo
+  const toggle = page.locator('[data-toggle="hide-field-labels"]');
+  await expect(toggle).toBeVisible({ timeout: 10_000 });
+  if (await toggle.isChecked()) await toggle.uncheck();
+  await expect.poll(() => page.locator('[data-field-label]').count(), { timeout: 10_000 }).toBeGreaterThan(0);
+}
+
+/** Etikettens och värdets renderade storlek/vikt för första META-fältet. */
+function measure(page) {
+  return page.evaluate((sel) => {
+    const label = document.querySelector(`${sel} [data-field-label="meta"]`);
+    if (!label) return null;
+    const field = label.closest('[data-role]');
+    const value = field.querySelector('[data-style-target="body"]');
+    const l = getComputedStyle(label); const v = getComputedStyle(value);
+    return { labelSize: l.fontSize, valueSize: v.fontSize, labelWeight: l.fontWeight, valueWeight: v.fontWeight, labelFamily: l.fontFamily, valueFamily: v.fontFamily };
+  }, CARD);
+}
+
+test('"Som värdet" gör etiketten identisk med värdet — storlek, vikt och typsnitt', async ({ page }) => {
+  await openCatalog(page);
+
+  const before = await measure(page);
+  test.skip(!before, 'mallen ritar inga fältetiketter — inget att pröva');
+  // Det här ÄR Calles skärmbild: rubriken större än värdet.
+  expect(before.labelSize, 'utgångsläget ska vara det Calle såg — olika').not.toBe(before.valueSize);
+
+  // Markera SKU-fältet (ett meta-fält med etikett) → Inspektorn.
+  const field = page.locator(`${CARD} [data-field-label="meta"]`).first().locator('xpath=..');
+  await field.scrollIntoViewIfNeeded();
+  await field.click();
+
+  const match = page.getByRole('button', { name: /^(Same as value|Som värdet)$/ });
+  await expect(match, 'etikettvalet ska finnas i Inspektorn för ett fält med etikett').toBeVisible({ timeout: 10_000 });
+  await match.click();
+
+  await expect.poll(async () => (await measure(page)).labelSize, { timeout: 10_000 }).toBe(before.valueSize);
+  const after = await measure(page);
+  expect(after.labelWeight).toBe(after.valueWeight);
+  expect(after.labelFamily).toBe(after.valueFamily);
+
+  // Och tillbaka till Rubrik = exakt som förut.
+  await page.getByRole('button', { name: /^(Header|Rubrik)$/ }).first().click();
+  await expect.poll(async () => (await measure(page)).labelSize, { timeout: 10_000 }).toBe(before.labelSize);
+});
+
+test('etikettvalet visas inte för "Bara det här" — etiketten är katalogens, inte kortets', async ({ page }) => {
+  await openCatalog(page);
+  const has = await measure(page);
+  test.skip(!has, 'mallen ritar inga fältetiketter');
+  const field = page.locator(`${CARD} [data-field-label="meta"]`).first().locator('xpath=..');
+  await field.scrollIntoViewIfNeeded();
+  await field.click();
+  await expect(page.getByRole('button', { name: /^(Same as value|Som värdet)$/ })).toBeVisible({ timeout: 10_000 });
+  // Byt scope till "Just this"
+  const justThis = page.getByRole('button', { name: /Just this|Bara det här/ }).first();
+  if (await justThis.count()) {
+    await justThis.click();
+    await expect(page.getByRole('button', { name: /^(Same as value|Som värdet)$/ })).toHaveCount(0);
+  }
+});

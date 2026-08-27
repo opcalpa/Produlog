@@ -19,7 +19,7 @@ import { categoryMetaKey } from '../../../lib/categoryMetaKeys';
 import { effectiveChapterStyles } from '../../../lib/chapters';
 import { flipCandidates } from '../../../lib/chapterFlips';
 import {
-  ROW, LABEL, FIELD, FONT_TRIGGER, CHROME_HEAD, ChromeToggle, ChromeSelect,
+  ROW, LABEL, FIELD, FONT_TRIGGER, CHROME_HEAD, ChromeToggle, ChromeSelect, ChromeSeg, ChromeSlider, ChromeColor,
 } from '../panelControls';
 import { FONT_WEIGHTS, preloadAllFonts } from '../../../hooks/useGoogleFonts';
 import {
@@ -634,6 +634,9 @@ export function SectionBody({ single, onSnapshot }) {
   );
 }
 
+// Rollerna vars fält ritas med en etikett framför värdet i kortläget.
+const LABELLED_ROLES = ['productName', 'productMeta', 'productPrice'];
+
 export function TextBody({ single, extraIds = [], scope, hasOverride, onSnapshot }) {
   const t = useT();
   const documentStyles = useCatalogPageStore((s) => s.documentStyles);
@@ -801,6 +804,46 @@ export function TextBody({ single, extraIds = [], scope, hasOverride, onSnapshot
             </div>
           </div>
         )}
+        {/* ── Fältets ETIKETT ("NAME:", "SKU:") ─────────────────────────────
+            Calle 2026-08-27: klick på "Name:" ändrade bara VÄRDET. Etiketten
+            styrdes av dokumentets rubrikstil och gick inte att nå härifrån.
+            Bara i katalogbredd (etiketten är dokumentets, inte kortets), och
+            bara när etiketterna faktiskt visas. */}
+        {!isOverride && LABELLED_ROLES.includes(role) && !documentStyles.hideColumnHeaders && (() => {
+          const mode = documentStyles.fieldLabelMode || 'header';
+          const setDs = (patch) => { onSnapshot?.(); setDocumentStyle(patch); };
+          return (
+            <>
+              <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--fg-3)', margin: '18px 0 10px' }}>{t('elFieldLabel')}</div>
+              <ChromeSeg
+                label={t('elFieldLabelMode')}
+                value={mode}
+                options={[
+                  { value: 'header', label: t('elFieldLabelHeader'), title: t('elFieldLabelHeaderHint') },
+                  { value: 'match', label: t('elFieldLabelMatch'), title: t('elFieldLabelMatchHint') },
+                  { value: 'custom', label: t('elFieldLabelCustom'), title: t('elFieldLabelCustomHint') },
+                ]}
+                onChange={(v) => setDs({ fieldLabelMode: v })}
+              />
+              {mode === 'custom' && (
+                <>
+                  <ChromeSlider
+                    label={t('s3Size')}
+                    value={documentStyles.fieldLabelFontSize || documentStyles.headerFontSize || documentStyles.fontSize || 11}
+                    min={6}
+                    max={48}
+                    onChange={(v) => setDs({ fieldLabelFontSize: v })}
+                  />
+                  <ChromeToggle label={t('elFieldLabelBold')} on={documentStyles.fieldLabelBold !== false} onChange={(v) => setDs({ fieldLabelBold: v })} />
+                  <ChromeColor label={t('s3Color')} value={documentStyles.fieldLabelColor || documentStyles.headerColor || '#000000'} onChange={(hex) => setDs({ fieldLabelColor: hex })} />
+                </>
+              )}
+              <p className="pl-mono" style={{ fontSize: 9, color: 'var(--fg-4)', lineHeight: 1.5, margin: '-2px 0 0' }}>
+                {t('elFieldLabelHint')}
+              </p>
+            </>
+          );
+        })()}
       </div>
 
       {isOverride && hasOverride && (

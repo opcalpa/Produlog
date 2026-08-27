@@ -15,6 +15,47 @@ export function nameStyle(ds) {
   };
 }
 
+// ── Fältens ETIKETT ("NAME:", "SKU:", "Price:") ────────────────────────────
+//
+// Calle 2026-08-27, på Maja-mallen: "ifall jag vill ha samma storlek och stil
+// på header title, typ 'NAME:' som värdet på name i den produkten, så verkar
+// jag inte kunna ändra det i Selection? om jag klickar på 'Name:' så kan jag
+// ändra size, men det är bara på själva name värdet som ändras då, inte själva
+// header värdet Name i sig?!"
+//
+// Mätt: han hade rätt. Etiketten styrdes ENBART av dokumentets rubrikstil
+// (`header*` — samma nycklar som tabellens kolumnrubriker), medan värdet styrs
+// av rollens stil (`name*`/`meta*`/`price*`). Inspektorn redigerar rollen, så
+// etiketten stod orörd hur man än drog i reglaget.
+//
+// Tre lägen, EN nyckel (`fieldLabelMode`), undefined = som förut:
+//   'header' (default) — dokumentets rubrikstil, precis som i dag
+//   'match'            — etiketten följer VÄRDET: samma familj, storlek, vikt,
+//                        färg. "Många vill säkert bara ha exakt samma."
+//   'custom'           — egen storlek/vikt/färg (`fieldLabel*`), familjen ärvs
+//                        från värdet så de aldrig spretar i typsnitt.
+export function fieldLabelStyle(ds = {}, kind = 'meta') {
+  const value = kind === 'name' ? nameStyle(ds) : kind === 'price' ? priceStyle(ds) : metaStyle(ds);
+  const mode = ds.fieldLabelMode || 'header';
+  if (mode === 'match') {
+    return { fontFamily: value.fontFamily, fontSize: value.fontSize, fontWeight: value.fontWeight, color: value.color };
+  }
+  if (mode === 'custom') {
+    return {
+      fontFamily: value.fontFamily,
+      fontSize: ds.fieldLabelFontSize ? `${ds.fieldLabelFontSize}px` : value.fontSize,
+      fontWeight: ds.fieldLabelBold === false ? '400' : '700',
+      color: ds.fieldLabelColor || value.color,
+    };
+  }
+  return {
+    fontFamily: ds.headerFontFamily,
+    fontSize: ds.headerFontSize ? `${ds.headerFontSize}px` : undefined,
+    fontWeight: ds.headerBold === false ? 'normal' : 'bold',
+    color: ds.headerColor,
+  };
+}
+
 export function priceStyle(ds) {
   return {
     fontFamily: ds.priceFontFamily || ds.fontFamily,

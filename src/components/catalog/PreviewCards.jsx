@@ -3,7 +3,7 @@ import useFieldDrag from './useFieldDrag';
 import CategoryHeader from './CategoryHeader';
 import useCatalogPageStore from '../../store/useCatalogPageStore';
 import { applyStyle, overrideStyle, overrideImageSrc, overrideImgColor, cellElementId, nameElementId, cardElementId, imageElementId, ROLE } from '../../lib/catalogOverrides';
-import { nameStyle, descStyle, metaStyle, priceStyle, imageTreatment } from './roleTypography';
+import { nameStyle, descStyle, metaStyle, priceStyle, imageTreatment, fieldLabelStyle } from './roleTypography';
 import { formatCellValue } from '../../utils/formatCell';
 import { pickTextColor, luminance } from '../../utils/contrast';
 import useAutoCutoutStore from '../../store/useAutoCutoutStore';
@@ -495,13 +495,12 @@ const PreviewCards = forwardRef(function PreviewCards(
                       {fieldDrag.handle(row.id, ci)}
                       {!isDesc && !ds.hideColumnHeaders && !(ds.hiddenColumnTitles || []).includes(ci) && (
                         <>
+                          {/* Etikettens stil bor i fieldLabelStyle — den kan
+                              följa dokumentets rubrik (som förut), VÄRDET, eller
+                              vara egen. Se roleTypography.js. */}
                           <span
-                            style={{
-                              fontFamily: ds.headerFontFamily,
-                              fontSize: ds.headerFontSize ? `${ds.headerFontSize}px` : undefined,
-                              fontWeight: ds.headerBold === false ? 'normal' : 'bold',
-                              color: ds.headerColor,
-                            }}
+                            style={fieldLabelStyle(ds, isName ? 'name' : isPrice ? 'price' : 'meta')}
+                            data-field-label={isName ? 'name' : isPrice ? 'price' : 'meta'}
                             data-style-target="header" data-style-label="Header font & size"
                           >
                             {((ds.columnTitleOverrides || {})[ci] || header.name)}:
