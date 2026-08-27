@@ -6009,10 +6009,12 @@ gäster får jämföra mallar på egen data utan att någonsin förstöra demot 
 id: free-objects-lost-on-reload
 status: todo
 priority: P1
+next: true
 tags: [editor, free-objects, persistence, bug, opus]
 created: 2026-08-27
 ---
 ## Fria objekt försvinner vid omladdning — de sparas, men renderas inte tillbaka
+> ⏭️ **FÖRST PÅ TUR (Calles beslut 2026-08-27 vid bye).** Nästa session börjar här.
 **Hittat under bygget av `free-object-insert-placement` 2026-08-27, INTE orsakat av det.**
 
 MÄTT (Playwright, /demo/catalog, Maja): lägg ett fritt objekt på FRAMSIDAN → reload.
