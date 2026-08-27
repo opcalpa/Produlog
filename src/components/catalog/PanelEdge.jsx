@@ -22,7 +22,7 @@ export const PANEL_EDGE_W = 6;
 // Tillgänglighet: kanten är en riktig knapp med `aria-expanded`, och piltangent
 // vänster/höger ändrar bredden 16 px i taget. Draget kräver mus; tangenterna gör
 // samma sak utan.
-export default function PanelEdge({ side, open, onMouseDown, onToggle, onNudge, style }) {
+export default function PanelEdge({ side, open, onMouseDown, onToggle, onNudge, style, name }) {
   const t = useT();
   const [hover, setHover] = useState(false);
   const showChevron = !open || hover;
@@ -33,6 +33,11 @@ export default function PanelEdge({ side, open, onMouseDown, onToggle, onNudge, 
     <div
       role="button"
       tabIndex={0}
+      // Vilken panel kanten hör till. 🔑 Sedan SIDOR-listen fick en egen kant
+      // (2026-08-27) finns det TRE, och ett test som adresserade dem på
+      // ordningstal pekade plötsligt på fel panel — samma fälla som
+      // kolumnlistans kryssrutor gick i samma dag.
+      data-panel-edge={name}
       aria-expanded={open}
       aria-label={t(open ? 'panelCollapse' : 'panelExpand')}
       title={t('panelEdgeHint')}

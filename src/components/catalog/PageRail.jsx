@@ -93,7 +93,7 @@ function pageTypeOf(entry, specialPages) {
   return specialPages[entry.id]?.type || 'free';
 }
 
-export default function PageRail({ currentPageIndex, onScrollToPage, onEditPage, pageWidthPx, pageHeightPx, tocCategories, embedded, bottomRail, sideRail, dataPageCount = 0 }) {
+export default function PageRail({ currentPageIndex, onScrollToPage, onEditPage, pageWidthPx, pageHeightPx, tocCategories, embedded, bottomRail, sideRail, dataPageCount = 0, width, edge }) {
   const t = useT();
   const { pageOrder, specialPages, documentStyles } = useCatalogPageStore(useShallow((s) => ({
     pageOrder: s.pageOrder,
@@ -228,7 +228,11 @@ export default function PageRail({ currentPageIndex, onScrollToPage, onEditPage,
   // Direction B: always-on horizontal strip docked at the canvas bottom.
   // Reuses every store/drag/scroll/rename handler; only the wrapper layout
   // differs. embedded/default variants are left intact (de-risk).
-  const thumbW = bottomRail ? 58 : sideRail ? 60 : THUMB_WIDTH;
+  // Miniatyren följer listens bredd i stället för att vara ett fast tal: drar
+  // man ut listen ska sidorna faktiskt bli större, annars är breddandet bara
+  // tomrum. 32 px är listens vaddering + kantens plats.
+  const railW = typeof width === 'number' ? width : 92;
+  const thumbW = bottomRail ? 58 : sideRail ? Math.max(44, railW - 32) : THUMB_WIDTH;
 
   function renderThumb(item) {
     const { entry, physIdx, dataSub, dataTotal } = item;
@@ -259,6 +263,7 @@ export default function PageRail({ currentPageIndex, onScrollToPage, onEditPage,
           else if (!isData) onEditPage?.(entry.id);
         }}
         style={(bottomRail || sideRail) ? { width: thumbW, flexShrink: 0 } : undefined}
+        data-page-thumb=""
         className={`group relative rounded-lg border transition-all cursor-pointer select-none ${
           isActive
             ? 'border-gray-900 ring-2 ring-gray-900/20 bg-white'
@@ -454,10 +459,21 @@ export default function PageRail({ currentPageIndex, onScrollToPage, onEditPage,
   }
 
   if (sideRail) {
+    // Hopfälld = BARA kanten, samma regel som vänstermenyn och Inspektorn. En
+    // 0-bredds-div med overflow hade fortfarande fångat pekaren och lagt ett
+    // osynligt band längs canvasens vänsterkant.
+    if (edge && edge.open === false) {
+      return (
+        <div className="pl-root shrink-0 relative" style={{ width: 6, background: 'var(--bg-2)', borderRight: '1px solid var(--rule)' }}>
+          {edge.node}
+        </div>
+      );
+    }
     return (
       <div
-        className="pl-root"
-        style={{ flexShrink: 0, width: 92, background: 'var(--bg-2)', borderLeft: '1px solid var(--rule)', display: 'flex', flexDirection: 'column', color: 'var(--fg)', height: '100%' }}
+        className="pl-root relative"
+        data-page-rail=""
+        style={{ flexShrink: 0, width: railW, background: 'var(--bg-2)', borderRight: '1px solid var(--rule)', display: 'flex', flexDirection: 'column', color: 'var(--fg)', height: '100%' }}
       >
         <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--fg-3)', padding: '10px 8px 8px', borderBottom: '1px solid var(--rule)', letterSpacing: '0.12em', textAlign: 'center' }}>
           {t('pages') || 'Pages'}
@@ -477,6 +493,7 @@ export default function PageRail({ currentPageIndex, onScrollToPage, onEditPage,
           </button>
         </div>
         {renderAddMenu()}
+        {edge?.node}
       </div>
     );
   }

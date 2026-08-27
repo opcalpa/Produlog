@@ -61,7 +61,15 @@ const useUiPrefsStore = create((set, get) => ({
   // varje omladdning satte tillbaka 256/280 px och fällde ut det man fällt ihop.
   // En nyckel i stället för fyra, eftersom de alltid läses och skrivs ihop —
   // fyra lösa nycklar hade blivit fyra ställen att glömma.
-  editorPanels: { sidebarWidth: 256, sidebarOpen: true, inspectorWidth: 280, inspectorOpen: null, ...(stored?.editorPanels || {}) },
+  // pageRail = SIDOR-listen längst till vänster. Den fick samma kant som de två
+  // andra 2026-08-27 (Calle: "kan vi ordna en exakt lika dan där?") — utan den
+  // var den enda panelen i editorn som varken gick att bredda eller dölja.
+  editorPanels: {
+    sidebarWidth: 256, sidebarOpen: true,
+    inspectorWidth: 280, inspectorOpen: null,
+    pageRailWidth: 92, pageRailOpen: true,
+    ...(stored?.editorPanels || {}),
+  },
 
   // Image library preferences
   imageViewMode: stored?.imageViewMode ?? 'folders', // 'folders' | 'table'

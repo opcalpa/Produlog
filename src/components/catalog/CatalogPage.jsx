@@ -518,6 +518,10 @@ export default function CatalogPage({ forceBare = false } = {}) {
   // Panelkanten gör allt: klick fäller ihop, drag ändrar bredd, och BÅDA
   // sparas (`editorPanels`) så panelerna kommer tillbaka där de lämnades.
   const sidebarPanel = useResizable({ prefKey: 'sidebar' });
+  // SIDOR-listen längst till vänster. Min-bredden är inte godtycklig: 72 px är
+  // vad som krävs för att en miniatyr + dess kant ska rymmas, och drar man
+  // smalare än så tolkar useResizable det som "bort med den" (SNAP_MARGIN).
+  const pageRailPanel = useResizable({ initial: 92, min: 72, max: 240, prefKey: 'pageRail' });
   const inspectorPanel = useResizable({
     initial: 280, min: 180, max: 480, invert: true, prefKey: 'inspector', defaultOpen: true,
     // Inspektorn följer selektionen (`drawer: 'auto'`) tills användaren själv
@@ -533,11 +537,28 @@ export default function CatalogPage({ forceBare = false } = {}) {
     open: sidebarPanel.open,
     node: (
       <PanelEdge
+        name="sidebar"
         side="left"
         open={sidebarPanel.open}
         onMouseDown={onSidebarDrag}
         onToggle={sidebarPanel.toggle}
         onNudge={sidebarPanel.nudge}
+      />
+    ),
+  };
+  // Samma form som sidebarEdge: kanten skickas som en NOD in i panelen, så det
+  // finns exakt en PanelEdge per panel och den ser likadan ut utfälld som
+  // hopfälld.
+  const pageRailEdge = {
+    open: pageRailPanel.open,
+    node: (
+      <PanelEdge
+        name="pageRail"
+        side="left"
+        open={pageRailPanel.open}
+        onMouseDown={pageRailPanel.onMouseDown}
+        onToggle={pageRailPanel.toggle}
+        onNudge={pageRailPanel.nudge}
       />
     ),
   };
@@ -1330,6 +1351,8 @@ export default function CatalogPage({ forceBare = false } = {}) {
           hand and the section menu to its right can flow as an accordion. */}
       <PageRail
         sideRail
+        width={pageRailPanel.width}
+        edge={pageRailEdge}
         currentPageIndex={pageInfo.current ? pageInfo.current - 1 : 0}
         dataPageCount={pageInfo.dataPageCount || 0}
         pageWidthPx={pageWidthPx}
@@ -1579,6 +1602,7 @@ export default function CatalogPage({ forceBare = false } = {}) {
       {inspectorOpen ? (
         <div style={{ display: 'flex', flexShrink: 0, height: '100%', position: 'relative' }}>
           <PanelEdge
+            name="inspector"
             side="right"
             open
             onMouseDown={onInspectorDrag}
@@ -1601,6 +1625,7 @@ export default function CatalogPage({ forceBare = false } = {}) {
       ) : (
         <div className="pl-root" style={{ position: 'relative', width: 6, flexShrink: 0, height: '100%' }}>
           <PanelEdge
+            name="inspector"
             side="right"
             open={false}
             onMouseDown={onInspectorDrag}
