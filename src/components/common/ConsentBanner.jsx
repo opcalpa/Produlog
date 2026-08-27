@@ -12,7 +12,8 @@ export default function ConsentBanner() {
   useEffect(() => {
     // Show only until the user has made a choice.
     try {
-      if (!localStorage.getItem(KEY)) setVisible(true);
+      // Embedded demos (/embed/*) sit in an iframe on another site: no banner there.
+      if (!localStorage.getItem(KEY) && !window.location.pathname.startsWith('/embed/')) setVisible(true);
     } catch {
       setVisible(true);
     }
