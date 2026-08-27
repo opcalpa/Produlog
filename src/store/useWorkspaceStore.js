@@ -157,8 +157,10 @@ const useWorkspaceStore = create((set, get) => ({
         template,
         mapTemplateToDocumentStyles,
       });
-      // Stämpla seeden och skriv ned den, så nästa omladdning kan känna igen
-      // sin egen katalog i stället för att nolla den.
+      // Stämpla seeden, så nästa omladdning kan känna igen sin egen katalog i
+      // stället för att nolla den. Stämpeln når disken vid gästens första
+      // ändring (persist() bär `guestSeedId`) — alltså precis när det finns
+      // arbete värt att bevara, och inte förr. Se applyGuestSeed.
       useCatalogPageStore.getState().applyGuestSeed(next, id);
     }
 

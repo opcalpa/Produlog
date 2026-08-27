@@ -594,13 +594,18 @@ const useCatalogPageStore = create((set, get) => ({
   },
 
   /**
-   * Skriv in en demoseeds katalog OCH stämpla vilken seed den kom ifrån, sedan
-   * persistera. Stämpeln är hela poängen: nästa omladdning kan då se att
-   * katalogen på disk tillhör DET HÄR varumärket och låta den vara i fred.
+   * Skriv in en demoseeds katalog och stämpla vilken seed den kom ifrån.
+   * Stämpeln är hela poängen: nästa omladdning kan då se att katalogen tillhör
+   * DET HÄR varumärket och låta den vara i fred.
    *
-   * Persisteringen är ny och avsiktlig — `setState` ensamt lämnade seeden bara
-   * i minnet, så disken och storen kunde säga olika saker ända tills nästa
-   * godtyckliga redigering råkade skriva ned den nollade staten.
+   * 🔑 SKRIVER MEDVETET INTE TILL DISK. Att seeda är inte ett användararbete
+   * värt att spara — och en skrivning här läcker mellan renderingar som delar
+   * webbläsarprofil: design-lint-evalen renderar tolv fixtures i rad, och en
+   * persisterad seed gjorde att nästa fixture byggde sina `documentStyles`
+   * ovanpå den förras (Japanese Margins asymmetriska marginaler bar över i
+   * `nordbrenn-two-chapters` → 3 oversized sidor). Stämpeln når disken ändå
+   * första gången gästen faktiskt ÄNDRAR något, för `persist()` tar med
+   * `guestSeedId` — och det är precis då det finns arbete värt att bevara.
    */
   applyGuestSeed(payload, seedId) {
     if (!payload) return;
@@ -612,7 +617,6 @@ const useCatalogPageStore = create((set, get) => ({
     if (p.overrides !== undefined) patch.overrides = p.overrides || {};
     if (typeof p._nextId === 'number') patch._nextId = p._nextId;
     set(patch);
-    persist(get);
   },
 
   // Reset cover/special pages to a clean, brand-driven state for guest demos:
