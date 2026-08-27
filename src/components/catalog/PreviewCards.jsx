@@ -1,4 +1,4 @@
-import { forwardRef, useState } from 'react';
+import { forwardRef, useState, useEffect } from 'react';
 import useFieldDrag from './useFieldDrag';
 import CategoryHeader from './CategoryHeader';
 import useCatalogPageStore from '../../store/useCatalogPageStore';
@@ -174,7 +174,15 @@ const PreviewCards = forwardRef(function PreviewCards(
   // Tangentvägen (Alt+↑/↓) behöver EXAKT den här listan och kan inte räkna ut
   // den själv — se lib/cardFieldOrderBus.js. Publiceras bara när editorn är
   // med (onReorderField finns), så mät-passet och PDF:en är orörda.
-  if (onReorderField) publishCardFieldOrder(cardTextOrder);
+  //
+  // I en EFFEKT, inte under render: med concurrent rendering kan en render
+  // förkastas, och då hade en ordning som aldrig committades legat kvar som
+  // tangentvägens sanning. Effekten kör bara efter commit.
+  const publishKey = onReorderField ? cardTextOrder.join(',') : null;
+  useEffect(() => {
+    if (publishKey == null) return;
+    publishCardFieldOrder(publishKey === '' ? [] : publishKey.split(',').map(Number));
+  }, [publishKey]);
 
   // A drag hands back the EXPLICIT id order. Deriving it here — from the order
   // actually on screen — is what makes dragging out of the smart order produce

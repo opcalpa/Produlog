@@ -1,4 +1,4 @@
-import { Fragment, forwardRef, useState } from 'react';
+import { Fragment, forwardRef, useState, useEffect } from 'react';
 import useFieldDrag from './useFieldDrag';
 import CategoryHeader from './CategoryHeader';
 import useCatalogPageStore from '../../store/useCatalogPageStore';
@@ -124,8 +124,14 @@ const PreviewGrid = forwardRef(function PreviewGrid(
       headers, textColumns: gridTextColumns, nameColIndex, descColIndex, priceColIndex,
     })
     : selectedColumns;
-  // Samma publicering som PreviewCards — se lib/cardFieldOrderBus.js.
-  if (onReorderField) publishCardFieldOrder(gridFieldOrder.filter((ci) => gridTextColumns.includes(ci)));
+  // Samma publicering som PreviewCards, av samma skäl i en effekt.
+  const publishKey = onReorderField
+    ? gridFieldOrder.filter((ci) => gridTextColumns.includes(ci)).join(',')
+    : null;
+  useEffect(() => {
+    if (publishKey == null) return;
+    publishCardFieldOrder(publishKey === '' ? [] : publishKey.split(',').map(Number));
+  }, [publishKey]);
 
   const fieldDrag = useFieldDrag(
     onReorderField && ((from, to) => onReorderField(reorderCardFields(gridFieldOrder.filter((ci) => gridTextColumns.includes(ci)), headers, from, to))),
