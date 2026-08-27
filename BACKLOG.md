@@ -6547,3 +6547,119 @@ standardbredden 200 px i stället för de 300 som sattes. Hopfällt/utfällt-lä
 omladdning; bredden gör det inte.
 REPRO: dra en panel till en egen bredd → fäll ihop → ladda om → fäll ut.
 NÄSTA: spara bredden i samma persistens som fäll-läget.
+
+## Calles önskemål 2026-08-27 (sen kväll) — kryssrutan som ljuger
+
+---
+id: card-fields-checkbox-truth
+status: doing
+priority: P1
+tags: [catalog, cards, templates, ux, trust, opus, fable-decided]
+created: 2026-08-27
+---
+## Ibockat fält som inte syns — "minimal" är ett filter i renderaren, inte en förinställning
+
+Calle 2026-08-27 (Nordbrenn/Luxury Noir, skärmbild): Main + Name + SKU + Material + Light source
+ibockade i Product info → kortet visar BARA namnet. *"Ska vi verkligen ha templates som bara visar 1
+kolumn data fast flera boxar är itickade? Hellre att templatet är förinställt så bara Name är
+ibockat, så följer produkten vår logik fullt ut — och är alla iklickade ska de andra också synas,
+helst snyggt."*
+
+### MÄTT (Fable)
+- `cardDensity: 'minimal'` gäller **6 av 11 mallar** (nordic-minimal, editorial-red, luxury-noir,
+  nordic-grid, monochrome-lookbook, japanese-margin). I den grenen kör BÅDA renderarna
+  (`PreviewCards.jsx:416`, `PreviewGrid.jsx:347`) `resolveMinimalFieldOrder`
+  (`cardColumns.js:239`), som hårdkodar `[nameColIndex, priceColIndex]` och **kastar allt annat**
+  användaren bockat i. Tyst.
+- Kryssrutepanelen (`ColumnFilter.jsx`) har **0 träffar** på `cardDensity` — den vet inte att
+  mallen kommer att ignorera den. Så UI:t påstår "SKU är på" och kortet säger nej. Det är samma
+  klass av fel som fältgreppet ingen hittade och dörrarna som inte gick att öppna: en kontroll som
+  ser ut att göra något och inte gör det.
+- Två av de sex är **full-bleed** (`heroFullBleed: true`: editorial-red, luxury-noir) — texten
+  ligger på en gradient ÖVER fotot. Det är därför "visa alla" är svårare där: fyra rader meta på en
+  gradient med fast höjd blir varken snyggt eller läsbart.
+- Fältvalet bor i katalogens kolumnval (UI-state per katalog), INTE i `documentStyles`. Mallen
+  rör det aldrig i dag. Det är därför förinställningen saknas: mallen kan inte "bocka i" något.
+
+### BESLUT — Calle har rätt, med en nyans
+**Principen:** ibockat = renderat. Alltid. Kryssrutan är sanningen; mallen får forma HUR fälten
+visas, aldrig OM. (Samma regel som `agentic-legible`: Kaisa måste kunna läsa "material syns på
+korten" ur datat, inte ur en renderar-gren.)
+
+**Nyansen:** förinställningen ska vara **Name + Price**, inte bara Name. Cowork R2 fynd 3 står
+redan i koden: *"a product catalog card without a price reads as broken"*. Ett lyxkort utan pris
+är inte minimalism, det är en lookbook — och det är ett annat val användaren får göra själv genom
+att bocka ur. Calles smak avgör; det här är min rekommendation.
+
+### BYGG SÅ HÄR (Opus)
+1. **Ta bort filtersemantiken.** `resolveMinimalFieldOrder` slutar kasta fält. Minimal-grenen
+   renderar `cardTextOrder` (alla ibockade, i den kuraterade ordningen) i båda renderarna.
+   Skillnaden mot normal blir TYPOGRAFISK: namn på egen rad, pris på egen rad (Cowork R2), övriga
+   fält som **EN sammanfogad meta-rad** (`SKU · Material · Light source`), mono/caps, liten,
+   dämpad, `-webkit-line-clamp: 2`. Beskrivning, om ibockad, egen rad klampad till 2. Det är
+   "snyggt inom mallens struktur" — fyra fält på full-bleed kostar en rad, inte fyra.
+2. **Mallen förinställer fältvalet vid APPLY.** Nytt fält på mallen, `cardFieldPreset:
+   ['name','price']` för de sex minimal-mallarna, `null` = rör inte. Appliceras där mallbytet
+   redan sker, via befintlig publik action för kolumnval, genom EN ångra-historik (så ett mallbyte
+   som ändrar valet kan ångras). Skrivs ALDRIG vid reload/seed-restore — bara vid uttryckligt byte
+   och vid seedning (seeds väljer mall → förinställningen följer med, annars visar /demo plötsligt
+   sex rader på Luxury Noir; se punkt 5).
+3. **"Density" i LayoutPanel** betyder efter detta bara typografi + meta-rad. Uppdatera i18n-
+   texten så den inte lovar filtrering. Ingen ny kontroll.
+4. **Vakter:** unit på resolvern (ett ibockat fält tappas aldrig, mutationsverifierat) · e2e:
+   Nordbrenn → bocka i SKU → `[data-element-id$="::col-<skuId>"]` finns på kortet (A/B: röd före) ·
+   design-lint-fixture `nordbrenn-luxury-noir` i en variant med ALLA fält ibockade — overflow- och
+   kontrastreglerna säger om meta-raden håller på gradienten.
+5. **MÄT FÖRST, innan punkt 1:** kör design-lint efter att filtret tagits bort MEN innan
+   förinställningen finns. Om seedarna har många kolumner valda blir demot fult i det gapet — då
+   är det seedens kolumnval som ska rättas, inte renderaren som ska filtrera igen.
+
+**PLG-grind:** ingen ny förmåga, en sanningsfix. Men efteråt ska Kaisa kunna svara på "visa
+material på korten" genom att bocka i rutan — kontrollera att kolumnvalet finns i hennes
+vokabulär, annars eget kort.
+
+**End user:** *det du bockar i syns. Det du inte vill se bockar du ur.* Ingen mall får tyst
+bestämma något annat. **CTO:** en kontroll som inte gör vad den säger är exakt det som får en
+betalande att tro att appen är trasig — och det här ligger på sex av elva mallar.
+
+### ✅ SKIVA 1 KLAR 2026-08-28 — filtret borta, ibockat = renderat
+`resolveMinimalFieldOrder` → `resolveMinimalFieldSlots`. Minimal-läget renderar nu ALLA ibockade
+fält i båda renderarna: namn och pris på egna rader, övriga som EN sammanfogad meta-rad
+(`NB-201 · Brushed brass`), liten och dämpad, klampad till två rader. Nollregression: med bara
+namn+pris ibockat är slot-listan och markupen identisk med förut.
+
+**TVÅ FEL SOM MÄTNINGEN FÅNGADE, båda på första körningen efter att filtret togs bort:**
+1. **Separatorn `·` var en lös textnod** → föll direkt på design-lints selekterbarhetsgrind
+   ("oselekterbart objekt (text) ·"). Objektkontraktet gäller varje synlig text, även ett
+   skiljetecken. Nu ligger separatorn inne i fältets egen nod.
+2. **`gridFieldOrder` föll tillbaka på RÅA `selectedColumns`** (PreviewGrid:126) — bild-, färg-
+   och tillbehörskolumner inkluderade. Det gamla filtret dolde det. Mätt: meta-raden på Luxury
+   Noir läste `NB-201 · #c4814f, #0e0e0e, #ededed` — färgkolumnen som rå hex. Minimal-grenen
+   filtrerar nu på `gridTextColumns`, som filens tre andra konsumenter redan gjorde.
+
+**Mät-först-steget (kortets punkt 5) gav grönt ljus:** design-lint 12/12 med filtret borta och
+INGEN förinställning — seedarnas kolumnval gör alltså inte demot fult, varken på overflow eller
+kontrast, inte heller på de två full-bleed-mallarna.
+
+**Vakter:** `tests/unit/cardFieldOrder.test.js` (7 test på slot-resolvern, inkl. nollregression och
+"tappar aldrig ett ibockat fält") · `tests/e2e/card-fields-truth.spec.js` (3 test). **A/B-bevisat:**
+med filtret återinfört blir e2e 1 och 2 röda, med fixen gröna. 610 unit · 66 e2e · 12/12 eval.
+
+🔑 **Två testfällor värda att minnas.** (a) Sidomenyn och drill-in-vyn renderar SAMMA
+ColumnFilter, så `:visible` och ett data-fäste matchar båda — och sidomenyns rader rapporterar en
+storlek trots att de är bortscrollade i sin overflow-container. Testet klickade i tomma luften och
+hade blivit grönt på fel sak. Lösningen är att välja rutan `elementFromPoint` faktiskt når, vilket
+också är det enda påstående som betyder något för en människa. (b) Playwrights `click()` — även
+med `force` — togglade aldrig rutan: den är kontrollerad (`checked={false}`, raden byter lista vid
+onChange) och panelen ritas om, så den syntetiska händelsen nådde inte React. Elementets egen
+`.click()` i sidan gör det.
+
+**Steg 3 i planen var ett no-op:** Density-copyn säger bara "Normal / Minimal" och har aldrig lovat
+filtrering. Ingen i18n-ändring behövdes.
+
+### ⏳ SKIVA 2 KVAR — mallens förinställning, väntar på Calles smak
+`cardFieldPreset` på de sex minimal-mallarna, applicerad vid uttryckligt mallbyte genom EN
+ångra-historik. **Blockerad på ett val:** förinställningen ska vara `['name','price']` (min
+rekommendation — Cowork R2: ett produktkort utan pris läses som trasigt) eller bara `['name']`
+(Calles formulering i önskemålet). Skivan är destruktiv mot användarens fältval, så den byggs inte
+på en ogissad smak.
