@@ -222,24 +222,62 @@ export function resolveCardFieldOrder(cardFieldOrder, ctx) {
   ];
 }
 
-// The `minimal` card density draws exactly two fields — the product name and
-// the price — from its own branch in both renderers. It must still honour the
-// order the user dragged, and both renderers must agree on it, so the pair is
-// resolved HERE rather than twice in JSX.
+// ── `minimal` täthet: mallen formar, den FILTRERAR inte ────────────────────
 //
-// Why this exists: the drag affordance was first wired only into the "all
-// columns" branch. Every `minimal` template — which is what the live demo
-// renders — therefore showed no grip at all, and the feature looked broken in
-// production while passing every local test. Sharing the resolution keeps the
-// two branches from drifting apart again.
+// 🔑 DEN HÄR FUNKTIONEN VAR ETT FILTER, OCH DET VAR BUGGEN. Fram till
+// 2026-08-27 returnerade den `[nameColIndex, priceColIndex]` och kastade allt
+// annat användaren bockat i. Sex av elva mallar kör `cardDensity: 'minimal'`,
+// så på majoriteten av biblioteket kunde man bocka i SKU, Material och
+// Light source och se — namnet. Tyst, utan besked, och kryssrutepanelen visste
+// ingenting om det (0 träffar på `cardDensity` i ColumnFilter).
 //
-// Falls back to [name, price] whenever the resolved order doesn't contain both
-// (a hidden column, a freshly imported sheet): a partial order would silently
-// drop one of the only two fields the card has.
-export function resolveMinimalFieldOrder(resolvedIndexes, { nameColIndex, priceColIndex }) {
-  const fields = [nameColIndex, priceColIndex].filter((ci) => ci !== null && ci !== undefined && ci >= 0);
-  const inOrder = (resolvedIndexes || []).filter((ci) => fields.includes(ci));
-  return inOrder.length === fields.length ? inOrder : fields;
+// Regeln nu: **ibockat = renderat, alltid.** Mallen äger HUR ett fält ser ut,
+// aldrig OM det finns. Skillnaden mot `normal` är typografisk, inte ett urval:
+//
+//   name   → egen rad, kortets rubrik
+//   price  → egen rad, kortets avslut (Cowork R2 fynd 3: ett produktkort utan
+//            pris läses som trasigt — priset får aldrig grindas bort)
+//   övriga → EN sammanfogad meta-rad ("NB-201 · Brass · LED E27"), liten och
+//            dämpad. Fyra fält kostar en rad, inte fyra — det är vad som gör
+//            att full-bleed-mallarna (Luxury Noir, Editorial Red) överlever
+//            att bära mer data ovanpå fotot.
+//
+// Meta-raden får sin plats där dess FÖRSTA fält låg i den upplösta ordningen,
+// så ett drag som flyttar ett metafält före namnet flyttar hela raden dit.
+//
+// Ryggraden (namn + pris) renderas även när den upplösta ordningen inte
+// innehåller den: `priceColIndex` kan peka på en retail-kolumn användaren
+// aldrig valt (wholesale-bytet i renderaren), och den ska ändå synas. Det var
+// vad den gamla fallbacken skyddade, och skyddet finns kvar.
+//
+// Båda renderarna (PreviewCards, PreviewGrid) läser samma lista, så de kan
+// inte glida isär — det var därför resolvern bröts ut från början: greppet
+// fanns bara i den ena grenen och såg trasigt ut i produktion.
+export function resolveMinimalFieldSlots(resolvedIndexes, { nameColIndex, priceColIndex }) {
+  const has = (ci) => ci !== null && ci !== undefined && ci >= 0;
+  const isName = (ci) => has(nameColIndex) && ci === nameColIndex;
+  const isPrice = (ci) => has(priceColIndex) && ci === priceColIndex;
+
+  const order = [];
+  const seen = new Set();
+  for (const ci of resolvedIndexes || []) {
+    if (seen.has(ci)) continue;
+    seen.add(ci);
+    order.push(ci);
+  }
+
+  const metaCis = order.filter((ci) => !isName(ci) && !isPrice(ci));
+  const slots = [];
+  let metaPlaced = false;
+  for (const ci of order) {
+    if (isName(ci)) slots.push({ kind: 'name', ci });
+    else if (isPrice(ci)) slots.push({ kind: 'price', ci });
+    else if (!metaPlaced) { metaPlaced = true; slots.push({ kind: 'meta', cis: metaCis }); }
+  }
+
+  if (has(nameColIndex) && !seen.has(nameColIndex)) slots.unshift({ kind: 'name', ci: nameColIndex });
+  if (has(priceColIndex) && !seen.has(priceColIndex)) slots.push({ kind: 'price', ci: priceColIndex });
+  return slots;
 }
 
 // Move one column to another position and return the explicit ID order to

@@ -14,7 +14,7 @@ import { parseColors } from './ColorChips';
 import ColorVariants, { colorVariantsEnabled } from './ColorVariants';
 import AccessoryStrip from './AccessoryStrip';
 import { isAccessoryRole } from '../../lib/accessoryColumns';
-import { NAME_PATTERNS, fallbackNameIndex, isPriceHeader, isDescriptionHeader, placeholderInitial, isWholesaleName, priceCellSourceIndex, resolveCardFieldOrder, reorderCardFields, resolveMinimalFieldOrder } from '../../utils/cardColumns';
+import { NAME_PATTERNS, fallbackNameIndex, isPriceHeader, isDescriptionHeader, placeholderInitial, isWholesaleName, priceCellSourceIndex, resolveCardFieldOrder, reorderCardFields, resolveMinimalFieldSlots } from '../../utils/cardColumns';
 import { orphanColumnStart } from '../../lib/pageBalance';
 
 function HeroImage({ src, aspectRatio, focalX, focalY, bgColor, productName, sku, categoryName, accentColor, font, elementId, styleOverride, treatment }) {
@@ -205,7 +205,7 @@ const PreviewCards = forwardRef(function PreviewCards(
   // feature was invisible on getprodulog.com: the live demo renders `minimal`.
   // Same order source as everything else, narrowed to the pair this branch
   // draws, so a drag here writes the same cardFieldOrder as a drag there.
-  const minimalOrder = resolveMinimalFieldOrder(cardTextOrder, { nameColIndex, priceColIndex });
+  const minimalSlots = resolveMinimalFieldSlots(cardTextOrder, { nameColIndex, priceColIndex });
 
   // Sista sidan med färre kort än en full rad: centrera dem horisontellt i
   // stället för att lämna ett ensamt kort uppe till vänster. Delad regel med
@@ -298,6 +298,67 @@ const PreviewCards = forwardRef(function PreviewCards(
         // Kortets egen textskala ovanpå katalogens ("Alla kort" × "Bara detta").
         // Samma referens som ds när kortet inte har någon egen — nollkostnad.
         const rds = scopedCardStyles(ds, cardTextMeta(overrides, cardEid));
+
+        // Minimal-lägets META-RAD: alla ibockade fält utom namn och pris, på EN
+        // rad. Varje fält behåller sitt EGET `data-element-id` som en `<span>`,
+        // så klick-att-markera och per-fält-overrides fungerar precis som på en
+        // egen rad — det är bara den visuella höjden som delas. Att slå ihop dem
+        // till en enda nod hade gjort fyra fält omöjliga att styla var för sig.
+        //
+        // Greppet (fieldDrag) sitter INTE här. Det är absolutpositionerat och
+        // skjuter in en marginal vid hover — mekanik byggd för staplade block,
+        // som skulle hoppa i en inline-rad. Fälten går fortfarande att ordna om
+        // via fältmenyn och Alt+piltangenterna, som läser samma cardTextOrder.
+        const renderMetaLine = (cis) => {
+          const items = (cis || []).map((ci) => {
+            const header = headers[ci];
+            if (!header) return null;
+            const value = row.cells[priceSrc(ci)] ?? '';
+            if (String(value).trim() === '') return null;
+            return {
+              ci,
+              header,
+              value,
+              eid: cellElementId(row.id, header.id),
+              showLabel: !ds.hideColumnHeaders && !(ds.hiddenColumnTitles || []).includes(ci),
+            };
+          }).filter(Boolean);
+          if (!items.length) return null;
+          return (
+            <div
+              key="card-meta-line"
+              data-card-meta-line=""
+              style={{
+                ...metaStyle(rds),
+                lineHeight: 1.4,
+                overflow: 'hidden',
+                display: '-webkit-box',
+                WebkitLineClamp: 2,
+                WebkitBoxOrient: 'vertical',
+              }}
+            >
+              {/* 🔑 SEPARATORN LIGGER INNE I FÄLTETS EGEN NOD, inte mellan dem.
+                  Som lös textnod tillhörde "·" inget objekt, och
+                  selekterbarhetsgrinden i design-lint föll direkt på det
+                  ("oselekterbart objekt (text) ·"). Objektkontraktet gäller
+                  varje synlig text — även ett skiljetecken. */}
+              {items.map((it, i) => (
+                <span
+                  key={it.header.id}
+                  data-style-target="body"
+                  data-style-label="Body text"
+                  data-element-id={it.eid}
+                  data-role={ROLE.meta}
+                  style={applyStyle({ ...metaStyle(rds) }, overrideStyle(overrides, it.eid))}
+                >
+                  {i > 0 ? ' · ' : ''}
+                  {it.showLabel ? `${fieldLabels?.[it.ci] ?? it.header.name} ` : ''}
+                  {formatCellValue(it.value, it.header)}
+                </span>
+              ))}
+            </div>
+          );
+        };
 
         // Per-product format override: render this product as a compact
         // full-width ROW instead of a card, so a single page can mix both.
@@ -414,14 +475,20 @@ const PreviewCards = forwardRef(function PreviewCards(
               } : {}),
             }}>
               {isMinimal ? (
-                // Minimal mode: product name + price. A product catalog card
-                // without a price reads as broken (cowork R2 fynd 3) — price
-                // must never be gated behind the label-style choice.
-                // Element ids, roles and styles are byte-identical to the
-                // hand-written pair this loop replaced; only the ORDER is now
-                // data-driven, and the fields carry the drag affordance.
-                minimalOrder.map((ci) => {
-                  const isName = ci === nameColIndex;
+                // Minimal mode: name + price on their own lines, everything
+                // else the user checked on ONE condensed meta line. The
+                // density is a TYPOGRAPHY choice, never a filter — see
+                // resolveMinimalFieldSlots. A product catalog card without a
+                // price reads as broken (cowork R2 fynd 3), so price keeps its
+                // own line and is never gated behind the label-style choice.
+                // Name/price markup is byte-identical to before, so a card
+                // with nothing else checked renders exactly as it always did.
+                minimalSlots.map((slot) => {
+                  if (slot.kind === 'meta') {
+                    return renderMetaLine(slot.cis);
+                  }
+                  const ci = slot.ci;
+                  const isName = slot.kind === 'name';
                   const header = headers[ci];
                   if (!header) return null;
                   const eid = isName ? nameElementId(row.id) : cellElementId(row.id, header.id);

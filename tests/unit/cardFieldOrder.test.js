@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { resolveCardFieldOrder, reorderCardFields, resolveMinimalFieldOrder } from '../../src/utils/cardColumns';
+import { resolveCardFieldOrder, reorderCardFields, resolveMinimalFieldSlots } from '../../src/utils/cardColumns';
 
 // The card order is a CATALOG rule with three forms (smart / table / explicit).
 // The explicit form stores column IDs rather than indexes, because the table is
@@ -105,32 +105,57 @@ describe('reorderCardFields', () => {
   });
 });
 
-// The `minimal` density renders name + price from a branch of its own in both
-// renderers. That branch shipped WITHOUT the drag wiring, so on every minimal
-// template — the live demo among them — the feature was invisible while every
-// local test passed. These pin the shared resolution the branch now uses.
-describe('resolveMinimalFieldOrder', () => {
-  it('keeps the smart order: name above price', () => {
-    expect(resolveMinimalFieldOrder([0, 1, 2, 3], { nameColIndex: 0, priceColIndex: 3 })).toEqual([0, 3]);
+// 🔑 DEN HÄR RESOLVERN VAR ETT FILTER, OCH DET VAR BUGGEN (kort
+// `card-fields-checkbox-truth`, Calle 2026-08-27). Den returnerade
+// [namn, pris] och KASTADE allt annat användaren bockat i — på sex av elva
+// mallar. Kryssrutan sa "SKU är på", kortet visade den inte.
+//
+// Regeln som testas nu: ibockat = renderat. Mallen formar (namn och pris får
+// egna rader, resten en sammanfogad meta-rad), den väljer aldrig bort.
+describe('resolveMinimalFieldSlots', () => {
+  const kinds = (slots) => slots.map((s) => s.kind);
+  const metaOf = (slots) => slots.find((s) => s.kind === 'meta')?.cis ?? [];
+
+  it('nollregression: bara namn och pris ibockat ger exakt samma två rader', () => {
+    const slots = resolveMinimalFieldSlots([0, 3], { nameColIndex: 0, priceColIndex: 3 });
+    expect(kinds(slots)).toEqual(['name', 'price']);
+    expect(slots.map((s) => s.ci)).toEqual([0, 3]);
   });
 
-  it('follows a dragged order that puts the price first', () => {
+  it('TAPPAR ALDRIG ett ibockat fält — det var hela buggen', () => {
+    const slots = resolveMinimalFieldSlots([0, 1, 2, 3], { nameColIndex: 0, priceColIndex: 3 });
+    expect(kinds(slots)).toEqual(['name', 'meta', 'price']);
+    expect(metaOf(slots)).toEqual([1, 2]);
+  });
+
+  it('följer en dragen ordning som lägger priset först', () => {
     const dragged = reorderCardFields([0, 1, 2, 3], headers, 3, 0); // price → top
     const resolved = resolveCardFieldOrder(dragged, ctx);
-    expect(resolveMinimalFieldOrder(resolved, { nameColIndex: 0, priceColIndex: 3 })).toEqual([3, 0]);
+    const slots = resolveMinimalFieldSlots(resolved, { nameColIndex: 0, priceColIndex: 3 });
+    expect(kinds(slots)).toEqual(['price', 'name', 'meta']);
   });
 
-  it('ignores the fields minimal never draws', () => {
-    expect(resolveMinimalFieldOrder([1, 2], { nameColIndex: 0, priceColIndex: 3 })).toEqual([0, 3]);
+  it('meta-raden hamnar där dess FÖRSTA fält låg, inte sist', () => {
+    const slots = resolveMinimalFieldSlots([1, 0, 2, 3], { nameColIndex: 0, priceColIndex: 3 });
+    expect(kinds(slots)).toEqual(['meta', 'name', 'price']);
+    expect(metaOf(slots)).toEqual([1, 2]);
   });
 
-  it('falls back to name+price rather than dropping one of only two fields', () => {
-    // Price hidden from the resolved order — returning [0] would render a card
-    // with no price at all, which reads as broken (cowork R2 fynd 3).
-    expect(resolveMinimalFieldOrder([0, 1], { nameColIndex: 0, priceColIndex: 3 })).toEqual([0, 3]);
+  it('ryggraden renderas även när den saknas i ordningen (wholesale-bytet)', () => {
+    // priceColIndex kan peka på en retail-kolumn användaren aldrig valde.
+    const slots = resolveMinimalFieldSlots([0, 1], { nameColIndex: 0, priceColIndex: 3 });
+    expect(kinds(slots)).toEqual(['name', 'meta', 'price']);
+    expect(metaOf(slots)).toEqual([1]);
   });
 
-  it('handles a catalog with no price column', () => {
-    expect(resolveMinimalFieldOrder([0, 1], { nameColIndex: 0, priceColIndex: null })).toEqual([0]);
+  it('katalog utan priskolumn', () => {
+    const slots = resolveMinimalFieldSlots([0, 1], { nameColIndex: 0, priceColIndex: null });
+    expect(kinds(slots)).toEqual(['name', 'meta']);
+    expect(metaOf(slots)).toEqual([1]);
+  });
+
+  it('dubbletter i ordningen renderas en gång', () => {
+    const slots = resolveMinimalFieldSlots([0, 1, 1, 3], { nameColIndex: 0, priceColIndex: 3 });
+    expect(metaOf(slots)).toEqual([1]);
   });
 });

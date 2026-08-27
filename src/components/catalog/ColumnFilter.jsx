@@ -288,7 +288,13 @@ export default function ColumnFilter({
   const imgBadge = { background: 'var(--accent-tint)', color: 'var(--accent)' };
 
   return (
-    <div>
+    // data-column-filter: testets fäste på DEN HÄR listan. Sidomenyn renderar
+    // samma rader i sin hopfällda form, och de rapporterar en storlek trots att
+    // de är bortscrollade i sin overflow-container — ett test som siktade på
+    // `[data-column-index]` utan att veta vilken lista klickade i tomma luften
+    // och blev grönt på fel sak (mätt 2026-08-27: elementFromPoint gav
+    // containern, inte kryssrutan).
+    <div data-column-filter>
       <label className="flex items-center gap-2 mb-1" style={{ fontSize: 11, color: 'var(--fg-2)' }}>
         <input type="checkbox" checked={allSelected} onChange={toggleAll} style={cbStyle} />
         Select All

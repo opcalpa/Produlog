@@ -15,7 +15,7 @@ import ColorVariants, { colorVariantsEnabled } from './ColorVariants';
 import AccessoryStrip from './AccessoryStrip';
 import { isAccessoryRole } from '../../lib/accessoryColumns';
 import { orphanColumnStart } from '../../lib/pageBalance';
-import { NAME_PATTERNS, isPriceHeader, fallbackNameIndex, placeholderInitial, isWholesaleName, priceCellSourceIndex, resolveCardFieldOrder, reorderCardFields, resolveMinimalFieldOrder } from '../../utils/cardColumns';
+import { NAME_PATTERNS, isPriceHeader, fallbackNameIndex, placeholderInitial, isWholesaleName, priceCellSourceIndex, resolveCardFieldOrder, reorderCardFields, resolveMinimalFieldSlots } from '../../utils/cardColumns';
 
 function HeroImage({ src, aspectRatio, focalX, focalY, bgColor, productName, sku, categoryName, accentColor, font, elementId, styleOverride, treatment }) {
   const [failed, setFailed] = useState(false);
@@ -142,10 +142,21 @@ const PreviewGrid = forwardRef(function PreviewGrid(
     onFieldContextMenu && ((ci, x, y) => onFieldContextMenu(ci, x, y, gridFieldOrder.filter((c) => gridTextColumns.includes(c))))
   );
 
-  // Mirrors PreviewCards: the `minimal` density draws name + price from its own
-  // branch, and those two are fields like any other. Wiring the drag only into
-  // the normal branch is what hid the whole feature in production.
-  const minimalOrder = resolveMinimalFieldOrder(gridFieldOrder, { nameColIndex, priceColIndex });
+  // Mirrors PreviewCards: `minimal` shapes the fields typographically — name
+  // and price on their own lines, everything else the user checked on ONE meta
+  // line. It is not a filter; see resolveMinimalFieldSlots.
+  //
+  // 🔑 `gridTextColumns`, inte `gridFieldOrder` rakt av. Utan explicit ordning
+  // ÄR gridFieldOrder de råa `selectedColumns` (rad 126) — bild-, färg- och
+  // tillbehörskolumner inkluderade. Normal-grenen sållar dem inline (rad 462);
+  // den gamla minimal-grenen slapp för att den ändå bara ritade två fält. Mätt
+  // 2026-08-27, första körningen efter att filtret togs bort: meta-raden på
+  // Luxury Noir läste "NB-201 · #c4814f, #0e0e0e, #ededed" — färgkolumnen som
+  // rå hex. Färger renderas som chips, aldrig som text.
+  const minimalSlots = resolveMinimalFieldSlots(
+    gridFieldOrder.filter((ci) => gridTextColumns.includes(ci)),
+    { nameColIndex, priceColIndex },
+  );
 
   // Sista sidan med FÄRRE kort än en full rad: ett ensamt kort uppe till vänster
   // med resten av sidan tomt läser inte som ett designval, det läser som att
@@ -227,6 +238,58 @@ const PreviewGrid = forwardRef(function PreviewGrid(
         const gCardEid = cardElementId(row.id);
         // Kortets egen textskala ovanpå katalogens ("Alla kort" × "Bara detta").
         const rds = scopedCardStyles(ds, cardTextMeta(overrides, gCardEid));
+
+        // Minimal-lägets META-RAD — identisk modell som i PreviewCards: varje
+        // ibockat fält utom namn/pris behåller sitt eget data-element-id som en
+        // <span>, men de delar EN rad. Greppet sitter inte här (se PreviewCards).
+        const renderGridMetaLine = (cis) => {
+          const items = (cis || []).map((ci) => {
+            const header = headers[ci];
+            if (!header) return null;
+            const value = row.cells[priceSrc(ci)] ?? '';
+            if (String(value).trim() === '') return null;
+            return {
+              ci,
+              header,
+              value,
+              eid: cellElementId(row.id, header.id),
+              showLabel: !ds.hideColumnHeaders && !(ds.hiddenColumnTitles || []).includes(ci),
+            };
+          }).filter(Boolean);
+          if (!items.length) return null;
+          return (
+            <div
+              key="card-meta-line"
+              data-card-meta-line=""
+              style={{
+                ...metaStyle(rds),
+                lineHeight: 1.4,
+                overflow: 'hidden',
+                display: '-webkit-box',
+                WebkitLineClamp: 2,
+                WebkitBoxOrient: 'vertical',
+              }}
+            >
+              {/* Separatorn ligger inne i fältets egen nod — se PreviewCards:
+                  som lös textnod tillhör "·" inget objekt och faller på
+                  selekterbarhetsgrinden. */}
+              {items.map((it, i) => (
+                <span
+                  key={it.header.id}
+                  data-style-target="body"
+                  data-style-label="Body text"
+                  data-element-id={it.eid}
+                  data-role={ROLE.meta}
+                  style={applyStyle({ ...metaStyle(rds) }, overrideStyle(overrides, it.eid))}
+                >
+                  {i > 0 ? ' · ' : ''}
+                  {it.showLabel ? `${fieldLabels?.[it.ci] ?? it.header.name} ` : ''}
+                  {formatCellValue(it.value, it.header)}
+                </span>
+              ))}
+            </div>
+          );
+        };
 
         // Per-product format override: compact full-width ROW (mix on one page).
         const fmt = (ds.productFormats || {})[row.id];
@@ -328,7 +391,8 @@ const PreviewGrid = forwardRef(function PreviewGrid(
             {/* Text area */}
             <div style={{ paddingTop: `${ds.imageTextGap ?? 10}px`, display: 'flex', flexDirection: 'column', gap: '2px' }}>
               {isMinimal ? (
-                // Minimal: name only (+ optional price)
+                // Minimal: name + price on their own lines, everything else the
+                // user checked on ONE meta line (resolveMinimalFieldSlots).
                 <>
                   {ds.cardEyebrow && (categoryName || true) && (
                     <div
@@ -344,8 +408,10 @@ const PreviewGrid = forwardRef(function PreviewGrid(
                       {String(_rowIdx + 1).padStart(2, '0')}{categoryName ? ` · ${categoryName}` : ''}
                     </div>
                   )}
-                  {minimalOrder.map((ci, idx) => {
-                    const isName = ci === nameColIndex;
+                  {minimalSlots.map((slot, idx) => {
+                    if (slot.kind === 'meta') return renderGridMetaLine(slot.cis);
+                    const ci = slot.ci;
+                    const isName = slot.kind === 'name';
                     const eid = isName
                       ? nameElementId(row.id)
                       : cellElementId(row.id, headers[ci]?.id || 'price');
