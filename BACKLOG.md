@@ -6003,3 +6003,132 @@ per IP, inte per workspace — ok).
 
 **End user:** "här är Maja, här är min butik" i samma meny. **CTO:** det är också vägen till att
 gäster får jämföra mallar på egen data utan att någonsin förstöra demot vi visar investerare.
+
+
+## Calles önskemål 2026-08-27 (kväll) — sorterade efter Fable/Opus
+
+Calle: "strukturera upp alla mina önskemål enligt vad som är Fable och vad är Opus arbete."
+**Fable** = beslutet är öppet (interaktionsmodell, semantik). **Opus** = beslutet är fattat, bygget
+är mekaniskt. Ordningen nedan är rekommenderad.
+
+---
+id: product-card-typography-scale
+status: todo
+priority: P1
+tags: [inspector, typography, ux, needs-fable]
+created: 2026-08-27
+---
+## Produktkortet: All/This + skala ALLA kortets texter tillsammans (relativt eller till EN storlek)
+Calle 2026-08-27: "vi har någon som går att selektera som är Product Card, borde det gå att styra
+All or This på sådana? … låt säga att jag vill öka text storleken generellt för mina product cards
+texter, allihopa samtidigt, som dom relaterade skillnaderna dom har, att alla ökar eller minskar i
+storlek relativt befintliga font storlekar, eller att jag väljer att öka eller minska och bara styra
+dom alla (Header + Body, Meta, Eyebrow) till en och samma size."
+
+**Mätt:** `productCard` har CardBody (fyllning/kant/radie/vaddering + Size Normal/Large/Full) men
+ingen typografi och ingen All/This-växel (ScopeToggle gate:ar bort rollen i EditorInspector).
+Kortets texter är fem roller med egna nycklar (name*/meta*/price*/desc*/eyebrow*) + etiketten
+(`fieldLabel*`, 2026-08-27).
+
+**FABLE först — två semantiska val:** (1) "relativt" = en multiplikator (`cardTextScale: 1.15`)
+som renderarna applicerar ovanpå varje rolls storlek — ELLER en engångsoperation som skriver om
+alla fem nycklarna? Multiplikatorn är reversibel och mallsäker; omskrivningen är vad Calle SER
+(siffrorna ändras). (2) "en och samma size" — skriver den fem nycklar till samma tal, och vad händer
+med etiketten (Som värdet)? Behöver också avgöras hur "This" på ett kort samspelar med "This" på
+kortets namn (två lager override). **Opus sedan:** ScopeToggle för productCard, en "Text"-grupp i
+CardBody med ± och "Same size", renderarna läser skalan på EN plats (roleTypography).
+
+---
+id: add-image-from-library
+status: todo
+priority: P2
+tags: [editor, images, ux, opus]
+created: 2026-08-27
+---
+## + Add → Image ska kunna välja ur bildbiblioteket (mappar, filer, URL:er) — inte bara ny uppladdning
+Calle 2026-08-27: "Add image ska kunna välja bland befintligt uppladdat bibliotek, både filer och
+bild URLer och kunna browsa i dom olika mapparna som finns, eller som nu med ny filuppladdning
+eller URL inklippning."
+
+**Mätt:** `AddMenu.pickImage` (PreviewToolbar) öppnar en fil-input direkt. `LibraryPickerModal`
+FINNS redan (src/components/images/) med mappnavigering — den används av bildrollerna. **Opus:**
+Add → Image öppnar en väljare med tre flikar: Bibliotek (LibraryPickerModal) · Ladda upp · URL.
+Vald biblioteksbild sätts in som fritt objekt med samma `onInsert('image', …)`. PLG-grind före
+done (yta: Add-menyn; gest: samma som i dag; mätning: `free_image_insert` med `source`).
+
+---
+id: free-object-insert-placement
+status: todo
+priority: P1
+tags: [editor, free-objects, ux, needs-fable]
+created: 2026-08-27
+---
+## Ett tillagt objekt hamnar på fel sida — och det saknas placeringsval (On top · Behind · In line)
+Calle 2026-08-27: "Ifall jag adderar något, eller square exempelvis, och har en produktsida
+markerad, så hamnar den på övre Collection page, jag vill ju att man ska vara fri att addera saker
+vart man vill … det ska gå att lägga dom enligt dom vanliga dokument objekt insert options som
+brukar finnas (On top, Behind, In line with text/objects etc)."
+
+**Mätt:** AddMenu säger "onto the page currently in view" — men "in view" avgörs av scrollen, inte
+av markeringen; med en produktsida MARKERAD och Collection högst upp i vyn landar objektet på
+Collection. Produktsidor är dessutom PAGINERADE (en `data`-entry → N fysiska sidor), så "sidan i
+vyn" är inte ens en adress ett fritt objekt kan bo på i dag (fria objekt bor i `specialPages`).
+
+**FABLE först:** (1) Var landar ett insert — markerad sida, sidan i vyn, eller under muspekaren?
+(2) Fria objekt på PRODUKTSIDOR kräver en adress som överlever ompaginering (kort
+`page-scope-data-pages` / `master-free-objects`). (3) "In line with text" betyder att objektet
+blir en del av flödet — det är ett annat objektslag än overlay; troligen utanför scope, säg det.
+**Opus sedan:** insert på den markerade sidan (fallback: vyn), z-ordning "Framför/Bakom" finns
+redan i ArrangePanel — exponera den i insert-ögonblicket.
+
+---
+id: field-menu-alt-arrows
+status: todo
+priority: P3
+tags: [catalog, a11y, opus]
+created: 2026-08-27
+---
+## Alt+↑/↓ flyttar markerat fält — resten av `cowork-field-menu-move-up-down`
+Menyn är byggd (2026-08-27). Tangentvägen kräver att den EFFEKTIVA ordningen finns utanför
+högerklicket; renderaren skickar den i dag bara vid contextmenu. **Opus:** låt PreviewCards/Grid
+publicera `cardTextOrder` via selektions-storen (eller ett ref i CatalogPage) och lyssna på
+Alt+↑/↓ när selektionen är ett fält och `data-keyboard-scope` inte är aktivt.
+
+---
+id: ingest-replace-add-new-for-members
+status: todo
+priority: P2
+tags: [ingest, ux, opus]
+created: 2026-08-27
+---
+## Inloggad: "Ersätt · Lägg till · Ny katalog" i tolkningspanelen — resten av `ingest-url-into-own-brand-not-over-demo`
+Gästdelen är byggd (2026-08-27). För inloggade ersätter `importData` tabellen tyst. **Opus:**
+tre val i "Vi läste av", default Ny katalog när brandet har produkter, Ersätt kräver bekräftelse
+med antal. Samma tre för Excel/mapp/feed. Ångra-snapshotten finns redan.
+
+---
+id: toolbar-appbar-consistency
+status: todo
+priority: P3
+tags: [editor, design, opus]
+created: 2026-08-27
+---
+## Enhetlighet toolbar ↔ översta app-baren (font, marginal, stil) — mät, motivera varje skillnad
+Calle 2026-08-27: "se ifall det är oproffsiga ojämnheter i stil och font, marginal etc. …
+skillnader kan ju finnas, men måste väl vara motiverade då." **Mätt så långt:** app-bar 48 px,
+etiketter 11–12 px, caps 9 px; toolbar 33 px, 11 px, ADD caps 11. Ramarna är borta (2026-08-27).
+**Opus:** en tabell i DOM-mått per element (font, vikt, spacing, vaddering) för båda raderna,
+och antingen EN delad konstantuppsättning eller en motivering per avvikelse i koden.
+
+---
+id: field-label-case-rewrite
+status: todo
+priority: P4
+tags: [catalog, typography, data, idea]
+created: 2026-08-27
+---
+## "Inledande stor bokstav i varje mening" och "Växla skiftläge" — dataomskrivningar, inte stilar
+Calle listade fem skiftlägen. Tre är CSS och byggda (versaler, gemener, stor bokstav per ord).
+De två sista kan CSS inte göra; de är omskrivningar av texten. För ETIKETTEN (en kort sträng) går
+det att göra i JS vid rendering utan att röra datat — men är då en fjärde/femte "stil" som beter sig
+annorlunda (kan inte ångras med CSS off). Bygg bara om någon faktiskt saknar dem.

@@ -43,4 +43,13 @@ describe('fieldLabelStyle', () => {
     expect(fieldLabelStyle({ ...ds, fieldLabelMode: 'nonsens' }, 'name').fontSize).toBe('18px');
     expect(fieldLabelStyle(undefined, 'name')).toBeTruthy();
   });
+
+  it('skiftläget ligger utanför lägena — gäller i alla tre', () => {
+    for (const mode of ['header', 'match', 'custom']) {
+      expect(fieldLabelStyle({ ...ds, fieldLabelMode: mode, fieldLabelTransform: 'uppercase' }, 'name').textTransform).toBe('uppercase');
+      // 'none' och saknat = som skrivet, ingen CSS alls.
+      expect(fieldLabelStyle({ ...ds, fieldLabelMode: mode, fieldLabelTransform: 'none' }, 'name').textTransform).toBeUndefined();
+      expect(fieldLabelStyle({ ...ds, fieldLabelMode: mode }, 'name').textTransform).toBeUndefined();
+    }
+  });
 });

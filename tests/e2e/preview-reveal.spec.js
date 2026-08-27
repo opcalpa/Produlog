@@ -56,8 +56,11 @@ test('byte av layout i vänstermenyn tar vyn till första produktsidan', async (
   expect(product, 'demot måste ha en produktsida').not.toBeNull();
 
   // Design-fliken → Table/Visual-växeln. Det är exakt gesten Calle beskrev.
+  // 🔑 Väljaren är en miniatyrväljare sedan 2026-08-27: beskrivningen
+  // ("Data-first rows") är en hover-titel, inte text — ett test som klickade
+  // på texten föll i smoke utan att någon lokal körning hann fånga det.
   await page.getByRole('button', { name: 'Design', exact: true }).last().click();
-  await page.getByRole('button', { name: /Table\s*Data-first rows|TableData-first rows/ }).click();
+  await page.locator('[data-layout-picker="mode"] [data-layout-option="table"]').click();
 
   await expect.poll(() => currentPage(page), { timeout: 15_000 }).toBe(product);
 });
@@ -65,7 +68,7 @@ test('byte av layout i vänstermenyn tar vyn till första produktsidan', async (
 test('ändrar man något man REDAN ser står vyn stilla', async ({ page }) => {
   await openCatalog(page);
   await page.getByRole('button', { name: 'Design', exact: true }).last().click();
-  await page.getByRole('button', { name: /Table\s*Data-first rows|TableData-first rows/ }).click();
+  await page.locator('[data-layout-picker="mode"] [data-layout-option="table"]').click();
   await page.waitForTimeout(1200);
 
   const product = await firstProductPage(page);
@@ -74,7 +77,7 @@ test('ändrar man något man REDAN ser står vyn stilla', async ({ page }) => {
   // Nu SER vi en produktsida. Ett nytt produktsid-val får då inte flytta vyn —
   // "alltid" betyder "alltid när jag inte redan ser den".
   const before = await currentPage(page);
-  await page.getByRole('button', { name: /Visual\s*Image-first grid|VisualImage-first grid/ }).click();
+  await page.locator('[data-layout-picker="mode"] [data-layout-option="visual"]').click();
   await page.waitForTimeout(1500);
   expect(await currentPage(page), 'vyn ska inte rycka iväg från något man tittar på').toBe(before);
 });

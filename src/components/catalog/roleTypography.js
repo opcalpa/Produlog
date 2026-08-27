@@ -34,11 +34,20 @@ export function nameStyle(ds) {
 //                        färg. "Många vill säkert bara ha exakt samma."
 //   'custom'           — egen storlek/vikt/färg (`fieldLabel*`), familjen ärvs
 //                        från värdet så de aldrig spretar i typsnitt.
+//
+// Skiftläget (`fieldLabelTransform`) ligger UTANFÖR lägena: "NAME:" kontra
+// "Name:" är ett eget beslut oavsett om etiketten följer rubriken eller värdet.
+// Bara CSS-lägena — versaler, gemener, stor bokstav i varje ord. "Inledande
+// stor bokstav i varje mening" och "växla skiftläge" är inte stilar utan
+// omskrivningar av texten, och en etikett är en textrad; de hör hemma som en
+// datakorrigering, inte i typografin.
 export function fieldLabelStyle(ds = {}, kind = 'meta') {
   const value = kind === 'name' ? nameStyle(ds) : kind === 'price' ? priceStyle(ds) : metaStyle(ds);
   const mode = ds.fieldLabelMode || 'header';
+  const tr = ds.fieldLabelTransform;
+  const textTransform = tr && tr !== 'none' ? tr : undefined;
   if (mode === 'match') {
-    return { fontFamily: value.fontFamily, fontSize: value.fontSize, fontWeight: value.fontWeight, color: value.color };
+    return { fontFamily: value.fontFamily, fontSize: value.fontSize, fontWeight: value.fontWeight, color: value.color, textTransform };
   }
   if (mode === 'custom') {
     return {
@@ -46,6 +55,7 @@ export function fieldLabelStyle(ds = {}, kind = 'meta') {
       fontSize: ds.fieldLabelFontSize ? `${ds.fieldLabelFontSize}px` : value.fontSize,
       fontWeight: ds.fieldLabelBold === false ? '400' : '700',
       color: ds.fieldLabelColor || value.color,
+      textTransform,
     };
   }
   return {
@@ -53,6 +63,7 @@ export function fieldLabelStyle(ds = {}, kind = 'meta') {
     fontSize: ds.headerFontSize ? `${ds.headerFontSize}px` : undefined,
     fontWeight: ds.headerBold === false ? 'normal' : 'bold',
     color: ds.headerColor,
+    textTransform,
   };
 }
 

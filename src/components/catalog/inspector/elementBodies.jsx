@@ -838,6 +838,17 @@ export function TextBody({ single, extraIds = [], scope, hasOverride, onSnapshot
                   <ChromeColor label={t('s3Color')} value={documentStyles.fieldLabelColor || documentStyles.headerColor || '#000000'} onChange={(hex) => setDs({ fieldLabelColor: hex })} />
                 </>
               )}
+              <ChromeSeg
+                label={t('elFieldLabelCase')}
+                value={documentStyles.fieldLabelTransform || 'none'}
+                options={[
+                  { value: 'none', label: t('elCaseAsWritten') },
+                  { value: 'uppercase', label: t('elCaseUpper') },
+                  { value: 'lowercase', label: t('elCaseLower') },
+                  { value: 'capitalize', label: t('elCaseTitle') },
+                ]}
+                onChange={(v) => setDs({ fieldLabelTransform: v })}
+              />
               <p className="pl-mono" style={{ fontSize: 9, color: 'var(--fg-4)', lineHeight: 1.5, margin: '-2px 0 0' }}>
                 {t('elFieldLabelHint')}
               </p>

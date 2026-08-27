@@ -240,7 +240,8 @@ test('tabell-läget: dra en kolumnrubrik flyttar kolumnen', async ({ page }) => 
   // bare-läget utan drag-handtag — så det måste vara riktiga klick här.)
   await page.getByRole('button', { name: /^Design$/i }).first().click();
   await page.getByRole('button', { name: /^Layout$/i }).first().click();
-  await page.getByText('Data-first rows').click();
+  // Miniatyrväljaren (2026-08-27): beskrivningen är en hover-titel, inte text.
+  await page.locator('[data-layout-picker="mode"] [data-layout-option="table"]').click();
   const ths = page.locator('[data-page] th[data-role="tableColumnHeader"]');
   await expect.poll(() => ths.count(), { timeout: 30_000 }).toBeGreaterThan(1);
 
