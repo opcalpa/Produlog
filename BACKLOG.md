@@ -6133,6 +6133,17 @@ sidantal får ändras (det är innehåll, inte hover); This → bara det kortet;
 som i Pages/Keynote); tillstånd = "115 %"-chip i gruppen + "(fast)" på låsta roller; mätning =
 PostHog `card_text_scale` {scope, value, uniform}. Registrera i `src/lib/capabilities.js`.
 
+### Omfattning vid leverans 2026-08-27 (mätt, inte antaget)
+- Dokumentnivån ("Alla kort") gäller ALLA fyra renderare, inklusive Tabell och Editorial —
+  de läser samma resolver.
+- Per-kort-lagret ("Bara detta kort") är inkopplat i **Kort** och **Rutnät**. Tabellen taggar
+  `<td>` med kortets id men spreder aldrig kortets override i en style, så där finns inget att
+  koppla in och inget läckage heller. Editorial har inga kortnoder. Utvidga bara om behovet mäts.
+- 🔑 Kortnoden går knappt att markera med musen (noll träffpunkter, mätt). Text-gruppen surfas
+  därför från kortets TEXTER. Ett eget kort får gärna göra kortet selekterbart (t.ex. klick på
+  kortets kant eller ett "markera kortet"-steg i högerklicksmenyn) — då hamnar CardBody på
+  riktigt inom räckhåll.
+
 ---
 ### Ursprungligt kort (bevarat)
 Calle 2026-08-27: "vi har någon som går att selektera som är Product Card, borde det gå att styra
