@@ -32,6 +32,7 @@ import { pickRenderer } from '../../../lib/layoutNormalize';
 import { roleLabel, rowIdFromElementId, findFreeElement } from './helpers';
 import { CardFeaturedControl, SectionFormatControl, PageTextField } from './controls';
 import { PAGE_LAYOUTS } from '../../../lib/pageLayouts';
+import LayoutThumbPicker from '../LayoutThumbPicker';
 
 // Arketyperna bor i ETT register (src/lib/pageLayouts.js) i stället för i två
 // listor här plus en if-sats nedan som visste vilken som gällde. Det var den
@@ -165,13 +166,16 @@ export function CoverBody({ single, onSnapshot }) {
             <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--fg-3)', marginBottom: 8 }}>
               {t(layoutCfg.titleKey)}
             </div>
-            <select
-              value={page[layoutCfg.key] ?? layoutFallback}
-              onChange={(e) => set({ [layoutCfg.key]: e.target.value })}
-              style={{ ...FIELD, marginBottom: 6, cursor: 'pointer' }}
-            >
-              {layoutCfg.options.map((o) => <option key={o.v} value={o.v}>{t(o.label)}</option>)}
-            </select>
+            {/* Bild + kort titel i stället för en dropdown med ord (Calle
+                2026-08-27: "valen blir mer tilltalande att prova på då"). */}
+            <div style={{ marginBottom: 6 }}>
+              <LayoutThumbPicker
+                kind={kind}
+                value={page[layoutCfg.key] ?? layoutFallback}
+                onChange={(v) => set({ [layoutCfg.key]: v })}
+                options={layoutCfg.options.map((o) => ({ value: o.v, label: t(o.label) }))}
+              />
+            </div>
           </>
         )}
 
