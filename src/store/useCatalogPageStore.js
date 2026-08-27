@@ -3,6 +3,7 @@ import { saveStore } from '../lib/cloudStorage';
 import { catalogKey } from '../lib/workspaceKey';
 import { defaultCoverFields } from '../lib/coverObjects';
 import { takeUndoSnapshot, performUndo, performRedo } from '../lib/undoBus';
+import { isRowAnchorPageId, makeRowAnchorPage, rowIdFromAnchorPageId } from '../lib/rowAnchorPages';
 
 const defaultDocumentStyles = {
   fontFamily: 'Arial',
@@ -321,6 +322,12 @@ const useCatalogPageStore = create((set, get) => ({
 
   addElement(pageId, el) {
     const pages = { ...get().specialPages };
+    // En radankrad sida (`row::<rowId>`) skapas VID FÖRSTA objektet — det finns
+    // ingen sidpost att skapa den från, eftersom produktsidor är härledda.
+    // Se src/lib/rowAnchorPages.js.
+    if (!pages[pageId] && isRowAnchorPageId(pageId)) {
+      pages[pageId] = makeRowAnchorPage(pageId);
+    }
     const page = pages[pageId];
     if (!page) return;
     const { _nextId } = get();
@@ -703,6 +710,26 @@ const useCatalogPageStore = create((set, get) => ({
     }
     if (!changed) return;
     set({ overrides: next });
+    persist(get);
+  },
+
+  // Motsvarigheten för radankrade sidor: släpp sentinels vars rad är borta, så
+  // en raderad produkt inte lämnar osynliga objekt kvar i sparat läge. Körs på
+  // samma lata väg som gcOverrides, aldrig på radraderingens heta väg.
+  gcRowAnchors(validRowIds) {
+    const prev = get().specialPages;
+    const anchors = Object.keys(prev).filter(isRowAnchorPageId);
+    if (anchors.length === 0) return;
+    const next = { ...prev };
+    let changed = false;
+    for (const pid of anchors) {
+      if (!validRowIds.has(String(rowIdFromAnchorPageId(pid)))) {
+        delete next[pid];
+        changed = true;
+      }
+    }
+    if (!changed) return;
+    set({ specialPages: next });
     persist(get);
   },
 }));

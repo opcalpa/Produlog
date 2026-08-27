@@ -89,6 +89,18 @@ export const CAPABILITIES = [
     act: () => window.dispatchEvent(new CustomEvent('produlog:ingest-url', { detail: { url: '' } })),
   },
   {
+    id: 'add-object-to-page',
+    slot: SLOTS.CATALOG_IDLE,
+    priority: 40,
+    labelKey: 'plgAddObject',
+    gestureKey: 'plgAddObjectGesture',
+    // Fanns i + Lägg till hela tiden, men landade på fel sida så fort en
+    // produktsida var markerad — förmågan fanns alltså inte i praktiken.
+    // Nu ankras objektet i produkten, och det behöver sägas att det går.
+    when: (s) => s.rows > 0 && s.onCatalog,
+    act: null, // gesten ÄR upptäckten; kortet namnger den bara
+  },
+  {
     id: 'save-template',
     slot: SLOTS.CATALOG_IDLE,
     priority: 30,

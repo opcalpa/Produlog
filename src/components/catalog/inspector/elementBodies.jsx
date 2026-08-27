@@ -33,6 +33,8 @@ import { roleLabel, rowIdFromElementId, findFreeElement } from './helpers';
 import { CardFeaturedControl, SectionFormatControl, PageTextField } from './controls';
 import { PAGE_LAYOUTS } from '../../../lib/pageLayouts';
 import LayoutThumbPicker from '../LayoutThumbPicker';
+import { isRowAnchorPageId, rowIdFromAnchorPageId } from '../../../lib/rowAnchorPages';
+import { nameColumnIndex } from '../../../utils/cardColumns';
 
 // Arketyperna bor i ETT register (src/lib/pageLayouts.js) i stället för i två
 // listor här plus en if-sats nedan som visste vilken som gällde. Det var den
@@ -291,6 +293,29 @@ export function CoverBody({ single, onSnapshot }) {
 
 // Controls for a free user-added overlay object (text / shape / image). Writes
 // straight to the element via updateElement; per-element only (no global scope).
+// Ett fritt objekt på en produktsida är ankrat i en PRODUKT, inte i ett
+// sidnummer (produktsidor är härledda och byter innehåll vid ompaginering).
+// Det måste sägas rakt ut, för det förklarar både varför objektet flyttar sig
+// och varför det kan försvinna när användaren filtrerar.
+function RowAnchorNote({ pageId }) {
+  const t = useT();
+  const { headers, rows } = useTableStore();
+  if (!isRowAnchorPageId(pageId)) return null;
+  const rowId = rowIdFromAnchorPageId(pageId);
+  const row = (rows || []).find((r) => String(r?.id) === String(rowId));
+  const ni = nameColumnIndex(headers);
+  const name = row && ni >= 0 ? String(row.cells?.[ni] ?? '').trim() : '';
+  return (
+    <div
+      className="pl-mono"
+      data-row-anchor-note
+      style={{ fontSize: 10, lineHeight: 1.5, color: 'var(--fg-4)', marginBottom: 12 }}
+    >
+      {name ? t('freeObjAnchorNamed', name) : t('freeObjAnchor')}
+    </div>
+  );
+}
+
 export function FreeElementBody({ single, onSnapshot }) {
   const t = useT();
   const specialPages = useCatalogPageStore((s) => s.specialPages);
@@ -315,6 +340,7 @@ export function FreeElementBody({ single, onSnapshot }) {
   return (
     <div style={{ flex: 1, overflow: 'auto' }}>
       <div style={{ padding: 16 }}>
+        <RowAnchorNote pageId={pageId} />
         {el.type === 'text' && (
           <>
             <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--fg-3)', marginBottom: 8 }}>{t('s3Text')}</div>

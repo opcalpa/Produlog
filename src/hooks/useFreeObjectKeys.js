@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import useCatalogSelectionStore from './useCatalogSelection';
 import useCatalogPageStore from '../store/useCatalogPageStore';
+import { rowAnchorPageId } from '../lib/rowAnchorPages';
 
 // Keyboard commands for FREE overlay objects (text / shape / image):
 //   Backspace / Delete  → delete the selected object(s)
@@ -23,19 +24,26 @@ function pageOfElement(specialPages, id) {
   return null;
 }
 
-// The special page whose centre is closest to the viewport centre — the page
-// the user is looking at (target for Cmd+A select-all and paste).
+// The page whose centre is closest to the viewport centre — the page the user
+// is looking at (target for Cmd+A select-all and paste). Scans ALL pages, not
+// just special ones: en produktsida representeras av sitt RADANKARE, annars
+// klistrades ett objekt tyst in på närmaste specialsida.
 function viewportPageId() {
-  const nodes = [...document.querySelectorAll('[data-special-page-id]')];
+  const nodes = [...document.querySelectorAll('[data-page]')];
   if (!nodes.length) return null;
   const midY = window.innerHeight / 2;
-  let best = Infinity, id = null;
+  let best = Infinity, node = null;
   nodes.forEach((n) => {
     const r = n.getBoundingClientRect();
     const d = Math.abs((r.top + r.height / 2) - midY);
-    if (d < best) { best = d; id = n.getAttribute('data-special-page-id'); }
+    if (d < best) { best = d; node = n; }
   });
-  return id;
+  if (!node) return null;
+  const special = node.getAttribute('data-special-page-id');
+  if (special) return special;
+  const rowNode = node.querySelector('[data-element-id^="row-"]');
+  const m = rowNode ? /^row-(.+?)::/.exec(rowNode.getAttribute('data-element-id') || '') : null;
+  return m ? rowAnchorPageId(m[1]) : null;
 }
 
 export default function useFreeObjectKeys(active) {

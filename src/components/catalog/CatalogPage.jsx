@@ -57,11 +57,40 @@ import { deriveCategories } from '../../utils/deriveCategories';
 import ExportDialog from './ExportDialog';
 import SaveAsTemplateModal from './SaveAsTemplateModal';
 import { categoryMetaKey } from '../../lib/categoryMetaKeys';
+import { rowAnchorPageId, isRowAnchorPageId } from '../../lib/rowAnchorPages';
+import { findFreeElement, rowIdFromElementId } from './inspector/helpers';
 
 const MM_TO_PX = 3.78;
 // Object roles the right-click context menu acts on.
 const FREE_ROLES_CP = ['freeText', 'freeShape', 'freeImage'];
 const COVER_ROLES_CP = ['pageTitle', 'pageEyebrow', 'pageDescription', 'pageContact', 'pageLogo', 'coverDivider'];
+
+// Vilken STORE-sida en fysisk sida i DOM:en motsvarar. Specialsidor bär sitt id
+// direkt; en produktsida är härledd och har inget eget id — den representeras av
+// sin FÖRSTA rad (radankaret), det enda som överlever en ompaginering.
+function pageIdOfNode(pageNode) {
+  if (!pageNode) return null;
+  const special = pageNode.getAttribute('data-special-page-id');
+  if (special) return special;
+  const rowNode = pageNode.querySelector('[data-element-id^="row-"]');
+  const rowId = rowNode ? rowIdFromElementId(rowNode.getAttribute('data-element-id')) : null;
+  return rowId != null ? rowAnchorPageId(rowId) : null;
+}
+
+// Vad ett klick på canvasen säger om VILKEN sida användaren arbetar på.
+function anchorFromNode(node) {
+  const pageNode = node?.closest?.('[data-page]');
+  if (!pageNode) return null;
+  const special = pageNode.getAttribute('data-special-page-id');
+  if (special) return { kind: 'special', id: special, dataIndex: null, firstRowId: null };
+  const rowNode = pageNode.querySelector('[data-element-id^="row-"]');
+  return {
+    kind: 'data',
+    id: null,
+    dataIndex: Number(pageNode.getAttribute('data-page')),
+    firstRowId: rowNode ? rowIdFromElementId(rowNode.getAttribute('data-element-id')) : null,
+  };
+}
 
 export default function CatalogPage({ forceBare = false } = {}) {
   const t = useT();
@@ -624,23 +653,51 @@ export default function CatalogPage({ forceBare = false } = {}) {
   }, []);
   const sidebarRef = useRef(null);
 
-  // Modeless insert — add a free object (text/shape/line/image) onto the
-  // special page currently most-centered in the viewport. The object lands
-  // selected (Inspector opens for it) so the user can drag/style immediately.
-  // Free objects render as an OVERLAY on top of the template (PageElementsOverlay).
+  // Modeless insert — add a free object (text/shape/line/image) onto the page
+  // the user is working on. The object lands selected (Inspector opens for it)
+  // so the user can drag/style immediately. Free objects render as an OVERLAY
+  // on top of the template (PageElementsOverlay).
+  //
+  // MÅLSIDAN väljs i fallande ordning: markerat fritt objekt → markerad produkt
+  // → senast berörda sida (anchorPage) → sidan närmast vyns mitt → framsidan.
+  // Tidigare letade den BARA bland `[data-special-page-id]`, ett attribut som
+  // bara specialsidor bär — så ett insert med en produktsida markerad landade
+  // tyst på närmaste SPECIALSIDA (Collection). Produktsidor kunde inte ta emot
+  // objekt alls; nu ankras de i en rad (src/lib/rowAnchorPages.js).
   const handleInsertElement = useCallback((kind, opts = {}) => {
     const container = previewContainerRef.current;
+    const sel = useCatalogSelectionStore.getState();
+    const pagesState = useCatalogPageStore.getState().specialPages;
+
     let pageId = null;
-    if (container) {
+    // 1. Ett markerat fritt objekt → dess egen sida (lägg nästa bredvid det).
+    const freeSel = sel.selected.find((s) => FREE_ROLES_CP.includes(s.role));
+    if (freeSel) pageId = findFreeElement(pagesState, freeSel.id)?.pageId || null;
+    // 2. En markerad produkt (namn/pris/bild/kort …) → produktens radankare.
+    if (!pageId) {
+      const rowSel = sel.selected.find((s) => rowIdFromElementId(s.id));
+      if (rowSel) pageId = rowAnchorPageId(rowIdFromElementId(rowSel.id));
+    }
+    // 3. Senast berörda sida.
+    if (!pageId && sel.anchorPage) {
+      const a = sel.anchorPage;
+      if (a.kind === 'special' && a.id) pageId = a.id;
+      else if (a.kind === 'data' && a.firstRowId != null) pageId = rowAnchorPageId(a.firstRowId);
+    }
+    // 4. Sidan närmast vyns mitt — ALLA sidor, inte bara specialsidor.
+    if (!pageId && container) {
       const mid = container.scrollTop + container.clientHeight / 2;
-      let best = Infinity;
-      container.querySelectorAll('[data-special-page-id]').forEach((el) => {
+      let best = Infinity, bestNode = null;
+      container.querySelectorAll('[data-page]').forEach((el) => {
         const m = el.offsetTop + el.offsetHeight / 2;
         const d = Math.abs(m - mid);
-        if (d < best) { best = d; pageId = el.getAttribute('data-special-page-id'); }
+        if (d < best) { best = d; bestNode = el; }
       });
+      if (bestNode) pageId = pageIdOfNode(bestNode);
     }
+    // 5. Sista utväg.
     if (!pageId) pageId = 'page_front';
+
     const store = useCatalogPageStore.getState();
     store.snapshot();
     const bodyFont = documentStyles?.fontFamily || 'Arial';
@@ -658,12 +715,41 @@ export default function CatalogPage({ forceBare = false } = {}) {
       el = { type: 'image', x: 60, y: 60, width: opts.width || 200, height: opts.height || 200, src: opts.src };
     }
     if (!el) return;
+    // Kaskad — fem inserts i rad ska inte hamna exakt ovanpå varandra (då ser
+    // det ut som om bara ett objekt lades till).
+    const already = (pagesState[pageId]?.elements || []).length;
+    const step = Math.min(already, 8) * 16;
+    if (step) el = { ...el, x: (el.x || 0) + step, y: (el.y || 0) + step };
+
     const newId = store.addElement(pageId, el);
     if (newId) {
       const role = kind === 'text' ? 'freeText' : kind === 'image' ? 'freeImage' : 'freeShape';
       useCatalogSelectionStore.getState().select(newId, role);
+      trackActivation('free_object_insert', {
+        kind,
+        pageKind: isRowAnchorPageId(pageId) ? 'row' : 'special',
+        layer: el.layer || 'front',
+      });
+      // Landar objektet utanför vyn syns inte att något hände — scrolla dit.
+      if (container) {
+        const nodes = [...container.querySelectorAll('[data-page]')];
+        const idx = nodes.findIndex((n) => pageIdOfNode(n) === pageId);
+        if (idx >= 0 && pageVisibility(container, idx) < 0.5) {
+          scrollPreviewToPage(container, idx, { block: 'start' });
+        }
+      }
     }
   }, [documentStyles]);
+
+  // Klick i SIDOR-rälsen är lika tydligt som ett klick på canvasen: "det är den
+  // här sidan jag jobbar på". Scrolla dit OCH flytta insert-ankaret.
+  const scrollToPageAndAnchor = useCallback((idx) => {
+    const container = previewContainerRef.current;
+    scrollPreviewToPage(container, idx);
+    const node = container?.querySelectorAll('[data-page]')?.[idx];
+    const anchor = anchorFromNode(node);
+    if (anchor) useCatalogSelectionStore.getState().setAnchorPage(anchor);
+  }, []);
 
   // ── Right-click context menu actions ──────────────────────────────────────
   const findFreeEl = useCallback((id) => {
@@ -772,6 +858,11 @@ export default function CatalogPage({ forceBare = false } = {}) {
 
   // Click on styled text in preview → focus the matching style section in sidebar
   const handlePreviewClick = useCallback((e) => {
+    // Vilken sida användaren arbetar på — registreras vid VARJE klick, oavsett
+    // vad klicket i övrigt gör. Det är den adressen ett insert landar på.
+    const anchor = anchorFromNode(e.target);
+    if (anchor) useCatalogSelectionStore.getState().setAnchorPage(anchor);
+
     // A click directly on a special-page element should enter edit mode and
     // select that element (handled by the page's own onClick) — not get
     // hijacked by the page wrapper's data-style-target="margin" and bounce
@@ -954,6 +1045,13 @@ export default function CatalogPage({ forceBare = false } = {}) {
   useEffect(() => {
     const t = setTimeout(() => {
       useCatalogPageStore.getState().gcOverrides(collectValidIds(rows, headers));
+      // Samma lata städning för radankrade sidor: en raderad produkt ska inte
+      // lämna osynliga fria objekt kvar i sparat läge. Bara när tabellen
+      // faktiskt HAR rader — en tom `rows` under laddning skulle annars
+      // uppfattas som att varje produkt raderats.
+      if (Array.isArray(rows) && rows.length) {
+        useCatalogPageStore.getState().gcRowAnchors(new Set(rows.map((r) => String(r?.id))));
+      }
     }, 1500);
     return () => clearTimeout(t);
   }, [rows, headers]);
@@ -1358,7 +1456,7 @@ export default function CatalogPage({ forceBare = false } = {}) {
         pageWidthPx={pageWidthPx}
         pageHeightPx={pageHeightPx}
         tocCategories={tocCategories}
-        onScrollToPage={(idx) => scrollPreviewToPage(previewContainerRef.current, idx)}
+        onScrollToPage={scrollToPageAndAnchor}
         onEditPage={setEditingPageId}
       />
       {/* Section menu — accordion of Pages/Content/Design/Assets. */}
@@ -1406,7 +1504,7 @@ export default function CatalogPage({ forceBare = false } = {}) {
         onProductImageTypeChange={setProductImageType}
         onCategoryImageTypeChange={setCategoryImageType}
         availableRoles={imageLookup.availableRoles}
-        onScrollToPage={(idx) => scrollPreviewToPage(previewContainerRef.current, idx)}
+        onScrollToPage={scrollToPageAndAnchor}
         onPlaceAssetOnPage={(image, folderId) => {
           if (!editingPageId) return alert(t('openPageFirst'));
           const addElement = useCatalogPageStore.getState().addElement;

@@ -128,8 +128,11 @@ function AddMenu({ onInsert }) {
     };
     input.click();
   };
+  // data-add-item är testets fäste. Etiketten är copy och kan bli en
+  // hover-titel i morgon — det var precis så smoke-sviten blev röd 2026-08-27.
   const Row = ({ label, path, fn }) => (
     <button onClick={() => { fn(); setOpen(false); }} className="pl-mono"
+      data-add-item={String(label).toLowerCase()}
       style={{ display: 'flex', alignItems: 'center', gap: 9, width: '100%', textAlign: 'left', padding: '7px 10px', fontSize: 11, background: 'transparent', border: 0, color: 'var(--fg-2)', cursor: 'pointer' }}>
       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ color: 'var(--fg-3)', flexShrink: 0 }}>{path}</svg>
       {label}
@@ -137,7 +140,7 @@ function AddMenu({ onInsert }) {
   );
   return (
     <div ref={ref} style={{ position: 'relative', flexShrink: 0 }}>
-      <button onClick={() => setOpen((o) => !o)} title="Add object" className="pl-iconbtn pl-mono pl-caps"
+      <button onClick={() => setOpen((o) => !o)} title="Add object" data-add-menu-trigger className="pl-iconbtn pl-mono pl-caps"
         style={{ display: 'flex', alignItems: 'center', gap: 6, width: 'auto', height: 28, padding: '0 10px', background: open ? 'var(--bg-3)' : 'transparent', border: 0, borderRadius: 0, color: 'var(--fg-2)', cursor: 'pointer', fontSize: 11 }}>
         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><line x1="12" y1="5" x2="12" y2="19" /><line x1="5" y1="12" x2="19" y2="12" /></svg>
         Add

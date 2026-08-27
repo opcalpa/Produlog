@@ -31,7 +31,9 @@ export default function useMarqueeSelect(containerRef, enabled = true) {
     const idNode = e.target.closest('[data-element-id]');
     const role = idNode?.dataset.role;
     if (role && role !== 'cover' && role !== 'page') return;
-    const page = e.target.closest('[data-special-page-id]');
+    // Alla sidor, inte bara specialsidor — produktsidor bär fria objekt via
+    // sina radankare och ska kunna lassas på samma sätt.
+    const page = e.target.closest('[data-page]');
     if (!page) return;
     state.current = { startX: e.clientX, startY: e.clientY, page, moved: false };
   }, [enabled]);

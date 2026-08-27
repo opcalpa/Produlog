@@ -22,6 +22,8 @@ import { hasChapterStyles } from '../../lib/chapters';
 import { projectRowsForLang } from '../../utils/langVariants';
 import { categoryColumnsOf } from '../../lib/categoryColumns';
 import { furnitureColor } from '../../utils/contrast';
+import PageElementsOverlay from './PageElementsOverlay';
+import { rowAnchorPageId } from '../../lib/rowAnchorPages';
 
 const MM_TO_PX = 3.78;
 const PAGE_GAP = 32;
@@ -627,6 +629,17 @@ export default function DocumentPreview({
             const bgCropping = isEditing && bgEditMode && !bareMode
               && entry.type === 'special' && !!entry.page?.backgroundImage;
 
+            // Fria objekt på en PRODUKTSIDA. De bor inte på sidan (som är
+            // härledd och byter innehåll vid ompaginering) utan på en RAD —
+            // sentinelsidan `row::<rowId>` i specialPages. Sidan visar alltså
+            // objekten för de rader som just nu ligger här; flyttar raden till
+            // nästa sida följer objektet med. Se src/lib/rowAnchorPages.js.
+            const rowAnchorPages = entry.type === 'data'
+              ? (entry.rows || [])
+                .map((r) => (r && r.id != null ? specialPages[rowAnchorPageId(r.id)] : null))
+                .filter((p) => p && (p.elements || []).some((el) => !el.hidden))
+              : [];
+
             // Lifestyle band — only on data pages. Image resolves per page
             // (auto = dominant category's lifestyle photo), footprint is
             // constant so pagination stays valid. Pad the band edge so product
@@ -1019,6 +1032,22 @@ export default function DocumentPreview({
                     )}
                   </div>
                 )}
+
+                {/* Radankrade fria objekt (produktsidor). Ligger UTANFÖR
+                    innehållets padding-box så x/y är sidkoordinater, precis som
+                    på en specialsida — och över innehållet (zIndex 3) eftersom
+                    ett tillagt objekt ska synas. Containern är click-through;
+                    bara objekten själva tar emot klick. */}
+                {rowAnchorPages.map((p) => (
+                  <div key={p.id} style={{ position: 'absolute', inset: 0, zIndex: 3, pointerEvents: 'none' }}>
+                    <PageElementsOverlay
+                      pageId={p.id}
+                      elements={p.elements}
+                      editable={!bareMode && !!onEditPage}
+                      zoom={zoom}
+                    />
+                  </div>
+                ))}
               </div>
             );
           })}
@@ -1083,6 +1112,16 @@ export default function DocumentPreview({
                 ) : (
                   <SpecialPagePreview page={entry.page} tocCategories={tocCategories} documentStyles={documentStyles} categoryPageMap={categoryPageMap} bareMode />
                 )}
+                {/* Radankrade objekt — inerta men positionerade, så en
+                    presentation visar samma sida som editorn och PDF:en. */}
+                {entry.type === 'data' && (entry.rows || [])
+                  .map((r) => (r && r.id != null ? specialPages[rowAnchorPageId(r.id)] : null))
+                  .filter((p) => p && (p.elements || []).some((el) => !el.hidden))
+                  .map((p) => (
+                    <div key={p.id} style={{ position: 'absolute', inset: 0, zIndex: 3, pointerEvents: 'none' }}>
+                      <PageElementsOverlay pageId={p.id} elements={p.elements} editable={false} zoom={1} />
+                    </div>
+                  ))}
                 {/* Master header */}
                 {entry.type === 'data' && documentStyles?.showHeader && (documentStyles.headerContent || documentStyles.headerLogoEnabled) && (
                   <div style={{

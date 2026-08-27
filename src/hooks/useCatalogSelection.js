@@ -14,6 +14,15 @@ import { create } from 'zustand';
 const useCatalogSelectionStore = create((set) => ({
   selected: [], // Array<{ id, role }>
 
+  // Den sida användaren SENAST tog i — sätts vid varje klick på canvasen och i
+  // SIDOR-rälsen. Ett insert (+ Lägg till) landar här, inte på "sidan i vyn":
+  // markeringen är användarens uttryckliga påstående, vyn är en gissning (och
+  // Add-menyn är ett toolbar-klick, så muspekaren står inte ens på sidan).
+  // { kind: 'special'|'data', id, dataIndex, firstRowId }. Transient som resten
+  // av slicen — aldrig persisterad.
+  anchorPage: null,
+  setAnchorPage: (anchorPage) => set({ anchorPage }),
+
   // Single select — replaces the whole selection.
   select: (id, role) => set({ selected: id ? [{ id, role }] : [] }),
 

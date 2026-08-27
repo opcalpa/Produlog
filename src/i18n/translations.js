@@ -67,6 +67,8 @@ export const translations = {
     plgBuildCatalogGesture: 'Ask Kaisa: "build the catalog"',
     plgDragField: 'Drag a field on a card to change the order on every card.',
     plgDragFieldGesture: 'Hover a field and grab the handle',
+    plgAddObject: 'Add a note, badge or shape to any page — product pages included.',
+    plgAddObjectGesture: 'Select a page, then + Add',
     plgShareLink: 'Send the catalog as a link — free, instant, and it opens on a phone.',
     plgShareLinkGesture: 'Share as a link',
     plgFetchLogo: 'We can fetch your logo from your website.',
@@ -682,6 +684,11 @@ export const translations = {
     removeContactBlock: 'Remove contact block',
     addContactDetails: '+ Contact details',
     freeTextPlaceholder: 'Text',
+    // Free objects on product pages are anchored to a PRODUCT, not to a page
+    // number — the inspector says so plainly, because it explains both what
+    // follows the product and what happens when it is filtered away.
+    freeObjAnchorNamed: 'Follows the product {0}. If it moves to another page the object follows; filter it away and the object is hidden until the filter is released.',
+    freeObjAnchor: 'Follows a product on this page. If it moves to another page the object follows; filter it away and the object is hidden until the filter is released.',
     // Canvas right-click context menu (gaps not yet translated)
     ctxWebsite: 'Website',
     ctxAddText: 'Add Text',
@@ -1800,6 +1807,8 @@ export const translations = {
     plgBuildCatalogGesture: 'Säg till Kaisa: "bygg katalogen"',
     plgDragField: 'Dra ett fält på ett kort för att ändra ordningen på alla kort.',
     plgDragFieldGesture: 'Håll över ett fält och ta tag i greppet',
+    plgAddObject: 'Lägg en notis, etikett eller form på vilken sida som helst — även produktsidor.',
+    plgAddObjectGesture: 'Markera en sida, sedan + Lägg till',
     plgShareLink: 'Skicka katalogen som en länk — gratis, direkt, och den öppnas i mobilen.',
     plgShareLinkGesture: 'Dela som länk',
     plgFetchLogo: 'Vi kan hämta din logotyp från din webbplats.',
@@ -2411,6 +2420,8 @@ export const translations = {
     removeContactBlock: 'Ta bort kontaktblock',
     addContactDetails: '+ Kontaktuppgifter',
     freeTextPlaceholder: 'Text',
+    freeObjAnchorNamed: 'Följer produkten {0}. Hamnar den på en annan sida följer objektet med; filtreras den bort döljs objektet tills filtret släpps.',
+    freeObjAnchor: 'Följer en produkt på den här sidan. Hamnar den på en annan sida följer objektet med; filtreras den bort döljs objektet tills filtret släpps.',
     ctxWebsite: 'Webbplats',
     ctxAddText: 'Lägg till text',
     ctxAddImage: 'Lägg till bild',
