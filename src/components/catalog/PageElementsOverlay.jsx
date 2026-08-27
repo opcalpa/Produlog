@@ -123,7 +123,11 @@ function FreeElementView({ pageId, el, editable, zoom, overlayRef, onGuides }) {
   );
 }
 
-export default function PageElementsOverlay({ pageId, elements = [], editable = false, zoom = 1 }) {
+// `layer` delar objekten i två renderingar per sida: 'back' målas före sidans
+// innehåll (men efter sidbakgrunden), 'front' efter det. Objekt utan `layer`
+// räknas som 'front' — så varje befintligt objekt ligger kvar exakt där det låg.
+// Utan layer-prop renderas allt, som förut.
+export default function PageElementsOverlay({ pageId, elements = [], editable = false, zoom = 1, layer = null }) {
   const overlayRef = useRef(null);
   const vGuideRef = useRef(null);
   const hGuideRef = useRef(null);
@@ -145,7 +149,8 @@ export default function PageElementsOverlay({ pageId, elements = [], editable = 
     }
   }).current;
 
-  const visible = elements.filter((el) => !el.hidden);
+  const visible = elements.filter((el) => !el.hidden
+    && (layer == null || (el.layer || 'front') === layer));
   if (visible.length === 0) return null;
   return (
     <div ref={overlayRef} data-elements-overlay style={{ position: 'absolute', inset: 0, pointerEvents: 'none' }}>

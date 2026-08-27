@@ -6005,6 +6005,37 @@ per IP, inte per workspace — ok).
 gäster får jämföra mallar på egen data utan att någonsin förstöra demot vi visar investerare.
 
 
+---
+id: free-objects-lost-on-reload
+status: todo
+priority: P1
+tags: [editor, free-objects, persistence, bug, opus]
+created: 2026-08-27
+---
+## Fria objekt försvinner vid omladdning — de sparas, men renderas inte tillbaka
+**Hittat under bygget av `free-object-insert-placement` 2026-08-27, INTE orsakat av det.**
+
+MÄTT (Playwright, /demo/catalog, Maja): lägg ett fritt objekt på FRAMSIDAN → reload.
+`localStorage['produlog-catalog-pages'].specialPages.page_front` har fortfarande
+`elements: 1` efter omladdningen, men `document.querySelectorAll('[data-elements-overlay]')`
+ger **0** och sidan renderas utan objektet. Alltså: skrivningen håller, återläsningen gör det
+inte. Samma sak för radankrade objekt på produktsidor (samma orsak, inte en egen bugg).
+
+Det gäller alltså ALLA fria objekt och är äldre än radankaret — därför eget kort. Det är också
+allvarligt: en användare som lägger en notis eller badge på en sida och laddar om tror rimligen
+att appen tappade arbetet.
+
+MISSTÄNKT ROT (att verifiera först, mät innan du bygger): demo-ytan hydrerar från molndatat i
+`DemoPage.jsx:185` (`cloudData['produlog-catalog-pages'].specialPages`) och/eller kör
+seed-vägen över den lokala store-staten vid montering, så användarens `specialPages` skrivs
+över med demonens. Jämför med `loadCatalogState` (useCatalogPageStore.js:560) som ersätter
+skivan rakt av. Kontrollera OCKSÅ om det gäller en INLOGGAD katalog eller bara /demo — testa
+båda innan slutsats; hela mätningen ovan är gjord på demo-ytan.
+
+VERIFIERA: e2e som lägger ett objekt på framsidan, laddar om och kräver att det syns — och
+samma sak för ett radankrat objekt på en produktsida. A/B-bevisa (fix av → rött). Lägg dem i
+`tests/e2e/free-object-insert.spec.js`, som i dag uttryckligen INTE testar reload och pekar hit.
+
 ## Calles önskemål 2026-08-27 (kväll) — sorterade efter Fable/Opus
 
 Calle: "strukturera upp alla mina önskemål enligt vad som är Fable och vad är Opus arbete."

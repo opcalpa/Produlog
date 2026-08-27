@@ -921,6 +921,25 @@ export default function DocumentPreview({
                   </div>
                 )}
 
+                {/* BAKOM-lagret. Ligger på zIndex 0 — efter sidbakgrunden i
+                    DOM-ordning (alltså ovanpå den) men under innehållet, som
+                    bär zIndex 1. Det är vad "Bakom innehållet" betyder: bakom
+                    korten och mallens komposition, framför papperet. */}
+                {!isEditing && (entry.type === 'data'
+                  ? rowAnchorPages
+                  : (entry.page?.elements?.length ? [entry.page] : [])
+                ).map((p) => (
+                  <div key={`back-${p.id}`} style={{ position: 'absolute', inset: 0, zIndex: 0, pointerEvents: 'none' }}>
+                    <PageElementsOverlay
+                      pageId={p.id}
+                      elements={p.elements}
+                      editable={!bareMode && !!onEditPage}
+                      zoom={zoom}
+                      layer="back"
+                    />
+                  </div>
+                ))}
+
                 {/* Page content. TOC / Brand / Season are structured auto-pages,
                     edited DIRECTLY in place (single click selects, double click
                     edits, drag moves) like the Front / Back covers — they never
@@ -1045,6 +1064,7 @@ export default function DocumentPreview({
                       elements={p.elements}
                       editable={!bareMode && !!onEditPage}
                       zoom={zoom}
+                      layer="front"
                     />
                   </div>
                 ))}

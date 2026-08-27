@@ -377,7 +377,10 @@ export function FreeElementPosition({ single, onSnapshot }) {
   const nudge = (ddx, ddy) => { onSnapshot?.(); updateElement(pageId, single.id, { x: x + ddx, y: y + ddy }); };
   const center = (axis) => {
     const node = document.querySelector(`[data-elements-overlay] [data-element-id="${single.id}"]`);
-    const page = node?.closest('[data-special-page-id]');
+    // ALLA sidor, inte bara specialsidor: ett radankrat objekt på en produktsida
+    // har ingen `data-special-page-id` ovanför sig, så centreringen gjorde tyst
+    // ingenting där.
+    const page = node?.closest('[data-page]') || node?.closest('[data-special-page-id]');
     if (!node || !page) return;
     const nr = node.getBoundingClientRect();
     const pr = page.getBoundingClientRect();

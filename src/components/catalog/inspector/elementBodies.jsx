@@ -378,6 +378,27 @@ export function FreeElementBody({ single, onSnapshot }) {
             <div style={ROW}><span className="pl-mono pl-caps" style={LABEL}>{t('s3Photo')}</span><PageImagePicker value={el.src || ''} onChange={(d) => set({ src: d })} onClear={() => set({ src: '' })} /></div>
           </>
         )}
+        {/* PLACERING — framför eller bakom sidans innehåll. Objektens inbördes
+            ordning har redan fyra knappar (Flytta fram/bak); det här är den
+            andra frågan: ska objektet ligga ovanpå korten eller under dem, som
+            en vattenstämpel. Valet bor per objekt (`layer`), saknas det räknas
+            det som 'front' — alltså exakt där varje befintligt objekt låg. */}
+        <div className="pl-mono pl-caps" style={CHROME_HEAD}>{t('s3Placement')}</div>
+        <ChromeSeg
+          seg="free-layer"
+          label={t('s3Layer')}
+          value={el.layer || 'front'}
+          options={[
+            { value: 'front', label: t('layerFront') },
+            { value: 'back', label: t('layerBack'), title: t('layerBackHint') },
+          ]}
+          onChange={(v) => set({ layer: v })}
+        />
+        {(el.layer || 'front') === 'back' && (
+          <div className="pl-mono" style={{ fontSize: 9, color: 'var(--fg-4)', marginTop: -4, marginBottom: 10, lineHeight: 1.5 }}>
+            {t('layerBackHint')}
+          </div>
+        )}
         <div className="pl-mono pl-caps" style={CHROME_HEAD}>{t('s3Size')}</div>
         {/* Width up to 1300 so a free line can span a landscape-A4 page
             (~1123px); height down to 1 for hairline rules. */}

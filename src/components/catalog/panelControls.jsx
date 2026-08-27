@@ -113,13 +113,14 @@ export function ChromeToggle({ label, on, onChange }) {
   );
 }
 
-export function ChromeSeg({ label, value, options, onChange }) {
+export function ChromeSeg({ label, value, options, onChange, seg }) {
   return (
-    <div style={ROW}>
+    <div style={ROW} {...(seg ? { 'data-seg': seg } : {})}>
       <span className="pl-mono pl-caps" style={LABEL}>{label}</span>
       <div style={{ display: 'flex', gap: 4 }}>
         {options.map((o) => (
           <button key={o.value} onClick={() => onChange(o.value)} className="pl-mono"
+            {...(seg ? { 'data-seg-value': o.value } : {})}
             title={o.title || o.label}
             style={{
               flex: 1, padding: '5px 0', fontSize: 9, cursor: 'pointer',

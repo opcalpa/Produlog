@@ -52,7 +52,10 @@ export default function SpecialPagePreview({ page, tocCategories, documentStyles
   return (
     <div ref={containerRef} style={{ position: 'relative', width: '100%', height: '100%' }}>
       {structured}
-      <PageElementsOverlay pageId={page.id} elements={page.elements || []} editable={canEdit} zoom={zoom} />
+      {/* Bara FRAMFÖR-lagret här. Bakom-lagret målas av DocumentPreview som en
+          syskonyta under sidans innehåll — den enda platsen där det hamnar
+          under mallens komposition men över sidbakgrunden. */}
+      <PageElementsOverlay pageId={page.id} elements={page.elements || []} editable={canEdit} zoom={zoom} layer="front" />
       {canEdit && structured && <CoverTransformFrame containerRef={containerRef} zoom={zoom} enabled={canEdit} />}
     </div>
   );
