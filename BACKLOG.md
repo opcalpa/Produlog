@@ -6448,3 +6448,102 @@ Calle listade fem skiftlägen. Tre är CSS och byggda (versaler, gemener, stor b
 De två sista kan CSS inte göra; de är omskrivningar av texten. För ETIKETTEN (en kort sträng) går
 det att göra i JS vid rendering utan att röra datat — men är då en fjärde/femte "stil" som beter sig
 annorlunda (kan inte ångras med CSS off). Bygg bara om någon faktiskt saknar dem.
+
+## Cowork-triage 2026-08-27
+Triagerat av cowork-vakten ur `2026-08-27-rapport-kansla-panelkant-grepp-egenbutik.md` — persona
+Vanessa, fokus panelkant som reglage / fältgreppets rännsten / egen butik i varumärkesväljaren /
+färgprickar / dolda fälts position / tekniska etiketter, mot `0996795` på prod + /demo. Verdict:
+två av sex grepp känns färdiga (dolda fält, Flytta upp/ner), rännstenen sitter — men panelkanten
+är en fälla som kan radera hela vänsternavigationen med ett felriktat klick, och den nya
+"egen butik"-isoleringen håller inte: byter man tillbaka till Maja efter en URL-inläsning får man
+byredos parfymer under Majas namn med rubriken "Axel Arigato". Ej triagerat av Calle.
+
+## Byter du tillbaka till Maja efter en inläsning får du byredos data under Majas namn (Cowork-fynd, blocker)
+/demo → Maja (8 produkter, ML-101…ML-108, 3 sidor) → klistrade in `byredo.com` → "Pull in the
+products" → laddade om → växlade tillbaka till "Maja Linen Studio" i väljaren. Väljaren står på
+Maja, men omslaget säger "AXEL ARIGATO", brödsmulan säger "Axel Arigato Catalog", innehållet är
+22 unika byredo-produkter över 5 sidor — Majas åtta linnepjäser är borta. Reproducerat två gånger,
+inte ett renderingsglapp. Föregående rapport (2026-08-26) noterade att exakt detta läckage
+("Axel Arigato") försvann i `8f81b57` — tyder på att samma trasiga återställningsväg kommit
+tillbaka. "Undo import" fixar det, men ingenting talar om att den finns.
+REPRO: /demo/catalog → Maja → klistra in `byredo.com` på canvasen → "Pull in the products" →
+vänta → ladda om → välj "Maja Linen Studio" i den svarta listens väljare.
+NÄSTA: hitta varåterställningsvägen för varumärkesbyte efter inläsning skrivit fel data; jämför
+mot fixen i `8f81b57` som löste samma symptom en gång redan.
+
+## "Din butik" dyker inte upp i väljaren förrän du laddar om själv (Cowork-fynd, allvarligt)
+Direkt efter att inläsningen rapporterat klart (före omladdning) innehåller väljaren fortfarande
+bara "Sample brands" — ingen "Din butik"-grupp. Väljaren står kvar på "Maja Linen Studio", men
+byredos 24 produkter ligger inuti den och sidantalet växte 3→5. Först efter en manuell omladdning
+blir det rätt (egen "Your shop · byredo.com"-grupp, egen katalog). I minuten som betyder något ser
+det ut exakt som det gamla destruktiva beteendet — och nästan ingen laddar om av sig själv.
+REPRO: läs in en butiks-URL → titta i varumärkesväljaren direkt, före omladdning.
+NÄSTA: låt "Din butik"-gruppen dyka upp i samma ögonblick som inläsningen är klar, inte efter reload.
+
+## Panelkantens fäll-ut-chevron är en attrapp — klickar du på den fäller du ihop grannpanelen (Cowork-fynd, allvarligt)
+Fällde ihop CATALOG-panelen (fungerar). En liten rund "›" dyker upp vid kanten. Klick mitt på den
+fällde INTE ut CATALOG-panelen — i stället fälldes PAGES-listen (sidminiatyrerna) ihop, och hela
+vänsternavigationen försvann. Uppmätt med `elementFromPoint`: tre träffytor på 30 px, varav bara
+den som INTE ser ut som en knapp (7 px till höger om chevron-ikonen) faktiskt fäller ut panelen.
+Två handtag hamnar delvis utanför fönstret (CSS x = −4 och x = 2, sex pixlar isär).
+REPRO: /demo/catalog → klicka kanten mellan vänstermenyn och katalogen (fälls ihop) → klicka mitt
+på "›" som dyker upp → PAGES-listen försvinner i stället.
+NÄSTA: gör chevron-ikonen till den faktiska klickytan (eller ta bort den missvisande ikonen);
+största risken är att en användare tappar hela vänsternavigationen utan synlig väg tillbaka.
+
+## Ett långsamt klick på panelkanten gör ingenting alls (Cowork-fynd, allvarligt)
+Tryckte ner och släppte på kanten utan att röra musen men höll kvar ~5013 ms mellan ner och upp →
+varken hopfällning eller breddändring. Ett snabbt klick (~80 ms) fäller ihop direkt. Gränsen är i
+praktiken tid, inte pixlar (rapporten förväntade en 4px/300ms-regel som väljer MELLAN klick och
+drag — inte ett tredje utfall där ingenting alls händer). Ingen markör, ingen puff, inget.
+REPRO: mousedown på panelkanten, håll ~5s utan att röra musen, mouseup.
+NÄSTA: verifiera tidsgränsen i klick/drag-hanteraren i panelkant-koden; ett tveksamt klick ska
+fortfarande resultera i hopfällning, inte tyst ingenting.
+
+## Panelkanten är role="button" men Enter och mellanslag gör ingenting (Cowork-fynd, allvarligt)
+Kanten är fokuserbar (`tabindex="0"`, synlig fokusring) men Enter och mellanslag gör ingenting i
+både utfällt och hopfällt läge. Pilarna fungerar (ändrar bredd, vänsterpil fällde ut en hopfälld
+inspektor). En skärmläsare annonserar "Collapse panel, knapp" och Enter gör intet — a11y-brott på
+det egna `role="button"`-kontraktet. Extra: bara ett av tre kanthandtag nås inom de första 45
+tabbstoppen.
+REPRO: tabba till panelkanten, tryck Enter respektive mellanslag.
+NÄSTA: koppla Enter/mellanslag till samma hopfäll/fäll-ut-handler som klicket redan använder.
+
+## Färgprickarna ljuger fortfarande — samma fynd som 2026-08-26, inte fixat i den här builden (Cowork-fynd, allvarligt)
+Nordbrenn Lighting → Design: COLOR SWATCHES-panelen säger "ON" (Named, Dots, Below text) men noll
+prickar renderas (`[data-role="colorVariants"]` finns inte i DOM:en). Fältet Colors i Innehåll →
+Produktinfo var obockat — men reglaget säger ingenting om det, ingen förklaringsrad, ingen
+"Slå på"-knapp. Bockade man i Colors kom 16 prickar upp direkt, så orsaken är exakt den utpekade.
+REPRO: Nordbrenn → Design → COLOR SWATCHES: ON, men Colors obockat i Innehåll → Produktinfo.
+NÄSTA: samma fix som föreslogs 2026-08-26 (visa varför reglaget är verkningslöst) verkar inte ha
+skeppats än — dubbelkolla mot det äldre kortet innan nytt arbete läggs på.
+
+## Två hover-brickor ligger ovanpå varandra i Design-vyn (Cowork-fynd, skav)
+Hovrar produktnamnet på ML-104/ML-105 i Design-vyn (Maja): en lila "BODY TEXT"-bricka i förgrunden
+täcker en olivfärgad bricka bakom (bara sista bokstaven syns) och lägger sig samtidigt över raden
+ovanför ("Brushed linen 290g" blev "Bru…"). Hovrar man meta-raden i stället fås en ensam korrekt
+bricka. DOM:en har rätt etikett (`data-style-label="Product name"`), så trolig orsak är att
+grannfältets bricka tänds samtidigt — rapporten kunde inte läsa den bakre brickan för att avgöra säkert.
+REPRO: Design-vyn, Maja → hovra produktnamnet på ML-104 eller ML-105.
+NÄSTA: undersök varför två style-brickor tänds samtidigt vid hover på produktnamn.
+
+## `page::page` läcker ut som verktygstips på inspektorns rubrik (Cowork-fynd, skav)
+Inspektorns rubrik "Product pages · all" bär `title="page::page"` — internt id syns som
+verktygstips vid hover. Enda träffen vid en svepning av DOM:en efter synlig text/`title`/
+`aria-label`/`placeholder`; de äldre `PRODUCTNAME`/`COLORVARIANTS`-läckorna är borta.
+REPRO: hovra inspektorns rubrik "Product pages · all".
+NÄSTA: byt `title` till en läsbar sträng eller ta bort attributet.
+
+## Verktygstipset på panelkanten säger fel när panelen redan är hopfälld (Cowork-fynd, skav)
+`title` är alltid "Click to collapse · drag to resize", även när panelen redan är hopfälld och det
+enda som går är att fälla ut. `aria-label` växlar korrekt till "Expand panel" — texten finns alltså,
+men är inte kopplad till `title`.
+REPRO: fäll ihop en panel, hovra kanten, läs tooltipen.
+NÄSTA: låt `title` följa samma villkor som `aria-label` redan gör.
+
+## Panelbredden överlever inte en omladdning (hopfällt-läge gör det) (Cowork-fynd, skav)
+Drog CATALOG-panelen till 300 px, fällde ihop, laddade om, fällde ut — fick tillbaka
+standardbredden 200 px i stället för de 300 som sattes. Hopfällt/utfällt-läget sparas korrekt över
+omladdning; bredden gör det inte.
+REPRO: dra en panel till en egen bredd → fäll ihop → ladda om → fäll ut.
+NÄSTA: spara bredden i samma persistens som fäll-läget.
