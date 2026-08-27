@@ -6010,15 +6010,100 @@ gäster får jämföra mallar på egen data utan att någonsin förstöra demot 
 Calle: "strukturera upp alla mina önskemål enligt vad som är Fable och vad är Opus arbete."
 **Fable** = beslutet är öppet (interaktionsmodell, semantik). **Opus** = beslutet är fattat, bygget
 är mekaniskt. Ordningen nedan är rekommenderad.
+**2026-08-27 (fm, Fable):** båda `needs-fable`-korten är beslutade och omskrivna som Opus-jobb
+(`fable-decided`). Rekommenderad byggordning: `free-object-insert-placement` (beslut 1+2 i en PR,
+3 i nästa) → `product-card-typography-scale` → `ingest-replace-add-new-for-members` →
+`add-image-from-library` → `toolbar-appbar-consistency` → `field-menu-alt-arrows`.
 
 ---
 id: product-card-typography-scale
 status: todo
 priority: P1
-tags: [inspector, typography, ux, needs-fable]
+tags: [inspector, typography, ux, opus, fable-decided]
 created: 2026-08-27
 ---
 ## Produktkortet: All/This + skala ALLA kortets texter tillsammans (relativt eller till EN storlek)
+
+### ✅ FABLE-BESLUT 2026-08-27 — bygg så här (Opus), allt nedan är mätt i koden
+**Mätt (roleTypography.js, inspectorTextStyle.js, EditorInspector.jsx:212, elementBodies.jsx:1129):**
+- Alla fem roller löses på ETT ställe, `roleTypography.js`, som absoluta px med kaskad
+  (`nameFontSize || headerFontSize || fontSize`, desc `|| round(fontSize*0.85)`, eyebrow `|| 8`).
+  Ingen multiplikator finns för kortroller (`textScale/fontScale` = 0 träffar i src/). Sidrollerna
+  HAR en (`SIZE_SCALE` S/M/L i pageTextStyle.js:22, motiv i filen: "emphasis survives template switch").
+- `ScopeToggle` gate:ar bort `productCard` FÖRST i villkoret (EditorInspector.jsx:212); CardBody
+  skriver därför ALLTID override på `row-<rowId>::card` (elementBodies.jsx:1153). Kortet har
+  **inga dokumentnivå-nycklar** för fyllning/kant/radie/vaddering (grep: bara `cardDensity`, `cardStyle`).
+- Normal/Large/Full är grid-span (controls.jsx:245), ingen typografi följer med.
+- `setDocumentStyle` är shallow merge (useCatalogPageStore.js:541) och mallarna skriver bara sina
+  egna nycklar → en NY nyckel överlever mallbyte utan allowlist. Overrides rörs aldrig av mallbyte.
+- "Som värdet" på etiketten kopierar `value.fontSize` per referens (roleTypography.js:49-51).
+- `tests/unit/fieldLabelStyle.test.js` + 2 e2e asserterar px-STRÄNGAR.
+
+**Beslut 1 — "relativt" = en MULTIPLIKATOR, inte en omskrivning.** Nyckel `cardTextScale`
+(tal, default 1, klamp 0.5–2.0). Skälen: reversibel (Återställ = ta bort nyckeln), överlever
+mallbyte (samma filosofi som sidrollernas S/M/L: användarens betoning ska överleva en flip),
+agent-läsbar ("gör korttexten större" = ×1.1), inga avrundningsdrift vid upprepade ±.
+Omskrivning av fem nycklar förkastad: mallbyte nollar den, upprepade ± driver, och Kaisa kan
+inte läsa av vad användaren MENADE.
+- Appliceras i resolvern, EN plats: `nameStyle/metaStyle/priceStyle/descStyle/eyebrowStyle(ds, ctx)`
+  får ett `ctx = { scale, uniform }` och emitterar `${Math.round(base * scale)}px`. **Inte CSS
+  `calc()`/custom property** (förkastat: byter varje inline-sträng → fäller px-asserterande tester,
+  och template-DNA/design-lint-jämförelser; vinsten — att överrides skalas automatiskt — är
+  inte värd det, se regeln nedan). Nollregression: scale 1 + uniform av ⇒ byte-identiska strängar.
+- **Två lager (All × This):** effektiv scale = `ds.cardTextScale × overrides[cardEid].cardTextScale`.
+  Kortets This-scale bor som ICKE-CSS-nyckel i kortets override-post (precedens: `sizeVariant`,
+  inspectorTextStyle.js:132-136) — lägg `CARD_META_KEYS = ['cardTextScale','cardTextUniform']` i
+  catalogOverrides.js och FILTRERA bort dem i `overrideStyle()` så de aldrig når en rå style-spread.
+- **Regel för explicita px-överrides på en roll ("Bara detta namn: 20px"): de är slutgiltiga
+  och skalas INTE.** "Bara detta" är det mest specifika användaren sagt; en skala på nivån ovanför
+  skriver inte över det. Inspektorn visar det som "20 px (fast)" när scale ≠ 1.
+
+**Beslut 2 — "en och samma size" = ett TILLSTÅND, inte en engångsoperation.** Nyckel
+`cardTextUniform` (px eller null). På: alla fem roller får `round(uniform × scale)`; av: skillnaderna
+kommer tillbaka. Samma två lager (dokument + kortets override-post). Skälet: en knapp som skriver om
+fem nycklar går inte att ångra efter mallbyte och går inte att läsa av; ett tillstånd gör båda.
+Förval när man slår PÅ: namnets effektiva storlek.
+
+**Beslut 3 — etiketten.** `fieldLabelMode: 'match'` följer automatiskt (kopierar `value.fontSize`).
+`'custom'` MED egen px skalas inte (samma regel som explicita överrides); utan egen px följer den
+värdet. `'header'` (default) skalas inte — det är dokumentets rubrikstil, inte korttext. Skriv
+det i en rad under Text-gruppen när `fieldLabelMode==='header'` och scale ≠ 1: "Etiketten följer
+rubrikstilen — välj Som värdet för att skala den med."
+
+**Beslut 4 — All/This på productCard, förval ALLA.** Ta bort `primary.role !== 'productCard'`
+ur gate:n. Förval = `hasOverride ? 'override' : 'global'` som för alla andra roller — och det är
+RÄTT även produktmässigt: samma smakräcke som i `product-object-position-offset` ("en ändring
+betyder normalt att jag designar om MALLEN, inte pillar på ett kort"). Vanessa som vill ha vita
+kort menar alla kort. **Konsekvens:** All för fyllning/kant/radie/vaddering kräver fyra nya
+dokumentnycklar `cardFillColor`, `cardBorderColor`, `cardRadius`, `cardPadding`, lästa via EN
+helper `cardBoxStyle(ds)` i roleTypography.js som kortnoden i PreviewCards/PreviewGrid applicerar
+som bas (`applyStyle(cardBoxStyle(ds), overrideStyle(overrides, cardEid))` — mät att
+befintliga mallars kortutseende är byte-identiskt när nycklarna saknas). Normal/Large/Full
+förblir per kort under båda scoperna (span är per kort till sin natur) — etikettera raden
+"Storlek (det här kortet)".
+
+**UI (CardBody, ny grupp "Text" ovanför Fyllning):**
+`[A−] 115 % [A+]` (×0.9 / ×1.1, avrundat till 2 dec, klamp) · `Samma storlek: Av · På` + px-fält
+när På · `Återställ` (tar bort båda nycklarna i aktivt scope) · en mätrad med effektiva storlekar
+"Namn 16 · Pris 14 · Meta 10 · Beskrivning 11 · Överrad 9" (läs ur resolvern, härled inte).
+Scope-raden säger "Alla kort (N)" / "Bara detta kort" i objektets språk.
+
+**Mallar/Kaisa:** lägg `cardTextScale`, `cardTextUniform`, de fyra kortnycklarna i
+SaveAsTemplateModals nyckellista (en sparad mall bär betoningen). Kaisa: "större/mindre korttext"
+→ ±10 % på `cardTextScale`; "samma storlek på korttexten" → uniform på.
+
+**Verifiera:** (1) unit: resolvern med scale 1/uniform null ger identiska strängar som i dag för
+alla fem roller + etikett (A/B: fix av → rött); (2) unit: scale 1.15 × kort-override 1.2 =
+round(base×1.38); explicit px-override orörd; (3) e2e: markera kort → All → A+ → alla kort växer,
+sidantal får ändras (det är innehåll, inte hover); This → bara det kortet; mallbyte → skalan kvar;
+(4) `?bare=1` renderar samma storlekar (samma resolver, samma store).
+
+**PLG (grind före done):** yta = Inspektorn vid markerat kort, gruppen Text; gest = A−/A+ (samma
+som i Pages/Keynote); tillstånd = "115 %"-chip i gruppen + "(fast)" på låsta roller; mätning =
+PostHog `card_text_scale` {scope, value, uniform}. Registrera i `src/lib/capabilities.js`.
+
+---
+### Ursprungligt kort (bevarat)
 Calle 2026-08-27: "vi har någon som går att selektera som är Product Card, borde det gå att styra
 All or This på sådana? … låt säga att jag vill öka text storleken generellt för mina product cards
 texter, allihopa samtidigt, som dom relaterade skillnaderna dom har, att alla ökar eller minskar i
@@ -6060,10 +6145,103 @@ done (yta: Add-menyn; gest: samma som i dag; mätning: `free_image_insert` med `
 id: free-object-insert-placement
 status: todo
 priority: P1
-tags: [editor, free-objects, ux, needs-fable]
+tags: [editor, free-objects, ux, opus, fable-decided]
 created: 2026-08-27
 ---
 ## Ett tillagt objekt hamnar på fel sida — och det saknas placeringsval (On top · Behind · In line)
+
+### ✅ FABLE-BESLUT 2026-08-27 — bygg så här (Opus). Roten är STÖRRE än kortet gissade
+**Mätt:**
+- `handleInsertElement` (CatalogPage.jsx:631-643) letar närmast viewport-mitten bland
+  `[data-special-page-id]` — attributet finns BARA på specialsidor (DocumentPreview.jsx:648).
+  Produktsidor är osynliga för loopen: står man på produktsida 7 och trycker + Add landar objektet
+  på närmaste SPECIALSIDA (Collection = `page_season`), fallback `'page_front'`. Det är exakt
+  Calles symptom — och det handlar inte om "vyn vs markeringen", produktsidor kan inte ta emot alls.
+- Fria objekt bor ENBART i `specialPages[pageId].elements`; overlayn monteras bara från
+  `SpecialPagePreview.jsx:55`. Hela redigeringsvägen slår upp `specialPages[pageId]`
+  (useFreeElementDrag.js:32, useElementTransform.js:17, useFreeObjectKeys.js:19, CatalogPage.jsx:669).
+- Selektionen är `{id, role}` (useCatalogSelection.js:15). Specialsidor markeras som
+  `<pageId>::cover` (sid-id:t ligger i id:t); ALLA produktsidor delar `page::page` — det finns
+  ingen stabil identitet per fysisk produktsida (`data-${dataIndex}`, omräknad vid mätning).
+- Z-ordning FINNS men inte i ArrangePanel (som kortet påstod): PreviewToolbar.jsx:497-515 +
+  CanvasContextMenu.jsx:383-399 → `usePageEditor.handleLayerAction` (:420) → storens
+  `bringToFront/moveForward/moveBack/sendToBack`. Den använder `editingPageId`, inte selektionen.
+- Scope-vokabulären är redan beslutad (`scope-vocabulary-per-anchor`): fria objekt är förankrade
+  i en SID-INSTANS; "alla produktsidor" är `master-free-objects` (sentinel `__master__`). Detta
+  kort beslutar INTE om det igen — det återanvänder sentinel-idén.
+
+**Beslut 1 — var ett insert landar: den MARKERADE sidan; sidan i vyn bara som fallback.**
+Add-menyn är ett toolbar-klick, så "under muspekaren" är meningslöst i det ögonblicket (pekaren
+är på toolbaren; Cmd+V behåller `viewportPageId`). Markeringen är användarens uttryckliga
+påstående, vyn en gissning. Keynote/Canva: infoga går till aktuell slide = den markerade.
+- Ny transient post i selektionsslicen: `anchorPage = { kind:'special'|'data', id, dataIndex,
+  firstRowId }`, satt vid VARJE canvas-klick (CatalogPage.jsx:791, `closest('[data-page]')`;
+  :607-608 bygger redan `{kind,id}` ur `data-special-page-id`) och vid klick i SIDOR-rälsen.
+  Aldrig persisterad.
+- Upplösning i `handleInsertElement`: (1) markerat fritt objekt → dess sida (`pageOfElement`);
+  (2) `anchorPage`; (3) fallback: närmast viewport-mitten över `[data-page]` (ALLA sidor, inte
+  bara special); (4) sist `page_front`. Efter insert: om målsidan inte syns, scrolla dit
+  (återanvänd `preview-reveals-first-affected-page`-vägen).
+- Kaskad-position: `x: 60 + 16·n, y: 60 + 16·n` (n = antal objekt på sidan), så fem inserts
+  inte staplas exakt ovanpå varandra.
+
+**Beslut 2 — produktsidor får fria objekt, förankrade i en RAD (`row::<rowId>`).**
+Calle: "fri att addera saker vart man vill". Att i stället visa "kan inte på produktsidor" är en
+återvändsgränd; att tyst lägga på Collection är dagens bugg. Ankaret som överlever ompaginering
+är inte sidan (pagineringsfällan, `scope-vocabulary-per-anchor`) utan RADEN — samma princip som
+overrides (`row-<rowId>::…`, catalogOverrides.js:60-63: "never array index").
+- Lagring: sentinel-sida `specialPages['row::<rowId>'] = { id, type:'rowAnchor', elements }`.
+  Samma trick som `__master__`: addElement/updateElement/drag/transform/copy-paste/Ångra/persist/
+  delningslänk/`findFreeEl`/`pageOfElement` fungerar OFÖRÄNDRADE. Sentinels ligger inte i
+  `pageOrder` → rälsen, TOC:en, `addFreePage`, enabled-flaggor påverkas inte. Lägg
+  `isRowAnchorPage(id)` i storen och en gc (som `gcOverrides`) när raden raderas.
+- Rendering: datasidans gren i DocumentPreview monterar `<PageElementsOverlay pageId="row::<id>">`
+  för varje rad i `entry.rows` som har en sentinel med element. Flera overlays per sida är ok
+  (absolut, full sida, `pointerEvents:none` på tom yta). Objektet påverkar ALDRIG pagineringen
+  (overlay) — mät: sidantal före = efter insert.
+- Ankarrad vid insert: markerad produkt om selektionen är `row-<id>::…`, annars sidans första
+  rad (`anchorPage.firstRowId`, läst ur första `[data-element-id^="row-"]` i sidan vid klicket).
+- Beteende att SÄGA i UI (en rad i Inspektorn för sådana objekt): "Följer produkten <namn>. Hamnar
+  den på en annan sida följer objektet med; filtreras den bort försvinner objektet tills filtret
+  släpps." Det är ärligt och är vad ett ankare betyder.
+- `usePageEditor(editingPageId)` måste få `row::<id>` när ett sådant objekt markeras (annars når
+  z-knapparna fel sida) — sätt `editingPageId` från `pageOfElement` vid selektion av fritt objekt.
+- Marquee: `useMarqueeSelect.js:34` letar `[data-special-page-id]` → även `[data-page]`.
+- `?bare=1`: samma komponent → PDF renderar dem (`editable=false`, inert men positionerad).
+
+**Beslut 3 — placering = ett LAGER per objekt (`layer: 'front' | 'back'`), inte en insert-dialog.**
+"On top"/"Behind" betyder framför/bakom sidans INNEHÅLL (mallens strukturerade innehåll resp.
+produktkorten), inte inbördes ordning — den finns redan (fyra knappar). Bygg:
+- `el.layer` (default `'front'`, saknas = front → nollregression). Overlayn monteras TVÅ gånger
+  per sida: `back` före innehållet (ovanför sidbakgrund/bakgrundsbild/miljöbild, DocumentPreview
+  ~:672-715), `front` efter, var och en filtrerad på lager. Inbördes ordning inom ett lager =
+  arrayindex som i dag; de fyra z-knapparna flyttar inom arrayen oförändrat.
+- **Inte i Add-menyn.** Ett insert ska vara ETT klick; objektet landar markerat och Inspektorn
+  öppnas redan för det (CatalogPage.jsx:628-629). Placeringen väljs där: segment "Placering:
+  Framför innehållet · Bakom innehållet" i fria objektets Arrange-del, bredvid de fyra z-knapparna.
+  Bakom på en specialsida vars arketyp målar heltäckande bakgrund täcks objektet — det ÄR vad
+  bakom betyder; visa "(kan täckas av mallens innehåll)" som hjälptext.
+- **"In line with text" — UTANFÖR SCOPE, säg det i UI:t inte alls (ingen gråad knapp).** Det är
+  ett flödesobjekt, ett annat objektslag än overlay: på produktsidor ÄR flödet datat (den ärliga
+  motsvarigheten är en rad/kolumn i tabellen), på specialsidor är flödet mallens. Byggs bara om
+  behovet mäts.
+
+**Ordning:** Beslut 1+2 i EN PR (1 ensam återskapar återvändsgränden), 3 i nästa. Hela e2e
+före push (regeln från 2026-08-27).
+
+**Verifiera:** (1) e2e: markera produktsida 3 (av 5) → + Add → Square → objektet finns på sida 3,
+sidantal oförändrat, Inspektorn öppen; (2) markera Collection → insert landar där (inte i vyn);
+(3) inget markerat, scrolla till produktsida 2 → landar på sida 2; (4) lägg till 8 produkter så
+ankarraden flyttar till sida 4 → objektet följer; (5) filtrera bort raden → objektet borta,
+släpp → tillbaka; (6) `?bare=1` visar objektet; (7) Ångra tar bort objektet; (8) reload →
+kvar; (9) layer back → objektet under korten men över sidbakgrunden (screenshot).
+
+**PLG (grind före done):** yta = Add-menyn (finns) + Inspektorns Placering; gest = samma som
+i dag; tillstånd = Inspektor-raden "Följer produkten …"; mätning = PostHog `free_object_insert`
+{kind, pageKind: special|row, layer}. Registrera i `src/lib/capabilities.js`.
+
+---
+### Ursprungligt kort (bevarat)
 Calle 2026-08-27: "Ifall jag adderar något, eller square exempelvis, och har en produktsida
 markerad, så hamnar den på övre Collection page, jag vill ju att man ska vara fri att addera saker
 vart man vill … det ska gå att lägga dom enligt dom vanliga dokument objekt insert options som
