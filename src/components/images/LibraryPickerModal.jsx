@@ -24,8 +24,13 @@ function collectAll(folders, parentPath = '') {
  *   initialRole     — optional, pre-applies a role filter
  *   title           — optional header text
  *   subtitle        — optional sub-header (e.g. "Tagga med SKU SK666")
+ *   headerExtra     — optional node under the title, för anropare som ÄR ett av
+ *                     flera val (Add → Bild: bibliotek · ladda upp · URL). Utan
+ *                     den låg växlaren i den anropande dialogen och renderades
+ *                     aldrig, eftersom biblioteket ersätter hela dialogen —
+ *                     alltså syntes bara dörr 1 och de andra två gick inte att nå.
  */
-export default function LibraryPickerModal({ onSelect, onClose, initialRole = null, title, subtitle }) {
+export default function LibraryPickerModal({ onSelect, onClose, initialRole = null, title, subtitle, headerExtra = null }) {
   const t = useT();
   const folders = useImageStore((s) => s.folders);
   const customRoles = useImageStore((s) => s.customRoles);
@@ -88,6 +93,7 @@ export default function LibraryPickerModal({ onSelect, onClose, initialRole = nu
               {title || t('libraryPickerTitle')}
             </h2>
             {subtitle && <p className="text-xs text-gray-500 mt-0.5">{subtitle}</p>}
+            {headerExtra && <div className="mt-2.5">{headerExtra}</div>}
           </div>
           <button onClick={onClose} className="text-gray-400 hover:text-gray-600" aria-label="Close">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" /></svg>

@@ -32,4 +32,37 @@ test('Bild öppnar en väljare med tre dörrar — biblioteket först', async ({
 
   // Ingen filväljare får ha öppnats bakom ryggen: dialogen ÄR svaret.
   await expect(page.locator('input[type="file"]:visible')).toHaveCount(0);
+
+  // 🔑 ALLA TRE dörrarna måste gå att NÅ, inte bara finnas i koden. Fram till
+  // 2026-08-27 låg växlaren i den gren som bara renderas när `tab !== 'library'`
+  // — och `tab` startar på 'library'. Mätt: 0 flikar, 0 uppladdningsknapp, 0
+  // URL-fält. Dörr 2 och 3 var oåtkomliga. Testet ovan var grönt hela tiden,
+  // för det frågade bara efter dörr 1.
+  await expect(page.locator('[data-add-image-tab]')).toHaveCount(3);
+});
+
+test('Ladda upp och URL går att nå från biblioteket — och tillbaka', async ({ page }) => {
+  await page.addInitScript(() => {
+    try { localStorage.setItem('pl-analytics-consent', 'denied'); } catch { /* storage blocked */ }
+  });
+  await page.goto('/demo');
+  await page.getByRole('button', { name: /Maja Linen Studio/ }).click();
+  await expect(page.getByRole('combobox', { name: 'Demo brand' })).toHaveValue('maja', { timeout: 20_000 });
+  await page.goto('/demo/catalog');
+  await expect.poll(() => page.locator(VISIBLE_CARD).count(), { timeout: 45_000 }).toBeGreaterThan(1);
+
+  await page.locator('[data-add-menu-trigger]').first().click();
+  await page.locator('[data-add-item="image"]').first().click();
+  await expect(page.locator('[data-library-picker]')).toBeVisible({ timeout: 10_000 });
+
+  await page.locator('[data-add-image-tab="upload"]').click();
+  await expect(page.locator('[data-add-image-action="upload"]')).toBeVisible();
+
+  await page.locator('[data-add-image-tab="url"]').click();
+  await expect(page.locator('[data-add-image-url]')).toBeVisible();
+
+  // Vägen tillbaka måste också finnas — annars är biblioteket en fälla åt andra
+  // hållet i stället.
+  await page.locator('[data-add-image-tab="library"]').click();
+  await expect(page.locator('[data-library-picker]')).toBeVisible();
 });

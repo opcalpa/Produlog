@@ -79,11 +79,18 @@ export default function AddImageDialog({ onInsert, onClose }) {
 
   // Dörr 1 är den befintliga biblioteksmodalen, oförändrad — mappar, roller,
   // sökning och allt. Att rita en egen hade gett två väljare som glider isär.
+  //
+  // 🔑 Växlaren MÅSTE följa med hit. Fram till 2026-08-27 låg <Tabs> bara i
+  // returen nedan, och eftersom `tab` startar på 'library' renderades den aldrig:
+  // dialogen öppnade biblioteket och det fanns ingen väg till Ladda upp eller
+  // URL. Mätt: 0 flikar, 0 uppladdningsknapp, 0 URL-fält i DOM:en. Dörrarna
+  // fanns i koden men inte i produkten — precis det PLG-grinden finns för.
   if (tab === 'library') {
     return (
       <LibraryPickerModal
         title={t('addImageTitle')}
         subtitle={t('addImageLibrarySub')}
+        headerExtra={<Tabs tab={tab} setTab={setTab} t={t} light />}
         onSelect={(img) => insert(img?.src)}
         onClose={onClose}
       />
@@ -131,21 +138,29 @@ export default function AddImageDialog({ onInsert, onClose }) {
   );
 }
 
-function Tabs({ tab, setTab, t }) {
+// `light` finns för att biblioteksmodalen är VIT oavsett tema — tema-variablerna
+// (--fg-3, --rule-2) ger ljusgrå text på vit yta i mörkt läge, alltså oläsbara
+// flikar. Egen palett här hellre än att göra hela modalen tema-medveten: det är
+// en egen designfråga för ALLA modaler, inte något det här ska smyga in.
+function Tabs({ tab, setTab, t, light = false }) {
   const items = [
     ['library', t('addImageTabLibrary')],
     ['upload', t('addImageTabUpload')],
     ['url', t('addImageTabUrl')],
   ];
+  const on = light ? '#111827' : 'var(--accent)';
+  const onText = light ? '#ffffff' : 'var(--bg)';
+  const offText = light ? '#6b7280' : 'var(--fg-3)';
+  const offRule = light ? '#d1d5db' : 'var(--rule-2)';
   return (
-    <div style={{ display: 'flex', gap: 4 }}>
+    <div style={{ display: 'flex', gap: 4, width: light ? 320 : 'auto', maxWidth: '100%' }}>
       {items.map(([id, label]) => (
         <button key={id} onClick={() => setTab(id)} data-add-image-tab={id} className="pl-mono"
           style={{
             flex: 1, padding: '7px 0', fontSize: 10, cursor: 'pointer', borderRadius: 7,
-            background: tab === id ? 'var(--accent)' : 'transparent',
-            color: tab === id ? 'var(--bg)' : 'var(--fg-3)',
-            border: '1px solid ' + (tab === id ? 'var(--accent)' : 'var(--rule-2)'),
+            background: tab === id ? on : 'transparent',
+            color: tab === id ? onText : offText,
+            border: '1px solid ' + (tab === id ? on : offRule),
           }}>{label}</button>
       ))}
     </div>
