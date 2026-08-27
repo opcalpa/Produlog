@@ -2,6 +2,7 @@ import { useState, useEffect, useMemo, useCallback, useImperativeHandle, forward
 import ColumnFilter from './ColumnFilter';
 import { FilterDropdown } from './FilterDropdown';
 import { FIELD } from './panelControls';
+import { PANEL_TITLE_STYLE } from './PanelEdge';
 import SizeControls from './SizeControls';
 import DocumentStylePanel from './DocumentStylePanel';
 import CollapsibleSection from './CollapsibleSection';
@@ -247,11 +248,7 @@ export default forwardRef(function CatalogSidebar({
           Inspektorn till höger är för den som markerar en detalj. Axeln är
           katalog ↔ markering, INTE global ↔ detalj: Inspektorns "All" är också
           global. Därför heter den inte "Global". */}
-      <div
-        className="pl-mono pl-caps shrink-0"
-        data-panel-title="catalog"
-        style={{ fontSize: 9, color: 'var(--fg-3)', padding: '10px 16px 8px', borderBottom: '1px solid var(--rule)', letterSpacing: '0.12em' }}
-      >
+      <div className="pl-mono pl-caps shrink-0" data-panel-title="catalog" style={PANEL_TITLE_STYLE}>
         {t('hdrCatalogPanel')}
       </div>
       <div className="flex-1 min-h-0 overflow-y-auto sidebar-scroll flex flex-col">

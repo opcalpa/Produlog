@@ -5,6 +5,33 @@ import { useT } from '../../i18n/useI18n';
 // den måste vara EN siffra båda ställena — inte 6 här och 6 där.
 export const PANEL_EDGE_W = 6;
 
+// Panelrubrikernas rad — EN bar tvärs över editorn, bruten bara av
+// bredd-justerarlinjerna.
+//
+// Calle 2026-08-27: "jag tycker inte PAGES och CATALOG är helt enhetliga? ska
+// kännas som en och samma bar som endast bryts av bredd justerar linjen."
+//
+// 🔑 MÄTT, och det var värre än det såg ut: de tre raderna hade TRE bakgrunder
+// (241/250/230), TRE vänstermarginaler (8/16/0 px), PAGES var centrerad medan de
+// andra var vänsterställda, och Inspektorns rad saknade bottenlinje och var en
+// pixel lägre. Att jag först bara mätte höjd och typografi räckte alltså inte —
+// raderna låg på samma höjd och såg ändå inte ut som en bar.
+//
+// Stilen bor här i stället för i tre komponenter, av samma skäl som allt annat
+// delat i den här kodbasen: tre kopior börjar avvika i tysthet.
+export const PANEL_TITLE_STYLE = {
+  fontSize: 9,
+  color: 'var(--fg-3)',
+  letterSpacing: '0.12em',
+  padding: '10px 16px 8px',
+  background: 'var(--bg-2)',
+  borderBottom: '1px solid var(--rule)',
+  textAlign: 'left',
+  whiteSpace: 'nowrap',
+  overflow: 'hidden',
+  textOverflow: 'ellipsis',
+};
+
 // Kanten som är BÅDE grepp och knapp — en 6 px linje med 12 px träffyta.
 //
 // Calle 2026-08-26: "om man bara klickar en gång på linjen så collapsar den

@@ -32,10 +32,22 @@ test('de tre panelrubrikerna ligger på samma höjd och i samma stil', async ({ 
       name: el.getAttribute('data-panel-title'),
       text: el.textContent.trim(),
       top: Math.round(r.top),
+      left: Math.round(r.left),
+      w: Math.round(r.width),
       fontSize: cs.fontSize,
       letterSpacing: cs.letterSpacing,
       transform: cs.textTransform,
       color: cs.color,
+      // 🔑 DE HÄR FYRA SAKNADES I FÖRSTA UTKASTET, och det var de som gjorde
+      // att baren inte såg ut som en bar trots att raderna låg på samma höjd:
+      // tre bakgrunder (241/250/230), tre vänstermarginaler (8/16/0) och PAGES
+      // centrerad medan de andra var vänsterställda. Att mäta höjd och
+      // typografi räckte inte — Calle såg det jag inte mätte.
+      background: cs.backgroundColor,
+      align: cs.textAlign,
+      padLeft: cs.paddingLeft,
+      borderBottom: `${cs.borderBottomWidth} ${cs.borderBottomStyle}`,
+      height: Math.round(r.height),
     };
   }), TITLES);
 
@@ -46,10 +58,18 @@ test('de tre panelrubrikerna ligger på samma höjd och i samma stil', async ({ 
   expect(Math.max(...tops) - Math.min(...tops), `rubrikerna ligger på ${tops.join(', ')}`).toBeLessThanOrEqual(1);
 
   // Samma stil, mätt ur den renderade CSS:en och inte ur klassnamnen.
-  for (const key of ['fontSize', 'letterSpacing', 'transform', 'color']) {
-    const distinct = [...new Set(rows.map((r) => r[key]))];
-    expect(distinct, `${key} skiljer sig: ${distinct.join(' | ')}`).toHaveLength(1);
+  // "Ska kännas som en och samma bar" = varenda en av de här måste vara EN.
+  for (const key of ['fontSize', 'letterSpacing', 'transform', 'color', 'background', 'align', 'padLeft', 'borderBottom', 'height']) {
+    const distinct = [...new Set(rows.map((r) => String(r[key])))];
+    expect(distinct, `${key} skiljer sig mellan panelrubrikerna: ${distinct.join(' | ')}`).toHaveLength(1);
   }
+
+  // Baren är obruten: varje cell börjar där föregående slutar, med på sin höjd
+  // justerarlinjens bredd emellan (Calle: "endast bryts av bredd justerar
+  // linjen"). Mitten är canvasen — den mäts inte, men kanterna ska mötas.
+  const rail = rows[0];
+  const catalog = rows[1];
+  expect(catalog.left - (rail.left + rail.w), 'glapp mellan PAGES och CATALOG').toBeLessThanOrEqual(7);
 
   // Och de säger vad panelen ÄR. Markeringsraden får bära vad som är markerat
   // efter prefixet — en produktsida auto-markerar sig vid montering, så den är
