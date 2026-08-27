@@ -113,23 +113,54 @@ const useWorkspaceStore = create((set, get) => ({
       catalogCategoryImageType: null,
     });
 
-    // Clean cover: drop any previous brand's special-page elements so the
-    // front/season pages render from THIS brand's profile.
-    useCatalogPageStore.getState().resetPagesForGuest?.();
+    // 🔑 EN RESTORE FÅR ALDRIG SEEDA OM KATALOGEN.
+    //
+    // Fram till 2026-08-27 kördes raderna nedan på VARJE /demo-omladdning, och
+    // `resetPagesForGuest()` byter ut hela `specialPages` mot standarduppsättningen
+    // (`const pages = {}`) plus `pageOrder: [...defaultPageOrder]`. Allt sid-arbete
+    // gästen gjort försvann därmed vid omladdning: fria objekt, tillagda sidor,
+    // `row::<rowId>`-ankare och sidordning. Mätt: 5 sidor → omladdning → 4, och
+    // `page_front.elements: 1` kvar på disk mot 0 overlays i DOM (`setState` här
+    // persisterade inte, så disk och store sa olika saker).
+    //
+    // Skillnaden vi behöver är PICK vs RESTORE. Att välja ett varumärke SKA seeda
+    // om — det är begäran. Att ladda om ska inte. Men `keepExistingWork` ensamt
+    // räcker inte som villkor: alla demo-varumärken delar samma oprefixade
+    // lagringsnyckel, så disken kan bära ett ANNAT varumärkes katalog. Därför
+    // krävs stämpeln `guestSeedId`: katalogen storen bär måste komma från just
+    // den här seeden. Den är sann både när den hydrerades från disk vid
+    // modul-init och när den seedades i det här passet — i båda fallen är den
+    // gästens egen och ska lämnas i fred. En katalog som skrevs före den här
+    // ändringen saknar stämpel och seedas om en sista gång, som förut.
+    //
+    // Tabell, profil och bilder seedas om ändå (raderna ovan): de persisteras
+    // inte i demot och måste tillbaka. Att det är SAMMA seed är också det som
+    // gör radankarna säkra — rad-id:na matchar, så `gcRowAnchors` inte städar
+    // bort sentinels som fortfarande används.
+    const cps0 = useCatalogPageStore.getState();
+    const restoringOwnCatalog = Boolean(opts.keepExistingWork && cps0.guestSeedId === id);
 
-    // Build the catalog-page patch via the shared seed engine (also used by
-    // loadSampleIntoWorkspace for a member's own account — one engine, no drift).
-    const { CATALOG_TEMPLATES, mapTemplateToDocumentStyles } = await import('../data/catalogTemplates');
-    const template = seed.templateId ? (CATALOG_TEMPLATES.find((t) => t.id === seed.templateId) || null) : null;
-    const cps = useCatalogPageStore.getState();
-    const next = buildSeedDocAndPages(seed, {
-      baseDocumentStyles: cps.documentStyles,
-      baseSpecialPages: cps.specialPages,
-      basePageOrder: cps.pageOrder,
-      template,
-      mapTemplateToDocumentStyles,
-    });
-    useCatalogPageStore.setState(next);
+    if (!restoringOwnCatalog) {
+      // Clean cover: drop any previous brand's special-page elements so the
+      // front/season pages render from THIS brand's profile.
+      cps0.resetPagesForGuest?.();
+
+      // Build the catalog-page patch via the shared seed engine (also used by
+      // loadSampleIntoWorkspace for a member's own account — one engine, no drift).
+      const { CATALOG_TEMPLATES, mapTemplateToDocumentStyles } = await import('../data/catalogTemplates');
+      const template = seed.templateId ? (CATALOG_TEMPLATES.find((t) => t.id === seed.templateId) || null) : null;
+      const cps = useCatalogPageStore.getState();
+      const next = buildSeedDocAndPages(seed, {
+        baseDocumentStyles: cps.documentStyles,
+        baseSpecialPages: cps.specialPages,
+        basePageOrder: cps.pageOrder,
+        template,
+        mapTemplateToDocumentStyles,
+      });
+      // Stämpla seeden och skriv ned den, så nästa omladdning kan känna igen
+      // sin egen katalog i stället för att nolla den.
+      useCatalogPageStore.getState().applyGuestSeed(next, id);
+    }
 
     // Front cover is left blank so the adaptive FrontCoverContent auto-renders
     // a composed cover (brand logo + title + eyebrow), contrast-aware over an

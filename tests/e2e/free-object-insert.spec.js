@@ -21,9 +21,11 @@ import { test, expect } from './fixtures';
 //   3. ankaret är radbaserat, och objektet renderas på sin produkts sida
 //   4. Placering Bakom lägger objektet under innehållet, inte bort
 //
-// INTE testat här, och medvetet: att objektet överlever en RELOAD. Mätt
-// 2026-08-27 att inga fria objekt gör det på demo-ytan — inte heller på
-// framsidan, alltså långt före det här kortet. Se `free-objects-lost-on-reload`.
+// RELOAD testas numera här (kortet `free-objects-lost-on-reload`, löst
+// 2026-08-27). Roten låg inte i fria objekt alls: varje /demo-omladdning körde
+// `enterGuestMode` → `resetPagesForGuest()`, som byter ut HELA `specialPages`
+// och `pageOrder`. Allt sid-arbete försvann — fria objekt, tillagda sidor,
+// radankare, sidordning. Vakterna nedan pinnar alla tre fallen.
 
 const VISIBLE_CARD = '[data-page] [data-role="productCard"]';
 const FREE_OBJ = '[data-page] [data-elements-overlay] [data-role="freeShape"]';
@@ -120,6 +122,72 @@ test('ankaret är en RAD, och objektet ligger på samma sida som sin produkt', a
   }, rowId);
   expect(samePage, 'både objekt och produkt ska finnas i DOM:en').not.toBeNull();
   expect(samePage.obj, 'objektet ska ligga på sin produkts sida').toBe(samePage.prod);
+});
+
+// ── Omladdningen får inte äta arbetet ──────────────────────────────────────
+//
+// Alla tre vakterna var RÖDA före fixen i useWorkspaceStore/useCatalogPageStore
+// (mätt 2026-08-27: 0 objekt, 0 objekt, 5 sidor → 4). Det som gör dem gröna är
+// stämpeln `guestSeedId` — den låter en omladdning känna igen gästens egen
+// katalog i stället för att seeda om över den.
+
+test('ett fritt objekt på FRAMSIDAN överlever en omladdning', async ({ page }) => {
+  await openDemoCatalog(page);
+
+  await page.locator('[data-page="0"]').scrollIntoViewIfNeeded();
+  await page.locator('[data-page="0"]').click({ position: { x: 8, y: 8 } });
+  await insertSquare(page);
+  await expect(page.locator(FREE_OBJ).first()).toBeVisible({ timeout: 10_000 });
+
+  await page.reload();
+  await expect.poll(() => page.locator(VISIBLE_CARD).count(), { timeout: 45_000 }).toBeGreaterThan(1);
+
+  await expect(page.locator(FREE_OBJ).first(), 'objektet ska finnas kvar efter omladdning')
+    .toBeVisible({ timeout: 15_000 });
+});
+
+test('ett RADANKRAT objekt på en produktsida överlever en omladdning', async ({ page }) => {
+  await openDemoCatalog(page);
+
+  const card = page.locator(VISIBLE_CARD).last();
+  await card.scrollIntoViewIfNeeded();
+  await card.click({ position: { x: 4, y: 4 } });
+  await insertSquare(page);
+  await expect(page.locator(FREE_OBJ).first()).toBeVisible({ timeout: 10_000 });
+
+  await page.reload();
+  await expect.poll(() => page.locator(VISIBLE_CARD).count(), { timeout: 45_000 }).toBeGreaterThan(1);
+
+  // Sentinelsidan (`row::<rowId>`) måste överleva, annars finns objektet på
+  // disk utan ett ankare att rendera det på.
+  await expect.poll(async () => page.evaluate(() => {
+    try {
+      const raw = Object.keys(localStorage).find((k) => k.includes('catalog'));
+      const data = raw ? JSON.parse(localStorage.getItem(raw)) : null;
+      return Object.keys(data?.specialPages || {}).filter((k) => k.startsWith('row::')).length;
+    } catch { return -1; }
+  }), { timeout: 15_000 }).toBe(1);
+
+  await expect(page.locator(FREE_OBJ).first(), 'radankrat objekt ska finnas kvar efter omladdning')
+    .toBeVisible({ timeout: 15_000 });
+});
+
+test('en TILLAGD SIDA överlever en omladdning', async ({ page }) => {
+  await openDemoCatalog(page);
+
+  const before = await page.locator('[data-page]').count();
+
+  await page.locator('[data-page-rail-add]').first().click();
+  // Popovern har inga egna data-fästen; den ligger på z-index 61 och listar de
+  // avstängda sidorna. Första raden räcker — vilken som helst bevisar saken.
+  await page.locator('div[style*="z-index: 61"] button').first().click();
+  await expect.poll(() => page.locator('[data-page]').count(), { timeout: 10_000 }).toBe(before + 1);
+
+  await page.reload();
+  await expect.poll(() => page.locator(VISIBLE_CARD).count(), { timeout: 45_000 }).toBeGreaterThan(1);
+
+  await expect.poll(() => page.locator('[data-page]').count(), { timeout: 15_000 },
+  ).toBe(before + 1);
 });
 
 test('Placering: Bakom lägger objektet under innehållet men över papperet', async ({ page }) => {

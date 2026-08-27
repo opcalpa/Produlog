@@ -121,8 +121,8 @@ function loadFromStorage() {
 }
 
 function persist(get) {
-  const { specialPages, pageOrder, _nextId, documentStyles, overrides } = get();
-  const data = { specialPages, pageOrder, _nextId, documentStyles, overrides };
+  const { specialPages, pageOrder, _nextId, documentStyles, overrides, guestSeedId } = get();
+  const data = { specialPages, pageOrder, _nextId, documentStyles, overrides, guestSeedId };
   const key = catalogKey();
   localStorage.setItem(key, JSON.stringify(data));
   saveStore(key, data);
@@ -233,6 +233,22 @@ const useCatalogPageStore = create((set, get) => ({
   // `cat-<type>::<value>`). Each entry: { role, overrides: {...partialStyle} }.
   // Renderers merge via applyStyle(globalStyle, overrides[id]?.overrides).
   overrides: stored?.overrides ?? {},
+
+  // ── Gästens katalog får inte nollas av en OMLADDNING ───────────────────────
+  //
+  // Alla demo-varumärken delar EN oprefixad lagringsnyckel
+  // (`produlog-catalog-pages`, se workspaceKey.js: demo → null → basnyckeln).
+  // Disken kan alltså mycket väl bära ett ANNAT demovarumärkes katalog än det
+  // som är aktivt. Därför räcker det inte att veta att disken hade något —
+  // vi måste veta VILKEN seed den kom ifrån. `guestSeedId` är den stämpeln,
+  // och den persisteras.
+  //
+  // Den låter `enterGuestMode` skilja PICK (seeda om) från RESTORE (rör inte
+  // katalogen) — se useWorkspaceStore.js. Utan den skillnaden körde varje
+  // /demo-omladdning `resetPagesForGuest()` över gästens arbete: fria objekt,
+  // tillagda sidor, radankare och sidordning försvann (mätt 2026-08-27: 5 sidor
+  // → omladdning → 4, och `elements: 1` på disk mot 0 overlays i DOM).
+  guestSeedId: stored?.guestSeedId ?? null,
 
   // --- Undo / Redo ---
   // 🔑 EN HISTORIK, INTE TVÅ. Fram till 2026-08-27 hade storen en EGEN
@@ -568,6 +584,28 @@ const useCatalogPageStore = create((set, get) => ({
     if (!payload) return;
     const p = JSON.parse(JSON.stringify(payload));
     const patch = {};
+    if (p.documentStyles) patch.documentStyles = { ...defaultDocumentStyles, ...p.documentStyles };
+    if (p.specialPages) patch.specialPages = p.specialPages;
+    if (p.pageOrder) patch.pageOrder = p.pageOrder;
+    if (p.overrides !== undefined) patch.overrides = p.overrides || {};
+    if (typeof p._nextId === 'number') patch._nextId = p._nextId;
+    set(patch);
+    persist(get);
+  },
+
+  /**
+   * Skriv in en demoseeds katalog OCH stämpla vilken seed den kom ifrån, sedan
+   * persistera. Stämpeln är hela poängen: nästa omladdning kan då se att
+   * katalogen på disk tillhör DET HÄR varumärket och låta den vara i fred.
+   *
+   * Persisteringen är ny och avsiktlig — `setState` ensamt lämnade seeden bara
+   * i minnet, så disken och storen kunde säga olika saker ända tills nästa
+   * godtyckliga redigering råkade skriva ned den nollade staten.
+   */
+  applyGuestSeed(payload, seedId) {
+    if (!payload) return;
+    const p = JSON.parse(JSON.stringify(payload));
+    const patch = { guestSeedId: seedId ?? null };
     if (p.documentStyles) patch.documentStyles = { ...defaultDocumentStyles, ...p.documentStyles };
     if (p.specialPages) patch.specialPages = p.specialPages;
     if (p.pageOrder) patch.pageOrder = p.pageOrder;
