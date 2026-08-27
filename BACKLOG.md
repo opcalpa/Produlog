@@ -6007,14 +6007,51 @@ gäster får jämföra mallar på egen data utan att någonsin förstöra demot 
 
 ---
 id: free-objects-lost-on-reload
-status: todo
+status: done
 priority: P1
-next: true
 tags: [editor, free-objects, persistence, bug, opus]
 created: 2026-08-27
 ---
 ## Fria objekt försvinner vid omladdning — de sparas, men renderas inte tillbaka
-> ⏭️ **FÖRST PÅ TUR (Calles beslut 2026-08-27 vid bye).** Nästa session börjar här.
+
+### ✅ LÖST 2026-08-27 — och roten hade ingenting med fria objekt att göra
+
+**Roten:** `enterGuestMode` (useWorkspaceStore.js) körde `resetPagesForGuest()` på VARJE
+/demo-omladdning. Den funktionen bygger `specialPages` från noll (`const pages = {}`) och
+återställer `pageOrder` — alltså raderas allt sid-arbete gästen gjort, inte bara fria objekt.
+Sedan seedades katalogen om och skrevs med `setState`, som **inte persisterar**. Därav den
+exakta symptombilden i kortet: disken behöll `elements: 1` medan storen och DOM:en hade 0.
+
+**Varför vakten inte höll:** `keepExistingWork` — flaggan som DemoPage skickar vid en RESTORE —
+kunde bara rädda arbetet när `getGuestWorkspaceId() || hasClaimableGuestWork()` var sant, alltså
+när gästen läst in sin EGEN butik. Att redigera katalogen sätter ingen sådan markör. A/B-mätt:
+att sätta `pl-guest-claim` för hand räckte inte heller, eftersom `hasClaimableGuestWork()` också
+kräver rader på disk — och demots tabell ligger inte i localStorage.
+
+**Fixen:** stämpeln `guestSeedId` i useCatalogPageStore, satt av den nya `applyGuestSeed(payload,
+seedId)` (som seedar OCH persisterar, till skillnad från det rena `setState` som fanns förut).
+`enterGuestMode` kan därmed skilja **PICK** (välja varumärke → seeda om, det ÄR begäran) från
+**RESTORE** (ladda om → rör inte katalogen). Stämpeln behövs för att alla demo-varumärken delar
+samma oprefixade lagringsnyckel (`produlog-catalog-pages`) — disken kan bära ett ANNAT
+varumärkes katalog, så "disken hade något" är inte ett tillräckligt villkor.
+
+**🔑 SKADAN VAR STÖRRE ÄN KORTET PÅSTOD.** Kortet beskrev fria objekt. Mätningen visade att
+**allt** sid-arbete föll: en tillagd sida gick 5 sidor → omladdning → 4. Fria sidor,
+sidordning, `row::`-ankare och omslagets fältflaggor låg i samma nollställning. En gäst som
+byggde om sin katalog och laddade om fick tillbaka demots utgångsläge.
+
+**Inloggad väg: opåverkad.** `resetPagesForGuest` nås bara via gästvägen och via
+`loadSampleIntoWorkspace`, som användaren startar själv. Medlemmens katalog hydreras från disk
+vid modul-init och rörs inte.
+
+**Vakter** (alla tre RÖDA före fixen, gröna efter) i `tests/e2e/free-object-insert.spec.js`:
+objekt på framsidan överlever · radankrat objekt överlever (och sentinelsidan finns kvar) ·
+tillagd sida överlever.
+
+**End user:** du kan äntligen lägga en notis, en badge eller en extra sida i katalogen, ladda om
+och hitta den kvar. Förut fick du tillbaka utgångsläget och trodde rimligen att appen tappade
+ditt arbete. **CTO:** det gällde demo-ytan — alltså precis den yta besökare och investerare
+möter, där "appen tappade det jag gjorde" är det dyraste första intrycket vi kan ge.
 **Hittat under bygget av `free-object-insert-placement` 2026-08-27, INTE orsakat av det.**
 
 MÄTT (Playwright, /demo/catalog, Maja): lägg ett fritt objekt på FRAMSIDAN → reload.
@@ -6184,6 +6221,23 @@ FINNS redan (src/components/images/) med mappnavigering — den används av bild
 Add → Image öppnar en väljare med tre flikar: Bibliotek (LibraryPickerModal) · Ladda upp · URL.
 Vald biblioteksbild sätts in som fritt objekt med samma `onInsert('image', …)`. PLG-grind före
 done (yta: Add-menyn; gest: samma som i dag; mätning: `free_image_insert` med `source`).
+
+### 🔑 EFTERSPEL 2026-08-27 — dörr 2 och 3 fanns i koden men gick inte att NÅ
+Calle samma dag: "att det går att addera fria bilder via add som frågar om man vill välja från
+biblioteket eller ladda upp". Mätningen visade varför det inte kändes så: `AddImageDialog`
+startar på `tab: 'library'` och returnerar då `<LibraryPickerModal>` — men `<Tabs>` renderades
+bara i den GREN som körs när `tab !== 'library'`. Eftersom `setTab` bara finns i `<Tabs>` var
+Ladda upp och URL **oåtkomliga**. Mätt i DOM:en: 0 flikar, 0 uppladdningsknapp, 0 URL-fält.
+
+**Fix:** `LibraryPickerModal` fick en valfri prop `headerExtra`, och växlaren skickas med dit.
+Alla tre dörrarna syns nu i biblioteksmodalens huvud, och vägen tillbaka finns. `Tabs` fick ett
+`light`-läge — modalen är vit oavsett tema, så tema-variablerna gav ljusgrå text på vitt i mörkt
+läge. Vakt: andra testet i `tests/e2e/add-image-doors.spec.js` (bibliotek → ladda upp → URL →
+tillbaka). Det gamla testet var grönt hela tiden: det frågade bara efter dörr 1.
+
+**Läxan, och den är PLG-grindens egen:** kortet passerade grinden på "yta: Add-menyn" — men
+grinden mätte att förmågan fanns, inte att alla dess dörrar gick att öppna. En dörr som bara
+existerar i koden finns inte i produkten.
 
 ---
 id: free-object-insert-placement
