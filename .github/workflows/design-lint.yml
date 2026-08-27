@@ -17,6 +17,13 @@ on:
     paths:
       - 'src/components/catalog/**'
       - 'src/data/**'
+      # Storen hör hit: fixturerna renderas genom useWorkspaceStore.enterGuestMode
+      # → useCatalogPageStore, så en storeändring kan bryta varje katalog utan att
+      # röra en enda fil under components/catalog. Det hände 2026-08-27 (en
+      # persisterad seed läckte documentStyles mellan fixtures) — och fix-commiten
+      # matchade inget filter alls, så grinden stod tyst.
+      - 'src/store/useCatalogPageStore.js'
+      - 'src/store/useWorkspaceStore.js'
       - 'src/utils/contrast.js'
       - 'src/lib/catalogOverrides.js'
       - 'src/dev/DevCatalogFixture.jsx'
@@ -28,6 +35,13 @@ on:
     paths:
       - 'src/components/catalog/**'
       - 'src/data/**'
+      # Storen hör hit: fixturerna renderas genom useWorkspaceStore.enterGuestMode
+      # → useCatalogPageStore, så en storeändring kan bryta varje katalog utan att
+      # röra en enda fil under components/catalog. Det hände 2026-08-27 (en
+      # persisterad seed läckte documentStyles mellan fixtures) — och fix-commiten
+      # matchade inget filter alls, så grinden stod tyst.
+      - 'src/store/useCatalogPageStore.js'
+      - 'src/store/useWorkspaceStore.js'
       - 'src/utils/contrast.js'
       - 'src/lib/catalogOverrides.js'
       - 'src/dev/DevCatalogFixture.jsx'
