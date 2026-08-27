@@ -15,6 +15,9 @@ const TYPO_KEYS = [
   'productNameTransform', 'productNameSpacing',
   'priceFontFamily', 'priceFontSize', 'priceFontWeight', 'priceColor', 'priceLetterSpacing',
   'descFontFamily', 'descFontSize', 'descFontWeight', 'descFontStyle', 'descColor', 'descOpacity',
+  // Kortets textgrupp: skalan och uniform-läget ÄR användarens betoning, så en
+  // sparad mall ska bära dem — annars tappas de i samma sekund mallen används.
+  'cardTextScale', 'cardTextUniform',
 ];
 const COLOR_KEYS = [
   'headerBg', 'headerColor', 'cellColor', 'borderColor',
@@ -24,6 +27,7 @@ const LAYOUT_KEYS = [
   'layout', 'cardsPerRow', 'rowGap', 'columnGap', 'sectionSpacing', 'productImageRatio',
   'heroFullBleed', 'cardDensity', 'categoryHeaderStyle', 'tableBorderStyle', 'pageMargin',
   'imageShadow', 'imageStyle', 'cardEyebrow', 'cardRule', 'featuredMode', 'spacing',
+  'cardFillColor', 'cardBorderColor', 'cardRadius', 'cardPadding',
 ];
 const GROUPED = new Set([...TYPO_KEYS, ...COLOR_KEYS, ...LAYOUT_KEYS]);
 

@@ -2,8 +2,8 @@ import { Fragment, forwardRef, useState } from 'react';
 import useFieldDrag from './useFieldDrag';
 import CategoryHeader from './CategoryHeader';
 import useCatalogPageStore from '../../store/useCatalogPageStore';
-import { applyStyle, overrideStyle, overrideImageSrc, overrideImgColor, cellElementId, nameElementId, cardElementId, imageElementId, eyebrowElementId, ruleElementId, ROLE } from '../../lib/catalogOverrides';
-import { nameStyle, priceStyle, descStyle, metaStyle, eyebrowStyle, imageTreatment } from './roleTypography';
+import { applyStyle, overrideStyle, overrideImageSrc, overrideImgColor, cellElementId, nameElementId, cardElementId, imageElementId, eyebrowElementId, ruleElementId, cardTextMeta, cardBoxOverride, ROLE } from '../../lib/catalogOverrides';
+import { nameStyle, priceStyle, descStyle, metaStyle, eyebrowStyle, imageTreatment, scopedCardStyles, cardBoxStyle } from './roleTypography';
 import { formatCellValue } from '../../utils/formatCell';
 import { pickTextColor, luminance } from '../../utils/contrast';
 import useAutoCutoutStore from '../../store/useAutoCutoutStore';
@@ -215,6 +215,8 @@ const PreviewGrid = forwardRef(function PreviewGrid(
           : null;
 
         const gCardEid = cardElementId(row.id);
+        // Kortets egen textskala ovanpå katalogens ("Alla kort" × "Bara detta").
+        const rds = scopedCardStyles(ds, cardTextMeta(overrides, gCardEid));
 
         // Per-product format override: compact full-width ROW (mix on one page).
         const fmt = (ds.productFormats || {})[row.id];
@@ -234,7 +236,7 @@ const PreviewGrid = forwardRef(function PreviewGrid(
               style={applyStyle({
                 gridColumn: '1 / -1', display: 'flex', alignItems: 'center', gap: 14,
                 padding: '8px 0', borderBottom: `1px solid ${ds.borderColor || '#e5e7eb'}`, position: 'relative',
-              }, overrideStyle(overrides, gCardEid))}
+              }, cardBoxOverride(overrides, gCardEid))}
             >
               <div style={{ width: 84, flexShrink: 0 }}>
                 <HeroImage src={heroSrc} aspectRatio={'1 / 1'}
@@ -248,14 +250,14 @@ const PreviewGrid = forwardRef(function PreviewGrid(
                 {nameColIndex !== null && (
                   <div data-style-target="header" data-style-label="Product name"
                     data-element-id={nameElementId(row.id)} data-role={ROLE.name}
-                    style={applyStyle({ ...nameStyle(ds), lineHeight: 1.25 }, overrideStyle(overrides, nameElementId(row.id)))}>
+                    style={applyStyle({ ...nameStyle(rds), lineHeight: 1.25 }, overrideStyle(overrides, nameElementId(row.id)))}>
                     {row.cells[nameColIndex] ?? ''}
                   </div>
                 )}
                 {descColIndex !== null && headers[descColIndex] && (
                   <div data-style-target="body" data-style-label="Description"
                     data-element-id={cellElementId(row.id, headers[descColIndex].id)} data-role={ROLE.desc}
-                    style={applyStyle({ ...descStyle(ds), lineHeight: 1.4, overflow: 'hidden', display: '-webkit-box', WebkitLineClamp: 1, WebkitBoxOrient: 'vertical' }, overrideStyle(overrides, cellElementId(row.id, headers[descColIndex].id)))}>
+                    style={applyStyle({ ...descStyle(rds), lineHeight: 1.4, overflow: 'hidden', display: '-webkit-box', WebkitLineClamp: 1, WebkitBoxOrient: 'vertical' }, overrideStyle(overrides, cellElementId(row.id, headers[descColIndex].id)))}>
                     {row.cells[descColIndex] ?? ''}
                   </div>
                 )}
@@ -268,7 +270,7 @@ const PreviewGrid = forwardRef(function PreviewGrid(
                   return (
                     <div key={header.id} data-style-target="body" data-style-label="Body text"
                       data-element-id={cellEid} data-role={ROLE.meta}
-                      style={applyStyle({ ...metaStyle(ds), whiteSpace: 'nowrap' }, overrideStyle(overrides, cellEid))}>
+                      style={applyStyle({ ...metaStyle(rds), whiteSpace: 'nowrap' }, overrideStyle(overrides, cellEid))}>
                       {formatCellValue(row.cells[ci] ?? '', header)}
                     </div>
                   );
@@ -289,9 +291,10 @@ const PreviewGrid = forwardRef(function PreviewGrid(
             style={applyStyle({
               display: 'flex',
               flexDirection: 'column',
+              ...cardBoxStyle(ds),
               ...(isFeatured ? { gridColumn: 'span 2', gridRow: 'span 2' } : {}),
               ...(shiftThisCard ? { gridColumnStart: orphanStart } : {}),
-            }, overrideStyle(overrides, gCardEid))}
+            }, cardBoxOverride(overrides, gCardEid))}
           >
             <HeroImage
               src={heroSrc}
@@ -323,7 +326,7 @@ const PreviewGrid = forwardRef(function PreviewGrid(
                       data-element-id={eyebrowElementId(row.id)}
                       data-role={ROLE.eyebrow}
                       style={applyStyle({
-                        ...eyebrowStyle(ds),
+                        ...eyebrowStyle(rds),
                         marginBottom: 4,
                         opacity: 0.95,
                       }, overrideStyle(overrides, eyebrowElementId(row.id)))}
@@ -344,14 +347,14 @@ const PreviewGrid = forwardRef(function PreviewGrid(
                           data-element-id={eid}
                           data-role={isName ? ROLE.name : ROLE.price}
                           style={Object.assign(applyStyle(isName ? {
-                            ...nameStyle(ds),
+                            ...nameStyle(rds),
                             lineHeight: 1.3,
                             overflow: 'hidden',
                             display: '-webkit-box',
                             WebkitLineClamp: 2,
                             WebkitBoxOrient: 'vertical',
                           } : {
-                            ...priceStyle(ds),
+                            ...priceStyle(rds),
                             opacity: 0.75,
                           }, overrideStyle(overrides, eid)), fieldDrag.fieldStyle(row.id, ci))}
                           {...fieldDrag.fieldProps(row.id, ci)}
@@ -420,7 +423,7 @@ const PreviewGrid = forwardRef(function PreviewGrid(
                       data-role={isName ? ROLE.name : isDesc ? ROLE.desc : isPrice ? ROLE.price : ROLE.meta}
                       {...fieldDrag.fieldProps(row.id, ci)}
                       style={Object.assign(applyStyle(isDesc ? {
-                        ...descStyle(ds),
+                        ...descStyle(rds),
                         lineHeight: 1.55,
                         overflow: 'hidden',
                         display: '-webkit-box',
@@ -428,14 +431,14 @@ const PreviewGrid = forwardRef(function PreviewGrid(
                         WebkitBoxOrient: 'vertical',
                         marginTop: '2px',
                       } : isName ? {
-                        ...nameStyle(ds),
+                        ...nameStyle(rds),
                         lineHeight: 1.3,
                         overflow: 'hidden',
                         display: '-webkit-box',
                         WebkitLineClamp: 2,
                         WebkitBoxOrient: 'vertical',
                       } : {
-                        ...(isPrice ? priceStyle(ds) : metaStyle(ds)),
+                        ...(isPrice ? priceStyle(rds) : metaStyle(rds)),
                         lineHeight: 1.3,
                         whiteSpace: 'nowrap',
                         overflow: 'hidden',

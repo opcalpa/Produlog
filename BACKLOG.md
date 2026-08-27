@@ -6048,7 +6048,7 @@ Calle: "strukturera upp alla mina önskemål enligt vad som är Fable och vad ä
 
 ---
 id: product-card-typography-scale
-status: todo
+status: done
 priority: P1
 tags: [inspector, typography, ux, opus, fable-decided]
 created: 2026-08-27
@@ -6174,7 +6174,7 @@ done (yta: Add-menyn; gest: samma som i dag; mätning: `free_image_insert` med `
 
 ---
 id: free-object-insert-placement
-status: todo
+status: done
 priority: P1
 tags: [editor, free-objects, ux, opus, fable-decided]
 created: 2026-08-27

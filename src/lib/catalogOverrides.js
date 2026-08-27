@@ -48,6 +48,35 @@ export function overrideImgColor(overrides, elementId) {
     && overrides[elementId].overrides.imgColor) || undefined;
 }
 
+// Kortets textskala/uniform bor i kortets override-post men är INTE CSS —
+// precis som `imgColor` ovan. De måste därför strippas innan resten spreds in i
+// en inline-style, annars hamnar `cardTextScale: 1.1` som en CSS-egenskap.
+// (Precedens finns redan för mönstret: `sizeVariant` i inspectorTextStyle.)
+export const CARD_META_KEYS = ['cardTextScale', 'cardTextUniform'];
+
+/** `{ cardTextScale, cardTextUniform }` för ett kort, eller undefined. */
+export function cardTextMeta(overrides, elementId) {
+  const o = overrideStyle(overrides, elementId);
+  if (!o) return undefined;
+  if (o.cardTextScale == null && o.cardTextUniform === undefined) return undefined;
+  return { cardTextScale: o.cardTextScale, cardTextUniform: o.cardTextUniform };
+}
+
+/**
+ * Kortets override utan de icke-CSS-nycklarna. Returnerar SAMMA referens när
+ * det inte finns något att strippa — samma nollkostnadsregel som applyStyle.
+ */
+export function cardBoxOverride(overrides, elementId) {
+  const o = overrideStyle(overrides, elementId);
+  if (!o) return undefined;
+  let hit = false;
+  for (const k of CARD_META_KEYS) if (k in o) { hit = true; break; }
+  if (!hit) return o;
+  const out = { ...o };
+  for (const k of CARD_META_KEYS) delete out[k];
+  return out;
+}
+
 /** True if the element has any override at all — style keys OR a replaced image OR a text override. */
 export function hasAnyOverride(entry) {
   if (!entry) return false;

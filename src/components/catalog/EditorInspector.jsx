@@ -209,7 +209,12 @@ export default function EditorInspector({ onSnapshot, onReplaceImage, width = 28
           </div>
         )}
 
-        {primary && primary.role !== 'productCard' && primary.role !== 'sectionTitle' && primary.role !== 'pageLogo' && primary.role !== 'cover' && primary.role !== 'accessoryBlock' && primary.role !== 'colorVariants' && !FREE_ROLES.includes(primary.role) && !PAGE_CHROME_ROLES.includes(primary.role) && mode === 'style' && (
+        {/* `productCard` låg först i den här uteslutningen, vilket gjorde att
+            kortet ALDRIG kunde säga "alla kort" — varje reglage skrev en
+            per-kort-override. Nu är kortet med, med Alla som förval, precis som
+            smakräcket i `product-object-position-offset` kräver: en ändring
+            betyder normalt att man designar om mallen, inte pillar på ett kort. */}
+        {primary && primary.role !== 'sectionTitle' && primary.role !== 'pageLogo' && primary.role !== 'cover' && primary.role !== 'accessoryBlock' && primary.role !== 'colorVariants' && !FREE_ROLES.includes(primary.role) && !PAGE_CHROME_ROLES.includes(primary.role) && mode === 'style' && (
           <ScopeToggle scope={scope} setScope={setScope} role={primary.role} roleCount={roleCount} multiCount={sameRole ? selected.length : 0} roleOverrideCount={roleOverrideCount} onResetRole={resetRole} />
         )}
 

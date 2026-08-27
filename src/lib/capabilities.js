@@ -89,6 +89,17 @@ export const CAPABILITIES = [
     act: () => window.dispatchEvent(new CustomEvent('produlog:ingest-url', { detail: { url: '' } })),
   },
   {
+    id: 'card-text-scale',
+    slot: SLOTS.CATALOG_IDLE,
+    priority: 50,
+    labelKey: 'plgCardText',
+    gestureKey: 'plgCardTextGesture',
+    // Fem roller hade fem reglage och ingen gemensam spak. Utan den här raden
+    // vore gruppen upptäckbar bara för den som råkar markera rätt text.
+    when: (s) => s.rows > 0 && s.onCatalog,
+    act: null,
+  },
+  {
     id: 'add-object-to-page',
     slot: SLOTS.CATALOG_IDLE,
     priority: 40,

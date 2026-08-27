@@ -2,8 +2,8 @@ import { forwardRef, useState } from 'react';
 import useFieldDrag from './useFieldDrag';
 import CategoryHeader from './CategoryHeader';
 import useCatalogPageStore from '../../store/useCatalogPageStore';
-import { applyStyle, overrideStyle, overrideImageSrc, overrideImgColor, cellElementId, nameElementId, cardElementId, imageElementId, ROLE } from '../../lib/catalogOverrides';
-import { nameStyle, descStyle, metaStyle, priceStyle, imageTreatment, fieldLabelStyle } from './roleTypography';
+import { applyStyle, overrideStyle, overrideImageSrc, overrideImgColor, cellElementId, nameElementId, cardElementId, imageElementId, cardTextMeta, cardBoxOverride, ROLE } from '../../lib/catalogOverrides';
+import { nameStyle, descStyle, metaStyle, priceStyle, imageTreatment, fieldLabelStyle, scopedCardStyles, cardBoxStyle } from './roleTypography';
 import { formatCellValue } from '../../utils/formatCell';
 import { pickTextColor, luminance } from '../../utils/contrast';
 import useAutoCutoutStore from '../../store/useAutoCutoutStore';
@@ -281,6 +281,9 @@ const PreviewCards = forwardRef(function PreviewCards(
           : null;
 
         const cardEid = cardElementId(row.id);
+        // Kortets egen textskala ovanpå katalogens ("Alla kort" × "Bara detta").
+        // Samma referens som ds när kortet inte har någon egen — nollkostnad.
+        const rds = scopedCardStyles(ds, cardTextMeta(overrides, cardEid));
 
         // Per-product format override: render this product as a compact
         // full-width ROW instead of a card, so a single page can mix both.
@@ -296,7 +299,7 @@ const PreviewCards = forwardRef(function PreviewCards(
                 gridColumn: '1 / -1', display: 'flex', alignItems: 'center', gap: 14,
                 padding: '8px 0', borderBottom: `1px solid ${ds.borderColor || '#e5e7eb'}`,
                 position: 'relative',
-              }, overrideStyle(overrides, cardEid))}
+              }, cardBoxOverride(overrides, cardEid))}
             >
               <div style={{ width: 84, flexShrink: 0 }}>
                 <HeroImage
@@ -313,7 +316,7 @@ const PreviewCards = forwardRef(function PreviewCards(
                   <div
                     data-style-target="header" data-style-label="Product name"
                     data-element-id={nameElementId(row.id)} data-role={ROLE.name}
-                    style={applyStyle({ ...nameStyle(ds), lineHeight: 1.25 }, overrideStyle(overrides, nameElementId(row.id)))}
+                    style={applyStyle({ ...nameStyle(rds), lineHeight: 1.25 }, overrideStyle(overrides, nameElementId(row.id)))}
                   >
                     {row.cells[nameColIndex] ?? ''}
                   </div>
@@ -322,7 +325,7 @@ const PreviewCards = forwardRef(function PreviewCards(
                   <div
                     data-style-target="body" data-style-label="Description"
                     data-element-id={cellElementId(row.id, headers[descColIndex].id)} data-role={ROLE.desc}
-                    style={applyStyle({ ...descStyle(ds), lineHeight: 1.4, overflow: 'hidden', display: '-webkit-box', WebkitLineClamp: 1, WebkitBoxOrient: 'vertical' }, overrideStyle(overrides, cellElementId(row.id, headers[descColIndex].id)))}
+                    style={applyStyle({ ...descStyle(rds), lineHeight: 1.4, overflow: 'hidden', display: '-webkit-box', WebkitLineClamp: 1, WebkitBoxOrient: 'vertical' }, overrideStyle(overrides, cellElementId(row.id, headers[descColIndex].id)))}
                   >
                     {row.cells[descColIndex] ?? ''}
                   </div>
@@ -338,7 +341,7 @@ const PreviewCards = forwardRef(function PreviewCards(
                     <div key={header.id}
                       data-style-target="body" data-style-label="Body text"
                       data-element-id={cellEid} data-role={ROLE.meta}
-                      style={applyStyle({ ...metaStyle(ds), whiteSpace: 'nowrap' }, overrideStyle(overrides, cellEid))}
+                      style={applyStyle({ ...metaStyle(rds), whiteSpace: 'nowrap' }, overrideStyle(overrides, cellEid))}
                     >
                       {formatCellValue(row.cells[priceSrc(ci)] ?? '', header)}
                     </div>
@@ -359,9 +362,12 @@ const PreviewCards = forwardRef(function PreviewCards(
             data-role={ROLE.card}
             style={applyStyle({
               ...cardStyle,
+              // Kortets ruta på DOKUMENTNIVÅ ("Alla kort"). Saknas nycklarna
+              // returnerar cardBoxStyle {} → mallens utseende är orört.
+              ...cardBoxStyle(ds),
               ...(isFeatured ? { gridColumn: 'span 2', gridRow: 'span 2' } : {}),
               ...(shiftThisCard ? { gridColumnStart: orphanStart } : {}),
-            }, overrideStyle(overrides, cardEid))}
+            }, cardBoxOverride(overrides, cardEid))}
           >
             <HeroImage
               src={heroSrc}
@@ -417,13 +423,13 @@ const PreviewCards = forwardRef(function PreviewCards(
                       data-element-id={eid}
                       data-role={isName ? ROLE.name : ROLE.meta}
                       style={Object.assign(applyStyle(isName ? {
-                        ...nameStyle(ds),
+                        ...nameStyle(rds),
                         lineHeight: 1.3,
                         overflow: 'hidden',
                         display: '-webkit-box',
                         WebkitLineClamp: 2,
                         WebkitBoxOrient: 'vertical',
-                      } : { ...priceStyle(ds), opacity: 0.85 }, overrideStyle(overrides, eid)), fieldDrag.fieldStyle(row.id, ci))}
+                      } : { ...priceStyle(rds), opacity: 0.85 }, overrideStyle(overrides, eid)), fieldDrag.fieldStyle(row.id, ci))}
                       {...fieldDrag.fieldProps(row.id, ci)}
                     >
                       {fieldDrag.handle(row.id, ci)}
@@ -449,7 +455,7 @@ const PreviewCards = forwardRef(function PreviewCards(
                       data-element-id={cellEid}
                       data-role={isName ? ROLE.name : isDesc ? ROLE.desc : ROLE.meta}
                       style={Object.assign(applyStyle(isDesc ? {
-                        ...descStyle(ds),
+                        ...descStyle(rds),
                         lineHeight: 1.5,
                         overflow: 'hidden',
                         display: '-webkit-box',
@@ -457,7 +463,7 @@ const PreviewCards = forwardRef(function PreviewCards(
                         WebkitBoxOrient: 'vertical',
                         marginTop: '4px',
                       } : isName ? {
-                        ...nameStyle(ds),
+                        ...nameStyle(rds),
                         lineHeight: 1.3,
                         overflow: 'hidden',
                         display: '-webkit-box',
@@ -467,7 +473,7 @@ const PreviewCards = forwardRef(function PreviewCards(
                         // Priset styrs av per-roll-typografin (priceFontSize
                         // m.fl.) precis som i grid-läget — "gör priserna
                         // större" ska ha samma effekt i alla layouter.
-                        ...priceStyle(ds),
+                        ...priceStyle(rds),
                         lineHeight: 1.4,
                         // Priset stänger kortet — ett eget litet andrum efter
                         // texten gör det till en avslutande beat i stället för
@@ -481,7 +487,7 @@ const PreviewCards = forwardRef(function PreviewCards(
                         overflow: 'hidden',
                         textOverflow: 'ellipsis',
                       } : {
-                        ...metaStyle(ds),
+                        ...metaStyle(rds),
                         lineHeight: 1.4,
                         whiteSpace: 'nowrap',
                         overflow: 'hidden',
@@ -499,7 +505,7 @@ const PreviewCards = forwardRef(function PreviewCards(
                               följa dokumentets rubrik (som förut), VÄRDET, eller
                               vara egen. Se roleTypography.js. */}
                           <span
-                            style={fieldLabelStyle(ds, isName ? 'name' : isPrice ? 'price' : 'meta')}
+                            style={fieldLabelStyle(rds, isName ? 'name' : isPrice ? 'price' : 'meta')}
                             data-field-label={isName ? 'name' : isPrice ? 'price' : 'meta'}
                             data-style-target="header" data-style-label="Header font & size"
                           >

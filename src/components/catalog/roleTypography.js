@@ -4,10 +4,72 @@
 
 import { imageColorFilter } from '../../lib/coverTreatments';
 
+// ── Kortets texter som EN grupp ────────────────────────────────────────────
+//
+// Calle 2026-08-27: "låt säga att jag vill öka text storleken generellt för
+// mina product cards texter, allihopa samtidigt, som dom relaterade
+// skillnaderna dom har … eller att jag väljer att … styra dom alla till en och
+// samma size."
+//
+// Två nycklar, båda på dokumentet (och multiplicerbara per kort):
+//   `cardTextScale`   — en MULTIPLIKATOR (1 = orörd). Varje rolls egen storlek
+//                       står kvar; hela gruppen växer proportionellt, så
+//                       hierarkin överlever. Reversibel (ta bort nyckeln) och
+//                       mall-säker: mallarna skriver bara sina egna nycklar, så
+//                       en skala överlever ett mallbyte precis som sidrollernas
+//                       S/M/L gör (pageTextStyle.js).
+//   `cardTextUniform` — ETT tal i px som alla fem roller får. Ett TILLSTÅND,
+//                       inte en engångsoperation: slår man av det kommer
+//                       skillnaderna tillbaka. En knapp som skrev om fem nycklar
+//                       hade varken gått att ångra efter ett mallbyte eller gått
+//                       att läsa av för Kaisa.
+//
+// NOLLREGRESSION: utan nycklar returneras EXAKT samma strängar som förr —
+// samma kod-väg, ingen avrundning, ingen calc(). Det är avsiktligt: 26
+// anropsställen och tre testsviter asserterar px-strängar.
+const clampScale = (v) => Math.min(2, Math.max(0.5, Number(v) || 1));
+
+export function cardTextSizePx(ds, base) {
+  const scale = ds.cardTextScale == null ? 1 : clampScale(ds.cardTextScale);
+  const uniform = ds.cardTextUniform;
+  if (scale === 1 && uniform == null) return `${base}px`;
+  return `${Math.round((uniform == null ? base : uniform) * scale)}px`;
+}
+
+/**
+ * documentStyles sett genom ETT korts ögon: dokumentets skala multiplicerad
+ * med kortets egen ("Alla kort" × "Bara detta kort"). Returnerar SAMMA
+ * referens när kortet inte har någon egen skala, så den vanliga vägen är
+ * gratis och renderingen byte-identisk.
+ */
+export function scopedCardStyles(ds, meta) {
+  if (!meta) return ds;
+  const own = meta.cardTextScale;
+  const uniform = meta.cardTextUniform;
+  if (own == null && uniform === undefined) return ds;
+  return {
+    ...ds,
+    cardTextScale: (ds.cardTextScale == null ? 1 : clampScale(ds.cardTextScale)) * (own == null ? 1 : clampScale(own)),
+    cardTextUniform: uniform !== undefined ? uniform : ds.cardTextUniform,
+  };
+}
+
+// Kortets EGEN ruta (fyllning, kant, radie, vaddering) på dokumentnivå. Fanns
+// bara som per-kort-override förut, vilket är varför "Alla kort" inte gick att
+// säga. Saknas nycklarna returneras ingenting → mallens utseende är orört.
+export function cardBoxStyle(ds = {}) {
+  const s = {};
+  if (ds.cardFillColor) s.backgroundColor = ds.cardFillColor;
+  if (ds.cardBorderColor) s.border = `1px solid ${ds.cardBorderColor}`;
+  if (ds.cardRadius != null) s.borderRadius = `${ds.cardRadius}px`;
+  if (ds.cardPadding != null) s.padding = `${ds.cardPadding}px`;
+  return s;
+}
+
 export function nameStyle(ds) {
   return {
     fontFamily: ds.nameFontFamily || ds.headerFontFamily || ds.fontFamily,
-    fontSize: `${ds.nameFontSize || ds.headerFontSize || ds.fontSize}px`,
+    fontSize: cardTextSizePx(ds, ds.nameFontSize || ds.headerFontSize || ds.fontSize),
     fontWeight: ds.nameFontWeight || (ds.headerBold === false ? '400' : '600'),
     color: ds.nameColor || ds.headerColor || ds.cellColor,
     textTransform: ds.productNameTransform !== 'none' ? ds.productNameTransform : undefined,
@@ -70,7 +132,7 @@ export function fieldLabelStyle(ds = {}, kind = 'meta') {
 export function priceStyle(ds) {
   return {
     fontFamily: ds.priceFontFamily || ds.fontFamily,
-    fontSize: `${ds.priceFontSize || ds.fontSize}px`,
+    fontSize: cardTextSizePx(ds, ds.priceFontSize || ds.fontSize),
     fontWeight: ds.priceFontWeight || '400',
     color: ds.priceColor || ds.cellColor,
     letterSpacing: ds.priceLetterSpacing ? `${ds.priceLetterSpacing / 100}em` : undefined,
@@ -85,7 +147,7 @@ export function priceStyle(ds) {
 export function eyebrowStyle(ds) {
   return {
     fontFamily: ds.eyebrowFontFamily || ds.fontFamily,
-    fontSize: `${ds.eyebrowFontSize || 8}px`,
+    fontSize: cardTextSizePx(ds, ds.eyebrowFontSize || 8),
     fontWeight: ds.eyebrowFontWeight || '400',
     color: ds.eyebrowColor || ds.accentColor || ds.headingColor,
     letterSpacing: '0.22em',
@@ -112,7 +174,7 @@ export function columnHeaderStyle(ds) {
 export function metaStyle(ds) {
   return {
     fontFamily: ds.metaFontFamily || ds.fontFamily,
-    fontSize: `${ds.metaFontSize || ds.fontSize}px`,
+    fontSize: cardTextSizePx(ds, ds.metaFontSize || ds.fontSize),
     fontWeight: ds.metaFontWeight || '400',
     color: ds.metaColor || ds.cellColor,
     letterSpacing: ds.metaLetterSpacing ? `${ds.metaLetterSpacing / 100}em` : undefined,
@@ -175,7 +237,7 @@ export function descStyle(ds) {
   const size = ds.descFontSize || Math.round((ds.fontSize || 12) * 0.85);
   return {
     fontFamily: ds.descFontFamily || ds.fontFamily,
-    fontSize: `${size}px`,
+    fontSize: cardTextSizePx(ds, size),
     fontWeight: ds.descFontWeight || '400',
     fontStyle: ds.descFontStyle || 'italic',
     color: ds.descColor || ds.cellColor,

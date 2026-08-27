@@ -118,7 +118,7 @@ export function SelectedBody({ single, extraIds = [], scope, hasOverride, onSnap
   } else if (role === 'pageLogo') {
     body = <LogoBody single={single} hasOverride={hasOverride} onSnapshot={onSnapshot} onReplaceImage={onReplaceImage} />;
   } else if (role === 'productCard') {
-    body = <CardBody single={single} extraIds={extraIds} hasOverride={hasOverride} onSnapshot={onSnapshot} />;
+    body = <CardBody single={single} extraIds={extraIds} scope={scope} hasOverride={hasOverride} onSnapshot={onSnapshot} />;
   } else if (role === 'coverDivider') {
     body = <DividerBody single={single} scope={scope} onSnapshot={onSnapshot} />;
   } else if (role === 'productRule') {

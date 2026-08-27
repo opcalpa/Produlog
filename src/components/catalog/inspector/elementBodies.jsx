@@ -29,12 +29,17 @@ import {
   overridePatch,
 } from '../../../lib/inspectorTextStyle';
 import { pickRenderer } from '../../../lib/layoutNormalize';
-import { roleLabel, rowIdFromElementId, findFreeElement } from './helpers';
+import { roleLabel, rowIdFromElementId, findFreeElement, cardIdOf } from './helpers';
 import { CardFeaturedControl, SectionFormatControl, PageTextField } from './controls';
 import { PAGE_LAYOUTS } from '../../../lib/pageLayouts';
 import LayoutThumbPicker from '../LayoutThumbPicker';
 import { isRowAnchorPageId, rowIdFromAnchorPageId } from '../../../lib/rowAnchorPages';
 import { nameColumnIndex } from '../../../utils/cardColumns';
+import { nameStyle, priceStyle, metaStyle, descStyle, scopedCardStyles } from '../roleTypography';
+
+// Kortets texter — de fyra roller vars storlek Text-gruppen styr. Att gruppen
+// surfas från dem är ingen bekvämlighet: kortnoden går knappt att markera.
+const CARD_TEXT_ROLES = ['productName', 'productPrice', 'productMeta', 'productDesc'];
 
 // Arketyperna bor i ETT register (src/lib/pageLayouts.js) i stället för i två
 // listor här plus en if-sats nedan som visste vilken som gällde. Det var den
@@ -734,6 +739,30 @@ export function TextBody({ single, extraIds = [], scope, hasOverride, onSnapshot
   return (
     <div style={{ flex: 1, overflow: 'auto' }}>
       <div style={{ padding: 16 }}>
+        {/* KORTETS TEXTER SOM GRUPP, surfad HÄR och inte bara på kortet.
+            Mätt 2026-08-27: kortnoden är helt täckt av sina barn — noll punkter
+            inne i ett kort träffar `productCard` (elementFromPoint över hela
+            ytan). Rollen går alltså knappt att markera med musen, och en
+            kontroll som bara bor där finns i praktiken inte. Samma väg som
+            CardFeaturedControl redan tar: kortets sak nås genom kortets text.
+            Scope-växeln ovanför styr vart det skrivs — Alla = katalogen,
+            Bara detta = det här kortet. */}
+        {CARD_TEXT_ROLES.includes(role) && (
+          <CardTextGroup
+            scope={scope}
+            ds={documentStyles}
+            ov={(overrides[cardIdOf(single.id)] && overrides[cardIdOf(single.id)].overrides) || {}}
+            setDs={(patch) => setDocumentStyle(patch)}
+            setOv={(patch) => ids.forEach((id) => setOverride(cardIdOf(id), 'productCard', patch))}
+            onSnapshot={onSnapshot}
+            clearBoth={() => {
+              onSnapshot?.();
+              if (isOverride) ids.forEach((id) => setOverride(cardIdOf(id), 'productCard', { cardTextScale: null, cardTextUniform: null }));
+              else setDocumentStyle({ cardTextScale: null, cardTextUniform: null });
+            }}
+          />
+        )}
+
         {/* The product title is the most guessable place (besides the image) to
             make ONE card bigger — so when a title is selected with "Just this"
             scope, surface the same per-card featured sizes. */}
@@ -1173,15 +1202,103 @@ export function LogoBody({ single, hasOverride, onSnapshot, onReplaceImage }) {
   );
 }
 
-export function CardBody({ single, extraIds = [], hasOverride, onSnapshot }) {
+// Kortets texter som EN grupp (kort `product-card-typography-scale`).
+//
+// Calle: "öka text storleken generellt för mina product cards texter, allihopa
+// samtidigt, som dom relaterade skillnaderna dom har … eller styra dom alla
+// till en och samma size."
+//
+// A−/A+ skalar ±10 % (samma gest som i Pages/Keynote). "Samma storlek" är ett
+// TILLSTÅND, inte en engångsknapp: slår man av det kommer skillnaderna tillbaka.
+// Raden längst ned visar de EFFEKTIVA storlekarna, LÄSTA ur resolvern — aldrig
+// härledda här (reference_measure_dont_derive).
+function CardTextGroup({ scope, ds, ov, setDs, setOv, onSnapshot, clearBoth }) {
+  const t = useT();
+  const isOverride = scope === 'override';
+  const docScale = ds.cardTextScale == null ? 1 : ds.cardTextScale;
+  const ownScale = isOverride ? (ov.cardTextScale == null ? 1 : ov.cardTextScale) : docScale;
+  const uniform = isOverride
+    ? (ov.cardTextUniform !== undefined ? ov.cardTextUniform : ds.cardTextUniform)
+    : ds.cardTextUniform;
+
+  const write = (patch) => { onSnapshot?.(); (isOverride ? setOv : setDs)(patch); };
+  const bump = (f) => {
+    const next = Math.min(2, Math.max(0.5, Math.round(ownScale * f * 100) / 100));
+    write({ cardTextScale: next });
+  };
+
+  // Effektiva storlekar — samma resolver som renderarna, samma nycklar.
+  const eff = scopedCardStyles(ds, isOverride ? { cardTextScale: ov.cardTextScale, cardTextUniform: ov.cardTextUniform } : null);
+  const px = (s) => String(s.fontSize || '').replace('px', '');
+  const sizes = [
+    [t('roleProductName'), px(nameStyle(eff))],
+    [t('rolePrice'), px(priceStyle(eff))],
+    [t('roleMeta'), px(metaStyle(eff))],
+    [t('roleDescription'), px(descStyle(eff))],
+  ];
+
+  return (
+    <>
+      <div className="pl-mono pl-caps" style={CHROME_HEAD}>{t('cardTextGroup')}</div>
+      <div style={ROW} data-card-text-scale={String(ownScale)}>
+        <span className="pl-mono pl-caps" style={LABEL}>{t('cardTextSize')}</span>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+          <button onClick={() => bump(1 / 1.1)} data-card-text="smaller" className="pl-mono"
+            style={{ width: 26, height: 24, cursor: 'pointer', background: 'var(--bg-3)', color: 'var(--fg)', border: '1px solid var(--rule-2)', fontSize: 11 }}>A−</button>
+          <span className="pl-mono" data-card-text-readout style={{ flex: 1, textAlign: 'center', fontSize: 11, color: 'var(--fg-2)' }}>
+            {Math.round(ownScale * 100)}%
+          </span>
+          <button onClick={() => bump(1.1)} data-card-text="larger" className="pl-mono"
+            style={{ width: 26, height: 24, cursor: 'pointer', background: 'var(--bg-3)', color: 'var(--fg)', border: '1px solid var(--rule-2)', fontSize: 13 }}>A+</button>
+        </div>
+      </div>
+      <ChromeSeg
+        seg="card-text-uniform"
+        label={t('cardTextSame')}
+        value={uniform == null ? 'off' : 'on'}
+        options={[{ value: 'off', label: t('optOff') }, { value: 'on', label: t('optOn') }]}
+        onChange={(v) => write({
+          // PÅ startar från namnets effektiva storlek — det är kortets ledande
+          // text, och den enda utgångspunkt som inte ser slumpmässig ut.
+          cardTextUniform: v === 'on' ? (Number(px(nameStyle(eff))) || 12) : null,
+        })}
+      />
+      {uniform != null && (
+        <div style={ROW}>
+          <span className="pl-mono pl-caps" style={LABEL}>{t('s3Size')}</span>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            <input type="range" min={6} max={40} value={uniform}
+              onChange={(e) => write({ cardTextUniform: Number(e.target.value) })}
+              style={{ flex: 1, accentColor: 'var(--accent)' }} />
+            <span className="pl-mono" style={{ fontSize: 11, width: 38, textAlign: 'right' }}>{uniform}px</span>
+          </div>
+        </div>
+      )}
+      <div className="pl-mono" data-card-text-sizes style={{ fontSize: 9, color: 'var(--fg-4)', margin: '0 0 10px', lineHeight: 1.6 }}>
+        {sizes.map(([n, v]) => `${n} ${v}`).join(' · ')}
+      </div>
+      {(ownScale !== 1 || uniform != null) && (
+        <button onClick={clearBoth} data-card-text="reset" className="pl-mono pl-caps"
+          style={{ width: '100%', padding: 6, marginBottom: 14, fontSize: 9, cursor: 'pointer', background: 'transparent', color: 'var(--fg-3)', border: '1px solid var(--rule-2)' }}>
+          {t('cardTextReset')}
+        </button>
+      )}
+    </>
+  );
+}
+
+export function CardBody({ single, extraIds = [], scope, hasOverride, onSnapshot }) {
   const t = useT();
   const overrides = useCatalogPageStore((s) => s.overrides);
   const setOverride = useCatalogPageStore((s) => s.setOverride);
   const clearOverride = useCatalogPageStore((s) => s.clearOverride);
+  const documentStyles = useCatalogPageStore((s) => s.documentStyles);
+  const setDocumentStyle = useCatalogPageStore((s) => s.setDocumentStyle);
   const rows = useTableStore((s) => s.rows);
 
   const ids = [single.id, ...extraIds];
   const ov = (overrides[single.id] && overrides[single.id].overrides) || {};
+  const isOverride = scope === 'override';
 
   // Linked-product readout — show a representative cell value without
   // re-deriving column semantics (first non-empty, non-image cell).
@@ -1192,12 +1309,32 @@ export function CardBody({ single, extraIds = [], hasOverride, onSnapshot }) {
         .find((c) => c && !/^https?:|^data:image|\.(png|jpe?g|webp|gif|svg)$/i.test(c)) || t('elRow', rid)
     : t('elRow', rid);
 
-  const bg = ov.backgroundColor || '#ffffff';
-  const borderC = (typeof ov.border === 'string' && (ov.border.match(/#[0-9a-fA-F]{3,8}|rgb[a]?\([^)]+\)/) || [])[0]) || '#e5e7eb';
-  const radius = ov.borderRadius != null ? parseFloat(ov.borderRadius) || 0 : 0;
-  const pad = ov.padding != null ? parseFloat(ov.padding) || 0 : 0;
+  // I "Alla kort"-läge läses och skrivs dokumentnycklarna; i "Bara detta"
+  // kortets egen override. Samma kontroller, två adresser.
+  const ds = documentStyles || {};
+  const bg = (isOverride ? ov.backgroundColor : ds.cardFillColor) || '#ffffff';
+  const borderC = isOverride
+    ? ((typeof ov.border === 'string' && (ov.border.match(/#[0-9a-fA-F]{3,8}|rgb[a]?\([^)]+\)/) || [])[0]) || '#e5e7eb')
+    : (ds.cardBorderColor || '#e5e7eb');
+  const radius = isOverride
+    ? (ov.borderRadius != null ? parseFloat(ov.borderRadius) || 0 : 0)
+    : (ds.cardRadius ?? 0);
+  const pad = isOverride
+    ? (ov.padding != null ? parseFloat(ov.padding) || 0 : 0)
+    : (ds.cardPadding ?? 0);
 
   const setOv = (patch) => { onSnapshot?.(); ids.forEach((id) => setOverride(id, 'productCard', patch)); };
+  const setDs = (patch) => { onSnapshot?.(); setDocumentStyle(patch); };
+  // Ett reglage skriver dit scope-växeln pekar.
+  const setFill = (hex) => (isOverride ? setOv({ backgroundColor: hex }) : setDs({ cardFillColor: hex }));
+  const setBorder = (hex) => (isOverride ? setOv({ border: `1px solid ${hex}` }) : setDs({ cardBorderColor: hex }));
+  const setRadius = (v) => (isOverride ? setOv({ borderRadius: `${v}px` }) : setDs({ cardRadius: Number(v) }));
+  const setPad = (v) => (isOverride ? setOv({ padding: `${v}px` }) : setDs({ cardPadding: Number(v) }));
+  const clearText = () => {
+    onSnapshot?.();
+    if (isOverride) ids.forEach((id) => setOverride(id, 'productCard', { cardTextScale: null, cardTextUniform: null }));
+    else setDocumentStyle({ cardTextScale: null, cardTextUniform: null });
+  };
 
   return (
     <div style={{ flex: 1, overflow: 'auto' }}>
@@ -1213,13 +1350,15 @@ export function CardBody({ single, extraIds = [], hasOverride, onSnapshot }) {
           {t('elFeatureCard', ids.length > 1 ? t('elNSelected', ids.length) : '')}
         </div>
 
-        <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--fg-3)', marginBottom: 10 }}>{t('elCardStyleOverride')}</div>
+        <CardTextGroup scope={scope} ds={ds} ov={ov} setDs={setDs} setOv={setOv} onSnapshot={onSnapshot} clearBoth={clearText} />
+
+        <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--fg-3)', marginBottom: 10 }}>{isOverride ? t('elCardStyleOverride') : t('elCardStyleAll')}</div>
 
         <div style={ROW}>
           <span className="pl-mono pl-caps" style={LABEL}>{t('s3Fill')}</span>
           <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-            <ColorField value={/^#[0-9a-f]{6}$/i.test(bg) ? bg : '#ffffff'} onChange={(hex) => setOv({ backgroundColor: hex })} title={t('elCardFill')} />
-            <input value={bg} onChange={(e) => setOv({ backgroundColor: e.target.value })}
+            <ColorField value={/^#[0-9a-f]{6}$/i.test(bg) ? bg : '#ffffff'} onChange={setFill} title={t('elCardFill')} />
+            <input value={bg} onChange={(e) => setFill(e.target.value)}
               className="pl-mono" style={FIELD} />
           </div>
         </div>
@@ -1227,8 +1366,8 @@ export function CardBody({ single, extraIds = [], hasOverride, onSnapshot }) {
         <div style={ROW}>
           <span className="pl-mono pl-caps" style={LABEL}>{t('s3Border')}</span>
           <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-            <ColorField value={/^#[0-9a-f]{6}$/i.test(borderC) ? borderC : '#e5e7eb'} onChange={(hex) => setOv({ border: `1px solid ${hex}` })} title={t('elCardBorder')} />
-            <input value={borderC} onChange={(e) => setOv({ border: `1px solid ${e.target.value}` })}
+            <ColorField value={/^#[0-9a-f]{6}$/i.test(borderC) ? borderC : '#e5e7eb'} onChange={setBorder} title={t('elCardBorder')} />
+            <input value={borderC} onChange={(e) => setBorder(e.target.value)}
               className="pl-mono" style={FIELD} />
           </div>
         </div>
@@ -1237,7 +1376,7 @@ export function CardBody({ single, extraIds = [], hasOverride, onSnapshot }) {
           <span className="pl-mono pl-caps" style={LABEL}>{t('s3Radius')}</span>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
             <input type="range" min={0} max={32} value={radius}
-              onChange={(e) => setOv({ borderRadius: `${e.target.value}px` })}
+              onChange={(e) => setRadius(e.target.value)}
               style={{ flex: 1, accentColor: 'var(--warn)' }} />
             <span className="pl-mono" style={{ fontSize: 11, width: 38, textAlign: 'right' }}>{radius}px</span>
           </div>
@@ -1247,7 +1386,7 @@ export function CardBody({ single, extraIds = [], hasOverride, onSnapshot }) {
           <span className="pl-mono pl-caps" style={LABEL}>{t('s3Padding')}</span>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
             <input type="range" min={0} max={40} value={pad}
-              onChange={(e) => setOv({ padding: `${e.target.value}px` })}
+              onChange={(e) => setPad(e.target.value)}
               style={{ flex: 1, accentColor: 'var(--warn)' }} />
             <span className="pl-mono" style={{ fontSize: 11, width: 38, textAlign: 'right' }}>{pad}px</span>
           </div>
