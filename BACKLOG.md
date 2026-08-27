@@ -6156,7 +6156,7 @@ CardBody med ± och "Same size", renderarna läser skalan på EN plats (roleTypo
 
 ---
 id: add-image-from-library
-status: todo
+status: done
 priority: P2
 tags: [editor, images, ux, opus]
 created: 2026-08-27
@@ -6292,7 +6292,7 @@ redan i ArrangePanel — exponera den i insert-ögonblicket.
 
 ---
 id: field-menu-alt-arrows
-status: todo
+status: done
 priority: P3
 tags: [catalog, a11y, opus]
 created: 2026-08-27
@@ -6305,19 +6305,39 @@ Alt+↑/↓ när selektionen är ett fält och `data-keyboard-scope` inte är ak
 
 ---
 id: ingest-replace-add-new-for-members
-status: todo
+status: done
 priority: P2
 tags: [ingest, ux, opus]
 created: 2026-08-27
 ---
-## Inloggad: "Ersätt · Lägg till · Ny katalog" i tolkningspanelen — resten av `ingest-url-into-own-brand-not-over-demo`
-Gästdelen är byggd (2026-08-27). För inloggade ersätter `importData` tabellen tyst. **Opus:**
-tre val i "Vi läste av", default Ny katalog när brandet har produkter, Ersätt kräver bekräftelse
-med antal. Samma tre för Excel/mapp/feed. Ångra-snapshotten finns redan.
+## Inloggad: "Ersätt · Lägg till · Nytt varumärke" i importen — resten av `ingest-url-into-own-brand-not-over-demo`
+
+### ✅ BYGGT 2026-08-27 — men kortets tredje option FÖLL på mätning
+Gästdelen var byggd; för inloggade ersatte `importData` tabellen tyst. Nu frågas det före
+skrivningen, med "Lägg till" som förval (det enda valet som inte kan förstöra något) och en
+bekräftelse på Ersätt som säger ANTALET rader som försvinner.
+
+🔑 **"Ny katalog" var ett falskt löfte.** Kortet föreslog det som ett sätt att skydda produkterna.
+Mätt: tabellen är nycklad på ARBETSYTAN (`wsKey(BASE_KEYS.table)` i useTableStore), en katalog äger
+bara DESIGNEN (`catalogKey()` → specialPages/documentStyles). `createCatalog` skriver det själv:
+"The table/images (per-brand) are unchanged." En ny katalog hade alltså skrivit över exakt samma
+tabell — ett val som LÅTER säkert och inte är det, vilket är värre än att inte erbjuda något.
+Det som faktiskt ger produkterna ett eget hem är ett nytt VARUMÄRKE (ny arbetsyta), precis vad
+gästvägen redan gör med `startOwnStoreBrand`.
+
+BYGGT: `src/lib/ingestTarget.js` (regeln: fråga bara när det finns något att förlora — inte tom
+tabell, inte gäst, inte ren designavläsning), `useTableStore.appendRows` (namnmatchade kolumner,
+nya rad-id:n så overrides inte följer med fel produkt), läge trådat genom `runIngestIntent` →
+`pullProductsFromUrl`, valsteget i `BrandIngestOverlay`. 12 unit-tester.
+
+KVAR (eget litet kort vid behov): tredje valet **Nytt varumärke** är förberett i `targetOptions`
+men avstängt i UI:t (`canCreateBrand: false`) — det kräver `useWorkspaceStore.createTeam` +
+byte + omladdning mitt i en import, och den kedjan ska mätas för sig innan den erbjuds. Samma
+tre val för Excel/mapp/feed när dörrarna delar väg.
 
 ---
 id: toolbar-appbar-consistency
-status: todo
+status: done
 priority: P3
 tags: [editor, design, opus]
 created: 2026-08-27
@@ -6326,8 +6346,22 @@ created: 2026-08-27
 Calle 2026-08-27: "se ifall det är oproffsiga ojämnheter i stil och font, marginal etc. …
 skillnader kan ju finnas, men måste väl vara motiverade då." **Mätt så långt:** app-bar 48 px,
 etiketter 11–12 px, caps 9 px; toolbar 33 px, 11 px, ADD caps 11. Ramarna är borta (2026-08-27).
-**Opus:** en tabell i DOM-mått per element (font, vikt, spacing, vaddering) för båda raderna,
-och antingen EN delad konstantuppsättning eller en motivering per avvikelse i koden.
+### ✅ BYGGT 2026-08-27 — mätt, och bara EN skillnad var oäkta
+MÄTT i DOM:en (`tests/e2e/chrome-consistency.spec.js`):
+
+| rad | höjd | versaletikett | kontrollhöjd | etikettfärg |
+|---|---|---|---|---|
+| app-bar | 48 | 11px / 0.88px / **vikt 500-600** | 31-33 | --fg-3 |
+| toolbar | 33 | 11px / 0.88px / **vikt 400** | 28 | --fg-2 |
+
+Den enda ÄKTA ojämnheten var versaletikettens VIKT: samma storlek, samma tracking, samma roll —
+två ställen som satte vikt var för sig. Nu läser båda `CAPS` i `src/lib/chromeMetrics.js`.
+
+De övriga fyra skillnaderna är MOTIVERADE och står kvar, med skälet skrivet i chromeMetrics.js
+så nästa städning inte "rättar" dem tillbaka: barhöjden (app-baren är appens ram, toolbaren hör
+till canvasen och ligger i linje med panelrubrikernas 33 px), kontrollhöjden (följer av barhöjden),
+etikettfärgen (app-barens versaler är NAVIGATION med två lägen, toolbarens är alltid tillgängliga
+kontroller) och EXPORT (enda primära åtgärden, inverterad med flit).
 
 ---
 id: field-label-case-rewrite

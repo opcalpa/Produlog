@@ -30,7 +30,11 @@ export default function LibraryPickerModal({ onSelect, onClose, initialRole = nu
   const folders = useImageStore((s) => s.folders);
   const customRoles = useImageStore((s) => s.customRoles);
   const [search, setSearch] = useState('');
-  const [filterRole, setFilterRole] = useState(initialRole);
+  // Rollfiltret sätts EN gång av anroparen (`initialRole`) och ändras aldrig
+  // härifrån — användaren växlar i stället mellan "bara den här rollen" och
+  // "alla, den här först" via showAllRoles. Setter borttagen 2026-08-27; den
+  // var död kod som såg ut som en glömd funktion.
+  const [filterRole] = useState(initialRole);
   const [showAllRoles, setShowAllRoles] = useState(!initialRole);
 
   const currentRoleInfo = filterRole ? resolveRole(filterRole, customRoles, t) : null;
@@ -70,6 +74,7 @@ export default function LibraryPickerModal({ onSelect, onClose, initialRole = nu
 
   return (
     <div
+      data-library-picker
       className="fixed inset-0 z-[55] bg-black/50 flex items-center justify-center p-8"
       onClick={onClose}
     >

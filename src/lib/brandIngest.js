@@ -29,6 +29,7 @@ import useImageStore from '../store/useImageStore';
 import useWorkspaceStore from '../store/useWorkspaceStore';
 import { importProductsFromUrl, brandFromTable } from './feedImport';
 import { captureIngestSnapshot } from './ingestSnapshot';
+import { INGEST_MODES } from './ingestTarget';
 import { mirrorCsvImagesToLibrary } from '../utils/mirrorCsvImages';
 import { FONT_LIST } from '../hooks/useGoogleFonts';
 
@@ -481,14 +482,23 @@ const hostOfUrl = (url) => {
 };
 
 /** Butiks-/feed-adress → produkter i tabellen. Delad av ingestProducts och ingestBoth. */
-async function pullProductsFromUrl(url, source = 'ingest') {
+async function pullProductsFromUrl(url, source = 'ingest', mode = INGEST_MODES.REPLACE) {
   const table = await importProductsFromUrl(url, { source });
   if (table.needsSignup) return { needLogin: true };
   // Serverns fel är redan skrivna för en människa ("det där ser ut som en
   // webbsida, inte en feed") — visa dem ordagrant hellre än en kod.
   if (table.error) return { userError: table.error };
 
-  useTableStore.getState().importData(table.headers, table.rows);
+  // VART den landar är användarens val när hen redan har produkter
+  // (`ingest-replace-add-new-for-members`). Förvalet uppströms är "Lägg till";
+  // 'replace' är kvar som default HÄR, eftersom varje befintlig anropare
+  // (onboarding, tom tabell, gäst med eget varumärke) menar just det.
+  let appended = null;
+  if (mode === INGEST_MODES.APPEND) {
+    appended = useTableStore.getState().appendRows(table.headers, table.rows);
+  } else {
+    useTableStore.getState().importData(table.headers, table.rows);
+  }
   // Samma spegling som CSV-, onboarding- och dialogvägen gör: bild-URL:erna
   // blir länkade poster i bildbiblioteket (ingen kopia, ingen lagring), taggade
   // med SKU så katalogen hittar dem. Saknades HÄR — den enda importvägen som
@@ -500,6 +510,8 @@ async function pullProductsFromUrl(url, source = 'ingest') {
     rows: table.rows.length,
     columns: table.headers.length,
     platform: table.platform,
+    mode,
+    appended: appended?.added ?? null,
     // `total` = vad butiken HAR, `rows` = vad vi tog. Utan skillnaden läser en
     // 24-raders katalog som att resten av sortimentet tappats bort.
     total: table.total,
@@ -623,7 +635,7 @@ export async function runIngestIntent(token, cls, payload = {}) {
         return { ok: true, kind: 'applyDesign', ...applied };
       }
       case 'ingestProducts': {
-        const out = await pullProductsFromUrl(url, source);
+        const out = await pullProductsFromUrl(url, source, payload.mode);
         if (!out.ok) return out;
         return { ...out, kind: 'ingestProducts', nav: 'data' };
       }
@@ -636,7 +648,7 @@ export async function runIngestIntent(token, cls, payload = {}) {
           // skärmdump + VLM) tar sekunder — sekventiellt hade dubblat väntan på
           // exakt det flöde som ska imponera.
           const [products, design] = await Promise.all([
-            pullProductsFromUrl(url, source),
+            pullProductsFromUrl(url, source, payload.mode),
             captureSiteDesign(url),
           ]);
           // 🔑 DE TVÅ BENEN HAR OLIKA GRINDAR. Produkthämtningen har en gästlana;

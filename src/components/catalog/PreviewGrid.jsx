@@ -3,6 +3,7 @@ import useFieldDrag from './useFieldDrag';
 import CategoryHeader from './CategoryHeader';
 import useCatalogPageStore from '../../store/useCatalogPageStore';
 import { applyStyle, overrideStyle, overrideImageSrc, overrideImgColor, cellElementId, nameElementId, cardElementId, imageElementId, eyebrowElementId, ruleElementId, cardTextMeta, cardBoxOverride, ROLE } from '../../lib/catalogOverrides';
+import { publishCardFieldOrder } from '../../lib/cardFieldOrderBus';
 import { nameStyle, priceStyle, descStyle, metaStyle, eyebrowStyle, imageTreatment, scopedCardStyles, cardBoxStyle } from './roleTypography';
 import { formatCellValue } from '../../utils/formatCell';
 import { pickTextColor, luminance } from '../../utils/contrast';
@@ -123,6 +124,9 @@ const PreviewGrid = forwardRef(function PreviewGrid(
       headers, textColumns: gridTextColumns, nameColIndex, descColIndex, priceColIndex,
     })
     : selectedColumns;
+  // Samma publicering som PreviewCards — se lib/cardFieldOrderBus.js.
+  if (onReorderField) publishCardFieldOrder(gridFieldOrder.filter((ci) => gridTextColumns.includes(ci)));
+
   const fieldDrag = useFieldDrag(
     onReorderField && ((from, to) => onReorderField(reorderCardFields(gridFieldOrder.filter((ci) => gridTextColumns.includes(ci)), headers, from, to))),
     fieldLabels,

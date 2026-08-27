@@ -47,6 +47,7 @@ import ReadinessGauge from './ReadinessGauge';
 import ClickToEditNudge from './ClickToEditNudge';
 import PreviewToolbar from './PreviewToolbar';
 import CanvasContextMenu from './CanvasContextMenu';
+import AddImageDialog from './AddImageDialog';
 import ImageReplaceDialog from './ImageReplaceDialog';
 import PageRail from './PageRail';
 import ReviewMode from './ReviewMode';
@@ -59,11 +60,14 @@ import SaveAsTemplateModal from './SaveAsTemplateModal';
 import { categoryMetaKey } from '../../lib/categoryMetaKeys';
 import { rowAnchorPageId, isRowAnchorPageId } from '../../lib/rowAnchorPages';
 import { findFreeElement, rowIdFromElementId } from './inspector/helpers';
+import { readCardFieldOrder } from '../../lib/cardFieldOrderBus';
 
 const MM_TO_PX = 3.78;
 // Object roles the right-click context menu acts on.
 const FREE_ROLES_CP = ['freeText', 'freeShape', 'freeImage'];
 const COVER_ROLES_CP = ['pageTitle', 'pageEyebrow', 'pageDescription', 'pageContact', 'pageLogo', 'coverDivider'];
+// Kortets fält — de roller Alt+↑/↓ flyttar.
+const CARD_FIELD_ROLES = ['productName', 'productPrice', 'productMeta', 'productDesc'];
 
 // Vilken STORE-sida en fysisk sida i DOM:en motsvarar. Specialsidor bär sitt id
 // direkt; en produktsida är härledd och har inget eget id — den representeras av
@@ -291,6 +295,9 @@ export default function CatalogPage({ forceBare = false } = {}) {
   }, [headers, selectedColumns, activeLang, groupBy, t]);
 
   const [editingPageId, setEditingPageId] = useState(null);
+  // + Lägg till → Bild öppnar tre dörrar (bibliotek/uppladdning/URL) i stället
+  // för filväljaren direkt — kort `add-image-from-library`.
+  const [addImageOpen, setAddImageOpen] = useState(false);
   // Right-click context menu for catalog objects ({ x, y, id, role } | null).
   const [objMenu, setObjMenu] = useState(null);
   // When the user clicks a specific element on a special page in preview, we
@@ -1039,6 +1046,52 @@ export default function CatalogPage({ forceBare = false } = {}) {
     return () => document.removeEventListener('keydown', onKey);
   }, []);
 
+  // Alt+↑/↓ flyttar det markerade FÄLTET — resten av
+  // `cowork-field-menu-move-up-down`, nu som tangentväg (`field-menu-alt-arrows`).
+  //
+  // Ordningen LÄSES från renderaren (cardFieldOrderBus), aldrig härleds här:
+  // den är resultatet av resolveCardFieldOrder över mallens regler, synliga
+  // kolumner och rollkolumner, och en andra uträkning hade gett "Flytta upp"
+  // en annan innebörd än ett drag uppåt.
+  //
+  // Alt (inte bara pil) för att pilarna redan nudgar fria objekt och flyttar
+  // markering i tabellen; Alt är den modifierare som är ledig på canvasen.
+  useEffect(() => {
+    function onKey(e) {
+      if (!e.altKey || (e.key !== 'ArrowUp' && e.key !== 'ArrowDown')) return;
+      const tag = (e.target?.tagName || '').toLowerCase();
+      if (tag === 'input' || tag === 'textarea' || e.target?.isContentEditable) return;
+      // En aktiv tangentbords-zon (t.ex. tabellens rutnät) äger sina pilar.
+      if (e.target?.closest?.('[data-keyboard-scope]')) return;
+
+      const sel = useCatalogSelectionStore.getState().selected;
+      if (sel.length !== 1) return;
+      if (!CARD_FIELD_ROLES.includes(sel[0].role)) return;
+
+      const order = readCardFieldOrder();
+      if (!order || order.length < 2) return;
+
+      // Element-id → kolumnindex. Namnet har ett eget id-format; övriga fält
+      // bär kolumnens header-id.
+      const id = sel[0].id;
+      let ci = -1;
+      const m = /::col-(.+)$/.exec(id);
+      if (m) ci = headers.findIndex((h) => String(h?.id) === m[1]);
+      else if (id.endsWith('::name')) ci = pickNameColumnIndex(headers);
+      if (ci < 0) return;
+
+      const at = order.indexOf(ci);
+      const target = order[at + (e.key === 'ArrowUp' ? -1 : 1)];
+      if (at < 0 || target === undefined) return;
+
+      e.preventDefault();
+      useCatalogPageStore.getState().snapshot();
+      setDocumentStyle({ cardFieldOrder: reorderCardFields(order, headers, ci, target) });
+    }
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [headers, setDocumentStyle]);
+
   // Phase 4.8 — lazy orphan GC: drop per-element overrides whose row/column
   // was deleted. Debounced + off the hot path (never on row-delete itself);
   // gcOverrides only touches `row-…` ids so category overrides survive.
@@ -1534,6 +1587,7 @@ export default function CatalogPage({ forceBare = false } = {}) {
         <PreviewToolbar
           zoom={zoom}
           onInsertElement={handleInsertElement}
+          onPickImage={() => setAddImageOpen(true)}
           onZoomIn={zoomIn}
           onZoomOut={zoomOut}
           onSetZoom={setZoom}
@@ -1681,6 +1735,13 @@ export default function CatalogPage({ forceBare = false } = {}) {
               useCatalogPageStore.getState().setImageOverride(inspectorImageTarget.id, inspectorImageTarget.role || 'productImage', img.src);
             }}
             onClose={() => setInspectorImageTarget(null)}
+          />
+        )}
+
+        {addImageOpen && (
+          <AddImageDialog
+            onInsert={({ src, width, height }) => handleInsertElement('image', { src, width, height })}
+            onClose={() => setAddImageOpen(false)}
           />
         )}
 

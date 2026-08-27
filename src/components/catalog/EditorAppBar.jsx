@@ -6,6 +6,7 @@
    parent's mode, Export dispatches the existing produlog:open-export
    event, Present calls the parent's presentation handler. */
 
+import { CAPS } from '../../lib/chromeMetrics';
 import { useState, useRef, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { supabase } from '../../lib/supabase';
@@ -153,6 +154,7 @@ export default function EditorAppBar({
   return (
     <div
       className="pl-root"
+      data-editor-appbar
       style={{ height: 48, background: 'var(--bg-2)', borderBottom: '1px solid var(--rule)', display: 'flex', alignItems: 'stretch', flexShrink: 0, color: 'var(--fg)' }}
     >
       {/* Workspace — mirrors the Navigation bar's block: the "P" app mark plus a
@@ -196,7 +198,7 @@ export default function EditorAppBar({
           className="pl-tt"
           data-tt={t('editorReview')}
           style={{
-            display: 'flex', alignItems: 'center', gap: 6, padding: '6px 10px', fontSize: 11, fontWeight: 500, cursor: 'pointer',
+            display: 'flex', alignItems: 'center', gap: 6, padding: '6px 10px', fontSize: CAPS.fontSize, fontWeight: CAPS.fontWeight, cursor: 'pointer',
             color: mode === 'review' ? 'var(--accent)' : 'var(--fg-2)',
             background: mode === 'review' ? 'var(--accent-tint)' : 'transparent',
             border: '1px solid ' + (mode === 'review' ? 'var(--accent)' : 'var(--rule-2)'),

@@ -7,6 +7,9 @@ import { readIngestSnapshot, restoreIngestSnapshot } from '../../lib/ingestSnaps
 import { trackActivation, FUNNEL } from '../../lib/activation';
 import useGuestModal from '../../store/useGuestModal';
 import InterpretationPanel from './InterpretationPanel';
+import useTableStore from '../../store/useTableStore';
+import useWorkspaceStore from '../../store/useWorkspaceStore';
+import { needsTargetChoice, targetOptions, INGEST_MODES } from '../../lib/ingestTarget';
 
 /* BrandIngestOverlay — the global "drop → detect → confirm → apply" layer.
 
@@ -157,10 +160,19 @@ export default function BrandIngestOverlay() {
     };
   }, [reset]);
 
-  const run = useCallback(async (token) => {
+  // VART produkterna ska landa, när användaren redan har några
+  // (`ingest-replace-add-new-for-members`). Frågan ställs FÖRE körningen: allt
+  // som skrivs är oåterkalleligt för den som inte hittar Ångra, och en
+  // inloggad med 300 produkter fick tidigare tabellen utbytt utan ett ord.
+  const [pendingToken, setPendingToken] = useState(null);
+  const [confirmReplace, setConfirmReplace] = useState(false);
+
+  const run = useCallback(async (token, mode) => {
     if (!dialog) return;
+    setPendingToken(null);
+    setConfirmReplace(false);
     setRunning(true);
-    const res = await runIngestIntent(token, dialog.cls, { ...dialog.payload, source: dialog.payload?.source || 'ingest-overlay' });
+    const res = await runIngestIntent(token, dialog.cls, { ...dialog.payload, mode, source: dialog.payload?.source || 'ingest-overlay' });
     setRunning(false);
     setDialog(null);
     if (res.needLogin) {
@@ -171,8 +183,17 @@ export default function BrandIngestOverlay() {
     setResult({ ...res, intent: token });
   }, [dialog]);
 
+  // Ett val som väljer läge om det behövs, annars kör direkt.
+  const pick = useCallback((token) => {
+    const rowCount = useTableStore.getState().rows.length;
+    const isGuest = useWorkspaceStore.getState().isGuest;
+    if (needsTargetChoice({ token, rowCount, isGuest })) setPendingToken(token);
+    else run(token);
+  }, [run]);
+
   const count = dialog?.cls?.meta?.files?.length || 0;
   const questionText = dialog ? t(dialog.cls.question, count) : '';
+  const existingRows = typeof window !== 'undefined' ? useTableStore.getState().rows.length : 0;
 
   return (
     <>
@@ -215,13 +236,49 @@ export default function BrandIngestOverlay() {
             <div style={{ fontSize: 18, fontWeight: 600, lineHeight: 1.35, marginBottom: 16 }}>
               <span style={{ color: 'var(--accent, #8b8bff)' }}>{t('ingestAha')} </span>{questionText}
             </div>
+            {pendingToken ? (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }} data-ingest-target>
+                <div style={{ fontSize: 13, color: 'var(--fg-2, #ccc)', marginBottom: 4, lineHeight: 1.5 }}>
+                  {t('ingestModeQuestion', existingRows)}
+                </div>
+                {targetOptions({ rowCount: existingRows, canCreateBrand: false }).map((o) => {
+                  const armed = o.mode === INGEST_MODES.REPLACE && confirmReplace;
+                  return (
+                    <button
+                      key={o.mode}
+                      data-ingest-mode={o.mode}
+                      onClick={() => {
+                        // Ersätt frågar EN gång till, och säger hur många rader
+                        // som försvinner. Ett tal gör risken verklig; ett
+                        // "är du säker?" gör den inte det.
+                        if (o.mode === INGEST_MODES.REPLACE && !confirmReplace) { setConfirmReplace(true); return; }
+                        run(pendingToken, o.mode);
+                      }}
+                      disabled={running}
+                      style={{
+                        textAlign: 'left', padding: '11px 13px', borderRadius: 11, cursor: running ? 'wait' : 'pointer',
+                        background: o.primary ? 'var(--accent, #6366f1)' : 'transparent',
+                        color: o.primary ? 'var(--bg, #0d0d12)' : (armed ? 'var(--bad, #ff6b6b)' : 'var(--fg, #fff)'),
+                        border: '1px solid ' + (o.primary ? 'var(--accent, #6366f1)' : (armed ? 'var(--bad, #ff6b6b)' : 'var(--rule-2, #444)')),
+                        opacity: running ? 0.6 : 1,
+                      }}
+                    >
+                      <div style={{ fontWeight: 600, fontSize: 14 }}>{armed ? t('ingestModeReplaceArmed') : t(o.labelKey)}</div>
+                      <div style={{ fontSize: 12, opacity: 0.8, marginTop: 2 }}>
+                        {armed ? t(o.confirmKey, ...(o.confirmArgs || [])) : t(o.descKey)}
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            ) : (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
               {dialog.cls.intents.map((it) => {
                 const meta = INTENT_META[it.token] || { label: it.token, desc: it.token };
                 return (
                   <button
                     key={it.token}
-                    onClick={() => run(it.token)}
+                    onClick={() => pick(it.token)}
                     disabled={running}
                     style={{
                       textAlign: 'left', padding: '11px 13px', borderRadius: 11, cursor: running ? 'wait' : 'pointer',
@@ -237,8 +294,9 @@ export default function BrandIngestOverlay() {
                 );
               })}
             </div>
+            )}
             <button
-              onClick={() => !running && setDialog(null)}
+              onClick={() => !running && (pendingToken ? (setPendingToken(null), setConfirmReplace(false)) : setDialog(null))}
               disabled={running}
               style={{
                 marginTop: 12, width: '100%', padding: '8px', borderRadius: 9, cursor: 'pointer',

@@ -816,6 +816,47 @@ const useTableStore = create(withMetaKeyMigration((set, get) => ({
     } catch { /* never break an import over bookkeeping */ }
   },
 
+  // Additiv RAD-sammanslagning — "Lägg till" vid en butiksimport (kort
+  // `ingest-replace-add-new-for-members`). Tidigare fanns bara importData, som
+  // ERSÄTTER tabellen: en inloggad med 300 produkter som läste in en ny
+  // butiks-URL förlorade dem tyst. Här behålls befintliga rader och kolumner;
+  // inkommande kolumner matchas på NAMN (nya läggs till sist), och varje
+  // inkommande rad blir en ny rad med värdena på rätt plats.
+  //
+  // Detta är avsiktligt "lägg till allt", inte "slå ihop dubbletter": att
+  // gissa vilka rader som är samma produkt är ett eget beslut (SKU-matchning)
+  // och hör hemma i kolumndoktorn, inte i en importknapp.
+  // Returnerar { added, columnsAdded } för ett ärligt kvitto.
+  appendRows(incomingHeaders, incomingRows) {
+    const { headers, rows } = get();
+    if (!Array.isArray(incomingHeaders) || !Array.isArray(incomingRows) || !incomingRows.length) {
+      return { added: 0, columnsAdded: 0 };
+    }
+    if (!headers.length) { get().importData(incomingHeaders, incomingRows); return { added: incomingRows.length, columnsAdded: incomingHeaders.length }; }
+    const norm = (v) => String(v ?? '').trim().toLowerCase();
+    const newHeaders = [...headers];
+    // Inkommande kolumnindex → index i den sammanslagna tabellen.
+    const map = incomingHeaders.map((h) => {
+      const at = newHeaders.findIndex((e) => norm(e?.name) === norm(h?.name));
+      if (at >= 0) return at;
+      const { role: _role, variantOf: _v, groupOf: _g, id: _id, ...rest } = h || {};
+      newHeaders.push({ ...rest, id: genId(), name: rest.name || `Column ${newHeaders.length + 1}`, type: rest.type || 'text' });
+      return newHeaders.length - 1;
+    });
+    const width = newHeaders.length;
+    const padded = rows.map((r) => (r.cells.length === width
+      ? r
+      : { ...r, cells: [...r.cells, ...Array(width - r.cells.length).fill('')] }));
+    const appended = incomingRows.map((r) => {
+      const cells = Array(width).fill('');
+      map.forEach((to, from) => { cells[to] = String(r.cells?.[from] ?? ''); });
+      return { ...r, id: genId(), cells };
+    });
+    set({ headers: newHeaders, rows: [...padded, ...appended] });
+    persist(get);
+    return { added: appended.length, columnsAdded: width - headers.length };
+  },
+
   // Additive column merge — brand-ingest "add as new columns" path. Joins the
   // NEW columns of a dropped sheet onto the EXISTING rows, matched by a key
   // column (SKU if present on both sides, else the first column). Never wipes:

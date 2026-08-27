@@ -3,6 +3,7 @@ import useFieldDrag from './useFieldDrag';
 import CategoryHeader from './CategoryHeader';
 import useCatalogPageStore from '../../store/useCatalogPageStore';
 import { applyStyle, overrideStyle, overrideImageSrc, overrideImgColor, cellElementId, nameElementId, cardElementId, imageElementId, cardTextMeta, cardBoxOverride, ROLE } from '../../lib/catalogOverrides';
+import { publishCardFieldOrder } from '../../lib/cardFieldOrderBus';
 import { nameStyle, descStyle, metaStyle, priceStyle, imageTreatment, fieldLabelStyle, scopedCardStyles, cardBoxStyle } from './roleTypography';
 import { formatCellValue } from '../../utils/formatCell';
 import { pickTextColor, luminance } from '../../utils/contrast';
@@ -169,6 +170,11 @@ const PreviewCards = forwardRef(function PreviewCards(
   const cardTextOrder = resolveCardFieldOrder(ds.cardFieldOrder, {
     headers, textColumns, nameColIndex, descColIndex, priceColIndex,
   });
+
+  // Tangentvägen (Alt+↑/↓) behöver EXAKT den här listan och kan inte räkna ut
+  // den själv — se lib/cardFieldOrderBus.js. Publiceras bara när editorn är
+  // med (onReorderField finns), så mät-passet och PDF:en är orörda.
+  if (onReorderField) publishCardFieldOrder(cardTextOrder);
 
   // A drag hands back the EXPLICIT id order. Deriving it here — from the order
   // actually on screen — is what makes dragging out of the smart order produce

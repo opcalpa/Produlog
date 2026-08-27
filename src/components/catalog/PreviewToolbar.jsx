@@ -4,6 +4,7 @@ import { resizeImage } from '../../utils/resizeImage';
 import FontPicker from './FontPicker';
 import ColorField from './ColorField';
 import { PANEL_BAR_H } from './PanelEdge';
+import { CAPS, TOOLBAR_CONTROL_H } from '../../lib/chromeMetrics';
 
 // Auto-seeded front/back page elements carry a _source linking them to a
 // profile / Brand Kit field (set when the user ticks the box in the Content
@@ -106,7 +107,7 @@ function ZoomControl({ zoom, onZoomIn, onZoomOut, onSetZoom, fitWidth, fitPage }
 // the page currently in view. Always available (no edit mode to enter); the
 // object lands selected so the user can drag/style it immediately. Collected
 // behind one button to keep the top bar tight.
-function AddMenu({ onInsert }) {
+function AddMenu({ onInsert, onPickImage }) {
   const [open, setOpen] = useState(false);
   const ref = useRef(null);
   useEffect(() => {
@@ -117,7 +118,11 @@ function AddMenu({ onInsert }) {
     document.addEventListener('keydown', onKey);
     return () => { document.removeEventListener('mousedown', onDown); document.removeEventListener('keydown', onKey); };
   }, [open]);
+  // Bild → tre dörrar (bibliotek / ladda upp / URL) när värden erbjuder dem.
+  // Utan `onPickImage` faller den tillbaka på den gamla filväljaren, så inget
+  // anrop någon annanstans kan gå sönder av den här ändringen.
   const pickImage = () => {
+    if (onPickImage) { onPickImage(); return; }
     const input = document.createElement('input');
     input.type = 'file'; input.accept = 'image/*';
     input.onchange = async (e) => {
@@ -141,7 +146,7 @@ function AddMenu({ onInsert }) {
   return (
     <div ref={ref} style={{ position: 'relative', flexShrink: 0 }}>
       <button onClick={() => setOpen((o) => !o)} title="Add object" data-add-menu-trigger className="pl-iconbtn pl-mono pl-caps"
-        style={{ display: 'flex', alignItems: 'center', gap: 6, width: 'auto', height: 28, padding: '0 10px', background: open ? 'var(--bg-3)' : 'transparent', border: 0, borderRadius: 0, color: 'var(--fg-2)', cursor: 'pointer', fontSize: 11 }}>
+        style={{ display: 'flex', alignItems: 'center', gap: 6, width: 'auto', height: TOOLBAR_CONTROL_H, padding: '0 10px', background: open ? 'var(--bg-3)' : 'transparent', border: 0, borderRadius: 0, color: 'var(--fg-2)', cursor: 'pointer', fontSize: CAPS.fontSize, fontWeight: CAPS.fontWeight }}>
         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><line x1="12" y1="5" x2="12" y2="19" /><line x1="5" y1="12" x2="19" y2="12" /></svg>
         Add
       </button>
@@ -215,6 +220,7 @@ function LangSwitcher({ langs, active, onSet, notice }) {
 export default function PreviewToolbar({
   zoom,
   onInsertElement,
+  onPickImage,
   onZoomIn,
   onZoomOut,
   onSetZoom,
@@ -346,7 +352,7 @@ export default function PreviewToolbar({
       </IconBtn>
 
       {/* Insert (modeless) — add a free object onto the page in view */}
-      {onInsertElement && (<>{divider}<AddMenu onInsert={onInsertElement} /></>)}
+      {onInsertElement && (<>{divider}<AddMenu onInsert={onInsertElement} onPickImage={onPickImage} /></>)}
 
       {/* Editing controls */}
       {editingPageId && (
