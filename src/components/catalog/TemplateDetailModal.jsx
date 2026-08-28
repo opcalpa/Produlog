@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { createPortal } from 'react-dom';
-import { MiniCatalogPreview, dsToPreviewStyles } from './templatePreview';
+import { MiniCatalogPreview, dsToPreviewStyles, templatePreviewStyles } from './templatePreview';
 
 // Per-template detail view (target: surfaces/template-detail.html, round-2).
 // Preview + system inspection + a SINGLE, undoable "Apply" — no Try / Replace /
@@ -87,8 +87,10 @@ export default function TemplateDetailModal({ template, isUser = false, onApply,
     return () => window.removeEventListener('keydown', onKey);
   }, [onPrev, onNext, onClose]);
 
-  const raw = template.styles || {};
-  const preview = isUser ? dsToPreviewStyles(raw) : raw;
+  // Inbyggda mallar går genom katalogens EGEN mappning (tpl-thumbnail-truth) —
+  // förut lästes `styles` rått här, så detaljvyn kunde visa rubrikfärg och
+  // papper som den applicerade katalogen aldrig får.
+  const preview = isUser ? dsToPreviewStyles(template.styles || {}) : templatePreviewStyles(template);
 
   const headingFont = preview.headingFont || preview.fontFamily || 'serif';
   const bodyFont = preview.fontFamily || 'sans-serif';
@@ -164,10 +166,10 @@ export default function TemplateDetailModal({ template, isUser = false, onApply,
             <div style={{ fontFamily: `"${bodyFont}", sans-serif`, fontSize: 12, marginBottom: 2 }}>Stonewashed linen, heavyweight</div>
             <div className="pl-mono" style={{ fontSize: 10, color: 'var(--fg-3)', marginBottom: 14 }}>Body · {bodyFont}</div>
             {/* role samples — set in the template's own role type, with YOUR data */}
-            {(raw.nameFontFamily || raw.priceFontFamily) && (
+            {(preview.nameFontFamily || preview.priceFontFamily) && (
               <div style={{ marginBottom: 22, padding: '8px 10px', background: 'var(--bg-3)', border: '1px solid var(--rule)' }}>
-                <div style={{ fontFamily: `"${raw.nameFontFamily || bodyFont}", sans-serif`, fontSize: 12, fontWeight: raw.nameFontWeight || '600', textTransform: raw.productNameTransform !== 'none' ? raw.productNameTransform : 'none', letterSpacing: raw.productNameSpacing ? `${raw.productNameSpacing / 10}px` : 'normal', marginBottom: 2 }}>{sampleName}</div>
-                <div style={{ fontFamily: `"${raw.priceFontFamily || bodyFont}", sans-serif`, fontSize: 10, fontWeight: raw.priceFontWeight || '400', letterSpacing: raw.priceLetterSpacing ? `${raw.priceLetterSpacing / 2}px` : 'normal', opacity: 0.75 }}>{samplePrice}</div>
+                <div style={{ fontFamily: `"${preview.nameFontFamily || bodyFont}", sans-serif`, fontSize: 12, fontWeight: preview.nameFontWeight || '600', textTransform: preview.productNameTransform !== 'none' ? preview.productNameTransform : 'none', letterSpacing: preview.productNameSpacing ? `${preview.productNameSpacing / 10}px` : 'normal', marginBottom: 2 }}>{sampleName}</div>
+                <div style={{ fontFamily: `"${preview.priceFontFamily || bodyFont}", sans-serif`, fontSize: 10, fontWeight: preview.priceFontWeight || '400', letterSpacing: preview.priceLetterSpacing ? `${preview.priceLetterSpacing / 2}px` : 'normal', opacity: 0.75 }}>{samplePrice}</div>
                 <div className="pl-mono" style={{ fontSize: 9, color: 'var(--fg-4)', marginTop: 5 }}>Name · Price — as your products render</div>
               </div>
             )}
@@ -181,11 +183,11 @@ export default function TemplateDetailModal({ template, isUser = false, onApply,
 
             <div style={sectionHeader}>Settings</div>
             <div style={{ marginBottom: 20 }}>
-              <Spec label="Layout" value={titleCase(raw.layout)} />
-              {raw.cardsPerRow != null && <Spec label="Cards per row" value={raw.cardsPerRow} />}
-              <Spec label="Category header" value={titleCase(raw.categoryHeaderStyle)} />
-              <Spec label="Border style" value={titleCase(raw.tableBorderStyle)} />
-              {raw.productImageRatio && <Spec label="Image ratio" value={raw.productImageRatio} />}
+              <Spec label="Layout" value={titleCase(preview.layout)} />
+              {preview.cardsPerRow != null && <Spec label="Cards per row" value={preview.cardsPerRow} />}
+              <Spec label="Category header" value={titleCase(preview.categoryHeaderStyle)} />
+              <Spec label="Border style" value={titleCase(preview.tableBorderStyle)} />
+              {preview.productImageRatio && <Spec label="Image ratio" value={preview.productImageRatio} />}
             </div>
 
             <div style={sectionHeader}>Apply</div>

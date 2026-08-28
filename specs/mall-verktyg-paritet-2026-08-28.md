@@ -228,8 +228,27 @@ Mallvärden utanför ett reglage:
 | Nyckel | Reglage | Mallvärde | Klämma | Verdikt |
 |---|---|---|---|---|
 | `sectionSpacing` | slider 0–40 (`DocumentStylePanel.jsx:194`) | luxury-noir **48** | hård | **nytt hål M** — rör användaren reglaget förstörs mallens värde |
-| `headerFontSize` | number 8–24 (`:68`) | 26, 32, 34, 36 (fyra mallar) | mjuk | ej hål om inskrivning fungerar — mät |
+| `headerFontSize` | number 8–24 (`:68`) | 26, 32, 34, 36 (fyra mallar) | mjuk | ej hål — se mätningen nedan |
 | `fontSize` | number 8–24 (`:58`) | japanese-margin 7 | mjuk | samma |
+
+### 8b. Mätt 2026-08-29 i Chrome 151 — sifferfältens klämma är MJUK
+
+Kördes mot den befintliga debug-instansen på :9003, med exakt samma elementform som panelens
+två fält och en lyssnare som speglar Reacts `onChange`:
+
+```
+UNDER min  — skriv 7 i fontSize (min=8) : {"value":"7","number":7,"valid":false,"lastEvent":["fs","7",7]}
+OVER max   — skriv 26 i headSize (max=24): {"value":"26","number":26,"valid":false,"lastEvent":["hs","26",26]}
+OVER max   — skriv 36                    : {"value":"36","number":36,"valid":false,"lastEvent":["hs","36",36]}
+```
+
+`e.target.value` når `onChange` orört; bara `checkValidity()` blir false, och den anropar vår kod
+aldrig. **Hål L finns alltså inte** — värdena var nåbara hela tiden, genom att skriva.
+
+Åtgärden ändrades men togs ändå: intervallen vidgades till **6–48** på båda fälten. Skälet är
+inte längre "värdet går inte att nå" utan att det DEKLARERADE intervallet motsade våra egna
+mallar (spinnern stannade före japanese-margins 7 pt och före fyra mallars rubrikstorlek), och
+att paritetsgrinden då blir EN regel utan specialfall för mjuk kontra hård klämma.
 
 ## 9. Domen — bugg eller saknad bekvämlighet
 
@@ -266,9 +285,27 @@ skriver.** Inga nya paneler; varje kontroll läggs där syskonen redan står.
 | S5 | J `accentColor` | ChromeColor "Accent" | DESIGN ▸ Format, raden under Sidbakgrund (`DocumentStylePanel.jsx:216`) | Skriver bara `accentColor`, inte `groupHeaderBg` (bandet har egen kontroll). Fem ytor följer: omslagsband, kicker, motiv fram/bak, kortlinjens standard |
 | S6 | I `coverImageTreatment` katalogbrett | "Alla sidor"-scope på Color-popupen | ImageColorControl (`elementBodies.jsx:205`) | preset→treatment: bw→mono, warm→warm-duotone, noir→noir-duotone. Sepia/Cool saknar katalogbrett värde → döljs i alla-scopet, eller läggs till i `COVER_TREATMENTS` |
 
-**Hål L** (`fontSize: 7`, `headingSize` > 24) är inte dömt: mät i webbläsaren om inskrivning
-under min / över max går igenom. Går det: inget hål, bara ett missvisande `min`. Går det inte:
-`min={6}` för att matcha textinspektorn, och `max` höjs till 48.
+**Hål L** (`fontSize: 7`, `headingSize` > 24) mättes 2026-08-29 och **var inget hål** — se §8b.
+
+## 9b. Utfall 2026-08-29 — tre kort byggda
+
+Calle godkände de tre tier-1-undantagen. Byggt, verifierat och deployat samma dag:
+
+| Kort | Vad som gjordes | Bevis |
+|---|---|---|
+| `tpl-thumbnail-truth` (B1) | `templatePreviewStyles()` i `templatePreview.jsx` är nu den ENDA vägen från en inbyggd mall till en miniatyr, och går genom `mapTemplateToDocumentStyles`. Fem call sites rättade (galleri-omslag, DNA-remsa, väljarpanelen, detaljvyn, onboarding, mobilens färgremsa). De fem döda nycklarna strukna: 11×`bgColor`, 11×`headingColor`, 11×`imageStyle`, 11×`tableStripeBg`, 10×`tableHeaderColor` = **54 rader** | Nollregression BEVISAD: ett tillfälligt test jämförde `mapTemplateToDocumentStyles` mot `HEAD`-versionen för alla 11 mallar — **identisk utdata**. design-lint 12/12 grön |
+| `tpl-parity-gate` (grindens tänder) | `src/data/templateKeyRegistry.js` (META / CONTROLLED med yta·gest·fil:rad / KNOWN_GAPS med backlog-id) + `tests/unit/templateParity.test.js` med fyra regler | **A/B-bevisad**: 5 test visar att grinden blir RÖD (påhittad nyckel, tal utanför reglaget, okänt enum-värde, okänt bildförhållande, nyckel som dör i mappningen) och grön på dagens elva |
+| `tpl-slider-ranges` (B3) | `sectionSpacing` slider `max` 40 → 60; sifferfälten 8–24 → 6–48 | Luxury Noirs 48 ryms nu; paritetsgrinden grön utan undantag för nyckeln |
+
+**Sidofynd, åtgärdat:** `npm run template:dna` — grind 2 i mallfabriken — hade varit **död sedan
+`6881b7f` (2026-08-26)**: `catalogTemplates.js` importerade `'../utils/contrast'` utan `.js`, och
+evals-harnessen kör under rå Node-ESM som inte löser ändelselösa importer (Vite gör det). Grinden
+föll alltså tyst i tre dygn. En teckens fix; DNA-körningen är åter grön (11 mallar, 0 utan eget
+uttryck, 0 under axel-kravet) och bekräftar att strykningen av de fem nycklarna inte rörde
+distinktheten.
+
+**Kvar parkerat** under Thor-regimen: `tpl-name-transform-control`, `tpl-cover-archetypes-selectable`,
+`tpl-card-anatomy-toggles`, `tpl-accent-swatch`, `tpl-treatment-all-pages`, `tpl-one-vocabulary`.
 
 ### Vad domen INTE gör
 

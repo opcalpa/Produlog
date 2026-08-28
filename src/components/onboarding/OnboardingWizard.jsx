@@ -5,6 +5,7 @@ import useImageStore from '../../store/useImageStore';
 import useCatalogPageStore from '../../store/useCatalogPageStore';
 import useProfileStore from '../../store/useProfileStore';
 import { CATALOG_TEMPLATES, mapTemplateToDocumentStyles } from '../../data/catalogTemplates';
+import { templatePreviewStyles } from '../catalog/templatePreview';
 import { trackActivation, FUNNEL } from '../../lib/activation';
 import {
   defaultHeaders as sampleHeaders,
@@ -127,7 +128,10 @@ function MiniTemplatePreview({ styles: s }) {
   };
   const dark = isDark(s.bgColor);
   const imgBg = dark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.06)';
-  const br = s.imageStyle === 'rounded' ? '3px' : '1px';
+  // Var `s.imageStyle === 'rounded' ? '3px' : '1px'`. Ingen mall satte 'rounded'
+  // och INGEN renderare läser imageStyle, så grenen gav alltid 1px och nyckeln
+  // är struken (tpl-thumbnail-truth).
+  const br = '1px';
   return (
     <div style={{ width: '100%', aspectRatio: '3 / 4', overflow: 'hidden', position: 'relative', backgroundColor: s.bgColor, padding: '10px 9px 8px' }}>
       <div style={{ fontFamily: `"${s.headingFont}", serif`, fontSize: '11px', fontWeight: 700, color: s.headingColor, letterSpacing: s.headingFont === 'Bebas Neue' || s.headingFont === 'Archivo Black' ? '1px' : '-0.01em', textTransform: s.headingFont === 'Bebas Neue' || s.headingFont === 'Archivo Black' ? 'uppercase' : 'none', lineHeight: 1.1, marginBottom: '5px' }}>
@@ -416,7 +420,7 @@ function TemplateStep({ template, setTemplate }) {
             style={{ padding: 0, border: '1.5px solid ' + (template?.id === tmpl.id ? 'var(--accent)' : 'var(--rule)'), background: 'var(--bg-2)', display: 'flex', flexDirection: 'column', cursor: 'pointer', transition: 'all 0.18s', textAlign: 'left' }}
           >
             <div style={{ position: 'relative' }}>
-              <MiniTemplatePreview styles={tmpl.styles} />
+              <MiniTemplatePreview styles={templatePreviewStyles(tmpl)} />
               {template?.id === tmpl.id && <span className="pl-chip acid" style={{ position: 'absolute', top: 8, left: 8 }}>{t('obSelectedChip')}</span>}
             </div>
             <div style={{ padding: '10px 12px 14px' }}>

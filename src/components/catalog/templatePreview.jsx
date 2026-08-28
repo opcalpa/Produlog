@@ -12,6 +12,7 @@
 //   personality, N-up) on the card itself.
 
 import { COVER_TREATMENTS } from '../../lib/coverTreatments';
+import { mapTemplateToDocumentStyles } from '../../data/catalogTemplates';
 import { NAME_PATTERNS, SKU_PATTERNS, priceColumnIndex } from '../../utils/cardColumns';
 
 export function isDarkColor(hex) {
@@ -24,6 +25,14 @@ export function isDarkColor(hex) {
 
 // User templates store the converted documentStyles shape, but MiniCatalogPreview
 // expects the CATALOG_TEMPLATES "styles" shape. Adapt for the thumbnail.
+//
+// 🔑 EN KÄLLA (tpl-thumbnail-truth, 2026-08-28). Den här adaptern är numera den
+// ENDA vägen till en miniatyr — även för inbyggda mallar, via
+// templatePreviewStyles() nedan. Förut läste galleriet mallens `styles` RÅTT,
+// och fem nycklar där (`bgColor`, `headingColor`, `imageStyle`, `tableStripeBg`,
+// `tableHeaderColor`) når aldrig katalogen: fyra mappas inte alls och den femte
+// härleds om. Kortet visade alltså färger sidan aldrig producerar. Mätning och
+// dom: specs/mall-verktyg-paritet-2026-08-28.md §4.
 export function dsToPreviewStyles(ds = {}) {
   return {
     bgColor: ds.catalogBgColor || ds.bgColor || '#ffffff',
@@ -37,14 +46,36 @@ export function dsToPreviewStyles(ds = {}) {
     tableStripeBg: ds.tableStripeBg || ds.catalogBgColor || '#ffffff',
     tableBorderColor: ds.borderColor || '#e5e5e5',
     tableBorderStyle: ds.tableBorderStyle || 'cells',
+    categoryHeaderStyle: ds.categoryHeaderStyle,
     color: ds.cellColor || '#333333',
     nameFontFamily: ds.nameFontFamily, nameFontWeight: ds.nameFontWeight, nameColor: ds.nameColor,
     priceFontFamily: ds.priceFontFamily, priceFontWeight: ds.priceFontWeight, priceColor: ds.priceColor,
     productNameTransform: ds.productNameTransform,
+    productNameSpacing: ds.productNameSpacing,
+    priceLetterSpacing: ds.priceLetterSpacing,
     productImageRatio: ds.productImageRatio,
     rowGap: ds.rowGap,
     layout: ds.layout,
     cardsPerRow: ds.cardsPerRow,
+    // Omslagets komposition — mappade nycklar, så gallerikortets omslag talar
+    // samma vokabulär som den riktiga framsidan.
+    coverAccent: ds.coverAccent,
+    coverImageTreatment: ds.coverImageTreatment,
+  };
+}
+
+// Den enda vägen från en INBYGGD mall till miniatyrstilar: genom exakt samma
+// mappning katalogen använder. Ett gallerikort kan därför inte visa ett värde
+// katalogen inte producerar.
+//
+// `previewImage` är gallerie-METADATA — den bor i `styles` men når aldrig
+// documentStyles (och ska inte göra det: den är ett fotografi för kortet, inte
+// en katalogstil). Därför bärs den över uttryckligen, inte tyst genom mappningen.
+export function templatePreviewStyles(template) {
+  if (!template) return {};
+  return {
+    ...dsToPreviewStyles(mapTemplateToDocumentStyles(template)),
+    previewImage: template.styles?.previewImage,
   };
 }
 
@@ -192,7 +223,7 @@ function CoverAccentMark({ kind, color }) {
 // mark, then a strip of REAL products in the template's role typography.
 // Portrait 3:4 like a real catalogue cover.
 export function TemplateCoverPreview({ template, products }) {
-  const s = template.styles || {};
+  const s = templatePreviewStyles(template);
   const isDark = isDarkColor(s.catalogBgColor || s.bgColor);
   const paper = s.catalogBgColor || s.bgColor || '#ffffff';
   const ink = s.headingColor || '#1a1a1a';
@@ -260,7 +291,7 @@ export function TemplateCoverPreview({ template, products }) {
 // design-judge rubric scores — the gallery and the eval harness speak one
 // language.
 export function TemplateDnaStrip({ template }) {
-  const s = template.styles || {};
+  const s = templatePreviewStyles(template);
   const palette = [
     ['Paper', s.catalogBgColor || s.bgColor],
     ['Heading', s.headingColor],

@@ -55,7 +55,13 @@ export default function DocumentStylePanel({ documentStyles, onDocumentStyleChan
         <span className="pl-mono pl-caps" style={LABEL}>{t('inspFontBody')}</span>
         <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
           <div style={{ flex: 1, minWidth: 0 }}><FontSelect value={s.fontFamily} onChange={(v) => set('fontFamily', v)} /></div>
-          <input type="number" min={8} max={24} value={s.fontSize}
+          {/* 6–48, inte 8–24. MÄTT i Chrome 151: type="number" klämmer MJUKT —
+              ett inskrivet 7 når onChange orört (bara checkValidity() blir
+              false, och den anropar vi aldrig). Värdena var alltså nåbara, men
+              spinnern stannade och det DEKLARERADE intervallet motsade våra
+              egna mallar (japanese-margin 7 pt; fyra mallar över 24 i rubrik).
+              Golvet 6 är samma som textinspektorns (tpl-slider-ranges). */}
+          <input type="number" min={6} max={48} value={s.fontSize}
             onFocus={(e) => e.target.select()}
             onChange={(e) => set('fontSize', Number(e.target.value))}
             className="pl-mono" style={{ ...FIELD, width: 44 }} />
@@ -65,7 +71,7 @@ export default function DocumentStylePanel({ documentStyles, onDocumentStyleChan
         <span className="pl-mono pl-caps" style={LABEL}>{t('inspFontHead')}</span>
         <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
           <div style={{ flex: 1, minWidth: 0 }}><FontSelect value={s.headerFontFamily} onChange={(v) => set('headerFontFamily', v)} /></div>
-          <input type="number" min={8} max={24} value={s.headerFontSize}
+          <input type="number" min={6} max={48} value={s.headerFontSize}
             onFocus={(e) => e.target.select()}
             onChange={(e) => set('headerFontSize', Number(e.target.value))}
             className="pl-mono" style={{ ...FIELD, width: 44 }} />
@@ -191,7 +197,11 @@ $1{t("inspBgRemove")}
             onChange={(v) => set('imageTextGap', v)} />
         )}
 
-        <ChromeSlider label={t("inspSection")} value={s.sectionSpacing ?? 16} min={0} max={40}
+        {/* max 60, inte 40: Luxury Noir sätter sectionSpacing 48, och en
+            <input type="range"> KLÄMMER hårt — första beröringen snäppte
+            värdet till 40 och mallens luft gick inte att få tillbaka
+            (tpl-slider-ranges). Samma tak som rad-/kolumngapet. */}
+        <ChromeSlider label={t("inspSection")} value={s.sectionSpacing ?? 16} min={0} max={60}
           onChange={(v) => set('sectionSpacing', v)} />
       </StyleGroup>
       )}

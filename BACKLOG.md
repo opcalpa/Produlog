@@ -30,16 +30,14 @@ användaren utan väg tillbaka) och **6 saknade bekvämligheter** med form och p
 Regeln som ska hindra att det händer igen: **Handarbetsgrinden** (CLAUDE.md SIL-regel 5,
 `.claude/skills/mallparitet/SKILL.md`).
 
-**Under Thor-regimen är allt parkerat utom tre** som föreslås som tier-1-undantag ("billigt,
-skyddar det vi visar i samtalen"): `tpl-thumbnail-truth` (galleriet är demons första
-smakögonblick och det ljuger), `tpl-parity-gate` (bara test + register, hindrar drift medan
-resten väntar) och `tpl-slider-ranges` (en siffra). Calle avgör. Det fjärde att bevaka i
-samtalen: frågar någon "varför är mina namn i versaler?" är `tpl-name-transform-control`
-inte längre parkerat.
+**✅ KLARA 2026-08-29 (Calles ja till de tre tier-1-undantagen):** `tpl-thumbnail-truth`,
+`tpl-parity-gate`, `tpl-slider-ranges`. De sex övriga är PARKERADE under Thor-regimen.
+Det som bevakas i samtalen: frågar någon "varför är mina namn i versaler?" är
+`tpl-name-transform-control` inte längre parkerat.
 
 ---
 id: tpl-thumbnail-truth
-status: todo
+status: done
 priority: P1
 tags: [template, trust, bug]
 created: 2026-08-28
@@ -66,7 +64,7 @@ smakögonblick slutar ljuga; kostnad en förmiddag.
 
 ---
 id: tpl-parity-gate
-status: todo
+status: done
 priority: P1
 tags: [template, tests, guardrail]
 created: 2026-08-28
@@ -99,7 +97,7 @@ timmes test som gör att Claude Design-mallar inte kan smuggla in privat vokabul
 
 ---
 id: tpl-slider-ranges
-status: todo
+status: done
 priority: P2
 tags: [template, ui, bug]
 created: 2026-08-28

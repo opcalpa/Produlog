@@ -148,7 +148,10 @@ export default function CatalogMobile({
             </div>
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
               {CATALOG_TEMPLATES.map((tpl) => {
-                const s = tpl.styles;
+                // Samma mappning som knappen APPLICERAR nedan — annars visar
+                // färgremsan en rubrikfärg katalogen aldrig får
+                // (tpl-thumbnail-truth).
+                const s = mapTemplateToDocumentStyles(tpl);
                 const active = activeTpl === tpl.id;
                 return (
                   <button
@@ -159,7 +162,7 @@ export default function CatalogMobile({
                     <div style={{ display: 'flex', height: 38, overflow: 'hidden', border: '1px solid var(--rule)' }}>
                       <span style={{ flex: 2, background: s.catalogBgColor || s.bgColor || '#ffffff' }} />
                       <span style={{ flex: 1, background: s.accentColor || '#000000' }} />
-                      <span style={{ flex: 1, background: s.headingColor || '#000000' }} />
+                      <span style={{ flex: 1, background: s.headerColor || s.cellColor || '#000000' }} />
                     </div>
                     <div>
                       <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--fg)' }}>{tpl.name}</div>

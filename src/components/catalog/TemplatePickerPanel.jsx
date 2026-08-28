@@ -6,7 +6,7 @@ import useProfileStore from '../../store/useProfileStore';
 import useUserTemplatesStore from '../../store/useUserTemplatesStore';
 import SaveAsTemplateModal from './SaveAsTemplateModal';
 import TemplateDetailModal from './TemplateDetailModal';
-import { MiniCatalogPreview, dsToPreviewStyles, sampleProductsFromTable } from './templatePreview';
+import { MiniCatalogPreview, dsToPreviewStyles, templatePreviewStyles, sampleProductsFromTable } from './templatePreview';
 import useTableStore from '../../store/useTableStore';
 
 /* Collect all unique Google Fonts used by templates and preload them */
@@ -183,7 +183,7 @@ export default function TemplatePickerPanel({ onApply, onApplyFull, onOpenSaveTe
         )}
         <div className="grid grid-cols-2" style={{ gap: 8 }}>
           {CATALOG_TEMPLATES.map((t) => (
-            <TemplateCard key={t.id} tpl={t} isActive={activeId === t.id} previewStyles={t.styles} onApply={applyBuiltIn} onDetails={() => setDetail({ tpl: t, isUser: false })} products={products} />
+            <TemplateCard key={t.id} tpl={t} isActive={activeId === t.id} previewStyles={templatePreviewStyles(t)} onApply={applyBuiltIn} onDetails={() => setDetail({ tpl: t, isUser: false })} products={products} />
           ))}
         </div>
       </div>
