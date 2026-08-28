@@ -65,6 +65,10 @@ function hittableBox(page, label) {
       if (!new RegExp(`(^|[^a-zA-Z])${text}`).test(row.textContent || '')) return false;
       const box = row.querySelector('input[type=checkbox]');
       if (!box) return false;
+      // Rulla FRAM raden först — en människa gör det också, och utan det beror
+      // träffbarheten på viewporthöjden: testet var grönt lokalt och rött i CI
+      // (smoke 2026-08-28) enbart för att raden låg under vikningen där.
+      box.scrollIntoView({ block: 'center' });
       const r = box.getBoundingClientRect();
       if (!r.width || !r.height) return false;
       return document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2) === box;
@@ -96,6 +100,8 @@ async function toggleColumn(page, label) {
       if (!new RegExp(`(^|[^a-zA-Z])${text}`).test(row.textContent || '')) continue;
       const box = row.querySelector('input[type=checkbox]');
       if (!box) continue;
+      // Se kommentaren i hittable(): rulla fram raden innan träffbarheten mäts.
+      box.scrollIntoView({ block: 'center' });
       const r = box.getBoundingClientRect();
       if (!r.width || !r.height) continue;
       if (document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2) !== box) continue;
