@@ -21,6 +21,99 @@ gav 409 på bokföringen, swald av fire-and-forget) — fixat med egen `guest_ke
 migrering applicerad, taket bevisat bita (10/10 → HTTP 429 + signup:true). Se 888e649.
 Kvar valfritt: sätt hemligheten `GUEST_ID_SALT` så en nyckelrotation inte nollställer gästtaken.
 
+## ▶ FÖRSLAG TILL NY ORDNING 2026-08-28 — efter Thor-briefen (förslag till Calle, inte beslut)
+
+Källor: `specs/anvandarfeedback-thor-2026-08-26.md` + `specs/launch-readiness-2026-08-27.md` +
+`specs/intervjukit-2026-08-28.md`. Två oberoende domar säger samma sak: bevisproblem, inte
+funktionsproblem. Ordningen nedan ersätter "NÄSTA ORDNING 2026-08-24" **om Calle säger ja**.
+Tills dess gäller den gamla. Ingen kod i tier 0–1.
+
+**Mätt 2026-08-28, det som gör ordningen nödvändig:** den enda varma leaden (Håkan, juli) har
+ett färdigt svar som aldrig skickades. Cathy Nordström väntar sedan 17 juni. Våg 2 (9 brands,
+färdiga utkast) skickades aldrig. Fyra spaningsrundor hittade 12 nordiska kandidater — ingen
+kontaktad. Under samma period: ~150 commits. Byggandet åt samtalen.
+
+**TIER 0 — den här veckan, noll kod**
+1. `ur-reply-warm-leads` — Håkan och Cathy får svar I DAG. Omskrivna från pitch till "får jag
+   fråga hur ni jobbar". Två samtal bokade.
+2. `ur-verify-contact-messages` — de två kontaktmeddelandena från 2026-05-21 (Paris-ateljé,
+   Frama) kom samma dag som ett testmejl. Svara; studsar det är de test. Om äkta: två samtal till.
+3. `ur-interview-sprint` — tio samtal på två veckor enligt intervjukitet §3, rang 1–5. Varje samtal
+   loggas i `specs/intervjuer/` samma dag; hypotestabellen (§5) uppdateras samma dag.
+
+**TIER 1 — löpande under sprinten, kod bara som svar på ett samtal**
+4. Buggar och förvirring som en intervjuperson stöter på LIVE i sessionen → `user-research`-kort
+   med citat. Byggs bara om två oberoende samtal träffar samma sak. Det är enda vägen till kod.
+5. `ur-hypothesis-review` — efter samtal 5 och 10: Fable läser loggarna och skriver om
+   `persona_vanessa` + `launch-readiness` mot det som sagts. Inte förr.
+
+**PARKERAT tills hypotestabellen har tio rader** (allt som var TIER 5–6, plus det nya):
+`cover-*`-spåret · `ai-studio-*` · `integrations-shopify-token` · `integrations-mcp-server` ·
+`chapter-scoped-layout` · `card-fields-checkbox-truth` skiva 2 · `hero-url-live-taste` ·
+`mobile-handoff-magic-link`. **Inte för att de är fel — för att vi inte vet vem de är till.**
+Två av dem (hero, magic-link) angriper en tratt vi mätt till noll; om samtalen visar att kunden
+inte kommer via Facebook-mobil är de fel investering, och det kostar två samtal att få veta.
+
+**Undantag som får byggas ändå (billigt, skyddar det vi visar i samtalen):** en tystnadsbrytare
+om en intervjuperson får en PDF som tystnar — det förstör ett samtal, inte bara en session.
+
+**Öppet, bara Calles:** löftet att inte koda · vilken produkt (den här ordningen antar Produlog
+för att intervjukitet gäller Produlog; väljs Renofine är kitet ändå återanvändbart med andra
+fem frågor) · enterprise-kilen, som ska förbli obesvarad tills §5 har tio rader.
+
+---
+id: ur-reply-warm-leads
+status: todo
+priority: P1
+tags: [user-research, outreach]
+created: 2026-08-28
+---
+## Svara Håkan och Cathy — de två varma leadsen som aldrig fick svar
+Håkans svar (`~/PA/Documents/Projekt/Produlog/hakan-svar-2026-07-10.txt`) står som "ej skickat"
+sedan 10 juli; tillbehörsfunktionen byggdes på hans fråga samma dag och han fick aldrig veta det.
+Cathy Nordström: LinkedIn-tråd 2026-06-17, "väntar svar". Båda skrivs om från pitch till
+intervjuförfrågan (kitet §2). Utfallet loggas i `outreach-intro-ask.md` + `specs/intervjuer/`.
+**End user:** ingen. **CTO:** två samtal för priset av två mejl; de enda med bevisad avsikt.
+
+---
+id: ur-verify-contact-messages
+status: todo
+priority: P2
+tags: [user-research, trust]
+created: 2026-08-28
+---
+## Är de två kontaktmeddelandena från 2026-05-21 äkta?
+`contact_messages` har två rader (Paris-ateljé som gör kataloger i InDesign; inköpare på Frama
+som vill boka demo för SS27) — daterade SAMMA dag som Claudes testmejl genom samma pipeline.
+Ingen har svarat dem. Svara båda; ett studs eller ett "va?" avgör. Är de äkta är de två samtal
+till och ett mycket dyrt tystnadsfel (tre månader utan svar på en demoförfrågan).
+**CTO:** om Frama-raden är äkta är det den enda inkommande köpsignalen i projektets historia.
+
+---
+id: ur-interview-sprint
+status: todo
+priority: P1
+tags: [user-research]
+created: 2026-08-28
+---
+## Tio samtal på två veckor — enligt intervjukitet
+Manus, kandidater (rankade), loggmall och hypotestabell: `specs/intervjukit-2026-08-28.md`.
+Klart när `specs/intervjuer/` har tio filer och §5 har tio rader per hypotes. Ingen kod under
+sprinten utom TIER 1-regeln. Efter samtal 5 och 10: `ur-hypothesis-review`.
+**End user:** ingen än — det är poängen. **CTO:** det här är det Creandum frågar efter.
+
+---
+id: ur-hypothesis-review
+status: todo
+priority: P1
+tags: [user-research, fable]
+created: 2026-08-28
+---
+## Fable läser loggarna efter samtal 5 och 10 — och skriver om personan
+Inte förr. Uppdaterar `persona_vanessa`, `launch-readiness-2026-08-27.md` och etiketterna i
+kitet §6 mot det som faktiskt sagts. Avgör om "NÄSTA ORDNING" ska skrivas om igen. Här, och
+först här, får enterprise-kilen ställas som fråga.
+
 ## ▶ NÄSTA ORDNING — beslutad av Calle 2026-08-24 (kör uppifrån och ned)
 
 Calles ord: "vill ta dom i denna ordning". Ordningen är REKOMMENDERAD, inte samma som
@@ -6657,9 +6750,21 @@ onChange) och panelen ritas om, så den syntetiska händelsen nådde inte React.
 **Steg 3 i planen var ett no-op:** Density-copyn säger bara "Normal / Minimal" och har aldrig lovat
 filtrering. Ingen i18n-ändring behövdes.
 
-### ⏳ SKIVA 2 KVAR — mallens förinställning, väntar på Calles smak
-`cardFieldPreset` på de sex minimal-mallarna, applicerad vid uttryckligt mallbyte genom EN
-ångra-historik. **Blockerad på ett val:** förinställningen ska vara `['name','price']` (min
-rekommendation — Cowork R2: ett produktkort utan pris läses som trasigt) eller bara `['name']`
-(Calles formulering i önskemålet). Skivan är destruktiv mot användarens fältval, så den byggs inte
-på en ogissad smak.
+### ✅ BESLUTAT 2026-08-28 (Calle) — SKIVA 2 avblockerad, men PARKERAD bakom användarsamtalen
+Calles princip, ordagrant i andemening: *mallens fältval ska vara byggt på precis samma sätt som om
+en duktig designer skapat katalogen från scratch i Produlog — placerat varje bild, valt vilka
+Product info-fält som är togglade. Visar mallen bara namn, då är bara Name togglat i Product
+info. Annars förstår inte användaren hur mallarna eller verktyget fungerar; det blir en
+backend/frontend-krock.* Jag håller med helt — det ÄR objektkontraktet tillämpat på fältvalet:
+det finns EN sanning (kryssrutorna), och mallen skriver den, den simulerar den inte.
+
+**Konsekvens för bygget:** `cardFieldPreset` är inte en lista över roller utan mallens
+faktiska kolumnval, skrivet till `catalogSelectedColumns` vid uttryckligt mallbyte, genom EN
+ångra-historik. Vilka fält varje minimal-mall visar (bara namn / namn+pris) är ett smakbeslut
+PER MALL — designögat för just den mallen — och tas i mallfilen, inte som en global regel.
+Min rekommendation kvarstår som default (namn+pris, Cowork R2), men mallens kurator får avvika.
+
+**Parkerad, inte påbörjad:** ~2 h Opus. Briefen 2026-08-28 (Thor) säger sluta koda tills tio
+samtal är loggade. Skiva 1 gjorde kryssrutan sann; skiva 2 är polish på en förmåga ingen extern
+användare bevisligen använder. Byggs när Calle säger till, eller när ett samtal visar att någon
+byter mall och blir förvirrad.
