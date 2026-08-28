@@ -123,6 +123,10 @@ export default forwardRef(function CatalogSidebar({
       <button
         onClick={() => handleTabClick(id)}
         className="pl-tt"
+        // Testets fäste på sidomenyns sektioner. Etiketten är copy och finns i
+        // två språk; att sikta på texten gjorde smoke röd 2026-08-27.
+        data-sidebar-section={id}
+        data-sidebar-open={open ? 'true' : 'false'}
         data-tt={open ? `${t(tab.labelKey)} · ${t('editorClickCollapse')}` : t(tab.labelKey)}
         style={{
           width: '100%', display: 'flex', alignItems: 'center', gap: 10,

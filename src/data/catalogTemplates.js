@@ -2,6 +2,17 @@ import { furnitureColor } from '../utils/contrast';
 /**
  * Premium Catalog Templates — Reverse-engineered from 19 reference catalogs.
  * 7 archetypes, each setting full per-role typography + layout + spacing.
+ *
+ * `cardFields` (valfritt): mallens EGET val av vilka textfält kortet visar,
+ * uttryckt semantiskt ('name' | 'price' | 'description' | 'sku') eftersom
+ * kolumnerna heter olika i varje katalog. Vid ett uttryckligt mallbyte skrivs
+ * det in i Product info-kryssrutorna (lib/templateCardFields.js), så mallens
+ * utseende ALLTID går att spåra i panelens inställningar — en användare ska
+ * kunna bygga exakt samma katalog för hand. Utelämnad = mallen har ingen åsikt
+ * och rör inte användarens val.
+ *
+ * Bild-, färg- och tillbehörskolumner rörs aldrig: de är egna objektslag med
+ * egna reglage, inte textfält mallen valt bort.
  */
 
 // Small hero image for the template gallery thumbnails (so each card shows a
@@ -13,6 +24,7 @@ export const CATALOG_TEMPLATES = [
   // 1. NORDIC MINIMAL — Muuto, HAY, COS, Arket
   {
     id: 'nordic-minimal',
+    cardFields: ['name', 'price'],
     name: 'Nordic Minimal',
     description: 'White canvas, serif + sans contrast, extreme whitespace',
     // Gallery-card cover statement + personality chips (design-DNA metadata,
@@ -153,6 +165,7 @@ export const CATALOG_TEMPLATES = [
   // 3. EDITORIAL RED — Bold portfolio, oversized type, single accent
   {
     id: 'editorial-red',
+    cardFields: ['name', 'price'],
     name: 'Editorial Bold',
     description: 'Oversized type, dramatic red accent, asymmetric layouts',
     coverLine: 'Issue 04.',
@@ -228,6 +241,7 @@ export const CATALOG_TEMPLATES = [
   // 4. LUXURY NOIR — UY Studio, Saint Laurent, Tom Ford
   {
     id: 'luxury-noir',
+    cardFields: ['name', 'price'],
     name: 'Luxury Noir',
     description: 'Dark backdrop, warm accents, dramatic studio lighting',
     coverLine: 'After dark.',
@@ -605,6 +619,7 @@ export const CATALOG_TEMPLATES = [
   // 9. NORDIC GRID — Tekla, HAY, Frama: den danska katalogtraditionen
   {
     id: 'nordic-grid',
+    cardFields: ['name', 'price'],
     name: 'Nordic Grid',
     description: 'Vitt papper, en grotesk, hårlinjer, två stora fotografier per sida',
     coverLine: 'Autumn 2026.',
@@ -690,6 +705,10 @@ export const CATALOG_TEMPLATES = [
   // 10. MONOCHROME LOOKBOOK — Acne Studios, A.PRESSE, COS
   {
     id: 'monochrome-lookbook',
+    // Först satt till ['name'] — en lookbook säljer på bilden. Mallens EGEN
+    // beskrivning på nästa rad säger tvärtom: "priset i mono är enda
+    // händelsen". Mallens uttalade avsikt vinner över min gissning.
+    cardFields: ['name', 'price'],
     name: 'Monochrome Lookbook',
     description: 'Svart och vitt, två breda fotografier per sida, priset i mono är enda händelsen',
     coverLine: 'Autumn 2026.',
@@ -769,6 +788,7 @@ export const CATALOG_TEMPLATES = [
   // 11. JAPANESE MARGIN — Muji, Kinfolk Japan, Nendo
   {
     id: 'japanese-margin',
+    cardFields: ['name', 'price'],
     name: 'Japanese Margin',
     description: 'Bred tom marginal, vertikal överrad, mycket liten geometrisk typ, kallneutralt papper',
     coverLine: 'Autumn 2026.',

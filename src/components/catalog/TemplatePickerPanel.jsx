@@ -44,6 +44,9 @@ function TemplateCard({ tpl, isActive, previewStyles, badge, onApply, onDetails,
   return (
     <div
       className="group"
+      // Testets fäste. Etiketten är copy och kan bli en hover-titel i morgon —
+      // det var precis så smoke-sviten blev röd 2026-08-27.
+      data-template-card={tpl.id}
       style={{
         position: 'relative', display: 'flex', flexDirection: 'column', overflow: 'hidden',
         border: '1px solid ' + (isActive ? 'var(--accent)' : 'var(--rule)'),

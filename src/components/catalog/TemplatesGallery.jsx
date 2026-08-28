@@ -4,6 +4,8 @@ import { templateApplyPatch } from '../../lib/applyTemplate';
 import useCatalogPageStore from '../../store/useCatalogPageStore';
 import useProfileStore from '../../store/useProfileStore';
 import useTableStore from '../../store/useTableStore';
+import useUiPrefsStore from '../../store/useUiPrefsStore';
+import { resolveTemplateCardFields } from '../../lib/templateCardFields';
 import DesignInspector from './DesignInspector';
 import TemplateDetailModal from './TemplateDetailModal';
 import { TemplateCoverPreview, TemplateDnaStrip, sampleProductsFromTable } from './templatePreview';
@@ -84,6 +86,16 @@ export default function TemplatesGallery({ workspaceName, onUseTemplate, onBlank
       current: useCatalogPageStore.getState().documentStyles,
     });
     setDocumentStyle(patch);
+    // Samma regel som i editorn: mallen skriver sitt fältval in i Product
+    // info-kryssrutorna, så panelen förklarar det man ser. Här finns ingen
+    // ångra-historik (vi är före editorn), men det är också ett medvetet
+    // "börja från den här mallen" — inget att ångra bort.
+    const cols = resolveTemplateCardFields(
+      t,
+      useTableStore.getState().headers,
+      useUiPrefsStore.getState().catalogSelectedColumns,
+    );
+    if (cols) useUiPrefsStore.getState().setPref('catalogSelectedColumns', cols);
     onUseTemplate?.(t);
   }
 

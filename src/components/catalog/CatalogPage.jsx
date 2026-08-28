@@ -61,6 +61,8 @@ import { categoryMetaKey } from '../../lib/categoryMetaKeys';
 import { rowAnchorPageId, isRowAnchorPageId } from '../../lib/rowAnchorPages';
 import { findFreeElement, rowIdFromElementId } from './inspector/helpers';
 import { readCardFieldOrder } from '../../lib/cardFieldOrderBus';
+import { CATALOG_TEMPLATES } from '../../data/catalogTemplates';
+import { resolveTemplateCardFields } from '../../lib/templateCardFields';
 
 const MM_TO_PX = 3.78;
 // Object roles the right-click context menu acts on.
@@ -1542,6 +1544,16 @@ export default function CatalogPage({ forceBare = false } = {}) {
           fullApplyPriorRef.current = null; // style apply → toast Undo uses useUndoRedo
           snapshot();
           setDocumentStyle(partial);
+          // Mallen skriver sitt eget fältval in i Product info-kryssrutorna, så
+          // panelen alltid förklarar det man ser (kort `card-fields-checkbox-truth`
+          // skiva 2). ETT snapshot() ovan täcker båda: `catalogSelectedColumns`
+          // ligger med i undo-skivan trots att den bor i en annan store — se
+          // registerUndoImpl-blocket överst i filen. Ett uttryckligt mallbyte är
+          // också enda vägen hit; omladdning och seed-återställning passerar
+          // aldrig den här callbacken, så ingen förlorar sitt val av misstag.
+          const tpl = CATALOG_TEMPLATES.find((t) => t.id === partial?.templateId);
+          const nextCols = resolveTemplateCardFields(tpl, headers, selectedColumns);
+          if (nextCols) setSelectedColumns(nextCols);
           setShowApplyToast(true);
           clearTimeout(applyToastTimerRef.current);
           applyToastTimerRef.current = setTimeout(() => setShowApplyToast(false), 6000);

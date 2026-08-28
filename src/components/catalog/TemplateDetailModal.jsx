@@ -124,7 +124,7 @@ export default function TemplateDetailModal({ template, isUser = false, onApply,
           <span className="pl-mono" style={{ fontSize: 10, color: 'var(--fg-3)' }}>/ {isUser ? 'Your templates' : titleCase(template.category || 'built-in')} / {template.name}</span>
           <span style={{ flex: 1 }} />
           <button onClick={onClose} className="pl-btn pl-btn-caps" style={{ fontSize: 10, color: 'var(--fg-3)' }}>Cancel</button>
-          <button onClick={onApply} className="pl-btn pl-btn-acid pl-btn-caps" style={{ fontSize: 10 }}>Apply template →</button>
+          <button onClick={onApply} data-template-apply className="pl-btn pl-btn-acid pl-btn-caps" style={{ fontSize: 10 }}>Apply template →</button>
         </div>
 
         {/* body */}
