@@ -21,6 +21,234 @@ gav 409 på bokföringen, swald av fire-and-forget) — fixat med egen `guest_ke
 migrering applicerad, taket bevisat bita (10/10 → HTTP 429 + signup:true). Se 888e649.
 Kvar valfritt: sätt hemligheten `GUEST_ID_SALT` så en nyckelrotation inte nollställer gästtaken.
 
+## ▶ MALL ↔ VERKTYG-PARITET 2026-08-28 — Opus mätte, Fable dömde (korten `tpl-*`)
+
+Källa: `specs/mall-verktyg-paritet-2026-08-28.md`. 63 nycklar i mallfilen: 8 metadata,
+34 med kontroll, **12 äkta hål**, 5 som aldrig når katalogen (utgångssiffran "46 hål" var ett
+tak med 34 falska träffar). Domen: **4 buggar** (panelen ljuger, eller mallen tar något ifrån
+användaren utan väg tillbaka) och **6 saknade bekvämligheter** med form och plats bestämda.
+Regeln som ska hindra att det händer igen: **Handarbetsgrinden** (CLAUDE.md SIL-regel 5,
+`.claude/skills/mallparitet/SKILL.md`).
+
+**Under Thor-regimen är allt parkerat utom tre** som föreslås som tier-1-undantag ("billigt,
+skyddar det vi visar i samtalen"): `tpl-thumbnail-truth` (galleriet är demons första
+smakögonblick och det ljuger), `tpl-parity-gate` (bara test + register, hindrar drift medan
+resten väntar) och `tpl-slider-ranges` (en siffra). Calle avgör. Det fjärde att bevaka i
+samtalen: frågar någon "varför är mina namn i versaler?" är `tpl-name-transform-control`
+inte längre parkerat.
+
+---
+id: tpl-thumbnail-truth
+status: todo
+priority: P1
+tags: [template, trust, bug]
+created: 2026-08-28
+---
+## Galleri-kortet visar färger katalogen aldrig producerar — miniatyren läser råa mallvärden
+**Mätt:** `bgColor`, `headingColor`, `imageStyle`, `tableStripeBg` sätts av alla 11 mallar och
+mappas ALDRIG av `mapTemplateToDocumentStyles`; `tableHeaderColor` mappas via
+`isLight(tableHeaderBg) ? s.color : s.tableHeaderColor` och **kastas i 10 av 11** (tabell i
+spec §4). Galleri-miniatyren läser dem rått (`src/components/catalog/templatePreview.jsx:109`,
+`:117`, `:148`) — så kortet visar rubrikfärg, papper och zebrarad som sidan aldrig får.
+**Fix (nollregression i katalogen):**
+1. `TemplatesGallery`/`TemplatePickerPanel`/`TemplateDetailModal` renderar miniatyren ur
+   `dsToPreviewStyles(mapTemplateToDocumentStyles(t))` — exakt den väg sparade användarmallar
+   redan går (`templatePreview.jsx:27`). En källa för både kort och katalog.
+2. Radera `bgColor`, `headingColor`, `imageStyle`, `tableStripeBg` ur alla 11 mallar, och
+   `tableHeaderColor` ur de 10 där den kastas (luxury-noir behåller: mörk header-bg). Härledningen
+   är regeln — den skyddar kontrast (nordic-minimals `#999999` på vitt = 2,85:1) och behålls.
+3. `OnboardingWizard.jsx:130` läser `s.imageStyle` — byt till en nyckel som finns eller ta bort
+   grenen. `chapters.js:24` och `dispositions.js` nämner `imageStyle` — mät om de gör något.
+**Verifiera:** design-lint grön (ingen katalogpixel ändras), och ett unit-test som säger att
+varje nyckel i varje mall överlever mappningen (blir grindens regel 2).
+**End user:** kortet i galleriet ser ut som katalogen du får. **CTO:** demons första
+smakögonblick slutar ljuga; kostnad en förmiddag.
+
+---
+id: tpl-parity-gate
+status: todo
+priority: P1
+tags: [template, tests, guardrail]
+created: 2026-08-28
+---
+## Handarbetsgrindens tänder — register + unit-test som fäller varje mallnyckel utan kontroll
+Regeln står i CLAUDE.md (SIL 5) och `.claude/skills/mallparitet/SKILL.md`; det här är det
+som gör den mekanisk. **Bara test + register, ingen produktkod.**
+**Register** `src/data/templateKeyRegistry.js`, tre klasser:
+- `META`: `id name description coverLine personality previewImage styles paletteStrategy`.
+- `CONTROLLED`: `{ key: { where: 'DocumentStylePanel.jsx:216 · DESIGN ▸ Format ▸ Sidbakgrund',
+  options?: [...] | () => import, min?, max?, mapsTo?: 'headerFontFamily' } }`. Enum-listor
+  IMPORTERAS från kontrollen där den finns (`PAGE_LAYOUTS.front.options`, `DIVIDER_VARIANTS`),
+  skrivs aldrig av. Utgångslistan = spec §2 (34 nycklar).
+- `KNOWN_GAPS`: `{ key: 'tpl-<kort-id>' }`. Utgångslistan = spec §3 (12 hål) minus det som
+  byggts.
+**Test** `tests/unit/templateParity.test.js`:
+1. Varje nyckel i varje `CATALOG_TEMPLATES[i].styles` ∈ META ∪ CONTROLLED ∪ KNOWN_GAPS. Annars:
+   `"nordic-grid.styles.foo: ny nyckel utan klass — registrera i templateKeyRegistry.js"`.
+2. Varje enum-värde ∈ `options`; varje tal ∈ [min, max]. Fäller i dag `sectionSpacing: 48`
+   (luxury-noir) och `coverLayout: type-led|band-bottom|frame` tills deras kort är klara —
+   de står i KNOWN_GAPS med id, så testet är grönt men VET.
+3. Varje nyckel i `styles` (utom META) finns i `mapTemplateToDocumentStyles(t)` — direkt eller
+   via `mapsTo`. Hög 4 kan inte återuppstå.
+4. Varje `KNOWN_GAPS`-id finns i BACKLOG.md med `status: todo|doing`; är kortet `done` faller
+   testet: `"tpl-slider-ranges är klart — ta bort sectionSpacing ur KNOWN_GAPS"`.
+**Verifiera:** testet rött på en påhittad nyckel, rött på `sectionSpacing: 99`, rött på
+`coverLayout: 'foo'`, grönt på dagens 11 mallar. Körs i CI:s unit-jobb.
+**End user:** ingen direkt — men varje framtida mall går att bygga för hand. **CTO:** en
+timmes test som gör att Claude Design-mallar inte kan smuggla in privat vokabulär.
+
+---
+id: tpl-slider-ranges
+status: todo
+priority: P2
+tags: [template, ui, bug]
+created: 2026-08-28
+---
+## Sektionsavståndets reglage klämmer bort luxury-noirs värde — och två sifferfält ska mätas
+**Mätt:** `sectionSpacing` är en `<input type="range">` 0–40 (`DocumentStylePanel.jsx:194`);
+luxury-noir sätter 48. Range klämmer hårt: första beröringen snäpper till 40, ingen väg
+tillbaka till mallens värde. **Fix:** `max={60}`, samma som rad-/kolumngap.
+**Mät i webbläsaren (odömt):** `fontSize` min 8 (`:58`) mot japanese-margins 7, och
+`headerFontSize` max 24 (`:68`) mot 26/32/34/36 i fyra mallar — `type="number"` klämmer mjukt
+(spinnern stannar, inskrivning går igenom `onChange`?). Går inskrivning igenom: bara ett
+missvisande `min`, låt vara. Går den inte: `min={6}` (textinspektorns golv, `elementBodies.jsx:813`)
+och `max={48}`.
+**End user:** drar du i "Section" på Luxury Noir förstörs inte mallens luft. **CTO:** en siffra.
+
+---
+id: tpl-name-transform-control
+status: todo
+priority: P2
+tags: [template, inspector, bug]
+created: 2026-08-28
+---
+## Sex mallar skriver produktnamnen i VERSALER och det går inte att stänga av — namnen är hennes
+**Mätt:** `productNameTransform: 'uppercase'` i tokyo-precision, luxury-noir, warm-sand,
+swiss-index, nordic-grid, monochrome-lookbook. Renderas av `roleTypography.js:75`. Ingen
+kontroll skriver nyckeln. Dispositionsmodellen: produktnamn är IDENTITET (hennes), inte form
+(mallens) — mallen skriver om hennes data utan återväg. Bugg, inte stil.
+**Fix — i textinspektorn, scope "Alla produktnamn", samma rad som familj/vikt/färg:**
+1. `src/lib/inspectorTextStyle.js:36`: `GLOBAL_KEYS.productName.transform = 'productNameTransform'`,
+   `.spacing = 'productNameSpacing'`; `GLOBAL_KEYS.productPrice.spacing = 'priceLetterSpacing'`;
+   `GLOBAL_KEYS.productDesc.opacity = 'descOpacity'`.
+2. `supportedFields(role, 'global')` lägger till `'transform'` / `'spacing'` / `'opacity'` BARA
+   för roller som har nyckeln (priset har ingen transform → visas inte; ärlig panel).
+3. `globalPatch`: `transform` → `{ [keys.transform]: value }` (`none|uppercase|capitalize`);
+   `spacing` → em×100 som heltal 0–20; `opacity` → 30–100.
+4. TextBody (`elementBodies.jsx` ~813): seg **Aa / AA / Aa-Versal** för transform, slider
+   "Spärr" med enheten synlig (override-scopet skriver px via `overridePatch:132` — global
+   är em/100; visa enheten, konvertera inte tyst), slider "Opacitet".
+5. `effectiveControls` läser tillbaka rätt värde så seg/slider visar mallens läge.
+**Verifiera:** välj ett namn på nordic-grid → "Alla" → Aa → alla namn i normal skrift; Ångra
+ett steg → versaler igen. Unit-test på `globalPatch` för de tre nya fälten.
+Täcker hål A + S1 + S2 i spec §9.
+**End user:** dina produktnamn ser ut som du skrev dem, om du vill. **CTO:** bevaka i
+samtalen — frågar någon om versalerna är detta inte längre parkerat.
+
+---
+id: tpl-cover-archetypes-selectable
+status: todo
+priority: P2
+tags: [template, cover, inspector]
+created: 2026-08-28
+---
+## Åtta av elva mallars omslag går inte att välja — type-led, band-bottom och frame saknas i väljaren
+**Mätt:** `PAGE_LAYOUTS.front.options` (`src/lib/pageLayouts.js:33`) har `center-low,
+bottom-left, top-left, panel, split-left`. Mallarna använder `type-led` (5), `band-bottom` (2),
+`frame` (1). "Följ mallen" renderar rätt, så väljaren ljuger inte — men hon kan inte välja åtta
+mallars omslag, och inte ge en mall en annan malls omslag. Mallen gör något panelen inte kan
+uttrycka = definitionen av bugg (spec §9 B4).
+**Fix:**
+1. Tre rader i `PAGE_LAYOUTS.front.options`: `type-led` (i18n `elLayoutTypeLed` finns redan
+   för säsong), `band-bottom`, `frame`.
+2. Tre wireframes i `LayoutThumb.jsx` (`front:type-led` kan återanvända `season:type-led`,
+   `:119`; `band-bottom` = bild upptill + solitt band med två linjer nedtill; `frame` =
+   streckad ram + centrerad text).
+3. **Åker med (S3 i spec §9):** `coverFrame` som toggle "Ram" i CoverBodys Element-sektion
+   (`elementBodies.jsx:263`), per sida via `setPageColors` — kräver att `FrontCoverContent.jsx:258-259`
+   läser `pageColors.coverFrame ?? ds.coverFrame` (i dag bara `ds`). `coverAlign` som seg ◧ ▣
+   under upplägget, DOKUMENTBRETT (`setDocumentStyle`) eftersom TOC/baksida/säsong/brand läser
+   samma nyckel (`TocAutoContent.jsx:24`, `BackCoverContent.jsx:48`, `SeasonContent.jsx:78`).
+**Verifiera:** på luxury-noir välj type-led → omslaget byter; välj "Följ mallen" → center-low
+igen; paritetstestets enum-kontroll grön utan KNOWN_GAPS-post. e2e: väljaren har 9 alternativ.
+**End user:** du kan välja vilket omslag som helst ur biblioteket till vilken mall som helst.
+
+---
+id: tpl-card-anatomy-toggles
+status: todo
+priority: P3
+tags: [template, inspector]
+created: 2026-08-28
+---
+## Kicker och linjen under namnet går inte att tända eller släcka — kortets delar saknar på/av
+**Mätt:** `cardEyebrow` och `cardRule` sätts bara av luxury-noir, renderas bara av grid
+(`PreviewGrid.jsx:397`, `:443`). Linjens färg/tjocklek/längd/opacitet HAR kontroller
+(`pageBodies.jsx:297-318`) — men bara när linjen redan finns. Bekvämlighet (S4).
+**Fix:** CardBody ("Alla kort", `elementBodies.jsx`), ny grupp "Kortets delar": toggles
+**Kicker** → `cardEyebrow`, **Linje under namnet** → `cardRule`. Visas **bara** när
+`pickRenderer(ds) === 'grid'` — regel 3 i Handarbetsgrinden: en kontroll vars nyckel den
+aktiva renderaren ignorerar får inte visas. Byter hon till cards försvinner gruppen, med
+en hint "finns i rutnätsläget".
+**End user:** vill du ha kategorinamnet som liten rad ovanför produkten, eller inte, är det
+ditt val — på alla mallar, inte bara Luxury Noir.
+
+---
+id: tpl-accent-swatch
+status: todo
+priority: P3
+tags: [template, design, color]
+created: 2026-08-28
+---
+## Accentfärgen går bara att ändra paketerad — en egen ruta under Sidbakgrund
+**Mätt:** `accentColor` driver omslagets band (`FrontCoverContent.jsx:344`), motiven fram/bak
+(`:256`, `BackCoverContent.jsx:73`), kickerns färg (`roleTypography.js:152`) och kortlinjens
+standard (`PreviewGrid.jsx:454`). Enda skrivvägen är Palette Library / "Använd varumärkesfärger"
+som byter hela paletten (`PaletteLibrary.jsx:22` → `paletteMapping.js:168`). Kategorirubrikens
+Bg-fält skriver `groupHeaderBg`, en annan nyckel. `CustomThemeEditor` har ett fält som HETER
+accentColor men skriver appens tema (`uiPrefs`), inte katalogen. Bekvämlighet (S5).
+**Fix:** `ChromeColor` "Accent" i DESIGN ▸ Format, raden under Sidbakgrund
+(`DocumentStylePanel.jsx:216`), skriver bara `accentColor`. Rör inte `groupHeaderBg` (bandet
+har egen kontroll på kategorirubriken).
+**End user:** en ruta för "den där färgen" som återkommer på omslaget och i detaljerna.
+
+---
+id: tpl-treatment-all-pages
+status: todo
+priority: P3
+tags: [template, cover, images]
+created: 2026-08-28
+---
+## Bildbehandlingen (mono/warm/noir) finns per bild men inte "alla sidor"
+**Mätt:** `coverImageTreatment` sätts av 7 mallar och läses katalogbrett (`coverTreatments.js:18`).
+Color-popupen på ett omslag (`elementBodies.jsx:205`, `ImageColorControl`) skriver per bild.
+Bekvämlighet (S6): mallens värde renderas, per-bild-vägen finns; det som saknas är att byta
+för alla specialsidor på en gång.
+**Fix:** "Alla sidor"-scope i `ImageColorControl` (samma Alla/Just this-mönster som text):
+preset→treatment `bw→mono`, `warm→warm-duotone`, `noir→noir-duotone`, `true→''`. Sepia/Cool
+har inget katalogbrett värde: dölj dem i alla-scopet, eller lägg till dem i `COVER_TREATMENTS`
+(då får de även mallvokabulär).
+**End user:** gör alla omslagsfoton svartvita med ett klick, inte fyra.
+
+---
+id: tpl-one-vocabulary
+status: todo
+priority: P4
+tags: [template, architecture]
+created: 2026-08-28
+---
+## EN mallvokabulär — inbyggda mallar i samma form som sparade användarmallar
+**Mätt:** sparade användarmallar lagras redan som `documentStyles`-nycklar
+(`useUserTemplatesStore`, adaptern `dsToPreviewStyles` i `templatePreview.jsx:27`). Inbyggda
+mallar har en egen vokabulär som `mapTemplateToDocumentStyles` översätter med **sju namnbyten**
+och två härledningar (spec §5). Två vokabulärer för samma sak är roten till hög 4 och till att
+paritet inte kunde mätas på nyckelnamn. PARKERAT: refaktor av 11 mallar + mappning + evals-
+fixtures; mät `src/lib/applyTemplate.js` och `evals/template-dna` (55 style-fält) först —
+DNA-axlarna läser mallens vokabulär.
+**Riktning:** `CATALOG_TEMPLATES[i].styles` blir ett rent `documentStyles`-patch; mappningen
+försvinner; grinden mäter mot en enda vokabulär. Görs efter att `tpl-parity-gate` finns, så
+refaktorn har ett nät.
+**CTO:** ingen kundnytta i sig — tar bort en hel defektklass.
+
 ## ▶ FÖRSLAG TILL NY ORDNING 2026-08-28 — efter Thor-briefen (förslag till Calle, inte beslut)
 
 Källor: `specs/anvandarfeedback-thor-2026-08-26.md` + `specs/launch-readiness-2026-08-27.md` +

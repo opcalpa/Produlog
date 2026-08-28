@@ -202,8 +202,106 @@ producerar.
 Utgångssiffran "46 hål" var alltså ett tak med **34 falska träffar**. Det verkliga talet är **12**,
 plus 5 nycklar av en helt annan sort: de har inte fel kontroll, de har fel *destination*.
 
-## 7. Vad den här filen INTE gör
+## 7. Vad §1–6 INTE gör
 
-Den dömer inte om ett hål är en bugg (mallen uttrycker något panelen inte kan säga) eller en
-saknad bekvämlighet (en spak vi inte hunnit bygga). Den föreslår ingen kontrollform, ingen
-placering och ingen prioritet. Det är nästa steg, och det är Fables.
+§1–6 (Opus, mätning) dömer inte. Domen står i §8–9 (Fable, samma dag).
+
+---
+
+# DEL 2 — DOMEN (Fable, 2026-08-28)
+
+## 8. Två kompletterande mätningar som ändrar bilden
+
+Reglagens **gränser** mättes inte i del 1. De avgör om ett hål är verkligt:
+
+- `ChromeSlider` är `<input type="range">` (`panelControls.jsx:92`) → **hård klämma**. Ett
+  mallvärde utanför intervallet går inte att nå, och första beröringen av reglaget snäpper
+  värdet in i intervallet utan väg tillbaka.
+- Sifferfälten (`fontSize`, `headerFontSize`) är `<input type="number" min max>` → **mjuk
+  klämma**: spinnern stannar, men inskrivet värde går igenom `onChange`. Overifierat i
+  webbläsare; antas mjuk.
+- Textinspektorns storleksreglage går 6–72 (`elementBodies.jsx:813`) → `priceFontSize: 7` och
+  `descFontSize: 7` (fem mallar) ÄR nåbara. Hål L i §3 var för brett formulerat.
+
+Mallvärden utanför ett reglage:
+
+| Nyckel | Reglage | Mallvärde | Klämma | Verdikt |
+|---|---|---|---|---|
+| `sectionSpacing` | slider 0–40 (`DocumentStylePanel.jsx:194`) | luxury-noir **48** | hård | **nytt hål M** — rör användaren reglaget förstörs mallens värde |
+| `headerFontSize` | number 8–24 (`:68`) | 26, 32, 34, 36 (fyra mallar) | mjuk | ej hål om inskrivning fungerar — mät |
+| `fontSize` | number 8–24 (`:58`) | japanese-margin 7 | mjuk | samma |
+
+## 9. Domen — bugg eller saknad bekvämlighet
+
+**Skiljelinjen.** En kontroll är en *bugg* om något av två gäller:
+1. **Panelen ljuger** — en yta visar ett tillstånd som renderingen inte producerar (kryssrutans
+   defektklass).
+2. **Mallen tar något ifrån användaren utan väg tillbaka** — hennes egna data eller ett värde
+   hon hade, ändras eller går förlorat och ingen kontroll kan återställa det.
+
+Allt annat där panelen bara är *tyst* (nyckeln renderas, ingen kontroll finns, inget ljuger,
+inget förloras) är en *saknad bekvämlighet*. Calles princip "hon ska kunna bygga exakt samma
+katalog för hand" gör även tystnaden till en skuld — men en annan sorts skuld, som får vänta.
+
+### BUGGAR (fyra)
+
+| # | Vad | Varför bugg | Fix (exakt) |
+|---|---|---|---|
+| **B1** | Hög 4: `bgColor`, `headingColor`, `imageStyle`, `tableStripeBg` mappas aldrig; `tableHeaderColor` kastas i 10/11. Galleri-kortet läser dem **rått** (`templatePreview.jsx:109,117,148`) | **Ljuger.** Kortet kan visa rubrikfärg, papper och zebrarad som katalogen aldrig producerar. Första smakögonblicket i en demo ljuger | Miniatyren renderas ur `dsToPreviewStyles(mapTemplateToDocumentStyles(t))` — samma väg som användarmallar redan tar. De fyra döda nycklarna raderas ur alla 11 mallar. `tableHeaderColor` raderas ur de 10 där den kastas (nollregression i katalogen; härledningen är regeln och skyddar kontrast — nordic-minimals `#999999` på vitt är 2,85:1 och hade fällts av lint om den hedrats). Paritetsgrinden (§10) förbjuder därefter varje `styles`-nyckel som inte överlever mappningen |
+| **B2** | Hål A: `productNameTransform: 'uppercase'` i **6 av 11** mallar, ingen kontroll | **Tar ifrån.** Produktnamnen är användarens identitet (dispositionsmodellen: identitet = hennes, form = mallens). Mallen skriver om hennes namn i versaler och det finns ingen väg tillbaka | Textinspektorn, scope "Alla produktnamn": seg **Aa / AA / Aa-Versal** → `productNameTransform`. Läggs i `GLOBAL_KEYS.productName.transform` + `supportedFields` (`inspectorTextStyle.js:36,63`). Visas bara för roller med nyckel (priset har ingen → visas inte: ärlig panel) |
+| **B3** | Hål M: `sectionSpacing: 48` mot slider max 40 | **Tar ifrån.** Första beröringen snäpper till 40, mallvärdet går aldrig att återfå | `max={60}` (samma som rad/kolumngap). Grinden kontrollerar därefter varje numerisk nyckel mot sitt reglages intervall |
+| **B4** | Hål K: `type-led`, `band-bottom`, `frame` finns inte i omslagsväljaren — **8 av 11** mallar | **Gränsfall, döms som bugg.** Väljaren ljuger inte ("Följ mallen" renderar rätt), men mallen gör något panelen inte kan uttrycka, vilket är exakt definitionen. Och det är omslaget — det mest synliga i katalogen | Tre rader i `PAGE_LAYOUTS.front.options` (`pageLayouts.js:33`) + tre wireframes i `LayoutThumb.jsx` (`front:type-led` kan återanvända `season:type-led`:s form, `:119`). `coverFrame` följer med som toggle (se S3) |
+
+### SAKNADE BEKVÄMLIGHETER (sex) — form och plats bestämda, bygget parkerat
+
+Principen för *plats*: **kontrollen bor på objektet den ändrar, i den omfattning mallen
+skriver.** Inga nya paneler; varje kontroll läggs där syskonen redan står.
+
+| # | Hål | Form | Plats | Notering |
+|---|---|---|---|---|
+| S1 | B `productNameSpacing`, C `priceLetterSpacing` | slider "Spärr" i em×100 (0–20) | Textinspektorn, "Alla …" — samma rad som B2 | "Just this"-scopet HAR redan spärr men i px (`overridePatch:132`). Global nyckel är em/100. Visa enheten, konvertera inte tyst. Beskrivning har ingen nyckel → visas inte |
+| S2 | D `descOpacity` | slider "Opacitet" 30–100 % | Textinspektorn, "Alla beskrivningar" | Bara desc har nyckeln |
+| S3 | G `coverFrame`, H `coverAlign` | `coverFrame`: toggle "Ram" i CoverBodys Element-sektion, **per sida** via `setPageColors` (kaskad sida→mall kräver att `FrontCoverContent.jsx:258` läser `pageColors.coverFrame ?? ds.coverFrame` — i dag bara `ds`). `coverAlign`: seg ◧ ▣ under upplägget, **dokumentbrett** (`setDocumentStyle`) eftersom TOC/baksida/säsong läser samma nyckel | CoverBody (`elementBodies.jsx:171`) | Åker med B4:s kort — samma fil, samma sektion |
+| S4 | E `cardEyebrow`, F `cardRule` på/av | två toggles "Kicker" · "Linje under namnet" | CardBody ("Alla kort") | Visas **bara** när `pickRenderer(ds) === 'grid'` — enda renderaren som läser dem (`PreviewGrid.jsx:397,443`). En kontroll vars nyckel den aktiva renderaren ignorerar får inte visas (§10 regel 3) |
+| S5 | J `accentColor` | ChromeColor "Accent" | DESIGN ▸ Format, raden under Sidbakgrund (`DocumentStylePanel.jsx:216`) | Skriver bara `accentColor`, inte `groupHeaderBg` (bandet har egen kontroll). Fem ytor följer: omslagsband, kicker, motiv fram/bak, kortlinjens standard |
+| S6 | I `coverImageTreatment` katalogbrett | "Alla sidor"-scope på Color-popupen | ImageColorControl (`elementBodies.jsx:205`) | preset→treatment: bw→mono, warm→warm-duotone, noir→noir-duotone. Sepia/Cool saknar katalogbrett värde → döljs i alla-scopet, eller läggs till i `COVER_TREATMENTS` |
+
+**Hål L** (`fontSize: 7`, `headingSize` > 24) är inte dömt: mät i webbläsaren om inskrivning
+under min / över max går igenom. Går det: inget hål, bara ett missvisande `min`. Går det inte:
+`min={6}` för att matcha textinspektorn, och `max` höjs till 48.
+
+### Vad domen INTE gör
+
+Den rangordnar inte mot Thor-ordningen. Under regimen "ingen kod före tio samtal" är allt ovan
+parkerat utom det som skyddar det vi visar i samtalen — se korten `tpl-*` i BACKLOG.md för
+vilka tre som föreslås som tier-1-undantag. Calle avgör.
+
+## 10. Regeln — Handarbetsgrinden (grind 0 i mallfabriken)
+
+**En mall är ett sparat handarbete.** Den innehåller ingenting annat än inställningar en
+användare kunde ha gjort själv, i synliga paneler, i rätt omfattning. Behöver en mall ett värde
+ingen kontroll kan skriva finns två utvägar, aldrig en tredje: **bygg kontrollen** (på objektet,
+bland syskonen) eller **stryk värdet**. En mall får aldrig en privat vokabulär.
+
+Tre regler, alla mekaniskt kontrollerade (kort `tpl-parity-gate`):
+
+1. **Varje nyckel i `styles` tillhör en av tre klasser** i ett register
+   (`src/data/templateKeyRegistry.js`): METADATA (galleri, ingen kontroll ska finnas),
+   KONTROLLERAD (yta · gest · fil:rad, enum-alternativ, min/max), eller KÄND LUCKA (med
+   backlog-id). Ny nyckel utan klass = testet faller. Lucka vars kort är `done` = testet faller
+   ("ta bort ur registret").
+2. **Varje värde ryms i sin kontroll.** Enum-värden ∈ kontrollens alternativ (importerade från
+   kontrollen — `PAGE_LAYOUTS`, `DIVIDER_VARIANTS` — aldrig avskrivna). Tal ∈ [min, max].
+   Ingen nyckel får dö i `mapTemplateToDocumentStyles` (hög 4 kan aldrig återuppstå).
+3. **Omvändningen:** en kontroll får bara visas när den aktiva renderaren läser dess nyckel.
+   Tyst kontroll = samma lögn som tyst mall.
+
+**Arbetsordning för en ny mall** (Claude Design, Code, eller Calle): DNA-kort → `template:gate`
+(grind 2) → **paritetsgrinden mot kandidaten** → varje lucka blir ett kontroll-kort som byggs
+FÖRE mallen skrivs in, eller registreras som KÄND LUCKA bara med Calles uttryckliga ja.
+Standard är kontrollen först. Mallen skrivs in sist, i registrets vokabulär.
+
+**Riktning på sikt** (kort `tpl-one-vocabulary`, parkerat): inbyggda mallar författas i samma
+form som sparade användarmallar redan har (`documentStyles`-nycklar direkt), och
+`mapTemplateToDocumentStyles` med sina sju namnbyten försvinner. Då finns bara EN vokabulär,
+och grinden mäter mot den.
