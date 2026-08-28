@@ -6645,7 +6645,7 @@ NÄSTA: spara bredden i samma persistens som fäll-läget.
 
 ---
 id: card-fields-checkbox-truth
-status: doing
+status: done
 priority: P1
 tags: [catalog, cards, templates, ux, trust, opus, fable-decided]
 created: 2026-08-27
@@ -6768,3 +6768,39 @@ Min rekommendation kvarstår som default (namn+pris, Cowork R2), men mallens kur
 samtal är loggade. Skiva 1 gjorde kryssrutan sann; skiva 2 är polish på en förmåga ingen extern
 användare bevisligen använder. Byggs när Calle säger till, eller när ett samtal visar att någon
 byter mall och blir förvirrad.
+
+### ✅ SKIVA 2 KLAR 2026-08-28 — mallen SKRIVER kryssrutorna
+`cardFields` på mallen (semantiskt: `'name' | 'price' | 'description' | 'sku'`, eftersom
+kolumnerna heter olika i varje katalog) → `lib/templateCardFields.js` löser dem mot katalogens
+kolumner genom cardColumns-kanonen → skrivs in i `catalogSelectedColumns` vid ett UTTRYCKLIGT
+mallbyte. Ett `snapshot()` täcker både designen och fältvalet, så Ångra tar tillbaka båda i en
+handling — `catalogSelectedColumns` ligger redan med i undo-skivan trots att den bor i en annan
+store. Omladdning och seed-återställning passerar aldrig den vägen, så ingen förlorar sitt val.
+
+**Vad mallen INTE rör:** bild-, färg- och tillbehörskolumner. De är egna objektslag med egna
+reglage (hjältebild, chips, strip), inte textfält mallen valt bort. Att nolla dem hade tagit
+bilderna och färgprickarna ur demot utan att någon bett om det — och de är redan spårbara.
+
+**Fältvalen, ett designbeslut per mall:** de sex minimal-mallarna fick `['name', 'price']`.
+🔑 Monochrome Lookbook satte jag först till bara `['name']` (en lookbook säljer på bilden) —
+men mallens EGEN beskriving säger *"priset i mono är enda händelsen"*. Mallens uttalade avsikt
+vinner över min gissning. Normal-mallarna har medvetet ingen åsikt: de renderar allt ibockat,
+så att skriva ett val åt användaren där vore att ta bort utan att ge något.
+
+🔑 **`null >= 0` ÄR SANT I JAVASCRIPT.** `fallbackNameIndex` returnerar `null`, inte `-1`, när
+ingen kandidat finns — så `fallback >= 0` släppte igenom `null` och kolumnvalet blev `[0, null]`
+för en katalog utan textkolumner. Fångat av ett unit-test som skrevs för att vara uttömmande,
+inte för att det misstänktes.
+
+**Vakter:** `tests/unit/templateCardFields.test.js` (11 test: svenska rubriker genom kanonen,
+aldrig inköpspris, bilden behålls, ordningen bevaras, tom indata) · `tests/e2e/template-writes-
+panel.spec.js` — byter mall och kräver att BÅDE kortet och panelen ändras, och att ETT Ångra tar
+tillbaka båda. **A/B-bevisat:** utan mallens skrivning blir e2e röd (8 Material-noder kvar där 0
+väntades). 621 unit · 67 e2e · 12/12 eval.
+
+**Nya testfästen** (etiketttext duger inte, den finns i två språk och kan bli hover-titel):
+`data-template-card`, `data-template-apply`, `data-sidebar-section` + `data-sidebar-open`.
+
+**NOT om evalen:** design-lint-fixturerna applicerar mallar via `DevCatalogFixture`, inte via
+mallväljaren, så de får INTE förinställningen — de renderar seedens fulla kolumnval. Det gör
+evalen strängare än verkligheten (fler fält = mer overflow-risk), inte lösare, så inget hål.
