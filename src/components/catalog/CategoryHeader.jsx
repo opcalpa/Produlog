@@ -1,5 +1,5 @@
 import { categoryElementId, ROLE } from '../../lib/catalogOverrides';
-import { furnitureColor } from '../../utils/contrast';
+import { furnitureColor, ensureReadable } from '../../utils/contrast';
 
 /** Blanda en färg mot bakgrunden — dämpning som PIGMENT i stället för opacitet. */
 function fadeToward(hex, bgHex, amount) {
@@ -52,12 +52,22 @@ export default function CategoryHeader({ row, documentStyles, imageLookup, isSub
   const grpFontSize = isSubGroup
     ? (ds.subGroupHeaderFontSize || ds.groupHeaderFontSize || ds.headerFontSize || 13)
     : (ds.groupHeaderFontSize || ds.headerFontSize || 13);
-  const grpColor = isSubGroup
-    ? (ds.subGroupHeaderColor || ds.groupHeaderColor || ds.headerColor || '#1a1a1a')
-    : (ds.groupHeaderColor || ds.headerColor || '#1a1a1a');
   const grpBg = isSubGroup
     ? (ds.subGroupHeaderBg ?? ds.groupHeaderBg ?? 'transparent')
     : (ds.groupHeaderBg ?? 'transparent');
+  // 🔑 SAMMA KONTRASTVAKT SOM TABELLEN — EN renderare hade den, inte den andra.
+  // Mätt 2026-09-01 (Calles goatlane-katalog): mallens accentmappning gav
+  // bandet #181616 och rubriken #1a1a1a — SVART PÅ SVART, kapitelnamnet osynligt
+  // på skärm och i PDF. PreviewTable:232 har kört `ensureReadable` på exakt det
+  // här paret hela tiden; CategoryHeader (kort/rutnät) glömdes. Vakten vänder
+  // bara text som är OLÄSLIG (< 2.5:1) mot sitt band — en medvetet dämpad
+  // rubrik på ljus botten rörs inte, och transparent band lämnas åt sidfärgen.
+  const grpColorRaw = isSubGroup
+    ? (ds.subGroupHeaderColor || ds.groupHeaderColor || ds.headerColor || '#1a1a1a')
+    : (ds.groupHeaderColor || ds.headerColor || '#1a1a1a');
+  const grpColor = grpBg && grpBg !== 'transparent'
+    ? ensureReadable(grpColorRaw, grpBg)
+    : grpColorRaw;
 
   const headerFont = grpFontFamily;
   const bodyFont = ds.fontFamily || 'Arial';

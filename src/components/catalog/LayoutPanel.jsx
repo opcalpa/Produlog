@@ -277,6 +277,36 @@ export default function LayoutPanel({
               );
             })
           )}
+          {/* Kapitlens ORDNING (`ur-goatlane-chapter-order`). Bor här, bland
+              grupperingens syskon, för att det är samma sak den handlar om —
+              ingen ny panel (Handarbetsgrinden). Visas bara när gruppering
+              faktiskt är på: utan kapitel finns ingen ordning att välja. */}
+          {/* Vägen till bandets DESIGN. Mätt 2026-09-01 (Calles goatlane-test):
+              han bockade i Group by här, fick ett svart band, och hittade inte
+              var det styrs — kontrollerna finns på BANDET (klicka det →
+              Presentation/Titel/Bg), men härifrån pekade ingenting dit. En
+              kontroll utan väg är en kontroll som inte finns (PLG-regeln). */}
+          {groupBy.enabled && (
+            <p className="pl-mono" style={{ fontSize: 9, color: 'var(--fg-4)', lineHeight: 1.5, margin: '2px 0 6px' }}>
+              {t('inspGroupByDesignHint')}
+            </p>
+          )}
+          {groupBy.enabled && (
+            <>
+              <ChromeSeg
+                label={t('inspChapterOrder')}
+                value={s.chapterOrder === 'source' ? 'source' : 'alpha'}
+                options={[
+                  { value: 'source', label: t('inspChapterOrderSource') },
+                  { value: 'alpha', label: t('inspChapterOrderAlpha') },
+                ]}
+                onChange={(v) => set('chapterOrder', v)}
+              />
+              <p className="pl-mono" style={{ fontSize: 9, color: 'var(--fg-4)', lineHeight: 1.5, margin: '-2px 0 6px' }}>
+                {t('inspChapterOrderHint')}
+              </p>
+            </>
+          )}
         </StyleGroup>
       )}
 

@@ -27,6 +27,9 @@ import {
   effectiveControls,
   globalPatch,
   overridePatch,
+  SPACING_RANGE,
+  OPACITY_RANGE,
+  TEXT_TRANSFORMS,
 } from '../../../lib/inspectorTextStyle';
 import { pickRenderer } from '../../../lib/layoutNormalize';
 import { roleLabel, rowIdFromElementId, findFreeElement, cardIdOf } from './helpers';
@@ -113,6 +116,7 @@ export function CoverBody({ single, onSnapshot }) {
   const specialPages = useCatalogPageStore((s) => s.specialPages);
   const documentStyles = useCatalogPageStore((s) => s.documentStyles);
   const setPageColors = useCatalogPageStore((s) => s.setPageColors);
+  const setDocumentStyle = useCatalogPageStore((s) => s.setDocumentStyle);
   const brandLogo = useProfileStore((s) => s.brandLogo);
   const profile = useProfileStore();
   const setField = useProfileStore((s) => s.setField);
@@ -137,6 +141,13 @@ export function CoverBody({ single, onSnapshot }) {
   const kind = PAGE_CFG[page.type] ? page.type : 'front';
   const layoutCfg = PAGE_LAYOUTS[kind] || null;
   const layoutFallback = kind === 'brand' ? (hasImage ? 'image-top' : 'text-only') : '';
+
+  // Omslagets FAKTISKA komposition, samma kaskad som renderaren följer
+  // (FrontCoverContent.jsx:58-59: sidan → mallen → regeln ur coverAlign).
+  // Kontroller som bara gäller en gren måste fråga den här, inte sidans egen
+  // nyckel — annars försvinner de så fort mallen är den som valt.
+  const effectiveCoverLayout = page.coverLayout || documentStyles.coverLayout
+    || (documentStyles.coverAlign === 'left' ? 'bottom-left' : 'center');
 
   // Scrim-logiken är framsidans egen (bara den lägger typ på foto).
   const cl = page.coverLayout || '';
@@ -183,6 +194,38 @@ export function CoverBody({ single, onSnapshot }) {
                 options={layoutCfg.options.map((o) => ({ value: o.v, label: t(o.label) }))}
               />
             </div>
+            {/* Placeringen är DOKUMENTBRED, inte sidans: Innehåll, Collection
+                och baksidan läser samma `coverAlign` (TocAutoContent:24,
+                SeasonContent:78, BackCoverContent:48). En kontroll som såg
+                ut att gälla framsidan men flyttade fyra sidor hade ljugit,
+                så det står i klartext under väljaren. */}
+            {kind === 'front' && (
+              <>
+                <ChromeSeg
+                  label={t('elCoverAlign')}
+                  value={documentStyles.coverAlign === 'left' ? 'left' : 'center'}
+                  options={[
+                    { value: 'left', label: t('elAlignLeft') },
+                    { value: 'center', label: t('elAlignCenter') },
+                  ]}
+                  onChange={(v) => { onSnapshot?.(); setDocumentStyle({ coverAlign: v }); }}
+                />
+                <p className="pl-mono" style={{ fontSize: 9, color: 'var(--fg-4)', lineHeight: 1.5, margin: '-2px 0 8px' }}>
+                  {t('elCoverAlignHint')}
+                </p>
+              </>
+            )}
+            {/* Ramen visas BARA på type-led — det är den enda renderargren som
+                läser nyckeln (FrontCoverContent:258-259). Handarbetsgrindens
+                omvändning: en kontroll vars nyckel den aktiva renderaren
+                ignorerar får inte finnas i panelen. */}
+            {kind === 'front' && effectiveCoverLayout === 'type-led' && (
+              <ChromeToggle
+                label={t('elCoverFrame')}
+                on={page.coverFrame ?? documentStyles.coverFrame ?? false}
+                onChange={(v) => set({ coverFrame: v })}
+              />
+            )}
           </>
         )}
 
@@ -202,7 +245,14 @@ export function CoverBody({ single, onSnapshot }) {
         {img && hasImage && (
           <div style={ROW}>
             <span className="pl-mono pl-caps" style={LABEL}>{t('s3Color')}</span>
-            <ImageColorControl value={page.imgColor} src={imgVal} templatePreset={templatePresetKey(documentStyles)} onChange={(c) => set({ imgColor: c })} />
+            <ImageColorControl
+              value={page.imgColor}
+              src={imgVal}
+              templatePreset={templatePresetKey(documentStyles)}
+              onChange={(c) => set({ imgColor: c })}
+              documentStyles={documentStyles}
+              onDocumentStyleChange={(patch) => { onSnapshot?.(); setDocumentStyle(patch); }}
+            />
           </div>
         )}
         {img && img.focus && hasImage && (
@@ -584,12 +634,14 @@ export function SectionBody({ single, onSnapshot }) {
         {value}
       </div>
 
-      <SectionFormatControl value={value} onSnapshot={onSnapshot} />
-
-      {/* "Gör kapitlet mer →" — kapitlets FORM byts, identiteten rörs aldrig.
-          Bara på primära kapitel: underkategorier ärver sitt kapitels form
-          (beslut (d), Calle 2026-08-26). */}
-      {!isSub && <ChapterFlips value={value} onSnapshot={onSnapshot} />}
+      {/* ORDNINGEN ÄR OMKASTAD MED FLIT (Calles goatlane-test 2026-09-01).
+          Panelen ledde med sektionens PRODUKT-kontroller (Cards/Rows, "Gör
+          kapitlet mer") och la bandets egna reglage sist — Calle klickade det
+          svarta bandet, läste toppen och drog slutsatsen att "kategori-delen i
+          sig" inte gick att styra alls. Det han klickade på var BANDET, så
+          bandets egna saker (Presentation · Titel · Bg · Beskrivning) leder,
+          och det som gäller produkterna UNDER kapitlet följer efter. Samma
+          regel som allt annat: kontrollen bor på objektet man tog i. */}
 
       {/* Presentation — how this category level is laid out on the page. Moved
           here from the left Layout panel (scope = what you select). Main gets the
@@ -678,6 +730,16 @@ export function SectionBody({ single, onSnapshot }) {
             className="pl-mono" style={FIELD} />
         </div>
       </div>
+
+      {/* Sektionens PRODUKTER — allt nedanför gäller det som visas UNDER
+          bandet, inte bandet självt. Rubriken säger det, så gränsen syns. */}
+      <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--fg-3)', marginBottom: 6, marginTop: 18 }}>{t('elSectionProducts')}</div>
+      <SectionFormatControl value={value} onSnapshot={onSnapshot} />
+
+      {/* "Gör kapitlet mer →" — kapitlets FORM byts, identiteten rörs aldrig.
+          Bara på primära kapitel: underkategorier ärver sitt kapitels form
+          (beslut (d), Calle 2026-08-26). */}
+      {!isSub && <ChapterFlips value={value} onSnapshot={onSnapshot} />}
 
       <div className="pl-mono" style={{ fontSize: 10, color: 'var(--fg-4)', marginTop: 14, lineHeight: 1.55 }}>
         {t('elSectionEditsPre', isSub ? t('elCatHeaderSub') : t('elCatHeaderMain'))} <strong>{t('navTables')}</strong> {t('elSectionEditsPost')}
@@ -774,6 +836,14 @@ export function TextBody({ single, extraIds = [], scope, hasOverride, onSnapshot
               {t('elFeatureCard', ids.length > 1 ? t('elNSelected', ids.length) : '')}
             </div>
           </>
+        )}
+
+        {/* Kortets delar nås HÄR av samma skäl som Text-gruppen ovanför:
+            kortnoden är täckt av sina barn och går knappt att markera. Bara i
+            "Alla"-läget — nycklarna är katalogbreda, och en katalogbred växel i
+            "Bara detta" hade varit en lögn genom placering. */}
+        {CARD_TEXT_ROLES.includes(role) && !isOverride && (
+          <CardPartsGroup ds={documentStyles} setDs={(patch) => { onSnapshot?.(); setDocumentStyle(patch); }} />
         )}
 
         <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--fg-3)', marginBottom: 10 }}>{t('elTypography')}</div>
@@ -877,6 +947,62 @@ export function TextBody({ single, extraIds = [], scope, hasOverride, onSnapshot
                 onChange={(e) => apply('letterSpacing', Number(e.target.value))}
                 style={{ flex: 1, accentColor: accent }} />
               <span className="pl-mono" style={{ fontSize: 11, width: 38, textAlign: 'right' }}>{eff.letterSpacing}px</span>
+            </div>
+          </div>
+        )}
+
+        {/* ── Skiftläge · spärr · opacitet (katalogbrett) ────────────────────
+            Sex mallar skrev produktnamnen i VERSALER och ingen kontroll kunde
+            ta tillbaka dem. Produktnamnet är hennes DATA, mallens versaler är
+            form ovanpå — utan väg tillbaka är det en bugg, inte en stil
+            (`tpl-name-transform-control`, spec §9 hål A + S1 + S2).
+            Varje kontroll visas bara för de roller vars renderare läser
+            nyckeln; priset har ingen transform och får därför ingen ruta. */}
+        {fields.includes('transform') && (
+          <div style={ROW}>
+            <span className="pl-mono pl-caps" style={LABEL}>{t('elTextCase')}</span>
+            <div style={{ display: 'flex', gap: 4 }}>
+              {TEXT_TRANSFORMS.map((v) => {
+                const on = eff.transform === v;
+                const label = v === 'none' ? t('elCaseAsWritten') : v === 'uppercase' ? t('elCaseUpper') : t('elCaseTitle');
+                return (
+                  <button key={v} onClick={() => apply('transform', v)} className="pl-mono"
+                    title={label}
+                    style={{
+                      flex: 1, padding: '6px 0', fontSize: 10, cursor: 'pointer',
+                      background: on ? accent : 'transparent',
+                      color: on ? 'var(--bg)' : 'var(--fg-3)',
+                      border: '1px solid ' + (on ? accent : 'var(--rule-2)'),
+                      fontWeight: on ? 600 : 400,
+                    }}>{label}</button>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
+        {/* Enheten står UTSKRIVEN: det globala scopet är em/100, "Bara detta"
+            skriver px. Två enheter för samma sak får inte konverteras tyst. */}
+        {fields.includes('spacing') && (
+          <div style={ROW}>
+            <span className="pl-mono pl-caps" style={LABEL}>{t('s3Letter')}</span>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+              <input type="range" min={SPACING_RANGE.min} max={SPACING_RANGE.max} value={eff.spacing}
+                onChange={(e) => apply('spacing', Number(e.target.value))}
+                style={{ flex: 1, accentColor: accent }} />
+              <span className="pl-mono" style={{ fontSize: 11, width: 44, textAlign: 'right' }}>{(eff.spacing / 100).toFixed(2)}em</span>
+            </div>
+          </div>
+        )}
+
+        {fields.includes('opacity') && (
+          <div style={ROW}>
+            <span className="pl-mono pl-caps" style={LABEL}>{t('s3Opacity')}</span>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+              <input type="range" min={OPACITY_RANGE.min} max={OPACITY_RANGE.max} value={eff.opacity}
+                onChange={(e) => apply('opacity', Number(e.target.value))}
+                style={{ flex: 1, accentColor: accent }} />
+              <span className="pl-mono" style={{ fontSize: 11, width: 44, textAlign: 'right' }}>{eff.opacity}%</span>
             </div>
           </div>
         )}
@@ -1287,6 +1413,45 @@ function CardTextGroup({ scope, ds, ov, setDs, setOv, onSnapshot, clearBoth }) {
   );
 }
 
+/**
+ * Kortets delar — kickern över namnet och linjen under det.
+ *
+ * `cardEyebrow` och `cardRule` sattes BARA av Luxury Noir och gick inte att
+ * tända någon annanstans; linjens färg, tjocklek och längd HADE kontroller, men
+ * bara när linjen redan fanns (`tpl-card-anatomy-toggles`, spec §9 S4).
+ *
+ * 🔑 SURFAD PÅ KORTETS TEXT, inte bara på kortet. Mätt 2026-08-27: kortnoden är
+ * helt täckt av sina barn — noll punkter inne i ett kort träffar `productCard`,
+ * så en kontroll som bara bor i CardBody finns i praktiken inte. Samma väg som
+ * CardTextGroup och CardFeaturedControl redan tar. Ögonverifierat 2026-08-31:
+ * första försöket la den bara i CardBody och gick inte att nå med musen.
+ *
+ * Skrivs alltid dokumentbrett: delarna är kortmallens anatomi, inte ett enskilt
+ * korts undantag. Visas bara i rutnätsläget — PreviewGrid (:397, :443) är enda
+ * renderaren som läser nycklarna, och en kontroll vars nyckel den aktiva
+ * renderaren ignorerar får inte stå i panelen (Handarbetsgrindens omvändning).
+ */
+function CardPartsGroup({ ds, setDs }) {
+  const t = useT();
+  if (pickRenderer(ds) !== 'grid') {
+    return (
+      <div className="pl-mono" style={{ fontSize: 9, color: 'var(--fg-4)', margin: '0 0 16px', lineHeight: 1.5 }}>
+        {t('elCardPartsGridOnly')}
+      </div>
+    );
+  }
+  return (
+    <>
+      <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--fg-3)', marginBottom: 10 }}>{t('elCardParts')}</div>
+      <ChromeToggle label={t('elCardEyebrow')} on={!!ds.cardEyebrow} onChange={(v) => setDs({ cardEyebrow: v })} />
+      <ChromeToggle label={t('elCardRule')} on={!!ds.cardRule} onChange={(v) => setDs({ cardRule: v })} />
+      <div className="pl-mono" style={{ fontSize: 9, color: 'var(--fg-4)', margin: '0 0 16px', lineHeight: 1.5 }}>
+        {t('elCardPartsHint')}
+      </div>
+    </>
+  );
+}
+
 export function CardBody({ single, extraIds = [], scope, hasOverride, onSnapshot }) {
   const t = useT();
   const overrides = useCatalogPageStore((s) => s.overrides);
@@ -1351,6 +1516,8 @@ export function CardBody({ single, extraIds = [], scope, hasOverride, onSnapshot
         </div>
 
         <CardTextGroup scope={scope} ds={ds} ov={ov} setDs={setDs} setOv={setOv} onSnapshot={onSnapshot} clearBoth={clearText} />
+
+        <CardPartsGroup ds={ds} setDs={setDs} />
 
         <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--fg-3)', marginBottom: 10 }}>{isOverride ? t('elCardStyleOverride') : t('elCardStyleAll')}</div>
 

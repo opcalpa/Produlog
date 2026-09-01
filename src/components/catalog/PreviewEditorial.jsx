@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import useCatalogPageStore from '../../store/useCatalogPageStore';
 import { applyStyle, overrideStyle, overrideImageSrc, overrideImgColor, nameElementId, cellElementId, imageElementId, ROLE } from '../../lib/catalogOverrides';
 import { nameStyle, priceStyle, descStyle, imageTreatment } from './roleTypography';
@@ -6,17 +6,24 @@ import { formatCellValue } from '../../utils/formatCell';
 import { pickTextColor, luminance } from '../../utils/contrast';
 import useAutoCutoutStore from '../../store/useAutoCutoutStore';
 import { resolveHeroCutout } from '../../lib/heroCutout';
+import useImageFailures from '../../store/useImageFailures';
 import { heroRoleFor } from '../../lib/imageRoleColumns';
 import { placeholderInitial, isPriceHeader, isDescriptionHeader, isWholesaleName, wholesalePriceColumnIndex, NAME_PATTERNS, fallbackNameIndex } from '../../utils/cardColumns';
 
 function HeroImage({ src, focalX, focalY, bgColor, productName, sku, categoryName, accentColor, font, elementId, styleOverride, treatment }) {
   const [failed, setFailed] = useState(false);
+  // Ett omförsök ska verkligen HÄMTA om: den lokala flaggan nollställs och
+  // `key={retryToken}` monterar om <img> så webbläsaren går ut på nätet igen.
+  // Utan bådadera hade knappen sett ut att göra något utan att göra det.
+  const retryToken = useImageFailures((st) => st.retryToken);
+  useEffect(() => { setFailed(false); }, [retryToken]);
   // imgColor is folded into `treatment`; keep it out of inline style.
   const { imgColor: _ic, ...cssOverride } = styleOverride || {};
 
   if (src && !failed) {
     return (
       <img
+        key={retryToken}
         src={src}
         alt=""
         data-style-target="image" data-style-label="Product image"
@@ -30,7 +37,8 @@ function HeroImage({ src, focalX, focalY, bgColor, productName, sku, categoryNam
           display: 'block',
           ...treatment,
         }, cssOverride)}
-        onError={() => setFailed(true)}
+        onError={() => { setFailed(true); useImageFailures.getState().note(src); }}
+        onLoad={() => useImageFailures.getState().noteOk(src)}
       />
     );
   }

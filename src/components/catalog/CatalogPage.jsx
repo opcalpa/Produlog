@@ -11,7 +11,9 @@ import useFreeObjectKeys from '../../hooks/useFreeObjectKeys';
 import useMarqueeSelect from '../../hooks/useMarqueeSelect';
 import { resolveFreeEls, distribute as distributeEls, align as alignEls } from '../../lib/arrangeFreeObjects';
 import { categoryColumnsOf } from '../../lib/categoryColumns';
-import { groupingToGroupBy, groupByToGrouping } from '../../lib/grouping';
+import { groupingToGroupBy, groupByToGrouping, chapterComparator } from '../../lib/grouping';
+import ImageRecoveryOverlay from './ImageRecoveryOverlay';
+import useImageFailures from '../../store/useImageFailures';
 import CatalogContextMenu from './CatalogContextMenu';
 import TryThisCard from '../onboarding/TryThisCard';
 import useImageLookup from '../../hooks/useImageLookup';
@@ -421,6 +423,11 @@ export default function CatalogPage({ forceBare = false } = {}) {
   const fullApplyPriorRef = useRef(null);
   const applyToastTimerRef = useRef(null);
   const [previewMode, setPreviewMode] = useState('desktop');
+  // Avfärdad bild-återhämtningsruta: tyst tills NYA fel inträffar. En ruta man
+  // inte kan bli av med är värre än tystnaden den ersatte.
+  const [imgRecoveryOff, setImgRecoveryOff] = useState(false);
+  const imgFailCount = useImageFailures((st) => Object.keys(st.failed).length);
+  useEffect(() => { if (imgFailCount === 0) setImgRecoveryOff(false); }, [imgFailCount]);
 
   // Apply a whole-catalog (Custom) template: restore pages/order/overrides/
   // style/size, tag the active marker, and offer a complete one-step Undo.
@@ -1242,12 +1249,14 @@ export default function CatalogPage({ forceBare = false } = {}) {
       return tv || base;
     };
 
-    // Sort rows by primary group, then secondary group (on the base value)
-    const sorted = [...flowRows].sort((a, b) => {
-      const cmp1 = (a.cells[colIdx] ?? '').localeCompare(b.cells[colIdx] ?? '');
-      if (cmp1 !== 0 || subColIdx === null) return cmp1;
-      return (a.cells[subColIdx] ?? '').localeCompare(b.cells[subColIdx] ?? '');
-    });
+    // Sort rows by primary group, then secondary group (on the base value).
+    // Ordningen är ett VAL (`documentStyles.chapterOrder`), inte en regel:
+    // 'source' = handlarens egen ordning ur källan, 'alpha' = bokstavsordning
+    // (ett register). Saknad nyckel = 'alpha' → nollregression för varje
+    // befintlig katalog. Kategorilöst hamnar sist i båda lägena.
+    const sorted = [...flowRows].sort(
+      chapterComparator(flowRows, colIdx, subColIdx, documentStyles?.chapterOrder)
+    );
 
     const result = [];
     let lastGroup = null;
@@ -1294,7 +1303,7 @@ export default function CatalogPage({ forceBare = false } = {}) {
       result.push(row);
     }
     return result;
-  }, [flowRows, groupBy, headers, categoryImages, categoryDescriptions, activeLang]);
+  }, [flowRows, groupBy, headers, categoryImages, categoryDescriptions, activeLang, documentStyles?.chapterOrder]);
 
   // Compute TOC categories from display rows group headers or first category column
   // Each entry is { name, level } where level 0 = primary, 1 = subcategory
@@ -1595,7 +1604,10 @@ export default function CatalogPage({ forceBare = false } = {}) {
           img.src = image.src;
         }}
       />
-      <div className="flex-1 flex flex-col min-w-0">
+      {/* `relative` så bild-återhämtningsrutan kan täcka canvasen och bara den —
+          verktygsfältet och panelerna ska förbli klickbara. */}
+      <div className="flex-1 flex flex-col min-w-0" style={{ position: 'relative' }}>
+        <ImageRecoveryOverlay dismissed={imgRecoveryOff} onDismiss={() => setImgRecoveryOff(true)} />
         <PreviewToolbar
           zoom={zoom}
           onInsertElement={handleInsertElement}

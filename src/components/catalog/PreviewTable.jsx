@@ -1,4 +1,4 @@
-import { forwardRef, Fragment, useState } from 'react';
+import { forwardRef, Fragment, useState, useEffect } from 'react';
 import { formatCellValue } from '../../utils/formatCell';
 import { isAccessoryRole } from '../../lib/accessoryColumns';
 import { pickTextColor, luminance, ensureReadable } from '../../utils/contrast';
@@ -8,6 +8,7 @@ import { nameStyle, metaStyle, columnHeaderStyle } from './roleTypography';
 import ColorChips, { parseColors } from './ColorChips';
 import { resolveImageRoleColumns, resolveImageRoleColumnPositions } from '../../lib/imageRoleColumns';
 import useFieldDrag from './useFieldDrag';
+import useImageFailures from '../../store/useImageFailures';
 
 // Light-weight role-name capitaliser for table header cells. Avoids dragging
 // the full IMAGE_ROLES + i18n table in here — Table header text is short
@@ -21,10 +22,16 @@ import { NAME_PATTERNS, SKU_PATTERNS, isPriceHeader, placeholderInitial, isWhole
 
 function FallbackThumbnail({ src, size, bgColor, productName, sku, categoryName, accentColor, font }) {
   const [failed, setFailed] = useState(false);
+  // Ett omförsök ska verkligen HÄMTA om: den lokala flaggan nollställs och
+  // `key={retryToken}` monterar om <img> så webbläsaren går ut på nätet igen.
+  // Utan bådadera hade knappen sett ut att göra något utan att göra det.
+  const retryToken = useImageFailures((st) => st.retryToken);
+  useEffect(() => { setFailed(false); }, [retryToken]);
 
   if (src && !failed) {
     return (
       <img
+        key={retryToken}
         src={src}
         alt=""
         className="object-cover rounded"
@@ -35,7 +42,8 @@ function FallbackThumbnail({ src, size, bgColor, productName, sku, categoryName,
           display: 'inline-block',
           verticalAlign: 'middle',
         }}
-        onError={() => setFailed(true)}
+        onError={() => { setFailed(true); useImageFailures.getState().note(src); }}
+        onLoad={() => useImageFailures.getState().noteOk(src)}
       />
     );
   }

@@ -16,9 +16,15 @@ import AccessoryStrip from './AccessoryStrip';
 import { isAccessoryRole } from '../../lib/accessoryColumns';
 import { NAME_PATTERNS, fallbackNameIndex, isPriceHeader, isDescriptionHeader, placeholderInitial, isWholesaleName, priceCellSourceIndex, resolveCardFieldOrder, reorderCardFields, resolveMinimalFieldSlots } from '../../utils/cardColumns';
 import { orphanColumnStart } from '../../lib/pageBalance';
+import useImageFailures from '../../store/useImageFailures';
 
 function HeroImage({ src, aspectRatio, focalX, focalY, bgColor, productName, sku, categoryName, accentColor, font, elementId, styleOverride, treatment }) {
   const [failed, setFailed] = useState(false);
+  // Ett omförsök ska verkligen HÄMTA om: den lokala flaggan nollställs och
+  // `key={retryToken}` monterar om <img> så webbläsaren går ut på nätet igen.
+  // Utan bådadera hade knappen sett ut att göra något utan att göra det.
+  const retryToken = useImageFailures((st) => st.retryToken);
+  useEffect(() => { setFailed(false); }, [retryToken]);
   const showPlaceholder = !src || failed;
   // imgColor is resolved into `treatment` by imageTreatment — strip it so it
   // never leaks into inline style as a bogus CSS prop.
@@ -27,6 +33,7 @@ function HeroImage({ src, aspectRatio, focalX, focalY, bgColor, productName, sku
   if (!showPlaceholder) {
     return (
       <img
+        key={retryToken}
         src={src}
         alt=""
         data-style-target="image" data-style-label="Image size & ratio"
@@ -41,7 +48,8 @@ function HeroImage({ src, aspectRatio, focalX, focalY, bgColor, productName, sku
           backgroundColor: bgColor,
           ...treatment,
         }, cssOverride)}
-        onError={() => setFailed(true)}
+        onError={() => { setFailed(true); useImageFailures.getState().note(src); }}
+        onLoad={() => useImageFailures.getState().noteOk(src)}
       />
     );
   }

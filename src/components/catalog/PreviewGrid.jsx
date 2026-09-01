@@ -15,21 +15,29 @@ import ColorVariants, { colorVariantsEnabled } from './ColorVariants';
 import AccessoryStrip from './AccessoryStrip';
 import { isAccessoryRole } from '../../lib/accessoryColumns';
 import { orphanColumnStart } from '../../lib/pageBalance';
+import useImageFailures from '../../store/useImageFailures';
 import { NAME_PATTERNS, isPriceHeader, fallbackNameIndex, placeholderInitial, isWholesaleName, priceCellSourceIndex, resolveCardFieldOrder, reorderCardFields, resolveMinimalFieldSlots } from '../../utils/cardColumns';
 
 function HeroImage({ src, aspectRatio, focalX, focalY, bgColor, productName, sku, categoryName, accentColor, font, elementId, styleOverride, treatment }) {
   const [failed, setFailed] = useState(false);
+  // Ett omförsök ska verkligen HÄMTA om: den lokala flaggan nollställs och
+  // `key={retryToken}` monterar om <img> så webbläsaren går ut på nätet igen.
+  // Utan bådadera hade knappen sett ut att göra något utan att göra det.
+  const retryToken = useImageFailures((st) => st.retryToken);
+  useEffect(() => { setFailed(false); }, [retryToken]);
   // imgColor is folded into `treatment`; keep it out of inline style.
   const { imgColor: _ic, ...cssOverride } = styleOverride || {};
   if (src && !failed) {
     return (
       <img
+        key={retryToken}
         src={src} alt=""
         data-style-target="image" data-style-label="Image size & ratio"
         data-element-id={elementId}
         data-role={ROLE.image}
         style={applyStyle({ width: '100%', aspectRatio, objectFit: 'cover', objectPosition: `${focalX}% ${focalY}%`, display: 'block', backgroundColor: bgColor, ...treatment }, cssOverride)}
-        onError={() => setFailed(true)}
+        onError={() => { setFailed(true); useImageFailures.getState().note(src); }}
+        onLoad={() => useImageFailures.getState().noteOk(src)}
       />
     );
   }
