@@ -598,6 +598,37 @@ Fästen: `data-image-picker` / `data-image-picker-action`. 3 e2e-test.
 **Kvar:** menyns tre etiketter i `PageImagePicker` är hårdkodad engelska (gällde redan fotorutan).
 
 ---
+id: demo-leads-with-your-shop
+status: done
+priority: P1
+tags: [growth, plg, onboarding, ingest]
+created: 2026-09-01
+---
+## "Try demo" gav tre främmande varumärken — vägen till sin EGEN butik gick genom deras
+**Calle 2026-09-01:** "borde inte hela demo upplevelsen peka tydligare på 'Paste your branded
+webshop'… klickar man try demo får man bara upp dessa tre demos och måste via deras upplevelser
+hitta Import URL i produkten." Hans egen copy: "Try with your webshop URL: ___ / Or with these
+demo brands."
+**Mätt:** landningssidan LEDER redan med "Paste your shop URL" (testat i `store-url-visibility`),
+men `/demo` glömde det direkt — `DemoBrandPicker` erbjöd bara `BRAND_INDEX`. Motorn fanns hela
+tiden: `/demo/onboarding?feed=<url>` är en direktlänk `OnboardingWizard` redan läser ur query:n och
+hämtar på. Ingen väg dit fanns från demot. Bevis på någon annans sortiment är dessutom svalare än
+bevis på ditt eget — och det är just det samtalen ska visa (`specs/intervjukit-2026-08-28.md`).
+**End user:** hon klistrar in sin adress på första demo-skärmen och ser sin egen katalog, i stället
+för att först lära sig Majas linne för att hitta en importknapp inne i verktyget.
+
+done: 2026-09-01 — fältet ligger FÖRE korten i `DemoBrandPicker` ("Try it with your webshop URL" →
+"Or with these demo brands"), validerar med befintliga `urlFromText` och skickar till
+`/demo/onboarding?feed=…` via samma blanka sandlåda direktlänken sätter upp — ingen ny väg, ingen
+ny hämtningskod. Kaisa-hjältens fotlänk namnger nu förmågan i stället för destinationen ("or open
+the full demo" → "or run it on your own shop"); publika hjälten förblir knappar utan fritext
+(Calles beslut 2026-08-23). 3 e2e-test som aldrig rör nätet (routen mäts, gästkvoten sparas).
+**Mätning:** importerna landar som `GUEST_IMPORT` med `source: 'demo-onboarding'` — samma etikett
+som direktlänken. Vill vi skilja dörrarna åt behövs en egen source-flagga.
+**Kvar (ärligt):** demo-brand-väljaren i toppbaren visar "Maja Linen Studio" i den blanka
+sandlådan — samma kosmetiska sak direktlänken till `/demo/onboarding` alltid haft.
+
+---
 id: cover-logo-fetch-from-site
 status: todo
 priority: P3
