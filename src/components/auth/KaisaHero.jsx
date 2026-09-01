@@ -143,7 +143,10 @@ const COPY = {
     stageBuilding: 'building your artifact…',
     footerNote: "scripted preview · the real Kaisa reads your own brand once you're in",
     openDemo: 'open full demo →',
-    orOpenDemo: 'or open the full demo →',
+    // Pekade på "hela demot" — vilket besökaren läste som fler färdiga
+    // exempel. Det hon inte kunde veta är att demot numera LEDER med hennes
+    // egen adress. Länken namnger därför förmågan, inte destinationen.
+    orOpenDemo: 'or run it on your own shop →',
     tryAnother: 'try another — same chip gives a new brand',
     before: 'before · raw row', after: 'after · styled card',
     langsFoot: 'one source · every market',
@@ -207,7 +210,7 @@ const COPY = {
     stageBuilding: 'bygger din artefakt…',
     footerNote: 'scriptad förhandsvisning · riktiga Kaisa läser ditt eget varumärke när du är inne',
     openDemo: 'öppna full demo →',
-    orOpenDemo: 'eller öppna hela demot →',
+    orOpenDemo: 'eller kör den på din egen butik →',
     tryAnother: 'testa fler — samma knapp ger ett nytt varumärke',
     before: 'före · rå rad', after: 'efter · stajlat kort',
     langsFoot: 'en källa · varje marknad',

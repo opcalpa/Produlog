@@ -277,6 +277,17 @@ export default function DemoPage() {
           try { sessionStorage.setItem('produlog-demo-brand', id); } catch { /* ignore */ }
           setBrand(id);
         }}
+        // Egen butik → samma blanka sandlåda direktlänken till /demo/onboarding
+        // sätter upp i init() ovan, sedan wizarden med adressen i query:n (den
+        // läser `feed` själv och hämtar). INGEN demo-brand sparas i
+        // sessionStorage — det här är inget varumärke att återställa, och att
+        // stämpla ett hade seedat om sandlådan vid nästa omladdning.
+        onUrl={async (url) => {
+          await useWorkspaceStore.getState().enterGuestMode('__onboarding_blank__');
+          try { sessionStorage.removeItem('produlog-demo-brand'); } catch { /* ignore */ }
+          setBrand('__onboarding__');
+          navigate(`/demo/onboarding?feed=${encodeURIComponent(url)}`);
+        }}
       />
     );
   }

@@ -5,7 +5,10 @@ import { test, expect } from './fixtures';
 // the riskiest wiring in the app (brand switch fanning out into 5 stores).
 test('demo: brand pick → catalog pages → data table → images', async ({ page }) => {
   await page.goto('/demo');
-  await expect(page.getByRole('heading', { level: 1 })).toContainText('real catalog', { timeout: 20_000 });
+  // "real catalog" fram till 2026-09-01, då demot började leda med besökarens
+  // EGEN butik i stället för med exempelvarumärkena (kort
+  // `demo-leads-with-your-shop`). Raden finns för att veta att sidan laddat.
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('your catalog', { timeout: 20_000 });
 
   await page.getByRole('button', { name: /Maja Linen Studio/ }).click();
 
