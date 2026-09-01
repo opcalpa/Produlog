@@ -528,6 +528,94 @@ URL-kolumn får hög konfidens som bild. Kommentaren vid URL_RE lovade "name + f
 i tre månader medan koden inte gjorde det. 8 test A/B åt båda håll: produktlänkar blir INTE
 bild, Cloudinary/Unsplash utan ändelse blir det fortfarande.
 
+---
+id: ur-goatlane-import-door-parity
+status: done
+priority: P1
+tags: [user-research, ingest, special-pages, cover]
+created: 2026-09-01
+---
+## Importen inne i verktyget ger BARA produktsidor — ingen framsida, ingen innehållsförteckning
+**Calle 2026-09-01 (raderat varumärke → nytt → URL-import från Tabellers startläge):** produkterna
+kom in, men katalogen hade bara produktsidor. Ingen framsida, ingen innehållsförteckning — och när
+framsidan tändes för hand var den TOM: ingen logga, inget namn.
+**Mätt i koden:** `ImportFromUrlDialog.confirm` slutade på `importData` + bildspegling. Ingen
+identitetsavläsning (`captureSiteDesign` fanns bara i onboardingens feed-väg), ingen omslagsbild,
+ingen gruppering, och framför allt: standardsidorna föds `enabled: false` och INGENTING tände dem.
+Framsidan renderar `frontTitle || brandName || companyName` — en färsk profil har inget av dem
+(`seedEmptyWorkspace` sätter aldrig brandName), alltså bokstavligen ett tomt papper.
+**Bredare än rapporten:** `resetPagesForGuest` (som tänder framsidan) körs BARA i demoläget, så
+även en INLOGGAD medlem som genererade sin katalog i onboardingen fick en katalog utan omslag.
+Samma tomrum, en dörr bort. Mätt i browsern på riktiga stores: allt släckt → 2 sidor.
+**Svaret på Calles fråga (ska de vara på by default?):** framsidan JA, alltid — samma dom
+`pruneEmptySpecialPages` redan fäller åt andra hållet ("en katalog utan omslag är inte en
+katalog"); den vägrar släcka framsidan, men ingen tände den. Innehållsförteckningen JA när datat
+bär kategorier (den genereras ur dem), annars vore den en tom sida mitt i katalogen — samma defekt
+som `ur-goatlane-empty-collection-page`. Baksidan NEJ: den renderar kontaktuppgifter en färsk
+profil inte har.
+**End user:** klistrar hon in sin butiksadress får hon en katalog med omslag, innehållsförteckning
+och kapitel — inte en hög produktsidor hon själv måste möblera.
+
+done: 2026-09-01 — `src/lib/afterImport.js` bär regeln källneutralt på EN plats (butik, feed, CSV,
+nästa dörr) och skriver bara via befintliga publika actions: `togglePage` (idempotent — en andra
+import släcker aldrig det den nyss tände), `setPageColors`, `setDocumentStyle`, `setField`/
+`setBrandLogo`/`setBrandColors`. Anropas från både `ImportFromUrlDialog` och `applyCatalogPlan`,
+så generate-vägen slutar sakna omslag för inloggade. Sidor + kapitel tänds bara när tabellen var
+TOM före importen (den som medvetet släckt sitt omslag får det inte tänt bakom ryggen);
+identiteten är alltid gardad på "bara om tomt" och respekterar källboken (`canWrite`). Loggan
+läses av med samma `captureSiteDesign` som onboardingen, men SMALARE än `applyDesignSpec`: ingen
+`setDocumentStyle` — identiteten är hennes, formen förblir mallens.
+Verifierat: 13 unit-test (`tests/unit/afterImport.test.js`), 707 unit gröna, 75 e2e gröna, och
+mätt i browsern mot riktiga stores — 2 sidor → 10, sida 1 = omslag med varumärkesnamnet, sida 2 =
+innehållsförteckning med elva kapitel och sidnummer.
+
+---
+id: cover-logo-door
+status: done
+priority: P1
+tags: [ui, plg, cover, bug]
+created: 2026-09-01
+---
+## Omslagets LOGO-knapp var en låst OFF — alla tre loggdörrar stängda precis när man behöver dem
+**Calle 2026-09-01 (skärmdump, nyskapat varumärke):** "ingen logga finns här på nyskapta brandet …
+borde väl kunna välja Upload eller Library via denna Logo knapp?" Rutan stod OFF, gick inte att slå
+på, och under den en text som pekade till en ANNAN sida ("Lägg till en varumärkeslogga i Profil").
+**Mätt:** loggväljaren fanns på TRE ställen — Profil ▸ Brand assets, DESIGN ▸ Varumärke
+(`BrandLogoPanel`, som t.o.m. kan hämta loggan från sajten) och `LogoBody` i samma inspektor. Men
+`LogoBody` nås bara genom att markera loggan PÅ omslaget, och utan logga renderas ingen logga att
+markera. Alla dörrar var alltså stängda i exakt det läge de behövs. PLG-kortet `fetch-logo` som
+skulle rädda situationen kräver `!!s.websiteUrl` — ett nytt varumärke har ingen, så det visas aldrig.
+**End user:** hon klickar på LOGGA där loggan ska vara och får välja en — ur biblioteket eller från
+datorn — i stället för en instruktion om att gå någon annanstans.
+
+done: 2026-09-01 — `PageImagePicker` (samma ruta och samma gest som FOTO några rader upp) sitter nu
+på ELEMENT ▸ LOGGA i `CoverBody` och skriver varumärkets logga (profilen), inte en per-sida-swap —
+det var den som saknades och den syns på ALLA omslag. Per-sida-bytet bor kvar i `LogoBody`. Ingen
+ny väljare, ingen ny panel (Handarbetsgrindens "på objektet, bland syskonen"). Visnings-växeln
+renderas bara när det FINNS en logga; annars vore den samma låsta OFF igen. Uppladdning här skalas
+till 600 px (`maxSize`-prop) eftersom loggan bor i profilen som persisteras och moln-synkas.
+Fästen: `data-image-picker` / `data-image-picker-action`. 3 e2e-test.
+**Kvar:** menyns tre etiketter i `PageImagePicker` är hårdkodad engelska (gällde redan fotorutan).
+
+---
+id: cover-logo-fetch-from-site
+status: todo
+priority: P3
+tags: [ui, plg, cover, ingest]
+created: 2026-09-01
+---
+## "Hämta loggan från min sajt" finns — men bara i DESIGN ▸ Varumärke, inte där loggan saknas
+**Calle 2026-09-01:** "kanske alltid ha en ny URL alternativ att kunna scrapea/crawlea ifrån till
+och med!?" Den dörren FINNS redan: `BrandLogoPanel` har "Hämta från min webbplats", som skickar
+`produlog:ingest-url` och plockar loggan ur `captureSiteDesign`. Den syns bara inte från omslagets
+loggruta, där frågan uppstår.
+**Fix-riktning:** en fjärde rad i `PageImagePicker`-menyn, men BARA för loggan (`testId` finns
+redan som villkor) — att crawla en sajt efter en omslagsBILD är inte samma sak och ska inte smyga
+in. Öppna samma valkort som paste/Kaisa, aldrig en tyst tredje väg (den lärdomen står redan i
+`BrandLogoPanel`s kommentar).
+**Öppen fråga:** ska den skriva loggan direkt eller gå via valkortet "produkter · stil · båda"?
+Valkortet är konsekvent men tungt när man bara vill ha en logga.
+
 ## ▶ FÖRSLAG TILL NY ORDNING 2026-08-28 — efter Thor-briefen (förslag till Calle, inte beslut)
 
 Källor: `specs/anvandarfeedback-thor-2026-08-26.md` + `specs/launch-readiness-2026-08-27.md` +
