@@ -338,6 +338,15 @@ export function CoverBody({ single, onSnapshot }) {
                   value={brandLogo}
                   onChange={(d) => { onSnapshot?.(); setBrandLogo(d); }}
                   onClear={() => { onSnapshot?.(); clearBrandLogo(); }}
+                  // Fjärde dörren, bara för loggan (Calle 2026-09-01: "rakt av,
+                  // snabb inspo och Wow är detta ju"). Hämtningen bor i
+                  // afterImport så avläsningen har EN väg in i appen; rutan
+                  // skriver den sedan genom samma onChange som biblioteket och
+                  // uppladdningen — loggan får aldrig två vägar in i profilen.
+                  onFetchFromSite={async (siteUrl) => {
+                    const { fetchSiteLogo } = await import('../../../lib/afterImport');
+                    return fetchSiteLogo(siteUrl);
+                  }}
                 />
                 <span className="pl-mono" style={{ fontSize: 10, color: 'var(--fg-3)' }}>
                   {brandLogo ? t('elChangeRemove') : t('elAddLogo')}

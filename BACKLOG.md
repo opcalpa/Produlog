@@ -630,7 +630,7 @@ sandlådan — samma kosmetiska sak direktlänken till `/demo/onboarding` alltid
 
 ---
 id: cover-logo-fetch-from-site
-status: todo
+status: done
 priority: P3
 tags: [ui, plg, cover, ingest]
 created: 2026-09-01
@@ -644,8 +644,24 @@ loggruta, där frågan uppstår.
 redan som villkor) — att crawla en sajt efter en omslagsBILD är inte samma sak och ska inte smyga
 in. Öppna samma valkort som paste/Kaisa, aldrig en tyst tredje väg (den lärdomen står redan i
 `BrandLogoPanel`s kommentar).
-**Öppen fråga:** ska den skriva loggan direkt eller gå via valkortet "produkter · stil · båda"?
-Valkortet är konsekvent men tungt när man bara vill ha en logga.
+**Calles svar 2026-09-01:** "Rakt av, snabb inspo och Wow är detta ju." Alltså ingen mellanruta.
+
+done: 2026-09-01 — fjärde raden i `PageImagePicker`s meny, bara när `onFetchFromSite` skickas in
+(loggrutan gör det, fotorutan inte — att crawla en sajt efter en omslagsBILD är inte samma sak).
+Hämtningen bor i `fetchSiteLogo` (afterImport) så avläsningen har EN väg in; rutan skriver sedan
+genom samma `onChange` som bibliotek och uppladdning — loggan får aldrig två vägar in i profilen.
+`captureSiteDesign` fick `skipVlm`: loggan kommer ändå bara ur DOM-vägen, så den estetiska halvan
+kostar pengar och sekunder utan att påverka svaret — och det första man vill av en logghämtning är
+att den går FORT. Ingen "bara om tomt"-vakt heller: att stå i loggrutan och be om en hämtning ÄR
+begäran att byta; den regeln skyddar importens automatik, inte hennes egen knapptryckning.
+Hittas ingen logga sägs det rakt ut ("kan vara satt som text — ladda upp en i stället") och fältet
+står kvar så adressen går att rätta.
+Samtidigt fick hela menyn i18n — annars hade sajthämtningen lagt till tre engelska strängar till i
+ett svenskt UI (`pip*`-nycklarna). Det var den "kvar"-punkt `cover-logo-door` bar.
+**Mätt:** prod-endpointen svarar med riktiga loggor (goatlane.com → PNG data-URL, byredo.com →
+SVG; teklafabrics.com faller som "Capture failed" — det felet visas ärligt). Klientvägen körd i
+browsern mot prod:s faktiska svarsform: ETT anrop till /api/capture-site, noll modellanrop trots
+screenshot i svaret, loggan landade på omslaget. 5 e2e-test.
 
 ## ▶ FÖRSLAG TILL NY ORDNING 2026-08-28 — efter Thor-briefen (förslag till Calle, inte beslut)
 

@@ -179,6 +179,43 @@ export async function adoptSiteIdentity(url) {
 }
 
 /**
+ * BARA loggan, ur en adress — "klistra in din sajt, få din logga" (kortet
+ * `cover-logo-fetch-from-site`, Calles beslut 2026-09-01: "rakt av, snabb
+ * inspo och Wow är detta ju").
+ *
+ * Skiljer sig medvetet från `adoptSiteIdentity` på tre punkter, och alla tre
+ * följer av att det här är en HANDLING hon just bad om, inte en bieffekt av
+ * en import:
+ *  · `skipVlm` — loggan kommer ändå bara ur DOM-vägen, så den estetiska
+ *    halvan skulle kosta pengar och sekunder utan att påverka svaret.
+ *  · Den SKRIVER ingenting. Anroparen äger skrivningen (samma setBrandLogo som
+ *    biblioteks- och uppladdningsdörren) — annars hade loggan haft två vägar in
+ *    i profilen, och de börjar alltid avvika i tysthet.
+ *  · Ingen "bara om tomt"-vakt. Att stå i loggrutan och be om en hämtning ÄR
+ *    begäran att byta; regeln som skyddar en vald logga gäller importens
+ *    automatik, inte hennes egen knapptryckning.
+ *
+ * @returns {{src?: string, error?: string, busy?: boolean}}
+ */
+export async function fetchSiteLogo(url) {
+  const clean = String(url || '').trim();
+  if (!clean) return { error: 'NO_URL' };
+  const target = /^https?:\/\//i.test(clean) ? clean : `https://${clean}`;
+  try {
+    const { captureSiteDesign } = await import('./brandIngest');
+    const design = await captureSiteDesign(target, { skipVlm: true });
+    if (design?.error) return { error: design.error, busy: !!design.busy };
+    const src = design?.spec?.logo;
+    // Ingen logga hittad är ett SVAR, inte ett fel i vår kod — sajten kan bära
+    // sitt namn som text. Säg det rakt ut i stället för att tiga eller ljuga.
+    if (!src) return { error: 'NO_LOGO' };
+    return { src };
+  } catch {
+    return { error: 'OFFLINE' };
+  }
+}
+
+/**
  * Hela efterspelet för en import gjord INNE i verktyget.
  *
  * `fresh` = tabellen var tom före importen. Bara då tänds sidor och sätts

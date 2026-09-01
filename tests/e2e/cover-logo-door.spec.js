@@ -52,6 +52,60 @@ test('utan logga finns ingen låst OFF-knapp kvar — bara vägen in', async ({ 
   await expect(page.locator('[data-image-picker-action="library"]')).toBeVisible();
 });
 
+test('fjärde dörren hämtar loggan ur en adress — och skriver den rakt av', async ({ page }) => {
+  // Serversvaret stubbas med prod:s FAKTISKA form (mätt mot goatlane.com
+  // 2026-09-01: domStyles.logo är en data-URL). Testet äger klientvägen —
+  // avläsningen på servern har sina egna gränsvakter.
+  const LOGO = 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMCAxMCI+PHJlY3Qgd2lkdGg9IjEwIiBoZWlnaHQ9IjEwIi8+PC9zdmc+';
+  let captureCalls = 0;
+  await page.route('**/api/capture-site', async (route) => {
+    captureCalls += 1;
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      // screenshotBase64 med FLIT: bevisar att skipVlm hindrar den estetiska
+      // halvan. En logghämtning ska gå fort och inte kosta en modell.
+      body: JSON.stringify({ domStyles: { logo: LOGO }, screenshotBase64: 'AAAA' }),
+    });
+  });
+  const vlmCalls = [];
+  await page.route('**/functions/v1/**', async (route) => { vlmCalls.push(route.request().url()); await route.abort(); });
+
+  await openCoverInspector(page);
+  await page.locator('[data-image-picker="brand-logo"]').click();
+  await page.locator('[data-image-picker-action="remove"]').click();
+
+  await page.locator('[data-image-picker="brand-logo"]').click();
+  await page.locator('[data-image-picker-action="site"]').click();
+  await expect(page.locator('[data-image-picker-site-go]')).toBeDisabled();
+  await page.locator('[data-image-picker-site-url]').fill('goatlane.com');
+  await expect(page.locator('[data-image-picker-site-go]')).toBeEnabled();
+  await page.locator('[data-image-picker-site-go]').click();
+
+  // Rakt av: ingen mellanruta, ingen fråga om produkter eller stil.
+  await expect(page.locator('[data-page] [data-element-id="front-logo"]').first())
+    .toHaveAttribute('src', LOGO, { timeout: 15_000 });
+  expect(captureCalls).toBe(1);
+  expect(vlmCalls).toEqual([]);
+});
+
+test('en sajt utan loggbild får ett svar, inte tystnad', async ({ page }) => {
+  await page.route('**/api/capture-site', (route) => route.fulfill({
+    status: 200, contentType: 'application/json',
+    body: JSON.stringify({ domStyles: { headingFont: 'Inter' } }),
+  }));
+
+  await openCoverInspector(page);
+  await page.locator('[data-image-picker="brand-logo"]').click();
+  await page.locator('[data-image-picker-action="site"]').click();
+  await page.locator('[data-image-picker-site-url]').fill('texttitle.com');
+  await page.locator('[data-image-picker-site-go]').click();
+
+  await expect(page.getByText(/hittade ingen loggbild|found no logo image/i)).toBeVisible({ timeout: 15_000 });
+  // Fältet står kvar så hon kan rätta adressen i stället för att börja om.
+  await expect(page.locator('[data-image-picker-site-url]')).toBeVisible();
+});
+
 test('en bild ur biblioteket blir varumärkets logga och syns på omslaget', async ({ page }) => {
   await openCoverInspector(page);
 

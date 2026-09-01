@@ -378,7 +378,13 @@ export function resolveDesignFont(name) {
 // Calls the /api/capture-site CF function: it screenshots the page AND reads
 // the live DOM's computed fonts/colors (ground-truth). We overlay that truth
 // onto the VLM's aesthetic read (hybrid), or fall back to DOM-only.
-export async function captureSiteDesign(url) {
+//
+// `skipVlm` hoppar över den estetiska halvan och returnerar DOM-sanningen rakt
+// av. Finns för anropare som bara vill ha ETT fält som ändå bara DOM-vägen kan
+// ge — loggan (se raden "Loggan finns bara i DOM-vägen" nedan). Att köra
+// modellen då kostar pengar och sekunder för ett svar den inte påverkar, och
+// det första någon vill ha av en logghämtning är att den går FORT.
+export async function captureSiteDesign(url, { skipVlm = false } = {}) {
   let res;
   try {
     res = await fetch('/api/capture-site', {
@@ -408,7 +414,7 @@ export async function captureSiteDesign(url) {
   d.accentColor = cleanCapturedAccent(d.accentColor);
   let host = url; try { host = new URL(url).hostname.replace(/^www\./, ''); } catch { /* keep */ }
 
-  if (data.screenshotBase64) {
+  if (data.screenshotBase64 && !skipVlm) {
     const vlm = await analyzeDesignSource({ imageBase64: data.screenshotBase64 });
     if (vlm.spec) {
       const s = { ...vlm.spec };

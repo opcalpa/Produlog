@@ -1,6 +1,8 @@
 import { useState, useRef, useEffect } from 'react';
 import LibraryPickerModal from '../images/LibraryPickerModal';
 import { resizeImage } from '../../lib/resizeImage';
+import { urlFromText } from '../../lib/classifyDrop';
+import { useT } from '../../i18n/useI18n';
 
 // Compact image picker for cover / special-page hero images. A single swatch
 // button opens a menu: choose from the image library, upload from scratch, or
@@ -11,10 +13,22 @@ const MENU_W = 176; // matches w-44
 // `testId` finns för att fästena i e2e ska vara data-attribut, aldrig
 // etiketttext (smoke blev röd 2026-08-27 på just det). Rutan används på flera
 // ställen i samma panel — fotot och loggan — så den behöver kunna skiljas åt.
-export default function PageImagePicker({ value, onChange, onClear, testId, maxSize }) {
+// `onFetchFromSite` = en FJÄRDE dörr: klistra in en adress, få bilden ur den.
+// Prop:en finns för att rutan inte ska veta något om loggor — den som skickar
+// in den bestämmer vad "hämta från sajten" betyder. Loggrutan skickar den;
+// fotorutan gör det inte, för att crawla en sajt efter en omslagsBILD är inte
+// samma sak och ska inte smyga in.
+// Kontraktet: async (url) => { src } | { error }. Rutan äger fältet, väntan och
+// felraden; anroparen äger hämtningen och skrivningen (onChange).
+export default function PageImagePicker({ value, onChange, onClear, testId, maxSize, onFetchFromSite }) {
+  const t = useT();
   const [menuOpen, setMenuOpen] = useState(false);
   const [menuPos, setMenuPos] = useState({ top: 0, left: 0 });
   const [libraryOpen, setLibraryOpen] = useState(false);
+  const [fetchOpen, setFetchOpen] = useState(false);
+  const [siteUrl, setSiteUrl] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
   const ref = useRef(null);
   const btnRef = useRef(null);
   const menuRef = useRef(null);
@@ -40,6 +54,27 @@ export default function PageImagePicker({ value, onChange, onClear, testId, maxS
     document.addEventListener('mousedown', onDown);
     return () => document.removeEventListener('mousedown', onDown);
   }, [menuOpen]);
+
+  // Stäng ned hämtningsläget när menyn stängs, annars öppnas den nästa gång
+  // mitt i ett halvskrivet fält med ett gammalt felmeddelande under.
+  useEffect(() => {
+    if (menuOpen) return;
+    setFetchOpen(false);
+    setSiteUrl('');
+    setError('');
+  }, [menuOpen]);
+
+  async function fetchFromSite() {
+    const full = urlFromText(siteUrl);
+    if (!full || busy) return;
+    setBusy(true);
+    setError('');
+    const out = await onFetchFromSite(full);
+    setBusy(false);
+    if (out?.src) { onChange(out.src); setMenuOpen(false); return; }
+    // NO_LOGO är ett svar, inte ett haveri: sajten kan bära sitt namn som text.
+    setError(out?.error === 'NO_LOGO' ? t('pipNoLogoFound') : t('pipFetchFailed'));
+  }
 
   function uploadFromScratch() {
     const input = document.createElement('input');
@@ -68,7 +103,7 @@ export default function PageImagePicker({ value, onChange, onClear, testId, maxS
         onClick={() => (menuOpen ? setMenuOpen(false) : openMenu())}
         data-image-picker={testId || undefined}
         className="w-9 h-9 rounded-md border border-gray-200 overflow-hidden flex items-center justify-center bg-gray-50 hover:border-indigo-300 transition-colors"
-        title={value ? 'Change image' : 'Add image'}
+        title={value ? t('pipChangeImage') : t('pipAddImage')}
       >
         {value ? (
           <img src={value} alt="" className="w-full h-full object-cover" />
@@ -80,17 +115,52 @@ export default function PageImagePicker({ value, onChange, onClear, testId, maxS
         <div ref={menuRef} className="fixed z-[9999] bg-white border border-gray-200 rounded-lg shadow-xl py-1 w-44" style={{ top: menuPos.top, left: menuPos.left }}>
           <button onClick={() => { setLibraryOpen(true); setMenuOpen(false); }} data-image-picker-action="library" className="w-full text-left px-3 py-1.5 text-xs text-gray-700 hover:bg-gray-50 flex items-center gap-2">
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" /><circle cx="8.5" cy="8.5" r="1.5" /><polyline points="21 15 16 10 5 21" /></svg>
-            Choose from library
+            {t('pipFromLibrary')}
           </button>
           <button onClick={() => { uploadFromScratch(); setMenuOpen(false); }} data-image-picker-action="upload" className="w-full text-left px-3 py-1.5 text-xs text-gray-700 hover:bg-gray-50 flex items-center gap-2">
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><polyline points="17 8 12 3 7 8" /><line x1="12" y1="3" x2="12" y2="15" /></svg>
-            Upload…
+            {t('pipUpload')}
           </button>
           {value && (
             <button onClick={() => { onClear(); setMenuOpen(false); }} data-image-picker-action="remove" className="w-full text-left px-3 py-1.5 text-xs text-red-500 hover:bg-red-50 flex items-center gap-2">
               <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="3 6 5 6 21 6" /><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" /></svg>
-              Remove
+              {t('pipRemove')}
             </button>
+          )}
+          {onFetchFromSite && (
+            <div className="border-t border-gray-100 mt-1 pt-1">
+              {!fetchOpen ? (
+                <button onClick={() => setFetchOpen(true)} data-image-picker-action="site" className="w-full text-left px-3 py-1.5 text-xs text-gray-700 hover:bg-gray-50 flex items-center gap-2">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10" /><path d="M2 12h20M12 2a15.3 15.3 0 0 1 0 20a15.3 15.3 0 0 1 0-20" /></svg>
+                  {t('pipFromSite')}
+                </button>
+              ) : (
+                <div className="px-3 py-2">
+                  <input
+                    autoFocus
+                    value={siteUrl}
+                    onChange={(e) => { setSiteUrl(e.target.value); if (error) setError(''); }}
+                    onKeyDown={(e) => { if (e.key === 'Enter') fetchFromSite(); if (e.key === 'Escape') setFetchOpen(false); }}
+                    placeholder="yourbrand.com"
+                    data-image-picker-site-url
+                    inputMode="url"
+                    autoCapitalize="off"
+                    autoCorrect="off"
+                    spellCheck={false}
+                    className="w-full border border-gray-200 rounded px-2 py-1 text-xs text-gray-800 outline-none focus:border-gray-400"
+                  />
+                  <button
+                    onClick={fetchFromSite}
+                    disabled={!urlFromText(siteUrl) || busy}
+                    data-image-picker-site-go
+                    className="w-full mt-1.5 rounded px-2 py-1 text-xs text-white bg-gray-900 disabled:opacity-40"
+                  >
+                    {busy ? t('pipFetching') : t('pipFetch')}
+                  </button>
+                  {error && <div className="mt-1.5 text-[11px] leading-snug text-amber-700">{error}</div>}
+                </div>
+              )}
+            </div>
           )}
         </div>
       )}
