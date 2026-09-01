@@ -329,6 +329,25 @@ Calles ord: "kan till och med blurra dom lite mot en snygg logga". Ersätter/upp
 **End user:** omslaget ser ut som deras kampanj — det ögonblick som säljer "testa med er
 riktiga data". **CTO:** detta ÄR konverteringsytan i tratten URL-teaser → riktigt test.
 
+**MÄTT 2026-09-01 mot goatlane.com i prod — tre fynd som ändrar bygget:**
+1. **Sajten är JS-renderad.** Rå HTML ger **0 bilder**, `og:image` saknas HELT. Steg 1 i kortet
+   (bär fram og:image) är alltså delvis dött för den här sortens butik — og:image kan inte vara
+   enda källan.
+2. **VI HÅLLER REDAN BILDERNA.** `capture-site` kör en riktig webbläsare, går igenom
+   `document.querySelectorAll('img, picture, video')`, mäter varje synlig bilds yta — och slänger
+   URL:erna. Vi behåller ETT tal: `heroImageShare`. För goatlane är det **1,0** — deras framsida
+   är till 100 % bild ovanför vikningen. Vi mäter alltså exakt det Calle vill ha och kastar det.
+3. **VI HÅLLER OCKSÅ EN SKÄRMDUMP.** `capture-site` returnerar `screenshotBase64` av den
+   renderade framsidan — inklusive videohjältens frame som webbläsaren såg den. Den skickas i dag
+   BARA till VLM:en för stilanalys och slängs sedan. Calles idé "screenshota något från videon"
+   kräver alltså ingen ny hämtning: bilden ligger redan i handen.
+
+**Reviderad riktning:** (a) returnera de synliga bild-URL:erna (störst yta först) ur samma
+DOM-genomgång som redan räknar ytan — några rader, ingen ny kostnad; (b) beskuren skärmdump som
+FALLBACK när sajten inte ger användbara bildfiler (videohjältar, canvas, CSS-bakgrunder);
+(c) blur-behind som väljbar behandling. Urvalsreglerna (vad som är värt att ta, hur
+navigationsikoner och betal-loggor sållas bort) = Fable.
+
 ---
 id: wow-brand-story-hunting
 status: todo
@@ -345,6 +364,21 @@ av-sidorna (ärligt), inloggad får fyllda. Sätts via befintliga profilfält (b
 seasonTitle…), aldrig en ny datamodell. Mät FÖRST: hur ofta har nordiska småbrands en
 about-sida värd att skörda? (stickprov på våg 2-listans 9 sajter).
 **End user:** en Brand story-sida med DERAS egna ord — eller ingen alls. Aldrig en tom.
+
+**Calles fråga 2026-09-01: "kan tolkningsagenten hoppa runt på menyns flikar, crawla, scrapea?"**
+Ja — och halva maskineriet finns: `storeCrawl.js` läser redan robots.txt → sitemap → undersidor
+för att hitta produkter. Att peka om den mot `/about`, `/our-story`, `/pages/*` och
+kollektionssidor är samma väg, inte en ny. **Skörda BÅDE text och bilder i samma svep** — då
+faller det ihop med `wow-cover-blur-lifestyle`: undersidorna är där miljöbilderna och
+grundarbilden faktiskt bor, inte i produktfeeden.
+
+**Var de landar (Calles egen observation: de hör inte hemma i produkt-CSV:n).** Modellen har
+REDAN rätt hinkar — `IMAGE_ROLES` i `imageAnalyzer.js` har tre grupper:
+`product` (main/detail/packshot/variant/angle, SKU-knutna) · `marketing` (**lifestyle, campaign,
+group**) · `brand` (**logo, banner**). Exakt Calles uppdelning, redan byggd. Det som saknas är
+skörden: ingenting fyller marketing- och brand-hinkarna från en URL — loggan är enda undantaget
+(byggt 2026-09-01). Sajtbilder in där → de kan sedan spendera sig själva på omslag,
+miljöbands-zonen (`lifestyleSource` finns), kapitelöppnare och Brand story.
 
 ## ▶ GOATLANE-TESTET 2026-09-01 — Calles eget fältprov mot en riktig kandidatbutik
 
