@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import ColumnReviewStep from '../onboarding/ColumnReviewStep';
-import { importProductsForReview } from '../../lib/feedImport';
+import { importProductsForReview, brandFromTable } from '../../lib/feedImport';
 import { mirrorCsvImagesToLibrary } from '../../utils/mirrorCsvImages';
+import { finishImport } from '../../lib/afterImport';
 import useTableStore from '../../store/useTableStore';
 import useGuestModal from '../../store/useGuestModal';
 import { useT } from '../../i18n/useI18n';
@@ -40,7 +41,17 @@ export default function ImportFromUrlDialog({ onClose }) {
         return;
       }
       if (res.error) { setError(res.error); return; }
-      setPending({ headers: res.headers, rows: res.rows, suggestions: res.suggestions });
+      setPending({
+        headers: res.headers,
+        rows: res.rows,
+        suggestions: res.suggestions,
+        // Butikens eget namn (Shopify meta.json) vinner över en gissning ur
+        // raderna — handlaren som heter något annat än sina produkters
+        // `vendor` ska se SITT namn på omslaget. Samma ordning som
+        // onboardingens feed-dörr.
+        shopName: res.shopName || '',
+        origin: res.origin || value,
+      });
     } catch {
       setError(t('importUrlFailed'));
     } finally {
@@ -49,8 +60,31 @@ export default function ImportFromUrlDialog({ onClose }) {
   };
 
   const confirm = (finalHeaders) => {
+    // 🔑 EN IMPORT SOM BARA FYLLER TABELLEN GER INGEN KATALOG.
+    //
+    // Fram till 2026-09-01 slutade den här dörren på raden ovanför: produkterna
+    // landade, och katalogen visade produktsidor och ingenting annat — ingen
+    // framsida, ingen innehållsförteckning, och tändes framsidan för hand var
+    // den tom (varken namn eller logga hade lästs av). Onboardingens
+    // generate-väg gjorde allt det; den här dörren var samma butik, halva
+    // resultatet. Regeln bor nu i `afterImport` så alla dörrar ger samma
+    // katalog.
+    //
+    // TOM TABELL = FÄRSK KATALOG. Bara då tänds sidor och sätts kapitel: den
+    // som medvetet släckt sitt omslag och importerar om ska inte få det tänt
+    // igen bakom ryggen. Måste läsas FÖRE importData skriver.
+    const fresh = (useTableStore.getState().rows || []).length === 0;
     importData(finalHeaders, pending.rows);
     try { mirrorCsvImagesToLibrary(finalHeaders, pending.rows); } catch { /* ignore */ }
+    try {
+      finishImport({
+        headers: finalHeaders,
+        rows: pending.rows,
+        brandName: pending.shopName || brandFromTable(finalHeaders, pending.rows),
+        url: pending.origin,
+        fresh,
+      });
+    } catch { /* katalogens dressing får aldrig fälla en lyckad import */ }
     onClose?.();
   };
 

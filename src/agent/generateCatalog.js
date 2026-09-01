@@ -18,6 +18,7 @@ import { buildCatalogPlan } from './buildCatalogPlan';
 import { mapPaletteToTemplate } from '../lib/paletteMapping';
 import { mirrorCsvImagesToLibrary } from '../utils/mirrorCsvImages';
 import { groupingFromHeaders } from '../lib/grouping';
+import { enableImportedSpecialPages } from '../lib/afterImport';
 
 export { buildCatalogPlan };
 
@@ -117,6 +118,17 @@ export function applyCatalogPlan(plan) {
     const front = useCatalogPageStore.getState().specialPages?.page_front;
     if (front && !front.heroImage) catalog.setPageColors('page_front', { heroImage: plan.coverImage });
   }
+
+  // 5. SIDORNA KATALOGEN VISAR. Dirigenten satte omslagets bild, namn, färger
+  // och logga — men ingen tände själva framsidan. Det såg rätt ut ändå i demot,
+  // för `resetPagesForGuest` tänder den där. En INLOGGAD medlem som genererade
+  // sin katalog i onboardingen fick i stället standardsidorna som de föds,
+  // `enabled: false`, alltså en katalog med bara produktsidor. Samma tomrum
+  // Calle mätte i verktygets URL-dörr 2026-09-01, en dörr bort.
+  //
+  // Regeln är delad (afterImport) och tänder via befintlig `togglePage`.
+  // Idempotent: en omgenerering släcker aldrig det den nyss tände.
+  enableImportedSpecialPages(plan.headers);
 
   return useCatalogPageStore.getState().getCatalogSnapshot();
 }
