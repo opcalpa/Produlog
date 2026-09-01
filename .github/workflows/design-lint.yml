@@ -25,7 +25,15 @@ on:
       - 'src/store/useCatalogPageStore.js'
       - 'src/store/useWorkspaceStore.js'
       - 'src/utils/contrast.js'
-      - 'src/lib/catalogOverrides.js'
+      # HELA lib, inte utvalda filer: färg- och stilhärledningen bor här
+      # (specToDocumentStyles i vibeRefine, paletteMapping, coverTreatments,
+      # grouping) och SKRIVER exakt de nycklar design-lint mäter, utan att
+      # röra components/catalog. TREDJE gången samma hål — 2026-08-27
+      # saknades src/store/**, och 2026-09-01 stod grinden tyst på commiten
+      # som lagade svart-på-svart (bara src/lib/vibeRefine.js ändrad).
+      # Varje gång har boten varit 'lägg till en fil till'; en lista som
+      # måste utökas för varje ny härledning ligger alltid ett steg efter.
+      - 'src/lib/**'
       - 'src/dev/DevCatalogFixture.jsx'
       - 'evals/design-lint/**'
       - 'evals/lib/**'
@@ -43,7 +51,15 @@ on:
       - 'src/store/useCatalogPageStore.js'
       - 'src/store/useWorkspaceStore.js'
       - 'src/utils/contrast.js'
-      - 'src/lib/catalogOverrides.js'
+      # HELA lib, inte utvalda filer: färg- och stilhärledningen bor här
+      # (specToDocumentStyles i vibeRefine, paletteMapping, coverTreatments,
+      # grouping) och SKRIVER exakt de nycklar design-lint mäter, utan att
+      # röra components/catalog. TREDJE gången samma hål — 2026-08-27
+      # saknades src/store/**, och 2026-09-01 stod grinden tyst på commiten
+      # som lagade svart-på-svart (bara src/lib/vibeRefine.js ändrad).
+      # Varje gång har boten varit 'lägg till en fil till'; en lista som
+      # måste utökas för varje ny härledning ligger alltid ett steg efter.
+      - 'src/lib/**'
       - 'src/dev/DevCatalogFixture.jsx'
       - 'evals/design-lint/**'
       - 'evals/lib/**'
