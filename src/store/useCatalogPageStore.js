@@ -221,9 +221,32 @@ if (stored?.pageOrder) {
   }
 }
 
+// 🔑 TOMT ÄR INTE ETT GILTIGT SPARAT LÄGE — det är ett trasigt.
+//
+// `??` faller bara på null/undefined, så ett sparat `pageOrder: []` vann över
+// defaulterna och gav en katalog som renderar INGENTING: inga produktsidor hur
+// många produkter tabellen än har, och ingen framsida att tända. Det skrevs av
+// `seedEmptyWorkspace` vid varje nytt varumärke fram till 2026-09-01 (mätt på
+// Calles nystartade varumärke; han misstänkte URL-importen, men den hade fyllt
+// tabellen korrekt — katalogen hade ingen sidordning att rendera in i).
+//
+// Seeden är lagad, men de varumärken som redan hann skapas bär kvar den tomma
+// formen på disk. Reparationen måste därför ske HÄR, vid inläsning, annars är
+// enda vägen ut att radera varumärket och börja om.
+//
+// En tom sidordning är aldrig något användaren kan ha valt: hon kan släcka
+// sidor, men de ligger kvar i ordningen. Att tolka tomt som "aldrig satt" är
+// alltså inte en gissning — det är den enda läsning som finns.
+const repairedPageOrder = Array.isArray(stored?.pageOrder) && stored.pageOrder.length
+  ? stored.pageOrder
+  : [...defaultPageOrder];
+const repairedSpecialPages = stored?.specialPages && Object.keys(stored.specialPages).length
+  ? stored.specialPages
+  : { ...defaultSpecialPages };
+
 const useCatalogPageStore = create((set, get) => ({
-  specialPages: stored?.specialPages ?? { ...defaultSpecialPages },
-  pageOrder: stored?.pageOrder ?? [...defaultPageOrder],
+  specialPages: repairedSpecialPages,
+  pageOrder: repairedPageOrder,
   _nextId: stored?._nextId ?? 1,
   documentStyles: { ...defaultDocumentStyles, ...stored?.documentStyles },
 
