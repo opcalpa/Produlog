@@ -16,10 +16,30 @@ import { resolvableShare } from '../lib/colorNames';
 
 // Loose http(s) URL match — we don't require a file extension because
 // real-world image URLs (Unsplash, Shopify, Cloudinary) end on a query
-// string with no suffix. Detection is still name + fraction gated, so a
-// "support ticket URL" column won't get flagged unless the name hints
-// at bild/image.
+// string with no suffix.
 const URL_RE = /^https?:\/\/\S+$/i;
+
+// 🔑 EN URL ÄR INTE ETT BEVIS FÖR EN BILD.
+//
+// Kommentaren här ovanför lovade i tre månader att detekteringen var "name +
+// fraction gated" — men koden gav `urlFraction >= 0.5` HÖG konfidens som bild
+// oavsett kolumnnamn. Mätt 2026-09-01 på goatlane.com: `Produktlänk` typades
+// som `image-library/main` av inferensen. Butiksdörren räddades av KNOWN_TYPES
+// (googleFeed.js) som rättar just det svenska namnet — men ett kalkylark med
+// "Länk", "Video" eller "Produktsida" har ingen sådan räddning: kolumnen blir
+// en bildkolumn, och eftersom FÖRSTA bildkolumnen vinner hjälterollen i alla
+// fyra renderare kan en länk knuffa undan den riktiga produktbilden.
+//
+// Bildlika signaler, i tur och ordning: en bildändelse (även före ?query),
+// eller en sökväg som bara bildvärdar använder. Räcker ingen av dem är en URL
+// bara en URL, och namnet får avgöra.
+const IMAGE_EXT_RE = /\.(jpe?g|png|gif|webp|avif|svg|bmp|tiff?)(\?|#|$)/i;
+const IMAGE_PATH_RE = /\/(cdn|images?|img|media|photos?|assets|uploads|thumbnails?)\//i;
+
+function looksLikeImageUrl(v) {
+  if (!URL_RE.test(v)) return false;
+  return IMAGE_EXT_RE.test(v) || IMAGE_PATH_RE.test(v);
+}
 
 const IMAGE_NAME_RE = /\b(bild|image|photo|photo\s*url|foto|picture|img|url.*bild|bild.*url)\b/i;
 
@@ -102,6 +122,29 @@ function urlShare(values) {
   if (!values.length) return 0;
   let n = 0;
   for (const v of values) if (URL_RE.test(v)) n++;
+  return n / values.length;
+}
+
+/**
+ * Andel värden som är bild-URL:er — ETT värde eller en KOMMASEPARERAD lista.
+ *
+ * 🔑 Listan är inte en detalj: "Fler bilder" (och varje butiksexport som lägger
+ * flera bilder i en cell) bär `url1, url2, url3`, vilket aldrig matchar
+ * `^https?://\S+$`. Mätt 2026-09-01: via butiksdörren räddades kolumnen av
+ * KNOWN_TYPES, men samma data som CSV typades som TEXT — så miljöbilderna fanns
+ * i filen och var ändå osynliga för katalogen. Exakt den asymmetri mellan
+ * dörrar som bevis-kontraktet finns för att förhindra.
+ *
+ * ALLA delar måste vara bildlika. En blandad cell (en bild + en produktlänk) är
+ * inte en bildkolumn, och `Produktlänk` kan därför inte smyga tillbaka in.
+ */
+function imageUrlShare(values) {
+  if (!values.length) return 0;
+  let n = 0;
+  for (const v of values) {
+    const parts = String(v ?? '').split(/\s*,\s*/).map((x) => x.trim()).filter(Boolean);
+    if (parts.length && parts.every(looksLikeImageUrl)) n++;
+  }
   return n / values.length;
 }
 
@@ -200,14 +243,19 @@ export function inferColumnTypes(headers, rows) {
     const name = header.name || '';
     const values = sampleValues(rows, colIndex);
 
-    // --- Image detection (highest-priority: raw URLs win over name) ---
+    // --- Image detection ---
+    // Ordningen är avsiktlig: BILDLIKA url:er vinner över namnet (en kolumn som
+    // heter "Ref" men innehåller .jpg ÄR bilder). En kolumn med rena url:er utan
+    // bildsignal gör det INTE — då får namnet avgöra, precis som kommentaren vid
+    // URL_RE alltid påstått.
     const urlFraction = urlShare(values);
-    if (urlFraction >= 0.5) {
+    const imageFraction = imageUrlShare(values);
+    if (imageFraction >= 0.5) {
       return {
         type: 'image-library',
         imageRole: inferRoleFromName(name),
         confidence: 'high',
-        reason: `${Math.round(urlFraction * 100)}% ser ut som bild-URLs`,
+        reason: `${Math.round(imageFraction * 100)}% ser ut som bild-URLs`,
       };
     }
     if (IMAGE_NAME_RE.test(name) && urlFraction > 0) {

@@ -11,6 +11,7 @@
 
 import { parseCSV } from '../utils/csv';
 import { inferColumnTypes } from '../utils/inferColumnTypes';
+import { pickCoverImage } from './coverCandidates';
 import { mapTemplateToDocumentStyles } from '../data/catalogTemplates';
 import { resolveVibe } from './vibeRules';
 
@@ -166,6 +167,20 @@ export function buildCatalogPlan({ csv, headers: preHeaders, rows: preRows, vibe
     });
   }
 
+  // Omslagsbilden — hämtad ur datat, inte uppfunnen (`ur-goatlane-cover-void`).
+  // Beslutet blir en RAD, inte magi: "Vi läste av"-panelen visar var bilden kom
+  // ifrån och hon byter den med ett klick. Utan bild sägs det rakt ut, så ett
+  // typografiskt omslag läser som ett val och inte som ett fel.
+  const coverImage = pickCoverImage(finalHeaders, rows);
+  decisions.push({
+    key: 'cover',
+    label: 'Omslag',
+    value: coverImage ? 'Bild från din data' : 'Typografiskt (ingen bild)',
+    reason: coverImage
+      ? 'Första produktbilden i din egen ordning — byt den på omslaget'
+      : 'Inga bild-URL:er i datan — omslaget bygger på typografi',
+  });
+
   return {
     headers: finalHeaders,
     rows,
@@ -174,6 +189,7 @@ export function buildCatalogPlan({ csv, headers: preHeaders, rows: preRows, vibe
     documentStyles,
     brand,
     groupBy,
+    coverImage,
     decisions,
   };
 }

@@ -16,6 +16,7 @@ import {
 import { sampleImageFolders } from '../../data/sampleImages';
 import { parseCSV } from '../../utils/csv';
 import { importProductsForReview, importProductsFromUrl, parseFeedText, brandFromTable } from '../../lib/feedImport';
+import { captureSiteDesign } from '../../lib/brandIngest';
 import useGuestModal from '../../store/useGuestModal';
 import { inferColumnTypes } from '../../utils/inferColumnTypes';
 import { mirrorCsvImagesToLibrary } from '../../utils/mirrorCsvImages';
@@ -618,6 +619,9 @@ function GenerateFlow({ onBack, onSkip, onGenerate, demoMode = false }) {
   const [feedTable, setFeedTable] = useState(null); // { headers, rows }
   const [feedMeta, setFeedMeta] = useState(null);   // { rows, cols, label }
   const [feedState, setFeedState] = useState({ loading: false, error: '' });
+  // Butikens avlästa identitet (logga + färger ur DOM:en) — hämtas efter
+  // produktsvaret och SPENDERAS av runGenerate. null = inget kom (helt okej).
+  const [siteIdentity, setSiteIdentity] = useState(null);
   const autoRan = useRef(false);
 
   const readFile = (file) => {
@@ -717,6 +721,27 @@ function GenerateFlow({ onBack, onSkip, onGenerate, demoMode = false }) {
       // användaren inte förstår vad hen fick.
       setCsvText(''); setCsvMeta(null);
       setFeedState({ loading: false, error: '' });
+
+      // LOGGAN + IDENTITETEN (ur-goatlane-cover-void:s andra halva, Calles
+      // WOW-riktning 2026-09-01). Hint-texten här ovanför har lovat "plus dina
+      // typsnitt, färger och din logotyp" — men ingenting i den här vägen
+      // hämtade dem någonsin; löftet infriades bara i Kaisa-vägen. Ett kvitto
+      // som lovar mer än flödet gör är samma defektklass som kryssrutan som
+      // ljög, fast i förväg.
+      //
+      // /api/capture-site är gäst-öppen (design-avläsning ÄR gästfunktionen,
+      // se dess kommentar rad 34) och DOM-vägen kostar ingen modell — bara
+      // VLM-halvan är grindad, och captureSiteDesign faller själv tillbaka på
+      // ren DOM när den saknas. Körs EFTER produktsvaret i stället för
+      // parallellt med flit: produkterna är huvudnumret och capture kan ta
+      // sekunder — ett långsamt stilben får aldrig fördröja produktkvittot.
+      // Fire-and-forget med egen state: faller den är importen ändå hel.
+      if (value !== 'sample' && /^https?:\/\/|^[a-z0-9-]+\./i.test(value)) {
+        const cap = String(value).startsWith('http') ? value : `https://${value}`;
+        captureSiteDesign(cap).then((design) => {
+          if (design?.spec) setSiteIdentity({ logo: design.spec.logo || '', spec: design.spec });
+        }).catch(() => { /* identiteten är en förbättring, aldrig ett villkor */ });
+      }
     } catch {
       setFeedState({ loading: false, error: t('obFeedFailed') });
     }
@@ -739,7 +764,7 @@ function GenerateFlow({ onBack, onSkip, onGenerate, demoMode = false }) {
     if (!hasData || busy) return;
     setBusy(true);
     // Deterministic (0 credits) — defer a tick so the button state paints first.
-    setTimeout(() => onGenerate(csvText, vibe.trim(), brandName.trim(), imgManifest, preset, feedTable), 30);
+    setTimeout(() => onGenerate(csvText, vibe.trim(), brandName.trim(), imgManifest, preset, feedTable, siteIdentity), 30);
   };
 
   // Demo shortcut: load a canned CSV + image set (some filenames lack the SKU)
@@ -1489,7 +1514,7 @@ export default function OnboardingWizard({ onComplete, demoMode = false }) {
 
   // "Generate from a spreadsheet" path — runs the deterministic conductor
   // (0 credits) end-to-end, then lands the user in the finished catalog.
-  const runGenerate = useCallback((csvText, vibe, brandNameInput, imageManifest, stylePreset, feedTable) => {
+  const runGenerate = useCallback((csvText, vibe, brandNameInput, imageManifest, stylePreset, feedTable, siteIdentity) => {
     try {
       // Demo onboarding is a fresh "spreadsheet in, catalog out" flow, but a demo
       // brand may already be loaded (the /demo brand picker, or a previous run in
@@ -1518,11 +1543,38 @@ export default function OnboardingWizard({ onComplete, demoMode = false }) {
       const source = feedTable
         ? { headers: feedTable.headers, rows: feedTable.rows }
         : { csv: csvText };
-      const { decisions } = generateCatalog({ ...source, vibe, brandProfile: brandNameInput ? { brandName: brandNameInput } : undefined });
+      // Butikens avlästa identitet går in genom dirigentens BEFINTLIGA
+      // brandProfile-dörr (buildCatalogPlan → normalizeBrand → applyCatalogPlan
+      // → setBrandLogo/setBrandColors) — ingen ny skrivväg (skyddsräcke 1).
+      // Identitet är hennes (logga, färger); formen förblir mallens. Det är
+      // det som gör att omslaget nu bär HENNES logga i stället för bara namnet.
+      const brandProfile = (brandNameInput || siteIdentity) ? {
+        ...(brandNameInput ? { brandName: brandNameInput } : {}),
+        ...(siteIdentity?.logo ? { logo: siteIdentity.logo } : {}),
+        ...(siteIdentity?.spec?.accentColor ? {
+          colors: [siteIdentity.spec.bgColor, siteIdentity.spec.textColor, siteIdentity.spec.accentColor].filter(Boolean),
+        } : {}),
+      } : undefined;
+      const { decisions } = generateCatalog({ ...source, vibe, brandProfile });
       // onboarding-visual-style-presets: a chosen preset applies its template +
       // curated palette AFTER the engine's vibe pick (the preset is the explicit
       // choice → it wins). Same public engine as the manual Design panel.
       if (stylePreset) applyStylePreset(stylePreset);
+      // Släck specialsidor som skulle bli TOMMA (`ur-goatlane-empty-collection-page`).
+      // Måste ligga EFTER generateCatalog: det är den som skriver varumärkets
+      // profil, och det är profilen sidorna hämtar sitt innehåll ur. Frågar
+      // sidan om innehåll, aldrig var datat kom ifrån — en butiksimport,
+      // en CSV och en framtida Drive-mapp gallras likadant.
+      useCatalogPageStore.getState().pruneEmptySpecialPages((page) => {
+        const p = useProfileStore.getState();
+        // Bara de två sidtyper vars renderare faktiskt visar en tomrums-text
+        // (SeasonContent:113, BrandIntroContent). Övriga bär alltid något:
+        // innehållsförteckningen genereras ur kategorierna, baksidan ur
+        // kontaktuppgifterna.
+        if (page.type === 'season') return !!(p.seasonTitle || p.seasonSubtitle || p.seasonImage);
+        if (page.type === 'brand') return !!(p.brandStory || p.brandImage);
+        return true;
+      });
       // Hand the conductor's decisions + the vibe to the catalog review rail
       // (the vibe feeds the optional "Refine with AI" action there).
       useGenerationStore.getState().setDecisions(decisions || [], vibe || '');

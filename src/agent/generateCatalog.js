@@ -88,7 +88,11 @@ export function applyCatalogPlan(plan) {
   // FANN kategorikolumner (plan.groupBy) — annars är "platt lista" ärligt.
   if (Array.isArray(plan.groupBy) && plan.groupBy.length && Array.isArray(plan.headers)) {
     const grouping = groupingFromHeaders(plan.headers);
-    if (grouping) catalog.setDocumentStyle({ grouping });
+    // `chapterOrder: 'source'` — radernas ordning i källan är handlarens egen
+    // kuratering (`ur-goatlane-chapter-order`). Sätts bara HÄR, på en färsk
+    // generering: en befintlig katalog utan nyckeln renderar alfabetiskt som
+    // förut, så ingens kapitel kastas om under fötterna på dem.
+    if (grouping) catalog.setDocumentStyle({ grouping, chapterOrder: 'source' });
   }
 
   // 3. Varumärke → profil-storen (bara satta fält).
@@ -98,6 +102,21 @@ export function applyCatalogPlan(plan) {
   if (brand.story) profile.setField('brandStory', brand.story);
   if (Array.isArray(brand.colors) && brand.colors.length) profile.setBrandColors(brand.colors);
   if (brand.logo) profile.setBrandLogo(brand.logo);
+
+  // 4. OMSLAGSBILDEN (`ur-goatlane-cover-void`). Fram till 2026-09-01 satte
+  // dirigenten namn, story, färger och logga — men aldrig framsidans bild, så
+  // en butik med hundratals foton fick ett ordmärke på vitt. Tomrummet var
+  // konstruerat, inte en hämtningsbugg.
+  //
+  // Skrivs via BEFINTLIGA `setPageColors` (skyddsräcke 1 — ingen ny skrivväg,
+  // ingen ny datamodell) och bara när planen FANN en bild. Skriver aldrig över
+  // ett omslag användaren redan valt: hennes bild är identitet, vår är ett
+  // förslag. Mallens `coverImageTreatment` drar den sedan i vibens ton, så en
+  // rå produktbild landar som art-directad och inte som ett klistermärke.
+  if (plan.coverImage) {
+    const front = useCatalogPageStore.getState().specialPages?.page_front;
+    if (front && !front.heroImage) catalog.setPageColors('page_front', { heroImage: plan.coverImage });
+  }
 
   return useCatalogPageStore.getState().getCatalogSnapshot();
 }

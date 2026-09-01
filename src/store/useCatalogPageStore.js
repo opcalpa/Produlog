@@ -619,6 +619,44 @@ const useCatalogPageStore = create((set, get) => ({
     set(patch);
   },
 
+  /**
+   * Släck specialsidor som skulle renderas TOMMA (kortet
+   * `ur-goatlane-empty-collection-page`).
+   *
+   * Mätt 2026-09-01 på en riktig URL-import (goatlane.com): sida 2 av 9 var en
+   * tom Collection-sida med den redaktionella hjälptexten "Add a collection
+   * title and image in the sidebar" — mitt i katalogen som ska imponera.
+   * `resetPagesForGuest` tände `page_season` villkorslöst, och en butiksimport
+   * fyller aldrig `seasonTitle`/`seasonImage`, till skillnad från demo-
+   * varumärkenas seed-profiler.
+   *
+   * KÄLLNEUTRAL med flit: den frågar sidan om den har innehåll, aldrig var
+   * datat kom ifrån. En framtida Drive-, Shopify- eller CSV-väg som också
+   * lämnar sidan tom får samma gallring gratis.
+   *
+   * Gallringen SLÄCKER (enabled:false), den raderar aldrig: sidan ligger kvar
+   * i SIDOR och tänds med ett klick den dag hon har en kollektionsrubrik.
+   * Samma princip som resten av modellen — "det väljer vad som visas, det
+   * raderar aldrig" (SeasonContent:99).
+   *
+   * @param {(page: object) => boolean} hasContent — sant om sidan har något att visa.
+   */
+  pruneEmptySpecialPages(hasContent) {
+    const { specialPages } = get();
+    const pages = { ...specialPages };
+    let changed = false;
+    for (const [id, page] of Object.entries(pages)) {
+      // Framsidan är aldrig valfri: den bär varumärkets namn även utan bild,
+      // och en katalog utan omslag är inte en katalog.
+      if (!page?.enabled || page.type === 'front') continue;
+      if (hasContent(page)) continue;
+      pages[id] = { ...page, enabled: false };
+      changed = true;
+    }
+    if (changed) set({ specialPages: pages });
+    return changed;
+  },
+
   // Reset cover/special pages to a clean, brand-driven state for guest demos:
   // front + season enabled with NO custom elements, so the cover renders from
   // the brand profile instead of carrying over a previous brand's elements.

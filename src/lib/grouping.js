@@ -94,6 +94,71 @@ export function groupByToGrouping(groupBy, headers = []) {
   };
 }
 
+// ── KAPITLENS ORDNING ───────────────────────────────────────────────────────
+//
+// Mätt 2026-09-01 (goatlane.com, 76 produkter): kapitlen sorterades med rå
+// `localeCompare` på kategorivärdet. Två följder, båda fel:
+//   1. **(Uncategorized) hamnade FÖRST** — tom sträng sorterar före allt.
+//   2. **Sneakers hamnade SIST** — huvudprodukten (24 av 76 rader, och det
+//      butiken själv leder med) föll i alfabetet efter Accessories, Gloves,
+//      Hats, Headcovers och Polos.
+//
+// Radernas ordning i källan ÄR handlarens egen kuratering — Shopify visar den
+// ordningen, och feeden bär den. Att sortera om den alfabetiskt är att kasta
+// bort ett gratis-bevis om vad hon tycker är viktigast. Ingen tryckt katalog
+// ordnar sina kapitel i bokstavsordning.
+//
+// MEN alfabetiskt är ibland ett riktigt val (ett register — Swiss Index-mallen
+// bygger på det), så detta är en KONTROLL, inte en tyst omkastning:
+// `documentStyles.chapterOrder` = 'source' | 'alpha'. Saknas nyckeln gäller
+// 'alpha' — varje befintlig katalog renderar exakt som förut (nollregression).
+// Dirigenten sätter 'source' på nya importer.
+//
+// Det kategorilösa kapitlet läggs SIST i BÅDA lägena. Det är ingen smakfråga:
+// ett namnlöst kapitel först är alltid fel, och det var aldrig någons val.
+export const CHAPTER_ORDERS = ['source', 'alpha'];
+
+/**
+ * Jämförare för kapitelordning.
+ *
+ * @param {object[]} rows    raderna i KÄLLANS ordning (före sortering)
+ * @param {number}   colIdx  primär kategorikolumn
+ * @param {number|null} subColIdx sekundär kategorikolumn
+ * @param {string}   mode    'source' | 'alpha'
+ */
+export function chapterComparator(rows, colIdx, subColIdx, mode = 'alpha') {
+  const val = (row, i) => String(row?.cells?.[i] ?? '').trim();
+  // Första förekomst = handlarens ordning. Byggs EN gång, inte per jämförelse.
+  const firstSeen = new Map();
+  if (mode === 'source') {
+    rows.forEach((row, i) => {
+      const v = val(row, colIdx);
+      if (!firstSeen.has(v)) firstSeen.set(v, i);
+    });
+  }
+  // Tomt kapitel sist, alltid. Infinity gör det till en ren rangordning i
+  // stället för ett specialfall inne i jämförelsen.
+  const rank = (v) => {
+    if (!v) return Infinity;
+    return mode === 'source' ? (firstSeen.get(v) ?? Infinity) : 0;
+  };
+  return (a, b) => {
+    const av = val(a, colIdx);
+    const bv = val(b, colIdx);
+    const ar = rank(av);
+    const br = rank(bv);
+    if (ar !== br) return ar - br;
+    // Samma rang: i alfa-läget avgör bokstäverna, i källäget är de samma kapitel.
+    const cmp1 = mode === 'source' ? 0 : av.localeCompare(bv);
+    if (cmp1 !== 0 || subColIdx === null || subColIdx === undefined) return cmp1;
+    const asv = val(a, subColIdx);
+    const bsv = val(b, subColIdx);
+    // Underkapitel utan namn sist inom sitt kapitel, av samma skäl.
+    if (!asv !== !bsv) return asv ? -1 : 1;
+    return asv.localeCompare(bsv);
+  };
+}
+
 /**
  * Dirigentens default: gruppera på de kategorikolumner datan faktiskt har.
  * Används av `applyCatalogPlan` så planens löfte ("jag väljer gruppering från
