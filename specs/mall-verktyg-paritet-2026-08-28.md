@@ -304,8 +304,69 @@ föll alltså tyst i tre dygn. En teckens fix; DNA-körningen är åter grön (1
 uttryck, 0 under axel-kravet) och bekräftar att strykningen av de fem nycklarna inte rörde
 distinktheten.
 
-**Kvar parkerat** under Thor-regimen: `tpl-name-transform-control`, `tpl-cover-archetypes-selectable`,
+**Kvar parkerat** efter 2026-08-29: `tpl-name-transform-control`, `tpl-cover-archetypes-selectable`,
 `tpl-card-anatomy-toggles`, `tpl-accent-swatch`, `tpl-treatment-all-pages`, `tpl-one-vocabulary`.
+
+## 9c. Utfall 2026-08-31 — de fem sista kontrollerna, lucklistan tom
+
+Calle bad om resten. Fem kort byggda, verifierade och e2e-vaktade samma dag. **`KNOWN_GAPS` och
+`PARTIAL_GAPS` i `templateKeyRegistry.js` är nu TOMMA** — alla tio nycklar spec §9 mätte upp har
+en synlig kontroll på rätt objekt, inom kontrollens intervall.
+
+| Kort | Hål som stängdes | Vad som gjordes |
+|---|---|---|
+| `tpl-name-transform-control` (B2+S1+S2) | A, B, C, D | `GLOBAL_KEYS` bär `transform`/`spacing`/`opacity`, och `supportedFields` **härleds ur nyckelkartan** i stället för att räkna upp roller — två beskrivningar av samma sak hinner glida isär. Priset får ingen skiftlägesruta (`priceStyle` har ingen `textTransform`), beskrivningen ingen spärr. `'none'` skrivs UT: det är så versalerna tas bort |
+| `tpl-cover-archetypes-selectable` (B4+S3) | K, G, H | Tre rader i `PAGE_LAYOUTS.front.options` + tre wireframes. Ramen blev **per sida** med mallen som fallback och visas bara på `type-led` — enda grenen som ritar den. `coverAlign` dokumentbrett, med utskriven hint om att Innehåll, Collection och baksidan läser samma nyckel |
+| `tpl-card-anatomy-toggles` (S4) | E, F | Gruppen "Kortets delar", bara i rutnätsläget |
+| `tpl-accent-swatch` (S5) | J | Egen `ChromeColor` under Sidbakgrund; `groupHeaderBg` orörd |
+| `tpl-treatment-all-pages` (S6) | I | "This image / All pages" i Color-popupen. Sepia och Cool **göms** i alla-läget i stället för att uppfinnas som mallvärden — de hade blivit två nya nycklar `tpl-one-vocabulary` sedan fått städa bort. "True" skriver `'none'`, ordet mallarna redan använder |
+
+**🔑 Fyndet som bara ögonverifieringen kunde ge.** Kortets delar låg först BARA i `CardBody` —
+precis där kortet sa. Men kodens egen mätning från 2026-08-27 står kvar: *kortnoden är helt täckt
+av sina barn, noll punkter inne i ett kort träffar `productCard`.* Kontrollen var alltså byggd,
+registrerad, grön i paritetsgrinden — och omöjlig att nå med en mus. Den surfas nu på kortets TEXT,
+samma väg som `CardTextGroup` och `CardFeaturedControl` redan tar. **Paritetsgrinden kan bevisa att
+en nyckel har en kontroll; den kan inte bevisa att en människa når den.** Det är två grindar, inte en.
+
+**Bevis:** 651 unit-test (22 nya i `inspectorTextGlobals.test.js`), 75 e2e (8 nya i
+`tpl-controls.spec.js` som markerar varje kontroll via objektet den hör till), 0 lint-fel, bygget
+grönt. A/B-provet för luckornas undantags-mekanism kördes om mot ett **syntetiskt** register:
+mekanismen måste ha tänder även när den riktiga lucklistan är tom, annars försvinner beviset i samma
+stund som sista luckan stängs.
+
+**Upptäckt (PLG):** fyra av fem kontroller sitter på objektet de ändrar — Handarbetsgrindens egen
+placeringsregel löser upptäckten strukturellt. Versal-fixen gör det inte (ingen gissar att svaret
+ligger bakom ett klick på ett produktnamn), så den fick en registerpost `name-case` i
+`capabilities.js` med ett smalt predikat: kortet visas bara när katalogen FAKTISKT renderar versaler.
+
+**Kvar parkerat:** `tpl-one-vocabulary` — se §9d.
+
+## 9d. `tpl-one-vocabulary` — mätt 2026-08-31, rekommenderas fortsatt parkerat
+
+Kortet krävde en mätning före bygget ("mät `applyTemplate.js` och `evals/template-dna` först —
+DNA-axlarna läser mallens vokabulär"). Den är gjord. **Rekommendationen: låt den stå kvar — men av
+ett annat skäl än förut.**
+
+| Mått | Tal |
+|---|---|
+| Filer som rör en malls `.styles` | **21** (src, evals, tests) |
+| Anropsställen för `mapTemplateToDocumentStyles` | **20** (agent, PaletteLibrary, BrandKit, CatalogMobile, templatePreview, seedCatalog, DevCatalogFixture …) |
+| `if (s.X)`-rader i mappningen | **48** |
+| Nycklar som byter namn på vägen | **8** |
+| Distinkta `s.*`-referenser i `evals/template-dna/schema.mjs` | **39** |
+
+Skälet att vänta är inte längre "vi saknar ett nät" — nätet finns sedan `tpl-parity-gate`, och
+lucklistan är tom, vilket är det bästa läge refaktorn kan startas i. Skälet är att den rör
+**DNA-schemat**: axlarna läser mallens egen vokabulär, så en vokabulärbyte skriver om både mallarna
+och det instrument som mäter om mallarna är distinkta. Byggs båda i samma svep finns ingen
+oberoende mätning kvar att jämföra mot — samma fälla som `tpl-thumbnail-truth` undvek genom att
+bevisa nollregression mot `HEAD` innan något ströks.
+
+**Om den ska göras, i den här ordningen:** (1) frys DNA-utfallet för dagens elva mallar som
+fixtur, (2) byt vokabulär i mallarna + ta bort mappningen, (3) kräv IDENTISKT DNA-utfall mot
+fixturen. Utan steg 1 och 3 är det en refaktor utan bevis, och `CTO`-raden på kortet gäller
+fortfarande: **ingen kundnytta i sig.** Under Thor-regimen är det fel arbete att göra före tio
+samtal — de fem korten ovan gav användaren något, det här ger det inte.
 
 ### Vad domen INTE gör
 

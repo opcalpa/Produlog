@@ -41,6 +41,14 @@ faller den dag kortet är klart och luckan står kvar.
 4. **Kan hon ta sig tillbaka?** Om mallen ändrar något som är HENNES (produktnamn, hennes
    färger, hennes ordning — identitet, inte form) måste vägen tillbaka finnas i samma panel.
    En mall som skriver om identitet utan återväg är en bugg, inte en stil.
+5. **Går kontrollen att NÅ med en mus?** Registret bevisar att nyckeln HAR en kontroll. Det
+   bevisar inte att någon kommer åt den. Bevis (2026-08-31, `tpl-card-anatomy-toggles`):
+   växlarna för kickern och linjen lades i `CardBody` — grinden blev grön, koden var rätt, och
+   kontrollen gick ändå inte att öppna, för **kortnoden är helt täckt av sina barn** (mätt
+   2026-08-27: noll punkter inne i ett kort träffar `productCard`). Den ligger nu på kortets
+   TEXT, samma väg som `CardTextGroup` och `CardFeaturedControl`. Regeln: **varje ny kontroll
+   får ett e2e-test som markerar den via objektet den hör till** (`tests/e2e/tpl-controls.spec.js`).
+   Hittar inte testet kontrollen genom att klicka på saken, gör inte användaren det heller.
 
 ## Arbetsordning för en ny mall
 

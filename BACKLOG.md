@@ -70,6 +70,11 @@ tags: [template, tests, guardrail]
 created: 2026-08-28
 ---
 ## Handarbetsgrindens tänder — register + unit-test som fäller varje mallnyckel utan kontroll
+**2026-08-31:** `KNOWN_GAPS` och `PARTIAL_GAPS` är TOMMA — de fem sista `tpl`-korten stängde alla tio
+luckorna. Listorna står kvar tomma med flit: nästa mall som sätter en nyckel utan kontroll ska landa
+där med sitt backlog-id, inte smygas in bland kontrollerna med en `where` som pekar på tomma luften.
+A/B-provet för undantags-mekanismen kördes om mot ett SYNTETISKT register, så beviset inte försvann
+när sista luckan stängdes.
 Regeln står i CLAUDE.md (SIL 5) och `.claude/skills/mallparitet/SKILL.md`; det här är det
 som gör den mekanisk. **Bara test + register, ingen produktkod.**
 **Register** `src/data/templateKeyRegistry.js`, tre klasser:
@@ -115,7 +120,7 @@ och `max={48}`.
 
 ---
 id: tpl-name-transform-control
-status: todo
+status: done
 priority: P2
 tags: [template, inspector, bug]
 created: 2026-08-28
@@ -143,9 +148,19 @@ Täcker hål A + S1 + S2 i spec §9.
 **End user:** dina produktnamn ser ut som du skrev dem, om du vill. **CTO:** bevaka i
 samtalen — frågar någon om versalerna är detta inte längre parkerat.
 
+done: 2026-08-31 — `GLOBAL_KEYS` bär nu `transform`/`spacing`/`opacity`, och `supportedFields`
+HÄRLEDS ur nyckelkartan i stället för att räkna upp roller (två beskrivningar av samma sak hinner
+glida isär). Priset får därför ingen skiftlägesruta — `priceStyle` har ingen `textTransform`.
+Spärren skrivs som em×100 och px-enheten i "Bara detta" konverteras aldrig tyst; båda står
+utskrivna. 22 unit-test i `tests/unit/inspectorTextGlobals.test.js`, inkl. att `'none'` skrivs UT
+(det är så versalerna tas bort) och att reglagen klämmer. Fyra luckor ur registret.
+**Upptäckt (plg-grind):** Yta: Try this i katalogen · Gest: "Klicka ett produktnamn, välj Alla,
+sedan Skiftläge" · Tänds när: `documentStyles.productNameTransform === 'uppercase'` (smalt med
+flit — är namnen redan hennes finns inget att erbjuda) · Mäts: `plg_card {capability:'name-case'}`.
+
 ---
 id: tpl-cover-archetypes-selectable
-status: todo
+status: done
 priority: P2
 tags: [template, cover, inspector]
 created: 2026-08-28
@@ -171,9 +186,16 @@ uttrycka = definitionen av bugg (spec §9 B4).
 igen; paritetstestets enum-kontroll grön utan KNOWN_GAPS-post. e2e: väljaren har 9 alternativ.
 **End user:** du kan välja vilket omslag som helst ur biblioteket till vilken mall som helst.
 
+done: 2026-08-31 — `type-led`, `band-bottom` och `frame` in i `PAGE_LAYOUTS.front.options` +
+tre wireframes (`front:type-led` återanvänder Collections teckning). Ramen blev PER SIDA med
+mallen som fallback (`pageColors.coverFrame ?? ds.coverFrame`) och visas BARA på type-led — enda
+grenen som ritar den. `coverAlign` dokumentbrett med utskriven hint om att Innehåll, Collection
+och baksidan läser samma nyckel; en kontroll som såg ut att gälla framsidan men flyttade fyra
+sidor hade ljugit. Väljaren har nu 9 alternativ.
+
 ---
 id: tpl-card-anatomy-toggles
-status: todo
+status: done
 priority: P3
 tags: [template, inspector]
 created: 2026-08-28
@@ -190,9 +212,14 @@ en hint "finns i rutnätsläget".
 **End user:** vill du ha kategorinamnet som liten rad ovanför produkten, eller inte, är det
 ditt val — på alla mallar, inte bara Luxury Noir.
 
+done: 2026-08-31 — Gruppen "Kortets delar" i CardBody, synlig bara när `pickRenderer(ds) === 'grid'`
+(PreviewGrid är enda läsaren). I övriga lägen står en rad som säger var de bor i stället för två
+döda reglage. Skrivs dokumentbrett även i "Bara detta"-läge — delarna är kortmallens anatomi, inte
+ett enskilt korts undantag, och hinten säger det.
+
 ---
 id: tpl-accent-swatch
-status: todo
+status: done
 priority: P3
 tags: [template, design, color]
 created: 2026-08-28
@@ -209,9 +236,14 @@ accentColor men skriver appens tema (`uiPrefs`), inte katalogen. Bekvämlighet (
 har egen kontroll på kategorirubriken).
 **End user:** en ruta för "den där färgen" som återkommer på omslaget och i detaljerna.
 
+done: 2026-08-31 — `ChromeColor` "Accent" i DESIGN ▸ Format, raden under Sidbakgrund, skriver bara
+`accentColor`. `groupHeaderBg` lämnad orörd: kategoribandet har egen kontroll på rubriken.
+Registerposten pekade fel förut (`mapsTo: 'groupHeaderBg'`) — mappningen skriver båda, så den
+beskrev kontrollen och inte mappningen.
+
 ---
 id: tpl-treatment-all-pages
-status: todo
+status: done
 priority: P3
 tags: [template, cover, images]
 created: 2026-08-28
@@ -226,6 +258,12 @@ preset→treatment `bw→mono`, `warm→warm-duotone`, `noir→noir-duotone`, `t
 har inget katalogbrett värde: dölj dem i alla-scopet, eller lägg till dem i `COVER_TREATMENTS`
 (då får de även mallvokabulär).
 **End user:** gör alla omslagsfoton svartvita med ett klick, inte fyra.
+
+done: 2026-08-31 — "This image / All pages"-växel i Color-popupen. I alla-läget skrivs
+`coverImageTreatment` och BARA de fyra presets som har ett katalogbrett värde visas; sepia och cool
+finns inte som mallbehandling och göms hellre än uppfinns (de hade blivit två nya mallvärden som
+`tpl-one-vocabulary` sedan fått städa). Finreglagen göms också — de är per bild. "True" skriver
+`'none'`, ordet mallarna redan använder, så tillståndet har EN stavning.
 
 ---
 id: tpl-one-vocabulary
@@ -246,6 +284,215 @@ DNA-axlarna läser mallens vokabulär.
 försvinner; grinden mäter mot en enda vokabulär. Görs efter att `tpl-parity-gate` finns, så
 refaktorn har ett nät.
 **CTO:** ingen kundnytta i sig — tar bort en hel defektklass.
+
+**MÄTT 2026-08-31 (förutsättningen kortet krävde), rekommendation: stå kvar.** 21 filer rör en
+malls `.styles`; 20 anropsställen för `mapTemplateToDocumentStyles`; 48 `if (s.X)`-rader i
+mappningen; 8 namnbyten; **39 distinkta `s.*`-referenser i `evals/template-dna/schema.mjs`**.
+Nätet finns nu (grinden, och lucklistan är tom — bästa möjliga utgångsläge). Blockeraren är att
+refaktorn skriver om BÅDE mallarna och det instrument som mäter om de är distinkta; görs båda i
+samma svep finns ingen oberoende mätning kvar. Ordning om den görs: (1) frys DNA-utfallet för de
+elva mallarna som fixtur, (2) byt vokabulär + ta bort mappningen, (3) kräv identiskt DNA-utfall.
+Utan (1) och (3) är det en refaktor utan bevis. Detalj: `specs/mall-verktyg-paritet-2026-08-28.md` §9d.
+
+## ▶ WOW-IMPORTEN — Calles riktning 2026-09-01 (beslutad, delvis byggd)
+
+Calles ord: "Jag vill bara skapa WOW med URLen, folk ska fatta att aha, detta vill vi testa mer
+ingående med riktig CSV och vår riktiga bildmapp." URL-importen är alltså en TEASER vars jobb är
+att öppna nästa dörr (CSV + bildmapp), inte att vara komplett. Två regler ur riktningen:
+
+1. **Bara WOW-sidor.** Framsida, innehåll, kapitel — och Brand story/Collection BARA om URL:en
+   faktiskt gav stoff till dem. Hittar tolken inget: sidorna AVMARKERAS (inte tomma platshållare).
+   ✅ Byggd 2026-09-01: `pruneEmptySpecialPages` + omslagsbild + källordnade kapitel + ingen tom
+   Collection-sida.
+2. **Identiteten skördas och SPENDERAS.** Logga, färger, miljöbilder in — och använda där blicken
+   landar. ✅ Delvis byggd: loggan + färgerna går nu in i gäst-URL-vägen via capture-site
+   (DOM-vägen, gäst-öppen, 0 modellkostnad) → dirigentens befintliga brandProfile-dörr.
+   ⚠️ Går EJ att ögonverifiera lokalt (CF Pages-funktion) — verifieras på prod efter deploy.
+
+---
+id: wow-cover-blur-lifestyle
+status: todo
+priority: P2
+tags: [ingest, cover, design]
+created: 2026-09-01
+---
+## Miljöbild + oskarp bakgrund bakom loggan — omslaget som kampanj, inte lagerhylla
+Calles ord: "kan till och med blurra dom lite mot en snygg logga". Ersätter/uppgraderar
+`ur-cover-prefer-lifestyle`. Tre delar, i ordning:
+1. **Bär fram og:image** från butikens framsida till klienten (capture-site returnerar redan
+   DOM-data; og:image är en rad till) → in i `coverCandidates` FÖRE första produktbilden.
+   og:image är oftare kampanj än packshot.
+2. **Ny omslagsbehandling "blur-behind"**: hjältebilden lätt oskarp (CSS blur 4–8px + scrim),
+   loggan/ordmärket skarpt ovanpå. Handarbetsgrinden: byggs som ETT väljbart värde i
+   befintliga behandlings-/uppläggskontrollerna (aldrig en specialväg bara importen kan nå).
+3. Dirigenten väljer blur-behind när kandidaten är en miljöbild och loggan finns.
+**End user:** omslaget ser ut som deras kampanj — det ögonblick som säljer "testa med er
+riktiga data". **CTO:** detta ÄR konverteringsytan i tratten URL-teaser → riktigt test.
+
+---
+id: wow-brand-story-hunting
+status: todo
+priority: P3
+tags: [ingest, special-pages, ai]
+created: 2026-09-01
+---
+## Tolken letar Brand story- och Collection-stoff på sajten — hittar den, fylls sidorna; annars av
+Calles regel: "grymt om den hittar, och om inte, skippa dom sidorna helt". Av-delen är byggd
+(`pruneEmptySpecialPages`). Hitta-delen: crawla /about, /our-story, /pages/* (samma
+sitemap-maskineri som storeCrawl) + og:description, och låt en modell koka en kort brandStory +
+ev. kollektionsrubrik. Kostar LLM-anrop → inloggningsgrindad som analyze-design; gästen får
+av-sidorna (ärligt), inloggad får fyllda. Sätts via befintliga profilfält (brandStory,
+seasonTitle…), aldrig en ny datamodell. Mät FÖRST: hur ofta har nordiska småbrands en
+about-sida värd att skörda? (stickprov på våg 2-listans 9 sajter).
+**End user:** en Brand story-sida med DERAS egna ord — eller ingen alls. Aldrig en tom.
+
+## ▶ GOATLANE-TESTET 2026-09-01 — Calles eget fältprov mot en riktig kandidatbutik
+
+Calle importerade goatlane.com (kompisens golfmärke, 76 produkter, Shopify) som gäst på prod.
+Fyra fynd. Opus mätte samma dag: körde EXAKT samma flöde två gånger (lokal + prod onboarding)
+och läste feeden rått. Grundarens märke är dessutom en intervjukandidat (kitet §3) med varm ingång.
+
+**DOM 2026-09-01 (Fable, Calles ja till bygge):** korten byggs — de faller under undantaget
+"skyddar det vi visar i samtalen" (det här ÄR demot samtalen lutar sig mot). Smakdomen bakom:
+vitheten behålls som MARK men katalogen ska vara FOTOGRAFI-LEDD med typografiskt självförtroende —
+en webshop är en hylla, en katalog är varumärkets röst i redigerad form, och tomt ≠ minimalt
+(lyxminimalism är få element precist placerade, inte frånvaro). Importen skördar bildbevis;
+dirigenten SPENDERAR dem (omslag, kapitelordning, behandling) i stället för att lämna tomrum.
+
+**FLEXIBILITETS-PRINCIPEN (bindande för alla import-kort):** inga plattforms-specialfall i
+dirigenten. Varje dörr (butik/feed/CSV/mapp/framtida källor) avger samma KÄLLNEUTRALA bevis
+efter förmåga: (1) `coverCandidates` — og:image, första produktbilder; (2) källordning = radernas
+ordning som handlarens egen kuratering; (3) kategorivikt = härledd ur radantal. Dirigenten läser
+bara bevisen, aldrig plattformen. En ny källa = en adapter som fyller i vad den kan.
+
+**Byggordning (Opus):** 1) `ingest-url-type-inference-any-url` (minst, skyddar alla källor) →
+2) `ur-goatlane-empty-collection-page` → 3) `ur-goatlane-chapter-order` (MÄT var sorteringen bor
+först) → 4) `ur-goatlane-cover-void` (huvudnumret) → 5) `ur-goatlane-image-fail-placeholder`.
+
+---
+id: ur-goatlane-cover-void
+status: done
+priority: P2
+tags: [user-research, ingest, cover]
+created: 2026-09-01
+---
+## URL-importens framsida är ett vitt tomrum — trots att butiken har hundratals bilder
+**Reproducerat 1:1 på prod:** goatlane-importen ger omslag = ordmärke + liten avdelare + vitt.
+Importen hämtar typsnitt, färger och logga — men seedar ALDRIG en hjältebild, fast feeden har
+76 produkter × upp till 10 bilder var, plus og:image. Butikens egen sajt leder med video och
+modellbilder; vår katalog leder med tomhet. Calle: "frågan är ifall det verkligen är korrekt
+att deras skräddarsydda kataloger också ska vara så."
+**DOM (Fable 2026-09-01), exakt fix:** `coverCandidates` in i käll-bevisen (adapter-nivå,
+källneutralt: og:image → första produktens första bild → inget). Dirigenten sätter
+`heroImage` på framsidan via BEFINTLIGA `setPageColors` (skyddsräcke 1 — ingen ny skrivväg),
+mallens `coverImageTreatment` drar bilden i vibens ton, och valet blir en rad i decisions[]
+("Omslag: hämtat från din butik") så "Vi läste av"-panelen visar det och hon byter med ett
+klick. generateCatalog.js sätter i dag namn/story/färger/logga men rör aldrig heroImage —
+tomrummet är konstruerat, inte en hämtningsbugg (mätt: :95-100).
+**End user:** första sidan hon ser av SIN katalog ser färdig ut, inte halvbyggd.
+**CTO:** det här ÄR wow-ögonblicket i varje framtida intervju — i dag visar det ingenting.
+
+done: 2026-09-01 — `src/agent/coverCandidates.js` (rent, källneutralt) + `plan.coverImage` +
+skrivning via BEFINTLIGA `setPageColors` i applyCatalogPlan. Skriver aldrig över ett omslag
+användaren redan valt. Beslutet syns som chippet "OMSLAG · Bild från din data" i beslutsraden.
+Verifierat mot riktiga goatlane.com: omslaget bär deras sko, naturalWidth 2000.
+**Kvar (ärligt):** kandidaten är en packshot på vitt, inte en miljöbild — bättre än tomt, men
+inte den lifestyle-känsla deras egen sajt leder med. Uppföljning: `ur-cover-prefer-lifestyle`.
+
+---
+id: ur-goatlane-empty-collection-page
+status: done
+priority: P2
+tags: [user-research, ingest, special-pages]
+created: 2026-09-01
+---
+## Collection-sidan renderas TOM med instruktionstext — mitt i den genererade katalogen
+**Reproducerat:** sida 2 i goatlane-katalogen är en tom sida med den redaktionella hjälptexten
+"Add a collection title and image in the sidebar to populate this page" — inne i katalogen som
+ska imponera. Calles egen hypotes i testet: "kanske borde en importerad testkatalog skippa
+sådana specialsidor?" Det är rätt dom: en specialsida utan innehåll ska inte ligga i
+sidordningen efter en URL-import (eller fyllas ur butikens metadata om vi HAR något).
+**Fix-riktning:** gäst-URL-vägens seed utelämnar Collection ur `pageOrder` när varken titel
+eller bild finns; sidan finns kvar att lägga till via SIDOR (+). Rör inte inloggade vägen.
+**End user:** ingen halvfärdig sida hon inte bett om mitt i katalogen.
+
+done: 2026-09-01 — `pruneEmptySpecialPages(hasContent)` i katalogstoren, anropad efter
+generateCatalog (profilen måste vara skriven först). SLÄCKER, raderar aldrig: sidan ligger kvar
+i SIDOR. Frågar sidan om innehåll, aldrig var datat kom ifrån. Framsidan undantas alltid.
+
+---
+id: ur-goatlane-chapter-order
+status: done
+priority: P2
+tags: [user-research, ingest, grouping]
+created: 2026-09-01
+---
+## Huvudprodukten hamnar SIST och "(UNCATEGORIZED)" FÖRST — kapitelordningen är alfabetisk
+**Mätt:** goatlanes feed leder med Sneakers (huvudprodukt, 24 av 76, först i butikens egen
+sortering) — vår katalog visar (UNCATEGORIZED) först och Sneakers sist, dvs. alfabetiskt.
+Butikens products.json-ordning ÄR handlarens egen kuratering; Shopify visar den ordningen.
+Två gratis-signaler för "huvudprodukt": först-sedd-i-feeden och störst antal rader.
+**Fix-riktning:** kapitelordning = first-seen i källdatat i stället för alfabetisk vid
+URL-import; kategorilösa rader ("(UNCATEGORIZED)") ALLTID sist, aldrig först. Mät var
+grupperingens sortering bor (grouping-is-document-data-spåret) innan något byggs.
+**End user:** hennes viktigaste produkter öppnar katalogen, precis som i hennes egen butik.
+
+done: 2026-09-01 — MÄTT först: sorteringen bodde i CatalogPage.jsx:1246 som rå `localeCompare`,
+och tom sträng sorterar före allt — EN rot för båda fynden. `chapterComparator` i grouping.js
+(ren, testad), `documentStyles.chapterOrder` = 'source'|'alpha' med kontroll i GRUPPERA EFTER.
+Saknad nyckel = 'alpha' → nollregression, ingens kapitel kastas om. Dirigenten sätter 'source'
+på nya importer. Namnlöst kapitel sist i BÅDA lägena. Verifierat: SNEAKERS öppnar, (UNCATEGORIZED) sist.
+
+---
+id: ur-goatlane-image-fail-placeholder
+status: done
+priority: P3
+tags: [user-research, images, trust]
+created: 2026-09-01
+---
+## Calles kort visade bokstavs-platshållare fast alla 76 produkter har bilder — ej reproducerat
+**Mätt:** feeden har bilder på 76/76 produkter; två fulla omkörningar (lokal + prod, samma
+butik, samma dörr) renderar alla bilder (naturalWidth 1600–4000, noll nätverksfel). Datavägen
+är verifierad hel: `Bild` typas image-library/main, `Produktlänk` rättas till text av
+KNOWN_TYPES, cellens URL vinner i alla fyra renderare. Calles platshållare kom alltså ur en
+LADDNINGS-miss i hans session (nätverk/blockerare/CDN-hicka) — och `ImgWithFallback` gör då
+`onError → bokstavscirkel`, som är IDENTISK med "produkten saknar bild".
+**Det verkliga hålet:** en bild som inte kunde laddas och en bild som inte finns ser likadana
+ut. Hon kan inte veta att en omladdning hade räckt. Panelen ljuger genom tystnad.
+**Fix-riktning:** skilj felläge från tomläge (diskret "kunde inte ladda – försök igen"-mark
+på kortet, eller en engångs-retry). Be Calle köra om goatlane och rapportera om cirklarna
+består; loggas i så fall med Network-fliken öppen.
+**End user:** hon förstår att bilderna finns och kan hämtas igen — inte att verktyget "tappade" dem.
+
+done: 2026-09-01 — `useImageFailures` räknar laddningsfel; alla fyra renderare rapporterar
+(note/noteOk) och monterar om via `key={retryToken}` så ett omförsök verkligen HÄMTAR om.
+Calles idé byggd som `ImageRecoveryOverlay`: centrerad refresh-ikon, svag oskärpa.
+**Skärpning (Fable):** visas bara när felet är SYSTEMISKT (≥3 bilder) — en handlarfeed har
+nästan alltid någon död bild-URL, och en helskärmsruta för EN sådan lär användaren att stänga
+rutor utan att läsa. Esc/× stänger; kommer inte tillbaka förrän NYA fel inträffar.
+
+---
+id: ingest-url-type-inference-any-url
+status: done
+priority: P3
+tags: [ingest, bug]
+created: 2026-09-01
+---
+## `URL_RE` typar VARJE URL-kolumn som bild — butiksdörren räddas av namnlistan, CSV gör det inte
+**Mätt (goatlane-proben):** före `applyKnownTypes` typas `Produktlänk` som image-library/main
+av inferensen — regexen `^https?://\S+$` godtar vilken länk som helst (inferColumnTypes.js:22,
+kommentaren säger t.o.m. "ser ut som bild-URLs"). Butiksdörren rättas av KNOWN_TYPES på svenska
+kolumnnamn; en CSV med kolumnen "Länk"/"Video"/"Produktsida" får ingen räddning → länken
+renderas som trasig bild eller stjäl hero-rollen.
+**Fix-riktning:** kräv bildlika signaler för hög konfidens (filändelse .jpg/.png/.webp,
+/cdn/-mönster, image-ord i namnet) och låt rena URL-kolumner utan bildsignal bli text/länk.
+Testfall: kolumn "Produktlänk" utan KNOWN_TYPES-räddning ska INTE bli image-library.
+**End user:** en CSV med en länkkolumn ger inte en katalog full av trasiga bilder.
+
+done: 2026-09-01 — `looksLikeImageUrl` kräver bildändelse eller bildvärds-sökväg innan en
+URL-kolumn får hög konfidens som bild. Kommentaren vid URL_RE lovade "name + fraction gated"
+i tre månader medan koden inte gjorde det. 8 test A/B åt båda håll: produktlänkar blir INTE
+bild, Cloudinary/Unsplash utan ändelse blir det fortfarande.
 
 ## ▶ FÖRSLAG TILL NY ORDNING 2026-08-28 — efter Thor-briefen (förslag till Calle, inte beslut)
 
@@ -286,6 +533,48 @@ om en intervjuperson får en PDF som tystnar — det förstör ett samtal, inte 
 **Öppet, bara Calles:** löftet att inte koda · vilken produkt (den här ordningen antar Produlog
 för att intervjukitet gäller Produlog; väljs Renofine är kitet ändå återanvändbart med andra
 fem frågor) · enterprise-kilen, som ska förbli obesvarad tills §5 har tio rader.
+
+---
+id: ur-goatlane-import-existing-account
+status: todo
+priority: P2
+tags: [user-research, ingest, kaisa, brands]
+created: 2026-09-01
+---
+## Import på ett konto MED befintlig data — skriva över eller skapa nytt varumärke?
+**Calles test 2026-09-01 (inloggad, kaisa "importera style and products från goatlane"):**
+loggan plockades inte in, framsidans bild rördes inte, brand-datat rördes inte — importen
+landade ovanpå en gammal katalog och blev ett mellanting: nya produkter, gammalt varumärke.
+Gästvägen har inte problemet (enterGuestMode nollställer); den INLOGGADE vägen har ingen
+motsvarande fråga, fast vi HAR multi-brand/multi-katalog (useCatalogsStore, catalogKey()).
+**Calles egen design (rätt, bygg den):** när en URL-import träffar ett konto med befintlig
+brand-data ska den FRÅGA — "Skapa nytt varumärke från din butik" (nytt brand + ny katalog via
+befintliga useCatalogsStore-actions, importen får skriva allt: logga, färger, framsida) eller
+"Lägg in i aktuellt varumärke" (dagens beteende: bara tabellen, identiteten orörd). Ingen tyst
+mix. Kaisa ska ställa samma fråga i tråden innan hon kör — hon vet om kontot har data.
+**Mät före bygget:** exakt vilka skrivningar kaisa-vägens import gör i dag jämfört med
+onboarding-vägens (logga/färger/framsida skiljer sig — är det avsiktligt eller glömt?).
+**End user:** hon vågar testa sin butik utan rädsla att den gamla katalogen förstörs — och
+förstår vad som händer i båda valen.
+**CTO:** det här är exakt situationen en betalande kund med riktiga kataloger möter dagligen.
+
+---
+id: ur-cover-prefer-lifestyle
+status: superseded  # → wow-cover-blur-lifestyle (Calles blur-riktning äter detta kort)
+priority: P3
+tags: [ingest, cover, design]
+created: 2026-09-01
+---
+## Omslagskandidaten är en packshot på vitt — miljöbilden vore wow:et
+**Mätt 2026-09-01:** `pickCoverImage` tar första produktbilden i källans ordning, vilket för
+goatlane blev en sko på vit botten. Bättre än tomt (kortet `ur-goatlane-cover-void`), men deras
+egen sajt leder med banmiljöer och modellbilder — och Fables smakdom var att katalogen ska vara
+FOTOGRAFI-ledd, inte packshot-ledd.
+**Riktning (mät före bygget):** butikens og:image är oftare en kampanjbild än en packshot och
+hämtas redan (`__page.ogImage` i ingest-store) — men den bärs i dag inte fram till tabellen.
+Alternativ signal: bildens proportion (en liggande/kvadratisk stor bild är oftare miljö än en
+utfrilagd packshot). Källneutralt, som resten av bevis-kontraktet.
+**End user:** omslaget känns som hennes kampanj, inte som hennes lagerhylla.
 
 ---
 id: ur-reply-warm-leads
