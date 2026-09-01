@@ -120,6 +120,8 @@ export function CoverBody({ single, onSnapshot }) {
   const brandLogo = useProfileStore((s) => s.brandLogo);
   const profile = useProfileStore();
   const setField = useProfileStore((s) => s.setField);
+  const setBrandLogo = useProfileStore((s) => s.setBrandLogo);
+  const clearBrandLogo = useProfileStore((s) => s.clearBrandLogo);
 
   const pageId = single.id.replace(/::cover$/, '');
   const page = specialPages?.[pageId] || {};
@@ -235,7 +237,7 @@ export function CoverBody({ single, onSnapshot }) {
           <div style={ROW}>
             <span className="pl-mono pl-caps" style={LABEL}>{t('s3Photo')}</span>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-              <PageImagePicker value={imgVal} onChange={setImg} onClear={() => setImg('')} />
+              <PageImagePicker testId="page-photo" value={imgVal} onChange={setImg} onClear={() => setImg('')} />
               <span className="pl-mono" style={{ fontSize: 10, color: 'var(--fg-3)' }}>
                 {hasImage ? t('elChangeRemove') : t('elAddPhoto')}
               </span>
@@ -311,11 +313,43 @@ export function CoverBody({ single, onSnapshot }) {
         {/* Elements — show/hide toggles (reachable even when off; click the part
             itself for its detailed styling). */}
         <div className="pl-mono pl-caps" style={CHROME_HEAD}>{t('s3Elements')}</div>
+        {/* 🔑 EN AV/PÅ-KNAPP FÖR NÅGOT SOM INTE FINNS ÄR EN ÅTERVÄNDSGRÄND.
+            Calle 2026-09-01, nyskapat varumärke: LOGO stod OFF och gick inte
+            att slå på, och under den en text som pekade till en ANNAN sida
+            ("lägg till i Profil"). Loggväljaren fanns på tre ställen —
+            Profil ▸ Brand assets, DESIGN ▸ Varumärke (som t.o.m. kan hämta
+            från sajten) och LogoBody i den här inspektorn — men LogoBody nås
+            bara genom att markera loggan PÅ omslaget, och när ingen logga finns
+            renderas ingen logga att markera. Alla dörrar var alltså stängda
+            precis i det läge man behöver dem.
+            Väljaren ligger nu HÄR, bland syskonen, med exakt samma gest som
+            fotorutan några rader upp (PageImagePicker: bibliotek · ladda upp ·
+            ta bort) — ingen ny väljare, ingen ny panel. Målet är varumärkets
+            logga (profilen), inte en per-sida-swap: det är den som saknades och
+            den som visas på ALLA omslag. Per-sida-bytet bor kvar i LogoBody. */}
         {cfg.logo && (
           <>
-            <ChromeToggle label={t('s3Logo')} on={page.includeLogo !== false && !!brandLogo}
-              onChange={(v) => set({ includeLogo: v })} />
-            {!brandLogo && (
+            <div style={ROW}>
+              <span className="pl-mono pl-caps" style={LABEL}>{t('s3Logo')}</span>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                <PageImagePicker
+                  testId="brand-logo"
+                  maxSize={600}
+                  value={brandLogo}
+                  onChange={(d) => { onSnapshot?.(); setBrandLogo(d); }}
+                  onClear={() => { onSnapshot?.(); clearBrandLogo(); }}
+                />
+                <span className="pl-mono" style={{ fontSize: 10, color: 'var(--fg-3)' }}>
+                  {brandLogo ? t('elChangeRemove') : t('elAddLogo')}
+                </span>
+              </div>
+            </div>
+            {/* Visnings-växeln har bara mening när det FINNS en logga att visa —
+                annars är den den där låsta OFF-knappen igen. */}
+            {brandLogo ? (
+              <ChromeToggle label={t('s3Show')} on={page.includeLogo !== false}
+                onChange={(v) => set({ includeLogo: v })} />
+            ) : (
               <div className="pl-mono" style={{ fontSize: 9, color: 'var(--fg-4)', marginBottom: 8, lineHeight: 1.5 }}>
                 {t('elAddBrandLogoHint')}
               </div>
