@@ -30,6 +30,23 @@ export const COVER_COLOR_PRESETS = [
 ];
 const PRESET_MAP = Object.fromEntries(COVER_COLOR_PRESETS.map((p) => [p.key, p.filter]));
 
+// Vilka presets som HAR ett katalogbrett motsvarande värde (`coverImageTreatment`).
+// Sepia och Cool saknar ett — de finns bara per bild. De döljs därför i
+// "Alla sidor"-läget i stället för att uppfinna två nya mallvärden som ingen
+// mall sätter och som `tpl-one-vocabulary` sedan skulle behöva städa bort
+// (`tpl-treatment-all-pages`, spec §9 S6).
+// 'none' och inte '' för "obehandlad": det är ordet mallarna redan skriver
+// (catalogTemplates.js), och två stavningar av samma tillstånd är precis den
+// dubblering paritetsgrinden ska förhindra. coverImageFilter behandlar båda
+// likadant — okänd nyckel ger inget filter.
+export const PRESET_TO_TREATMENT = {
+  true: 'none',
+  bw: 'mono',
+  warm: 'warm-duotone',
+  noir: 'noir-duotone',
+};
+export const CATALOG_PRESET_KEYS = Object.keys(PRESET_TO_TREATMENT);
+
 // Which preset the template's catalog-wide treatment corresponds to, so the
 // Color popup can show the ACTIVE look (e.g. "Warm") instead of "True" when a
 // page has no per-image override yet.

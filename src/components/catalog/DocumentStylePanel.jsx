@@ -229,6 +229,14 @@ $1{t("inspBgRemove")}
             style={{ fontSize: 9, color: 'var(--fg-3)', background: 'transparent', border: 0, cursor: 'pointer', padding: 0 }}>Reset to white</button>
         )}
         {hint('Template pages with their own background override this.')}
+        {/* Accentfärgen driver omslagets band, motiven fram och bak, kickerns
+            färg och kortlinjens standard — men gick BARA att ändra paketerad
+            genom Palette Library, som byter hela paletten på en gång
+            (`tpl-accent-swatch`, spec §9 S5). Egen ruta, egen nyckel. Den rör
+            medvetet inte `groupHeaderBg`: kategorirubrikens band har en egen
+            kontroll på rubriken själv. */}
+        <ChromeColor label={t("inspAccent")} value={s.accentColor || '#111111'} onChange={(v) => set('accentColor', v)} />
+        {hint('The recurring colour on covers and details — motifs, kicker, card rule.')}
       </StyleGroup>
       )}
     </div>

@@ -254,9 +254,13 @@ export default function FrontCoverContent({ documentStyles, pageColors = {}, bar
     const mutedTone = pickTextColor(bgColor, { lightColor: 'rgba(255,255,255,0.7)', darkColor: '#94a3b8' });
     const hairline = onDark ? 'rgba(255,255,255,0.22)' : 'rgba(0,0,0,0.14)';
     const motif = ds.accentColor || ink;
+    // Ramen är per SIDA med mallen som fallback — samma kaskad som coverLayout
+    // (sidan → mallen), så en tänd/släckt ram överlever ett mallbyte och går
+    // att sätta där den syns (`tpl-cover-archetypes-selectable`, spec §9 S3).
+    const frameOn = pageColors.coverFrame ?? ds.coverFrame;
     return (
-      <div data-cover-root data-cover-zoom={zoom} style={{ position: 'absolute', inset: 0, background: bgColor, display: 'flex', flexDirection: 'column', padding: ds.coverFrame ? '54px' : '10% 9%', overflow: 'hidden' }}>
-        {ds.coverFrame && <div style={{ position: 'absolute', inset: 22, border: `1px solid ${hairline}`, pointerEvents: 'none' }} />}
+      <div data-cover-root data-cover-zoom={zoom} style={{ position: 'absolute', inset: 0, background: bgColor, display: 'flex', flexDirection: 'column', padding: frameOn ? '54px' : '10% 9%', overflow: 'hidden' }}>
+        {frameOn && <div style={{ position: 'absolute', inset: 22, border: `1px solid ${hairline}`, pointerEvents: 'none' }} />}
         <div style={{ position: 'relative', display: 'flex', flexDirection: 'column', alignItems: 'flex-start', textAlign: 'left' }}>
           {showLogo && (
             <img

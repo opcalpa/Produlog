@@ -100,6 +100,23 @@ export const CAPABILITIES = [
     act: null,
   },
   {
+    id: 'name-case',
+    slot: SLOTS.CATALOG_IDLE,
+    priority: 15,
+    labelKey: 'plgNameCase',
+    gestureKey: 'plgNameCaseGesture',
+    // Sex av elva mallar skrev produktnamnen i VERSALER, och fram till
+    // `tpl-name-transform-control` gick det inte att ändra alls. Nu går det —
+    // men bara för den som gissar att svaret ligger bakom ett klick på ett
+    // produktnamn. Namnen är hennes data, så det är värt en rad.
+    //
+    // Predikatet är SMALT med flit: kortet visas bara när katalogen FAKTISKT
+    // renderar versaler. Är namnen redan som hon skrev dem finns det inget att
+    // erbjuda, och en tips-ruta om en knapp hon inte behöver är brus.
+    when: (s) => s.rows > 0 && s.onCatalog && s.namesUppercase,
+    act: null, // gesten ÄR upptäckten; kortet namnger bara var den bor
+  },
+  {
     id: 'add-object-to-page',
     slot: SLOTS.CATALOG_IDLE,
     priority: 40,

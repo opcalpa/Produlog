@@ -27,7 +27,14 @@ import {
 
 // Exporterad så grinden går att köra på en KANDIDAT (ett DNA-kort) innan mallen
 // skrivs in i catalogTemplates.js — det är hela poängen med grind 0.
-export function auditTemplate(template) {
+// `reg` byter ut registren — bara för A/B-proven här nedanför. Undantags-
+// mekanismen (en känd lucka som släpper igenom EXAKT sina listade värden) måste
+// gå att bevisa även när den riktiga lucklistan är tom, annars faller beviset
+// bort i samma stund som sista luckan stängs — och då är grinden bara grön.
+export function auditTemplate(template, reg = {}) {
+  const CONTROLLED = reg.controlled || CONTROLLED_STYLE_KEYS;
+  const GAPS = reg.gaps || KNOWN_GAPS;
+  const PARTIAL = reg.partial || PARTIAL_GAPS;
   const problems = [];
   const styles = template.styles || {};
   const ds = mapTemplateToDocumentStyles(template);
@@ -41,9 +48,9 @@ export function auditTemplate(template) {
   for (const [key, value] of Object.entries(styles)) {
     if (META_STYLE_KEYS.includes(key)) continue;
 
-    const control = CONTROLLED_STYLE_KEYS[key];
-    const gap = KNOWN_GAPS[key];
-    const partial = PARTIAL_GAPS[key];
+    const control = CONTROLLED[key];
+    const gap = GAPS[key];
+    const partial = PARTIAL[key];
 
     // 1. klassad?
     if (!control && !gap && !partial) {
@@ -164,9 +171,34 @@ describe('Handarbetsgrinden — mall ↔ verktyg-paritet', () => {
     });
 
     it('luckans undantag gäller BARA de listade värdena', () => {
-      // type-led är en känd lucka → tillåten. 'foo' är det inte.
-      expect(auditTemplate(withStyles({ coverLayout: 'type-led' }))).toEqual([]);
+      // Bevisas mot ett SYNTETISKT register: den riktiga lucklistan är tom sedan
+      // de fem tpl-korten stängde alla tio, men mekanismen måste ändå ha tänder
+      // för nästa mall som behöver den.
+      const reg = {
+        controlled: { ...CONTROLLED_STYLE_KEYS, coverLayout: { where: 'prov', values: ['center-low'] } },
+        gaps: { coverLayout: { card: 'tpl-cover-archetypes-selectable', values: ['type-led'] } },
+      };
+      expect(auditTemplate(withStyles({ coverLayout: 'type-led' }), reg)).toEqual([]);
+      expect(auditTemplate(withStyles({ coverLayout: 'bogus' }), reg).length).toBe(1);
+    });
+
+    it('de tre kompositionerna som saknades går nu att VÄLJA, inte bara undantas', () => {
+      // Skillnaden mot testet ovan: här används det RIKTIGA registret. Blir
+      // någon av dem borttagen ur PAGE_LAYOUTS.front faller det här.
+      for (const v of ['type-led', 'band-bottom', 'frame']) {
+        expect(auditTemplate(withStyles({ coverLayout: v })), v).toEqual([]);
+      }
       expect(auditTemplate(withStyles({ coverLayout: 'bogus' })).length).toBe(1);
+    });
+
+    it('RÖD på ett skiftläge som inte finns i kontrollen', () => {
+      const p = auditTemplate(withStyles({ productNameTransform: 'lowercase' }));
+      expect(p.join('\n')).toMatch(/productNameTransform = "lowercase" finns inte i kontrollen/);
+    });
+
+    it('RÖD på en opacitet under reglagets golv', () => {
+      const p = auditTemplate(withStyles({ descOpacity: 10 }));
+      expect(p.join('\n')).toMatch(/descOpacity = 10 ligger utanför reglaget \[30, 100\]/);
     });
   });
 });

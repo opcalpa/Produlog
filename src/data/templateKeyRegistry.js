@@ -14,6 +14,8 @@
 
 import { PAGE_LAYOUTS } from '../lib/pageLayouts';
 import { DIVIDER_VARIANTS, normalizeDividerVariant } from '../components/catalog/CoverDivider';
+import { SPACING_RANGE, OPACITY_RANGE, TEXT_TRANSFORMS } from '../lib/inspectorTextStyle';
+import { PRESET_TO_TREATMENT } from '../lib/coverTreatments';
 
 // ── Klass 1: METADATA ────────────────────────────────────────────────────────
 // Galleriets text och bild. Ingen kontroll SKA finnas; de renderas aldrig i
@@ -83,10 +85,11 @@ export const CONTROLLED_STYLE_KEYS = {
     // Alternativen finns bara som JSX (elementBodies.jsx:605-609) — därför här.
     values: ['inline', 'banner', 'editorial', 'overlay', 'full-page'],
   },
-  accentColor: {
-    where: 'Klicka kategorirubrik ▸ Bg · elementBodies.jsx:646 (skriver groupHeaderBg)',
-    mapsTo: 'groupHeaderBg',
-  },
+  // Egen ruta sedan `tpl-accent-swatch`. Kategorirubrikens Bg-fält skriver
+  // fortfarande `groupHeaderBg` (som mappningen dessutom härleder ur
+  // accentColor, catalogTemplates.js:857) — det är bandets färg, en annan sak
+  // än accenten som värde.
+  accentColor: { where: 'DESIGN ▸ Format ▸ Accent · DocumentStylePanel.jsx:231' },
 
   // Klicka en text ▸ scope "Alla …" (inspectorTextStyle.js GLOBAL_KEYS)
   nameFontFamily: { where: 'Klicka produktnamn ▸ Alla ▸ Family · inspectorTextStyle.js:36' },
@@ -102,6 +105,19 @@ export const CONTROLLED_STYLE_KEYS = {
   descFontWeight: { where: 'Klicka beskrivning ▸ Alla ▸ Weight · inspectorTextStyle.js:38' },
   descColor: { where: 'Klicka beskrivning ▸ Alla ▸ Color · inspectorTextStyle.js:38' },
   descFontStyle: { where: 'Klicka beskrivning ▸ Alla ▸ Kursiv · inspectorTextStyle.js:121', values: ['normal', 'italic'] },
+  // Skiftläge · spärr · opacitet (`tpl-name-transform-control`). Intervallen
+  // IMPORTERAS från kontrollen — samma regel som PAGE_LAYOUTS och
+  // DIVIDER_VARIANTS: registret får aldrig skriva av ett tal som bor någon
+  // annanstans, för då hinner de två glida isär.
+  productNameTransform: { where: 'Klicka produktnamn ▸ Alla ▸ Skiftläge · elementBodies.jsx (TextBody)', values: TEXT_TRANSFORMS },
+  productNameSpacing: { where: 'Klicka produktnamn ▸ Alla ▸ Tecken · elementBodies.jsx (TextBody)', ...SPACING_RANGE },
+  priceLetterSpacing: { where: 'Klicka pris ▸ Alla ▸ Tecken · elementBodies.jsx (TextBody)', ...SPACING_RANGE },
+  descOpacity: { where: 'Klicka beskrivning ▸ Alla ▸ Opacitet · elementBodies.jsx (TextBody)', ...OPACITY_RANGE },
+
+  // Kortets delar (`tpl-card-anatomy-toggles`). Visas bara i rutnätsläget —
+  // det är den enda renderare som läser dem (PreviewGrid.jsx:397,443).
+  cardEyebrow: { where: 'Klicka ett kort ▸ Kortets delar ▸ Kicker · elementBodies.jsx (CardBody)', values: [true, false] },
+  cardRule: { where: 'Klicka ett kort ▸ Kortets delar ▸ Linje under namnet · elementBodies.jsx (CardBody)', values: [true, false] },
 
   // Omslaget
   coverAccent: {
@@ -115,6 +131,18 @@ export const CONTROLLED_STYLE_KEYS = {
     values: PAGE_LAYOUTS.front.options.map((o) => o.v),
   },
   coverScrim: { where: 'Klicka omslaget ▸ Dim · elementBodies.jsx:232 (per sida)', min: 0, max: 0.7 },
+  // Ramen är per SIDA med mallen som fallback; toggeln visas bara på type-led,
+  // som är den enda gren som ritar den (FrontCoverContent.jsx:258-259).
+  coverFrame: { where: 'Klicka omslaget ▸ Ram · elementBodies.jsx (CoverBody, endast type-led)', values: [true, false] },
+  // Placeringen är DOKUMENTBRED — Innehåll, Collection och baksidan läser
+  // samma nyckel, och det står i klartext under kontrollen.
+  coverAlign: { where: 'Klicka omslaget ▸ Placering · elementBodies.jsx (CoverBody)', values: ['left', 'center'] },
+  // Katalogbrett värde via "All pages" i omslagets Color-popup. Sepia och Cool
+  // finns bara per bild och göms därför i det läget.
+  coverImageTreatment: {
+    where: 'Klicka omslaget ▸ Color ▸ All pages · ImageColorControl.jsx',
+    values: Object.values(PRESET_TO_TREATMENT),
+  },
 };
 
 // Toppnivå-nycklar på mallobjektet (utanför `styles`).
@@ -129,26 +157,15 @@ export const CONTROLLED_TEMPLATE_KEYS = {
 // Nyckeln renderas men ingen kontroll skriver den. Varje post MÅSTE peka på ett
 // öppet backlog-kort; är kortet `done` faller testet med "ta bort ur registret".
 // `values` = nyckeln HAR en kontroll, men just de här värdena når den inte.
-export const KNOWN_GAPS = {
-  productNameTransform: { card: 'tpl-name-transform-control', why: 'VERSALER på hennes produktnamn, ingen väg tillbaka' },
-  productNameSpacing: { card: 'tpl-name-transform-control', why: 'spärr saknar global roll-nyckel' },
-  priceLetterSpacing: { card: 'tpl-name-transform-control', why: 'spärr saknar global roll-nyckel' },
-  descOpacity: { card: 'tpl-name-transform-control', why: 'opacitet saknar kontroll' },
-  cardEyebrow: { card: 'tpl-card-anatomy-toggles', why: 'kickern går inte att tända' },
-  cardRule: { card: 'tpl-card-anatomy-toggles', why: 'linjen går inte att tända (dess stil HAR kontroller)' },
-  coverFrame: { card: 'tpl-cover-archetypes-selectable', why: 'registreringsramen saknar toggle' },
-  coverAlign: { card: 'tpl-cover-archetypes-selectable', why: 'vänster/centrerad saknar kontroll' },
-  coverImageTreatment: { card: 'tpl-treatment-all-pages', why: 'katalogbrett värde saknar kontroll (per bild finns)' },
-  coverLayout: {
-    card: 'tpl-cover-archetypes-selectable',
-    why: 'tre kompositioner saknas i väljaren — 8 av 11 mallar',
-    values: ['type-led', 'band-bottom', 'frame'],
-  },
-};
+//
+// TOM sedan 2026-08-31: de tio luckorna spec §9 mätte upp är stängda av korten
+// `tpl-name-transform-control`, `tpl-cover-archetypes-selectable`,
+// `tpl-card-anatomy-toggles`, `tpl-accent-swatch` och `tpl-treatment-all-pages`.
+// Att listan är tom är INTE ett skäl att ta bort den: nästa mall som sätter en
+// nyckel utan kontroll ska landa här med sitt backlog-id, inte smygas in i
+// CONTROLLED_STYLE_KEYS med en `where` som pekar på en kontroll som inte finns.
+export const KNOWN_GAPS = {};
 
-// accentColor står medvetet INTE i KNOWN_GAPS: kategorirubrikens Bg-fält skriver
-// det synliga bandet (groupHeaderBg). Att accentfärgen som VÄRDE bara går att nå
-// paketerad genom Palette Library är en egen brist — kortet `tpl-accent-swatch`.
-export const PARTIAL_GAPS = {
-  accentColor: { card: 'tpl-accent-swatch', why: 'går bara att sätta paketerad via Palette Library' },
-};
+// Nyckeln HAR en kontroll, men bara en paketerad väg dit. Tom sedan
+// `tpl-accent-swatch` gav accentfärgen en egen ruta.
+export const PARTIAL_GAPS = {};

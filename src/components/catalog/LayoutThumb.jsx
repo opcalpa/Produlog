@@ -103,6 +103,24 @@ const THUMBS = {
   'front:top-left': () => [line('a', P + 2, P + 4, 22), line('b', P + 2, P + 8, 22), line('c', P + 2, P + 12, 14), line('d', P + 2, H - P - 4, 8, 0.5)],
   'front:panel': () => [img('i', P + 4, P + 4, IW - 8, IH - 18), line('a', P + 4, H - P - 9, 18), line('b', P + 4, H - P - 5.5, 10, 0.6)],
   'front:split-left': () => [img('i', P, P, IW * 0.58, IH), line('a', P + IW * 0.58 + 3, 22, 11), line('b', P + IW * 0.58 + 3, 25.5, 9, 0.6), line('c', P + IW * 0.58 + 3, 29, 7, 0.6)],
+  // Typen överst på papperet, fotot inrymt under — samma komposition som
+  // Collection redan hade en teckning för, så den återanvänds i stället för att
+  // ritas två gånger.
+  'front:type-led': () => THUMBS['season:type-led'](),
+  // Bild upptill, solitt band nedtill med två textrader i.
+  'front:band-bottom': () => [
+    img('i', P, P, IW, IH * 0.62, 0.3),
+    img('b', P, P + IH * 0.62, IW, IH * 0.38, 0.55),
+    line('a', P + 3, P + IH * 0.62 + 7, 20),
+    line('c', P + 3, P + IH * 0.62 + 11, 13, 0.6),
+  ],
+  // Streckad registreringsram med centrerad type — Swiss Index-omslaget.
+  'front:frame': () => [
+    <rect key="f" x={P + 2} y={P + 2} width={IW - 4} height={IH - 4} fill="none" stroke="currentColor" strokeWidth="0.7" opacity={0.55} />,
+    line('a', W / 2 - 9, 24, 18),
+    line('b', W / 2 - 6, 28, 12, 0.6),
+    dot('d', W / 2, 34, 1.4),
+  ],
 
   // ── Baksidan ───────────────────────────────────────────────────────────────
   'back:': () => THUMBS['front:'](),

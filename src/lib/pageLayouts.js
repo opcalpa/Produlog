@@ -39,6 +39,14 @@ export const PAGE_LAYOUTS = {
       { v: 'top-left', label: 'elTypographicTopLeft' },
       { v: 'panel', label: 'elPanelFramedImage' },
       { v: 'split-left', label: 'elSplitImageTextBand' },
+      // De tre kompositioner mallarna redan RENDERADE men väljaren inte hade:
+      // åtta av elva mallars omslag gick inte att välja, och inget omslag gick
+      // att låna till en annan mall (`tpl-cover-archetypes-selectable`).
+      // FrontCoverContent har haft grenarna hela tiden (:61-64) — det som
+      // saknades var raderna här.
+      { v: 'type-led', label: 'elLayoutTypeLed' },
+      { v: 'band-bottom', label: 'elLayoutBandBottom' },
+      { v: 'frame', label: 'elLayoutFrame' },
     ],
   },
 

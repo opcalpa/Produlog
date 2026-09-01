@@ -32,10 +32,16 @@ const ROLE_FN = {
 };
 
 // documentStyles keys the renderer honors per role (global scope).
+//
+// `transform` / `spacing` / `opacity` finns bara på de roller vars renderare
+// FAKTISKT läser nyckeln (roleTypography.js: nameStyle:75-76, priceStyle:138,
+// descStyle:244). Priset har ingen transform → kontrollen visas inte för priset.
+// Det är Handarbetsgrindens omvändning: en kontroll får bara visas när den
+// aktiva renderaren läser dess nyckel, annars ljuger panelen.
 const GLOBAL_KEYS = {
-  productName: { family: 'nameFontFamily', size: 'nameFontSize', weight: 'nameFontWeight', color: 'nameColor' },
-  productPrice: { family: 'priceFontFamily', size: 'priceFontSize', weight: 'priceFontWeight', color: 'priceColor' },
-  productDesc: { family: 'descFontFamily', size: 'descFontSize', weight: 'descFontWeight', color: 'descColor', italic: 'descFontStyle' },
+  productName: { family: 'nameFontFamily', size: 'nameFontSize', weight: 'nameFontWeight', color: 'nameColor', transform: 'productNameTransform', spacing: 'productNameSpacing' },
+  productPrice: { family: 'priceFontFamily', size: 'priceFontSize', weight: 'priceFontWeight', color: 'priceColor', spacing: 'priceLetterSpacing' },
+  productDesc: { family: 'descFontFamily', size: 'descFontSize', weight: 'descFontWeight', color: 'descColor', italic: 'descFontStyle', opacity: 'descOpacity' },
   productMeta: { family: 'metaFontFamily', size: 'metaFontSize', weight: 'metaFontWeight', color: 'metaColor' },
   productEyebrow: { family: 'eyebrowFontFamily', size: 'eyebrowFontSize', weight: 'eyebrowFontWeight', color: 'eyebrowColor' },
   tableColumnHeader: { family: 'columnHeaderFontFamily', size: 'columnHeaderFontSize', weight: 'columnHeaderFontWeight', color: 'columnHeaderColor' },
@@ -65,16 +71,35 @@ export function supportedFields(role, scope) {
   // sectionTitle has no per-role global key (category-header style/layout
   // lives in the left Design tab); inspector shows a "use Just this" hint.
   if (role === 'sectionTitle') return [];
-  // global: only the per-role documentStyles keys the renderer reads.
+  // global: only the per-role documentStyles keys the renderer reads. Listan
+  // HÄRLEDS ur GLOBAL_KEYS i stället för att räknas upp per roll — annars är
+  // det två beskrivningar av samma sak, och den ena hinner bli fel.
+  const keys = GLOBAL_KEYS[role] || {};
   const base = ['fontFamily', 'fontSize', 'fontWeight', 'color'];
-  if (role === 'productDesc' || role === 'pageDescription') base.push('italic');
+  if (keys.italic) base.push('italic');
+  if (keys.transform) base.push('transform');
+  if (keys.spacing) base.push('spacing');
+  if (keys.opacity) base.push('opacity');
   return base;
 }
+
+// Kontrollernas intervall — samma tal som paritetsregistret validerar mallarnas
+// värden mot, så en mall aldrig kan sätta något reglaget klämmer bort.
+export const SPACING_RANGE = { min: 0, max: 20 };   // em × 100
+export const OPACITY_RANGE = { min: 30, max: 100 }; // procent
+export const TEXT_TRANSFORMS = ['none', 'uppercase', 'capitalize'];
+
+const clamp = (v, { min, max }) => Math.max(min, Math.min(max, Math.round(Number(v) || 0)));
 
 // Resolved control values for the role's *global* style (post-cascade).
 function globalControls(role, ds) {
   const fn = ROLE_FN[role] || nameStyle;
   const s = fn(ds);
+  // Spärr och opacitet läses RÅTT ur documentStyles, inte ur den renderade
+  // stilen: renderaren har redan gjort om dem till 'em' respektive 0–1, och att
+  // räkna tillbaka därifrån är precis den härledning som blir fel på första
+  // specialfallet ([[reference_measure_dont_derive]]).
+  const keys = GLOBAL_KEYS[role] || {};
   return {
     fontFamily: s.fontFamily || 'Arial',
     fontSize: pxToNum(s.fontSize, 12),
@@ -84,6 +109,10 @@ function globalControls(role, ds) {
     lineHeight: typeof s.lineHeight === 'number' ? s.lineHeight : 1.3,
     letterSpacing: 0,
     sizeVariant: 'M', // page-role relative size step; per-element only
+    transform: (keys.transform && ds[keys.transform]) || 'none',
+    spacing: keys.spacing ? Number(ds[keys.spacing] ?? 0) : 0,
+    // 80 = descStyle:244:s egen fallback. Panelen måste visa det renderaren gör.
+    opacity: keys.opacity ? Number(ds[keys.opacity] ?? 80) : 100,
   };
 }
 
@@ -93,6 +122,7 @@ export function effectiveControls(role, scope, ds, overridePartial) {
   if (scope !== 'override' || !overridePartial) return base;
   const o = overridePartial;
   return {
+    ...base, // transform/spacing/opacity finns bara i global scope — bär dem
     fontFamily: o.fontFamily ?? base.fontFamily,
     fontSize: o.fontSize != null ? pxToNum(o.fontSize, base.fontSize) : base.fontSize,
     fontWeight: o.fontWeight != null ? String(o.fontWeight) : base.fontWeight,
@@ -115,6 +145,18 @@ export function globalPatch(role, field, value) {
     case 'color': return { [keys.color]: value };
     case 'italic':
       return keys.italic ? { [keys.italic]: value ? 'italic' : 'normal' } : null;
+    // Produktnamnet är HENNES data, inte mallens form: sex mallar skrev det i
+    // versaler utan väg tillbaka (`tpl-name-transform-control`). 'none' skrivs
+    // uttryckligen — nameStyle:75 tolkar det som "ingen omskrivning".
+    case 'transform':
+      return keys.transform && TEXT_TRANSFORMS.includes(value) ? { [keys.transform]: value } : null;
+    // em × 100 som heltal. Override-scopet skriver px (overridePatch:132); de
+    // två enheterna konverteras ALDRIG tyst in i varandra — panelen visar vilken
+    // som gäller i stället.
+    case 'spacing':
+      return keys.spacing ? { [keys.spacing]: clamp(value, SPACING_RANGE) } : null;
+    case 'opacity':
+      return keys.opacity ? { [keys.opacity]: clamp(value, OPACITY_RANGE) } : null;
     default: return null; // lineHeight / letterSpacing have no global per-role key
   }
 }

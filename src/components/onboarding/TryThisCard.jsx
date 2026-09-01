@@ -49,6 +49,10 @@ export default function TryThisCard({ slot, suppressed = false, style }) {
     onCatalog: slot === 'catalog-idle',
     // Only the cards and grid renderers have a draggable field list.
     fieldDragSupported: ['cards', 'grid'].includes(pickRenderer(documentStyles)),
+    // Renderas produktnamnen just nu i versaler? Läses ur samma nyckel som
+    // nameStyle (roleTypography.js:75) — inte ur mallens id, för hon kan ha
+    // slagit av det själv och då finns det inget att tipsa om.
+    namesUppercase: documentStyles?.productNameTransform === 'uppercase',
   }), [rows, documentStyles, brandLogo, websiteUrl, milestones, slot]);
 
   // `cards` is in the dep list so the pick re-runs after a dismiss/try.
