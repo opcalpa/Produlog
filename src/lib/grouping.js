@@ -57,7 +57,7 @@ function indexOfKey(key, headers = []) {
 export function groupingToGroupBy(grouping, headers = []) {
   const off = {
     enabled: false, columnIndex: null, secondaryColumnIndex: null,
-    showPrimaryImage: true, showSecondaryImage: true,
+    showPrimaryImage: true, showSecondaryImage: true, showDescription: true,
   };
   if (!grouping || !grouping.primary) return off;
 
@@ -71,6 +71,10 @@ export function groupingToGroupBy(grouping, headers = []) {
     secondaryColumnIndex: secondaryIndex >= 0 ? secondaryIndex : null,
     showPrimaryImage: grouping.showPrimaryImage !== false,
     showSecondaryImage: grouping.showSecondaryImage !== false,
+    // Default PÅ: en katalog som redan visar sina kategoribeskrivningar får
+    // inte tappa dem för att nyckeln tillkom (nollregression, samma regel som
+    // bildflaggorna följer).
+    showDescription: grouping.showDescription !== false,
   };
 }
 
@@ -91,6 +95,7 @@ export function groupByToGrouping(groupBy, headers = []) {
     ...(secondary ? { secondary } : {}),
     showPrimaryImage: groupBy.showPrimaryImage !== false,
     showSecondaryImage: groupBy.showSecondaryImage !== false,
+    showDescription: groupBy.showDescription !== false,
   };
 }
 
@@ -176,5 +181,6 @@ export function groupingFromHeaders(headers = []) {
     ...(secondary ? { secondary } : {}),
     showPrimaryImage: true,
     showSecondaryImage: true,
+    showDescription: true,
   };
 }

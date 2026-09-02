@@ -239,6 +239,11 @@ export default function LayoutPanel({
                   <input
                     type="checkbox"
                     checked={isActive}
+                    // Fäste för e2e: panelen har flera kryssrutor, och etiketten
+                    // är ett syskon utan koppling till rutan — alltså inget
+                    // tillgängligt namn att söka på (samma fälla som
+                    // ChromeToggle bär). Kolumnindex, inte ordning i DOM:en.
+                    data-groupby-col={index}
                     style={{ accentColor: 'var(--accent)' }}
                     onChange={() => {
                       if (isPrimary) {

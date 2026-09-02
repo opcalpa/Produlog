@@ -3,7 +3,7 @@ import { formatCellValue } from '../../utils/formatCell';
 import { isAccessoryRole } from '../../lib/accessoryColumns';
 import { pickTextColor, luminance, ensureReadable } from '../../utils/contrast';
 import useCatalogPageStore from '../../store/useCatalogPageStore';
-import { applyStyle, overrideStyle, cellElementId, cardElementId, nameElementId, columnHeaderElementId, ROLE } from '../../lib/catalogOverrides';
+import { applyStyle, overrideStyle, cellElementId, cardElementId, nameElementId, columnHeaderElementId, categoryElementId, ROLE } from '../../lib/catalogOverrides';
 import { nameStyle, metaStyle, columnHeaderStyle } from './roleTypography';
 import ColorChips, { parseColors } from './ColorChips';
 import { resolveImageRoleColumns, resolveImageRoleColumnPositions } from '../../lib/imageRoleColumns';
@@ -308,7 +308,8 @@ const PreviewTable = forwardRef(function PreviewTable(
             const isSubGroup = row._groupLevel === 1;
             // Try to get category image from image library
             const libraryCategoryImage = imageLookup?.getCategoryImage(row.categoryName);
-            const categoryImage = libraryCategoryImage || row.categoryImage;
+            // Samma vakt som kort-läget: dölj-valet slår bibliotekets uppslag.
+            const categoryImage = row.categoryImageHidden ? '' : (libraryCategoryImage || row.categoryImage);
 
             const subGroupStyle = isSubGroup ? {
               ...groupStyle,
@@ -324,6 +325,20 @@ const PreviewTable = forwardRef(function PreviewTable(
                   className={`${cellBorderClass} px-3 py-2`}
                   style={{ ...subGroupStyle, paddingTop: isSubGroup ? undefined : `${ds.sectionSpacing ?? 16}px` }}
                   data-style-target="group" data-style-label="Category header"
+                  // 🔑 BANDET VAR OSYNLIGT FÖR SELEKTIONEN (Calle 2026-09-02:
+                  // "går inte att editera Category header som enskilt objekt").
+                  // Objektkontraktet 2026-08-23 gav överraden ett objekt i
+                  // KORTEN och kolumnrubriken ett i TABELLEN — grupp-raden i
+                  // tabellen föll mellan. Den bar bara `data-style-target`
+                  // (gamla klick-till-stilsektion), och selektionen letar
+                  // `data-element-id` (CatalogPage:858 delegerar på closest).
+                  //
+                  // SAMMA eid som kort-läget med flit: overrides skrivna i ett
+                  // läge följer med till det andra, och mallbyte/lägesbyte
+                  // behåller dem gratis. Två eid hade blivit två sanningar om
+                  // samma kapitel.
+                  data-element-id={categoryElementId(isSubGroup ? 'sub' : 'cat', row.categoryName)}
+                  data-role={ROLE.section}
                 >
                   <div className="flex items-center gap-3">
                     {categoryImage && (

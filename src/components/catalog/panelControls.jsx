@@ -98,11 +98,15 @@ export function ChromeSlider({ label, value, min, max, step = 1, suffix = 'px', 
   );
 }
 
-export function ChromeToggle({ label, on, onChange }) {
+// `testId` finns för att e2e ska fästa i data-attribut, aldrig i etiketttext:
+// knappens egen text är bara "On"/"Off", och etiketten är ett SYSKON — alltså
+// har växeln inget tillgängligt namn att söka på. Smoke blev röd 2026-08-27 på
+// just textfästen.
+export function ChromeToggle({ label, on, onChange, testId }) {
   return (
     <div style={ROW}>
       <span className="pl-mono pl-caps" style={LABEL}>{label}</span>
-      <button onClick={() => onChange(!on)} className="pl-mono pl-caps"
+      <button onClick={() => onChange(!on)} data-toggle={testId || undefined} className="pl-mono pl-caps"
         style={{
           width: 48, height: 26, fontSize: 9, cursor: 'pointer',
           background: on ? 'var(--accent)' : 'transparent',

@@ -35,7 +35,8 @@ export default function CategoryHeader({ row, documentStyles, imageLookup, isSub
   const categoryImgSize = ds.categoryImageSize ?? 32;
 
   const libraryCategoryImage = imageLookup?.getCategoryImage(row.categoryName);
-  const categoryImage = libraryCategoryImage || row.categoryImage;
+  // `categoryImageHidden` är ett VAL, inte frånvaro av data — se CatalogPage.
+  const categoryImage = row.categoryImageHidden ? '' : (libraryCategoryImage || row.categoryImage);
 
   // Category header gets its own typography keys (groupHeader*) with
   // fallback to the generic header* set. Lets Vanessa restyle a section

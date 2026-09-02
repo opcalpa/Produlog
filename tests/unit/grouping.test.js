@@ -46,9 +46,17 @@ describe('grouping — sparad form ↔ panelens index', () => {
   });
 
   it('rundtur index → sparad → index är stabil', () => {
-    const before = { enabled: true, columnIndex: 1, secondaryColumnIndex: 2, showPrimaryImage: false, showSecondaryImage: true };
+    // `showDescription` tillkom 2026-09-02 (kategoribandets innehållsväxlar) och
+    // rider med i rundturen som bildflaggorna. Default PÅ — en katalog som redan
+    // visar sina kategoribeskrivningar får inte tappa dem för att nyckeln kom.
+    const before = { enabled: true, columnIndex: 1, secondaryColumnIndex: 2, showPrimaryImage: false, showSecondaryImage: true, showDescription: true };
     const after = groupingToGroupBy(groupByToGrouping(before, tagged), tagged);
     expect(after).toEqual(before);
+  });
+
+  it('beskrivningsflaggan överlever rundturen även avstängd', () => {
+    const before = { enabled: true, columnIndex: 1, secondaryColumnIndex: null, showPrimaryImage: true, showSecondaryImage: true, showDescription: false };
+    expect(groupingToGroupBy(groupByToGrouping(before, tagged), tagged)).toEqual(before);
   });
 
   it('avstängd gruppering sparas som null, inte som ett tomt objekt', () => {

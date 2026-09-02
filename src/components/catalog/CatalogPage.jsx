@@ -1235,6 +1235,10 @@ export default function CatalogPage({ forceBare = false } = {}) {
     const subColHeader = subColIdx !== null ? headers[subColIdx] : null;
     const hidePrimaryImage = groupBy.showPrimaryImage === false;
     const hideSecondaryImage = groupBy.showSecondaryImage === false;
+    // Beskrivningen gallras HÄR av samma skäl som bilden: raden byggs en gång
+    // och konsumeras av BÅDA renderarna (kort + tabell). En vakt i vardera
+    // renderare hade blivit två bilder av samma regel — de avviker alltid.
+    const hideDescription = groupBy.showDescription === false;
 
     // F6/kategori-översättning: group headers must render in the active catalog
     // language. Break/sort/lookup on the BASE (source) value so grouping stays
@@ -1279,7 +1283,14 @@ export default function CatalogPage({ forceBare = false } = {}) {
           categoryName: label || '(Uncategorized)',
           categoryType: colHeader.name,
           categoryImage: hidePrimaryImage ? '' : (categoryImages[catKey] || ''),
-          categoryDescription: categoryDescriptions[catKey] || '',
+          // 🔑 TOMT RÄCKER INTE SOM "DÖLJ". Mätt 2026-09-02: båda renderarna
+          // gör `libraryCategoryImage || row.categoryImage` (CategoryHeader:37,
+          // PreviewTable:310) — alltså slår bibliotekets uppslag igenom en
+          // blankad cell, och LayoutPanels "Img"-knapp har aldrig dolt en
+          // biblioteks-kategoribild i något av lägena. Flaggan säger DÖLJ,
+          // vilket är något annat än att värdet saknas.
+          categoryImageHidden: hidePrimaryImage,
+          categoryDescription: hideDescription ? '' : (categoryDescriptions[catKey] || ''),
         });
       }
       if (subColHeader && subColIdx !== null) {
@@ -1296,7 +1307,8 @@ export default function CatalogPage({ forceBare = false } = {}) {
             categoryName: subLabel || '(Uncategorized)',
             categoryType: subColHeader.name,
             categoryImage: hideSecondaryImage ? '' : (categoryImages[catKey] || ''),
-            categoryDescription: categoryDescriptions[catKey] || '',
+            categoryImageHidden: hideSecondaryImage,
+            categoryDescription: hideDescription ? '' : (categoryDescriptions[catKey] || ''),
           });
         }
       }
