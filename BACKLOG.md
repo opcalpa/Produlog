@@ -868,9 +868,27 @@ asymmetrisk halv-bredd med bild, kapitelnummer i marginalen, ren tomrums-brytnin
 **Ordning:** (1) ~~skaffa underlag~~ **KLART 2026-09-02 (Opus):**
 `specs/kapitelavdelare-referens-2026-09-02.md` — vokabulär ur källor, sex namngivna kataloger med
 sin avdelarstrategi, sex dispositionsaxlar och sex kandidatkaraktärer, allt märkt KÄLLA/MÄTT/
-HYPOTES; (2) Fable dömer vilka 4-6 karaktärer biblioteket ska ha och vad var och en SÄGER;
-(3) Code bygger dem — mekanismen finns redan (registret `sectionStyles.js`, teckningarna,
-renderargrenen och Handarbetsgrindens vakter är på plats sedan i dag, så en ny karaktär är billig).
+HYPOTES; (2) ~~Fable dömer~~ **KLART 2026-09-02 (Fable):** domen står i specens §8. Biblioteket = sex
+karaktärer + inline, befintliga NYCKLAR behålls: `rule` (NY, bildlös hårlinje — Nordic Grids
+DNA-kort har redan beställt den, catalogTemplates.js:580) · `numbered` (NY, bildlös, `01` ur
+grupperingsordningen) · `editorial` REDEFINIERAS i tabell (typ-ledd, ingen bild, epigraf) ·
+`banner` REDEFINIERAS i tabell (hel färgyta, mallens accent som default, ingen miniatyr) ·
+`overlay` behålls (högre default) · `full-page` behålls/förblir blockerad i tabell · `inline`
+RÖRS INTE (nollregression). Regressionsdom: tabellens editorial/banner är <1 dygn gamla, noll
+användare — redefinition billigare nu än någonsin igen. Kort-lägets grenar rörs inte i steg 3a.
+
+**Byggorder (3), Opus — bindande regler i specens §8:**
+3a. `rule` + `numbered` i BÅDA renderarna samma commit (annars nytt parity-hål åt andra hållet)
+    + tumnaglar + föräldralösvakt + paritetsregister. "Visa bild" BLOCKERAS synligt med skäl i
+    bildlösa karaktärer (prejudikat: full-page-blockeringen 2026-09-02) — aldrig tyst ignorerad.
+3b. Redefiniera tabellens `editorial` + `banner` enligt §8. Beskrivningen respekteras i ALLA
+    karaktärer (den är innehåll); varje karaktär bestämmer var/hur.
+3c. Mall-defaults omfördelas: högst TRE mallar per karaktär (i dag sex på inline). Fasta:
+    Nordic Grid → rule, Swiss Index → numbered, Editorial-familjen → editorial.
+3d. E2E mäter KOMPOSITION (bild frånvarande i rule, siffra närvarande i numbered), inte höjd —
+    dagens höjdtest fångade aldrig likhetsfelet.
+Parkerat, inte dödat: diagonalen, sidbred färgyta (→ chapter-scoped-layout), full-page i tabell
+(eget pagineringskort).
 
 **Tre fynd ur underlaget som redan dömer dagens uppsättning:**
 · Part openers ska bära MINDRE än kapitelöppnare — "bara ett nummer och en titel", ingen brödtext

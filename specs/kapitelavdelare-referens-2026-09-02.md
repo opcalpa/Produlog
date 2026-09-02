@@ -180,3 +180,57 @@ part-openern ska bära mindre, inte mer.
 - [MIBLART — Chapter Openers and Part Openers Design](https://miblart.com/blog/chapter-openers-design/)
 - [MadeGood Designs — Magazine Layout Design: Grids & Best Practices](https://madegooddesigns.com/magazine-layout-design/)
 - [Design Shack — Lookbook & Catalog Templates](https://designshack.net/resources/print/lookbook/)
+
+---
+
+## 8. FABLE-DOMEN (2026-09-02) — biblioteket är sex karaktärer, nycklarna behålls
+
+**Grund utöver §2–5, mätt i mallbiblioteket:** sex av elva mallar defaultar till `inline` — samma
+klump som gjorde att Calle inte såg skillnad. Och Nordic Grid-mallens DNA-kort ville redan ha
+`'rule'` men tvingades till `'inline'` (catalogTemplates.js:580: "en hårlinje över kategorinamnet
+vore ett litet tillägg — eget kort"). Regel-karaktären har alltså en dokumenterad beställare;
+det här är kortet.
+
+### Biblioteket
+
+| Nyckel | Karaktär | Dominant | Vad den SÄGER | Öde |
+|---|---|---|---|---|
+| `inline` | Raden | ingenting | "datan är huvudpersonen" — grossistlistans ärliga rad | BEHÅLLS orörd (nollregression; sex mallar pekar hit i dag) |
+| `rule` | Regeln | tomrummet | "vi behöver inte höja rösten" — tyst lyx, dansk tradition | NY. Hårlinje + spärrad versal, BILDLÖS. Beskrivning: en dämpad rad |
+| `numbered` | Numret | siffran | "vi är ett system" — arkivet, precisionen | NY. `01` stor i vänsterläget (kapitlets position i grupperingsordningen, beräknas vid render — ingen ny datamodell), titel bredvid, BILDLÖS |
+| `editorial` | Typen | rubriken | "kapitlet är en rubrik i sig" — magasinets självförtroende | REDEFINIERAS i tabell-läget: översized typ i full spaltbredd, INGEN bild, beskrivningen som epigraf. Kortens 160px-gren är redan i den andan; min padding-version från i morse är felet |
+| `banner` | Färgytan | färgen | "varumärkets färg bär strukturen" — Howell, Desigual | REDEFINIERAS i tabell-läget: hel färgruta med rejäl höjd, titeln ur färgen, INGEN miniatyr. Default-färg = mallens accent (groupHeaderBg-kontrollen finns redan), inte rgba(0,0,0,0.06) |
+| `overlay` | Bilden | fotot | "världen före produkterna" — lifestyle | BEHÅLLS (Calles enda tumme upp). Får högre default-höjd |
+| `full-page` | Uppslaget | sidan | "kapitlet förtjänar en egen sida" | BEHÅLLS i kort-läget; förblir synligt blockerad i tabell tills pagineringen kan bryta sida per kapitel (eget kort, inte del av detta) |
+
+**Regressionsdomen för de två redefinitionerna:** tabellens editorial/banner är mindre än ett dygn
+gamla och har noll användare — redefinition är billigare nu än någonsin igen. Kort-lägets grenar
+RÖRS INTE i detta steg.
+
+### Bindande byggregler (Handarbetsgrinden + §2.2)
+
+1. **En karaktär = ETT dominant element.** `rule`/`numbered`/`editorial` är bildlösa per
+   definition. "Visa bild"-växeln BLOCKERAS där synligt med skäl (samma prejudikat som `full-page`
+   i tabell-läget, byggt 2026-09-02) — en bild som smyger in är exakt "alla bär allt"-felet som
+   gjorde dagens fyra likadana, och en växel som ignoreras tyst är kryssrutan som ljög.
+2. **Beskrivningen är innehåll, inte komposition** — den respekteras i ALLA karaktärer när växeln
+   är på, men varje karaktär bestämmer var och hur (epigraf i editorial, dämpad rad i rule,
+   ur färgen i banner).
+3. **Samma nyckel i båda renderarna.** `rule` och `numbered` byggs i BÅDE CategoryHeader (kort)
+   och PreviewTable (tabell) i samma commit — annars återskapas dagens parity-hål åt andra hållet.
+4. **Mall-defaults omfördelas** så högst TRE mallar delar karaktär (i dag: sex på inline).
+   Fasta punkter: Nordic Grid → `rule` (DNA-kortets ursprungsönskan), Swiss Index → `numbered`
+   (den heter Index), Editorial-familjen → `editorial`. Resten mäts mot mallens arketyp vid bygget.
+5. **Tumnaglar + föräldralösvakt + paritetsregister** uppdateras i samma commit som varje ny nyckel
+   (mekaniken från 2026-09-02 gör det billigt).
+6. **E2E mäter KOMPOSITION, inte höjd:** bilden FRÅNVARANDE i rule, siffran NÄRVARANDE i numbered,
+   epigrafen under den översizade typen i editorial. Dagens höjdtest fångade aldrig det här felet.
+
+### Vad som medvetet INTE görs
+
+- **Diagonalen** (Shoe Guru) och **sidbred färgyta** ("change of stock") — bra idéer, fel lager:
+  den ena är dekoration som lätt blir jippo utan referensbild att döma mot, den andra är sid-scope
+  och hör till `chapter-scoped-layout`. Parkerade, inte dödade.
+- **"Ingen avdelare"** (Sandro Desii) — redan möjligt (gruppering av), behöver ingen karaktär.
+- **Fler än sju värden.** Sex karaktärer + inline räcker; en väljare med tio rutor är samma brus
+  som förstavyns tolv knappar.
