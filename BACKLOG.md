@@ -454,7 +454,7 @@ nedströms, och det är ett KAPPLÖPNINGSHÅL, inte ett detektorhål.
 
 ---
 id: logo-race-wizard
-status: todo
+status: done
 priority: P1
 tags: [ingest, onboarding, bug]
 created: 2026-09-02
@@ -482,9 +482,20 @@ faller tillbaka på namnet när `brandLogo` är tom), inte logotypen.
 skrivs aldrig över.
 **End user:** hon klistrar in sin adress och loggan följer med — oavsett hur snabbt hon klickar.
 
+**BYGGT 2026-09-03 (Opus).** `adoptSiteLogo(logo, ref)` är nu EN gardad dörr i `afterImport.js`,
+delad av importvägen och wizarden: satt logga skrivs aldrig över, källboken förs, en andra
+avläsning är en no-op. Wizarden kör `skipVlm: true` och sen-binder i `.then()` — klick-tidpunkten
+spelar ingen roll längre. Kvittoraden finns som TILLSTÅND (`data-logo-read`:
+loading/found/none), så "hittade ingen", "hann inte" och "föll" inte längre ser identiska ut.
+`adoptSiteIdentity` fick också `skipVlm: true` (den läste bara DOM-fält — mätt) vilket stänger
+halva `logo-adopt-receipt`; kvittot för verktygsdörren återstår i det kortet.
+5 unit-fall i `tests/unit/logoLateBind.test.js`.
+⚠️ Detektorn friades mot PROD innan något byggdes: `/api/capture-site` för goatlane.com ger en
+136 kB PNG via `logoFrom: 'named'`. Buggen var aldrig avläsningen.
+
 ---
 id: logo-adopt-receipt
-status: todo
+status: done
 priority: P2
 tags: [ingest, plg]
 created: 2026-09-02
@@ -503,7 +514,7 @@ Varumärke"). Kvittots yta: plg-registrets AFTER_IMPORT-slot eller Kaisa — INT
 
 ---
 id: default-lookbook-overlay
-status: todo
+status: done
 priority: P1
 tags: [design, defaults]
 created: 2026-09-02
@@ -530,6 +541,46 @@ inte i mening). Grid utan bilder ger bokstavsplattor — acceptabelt: förstavyn
 till URL-importen som bär bilder, och Table är ett klick bort i LayoutModeToggle.
 **End user:** en ny katalog ser ut som en LOOKBOOK från första sekunden — stora bilder,
 kapitel med bildband — inte som en tabell hon måste designa sig ur.
+
+**BYGGT 2026-09-03 (Opus) — och kortets EGEN premiss föll på mätning.**
+Kortet påstod: "Demo-seeds och mallar sätter egna värden → orörda." FEL, och e2e fällde det:
+fyra tester föll på fält som inte gick att hitta. Roten låg två lager bort — mallarna satte
+`layout` men INGEN mall satte någonsin `labelStyle`; alla lutade sig på fallbacken inne i
+`normalizeLayout` (`raw === 'cards' ? 'inline' : 'caps'`), som bara gäller när nyckeln är OSATT
+i documentStyles. Lookbook-formen bär `labelStyle: 'caps'` → varje `layout: 'cards'`-mall ärvde
+caps och bytte TYST renderare från cards till grid. Warm Sand/Maja mätt.
+**Fixen är inte ett fäste utan en härdning:** `mapTemplateToDocumentStyles` sätter nu
+`labelStyle` explicit när mallen sätter `layout` (`s.labelStyle || layout === 'cards' ? inline :
+caps`). En mall är därmed självförsörjande och kan aldrig mer ärva en främmande etikettstil,
+oavsett vad dokumentets default bär i framtiden. Alla fyra e2e blev gröna UTAN att ett enda
+test-fäste ändrades — beviset för att det var en regression, inte fixturer.
+Defaulten komponeras som `{...bas, ...dispositionById('lookbook').form, categoryHeaderStyle:
+'overlay'}` (egen sats, inte spread i literalen — `no-dupe-keys`).
+6 unit-fall i `tests/unit/defaultDisposition.test.js`, varav två vaktar just läckan.
+
+---
+id: grid-field-label-object
+status: todo
+priority: P2
+tags: [design, inspector, bug]
+created: 2026-09-03
+---
+## Fältets etikett går inte att styla i grid och editorial — kontrollen fanns, renderaren läste den aldrig
+**Mätt 2026-09-03:** `fieldLabelStyle` (roleTypography.js) importeras av EN fil — `PreviewCards`.
+Grid och Editorial skriver etiketten som vanlig text i `metaStyle`, utan egen nod. Hela
+Inspektor-blocket "Fältets etikett" (läge Rubrik/Som värdet/Egen · storlek · vikt · färg ·
+skiftläge) var alltså DÖTT i två av tre renderare — en latent kontroll som ljuger, samma familj
+som de sex som hittades 2026-09-02.
+**Blev akut samma dag** som lookbook (grid) blev default: en latent lögn på en yta ingen såg är
+en sak, samma lögn på den yta VARJE NY KATALOG öppnar i är en annan.
+**Gjort nu (blockera synligt):** blocket visas bara när `pickRenderer(documentStyles) === 'cards'`
+— samma precedens som `cardEyebrow`, som bara visas i grid. Husets regel: bygg grenen ELLER
+blockera synligt, aldrig tyst.
+**Kvar (bygg grenen):** ge grid en styleable etikettnod (`data-field-label` + `fieldLabelStyle`)
+i `renderGridMetaLine`, och samma i editorial. Då kan kontrollen visas överallt igen.
+**Vakt:** e2e som mäter att etiketten faktiskt BÄR stilen i grid — inte att kontrollen syns.
+**End user:** i dag ser hon inte ett val som ändå inte hade gjort något. När grenen är byggd kan
+hon styla etiketten i lookbook-läget också.
 
 ---
 id: pages-whisper-discovery

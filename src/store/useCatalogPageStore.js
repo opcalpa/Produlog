@@ -4,8 +4,32 @@ import { catalogKey } from '../lib/workspaceKey';
 import { defaultCoverFields } from '../lib/coverObjects';
 import { takeUndoSnapshot, performUndo, performRedo } from '../lib/undoBus';
 import { isRowAnchorPageId, makeRowAnchorPage, rowIdFromAnchorPageId } from '../lib/rowAnchorPages';
+import { dispositionById } from '../data/dispositions';
 
-const defaultDocumentStyles = {
+// 🔑 EN NY KATALOG SKA SE UT SOM EN LOOKBOOK, INTE SOM ETT KALKYLARK.
+//
+// `layout: 'table'` var defaulten fram till 2026-09-02 (kortet
+// `default-lookbook-overlay`, Calles beslut). En färsk katalog mötte alltså
+// personan — en icke-teknisk lyxvarumärkes-grundare — med rader och kolumner,
+// vilket är anti-WOW för precis den blick vi bygger för. Formen IMPORTERAS ur
+// upplägg-registret och handkopieras aldrig: `dispositions.js` är sanningen om
+// vad "Lookbook" betyder, och en avskriven kopia här hade drivit isär från
+// pickern som visar aktivt upplägg (mallparitets-läxan, samma defektklass som
+// paritetsregistrets handskrivna enum-lista 2026-09-02).
+//
+// `categoryHeaderStyle: 'overlay'` är Calles medvetna override av lookbookens
+// egna 'inline'. Utan kategoribild degraderar overlay MÄTT till ett färgband
+// (CategoryHeader.jsx: minHeight 80 + headerBg-fyllning i stället för 180 px
+// foto) — och färg som kapitelavdelare är vad 3 av 6 riktiga kataloger i
+// referensmaterialet gör, så bildlösheten är ett godtagbart golv, inte en bugg.
+//
+// BLAST RADIUS, mätt: lagrade `documentStyles` persisteras i sin HELHET, så
+// befintliga kataloger är orörda. Mallar och demo-seeds sätter egna värden och
+// vinner där de gäller — generate-vägen väljer MALL, och mallens layout står
+// alltså kvar (en mall är ett sparat handarbete; att låta en default köra över
+// den vore att bryta samma regel). Det här träffar nya varumärken,
+// gäst-sandlådan och verktygets URL-import — precis WOW-ytorna.
+const baseDocumentStyles = {
   fontFamily: 'Arial',
   fontSize: 12,
   headerFontFamily: 'Arial',
@@ -105,6 +129,17 @@ const defaultDocumentStyles = {
   showFooter: false,
   footerContent: '',
   footerHeight: 24,
+};
+
+// Lookbook-formen läggs SIST så den vinner över tabell-arvet i basen (layout,
+// cardsPerRow, rowGap, columnGap, sectionSpacing m.fl.). Egen sats och inte en
+// spread inne i literalen: det senare gav `no-dupe-keys` på categoryHeaderStyle,
+// och en dubblettnyckel som "råkar" fungera på nyckelordning är exakt den sorts
+// tyst beroende som spricker vid nästa omflyttning.
+const defaultDocumentStyles = {
+  ...baseDocumentStyles,
+  ...(dispositionById('lookbook')?.form || {}),
+  categoryHeaderStyle: 'overlay',
 };
 
 function loadFromStorage() {

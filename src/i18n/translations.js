@@ -1663,6 +1663,10 @@ export const translations = {
     // oftast en butiksadress. "din egen feed" lät som ett annat verktyg än
     // det hon just använde.
     obFeedSignupNeeded: 'Create a free account to import your own shop or feed — or try the sample above, no account needed.',
+    // logo-race-wizard: säg vad som HÄNDE med loggan, aldrig tyst.
+    obLogoReadLoading: 'Reading your logo and colours from the site…',
+    obLogoReadFound: 'Your logo came along from the site ✓',
+    obLogoReadNone: 'The site carries its name as text — you can upload a logo under Brand.',
     obFeedTrySample: 'no feed at hand? try a sample one',
     obFeedUseAnother: 'use a different source',
     obFeedFailed: 'We could not read that feed. Check the address and try again.',
@@ -3458,6 +3462,10 @@ export const translations = {
     obStoreSuccessPartial: 'de första {0} av {1} produkterna — nog för att se hur din katalog blir',
     obFeedSuccess: '{0} produkter · {1} kolumner — direkt ur din feed',
     obFeedSignupNeeded: 'Skapa ett gratiskonto för att importera din egen butik eller feed — eller prova exemplet ovan, det kräver inget konto.',
+    // logo-race-wizard: säg vad som HÄNDE med loggan, aldrig tyst.
+    obLogoReadLoading: 'Läser av din logga och dina färger från sajten…',
+    obLogoReadFound: 'Din logga följde med från sajten ✓',
+    obLogoReadNone: 'Sajten bär sitt namn som text — du kan ladda upp en logga under Varumärke.',
     obFeedTrySample: 'ingen feed till hands? prova en exempelfeed',
     obFeedUseAnother: 'använd en annan källa',
     obFeedFailed: 'Vi kunde inte läsa den feeden. Kontrollera adressen och försök igen.',

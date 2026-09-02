@@ -17,6 +17,7 @@ import { sampleImageFolders } from '../../data/sampleImages';
 import { parseCSV } from '../../utils/csv';
 import { importProductsForReview, importProductsFromUrl, parseFeedText, brandFromTable } from '../../lib/feedImport';
 import { captureSiteDesign } from '../../lib/brandIngest';
+import { adoptSiteLogo } from '../../lib/afterImport';
 import useGuestModal from '../../store/useGuestModal';
 import { inferColumnTypes } from '../../utils/inferColumnTypes';
 import { mirrorCsvImagesToLibrary } from '../../utils/mirrorCsvImages';
@@ -622,6 +623,11 @@ function GenerateFlow({ onBack, onSkip, onGenerate, demoMode = false }) {
   // Butikens avlästa identitet (logga + färger ur DOM:en) — hämtas efter
   // produktsvaret och SPENDERAS av runGenerate. null = inget kom (helt okej).
   const [siteIdentity, setSiteIdentity] = useState(null);
+  // Loggans avläsning som TILLSTÅND, inte som tystnad. Före 2026-09-02 såg
+  // "hittade ingen", "hann inte" och "föll" exakt likadana ut — som ingenting —
+  // och hon hann döma omslaget innan loggan ens landat.
+  // '' | 'loading' | 'found' | 'none' | 'busy'
+  const [logoRead, setLogoRead] = useState('');
   const autoRan = useRef(false);
 
   const readFile = (file) => {
@@ -738,9 +744,24 @@ function GenerateFlow({ onBack, onSkip, onGenerate, demoMode = false }) {
       // Fire-and-forget med egen state: faller den är importen ändå hel.
       if (value !== 'sample' && /^https?:\/\/|^[a-z0-9-]+\./i.test(value)) {
         const cap = String(value).startsWith('http') ? value : `https://${value}`;
-        captureSiteDesign(cap).then((design) => {
-          if (design?.spec) setSiteIdentity({ logo: design.spec.logo || '', spec: design.spec });
-        }).catch(() => { /* identiteten är en förbättring, aldrig ett villkor */ });
+        setLogoRead('loading');
+        // `skipVlm`: allt som konsumeras nedan (logo + de tre färgerna) är
+        // DOM-burna fält. VLM-halvan kostade pengar och sekunder för ett svar
+        // ingen läser — och sekunderna var själva buggen, se nedan.
+        captureSiteDesign(cap, { skipVlm: true }).then((design) => {
+          if (!design?.spec) { setLogoRead(design?.busy ? 'busy' : 'none'); return; }
+          setSiteIdentity({ logo: design.spec.logo || '', spec: design.spec });
+          // 🔑 SEN-BINDNING. `siteIdentity` lästes BARA i klick-ögonblicket
+          // (runGenerate), och avläsningen tar 10–40 s: klickade hon innan den
+          // löst försvann loggan tyst för alltid — state:n lästes aldrig om, och
+          // wizarden avmonteras vid navigeringen till katalogen. Ju snabbare
+          // användare, desto säkrare utan logga. Skrivningen går via samma
+          // gardade dörr som importens (satt logga skrivs aldrig över,
+          // källboken förs), så en logga som redan åkt med brandProfile blir en
+          // no-op i stället för en dubbelskrivning.
+          setLogoRead(design.spec.logo ? 'found' : 'none');
+          if (design.spec.logo) { try { adoptSiteLogo(design.spec.logo, cap); } catch { /* aldrig ett villkor */ } }
+        }).catch(() => { setLogoRead('none'); /* identiteten är en förbättring, aldrig ett villkor */ });
       }
     } catch {
       setFeedState({ loading: false, error: t('obFeedFailed') });
@@ -904,6 +925,27 @@ function GenerateFlow({ onBack, onSkip, onGenerate, demoMode = false }) {
                 {feedState.signup && (
                   <p className="pl-mono" role="status" style={{ fontSize: 11, color: 'var(--accent)', marginTop: 10, lineHeight: 1.5 }}>
                     {feedState.signupMsg || t('obFeedSignupNeeded')}
+                  </p>
+                )}
+                {/* LOGGANS KVITTO. Hint-texten här lovar "plus dina typsnitt,
+                    färger och din logotyp" — och fram till 2026-09-02 gick det
+                    inte att skilja "hittade ingen" från "hann inte" från "föll":
+                    alla tre såg ut som ingenting. Ett kvitto som lovar mer än
+                    flödet visar är samma defektklass som kryssrutan som ljög.
+                    Raden säger vad som HÄNDER, aldrig vad som försöktes. */}
+                {logoRead && logoRead !== 'busy' && (
+                  <p
+                    className="pl-mono"
+                    role="status"
+                    data-logo-read={logoRead}
+                    style={{
+                      fontSize: 11, marginTop: 10, lineHeight: 1.5,
+                      color: logoRead === 'found' ? 'var(--accent)' : 'var(--fg-3)',
+                    }}
+                  >
+                    {logoRead === 'loading' && t('obLogoReadLoading')}
+                    {logoRead === 'found' && t('obLogoReadFound')}
+                    {logoRead === 'none' && t('obLogoReadNone')}
                   </p>
                 )}
               </>

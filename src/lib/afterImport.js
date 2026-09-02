@@ -133,6 +133,44 @@ export function seedBrandName(name) {
  *
  * @returns {{logo: boolean, colors: boolean}} vad som faktiskt skrevs
  */
+/**
+ * Skriv en avläst logga — den ENDA gardade dörren, delad av alla vägar.
+ *
+ * 🔑 VARFÖR DEN ÄR EXPORTERAD (kortet `logo-race-wizard`, mätt 2026-09-02).
+ *
+ * Onboardingens generate-väg läste den avlästa loggan ur React-state i det
+ * ögonblick Generate klickades, och aldrig igen. Avläsningen tar 10–40 s;
+ * klickade hon innan den löst var loggan TYST borta för alltid — `.then()`
+ * satte bara state som ingen läste om, och wizarden avmonterades vid
+ * navigeringen till katalogen. Ju snabbare användare, desto säkrare utan
+ * logga. Det syntes som att omslaget bar varumärkesnamnet i font-text
+ * (FrontCoverContent faller tillbaka på namnet när `brandLogo` är tom), och
+ * lästes rimligen som "hämtningen hittar ingen logga" — men detektorn friades
+ * mot prod: goatlane.com lämnar ifrån sig sin logga.
+ *
+ * Med den här dörren spelar tidpunkten ingen roll: löser avläsningen före
+ * klicket åker loggan med brandProfile som förr, löser den efter landar den
+ * ändå. SEN-BINDNING, inte en kapplöpning.
+ *
+ * KÄLLBOKEN gäller oförändrat: ett fält hon själv rättat ägs av henne
+ * (`canWrite`), och en satt logga skrivs ALDRIG över — samma regel
+ * `applyDesignSpec` följer. Regeln skyddar importens automatik; hennes egen
+ * knapptryckning i loggrutan (`fetchSiteLogo`) är en begäran att byta och går
+ * en annan väg.
+ *
+ * @returns {boolean} skrevs loggan?
+ */
+export function adoptSiteLogo(logo, ref) {
+  const src = String(logo || '').trim();
+  if (!src) return false;
+  const profile = useProfileStore.getState();
+  if (String(profile.brandLogo || '').trim()) return false;
+  if (!canWrite('logo', profile.brandFieldSources, src)) return false;
+  profile.setBrandLogo(src);
+  profile.recordBrandSource?.(makeSource({ kind: 'url', ref: ref || '', at: Date.now() }), ['logo']);
+  return true;
+}
+
 export async function adoptSiteIdentity(url) {
   const out = { logo: false, colors: false };
   const clean = String(url || '').trim();
@@ -143,7 +181,12 @@ export async function adoptSiteIdentity(url) {
     // Dynamisk import: brandIngest drar in hela avläsnings-stacken, och den
     // hör inte hemma i bundlen för de vägar som bara tänder sidor.
     const { captureSiteDesign } = await import('./brandIngest');
-    const design = await captureSiteDesign(target);
+    // `skipVlm`: MÄTT 2026-09-02 — den här funktionen konsumerar logo, bgColor,
+    // textColor och accentColor, och ALLA fyra kommer ur DOM-vägen. Den
+    // estetiska halvan var alltså ett modellanrop vars svar aldrig lästes:
+    // pengar och 2–3× väntan för ingenting. Samma slutsats som `fetchSiteLogo`
+    // drog om sin egen väg 2026-09-01.
+    const design = await captureSiteDesign(target, { skipVlm: true });
     spec = design?.spec;
   } catch {
     return out; // identiteten är en förbättring, aldrig ett villkor
@@ -151,15 +194,8 @@ export async function adoptSiteIdentity(url) {
   if (!spec) return out;
 
   const profile = useProfileStore.getState();
-  const sources = profile.brandFieldSources;
 
-  // KÄLLBOKEN: ett fält hon själv rättat ägs av henne (`canWrite`), och en
-  // logga skrivs aldrig över — samma regel applyDesignSpec redan följer.
-  if (spec.logo && !String(profile.brandLogo || '').trim() && canWrite('logo', sources, spec.logo)) {
-    profile.setBrandLogo(spec.logo);
-    profile.recordBrandSource?.(makeSource({ kind: 'url', ref: target, at: Date.now() }), ['logo']);
-    out.logo = true;
-  }
+  out.logo = adoptSiteLogo(spec.logo, target);
 
   // Paletten fylls bara när den är tom. Den är BrandKit-material här, inte en
   // omstilning av katalogen: ingen `setDocumentStyle`, se doc-kommentaren.

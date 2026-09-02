@@ -1145,8 +1145,23 @@ export function TextBody({ single, extraIds = [], scope, hasOverride, onSnapshot
             Calle 2026-08-27: klick på "Name:" ändrade bara VÄRDET. Etiketten
             styrdes av dokumentets rubrikstil och gick inte att nå härifrån.
             Bara i katalogbredd (etiketten är dokumentets, inte kortets), och
-            bara när etiketterna faktiskt visas. */}
-        {!isOverride && LABELLED_ROLES.includes(role) && !documentStyles.hideColumnHeaders && (() => {
+            bara när etiketterna faktiskt visas.
+
+            🔑 OCH BARA I DEN RENDERARE SOM LÄSER DEM (2026-09-03). Mätt:
+            `fieldLabelStyle` importeras av EN fil — PreviewCards. Grid och
+            Editorial skriver etiketten som vanlig text i `metaStyle`, alltså
+            utan egen styleable nod. Hela blocket nedan (läge, storlek, vikt,
+            färg, skiftläge) var därför redan dött i två av tre renderare — en
+            latent "kontroll som ljuger", samma familj som de sex som hittades
+            2026-09-02. Den blev akut samma dag lookbook (grid) blev DEFAULT:
+            en latent lögn på en yta ingen såg är en sak, samma lögn på den yta
+            varje ny katalog öppnar i är en annan.
+            Regeln är husets egen (mallparitet, grind 3): en kontroll får bara
+            visas när den valda renderaren läser det den skriver — precis som
+            `cardEyebrow` bara visas i grid. Att BYGGA grenen (styleable
+            etikettnod i grid) är ett eget kort; att tiga var aldrig ett val. */}
+        {!isOverride && LABELLED_ROLES.includes(role) && !documentStyles.hideColumnHeaders
+          && pickRenderer(documentStyles) === 'cards' && (() => {
           const mode = documentStyles.fieldLabelMode || 'header';
           const setDs = (patch) => { onSnapshot?.(); setDocumentStyle(patch); };
           return (

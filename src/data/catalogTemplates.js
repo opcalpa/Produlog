@@ -900,7 +900,27 @@ export function mapTemplateToDocumentStyles(template) {
   if (s.descOpacity != null) result.descOpacity = s.descOpacity;
 
   // Layout controls
-  if (s.layout) result.layout = s.layout;
+  if (s.layout) {
+    result.layout = s.layout;
+    // 🔑 EN MALL SOM SÄTTER `layout` MÅSTE SÄTTA `labelStyle` MED.
+    //
+    // `pickRenderer` avgör renderaren på BÅDA: visual + ≥2 per rad + inline →
+    // cards, samma + caps → grid. Ingen mall angav någonsin `labelStyle`, så
+    // alla lutade sig mot fallbacken inne i `normalizeLayout`
+    // (`raw === 'cards' ? 'inline' : 'caps'`) — som bara gäller när nyckeln är
+    // OSATT i documentStyles.
+    //
+    // Det höll så länge dokumentets default saknade `labelStyle`. Det slutade
+    // hålla 2026-09-03, när lookbook-formen blev default och tog med sig
+    // `labelStyle: 'caps'`: varje `layout: 'cards'`-mall ärvde caps och bytte
+    // TYST renderare till grid. Mätt på Maja/Warm Sand — fyra e2e föll, och
+    // felet såg ut att sitta i fälten. Det är samma klass som "kontrollen som
+    // ljög", fast mellan två lager: mallen sa `cards` och fick grid.
+    //
+    // Raden gör mallen självförsörjande: den ärver aldrig mer en främmande
+    // etikettstil, oavsett vad dokumentets default råkar bära i framtiden.
+    result.labelStyle = s.labelStyle || (s.layout === 'cards' ? 'inline' : 'caps');
+  }
   if (s.cardsPerRow != null) result.cardsPerRow = s.cardsPerRow;
   if (s.rowGap != null) result.rowGap = s.rowGap;
   if (s.columnGap != null) result.columnGap = s.columnGap;
