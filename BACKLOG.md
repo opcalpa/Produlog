@@ -445,6 +445,121 @@ ett svar) och kortmallen. Reglerna för dagens förstavy bor i `src/lib/firstVie
 summan går att läsa på ETT ställe. Kandidaturen till portföljen (`~/.claude/skills/starta-projekt`)
 lämnas till Calle — den är hans, inte Produlogs.
 
+## ▶ FABLE-DOM 2026-09-02b — loggan som inte landar, katalogens default, brand story-sidan
+
+Calles tre frågor efter tomvy-bygget, mätta i kod + prod (Fable dömer, Opus exekverar korten).
+Loggdetektorn SJÄLV friades först: `curl` mot prod-`/api/capture-site` för goatlane.com ger en
+136 kB PNG via `logoFrom: 'named'` — sajten Calle såg felet på LEVERERAR sin logga. Hålet är
+nedströms, och det är ett KAPPLÖPNINGSHÅL, inte ett detektorhål.
+
+---
+id: logo-race-wizard
+status: todo
+priority: P1
+tags: [ingest, onboarding, bug]
+created: 2026-09-02
+---
+## Loggan hämtas — och slängs: wizarden läser den vid KLICKET, aldrig efteråt
+**Mätt (OnboardingWizard.jsx):** capture startar EFTER feed-svaret (rad 741) och landar i
+React-state `siteIdentity`; `runGenerate` läser state:n i klick-ögonblicket (rad 1551–1555).
+Capture tar 10–40 s — den kör dessutom VLM-halvan i onödan (brandProfile använder bara
+logo + tre färger, allihop DOM-fält). Klickar hon Generate innan capture löst är loggan TYST
+borta, och en SEN upplösning appliceras aldrig: `.then` sätter bara state som ingen läser igen,
+och vid navigeringen till katalogen avmonteras wizarden. Snabb användare = ingen logga, alltid.
+Det är exakt Calles observation: omslaget bär varumärkesnamnet i FONT-text (FrontCoverContent
+faller tillbaka på namnet när `brandLogo` är tom), inte logotypen.
+**Exakt fix:**
+1. `captureSiteDesign(cap, { skipVlm: true })` i wizarden — snabbare OCH gratis; inget fält som
+   konsumeras kommer ur VLM-halvan.
+2. **Sen-bindning:** i `.then()`, utöver state: skriv loggan via samma gardade dörr som
+   `adoptSiteIdentity` använder (setBrandLogo BARA om tom + källbok `recordBrandSource`).
+   Då spelar klick-tidpunkten ingen roll: löser capture före klicket åker loggan med
+   brandProfile som i dag; löser den efter landar den ändå — aldrig över en satt logga.
+3. **Kvitto i tolkningspanelen** ("Vi läste av", kort `ingest-interpretation-panel`): raden
+   *Logga: hittad ✓ / hämtas fortfarande… / sajten bär sitt namn som text*. I dag går det inte
+   att skilja "hittade ingen" från "hann inte" från "föll" — alla tre ser ut som ingenting.
+**Unit:** resolve-efter-generate → brandLogo satt; resolve-före → via brandProfile; satt logga
+skrivs aldrig över.
+**End user:** hon klistrar in sin adress och loggan följer med — oavsett hur snabbt hon klickar.
+
+---
+id: logo-adopt-receipt
+status: todo
+priority: P2
+tags: [ingest, plg]
+created: 2026-09-02
+---
+## Verktygsdörrens identitetshämtning: betalar för ett svar den inte använder, och tiger vid fel
+**Mätt (afterImport.js):** `adoptSiteIdentity` kör `captureSiteDesign(target)` UTAN `skipVlm`
+— ett modellanrop vars svar funktionen inte läser (den konsumerar logo/bg/text/accent, alla
+DOM-burna), 2–3× långsammare. Och HELT tyst: `finishImport` fire-and-forgettar med
+`.catch(() => {})`, så kvot, 503-busy och "sajten har ingen logga" ser identiska ut = som
+ingenting. Hon hinner döma omslaget innan loggan ens landat.
+**Exakt fix:** `{ skipVlm: true }` + kvitto när den landar ("Din logga följde med från sajten")
+respektive ett ärligt icke-fel ("Sajten bär sitt namn som text — ladda upp en logga under
+Varumärke"). Kvittots yta: plg-registrets AFTER_IMPORT-slot eller Kaisa — INTE en ny ruta
+(WOW-grinden: vad ersätter den?). Ingen retry-loop.
+**End user:** hon får veta VAD som hände med loggan, i stället för att undra om hon gjort fel.
+
+---
+id: default-lookbook-overlay
+status: todo
+priority: P1
+tags: [design, defaults]
+created: 2026-09-02
+---
+## Katalogens default: Visual + Lookbook, huvudkategorin Overlay (Calles beslut 2026-09-02)
+**Mätt:** `defaultDocumentStyles.layout = 'table'` (useCatalogPageStore.js:87) — en färsk
+katalog ser ut som ett kalkylark, vilket är anti-WOW för personan. Lookbook-formen finns
+färdig i `dispositions.js` (id `lookbook`: grid, 2/rad, caps, 2:3, minimal, rowGap 36).
+Overlay utan kategoribild degraderar mätt till ett färgband (CategoryHeader.jsx:540 —
+minHeight 80, headerBg-fyllning), vilket 3 av 6 riktiga kataloger använder som avdelare — OK.
+**Exakt fix:** `defaultDocumentStyles = { …basen, …dispositionById('lookbook').form,
+categoryHeaderStyle: 'overlay' }` — formen IMPORTERAS ur registret, handkopieras aldrig
+(mallparitets-läxan), och overlay är Calles medvetna override av lookbookens `inline`.
+**Unit:** `closestDispositionId(defaultDocumentStyles)` → `'lookbook'` (pickern visar rätt
+aktivt upplägg) + `categoryHeaderStyle === 'overlay'`.
+**Blast radius, mätt:** lagrade `documentStyles` persisteras i sin HELHET → befintliga
+kataloger orörda. Demo-seeds och mallar sätter egna värden → orörda. Generate-dörren väljer
+MALL (mapPaletteToTemplate) → mallens layout vinner DÄR — medvetet (mall = sparat handarbete);
+vill Calle att generate-vägen också alltid landar i lookbook+overlay är det mallarnas nycklar
+som ska ändras, eget beslut. Träffas: nya varumärken, gäst-blank-sandlådan, verktygsdörrens
+URL-import (finishImport rör inte documentStyles → defaulten gäller).
+**Vakt:** HELA e2e-sviten före push (fixturer som antar table-default uppdateras i fästen,
+inte i mening). Grid utan bilder ger bokstavsplattor — acceptabelt: förstavyn leder numera
+till URL-importen som bär bilder, och Table är ett klick bort i LayoutModeToggle.
+**End user:** en ny katalog ser ut som en LOOKBOOK från första sekunden — stora bilder,
+kapitel med bildband — inte som en tabell hon måste designa sig ur.
+
+---
+id: pages-whisper-discovery
+status: todo
+priority: P3
+tags: [plg, special-pages]
+created: 2026-09-02
+---
+## Släckta specialsidor VISKAR varför — i SIDOR-panelen, aldrig som platshållarsida
+**Fable-domen på Calles brand story-fråga (2026-09-02), tre delar:**
+1. **About-skörden: JA** — kortet finns redan (`wow-brand-story-hunting`) och är den ärliga
+   versionen: hennes EGNA ord på Brand story-sidan är wow på riktigt. Shopify-butiker bär
+   nästan alltid /pages/about-mönstret; risken är extraktionskvaliteten (nav-skräp), så
+   skörden behöver readability-skärning. Bilden: återanvänd miljöbild-rankningen (2026-09-01)
+   + en faktisk About-bild när skörden ger en. Samma regel för Collection som för TOC: tänds
+   när DATAT bär stoff (samlingar finns som data, `deriveCollections`), bilder följer med.
+2. **Modellgenererad "snabb overifierad" text: NEJ.** Bryter AI-ärligheten (2026-08-25b) och
+   riskerar uppdiktade påståenden i en PDF hon skickar till KUNDER — identitetsläckans
+   defektklass, i text. En släckt sida är ärligare än en påhittad.
+3. **Färdigskriven placeholder (vår): NEJ som tänd sida** — 2026-09-01-regeln säger redan
+   "sidorna AVMARKERAS (inte tomma platshållare)", och en tänd platshållarsida kan följa med
+   i en export. Behovet bakom Calles idé ("så användaren fattar vilka sidor man kan ha") är
+   ett UPPTÄCKTS-problem, inte ett innehållsproblem — och det löses där sidorna redan bor:
+**Exakt fix (detta kort):** i SIDOR-panelen får en släckt specialsida EN dämpad rad under
+namnet: *"Av — sajten gav ingen text · skriv egen"* (Brand story) resp. *"Av — inga samlingar
+i datat"* (Collection). Raden är ett TILLSTÅND, ingen ruta (WOW-grinden: den ersätter inget,
+den bor i befintlig yta). Klick på "skriv egen" tänder sidan tom — hennes val, hennes ord.
+**End user:** hon ser att sidorna FINNS och varför de är av — utan att en låtsastext någonsin
+kan hamna i hennes PDF.
+
 ## ▶ WOW-IMPORTEN — Calles riktning 2026-09-01 (beslutad, delvis byggd)
 
 Calles ord: "Jag vill bara skapa WOW med URLen, folk ska fatta att aha, detta vill vi testa mer
