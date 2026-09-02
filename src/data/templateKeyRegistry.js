@@ -16,6 +16,7 @@ import { PAGE_LAYOUTS } from '../lib/pageLayouts';
 import { DIVIDER_VARIANTS, normalizeDividerVariant } from '../components/catalog/CoverDivider';
 import { SPACING_RANGE, OPACITY_RANGE, TEXT_TRANSFORMS } from '../lib/inspectorTextStyle';
 import { PRESET_TO_TREATMENT } from '../lib/coverTreatments';
+import { SECTION_STYLES, SUB_SECTION_STYLES } from '../lib/sectionStyles';
 
 // ── Klass 1: METADATA ────────────────────────────────────────────────────────
 // Galleriets text och bild. Ingen kontroll SKA finnas; de renderas aldrig i
@@ -81,9 +82,19 @@ export const CONTROLLED_STYLE_KEYS = {
 
   // Klicka en kategorirubrik (SectionBody)
   categoryHeaderStyle: {
-    where: 'Klicka kategorirubrik ▸ Presentation ▸ Style · elementBodies.jsx:599',
-    // Alternativen finns bara som JSX (elementBodies.jsx:605-609) — därför här.
-    values: ['inline', 'banner', 'editorial', 'overlay', 'full-page'],
+    where: 'Klicka kategorirubrik ▸ Presentation ▸ Style · elementBodies.jsx',
+    // 🔑 LISTAN ÄR IMPORTERAD, INTE AVSKRIVEN. Fram till 2026-09-02 stod de fem
+    // värdena handskrivna här med ursäkten "alternativen finns bara som JSX".
+    // Den ursäkten dog samma dag: alternativen bor nu i ett riktigt register
+    // (lib/sectionStyles.js), som både panelen och miniatyrvakten läser. Att
+    // låta kopian stå kvar hade betytt att nästa karaktär fäller grinden av fel
+    // skäl — vilket den gjorde, direkt, när `rule` och `numbered` tillkom.
+    // Filens egen regel högst upp säger just detta; nu följer den den.
+    values: SECTION_STYLES.map((o) => o.value),
+  },
+  subCategoryHeaderStyle: {
+    where: 'Klicka underkategorirubrik ▸ Presentation ▸ Style · elementBodies.jsx',
+    values: SUB_SECTION_STYLES.map((o) => o.value),
   },
   // Egen ruta sedan `tpl-accent-swatch`. Kategorirubrikens Bg-fält skriver
   // fortfarande `groupHeaderBg` (som mappningen dessutom härleder ur

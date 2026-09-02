@@ -9,6 +9,7 @@ import ColorChips, { parseColors } from './ColorChips';
 import { resolveImageRoleColumns, resolveImageRoleColumnPositions } from '../../lib/imageRoleColumns';
 import useFieldDrag from './useFieldDrag';
 import useImageFailures from '../../store/useImageFailures';
+import { isImagelessSection } from '../../lib/sectionStyles';
 
 // Light-weight role-name capitaliser for table header cells. Avoids dragging
 // the full IMAGE_ROLES + i18n table in here — Table header text is short
@@ -339,12 +340,36 @@ const PreviewTable = forwardRef(function PreviewTable(
             const bandStyle = isSubGroup
               ? ((ds.subCategoryHeaderStyle || ds.categoryHeaderStyle) === 'banner' ? 'banner' : 'inline')
               : (ds.categoryHeaderStyle || 'inline');
-            const bandPad = { inline: '8px 12px', banner: '16px 12px', editorial: '30px 12px 24px', overlay: '34px 12px' }[bandStyle] || '8px 12px';
-            const bandFilled = bandStyle === 'banner' || bandStyle === 'overlay';
-            const bandTitleScale = { inline: 1, banner: 1.15, editorial: 1.6, overlay: 1.3 }[bandStyle] || 1;
+            // EN KARAKTÄR = ETT DOMINANT ELEMENT (Fable-domen §8). Fram till
+            // 2026-09-02 varierade de fyra bara i LUFT — samma komposition,
+            // olika padding. Nu äger varje karaktär sitt eget dominanta
+            // element, och tre av dem är BILDLÖSA med avsikt.
+            const bandPad = {
+              inline: '8px 12px', rule: '10px 12px 14px', numbered: '22px 12px 18px',
+              banner: '30px 14px', editorial: '38px 14px 30px', overlay: '40px 14px',
+            }[bandStyle] || '8px 12px';
+            // Delad regel med panelen (sectionStyles.js) — annars kan renderaren
+            // och kontrollen få olika uppfattning om vad karaktären bär.
+            const bandImageless = isImagelessSection(bandStyle, { renderer: 'table' });
+            // Banner är en FÄRGYTA (Margaret Howell / Desigual), inte en ljusgrå
+            // rand: mallens accent är default, inte rgba(0,0,0,0.06).
+            const bandFill = bandStyle === 'banner'
+              ? (ds.groupHeaderBg || ds.accentColor || ds.headerBg || 'rgba(0,0,0,0.06)')
+              : null;
             const bandBg = bandStyle === 'overlay' && categoryImage
               ? { backgroundImage: `url("${categoryImage}")`, backgroundSize: 'cover', backgroundPosition: 'center' }
               : null;
+            // Hierarki ska vara "obviously larger … not marginally so" — därför
+            // finns inget 1,15-steg kvar någonstans i skalan.
+            const bandTitleScale = { inline: 1, rule: 0.95, numbered: 1.2, banner: 1.5, editorial: 2.2, overlay: 1.4 }[bandStyle] || 1;
+            const bandTitleExtra = bandStyle === 'rule'
+              ? { letterSpacing: '0.18em', textTransform: 'uppercase', fontWeight: 500 }
+              : bandStyle === 'editorial'
+                ? { fontWeight: 300, lineHeight: 1.05, letterSpacing: '-0.01em' }
+                : bandStyle === 'banner'
+                  ? { letterSpacing: '0.04em', textTransform: 'uppercase' }
+                  : null;
+            const bandInk = bandFill ? pickTextColor(bandFill) : null;
 
             return (
               <tr key={row.id}>
@@ -384,9 +409,10 @@ const PreviewTable = forwardRef(function PreviewTable(
                   <div
                     style={{
                       padding: isSubGroup ? `8px 12px 8px ${subGroupStyle?.paddingLeft || '1.5rem'}` : bandPad,
-                      ...(bandFilled && !bandBg ? { background: subGroupStyle?.backgroundColor || ds.groupHeaderBg || 'rgba(0,0,0,0.06)' } : null),
+                      ...(bandFill ? { background: bandFill, color: bandInk } : null),
                       ...(bandBg || {}),
-                      ...(bandStyle === 'editorial' ? { borderBottom: `1px solid ${ds.borderColor || 'rgba(0,0,0,0.12)'}` } : null),
+                      // Regeln BÄR sin hårlinje — det är hela karaktären.
+                      ...(bandStyle === 'rule' ? { borderTop: `1px solid ${subGroupStyle?.color || ds.groupHeaderColor || 'currentColor'}` } : null),
                     }}
                   >
                   <div
@@ -400,9 +426,22 @@ const PreviewTable = forwardRef(function PreviewTable(
                       color: '#fff', margin: bandPad.split(' ').map((v) => `-${v}`).join(' '), padding: bandPad,
                     } : undefined}
                   >
+                    {/* Numret är karaktärens dominanta element, inte en
+                        dekoration: stort, tyst och i vänsterläget, med titeln
+                        bredvid. Källan kallar kapitelnumret öppnarens
+                        minimikrav — det enda som alltid finns. */}
+                    {bandStyle === 'numbered' && (
+                      <span style={{
+                        fontSize: `${bandTitleScale * 2.2}em`, fontWeight: 300, lineHeight: 0.85,
+                        opacity: 0.32, fontVariantNumeric: 'tabular-nums', flexShrink: 0,
+                      }}>
+                        {String(row.chapterNo ?? 1).padStart(2, '0')}
+                      </span>
+                    )}
                     {/* Överlägget ÄR bilden — att också visa miniatyren hade
-                        gett samma foto två gånger på samma rad. */}
-                    {categoryImage && !bandBg && (
+                        gett samma foto två gånger på samma rad. De bildlösa
+                        karaktärerna äger sin bildlöshet (sectionStyles.js). */}
+                    {categoryImage && !bandBg && !bandImageless && (
                       <img
                         src={categoryImage}
                         alt={row.categoryName}
@@ -416,12 +455,18 @@ const PreviewTable = forwardRef(function PreviewTable(
                     <div>
                       <span
                         className={isSubGroup ? 'font-medium' : 'font-semibold'}
-                        style={bandTitleScale !== 1 ? { fontSize: `${bandTitleScale}em`, lineHeight: 1.15, display: 'inline-block' } : undefined}
+                        style={bandTitleScale !== 1 || bandTitleExtra
+                          ? { fontSize: `${bandTitleScale}em`, lineHeight: 1.15, display: 'inline-block', ...(bandTitleExtra || {}) }
+                          : undefined}
                       >
                         {row.categoryName}
                       </span>
                       {row.categoryDescription && (
-                        <div style={{ fontWeight: 'normal', fontSize: '0.85em', opacity: bandBg ? 0.95 : 0.8, marginTop: bandStyle === 'editorial' ? 6 : 1, maxWidth: bandStyle === 'editorial' ? '52ch' : undefined }}>
+                        // Beskrivningen är INNEHÅLL, inte komposition: den
+                        // respekteras i alla karaktärer när växeln är på — men
+                        // karaktären bestämmer var och hur. I editorial är den
+                        // en epigraf under den översizade typen.
+                        <div style={{ fontWeight: 'normal', fontSize: '0.85em', opacity: bandBg ? 0.95 : 0.8, marginTop: bandStyle === 'editorial' ? 12 : bandStyle === 'rule' ? 6 : 1, maxWidth: bandStyle === 'editorial' ? '52ch' : bandStyle === 'rule' ? '46ch' : undefined }}>
                           {row.categoryDescription}
                         </div>
                       )}

@@ -47,7 +47,7 @@ export const CATALOG_TEMPLATES = [
       spacing: 'relaxed',
       imageBgMode: 'transparent',
       imageShadow: 'soft',
-      categoryHeaderStyle: 'editorial',
+      categoryHeaderStyle: 'rule', // extrem whitespace ÄR arketypen — tomrummet som dominant
       tableBorderStyle: 'none',
       catalogBgColor: '#ffffff',
       // Per-role typography
@@ -115,7 +115,7 @@ export const CATALOG_TEMPLATES = [
       spacing: 'normal',
       imageBgMode: 'transparent',
       imageShadow: 'none',
-      categoryHeaderStyle: 'inline',
+      categoryHeaderStyle: 'numbered', // referensen säger "numbered products, technical precision"
       tableBorderStyle: 'rows',
       catalogBgColor: '#ffffff',
       // Per-role typography
@@ -181,7 +181,7 @@ export const CATALOG_TEMPLATES = [
       imageBgMode: 'solid',
       productImageBg: '#ffffff',
       imageShadow: 'lift',
-      categoryHeaderStyle: 'overlay',
+      categoryHeaderStyle: 'editorial', // Editorial Bold = översized typografi; familjen äger typ-karaktären
       tableBorderStyle: 'none',
       catalogBgColor: '#f5f0eb',
       // Per-role typography
@@ -248,7 +248,7 @@ export const CATALOG_TEMPLATES = [
       spacing: 'relaxed',
       imageBgMode: 'transparent',
       imageShadow: 'soft',
-      categoryHeaderStyle: 'editorial',
+      categoryHeaderStyle: 'overlay', // dramatiskt ljus, bildledd — fotot är dominant
       tableBorderStyle: 'none',
       catalogBgColor: '#0e0e0e',
       cardEyebrow: true,
@@ -384,7 +384,7 @@ export const CATALOG_TEMPLATES = [
       spacing: 'normal',
       imageBgMode: 'transparent',
       imageShadow: 'soft',
-      categoryHeaderStyle: 'editorial',
+      categoryHeaderStyle: 'rule', // Aesops återhållsamhet är typografisk tystnad
       tableBorderStyle: 'rows',
       catalogBgColor: '#d4cfc7',
       // Per-role typography
@@ -516,7 +516,7 @@ export const CATALOG_TEMPLATES = [
       spacing: 'normal',
       imageBgMode: 'transparent',
       imageShadow: 'none',
-      categoryHeaderStyle: 'inline',
+      categoryHeaderStyle: 'numbered', // den heter Index (fast punkt i domen)
       tableBorderStyle: 'cells',
       catalogBgColor: '#e8eef3',
       // Per-role typography — one family throughout, weight and size carry the
@@ -577,8 +577,10 @@ export const CATALOG_TEMPLATES = [
   // översatta här med kommentar i stället för att tyst falla tillbaka:
   //   spacing 'airy' → 'relaxed' (spacingMap: compact|normal|relaxed)
   //   imageBgMode 'white' → 'solid' (motorn: solid|transparent)
-  //   categoryHeaderStyle 'rule' → 'inline' (inline|banner|editorial|overlay|full-page;
-  //     en hårlinje över kategorinamnet vore ett litet tillägg — eget kort)
+  //   categoryHeaderStyle 'rule' → BYGGD 2026-09-02. DNA-kortet bad om en
+  //     hårlinje över kategorinamnet; den blev en egen karaktär i
+  //     sectionStyles.js och mallen pekar nu på den. Kommentaren stod kvar i
+  //     tre månader som en obetald skuld — den är betald.
 
   // 9. NORDIC GRID — Tekla, HAY, Frama: den danska katalogtraditionen
   {
@@ -602,7 +604,7 @@ export const CATALOG_TEMPLATES = [
       spacing: 'relaxed',          // DNA-kortet: 'airy' — se familjenoten
       imageBgMode: 'solid',        // DNA-kortet: 'white'
       imageShadow: 'none',
-      categoryHeaderStyle: 'inline', // DNA-kortet: 'rule'
+      categoryHeaderStyle: 'rule', // DNA-kortets ursprungsönskan (fast punkt i domen)
       tableBorderStyle: 'rows',
       // En familj genomgående; vikt och storlek bär hierarkin. Kortets
       // kontrastrad: desc #55595e på #fbfbfa = 6,9:1, namn/pris 16,6:1 —
@@ -688,7 +690,7 @@ export const CATALOG_TEMPLATES = [
       spacing: 'relaxed',          // DNA-kortet: 'airy'
       imageBgMode: 'transparent',
       imageShadow: 'none',
-      categoryHeaderStyle: 'inline',
+      categoryHeaderStyle: 'overlay', // lookbook = bildledd
       tableBorderStyle: 'none',
       nameFontFamily: 'Inter',
       nameFontSize: 8,
@@ -763,7 +765,7 @@ export const CATALOG_TEMPLATES = [
       spacing: 'relaxed',          // DNA-kortet: 'airy'
       imageBgMode: 'solid',        // DNA-kortet: 'white'
       imageShadow: 'none',
-      categoryHeaderStyle: 'inline',
+      categoryHeaderStyle: 'numbered', // siffran i marginalen ÄR mallens namn
       tableBorderStyle: 'rows',
       nameFontFamily: 'Jost',
       nameFontSize: 8,

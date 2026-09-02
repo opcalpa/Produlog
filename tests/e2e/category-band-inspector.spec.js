@@ -1,4 +1,5 @@
 import { test, expect } from './fixtures';
+import { SECTION_STYLES } from '../../src/lib/sectionStyles';
 
 // Kapitelbandet i TABELL-läget ska gå att ta i (kort `table-category-band-selectable`).
 //
@@ -57,11 +58,14 @@ test('ett klick på bandet öppnar dess egen inspektor — med tumnaglar, inte o
   await band.scrollIntoViewIfNeeded();
   await band.click({ force: true });
 
-  // Presentationen är fem BILDER (kort `category-style-visual-thumbs`) —
+  // Presentationen är BILDER, inte ord (kort `category-style-visual-thumbs`) —
   // "Editorial" och "Overlay" säger ingenting förrän man provat dem.
+  // Antalet läses ur REGISTRET, inte som en siffra i testet: en ny karaktär ska
+  // fällas av föräldralösvakten i layoutThumbs.test.js, inte här (5 → 7 när
+  // Regeln och Numret tillkom 2026-09-02).
   const picker = page.locator('[data-layout-picker="section-style"]');
   await expect(picker).toBeVisible({ timeout: 15_000 });
-  await expect(picker.locator('[data-layout-option]')).toHaveCount(5);
+  await expect(picker.locator('[data-layout-option]')).toHaveCount(SECTION_STYLES.length);
   await expect(picker.locator('[data-layout-option] svg').first()).toBeVisible();
 });
 
@@ -73,8 +77,11 @@ test('bild och beskrivning går att släcka — och gallringen slår biblioteket
   await band.click({ force: true });
   await expect(page.locator('[data-layout-picker="section-style"]')).toBeVisible({ timeout: 15_000 });
 
-  // Utgångsläget: demo-seeden har både kategoribild och beskrivning.
-  await expect(band.locator('img')).toHaveCount(1);
+  // Sätt en BILDBÄRANDE karaktär först: Maja-seeden kör warm-sand, som sedan
+  // Fable-domen defaultar till `banner` — en ren färgyta utan miniatyr i
+  // tabell-läget. Testet ska mäta gallringen, inte mallens default.
+  await page.locator('[data-layout-picker="section-style"] [data-layout-option="inline"]').click();
+  await expect(band.locator('img')).toHaveCount(1, { timeout: 15_000 });
 
   // 🔑 Regressionsvakten. Fram till 2026-09-02 gjorde BÅDA renderarna
   // `libraryCategoryImage || row.categoryImage`, så en blankad cell slogs ut av
@@ -146,4 +153,76 @@ test('Full Page erbjuds inte i tabell-läget — men skälet syns', async ({ pag
   const full = page.locator('[data-layout-picker="section-style"] [data-layout-option="full-page"]');
   await expect(full).toBeDisabled();
   await expect(full).toHaveAttribute('title', /kort-läget|card layout/i);
+});
+
+// ── KARAKTÄRERNA (Fable-domen 2026-09-02, specens §8) ──────────────────────
+//
+// Testerna nedan mäter KOMPOSITION, inte höjd. Höjdtestet ovan var grönt hela
+// tiden medan Calle såg fyra likadana band — det fångade aldrig att
+// kompositionen var identisk. En karaktär = ETT dominant element, och det som
+// gör den till en egen karaktär är vad den BÄR respektive VÄGRAR bära.
+
+test('Regeln bär en hårlinje och INGEN bild — tomrummet är dominant', async ({ page }) => {
+  await openTableCatalog(page);
+  const band = page.locator(BAND).first();
+  await expect(band).toBeVisible({ timeout: 30_000 });
+  await band.scrollIntoViewIfNeeded();
+  await band.click({ force: true });
+  await page.locator('[data-layout-picker="section-style"] [data-layout-option="rule"]').click();
+
+  await expect(band.locator('img')).toHaveCount(0, { timeout: 15_000 });
+  const borderTop = await band.locator('> div').first().evaluate((el) => getComputedStyle(el).borderTopWidth);
+  expect(borderTop).not.toBe('0px');
+});
+
+test('Numret bär kapitlets siffra och INGEN bild — och räknar över kapitlen', async ({ page }) => {
+  await openTableCatalog(page);
+  const band = page.locator(BAND).first();
+  await expect(band).toBeVisible({ timeout: 30_000 });
+  await band.scrollIntoViewIfNeeded();
+  await band.click({ force: true });
+  await page.locator('[data-layout-picker="section-style"] [data-layout-option="numbered"]').click();
+
+  await expect(band.locator('img')).toHaveCount(0, { timeout: 15_000 });
+  await expect(band).toContainText(/^\s*01/, { timeout: 15_000 });
+  // Siffran är kapitlets PLATS i läsordningen, inte ett fält i datan — så
+  // nästa kapitel måste bära 02. Ett konstant "01" vore en dekoration.
+  await expect(page.locator(BAND).nth(1)).toContainText(/^\s*02/, { timeout: 15_000 });
+});
+
+test('Typen är obviously larger, inte marginellt — och bildlös', async ({ page }) => {
+  await openTableCatalog(page);
+  const band = page.locator(BAND).first();
+  await expect(band).toBeVisible({ timeout: 30_000 });
+  await band.scrollIntoViewIfNeeded();
+  await band.click({ force: true });
+
+  const titleSize = async () => band.locator('span').first().evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
+  await page.locator('[data-layout-picker="section-style"] [data-layout-option="inline"]').click();
+  await expect.poll(titleSize, { timeout: 15_000 }).toBeGreaterThan(0);
+  const small = await titleSize();
+
+  await page.locator('[data-layout-picker="section-style"] [data-layout-option="editorial"]').click();
+  // Källan: hierarki ska vara "obviously larger … not marginally so". Vårt
+  // gamla steg var 1,15× — därför kräver testet minst 1,8×.
+  await expect.poll(titleSize, { timeout: 15_000 }).toBeGreaterThan(small * 1.8);
+  await expect(band.locator('img')).toHaveCount(0);
+});
+
+test('en bildlös karaktär visar SKÄLET, inte en växel som inte gör något', async ({ page }) => {
+  await openTableCatalog(page);
+  const band = page.locator(BAND).first();
+  await expect(band).toBeVisible({ timeout: 30_000 });
+  await band.scrollIntoViewIfNeeded();
+  await band.click({ force: true });
+
+  // Med bild-bärande karaktär finns växeln.
+  await page.locator('[data-layout-picker="section-style"] [data-layout-option="inline"]').click();
+  await expect(page.locator('[data-toggle="section-show-image"]')).toBeVisible({ timeout: 15_000 });
+
+  // Med bildlös karaktär är den BORTA och ersatt av skälet — en växel som
+  // ignoreras tyst är kryssrutan som ljög (2026-08-28).
+  await page.locator('[data-layout-picker="section-style"] [data-layout-option="rule"]').click();
+  await expect(page.locator('[data-toggle="section-show-image"]')).toHaveCount(0, { timeout: 15_000 });
+  await expect(page.getByText(/bär ingen bild med avsikt|carries no image on purpose/i)).toBeVisible();
 });

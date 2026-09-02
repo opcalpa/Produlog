@@ -841,7 +841,7 @@ ChromeToggle — knappens text är bara "On"/"Off") och `data-groupby-col`.
 
 ---
 id: chapter-divider-design-research
-status: todo
+status: done
 priority: P1
 tags: [design, layout, research, fable]
 created: 2026-09-02
@@ -889,6 +889,30 @@ användare — redefinition billigare nu än någonsin igen. Kort-lägets grenar
     dagens höjdtest fångade aldrig likhetsfelet.
 Parkerat, inte dödat: diagonalen, sidbred färgyta (→ chapter-scoped-layout), full-page i tabell
 (eget pagineringskort).
+
+done: 2026-09-02 (Opus, 3a-3d) — sju värden, sex karaktärer. `rule` + `numbered` byggda i BÅDA
+renderarna i samma commit; `editorial` (typ-ledd, 2,2×, bildlös) och `banner` (färgyta ur mallens
+accent) omdefinierade i tabell; `overlay` och `inline` orörda.
+**Kapitelnumret** föds i CatalogPage där läsordningen redan avgjorts (`chapterNo` på grupp-raden) —
+ingen ny datamodell, och det följer med när `chapterOrder` byter mellan källordning och alfabet.
+**Bildlösheten ägs av karaktären** (`imageless` i registret): panelen visar SKÄLET i stället för en
+växel som inte gör något. `banner` är renderar-beroende med flit — helbilds-hero i kort, ren
+färgyta i tabell — så frågan tar emot vilken renderare som är aktiv i stället för att svara
+likadant överallt.
+**Mall-defaults omfördelade:** rule ×3 (nordic-minimal · aesop-clean · nordic-grid) · numbered ×3
+(tokyo-precision · swiss-index · japanese-margin) · overlay ×2 · editorial ×1 · banner ×1 ·
+inline ×1. Från sex-på-inline till högst tre per karaktär — skillnaderna når galleriet, inte bara
+väljaren. Nordic Grids DNA-kommentar om `'rule'` stod obetald i tre månader; den är betald.
+
+🔑 **HANDARBETSGRINDEN FÄLLDE MIG DIREKT, och den hade rätt.** Registret bar en HANDSKRIVEN kopia
+av de fem värdena med ursäkten "alternativen finns bara som JSX" — en ursäkt som dog samma dag
+`sectionStyles.js` skapades. Registret importerar nu listan i stället (filens egen regel högst upp
+sa redan att det ska vara så). `subCategoryHeaderStyle` saknades helt i registret och är tillagd.
+
+**Testen mäter KOMPOSITION, inte höjd** — höjdtestet var grönt hela tiden medan Calle såg fyra
+likadana band. 4 nya: hårlinje+ingen bild (rule), siffra som räknar 01→02+ingen bild (numbered),
+titeln ≥1,8× (typ; det gamla steget var 1,15×), och att en bildlös karaktär visar skälet i stället
+för en död växel. Antalet alternativ läses ur registret, aldrig som en siffra i testet.
 
 **Tre fynd ur underlaget som redan dömer dagens uppsättning:**
 · Part openers ska bära MINDRE än kapitelöppnare — "bara ett nummer och en titel", ingen brödtext

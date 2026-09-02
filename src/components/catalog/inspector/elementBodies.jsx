@@ -36,7 +36,7 @@ import { roleLabel, rowIdFromElementId, findFreeElement, cardIdOf } from './help
 import { CardFeaturedControl, SectionFormatControl, PageTextField } from './controls';
 import { PAGE_LAYOUTS } from '../../../lib/pageLayouts';
 import LayoutThumbPicker from '../LayoutThumbPicker';
-import { SECTION_STYLES, SUB_SECTION_STYLES } from '../../../lib/sectionStyles';
+import { SECTION_STYLES, SUB_SECTION_STYLES, isImagelessSection } from '../../../lib/sectionStyles';
 import { isRowAnchorPageId, rowIdFromAnchorPageId } from '../../../lib/rowAnchorPages';
 import { nameColumnIndex } from '../../../utils/cardColumns';
 import { nameStyle, priceStyle, metaStyle, descStyle, scopedCardStyles } from '../roleTypography';
@@ -646,6 +646,10 @@ export function SectionBody({ single, onSnapshot, onEditData }) {
   // Vilken renderare är aktiv? Behandlingarna betyder olika saker i tabell och
   // kort, och en av dem finns bara i kort-läget.
   const isTableRenderer = pickRenderer(documentStyles) === 'table';
+  const activeBand = isSub
+    ? (documentStyles?.subCategoryHeaderStyle ?? 'inline')
+    : (documentStyles?.categoryHeaderStyle ?? 'inline');
+  const imagelessBand = !isSub && isImagelessSection(activeBand, { renderer: isTableRenderer ? 'table' : 'cards' });
   const grouping = documentStyles?.grouping || {};
   const setGrouping = (patch) => {
     onSnapshot?.();
@@ -745,12 +749,24 @@ export function SectionBody({ single, onSnapshot, onEditData }) {
           `showPrimaryImage` fanns redan (LayoutPanels "Img"-knapp skrev den);
           det som saknades var en väg hit, till objektet man tog i.
           Beskrivningens flagga är ny och default PÅ — nollregression. */}
-      <ChromeToggle
-        testId="section-show-image"
-        label={t('elShowImage')}
-        on={grouping.showPrimaryImage !== false}
-        onChange={(v) => setGrouping({ showPrimaryImage: v })}
-      />
+      {/* 🔑 EN VÄXEL SOM IGNORERAS TYST ÄR KRYSSRUTAN SOM LJÖG (2026-08-28).
+          Tre karaktärer ÄGER sin bildlöshet — det är deras dominanta element
+          som gör dem till egna karaktärer. Att låta en bild smyga in där hade
+          återskapat exakt "alla bär allt"-felet som gjorde de fyra
+          behandlingarna omöjliga att skilja åt. Alltså blockeras växeln, med
+          skälet synligt — samma prejudikat som `full-page` i tabell-läget. */}
+      {imagelessBand ? (
+        <div className="pl-mono" style={{ fontSize: 9, color: 'var(--fg-4)', margin: '2px 0 10px', lineHeight: 1.5 }}>
+          {t('elImagelessHint')}
+        </div>
+      ) : (
+        <ChromeToggle
+          testId="section-show-image"
+          label={t('elShowImage')}
+          on={grouping.showPrimaryImage !== false}
+          onChange={(v) => setGrouping({ showPrimaryImage: v })}
+        />
+      )}
       <ChromeToggle
         testId="section-show-description"
         label={t('elShowDescription')}

@@ -1265,11 +1265,18 @@ export default function CatalogPage({ forceBare = false } = {}) {
     const result = [];
     let lastGroup = null;
     let lastSubGroup = null;
+    // Kapitelnumret (karaktären `numbered`) är kapitlets PLATS i den ordning
+    // läsaren möter dem — inte ett fält i datan. Det räknas därför här, där
+    // ordningen redan är avgjord (chapterComparator ovan), och rider med raden
+    // som allt annat kapitlet bär. Ingen ny datamodell, och det följer
+    // automatiskt med när `chapterOrder` byter mellan källordning och alfabet.
+    let chapterNo = 0;
     for (const row of sorted) {
       const groupVal = (row.cells[colIdx] ?? '').trim();
       if (groupVal !== lastGroup) {
         lastGroup = groupVal;
         lastSubGroup = null;
+        chapterNo += 1;
         const catKey = categoryMetaKey(colHeader, groupVal);
         const label = displayVal(row, catVariantIdx, groupVal);
         result.push({
@@ -1291,6 +1298,7 @@ export default function CatalogPage({ forceBare = false } = {}) {
           // vilket är något annat än att värdet saknas.
           categoryImageHidden: hidePrimaryImage,
           categoryDescription: hideDescription ? '' : (categoryDescriptions[catKey] || ''),
+          chapterNo,
         });
       }
       if (subColHeader && subColIdx !== null) {

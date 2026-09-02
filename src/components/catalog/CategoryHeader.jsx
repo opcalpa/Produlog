@@ -213,6 +213,110 @@ export default function CategoryHeader({ row, documentStyles, imageLookup, isSub
   }
 
   // --- INLINE (original compact style) ---
+  // ── REGELN — tomrummet är dominant (Fable-domen §8) ──────────────────────
+  //
+  // Ingen bild, ingen fyllning, ingen ram: en hårlinje, spärrad versal och luft.
+  // Källan: "space around an element signals importance more reliably than size
+  // alone". Det här är den danska katalogtraditionens avdelare (Tekla/HAY/Frama)
+  // och Nordic Grid-mallens ursprungliga önskan.
+  if (style === 'rule') {
+    return (
+      <div
+        data-style-target="group" data-style-label="Category header"
+        data-element-id={catEid} data-role={ROLE.section}
+        style={{
+          gridColumn: '1 / -1',
+          marginTop: '34px',
+          marginBottom: '14px',
+          paddingTop: '10px',
+          borderTop: `1px solid ${headerColor}`,
+          color: headerColor,
+        }}
+      >
+        <div style={{
+          fontFamily: headerFont,
+          fontSize: `${baseFontSize * 0.95}px`,
+          fontWeight: 500,
+          letterSpacing: '0.18em',
+          textTransform: 'uppercase',
+          lineHeight: 1.2,
+        }}>
+          {row.categoryName}
+        </div>
+        {effectiveDescription && (
+          <div style={{
+            fontFamily: descFontFamily,
+            fontSize: descFontSize ? `${descFontSize}px` : '0.8em',
+            color: descColor,
+            opacity: descOpacity,
+            marginTop: 6,
+            maxWidth: '46ch',
+          }}>
+            {effectiveDescription}
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  // ── NUMRET — siffran är dominant (Fable-domen §8) ────────────────────────
+  //
+  // Källan säger att kapitelnumret är kapitelöppnarens MINIMIKRAV — det enda
+  // som alltid finns. Här är det hela poängen: siffran är stor och tyst i
+  // vänsterläget, titeln står bredvid den. Arkivets karaktär, ingen bild.
+  if (style === 'numbered') {
+    return (
+      <div
+        data-style-target="group" data-style-label="Category header"
+        data-element-id={catEid} data-role={ROLE.section}
+        style={{
+          gridColumn: '1 / -1',
+          marginTop: '30px',
+          marginBottom: '12px',
+          display: 'flex',
+          alignItems: 'baseline',
+          gap: '14px',
+          color: headerColor,
+        }}
+      >
+        <span style={{
+          fontFamily: headerFont,
+          fontSize: `${baseFontSize * 2.6}px`,
+          fontWeight: 300,
+          lineHeight: 0.9,
+          opacity: 0.35,
+          fontVariantNumeric: 'tabular-nums',
+        }}>
+          {String(row.chapterNo ?? 1).padStart(2, '0')}
+        </span>
+        <div>
+          <div style={{
+            fontFamily: headerFont,
+            fontSize: `${baseFontSize * 1.15}px`,
+            fontWeight: 600,
+            letterSpacing: '0.06em',
+            textTransform: 'uppercase',
+            lineHeight: 1.25,
+          }}>
+            {row.categoryName}
+          </div>
+          {effectiveDescription && (
+            <div style={{
+              fontFamily: descFontFamily,
+              fontSize: descFontSize ? `${descFontSize}px` : '0.8em',
+              color: descColor,
+              opacity: descOpacity,
+              marginTop: 4,
+              maxWidth: '46ch',
+            }}>
+              {effectiveDescription}
+            </div>
+          )}
+        </div>
+      </div>
+    );
+  }
+
   if (style === 'inline') {
     return (
       <div

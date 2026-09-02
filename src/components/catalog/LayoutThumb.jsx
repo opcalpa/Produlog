@@ -163,22 +163,37 @@ const THUMBS = {
   // skillnaden mellan behandlingarna som ska läsas, inte sidan — så rutnätet
   // hålls identiskt och bara toppen byts. `full-page` är undantaget som
   // bevisar regeln: där finns inga produkter, för bandet ÄR sidan.
+  // Regeln: en hårlinje, spärrad versal, luft. Ingen bild — det ÄR karaktären.
+  'section:rule': () => [
+    rule('r', P + 4),
+    line('t', P, P + 7, 13),
+    ...grid(2, 2, 1.05, { y0: P + 12 }),
+  ],
+  // Numret: siffran stor i vänsterläget, titeln bredvid. Ingen bild.
+  'section:numbered': () => [
+    <text key="n" x={P} y={P + 9} fontSize="9" fill="currentColor" opacity={0.4} fontFamily="monospace">01</text>,
+    line('t', P + 11, P + 5, 12),
+    line('d', P + 11, P + 8, 8, 0.5),
+    ...grid(2, 2, 1.05, { y0: P + 14 }),
+  ],
   'section:inline': () => [
     line('t', P, P + 2, 15),
     rule('r', P + 5.5),
     ...grid(2, 2, 1.05, { y0: P + 9 }),
   ],
+  // Färgytan: en hel, mättad ruta — färgen bär strukturen (Margaret Howell).
   'section:banner': () => [
-    img('b', P, P, IW, 7, 0.55),
-    line('t', P + 2, P + 3, 12, 0.9),
-    ...grid(2, 2, 1.05, { y0: P + 10 }),
+    img('b', P, P, IW, 13, 0.8),
+    <rect key="t" x={P + 3} y={P + 5} width={16} height={1.6} fill="var(--bg, #fff)" opacity={0.9} />,
+    ...grid(2, 2, 1.05, { y0: P + 16 }),
   ],
   // Typografiskt uppslag: stor rubrik + ingress, produkterna längre ned.
+  // Typen: översized rubrik i full bredd, epigraf under, INGEN bild.
   'section:editorial': () => [
-    line('t1', P, P + 3, 22, 0.9),
-    line('t2', P, P + 6.5, 16, 0.9),
-    ...lines('d', P, P + 11, 20, 2),
-    ...grid(2, 1, 1.05, { y0: P + 20 }),
+    <rect key="t1" x={P} y={P + 2} width={IW} height={3.4} fill="currentColor" opacity={0.85} />,
+    <rect key="t2" x={P} y={P + 7} width={IW * 0.62} height={3.4} fill="currentColor" opacity={0.85} />,
+    ...lines('d', P, P + 14, 17, 2),
+    ...grid(2, 1, 1.05, { y0: P + 23 }),
   ],
   // Bild med texten PÅ.
   'section:overlay': () => [
