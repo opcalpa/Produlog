@@ -840,6 +840,39 @@ ett eget mallnyckel-jobb genom Handarbetsgrinden och hör inte ihop med att gör
 ChromeToggle — knappens text är bara "On"/"Off") och `data-groupby-col`.
 
 ---
+id: chapter-divider-design-research
+status: todo
+priority: P1
+tags: [design, layout, research, fable]
+created: 2026-09-02
+---
+## Tre av fyra kapitelband är samma objekt med olika mycket luft — kompositionen saknas
+**Calle 2026-09-02:** "tycker inte skillnaderna i style på dom 3 första alternativen är knappt
+märkbara?! … ända som sticker ut är Overlay … hur kan vi på lite mer lekfullt göra category
+avdelare mer lekfulla, kreativa, olika i disponering, karaktär och stil?"
+**Han har rätt, mätt i min egen kod (PreviewTable:342-345):** inline/banner/editorial skiljer sig
+BARA i `padding`, en titel-`em`-skala (1 · 1,15 · 1,6) och en fyllning/underkant. Kompositionen är
+identisk i alla tre: bild till vänster, titel, beskrivning under. Det är samma objekt med olika
+mycket luft — inte fyra karaktärer. Kort-läget har sju genuint olika grenar i CategoryHeader; i
+tabellen byggde jag METRIK, inte KOMPOSITION. Fyndet är mitt eget bygge från samma dag.
+**Vad som saknas för att göra det rätt:** referenser. `catalog_design_reference.md` täcker
+kapitelrubriker i FEM utspridda rader, alla om typografi (storlek, versaler, spärr), noll om
+disposition — och källmappen `~/PA/Documents/Projects/Produlog/Katalogexempel/` är TOM i dag
+(mätt: 0 filer). Calles stående regel gäller: premium katalogdesign kräver referensbilder, aldrig
+gissning.
+**Riktning att döma på (Fable), inte att bygga direkt:** varje behandling ska svara på en egen
+fråga om DISPOSITION — var står typen, hur bryter bandet mot spalten, bär det bild/regel/siffra/
+tomrum, hur mycket av sidan tar det. Kandidater att pröva mot referenser: numrerat kapitel
+(01 · SNEAKERS), full-bredd typ som spränger tabellens spalt, tunn regel + spärrad versal,
+asymmetrisk halv-bredd med bild, kapitelnummer i marginalen, ren tomrums-brytning utan band.
+**Ordning:** (1) skaffa referensbilder på kapitelavdelare i riktiga premiumkataloger — mekaniskt,
+kan göras på Opus; (2) Fable dömer vilka 4-6 karaktärer biblioteket ska ha och vad var och en
+SÄGER; (3) Code bygger dem — mekanismen finns redan (registret `sectionStyles.js`, teckningarna,
+renderargrenen och Handarbetsgrindens vakter är på plats sedan i dag, så en ny karaktär är billig).
+**End user:** hennes kapitel ser ut som ett kapitel i en riktig katalog — inte som samma rad med
+mer luft.
+
+---
 id: table-band-treatments
 status: done
 priority: P1
@@ -872,6 +905,13 @@ disabled + title i tabell-läget (LayoutThumbPicker hade redan stödet).
 **Mätt i browsern:** bandhöjd 97 → 113 → 146 → 149 px och titeln 9 → 10,4 → 14,4 → 11,7 px över de
 fyra behandlingarna. 2 e2e-test som mäter TJOCKLEKEN, inte att knappen är markerad — det var precis
 skillnaden mellan att se vald och att göra något.
+**Efterspel samma dag (Calle):** överlägget täckte inte bilden hela vägen upp. Roten var min egen:
+`sectionSpacing` låg som paddingTop på CELLEN samtidigt som bilden målades där, medan slöjan bara
+drogs upp över bandets egen padding — den översta remsan visade alltså oslöjat foto. Bandet är nu
+en EGEN målad yta inuti cellen; cellen bär bara mellanrummet och målar ingenting, så slöjan täcker
+exakt det bilden täcker. Mätt: cellen målar inte längre, slöjan täcker hela den målade ytan.
+**Och den viktigare domen:** de tre första behandlingarna är knappt skiljbara — se kortet
+`chapter-divider-design-research`.
 
 ---
 id: category-data-link-from-band

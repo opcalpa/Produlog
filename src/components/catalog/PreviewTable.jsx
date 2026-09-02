@@ -353,11 +353,17 @@ const PreviewTable = forwardRef(function PreviewTable(
                   className={cellBorderClass}
                   style={{
                     ...subGroupStyle,
-                    padding: bandPad,
-                    paddingTop: isSubGroup ? undefined : `calc(${ds.sectionSpacing ?? 16}px + ${bandPad.split(' ')[0]})`,
-                    ...(bandFilled && !bandBg ? { background: subGroupStyle?.backgroundColor || ds.groupHeaderBg || 'rgba(0,0,0,0.06)' } : null),
-                    ...(bandBg || {}),
-                    ...(bandStyle === 'editorial' ? { borderBottom: `1px solid ${ds.borderColor || 'rgba(0,0,0,0.12)'}` } : null),
+                    // 🔑 LUFTEN FÖRE KAPITLET LIGGER UTANFÖR BANDET, INTE I DET.
+                    // Calle 2026-09-02: överlägget "täcker inte bakbilden fullt
+                    // till översta delen". Roten: `sectionSpacing` låg som
+                    // paddingTop på cellen SAMTIDIGT som bilden målades på
+                    // samma cell, medan slöjan bara drogs upp över bandets egen
+                    // padding — alltså syntes fotot oslöjat i den översta
+                    // remsan. Cellen bär nu bara mellanrummet och målar
+                    // ingenting; bandet är en egen yta som målas och padd:as i
+                    // ETT stycke, så slöjan täcker exakt det bilden täcker.
+                    padding: 0,
+                    paddingTop: isSubGroup ? undefined : `${ds.sectionSpacing ?? 16}px`,
                   }}
                   data-style-target="group" data-style-label="Category header"
                   // 🔑 BANDET VAR OSYNLIGT FÖR SELEKTIONEN (Calle 2026-09-02:
@@ -376,10 +382,20 @@ const PreviewTable = forwardRef(function PreviewTable(
                   data-role={ROLE.section}
                 >
                   <div
+                    style={{
+                      padding: isSubGroup ? `8px 12px 8px ${subGroupStyle?.paddingLeft || '1.5rem'}` : bandPad,
+                      ...(bandFilled && !bandBg ? { background: subGroupStyle?.backgroundColor || ds.groupHeaderBg || 'rgba(0,0,0,0.06)' } : null),
+                      ...(bandBg || {}),
+                      ...(bandStyle === 'editorial' ? { borderBottom: `1px solid ${ds.borderColor || 'rgba(0,0,0,0.12)'}` } : null),
+                    }}
+                  >
+                  <div
                     className="flex items-center gap-3"
                     style={bandBg ? {
                       // Slöjan är inte dekoration: texten står på ett foto vi
-                      // inte känner, och utan den är läsbarheten en slump.
+                      // inte känner, och utan den är läsbarheten en slump. Den
+                      // sitter på INNERSTA lagret och täcker därför exakt lika
+                      // mycket som bilden — inte en pixel mindre.
                       background: 'linear-gradient(to right, rgba(0,0,0,0.55), rgba(0,0,0,0.15))',
                       color: '#fff', margin: bandPad.split(' ').map((v) => `-${v}`).join(' '), padding: bandPad,
                     } : undefined}
@@ -410,6 +426,7 @@ const PreviewTable = forwardRef(function PreviewTable(
                         </div>
                       )}
                     </div>
+                  </div>
                   </div>
                 </td>
               </tr>
