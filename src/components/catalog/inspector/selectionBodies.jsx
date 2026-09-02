@@ -100,10 +100,10 @@ export function DataModeBody({ single, isCategorySelection, imageLookup }) {
 // They get a Position footer in the inspector on top of their normal controls.
 const COVER_ROLES = ['pageEyebrow', 'pageTitle', 'pageDescription', 'pageContact', 'pageLogo', 'coverDivider'];
 
-export function SelectedBody({ single, extraIds = [], scope, hasOverride, onSnapshot, onReplaceImage, layoutProps }) {
+export function SelectedBody({ single, extraIds = [], scope, hasOverride, onSnapshot, onReplaceImage, layoutProps, onEditData }) {
   const t = useT();
   const role = single.role;
-  if (role === 'sectionTitle') return <SectionBody single={single} onSnapshot={onSnapshot} />;
+  if (role === 'sectionTitle') return <SectionBody single={single} onSnapshot={onSnapshot} onEditData={onEditData} />;
 
   let body = null;
   if (TEXT_INSPECTOR_ROLES.includes(role)) {

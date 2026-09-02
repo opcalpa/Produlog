@@ -87,3 +87,63 @@ test('bild och beskrivning går att släcka — och gallringen slår biblioteket
   await page.locator('[data-toggle="section-show-description"]').click();
   await expect(band).not.toContainText(/slow morning rooms/i, { timeout: 15_000 });
 });
+
+test('växeln pekar vidare till DATA — där bilden och beskrivningen faktiskt skrivs', async ({ page }) => {
+  await openTableCatalog(page);
+  const band = page.locator(BAND).first();
+  await expect(band).toBeVisible({ timeout: 30_000 });
+  await band.scrollIntoViewIfNeeded();
+  await band.click({ force: true });
+  await expect(page.locator('[data-layout-picker="section-style"]')).toBeVisible({ timeout: 15_000 });
+
+  // "Visa beskrivning" säger att den KAN visas — men var skrivs den? Länken
+  // är svaret, och den namnger destinationen så klicket inte är en gissning.
+  const link = page.locator('[data-section-edit-data]');
+  await expect(link).toBeVisible();
+  await link.click();
+
+  // DATA-fliken bär redan hela redigeringen: namn, bild (ladda upp ELLER
+  // klistra in URL) och beskrivningen. Länken är en genväg, aldrig en kopia —
+  // två ytor som skriver samma fält är där paritetsdriften föds.
+  await expect(page.getByPlaceholder(/Shown under the category name/i)).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByPlaceholder(/Paste image URL/i)).toBeVisible();
+});
+
+test('presentationen ändrar bandet PÅ RIKTIGT i tabell-läget', async ({ page }) => {
+  await openTableCatalog(page);
+  const band = page.locator(BAND).first();
+  await expect(band).toBeVisible({ timeout: 30_000 });
+  await band.scrollIntoViewIfNeeded();
+  await band.click({ force: true });
+  const picker = page.locator('[data-layout-picker="section-style"]');
+  await expect(picker).toBeVisible({ timeout: 15_000 });
+
+  // 🔑 Calle 2026-09-02: "styling options visas ju där i inspectorn men gör
+  // ingen skillnad när Table-läget är inställt … den är alltid lika tjock."
+  // Tabellvägen (usePagination → PreviewTable) fick aldrig categoryHeaderStyle;
+  // bara kort-vägen läste den. Testet mäter TJOCKLEKEN, inte att knappen är
+  // markerad — det var precis skillnaden mellan att se vald och att göra något.
+  const heightOf = async () => (await band.boundingBox())?.height ?? 0;
+
+  await picker.locator('[data-layout-option="inline"]').click();
+  await expect.poll(heightOf, { timeout: 15_000 }).toBeGreaterThan(0);
+  const inline = await heightOf();
+
+  await picker.locator('[data-layout-option="editorial"]').click();
+  await expect.poll(heightOf, { timeout: 15_000 }).toBeGreaterThan(inline);
+});
+
+test('Full Page erbjuds inte i tabell-läget — men skälet syns', async ({ page }) => {
+  await openTableCatalog(page);
+  const band = page.locator(BAND).first();
+  await expect(band).toBeVisible({ timeout: 30_000 });
+  await band.scrollIntoViewIfNeeded();
+  await band.click({ force: true });
+
+  // Handarbetsgrindens omvändning: valet kräver en sidbrytning vid varje
+  // kapitel, och tabellens paginerare har ingen sådan notion. Blockerat med
+  // synligt skäl slår en knapp som inte gör något.
+  const full = page.locator('[data-layout-picker="section-style"] [data-layout-option="full-page"]');
+  await expect(full).toBeDisabled();
+  await expect(full).toHaveAttribute('title', /kort-läget|card layout/i);
+});

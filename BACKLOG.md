@@ -840,6 +840,67 @@ ett eget mallnyckel-jobb genom Handarbetsgrinden och hör inte ihop med att gör
 ChromeToggle — knappens text är bara "On"/"Off") och `data-groupby-col`.
 
 ---
+id: table-band-treatments
+status: done
+priority: P1
+tags: [ui, layout, bug, handarbetsgrind]
+created: 2026-09-02
+---
+## Presentationsvalen syntes i tabell-läget men gjorde INGENTING — bandet var alltid lika tjockt
+**Calle 2026-09-02:** "fortfarande inga option när man är i style Tabell läge för hela katalogen,
+att ändra något style på själva Category baren, den är alltid lika tjock … styling options visas ju
+där i inspectorn men gör ingen skillnad när denna Table läge är inställt."
+**Mätt:** `categoryHeaderStyle` lästes BARA av kort-vägen (CategoryHeader). Tabellvägen
+(`usePagination` → `PreviewTable`) fick den aldrig — varken som render-input eller som
+mät-beroende. Väljaren var alltså inert i exakt det läge Calle kör, och den hade dessutom blivit
+MER övertygande dagen innan när jag gjorde om den till tumnaglar: en vald ruta som inte gör något
+ljuger tydligare än en vald rad i en dropdown.
+**Handarbetsgrindens omvändning, tillämpad åt båda håll:** fyra behandlingar BYGGDES (inline ·
+banner · editorial · overlay), den femte BLOCKERADES. `full-page` kräver en sidbrytning vid varje
+kapitel och `usePagination` har ingen sådan notion — att rita något som ser ut som en helsida utan
+att bryta sidan hade varit samma klass av lögn som kryssrutan 2026-08-28. Blockerad med skälet
+synligt på hover slår en knapp som inte gör något.
+**End user:** hennes kapitelband går att göra tunt, fyllt, redaktionellt eller till en bildrubrik —
+i tabell-läget också, inte bara i kort-läget.
+
+done: 2026-09-02 — `PreviewTable` läser `categoryHeaderStyle` (padding, fyllnad, titelskala,
+bildstorlek; overlay lägger kategoribilden som bandbakgrund med en läsbarhetsslöja, och döljer
+miniatyren så samma foto inte visas två gånger). Underkategorin får sina två.
+`usePagination` tar emot nyckeln som MÄT-beroende: ett tjockare band ändrar höjden, och utan det
+hade sidorna aldrig mätts om — den tystaste av alla överflödsbuggar. Väljaren markerar `full-page`
+disabled + title i tabell-läget (LayoutThumbPicker hade redan stödet).
+**Mätt i browsern:** bandhöjd 97 → 113 → 146 → 149 px och titeln 9 → 10,4 → 14,4 → 11,7 px över de
+fyra behandlingarna. 2 e2e-test som mäter TJOCKLEKEN, inte att knappen är markerad — det var precis
+skillnaden mellan att se vald och att göra något.
+
+---
+id: category-data-link-from-band
+status: done
+priority: P2
+tags: [ui, plg]
+created: 2026-09-02
+---
+## Växeln säger "Visa beskrivning" — men var skrivs den? Ingen väg från bandet till dess data
+**Calle 2026-09-02:** "kanske i header/main category inspectorn där man flippar av och på category
+bild + text, så kan det finnas länk eller popup möjlighet för just den datapunkten … det finns ju
+Data option ovanför som löser detta, men kanske bara lite länk typ Edit som tar en till den Data
+fliken?"
+**Mätt:** DATA-fliken bär redan HELA redigeringen för den markerade kategorin
+(`DataModeBody` → `CategoryRowInspector`: namn, bild med ladda-upp OCH klistra-in-URL,
+beskrivning). Gapet var alltså rent upptäckt: den som just slagit på "Visa beskrivning" hade inget
+som sa att beskrivningen skrivs en flik bort.
+**Varför LÄNK och inte ett fält på plats (Calles egen instinkt, och rätt):** två ytor som skriver
+samma fält är där paritetsdriften föds — samma skäl som kategori-kontrollerna inte flyttas tillbaka
+till vänstermenyn. En genväg kan aldrig ljuga; en kopia kan.
+**End user:** hon slår på beskrivningen, ser direkt var den skrivs, och är där med ett klick.
+
+done: 2026-09-02 — `onEditData` från EditorInspector (som äger STIL/DATA-läget) genom SelectedBody
+till SectionBody; länken namnger destinationen ("Redigera bild och beskrivning i Data →") så
+klicket inte är en gissning. Renderas bara när DATA-fliken faktiskt finns för markeringen.
+Fäste: `data-section-edit-data`. 1 e2e-test som följer länken och kräver att både
+beskrivningsfältet och bild-URL-fältet står där.
+
+---
 id: category-style-visual-thumbs
 status: done
 priority: P2

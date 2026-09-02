@@ -266,6 +266,9 @@ export default function DocumentPreview({
     reserveTop,
     reserveBottom,
     formatSig,
+    // Bandets behandling styr dess höjd även i tabell-läget sedan 2026-09-02 —
+    // alltså måste sidorna mätas om när den byts.
+    categoryHeaderStyle: documentStyles?.categoryHeaderStyle,
   });
 
   const cardPagination = useCardPagination({

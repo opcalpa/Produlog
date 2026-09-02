@@ -12,6 +12,11 @@ export default function usePagination({
   reserveTop = 0,
   reserveBottom = 0,
   formatSig = "",
+  // Kapitelbandets behandling ändrar dess HÖJD (ett `banner` är tjockare än en
+  // `inline`-rad). Utan den här i beroendelistan mäts sidorna aldrig om, och
+  // ett byte till en tjockare behandling hade tyst svämmat över sista raden på
+  // varje sida. Samma skäl `formatSig` finns.
+  categoryHeaderStyle = "",
 }) {
   const [pages, setPages] = useState(rows.length ? [rows] : [[]]);
   const [oversizedPages, setOversizedPages] = useState([]);
@@ -24,7 +29,7 @@ export default function usePagination({
 
   useLayoutEffect(() => {
     setMeasuring(true);
-  }, [headers, rows, selectedColumns, pageWidthPx, pageHeightPx, pagePadding, reserveTop, reserveBottom, formatSig]);
+  }, [headers, rows, selectedColumns, pageWidthPx, pageHeightPx, pagePadding, reserveTop, reserveBottom, formatSig, categoryHeaderStyle]);
 
   useLayoutEffect(() => {
     if (!measuring) return;
@@ -116,7 +121,7 @@ export default function usePagination({
     });
 
     return () => cancelAnimationFrame(raf);
-  }, [measuring, rows, pageHeightPx, pagePadding, productImageSize, hasImages, reserveTop, reserveBottom, formatSig]);
+  }, [measuring, rows, pageHeightPx, pagePadding, productImageSize, hasImages, reserveTop, reserveBottom, formatSig, categoryHeaderStyle]);
 
   return { pages, oversizedPages, measuring, measureRef };
 }

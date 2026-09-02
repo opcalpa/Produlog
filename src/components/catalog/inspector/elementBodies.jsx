@@ -629,7 +629,7 @@ function FlipThumb({ patch }) {
   );
 }
 
-export function SectionBody({ single, onSnapshot }) {
+export function SectionBody({ single, onSnapshot, onEditData }) {
   const t = useT();
   const documentStyles = useCatalogPageStore((s) => s.documentStyles);
   const setDocumentStyle = useCatalogPageStore((s) => s.setDocumentStyle);
@@ -643,6 +643,9 @@ export function SectionBody({ single, onSnapshot }) {
   // CatalogPage läser när den bygger grupp-raderna. Merge, aldrig ersätt:
   // objektet bär också primary/secondary, och att skriva över dem hade slagit
   // sönder kapitelindelningen.
+  // Vilken renderare är aktiv? Behandlingarna betyder olika saker i tabell och
+  // kort, och en av dem finns bara i kort-läget.
+  const isTableRenderer = pickRenderer(documentStyles) === 'table';
   const grouping = documentStyles?.grouping || {};
   const setGrouping = (patch) => {
     onSnapshot?.();
@@ -717,6 +720,14 @@ export function SectionBody({ single, onSnapshot }) {
         options={(isSub ? SUB_SECTION_STYLES : SECTION_STYLES).map((o) => ({
           value: isSub ? `sub-${o.value}` : o.value,
           label: t(o.labelKey),
+          // HANDARBETSGRINDENS OMVÄNDNING, tillämpad ärligt: `full-page` kräver
+          // en sidbrytning vid varje kapitel, och tabellens paginerare
+          // (usePagination) har ingen sådan notion. Att erbjuda valet där hade
+          // varit en knapp som inte gör något — Calle mätte exakt det
+          // 2026-09-02 på HELA väljaren. Den blockeras i stället för att tigas
+          // ihjäl, med skälet synligt på hover.
+          disabled: isTableRenderer && o.value === 'full-page',
+          title: isTableRenderer && o.value === 'full-page' ? t('elFullPageTableHint') : undefined,
         }))}
         onChange={(v) => {
           onSnapshot?.();
@@ -746,6 +757,30 @@ export function SectionBody({ single, onSnapshot }) {
         on={grouping.showDescription !== false}
         onChange={(v) => setGrouping({ showDescription: v })}
       />
+
+      {/* VÄXELN SÄGER "VISA" — MEN VAR SKRIVS DET? (Calle 2026-09-02.)
+          Bilden och beskrivningen går redan att byta och skriva: DATA-fliken en
+          rad ovanför bär hela CategoryRowInspector (bild, beskrivning, namn).
+          Det som saknades var en väg dit FRÅN växeln som talar om dem.
+          En LÄNK, aldrig en kopia av redigeringen här: två ytor som skriver
+          samma fält är där paritetsdriften föds — samma skäl som
+          kategori-kontrollerna inte flyttas tillbaka till vänstermenyn.
+          Länken namnger destinationen, så klicket inte känns som en gissning. */}
+      {onEditData && (
+        <button
+          type="button"
+          onClick={onEditData}
+          data-section-edit-data
+          className="pl-mono"
+          style={{
+            display: 'block', width: '100%', textAlign: 'left', marginBottom: 10,
+            fontSize: 10, color: 'var(--accent)', background: 'transparent',
+            border: 0, padding: '2px 0', cursor: 'pointer',
+          }}
+        >
+          {t('elEditCategoryData')}
+        </button>
+      )}
 
       <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--fg-3)', marginBottom: 6, marginTop: 14 }}>{t('s3Title')}</div>
 

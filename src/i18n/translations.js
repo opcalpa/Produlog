@@ -900,6 +900,8 @@ export const translations = {
     elAddLogo: 'Add a logo',
     elShowImage: 'Show image',
     elShowDescription: 'Show description',
+    elEditCategoryData: 'Edit image and description in Data →',
+    elFullPageTableHint: 'Full Page needs card layout — a table flows across pages without a break at each chapter.',
     // Bildrutans meny (PageImagePicker) — engelska hårdkodade fram till
     // 2026-09-01, då sajthämtningen skulle ha lagt till tre strängar till.
     pipAddImage: 'Add image',
@@ -2694,6 +2696,8 @@ export const translations = {
     elAddLogo: 'Lägg till en logotyp',
     elShowImage: 'Visa bild',
     elShowDescription: 'Visa beskrivning',
+    elEditCategoryData: 'Redigera bild och beskrivning i Data →',
+    elFullPageTableHint: 'Helsida kräver kort-läget — en tabell flödar över sidorna utan brytning vid varje kapitel.',
     pipAddImage: 'Lägg till bild',
     pipChangeImage: 'Byt bild',
     pipFromLibrary: 'Välj ur biblioteket',

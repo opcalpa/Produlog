@@ -269,7 +269,7 @@ export default function EditorInspector({ onSnapshot, onReplaceImage, width = 28
       ) : primary && primary.role === 'colorVariants' ? (
         <ColorVariantsPanel onSnapshot={onSnapshot} />
       ) : primary ? (
-        <SelectedBody single={primary} extraIds={siblingIds} scope={scope} hasOverride={hasOverride} onSnapshot={onSnapshot} onReplaceImage={onReplaceImage} layoutProps={{ groupBy, categoryColumns, onGroupByChange }} />
+        <SelectedBody single={primary} extraIds={siblingIds} scope={scope} hasOverride={hasOverride} onSnapshot={onSnapshot} onReplaceImage={onReplaceImage} layoutProps={{ groupBy, categoryColumns, onGroupByChange }} onEditData={dataModeAvailable ? () => setMode('data') : undefined} />
       ) : multi ? (
         <MultiBody count={selected.length} />
       ) : (

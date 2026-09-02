@@ -318,12 +318,47 @@ const PreviewTable = forwardRef(function PreviewTable(
               opacity: 0.9,
             } : groupStyle;
 
+            // ── BANDETS BEHANDLING I TABELL-LÄGET ────────────────────────────
+            //
+            // Calle 2026-09-02: "styling options visas ju där i inspectorn men
+            // gör ingen skillnad när Table-läget är inställt … den är alltid
+            // lika tjock." MÄTT: tabellvägen (usePagination → PreviewTable) fick
+            // aldrig `categoryHeaderStyle` — bara kort-vägen (CategoryHeader)
+            // läste den. Väljaren var alltså inert i exakt det läge Calle kör.
+            //
+            // Handarbetsgrindens omvändning säger att en kontroll vars nyckel
+            // renderaren ignorerar inte får finnas i panelen. Här är svaret att
+            // BYGGA grenen i stället för att dölja kontrollen: behandlingen är
+            // det han vill åt, inte färre val.
+            //
+            // `full-page` finns INTE här och erbjuds inte heller i panelen i
+            // tabell-läget: den kräver en sidbrytning vid varje kapitel, och
+            // usePagination har ingen sådan notion. Att rita något som SER ut
+            // som en helsida utan att bryta sidan hade varit en kontroll som
+            // ljuger — samma klass som kryssrutan 2026-08-28.
+            const bandStyle = isSubGroup
+              ? ((ds.subCategoryHeaderStyle || ds.categoryHeaderStyle) === 'banner' ? 'banner' : 'inline')
+              : (ds.categoryHeaderStyle || 'inline');
+            const bandPad = { inline: '8px 12px', banner: '16px 12px', editorial: '30px 12px 24px', overlay: '34px 12px' }[bandStyle] || '8px 12px';
+            const bandFilled = bandStyle === 'banner' || bandStyle === 'overlay';
+            const bandTitleScale = { inline: 1, banner: 1.15, editorial: 1.6, overlay: 1.3 }[bandStyle] || 1;
+            const bandBg = bandStyle === 'overlay' && categoryImage
+              ? { backgroundImage: `url("${categoryImage}")`, backgroundSize: 'cover', backgroundPosition: 'center' }
+              : null;
+
             return (
               <tr key={row.id}>
                 <td
                   colSpan={colCount}
-                  className={`${cellBorderClass} px-3 py-2`}
-                  style={{ ...subGroupStyle, paddingTop: isSubGroup ? undefined : `${ds.sectionSpacing ?? 16}px` }}
+                  className={cellBorderClass}
+                  style={{
+                    ...subGroupStyle,
+                    padding: bandPad,
+                    paddingTop: isSubGroup ? undefined : `calc(${ds.sectionSpacing ?? 16}px + ${bandPad.split(' ')[0]})`,
+                    ...(bandFilled && !bandBg ? { background: subGroupStyle?.backgroundColor || ds.groupHeaderBg || 'rgba(0,0,0,0.06)' } : null),
+                    ...(bandBg || {}),
+                    ...(bandStyle === 'editorial' ? { borderBottom: `1px solid ${ds.borderColor || 'rgba(0,0,0,0.12)'}` } : null),
+                  }}
                   data-style-target="group" data-style-label="Category header"
                   // 🔑 BANDET VAR OSYNLIGT FÖR SELEKTIONEN (Calle 2026-09-02:
                   // "går inte att editera Category header som enskilt objekt").
@@ -340,24 +375,37 @@ const PreviewTable = forwardRef(function PreviewTable(
                   data-element-id={categoryElementId(isSubGroup ? 'sub' : 'cat', row.categoryName)}
                   data-role={ROLE.section}
                 >
-                  <div className="flex items-center gap-3">
-                    {categoryImage && (
+                  <div
+                    className="flex items-center gap-3"
+                    style={bandBg ? {
+                      // Slöjan är inte dekoration: texten står på ett foto vi
+                      // inte känner, och utan den är läsbarheten en slump.
+                      background: 'linear-gradient(to right, rgba(0,0,0,0.55), rgba(0,0,0,0.15))',
+                      color: '#fff', margin: bandPad.split(' ').map((v) => `-${v}`).join(' '), padding: bandPad,
+                    } : undefined}
+                  >
+                    {/* Överlägget ÄR bilden — att också visa miniatyren hade
+                        gett samma foto två gånger på samma rad. */}
+                    {categoryImage && !bandBg && (
                       <img
                         src={categoryImage}
                         alt={row.categoryName}
                         className="object-cover rounded"
                         style={{
-                          width: isSubGroup ? Math.round(categoryImgSize * 0.75) : categoryImgSize,
-                          height: isSubGroup ? Math.round(categoryImgSize * 0.75) : categoryImgSize,
+                          width: Math.round((isSubGroup ? categoryImgSize * 0.75 : categoryImgSize) * (bandStyle === 'editorial' ? 1.6 : bandStyle === 'banner' ? 1.25 : 1)),
+                          height: Math.round((isSubGroup ? categoryImgSize * 0.75 : categoryImgSize) * (bandStyle === 'editorial' ? 1.6 : bandStyle === 'banner' ? 1.25 : 1)),
                         }}
                       />
                     )}
                     <div>
-                      <span className={isSubGroup ? 'font-medium' : 'font-semibold'}>
+                      <span
+                        className={isSubGroup ? 'font-medium' : 'font-semibold'}
+                        style={bandTitleScale !== 1 ? { fontSize: `${bandTitleScale}em`, lineHeight: 1.15, display: 'inline-block' } : undefined}
+                      >
                         {row.categoryName}
                       </span>
                       {row.categoryDescription && (
-                        <div style={{ fontWeight: 'normal', fontSize: '0.85em', opacity: 0.8, marginTop: 1 }}>
+                        <div style={{ fontWeight: 'normal', fontSize: '0.85em', opacity: bandBg ? 0.95 : 0.8, marginTop: bandStyle === 'editorial' ? 6 : 1, maxWidth: bandStyle === 'editorial' ? '52ch' : undefined }}>
                           {row.categoryDescription}
                         </div>
                       )}
