@@ -112,7 +112,21 @@ export default function PageImagePicker({ value, onChange, onClear, testId, maxS
         )}
       </button>
       {menuOpen && (
-        <div ref={menuRef} className="fixed z-[9999] bg-white border border-gray-200 rounded-lg shadow-xl py-1 w-44" style={{ top: menuPos.top, left: menuPos.left }}>
+        // 🔑 EN VIT POPOVER MÅSTE SÄGA SIN FÄRG SJÄLV.
+        //
+        // Mätt 2026-09-02 (Calle: "ser knappt texten"): raderna bär
+        // `text-gray-700` men renderades i rgb(237,237,236) — nästan vitt på
+        // vitt. `produlog-system.css:162` sätter
+        // `.pl-root button:not([class*="pl-btn"]) { color: inherit }`, och den
+        // selektorn har specificitet (0,2,1) mot Tailwind-klassens (0,1,0). En
+        // ljus meny inne i den mörka editorn ärvde alltså `--fg`.
+        //
+        // Fixen använder samma arv som orsakade buggen: en explicit `color` här
+        // flödar till både knappar och input (båda står i reset-raden). Att i
+        // stället jaga specificitet per klass hade lagat en rad i taget —
+        // AddImageDialogs `light`-flikar bär redan samma lärdom, det här är
+        // andra gången samma regel biter.
+        <div ref={menuRef} className="fixed z-[9999] bg-white border border-gray-200 rounded-lg shadow-xl py-1 w-44" style={{ top: menuPos.top, left: menuPos.left, color: '#1f2937' }}>
           <button onClick={() => { setLibraryOpen(true); setMenuOpen(false); }} data-image-picker-action="library" className="w-full text-left px-3 py-1.5 text-xs text-gray-700 hover:bg-gray-50 flex items-center gap-2">
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" /><circle cx="8.5" cy="8.5" r="1.5" /><polyline points="21 15 16 10 5 21" /></svg>
             {t('pipFromLibrary')}
@@ -122,7 +136,7 @@ export default function PageImagePicker({ value, onChange, onClear, testId, maxS
             {t('pipUpload')}
           </button>
           {value && (
-            <button onClick={() => { onClear(); setMenuOpen(false); }} data-image-picker-action="remove" className="w-full text-left px-3 py-1.5 text-xs text-red-500 hover:bg-red-50 flex items-center gap-2">
+            <button onClick={() => { onClear(); setMenuOpen(false); }} data-image-picker-action="remove" style={{ color: '#dc2626' }} className="w-full text-left px-3 py-1.5 text-xs hover:bg-red-50 flex items-center gap-2">
               <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="3 6 5 6 21 6" /><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" /></svg>
               {t('pipRemove')}
             </button>
@@ -153,11 +167,12 @@ export default function PageImagePicker({ value, onChange, onClear, testId, maxS
                     onClick={fetchFromSite}
                     disabled={!urlFromText(siteUrl) || busy}
                     data-image-picker-site-go
-                    className="w-full mt-1.5 rounded px-2 py-1 text-xs text-white bg-gray-900 disabled:opacity-40"
+                    style={{ color: '#ffffff' }}
+                    className="w-full mt-1.5 rounded px-2 py-1 text-xs bg-gray-900 disabled:opacity-40"
                   >
                     {busy ? t('pipFetching') : t('pipFetch')}
                   </button>
-                  {error && <div className="mt-1.5 text-[11px] leading-snug text-amber-700">{error}</div>}
+                  {error && <div style={{ color: '#b45309' }} className="mt-1.5 text-[11px] leading-snug">{error}</div>}
                 </div>
               )}
             </div>
