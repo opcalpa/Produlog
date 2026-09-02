@@ -865,10 +865,25 @@ fråga om DISPOSITION — var står typen, hur bryter bandet mot spalten, bär d
 tomrum, hur mycket av sidan tar det. Kandidater att pröva mot referenser: numrerat kapitel
 (01 · SNEAKERS), full-bredd typ som spränger tabellens spalt, tunn regel + spärrad versal,
 asymmetrisk halv-bredd med bild, kapitelnummer i marginalen, ren tomrums-brytning utan band.
-**Ordning:** (1) skaffa referensbilder på kapitelavdelare i riktiga premiumkataloger — mekaniskt,
-kan göras på Opus; (2) Fable dömer vilka 4-6 karaktärer biblioteket ska ha och vad var och en
-SÄGER; (3) Code bygger dem — mekanismen finns redan (registret `sectionStyles.js`, teckningarna,
+**Ordning:** (1) ~~skaffa underlag~~ **KLART 2026-09-02 (Opus):**
+`specs/kapitelavdelare-referens-2026-09-02.md` — vokabulär ur källor, sex namngivna kataloger med
+sin avdelarstrategi, sex dispositionsaxlar och sex kandidatkaraktärer, allt märkt KÄLLA/MÄTT/
+HYPOTES; (2) Fable dömer vilka 4-6 karaktärer biblioteket ska ha och vad var och en SÄGER;
+(3) Code bygger dem — mekanismen finns redan (registret `sectionStyles.js`, teckningarna,
 renderargrenen och Handarbetsgrindens vakter är på plats sedan i dag, så en ny karaktär är billig).
+
+**Tre fynd ur underlaget som redan dömer dagens uppsättning:**
+· Part openers ska bära MINDRE än kapitelöppnare — "bara ett nummer och en titel", ingen brödtext
+  (The Book Designer). Vi ger huvudkategorin bild + titel + beskrivning samtidigt, alltså mest av
+  alla. Vi gör tvärtom.
+· Den starkaste öppnaren binder sig vid ETT dominant element i stället för konkurrerande
+  fokuspunkter. Alla våra fyra bär bild + titel + beskrivning på en gång.
+· Hierarki ska vara "obviously larger … not marginally so". Vårt steg Inline → Banner är en
+  titelskala på 1,15× — definitionsmässigt marginellt.
+**Strukturdomen:** en tabell ÄR en spalt och bandet ligger inne i den; respekterar varje variant
+spalten kan de bara bli olika tjocka. Det som gör riktiga avdelare lekfulla är att de BRYTER mot
+rutnätet (full bleed, egen sida, färg utanför cellen). Tre av sex verkliga kataloger använder
+dessutom FÄRG som huvudsakligt avdelarverktyg — vi har noll färgdrivna avdelare.
 **End user:** hennes kapitel ser ut som ett kapitel i en riktig katalog — inte som samma rad med
 mer luft.
 
