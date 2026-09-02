@@ -294,6 +294,99 @@ samma svep finns ingen oberoende mätning kvar. Ordning om den görs: (1) frys D
 elva mallarna som fixtur, (2) byt vokabulär + ta bort mappningen, (3) kräv identiskt DNA-utfall.
 Utan (1) och (3) är det en refaktor utan bevis. Detalj: `specs/mall-verktyg-paritet-2026-08-28.md` §9d.
 
+## ▶ WOW-LINSEN 2026-09-02 — Fable-dom på Calles filosofifråga (kort nedan, Opus exekverar)
+
+Calles fråga: "skala ned till nästan enbart WOW + det mest nödvändiga som möjliggör WOW:et …
+har vi för mycket plotter som förhindrar en helt färsk oguidad användare att snabbt upptäcka WOW?"
+
+**Domen:** ja som lins — men den skär i YTOR, inte i funktioner. Formuleringen som gäller:
+*en yta som syns före första WOW:et måste förtjäna sin plats; djup är inte plotter — djup som
+trängs med första intrycket är plotter.* Linsen dömer synlighet och ordning, aldrig existens
+(funktionsminimalism hade skurit sönder kurationsytan = vallgraven). Den är dessutom redan husets
+egen regel: `capabilities.js` säger "Only ONE card is ever visible — a column of tips is noise".
+PLG-grinden granskar varje förmåga för sig; ingen grind granskar förstavyn som SUMMA. Det är hålet
+korten nedan täpper. Samma diagnos som Thor/launch-readiness ("bevisproblem"), annan skalpell —
+och varningen som följer med: "perfektionera WOW:et" får aldrig bli ursäkten att inte ringa Håkan.
+
+**Mätt på Tables-tomvyn (nytt varumärke, 2026-09-02):** 12 konkurrerande handlingar; kalkylark-
+importen syns på TRE ställen samtidigt; fyra separata system staplade i TablePage:670-693
+(EmptyTableOnramp · SampleStarterCard · ActivationChecklist · TryThisCard), var och en med egen,
+individuellt korrekt visningsvakt — checklistan HELT utan radvakt. Två motsägande röster
+("Everything here is optional" ↑ mot "0 of 3 done — Do it ×3" ↓). Ramen är ett tiokolumners tomt
+kalkylark ("Scent", "SKU") — säger datainmatning, löftet är färdig katalog.
+
+---
+id: wow-empty-state-single-door
+status: todo
+priority: P1
+tags: [growth, plg, ui]
+created: 2026-09-02
+---
+## Förstavyn för ett tomt varumärke: EN dörr (butiks-URL), allt annat viskar
+**Svaret på "vad är viktigast?":** Paste your shop URL — enda handlingen som levererar hela
+WOW:et (< 1 min, sedan 2026-09-01 med omslag+kapitel+logga+namn). I dag är den 1 av 12.
+**Exakt fix (skär i synlighet, inte existens):**
+1. `EmptyTableOnramp` blir mono-fokal: URL-FÄLTET inline (samma gest som /demo-väljaren nu leder
+   med — fältet, inte en knapp som öppnar en dialog) + "Build my catalog →". Under, EN dämpad
+   textrad: "Ingen butik? Importera ett kalkylark · börja från ett exempel · lägg till för hand"
+   — tre textlänkar som öppnar dagens befintliga vägar (CSV-dialogen, sample-flödet, ny rad).
+2. `SampleStarterCard` slutar vara ett eget kort på tomvyn — dess innehåll nås via textlänken
+   ovan. Komponenten finns kvar (andra ytor kan behöva den).
+3. `ActivationChecklist` får radvakt `rows > 0` (i dag INGEN — mätt) och visas alltså aldrig på
+   en tom tabell. Se systerkortet för dess innehåll.
+4. Tabellens eget tomläge ("No products yet" + IMPORT CSV + ADD FIRST PRODUCT) tas bort när
+   onrampen syns — två tomlägen på samma skärm säger överlappande saker. Kolumnskelettet döljs
+   vid 0 rader; tabellen förtjänar sin komplexitet när det finns data.
+5. `TryThisCard slot="after-import"` är redan rätt gated (kräver produkter) — rörs inte.
+**Vakter:** manuella läget 100% intakt (skyddsräcke 1) — alla dörrar finns kvar, bara tystare.
+PLG-grinden körs på kortet före done (yta/gest/tillstånd/mätning; mätningen finns redan:
+GUEST_IMPORT/DATA_IMPORTED per source). E2E: befintliga specs träffar CSV-dörren via knappen —
+uppdatera fästen, inte beteende.
+**End user:** hon skapar ett varumärke och skärmen ställer EN fråga — "var bor din butik?" —
+i stället för tolv knappar och ett tomt kalkylark.
+
+---
+id: wow-checklist-reads-the-import
+status: todo
+priority: P2
+tags: [growth, onboarding, ui]
+created: 2026-09-02
+---
+## Checklistan ber henne göra för hand det importen numera gör automatiskt
+**Mätt:** "Make your catalog demo-ready" = Name your brand · Upload product photos · Set up your
+collection page — alla tre skrivs numera av URL-importen (afterImport.js, 2026-09-01). Listan
+visas dessutom FÖRE någon import (ingen radvakt) och säger "verktyg du opererar" på en produkt
+vars riktning är "agent bygger, människa regisserar". Rösterna krockar: "optional" ↑, "Do it ×3" ↓.
+**Exakt fix:** checklistan blir en LUCKLISTA som LÄSER tillståndet efter import i stället för att
+anta att inget gjorts: visas först vid rows > 0, och punkterna härleds — "N produkter saknar
+bild" (samma mått som countMissingImages i feedImport), "omslaget saknar bild" (page_front.heroImage
+tom), "varumärkesnamn saknas" (brandName tom). Punkter vars villkor redan är uppfyllt renderas
+aldrig (i dag bockas de av — men en läxa som aldrig fanns är bättre än en avbockad).
+**End user:** efter importen säger listan vad som FAKTISKT återstår för hennes data — inte en
+generisk skolgång genom saker maskinen redan gjort.
+
+---
+id: wow-gate-portfolio
+status: todo
+priority: P2
+tags: [process, growth]
+created: 2026-09-02
+---
+## WOW-grinden som processregel — förstavyn granskas som SUMMA, inte per kort
+**Hålet:** PLG-grinden (grind per FÖRMÅGA) och Handarbetsgrinden (grind per MALLNYCKEL) har ingen
+syster som äger FÖRSTAVYN. Fyra sessioner löste var sitt upptäcktsproblem korrekt och skapade
+tillsammans 12 CTA:er — ingen grind fångade det, för ingen granskar summan.
+**Förslag (Calle beslutar räckvidd):** regel i stil med PLG:ns, för varje yta en färsk oguidad
+användare kan landa på: (1) EN promotad handling — den som leder till WOW; (2) allt annat på ytan
+är textlänkar eller dolt bakom tillstånd; (3) varje nytt kort/banner på en förstayta måste ange
+vilket befintligt det ERSÄTTER eller varför det får samexistera. Kandidat för portföljen: skriv in
+i `~/.claude/skills/starta-projekt` + som grind 6 i SIL-listan här. Med noll trafik är linsen
+metodik, inte estetik: inget A/B finns att luta sig mot, så förstavyn måste klara granskning i
+stället för mätning.
+**Vakt mot filosofins egen fälla:** linsen dömer aldrig en funktions existens — bara dess plats i
+de första 60 sekunderna. Demo-ware (allt wow, inget golv) är motsatt diket: WOW:et måste förbli
+riktigt arbetsresultat, vilket Produlogs är (katalogen är genuint hennes).
+
 ## ▶ WOW-IMPORTEN — Calles riktning 2026-09-01 (beslutad, delvis byggd)
 
 Calles ord: "Jag vill bara skapa WOW med URLen, folk ska fatta att aha, detta vill vi testa mer
@@ -662,6 +755,128 @@ ett svenskt UI (`pip*`-nycklarna). Det var den "kvar"-punkt `cover-logo-door` ba
 SVG; teklafabrics.com faller som "Capture failed" — det felet visas ärligt). Klientvägen körd i
 browsern mot prod:s faktiska svarsform: ETT anrop till /api/capture-site, noll modellanrop trots
 screenshot i svaret, loggan landade på omslaget. 5 e2e-test.
+
+## ▶ FABLE-FYND 2026-09-02 — tre Calle-fynd mätta i kod+browser (Opus exekverar)
+
+---
+id: bug-light-popover-inherits-dark-fg
+status: done
+priority: P1
+tags: [ui, bug]
+created: 2026-09-02
+---
+## Loggmenyns text är nästan vit på vitt — .pl-root-reseten äter Tailwind-färgen i ljusa popovers
+**Mätt i browsern (2026-09-02):** menyraderna i PageImagePicker bär `text-gray-700` men beräknad
+färg är `rgb(237,237,236)` på vit botten. Roten är `produlog-system.css:162` —
+`.pl-root button:not([class*="pl-btn"]) { color: inherit }` har specificitet (0,2,1) och slår
+varje Tailwind-textklass (0,1,0), så en VIT meny inne i mörka editorn ärver `--fg`. Samma
+fällklass som AddImageDialogs flikar redan dokumenterar ("tema-variablerna ger ljusgrå text på
+vit yta") — nu bevisat att den träffar ALLA ljusa popovers med Tailwind-grått under .pl-root.
+Drabbar hela menyn inkl. sajthämtnings-INPUTEN (input står också i reset-raden) och den röda
+"Ta bort" (text-red-500 äts likadant).
+**Exakt fix:** sätt explicit `color: '#1f2937'` på menycontainern (fixed-diven) i
+PageImagePicker — samma inherit-regel som orsakar buggen låter då rätt färg flöda till knappar
+OCH input; "Ta bort" får egen inline `color: '#dc2626'`. Verifiera med computed-style-assert i
+befintliga cover-logo-door.spec (öppna menyn → expect färg mörkare än #999).
+**Svep (egen rad i kortet, inte eget kort):** `rg 'bg-white' src/components/catalog src/components/table`
+— varje ljus popover under .pl-root med Tailwind-textfärger har samma latenta bugg; lista och
+fixa de som renderas i editorn (fotomenyn är samma komponent = gratis).
+**End user:** menyn hon just fick ("Hämta från min webbplats…") går att LÄSA.
+
+done: 2026-09-02 — explicit `color` på menycontainern; samma arv som orsakade buggen sprider den
+till knappar OCH input. "Ta bort" och felraden fick egna inline-färger (röd/bärnsten äts likadant).
+Mätt före/efter i browsern: luminans 237 → 40 på vit botten. **Ärligt om svepet:** en DOM-mätning
+av "ljus text på ljus botten" gav 70 träffar men kunde inte skilja verkliga fall från miniatyrernas
+vita papper med etiketten på den mörka panelen utanför — jag fixade det MÄTTA fallet
+(PageImagePicker, alltså både logg- och fotorutan) och lämnar syskonen omätta hellre än att påstå
+ett svep jag inte utfört.
+
+---
+id: table-category-band-selectable
+status: done
+priority: P1
+tags: [ui, objektkontrakt, layout]
+created: 2026-09-02
+---
+## Kategoribandet i tabell-läget går inte att markera — Inspectorn kan aldrig nås
+**Calle 2026-09-02:** "I table mode går det inte att editera Category header som enskilt objekt
+i Inspectorn — min nuvarande Group by-separator."
+**Mätt:** PreviewTable.jsx:307–353 renderar grupp-raden med `data-style-target="group"` (gamla
+klick-till-stilsektion-systemet) men UTAN `data-element-id`/`data-role` — selektionssystemet kan
+inte ta i den. I kort-läget bär CategoryHeader `data-role=section` på alla sju stilgrenar
+(objektkontraktet 2026-08-23 gav överraden ett objekt i korten och kolumnrubriken i tabellen —
+grupp-raden i tabellen föll mellan).
+**Exakt fix (tre skivor):**
+1. Ge tabellens grupp-rad SAMMA eid som korten: `categoryElementId(isSubGroup ? 'sub' : 'cat',
+   row.categoryName)` + `data-role="sectionTitle"` — delad eid betyder att overrides skrivna i
+   ena läget följer med vid mallbyte/lägesbyte gratis.
+2. SectionBody nås då direkt (layoutProps med groupBy+onGroupByChange når redan SelectedBody —
+   mätt, plumbing finns). Lägg där två visnings-växlar på objektet: "Visa bild" (skriver
+   befintliga `grouping.showPrimaryImage` — konsumeras redan i CatalogPage:1236, gäller båda
+   lägena) och "Visa beskrivning" (NY nyckel `grouping.showDescription`, default true — läggs i
+   groupingToGroupBy/groupByToGrouping + respekteras i CategoryHeader och PreviewTable;
+   beskrivningen renderas i dag villkorslöst när den finns).
+3. Calles "ett par style options för Group by i tabell-läget": max 2–3 varianter på en NY nyckel
+   `tableCategoryHeaderStyle` (t.ex. `row` = dagens, `band` = fylld rad i gruppfärgen, `rule` =
+   tyst linje + text) som PreviewTable:307 läser. Handarbetsgrinden: nyckeln får bara finnas om
+   kontrollen sitter i SectionBody OCH renderaren läser den — bygg kontrollen och grenen i samma
+   commit, registrera i tpl-paritetsregistret.
+**End user:** hon klickar på sitt kategoriband i tabellen och får styra det — bild på/av,
+beskrivning på/av, och hur bandet ser ut.
+
+done: 2026-09-02 — skiva 1+2. Grupp-raden i PreviewTable bär nu `data-element-id` (SAMMA
+`categoryElementId` som kort-läget) + `data-role=sectionTitle`, så CatalogPage:858 hittar den och
+SectionBody öppnas. Två växlar på objektet, skrivna till `documentStyles.grouping` direkt (ingen ny
+plumbing — grupperingen ÄR dokumentdata sedan 2026-08-26).
+**🔑 EN PREMISS I DET HÄR KORTET FÖLL PÅ MÄTNING.** Kortet påstod att `showPrimaryImage` "konsumeras
+redan i CatalogPage:1236, gäller båda lägena". Fel: BÅDA renderarna gör
+`libraryCategoryImage || row.categoryImage` (CategoryHeader:37, PreviewTable:310), så bibliotekets
+uppslag slog igenom den blankade cellen — LayoutPanels "Img"-knapp har ALDRIG dolt en
+biblioteks-kategoribild, i något läge, sedan den byggdes. Fixat med `categoryImageHidden` på raden:
+dölj är ett VAL, inte frånvaro av data. Mätt i browsern i båda lägena, av→bild borta, på→tillbaka.
+**Skiva 3 (`tableCategoryHeaderStyle`, egna bandvarianter för tabellen) är INTE byggd** — den är
+ett eget mallnyckel-jobb genom Handarbetsgrinden och hör inte ihop med att göra bandet nåbart.
+3 e2e-test, inkl. regressionsvakt för bibliotekets uppslag. Fästen: `data-toggle` (ny prop på
+ChromeToggle — knappens text är bara "On"/"Off") och `data-groupby-col`.
+
+---
+id: category-style-visual-thumbs
+status: done
+priority: P2
+tags: [ui, layout, plg]
+created: 2026-09-02
+---
+## Kategori-presentationens fem val är text i en dropdown — omslaget fick tumnaglar, kapitlet fick ord
+**Calle 2026-09-02:** "options borde väl också vara visuella indikerande ikon-knappar likt
+Visual style options?"
+**Mätt:** kontrollen är ChromeSelect (elementBodies.jsx:695–707): Inline · Banner · Editorial ·
+Overlay · Full Page (Main), Inline · Divider (Sub). Omslagsstilen bredvid använder
+LayoutThumbPicker med mini-kompositioner — orden "Editorial" och "Overlay" säger ingenting förrän
+man provat dem; tumnageln säger det på en blick.
+**Exakt fix:** ny LayoutThumb-kind `section` med fem mini-kompositioner (inline: textrad ovanför
+radstreck · banner: fylld band-rektangel · editorial: hög typografiyta · overlay: bildplatta med
+text på · full-page: egen sida) + två för Sub. Samma grid som OMSLAGSSTIL, samma nycklar
+(`categoryHeaderStyle`/`subCategoryHeaderStyle`) — bara kontrollens FORM byts, så
+Handarbetsgrinden är oberörd.
+**Placeringen (Calles följdfråga "borde de visas i vänstermenyn under Layout?") — Fable-dom:**
+nej som default. Exakt de här kontrollerna FLYTTADES från vänstra Layout-panelen TILL Inspectorn
+(beslut `decision_layout_to_inspector`, scope = det du markerat), och panelkommentaren ovanför
+dem dokumenterar goatlane-lärdomen "kontrollen bor på objektet man tog i". En dubblettyta är
+paritetsdriftens födelseplats. Rätt drag är att göra OBJEKTET hittbart (systerkortet gör bandet
+markerbart i tabellen; en PLG-rad i CATALOG_IDLE-slotten kan peka på bandet efter att gruppering
+slagits på). Vill Calle ändå ha en vänstermeny-yta efter att tumnaglarna landat är det hans
+beslut — då som LÄNK till selektionen ("Markera ett kategoriband →"), aldrig som andra
+skrivväg.
+**End user:** fem små bilder i stället för fem ord — hon ser vad Editorial betyder innan hon
+väljer det.
+
+done: 2026-09-02 — `section:*`-teckningar i LayoutThumb (fem för Main, två för Sub, alla visar
+samma sida så det är BEHANDLINGEN som läses) + LayoutThumbPicker i stället för ChromeSelect. Nytt
+register `src/lib/sectionStyles.js`, för LayoutThumbs egen regel är att registret är sanningen och
+föräldralös-vakten i layoutThumbs.test.js faller annars — en options-array i panelen hade legat
+utanför båda vakterna. Testet utökat med `section:*`. Värden och nycklar oförändrade, alltså
+oberörd Handarbetsgrind. Placeringsfrågan (vänstermenyn) står kvar som Calles beslut — se kortets
+Fable-dom ovan.
 
 ## ▶ FÖRSLAG TILL NY ORDNING 2026-08-28 — efter Thor-briefen (förslag till Calle, inte beslut)
 
