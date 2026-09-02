@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import ColumnReviewStep from '../onboarding/ColumnReviewStep';
 import { importProductsForReview, brandFromTable } from '../../lib/feedImport';
 import { mirrorCsvImagesToLibrary } from '../../utils/mirrorCsvImages';
@@ -16,16 +16,25 @@ import { useT } from '../../i18n/useI18n';
 // Additivt (skyddsräcke 1): dialogen äger ingen data. Den hämtar, visar EXAKT
 // samma kolumndoktor som CSV-vägen och skriver via importData — inga nya
 // store-actions, ingen parallell modell.
-export default function ImportFromUrlDialog({ onClose }) {
+//
+// `initialUrl`: tomvyns onramp bär numera SJÄLVA FÄLTET (den ställer EN fråga i
+// stället för att erbjuda tolv knappar — wow-empty-state-single-door). Adressen
+// är alltså redan skriven när dialogen öppnas, och att då visa ett tomt fält
+// hade bett om samma sak två gånger. Dialogen hämtar direkt och landar i
+// kolumndoktorn. Fortfarande EN implementation av hämtningen — onrampen äger
+// bara gesten, aldrig importen (skyddsräcke 1).
+export default function ImportFromUrlDialog({ onClose, initialUrl = '' }) {
   const t = useT();
   const importData = useTableStore((s) => s.importData);
-  const [url, setUrl] = useState('');
+  const [url, setUrl] = useState(initialUrl);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [pending, setPending] = useState(null); // { headers, rows, suggestions }
 
-  const fetchIt = async () => {
-    const value = url.trim();
+  const fetchIt = async (override) => {
+    // override är ALLTID en sträng när den ges (auto-hämtningen nedan). Vakten
+    // finns för att `onClick={fetchIt}` annars hade skickat in click-eventet.
+    const value = (typeof override === 'string' ? override : url).trim();
     if (!value || busy) return;
     setBusy(true);
     setError('');
@@ -58,6 +67,17 @@ export default function ImportFromUrlDialog({ onClose }) {
       setBusy(false);
     }
   };
+
+  // Kom adressen med från onrampens fält: hämta direkt, en gång. Ref-vakten
+  // finns för StrictMode, som kör effekten två gånger i dev — utan den hade
+  // butiken hämtats dubbelt och gästkvoten brunnit på en klistring.
+  const autoRan = useRef(false);
+  useEffect(() => {
+    if (autoRan.current || !initialUrl.trim()) return;
+    autoRan.current = true;
+    fetchIt(initialUrl);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [initialUrl]);
 
   const confirm = (finalHeaders) => {
     // 🔑 EN IMPORT SOM BARA FYLLER TABELLEN GER INGEN KATALOG.
@@ -157,7 +177,7 @@ export default function ImportFromUrlDialog({ onClose }) {
                 {t('cancel')}
               </button>
               <button
-                onClick={fetchIt}
+                onClick={() => fetchIt()}
                 disabled={!url.trim() || busy}
                 style={{
                   height: 34, padding: '0 16px', borderRadius: 8, fontSize: 13, fontWeight: 600,

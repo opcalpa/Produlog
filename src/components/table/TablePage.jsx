@@ -14,7 +14,7 @@ import { mirrorCsvImagesToLibrary } from '../../utils/mirrorCsvImages';
 import ColumnReviewStep from '../onboarding/ColumnReviewStep';
 import ActivationChecklist from '../onboarding/ActivationChecklist';
 import SampleStarterCard from '../onboarding/SampleStarterCard';
-import EmptyTableOnramp from '../onboarding/EmptyTableOnramp';
+import EmptyTableOnramp, { useEmptyOnrampVisible } from '../onboarding/EmptyTableOnramp';
 import TryThisCard from '../onboarding/TryThisCard';
 import ImportFromUrlDialog from './ImportFromUrlDialog';
 import SkuBuilderModal from './SkuBuilderModal';
@@ -411,7 +411,7 @@ function ToolbarMenu({ label, icon, items, triggerStyle, tour }) {
 export default function TablePage() {
   const t = useT();
   const {
-    headers, rows, importData, bulkSetCells, addTypedColumn,
+    headers, rows, importData, bulkSetCells, addTypedColumn, addRow,
     categoryImages, updateCategoryImage,
     categoryDescriptions, updateCategoryDescription,
   } = useTableStore();
@@ -431,7 +431,17 @@ export default function TablePage() {
   const [importFileName, setImportFileName] = useState('');
   const [analyzing, setAnalyzing] = useState(null); // { suggestions } or null
   const [importUrlOpen, setImportUrlOpen] = useState(false);
+  const [importUrlSeed, setImportUrlSeed] = useState('');
   const fileInputRef = useRef(null);
+
+  // WOW-linsen på tomvyn (wow-empty-state-single-door): när onrampen äger
+  // skärmen ställer den EN fråga, och allt annat på ytan tystnar. Regeln bor i
+  // useEmptyOnrampVisible; `dismissed` bor här för att den styr syskonen med.
+  const [onrampDismissed, setOnrampDismissed] = useState(false);
+  const onrampVisible = useEmptyOnrampVisible(onrampDismissed);
+  // "börja från ett exempel" fäller upp SampleStarterCard i stället för att
+  // låta det ligga framme som ett fjärde konkurrerande kort.
+  const [sampleOpen, setSampleOpen] = useState(false);
   const [searchParams] = useSearchParams();
 
   // Selection lifted out of DataTable (chunk 5.3) so the right Inspector
@@ -681,17 +691,29 @@ export default function TablePage() {
       <div className="flex flex-1 min-h-0">
         <div className="flex-1 overflow-auto min-w-0 pb-4">
           <EmptyTableOnramp
+            visible={onrampVisible}
+            onDismiss={() => setOnrampDismissed(true)}
             onImportCsv={() => fileInputRef.current?.click()}
-            onImportUrl={() => setImportUrlOpen(true)}
+            onImportUrl={(url) => { setImportUrlSeed(url); setImportUrlOpen(true); }}
+            onStartSample={() => setSampleOpen(true)}
+            onAddByHand={() => addRow()}
           />
-          <SampleStarterCard />
+          <SampleStarterCard suppressed={onrampVisible && !sampleOpen} />
           <ActivationChecklist />
           {/* Feature discovery for the data surface (plg-feature-discovery).
               'after-import' is the slot that names the next step once products
               exist — deliberately a SUGGESTION, never an auto-run: agents
               propose, they never apply on their own (CLAUDE.md). */}
           <TryThisCard slot="after-import" style={{ margin: '12px 0 0 12px' }} />
-          {showProducts && !productsCollapsed && viewMode === 'table' && (
+          {/* 🔑 TVÅ TOMLÄGEN PÅ SAMMA SKÄRM SÄGER ÖVERLAPPANDE SAKER.
+              Medan onrampen äger vyn ritas tabellen inte alls: dess eget
+              tomläge ("No products yet" + IMPORT CSV + ADD FIRST PRODUCT) var
+              tre av de tolv mätta handlingarna, och kolumnskelettet ovanför
+              ("Scent", "SKU", tio tomma rubriker) säger DATAINMATNING när
+              löftet är en färdig katalog. Tabellen förtjänar sin komplexitet
+              när det finns data — en rad räcker, och "lägg till för hand"
+              skapar den. Avfärdas onrampen kommer tabellen tillbaka som förr. */}
+          {showProducts && !productsCollapsed && viewMode === 'table' && !onrampVisible && (
             <DataTable
               searchQuery={searchQuery}
               compact={compact}
@@ -703,7 +725,7 @@ export default function TablePage() {
               onVisibleRowsChange={setVisibleRows}
             />
           )}
-          {showProducts && !productsCollapsed && viewMode === 'form' && <ProductFormView searchQuery={searchQuery} />}
+          {showProducts && !productsCollapsed && viewMode === 'form' && !onrampVisible && <ProductFormView searchQuery={searchQuery} />}
           {showCategories && (
             <CategoryTable
               hideTitle={view === 'categories'}
@@ -777,7 +799,12 @@ export default function TablePage() {
       )}
 
       {/* Butiks-/feed-adress → kolumndoktorn → tabellen */}
-      {importUrlOpen && <ImportFromUrlDialog onClose={() => setImportUrlOpen(false)} />}
+      {importUrlOpen && (
+        <ImportFromUrlDialog
+          initialUrl={importUrlSeed}
+          onClose={() => { setImportUrlOpen(false); setImportUrlSeed(''); }}
+        />
+      )}
 
       {/* Analyze columns modal — re-runs inference on the current table */}
       {analyzing && (

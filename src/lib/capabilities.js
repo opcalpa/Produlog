@@ -35,6 +35,13 @@ export const CAPABILITIES = [
     gestureKey: 'plgPasteShopUrlGesture',
     // The single most valuable thing a new user can do, and the one that was
     // invisible for a day.
+    //
+    // ⚠️ DENNA SLOT ÄR REDAN RENDERAD — av EmptyTableOnramp, som sedan
+    // 2026-09-02 bär fältet självt på tomvyn (wow-empty-state-single-door).
+    // Rendera ALDRIG en TryThisCard med slot EMPTY_TABLE bredvid den: det vore
+    // en andra ruta som säger samma sak, och det är exakt hur tomvyn samlade på
+    // sig 12 CTA:er. WOW-grinden (grind 6, `.claude/skills/wow-grinden/`) äger
+    // den ytan som SUMMA — läs den innan något nytt läggs där.
     when: (s) => s.rows === 0,
     act: () => window.dispatchEvent(new CustomEvent('produlog:ingest-url')),
   },

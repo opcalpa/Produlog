@@ -27,7 +27,13 @@ function countImages(folders) {
   return n;
 }
 
-export default function SampleStarterCard() {
+// `suppressed`: tomvyn (0 rader) tillhör EmptyTableOnramp ensam sedan
+// wow-empty-state-single-door — kortet var ett av fyra staplade system där.
+// Det slutar alltså vara ETT EGET KORT på den ytan, men försvinner inte:
+// onrampens textlänk "börja från ett exempel" fäller upp det, med
+// varumärkesvalen i behåll. På alla andra ytor (t.ex. ett färskt konto som
+// bootar med defaultRows, där rows.length > 0) är det oförändrat.
+export default function SampleStarterCard({ suppressed = false }) {
   const navigate = useNavigate();
   const t = useT();
   const rows = useTableStore((s) => s.rows);
@@ -57,7 +63,7 @@ export default function SampleStarterCard() {
     && countImages(folders) === 0
     && (rows === defaultRows || !hasProductData);
 
-  if (!pristine) return null;
+  if (!pristine || suppressed) return null;
 
   const start = async (sampleId) => {
     if (busy) return;
