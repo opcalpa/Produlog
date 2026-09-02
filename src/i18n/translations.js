@@ -898,6 +898,8 @@ export const translations = {
     elChangeRemove: 'Change / remove',
     elAddPhoto: 'Add a photo',
     elAddLogo: 'Add a logo',
+    elShowImage: 'Show image',
+    elShowDescription: 'Show description',
     // Bildrutans meny (PageImagePicker) — engelska hårdkodade fram till
     // 2026-09-01, då sajthämtningen skulle ha lagt till tre strängar till.
     pipAddImage: 'Add image',
@@ -2690,6 +2692,8 @@ export const translations = {
     elChangeRemove: 'Byt / ta bort',
     elAddPhoto: 'Lägg till en bild',
     elAddLogo: 'Lägg till en logotyp',
+    elShowImage: 'Visa bild',
+    elShowDescription: 'Visa beskrivning',
     pipAddImage: 'Lägg till bild',
     pipChangeImage: 'Byt bild',
     pipFromLibrary: 'Välj ur biblioteket',

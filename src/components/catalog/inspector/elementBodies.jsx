@@ -19,7 +19,7 @@ import { categoryMetaKey } from '../../../lib/categoryMetaKeys';
 import { effectiveChapterStyles } from '../../../lib/chapters';
 import { flipCandidates } from '../../../lib/chapterFlips';
 import {
-  ROW, LABEL, FIELD, FONT_TRIGGER, CHROME_HEAD, ChromeToggle, ChromeSelect, ChromeSeg, ChromeSlider, ChromeColor,
+  ROW, LABEL, FIELD, FONT_TRIGGER, CHROME_HEAD, ChromeToggle, ChromeSeg, ChromeSlider, ChromeColor,
 } from '../panelControls';
 import { FONT_WEIGHTS, preloadAllFonts } from '../../../hooks/useGoogleFonts';
 import {
@@ -36,6 +36,7 @@ import { roleLabel, rowIdFromElementId, findFreeElement, cardIdOf } from './help
 import { CardFeaturedControl, SectionFormatControl, PageTextField } from './controls';
 import { PAGE_LAYOUTS } from '../../../lib/pageLayouts';
 import LayoutThumbPicker from '../LayoutThumbPicker';
+import { SECTION_STYLES, SUB_SECTION_STYLES } from '../../../lib/sectionStyles';
 import { isRowAnchorPageId, rowIdFromAnchorPageId } from '../../../lib/rowAnchorPages';
 import { nameColumnIndex } from '../../../utils/cardColumns';
 import { nameStyle, priceStyle, metaStyle, descStyle, scopedCardStyles } from '../roleTypography';
@@ -637,6 +638,17 @@ export function SectionBody({ single, onSnapshot }) {
   const value = m ? m[2] : single.id;
   const isSub = m && m[1] === 'sub';
 
+  // Grupperingen ÄR dokumentdata (documentStyles.grouping) sedan 2026-08-26, så
+  // bandets innehållsflaggor skrivs härifrån utan ny plumbing — samma nyckel
+  // CatalogPage läser när den bygger grupp-raderna. Merge, aldrig ersätt:
+  // objektet bär också primary/secondary, och att skriva över dem hade slagit
+  // sönder kapitelindelningen.
+  const grouping = documentStyles?.grouping || {};
+  const setGrouping = (patch) => {
+    onSnapshot?.();
+    setDocumentStyle({ grouping: { ...grouping, ...patch } });
+  };
+
   // Per-level keys. Sub falls through to Main, Main falls through to the
   // generic header* — same chain CategoryHeader.jsx reads. Lets Vanessa
   // restyle one level without bleeding into the other.
@@ -691,19 +703,48 @@ export function SectionBody({ single, onSnapshot }) {
           full set; Sub maps to its two real treatments (compact row / divider)
           and writes its own key so it can differ from Main. */}
       <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--fg-3)', marginBottom: 6, marginTop: 4 }}>{t('s3Presentation')}</div>
-      <ChromeSelect
-        label={t('s3Style')}
-        value={isSub ? (documentStyles?.subCategoryHeaderStyle ?? 'inline') : (documentStyles?.categoryHeaderStyle ?? 'inline')}
-        options={isSub
-          ? [{ value: 'inline', label: t('elInlineRow') }, { value: 'banner', label: t('s3Divider') }]
-          : [
-              { value: 'inline', label: t('elInline') },
-              { value: 'banner', label: t('elBanner') },
-              { value: 'editorial', label: t('elEditorial') },
-              { value: 'overlay', label: t('elOverlay') },
-              { value: 'full-page', label: t('elFullPage') },
-            ]}
-        onChange={(v) => { onSnapshot?.(); setDocumentStyle({ [isSub ? 'subCategoryHeaderStyle' : 'categoryHeaderStyle']: v }); }}
+      {/* Fem ord blev fem bilder (Calle 2026-09-02). Samma väljare som
+          OMSLAGSSTIL använder, samma nycklar som förut — bara formen byts, så
+          Handarbetsgrinden är oberörd. Underkategorins teckningar prefixas
+          `sub-` eftersom dess två val ser annorlunda ut än huvudkategorins
+          med samma namn. */}
+      <LayoutThumbPicker
+        kind="section"
+        testId={isSub ? 'sub-section-style' : 'section-style'}
+        value={isSub
+          ? `sub-${documentStyles?.subCategoryHeaderStyle ?? 'inline'}`
+          : (documentStyles?.categoryHeaderStyle ?? 'inline')}
+        options={(isSub ? SUB_SECTION_STYLES : SECTION_STYLES).map((o) => ({
+          value: isSub ? `sub-${o.value}` : o.value,
+          label: t(o.labelKey),
+        }))}
+        onChange={(v) => {
+          onSnapshot?.();
+          const raw = isSub ? v.replace(/^sub-/, '') : v;
+          setDocumentStyle({ [isSub ? 'subCategoryHeaderStyle' : 'categoryHeaderStyle']: raw });
+        }}
+      />
+
+      {/* VAD BANDET BÄR — bild och beskrivning på/av (Calle 2026-09-02:
+          "ifall bild ska vara inkluderad? ifall Category beskrivning ska vara
+          inkluderad?"). Flaggorna bor i `documentStyles.grouping`, alltså
+          samma dokumentdata som kapitelindelningen, och gallringen sker där
+          grupp-raden BYGGS (CatalogPage) — därför gäller de båda renderarna,
+          kort som tabell, utan en vakt per renderare.
+          `showPrimaryImage` fanns redan (LayoutPanels "Img"-knapp skrev den);
+          det som saknades var en väg hit, till objektet man tog i.
+          Beskrivningens flagga är ny och default PÅ — nollregression. */}
+      <ChromeToggle
+        testId="section-show-image"
+        label={t('elShowImage')}
+        on={grouping.showPrimaryImage !== false}
+        onChange={(v) => setGrouping({ showPrimaryImage: v })}
+      />
+      <ChromeToggle
+        testId="section-show-description"
+        label={t('elShowDescription')}
+        on={grouping.showDescription !== false}
+        onChange={(v) => setGrouping({ showDescription: v })}
       />
 
       <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--fg-3)', marginBottom: 6, marginTop: 14 }}>{t('s3Title')}</div>

@@ -156,6 +156,53 @@ const THUMBS = {
     }
     return out;
   },
+
+  // ── KAPITELBANDET (kortet `category-style-visual-thumbs`) ────────────────
+  //
+  // Alla fem visar SAMMA sida: bandet överst, produkterna under. Det är
+  // skillnaden mellan behandlingarna som ska läsas, inte sidan — så rutnätet
+  // hålls identiskt och bara toppen byts. `full-page` är undantaget som
+  // bevisar regeln: där finns inga produkter, för bandet ÄR sidan.
+  'section:inline': () => [
+    line('t', P, P + 2, 15),
+    rule('r', P + 5.5),
+    ...grid(2, 2, 1.05, { y0: P + 9 }),
+  ],
+  'section:banner': () => [
+    img('b', P, P, IW, 7, 0.55),
+    line('t', P + 2, P + 3, 12, 0.9),
+    ...grid(2, 2, 1.05, { y0: P + 10 }),
+  ],
+  // Typografiskt uppslag: stor rubrik + ingress, produkterna längre ned.
+  'section:editorial': () => [
+    line('t1', P, P + 3, 22, 0.9),
+    line('t2', P, P + 6.5, 16, 0.9),
+    ...lines('d', P, P + 11, 20, 2),
+    ...grid(2, 1, 1.05, { y0: P + 20 }),
+  ],
+  // Bild med texten PÅ.
+  'section:overlay': () => [
+    img('i', P, P, IW, 16, 0.4),
+    line('t', P + 3, P + 10, 14, 0.95),
+    ...grid(2, 1, 1.05, { y0: P + 19 }),
+  ],
+  // Egen sida — helbild, titeln nedtill, inga produkter.
+  'section:full-page': () => [
+    img('i', P, P, IW, IH, 0.32),
+    line('t', P + 3, H - P - 9, 18, 0.95),
+    line('s', P + 3, H - P - 5.5, 11, 0.6),
+  ],
+  // Underkategorin: kompakt rad, respektive tyst avdelare.
+  'section:sub-inline': () => [
+    line('t', P + 3, P + 2, 11, 0.8),
+    ...grid(2, 2, 1.05, { y0: P + 7 }),
+  ],
+  'section:sub-banner': () => [
+    rule('r1', P + 3),
+    line('t', W / 2 - 5, P + 5.5, 10, 0.8),
+    rule('r2', P + 9),
+    ...grid(2, 2, 1.05, { y0: P + 13 }),
+  ],
 };
 
 /** Finns en teckning för det här valet? (För vakten i unit-testet.) */
@@ -167,7 +214,7 @@ export const THUMB_KEYS = Object.keys(THUMBS);
 
 /**
  * @param {object} p
- * @param {'mode'|'disposition'|'front'|'back'|'brand'|'season'|'toc'} p.kind
+ * @param {'mode'|'disposition'|'front'|'back'|'brand'|'season'|'toc'|'section'} p.kind
  * @param {string} p.value  '' = mallens standard
  * @param {number} [p.width]  renderad bredd i px (höjden följer A4)
  */
