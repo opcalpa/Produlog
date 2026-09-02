@@ -862,6 +862,29 @@ function GenerateFlow({ onBack, onSkip, onGenerate, demoMode = false }) {
                     ? t('obStoreSuccessPartial', feedMeta.rows, feedMeta.total)
                     : t('obFeedSuccess', feedMeta.rows, feedMeta.cols)}
                 </div>
+                {/* LOGGANS KVITTO — i SUCCESS-rutan, inte i inmatningen.
+                    Mätt på prod 2026-09-03: första placeringen renderades
+                    ALDRIG. Avläsningen startar EFTER feed-svaret, och samma
+                    svar sätter `feedMeta` — som byter ut hela inmatnings-grenen
+                    mot den här rutan. Kvittot låg alltså i en gren som var borta
+                    innan det hade något att säga: ett kvitto som aldrig syns är
+                    exakt den lögn det skulle avskaffa. Här ligger det där
+                    blicken redan vilar, under produkträkningen. */}
+                {logoRead && logoRead !== 'busy' && (
+                  <div
+                    className="pl-mono"
+                    role="status"
+                    data-logo-read={logoRead}
+                    style={{
+                      fontSize: 11, marginTop: 8, lineHeight: 1.5,
+                      color: logoRead === 'found' ? 'var(--accent)' : 'var(--fg-3)',
+                    }}
+                  >
+                    {logoRead === 'loading' && t('obLogoReadLoading')}
+                    {logoRead === 'found' && t('obLogoReadFound')}
+                    {logoRead === 'none' && t('obLogoReadNone')}
+                  </div>
+                )}
                 <button
                   type="button"
                   onClick={() => { setFeedTable(null); setFeedMeta(null); }}
@@ -925,27 +948,6 @@ function GenerateFlow({ onBack, onSkip, onGenerate, demoMode = false }) {
                 {feedState.signup && (
                   <p className="pl-mono" role="status" style={{ fontSize: 11, color: 'var(--accent)', marginTop: 10, lineHeight: 1.5 }}>
                     {feedState.signupMsg || t('obFeedSignupNeeded')}
-                  </p>
-                )}
-                {/* LOGGANS KVITTO. Hint-texten här lovar "plus dina typsnitt,
-                    färger och din logotyp" — och fram till 2026-09-02 gick det
-                    inte att skilja "hittade ingen" från "hann inte" från "föll":
-                    alla tre såg ut som ingenting. Ett kvitto som lovar mer än
-                    flödet visar är samma defektklass som kryssrutan som ljög.
-                    Raden säger vad som HÄNDER, aldrig vad som försöktes. */}
-                {logoRead && logoRead !== 'busy' && (
-                  <p
-                    className="pl-mono"
-                    role="status"
-                    data-logo-read={logoRead}
-                    style={{
-                      fontSize: 11, marginTop: 10, lineHeight: 1.5,
-                      color: logoRead === 'found' ? 'var(--accent)' : 'var(--fg-3)',
-                    }}
-                  >
-                    {logoRead === 'loading' && t('obLogoReadLoading')}
-                    {logoRead === 'found' && t('obLogoReadFound')}
-                    {logoRead === 'none' && t('obLogoReadNone')}
                   </p>
                 )}
               </>
