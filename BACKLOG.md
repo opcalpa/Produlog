@@ -317,7 +317,7 @@ kalkylark ("Scent", "SKU") — säger datainmatning, löftet är färdig katalog
 
 ---
 id: wow-empty-state-single-door
-status: todo
+status: done
 priority: P1
 tags: [growth, plg, ui]
 created: 2026-09-02
@@ -345,9 +345,46 @@ uppdatera fästen, inte beteende.
 **End user:** hon skapar ett varumärke och skärmen ställer EN fråga — "var bor din butik?" —
 i stället för tolv knappar och ett tomt kalkylark.
 
+**BYGGT 2026-09-02 (Opus).** `EmptyTableOnramp` är mono-fokal: fältet ligger på ytan (samma gest
+som /demo-väljaren och landningssidan), knappen heter "Bygg min katalog →", och adressen skickas
+vidare till `ImportFromUrlDialog` via nya `initialUrl` — dialogen hämtar direkt i stället för att
+be om samma sak en andra gång (ref-vakt mot StrictMode:s dubbelkörning, annars brann gästkvoten
+på en klistring). Under fältet EN dämpad rad: *importera ett kalkylark · börja från ett exempel ·
+lägg till för hand*, tre textlänkar till dagens befintliga vägar. "Add product images" ströks som
+dörr här (den bor kvar i /images). `SampleStarterCard` fick `suppressed` och fälls upp av
+textlänken — brand-chipsen i behåll, komponenten orörd för andra ytor. `ActivationChecklist` har
+radvakt (se systerkortet). DataTable + ProductFormView ritas INTE medan onrampen syns, så
+tabellens eget tomläge och det tiokolumners skelettet är borta; avfärdas onrampen kommer de
+tillbaka precis som förr. Synlighetsregeln är utflyttad till `src/lib/firstViewRules.js`
+(`emptyOnrampVisible`) — den styr tre komponenter, så den får inte bo i en av dem, och en regel i
+en komponentfil går inte att unit-testa (i18n läser `navigator`, Node-20-fällan i CLAUDE.md).
+
+**Upptäckt (plg-grind):**
+- Yta: tomvyn för ett varumärke utan rader (`slot: EMPTY_TABLE` i `capabilities.js` — onrampen ÄR
+  numera den ytan `paste-shop-url` alltid pekat på, tidigare utan renderad hemvist).
+- Gest: "Klistra in adressen till din butik" → ETT fält + "Bygg min katalog →".
+- Tänds när: `emptyOnrampVisible({isGuest:false, synced:true, dismissed:false, rowCount:0})`.
+- Mäts: `FUNNEL.GUEST_IMPORT` per `source` (oförändrad, fyras på RESULTATET i
+  `importProductsFromUrl`) + `DATA_IMPORTED`.
+
+**Förstavy (wow-grind):**
+- Yta: Tables-tomvyn, nytt varumärke, inloggad.
+- Promotad handling: butiks-URL-fältet (leder till WOW: färdig katalog med omslag, kapitel,
+  logga och namn på under en minut).
+- Viskar: kalkylark · exempel · för hand (textlänkar, samma rad).
+- Ersätter: `SampleStarterCard` som eget kort, tabellens tomläge ("No products yet" + IMPORT CSV
+  + ADD FIRST PRODUCT), kolumnskelettet, och de två sekundärknapparna i den gamla onrampen.
+- Mätt: 12 handlingar i tomvyns yta före → 4 efter (1 promotad + 3 viskningar; ✕ oräknad).
+  Verktygsraden ovanför är oförändrad.
+
+⚠️ **Ej självverifierad i Chrome.** Tomvyn är inloggad-bara (`isGuest`-vakten), och debug-Chrome
+på :9003 har ingen session — /tables kastar tillbaka till landningssidan. Unit-testad
+(`tests/unit/wowEmptyState.test.js`, 11 fall) + hela e2e-sviten grön. Calle får ta det sista
+ögat: nytt varumärke → Tables.
+
 ---
 id: wow-checklist-reads-the-import
-status: todo
+status: done
 priority: P2
 tags: [growth, onboarding, ui]
 created: 2026-09-02
@@ -365,9 +402,20 @@ aldrig (i dag bockas de av — men en läxa som aldrig fanns är bättre än en 
 **End user:** efter importen säger listan vad som FAKTISKT återstår för hennes data — inte en
 generisk skolgång genom saker maskinen redan gjort.
 
+**BYGGT 2026-09-02 (Opus).** `ActivationChecklist` är en LUCKLISTA. Regeln är ren och unit-testad:
+`catalogGapList` i `src/lib/firstViewRules.js`, som läser `readinessFromState` — samma motor som
+ReadinessGauge, ingen andra bedömning av samma sak. Radvakt: 0 rader → tom lista, alltid. Tre
+luckor, härledda: *N produkter saknar foto* (samma mått som gaugen), *omslaget saknar bild* (bara
+när `page_front.enabled` — en släckt framsida saknar ingenting; medvetet UTANFÖR readiness-poängen
+så ett typografiskt omslag inte sänker siffran), *varumärkesnamn saknas*. En uppfylld punkt
+renderas ALDRIG — inga ✓-rader, ingen progress-bar, ingen "0 of 3". Rösten som sa "Do it" är
+nedtonad till "Åtgärda" (`readinessFix`, befintlig nyckel), och rutan som sa "Everything here is
+optional" finns inte längre på samma skärm. Mätningen behålls men vänds: `CHECKLIST_STEP` fyras
+på luckans FRÅNVARO, och bara när det finns rader.
+
 ---
 id: wow-gate-portfolio
-status: todo
+status: done
 priority: P2
 tags: [process, growth]
 created: 2026-09-02
@@ -386,6 +434,16 @@ stället för mätning.
 **Vakt mot filosofins egen fälla:** linsen dömer aldrig en funktions existens — bara dess plats i
 de första 60 sekunderna. Demo-ware (allt wow, inget golv) är motsatt diket: WOW:et måste förbli
 riktigt arbetsresultat, vilket Produlogs är (katalogen är genuint hennes).
+
+**BESLUTAT + BYGGT 2026-09-02 (Opus, Calle sa kör).** Grinden finns som
+`.claude/skills/wow-grinden/SKILL.md` och som **grind 6** i SIL-listan i CLAUDE.md. Tre krav:
+EN promotad handling · allt annat viskar · varje nytt element anger vad det ERSÄTTER (den sista
+är den enda mening som hade stoppat 12-CTA-röran). Skillen bär de två fällorna — läxor före
+arbete, och demo-ware som motsatt dike — plus mätformeln (*antal klickbara element som startar
+ett nytt flöde, ovanför first fold*, skrivet i kortet före och efter; "det känns renare" är inte
+ett svar) och kortmallen. Reglerna för dagens förstavy bor i `src/lib/firstViewRules.js` så att
+summan går att läsa på ETT ställe. Kandidaturen till portföljen (`~/.claude/skills/starta-projekt`)
+lämnas till Calle — den är hans, inte Produlogs.
 
 ## ▶ WOW-IMPORTEN — Calles riktning 2026-09-01 (beslutad, delvis byggd)
 
