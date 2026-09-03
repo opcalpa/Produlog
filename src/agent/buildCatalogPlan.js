@@ -61,6 +61,12 @@ function normalizeBrand(brandProfile = {}) {
   }
   if (brandProfile.logo || brandProfile.brandLogo) brand.logo = brandProfile.logo || brandProfile.brandLogo;
   if (brandProfile.story || brandProfile.brandStory) brand.story = brandProfile.story || brandProfile.brandStory;
+  // Adressen katalogen kom ifrån. Bärs bara vidare — planen är fortfarande ren
+  // och gör ingenting med den; `applyCatalogPlan` sätter sidhuvudets text ur
+  // den (`page-header-off-by-default`). Utan den här raden hade onboardingens
+  // dörr gett en katalog UTAN sidhuvud medan verktygets dörr gav en med — samma
+  // "samma butik, halva resultatet" som afterImport.js finns för att förhindra.
+  if (brandProfile.siteUrl || brandProfile.url) brand.siteUrl = brandProfile.siteUrl || brandProfile.url;
   return brand;
 }
 

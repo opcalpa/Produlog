@@ -118,6 +118,74 @@ async function compressOne(img) {
   } catch { /* ignore — best-effort */ }
 }
 
+/**
+ * Sidhuvudet som upprepas på PRODUKTSIDORNA (aldrig specialsidorna) — logga,
+ * fritext, linje. En katalogs vanligaste sidhuvud: märket uppe till vänster,
+ * adressen till höger.
+ *
+ * 🔑 EN DEFINITION, BÅDA RENDERARNA (kortet `page-header-off-by-default`).
+ * Sidhuvudet fanns i två kopior: redigeringsvyn läste `headerLayout` och
+ * `headerOffset`, presentations-/utskriftsvyn hårdkodade `justifyContent:
+ * 'center'` och `top: 4`. Justeringsreglaget och offset-reglaget gjorde alltså
+ * ingenting i PDF:en — samma bortkopplade kontroll som redan bitit oss sex
+ * gånger på ett dygn ([reference_disconnected_control]). Två kopior av samma
+ * regel avviker alltid; det här är kopian som blev kvar.
+ *
+ * @param {boolean} selectable  redigeringsvyn sätter selekterings-attributen;
+ *                              utskriftsvyn ska inte kunna markeras.
+ */
+function MasterPageHeader({ ds, brandLogo, pageMargin, selectable = false }) {
+  if (!ds?.showHeader) return null;
+  if (!ds.headerContent && !ds.headerLogoEnabled) return null;
+  const logo = ds.headerLogoEnabled && brandLogo ? (
+    <img
+      src={brandLogo}
+      alt=""
+      style={{
+        height: Math.min((ds.headerHeight || 24) - 4, 20),
+        width: 'auto', objectFit: 'contain', flexShrink: 0,
+      }}
+    />
+  ) : null;
+  const text = ds.headerContent
+    ? <span style={{ letterSpacing: '0.04em' }}>{ds.headerContent}</span>
+    : null;
+  const sel = selectable
+    ? {
+      'data-style-target': 'page-header', 'data-style-label': 'Page header',
+      'data-element-id': 'page::header', 'data-role': 'pageHeader',
+    }
+    : {};
+  return (
+    <div
+      {...sel}
+      data-master-header
+      style={{
+        position: 'absolute', top: ds.headerOffset ?? 4, left: pageMargin, right: pageMargin,
+        height: ds.headerHeight || 24,
+        display: 'flex', alignItems: 'center',
+        // `headerLogoPosition` var en DÖD NYCKEL fram till 2026-09-03: den
+        // sattes i catalogDefaults och lästes ingenstans. Den betyder nu det
+        // enda den kan betyda med två element — vilket av dem som kommer först.
+        flexDirection: ds.headerLogoPosition === 'right' ? 'row-reverse' : 'row',
+        justifyContent: ds.headerLayout === 'space-between' ? 'space-between'
+          : ds.headerLayout === 'left' ? 'flex-start'
+            : ds.headerLayout === 'right' ? 'flex-end'
+              : 'center',
+        gap: '8px',
+        fontFamily: ds.fontFamily,
+        fontSize: ds.pageElementFontSize || 9,
+        color: ds.pageHeaderColor || ds.pageElementColor || '#9ca3af',
+        zIndex: 2,
+        borderBottom: ds.headerRule === false ? 'none' : `0.5px solid ${ds.headerRuleColor || '#e5e7eb'}`,
+      }}
+    >
+      {logo}
+      {text}
+    </div>
+  );
+}
+
 export default function DocumentPreview({
   headers,
   rows: rowsInput,
@@ -758,39 +826,8 @@ export default function DocumentPreview({
                 )}
 
                 {/* Master header (on data pages) */}
-                {entry.type === 'data' && documentStyles?.showHeader && (documentStyles.headerContent || documentStyles.headerLogoEnabled) && (
-                  <div
-                    data-style-target="page-header" data-style-label="Page header"
-                    data-element-id="page::header" data-role="pageHeader"
-                    style={{
-                      position: 'absolute', top: documentStyles.headerOffset ?? 4, left: pageMargin, right: pageMargin,
-                      height: documentStyles.headerHeight || 24,
-                      display: 'flex', alignItems: 'center',
-                      justifyContent: documentStyles.headerLayout === 'space-between' ? 'space-between'
-                        : documentStyles.headerLayout === 'left' ? 'flex-start'
-                        : documentStyles.headerLayout === 'right' ? 'flex-end'
-                        : 'center',
-                      gap: '8px',
-                      fontFamily: documentStyles.fontFamily, fontSize: documentStyles.pageElementFontSize || 9, color: documentStyles.pageHeaderColor || documentStyles.pageElementColor || '#9ca3af',
-                      zIndex: 2, borderBottom: documentStyles.headerRule === false ? 'none' : `0.5px solid ${documentStyles.headerRuleColor || '#e5e7eb'}`,
-                    }}
-                  >
-                    {documentStyles.headerLogoEnabled && brandLogo && (
-                      <img
-                        src={brandLogo}
-                        alt=""
-                        style={{
-                          height: Math.min((documentStyles.headerHeight || 24) - 4, 20),
-                          width: 'auto',
-                          objectFit: 'contain',
-                          flexShrink: 0,
-                        }}
-                      />
-                    )}
-                    {documentStyles.headerContent && (
-                      <span style={{ letterSpacing: '0.04em' }}>{documentStyles.headerContent}</span>
-                    )}
-                  </div>
+                {entry.type === 'data' && (
+                  <MasterPageHeader ds={documentStyles} brandLogo={brandLogo} pageMargin={pageMargin} selectable />
                 )}
 
                 {/* Master footer (on data pages) */}
@@ -1145,19 +1182,11 @@ export default function DocumentPreview({
                       <PageElementsOverlay pageId={p.id} elements={p.elements} editable={false} zoom={1} />
                     </div>
                   ))}
-                {/* Master header */}
-                {entry.type === 'data' && documentStyles?.showHeader && (documentStyles.headerContent || documentStyles.headerLogoEnabled) && (
-                  <div style={{
-                    position: 'absolute', top: 4, left: pageMargin, right: pageMargin, height: documentStyles.headerHeight || 24,
-                    display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
-                    fontFamily: documentStyles.fontFamily, fontSize: documentStyles.pageElementFontSize || 9, color: documentStyles.pageHeaderColor || documentStyles.pageElementColor || '#9ca3af',
-                    borderBottom: documentStyles.headerRule === false ? 'none' : `0.5px solid ${documentStyles.headerRuleColor || '#e5e7eb'}`,
-                  }}>
-                    {documentStyles.headerLogoEnabled && brandLogo && (
-                      <img src={brandLogo} alt="" style={{ height: Math.min((documentStyles.headerHeight || 24) - 4, 20), width: 'auto', objectFit: 'contain' }} />
-                    )}
-                    {documentStyles.headerContent && <span style={{ letterSpacing: '0.04em' }}>{documentStyles.headerContent}</span>}
-                  </div>
+                {/* Master header — samma komponent som redigeringsvyn. Den här
+                    vägen hårdkodade tidigare center + top:4, så justering och
+                    offset gjorde ingenting i presentation och PDF. */}
+                {entry.type === 'data' && (
+                  <MasterPageHeader ds={documentStyles} brandLogo={brandLogo} pageMargin={pageMargin} />
                 )}
                 {/* Page number */}
                 {documentStyles?.showPageNumbers && (

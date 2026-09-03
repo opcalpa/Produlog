@@ -18,7 +18,7 @@ import { buildCatalogPlan } from './buildCatalogPlan';
 import { mapPaletteToTemplate } from '../lib/paletteMapping';
 import { mirrorCsvImagesToLibrary } from '../utils/mirrorCsvImages';
 import { groupingFromHeaders } from '../lib/grouping';
-import { enableImportedSpecialPages } from '../lib/afterImport';
+import { enableImportedSpecialPages, seedPageHeader } from '../lib/afterImport';
 
 export { buildCatalogPlan };
 
@@ -129,6 +129,12 @@ export function applyCatalogPlan(plan) {
   // Regeln är delad (afterImport) och tänder via befintlig `togglePage`.
   // Idempotent: en omgenerering släcker aldrig det den nyss tände.
   enableImportedSpecialPages(plan.headers);
+
+  // 6. SIDHUVUDET på produktsidorna — loggan och butikens adress, upprepat på
+  // varje uppslag. Samma delade regel som verktygets URL-dörr kör, så båda
+  // dörrarna ger samma katalog. Idempotent (rör inget tänt sidhuvud och ingen
+  // skriven rubriktext), så en omgenerering aldrig skriver över hennes text.
+  seedPageHeader(plan.brand?.siteUrl);
 
   return useCatalogPageStore.getState().getCatalogSnapshot();
 }

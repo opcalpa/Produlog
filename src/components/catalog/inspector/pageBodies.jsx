@@ -73,6 +73,18 @@ export function PageHeaderBody({ onSnapshot }) {
         <ChromeSeg label={t('s3Align')} value={ds.headerLayout || 'center'}
           options={[...alignOpts(t), { value: 'space-between', label: '⇿', title: t('pgSpaceBetween') }]}
           onChange={(v) => set({ headerLayout: v })} />
+        {/* `headerLogoPosition` sattes i catalogDefaults sedan länge men lästes
+            ingenstans — en död nyckel (Handarbetsgrinden). Den betyder nu det
+            enda den kan betyda när sidhuvudet bär två saker: vilken som står
+            först. Visas bara när loggan faktiskt är på, annars styr den inget. */}
+        {ds.headerLogoEnabled && (
+          <ChromeSeg label={t('s3Logo')} value={ds.headerLogoPosition === 'right' ? 'right' : 'left'}
+            options={[
+              { value: 'left', label: '◧', title: t('alignLeft') },
+              { value: 'right', label: '◨', title: t('alignRight') },
+            ]}
+            onChange={(v) => set({ headerLogoPosition: v })} />
+        )}
         <ChromeColor label={t('s3TextColor')} value={ds.pageHeaderColor || ds.pageElementColor || '#9ca3af'}
           onChange={(v) => set({ pageHeaderColor: v })} />
         <div className="pl-mono pl-caps" style={CHROME_HEAD}>{t('s3Rule')}</div>

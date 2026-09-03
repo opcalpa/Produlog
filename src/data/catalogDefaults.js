@@ -115,7 +115,10 @@ const baseDocumentStyles = {
   sectionSpacing: 16, // extra space before category headers (px)
   // Master header/footer
   headerLogoEnabled: false,
-  headerLogoPosition: 'left', // left, center, right
+  // left | right — vilken sida av sidhuvudet loggan står på (den andra bär
+  // texten). Var en död nyckel fram till 2026-09-03; kontrollen bor nu i
+  // PageHeaderBody bredvid justeringen. 'center' fanns aldrig som beteende.
+  headerLogoPosition: 'left',
   headerLayout: 'center', // center, left, right, space-between
   footerLayout: 'center',
   // Page numbers
