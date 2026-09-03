@@ -705,17 +705,33 @@ const useTableStore = create(withMetaKeyMigration((set, get) => ({
   // role-tagged column, AND migrate the matching categoryDescriptions /
   // categoryImages entries so the per-category metadata keeps tracking the
   // renamed value. No-op if newValue is empty or equal to oldValue.
+  // 🔑 RETURNERAR EN ORSAK, INTE EN BOOLEAN (kortet `cat-rename-uncategorized-noop`).
+  //
+  // Fram till 2026-09-03 hade den två tysta `return`: ett tomt/oförändrat namn,
+  // och — den som faktiskt bet — `colIdx < 0` när anroparen skickade ett
+  // kolumnnamn som inte fanns. Inspektorn kunde alltså se ut att spara medan
+  // ingenting skrevs, och användaren fick veta det först genom att rubriken i
+  // katalogen inte ändrades. Samma defektklass som varje annan bortkopplad
+  // kontroll: bygg grenen ELLER säg ifrån synligt, aldrig tyst.
+  //
+  // `oldValue: ''` är giltigt och betyder "raderna som saknar kategori" —
+  // det är så tomrummet får ett namn.
+  //
+  // @returns {{ok: boolean, reason?: string, renamed?: number}}
   renameCategoryValue(headerName, oldValue, newValue) {
     const v = (newValue ?? '').toString().trim();
-    if (!v || v === oldValue) return;
+    if (!v) return { ok: false, reason: 'empty-name' };
+    if (v === oldValue) return { ok: false, reason: 'unchanged' };
     const { headers, rows, categoryDescriptions, categoryImages } = get();
     const colIdx = (headers || []).findIndex((h) => h.name === headerName);
-    if (colIdx < 0) return;
+    if (colIdx < 0) return { ok: false, reason: 'column-not-found' };
+    let renamed = 0;
     const nextRows = (rows || []).map((row) => {
       if (row._groupHeader) return row;
       if (((row.cells[colIdx] ?? '').toString().trim()) !== oldValue) return row;
       const cells = [...row.cells];
       cells[colIdx] = v;
+      renamed += 1;
       return { ...row, cells };
     });
     // Nyckeln följer kolumnens identitet (roll när den finns), inte dess namn.
@@ -733,6 +749,7 @@ const useTableStore = create(withMetaKeyMigration((set, get) => ({
     }
     set({ rows: nextRows, categoryDescriptions: nextDescs, categoryImages: nextImgs });
     persist(get);
+    return { ok: true, renamed };
   },
 
   // --- Multi-Collection Fas 1 — per-collection metadata (keyed by name) ---

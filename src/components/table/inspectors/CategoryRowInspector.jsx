@@ -24,14 +24,32 @@ export default function CategoryRowInspector({
   hideProductsList = false,
 }) {
   const [nameDraft, setNameDraft] = useState(cat.name);
+  // Vad omdöpningen svarade. `renameCategoryValue` returnerar sedan 2026-09-03
+  // en ORSAK i stället för att tiga — och den orsaken hör hemma här, bredvid
+  // fältet, inte i en konsol ingen öppnar.
+  const [renameError, setRenameError] = useState('');
   // Keep draft in sync if cat switches under us (e.g. user clicks a
   // different category on canvas).
-  useEffect(() => { setNameDraft(cat.name); }, [cat.name]);
+  useEffect(() => { setNameDraft(cat.name); setRenameError(''); }, [cat.name]);
   function commitName() {
     const v = (nameDraft || '').trim();
-    if (!v || v === cat.name) { setNameDraft(cat.name); return; }
-    onNameChange?.(v);
+    if (!v || v === cat.name) { setNameDraft(cat.name); setRenameError(''); return; }
+    const res = onNameChange?.(v);
+    // Bakåtkompatibelt: en anropare som inte returnerar något behandlas som
+    // lyckad (Tables-vägen gjorde så före kortet).
+    if (res && res.ok === false && res.reason !== 'unchanged') {
+      setRenameError(res.reason === 'column-not-found'
+        ? 'Could not find the column this chapter comes from — the name was not saved.'
+        : 'The name could not be saved.');
+      setNameDraft(cat.name);
+      return;
+    }
+    setRenameError('');
   }
+  // Etiketten läsaren ser. För bucketen med tomma celler är `name` tomt (det
+  // ÄR värdet i cellerna) medan `display` bär "(Uncategorized)" — se
+  // uncategorizedBucket. Allt som bara VISAR något använder den här.
+  const shownName = cat.display || cat.name;
   const [urlValue, setUrlValue] = useState('');
   const fileRef = useRef(null);
 
@@ -64,12 +82,12 @@ export default function CategoryRowInspector({
         <div style={{ ...sectionPad, display: 'flex', alignItems: 'center', gap: 12 }}>
           <div style={{ width: 44, height: 56, flexShrink: 0, border: '1px solid var(--rule-2)', background: 'var(--bg-3)', display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
             {image
-              ? <img src={image} alt={cat.name} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-              : <span style={{ fontFamily: 'Fraunces, serif', fontSize: 22, fontStyle: 'italic', color: 'var(--fg-4)' }}>{cat.name.charAt(0)}</span>}
+              ? <img src={image} alt={shownName} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+              : <span style={{ fontFamily: 'Fraunces, serif', fontSize: 22, fontStyle: 'italic', color: 'var(--fg-4)' }}>{shownName.charAt(0)}</span>}
           </div>
           <div style={{ flex: 1, minWidth: 0 }}>
             <div className="pl-mono pl-caps" style={{ ...L }}>Editing category</div>
-            <div className="pl-display" style={{ fontSize: 17, fontWeight: 700, letterSpacing: '-0.02em', color: 'var(--fg)', marginTop: 2, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{cat.name}</div>
+            <div className="pl-display" style={{ fontSize: 17, fontWeight: 700, letterSpacing: '-0.02em', color: 'var(--fg)', marginTop: 2, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{shownName}</div>
             <div className="pl-mono" style={{ fontSize: 10, color: 'var(--fg-3)', marginTop: 3 }}>{cat.count} products · {cat.type}</div>
           </div>
         </div>
@@ -84,11 +102,23 @@ export default function CategoryRowInspector({
             onChange={(e) => setNameDraft(e.target.value)}
             onBlur={commitName}
             onKeyDown={(e) => { if (e.key === 'Enter') { e.target.blur(); } }}
+            data-category-name-input
+            // Tomrummet har inget namn att skriva över — det ska NAMNGES.
+            // Att förifylla "(Uncategorized)" var precis vad som fick det att
+            // se ut som ett vanligt namnbyte som tyst misslyckades.
+            placeholder={cat.isUncategorized ? 'Name this chapter' : ''}
             style={{ width: '100%', padding: '7px 10px', fontSize: 13, background: 'var(--bg-3)', border: '1px solid var(--rule-2)', color: 'var(--fg)', outline: 'none', fontFamily: 'inherit', boxSizing: 'border-box' }}
           />
           <div className="pl-mono" style={{ fontSize: 9, color: 'var(--fg-4)', marginTop: 6, lineHeight: 1.5 }}>
-            Renames {cat.count} product row{cat.count === 1 ? '' : 's'} on save.
+            {cat.isUncategorized
+              ? `Names ${cat.count} product row${cat.count === 1 ? '' : 's'} that have no category yet.`
+              : `Renames ${cat.count} product row${cat.count === 1 ? '' : 's'} on save.`}
           </div>
+          {renameError && (
+            <div className="pl-mono" data-category-rename-error style={{ fontSize: 9, color: '#f87171', marginTop: 6, lineHeight: 1.5 }}>
+              {renameError}
+            </div>
+          )}
         </div>
       )}
 
@@ -96,8 +126,8 @@ export default function CategoryRowInspector({
         <div className="pl-mono pl-caps" style={{ ...L, marginBottom: 10 }}>Category image</div>
         <div style={{ marginBottom: 8, aspectRatio: '3 / 2', background: 'var(--bg-3)', border: '1px solid var(--rule-2)', display: 'flex', alignItems: 'center', justifyContent: 'center', position: 'relative', overflow: 'hidden' }}>
           {image
-            ? <img src={image} alt={cat.name} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-            : <span style={{ fontFamily: 'Fraunces, serif', fontSize: 52, fontStyle: 'italic', color: 'var(--fg-4)', opacity: 0.6 }}>{cat.name.charAt(0)}</span>}
+            ? <img src={image} alt={shownName} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+            : <span style={{ fontFamily: 'Fraunces, serif', fontSize: 52, fontStyle: 'italic', color: 'var(--fg-4)', opacity: 0.6 }}>{shownName.charAt(0)}</span>}
           {image && (
             <button onClick={() => onImageChange('')} className="pl-mono pl-caps" style={{ position: 'absolute', top: 6, right: 6, background: 'rgba(0,0,0,0.6)', color: '#fff', fontSize: 9, padding: '3px 7px', border: 0, cursor: 'pointer' }}>Remove</button>
           )}
@@ -121,7 +151,7 @@ export default function CategoryRowInspector({
         </div>
         <input ref={fileRef} type="file" accept="image/*" onChange={handleFile} style={{ display: 'none' }} />
         <div className="pl-mono" style={{ fontSize: 10, marginTop: 10, padding: 10, background: 'rgba(212,237,31,0.04)', border: '1px solid rgba(212,237,31,0.3)', lineHeight: 1.5, color: 'var(--fg-3)' }}>
-          ↳ This image is used on every <strong style={{ color: 'var(--accent)' }}>{cat.name}</strong> divider page and category header. Set once, used everywhere.
+          ↳ This image is used on every <strong style={{ color: 'var(--accent)' }}>{shownName}</strong> divider page and category header. Set once, used everywhere.
         </div>
       </div>
 

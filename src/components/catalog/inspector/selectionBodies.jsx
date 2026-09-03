@@ -9,7 +9,8 @@ import useCatalogSelectionStore from '../../../hooks/useCatalogSelection';
 import { TEXT_INSPECTOR_ROLES } from '../../../lib/inspectorTextStyle';
 import DataRowInspector from '../../table/inspectors/DataRowInspector';
 import CategoryRowInspector from '../../table/inspectors/CategoryRowInspector';
-import { deriveCategories } from '../../../utils/deriveCategories';
+import { deriveCategories, uncategorizedBucket } from '../../../utils/deriveCategories';
+import { groupingToGroupBy } from '../../../lib/grouping';
 import { FREE_ROLES, categoryFromElementId, rowIdFromElementId, pickFirst, roleLabel } from './helpers';
 import { useT } from '../../../i18n/useI18n';
 import { BodyPlaceholder, PositionControl, ContactFieldsControl, FreeElementPosition } from './controls';
@@ -28,6 +29,7 @@ export function DataModeBody({ single, isCategorySelection, imageLookup }) {
   const updateCategoryImage = useTableStore((s) => s.updateCategoryImage);
   const updateCategoryDescription = useTableStore((s) => s.updateCategoryDescription);
   const renameCategoryValue = useTableStore((s) => s.renameCategoryValue);
+  const grouping = useCatalogPageStore((s) => s.documentStyles?.grouping);
 
   if (isCategorySelection) {
     const info = categoryFromElementId(single.id);
@@ -35,7 +37,22 @@ export function DataModeBody({ single, isCategorySelection, imageLookup }) {
       return <div className="pl-mono" style={{ padding: '14px 16px', fontSize: 11, color: 'var(--fg-4)' }}>{t('selCantResolveCategory')}</div>;
     }
     const cats = deriveCategories(headers, rows);
-    const cat = cats.find((c) => c.name === info.name) || { key: info.name, name: info.name, type: info.type === 'sub' ? 'Subcategory' : 'Category', count: 0 };
+    // 🔑 KAPITELBANDET FÖR TOMMA CELLER bär en påhittad etikett, inte ett värde
+    // (`CatalogPage.jsx:1295` → `label || '(Uncategorized)'`), så `cats` kan per
+    // definition aldrig innehålla det: `deriveCategories` hoppar över tomma
+    // värden med flit. Fram till 2026-09-03 föll vi här tillbaka på ett
+    // hopdiktat objekt UTAN `colIndex` — och då blev raden nedan
+    // `headers[undefined]`, kolumnnamnet strängen "(Uncategorized)", och
+    // omdöpningen en tyst `return`. Calle skrev "Caps", ingenting hände.
+    //
+    // Kolumnen är känd: det är den som driver kapitlen. Läs den ur samma
+    // gruppering katalogen ritar efter, och låt bucketen bära sitt VERKLIGA
+    // värde ('') med etiketten vid sidan av.
+    const gb = groupingToGroupBy(grouping, headers);
+    const uncatCol = info.type === 'sub' ? gb.secondaryColumnIndex : gb.columnIndex;
+    const cat = cats.find((c) => c.name === info.name)
+      || (uncatCol != null ? uncategorizedBucket(headers, rows, uncatCol, info.name) : null)
+      || { key: info.name, name: info.name, type: info.type === 'sub' ? 'Subcategory' : 'Category', count: 0 };
     // Match canvas image precedence: library-tagged image first (so
     // Inspector thumbnail shows the same thing CategoryHeader renders),
     // override map (categoryImages[catKey]) as fallback. User uploads
