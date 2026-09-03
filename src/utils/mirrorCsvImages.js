@@ -38,6 +38,52 @@ function fileNameFromUrl(url) {
   }
 }
 
+/**
+ * REGELN, en gång: vilka celler som är bilder, vilken roll och vilka taggar de
+ * får. Ren — ingen store, ingen DOM.
+ *
+ * 🔑 Extraherad 2026-09-03 (kort `mcp-plan-to-snapshot`) för att server-vägen
+ * behöver SAMMA urval som klienten men en annan skrivstrategi (bygga ett färskt
+ * träd i stället för att smälta in i ett befintligt bibliotek). Att låta
+ * servern skriva av urvalet hade gett två bilder av samma regel — precis det
+ * som gjorde att `labelStyle` ärvdes från fel lager i går.
+ *
+ * @returns {{column: string, role: string, records: object[]}[]} en post per bildkolumn
+ */
+export function collectImageRecords(headers = [], rows = []) {
+  const imageCols = headers
+    .map((h, i) => ({ header: h, index: i }))
+    .filter(({ header }) => header?.type === 'image-library');
+  if (!imageCols.length) return [];
+
+  const skuIdx = findSkuColIndex(headers);
+  const catIdx = findCategoryColIndex(headers);
+
+  return imageCols.map(({ header, index }) => {
+    const role = header.imageRole || 'main';
+    const records = [];
+    for (const row of rows) {
+      const cell = (row?.cells?.[index] ?? '').toString().trim();
+      if (!cell || !URL_RE.test(cell)) continue;
+      const sku = skuIdx >= 0 ? (row.cells?.[skuIdx] ?? '').toString().trim() : '';
+      const category = catIdx >= 0 ? (row.cells?.[catIdx] ?? '').toString().trim() : '';
+      records.push({
+        name: fileNameFromUrl(cell),
+        src: cell,
+        source: 'url',
+        tags: {
+          roles: [role],
+          skus: sku ? [sku] : [],
+          categories: category ? [category] : [],
+          tags: [],
+          autoTagged: true,
+        },
+      });
+    }
+    return { column: header.name || `Column ${index + 1}`, role, records };
+  }).filter((c) => c.records.length);
+}
+
 // Find or create a top-level folder with the given name, returning its id.
 function ensureFolder(name) {
   const store = useImageStore.getState();
@@ -90,14 +136,11 @@ function ensureSubfolder(parentId, name) {
 export function mirrorCsvImagesToLibrary(headers, rows, options = {}) {
   const rootName = options.rootFolderName || 'CSV Import';
 
-  const imageCols = headers
-    .map((h, i) => ({ header: h, index: i }))
-    .filter(({ header }) => header.type === 'image-library');
-
-  if (imageCols.length === 0) return 0;
-
-  const skuIdx = findSkuColIndex(headers);
-  const catIdx = findCategoryColIndex(headers);
+  // Urvalet är REGELN och bor i collectImageRecords — delad med server-vägen
+  // (planToSnapshot). Här finns bara SKRIVSTRATEGIN: smält in i det befintliga
+  // biblioteket via storens publika actions.
+  const columns = collectImageRecords(headers, rows);
+  if (!columns.length) return 0;
 
   const rootId = ensureFolder(rootName);
   if (!rootId) return 0;
@@ -105,31 +148,11 @@ export function mirrorCsvImagesToLibrary(headers, rows, options = {}) {
   let created = 0;
   const store = useImageStore.getState();
 
-  for (const { header, index } of imageCols) {
-    const folderId = ensureSubfolder(rootId, header.name || `Column ${index + 1}`);
+  for (const col of columns) {
+    const folderId = ensureSubfolder(rootId, col.column);
     if (!folderId) continue;
-
-    const role = header.imageRole || 'main';
-
-    for (const row of rows) {
-      const cell = (row.cells?.[index] ?? '').toString().trim();
-      if (!cell || !URL_RE.test(cell)) continue;
-
-      const sku = skuIdx >= 0 ? (row.cells?.[skuIdx] ?? '').toString().trim() : '';
-      const category = catIdx >= 0 ? (row.cells?.[catIdx] ?? '').toString().trim() : '';
-
-      store.addImage(folderId, {
-        name: fileNameFromUrl(cell),
-        src: cell,
-        source: 'url',
-        tags: {
-          roles: [role],
-          skus: sku ? [sku] : [],
-          categories: category ? [category] : [],
-          tags: [],
-          autoTagged: true,
-        },
-      });
+    for (const rec of col.records) {
+      store.addImage(folderId, rec);
       created++;
     }
   }

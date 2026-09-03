@@ -2,145 +2,13 @@ import { create } from 'zustand';
 import { saveStore } from '../lib/cloudStorage';
 import { catalogKey } from '../lib/workspaceKey';
 import { defaultCoverFields } from '../lib/coverObjects';
+// Nolltillståndet bor i en REN modul (src/data/catalogDefaults.js) så att
+// server-vägen (planToSnapshot → MCP/Shopify) kan komponera samma katalog utan
+// att dra in den här storen — och därmed utan cloudStorage/supabase. EN
+// definition, två konsumenter, noll kopior.
+import { defaultDocumentStyles, defaultSpecialPages, defaultPageOrder } from '../data/catalogDefaults';
 import { takeUndoSnapshot, performUndo, performRedo } from '../lib/undoBus';
 import { isRowAnchorPageId, makeRowAnchorPage, rowIdFromAnchorPageId } from '../lib/rowAnchorPages';
-import { dispositionById } from '../data/dispositions';
-
-// 🔑 EN NY KATALOG SKA SE UT SOM EN LOOKBOOK, INTE SOM ETT KALKYLARK.
-//
-// `layout: 'table'` var defaulten fram till 2026-09-02 (kortet
-// `default-lookbook-overlay`, Calles beslut). En färsk katalog mötte alltså
-// personan — en icke-teknisk lyxvarumärkes-grundare — med rader och kolumner,
-// vilket är anti-WOW för precis den blick vi bygger för. Formen IMPORTERAS ur
-// upplägg-registret och handkopieras aldrig: `dispositions.js` är sanningen om
-// vad "Lookbook" betyder, och en avskriven kopia här hade drivit isär från
-// pickern som visar aktivt upplägg (mallparitets-läxan, samma defektklass som
-// paritetsregistrets handskrivna enum-lista 2026-09-02).
-//
-// `categoryHeaderStyle: 'overlay'` är Calles medvetna override av lookbookens
-// egna 'inline'. Utan kategoribild degraderar overlay MÄTT till ett färgband
-// (CategoryHeader.jsx: minHeight 80 + headerBg-fyllning i stället för 180 px
-// foto) — och färg som kapitelavdelare är vad 3 av 6 riktiga kataloger i
-// referensmaterialet gör, så bildlösheten är ett godtagbart golv, inte en bugg.
-//
-// BLAST RADIUS, mätt: lagrade `documentStyles` persisteras i sin HELHET, så
-// befintliga kataloger är orörda. Mallar och demo-seeds sätter egna värden och
-// vinner där de gäller — generate-vägen väljer MALL, och mallens layout står
-// alltså kvar (en mall är ett sparat handarbete; att låta en default köra över
-// den vore att bryta samma regel). Det här träffar nya varumärken,
-// gäst-sandlådan och verktygets URL-import — precis WOW-ytorna.
-const baseDocumentStyles = {
-  fontFamily: 'Arial',
-  fontSize: 12,
-  headerFontFamily: 'Arial',
-  headerFontSize: 13,
-  headerBold: true,
-  headerBg: '#f3f4f6',
-  headerColor: '#374151',
-  cellColor: '#000000',
-  borderColor: '#d1d5db',
-  tableBorderStyle: 'cells', // 'cells' | 'rows' | 'none'
-  groupHeaderBg: '#eef2ff',
-  groupHeaderColor: '#3730a3',
-  pageMargin: 24,
-  catalogBgColor: '#ffffff', // global page background — per-page customBg overrides this
-  productImageSize: 40,
-  categoryImageSize: 32,
-  // Hide "PRODUKTNAMN:", "PRIS (SEK):" prefixes from Cards/Grid/Editorial by default.
-  // Users can re-enable in the column panel.
-  hideColumnHeaders: true,
-  // Table layout's <thead> is a SEPARATE decision — a table without column
-  // titles is unreadable, so it defaults to visible. (Until 2026-08-23 the
-  // table read hideColumnHeaders, i.e. the card-field-prefix flag, so every
-  // table catalog silently shipped headerless against the intent stated
-  // above. Own key = the two can no longer leak into each other.)
-  tableHeaderHidden: false,
-  categoryHeaderStyle: 'inline', // inline, banner, editorial, overlay, full-page
-  productNameTransform: 'none', // none, uppercase, capitalize
-  productNameSpacing: 0, // letter-spacing in em * 100 (e.g. 8 = 0.08em)
-  // Per-role typography — null = inherit from global body/header defaults
-  nameFontFamily: null,
-  nameFontSize: null,
-  nameFontWeight: '600',
-  nameColor: null,
-  priceFontFamily: null,
-  priceFontSize: null,
-  priceFontWeight: '400',
-  priceColor: null,
-  priceLetterSpacing: 0,
-  descFontFamily: null,
-  descFontSize: null,
-  descFontWeight: '400',
-  descFontStyle: 'italic', // italic, normal
-  descColor: null,
-  descOpacity: 80, // 0-100
-  // productMeta — secondary cells (SKU, Category labels, etc). Independent
-  // keys so meta-typography no longer rides on Price's settings.
-  metaFontFamily: null,
-  metaFontSize: null,
-  metaFontWeight: '400',
-  metaColor: null,
-  metaLetterSpacing: 0,
-  // Special-page semantic text roles — shared across ALL special pages
-  // (Front / Collection / Brand / Back / TOC). Three universal roles instead
-  // of one per page+slot, so a single "Description" style drives the brand
-  // story, collection blurb and closing message at once. null = inherit from
-  // the role base in lib/pageTextStyle.js (which itself cascades to
-  // header*/body fonts). Resolved size = base × S/M/L scale + per-element px
-  // override; see pageTextStyle().
-  pageTitleFontFamily: null,
-  pageTitleFontSize: null,
-  pageTitleFontWeight: null,
-  pageTitleColor: null,
-  pageEyebrowFontFamily: null,
-  pageEyebrowFontSize: null,
-  pageEyebrowFontWeight: null,
-  pageEyebrowColor: null,
-  pageDescFontFamily: null,
-  pageDescFontSize: null,
-  pageDescFontWeight: null,
-  pageDescColor: null,
-  pageDescFontStyle: null, // italic | normal
-  productImageRatio: '3:4', // 1:1, 3:4, 4:3, 16:9
-  productImageFocalX: 50, // object-position x% (0=left, 100=right)
-  productImageFocalY: 50, // object-position y% (0=top, 100=bottom)
-  heroFullBleed: false,   // remove card padding/borders, image extends to edges
-  cardDensity: 'normal', // normal, minimal
-  featuredMode: 'none', // none, first-in-category, every-nth
-  featuredNth: 5, // when featuredMode is every-nth
-  layout: 'table',
-  cardsPerRow: 3,
-  rowGap: 12,     // vertical gap between rows/cards (px)
-  columnGap: 12,  // horizontal gap between columns/cards (px)
-  sectionSpacing: 16, // extra space before category headers (px)
-  // Master header/footer
-  headerLogoEnabled: false,
-  headerLogoPosition: 'left', // left, center, right
-  headerLayout: 'center', // center, left, right, space-between
-  footerLayout: 'center',
-  // Page numbers
-  showPageNumbers: true,
-  pageNumberPosition: 'bottom-center', // bottom-left, bottom-center, bottom-right
-  pageNumberFormat: 'plain', // plain, dash, of-total (matches Inspector PageNumberBody)
-  // Master elements (repeat on every data page)
-  showHeader: false,
-  headerContent: '', // text shown in header area
-  headerHeight: 24,
-  showFooter: false,
-  footerContent: '',
-  footerHeight: 24,
-};
-
-// Lookbook-formen läggs SIST så den vinner över tabell-arvet i basen (layout,
-// cardsPerRow, rowGap, columnGap, sectionSpacing m.fl.). Egen sats och inte en
-// spread inne i literalen: det senare gav `no-dupe-keys` på categoryHeaderStyle,
-// och en dubblettnyckel som "råkar" fungera på nyckelordning är exakt den sorts
-// tyst beroende som spricker vid nästa omflyttning.
-const defaultDocumentStyles = {
-  ...baseDocumentStyles,
-  ...(dispositionById('lookbook')?.form || {}),
-  categoryHeaderStyle: 'overlay',
-};
 
 function loadFromStorage() {
   try {
@@ -163,62 +31,12 @@ function persist(get) {
   saveStore(key, data);
 }
 
-const defaultSpecialPages = {
-  page_front: {
-    id: 'page_front',
-    type: 'front',
-    label: 'Front Page',
-    enabled: false,
-    elements: [],
-    coverFields: defaultCoverFields(),
-  },
-  page_toc: {
-    id: 'page_toc',
-    type: 'toc',
-    label: 'Table of Contents',
-    enabled: false,
-    elements: [],
-    tocAutoGenerated: true,
-  },
-  page_back: {
-    id: 'page_back',
-    type: 'back',
-    label: 'Back Page',
-    enabled: false,
-    elements: [],
-    coverFields: defaultCoverFields(),
-  },
-  page_brand: {
-    id: 'page_brand',
-    type: 'brand',
-    label: 'Brand Introduction',
-    enabled: false,
-    elements: [],
-  },
-  page_season: {
-    id: 'page_season',
-    type: 'season',
-    label: 'Collection',
-    enabled: false,
-    elements: [],
-  },
-};
-
-const defaultPageOrder = [
-  { id: 'page_front', type: 'special' },
-  { id: 'page_toc', type: 'special' },
-  { id: 'page_brand', type: 'special' },
-  { id: 'page_season', type: 'special' },
-  { id: '__data_pages__', type: 'data' },
-  { id: 'page_back', type: 'special' },
-];
-
 const stored = loadFromStorage();
 
 // Migrate: add missing special pages for existing stored data
 for (const key of ['page_back', 'page_brand', 'page_season']) {
   if (stored?.specialPages && !stored.specialPages[key]) {
-    stored.specialPages[key] = defaultSpecialPages[key];
+    stored.specialPages[key] = defaultSpecialPages()[key];
   }
 }
 // Migrate: the Front AND Back pages now render as ONE structured cover and
@@ -274,10 +92,10 @@ if (stored?.pageOrder) {
 // alltså inte en gissning — det är den enda läsning som finns.
 const repairedPageOrder = Array.isArray(stored?.pageOrder) && stored.pageOrder.length
   ? stored.pageOrder
-  : [...defaultPageOrder];
+  : [...defaultPageOrder()];
 const repairedSpecialPages = stored?.specialPages && Object.keys(stored.specialPages).length
   ? stored.specialPages
-  : { ...defaultSpecialPages };
+  : { ...defaultSpecialPages() };
 
 const useCatalogPageStore = create((set, get) => ({
   specialPages: repairedSpecialPages,
@@ -720,11 +538,11 @@ const useCatalogPageStore = create((set, get) => ({
   // the brand profile instead of carrying over a previous brand's elements.
   resetPagesForGuest() {
     const pages = {};
-    for (const [k, v] of Object.entries(defaultSpecialPages)) pages[k] = { ...v, elements: [] };
+    for (const [k, v] of Object.entries(defaultSpecialPages())) pages[k] = { ...v, elements: [] };
     if (pages.page_front) { pages.page_front.enabled = true; pages.page_front.coverFields = defaultCoverFields(); }
     if (pages.page_back) pages.page_back.coverFields = defaultCoverFields();
     if (pages.page_season) pages.page_season.enabled = true;
-    set({ specialPages: pages, pageOrder: [...defaultPageOrder] });
+    set({ specialPages: pages, pageOrder: [...defaultPageOrder()] });
   },
 
   // --- Phase 4: per-element style overrides ---
