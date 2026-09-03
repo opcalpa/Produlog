@@ -445,6 +445,98 @@ ett svar) och kortmallen. Reglerna för dagens förstavy bor i `src/lib/firstVie
 summan går att läsa på ETT ställe. Kandidaturen till portföljen (`~/.claude/skills/starta-projekt`)
 lämnas till Calle — den är hans, inte Produlogs.
 
+## ▶ DELBAR URL SOM GTM-MOTOR 2026-09-03 — Fable-dom på Calles PLG-riktning
+
+Calles riktning: delningsbar URL som alternativ till PDF, "smart likt Canvas delningsbara
+presentationer", diskret Powered by som inloopande trafikkälla — "får ej kännas för
+plottriga eller reklamiga, då används dom inte". Steg 2 (kommentarer/frågor/ordrar) parkerat
+som riktning.
+
+**Mätningen som vänder bilden: steg 1 är redan till 80 % BYGGD.** `shareCatalog.js` +
+`SharePanel` + `ShareViewer` finns i prod med lösenord, utgångsdatum, view_count,
+"Prepared for {namn}"-remsa, linesheet-läge, OG-fält i databasen — och en "Powered by
+Produlog"-rad finns REDAN, diskret, med opt-out. Snyggheten är gratis: vyn renderar samma
+katalogmotor som appen (`CatalogPage forceBare`), ingen andra renderare.
+
+**Men PLG-loopen läcker i båda ändar, mätt:**
+1. **Länkförhandsvisningen är DÖD.** `/share/:id` serveras som ren SPA — ingen middleware,
+   och index.html bär inte ens statiska og:-taggar. `og_title/og_description/og_image`
+   lagras i databasen men SERVERAS ALDRIG. När hon klistrar sin länk i WhatsApp/LinkedIn/
+   mejl visas ett tomt kort — och förhandsvisningskortet i mottagarens chatt ÄR
+   PR-ögonblicket, viktigare än någon footer. Canva-jämförelsens hela magi bor där.
+2. **Badge-klicket är omätbart och länken oaddresserad.** "Powered by Produlog" pekar på
+   getprodulog.com utan ref/UTM och utan event. Även när loopen fungerar kan vi aldrig SE
+   den — och `show_powered_by` är en fri kryssruta, så gratiskontot kan stänga av
+   growth-loopens enda motor.
+
+Domen: bygg INTE en ny delningsupplevelse. Laga de två läckorna i den som finns.
+
+---
+id: share-og-preview
+status: todo
+priority: P1
+tags: [growth, share, plg]
+created: 2026-09-03
+---
+## Länkförhandsvisningen — PR-ögonblicket som aldrig serveras
+**Mätt:** OG-fälten lagras (`p_og_title/description/image` i shareCatalog.js) men ingen
+kod serverar dem; `functions/` har bara capture-site + render-pdf, ingen `_middleware`.
+En delad katalog ser ut som ingenting i varje chatt och feed.
+**Exakt fix:** CF Pages Function för `/share/:id` (eller `_middleware.js` med path-vakt)
+som hämtar `get_shared_catalog_meta` (RPC:n finns, respekterar expiry) och injicerar
+og:title = katalogens titel, og:description, og:image = og_image eller omslagsbilden ur
+snapshotten, twitter:card = summary_large_image — och därefter serverar SPA:n orörd.
+Crawlers kör inte JS; människan märker ingen skillnad.
+**Vakt:** curl -A WhatsApp/Slackbot mot en riktig share-URL visar taggarna; expirerad länk
+ger generiska taggar (aldrig läcka titel efter utgång). Lösenordsskyddad länk: og_title
+men ALDRIG og_image (bilden är innehåll).
+**End user:** hon klistrar in länken till en kund och det som dyker upp är hennes omslag
+och hennes varumärkesnamn — inte en tom ruta. Katalogen ser ut som något innan någon
+ens klickat.
+
+---
+id: share-powered-by-loop
+status: todo
+priority: P1
+tags: [growth, share, plg]
+created: 2026-09-03
+---
+## Powered by-raden — från artighet till mätbar loop
+**Mätt:** raden finns och är rätt diskret (en tunn rad under katalogen, opt-out i
+SharePanel). Men länken är naken (ingen ref/UTM), klicket fyras aldrig som event, och
+landningen är generiska startsidan.
+**Exakt fix (skär inget, mäter allt):**
+1. Länken blir `getprodulog.com/?ref=share&sid=<share-id>` + eventet `share_badge_click`
+   i share_events-mönstret (tabellen finns i prod). Utan mätning finns ingen loop, bara
+   en förhoppning.
+2. Copy: "Made with Produlog — create yours" (EN rad, samma typsnitt/ton som i dag;
+   "create yours" är den enda tillagda gesten). Ingen bar, ingen banner, inga färger —
+   Calles egen regel: känns det reklamigt används det inte.
+3. Landningen för ?ref=share möter MOTTAGAREN, inte handlaren: hero-varianten leder med
+   "Gör en sån här för din butik" + butiks-URL-fältet (dörren finns). Mottagaren av en
+   katalog är per definition i branschen — det är den varmaste trafik vi någonsin får.
+4. **Badge-policyn är Calles beslut, kortet ändrar den INTE:** i dag kan alla stänga av.
+   Klassisk PLG låter gratis = badge på, av = betald förmån. Skriv beslutet i
+   pricing-kortet när det tas — här bara mätningen som gör beslutet informerat.
+**End user (mottagaren):** en stilla rad längst ned som säger var katalogen är gjord —
+klickar hon är hon ett URL-fält från sin egen.
+
+---
+id: share-review-loop
+status: todo
+priority: P3
+tags: [growth, share, idea]
+created: 2026-09-03
+---
+## Steg 2, parkerad: katalogen som samtalsyta — kommentarer, frågor, ordrar
+Calles riktning 2026-09-03: mottagaren ska kunna kommentera taggade produkter, ställa
+frågor, lägga ordrar; kontoägaren ser och besvarar från sitt konto; åtkomst via inbjudan
+eller öppen URL. **Parkerad med flit:** det är en andra produkt ovanpå den första, och
+Thor-domen gäller — inga nya ytor före tio användarsamtal. När den väcks: bygg på
+share_events-mönstret (append-only händelser per share-id) + linesheet-läget som redan
+finns (grossist-flödet ÄR order-flödets förälder). Väck kortet först när ett riktigt
+samtal (Håkan?) uttryckligen ber om det — då finns beviset, inte bara idén.
+
 ## ▶ MCP-SERVERN 2026-09-03 — Fable-arkitektur, Opus exekverar (EFTER Håkan)
 
 Domen: `specs/mcp-server-2026-09.md`. En mening: MCP-servern är en tunn orkestrering av
