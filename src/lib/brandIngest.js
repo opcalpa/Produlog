@@ -426,6 +426,10 @@ export async function captureSiteDesign(url, { skipVlm = false } = {}) {
       // Loggan finns bara i DOM-vägen — VLM:en ser den på skärmdumpen men kan
       // inte lämna ifrån sig en bild. Den rider därför med oavsett källa.
       if (d.logo) s.logo = d.logo;
+      // Sajtens egna stora bilder (miljö/kampanj/lookbook) — samma skäl som
+      // loggan: de finns bara i DOM-vägen, VLM:en kan se dem men inte lämna
+      // ifrån sig en URL. `ur-site-images-never-harvested`.
+      if (Array.isArray(d.images) && d.images.length) s.images = d.images;
       return { spec: s, source: 'hybrid' };
     }
     if (vlm.error === 'LOGIN_REQUIRED' && !(d.headingFont || d.bodyFont)) return { error: 'LOGIN_REQUIRED' };
@@ -438,6 +442,7 @@ export async function captureSiteDesign(url, { skipVlm = false } = {}) {
         bodyFont: d.bodyFont || 'Inter', headingFont: d.headingFont || d.bodyFont || 'Inter',
         spacing: 'normal', description: `Captured from ${host}`,
         logo: d.logo || undefined,
+        images: Array.isArray(d.images) && d.images.length ? d.images : undefined,
       },
       source: 'dom',
     };

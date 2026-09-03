@@ -29,7 +29,7 @@ import useCatalogPageStore from '../store/useCatalogPageStore';
 import useProfileStore from '../store/useProfileStore';
 import { categoryColumnsOf } from './categoryColumns';
 import { groupingFromHeaders } from './grouping';
-import { pickCoverImage } from '../agent/coverCandidates';
+import { pickCoverImage, pickSiteCoverImage } from '../agent/coverCandidates';
 import { canWrite, makeSource } from './brandSources';
 
 /**
@@ -85,6 +85,107 @@ export function seedCoverImage(headers = [], rows = []) {
   const img = pickCoverImage(headers, rows);
   if (img) cps.setPageColors('page_front', { heroImage: img });
   return img;
+}
+
+/**
+ * Omslagsbilden ur butikens EGEN sajt — miljöbilden i stället för packshoten.
+ *
+ * 🔑 KORTET `ur-site-images-never-harvested`. `capture-site` skördar numera
+ * sajtens stora bilder (hjältebanner, lookbook, kampanj); den här dörren är
+ * det enda stället de skrivs till omslaget.
+ *
+ * ORDNINGSPROBLEMET, och varför vakten ser ut som den gör: `seedCoverImage`
+ * körs SYNKRONT när produkterna landar och sätter en packshot ur datat.
+ * Sajtavläsningen kommer 10–40 s senare. En ren "bara om tomt"-vakt (den
+ * `adoptSiteLogo` har) hade därför ALLTID sagt nej, och skörden blivit en gren
+ * ingen läser — precis den defekt hela dagen handlat om.
+ *
+ * Vakten jämför i stället med vad VÅR EGEN automatik skulle ha valt. Är
+ * omslaget exakt `pickCoverImage(headers, rows)` är det vårt förslag och får
+ * bytas mot ett bättre. Har hon valt något annat — en annan produktbild, en
+ * uppladdning, en bild ur biblioteket — matchar det inte, och vi rör det
+ * aldrig. Ingen dold provenienskedja, ingen modulglobal: frågan "är det här
+ * vårt eller hennes?" besvaras genom att ställa den till samma funktion som
+ * gjorde valet.
+ *
+ * @param {Array} siteImages  kandidater ur spec.images
+ * @param {object[]} headers
+ * @param {object[]} rows
+ * @returns {boolean} skrevs omslaget?
+ */
+export function adoptSiteCoverImage(siteImages, headers = [], rows = []) {
+  const next = pickSiteCoverImage(siteImages);
+  if (!next) return false;
+  const cps = useCatalogPageStore.getState();
+  const front = cps.specialPages?.page_front;
+  if (!front) return false;
+  const current = String(front.heroImage || '').trim();
+  if (current) {
+    // Hennes bild är identitet; vår är ett förslag. Bara vårt eget förslag
+    // får bytas ut.
+    if (current !== pickCoverImage(headers, rows)) return false;
+    if (current === next) return false;
+  }
+  cps.setPageColors('page_front', { heroImage: next });
+  return true;
+}
+
+/**
+ * Sidhuvudet på produktsidorna — loggan och adressen, upprepat på varje sida.
+ *
+ * 🔑 KORTET `page-header-off-by-default` (Calle 2026-09-03: "många kataloger
+ * brukar väl ha sidhuvud med logga och kanske URL, fixar vi det?").
+ *
+ * Mätt: förmågan var HELT byggd — `PageHeaderBody` har på/av, logga, fritext,
+ * justering, färg, linje, höjd och offset, och `DocumentPreview` renderar den
+ * bara på `entry.type === 'data'`, alltså precis produktsidorna och aldrig
+ * specialsidorna. Den var bara avstängd (`showHeader: false`) och begravd i
+ * sidinspektorn. Calle byggde produkten och trodde inte att den fanns; starkare
+ * upptäcktsbevis finns inte.
+ *
+ * Roten var alltså inte kod utan DEFAULT + UPPTÄCKT, och därför gör den här
+ * funktionen det minsta som räcker: tänder sidhuvudet för en FÄRSK katalog,
+ * med det material importen just fått gratis — butikens logga och dess adress.
+ *
+ * INGEN TYST GLOBAL FLIP. Grinden är `fresh` (tom tabell före importen) hos
+ * anroparen — samma grind som redan tänder framsida och innehållsförteckning.
+ * En befintlig katalog rörs aldrig.
+ *
+ * 🔑 GRINDEN KAN INTE LÄSAS UR VÄRDET. `defaultDocumentStyles` sätter
+ * `showHeader: false`, så nyckeln finns ALLTID — en vakt av typen "rör inte om
+ * hon redan tagit ställning" hade gjort hela funktionen till en permanent
+ * no-op, precis den sortens tysta gren kortet finns för att avskaffa.
+ * `enableImportedSpecialPages` lutar sig på samma `fresh` av samma skäl.
+ *
+ * @returns {boolean} tändes sidhuvudet?
+ */
+export function seedPageHeader(url) {
+  const clean = String(url || '').trim();
+  if (!clean) return false;
+  const cps = useCatalogPageStore.getState();
+  const ds = cps.documentStyles || {};
+  // Idempotent på ett SPÅR, inte på `showHeader` (som alltid är satt).
+  // Ett tänt sidhuvud eller en skriven rubriktext betyder att någon — hon
+  // eller vi — redan bestämt hur den här sidan ska se ut. En omgenerering
+  // ska aldrig skriva över hennes text med butikens adress igen.
+  if (ds.showHeader || String(ds.headerContent || '').trim()) return false;
+  let host = '';
+  try {
+    host = new URL(/^https?:\/\//i.test(clean) ? clean : `https://${clean}`).hostname.replace(/^www\./i, '');
+  } catch {
+    return false;
+  }
+  if (!host) return false;
+  cps.setDocumentStyle({
+    showHeader: true,
+    headerLogoEnabled: true,
+    headerContent: host,
+    // Loggan i ena kanten, adressen i den andra — katalogens vanligaste
+    // sidhuvud, och ett klick från att bli något annat.
+    headerLayout: 'space-between',
+    headerLogoPosition: 'left',
+  });
+  return true;
 }
 
 /**
@@ -171,8 +272,8 @@ export function adoptSiteLogo(logo, ref) {
   return true;
 }
 
-export async function adoptSiteIdentity(url) {
-  const out = { logo: false, colors: false };
+export async function adoptSiteIdentity(url, { headers = [], rows = [] } = {}) {
+  const out = { logo: false, colors: false, cover: false };
   const clean = String(url || '').trim();
   if (!clean) return out;
   const target = /^https?:\/\//i.test(clean) ? clean : `https://${clean}`;
@@ -196,6 +297,10 @@ export async function adoptSiteIdentity(url) {
   const profile = useProfileStore.getState();
 
   out.logo = adoptSiteLogo(spec.logo, target);
+
+  // Sajtens egen kampanj-/lookbook-bild slår packshoten `seedCoverImage` hann
+  // sätta några sekunder tidigare. Gardad: bara VÅRT eget förslag byts ut.
+  out.cover = adoptSiteCoverImage(spec.images, headers, rows);
 
   // Paletten fylls bara när den är tom. Den är BrandKit-material här, inte en
   // omstilning av katalogen: ingen `setDocumentStyle`, se doc-kommentaren.
@@ -268,15 +373,20 @@ export async function fetchSiteLogo(url) {
  * @param {boolean} [p.fresh]    tabellen var tom före importen
  */
 export function finishImport({ headers = [], rows = [], brandName = '', url = '', fresh = false } = {}) {
-  const result = { brandName: false, cover: '', pages: [], chapters: false };
+  const result = { brandName: false, cover: '', pages: [], chapters: false, header: false };
   result.brandName = seedBrandName(brandName);
   if (fresh) {
     result.chapters = seedChapters(headers);
     result.pages = enableImportedSpecialPages(headers);
+    // Sidhuvudet bär loggan och adressen — båda kommer ur just den här
+    // importen, så det är här de finns att sätta.
+    result.header = seedPageHeader(url);
   }
   result.cover = seedCoverImage(headers, rows);
   // Fire-and-forget: loggan får aldrig fördröja att produkterna syns.
-  if (url) adoptSiteIdentity(url).catch(() => { /* best-effort */ });
+  // `headers`/`rows` följer med så omslagsdörren kan avgöra om den packshot
+  // som redan sitter där är vårt eget förslag eller hennes val.
+  if (url) adoptSiteIdentity(url, { headers, rows }).catch(() => { /* best-effort */ });
   return result;
 }
 

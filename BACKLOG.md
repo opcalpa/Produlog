@@ -887,6 +887,297 @@ bara bevisen, aldrig plattformen. En ny källa = en adapter som fyller i vad den
 2) `ur-goatlane-empty-collection-page` → 3) `ur-goatlane-chapter-order` (MÄT var sorteringen bor
 först) → 4) `ur-goatlane-cover-void` (huvudnumret) → 5) `ur-goatlane-image-fail-placeholder`.
 
+## ▶ CALLES FEM FYND 2026-09-03b — kapitelnamnet, lookbook-tätheten, sidhuvudet, bildväljarna
+
+Calle satt i goatlane-katalogen och lämnade fem punkter. Fable mätte varje i kod. **Två av fem var
+inte det de såg ut som:** sidhuvudet med logga och URL är REDAN byggt (och avstängt), och
+omslagets logga-kryss är REDAN ibockat som default. Båda är alltså upptäcktsproblem, inte
+byggproblem, och de får kort som skär i synlighet — aldrig i existens (skyddsräcke 1).
+
+---
+id: cat-rename-uncategorized-noop
+status: todo
+priority: P1
+tags: [bug, catalog, data, trust]
+created: 2026-09-03
+---
+## Att döpa om (Uncategorized) gör ingenting — och rutan säger det utan att någon förstår det
+**Calle 2026-09-03, skärmdump:** skrev "Caps" i DATA ▸ NAME på kapitlet `(UNCATEGORIZED)`.
+Rubriken i katalogen ändrades inte. Under fältet stod `Renames 0 product rows on save.`
+**Mätt — TVÅ oberoende rötter, båda tysta:**
+1. `(Uncategorized)` är en SYNTETISK etikett, inte ett värde. `CatalogPage.jsx:1295` skriver
+   `categoryName: label || '(Uncategorized)'` — raderna bär en TOM cell. `productsInCategory`
+   (deriveCategories.js:74) jämför `cell.trim() === cat.name`, alltså `'' === '(Uncategorized)'`
+   → 0 träffar. Därav nollan i hjälptexten. Även om allt annat fungerat hade den bytt namn på
+   noll rader.
+2. Kolumnen går inte att hitta. `selectionBodies.jsx:38` faller tillbaka på ett påhittat objekt
+   `{ key: info.name, count: 0 }` UTAN `colIndex`, eftersom `deriveCategories` aldrig producerar
+   en kategori med det namnet. Rad 52 läser då `headers[undefined]` och faller tillbaka på
+   `cat.key.split('::')[0]` = `'(Uncategorized)'` — ett kolumnnamn som inte finns.
+   `renameCategoryValue` (useTableStore.js:713) gör `if (colIdx < 0) return;` — **tyst retur,
+   inget kastat fel, ingen notis.** Samma defektklass som [reference_disconnected_control]:
+   kontrollen finns, den är bortkopplad, och den säger det inte.
+**Exakt fix — namnge tomrummet i stället för att låtsas att det är ett värde:**
+ · Den syntetiska bucketen får bära sin sanning: `{ key: '<colName>::', name: '', display:
+   '(Uncategorized)', colIndex }` — `colIndex` MÅSTE med, den är känd på anropsstället
+   (`categoryFromElementId` vet vilken kolumn raden hör till).
+ · `renameCategoryValue` accepterar tom sträng som `oldValue` (fyller alltså tomma celler).
+   Vakten `if (!v || v === oldValue) return` står kvar för det NYA värdet — man får fortfarande
+   inte döpa något till tomt.
+ · Hjälptexten räknar rätt: "Renames 14 product rows on save" för de faktiskt tomma cellerna.
+ · **Ingen tyst retur kvar i den vägen.** Kan omdöpningen inte utföras ska rutan säga varför,
+   inte se ut att lyckas.
+**Vakt:** e2e — importera data med tomma kategoriceller, markera `(Uncategorized)`-bandet i
+katalogen, skriv "Caps", tryck Enter; rubriken på canvas OCH cellerna i tabellen ska visa Caps.
+Plus unit-test som fäller varje `colIdx < 0`-retur som inte returnerar en orsak.
+**End user:** hon ser "(Uncategorized)" mitt i sin fina katalog, gör det enda rimliga — döper om
+det — och ingenting händer. Hon vet inte om hon gjorde fel eller om produkten är trasig.
+Det är den sortens tystnad som får någon att stänga fliken.
+
+---
+id: lookbook-min-two-rows
+status: todo
+priority: P2
+tags: [design, template, taste]
+created: 2026-09-03
+---
+## Lookbook-defaulten ska rymma minst TVÅ produktrader per sida (Calles smakbeslut)
+**Calle 2026-09-03:** "skulle vilja ändra default style lookbook till att visa åtminstone
+2 produktrader per sida".
+**Mätt (`src/data/dispositions.js:39-51`):** lookbook-formen är
+`cardsPerRow: 2, productImageRatio: '2:3', rowGap: 36, cardDensity: 'minimal'`. Kommentaren i
+filen säger rakt ut vad avsikten var: *"Två stora bilder per sida"* — alltså EN rad, två
+produkter, per sida. Det är ett medvetet val från modelookbok-referensen (Acne, COS, A.PRESSE),
+inte ett förbiseende, och nu ändrar Calle det.
+**🔑 MÄT, HÄRLED INTE ([reference_measure_dont_derive]).** Hur många rader som ryms är resultatet
+av paginerarens DOM-mätning, inte av en formel över `productImageRatio`. Räkna INTE fram ett
+nytt ratio-värde på papper — ändra, rendera, och räkna raderna i `[data-page]`.
+**Exakt fix (i den ordningen, sluta vid första som ger 2 rader):**
+1. `productImageRatio: '2:3'` → `'3:4'`. Bilden är fortfarande stående och lookbook-lik;
+   2:3 är det som äter höjden.
+2. Räcker inte det: `rowGap: 36` → 24.
+3. Sist och bara om det behövs: `cardsPerRow` 2 → 3 (ändrar karaktären mest — 3 breda kolumner
+   är inte längre "modelookbook", det är Classic grid, och då har vi tappat varför spaken finns).
+**Vakt:** e2e som renderar en katalog med ≥8 produkter i lookbook-default och räknar renderade
+kortrader på sida 1 — `>= 2`. Plus: mät de andra dispositionerna i samma svep och skriv siffran
+i testet, så nästa ändring av `productImageRatio` inte tyst tar bort raden igen.
+**Handarbetsgrinden:** alla tre nycklar (`productImageRatio`, `rowGap`, `cardsPerRow`) har redan
+synliga kontroller i inspektorn (PER ROW-reglaget, SPACING, IMAGES) — ingen ny kontroll behövs,
+grinden passeras.
+**End user:** hennes katalog blir hälften så många sidor och känns som en katalog i stället för
+en bildbanksrulle. Två produkter per sida på 24 produkter = 12 sidor att bläddra igenom.
+
+---
+id: page-header-off-by-default
+status: todo
+priority: P2
+tags: [plg, discovery, catalog]
+created: 2026-09-03
+---
+## Sidhuvudet med logga och URL finns redan — färdigbyggt, avstängt, och ingen hittar det
+**Calle 2026-09-03:** "många kataloger brukar väl ha sidhuvud (Ej specialsidor) med logga och
+kanske URL, fixar vi det?"
+**Mätt: JA, det är redan byggt — inget saknas.** `PageHeaderBody` (pageBodies.jsx:60) har
+på/av, logga på/av, fritext, justering (inkl. space-between), textfärg, linje på/av med egen
+färg, höjd och offset. `DocumentPreview.jsx:761` renderar det på `entry.type === 'data'` —
+alltså exakt produktsidorna och INTE specialsidorna, precis som Calle vill ha det. Paginerarens
+`headerReserve` (rad 232) drar av höjden, så texten kolliderar inte med innehållet. Sidfot och
+sidnummer finns i samma familj.
+**Roten är alltså inte kod utan default + upptäckt:** `showHeader: false` och
+`headerLogoEnabled: false` (catalogDefaults.js:116-129), och kontrollen bor i sidinspektorn dit
+man bara når genom att markera rätt sak. Calle — som byggt produkten — trodde den inte fanns.
+Det är det starkast tänkbara upptäcktsbeviset.
+**Exakt fix:**
+1. **Ingen tyst default-flip.** Att slå på `showHeader` för alla vore att ändra varje befintlig
+   katalog bakom ryggen på ägaren. I stället: `finishImport` sätter sidhuvudet PÅ för en FÄRSK
+   katalog (samma `fresh`-grind som redan tänder framsida och innehållsförteckning), med
+   `headerLogoEnabled: true` och `headerContent` = webbadressen importen kom från. Butiken gav
+   oss både loggan och adressen — det är dem sidhuvudet är till för.
+2. `headerLogoPosition` (catalogDefaults.js:118) är en **DÖD NYCKEL** — den sätts men läses
+   ingenstans i hela src/ (mätt). Antingen bygg kontrollen bredvid `headerLayout`, eller stryk
+   nyckeln. Handarbetsgrindens regel, ordagrant.
+3. PLG-grinden: yta · gest · tillstånd · mätning måste fyllas i kortet innan det stängs — en
+   förmåga utan upptäckt finns inte, och den här har levt osedd tillräckligt länge.
+**WOW-grinden:** rör INTE en förstavy, sidhuvudet syns först när det finns produktsidor.
+Ingen ny CTA tillkommer.
+**End user:** varje uppslag bär hennes logga och hennes adress — så en utskriven sida som
+hamnar på en inköpares skrivbord fortfarande säger vem den kommer från och var man hittar henne.
+I dag går den möjligheten att missa helt.
+
+---
+id: image-picker-one-shell
+status: todo
+priority: P3
+tags: [design, ui, consistency]
+created: 2026-09-03
+---
+## Bildväljarna är sjutton ytor i minst tre olika skal — och samma färgbugg har bitit två gånger
+**Calle 2026-09-03 (skärmdump på logga-popovern):** "skulle vilja förbättra UI på dessa add image
+popups som finns här o var … så att stilen blir mer app enhetlig och designad".
+**Mätt:** 17 komponenter under `src/components/` läser bildfiler (`FileReader`/`readAsDataURL`).
+De bär minst tre olika skal: den mörka inline-blocket i `CategoryRowInspector` (UPLOAD-knapp +
+"Paste image URL"-fält), den VITA Tailwind-popovern i `PageImagePicker` (Calles skärmdump), och
+modalen i `UploadAndCreateColumnModal`. Alla tre erbjuder i praktiken samma tre handlingar:
+bibliotek · uppladdning · adress.
+**🔑 Det är redan bevisat dyrt, inte bara fult.** Kommentaren i `PageImagePicker.jsx:115-127`
+dokumenterar att en vit popover inne i den mörka editorn ärvde `--fg` och blev nästan osynlig —
+och säger uttryckligen *"AddImageDialogs `light`-flikar bär redan samma lärdom, det här är andra
+gången samma regel biter"*. Två färgbuggar ur samma inkonsekvens.
+**Exakt fix:** EN komponent (`<ImageSourcePicker>`) med tre gester och ett skal som följer
+app-chromet, som de andra ytorna renderar. Varianter styrs av props (`compact` för inspektorn,
+`popover` för canvas), aldrig av att skalet byggs om lokalt. Den bär också den fjärde gesten som
+i dag bara finns på ett ställe: "Fetch from my website".
+**Ordning:** detta är ett P3-städkort och ska INTE tränga före de tre P1:orna
+(`ur-site-images-never-harvested`, `ur-lifestyle-cut-by-product-cap`, `cat-rename-uncategorized-noop`).
+Skriv det när en av dem ändå rör en bildväljare, så refaktorn betalar sig direkt.
+**Underlag krävs:** ingen ny bildväljare designas utan referensbilder ([feedback_catalog_design]).
+UI-KÄNSLAN (hittar hon den, känns den lätt att ta i) verifieras av Cowork, inte av DOM-mätning
+härifrån ([feedback_cowork_for_ux_feel]).
+**End user:** samma handling ser likadan ut var hon än står, så hon lär sig den EN gång.
+I dag ser "lägg till en bild" olika ut beroende på var i produkten hon råkar befinna sig.
+
+---
+## ▶ GOATLANE-OMTAGET 2026-09-03 — Calle importerade igen, omslaget bar packshot och ingen logga
+
+Calle körde om importen (skärmdump: framsida = dimmad packshot på grått, "GOATLANE" i mallens
+font, ingen logotyp) och ställde två frågor: **var är loggan?** och **finns det inga miljöbilder
+på sajten vi kan använda?** Fable mätte båda mot prod och mot goatlane.com samma dag.
+
+**Svaret på fråga 2 är JA, det finns gott om dem — vi ser dem bara aldrig.** Två oberoende hål,
+ett i varje källa: produktfeedens miljöbilder klipps bort av produkttaket, och sajtens EGNA
+lookbook-bilder samlas aldrig in över huvud taget. Korten nedan tar ett hål var.
+Fråga 1 är HALVT mätt och kortet säger uttryckligen var mätningen tar slut.
+
+---
+id: ur-lifestyle-cut-by-product-cap
+status: todo
+priority: P1
+tags: [user-research, ingest, cover, bug]
+created: 2026-09-03
+---
+## Alla 28 miljöbilder ligger bortom produkt 24 — taket klipper bort exakt det omslaget behöver
+**Mätt 2026-09-03 mot goatlane.com/products.json (76 produkter, 423 bilder):**
+`MOOD_HINT_RE` i `coverCandidates.js` fungerar — den matchar **28** bilder i feeden
+(`*_Lifestyle_1.png` osv). Men `MAX_PRODUCTS = 24` i `supabase/functions/ingest-store/index.ts:32`
+skär tabellen vid produkt 24, och **den första miljöbilden sitter på produkt 29 av 76**
+("Goat Signature Socks"). Antal miljöbilder som överlever in i den importerade tabellen: **0**.
+Slice-gränsen `imgs.slice(1, 6)` i storeProducts.js är oskyldig — miljöbilderna sitter på plats
+1–5 i sina produkters bildserier (mätt: {1:7, 2:10, 3:1, 4:1, 5:4, 10:4, 11:1}); det är
+uteslutande produkttaket som fäller dem. Fem produkter till hade räckt.
+Miljöbild-före-packshot-regeln är alltså inte trasig, den får aldrig något att välja på.
+**Exakt fix — höj inte taket blint, det är där för budgeten (dörr 3 hämtar en sida PER produkt):**
+1. Taket gäller hur många produkter som IMPORTERAS. Låt bild-skörden gå bredare än raderna:
+   Shopify-vägen läser redan `products.json?limit=250` i ETT anrop — plocka ut
+   miljöbildskandidater ur HELA svaret (regexen finns) och skicka dem som ett eget fält
+   (`coverCandidates: string[]`, max ~8) vid sidan av produkterna. Noll extra hämtningar,
+   noll extra budget, källneutralt: JSON-LD-vägen fyller i vad den kan, tomt är ett giltigt svar.
+2. `seedCoverImage` föredrar det fältet före `pickCoverImage(headers, rows)`. Tabellen förblir
+   24 produkter — det är bara omslagets urval som slutar vara gisslan under produkttaket.
+3. Rör INTE `MAX_PRODUCTS` i det här kortet. Att 24 av 76 produkter är ett tyst tak är ett eget,
+   större problem (`ur-product-cap-is-silent`) och de ska inte lösas i samma commit.
+**Vakt:** unit-test som matar hela goatlane-`products.json` (fixtur) genom skörden och kräver
+≥1 kandidat med `Lifestyle` i namnet, samt att kandidaterna INTE påverkas av `limit`. Plus ett
+test på en butik helt utan miljöbilder → tom lista, aldrig en packshot smugglad in som "mood".
+**End user:** hennes omslag blir bilden där någon BÄR skon i verkligheten, inte produktkortet
+mot vitt — samma bild hon själv skulle ha valt. I dag ser omslaget ut som en lagerhylla trots att
+butiken är full av kampanjbilder.
+
+---
+id: ur-site-images-never-harvested
+status: todo
+priority: P1
+tags: [user-research, ingest, cover, wow]
+created: 2026-09-03
+---
+## Sajtens egna lookbook-bilder samlas aldrig in — `capture-site` returnerar noll bildkandidater
+**Mätt 2026-09-03, curl mot prod `/api/capture-site` för goatlane.com:** svaret bär `logo`,
+`screenshotBase64`, typsnitt, fyra färger och `signals` — och **ingen enda bild-URL**.
+`heroImageShare: 1` och `hasOgImage: false` beräknas som METRIK och kastas; funktionen tittar
+bokstavligen på bilderna, mäter deras yta, och lämnar dem sedan kvar.
+**Vad vi går miste om (mätt i sidans HTML, 33 unika basbilder):**
+`SJD_WARDROBE_LOOKBOOK_NAVY_EDIT_2/3/5.jpg` (butikens egen lookbook — miljöbilder, exakt det
+Calle frågar efter), `Frame-36.jpg` (serveras i 2669×1454, alltså en liggande hjältebanner),
+`Frame_78433.jpg` (1080×1778, stående hjälte), `Group_5672/5674/5679/5680.jpg`.
+Sajten leder alltså med miljöbilder på förstasidan medan vår framsida visar en packshot.
+**Exakt fix:** `capture-site` returnerar `images: [{src, w, h, area, role}]` — de N största
+`<img>/<picture>/video-poster` i DOM:en som redan mäts på rad 297–304 (ytan beräknas ju där),
+absoluta https-URL:er, sorterade på renderad yta. Ingen ny hämtning, ingen ny sidladdning:
+uppgifterna finns redan i samma `evaluate`-svep.
+**Tre uteslutningar, alla mätta på just den här sidan:**
+ · loggan själv (samma URL som `logo`) — annars blir omslagsbilden ordmärket;
+ · press-emblem: `Forbes*.png`, `Golf_Monthly.png`, `My_Golf_Spy.png`, `Skratch*.png` — de bor i
+   ett "som setts i"-band och är någon ANNANS varumärke. Grinden är inte en namnlista utan
+   renderad yta + att de sitter i ett vågrätt band av likstora bilder;
+ · allt under ~600 px bredd (ikoner, betalmärken, tumnaglar).
+**Vakt:** curl mot goatlane.com måste ge ≥3 kandidater där minst en heter `LOOKBOOK`, och noll
+press-emblem. Plus en sajt utan stora bilder → tom lista (tomt är ett svar, aldrig en gissning).
+Bilderna returneras som URL:er, aldrig base64: `embedLogo`-vägen finns för loggan för att den ska
+in i localStorage, en omslagsbild ska inte det.
+**Kopplar till** `wow-cover-blur-lifestyle` (som redan äger blur-bakom-loggan) — det kortet får
+äntligen något att lägga bakom. Bygg det här FÖRST, annars har det inget råmaterial.
+**End user:** hon klistrar in sin adress och får tillbaka sin EGEN kampanjbild på omslaget — den
+hon redan valt att möta kunder med på sajten. Ingen uppladdning, inget bildval, inget arbete.
+
+---
+id: ur-cover-logo-missing-goatlane
+status: todo
+priority: P1
+tags: [user-research, cover, bug, trust]
+created: 2026-09-03
+---
+## Loggan hämtas korrekt av prod — men står inte på omslaget. Roten ÄNNU INTE mätt
+**Calle 2026-09-03, skärmdump:** framsidan visar "GOATLANE" i mallens font, ingen logotyp.
+**Vad som ÄR mätt (och alltså kan avfärdas):**
+ · Avläsningen fungerar. `curl` mot prod `/api/capture-site` ger `logo` = 136 638 tecken base64,
+   `logoFrom: 'named'`. Avkodad och OKULÄRT VERIFIERAD: rätt logotyp (bocken + ordmärket
+   GOATLANE), 4899×2549 px, 102 kB — väl under `LOGO_MAX_BYTES` (250 kB). Storleksgrinden fäller
+   den alltså inte.
+ · Renderingen fungerar. `FrontCoverContent.jsx:85` `showLogo = pageColors.includeLogo !== false
+   && Boolean(logoSrc)` — `includeLogo` har ingen default som är `false` (bara `elementBodies`
+   sätter den). Loggan är svart på transparent, men alla fyra renderingsgrenar bär
+   `filter: onDark ? 'brightness(0) invert(1)'`, så svart-på-mörkt inverteras till vitt.
+   Det här är alltså INTE svart-på-svart-defekten igen.
+ · Båda dörrarna anropar skrivningen: `OnboardingWizard.jsx:763` och `afterImport.js:279`
+   (`finishImport` → `adoptSiteIdentity`) går genom samma gardade `adoptSiteLogo`.
+**Vad som ÅTERSTÅR — två kandidater, ingen av dem avgjord:**
+ A. `adoptSiteLogo` returnerar false i tysthet. Tre tysta `return false`: redan satt `brandLogo`,
+    `canWrite('logo', brandFieldSources, src)` nekar, eller tom sträng. Ingen av dem loggar.
+ B. Skrivningen sker men överlever inte. `persist()` lägger hela 136 kB-data-URL:en i
+    `localStorage['produlog-profile']` — nära kvoten tillsammans med katalogen, och ett kastat
+    `setItem` skulle ta med sig HELA profilskrivningen. Samma klass som
+    `enterGuestMode`-reseedningen (2026-08-28).
+**🔑 Den här mätningen KUNDE inte göras i dag:** gästkvoten för `ingest-store` var slut
+(5/dygn/IP, Calle förbrukade den), så flödet gick inte att köra om från Code.
+**Nästa mätning (30 sekunder, avgör A vs B):** öppna katalogen i Chrome, konsolen, kör
+`JSON.parse(localStorage['produlog-profile']).brandLogo?.length` och `.brandFieldSources`.
+Ett tal ≈136 000 → loggan ÄR skriven och kortet flyttar till renderingen. `undefined`/0 → A,
+och då är fixen att `adoptSiteLogo` slutar vara tyst.
+**Exakt fix oavsett utfall (den bär båda grenarna):** `adoptSiteLogo` returnerar en ORSAK
+(`'written' | 'already-set' | 'owned-by-user' | 'empty' | 'storage-failed'`) i stället för en
+boolean, och `persist()` fångar `QuotaExceededError` explicit. Kvittoraden i onboardingen
+(`logoRead`) finns redan — den ska kunna säga "loggan hittades men kunde inte sparas" i stället
+för att visa `found` medan omslaget står tomt. Samma regel som
+[reference_disconnected_control]: bygg grenen ELLER blockera synligt, aldrig tyst.
+**End user:** hon ser sitt eget märke på omslaget i stället för sitt namn i vår font — och om
+något går fel får hon veta det, i stället för att tro att vi inte hittade hennes logga.
+
+---
+id: ur-product-cap-is-silent
+status: todo
+priority: P1
+tags: [user-research, ingest, trust]
+created: 2026-09-03
+---
+## 24 av 76 produkter importeras — och ingenting säger det
+**Mätt:** `MAX_PRODUCTS = 24` (ingest-store:32) är ett hårt tak för ALLA, gäst som inloggad.
+goatlane.com har 76 produkter i `products.json`; katalogen får 24. Inget kvitto nämner det.
+Taket är rimligt (dörr 3 hämtar en sida per produkt, 40 s budget) — TYSTNADEN är defekten.
+**Exakt fix:** svaret bär redan `total` (rad 286). Låt importkvittot säga
+"24 av 76 produkter — importera resten" och gör resten till en synlig, upprepbar handling
+(nästa 24), i stället för ett tak hon aldrig får veta om. Sänk inte taket, dölj det inte.
+**End user:** hon får inte en katalog som tyst saknar två tredjedelar av sortimentet och som hon
+upptäcker först när en kund frågar efter en produkt som inte finns med.
+
 ---
 id: ur-goatlane-cover-void
 status: done

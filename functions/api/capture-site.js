@@ -115,6 +115,22 @@ export async function onRequestPost({ request, env }) {
     // Let webfonts settle so computed font-family reflects the real face.
     await page.evaluate(() => (document.fonts && document.fonts.ready) ? document.fonts.ready : null).catch(() => {});
 
+    // En snabb genomrullning innan mätningen. Bildskörden nedan läser i första
+    // hand `data-srcset` (lazysizes), men alla lazy-lösningar är inte den —
+    // mätt på goatlane.com bytte två av de fyra stora bilderna först ut sin
+    // 20 px-platshållare när de kom i närheten av vyn. Fyra steg med 200 ms är
+    // hela kostnaden, och sidan rullas tillbaka så mätningen av FÖRSTA skärmen
+    // (heroImageShare, inkShare, elementFromPoint-rutnätet) är oförändrad.
+    await page.evaluate(`(async () => {
+      const step = Math.round(window.innerHeight * 0.9);
+      for (let i = 1; i <= 4; i++) {
+        window.scrollTo(0, step * i);
+        await new Promise((r) => setTimeout(r, 200));
+      }
+      window.scrollTo(0, 0);
+      await new Promise((r) => setTimeout(r, 300));
+    })()`).catch(() => {});
+
     // IMPORTANT: this body runs INSIDE the page and is passed as a STRING, not a
     // function literal, on purpose. Cloudflare's Pages build (esbuild with
     // keepNames) wraps named function/arrow expressions with an `__name(...)`
@@ -305,6 +321,67 @@ export async function onRequestPost({ request, env }) {
       });
       const ogImage = pick('meta[property="og:image"], meta[name="og:image"]');
 
+      // ── BILDKANDIDATER: sajtens EGNA miljö- och kampanjbilder ─────────────
+      //
+      // Kortet 'ur-site-images-never-harvested' (Calle 2026-09-03: "vi har inte
+      // mojlighet att hitta nagra miljobilder pa den sidan?"). Fram till nu
+      // MATTE den har funktionen bildernas yta (heroImageShare ovan) och
+      // slangde sedan bilderna. Butiken ledde med sin lookbook pa forstasidan
+      // medan vart omslag visade en packshot.
+      //
+      // Tre saker MATTA pa goatlane.com 2026-09-03, alla tre nodvandiga:
+      //
+      // 1. RATT URL. De intressanta bilderna ar lazy-laddade: img.currentSrc ar
+      //    en 20 px LQIP-platshallare ("..._20x_crop_center.jpg", naturalWidth
+      //    20). Den riktiga adressen bor i data-srcset (lazysizes-konventionen,
+      //    inte Shopify-specifik) eller data-src. Att lita pa currentSrc hade
+      //    lagt en 20-pixels blur pa omslaget.
+      // 2. RATT STORLEK. Samma bilder har naturalWidth 20 men bar sin sanna
+      //    bredd i width-attributet (1912). Darfor max() av de tva - endera
+      //    ensam slanger antingen lookbooken eller slapper in platshallaren.
+      // 3. RATT URVAL. Ett breddgolv pa 600 renderade px (kortets forsta
+      //    forslag) hade slangt lookbooken, som renderas 398 px bred i tre
+      //    spalter. Renderad YTA skiljer i stallet: lookbook 215k, produkt-
+      //    tumnaglar 98k, press-emblem (Forbes, Golf Monthly, My Golf Spy)
+      //    langt darunder. Golvet gar mellan dem, mott och inte harlett.
+      const absUrl = (u) => { try { return new URL(u, location.href).href; } catch (e) { return ''; } };
+      const widestOf = (set) => {
+        if (!set) return '';
+        let best = '', bw = -1;
+        const parts = String(set).split(',');
+        for (let i = 0; i < parts.length; i++) {
+          const bits = parts[i].trim().split(/\\s+/);
+          if (!bits[0]) continue;
+          const w = bits[1] && bits[1].slice(-1) === 'w' ? parseInt(bits[1], 10) : 0;
+          if (w >= bw) { bw = w; best = bits[0]; }
+        }
+        return best;
+      };
+      const MIN_AREA = 120000;   // > produkttumnagel (98k), < lookbook (215k)
+      const MIN_INTRINSIC = 500; // en omslagsbild far inte vara en ikon
+      const imgSeen = {};
+      const candidates = [];
+      Array.prototype.slice.call(document.querySelectorAll('img')).forEach((el) => {
+        const r = el.getBoundingClientRect();
+        const rw = Math.round(r.width), rh = Math.round(r.height);
+        if (rw * rh < MIN_AREA) return;
+        const u = absUrl(
+          widestOf(el.getAttribute('srcset')) || widestOf(el.getAttribute('data-srcset'))
+          || el.getAttribute('data-src') || el.currentSrc || el.getAttribute('src') || '',
+        );
+        if (!u || u.slice(0, 4) !== 'http') return;
+        if (imgSeen[u]) return;
+        // Loggan ar inte en omslagsbild. Utan den har raden blir ordmarket
+        // storsta bilden pa manga sajter.
+        if (logo && u === logo) return;
+        const iw = Math.max(el.naturalWidth || 0, parseInt(el.getAttribute('width') || '0', 10) || 0);
+        const ih = Math.max(el.naturalHeight || 0, parseInt(el.getAttribute('height') || '0', 10) || 0);
+        if (iw < MIN_INTRINSIC) return;
+        imgSeen[u] = 1;
+        candidates.push({ src: u, w: iw, h: ih, area: rw * rh, alt: String(el.getAttribute('alt') || '').slice(0, 80) });
+      });
+      candidates.sort((a, b) => b.area - a.area);
+
       return {
         headingFont: firstFamily(h1cs && h1cs.fontFamily) || firstFamily(bodyCs && bodyCs.fontFamily) || null,
         bodyFont: firstFamily(paraCs && paraCs.fontFamily) || firstFamily(bodyCs && bodyCs.fontFamily) || null,
@@ -314,6 +391,10 @@ export async function onRequestPost({ request, env }) {
         accentColor: (btn && cs(btn) && toHex(cs(btn).backgroundColor)) || (linkCs && toHex(linkCs.color)) || null,
         logo: logo,
         logoFrom: logoFrom,
+        // Sajtens egna stora bilder, storst renderad yta forst. URL:er, aldrig
+        // base64: embedLogo-vagen finns for att loggan ska in i localStorage,
+        // en omslagsbild ska inte det. Tom lista ar ett giltigt svar.
+        images: candidates.slice(0, 8),
         // Råa formsignaler — vägs samman i src/lib/coverSignals.js.
         signals: {
           radiusPx: Math.round(radiusPx * 10) / 10,

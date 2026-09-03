@@ -17,7 +17,7 @@ import { sampleImageFolders } from '../../data/sampleImages';
 import { parseCSV } from '../../utils/csv';
 import { importProductsForReview, importProductsFromUrl, parseFeedText, brandFromTable } from '../../lib/feedImport';
 import { captureSiteDesign } from '../../lib/brandIngest';
-import { adoptSiteLogo } from '../../lib/afterImport';
+import { adoptSiteLogo, seedPageHeader, adoptSiteCoverImage } from '../../lib/afterImport';
 import useGuestModal from '../../store/useGuestModal';
 import { inferColumnTypes } from '../../utils/inferColumnTypes';
 import { mirrorCsvImagesToLibrary } from '../../utils/mirrorCsvImages';
@@ -750,7 +750,9 @@ function GenerateFlow({ onBack, onSkip, onGenerate, demoMode = false }) {
         // ingen läser — och sekunderna var själva buggen, se nedan.
         captureSiteDesign(cap, { skipVlm: true }).then((design) => {
           if (!design?.spec) { setLogoRead(design?.busy ? 'busy' : 'none'); return; }
-          setSiteIdentity({ logo: design.spec.logo || '', spec: design.spec });
+          // `url` bärs med: sidhuvudet på produktsidorna skriver butikens
+          // adress, och den är känd HÄR och ingen annanstans i generate-vägen.
+          setSiteIdentity({ logo: design.spec.logo || '', spec: design.spec, url: cap });
           // 🔑 SEN-BINDNING. `siteIdentity` lästes BARA i klick-ögonblicket
           // (runGenerate), och avläsningen tar 10–40 s: klickade hon innan den
           // löst försvann loggan tyst för alltid — state:n lästes aldrig om, och
@@ -761,6 +763,22 @@ function GenerateFlow({ onBack, onSkip, onGenerate, demoMode = false }) {
           // no-op i stället för en dubbelskrivning.
           setLogoRead(design.spec.logo ? 'found' : 'none');
           if (design.spec.logo) { try { adoptSiteLogo(design.spec.logo, cap); } catch { /* aldrig ett villkor */ } }
+          // Samma sen-bindning för sidhuvudet: löser avläsningen EFTER klicket
+          // bar `brandProfile` ingen adress, och då hade katalogen fått loggan
+          // men inget sidhuvud. Idempotent, så den gör ingenting när
+          // applyCatalogPlan redan hunnit sätta det.
+          try { seedPageHeader(cap); } catch { /* aldrig ett villkor */ }
+          // Sajtens egen kampanjbild på omslaget i stället för en packshot.
+          // Samma gardade dörr som verktygets importväg — dörrarna ska ge
+          // samma katalog. Byter bara ut vårt EGET automatiska val.
+          try {
+            // Tabellen läses ur STOREN, inte ur React-state: den här callbacken
+            // kan lösa både före och efter Generate, och storen är sann i båda
+            // lägena. Är tabellen tom är omslaget också tomt, och dörren
+            // skriver då bara rakt av.
+            const { headers: th, rows: tr } = useTableStore.getState();
+            adoptSiteCoverImage(design.spec.images, th || [], tr || []);
+          } catch { /* aldrig ett villkor */ }
         }).catch(() => { setLogoRead('none'); /* identiteten är en förbättring, aldrig ett villkor */ });
       }
     } catch {
@@ -1595,6 +1613,7 @@ export default function OnboardingWizard({ onComplete, demoMode = false }) {
       const brandProfile = (brandNameInput || siteIdentity) ? {
         ...(brandNameInput ? { brandName: brandNameInput } : {}),
         ...(siteIdentity?.logo ? { logo: siteIdentity.logo } : {}),
+        ...(siteIdentity?.url ? { siteUrl: siteIdentity.url } : {}),
         ...(siteIdentity?.spec?.accentColor ? {
           colors: [siteIdentity.spec.bgColor, siteIdentity.spec.textColor, siteIdentity.spec.accentColor].filter(Boolean),
         } : {}),

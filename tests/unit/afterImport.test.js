@@ -15,6 +15,8 @@ import {
   seedCoverImage,
   seedChapters,
   seedBrandName,
+  seedPageHeader,
+  adoptSiteCoverImage,
 } from '../../src/lib/afterImport';
 
 const H = (name, extra = {}) => ({ id: name, name, type: 'text', ...extra });
@@ -124,5 +126,122 @@ describe('seedBrandName', () => {
     useProfileStore.setState({ brandName: 'Aurora Ceramics' });
     expect(seedBrandName('Goatlane')).toBe(false);
     expect(useProfileStore.getState().brandName).toBe('Aurora Ceramics');
+  });
+});
+
+// KORTET `page-header-off-by-default` (Calle 2026-09-03: "många kataloger brukar
+// väl ha sidhuvud med logga och kanske URL, fixar vi det?").
+//
+// Förmågan var HELT byggd men avstängd — Calle byggde produkten och trodde inte
+// att den fanns. Testerna nedan låser de tre reglerna som gör att den kan tändas
+// utan att någonsin skriva över ett val användaren gjort.
+describe('seedPageHeader', () => {
+  beforeEach(() => {
+    const cps = useCatalogPageStore.getState();
+    useCatalogPageStore.setState({
+      documentStyles: { ...cps.documentStyles, showHeader: false, headerContent: '', headerLogoEnabled: false },
+    });
+  });
+
+  it('tänder sidhuvudet med loggan och butikens värdnamn', () => {
+    expect(seedPageHeader('https://goatlane.com/collections/all')).toBe(true);
+    const ds = useCatalogPageStore.getState().documentStyles;
+    expect(ds.showHeader).toBe(true);
+    expect(ds.headerLogoEnabled).toBe(true);
+    expect(ds.headerContent).toBe('goatlane.com');
+    expect(ds.headerLayout).toBe('space-between');
+  });
+
+  it('www strippas — adressen ska läsas, inte kopieras', () => {
+    seedPageHeader('www.goatlane.com');
+    expect(useCatalogPageStore.getState().documentStyles.headerContent).toBe('goatlane.com');
+  });
+
+  it('en andra körning rör ingenting — hennes text överlever en omgenerering', () => {
+    seedPageHeader('https://goatlane.com');
+    useCatalogPageStore.getState().setDocumentStyle({ headerContent: 'AW26 · Goatlane' });
+    expect(seedPageHeader('https://goatlane.com')).toBe(false);
+    expect(useCatalogPageStore.getState().documentStyles.headerContent).toBe('AW26 · Goatlane');
+  });
+
+  it('ett släckt sidhuvud med skriven text väcks inte igen', () => {
+    useCatalogPageStore.getState().setDocumentStyle({ showHeader: false, headerContent: 'Mitt eget' });
+    expect(seedPageHeader('https://goatlane.com')).toBe(false);
+  });
+
+  it('utan adress händer ingenting (CSV-importen har ingen)', () => {
+    expect(seedPageHeader('')).toBe(false);
+    expect(seedPageHeader('   ')).toBe(false);
+    expect(useCatalogPageStore.getState().documentStyles.showHeader).toBe(false);
+  });
+
+  it('en oläsbar adress fäller aldrig importen', () => {
+    expect(seedPageHeader('http://')).toBe(false);
+  });
+});
+
+// KORTET `ur-site-images-never-harvested` — sajtens egen kampanjbild på omslaget.
+//
+// Ordningsfällan som gör vakten icke-trivial: `seedCoverImage` sätter en
+// packshot SYNKRONT när produkterna landar; sajtavläsningen kommer 10–40 s
+// senare. En "bara om tomt"-vakt hade därför alltid sagt nej och skörden blivit
+// en gren ingen läser. Vakten frågar i stället om bilden som sitter där är VÅRT
+// eget val eller HENNES.
+describe('adoptSiteCoverImage', () => {
+  const IMG = 'https://cdn.example.com/product-1.jpg';
+  const SITE = 'https://cdn.example.com/LOOKBOOK_NAVY_2_1500x.jpg';
+  const headers = [
+    { id: 'n', name: 'Name', type: 'text' },
+    { id: 'i', name: 'Bild', type: 'image' },
+  ];
+  const rows = [{ id: 1, cells: ['Tour Edition', IMG] }];
+
+  beforeEach(() => {
+    const cps = useCatalogPageStore.getState();
+    useCatalogPageStore.setState({
+      specialPages: { ...cps.specialPages, page_front: { ...cps.specialPages.page_front, heroImage: undefined } },
+    });
+  });
+
+  const hero = () => useCatalogPageStore.getState().specialPages.page_front.heroImage;
+
+  it('skriver sajtens bild på ett tomt omslag', () => {
+    expect(adoptSiteCoverImage([{ src: SITE }], headers, rows)).toBe(true);
+    expect(hero()).toBe(SITE);
+  });
+
+  it('BYTER UT packshoten vi själva seedade — annars vore skörden en död gren', () => {
+    seedCoverImage(headers, rows);
+    expect(hero()).toBe(IMG);
+    expect(adoptSiteCoverImage([{ src: SITE }], headers, rows)).toBe(true);
+    expect(hero()).toBe(SITE);
+  });
+
+  it('rör ALDRIG en bild hon själv valt', () => {
+    useCatalogPageStore.getState().setPageColors('page_front', { heroImage: 'https://hennes.se/egen.jpg' });
+    expect(adoptSiteCoverImage([{ src: SITE }], headers, rows)).toBe(false);
+    expect(hero()).toBe('https://hennes.se/egen.jpg');
+  });
+
+  it('tom lista är ett giltigt svar — datats val står kvar', () => {
+    seedCoverImage(headers, rows);
+    expect(adoptSiteCoverImage([], headers, rows)).toBe(false);
+    expect(adoptSiteCoverImage(undefined, headers, rows)).toBe(false);
+    expect(hero()).toBe(IMG);
+  });
+
+  it('bara http(s) — en data:-URL eller en relativ sökväg släpps aldrig igenom', () => {
+    expect(adoptSiteCoverImage([{ src: 'data:image/png;base64,AAA' }, { src: '/rel.jpg' }], headers, rows)).toBe(false);
+    expect(hero()).toBeFalsy();
+  });
+
+  it('accepterar både strängar och objekt (serverns form kan ändras)', () => {
+    expect(adoptSiteCoverImage([SITE], headers, rows)).toBe(true);
+    expect(hero()).toBe(SITE);
+  });
+
+  it('en andra körning med samma bild skriver inte om', () => {
+    adoptSiteCoverImage([{ src: SITE }], headers, rows);
+    expect(adoptSiteCoverImage([{ src: SITE }], headers, rows)).toBe(false);
   });
 });

@@ -101,3 +101,37 @@ export function coverCandidates(headers = [], rows = [], limit = 5) {
 export function pickCoverImage(headers, rows) {
   return coverCandidates(headers, rows, 1)[0] || '';
 }
+
+/**
+ * Bästa omslagsbilden ur BUTIKENS EGEN SAJT, eller '' när avläsningen inte gav
+ * någon.
+ *
+ * 🔑 KORTET `ur-site-images-never-harvested` (Calle 2026-09-03: "vi har inte
+ * möjlighet att hitta några miljöbilder på den sidan som kan nyttjas på ex
+ * framsida osv?").
+ *
+ * Två helt olika källor, och sajtens går före. Skälet är inte att den är finare
+ * utan att den är KURATERAD: bilden butiken själv valt att möta besökare med på
+ * sin förstasida är per definition dess kampanjbild. Produkttabellens bilder är
+ * lagerhyllan — de hör till produktsidorna.
+ *
+ * Mätt på goatlane.com 2026-09-03: sajten ledde med en 2669×1454 hjältebanner
+ * och tre lookbook-bilder i 1912×2604, medan vårt omslag visade en packshot på
+ * vitt. Feedens 28 `Lifestyle`-bilder nådde oss inte heller, av ett helt annat
+ * skäl (produkttaket — `ur-lifestyle-cut-by-product-cap`). Två hål, ett i varje
+ * källa; det här kortet stoppar det ena.
+ *
+ * Ordningen är serverns: störst renderad yta först, alltså den bild butiken gav
+ * mest plats på sin egen sida. Tom lista är ett giltigt svar — då står datats
+ * val kvar precis som förr.
+ *
+ * @param {Array<{src:string}|string>} siteImages  kandidater från capture-site
+ * @returns {string}
+ */
+export function pickSiteCoverImage(siteImages = []) {
+  for (const c of siteImages || []) {
+    const src = typeof c === 'string' ? c : c?.src;
+    if (typeof src === 'string' && /^https?:\/\//i.test(src.trim())) return src.trim();
+  }
+  return '';
+}
