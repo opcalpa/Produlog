@@ -60,6 +60,11 @@ export default function ImportFromUrlDialog({ onClose, initialUrl = '' }) {
         // onboardingens feed-dörr.
         shopName: res.shopName || '',
         origin: res.origin || value,
+        // Miljöbildskandidater ur hela sortimentet (`ur-lifestyle-cut-by-product-cap`)
+        // och hur många produkter butiken FAKTISKT har (`ur-product-cap-is-silent`).
+        coverCandidates: res.coverCandidates || [],
+        count: res.count ?? (res.rows || []).length,
+        total: res.total ?? 0,
       });
     } catch {
       setError(t('importUrlFailed'));
@@ -102,6 +107,8 @@ export default function ImportFromUrlDialog({ onClose, initialUrl = '' }) {
         rows: pending.rows,
         brandName: pending.shopName || brandFromTable(finalHeaders, pending.rows),
         url: pending.origin,
+        // Miljöbilder ur HELA sortimentet — de klipps annars bort av produkttaket.
+        siteImages: pending.coverCandidates,
         fresh,
       });
     } catch { /* katalogens dressing får aldrig fälla en lyckad import */ }
@@ -128,6 +135,7 @@ export default function ImportFromUrlDialog({ onClose, initialUrl = '' }) {
             headers={pending.headers}
             rows={pending.rows}
             suggestions={pending.suggestions}
+            storeTotal={pending.total || 0}
             onConfirm={confirm}
             onCancel={() => setPending(null)}
           />

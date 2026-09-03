@@ -170,6 +170,12 @@ export async function importStoreAsTable(url) {
     // att resten av sortimentet försvann.
     count: data.count,
     total: data.total,
+    // Miljöbildskandidater ur HELA sortimentet — inte bara de importerade
+    // raderna. `MAX_PRODUCTS` klipper tabellen vid 24, och på goatlane.com
+    // sitter den första miljöbilden på produkt 29 av 76: utan det här fältet
+    // fick omslaget aldrig se en enda av butikens 28 kampanjbilder.
+    // Kortet `ur-lifestyle-cut-by-product-cap`.
+    coverCandidates: Array.isArray(data.coverCandidates) ? data.coverCandidates : [],
     shopName: data.shopName || '',
     guest: data.guest,
   };

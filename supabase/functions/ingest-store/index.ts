@@ -28,8 +28,21 @@ import {
 // tak än feeden, en total tidsbudget, och ett hårt tak på antal produkter.
 // Det är en MOCKUP-dörr — "se vad du kan bygga" — inte en synk.
 
-const VERSION = 'ingest-store:v6-variants';
+const VERSION = 'ingest-store:v7-cover-candidates';
 const MAX_PRODUCTS = 24;
+// Hur många miljöbildskandidater som följer med svaret. Omslaget behöver EN;
+// de övriga finns för att den första kan vara otillgänglig.
+const MAX_COVER_CANDIDATES = 8;
+
+// 🔑 SAMMA MÖNSTER SOM KLIENTENS `MOOD_HINT_RE` (src/agent/coverCandidates.js).
+//
+// Det här är en MEDVETEN DUBBLETT och den enda i vägen: en Deno-funktion kan
+// inte importera ur src/. Paritetstestet `moodPatternParity` i tests/unit läser
+// båda källorna och fäller varje avvikelse — utan det hade de två listorna
+// glidit isär tyst, vilket är precis den defektklass hela projektet blöder av.
+// Ändras den ena MÅSTE den andra ändras i samma commit.
+const MOOD_HINT_RE = /lifestyle|campaign|editorial|moodboard|mood[-_]|model|hero|worn|on[-_]?body|action|ambience|interior|milj(o|ö)/i;
+
 const MAX_SITEMAPS = 3;
 const CONCURRENCY = 6;
 const PAGE_TIMEOUT_MS = 8_000;
@@ -40,6 +53,48 @@ const MAX_SITEMAP_BYTES = 4 * 1024 * 1024;
 // Fältnamnen MÅSTE matcha UsageLimits (dailyPerUser/monthlyGlobal) — se ingest-feed.
 const LIMITS = { dailyPerUser: 30, monthlyGlobal: 3000 };
 const GUEST_LIMITS = { dailyPerUser: 5, monthlyGlobal: 500 };
+
+/**
+ * Miljöbildskandidater ur HELA butikssvaret — inte bara de produkter som ryms.
+ *
+ * 🔑 KORTET `ur-lifestyle-cut-by-product-cap` (Calle 2026-09-03: omslaget bar en
+ * packshot fast butiken är full av kampanjbilder).
+ *
+ * MÄTT på goatlane.com: feeden bär 76 produkter och 28 bilder som handlaren
+ * själv döpt till `*_Lifestyle_*`. Klientens miljöbildsregel fungerade — den
+ * fick bara aldrig något att välja på, för `MAX_PRODUCTS = 24` klipper
+ * tabellen vid produkt 24 och den FÖRSTA miljöbilden sitter på produkt 29 av
+ * 76. Antal som överlevde in i katalogen: noll. Fem produkter till hade räckt.
+ *
+ * Taket rörs INTE — det är där för budgeten (dörr 3 hämtar en sida PER produkt).
+ * Men bildskörden behöver inte lyda under det: Shopify- och Woo-vägarna har
+ * redan HELA listan i minnet från ETT anrop, så det här kostar noll extra
+ * hämtningar och noll extra budget. Bara raderna är begränsade av taket;
+ * omslagets urval slutar vara gisslan under det.
+ *
+ * Källneutralt: JSON-LD-vägen (dörr 3) har ingen full lista och skickar inget.
+ * Tom lista är ett giltigt svar.
+ */
+function moodImageCandidates(products: unknown[]): string[] {
+  const out: string[] = [];
+  const seen = new Set<string>();
+  for (const p of products || []) {
+    const imgs = (p as { images?: unknown }).images;
+    if (!Array.isArray(imgs)) continue;
+    for (const im of imgs) {
+      const src = typeof im === 'string' ? im : (im as { src?: unknown })?.src;
+      if (typeof src !== 'string' || !src) continue;
+      if (!/^https?:\/\//i.test(src)) continue;
+      const name = src.split('/').pop() || '';
+      if (!MOOD_HINT_RE.test(name)) continue;
+      if (seen.has(src)) continue;
+      seen.add(src);
+      out.push(src);
+      if (out.length >= MAX_COVER_CANDIDATES) return out;
+    }
+  }
+  return out;
+}
 
 type Platform = 'shopify' | 'woocommerce' | 'jsonld';
 
@@ -139,7 +194,7 @@ serve(async (req: Request) => {
             shopName = typeof m?.name === 'string' ? m.name : '';
           } catch { /* metan är en bonus, inte ett krav */ }
         }
-        return done('shopify', all.slice(0, want), all.length, { currency, shopName });
+        return done('shopify', all.slice(0, want), all.length, { currency, shopName, coverCandidates: moodImageCandidates(all) });
       }
     } else if (r.status === 403 || r.status === 429) {
       notes.push(`shopify:${r.status}`);
@@ -154,7 +209,7 @@ serve(async (req: Request) => {
       try { json = JSON.parse(r.text); } catch { /* inte Woo */ }
       if (looksLikeWooPayload(json)) {
         const all = json as unknown[];
-        return done('woocommerce', all.slice(0, want), all.length);
+        return done('woocommerce', all.slice(0, want), all.length, { coverCandidates: moodImageCandidates(all) });
       }
     }
   }
@@ -262,7 +317,7 @@ serve(async (req: Request) => {
     }));
   }
 
-  function done(platform: Platform, items: unknown[], total: number, extra: { currency?: string; shopName?: string } = {}) {
+  function done(platform: Platform, items: unknown[], total: number, extra: { currency?: string; shopName?: string; coverCandidates?: string[] } = {}) {
     if (!engine) engine = platform === 'shopify' ? 'shopify' : platform === 'woocommerce' ? 'woocommerce' : '';
     const host = (() => { try { return new URL(origin).host; } catch { return ''; } })();
 
@@ -291,6 +346,9 @@ serve(async (req: Request) => {
     return jsonResponse(req, {
       platform, engine, host, origin, items, count: items.length, total,
       currency: extra.currency || '', shopName: extra.shopName || '',
+      // Miljöbildskandidater ur HELA sortimentet, inte bara de importerade
+      // raderna — se moodImageCandidates. Tom lista är ett giltigt svar.
+      coverCandidates: extra.coverCandidates || [],
       elapsedMs: Date.now() - startedAt, guest: isGuest, notes, version: VERSION,
     });
   }

@@ -58,7 +58,16 @@ const SELECT_STYLE = {
   outline: 'none',
 };
 
-export default function ColumnReviewStep({ headers, rows, suggestions, onConfirm, onCancel }) {
+export default function ColumnReviewStep({
+  headers, rows, suggestions, onConfirm, onCancel,
+  // Hur många produkter butiken HAR. `MAX_PRODUCTS = 24` i ingest-store är ett
+  // hårt tak för alla, och fram till 2026-09-03 sa ingenting det: goatlane.com
+  // har 76 produkter, katalogen fick 24, och skillnaden syntes först när en
+  // kund frågade efter något som inte fanns med. Taket är rimligt (dörr 3
+  // hämtar en sida PER produkt) — TYSTNADEN var defekten.
+  // Kortet `ur-product-cap-is-silent`. 0 = okänt (CSV/fil har inget tak).
+  storeTotal = 0,
+}) {
   const t = useT();
   const [decisions, setDecisions] = useState(() => suggestions.map((s) => ({ ...s })));
 
@@ -101,6 +110,14 @@ export default function ColumnReviewStep({ headers, rows, suggestions, onConfirm
 
       <div className="pl-mono pl-caps" style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 14, fontSize: 10, color: 'var(--fg-3)' }}>
         <span>{headers.length} {t('reviewColumnsTotal')}</span>
+        {storeTotal > rows.length && (
+          <>
+            <span style={{ color: 'var(--fg-4)' }}>·</span>
+            <span data-import-cap-notice style={{ color: 'var(--warn)' }}>
+              {rows.length} {t('reviewOfProducts')} {storeTotal} {t('reviewProducts')}
+            </span>
+          </>
+        )}
         <span style={{ color: 'var(--fg-4)' }}>·</span>
         <span>{counts.text} text</span>
         <span style={{ color: 'var(--fg-4)' }}>·</span>

@@ -78,11 +78,14 @@ export function enableImportedSpecialPages(headers = []) {
  * Skriver aldrig över ett omslag användaren redan valt: hennes bild är
  * identitet, vår är ett förslag.
  */
-export function seedCoverImage(headers = [], rows = []) {
+export function seedCoverImage(headers = [], rows = [], siteImages = []) {
   const cps = useCatalogPageStore.getState();
   const front = cps.specialPages?.page_front;
   if (!front || front.heroImage) return '';
-  const img = pickCoverImage(headers, rows);
+  // Butikens egna miljöbilder går före tabellens packshots — de kommer med
+  // butikssvaret direkt (ur HELA sortimentet, inte bara de importerade
+  // raderna) och behöver därför ingen sen-bindning som sajtavläsningen.
+  const img = pickSiteCoverImage(siteImages) || pickCoverImage(headers, rows);
   if (img) cps.setPageColors('page_front', { heroImage: img });
   return img;
 }
@@ -100,13 +103,17 @@ export function seedCoverImage(headers = [], rows = []) {
  * `adoptSiteLogo` har) hade därför ALLTID sagt nej, och skörden blivit en gren
  * ingen läser — precis den defekt hela dagen handlat om.
  *
- * Vakten jämför i stället med vad VÅR EGEN automatik skulle ha valt. Är
- * omslaget exakt `pickCoverImage(headers, rows)` är det vårt förslag och får
- * bytas mot ett bättre. Har hon valt något annat — en annan produktbild, en
- * uppladdning, en bild ur biblioteket — matchar det inte, och vi rör det
- * aldrig. Ingen dold provenienskedja, ingen modulglobal: frågan "är det här
- * vårt eller hennes?" besvaras genom att ställa den till samma funktion som
- * gjorde valet.
+ * Vakten jämför i stället med PACKSHOT-FALLBACKEN, `pickCoverImage(headers,
+ * rows)`. Är det den som sitter där är omslaget vårt sämsta förslag och får
+ * bytas mot en riktig miljöbild. Allt annat lämnas:
+ *  · hennes egen bild (uppladdning, bibliotek, en annan produktbild) — den är
+ *    identitet och rörs aldrig;
+ *  · en miljöbild `seedCoverImage` redan hittat i butikssvarets
+ *    `coverCandidates` — den är också handlarens kampanjbild, och att byta
+ *    kampanjbild mot kampanjbild vore att kasta tärning åt henne.
+ *
+ * Ingen dold provenienskedja, ingen modulglobal: frågan "är det här vårt sämsta
+ * förslag?" besvaras genom att ställa den till funktionen som gjorde valet.
  *
  * @param {Array} siteImages  kandidater ur spec.images
  * @param {object[]} headers
@@ -372,7 +379,7 @@ export async function fetchSiteLogo(url) {
  * @param {string}  [p.url]      adressen importen kom från (identitetsavläsning)
  * @param {boolean} [p.fresh]    tabellen var tom före importen
  */
-export function finishImport({ headers = [], rows = [], brandName = '', url = '', fresh = false } = {}) {
+export function finishImport({ headers = [], rows = [], brandName = '', url = '', fresh = false, siteImages = [] } = {}) {
   const result = { brandName: false, cover: '', pages: [], chapters: false, header: false };
   result.brandName = seedBrandName(brandName);
   if (fresh) {
@@ -382,7 +389,7 @@ export function finishImport({ headers = [], rows = [], brandName = '', url = ''
     // importen, så det är här de finns att sätta.
     result.header = seedPageHeader(url);
   }
-  result.cover = seedCoverImage(headers, rows);
+  result.cover = seedCoverImage(headers, rows, siteImages);
   // Fire-and-forget: loggan får aldrig fördröja att produkterna syns.
   // `headers`/`rows` följer med så omslagsdörren kan avgöra om den packshot
   // som redan sitter där är vårt eget förslag eller hennes val.

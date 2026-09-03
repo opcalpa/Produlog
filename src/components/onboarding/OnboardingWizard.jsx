@@ -704,7 +704,10 @@ function GenerateFlow({ onBack, onSkip, onGenerate, demoMode = false }) {
         return;
       }
       if (table.error) { setFeedState({ loading: false, error: table.error }); return; }
-      setFeedTable({ headers: table.headers, rows: table.rows });
+      // `coverCandidates` = miljöbilder ur HELA sortimentet, inte bara de
+      // importerade raderna (`ur-lifestyle-cut-by-product-cap`). Bärs vidare
+      // så generate-vägen får samma omslag som verktygets importdörr.
+      setFeedTable({ headers: table.headers, rows: table.rows, coverCandidates: table.coverCandidates || [] });
       setFeedMeta({
         rows: table.rows.length,
         cols: table.headers.length,
@@ -1619,6 +1622,15 @@ export default function OnboardingWizard({ onComplete, demoMode = false }) {
         } : {}),
       } : undefined;
       const { decisions } = generateCatalog({ ...source, vibe, brandProfile });
+      // Butikens egna miljöbilder slår packshoten dirigenten just valde. Samma
+      // gardade dörr som verktygets importväg — den byter BARA ut vårt sämsta
+      // förslag, aldrig en bild hon valt.
+      if (feedTable?.coverCandidates?.length) {
+        try {
+          const { headers: th, rows: tr } = useTableStore.getState();
+          adoptSiteCoverImage(feedTable.coverCandidates, th || [], tr || []);
+        } catch { /* omslaget är en förbättring, aldrig ett villkor */ }
+      }
       // onboarding-visual-style-presets: a chosen preset applies its template +
       // curated palette AFTER the engine's vibe pick (the preset is the explicit
       // choice → it wins). Same public engine as the manual Design panel.
