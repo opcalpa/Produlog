@@ -39,10 +39,22 @@ export const DISPOSITIONS = [
     id: 'lookbook',
     labelKey: 'dispLookbook',
     descKey: 'dispLookbookDesc',
-    _reference: 'Modelookbooken: Acne, COS, A.PRESSE. Två stora bilder per sida, versaler, tunn bildtextremsa, ingen beskrivning.',
+    _reference: 'Modelookbooken: Acne, COS, A.PRESSE. Hög 2:3-beskärning, versaler, tunn bildtextremsa, ingen beskrivning.',
+    // 🔑 TVÅ RADER PER SIDA (kortet `lookbook-min-two-rows`, Calle 2026-09-03).
+    // Formen sa förut `cardsPerRow: 2` — "två stora bilder per sida" — vilket
+    // MÄTT i DOM:en gav exakt EN rad: kort 616 px i en grid med 1067 px höjd,
+    // så 8 produkter blev fyra datasidor med två produkter på var.
+    //
+    // Kortets egen receptordning (sänk `productImageRatio` till 3:4 först) FÖLL
+    // på mätningen: vid två kolumner är kortet 359 px brett, 3:4 ger 478 px bild
+    // + 78 px text = 556 px, och två rader (556×2 + 36 gap = 1148) ryms
+    // fortfarande inte i 1067. Inte heller en mindre `rowGap` räckte.
+    // Tre kolumner gör det: kort 233×427, två rader mätta på sidan, och den
+    // höga 2:3-beskärningen — lookbookens faktiska karaktär — står kvar orörd.
+    // Karaktären sitter i beskärningen och typografin, inte i kolumnantalet.
     engine: true,
     form: {
-      layout: 'grid', cardsPerRow: 2, labelStyle: 'caps',
+      layout: 'grid', cardsPerRow: 3, labelStyle: 'caps',
       productImageRatio: '2:3', cardDensity: 'minimal',
       rowGap: 36, columnGap: 20, sectionSpacing: 30,
       categoryHeaderStyle: 'inline', featuredMode: 'none',
