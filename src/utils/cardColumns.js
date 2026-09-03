@@ -165,6 +165,73 @@ export function isKeyCatalogColumn(header) {
   return isPriceHeader(header) && !isWholesaleName(name);
 }
 
+/**
+ * Rensa bort NYCKELKOLUMNER SOM ÄNDÅ ÄR BRUS PÅ ETT KORT.
+ *
+ * 🔑 Mätt på goatlane.com 2026-09-03, en riktig Shopify-butik. Varje produktkort
+ * såg ut så här:
+ *
+ *     Tour Edition Navy
+ *     20069,125-36 · 195 USD
+ *     156 USD
+ *
+ * Två fel, båda från att `isKeyCatalogColumn` säger ja till för mycket:
+ *
+ *  1. ARTIKELNUMRET stod som kortets mest framträdande sekundärtext. SKU är en
+ *     nyckelkolumn av goda skäl (den identifierar när inget namn finns, och den
+ *     är bildmatchningens join-nyckel) — men när det FINNS ett riktigt namn
+ *     tillför koden ingenting till en läsare. Den är intern lagerdata i en
+ *     lookbook.
+ *  2. TVÅ PRISER utan förklaring. Butiken hade både `Pris` och `Ordinarie pris`
+ *     (Shopifys compare-at), och båda renderades som jämbördiga värden. Det
+ *     läser inte som en rea utan som en bugg — priset är det som stänger
+ *     affären, och ett kort ska visa ETT.
+ *
+ * Regeln bor här och inte i CatalogPage av exakt samma skäl som
+ * `isKeyCatalogColumn` gör det: det här är fjärde gången en kolumnregel frestas
+ * att bli en lokal lista, och varje sådan lista driver isär i tysthet.
+ *
+ * Rensningen är ADDITIV i användarens riktning: kolumnerna finns kvar i
+ * väljaren och i tabellen, de auto-väljs bara inte in i katalogen — samma
+ * behandling grossistpriset redan har.
+ *
+ * @param {object[]} headers  hela header-listan
+ * @param {number[]} indices  index som annars skulle renderas
+ * @returns {number[]} samma lista, minus bruset
+ */
+export function pruneCardNoise(headers = [], indices = [], { minimal = false } = {}) {
+  const has = (pred) => indices.some((i) => headers[i] && pred(headers[i]));
+  const hasRealName = has((h) => NAME_PATTERNS.test((h.name || '').trim())
+    && !SKU_PATTERNS.test((h.name || '').trim()));
+
+  let seenPrice = false;
+  return indices.filter((i) => {
+    const h = headers[i];
+    if (!h) return false;
+    const name = (h.name || '').trim();
+    // 1. SKU faller i LOOKBOOK-läget (cardDensity 'minimal'), och bara när ett
+    //    riktigt namn bär identiteten.
+    //
+    //    Sömmen finns redan och är inte påhittad för det här: `minimal` ÄR
+    //    lookbooken (Nordic Minimal, Editorial m.fl.), där förlagorna visar namn
+    //    och pris och inget annat. `normal` är den tätare katalogen — och en
+    //    grossist som beställer ur den BEHÖVER artikelnumret; att tysta det där
+    //    hade varit att laga en fulhet genom att ta bort en funktion.
+    //    Mätt: goatlane kör minimal (koden 20069,125-36 skavde), Maja kör normal.
+    //    Utan namn är artikelnumret det enda som skiljer produkterna åt oavsett
+    //    läge, och stannar då alltid.
+    if (minimal && SKU_PATTERNS.test(name) && !NAME_PATTERNS.test(name) && hasRealName) return false;
+    // 2. Första prisspalten vinner; resten (compare-at, ordinarie, listpris)
+    //    auto-visas inte. Gäller ALLA lägen — två priser utan förklaring läser
+    //    som en bugg oavsett täthet, aldrig som en rea.
+    if (isPriceHeader(h)) {
+      if (seenPrice) return false;
+      seenPrice = true;
+    }
+    return true;
+  });
+}
+
 // Fallback name pick: first candidate whose header isn't SKU-ish AND isn't a
 // price column (a price fallback title rendered "349" as the product name on
 // name-less sheets — cowork R6b). If every text column looks like a code or

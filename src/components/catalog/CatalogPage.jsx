@@ -41,7 +41,7 @@ import EditorInspector from './EditorInspector';
 import ShapeInspector from './ShapeInspector';
 import CatalogSelectionStyles from './CatalogSelectionStyles';
 import useCatalogSelectionStore from '../../hooks/useCatalogSelection';
-import { SKU_PATTERNS, isKeyCatalogColumn, nameColumnIndex as pickNameColumnIndex, reorderCardFields } from '../../utils/cardColumns';
+import { SKU_PATTERNS, isKeyCatalogColumn, nameColumnIndex as pickNameColumnIndex, reorderCardFields, pruneCardNoise } from '../../utils/cardColumns';
 import { isLangVariant, availableCatalogLangs, activeLangVisibility, findLangVariantIndex } from '../../utils/langVariants';
 import DocumentPreview from './DocumentPreview';
 import GenerationSummaryRail from './GenerationSummaryRail';
@@ -213,9 +213,14 @@ export default function CatalogPage({ forceBare = false } = {}) {
     // Colour-swatch columns are display data (the chips), so always surface
     // them even when we fell back to the curated key-column set.
     const colorsIndices = allIndices.filter((i) => headers[i]?.type === 'colors' && !base.includes(i));
-    const withColors = [...base, ...colorsIndices];
+    // Rensa bort nyckelkolumner som ändå är brus PÅ ETT KORT: artikelnumret när
+    // ett riktigt namn finns, och varje prisspalt efter den första (compare-at).
+    // Mätt på goatlane.com 2026-09-03 — se pruneCardNoise. Körs EFTER
+    // >= 2-fallbacken ovan så urvalslogiken är oförändrad; det här tar bara bort
+    // brus ur den mängd som redan valts.
+    const withColors = pruneCardNoise(headers, [...base, ...colorsIndices], { minimal: documentStyles?.cardDensity === 'minimal' });
     return firstImage != null ? [firstImage, ...withColors] : withColors;
-  }, [catalogSelectedColumns, headers]);
+  }, [catalogSelectedColumns, headers, documentStyles?.cardDensity]);
 
   // Fas 3: språk katalogen kan visas i = original + varje översatt variant.
   const catalogLangs = useMemo(() => availableCatalogLangs(headers, t('catalogLangOriginal')), [headers, t]);
