@@ -473,7 +473,7 @@ Domen: bygg INTE en ny delningsupplevelse. Laga de två läckorna i den som finn
 
 ---
 id: share-og-preview
-status: todo
+status: done
 priority: P1
 tags: [growth, share, plg]
 created: 2026-09-03
@@ -496,7 +496,7 @@ ens klickat.
 
 ---
 id: share-powered-by-loop
-status: todo
+status: done
 priority: P1
 tags: [growth, share, plg]
 created: 2026-09-03
@@ -547,7 +547,7 @@ bär varningen själv.
 
 ---
 id: mcp-plan-to-snapshot
-status: todo
+status: done
 priority: P2
 tags: [integration, mcp, engine]
 created: 2026-09-03
@@ -896,7 +896,7 @@ byggproblem, och de får kort som skär i synlighet — aldrig i existens (skydd
 
 ---
 id: cat-rename-uncategorized-noop
-status: todo
+status: done
 priority: P1
 tags: [bug, catalog, data, trust]
 created: 2026-09-03
@@ -936,7 +936,7 @@ Det är den sortens tystnad som får någon att stänga fliken.
 
 ---
 id: lookbook-min-two-rows
-status: todo
+status: done
 priority: P2
 tags: [design, template, taste]
 created: 2026-09-03
@@ -969,7 +969,7 @@ en bildbanksrulle. Två produkter per sida på 24 produkter = 12 sidor att bläd
 
 ---
 id: page-header-off-by-default
-status: todo
+status: done
 priority: P2
 tags: [plg, discovery, catalog]
 created: 2026-09-03
@@ -1050,7 +1050,7 @@ Fråga 1 är HALVT mätt och kortet säger uttryckligen var mätningen tar slut.
 
 ---
 id: ur-lifestyle-cut-by-product-cap
-status: todo
+status: done
 priority: P1
 tags: [user-research, ingest, cover, bug]
 created: 2026-09-03
@@ -1084,7 +1084,7 @@ butiken är full av kampanjbilder.
 
 ---
 id: ur-site-images-never-harvested
-status: todo
+status: done
 priority: P1
 tags: [user-research, ingest, cover, wow]
 created: 2026-09-03
@@ -1163,7 +1163,7 @@ något går fel får hon veta det, i stället för att tro att vi inte hittade h
 
 ---
 id: ur-product-cap-is-silent
-status: todo
+status: done
 priority: P1
 tags: [user-research, ingest, trust]
 created: 2026-09-03
@@ -4251,7 +4251,7 @@ Calle körde `db push` + `functions deploy`. Verifierat mot prod med curl: anon-
 
 ---
 id: analyze-image-has-no-openai-key
-status: todo
+status: done
 priority: P1
 tags: [bug, ai, images, trust]
 created: 2026-08-25
