@@ -16,6 +16,7 @@ import ImageRecoveryOverlay from './ImageRecoveryOverlay';
 import useImageFailures from '../../store/useImageFailures';
 import CatalogContextMenu from './CatalogContextMenu';
 import TryThisCard from '../onboarding/TryThisCard';
+import SiteImagePicker from '../images/SiteImagePicker';
 import useImageLookup from '../../hooks/useImageLookup';
 import useAutoCutout from '../../hooks/useAutoCutout';
 import useUndoRedo from '../../hooks/useUndoRedo';
@@ -507,6 +508,17 @@ export default function CatalogPage({ forceBare = false } = {}) {
     const handler = () => setShowExport(true);
     window.addEventListener('produlog:open-export', handler);
     return () => window.removeEventListener('produlog:open-export', handler);
+  }, []);
+
+  // "Bilder från din sajt" (`mood-image-chooser`). Rutan monteras HÄR, inte i
+  // bildpanelen som äger raden: panelen finns bara medan dragspelssektionen är
+  // öppen, och tips-kortet (capability `site-images`) måste kunna öppna rutan
+  // även när den är stängd. En mount-punkt, ett event, ingen drift.
+  const [showSiteImages, setShowSiteImages] = useState(false);
+  useEffect(() => {
+    const handler = () => setShowSiteImages(true);
+    window.addEventListener('produlog:open-site-images', handler);
+    return () => window.removeEventListener('produlog:open-site-images', handler);
   }, []);
   const [showGrid, setShowGrid] = useState(false);
   const [presentationMode, setPresentationMode] = useState(false);
@@ -1885,6 +1897,7 @@ export default function CatalogPage({ forceBare = false } = {}) {
           style={{ position: 'fixed', left: 20, bottom: 20, zIndex: 400 }}
         />
       )}
+      {showSiteImages && <SiteImagePicker onClose={() => setShowSiteImages(false)} />}
     </div>
   );
 }

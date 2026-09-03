@@ -3,6 +3,7 @@ import useTableStore from '../../store/useTableStore';
 import useCatalogPageStore from '../../store/useCatalogPageStore';
 import useProfileStore from '../../store/useProfileStore';
 import usePlgStore from '../../store/usePlgStore';
+import useUiPrefsStore from '../../store/useUiPrefsStore';
 import { useT } from '../../i18n/useI18n';
 import { pickCapability } from '../../lib/capabilities';
 import { pickRenderer } from '../../lib/layoutNormalize';
@@ -33,6 +34,7 @@ export default function TryThisCard({ slot, suppressed = false, style }) {
   const documentStyles = useCatalogPageStore((s) => s.documentStyles);
   const brandLogo = useProfileStore((s) => s.brandLogo);
   const websiteUrl = useProfileStore((s) => s.websiteUrl);
+  const siteCandidates = useUiPrefsStore((s) => s.siteImageCandidates);
   const milestones = usePlgStore((s) => s.milestones);
   const cards = usePlgStore((s) => s.cards);
   const { isQuiet, noteShown, noteTried, noteDismissed } = usePlgStore.getState();
@@ -53,7 +55,9 @@ export default function TryThisCard({ slot, suppressed = false, style }) {
     // nameStyle (roleTypography.js:75) — inte ur mallens id, för hon kan ha
     // slagit av det själv och då finns det inget att tipsa om.
     namesUppercase: documentStyles?.productNameTransform === 'uppercase',
-  }), [rows, documentStyles, brandLogo, websiteUrl, milestones, slot]);
+    // Obesvarade bildkandidater från sajtavläsningen (`mood-image-chooser`).
+    siteImageCandidates: siteCandidates?.images?.length || 0,
+  }), [rows, documentStyles, brandLogo, websiteUrl, milestones, slot, siteCandidates]);
 
   // `cards` is in the dep list so the pick re-runs after a dismiss/try.
   const cap = useMemo(

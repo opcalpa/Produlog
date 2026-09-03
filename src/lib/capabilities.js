@@ -136,6 +136,24 @@ export const CAPABILITIES = [
     act: null, // gesten ÄR upptäckten; kortet namnger den bara
   },
   {
+    id: 'site-images',
+    slot: SLOTS.CATALOG_IDLE,
+    priority: 12,
+    labelKey: 'plgSiteImages',
+    gestureKey: 'plgSiteImagesGesture',
+    // `mood-image-chooser`: URL-importen skördar upp till 8 av sajtens egna
+    // kampanjbilder, tar den första till omslaget och lämnar resten. Rutan som
+    // visar dem bor i katalogens bildpanel, bakom en dragspelssektion — alltså
+    // upptäckbar bara för den som redan vet. Den här raden är den ytan som inte
+    // kräver det.
+    //
+    // Predikatet är SMALT: bara medan frågan är obesvarad. Svarar hon (lägger
+    // till eller hoppar över) nollas kandidaterna och kortet slutar vara
+    // valbart — inget minne att hålla synkat, tillståndet ÄR svaret.
+    when: (s) => s.onCatalog && s.siteImageCandidates > 0,
+    act: () => window.dispatchEvent(new CustomEvent('produlog:open-site-images')),
+  },
+  {
     id: 'save-template',
     slot: SLOTS.CATALOG_IDLE,
     priority: 30,

@@ -357,6 +357,34 @@ export async function onRequestPost({ request, env }) {
         }
         return best;
       };
+      // 4. RATT ANTAL. Dedupen var URL-baserad, och CDN:erna serverar SAMMA bild
+      //    pa flera adresser: goatlane gav bade Frame-36.jpg och
+      //    Frame-36_2669x1454_crop_center.jpg, BYTE-IDENTISKA (md5 60b42228),
+      //    sa 8 skordade var 7 unika. I bildvaljaren laser samma bild tva ganger
+      //    som ett fel i produkten. Storleksstampeln sist i filnamnet stryks
+      //    darfor fore jamforelsen - Shopify (_2669x1454_crop_center), WordPress
+      //    (-1024x768) och retina (@2x) foljer alla samma form.
+      //
+      // 🔑 MEDVETEN DUBBLETT av `SIZE_VARIANT_RE` i src/lib/siteImageCandidates.js.
+      // Den har strangen kors inne i en headless sida och kan varken importera
+      // eller testas; paritetstestet (tests/unit/siteImageVariantParity.test.js)
+      // jamfor de tva regex-litteralerna tecken for tecken. Samma losning som
+      // MOOD_HINT_RE i ingest-store.
+      const SIZE_VARIANT_RE = /([_-])\\d{2,5}x(\\d{2,5})?(_crop_[a-z]+)?$|@\\d{1,2}x$/;
+      const variantKey = (u) => {
+        var host = '', path = u;
+        try { var pu = new URL(u); host = pu.hostname.toLowerCase().replace(/^www\\./, ''); path = pu.pathname; }
+        catch (e) { path = String(u).split('?')[0].split('#')[0]; }
+        path = path.split('?')[0].split('#')[0].toLowerCase();
+        var parts = path.split('/');
+        var file = parts.pop() || '';
+        var dir = parts.join('/');
+        var dot = file.lastIndexOf('.');
+        if (dot > 0) file = file.slice(0, dot);
+        var prev;
+        do { prev = file; file = file.replace(SIZE_VARIANT_RE, ''); } while (file !== prev);
+        return host + dir + '/' + file;
+      };
       const MIN_AREA = 120000;   // > produkttumnagel (98k), < lookbook (215k)
       const MIN_INTRINSIC = 500; // en omslagsbild far inte vara en ikon
       const imgSeen = {};
@@ -370,14 +398,15 @@ export async function onRequestPost({ request, env }) {
           || el.getAttribute('data-src') || el.currentSrc || el.getAttribute('src') || '',
         );
         if (!u || u.slice(0, 4) !== 'http') return;
-        if (imgSeen[u]) return;
+        const key = variantKey(u);
+        if (imgSeen[key]) return;
         // Loggan ar inte en omslagsbild. Utan den har raden blir ordmarket
         // storsta bilden pa manga sajter.
         if (logo && u === logo) return;
         const iw = Math.max(el.naturalWidth || 0, parseInt(el.getAttribute('width') || '0', 10) || 0);
         const ih = Math.max(el.naturalHeight || 0, parseInt(el.getAttribute('height') || '0', 10) || 0);
         if (iw < MIN_INTRINSIC) return;
-        imgSeen[u] = 1;
+        imgSeen[key] = 1;
         candidates.push({ src: u, w: iw, h: ih, area: rw * rh, alt: String(el.getAttribute('alt') || '').slice(0, 80) });
       });
       candidates.sort((a, b) => b.area - a.area);

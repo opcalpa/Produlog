@@ -551,6 +551,59 @@ const useImageStore = create((set, get) => ({
     return folderNow?.images?.[folderNow.images.length - 1] || null;
   },
 
+  // Sajtens egna kampanjbilder in i biblioteket — kortet `mood-image-chooser`.
+  //
+  // PLATSEN ÄR MÄTT, inte vald på känsla: CatalogAssetsPanel samlar mappar vars
+  // `types` innehåller `'catalog'` och plockar sedan bilderna ur HELA trädet
+  // under dem, medan chip-filtret läser kategorin ur `tags.tags`. Därför en
+  // UNDERMAPP till "Catalog Assets" med kategorin `mood`:
+  //  · mappnamnet svarar på "var kom den här bilden ifrån?" utan att någon
+  //    behöver fråga (Auto-imported hade blandat dem med produktbilderna);
+  //  · de syns direkt i katalogens bildpanel under Mood, OCH i
+  //    LibraryPickerModal som tar alla mappar — alltså valbara på omslag,
+  //    kapitelbild och miljöbildszon via den BEFINTLIGA vägen, ingen ny
+  //    renderare och ingen ny datamodell (skyddsräcke 1).
+  // Rollen är `lifestyle`, den kanoniska (imageAnalyzer mappar 'mood' dit).
+  //
+  // Bilder som redan ligger i biblioteket (samma `src`) hoppas över, så ett
+  // andra klick på samma bild aldrig ger en dubblett. `linked: true` — det är
+  // handlarens egen adress, inte en kopia vi lagrar (samma val som
+  // addLinkedImage gör, och skälet localStorage-kvoten finns).
+  //
+  // @returns {number} antal NYA biblioteksposter
+  importSiteImages(images, opts = {}) {
+    const list = (images || []).filter((img) => /^https?:\/\//i.test(String(img?.src || '')));
+    if (!list.length) return 0;
+    const PARENT = 'Catalog Assets';
+    const parent = get().folders.find((f) => (f.name || '').trim().toLowerCase() === PARENT.toLowerCase());
+    let parentId = parent?.id;
+    if (!parentId) parentId = get().addFolder(null, PARENT, { types: ['catalog'] });
+    else if (!(parent.types || []).includes('catalog')) get().setFolderTypes(parentId, [...(parent.types || []), 'catalog']);
+
+    const name = String(opts.folderName || '').trim() || 'From your site';
+    const parentNow = findFolder(get().folders, parentId);
+    let folderId = (parentNow?.children || []).find((f) => (f.name || '').trim().toLowerCase() === name.toLowerCase())?.id;
+    if (!folderId) folderId = get().addFolder(parentId, name);
+
+    const known = new Set(collectAllImages(get().folders, '', true).map((i) => i.src));
+    const fresh = [];
+    for (const img of list) {
+      if (known.has(img.src)) continue;
+      known.add(img.src);
+      let base = 'Site image';
+      try { base = decodeURIComponent(img.src.split('/').pop().split('?')[0]) || base; } catch { /* namnet är kosmetik */ }
+      fresh.push({
+        name: String(img.alt || '').trim() || base,
+        src: img.src,
+        linked: true,
+        tags: { roles: ['lifestyle'], tags: ['mood'], skus: [], categories: [] },
+      });
+    }
+    if (!fresh.length) return 0;
+    get().addImages(folderId, fresh);
+    return fresh.length;
+  },
+
   // Bulk-migrate an existing column of URLs into the library in one pass.
   // `entries` is [{ url, sku }]. Dedupe is handled by addLinkedImage. Returns
   // the count of NEW library entries created.

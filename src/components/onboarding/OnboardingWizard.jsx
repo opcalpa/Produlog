@@ -17,7 +17,7 @@ import { sampleImageFolders } from '../../data/sampleImages';
 import { parseCSV } from '../../utils/csv';
 import { importProductsForReview, importProductsFromUrl, parseFeedText, brandFromTable } from '../../lib/feedImport';
 import { captureSiteDesign } from '../../lib/brandIngest';
-import { adoptSiteLogo, seedPageHeader, adoptSiteCoverImage } from '../../lib/afterImport';
+import { adoptSiteLogo, seedPageHeader, adoptSiteCoverImage, rememberSiteImages } from '../../lib/afterImport';
 import useGuestModal from '../../store/useGuestModal';
 import { inferColumnTypes } from '../../utils/inferColumnTypes';
 import { mirrorCsvImagesToLibrary } from '../../utils/mirrorCsvImages';
@@ -789,6 +789,9 @@ function GenerateFlow({ onBack, onSkip, onGenerate, demoMode = false }) {
             // skriver då bara rakt av.
             const { headers: th, rows: tr } = useTableStore.getState();
             adoptSiteCoverImage(design.spec.images, th || [], tr || []);
+            // Och de övriga kandidaterna läggs undan — rutan i bildpanelen
+            // öppnas ur dem, EFTER att katalogen finns (`mood-image-chooser`).
+            rememberSiteImages(design.spec.images, cap);
           } catch { /* aldrig ett villkor */ }
         }).catch(() => { setLogoRead('none'); /* identiteten är en förbättring, aldrig ett villkor */ });
       }

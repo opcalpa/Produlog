@@ -4,6 +4,7 @@ import { useT } from '../../i18n/useI18n';
 import { ASSET_CATEGORIES } from '../../lib/assetCategories';
 import { ensureFolder } from '../../lib/imageFolders';
 import PixabaySearchModal from '../images/PixabaySearchModal';
+import useUiPrefsStore from '../../store/useUiPrefsStore';
 import { useStudioEnhance } from '../../hooks/useStudioEnhance';
 
 function collectFoldersByType(folders, type) {
@@ -156,6 +157,14 @@ export default function CatalogAssetsPanel({ onPlaceOnPage, onSetAsBackground })
   const [showPixabay, setShowPixabay] = useState(false);
   const fileInputRef = useRef(null);
 
+  // Sajtens skördade kandidater, om URL-importen lämnade några obesvarade
+  // (kortet `mood-image-chooser`). Raden nedan finns bara medan frågan är
+  // obesvarad — svarar hon (lägg till eller hoppa över) nollas preferensen och
+  // raden försvinner för gott. Tips-kortet (capability `site-images`) är den
+  // andra ingången; båda dispatchar samma event mot EN ruta i CatalogPage.
+  const siteCandidates = useUiPrefsStore((s) => s.siteImageCandidates);
+  const siteImageCount = siteCandidates?.images?.length || 0;
+
   // All images surfaced from any folder typed 'catalog'.
   const allAssets = useMemo(() => {
     const matched = collectFoldersByType(folders, 'catalog');
@@ -238,7 +247,7 @@ export default function CatalogAssetsPanel({ onPlaceOnPage, onSetAsBackground })
   })();
 
   return (
-    <div>
+    <div data-assets-panel>
       {/* Header — Upload + Pixabay always available, even when panel empty */}
       <div className="flex items-center gap-1.5 mb-2.5">
         <button
@@ -293,6 +302,32 @@ export default function CatalogAssetsPanel({ onPlaceOnPage, onSetAsBackground })
           Pixabay
         </button>
       </div>
+
+      {/* Sajtens egna bilder — EN tyst rad, aldrig en tredje knapp bredvid
+          Upload/Pixabay. Den ligger där bilderna sedan hamnar, viskar (fg-3,
+          samma storlek som chip-raden) och försvinner så fort hon svarat. */}
+      {siteImageCount > 0 && (
+        <button
+          onClick={() => {
+            // Samma event som tips-kortets `act` — rutan monteras i CatalogPage
+            // så båda ingångarna öppnar EN ruta, inte var sin kopia.
+            window.dispatchEvent(new CustomEvent('produlog:open-site-images'));
+            setActiveCategory('mood');
+          }}
+          data-site-images-entry
+          className="pl-mono pl-caps"
+          style={{
+            display: 'block', width: '100%', textAlign: 'left',
+            fontSize: 9, letterSpacing: '0.16em', color: 'var(--fg-3)',
+            padding: '5px 0', marginBottom: 8, cursor: 'pointer',
+            borderBottom: '1px solid var(--rule)',
+          }}
+        >
+          {t('siteImagesEntry')
+            .replace('{n}', String(siteImageCount))
+            .replace('{host}', siteCandidates?.host || t('siteImagesYourSite'))} →
+        </button>
+      )}
 
       {/* Category chips — wrap onto multiple rows in narrow panels so no
           chip gets clipped off the right edge. flex-wrap is simpler than a
@@ -392,6 +427,7 @@ export default function CatalogAssetsPanel({ onPlaceOnPage, onSetAsBackground })
           }}
         />
       )}
+
     </div>
   );
 }

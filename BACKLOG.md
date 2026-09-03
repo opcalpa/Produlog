@@ -914,7 +914,7 @@ som i dag; rutan är en ÅNGERBAR andra chans, inte en tullstation.
 
 ---
 id: mood-image-chooser
-status: todo
+status: done
 priority: P2
 tags: [ui, ingest, images, plg]
 created: 2026-09-03
@@ -942,10 +942,46 @@ Ingenting visar de övriga sju för användaren, och de når aldrig bildbibliote
    har redan kostat oss två gånger.
 **Vakt:** e2e som importerar en butik, öppnar rutan, bockar av en bild, bekräftar — och verifierar
 att exakt de ikryssade ligger i biblioteket. Plus unit-testet på dedupen.
-**PLG-grinden** (yta · gest · tillstånd · mätning) fylls i innan kortet stängs.
 **End user:** hennes egna kampanjbilder — de hon redan valt för sin sajt — ligger ett kryss bort
 från att finnas i katalogen. Och råkar en fel bild följa med tar hon bort den på två sekunder i
 stället för att undra var den kom ifrån.
+
+**Upptäckt (plg-grind):**
+- Yta: TVÅ, och båda krävs. (1) En tyst rad överst i katalogens bildpanel — där bilderna sedan
+  hamnar. (2) Tips-kortet på `catalog-idle`, för att panelen bor bakom en dragspelssektion och
+  raden annars bara är upptäckbar för den som redan vet att den finns.
+- Gest: "Se bilderna från din sajt" → rutan, alla förvalda, bocka av, en knapp.
+- Tänds när: `s.onCatalog && s.siteImageCandidates > 0` — obesvarade kandidater ur avläsningen.
+  Svarar hon (lägg till ELLER hoppa över) nollas `siteImageCandidates` och båda ytorna tystnar.
+  Tillståndet ÄR svaret; ingen egen localStorage-flagga, inget minne att hålla synkat.
+- Mäts: `plg_card {capability:'site-images', action: shown|tried|dismissed}` + `picked`,
+  `offered`, `created` på `tried`. Ett event-namn, varianter i properties.
+
+## ✅ BYGGT 2026-09-03 kväll — och tre saker föll ut annorlunda än kortet trodde
+
+1. **Dedupen bor på TVÅ ställen, med paritetstest.** Kortet sa "normalisera bort
+   storleksvarianter" utan att säga var. Skörden själv måste göra det (annars slösas en av
+   åtta platser på en dubblett), men sidskriptet i `capture-site` är en STRÄNG som körs i en
+   headless sida — den kan varken importera eller testas. Alltså samma medvetna dubblett som
+   `MOOD_HINT_RE`: `SIZE_VARIANT_RE` i `src/lib/siteImageCandidates.js` (testbar) + en kopia
+   i sidskriptet, hållna ihop av `tests/unit/siteImageVariantParity.test.js`.
+2. **Mappen blev en UNDERMAPP, inte en egen toppmapp.** Mätt: `CatalogAssetsPanel` samlar
+   mappar vars `types` innehåller `'catalog'` och plockar bilderna ur hela trädet under dem,
+   medan chip-filtret läser kategorin ur `tags.tags`. En toppmapp med `types: ['mood']` hade
+   alltså inte synts någonstans. Nu: `Catalog Assets ▸ Från din sajt`, kategori `mood`,
+   roll `lifestyle` — synlig i bildpanelen OCH i `LibraryPickerModal` (som tar alla mappar),
+   alltså valbar på omslag, kapitelbild och miljöbildszon via den befintliga vägen.
+3. **Rutan monteras i `CatalogPage`, inte i panelen som äger raden.** Panelen finns bara medan
+   dragspelssektionen är öppen, så ett tips-kort hade inte kunnat öppna rutan. Ett event
+   (`produlog:open-site-images`), en mount-punkt, två ingångar — ingen andra kopia.
+
+**Vakt:** `tests/e2e/site-image-picker.spec.js` (raden öppnar rutan, alla tre förvalda, en
+avbockad utesluts, exakt de ikryssade syns i bildpanelen, raden tystnar) + "Inte nu" lägger
+inte till något. Plus `tests/unit/siteImageLibrary.test.js` (kandidaterna överlever, ny sajt
+ersätter gammal, ingen dubblett vid andra klick, ingen tom mapp) och dedup-/paritetstestet.
+🔑 E2E:t läser panelens DOM, inte localStorage: i gästläge skriver bildstoren INGENTING till
+disk (`persist()` returnerar direkt när `guestMode` är satt), så en lagringsavläsning hade
+varit tom oavsett om funktionen fungerade — ett test som alltid faller av fel skäl.
 
 ---
 ## ▶ CALLES FEM FYND 2026-09-03b — kapitelnamnet, lookbook-tätheten, sidhuvudet, bildväljarna
@@ -1181,7 +1217,7 @@ hon redan valt att möta kunder med på sajten. Ingen uppladdning, inget bildval
 
 ---
 id: ur-cover-logo-missing-goatlane
-status: todo
+status: done
 priority: P1
 tags: [user-research, cover, bug, trust]
 created: 2026-09-03
@@ -1253,6 +1289,37 @@ för att visa `found` medan omslaget står tomt. Samma regel som
 [reference_disconnected_control]: bygg grenen ELLER blockera synligt, aldrig tyst.
 **End user:** hon ser sitt eget märke på omslaget i stället för sitt namn i vår font — och om
 något går fel får hon veta det, i stället för att tro att vi inte hittade hennes logga.
+
+## ✅ BYGGT 2026-09-03 kväll — och receptet höll, med EN tillagd gren
+
+Fixen blev den som kortet beskrev, plus det skydd kortet självt flaggade för:
+
+1. **`SEED`-markören** (`brandSources.js`). Seedarna märker sin logga som VÅR, och
+   `isSeedOwned()` känner dessutom igen `/^\/demo-assets\//` på VÄRDET. Den andra vägen är
+   inte bältesbrus: profiler som redan ligger på disk saknar markören, och utan
+   värdemönstret hade fixen krävt en datamigrering för exakt de användare som sitter fast
+   just nu — Calles tre workspaces inkluderade.
+2. **Vakten frågar källboken.** `canWrite` först (hennes val vinner alltid), sedan
+   "redan satt" — men ett satt värde stoppar oss BARA om det inte är vårt eget seed.
+3. **🔑 DEN GREN KORTET RÄDDADE:** en logga hon laddade upp INNAN källboken fanns har
+   `fieldSources.logo === undefined`. Den enkla varianten ("vägra bara när källan är USER")
+   hade skrivit över den. Mätt i koden: INGEN av de tre uppladdningsdörrarna
+   (BrandLogoPanel, ProfilePage, elementBodies) anropar `claimBrandField`, så det fallet är
+   verkligt och inte teoretiskt. Vakten säger därför nej till allt satt som inte är seed.
+4. **Tystnaden borta.** `adoptSiteLogo` returnerar en ORSAK
+   (`written | already-set | owned-by-user | empty | storage-failed`), `persist()` fångar
+   `QuotaExceededError` i stället för att kasta, och onboardingens kvittorad kan säga
+   "Vi hittade din logga men kunde inte spara den" i stället för "hittad ✓" ovanför ett
+   tomt omslag.
+
+**Vakt:** `tests/unit/logoLateBind.test.js` — 12 fall, bl.a. seed-logga utan markör förlorar,
+seed-logga MED markör förlorar, hennes uppladdning utan markör vinner, seed-logga hon
+uttryckligen ägt vinner, och kvotfallet (localStorage kastar → `storage-failed`, värdet
+kvar i minnet).
+
+**Den kvarvarande mätningen står kvar men blockerar inte:** de två workspaces som visade 0
+tecken. Fixen bär båda utfallen — är det ett andra hål syns det nu som en ORSAK i stället
+för tystnad.
 
 ---
 id: ur-product-cap-is-silent

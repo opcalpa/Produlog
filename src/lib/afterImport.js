@@ -27,10 +27,12 @@
 
 import useCatalogPageStore from '../store/useCatalogPageStore';
 import useProfileStore from '../store/useProfileStore';
+import useUiPrefsStore from '../store/useUiPrefsStore';
 import { categoryColumnsOf } from './categoryColumns';
 import { groupingFromHeaders } from './grouping';
 import { pickCoverImage, pickSiteCoverImage } from '../agent/coverCandidates';
 import { canWrite, isSeedOwned, makeSource } from './brandSources';
+import { dedupeSiteImages } from './siteImageCandidates';
 
 /**
  * Vilka specialsidor en FÄRDIG katalog ska visa direkt efter en import.
@@ -135,6 +137,53 @@ export function adoptSiteCoverImage(siteImages, headers = [], rows = []) {
   }
   cps.setPageColors('page_front', { heroImage: next });
   return true;
+}
+
+/**
+ * Lägg undan sajtens ÖVRIGA bildkandidater så hon kan välja bland dem senare.
+ *
+ * 🔑 KORTET `mood-image-chooser` (Calles fråga 2026-09-03: "ska vi … ha en
+ * liten 'Pick mood images' popupruta där man får kryssa i passande?").
+ *
+ * `capture-site` returnerar upp till 8 av sajtens egna kampanjbilder;
+ * `adoptSiteCoverImage` tar den FÖRSTA och de sju andra försvann — de nådde
+ * varken biblioteket eller hennes ögon. Mätt på goatlane.com: 7 unika bilder,
+ * alla användbara, alla redan valda av handlaren själv för att möta besökare.
+ *
+ * DEN HÄR FUNKTIONEN SKRIVER INGENTING TILL KATALOGEN. Den lägger kandidaterna
+ * i en preferens, och rutan (SiteImagePicker) öppnas ur en tyst rad EFTER att
+ * katalogen finns. WOW-grinden: en obligatorisk ruta mellan "klistra in adress"
+ * och "se din katalog" hade beskattat det vanliga fallet (7 av 7 rätt) för att
+ * skydda mot undantaget, och landat mitt i wow-ögonblicket. Auto-valet står
+ * kvar precis som förut; det här är en ångerbar andra chans.
+ *
+ * Idempotent på ADRESSEN: en andra avläsning av samma sajt ersätter listan i
+ * stället för att lägga till, och en ny sajt ersätter den gamla — det är den
+ * senast inlästa butiken frågan gäller.
+ *
+ * @returns {number} antal unika kandidater som lades undan
+ */
+export function rememberSiteImages(siteImages, url) {
+  const images = dedupeSiteImages(siteImages)
+    .filter((img) => /^https?:\/\//i.test(String(img?.src || '')))
+    .slice(0, 12)
+    .map((img) => ({
+      src: String(img.src),
+      alt: String(img.alt || '').slice(0, 80),
+      w: Number(img.w) || 0,
+      h: Number(img.h) || 0,
+    }));
+  const prefs = useUiPrefsStore.getState();
+  if (!images.length) return 0;
+  let host = '';
+  try {
+    const clean = String(url || '').trim();
+    host = new URL(/^https?:\/\//i.test(clean) ? clean : `https://${clean}`).hostname.replace(/^www\./i, '');
+  } catch {
+    host = '';
+  }
+  prefs.setPref('siteImageCandidates', { host, images });
+  return images.length;
 }
 
 /**
@@ -331,6 +380,10 @@ export async function adoptSiteIdentity(url, { headers = [], rows = [] } = {}) {
   // Sajtens egen kampanj-/lookbook-bild slår packshoten `seedCoverImage` hann
   // sätta några sekunder tidigare. Gardad: bara VÅRT eget förslag byts ut.
   out.cover = adoptSiteCoverImage(spec.images, headers, rows);
+
+  // De ÖVRIGA kandidaterna slängdes förut. Nu ligger de kvar tills hon sagt
+  // sitt om dem (kortet `mood-image-chooser`).
+  rememberSiteImages(spec.images, target);
 
   // Paletten fylls bara när den är tom. Den är BrandKit-material här, inte en
   // omstilning av katalogen: ingen `setDocumentStyle`, se doc-kommentaren.
