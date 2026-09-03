@@ -1,5 +1,6 @@
-import { useState, useEffect, useRef, Fragment } from 'react';
+import { useState, useEffect, Fragment } from 'react';
 import { productsInCategory } from '../../../utils/deriveCategories';
+import PageImagePicker from '../../catalog/PageImagePicker';
 
 // Right-rail inspector for a category-table row. Edits a category's
 // metadata (image / description / custom fields) and lists its products.
@@ -50,31 +51,13 @@ export default function CategoryRowInspector({
   // ÄR värdet i cellerna) medan `display` bär "(Uncategorized)" — se
   // uncategorizedBucket. Allt som bara VISAR något använder den här.
   const shownName = cat.display || cat.name;
-  const [urlValue, setUrlValue] = useState('');
-  const fileRef = useRef(null);
-
   const L = { fontSize: 9, color: 'var(--fg-3)' };
   const sectionPad = { padding: '14px 18px', borderBottom: '1px solid var(--rule)' };
-  const lineBtn = { fontSize: 9, flex: 1, justifyContent: 'center', padding: '7px 4px', textTransform: 'uppercase', letterSpacing: '0.06em', fontFamily: 'var(--mono)', background: 'transparent', color: 'var(--fg-2)', border: '1px solid var(--rule-2)', cursor: 'pointer' };
 
   const nameIdx = Math.max(0, headers.findIndex((h) => h.type !== 'image' && h.type !== 'image-library' && h.type !== 'category'));
   const imgIdx = headers.findIndex((h) => h.type === 'image' || h.type === 'image-library');
   const products = productsInCategory(rows, cat);
   const textCols = extraColumns.filter((c) => c.type === 'text');
-
-  function handleFile(e) {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => onImageChange(reader.result);
-    reader.readAsDataURL(file);
-    e.target.value = '';
-  }
-  function submitUrl() {
-    if (!urlValue.trim()) return;
-    onImageChange(urlValue.trim());
-    setUrlValue('');
-  }
 
   const body = (
     <>
@@ -124,32 +107,20 @@ export default function CategoryRowInspector({
 
       <div style={sectionPad}>
         <div className="pl-mono pl-caps" style={{ ...L, marginBottom: 10 }}>Category image</div>
-        <div style={{ marginBottom: 8, aspectRatio: '3 / 2', background: 'var(--bg-3)', border: '1px solid var(--rule-2)', display: 'flex', alignItems: 'center', justifyContent: 'center', position: 'relative', overflow: 'hidden' }}>
-          {image
-            ? <img src={image} alt={shownName} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-            : <span style={{ fontFamily: 'Fraunces, serif', fontSize: 52, fontStyle: 'italic', color: 'var(--fg-4)', opacity: 0.6 }}>{shownName.charAt(0)}</span>}
-          {image && (
-            <button onClick={() => onImageChange('')} className="pl-mono pl-caps" style={{ position: 'absolute', top: 6, right: 6, background: 'rgba(0,0,0,0.6)', color: '#fff', fontSize: 9, padding: '3px 7px', border: 0, cursor: 'pointer' }}>Remove</button>
-          )}
-        </div>
-        <div style={{ display: 'flex', gap: 4 }}>
-          <button style={lineBtn} onClick={() => fileRef.current?.click()}>↑ Upload</button>
-        </div>
-        <div style={{ display: 'flex', gap: 4, marginTop: 6 }}>
-          <input
-            type="text"
-            value={urlValue}
-            onChange={(e) => setUrlValue(e.target.value)}
-            onKeyDown={(e) => e.key === 'Enter' && submitUrl()}
-            placeholder="Paste image URL"
-            className="pl-mono"
-            style={{ flex: 1, minWidth: 0, padding: '6px 8px', fontSize: 10, background: 'var(--bg-3)', border: '1px solid var(--rule-2)', color: 'var(--fg)', outline: 'none' }}
-          />
-          {urlValue && (
-            <button onClick={submitUrl} className="pl-mono pl-caps" style={{ fontSize: 9, padding: '0 8px', background: 'var(--accent)', color: 'var(--bg)', border: 0, cursor: 'pointer' }}>Set</button>
-          )}
-        </div>
-        <input ref={fileRef} type="file" accept="image/*" onChange={handleFile} style={{ display: 'none' }} />
+        {/* 🔑 EN KOMPONENT, INTE EN KOPIA (kortet `image-picker-one-shell`).
+            Här stod tidigare ett eget block med UPLOAD-knapp och ett
+            "Paste image URL"-fält — samma handling som canvasens meny, men i
+            ett annat skal OCH med ett annat urval: det här saknade
+            biblioteket, menyn saknade adressfältet. Nu bär båda alla fyra
+            gesterna, så "lägg till en bild" går att lära sig EN gång. */}
+        <PageImagePicker
+          variant="panel"
+          testId="category-image"
+          value={image}
+          emptyLabel={shownName.charAt(0)}
+          onChange={onImageChange}
+          onClear={() => onImageChange('')}
+        />
         <div className="pl-mono" style={{ fontSize: 10, marginTop: 10, padding: 10, background: 'rgba(212,237,31,0.04)', border: '1px solid rgba(212,237,31,0.3)', lineHeight: 1.5, color: 'var(--fg-3)' }}>
           ↳ This image is used on every <strong style={{ color: 'var(--accent)' }}>{shownName}</strong> divider page and category header. Set once, used everywhere.
         </div>

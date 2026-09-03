@@ -109,11 +109,23 @@ test('växeln pekar vidare till DATA — där bilden och beskrivningen faktiskt 
   await expect(link).toBeVisible();
   await link.click();
 
-  // DATA-fliken bär redan hela redigeringen: namn, bild (ladda upp ELLER
-  // klistra in URL) och beskrivningen. Länken är en genväg, aldrig en kopia —
-  // två ytor som skriver samma fält är där paritetsdriften föds.
+  // DATA-fliken bär redan hela redigeringen: namn, bild och beskrivning.
+  // Länken är en genväg, aldrig en kopia — två ytor som skriver samma fält är
+  // där paritetsdriften föds.
   await expect(page.getByPlaceholder(/Shown under the category name/i)).toBeVisible({ timeout: 15_000 });
-  await expect(page.getByPlaceholder(/Paste image URL/i)).toBeVisible();
+
+  // Bilden låg tidigare i ett EGET block här med ett naket "Paste image
+  // URL"-fält. Det blocket var en KOPIA av canvasens bildmeny, i ett annat
+  // skal och med ett annat urval (det saknade biblioteket, menyn saknade
+  // adressfältet) — kortet `image-picker-one-shell`. Nu är det samma
+  // komponent, och testet frågar därför efter GESTERNA, inte efter ett
+  // särskilt fält: det är gesterna som är löftet till användaren.
+  const picker = page.locator('[data-image-picker="category-image"]');
+  await expect(picker).toBeVisible();
+  await picker.click();
+  for (const gesture of ['library', 'upload', 'url']) {
+    await expect(page.locator(`[data-image-picker-action="${gesture}"]`)).toBeVisible({ timeout: 10_000 });
+  }
 });
 
 test('presentationen ändrar bandet PÅ RIKTIGT i tabell-läget', async ({ page }) => {

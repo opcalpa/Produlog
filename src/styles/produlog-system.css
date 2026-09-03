@@ -558,3 +558,12 @@
    tight Direction-B language as the inspector. */
 .pl-panel-dark .rounded-xl { border-radius: 8px; }
 .pl-panel-dark .rounded-lg { border-radius: 5px; }
+
+/* ── Bildväljarens meny (kortet `image-picker-one-shell`) ──────────────────
+   EN handling ska se likadan ut var i appen den än står. Menyn var en vit
+   Tailwind-popover mitt i det mörka chromet och hade redan producerat två
+   färgbuggar (se PageImagePicker.jsx). Raderna bär nu chromets egna tokens,
+   så de ärver rätt färg i stället för att kämpa emot arvet — och de följer
+   automatiskt med när temat byter. */
+.pl-picker-row { color: var(--fg-2); background: transparent; transition: background-color 120ms, color 120ms; }
+.pl-picker-row:hover { background: var(--bg-3); color: var(--fg); }

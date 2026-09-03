@@ -1006,7 +1006,7 @@ I dag går den möjligheten att missa helt.
 
 ---
 id: image-picker-one-shell
-status: todo
+status: done
 priority: P3
 tags: [design, ui, consistency]
 created: 2026-09-03
