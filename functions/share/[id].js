@@ -127,7 +127,15 @@ export async function onRequestGet(context) {
   const meta = await fetchMeta(id, env);
   const html = await res.text();
   const shareUrl = `${SITE}/share/${id}`;
-  const injected = html.replace('</head>', `  ${tagsFor(meta, shareUrl)}\n  </head>`);
+  // 🔑 TA BORT index.html:s EGEN <title> FÖRST. Mätt live 2026-09-03: att bara
+  // lägga till taggarna gav sidan TVÅ title-element, och varje klient läser det
+  // FÖRSTA — så fliken och flera länkförhandsvisningar sa fortfarande
+  // "Produlog" i stället för kundens katalognamn. Unit-testet kunde inte se
+  // det: det prövade taggsträngen, inte injiceringen i riktig HTML. Ännu ett
+  // fall där bara en riktig begäran mot prod visade sanningen.
+  const injected = html
+    .replace(/<title>[\s\S]*?<\/title>/i, '')
+    .replace('</head>', `  ${tagsFor(meta, shareUrl)}\n  </head>`);
 
   const headers = new Headers(res.headers);
   // Kort cache: metadata kan ändras (titel, utgång, lösenord) och en crawler
