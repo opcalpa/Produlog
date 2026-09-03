@@ -153,13 +153,44 @@ async function findInvisibleText(page) {
 
 async function measureInvisibleText(page) {
   return page.evaluate(() => {
+    // 🔑 TVÅ FÄRGRYMDER, INTE EN (roten till kalibreringens enda "hög"-fynd,
+    // mätt 2026-09-04). Loopen rapporterade `"Dining" 1.18:1` två körningar i
+    // rad, och fyndet överlevde till och med dubbelmätningen — men var falskt.
+    //
+    // Chrome svarar INTE alltid med `rgb(r, g, b)`. För en färg som gått genom
+    // en modern färgfunktion får man `color(srgb 0.962667 0.962667 0.951373)`,
+    // med komponenterna i 0–1 i stället för 0–255. Den gamla parsern plockade
+    // ut talen med en siffer-regex och läste 0.96 som 0.96 AV 255 — alltså
+    // nästan svart. Varje ljus yta med en modern färg blev därmed "osynlig
+    // text", och just den ytan är hela demo-tabellen.
+    //
+    // En falsk klass som fyrar på en HEL YTA är värre än ingen klass: den
+    // dränker morgonpasset i brus som ser ut som en riktig svart-på-svart-bugg,
+    // och den familjen har vi faktiskt haft sex gånger. Därför parsas båda
+    // syntaxerna, och allt som varken är rgb() eller color(srgb …) hoppas över
+    // hellre än gissas.
+    const parse = (c) => {
+      const s = String(c || '');
+      const srgb = s.match(/^color\(srgb\s+([\d.eE+-]+)\s+([\d.eE+-]+)\s+([\d.eE+-]+)(?:\s*\/\s*([\d.eE+-]+))?\s*\)$/);
+      if (srgb) {
+        return {
+          r: parseFloat(srgb[1]) * 255,
+          g: parseFloat(srgb[2]) * 255,
+          b: parseFloat(srgb[3]) * 255,
+          a: srgb[4] === undefined ? 1 : parseFloat(srgb[4]),
+        };
+      }
+      const m = s.match(/^rgba?\(([^)]+)\)$/);
+      if (!m) return null;
+      const n = m[1].split(/[\s,/]+/).filter(Boolean).map(parseFloat);
+      if (n.length < 3 || n.some(Number.isNaN)) return null;
+      return { r: n[0], g: n[1], b: n[2], a: n[3] === undefined ? 1 : n[3] };
+    };
     const lum = (c) => {
-      const m = c.match(/\d+(\.\d+)?/g);
-      if (!m || m.length < 3) return null;
-      if (m[3] !== undefined && parseFloat(m[3]) < 0.1) return null; // transparent
-      const [r, g, b] = m.slice(0, 3).map(Number);
+      const p = parse(c);
+      if (!p || p.a < 0.1) return null;
       const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; };
-      return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b);
+      return 0.2126 * f(p.r) + 0.7152 * f(p.g) + 0.0722 * f(p.b);
     };
     // 🔑 TEXT ÖVER BILD GÅR INTE ATT MÄTA SÅ HÄR. Provkörningen dömde ut
     // omslagets "Long days, slow cloth." som osynlig (1:1 mot vitt) — men den
@@ -191,11 +222,9 @@ async function measureInvisibleText(page) {
     // accent" (→ 1:1, falskt larm) eller "finns inte" (→ fel förfader) ger båda
     // fel svar. Rätt svar är att komponera lagren som webbläsaren gör: varje
     // halvgenomskinligt lager blandas mot det som ligger under.
-    const rgba = (c) => {
-      const m = c.match(/\d+(\.\d+)?/g);
-      if (!m || m.length < 3) return null;
-      return { r: +m[0], g: +m[1], b: +m[2], a: m[3] === undefined ? 1 : parseFloat(m[3]) };
-    };
+    // Samma parser som ovan — bakgrundslagren bar `color(srgb …)` i just det
+    // fall som gav det falska fyndet, så de två får aldrig läsa färg olika.
+    const rgba = parse;
     const bgOf = (el) => {
       const layers = [];
       let n = el;
