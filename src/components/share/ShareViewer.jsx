@@ -222,9 +222,40 @@ export default function ShareViewer() {
       <div className="flex-1 min-w-0">
         {seeded.current && <CatalogPage forceBare />}
       </div>
+      {/* 🔑 BADGEN ÄR LOOPEN, INTE EN ARTIGHET (kort `share-powered-by-loop`).
+          Raden fanns redan och är medvetet stillsam — Calles regel: känns en
+          delad katalog reklamig används den inte, och då finns ingen loop alls.
+          Så formen rörs inte: samma tunna rad, samma ton, ingen bar, inga
+          färger. Tre saker som saknades läggs till, och de är alla osynliga:
+
+          1. `?ref=share` — landningen kan möta MOTTAGAREN i stället för
+             handlaren. Den som fått en katalog är per definition i branschen;
+             det är den varmaste trafik vi någonsin får.
+          2. `share_badge_click` i samma share_events-ström som open/page_view.
+             Utan mätning finns ingen loop, bara en förhoppning — och ägaren
+             kan äntligen se att hens länk drog in någon.
+          3. "create yours" — EN gest tillagd. Utan den är raden en signatur;
+             med den är den en dörr. `rel=noopener` för att det öppnas i ny flik.
+
+          `sid` är delnings-id:t, inte något om personen: samma integritetsregel
+          som resten av share_events (per LÄNK, aldrig per människa). */}
       {display?.show_powered_by !== false && (
         <div className="w-full text-center text-[11px] text-gray-400 py-3 border-t border-gray-100">
-          Powered by <a href="https://getprodulog.com" className="text-gray-600 hover:text-gray-900">Produlog</a>
+          Made with{' '}
+          <a
+            href={`https://getprodulog.com/?ref=share&sid=${encodeURIComponent(id)}`}
+            target="_blank"
+            // `noreferrer` kostar inget här: kontexten bärs av ?ref=share i
+            // URL:en, inte av Referer-huvudet — så vi tappar ingen mätning på
+            // att stänga läckan.
+            rel="noopener noreferrer"
+            data-share-badge
+            onClick={() => { try { logShareEvent(id, 'badge_click', null, shareSessionKey(id)); } catch { /* aldrig blockera länken */ } }}
+            className="text-gray-600 hover:text-gray-900 underline underline-offset-2"
+          >
+            Produlog
+          </a>{' '}
+          — create yours
         </div>
       )}
     </div>

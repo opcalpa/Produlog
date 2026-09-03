@@ -98,6 +98,11 @@ function Nav({ onDemo, onLogin, onSignup, onContact }) {
 
 function Hero({ onDemo, onSignup, onTryShop }) {
   const isMobile = useIsMobile()
+  // `?ref=share` sätts av badgen i en delad katalog (ShareViewer). Läses direkt
+  // ur URL:en och inte via router-state: länken klistras och delas vidare, och
+  // den ska bära sin egen kontext var den än landar.
+  const fromShare = typeof window !== 'undefined'
+    && new URLSearchParams(window.location.search).get('ref') === 'share'
   return (
     <section className="pl-gridbg" style={{ borderBottom: '1px solid var(--rule)', position: 'relative' }}>
       <div style={{ maxWidth: 1340, margin: '0 auto', padding: isMobile ? '32px 20px 40px' : '64px 48px 56px', display: 'grid', gridTemplateColumns: isMobile ? '1fr' : '1fr 1.05fr', gap: isMobile ? 32 : 56, alignItems: 'center', minHeight: isMobile ? 'auto' : 'calc(100vh - 100px)' }}>
@@ -111,17 +116,38 @@ function Hero({ onDemo, onSignup, onTryShop }) {
               export. Butiks-adressen är både lättare och mer imponerande — och
               den enda av de två som tar med bilderna. Kalkylarket lever kvar
               som andrahandsväg, i brödtexten och i flödet. */}
+          {/* 🔑 MOTTAGAREN AV EN KATALOG ÄR INTE EN FRÄMLING (kort
+              `share-powered-by-loop`, 2026-09-03). Klickar någon "Made with
+              Produlog" i foten på en delad katalog har hen precis TITTAT på
+              resultatet — hen behöver inte övertygas om vad produkten gör, hen
+              behöver veta att hon kan få en sån själv. Att möta den blicken med
+              den generiska rubriken vore att börja om från noll.
+
+              Bara rubriken och den ena raden byts; hela resten av sidan är
+              densamma. Ingen ny sida, inget nytt flöde — WOW-grinden: det här
+              ERSÄTTER hjälterubriken för en trafikkälla, det lägger inte till
+              en yta. */}
           <h1 className="pl-display" style={{ fontSize: isMobile ? 44 : 92, margin: isMobile ? '0 0 16px' : '0 0 24px', lineHeight: isMobile ? 1.05 : undefined }}>
-            Your shop in.
-            <br />
-            <span className="pl-acid">Catalog out.</span>
+            {fromShare ? (
+              <>
+                Like that catalog?
+                <br />
+                <span className="pl-acid">Make yours.</span>
+              </>
+            ) : (
+              <>
+                Your shop in.
+                <br />
+                <span className="pl-acid">Catalog out.</span>
+              </>
+            )}
           </h1>
           <p style={{ fontSize: isMobile ? 16 : 19, lineHeight: 1.5, color: 'var(--fg-2)', maxWidth: isMobile ? '100%' : 520, margin: isMobile ? '0 0 18px' : '0 0 22px', fontWeight: 300 }}>
             Produlog is the product database, image library, and catalog designer fused into one tool — built for brands tired
             of stitching together Excel, PowerPoint, Keynote, Slides and InDesign every season.
           </p>
           <p style={{ fontSize: isMobile ? 14 : 16, lineHeight: 1.45, color: 'var(--fg)', maxWidth: isMobile ? '100%' : 520, margin: isMobile ? '0 0 24px' : '0 0 32px', fontWeight: 500 }}>
-            Paste your shop URL and watch a catalog build itself <span style={{ color: 'var(--fg-3)', fontWeight: 300 }}>— your products, prices and images, plus your fonts, colours and logo. Straight from Shopify, WooCommerce or most shops. A spreadsheet works too.</span>
+            {fromShare ? 'The catalog you just viewed was built from a shop address in under a minute. ' : 'Paste your shop URL and watch a catalog build itself '}<span style={{ color: 'var(--fg-3)', fontWeight: 300 }}>— your products, prices and images, plus your fonts, colours and logo. Straight from Shopify, WooCommerce or most shops. A spreadsheet works too.</span>
           </p>
           <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 10, marginBottom: isMobile ? 28 : 36 }}>
             <button onClick={onDemo} className="pl-mono pl-caps pl-cta-acid" style={{ padding: isMobile ? '14px 22px' : '17px 30px', fontSize: isMobile ? 12 : 13, fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: 10 }}>
