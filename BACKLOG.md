@@ -1207,12 +1207,44 @@ created: 2026-09-03
     `localStorage['produlog-profile']` — nära kvoten tillsammans med katalogen, och ett kastat
     `setItem` skulle ta med sig HELA profilskrivningen. Samma klass som
     `enterGuestMode`-reseedningen (2026-08-28).
-**🔑 Den här mätningen KUNDE inte göras i dag:** gästkvoten för `ingest-store` var slut
-(5/dygn/IP, Calle förbrukade den), så flödet gick inte att köra om från Code.
-**Nästa mätning (30 sekunder, avgör A vs B):** öppna katalogen i Chrome, konsolen, kör
-`JSON.parse(localStorage['produlog-profile']).brandLogo?.length` och `.brandFieldSources`.
-Ett tal ≈136 000 → loggan ÄR skriven och kortet flyttar till renderingen. `undefined`/0 → A,
-och då är fixen att `adoptSiteLogo` slutar vara tyst.
+## ✅ ROTEN HITTAD 2026-09-03 kväll — vakten som skyddar HENNES val fyrar på VÅRT eget seed
+
+Calle körde konsolraden. Tre workspaces:
+```
+ws-8835472e-…-produlog-profile → logga: 0 tecken,  källa: undefined
+ws-39723dc0-…-produlog-profile → logga: 0 tecken,  källa: undefined
+ws-ec780317-…-produlog-profile → logga: 26 tecken, källa: undefined
+```
+**26 tecken = `/demo-assets/maja/logo.svg`, på tecknet** (mätt: nordbrenn 31, argile 28,
+maja 26). Alltså demo-seedens egen logga — inte den avlästa, som är 136 638 tecken.
+
+**Hypotes B (localStorage-kvoten) är därmed AVSKRIVEN.** Och hypotes A är bekräftad, men inte i
+den gren jag misstänkte. `adoptSiteLogo` har två vakter:
+```js
+if (String(profile.brandLogo || '').trim()) return false;   // ← den som fyrar
+if (!canWrite('logo', profile.brandFieldSources, src)) return false;
+```
+Den FÖRSTA blockerar för att demo-seeden redan lagt en logga där. Men `källa: undefined` bevisar
+att användaren ALDRIG valt den: källboken — mekanismen som byggdes för att svara på exakt frågan
+"är det här hennes?" — säger nej, och vakten frågar den aldrig.
+
+🔑 **En vakt som ska skydda ett användarval får inte fyra på ett värde vi själva seedat.** Det är
+samma klass som sample-starterns identitetsläcka, fast spegelvänd: där skrev vi över hennes data,
+här vägrar vi skriva för att vi tror att vår egen data är hennes.
+
+**Exakt fix (2 rader + test):** stryk den första vakten och låt `canWrite` ensam avgöra — den
+konsulterar källboken. För att inte tappa skyddet för en logga som laddades upp INNAN källboken
+fanns (`fieldSources.logo === undefined` men bilden är hennes): behåll ett nej när det befintliga
+värdet varken är USER-ägt eller ett känt seed. Enklast och ärligast: demo-seedarna skriver
+`brandFieldSources.logo = 'seed'` när de sätter sin logga, och vakten blir en enda rad —
+"vägra bara när källan är USER".
+**Vakt:** unit-test som sätter Majas seed-logga, kör `adoptSiteLogo` med en avläst logga och
+kräver att den avlästa vinner; plus ett test där `fieldSources.logo = 'user'` och den avlästa
+FÖRLORAR. Båda dörrarna (onboarding + finishImport) delar funktionen, så testet räcker för båda.
+**KVAR ATT MÄTA (en rad):** de två workspaces som visar 0 tecken. Var goatlane-katalogen i en av
+dem är seed-blockeringen bevisad som mekanism men inte som orsak just där, och då finns ett andra
+hål. Kör i konsolen på den katalogen:
+`JSON.parse(localStorage[Object.keys(localStorage).find(k=>k.endsWith('produlog-profile'))]).brandName`
 **Exakt fix oavsett utfall (den bär båda grenarna):** `adoptSiteLogo` returnerar en ORSAK
 (`'written' | 'already-set' | 'owned-by-user' | 'empty' | 'storage-failed'`) i stället för en
 boolean, och `persist()` fångar `QuotaExceededError` explicit. Kvittoraden i onboardingen
