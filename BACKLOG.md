@@ -445,6 +445,81 @@ ett svar) och kortmallen. Reglerna för dagens förstavy bor i `src/lib/firstVie
 summan går att läsa på ETT ställe. Kandidaturen till portföljen (`~/.claude/skills/starta-projekt`)
 lämnas till Calle — den är hans, inte Produlogs.
 
+## ▶ MCP-SERVERN 2026-09-03 — Fable-arkitektur, Opus exekverar (EFTER Håkan)
+
+Domen: `specs/mcp-server-2026-09.md`. En mening: MCP-servern är en tunn orkestrering av
+fyra bitar som redan kör server-side (intag · plan-motor · share-rendering · PDF) plus EN
+saknad — ren `planToSnapshot()`. Sekvensen är framtvingad: 1 utan 2–3 är värdefull ändå
+(Shopify-appen behöver samma bit); 2 utan 3 vore demo-ware. INTE FÖRE Håkan/Cathy — specen
+bär varningen själv.
+
+---
+id: mcp-plan-to-snapshot
+status: todo
+priority: P2
+tags: [integration, mcp, engine]
+created: 2026-09-03
+---
+## `planToSnapshot()` — den enda biten som saknas för server-side katalog
+**Mätt:** snapshot-formatet (`buildCatalogSnapshot`) är rent JSON, fem skivor, `v: 1`.
+`buildCatalogPlan` är ren. Gapet är kompositionen: `applyCatalogPlan` + `afterImport`
+skriver via zustand-actions och finns bara i klienten.
+**Exakt fix:** en ren funktion `planToSnapshot({ plan, headers, rows, brand })` →
+share-snapshot, som IMPORTERAR samma regler klientvägen använder
+(`mapTemplateToDocumentStyles`, `specialPagesForImport`, `seedChapters`-regeln,
+`pickCoverImage`) — aldrig avskrivna kopior. Bilder förblir URL:er (regel 2 i specen):
+servern hämtar/bäddar ALDRIG in — annars blir en 200-produkterskatalog en flera MB-rad
+och servern en bildproxy med SSRF-yta.
+**Vakt (testet ÄR kortet):** paritetstest — samma input genom klientvägen
+(applyCatalogPlan→buildCatalogSnapshot) och genom planToSnapshot() ger samma snapshot
+modulo id:n/tidsstämplar. Två producenter av samma form utan paritetstest är exakt
+defektklassen bakom labelStyle-läckan (2026-09-03) och kvartetten "två bilder av datat".
+**End user:** ingenting syns ännu — det här är biten som gör att en katalog kan födas
+utan webbläsare alls.
+
+---
+id: mcp-endpoint-v1
+status: todo
+priority: P2
+tags: [integration, mcp, growth]
+created: 2026-09-03
+---
+## `/api/mcp` — två verktyg bakom gästkvoten, Streamable HTTP på CF
+**Form:** CF Pages Function (samma origin som /share/:id, återanvänder `_shared`-guards).
+Verktyg 1 `preview_products(source)` = dry-run-kvitto (kolumner, antal, bilder-saknas,
+varumärkesgissning — tolkningspanelens filosofi). Verktyg 2 `generate_catalog(source,
+vibe?, brand_hints?)` = intag → typeTable → buildCatalogPlan → planToSnapshot → INSERT
+shared_catalogs → { view_url, pdf_url, claim_url, stats }. INGA fler verktyg i v1.
+**Auth:** ingen — MCP-anroparen ÄR en gäst, samma kvot per IP som intaget redan bär.
+**Mätning:** `GUEST_IMPORT {source:'mcp'}` — samma tratt som alla andra dörrar, ingen ny
+event-familj. PDF präglas lat (genereras vid hämtning, inte vid skapandet).
+**Vakter:** skipVlm överallt; kräver `mcp-plan-to-snapshot` done; e2e mot endpointen med
+sample-feeden (0 nät, 0 credits).
+**End user (agentens människa):** hon ber sin assistent "gör en katalog av tekla.com" och
+får tillbaka en länk som öppnas i mobilen — utan konto, utan att veta vad Produlog är.
+
+---
+id: mcp-claim-gesture
+status: todo
+priority: P2
+tags: [integration, mcp, growth, plg]
+created: 2026-09-03
+---
+## `claim_url` — MCP-katalogen blir hennes, inte en utskrift
+**Varför kortet finns:** utan claim-gesten är MCP-servern demo-ware (allt wow, ingen väg
+in). Med den är den bokstavligen strategin: agent bygger → människa klickar → landar i
+EDITORN som ägare → kurationsytan (vallgraven) tar över.
+**Exakt fix:** `generate_catalog` returnerar en claim_url som leder in i befintliga
+gäst-claim-flödet (guestClaim finns, namespace-testad) med share-snapshotten som källa:
+skapa konto/logga in → snapshotten skrivs in som ett eget varumärke → editorn öppnas.
+**Upptäckt (plg-grind):** yta = agentens svar (view_url + "Gör den till din →" i
+MCP-verktygets result-text); gest = ett klick; tänds när = alltid i verktygssvaret;
+mäts = guest-claim-eventet med source 'mcp'.
+**Vakt:** WOW-grinden gäller share-vyn — claim-uppmaningen är EN länk i vyn som redan
+finns, inget nytt kort på ytan.
+**End user:** katalogen agenten byggde åt henne är ETT klick från att vara hennes egen,
+redigerbar och exporterbar.
+
 ## ▶ FABLE-DOM 2026-09-02b — loggan som inte landar, katalogens default, brand story-sidan
 
 Calles tre frågor efter tomvy-bygget, mätta i kod + prod (Fable dömer, Opus exekverar korten).
@@ -6330,7 +6405,7 @@ Bygg efter att minst en av importvägarna bevisat sig.
 
 ---
 id: integrations-mcp-server
-status: todo
+status: done
 priority: P3
 tags: [agent-proposed, growth, integration, mcp, idea]
 created: 2026-08-25
@@ -6343,6 +6418,11 @@ Kodläget stöder påståendet: `buildCatalogPlan` är dokumenterad som "huvudl�
 start… exakt samma kärna återanvänds av Fas 5 (MCP/Shopify-app) server-side", och
 `applyCatalogPlan` är den enda biten som rör stores. En MCP-server behöver alltså inte
 någon ny kärna, bara ett tunt skal.
+
+**ERSATT 2026-09-03 av Fable-domen** `specs/mcp-server-2026-09.md`: idén är nu en
+arkitektur mätt mot källkoden. Fyra av fem bitar kör redan server-side i prod; den enda
+saknade är en ren `planToSnapshot()`. Exekveringen bor i tre nya kort: `mcp-plan-to-
+snapshot` → `mcp-endpoint-v1` → `mcp-claim-gesture`. Det här kortet stängs som idé.
 
 Dokumentets sidopoäng är värd att notera: det är den bästa berättelsen utåt (jobbsök,
 LinkedIn) av allt på listan.
