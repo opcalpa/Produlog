@@ -32,3 +32,8 @@ evals/design-judge/anchors/**/.DS_Store
 
 # Temporär fil vid "supabase secrets set --env-file" (ska raderas direkt, men aldrig committas)
 .secrets.tmp
+
+# Nattloopens utdata — runtime-artefakter, inte historik. Fynden triageras till
+# BACKLOG.md; själva loggen och JSONL:en återskapas av nästa körning.
+.claude/nattloop/
+.claude/nattloop.log
