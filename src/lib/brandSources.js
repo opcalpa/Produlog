@@ -34,6 +34,47 @@ export const SOURCE_KINDS = ['url', 'folder', 'drive', 'dropbox', 'csv', 'pdf', 
 // på annat än nästa import.
 export const USER = 'user';
 
+// Markören för ett fält VI seedat (demo-varumärkena). Ingen post i sources[]:
+// det är inte en kanal hon valt, det är vår egen utfyllnad.
+//
+// 🔑 VARFÖR DEN FINNS (kortet `ur-cover-logo-missing-goatlane`, rot mätt
+// 2026-09-03). `adoptSiteLogo` vägrade skriva den avlästa loggan för att
+// `brandLogo` "redan var satt" — men värdet var `/demo-assets/maja/logo.svg`,
+// 26 tecken av vår egen demo-seed, och `fieldSources.logo` var `undefined`:
+// användaren hade aldrig valt den. En vakt som ska skydda ETT ANVÄNDARVAL får
+// inte fyra på ett värde vi själva lagt dit. Samma klass som sample-starterns
+// identitetsläcka, spegelvänd: där skrev vi över hennes data, här vägrade vi
+// skriva för att vi trodde att vår egen data var hennes.
+export const SEED = 'seed';
+
+// Demo-seedarnas egna tillgångar ligger under den här prefixen och kan aldrig
+// vara ett användarvärde (hennes logga är en data-URL eller en uppladdad fil).
+const SEED_ASSET_RE = /^\/demo-assets\//;
+
+/**
+ * Är det befintliga värdet VÅRT, inte hennes?
+ *
+ * Två vägar med flit. Markören är den principiella (seedarna sätter den från
+ * och med nu), värdemönstret är den som räddar profiler som redan ligger på
+ * disk utan markör — utan det hade fixen krävt en datamigrering för exakt de
+ * användare som redan sitter fast.
+ */
+export function isSeedOwned(field, fieldSources = {}, value) {
+  if (fieldSources[field] === SEED) return true;
+  return SEED_ASSET_RE.test(String(value || '').trim());
+}
+
+/**
+ * Fältkällorna en demo-seed ska bära in. Ren funktion så BÅDA seed-vägarna
+ * (gästens `enterGuestMode` och medlemmens `loadSeedProfile`) märker likadant
+ * — annars glider de isär, och det är just isärglidningen som skapade buggen.
+ */
+export function withSeedSources(profileSeed = {}, existing = {}) {
+  const next = { ...existing };
+  if (String(profileSeed.brandLogo || '').trim()) next.logo = SEED;
+  return next;
+}
+
 export function makeSource({ kind, ref = '', gave = [], at = 0, id }) {
   return {
     id: id || `src_${at || 0}_${Math.abs(hash(`${kind}:${ref}:${gave.join(',')}`))}`,

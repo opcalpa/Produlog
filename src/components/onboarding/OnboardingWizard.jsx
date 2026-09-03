@@ -764,8 +764,16 @@ function GenerateFlow({ onBack, onSkip, onGenerate, demoMode = false }) {
           // gardade dörr som importens (satt logga skrivs aldrig över,
           // källboken förs), så en logga som redan åkt med brandProfile blir en
           // no-op i stället för en dubbelskrivning.
-          setLogoRead(design.spec.logo ? 'found' : 'none');
-          if (design.spec.logo) { try { adoptSiteLogo(design.spec.logo, cap); } catch { /* aldrig ett villkor */ } }
+          // Kvittot säger vad som FAKTISKT hände med loggan, inte bara att den
+          // fanns i svaret: skrivningen kan falla på localStorage-kvoten, och
+          // "hittad ✓" ovanför ett tomt omslag är en lögn vi redan betalat för.
+          if (design.spec.logo) {
+            let outcome = 'storage-failed';
+            try { outcome = adoptSiteLogo(design.spec.logo, cap); } catch { /* aldrig ett villkor */ }
+            setLogoRead(outcome === 'storage-failed' ? 'failed' : 'found');
+          } else {
+            setLogoRead('none');
+          }
           // Samma sen-bindning för sidhuvudet: löser avläsningen EFTER klicket
           // bar `brandProfile` ingen adress, och då hade katalogen fått loggan
           // men inget sidhuvud. Idempotent, så den gör ingenting när
@@ -904,6 +912,7 @@ function GenerateFlow({ onBack, onSkip, onGenerate, demoMode = false }) {
                     {logoRead === 'loading' && t('obLogoReadLoading')}
                     {logoRead === 'found' && t('obLogoReadFound')}
                     {logoRead === 'none' && t('obLogoReadNone')}
+                    {logoRead === 'failed' && t('obLogoReadFailed')}
                   </div>
                 )}
                 <button

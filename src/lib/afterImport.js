@@ -30,7 +30,7 @@ import useProfileStore from '../store/useProfileStore';
 import { categoryColumnsOf } from './categoryColumns';
 import { groupingFromHeaders } from './grouping';
 import { pickCoverImage, pickSiteCoverImage } from '../agent/coverCandidates';
-import { canWrite, makeSource } from './brandSources';
+import { canWrite, isSeedOwned, makeSource } from './brandSources';
 
 /**
  * Vilka specialsidor en FÄRDIG katalog ska visa direkt efter en import.
@@ -266,17 +266,40 @@ export function seedBrandName(name) {
  * knapptryckning i loggrutan (`fetchSiteLogo`) är en begäran att byta och går
  * en annan väg.
  *
- * @returns {boolean} skrevs loggan?
+ * 🔑 MED ETT UNDANTAG, mätt 2026-09-03 (`ur-cover-logo-missing-goatlane`).
+ * "Redan satt" räckte som nej — och demo-seeden hade satt den. Calles konsol
+ * gav 26 tecken i `brandLogo` (= `/demo-assets/maja/logo.svg` på tecknet) mot
+ * den avlästa loggans 136 638, och `källa: undefined`: användaren hade aldrig
+ * valt den. Vakten frågade aldrig källboken — mekanismen som byggdes för exakt
+ * den frågan. Nu gör den det: VÅR egen seed viker för en avläsning, hennes
+ * eget värde gör det aldrig.
+ *
+ * 🔑 OCH DEN TIGER INTE LÄNGRE. Tre `return false` betydde tre helt olika
+ * saker för användaren, och kvittoraden i onboardingen kunde bara säga
+ * "hittad" medan omslaget stod tomt. Returen är därför en ORSAK, inte en
+ * boolean — samma regel som [reference_disconnected_control]: bygg grenen
+ * ELLER blockera synligt, aldrig tyst. Anropare som bara vill veta om det
+ * skrevs jämför med `'written'`.
+ *
+ * @returns {'written'|'already-set'|'owned-by-user'|'empty'|'storage-failed'}
  */
 export function adoptSiteLogo(logo, ref) {
   const src = String(logo || '').trim();
-  if (!src) return false;
+  if (!src) return 'empty';
   const profile = useProfileStore.getState();
-  if (String(profile.brandLogo || '').trim()) return false;
-  if (!canWrite('logo', profile.brandFieldSources, src)) return false;
-  profile.setBrandLogo(src);
+  const sources = profile.brandFieldSources;
+  if (!canWrite('logo', sources, src)) return 'owned-by-user';
+  const existing = String(profile.brandLogo || '').trim();
+  // Ett satt värde stoppar oss BARA om det är hennes. Vår egen seed är det inte.
+  if (existing && !isSeedOwned('logo', sources, existing)) return 'already-set';
+  const wrote = profile.setBrandLogo(src);
+  // `persist()` kan falla på localStorage-kvoten (loggan är en 136 kB data-URL
+  // som ligger i samma nyckel som resten av profilen). Föll den är loggan i
+  // minnet men inte på disken, och nästa omladdning visar ett tomt omslag —
+  // det MÅSTE gå att säga, inte tigas ihjäl.
+  if (wrote && wrote.ok === false) return 'storage-failed';
   profile.recordBrandSource?.(makeSource({ kind: 'url', ref: ref || '', at: Date.now() }), ['logo']);
-  return true;
+  return 'written';
 }
 
 export async function adoptSiteIdentity(url, { headers = [], rows = [] } = {}) {
@@ -303,7 +326,7 @@ export async function adoptSiteIdentity(url, { headers = [], rows = [] } = {}) {
 
   const profile = useProfileStore.getState();
 
-  out.logo = adoptSiteLogo(spec.logo, target);
+  out.logo = adoptSiteLogo(spec.logo, target) === 'written';
 
   // Sajtens egen kampanj-/lookbook-bild slår packshoten `seedCoverImage` hann
   // sätta några sekunder tidigare. Gardad: bara VÅRT eget förslag byts ut.

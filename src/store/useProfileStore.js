@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import { saveStore } from '../lib/cloudStorage';
 import { wsKey, BASE_KEYS } from '../lib/workspaceKey';
-import { applySource, claimForUser, forgetSource } from '../lib/brandSources';
+import { applySource, claimForUser, forgetSource, withSeedSources } from '../lib/brandSources';
 
 function loadFromStorage() {
   try {
@@ -29,8 +29,24 @@ function persist(get) {
     seasonTitle, seasonSubtitle, seasonImage, seasonDescription, seasonBgColor,
   };
   const key = wsKey(BASE_KEYS.profile);
-  localStorage.setItem(key, JSON.stringify(data));
+  // 🔑 KVOTEN FÅR INTE VARA EN TYST DÖD (kortet `ur-cover-logo-missing-goatlane`).
+  // Loggan är en data-URL på 100+ kB och ligger i SAMMA nyckel som resten av
+  // profilen: slår `setItem` i taket tar felet med sig HELA profilskrivningen,
+  // och tidigare kastade det rakt upp i anroparen. Nu returneras utfallet i
+  // stället, så den som skrev kan säga det till användaren ("loggan hittades
+  // men kunde inte sparas") i stället för att visa ett tomt omslag.
+  let ok = true;
+  let error = null;
+  try {
+    localStorage.setItem(key, JSON.stringify(data));
+  } catch (err) {
+    ok = false;
+    error = err;
+  }
+  // Molnkopian försöks ändå: den har en egen kvot och kan lyckas när disken
+  // är full — och är hon inloggad är det den som räddar arbetet.
   saveStore(key, data);
+  return { ok, error };
 }
 
 const stored = loadFromStorage();
@@ -138,13 +154,22 @@ const useProfileStore = create((set, get) => ({
       if (isSet || ownIdentity) delete patch[k]; // keep the user's own identity
     }
     if (ownIdentity) patch.brandName = keepBrandName; // pin the team name chosen
+    // Bär seedens logga in, så märk den som VÅR i källboken — annars låser den
+    // ute en riktig avläsning senare (`ur-cover-logo-missing-goatlane`). Mergas
+    // in i den befintliga boken, aldrig som en ersättning: hennes andra fält
+    // ska behålla sina källor.
+    if (String(patch.brandLogo || '').trim()) {
+      patch.brandFieldSources = withSeedSources(patch, cur.brandFieldSources);
+    }
     set(patch);
     persist(get);
   },
 
+  // Returnerar persist-utfallet ({ok, error}) — `adoptSiteLogo` gör en misslyckad
+  // disk-skrivning till en synlig kvittorad i stället för ett tomt omslag.
   setBrandLogo(dataUrl) {
     set({ brandLogo: dataUrl });
-    persist(get);
+    return persist(get);
   },
 
   clearBrandLogo() {

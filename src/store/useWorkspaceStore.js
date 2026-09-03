@@ -18,6 +18,7 @@ import useProfileStore from './useProfileStore';
 import useImageStore from './useImageStore';
 import useUiPrefsStore from './useUiPrefsStore';
 import { buildSeedDocAndPages } from '../data/seedCatalog';
+import { withSeedSources } from '../lib/brandSources';
 import { trackActivation, ACTIVATION } from '../lib/activation';
 
 export const MAX_TEAMS = 2;
@@ -96,7 +97,17 @@ const useWorkspaceStore = create((set, get) => ({
     clearGuestClaim();
 
     if (seed.table) useTableStore.setState(seed.table);
-    if (seed.profile) useProfileStore.setState(seed.profile);
+    // Seedens logga märks som VÅR i källboken (samma rena hjälpare som
+    // medlemsvägens loadSeedProfile). Utan märkningen läste `adoptSiteLogo`
+    // demo-loggan som ett användarval och vägrade skriva den avlästa — gästen
+    // som klistrade in sin butik fick sitt namn i vår font i stället för sitt
+    // eget märke (`ur-cover-logo-missing-goatlane`, mätt 2026-09-03).
+    if (seed.profile) {
+      useProfileStore.setState({
+        ...seed.profile,
+        brandFieldSources: withSeedSources(seed.profile, seed.profile.brandFieldSources),
+      });
+    }
     // Seed brand imagery and switch the image store to guest mode: the seed
     // is authoritative, hydrate() won't apply IDB and persist() won't write it
     // (hydrated:true also short-circuits an already-running hydrate). Without
