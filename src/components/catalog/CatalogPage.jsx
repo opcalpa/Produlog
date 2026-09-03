@@ -1893,7 +1893,12 @@ export default function CatalogPage({ forceBare = false } = {}) {
       {!showExport && (
         <TryThisCard
           slot="catalog-idle"
-          suppressed={!!fieldMenu || !!objMenu || !!editor.editingElementId}
+          // 🔑 `showSiteImages` med i vakten: mätt i Chrome 2026-09-04 lyste
+          // tips-kortet i nedre vänstra hörnet SAMTIDIGT som rutan det pekar på
+          // låg öppen mitt på skärmen. Två rutor som säger samma sak är precis
+          // vad PLG-grindens smakregel ("max EN ruta synlig åt gången") finns
+          // för att förhindra.
+          suppressed={!!fieldMenu || !!objMenu || !!editor.editingElementId || showSiteImages}
           style={{ position: 'fixed', left: 20, bottom: 20, zIndex: 400 }}
         />
       )}
