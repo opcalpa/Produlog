@@ -887,6 +887,67 @@ bara bevisen, aldrig plattformen. En ny källa = en adapter som fyller i vad den
 2) `ur-goatlane-empty-collection-page` → 3) `ur-goatlane-chapter-order` (MÄT var sorteringen bor
 först) → 4) `ur-goatlane-cover-void` (huvudnumret) → 5) `ur-goatlane-image-fail-placeholder`.
 
+## ▶ BILDSKÖRDENS URVAL 2026-09-03c — Calles fråga om en "Pick mood images"-ruta
+
+Calle, efter att skörden gick live: "ifall den hittar lite andra random icke produktbilder …
+dessa kan ju vara helt tokiga … ska vi försöka samla upp ett gäng upp till 5-10 sådana exempel
+och ha en liten 'Pick mood images' popupruta där man får kryssa i passande?"
+
+**MÄTT INNAN SVARET (goatlane.com, de 8 kandidater prod faktiskt returnerade — nedladdade och
+OKULÄRT GRANSKADE 2026-09-03):** 7 unika bilder, och INGEN av dem är tokig. En man med skorna på
+klubbordet, en modell utomhus, tre lookbook-bilder, två golfbilder. Alla är kampanjbilder
+handlaren själv valt att möta besökare med. Premissen "helt tokiga" höll alltså inte på den här
+sajten — men Calles instinkt är ändå rätt, av två andra skäl som mätningen visade:
+
+1. **Dubbletter slinker igenom.** `Frame-36_2669x1454_crop_center.jpg` och `Frame-36.jpg` är
+   BYTE-IDENTISKA (md5 60b42228…) men har olika adresser, så URL-dedupen missade dem. 8 skördade
+   = 7 unika. På en sajt med fler storleksvarianter blir slöseriet större.
+2. **Goatlane är ett gynnsamt fall.** En Wordpress-/Woo-sajt kan lika gärna ge en bloggbild, ett
+   personalporträtt eller ett band av betalmärken. Skörden är DOM-baserad och plattformsneutral
+   (det var svaret på Calles andra fråga — den fungerar likadant på Shopify, Woo och allt annat),
+   och priset för den neutraliteten är att vi inte kan veta vad bilden FÖRESTÄLLER.
+
+**DOMEN: bygg rutan — men aldrig som en grind.** En obligatorisk ruta mellan "klistra in adress"
+och "se din katalog" beskattar det VANLIGA fallet (7 av 7 rätt) för att skydda mot undantaget, och
+den landar exakt i wow-ögonblicket. WOW-grinden säger nej till det. Auto-valet står kvar precis
+som i dag; rutan är en ÅNGERBAR andra chans, inte en tullstation.
+
+---
+id: mood-image-chooser
+status: todo
+priority: P2
+tags: [ui, ingest, images, plg]
+created: 2026-09-03
+---
+## "Bilder från din sajt" — en tyst ruta där hon bockar av det som ska in
+**Vad som redan finns:** `capture-site` returnerar upp till 8 kandidater med `src`, intrinsic
+`w`/`h`, renderad `area` och `alt`. `adoptSiteCoverImage` tar den första och sätter omslaget.
+Ingenting visar de övriga sju för användaren, och de når aldrig bildbiblioteket.
+**Exakt fix:**
+1. **Dedup på INNEHÅLL, inte adress** (buggen ovan). Normalisera bort CDN:ernas storleksvarianter
+   ur filnamnet innan jämförelsen (`_1500x_crop_center`, `_2669x1454_crop_center`, `_20x` …) —
+   ett generellt CDN-mönster, inget plattformsspecialfall. Fäll det med ett test som matar de två
+   riktiga Frame-36-adresserna och kräver EN kandidat.
+2. **Rutan** öppnas ur en enda tyst ingång efter att katalogen finns — aldrig före första
+   resultatet (WOW-grinden skär i synlighet och ordning, aldrig i existens). Rubrik som säger vad
+   det är: "7 bilder från goatlane.com". Rutnät av tumnaglar, kryss i hörnet, alla FÖRVALDA
+   (skörden har redan gallrat; hon bockar AV det som inte passar, hon ska inte behöva bocka i sju
+   gånger för det vanliga fallet). En knapp: "Lägg till i biblioteket".
+3. **Vad ett kryss betyder:** bilden hamnar i bildbiblioteket i en egen mapp ("Från din sajt") och
+   blir därmed valbar överallt där en bild väljs — omslag, kapitelbild, miljöbildszon. Ingen ny
+   datamodell, ingen ny renderare; biblioteket ÄR den befintliga vägen (skyddsräcke 1).
+4. **UI:t är inte förhandlingsbart** (Calle: "viktigt att den håller samma ui stil som resten av
+   appen"). Samma skal som `LibraryPickerModal` och samma tokens som `PageImagePicker` fick i
+   `image-picker-one-shell` — inga nya färger, ingen ljus modal i det mörka chromet. Den buggen
+   har redan kostat oss två gånger.
+**Vakt:** e2e som importerar en butik, öppnar rutan, bockar av en bild, bekräftar — och verifierar
+att exakt de ikryssade ligger i biblioteket. Plus unit-testet på dedupen.
+**PLG-grinden** (yta · gest · tillstånd · mätning) fylls i innan kortet stängs.
+**End user:** hennes egna kampanjbilder — de hon redan valt för sin sajt — ligger ett kryss bort
+från att finnas i katalogen. Och råkar en fel bild följa med tar hon bort den på två sekunder i
+stället för att undra var den kom ifrån.
+
+---
 ## ▶ CALLES FEM FYND 2026-09-03b — kapitelnamnet, lookbook-tätheten, sidhuvudet, bildväljarna
 
 Calle satt i goatlane-katalogen och lämnade fem punkter. Fable mätte varje i kod. **Två av fem var
