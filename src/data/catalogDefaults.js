@@ -139,10 +139,24 @@ const baseDocumentStyles = {
 // spread inne i literalen: det senare gav `no-dupe-keys` på categoryHeaderStyle,
 // och en dubblettnyckel som "råkar" fungera på nyckelordning är exakt den sorts
 // tyst beroende som spricker vid nästa omflyttning.
+// 🔑 FYRA PER RAD ÄR STARTLÄGET (Calle 2026-09-04). Dispositionen `lookbook`
+// bär 3 — det talet är MÄTT för att lookbooken ska få två produktrader på
+// sidan, och det står orört: väljer man Lookbook i uppläggsmenyn får man
+// fortfarande 3. Här sätts bara det läge en NY katalog (nytt varumärke, katalog
+// från scratch) startar i. Befintliga kataloger rörs aldrig: deras `cardsPerRow`
+// ligger i `stored.documentStyles` och vinner över den här basen.
+//
+// `dispositionId` sätts explicit av samma skäl: `closestDispositionId` matchar
+// på exakt signatur (layout|perRow|ratio|density|featured), så 4/rad hade gjort
+// startläget omatchbart och lämnat uppläggsmenyn UTAN markering på varje ny
+// katalog. Ett sparat id är den mekanism som redan finns för "det här upplägget,
+// med en spak justerad".
 export const defaultDocumentStyles = {
   ...baseDocumentStyles,
   ...(dispositionById('lookbook')?.form || {}),
   categoryHeaderStyle: 'overlay',
+  cardsPerRow: 4,
+  dispositionId: 'lookbook',
 };
 
 export const defaultSpecialPages = () => ({

@@ -15,18 +15,28 @@ import { CATALOG_TEMPLATES, mapTemplateToDocumentStyles } from '../../src/data/c
 
 const defaults = useCatalogPageStore.getState().documentStyles;
 
+// TVÅ medvetna avvikelser från lookbook-formen, båda Calles beslut:
+// `categoryHeaderStyle: 'overlay'` (2026-09-02) och `cardsPerRow: 4`
+// (2026-09-04). Listan står HÄR och inte som spridda `continue` i loopen, så en
+// tredje avvikelse måste skrivas in medvetet i stället för att smyga in.
+const DELIBERATE_OVERRIDES = { categoryHeaderStyle: 'overlay', cardsPerRow: 4 };
+
 describe('en ny katalog föds som en lookbook', () => {
   it('pickern markerar Lookbook som aktivt upplägg', () => {
-    // Går via samma signatur som menyn använder — inte en fältjämförelse — så
-    // testet faller om registret och defaulten glider isär på någon axel.
-    expect(closestDispositionId(defaults)).toBe('lookbook');
+    // 🔑 VIA DET SPARADE ID:t, inte via signaturen. `closestDispositionId`
+    // kräver exakt träff på fem axlar, så `cardsPerRow: 4` gör startläget
+    // omatchbart — och utan `dispositionId` hade uppläggsmenyn stått UTAN
+    // markering på varje ny katalog. Toggeln läser `dispositionId` först
+    // (LayoutModeToggle.jsx:27); det är samma mekanism som används när man
+    // justerar en spak efter att ha valt ett upplägg.
+    expect(defaults.dispositionId).toBe('lookbook');
+    expect(closestDispositionId(defaults)).toBeNull();
   });
 
-  it('bär lookbookens form, axel för axel', () => {
+  it('bär lookbookens form, axel för axel — utom de medvetna avvikelserna', () => {
     const form = dispositionById('lookbook').form;
     for (const [k, v] of Object.entries(form)) {
-      // categoryHeaderStyle är Calles medvetna override — se nedan.
-      if (k === 'categoryHeaderStyle') continue;
+      if (k in DELIBERATE_OVERRIDES) continue;
       expect(defaults[k], `documentStyles.${k}`).toEqual(v);
     }
   });
@@ -34,6 +44,14 @@ describe('en ny katalog föds som en lookbook', () => {
   it('kapitelbandet är overlay — override av lookbookens egna inline', () => {
     expect(dispositionById('lookbook').form.categoryHeaderStyle).toBe('inline');
     expect(defaults.categoryHeaderStyle).toBe('overlay');
+  });
+
+  it('fyra produkter per rad är startläget — lookbookens egna 3 står orörda', () => {
+    // Calle 2026-09-04: nytt varumärke och katalog-från-scratch ska börja på 4.
+    // Dispositionens 3 är MÄTT (två rader per sida) och får inte följa med:
+    // väljer man Lookbook i menyn ska man fortfarande få 3.
+    expect(defaults.cardsPerRow).toBe(4);
+    expect(dispositionById('lookbook').form.cardsPerRow).toBe(3);
   });
 
   it('är bildförst, inte tabell — det var hela poängen', () => {
