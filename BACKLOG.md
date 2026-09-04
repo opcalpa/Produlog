@@ -14,6 +14,45 @@ TVÅ HÅRDA SKYDDSRÄCKEN (gäller alla agent-kort nedan):
 1. ADDITIVT, ALDRIG DESTRUKTIVT. Det manuella läget (dagens editor) lämnas 100% intakt. Dirigenten skriver BARA via befintliga publika store-actions (loadCatalogState/setDocumentStyle/setBrandColors osv) — ingen parallell renderare, ingen ny datamodell. "Börja tomt (manuellt)" finns kvar som likvärdigt val. Manuellt läge ÄR kurationsytan.
 2. DETERMINISTISK FÖRST, LLM VALFRI, SERVER-NYCKEL, MÄTT. Grundgenerering = ren kod = 0 credits (CSV-parse, infer, mall, paginering, auto-bildval, brand). Vibe→mall via nyckelords-regeltabell, ingen LLM i grundläget. AI = opt-in "Förfina med AI", EN liten bounded Haiku-call (inte agent-loop), server-side på Calles nyckel (betatestare matar aldrig nycklar), med cache + rate-limit + meter. Budget-skydd är ett krav, inte en eftertanke.
 
+## ▶ DE NÄSTA 30 BESÖKARNA 2026-09-04 — Calles ram, Fable-dom, EN lins
+
+Calles fråga: *"av allt som upptäckts och kvar i backloggen, vad skulle du prioritera sett till
+att vi endast vill leverera ett bra intryck och en bra upplevelse till kommande 30 nya besökare,
+likt Gustav på Goatlane?"* Linsen är alltså en FRÄMLING som klistrar in sin butiks-URL, oguidad,
+EN gång. Allt som inte träffar den vägen är utanför ramen — inte dött, bara inte nu.
+
+**Vad Gustav faktiskt mötte 2026-09-03 (mätt, inte antaget):** ~16 s till 7 sidor — den delen är
+redan bra. Fyra saker skar sig: språket bytte mitt i flödet · omslaget saknade hans logga · 24 av
+50 produkter utan förklaring · och när han ville visa någon: en vägg precis i wow-ögonblicket.
+Två av fyra är åtgärdade sedan dess (loggan 2026-09-03 kväll, "24 av 50"-kvittot samma dag).
+
+**Ordningen. Kör uppifrån och ned — och notera att 0 är en grind, inte en uppgift.**
+
+0. **DEPLOYEN.** Prod stod på `ca23adb` i över en timme med grön CI och tre opublicerade commits
+   (2026-09-04, 00:20–01:30). Ingen CF-token i sessionen → kunde varken se kön eller trigga om.
+   Så länge den står stilla får besökare 1–30 den GAMLA upplevelsen, utan sin logga på omslaget,
+   oavsett vad vi bygger. **Skicka inte Gustav-utkastet förrän hashen bytt** — han är besökare #1
+   och får bara ett första intryck. Åtgärd: Calle öppnar CF Pages-dashboarden.
+1. `wow-landing-language-split` — språkmixen på landningssidan. 100 % exponering.
+2. `wow-guest-share-throws` — gästen kan inte dela, och felet är dessutom en rå felkod.
+3. **Verifiera loggfixen mot en riktig butik på PROD** när deployen landat. Fixen är bevisad med
+   12 enhetstester lokalt, men hela kortets historia är att kedjan föll i verkligheten — tre
+   gånger visade bara prod sanningen ([reference_tests_prove_parts]).
+4. `ur-product-cap-is-silent`s nästa steg: **mät** varför taket är 24 och vad 48 kostar i
+   importtid och lagring, innan någon rör siffran. Kvittot har tagit bort tystnaden; kvar är
+   halva sortimentet. Inte före 1–3.
+5. `wow-cover-blur-lifestyle` — omslaget som kampanj. Äkta wow-delta, men det är polish ovanpå
+   något som fungerar; 1–4 är trasigt-eller-osynligt.
+
+**Medvetet UTANFÖR ramen:** MCP-spåret (redan beslutat: efter Håkan), kapitelmotorn,
+mallvokabulären, import-på-befintligt-konto (de 30 är nya gäster), editorns breda i18n-glapp
+(se `wow-landing-language-split` §Avgränsning — det är en pågående skiv-serie, inte en kvällsfix).
+
+⚠️ **Och en rad utanför Calles egen ram, som ändå måste sägas:** `user-research-hakan-cathy` väger
+tyngre än alla fem punkterna ovan. Trettio anonyma besökare är mindre värda än två varma leads som
+väntat sedan 10 juli. Ramen sa "de 30", så ordningen ovan svarar på den frågan — men den som
+prioriterar för intäkt börjar med Håkan.
+
 ## ✅ LÖST 2026-08-25 — `ingest-feed` v3 deployad, gästlanan bevisad i prod
 Deployen som klassificeraren blockerade gick igenom när Calle bytte behörighetsläge.
 Verifieringen efteråt hittade att **gästtaket var tyst avstängt** (FK mot auth.users
@@ -21,6 +60,101 @@ gav 409 på bokföringen, swald av fire-and-forget) — fixat med egen `guest_ke
 migrering applicerad, taket bevisat bita (10/10 → HTTP 429 + signup:true). Se 888e649.
 Kvar valfritt: sätt hemligheten `GUEST_ID_SALT` så en nyckelrotation inte nollställer gästtaken.
 
+---
+id: wow-landing-language-split
+status: todo
+priority: P1
+tags: [wow, i18n, landing, growth, user-research]
+created: 2026-09-04
+---
+## Landningssidan talar två språk samtidigt — och hjälten är den som byter
+
+**Hittat av nattloopen 2026-09-04** (klassen `language-mix`, byggd samma natt för exakt det här):
+`SV: "Klistra in din butiks-adress" · "Alla språk"` bredvid
+`EN: "/ public beta · for brands & studios" · "or start free account →" · "built for"`.
+Samma sak mättes på en riktig kund 2026-09-03 (Gustav, goatlane.com): *"appen BYTER SPRÅK mitt i
+flödet"*. Två oberoende mätningar, samma yta.
+
+**🔑 ROTEN ÄR MÄTT — och min första hypotes föll.** Jag antog en i18n-krock mellan två regimer.
+Fel. Sanningen är enklare och värre:
+ · `LandingPage.jsx` är **736 rader med NOLL `useT`-import**. Den är inte översatt alls — all
+   synlig copy är hårdkodad engelska (50 strängar, mätta med en extraktion, plus attribut och
+   ticker som inte räknades).
+ · `KaisaHero.jsx` — hjälten, sidans mest framträdande element — har ett **komplett `COPY.en` OCH
+   `COPY.sv`** och väljer med `useLang()` (rad 422), som autodetekterar `navigator.language`.
+Alltså: en TVÅSPRÅKIG komponent mitt på en ENSPRÅKIGT ENGELSK sida. En svensk besökare får svensk
+hjälte i en engelsk ram. En engelsk besökare ser ingenting fel — vilket är precis varför det
+kunnat leva.
+
+**Vägvalet är SMAK, inte teknik — därför byggs ingenting förrän Calle valt.** Två vägar, båda
+ärliga, och den ena får inte smygas in som "en fix":
+ A. **Lås hjälten till sidans språk** (`<KaisaHero lang="en" />`, prop som defaultar till
+    `useLang()`). Kostar en rad, reversibel, sidan blir koherent direkt. MEN: den tar bort
+    svenskan för en svensk besökare — och den svenska copyn är SKRIVEN, med avsikt, i Calles röst.
+    Att radera den tyst vore att köra över ett medvetet val.
+ B. **Översätt landningssidan** så hela sidan följer `useLang()`. 50+ strängar marknadscopy i
+    Calles röst — ett smakjobb, inte ett mekaniskt. Ger en svensk besökare en helsvensk sida,
+    vilket är BÄTTRE än A för Gustav, och sämre för ingen.
+**Rekommendation:** B är rätt slutmål, A är rätt i natt om deployen brådskar. Fråga Calle innan
+någondera; det är hans röst i båda ändarna.
+
+**Avgränsning — editorn är ETT ANNAT problem med samma symptom.** Nattloopen såg också
+`SV: "Sidor · Katalog" | EN: "Add image column" · "Add"` i editorn. Där är appen svensk och
+strängarna är GLÖMDA (hårdkodad engelska i `ColumnFilter.jsx:510`, `CollectionsTable.jsx:231`,
+plus fler i `CatalogSwitcher`, `DocumentStylePanel`, `FontPicker`, `TableStylePresets`,
+`SaveAsTemplateModal`, `TemplatePickerPanel`). Det är nästa skiva i den pågående editor-i18n-serien
+(skiva 1–3 gjordes i augusti, ~350 nycklar), inte en kvällsfix — och det träffar besökaren FÖRST
+efter importen, inte på förstaytan. Eget kort när skiva 4 startas.
+
+**Vakt:** nattloopens `language-mix`-klass mäter redan ytan varje varv och fäller den igen om den
+återuppstår. Ingen ny vakt behövs.
+**End user:** hon möts av två språk på samma skärm i sin första minut. Det läser som halvfärdigt —
+exakt fel signal från en produkt som säljer premium-känsla, och det enda hon hunnit bedöma oss på.
+
+---
+id: wow-guest-share-throws
+status: todo
+priority: P1
+tags: [wow, share, growth, guest, bug]
+created: 2026-09-04
+---
+## Gästen kan inte dela sin katalog — och får en rå felkod i wow-ögonblicket
+
+**Mätt på Gustav 2026-09-03:** en gäst kan inte dela, och grinden står *precis* i wow-ögonblicket.
+**Mätt i koden 2026-09-04, och det är värre än kortet skulle ha påstått:**
+ · `shareCatalog.js:97–98` — `createShareLink` gör `supabase.auth.getUser()` och
+   `if (!user) throw new Error('not-authenticated')`.
+ · **Varken `SharePanel.jsx` eller `ExportDialog.jsx` frågar efter `isGuest`.** Ingen gren, ingen
+   grind, ingen inbjudan.
+ · `SharePanel.jsx:184–185` gör `setError(e?.message)`. Alltså renderas strängen
+   **`not-authenticated`** rakt av på skärmen.
+Det är inte en inloggningsvägg. Det är ett internt felmeddelande, oöversatt, i det ögonblick hon är
+mest imponerad — och delningslänken är dessutom vår ENDA virala loop (OG-taggarna serveras sedan
+2026-09-03, badgen bär `?ref=share` och mäter).
+
+**Exakt fix — två lager, och det undre är inte valfritt:**
+1. **Aldrig en rå felkod.** `SharePanel` fångar `not-authenticated` och visar en riktig inbjudan i
+   stället för `e.message`. Gäller oavsett vad man bestämmer om punkt 2 — en användare ska aldrig
+   se en intern sträng.
+2. **Låt gästen dela.** Mönstret finns redan och behöver inte uppfinnas: gästkvot per IP, precis
+   som `ingest-feed` (10/dygn) och butiks-URL (5/dygn) — se [reference_guest_quota_measurement].
+   `create_share_link` blir en RPC med gästnyckel i stället för `auth.uid()`, med kvot och utgång.
+   Claim-gesten finns redan (`guest-claim-on-signup`): länken hon skapade som gäst ska följa med
+   in i kontot när hon registrerar sig, inte dö.
+**Sekvensen är hela poängen:** hon delar → mottagaren ser katalogen → mottagaren är besökare 31.
+Att kräva konto FÖRE delning byter bort tre gratis besökare mot en formulärifyllnad.
+
+**PLG-grinden fylls i innan kortet stängs.** Delningen finns redan i förmågeregistret
+(`share-link`, högst prioritet på katalogytan) — men predikatet
+`designTouched && !milestones.firstShareAt` erbjuder i dag gästen en knapp som KASTAR. Kortet ska
+antingen göra knappen sann för gästen, eller ta bort erbjudandet för henne. Aldrig lämna den som
+den är.
+**Vakt:** e2e i gästläge som öppnar delningen och kräver att strängen `not-authenticated` ALDRIG
+syns; plus ett test på att en gäst-skapad länk överlever claim vid signup.
+**End user:** hennes bästa ögonblick slutar i en länk hon kan skicka till en kollega — i stället
+för i ett felmeddelande på engelska som ser ut som att vi gått sönder.
+
+---
 ## ▶ MALL ↔ VERKTYG-PARITET 2026-08-28 — Opus mätte, Fable dömde (korten `tpl-*`)
 
 Källa: `specs/mall-verktyg-paritet-2026-08-28.md`. 63 nycklar i mallfilen: 8 metadata,
