@@ -78,7 +78,16 @@ for (const d of deployments) {
   if (!failed && stage.status === 'failure') failed = d;
 }
 
-if (failed) {
+// 🔑 VISA BARA LOGGEN NÄR DEN ÄR AKTUELL. Första versionen dumpade den senaste
+// fallerade byggloggen ALLTID — så direkt efter att pipelinen läkt stod ett rött
+// "✘ [ERROR] Expected ;" precis ovanför "✔ LEVERERAT". Ett verktyg som visar ett
+// skräckinjagande fel bredvid ett godkänt svar är en kontroll som ljuger, och det
+// är exakt den klassen den här sessionen ägnats åt. Loggen visas när det SENASTE
+// försöket fallerade; är det äldre nämns det bara med en rad.
+const newest = deployments[0]?.latest_stage || {};
+const newestFailed = newest.status === 'failure';
+
+if (failed && newestFailed) {
   // Loggen är hela poängen: utan den blir "fallerade" bara en ny gåta.
   console.log(`\nSista raderna ur den senaste FALLERADE byggloggen (${failed.short_id}):`);
   try {
@@ -88,6 +97,8 @@ if (failed) {
   } catch (e) {
     console.log('  (kunde inte hämta loggen: ' + e.message + ')');
   }
+} else if (failed) {
+  console.log(`\n(Äldre fallerad deploy i listan: ${failed.short_id}. Senaste försöket gick igenom.)`);
 }
 
 const landed = live && head && live === head;
