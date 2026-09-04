@@ -98,6 +98,13 @@ function seedStores(snapshot) {
 
 export default function ShareViewer() {
   const { id } = useParams();
+  // `?owner=1` — länken vi skickar till någon vars EGEN butik katalogen är
+  // byggd av. Läses ur URL:en, inte ur databasen: markören hör till hur länken
+  // delades, inte till katalogen. Samma resurs kan skickas till handlaren
+  // (ägare) och vidare till hens inköpare (mottagare), och då ska de mötas av
+  // olika saker.
+  const isOwnerLink = typeof window !== 'undefined'
+    && new URLSearchParams(window.location.search).get('owner') === '1';
   const [phase, setPhase] = useState('loading'); // loading | password | ready | notfound | expired | error
   const [meta, setMetaState] = useState(null);
   const [display, setDisplay] = useState(null); // { recipient_name, show_powered_by }
@@ -238,12 +245,21 @@ export default function ShareViewer() {
              med den är den en dörr. `rel=noopener` för att det öppnas i ny flik.
 
           `sid` är delnings-id:t, inte något om personen: samma integritetsregel
-          som resten av share_events (per LÄNK, aldrig per människa). */}
+          som resten av share_events (per LÄNK, aldrig per människa).
+
+          🔑 EN TREDJE KONTEXT: `?owner=1` (kortet `share-url-carries-the-brand`).
+          När VI bygger en katalog av NÅGON ANNANS butik och skickar den till
+          hen — den kalla outreach-gesten, mätt på Gustav/goatlane 2026-09-03 —
+          är hen varken handlare-främling eller mottagare av någon annans
+          katalog. Hen tittar på SINA egna produkter. "Like that catalog? Make
+          yours." vore då fel i sak: den ÄR hens. Markören bärs i länken vi
+          skickar, inte i databasen, så gesten kostar ingen migrering och Calle
+          styr den genom hur han klistrar adressen. */}
       {display?.show_powered_by !== false && (
         <div className="w-full text-center text-[11px] text-gray-400 py-3 border-t border-gray-100">
           Made with{' '}
           <a
-            href={`https://getprodulog.com/?ref=share&sid=${encodeURIComponent(id)}`}
+            href={`https://getprodulog.com/?ref=${isOwnerLink ? 'owner' : 'share'}&sid=${encodeURIComponent(id)}`}
             target="_blank"
             // `noreferrer` kostar inget här: kontexten bärs av ?ref=share i
             // URL:en, inte av Referer-huvudet — så vi tappar ingen mätning på

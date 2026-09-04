@@ -101,8 +101,25 @@ function Hero({ onDemo, onSignup, onTryShop }) {
   // `?ref=share` sätts av badgen i en delad katalog (ShareViewer). Läses direkt
   // ur URL:en och inte via router-state: länken klistras och delas vidare, och
   // den ska bära sin egen kontext var den än landar.
-  const fromShare = typeof window !== 'undefined'
-    && new URLSearchParams(window.location.search).get('ref') === 'share'
+  const params = typeof window !== 'undefined'
+    ? new URLSearchParams(window.location.search)
+    : new URLSearchParams()
+  const ref = params.get('ref')
+  const fromShare = ref === 'share'
+  // 🔑 EN TREDJE BLICK: HANDLAREN SOM SER SIN EGEN BUTIK (`?ref=owner`).
+  // Kalla outreach-gesten, mätt på Gustav/goatlane 2026-09-03: vi bygger en
+  // katalog av HANS butik och skickar den. Han är varken främling ("Your shop
+  // in") eller mottagare av någon annans katalog ("Like that catalog?") — han
+  // tittar på sina egna produkter, sin logga, sina bilder. Att då fråga om han
+  // vill ha en sådan är att inte ha förstått vad han just såg.
+  const fromOwner = ref === 'owner'
+  // Butiksnamnet kommer GRATIS ur delnings-id:t, som sedan 2026-09-04 börjar
+  // med varumärkets slug (`goatlane-x7k2m9q4bn3r`). Saneras hårt innan den
+  // renderas — den kommer ur en URL vem som helst kan skriva.
+  const ownerName = fromOwner
+    ? (params.get('sid') || '').toLowerCase().replace(/[^a-z0-9-]/g, '').split('-')[0].slice(0, 24)
+    : ''
+  const ownerLabel = ownerName ? ownerName.charAt(0).toUpperCase() + ownerName.slice(1) : ''
   return (
     <section className="pl-gridbg" style={{ borderBottom: '1px solid var(--rule)', position: 'relative' }}>
       <div style={{ maxWidth: 1340, margin: '0 auto', padding: isMobile ? '32px 20px 40px' : '64px 48px 56px', display: 'grid', gridTemplateColumns: isMobile ? '1fr' : '1fr 1.05fr', gap: isMobile ? 32 : 56, alignItems: 'center', minHeight: isMobile ? 'auto' : 'calc(100vh - 100px)' }}>
@@ -128,7 +145,13 @@ function Hero({ onDemo, onSignup, onTryShop }) {
               ERSÄTTER hjälterubriken för en trafikkälla, det lägger inte till
               en yta. */}
           <h1 className="pl-display" style={{ fontSize: isMobile ? 44 : 92, margin: isMobile ? '0 0 16px' : '0 0 24px', lineHeight: isMobile ? 1.05 : undefined }}>
-            {fromShare ? (
+            {fromOwner ? (
+              <>
+                {ownerLabel ? `That's ${ownerLabel}.` : "That's your shop."}
+                <br />
+                <span className="pl-acid">It&rsquo;s yours to keep.</span>
+              </>
+            ) : fromShare ? (
               <>
                 Like that catalog?
                 <br />
@@ -147,7 +170,11 @@ function Hero({ onDemo, onSignup, onTryShop }) {
             of stitching together Excel, PowerPoint, Keynote, Slides and InDesign every season.
           </p>
           <p style={{ fontSize: isMobile ? 14 : 16, lineHeight: 1.45, color: 'var(--fg)', maxWidth: isMobile ? '100%' : 520, margin: isMobile ? '0 0 24px' : '0 0 32px', fontWeight: 500 }}>
-            {fromShare ? 'The catalog you just viewed was built from a shop address in under a minute. ' : 'Paste your shop URL and watch a catalog build itself '}<span style={{ color: 'var(--fg-3)', fontWeight: 300 }}>— your products, prices and images, plus your fonts, colours and logo. Straight from Shopify, WooCommerce or most shops. A spreadsheet works too.</span>
+            {fromOwner
+              ? 'That catalog was built from your own shop address in under a minute — nothing was uploaded, nothing was typed. Create a free account and it is yours to edit, share and export. '
+              : fromShare
+                ? 'The catalog you just viewed was built from a shop address in under a minute. '
+                : 'Paste your shop URL and watch a catalog build itself '}<span style={{ color: 'var(--fg-3)', fontWeight: 300 }}>— your products, prices and images, plus your fonts, colours and logo. Straight from Shopify, WooCommerce or most shops. A spreadsheet works too.</span>
           </p>
           <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 10, marginBottom: isMobile ? 28 : 36 }}>
             <button onClick={onDemo} className="pl-mono pl-caps pl-cta-acid" style={{ padding: isMobile ? '14px 22px' : '17px 30px', fontSize: isMobile ? 12 : 13, fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: 10 }}>

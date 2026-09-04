@@ -18,12 +18,49 @@ import useImageStore from '../store/useImageStore';
 import useUiPrefsStore from '../store/useUiPrefsStore';
 import { getActiveWorkspaceId } from './workspaceKey';
 
-function genShareId() {
+/**
+ * Varumärkets namn som URL-stump. Ren funktion, exporterad för test.
+ *
+ * `normalize('NFD')` + strip av kombinerande tecken gör å→a, ä→a, ö→o. Utan det
+ * hade ett svenskt varumärke tappat halva sitt namn i saneringen — och de flesta
+ * kunderna heter något med å, ä eller ö.
+ */
+export function brandSlug(name) {
+  return String(name || '')
+    .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 24)
+    .replace(/-+$/, '');
+}
+
+/**
+ * Delningslänkens id.
+ *
+ * 🔑 LÄNKEN ÄR OFTA DET FÖRSTA MOTTAGAREN SER AV OSS (kortet
+ * `share-url-carries-the-brand`). Fram till 2026-09-04 var id:t 14 slumpade
+ * tecken — `getprodulog.com/share/k3m9x2vq7bnr4t`. Oläsbart, opersonligt, och i
+ * ett mejl eller en Slack-tråd ser det ut som spårningsskräp. Nu bär det
+ * varumärkets namn först: `getprodulog.com/share/goatlane-x7k2m9q4bn3r`.
+ *
+ * SÄKERHETEN ÄR OFÖRÄNDRAD I PRAKTIKEN. Slugen är GISSNINGSBAR med flit — den
+ * är butikens namn — så hela hemligheten ligger som förut i den slumpade
+ * svansen. Den är 12 tecken ur 36 = ~62 bitar, mot tidigare 14 tecken = ~72.
+ * Båda är långt bortom gissbart för en resurs som dessutom har utgång och
+ * valfritt lösenord; det som INTE fick hända är att slugen ersätter entropi,
+ * och den gör den inte — den läggs till.
+ *
+ * Utan varumärkesnamn (gäst, namnlöst utrymme) blir det som förut: ren slump.
+ */
+function genShareId(brandName) {
   const chars = 'abcdefghijklmnopqrstuvwxyz0123456789';
-  let id = '';
-  const rnd = crypto.getRandomValues(new Uint8Array(14));
-  for (let i = 0; i < 14; i++) id += chars[rnd[i] % chars.length];
-  return id;
+  const slug = brandSlug(brandName);
+  const n = slug ? 12 : 14;
+  let rndPart = '';
+  const rnd = crypto.getRandomValues(new Uint8Array(n));
+  for (let i = 0; i < n; i++) rndPart += chars[rnd[i] % chars.length];
+  return slug ? `${slug}-${rndPart}` : rndPart;
 }
 
 // JSON round-trip drops zustand actions (functions) — we keep only state.
@@ -97,7 +134,11 @@ export async function publishCatalog(settings = {}) {
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) throw new Error('not-authenticated');
 
-  const id = genShareId();
+  // Varumärkesnamnet läses ur STOREN, inte ur `settings.title`: titeln är
+  // länkens rubrik och kan vara vad som helst ("Höst 2026"), medan slugen ska
+  // säga VEMS katalog det är. Faller den tillbaka på tomt blir id:t rent
+  // slumpat, precis som förut.
+  const id = genShareId(useProfileStore.getState().brandName);
   const snapshot = applyLinesheetPatch(buildCatalogSnapshot(), settings);
   const teamId = getActiveWorkspaceId() || null;
 
