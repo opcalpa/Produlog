@@ -55,6 +55,146 @@ tyngre än alla fem punkterna ovan. Trettio anonyma besökare är mindre värda 
 väntat sedan 10 juli. Ramen sa "de 30", så ordningen ovan svarar på den frågan — men den som
 prioriterar för intäkt börjar med Håkan.
 
+## ▶ URL-STEGEN 2026-09-04 — Calles riktning, Fable-dom: EN gest som skalar
+
+**Calles fråga:** är URL-importen en lockare mot CSV/mappar, eller slutmålet i inloggad, mer
+fullständig form? Plus visionen: "2–3 olika URL-importer, och voilà — ett helt bildbibliotek
+mappat mot deras Dropbox / Shopify / Google Drive; vår import hämtar allt och kategoriserar och
+taggar och skapar tabellerna."
+
+**DOMEN: ingen antingen-eller. Lockaren och slutmålet är SAMMA DÖRR på olika trappsteg.**
+Gesten "klistra in en URL" är produktens identitet. Gästen får den nedklippt (24 produkter, en
+sajts bilder). Medlemmen får samma gest fullt utväxlad. CSV/mappar förblir alternativ för den som
+har filer lokalt — inte fortsättningen. Den "lata" användaren är designmålet, inte ett problemfall.
+Och taket på 24 slutar vara en brist och blir KROKEN: kvittot "24 av 50" ska bära inbjudan
+"registrera dig så hämtar vi alla" — den ärligaste signup-anledningen vi kan ge, mer av det hon
+redan sett fungera med sin egen data.
+
+**Mätt utgångsläge (2026-09-04, inget av detta är gissning):**
+ · `MAX_PRODUCTS = 24` hårdkodat i `ingest-store`; anropare får bara SÄNKA (rad 126–128). Shopifys
+   `products.json` ger redan allt i full upplösning — taket är vårt, inte deras.
+ · Källboken (`brandSources.js`) deklarerar redan `SOURCE_KINDS = [url, folder, drive, dropbox,
+   csv, pdf, image, user]` — men den styr IDENTITETSFÄLT, inte bild-/tabellinnehåll. Fler källor
+   för innehåll behöver inte en ny modell: biblioteket är naturligt additivt, tabellen är den
+   svåra biten (→ `ur-goatlane-import-existing-account`).
+ · `ingestFolder.js`/`buildIngestPlan` gör redan kategorier ur mappträd, taggning, bild↔SKU —
+   REN och källneutral. Fjärrkällor ska producera SAMMA manifest, inte en egen pipeline.
+ · Miljöbildsväljaren (`mood-image-chooser`) är byggd och prod-verifierad på goatlane: samma
+   hämtning ger produkter + logga + 8 miljöbildskandidater, alla förvalda, bocka av.
+ · 🔑 Premiss som FÖLL under research: Dropbox går INTE som ren klistra-in-länk — att lista en
+   delad mapp kräver OAuth. Google Drive GÅR: en "alla med länken"-mapp listas server-side med
+   bara en API-nyckel. Därför Drive före Dropbox, oavsett vad som känns vanligare.
+
+**Ordning:** `url-full-import-for-members` → `url-harvest-any-page` → `url-drive-folder-import`
+→ tabellsammanslagningen (bor i `ur-goatlane-import-existing-account`) → `url-dropbox-oauth`.
+**Mätning i stället för gissning om lata spåret:** ett PostHog-event på nya kontons FAKTISKA
+andrasteg (full omimport · CSV · mapp) — `plg_card`-familjens disciplin, ett namn, varianter i
+properties. Utfallet styr investeringen efter steg 1.
+**Sekvens mot allt annat:** korten körs EFTER Gustav-utskicket och Håkan/Cathy — de är bygge,
+inte samtal, och samtalen är fortfarande viktigast.
+
+---
+id: url-full-import-for-members
+status: todo
+priority: P1
+tags: [ingest, growth, plg, url-ladder]
+created: 2026-09-04
+---
+## Hela katalogen för inloggade — och gästens kvitto blir kroken
+
+**I dag:** `MAX_PRODUCTS = 24` för ALLA. Goatlane (50 produkter) blir 24; kvittot säger det ärligt
+men erbjuder ingen väg till resten. En medlem som importerar sin butik får en halv produkt utan
+skäl — kostnadsskyddet dimensionerades för gäster men träffar betalande.
+**Exakt fix (hypotes tills mätgrindarna passerats):**
+1. `ingest-store` paginerar `products.json` (250/sida) upp till ett SERVERTAK (~500) när anroparen
+   är autentiserad; gästen behåller 24. Taket förblir en server-konstant — anropare kan aldrig
+   höja över det (samma princip som i dag).
+2. Gästkvittot uppgraderas: "24 av 50 importerade — registrera dig så hämtar vi alla 50." Byggs
+   EFTER punkt 1, aldrig före: ett löfte utan leverans är en kvitto-lögn av klassen vi redan
+   betalat för fyra gånger.
+3. Medlemskvittot säger alltid vad som hämtades och varför ett ev. servertak klipper.
+**⚠️ TVÅ MÄTGRINDAR FÖRE FÖRSTA KODRADEN:**
+ · Edge-körtid för paginerad hämtning (250–500 produkter, flera sidhämtningar + bildmeta).
+ · RENDERINGEN: 250 produkter i lookbook (3/rad, 2 rader/sida) ≈ 40+ sidor, och
+   pagineringsmotorn mäter DOM. Mät katalogbyggtid vid 100/250/500 rader i dev-fixturen.
+   Viker kurvan: sätt medlemstaket där den viker och deklarera det, i stället för att skeppa
+   en katalog som fryser i wow-ögonblicket.
+**PLG-grind:** yta = gästkvittot + importkvittot; gest = "registrera dig så hämtar vi alla";
+tänds när `imported < total && isGuest`; mäts som `plg_card {capability:'full-import'}`.
+**End user:** hon registrerar sig och samma knapp ger HELA hennes butik — inte en halv. Och som
+gäst fick hon veta exakt vad ett konto ger, i stället för en generisk uppmaning.
+
+---
+id: url-harvest-any-page
+status: todo
+priority: P2
+tags: [ingest, images, plg, url-ladder]
+created: 2026-09-04
+---
+## Skörda VILKEN sida som helst — lookbooken, pressidan, kampanjsidan
+
+**I dag:** bildskörden kör bara mot butikens startsida (via `capture-site` i importflödet), max 8
+kandidater, och landar i väljaren "N bilder från <värd>". Handlarens lookbook-sida och pressida —
+där de BÄSTA bilderna bor — går inte att peka på.
+**Exakt fix:** en ingång i bildpanelen ("Hämta bilder från en sida…") som tar valfri URL, kör
+SAMMA `capture-site`-skörd (den är redan sidneutral — DOM-baserad, plattformsoberoende, med
+lazy-load-, storleks- och dedup-hanteringen från `ur-site-images-never-harvested` +
+`mood-image-chooser`), höjer kandidattaket för den explicita gesten (8 → ~24; hon BAD om sidan,
+då är fler kandidater hjälp, inte brus) och landar i SAMMA `SiteImagePicker` + mapp per värd
+under Catalog Assets. Ingen ny renderare, ingen ny väljare — skalet är byggt och har redan
+kostat oss två färgbuggar; det återanvänds, punkt.
+**Gästkvot:** samma IP-kvot som butiksimporten (skörden kör en headless-browser och kostar).
+**Vakt:** e2e som skördar en fixture-sida med kända bilder och verifierar att de ikryssade landar
+i rätt mapp; unit på att taket 24 respekteras.
+**PLG-grind:** yta = bildpanelen + SiteImagePickerns tomläge; gest = "Hämta bilder från en sida";
+tänds när biblioteket saknar lifestyle-bilder; mäts `plg_card {capability:'harvest-page'}`.
+**End user:** två-tre inklistrade adresser — butiken, lookbooken, pressidan — och hennes
+bildbibliotek är befolkat med bilderna hon redan valt, utan en enda uppladdning.
+
+---
+id: url-drive-folder-import
+status: todo
+priority: P2
+tags: [ingest, images, integrations, url-ladder]
+created: 2026-09-04
+---
+## Google Drive-mapp via delningslänk — mappmotorn får sin första fjärrkran
+
+**Varför Drive först och inte Dropbox:** mätt 2026-09-04 — Dropbox kräver OAuth för att LISTA en
+delad mapp (ingen ren klistra-in-upplevelse finns), medan en Drive-mapp med "alla med länken" kan
+listas server-side med bara en API-nyckel. Drive levererar alltså Calles "voilà" med exakt den
+gest produkten redan lärt användaren: klistra in en länk.
+**Arkitekturen är hela kortet:** en edge-funktion `ingest-drive` som listar mappen (Drive API
+`files.list`, mappträd + filnamn + typer) och returnerar **SAMMA manifest som en släppt OS-mapp**
+— sedan gör `buildIngestPlan` allt den redan gör: kategorier ur mappträdet, taggning, bild↔SKU
+via filnamn, luckor + beslut. EN motor, ny kran. Ingen parallell pipeline (skyddsräcke 1), och
+tolkningspanelen + källboken funkar utan ändring eftersom de sitter efter planen, inte i kranen.
+**⚠️ MÄTGRIND FÖRE BYGGET:** hotlink-stabiliteten. Drive-bilder via `uc?export=view` kan
+cookie-vägra eller rate-limita; alternativet `lh3.googleusercontent.com/d/<id>` har andra
+begränsningar. Bevisa mot en riktig delad mapp (20+ bilder, olika storlekar) att bilderna
+renderar stabilt i katalogen som länkade — annars är hela kortet en annan design (server-proxy
+eller nedladdning), och DET beslutet ska fattas på mätning, inte upptäckas i prod.
+**Kräver:** `GOOGLE_API_KEY` som server-hemlighet; felcopy som förklarar delningskravet
+("mappen måste vara delad med 'alla med länken'") i stället för ett tyst nollresultat.
+**End user:** hon delar sin bildmapp med en länk och klistrar in den — biblioteket byggs mappat
+mot hennes egen mappstruktur, taggat och SKU-länkat, utan att hon laddar upp en enda fil.
+
+---
+id: url-dropbox-oauth
+status: todo
+priority: P3
+tags: [ingest, integrations, url-ladder, parkerad]
+created: 2026-09-04
+---
+## Dropbox — bara via OAuth, och bara efter att Drive bevisat mönstret
+
+Mätt 2026-09-04: att lista en delad Dropbox-mapp kräver app-OAuth — det finns ingen ärlig
+klistra-in-länk-version. OAuth betyder tokenlagring, refresh-flöde och en "Anslut Dropbox"-yta:
+ett eget bygge, inte en kran. Parkerad tills `url-drive-folder-import` bevisat manifest-mönstret
+och någon FAKTISK användare bett om Dropbox (mät efterfrågan innan bygget — kortet
+`user-research`-spåret äger frågan). Adaptern återanvänder då exakt samma manifestkontrakt.
+**End user (när den byggs):** samma voilà som Drive, för den vars bilder bor i Dropbox.
+
 ## ✅ LÖST 2026-08-25 — `ingest-feed` v3 deployad, gästlanan bevisad i prod
 Deployen som klassificeraren blockerade gick igenom när Calle bytte behörighetsläge.
 Verifieringen efteråt hittade att **gästtaket var tyst avstängt** (FK mot auth.users
@@ -2121,6 +2261,14 @@ onboarding-vägens (logga/färger/framsida skiljer sig — är det avsiktligt el
 **End user:** hon vågar testa sin butik utan rädsla att den gamla katalogen förstörs — och
 förstår vad som händer i båda valen.
 **CTO:** det här är exakt situationen en betalande kund med riktiga kataloger möter dagligen.
+
+**UTVIDGAT SCOPE 2026-09-04 (URL-stegen):** det här kortet äger även ANDRA-importens
+sammanslagning — Calles "2–3 URL-importer som berikar varandra". Skärningen: bilderna är
+naturligt additiva (biblioteket + källboken tar dem redan utan konflikt), så det svåra är BARA
+tabellen. Fas 1 = de två valen ovan (nytt varumärke / lägg i aktuellt). Fas 2 = ett tredje val,
+"Berika befintliga produkter": matcha rader på SKU och fyll TOMMA celler + länka nya bilder,
+skriv aldrig över en ifylld cell (samma regel som källbokens regel 3 — tomt skriver aldrig över
+satt). Fas 2 byggs först när fas 1 är live och någon riktig användare kört två importer.
 
 ---
 id: ur-cover-prefer-lifestyle
