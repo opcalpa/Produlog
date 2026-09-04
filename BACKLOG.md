@@ -55,6 +55,97 @@ tyngre än alla fem punkterna ovan. Trettio anonyma besökare är mindre värda 
 väntat sedan 10 juli. Ramen sa "de 30", så ordningen ovan svarar på den frågan — men den som
 prioriterar för intäkt börjar med Håkan.
 
+## ▶ CALLES SMÅFYND 2026-09-04 — loggan igen, menytypografin, startläget 4/rad
+
+Tre fynd ur Calles egen goatlane-session (Gustav-testet). Två är byggda och mätta samma dag;
+det tredje är det som betyder något och det är INTE löst — det är bara mätt en bit till.
+
+---
+id: ur-logo-absent-in-calles-session
+status: open
+priority: P1
+tags: [user-research, cover, bug, trust]
+created: 2026-09-04
+---
+## Loggan finns i prod-kedjan men saknas i Calles egen goatlane-session — skillnaden är omätt
+**Calle 2026-09-04, skärmdump:** goatlane-omslaget bär ingen logotyp, och inspektorns
+ELEMENT ▸ LOGO säger "Lägg till en logotyp" — alltså är `brandLogo` **tom** i hans profil, inte
+blockerad av en vakt (en blockerad logga hade visat "Byt / ta bort").
+
+**Mätt samma dag mot PROD (getprodulog.com/demo/catalog, gästväg, Chrome debug :9003) — kedjan
+är HEL:** `produlog-profile` = 137 342 tecken, varav `brandLogo` = **136 638** tecken
+(`data:image/png;base64,…`), `brandFieldSources.logo = 'src_1788438309012_…'`. Efter en hård
+omladdning ligger loggan kvar OCH renderas på omslaget (bocken + ordmärket, skärmdump tagen).
+Det är punkt 3 i "de 30 besökarna" avbockad: **fixen från 2026-09-03 håller i verkligheten.**
+
+**Alltså är buggen inte i `adoptSiteLogo` utan i vad som skiljer hans session från den mätta.**
+Fyra kandidater, ingen av dem utesluten ännu:
+ 1. **Tidpunkten.** Sex deployer föll tyst på en backtick 2026-09-04 (`d692d68`); körde han
+    importen i det fönstret fick han den GAMLA koden, där seed-vakten fällde loggan.
+ 2. **Lagringstaket.** `persist()` returnerar `{ok:false}` och `adoptSiteLogo` svarar
+    `'storage-failed'` — men **ingen anropare visar det**. Har hans localStorage annat i sig
+    (fler kataloger, bildbibliotek) faller en 136 kB data-URL utan ett ord. Det är exakt hålet
+    kortet `logo-adopt-receipt` beskriver, och det enda som gör felet TYST.
+ 3. **Inloggad vs gäst.** Mätningen är gjord som gäst. Molnhydreringen i `App.jsx:225` är
+    icke-destruktiv (fyller bara tomma fält), så den kan inte radera — men den kan heller inte
+    RÄDDA en logga som aldrig nådde molnet, och `saveStore` av 136 kB är otestad.
+ 4. **Fel dörr.** Loggan skrivs bara av `adoptSiteIdentity` (URL-vägen). Kom hans produkter in
+    via en annan dörr kördes avläsningen aldrig.
+**Nästa mätning — EN rad i hans konsol, inte ett bygge:**
+`(()=>{const p=JSON.parse(localStorage.getItem(Object.keys(localStorage).find(k=>k.includes('profile'))));return{logo:(p.brandLogo||'').length,src:p.brandFieldSources?.logo,bytes:JSON.stringify(localStorage).length}})()`
+`bytes` nära 5 000 000 pekar på (2); `logo:0, src:undefined` på (1) eller (4).
+**Bygg inte förrän den raden är läst.** [reference_cards_are_hypotheses] — fyra av fyra recept föll
+på mätning 2026-09-03.
+**End user:** hon ser sitt eget varumärke på omslaget, eller får veta varför inte. Tyst tomhet är
+det enda svaret som aldrig är acceptabelt.
+
+---
+id: picker-menu-chrome-type
+status: done
+priority: P2
+tags: [ui, chrome, bug]
+created: 2026-09-04
+---
+## Bildväljarens meny stod i brödtextens font — och hade ALDRIG haft någon sidmarginal
+**Calle 2026-09-04:** "kan vi köra samma Font på denna Bild upload modul samt ha lite mindre font
+så vi har lite mer marginal ut mot box kanten?"
+**MÄTT i DOM:en (localhost:5003, svenska strängar) — halva orsaken var osynlig:** raderna bar
+`className="… px-3 py-1.5 text-xs"`, men computed style gav **`padding-left: 0px`** och
+**`font-family: Inter Tight`**. `produlog-system.css:162-163` sätter `font: inherit` och
+`padding: 0` på `.pl-root button:not([class*="pl-btn"])` — specificitet (0,2,1) mot Tailwind-
+klassens (0,1,0). Menyn hade alltså aldrig haft den marginal som stått i koden sedan den skrevs.
+**Tredje gången samma regel biter i samma fil** (den tog färgen två gånger tidigare) —
+[reference_disconnected_control]: kontrollen finns, effekten når aldrig fram.
+**Byggt:** typografi och padding sätts INLINE (`var(--mono)` · 11 px · 0.01em · 8/16 px), där de
+inte kan förlora. `MENU_W` ommätt på de riktiga strängarna: mono 11 px ger 168 px text för
+"Klistra in en bildadress…" → 221 px rad → **240** (var 216). Verifierat efter ändringen:
+JetBrains Mono, 11 px, `padding-left: 16px`, noll radbrytningar på svenskan.
+**End user:** menyn ser ut som resten av appen i stället för en främmande popover, och texten
+andas ut mot kanten.
+
+---
+id: default-four-per-row
+status: done
+priority: P2
+tags: [catalog, defaults, wow]
+created: 2026-09-04
+---
+## Ett nytt varumärke startar på fyra produkter per rad
+**Calle 2026-09-04:** startläget för nytt varumärke och katalog-från-scratch ska vara 4/rad.
+**Byggt i `defaultDocumentStyles`** (`src/data/catalogDefaults.js`) — INTE i lookbook-
+dispositionen: dess `cardsPerRow: 3` är mätt (två produktrader per sida) och står orört, så den
+som väljer Lookbook i menyn får fortfarande 3. Befintliga kataloger rörs aldrig; deras värde
+ligger i `stored.documentStyles` och vinner över basen.
+**En följdeffekt som mätningen fångade:** `closestDispositionId` kräver exakt träff på fem axlar,
+så 4/rad gör startläget omatchbart — utan åtgärd hade uppläggsmenyn stått UTAN markering på varje
+ny katalog. Defaulten bär därför ett explicit `dispositionId: 'lookbook'`, samma mekanism som när
+man justerar en spak efter att ha valt ett upplägg (`LayoutModeToggle.jsx:27`).
+**Vakt:** `tests/unit/defaultDisposition.test.js` — de två medvetna avvikelserna från lookbook-
+formen står nu i EN lista (`DELIBERATE_OVERRIDES`), så en tredje måste skrivas in medvetet i
+stället för att smyga in. 805 unit-tester gröna.
+**End user:** hennes första katalog visar fyra produkter per rad direkt — tätare uppslag, färre
+sidor, och det hon ändå brukade ställa in för hand.
+
 ## ▶ URL-STEGEN 2026-09-04 — Calles riktning, Fable-dom: EN gest som skalar
 
 **Calles fråga:** är URL-importen en lockare mot CSV/mappar, eller slutmålet i inloggad, mer
