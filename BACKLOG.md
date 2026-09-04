@@ -93,6 +93,22 @@ properties. Utfallet styr investeringen efter steg 1.
 **Sekvens mot allt annat:** korten körs EFTER Gustav-utskicket och Håkan/Cathy — de är bygge,
 inte samtal, och samtalen är fortfarande viktigast.
 
+**🔑 NYCKELREGELN (Calle 2026-09-04, gäller ALLT källarbete framåt):** *Vanessa ser aldrig en
+API-nyckel.* Hon vet inte hur man hämtar ut ett API och ska aldrig behöva veta det. Hennes hela
+tekniska vokabulär är: klistra in en adress · släppa en mapp · klicka en länk · (som absolut tak)
+en "Anslut X"-knapp. Allt som kräver "inställningar → utvecklare → skapa token" är fel design för
+henne per definition — det hör hemma i agentens värld, bakom MCP.
+
+**Och konvergensen som gör att URL-stegen och MCP-spåret är SAMMA bygge, inte konkurrenter:**
+Vanessa-i-dag når oss genom sina händer (gesterna ovan); Vanessa-i-morgon når oss genom sin
+agent — och det är AGENTEN som pratar MCP, aldrig hon. Gest-vokabulären ÄR verktygs-vokabulären:
+varje dörr som byggs Vanessa-enkel blir ett MCP-verktyg gratis, eftersom den redan är server-side
+och manifest-baserad (butiks-URL → `ingest-store` · skörda-sida → `capture-site` · Drive-mapp →
+manifest → `buildIngestPlan` · rendering → `planToSnapshot`, redan byggd med paritetstest).
+Stabiliteten i MCP-erbjudandet kommer ur exakt det mönstret: verktygen wrappar SAMMA motorer som
+UI:t med paritetstest som hindrar drift — erbjudandet kan inte glida ifrån appen, för det ÄR
+appen. Se `specs/mcp-server-2026-09.md`; korten `mcp-*` körs oförändrat efter Håkan/Cathy.
+
 ---
 id: url-full-import-for-members
 status: todo
