@@ -171,3 +171,23 @@ någon av punkterna — Calles regressionsregel är uppfylld av konstruktion, in
 3. **Miljöbilderna är gisslan under produkttaket** — mätt igen här: rains ger 55 och eytys 22 i
    Shopify-feeden (som läser 250 produkter), medan goatlane ger 0 av de 24 vi behåller. Exakt det
    `ur-lifestyle-cut-by-product-cap` beskriver, nu bekräftat på tre butiker till.
+
+## D2.4 Rättelser efter Fable-dom (samma dag)
+
+* **0,8 bilder/produkt underskattar.** Probens räknare läste bara JSON-LD:ns `images`-fält och
+  aldrig `__page`-räddningen — men `storeProducts.js:165` räddar redan `og:image` när JSON-LD
+  saknar bild. Golvet "≥1 bild per produkt" finns alltså i praktiken; det verkliga gapet är
+  DJUPET (bild 2–6, kolumnen "Fler bilder" står tom). Samma defektklass som §2a varnade för:
+  harnessen mätte sig själv. Rangordningen ändras: de fem nollorna (D2.2) är det enda kärnhålet,
+  bildgapet (D2.1) är ett kvalitetsgap.
+* **"miljö 0" för goatlane i Del 2-matrisen gäller den BEHÅLLNA 24-slicen.** Shopify-dörren
+  skördar `coverCandidates` ur HELA feeden före slicen (byggt 2026-09-03), så pipelinen har dem.
+  Dörr 3 saknar motsvarigheten — det är kort `ingest-jsonld-image-gallery`.
+
+## D2.5 Fable-domen i kort (2026-09-04)
+
+Prioordning och exakta fixar ligger som kort i BACKLOG.md under
+"▶ IMPORTMODELLEN 2026-09-04": `ingest-fixture-regression-suite` (grinden — goatlane-skyddet som
+test) → `ingest-learn-product-path` (de fem nollorna) → `ingest-jsonld-image-gallery` (bilddjupet)
+→ `import-disposition-by-data-shape` (formen väljs av skörden). Bonuslagret bor i det utvidgade
+`ingest-brand-story-from-about` (story + kontakt i samma svep).

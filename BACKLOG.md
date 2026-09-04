@@ -150,6 +150,126 @@ stället för att smyga in. 805 unit-tester gröna.
 **End user:** hennes första katalog visar fyra produkter per rad direkt — tätare uppslag, färre
 sidor, och det hon ändå brukade ställa in för hand.
 
+## ▶ IMPORTMODELLEN 2026-09-04 — Fable-dom på Calles prioordning (Opus exekverar korten)
+
+**Calles ram:** kärna = produktdata + produktbilder · nära kärna = loggan · bonus = story,
+kontakt, miljöbilder. Mål: träffa nära 10 av 10 oavsett plattform; där vi faller, dölj snyggt.
+Hård regel: **förstör aldrig det som redan fungerar (goatlane/Shopify).**
+Underlag: `specs/plattformstest-2026-09-04.md` (Del 1 + Del 2, allt mätt samma dag).
+
+**Domen på de tre omdömesfrågorna:**
+1. **Tunn katalog slår ingen katalog — ovanför ETT golv: varje kort bär en bild.** Golvet finns
+   i praktiken redan (`storeProducts.js:165` räddar `og:image` när JSON-LD saknar bild — min egen
+   0,8-mätning missade den räddningen, rättelse i specen §D2.4). Dispositionerna är byggda för en
+   bild per produkt: lookbook, rutnät och uppslag visar ETT foto per kort. Så en 1-bilds-katalog
+   är inte pinsam — den är en lookbook. Det som saknas under 1,0 är inte rendering utan URVAL
+   (omslag, miljö, varianter) — och det är per Calles egen ordning bonuslagret.
+2. **Fallback-lagret håller för 1 bild — inte för 0.** En butik där många kort blir grå rutor ska
+   inte tvingas in i lookbook-defaulten: formen ska väljas av datat (kort 4). Det ÄR "starka
+   fallbacks genom starka templates" översatt till kod — dispositionerna är redan data.
+3. **Gissa exakt EN adaptiv runda, sedan fråga ärligt.** Stickprovs-inlärningen (kort 2) är
+   begränsad till ~5 hämtningar. Faller den står dagens feed-URL-fråga kvar. Ingen
+   browser-rendering för produkter — den kön kostade oss loggan i morse.
+
+**Ordningen är 1 → 2 → 3 → 4, och kort 1 är en grind, inte en uppgift bland andra:** utan
+frysta fixturer är varje förbättring för nya plattformar ett vågspel mot goatlane.
+
+---
+id: ingest-fixture-regression-suite
+status: open
+priority: P1
+tags: [ingest, test, infra]
+created: 2026-09-04
+---
+## Frysta butiksfixturer — regeln "förstör aldrig goatlane" blir ett test i stället for en ambition
+**Varför först:** varje fix i dörrlogiken (kort 2–3) rör `storeCrawl.js`, som Shopify-vägen delar.
+Calles regel går inte att hålla med försiktighet — bara med ett test som faller när goatlane faller.
+**Exakt fix:** `tests/fixtures/stores/<sajt>/` med NEDSKURNA snapshotar från dagens mätning:
+goatlane `products.json` trimmad till 3 produkter + `meta.json`; per jsonld-butik (tekla,
+nudiejeans, byredo, sandqvist) 2 produktsidors HTML (bara `<head>` + produktsektionen),
+robots.txt-fragment och sitemap-fragment; stutterheim/asket som DAGENS kända nollor.
+Nytt `tests/unit/ingestDoors.fixtures.test.js` som kör dörrarna (importera ur `storeCrawl.js`,
+ingen nätverkstrafik) och låser per butik: vald dörr · ≥N produkter · varje produkt namn + ≥1 bild
+EFTER `__page`-räddningen · goatlane får `coverCandidates` ≥1. Stutterheim-fixturen är dessutom
+kort 2:s facit: när det kortet byggs vänds förväntan från "ingen dörr" till "jsonld, ≥10 produkter"
+i SAMMA svit. `tools/ingest-doors-probe.mjs` förblir det levande verktyget mot nätet; fixturerna är
+frysta kopior, inte färskvara.
+**End user:** Gustav märker ingenting — och det är hela poängen: hans import kan inte tyst bli
+sämre av att vi bygger för Teklas plattform.
+
+---
+id: ingest-learn-product-path
+status: open
+priority: P1
+tags: [ingest, core, bug]
+created: 2026-09-04
+---
+## Fem butiker öppnar fel sidor — lär mönstret ur ett stickprov i stället för att gissa
+**Mätt (spec §D2.2):** stutterheim valde `/site-status`, asket en journalartikel, ourlegacy ett
+magasin. Läsningen är HEL (Stutterheims produktsida ger Product-nod + h1 + og:image); urvalet är
+trasigt. Roten: `pickProductUrls` faller tillbaka på HELA listan när `productPathRe` inte matchar
+("hellre några fel sidor än inga alls") — och Stutterheims produktsidor heter
+`/en-se/men/jackets/raincoats/…`.
+**Exakt fix, två lager, båda i dörr 3 — Shopify-vägen rörs inte:**
+1. **Negativfilter i `storeCrawl.js`** (ren funktion, testbar): stryk det som ALDRIG är en produkt
+   — `/blogs?/`, `/journal/`, `/pages/`, `/policies/`, `/account`, `/site-status`, `/cart`,
+   `/search`, `/collections$`. Räcker ensamt en bit: journal- och statusträffarna ovan dör här.
+2. **Stickprovs-inlärning i `ingest-store/index.ts`** när regexen gav noll: hämta 5 SPRIDDA
+   kandidater ur listan (jämnt fördelade, inte de 5 första), behåll de vars HTML bär en Product-nod,
+   härled deras gemensamma sökvägsform (`derivePathPattern(goodUrls)` i storeCrawl — längsta
+   gemensamma prefix-segment + djup), filtrera hela listan på den. <2 träffar i stickprovet →
+   dagens beteende + dagens ärliga feed-fråga. Kostnadstak: 5 extra hämtningar, hårt.
+**Vakt:** kort 1:s fixturer — stutterheim vänds till "jsonld, ≥10 produkter"; goatlane/tekla
+oförändrade i samma körning.
+**End user:** hon med butiken som inte heter `/products/` klistrar in sin adress och får sina
+produkter — i stället för dagens "vi hittade inga produkter" fast sortimentet ligger i sitemapen.
+
+---
+id: ingest-jsonld-image-gallery
+status: open
+priority: P2
+tags: [ingest, core, images]
+created: 2026-09-04
+---
+## JSON-LD-dörren läser en bild där sidan bär sex — galleriet ligger i HTML vi redan hämtat
+**Mätt (spec §D2.1 + rättelsen §D2.4):** golvet ≥1 bild/produkt finns redan (`og:image`-räddningen,
+`storeProducts.js:165`). Gapet är DJUPET: Shopify ger 11,1 bilder/produkt, jsonld ~1. Kolumnen
+"Fler bilder" (`slice(1,6)`) finns redan och står tom för varje icke-Shopify-butik — och utan djup
+har omslagsvalet, miljöbild-rankningen och variantprickarna inget att välja på.
+**Exakt fix:** `pageFallbacks` (eller en syskonfunktion `pageGalleryImages`) plockar ur SAMMA
+redan-hämtade HTML: alla `<img>`/`<source>` i produktsektionen (main/[itemprop]/galleri-klasser),
+absoluta URL:er, `SIZE_VARIANT_RE`-dedupe (finns redan som medveten dubblett), stryk ikoner/svg/
+under ~200 px, tak 6/produkt. `storeProducts.js` fyller `images` med JSON-LD:ns + galleriets union.
+Noll extra hämtningar. Mata samma skörd till en `coverCandidates`-motsvarighet för dörr 3 med
+`MOOD_HINT_RE` — miljöbilds-vägen som Shopify-dörren fick 2026-09-03.
+**Vakt:** tekla-fixturen kräver ≥3 bilder på minst en produkt; en fixtur med lazy-load-platshållare
+(20px-fällan från 2026-09-03) får INTE räknas.
+**End user:** Teklas katalog får bläddringsbara produktbilder och ett omslag med en riktig
+kampanjbild — samma upplevelse som en Shopify-butik får i dag, utan att hon gör något extra.
+
+---
+id: import-disposition-by-data-shape
+status: open
+priority: P2
+tags: [import, wow, templates]
+created: 2026-09-04
+---
+## Formen väljs av skörden — tunn data ska landa i en form som smickrar den
+**Domen bakom (fråga 2):** lookbook-defaulten är rätt när bilderna finns. En butik där bildtäckningen
+är gles ska inte mötas av grå rutor i 2:3 — tabellen/linesheet ÄR den snygga formen för datatäta,
+bildfattiga sortiment (wholesale-swappen finns redan). Det här är "dölj det som faller, visa snyggt
+det som går" som REGEL i stället för tur.
+**Exakt fix:** i `afterImport.finishImport` (bara `fresh`, aldrig befintliga kataloger): mät
+skörden — bildtäckning (andel rader med bild), antal rader, kategorinärvaro. Täckning ≥0,8 →
+dagens lookbook-default står. Täckning <0,5 → `classic-grid` eller `table` via SAMMA
+`dispositionId`-mekanism som defaulten fick i dag. Skriv beslutet i `decisions[]` med skälet
+("38 av 50 produkter saknar bild → tabellform"), så tolkningspanelen kan visa det och Kaisa tala
+om det. Trösklarna MÄTS fram på fixturbutikerna innan de sätts — inte härleds.
+**Grind:** WOW-grinden (förstavy!) + Calles smak på trösklarna innan `done`. Skyddsräcke 1 gäller:
+bara befintliga store-actions.
+**End user:** hennes första katalog ser avsiktlig ut oavsett vad sajten lämnade ifrån sig — aldrig
+en sida med tomma grå rutor som ser trasig ut fast importen "lyckades".
+
 ## ▶ OM-SIDAN 2026-09-04 — Calles idé, mätt på fem riktiga butiker samma timme
 
 **Calles fråga:** "vore grymt om about-texten kunde plockas till vår Brand story, samt en miljöbild
@@ -191,8 +311,14 @@ rör den inte. Två extra HTTP-anrop: startsidan (för länken) och om-sidan.
 **Exakt fix, tre delar:**
  1. **Serversidan** (`functions/api/capture-site.js` returnerar redan sidans DOM — men om-sidan är
     en ANNAN sida). Enklast och billigast: ett eget litet ändpunktsanrop `/api/site-story` som gör
-    de två hämtningarna ovan och svarar `{ storyHeading, storyText, images[] }`. Tomt är ett
-    giltigt svar, aldrig en gissning — samma kontrakt som `capture-site` har för loggan.
+    de två hämtningarna ovan och svarar `{ storyHeading, storyText, images[], social{}, address,
+    email }`. UTVIDGAT 2026-09-04 (Fable-dom, Calles addering): kontaktfälten åker med i SAMMA
+    svep — de kommer ur samma två HTML-dokument (JSON-LD Organization/PostalAddress, mailto: med
+    hello@/order@-rankning, sociala länkar ur sidfoten; mätt 8/9 social, 5/9 adress, 5/9 mejl i
+    spec Del 1). Varje fält är OBEROENDE och tomt är ett giltigt svar: kontaktblocket på omslaget
+    fyller bara fält som finns, `page_brand` tänds bara med text — ingen platshållare någonstans.
+    Om-kandidatvalet väljer på INNEHÅLL, inte sökvägsdjup (spec §4: Asket vill ha `/about`,
+    Stutterheim har berättelsen på en undersida — hämta båda kandidaterna, mest brödtext vinner).
  2. **Klienten:** `adoptSiteStory(story, ref)` i `afterImport.js`, byggd som tvillingen till
     `adoptSiteLogo` — samma källbok (`canWrite`/`recordBrandSource`), samma regel att hennes egen
     text aldrig skrivs över, samma `reason`-retur så utgången aldrig blir tyst. Skriver
