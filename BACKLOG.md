@@ -1609,6 +1609,30 @@ finns. Tre steg, aldrig ett (`reference_harvest_needs_three_steps`).
 — eller ingen sida alls. Aldrig en tom platshållare.
 
 ---
+id: campaign-means-price-in-swedish
+status: parked
+priority: P3
+tags: [pricing, ingest, language]
+created: 2026-09-04
+---
+## "Kampanj" bär en PRIS-betydelse på svenska — rabatt via filtret hon redan kan
+**Calles språkobservation 2026-09-04, parkerad av honom själv:** *"kampanj anspelar lite mer på
+att det kanske också är speciella priser, iallafall ordet på svenska eller? Bra ifall produkten
+har stöd för att exempelvis ge rabatt på utvalda produktkategorier, enskilda, samma sorts
+filtrering som man gör för att inkludera produkter i katalogen. Men till en början bara det
+collection-sida som vi har stöd för, resten sparar vi."*
+Observationen är språkligt riktig: en kampanjsida i en svensk butik är ofta en REA-sida, medan
+engelskans "campaign" inte bär priset. Två skilda spår följer:
+· **kampanj som BILD/berättelse** (säsongens lookbook) → `season-page-harvest`, byggs först;
+· **kampanj som PRIS** (rabatt på utvalda produkter) → det här kortet, parkerat.
+**Kroken som redan finns:** samma filtrering som väljer vilka produkter som ingår i katalogen kan
+välja vilka som får rabatt — kategori, urval eller enskild produkt. Återanvändning av en gest hon
+redan kan, inte en ny mekanik. `compare_at_price` läses redan i `storeProducts.js`.
+**Mät först:** bär butikernas feeds ens `compare_at_price` med ett värde? (Shopify har fältet —
+frågan är hur ofta det är ifyllt.) Parkerat, inte dött. Calles beslut: bygg collection-sidan först.
+**End user:** en katalogsida som kan visa vad något kostade och vad det kostar nu.
+
+---
 id: logo-embed-rescale-if-measured
 status: todo
 priority: P3
