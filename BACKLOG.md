@@ -62,42 +62,46 @@ det tredje är det som betyder något och det är INTE löst — det är bara m�
 
 ---
 id: ur-logo-absent-in-calles-session
-status: open
+status: done
 priority: P1
 tags: [user-research, cover, bug, trust]
 created: 2026-09-04
 ---
-## Loggan finns i prod-kedjan men saknas i Calles egen goatlane-session — skillnaden är omätt
+## Loggan föll på en TYST utgång — 503 "upptagen" tog hela logotypen med sig
 **Calle 2026-09-04, skärmdump:** goatlane-omslaget bär ingen logotyp, och inspektorns
-ELEMENT ▸ LOGO säger "Lägg till en logotyp" — alltså är `brandLogo` **tom** i hans profil, inte
-blockerad av en vakt (en blockerad logga hade visat "Byt / ta bort").
+ELEMENT ▸ LOGO säger "Lägg till en logotyp" — alltså **tom** `brandLogo`, inte en blockerad
+skrivning (en blockerad hade visat "Byt / ta bort").
 
-**Mätt samma dag mot PROD (getprodulog.com/demo/catalog, gästväg, Chrome debug :9003) — kedjan
-är HEL:** `produlog-profile` = 137 342 tecken, varav `brandLogo` = **136 638** tecken
-(`data:image/png;base64,…`), `brandFieldSources.logo = 'src_1788438309012_…'`. Efter en hård
-omladdning ligger loggan kvar OCH renderas på omslaget (bocken + ordmärket, skärmdump tagen).
-Det är punkt 3 i "de 30 besökarna" avbockad: **fixen från 2026-09-03 håller i verkligheten.**
-
-**Alltså är buggen inte i `adoptSiteLogo` utan i vad som skiljer hans session från den mätta.**
-Fyra kandidater, ingen av dem utesluten ännu:
- 1. **Tidpunkten.** Sex deployer föll tyst på en backtick 2026-09-04 (`d692d68`); körde han
-    importen i det fönstret fick han den GAMLA koden, där seed-vakten fällde loggan.
- 2. **Lagringstaket.** `persist()` returnerar `{ok:false}` och `adoptSiteLogo` svarar
-    `'storage-failed'` — men **ingen anropare visar det**. Har hans localStorage annat i sig
-    (fler kataloger, bildbibliotek) faller en 136 kB data-URL utan ett ord. Det är exakt hålet
-    kortet `logo-adopt-receipt` beskriver, och det enda som gör felet TYST.
- 3. **Inloggad vs gäst.** Mätningen är gjord som gäst. Molnhydreringen i `App.jsx:225` är
-    icke-destruktiv (fyller bara tomma fält), så den kan inte radera — men den kan heller inte
-    RÄDDA en logga som aldrig nådde molnet, och `saveStore` av 136 kB är otestad.
- 4. **Fel dörr.** Loggan skrivs bara av `adoptSiteIdentity` (URL-vägen). Kom hans produkter in
-    via en annan dörr kördes avläsningen aldrig.
-**Nästa mätning — EN rad i hans konsol, inte ett bygge:**
-`(()=>{const p=JSON.parse(localStorage.getItem(Object.keys(localStorage).find(k=>k.includes('profile'))));return{logo:(p.brandLogo||'').length,src:p.brandFieldSources?.logo,bytes:JSON.stringify(localStorage).length}})()`
-`bytes` nära 5 000 000 pekar på (2); `logo:0, src:undefined` på (1) eller (4).
-**Bygg inte förrän den raden är läst.** [reference_cards_are_hypotheses] — fyra av fyra recept föll
-på mätning 2026-09-03.
-**End user:** hon ser sitt eget varumärke på omslaget, eller får veta varför inte. Tyst tomhet är
-det enda svaret som aldrig är acceptabelt.
+**Fyra kandidater. Tre föll på mätning samma dag:**
+ 1. ~~Gammal kod (deployfönstret)~~ — prod stod på `40ffc06` från **07:51 UTC**, hans profil
+    skrevs **07:53 UTC**. Han körde den fixade koden.
+ 2. ~~Lagringstaket~~ — hela hans workspace i molnet är **44 kB** (`produlog-data` 29 k,
+    `images` 9,7 k, `catalog-pages` 3,7 k, `profile` 617). Inget tak i närheten.
+ 3. ~~Avläsningen/servern~~ — `curl` mot prod `/api/capture-site` med **exakt appens body**
+    ({url}, inget skipVlm) ger 200 på 20,8 s med `domStyles.logo` = **136 638 tecken**,
+    `logoFrom: 'named'`. Klientens mappning i `brandIngest.js:406-445` läser just det fältet.
+    Dessutom: gästvägen på prod bär loggan hela vägen (profil 137 342 tecken, överlever
+    omladdning, renderas på omslaget — verifierat i Chrome).
+ 4. **KVAR — en tyst utgång.** Hans molnprofil skrevs **EN gång, 07:53:11.458**, två millisekunder
+    efter produktdatan, och ALDRIG DÄREFTER. En lyckad avläsning skriver 20–40 s senare.
+    `brandSources: []`, `brandFieldSources: {}`, `websiteUrl: ""` — inget spår. `finishImport`
+    KÖRDE (namnet "GOATLANE" är dess `seedBrandName`), men `adoptSiteIdentity` returnerade utan
+    att skriva. Den enda utgången som gör det utan att lämna spår i datat är
+    **503 "Browser Rendering är upptagen"** — svarets andra utgång, ett övergående
+    kapacitetsfel som `captureSiteDesign` rapporterar som `{ busy: true }` och som
+    `adoptSiteIdentity` svalde helt.
+**Byggt 2026-09-04 (`b04e895`):** (a) **ett** återförsök efter 5 s, bara vid `busy` — ett riktigt
+nej ("sajten bär sitt namn som text") hämtas aldrig två gånger; (b) varje utgång skriver sitt
+utfall till `window.__produlogLogoRead` (`no-url` · `busy` · `capture-failed` · `threw` · plus
+`adoptSiteLogo`s fem orsaker). Funktionen är fire-and-forget — fyra tysta `return` såg likadana ut
+för användaren OCH för oss, och halva felsökningen ovan gick åt till att utesluta det som en rad
+hade svarat på. Diagnostik, aldrig dokumentdata: `window`, aldrig en store som persisteras.
+**Vakt:** 3 fall i `tests/unit/afterImport.test.js`.
+**KVAR — kvittot till användaren** (`logo-adopt-receipt`): ett återförsök täcker ett övergående
+fel, men när också det andra försöket faller står hon fortfarande utan logotyp och utan ett ord.
+Dörren att peka på finns redan (loggrutans "Hämta från min webbplats…").
+**End user:** hennes logotyp överlever en sekund av otur i Cloudflares renderingskö. Och nästa
+gång den ändå uteblir går det att svara på VARFÖR, på en sekund i stället för en förmiddag.
 
 ---
 id: picker-menu-chrome-type
