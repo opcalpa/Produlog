@@ -191,3 +191,57 @@ Prioordning och exakta fixar ligger som kort i BACKLOG.md under
 test) → `ingest-learn-product-path` (de fem nollorna) → `ingest-jsonld-image-gallery` (bilddjupet)
 → `import-disposition-by-data-shape` (formen väljs av skörden). Bonuslagret bor i det utvidgade
 `ingest-brand-story-from-about` (story + kontakt i samma svep).
+
+---
+
+# DEL 3 — KORT 1 OCH 2 BYGGDA (2026-09-04, Opus)
+
+## D3.1 Fixturgrinden (`ingest-fixture-regression-suite`) — KLAR
+
+`tests/fixtures/stores/` (132 kB, trimmat av `tools/fetch-store-fixtures.mjs`) +
+`tests/unit/ingestDoors.fixtures.test.js`, 15 fall, noll nätverkstrafik.
+Låser goatlanes Shopify-väg hela vägen till tabellrad: namn, pris, bild per rad, och att
+"Fler bilder" fortfarande bär djupet. Calles regel är nu en röd CI-rad i stället för en ambition.
+
+Två egna fel fångades av att fixturerna byggdes:
+* Testet läste `rows[i][kolumn]` — raderna är `{id, cells[]}`. Formen mättes fram.
+* Fixturen saknade `h1` (Stutterheims produktnamn ligger efter 60 kB tema-markup). Hämtaren
+  plockar nu h1 separat när den hamnar utanför budgeten. **En fixtur som tappar det fält testet
+  mäter är värre än ingen fixtur** — den hade friat en trasig `pageFallbacks`.
+
+## D3.2 Produktvägen (`ingest-learn-product-path`) — KLAR, men bara halva vinsten
+
+**Lager 1, negativfilter** (`nonProductPathRe`): stryker `/site-status`, `/journal/`,
+`/stories/`, `/pages/`, `/lookbooks/` m.fl. — även när de matchar produktmönstret (Askets
+`/journal/products/the-story-of-the-hoodie` såg ut som en produkt för regexen).
+**MÄTT MOT NÄTET: räckte inte.** Asket valde i stället `/sourcing`,
+`/support/returns-exchanges`, `/garment-care`. Ingen lista kan förutse dem — och det var
+själva beviset för att lager 2 behövdes.
+
+**Lager 2, stickprovet:** gruppera kandidaterna på avdelning (första segmentet efter
+språkprefix), hämta EN sida ur mitten av de fem största avdelningarna, behåll de avdelningar
+vars prov bar en Product-nod. Tak: 5 hämtningar, en gång, bara när `pickProductUrls` säger
+`matched: false`. En tom inlärning lämnar gissningen orörd — den får aldrig göra resultatet sämre.
+
+**Frekvens duger inte som signal**, mätt: hos asket.com är `/journal/` den största gruppen
+(71 sidor) medan produkterna ligger i `/mens/` (38) och `/womens/` (18). Grupperna sprider bara
+provet; vad som är en produkt avgörs av att en sida faktiskt bär en Product-nod.
+
+**Resultat mot nätet:**
+
+| butik | före | efter |
+|---|---|---|
+| stutterheim.com | 0 | **24/527** (`learned:women+accessories+men`) |
+| goatlane.com | 24/76 | 24/76 (oförändrad) |
+| teklafabrics.com | 24/354 | 24/353 (oförändrad) |
+| asket.com | 0 | 0 — **strukturellt nej**, se nedan |
+| ourlegacy · arkivet · holzweiler | 0 | 0 |
+
+**Askets nej är ärligt, inte en bugg.** Deras sitemap innehåller bara KATEGORIsidor
+(`/en-se/mens/t-shirts`, 37 st) — inga produktsidor alls, och de kategorisidorna bär 3
+JSON-LD-block men **0** Product-noder. Ingen dörrlogik kan hämta produkter som inte finns i
+det vi får läsa. Där gäller Fable-domens andra halva: gissa en runda, sedan fråga ärligt efter
+en feed-URL — vilket koden redan gör (422 med feed-uppmaningen).
+
+**Kärnan står nu på 9/13** (från 8/13). Kvar är fyra butiker där den billiga vägen är slut:
+en strukturell (asket) och tre som blockerar eller inte svarar.

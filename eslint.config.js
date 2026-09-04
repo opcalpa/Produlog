@@ -72,4 +72,16 @@ export default [
       globals: { ...globals.node, ...globals.browser },
     },
   },
+  {
+    // Mätverktygen (tools/) är Node-skript som körs för hand: de hämtar från
+    // riktiga butiker och skriver fixturer. Samma skäl som blocken ovan —
+    // `eslint .` täcker hela repot, och utan det här blir CI röd på `fetch`
+    // och `process` i ett skript som aldrig ska köras i en webbläsare.
+    files: ['tools/**/*.mjs'],
+    languageOptions: {
+      ecmaVersion: 'latest',
+      sourceType: 'module',
+      globals: { ...globals.node },
+    },
+  },
 ]

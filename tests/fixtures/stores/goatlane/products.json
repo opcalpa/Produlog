@@ -1,0 +1,580 @@
+{
+ "products": [
+  {
+   "id": 9666653258070,
+   "title": "Tour Edition Navy",
+   "handle": "goatlane-navy-tour-classic-golf-sneakers",
+   "body_html": "",
+   "published_at": "2026-08-14T20:28:00+02:00",
+   "created_at": "2025-06-17T08:28:16+02:00",
+   "updated_at": "2026-09-04T11:37:31+02:00",
+   "vendor": "GOATLANE",
+   "product_type": "Sneakers",
+   "tags": [
+    "Black Week",
+    "Leather",
+    "Men",
+    "PGA SS",
+    "Repspark_no",
+    "Sneaker",
+    "Tour Edition"
+   ],
+   "variants": [
+    {
+     "id": 53113500696918,
+     "title": "Navy / US6|EU36",
+     "option1": "Navy",
+     "option2": "US6|EU36",
+     "option3": null,
+     "sku": "20069,125-36",
+     "requires_shipping": true,
+     "taxable": true,
+     "featured_image": null,
+     "available": false,
+     "price": "176.00",
+     "grams": 1300,
+     "compare_at_price": "220.00",
+     "position": 1,
+     "product_id": 9666653258070,
+     "created_at": "2026-04-14T14:43:53+02:00",
+     "updated_at": "2026-09-04T11:37:31+02:00"
+    },
+    {
+     "id": 50629672665430,
+     "title": "Navy / US6.5|EU37",
+     "option1": "Navy",
+     "option2": "US6.5|EU37",
+     "option3": null,
+     "sku": "20069,125-37",
+     "requires_shipping": true,
+     "taxable": true,
+     "featured_image": null,
+     "available": false,
+     "price": "176.00",
+     "grams": 1300,
+     "compare_at_price": "220.00",
+     "position": 2,
+     "product_id": 9666653258070,
+     "created_at": "2025-06-17T08:34:06+02:00",
+     "updated_at": "2026-09-04T11:37:31+02:00"
+    }
+   ],
+   "images": [
+    {
+     "id": 83777140916566,
+     "created_at": "2026-08-14T20:44:06+02:00",
+     "position": 1,
+     "updated_at": "2026-08-14T20:44:11+02:00",
+     "product_id": 9666653258070,
+     "variant_ids": [],
+     "src": "https://cdn.shopify.com/s/files/1/0399/2194/2683/files/TheTourClassicnavy-Golfsneakers-1_6c527375-58f8-468a-ad4d-c9a80c784ab1.jpg?v=1786733051",
+     "width": 2000,
+     "height": 2500
+    },
+    {
+     "id": 83777141113174,
+     "created_at": "2026-08-14T20:44:06+02:00",
+     "position": 2,
+     "updated_at": "2026-08-14T20:44:11+02:00",
+     "product_id": 9666653258070,
+     "variant_ids": [],
+     "src": "https://cdn.shopify.com/s/files/1/0399/2194/2683/files/TheTourClassicnavy-Golfsneakers-7_6d087972-83e8-411a-a59b-e74c95a3fa0c.jpg?v=1786733051",
+     "width": 2000,
+     "height": 2500
+    },
+    {
+     "id": 83777140949334,
+     "created_at": "2026-08-14T20:44:06+02:00",
+     "position": 3,
+     "updated_at": "2026-08-14T20:44:11+02:00",
+     "product_id": 9666653258070,
+     "variant_ids": [],
+     "src": "https://cdn.shopify.com/s/files/1/0399/2194/2683/files/TheTourClassicnavy-Golfsneakers-2_83daa06d-abca-401a-8983-d97f3ee3b421.jpg?v=1786733051",
+     "width": 2000,
+     "height": 2500
+    },
+    {
+     "id": 83777140982102,
+     "created_at": "2026-08-14T20:44:06+02:00",
+     "position": 4,
+     "updated_at": "2026-08-14T20:44:11+02:00",
+     "product_id": 9666653258070,
+     "variant_ids": [],
+     "src": "https://cdn.shopify.com/s/files/1/0399/2194/2683/files/TheTourClassicnavy-Golfsneakers-3_f0cd52af-97bd-41d0-921b-e749e8a8e565.jpg?v=1786733051",
+     "width": 2000,
+     "height": 2500
+    },
+    {
+     "id": 83777141014870,
+     "created_at": "2026-08-14T20:44:06+02:00",
+     "position": 5,
+     "updated_at": "2026-08-14T20:44:11+02:00",
+     "product_id": 9666653258070,
+     "variant_ids": [],
+     "src": "https://cdn.shopify.com/s/files/1/0399/2194/2683/files/TheTourClassicnavy-Golfsneakers-4_cac6e4a7-a9c8-4b92-becc-e62d8691639a.jpg?v=1786733051",
+     "width": 2000,
+     "height": 2500
+    },
+    {
+     "id": 83777141047638,
+     "created_at": "2026-08-14T20:44:06+02:00",
+     "position": 6,
+     "updated_at": "2026-08-14T20:44:11+02:00",
+     "product_id": 9666653258070,
+     "variant_ids": [],
+     "src": "https://cdn.shopify.com/s/files/1/0399/2194/2683/files/TheTourClassicnavy-Golfsneakers-5_f6fdb886-ac77-43fe-9aff-37c33091a83c.jpg?v=1786733051",
+     "width": 2000,
+     "height": 2500
+    },
+    {
+     "id": 83777141080406,
+     "created_at": "2026-08-14T20:44:06+02:00",
+     "position": 7,
+     "updated_at": "2026-08-14T20:44:11+02:00",
+     "product_id": 9666653258070,
+     "variant_ids": [],
+     "src": "https://cdn.shopify.com/s/files/1/0399/2194/2683/files/TheTourClassicnavy-Golfsneakers-6_1b5170f2-5dcb-4ac3-a7e0-f6db1e6a4cb3.jpg?v=1786733051",
+     "width": 2000,
+     "height": 2500
+    },
+    {
+     "id": 83777141145942,
+     "created_at": "2026-08-14T20:44:06+02:00",
+     "position": 8,
+     "updated_at": "2026-08-14T20:44:11+02:00",
+     "product_id": 9666653258070,
+     "variant_ids": [],
+     "src": "https://cdn.shopify.com/s/files/1/0399/2194/2683/files/TheTourClassicnavy-Golfsneakers-8_15bf5e6e-1e90-44d3-95c3-917720bdae5d.jpg?v=1786733051",
+     "width": 2000,
+     "height": 2500
+    },
+    {
+     "id": 83777141178710,
+     "created_at": "2026-08-14T20:44:06+02:00",
+     "position": 9,
+     "updated_at": "2026-08-14T20:44:11+02:00",
+     "product_id": 9666653258070,
+     "variant_ids": [],
+     "src": "https://cdn.shopify.com/s/files/1/0399/2194/2683/files/TheTourClassicnavy-Golfsneakers-9_e9e35774-76ee-4bd8-911d-577ec090be12.jpg?v=1786733051",
+     "width": 2000,
+     "height": 2500
+    },
+    {
+     "id": 83777141211478,
+     "created_at": "2026-08-14T20:44:06+02:00",
+     "position": 10,
+     "updated_at": "2026-08-14T20:44:11+02:00",
+     "product_id": 9666653258070,
+     "variant_ids": [],
+     "src": "https://cdn.shopify.com/s/files/1/0399/2194/2683/files/TheTourClassicnavy-Golfsneakers-10_b8f8bc25-a6b1-4f4d-948e-81d01cd51f78.jpg?v=1786733051",
+     "width": 2000,
+     "height": 2500
+    }
+   ],
+   "options": [
+    {
+     "name": "Color",
+     "position": 1,
+     "values": [
+      "Navy"
+     ]
+    },
+    {
+     "name": "Size",
+     "position": 2,
+     "values": [
+      "US6|EU36",
+      "US6.5|EU37",
+      "US7|EU38",
+      "US8|EU39",
+      "US8.5|EU40",
+      "US9|EU41",
+      "US9.5|EU41.5",
+      "US10|EU42",
+      "US10.5|EU43",
+      "US11|EU44",
+      "US11.5|44.5",
+      "US12|EU45",
+      "US13|EU46",
+      "US14|EU47",
+      "US15|EU48"
+     ]
+    }
+   ]
+  },
+  {
+   "id": 10208358498646,
+   "title": "Tour Classic White/Navy",
+   "handle": "tour-classic-white-navy",
+   "body_html": "",
+   "published_at": "2026-08-14T20:25:37+02:00",
+   "created_at": "2026-02-22T14:03:13+01:00",
+   "updated_at": "2026-09-04T11:37:31+02:00",
+   "vendor": "GOATLANE",
+   "product_type": "Sneakers",
+   "tags": [
+    "Black Week",
+    "Leather",
+    "Men",
+    "PGA SS",
+    "Repspark_no",
+    "Sneaker",
+    "Tour Edition"
+   ],
+   "variants": [
+    {
+     "id": 53113287049558,
+     "title": "White/Navy / US6 | EU36",
+     "option1": "White/Navy",
+     "option2": "US6 | EU36",
+     "option3": null,
+     "sku": "20069,126-36",
+     "requires_shipping": true,
+     "taxable": true,
+     "featured_image": {
+      "id": 83774783586646,
+      "product_id": 10208358498646,
+      "position": 1,
+      "created_at": "2026-08-14T20:22:08+02:00",
+      "updated_at": "2026-08-14T20:22:11+02:00",
+      "alt": null,
+      "width": 2000,
+      "height": 2500,
+      "src": "https://cdn.shopify.com/s/files/1/0399/2194/2683/files/White-Golf_sneakers-1.jpg?v=1786731731",
+      "variant_ids": [
+       52668199305558,
+       52668199338326,
+       52668199371094,
+       52668199403862,
+       52668199436630,
+       52668199469398,
+       52668199502166,
+       52668199534934,
+       52668214542678,
+       52668214575446,
+       53113287049558,
+       53113287082326,
+       53113287115094,
+       54939215724886,
+       54939215757654
+      ]
+     },
+     "available": false,
+     "price": "220.00",
+     "grams": 1300,
+     "compare_at_price": null,
+     "position": 1,
+     "product_id": 10208358498646,
+     "created_at": "2026-04-14T14:17:29+02:00",
+     "updated_at": "2026-09-04T11:37:31+02:00"
+    },
+    {
+     "id": 53113287082326,
+     "title": "White/Navy / US6.5 | EU37",
+     "option1": "White/Navy",
+     "option2": "US6.5 | EU37",
+     "option3": null,
+     "sku": "20069,126-37",
+     "requires_shipping": true,
+     "taxable": true,
+     "featured_image": {
+      "id": 83774783586646,
+      "product_id": 10208358498646,
+      "position": 1,
+      "created_at": "2026-08-14T20:22:08+02:00",
+      "updated_at": "2026-08-14T20:22:11+02:00",
+      "alt": null,
+      "width": 2000,
+      "height": 2500,
+      "src": "https://cdn.shopify.com/s/files/1/0399/2194/2683/files/White-Golf_sneakers-1.jpg?v=1786731731",
+      "variant_ids": [
+       52668199305558,
+       52668199338326,
+       52668199371094,
+       52668199403862,
+       52668199436630,
+       52668199469398,
+       52668199502166,
+       52668199534934,
+       52668214542678,
+       52668214575446,
+       53113287049558,
+       53113287082326,
+       53113287115094,
+       54939215724886,
+       54939215757654
+      ]
+     },
+     "available": false,
+     "price": "220.00",
+     "grams": 1300,
+     "compare_at_price": null,
+     "position": 2,
+     "product_id": 10208358498646,
+     "created_at": "2026-04-14T14:17:29+02:00",
+     "updated_at": "2026-09-04T11:37:31+02:00"
+    }
+   ],
+   "images": [
+    {
+     "id": 83774783586646,
+     "created_at": "2026-08-14T20:22:08+02:00",
+     "position": 1,
+     "updated_at": "2026-08-14T20:22:11+02:00",
+     "product_id": 10208358498646,
+     "variant_ids": [
+      52668199305558,
+      52668199338326,
+      52668199371094,
+      52668199403862,
+      52668199436630,
+      52668199469398,
+      52668199502166,
+      52668199534934,
+      52668214542678,
+      52668214575446,
+      53113287049558,
+      53113287082326,
+      53113287115094,
+      54939215724886,
+      54939215757654
+     ],
+     "src": "https://cdn.shopify.com/s/files/1/0399/2194/2683/files/White-Golf_sneakers-1.jpg?v=1786731731",
+     "width": 2000,
+     "height": 2500
+    },
+    {
+     "id": 83774783848790,
+     "created_at": "2026-08-14T20:22:08+02:00",
+     "position": 2,
+     "updated_at": "2026-08-14T20:22:11+02:00",
+     "product_id": 10208358498646,
+     "variant_ids": [],
+     "src": "https://cdn.shopify.com/s/files/1/0399/2194/2683/files/White-Golf_sneakers-6.jpg?v=1786731731",
+     "width": 2000,
+     "height": 2500
+    },
+    {
+     "id": 83774783881558,
+     "created_at": "2026-08-14T20:22:08+02:00",
+     "position": 3,
+     "updated_at": "2026-08-14T20:22:12+02:00",
+     "product_id": 10208358498646,
+     "variant_ids": [],
+     "src": "https://cdn.shopify.com/s/files/1/0399/2194/2683/files/White-Golf_sneakers-7.jpg?v=1786731732",
+     "width": 2000,
+     "height": 2500
+    },
+    {
+     "id": 83774784635222,
+     "created_at": "2026-08-14T20:22:09+02:00",
+     "position": 4,
+     "updated_at": "2026-08-14T20:22:13+02:00",
+     "product_id": 10208358498646,
+     "variant_ids": [],
+     "src": "https://cdn.shopify.com/s/files/1/0399/2194/2683/files/White-Golf_sneakers-5.jpg?v=1786731733",
+     "width": 2000,
+     "height": 2500
+    },
+    {
+     "id": 83774784733526,
+     "created_at": "2026-08-14T20:22:09+02:00",
+     "position": 5,
+     "updated_at": "2026-08-14T20:22:12+02:00",
+     "product_id": 10208358498646,
+     "variant_ids": [],
+     "src": "https://cdn.shopify.com/s/files/1/0399/2194/2683/files/White-Golf_sneakers-4.jpg?v=1786731732",
+     "width": 2000,
+     "height": 2500
+    },
+    {
+     "id": 83774783521110,
+     "created_at": "2026-08-14T20:22:08+02:00",
+     "position": 6,
+     "updated_at": "2026-08-14T20:22:11+02:00",
+     "product_id": 10208358498646,
+     "variant_ids": [],
+     "src": "https://cdn.shopify.com/s/files/1/0399/2194/2683/files/White-Golf_sneakers-2.jpg?v=1786731731",
+     "width": 2000,
+     "height": 2500
+    },
+    {
+     "id": 83774784143702,
+     "created_at": "2026-08-14T20:22:09+02:00",
+     "position": 7,
+     "updated_at": "2026-08-14T20:22:11+02:00",
+     "product_id": 10208358498646,
+     "variant_ids": [],
+     "src": "https://cdn.shopify.com/s/files/1/0399/2194/2683/files/White-Golf_sneakers-8.jpg?v=1786731731",
+     "width": 2000,
+     "height": 2500
+    },
+    {
+     "id": 83774784012630,
+     "created_at": "2026-08-14T20:22:08+02:00",
+     "position": 8,
+     "updated_at": "2026-08-14T20:22:11+02:00",
+     "product_id": 10208358498646,
+     "variant_ids": [],
+     "src": "https://cdn.shopify.com/s/files/1/0399/2194/2683/files/White-Golf_sneakers-3.jpg?v=1786731731",
+     "width": 2000,
+     "height": 2500
+    },
+    {
+     "id": 83774784176470,
+     "created_at": "2026-08-14T20:22:09+02:00",
+     "position": 9,
+     "updated_at": "2026-08-14T20:22:11+02:00",
+     "product_id": 10208358498646,
+     "variant_ids": [],
+     "src": "https://cdn.shopify.com/s/files/1/0399/2194/2683/files/White-Golf_sneakers-9.jpg?v=1786731731",
+     "width": 2000,
+     "height": 2500
+    },
+    {
+     "id": 83774783914326,
+     "created_at": "2026-08-14T20:22:08+02:00",
+     "position": 10,
+     "updated_at": "2026-08-14T20:22:12+02:00",
+     "product_id": 10208358498646,
+     "variant_ids": [],
+     "src": "https://cdn.shopify.com/s/files/1/0399/2194/2683/files/White-Golf_sneakers-10.jpg?v=1786731732",
+     "width": 2000,
+     "height": 2500
+    }
+   ],
+   "options": [
+    {
+     "name": "Color",
+     "position": 1,
+     "values": [
+      "White/Navy"
+     ]
+    },
+    {
+     "name": "Size",
+     "position": 2,
+     "values": [
+      "US6 | EU36",
+      "US6.5 | EU37",
+      "US7 | EU38",
+      "US8 | EU39",
+      "US8.5 | EU40",
+      "US9 | EU41",
+      "US9.5|EU41.5",
+      "US10 | EU42",
+      "US10.5 | EU43",
+      "US11 | EU44",
+      "US11.5|EU44.5",
+      "US12 | EU45",
+      "US13 | EU46",
+      "US14| EU47",
+      "US15| EU48"
+     ]
+    }
+   ]
+  },
+  {
+   "id": 10880522420566,
+   "title": "Navy Canvas Cap – The Fourth",
+   "handle": "navy-canvas-cap-the-fourth",
+   "body_html": "",
+   "published_at": "2026-06-21T20:36:08+02:00",
+   "created_at": "2026-06-21T17:42:25+02:00",
+   "updated_at": "2026-09-04T11:37:31+02:00",
+   "vendor": "GOATLANE",
+   "product_type": "",
+   "tags": [
+    "Repspark_no",
+    "USA"
+   ],
+   "variants": [
+    {
+     "id": 54270269063510,
+     "title": "Default Title",
+     "option1": "Default Title",
+     "option2": null,
+     "option3": null,
+     "sku": "20069,150-01",
+     "requires_shipping": true,
+     "taxable": true,
+     "featured_image": null,
+     "available": true,
+     "price": "55.00",
+     "grams": 300,
+     "compare_at_price": null,
+     "position": 1,
+     "product_id": 10880522420566,
+     "created_at": "2026-06-21T17:42:25+02:00",
+     "updated_at": "2026-09-04T11:37:31+02:00"
+    }
+   ],
+   "images": [
+    {
+     "id": 81140870152534,
+     "created_at": "2026-06-21T17:42:43+02:00",
+     "position": 1,
+     "updated_at": "2026-06-21T17:42:46+02:00",
+     "product_id": 10880522420566,
+     "variant_ids": [],
+     "src": "https://cdn.shopify.com/s/files/1/0399/2194/2683/files/026626_2_1_1.jpg?v=1782056566",
+     "width": 1600,
+     "height": 2000
+    },
+    {
+     "id": 81140870185302,
+     "created_at": "2026-06-21T17:42:43+02:00",
+     "position": 2,
+     "updated_at": "2026-06-21T17:42:46+02:00",
+     "product_id": 10880522420566,
+     "variant_ids": [],
+     "src": "https://cdn.shopify.com/s/files/1/0399/2194/2683/files/026626_2_1_2.jpg?v=1782056566",
+     "width": 1600,
+     "height": 2000
+    },
+    {
+     "id": 81140870218070,
+     "created_at": "2026-06-21T17:42:43+02:00",
+     "position": 3,
+     "updated_at": "2026-06-21T17:42:46+02:00",
+     "product_id": 10880522420566,
+     "variant_ids": [],
+     "src": "https://cdn.shopify.com/s/files/1/0399/2194/2683/files/026626_2_1_3.jpg?v=1782056566",
+     "width": 1600,
+     "height": 2000
+    },
+    {
+     "id": 81140870250838,
+     "created_at": "2026-06-21T17:42:43+02:00",
+     "position": 4,
+     "updated_at": "2026-06-21T17:42:47+02:00",
+     "product_id": 10880522420566,
+     "variant_ids": [],
+     "src": "https://cdn.shopify.com/s/files/1/0399/2194/2683/files/026626_2_1_4.jpg?v=1782056567",
+     "width": 1600,
+     "height": 2000
+    },
+    {
+     "id": 81140870283606,
+     "created_at": "2026-06-21T17:42:43+02:00",
+     "position": 5,
+     "updated_at": "2026-06-21T17:42:47+02:00",
+     "product_id": 10880522420566,
+     "variant_ids": [],
+     "src": "https://cdn.shopify.com/s/files/1/0399/2194/2683/files/026626_2_1_5.jpg?v=1782056567",
+     "width": 1600,
+     "height": 2000
+    }
+   ],
+   "options": [
+    {
+     "name": "Title",
+     "position": 1,
+     "values": [
+      "Default Title"
+     ]
+    }
+   ]
+  }
+ ]
+}

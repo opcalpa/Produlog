@@ -1,0 +1,5 @@
+User-Agent: *
+Allow: /
+
+Host: https://teklafabrics.com
+Sitemap: https://teklafabrics.com/sitemap.xml

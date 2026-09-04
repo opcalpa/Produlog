@@ -163,16 +163,97 @@ export function productLinksFromHtml(html, origin) {
 }
 
 /**
+ * Sidor som ALDRIG är en produkt, hur butiken än är byggd.
+ *
+ * 🔑 MÄTT, INTE PÅHITTAT (kortet `ingest-learn-product-path`, 2026-09-04).
+ * Fem butiker gav noll produkter trots att de HITTADE sidor. Vad de öppnade:
+ *   stutterheim.com → `/site-status` (× 12 språkvarianter, först i sitemapen)
+ *   asket.com       → `/en-se/journal/products/the-story-of-the-hoodie`
+ *   ourlegacy.com   → `/work-shop-cp-company-magazine`
+ * Stutterheims sitemap inleds med 12 statussidor + 12 `stutterheim-stories`
+ * innan den första produkten (`/puddle-walkers-socksss`) — och de 24 första var
+ * precis vad vi tog. Listan här är alltså tre mätta träffar, inte en aning om
+ * hur butiker brukar se ut.
+ *
+ * Asket-fallet är skälet till att filtret måste gälla ÄVEN de URL:er som
+ * matchar `productPathRe`: en journalartikel med `/products/` i sökvägen ser ut
+ * som en produkt för mönstret, men är en text om en produkt.
+ */
+const nonProductPathRe = /\/(blogs?|journal|stories|story|news|press|magazine|lookbooks?|editorial|pages?|policies|account|cart|checkout|search|customer|login|register|gift-?cards?|faq|contact|site-status|stores?-?locator|sitemap)(\/|$|\?)/i;
+
+/**
  * Ur en URL-lista: de som ser ut som PRODUKTSIDOR, utan språkdubbletter, max N.
- * Matchar inga URL:er mönstret (butiker utan /product/-prefix) returneras
- * listan orörd — hellre några fel sidor (som ger 0 Product-block och
+ *
+ * Tre lager, i ordning: stryk det som aldrig är en produkt · behåll det som
+ * matchar produktmönstret · och först om INGET matchar, ta de kvarvarande
+ * (butiker som lägger produkterna på roten, som stutterheim). Sista utvägen är
+ * fortfarande hela listan — hellre några fel sidor (som ger 0 Product-block och
  * ignoreras) än inga sidor alls.
  */
 export function pickProductUrls(urls, max = 24) {
   const candidates = urls.filter((u) => /^https:\/\//i.test(u));
-  const productish = candidates.filter((u) => productPathRe.test(u));
-  const chosen = dedupeLocales(productish.length ? productish : candidates);
-  return { urls: chosen.slice(0, max), total: chosen.length };
+  const clean = candidates.filter((u) => !nonProductPathRe.test(u));
+  const productish = clean.filter((u) => productPathRe.test(u));
+  const chosen = dedupeLocales(productish.length ? productish : (clean.length ? clean : candidates));
+  // `matched` säger om urvalet VET eller GISSAR. Falskt = ingen URL bar
+  // produktmönstret, och då är listan bara "allt som inte är uppenbart fel" —
+  // det läget ska stickprovet nedan rädda, inte 24 blinda hämtningar.
+  return { urls: chosen.slice(0, max), total: chosen.length, matched: productish.length > 0 };
+}
+
+/**
+ * Första MENINGSFULLA sökvägssegmentet — språkprefix hoppas över, för
+ * `/en-se/mens/…` och `/mens/…` är samma butiksavdelning.
+ */
+export function pathGroupOf(url) {
+  try {
+    const parts = new URL(url).pathname.split('/').filter(Boolean);
+    if (!parts.length) return '(rot)';
+    const first = parts[0];
+    if (/^[a-z]{2}(-[a-z]{2})?$/i.test(first) && parts.length > 1) return parts[1];
+    return first;
+  } catch { return '(rot)'; }
+}
+
+/**
+ * Gruppera kandidaterna på avdelning, största först.
+ *
+ * 🔑 STORLEK ÄR INTE SANNING — mätt 2026-09-04. Hos asket.com är `/journal/`
+ * den STÖRSTA gruppen (71 sidor) medan produkterna ligger i `/mens/` (38) och
+ * `/womens/` (18). Frekvens pekar alltså åt fel håll. Grupperna är därför bara
+ * ett sätt att SPRIDA stickprovet — vilken grupp som bär produkter avgörs av
+ * att en sida faktiskt bär en Product-nod, aldrig av hur många sidor den har.
+ */
+export function groupCandidatesByPath(urls) {
+  const groups = new Map();
+  for (const u of urls) {
+    const key = pathGroupOf(u);
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(u);
+  }
+  return [...groups.entries()]
+    .map(([key, list]) => ({ key, urls: list }))
+    .sort((a, b) => b.urls.length - a.urls.length);
+}
+
+/**
+ * En URL per avdelning att prova, max `maxGroups` stycken.
+ * Tar en ur MITTEN av varje grupp: de första i en sitemap är påfallande ofta
+ * avdelningens egen landningssida, inte en produkt.
+ */
+export function sampleUrlsPerGroup(groups, maxGroups = 5) {
+  return groups.slice(0, maxGroups).map((g) => ({ key: g.key, url: g.urls[Math.floor(g.urls.length / 2)] }));
+}
+
+/**
+ * Behåll bara de avdelningar vars stickprov bar en produkt.
+ * Tomt `keys` → anroparen faller tillbaka på sitt tidigare urval; en tom
+ * filtrering får aldrig bli noll produkter när gissningen hade gett några.
+ */
+export function keepGroups(urls, keys) {
+  const set = new Set(keys);
+  if (!set.size) return urls;
+  return urls.filter((u) => set.has(pathGroupOf(u)));
 }
 
 // ── JSON-LD ────────────────────────────────────────────────────────────────

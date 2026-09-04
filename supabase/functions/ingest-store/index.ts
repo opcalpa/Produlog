@@ -9,6 +9,7 @@ import {
   looksLikeShopifyPayload, looksLikeWooPayload,
   parseSitemap, pickProductSitemaps, pickProductUrls, extractJsonLdProducts,
   sitemapsFromRobots, productLinksFromHtml, pageFallbacks, detectStoreEngine,
+  groupCandidatesByPath, sampleUrlsPerGroup, keepGroups,
 } from "../_shared/storeCrawl.js"
 
 // ingest-store — "klistra in din BUTIKS-URL" → produkter.
@@ -46,6 +47,11 @@ const MOOD_HINT_RE = /lifestyle|campaign|editorial|moodboard|mood[-_]|model|hero
 const MAX_SITEMAPS = 3;
 const CONCURRENCY = 6;
 const PAGE_TIMEOUT_MS = 8_000;
+// Hur många avdelningar som provas när urvalet inte VET var produkterna bor.
+// Hårt tak: fem extra hämtningar är priset för att fem butiker ska gå från noll
+// produkter till hela sortimentet. Fable-domen 2026-09-04: gissa exakt EN
+// adaptiv runda, sedan fråga ärligt efter en feed-URL i stället för att leta.
+const SAMPLE_GROUPS = 5;
 const TOTAL_BUDGET_MS = 40_000;
 const MAX_JSON_BYTES = 3 * 1024 * 1024;
 const MAX_PAGE_BYTES = 1.5 * 1024 * 1024; // JSON-LD ligger i <head>; resten behövs inte
@@ -240,7 +246,55 @@ serve(async (req: Request) => {
       pageUrls = fetched.filter((f) => f.ok).flatMap((f) => parseSitemap(f.text).urls);
     }
     const picked = pickProductUrls(pageUrls, want);
-    if (picked.urls.length) { productUrls = picked.urls; total = picked.total; break; }
+    if (!picked.urls.length) continue;
+
+    // 🔑 ETT STICKPROV I STÄLLET FÖR EN GISSNING (kortet
+    // `ingest-learn-product-path`, Calle 2026-09-04: "vi måste hitta rätt i så
+    // när 10 fall av 10").
+    //
+    // `matched: false` betyder att INGEN adress bar produktmönstret — butiken
+    // lägger produkterna någon annanstans, och listan är då bara "allt som inte
+    // är uppenbart fel". Mätt samma dag blev det noll produkter på fem butiker:
+    // stutterheim tog `/site-status` (× 12 språk, först i en sitemap med 10 188
+    // adresser), asket tog `/sourcing` och `/support/returns-exchanges`.
+    //
+    // Negativlistan ovan räckte inte, och kunde inte räcka: ingen lista kan
+    // förutse `/sourcing` eller `/garment-care`. Det som DOG av att listas kan
+    // i stället MÄTAS — hämta en sida ur var och en av de största avdelningarna
+    // och behåll de avdelningar som faktiskt bar en produkt.
+    //
+    // Frekvens duger inte som signal: hos asket är `/journal/` störst (71 sidor)
+    // medan produkterna ligger i `/mens/` (38). Grupperna sprider bara provet.
+    //
+    // Kostnadstak: SAMPLE_GROUPS hämtningar, en gång, och bara i det osäkra
+    // läget. Ett Shopify-svar har redan lämnat funktionen långt innan.
+    if (!picked.matched && timeLeft() > 20_000) {
+      const groups = groupCandidatesByPath(pageUrls);
+      if (groups.length > 1) {
+        const probes = sampleUrlsPerGroup(groups, SAMPLE_GROUPS);
+        const verdicts = await Promise.all(probes.map(async (p) => {
+          const r = await safeFetchText(p.url, { timeoutMs: PAGE_TIMEOUT_MS, maxBytes: MAX_PAGE_BYTES, accept: 'text/html' });
+          return { key: p.key, hasProduct: r.ok && extractJsonLdProducts(r.text).length > 0 };
+        }));
+        const good = verdicts.filter((v) => v.hasProduct).map((v) => v.key);
+        if (good.length) {
+          const learned = pickProductUrls(keepGroups(pageUrls, good), want);
+          if (learned.urls.length) {
+            productUrls = learned.urls;
+            total = learned.total;
+            notes.push(`learned:${good.join('+')}`);
+            break;
+          }
+        }
+        // Inget prov bar en produkt → behåll det tidigare urvalet. En tom
+        // inlärning får aldrig göra resultatet SÄMRE än gissningen.
+        notes.push('learn:none');
+      }
+    }
+
+    productUrls = picked.urls;
+    total = picked.total;
+    break;
   }
 
   // Sista utvägen: skörda produktlänkar ur startsidan (och den vanligaste

@@ -22,6 +22,7 @@ import {
   parseSitemap, pickProductSitemaps, sitemapsFromRobots,
   productLinksFromHtml, pickProductUrls, extractJsonLdProducts,
   pageFallbacks, detectStoreEngine,
+  groupCandidatesByPath, sampleUrlsPerGroup, keepGroups,
 } from '../supabase/functions/_shared/storeCrawl.js';
 
 const UA = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/151.0.0.0 Safari/537.36';
@@ -96,7 +97,30 @@ async function doorJsonLd(origin) {
       pages = got.filter((g) => g.ok).flatMap((g) => parseSitemap(g.text).urls);
     }
     const picked = pickProductUrls(pages, WANT);
-    if (picked.urls.length) { urls = picked.urls; total = picked.total; notes.push('via:sitemap'); break; }
+    if (!picked.urls.length) continue;
+    // Samma stickprov som ingest-store gör i det osäkra läget — annars mäter
+    // proben en annan produkt än den vi levererar.
+    if (!picked.matched) {
+      const groups = groupCandidatesByPath(pages);
+      if (groups.length > 1) {
+        const probes = sampleUrlsPerGroup(groups, 5);
+        const verdicts = await Promise.all(probes.map(async (p) => {
+          const r = await grab(p.url);
+          return { key: p.key, hit: r.ok && extractJsonLdProducts(r.text).length > 0 };
+        }));
+        const good = verdicts.filter((v) => v.hit).map((v) => v.key);
+        if (good.length) {
+          const learned = pickProductUrls(keepGroups(pages, good), WANT);
+          if (learned.urls.length) {
+            urls = learned.urls; total = learned.total;
+            notes.push('learned:' + good.join('+'));
+            break;
+          }
+        }
+        notes.push('learn:none');
+      }
+    }
+    urls = picked.urls; total = picked.total; notes.push('via:sitemap'); break;
   }
 
   if (!urls.length) {
