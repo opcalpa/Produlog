@@ -427,7 +427,10 @@ export async function onRequestPost({ request, env }) {
         bgColor: bgColor || '#ffffff',
         accentColor: (btn && cs(btn) && toHex(cs(btn).backgroundColor)) || (linkCs && toHex(linkCs.color)) || null,
         logo: logo,
-        logoFrom: logoFrom,
+        // 'none' = kedjans fem steg hittade INGEN kandidat. Ett null hade lasts
+        // som "osatt" och blivit den sjatte tysta utgangen (matt mot prod
+        // 2026-09-04: stutterheim.com svarar exakt sa).
+        logoFrom: logoFrom || 'none',
         // Sajtens egna stora bilder, storst renderad yta forst. URL:er, aldrig
         // base64: embedLogo-vagen finns for att loggan ska in i localStorage,
         // en omslagsbild ska inte det. Tom lista ar ett giltigt svar.

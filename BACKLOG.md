@@ -1573,6 +1573,59 @@ seasonTitle…), aldrig en ny datamodell. Mät FÖRST: hur ofta har nordiska sm�
 about-sida värd att skörda? (stickprov på våg 2-listans 9 sajter).
 **End user:** en Brand story-sida med DERAS egna ord — eller ingen alls. Aldrig en tom.
 
+### ✅ HALVAN MED BERÄTTELSEN ÄR BYGGD (2026-09-04) — collection-halvan är MÄTT, se nedan
+Brand story-delen löstes av `adoptSiteStoryAndContact`. Collection-delen mättes 2026-09-04 på
+samma 13 butiker: **7/13 har en egen kampanjsida, 6/13 är publiceringsbar.** Hela matrisen,
+fältstyrkan och de FYRA premisser som föll står i
+`specs/collection-sida-matning-2026-09-04.md`. Kortet nedan är det som ska byggas.
+**Ingen modell behövs** — mätningen visade att `og:title`/`og:image` + längsta stycket räcker,
+alltså samma gratis fetch-väg som berättelsen, inte den inloggningsgrindade LLM-vägen kortet
+ovan förutsatte.
+
+---
+id: season-page-harvest
+status: todo
+priority: P2
+tags: [ingest, special-pages, wow]
+created: 2026-09-04
+---
+## Kampanjsidan skördas — den sista av fem specialsidor som aldrig tänds
+**MÄTT FÖRE BYGGE 2026-09-04** (`specs/collection-sida-matning-2026-09-04.md`, 13 butiker):
+7/13 har en egen kampanj-/kollektionssida, 6/13 bär nog för att publicera. Svagare än om-sidan
+(9/12) och loggan (4/6), men gratis: samma fetch-väg som berättelsen.
+**Exakt fix:** i `functions/api/site-story.js`, samma svar, nya fält. Rankning: **årtal eller
+kampanjsubstantiv i sökvägen** (`autumn-winter-2026`, `lookbook-aw26`, `summer-campaign`) — INTE
+säsongsordet ensamt, som matchar `/winter-coats`. Plaggord i sökvägen sätter tak. `/about/*`
+diskvalificeras (skördas redan → dubbeltryck). **Högst rankad vinner, aldrig flest ifyllda fält**
+(SEO-kategorisidor har alltid fler).
+**Fälten:** `seasonTitle` (`og:title`, kapa `| Butiksnamn`), `seasonDescription` (längsta stycket),
+`seasonImage` (`og:image` — 6/7, och pålitligare än `<img src>` på lazy-load-sajter).
+`seasonSubtitle` **gissas aldrig** — bara 3/7 sidor har en andra rubrik.
+**Tändningen:** `togglePage('page_season')` bara vid `fresh` OCH när titel + (text eller bild)
+finns. Tre steg, aldrig ett (`reference_harvest_needs_three_steps`).
+**Bygg INTE hjältebanner-fallbacken:** 2/6 träff, och två av missarna är butikens tagline som
+`site-story` redan skriver — samma mening två gånger i samma katalog.
+**End user:** butikens säsong/kollektion får en egen sida i katalogen med deras egna ord och bild
+— eller ingen sida alls. Aldrig en tom platshållare.
+
+---
+id: logo-embed-rescale-if-measured
+status: todo
+priority: P3
+tags: [ingest, logo]
+created: 2026-09-04
+---
+## Skala om loggan i stället för att kasta den — men bara om mätningen säger att det händer
+`logo-embed-silent-failure` gav orsaken en storlek (`too-big:412kb`). **Grinden: bygg grenen först
+när en riktig butik faktiskt faller på `too-big`.** Två prod-mätningar 2026-09-04 gav
+`apple-touch-icon` (sandqvist, 5 382 tecken) och `none` (stutterheim — DOM-kedjan hittade ingen
+kandidat alls), alltså noll `too-big` hittills.
+**Om den fyrar:** omskalningen måste ske i browsern som ändå är öppen (canvas i `page.evaluate`,
+före `browser.close()`) — Workers-runtimen har ingen bilddekodning. Kostar en CORS-gren: en logga
+på en CDN utan `access-control-allow-origin` gör canvasen otillåten, och DEN utgången ska också
+bära en orsak.
+**End user:** en stor logga blir en mindre logga i stället för inget alls.
+
 **Calles fråga 2026-09-01: "kan tolkningsagenten hoppa runt på menyns flikar, crawla, scrapea?"**
 Ja — och halva maskineriet finns: `storeCrawl.js` läser redan robots.txt → sitemap → undersidor
 för att hitta produkter. Att peka om den mot `/about`, `/our-story`, `/pages/*` och
