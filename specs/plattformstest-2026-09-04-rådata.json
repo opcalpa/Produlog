@@ -1,0 +1,332 @@
+[
+ {
+  "site": "goatlane.com",
+  "products": {
+   "source": "shopify-json",
+   "count": 76,
+   "images": 423,
+   "mood_images": 28,
+   "with_price": 76
+  },
+  "logo": {
+   "found": true,
+   "from": "jsonld",
+   "src": "https://goatlane.com/cdn/shop/files/Logo_Black.svg?v=1732295728&width=657"
+  },
+  "about_url": "https://goatlane.com/en-se/pages/about",
+  "story": {
+   "heading": "For the Golf Course and Beyond",
+   "chars": 1443,
+   "text": "At Goatlane, we believe that great design requires thoughtfulness, patience, and an eye for detail, just like a well-played round of golf. It's a pursuit of balance, control, and innovation, where we strive to push boundaries, polishing the details, and reconsider what comfort means on and off the course. Born from a deep love for golf and a need for something different, Goatlane was created to rethink one of the game’s most overlooked essentials – footwear. Raised on the fairways, our founder Gustav Schauman saw an opportunity to bring something new to the game.\n\nWe craft golf sneakers that blend performance and style, designed to be part of the golfer’s journey from the course to wherever the day leads after, or vice versa. Inspired by Scandinavian design principles, we strip away the unnecessary and focus on what truly matters: comfort, precision, and clean aesthetics. Each pair goes through a dozen rounds of sampling with our factory in Portugal to ensure quality, traction, and elegance before a golfer tees up with them for the first time. Each collection builds on the last, improving how golf footwear looks and feels – because we believe true design is never finished.\n\nGoatlane was built on a simple idea: you shouldn’t have to choose between classic and modern. Gustav grew up with a deep respect for golf’s heritage and a fascination with thoughtful design. Over time, that duality became the foundation of the brand."
+  },
+  "about_images": [
+   "https://goatlane.com/cdn/shop/files/preview_images/93e031cc076546e099f52663f974df7d.thumbnail.0000000000_1600x.jpg?v=1742132006",
+   "https://goatlane.com/cdn/shop/files/hej_841e05dc-b264-403b-8fe5-8486b907a661_1126x892_crop_center.jpg?v=1742139369"
+  ],
+  "contact": {
+   "website": "https://goatlane.com",
+   "social": {
+    "instagram": "instagram.com/goatlanegolfers",
+    "facebook": "facebook.com/goatlanegolfers",
+    "tiktok": "tiktok.com/@goatlane",
+    "linkedin": "linkedin.com/company/goatlane"
+   },
+   "address": null,
+   "email": "xxx@xxx.xxx",
+   "phone": null
+  }
+ },
+ {
+  "site": "teklafabrics.com",
+  "products": {
+   "source": null,
+   "count": 0,
+   "images": 0,
+   "mood_images": 0,
+   "with_price": 0
+  },
+  "logo": {
+   "found": true,
+   "from": "favicon",
+   "src": "/favicon.ico"
+  },
+  "about_url": "https://teklafabrics.com/about-tekla",
+  "story": {
+   "heading": "About Tekla",
+   "chars": 839,
+   "text": "Established in 2017, Tekla was created as an antidote to the bedding available at the time – plain white sets, overworked designs or quality that didn’t last. It began with the essentials, focusing on quality, colour and honest design, to offer the freedom of expression sought after by a modern home.\n\nTekla was built around uniting form and function. Today, that purpose has grown to transform the way people think about what they bring into their homes.\n\nWe believe the objects we live with deserve the same consideration as any enduring work of design. We know we have a responsibility to the people who make what we sell, but we believe this responsibility extends to the people who buy it too. We make a case for quality, design and longevity across our entire value chain, influencing producers and customers to make better choices."
+  },
+  "about_images": [
+   "https://tekla.b-cdn.net/3VpWnBabTFynK50D0lrDcY/ae0c95c4e2908807e4588a3eaaafbd33/TEKLA_DAY_3__13_.jpg?w=3840&q=75&fm=avif",
+   "https://tekla.b-cdn.net/2nxFdG9gBECUhHH8UCtmbc/95f0905408e342fddd3cf04afcf4258a/Tekla_Wintercampaign_26_23_.jpg?w=3840&q=75&fm=avif",
+   "https://tekla.b-cdn.net/1Voa0wARPuafzYYKWSZvMD/389f88e8c05aa0555953fc61594b699d/BB_TEKLA___19_.jpg?w=3840&q=75&fm=avif",
+   "https://tekla.b-cdn.net/6H5qMOWT50FRYQfq1G2pwJ/06cbc0b88179445c149697a0b5490441/TEKLA_Fall25_Blanket_Web_4x5_05__1_.jpg?w=3840&q=75&fm=avif"
+  ],
+  "contact": {
+   "website": "https://teklafabrics.com",
+   "social": {
+    "instagram": "instagram.com/teklafabrics",
+    "facebook": "facebook.com/teklafabrics",
+    "linkedin": "linkedin.com/company/teklafabrics",
+    "pinterest": "pinterest.dk/teklafabrics"
+   },
+   "address": "Vestergade 12A. 2nd floor, 1463, Copenhagen, DK",
+   "email": "Customercare@teklafabrics.com",
+   "phone": "+45 5251 2545"
+  }
+ },
+ {
+  "site": "stutterheim.com",
+  "products": {
+   "source": null,
+   "count": 0,
+   "images": 0,
+   "mood_images": 0,
+   "with_price": 0
+  },
+  "logo": {
+   "found": true,
+   "from": "favicon",
+   "src": "/favicon.ico?favicon.2awydb0j9grdp.ico"
+  },
+  "about_url": "https://stutterheim.com/en-se/about-us",
+  "story": null,
+  "about_images": [
+   "https://stutterheim.com/uploads/2024/03/aboutusstutterheim-1200x.jpg"
+  ],
+  "contact": {
+   "website": "https://stutterheim.com",
+   "social": {
+    "instagram": "instagram.com/stutterheim",
+    "facebook": "facebook.com/stutterheimraincoats",
+    "tiktok": "tiktok.com/@stutterheimofficial",
+    "linkedin": "linkedin.com/company/stutterheim-raincoats",
+    "pinterest": "pinterest.com/stutterheimrain"
+   },
+   "address": null,
+   "email": "contact@stutterheim.com",
+   "phone": null
+  }
+ },
+ {
+  "site": "sandqvist.com",
+  "products": {
+   "source": null,
+   "count": 0,
+   "images": 0,
+   "mood_images": 0,
+   "with_price": 0
+  },
+  "logo": {
+   "found": true,
+   "from": "favicon",
+   "src": "https://www.sandqvist.com/favicon-96x96.png"
+  },
+  "about_url": "https://sandqvist.com/us/about-us",
+  "story": {
+   "heading": "ABOUT US",
+   "chars": 894,
+   "text": "We place focus on challenging the role of functionality in design and practicing both sustainability and respect for the environment at all times, without compromising aesthetics.\n\nSandqvist was founded in 2004 by three childhood friends, Anton, Daniel and Sebastian, in Stockholm. As people who split their time between the city and the forest, they could not find bags that worked in both worlds. Most options were either too technical or too polished, so they decided to make their own. From the beginning, the idea was simple: create bags with useful features and a clean, minimalist look, using better materials and a more responsible way of producing them.\n\nWhat started as a small project among friends has grown into an international brand, but the starting point is still the same. Every bag should feel at home on a crowded metro platform, on a forest trail and everywhere in between."
+  },
+  "about_images": [
+   "https://media.crystallize.com/sandqvist/25/11/11/22/@3200/nature-1.webp"
+  ],
+  "contact": {
+   "website": "https://sandqvist.com",
+   "social": {
+    "instagram": "instagram.com/sandqvistbags",
+    "facebook": "facebook.com/tr",
+    "linkedin": "linkedin.com/company/sandqvist-bags-and-items",
+    "pinterest": "pinterest.com/v3"
+   },
+   "address": null,
+   "email": null,
+   "phone": null
+  }
+ },
+ {
+  "site": "asket.com",
+  "products": {
+   "source": null,
+   "count": 0,
+   "images": 0,
+   "mood_images": 0,
+   "with_price": 0
+  },
+  "logo": {
+   "found": true,
+   "from": "favicon",
+   "src": "https://www.asket.com/assets/1200x1200/649c79342b/default.svg"
+  },
+  "about_url": "https://asket.com/en-se/about",
+  "story": {
+   "heading": "Scroll to top",
+   "chars": 698,
+   "text": "We create and continuously refine a single permanent collection. We offer a custom size system with multiple length options, manufacture transparently in Europe, use exclusively natural fibers and offer repair and take back services on all our garments.\n\nIn our strictly limited range of timeless essentials, every item has earned its slot. Every piece is made to endure, and evolve over time. Our goal is to liberate daily life from clutter and excess, offering only purposeful pieces that bring clarity and lasting fulfilment.\n\nWe use exclusively natural, biodegradable and renewable fibers, from traced farms and mills around the world, to create garments that feel good, last long and age well."
+  },
+  "about_images": [],
+  "contact": {
+   "website": "https://asket.com",
+   "social": {
+    "instagram": "instagram.com/asket",
+    "linkedin": "linkedin.com/company/asket"
+   },
+   "address": "F_asket_norrmalmstorg1-1.jpg\\\"",
+   "email": "email@email.com",
+   "phone": null
+  }
+ },
+ {
+  "site": "nudiejeans.com",
+  "error": "home: HTTPError"
+ },
+ {
+  "site": "houdinisportswear.com",
+  "products": {
+   "source": "shopify-json",
+   "count": 250,
+   "images": 3260,
+   "mood_images": 4,
+   "with_price": 250
+  },
+  "logo": {
+   "found": true,
+   "from": "jsonld",
+   "src": "https://houdinisportswear.com/cdn/shop/files/svgexport-1.svg?v=1775807642&width=500"
+  },
+  "about_url": "https://houdinisportswear.com/pages/about-houdini",
+  "story": {
+   "heading": "Din Varukorg 0",
+   "chars": 764,
+   "text": "Sedan starten 1993 har Houdini haft ambitionen att leda utvecklingen av framtidens funktionskläder. Med marknadens bästa materialteknologier, förfinad estetik och cirkulära designprinciper sätter Houdini en ny standard inom toppskiktet av funktionella kläder.\n\nSom innovatörer av hållbar design och pionjärer inom cirkulära affärsmodeller har Houdini alltid stått upp för ett mer ansvarsfullt företagande. Det större syftet för Houdini är att återupprätta och förstärka relationen mellan människan och naturen.\n\nVåra plagg är skapade för att bidra med lite extra magi och lyfta varje utomhusupplevelse. Vare sig det handlar om att nå en extra centimeter till ett grepp, hålla dig bekväm när temperaturen sjunker eller klämma in ett extra par strumpor i ryggsäcken."
+  },
+  "about_images": [
+   "https://houdinisportswear.com/cdn/shop/files/860061_191_100_Men_Liquid_Chore_Pants_foggy_mountain_A815_c_low.webp?crop=center&height=2000&v=1780953747&width=1331",
+   "https://houdinisportswear.com/cdn/shop/files/860061_191_101_Men_Liquid_Chore_Pants_foggy_mountain_A815_c_low.webp?crop=center&height=2000&v=1780953809&width=1333",
+   "https://houdinisportswear.com/cdn/shop/files/830084_H31_200_Women_Moonwalk_Houdi_II_powder_green_c_low.webp?crop=center&height=2000&v=1786027116&width=1333",
+   "https://houdinisportswear.com/cdn/shop/files/830084_H31_100_Women_Moonwalk_Houdi_II_powder_green_c_low.webp?crop=center&height=2000&v=1786027135&width=1331",
+   "https://houdinisportswear.com/cdn/shop/files/810039_700_200_Men_One_Parka_II_big_bang_blue_c_low.webp?crop=center&height=2000&v=1785933853&width=1333"
+  ],
+  "contact": {
+   "website": "https://houdinisportswear.com",
+   "social": {
+    "instagram": "instagram.com/houdinisportswear",
+    "tiktok": "tiktok.com/@houdinisportswear",
+    "youtube": "youtube.com/channel/UClS4VifINvcgZpnyXU3S41Q",
+    "linkedin": "linkedin.com/company/houdini-sportswear"
+   },
+   "address": null,
+   "email": null,
+   "phone": null
+  }
+ },
+ {
+  "site": "rains.com",
+  "products": {
+   "source": "shopify-json",
+   "count": 225,
+   "images": 3607,
+   "mood_images": 142,
+   "with_price": 225
+  },
+  "logo": {
+   "found": true,
+   "from": "jsonld",
+   "src": "https://rains.com/cdn/shop/t/3/assets/favicon_512x512.png?v=22081191567956584161779875196"
+  },
+  "about_url": "https://rains.com/pages/company",
+  "story": {
+   "heading": "Rains World",
+   "chars": 889,
+   "text": "Rains is an outerwear lifestyle brand. Its collections blend a conceptual-meets-functional design approach, a strong urban inspiration, and a signature fabric identity. A coated waterproof fabric palette inspired by Rains’ first design – a contemporary reinterpretation of the classic rubber raincoat. Rains brings its neo-Scandinavian aesthetic, unisex collections, and consistently surprising curation to consumers across four continents.\n\nYears in the making, the first-ever Rains Footwear drop is here. These shoes are clean, contemporary, comfortable and ready for the elements, of course. Step behind the scenes here.\n\nCan they do it on a cold, rainy night in Østerbro? Now they can. Rains is proud to announce their sponsorship of B.93, the historic football club based in Østerbro, Copenhagen. Launched with a campaign captured by Paw Gissel and shot right within Østerbro stadium."
+  },
+  "about_images": [
+   "https://rains.com/cdn/shop/files/FWI_RW.jpg?v=1788161236",
+   "https://rains.com/cdn/shop/files/preview_images/da0c9218d581411aa55bfcaeffeea673.thumbnail.0000000000.jpg?v=1787735406",
+   "https://rains.com/cdn/shop/files/preview_images/da0c9218d581411aa55bfcaeffeea673.thumbnail.0000000000_small.jpg?v=1787735406",
+   "https://rains.com/cdn/shop/files/B93_1.jpg?v=1785745017",
+   "https://rains.com/cdn/shop/files/preview_images/7361d7f6b2eb43cfa99637fe9a29d3c0.thumbnail.0000000000.jpg?v=1785770187"
+  ],
+  "contact": {
+   "website": "https://rains.com",
+   "social": {
+    "instagram": "instagram.com/rains",
+    "facebook": "facebook.com/Rainsjournal",
+    "tiktok": "tiktok.com/@rains",
+    "linkedin": "linkedin.com/company/rainsjournal",
+    "pinterest": "pinterest.com/rains"
+   },
+   "address": "Ib Spang Olsens Gade 12, 8200, Aarhus N, DK",
+   "email": "mail@rains.com",
+   "phone": "+4571992516"
+  }
+ },
+ {
+  "site": "eytys.com",
+  "products": {
+   "source": "shopify-json",
+   "count": 54,
+   "images": 392,
+   "mood_images": 24,
+   "with_price": 54
+  },
+  "logo": {
+   "found": true,
+   "from": "jsonld",
+   "src": "https://eytys.com/cdn/shop/files/EYTYS_Black_Logo.png?v=1742396291&width=2156"
+  },
+  "about_url": "https://eytys.com/pages/about",
+  "story": {
+   "heading": "ABOUT",
+   "chars": 630,
+   "text": "EYTYS (pronounced \"Eighties\") was founded in 2013 in Stockholm, Sweden. It all started with a desire to create sneakers with bold proportions, something not offered in the market at the time. The desire to break boundaries in a sneaker design later grew into a full collection.\n\nAt EYTYS we believe in refining and elevating footwear classics to fit a contemporary context. The collections are created by exploring bold proportions while embracing traditional quality and craftsmanship.\n\nSign up to receive 10% off your first purchase along with updates on the latest drops and to enjoy exclusive early access to sales and events."
+  },
+  "about_images": [
+   "https://eytys.com/cdn/shop/files/EYTYS_SS26_Johan-Sandberg_4-5_04.jpg?v=1769587077&width=2400"
+  ],
+  "contact": {
+   "website": "https://eytys.com",
+   "social": {},
+   "address": "Norrlandsgatan 22",
+   "email": null,
+   "phone": null
+  }
+ },
+ {
+  "site": "ourlegacy.com",
+  "error": "home: HTTPError"
+ },
+ {
+  "site": "holzweiler.com",
+  "error": "home: timeout"
+ },
+ {
+  "site": "arkivet.com",
+  "products": {
+   "source": null,
+   "count": 0,
+   "images": 0,
+   "mood_images": 0,
+   "with_price": 0
+  },
+  "logo": {
+   "found": true,
+   "from": "favicon",
+   "src": "/favicon-32x32.png"
+  },
+  "about_url": null,
+  "story": null,
+  "about_images": [],
+  "contact": {
+   "website": "https://arkivet.com",
+   "social": {
+    "instagram": "instagram.com/arkivetsecondhand",
+    "facebook": "facebook.com/arkivetsecondhand",
+    "tiktok": "tiktok.com/@arkivetsthlm"
+   },
+   "address": "Nybrogatan 44",
+   "email": null,
+   "phone": null
+  }
+ }
+]
