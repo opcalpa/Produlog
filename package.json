@@ -9,6 +9,7 @@
   "scripts": {
     "dev": "vite",
     "build": "npm run check:functions && vite build",
+    "deploy:status": "node .claude/deploy-status.mjs",
     "check:functions": "esbuild functions/api/*.js 'functions/share/[id].js' --format=esm --platform=neutral --outdir=node_modules/.cache/fncheck --log-level=error",
     "preview": "vite preview",
     "pages:dev": "wrangler pages dev dist --compatibility-date=2025-04-01",
