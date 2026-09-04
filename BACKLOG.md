@@ -221,6 +221,15 @@ trasigt. Roten: `pickProductUrls` faller tillbaka på HELA listan när `productP
    dagens beteende + dagens ärliga feed-fråga. Kostnadstak: 5 extra hämtningar, hårt.
 **Vakt:** kort 1:s fixturer — stutterheim vänds till "jsonld, ≥10 produkter"; goatlane/tekla
 oförändrade i samma körning.
+**BYGGT OCH DEPLOYAT 2026-09-04 (v8 → v9), MEN BARA HALVT BEVISAT.** Lokalt: stutterheim
+0 → 24/527 (`learned:women+accessories+men`), goatlane/tekla oförändrade. I PROD, samma kod byte
+för byte: `learn:none`. Miljöskillnad, inte kodfel — datacenter-IP + egen UA mot ett botskydd
+(alla 24 valda sidor gav också noll, alltså åtkomst och inte urval). En hypotes föll på vägen:
+"ett prov per avdelning är ett lotteri när adressen är en 404" — två spridda prov byggdes och
+prod svarade likadant. Noten bär nu utfallet per prov (`learn:none:http403x10` = botskydd,
+`:no-ldx10` = ingen strukturerad data), så NÄSTA import avgör saken i stället för en förmiddag.
+**Kvar:** kör en import mot prod när gästkvoten släpper (5/IP/dygn, slut 2026-09-04) och läs
+noten. Är det 403 är nästa steg headers/browser-fallback för dörr 3 — inte mer urvalslogik.
 **End user:** hon med butiken som inte heter `/products/` klistrar in sin adress och får sina
 produkter — i stället för dagens "vi hittade inga produkter" fast sortimentet ligger i sitemapen.
 

@@ -158,12 +158,25 @@ describe('stickprovet — hur urvalet LÄR SIG var produkterna bor', () => {
     }
   });
 
-  it('provar en sida ur MITTEN av varje avdelning, aldrig den första', () => {
-    const groups = [{ key: 'a', urls: ['u0', 'u1', 'u2'] }, { key: 'b', urls: ['v0', 'v1'] }];
+  it('provar spridda sidor, aldrig den första — och TVÅ per avdelning', () => {
+    const groups = [{ key: 'a', urls: ['u0', 'u1', 'u2', 'u3', 'u4', 'u5'] }];
     const probes = sampleUrlsPerGroup(groups, 5);
-    expect(probes.map((p) => p.url)).toEqual(['u1', 'v1']);
-    // Taket är hårt: fem hämtningar är hela budgeten för att lära sig butiken.
-    expect(sampleUrlsPerGroup(groups, 1)).toHaveLength(1);
+    // 🔑 Ett enda prov gjorde utfallet till ett lotteri: mätt i prod underkändes
+    // hela avdelningen när just den adressen var en 404
+    // (`stutterheim.com/women/raincoats`). Två spridda prov tar bort det.
+    expect(probes.length, 'två prov ur avdelningen').toBe(2);
+    expect(probes.map((p) => p.url)).toEqual(['u2', 'u4']);
+    expect(probes.every((p) => p.url !== 'u0'), 'aldrig den första').toBe(true);
+  });
+
+  it('håller taket: max fem avdelningar × två prov', () => {
+    const groups = Array.from({ length: 9 }, (_, i) => ({ key: `g${i}`, urls: [`${i}a`, `${i}b`, `${i}c`] }));
+    expect(sampleUrlsPerGroup(groups, 5).length).toBeLessThanOrEqual(10);
+    expect(new Set(sampleUrlsPerGroup(groups, 5).map((p) => p.key)).size).toBe(5);
+  });
+
+  it('en avdelning med EN enda adress ger ett prov, inte en dubblett', () => {
+    expect(sampleUrlsPerGroup([{ key: 'a', urls: ['only'] }], 5)).toEqual([{ key: 'a', url: 'only' }]);
   });
 
   it('behåller bara de avdelningar vars prov bar en produkt', () => {

@@ -245,3 +245,36 @@ en feed-URL — vilket koden redan gör (422 med feed-uppmaningen).
 
 **Kärnan står nu på 9/13** (från 8/13). Kvar är fyra butiker där den billiga vägen är slut:
 en strukturell (asket) och tre som blockerar eller inte svarar.
+
+## D3.3 Prod sa något annat än min maskin — och det är dagens viktigaste fynd
+
+Fixen deployades (`ingest-store` v8 → v9, verifierad byte-identisk mot de lokala filerna) och
+provades mot prod-endpointen med en riktig import.
+
+| miljö | stutterheim.com | noter |
+|---|---|---|
+| lokalt (svensk hemmaanslutning, `tools/ingest-doors-probe.mjs`) | **24/527 produkter** | `learned:women+accessories+men` |
+| PROD (Supabase edge, samma kod byte för byte) | **0 produkter** | `learn:none`, `pages:24` |
+
+Samma kod. Olika svar. Det utesluter kodlogiken och pekar på MILJÖN: prod hämtar från en
+datacenter-IP med en egen UA-signatur, och Stutterheim ligger bakom ett skydd som uppenbart
+behandlar de två anropen olika. Att alla 24 valda sidor OCKSÅ gav noll produktdata (`pages:24`)
+säger samma sak: det är inte urvalet som fallerar i prod, det är åtkomsten.
+
+**En hypotes prövades och föll på vägen.** Först antog jag ett lotteri: ett enda prov per
+avdelning underkänner hela avdelningen om just den adressen råkar vara en 404 — och
+`stutterheim.com/women/raincoats` svarar mycket riktigt 404. Två spridda prov per avdelning
+byggdes, testades och deployades. Prod svarade `learn:none` igen. Robusthetsvinsten är verklig
+och står kvar, men den var inte roten.
+
+**Nästa mätning är förberedd i stället för gissad.** `learn:none` var lika tyst som
+`adoptSiteLogo` var i morse — samma defektklass, samma dag. Noten bär nu utfallet per prov:
+`learn:none:http403x10` är ett botskydd mot vår server, `learn:none:no-ldx10` är en butik utan
+strukturerad data. En import räcker då för att avgöra vilket, i stället för en förmiddag.
+
+**Vad som gäller tills den mätningen är gjord:** fixen är bevisad för butiker vi KOMMER ÅT
+(stutterheim lokalt: 0 → 24/527) och kan inte ha gjort något sämre — goatlane och tekla är
+oförändrade, och en tom inlärning lämnar alltid det tidigare urvalet orört. Men **kärnsiffran
+9/13 gäller från vår sida av nätet, inte från prod.** Den siffran ska tas om mot prod-endpointen
+när kvoten tillåter (gästtaket är 5 importer per IP och dygn — det tog slut under den här
+mätningen).

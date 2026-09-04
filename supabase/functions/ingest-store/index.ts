@@ -29,7 +29,7 @@ import {
 // tak än feeden, en total tidsbudget, och ett hårt tak på antal produkter.
 // Det är en MOCKUP-dörr — "se vad du kan bygga" — inte en synk.
 
-const VERSION = 'ingest-store:v7-cover-candidates';
+const VERSION = 'ingest-store:v8-learned-product-path';
 const MAX_PRODUCTS = 24;
 // Hur många miljöbildskandidater som följer med svaret. Omslaget behöver EN;
 // de övriga finns för att den första kan vara otillgänglig.
@@ -47,11 +47,15 @@ const MOOD_HINT_RE = /lifestyle|campaign|editorial|moodboard|mood[-_]|model|hero
 const MAX_SITEMAPS = 3;
 const CONCURRENCY = 6;
 const PAGE_TIMEOUT_MS = 8_000;
-// Hur många avdelningar som provas när urvalet inte VET var produkterna bor.
-// Hårt tak: fem extra hämtningar är priset för att fem butiker ska gå från noll
-// produkter till hela sortimentet. Fable-domen 2026-09-04: gissa exakt EN
-// adaptiv runda, sedan fråga ärligt efter en feed-URL i stället för att leta.
+// Hur många avdelningar som provas när urvalet inte VET var produkterna bor,
+// och hur många adresser som provas i varje. Hårt tak: 5 × 2 = 10 hämtningar,
+// EN gång, priset för att en butik ska gå från noll produkter till hela
+// sortimentet. Fable-domen 2026-09-04: gissa exakt EN adaptiv runda, sedan
+// fråga ärligt efter en feed-URL i stället för att fortsätta leta.
+// Två prov per avdelning är mätt i prod, inte valt: med ETT prov underkändes
+// hela avdelningen när just den adressen råkade vara en 404.
 const SAMPLE_GROUPS = 5;
+const SAMPLE_PER_GROUP = 2;
 const TOTAL_BUDGET_MS = 40_000;
 const MAX_JSON_BYTES = 3 * 1024 * 1024;
 const MAX_PAGE_BYTES = 1.5 * 1024 * 1024; // JSON-LD ligger i <head>; resten behövs inte
@@ -271,12 +275,24 @@ serve(async (req: Request) => {
     if (!picked.matched && timeLeft() > 20_000) {
       const groups = groupCandidatesByPath(pageUrls);
       if (groups.length > 1) {
-        const probes = sampleUrlsPerGroup(groups, SAMPLE_GROUPS);
+        const probes = sampleUrlsPerGroup(groups, SAMPLE_GROUPS, SAMPLE_PER_GROUP);
         const verdicts = await Promise.all(probes.map(async (p) => {
           const r = await safeFetchText(p.url, { timeoutMs: PAGE_TIMEOUT_MS, maxBytes: MAX_PAGE_BYTES, accept: 'text/html' });
-          return { key: p.key, hasProduct: r.ok && extractJsonLdProducts(r.text).length > 0 };
+          // 🔑 ETT MISSLYCKAT PROV MÅSTE KUNNA SÄGA VARFÖR (samma läxa som
+          // `adoptSiteLogo` fick samma dag: en tyst utgång är en händelse som
+          // aldrig kan undersökas). "Hämtningen nekades" och "sidan bar ingen
+          // produkt" är helt olika problem — det första är ett botskydd mot vår
+          // server, det andra en butik vars sidor saknar JSON-LD. Utan den
+          // skillnaden i svaret är nästa felsökning en gissningslek: mätt
+          // 2026-09-04 gav stutterheim.com `learn:none` i prod men
+          // `learned:women+accessories+men` från en svensk hemmaanslutning, och
+          // ingenting i svaret kunde skilja de två fallen åt.
+          const why = !r.ok ? `http${r.status || 0}` : (extractJsonLdProducts(r.text).length ? 'ok' : 'no-ld');
+          return { key: p.key, hasProduct: why === 'ok', why };
         }));
-        const good = verdicts.filter((v) => v.hasProduct).map((v) => v.key);
+        // EN träff räcker för att godkänna en avdelning: proven är stickprov,
+        // inte en fullständig inventering.
+        const good = [...new Set(verdicts.filter((v) => v.hasProduct).map((v) => v.key))];
         if (good.length) {
           const learned = pickProductUrls(keepGroups(pageUrls, good), want);
           if (learned.urls.length) {
@@ -287,8 +303,12 @@ serve(async (req: Request) => {
           }
         }
         // Inget prov bar en produkt → behåll det tidigare urvalet. En tom
-        // inlärning får aldrig göra resultatet SÄMRE än gissningen.
-        notes.push('learn:none');
+        // inlärning får aldrig göra resultatet SÄMRE än gissningen. Men den ska
+        // säga VAD som hände: `learn:none:http403x10` är ett botskydd,
+        // `learn:none:no-ldx10` är en butik utan strukturerad data.
+        const tally: Record<string, number> = {};
+        for (const v of verdicts) tally[v.why] = (tally[v.why] || 0) + 1;
+        notes.push('learn:none:' + Object.entries(tally).map(([k, n]) => `${k}x${n}`).join(','));
       }
     }
 

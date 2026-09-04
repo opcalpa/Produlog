@@ -237,12 +237,31 @@ export function groupCandidatesByPath(urls) {
 }
 
 /**
- * En URL per avdelning att prova, max `maxGroups` stycken.
- * Tar en ur MITTEN av varje grupp: de första i en sitemap är påfallande ofta
- * avdelningens egen landningssida, inte en produkt.
+ * Adresser att prova per avdelning, max `maxGroups` avdelningar och `perGroup`
+ * stycken i varje. Tagna ur MITTEN och spridda: de första i en sitemap är
+ * påfallande ofta avdelningens egen landningssida, inte en produkt.
+ *
+ * 🔑 TVÅ PROV, INTE ETT — mätt i PROD 2026-09-04. Med ett enda prov per
+ * avdelning underkändes hela avdelningen så fort just den adressen var en
+ * 404 eller en kategorisida: `stutterheim.com/women/raincoats` svarar 404
+ * medan `/en-se/products/stockholm-lightweight-black` bär en komplett
+ * Product-nod. Ett prov gjorde alltså utfallet till ett lotteri — och prod och
+ * en svensk hemmaanslutning fick DEMONSTRERAT olika svar ur samma sitemap
+ * (lokalt `learned:women+accessories+men`, i prod `learn:none`).
+ * Ett andra prov kostar en hämtning per avdelning och tar bort lotteriet.
  */
-export function sampleUrlsPerGroup(groups, maxGroups = 5) {
-  return groups.slice(0, maxGroups).map((g) => ({ key: g.key, url: g.urls[Math.floor(g.urls.length / 2)] }));
+export function sampleUrlsPerGroup(groups, maxGroups = 5, perGroup = 2) {
+  const out = [];
+  for (const g of groups.slice(0, maxGroups)) {
+    const n = g.urls.length;
+    const picks = new Set();
+    for (let i = 1; i <= perGroup; i++) {
+      // Jämnt spridda punkter: 1/3 och 2/3 in i listan vid perGroup = 2.
+      picks.add(g.urls[Math.min(n - 1, Math.floor((n * i) / (perGroup + 1)))]);
+    }
+    for (const url of picks) out.push({ key: g.key, url });
+  }
+  return out;
 }
 
 /**

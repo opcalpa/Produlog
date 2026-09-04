@@ -103,12 +103,12 @@ async function doorJsonLd(origin) {
     if (!picked.matched) {
       const groups = groupCandidatesByPath(pages);
       if (groups.length > 1) {
-        const probes = sampleUrlsPerGroup(groups, 5);
+        const probes = sampleUrlsPerGroup(groups, 5, 2);
         const verdicts = await Promise.all(probes.map(async (p) => {
           const r = await grab(p.url);
           return { key: p.key, hit: r.ok && extractJsonLdProducts(r.text).length > 0 };
         }));
-        const good = verdicts.filter((v) => v.hit).map((v) => v.key);
+        const good = [...new Set(verdicts.filter((v) => v.hit).map((v) => v.key))];
         if (good.length) {
           const learned = pickProductUrls(keepGroups(pages, good), WANT);
           if (learned.urls.length) {
