@@ -7227,8 +7227,41 @@ varken kopierar eller rör. Demo-onboardingen gör nu samma sak.
 demo → registrera → finns datan kvar; unit-testerna täckte mekanismen men aldrig vägen
 (`reference_tests_prove_parts`). Två av dem mäter exakt det som var trasigt: att arbetet överlever
 att man LÄMNAR `/demo`, och att en omladdning inte återuppväcker väljaren.
-**⚠️ Kvar att mäta i prod:** hela kedjan med ett RIKTIGT konto (registrering → katalogen finns).
-Kräver ett engångskonto i prod — inte gjort utan Calles ok.
+### ✅ PROD-VERIFIERAT 2026-09-04 med ett riktigt engångskonto (Calles ok)
+Hela kedjan mätt på `b833d02`, inte bara e2e:
+1. Hjältens fält bar `teklafabrics.com` → `/demo/onboarding?feed=…` ✓
+2. Kall laddning av `/demo/catalog` med ett gäst-utrymme visade **inte** varumärkesväljaren —
+   arbetet överlevde ✓
+3. Knappen sa **"Spara min katalog →"**, inte det generiska ✓
+4. Modalen visade bär-med-löftet (och nu bara när det finns något att bära) ✓
+5. `?signup=1` öppnade registreringsformuläret direkt ✓
+6. **Efter registreringen låg de tre produkterna i det nya kontots arbetsyta**
+   (`ws-<team>-produlog-data`), anspråksmarkören förbrukad, basnycklarna tomma ✓
+Testkontot: `carl.palmquist+plogtest0904@gmail.com` (team `43a81c1e-26fe-4a28-b219-6eeb0e582184`)
+— **kvar att radera.**
+**Vad mätningen INTE täckte:** en färsk butiksimport i samma svep — gästkvoten per IP var slut
+efter dagens mätningar, så steg 1–2 kördes med seedat gästtillstånd i stället för en ny hämtning.
+Importvägen är prod-verifierad separat samma dag (teklafabrics, 24 av 353 produkter).
+
+---
+id: guest-quota-modal-says-upload
+status: todo
+priority: P2
+tags: [guest, funnel, copy, bug]
+created: 2026-09-04
+---
+## Slut gästkvot säger "Registrera dig för att ladda upp bilder"
+**MÄTT I PROD 2026-09-04:** när gästkvoten för butiksimport är slut svarar servern korrekt
+("You have tried a few shops already. Create a free account to keep importing."), men
+`OnboardingWizard.jsx:703` öppnar modalen med `reason: 'upload'` — och rubriken blir
+`guestGateTitleUpload`, *"Registrera dig för att ladda upp bilder"*. Användaren klistrade in en
+**butiksadress** och får ett besked om bilduppladdning.
+**Exakt fix:** eget skäl `importQuota` med egen rubrik ("Du har provat några butiker — skapa
+konto så fortsätter vi"), och låt serverns egen text vinna i brödtexten som den redan gör i
+feed-rutan.
+**End user:** hon läser ett svar på en fråga hon inte ställde, i det ögonblick hon skulle
+konverterat. Samma klass som Cowork-fyndet där taket lästes som "produkten kan inte importera
+min butik".
 **End user:** hon bygger en katalog av sin egen butik, klickar spara, skapar konto — och katalogen
 är kvar. Innan i dag försvann den tyst i samma klick.
 
