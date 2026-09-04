@@ -150,6 +150,65 @@ stället för att smyga in. 805 unit-tester gröna.
 **End user:** hennes första katalog visar fyra produkter per rad direkt — tätare uppslag, färre
 sidor, och det hon ändå brukade ställa in för hand.
 
+## ▶ SÄKERHETEN PER KOMPONENT 2026-09-04 — Calles fråga, mätt jämförbart
+
+**Calles fråga:** *"är About och Contact details lika säkert nu som logga och övrigt?"*
+Svaret krävde en mätning som aldrig gjorts: **loggans träffsäkerhet över flera butiker.** Den var
+bara verifierad på goatlane. Mätt mot prod `/api/capture-site`, samma butiker som story-mätningen:
+
+| komponent | träff | väg | infrastrukturrisk |
+|---|---|---|---|
+| berättelse (about) | **9/12** | `/api/site-story`, ren fetch | ingen kö, ingen kostnad |
+| sociala konton | **9/12** | samma | samma |
+| bilder till berättelsen | 8/12 | samma | samma |
+| **logotyp** | **4/6** | `/api/capture-site`, browser | 503-kö (tog loggan 2026-09-04) |
+| adress | 2/12 | `/api/site-story` | – |
+| kontaktmejl | 3/12 | samma | – |
+
+**Domen: about + sociala är minst lika säkra som loggan — troligen säkrare.** Högre träffprocent
+(75 % mot 67 %) OCH en väg som inte kan fastna i Browser Rendering-kön. Adress och mejl är klart
+svagare och ska behandlas som bonus i bonusen.
+
+---
+id: logo-embed-silent-failure
+status: open
+priority: P2
+tags: [ingest, logo, bug, trust]
+created: 2026-09-04
+---
+## `logoFrom: "named"` utan logotyp — tredje tysta utgången samma dag
+**MÄTT 2026-09-04 mot prod:** stutterheim.com svarar `logoFrom: 'named'` och `logo: ''` (noll
+tecken). DOM-vägen HITTADE alltså en logotyp i den renderade sidan, men `embedLogo()`
+(`capture-site.js:492`) returnerade `null` — och den har fyra `return null` som alla ser likadana
+ut: icke-ok svar, fel content-type, större än `LOGO_MAX_BYTES` (250 kB), eller ett kastat fel.
+Svaret påstår därmed att loggan hittades medan fältet är tomt.
+**Exakt samma defektklass som `adoptSiteLogo` (löst i morse) och `learn:none` (löst i eftermiddag)
+— tredje gången på ett dygn.** Fixen är densamma: returnera en ORSAK, inte `null`, och låt
+`logoFrom` bära den (`named:too-big`, `named:http403`, `named:not-an-image`).
+**Vakt:** unit-test på `embedLogo` med fyra fejkade svar → fyra olika orsaker.
+**End user:** när logotypen uteblir kan vi säga varför i stället för att visa ett tomt omslag —
+och vid `too-big` kan vi skala om i stället för att ge upp.
+
+---
+id: logo-quality-apple-touch-icon
+status: open
+priority: P2
+tags: [ingest, logo, quality]
+created: 2026-09-04
+---
+## En app-ikon är inte en logotyp — sandqvist får en kvadrat på omslaget
+**MÄTT 2026-09-04:** sandqvist.com ger `logoFrom: 'apple-touch-icon'`, 5 382 tecken. Det är
+sajtens **app-ikon** — kvadratisk, ofta bara en symbol eller en bokstav på färgad platta, gjord
+för en hemskärm. På ett omslag läser den som en favicon, inte som ett ordmärke. Kedjan i
+`capture-site.js:213-257` faller igenom fem steg och tar app-ikonen som SISTA utväg, vilket är
+rätt tänkt — men användaren får inte veta att det är den sämsta kandidaten.
+**Exakt fix, litet:** behåll fallbacken men märk den. `adoptSiteLogo` skriver loggan som i dag,
+och tolkningspanelens kvitto säger "vi tog din app-ikon — byt gärna till din riktiga logotyp"
+med en direktlänk till loggrutan (fjärde dörren finns redan). Alternativt: skriv den INTE
+automatiskt utan erbjud den, samma mönster som `mood-image-chooser`.
+**Grind:** Calles smak på vilket av de två som är rätt — automatiskt med kvitto, eller erbjudande.
+**End user:** hon slipper upptäcka själv att omslaget bär en app-ikon i stället för hennes märke.
+
 ## ▶ IMPORTMODELLEN 2026-09-04 — Fable-dom på Calles prioordning (Opus exekverar korten)
 
 **Calles ram:** kärna = produktdata + produktbilder · nära kärna = loggan · bonus = story,
