@@ -17,6 +17,7 @@ import {
   seedBrandName,
   seedPageHeader,
   adoptSiteCoverImage,
+  adoptSiteStoryAndContact,
 } from '../../src/lib/afterImport';
 
 const H = (name, extra = {}) => ({ id: name, name, type: 'text', ...extra });
@@ -297,4 +298,105 @@ describe('adoptSiteIdentity lämnar alltid ett spår — och ger upptagen en cha
     expect(globalThis.window.__produlogLogoRead?.reason).toBe('busy');
     expect(globalThis.window.__produlogLogoRead?.logo).toBe(false);
   }, 15_000);
+});
+
+// ── BUTIKENS EGNA ORD OCH UPPGIFTER ─────────────────────────────────────────
+//
+// Calle 2026-09-04, två frågor i följd: "tar vi med sannolikhet in alla
+// komponenter nu?" och "säkerställer vi att dessa specialsidor är aktiverade
+// efter URL-import, så att allt vi lyckas hämta visas by default?"
+//
+// Svaret var nej på båda, och den andra halvan var den värre: `coverFields`
+// föds med VARJE kontaktfält `false`, och `specialPagesForImport` tänder bara
+// framsida + innehåll. Ett perfekt skördat Instagram-konto hade alltså varit
+// osynligt, och Brand story-sidan hade aldrig visats hur bra texten än blev.
+// Testerna låser alla TRE stegen: skriv fältet · tänd kontrollen · tänd sidan.
+describe('adoptSiteStoryAndContact — skriver, tänder rutan OCH sidan', () => {
+  const DATA = {
+    story: { heading: 'For the Golf Course and Beyond', text: 'A'.repeat(400) },
+    images: ['https://goatlane.com/story-team.jpg'],
+    website: 'https://goatlane.com',
+    social: { instagram: 'https://instagram.com/goatlane', facebook: 'https://facebook.com/goatlane' },
+    address: { street: 'Storgatan 1', postalCode: '111 22', city: 'Stockholm', country: 'Sweden' },
+    email: 'hello@goatlane.com',
+  };
+
+  beforeEach(() => {
+    resetPages();
+    useProfileStore.setState({
+      brandStory: '', tagline: '', brandImage: '', websiteUrl: '',
+      instagram: '', facebook: '', twitter: '', linkedin: '', youtube: '', tiktok: '', pinterest: '',
+      companyAddress: '', postalCode: '', city: '', country: '', brandFieldSources: {},
+    });
+  });
+
+  it('skriver berättelsen, rubriken som tagline och en bild', () => {
+    const out = adoptSiteStoryAndContact(DATA, 'https://goatlane.com', { fresh: true });
+    const p = useProfileStore.getState();
+    expect(out.story).toBe(true);
+    expect(p.brandStory.length).toBeGreaterThan(300);
+    expect(p.tagline).toBe('For the Golf Course and Beyond');
+    expect(p.brandImage).toContain('story-team.jpg');
+  });
+
+  it('skriver kontaktuppgifterna — webb, sociala konton och adress', () => {
+    adoptSiteStoryAndContact(DATA, 'https://goatlane.com', { fresh: true });
+    const p = useProfileStore.getState();
+    expect(p.websiteUrl).toBe('https://goatlane.com');
+    expect(p.instagram).toContain('instagram.com/goatlane');
+    expect(p.facebook).toContain('facebook.com/goatlane');
+    expect(p.companyAddress).toBe('Storgatan 1');
+    expect(p.city).toBe('Stockholm');
+  });
+
+  it('🔑 TÄNDER rutorna på omslaget — annars är fältet osynligt', () => {
+    adoptSiteStoryAndContact(DATA, 'https://goatlane.com', { fresh: true });
+    const cf = useCatalogPageStore.getState().specialPages.page_front.coverFields;
+    expect(cf.instagram, 'instagram-rutan').toBe(true);
+    expect(cf.websiteUrl, 'webb-rutan').toBe(true);
+    expect(cf.companyAddress, 'adressraden').toBe(true);
+    // Det vi INTE fyllde ska förbli släckt — en tom ruta som står "på" är
+    // samma återvändsgränd som den låsta LOGO-knappen var.
+    expect(cf.tiktok, 'tiktok fylldes aldrig').toBe(false);
+  });
+
+  it('🔑 TÄNDER Brand story-sidan när det finns en berättelse', () => {
+    const out = adoptSiteStoryAndContact(DATA, 'https://goatlane.com', { fresh: true });
+    expect(out.pages).toContain('page_brand');
+    expect(useCatalogPageStore.getState().specialPages.page_brand.enabled).toBe(true);
+  });
+
+  it('utan berättelse hoppas sidan TYST över — Calles regel', () => {
+    const out = adoptSiteStoryAndContact({ website: 'https://x.se', social: {} }, 'https://x.se', { fresh: true });
+    expect(out.story).toBe(false);
+    expect(out.pages).toEqual([]);
+    expect(useCatalogPageStore.getState().specialPages.page_brand.enabled).toBe(false);
+  });
+
+  it('rör ALDRIG ord hon själv skrivit', () => {
+    useProfileStore.setState({ brandStory: 'Min egen text', instagram: '@mitt_konto' });
+    adoptSiteStoryAndContact(DATA, 'https://goatlane.com', { fresh: true });
+    const p = useProfileStore.getState();
+    expect(p.brandStory).toBe('Min egen text');
+    expect(p.instagram).toBe('@mitt_konto');
+  });
+
+  it('en för kort text är inget att visa', () => {
+    const out = adoptSiteStoryAndContact({ story: { heading: 'Om oss', text: 'Kort.' } }, 'https://x.se', { fresh: true });
+    expect(out.story).toBe(false);
+    expect(useProfileStore.getState().brandStory).toBe('');
+  });
+
+  it('en lång rubrik blir aldrig tagline — det är en mening, inte ett motto', () => {
+    adoptSiteStoryAndContact({
+      story: { heading: 'H'.repeat(70), text: 'B'.repeat(300) },
+    }, 'https://x.se', { fresh: true });
+    expect(useProfileStore.getState().tagline).toBe('');
+  });
+
+  it('en icke-färsk import tänder ingen sida (hon kan ha släckt den själv)', () => {
+    const out = adoptSiteStoryAndContact(DATA, 'https://goatlane.com', { fresh: false });
+    expect(out.story).toBe(true);
+    expect(out.pages).toEqual([]);
+  });
 });

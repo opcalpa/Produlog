@@ -351,11 +351,127 @@ export function adoptSiteLogo(logo, ref) {
   return 'written';
 }
 
-export async function adoptSiteIdentity(url, { headers = [], rows = [] } = {}) {
+// Profilnyckel → källbokens läsbara ord. Adressens fyra fält delar ETT ord:
+// på omslaget är de en enda rad, och källan gäller raden.
+const STORY_VOCAB = {
+  brandStory: 'story', tagline: 'tagline', brandImage: 'storyImage', websiteUrl: 'website',
+  companyAddress: 'address', postalCode: 'address', city: 'address', country: 'address',
+};
+const SOCIAL_PROFILE_FIELDS = ['instagram', 'facebook', 'twitter', 'linkedin', 'youtube', 'tiktok', 'pinterest'];
+const ADDRESS_FIELDS = ['companyAddress', 'postalCode', 'city', 'country'];
+// Vilka av dem som har en egen ruta på omslaget (COVER_SOCIAL_OBJECTS i
+// coverObjects.js). `country`/`postalCode` har ingen egen — de bakas in i
+// adressraden.
+const COVER_CONTACT_FIELDS = ['websiteUrl', ...SOCIAL_PROFILE_FIELDS];
+
+/**
+ * BUTIKENS EGNA ORD OCH UPPGIFTER — brand story + kontakt, ur dess om-sida.
+ *
+ * Calle 2026-09-04: "about-texten till vår Brand story… on top vill jag addera
+ * alla kontaktuppgifter: webb-url, sociala medier, bolagsadress, contact/order-
+ * mejl. Finns ingen sådan sida vid importen, så skippar vi bara tyst den sidan."
+ *
+ * 🔑 TRE STEG, INTE ETT — och det tredje är det som saknades överallt annars:
+ *   1. SKRIV fältet (gardat av källboken, precis som loggan)
+ *   2. TÄND kontrollen som visar fältet
+ *   3. TÄND sidan som bär det
+ * Steg 2 är inte en detalj: `defaultCoverFields()` föds med VARJE kontaktfält
+ * `false`, så ett perfekt skördat Instagram-konto hade varit osynligt på
+ * omslaget. Och `specialPagesForImport` tänder bara framsida + innehåll, så
+ * Brand story-sidan hade aldrig visats hur bra texten än blev. Samma defektklass
+ * som hela dagen: vi hämtar saker som aldrig når fram
+ * ([reference_disconnected_control]).
+ *
+ * ALDRIG DESTRUKTIV: varje fält skrivs bara om det är TOMT, och källboken
+ * frågas först (`canWrite`). Hennes egna ord skrivs aldrig över.
+ * `fresh` = tabellen var tom före importen; bara då tänds sidor, av samma skäl
+ * som `finishImport` har grinden — den som medvetet släckt en sida ska inte få
+ * den tänd bakom ryggen.
+ *
+ * @returns {{story: boolean, contact: string[], pages: string[]}}
+ */
+export function adoptSiteStoryAndContact(data, ref, { fresh = false } = {}) {
+  const out = { story: false, contact: [], pages: [] };
+  if (!data || typeof data !== 'object') return out;
+  const profile = useProfileStore.getState();
+  const sources = profile.brandFieldSources;
+  const wrote = [];
+
+  const writeIfEmpty = (field, value) => {
+    const v = String(value || '').trim();
+    if (!v) return false;
+    if (String(profile[field] || '').trim()) return false;   // hennes värde vinner
+    // Källboken talar en LÄSBAR vokabulär (`story`, inte `brandStory`) — samma
+    // ord som tolkningspanelen och Kaisa använder. Kartan står här, på ett
+    // ställe, i stället för att profilnycklar läcker in i brandSources.
+    if (!canWrite(STORY_VOCAB[field] || field, sources, v)) return false;
+    profile.setField(field, v);
+    wrote.push(field);
+    return true;
+  };
+
+  // ── Berättelsen ──────────────────────────────────────────────────────────
+  const story = data.story;
+  if (story && String(story.text || '').trim().length >= 120) {
+    out.story = writeIfEmpty('brandStory', story.text);
+    // Rubriken blir tagline bara om den är kort nog att BÄRA som en — en
+    // rubrik på 80 tecken är en mening, inte ett motto.
+    if (story.heading && story.heading.length <= 48) writeIfEmpty('tagline', story.heading);
+    // Bilden: den högst rankade kandidaten (människa-hint först, se
+    // functions/api/site-story.js). Bara en URL — brandImage bär inte data.
+    if (Array.isArray(data.images) && data.images[0]) writeIfEmpty('brandImage', data.images[0]);
+  }
+
+  // ── Kontakten ────────────────────────────────────────────────────────────
+  writeIfEmpty('websiteUrl', data.website);
+  for (const [key, value] of Object.entries(data.social || {})) {
+    if (SOCIAL_PROFILE_FIELDS.includes(key)) writeIfEmpty(key, value);
+  }
+  const addr = data.address;
+  if (addr && typeof addr === 'object') {
+    writeIfEmpty('companyAddress', addr.street);
+    writeIfEmpty('postalCode', addr.postalCode);
+    writeIfEmpty('city', addr.city);
+    writeIfEmpty('country', addr.country);
+  }
+
+  if (wrote.length) {
+    const vocab = [...new Set(wrote.map((f) => STORY_VOCAB[f] || f))];
+    profile.recordBrandSource?.(makeSource({ kind: 'url', ref: ref || '', at: Date.now() }), vocab);
+    out.contact = wrote.filter((f) => f !== 'brandStory' && f !== 'tagline' && f !== 'brandImage');
+  }
+
+  // ── Steg 2: tänd kontrollerna för det vi FAKTISKT fyllde ──────────────────
+  // Bara de fält som just skrevs, och bara på framsidan: en tom ruta som står
+  // "på" är samma återvändsgränd som den låsta LOGO-knappen var.
+  const cps = useCatalogPageStore.getState();
+  for (const field of wrote) {
+    if (!COVER_CONTACT_FIELDS.includes(field)) continue;
+    cps.setCoverField('page_front', field, true);
+  }
+  // Adressen är EN rad på omslaget (`formatCoverAddress`), så den har en enda
+  // flagga oavsett hur många adressfält som fylldes.
+  if (wrote.some((f) => ADDRESS_FIELDS.includes(f))) cps.setCoverField('page_front', 'companyAddress', true);
+
+  // ── Steg 3: tänd sidan som bär berättelsen ───────────────────────────────
+  if (fresh && out.story) {
+    const page = useCatalogPageStore.getState().specialPages?.page_brand;
+    if (page && !page.enabled) {
+      useCatalogPageStore.getState().togglePage('page_brand');
+      out.pages.push('page_brand');
+    }
+  }
+  return out;
+}
+
+// Fälten som får skrivas ur `social{}` — listan är profilens, inte serverns, så
+// ett nytt fält på serversidan aldrig kan skapa ett okänt profilfält.
+
+export async function adoptSiteIdentity(url, { headers = [], rows = [], fresh = false } = {}) {
   // `reason` finns för att den här funktionen är FIRE-AND-FORGET: ingen väntar
   // på svaret, så ett tyst `return out` är en händelse som aldrig kan
   // undersökas i efterhand. Se `recordLogoRead` nedan.
-  const out = { logo: false, colors: false, cover: false, reason: '' };
+  const out = { logo: false, colors: false, cover: false, story: false, contactFields: [], pagesLit: [], reason: '' };
   const clean = String(url || '').trim();
   if (!clean) return recordLogoRead(out, 'no-url');
   const target = /^https?:\/\//i.test(clean) ? clean : `https://${clean}`;
@@ -401,6 +517,24 @@ export async function adoptSiteIdentity(url, { headers = [], rows = [] } = {}) {
   // Sajtens egen kampanj-/lookbook-bild slår packshoten `seedCoverImage` hann
   // sätta några sekunder tidigare. Gardad: bara VÅRT eget förslag byts ut.
   out.cover = adoptSiteCoverImage(spec.images, headers, rows);
+
+  // Butikens egna ORD och UPPGIFTER — egen väg, egen budget, eget fel.
+  // Medvetet SEKVENTIELLT efter designavläsningen och medvetet oberoende: den
+  // här hämtningen använder ingen browser-rendering och kan därför inte drabbas
+  // av kön som tog logotypen i morse. Faller den är katalogen ändå hel.
+  try {
+    const res = await fetch('/api/site-story', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ url: target }),
+    });
+    if (res.ok) {
+      const data = await res.json();
+      const got = adoptSiteStoryAndContact(data, target, { fresh });
+      out.story = got.story;
+      out.contactFields = got.contact;
+      out.pagesLit = got.pages;
+    }
+  } catch { /* berättelsen är en förbättring, aldrig ett villkor */ }
 
   // De ÖVRIGA kandidaterna slängdes förut. Nu ligger de kvar tills hon sagt
   // sitt om dem (kortet `mood-image-chooser`).
@@ -518,7 +652,7 @@ export function finishImport({ headers = [], rows = [], brandName = '', url = ''
   // Fire-and-forget: loggan får aldrig fördröja att produkterna syns.
   // `headers`/`rows` följer med så omslagsdörren kan avgöra om den packshot
   // som redan sitter där är vårt eget förslag eller hennes val.
-  if (url) adoptSiteIdentity(url, { headers, rows }).catch(() => { /* best-effort */ });
+  if (url) adoptSiteIdentity(url, { headers, rows, fresh }).catch(() => { /* best-effort */ });
   return result;
 }
 

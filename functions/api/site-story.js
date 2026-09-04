@@ -1,0 +1,299 @@
+// /api/site-story — butikens EGNA ord och kontaktuppgifter, ur dess om-sida.
+//
+// Calle 2026-09-04: "vore grymt om about-texten kunde plockas till vår Brand
+// story… on top vill jag addera alla kontaktuppgifter: webb-url, sociala medier,
+// bolagsadress, contact/order-mejl."
+//
+// 🔑 INGEN BROWSER-RENDERING. Två vanliga `fetch` (startsidan för länken,
+// om-sidan för innehållet). Det är medvetet: `/api/capture-site` renderar en
+// riktig sida i Cloudflares Browser Rendering, och den kön svarade 503 i morse
+// och tog Calles logotyp med sig (`ur-logo-absent-in-calles-session`). Den här
+// vägen kan inte drabbas av det, kostar ingenting och tar ~1 s.
+//
+// MÄTT 2026-09-04 på fem riktiga butiker (specs/plattformstest-2026-09-04.md):
+// om-sidan hittas på 8/9, texten läses på 7/9, sociala konton 8/9, adress 5/9,
+// mejl 5/9. Tomt är ett giltigt svar överallt — aldrig en gissning.
+
+const UA = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/151.0 Safari/537.36 Produlog-store-import/1';
+const TAG = /<[^>]+>/g;
+const LINK = /<a\b[^>]*href=["']([^"']+)["'][^>]*>([\s\S]*?)<\/a>/gi;
+const ABOUT_TEXT = /\b(about\s?us|about|our story|vår historia|om oss|the story|who we are)\b/i;
+const ABOUT_PATH = /\/(pages\/)?(about|about-us|our-story|story|om-oss)(\/|$)/i;
+
+// 🔑 BRUSFILTRET ÄR INTE FINPUTSNING — det är skillnaden mellan en
+// varumärkesberättelse och ett köpvillkor. MÄTT på goatlane.com: en naiv
+// textskörd gav fraktvillkor och åldersgränser ur en dold sidfotslåda, med
+// rubrikerna "Shipping" och "Taxes & Duties".
+const NOISE = /\b(shipping|delivery|returns?|refunds?|cookies?|privacy|terms|VAT|duties|payment|newsletter|subscribe|credit card|klarna|frakt|retur|villkor|integritet|copyright|all rights reserved)\b/i;
+const CODE = /[{};]|function\s|var\s|=>|\|\||self\.__/;
+// Rubriker som är knappar och widgetar, inte rubriker. Mätt: asket.com gav
+// "Scroll to top", houdinisportswear.com "Din Varukorg 0".
+const UI_CHROME = /^(scroll|menu|meny|search|sök|cart|varukorg|basket|bag|close|stäng|filter|sort|login|logga in|account|konto|share|dela|next|prev|previous|back|tillbaka|skip)\b|\bvarukorg\b|\bcart\b/i;
+
+const SOCIAL_PATTERNS = {
+  instagram: /https?:\/\/(?:www\.)?instagram\.com\/([A-Za-z0-9_.]+)/i,
+  facebook: /https?:\/\/(?:www\.)?facebook\.com\/([A-Za-z0-9_.\-]+)/i,
+  tiktok: /https?:\/\/(?:www\.)?tiktok\.com\/@([A-Za-z0-9_.]+)/i,
+  youtube: /https?:\/\/(?:www\.)?youtube\.com\/(@[A-Za-z0-9_\-]+|c\/[A-Za-z0-9_\-]+|channel\/[A-Za-z0-9_\-]+)/i,
+  linkedin: /https?:\/\/(?:[a-z]{2,3}\.)?linkedin\.com\/(?:company|in)\/([A-Za-z0-9_\-]+)/i,
+  pinterest: /https?:\/\/(?:[a-z]{2,3}\.)?pinterest\.[a-z.]+\/([A-Za-z0-9_\-]+)/i,
+  twitter: /https?:\/\/(?:www\.)?(?:twitter|x)\.com\/([A-Za-z0-9_]+)/i,
+};
+// Delningsknappar bär samma domäner som varumärkets egna konton.
+const SHARE_JUNK = /^(sharer|share|intent|home|plugins|dialog|hashtag|pin|create)$/i;
+
+const ENTITIES = [
+  ['&amp;', '&'], ['&#39;', "'"], ['&#x27;', "'"], ['&rsquo;', '’'], ['&lsquo;', '‘'],
+  ['&nbsp;', ' '], ['&quot;', '"'], ['&ndash;', '–'], ['&mdash;', '—'], ['&#x2F;', '/'],
+];
+
+const MAX_BYTES = 900_000;
+const FETCH_TIMEOUT_MS = 8000;
+
+function deent(s) {
+  let t = String(s || '');
+  for (const [a, b] of ENTITIES) t = t.split(a).join(b);
+  return t.replace(/\s+/g, ' ').trim();
+}
+
+async function grab(url) {
+  const ctl = new AbortController();
+  const timer = setTimeout(() => ctl.abort(), FETCH_TIMEOUT_MS);
+  try {
+    const res = await fetch(url, {
+      headers: { 'User-Agent': UA, Accept: 'text/html,application/xhtml+xml', 'Accept-Language': 'en;q=0.9,sv;q=0.8' },
+      redirect: 'follow',
+      signal: ctl.signal,
+    });
+    if (!res.ok) return { ok: false, status: res.status, text: '', finalUrl: url };
+    const raw = await res.text();
+    return { ok: true, status: res.status, text: raw.slice(0, MAX_BYTES), finalUrl: res.url || url };
+  } catch {
+    return { ok: false, status: 0, text: '', finalUrl: url };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+function stripChrome(html) {
+  return String(html || '').replace(/<(script|style|noscript|svg|nav|header|footer|form)\b[\s\S]*?<\/\1>/gi, ' ');
+}
+
+/** JSON-LD-noder, platta (schema.org är plattformsoberoende — Shopify, Woo,
+ *  Centra och Next-sajter skriver alla samma sak). */
+function jsonLd(html) {
+  const out = [];
+  const re = /<script[^>]+type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi;
+  let m;
+  while ((m = re.exec(html)) !== null) {
+    try {
+      const parsed = JSON.parse(m[1].trim());
+      for (const node of Array.isArray(parsed) ? parsed : [parsed]) {
+        if (node && typeof node === 'object') {
+          if (Array.isArray(node['@graph'])) out.push(...node['@graph'].filter((x) => x && typeof x === 'object'));
+          else out.push(node);
+        }
+      }
+    } catch { /* ett trasigt block får inte kosta sidan */ }
+  }
+  return out;
+}
+
+/**
+ * Adressen till om-sidan.
+ *
+ * 🔑 VÄLJER PÅ INNEHÅLL, INTE PÅ SÖKVÄGENS DJUP — mätt: asket.com vill ha
+ * `/about` framför `/about/the-capsule-wardrobe`, medan stutterheim.com har sin
+ * berättelse PÅ en undersida (`/stutterheim-stories/our-production`). En
+ * djupregel gynnar den ena och sänker den andra, så båda kandidaterna hämtas
+ * och den med mest brödtext vinner (se handler nedan).
+ */
+function aboutCandidates(html, base) {
+  const exact = [];
+  const loose = [];
+  let m;
+  LINK.lastIndex = 0;
+  while ((m = LINK.exec(html)) !== null) {
+    const href = m[1];
+    const label = deent(m[2].replace(TAG, ' '));
+    if (!ABOUT_TEXT.test(label) && !ABOUT_PATH.test(href)) continue;
+    let full;
+    try { full = new URL(href, base).toString().split('#')[0]; } catch { continue; }
+    if (!full.startsWith(new URL(base).origin)) continue;
+    const path = new URL(full).pathname.replace(/\/$/, '');
+    const bucket = /\/(about|about-us|our-story|om-oss)$/i.test(path) ? exact : loose;
+    if (!bucket.includes(full)) bucket.push(full);
+  }
+  return [...exact, ...loose].slice(0, 2);
+}
+
+/** Varumärkesberättelsen: rubrik + de längsta sammanhängande styckena. */
+function extractStory(html) {
+  const body = stripChrome(html).replace(/<br\s*\/?>/gi, ' ');
+  const chunks = [];
+  const re = />([^<>]{120,900})</g;
+  let m;
+  while ((m = re.exec(body)) !== null) {
+    const t = deent(m[1]);
+    if (t.length < 120 || CODE.test(t) || NOISE.test(t)) continue;
+    if ((t.match(/ /g) || []).length < 15) continue;
+    if (!chunks.includes(t)) chunks.push(t);
+  }
+  if (!chunks.length) return null;
+
+  // 🔑 RUBRIKEN TAS INTILL TEXTEN, INTE FRÅN SIDANS TOPP.
+  // MÄTT 2026-09-04: "första h-taggen i body" gav `Scroll to top` (asket.com)
+  // och `Din Varukorg 0` (houdinisportswear.com) — och rubriken blir TAGLINE på
+  // omslaget, alltså hade butikens motto blivit en knapptext. Rubriken som hör
+  // till berättelsen står omedelbart FÖRE den: på goatlane.com är det
+  // `<h5>For the Golf Course and Beyond</h5><h6>At Goatlane, we believe…</h6>`.
+  // Vi letar därför bakåt från styckets position och tar närmaste h-tagg.
+  const firstAt = body.indexOf(chunks[0].slice(0, 40).replace(/&/g, '&amp;'));
+  const before = firstAt > 0 ? body.slice(0, firstAt) : body;
+  const heads = [];
+  const hre = /<h[1-6]\b[^>]*>([\s\S]*?)<\/h[1-6]>/gi;
+  let h;
+  while ((h = hre.exec(before)) !== null) {
+    const t = deent(h[1].replace(TAG, ' '));
+    if (t.length < 3 || t.length > 90 || NOISE.test(t) || UI_CHROME.test(t)) continue;
+    heads.push(t);
+  }
+  const text = chunks.slice(0, 3).join('\n\n');
+  // Närmast texten = sist i listan över det som stod före den.
+  return { heading: heads[heads.length - 1] || '', text: text.slice(0, 1200) };
+}
+
+/** Bilder på om-sidan — kandidater till Brand story-bilden. */
+function extractImages(html, base) {
+  const out = [];
+  const seen = new Set();
+  const body = stripChrome(html);
+  const re = /<img\b[^>]+(?:src|data-src)=["']([^"']+)["']/gi;
+  let m;
+  while ((m = re.exec(body)) !== null) {
+    let src = m[1].split(' ')[0].replace(/&amp;/g, '&');
+    if (/flags?\/|icon|logo|sprite|\.svg|placeholder|_(\d{1,3})x(\d{1,3})?_crop/i.test(src)) continue;
+    if (src.startsWith('//')) src = `https:${src}`;
+    let full;
+    try { full = new URL(src, base).toString(); } catch { continue; }
+    const key = full.split('?')[0];
+    if (seen.has(key)) continue;
+    seen.add(key);
+    // 🔑 EN MÄNNISKA I BILDEN går inte att avgöra ur HTML. Filnamnet är den enda
+    // gratis signalen — och den räcker förvånansvärt ofta, för butiker döper
+    // sina egna bilder. Rankningen är en HINT, aldrig ett filter: en bild utan
+    // ledtråd åker med, den hamnar bara sist.
+    const human = /(team|founder|portrait|people|story|about|studio|atelier|wearing|model|lifestyle)/i.test(full) ? 1 : 0;
+    out.push({ src: full, human });
+  }
+  return out.sort((a, b) => b.human - a.human).slice(0, 6).map((x) => x.src);
+}
+
+/** Kontaktuppgifter ur båda sidorna: sociala konton, adress, mejl. */
+function extractContact(htmls, base) {
+  const all = htmls.join('\n');
+  const social = {};
+  for (const [name, re] of Object.entries(SOCIAL_PATTERNS)) {
+    const hit = all.match(re);
+    if (hit && !SHARE_JUNK.test(hit[1] || '')) social[name] = hit[0].split('?')[0];
+  }
+
+  let address = null;
+  let email = '';
+  for (const node of jsonLd(all)) {
+    const type = String(node['@type'] || '').toLowerCase();
+    if (!/organization|localbusiness|store|onlinestore/.test(type)) continue;
+    const a = node.address;
+    if (!address && a && typeof a === 'object') {
+      address = {
+        street: String(a.streetAddress || '').trim(),
+        postalCode: String(a.postalCode || '').trim(),
+        city: String(a.addressLocality || '').trim(),
+        country: String(a.addressCountry?.name || a.addressCountry || '').trim(),
+      };
+      if (!address.street && !address.city) address = null;
+    }
+    if (!email && node.email) email = String(node.email).replace(/^mailto:/i, '').trim();
+    const cps = Array.isArray(node.contactPoint) ? node.contactPoint : (node.contactPoint ? [node.contactPoint] : []);
+    for (const c of cps) if (!email && c?.email) email = String(c.email).replace(/^mailto:/i, '').trim();
+  }
+
+  if (!email) {
+    const found = [...all.matchAll(/mailto:([A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,})/gi)].map((m) => m[1]);
+    const clean = found.filter((e) => !/(sentry|example|wixpress|\.png|\.jpg|@sentry)/i.test(e));
+    // Calles ordning: "contact/support — eller allra helst någon slags hello
+    // eller order email".
+    clean.sort((a, b) => {
+      const rank = (x) => (/^(hello|hej|order|shop)@/i.test(x) ? 0 : /^(contact|support|info|care|kundtjanst)@/i.test(x) ? 1 : 2);
+      return rank(a) - rank(b) || a.length - b.length;
+    });
+    email = clean[0] || '';
+  }
+
+  let website = '';
+  try { website = new URL(base).origin; } catch { /* base är redan validerad */ }
+  return { website, social, address, email };
+}
+
+export async function onRequestPost({ request }) {
+  const cors = {
+    'Access-Control-Allow-Origin': request.headers.get('origin') || '*',
+    'Content-Type': 'application/json',
+  };
+  let url = '';
+  try {
+    const body = await request.json();
+    url = String(body?.url || '').trim();
+  } catch {
+    return new Response(JSON.stringify({ error: 'Invalid JSON body' }), { status: 400, headers: cors });
+  }
+  if (!/^https?:\/\//i.test(url)) url = `https://${url}`;
+  let base;
+  try {
+    base = new URL(url);
+    if (base.protocol !== 'https:' && base.protocol !== 'http:') throw new Error('bad');
+    // Ingen intern nätverkstrafik — samma regel som capture-site och safeFetch.
+    if (/^(localhost|127\.|10\.|192\.168\.|169\.254\.|0\.)/i.test(base.hostname)) throw new Error('local');
+  } catch {
+    return new Response(JSON.stringify({ error: 'Only public https addresses can be read.' }), { status: 400, headers: cors });
+  }
+
+  const home = await grab(base.origin);
+  if (!home.ok) {
+    return new Response(JSON.stringify({ error: 'Could not read that address.', status: home.status }), { status: 200, headers: cors });
+  }
+
+  const candidates = aboutCandidates(home.text, base.origin);
+  let best = null;
+  let bestUrl = '';
+  const pages = [home.text];
+  for (const cand of candidates) {
+    const page = await grab(cand);
+    if (!page.ok) continue;
+    pages.push(page.text);
+    const story = extractStory(page.text);
+    // Mest brödtext vinner — se aboutCandidates: asket och stutterheim drar åt
+    // olika håll och bara innehållet kan skilja dem åt.
+    if (story && (!best || story.text.length > best.text.length)) { best = story; bestUrl = page.finalUrl; }
+  }
+
+  const contact = extractContact(pages, base.origin);
+  const images = bestUrl ? extractImages(pages[pages.length - 1], bestUrl) : [];
+
+  return new Response(JSON.stringify({
+    aboutUrl: bestUrl || null,
+    story: best,          // { heading, text } | null — tomt är ett svar
+    images,
+    ...contact,
+  }), { status: 200, headers: cors });
+}
+
+export function onRequestOptions({ request }) {
+  return new Response(null, {
+    headers: {
+      'Access-Control-Allow-Origin': request.headers.get('origin') || '*',
+      'Access-Control-Allow-Headers': 'content-type',
+      'Access-Control-Allow-Methods': 'POST, OPTIONS',
+    },
+  });
+}

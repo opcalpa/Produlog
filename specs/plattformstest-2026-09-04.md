@@ -305,3 +305,62 @@ redan `pageFallbacks`, den används bara när en Product-nod hittats.
 
 Alternativ (c) är det som skalar bortom Stutterheim och bör byggas först — men mät (a) på ett
 prov innan, det kan visa sig vara en enda redirect som förklarar allt.
+
+---
+
+# DEL 4 — SKÖRDEN BYGGD (2026-09-04, Opus): story · kontakt · miljöbild · sidor
+
+Calles två frågor: *"tar vi med sannolikhet in alla komponenter nu?"* och *"säkerställer vi att
+dessa specialsidor är aktiverade efter URL-import, så att allt vi lyckas hämta visas by default?"*
+Svaret var **nej på båda**, och den andra halvan var den värre.
+
+## D4.1 Vad som saknades — mätt i koden, inte antaget
+
+* `specialPagesForImport` tände **två** av fem sidor (`page_front`, `page_toc`).
+  `page_brand`, `page_season` och `page_back` tändes **aldrig** vid import.
+* `defaultCoverFields()` föder **varje** kontaktfält som `false` — ett perfekt skördat
+  Instagram-konto hade alltså varit osynligt på omslaget.
+* Brand story och kontaktuppgifter skrevs **ingenstans**: `grep` på `instagram|companyAddress|
+  brandStory` i `afterImport.js` gav noll träffar. De var mätta, inte byggda.
+* `coverCandidates` (miljöbilder) skickades bara av Shopify- och Woo-dörrarna. Dörr 3 skickade
+  inget alls — varje icke-Shopify-butik fick ett omslag utan miljöbild.
+
+Samma defektklass som hela dagen: **vi hämtar saker som aldrig når fram.**
+
+## D4.2 Byggt: tre steg, aldrig ett
+
+`adoptSiteStoryAndContact()` gör alla tre — och det tredje var det som saknades överallt:
+**1) skriv fältet** (gardat av källboken) · **2) tänd kontrollen som visar det** · **3) tänd sidan
+som bär det.** Ny endpoint `functions/api/site-story.js`: två vanliga `fetch`, ingen browser,
+ingen kostnad — medvetet, eftersom Browser Rendering-kön tog logotypen samma morgon.
+
+Källbokens vokabulär utökades med läsbara ord (`story`, `website`, `address`, `instagram` …) i
+stället för att profilnycklar läckte in i `brandSources.js`. Kartan mellan de två bor på ETT
+ställe (`STORY_VOCAB`).
+
+## D4.3 Mätt på 12 butiker, med den riktiga endpointkoden
+
+| butik | berättelse | rubrik (blir tagline) | bilder | sociala | adress | mejl |
+|---|---|---|---|---|---|---|
+| goatlane.com | 1200 | "For the Golf Course and Beyond" | 1 | 4 | – | – |
+| teklafabrics.com | 839 | "About Tekla" | 4 | 4 | ✅ | ✅ |
+| stutterheim.com | 1200 | "Our Production" | 6 | 5 | – | ✅ |
+| sandqvist.com | 894 | "ABOUT US" | 1 | 4 | – | – |
+| asket.com | 698 | "Permanent designs, obsessively refined" | 0 | 2 | – | – |
+| rains.com | 889 | "Rains World" | 6 | 5 | ✅ | ✅ |
+| eytys.com | 630 | "ABOUT" | 1 | 0 | – | – |
+| houdinisportswear.com | 764 | "Progressiv funktionsdesign från Sverige" | 6 | 4 | – | – |
+| nudiejeans.com | 296 | "This is Nudie Jeans - About" | 2 | 3 | – | – |
+| byredo · holzweiler · ourlegacy | – | – | 0 | 5/0/0 | – | – |
+
+**Berättelse 9/12 · sociala konton 9/12 · bilder 8/12 · adress 2/12 · mejl 3/12.**
+
+**En kvalitetsbugg fångades av mätningen och fixades:** "första h-taggen i body" gav rubriken
+`Scroll to top` (asket) och `Din Varukorg 0` (houdini) — och rubriken blir **tagline på omslaget**,
+alltså hade butikens motto blivit en knapptext. Rubriken tas nu INTILL texten (närmaste h-tagg
+före första stycket) plus ett UI-filter. Efter fixen: "Permanent designs, obsessively refined"
+och "Progressiv funktionsdesign från Sverige".
+
+**Adress och mejl är svaga (2/12, 3/12)** och det är ärligt så: de flesta butiker publicerar dem
+inte i JSON-LD eller som `mailto:`. Calles regel gäller — fältet fylls inte, rutan tänds inte,
+ingen tom platshållare syns.

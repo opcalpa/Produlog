@@ -25,7 +25,15 @@
 // Fältvokabulären är densamma som tolkningspanelens `read` — en läsbar
 // vokabulär, inte interna style-nycklar, så både Kaisa och UI:t kan tala om
 // den ("loggan kom från din sajt, priserna från arket").
-export const BRAND_FIELDS = ['paper', 'text', 'heading', 'accent', 'headingFont', 'bodyFont', 'logo'];
+export const BRAND_FIELDS = [
+  'paper', 'text', 'heading', 'accent', 'headingFont', 'bodyFont', 'logo',
+  // Utökad 2026-09-04 när om-sidan blev en källa (`ingest-brand-story-from-about`).
+  // Orden är fortfarande LÄSBARA, inte profilnycklar: `story`, inte
+  // `brandStory` — samma skäl som `logo` aldrig hette `brandLogo` här. Kartan
+  // mellan de två bor i afterImport.js (STORY_VOCAB), på ett ställe.
+  'story', 'tagline', 'storyImage', 'website', 'address',
+  'instagram', 'facebook', 'twitter', 'linkedin', 'youtube', 'tiktok', 'pinterest',
+];
 
 export const SOURCE_KINDS = ['url', 'folder', 'drive', 'dropbox', 'csv', 'pdf', 'image', 'user'];
 

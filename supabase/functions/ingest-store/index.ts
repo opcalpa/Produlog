@@ -379,7 +379,32 @@ serve(async (req: Request) => {
       notes: [...notes, `pages:${productUrls.length}`],
     }, 422);
   }
-  return done('jsonld', items, total);
+  // 🔑 MILJÖBILDER ÄVEN FÖR DÖRR 3 (Calle 2026-09-04: "tar vi med sannolikhet in
+  // alla komponenter nu?"). Shopify- och Woo-dörrarna har skickat
+  // `coverCandidates` sedan 2026-09-03, men den här dörren skickade inget alls —
+  // så varje icke-Shopify-butik fick ett omslag utan miljöbild, oavsett hur
+  // många kampanjbilder sajten bar.
+  //
+  // Källan är annorlunda men gratis: dörr 3 har redan HÄMTAT varje produktsida,
+  // så bilderna ligger i `items` (JSON-LD:s `image` + sidans `og:image`).
+  // Noll extra hämtningar, samma `MOOD_HINT_RE` som de andra dörrarna.
+  const jsonLdCovers: string[] = [];
+  const seenCover = new Set<string>();
+  for (const it of items as Array<{ image?: unknown; __page?: { ogImage?: string } }>) {
+    const urls: string[] = [];
+    if (typeof it.image === 'string') urls.push(it.image);
+    else if (Array.isArray(it.image)) for (const x of it.image) { if (typeof x === 'string') urls.push(x); }
+    if (it.__page?.ogImage) urls.push(it.__page.ogImage);
+    for (const u of urls) {
+      if (!/^https?:\/\//i.test(u) || seenCover.has(u)) continue;
+      if (!MOOD_HINT_RE.test(u.split('/').pop() || '')) continue;
+      seenCover.add(u);
+      jsonLdCovers.push(u);
+      if (jsonLdCovers.length >= MAX_COVER_CANDIDATES) break;
+    }
+    if (jsonLdCovers.length >= MAX_COVER_CANDIDATES) break;
+  }
+  return done('jsonld', items, total, { coverCandidates: jsonLdCovers });
 
   // Ett misslyckande utan spår är ett rykte. Samma rad som done() loggar, så
   // en butik som inte går att läsa går att spela upp i stället för att gissas.
