@@ -16,6 +16,7 @@ import useImageStore from '../../store/useImageStore';
 import useUiPrefsStore from '../../store/useUiPrefsStore';
 import useCatalogPageStore from '../../store/useCatalogPageStore';
 import { supabase } from '../../lib/supabase';
+import { getGuestWorkspaceId } from '../../lib/workspaceKey';
 import { defaultHeaders, defaultRows } from '../../data/sampleData';
 import { sampleImageFolders } from '../../data/sampleImages';
 import { DemoProvider } from './DemoContext';
@@ -121,6 +122,25 @@ export default function DemoPage() {
         // isGuest without hydrating any brand.
         const path = window.location.pathname.replace(/^\/demo/, '').replace(/\/$/, '');
         if (path === '/onboarding') {
+          await useWorkspaceStore.getState().enterGuestMode('__onboarding_blank__');
+          setBrand('__onboarding__');
+          setLoading(false);
+          try { window.__produlog_data_synced = true; } catch { /* ignore */ }
+          return;
+        }
+        // 🔑 HENNES EGET VARUMÄRKE ÖVERLEVER EN OMLADDNING (kort
+        // `demo-save-loses-the-work`). Ett gäst-workspace-id betyder att
+        // besökaren läst in SIN butik eller sitt kalkylark i sandlådan —
+        // arbetet ligger kvar under `ws-guest<id>-` och stores hydrerar det
+        // själva. Utan den här grenen föll en omladdning tillbaka till
+        // varumärkesväljaren och katalogen såg ut att vara borta, trots att den
+        // låg på disk. Mätt 2026-09-04 mot prod: en reload på /demo/catalog
+        // nollade en färdig Tekla-katalog.
+        // INTE i bare-läget: den vägen är PDF-renderarens och rör basnycklarna.
+        if (getGuestWorkspaceId()) {
+          // Seedlöst id → enterGuestMode flippar bara `isGuest` och hydrerar
+          // ingenting (useWorkspaceStore.js:76). Stores läser själva ur
+          // `ws-guest<id>-`-nycklarna vid init.
           await useWorkspaceStore.getState().enterGuestMode('__onboarding_blank__');
           setBrand('__onboarding__');
           setLoading(false);

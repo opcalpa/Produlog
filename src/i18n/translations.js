@@ -1438,6 +1438,7 @@ export const translations = {
     demoBrandLabel: 'Demo brand',
     tryDemo: 'Try Demo',
     signUpToSave: 'Sign up to save your data',
+    saveMyCatalog: 'Save my catalog →',
     // Guest signup gate modal
     guestGateTitleSave: 'Sign up to save your changes',
     guestGateTitleExportPdf: 'Sign up to export as PDF',
@@ -3258,6 +3259,7 @@ export const translations = {
     demoBrandLabel: 'Demovarumärke',
     tryDemo: 'Testa demo',
     signUpToSave: 'Registrera dig för att spara',
+    saveMyCatalog: 'Spara min katalog →',
     // Guest signup gate modal
     guestGateTitleSave: 'Registrera dig för att spara dina ändringar',
     guestGateTitleExportPdf: 'Registrera dig för att exportera som PDF',

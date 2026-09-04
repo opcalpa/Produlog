@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import useGuestModal from '../../store/useGuestModal';
 import { useT } from '../../i18n/useI18n';
 import { trackActivation, FUNNEL } from '../../lib/activation';
-import { readGuestClaim } from '../../lib/guestClaim';
+import { hasClaimableGuestWork } from '../../lib/guestClaim';
 
 // The contextual signup gate. `usePersist` (and guest-gated UI actions like
 // table edits) call useGuestModal.show({ reason }) — this renders the modal.
@@ -43,14 +43,24 @@ export default function GuestSignupModal() {
   if (!open) return null;
 
   // Read at render time: the guest may have imported since the modal last showed.
-  const claim = readGuestClaim();
+  //
+  // 🔑 `hasClaimableGuestWork`, INTE `readGuestClaim` (2026-09-04).
+  // Markören säger bara att en import HÄNT och hur färsk den är — inte att
+  // raderna fortfarande finns. Löftet "dina importerade produkter, färger och
+  // logotyp följer med" visades därför även när det inte fanns något kvar att
+  // bära över. Att lova och sedan inte hålla är sämre än att tiga: samma regel
+  // som `reference_harvest_needs_three_steps` baksida — finns inget, sägs inget.
+  const claim = hasClaimableGuestWork();
 
   const title = t(TITLE_KEY[reason] || 'guestGateTitleSave');
 
   function goSignup() {
     trackActivation(FUNNEL.GUEST_GATE, { reason: reason || 'save', action: 'signup' });
     dismiss();
-    navigate('/');
+    // `?signup=1`: landningssidan öppnar registreringsformuläret direkt. Utan
+    // den landade gästen på säljsidan och fick börja leta — i exakt det
+    // ögonblick hon sagt ja.
+    navigate('/?signup=1');
   }
 
   return (

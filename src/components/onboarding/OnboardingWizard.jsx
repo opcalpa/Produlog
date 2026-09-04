@@ -19,6 +19,7 @@ import { importProductsForReview, importProductsFromUrl, parseFeedText, brandFro
 import { captureSiteDesign } from '../../lib/brandIngest';
 import { adoptSiteLogo, seedPageHeader, adoptSiteCoverImage, rememberSiteImages } from '../../lib/afterImport';
 import useGuestModal from '../../store/useGuestModal';
+import { startOwnStoreBrand } from '../../lib/guestBrands';
 import { inferColumnTypes } from '../../utils/inferColumnTypes';
 import { mirrorCsvImagesToLibrary } from '../../utils/mirrorCsvImages';
 import { resolveVibe } from '../../agent/vibeRules';
@@ -604,6 +605,12 @@ function GenerateFlow({ onBack, onSkip, onGenerate, demoMode = false }) {
   const [imgManifest, setImgManifest] = useState(null); // manifest | null
   const [imgMeta, setImgMeta] = useState(null); // { images } | { error }
   const [imgDragOver, setImgDragOver] = useState(false);
+  // 🔑 VEMS DATA ÄR DET HÄR? (kort `demo-save-loses-the-work`.)
+  // null = vårt eget exempel (sample-feed, demo-varumärke). En sträng = HENNES
+  // källa, och bara då får arbetet ett eget gäst-utrymme att räddas ur vid
+  // registrering. Att bära över vår egen exempelfeed till hennes nya konto vore
+  // att fylla det med Majas linne.
+  const [ownHost, setOwnHost] = useState(null);
   const [imgScanning, setImgScanning] = useState(false);
   const imgDirRef = useRef(null);
   // GÄSTVÄGEN för feed-import. Fram till nu bodde feed-dörren bara i DataStep,
@@ -641,6 +648,8 @@ function GenerateFlow({ onBack, onSkip, onGenerate, demoMode = false }) {
       setCsvMeta({ name: file.name, rows: rows.length, cols: headers.length });
       // Symmetriskt med fetchFeed: den senast valda källan är DEN källan.
       setFeedTable(null); setFeedMeta(null); setFeedState({ loading: false, error: '' });
+      // Ett släppt kalkylark är lika mycket hennes data som en butiksadress.
+      setOwnHost('spreadsheet');
     };
     reader.readAsText(file);
   };
@@ -730,6 +739,9 @@ function GenerateFlow({ onBack, onSkip, onGenerate, demoMode = false }) {
       // användaren inte förstår vad hen fick.
       setCsvText(''); setCsvMeta(null);
       setFeedState({ loading: false, error: '' });
+      // Exempelfeeden är VÅR, butiksadressen är HENNES. Bara den senare gör
+      // arbetet värt att rädda in i ett nytt konto.
+      setOwnHost(value === 'sample' ? null : (hostOf(table.origin || value) || 'shop'));
 
       // LOGGAN + IDENTITETEN (ur-goatlane-cover-void:s andra halva, Calles
       // WOW-riktning 2026-09-01). Hint-texten här ovanför har lovat "plus dina
@@ -817,7 +829,7 @@ function GenerateFlow({ onBack, onSkip, onGenerate, demoMode = false }) {
     if (!hasData || busy) return;
     setBusy(true);
     // Deterministic (0 credits) — defer a tick so the button state paints first.
-    setTimeout(() => onGenerate(csvText, vibe.trim(), brandName.trim(), imgManifest, preset, feedTable, siteIdentity), 30);
+    setTimeout(() => onGenerate(csvText, vibe.trim(), brandName.trim(), imgManifest, preset, feedTable, siteIdentity, ownHost), 30);
   };
 
   // Demo shortcut: load a canned CSV + image set (some filenames lack the SKU)
@@ -1591,8 +1603,34 @@ export default function OnboardingWizard({ onComplete, demoMode = false }) {
 
   // "Generate from a spreadsheet" path — runs the deterministic conductor
   // (0 credits) end-to-end, then lands the user in the finished catalog.
-  const runGenerate = useCallback((csvText, vibe, brandNameInput, imageManifest, stylePreset, feedTable, siteIdentity) => {
+  const runGenerate = useCallback((csvText, vibe, brandNameInput, imageManifest, stylePreset, feedTable, siteIdentity, ownHost) => {
     try {
+      // 🔑 HENNES ARBETE MÅSTE HAMNA DÄR DET INTE RADERAS (kort
+      // `demo-save-loses-the-work`, Calle 2026-09-04: "borde finnas tydlig
+      // Spara knapp på demo … varpå efter det steget finns datan kvar").
+      //
+      // MÄTT: demo-onboardingen skrev till de OPREFIXADE basnycklarna
+      // (`produlog-data` m.fl.), för `enterGuestMode('__onboarding_blank__')`
+      // sätter inget gäst-workspace-id. Och `DemoPage` säkerhetskopierar exakt
+      // de nycklarna vid mount och ÅTERSTÄLLER dem vid unmount — raderar dem
+      // när kopian var null, vilket den är för en förstagångsbesökare. Klicket
+      // på "registrera dig för att spara" navigerar till `/`, DemoPage
+      // avmonteras, och arbetet är borta INNAN registreringsformuläret ens
+      // visats. `claimGuestWorkspace` hittade sedan tomt och nollade anspråket
+      // tyst. Löftet var alltså strukturellt omöjligt att hålla.
+      //
+      // Fixen är inte ett nytt lager: gäst-vägen INNE i appen löser redan
+      // detta (`brandIngest.js:616-621`) genom att ta ett eget `guest-<id>`
+      // innan inläsningen skriver. Då bär alla persists prefixet
+      // `ws-guest<id>-`, som DemoPage varken kopierar eller rör — och
+      // `claimGuestWorkspace` hittar arbetet via markörens workspaceId.
+      //
+      // Bara HENNES källa (butiksadress eller kalkylark) — aldrig vår
+      // exempelfeed eller ett demo-varumärke. Att bära över Majas linne till
+      // hennes nya konto vore ett sämre fel än att tappa det.
+      if (demoMode && ownHost) {
+        try { startOwnStoreBrand(ownHost); } catch { /* eget utrymme är en förbättring, aldrig ett villkor */ }
+      }
       // Demo onboarding is a fresh "spreadsheet in, catalog out" flow, but a demo
       // brand may already be loaded (the /demo brand picker, or a previous run in
       // this session). Its identity + cover would otherwise bleed into the

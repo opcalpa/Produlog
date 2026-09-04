@@ -3,7 +3,7 @@ import { BRAND_INDEX } from '../../data/demoSeeds';
 import useGuestModal from '../../store/useGuestModal';
 import IngestUndoBar from '../ingest/IngestUndoBar';
 import { clearIngestSnapshot } from '../../lib/ingestSnapshot';
-import { clearGuestClaim } from '../../lib/guestClaim';
+import { clearGuestClaim, hasClaimableGuestWork } from '../../lib/guestClaim';
 import { trackActivation, FUNNEL } from '../../lib/activation';
 import { listGuestBrands, activateGuestBrand, leaveGuestBrand, activeGuestBrand, guestBrandLabel } from '../../lib/guestBrands';
 
@@ -124,12 +124,21 @@ export default function DemoBanner() {
             borta, ingen modal. Det är motsatsen till vad knappen lovar.
             Registreringsmodalen (GuestSignupModal) monteras i DemoPage, så
             den finns under oss — öppna den, med katalogen kvar i bakgrunden. */}
+        {/* 🔑 KNAPPEN SÄGER VAD SOM STÅR PÅ SPEL (Calle 2026-09-04: "borde
+            finnas tydlig Spara knapp på demo när något kört sin").
+            "Registrera dig för att spara" är rätt när besökaren bläddrar i
+            Majas linne — men fel i det ögonblick hon just byggt en katalog av
+            SIN egen butik. Då heter handlingen "Spara min katalog", för det är
+            hennes arbete, inte vårt exempel. `hasClaimableGuestWork()` kräver
+            både en färsk markör OCH rader på disk, så etiketten kan aldrig lova
+            något som inte finns. */}
         <button
           onClick={() => useGuestModal.getState().show({ reason: 'save' })}
           className="pl-mono pl-caps"
+          data-demo-save
           style={{ background: LIME, color: '#111110', padding: '5px 12px', fontSize: 10, fontWeight: 700, border: 0, cursor: 'pointer', letterSpacing: '0.06em' }}
         >
-          {t('signUpToSave')}
+          {hasClaimableGuestWork() ? t('saveMyCatalog') : t('signUpToSave')}
         </button>
       </div>
     </div>

@@ -7176,6 +7176,63 @@ inte klassnamnet (annars hade testet varit grönt genom hela buggen), och ett r�
 handlingar i hjälten till exakt 1.
 
 ---
+id: demo-save-loses-the-work
+status: done
+priority: P1
+tags: [growth, funnel, guest, demo, bug, disconnected-control, wow]
+created: 2026-09-04
+---
+## "Registrera dig för att spara" raderade arbetet INNAN formuläret ens visades
+**Calles riktning 2026-09-04:** *"borde finnas tydlig Spara knapp på demo när något kört sin, som
+leder till Create account, varpå efter det steget finns datan kvar."* Knappen FANNS. Den kunde
+bara inte hålla vad den lovade.
+
+**MÄTT I PROD samma dag:** jag importerade teklafabrics.com via `/demo`, fick en katalog på 7
+sidor — och en **omladdning nollade den** och kastade tillbaka mig till varumärkesväljaren.
+
+**Roten, verifierad i koden (inte antagen):**
+1. `/demo/onboarding` kör `enterGuestMode('__onboarding_blank__')`, som **inte** sätter något
+   gäst-workspace-id. Alla stores persisterar därför till de **oprefixade basnycklarna**
+   (`produlog-data` m.fl.) — `workspaceKey.js:61`.
+2. `DemoPage.jsx:101-108` säkerhetskopierar exakt de nycklarna vid mount och
+   **`DemoPage.jsx:227-253` återställer dem vid unmount** — och `removeItem` när kopian var
+   `null`, vilket den alltid är för en förstagångsbesökare.
+3. `GuestSignupModal.goSignup` gjorde `navigate('/')` → DemoPage avmonteras → arbetet raderat
+   **innan registreringsformuläret ens visats**. `claimGuestWorkspace` läste sedan tomt och
+   nollade anspråket tyst (`guestClaim.js:124-127`).
+4. Två kommentarer i repot motsade varandra rakt av: `guestClaim.js:11-13` påstod att gästens
+   arbete ligger *"på disk — föräldralöst, inte förlorat"*, medan `DemoPage.jsx:227-253` ÄR koden
+   som tar bort det.
+5. Löftet *"Dina importerade produkter, färger och logotyp följer med"* visades på enbart
+   markörens färskhet (`readGuestClaim`), aldrig på att raderna fanns kvar.
+
+### ✅ FIXAT 2026-09-04 — och fixen är inget nytt lager
+Gäst-vägen INNE i appen löser redan detta (`brandIngest.js:616-621`): den tar ett eget
+`guest-<id>` **innan** inläsningen skriver, varpå allt bär prefixet `ws-guest<id>-` som DemoPage
+varken kopierar eller rör. Demo-onboardingen gör nu samma sak.
+- `runGenerate` anropar `startOwnStoreBrand(ownHost)` före första skrivningen — **bara för HENNES
+  källa** (butiksadress eller släppt kalkylark). Vår exempelfeed och demo-varumärkena stannar i
+  basnyckeln: att bära över Majas linne till hennes nya konto vore ett sämre fel än att tappa det.
+- `DemoPage` cold-load: finns ett gäst-workspace-id återupptas det i stället för att visa
+  väljaren → **katalogen överlever en omladdning**.
+- `GuestSignupModal` läser `hasClaimableGuestWork()` (markör **och** rader) i stället för
+  `readGuestClaim()` — löftet kan inte längre visas när det inte finns något att hålla.
+- `navigate('/?signup=1')` → landningssidan öppnar registreringsformuläret direkt. Förut landade
+  gästen på säljsidan och fick leta, i exakt det ögonblick hon sagt ja. Samma defekt som
+  `DemoBanner`-knappen fått fixad en gång; modalens egen knapp bar den kvar.
+- Knappen säger nu **"Spara min katalog"** när hennes arbete finns, annars "Registrera dig för att
+  spara" — Calles "tydlig Spara knapp när något kört sin". `data-demo-save` som fäste.
+
+**Vakt:** `tests/e2e/demo-save-survives.spec.js` — 6 test. Det fanns **noll** e2e över
+demo → registrera → finns datan kvar; unit-testerna täckte mekanismen men aldrig vägen
+(`reference_tests_prove_parts`). Två av dem mäter exakt det som var trasigt: att arbetet överlever
+att man LÄMNAR `/demo`, och att en omladdning inte återuppväcker väljaren.
+**⚠️ Kvar att mäta i prod:** hela kedjan med ett RIKTIGT konto (registrering → katalogen finns).
+Kräver ett engångskonto i prod — inte gjort utan Calles ok.
+**End user:** hon bygger en katalog av sin egen butik, klickar spara, skapar konto — och katalogen
+är kvar. Innan i dag försvann den tyst i samma klick.
+
+---
 id: landing-primary-cta-never-filled
 status: todo
 priority: P2

@@ -803,8 +803,16 @@ function LoginModal({ onClose, onGoogleLogin, onSubmit, onForgotPassword, error,
 
 export default function LandingPage({ onGoogleLogin, onSubmit, onForgotPassword, error }) {
   const navigate = useNavigate()
-  const [showLogin, setShowLogin] = useState(false)
-  const [signUpMode, setSignUpMode] = useState(false)
+  // 🔑 REGISTRERINGSAVSIKTEN ÖVERLEVER HOPPET HIT (kort `demo-save-loses-the-work`).
+  // "Registrera dig för att spara" i demot navigerade till `/` och slutade där:
+  // landningssidan öppnade utan formulär, och gästen fick leta rätt på "start
+  // free" själv — mitt i det enda ögonblick hon faktiskt ville skapa kontot.
+  // Samma defekt som DemoBanner-knappen redan fått fixad en gång; modalens egen
+  // knapp bar den kvar.
+  const wantsSignup = typeof window !== 'undefined'
+    && new URLSearchParams(window.location.search).get('signup') === '1'
+  const [showLogin, setShowLogin] = useState(wantsSignup)
+  const [signUpMode, setSignUpMode] = useState(wantsSignup)
   const contactRef = useRef(null)
 
   const goDemo = () => navigate('/demo')
