@@ -6,7 +6,7 @@
 // saknades, och tändes den för hand var den tom (inget varumärkesnamn hade
 // skrivits, ingen omslagsbild valts).
 
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import useCatalogPageStore from '../../src/store/useCatalogPageStore';
 import useProfileStore from '../../src/store/useProfileStore';
 import {
@@ -244,4 +244,57 @@ describe('adoptSiteCoverImage', () => {
     adoptSiteCoverImage([{ src: SITE }], headers, rows);
     expect(adoptSiteCoverImage([{ src: SITE }], headers, rows)).toBe(false);
   });
+});
+
+// ── DEN TYSTA AVLÄSNINGEN ───────────────────────────────────────────────────
+//
+// Calles goatlane-katalog 2026-09-04 saknade sin logotyp, och ingenting i
+// appen eller i datat kunde säga varför: `adoptSiteIdentity` är
+// fire-and-forget och hade fyra `return`-vägar som alla lämnade exakt samma
+// spår efter sig — inget. Servern friades med curl (200, `domStyles.logo` =
+// 136 638 tecken), lagringskvoten föll på mätning (hela hans workspace = 44 kB),
+// och kvar stod svarets andra utgång: 503 "upptagen".
+//
+// Två regler låses här: ett övergående "upptagen" ska försökas OM, och varje
+// utgång ska lämna ett läsbart utfall efter sig.
+describe('adoptSiteIdentity lämnar alltid ett spår — och ger upptagen en chans till', () => {
+  const target = 'https://goatlane.com';
+
+  async function runWith(responses) {
+    const calls = [];
+    vi.resetModules();
+    vi.doMock('../../src/lib/brandIngest', () => ({
+      captureSiteDesign: async (url) => { calls.push(url); return responses[calls.length - 1] ?? responses[responses.length - 1]; },
+    }));
+    const { adoptSiteIdentity } = await import('../../src/lib/afterImport');
+    const out = await adoptSiteIdentity(target, { headers: [], rows: [] });
+    return { out, calls };
+  }
+
+  afterEach(() => { vi.doUnmock('../../src/lib/brandIngest'); vi.useRealTimers(); });
+
+  it('"upptagen" hämtas om — och lyckas andra försöket får loggan landa', async () => {
+    const { out, calls } = await runWith([
+      { error: 'busy', busy: true },
+      { spec: { logo: 'data:image/png;base64,AAAA', bgColor: '#fff', textColor: '#111', accentColor: '#c00' } },
+    ]);
+    expect(calls).toHaveLength(2);
+    expect(out.reason).toBe('written');
+  }, 15_000);
+
+  it('ett riktigt nej hämtas ALDRIG två gånger', async () => {
+    const { calls, out } = await runWith([{ error: 'capture-site 500' }]);
+    expect(calls).toHaveLength(1);
+    expect(out.reason).toBe('capture-failed');
+  });
+
+  it('varje utgång skriver ett läsbart utfall — tystnaden är borta', async () => {
+    // Sviten kör i node (ingen `window`) — att den utgången ändå inte kastar är
+    // halva poängen: diagnostik får aldrig fälla en import. Här ges den ett
+    // fönster att skriva i, så att SJÄLVA utfallet också blir låst.
+    globalThis.window = globalThis.window || { addEventListener() {}, removeEventListener() {} };
+    await runWith([{ error: 'busy', busy: true }, { error: 'busy', busy: true }]);
+    expect(globalThis.window.__produlogLogoRead?.reason).toBe('busy');
+    expect(globalThis.window.__produlogLogoRead?.logo).toBe(false);
+  }, 15_000);
 });

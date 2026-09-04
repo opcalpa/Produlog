@@ -352,9 +352,12 @@ export function adoptSiteLogo(logo, ref) {
 }
 
 export async function adoptSiteIdentity(url, { headers = [], rows = [] } = {}) {
-  const out = { logo: false, colors: false, cover: false };
+  // `reason` finns för att den här funktionen är FIRE-AND-FORGET: ingen väntar
+  // på svaret, så ett tyst `return out` är en händelse som aldrig kan
+  // undersökas i efterhand. Se `recordLogoRead` nedan.
+  const out = { logo: false, colors: false, cover: false, reason: '' };
   const clean = String(url || '').trim();
-  if (!clean) return out;
+  if (!clean) return recordLogoRead(out, 'no-url');
   const target = /^https?:\/\//i.test(clean) ? clean : `https://${clean}`;
   let spec;
   try {
@@ -366,16 +369,34 @@ export async function adoptSiteIdentity(url, { headers = [], rows = [] } = {}) {
     // estetiska halvan var alltså ett modellanrop vars svar aldrig lästes:
     // pengar och 2–3× väntan för ingenting. Samma slutsats som `fetchSiteLogo`
     // drog om sin egen väg 2026-09-01.
-    const design = await captureSiteDesign(target, { skipVlm: true });
+    //
+    // 🔑 ETT ÅTERFÖRSÖK VID "UPPTAGEN" (Calles goatlane-katalog 2026-09-04).
+    // Hans profil visade `brandLogo: ''`, `brandSources: []` och skrevs EN gång
+    // — samtidigt som produkterna, aldrig 20–40 s senare som en lyckad
+    // avläsning gör. Servern friades samma dag: `/api/capture-site` för
+    // goatlane.com svarar 200 med `domStyles.logo` = 136 638 tecken
+    // (`logoFrom: 'named'`) på exakt det anrop appen gör. Kvar som förklaring
+    // står svarets ANDRA utgång: 503 "Browser Rendering är upptagen" — ett
+    // övergående kapacitetsfel som tog hela hans logotyp med sig, tyst.
+    // Ett andra försök efter en paus kostar ingenting när det första lyckades,
+    // och är hela skillnaden mellan en logotyp och ett tomt omslag när det inte
+    // gjorde det. BARA vid `busy`: ett riktigt nej ("sajten bär sitt namn som
+    // text") ska aldrig hämtas två gånger.
+    let design = await captureSiteDesign(target, { skipVlm: true });
+    if (!design?.spec && design?.busy) {
+      await new Promise((r) => setTimeout(r, 5000));
+      design = await captureSiteDesign(target, { skipVlm: true });
+    }
     spec = design?.spec;
+    if (!spec) return recordLogoRead(out, design?.busy ? 'busy' : 'capture-failed');
   } catch {
-    return out; // identiteten är en förbättring, aldrig ett villkor
+    return recordLogoRead(out, 'threw'); // identiteten är en förbättring, aldrig ett villkor
   }
-  if (!spec) return out;
 
   const profile = useProfileStore.getState();
 
-  out.logo = adoptSiteLogo(spec.logo, target) === 'written';
+  const logoOutcome = adoptSiteLogo(spec.logo, target);
+  out.logo = logoOutcome === 'written';
 
   // Sajtens egen kampanj-/lookbook-bild slår packshoten `seedCoverImage` hann
   // sätta några sekunder tidigare. Gardad: bara VÅRT eget förslag byts ut.
@@ -399,6 +420,34 @@ export async function adoptSiteIdentity(url, { headers = [], rows = [] } = {}) {
     }
   }
 
+  return recordLogoRead(out, logoOutcome);
+}
+
+/**
+ * Vad hände med loggan vid den senaste importen?
+ *
+ * 🔑 EN TYST FIRE-AND-FORGET ÄR EN HÄNDELSE SOM ALDRIG KAN UNDERSÖKAS.
+ * `adoptSiteIdentity` hade fyra `return`-vägar som alla såg likadana ut för
+ * användaren OCH för oss: ett omslag utan logotyp. När Calles goatlane-katalog
+ * saknade sin logga 2026-09-04 gick halva felsökningen åt till att utesluta
+ * server, mappning och lagringskvot — allt hade stått här om utfallet hade
+ * skrivits ned någonstans.
+ *
+ * Skrivs på `window` (inte i en store): det här är diagnostik, inte
+ * dokumentdata, och får aldrig hamna i något som persisteras eller synkas.
+ * Samma mönster som `window.__produlogDev`. Kvittot till ANVÄNDAREN är ett eget
+ * kort (`logo-adopt-receipt`) — den här raden är vad som gör kvittot möjligt
+ * att skriva sant, och gör nästa rapport från Calle mätbar på en sekund.
+ *
+ * @returns samma `out`-objekt, med `reason` satt (kedjebart).
+ */
+function recordLogoRead(out, reason) {
+  out.reason = reason;
+  try {
+    if (typeof window !== 'undefined') {
+      window.__produlogLogoRead = { ...out, at: new Date().toISOString() };
+    }
+  } catch { /* diagnostik får aldrig fälla en import */ }
   return out;
 }
 
