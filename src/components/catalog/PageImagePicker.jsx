@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect } from 'react';
+import { useState, useRef, useEffect, useLayoutEffect } from 'react';
 import LibraryPickerModal from '../images/LibraryPickerModal';
 import { resizeImage } from '../../lib/resizeImage';
 import { urlFromText } from '../../lib/classifyDrop';
@@ -12,7 +12,46 @@ import { useT } from '../../i18n/useI18n';
 // px bröt "Klistra in en bildadress…" över två rader, vilket får en meny med
 // fyra jämnbreda val att se ostädad ut. Svenskan är längre än engelskan här,
 // så måttet tas efter den.
-const MENU_W = 216;
+//
+// 🔑 OMMÄTT 2026-09-04 när raderna blev mono (se ROW nedan): mono är bredare per
+// tecken än appens sans, och den nya sidmarginalen äter 8 px till. Måttet är
+// taget i DOM:en på de riktiga strängarna, aldrig uträknat ur teckenantal
+// ([reference_measure_dont_derive]). JetBrains Mono 11 px + 0.01em:
+// "Klistra in en bildadress…" och "Hämta från min webbplats…" = 168 px text
+// → 221 px rad med padding (16+16), ikon (13) och gap (8). 240 ger 19 px luft
+// och håller kvar när en översättning växer några tecken.
+const MENU_W = 240;
+
+// Raderna talar app-chromets typsnitt, inte brödtextens. Calle 2026-09-04:
+// menyn stod i sans mitt bland `pl-mono`-etiketter (LOGO · Lägg till en logotyp)
+// och läste som en främmande popover. Mindre grad + större sidmarginal ger
+// texten luft ut mot kanten — samma rytm som inspektorns egna rader.
+// EN konstant, inte fyra kopior: raderna får aldrig drifta isär (det var precis
+// vad kortet `image-picker-one-shell` städade bort).
+//
+// 🔑 TYPSNITT OCH MARGINAL MÅSTE SÄTTAS INLINE — KLASSERNA LJUGER HÄR.
+// `produlog-system.css:162-163` sätter `font: inherit` och `padding: 0` på
+// `.pl-root button:not([class*="pl-btn"])`, specificitet (0,2,1). Både `px-4`
+// och `pl-mono` är (0,1,0) och FÖRLORAR. MÄTT i DOM:en 2026-09-04: med
+// `className="… pl-mono px-4 py-2"` gav computed style `padding-left: 0px` och
+// `font-family: Inter Tight` — alltså hade menyn aldrig haft någon sidmarginal
+// alls, inte ens den `px-3` som stått i koden sedan den skrevs. Det var därför
+// texten låg emot kanten; graden var bara halva historien.
+// Samma fälla som färgbuggen några rader ned i den här filen, tredje gången i
+// samma komponent: [reference_disconnected_control] — en kontroll som finns men
+// inte når fram. Inline vinner över allt och kan inte förlora igen.
+const ROW = 'pl-picker-row w-full text-left flex items-center gap-2';
+const TYPE = {
+  fontFamily: 'var(--mono)',
+  fontFeatureSettings: "'ss02', 'cv03'",
+  fontSize: 11,
+  letterSpacing: '0.01em',
+};
+const ROW_FS = { ...TYPE, padding: '8px 16px' };
+// Fälten (klistra in adress · hämta från sajten) står redan i en `px-4`-låda —
+// en DIV, som reset-regeln inte rör. De behöver bara sin egen tajta insida, och
+// samma inline-typografi: `input`/`button` träffas båda av `font: inherit`.
+const FIELD = { ...TYPE, padding: '5px 8px' };
 
 // `testId` finns för att fästena i e2e ska vara data-attribut, aldrig
 // etiketttext (smoke blev röd 2026-08-27 på just det). Rutan används på flera
@@ -62,6 +101,36 @@ export default function PageImagePicker({
     }
     setMenuOpen(true);
   }
+
+  // 🔑 KLÄM I HÖJDLED OCKSÅ — kommentaren ovan sa "clamp to the viewport" men
+  // koden klämde bara i sidled. Det gick obemärkt så länge raderna var 17 px
+  // höga; med luftigare rader (33 px) och ett öppet adressfält blev menyn 182 px
+  // och sköt ut under fönsterkanten. Loggrutan sitter LÅNGT NED i inspektorn, så
+  // det är precis där det händer: e2e föll på "element is outside of the
+  // viewport" när HÄMTA-knappen skulle klickas (2026-09-04) — en knapp
+  // användaren inte heller hade kunnat nå.
+  //
+  // Höjden går inte att veta i `openMenu` (menyn är inte renderad än) och den
+  // ÄNDRAS medan menyn är öppen: adressfältet, hämtfältet och felraden växer
+  // den. Därför mäts den efter varje sådan förändring, i en layout-effekt så
+  // flytten sker före målning och aldrig syns som ett hopp.
+  useLayoutEffect(() => {
+    if (!menuOpen) return;
+    const menu = menuRef.current;
+    const btn = btnRef.current;
+    if (!menu || !btn) return;
+    const h = menu.getBoundingClientRect().height;
+    const b = btn.getBoundingClientRect();
+    const below = b.bottom + 4;
+    let top = below;
+    if (below + h > window.innerHeight - 8) {
+      // Vänd uppåt när det finns plats ovanför knappen — det är den lugna
+      // rörelsen. Ryms den inte där heller, lägg den mot underkanten.
+      const above = b.top - h - 4;
+      top = above >= 8 ? above : Math.max(8, window.innerHeight - h - 8);
+    }
+    setMenuPos((p) => (Math.abs(p.top - top) > 0.5 ? { ...p, top } : p));
+  }, [menuOpen, urlOpen, fetchOpen, error, busy]);
 
   useEffect(() => {
     if (!menuOpen) return undefined;
@@ -190,21 +259,21 @@ export default function PageImagePicker({
             color: 'var(--fg)',
           }}
         >
-          <button onClick={() => { setLibraryOpen(true); setMenuOpen(false); }} data-image-picker-action="library" className="pl-picker-row w-full text-left px-3 py-1.5 text-xs flex items-center gap-2">
+          <button onClick={() => { setLibraryOpen(true); setMenuOpen(false); }} data-image-picker-action="library" className={ROW} style={ROW_FS}>
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" /><circle cx="8.5" cy="8.5" r="1.5" /><polyline points="21 15 16 10 5 21" /></svg>
             {t('pipFromLibrary')}
           </button>
-          <button onClick={() => { uploadFromScratch(); setMenuOpen(false); }} data-image-picker-action="upload" className="pl-picker-row w-full text-left px-3 py-1.5 text-xs flex items-center gap-2">
+          <button onClick={() => { uploadFromScratch(); setMenuOpen(false); }} data-image-picker-action="upload" className={ROW} style={ROW_FS}>
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><polyline points="17 8 12 3 7 8" /><line x1="12" y1="3" x2="12" y2="15" /></svg>
             {t('pipUpload')}
           </button>
           {!urlOpen ? (
-            <button onClick={() => { setUrlOpen(true); setError(''); }} data-image-picker-action="url" className="pl-picker-row w-full text-left px-3 py-1.5 text-xs flex items-center gap-2">
+            <button onClick={() => { setUrlOpen(true); setError(''); }} data-image-picker-action="url" className={ROW} style={ROW_FS}>
               <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" /><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" /></svg>
               {t('pipPasteUrl')}
             </button>
           ) : (
-            <div className="px-3 py-2">
+            <div className="px-4 py-2">
               <input
                 autoFocus
                 value={pastedUrl}
@@ -216,22 +285,22 @@ export default function PageImagePicker({
                 autoCapitalize="off"
                 autoCorrect="off"
                 spellCheck={false}
-                className="w-full px-2 py-1 text-xs outline-none"
-                style={{ background: 'var(--bg-3)', border: '1px solid var(--rule-2)', color: 'var(--fg)' }}
+                className="w-full outline-none"
+                style={{ ...FIELD, background: 'var(--bg-3)', border: '1px solid var(--rule-2)', color: 'var(--fg)' }}
               />
               <button
                 onClick={submitPastedUrl}
                 disabled={!pastedUrl.trim()}
                 data-image-picker-url-go
-                style={{ background: 'var(--accent)', color: 'var(--bg)' }}
-                className="w-full mt-1.5 px-2 py-1 text-xs disabled:opacity-40"
+                style={{ ...FIELD, background: 'var(--accent)', color: 'var(--bg)' }}
+                className="w-full mt-1.5 disabled:opacity-40"
               >
                 {t('pipSet')}
               </button>
             </div>
           )}
           {value && (
-            <button onClick={() => { onClear(); setMenuOpen(false); }} data-image-picker-action="remove" style={{ color: 'var(--danger, #f87171)' }} className="pl-picker-row w-full text-left px-3 py-1.5 text-xs flex items-center gap-2">
+            <button onClick={() => { onClear(); setMenuOpen(false); }} data-image-picker-action="remove" style={{ ...ROW_FS, color: 'var(--danger, #f87171)' }} className={ROW}>
               <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="3 6 5 6 21 6" /><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" /></svg>
               {t('pipRemove')}
             </button>
@@ -239,12 +308,12 @@ export default function PageImagePicker({
           {onFetchFromSite && (
             <div className="mt-1 pt-1" style={{ borderTop: '1px solid var(--rule)' }}>
               {!fetchOpen ? (
-                <button onClick={() => setFetchOpen(true)} data-image-picker-action="site" className="pl-picker-row w-full text-left px-3 py-1.5 text-xs flex items-center gap-2">
+                <button onClick={() => setFetchOpen(true)} data-image-picker-action="site" className={ROW} style={ROW_FS}>
                   <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10" /><path d="M2 12h20M12 2a15.3 15.3 0 0 1 0 20a15.3 15.3 0 0 1 0-20" /></svg>
                   {t('pipFromSite')}
                 </button>
               ) : (
-                <div className="px-3 py-2">
+                <div className="px-4 py-2">
                   <input
                     autoFocus
                     value={siteUrl}
@@ -256,15 +325,15 @@ export default function PageImagePicker({
                     autoCapitalize="off"
                     autoCorrect="off"
                     spellCheck={false}
-                    className="w-full px-2 py-1 text-xs outline-none"
-                    style={{ background: 'var(--bg-3)', border: '1px solid var(--rule-2)', color: 'var(--fg)' }}
+                    className="w-full outline-none"
+                    style={{ ...FIELD, background: 'var(--bg-3)', border: '1px solid var(--rule-2)', color: 'var(--fg)' }}
                   />
                   <button
                     onClick={fetchFromSite}
                     disabled={!urlFromText(siteUrl) || busy}
                     data-image-picker-site-go
-                    style={{ background: 'var(--accent)', color: 'var(--bg)' }}
-                    className="w-full mt-1.5 px-2 py-1 text-xs disabled:opacity-40"
+                    style={{ ...FIELD, background: 'var(--accent)', color: 'var(--bg)' }}
+                    className="w-full mt-1.5 disabled:opacity-40"
                   >
                     {busy ? t('pipFetching') : t('pipFetch')}
                   </button>
