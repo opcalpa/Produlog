@@ -150,6 +150,76 @@ stället för att smyga in. 805 unit-tester gröna.
 **End user:** hennes första katalog visar fyra produkter per rad direkt — tätare uppslag, färre
 sidor, och det hon ändå brukade ställa in för hand.
 
+## ▶ OM-SIDAN 2026-09-04 — Calles idé, mätt på fem riktiga butiker samma timme
+
+**Calles fråga:** "vore grymt om about-texten kunde plockas till vår Brand story, samt en miljöbild
+från den sidan till Brand story image (with human/person in it, if not any mood image) — då kan vi
+aktivera vår sida Brand Story så den visas direkt, och finns ingen sådan sida vid importen så
+skippar vi bara tyst den sidan."
+
+---
+id: ingest-brand-story-from-about
+status: open
+priority: P1
+tags: [ingest, wow, cover, brand]
+created: 2026-09-04
+---
+## Om-sidan är gratis råmaterial — 5 av 5 butiker gav en färdig varumärkesberättelse
+**MÄTT 2026-09-04 mot fem riktiga butiker, ren `fetch` + regex, ingen browser-rendering:**
+
+| Butik | Om-sidan hittad | Text extraherad | Rubrik |
+|---|---|---|---|
+| goatlane.com | ✅ `/pages/about` | ✅ 1 443 tecken | "For the Golf Course and Beyond" |
+| teklafabrics.com | ✅ `/about-tekla` | ✅ 839 | "About Tekla" |
+| stutterheim.com | ✅ `/stutterheim-stories/our-production` | ✅ 1 240 | "Our Production" |
+| sandqvist.com | ✅ `/us/about-us` | ✅ 894 | "ABOUT US" |
+| asket.com | ✅ men fel undersida | ⚠️ 584 | "The Capsule Wardrobe" |
+
+**Två premisser föll på vägen, båda värda att ha skrivna:**
+ 1. **En Shopify-regel räcker inte.** Första försöket läste `div.rte` (Shopify-standard) och gav
+    1/5: Tekla kör Next.js/RSC, Sandqvist Crystallize, Stutterheim WordPress. Regeln som fungerar
+    är PLATTFORMSOBEROENDE — all text mellan taggar ≥120 tecken och ≥15 ord, efter att
+    `script/style/nav/header/footer/form` strippats, med ett brusfilter (frakt · retur · cookies ·
+    villkor · moms · betalning · nyhetsbrev) och ett kodfilter (`{};`, `=>`, `self.__`).
+ 2. **En naiv `<p>`-skörd tar FEL text.** På goatlane gav den fraktvillkor och åldersgränser ur
+    en dold sidfotslåda — och rubrikerna "Shipping" och "Taxes & Duties". Goatlanes riktiga text
+    ligger dessutom i `<h5>`/`<h6>`, inte i ett enda `<p>`. Brusfiltret är alltså inte en
+    finputsning, det är det som skiljer en varumärkesberättelse från ett köpvillkor.
+**Ingen browser-rendering, ingen modell, ingen kostnad, ingen 503-risk** — det är samma
+kapacitetskö som just tog Calles logotyp (`ur-logo-absent-in-calles-session`), och den här vägen
+rör den inte. Två extra HTTP-anrop: startsidan (för länken) och om-sidan.
+**Exakt fix, tre delar:**
+ 1. **Serversidan** (`functions/api/capture-site.js` returnerar redan sidans DOM — men om-sidan är
+    en ANNAN sida). Enklast och billigast: ett eget litet ändpunktsanrop `/api/site-story` som gör
+    de två hämtningarna ovan och svarar `{ storyHeading, storyText, images[] }`. Tomt är ett
+    giltigt svar, aldrig en gissning — samma kontrakt som `capture-site` har för loggan.
+ 2. **Klienten:** `adoptSiteStory(story, ref)` i `afterImport.js`, byggd som tvillingen till
+    `adoptSiteLogo` — samma källbok (`canWrite`/`recordBrandSource`), samma regel att hennes egen
+    text aldrig skrivs över, samma `reason`-retur så utgången aldrig blir tyst. Skriver
+    `brandStory` (+ `tagline` ur rubriken om den är kort).
+ 3. **Sidan:** `specialPagesForImport` tänder `page_brand` BARA när det finns text. Calles regel
+    ordagrant: finns ingen om-sida hoppas sidan tyst över — ingen tom platshållare, ingen
+    avstängd knapp som pekar någon annanstans (det var hela `cover-logo-door`s läxa).
+**INTE löst av mätningen — bilden.** Calle vill ha "en miljöbild med en människa i, annars vilken
+miljöbild som helst". Om-sidorna BÄR bilder (4/5 gav 1–4 kandidater), men "finns en människa i
+bilden" går inte att avgöra ur HTML. Tre vägar, i stigande kostnad: (a) ta största bilden på
+om-sidan utan personbedömning — noll kostnad, ofta rätt eftersom om-sidor leder med miljöbilder;
+(b) återanvänd `analyze-image` (Sonnet) på EN kandidat — en modell per import; (c) filnamns-
+heuristik (`team`, `founder`, `story`, `portrait`) som gratis förfilter före (a). **Rekommendation:
+bygg (a) + (c) nu och lämna (b) som ett eget kort** — en modell per import för att välja mellan
+1–4 bilder är fel växel innan någon bett om det.
+**Vakt:** unit-test med sparad HTML från alla fem butikerna (fixturer, inga nätanrop i sviten):
+≥120 tecken text på var och en, INGEN träff på frakt/villkor, och en sjätte fixtur utan om-sida →
+tom retur och `page_brand` förblir släckt. Plus asket-fallet som känt gap: länkvalet ska föredra
+exakt `/about` framför `/about/<undersida>`.
+**PLG-grinden:** yta = katalogens Brand Story-sida, som nu FÖDS ifylld · gest = ingen (den bara
+finns där efter importen) · tillstånd = `brandStory` satt med källa `url` · mätning = andel
+importer där sidan tänds. Upptäckten är alltså kvittot "Din berättelse följde med" i
+tolkningspanelen, inte en ny knapp.
+**End user:** hon klistrar in sin adress och får tillbaka sin egen berättelse, med sina egna ord,
+på en färdig sida i katalogen. Det är den sida hon annars hade suttit och skrivit själv — och
+texten finns redan, hon har bara aldrig fått den hit.
+
 ## ▶ URL-STEGEN 2026-09-04 — Calles riktning, Fable-dom: EN gest som skalar
 
 **Calles fråga:** är URL-importen en lockare mot CSV/mappar, eller slutmålet i inloggad, mer
