@@ -471,7 +471,7 @@ export async function adoptSiteIdentity(url, { headers = [], rows = [], fresh = 
   // `reason` finns för att den här funktionen är FIRE-AND-FORGET: ingen väntar
   // på svaret, så ett tyst `return out` är en händelse som aldrig kan
   // undersökas i efterhand. Se `recordLogoRead` nedan.
-  const out = { logo: false, colors: false, cover: false, story: false, contactFields: [], pagesLit: [], reason: '' };
+  const out = { logo: false, colors: false, cover: false, story: false, contactFields: [], pagesLit: [], reason: '', logoFrom: '' };
   const clean = String(url || '').trim();
   if (!clean) return recordLogoRead(out, 'no-url');
   const target = /^https?:\/\//i.test(clean) ? clean : `https://${clean}`;
@@ -513,6 +513,11 @@ export async function adoptSiteIdentity(url, { headers = [], rows = [], fresh = 
 
   const logoOutcome = adoptSiteLogo(spec.logo, target);
   out.logo = logoOutcome === 'written';
+  // Serverns utgång följer med ända hit. `logoFrom` säger sedan 2026-09-04
+  // BÅDE var loggan hittades (`named`) och varför den inte kom fram
+  // (`named:too-big:412kb`) — men bara om någon bär den vidare. Den halvan var
+  // hela skillnaden mellan "loggan saknas" och "loggan var 412 kB".
+  out.logoFrom = spec.logoFrom || '';
 
   // Sajtens egen kampanj-/lookbook-bild slår packshoten `seedCoverImage` hann
   // sätta några sekunder tidigare. Gardad: bara VÅRT eget förslag byts ut.
@@ -554,7 +559,9 @@ export async function adoptSiteIdentity(url, { headers = [], rows = [], fresh = 
     }
   }
 
-  return recordLogoRead(out, logoOutcome);
+  // "empty" är sant men oanvändbart: det säger att vi inte fick någon logga,
+  // inte varför. Fanns en utgång på servern vinner den som förklaring.
+  return recordLogoRead(out, logoOutcome === 'empty' && out.logoFrom ? `empty:${out.logoFrom}` : logoOutcome);
 }
 
 /**

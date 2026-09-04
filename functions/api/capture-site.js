@@ -463,8 +463,17 @@ export async function onRequestPost({ request, env }) {
     // byter fil eller blockerar hotlinking, (2) PDF-renderingen hämtar från en
     // annan miljö där deras CDN kan neka, (3) en kvarlämnad extern adress är en
     // tyst utgående begäran varje gång katalogen öppnas.
-    const embeddedLogo = await embedLogo(domStyles && domStyles.logo);
-    if (domStyles && domStyles.logo) domStyles.logo = embeddedLogo;
+    //
+    // 🔑 UTGÅNGEN SKA SYNAS. `embedLogo` returnerade förut `null` vid fyra helt
+    // olika fel, och `logoFrom` stod kvar och påstod att loggan hittades. Mätt
+    // 2026-09-04 mot prod: stutterheim.com svarade `logoFrom: 'named'` med tom
+    // logotyp — svaret motsade sig självt, och ingen kunde se vilken av de fyra
+    // grenarna som fyrade. Nu bär `logoFrom` orsaken: `named:too-big:412kb`.
+    const embedded = await embedLogo(domStyles && domStyles.logo);
+    if (domStyles && domStyles.logo) {
+      domStyles.logo = embedded.dataUrl;
+      if (!embedded.dataUrl) domStyles.logoFrom = `${domStyles.logoFrom || 'unknown'}:${embedded.reason}`;
+    }
 
     return json({
       screenshotBase64: shot ? `data:image/jpeg;base64,${shot}` : null,
@@ -488,28 +497,55 @@ export async function onRequestPost({ request, env }) {
 // råkat matcha, och den vill vi inte ha på omslaget — eller i localStorage.
 const LOGO_MAX_BYTES = 250 * 1024;
 
-/** Hämta loggan och koda den som data-URL. Misslyckas den → null, aldrig ett fel. */
-async function embedLogo(url) {
-  if (!url) return null;
-  if (url.startsWith('data:')) return url.length <= LOGO_MAX_BYTES ? url : null;
+// Orsaksstavning: allt som hamnar i `logoFrom` måste tåla att visas för en
+// handlare och att jämföras mellan körningar. Content-type kommer från en
+// främmande server, så den saneras innan den blir en del av strängen.
+function safeToken(s) {
+  return String(s || '').toLowerCase().replace(/[^a-z0-9/+.-]/g, '').slice(0, 40) || 'none';
+}
+
+/**
+ * Hämta loggan och koda den som data-URL.
+ *
+ * Returnerar ALLTID `{ dataUrl, reason }` — aldrig bara `null`. Det är hela
+ * poängen med funktionen efter 2026-09-04: den hade fyra `return null` som såg
+ * identiska ut för anroparen (icke-ok svar · fel content-type · över taket ·
+ * kastat fel), och tredje gången på ett dygn stod produkten med ett tomt
+ * omslag och ingen som kunde säga varför. En misslyckad hämtning får kosta
+ * loggan, men den får aldrig kosta FÖRKLARINGEN.
+ *
+ * `reason` är `'ok'` när `dataUrl` är satt, annars en av:
+ * no-logo · bad-url · bad-protocol · http<status> · not-an-image:<type> ·
+ * empty · too-big:<n>kb · threw
+ */
+export async function embedLogo(url) {
+  if (!url) return { dataUrl: null, reason: 'no-logo' };
+  if (url.startsWith('data:')) {
+    if (url.length <= LOGO_MAX_BYTES) return { dataUrl: url, reason: 'ok' };
+    return { dataUrl: null, reason: `too-big:${Math.round(url.length / 1024)}kb` };
+  }
   let u;
-  try { u = new URL(url); } catch { return null; }
+  try { u = new URL(url); } catch { return { dataUrl: null, reason: 'bad-url' }; }
   // Samma grind som resten av tjänsten: bara publika https-adresser.
-  if (u.protocol !== 'https:' && u.protocol !== 'http:') return null;
+  if (u.protocol !== 'https:' && u.protocol !== 'http:') return { dataUrl: null, reason: 'bad-protocol' };
 
   try {
     const res = await fetch(u.toString(), { redirect: 'follow', headers: { Accept: 'image/*' } });
-    if (!res.ok) return null;
+    if (!res.ok) return { dataUrl: null, reason: `http${res.status}` };
     const type = (res.headers.get('content-type') || '').split(';')[0].trim().toLowerCase();
-    if (!type.startsWith('image/')) return null;
+    if (!type.startsWith('image/')) return { dataUrl: null, reason: `not-an-image:${safeToken(type)}` };
     const buf = await res.arrayBuffer();
-    if (!buf.byteLength || buf.byteLength > LOGO_MAX_BYTES) return null;
+    if (!buf.byteLength) return { dataUrl: null, reason: 'empty' };
+    // Storleken står MED i orsaken: skillnaden mellan 260 kB (som en omskalning
+    // hade räddat) och 4 MB (en hero-bild som råkat matcha) avgör om det är värt
+    // att bygga en omskalningsgren alls. Utan siffran är det en gissning.
+    if (buf.byteLength > LOGO_MAX_BYTES) return { dataUrl: null, reason: `too-big:${Math.round(buf.byteLength / 1024)}kb` };
     const bytes = new Uint8Array(buf);
     let bin = '';
     for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
-    return `data:${type};base64,${btoa(bin)}`;
-  } catch {
-    return null;
+    return { dataUrl: `data:${type};base64,${btoa(bin)}`, reason: 'ok' };
+  } catch (err) {
+    return { dataUrl: null, reason: `threw:${safeToken(String(err?.name || 'error'))}` };
   }
 }
 

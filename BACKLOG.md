@@ -171,7 +171,7 @@ svagare och ska behandlas som bonus i bonusen.
 
 ---
 id: logo-embed-silent-failure
-status: open
+status: done
 priority: P2
 tags: [ingest, logo, bug, trust]
 created: 2026-09-04
@@ -188,6 +188,21 @@ Svaret påstår därmed att loggan hittades medan fältet är tomt.
 **Vakt:** unit-test på `embedLogo` med fyra fejkade svar → fyra olika orsaker.
 **End user:** när logotypen uteblir kan vi säga varför i stället för att visa ett tomt omslag —
 och vid `too-big` kan vi skala om i stället för att ge upp.
+
+### ✅ BYGGT 2026-09-04 kväll — orsaken går hela vägen från servern till fönstret
+`embedLogo` returnerar nu `{ dataUrl, reason }` och kan aldrig svara `null` ensam. Åtta namngivna
+utgångar: `no-logo` · `bad-url` · `bad-protocol` · `http<status>` · `not-an-image:<typ>` · `empty` ·
+`too-big:<n>kb` · `threw:<namn>`. `logoFrom` bär orsaken (`named:too-big:412kb`), och den slutar
+INTE på servern: `brandIngest` skickar `logoFrom` vidare in i specen och `adoptSiteIdentity` lägger
+den på `window.__produlogLogoRead` — annars hade förklaringen funnits på ett ställe där ingen kan
+läsa den (`reference_harvest_needs_three_steps`, samma lärdom en nivå upp).
+**Vakt:** `tests/unit/embedLogo.test.js` — fyra fejkade svar måste ge fyra SKILDA orsaker
+(`new Set(reasons).size === 4`); ett test som bara kollat `dataUrl === null` hade varit grönt
+genom hela buggen.
+**Storleken står MED i orsaken med flit:** skillnaden mellan 260 kB (som en omskalning hade räddat)
+och 4 MB (en hero-bild som råkat matcha) avgör om omskalningsgrenen är värd att bygga.
+**Omskalningen är alltså INTE byggd** — den var en hypotes i kortet, och mätningen får avgöra.
+Uppföljning: `logo-embed-rescale-if-measured`.
 
 ---
 id: logo-quality-apple-touch-icon
@@ -207,6 +222,11 @@ och tolkningspanelens kvitto säger "vi tog din app-ikon — byt gärna till din
 med en direktlänk till loggrutan (fjärde dörren finns redan). Alternativt: skriv den INTE
 automatiskt utan erbjud den, samma mönster som `mood-image-chooser`.
 **Grind:** Calles smak på vilket av de två som är rätt — automatiskt med kvitto, eller erbjudande.
+**✅ CALLES BESLUT 2026-09-04:** *"ifall inte vanlig logga finns så är app ikon bättre än inget."*
+Alltså **automatiskt med kvitto** — fallbacken skrivs som i dag, erbjudande-varianten är död.
+Kvar att bygga: kvittot i tolkningspanelen ("vi tog din app-ikon — byt gärna till din riktiga
+logotyp") med direktlänk till loggrutan. Ett tomt omslag är alltid sämre än en app-ikon; det enda
+felet vore att inte SÄGA att det är en app-ikon.
 **End user:** hon slipper upptäcka själv att omslaget bär en app-ikon i stället för hennes märke.
 
 ## ▶ IMPORTMODELLEN 2026-09-04 — Fable-dom på Calles prioordning (Opus exekverar korten)

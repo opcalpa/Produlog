@@ -426,6 +426,10 @@ export async function captureSiteDesign(url, { skipVlm = false } = {}) {
       // Loggan finns bara i DOM-vägen — VLM:en ser den på skärmdumpen men kan
       // inte lämna ifrån sig en bild. Den rider därför med oavsett källa.
       if (d.logo) s.logo = d.logo;
+      // Orsaken rider med ÄVEN när loggan uteblir: `logoFrom` bär sedan
+      // 2026-09-04 utgången (`named:too-big:412kb`), och den är värdelös om den
+      // stannar på servern där ingen kan läsa den.
+      if (d.logoFrom) s.logoFrom = d.logoFrom;
       // Sajtens egna stora bilder (miljö/kampanj/lookbook) — samma skäl som
       // loggan: de finns bara i DOM-vägen, VLM:en kan se dem men inte lämna
       // ifrån sig en URL. `ur-site-images-never-harvested`.
@@ -442,6 +446,7 @@ export async function captureSiteDesign(url, { skipVlm = false } = {}) {
         bodyFont: d.bodyFont || 'Inter', headingFont: d.headingFont || d.bodyFont || 'Inter',
         spacing: 'normal', description: `Captured from ${host}`,
         logo: d.logo || undefined,
+        logoFrom: d.logoFrom || undefined,
         images: Array.isArray(d.images) && d.images.length ? d.images : undefined,
       },
       source: 'dom',
