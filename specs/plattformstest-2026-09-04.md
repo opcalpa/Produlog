@@ -87,3 +87,87 @@ för att låta den vägen vara kvar som fallback, inte ersättas.
 platshållare, ingen avstängd knapp, ingen tom sida — sidan tänds bara när den har innehåll
 (`page_brand` bara med text, kontaktblocket bara med fält). Det är samma regel som
 `cover-logo-door` lärde oss, och den gäller nu hela skörden.
+
+---
+
+# DEL 2 — KÄRNAN MÄTT MOT VÅR EGEN DÖRRLOGIK (samma dag, efter §2a)
+
+**Calles prioordning 2026-09-04:** kärna = produktdata + produktbilder · nära kärna = loggan ·
+bonus = brand story, kontaktuppgifter, miljöbilder. Plus regeln:
+*"när vi bygger nytt för nya brands, förstör inget för dem vi lyckats förfina tidigare."*
+
+§2a sa att produktsiffran 4/9 mätte harnessen, inte produkten. Den är nu omtagen med
+`tools/ingest-doors-probe.mjs`, som importerar hjälparna RAKT UR
+`supabase/functions/_shared/storeCrawl.js` och kör de tre dörrarna i samma ordning som
+`ingest-store/index.ts`. Butikerna kontaktas direkt, aldrig vår egen endpoint (gästkvoten är
+5/dygn per IP och delas av curl och Chrome).
+
+| butik | dörr | produkter | bilder | bilder/produkt | miljö |
+|---|---|---|---|---|---|
+| goatlane.com | shopify | 24/76 | 140 | 5.8 | 0 |
+| houdinisportswear.com | shopify | 24/250 | 200 | 8.3 | 0 |
+| rains.com | shopify | 24/225 | 546 | 22.8 | 55 |
+| eytys.com | shopify | 24/54 | 176 | 7.3 | 22 |
+| teklafabrics.com | jsonld | 24/354 | 24 | 1.0 | 0 |
+| nudiejeans.com | jsonld | 24/364 | 24 | 1.0 | 0 |
+| byredo.com | jsonld | 24/262 | 20 | 0.8 | 0 |
+| sandqvist.com | jsonld | 11/11 | 2 | 0.2 | 0 |
+| stutterheim.com | — | 0 | 0 | – | 0 |
+| asket.com | — | 0 | 0 | – | 0 |
+| arkivet.com | — | 0 | 0 | – | 0 |
+| ourlegacy.com | — | 0 | 0 | – | 0 |
+| holzweiler.com | — | 0 | 0 | – | 0 |
+
+**PRODUKTER: 8/13** (shopify 4 · jsonld 4) — inte 4/9. Och nudiejeans, som bot-blockade den
+enkla harnessen, går igenom vår riktiga väg.
+
+## D2.1 Det stora kvalitetsgapet: 11,1 mot 0,8 bilder per produkt
+
+Shopify-dörren ger **11,1** bilder per produkt. JSON-LD-dörren ger **0,8**. Produktbilder är enligt
+Calles egen ordning halva kärnan — alltså får en icke-Shopify-butik i dag en katalog med i snitt
+mindre än en bild per produkt. Det är inte en bonus som fattas, det är kärnan som är tunn.
+Sandqvist är ytterlighetsfallet: 11 produkter, 2 bilder.
+JSON-LD-noden bär ofta EN `image`. Sidan bär fler (gallerier, varianter, `og:image`) — vi läser dem
+bara aldrig. `pageFallbacks` finns redan och plockar `ogImage`; ingen plockar galleriet.
+
+## D2.2 Roten till de fem nollorna — och den står i vår egen kommentar
+
+De fem butikerna utan dörr HITTAR produktsidor (fyra av dem har `via:sitemap`). De läser dem bara
+aldrig. Mätt URL för URL:
+
+* stutterheim.com valde **`/site-status`**
+* asket.com valde **`/en-se/journal/products/the-story-of-the-hoodie`** (en artikel)
+* ourlegacy.com valde **`/work-shop-cp-company-magazine`** (ett magasin)
+
+Källan är `pickProductUrls` i `storeCrawl.js:171`, och kommentaren ovanför den säger rakt ut vad
+den gör: *"Matchar inga URL:er mönstret returneras listan orörd — hellre några fel sidor än inga
+sidor alls."* Mönstret är `/(products?|produkt(er)?|p|item|shop|artikel)/…`. Stutterheims
+produktsidor heter `/en-se/men/jackets/raincoats/stockholm-lightweight-black` och matchar det
+aldrig. Alltså faller urvalet tillbaka på HELA sitemapen, och de 24 första sidorna är statussidor
+och artiklar.
+
+**Att läsningen är hel bevisades separat:** en riktig Stutterheim-produktsida ger
+`extractJsonLdProducts` = 1 Product-nod med namn, URL och varumärke, och `pageFallbacks` ger
+`h1: "Stockholm Lightweight Raincoat Black"` + `ogImage`. Vi kan läsa sidan. Vi öppnar bara fel sida.
+
+**(En egen premiss föll på vägen:** jag trodde först att `pageFallbacks` var bortkopplad, för den
+gav tomt. Den returnerar `{ogImage, ogTitle, h1}` och mitt testskript läste `title`/`image` — fält
+som inte finns. Koden var oskyldig; mätningen var fel. [reference_measure_dont_derive] gäller även
+den som mäter.)
+
+## D2.3 Förslaget, mätdrivet — och det rör inte Shopify-vägen
+
+Båda hålen sitter i JSON-LD-dörren, alltså dörr 3. Shopify-dörren körs först och ändras inte i
+någon av punkterna — Calles regressionsregel är uppfylld av konstruktion, inte av försiktighet.
+
+1. **Lär dig butikens produktmönster ur ett stickprov** (löser D2.2). När inget matchar
+   `productPathRe`: hämta 3–5 spridda kandidater, se vilka som bär en Product-nod, härled deras
+   gemensamma sökvägsform och filtrera resten på den. Plattformsoberoende, kostar 3–5 hämtningar,
+   och ersätter en gissning med en mätning. Uteslut samtidigt det som aldrig är en produkt
+   (`/blogs/`, `/journal/`, `/pages/`, `/policies/`, `/account`, `/site-status`).
+2. **Läs sidans galleri, inte bara JSON-LD:ns enda `image`** (löser D2.1). Bilderna finns i
+   samma HTML vi redan hämtat: `og:image`, `<picture>`/`<img>` i produktsektionen, och varianternas
+   miniatyrer. Noll extra hämtningar.
+3. **Miljöbilderna är gisslan under produkttaket** — mätt igen här: rains ger 55 och eytys 22 i
+   Shopify-feeden (som läser 250 produkter), medan goatlane ger 0 av de 24 vi behåller. Exakt det
+   `ur-lifestyle-cut-by-product-cap` beskriver, nu bekräftat på tre butiker till.

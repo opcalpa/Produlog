@@ -1,0 +1,71 @@
+goatlane.com             shopify       24/76 produkter · 140 bilder · 0 miljö
+teklafabrics.com         jsonld        24/354 produkter · 24 bilder · 0 miljö
+stutterheim.com          INGEN DÖRR    0/0 produkter · 0 bilder · 0 miljö
+sandqvist.com            jsonld        11/11 produkter · 2 bilder · 0 miljö
+asket.com                INGEN DÖRR    0/0 produkter · 0 bilder · 0 miljö
+[
+ {
+  "site": "goatlane.com",
+  "origin": "https://goatlane.com",
+  "door": "shopify",
+  "total": 76,
+  "got": 24,
+  "notes": [],
+  "images": 140,
+  "mood": 0,
+  "priced": 24,
+  "named": 24
+ },
+ {
+  "site": "teklafabrics.com",
+  "origin": "https://teklafabrics.com",
+  "shopify_blocked": 404,
+  "door": "jsonld",
+  "total": 354,
+  "got": 24,
+  "notes": [
+   "robots-sitemap",
+   "via:sitemap"
+  ],
+  "images": 24,
+  "mood": 0,
+  "priced": 24,
+  "named": 24
+ },
+ {
+  "site": "stutterheim.com",
+  "origin": "https://stutterheim.com",
+  "shopify_blocked": 404,
+  "door": null,
+  "notes": [
+   "via:sitemap"
+  ],
+  "pages": 24
+ },
+ {
+  "site": "sandqvist.com",
+  "origin": "https://sandqvist.com",
+  "shopify_blocked": 404,
+  "door": "jsonld",
+  "total": 11,
+  "got": 11,
+  "notes": [
+   "via:homepage"
+  ],
+  "images": 2,
+  "mood": 0,
+  "priced": 2,
+  "named": 11
+ },
+ {
+  "site": "asket.com",
+  "origin": "https://asket.com",
+  "shopify_blocked": 404,
+  "door": null,
+  "notes": [
+   "robots-sitemap",
+   "via:sitemap"
+  ],
+  "pages": 16
+ }
+]

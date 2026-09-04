@@ -1,0 +1,107 @@
+houdinisportswear.com    shopify       24/250 produkter · 200 bilder · 0 miljö
+rains.com                shopify       24/225 produkter · 546 bilder · 55 miljö
+eytys.com                shopify       24/54 produkter · 176 bilder · 22 miljö
+arkivet.com              INGEN DÖRR    0/0 produkter · 0 bilder · 0 miljö
+nudiejeans.com           jsonld        24/364 produkter · 24 bilder · 0 miljö
+ourlegacy.com            INGEN DÖRR    0/0 produkter · 0 bilder · 0 miljö
+holzweiler.com           INGEN DÖRR    0/0 produkter · 0 bilder · 0 miljö
+byredo.com               jsonld        24/262 produkter · 20 bilder · 0 miljö
+[
+ {
+  "site": "houdinisportswear.com",
+  "origin": "https://houdinisportswear.com",
+  "door": "shopify",
+  "total": 250,
+  "got": 24,
+  "notes": [],
+  "images": 200,
+  "mood": 0,
+  "priced": 24,
+  "named": 24
+ },
+ {
+  "site": "rains.com",
+  "origin": "https://rains.com",
+  "door": "shopify",
+  "total": 225,
+  "got": 24,
+  "notes": [],
+  "images": 546,
+  "mood": 55,
+  "priced": 24,
+  "named": 24
+ },
+ {
+  "site": "eytys.com",
+  "origin": "https://eytys.com",
+  "door": "shopify",
+  "total": 54,
+  "got": 24,
+  "notes": [],
+  "images": 176,
+  "mood": 22,
+  "priced": 24,
+  "named": 24
+ },
+ {
+  "site": "arkivet.com",
+  "origin": "https://arkivet.com",
+  "shopify_blocked": 404,
+  "door": null,
+  "notes": [
+   "robots-sitemap",
+   "via:sitemap"
+  ],
+  "pages": 24
+ },
+ {
+  "site": "nudiejeans.com",
+  "origin": "https://nudiejeans.com",
+  "shopify_blocked": 404,
+  "door": "jsonld",
+  "total": 364,
+  "got": 24,
+  "notes": [
+   "robots-sitemap",
+   "via:sitemap"
+  ],
+  "images": 24,
+  "mood": 0,
+  "priced": 24,
+  "named": 24
+ },
+ {
+  "site": "ourlegacy.com",
+  "origin": "https://ourlegacy.com",
+  "shopify_blocked": 404,
+  "door": null,
+  "notes": [
+   "robots-sitemap",
+   "via:sitemap"
+  ],
+  "pages": 24
+ },
+ {
+  "site": "holzweiler.com",
+  "origin": "https://holzweiler.com",
+  "door": null,
+  "notes": [],
+  "pages": 0
+ },
+ {
+  "site": "byredo.com",
+  "origin": "https://byredo.com",
+  "shopify_blocked": 404,
+  "door": "jsonld",
+  "total": 262,
+  "got": 24,
+  "notes": [
+   "via:sitemap"
+  ],
+  "engine": "magento",
+  "images": 20,
+  "mood": 0,
+  "priced": 20,
+  "named": 24
+ }
+]
