@@ -6,6 +6,7 @@ import { wholesalePriceColumnIndex } from '../../utils/cardColumns';
 import { publishCatalog, updateShareSettings, revokeShare, listMyShares, getShareStats } from '../../lib/shareCatalog';
 import { trackActivation, ACTIVATION } from '../../lib/activation';
 import usePlgStore from '../../store/usePlgStore';
+import useGuestModal from '../../store/useGuestModal';
 
 // Per-link viewer stats (owner-only RPC): opens, unique visits, last opened,
 // most-viewed pages. The sales signal a small brand never had.
@@ -252,11 +253,32 @@ export default function SharePanel() {
     return <div className="space-y-3">{headerRow}<div className="h-6 animate-pulse bg-gray-100 rounded" /></div>;
   }
 
+  // 🔑 GÄSTENS WOW-ÖGONBLICK FICK EN MENING, INTE EN DÖRR (mätt 2026-09-04).
+  //
+  // Grinden här är rätt — `createShareLink` kräver ett konto — men den var en
+  // återvändsgränd: en rad text utan handling, i exakt det ögonblick hon är mest
+  // imponerad och vill visa någon. Och delningen är vår ENDA virala loop.
+  //
+  // Dörren fanns HELA TIDEN och var bara aldrig inkopplad: `useGuestModal`
+  // dokumenterar `'createShare'` som en av sina anledningar, `GuestSignupModal`
+  // har uppslaget (`guestGateTitleCreateShare`) och copyn finns på båda språken
+  // — men INGEN rad i kodbasen anropade `show({ reason: 'createShare' })`.
+  // Samma klass som [reference_disconnected_control]: byggd, korrekt, urkopplad.
+  // Att uppfinna en ny knapp här hade varit att bygga dörren en andra gång.
   if (!authed) {
     return (
       <div className="space-y-3">
         {headerRow}
         <p className="text-[11px] text-gray-500">{t('shareLoginNeeded')}</p>
+        <button
+          type="button"
+          data-share-guest-cta
+          onClick={() => useGuestModal.getState().show({ reason: 'createShare' })}
+          className="text-[11px] underline"
+          style={{ color: 'var(--accent, #4a4a52)' }}
+        >
+          {t('signUpToSave')}
+        </button>
       </div>
     );
   }

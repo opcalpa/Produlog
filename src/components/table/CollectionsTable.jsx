@@ -165,6 +165,7 @@ function CollectionRow({ coll, compact = false, selected, onSelect, image, onIma
 // Mirrors CategoryImageCell: thumbnail when set (with editing-only remove), and
 // a popover (URL / upload / stock photos) when empty.
 function CollectionImageCell({ image, onImageChange, name, editing }) {
+  const t = useT();
   const [showInput, setShowInput] = useState(false);
   const [urlValue, setUrlValue] = useState('');
   const fileRef = useRef(null);
@@ -228,11 +229,11 @@ function CollectionImageCell({ image, onImageChange, name, editing }) {
               autoFocus
             />
             {urlValue && (
-              <button onClick={handleUrlSubmit} className="text-xs px-1" style={{ color: 'var(--accent)' }}>Add</button>
+              <button onClick={handleUrlSubmit} className="text-xs px-1" style={{ color: 'var(--accent)' }}>{t('add')}</button>
             )}
           </div>
-          <button onClick={() => fileRef.current?.click()} className="w-full text-xs py-1 rounded transition-colors" style={{ color: 'var(--fg-2)' }}>Upload file</button>
-          <button onClick={() => { setShowInput(false); setUrlValue(''); }} className="w-full text-xs py-0.5" style={{ color: 'var(--fg-3)' }}>Cancel</button>
+          <button onClick={() => fileRef.current?.click()} className="w-full text-xs py-1 rounded transition-colors" style={{ color: 'var(--fg-2)' }}>{t('uploadFile')}</button>
+          <button onClick={() => { setShowInput(false); setUrlValue(''); }} className="w-full text-xs py-0.5" style={{ color: 'var(--fg-3)' }}>{t('cancel')}</button>
         </div>
       )}
     </div>

@@ -34,7 +34,9 @@ Två av fyra är åtgärdade sedan dess (loggan 2026-09-03 kväll, "24 av 50"-kv
    oavsett vad vi bygger. **Skicka inte Gustav-utkastet förrän hashen bytt** — han är besökare #1
    och får bara ett första intryck. Åtgärd: Calle öppnar CF Pages-dashboarden.
 1. `wow-landing-language-split` — språkmixen på landningssidan. 100 % exponering.
-2. `wow-guest-share-throws` — gästen kan inte dela, och felet är dessutom en rå felkod.
+2. `wow-guest-share-dead-end` — gästens delning var en mening utan dörr. **Lager 1 byggt
+   2026-09-04** (den befintliga `createShare`-grinden inkopplad); lager 2 — låt gästen faktiskt
+   dela — väntar på Calles beslut, för det ger bort ett av kontots få verkliga skäl.
 3. **Verifiera loggfixen mot en riktig butik på PROD** när deployen landat. Fixen är bevisad med
    12 enhetstester lokalt, men hela kortets historia är att kedjan föll i verkligheten — tre
    gånger visade bara prod sanningen ([reference_tests_prove_parts]).
@@ -104,7 +106,9 @@ strängarna är GLÖMDA (hårdkodad engelska i `ColumnFilter.jsx:510`, `Collecti
 plus fler i `CatalogSwitcher`, `DocumentStylePanel`, `FontPicker`, `TableStylePresets`,
 `SaveAsTemplateModal`, `TemplatePickerPanel`). Det är nästa skiva i den pågående editor-i18n-serien
 (skiva 1–3 gjordes i augusti, ~350 nycklar), inte en kvällsfix — och det träffar besökaren FÖRST
-efter importen, inte på förstaytan. Eget kort när skiva 4 startas.
+efter importen, inte på förstaytan. **Mätt 2026-09-04: 182 synliga hårdkodade strängar i 41 filer**
+under `src/components/catalog/` och `src/components/table/`. Eget kort: `editor-i18n-slice-4`.
+**De tre som låg på gästens FAKTISKA väg fixades 2026-09-04** (se det kortet) — resten väntar.
 
 **Vakt:** nattloopens `language-mix`-klass mäter redan ytan varje varv och fäller den igen om den
 återuppstår. Ingen ny vakt behövs.
@@ -112,47 +116,89 @@ efter importen, inte på förstaytan. Eget kort när skiva 4 startas.
 exakt fel signal från en produkt som säljer premium-känsla, och det enda hon hunnit bedöma oss på.
 
 ---
-id: wow-guest-share-throws
+id: editor-i18n-slice-4
 status: todo
+priority: P2
+tags: [i18n, editor, ux]
+created: 2026-09-04
+---
+## 182 hårdkodade strängar kvar i editorn — skiva 4 av en serie som stannade i augusti
+
+**Mätt 2026-09-04** (extraktion av synlig text mellan taggar, `src/components/catalog/` +
+`src/components/table/`): **182 strängar i 41 filer**. Tyngst: `PreviewToolbar` (12),
+`CategoryTable` (12 — och den blandar redan svenska och engelska I SAMMA FIL: "Alla mappar",
+"Bildbibliotek", "Cancel", "Category Name"), `TemplateDetailModal` (11), `TemplatesGallery` (11),
+`SaveAsTemplateModal` (10), `ShapeInspector` (9), `UploadAndCreateColumnModal` (9), `BrandKit` (8).
+
+Serien gjorde skiva 1–3 i augusti (~350 nycklar: ram, inspektor, element-selektion) och stannade.
+Kvarvarande strängar sitter i ytor man når EFTER importen — därför P2 och inte P1, trots antalet.
+
+**✅ TRE FIXADE 2026-09-04**, de som låg på gästens faktiskt uppmätta väg (nattloopens
+`language-mix` på `demo-catalog`):
+ · `ColumnFilter.jsx:510` "Add image column" → `t('addImageColumn')` (ny nyckel, båda språken).
+ · `CollectionsTable.jsx` "Add" · "Upload file" · "Cancel" → befintliga `add` · `uploadFile` ·
+   `cancel`. 🔑 `CollectionImageCell` (rad 167) saknade `const t = useT()` — utan den hade
+   ändringen kraschat komponenten. Mät scopet, anta det inte.
+ · `demoBrandLabel` sv var **"Demo-brand"** — ett engelskt ord med svenskt bindestreck, alltså en
+   halvöversättning som såg översatt ut. Nu "Demovarumärke". Verifierat live i appen.
+
+**Arbetssätt för resten:** en fil i taget, återanvänd befintliga nycklar (`cancel`, `add`,
+`uploadFile` fanns redan — leta FÖRE du skapar), och kör `language-mix`-klassen i nattloopen efter
+varje skiva; den mäter ytan som SUMMA och säger när blandningen är borta.
+**End user:** hon slipper möta halva appen på ett språk hon inte valde. En produkt som byter språk
+mitt i en mening läser som halvfärdig, oavsett hur bra katalogen blev.
+
+---
+id: wow-guest-share-dead-end
+status: doing
 priority: P1
 tags: [wow, share, growth, guest, bug]
 created: 2026-09-04
 ---
-## Gästen kan inte dela sin katalog — och får en rå felkod i wow-ögonblicket
+## Gästens delning var en återvändsgränd — dörren fanns men var aldrig inkopplad
 
 **Mätt på Gustav 2026-09-03:** en gäst kan inte dela, och grinden står *precis* i wow-ögonblicket.
-**Mätt i koden 2026-09-04, och det är värre än kortet skulle ha påstått:**
- · `shareCatalog.js:97–98` — `createShareLink` gör `supabase.auth.getUser()` och
-   `if (!user) throw new Error('not-authenticated')`.
- · **Varken `SharePanel.jsx` eller `ExportDialog.jsx` frågar efter `isGuest`.** Ingen gren, ingen
-   grind, ingen inbjudan.
- · `SharePanel.jsx:184–185` gör `setError(e?.message)`. Alltså renderas strängen
-   **`not-authenticated`** rakt av på skärmen.
-Det är inte en inloggningsvägg. Det är ett internt felmeddelande, oöversatt, i det ögonblick hon är
-mest imponerad — och delningslänken är dessutom vår ENDA virala loop (OG-taggarna serveras sedan
-2026-09-03, badgen bär `?ref=share` och mäter).
 
-**Exakt fix — två lager, och det undre är inte valfritt:**
-1. **Aldrig en rå felkod.** `SharePanel` fångar `not-authenticated` och visar en riktig inbjudan i
-   stället för `e.message`. Gäller oavsett vad man bestämmer om punkt 2 — en användare ska aldrig
-   se en intern sträng.
-2. **Låt gästen dela.** Mönstret finns redan och behöver inte uppfinnas: gästkvot per IP, precis
-   som `ingest-feed` (10/dygn) och butiks-URL (5/dygn) — se [reference_guest_quota_measurement].
-   `create_share_link` blir en RPC med gästnyckel i stället för `auth.uid()`, med kvot och utgång.
-   Claim-gesten finns redan (`guest-claim-on-signup`): länken hon skapade som gäst ska följa med
-   in i kontot när hon registrerar sig, inte dö.
+## ⚠️ KORTET HETTE `wow-guest-share-throws` OCH DESS HUVUDPÅSTÅENDE VAR FEL
+
+Jag skrev att gästen får den råa strängen `not-authenticated` på skärmen, utifrån tre korrekta men
+ofullständiga observationer: `shareCatalog.js:97` kastar den, `SharePanel.jsx:185` gör
+`setError(e.message)`, och ingen av filerna nämner `isGuest`. **Nästa mätning fällde slutsatsen:**
+`SharePanel.jsx:138` håller ett eget `authed`-tillstånd och raderna 255–261 returnerar en egen
+gäst-gren FÖRE publiceringsknappen. Felkoden var alltså oåtkomlig — grinden fanns, jag hade bara
+inte läst tillräckligt långt. Det är fjärde premissen som faller på mätning det här dygnet, och
+tredje gången det är MIN egen. [reference_cards_are_hypotheses] gäller mina kort lika hårt.
+
+**Vad som VERKLIGEN var fel, och det är fortfarande värt ett P1:** gäst-grenen visade en enda rad
+text — *"Logga in för att publicera en delningslänk."* — **utan knapp, utan väg vidare.** En mening,
+inte en dörr, i det ögonblick hon är mest imponerad och vill visa någon. Och delningen är vår ENDA
+virala loop (OG-taggar serveras sedan 2026-09-03, badgen bär `?ref=share` och mäter).
+
+**🔑 OCH DÖRREN FANNS HELA TIDEN.** `useGuestModal` dokumenterar `'createShare'` som en av sina
+anledningar, `GuestSignupModal.jsx:15` har uppslaget, och copyn finns på båda språken
+(`guestGateTitleCreateShare`). **Ingen rad i kodbasen anropade `show({ reason: 'createShare' })`** —
+grep gav bara `'save'`, `'upload'` och `'styleMatch'`. Byggd, korrekt, urkopplad: exakt
+[reference_disconnected_control]. Att uppfinna en ny knapp här hade varit att bygga dörren en
+andra gång.
+
+## ✅ LAGER 1 BYGGT 2026-09-04 — dörren inkopplad
+Gäst-grenen bär nu en knapp som anropar den befintliga `createShare`-anledningen. Verifierat live i
+Chrome: modalen säger "Registrera dig för att skapa en delningslänk" med "Skapa gratiskonto →" och
+"Fortsätt utforska" — alltså grenen om DELNING, inte den generiska om att spara.
+**Vakt:** `tests/e2e/share-guest-door.spec.js` — dörren finns, den öppnar rätt gren, och strängen
+`not-authenticated` når aldrig skärmen.
+
+## KVAR — LAGER 2: låt gästen faktiskt dela (kräver Calles ok, inte bara kod)
+Mönstret behöver inte uppfinnas: gästkvot per IP, precis som `ingest-feed` (10/dygn) och
+butiks-URL (5/dygn) — se [reference_guest_quota_measurement]. `create_share_link` blir en RPC med
+gästnyckel i stället för `auth.uid()`, med kvot och utgång. Claim-gesten finns redan
+(`guest-claim-on-signup`): länken hon skapade som gäst ska följa med in i kontot, inte dö.
 **Sekvensen är hela poängen:** hon delar → mottagaren ser katalogen → mottagaren är besökare 31.
-Att kräva konto FÖRE delning byter bort tre gratis besökare mot en formulärifyllnad.
-
-**PLG-grinden fylls i innan kortet stängs.** Delningen finns redan i förmågeregistret
-(`share-link`, högst prioritet på katalogytan) — men predikatet
-`designTouched && !milestones.firstShareAt` erbjuder i dag gästen en knapp som KASTAR. Kortet ska
-antingen göra knappen sann för gästen, eller ta bort erbjudandet för henne. Aldrig lämna den som
-den är.
-**Vakt:** e2e i gästläge som öppnar delningen och kräver att strängen `not-authenticated` ALDRIG
-syns; plus ett test på att en gäst-skapad länk överlever claim vid signup.
-**End user:** hennes bästa ögonblick slutar i en länk hon kan skicka till en kollega — i stället
-för i ett felmeddelande på engelska som ser ut som att vi gått sönder.
+Att kräva konto FÖRE delning byter bort tre gratis besökare mot en formulärifyllnad. Men det är
+också att ge bort en av de få sakerna som gör ett konto värt att skapa — därför Calles beslut.
+**PLG-grinden fylls i innan lager 2 stängs.**
+**End user (lager 1, levererat):** hennes bästa ögonblick slutar i en väg framåt i stället för i en
+mening som säger nej utan att erbjuda något.
 
 ---
 ## ▶ MALL ↔ VERKTYG-PARITET 2026-08-28 — Opus mätte, Fable dömde (korten `tpl-*`)

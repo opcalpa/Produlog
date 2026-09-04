@@ -1326,6 +1326,7 @@ export const translations = {
     allFolders: 'All folders',
     pasteImageUrl: 'Paste image URL',
     uploadFile: 'Upload file',
+    addImageColumn: 'Add image column',
 
     // Design Inspector
     designInspector: 'Design Inspector',
@@ -3145,6 +3146,7 @@ export const translations = {
     allFolders: 'Alla mappar',
     pasteImageUrl: 'Klistra in bild-URL',
     uploadFile: 'Ladda upp fil',
+    addImageColumn: 'Lägg till bildkolumn',
 
     // Design Inspector
     designInspector: 'Designinspektör',
@@ -3253,7 +3255,7 @@ export const translations = {
     // Demo mode
     demoMode: 'Demoläge',
     demoDescription: 'Utforska appen med exempeldata. Registrera dig för att spara ditt eget.',
-    demoBrandLabel: 'Demo-brand',
+    demoBrandLabel: 'Demovarumärke',
     tryDemo: 'Testa demo',
     signUpToSave: 'Registrera dig för att spara',
     // Guest signup gate modal
