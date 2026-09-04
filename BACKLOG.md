@@ -228,8 +228,17 @@ för byte: `learn:none`. Miljöskillnad, inte kodfel — datacenter-IP + egen UA
 "ett prov per avdelning är ett lotteri när adressen är en 404" — två spridda prov byggdes och
 prod svarade likadant. Noten bär nu utfallet per prov (`learn:none:http403x10` = botskydd,
 `:no-ldx10` = ingen strukturerad data), så NÄSTA import avgör saken i stället för en förmiddag.
-**Kvar:** kör en import mot prod när gästkvoten släpper (5/IP/dygn, slut 2026-09-04) och läs
-noten. Är det 403 är nästa steg headers/browser-fallback för dörr 3 — inte mer urvalslogik.
+**MÄTNINGEN GJORD samma dag (inloggat konto, gästkvoten var slut): `learn:none:no-ldx10`.**
+Tio lyckade hämtningar, noll 403, och ingen Product-nod i någon av dem. Plus `engine: "centra"`,
+som bara kan sättas ur en sidas HTML. **Åtkomsten är alltså hel — Stutterheim serverar HTML utan
+JSON-LD till vår server**, medan samma adresser bär en komplett Product-nod från en svensk
+anslutning (fixturen bevisar det). Regionberoende innehåll, inte robotskydd. Båda mina hypoteser
+föll: varken lotteriet eller botskyddet stämde.
+**Kvar — och det är INTE mer urvalslogik.** Nytt kort `ingest-page-as-product-fallback`: läs
+`og:*` + `h1` som produkt när sidan ser ut som en produktsida men saknar Product-nod
+(`pageFallbacks` finns redan, men används bara när en Product-nod hittats — räddningen kan aldrig
+rädda den som saknar allt). Mät först `finalUrl` för ett prov mot den lokala: en enda
+språk-redirect kan förklara hela skillnaden.
 **End user:** hon med butiken som inte heter `/products/` klistrar in sin adress och får sina
 produkter — i stället för dagens "vi hittade inga produkter" fast sortimentet ligger i sitemapen.
 

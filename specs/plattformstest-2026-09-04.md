@@ -278,3 +278,30 @@ oförändrade, och en tom inlärning lämnar alltid det tidigare urvalet orört.
 9/13 gäller från vår sida av nätet, inte från prod.** Den siffran ska tas om mot prod-endpointen
 när kvoten tillåter (gästtaket är 5 importer per IP och dygn — det tog slut under den här
 mätningen).
+
+## D3.4 Svaret: `learn:none:no-ldx10` — inte ett botskydd, utan olika innehåll
+
+Diagnostiken deployades och en import kördes från ett inloggat konto (gästkvoten var slut).
+**Noten: `learn:none:no-ldx10`.** Alla tio stickprov hämtades UTAN fel — noll `http403` — och
+inget av dem bar en Product-nod. `logFailure` säger dessutom `engine: "centra"`, vilket bara kan
+sättas ur en sidas HTML: prod läste alltså sidorna.
+
+**Slutsats, mätt:** åtkomsten är hel. Stutterheim serverar HTML **utan JSON-LD Product** till
+vår server, medan samma adresser bär en komplett Product-nod från en svensk anslutning
+(verifierat i fixturen: `tests/fixtures/stores/stutterheim/product.html`, hämtad härifrån, ger
+1 Product-nod + `h1` + `og:image`). Det är regionberoende innehåll, inte ett skydd mot robotar.
+
+**Två hypoteser föll längs vägen, båda mina:**
+1. *"Ett prov per avdelning är ett lotteri"* — två spridda prov byggdes, deployades, samma svar.
+2. *"Det är ett botskydd mot datacenter-IP"* — `no-ldx10` säger raka motsatsen: tio lyckade
+   hämtningar.
+
+**Nästa steg är därmed något helt annat än mer urvalslogik.** Kandidater, i den ordning de bör
+mätas: (a) prods hämtning landar troligen på en annan språk-/regionvariant efter redirect —
+logga `finalUrl` för ett prov och jämför med den lokala; (b) skicka en region-hint
+(`accept-language` matchar redan `sv-SE`, men IP väger tyngre); (c) för butiker som svarar utan
+strukturerad data: läs `og:*` + `h1` som produkt när sidan ser ut som en produktsida — vi har
+redan `pageFallbacks`, den används bara när en Product-nod hittats.
+
+Alternativ (c) är det som skalar bortom Stutterheim och bör byggas först — men mät (a) på ett
+prov innan, det kan visa sig vara en enda redirect som förklarar allt.
