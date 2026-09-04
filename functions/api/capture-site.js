@@ -365,11 +365,19 @@ export async function onRequestPost({ request, env }) {
       //    darfor fore jamforelsen - Shopify (_2669x1454_crop_center), WordPress
       //    (-1024x768) och retina (@2x) foljer alla samma form.
       //
-      // 🔑 MEDVETEN DUBBLETT av `SIZE_VARIANT_RE` i src/lib/siteImageCandidates.js.
+      // 🔑 MEDVETEN DUBBLETT av SIZE_VARIANT_RE i src/lib/siteImageCandidates.js.
       // Den har strangen kors inne i en headless sida och kan varken importera
       // eller testas; paritetstestet (tests/unit/siteImageVariantParity.test.js)
       // jamfor de tva regex-litteralerna tecken for tecken. Samma losning som
       // MOOD_HINT_RE i ingest-store.
+      //
+      // ⛔ SKRIV ALDRIG EN BACKTICK HAR INNE, INTE ENS I EN KOMMENTAR. Hela
+      // pageProbe ar en template literal (rad 145 till 438), sa en backtick
+      // AVSLUTAR strangen mitt i filen. Precis det hande 2026-09-04: raden
+      // ovan skrevs forst med backtickar runt namnet, och CF Pages
+      // funktionsbygge dog med "Expected ; but found SIZE_VARIANT_RE" — SEX
+      // deployer i rad. Varken npm run build eller CI bygger functions/, sa
+      // allt var gront lokalt medan prod stod stilla i tio timmar.
       const SIZE_VARIANT_RE = /([_-])\\d{2,5}x(\\d{2,5})?(_crop_[a-z]+)?$|@\\d{1,2}x$/;
       const variantKey = (u) => {
         var host = '', path = u;

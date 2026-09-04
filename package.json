@@ -8,7 +8,8 @@
   },
   "scripts": {
     "dev": "vite",
-    "build": "vite build",
+    "build": "npm run check:functions && vite build",
+    "check:functions": "esbuild functions/api/*.js 'functions/share/[id].js' --format=esm --platform=neutral --outdir=node_modules/.cache/fncheck --log-level=error",
     "preview": "vite preview",
     "pages:dev": "wrangler pages dev dist --compatibility-date=2025-04-01",
     "lint": "eslint .",

@@ -44,3 +44,16 @@ jobs:
 
       - name: Unit tests
         run: npm run test:unit
+
+      # 🔑 CI BYGGDE ALDRIG. Mätt 2026-09-04: sex Cloudflare-deployer i rad
+      # fallerade medan alla fyra workflows lyste grönt, och prod stod stilla i
+      # tio timmar. Felet var ett syntaxfel i functions/api/capture-site.js —
+      # en backtick i en kommentar inne i en template literal, som avslutade
+      # strängen mitt i filen. Ingenting lokalt eller i CI körde vite build,
+      # och absolut ingenting rörde functions/-katalogen, som CF bygger separat.
+      #
+      # `npm run build` gör numera BÅDA: `check:functions` (esbuild-parse av
+      # varje fil under functions/) och sedan vite build. Det här steget gör
+      # alltså att en grön CI äntligen betyder att prod KAN byggas.
+      - name: Build (inkl. functions/ — samma bygge som Cloudflare kör)
+        run: npm run build
