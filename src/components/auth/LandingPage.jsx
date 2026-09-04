@@ -4,6 +4,10 @@ import Logo from '../common/Logo'
 import KaisaHero from './KaisaHero'
 import LiveMiniDemo from './LiveMiniDemo'
 import useIsMobile from '../../hooks/useIsMobile'
+// Samma normalisering som /demo-dörren använder (DemoBrandPicker) — "tekla.com",
+// "www.tekla.com" och "https://tekla.com/" ska alla bli samma adress, och det
+// finns ingen anledning att ha två sanningar om vad en butiks-URL är.
+import { urlFromText } from '../../lib/classifyDrop'
 
 /* =========================================================================
    Produlog landing — Direction B (Instrument)
@@ -96,8 +100,10 @@ function Nav({ onDemo, onLogin, onSignup, onContact }) {
   )
 }
 
-function Hero({ onDemo, onSignup, onTryShop }) {
+function Hero({ onDemo, onSignup, onTryShop, onShopUrl }) {
   const isMobile = useIsMobile()
+  const [shopUrl, setShopUrl] = useState('')
+  const parsedShopUrl = urlFromText(shopUrl)
   // `?ref=share` sätts av badgen i en delad katalog (ShareViewer). Läses direkt
   // ur URL:en och inte via router-state: länken klistras och delas vidare, och
   // den ska bära sin egen kontext var den än landar.
@@ -176,12 +182,86 @@ function Hero({ onDemo, onSignup, onTryShop }) {
                 ? 'The catalog you just viewed was built from a shop address in under a minute. '
                 : 'Paste your shop URL and watch a catalog build itself '}<span style={{ color: 'var(--fg-3)', fontWeight: 300 }}>— your products, prices and images, plus your fonts, colours and logo. Straight from Shopify, WooCommerce or most shops. A spreadsheet works too.</span>
           </p>
+          {/* 🔑 LÖFTET FÅR EN DÖRR (kort `wow-hero-url-door`, Calle 2026-09-04).
+              Sidan sa "Paste your shop URL" TVÅ gånger och hade inget fält —
+              mätt i prod: 11 handlingar ovanför vecket, ingen av dem tog en
+              adress. Den som SÅG ut att göra det (Kaisa-panelens
+              "klistra in din butiks-adress") är en scriptad förhandsvisning.
+
+              Fältet kör ingenting här: det navigerar till samma dörr `/demo`
+              redan öppnar, och `DemoPage` sätter upp den blanka sandlådan för
+              direktlänkar till /demo/onboarding. Ingen ny publik ingest-yta,
+              ingen ny kvot — därför gäller inte IP-tak-risken som håller
+              `hero-url-live-taste` (smakprov renderat I hjälten) obyggt.
+
+              WOW-grinden: det här ERSÄTTER "run the live demo" som promotad
+              handling. Demon och kontot finns kvar som viskningar under. */}
+          {!fromOwner && (
+            <div style={{ marginBottom: isMobile ? 14 : 18 }}>
+              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', maxWidth: isMobile ? '100%' : 520 }}>
+                <input
+                  data-hero-shop-url
+                  aria-label="Your shop address"
+                  value={shopUrl}
+                  onChange={(e) => setShopUrl(e.target.value)}
+                  onKeyDown={(e) => { if (e.key === 'Enter' && parsedShopUrl) onShopUrl?.(parsedShopUrl) }}
+                  placeholder="yourbrand.com"
+                  // Samma mobilregler som /demo-fältet: URL-tangentbord utan att
+                  // versalisera eller rättstava en domän. INTE type="url" — det
+                  // kräver ett schema, och vi ber om "yourbrand.com".
+                  inputMode="url"
+                  autoCapitalize="off"
+                  autoCorrect="off"
+                  spellCheck={false}
+                  className="pl-mono"
+                  style={{
+                    flex: '1 1 240px', minWidth: 0, height: isMobile ? 50 : 56, padding: '0 16px',
+                    fontSize: isMobile ? 14 : 15, background: 'var(--bg-2)', border: '1px solid var(--rule)',
+                    color: 'var(--fg)', outline: 'none',
+                  }}
+                />
+                <button
+                  data-hero-shop-go
+                  onClick={() => { if (parsedShopUrl) onShopUrl?.(parsedShopUrl) }}
+                  disabled={!parsedShopUrl}
+                  className="pl-mono pl-caps pl-cta-acid"
+                  // 🔑 FÄRGEN SÄTTS INLINE MED FLIT. `.pl-cta-acid` (0,1,0) slås av
+                  // reseten `.pl-root button:not([class*="pl-btn"])` (0,2,1) i
+                  // produlog-system.css:163, som sätter `background: none`.
+                  // Klassen har därför ALDRIG fyllt någon knapp på landningssidan —
+                  // mätt 2026-09-04: computed background = rgba(0,0,0,0). Samma
+                  // trasiga-kontroll-klass som bildväljarens meny (2026-09-04) och
+                  // `reference_disconnected_control`. /demo-dörren löser det på exakt
+                  // det här sättet redan (DemoBrandPicker.jsx:73). Den generella
+                  // fixen av klassen är ett eget kort — den ändrar varje knapp på
+                  // sidan och hör inte hemma i det här.
+                  style={{
+                    height: isMobile ? 50 : 56, padding: isMobile ? '0 20px' : '0 26px',
+                    fontSize: isMobile ? 12 : 13, fontWeight: 600,
+                    background: 'var(--accent)', color: 'var(--bg)', border: 0,
+                    cursor: parsedShopUrl ? 'pointer' : 'default', opacity: parsedShopUrl ? 1 : 0.45,
+                  }}
+                >
+                  build my catalog →
+                </button>
+              </div>
+              <div className="pl-mono" style={{ fontSize: 11, color: 'var(--fg-4)', marginTop: 8 }}>
+                Shopify, WooCommerce and most shops · no account, nothing saved
+              </div>
+            </div>
+          )}
           <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 10, marginBottom: isMobile ? 28 : 36 }}>
-            <button onClick={onDemo} className="pl-mono pl-caps pl-cta-acid" style={{ padding: isMobile ? '14px 22px' : '17px 30px', fontSize: isMobile ? 12 : 13, fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: 10 }}>
-              <PlayGlyph /> run the live demo
-            </button>
-            <button onClick={onSignup} className="pl-mono pl-caps" style={{ padding: '14px 16px', fontSize: 11, color: 'var(--fg-3)', background: 'transparent', border: 0, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 8 }}>
-              or start free account →
+            {fromOwner ? (
+              <button onClick={onSignup} className="pl-mono pl-caps pl-cta-acid" style={{ padding: isMobile ? '14px 22px' : '17px 30px', fontSize: isMobile ? 12 : 13, fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: 10 }}>
+                create your free account →
+              </button>
+            ) : (
+              <button onClick={onSignup} className="pl-mono pl-caps" style={{ padding: '14px 16px', fontSize: 11, color: 'var(--fg-3)', background: 'transparent', border: 0, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+                or start free account →
+              </button>
+            )}
+            <button onClick={onDemo} className="pl-mono pl-caps" style={{ padding: '14px 16px', fontSize: 11, color: 'var(--fg-3)', background: 'transparent', border: 0, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+              <PlayGlyph /> or run the live demo
             </button>
           </div>
           <div className="pl-mono" style={{ display: 'grid', gridTemplateColumns: 'auto 1fr', rowGap: 6, columnGap: 18, fontSize: 11, color: 'var(--fg-3)', maxWidth: isMobile ? '100%' : 480 }}>
@@ -731,6 +811,9 @@ export default function LandingPage({ onGoogleLogin, onSubmit, onForgotPassword,
   // Butiks-adressen förtjänar sin egen landning: gäst-onboardingen, där
   // URL-fältet väntar. /demo öppnar editorn med exempeldata i stället.
   const goTryShop = () => navigate('/demo/onboarding')
+  // Hjältens fält: adressen bärs med som `feed`, exakt som /demo-dörren gör.
+  // `DemoPage` känner igen direktlänken och sätter upp sandlådan själv.
+  const goShopUrl = (url) => navigate(`/demo/onboarding?feed=${encodeURIComponent(url)}`)
   const openSignup = () => { setSignUpMode(true); setShowLogin(true) }
   const openLogin = () => { setSignUpMode(false); setShowLogin(true) }
   const scrollToContact = () => contactRef.current?.scrollIntoView({ behavior: 'smooth' })
@@ -739,7 +822,7 @@ export default function LandingPage({ onGoogleLogin, onSubmit, onForgotPassword,
     <div className="pl-root" style={{ minHeight: '100vh', overflowX: 'hidden', maxWidth: '100vw' }}>
       <StatusBar />
       <Nav onDemo={goDemo} onLogin={openLogin} onSignup={openSignup} onContact={scrollToContact} />
-      <Hero onDemo={goDemo} onSignup={openSignup} onTryShop={goTryShop} />
+      <Hero onDemo={goDemo} onSignup={openSignup} onTryShop={goTryShop} onShopUrl={goShopUrl} />
       <ReplacesSection />
       <HowSection />
       <SeeItLiveSection onDemo={goDemo} />

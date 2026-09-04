@@ -7108,6 +7108,94 @@ följer din sajts färger — Blanda / Ångra"). Gest: "Blanda". Tänds när: `c
 ingest. Mäts: `plg_card {capability:'cover-art', action:'tried'}` = tryck på Blanda.
 
 ---
+id: wow-hero-url-door
+status: done
+priority: P1
+tags: [growth, funnel, landing, plg, wow, ingest]
+created: 2026-09-04
+---
+## Hjälten lovar "Paste your shop URL" — och har inget fält. Calles "Try it now"
+**MÄTT I PROD 2026-09-04 (getprodulog.com, utloggad, 833 px vek):** landningssidan säger
+**"Paste your shop URL" två gånger** (hjältens brödtext + §04 punkt 01) och det finns **inget
+URL-fält någonstans på sidan**. Ovanför vecket ligger **11 handlingar som startar ett flöde** —
+och ingen av dem tar en adress. Den som SER ut att göra det, Kaisa-panelens
+"KLISTRA IN DIN BUTIKS-ADRESS", är en scriptad förhandsvisning som inte tar emot något.
+Enda vägen till den egna butiken är DEMO → `/demo` → fältet där.
+
+**Calles riktning 2026-09-04:** *"kan vi inte bygga in en sådan Try it now knapp som öppnar upp
+för direkt URL, eller länkar till ett sådant direkt flöde vi har med direkt URL input?"*
+
+### 🔑 Varför det här INTE är blockerat av `hero-url-live-taste` nedan
+Det kortet bygger ett **smakprov som körs i hjälten** (`limit=3`, DOM-prob, rendering på plats) —
+och dess öppna risk är per-IP-taket på en publik yta. **Calles variant har inte den risken**:
+fältet KÖR ingenting, det navigerar till `/demo/onboarding?feed=…` — samma dörr `/demo` redan
+öppnar. Ingen ny publik ingest-yta, ingen ny kvot, inget IP-tak-beslut. Det är trappsteg 0;
+`hero-url-live-taste` förblir den rikare versionen senare.
+
+**Verifierat i koden, inget nytt behöver byggas:** `DemoPage.jsx:123-125` sätter upp den blanka
+sandlådan när någon länkar DIREKT till `/demo/onboarding`, och `OnboardingWizard` läser `feed`
+ur query:n och hämtar själv. Normaliseringen finns i `urlFromText` (`classifyDrop`) och används
+redan av `DemoBrandPicker.jsx:23`. Fixen är alltså ett fält som återanvänder tre befintliga delar.
+
+**Fästen från start:** `data-hero-shop-url` / `data-hero-shop-go` (samma mönster som
+`data-demo-shop-url`, vaktat av `demo-own-shop.spec.js`).
+
+**Förstavy (wow-grind):**
+- Yta: landningssidans hjälte, getprodulog.com utloggad
+- Promotad handling: URL-fältet + "Build my catalog" (leder till WOW: hennes EGEN katalog —
+  mätt samma dag på teklafabrics.com: 24 produkter, logga, 4 kapitel, 7 sidor)
+- Viskar: "run the live demo" blir textlänk under fältet · "or start free account" står kvar som
+  textlänk · Kaisa-panelens promptknappar rörs inte (de tillhör en annan scen)
+- Ersätter: **"RUN THE LIVE DEMO" som primär knapp** — den demoteras till viskning. Fältet
+  ersätter inget element; det uppfyller ett löfte brödtexten redan ger två gånger.
+- Mätt: 11 handlingar före → mät efter i browsern, skriv in siffran innan `done`
+
+**⚠️ Mätt risk som INTE löses av det här kortet:** Kaisa-panelen bredvid hjälten bidrar med 5 av
+de 11 handlingarna och är **helt svensk på en engelsk sida** (`wow-landing-language-split`). Ett
+äkta URL-fält bredvid en scriptad panel som ser ut att göra samma sak är den 12-CTA-röra grinden
+finns för. Fältet ska därför vara visuellt oomtvistat primärt — annars ska panelen flyttas.
+**End user:** hon läser "klistra in din butiksadress", och rutan står där. I dag måste hon gissa
+att den finns bakom knappen "DEMO".
+
+### ✅ BYGGT 2026-09-04 — och grinden fällde ett fel den inte letade efter
+Fältet ligger i `LandingPage.jsx` Hero, normaliserar med `/demo`-dörrens egen `urlFromText` och
+navigerar till `/demo/onboarding?feed=…`. "run the live demo" demoterades till viskning.
+`?ref=owner`-scenen är UNDANTAGEN: den besökaren har redan en katalog, och att be henne om en
+butiksadress vore fel fråga — där är "create your free account" fortsatt promotad.
+**Mätt (wow-grind): 11 flödesstartande handlingar ovanför vecket före → 11 efter** (`see pricing`
+föll under vecket när fältet lades till). Antalet är alltså oförändrat — men den promotade
+handlingen bytte identitet från "run the live demo" till den som löftet faktiskt utlovar.
+**🔑 Grinden avslöjade en död kontroll på köpet:** `.pl-cta-acid` (specificitet 0,1,0) slås av
+reseten `.pl-root button:not([class*="pl-btn"])` (0,2,1) i `produlog-system.css:163`, som sätter
+`background: none`. **Husets primärknapp har alltså ALDRIG varit fylld på landningssidan** — mätt
+computed background `rgba(0,0,0,0)`. Sidans "primära" CTA såg ut som brödtext. Löst här inline
+(samma sätt som `DemoBrandPicker.jsx:73` redan gör); den generella fixen är eget kort
+`landing-primary-cta-never-filled`, för den ändrar varje knapp på sidan.
+**Vakt:** `tests/e2e/hero-url-door.spec.js` — 4 test, varav ett mäter den RENDERADE fyllnaden och
+inte klassnamnet (annars hade testet varit grönt genom hela buggen), och ett räknar promotade
+handlingar i hjälten till exakt 1.
+
+---
+id: landing-primary-cta-never-filled
+status: todo
+priority: P2
+tags: [landing, ui, bug, disconnected-control]
+created: 2026-09-04
+---
+## `.pl-cta-acid` fyller ingen knapp inuti `.pl-root` — sidans primärknapp är brödtext
+**MÄTT 2026-09-04:** `.pl-cta-acid { background: var(--accent) }` (0,1,0) förlorar mot
+`.pl-root button:not([class*="pl-btn"]) { background: none }` (0,2,1),
+`produlog-system.css:162-163`. Varje knapp på landningssidan som bär klassen renderas
+ofylld — computed `rgba(0, 0, 0, 0)`. Reseten skrevs för att avkläda NAKNA knappar och
+undantar `.pl-btn`-familjen; `.pl-cta-*` glömdes.
+**Exakt fix:** lägg `.pl-cta-acid` och `.pl-cta-line` i samma undantag som `.pl-btn`, alternativt
+höj deras specificitet (`.pl-root .pl-cta-acid`). **Mät sprängradien först** — den tänder fyllnad
+på varje knapp som bär klassen i dag, och några av dem kan ha ritats om för att kompensera.
+**Grep-underlag innan bygget:** vilka ytor använder `pl-cta-acid` och hur ser de ut i dag?
+**End user:** sidans viktigaste knapp ser ut som en länk. Tredje gången i rad samma defektklass
+som `reference_disconnected_control` — kontrollen finns, men når aldrig fram.
+
+---
 id: hero-url-live-taste
 status: todo
 priority: P1
