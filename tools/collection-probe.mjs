@@ -39,7 +39,8 @@ const CAMPAIGN = /\b(campaign|kampanj|lookbook|look-book|collection|kollektion|n
 // säsongsnamn i sökvägen pekar på rätt sida även när sidans TYP är en vanlig
 // produktlistning: rains.com/collections/autumn-winter-2026 slår
 // rains.com/pages/footwear, som mitt första recept rankade högst.
-const SEASON = /\b(ss|aw|fw)\d{2}\b|\b20\d{2}\b|spring|summer|autumn|fall|winter|vår|sommar|höst|vinter|lookbook|campaign|kampanj/i;
+// (Ett tidigare `SEASON`-mönster togs bort i omgång 3: bara säsongsordet gav
+// träff på /women/jackets/winter-coats. Se §5 i specen.)
 // DATERAD = säsong + tidsangivelse. Det är den som skiljer en kampanj från en
 // kategori, mätt: "autumn-winter-2026" ✓ · "winter-coats" ✗ · "lookbook-aw26" ✓.
 const DATED = /(ss|aw|fw|hw)[-_]?\d{2}\b|\b20\d{2}\b|\b\d{2}\/\d{2}\b/i;
