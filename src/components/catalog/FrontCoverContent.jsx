@@ -141,7 +141,19 @@ export default function FrontCoverContent({ documentStyles, pageColors = {}, bar
   const selectField = (f) => { if (!bareMode) select(EID[f], ROLE[f]); };
 
   const eyebrow = pageColors.frontEyebrow ?? '';
-  const title = pageColors.frontTitle || brandName || companyName || '';
+  // 🔑 TITELN GÅR ATT SLÄCKA — och det gick den inte förut.
+  // Fallback-kedjan nedan är rätt när titeln SKA visas: en tom titel ska falla
+  // tillbaka på varumärkets namn i stället för att lämna omslaget namnlöst.
+  // Men den gjorde också att fältet inte gick att TÖMMA: raderade man texten
+  // kom varumärkesnamnet tillbaka. För Calles goatlane, vars logotyp bär
+  // ordmärket "GOATLANE", stod namnet därför två gånger på omslaget utan väg
+  // ur (mätt 2026-09-05).
+  // `includeTitle` skiljer nu "tom" från "avstängd", precis som `includeLogo`
+  // gör för logotypen — default PÅ (`!== false`), så inget befintligt omslag
+  // ändras. Värdet i fältet står kvar: att slå på växeln igen ger tillbaka
+  // titeln, alltså förstörelsefritt.
+  const showTitle = pageColors.includeTitle !== false;
+  const title = showTitle ? (pageColors.frontTitle || brandName || companyName || '') : '';
 
   const hasAnything = Boolean(title || showLogo || hasImage || eyebrow || hasContact);
   if (!hasAnything && !bareMode) {
@@ -207,6 +219,7 @@ export default function FrontCoverContent({ documentStyles, pageColors = {}, bar
         />
       )}
 
+      {(title || editingField === 'frontTitle') && (
       <EditablePageText
         value={title}
         editing={editingField === 'frontTitle'}
@@ -221,6 +234,7 @@ export default function FrontCoverContent({ documentStyles, pageColors = {}, bar
         dataStyleTarget="header" dataStyleLabel="Cover title"
         style={{ ...pageTextStyle('pageTitle', ds, overrides[EID.frontTitle]?.overrides, { defaultVariant: 'L', fallbackColor: headingColor }), maxWidth: '100%', overflowWrap: 'break-word', textShadow: shadow, textAlign: align, ...offOf(EID.frontTitle) }}
       />
+      )}
 
       {showRule && (
         <div
@@ -289,6 +303,7 @@ export default function FrontCoverContent({ documentStyles, pageColors = {}, bar
               style={{ ...pageTextStyle('pageEyebrow', ds, overrides[EID.frontEyebrow]?.overrides, { defaultVariant: 'M', fallbackColor: mutedTone }), marginBottom: 14, textAlign: 'left', ...offOf(EID.frontEyebrow) }}
             />
           )}
+          {(title || editingField === 'frontTitle') && (
           <EditablePageText
             value={title}
             editing={editingField === 'frontTitle'}
@@ -303,6 +318,7 @@ export default function FrontCoverContent({ documentStyles, pageColors = {}, bar
             dataStyleTarget="header" dataStyleLabel="Cover title"
             style={{ ...pageTextStyle('pageTitle', ds, overrides[EID.frontTitle]?.overrides, { defaultVariant: 'L', fallbackColor: ink }), maxWidth: '100%', overflowWrap: 'break-word', textAlign: 'left', ...offOf(EID.frontTitle) }}
           />
+          )}
           {showRule && (
             <div
               data-element-id="front-divider" data-role="coverDivider"
@@ -375,6 +391,7 @@ export default function FrontCoverContent({ documentStyles, pageColors = {}, bar
               style={{ ...pageTextStyle('pageEyebrow', ds, overrides[EID.frontEyebrow]?.overrides, { defaultVariant: 'M', fallbackColor: bandEyebrow }), marginBottom: 12, textAlign: 'left', ...offOf(EID.frontEyebrow) }}
             />
           )}
+          {(title || editingField === 'frontTitle') && (
           <EditablePageText
             value={title}
             editing={editingField === 'frontTitle'}
@@ -389,6 +406,7 @@ export default function FrontCoverContent({ documentStyles, pageColors = {}, bar
             dataStyleTarget="header" dataStyleLabel="Cover title"
             style={{ ...pageTextStyle('pageTitle', ds, overrides[EID.frontTitle]?.overrides, { defaultVariant: 'L', fallbackColor: bandText }), maxWidth: '100%', overflowWrap: 'break-word', textAlign: 'left', ...offOf(EID.frontTitle) }}
           />
+          )}
           {showRule && (
             <div
               data-element-id="front-divider" data-role="coverDivider"
@@ -485,6 +503,7 @@ export default function FrontCoverContent({ documentStyles, pageColors = {}, bar
         </div>
 
         {/* Title closes the cover, left-anchored on the solid page */}
+        {(title || editingField === 'frontTitle') && (
         <EditablePageText
           value={title}
           editing={editingField === 'frontTitle'}
@@ -499,6 +518,7 @@ export default function FrontCoverContent({ documentStyles, pageColors = {}, bar
           dataStyleTarget="header" dataStyleLabel="Cover title"
           style={{ ...pageTextStyle('pageTitle', ds, overrides[EID.frontTitle]?.overrides, { defaultVariant: 'L', fallbackColor: ink }), maxWidth: '100%', overflowWrap: 'break-word', textAlign: 'left', ...offOf(EID.frontTitle) }}
         />
+        )}
         <CoverContactBlock eid="front-contact" pageId={pageColors.id}align="left" coverFields={coverFields} profile={profile} ds={ds} bodyColor={muted} shadow={undefined} bareMode={bareMode} editable={editable} zoom={zoom} />
       </div>
     );

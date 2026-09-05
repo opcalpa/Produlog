@@ -2306,6 +2306,44 @@ mätt i browsern mot riktiga stores — 2 sidor → 10, sida 1 = omslag med varu
 innehållsförteckning med elva kapitel och sidnummer.
 
 ---
+id: cover-title-cannot-be-hidden
+status: done
+priority: P2
+tags: [cover, ui, bug, disconnected-control]
+created: 2026-09-05
+---
+## Omslagets titel gick inte att ta bort — den enda texten med en fallback-kedja
+**Calles fynd 2026-09-05, goatlane:** *"nu när jag fått in loggan som har brandet i text också,
+känns det lite överflödigt med en Title som upprepar samma bolagsnamn..? borde gå att ta
+bort/dölja Title, men vet inte hur?"* Hans logotyp ÄR ett ordmärke — omslaget skrev "GOATLANE"
+två gånger, en gång som logga och en gång som titel.
+**Svaret var: det gick inte.** `FrontCoverContent.jsx:144` läste
+`pageColors.frontTitle || brandName || companyName || ''`. Att tömma fältet gav alltså tillbaka
+**varumärkesnamnet** — fallbacken är rätt när titeln ska VISAS (ett tomt fält ska inte lämna
+omslaget namnlöst), men den gjorde också att titeln var omöjlig att släcka.
+**Mätt: titeln var den ENDA texten på omslaget med det problemet.** `frontEyebrow` (rad 143) och
+baksidans `backHeading` använder båda `??` och kan tömmas till tomt. Fjärde träffen på
+`reference_disconnected_control`s baksida: **tomt ≠ dölj.**
+
+### ✅ FIXAT 2026-09-05
+`includeTitle` skiljer "tom" från "avstängd", exakt som `includeLogo` redan gör för logotypen —
+default PÅ (`!== false`), så inget befintligt omslag ändras. Titelnoden gardas nu som eyebrow
+redan var (`{(title || editingField === 'frontTitle') && …}`) på **alla fyra arketyper**; den
+renderades förut ovillkorligt, eftersom fallback-kedjan garanterade ett värde.
+**Kontrollen:** ingen ny panel och ingen ny UI-kod — den generiska `cfg.toggles`-mekanismen fanns
+redan (Innehålls-sidan använder den), så det blev en rad i `PAGE_CFG.front`. Växeln hamnar i
+ELEMENT bland sina syskon: Logga · Kontakt · **Titel** · Avdelare, med samma gest och samma
+default-PÅ-semantik. `data-toggle="includeTitle"` som fäste (aldrig etiketttext — smoke blev röd
+på just det 2026-08-27).
+**Förstörelsefritt:** värdet i textfältet står kvar när växeln är av, så att slå på igen ger
+tillbaka titeln.
+**Vakt:** `tests/e2e/cover-title-toggle.spec.js` — 4 test, varav ett kollar att växeln överlever
+en OMLADDNING. Det är skillnaden mot en gruppering som bara låg i UI-state
+(`grouping-is-document-data`): en släckt titel som kommer tillbaka vid reload är inte släckt.
+**End user:** bär hennes logotyp redan varumärkesnamnet slipper hon se det tryckt två gånger —
+och hon hittar av-knappen där alla andra av-knappar på omslaget redan bor.
+
+---
 id: cover-logo-door
 status: done
 priority: P1

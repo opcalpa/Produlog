@@ -63,6 +63,19 @@ const PAGE_CFG = {
       { label: 'elEyebrow', src: 'page', key: 'frontEyebrow', ph: 'elPhCatalogue2026' },
       { label: 's3Title', src: 'page', key: 'frontTitle', phProfile: 'brandName', phFallback: 'elPhCoverTitle' },
     ],
+    // 🔑 TITELN MÅSTE GÅ ATT SLÄCKA (Calle 2026-09-05, goatlane).
+    // Hans logotyp BÄR varumärkesnamnet som ordmärke, och omslaget skrev då
+    // "GOATLANE" två gånger — en gång som logga, en gång som titel. Att tömma
+    // fältet hjälpte inte: `FrontCoverContent.jsx:144` läste
+    // `frontTitle || brandName || companyName`, så en tom titel FÖLL TILLBAKA
+    // på varumärkesnamnet. Titeln var därmed den enda texten på omslaget som
+    // inte gick att ta bort — eyebrow (`??`) och baksidans rubrik (`??`) kunde
+    // båda tömmas. Samma "tomt ≠ dölj"-klass som `reference_disconnected_control`.
+    // Växeln ligger bland sina syskon i Elements, med exakt samma gest och
+    // default-PÅ-semantik (`!== false`) som Logotyp och Kontakt.
+    toggles: [
+      { label: 's3Title', key: 'includeTitle' },
+    ],
     logo: true,
     contact: true,
   },
@@ -375,9 +388,11 @@ export function CoverBody({ single, onSnapshot }) {
             onChange={(v) => set({ includeContact: v })} />
         )}
         {/* Page-type-specific show/hide toggles (e.g. Contents list options). */}
+        {/* `testId` → `data-toggle`: testerna ska aldrig fästa i etiketttext.
+            Smoke blev röd 2026-08-27 på just det. */}
         {(cfg.toggles || []).map((tg) => (
           <ChromeToggle key={tg.key} label={t(tg.label)} on={page[tg.key] !== false}
-            onChange={(v) => set({ [tg.key]: v })} />
+            testId={tg.key} onChange={(v) => set({ [tg.key]: v })} />
         ))}
         <ChromeToggle label={t('s3Divider')} on={page.showRule !== false}
           onChange={(v) => set({ showRule: v })} />
