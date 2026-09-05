@@ -1,5 +1,5 @@
 import { useState, useLayoutEffect, useCallback, useRef, useMemo } from 'react';
-import { chunkByVisualRows, measureItems } from '../../lib/chunkByVisualRows';
+import { measureItems, planRunPages } from '../../lib/chunkByVisualRows';
 import { buildFormRuns } from '../../lib/chapters';
 
 /**
@@ -63,7 +63,31 @@ export default function useChapterPagination({
   useLayoutEffect(() => {
     if (!enabled || !measuring) return;
 
-    const raf = requestAnimationFrame(() => {
+    // 🔑 "VÄNTA PÅ NÄSTA MÄTNING" VAR ETT LÖFTE UTAN AVSÄNDARE.
+    //
+    // Här stod `if (!items) return;` med kommentaren att containern inte var
+    // redo och att nästa mätning skulle ta det. Någon nästa mätning fanns
+    // aldrig: effekten kör bara om när dess beroenden ändras, och `measuring`
+    // var redan `true`. Missades den FÖRSTA bildrutan låstes pagineringen för
+    // gott, `pages` behöll sitt startvärde `[rows]` — hela sortimentet på EN
+    // sida — och sidräknaren fastnade på "…". Mätt 2026-09-05 på Calles
+    // goatlane-katalog: fem kapitel i innehållsförteckningen, alla med samma
+    // sidnummer, och 18 av 24 produkter osynliga.
+    //
+    // Racet är verkligt: mätcontainrarna renderas bara MEDAN `measuring` är
+    // sant (DocumentPreview), så första bildrutan efter att flaggan slagits på
+    // kan komma före deras refs är satta.
+    //
+    // Nu görs ett nytt försök per bildruta tills containrarna finns. Taket är
+    // en sekund — därefter läggs sidorna ut ändå (planRunPages låter en
+    // omätbar körning bidra med sina rader, flaggad oversized) och `measuring`
+    // släpps ALLTID. En utebliven sidbrytning är ett formfel; arton tappade
+    // produkter är ett datafel.
+    const MAX_FRAMES = 60; // ~1 s vid 60 fps
+    let frame = 0;
+    let attempts = 0;
+
+    const tick = () => {
       if (!runs.length) {
         setPages([[]]);
         setOversizedPages([]);
@@ -73,32 +97,40 @@ export default function useChapterPagination({
       }
 
       const contentHeight = pageHeightPx - pagePadding * 2 - reserveTop - reserveBottom;
-      const nextPages = [];
-      const nextOversized = [];
-      const nextRunOfPage = [];
-
-      for (let i = 0; i < runs.length; i += 1) {
-        const run = runs[i];
-        if (!run.rows.length) continue;
+      const measured = runs.map((run, i) => {
+        if (!run.rows.length) return null;
         const node = refs.current.get(i);
-        const items = node ? measureItems(node, run.rows) : null;
-        if (!items) return; // containern inte redo — vänta på nästa mätning
+        return node ? measureItems(node, run.rows) : null;
+      });
 
-        const { chunks, oversized } = chunkByVisualRows(items, contentHeight);
-        for (let k = 0; k < chunks.length; k += 1) {
-          nextPages.push(chunks[k]);
-          nextOversized.push(oversized[k]);
-          nextRunOfPage.push(i); // vilken körnings stil sidan ska renderas med
-        }
+      const missing = runs.some((run, i) => run.rows.length && !measured[i]);
+      if (missing && attempts < MAX_FRAMES) {
+        attempts += 1;
+        frame = requestAnimationFrame(tick);
+        return;
       }
 
-      setPages(nextPages.length ? nextPages : [[]]);
-      setOversizedPages(nextOversized);
-      setPageRuns(nextRunOfPage);
+      const plan = planRunPages(runs, measured, contentHeight);
+      setPages(plan.pages.length ? plan.pages : [[]]);
+      setOversizedPages(plan.oversized);
+      setPageRuns(plan.pageRuns);
       setMeasuring(false);
-    });
 
-    return () => cancelAnimationFrame(raf);
+      // Diagnostik, aldrig ett villkor: en paginering som gav upp ska gå att
+      // undersöka i efterhand i stället för att bara se konstig ut.
+      // Samma mönster som `window.__produlogLogoRead`.
+      if (plan.unmeasured.length) {
+        try {
+          window.__produlogPagination = {
+            stalled: true, unmeasuredRuns: plan.unmeasured,
+            runs: runs.length, frames: attempts, at: new Date().toISOString(),
+          };
+        } catch { /* diagnostik får aldrig fälla en rendering */ }
+      }
+    };
+
+    frame = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frame);
   }, [enabled, measuring, runs, pageHeightPx, pagePadding, reserveTop, reserveBottom]);
 
   return { runs, pages, oversizedPages, pageRuns, measuring, measureRefFor };

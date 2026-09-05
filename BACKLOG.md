@@ -2306,6 +2306,61 @@ mätt i browsern mot riktiga stores — 2 sidor → 10, sida 1 = omslag med varu
 innehållsförteckning med elva kapitel och sidnummer.
 
 ---
+id: pagination-stall-hides-products
+status: done
+priority: P1
+tags: [pagination, bug, data-loss, catalog]
+created: 2026-09-05
+---
+## Pagineringen kunde LÅSA SIG — och då låg hela sortimentet på en sida
+**Calles rapport 2026-09-05, goatlane:** *"verkar inte kunna se alla produkter? bara en
+produktkategori trots Table of contents"*. Innehållsförteckningen listade **Sneakers 4 ·
+Accessories 4 · Hats 4 · Gloves 4 · (Uncategorized) —** alltså SAMMA sidnummer för varje kapitel,
+och katalogen visade bara sneakers.
+
+**Vad de sidnumren betyder.** `categoryPageMap` (`DocumentPreview.jsx:434`) mappar varje
+kategorivärde till den FÖRSTA sida där det förekommer. Att alla fyra pekar på sida 4 kan bara
+betyda att alla fyra värdena finns på sida 4 — dvs. att **det bara fanns EN produktsida, med
+samtliga rader på sig**. Sidan renderade de sex kort som fick plats och klippte resten.
+(Uncategorized) saknar nummer eftersom dess cellvärde är tomt och aldrig mappas — konsistent med
+samma förklaring.
+
+**Roten, `useChapterPagination.js:85`:**
+```js
+const items = node ? measureItems(node, run.rows) : null;
+if (!items) return; // "containern inte redo — vänta på nästa mätning"
+```
+Det fanns **ingen nästa mätning**. Effekten kör bara om när dess beroenden ändras, och `measuring`
+var redan `true`. Missades den första bildrutan låstes pagineringen för gott och `pages` behöll
+sitt startvärde — `[rows]`, hela sortimentet på en sida. Racet är verkligt: mätcontainrarna
+renderas bara MEDAN `measuring` är sant (`DocumentPreview.jsx:635`), så första bildrutan efter att
+flaggan slagits på kan komma före deras refs satts.
+Samma "en sida hellre än en felaktig brytning" fanns i kort- och grid-hookarna — de låser sig inte,
+men de klipper tyst.
+
+### ✅ FIXAT 2026-09-05
+* **Nytt försök per bildruta** tills containrarna finns, tak 60 frames (~1 s). `measuring` släpps
+  **alltid** — låsningen kan inte uppstå igen.
+* **`planRunPages`** (ren funktion, `chunkByVisualRows.js`): en körning som inte gick att mäta
+  bidrar med sina rader ändå, flaggad `oversized` så renderaren släpper klippningen. **En utebliven
+  sidbrytning är ett formfel; arton tappade produkter är ett datafel.** Förut avbröts hela
+  utläggningen mitt i loopen, så även FÄRDIGMÄTTA körningar efter den trasiga försvann.
+* Kort- och grid-hookarnas reservutgång flaggas nu oversized i stället för att klippa tyst.
+* `window.__produlogPagination` bär orsaken när något föll tillbaka — samma mönster som
+  `__produlogLogoRead`.
+**Vakt:** `tests/unit/planRunPages.test.js` — 5 test, varav ett bevisar att en omätbar körning inte
+stoppar de andra.
+
+### ⚠️ ÄRLIGT OM VAD SOM INTE ÄR BEVISAT
+**Jag reproducerade inte Calles tillstånd.** En färsk goatlane-import ger rätt katalog (9 sidor,
+fem kapitel, olika sidnummer), och racet gick inte att framkalla ens vid **20× strypt CPU** mot
+prod. Diagnosen vilar på att hans sidnummer bara kan uppstå ur "alla rader på en sida", och att de
+tre kodvägar som producerar det tillståndet är exakt de som fixats.
+**Diskriminatorn som avgör saken:** stod hans sidräknare på **"Page 1 of …"** (med punkter) var det
+kapitel-låsningen; stod det en siffra var det barnantals-mismatchen. Fråga innan kortet räknas som
+helt stängt.
+
+---
 id: cover-title-cannot-be-hidden
 status: done
 priority: P2

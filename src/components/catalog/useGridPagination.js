@@ -54,10 +54,21 @@ export default function useGridPagination({
       const contentHeight = pageHeightPx - pagePadding * 2 - reserveTop - reserveBottom;
       const items = measureItems(grid, rows);
       if (!items) {
-        // Barnantalet matchar inte raderna (ska inte hända) — en sida hellre
-        // än en felaktig brytning.
+        // Barnantalet matchar inte raderna ("ska inte hända") — en sida hellre
+        // än en felaktig brytning. Men flaggad oversized och spårad: utan det
+        // klipps överskottet tyst och katalogen SER komplett ut medan större
+        // delen av sortimentet är borta (Calles goatlane 2026-09-05).
+        // Samma behandling som kort-hooken.
         setPages([rows]);
+        setOversizedPages([true]);
         setMeasuring(false);
+        try {
+          window.__produlogPagination = {
+            stalled: true, reason: 'child-count-mismatch:grid',
+            children: grid.children.length, rows: rows.length,
+            at: new Date().toISOString(),
+          };
+        } catch { /* diagnostik får aldrig fälla en rendering */ }
         return;
       }
 

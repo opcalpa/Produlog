@@ -92,6 +92,60 @@ export function chunkByVisualRows(items, contentHeight) {
   return { chunks, oversized };
 }
 
+/**
+ * Lägg ut ALLA körningars sidor — även när en körning inte gick att mäta.
+ *
+ * 🔑 VARFÖR DEN HÄR FUNKTIONEN FINNS (mätt 2026-09-05, Calles goatlane-katalog).
+ * Kapitel-hooken hade `if (!items) return;` mitt i sin loop, med kommentaren
+ * "containern inte redo — vänta på nästa mätning". Någon nästa mätning fanns
+ * inte: effekten kör bara om när dess beroenden ändras, och `measuring` var
+ * redan `true`. Resultatet var en PERMANENT låsning där `pages` behöll sitt
+ * startvärde — `[rows]`, alltså HELA sortimentet på EN sida. Sidan renderade
+ * de sex kort som fick plats och klippte resten; innehållsförteckningen pekade
+ * på samma sidnummer för varje kapitel, eftersom det bara fanns en produktsida.
+ * 18 av 24 produkter försvann utan ett ord.
+ *
+ * Regeln som följer: **en körning som inte gick att mäta ska bidra med sina
+ * rader ändå**, flaggad som oversized så renderaren släpper klippningen i
+ * stället för att tyst kapa den. Att tappa en sidbrytning är ett formfel; att
+ * tappa arton produkter är ett datafel, och det är alltid värre.
+ *
+ * @param runs [{ rows }] körningar i dokumentordning
+ * @param measured items-array per körning, eller null där mätningen uteblev
+ * @param contentHeight användbar höjd per sida i px
+ * @returns { pages, oversized, pageRuns, unmeasured } — `unmeasured` är index
+ *          på de körningar som föll tillbaka, så anroparen kan säga VARFÖR.
+ */
+export function planRunPages(runs, measured, contentHeight) {
+  const pages = [];
+  const oversized = [];
+  const pageRuns = [];
+  const unmeasured = [];
+
+  for (let i = 0; i < (runs || []).length; i += 1) {
+    const run = runs[i];
+    if (!run?.rows?.length) continue;
+    const items = measured?.[i];
+    if (!items) {
+      // Ingen mätning → ingen brytning. Men raderna följer med, och sidan
+      // märks oversized så ingenting försvinner tyst.
+      unmeasured.push(i);
+      pages.push(run.rows);
+      oversized.push(true);
+      pageRuns.push(i);
+      continue;
+    }
+    const { chunks, oversized: ov } = chunkByVisualRows(items, contentHeight);
+    for (let k = 0; k < chunks.length; k += 1) {
+      pages.push(chunks[k]);
+      oversized.push(ov[k]);
+      pageRuns.push(i);
+    }
+  }
+
+  return { pages, oversized, pageRuns, unmeasured };
+}
+
 /** Läs mätta tal ur en gridcontainers barn. Enda DOM-beroende steget. */
 export function measureItems(container, rows) {
   const children = Array.from(container.children);

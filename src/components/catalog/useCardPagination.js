@@ -61,10 +61,25 @@ export default function useCardPagination({
       const contentHeight = pageHeightPx - pagePadding * 2 - reserveTop - reserveBottom;
       const items = measureItems(grid, rows);
       if (!items) {
-        // Barnantalet matchar inte raderna (ska inte hända) — en sida hellre
+        // Barnantalet matchar inte raderna ("ska inte hända") — en sida hellre
         // än en felaktig brytning.
+        //
+        // 🔑 MEN EN SIDA MED ALLT ÄR INTE GRATIS. Utan oversized-flaggan klipper
+        // renderaren tyst bort allt som inte får plats, och användaren ser en
+        // katalog som SER komplett ut medan större delen av sortimentet är
+        // borta — exakt det som hände i kapitel-hooken (Calles goatlane,
+        // 2026-09-05). Flaggan gör att överskottet syns i stället för att
+        // försvinna, och spåret gör det undersökningsbart.
         setPages([rows]);
+        setOversizedPages([true]);
         setMeasuring(false);
+        try {
+          window.__produlogPagination = {
+            stalled: true, reason: 'child-count-mismatch',
+            children: grid.children.length, rows: rows.length,
+            at: new Date().toISOString(),
+          };
+        } catch { /* diagnostik får aldrig fälla en rendering */ }
         return;
       }
 
