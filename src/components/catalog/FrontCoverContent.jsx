@@ -2,7 +2,7 @@ import { useState } from 'react';
 import useProfileStore from '../../store/useProfileStore';
 import useCatalogPageStore from '../../store/useCatalogPageStore';
 import useCatalogSelectionStore from '../../hooks/useCatalogSelection';
-import { pickTextColor, luminance } from '../../utils/contrast';
+import { pickTextColor, luminance, furnitureColor } from '../../utils/contrast';
 import { pageTextStyle } from '../../lib/pageTextStyle';
 import EditablePageText from './EditablePageText';
 import CoverContactBlock from './CoverContactBlock';
@@ -90,8 +90,24 @@ export default function FrontCoverContent({ documentStyles, pageColors = {}, bar
   const onDark = textOnImage || luminance(bgColor) < 0.45; // image gets the gradient below
   const headingColor = pageColors.customTextColor
     || (onDark ? '#ffffff' : (ds.headerColor || pickTextColor(bgColor)));
-  const eyebrowColor = onDark ? 'rgba(255,255,255,0.82)'
-    : (pageColors.customTextColor || pickTextColor(bgColor, { lightColor: 'rgba(255,255,255,0.82)', darkColor: '#64748b' }));
+  // 🔑 PIGMENT, INTE TRANSPARENS — och mätt, inte antaget.
+  //
+  // Eyebrown har ALDRIG renderats förut: fältet var tomt som default, så
+  // `{(eyebrow || editing) && …}` nedan hoppade över den. Dess färg har därför
+  // aldrig kontrastmätts. I samma sekund som omslaget fick riktig text
+  // (`seedCoverText`, Calle 2026-09-08) föll SEX av tolv design-lint-fall:
+  // 2.32–3.07:1 mot kravet 4.5. Texten avslöjade defekten, den skapade den inte.
+  //
+  // Två fel i den gamla raden, båda kända sedan tidigare på andra ytor:
+  //   · `rgba(255,255,255,0.82)` över en bild är samma fälla som beskrivningens
+  //     opacity-dämpning i CategoryHeader: "en färg som ser dämpad ut på skärm
+  //     är borta i tryck". Titeln bredvid använder solitt #ffffff. Nu gör
+  //     eyebrown det också.
+  //   · På ljust papper stod `#64748b` omätt. `furnitureColor` behåller den
+  //     tysta tonen när den KLARAR 4.5:1 och sänker den bara annars — alltså
+  //     dämpad där det går, läsbar alltid.
+  const eyebrowColor = onDark ? '#ffffff'
+    : (pageColors.customTextColor || furnitureColor(bgColor, pickTextColor(bgColor, { lightColor: '#ffffff', darkColor: '#64748b' }), 4.5));
   // Divider as a shared object type: per-instance override → catalog global →
   // legacy per-page → template fallback (resolveDividerStyle). showRule stays
   // per-page (presence is a page choice; only the STYLE is catalog-wide).
@@ -265,7 +281,9 @@ export default function FrontCoverContent({ documentStyles, pageColors = {}, bar
   // none. Tokyo adds a hairline registration frame.
   if (isTypeLed) {
     const ink = pageColors.customTextColor || pickTextColor(bgColor);
-    const mutedTone = pickTextColor(bgColor, { lightColor: 'rgba(255,255,255,0.7)', darkColor: '#94a3b8' });
+    // Samma mätning som eyebrown ovan: #94a3b8 ger ~2.5:1 på vitt papper och
+    // 70 % vit över en bild är pigmentlös. Tonen behålls när den klarar 4.5:1.
+    const mutedTone = furnitureColor(bgColor, pickTextColor(bgColor, { lightColor: '#ffffff', darkColor: '#94a3b8' }), 4.5);
     const hairline = onDark ? 'rgba(255,255,255,0.22)' : 'rgba(0,0,0,0.14)';
     const motif = ds.accentColor || ink;
     // Ramen är per SIDA med mallen som fallback — samma kaskad som coverLayout
@@ -355,7 +373,9 @@ export default function FrontCoverContent({ documentStyles, pageColors = {}, bar
   if (isBand) {
     const bandBg = '#15110f';
     const bandText = '#ffffff';
-    const bandEyebrow = 'rgba(255,255,255,0.7)';
+    // Bandet är en känd färg — mät mot DEN, inte mot pappret. 70 % vit var en
+    // gissning som höll så länge bandet var mörkt.
+    const bandEyebrow = furnitureColor(bandBg, '#ffffff', 4.5);
     return (
       <div data-cover-root data-cover-zoom={zoom} style={{ position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', background: bandBg, overflow: 'hidden' }}>
         <div style={{ flex: '1 1 60%', position: 'relative', overflow: 'hidden' }}>
