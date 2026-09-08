@@ -2,6 +2,7 @@ import { useState, useRef, useCallback, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import useTableStore from '../../store/useTableStore';
 import useImageStore from '../../store/useImageStore';
+import useUiPrefsStore from '../../store/useUiPrefsStore';
 import useCatalogPageStore from '../../store/useCatalogPageStore';
 import useProfileStore from '../../store/useProfileStore';
 import { CATALOG_TEMPLATES, mapTemplateToDocumentStyles } from '../../data/catalogTemplates';
@@ -17,7 +18,7 @@ import { sampleImageFolders } from '../../data/sampleImages';
 import { parseCSV } from '../../utils/csv';
 import { importProductsForReview, importProductsFromUrl, parseFeedText, brandFromTable } from '../../lib/feedImport';
 import { captureSiteDesign } from '../../lib/brandIngest';
-import { adoptSiteLogo, seedPageHeader, adoptSiteCoverImage, rememberSiteImages } from '../../lib/afterImport';
+import { adoptSiteLogo, seedPageHeader, adoptSiteCoverImage, rememberSiteImages, fetchSiteStory, adoptSiteStoryAndContact } from '../../lib/afterImport';
 import useGuestModal from '../../store/useGuestModal';
 import { startOwnStoreBrand } from '../../lib/guestBrands';
 import { inferColumnTypes } from '../../utils/inferColumnTypes';
@@ -25,6 +26,7 @@ import { mirrorCsvImagesToLibrary } from '../../utils/mirrorCsvImages';
 import { resolveVibe } from '../../agent/vibeRules';
 import { CURATED_PALETTES } from '../../data/palettes';
 import { STYLE_PRESETS, applyStylePreset } from '../../lib/onboardingStyle';
+import { readSite, presetForSite, siteStyleTraits } from '../../lib/coverSignals';
 import { getDemoOnboardingSample } from '../../data/demoOnboardingSample';
 import generateCatalog from '../../agent/generateCatalog';
 import { buildIngestPlan, applyIngestPlan, readDroppedItems, readDirectoryFileList } from '../../agent/ingestFolder';
@@ -635,6 +637,33 @@ function GenerateFlow({ onBack, onSkip, onGenerate, demoMode = false }) {
   // och hon hann döma omslaget innan loggan ens landat.
   // '' | 'loading' | 'found' | 'none' | 'busy'
   const [logoRead, setLogoRead] = useState('');
+  // BUTIKENS EGNA ORD OCH UPPGIFTER — brand story, kontakt, adress.
+  //
+  // Calle 2026-09-07: *"Jag visar hellre en uber snygg katalog från start även
+  // för guests … med Brand Story, Collection page, Fonts osv."* Fram till nu
+  // nådde den här skörden bara den inloggade dörren (`finishImport` →
+  // `adoptSiteIdentity`), så gästens katalog saknade kontaktblock på omslaget
+  // och fick Brand story-sidan SLÄCKT av `pruneEmptySpecialPages` — sidan var
+  // ju tom, eftersom ingen fyllt den.
+  //
+  // Hämtas parallellt med designavläsningen (eget endpoint, ingen
+  // browser-rendering, egen budget, eget fel). Barnet HÅLLER svaret och visar
+  // det i kvittot; `runGenerate` (föräldern) är den enda som SKRIVER, och den
+  // gör det efter genereringen. Det är avsiktligt: `resetForGuest()` nollar
+  // profilen mitt i genereringen, så allt som skrivits före är borta — och en
+  // skrivning från den här promisen hade varit ett lopp mot just den raden.
+  const siteStoryRef = useRef(null);
+  const [storyRead, setStoryRead] = useState('');   // '' | 'loading' | 'found' | 'none'
+  // wow-generate-single-door: de övriga dörrarna VISKAR tills de kallas fram.
+  // Inte borttagna (skyddsräcke 1 + WOW-grinden skär i synlighet, aldrig i
+  // existens) — de ligger bakom var sin textlänk och fälls upp PÅ PLATS.
+  const [showFiles, setShowFiles] = useState(false);
+  const [showSteer, setShowSteer] = useState(false);
+  // 🔑 "HON HAR RÖRT DET" MÅSTE BETYDA HON, INTE VI. Vakten läste först
+  // `brandName` som bevis — men det fältet FÖRIFYLLS ur feeden (rad ~736), så
+  // varenda butiksimport fällde upp hela stilblocket av sig själv och ytan var
+  // tillbaka där den började. Bara hennes egna tangenttryck och klick räknas.
+  const [steerTouched, setSteerTouched] = useState(false);
   const autoRan = useRef(false);
 
   const readFile = (file) => {
@@ -760,6 +789,15 @@ function GenerateFlow({ onBack, onSkip, onGenerate, demoMode = false }) {
       if (value !== 'sample' && /^https?:\/\/|^[a-z0-9-]+\./i.test(value)) {
         const cap = String(value).startsWith('http') ? value : `https://${value}`;
         setLogoRead('loading');
+        // Butikens ord och uppgifter — parallellt, aldrig blockerande. Svaret
+        // HÅLLS här och skickas med till `runGenerate`; hinner det inte fram
+        // före klicket hämtar föräldern det själv, så en snabb besökare aldrig
+        // förlorar berättelsen bara för att hon var snabb.
+        setStoryRead('loading');
+        fetchSiteStory(cap).then((data) => {
+          siteStoryRef.current = data;
+          setStoryRead(data?.story?.text ? 'found' : 'none');
+        }).catch(() => setStoryRead('none'));
         // `skipVlm`: allt som konsumeras nedan (logo + de tre färgerna) är
         // DOM-burna fält. VLM-halvan kostade pengar och sekunder för ett svar
         // ingen läser — och sekunderna var själva buggen, se nedan.
@@ -829,7 +867,7 @@ function GenerateFlow({ onBack, onSkip, onGenerate, demoMode = false }) {
     if (!hasData || busy) return;
     setBusy(true);
     // Deterministic (0 credits) — defer a tick so the button state paints first.
-    setTimeout(() => onGenerate(csvText, vibe.trim(), brandName.trim(), imgManifest, preset, feedTable, siteIdentity, ownHost), 30);
+    setTimeout(() => onGenerate(csvText, vibe.trim(), brandName.trim(), imgManifest, preset, feedTable, siteIdentity, ownHost, siteStoryRef.current), 30);
   };
 
   // Demo shortcut: load a canned CSV + image set (some filenames lack the SKU)
@@ -852,6 +890,7 @@ function GenerateFlow({ onBack, onSkip, onGenerate, demoMode = false }) {
   // its prefilled words, if untouched).
   const presetVibe = (p) => (p?.vibeKey ? t(p.vibeKey) : p?.vibe) || '';
   const pickPreset = (p) => {
+    setSteerTouched(true);
     const cur = vibe.trim();
     if (preset === p.id) {
       setPreset(null);
@@ -866,6 +905,78 @@ function GenerateFlow({ onBack, onSkip, onGenerate, demoMode = false }) {
   const field = { width: '100%', fontSize: 13, padding: '11px 12px', background: 'var(--bg)', border: '1px solid var(--rule-2)', color: 'var(--fg)', fontFamily: 'inherit', marginTop: 6 };
   const label = { fontSize: 9 };
 
+  // ── wow-generate-single-door ──────────────────────────────────────────────
+  //
+  // MÄTT 2026-09-07 (/demo, ovanför vikningen): 13 handlingar som startar ett
+  // flöde, varav TVÅ i acid — "Try it with sample data" ÖVER dörren och
+  // "Generate" under. Två promotade handlingar, och den första ledde bort från
+  // hennes egen data. Ändå var allt utom adressen redan `(optional)`:
+  // `disabled={!hasData}` betyder att EN giltig URL räcker. Formuläret såg ut
+  // som en enkät och fylldes i som en enkät.
+  //
+  // Ytan har nu EN promotad handling (adressen → kvittot → knappen) och två
+  // viskrader. Ingen dörr är borttagen.
+
+  // Skörden, som kvitto. Varje rad har sin EGEN vakt och renderas bara när
+  // saken faktiskt kom med — ett kvitto som lovar mer än flödet levererar är
+  // exakt den lögn kvittot finns för att avskaffa (samma regel som loggans).
+  //
+  // ⚠️ VARFÖR INTE "brand story" OCH "kontaktuppgifter" HÄR: den här dörren
+  // hämtar dem inte. `finishImport` → `adoptSiteIdentity` (story, kontakt,
+  // sidor) anropas BARA från `ImportFromUrlDialog`, alltså den inloggade
+  // URL-dörren. Se kortet `generate-door-misses-story-and-contact`.
+  const moodImages = feedTable?.coverCandidates?.length || 0;
+  const siteStyle = (() => {
+    if (!siteIdentity?.spec) return '';
+    try {
+      const id = presetForSite(readSite(siteIdentity.spec));
+      const p = id && STYLE_PRESETS.find((x) => x.id === id);
+      return p ? t(p.labelKey) : '';
+    } catch { return ''; }
+  })();
+  const harvestLine = (key, text) => (
+    <div key={key} className="pl-mono" style={{ fontSize: 11, marginTop: 4, color: 'var(--fg-3)', lineHeight: 1.5 }}>{text}</div>
+  );
+
+  const generateButton = (
+    <button
+      onClick={run}
+      disabled={!hasData || busy}
+      className={hasData && !busy ? 'pl-btn pl-btn-acid pl-btn-caps pl-btn-lg' : 'pl-btn pl-btn-line pl-btn-caps pl-btn-lg'}
+      // The disabled state used to be 11px faint text (opacity 0.5) that
+      // read as "off", so users hunted for the real button (cowork fynd 7).
+      // Give it button presence: full lg size + a filled bg so it reads as
+      // the primary action, waiting for data.
+      style={{ width: '100%', opacity: hasData && !busy ? 1 : 0.72, pointerEvents: hasData && !busy ? 'auto' : 'none', ...(hasData && !busy ? {} : { background: 'var(--bg-2)' }) }}
+    >
+      {busy ? t('obBuilding') : t('obGenerateCta')}
+    </button>
+  );
+
+  // En viskning: ledtext + textlänkar på EN rad. Samma form som tomvyns onramp
+  // (`EmptyTableOnramp`), så de två förstavyerna talar samma språk.
+  // Ett block hon RÖRT förblir synligt oavsett viskningen — annars kunde en
+  // släppt fil eller en vald stil försvinna bakom en textlänk.
+  const filesOpen = showFiles || !!csvMeta || !!imgMeta || imgScanning;
+  const steerOpen = showSteer || steerTouched;
+
+  const whisper = (lead, links) => (
+    <div className="pl-mono" style={{ fontSize: 10.5, color: 'var(--fg-3)', marginBottom: 10, lineHeight: 1.7 }}>
+      <span className="pl-fg-4">{lead}</span>{' '}
+      {links.map((l, i) => (
+        <span key={l.key}>
+          {i > 0 && <span className="pl-fg-4"> · </span>}
+          <button
+            type="button"
+            onClick={l.onClick}
+            className="pl-btn"
+            style={{ fontSize: 10.5, padding: 0, background: 'none', border: 0, color: 'var(--fg-2)', textDecoration: 'underline', cursor: 'pointer' }}
+          >{l.label}</button>
+        </span>
+      ))}
+    </div>
+  );
+
   return (
     <div className="pl-root" style={{ position: 'fixed', inset: 0, zIndex: 9999, display: 'flex', flexDirection: 'column' }}>
       <TopBar onSkip={onSkip} />
@@ -877,17 +988,10 @@ function GenerateFlow({ onBack, onSkip, onGenerate, demoMode = false }) {
             title={<>{t('obGenerateTitleA')}<span className="pl-acid">{t('obGenerateTitleHi')}</span>{t('obGenerateTitleB')}</>}
             body={t('obGenerateBody')}
           />
-          {/* Demo shortcut: one click loads sample data so the whole flow (incl.
-              the Fas 4a verifying dialog) runs without an upload or account. */}
-          {demoMode && (
-            <button
-              onClick={loadDemoSample}
-              className="pl-btn pl-btn-caps"
-              style={{ fontSize: 11, marginBottom: 20, padding: '10px 16px', background: 'var(--accent)', color: 'var(--bg)', border: 0, width: '100%' }}
-            >
-              {t('obDemoTrySample')}
-            </button>
-          )}
+          {/* wow-generate-single-door: exempeldatan låg här som en acid-knapp
+              ÖVER dörren — den andra promotade handlingen på ytan, och den
+              enda som ledde bort från besökarens egen data. Den finns kvar,
+              som textlänken "exempeldata" i viskraden under fältet. */}
           {/* Butiks-/feed-dörren ligger FÖRST sedan 2026-08-25. Den var
               tidigare ett "eller" under CSV-ytan, vilket gjorde kalkylarket
               till huvudnumret — och kalkylarket är den svårare vägen: en
@@ -930,6 +1034,15 @@ function GenerateFlow({ onBack, onSkip, onGenerate, demoMode = false }) {
                     {logoRead === 'failed' && t('obLogoReadFailed')}
                   </div>
                 )}
+                {/* SKÖRDEN — kvittot är förhandsvisningen av WOW:et. Bara
+                    det som FAKTISKT kom med; varje rad har sin egen vakt. */}
+                {moodImages > 0 && harvestLine('mood', t('obHarvestImages', moodImages))}
+                {siteIdentity?.spec?.accentColor && harvestLine('colors', t('obHarvestColors'))}
+                {siteStyle && harvestLine('style', t('obHarvestStyle', siteStyle))}
+                {storyRead === 'found' && harvestLine('story', t('obHarvestStory'))}
+                {/* Knappen ligger I rutan, där blicken redan vilar — samma
+                    skäl som loggans kvitto flyttades hit 2026-09-03. */}
+                <div style={{ marginTop: 14 }}>{generateButton}</div>
                 <button
                   type="button"
                   onClick={() => { setFeedTable(null); setFeedMeta(null); }}
@@ -970,18 +1083,8 @@ function GenerateFlow({ onBack, onSkip, onGenerate, demoMode = false }) {
                     {feedState.loading ? t('obFeedFetching') : t('obFeedFetch')}
                   </button>
                 </div>
-                {/* Ingen egen feed till hands ska inte vara en återvändsgränd —
-                    då blir exempelfeeden vägen vidare i stället för att
-                    besökaren stänger fliken. */}
-                <button
-                  type="button"
-                  onClick={() => fetchFeed('sample')}
-                  disabled={feedState.loading}
-                  className="pl-btn pl-btn-caps pl-fg-3"
-                  style={{ fontSize: 10, marginTop: 10 }}
-                >
-                  {t('obFeedTrySample')}
-                </button>
+                {/* Exempelfeeden bor numera i viskraden under rutan — här
+                    stod den som en tredje knapp i själva inmatningen. */}
                 {feedState.error && (
                   <p className="pl-mono" role="alert" style={{ fontSize: 11, color: 'var(--bad)', marginTop: 10, lineHeight: 1.5 }}>
                     {feedState.error}
@@ -998,7 +1101,26 @@ function GenerateFlow({ onBack, onSkip, onGenerate, demoMode = false }) {
               </>
             )}
           </div>
+          {/* DE TVÅ VISKRADERNA. Allt som inte är adressen bor här: de andra
+              dörrarna, och spakarna som skjutsar känslan. Ett block som hon
+              redan rört (en släppt fil, en vald stil) förblir uppfällt — annars
+              hade hennes eget arbete kunnat försvinna bakom en länk. */}
+          {!feedMeta && whisper(t('obNoStoreLead'), [
+            // Länken FÄLLER UPP rutan, den öppnar inte filväljaren åt henne:
+            // en OS-dialog som hoppar upp ur en liten textlänk är abrupt, och
+            // den stjäl dessutom drag-and-drop-målet från den som hellre
+            // släpper filen. Rutan är dagens, oförändrad, och klickas som förr.
+            { key: 'csv', label: t('obWhisperSpreadsheet'), onClick: () => setShowFiles(true) },
+            { key: 'img', label: t('obWhisperImages'), onClick: () => setShowFiles(true) },
+            { key: 'sample', label: t('obWhisperSample'), onClick: () => (demoMode ? loadDemoSample() : fetchFeed('sample')) },
+          ])}
+          {whisper(t('obSteerLead'), [
+            { key: 'style', label: t('obWhisperStyle'), onClick: () => setShowSteer(true) },
+            { key: 'vibe', label: t('obWhisperVibe'), onClick: () => setShowSteer(true) },
+            { key: 'name', label: t('obWhisperName'), onClick: () => setShowSteer(true) },
+          ])}
           {/* CSV dropzone — nu andrahandsvägen, för den som redan HAR en fil. */}
+          {filesOpen && (<>
           <div className="pl-mono pl-caps pl-fg-3" style={{ ...label, marginBottom: 6 }}>{t('obCsvOrLabel')}</div>
           <div
             onClick={() => fileRef.current?.click()}
@@ -1059,9 +1181,11 @@ function GenerateFlow({ onBack, onSkip, onGenerate, demoMode = false }) {
               </>
             )}
           </div>
+          </>)}
           {/* onboarding-visual-style-presets: pick a look graphically — each sets
               a template + curated palette in one click. Complements (doesn't
               replace) the free-text vibe below. */}
+          {steerOpen && (<>
           <div className="pl-mono pl-caps pl-fg-3" style={{ ...label, marginBottom: 8 }}>{t('obPresetLabel')} <span className="pl-fg-4">{t('obOptional')}</span></div>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 8, marginBottom: 18 }}>
             {STYLE_PRESETS.map((p) => {
@@ -1093,7 +1217,7 @@ function GenerateFlow({ onBack, onSkip, onGenerate, demoMode = false }) {
           <div className="pl-mono pl-caps pl-fg-3" style={label}>{t('obVibeOptLabel')} <span className="pl-fg-4">{t('obOptional')}</span></div>
           <input
             value={vibe}
-            onChange={(e) => { setVibe(e.target.value); if (preset) setPreset(null); }}
+            onChange={(e) => { setSteerTouched(true); setVibe(e.target.value); if (preset) setPreset(null); }}
             placeholder={t('obVibePlaceholder')}
             style={{ ...field, marginBottom: 18 }}
           />
@@ -1101,22 +1225,14 @@ function GenerateFlow({ onBack, onSkip, onGenerate, demoMode = false }) {
           <div className="pl-mono pl-caps pl-fg-3" style={label}>{t('obBrandNameLabel')} <span className="pl-fg-4">{t('obOptional')}</span></div>
           <input
             value={brandName}
-            onChange={(e) => setBrandName(e.target.value)}
+            onChange={(e) => { setSteerTouched(true); setBrandName(e.target.value); }}
             placeholder={t('obBrandPlaceholder')}
             style={{ ...field, marginBottom: 28 }}
           />
-          <button
-            onClick={run}
-            disabled={!hasData || busy}
-            className={hasData && !busy ? 'pl-btn pl-btn-acid pl-btn-caps pl-btn-lg' : 'pl-btn pl-btn-line pl-btn-caps pl-btn-lg'}
-            // The disabled state used to be 11px faint text (opacity 0.5) that
-            // read as "off", so users hunted for the real button (cowork fynd 7).
-            // Give it button presence: full lg size + a filled bg so it reads as
-            // the primary action, waiting for data.
-            style={{ width: '100%', opacity: hasData && !busy ? 1 : 0.72, pointerEvents: hasData && !busy ? 'auto' : 'none', ...(hasData && !busy ? {} : { background: 'var(--bg-2)' }) }}
-          >
-            {busy ? t('obBuilding') : t('obGenerateCta')}
-          </button>
+          </>)}
+          {/* Knappen står här bara när kvittot INTE bär den (ingen feed ännu,
+              eller ett släppt kalkylark). EN knapp på ytan, aldrig två. */}
+          {!feedMeta && generateButton}
         </div>
       </div>
       <input ref={fileRef} type="file" accept=".csv,text/csv" style={{ display: 'none' }} onChange={(e) => { readFile(e.target.files?.[0]); e.target.value = ''; }} />
@@ -1603,7 +1719,7 @@ export default function OnboardingWizard({ onComplete, demoMode = false }) {
 
   // "Generate from a spreadsheet" path — runs the deterministic conductor
   // (0 credits) end-to-end, then lands the user in the finished catalog.
-  const runGenerate = useCallback((csvText, vibe, brandNameInput, imageManifest, stylePreset, feedTable, siteIdentity, ownHost) => {
+  const runGenerate = useCallback((csvText, vibe, brandNameInput, imageManifest, stylePreset, feedTable, siteIdentity, ownHost, siteStory) => {
     try {
       // 🔑 HENNES ARBETE MÅSTE HAMNA DÄR DET INTE RADERAS (kort
       // `demo-save-loses-the-work`, Calle 2026-09-04: "borde finnas tydlig
@@ -1649,6 +1765,33 @@ export default function OnboardingWizard({ onComplete, demoMode = false }) {
         // guestMode:true keeps demo images out of IDB; hydrated:true stops a
         // late hydrate from re-populating them.
         useImageStore.setState({ folders: [], guestMode: true, hydrated: true });
+        // 🔑 OCH PEKAREN TILL BILDMAPPEN MÅSTE FÖLJA MED (Calle 2026-09-07,
+        // goatlane från gästens startsida: INGA produktbilder, bara
+        // bokstavscirklar).
+        //
+        // MÄTT: katalogen slår upp produktbilder i de mappar
+        // `catalogProductImageType` pekar ut (`useImageLookup`) — en FOLDER-ID,
+        // inte "alla bilder". Ett demo-varumärke sätter den till sin egen
+        // seed-mapp (useWorkspaceStore:118 — vars kommentar beskriver exakt det
+        // här felet för varumärkesbyten). Raden ovanför kastar mapparna, men
+        // pekaren stod kvar på det raderade demo-varumärkets id, och de nyss
+        // speglade goatlane-bilderna låg i en mapp ingen tittade i.
+        // Auto-detekteringen i CatalogPage räddade inget: den kör BARA när
+        // pekaren är `null` ("aldrig satt"), och den var satt — till en död id.
+        // `null` betyder alltså "hitta rätt mapp åt mig", och det är vad en
+        // färsk gästgenerering behöver.
+        // Och KOLUMNVALET med — av exakt samma skäl, fast värre: det är en lista
+        // med INDEX (`catalogSelectedColumns`), och index 5 i Majas tabell är en
+        // helt annan kolumn än index 5 i goatlanes. Ett val som överlevde från
+        // förra varumärket pekar alltså på godtyckliga kolumner i den nya
+        // tabellen — Calle 2026-09-07: "det verkade vara fel sorts bildkolumn
+        // som var aktiverad som start efter URL-importen". `null` = auto-valt,
+        // alltså "välj åt mig ur den här tabellen".
+        useUiPrefsStore.setState({
+          catalogProductImageType: null,
+          catalogCategoryImageType: null,
+          catalogSelectedColumns: null,
+        });
       }
       // En feed kommer FÄRDIGTYPAD (feedToTypedTable → typeTable + specens egen
       // kunskap om `link`/`image_link`). Att serialisera den till CSV och låta
@@ -1671,7 +1814,43 @@ export default function OnboardingWizard({ onComplete, demoMode = false }) {
           colors: [siteIdentity.spec.bgColor, siteIdentity.spec.textColor, siteIdentity.spec.accentColor].filter(Boolean),
         } : {}),
       } : undefined;
-      const { decisions } = generateCatalog({ ...source, vibe, brandProfile });
+      // 🔑 DEN TOMMA VIBEN FYLLS AV SAJTEN (`signals-fill-empty-vibe`).
+      //
+      // MÄTT 2026-09-07: `resolveVibe('')` faller till `nordic-minimal` "som
+      // standard" (`vibeRules.js:128`) — goatlane och en apotekare fick samma
+      // mall, trots att SAMMA svar bar deras uppmätta form. Formuläret bad
+      // därför människan om looken (`obGenerateBody`: "describe the look")
+      // som maskinen redan mätt och slängde. Samma defektklass som loggan,
+      // story-sidan och kontakten: vi hämtar det, det når aldrig fram.
+      //
+      // Bryggan är inert så fort hon sagt något själv: skriven vibe eller
+      // valt stilkort vinner, och en osäker avläsning (botvägg, samtyckesruta)
+      // ger `null` → dagens standard, oförändrad. Presetet appliceras via
+      // EXAKT samma väg som ett klick på kortet — ingen ny skrivväg.
+      let effVibe = vibe;
+      let effPreset = stylePreset;
+      let siteTraits = [];
+      if (!effVibe && !effPreset && siteIdentity?.spec) {
+        try {
+          const site = readSite(siteIdentity.spec);
+          const picked = presetForSite(site);
+          const preset = picked && STYLE_PRESETS.find((x) => x.id === picked);
+          if (preset) {
+            effVibe = preset.vibe;
+            effPreset = preset.id;
+            siteTraits = siteStyleTraits(site.signals);
+          }
+        } catch { /* formen är en förbättring, aldrig ett villkor */ }
+      }
+      const { decisions } = generateCatalog({ ...source, vibe: effVibe, brandProfile });
+      // Skälet ska säga VARIFRÅN mallen kom. Utan den här raden står det
+      // "Valde Editorial för 'bold editorial magazine, high contrast'" — ord
+      // hon aldrig skrivit, alltså en gåta i stället för en förklaring.
+      // Display-only: rälsen visar `reason` på hover.
+      if (siteTraits.length) {
+        const tmpl = decisions?.find((d) => d.key === 'template');
+        if (tmpl) tmpl.reason = `Valde ${tmpl.value} ur din sajt: ${siteTraits.join(', ')}`;
+      }
       // Butikens egna miljöbilder slår packshoten dirigenten just valde. Samma
       // gardade dörr som verktygets importväg — den byter BARA ut vårt sämsta
       // förslag, aldrig en bild hon valt.
@@ -1684,7 +1863,34 @@ export default function OnboardingWizard({ onComplete, demoMode = false }) {
       // onboarding-visual-style-presets: a chosen preset applies its template +
       // curated palette AFTER the engine's vibe pick (the preset is the explicit
       // choice → it wins). Same public engine as the manual Design panel.
-      if (stylePreset) applyStylePreset(stylePreset);
+      if (effPreset) applyStylePreset(effPreset);
+      // ── BUTIKENS EGNA ORD OCH UPPGIFTER (Calles beslut 2026-09-07: gästen
+      // ska få samma katalog som den inloggade) ──────────────────────────────
+      //
+      // MÄTT samma dag: `adoptSiteIdentity` — den som skriver brand story,
+      // kontaktuppgifter och TÄNDER sidorna — hade exakt EN anropare i hela
+      // repot (`finishImport`, bara från den inloggade importdialogen). Gästens
+      // dörr hämtade logga och färger själv men aldrig det här. Tre symptom, en
+      // rot: ingen story → Brand story-sidan släcktes som tom, inga
+      // kontaktfält → inget kontaktblock på omslaget.
+      //
+      // 🔑 HÄR, INTE TIDIGARE. `resetForGuest()` några rader upp nollar
+      // profilen; allt som skrivits före den raden är borta. Och HÄR, INTE
+      // SENARE: `pruneEmptySpecialPages` nedan släcker Brand story-sidan som
+      // "tom" — skrivningen måste hinna först. `adoptSiteStoryAndContact`
+      // tänder sedan sidan själv, så ordningen håller även om prune hann före.
+      const storyUrl = siteIdentity?.url || '';
+      const writeStory = (data) => {
+        if (!data) return;
+        try { adoptSiteStoryAndContact(data, storyUrl, { fresh: true }); } catch { /* en förbättring, aldrig ett villkor */ }
+      };
+      if (siteStory) {
+        writeStory(siteStory);
+      } else if (storyUrl) {
+        // Klicket hann före hämtningen. Då hämtar vi den här — fire-and-forget,
+        // efter genereringen, så den inte kan hamna före `resetForGuest`.
+        fetchSiteStory(storyUrl).then(writeStory).catch(() => { /* katalogen är hel ändå */ });
+      }
       // Släck specialsidor som skulle bli TOMMA (`ur-goatlane-empty-collection-page`).
       // Måste ligga EFTER generateCatalog: det är den som skriver varumärkets
       // profil, och det är profilen sidorna hämtar sitt innehåll ur. Frågar
@@ -1702,7 +1908,7 @@ export default function OnboardingWizard({ onComplete, demoMode = false }) {
       });
       // Hand the conductor's decisions + the vibe to the catalog review rail
       // (the vibe feeds the optional "Refine with AI" action there).
-      useGenerationStore.getState().setDecisions(decisions || [], vibe || '');
+      useGenerationStore.getState().setDecisions(decisions || [], effVibe || '');
       // onboarding-image-step: import the dropped product images into the
       // library and link them to products by SKU-in-filename — WITHOUT moving
       // anything and WITHOUT re-synthesizing the table (the CSV is the data
@@ -1730,7 +1936,7 @@ export default function OnboardingWizard({ onComplete, demoMode = false }) {
         if (unmatched.length && products.length) {
           const unmatchedImgs = newImgs.filter((i) => unmatched.includes(i.id));
           const suggestions = suggestImageMatches(unmatchedImgs, products);
-          useGenerationStore.getState().setDecisions(decisions || [], vibe || '');
+          useGenerationStore.getState().setDecisions(decisions || [], effVibe || '');
           setPendingImageVerify({ suggestions, products });
           return; // wait for the verifying step — don't finish/navigate yet
         }

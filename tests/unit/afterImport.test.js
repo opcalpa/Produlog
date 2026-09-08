@@ -330,6 +330,27 @@ describe('adoptSiteStoryAndContact — skriver, tänder rutan OCH sidan', () => 
     });
   });
 
+  // 🔑 ORDNINGEN GÄSTDÖRREN HÄNGER PÅ (Calles beslut 2026-09-07: gästen ska få
+  // samma katalog som den inloggade). `runGenerate` kör
+  // `pruneEmptySpecialPages` i samma svep som genereringen — den SLÄCKER Brand
+  // story-sidan därför att den är tom, vilket den är tills den här funktionen
+  // har skrivit texten. Invarianten som gör vägen säker oavsett vem som hinner
+  // först: adoptionen tänder sidan SJÄLV, även efter en prune.
+  it('tänder Brand story-sidan även när prune hunnit släcka den först', () => {
+    const cps = useCatalogPageStore.getState();
+    cps.pruneEmptySpecialPages((page) => {
+      const p = useProfileStore.getState();
+      if (page.type === 'brand') return !!(p.brandStory || p.brandImage);
+      return true;
+    });
+    expect(useCatalogPageStore.getState().specialPages.page_brand?.enabled).toBe(false);
+
+    const out = adoptSiteStoryAndContact(DATA, 'https://goatlane.com', { fresh: true });
+    expect(out.story).toBe(true);
+    expect(useCatalogPageStore.getState().specialPages.page_brand?.enabled).toBe(true);
+    expect(out.pages).toContain('page_brand');
+  });
+
   it('skriver berättelsen, rubriken som tagline och en bild', () => {
     const out = adoptSiteStoryAndContact(DATA, 'https://goatlane.com', { fresh: true });
     const p = useProfileStore.getState();

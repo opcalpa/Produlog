@@ -467,6 +467,37 @@ export function adoptSiteStoryAndContact(data, ref, { fresh = false } = {}) {
 // Fälten som får skrivas ur `social{}` — listan är profilens, inte serverns, så
 // ett nytt fält på serversidan aldrig kan skapa ett okänt profilfält.
 
+/**
+ * Butikens om-sida → dess egna ord och uppgifter. BARA hämtningen.
+ *
+ * 🔑 LYFT UR `adoptSiteIdentity` 2026-09-07 för att den INLOGGADE dörren var
+ * den enda som kunde nå den. Gästens generate-dörr hämtade logga och färger
+ * själv men aldrig det här — och därför fick gästen en katalog utan brand
+ * story, utan kontaktuppgifter och med en släckt Collection-sida, medan en
+ * inloggad fick allt ur samma butik (Calles mätning 2026-09-07: `finishImport`
+ * → `adoptSiteIdentity` hade exakt EN anropare i hela repot).
+ *
+ * Använder ingen browser-rendering och kan därför aldrig fastna i kön som tar
+ * logotypen. Faller den är katalogen ändå hel — `null` är ett giltigt svar.
+ *
+ * @returns {Promise<object|null>} { story, images, website, social, address, email }
+ */
+export async function fetchSiteStory(url) {
+  const clean = String(url || '').trim();
+  if (!clean) return null;
+  const target = /^https?:\/\//i.test(clean) ? clean : `https://${clean}`;
+  try {
+    const res = await fetch('/api/site-story', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ url: target }),
+    });
+    if (!res.ok) return null;
+    return await res.json();
+  } catch {
+    return null;
+  }
+}
+
 export async function adoptSiteIdentity(url, { headers = [], rows = [], fresh = false } = {}) {
   // `reason` finns för att den här funktionen är FIRE-AND-FORGET: ingen väntar
   // på svaret, så ett tyst `return out` är en händelse som aldrig kan
@@ -528,12 +559,8 @@ export async function adoptSiteIdentity(url, { headers = [], rows = [], fresh = 
   // här hämtningen använder ingen browser-rendering och kan därför inte drabbas
   // av kön som tog logotypen i morse. Faller den är katalogen ändå hel.
   try {
-    const res = await fetch('/api/site-story', {
-      method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ url: target }),
-    });
-    if (res.ok) {
-      const data = await res.json();
+    const data = await fetchSiteStory(target);
+    if (data) {
       const got = adoptSiteStoryAndContact(data, target, { fresh });
       out.story = got.story;
       out.contactFields = got.contact;
