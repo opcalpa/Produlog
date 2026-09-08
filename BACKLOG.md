@@ -14,6 +14,618 @@ TVÅ HÅRDA SKYDDSRÄCKEN (gäller alla agent-kort nedan):
 1. ADDITIVT, ALDRIG DESTRUKTIVT. Det manuella läget (dagens editor) lämnas 100% intakt. Dirigenten skriver BARA via befintliga publika store-actions (loadCatalogState/setDocumentStyle/setBrandColors osv) — ingen parallell renderare, ingen ny datamodell. "Börja tomt (manuellt)" finns kvar som likvärdigt val. Manuellt läge ÄR kurationsytan.
 2. DETERMINISTISK FÖRST, LLM VALFRI, SERVER-NYCKEL, MÄTT. Grundgenerering = ren kod = 0 credits (CSV-parse, infer, mall, paginering, auto-bildval, brand). Vibe→mall via nyckelords-regeltabell, ingen LLM i grundläget. AI = opt-in "Förfina med AI", EN liten bounded Haiku-call (inte agent-loop), server-side på Calles nyckel (betatestare matar aldrig nycklar), med cache + rate-limit + meter. Budget-skydd är ett krav, inte en eftertanke.
 
+## ▶ GÄSTENS KATALOG SKA TAPPA HAKAN 2026-09-07 natt — Calles beslut
+
+Calle: *"Jag visar hellre en uber snygg katalog från start även för guests, som får dom att tappa
+hakan lite, med Brand Story, Collection page, Fonts osv. vi klipper ju ändå på antal produkter,
+och kommer alltid vara andra justeringar som användare/gäster vill göra, som ska kräva inloggat
+konto ändå, så är inte orolig där."*
+
+**Beslutet upphäver frågan om gästen ska få mindre.** Taket på 24 produkter är grinden; skörden är
+det inte. Korten nedan är vad som faktiskt återstod, mätt.
+
+---
+id: guest-generate-harvests-story-and-contact
+status: done
+priority: P1
+tags: [ingest, wow, onboarding, growth]
+created: 2026-09-07
+---
+## Gästens dörr skördar nu butikens ord och uppgifter — samma katalog som den inloggade får
+**Roten (mätt 2026-09-07):** `adoptSiteIdentity` — den som skriver brand story, kontaktuppgifter
+och TÄNDER sidorna — hade exakt EN anropare i hela repot: `finishImport`, bara från
+`ImportFromUrlDialog`. Generate-dörren (gästens startsida, /demo, onboardingen) hämtade logga och
+färger själv men aldrig det här. Tre symptom, en rot: ingen story → Brand story-sidan släcktes som
+tom av `pruneEmptySpecialPages`, inga kontaktfält → inget kontaktblock på omslaget.
+
+**Byggt:**
+1. Hämtningen är utlyft till `fetchSiteStory(url)` i `afterImport.js` — EN källa, delad av båda
+   dörrarna (den inloggade vägen använder den nu i stället för sin inline-kopia, oförändrat beteende).
+2. Wizarden startar den parallellt med designavläsningen när feeden lyckats — eget endpoint, ingen
+   browser-rendering, kan därför aldrig fastna i kön som tar logotypen.
+3. **🔑 Barnet HÅLLER svaret, föräldern SKRIVER det.** Skrivningen sker i `runGenerate`, EFTER
+   `generateCatalog` och FÖRE `pruneEmptySpecialPages`. Båda gränserna är fällor, och båda är
+   mätta: `resetForGuest()` nollar profilen mitt i genereringen (allt skrivet före är borta), och
+   prune släcker Brand story-sidan som "tom" tills texten finns. Hann klicket före hämtningen
+   hämtar föräldern själv, efter genereringen — så en snabb besökare aldrig förlorar berättelsen.
+4. Kvittot på generate-ytan visar den nu: *"din brand story, med dina egna ord ✓"* — skörden syns
+   innan hon trycker.
+
+**Test:** `tests/unit/afterImport.test.js` — nytt fall som pinnar invarianten som gör ordningen
+säker oavsett vem som hinner först: adoptionen tänder Brand story-sidan SJÄLV, även efter att
+prune redan släckt den. Hela sviten grön (882), e2e på generate-ytan grön.
+
+⚠️ **Verifieras i prod efter deploy** — dev-servern har ingen `/api`.
+
+---
+id: wrong-image-column-active-after-import
+status: done
+priority: P1
+tags: [bugfix, ingest, images, table]
+created: 2026-09-07
+---
+## Fel bildkolumn var aktiv efter URL-import — TVÅ defekter, ingen av dem i renderaren
+**Calles rapport:** *"det verkade vara fel sorts bildkolumn som var aktiverad som start efter
+URL-importen, behövde aktivera en annan bildkolumn och då funkade bilderna i katalogen, vi måste ju
+kunna ha rätt kolumner aktiverade direkt efter URL import väl."*
+
+Kortets hjältebild tas ur den FÖRSTA VALDA bildkolumnen (`PreviewCards:113`, hård regel: en
+hjälte per kort). Renderaren gjorde alltså rätt på fel indata. Felet låg i vad som VALDES, och det
+var två oberoende saker:
+
+**1. Standardvalet läste position i stället för roll.** `CatalogPage:211` tog
+`allIndices.find(h.type === 'image-library')` — första bildkolumnen efter POSITION. Men rollen är
+känd sedan importen: feed-adaptern sätter `Bild → main` och `Fler bilder → angle` (KNOWN_TYPES i
+googleFeed.js, med en egen kommentar om varför just det paret måste skiljas åt). Vann `Fler bilder`
+blev hjälten en cell som ofta bär FLERA URL:er eller är tom — alltså en trasig bild, alltså
+bokstavscirkel. Svaret fanns i datat; ingen läste det. **Fixat:** kolumnen med rollen `main` vinner,
+med första bildkolumnen som fallback (hellre en bild än ingen).
+
+**2. Kolumnvalet överlevde från förra varumärket — som INDEX.** `catalogSelectedColumns` är en
+lista med kolumnindex och nollställs ingenstans: inte vid varumärkesbyte, inte vid gästens
+generering. Index 5 i Majas tabell är en helt annan kolumn än index 5 i goatlanes, så valet pekade
+på godtyckliga kolumner i den nya tabellen. Samma klass som `catalogProductImageType`-buggen samma
+kväll, och samma fix: `null` = auto-valt = "välj åt mig ur den här tabellen". **Fixat** i gästens
+generering, där det inte finns någon kuratering att skydda.
+
+**Test:** `tests/unit/heroImageColumn.test.js` (5 fall) — extrabilder först vinner INTE, normalfallet
+oförändrat, kolumn utan roll räknas som main (gamla tabeller ändrar sig inte), och utan main-kolumn
+tas första bildkolumnen.
+
+⚠️ **Kvar:** den INLOGGADE importdörren nollar inte `catalogSelectedColumns` — där finns en riktig
+kuratering att skydda, och att kasta den vid varje omimport vore ett värre fel. Men efter en import
+som byter ut hela tabellen är stale-men-giltiga index samma fälla. Sync-effekten
+(`CatalogPage:238`) tar bara bort OGILTIGA index. Behöver ett eget beslut: nolla vid
+`REPLACE`-import, behåll vid `MERGE`.
+
+---
+id: collection-page-has-no-harvest
+status: todo
+priority: P2
+tags: [ingest, wow]
+created: 2026-09-07
+---
+## Collection-sidan har ingen skörd — den kan inte tändas för att ingen fyller den
+**Mätt 2026-09-07:** `seasonTitle` / `seasonSubtitle` / `seasonImage` skrivs av INGEN
+importväg. `/api/site-story` returnerar `{ story, images, website, social, address, email }` —
+ingen kollektion. De enda som sätter fälten är demo-seedarna (och `adoptShopIdentityForGuest`
+som RADERAR dem, så en importerad katalog inte påstår saker om fel sortiment).
+
+Därför släcker `pruneEmptySpecialPages` Collection-sidan för varje riktig import, gäst som
+inloggad — helt korrekt beteende på tom indata. Calles "Collection page" i gästkatalogen kräver
+alltså ett nytt skördeben, inte en inkoppling.
+
+**Två vägar, i stigande ambition:**
+1. **Ur datat vi redan har:** en kollektion ÄR ofta primärkategorin med flest produkter, och
+   `deriveCategories` kan redan den. "Sneakers — 24 styles" är sant och skrivet ur hennes egen
+   tabell. Ingen ny hämtning, inget påhitt.
+2. **Ur sajten:** en kollektionssida (`/collections/<slug>`) har rubrik + ingress + hero-bild.
+   `capture-site` når dem redan (`url-harvest-any-page` är kortet som bygger den generella vägen).
+**Regeln som gäller oavsett väg:** tomt är ärligt, påhittat är det inte. En rubrik som ljuger om
+sortimentet under sig är värre än ingen rubrik (samma lärdom som `GUEST_COPY_ABOUT_PRODUCTS`).
+
+---
+id: column-text-display-settings
+status: todo
+priority: P2
+tags: [ui, table, ingest]
+created: 2026-09-07
+---
+## Beskrivningskolumnen sprängs av sin egen text — cellen behöver ett visningsval
+**Calles fynd (skärmbild, goatlane-import):** `Beskrivning` renderade hela produkttexten i cellen,
+~950 px hög för EN rad. *"borde finnas i kolumninställningarna om man högerklickar eller trycker
+fram 3-prickar-menyn, ett val om att ställa in hur text visas i cellerna, att dom klipps av,
+justeras och dom vanligaste populäraste sådana alternativen, kanske även om man högerklickar på
+celler i den kolumnen så kan man styra för alla celler i kolumnen?"*
+
+Och det är inte ett kantfall: en butiksimport ger nästan alltid en beskrivningskolumn på
+300–1500 tecken. Tabellen blir oläsbar exakt när importen lyckats bäst.
+
+**Form (Calles två ytor, båda ska gå):**
+· `ColumnHeaderMenu` (⋯ i kolumnhuvudet) — där sortering, filter, pin och färg redan bor.
+· Högerklick på en CELL i kolumnen → samma val, med texten "gäller hela kolumnen" så det aldrig
+  är oklart att det inte bara är den cellen.
+
+**Val (de vanligaste, inte alla tänkbara):**
+· **Klipp av** (en rad, ellips) — default för långa textkolumner vid import?
+· **Klipp av efter N rader** (2 / 3 / 5) — `-webkit-line-clamp`, den vanligaste kompromissen.
+· **Visa allt** (dagens beteende, kvar som val).
+· Justering vänster / center / höger.
+
+**Vakter:** värdet är per kolumn och hör till kolumnens header (samma ställe som `type`, `width`,
+`imageRole`), inte till en ny parallell modell. Ändringen får ALDRIG röra cellernas innehåll —
+bara visningen i tabellen; katalogens renderare har sin egen typografi och ska inte ärva det här.
+PLG-grinden: valet måste vara upptäckbart för den som just importerat, inte bara för den som
+letar i en meny — överväg en engångsviskning på kolumnen när en textkolumn överstiger N tecken.
+
+## ▶ GÄSTIMPORTEN 2026-09-07 natt — tre symptom, tre olika rötter, alla mätta
+
+Calle körde en goatlane-import från GÄSTENS STARTSIDA (prod) och fick tre fel i samma katalog:
+kapitelrubriken vit på vitt · inga produktbilder · ingen kontakt, ingen Brand story, ingen
+Collection. De ser ut som ett fel. De är tre, och bara det tredje var känt sedan tidigare.
+
+---
+id: chapter-title-white-on-white
+status: done
+priority: P1
+tags: [bugfix, rendering, contrast]
+created: 2026-09-07
+---
+## Kapitelrubriken renderades vit på vitt — vakten fanns, men bara för band med färg
+**Mätt:** `CategoryHeader.jsx:69` körde kontrastvakten BARA när bandet hade en färg:
+`grpBg && grpBg !== 'transparent' ? ensureReadable(raw, grpBg) : raw`.
+
+Men `groupHeaderColor` HÄRLEDS för att vara läsbar mot bandet
+(`mapTemplateToDocumentStyles`: `groupHeaderColor: groupTextColor`, uträknad ur accentfärgen). Är
+accenten mörk blir rubriken vit — och renderas bandet genomskinligt är det inte bandet man läser
+mot, det är PAPPRET. Färgen bar alltså ett mått som inte gällde, och "SNEAKERS" blev osynlig.
+
+Det är SPEGELBILDEN av buggen som fixades 2026-09-01 (band #181616 + rubrik #1a1a1a = svart på
+svart), lämnad öppen av exakt samma `if`. Och tio rader längre ned i samma funktion gjorde
+BESKRIVNINGEN redan rätt: `descBandBg` faller tillbaka på `catalogBgColor` innan den mäter. Titeln
+hade inte fått samma behandling.
+
+**Fixat:** vakten mäter mot det som faktiskt ligger bakom texten — bandet om det har färg, annars
+`catalogBgColor || bgColor || #ffffff`. Tröskeln är oförändrad (2.5:1), så en medvetet dämpad
+rubrik på ljust papper rörs inte. Test: `tests/unit/categoryHeaderContrast.test.js` (5 fall, båda
+de mätta fallen står kvar som vakter).
+
+---
+id: guest-generate-points-at-a-dead-image-folder
+status: done
+priority: P1
+tags: [bugfix, ingest, images, wow]
+created: 2026-09-07
+---
+## Inga produktbilder i gästens katalog — pekaren stod kvar på det raderade demo-varumärkets mapp
+**Symptom:** varje produktkort visade bokstavscirkel + kategorinamn i stället för bilden, trots att
+importen hämtat bilderna.
+
+**Roten, och den är exakt beskriven i en kommentar som redan fanns:** katalogen slår upp
+produktbilder i de mappar `catalogProductImageType` PEKAR UT (`useImageLookup:104` — en folder-id,
+inte "alla bilder i biblioteket"). Ett demo-varumärke sätter den till sin egen seed-mapp
+(`useWorkspaceStore:118`, vars kommentar beskriver precis det här felet, fast för varumärkesbyten:
+*"without resetting it a brand switch keeps the previous brand's folder → product images never
+resolve (letter-circle fallbacks)"*).
+
+`runGenerate` gör i demoläge rätt sak med SJÄLVA bilderna — `useImageStore.setState({ folders: [] })`
+— men lät pekaren stå kvar på det raderade demo-varumärkets mapp-id. De nyss speglade
+goatlane-bilderna hamnade i en ny mapp som ingen tittade i. Auto-detekteringen i `CatalogPage:545`
+räddade ingenting: den kör bara när pekaren är `null` ("aldrig satt"), och den VAR satt — till en
+död id.
+
+**Fixat:** samma rad som kastar mapparna nollar nu pekaren
+(`catalogProductImageType: null` = "hitta rätt mapp åt mig"), så auto-detekteringen får göra sitt
+jobb på en färsk gästgenerering.
+
+⚠️ **Att verifiera i prod efter deploy** (kan inte reproduceras lokalt: dev-servern har ingen
+`/api`, och en riktig import kräver edge-funktionerna). Goatlane från gästens startsida → korten
+ska bära foton, inte bokstavscirklar.
+
+---
+id: guest-catalog-missing-story-contact-collection
+status: todo
+priority: P1
+tags: [ingest, wow, onboarding]
+created: 2026-09-07
+---
+## "Ingen kontakt, ingen Brand story, ingen Collection — byggde vi dessa saker?"
+**Svaret: ja, allt är byggt — men bara inkopplat i den INLOGGADE dörren.** Calles tre saknade
+saker har EN gemensam rot, och den mättes samma eftermiddag:
+`adoptSiteIdentity` (logga · färger · omslag · **story** · **kontakt** · tänder sidorna) har exakt
+en anropare i hela repot — `finishImport`, som bara anropas från `ImportFromUrlDialog`.
+
+Gästens startsida leder till generate-dörren, som bara konsumerar logga + tre färger. Därför:
+ingen story-text → `pruneEmptySpecialPages` släcker Brand story-sidan (den skulle bli tom, så det
+är rätt beteende på fel indata); ingen säsongstext → Collection-sidan släcks av samma skäl; inga
+kontaktfält → inget kontaktblock på omslaget. Tre symptom, ett hål.
+
+**Det här kortet är samma arbete som `generate-door-misses-story-and-contact`** — det står kvar där
+med planen (undvik dubbelhämtning, och akta ordningen: `resetForGuest()` kör MITT i `runGenerate`
+och raderar allt som skrivits före). Det här kortet finns för att pinna att felet nu är BEKRÄFTAT
+i prod av en riktig körning, inte bara härlett ur koden. Stäng båda tillsammans.
+
+## ▶ CALLES TRE FYND 2026-09-07 kväll — namnet, den tomma importen, bleeden
+
+Tre rapporter från ett riktigt inloggat konto. Alla tre mätta i koden samma kväll; ett är fixat,
+två har kort nedan.
+
+---
+id: brand-name-two-fields
+status: done
+priority: P1
+tags: [bugfix, ui, workspace]
+created: 2026-09-07
+---
+## Varumärkesmenyn och MANAGE BRANDS sa olika namn om samma varumärke
+**Calles mätning (två skärmbilder, samma sekund):** sidhuvudets meny sa **GOATLANE** med *Majas*
+logga; MANAGE BRANDS sa **Test** med en annan logga.
+
+**Roten:** de läste olika fält ur samma objekt.
+· `BrandSwitcher` → `displayName` (profilens `brandName`, härledd i `useWorkspaceStore.load()`
+  ur varje varumärkes profilrad i molnet) + live-loggan ur profilstoren.
+· `ManageBrandsModal` → `team.name` och `team.logo` rakt av — etiketten som skrevs när utrymmet
+  SKAPADES, alltså namnet på en mapp, inte på ett varumärke.
+Ingen synk fanns mellan fälten, så de kunde aldrig bli annat än olika så fort en import satt ett
+`brandName` (vilket varje import gör).
+
+**Fixat 2026-09-07:** upplösningen bor i EN fil, `src/components/workspace/brandDisplay.js`, med
+ordningen live-profil (bara för det aktiva varumärket) → molnprofilens namn → utrymmets etikett
+som sista utväg. Båda ytorna använder den. `renameTeam` skriver dessutom det VISADE namnet: för
+det aktiva varumärket hela vägen ned i profilen (det är namnet på omslaget), för övriga
+`displayName` lokalt. Test: `tests/unit/brandDisplay.test.js` (5 fall, inkl. att ett annat
+varumärkes live-värde aldrig läcker in i listan).
+
+⚠️ **Kvar (litet, medvetet):** ett namnbyte på ett ICKE-aktivt varumärke skriver inte dess
+molnprofil — det kräver en skrivning i en annan `team_id`:s `user_data`-rad. Listan säger rätt
+direkt, men nästa inloggning härleder om `displayName` ur den orörda profilen och namnet studsar
+tillbaka. Fixen är en upsert i `renameTeam` mot den radens `produlog-profile`; den rör en annan
+brands molndata och väntar på Calles ok.
+
+---
+id: import-guards-fire-on-the-previous-brand
+status: todo
+priority: P1
+tags: [bugfix, ingest, wow]
+created: 2026-09-07
+---
+## Ny import gav ingen logga och ingen Brand story — vakterna skyddade FÖRRA varumärkets värden
+**Calles rapport:** raderade ett Goatlane-varumärke, gjorde om URL-importen från ett inloggat
+konto — ingen logga kom med, ingen Brand story-sida. Och frågan: *"har vi olika URL
+import-tekniker på olika ställen?"*
+
+**Svaret på frågan: JA, två dörrar — men det var troligen inte det som bet här.**
+· Inloggade Tables-dörren (`ImportFromUrlDialog` → `finishImport` → `adoptSiteIdentity`) hämtar
+  logga, färger, omslag, story, kontakt och tänder sidorna.
+· Generate-dörren (/demo + onboarding) hämtar bara logga + tre färger — eget kort
+  (`generate-door-misses-story-and-contact`).
+
+**Den troliga roten här, och den är mätbar i koden:** varje skrivning i `afterImport.js` är gardad
+för att skydda HENNES egna värden:
+· `adoptSiteLogo`: `existing && !isSeedOwned(...)` → returnerar `'already-set'`.
+· `adoptSiteStoryAndContact.writeIfEmpty`: ett fält som redan har text skrivs aldrig över.
+· Brand story-SIDAN tänds bara när `fresh` (tabellen var tom före importen) OCH en story skrevs.
+Att radera ett varumärke tar bort det utrymmet — men importen gjordes i ett ANNAT varumärke som
+redan bar en identitet (Calles egen skärmbild visar Majas logga i sidhuvudet, alltså en kvarleva
+från demo-seeden). Vakterna gjorde då exakt vad de är byggda för, och sa det till ingen.
+Samma klass som `ur-goatlane-logo-guard` ("vakten som skyddar HENNES val fyrar på VÅRT eget seed").
+
+**Bekräfta först (en sekund, kräver ingen ny kod):** direkt efter en import, i konsolen:
+`window.__produlogLogoRead` — den bär `reason` (`already-set` · `owned-by-user` · `storage-failed`
+· `empty:named:http403` …) och `logoFrom`. Den raden avgör om hypotesen ovan stämmer innan något
+byggs.
+
+**Att göra:**
+1. **Kvitto i importdörren** (kortet `logo-adopt-receipt` finns redan): säg vad som skrevs och vad
+   som INTE skrevs, med skälet. "Din logga finns redan — behåll / ersätt med sajtens" är ett val,
+   tystnad är ingen.
+2. **Ett seedat demo-varumärke ska räknas som VÅRT, inte hennes.** Majas logga i ett tomt
+   arbetsutrymme får inte blockera hennes egen import. `isSeedOwned` finns — den måste täcka
+   demo-seedade identiteter också.
+3. **`fresh` är för trubbig för sidtändningen:** en Brand story-sida som aldrig tänds för att
+   tabellen inte var tom är fel regel när storyn FAKTISKT skrevs. Tänd på "story skrevs", inte på
+   "tabellen var tom".
+
+---
+id: card-bleed-on-image-size-drag
+status: todo
+priority: P2
+tags: [bugfix, layout, rendering]
+created: 2026-09-07
+---
+## Kort blöder ut under sidkanten när bildstorleken dras — sidbrytningen mätte en äldre layout
+**Calles rapport + skärmbild:** drar man Size på produktbilderna upp/ned hamnar en kortrad utanför
+sidans nederkant. *"funkar oftast senare ok, men detta kan ändå uppstå."*
+
+**Mätt utgångsläge (kod, 2026-09-07):** sidbrytningen mäter en DOLD full rendering
+(`DocumentPreview:626`, `visibility:hidden` vid `left:-9999px`) och läser `offsetTop/offsetHeight`
+(`measureItems`). Mätningen sker i EN `requestAnimationFrame` efter att `measuring` satts
+(`useCardPagination:52`). Det finns **ingen vakt mot att mätningen är för tidig** — inget
+`img.decode()`, ingen `document.fonts.ready`, ingen `ResizeObserver`, ingen kontroll efteråt av
+att det som renderades faktiskt fick plats. Blir måtten för små admitteras en rad för mycket, och
+sidan har ingen `overflow:hidden` — så överskottet syns UTANFÖR pappret i stället för att klippas.
+Att det "oftast blir bra senare" passar en tidig mätning som en senare ommätning råkar rätta.
+
+**Två kandidater kvar att skilja på (kräver repro i browsern, inte gissning):**
+a) för tidig mätning (typsnitt/bild/asynkron layout hinner inte),
+b) en ändring som inte finns i hookens dep-lista och alltså aldrig utlöser ommätning.
+Kortet ska INTE stängas på en teori — reproducera med dragningen och läs
+`window.__produlogPagination`.
+
+**Föreslagen fix, som dödar hela klassen i stället för en orsak:** en självläkande vakt — efter
+att sidorna renderats, jämför varje sidas verkliga innehållshöjd med dess innehållsruta; överstiger
+den med > 1 px, mät om EN gång (räknare som vakt mot loop). Då spelar det ingen roll VILKEN orsak
+som gjorde mätningen för tidig. Kompletteras med `document.fonts.ready` före första mätningen.
+
+## ▶ GENERATE-FORMULÄRET 2026-09-07 — Calles fråga, Fable-dom: en dörr, och den tomma viben fylls av sajten
+
+Calles fråga (med skärmbild av /demo §00 GENERATE efter goatlane.com): *"är inte detta ganska
+mycket input att be om innan användaren får sitt WOW? … kanske ska det räcka [med URL], och så
+visas dom övriga valen som alternativa inputmöjligheter för att skjutsa katalogen … Största wow:et
+är ju alla assets vi plockar automatiskt."*
+
+**Domen: rätt, och värre än "mycket input" — inget av det KRÄVS.** `GenerateFlow`
+(`OnboardingWizard.jsx:1110`) har `disabled={!hasData || busy}`: en giltig URL räcker redan för
+Generate. Ändå står fem `(optional)`-block i en kolumn med samma vikt mellan kvittot ("24 av 50 ·
+loggan följde med ✓") och knappen, så formuläret läses som en enkät och fylls i som en enkät
+(skärmbilden: vibe skriven, stil vald, namn ifyllt — namnet var dessutom redan förifyllt från
+feeden, rad 736). Det är samma yta-klass som `wow-empty-state-single-door` städade 2026-09-02
+(Tables-tomvyn 12 → 4); formuläret byggdes före grinden fanns och fick aldrig behandlingen.
+
+**Mätt (2026-09-07, /demo, ovanför fold):** 13 handlingar som startar ett flöde — sample-knapp ·
+URL/byt källa · kalkylark · bildmapp · 6 stilkort · vibe · namn · Generate. TVÅ i acid: "Try it
+with sample data" ÖVER dörren och "Generate" under. Två promotade handlingar, och den första
+leder bort från hennes egen data.
+
+**🔑 Fyndet som avgör frågan:** tom vibe → `resolveVibe` faller till `DEFAULT_TEMPLATE_ID`
+(`nordic-minimal`) med motiveringen *"ingen tydlig vibe-träff i '(tom)'"* (`vibeRules.js:128–149`).
+URL-only ger i dag samma standardmall för goatlane som för en apotekare. **Stilfrågan står i
+formuläret för att maskinen frågar människan om något den redan mätt och slänger:**
+`capture-site.js:439` returnerar sajtens råa formsignaler (fonter, färger, radius, skugga,
+ink-share, hero-share) och `coverSignals.js` har hela kedjan `readSite → character/intensity/tier
+→ familyScores → matchCompositions` — med NOLL konsumenter utanför sin egen fil och testerna.
+`siteIdentity.spec` matas vidare som logga + tre färger, inget mer. Samma defektklass som loggan,
+story-sidan och kontakten hade: vi hämtar det, det når aldrig fram ([reference_disconnected_control]).
+Utan bryggan blir en-dörr en snyggare väg till en sämre katalog — därför två kort, och det andra
+är det som gör det första meningsfullt.
+
+**Spakarna EFTERÅT finns redan** — det är tesen "agent bygger, människa regisserar":
+`GenerationSummaryRail` visar mall + skäl (hover), Design-panelen har stilkorten, Kaisa tar "gör
+den mer editorial", rälsen bär "Refine with AI". Bygg INGEN ny efteråt-yta (grinden: vad ersätter
+den?). Den som vet att hon vill ha Editorial före bygget ska kunna säga det i en fälld länk — det
+är billigare än att bygga om. Grinden skär i ordning och synlighet, aldrig i existens.
+
+**Sekvens:** två Opus-kvällar med befintligt recept, och det ligger på Gustavs väg in — första
+riktiga användaren träffar exakt den här skärmen. Skäl att göra det FÖRE utskicket, inte skäl att
+skjuta på samtalen (grindens varning gäller).
+
+---
+id: wow-generate-single-door
+status: done
+priority: P1
+tags: [growth, onboarding, plg, ui, wow]
+created: 2026-09-07
+---
+## Generate-formuläret: EN dörr (butiks-URL), kvittot bär knappen, allt annat viskar
+**Yta:** `GenerateFlow` i `src/components/onboarding/OnboardingWizard.jsx` (§00 GENERATE — /demo
+och inloggad onboarding via ModeFork). Receptet är `wow-empty-state-single-door` (byggt, 12 → 4),
+samma gest som landningssidans hero-fält och Tables-onrampen.
+
+**Exakt fix (skär i synlighet och ordning, aldrig i existens — skyddsräcke 1):**
+1. **Första skärmen är URL-fältet + "Generate my catalog →".** Inget annat block renderas
+   uppfällt före en källa finns.
+2. **Kvittot blir WOW-förhandsvisningen och bär knappen.** Success-rutan (rad ~905, den som redan
+   visar produkträkning + loggkvitto) listar det skörden faktiskt gav — *"50 produkter · logga ·
+   8 miljöbilder · brand story · kontakt"* — och Generate-knappen ligger I rutan, där blicken redan
+   vilar. Bara det som FINNS listas (radvakt per post, aldrig en punkt som säger "saknas").
+3. **Två dämpade textrader under fältet**, samma stil som Tables-onrampens
+   *importera ett kalkylark · börja från ett exempel · lägg till för hand*:
+   · *Ingen butik? kalkylark · bildmapp · exempeldata* — fäller upp dagens CSV-drop, bildmapps-drop
+     resp. kör `loadDemoSample` (demo).
+   · *Styr känslan: stil · vibe · namn* — fäller upp dagens stilkort, vibe-fält och namnfält på
+     plats, oförändrade. Har hon fyllt något förblir raden uppfälld.
+4. **Sample-knappen (`obDemoTrySample`) slutar vara acid-knapp över dörren** — den blir textlänken
+   "exempeldata" i rad 3. Komponentlogiken (`loadDemoSample`) orörd.
+5. **Hero-texten (`obGenerateBody`, sv+en) slutar be om looken.** I dag: *"Describe the look and we
+   build the layout"*. Ny riktning: säg vad maskinen HÄMTAR (produkter, priser, bilder, logga, look)
+   — looken är skördad, inte efterfrågad (förutsätter systerkortet `signals-fill-empty-vibe`;
+   landar det senare skrivs texten neutralt: "we build the layout").
+6. Namnfältet är redan förifyllt från feeden (rad 736) — det bor kvar i "Styr känslan"-raden.
+
+**Rör INTE:** `runGenerate`, `applyStylePreset`, presets ↔ vibe-samspelet (rad 846–863),
+`FolderFlow`, `UnifiedDoor`, ModeFork. E2E-specs som träffar CSV-drop/stilkort: uppdatera fästen
+(fäll upp raden först), inte beteende.
+
+**Upptäckt (plg-grind):**
+- Yta: §00 GENERATE (demo + onboarding). Ny förmåga: ingen — samma dörrar, tystare.
+- Gest: klistra in adressen → kvitto med knapp. Övriga dörrar: textlänk → uppfällt block på plats.
+- Tänds när: alltid (ytan ÄR förstavyn); "Styr känslan" förblir uppfälld om något är ifyllt.
+- Mäts: `FUNNEL.GUEST_IMPORT` per `source` oförändrad + PostHog-property `door` på
+  generate-eventet (`url` · `csv` · `folder` · `sample`) och `steered` (bool: stil/vibe/namn rört
+  före Generate). Det svarar på Calles hypotes — hur många skjutsar alls, före första resultatet.
+
+**Förstavy (wow-grind):**
+- Yta: §00 GENERATE, /demo och inloggad onboarding.
+- Promotad handling: butiks-URL-fältet → kvitto → Generate (leder till WOW: katalog med omslag,
+  kapitel, logga, miljöbilder, story, kontakt på under en minut).
+- Viskar: kalkylark · bildmapp · exempeldata · stil · vibe · namn (två textrader).
+- Ersätter: acid-knappen "Try it with sample data" över dörren; de fem uppfällda blocken; den
+  fristående Generate-knappen längst ner (flyttar in i kvittot).
+- Mätt: 13 handlingar före → 1 promotad + 6 viskningar efter (räkna om i Chrome på riktig state
+  efter bygget, skriv siffran här).
+
+**End user:** hon klistrar in sin adress, ser vad vi hittade, trycker en knapp — och katalogen ser
+ut som hennes butik. Vill hon skjutsa känslan står spakarna kvar, en rad bort, före eller efter.
+
+**BYGGT 2026-09-07 (Opus), mätt i Chrome på :9003 mot dev-servern — före OCH efter, samma yta.**
+
+| | före (HEAD, återställd för mätningen) | efter |
+|---|---|---|
+| handlingar före första resultatet | 13 knappar/fält **+ 2 klickbara släppzoner** | **9** (fält · hämta · 6 viskningar · knappen) |
+| promotade (acid) handlingar | 2 — "prova med exempeldata" ÖVER dörren, "generera" under | **0 utan data · 1 med data** |
+| synliga stilkort / släppzoner innan de kallas fram | 6 kort, 2 zoner | 0 |
+| efter importen | samma 13 | **5** (knappen i kvittot · byt källa · 3 viskningar) |
+
+Ytan nu: rubrik → adressfältet → *Ingen butik? kalkylark · bildmapp · exempeldata* → *Styr
+känslan: stil · vibe · namn* → knappen. Kvittot bär knappen så fort en källa finns, med skörden
+listad rad för rad (miljöbilder, färger, **stilen läst ur din sajt: Apotek** — den sista är
+`signals-fill-empty-vibe` som blir SYNLIG, alltså PLG-grindens "upptäckt" gratis).
+
+**TVÅ FEL SOM FIXEN SJÄLV INFÖRDE, båda fångade i browsern och inte i koden:**
+1. **Textlänken öppnade en OS-filruta.** Första versionen lät "kalkylark" både fälla upp rutan och
+   klicka den. En systemdialog som hoppar upp ur en liten textlänk är abrupt, och den stjäl
+   drag-and-drop-målet från den som hellre släpper filen. Länken fäller nu bara upp rutan.
+2. **🔑 "Hon har rört det" läste VÅR egen förifyllning.** Vakten som håller ett block uppfällt
+   räknade `brandName` som bevis — men det fältet förifylls ur feeden (rad ~736), så varenda
+   butiksimport fällde upp hela stilblocket av sig självt och ytan var tillbaka där den började.
+   Bara hennes egna tangenttryck och klick räknas nu (`steerTouched`). Regressionen är pinnad i
+   e2e-testet, för den syns inte i koden — bara på skärmen efter en riktig import.
+
+**Test:** `tests/e2e/generate-single-door.spec.js` (3 fall) — antalet handlingar har ett tak (9),
+inga stilkort eller släppzoner före viskningen, viskningen fäller upp dem på plats, kvittot bär
+knappen, och exakt EN promotad handling finns när det finns data. Samma form som hjältens
+grind-test. Hela sviten grön: 871 unit + 123 e2e, bygge och lint rena.
+
+**Hero-texten** säger inte längre "describe the look" (sv+en) utan vad maskinen HÄMTAR: produkter,
+priser, bilder, logga, färger och formen på sajten. Looken är skördad, inte efterfrågad.
+
+⚠️ **Det receptet INTE kunde lova:** kortet ville lista "brand story · kontakt" i kvittot. Den här
+dörren hämtar dem inte — se nya kortet `generate-door-misses-story-and-contact`. Kvittot listar
+bara det som faktiskt kom med, vilket är hela poängen med ett kvitto.
+
+---
+id: generate-door-misses-story-and-contact
+status: todo
+priority: P1
+tags: [ingest, growth, wow, onboarding]
+created: 2026-09-07
+---
+## Generate-dörren hämtar aldrig brand story eller kontaktuppgifter — bara den inloggade gör det
+**Mätt 2026-09-07 (grep över hela repot, inte en gissning):** `adoptSiteIdentity` — funktionen som
+skördar logga, färger, omslagsbild, **brand story**, **kontaktuppgifter** och som TÄNDER sidorna
+som bär dem — har exakt EN anropare: `finishImport` (`afterImport.js:662`), som i sin tur bara
+anropas från `ImportFromUrlDialog.jsx:105`. Alltså den INLOGGADE URL-dörren i Tables.
+
+`GenerateFlow` (/demo/onboarding och onboardingens generate-gren) gör något annat: den anropar
+`captureSiteDesign` direkt och konsumerar **bara logga + tre färger**. Brand story-sidan och
+kontaktblocket på omslaget fylls aldrig i den vägen.
+
+**Varför det är ett P1:** Calle 2026-09-07: *"Största wow:et är ju alla assets vi plockar
+automatiskt med product data + images, Brand Story, Logo, Mood images, Contact details."* Det är
+sant — i den dörr som kräver konto. Den dörr en FÄRSK besökare möter (och den i Calles skärmbild)
+levererar en delmängd. Kvittot i `wow-generate-single-door` listar därför bara det som faktiskt
+kom med, och det är kortare än löftet.
+
+**Att göra (ordning, och ingen genväg förbi punkt 3):**
+1. Låt generate-vägen skörda samma stoff som verktygsdörren — `adoptSiteStoryAndContact` finns
+   redan och är ren nog att anropas därifrån; det som saknas är `/api/site-story`-anropet.
+2. **Dubbelhämtning är den uppenbara fällan:** wizarden kör redan `captureSiteDesign` med sen
+   bindning för loggan. `adoptSiteIdentity` gör BÅDA i ett anrop — antingen används den (och den
+   befintliga logo-avläsningen tas bort), eller så återanvänds svaret. Inte två capture-anrop.
+3. **🔑 ORDNINGEN ÄR EN RIKTIG FÄLLA, inte en detalj:** `runGenerate` kör
+   `resetForGuest()` + `resetPagesForGuest()` i demoläge INNAN den genererar. Allt som skrivs till
+   profilen före det ögonblicket raderas. Skörden måste alltså landa EFTER återställningen — eller
+   bäras som data in i genereringen i stället för att skrivas i förväg.
+4. När det är på plats: lägg tillbaka `brand story ✓` och `kontaktuppgifter ✓` som rader i
+   kvittot (`harvestLine`, radvakt per post — se `wow-generate-single-door`).
+
+**Vakt:** gästkvoten. Ett extra endpoint-anrop per besökare måste räknas som det är, och får aldrig
+fördröja produktkvittot (samma fire-and-forget-regel som loggans avläsning redan följer).
+
+---
+id: signals-fill-empty-vibe
+status: done
+priority: P1
+tags: [ingest, design, conductor, wow]
+created: 2026-09-07
+---
+## Tom vibe fylls av sajtens egna signaler — URL-only slutar ge standardmallen
+**Mätt gap:** `capture-site.js:439` mäter sajtens form (`signals`: radius, skugga, ink-share,
+hero-share, textmängd + `domStyles` fonter/färger). `src/lib/coverSignals.js` väger dem
+(`readSite` → `character`, `intensity`, `intensityTier` = material/editorial/poster, `familyScores`,
+`matchCompositions`, med `confident`-vakt). **Ingen konsument** utanför filen + tester.
+Samtidigt: `resolveVibe('')` → `nordic-minimal` "som standard" (`vibeRules.js:128`). Goatlane och
+en apotekare får samma mall. Det är därför stilfrågan står i formuläret.
+
+**Bryggan — additiv, sex rader, ingen ny modell:** `STYLE_PRESETS` (`onboardingStyle.js:14–19`)
+bär redan `vibe`-text + `templateId` + `paletteId` per stil. Så:
+1. I `runGenerate` (rad ~1606), när `!vibe && !stylePreset && siteIdentity?.spec`: kör
+   `readSite(spec)`. Bara om `confident` → välj preset ur (tier, character, mörk bakgrund, värme):
+   · `poster`/`editorial` + hög kontrast → `editorial`
+   · mörk bakgrund (`bgColor` låg luminans) → `noir`
+   · `material` + varm accent/papper → `warm`; `material` + sval, låg intensitet, sans → `scandi`
+   · `material` + låg chroma + hög whitespace + serif → `apothecary`; teknisk sans, tät → `tokyo`
+   Mappningen skrivs REN i `coverSignals.js` (`presetForSite(site) → presetId|null`) så den är
+   enhetstestbar utan store.
+2. Skicka presetens `vibe` in som vibe (så `resolveVibe` väljer mallen med skäl) OCH presetet som
+   `stylePreset` (så paletten följer med, samma väg som ett klick på kortet). Ingen ny skrivväg.
+3. **Skälet i rälsen** (`GenerationSummaryRail`, `d.reason`) ska säga varifrån: *"Valde Editorial
+   ur din sajt: serif, hög kontrast, mörk accent"* — inte "som standard". Redan hover-text; rör
+   inte ytan mer än strängen (WOW-grinden).
+4. Hon har alltid sista ordet: skriven vibe eller valt kort vinner precis som i dag (vakten i
+   punkt 1 gör bryggan inert så fort hon rört något).
+
+**Verifiera först (Opus):** att `signals`/`domStyles` överlever hela vägen till `design.spec`
+(wizarden får `design.spec` på rad 770) — hittills har bara `logo`/`bgColor`/`textColor`/
+`accentColor` lästs därifrån, så vägen är inte bevisad. Faller det: bär dem med genom samma svar,
+ingen ny request.
+
+**Test:** unit på `presetForSite` med de frysta butiksfixturerna (kortet "Frysta butiksfixturer")
+— goatlane ska INTE ge `nordic-minimal`; en icke-`confident` avläsning ska ge `null` (då gäller
+dagens default, oförändrad). Paritetstest: samma preset som ett manuellt klick på kortet ger samma
+`documentStyles`.
+
+**Vakter:** deterministiskt, 0 credits (skyddsräcke 2). Additivt: tom vibe utan sajt beter sig
+exakt som i dag. Ingen LLM.
+
+**End user:** hon klistrar in adressen och katalogen har hennes butiks karaktär utan att hon sagt
+ett ord om stil — och rälsen berättar varför, så första regi-gesten är ett klick bort.
+
+**BYGGT 2026-09-07 (Opus) — och TRE saker föll ut annorlunda än kortet trodde.**
+
+1. **Kortets föreslagna beslutsträd höll inte mot verkligheten.** Det lutade mot `site.tier` och
+   täthet. Mätt genom prods `/api/capture-site` på goatlane.com, tekla.com och stutterheim.com:
+   ALLA TRE hamnade i `intensityTier`s breda mellanband ("editorial" = allt med intensitet ≥ 0.2),
+   och alla tre hade mättad bläckandel (luft 0.18 / 0.05 / 0.00) eftersom varje butik möter
+   besökaren med en helskärms-hero. Första trädet gav därför `tokyo` på alla tre — ett träd som
+   mäter något varje butik har lika mycket av väljer ingenting. Omskrivet på det som faktiskt
+   varierar: papperets mörker och värme, färgstyrkan, rubrikens typsnittsfamilj. Tier används bara
+   för sitt yttersta läge (poster). Utfall nu: goatlane → `apothecary` (antikva, omålad),
+   stutterheim → `tokyo` (svartvit sans, stor bild), tekla → `scandi` (sval kulör i sans).
+2. **Bevisen kastades av en grind som har rätt i sitt eget ärende.** `cleanCapturedFont`
+   (`brandIngest.js:311`) släpper bara typsnitt vi kan RITA, så goatlanes `minion-3-subhead` (en
+   riktig antikva) blev `Inter` — och bryggan läste sajten som sans. Renderbarhet och avläsning är
+   olika frågor: råa namn (`headingFontRaw`/`bodyFontRaw`) rider nu med i `signals`, som ingen
+   ritar med, och `normalizeSignals` läser dem först. Utan det hade hela kortet gett fel svar
+   precis där det syns mest.
+3. **`SERIF`-listan kunde inte sina egna typsnitt.** Minion, Sabon, Chronicle, Publico, Recoleta,
+   Domaine, Utopia, IvyPresto tillagda — mätt behov, inte gissning (goatlane).
+
+Kedjan som byggdes: `capture-site` (oförändrad) → `captureSiteDesign` bär `signals` + råa
+typsnittsnamn in i `spec` (BÅDA grenarna; generate-vägen kör `skipVlm` och landar i DOM-grenen) →
+`presetForSite(readSite(spec))` i `coverSignals.js` (ren, ingen import) → `runGenerate` skickar
+presetens vibe till motorn och presetets id till `applyStylePreset` — exakt de två värdena ett
+klick på stilkortet skickar. Beslutsraden skrivs om till *"Valde X ur din sajt: antikva, tät
+sida"* (`siteStyleTraits`, max tre drag).
+
+**Test:** `tests/unit/presetForSite.test.js` (19 fall). Frysta `domStyles.json` för de tre
+butikerna ligger i `tests/fixtures/stores/*/` — kortet antog att de frusna fixturerna redan bar
+dem, det gjorde de inte (de är produkt-/sitemap-fixturer), så de hämtades och trimmades till de
+fält `normalizeSignals` läser. Vakter i testet: de tre butikerna måste ge TRE OLIKA mallar (annars
+har diskrimineringen gått förlorad igen), varje returnerat id måste finnas i `STYLE_PRESETS`,
+varje presets vibe-text måste lösa till presetets EGEN mall (annars väljer motorn mall A och
+presetet skriver över med B, och beslutsraden ljuger), och `spec` måste bära signalerna hela vägen
+— den sista är regressionsvakten mot precis det hål kortet öppnade med. Hela sviten grön (65 filer,
+871 tester), bygge + lint rena.
+
+⚠️ **Calles smakdom kvarstår på ETT val:** goatlane → `apothecary` (aesop-clean: antikva, lugn).
+Formen är korrekt avläst (deras rubriker ÄR Minion), men "apotek" för en golfsneaker är ett ord,
+inte en look — titta på katalogen och säg om mallen känns rätt. Ingen av de tre mätta butikerna
+fyrade `noir`-grenen: proben läser BODYNS bakgrund, som är vit även på sajter vars förstaskärm är
+kolsvart av en hero-bild. Grenen är kvar (den är korrekt när den fyrar), men mörka varumärken nås
+i praktiken inte av den i dag — ett eget kort om det visar sig spela roll.
+
+---
 ## ▶ DE NÄSTA 30 BESÖKARNA 2026-09-04 — Calles ram, Fable-dom, EN lins
 
 Calles fråga: *"av allt som upptäckts och kvar i backloggen, vad skulle du prioritera sett till
