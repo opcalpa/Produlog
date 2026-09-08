@@ -4,6 +4,7 @@ import useProfileStore from '../../store/useProfileStore';
 import useCatalogPageStore from '../../store/useCatalogPageStore';
 import useImageStore from '../../store/useImageStore';
 import { socialIcons } from '../icons/SocialIcons';
+import { COVER_SOCIAL_OBJECTS, socialDisplay } from '../../lib/coverObjects';
 import { useT } from '../../i18n/useI18n';
 import PixabaySearchModal from '../images/PixabaySearchModal';
 import { ensureFolder } from '../../lib/imageFolders';
@@ -116,7 +117,12 @@ export default function CanvasContextMenu({
   function addProfileText(source, fontSize = 14, fontWeight = 'normal') {
     const value = profileFields[source];
     if (!value) return;
-    addTextElement(value, { fontSize, fontWeight, _source: source });
+    // Samma korta kanal-form som kontaktblocket sätter (socialDisplay) — ett
+    // fritt objekt får inte säga "https://www.instagram.com/…" när blocket
+    // bredvid säger "@handle". Bara kanalfälten formas; namn och adress är text
+    // och skulle bara ta skada av en handtags-tolkning.
+    const isChannel = COVER_SOCIAL_OBJECTS.some((o) => o.source === source);
+    addTextElement(isChannel ? (socialDisplay(source, value) || value) : value, { fontSize, fontWeight, _source: source });
   }
 
   function handleAddBackgroundImage() {

@@ -73,9 +73,43 @@ export function formatCoverAddress(profile = {}) {
   ].filter(Boolean).join(' · ');
 }
 
+// Kanalen skrivs som varumärket SÄGER den, inte som webbläsaren stavar den.
+// En scrapead om-sida ger fulla URL:er ("https://www.instagram.com/goatlanegolfers"),
+// och fem sådana på ett omslag läser som en adresslista, inte som ett varumärke —
+// tryckta kataloger skriver handtaget ("@goatlanegolfers") bredvid plattformens
+// ikon, och handtaget är oftast detsamma på alla kanaler.
+//
+// ALDRIG DESTRUKTIVT: det här är ett VISNINGSlager. Profilens fält behåller det
+// hela värdet (det är den klickbara/redigerbara sanningen) — bara omslagets text
+// kortas. Ett handtag som redan skrivits för hand ("@goatlane") går oförändrat
+// igenom.
+//
+// LinkedIn är undantaget som inte har någon @-form (linkedin.com/company/goatlane
+// → "goatlane"), och websiteUrl skrivs som ren domän ("goatlane.com").
+const NO_AT_SOURCES = new Set(['websiteUrl', 'linkedin']);
+
+export function socialDisplay(source, value) {
+  const raw = String(value || '').trim();
+  if (!raw) return '';
+  // Bort med protokoll, query/hash och avslutande slash — inget av det säger
+  // varumärket högt.
+  const s = raw.replace(/^[a-z][a-z0-9+.-]*:\/\//i, '').split(/[?#]/)[0].replace(/^www\./i, '');
+  if (source === 'websiteUrl') return s.replace(/\/+$/, '');
+  const parts = s.split('/').filter(Boolean);
+  // Är första biten en värd (instagram.com) är resten stigen, och handtaget är
+  // dess sista segment. Saknas stig helt ("https://instagram.com/") finns inget
+  // handtag att skriva — bättre tomt än "@instagram.com".
+  const isHost = /^[^/@\s]+\.[a-z]{2,}$/i.test(parts[0] || '');
+  const handle = (isHost ? (parts.length > 1 ? parts[parts.length - 1] : '') : (parts[0] || '')).replace(/^@+/, '');
+  if (!handle) return '';
+  return NO_AT_SOURCES.has(source) ? handle : `@${handle}`;
+}
+
 // Resolve the enabled objects (flag ON + a live profile value) into the two
 // rendered groups. Pure data — the render component maps socials to icons.
-//   → { companyLines: string[], socials: { source, value }[] }
+//   → { companyLines: string[], socials: { source, value, display }[] }
+// `value` är profilens hela värde (sanningen), `display` den korta form omslaget
+// sätter (se socialDisplay ovan).
 export function coverContactGroups(coverFields = {}, profile = {}) {
   const companyLines = [];
   if (coverFields.companyName && profile.companyName) companyLines.push(profile.companyName);
@@ -85,7 +119,7 @@ export function coverContactGroups(coverFields = {}, profile = {}) {
 
   const socials = COVER_SOCIAL_OBJECTS
     .filter((o) => coverFields[o.source] && profile[o.source])
-    .map((o) => ({ source: o.source, value: profile[o.source] }));
+    .map((o) => ({ source: o.source, value: profile[o.source], display: socialDisplay(o.source, profile[o.source]) }));
 
   return { companyLines, socials };
 }
