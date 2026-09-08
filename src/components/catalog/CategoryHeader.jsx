@@ -66,9 +66,22 @@ export default function CategoryHeader({ row, documentStyles, imageLookup, isSub
   const grpColorRaw = isSubGroup
     ? (ds.subGroupHeaderColor || ds.groupHeaderColor || ds.headerColor || '#1a1a1a')
     : (ds.groupHeaderColor || ds.headerColor || '#1a1a1a');
-  const grpColor = grpBg && grpBg !== 'transparent'
-    ? ensureReadable(grpColorRaw, grpBg)
-    : grpColorRaw;
+  // 🔑 OCH SAMMA VAKT NÄR BANDET ÄR GENOMSKINLIGT — spegelbilden av buggen
+  // ovan, lämnad öppen av samma `if`. Mätt 2026-09-07 (Calles goatlane-import
+  // från gästens startsida): kapitelrubriken renderades VIT PÅ VITT och
+  // "SNEAKERS" var i praktiken osynlig. Färgen är uträknad för att vara läsbar
+  // mot BANDET (`mapTemplateToDocumentStyles` härleder `groupHeaderColor` ur
+  // accentfärgen) — men när bandet är genomskinligt är det inte bandet man
+  // läser mot, det är PAPPRET. Att lämna färgen orörd där är att lita på ett
+  // mått som inte gäller. Beskrivningen tio rader ned gjorde redan rätt
+  // (`descBandBg` → `furnitureColor`); titeln gjorde det inte.
+  //
+  // Tröskeln är oförändrad: `ensureReadable` vänder bara text under 2.5:1, så
+  // en medvetet dämpad rubrik på ljust papper rörs fortfarande inte.
+  const grpBgEffective = grpBg && grpBg !== 'transparent'
+    ? grpBg
+    : (ds.catalogBgColor || ds.bgColor || '#ffffff');
+  const grpColor = ensureReadable(grpColorRaw, grpBgEffective);
 
   const headerFont = grpFontFamily;
   const bodyFont = ds.fontFamily || 'Arial';
