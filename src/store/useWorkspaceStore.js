@@ -336,6 +336,19 @@ const useWorkspaceStore = create((set, get) => ({
     return data.id;
   },
 
+  // 🔑 ETT NAMNBYTE MÅSTE SYNAS DÄR NAMNET VISAS.
+  //
+  // Fram till 2026-09-07 skrev den här bara `teams.name` — men BÅDA ytorna som
+  // visar ett varumärke läser i första hand profilens `brandName` (via
+  // `displayName`, härledd i `load()`). Ett byte här var alltså osynligt så
+  // fort varumärket hade ett namn i sin profil, vilket det får av varje import.
+  // Samma rot som osynken Calle mätte: två fält, ett namn.
+  //
+  // Därför: skriv utrymmets etikett OCH det visade namnet. För det AKTIVA
+  // varumärket går det hela vägen ned i profilen (det är namnet på omslaget,
+  // och dess profil är den enda som är laddad). För ett icke-aktivt varumärke
+  // uppdateras `displayName` lokalt så listan säger sanning direkt — dess
+  // molnprofil skrivs först när man växlar dit (se kortet `brand-name-two-fields`).
   async renameTeam(id, name) {
     const trimmed = (name || '').trim();
     if (!trimmed) return;
@@ -345,8 +358,14 @@ const useWorkspaceStore = create((set, get) => ({
       .eq('id', id);
     if (error) return;
     set({
-      teams: get().teams.map((t) => (t.id === id ? { ...t, name: trimmed } : t)),
+      teams: get().teams.map((t) => (t.id === id ? { ...t, name: trimmed, displayName: trimmed } : t)),
     });
+    if (id === get().activeId) {
+      try {
+        const { default: useProfileStore } = await import('./useProfileStore');
+        useProfileStore.getState().setField('brandName', trimmed);
+      } catch { /* namnbytet på utrymmet står kvar även om profilen inte nås */ }
+    }
   },
 
   async removeTeam(id) {

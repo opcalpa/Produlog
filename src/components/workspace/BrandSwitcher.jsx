@@ -5,6 +5,7 @@ import useProfileStore from '../../store/useProfileStore';
 import { flushPendingSaves } from '../../lib/cloudStorage';
 import { useT } from '../../i18n/useI18n';
 import { getBrandColor, getBrandInitial } from './brandColor';
+import { brandName as resolveBrandName, brandLogo as resolveBrandLogo } from './brandDisplay';
 import { seedEmptyWorkspace } from './emptyWorkspaceSeed';
 import ManageBrandsModal from './ManageBrandsModal';
 import Logo from '../common/Logo';
@@ -69,14 +70,10 @@ export default function BrandSwitcher({ compact = false }) {
   const active = teams.find((x) => x.id === activeId);
   const canAdd = teams.length < MAX_TEAMS;
 
-  function logoFor(team) {
-    if (team?.id === activeId) return liveBrandLogo || team.logo || null;
-    return team?.logo || null;
-  }
-  function displayNameFor(team) {
-    if (team?.id === activeId) return liveBrandName || team.displayName || team.name;
-    return team?.displayName || team?.name || '';
-  }
+  // Upplösningen bor i brandDisplay.js — delad med MANAGE BRANDS, som sa ett
+  // annat namn än den här menyn för samma varumärke (Calle 2026-09-07).
+  const logoFor = (team) => resolveBrandLogo(team, { activeId, liveLogo: liveBrandLogo });
+  const displayNameFor = (team) => resolveBrandName(team, { activeId, liveName: liveBrandName });
 
   useEffect(() => {
     if (!open) return;

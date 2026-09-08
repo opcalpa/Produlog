@@ -1,8 +1,10 @@
 import { useState } from 'react';
 import useWorkspaceStore from '../../store/useWorkspaceStore';
+import useProfileStore from '../../store/useProfileStore';
 import { flushPendingSaves } from '../../lib/cloudStorage';
 import { useT } from '../../i18n/useI18n';
 import { getBrandColor, getBrandInitial } from './brandColor';
+import { brandName as resolveBrandName, brandLogo as resolveBrandLogo } from './brandDisplay';
 
 export default function ManageBrandsModal({ onClose }) {
   const t = useT();
@@ -10,6 +12,13 @@ export default function ManageBrandsModal({ onClose }) {
   const activeId = useWorkspaceStore((s) => s.activeId);
   const renameTeam = useWorkspaceStore((s) => s.renameTeam);
   const removeTeam = useWorkspaceStore((s) => s.removeTeam);
+  // Samma live-värden som varumärkesmenyn läser. Utan dem sa den här listan
+  // "Test" med en annan logga medan menyn ovanför sa "GOATLANE" — samma
+  // varumärke, två svar (Calle 2026-09-07). Upplösningen bor i brandDisplay.js.
+  const liveBrandName = useProfileStore((s) => s.brandName);
+  const liveBrandLogo = useProfileStore((s) => s.brandLogo);
+  const nameOf = (team) => resolveBrandName(team, { activeId, liveName: liveBrandName });
+  const logoOf = (team) => resolveBrandLogo(team, { activeId, liveLogo: liveBrandLogo });
 
   const [editingId, setEditingId] = useState(null);
   const [draft, setDraft] = useState('');
@@ -24,7 +33,7 @@ export default function ManageBrandsModal({ onClose }) {
 
   async function handleRemove(team) {
     if (!canRemove) return;
-    const ok = window.confirm(t('brandSwitcherRemoveConfirm', team.name));
+    const ok = window.confirm(t('brandSwitcherRemoveConfirm', nameOf(team)));
     if (!ok) return;
     const wasActive = team.id === activeId;
     await flushPendingSaves();
@@ -85,14 +94,14 @@ export default function ManageBrandsModal({ onClose }) {
                 onMouseEnter={(e) => { if (!isActive) e.currentTarget.style.background = 'var(--bg-3)'; }}
                 onMouseLeave={(e) => { if (!isActive) e.currentTarget.style.background = 'transparent'; }}
               >
-                {team.logo ? (
+                {logoOf(team) ? (
                   <span
                     className="inline-flex items-center justify-center rounded-full overflow-hidden shrink-0"
                     style={{ width: 32, height: 32, background: 'var(--bg-3)', border: '1px solid var(--rule-2)' }}
                     aria-hidden
                   >
                     <img
-                      src={team.logo}
+                      src={logoOf(team)}
                       alt=""
                       className="w-full h-full object-cover"
                       onError={(e) => { e.currentTarget.style.display = 'none'; }}
@@ -104,7 +113,7 @@ export default function ManageBrandsModal({ onClose }) {
                     style={{ width: 32, height: 32, backgroundColor: getBrandColor(team.id), fontSize: 14, color: '#fff' }}
                     aria-hidden
                   >
-                    {getBrandInitial(team.name)}
+                    {getBrandInitial(nameOf(team))}
                   </span>
                 )}
 
@@ -130,12 +139,12 @@ export default function ManageBrandsModal({ onClose }) {
                   />
                 ) : (
                   <button
-                    onClick={() => { setEditingId(team.id); setDraft(team.name); }}
+                    onClick={() => { setEditingId(team.id); setDraft(nameOf(team)); }}
                     className="flex-1 text-left truncate"
                     style={{ fontSize: 14, fontWeight: 500, color: 'var(--fg)', background: 'transparent', border: 'none', padding: 0, cursor: 'pointer' }}
                     title={t('brandSwitcherRename')}
                   >
-                    {team.name}
+                    {nameOf(team)}
                     {isActive && (
                       <span
                         className="pl-mono pl-caps"
@@ -148,7 +157,7 @@ export default function ManageBrandsModal({ onClose }) {
                 )}
 
                 <button
-                  onClick={() => { setEditingId(team.id); setDraft(team.name); }}
+                  onClick={() => { setEditingId(team.id); setDraft(nameOf(team)); }}
                   style={{ color: 'var(--fg-3)', padding: 4, background: 'transparent', border: 'none', cursor: 'pointer' }}
                   onMouseEnter={(e) => { e.currentTarget.style.color = 'var(--fg)'; }}
                   onMouseLeave={(e) => { e.currentTarget.style.color = 'var(--fg-3)'; }}
