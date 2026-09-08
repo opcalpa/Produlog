@@ -27,6 +27,7 @@
 
 import useCatalogPageStore from '../store/useCatalogPageStore';
 import useProfileStore from '../store/useProfileStore';
+import { DEFAULT_COVER_EYEBROW, defaultCoverTitle } from './coverDefaults';
 import useUiPrefsStore from '../store/useUiPrefsStore';
 import { categoryColumnsOf } from './categoryColumns';
 import { groupingFromHeaders } from './grouping';
@@ -73,6 +74,38 @@ export function enableImportedSpecialPages(headers = []) {
     lit.push(id);
   }
   return lit;
+}
+
+/**
+ * Omslagets TEXT — en färdig rad i stället för en platshållare.
+ *
+ * Calle 2026-09-08: en ny katalog ska visa en känsla, inte en grå uppmaning.
+ * Eyebrown blir `Volume One` och titeln komponeras av varumärkets namn
+ * (`GOATLANE — The Collection`), båda som RIKTIGA värden hon kan ändra eller
+ * radera — inte som en fallback-kedja i renderaren. Skillnaden är mätt en gång
+ * redan: titelns fallback gjorde fältet omöjligt att TÖMMA, och det tog en
+ * egen växel (`includeTitle`) att reparera (kort `cover-title-toggle`). Att
+ * lägga en andra fallback ovanpå hade återinfört exakt den fällan.
+ *
+ * ALDRIG DESTRUKTIV: skriver bara TOMMA fält. Hennes rubrik rörs aldrig, och en
+ * rad hon medvetet raderat skrivs inte tillbaka vid nästa import — det senare
+ * är hela skälet att den här körs vid IMPORT och inte vid varje render.
+ *
+ * @returns {object|null} det som faktiskt skrevs, för kvitton och tester
+ */
+export function seedCoverText(brandName = '') {
+  const cps = useCatalogPageStore.getState();
+  const front = cps.specialPages?.page_front;
+  if (!front) return null;
+  const patch = {};
+  if (!String(front.frontEyebrow || '').trim()) patch.frontEyebrow = DEFAULT_COVER_EYEBROW;
+  if (!String(front.frontTitle || '').trim()) {
+    const brand = String(brandName || useProfileStore.getState().brandName || '').trim();
+    patch.frontTitle = defaultCoverTitle(brand);
+  }
+  if (!Object.keys(patch).length) return null;
+  cps.setPageColors('page_front', patch);
+  return patch;
 }
 
 /**
@@ -683,6 +716,9 @@ export function finishImport({ headers = [], rows = [], brandName = '', url = ''
     result.header = seedPageHeader(url);
   }
   result.cover = seedCoverImage(headers, rows, siteImages);
+  // Omslagets text seedas EFTER `seedBrandName` — den behöver namnet som just
+  // skrevs för att kunna komponera "<Varumärke> — The Collection".
+  result.coverText = seedCoverText(brandName);
   // Fire-and-forget: loggan får aldrig fördröja att produkterna syns.
   // `headers`/`rows` följer med så omslagsdörren kan avgöra om den packshot
   // som redan sitter där är vårt eget förslag eller hennes val.

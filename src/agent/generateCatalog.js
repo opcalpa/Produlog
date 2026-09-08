@@ -18,7 +18,7 @@ import { buildCatalogPlan } from './buildCatalogPlan';
 import { mapPaletteToTemplate } from '../lib/paletteMapping';
 import { mirrorCsvImagesToLibrary } from '../utils/mirrorCsvImages';
 import { groupingFromHeaders } from '../lib/grouping';
-import { enableImportedSpecialPages, seedPageHeader } from '../lib/afterImport';
+import { enableImportedSpecialPages, seedPageHeader, seedCoverText } from '../lib/afterImport';
 
 export { buildCatalogPlan };
 
@@ -135,6 +135,11 @@ export function applyCatalogPlan(plan) {
   // dörrarna ger samma katalog. Idempotent (rör inget tänt sidhuvud och ingen
   // skriven rubriktext), så en omgenerering aldrig skriver över hennes text.
   seedPageHeader(plan.brand?.siteUrl);
+
+  // 7. OMSLAGETS TEXT — samma färdiga rad som verktygsdörren seedar, så båda
+  // dörrarna ger samma katalog (afterImport.js finns för just den symmetrin).
+  // Efter steg 3, som skrev varumärkets namn: titeln komponeras ur det.
+  seedCoverText(plan.brand?.brandName);
 
   return useCatalogPageStore.getState().getCatalogSnapshot();
 }

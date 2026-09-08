@@ -34,6 +34,7 @@
 //     producerar (`v: 1`, fem skivor), och `/share/:id` renderar den oförändrad.
 
 import { defaultDocumentStyles, defaultSpecialPages, defaultPageOrder } from '../data/catalogDefaults';
+import { DEFAULT_COVER_EYEBROW, defaultCoverTitle } from '../lib/coverDefaults';
 import { specialPagesForImport } from '../lib/afterImport';
 import { groupingFromHeaders } from '../lib/grouping';
 import { collectImageRecords } from '../utils/mirrorCsvImages';
@@ -110,6 +111,20 @@ export function planToSnapshot({ plan, rootFolderName = 'Import' } = {}) {
   //    före packshot). Skrivs bara när den finns; en tom hjältebild är inget val.
   if (plan.coverImage && specialPages.page_front) {
     specialPages.page_front = { ...specialPages.page_front, heroImage: plan.coverImage };
+  }
+
+  // 4b. Omslagets TEXT — samma färdiga rad som klientvägens `seedCoverText`
+  //     skriver (afterImport.js). Paritetstestet mot buildCatalogSnapshot
+  //     fäller varje glidning här, och det gjorde det direkt när klienten fick
+  //     titeln men servern inte: en MCP-genererad katalog hade fått ett
+  //     namnlöst omslag där appens hade en komponerad titel. Samma villkor som
+  //     klienten: bara TOMMA fält skrivs.
+  if (specialPages.page_front) {
+    const front = specialPages.page_front;
+    const patch = {};
+    if (!String(front.frontEyebrow || '').trim()) patch.frontEyebrow = DEFAULT_COVER_EYEBROW;
+    if (!String(front.frontTitle || '').trim()) patch.frontTitle = defaultCoverTitle(plan.brand?.brandName);
+    if (Object.keys(patch).length) specialPages.page_front = { ...front, ...patch };
   }
 
   // 3. Varumärket — bara satta fält, precis som applyCatalogPlan.

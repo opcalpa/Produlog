@@ -26,6 +26,7 @@
 // under migreringen av äldre sparade kataloger, och en delad instans hade
 // läckt mellan arbetsytor.
 
+import { DEFAULT_COVER_EYEBROW } from '../lib/coverDefaults';
 import { defaultCoverFields } from '../lib/coverObjects';
 import { dispositionById } from './dispositions';
 
@@ -167,6 +168,11 @@ export const defaultSpecialPages = () => ({
     enabled: false,
     elements: [],
     coverFields: defaultCoverFields(),
+    // Riktig text, inte en platshållare (se coverDefaults.js). Bara NYA
+    // kataloger får den: befintliga sidor ligger sparade som de är, så inget
+    // omslag ändrar sig bakom ryggen på någon. Titeln seedas separat
+    // (`seedCoverText`) eftersom den behöver varumärkets namn.
+    frontEyebrow: DEFAULT_COVER_EYEBROW,
   },
   page_toc: {
     id: 'page_toc',
