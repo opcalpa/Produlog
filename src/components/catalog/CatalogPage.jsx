@@ -208,8 +208,21 @@ export default function CatalogPage({ forceBare = false } = {}) {
     // columns (Inpris/Grossistpris) are deliberately NOT auto-shown: they only
     // render via the per-link linesheet swap, never by default.
     const keyIndices = textIndices.filter((i) => isKeyCatalogColumn(headers[i]));
-    // Prepend the first image-library column as default hero, if any.
-    const firstImage = allIndices.find((i) => headers[i]?.type === 'image-library');
+    // Hjälten är kolumnen med rollen `main` — inte den som råkar stå först.
+    //
+    // 🔑 MÄTT 2026-09-07 (Calle, goatlane via URL-import): "det verkade vara fel
+    // sorts bildkolumn som var aktiverad som start … behövde aktivera en annan
+    // bildkolumn och då funkade bilderna". Raden här tog FÖRSTA bildkolumnen
+    // efter POSITION och struntade i `imageRole`, som feed-adaptern redan sätter
+    // korrekt (`Bild` → main, `Fler bilder` → angle, KNOWN_TYPES i googleFeed).
+    // Vann `Fler bilder` blev kortets hjälte en cell som ofta bär FLERA URL:er
+    // (eller är tom) — alltså en trasig bild, alltså bokstavscirkel. Renderaren
+    // gjorde rätt på fel indata: "First selected image column wins" (PreviewCards:113).
+    //
+    // Rollen är känd sedan importen. Att inte läsa den var att kasta bort svaret.
+    const imageIndices = allIndices.filter((i) => headers[i]?.type === 'image-library');
+    const firstImage = imageIndices.find((i) => (headers[i]?.imageRole || 'main') === 'main')
+      ?? imageIndices[0];
     const base = keyIndices.length >= 2 ? keyIndices : textIndices;
     // Colour-swatch columns are display data (the chips), so always surface
     // them even when we fell back to the curated key-column set.
