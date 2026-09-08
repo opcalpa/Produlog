@@ -404,6 +404,13 @@ export async function captureSiteDesign(url, { skipVlm = false } = {}) {
   const data = await res.json().catch(() => ({}));
   if (data.error) return { error: data.error, busy: !!data.busy };
   const d = data.domStyles || {};
+  // 🔑 RENDERBARHET OCH AVLÄSNING ÄR TVÅ OLIKA FRÅGOR. `cleanCapturedFont`
+  // nedan kastar varje typsnitt vi inte kan RITA (goatlanes `minion-3-subhead`
+  // är en riktig antikva men ingen laddbar familj hos oss) — helt rätt för
+  // katalogens stilar, och förödande för formavläsningen: `presetForSite` fick
+  // se `Inter` och läste sajten som sans. Namnet är bevis även när filen är
+  // otillgänglig, så råvärdena rider med i `signals`, som ingen ritar med.
+  const rawFonts = { headingFontRaw: d.headingFont || '', bodyFontRaw: d.bodyFont || '' };
   // Drop generic/system-stack fonts and normalize case before they overlay the
   // spec — most colors are usable, but the ACCENT has two DOM traps: the
   // browser's unstyled-link blue and (near-)white — both read as "captured
@@ -434,6 +441,12 @@ export async function captureSiteDesign(url, { skipVlm = false } = {}) {
       // loggan: de finns bara i DOM-vägen, VLM:en kan se dem men inte lämna
       // ifrån sig en URL. `ur-site-images-never-harvested`.
       if (Array.isArray(d.images) && d.images.length) s.images = d.images;
+      // Råa formsignaler (radie, skugga, bläckandel, bildandel, textmängd).
+      // Samma klass som loggan och bilderna: proben MÄTER dem, `coverSignals`
+      // kan väga dem — men de stannade på servern eftersom specen byggdes
+      // fält för fält. Utan den här raden faller `presetForSite` alltid till
+      // "osäker", och en URL-only-katalog får standardmallen oavsett butik.
+      if (d.signals || rawFonts.headingFontRaw) s.signals = { ...(d.signals || {}), ...rawFonts };
       return { spec: s, source: 'hybrid' };
     }
     if (vlm.error === 'LOGIN_REQUIRED' && !(d.headingFont || d.bodyFont)) return { error: 'LOGIN_REQUIRED' };
@@ -448,6 +461,9 @@ export async function captureSiteDesign(url, { skipVlm = false } = {}) {
         logo: d.logo || undefined,
         logoFrom: d.logoFrom || undefined,
         images: Array.isArray(d.images) && d.images.length ? d.images : undefined,
+        // Se hybrid-grenen ovan — signalerna är formens råmaterial och måste
+        // med i BÅDA grenarna; generate-vägen kör `skipVlm` och landar alltid här.
+        signals: (d.signals || rawFonts.headingFontRaw) ? { ...(d.signals || {}), ...rawFonts } : undefined,
       },
       source: 'dom',
     };

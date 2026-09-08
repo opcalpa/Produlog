@@ -52,7 +52,12 @@ export function accentChroma(hex) {
 
 // ── Rå mätning → normaliserade signaler ────────────────────────────────────
 
-const SERIF = /(^|[\s-])(serif|georgia|garamond|times|didot|bodoni|playfair|fraunces|baskerville|caslon|freight|canela|tiempos|lora|merriweather|spectral)/i;
+// Mätt 2026-09-07: goatlane.com sätter rubrikerna i `minion-3-subhead` (Adobe
+// Minion, en klassisk antikva) och lästes som SANS — mallvalet fick fel
+// typsnittsfamilj för en sajt vars viktigaste formbeslut är just antikvan.
+// Namnen nedan är Typekit-/Google-familjer som förekommer på riktiga
+// butikssajter; listan får växa när en mätning visar en ny.
+const SERIF = /(^|[\s-])(serif|georgia|garamond|times|didot|bodoni|playfair|fraunces|baskerville|caslon|freight|canela|tiempos|lora|merriweather|spectral|minion|sabon|chronicle|publico|recoleta|domaine|utopia|ivypresto)/i;
 const SANS_TRAP = /sans/i;
 const MONO = /(mono|courier|consolas|menlo)/i;
 
@@ -74,7 +79,13 @@ export function headingCategory(family) {
  */
 export function normalizeSignals(domStyles = {}) {
   const s = domStyles.signals || {};
-  const heading = headingCategory(domStyles.headingFont);
+  // Rubriktypsnittet läses helst RÅTT (`signals.headingFontRaw`, buret av
+  // brandIngest): den renderbara `headingFont` har passerat en grind som
+  // kastar familjer vi inte kan rita, och en sajts egen antikva är nästan
+  // alltid en sådan. Mätt 2026-09-07 på goatlane.com: `minion-3-subhead` →
+  // `Inter`, alltså sans, alltså fel mall. Faller tillbaka på det rensade
+  // fältet för gamla svar och för andra anropare (omslagsvalet).
+  const heading = headingCategory(s.headingFontRaw || domStyles.headingFont);
   const inkShare = Number.isFinite(s.inkShare) ? clamp01(s.inkShare) : 0.5;
   // 🔑 ACCENTEN MÅSTE TVÄTTAS FÖRE CHROMA-MÄTNINGEN. Mätt mot aesop.com
   // 2026-08-26: sajten mötte oss med en botvägg, DOM:ens enda "accent" var
@@ -101,6 +112,11 @@ export function normalizeSignals(domStyles = {}) {
     imageSignal: clamp01(0.25 * (s.hasOgImage ? 1 : 0) + 0.75 * clamp01((s.heroImageShare || 0) / 0.5)),
     accentChroma: accent ? accentChroma(accent) : 0,
     warmPaper: warmth(domStyles.bgColor),
+    // Två fält som omslagsvalet inte behövde men mall-valet gör
+    // (`presetForSite`): en mörk sajt ska få ett mörkt uppslag, och en varm
+    // accent skiljer hantverk från skandinaviskt när papperet är vitt i båda.
+    paperDarkness: darkness(domStyles.bgColor),
+    accentWarmth: accent ? warmth(accent) : 0.5,
     // Såg vi sajten över huvud taget? En botvägg eller en samtyckesruta ger en
     // sida med nästan ingen text och inga bilder — och signalerna därifrån är
     // inte svaga, de är SJÄLVSÄKERT FEL (aesop.com läste som maximal luft och
@@ -133,6 +149,20 @@ export function warmth(hex) {
   if (!c) return 0.5;
   // Rött över blått, skalat så att ren vit hamnar mitt på.
   return clamp01(0.5 + (c.r - c.b) * 2.5);
+}
+
+/**
+ * Hur mörkt papperet är, 0..1 (inverterad relativ luminans).
+ *
+ * Okänd bakgrund ger 0, alltså "ljust" — aldrig ett mörkt omslag på en gissning.
+ * Skillnaden mot `warmth` (som ger 0.5 vid okänt) är avsiktlig: en varm ton är
+ * en nyans, ett svart uppslag är ett beslut.
+ */
+export function darkness(hex) {
+  const c = srgb(hex);
+  if (!c) return 0;
+  const L = 0.2126 * linear(c.r) + 0.7152 * linear(c.g) + 0.0722 * linear(c.b);
+  return clamp01(1 - L);
 }
 
 // ── Karaktär och intensitet ────────────────────────────────────────────────
@@ -247,4 +277,81 @@ export function readSite(domStyles) {
     ranked: signals.confident ? matchCompositions(signals) : [],
     confident: signals.confident,
   };
+}
+
+// ── Sajtens form → en av onboardingens stilpresets ─────────────────────────
+//
+// 🔑 HÅLET DEN TÄPPER (mätt 2026-09-07): `resolveVibe('')` faller till
+// `nordic-minimal` "som standard" (`vibeRules.js:128`), så en URL-only-
+// generering gav goatlane och en apotekare samma mall — trots att vi MÄTT
+// deras form i samma svar. Formuläret bad därför människan om det maskinen
+// redan visste. Den här funktionen är hela bryggan.
+//
+// Returnerar ett preset-id ur `STYLE_PRESETS` (src/lib/onboardingStyle.js) —
+// en STRÄNG, inte objektet, så den här filen förblir ren data utan importer.
+// Testet vaktar att varje id fortfarande finns i presetlistan.
+//
+// Två regler den aldrig bryter:
+//   1. Osäker avläsning → `null`. En botvägg eller samtyckesruta läser som
+//      "maximal luft" (aesop-fallet i `readSite`) och ett självsäkert fel val
+//      är sämre än dagens ärliga standard.
+//   2. Den föreslår bara när användaren INTE sagt något. Anroparen kallar den
+//      bara vid tom vibe utan valt stilkort — hennes ord vinner alltid.
+export function presetForSite(site) {
+  if (!site || !site.confident || !site.signals) return null;
+  const s = site.signals;
+
+  // ⚠️ TVÅ SIGNALER SOM INTE DISKRIMINERAR PÅ RIKTIGA BUTIKER (mätt 2026-09-07
+  // mot goatlane.com, tekla.com och stutterheim.com genom prods capture-site):
+  //   · `site.tier` — `intensityTier` är byggd för OMSLAGSVALET och kallar allt
+  //     med intensitet ≥ 0.2 "editorial". Alla tre butikerna landade där.
+  //   · `whitespace`/`density` — proben mäter bläckandel i FÖRSTA SKÄRMEN, och
+  //     varje butik möter besökaren med en helskärms-hero. Uppmätt luft: 0.18,
+  //     0.05, 0.00. Ett träd som frågade "tät sida?" svarade tokyo på alla tre.
+  // Kvar står det som faktiskt skiljer butiker åt: papperets mörker och värme,
+  // färgstyrkan, och rubrikens typsnittsfamilj. Tier används bara för sitt
+  // yttersta läge (poster).
+
+  // 1. MÖRKT PAPPER SLÅR ALLT. Sajtens starkaste synliga beslut — en vit
+  //    katalog för en svart butik läser som fel varumärke. (Ingen av de tre
+  //    mätta butikerna fyrade den här: proben läser BODYNS bakgrund, som är
+  //    vit även på sajter vars förstaskärm är kolsvart av en hero-bild.)
+  if (s.paperDarkness >= 0.6) return 'noir';
+
+  // 2. VARMT PAPPER är näst starkast: en gräddvit/beige sajt är hantverk,
+  //    oavsett hur stark accenten råkar vara.
+  if (s.warmPaper >= 0.6) return 'warm';
+
+  // 3. STARK FÄRG → magasinet (posterläget når hit genom samma gren).
+  if (site.tier === 'poster' || s.accentChroma >= 0.45) return 'editorial';
+
+  // 4. TYPSNITTET TALAR NÄST — det är butikens tydligaste formval efter färgen.
+  if (s.headingCategory === 'mono') return 'tokyo';
+  if (s.serifness) return s.accentChroma <= 0.35 ? 'apothecary' : 'editorial';
+
+  // 5. Sans kvar. En varm accent räcker för hantverk även på svalt papper.
+  if (s.accentChroma >= 0.2 && s.accentWarmth >= 0.65) return 'warm';
+
+  // 6. Nästan omålad sans = precision (stutterheim-fallet: svartvitt, Univers,
+  //    stor bild). Med en sval kulör i sig är det i stället skandinaviskt lugn.
+  if (s.accentChroma < 0.15) return 'tokyo';
+  return 'scandi';
+}
+
+// Människoläsbart SKÄL till valet, för beslutsraden i granskningsrälsen.
+// Svenska som resten av `reason`-strängarna (`vibeRules.js`) — rälsen visar
+// dem som de kommer. Max tre drag: en förklaring som räknar upp sju siffror
+// övertygar ingen, den ser ut som en ursäkt.
+export function siteStyleTraits(sig) {
+  if (!sig) return [];
+  const out = [];
+  if (sig.paperDarkness >= 0.7) out.push('mörkt papper');
+  if (sig.headingCategory === 'serif') out.push('antikva');
+  if (sig.headingCategory === 'mono') out.push('teknisk sans');
+  if (sig.accentChroma >= 0.5) out.push('stark accent');
+  if (sig.whitespace >= 0.65) out.push('mycket luft');
+  if (sig.density >= 0.6) out.push('tät sida');
+  if (sig.warmPaper >= 0.6) out.push('varm ton');
+  if (sig.imageSignal >= 0.6) out.push('bildburen');
+  return out.slice(0, 3);
 }

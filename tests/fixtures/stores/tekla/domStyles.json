@@ -1,0 +1,21 @@
+{
+  "headingFont": "Open Sans",
+  "bodyFont": "Open Sans",
+  "headingColor": "#363545",
+  "textColor": "#363545",
+  "bgColor": "#ffffff",
+  "accentColor": "#0063a3",
+  "logoFrom": "header-named",
+  "signals": {
+    "radiusPx": 0,
+    "shadowBlurPx": 12,
+    "inkShare": 0.95,
+    "heroImageShare": 0.389,
+    "hasOgImage": true,
+    "textChars": 5520,
+    "viewport": {
+      "w": 1280,
+      "h": 900
+    }
+  }
+}

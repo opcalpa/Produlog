@@ -1,0 +1,21 @@
+{
+  "headingFont": "minion-3-subhead",
+  "bodyFont": "sans-serif",
+  "headingColor": "#000000",
+  "textColor": "#141414",
+  "bgColor": "#ffffff",
+  "accentColor": "#181616",
+  "logoFrom": "named",
+  "signals": {
+    "radiusPx": 0,
+    "shadowBlurPx": 0,
+    "inkShare": 0.825,
+    "heroImageShare": 1,
+    "hasOgImage": false,
+    "textChars": 6002,
+    "viewport": {
+      "w": 1280,
+      "h": 900
+    }
+  }
+}

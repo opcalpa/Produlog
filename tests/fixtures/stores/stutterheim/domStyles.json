@@ -1,0 +1,21 @@
+{
+  "headingFont": "Univers",
+  "bodyFont": "Univers",
+  "headingColor": "#ffffff",
+  "textColor": "#ffffff",
+  "bgColor": "#fdfdfd",
+  "accentColor": "#0b0b0b",
+  "logoFrom": "named:http403",
+  "signals": {
+    "radiusPx": 0,
+    "shadowBlurPx": 0,
+    "inkShare": 1,
+    "heroImageShare": 0.911,
+    "hasOgImage": true,
+    "textChars": 6592,
+    "viewport": {
+      "w": 1280,
+      "h": 900
+    }
+  }
+}
