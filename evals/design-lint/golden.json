@@ -122,6 +122,18 @@
         "lowContrastElementIds": [],
         "orphanOk": false
       }
+    },
+    {
+      "id": "nordbrenn-nordic-minimal-chapters",
+      "_note": "Samma kända skuld som maja-nordic-minimal (productMeta, pageNumber). Kapitelrubriken är inte allow-listad: den är det fixturen finns för.",
+      "allow": {
+        "lowContrastRoles": [
+          "productMeta",
+          "pageNumber"
+        ],
+        "lowContrastElementIds": [],
+        "orphanOk": false
+      }
     }
   ]
 }

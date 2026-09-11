@@ -79,6 +79,21 @@
           }
         }
       }
+    },
+    {
+      "id": "nordbrenn-nordic-minimal-chapters",
+      "seed": "nordbrenn",
+      "template": "nordic-minimal",
+      "_note": "Kapitelrubrik i en stil som INTE målar bandet (nordic-minimal → rule). Mätt 2026-09-11 på Calles goatlane-import: mallen sätter groupHeaderBg #1a1a1a och härleder vit rubrik ur den, men rule ritar aldrig bandet → vitt på vitt. Ingen fixture kombinerade gruppering med rule/numbered/banner, så linten kunde aldrig se det. Allow-listan är nordic-minimals kända skuld, samma som maja-nordic-minimal — sectionTitle står medvetet INTE i den.",
+      "chapters": {
+        "grouping": {
+          "primary": {
+            "role": "category-1"
+          },
+          "showPrimaryImage": true,
+          "showSecondaryImage": true
+        }
+      }
     }
   ]
 }

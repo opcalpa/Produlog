@@ -16,6 +16,29 @@ function fadeToward(hex, bgHex, amount) {
 }
 import useCatalogPageStore from '../../store/useCatalogPageStore';
 
+// Stilarna som faktiskt MÅLAR bandet (`backgroundColor: headerBg`). Övriga —
+// rule, numbered, banner och underkapitlets rader — lägger texten direkt på
+// pappret, hur mörkt `groupHeaderBg` än är satt.
+const BAND_PAINTING_STYLES = ['inline', 'editorial', 'overlay', 'full-page'];
+
+/**
+ * Vad som FAKTISKT ligger bakom kapitelrubrikens text: bandet om stilen målar
+ * det, annars pappret.
+ *
+ * 🔑 Mätt 2026-09-11 (Calles goatlane-import från startsidan, nordic-minimal):
+ * mallen sätter `groupHeaderBg: #1a1a1a` och härleder `groupHeaderColor: #fff`
+ * ur den. Vit mot #1a1a1a klarar vakten — men nordic-minimal väljer stilen
+ * `rule`, som aldrig målar bandet. "BUNDLE" och "SNEAKERS" blev vitt på vitt.
+ * Samma fälla som 2026-09-07, en nivå längre in: då mätte vakten mot ett
+ * genomskinligt band, nu mot ett band som finns i datan men inte på sidan.
+ */
+export function categoryHeaderTextBg(ds = {}, isSubGroup = false) {
+  const style = isSubGroup ? null : (ds.categoryHeaderStyle || 'inline');
+  const band = isSubGroup ? null : ds.groupHeaderBg;
+  const paintsBand = BAND_PAINTING_STYLES.includes(style) && band && band !== 'transparent';
+  return paintsBand ? band : (ds.catalogBgColor || ds.bgColor || '#ffffff');
+}
+
 /**
  * Editorial-quality category header component.
  * Renders category breaks in four styles: inline, banner, editorial, overlay.
@@ -78,9 +101,9 @@ export default function CategoryHeader({ row, documentStyles, imageLookup, isSub
   //
   // Tröskeln är oförändrad: `ensureReadable` vänder bara text under 2.5:1, så
   // en medvetet dämpad rubrik på ljust papper rörs fortfarande inte.
-  const grpBgEffective = grpBg && grpBg !== 'transparent'
-    ? grpBg
-    : (ds.catalogBgColor || ds.bgColor || '#ffffff');
+  //
+  // Och ett band i DATAN är inte ett band på SIDAN — se `categoryHeaderTextBg`.
+  const grpBgEffective = categoryHeaderTextBg(ds, isSubGroup);
   const grpColor = ensureReadable(grpColorRaw, grpBgEffective);
 
   const headerFont = grpFontFamily;
@@ -109,9 +132,7 @@ export default function CategoryHeader({ row, documentStyles, imageLookup, isSub
   // samma fälla som descOpacity i mallarna: en färg som "ser dämpad ut" på
   // skärm är borta i tryck. Dämpningen behålls när den fortfarande är läsbar,
   // annars renderas beskrivningen med full opacitet i en härledd ton.
-  const descBandBg = headerBg && headerBg !== 'transparent'
-    ? headerBg
-    : (ds.catalogBgColor || ds.bgColor || '#ffffff');
+  const descBandBg = grpBgEffective;
   const fadedDesc = descColorRaw || fadeToward(headerColor, descBandBg, 0.3);
   const descColor = descColorRaw || furnitureColor(descBandBg, fadedDesc, 4.5);
   const descOpacity = 1;
