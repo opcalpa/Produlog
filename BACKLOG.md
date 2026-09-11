@@ -25,6 +25,103 @@ konto ändå, så är inte orolig där."*
 det inte. Korten nedan är vad som faktiskt återstod, mätt.
 
 ---
+id: back-page-shows-harvested-contact
+status: todo
+priority: P1
+tags: [bugfix, ingest, wow, plg]
+created: 2026-09-11
+---
+## Baksidan visar inte kontaktuppgifterna vi redan skördat — flaggorna tänds bara på framsidan
+**Calle 2026-09-11** (goatlane, baksidan tänd för hand): *"en default Backpage måste väl ha
+contact info också? … vi kanske inte har det bara."* Vi HAR det. Efter skörden ligger websiteUrl,
+instagram, facebook, tiktok och linkedin i profilen. `adoptSiteStoryAndContact` slår på
+`coverFields` bara för `page_front`; `page_back` har samma flaggsystem (`CoverContactBlock`,
+`coverContactGroups`) men flaggorna föds `false` och ingen tänder dem. Samma defektklass som
+2026-09-04/07: hämtat, aldrig visat.
+
+Dessutom tänder ingen kodväg baksidan efter import. `specialPagesForImport` säger "en färsk
+profil har inga kontaktuppgifter", vilket var sant före 2026-09-07 och inte längre är det.
+
+**Dom (Fable 2026-09-11):** riktigt före påhittat, och påhittat ALDRIG i dokumentet. Goatlane
+är ett riktigt varumärke och katalogen går till inköpare; ett låtsat telefonnummer under hans
+logga är det enda här som kan bli pinsamt. Saknade fält (telefon, adress) visas inte, och
+kontrollerna för att fylla dem finns redan i Varumärke. Demovarumärkena är påhittade och får
+fortsätta bära påhittade uppgifter.
+
+**Bygg:** (1) tänd samma flaggor på `page_back` som på `page_front` i steg 2 av
+`adoptSiteStoryAndContact`; (2) tänd `page_back` i steg 3 när `fresh` och minst ett kontaktfält
+skrevs (samma grind som Brand story-sidan); (3) uppdatera kommentaren i `specialPagesForImport`.
+Aldrig destruktivt: bara tomma flaggor slås på, en släckt sida tänds bara vid `fresh`.
+PLG: ytan är baksidan i SIDOR; gesten är befintliga flaggor i Varumärke → Kontakt.
+Test: unit på `adoptSiteStoryAndContact` som kräver flaggor på BÅDA omslagen + tänd baksida.
+
+---
+id: profile-email-field
+status: todo
+priority: P2
+tags: [ingest, plg, mallparitet]
+created: 2026-09-11
+---
+## Butikens e-post når aldrig katalogen — profilen saknar fältet, omslaget objektet, servern texten
+**Mätt 2026-09-11:** goatlane skriver `begoat@goatlane.com` som REN TEXT i sidfoten på varje
+sida. `functions/api/site-story.js` letar JSON-LD `email` och sedan `mailto:` — hittar inget och
+svarar `email: ""`. Även om den hittat den: `useProfileStore` har inget e-postfält och
+`COVER_SOCIAL_OBJECTS` inget e-postobjekt, så `adoptSiteStoryAndContact` har ingenstans att
+skriva den. Tre hål i rad, och Calles ursprungliga önskan 2026-09-04 var uttryckligen
+"contact/order-mejl".
+
+🔑 **Fälla, mätt:** goatlanes `/policies/contact-information` innehåller
+`mailto:customercare@net-a-porter.com` (kopierad policymall). Vi läser inte policysidor i dag,
+men regeln måste rangordna e-post på SAJTENS EGEN domän först och främmande domän sist, annars
+skriver vi en annan butiks kundtjänst på hans baksida den dag vi läser en sida till.
+
+**Bygg:** profilfält `email`; kontaktobjekt `{ source: 'email', label: 'E-mail', icon: 'email' }`
+i `COVER_SOCIAL_OBJECTS` (eller egen företagsrad; avgör på plats så `socialDisplay` inte ljuger);
+synlig kontroll i Varumärke → Kontakt (Handarbetsgrinden: ingen ny panel, bland syskonen);
+servern matchar även bar text `user@domain`, filtrerar junk, rankar samma domän → hello/order →
+contact/support → övrigt; klienten skriver via `writeIfEmpty('email', …)` och tänder flaggan på
+båda omslagen. Delningslänk + PDF-parity: fältet ska följa `shareCatalog`-payloaden som övriga
+kontaktfält. Test: server-unit med goatlanes sidfot (ren text) och policysidan (främmande domän).
+
+---
+id: collection-page-from-shop-collection
+status: todo
+priority: P2
+tags: [ingest, wow, grouping, plg]
+created: 2026-09-11
+---
+## Collection-sidan fylls av butikens egen mest framhävda kollektion — handlarens ord, inte våra
+**Calle 2026-09-11:** *"Collection Page funkade inte förresten på Goatlane.com … måste bara vara
+någon slags relevant miljöbild väl på sådan sida."* Sidan släcks korrekt av
+`pruneEmptySpecialPages` eftersom importen aldrig fyller `seasonTitle/seasonImage`
+(`ur-goatlane-empty-collection-page`). Men butiken HAR innehållet:
+
+**Mätt:** `goatlane.com/collections.json` ger 50 kollektioner med handlarens egna beskrivningar
+(alfabetiskt sorterade, ingen kurateringsordning). Startsidans navigation länkar
+`/collections/the-contour-collection` 11 gånger, `golf-sneakers` 7, `bestsellers` 5 — det är
+butikens egen rangordning. The Contour Collection: 21 produkter, beskrivning "Inspired by the
+natural contours of the golf course…". Ingen kollektion har egen bild, men sajtavläsningen ger
+redan 8 miljöbilder (lookbook-serien) och `dedupeSiteImages` finns för att inte ta omslagets.
+Ungefär hälften av kollektionerna är interna (`Siblings *`, 2–3 produkter, tom beskrivning).
+
+**Dom (Fable 2026-09-11):** deterministiskt urval, 0 credits, aldrig påhittad text. Rangordning:
+navigationsfrekvens på "/" → har beskrivning (≥ 60 tecken) → produktantal i [3, 60]. Uteslut
+generiska handles (`all`, `all-products`, `new-arrivals`, `bestsellers`, `best-sellers`, `sale`,
+`*-sale-*`, `black-week`, `gift-cards`, `latest-news`). Skriv `seasonTitle` = kollektionens
+titel, `seasonDescription` = första två meningarna (HTML strippad via `stripHtml`),
+`seasonSubtitle` tom (ingen gissad säsong), `seasonImage` = bästa miljöbild som omslaget inte
+tog. Tänd `page_season` bara vid `fresh`. Finns ingen kvalificerad kollektion: sidan förblir
+släckt, exakt som i dag. En Kaisa-skriven rubrik i demoseedens stil ("Long days, slow cloth.")
+är en opt-in-förfining SENARE (skyddsräcke 2), inte grundläget.
+
+**Var:** `supabase/functions/ingest-store` hämtar redan `products.json` + `meta.json`; lägg
+`collections.json` + navräkning på "/" i samma Shopify-gren och returnera `collections[]`
+(WooCommerce: `wc/store/v1/products/categories` i en senare vändning). Urvalet bor på klienten
+(`src/agent/sourceAdapters/storeProducts.js` eller nytt `siteCollections.js`), rent och testat
+mot goatlanes riktiga svar som fixture. Skrivningen via `afterImport` med `writeIfEmpty`-vakten.
+PLG: ytan är Collection-sidan i SIDOR; gesten är befintliga fält i Varumärke → Kollektion.
+
+---
 id: ur-chapter-order-is-publish-date
 status: todo
 priority: P2
