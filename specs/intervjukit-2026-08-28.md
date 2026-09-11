@@ -143,12 +143,15 @@ vitamin_eller_smartstillande: <v / s> — skäl:
 
 | Hypotes | För | Emot | n | Status |
 |---|---|---|---|---|
-| H1 Kunden är en grundare av ett litet premium-brand på Shopify | 0 | 0 | 0 | ohörd |
-| H2 Smärtan är säsongsskiftet/mässan/återförsäljaren som ber om prislista | 0 | 0 | 0 | ohörd |
-| H3 Alternativet i dag är Canva/PowerPoint/byrå, inte "ingenting" | 0 | 0 | 0 | ohörd |
-| H4 Grundaren är köpare, användare och beslutare i en person | 0 | 0 | 0 | ohörd |
-| H5 Butiks-URL → katalog är det som får dem att säga "oj" | 0 | 0 | 0 | ohörd |
-| H6 PDF:en är leverabeln; delningslänken är trevlig | 0 | 0 | 0 | ohörd |
+| H1 Kunden är en grundare av ett litet premium-brand på Shopify | 1 | 0 | 1 | hypotes |
+| H2 Smärtan är säsongsskiftet/mässan/återförsäljaren som ber om prislista | 1 | 0 | 1 | hypotes (Goatlane: säsong × fyra marknader, mätt i filerna) |
+| H3 Alternativet i dag är Canva/PowerPoint/byrå, inte "ingenting" | 1 | 0 | 1 | hypotes (handgjord linesheet av egen designer; verktyg okänt) |
+| H4 Grundaren är köpare, användare och beslutare i en person | 0 | 1 | 1 | hypotes (Goatlane: Gustav köper, Ellen använder) |
+| H5 Butiks-URL → katalog är det som får dem att säga "oj" | 1 | 0 | 1 | hypotes ("Ser bra ut", sedan direkt "var är vår värld?") |
+| H6 PDF:en är leverabeln; delningslänken är trevlig | 1 | 0 | 1 | hypotes (linesheet-PDF + Excel till fabrik) |
+
+Samtal 1: Goatlane 2026-09-11 (`specs/intervjuer/2026-09-11-goatlane.md`, brief i
+`specs/anvandarfeedback-gustav-goatlane-2026-09-11.md`).
 
 Regel: en hypotes byter status till **bekräftad** vid 6/10 för, **fälld** vid 6/10 emot. Allt
 däremellan är fortfarande en hypotes, i varje pitch och varje deck.
@@ -164,7 +167,7 @@ har MÄTT, inte mot det vi hoppas.
 |---|---|---|---|
 | **Butiks-URL → katalog** | 🟡 **Vitamin med smärtstillande-potential** | 2 gästimporter på 90 dagar, ingen återkom. Alternativet är "ingen katalog alls", och det gör inte ont förrän någon BER om en. Wow-effekten är verklig (Thor: "stack ut visuellt") men wow är inte behov. | Om H2 bekräftas: att katalogen finns färdig när återförsäljaren frågar. Då är detta smärtstillande. |
 | **CSV/Excel → katalog** | 🔴 **Vitamin** | 3 importer på 90 dagar. Alternativet (Canva, PowerPoint, byrå) äger de redan och kan. Vi sparar tid, vi tar inte bort ett hinder. | Bara om de gör katalogen OFTA (varje kollektion, flera marknader). Fråga 2 avgör. |
-| **PDF-export** | 🟡 **Närmast smärtstillande — obevisat** | 2 `first_export` på 90 dagar, troligen Calles egna. Men: PDF:en är den enda som lämnar appen och landar hos en MOTTAGARE. Om mottagaren väntar på den är det här det gör ont. | Ett samtal där någon säger "återförsäljaren väntade på PDF:en". Ett räcker för att flytta den. |
+| **PDF-export** | 🟡 **Närmast smärtstillande — ett bevis (Goatlane)** | 2 `first_export` på 90 dagar, troligen Calles egna. Men: PDF:en är den enda som lämnar appen och landar hos en MOTTAGARE. Om mottagaren väntar på den är det här det gör ont. | Ett samtal där någon säger "återförsäljaren väntade på PDF:en". Ett räcker för att flytta den. **2026-09-11, Goatlane:** PDF:en ÄR leverabeln (linesheet + Excel till fabrik), i fyra editioner. Det som gör ont är inte exporten utan att hålla editionerna i synk: fel valuta på SEK-omslaget, två valutor på samma prisrad. Ny värdestund att mäta: **marknadseditioner ur en källa** (kort `ur-goatlane-market-editions`). |
 | **Delningslänk** | 🔴 **Vitamin** | 4 länkar totalt, 2 externa ägare. Alternativet — PDF i ett mejl — fungerar och alla har det. Trevligt, mobilvänligt, inte nödvändigt. | Om mottagarna börjar be om länken i stället för filen. Det ser vi i `shared_catalogs`-visningarna, inte i samtal. |
 
 **Det ärliga svaret:** ingen värdestund är smärtstillande i dag, för ingen av dem är kopplad till

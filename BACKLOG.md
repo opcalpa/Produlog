@@ -221,6 +221,158 @@ och `isSeedOwned` vilka som är demots. Flytta fält vars källa är `url` (elle
 Mät först i en riktig claim-körning vad som finns i gästnyckeln.
 
 ---
+id: ur-goatlane-market-editions
+status: todo
+priority: P1
+tags: [user-research, wholesale, ingest, strategy]
+created: 2026-09-11
+---
+## Första mätta smärtstillaren: fyra handunderhållna valutaeditioner som glidit isär
+**Källa:** `specs/anvandarfeedback-gustav-goatlane-2026-09-11.md`. Gustav (Goatlane) skickade sin
+linesheet 26/27 i USD, GBP och SEK; en EUR-edition finns också. Samma bok, fyra kopior, uppdaterade
+för hand av designern.
+
+**Mätt i filerna, inte läst:** SEK-omslaget säger **"EURO"**. Contour Orange/Green/Beige i SEK säger
+**"Wholesale price: 100 EUR · RRP: 2395 SEK"**, två valutor på samma rad. USD har 43 sidor, GBP 41:
+GBP har "Embossed Monogram" där USD har Suede + Crocs, och "Goat Technology" ligger på olika plats.
+Storlekssystemet byter med editionen (US 6–15 / UK 4.5–14 / EU 36–48). Gustav själv: *"Tror inte
+detta är våra senaste priser."* Han vet inte vilken av fyra PDF:er som bär rätt pris.
+
+**Domen (Fable 2026-09-11):** en edition är en MARKNAD, inte en valuta: (valuta, storlekssystem
+som leder, produkturval, säljkontakt). Smärtan är inte att göra katalogen utan att hålla fyra kopior
+i synk vid varje säsong och prisändring. Det har ett datum (säsongssläppet) och ett mätt utfall (fel
+valuta på omslaget). Detta är det ögonblick intervjukitet §6 letade efter.
+
+**Fråga först (Gustav/Ellen):** hur många timmar tog de fyra editionerna? Vem? När nådde senast ett
+fel pris en återförsäljare, och vad hände? Svaren skrivs in i `specs/intervjuer/2026-09-11-goatlane.md`
+INNAN något byggs.
+
+**Bygg-riktning (efter svaren):** editioner som dokumentdata ur EN källa. Datat bär flera prispar
+(Shopify Markets / prislistor per valuta, eller kolumner "Wholesale USD", "RRP USD", "Wholesale GBP"…);
+katalogen har en aktiv edition som styr vilka priskolumner som renderas, vilket storlekssystem som
+leder, kontaktblocket (Jason för USA, Jamie för UK) och omslagets valutarad. Export/delningslänk per
+edition. `fable-4-linesheet-mode` (priceMode per länk) är fröet: editionen generaliserar det från
+"retail eller wholesale" till "vilken marknad". Skyddsräcke 1: manuellt läge orört, en katalog utan
+edition renderar exakt som i dag.
+
+**End user:** Ellen byter pris EN gång; fyra PDF:er är rätt samtidigt. Gustav vet vilket pris som
+gäller.
+
+---
+id: ur-goatlane-family-page-atoms
+status: todo
+priority: P2
+tags: [user-research, wholesale, grouping, catalog]
+created: 2026-09-11
+---
+## Linesheetens atomer sitter på två nivåer: familjen (kollektionen) och varianten
+**Mätt (Goatlane linesheet, 17 produktsidor):** varje sida är EN familj med gemensam beskrivning,
+materialrad ("62% Polyester, 31% Pima Cotton / Made in Peru"), **storlekstabell** (US/EU/KR/UK eller
+S–XXL), **MOQ** ("TOTAL MOQ: 24 · MOQ 8 PER COLOR"), **förpackning** ("sold in packs of six"),
+prisvillkor ("EXW PRICING") och säsong ("FW26/SS27"). Under den 2–3 kolumner varianter: färg,
+färgprick, material, storleksintervall, **Wholesale fetstilt + RRP litet på SAMMA rad**, och
+"Sold in 6-pack: 54 USD" för förpackade varor.
+
+**Familjerna är hans Shopify-KOLLEKTIONER** (the-contour-collection, tour-classic-collection, suede),
+inte `product_type` (Sneakers). Kapitlet i en linesheet är kollektionen; produkttypen är
+innehållsförteckningens nivå. Det besvarar `ur-chapter-order-is-publish-date`: katalogen ska öppna
+med den kollektion butiken själv lyfter (navräkningen i `collection-page-from-shop-collection`
+har redan signalen), inte med nyast publicerade produkt.
+
+**Vad Produlog har:** variantnivån (kolumner), kapitlets beskrivning + bild, grossistpris per
+delningslänk (ETT prisläge åt gången), tom orderkolumn. **Saknas:** familjefält på kapitlet
+(storlekstabell, MOQ, förpackning, villkor, säsong), dubbelpris på raden, kapitel = kollektion.
+
+**Dom:** familjefälten bor på KAPITLET (`specs/kapitel-som-ankare-2026-08.md`), som beskrivningen
+redan gör; ingen ny datamodell för varianterna. Dubbelpriset är en visningsregel i kortet/raden
+(grossist fet, RRP liten) när båda kolumnerna finns och länken är i linesheet-läge. Kollektion som
+kapitelnyckel: Shopify-intaget bär `collections` sedan 2026-09-11; en "Kollektion"-kolumn per rad
+(produkt→kollektion via `/collections/<handle>/products.json`) gör den grupperbar med befintlig
+gruppering. Mät med Gustav vilket som är hans kapitel: kollektionen eller produkttypen. Bygg
+ingenting förrän `ur-goatlane-market-editions` har sina svar; det kortet avgör formen på priserna.
+
+---
+id: ur-goatlane-lookbook-interstitials
+status: todo
+priority: P2
+tags: [user-research, wow, pages, images]
+created: 2026-09-11
+---
+## "Sälja vår värld": lookbook-sidor mellan kapitlen, ur de bilder vi redan skördar
+**Gustav 2026-09-11:** *"sen försöker vi sälja 'vår värld' med lite lifestyle osv. Vet inte hur man
+kan få in det, eller så får man lägga in manuellt efter."*
+
+**Mätt (linesheet USD):** 8 av 43 sidor (6, 21, 25, 29, 31, 32, 35, 36) är helsidesfoton med en
+bildtext i tre rader uppe till höger, **kampanj · månad · plats** ("CLUBHOUSE ESSENTIALS · JULY '24 ·
+BRO HOF, STOCKHOLM"), och produkterna i bild nere till vänster ("TOUR WHITE CLASSIC · THE JACQUARD
+GOLF TOWEL"). Shop-the-look i tryck. Dessutom ambassadörssidor med citat (s. 3–4), en sprängskiss
+(färdig grafik, s. 6 GBP), "Coming Soon"-avdelare (s. 11, 17), partnerlista (s. 39), kontaktsida
+med säljare per marknad (s. 40).
+
+**Vad vi har:** sajtavläsningen skördar 8 miljöbilder; omslaget tar en, Collection-sidan en. De sex
+andra ligger i bildväljaren (`mood-image-chooser`) utan sida att hamna på. Specialsidorna är
+singletons (front/toc/brand/season/back); det finns ingen sidtyp som kan förekomma N gånger mellan
+kapitlen. `lifestyleBand.js` lägger en bild i kapitlet, inte en helsida.
+
+**Dom:** en sidtyp, inte en funktion. "Lookbook-sida": helsidesbild + tre bildtextfält (kampanj,
+datum, plats) + valfri produktlista, placerbar N gånger i sidordningen, seedad vid import ur de
+skördade bilderna som omslaget och kollektionen inte tog (en per kapitel som saknar egen miljöbild,
+lagd FÖRE kapitlet). Bildtexten lämnas tom om vi inte vet; aldrig påhittad. Samma sidtyp bär
+ambassadör (bild + citat + namn), avdelare (rubrik på papper) och partnerlista (textsida): det är
+komposition, inte nya typer. WOW-grinden gäller inte (inte en förstavy), men Handarbetsgrinden gör
+det: varje fält måste ha en synlig kontroll på sidan.
+
+**Fråga Gustav:** vilka av de åtta bilderna är "kampanj" och vilka är "produkt i miljö"? Vill han
+välja dem själv (troligen ja, med förslag)?
+
+---
+id: ur-goatlane-custom-proposal-deck
+status: todo
+priority: P3
+tags: [user-research, custom, strategy]
+created: 2026-09-11
+---
+## Members Collection: förslags-däcket per klubb är en mall med två variabler (fråga först)
+**Gustav 2026-09-11:** *"Custom skor, skulle vilja bygga så slutkund direkt kan gå in på sida och
+skicka in sin logo så får dem snabbt hur det kan se ut. I USA älskar man custom delen."*
+
+**Mätt (Trackman + Trump International Scotland, 4 sidor var):** identisk struktur. Sida 1: klubbens
+logga på innersula, dustbag, silkespapper, skokartong + MOQ 36 par, landed cost, retail-benchmark.
+Sida 2–3: två Contour-designer och en Tour-design med loggan på tunga/häl, storlekstabell. Sida 4:
+strumpor med förpackning. **Variablerna är klubbens logga och klubbens färg**; allt annat är
+Goatlanes. Trackman = orange, Trump Scotland = vitt/navy. Partnerlistan har 30+ elitklubbar.
+Sidorna är 5637×7972 pt (rå designfil), "DEISGN" felstavat i båda.
+
+**Dom:** Gustavs dröm (konfigurator för slutkund) är en annan produkt. Den Produlog-formade versionen
+är **generera förslags-däcket ur en logga och en färg** på en minut, med förplacerade mockup-zoner
+per produkt (innersula, tunga, häl, dustbag, kartong, strumpa). Det är en katalogmall med variabler,
+inte bildkompositering i realtid. MEN: bygg inget förrän tre frågor är besvarade av Ellen/Gustav:
+(1) hur många däck per månad? (2) vem gör dem och hur lång tid tar ett? (3) hur ofta leder ett däck
+till order (MOQ 36 par × 150 USD = 5 400 USD per klubb)? Vid ≥ 5 däck/månad är detta en
+smärtstillare för Ellen; under det är det Gustavs dröm och inte hennes vardag.
+
+---
+id: ur-goatlane-order-form-excel
+status: todo
+priority: P3
+tags: [user-research, wholesale, export]
+created: 2026-09-11
+---
+## Excelen som följer linesheeten: ÅF fyller i, skickas till fabrik (be om filen)
+**Gustav 2026-09-11:** *"sen har vi en Excel som följer med som ÅF/inköp fyller i som skickas till
+fabrik."* Filen skickades inte.
+
+**Vad vi har:** `fable-4-linesheet-mode` gav delningslänken en tom Antal-kolumn ("länken/PDF:en blir
+orderformulär") och sköt upp "begär prislista"-knappen. Ingen orderfångst, ingen export till fabrik.
+
+**Dom:** be om Excelen innan något byggs. Den avgör om orderformuläret är (a) en kolumn per storlek
+per variant (storlekskurva, troligt för skor: US 6–15 = 10 kolumner), (b) en rad per SKU med antal,
+eller (c) något fabriken dikterar. Först när formen är känd går det att säga om linesheet-länken kan
+ERSÄTTA Excelen (ÅF fyller i på länken, Goatlane exporterar till fabrikens format) eller bara
+producera den. Potentialen är stor (det är där ordern föds), men det är en annan produkt än
+katalogen tills Gustav visar filen.
+
+---
 id: ur-chapter-order-is-publish-date
 status: todo
 priority: P2
@@ -238,6 +390,10 @@ på `published_at` fallande (verifierat över alla 50: sant; `id`/`created_at`: 
 inte för Shopify: `chapterOrder: 'source'` betyder "nyast publicerad först". För två dagar sedan
 öppnade samma katalog med SNEAKERS; butiken har inte ändrat sin prioritering, den har lagt till
 en produkt.
+
+**Uppdatering 2026-09-11 (Goatlanes egen linesheet, se `ur-goatlane-family-page-atoms`):** hans kapitel är
+KOLLEKTIONERNA (Tour Classics, Contour, Suede…), inte produkttypen, och katalogen öppnar med den
+kollektion butiken lyfter. Navräkningen i `collection-page-from-shop-collection` bär redan signalen.
 
 **Öppen designfråga (inte beslutad):** vad ska öppna katalogen? Kandidatsignaler: kapitlets
 storlek (Sneakers 6 av 24), butikens egen kollektions-/menyordning (finns i sajten, läses inte i dag),
