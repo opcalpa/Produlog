@@ -407,7 +407,7 @@ export function adoptSiteLogo(logo, ref) {
 // Profilnyckel → källbokens läsbara ord. Adressens fyra fält delar ETT ord:
 // på omslaget är de en enda rad, och källan gäller raden.
 const STORY_VOCAB = {
-  brandStory: 'story', tagline: 'tagline', brandImage: 'storyImage', websiteUrl: 'website',
+  brandStory: 'story', tagline: 'tagline', brandImage: 'storyImage', websiteUrl: 'website', email: 'email',
   companyAddress: 'address', postalCode: 'address', city: 'address', country: 'address',
 };
 const SOCIAL_PROFILE_FIELDS = ['instagram', 'facebook', 'twitter', 'linkedin', 'youtube', 'tiktok', 'pinterest'];
@@ -415,7 +415,7 @@ const ADDRESS_FIELDS = ['companyAddress', 'postalCode', 'city', 'country'];
 // Vilka av dem som har en egen ruta på omslaget (COVER_SOCIAL_OBJECTS i
 // coverObjects.js). `country`/`postalCode` har ingen egen — de bakas in i
 // adressraden.
-const COVER_CONTACT_FIELDS = ['websiteUrl', ...SOCIAL_PROFILE_FIELDS];
+const COVER_CONTACT_FIELDS = ['websiteUrl', 'email', ...SOCIAL_PROFILE_FIELDS];
 
 /**
  * BUTIKENS EGNA ORD OCH UPPGIFTER — brand story + kontakt, ur dess om-sida.
@@ -477,6 +477,9 @@ export function adoptSiteStoryAndContact(data, ref, { fresh = false } = {}) {
 
   // ── Kontakten ────────────────────────────────────────────────────────────
   writeIfEmpty('websiteUrl', data.website);
+  // Kort `profile-email-field`: servern har läst adressen sedan 2026-09-04,
+  // men profilen hade inget fält att ta emot den i.
+  writeIfEmpty('email', data.email);
   for (const [key, value] of Object.entries(data.social || {})) {
     if (SOCIAL_PROFILE_FIELDS.includes(key)) writeIfEmpty(key, value);
   }

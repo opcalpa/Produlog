@@ -31,7 +31,7 @@ export const BRAND_FIELDS = [
   // Orden är fortfarande LÄSBARA, inte profilnycklar: `story`, inte
   // `brandStory` — samma skäl som `logo` aldrig hette `brandLogo` här. Kartan
   // mellan de två bor i afterImport.js (STORY_VOCAB), på ett ställe.
-  'story', 'tagline', 'storyImage', 'website', 'address',
+  'story', 'tagline', 'storyImage', 'website', 'email', 'address',
   'instagram', 'facebook', 'twitter', 'linkedin', 'youtube', 'tiktok', 'pinterest',
 ];
 

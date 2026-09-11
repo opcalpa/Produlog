@@ -45,6 +45,9 @@ export const COVER_COMPANY_OBJECTS = [
 
 export const COVER_SOCIAL_OBJECTS = [
   { source: 'websiteUrl', label: 'Website URL', icon: 'websiteUrl' },
+  // E-post bor bland kanalerna, inte bland företagsraderna: den ska stå som en
+  // kontaktväg med ikon bredvid webben, precis som i en butiks egen sidfot.
+  { source: 'email', label: 'E-mail', icon: 'email' },
   { source: 'instagram', label: 'Instagram', icon: 'instagram' },
   { source: 'facebook', label: 'Facebook', icon: 'facebook' },
   { source: 'twitter', label: 'X (Twitter)', icon: 'twitter' },
@@ -91,6 +94,9 @@ const NO_AT_SOURCES = new Set(['websiteUrl', 'linkedin']);
 export function socialDisplay(source, value) {
   const raw = String(value || '').trim();
   if (!raw) return '';
+  // En adress är redan sin egen korta form — handtagstolkningen nedan hade
+  // gjort "hello@goatlane.com" till "@hello@goatlane.com".
+  if (source === 'email') return raw.replace(/^mailto:/i, '');
   // Bort med protokoll, query/hash och avslutande slash — inget av det säger
   // varumärket högt.
   const s = raw.replace(/^[a-z][a-z0-9+.-]*:\/\//i, '').split(/[?#]/)[0].replace(/^www\./i, '');
@@ -122,4 +128,48 @@ export function coverContactGroups(coverFields = {}, profile = {}) {
     .map((o) => ({ source: o.source, value: profile[o.source], display: socialDisplay(o.source, profile[o.source]) }));
 
   return { companyLines, socials };
+}
+
+// ── Kontaktuppgifterna i en delningslänk ─────────────────────────────────────
+//
+// Profilfälten som omslagens kontaktblock läser. `formatCoverAddress` bygger
+// adressraden av fem fält, så flaggan `companyAddress` gäller alla fem.
+const ADDRESS_PROFILE_FIELDS = ['companyAddress', 'addressLine2', 'postalCode', 'city', 'country'];
+export const CONTACT_PROFILE_FIELDS = [
+  ...COVER_SOCIAL_OBJECTS.map((o) => o.source),
+  ...ADDRESS_PROFILE_FIELDS,
+];
+
+/**
+ * Kontaktfälten en delad katalog får bära: varje nyckel ALLTID med, värdet
+ * bara när något omslag faktiskt visar det.
+ *
+ * 🔑 Mätt 2026-09-11: delningslänkens profil bar namn, story och kollektion,
+ * men inte ett enda kontaktfält. `ShareViewer` slår ihop snapshotens profil
+ * med mottagarens EGEN lokala profil, så (1) en mottagare utan Produlog såg
+ * ett omslag utan kontaktblock, och (2) en mottagare MED en profil såg sin
+ * egen webbadress på någon annans katalog. Ägaren märkte inget: hennes egen
+ * lokala profil fyllde luckan.
+ *
+ * Tomma strängar för dolda fält är avsikten, inte slarv: de skriver över
+ * mottagarens lokala värden, och det som inte syns i katalogen lämnar aldrig
+ * avsändarens dator.
+ *
+ * @param {object} specialPages  katalogens specialsidor (front/back bär coverFields)
+ * @param {object} profile       profilens state
+ * @returns {object} { websiteUrl, email, instagram, …, companyAddress, city, … }
+ */
+export function sharedContactProfile(specialPages = {}, profile = {}) {
+  const shown = new Set();
+  for (const id of ['page_front', 'page_back']) {
+    const page = specialPages?.[id];
+    if (!page?.enabled) continue;
+    for (const [key, on] of Object.entries(page.coverFields || {})) if (on) shown.add(key);
+  }
+  const out = {};
+  for (const key of CONTACT_PROFILE_FIELDS) {
+    const visible = ADDRESS_PROFILE_FIELDS.includes(key) ? shown.has('companyAddress') : shown.has(key);
+    out[key] = visible ? String(profile?.[key] ?? '') : '';
+  }
+  return out;
 }

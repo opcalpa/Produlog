@@ -70,6 +70,7 @@ export default function CanvasContextMenu({
     brandName: s.brandName,
     brandLogo: s.brandLogo,
     websiteUrl: s.websiteUrl,
+    email: s.email,
     instagram: s.instagram,
     facebook: s.facebook,
     twitter: s.twitter,
@@ -148,6 +149,7 @@ export default function CanvasContextMenu({
 
   const socialItems = [
     { source: 'websiteUrl', label: t('ctxWebsite'), icon: 'websiteUrl' },
+    { source: 'email', label: 'E-mail', icon: 'email' },
     { source: 'instagram', label: 'Instagram', icon: 'instagram' },
     { source: 'facebook', label: 'Facebook', icon: 'facebook' },
     { source: 'twitter', label: 'X (Twitter)', icon: 'twitter' },

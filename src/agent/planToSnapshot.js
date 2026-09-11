@@ -38,6 +38,7 @@ import { DEFAULT_COVER_EYEBROW, defaultCoverTitle } from '../lib/coverDefaults';
 import { specialPagesForImport } from '../lib/afterImport';
 import { groupingFromHeaders } from '../lib/grouping';
 import { collectImageRecords } from '../utils/mirrorCsvImages';
+import { sharedContactProfile } from '../lib/coverObjects';
 
 // Deterministiska id:n. Servern får inte använda Math.random()/Date.now() som
 // identitet: två anrop med samma data ska ge samma snapshot, annars går
@@ -140,6 +141,9 @@ export function planToSnapshot({ plan, rootFolderName = 'Import' } = {}) {
     seasonImage: '',
     seasonDescription: '',
     seasonBgColor: '',
+    // Samma kontaktnycklar som klientvägens delningssnapshot — planen bär inga
+    // kontaktuppgifter, så alla blir tomma, men formen måste vara densamma.
+    ...sharedContactProfile(specialPages, {}),
   };
 
   return {

@@ -61,7 +61,7 @@ rörs inte. Testets `resetPages` nollar nu även flaggorna (de läckte mellan te
 
 ---
 id: profile-email-field
-status: todo
+status: done
 priority: P2
 tags: [ingest, plg, mallparitet]
 created: 2026-09-11
@@ -86,6 +86,20 @@ servern matchar även bar text `user@domain`, filtrerar junk, rankar samma domä
 contact/support → övrigt; klienten skriver via `writeIfEmpty('email', …)` och tänder flaggan på
 båda omslagen. Delningslänk + PDF-parity: fältet ska följa `shareCatalog`-payloaden som övriga
 kontaktfält. Test: server-unit med goatlanes sidfot (ren text) och policysidan (främmande domän).
+
+done: 2026-09-11 — profilfält `email` (persist, init, reset, seed-listan), kontaktobjekt bland kanalerna
+(ikon, `socialDisplay` skriver adressen rakt av), rad i omslagets inspektor via `COVER_SOCIAL_OBJECTS`
+(Handarbetsgrinden: på objektet, bland syskonen) och i Profil → Kanaler. Servern: `pickEmail` läser
+mailto, ren text och Cloudflares `data-cfemail`, skript bort, egen domän före främmande, hello/order
+före contact/support. Kört mot goatlanes riktiga HTML: `begoat@goatlane.com`, även från policysidan
+där net-a-porter står.
+
+🔑 FYND PÅ VÄGEN, fixat i samma commit: delningslänkens profil bar INGA kontaktfält (varken webb,
+kanaler eller adress). `ShareViewer` slår ihop snapshoten med mottagarens lokala profil, så en
+mottagare utan Produlog såg inget kontaktblock, och en mottagare MED profil såg sin egen webbadress
+på någon annans katalog. Ägaren märkte inget: hennes lokala profil fyllde luckan.
+`sharedContactProfile` (coverObjects.js) bär nu varje kontaktnyckel, värdet bara när ett tänt
+omslag visar fältet. Samma i `planToSnapshot`, paritetstestet grönt. 930 unit.
 
 ---
 id: collection-page-from-shop-collection
@@ -173,6 +187,25 @@ kräver nu icke-tomma kapitelbilder) · `seedChapterImages` i `finishImport` (in
 vinner fortfarande när det finns (CategoryHeader-ordningen orörd). Panelen: `elChapterNoImage`
 under VISA BILD när kapitlet saknar bild i båda källorna; tiger när etiketten inte matchar ett
 rått värde (översatt variant) hellre än att gissa. 914 unit · 30/30 conductor · 13/13 design-lint.
+
+---
+id: guest-claim-drops-harvested-contact
+status: todo
+priority: P2
+tags: [bugfix, growth, ingest]
+created: 2026-09-11
+---
+## En gäst som sparar sin katalog tappar skördens story, kanaler, e-post och adress
+**Mätt 2026-09-11 (kodläsning, inte körning):** `guestClaim.js` flyttar bara
+`CLAIMABLE_PROFILE_FIELDS = ['brandName', 'companyName', 'websiteUrl', 'seasonTitle']` in i det nya
+kontot. Smalheten är avsiktlig: demovarumärkenas påhittade identitet (Majas Instagram) får inte
+följa med in i ett riktigt konto. Men sedan 2026-09-07 skördar gästdörren butikens riktiga story,
+kanaler, e-post och adress, och de följer inte med. Baksidan som `back-page-shows-harvested-contact`
+nyss fyllde blir alltså tom igen i samma ögonblick som gästen konverterar.
+
+**Fix-riktning:** källboken finns redan. `brandFieldSources` vet vilka fält som kom från en `url`-källa
+och `isSeedOwned` vilka som är demots. Flytta fält vars källa är `url` (eller `user`), aldrig seedens.
+Mät först i en riktig claim-körning vad som finns i gästnyckeln.
 
 ---
 id: ur-chapter-order-is-publish-date

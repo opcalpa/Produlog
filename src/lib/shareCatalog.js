@@ -17,6 +17,7 @@ import useProfileStore from '../store/useProfileStore';
 import useImageStore from '../store/useImageStore';
 import useUiPrefsStore from '../store/useUiPrefsStore';
 import { getActiveWorkspaceId } from './workspaceKey';
+import { sharedContactProfile } from './coverObjects';
 
 /**
  * Varumärkets namn som URL-stump. Ren funktion, exporterad för test.
@@ -104,6 +105,9 @@ export function buildCatalogSnapshot() {
       seasonImage: p.seasonImage,
       seasonDescription: p.seasonDescription,
       seasonBgColor: p.seasonBgColor,
+      // Kontaktblocket på omslagen — varje nyckel med, värdet bara när det
+      // visas (se sharedContactProfile). Utan dem såg en mottagare inget.
+      ...sharedContactProfile(c.specialPages, p),
     }),
     images: plain({ folders: img.folders, customRoles: img.customRoles }),
     uiPrefs: plain({

@@ -17,14 +17,14 @@ function persist(get) {
   const {
     companyName, companyAddress, addressLine2, postalCode, city, country, brandName, brandLogo, customFonts, brandColors,
     brandSources, brandFieldSources,
-    websiteUrl, instagram, facebook, twitter, linkedin, youtube, tiktok, pinterest,
+    websiteUrl, email, instagram, facebook, twitter, linkedin, youtube, tiktok, pinterest,
     brandStory, brandImage,
     seasonTitle, seasonSubtitle, seasonImage, seasonDescription, seasonBgColor,
   } = get();
   const data = {
     companyName, companyAddress, addressLine2, postalCode, city, country, brandName, brandLogo, customFonts, brandColors,
     brandSources, brandFieldSources,
-    websiteUrl, instagram, facebook, twitter, linkedin, youtube, tiktok, pinterest,
+    websiteUrl, email, instagram, facebook, twitter, linkedin, youtube, tiktok, pinterest,
     brandStory, brandImage,
     seasonTitle, seasonSubtitle, seasonImage, seasonDescription, seasonBgColor,
   };
@@ -72,6 +72,7 @@ const useProfileStore = create((set, get) => ({
   brandSources: stored?.brandSources ?? [],
   brandFieldSources: stored?.brandFieldSources ?? {},
   websiteUrl: stored?.websiteUrl ?? '',
+  email: stored?.email ?? '',
   instagram: stored?.instagram ?? '',
   facebook: stored?.facebook ?? '',
   twitter: stored?.twitter ?? '',
@@ -106,7 +107,7 @@ const useProfileStore = create((set, get) => ({
     set({
       companyName: '', companyAddress: '', addressLine2: '', postalCode: '', city: '', country: '',
       brandLogo: '', brandImage: '', brandStory: '', tagline: '',
-      websiteUrl: '', instagram: '', facebook: '', twitter: '', linkedin: '', youtube: '', tiktok: '', pinterest: '',
+      websiteUrl: '', email: '', instagram: '', facebook: '', twitter: '', linkedin: '', youtube: '', tiktok: '', pinterest: '',
       seasonTitle: '', seasonSubtitle: '', seasonImage: '', seasonDescription: '', seasonBgColor: '',
       brandColors: [
         { name: 'Primary', hex: '#1a1a2e' },
@@ -129,7 +130,7 @@ const useProfileStore = create((set, get) => ({
     if (!profileSeed) return;
     const IDENTITY_FIELDS = [
       'brandName', 'companyName', 'brandLogo', 'brandStory', 'brandImage',
-      'websiteUrl', 'instagram', 'facebook', 'twitter', 'linkedin', 'youtube', 'tiktok', 'pinterest',
+      'websiteUrl', 'email', 'instagram', 'facebook', 'twitter', 'linkedin', 'youtube', 'tiktok', 'pinterest',
       'companyAddress', 'addressLine2', 'postalCode', 'city', 'country',
     ];
     const cur = get();

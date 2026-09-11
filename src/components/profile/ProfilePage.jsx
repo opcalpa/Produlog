@@ -8,7 +8,7 @@ import { useT } from '../../i18n/useI18n';
 import { resizeImage } from '../../lib/resizeImage';
 
 const socialFields = [
-  'websiteUrl', 'instagram', 'facebook', 'twitter',
+  'websiteUrl', 'email', 'instagram', 'facebook', 'twitter',
   'linkedin', 'youtube', 'tiktok', 'pinterest',
 ];
 
@@ -523,7 +523,7 @@ export default function ProfilePage() {
                     value={draft[key] ?? ''}
                     onChange={(e) => updateDraft(key, e.target.value)}
                     className="w-full border border-gray-300 rounded px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-gray-400"
-                    placeholder={key === 'websiteUrl' ? 'https://example.com' : '@handle'}
+                    placeholder={key === 'websiteUrl' ? 'https://example.com' : key === 'email' ? 'hello@example.com' : '@handle'}
                   />
                 </div>
               </div>

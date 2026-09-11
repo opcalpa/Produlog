@@ -15,6 +15,7 @@ const SOURCE_LABELS = {
   companyName: 'Company name',
   companyAddress: 'Address',
   websiteUrl: 'Website',
+  email: 'E-mail',
   instagram: 'Instagram',
   facebook: 'Facebook',
   twitter: 'X (Twitter)',

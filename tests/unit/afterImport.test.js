@@ -325,7 +325,7 @@ describe('adoptSiteStoryAndContact — skriver, tänder rutan OCH sidan', () => 
   beforeEach(() => {
     resetPages();
     useProfileStore.setState({
-      brandStory: '', tagline: '', brandImage: '', websiteUrl: '',
+      brandStory: '', tagline: '', brandImage: '', websiteUrl: '', email: '',
       instagram: '', facebook: '', twitter: '', linkedin: '', youtube: '', tiktok: '', pinterest: '',
       companyAddress: '', postalCode: '', city: '', country: '', brandFieldSources: {},
     });
@@ -369,6 +369,8 @@ describe('adoptSiteStoryAndContact — skriver, tänder rutan OCH sidan', () => 
     expect(p.facebook).toContain('facebook.com/goatlane');
     expect(p.companyAddress).toBe('Storgatan 1');
     expect(p.city).toBe('Stockholm');
+    // Kort `profile-email-field`: servern läste adressen, profilen tog aldrig emot den.
+    expect(p.email).toBe('hello@goatlane.com');
   });
 
   it.each(['page_front', 'page_back'])('🔑 TÄNDER rutorna på %s — annars är fältet osynligt', (pageId) => {
@@ -377,6 +379,7 @@ describe('adoptSiteStoryAndContact — skriver, tänder rutan OCH sidan', () => 
     expect(cf.instagram, 'instagram-rutan').toBe(true);
     expect(cf.websiteUrl, 'webb-rutan').toBe(true);
     expect(cf.companyAddress, 'adressraden').toBe(true);
+    expect(cf.email, 'e-postrutan').toBe(true);
     // Det vi INTE fyllde ska förbli släckt — en tom ruta som står "på" är
     // samma återvändsgränd som den låsta LOGO-knappen var.
     expect(cf.tiktok, 'tiktok fylldes aldrig').toBe(false);

@@ -189,6 +189,70 @@ function extractImages(html, base) {
   return out.sort((a, b) => b.human - a.human).slice(0, 6).map((x) => x.src);
 }
 
+// ── E-posten ─────────────────────────────────────────────────────────────────
+//
+// Kort `profile-email-field`. Mätt 2026-09-11 på goatlane.com: adressen står
+// som REN TEXT i sidfoten på varje sida ("begoat@goatlane.com"), inte som
+// `mailto:`, och vi svarade `email: ""`. Tre källor läses nu, alla i sidans
+// synliga text (skript och stilar bort — där bor Sentry-DSN:er och
+// plattformens egna supportadresser):
+//   · `mailto:`-länkar
+//   · ren text
+//   · Cloudflares e-postskydd (`data-cfemail` / `#hex`), som byter ut adressen
+//     mot en XOR-kodad sträng på varje CF-proxad sajt
+//
+// 🔑 SAJTENS EGEN DOMÄN FÖRST. goatlanes /policies/contact-information bär
+// `mailto:customercare@net-a-porter.com` (en kopierad policymall). Vi läser
+// inte den sidan i dag, men den dag en sida till läses får en främmande
+// domän aldrig slå butikens egen. En främmande adress väljs bara när ingen
+// egen finns — små märken kör ofta Gmail, och det är deras riktiga adress.
+const EMAIL_RE = /([A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,})/g;
+const EMAIL_JUNK = /(sentry|wixpress|example\.(com|org|net)|\.(png|jpe?g|gif|webp|svg|avif)$|^(noreply|no-reply|donotreply)@|@(2x|3x)\b)/i;
+
+/** Cloudflares e-postskydd: första byten är nyckeln, resten XOR:as med den. */
+export function decodeCfEmail(hex) {
+  const h = String(hex || '');
+  if (!/^[0-9a-f]{4,}$/i.test(h) || h.length % 2) return '';
+  const key = parseInt(h.slice(0, 2), 16);
+  let out = '';
+  for (let i = 2; i < h.length; i += 2) out += String.fromCharCode(parseInt(h.slice(i, i + 2), 16) ^ key);
+  return /^[^@\s]+@[^@\s]+\.[a-z]{2,}$/i.test(out) ? out : '';
+}
+
+/**
+ * Bästa kontaktadressen ur sidornas HTML, eller ''.
+ *
+ * @param {string[]} htmls  sidorna som lästes (startsida först)
+ * @param {string}   base   sajtens origin — avgör vad som är "egen domän"
+ */
+export function pickEmail(htmls = [], base = '') {
+  let host = '';
+  try { host = new URL(base).hostname.replace(/^www\./i, '').toLowerCase(); } catch { /* ingen bas → ingen domänrang */ }
+  const found = [];
+  for (const html of htmls) {
+    const raw = String(html || '');
+    for (const m of raw.matchAll(/data-cfemail="([0-9a-f]+)"|email-protection#([0-9a-f]+)/gi)) {
+      const e = decodeCfEmail(m[1] || m[2]);
+      if (e) found.push(e);
+    }
+    const visible = deent(raw.replace(/<(script|style|noscript|template)\b[\s\S]*?<\/\1>/gi, ' ').replace(/<[^>]+>/g, ' '));
+    const hrefs = [...raw.matchAll(/mailto:([^"'?\s>]+)/gi)].map((m) => { try { return decodeURIComponent(m[1]); } catch { return m[1]; } });
+    for (const text of [hrefs.join(' '), visible]) {
+      for (const m of text.matchAll(EMAIL_RE)) found.push(m[1]);
+    }
+  }
+  const clean = [...new Set(found.map((e) => e.trim().replace(/[.,;:]+$/, '').toLowerCase()))]
+    .filter((e) => !EMAIL_JUNK.test(e));
+  if (!clean.length) return '';
+  const domainOf = (e) => e.split('@')[1] || '';
+  const own = (e) => (host && (domainOf(e) === host || domainOf(e).endsWith(`.${host}`) || host.endsWith(`.${domainOf(e)}`)) ? 0 : 1);
+  // Calles ordning: "contact/support — eller allra helst någon slags hello
+  // eller order email".
+  const role = (e) => (/^(hello|hej|hi|order|orders|shop|butik)@/i.test(e) ? 0 : /^(contact|kontakt|support|info|care|customercare|kundtjanst|service)@/i.test(e) ? 1 : 2);
+  clean.sort((a, b) => own(a) - own(b) || role(a) - role(b) || a.length - b.length);
+  return clean[0];
+}
+
 /** Kontaktuppgifter ur båda sidorna: sociala konton, adress, mejl. */
 function extractContact(htmls, base) {
   const all = htmls.join('\n');
@@ -218,17 +282,7 @@ function extractContact(htmls, base) {
     for (const c of cps) if (!email && c?.email) email = String(c.email).replace(/^mailto:/i, '').trim();
   }
 
-  if (!email) {
-    const found = [...all.matchAll(/mailto:([A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,})/gi)].map((m) => m[1]);
-    const clean = found.filter((e) => !/(sentry|example|wixpress|\.png|\.jpg|@sentry)/i.test(e));
-    // Calles ordning: "contact/support — eller allra helst någon slags hello
-    // eller order email".
-    clean.sort((a, b) => {
-      const rank = (x) => (/^(hello|hej|order|shop)@/i.test(x) ? 0 : /^(contact|support|info|care|kundtjanst)@/i.test(x) ? 1 : 2);
-      return rank(a) - rank(b) || a.length - b.length;
-    });
-    email = clean[0] || '';
-  }
+  if (!email) email = pickEmail(htmls, base);
 
   let website = '';
   try { website = new URL(base).origin; } catch { /* base är redan validerad */ }
