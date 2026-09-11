@@ -26,7 +26,7 @@
     "eval:image-analysis": "node evals/image-analysis/run.mjs"
   },
   "lint-staged": {
-    "{src,tools,functions,tests}/**/*.{js,jsx,mjs}": "eslint --max-warnings 0"
+    "{src,tools,functions,tests}/**/*.{js,jsx,mjs}": "eslint --max-warnings 0 --no-warn-ignored"
   },
   "dependencies": {
     "@cloudflare/puppeteer": "^0.0.14",
