@@ -122,6 +122,41 @@ mot goatlanes riktiga svar som fixture. Skrivningen via `afterImport` med `write
 PLG: ytan är Collection-sidan i SIDOR; gesten är befintliga fält i Varumärke → Kollektion.
 
 ---
+id: chapter-image-from-chapter-products
+status: todo
+priority: P2
+tags: [ingest, wow, grouping, plg]
+created: 2026-09-11
+---
+## Overlay/Editorial/Full page blir en helsvart ruta efter URL-import — kapitlet har ingen bild, och panelen säger ON ändå
+**Calle 2026-09-11** (goatlane, Main category style → Overlay): *"den blir då bara helfärgad
+svart … Editorial, Full page också bara hel svart … saknar Overlay tonade känslan. Bugg eller
+intentional?"*
+
+**Mätt:** avsiktlig fallback, dålig upplevelse. `CategoryHeader.jsx` ritar gradienten BARA över
+`categoryImage`; utan bild målar overlay/editorial/full-page `backgroundColor: headerBg`
+(nordic-minimal: #1a1a1a). Bilden kommer från kategoritabellen (`categoryImages[catKey]`,
+CatalogPage:1322) eller bildbiblioteket (`imageLookup.getCategoryImage`), och en URL-import
+fyller inget av dem. Demovarumärkena har Pexels-kategoribilder i seeden, därför ser Overlay
+tonad ut där. Inspektorn visar SHOW IMAGE: ON utan bild att visa — samma klass som
+"kryssrutan som ljuger" (2026-08-27).
+
+**Dom (Fable 2026-09-11):** två saker, båda additiva.
+1. **Seeda kapitelbilden ur kapitlets egna produkter vid import**, deterministiskt: samma regel
+   som omslaget (`pickCoverImage`: miljöbild via mood-hint före packshot), men begränsad till
+   kapitlets rader; `lifestyleBand.js:94` gör redan kapitel→bild-uppslag med rollen `lifestyle`.
+   Skriv till kategoritabellen via befintlig store-action, bara där fältet är tomt. Då kommer
+   tonen tillbaka i alla tre stilar utan ny renderarkod. Hon byter bilden i Data som förut.
+2. **Panelen säger sanningen:** när kapitlet saknar bild visas SHOW IMAGE som "ingen bild"
+   med länken till Data, inte som ON. Ingen ny panel, samma rad.
+Inte i domen: en ny fallback-tonning utan bild. Helfärg utan bild är ett ärligt läge; problemet
+är att bilden saknas, inte att fallbacken är fel.
+PLG: ytan är GRUPPERA EFTER/kapitelstil-panelen; gesten finns (SHOW IMAGE + Data-länken).
+Test: unit på seedningen (miljöbild vinner, packshot annars, tomt kapitel rör inget, befintlig
+bild skrivs aldrig över). Design-lint-fixturen `nordbrenn-nordic-minimal-chapters` kan få
+overlay som variant när seedningen finns.
+
+---
 id: ur-chapter-order-is-publish-date
 status: todo
 priority: P2
