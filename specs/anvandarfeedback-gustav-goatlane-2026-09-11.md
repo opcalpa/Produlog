@@ -9,7 +9,8 @@ samtalet i intervjukitets mening, och det första med RIKTIGA leverabler i hande
 
 *Materialet ligger i `~/PA/Documents/Projekt/Produlog/Goatlane Assets/`: tre linesheets 26/27
 (USD 43 sidor, GBP 41, SEK 41, Letter-format) och två "Sneaker design proposal" (Trackman,
-Trump International Scotland, 4 sidor var). Den Excel som följer linesheeten skickade han inte.*
+Trump International Scotland, 4 sidor var) samt, från 16:51, order-arket som Google Sheet (EUR), sparat
+som textexport i samma mapp.*
 
 ## Vad han sa (ordagrant där det går)
 
@@ -29,6 +30,64 @@ Trump International Scotland, 4 sidor var). Den Excel som följer linesheeten sk
    kommentaren att brands ska "kunna växa utan att anställa någon som ska hantera admin i
    Shopify + produktfeeds". Ramen han tänker i: automatisera bort administratören.
 
+## Uppföljning 16:48 samma dag: domen vänder
+
+Calle skickade fyndet om editionerna och tre frågor. Gustavs svar (ordagrant):
+
+- *"tror våra final är korrekt, men ska dubbelkolla :).. dumt att ha fel ute med olika valutor!!"*
+- *"Kille som heter Fabian som gör det. Nu när mallen är satt tar det ingen tid skulle jag säga om
+  inte priserna ändras hos leverantör. Ofta är det lite uppdaterade brand looks som läggs in.
+  Alla ÅF är rätt förstående om något fel skickas."*
+- *"custom är typ 75% av alla orders nu i USA. Men som det ser ut nu tar vi in säljare på 10 stater
+  så vi kommer göra fler och fler pdf med custom."*
+- *"efter mässan i januari kommer vi säkert göra 100 stycken på ganska kort varsel. Vi har en mall
+  idag som görs i antingen Figma eller Illustrator. Det som är lite pilligt är att få in logorna
+  och leka runt med färgsättningar då alla klubbar ofta har en egen färg."*
+- Delade order-arket (Google Sheet, EUR) till Calles Gmail.
+
+### Marknadseditionerna faller som smärtstillare
+
+Felen i filerna är verkliga, men de gör inte ont: mallen är satt, det tar "ingen tid", en fel
+valuta möts av förstående återförsäljare. Thors test (hur ont gör det om det försvinner?) ger ett
+litet svar. **Editionerna är ett vitamin.** Kortet `ur-goatlane-market-editions` går från P1 till P3
+och behåller mätningen som dokumentation, inte som pitch. Det som faktiskt ändras varje säsong är
+*"uppdaterade brand looks"*, alltså bilderna; det stärker lookbook-kortet, inte editionskortet.
+
+### Custom-däcken är smärtstillaren, med siffror och ett datum
+
+| Signal | Värde |
+|---|---|
+| Andel av USA-ordrarna som är custom | ~75 % |
+| Volym | ~100 däck "på ganska kort varsel" efter mässan i januari (PGA Show, Orlando) |
+| Tillväxt | säljare tas in i 10 delstater; "fler och fler pdf med custom" |
+| Verktyg i dag | mall i Figma eller Illustrator, en designer per däck |
+| Flaskhalsen, i hans ord | "få in logorna och leka runt med färgsättningar då alla klubbar ofta har en egen färg" |
+| Ekonomi per däck | MOQ 36 par × 105–120 EUR = 3 800–4 300 EUR per klubb som säger ja |
+
+Det är allt intervjukitet §6 bad om: ett datum i kalendern (januari), en person som får ont
+(designern), en volym (100) och ett alternativ som inte räcker till (en mall i Figma som kräver
+handarbete per klubb). Och det är exakt den mall jag mätte i däcken: **två variabler, logga och
+klubbfärg, allt annat Goatlanes.** Den Produlog-formade produkten är inte en konfigurator för
+slutkund utan **däcket på en minut**: logga + färg in, färdig PDF och delningslänk ut, med loggan
+på förplacerade zoner (innersula, tunga, häl, dustbag, silkespapper, kartong, strumpband) och
+färgsättningar genererade ur klubbfärgen. Byggfönstret är oktober–december.
+
+### Order-arket, mätt
+
+Google Sheet "GOATLANE_Order_Sheet_EURO": sex produktflikar (Shoes, New Gen, Custom Shoes,
+Apparel, Gloves, Accessories) + summering per kategori + köparinfo + villkor + signaturer.
+**78 rader**, en per stil × färg. Kolumner: #, ursprungsland, STYLE #, stilnamn, färg, COST (EUR),
+RRP (EUR), MOQ/pack-not, sedan **en kolumn per storlek** (skor EU 35–48 med halvstorlekar 41,5/43,5/
+44,5; New Gen 39–48 utan halvor; apparel S–XXL; handskar S/M/M-L/L/XL; tillbehör OS), TOTAL UNITS
+och WHOLESALE VALUE med formler. Villkor: landed cost i EUR inkl. frakt och tull.
+
+Tre fynd: (1) **STYLE # är "TBD" på nästan alla rader**; bara Tour Edition har artikelnummer, och de
+är inkonsekvent skrivna ("20069-003" mot "20069,004"). Shopify har handles och SKU:er för allt. (2)
+Storlekarna skiljer sig från linesheeten (PDF säger EU 36–48, arket 35–48 med halvor). (3) "100 EUR"
+för Contour i SEK-PDF:en är arkets EUR-pris; det var därifrån raden med två valutor kom.
+Formen är alltså (a) i kortet `ur-goatlane-order-form-excel`: storlekskurva som kolumner per
+kategori. Det Produlogs orderkolumn har i dag (ETT antal per rad) är inte det här.
+
 ## Vad katalogerna säger (mätt, inte läst)
 
 ### Linesheeten är EN bok i fyra handunderhållna kopior, och kopiorna har glidit isär
@@ -46,9 +105,9 @@ mellan dem är inte bara siffror:
 | Gustavs egen kommentar | "Tror inte detta är våra senaste priser." Han vet inte vilken av fyra PDF:er som bär rätt pris. |
 
 Detta är det ögonblick intervjukitet §6 letade efter: **inte "göra en katalog" utan "hålla fyra
-kopior i synk varje säsong"**. Alternativet i dag är en designer (Ellen) som uppdaterar fyra
-InDesign-dokument för hand, och resultatet är att fel valuta står på omslaget. Det gör ont, det
-är mätt, och det har ett datum: säsongssläppet 26/27.
+kopior i synk varje säsong"**. Alternativet i dag är en designer (Fabian) som uppdaterar fyra
+dokument för hand, och resultatet är att fel valuta står på omslaget. *Så löd domen 13:00. Kl. 16:48
+sa Gustav att det "tar ingen tid"; se uppföljningen ovan. Mätningen står, smärtan gör det inte.*
 
 ### Linesheetens atomer sitter på TVÅ nivåer, och Produlog har bara den ena
 
@@ -102,9 +161,8 @@ annan produkt.
 
 ## Vad detta betyder för Produlog-agenten, konkret
 
-1. **Första mätta smärtstillaren.** Marknadseditionerna. Pitchen till Gustav är en mening:
-   *en källa, fyra editioner (USD/GBP/SEK/EUR), alltid aktuella priser, aldrig "EURO" på det
-   svenska omslaget.* Allt annat i det här dokumentet är sekundärt till den.
+1. ~~**Första mätta smärtstillaren.** Marknadseditionerna.~~ **Föll 16:48 samma dag**, se
+   uppföljningen ovan. Den första mätta smärtstillaren är custom-däcken.
 2. **Bygg inte kundens katalog en gång till, bygg hans arbetsflöde.** Han har redan en vacker
    linesheet. Det Produlog ska ta över är underhållet: säsong × marknad × prisändring. Det
    kräver editioner som dokumentdata, inte som exporterade filer.
@@ -119,15 +177,15 @@ annan produkt.
    Grundaren är INTE användare, köpare och beslutare i en person här. Hypotestabellen i
    intervjukitet är uppdaterad (n=1).
 
-## Korten (BACKLOG.md)
+## Korten (BACKLOG.md), efter uppföljningen
 
 | Kort | Prio | Slag |
 |---|---|---|
-| `ur-goatlane-market-editions` | P1 | Smärtstillaren. Mät tid/säsong med Gustav, bygg edition = (valuta, storlekssystem, kontakt, urval) ur en källa. |
-| `ur-goatlane-family-page-atoms` | P2 | Kapitel = kollektion. Storlekstabell, MOQ, förpackning, villkor på kapitlet; wholesale + RRP på samma rad. |
-| `ur-goatlane-lookbook-interstitials` | P2 | Lookbook-sidor mellan kapitlen med bildtext (kampanj · datum · plats · produkter i bild), ur de skördade bilderna. |
-| `ur-goatlane-custom-proposal-deck` | P3 | Bara frågor: hur många däck/månad, vem, hur länge. Byggs inte förrän svaret finns. |
-| `ur-goatlane-order-form-excel` | P3 | Be om Excelen. Linesheet-länkens orderkolumn kan vara ersättaren. |
+| `ur-goatlane-custom-proposal-deck` | **P1** | Smärtstillaren. 100 däck efter januari, en designer, Figma-mall. Be om mallen, bygg däcket på en minut ur logga + klubbfärg. |
+| `ur-goatlane-lookbook-interstitials` | P2 | Det som ändras varje säsong är "brand looks". Lookbook-sidor ur de skördade bilderna. |
+| `ur-goatlane-family-page-atoms` | P2 | Kapitel = kollektion. MOQ/pack/storlekskurva per rad bekräftade av order-arket. |
+| `ur-goatlane-order-form-excel` | P3 | Mätt: storlekskurva som kolumner per kategori, 78 rader, STYLE # saknas. Inte en kolumn. |
+| `ur-goatlane-market-editions` | P3 | Vitamin. Felen är verkliga, ingen får ont. Mätningen sparas. |
 
 ## Öppet, för Calle att besluta (inte agenten)
 
@@ -139,6 +197,7 @@ annan produkt.
   använder dagligen (Ellen). Thors kilfråga får sitt första datapunkt: uppåt, inte nedåt.
 - **Emfas:** partner eller brus? Gustav delade den som ett exempel på ramen "slipp anställa
   admin", inte som konkurrent. Notera, gör inget.
-- **Nästa steg med Gustav:** visa honom SEK-omslaget som säger "EURO" och Contour-raden med två
-  valutor, och fråga: "hur många timmar tog de fyra editionerna, och när nådde senast ett fel
-  pris en återförsäljare?" Svaret är hela pitchen.
+- ~~Nästa steg: visa SEK-omslaget och fråga om timmarna.~~ Gjort 16:48. Svaret var "ingen tid".
+- **Nästa steg med Gustav (nytt):** be om Figma-/Illustrator-mallen för custom-däcket, och fråga
+  Fabian hur lång tid ETT däck tar från logga till PDF. Sedan: vilka zoner måste vara fotorealistiska
+  (tungan på skon) och vilka räcker platta (innersula, kartong, dustbag, strumpband)?

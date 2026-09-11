@@ -223,11 +223,11 @@ Mät först i en riktig claim-körning vad som finns i gästnyckeln.
 ---
 id: ur-goatlane-market-editions
 status: todo
-priority: P1
+priority: P3
 tags: [user-research, wholesale, ingest, strategy]
 created: 2026-09-11
 ---
-## Första mätta smärtstillaren: fyra handunderhållna valutaeditioner som glidit isär
+## Fyra handunderhållna valutaeditioner som glidit isär (föll som smärtstillare 16:48 samma dag)
 **Källa:** `specs/anvandarfeedback-gustav-goatlane-2026-09-11.md`. Gustav (Goatlane) skickade sin
 linesheet 26/27 i USD, GBP och SEK; en EUR-edition finns också. Samma bok, fyra kopior, uppdaterade
 för hand av designern.
@@ -243,11 +243,17 @@ som leder, produkturval, säljkontakt). Smärtan är inte att göra katalogen ut
 i synk vid varje säsong och prisändring. Det har ett datum (säsongssläppet) och ett mätt utfall (fel
 valuta på omslaget). Detta är det ögonblick intervjukitet §6 letade efter.
 
-**Fråga först (Gustav/Ellen):** hur många timmar tog de fyra editionerna? Vem? När nådde senast ett
-fel pris en återförsäljare, och vad hände? Svaren skrivs in i `specs/intervjuer/2026-09-11-goatlane.md`
-INNAN något byggs.
+**SVAR 16:48 (Gustav):** *"Kille som heter Fabian som gör det. Nu när mallen är satt tar det ingen tid
+skulle jag säga om inte priserna ändras hos leverantör. Ofta är det lite uppdaterade brand looks som
+läggs in. Alla ÅF är rätt förstående om något fel skickas."* Felen är verkliga, ingen får ont.
+**P1 → P3, vitamin.** Mätningen sparas; bygg-riktningen nedan står kvar som riktning, inte som plan.
+Det som ändras varje säsong är bilderna, inte priserna → `ur-goatlane-lookbook-interstitials`.
 
-**Bygg-riktning (efter svaren):** editioner som dokumentdata ur EN källa. Datat bär flera prispar
+~~**Fråga först (Gustav/Ellen):** hur många timmar tog de fyra editionerna? Vem? När nådde senast ett
+fel pris en återförsäljare, och vad hände? Svaren skrivs in i `specs/intervjuer/2026-09-11-goatlane.md`
+INNAN något byggs.~~
+
+**Bygg-riktning (om det någonsin blir aktuellt):** editioner som dokumentdata ur EN källa. Datat bär flera prispar
 (Shopify Markets / prislistor per valuta, eller kolumner "Wholesale USD", "RRP USD", "Wholesale GBP"…);
 katalogen har en aktiv edition som styr vilka priskolumner som renderas, vilket storlekssystem som
 leder, kontaktblocket (Jason för USA, Jamie för UK) och omslagets valutarad. Export/delningslänk per
@@ -322,17 +328,20 @@ ambassadör (bild + citat + namn), avdelare (rubrik på papper) och partnerlista
 komposition, inte nya typer. WOW-grinden gäller inte (inte en förstavy), men Handarbetsgrinden gör
 det: varje fält måste ha en synlig kontroll på sidan.
 
+**Gustav 16:48:** det som ändras varje säsong är *"lite uppdaterade brand looks som läggs in"*, inte
+priserna. Lookbook-sidorna är alltså den återkommande redigeringen; editionerna är det inte.
+
 **Fråga Gustav:** vilka av de åtta bilderna är "kampanj" och vilka är "produkt i miljö"? Vill han
 välja dem själv (troligen ja, med förslag)?
 
 ---
 id: ur-goatlane-custom-proposal-deck
 status: todo
-priority: P3
+priority: P1
 tags: [user-research, custom, strategy]
 created: 2026-09-11
 ---
-## Members Collection: förslags-däcket per klubb är en mall med två variabler (fråga först)
+## Första mätta smärtstillaren: 100 custom-däck efter mässan i januari, ur logga + klubbfärg
 **Gustav 2026-09-11:** *"Custom skor, skulle vilja bygga så slutkund direkt kan gå in på sida och
 skicka in sin logo så får dem snabbt hur det kan se ut. I USA älskar man custom delen."*
 
@@ -343,13 +352,32 @@ strumpor med förpackning. **Variablerna är klubbens logga och klubbens färg**
 Goatlanes. Trackman = orange, Trump Scotland = vitt/navy. Partnerlistan har 30+ elitklubbar.
 Sidorna är 5637×7972 pt (rå designfil), "DEISGN" felstavat i båda.
 
+**SVAR 16:48 (Gustav), ordagrant:** *"custom är typ 75% av alla orders nu i USA. Men som det ser ut nu
+tar vi in säljare på 10 stater så vi kommer göra fler och fler pdf med custom."* · *"efter mässan i
+januari kommer vi säkert göra 100 stycken på ganska kort varsel. Vi har en mall idag som görs i
+antingen Figma eller Illustrator. Det som är lite pilligt är att få in logorna och leka runt med
+färgsättningar då alla klubbar ofta har en egen färg."* De tre frågorna nedan är besvarade: ~100
+däck/månad-ish efter januari, en designer (Fabian/Ellen), mallen i Figma/Illustrator, och MOQ 36 ×
+105–120 EUR per ja. **P3 → P1.** Datum: PGA Show, Orlando, slutet av januari 2027. Byggfönster
+oktober–december.
+
 **Dom:** Gustavs dröm (konfigurator för slutkund) är en annan produkt. Den Produlog-formade versionen
 är **generera förslags-däcket ur en logga och en färg** på en minut, med förplacerade mockup-zoner
 per produkt (innersula, tunga, häl, dustbag, kartong, strumpa). Det är en katalogmall med variabler,
-inte bildkompositering i realtid. MEN: bygg inget förrän tre frågor är besvarade av Ellen/Gustav:
-(1) hur många däck per månad? (2) vem gör dem och hur lång tid tar ett? (3) hur ofta leder ett däck
-till order (MOQ 36 par × 150 USD = 5 400 USD per klubb)? Vid ≥ 5 däck/månad är detta en
-smärtstillare för Ellen; under det är det Gustavs dröm och inte hennes vardag.
+inte bildkompositering i realtid. Volymen är bekräftad. **Nästa mätning innan bygge:** (1) be om Figma-/Illustrator-mallen (den ÄR
+specen: zonerna, typografin, sidordningen); (2) klocka ETT däck hos Fabian från logga till PDF;
+(3) vilka zoner måste vara fotorealistiska (tunga och häl på skon, i vinkel) och vilka räcker platta
+(innersula, kartong, dustbag, silkespapper, strumpband)? Svaret avgör om första versionen är ren
+CSS/canvas-kompositering (platta zoner + perspektivtransform per fotomockup) eller kräver riktiga
+mockup-filer per produkt. (4) Färgsättningen: ur klubbens logga eller vald för hand? Trackman fick
+orange (loggans färg), Trump vitt/navy.
+
+**Produlog-formen:** en katalogmall med variabler {klubbnamn, logga, klubbfärg}: sida 1 zoner + MOQ/
+landed cost, sida 2–3 skor med logga på tunga/häl i två färgsättningar, sida 4 strumpor. Deterministiskt,
+0 credits (skyddsräcke 2). Ut: PDF + delningslänk per klubb, och en lista över alla däck (100 länkar
+efter mässan, vilka som öppnats). Skyddsräcke 1: en ny mall + variabler, ingen ny renderare;
+mockup-zonerna är bildobjekt på specialsidor. PLG: dörren är "Custom-däck" i generate-ytan för ett
+varumärke som har mallen; WOW-grinden gäller inte (inte en förstavy för gästen).
 
 ---
 id: ur-goatlane-order-form-excel
@@ -360,17 +388,26 @@ created: 2026-09-11
 ---
 ## Excelen som följer linesheeten: ÅF fyller i, skickas till fabrik (be om filen)
 **Gustav 2026-09-11:** *"sen har vi en Excel som följer med som ÅF/inköp fyller i som skickas till
-fabrik."* Filen skickades inte.
+fabrik."* Delad 16:51 som Google Sheet (EUR); kopia i `~/PA/Documents/Projekt/Produlog/Goatlane Assets/`.
+
+**MÄTT:** sex produktflikar (Shoes, New Gen, Custom Shoes, Apparel, Gloves, Accessories) + summering,
+köparinfo, villkor, signaturer. **78 rader**, en per stil × färg: #, ursprungsland, STYLE #, namn, färg,
+COST EUR, RRP EUR, MOQ/pack-not, **en kolumn per storlek** (EU 35–48 med halvor / 39–48 / S–XXL /
+S-M-M/L-L-XL / OS), TOTAL UNITS, WHOLESALE VALUE (formler). Villkor: landed cost inkl. frakt och tull.
+Fynd: STYLE # är "TBD" på nästan alla rader (Shopify har SKU:er för allt); storlekarna skiljer sig från
+PDF:en (36–48 mot 35–48 med halvor); "100 EUR" i SEK-PDF:en kom härifrån. Formen är alltså (a).
 
 **Vad vi har:** `fable-4-linesheet-mode` gav delningslänken en tom Antal-kolumn ("länken/PDF:en blir
 orderformulär") och sköt upp "begär prislista"-knappen. Ingen orderfångst, ingen export till fabrik.
 
-**Dom:** be om Excelen innan något byggs. Den avgör om orderformuläret är (a) en kolumn per storlek
+**Dom (efter mätningen):** orderformuläret är en STORLEKSKURVA per rad, inte en antal-kolumn. Produlogs
+`showOrderColumn` är långt ifrån. Byggs inte nu; custom-däcken går före. ~~be om Excelen innan något byggs. Den avgör om orderformuläret är (a) en kolumn per storlek
 per variant (storlekskurva, troligt för skor: US 6–15 = 10 kolumner), (b) en rad per SKU med antal,
 eller (c) något fabriken dikterar. Först när formen är känd går det att säga om linesheet-länken kan
 ERSÄTTA Excelen (ÅF fyller i på länken, Goatlane exporterar till fabrikens format) eller bara
-producera den. Potentialen är stor (det är där ordern föds), men det är en annan produkt än
-katalogen tills Gustav visar filen.
+producera den.~~ Potentialen är stor (det är där ordern föds), men det är en annan produkt än
+katalogen. När den byggs: raderna ur tabellen (med SKU:er, som arket saknar), storlekskurvan per
+kategori ur en "Storlekar"-kolumn, summering per flik, köparinfo + villkor ur profilen.
 
 ---
 id: ur-chapter-order-is-publish-date
