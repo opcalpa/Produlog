@@ -33,8 +33,9 @@ import { categoryColumnsOf } from './categoryColumns';
 import { groupingFromHeaders } from './grouping';
 import { pickCoverImage, pickSiteCoverImage, pickChapterImages } from '../agent/coverCandidates';
 import useTableStore from '../store/useTableStore';
-import { canWrite, isSeedOwned, makeSource } from './brandSources';
+import { canWrite, isSeedOwned, makeSource, USER, SEED } from './brandSources';
 import { dedupeSiteImages } from './siteImageCandidates';
+import { pickShopCollection } from './siteCollections';
 
 /**
  * Vilka specialsidor en FÄRDIG katalog ska visa direkt efter en import.
@@ -198,6 +199,18 @@ export function adoptSiteCoverImage(siteImages, headers = [], rows = []) {
  *
  * @returns {number} antal unika kandidater som lades undan
  */
+/**
+ * En av sajtens miljöbilder till Collection-sidan — aldrig den omslaget redan
+ * bär. Läser kandidaterna `rememberSiteImages` lagt undan; finns inga än
+ * returneras '' och `rememberSiteImages` fyller i bilden när de kommer.
+ */
+function collectionSiteImage(candidates) {
+  const images = candidates || useUiPrefsStore.getState().siteImageCandidates?.images || [];
+  const cover = String(useCatalogPageStore.getState().specialPages?.page_front?.heroImage || '');
+  const pick = images.find((img) => img?.src && img.src !== cover);
+  return pick ? pick.src : '';
+}
+
 export function rememberSiteImages(siteImages, url) {
   const images = dedupeSiteImages(siteImages)
     .filter((img) => /^https?:\/\//i.test(String(img?.src || '')))
@@ -218,6 +231,19 @@ export function rememberSiteImages(siteImages, url) {
     host = '';
   }
   prefs.setPref('siteImageCandidates', { host, images });
+  // ORDNINGEN MELLAN TVÅ AVLÄSNINGAR. Kollektionens text (site-story) kan
+  // landa före sajtens bilder (capture-site, 10–40 s). Då står sidan med titel
+  // men utan bild — och bilden fylls här, men BARA på en titel vi själva
+  // skrev. Hennes egen kollektionssida rörs aldrig.
+  const profile = useProfileStore.getState();
+  const owner = profile.brandFieldSources?.collection;
+  if (owner && owner !== USER && owner !== SEED && String(profile.seasonTitle || '').trim() && !String(profile.seasonImage || '').trim()) {
+    const src = collectionSiteImage(images);
+    if (src && canWrite('collectionImage', profile.brandFieldSources, src)) {
+      profile.setField('seasonImage', src);
+      profile.recordBrandSource?.(makeSource({ kind: 'url', ref: url || '', at: Date.now() }), ['collectionImage']);
+    }
+  }
   return images.length;
 }
 
@@ -408,6 +434,7 @@ export function adoptSiteLogo(logo, ref) {
 // på omslaget är de en enda rad, och källan gäller raden.
 const STORY_VOCAB = {
   brandStory: 'story', tagline: 'tagline', brandImage: 'storyImage', websiteUrl: 'website', email: 'email',
+  seasonTitle: 'collection', seasonDescription: 'collectionText', seasonImage: 'collectionImage',
   companyAddress: 'address', postalCode: 'address', city: 'address', country: 'address',
 };
 const SOCIAL_PROFILE_FIELDS = ['instagram', 'facebook', 'twitter', 'linkedin', 'youtube', 'tiktok', 'pinterest'];
@@ -441,10 +468,10 @@ const COVER_CONTACT_FIELDS = ['websiteUrl', 'email', ...SOCIAL_PROFILE_FIELDS];
  * som `finishImport` har grinden — den som medvetet släckt en sida ska inte få
  * den tänd bakom ryggen.
  *
- * @returns {{story: boolean, contact: string[], pages: string[]}}
+ * @returns {{story: boolean, contact: string[], pages: string[], collection: string}}
  */
 export function adoptSiteStoryAndContact(data, ref, { fresh = false } = {}) {
-  const out = { story: false, contact: [], pages: [] };
+  const out = { story: false, contact: [], pages: [], collection: '' };
   if (!data || typeof data !== 'object') return out;
   const profile = useProfileStore.getState();
   const sources = profile.brandFieldSources;
@@ -491,10 +518,23 @@ export function adoptSiteStoryAndContact(data, ref, { fresh = false } = {}) {
     writeIfEmpty('country', addr.country);
   }
 
+  // ── Kollektionen ─────────────────────────────────────────────────────────
+  // Kort `collection-page-from-shop-collection`. Butikens mest framhävda
+  // kollektion med handlarens egna ord; urvalet och dess skäl bor i
+  // siteCollections.js. Beskrivning och bild skrivs BARA tillsammans med en
+  // titel vi själva skrev: en ingress från Contour under hennes egen rubrik
+  // vore två röster på samma sida.
+  const collection = pickShopCollection(data.collections);
+  if (collection && writeIfEmpty('seasonTitle', collection.title)) {
+    out.collection = collection.handle;
+    writeIfEmpty('seasonDescription', collection.description);
+    writeIfEmpty('seasonImage', collection.image || collectionSiteImage());
+  }
+
   if (wrote.length) {
     const vocab = [...new Set(wrote.map((f) => STORY_VOCAB[f] || f))];
     profile.recordBrandSource?.(makeSource({ kind: 'url', ref: ref || '', at: Date.now() }), vocab);
-    out.contact = wrote.filter((f) => f !== 'brandStory' && f !== 'tagline' && f !== 'brandImage');
+    out.contact = wrote.filter((f) => COVER_CONTACT_FIELDS.includes(f) || ADDRESS_FIELDS.includes(f));
   }
 
   // ── Steg 2: tänd kontrollerna för det vi FAKTISKT fyllde ──────────────────
@@ -521,6 +561,13 @@ export function adoptSiteStoryAndContact(data, ref, { fresh = false } = {}) {
     if (page && !page.enabled) {
       useCatalogPageStore.getState().togglePage('page_brand');
       out.pages.push('page_brand');
+    }
+  }
+  if (fresh && out.collection) {
+    const page = useCatalogPageStore.getState().specialPages?.page_season;
+    if (page && !page.enabled) {
+      useCatalogPageStore.getState().togglePage('page_season');
+      out.pages.push('page_season');
     }
   }
   // Och baksidan när det finns något att visa på den. Samma `fresh`-grind: den

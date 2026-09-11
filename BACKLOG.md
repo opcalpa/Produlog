@@ -103,7 +103,7 @@ omslag visar fältet. Samma i `planToSnapshot`, paritetstestet grönt. 930 unit.
 
 ---
 id: collection-page-from-shop-collection
-status: todo
+status: done
 priority: P2
 tags: [ingest, wow, grouping, plg]
 created: 2026-09-11
@@ -138,6 +138,19 @@ släckt, exakt som i dag. En Kaisa-skriven rubrik i demoseedens stil ("Long days
 (`src/agent/sourceAdapters/storeProducts.js` eller nytt `siteCollections.js`), rent och testat
 mot goatlanes riktiga svar som fixture. Skrivningen via `afterImport` med `writeIfEmpty`-vakten.
 PLG: ytan är Collection-sidan i SIDOR; gesten är befintliga fält i Varumärke → Kollektion.
+
+done: 2026-09-11 — 🔑 PLATSEN BYTTES mot kortets förslag: `functions/api/site-story.js`, inte
+`ingest-store`. Site-story har redan startsidans HTML (navräkningen är gratis), deployas med en vanlig
+push (ingest-store kräver en separat Supabase-deploy), och dess svar skrivs av
+`adoptSiteStoryAndContact` i BÅDA dörrarna med `fresh`-grinden redan på plats. Servern:
+`shopCollections` parar `/collections.json` med `collectionNavCounts` (fulla adresser och språkprefix
+räknas), `collectionDescriptionText` skalar beskrivningens egen `<h5>`-rubrik och sätter tillbaka
+mellanslaget i "heritage.Engineered". Klienten: `pickShopCollection` (src/lib/siteCollections.js).
+Kört på goatlanes riktiga data → Contour Collection, två meningar ur handlarens egen text.
+Bilden: kollektionens egen, annars en av sajtens miljöbilder som omslaget inte bär. Landar bilderna
+EFTER texten fyller `rememberSiteImages` i den, men bara på en titel vi skrev (källboken:
+`collection` ≠ user/seed). Källboken fick orden `collection`, `collectionText`, `collectionImage`.
+WooCommerce (`wc/store/v1/products/categories`) återstår. 946 unit.
 
 ---
 id: chapter-image-from-chapter-products

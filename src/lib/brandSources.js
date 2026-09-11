@@ -32,6 +32,8 @@ export const BRAND_FIELDS = [
   // `brandStory` — samma skäl som `logo` aldrig hette `brandLogo` här. Kartan
   // mellan de två bor i afterImport.js (STORY_VOCAB), på ett ställe.
   'story', 'tagline', 'storyImage', 'website', 'email', 'address',
+  // Collection-sidan ur butikens egen kollektion (`collection-page-from-shop-collection`).
+  'collection', 'collectionText', 'collectionImage',
   'instagram', 'facebook', 'twitter', 'linkedin', 'youtube', 'tiktok', 'pinterest',
 ];
 

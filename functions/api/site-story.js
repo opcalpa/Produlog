@@ -56,12 +56,12 @@ function deent(s) {
   return t.replace(/\s+/g, ' ').trim();
 }
 
-async function grab(url) {
+async function grab(url, accept = 'text/html,application/xhtml+xml') {
   const ctl = new AbortController();
   const timer = setTimeout(() => ctl.abort(), FETCH_TIMEOUT_MS);
   try {
     const res = await fetch(url, {
-      headers: { 'User-Agent': UA, Accept: 'text/html,application/xhtml+xml', 'Accept-Language': 'en;q=0.9,sv;q=0.8' },
+      headers: { 'User-Agent': UA, Accept: accept, 'Accept-Language': 'en;q=0.9,sv;q=0.8' },
       redirect: 'follow',
       signal: ctl.signal,
     });
@@ -187,6 +187,71 @@ function extractImages(html, base) {
     out.push({ src: full, human });
   }
   return out.sort((a, b) => b.human - a.human).slice(0, 6).map((x) => x.src);
+}
+
+// ── Kollektionerna ───────────────────────────────────────────────────────────
+//
+// Kort `collection-page-from-shop-collection` (Calle 2026-09-11: "Collection
+// Page funkade inte förresten på Goatlane.com"). Sidan släcks korrekt när den
+// är tom, och en import fyllde den aldrig. Men en Shopify-butik bär sina
+// kollektioner med handlarens EGNA beskrivningar på `/collections.json`, och
+// startsidans navigation säger vilken hon själv lyfter fram. Mätt på goatlane:
+// `/collections/the-contour-collection` länkas 11 gånger, `golf-sneakers` 7.
+//
+// Servern hämtar och mäter; URVALET bor i klienten (src/lib/siteCollections.js)
+// där det är rent och testat. WooCommerce (`wc/store/v1/products/categories`)
+// är nästa vändning; en sajt utan kollektionsdata får en tom lista, och då
+// förblir Collection-sidan släckt precis som förut.
+
+const COLLECTION_HREF_RE = /href=["'](?:https?:\/\/[^"'/]+)?(?:\/[a-z]{2}(?:-[a-z]{2})?)?\/collections\/([a-z0-9][a-z0-9-]*)(?=["'/?#])/gi;
+
+/** Hur många gånger startsidan länkar varje kollektion — handlarens egen rangordning. */
+export function collectionNavCounts(html) {
+  const counts = new Map();
+  for (const m of String(html || '').matchAll(COLLECTION_HREF_RE)) {
+    const handle = m[1].toLowerCase();
+    counts.set(handle, (counts.get(handle) || 0) + 1);
+  }
+  return counts;
+}
+
+/**
+ * En kollektionsbeskrivning som läsbar text. Mätt på goatlane: Contour-texten
+ * börjar med sin egen `<h5>`-rubrik (den vore en upprepning av titeln), och
+ * polo-texten skriver "heritage.Engineered" utan mellanslag.
+ */
+export function collectionDescriptionText(html) {
+  let h = String(html || '');
+  h = h.replace(/^\s*(?:<meta[^>]*>\s*)*<h[1-6]\b[\s\S]*?<\/h[1-6]>/i, ' ');
+  h = h.replace(/<(br|\/p|\/div|\/li|\/h[1-6])\b[^>]*>/gi, ' ').replace(/<[^>]+>/g, ' ');
+  return deent(h).replace(/([.!?])(?=[A-ZÅÄÖ])/g, '$1 ').replace(/\s+/g, ' ').trim();
+}
+
+/**
+ * Shopifys `collections.json` + startsidans länkar → råa kandidater.
+ * @returns {{handle:string,title:string,description:string,productsCount:number|null,navCount:number,image:string}[]}
+ */
+export function shopCollections(json, homeHtml) {
+  const list = Array.isArray(json?.collections) ? json.collections : [];
+  const nav = collectionNavCounts(homeHtml);
+  return list
+    .filter((c) => c && typeof c.handle === 'string' && typeof c.title === 'string')
+    .map((c) => ({
+      handle: c.handle.toLowerCase(),
+      title: deent(c.title),
+      description: collectionDescriptionText(c.description || c.body_html || ''),
+      productsCount: Number.isFinite(Number(c.products_count)) ? Number(c.products_count) : null,
+      navCount: nav.get(c.handle.toLowerCase()) || 0,
+      image: typeof c.image?.src === 'string' && /^https?:\/\//i.test(c.image.src) ? c.image.src : '',
+    }))
+    .sort((a, b) => b.navCount - a.navCount)
+    .slice(0, 40);
+}
+
+async function fetchCollections(origin, homeHtml) {
+  const res = await grab(`${origin}/collections.json?limit=250`, 'application/json');
+  if (!res.ok) return [];
+  try { return shopCollections(JSON.parse(res.text), homeHtml); } catch { return []; }
 }
 
 // ── E-posten ─────────────────────────────────────────────────────────────────
@@ -317,6 +382,8 @@ export async function onRequestPost({ request }) {
     return new Response(JSON.stringify({ error: 'Could not read that address.', status: home.status }), { status: 200, headers: cors });
   }
 
+  // Kollektionerna hämtas parallellt med om-sidorna: egen budget, eget fel.
+  const collectionsP = fetchCollections(base.origin, home.text).catch(() => []);
   const candidates = aboutCandidates(home.text, base.origin);
   let best = null;
   let bestUrl = '';
@@ -338,6 +405,7 @@ export async function onRequestPost({ request }) {
     aboutUrl: bestUrl || null,
     story: best,          // { heading, text } | null — tomt är ett svar
     images,
+    collections: await collectionsP,
     ...contact,
   }), { status: 200, headers: cors });
 }
