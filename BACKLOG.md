@@ -25,6 +25,35 @@ konto ändå, så är inte orolig där."*
 det inte. Korten nedan är vad som faktiskt återstod, mätt.
 
 ---
+id: ur-chapter-order-is-publish-date
+status: todo
+priority: P2
+tags: [user-research, ingest, grouping, wow]
+created: 2026-09-11
+---
+## Katalogen öppnar med butikens NYASTE produkt, inte dess viktigaste — products.json är publiceringsdatum
+**Calle 2026-09-11** (goatlane.com från startsidan): *"första produktsidan innehåller 1 produkt,
+mitt på sidan … lite trist start efter att story och fin front page funkade."*
+
+**Mätt:** första kapitlet blev BUNDLE med EN produkt (The Orange Set), ensam på en egen sida. Den
+är goatlanes enda `product_type: Bundle` och publicerades 2026-09-09. `products.json` är sorterad
+på `published_at` fallande (verifierat över alla 50: sant; `id`/`created_at`: falskt). Premissen i
+`ur-goatlane-chapter-order` ("products.json-ordningen ÄR handlarens kuratering") håller alltså
+inte för Shopify: `chapterOrder: 'source'` betyder "nyast publicerad först". För två dagar sedan
+öppnade samma katalog med SNEAKERS; butiken har inte ändrat sin prioritering, den har lagt till
+en produkt.
+
+**Öppen designfråga (inte beslutad):** vad ska öppna katalogen? Kandidatsignaler: kapitlets
+storlek (Sneakers 6 av 24), butikens egen kollektions-/menyordning (finns i sajten, läses inte i dag),
+och ett golv för enprodukts-kapitel (slås ihop, läggs sist, eller får ingen egen sida). Mät innan
+något byggs; `grouping.js#chapterComparator` är platsen.
+
+**I samma import, fixat 2026-09-11:** kapitelrubrikerna var VITT PÅ VITT. nordic-minimal sätter
+`groupHeaderBg #1a1a1a` och härleder vit rubrik ur den, men stilen `rule` målar aldrig bandet.
+`categoryHeaderTextBg` i CategoryHeader.jsx mäter nu mot det som faktiskt ligger bakom texten;
+ny design-lint-fixture `nordbrenn-nordic-minimal-chapters` (röd utan fixen: kontrast 1:1).
+
+---
 id: guest-generate-harvests-story-and-contact
 status: done
 priority: P1
