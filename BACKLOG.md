@@ -26,7 +26,7 @@ det inte. Korten nedan är vad som faktiskt återstod, mätt.
 
 ---
 id: back-page-shows-harvested-contact
-status: todo
+status: done
 priority: P1
 tags: [bugfix, ingest, wow, plg]
 created: 2026-09-11
@@ -54,6 +54,10 @@ skrevs (samma grind som Brand story-sidan); (3) uppdatera kommentaren i `special
 Aldrig destruktivt: bara tomma flaggor slås på, en släckt sida tänds bara vid `fresh`.
 PLG: ytan är baksidan i SIDOR; gesten är befintliga flaggor i Varumärke → Kontakt.
 Test: unit på `adoptSiteStoryAndContact` som kräver flaggor på BÅDA omslagen + tänd baksida.
+
+done: 2026-09-11 — steg 2 tänder flaggorna på `page_front` OCH `page_back`; steg 3 tänder baksidan vid
+`fresh` när minst ett kontaktfält skrevs. Inga nya kontaktuppgifter eller `fresh: false` → baksidan
+rörs inte. Testets `resetPages` nollar nu även flaggorna (de läckte mellan testerna). 904 unit.
 
 ---
 id: profile-email-field

@@ -9,6 +9,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import useCatalogPageStore from '../../src/store/useCatalogPageStore';
 import useProfileStore from '../../src/store/useProfileStore';
+import { defaultCoverFields } from '../../src/lib/coverObjects';
 import {
   specialPagesForImport,
   enableImportedSpecialPages,
@@ -26,7 +27,7 @@ function resetPages() {
   const cps = useCatalogPageStore.getState();
   const pages = {};
   for (const [id, page] of Object.entries(cps.specialPages)) {
-    pages[id] = { ...page, enabled: false, heroImage: undefined };
+    pages[id] = { ...page, enabled: false, heroImage: undefined, ...(page.coverFields ? { coverFields: defaultCoverFields() } : {}) };
   }
   useCatalogPageStore.setState({ specialPages: pages, documentStyles: { ...cps.documentStyles, grouping: undefined } });
 }
@@ -370,15 +371,41 @@ describe('adoptSiteStoryAndContact — skriver, tänder rutan OCH sidan', () => 
     expect(p.city).toBe('Stockholm');
   });
 
-  it('🔑 TÄNDER rutorna på omslaget — annars är fältet osynligt', () => {
+  it.each(['page_front', 'page_back'])('🔑 TÄNDER rutorna på %s — annars är fältet osynligt', (pageId) => {
     adoptSiteStoryAndContact(DATA, 'https://goatlane.com', { fresh: true });
-    const cf = useCatalogPageStore.getState().specialPages.page_front.coverFields;
+    const cf = useCatalogPageStore.getState().specialPages[pageId].coverFields;
     expect(cf.instagram, 'instagram-rutan').toBe(true);
     expect(cf.websiteUrl, 'webb-rutan').toBe(true);
     expect(cf.companyAddress, 'adressraden').toBe(true);
     // Det vi INTE fyllde ska förbli släckt — en tom ruta som står "på" är
     // samma återvändsgränd som den låsta LOGO-knappen var.
     expect(cf.tiktok, 'tiktok fylldes aldrig').toBe(false);
+  });
+
+  // Mätt 2026-09-11 (goatlane): webb + fyra kanaler i profilen, baksidan
+  // visade bara "THANK YOU". Flaggorna tändes bara på framsidan och ingen
+  // kodväg tände baksidan.
+  it('🔑 TÄNDER baksidan när sajten gav kontaktuppgifter', () => {
+    expect(useCatalogPageStore.getState().specialPages.page_back.enabled).toBe(false);
+    const out = adoptSiteStoryAndContact(
+      { website: 'https://goatlane.com', social: { tiktok: 'https://www.tiktok.com/@goatlane' } },
+      'https://goatlane.com', { fresh: true },
+    );
+    expect(out.pages).toContain('page_back');
+    expect(useCatalogPageStore.getState().specialPages.page_back.enabled).toBe(true);
+  });
+
+  it('en andra import tänder INTE en baksida hon släckt', () => {
+    const out = adoptSiteStoryAndContact(DATA, 'https://goatlane.com', { fresh: false });
+    expect(out.pages).not.toContain('page_back');
+    expect(useCatalogPageStore.getState().specialPages.page_back.enabled).toBe(false);
+  });
+
+  it('inga nya kontaktuppgifter → baksidan rörs inte', () => {
+    useProfileStore.setState({ websiteUrl: 'https://hennes.se' });
+    const out = adoptSiteStoryAndContact({ website: 'https://goatlane.com', social: {} }, 'https://goatlane.com', { fresh: true });
+    expect(out.pages).not.toContain('page_back');
+    expect(useCatalogPageStore.getState().specialPages.page_back.enabled).toBe(false);
   });
 
   it('🔑 TÄNDER Brand story-sidan när det finns en berättelse', () => {
@@ -390,7 +417,7 @@ describe('adoptSiteStoryAndContact — skriver, tänder rutan OCH sidan', () => 
   it('utan berättelse hoppas sidan TYST över — Calles regel', () => {
     const out = adoptSiteStoryAndContact({ website: 'https://x.se', social: {} }, 'https://x.se', { fresh: true });
     expect(out.story).toBe(false);
-    expect(out.pages).toEqual([]);
+    expect(out.pages).not.toContain('page_brand');
     expect(useCatalogPageStore.getState().specialPages.page_brand.enabled).toBe(false);
   });
 

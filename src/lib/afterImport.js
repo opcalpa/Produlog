@@ -49,8 +49,9 @@ import { dedupeSiteImages } from './siteImageCandidates';
  * sida mitt i katalogen — precis den defekt `ur-goatlane-empty-collection-page`
  * handlade om.
  *
- * Baksidan tänds INTE: den renderar kontaktuppgifter, och en färsk profil har
- * inga. Tomt är ärligare än en tänd tom sida.
+ * Baksidan tänds INTE här: den renderar kontaktuppgifter, och en färsk profil
+ * har inga. Tomt är ärligare än en tänd tom sida. Den tänds i stället av
+ * `adoptSiteStoryAndContact` i samma ögonblick som sajtens uppgifter skrivs.
  */
 export function specialPagesForImport(headers = []) {
   const ids = ['page_front'];
@@ -475,16 +476,22 @@ export function adoptSiteStoryAndContact(data, ref, { fresh = false } = {}) {
   }
 
   // ── Steg 2: tänd kontrollerna för det vi FAKTISKT fyllde ──────────────────
-  // Bara de fält som just skrevs, och bara på framsidan: en tom ruta som står
-  // "på" är samma återvändsgränd som den låsta LOGO-knappen var.
+  // Bara de fält som just skrevs: en tom ruta som står "på" är samma
+  // återvändsgränd som den låsta LOGO-knappen var.
+  //
+  // 🔑 PÅ BÅDA OMSLAGEN (kort `back-page-shows-harvested-contact`). Baksidan
+  // bär samma flaggsystem som framsidan, men tändes aldrig — mätt 2026-09-11 på
+  // goatlane: webb + fyra kanaler låg i profilen och baksidan visade bara
+  // "THANK YOU". En katalogs baksida är där kontaktuppgifterna HÖR hemma.
   const cps = useCatalogPageStore.getState();
-  for (const field of wrote) {
-    if (!COVER_CONTACT_FIELDS.includes(field)) continue;
-    cps.setCoverField('page_front', field, true);
+  const contactWritten = wrote.filter((f) => COVER_CONTACT_FIELDS.includes(f));
+  const addressWritten = wrote.some((f) => ADDRESS_FIELDS.includes(f));
+  for (const pageId of ['page_front', 'page_back']) {
+    for (const field of contactWritten) cps.setCoverField(pageId, field, true);
+    // Adressen är EN rad på omslaget (`formatCoverAddress`), så den har en
+    // enda flagga oavsett hur många adressfält som fylldes.
+    if (addressWritten) cps.setCoverField(pageId, 'companyAddress', true);
   }
-  // Adressen är EN rad på omslaget (`formatCoverAddress`), så den har en enda
-  // flagga oavsett hur många adressfält som fylldes.
-  if (wrote.some((f) => ADDRESS_FIELDS.includes(f))) cps.setCoverField('page_front', 'companyAddress', true);
 
   // ── Steg 3: tänd sidan som bär berättelsen ───────────────────────────────
   if (fresh && out.story) {
@@ -492,6 +499,15 @@ export function adoptSiteStoryAndContact(data, ref, { fresh = false } = {}) {
     if (page && !page.enabled) {
       useCatalogPageStore.getState().togglePage('page_brand');
       out.pages.push('page_brand');
+    }
+  }
+  // Och baksidan när det finns något att visa på den. Samma `fresh`-grind: den
+  // som medvetet släckt baksidan får den inte tänd av en andra import.
+  if (fresh && (contactWritten.length || addressWritten)) {
+    const page = useCatalogPageStore.getState().specialPages?.page_back;
+    if (page && !page.enabled) {
+      useCatalogPageStore.getState().togglePage('page_back');
+      out.pages.push('page_back');
     }
   }
   return out;
