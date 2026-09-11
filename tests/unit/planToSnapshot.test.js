@@ -76,6 +76,20 @@ describe('planToSnapshot ⟷ klientvägen: samma plan, samma katalog', () => {
     expect(fromServer).toEqual(fromClient);
   });
 
+  // Paritet på tomma kartor bevisar ingenting. Fixturen har två kapitel och en
+  // bildkolumn, så båda vägarna MÅSTE ha skrivit kapitelbilder
+  // (`chapter-image-from-chapter-products`).
+  it('kapitelbilderna följer med i båda vägarna — inte bara tomma kartor', () => {
+    const p = plan();
+    applyCatalogPlan(p);
+    const fromClient = buildCatalogSnapshot().table.categoryImages;
+    const fromServer = planToSnapshot({ plan: p }).table.categoryImages;
+    expect(Object.keys(fromServer)).toHaveLength(2);
+    expect(fromServer).toEqual(fromClient);
+    // Omslaget tog a.jpg, så Tops-kapitlet tar kapitlets andra bild.
+    expect(Object.values(fromServer)).toContain('https://cdn.example.com/c.jpg');
+  });
+
   it('tänder samma sidor — framsidan alltid, TOC när datat bär kategorier', () => {
     const p = plan();
     const s = planToSnapshot({ plan: p });

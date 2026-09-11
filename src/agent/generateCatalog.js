@@ -96,6 +96,16 @@ export function applyCatalogPlan(plan) {
     if (grouping) catalog.setDocumentStyle({ grouping, chapterOrder: 'source' });
   }
 
+  // 2c. KAPITELBILDERNA (`chapter-image-from-chapter-products`). Via befintlig
+  // `updateCategoryImage` — samma skrivväg som Data-fliken — och bara där
+  // kapitlet saknar bild: hennes egen kapitelbild skrivs aldrig över.
+  if (plan.chapterImages) {
+    const existing = useTableStore.getState().categoryImages || {};
+    for (const [key, src] of Object.entries(plan.chapterImages)) {
+      if (src && !existing[key]) table.updateCategoryImage(key, src);
+    }
+  }
+
   // 3. Varumärke → profil-storen (bara satta fält).
   const brand = plan.brand || {};
   if (brand.brandName) profile.setField('brandName', brand.brandName);

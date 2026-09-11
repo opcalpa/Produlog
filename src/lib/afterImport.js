@@ -31,7 +31,8 @@ import { DEFAULT_COVER_EYEBROW, defaultCoverTitle } from './coverDefaults';
 import useUiPrefsStore from '../store/useUiPrefsStore';
 import { categoryColumnsOf } from './categoryColumns';
 import { groupingFromHeaders } from './grouping';
-import { pickCoverImage, pickSiteCoverImage } from '../agent/coverCandidates';
+import { pickCoverImage, pickSiteCoverImage, pickChapterImages } from '../agent/coverCandidates';
+import useTableStore from '../store/useTableStore';
 import { canWrite, isSeedOwned, makeSource } from './brandSources';
 import { dedupeSiteImages } from './siteImageCandidates';
 
@@ -292,6 +293,24 @@ export function seedChapters(headers = []) {
   // kuratering (`ur-goatlane-chapter-order`), samma val dirigenten gör.
   cps.setDocumentStyle({ grouping, chapterOrder: 'source' });
   return true;
+}
+
+/**
+ * Kapitelbilderna ur kapitlens egna produkter — samma val dirigenten gör
+ * (`pickChapterImages`), så butiksdörren inne i verktyget ger samma Overlay som
+ * generate-vägen. Skriver bara kapitel som saknar bild.
+ *
+ * @returns {number} hur många kapitel som fick en bild
+ */
+export function seedChapterImages(headers = [], rows = []) {
+  const table = useTableStore.getState();
+  const existing = table.categoryImages || {};
+  const picks = pickChapterImages(headers, rows, { exclude: [pickCoverImage(headers, rows)] });
+  let wrote = 0;
+  for (const [key, src] of Object.entries(picks)) {
+    if (src && !existing[key]) { table.updateCategoryImage(key, src); wrote += 1; }
+  }
+  return wrote;
 }
 
 /**
@@ -726,6 +745,7 @@ export function finishImport({ headers = [], rows = [], brandName = '', url = ''
   result.brandName = seedBrandName(brandName);
   if (fresh) {
     result.chapters = seedChapters(headers);
+    result.chapterImages = seedChapterImages(headers, rows);
     result.pages = enableImportedSpecialPages(headers);
     // Sidhuvudet bär loggan och adressen — båda kommer ur just den här
     // importen, så det är här de finns att sätta.

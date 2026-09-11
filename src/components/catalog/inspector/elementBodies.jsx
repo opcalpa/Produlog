@@ -16,6 +16,8 @@ import FontPicker from '../FontPicker';
 import { templatePresetKey } from '../../../lib/coverTreatments';
 import { categoryColumnsOf } from '../../../lib/categoryColumns';
 import { categoryMetaKey } from '../../../lib/categoryMetaKeys';
+import useUiPrefsStore from '../../../store/useUiPrefsStore';
+import useImageLookup from '../../../hooks/useImageLookup';
 import { effectiveChapterStyles } from '../../../lib/chapters';
 import { flipCandidates } from '../../../lib/chapterFlips';
 import {
@@ -644,6 +646,30 @@ function FlipThumb({ patch }) {
   );
 }
 
+// Saknar det markerade kapitlet bild? Sant BARA när vi vet: värdet matchar ett
+// riktigt värde i den primära kategorikolumnen (en översatt etikett gör inte
+// det, och då tiger vi hellre än gissar), kategoritabellen har ingen bild under
+// kapitelnyckeln, och biblioteket ger ingen heller — samma två källor som
+// CategoryHeader läser (`libraryCategoryImage || row.categoryImage`).
+function useChapterLacksImage(value, enabled) {
+  const headers = useTableStore((s) => s.headers);
+  const rows = useTableStore((s) => s.rows);
+  const categoryImages = useTableStore((s) => s.categoryImages);
+  const productImageType = useUiPrefsStore((s) => s.catalogProductImageType);
+  const categoryImageType = useUiPrefsStore((s) => s.catalogCategoryImageType);
+  const catalogImageRole = useCatalogPageStore((s) => s.documentStyles?.catalogImageRole);
+  const imageLookup = useImageLookup(productImageType, categoryImageType, catalogImageRole || 'main');
+  return useMemo(() => {
+    if (!enabled) return false;
+    const col = categoryColumnsOf(headers || [])[0];
+    if (!col) return false;
+    const known = (rows || []).some((r) => String(r?.cells?.[col.index] ?? '').trim() === value);
+    if (!known) return false;
+    if (categoryImages?.[categoryMetaKey(col.header, value)]) return false;
+    return !imageLookup?.getCategoryImage(value);
+  }, [enabled, headers, rows, categoryImages, imageLookup, value]);
+}
+
 export function SectionBody({ single, onSnapshot, onEditData }) {
   const t = useT();
   const documentStyles = useCatalogPageStore((s) => s.documentStyles);
@@ -666,6 +692,10 @@ export function SectionBody({ single, onSnapshot, onEditData }) {
     : (documentStyles?.categoryHeaderStyle ?? 'inline');
   const imagelessBand = !isSub && isImagelessSection(activeBand, { renderer: isTableRenderer ? 'table' : 'cards' });
   const grouping = documentStyles?.grouping || {};
+  // 🔑 VÄXELN SA "ON" OCH BANDET VAR SVART (Calle 2026-09-11, goatlane +
+  // Overlay). Växeln är hennes preferens och ska stå kvar — men utan en bild att
+  // visa måste panelen säga det, annars är det kryssrutan som ljög igen.
+  const lacksImage = useChapterLacksImage(value, !isSub && !imagelessBand && grouping.showPrimaryImage !== false);
   const setGrouping = (patch) => {
     onSnapshot?.();
     setDocumentStyle({ grouping: { ...grouping, ...patch } });
@@ -781,6 +811,11 @@ export function SectionBody({ single, onSnapshot, onEditData }) {
           on={grouping.showPrimaryImage !== false}
           onChange={(v) => setGrouping({ showPrimaryImage: v })}
         />
+      )}
+      {lacksImage && (
+        <div data-section-no-image className="pl-mono" style={{ fontSize: 9, color: 'var(--fg-4)', margin: '-4px 0 10px', lineHeight: 1.5 }}>
+          {t('elChapterNoImage')}
+        </div>
       )}
       <ChromeToggle
         testId="section-show-description"

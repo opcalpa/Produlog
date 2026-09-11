@@ -17,6 +17,9 @@
 // kapitelordningen bygger på). Utan bevis för vad som är vackrast är "det hon
 // själv visar först" det ärligaste valet — och det är hennes att byta.
 
+import { categoryColumnsOf } from '../lib/categoryColumns';
+import { categoryMetaKey } from '../lib/categoryMetaKeys';
+
 /** Första bildkolumnen i en typad tabell, eller -1. */
 export function heroColumnIndex(headers = []) {
   return headers.findIndex((h) => h?.type === 'image-library' || h?.type === 'image');
@@ -134,4 +137,74 @@ export function pickSiteCoverImage(siteImages = []) {
     if (typeof src === 'string' && /^https?:\/\//i.test(src.trim())) return src.trim();
   }
   return '';
+}
+
+// ── Kapitelbilden ────────────────────────────────────────────────────────────
+//
+// Kort `chapter-image-from-chapter-products` (Calle 2026-09-11: Overlay,
+// Editorial och Full page blev "bara helfärgad svart" på goatlane). Gradienten
+// ritas bara över en kapitelbild, och ingen import fyllde en: kategoritabellen
+// och biblioteket var tomma, så varje kapitel föll tillbaka på bandfärgen.
+//
+// Samma evidens som omslaget, men per kapitel och med en rangordning till:
+//   1. miljöbild (handlarens eget filnamn, `looksLikeMoodImage`)
+//   2. en bild ur en ANNAN bildkolumn än hjältens — mätt på goatlane: kortet
+//      under rubriken visar hjältebilden, så samma bild i bandet blev en
+//      upprepning; "Fler bilder" gav en detaljbild (sula, snörning) som läser
+//      redaktionellt och inte finns någon annanstans på sidan
+//   3. hjältebilden — hellre en packshot under gradienten än en svart ruta
+// Inom varje steg gäller källans ordning. `exclude` (omslagets bild) sorteras
+// SIST, inte bort: ett kapitel med en enda produkt ska hellre upprepa omslaget
+// än stå svart.
+
+function imageUrlsIn(cell) {
+  if (typeof cell !== 'string' || !cell.trim()) return [];
+  return cell.split(/\s*,\s*/).map((s) => s.trim()).filter((s) => /^(https?:\/\/|data:image\/)/i.test(s));
+}
+
+/**
+ * En bild per kapitel ur kapitlets egna rader.
+ *
+ * @param {object[]} headers   typade headers
+ * @param {object[]} rows      rader ({ cells: [] })
+ * @param {object}   [opts]
+ * @param {string[]} [opts.exclude]  bilder som redan används (omslaget) — väljs sist
+ * @returns {Object<string,string>} kategorinyckel (`categoryMetaKey`) → bild-URL
+ */
+export function pickChapterImages(headers = [], rows = [], { exclude = [] } = {}) {
+  const col = categoryColumnsOf(headers)[0];
+  if (!col) return {};
+  const imageCols = headers
+    .map((h, i) => (h?.type === 'image-library' || h?.type === 'image' ? i : -1))
+    .filter((i) => i >= 0);
+  if (!imageCols.length) return {};
+  const heroIdx = heroColumnIndex(headers);
+  const excluded = new Set(exclude.filter(Boolean));
+
+  const byChapter = new Map();
+  for (const row of rows) {
+    const value = String(row?.cells?.[col.index] ?? '').trim();
+    // Det namnlösa kapitlet får ingen bild: det är aldrig någons val.
+    if (!value) continue;
+    if (!byChapter.has(value)) byChapter.set(value, []);
+    byChapter.get(value).push(row);
+  }
+
+  const out = {};
+  for (const [value, chapterRows] of byChapter) {
+    const tiers = [[], [], [], []]; // miljö · annan kolumn · hjälte · redan använd
+    for (const row of chapterRows) {
+      for (const ci of imageCols) {
+        for (const url of imageUrlsIn(row?.cells?.[ci])) {
+          if (excluded.has(url)) tiers[3].push(url);
+          else if (looksLikeMoodImage(url)) tiers[0].push(url);
+          else if (ci !== heroIdx) tiers[1].push(url);
+          else tiers[2].push(url);
+        }
+      }
+    }
+    const pick = tiers.find((t) => t.length)?.[0];
+    if (pick) out[categoryMetaKey(col.header, value)] = pick;
+  }
+  return out;
 }

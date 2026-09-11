@@ -127,7 +127,7 @@ PLG: ytan är Collection-sidan i SIDOR; gesten är befintliga fält i Varumärke
 
 ---
 id: chapter-image-from-chapter-products
-status: todo
+status: done
 priority: P2
 tags: [ingest, wow, grouping, plg]
 created: 2026-09-11
@@ -159,6 +159,20 @@ PLG: ytan är GRUPPERA EFTER/kapitelstil-panelen; gesten finns (SHOW IMAGE + Dat
 Test: unit på seedningen (miljöbild vinner, packshot annars, tomt kapitel rör inget, befintlig
 bild skrivs aldrig över). Design-lint-fixturen `nordbrenn-nordic-minimal-chapters` kan få
 overlay som variant när seedningen finns.
+
+done: 2026-09-11 — 🔑 ROTEN VAR SMALARE ÄN KORTET: direkt efter en gästimport HAR kapitlen bild,
+ur bildbiblioteket (`mirrorCsvImagesToLibrary` + auto-detect av kategorimappen). Efter en OMLADDNING
+är biblioteket borta (bara "Templates (example folders)" kvar, mätt lokalt), och varje kapitel faller
+på bandfärgen. Produktkorten överlever för att de faller tillbaka på tabellens URL:er; kapitlen hade
+ingen sådan fallback. Calles import 08:54, svart Overlay 12:37 — samma mönster.
+Fix: `pickChapterImages` (coverCandidates.js, ren) skriver till KATEGORITABELLEN, som persisterar.
+Rangordning mätt visuellt på goatlane: miljöbild → bild ur annan kolumn än hjältens (detaljbilden,
+upprepar inget kort) → hjältebild → omslagets bild sist. Samma plan i alla tre dörrar:
+`buildCatalogPlan.chapterImages` → `applyCatalogPlan` (gäst) · `planToSnapshot` (MCP, paritetstestet
+kräver nu icke-tomma kapitelbilder) · `seedChapterImages` i `finishImport` (inloggad). Biblioteket
+vinner fortfarande när det finns (CategoryHeader-ordningen orörd). Panelen: `elChapterNoImage`
+under VISA BILD när kapitlet saknar bild i båda källorna; tiger när etiketten inte matchar ett
+rått värde (översatt variant) hellre än att gissa. 914 unit · 30/30 conductor · 13/13 design-lint.
 
 ---
 id: ur-chapter-order-is-publish-date

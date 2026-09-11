@@ -11,7 +11,7 @@
 
 import { parseCSV } from '../utils/csv';
 import { inferColumnTypes } from '../utils/inferColumnTypes';
-import { pickCoverImage } from './coverCandidates';
+import { pickCoverImage, pickChapterImages } from './coverCandidates';
 import { mapTemplateToDocumentStyles } from '../data/catalogTemplates';
 import { resolveVibe } from './vibeRules';
 
@@ -187,6 +187,11 @@ export function buildCatalogPlan({ csv, headers: preHeaders, rows: preRows, vibe
       : 'Inga bild-URL:er i datan — omslaget bygger på typografi',
   });
 
+  // Kapitelbilderna — utan dem blir Overlay/Editorial/Full page en helfärgad
+  // ruta (`chapter-image-from-chapter-products`). Bara när planen grupperar:
+  // utan kapitel finns inga rubriker att bära en bild.
+  const chapterImages = groupBy.length ? pickChapterImages(finalHeaders, rows, { exclude: [coverImage] }) : {};
+
   return {
     headers: finalHeaders,
     rows,
@@ -196,6 +201,7 @@ export function buildCatalogPlan({ csv, headers: preHeaders, rows: preRows, vibe
     brand,
     groupBy,
     coverImage,
+    chapterImages,
     decisions,
   };
 }
