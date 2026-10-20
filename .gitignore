@@ -37,3 +37,6 @@ evals/design-judge/anchors/**/.DS_Store
 # BACKLOG.md; själva loggen och JSONL:en återskapas av nästa körning.
 .claude/nattloop/
 .claude/nattloop.log
+
+# Claude Code: statusradens progress-fil, runtime-artefakt (Calle 2026-10-20)
+.claude/progress.json
