@@ -226,10 +226,16 @@
 .pl-btn-caps { text-transform: uppercase; letter-spacing: 0.08em; font-family: var(--mono); }
 
 /* Landing CTA pair (from canonical landing.html helpers) */
-.pl-cta-acid { background: var(--accent); color: var(--bg); font-weight: 600; transition: background 0.12s; }
-.pl-cta-acid:hover { background: var(--accent-2); }
-.pl-cta-line { border: 1px solid var(--rule-2); color: var(--fg); transition: all 0.12s; }
-.pl-cta-line:hover { border-color: var(--accent); color: var(--accent); }
+/* 🔑 `.pl-root button.pl-cta-*` (0,2,1) står EFTER reseten
+   `.pl-root button:not([class*="pl-btn"])` (0,2,1) och vinner därför på ordning.
+   Utan den raden fyllde klassen ALDRIG en knapp inuti .pl-root (mätt 2026-09-04,
+   kort `landing-primary-cta-never-filled`): sidans primärknappar var brödtext.
+   Sprängradie mätt 2026-10-31: klassen används bara i LandingPage + KaisaHero
+   (och via den i /embed/kaisa). */
+.pl-cta-acid, .pl-root button.pl-cta-acid { background: var(--accent); color: var(--bg); font-weight: 600; border: 0; transition: background 0.12s; }
+.pl-cta-acid:hover, .pl-root button.pl-cta-acid:hover { background: var(--accent-2); }
+.pl-cta-line, .pl-root button.pl-cta-line { border: 1px solid var(--rule-2); color: var(--fg); transition: all 0.12s; }
+.pl-cta-line:hover, .pl-root button.pl-cta-line:hover { border-color: var(--accent); color: var(--accent); }
 
 /* Icon button */
 .pl-iconbtn {

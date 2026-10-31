@@ -84,9 +84,9 @@ const PALETTE_ORDER = [PALETTES.linen, PALETTES.brass, PALETTES.clay]
 // that way in both markets.
 const COPY = {
   en: {
-    greeting: "Hi — I'm Kaisa. Give me your shop URL, a look, a vibe, or a messy spreadsheet, and I'll build a page in seconds. Try one:",
+    greeting: "Hi, I'm Kaisa. Give me your shop URL, a vibe or a messy spreadsheet, and I'll build a page in seconds. Try one:",
     chips: [
-      { id: 'look', label: 'Paste your shop URL', hint: 'products + fonts, colours, logo' },
+      { id: 'look', label: 'Paste your shop URL', hint: 'products + fonts, colors, logo' },
       { id: 'vibe', label: 'Describe a vibe', hint: 'warm · editorial · linen' },
       { id: 'sheet', label: 'Messy spreadsheet', hint: 'a raw CSV row' },
       { id: 'langs', label: 'Every language', hint: 'one catalog, many markets' },
@@ -100,61 +100,62 @@ const COPY = {
       look: (p, label) => ({
         beats: [
           { text: `Reading ${label.replace(/^.*?· /, '')}…`, typing: 900 },
-          { text: `Got it — I'm seeing ${p.vibe}. Let me restyle a catalog page in that.`, typing: 800, pause: 400 },
+          { text: `Got it, I'm seeing ${p.vibe}. Let me restyle a catalog page in that.`, typing: 800, pause: 400 },
         ],
         buildMs: 1100, artifact: 'catalog',
-        done: 'Here it is — your products, your prices, your brand.',
+        done: 'Here it is: your products, your prices, your brand.',
         // Den starkaste inbjudan är att PRÖVA med sin egen butik, utan konto —
         // inte att registrera sig först. Därför 'tryShop' → /demo/onboarding
         // där URL-fältet redan väntar. Övriga flöden behåller signup.
-        cta: 'Try it with your real shop — no account →', ctaAction: 'tryShop',
+        cta: 'Try it on your shop →', ctaAction: 'tryShop',
       }),
       vibe: (p) => ({
         beats: [
-          { text: `${p.vibe} — nice. Setting the mood.`, typing: 750 },
+          { text: `${p.vibe}. Nice, setting the mood.`, typing: 750 },
           { text: 'Building a cover…', typing: 700, pause: 300 },
         ],
         buildMs: 1000, artifact: 'cover',
         done: 'A cover, on the vibe. Every page can follow it.',
-        cta: 'Turn your products into this → Start free',
+        cta: 'Start free →',
       }),
       sheet: () => ({
         beats: [
-          { text: "Here's a raw row straight from a spreadsheet — no images, no styling.", typing: 800 },
+          { text: "Here's a raw row straight from a spreadsheet, with no images and no styling.", typing: 800 },
           { text: 'Watch.', typing: 650, pause: 300 },
         ],
         buildMs: 1000, artifact: 'beforeafter',
         done: 'Same data. A finished product card. Multiply that by your whole list.',
-        cta: 'Drop your CSV → Start free',
+        cta: 'Start free →',
       }),
       langs: () => ({
         beats: [
-          { text: 'One catalog, every market. Translations live as real columns — no re-layout.', typing: 850 },
+          { text: 'One catalog, every market. Translations live as real columns, so nothing needs a new layout.', typing: 850 },
           { text: 'Flipping languages…', typing: 700, pause: 300 },
         ],
         buildMs: 900, artifact: 'langs',
-        done: 'EN, SV, FR — one source of truth. Wholesale linesheets work the same way.',
-        cta: 'Sell in every language → Start free',
+        done: 'EN, SV, FR from one source. Wholesale linesheets work the same way.',
+        cta: 'Start free →',
       }),
     },
     status: { preview: 'scripted preview', building: 'building…', done: 'done ✓' },
     stageIdle1: 'Kaisa builds it here',
-    stageIdle2: 'pick a prompt on the left →',
-    stageBuilding: 'building your artifact…',
+    stageIdle2: 'pick one on the left →',
+    stageIdle2Mobile: 'pick one below ↓',
+    stageBuilding: 'building your page…',
     footerNote: "scripted preview · the real Kaisa reads your own brand once you're in",
-    openDemo: 'open full demo →',
+    openDemo: 'try the demo →',
     // Pekade på "hela demot" — vilket besökaren läste som fler färdiga
     // exempel. Det hon inte kunde veta är att demot numera LEDER med hennes
     // egen adress. Länken namnger därför förmågan, inte destinationen.
-    orOpenDemo: 'or run it on your own shop →',
-    tryAnother: 'try another — same chip gives a new brand',
+    orOpenDemo: 'or try the demo →',
+    tryAnother: 'try another: the same button gives a new brand',
     before: 'before · raw row', after: 'after · styled card',
     langsFoot: 'one source · every market',
     collection: 'The collection', pieces: (n) => `${n} pieces`,
     viewCards: 'Cards', viewTable: 'Table',
   },
   sv: {
-    greeting: 'Hej — jag är Kaisa. Ge mig din butiks-adress, en look, en känsla eller ett stökigt kalkylark, så bygger jag en sida på några sekunder. Testa en:',
+    greeting: 'Hej, jag är Kaisa. Ge mig din butiks-adress, en känsla eller ett stökigt kalkylark, så bygger jag en sida på några sekunder. Testa en:',
     chips: [
       { id: 'look', label: 'Klistra in din butiks-adress', hint: 'produkter + typsnitt, färger, logotyp' },
       { id: 'vibe', label: 'Beskriv en känsla', hint: 'varm · redaktionell · linne' },
@@ -170,48 +171,49 @@ const COPY = {
       look: (p, label) => ({
         beats: [
           { text: `Läser ${label.replace(/^.*?· /, '')}…`, typing: 900 },
-          { text: `Klart — jag ser ${p.vibe}. Låt mig stajla om en katalogsida i den stilen.`, typing: 800, pause: 400 },
+          { text: `Klart, jag ser ${p.vibe}. Låt mig stajla om en katalogsida i den stilen.`, typing: 800, pause: 400 },
         ],
         buildMs: 1100, artifact: 'catalog',
-        done: 'Här är den — dina produkter, dina priser, ditt varumärke.',
-        cta: 'Prova med din riktiga butik — utan konto →', ctaAction: 'tryShop',
+        done: 'Här är den: dina produkter, dina priser, ditt varumärke.',
+        cta: 'Prova med din butik →', ctaAction: 'tryShop',
       }),
       vibe: (p) => ({
         beats: [
-          { text: `${p.vibe} — snyggt. Sätter stämningen.`, typing: 750 },
+          { text: `${p.vibe}. Snyggt, sätter stämningen.`, typing: 750 },
           { text: 'Bygger ett omslag…', typing: 700, pause: 300 },
         ],
         buildMs: 1000, artifact: 'cover',
         done: 'Ett omslag, på känslan. Varje sida kan följa det.',
-        cta: 'Förvandla dina produkter till detta → Kom igång gratis',
+        cta: 'Kom igång gratis →',
       }),
       sheet: () => ({
         beats: [
-          { text: 'Här är en rå rad rakt ur ett kalkylark — inga bilder, ingen styling.', typing: 800 },
+          { text: 'Här är en rå rad rakt ur ett kalkylark, utan bilder och utan styling.', typing: 800 },
           { text: 'Kolla här.', typing: 650, pause: 300 },
         ],
         buildMs: 1000, artifact: 'beforeafter',
         done: 'Samma data. Ett färdigt produktkort. Multiplicera med hela din lista.',
-        cta: 'Släpp din CSV → Kom igång gratis',
+        cta: 'Kom igång gratis →',
       }),
       langs: () => ({
         beats: [
-          { text: 'En katalog, alla marknader. Översättningar lever som riktiga kolumner — ingen omlayout.', typing: 850 },
+          { text: 'En katalog, alla marknader. Översättningar ligger som riktiga kolumner, så inget behöver göras om.', typing: 850 },
           { text: 'Växlar språk…', typing: 700, pause: 300 },
         ],
         buildMs: 900, artifact: 'langs',
-        done: 'EN, SV, FR — en källa. Grossist-linesheets funkar likadant.',
-        cta: 'Sälj på alla språk → Kom igång gratis',
+        done: 'EN, SV, FR ur en källa. Grossist-linesheets funkar likadant.',
+        cta: 'Kom igång gratis →',
       }),
     },
     status: { preview: 'scriptad förhandsvisning', building: 'bygger…', done: 'klar ✓' },
     stageIdle1: 'Kaisa bygger den här',
-    stageIdle2: 'välj en prompt till vänster →',
-    stageBuilding: 'bygger din artefakt…',
+    stageIdle2: 'välj en till vänster →',
+    stageIdle2Mobile: 'välj en nedanför ↓',
+    stageBuilding: 'bygger din sida…',
     footerNote: 'scriptad förhandsvisning · riktiga Kaisa läser ditt eget varumärke när du är inne',
-    openDemo: 'öppna full demo →',
-    orOpenDemo: 'eller kör den på din egen butik →',
-    tryAnother: 'testa fler — samma knapp ger ett nytt varumärke',
+    openDemo: 'prova demon →',
+    orOpenDemo: 'eller prova demon →',
+    tryAnother: 'testa fler: samma knapp ger ett nytt varumärke',
     before: 'före · rå rad', after: 'efter · stajlat kort',
     langsFoot: 'en källa · varje marknad',
     collection: 'Kollektionen', pieces: (n) => `${n} delar`,
@@ -334,7 +336,7 @@ function ArtifactCatalog({ p, lang = 'en' }) {
             </div>
           )}
         </div>
-        <div className="pl-mono" style={{ position: 'absolute', bottom: 10, left: 0, right: 0, textAlign: 'center', fontSize: 6, color: p.sub, opacity: 0.7, letterSpacing: '0.18em' }}>— 06 —</div>
+        <div className="pl-mono" style={{ position: 'absolute', bottom: 10, left: 0, right: 0, textAlign: 'center', fontSize: 6, color: p.sub, opacity: 0.7, letterSpacing: '0.18em' }}>06</div>
       </div>
     </div>
   )
@@ -417,9 +419,19 @@ function buildFlow(id, p, label, lang = 'en') {
 
 /* --------------------------------------------------------------- widget */
 
-export default function KaisaHero({ onDemo, onSignup, onTryShop }) {
+// Props (alla valfria, så /embed/kaisa beter sig exakt som förut):
+//  · lang        — låser språket. Landningssidan är engelsk och skickar "en";
+//                  utan den fick en svensk besökare en svensk panel i en engelsk
+//                  sida (kort `wow-landing-language-split`, väg A, 2026-10-31).
+//  · autoRun     — kör första chipet själv när panelen syns, så besökaren ser en
+//                  färdig sida i stället för "Kaisa builds it here". Räknas INTE
+//                  i aktiveringstratten: den mäter vad besökaren gör, inte vi.
+//  · promoteCta  — false ritar panelens knapp som textlänk. Landningssidans
+//                  fält är sidans enda fyllda knapp (hero-url-door.spec.js).
+export default function KaisaHero({ onDemo, onSignup, onTryShop, lang: langProp, autoRun = false, promoteCta = true }) {
   const isMobile = useIsMobile()
-  const lang = useLang()
+  const autoLang = useLang()
+  const lang = langProp || autoLang
   const c = COPY[lang] || COPY.en
   const [messages, setMessages] = useState(() => [{ role: 'kaisa', text: (COPY[lang] || COPY.en).greeting }])
   const [typing, setTyping] = useState(false)
@@ -444,9 +456,10 @@ export default function KaisaHero({ onDemo, onSignup, onTryShop }) {
 
   async function runFlow(flow, via = 'chip') {
     const myRun = ++runIdRef.current
+    const counted = via !== 'auto'
     clearTimers()
     activeFlowRef.current = flow.id
-    trackActivation(KAISA_HERO.FLOW, { flow: flow.id, via, palette: flow.palette?.key })
+    if (counted) trackActivation(KAISA_HERO.FLOW, { flow: flow.id, via, palette: flow.palette?.key })
     setRunning(true)
     setArtifact(null)
     setCta(null)
@@ -472,7 +485,7 @@ export default function KaisaHero({ onDemo, onSignup, onTryShop }) {
     setCta(flow.cta)
     setStatus('done')
     setRunning(false)
-    trackActivation(KAISA_HERO.BUILT, { flow: flow.id })
+    if (counted) trackActivation(KAISA_HERO.BUILT, { flow: flow.id })
   }
 
   // Every run rotates the palette wheel, so replaying ANY chip delivers a
@@ -480,7 +493,7 @@ export default function KaisaHero({ onDemo, onSignup, onTryShop }) {
   // where that reads naturally (look = its domain, vibe = its descriptors).
   const spinRef = useRef(0)
 
-  function startChip(chipId) {
+  function startChip(chipId, via = 'chip') {
     if (!(COPY[lang]?.flows[chipId] || COPY.en.flows[chipId])) return
     // langs stays pinned to linen — its artifact carries hand-written EN/SV/FR
     // product translations, so the content and the brand must match.
@@ -489,8 +502,25 @@ export default function KaisaHero({ onDemo, onSignup, onTryShop }) {
       chipId === 'look' ? c.lookTrigger(p.domain)
       : chipId === 'vibe' ? p.vibe
       : c.chipTrigger[chipId]
-    return runFlow(buildFlow(chipId, p, label, lang))
+    return runFlow(buildFlow(chipId, p, label, lang), via)
   }
+
+  // Autokörningen startar när panelen faktiskt SYNS (på mobil ligger den på
+  // andra skärmen), en gång, och aldrig om besökaren redan klickat ett chip.
+  const rootRef = useRef(null)
+  const autoRanRef = useRef(false)
+  useEffect(() => {
+    if (!autoRun || !rootRef.current || typeof IntersectionObserver === 'undefined') return
+    const io = new IntersectionObserver((entries) => {
+      if (!entries.some((e) => e.isIntersecting) || autoRanRef.current) return
+      autoRanRef.current = true
+      io.disconnect()
+      if (runIdRef.current === 0) startChip('look', 'auto')
+    }, { threshold: 0.35 })
+    io.observe(rootRef.current)
+    return () => io.disconnect()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [autoRun])
 
   const doCta = (action) => {
     trackActivation(KAISA_HERO.CTA, { flow: activeFlowRef.current || 'unknown', action })
@@ -516,7 +546,7 @@ export default function KaisaHero({ onDemo, onSignup, onTryShop }) {
         {cta && (
           <button
             onClick={() => doCta(cta.action)}
-            className="pl-mono pl-caps pl-cta-acid"
+            className={promoteCta ? 'pl-mono pl-caps pl-cta-acid' : 'pl-mono pl-caps pl-cta-line'}
             style={{ padding: '12px 14px', fontSize: 11, fontWeight: 600, width: '100%', textAlign: 'center' }}
           >
             {cta.label}
@@ -545,7 +575,7 @@ export default function KaisaHero({ onDemo, onSignup, onTryShop }) {
           ))}
         </div>
         {cta && (
-          <button onClick={() => doCta('demo')} className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--fg-4)', background: 'transparent', border: 0, textAlign: 'center', cursor: 'pointer' }}>
+          <button onClick={() => doCta('demo')} className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--fg-4)', background: 'transparent', border: 0, textAlign: 'center', cursor: 'pointer', padding: '10px 0' }}>
             {c.orOpenDemo}
           </button>
         )}
@@ -553,7 +583,7 @@ export default function KaisaHero({ onDemo, onSignup, onTryShop }) {
   )
 
   return (
-    <div style={{ background: 'var(--bg-2)', border: '1px solid var(--rule-2)', boxShadow: '0 30px 80px -20px rgba(0,0,0,0.6), 0 0 0 1px rgba(212,237,31,0.08)', position: 'relative', display: 'flex', flexDirection: 'column' }}>
+    <div ref={rootRef} style={{ background: 'var(--bg-2)', border: '1px solid var(--rule-2)', boxShadow: '0 30px 80px -20px rgba(0,0,0,0.6), 0 0 0 1px rgba(212,237,31,0.08)', position: 'relative', display: 'flex', flexDirection: 'column' }}>
       {/* chrome bar */}
       <div className="pl-mono" style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 14px', borderBottom: '1px solid var(--rule)', fontSize: 10, color: 'var(--fg-3)' }}>
         <div style={{ display: 'flex', gap: 5 }}>
@@ -625,7 +655,7 @@ export default function KaisaHero({ onDemo, onSignup, onTryShop }) {
                   <div style={{ fontSize: 30, marginBottom: 12, opacity: 0.5 }}>◳</div>
                   {c.stageIdle1}
                   <br />
-                  <span style={{ fontSize: 9 }}>{c.stageIdle2}</span>
+                  <span style={{ fontSize: 9 }}>{isMobile ? (c.stageIdle2Mobile || c.stageIdle2) : c.stageIdle2}</span>
                 </>
               )}
             </div>
@@ -642,7 +672,7 @@ export default function KaisaHero({ onDemo, onSignup, onTryShop }) {
         <span style={{ color: 'var(--accent)' }}>↳</span>
         <span>{c.footerNote}</span>
         <span style={{ flex: 1 }} />
-        <button onClick={() => onDemo?.()} style={{ color: 'var(--accent)' }}>{c.openDemo}</button>
+        <button onClick={() => onDemo?.()} style={{ color: 'var(--accent)', padding: '10px 0' }}>{c.openDemo}</button>
       </div>
     </div>
   )

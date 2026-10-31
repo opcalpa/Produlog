@@ -69,8 +69,9 @@ export default function ConsentBanner() {
         }}
       >
         <p style={{ flex: '1 1 320px', margin: 0, fontSize: 13, lineHeight: 1.5, color: 'var(--fg-2, #c9c9cf)' }}>
-          We use privacy-focused analytics (PostHog &amp; Google Analytics) to understand
-          how Produlog is used and improve it. They stay off until you accept.{' '}
+          {/* Var tre rader på mobil, över hjältens andra knapprad (granskning
+              2026-10-31). Vilka verktyg det gäller står i integritetspolicyn. */}
+          Analytics (PostHog, Google) stay off until you say yes.{' '}
           <a href="/privacy-policy" style={{ color: 'var(--accent, #b6ff3a)', textDecoration: 'underline' }}>
             Privacy Policy
           </a>

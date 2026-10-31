@@ -183,7 +183,7 @@ function MiniCatalog({ brand, rows, layout }) {
         {layout === 'editorial' && <MiniEditorial rows={rows} brand={brand} />}
         {layout === 'grid' && <MiniGrid rows={rows} brand={brand} />}
       </div>
-      <div className="pl-mono" style={{ position: 'absolute', bottom: 12, left: 0, right: 0, textAlign: 'center', fontSize: 7, color: brand.colors[3], opacity: 0.7, letterSpacing: '0.18em' }}>— 06 —</div>
+      <div className="pl-mono" style={{ position: 'absolute', bottom: 12, left: 0, right: 0, textAlign: 'center', fontSize: 7, color: brand.colors[3], opacity: 0.7, letterSpacing: '0.18em' }}>06</div>
     </div>
   )
 }
@@ -228,7 +228,7 @@ export default function LiveMiniDemo({ onDemo }) {
         </div>
         <span style={{ color: 'var(--fg-4)' }}>·</span>
         <span style={{ color: 'var(--accent)' }}>●</span>
-        <span>app.produlog.com / {brand.id}</span>
+        <span>sample data / {brand.id}</span>
         <span style={{ flex: 1 }} />
         {generating ? <span className="pl-acid">rendering…</span> : ms != null ? <span>✓ {ms}ms</span> : null}
         {!isMobile && <span style={{ color: 'var(--fg-4)' }}>·</span>}
@@ -260,7 +260,7 @@ export default function LiveMiniDemo({ onDemo }) {
             ))}
           </div>
           <div style={{ padding: '12px 12px', borderTop: '1px solid var(--rule)', display: 'flex', flexDirection: 'column', gap: 8 }}>
-            <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--fg-3)' }}>render preset</div>
+            <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--fg-3)' }}>layout</div>
             <div style={{ display: 'flex', gap: 4 }}>
               {['cards', 'editorial', 'grid'].map((l) => (
                 <button
@@ -288,7 +288,7 @@ export default function LiveMiniDemo({ onDemo }) {
         <span style={{ color: 'var(--accent)' }}>↳ try it:</span>
         <span>edit any price · switch layout · {BRANDS.length} sample brands cycle every 9s</span>
         <span style={{ flex: 1 }} />
-        <button onClick={onDemo} style={{ color: 'var(--accent)' }}>open full demo →</button>
+        <button onClick={onDemo} style={{ color: 'var(--accent)' }}>try the demo →</button>
       </div>
     </div>
   )

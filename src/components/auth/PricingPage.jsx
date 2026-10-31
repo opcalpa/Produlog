@@ -14,7 +14,7 @@ const TIERS = [
     name: 'Beta',
     price: 'Free',
     period: 'right now',
-    tagline: 'Everything, while we’re in private beta.',
+    tagline: "Everything, while we're in beta.",
     features: [
       'Unlimited catalogs & products',
       'Image library with roles & tagging',
@@ -22,7 +22,7 @@ const TIERS = [
       'PDF export & smart share links',
       'AI-assisted design (fair-use)',
     ],
-    cta: 'You’re on it',
+    cta: "You're on it",
     current: true,
   },
   {
@@ -96,11 +96,11 @@ export default function PricingPage() {
       <div className="max-w-5xl mx-auto px-6 py-16">
         <div className="pl-mono pl-caps" style={{ fontSize: 10, color: 'var(--accent)', marginBottom: 14 }}>§ Pricing</div>
         <h1 className="pl-display" style={{ fontSize: 44, fontWeight: 700, letterSpacing: '-0.03em', margin: '0 0 14px' }}>
-          Free while we’re in beta.
+          Free while we're in beta.
         </h1>
         <p className="pl-fg-2" style={{ fontSize: 16, lineHeight: 1.6, maxWidth: 560, margin: '0 0 44px' }}>
-          Produlog is free during private beta — no card, no catch. When we launch, here’s the plan.
-          Beta users lock in early-bird pricing for life. If you’d pay for this, tell us below — it genuinely shapes what we build next.
+          Produlog is free during beta, with no card and no catch. When we launch, here's the plan.
+          Beta users lock in early-bird pricing for life. If you'd pay for this, tell us below. It shapes what we build next.
         </p>
 
         {/* Tiers */}
@@ -144,14 +144,14 @@ export default function PricingPage() {
         <div ref={formRef} style={{ border: '1px solid var(--rule-2)', background: 'var(--bg-2)', padding: 28, maxWidth: 620 }}>
           {status === 'done' ? (
             <div>
-              <div className="pl-display" style={{ fontSize: 20, fontWeight: 700, marginBottom: 8 }}>Thanks — you’re on the early-bird list. ✓</div>
-              <p className="pl-fg-2" style={{ fontSize: 14, lineHeight: 1.55, margin: 0 }}>We’ll reach out before launch with your locked-in price. Meanwhile, everything stays free.</p>
+              <div className="pl-display" style={{ fontSize: 20, fontWeight: 700, marginBottom: 8 }}>Thanks, you're on the early-bird list. ✓</div>
+              <p className="pl-fg-2" style={{ fontSize: 14, lineHeight: 1.55, margin: 0 }}>We'll reach out before launch with your locked-in price. Until then, everything stays free.</p>
             </div>
           ) : (
             <>
-              <div className="pl-display" style={{ fontSize: 20, fontWeight: 700, marginBottom: 6 }}>I’d pay for this — keep me posted.</div>
+              <div className="pl-display" style={{ fontSize: 20, fontWeight: 700, marginBottom: 6 }}>I'd pay for this. Keep me posted.</div>
               <p className="pl-fg-2" style={{ fontSize: 13, lineHeight: 1.55, margin: '0 0 16px' }}>
-                Drop your email and we’ll lock in your early-bird price at launch. No charge now.
+                Drop your email and we'll lock in your early-bird price at launch. No charge now.
                 {tier ? <> Interested in <span style={{ color: 'var(--accent)' }}>{TIERS.find((x) => x.id === tier)?.name}</span>.</> : null}
               </p>
               <form onSubmit={submit} style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
@@ -173,7 +173,7 @@ export default function PricingPage() {
                 </button>
               </form>
               {status === 'error' && (
-                <div className="pl-mono" style={{ fontSize: 11, color: 'var(--fg-3)', marginTop: 10 }}>Couldn’t send just now — email hello@getprodulog.com and we’ll sort it.</div>
+                <div className="pl-mono" style={{ fontSize: 11, color: 'var(--fg-3)', marginTop: 10 }}>Couldn't send just now. Email hello@getprodulog.com and we'll sort it.</div>
               )}
             </>
           )}

@@ -1686,6 +1686,10 @@ under `src/components/catalog/` och `src/components/table/`. Eget kort: `editor-
 
 **Vakt:** nattloopens `language-mix`-klass mäter redan ytan varje varv och fäller den igen om den
 återuppstår. Ingen ny vakt behövs.
+**2026-10-31: VÄG A BYGGD** (granskningen, Calle sa "kör" utan att välja, rekommendationen togs):
+`<KaisaHero lang="en" />` på landningssidan. Den svenska copyn är kvar och tvättad (inga tankstreck)
+och används fortfarande av /embed/kaisa?lang=sv. Väg B (översätt hela landningssidan) står kvar,
+därför `todo`.
 **End user:** hon möts av två språk på samma skärm i sin första minut. Det läser som halvfärdigt —
 exakt fel signal från en produkt som säljer premium-känsla, och det enda hon hunnit bedöma oss på.
 
@@ -8390,7 +8394,7 @@ min butik".
 
 ---
 id: landing-primary-cta-never-filled
-status: todo
+status: done
 priority: P2
 tags: [landing, ui, bug, disconnected-control]
 created: 2026-09-04
@@ -8407,6 +8411,11 @@ på varje knapp som bär klassen i dag, och några av dem kan ha ritats om för 
 **Grep-underlag innan bygget:** vilka ytor använder `pl-cta-acid` och hur ser de ut i dag?
 **End user:** sidans viktigaste knapp ser ut som en länk. Tredje gången i rad samma defektklass
 som `reference_disconnected_control` — kontrollen finns, men når aldrig fram.
+**KLART 2026-10-31 (granskningen, GRANSKNING-2026-10-31.md):** `.pl-root button.pl-cta-*` står efter
+reseten och vinner på ordning. Sprängradie mätt: bara LandingPage + KaisaHero (+ /embed/kaisa).
+Navets "start free" blev `pl-cta-line` med flit, så hjälten har EN fylld knapp. Mätt efteråt: en
+fylld knapp per sektion i 1280 och 390 px. Obs: /embed/kaisa på carlpalmquist.com får nu en FYLLD
+panelknapp efter en körning (var ofylld av misstag sedan start).
 
 ---
 id: hero-url-live-taste

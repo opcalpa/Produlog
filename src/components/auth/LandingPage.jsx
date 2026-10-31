@@ -28,44 +28,6 @@ function PlayGlyph() {
   )
 }
 
-function StatusBar() {
-  const isMobile = useIsMobile()
-  if (isMobile) return null
-  return (
-    <div
-      className="pl-mono"
-      style={{ borderBottom: '1px solid var(--rule)', background: 'var(--bg-2)', fontSize: 11, color: 'var(--fg-2)' }}
-    >
-      <div style={{ display: 'flex', alignItems: 'stretch', height: 30 }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '0 14px', borderRight: '1px solid var(--rule)' }}>
-          <span className="pl-dot" />
-          <span className="pl-caps pl-acid" style={{ fontSize: 10 }}>produlog</span>
-          <span style={{ color: 'var(--fg-4)' }}>v2.4.0</span>
-        </div>
-        <div style={{ padding: '0 14px', borderRight: '1px solid var(--rule)', display: 'flex', alignItems: 'center', gap: 10 }}>
-          <span style={{ color: 'var(--fg-3)' }}>status</span>
-          <span>all systems operational</span>
-        </div>
-        <div style={{ flex: 1, overflow: 'hidden', display: 'flex', alignItems: 'center' }}>
-          <div className="pl-marquee-track pl-caps" style={{ fontSize: 10, color: 'var(--fg-4)' }}>
-            {Array(2)
-              .fill(null)
-              .map((_, i) => (
-                <span key={i}>
-                  · public beta · no signup to demo · render engine v2 · streaming pdf · smart links · cloud-synced · built
-                  for brands tired of rebuilding the same deck every season ·
-                </span>
-              ))}
-          </div>
-        </div>
-        <div style={{ padding: '0 14px', borderLeft: '1px solid var(--rule)', display: 'flex', alignItems: 'center', gap: 10, color: 'var(--fg-3)' }}>
-          <span>{new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })} UTC</span>
-        </div>
-      </div>
-    </div>
-  )
-}
-
 function Nav({ onDemo, onLogin, onSignup, onContact }) {
   const isMobile = useIsMobile()
   return (
@@ -75,23 +37,28 @@ function Nav({ onDemo, onLogin, onSignup, onContact }) {
           <Logo height={isMobile ? 32 : 40} style={{ color: 'var(--fg)' }} />
           <span className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--fg-3)', marginLeft: 4, padding: '3px 6px', border: '1px solid var(--rule)' }}>beta</span>
         </button>
+        {/* Navet är en lista med lika röster. Sidans ENDA fyllda knapp är
+            hjältens "Build my catalog" (granskning 2026-10-31, regel: exakt en
+            primär handling). "Start free" får därför en kant, inte fyllnad.
+            Varje textknapp har 12 px padding: 15 px höga träffytor på mobil
+            var för små för en tumme. */}
         {isMobile ? (
-          <div style={{ display: 'flex', alignItems: 'center', gap: 14, flexShrink: 0 }}>
-            <button onClick={onDemo} className="pl-mono pl-caps" style={{ fontSize: 10, color: 'var(--fg-2)' }}>demo</button>
-            <button onClick={onSignup} className="pl-mono pl-caps pl-cta-acid" style={{ fontSize: 10, fontWeight: 600, padding: '8px 12px', whiteSpace: 'nowrap' }}>
-              start free →
+          <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0 }}>
+            <button onClick={onDemo} className="pl-mono pl-caps" style={{ fontSize: 10, color: 'var(--fg-2)', padding: '12px 6px', whiteSpace: 'nowrap' }}>try the demo</button>
+            <button onClick={onSignup} className="pl-mono pl-caps pl-cta-line" style={{ fontSize: 10, fontWeight: 600, padding: '9px 12px', whiteSpace: 'nowrap' }}>
+              start free
             </button>
           </div>
         ) : (
-          <div style={{ display: 'flex', alignItems: 'center', gap: 28 }}>
-            <button onClick={onDemo} className="pl-mono pl-caps" style={{ fontSize: 10, color: 'var(--fg-2)' }}>demo</button>
-            <a href="#how" className="pl-mono pl-caps" style={{ fontSize: 10, color: 'var(--fg-2)' }}>how it works</a>
-            <a href="#features" className="pl-mono pl-caps" style={{ fontSize: 10, color: 'var(--fg-2)' }}>features</a>
-            <button onClick={onContact} className="pl-mono pl-caps" style={{ fontSize: 10, color: 'var(--fg-2)' }}>contact</button>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
+            <button onClick={onDemo} className="pl-mono pl-caps" style={{ fontSize: 10, color: 'var(--fg-2)', padding: '12px 6px' }}>try the demo</button>
+            <a href="#how" className="pl-mono pl-caps" style={{ fontSize: 10, color: 'var(--fg-2)', padding: '12px 6px' }}>how it works</a>
+            <a href="#features" className="pl-mono pl-caps" style={{ fontSize: 10, color: 'var(--fg-2)', padding: '12px 6px' }}>features</a>
+            <button onClick={onContact} className="pl-mono pl-caps" style={{ fontSize: 10, color: 'var(--fg-2)', padding: '12px 6px' }}>contact</button>
             <span style={{ width: 1, height: 16, background: 'var(--rule)' }} />
-            <button onClick={onLogin} className="pl-mono pl-caps" style={{ fontSize: 10, color: 'var(--fg-2)' }}>log in</button>
-            <button onClick={onSignup} className="pl-mono pl-caps pl-cta-acid" style={{ fontSize: 10, fontWeight: 600, padding: '8px 14px' }}>
-              start free →
+            <button onClick={onLogin} className="pl-mono pl-caps" style={{ fontSize: 10, color: 'var(--fg-2)', padding: '12px 6px' }}>log in</button>
+            <button onClick={onSignup} className="pl-mono pl-caps pl-cta-line" style={{ fontSize: 10, fontWeight: 600, padding: '9px 14px' }}>
+              start free
             </button>
           </div>
         )}
@@ -132,7 +99,7 @@ function Hero({ onDemo, onSignup, onTryShop, onShopUrl }) {
         <div>
           <div className="pl-mono pl-caps" style={{ fontSize: 10, color: 'var(--fg-3)', marginBottom: isMobile ? 16 : 22, display: 'flex', alignItems: 'center', gap: 10 }}>
             <span className="pl-dot" />
-            <span>/ public beta · for brands &amp; studios</span>
+            <span>/ beta · for fashion and home brands</span>
           </div>
           {/* Rubriken sa "Spreadsheet in. Catalog out." fram till 2026-08-25.
               Den lovade det svåraste steget: att du först skaffar fram en
@@ -155,7 +122,7 @@ function Hero({ onDemo, onSignup, onTryShop, onShopUrl }) {
               <>
                 {ownerLabel ? `That's ${ownerLabel}.` : "That's your shop."}
                 <br />
-                <span className="pl-acid">It&rsquo;s yours to keep.</span>
+                <span className="pl-acid">It's yours to keep.</span>
               </>
             ) : fromShare ? (
               <>
@@ -171,16 +138,17 @@ function Hero({ onDemo, onSignup, onTryShop, onShopUrl }) {
               </>
             )}
           </h1>
-          <p style={{ fontSize: isMobile ? 16 : 19, lineHeight: 1.5, color: 'var(--fg-2)', maxWidth: isMobile ? '100%' : 520, margin: isMobile ? '0 0 18px' : '0 0 22px', fontWeight: 300 }}>
-            Produlog is the product database, image library, and catalog designer fused into one tool — built for brands tired
-            of stitching together Excel, PowerPoint, Keynote, Slides and InDesign every season.
-          </p>
-          <p style={{ fontSize: isMobile ? 14 : 16, lineHeight: 1.45, color: 'var(--fg)', maxWidth: isMobile ? '100%' : 520, margin: isMobile ? '0 0 24px' : '0 0 32px', fontWeight: 500 }}>
+          {/* Ett stycke under rubriken, inte två (granskning 2026-10-31). Det
+              strukna ("Produlog is the product database, image library, and
+              catalog designer fused into one tool…") beskrev mekanismen och
+              oss; det här säger vad som HÄNDER. Fältet hamnar en skärmrad
+              högre, med luft under sig i stället för vid veckets kant. */}
+          <p style={{ fontSize: isMobile ? 16 : 19, lineHeight: 1.5, color: 'var(--fg)', maxWidth: isMobile ? '100%' : 520, margin: isMobile ? '0 0 24px' : '0 0 32px', fontWeight: 400 }}>
             {fromOwner
-              ? 'That catalog was built from your own shop address in under a minute — nothing was uploaded, nothing was typed. Create a free account and it is yours to edit, share and export. '
+              ? 'That catalog was built from your own shop address in under a minute. Nothing was uploaded and nothing was typed. Create a free account and it is yours to edit, share and export. '
               : fromShare
                 ? 'The catalog you just viewed was built from a shop address in under a minute. '
-                : 'Paste your shop URL and watch a catalog build itself '}<span style={{ color: 'var(--fg-3)', fontWeight: 300 }}>— your products, prices and images, plus your fonts, colours and logo. Straight from Shopify, WooCommerce or most shops. A spreadsheet works too.</span>
+                : 'Paste your shop URL and watch a catalog build itself. '}<span style={{ color: 'var(--fg-3)', fontWeight: 300 }}>Your products, prices and images, in your fonts, colors and logo. Straight from Shopify, WooCommerce or most shops. A spreadsheet works too.</span>
           </p>
           {/* 🔑 LÖFTET FÅR EN DÖRR (kort `wow-hero-url-door`, Calle 2026-09-04).
               Sidan sa "Paste your shop URL" TVÅ gånger och hade inget fält —
@@ -257,45 +225,30 @@ function Hero({ onDemo, onSignup, onTryShop, onShopUrl }) {
               </button>
             ) : (
               <button onClick={onSignup} className="pl-mono pl-caps" style={{ padding: '14px 16px', fontSize: 11, color: 'var(--fg-3)', background: 'transparent', border: 0, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 8 }}>
-                or start free account →
+                or start free →
               </button>
             )}
             <button onClick={onDemo} className="pl-mono pl-caps" style={{ padding: '14px 16px', fontSize: 11, color: 'var(--fg-3)', background: 'transparent', border: 0, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 8 }}>
-              <PlayGlyph /> or run the live demo
+              <PlayGlyph /> or try the demo
             </button>
           </div>
-          <div className="pl-mono" style={{ display: 'grid', gridTemplateColumns: 'auto 1fr', rowGap: 6, columnGap: 18, fontSize: 11, color: 'var(--fg-3)', maxWidth: isMobile ? '100%' : 480 }}>
-            <span className="pl-caps pl-acid">replaces</span>
-            <span style={{ color: 'var(--fg-2)' }}>Excel + PowerPoint + Dropbox + Adobe InDesign</span>
-            <span className="pl-caps pl-acid">built for</span>
-            <span style={{ color: 'var(--fg-2)' }}>Fashion, home, accessories — independent labels to established houses</span>
-            <span className="pl-caps pl-acid">price</span>
-            <span style={{ color: 'var(--fg-2)' }}>
-              Free during private beta ·{' '}
-              <a href="/pricing" style={{ color: 'var(--accent)', textDecoration: 'none' }}>see pricing →</a>
-            </span>
-            <span className="pl-caps pl-acid">demo</span>
-            <span style={{ color: 'var(--fg-2)' }}>No signup, no email, fully sandboxed</span>
+          {/* Specifikationstabellen (replaces / built for / price / demo) är
+              borta: "built for" står i etikettraden över rubriken, "replaces"
+              är §01, "demo" är knappen ovanför. Priset är det enda den sa som
+              inget annat på skärmen säger. */}
+          <div className="pl-mono" style={{ fontSize: 11, color: 'var(--fg-3)' }}>
+            Free during beta ·{' '}
+            <a href="/pricing" style={{ color: 'var(--accent)', textDecoration: 'none', padding: '12px 0' }}>see pricing →</a>
           </div>
         </div>
 
         <div style={{ position: 'relative' }}>
-          <KaisaHero onDemo={onDemo} onSignup={onSignup} onTryShop={onTryShop} />
-        </div>
-      </div>
-      <div style={{ borderTop: '1px solid var(--rule)', padding: '16px 0', overflow: 'hidden', background: 'var(--bg-2)' }}>
-        <div className="pl-marquee-track pl-mono pl-caps" style={{ fontSize: 11, color: 'var(--fg-3)' }}>
-          {Array(2)
-            .fill(null)
-            .map((_, k) => (
-              <span key={k} style={{ display: 'inline-flex', gap: 32 }}>
-                <span style={{ color: 'var(--fg-4)' }}>(your logo here)</span>
-                {['Atelier Nord', 'Maja Linen', 'Studio Argile', 'Nordbrenn', 'Soft Goods Co', 'Halland Press'].map((n) => (
-                  <span key={n + k} style={{ color: 'var(--fg-3)' }}>{n}</span>
-                ))}
-                <span style={{ color: 'var(--fg-4)' }}>· demo logos · replace with real ones</span>
-              </span>
-            ))}
+          {/* lang="en": sidan runt panelen är engelsk, så panelen är det också
+              (kort `wow-landing-language-split`, väg A, 2026-10-31). autoRun:
+              panelen visar en färdig katalogsida utan att någon klickar, i
+              stället för "Kaisa builds it here". promoteCta={false}: hjältens
+              fält är sidans enda fyllda knapp. */}
+          <KaisaHero onDemo={onDemo} onSignup={onSignup} onTryShop={onTryShop} lang="en" autoRun promoteCta={false} />
         </div>
       </div>
     </section>
@@ -305,10 +258,12 @@ function Hero({ onDemo, onSignup, onTryShop, onShopUrl }) {
 function ReplacesSection() {
   const isMobile = useIsMobile()
   const rows = [
-    { tool: 'Microsoft Excel', use: 'Product list, prices, SKUs', pain: 'Cannot hold images. Tabs everywhere. Breaks on the way to PowerPoint.' },
-    { tool: 'PowerPoint / Keynote', use: 'Visual layout, the actual deck', pain: 'Manual paste. Manual resize. Manual color match. Hours per page.' },
-    { tool: 'Dropbox / Drive', use: 'Product photography & logos', pain: 'Naming chaos. No tagging. No relationship to the spreadsheet.' },
-    { tool: 'Adobe InDesign', use: 'When you want it nice', pain: '$240/year per seat. Steep learning curve. Single-source-of-truth: ❌.' },
+    { tool: 'Microsoft Excel', use: 'Product list, prices, SKUs', pain: 'Holds no images, and breaks on the way to PowerPoint.' },
+    { tool: 'PowerPoint / Keynote', use: 'Visual layout, the actual deck', pain: 'Paste, resize and color-match by hand. Hours per page.' },
+    { tool: 'Dropbox / Drive', use: 'Product photography & logos', pain: 'Folder names instead of tags, and no link to the spreadsheet.' },
+    // Adobes eget pris för InDesign som enskilt program, månadsvis med årsavtal
+    // (22,99 USD). "$240/year" stod här utan källa och var fel.
+    { tool: 'Adobe InDesign', use: 'When you want it nice', pain: 'About $23 a month per seat, and steep to learn. No link to your product data.' },
   ]
   return (
     <section style={{ borderBottom: '1px solid var(--rule)' }}>
@@ -319,11 +274,9 @@ function ReplacesSection() {
         <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : '1.05fr 1.4fr', gap: isMobile ? 32 : 80, alignItems: 'start' }}>
           <div>
             <h2 className="pl-display" style={{ fontSize: isMobile ? 34 : 64, margin: '0 0 18px', lineHeight: isMobile ? 1.08 : undefined }}>
-              Four tools.
+              Four tools
               <br />
-              One workflow.
-              <br />
-              None of them <span className="pl-acid">made for this.</span>
+              for <span className="pl-acid">one catalog.</span>
             </h2>
             <p style={{ fontSize: isMobile ? 15 : 16, color: 'var(--fg-2)', lineHeight: 1.55, fontWeight: 300, maxWidth: isMobile ? '100%' : 460 }}>
               A new product drop means re-pasting prices from Excel into PowerPoint, dragging photos out of Dropbox folders named{' '}
@@ -346,9 +299,9 @@ function ReplacesSection() {
               <span className="pl-mono pl-caps pl-acid" style={{ fontSize: 9, fontWeight: 600 }}>00</span>
               <div>
                 <div className="pl-display pl-acid" style={{ fontSize: 17, fontWeight: 700, letterSpacing: '-0.02em' }}>Produlog</div>
-                <div style={{ fontSize: 12, color: 'var(--fg-3)', marginTop: 2 }}>All four, one workflow</div>
+                <div style={{ fontSize: 12, color: 'var(--fg-3)', marginTop: 2 }}>All four in one place</div>
               </div>
-              <div style={{ fontSize: 12, color: 'var(--fg)', lineHeight: 1.5, gridColumn: isMobile ? '2' : 'auto', marginTop: isMobile ? 6 : 0 }}>Edit the data. The catalog updates. Share a link. Done.</div>
+              <div style={{ fontSize: 12, color: 'var(--fg)', lineHeight: 1.5, gridColumn: isMobile ? '2' : 'auto', marginTop: isMobile ? 6 : 0 }}>Edit the data and the catalog updates. Share it as a link.</div>
             </div>
           </div>
         </div>
@@ -360,9 +313,11 @@ function ReplacesSection() {
 function HowSection() {
   const isMobile = useIsMobile()
   const steps = [
-    { n: '01', t: 'Drop a CSV', d: 'Or build the database in-app. Image columns are first-class — drag a photo in, every layout uses it.', dur: '~30 seconds' },
-    { n: '02', t: 'Pick a layout', d: 'Four templates: Cards, Editorial, Grid, Table. Each tuned by a designer. Apply your brand colors and typefaces — every page updates.', dur: '~10 seconds' },
-    { n: '03', t: 'Send a smart link', d: 'PDF if you need it. A smart link if you want recipients to always see the latest — update a price, the link updates.', dur: 'Instant' },
+    // Stegen ägde förr ett stoppur ("elapsed: ~30 seconds") som aldrig mättes.
+    // Mallantalet är räknat i catalogTemplates.js (11), inte "four".
+    { n: '01', t: 'Paste your shop URL', d: 'Or drop a CSV. Products, prices and images land in one table, and every layout uses the photos.' },
+    { n: '02', t: 'Pick a layout', d: 'Eleven templates, from Nordic Minimal to Luxury Noir. Apply your fonts and colors and every page updates.' },
+    { n: '03', t: 'Send a link', d: 'A PDF if you need one. A link if you want people to see the latest: change a price and the link shows it.' },
   ]
   return (
     <section id="how" style={{ borderBottom: '1px solid var(--rule)', background: 'var(--bg-2)' }}>
@@ -371,19 +326,16 @@ function HowSection() {
           <span>§ 02 / how it works</span>
         </div>
         <h2 className="pl-display" style={{ fontSize: isMobile ? 30 : 56, margin: isMobile ? '0 0 32px' : '0 0 52px', maxWidth: 800, lineHeight: isMobile ? 1.1 : undefined }}>
-          From a row to a finished catalog
+          From your shop to a finished catalog
           <br />
-          in three actions.
+          in three steps.
         </h2>
         <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : 'repeat(3, 1fr)', gap: 1, background: 'var(--rule)', border: '1px solid var(--rule)' }}>
           {steps.map((s) => (
             <div key={s.n} style={{ background: 'var(--bg)', padding: isMobile ? '28px 24px' : '36px 32px' }}>
               <div className="pl-mono pl-caps pl-acid" style={{ fontSize: 11, fontWeight: 600, marginBottom: 24 }}>{s.n} ·</div>
               <div className="pl-display" style={{ fontSize: 28, fontWeight: 700, letterSpacing: '-0.025em', marginBottom: 12 }}>{s.t}</div>
-              <div style={{ fontSize: 14, color: 'var(--fg-2)', lineHeight: 1.55, marginBottom: 20 }}>{s.d}</div>
-              <div className="pl-mono pl-caps" style={{ fontSize: 10, color: 'var(--fg-4)', borderTop: '1px solid var(--rule)', paddingTop: 14 }}>
-                elapsed: <span style={{ color: 'var(--accent)' }}>{s.dur}</span>
-              </div>
+              <div style={{ fontSize: 14, color: 'var(--fg-2)', lineHeight: 1.55 }}>{s.d}</div>
             </div>
           ))}
         </div>
@@ -403,16 +355,19 @@ function SeeItLiveSection({ onDemo }) {
         <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : '1fr 1.15fr', gap: isMobile ? 28 : 64, alignItems: 'center' }}>
           <div>
             <h2 className="pl-display" style={{ fontSize: isMobile ? 30 : 52, margin: '0 0 18px', lineHeight: isMobile ? 1.1 : undefined }}>
-              Not a mockup.
+              Edit a price.
               <br />
-              The <span className="pl-acid">real editor.</span>
+              Watch the page <span className="pl-acid">redraw.</span>
             </h2>
             <p style={{ fontSize: isMobile ? 15 : 16, color: 'var(--fg-2)', lineHeight: 1.55, fontWeight: 300, maxWidth: isMobile ? '100%' : 420, marginBottom: 22 }}>
-              Kaisa builds the first draft — you take it from there. Edit any price, switch the layout preset, and watch the page
-              redraw instantly. This is the actual tool, sandboxed. No signup, nothing saved.
+              {/* Rubriken sa "Not a mockup. The real editor." ovanför
+                  LiveMiniDemo, som ÄR en fristående kopia med tre inbyggda
+                  varumärken. Den är bra, men den är inte editorn. */}
+              A small copy of the editor with sample data. Change a price or switch the layout. The full editor opens in the
+              demo, with no signup and nothing saved.
             </p>
             <button onClick={onDemo} className="pl-mono pl-caps pl-cta-line" style={{ padding: '14px 22px', fontSize: 12 }}>
-              open the full demo →
+              try the demo →
             </button>
           </div>
           <LiveMiniDemo onDemo={onDemo} />
@@ -422,49 +377,68 @@ function SeeItLiveSection({ onDemo }) {
   )
 }
 
+function FeatureGrid({ items, cols, startAt = 0 }) {
+  const isMobile = useIsMobile()
+  return (
+    <div style={{ display: 'grid', gridTemplateColumns: `repeat(${cols}, 1fr)`, gap: 1, background: 'var(--rule)', border: '1px solid var(--rule)' }}>
+      {items.map((f, i) => (
+        <div key={f.t} style={{ background: 'var(--bg)', padding: isMobile ? '22px 18px' : '28px 24px', minHeight: isMobile ? 'auto' : 160, display: 'flex', flexDirection: 'column' }}>
+          <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--fg-4)', marginBottom: 14 }}>{String(startAt + i + 1).padStart(2, '0')}</div>
+          <div className="pl-display" style={{ fontSize: 19, fontWeight: 700, letterSpacing: '-0.02em', marginBottom: 8 }}>{f.t}</div>
+          <div style={{ fontSize: 13, color: 'var(--fg-2)', lineHeight: 1.5, fontWeight: 300 }}>{f.d}</div>
+        </div>
+      ))}
+      {/* Rutnätet ritas av 1px glapp mot en linjefärgad botten, så en
+          ofylld sista rad blir ett grått block. Fyll ut den — då tål
+          gridet vilket antal poster som helst. */}
+      {Array.from({ length: (cols - (items.length % cols)) % cols }, (_, i) => (
+        <div key={`fill-${i}`} aria-hidden style={{ background: 'var(--bg)', minHeight: isMobile ? 0 : 160 }} />
+      ))}
+    </div>
+  )
+}
+
 function FeaturesSection() {
   const isMobile = useIsMobile()
-  const cols = isMobile ? 2 : 4
-  const features = [
+  // 🔑 TRE SYNLIGA, NIO HOPFÄLLDA (granskning 2026-10-31, coach-grammatiken).
+  // Tolv lika tunga kort var en vägg. De tre som syns är dörren (butiks-URL),
+  // den som gör jobbet åt dig (Kaisa) och den enda mätta smärtstillaren
+  // (linesheets, Goatlane 2026-09-11). Ingen funktion är borta, de nio andra
+  // ligger ett klick bort och summaryn säger hur många.
+  const lead = [
     // Ligger först med avsikt: det är den enda posten som tar bort ARBETE
     // innan du börjar, och den som avgör om en icke-Excel-människa ens provar.
-    { t: 'Paste your shop URL', d: 'Products, prices and images — plus your fonts, colours and logo. Straight from Shopify, WooCommerce or most shops. No CSV, no account to try.' },
+    { t: 'Paste your shop URL', d: 'Products, prices and images, plus your fonts, colors and logo. Straight from Shopify, WooCommerce or most shops. No CSV and no account to try.' },
+    { t: 'Kaisa, on hand', d: 'Say it in plain words. She restyles pages, fills the gaps in your data and shows you what she changed.' },
+    { t: 'Wholesale linesheets', d: 'The same products as a trade sheet, with order quantities and wholesale prices. No re-layout.' },
+  ]
+  const more = [
     { t: 'Image library, properly', d: 'Tag photos by product, by category, by mood. The catalog finds the right shot.' },
-    { t: 'Master elements', d: 'Logos, page numbers, footers — defined once, present on every page.' },
+    { t: 'Master elements', d: 'Logos, page numbers and footers, defined once and present on every page.' },
     { t: 'Brand kits', d: 'Save your fonts and colors as a kit. Apply to any catalog with one click.' },
-    { t: 'Smart links', d: 'Send a URL. Recipients always see the latest version. Edits propagate live.' },
+    { t: 'Smart links', d: 'Send a link. Recipients always see the latest version.' },
     { t: 'Multi-language', d: 'Run a Swedish, English, and French version of the same catalog from one source.' },
     { t: 'Export anywhere', d: 'High-res PDF, web link, or hand-off to print. Vector text, embedded fonts.' },
     { t: 'Drag-to-rearrange pages', d: 'Page rail with thumbnails. Reorder, duplicate, add cover variants in seconds.' },
-    { t: 'Live preview', d: 'No "publish" step. Edit a price; the page redraws. Confidence by feedback.' },
-    { t: 'Kaisa, on hand', d: 'Say it in plain words — she restyles pages, fills the gaps in your data and shows you what she changed.' },
+    { t: 'Live preview', d: 'No publish step. Edit a price and the page redraws.' },
     { t: 'Column doctor', d: 'Messy headers read, typed and cleaned up before they ever reach a page. You approve every call.' },
-    { t: 'Wholesale linesheets', d: 'The same products as a trade sheet — order quantities, wholesale prices, no re-layout.' },
   ]
   return (
     <section id="features" style={{ borderBottom: '1px solid var(--rule)' }}>
       <div style={{ maxWidth: 1340, margin: '0 auto', padding: isMobile ? '48px 20px' : '80px 48px' }}>
         <div className="pl-section-header" style={{ marginBottom: 22 }}>
-          <span>§ 04 / what's inside</span>
+          <span>§ 04 / features</span>
         </div>
         <h2 className="pl-display" style={{ fontSize: isMobile ? 30 : 56, margin: isMobile ? '0 0 32px' : '0 0 52px', maxWidth: 800, lineHeight: isMobile ? 1.1 : undefined }}>
-          More than a template tool.
+          What's inside.
         </h2>
-        <div style={{ display: 'grid', gridTemplateColumns: `repeat(${cols}, 1fr)`, gap: 1, background: 'var(--rule)', border: '1px solid var(--rule)' }}>
-          {features.map((f, i) => (
-            <div key={f.t} style={{ background: 'var(--bg)', padding: isMobile ? '22px 18px' : '28px 24px', minHeight: isMobile ? 'auto' : 180, display: 'flex', flexDirection: 'column' }}>
-              <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--fg-4)', marginBottom: 14 }}>{String(i + 1).padStart(2, '0')}</div>
-              <div className="pl-display" style={{ fontSize: 19, fontWeight: 700, letterSpacing: '-0.02em', marginBottom: 8 }}>{f.t}</div>
-              <div style={{ fontSize: 13, color: 'var(--fg-2)', lineHeight: 1.5, fontWeight: 300 }}>{f.d}</div>
-            </div>
-          ))}
-          {/* Rutnätet ritas av 1px glapp mot en linjefärgad botten, så en
-              ofylld sista rad blir ett grått block. Fyll ut den — då tål
-              gridet vilket antal poster som helst. */}
-          {Array.from({ length: (cols - (features.length % cols)) % cols }, (_, i) => (
-            <div key={`fill-${i}`} aria-hidden style={{ background: 'var(--bg)', minHeight: isMobile ? 0 : 180 }} />
-          ))}
-        </div>
+        <FeatureGrid items={lead} cols={isMobile ? 1 : 3} />
+        <details data-features-more style={{ marginTop: 1 }}>
+          <summary className="pl-mono pl-caps" style={{ cursor: 'pointer', fontSize: 11, color: 'var(--fg-2)', padding: '16px 0', listStyle: 'none' }}>
+            <span className="pl-acid">+</span> nine more features
+          </summary>
+          <FeatureGrid items={more} cols={isMobile ? 2 : 3} startAt={lead.length} />
+        </details>
       </div>
     </section>
   )
@@ -483,14 +457,14 @@ function CtaSection({ onDemo, onSignup }) {
           your <span className="pl-acid">next drop?</span>
         </h2>
         <p style={{ fontSize: isMobile ? 15 : 17, color: 'var(--fg-2)', maxWidth: 540, margin: '0 auto 38px', lineHeight: 1.55, fontWeight: 300 }}>
-          Free during private beta. No credit card. Run the live demo first — no signup, no email.
+          Free during beta. No credit card. Try the demo first, with no signup and no email.
         </p>
         <div style={{ display: 'flex', justifyContent: 'center', flexWrap: 'wrap', gap: 10 }}>
           <button onClick={onDemo} className="pl-mono pl-caps pl-cta-acid" style={{ padding: '16px 26px', fontSize: 12, fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: 10 }}>
-            <PlayGlyph /> open the live demo
+            <PlayGlyph /> try the demo
           </button>
           <button onClick={onSignup} className="pl-mono pl-caps pl-cta-line" style={{ padding: '16px 26px', fontSize: 12 }}>
-            ↵ start free account
+            start free
           </button>
         </div>
       </div>
@@ -514,20 +488,32 @@ function ContactSection({ contactRef }) {
         <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : '1fr 1fr', gap: isMobile ? 28 : 80, alignItems: 'start' }}>
           <div>
             <h2 className="pl-display" style={{ fontSize: isMobile ? 28 : 48, margin: '0 0 18px', lineHeight: isMobile ? 1.1 : undefined }}>
-              Questions,
+              Questions
               <br />
-              feedback, <span className="pl-acid">partnerships.</span>
+              and <span className="pl-acid">partnerships.</span>
             </h2>
             <p style={{ fontSize: 15, color: 'var(--fg-2)', lineHeight: 1.55, fontWeight: 300, maxWidth: isMobile ? '100%' : 420 }}>
-              We read everything. Tell us what you're building and what's missing — the roadmap is shaped by brands using it.
+              We read everything. Tell us what you're building and what's missing. The roadmap is shaped by brands using it.
             </p>
           </div>
           {contactSent ? (
             <div style={{ background: 'var(--bg-2)', border: '1px solid var(--rule)', padding: '32px 28px' }}>
-              <div className="pl-display" style={{ fontSize: 22, marginBottom: 8 }}>Message sent.</div>
-              <p style={{ fontSize: 13, color: 'var(--fg-2)' }}>
-                We'll respond at <span className="pl-acid">{contactEmail}</span> shortly.
-              </p>
+              {contactSent === 'saved' ? (
+                <>
+                  <div className="pl-display" style={{ fontSize: 22, marginBottom: 8 }}>Message sent.</div>
+                  <p style={{ fontSize: 13, color: 'var(--fg-2)' }}>
+                    We'll reply to <span className="pl-acid">{contactEmail}</span>.
+                  </p>
+                </>
+              ) : (
+                <>
+                  <div className="pl-display" style={{ fontSize: 22, marginBottom: 8 }}>Almost there.</div>
+                  <p style={{ fontSize: 13, color: 'var(--fg-2)' }}>
+                    Your mail app opened with the message filled in. Press send there, or write to{' '}
+                    <a href="mailto:hello@getprodulog.com" className="pl-acid">hello@getprodulog.com</a>.
+                  </p>
+                </>
+              )}
             </div>
           ) : (
             <form
@@ -535,18 +521,24 @@ function ContactSection({ contactRef }) {
                 e.preventDefault()
                 if (!contactEmail || !contactMessage) return
                 setContactSending(true)
+                // 🔑 "Message sent." VISADES ÄVEN NÄR INGET SKICKADES (granskning
+                // 2026-10-31). Förr: mailto öppnades OCH inserten kördes, båda
+                // fel svaldes, och kvittot sa "sent" oavsett. Postgrest kastar
+                // inte vid fel, det returnerar { error } (session 2026-08-17b),
+                // så det felet syntes aldrig. Nu: spara först. Bara om det
+                // misslyckas öppnas mejlappen, och kvittot säger vad som hände.
+                let saved = false
                 try {
+                  const { supabase } = await import('../../lib/supabase')
+                  const { error } = await supabase.from('contact_messages').insert({ email: contactEmail, message: contactMessage })
+                  saved = !error
+                } catch { saved = false }
+                if (!saved) {
                   const subject = encodeURIComponent(`Produlog Contact: ${contactEmail}`)
                   const body = encodeURIComponent(`From: ${contactEmail}\n\n${contactMessage}`)
                   window.location.href = `mailto:hello@getprodulog.com?subject=${subject}&body=${body}`
-                  try {
-                    const { supabase } = await import('../../lib/supabase')
-                    await supabase.from('contact_messages').insert({ email: contactEmail, message: contactMessage })
-                  } catch {}
-                  setContactSent(true)
-                } catch {
-                  setContactSent(true)
                 }
+                setContactSent(saved ? 'saved' : 'mail')
                 setContactSending(false)
               }}
               style={{ display: 'flex', flexDirection: 'column', gap: 12 }}
@@ -595,16 +587,15 @@ function Footer({ onContact }) {
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
             <Logo height={20} style={{ color: 'var(--fg)' }} />
           </div>
-          <div className="pl-mono pl-caps" style={{ display: 'flex', gap: 24, fontSize: 10, color: 'var(--fg-3)' }}>
-            <button onClick={() => navigate('/pricing')}>pricing</button>
-            <button onClick={onContact}>contact</button>
-            <button onClick={() => navigate('/privacy-policy')}>privacy</button>
-            <button onClick={() => navigate('/tos')}>terms</button>
+          <div className="pl-mono pl-caps" style={{ display: 'flex', gap: 8, fontSize: 10, color: 'var(--fg-3)' }}>
+            <button onClick={() => navigate('/pricing')} style={{ padding: '12px 8px' }}>pricing</button>
+            <button onClick={onContact} style={{ padding: '12px 8px' }}>contact</button>
+            <button onClick={() => navigate('/privacy-policy')} style={{ padding: '12px 8px' }}>privacy</button>
+            <button onClick={() => navigate('/tos')} style={{ padding: '12px 8px' }}>terms</button>
           </div>
         </div>
         <div className="pl-mono" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8, marginTop: 24, paddingTop: 24, borderTop: '1px solid var(--rule)', fontSize: 10, color: 'var(--fg-4)' }}>
           <span>Produlog · Stockholm · © {new Date().getFullYear()}</span>
-          <span>status all-good</span>
         </div>
       </div>
     </footer>
@@ -679,7 +670,7 @@ function LoginModal({ onClose, onGoogleLogin, onSubmit, onForgotPassword, error,
           <div className="pl-mono pl-caps pl-acid" style={{ fontSize: 10, marginBottom: 10 }}>/ {isSignUp ? 'create account' : 'log in'}</div>
           <div className="pl-display" style={{ fontSize: 26 }}>{isSignUp ? 'Start free.' : 'Welcome back.'}</div>
           <p style={{ fontSize: 12, color: 'var(--fg-3)', marginTop: 6 }}>
-            {isSignUp ? 'Free during private beta. No credit card.' : 'Sign in to your workspace.'}
+            {isSignUp ? 'Free during beta. No credit card.' : 'Sign in to your workspace.'}
           </p>
         </div>
 
@@ -828,7 +819,6 @@ export default function LandingPage({ onGoogleLogin, onSubmit, onForgotPassword,
 
   return (
     <div className="pl-root" style={{ minHeight: '100vh', overflowX: 'hidden', maxWidth: '100vw' }}>
-      <StatusBar />
       <Nav onDemo={goDemo} onLogin={openLogin} onSignup={openSignup} onContact={scrollToContact} />
       <Hero onDemo={goDemo} onSignup={openSignup} onTryShop={goTryShop} onShopUrl={goShopUrl} />
       <ReplacesSection />
