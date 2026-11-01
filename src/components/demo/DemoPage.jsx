@@ -16,7 +16,7 @@ import useImageStore from '../../store/useImageStore';
 import useUiPrefsStore from '../../store/useUiPrefsStore';
 import useCatalogPageStore from '../../store/useCatalogPageStore';
 import { supabase } from '../../lib/supabase';
-import { getGuestWorkspaceId } from '../../lib/workspaceKey';
+import { getGuestWorkspaceId, wsKey, BASE_KEYS } from '../../lib/workspaceKey';
 import { defaultHeaders, defaultRows } from '../../data/sampleData';
 import { sampleImageFolders } from '../../data/sampleImages';
 import { DemoProvider } from './DemoContext';
@@ -79,9 +79,14 @@ async function loadDemoAccountData() {
 // products key carries actual rows — the stores write their key on every boot,
 // so "the key exists" proves nothing. Deliberately narrow: a false positive
 // would render an empty page instead of the demo.
+// 🔑 Läs via wsKey, inte basnyckeln: en gäst som läst in SIN butik har raderna
+// under `ws-guest<id>-produlog-data`, och render-pdf seedar gästpekaren. Med
+// den hårdkodade basnyckeln såg PDF-renderaren ingen katalog, laddade
+// demokontot och exporterade Swedign med gästens filnamn (Calle 2026-11-01,
+// watchesgalo.com).
 function hasSeededCatalog() {
   try {
-    const raw = localStorage.getItem('produlog-data');
+    const raw = localStorage.getItem(wsKey(BASE_KEYS.table));
     if (!raw) return false;
     const parsed = JSON.parse(raw);
     return Array.isArray(parsed?.rows) && parsed.rows.length > 0
