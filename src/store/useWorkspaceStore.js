@@ -47,6 +47,19 @@ function writeActiveIdToStorage(id) {
   }
 }
 
+// The image library lives in IndexedDB, and App's boot hydrate skips /demo
+// (demo brands are seed-driven). A guest's OWN brand persists its library
+// under its ws-prefix (kort `lib-store-images-survive-reload`), so it must be
+// read back explicitly when that brand is restored. No-op on a demo brand.
+async function hydrateOwnBrandImages() {
+  try {
+    const { getGuestWorkspaceId } = await import('../lib/workspaceKey');
+    if (!getGuestWorkspaceId()) return;
+    await useImageStore.getState().hydrate();
+    useImageStore.setState({ guestMode: true });
+  } catch { /* biblioteket är en förbättring, aldrig ett villkor */ }
+}
+
 const useWorkspaceStore = create((set, get) => ({
   teams: [],
   activeId: readActiveIdFromStorage(),
@@ -73,7 +86,12 @@ const useWorkspaceStore = create((set, get) => ({
     const { DEMO_SEEDS, DEFAULT_SAMPLE_ID } = await import('../data/demoSeeds');
     const id = sampleId || DEFAULT_SAMPLE_ID;
     const seed = DEMO_SEEDS[id];
-    if (!seed) { set({ isGuest: true, activeId: `demo-${id}` }); return; }
+    if (!seed) {
+      set({ isGuest: true, activeId: `demo-${id}` });
+      // Gästens eget varumärke startar här ('__onboarding_blank__', inget seed).
+      await hydrateOwnBrandImages();
+      return;
+    }
 
     const { hasClaimableGuestWork, clearGuestClaim } = await import('../lib/guestClaim');
     // 🔑 STÅR GÄSTEN PÅ SIN EGEN BUTIK ÄR SEEDEN ALLTID FEL SVAR.
@@ -88,6 +106,7 @@ const useWorkspaceStore = create((set, get) => ({
       // The stores already hydrated this work from localStorage at module
       // init. Flip the flags and leave it alone.
       set({ isGuest: true, activeId: `demo-${id}` });
+      await hydrateOwnBrandImages();
       return;
     }
     // We ARE about to replace the sandbox with a sample. Whatever the guest

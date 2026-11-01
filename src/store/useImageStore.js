@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import { saveStore } from '../lib/cloudStorage';
-import { wsKey, BASE_KEYS } from '../lib/workspaceKey';
+import { wsKey, BASE_KEYS, getGuestWorkspaceId } from '../lib/workspaceKey';
 import { read as idbRead, write as idbWrite } from '../lib/idbStorage';
 import { IMAGE_ROLES, LEGACY_TYPE_TO_ROLE } from '../utils/imageAnalyzer';
 import { matchImagesToSkus } from '../lib/autoLinkImages';
@@ -160,10 +160,12 @@ function loadFromStorage() {
 }
 
 function persist(get) {
-  // Guest/demo mode is seed-driven and ephemeral: never write to IndexedDB
-  // (it would pollute a real user's cache and overwrite the next demo brand's
-  // seed via hydrate). In-memory state already updated by the caller's set().
-  if (get().guestMode) return;
+  // A demo brand is seed-driven and ephemeral: never write to IndexedDB (it
+  // would pollute a real user's cache and overwrite the next demo brand's seed
+  // via hydrate). A guest's OWN brand is not a demo: it has its own ws-prefixed
+  // key, and until 2026-11-01 its imported images vanished on reload while the
+  // table survived (kort `lib-store-images-survive-reload`).
+  if (get().guestMode && !getGuestWorkspaceId()) return;
   const { folders, customRoles, imageSelections } = get();
   const data = { schemaVersion: SCHEMA_VERSION, folders, customRoles, imageSelections };
   const key = wsKey(BASE_KEYS.images);

@@ -79,3 +79,38 @@ test('appens butiksimport ger ett eget varumärke, och Maja står orörd', async
   expect(await page.evaluate(() => localStorage.getItem('produlog-data') || '')).not.toContain('Teststore Ocean Steel');
   await expect(page.locator('body')).toContainText(majaFirst, { timeout: 30_000 });
 });
+
+// Kort `lib-store-images-survive-reload` (mätt i prod 2026-11-01): tabellen
+// överlevde en omladdning men biblioteket var tomt, eftersom bildstoren aldrig
+// skrev i gästläge. Ett EGET gästvarumärke sparar nu sitt bibliotek, och ett
+// nytt varumärke börjar utan demots seed-bilder.
+test('butikens bilder finns kvar i biblioteket efter en omladdning, utan Majas', async ({ page }) => {
+  await page.route('**/functions/v1/ingest-store', (route) => route.fulfill({
+    status: 200, contentType: 'application/json', body: JSON.stringify(SHOP),
+  }));
+  await page.goto('/demo');
+  await page.getByRole('button', { name: /Maja Linen Studio/ }).click();
+  await expect(page.getByRole('combobox', { name: /Demo brand|Demo-brand/ })).toHaveValue('maja', { timeout: 20_000 });
+
+  await page.getByRole('button', { name: /^CSV/ }).click();
+  await page.getByText(/Från butik \/ feed-adress|From shop \/ feed URL/).click();
+  await page.getByPlaceholder(/.+/).last().fill('teststore.example');
+  await page.keyboard.press('Enter');
+  await page.getByRole('button', { name: /^(Tillämpa|Apply)$/ }).click();
+  await expect(page.getByRole('combobox', { name: /Demo brand|Demo-brand/ })).not.toHaveValue('maja', { timeout: 20_000 });
+
+  const librarySrcs = () => page.evaluate(async () => {
+    const useImageStore = (await import('/src/store/useImageStore.js')).default;
+    const out = [];
+    (function walk(list) { for (const f of list || []) { for (const i of f.images || []) out.push(i.src); walk(f.children); } })(useImageStore.getState().folders);
+    return out;
+  });
+  // IDB-skrivningen är fire-and-forget; vänta tills den hunnit.
+  await expect.poll(librarySrcs, { timeout: 10_000 }).toContain('https://teststore.example/ocean.jpg');
+  expect((await librarySrcs()).every((s) => !String(s).startsWith('data:') && !String(s).includes('/demo'))).toBe(true);
+  await page.waitForTimeout(500);
+
+  await page.reload();
+  await expect(page.getByRole('combobox', { name: /Demo brand|Demo-brand/ })).not.toHaveValue('maja', { timeout: 20_000 });
+  await expect.poll(librarySrcs, { timeout: 20_000 }).toEqual(['https://teststore.example/ocean.jpg']);
+});

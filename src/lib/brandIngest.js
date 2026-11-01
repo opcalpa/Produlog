@@ -26,6 +26,7 @@ import useTableStore from '../store/useTableStore';
 import useCatalogPageStore from '../store/useCatalogPageStore';
 import useProfileStore from '../store/useProfileStore';
 import useImageStore from '../store/useImageStore';
+import useUiPrefsStore from '../store/useUiPrefsStore';
 import useWorkspaceStore from '../store/useWorkspaceStore';
 import { importProductsFromUrl, brandFromTable } from './feedImport';
 import { captureIngestSnapshot } from './ingestSnapshot';
@@ -637,6 +638,17 @@ export async function beginStoreIngest({ kind, url } = {}) {
   // Goatlanes logga och "goatlane.com" i sidhuvudet. Samma nollställning som
   // demo-onboardingen gör; förra butiken ligger orörd under sitt eget prefix.
   // Demo → första egna butik (ingen previousId) beter sig som förut.
+  // Ett nytt varumärke får ett EGET bildbibliotek. Det sparas numera (kort
+  // `lib-store-images-survive-reload`), så det som ligger i minnet, demots
+  // seed eller förra butikens bilder, hade annars följt med in. Pekarna mot
+  // bildmappar och kolumnval nollas av samma skäl som i OnboardingWizard:
+  // de pekar annars på förra varumärkets mappar och index.
+  if (createdBrand) {
+    try {
+      useImageStore.setState({ folders: [], hydrated: true, guestMode: true });
+      useUiPrefsStore.setState({ catalogProductImageType: null, catalogCategoryImageType: null, catalogSelectedColumns: null });
+    } catch { /* ett ofullständigt byte får aldrig stoppa inläsningen */ }
+  }
   if (createdBrand?.previousId) {
     try {
       useProfileStore.getState().resetForGuest?.();
