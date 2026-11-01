@@ -44,6 +44,8 @@ använder. Modellen får därför inte anta att den som provar är den som betal
 - Sätet är fel enhet för "agent bygger, människa regisserar": en person regisserar.
 - Katalogen är själva magin och mäts aldrig i antal.
 - Koden är redan formad så (workspace = varumärke). Byrån med fem varumärken är expansionsaxeln.
+- Varumärket äger EN rik produkttabell som växer över tid; katalogerna är vyer av den (Calle
+  2026-11-01). Därför är katalogen aldrig enheten: den är billig att göra, tabellen är värdet.
 - Den formen överlever MCP/Shopify-spåret: en agent som anropar oss är ingen säte, men den bygger
   åt ett varumärke.
 

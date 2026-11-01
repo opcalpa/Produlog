@@ -10871,8 +10871,19 @@ väljaren. Stores i minnet måste nollställas på samma sätt som demo-onboardi
 (`OnboardingWizard.jsx` vid `demoMode`, inkl. `loadCatalogState({documentStyles:{}})` från
 7cbeb52), annars bär den nya utrymmet med sig förra butikens data. Gäller både
 `brandIngest.js:634` och `OnboardingWizard.jsx:1748`.
-**End user:** hon kan läsa in sin egen butik och en konkurrents och växla mellan dem. Lek är
-adoption.
+**Princip (Calle 2026-11-01):** ett varumärke = EN rik produkttabell som växer över tid, och ur
+den görs många sorters kataloger (linesheet, lookbook, editioner, custom-däck). Ny butiksadress =
+nytt varumärke = ny tabell. Samma adress igen = samma varumärke.
+**Admin-räcke:** användaren ska aldrig behöva STYRA varumärken för att se en snygg katalog.
+Varumärket skapas, namnges (ur hosten) och väljs automatiskt; väljaren är en genväg för den som
+vill jämföra, aldrig ett steg i flödet. Ingen dialog "vill du skapa ett nytt varumärke?".
+**PARKERAD designfråga (omdömesmodellen, inte det här kortet):** vad gör en andra import av SAMMA
+adress med tabellen — ersätter, slår ihop (nya produkter in, ändrade priser uppdateras) eller
+frågar? Svaret avgör om tabellen faktiskt kan "växa över tid". Hänger ihop med
+`ur-goatlane-import-existing-account` (tabellsammanslagningen). Det här kortet behåller dagens
+beteende för samma host.
+**End user:** hon kan läsa in sin egen butik och en konkurrents och växla mellan dem, utan att
+någonsin ha administrerat något. Lek är adoption.
 **Upptäckt (plg-grind):** väljaren "Din butik · goatlane.com" finns redan; en andra rad räcker.
 
 ---
