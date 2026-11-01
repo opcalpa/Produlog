@@ -18,7 +18,7 @@ function collectAllFolders(folders) {
 
 function folderHasCategoryImages(folder) {
   for (const img of folder.images || []) {
-    if ((img.tags?.categories?.length || 0) > 0) return true;
+    if (!img.deletedAt && (img.tags?.categories?.length || 0) > 0) return true;
   }
   for (const child of folder.children || []) {
     if (folderHasCategoryImages(child)) return true;

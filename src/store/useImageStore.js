@@ -222,9 +222,10 @@ function updateImageInAll(folders, imageId, updater) {
 }
 
 // Soft-deleted (trashed) images are excluded by default so they vanish from
-// every catalog getter (getAllImages/getImagesForProduct/…) the instant they
-// are trashed — a single chokepoint keeps trash from ever leaking onto the
-// canvas. Pass includeDeleted=true only for the Trash view.
+// every store getter (getAllImages/getImagesForProduct/…) the instant they
+// are trashed. Components that walk the folder tree themselves go through
+// liveImagesOf()/collectFolderImages() in lib/imageResolve, which filter the
+// same way. Pass includeDeleted=true only for the Trash view.
 function collectAllImages(folders, parentPath = '', includeDeleted = false) {
   let result = [];
   for (const f of folders) {

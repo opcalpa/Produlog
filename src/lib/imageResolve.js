@@ -42,13 +42,29 @@ export function pickHero(candidates, selections, kind, value, role) {
 }
 
 // All images backing an image-library column: the whole library when folderId
+// Every image a consumer may show, pick or count: trashed ones (deletedAt) are
+// left out, so a binned image can never become a hero, appear in a picker or
+// count as coverage. Only the Trash view reads the raw tree. Decorates each
+// image with _folderId and _folderPath ("Parent / Child") for the pickers.
+export function liveImagesOf(folders, parentPath = '') {
+  const out = [];
+  for (const f of folders || []) {
+    const path = parentPath ? `${parentPath} / ${f.name}` : f.name;
+    for (const img of f.images || []) {
+      if (!img.deletedAt) out.push({ ...img, _folderId: f.id, _folderPath: path });
+    }
+    if (f.children?.length) out.push(...liveImagesOf(f.children, path));
+  }
+  return out;
+}
+
 // is empty or the '__all__' sentinel, otherwise the named folder plus its
 // descendants. Mirrors the per-column scoping used by the data table.
 export function collectFolderImages(folders, folderId) {
   const out = [];
   function walk(list) {
     for (const f of list || []) {
-      out.push(...(f.images || []));
+      for (const img of f.images || []) if (!img.deletedAt) out.push(img);
       if (f.children?.length) walk(f.children);
     }
   }

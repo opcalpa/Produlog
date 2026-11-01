@@ -3,14 +3,7 @@ import useTableStore from '../../store/useTableStore';
 import useImageStore from '../../store/useImageStore';
 import { useT } from '../../i18n/useI18n';
 import LibraryPickerModal from '../images/LibraryPickerModal';
-
-function collectFromFolder(folder) {
-  let result = [...folder.images];
-  for (const child of folder.children) {
-    result = result.concat(collectFromFolder(child));
-  }
-  return result;
-}
+import { liveImagesOf } from '../../lib/imageResolve';
 
 function findFolder(folders, id) {
   for (const f of folders) {
@@ -26,7 +19,6 @@ function findFolder(folders, id) {
 function ImageField({ header, value, onChange }) {
   const t = useT();
   const folders = useImageStore((s) => s.folders);
-  const addImage = useImageStore((s) => s.addImage);
   const fileRef = useRef(null);
   const [showLibraryPicker, setShowLibraryPicker] = useState(false);
 
@@ -37,7 +29,7 @@ function ImageField({ header, value, onChange }) {
   if (folderId && value) {
     const folder = findFolder(folders, folderId);
     if (folder) {
-      const allImages = collectFromFolder(folder);
+      const allImages = liveImagesOf([folder]);
       const match = allImages.find(
         (img) =>
           img.tags?.sku?.toLowerCase() === value.toLowerCase() ||

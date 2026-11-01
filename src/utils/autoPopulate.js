@@ -21,6 +21,7 @@ function flattenFolders(folders) {
 function folderSkuSet(folder) {
   const s = new Set();
   for (const img of folder.images || []) {
+    if (img.deletedAt) continue;
     for (const sku of img.tags?.skus || []) s.add(String(sku).trim());
   }
   return s;
@@ -29,6 +30,7 @@ function folderSkuSet(folder) {
 function folderCategorySet(folder) {
   const s = new Set();
   for (const img of folder.images || []) {
+    if (img.deletedAt) continue;
     for (const cat of img.tags?.categories || []) s.add(String(cat).trim());
   }
   return s;

@@ -17,8 +17,10 @@ function flattenFolders(folders, depth = 0, parentPath = '') {
 }
 
 function FolderRow({ folder, depth, expanded, onToggle, onPreview, onRemoveImage, onFolderContextMenu, onImageContextMenu }) {
-  const hasContent = folder.images.length > 0 || folder.children.length > 0;
-  const imageCount = folder.images.length;
+  // Trashed images live in Trash only, never in the folder rows.
+  const images = folder.images.filter((img) => !img.deletedAt);
+  const hasContent = images.length > 0 || folder.children.length > 0;
+  const imageCount = images.length;
   const defaults = folder.defaults || { roles: [], skus: [], categories: [], tags: [] };
 
   return (
@@ -72,7 +74,7 @@ function FolderRow({ folder, depth, expanded, onToggle, onPreview, onRemoveImage
 
       {/* Image rows */}
       {expanded &&
-        folder.images.map((image) => {
+        images.map((image) => {
           const tags = image.tags || {};
           return (
             <tr

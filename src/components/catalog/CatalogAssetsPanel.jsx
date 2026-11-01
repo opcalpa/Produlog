@@ -3,6 +3,7 @@ import useImageStore from '../../store/useImageStore';
 import { useT } from '../../i18n/useI18n';
 import { ASSET_CATEGORIES } from '../../lib/assetCategories';
 import { ensureFolder } from '../../lib/imageFolders';
+import { liveImagesOf } from '../../lib/imageResolve';
 import PixabaySearchModal from '../images/PixabaySearchModal';
 import useUiPrefsStore from '../../store/useUiPrefsStore';
 import { useStudioEnhance } from '../../hooks/useStudioEnhance';
@@ -14,12 +15,6 @@ function collectFoldersByType(folders, type) {
     if (f.children.length > 0) result = result.concat(collectFoldersByType(f.children, type));
   }
   return result;
-}
-
-function collectImages(folder) {
-  let imgs = folder.images.map((img) => ({ ...img, _folderId: folder.id }));
-  for (const c of folder.children) imgs = imgs.concat(collectImages(c));
-  return imgs;
 }
 
 function ImageActionMenu({ image, position, onClose, onPlaceOnPage, onSetAsBackground }) {
@@ -168,7 +163,7 @@ export default function CatalogAssetsPanel({ onPlaceOnPage, onSetAsBackground })
   // All images surfaced from any folder typed 'catalog'.
   const allAssets = useMemo(() => {
     const matched = collectFoldersByType(folders, 'catalog');
-    return matched.flatMap((m) => collectImages(m.folder));
+    return matched.flatMap((m) => liveImagesOf([m.folder]));
   }, [folders]);
 
   // Recent = recentAssetIds resolved against allAssets, in LRU order. Skip

@@ -33,13 +33,13 @@ function imagesForColumn(folders, header) {
   const folder = collectAllFolders(folders).find((f) => f.id === header.imageType);
   if (!folder) return [];
   const subs = [folder, ...collectAllFolders(folder.children || [])];
-  return subs.flatMap((f) => f.images || []);
+  return subs.flatMap((f) => (f.images || []).filter((img) => !img.deletedAt));
 }
 
 // Heuristic: does this folder (or its subtree) contain images linked to SKUs?
 function folderHasProductLinks(folder) {
   for (const img of folder.images || []) {
-    if ((img.tags?.skus?.length || 0) > 0) return true;
+    if (!img.deletedAt && (img.tags?.skus?.length || 0) > 0) return true;
   }
   for (const child of folder.children || []) {
     if (folderHasProductLinks(child)) return true;
@@ -140,7 +140,7 @@ function collectAllImagesFlat(folders) {
   const out = [];
   function walk(list) {
     for (const f of list) {
-      out.push(...f.images);
+      for (const img of f.images) if (!img.deletedAt) out.push(img);
       if (f.children?.length) walk(f.children);
     }
   }

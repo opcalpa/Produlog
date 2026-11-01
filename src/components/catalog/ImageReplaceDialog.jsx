@@ -3,23 +3,14 @@ import useImageStore from '../../store/useImageStore';
 import { resolveRole } from '../../utils/imageAnalyzer';
 import { RoleBadge } from '../images/TagBadge';
 import { useT } from '../../i18n/useI18n';
-
-function collectAll(folders, parentPath = '') {
-  let result = [];
-  for (const f of folders) {
-    const path = parentPath ? `${parentPath} / ${f.name}` : f.name;
-    for (const img of f.images) result.push({ ...img, _folderId: f.id, _folderPath: path });
-    if (f.children.length > 0) result = result.concat(collectAll(f.children, path));
-  }
-  return result;
-}
+import { liveImagesOf } from '../../lib/imageResolve';
 
 export default function ImageReplaceDialog({ element, onReplace, onClose }) {
   const t = useT();
   const folders = useImageStore((s) => s.folders);
   const customRoles = useImageStore((s) => s.customRoles);
   const [search, setSearch] = useState('');
-  const [filterRole, setFilterRole] = useState(() => element?.libraryRef?.role || null);
+  const [filterRole] = useState(() => element?.libraryRef?.role || null);
   const [showAllRoles, setShowAllRoles] = useState(!element?.libraryRef?.role);
 
   const currentRoleInfo = filterRole ? resolveRole(filterRole, customRoles, t) : null;
@@ -32,7 +23,7 @@ export default function ImageReplaceDialog({ element, onReplace, onClose }) {
     return () => document.removeEventListener('keydown', onKey);
   }, [onClose]);
 
-  const allImages = useMemo(() => collectAll(folders), [folders]);
+  const allImages = useMemo(() => liveImagesOf(folders), [folders]);
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();

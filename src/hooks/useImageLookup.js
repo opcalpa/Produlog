@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import useImageStore from '../store/useImageStore';
-import { pickHero } from '../lib/imageResolve';
+import { pickHero, liveImagesOf } from '../lib/imageResolve';
 
 /**
  * Builds role-aware lookup maps from the image library for fast SKU→image and
@@ -19,14 +19,6 @@ import { pickHero } from '../lib/imageResolve';
  * `defaultRole` (optional) controls the implicit role used when callers ask
  * via the arity-1 form. Default 'main'.
  */
-
-function collectFromFolder(folder) {
-  let result = [...folder.images.map((img) => ({ ...img, _folderId: folder.id }))];
-  for (const child of folder.children) {
-    result = result.concat(collectFromFolder(child));
-  }
-  return result;
-}
 
 function findFolder(folders, id) {
   for (const f of folders) {
@@ -108,7 +100,7 @@ export default function useImageLookup(
     const images = [];
     for (const id of ids) {
       const folder = findFolder(folders, id);
-      if (folder) images.push(...collectFromFolder(folder));
+      if (folder) images.push(...liveImagesOf([folder]));
     }
     return images;
   }, [folders, productImageType]);
@@ -119,7 +111,7 @@ export default function useImageLookup(
     const images = [];
     for (const id of ids) {
       const folder = findFolder(folders, id);
-      if (folder) images.push(...collectFromFolder(folder));
+      if (folder) images.push(...liveImagesOf([folder]));
     }
     return images;
   }, [folders, categoryImageType]);
