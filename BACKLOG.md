@@ -10827,3 +10827,96 @@ väntades). 621 unit · 67 e2e · 12/12 eval.
 **NOT om evalen:** design-lint-fixturerna applicerar mallar via `DevCatalogFixture`, inte via
 mallväljaren, så de får INTE förinställningen — de renderar seedens fulla kolumnval. Det gör
 evalen strängare än verkligheten (fler fält = mer overflow-risk), inte lösare, så inget hål.
+
+## Adoption först (beslutad av Calle 2026-11-01)
+
+Beslut: adoption före monetarisering. Formen på modellen och läsdatumet står i
+`specs/kommersiell-modell-2026-11-01.md`. Inga betalflöden byggs före retention-grinden är läst.
+Korten nedan är gränserna som ändras under adoptionsfasen, rangordnade efter vad de gör för
+återkomst-talet.
+
+---
+id: adopt-guest-work-30-days
+status: todo
+priority: P1
+tags: [growth, guest, retention]
+created: 2026-11-01
+---
+## Gästens arbete ska finnas kvar i 30 dagar, inte 24 timmar
+Tre ställen har samma dygnshorisont: `src/lib/guestBrands.js:22` (väljaren slutar lista
+butiken), `src/lib/guestClaim.js:28` (en registrering tar inte längre med arbetet) och
+`src/lib/ingestSnapshot.js:45` (ångra hela importen).
+**MÄT FÖRST:** pekaren `produlog-guest-workspace-id` ligger kvar efter ett dygn, så en omladdning
+visar troligen fortfarande katalogen. Det som faller är väljaren och claimen. Verifiera vilket
+som faktiskt försvinner för användaren innan siffran ändras.
+**Fix:** guestBrands och guestClaim till 30 dagar via en delad konstant. Ångra-kopian stannar på
+24 h (den är en ångra, inte ett arbete).
+**End user:** hon provar på måndag, kommer tillbaka på torsdag och hittar sin katalog, och om hon
+skapar konto då följer den med.
+**Mäts:** återkomst inom 30 dagar (§1 i specen) blir möjligt att mäta för gäster överhuvudtaget.
+
+---
+id: adopt-one-brand-per-shop
+status: todo
+priority: P1
+tags: [growth, guest, ingest]
+created: 2026-11-01
+---
+## En ny butiksadress blir ett eget varumärke, inte en ersättning
+`startOwnStoreBrand` (`src/lib/guestBrands.js:73`) gör ingenting om gästen redan står på ett eget
+varumärke, så Goatlane ersattes av Galo (Calle 2026-11-01). Testet
+`tests/unit/guestBrands.test.js:59` låser det beteendet och ska skrivas om.
+**Fix:** samma host → fortsätt i samma varumärke. Annan host → nytt varumärke i registret och
+väljaren. Stores i minnet måste nollställas på samma sätt som demo-onboardingen redan gör
+(`OnboardingWizard.jsx` vid `demoMode`, inkl. `loadCatalogState({documentStyles:{}})` från
+7cbeb52), annars bär den nya utrymmet med sig förra butikens data. Gäller både
+`brandIngest.js:634` och `OnboardingWizard.jsx:1748`.
+**End user:** hon kan läsa in sin egen butik och en konkurrents och växla mellan dem. Lek är
+adoption.
+**Upptäckt (plg-grind):** väljaren "Din butik · goatlane.com" finns redan; en andra rad räcker.
+
+---
+id: adopt-guest-share-link
+status: todo
+priority: P2
+tags: [growth, guest, share, loop]
+created: 2026-11-01
+---
+## Gästen kan skapa en delningslänk
+I dag kräver länken konto (`SharePanel.jsx:276`). Länken är den enda yta där en användare blir en
+kanal (bibeln kap 6): mottagaren ser "gjord med Produlog".
+**Hypotes, inte bevis:** länken är mätt som vitamin (4 länkar totalt, intervjukit §6). Bygg den
+som ett test med läsdatum, inte som en sanning.
+**Öppna frågor före bygge:** missbruksskydd (taket per IP som importerna har), livslängd för en
+gästlänk (följer gästarbetets 30 dagar?), och att claimen tar med länken till kontot.
+**Mäts:** visningar i `shared_catalogs` per gästlänk, och hur många mottagare som klickar vidare.
+
+---
+id: adopt-pricing-page-truth
+status: todo
+priority: P2
+tags: [growth, copy, trust]
+created: 2026-11-01
+---
+## Prissidan säger "gratis under betan", inte nivåer koden inte har
+`src/components/auth/PricingPage.jsx` lovar Studio €15 "ett varumärke" och Team €49 "flera
+varumärken". Koden ger alla två varumärken och obegränsat med kataloger, och affärsplanen säger
+169/549/2 190 kr. Tre sanningar.
+**Fix:** en sida som säger att allt är gratis under betan, vad ett konto ger (sparat, delning,
+två varumärken), och mejlfältet "jag skulle betala" kvar som betalviljesignal. Inga nivåkort.
+Passerar `wow-grinden` (prissidan är en förstavy från landningssidan) och `copywriter`.
+**End user:** hon läser inget som visar sig vara fel när hon väl provat.
+
+---
+id: adopt-dead-export-gate
+status: todo
+priority: P3
+tags: [cleanup, guest]
+created: 2026-11-01
+---
+## Ta bort den oanvända gästgrinden för PDF-export
+`guestGateTitleExportPdf` finns i `GuestSignupModal.jsx:14`, `useGuestModal.js:10` och
+`usePersist.js:46`, men ingen yta anropar den och `render-pdf` släpper /demo medvetet. Beslutet
+2026-11-01 är att PDF:en ÄR smakprovet för gäster. Radera nyckeln, texten på båda språken och
+grenen i `usePersist`, så ingen session "kopplar in" den av misstag.
+**End user:** ingen ändring; den som exporterar utan konto fortsätter att få sin PDF.
