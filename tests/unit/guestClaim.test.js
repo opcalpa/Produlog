@@ -21,7 +21,7 @@ vi.mock('../../src/store/useTableStore', () => ({ default: { getState: () => tab
 vi.mock('../../src/store/useCatalogPageStore', () => ({ default: { getState: () => page } }));
 vi.mock('../../src/store/useProfileStore', () => ({ default: { getState: () => profileState } }));
 
-const { markGuestWork, readGuestClaim, clearGuestClaim, claimGuestWorkspace, hasClaimableGuestWork } =
+const { markGuestWork, readGuestClaim, clearGuestClaim, claimGuestWorkspace, hasClaimableGuestWork, refreshGuestWork } =
   await import('../../src/lib/guestClaim');
 
 const GUEST_TABLE = {
@@ -105,8 +105,17 @@ describe('guest claim', () => {
     expect(table.importData).not.toHaveBeenCalled();
   });
 
-  it('expires a day-old sandbox — that is not "my work" any more', () => {
+  // Adoptionsbeslutet 2026-11-01 (kort `adopt-guest-work-30-days`): den som
+  // provar på måndag och skapar konto på torsdag ska få med sitt arbete.
+  it('still claims a day-old sandbox — she came back on Thursday', () => {
     localStorage.setItem('pl-guest-claim', JSON.stringify({ at: Date.now() - 25 * 3600 * 1000, kind: 'import' }));
+    localStorage.setItem('produlog-data', JSON.stringify(GUEST_TABLE));
+
+    expect(readGuestClaim()).not.toBeNull();
+  });
+
+  it('expires a month-old sandbox — that is not "my work" any more', () => {
+    localStorage.setItem('pl-guest-claim', JSON.stringify({ at: Date.now() - 31 * 24 * 3600 * 1000, kind: 'import' }));
     localStorage.setItem('produlog-data', JSON.stringify(GUEST_TABLE));
 
     expect(readGuestClaim()).toBeNull();
@@ -162,5 +171,32 @@ describe('hasClaimableGuestWork', () => {
     markGuestWork('import', { rows: 1 });
     clearGuestClaim();
     expect(hasClaimableGuestWork()).toBe(false);
+  });
+});
+
+describe('refreshGuestWork — ett återbesök förnyar 30-dagarshorisonten', () => {
+  const DAY = 24 * 3600 * 1000;
+  beforeEach(() => localStorage.clear());
+
+  it('förnyar claimen för det utrymme hon står i', () => {
+    localStorage.setItem('produlog-guest-workspace-id', 'guestabc');
+    localStorage.setItem('pl-guest-claim', JSON.stringify({ at: Date.now() - 29 * DAY, kind: 'import', workspaceId: 'guestabc' }));
+    refreshGuestWork();
+    expect(Date.now() - readGuestClaim().at).toBeLessThan(1000);
+  });
+
+  it('väcker aldrig en claim som hör till ett ANNAT utrymme', () => {
+    localStorage.setItem('produlog-guest-workspace-id', 'guestnytt');
+    const old = { at: Date.now() - 29 * DAY, kind: 'import', workspaceId: 'guestabc' };
+    localStorage.setItem('pl-guest-claim', JSON.stringify(old));
+    refreshGuestWork();
+    expect(readGuestClaim().at).toBe(old.at);
+  });
+
+  it('väcker aldrig en utgången claim', () => {
+    localStorage.setItem('produlog-guest-workspace-id', 'guestabc');
+    localStorage.setItem('pl-guest-claim', JSON.stringify({ at: Date.now() - 31 * DAY, kind: 'import', workspaceId: 'guestabc' }));
+    refreshGuestWork();
+    expect(readGuestClaim()).toBeNull();
   });
 });

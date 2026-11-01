@@ -28,7 +28,11 @@ vi.mock('../../src/store/useUiPrefsStore.js', () => ({ default: { getState: () =
 vi.mock('../../src/store/useImageStore.js', () => ({ default: { getState: () => images } }));
 vi.mock('../../src/store/useWorkspaceStore.js', () => ({ default: { getState: () => ws } }));
 const clearGuestClaim = vi.fn();
-vi.mock('../../src/lib/guestClaim.js', () => ({ clearGuestClaim: () => clearGuestClaim() }));
+vi.mock('../../src/lib/guestClaim.js', () => ({
+  clearGuestClaim: () => clearGuestClaim(),
+  readRawGuestClaim: () => localStorage.getItem('pl-guest-claim'),
+  GUEST_CLAIM_KEY: 'pl-guest-claim',
+}));
 
 const {
   captureIngestSnapshot, readIngestSnapshot, restoreIngestSnapshot, clearIngestSnapshot,
@@ -140,5 +144,39 @@ describe('ångra en hel inläsning', () => {
     const snap = readIngestSnapshot();
     expect(snap.images).toBeNull();
     expect(snap.table.rows).toHaveLength(1); // produkterna kvar — hela poängen
+  });
+});
+
+// Kort `adopt-one-brand-per-shop`: en annan butik blir ett eget varumärke. Att
+// ångra den inläsningen ska föra henne tillbaka till butiken hon stod på, inte
+// till demot — och den butikens claim ska följa med tillbaka.
+describe('ångra en butik som skapades ovanpå en annan egen butik', () => {
+  it('tillbaka till förra butiken, med dess claim', async () => {
+    const { startOwnStoreBrand } = await import('../../src/lib/guestBrands.js');
+    const { getGuestWorkspaceId } = await import('../../src/lib/workspaceKey.js');
+    const goat = startOwnStoreBrand('goatlane.com');
+    const goatClaim = JSON.stringify({ at: Date.now(), kind: 'import', workspaceId: goat.id });
+    localStorage.setItem('pl-guest-claim', goatClaim);
+
+    const galo = startOwnStoreBrand('watchesgalo.com');
+    captureIngestSnapshot({ kind: 'ingestBoth', host: 'watchesgalo.com', guestBrandId: galo.id, previousGuestBrandId: galo.previousId });
+    // Inläsningen skriver Galos claim ovanpå.
+    localStorage.setItem('pl-guest-claim', JSON.stringify({ at: Date.now(), kind: 'import', workspaceId: galo.id }));
+
+    const receipt = await restoreIngestSnapshot();
+    expect(receipt.leftGuestBrand).toBe(true);
+    expect(getGuestWorkspaceId()).toBe(goat.id);
+    expect(localStorage.getItem('pl-guest-claim')).toBe(goatClaim);
+    expect(clearGuestClaim).not.toHaveBeenCalled();
+  });
+
+  it('första egna butiken: ångra lämnar till demot som förut', async () => {
+    const { startOwnStoreBrand } = await import('../../src/lib/guestBrands.js');
+    const { getGuestWorkspaceId } = await import('../../src/lib/workspaceKey.js');
+    const goat = startOwnStoreBrand('goatlane.com');
+    captureIngestSnapshot({ kind: 'ingestBoth', host: 'goatlane.com', guestBrandId: goat.id, previousGuestBrandId: goat.previousId });
+    await restoreIngestSnapshot();
+    expect(getGuestWorkspaceId()).toBeNull();
+    expect(clearGuestClaim).toHaveBeenCalled();
   });
 });

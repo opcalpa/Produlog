@@ -17,6 +17,7 @@ import useUiPrefsStore from '../../store/useUiPrefsStore';
 import useCatalogPageStore from '../../store/useCatalogPageStore';
 import { supabase } from '../../lib/supabase';
 import { getGuestWorkspaceId, wsKey, BASE_KEYS } from '../../lib/workspaceKey';
+import { refreshGuestWork } from '../../lib/guestClaim';
 import { defaultHeaders, defaultRows } from '../../data/sampleData';
 import { sampleImageFolders } from '../../data/sampleImages';
 import { DemoProvider } from './DemoContext';
@@ -147,6 +148,9 @@ export default function DemoPage() {
           // ingenting (useWorkspaceStore.js:76). Stores läser själva ur
           // `ws-guest<id>-`-nycklarna vid init.
           await useWorkspaceStore.getState().enterGuestMode('__onboarding_blank__');
+          // Ett återbesök är aktivitet: 30-dagarshorisonten (kort
+          // `adopt-guest-work-30-days`) räknas från i dag.
+          refreshGuestWork();
           setBrand('__onboarding__');
           setLoading(false);
           try { window.__produlog_data_synced = true; } catch { /* ignore */ }

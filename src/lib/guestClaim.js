@@ -22,10 +22,13 @@
 import useTableStore from '../store/useTableStore';
 import useCatalogPageStore from '../store/useCatalogPageStore';
 import useProfileStore from '../store/useProfileStore';
-import { BASE_KEYS, getGuestWorkspaceId } from './workspaceKey';
+import { BASE_KEYS, getGuestWorkspaceId, GUEST_WORK_MAX_AGE_MS } from './workspaceKey';
+import { touchGuestBrand } from './guestBrands';
 
 const KEY = 'pl-guest-claim';
-const MAX_AGE_MS = 24 * 60 * 60 * 1000; // a day-old sandbox is not "my work"
+export const GUEST_CLAIM_KEY = KEY;
+// Se GUEST_WORK_MAX_AGE_MS: 30 dagar sedan 2026-11-01 (var 24 h).
+const MAX_AGE_MS = GUEST_WORK_MAX_AGE_MS;
 
 // Brand identity the guest actually chose. Deliberately narrow — the demo
 // seed's own identity fields must not ride along into a real account (the
@@ -69,6 +72,23 @@ export function markGuestWork(kind, meta = {}) {
       ...meta,
     }));
   } catch { /* storage blocked — the claim simply won't happen */ }
+  touchGuestBrand();
+}
+
+/**
+ * Hon kom tillbaka till sitt eget arbete: förnya både claimen och väljarens
+ * ålder, så 30-dagarshorisonten räknas från senaste besöket. Rör ingenting om
+ * det inte finns en giltig claim för JUST det här utrymmet — ett besök får
+ * aldrig väcka en utgången eller främmande claim.
+ */
+export function refreshGuestWork() {
+  const c = readGuestClaim();
+  const id = getGuestWorkspaceId();
+  if (!c || !id || c.workspaceId !== id) return;
+  try {
+    localStorage.setItem(KEY, JSON.stringify({ ...c, at: Date.now() }));
+  } catch { /* storage blocked */ }
+  touchGuestBrand(id);
 }
 
 export function readGuestClaim() {
@@ -97,6 +117,11 @@ export function hasClaimableGuestWork() {
   const table = readJson(guestKey(claim, BASE_KEYS.table));
   return Array.isArray(table?.rows) && table.rows.length > 0
     && Array.isArray(table?.headers) && table.headers.length > 0;
+}
+
+/** Claimen som den ligger på disk (rå sträng), för ångra-kopian. */
+export function readRawGuestClaim() {
+  try { return localStorage.getItem(KEY); } catch { return null; }
 }
 
 export function clearGuestClaim() {

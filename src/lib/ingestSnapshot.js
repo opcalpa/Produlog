@@ -35,7 +35,7 @@ import useCatalogPageStore from '../store/useCatalogPageStore';
 import useUiPrefsStore from '../store/useUiPrefsStore';
 import useImageStore from '../store/useImageStore';
 import useWorkspaceStore from '../store/useWorkspaceStore';
-import { clearGuestClaim } from './guestClaim';
+import { clearGuestClaim, readRawGuestClaim, GUEST_CLAIM_KEY } from './guestClaim';
 
 const KEY = 'pl-ingest-undo';
 
@@ -112,7 +112,7 @@ function write(snap) {
  * snapshot täcker båda — det är hela poängen: användaren upplever "inläsningen"
  * som en handling, inte som två.
  */
-export function captureIngestSnapshot({ kind, host, guestBrandId } = {}) {
+export function captureIngestSnapshot({ kind, host, guestBrandId, previousGuestBrandId } = {}) {
   const isGuest = useWorkspaceStore.getState().isGuest;
   const snap = {
     at: Date.now(),
@@ -122,6 +122,12 @@ export function captureIngestSnapshot({ kind, host, guestBrandId } = {}) {
     // Skapade den här inläsningen ett EGET gäst-varumärke? Då är ångringen en
     // annan och enklare sak — se restoreIngestSnapshot.
     guestBrandId: guestBrandId || null,
+    // …och stod hon på ett ANNAT eget varumärke före? Då förs hon tillbaka DIT
+    // vid ångra, med den claim det varumärket hade (kort
+    // `adopt-one-brand-per-shop`). Claimen läses rå här, före inläsningen
+    // hinner skriva över den.
+    previousGuestBrandId: previousGuestBrandId || null,
+    previousGuestClaim: previousGuestBrandId ? readRawGuestClaim() : null,
     table: plainSlice(useTableStore.getState()),
     profile: plainSlice(useProfileStore.getState()),
     catalog: plainSlice(useCatalogPageStore.getState(), CATALOG_KEYS),
@@ -178,9 +184,18 @@ export async function restoreIngestSnapshot(snapshot) {
   //    Anroparen laddar om: stores hydrerar från nycklarna vid modulstart.
   if (snap.guestBrandId && useWorkspaceStore.getState().isGuest) {
     try {
-      const { forgetGuestBrand } = await import('./guestBrands');
+      const { forgetGuestBrand, activateGuestBrand } = await import('./guestBrands');
       forgetGuestBrand(snap.guestBrandId);
-      clearGuestClaim();
+      // Stod hon på en annan egen butik före? Tillbaka DIT, inte till demot.
+      if (snap.previousGuestBrandId && activateGuestBrand(snap.previousGuestBrandId)) {
+        if (snap.previousGuestClaim) {
+          try { localStorage.setItem(GUEST_CLAIM_KEY, snap.previousGuestClaim); } catch { /* ignore */ }
+        } else {
+          clearGuestClaim();
+        }
+      } else {
+        clearGuestClaim();
+      }
       clearIngestSnapshot();
       return { ...receipt, leftGuestBrand: true, needsReload: true };
     } catch { /* föll igenom → den vanliga återställningen nedan */ }

@@ -5,7 +5,7 @@ import {
 } from '../../src/lib/workspaceKey';
 import {
   startOwnStoreBrand, listGuestBrands, activeGuestBrand,
-  activateGuestBrand, leaveGuestBrand, forgetGuestBrand, guestBrandLabel,
+  activateGuestBrand, leaveGuestBrand, forgetGuestBrand, guestBrandLabel, touchGuestBrand,
 } from '../../src/lib/guestBrands';
 
 // Kortet `ingest-url-into-own-brand-not-over-demo`: en gäst som klistrar in sin
@@ -56,12 +56,39 @@ describe('demot är orört tills gästen läser in något eget', () => {
     expect(entry.id).not.toMatch(/[:-]/);
   });
 
-  it('en ANDRA inläsning stannar i samma egna varumärke', () => {
+  // Kort `adopt-one-brand-per-shop` (Calle 2026-11-01): ett varumärke = EN
+  // butik = en tabell som växer. Fram till dess ersatte en annan butik den
+  // förra i samma utrymme (Galo ärvde Goatlanes sidhuvud).
+  it('samma butik igen stannar i samma varumärke', () => {
     const first = startOwnStoreBrand('byredo.com');
-    const second = startOwnStoreBrand('annanbutik.se');
-    expect(second).toBeNull();
+    expect(startOwnStoreBrand('www.byredo.com')).toBeNull();
     expect(getActiveWorkspaceId()).toBe(first.id);
     expect(listGuestBrands()).toHaveLength(1);
+  });
+
+  it('en ANNAN butik blir ett eget varumärke bredvid, och minns var hon stod', () => {
+    const first = startOwnStoreBrand('goatlane.com');
+    const second = startOwnStoreBrand('watchesgalo.com');
+    expect(second).toBeTruthy();
+    expect(second.id).not.toBe(first.id);
+    expect(second.previousId).toBe(first.id);
+    expect(getActiveWorkspaceId()).toBe(second.id);
+    expect(listGuestBrands().map((b) => b.host).sort()).toEqual(['goatlane.com', 'watchesgalo.com']);
+    // previousId hör till svaret, inte till registret.
+    expect(JSON.parse(localStorage.getItem('pl-guest-brands')).some((b) => 'previousId' in b)).toBe(false);
+  });
+
+  it('första egna butiken från demot har inget previousId', () => {
+    expect(startOwnStoreBrand('goatlane.com').previousId).toBeNull();
+  });
+
+  it('okänd aktiv post eller tom host → fortsätt där hon står', () => {
+    setGuestWorkspaceId('guestutanregister');
+    expect(startOwnStoreBrand('galo.com')).toBeNull();
+    setGuestWorkspaceId(null);
+    const first = startOwnStoreBrand('goatlane.com');
+    expect(startOwnStoreBrand('')).toBeNull();
+    expect(getActiveWorkspaceId()).toBe(first.id);
   });
 });
 
@@ -119,5 +146,41 @@ describe('gästutrymmet läcker aldrig in i appen', () => {
     expect(localStorage.getItem(GUEST_WORKSPACE_KEY)).toBe('guestabc');
     setGuestWorkspaceId(null);
     expect(localStorage.getItem(GUEST_WORKSPACE_KEY)).toBeNull();
+  });
+});
+
+// Kort `adopt-guest-work-30-days`: horisonten var ett dygn från FÖRSTA
+// importen. Nu är den 30 dagar från senaste arbetet.
+describe('väljaren glömmer en butik först efter 30 dagar utan arbete', () => {
+  const DAY = 24 * 60 * 60 * 1000;
+  const age = (id, ms) => {
+    const list = JSON.parse(localStorage.getItem('pl-guest-brands'));
+    localStorage.setItem('pl-guest-brands', JSON.stringify(list.map((b) => (b.id === id ? { ...b, at: Date.now() - ms } : b))));
+  };
+
+  it('en butik från i förrgår finns kvar i väljaren', () => {
+    const entry = startOwnStoreBrand('galo.com');
+    age(entry.id, 2 * DAY);
+    expect(listGuestBrands().map((b) => b.id)).toContain(entry.id);
+  });
+
+  it('en butik utan arbete på 31 dagar faller bort', () => {
+    const entry = startOwnStoreBrand('galo.com');
+    age(entry.id, 31 * DAY);
+    expect(listGuestBrands()).toHaveLength(0);
+  });
+
+  it('arbete förnyar åldern — räknas från senaste gången, inte första', () => {
+    const entry = startOwnStoreBrand('galo.com');
+    age(entry.id, 29 * DAY);
+    touchGuestBrand(entry.id);
+    expect(Date.now() - listGuestBrands()[0].at).toBeLessThan(1000);
+  });
+
+  it('touch på ett okänt id rör ingenting', () => {
+    startOwnStoreBrand('galo.com');
+    const before = localStorage.getItem('pl-guest-brands');
+    touchGuestBrand('guestfinnsinte');
+    expect(localStorage.getItem('pl-guest-brands')).toBe(before);
   });
 });

@@ -10837,7 +10837,7 @@ Korten nedan är gränserna som ändras under adoptionsfasen, rangordnade efter 
 
 ---
 id: adopt-guest-work-30-days
-status: todo
+status: done
 priority: P1
 tags: [growth, guest, retention]
 created: 2026-11-01
@@ -10857,7 +10857,7 @@ skapar konto då följer den med.
 
 ---
 id: adopt-one-brand-per-shop
-status: todo
+status: done
 priority: P1
 tags: [growth, guest, ingest]
 created: 2026-11-01

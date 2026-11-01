@@ -38,6 +38,14 @@ function isDemoContext() {
 // gästens sandlåda in i en riktig kunds utrymme.
 export const GUEST_WORKSPACE_KEY = 'produlog-guest-workspace-id';
 
+// Hur länge en gästs EGNA arbete räknas som "mitt" — väljaren listar butiken
+// och en registrering tar med den in i kontot. Var ett dygn fram till
+// 2026-11-01; adoptionsbeslutet (specs/kommersiell-modell-2026-11-01.md, kort
+// `adopt-guest-work-30-days`): den som provar på måndag och kommer tillbaka på
+// torsdag ska hitta sin katalog OCH få med den när hon skapar konto. Räknas
+// från senaste arbetet, inte från första importen.
+export const GUEST_WORK_MAX_AGE_MS = 30 * 24 * 60 * 60 * 1000;
+
 export function getGuestWorkspaceId() {
   try {
     return localStorage.getItem(GUEST_WORKSPACE_KEY) || null;

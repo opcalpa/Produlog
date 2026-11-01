@@ -13,13 +13,14 @@
 // Skyddsräcke 1: demo-seeden rörs aldrig. Ett eget varumärke får ett eget
 // `guest-<uuid>`-prefix, och demots basnycklar skrivs helt enkelt inte mer.
 
-import { setGuestWorkspaceId, getGuestWorkspaceId } from './workspaceKey';
+import { setGuestWorkspaceId, getGuestWorkspaceId, GUEST_WORK_MAX_AGE_MS } from './workspaceKey';
 
 const REGISTRY_KEY = 'pl-guest-brands';
-// Samma dygnshorisont som gäst-claimen och ångra-snapshotten: en sandlåda från
-// i går är inte "min butik", och att lista den hade lovat data som stores
-// sedan länge slutat hydrera.
-const MAX_AGE_MS = 24 * 60 * 60 * 1000;
+// Samma horisont som gäst-claimen (GUEST_WORK_MAX_AGE_MS, 30 dagar sedan
+// 2026-11-01). Åldern räknas från senaste arbetet (`touchGuestBrand`), inte
+// från första importen: en butik hon ändrade i går ska inte försvinna ur
+// väljaren för att den lästes in för en månad sedan.
+const MAX_AGE_MS = GUEST_WORK_MAX_AGE_MS;
 
 function readRegistry() {
   try {
@@ -66,17 +67,42 @@ function newGuestId() {
  * på det nya utrymmet, medan demots basnycklar står orörda på disk — det är
  * hela skyddsräcket: demot skrivs inte över, det slutar bara skrivas TILL.
  *
- * Returnerar posten, eller null om gästen redan står på ett eget varumärke
- * (då fortsätter inläsningen i det, precis som en andra import i ett vanligt
- * konto hamnar i samma konto).
+ * Ett varumärke = EN butik = EN produkttabell som växer över tid (Calle
+ * 2026-11-01, kort `adopt-one-brand-per-shop`):
+ *   • samma butik igen (eller okänd källa) → null, inläsningen fortsätter i
+ *     det varumärke hon står på,
+ *   • en ANNAN butik → ett nytt varumärke bredvid. Fram till 2026-11-01
+ *     ersatte Galo-importen Goatlane i samma utrymme, och Goatlanes sidhuvud
+ *     följde med.
+ * Användaren administrerar ingenting: varumärket skapas, namnges ur hosten och
+ * väljs automatiskt. `previousId` bär det varumärke hon lämnade, så "ångra
+ * hela inläsningen" kan föra henne tillbaka dit i stället för till demot.
  */
 export function startOwnStoreBrand(host) {
-  if (getGuestWorkspaceId()) return null;
   const clean = String(host || '').replace(/^www\./i, '').trim();
+  const current = getGuestWorkspaceId();
+  if (current) {
+    const active = readRegistry().find((b) => b.id === current);
+    // Okänd aktiv post (utgången, eller ett utrymme utan register) eller
+    // ingen host att jämföra med → fortsätt där hon står, som förut.
+    if (!active || !clean || active.host === clean) return null;
+  }
   const entry = { id: newGuestId(), host: clean, at: Date.now() };
   writeRegistry([...readRegistry(), entry]);
   setGuestWorkspaceId(entry.id);
-  return entry;
+  return { ...entry, previousId: current || null };
+}
+
+/**
+ * Förnya ett eget varumärkes ålder: hon arbetade i det eller kom tillbaka till
+ * det. Utan det räknades horisonten från första importen, och en butik hon
+ * ändrade i går kunde försvinna ur väljaren. Tyst no-op för okänt id.
+ */
+export function touchGuestBrand(id = getGuestWorkspaceId()) {
+  if (!id) return;
+  const list = readRegistry();
+  if (!list.some((b) => b.id === id)) return;
+  writeRegistry(list.map((b) => (b.id === id ? { ...b, at: Date.now() } : b)));
 }
 
 /** Byt till ett eget varumärke. Anroparen laddar om — stores hydrerar vid init. */

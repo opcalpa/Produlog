@@ -636,8 +636,26 @@ export async function runIngestIntent(token, cls, payload = {}) {
       }
     } catch { /* eget varumärke är en förbättring, aldrig ett villkor för import */ }
     try {
-      captureIngestSnapshot({ kind: token, host: hostOfUrl(url), guestBrandId: createdBrand?.id || null });
+      captureIngestSnapshot({
+        kind: token, host: hostOfUrl(url),
+        guestBrandId: createdBrand?.id || null,
+        previousGuestBrandId: createdBrand?.previousId || null,
+      });
     } catch { /* aldrig blockera en inläsning för en ångra-kopia */ }
+    // 🔑 BUTIK → ANNAN BUTIK: börja rent (kort `adopt-one-brand-per-shop`).
+    // Stores i minnet bär fortfarande förra butikens identitet, och
+    // efter-import-dörrarna skriver medvetet aldrig över ett satt värde
+    // (loggan, sidhuvudet, grupperingen). Utan nollställningen fick Galo
+    // Goatlanes logga och "goatlane.com" i sidhuvudet. Samma nollställning som
+    // demo-onboardingen gör; förra butiken ligger orörd under sitt eget prefix.
+    // Demo → första egna butik (ingen previousId) beter sig som förut.
+    if (createdBrand?.previousId) {
+      try {
+        useProfileStore.getState().resetForGuest?.();
+        useCatalogPageStore.getState().resetPagesForGuest?.();
+        useCatalogPageStore.getState().loadCatalogState({ documentStyles: {}, overrides: {} });
+      } catch { /* en ofullständig nollställning får aldrig stoppa inläsningen */ }
+    }
   }
 
   try {
