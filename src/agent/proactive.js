@@ -48,26 +48,9 @@ export function buildProactiveSuggestions(t) {
     });
   }
 
-  // 1. Priskolumn med tomma celler → tips med antal + exempel.
-  const priceIdx = headers.findIndex((h) => isPriceHeader(h));
-  if (priceIdx >= 0 && rows.length) {
-    const missing = rows.filter((r) => !String(r.cells[priceIdx] ?? '').trim() && !r.hidden);
-    if (missing.length) {
-      // Exempelnamnen ska vara produkternas RIKTIGA namn, inte kolumn 0
-      // (som ofta är en Artikel/SKU-kolumn i importerad data). Namnlösa
-      // rader faller tillbaka på artikelnumret — "t.ex. —, —" hjälper ingen.
-      const nameIdx = nameColumnIndex(headers);
-      const skuIdx = headers.findIndex((h) => SKU_PATTERNS.test((h.name || '').trim()));
-      const names = missing.slice(0, 3).map((r) =>
-        String(r.cells[nameIdx >= 0 ? nameIdx : 0] ?? '').trim()
-        || (skuIdx >= 0 ? String(r.cells[skuIdx] ?? '').trim() : '')
-        || '—').join(', ');
-      tips.push({
-        text: t(missing.length === 1 ? 'assistantTipMissingPricesOne' : 'assistantTipMissingPrices', missing.length, names),
-        target: 'add-row',
-      });
-    }
-  }
+  // 1. (Saknade priser låg här fram till 2026-11-01. Hälsoraden ovanför
+  // tabellen säger det nu där hon tittar, och filtrerar till raderna —
+  // kort `tbl-health-strip`: raden ERSÄTTER tipset, den lägger inte till.)
 
   // 2. Ingen kategorisignal alls (varken roll ELLER legacy type='category')
   // men en kolumn som HETER kategori finns → riktigt actionable förslag

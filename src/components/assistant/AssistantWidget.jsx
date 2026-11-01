@@ -310,6 +310,22 @@ export default function AssistantWidget() {
 
   const enabled = isAssistantEnabled();
 
+  // En yta utanför Kaisa (hälsoraden i tabellen) ber henne om något: öppna
+  // panelen med frågan FÖRIFYLLD, inte skickad. Hon ser vad som ska hända och
+  // trycker själv; AI-anropet sker först då.
+  useEffect(() => {
+    const onAsk = (e) => {
+      const text = e.detail?.text;
+      if (!text) return;
+      setOpen(true);
+      setInput(text);
+      setTimeout(() => inputRef.current?.focus(), 50);
+    };
+    window.addEventListener('produlog:kaisa-ask', onAsk);
+    return () => window.removeEventListener('produlog:kaisa-ask', onAsk);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   // Auto-scroll till senaste meddelandet + fokus på fältet när panelen öppnas.
   useEffect(() => {
     if (open) inputRef.current?.focus();

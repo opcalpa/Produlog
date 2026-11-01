@@ -63,6 +63,10 @@ export const FUNNEL = {
   // PostHog project is shared with Renofine, which owns plain `onboarding_*`.
   // { step, mode }
   ONBOARDING_STEP: 'produlog_onboarding_step',
+  // Hälsoraden ovanför tabellen (kort `tbl-health-strip`): visad, en del
+  // klickad (= filtrera), eller "Låt Kaisa korta dem".
+  // { action: 'shown' | 'filter' | 'kaisa', id?, count? }
+  TABLE_HEALTH: 'produlog_table_health',
 };
 
 export function trackActivation(event, props = {}) {

@@ -11,7 +11,9 @@ import UploadAndCreateColumnModal from './UploadAndCreateColumnModal';
 import { useT } from '../../i18n/useI18n';
 import { parseNumeric, parseDate, isNumericType } from '../../utils/formatCell';
 import { buildColumnGroups } from '../../utils/langVariants';
-import { candidatesFor } from '../../lib/imageResolve';
+import { tableHealth, rowMissingImage, mainImageColumnIndex, FILTER_EMPTY, FILTER_LONG, FILTER_MISSING_IMAGE, LONG_DESCRIPTION_CHARS } from '../../lib/tableHealth';
+import TableHealthStrip from './TableHealthStrip';
+import { trackActivation, FUNNEL } from '../../lib/activation';
 import { CATEGORY_ROLES, categoryLevelLabel, levelOfRole } from '../../lib/categoryLevels';
 import { findDuplicateSkus } from '../../lib/skuBuilder';
 
@@ -633,14 +635,13 @@ export default function DataTable({
           const idx = Number(ci);
           const header = headers[idx];
           // "Only rows missing an image for this role" QA filter.
-          if (filterVal === '__missing__') {
+          if (filterVal === FILTER_MISSING_IMAGE) {
             if (!header || header.type !== 'image-library') return true;
-            const cellVal = row.cells[idx] ?? '';
-            const hasUrl = typeof cellVal === 'string' && /^https?:\/\//i.test(cellVal.trim());
-            if (hasUrl) return false; // a pasted URL counts as having an image
-            const rowSku = skuColumnIndex >= 0 ? String(row.cells[skuColumnIndex] ?? '').trim() : '';
-            return candidatesFor(missingImgs[ci] || [], 'sku', rowSku, header.imageRole).length === 0;
+            return rowMissingImage(row, idx, header, missingImgs[ci], skuColumnIndex);
           }
+          // Hälsoradens filter: tomma celler, och texter längre än kortet visar.
+          if (filterVal === FILTER_EMPTY) return !String(row.cells[idx] ?? '').trim();
+          if (filterVal === FILTER_LONG) return String(row.cells[idx] ?? '').trim().length > LONG_DESCRIPTION_CHARS;
           const cell = (row.cells[idx] ?? '').toLowerCase();
           return cell.includes(filterVal.toLowerCase().trim());
         })
@@ -759,6 +760,26 @@ export default function DataTable({
     dragFromIndex.current = null;
     setDragOverIndex(null);
   }
+
+  // Hälsoraden (kort `tbl-health-strip`): räknas över HELA tabellen, inte
+  // det filtrerade urvalet, så siffrorna står still medan hon filtrerar.
+  const [healthActiveId, setHealthActiveId] = useState(null);
+  const healthItems = useMemo(() => {
+    const imgIdx = mainImageColumnIndex(headers);
+    return tableHealth(headers, rows, {
+      imagesForImageColumn: imgIdx >= 0 ? imagesForColumn(folders, headers[imgIdx]) : [],
+      skuColumnIndex,
+    });
+  }, [headers, rows, folders, skuColumnIndex]);
+  // Ett filter hon själv ändrat i kolumnmenyn är inte längre hälsoradens.
+  useEffect(() => {
+    if (!healthActiveId) return;
+    const x = healthItems.find((h) => h.id === healthActiveId);
+    // Allt lagat medan filtret stod på: släpp filtret, annars står tabellen tom.
+    if (!x) { setColumnFilters({}); setHealthActiveId(null); return; }
+    const own = x && columnFilters[x.colIndex] === x.filter && Object.values(columnFilters).filter((v) => v && v.trim()).length === 1;
+    if (!own) setHealthActiveId(null);
+  }, [columnFilters, healthItems, healthActiveId]);
 
   const hasActiveFilters =
     searchQuery.trim() ||
@@ -1227,6 +1248,21 @@ export default function DataTable({
           )}
         </div>
       )}
+      <TableHealthStrip
+        items={healthItems}
+        activeId={healthActiveId}
+        onShown={(items) => trackActivation(FUNNEL.TABLE_HEALTH, { action: 'shown', ids: items.map((x) => x.id) })}
+        onFilter={(x) => {
+          trackActivation(FUNNEL.TABLE_HEALTH, { action: 'filter', id: x.id, count: x.count });
+          setColumnFilters({ [x.colIndex]: x.filter });
+          setHealthActiveId(x.id);
+        }}
+        onClear={() => { setColumnFilters({}); setHealthActiveId(null); }}
+        onKaisa={(x) => {
+          trackActivation(FUNNEL.TABLE_HEALTH, { action: 'kaisa', id: x.id, count: x.count });
+          window.dispatchEvent(new CustomEvent('produlog:kaisa-ask', { detail: { text: t('assistantPresetShortenCmd') } }));
+        }}
+      />
       {/* Bulk edit bar */}
       {someSelected && (
         <div
