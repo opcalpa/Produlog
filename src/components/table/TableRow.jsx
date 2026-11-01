@@ -4,6 +4,7 @@ import useWorkspaceStore from '../../store/useWorkspaceStore';
 import useGuestModal from '../../store/useGuestModal';
 import ImageCell from './ImageCell';
 import ImageLibraryCell from './ImageLibraryCell';
+import { isClamped, imageUrlsOf } from './cellDisplay';
 import ConfirmDialog from './ConfirmDialog';
 import AccessoryPicker from './AccessoryPicker';
 import { isAccessoryRole } from '../../lib/accessoryColumns';
@@ -235,6 +236,7 @@ export default function TableRow({ row, headers, skuColumnIndex, duplicateSkus, 
           return <td key={header.id} className="border" style={{ width: 18, minWidth: 18, padding: 0, background: 'var(--bg-2)' }} />;
         }
         const hasWidth = columnWidths?.[ci];
+        const clamped = isClamped(header, hasWidth);
         const isPinned = pinnedColumn === ci;
         const isActiveCell = activeCell && activeCell.rowId === row.id && activeCell.colIndex === ci;
         const isCellSelected = selectedCells?.has(`${row.id}:${ci}`);
@@ -277,11 +279,14 @@ export default function TableRow({ row, headers, skuColumnIndex, duplicateSkus, 
             }}
           >
             {header.type === 'image-library' ? (() => {
-              const cellVal = row.cells[ci] ?? '';
-              const looksLikeUrl = typeof cellVal === 'string' && /^https?:\/\//i.test(cellVal.trim());
+              // En cell kan bära flera adresser ("Fler bilder" ur en butik):
+              // första visas, resten räknas. Hela listan som EN adress gav ett
+              // tomt plus (mätt 2026-11-01).
+              const urls = imageUrlsOf(row.cells[ci] ?? '');
               return (
                 <ImageLibraryCell
-                  matchValue={looksLikeUrl ? cellVal : sku}
+                  matchValue={urls.length ? urls[0] : sku}
+                  extraCount={urls.length > 1 ? urls.length - 1 : 0}
                   folderId={header.imageType}
                   matchField="sku"
                   roleFilter={header.imageRole || undefined}
@@ -325,9 +330,9 @@ export default function TableRow({ row, headers, skuColumnIndex, duplicateSkus, 
             ) : (
               <>
                 <span
-                  className={`block ${hasWidth ? 'truncate' : ''} ${isNumericType(header.type) ? 'text-right tabular-nums' : ''}`}
+                  className={`${clamped ? 'pl-cell-clamp' : 'block'} ${hasWidth ? 'truncate' : ''} ${isNumericType(header.type) ? 'text-right tabular-nums' : ''}`}
                   style={isDupSku ? { color: '#b45309' } : undefined}
-                  title={isDupSku ? t('duplicateSkuWarn') : undefined}
+                  title={isDupSku ? t('duplicateSkuWarn') : (clamped && String(row.cells[ci] ?? '').length > 90 ? String(row.cells[ci]) : undefined)}
                 >
                   {isDupSku && <span className="mr-1">⚠</span>}
                   {formatCellValue(row.cells[ci] ?? '', header)}

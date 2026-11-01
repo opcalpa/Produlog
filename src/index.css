@@ -295,3 +295,16 @@ table[data-style-target]::before,
 .pl-design-canvas [data-element-id]:hover::after {
   opacity: 1;
 }
+
+/* Tabellcell: lång text klipps efter två rader som standard (kort
+   tbl-import-first-view). Maxbredden behövs för att kolumnen utan satt bredd
+   annars tar textens hela radlängd som sin bredd. */
+.pl-cell-clamp {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+  max-width: 22rem;
+  overflow-wrap: anywhere;
+}

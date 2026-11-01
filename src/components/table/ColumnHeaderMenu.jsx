@@ -4,6 +4,7 @@ import { useT } from '../../i18n/useI18n';
 import { IMAGE_ROLES, IMAGE_ROLE_GROUPS } from '../../utils/imageAnalyzer';
 import { CATEGORY_ROLES, categoryLevelLabel, isCategoryRole, levelOfRole } from '../../lib/categoryLevels';
 import { ACCESSORY_ROLE, isAccessoryRole } from '../../lib/accessoryColumns';
+import { CLAMPABLE_TYPES } from './cellDisplay';
 
 // Curated column-marker palette — muted tones that tint without shouting
 // (the data must stay readable through the tint). Shared with the group tab.
@@ -41,6 +42,7 @@ export default function ColumnHeaderMenu({
   filterValue,
   onFilterChange,
   onSetColor,
+  onSetTextDisplay,
   // column-groups skiva 4 (alla valfria — grupper tvingas aldrig)
   canGroupSelection = 0,   // >0 = antal markerade att gruppera under denna kolumn
   onGroupSelected,
@@ -294,6 +296,18 @@ export default function ColumnHeaderMenu({
         {isPinned ? t('unpinColumn') : t('pinColumn')}
         {isPinned && <span className="ml-auto text-indigo-500">✓</span>}
       </button>
+
+      {/* Lång text klipps efter två rader som standard (kort
+          `tbl-import-first-view`); här väljer hon att se allt, eller tillbaka. */}
+      {onSetTextDisplay && CLAMPABLE_TYPES.has(header.type || 'text') && (
+        <button
+          onClick={() => { onSetTextDisplay(colIndex, header.textDisplay === 'full' ? null : 'full'); onClose(); }}
+          className="w-full flex items-center gap-2 px-3 py-1.5 text-left text-gray-700 hover:bg-gray-50"
+        >
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 6h16M4 12h16M4 18h10" /></svg>
+          {header.textDisplay === 'full' ? t('columnClampText') : t('columnShowFullText')}
+        </button>
+      )}
 
       {/* column-groups skiva 3: färgmarkera kolumnen. Kurerade dämpade toner
           (samma familj som tabellens övriga chrome) + "ingen". Färgen tonar

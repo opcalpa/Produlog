@@ -55,7 +55,7 @@ export default function TableHeader({
   hasGroupChildren = false,
 }) {
   const t = useT();
-  const { updateHeader, updateHeaderType, removeColumn, setHeaderRole, toggleColumnHidden, setHeaderColor, ungroupColumn, dissolveGroup } = useTableStore();
+  const { updateHeader, updateHeaderType, removeColumn, setHeaderRole, toggleColumnHidden, setHeaderColor, setHeaderTextDisplay, ungroupColumn, dissolveGroup } = useTableStore();
   const rows = useTableStore((s) => s.rows);
   const headers = useTableStore((s) => s.headers);
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -260,6 +260,7 @@ export default function TableHeader({
           filterValue={filterValue}
           onFilterChange={onFilterChange}
           onSetColor={(ci, color) => setHeaderColor(ci, color)}
+          onSetTextDisplay={(ci, mode) => setHeaderTextDisplay(ci, mode)}
           canGroupSelection={canGroupSelection}
           onGroupSelected={onGroupSelected}
           isGroupedMember={!!header.groupOf}

@@ -10,7 +10,7 @@ import { resolveHeroImage } from '../../lib/imageResolve';
 // would otherwise fail a strict regex.
 const URL_RE = /^https?:\/\/\S+$/i;
 
-export default function ImageLibraryCell({ matchValue, folderId, matchField = 'sku', roleFilter, onPreview, block = false }) {
+export default function ImageLibraryCell({ matchValue, folderId, matchField = 'sku', roleFilter, onPreview, block = false, extraCount = 0 }) {
   const t = useT();
   const folders = useImageStore((s) => s.folders);
   const addImage = useImageStore((s) => s.addImage);
@@ -124,24 +124,37 @@ export default function ImageLibraryCell({ matchValue, folderId, matchField = 's
   if (isDirectUrl) {
     const trimmed = matchValue.trim();
     return (
-      <button
-        onClick={() => onPreview?.({ src: trimmed, name: trimmed.split('/').pop()?.split('?')[0] || 'image' })}
-        onDragOver={handleCellDragOver}
-        onDragLeave={handleCellDragLeave}
-        onDrop={handleCellDrop}
-        className={`${frameCls} bg-gray-50`}
-        style={dropHover ? { borderColor: 'var(--accent)', boxShadow: '0 0 0 2px var(--accent-tint)' } : { borderColor: '#e5e7eb' }}
-        title={trimmed}
-      >
-        <img
-          src={trimmed}
-          alt=""
-          className={imgCls}
-          style={imgStyle}
-          loading="lazy"
-          onError={(e) => { e.currentTarget.style.opacity = '0.2'; }}
-        />
-      </button>
+      <div className={block ? 'relative block w-full' : 'relative inline-block'}>
+        <button
+          onClick={() => onPreview?.({ src: trimmed, name: trimmed.split('/').pop()?.split('?')[0] || 'image' })}
+          onDragOver={handleCellDragOver}
+          onDragLeave={handleCellDragLeave}
+          onDrop={handleCellDrop}
+          className={`${frameCls} bg-gray-50`}
+          style={dropHover ? { borderColor: 'var(--accent)', boxShadow: '0 0 0 2px var(--accent-tint)' } : { borderColor: '#e5e7eb' }}
+          title={trimmed}
+        >
+          <img
+            src={trimmed}
+            alt=""
+            className={imgCls}
+            style={imgStyle}
+            loading="lazy"
+            onError={(e) => { e.currentTarget.style.opacity = '0.2'; }}
+          />
+        </button>
+        {/* Fler adresser i samma cell: räknas, inte väljbara här (de är inte
+            biblioteksbilder förrän de speglats). */}
+        {extraCount > 0 && (
+          <span
+            className="absolute -bottom-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full text-[10px] font-semibold flex items-center justify-center border border-white shadow-sm"
+            style={{ background: 'var(--accent)', color: '#0a0a0a' }}
+            title={t('cellMoreImages', extraCount)}
+          >
+            +{extraCount}
+          </span>
+        )}
+      </div>
     );
   }
 

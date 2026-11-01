@@ -323,6 +323,19 @@ const useTableStore = create(withMetaKeyMigration((set, get) => ({
     persist(get);
   },
 
+  // Hur långa texter visas i tabellen (kort `tbl-import-first-view`).
+  // Standard (ingen nyckel) = klipp efter två rader; 'full' = visa allt.
+  // Ren visning: cellens innehåll rörs aldrig.
+  setHeaderTextDisplay(colIndex, mode) {
+    const nextHeaders = get().headers.map((h, i) => {
+      if (i !== colIndex) return h;
+      const { textDisplay: _drop, ...rest } = h;
+      return mode === 'full' ? { ...rest, textDisplay: 'full' } : rest;
+    });
+    set({ headers: nextHeaders });
+    persist(get);
+  },
+
   addColumn() {
     const { headers, rows } = get();
     const newHeader = { id: genId(), name: `Column ${headers.length + 1}`, type: 'text' };
