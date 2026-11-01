@@ -44,7 +44,47 @@ function loadFromStorage() {
   return null;
 }
 
+// ── Ångra i tabellen (kort `tbl-undo-via-undobus`) ──────────────────────
+//
+// Före 2026-11-01 fanns bara ett steg för klistra/fyll/klipp. Radera rad eller
+// kolumn, typbyte, import, inspektorns fält: inget gick att ångra. Kortet
+// föreslog katalogens undoBus, men den finns bara medan katalogsidan är
+// monterad; på tabellsidan är den en tyst no-op. Därför en egen historik här.
+//
+// Varje skrivande action gör `set(...)` och sedan `persist(get)`. Det är den
+// enda chokepunkten, så historiken bokförs DÄR: prenumerationen nedan minns
+// tillståndet före första ändringen, och persist lägger det på stacken. Ingen
+// av de ~40 actions behövde röras. En ändring som INTE sparas (demo-seeden,
+// varumärkesbyte via setState) är ett byte av tabell, inte en redigering: då
+// töms historiken, så Cmd+Z aldrig hoppar tillbaka till ett annat varumärke.
+const DATA_KEYS = ['headers', 'rows', 'categoryImages', 'categoryDescriptions', 'collectionImages', 'collectionDescriptions'];
+const HISTORY_LIMIT = 50;
+const COALESCE_MS = 1500;
+const history = { past: [], future: [] };
+let preAction = null;      // data före första ändringen sedan senaste persist
+let applyingHistory = false;
+let coalesceKey = null;    // samma cell skriven tecken för tecken = ETT steg
+
+const dataOf = (s) => Object.fromEntries(DATA_KEYS.map((k) => [k, s[k]]));
+const dataChanged = (a, b) => DATA_KEYS.some((k) => a[k] !== b[k]);
+
+function recordHistory() {
+  if (applyingHistory || !preAction) { preAction = null; coalesceKey = null; return; }
+  const top = history.past[history.past.length - 1];
+  const now = Date.now();
+  if (coalesceKey && top?.key === coalesceKey && now - top.at < COALESCE_MS) {
+    top.at = now; // fortsatt skrivande i samma cell: behåll det äldsta före-läget
+  } else {
+    history.past.push({ data: preAction, key: coalesceKey, at: now });
+    if (history.past.length > HISTORY_LIMIT) history.past.shift();
+  }
+  history.future = [];
+  preAction = null;
+  coalesceKey = null;
+}
+
 function persist(get) {
+  recordHistory();
   const { headers, rows, categoryImages, categoryDescriptions, collectionImages, collectionDescriptions } = get();
   const data = { headers, rows, categoryImages, categoryDescriptions, collectionImages, collectionDescriptions };
   const key = wsKey(BASE_KEYS.table);
@@ -117,6 +157,26 @@ const useTableStore = create(withMetaKeyMigration((set, get) => ({
   // Fas 2's per-collection intro pages will read from these same slices.
   collectionImages: stored?.collectionImages ?? {},
   collectionDescriptions: stored?.collectionDescriptions ?? {},
+
+  /** Ångra senaste ändringen i tabellen. Returnerar false när inget finns. */
+  undo() {
+    const entry = history.past.pop();
+    if (!entry) return false;
+    history.future.push({ data: dataOf(get()), key: null, at: Date.now() });
+    applyingHistory = true;
+    try { set(entry.data); persist(get); } finally { applyingHistory = false; }
+    return true;
+  },
+
+  /** Gör om det senast ångrade. Returnerar false när inget finns. */
+  redo() {
+    const entry = history.future.pop();
+    if (!entry) return false;
+    history.past.push({ data: dataOf(get()), key: null, at: Date.now() });
+    applyingHistory = true;
+    try { set(entry.data); persist(get); } finally { applyingHistory = false; }
+    return true;
+  },
 
   setHeaders(headers) {
     set({ headers });
@@ -196,6 +256,7 @@ const useTableStore = create(withMetaKeyMigration((set, get) => ({
       return editedRow;
     });
     set({ rows: next });
+    coalesceKey = `cell:${rowId}:${colIndex}`;
     persist(get);
     autoImportUrlToLibrary(get().headers, colIndex, value, editedRow);
   },
@@ -936,5 +997,19 @@ const useTableStore = create(withMetaKeyMigration((set, get) => ({
     return { added: addCols.length, matched, skipped };
   },
 })));
+
+useTableStore.subscribe((state, prev) => {
+  if (applyingHistory || !dataChanged(state, prev)) return;
+  if (preAction) return;
+  preAction = dataOf(prev);
+  // Kom ingen persist i samma tur var det inte en redigering utan ett byte av
+  // tabell (seed, varumärke): töm historiken i stället för att bokföra.
+  queueMicrotask(() => {
+    if (preAction) { preAction = null; history.past = []; history.future = []; }
+  });
+});
+
+/** Finns det något att ångra/göra om? (för knappar och tester) */
+export const tableHistoryState = () => ({ canUndo: history.past.length > 0, canRedo: history.future.length > 0 });
 
 export default useTableStore;

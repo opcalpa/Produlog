@@ -789,12 +789,16 @@ export default function DataTable({
     clearTimeout(cellFlashTimer.current);
     cellFlashTimer.current = setTimeout(() => { setCellFlash(''); setCellFlashUndo(false); }, showUndo ? 4000 : 1800);
   }
+  // Ångra går genom tabellstorens historik (kort `tbl-undo-via-undobus`):
+  // varje ändring, inte bara klistra/fyll/klipp. Knappen i flash-raden och
+  // Cmd+Z gör samma sak.
   function undoLastCellOp() {
-    const undo = lastCellOpRef.current;
-    if (!undo) return;
     lastCellOpRef.current = null;
-    setCells(undo);
-    flashCells('Undone');
+    if (useTableStore.getState().undo()) flashCells(t('tableUndone'));
+    else flashCells(t('tableNothingToUndo'));
+  }
+  function redoLastCellOp() {
+    if (useTableStore.getState().redo()) flashCells(t('tableRedone'));
   }
 
   // Visible (non-hidden) data column indices, in order — the columns a
@@ -1080,10 +1084,17 @@ export default function DataTable({
         return;
       }
 
-      // Undo (Cmd/Ctrl+Z): revert the last paste / fill / cut.
-      if (meta && (e.key === 'z' || e.key === 'Z') && lastCellOpRef.current) {
+      // Ångra (Cmd/Ctrl+Z) och gör om (Cmd/Ctrl+Shift+Z, Ctrl+Y): tabellens
+      // hela historik. Inmatningsfält har redan släppts av vakten ovan, så en
+      // öppen cell behåller webbläsarens egen ångra för texten.
+      if (meta && (e.key === 'z' || e.key === 'Z')) {
         e.preventDefault();
-        undoLastCellOp();
+        if (e.shiftKey) redoLastCellOp(); else undoLastCellOp();
+        return;
+      }
+      if (e.ctrlKey && !e.metaKey && (e.key === 'y' || e.key === 'Y')) {
+        e.preventDefault();
+        redoLastCellOp();
         return;
       }
 
@@ -1193,7 +1204,9 @@ export default function DataTable({
         <div
           className="pl-mono pl-caps"
           style={{
-            position: 'fixed', bottom: 18, left: '50%', transform: 'translateX(-50%)',
+            // Ovanför samtyckesraden när den visas: annars täckte den Ångra
+            // för varje förstagångsbesökare (mätt i e2e 2026-11-01).
+            position: 'fixed', bottom: 18 + (document.querySelector('[aria-label="Cookie consent"]')?.offsetHeight || 0), left: '50%', transform: 'translateX(-50%)',
             background: 'var(--accent)', color: 'var(--bg)', fontSize: 10, letterSpacing: '0.08em',
             padding: '7px 14px', borderRadius: 6, zIndex: 200, boxShadow: '0 6px 20px rgba(0,0,0,0.25)',
             pointerEvents: cellFlashUndo ? 'auto' : 'none', display: 'flex', alignItems: 'center', gap: 10,
@@ -1209,7 +1222,7 @@ export default function DataTable({
                 fontSize: 9, letterSpacing: '0.08em', padding: '3px 8px', borderRadius: 4, fontWeight: 600,
               }}
             >
-              ⌘Z Undo
+              {t('tableUndoButton')}
             </button>
           )}
         </div>
@@ -1229,11 +1242,13 @@ export default function DataTable({
           <button onClick={hideSelectedRows} className="transition-colors" style={{ color: 'var(--fg-2)' }}>{t('hideSelected')}</button>
           <button
             onClick={() => {
-              if (confirm(t('deleteRow'))) {
-                const { removeRow } = useTableStore.getState();
-                for (const id of selectedRows) removeRow(id);
-                clearSelection();
-              }
+              // EN handling = ETT ångra-steg (inte en per rad), och ingen grå
+              // systemruta: raderingen går att ångra direkt i flash-raden.
+              const n = selectedRows.size;
+              const { rows: all, setRows } = useTableStore.getState();
+              setRows(all.filter((r) => !selectedRows.has(r.id)));
+              clearSelection();
+              flashCells(t('tableRowsDeleted', n), true);
             }}
             className="transition-colors"
             style={{ color: 'var(--warn)' }}

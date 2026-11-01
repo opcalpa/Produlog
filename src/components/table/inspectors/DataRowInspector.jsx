@@ -204,7 +204,12 @@ export default function DataRowInspector({
             style={{ fontSize: 10, padding: '8px 10px', border: 0, color: 'var(--warn)', background: 'transparent', cursor: 'pointer' }}
             onClick={() => {
               if (confirm(t('deleteRow'))) {
-                if (selCount > 0) { for (const id of selectedRows) removeRow(id); onClearSelection(); }
+                // En handling = ett ångra-steg i tabellens historik.
+                if (selCount > 0) {
+                  const { rows, setRows } = useTableStore.getState();
+                  setRows(rows.filter((r) => !selectedRows.has(r.id)));
+                  onClearSelection();
+                }
                 else removeRow(cardRow.id);
               }
             }}
