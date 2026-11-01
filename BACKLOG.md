@@ -10939,7 +10939,7 @@ hypotes (Fable skrev, Opus mäter före första kodraden).
 
 ---
 id: tbl-import-first-view
-status: todo
+status: done
 priority: P1
 tags: [ui, table, ingest, wow]
 created: 2026-11-01
@@ -10961,11 +10961,17 @@ inte höjd i dag, men verifiera), och att ljust läge får samma klipp.
 **E2E:** importera fixture med 1500-teckens beskrivning → första radens höjd < 80 px, Bild-kolumnen
 synlig i viewporten utan horisontell scroll vid 1440 px.
 **End user:** hon läser in sin butik och ser 15 produkter med bild, namn och pris på första skärmen,
+**✅ Klart 2026-11-01 (Opus):** textkolumner utan satt bredd klipps efter två rader och max 22rem
+(`src/components/table/cellDisplay.js` + `.pl-cell-clamp`), valet "Visa hela texten i varje cell" i
+kolumnmenyn (`header.textDisplay`), bildcell med kommalista visar första + "+N". Mätt i e2e vid 1440 px:
+radhöjd 54 px (Normal) / 48 px (Kompakt), Bild-kolumnen slutar vid 758 px. **Receptet som föll:** att
+flytta bildkolumnen först behövdes inte, klippet räckte. Kortets "+4" var fel: "Fler bilder" bär bild
+2–5, alltså "+3". Kvar: rätt kolumnmenyn på högerklick i cell (del av `column-text-display-settings`).
 inte en textvägg.
 
 ---
 id: tbl-in-app-store-import-own-brand
-status: todo
+status: done
 priority: P1
 tags: [guest, ingest, bug, regression]
 created: 2026-11-01
@@ -10984,11 +10990,16 @@ anropa den från ImportFromUrlDialog FÖRE `importData`. Samma helper, inte en k
 **E2E:** på /demo med Maja aktiv: appens CSV-meny → importera butik → väljaren visar butiken, Maja
 orörd vid byte tillbaka, ångra tar tillbaka till Maja.
 **End user:** hon läser in sin butik inifrån appen och får ett eget varumärke, demot finns kvar ett
+**✅ Klart 2026-11-01 (Opus):** `beginStoreIngest()` i brandIngest delas av båda dörrarna.
+**Receptet höll till hälften:** varumärket skapades, men demoradens väljare ritades aldrig om (läser
+registret vid render, ingen prenumeration). Nu skickar `startOwnStoreBrand` en händelse som
+DemoBanner lyssnar på. Samma brist fanns på Kaisa-/klistra-in-vägen och är fixad där också. E2E:
+`tests/e2e/in-app-store-import-own-brand.spec.js`.
 klick bort, och "ångra" fungerar likadant som från startsidan.
 
 ---
 id: lib-store-images-survive-reload
-status: todo
+status: done
 priority: P1
 tags: [images, guest, ingest]
 created: 2026-11-01
@@ -11006,11 +11017,17 @@ biblioteket till kontot.
 **Form:** gästens eget varumärke (ws-prefix) ska persistera biblioteket som en inloggad (IDB under
 wsKey), bara demo-seedade varumärken ska vara flyktiga. Länkade adresser kostar ingen lagring.
 **End user:** hon läser in sin butik, laddar om, och bilderna finns kvar i Bilder, kopplade till rätt
+**✅ Klart 2026-11-01 (Opus).** Mätt först: `guestMode` sätts för ALLA gäster (även startsidans väg,
+OnboardingWizard:1775), så varje gäst tappade biblioteket. Nu sparar ett eget gästvarumärke biblioteket
+under sitt ws-prefix och läser tillbaka det i `enterGuestMode` (även den seedlösa
+`__onboarding_blank__`-vägen, som receptet missade). Ett nytt varumärke börjar med tomt bibliotek och
+nollade mapp-pekare. **Kvar (nytt hål):** claimen vid registrering flyttar inte biblioteket (det ligger
+i IDB, claimen läser localStorage).
 produkt.
 
 ---
 id: lib-trash-leaks-into-catalog
-status: todo
+status: done
 priority: P1
 tags: [images, bug, catalog]
 created: 2026-11-01
@@ -11025,6 +11042,26 @@ created: 2026-11-01
 och de fem kopiorna ersätts med den (klipp, skriv inte av). Enhetstest: slängd bild med samma SKU
 och nyare `createdAt` vinner INTE `pickHero`.
 **End user:** slänger hon en bild är den borta ur katalogen också, inte bara ur mappen.
+**✅ Klart 2026-11-01 (Opus):** `liveImagesOf()` i `lib/imageResolve`. Kortet räknade fem kopior,
+det fanns sex (formulärvyn) plus fyra ställen som läste trädet rått: bibliotekets tabellvy (visade
+slängda bilder!), täckningsfiltret, två heuristiker och autoPopulate. Alla filtrerar nu.
+
+---
+id: lib-claim-carries-library
+status: todo
+priority: P2
+tags: [images, guest, signup]
+created: 2026-11-01
+---
+## Registreringen tar med tabellen men inte bildbiblioteket
+**Mätt i kod 2026-11-01 (under `lib-store-images-survive-reload`):** `claimGuestWorkspace`
+(`src/lib/guestClaim.js`) läser tabell, katalog och profil ur localStorage. Gästens bibliotek
+ligger sedan i dag i IndexedDB under `ws-<gäst>-produlog-images`, och claimen läser det aldrig.
+Länkade butiksbilder återskapas troligen av speglingen när tabellen importeras; egna uppladdningar
+och taggningar tappas. **Mät först** vad som faktiskt saknas efter en registrering.
+**Form (hypotes):** claimen blir async för biblioteket, läser IDB-nyckeln och skriver via
+`loadSeedFolders` efter `importData`; kvittot säger hur många bilder som följde med.
+**End user:** hon registrerar sig och bilderna hon jobbat med finns kvar i kontot.
 
 ---
 id: tbl-health-strip
