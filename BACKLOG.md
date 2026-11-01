@@ -10931,3 +10931,285 @@ created: 2026-11-01
 2026-11-01 är att PDF:en ÄR smakprovet för gäster. Radera nyckeln, texten på båda språken och
 grenen i `usePersist`, så ingen session "kopplar in" den av misstag.
 **End user:** ingen ändring; den som exporterar utan konto fortsätter att få sin PDF.
+
+## Granskning tabell + bildbibliotek (Fable 2026-11-01) — `specs/granskning-tabell-bibliotek-2026-11-01.md`
+Domen i korthet: med snäll data håller tabellen; med en riktig butiksimport faller förstavyn, och
+biblioteket är en ö. Korten nedan är mätta i prod (goatlane.com som gäst). Varje "exakt fix" är en
+hypotes (Fable skrev, Opus mäter före första kodraden).
+
+---
+id: tbl-import-first-view
+status: todo
+priority: P1
+tags: [ui, table, ingest, wow]
+created: 2026-11-01
+---
+## Första vyn efter en butiksimport: bilden först, texten klippt, utan att hon rör något
+**Mätt (goatlane.com, 24 rader, 2026-11-01):** Normal täthet → första raden ~1000 px hög, EN produkt
+per skärm. Kompakt → beskrivningskolumnen ~800 px bred, Pris och Bild utanför skärmen. "Fler bilder"
+(kommaseparerad lista, 5 adresser) renderas som ett tomt plus.
+**Rot:** `TableRow.jsx:328` klipper bara när kolumnen har satt bredd (`hasWidth ? 'truncate' : ''`);
+importerade kolumner har ingen. `ImageLibraryCell` tar EN adress, inte en lista.
+**Lyfter `column-text-display-settings` (P2, Calles fynd 2026-09-07) till en DEFAULT:** valet i
+kolumnmenyn ska finnas, men defaulten för en textkolumn vars längsta cell > ~160 tecken är
+"klipp efter 2 rader" (`-webkit-line-clamp: 2`), i båda tätheterna. "Visa allt" blir valet.
+**Dessutom:** bildkolumnen med rollen Huvudbild läggs först efter namnet vid import
+(`ColumnReviewStep`/`importData`, kolumnordning), och en kommaseparerad bildcell visar första
+bilden + "+4". Tabellens visning får ALDRIG ändra cellens innehåll.
+**Mät först:** att line-clamp inte bryter radhöjds-mätningen i markering/kopiera (DataTable mäter
+inte höjd i dag, men verifiera), och att ljust läge får samma klipp.
+**E2E:** importera fixture med 1500-teckens beskrivning → första radens höjd < 80 px, Bild-kolumnen
+synlig i viewporten utan horisontell scroll vid 1440 px.
+**End user:** hon läser in sin butik och ser 15 produkter med bild, namn och pris på första skärmen,
+inte en textvägg.
+
+---
+id: tbl-in-app-store-import-own-brand
+status: todo
+priority: P1
+tags: [guest, ingest, bug, regression]
+created: 2026-11-01
+---
+## Appens butiksimport (CSV-menyn) går en annan väg än startsidans och skrev över Majas demo
+**Mätt 2026-11-01 i prod efter 9299b6d:** CSV → "Från butik / feed-adress" → goatlane.com → Tillämpa.
+Resultat: 24 rader i `produlog-data` (Majas basnyckel, inget `ws-`-prefix), `pl-guest-brands` = null,
+väljaren kvar på "Maja Linen Studio", claim `workspaceId: null`. Demot är överskrivet tills
+"Återställ demodata". Det är precis den manuella kontroll som bads om i förra svaret; den faller.
+**Rot:** `ImportFromUrlDialog.jsx:100-115` kör `importData` + `mirrorCsvImagesToLibrary` +
+`finishImport` direkt. Varumärkessteget bor bara i `brandIngest.js:631-660`
+(`startOwnStoreBrand` + nollställning + `captureIngestSnapshot`). Två dörrar, två sanningar.
+**Exakt fix (hypotes):** bryt ut `beginOwnStoreBrand(url)` ur brandIngest (rad 631-660: skapa
+varumärke om gäst, snapshot med previousId, nollställ profil/sidor/styles vid butik→butik) och
+anropa den från ImportFromUrlDialog FÖRE `importData`. Samma helper, inte en kopia.
+**E2E:** på /demo med Maja aktiv: appens CSV-meny → importera butik → väljaren visar butiken, Maja
+orörd vid byte tillbaka, ångra tar tillbaka till Maja.
+**End user:** hon läser in sin butik inifrån appen och får ett eget varumärke, demot finns kvar ett
+klick bort, och "ångra" fungerar likadant som från startsidan.
+
+---
+id: lib-store-images-survive-reload
+status: todo
+priority: P1
+tags: [images, guest, ingest]
+created: 2026-11-01
+---
+## Butiksimportens bilder finns inte i biblioteket efter en omladdning (gästvägen)
+**Mätt 2026-11-01:** efter goatlane-import i appen och omladdning av /demo/images: "Templates
+(example folders)", 0 bilder. Tabellen fungerar ändå (cellen bär adressen).
+**Rot:** `mirrorCsvImagesToLibrary` skriver i minnet; `useImageStore.persist()` är en no-op i
+`guestMode` (`useImageStore.js:162-166`), `hydrate()` likaså. Demo-seeden sätter `guestMode: true`
+(`useWorkspaceStore.js:115`).
+**Mät först:** gäller det även egna-varumärkes-vägen (startsidans dörr, `enterGuestMode('__onboarding_blank__')`)?
+Om `guestMode` inte sätts där persisteras biblioteket under `ws-<guest>-produlog-images` och kortet
+krymper till demo-brand-fallet. Om det sätts: samma tapp för varje gäst, och claimen tar aldrig med
+biblioteket till kontot.
+**Form:** gästens eget varumärke (ws-prefix) ska persistera biblioteket som en inloggad (IDB under
+wsKey), bara demo-seedade varumärken ska vara flyktiga. Länkade adresser kostar ingen lagring.
+**End user:** hon läser in sin butik, laddar om, och bilderna finns kvar i Bilder, kopplade till rätt
+produkt.
+
+---
+id: lib-trash-leaks-into-catalog
+status: todo
+priority: P1
+tags: [images, bug, catalog]
+created: 2026-11-01
+---
+## En slängd bild kan bli huvudbild i katalogen, synas i väljaren och räknas som "täckt"
+**Mätt i kod (grep `deletedAt`: 0 träffar i konsumenterna):** `useImageLookup.collectFromFolder`
+(`src/hooks/useImageLookup.js:~29-35`), `imageResolve.collectFolderImages` (`:56-82`),
+`LibraryPickerModal.collectAll` (`:7-14`), `ImageReplaceDialog.collectAll` (`:7-13`),
+`CatalogAssetsPanel.collectImages` (`:19-23`). Endast `FolderView` filtrerar. Store-kommentaren
+`useImageStore.js:225-227` påstår att `collectAllImages` är enda chokepointen; det stämmer inte.
+**Exakt fix:** EN exporterad `liveImagesOf(folders)` i store/imageResolve som filtrerar `deletedAt`,
+och de fem kopiorna ersätts med den (klipp, skriv inte av). Enhetstest: slängd bild med samma SKU
+och nyare `createdAt` vinner INTE `pickHero`.
+**End user:** slänger hon en bild är den borta ur katalogen också, inte bara ur mappen.
+
+---
+id: tbl-health-strip
+status: todo
+priority: P2
+tags: [table, kaisa, plg, ui]
+created: 2026-11-01
+---
+## En hälsorad ovanför tabellen: vad som saknas, i ord, med "låt Kaisa laga"
+Tabellen visar ingen hälsa utom dubbel-SKU. Kaisa kan fylla luckor, översätta, extrahera, skriva
+om (`AssistantWidget.jsx:567-720`) men ingen yta säger det där hon tittar.
+**Form:** en rad under verktygsraden, bara när något finns att säga: "3 produkter saknar pris ·
+6 beskrivningar är längre än katalogsidan rymmer · 2 saknar bild". Varje del är klickbar
+(= filtrera tabellen) och raden slutar med "Låt Kaisa föreslå" som öppnar Kaisa med intentionen
+förifylld. Deterministiska räkningar (0 credits) ur `proactive.js`-reglerna; AI först vid klick.
+Diff att godkänna, ångra, som i dag.
+**Vakter:** WOW-grinden (en promotad handling på raden), PLG-grinden (yta · gest · tillstånd ·
+mätning i `capabilities.js`). Raden ersätter Kaisas "proaktiva tips" vid tom tråd, inte lägger till.
+**End user:** hon ser direkt vad som fattas för en snygg katalog, och ett klick föreslår lösningen.
+
+---
+id: tbl-one-language-say-what-happens
+status: todo
+priority: P2
+tags: [copy, i18n, table, ui]
+created: 2026-11-01
+---
+## Tabellens verktygsrad: ett språk per skärm, och knappar som säger vad som händer
+**Mätt på en skärm (UI = EN, svensk demo-banner):** "PRODUCTS / 8 ROWS", "UNLOCKED", "CSV",
+"TOOLS", "NORMAL/COMPACT", "NOTHING SELECTED", "Click a row or cell to inspect it", "CATEGORIES",
+"Analyze columns", "SKU builder", "Import CSV", "Export CSV", "DUPLICATE ROW", "DELETE ROW",
+"Clear", "Delete selected", "Apply", "Copied N cells", ImportDialog-stegen; och "Dra för att
+flytta" på svenska i engelskt UI (`TableRow.jsx:~213`). Täcks inte av `editor-i18n-slice-4`.
+**Copy (copywriter-skillen, mamma-testet):** "UNLOCKED" → "Skriv direkt i cellerna: på";
+"CSV"-menyn → "Läs in / spara"; "TOOLS" → "Ordna"; "Analyze columns" → "Gissa kolumntyper
+igen"; "NORMAL/COMPACT" → ikon med titeln "Tätare rader"; "NOTHING SELECTED" → "Klicka på en
+produkt för att se allt om den". Samma lista för bibliotekets "Build catalog from folder",
+"Search Pixabay · mood & bg", "Auto-link SKUs", "Linked from a URL", "Expand/Collapse all".
+**End user:** varje knapp säger vad som händer när hon klickar, på det språk hon valt.
+
+---
+id: tbl-undo-via-undobus
+status: todo
+priority: P2
+tags: [table, undo, trust]
+created: 2026-11-01
+---
+## Tabellen har ingen ångra: koppla den till katalogens undoBus
+Enda ångra är ett steg för klistra/fyll/klipp/rensa (`DataTable.jsx:~777, 933-1071`). Radera
+rad/kolumn, typbyte, SKU-generatorn, CSV-import, massredigering, inspektorns fält: inget.
+`src/lib/undoBus.js` är katalogens (session 2026-08-27 slog ihop två stackar); tabellen är inte
+registrerad. Kaisa har egen snapshot-ångra (`agentSnapshot.js`).
+**Form:** store-wrapper som tar en snapshot av `{headers, rows, meta}` före varje muterande
+action (en entry per handling, inte per tangent: debounce på `updateCell` i inspektor/form) och
+registrerar i undoBus. Cmd+Z i tabellen går dit när ingen cell-draft är öppen.
+**End user:** Cmd+Z fungerar i tabellen som överallt annars.
+
+---
+id: tbl-header-type-change-keeps-meta
+status: todo
+priority: P2
+tags: [table, bug, data-loss]
+created: 2026-11-01
+---
+## Valutabyte på en grupperad eller dold kolumn tappar gruppen och döljningen tyst
+`updateHeaderType` (`useTableStore.js:~588`) bygger om headern som `{id, name, type}` + vald
+meta och tappar `hidden`, `color`, `groupOf`, `variantOf`, `lang`, `role`, `imageType`.
+`ColumnHeaderMenu` använder den för valuta, decimaler, datumformat och bildroll.
+**Fix:** `{ ...header, type, ...meta }` med explicit rensning av bara det som inte gäller den nya
+typen. Enhetstest: valutabyte på kolumn med `groupOf` + `hidden` behåller båda.
+**End user:** byter hon valuta försvinner inte språkgruppen hon byggde.
+
+---
+id: tbl-batch-cut-at-60-is-silent
+status: todo
+priority: P2
+tags: [kaisa, ai, honesty]
+created: 2026-11-01
+---
+## Kaisas fyll/översätt/extrahera tappar tyst allt över 60 rader
+Servern behåller de första 60 (`batch-rewrite/index.ts:224`), klienten delar inte upp och säger
+inget. Goatlanes orderark har 78 rader: 18 tappas utan ord.
+**Fix:** klienten delar i batchar om 60 och visar "1 av 2" i Kaisa-meddelandet, ELLER säger
+"jag tar de första 60 nu, säg till så fortsätter jag". Aldrig tyst.
+**End user:** hon vet alltid hur många rader som behandlades.
+
+---
+id: lib-upload-resize-and-cap
+status: todo
+priority: P2
+tags: [images, perf, storage]
+created: 2026-11-01
+---
+## Fem uppladdningsvägar läser rå fil utan tak; 200 iPhone-bilder blir ~800 MB JSON per skrivning
+Rå `readAsDataURL` utan gräns i `FolderView.jsx:446-466`, mappsläpp `:640-652`,
+`CatalogAssetsPanel.jsx:194-216`, `ImageLibraryCell.jsx:41-62`, `PageImagePicker` utan `maxSize`.
+Hela trädet skrivs om till IDB vid varje `addImage` (en per fil) och synkas till en jsonb-rad utan
+storleksvakt. Bara `AddImageDialog` skalar (1200 px). Två `resizeImage`-moduler
+(`src/utils` 1200 px returnerar objekt, `src/lib` 600 px returnerar sträng).
+**Fix:** EN `resizeImage` (behåll `src/utils`, 1600 px lång sida, JPEG q0.85, PNG bevaras bara
+om den har alfa), anropad från alla fem; filtak 25 MB med vänlig rad; `addImages` i batch (en
+persist per släpp). Mät: 50 bilder à 4 MB → JSON-storlek före/efter.
+**End user:** hon kan släppa hela fotomappen utan att appen blir seg eller molnet säger nej.
+
+---
+id: lib-no-native-prompts
+status: todo
+priority: P2
+tags: [images, ui, copy]
+created: 2026-11-01
+---
+## Biblioteket använder webbläsarens prompt/confirm/alert på tio ställen
+`ImagesPage.jsx:29` (ny mapp), `FolderView.jsx:398-436` (auto-länkning via `alert`, "välj mapp
+först"), `:679-697` (byt namn, ta bort), `:1264`, `FolderContextMenu.jsx:47-70`,
+`ImageContextMenu.jsx:84-96` (bakgrundsfel). Engelska texter i flera.
+**Fix:** samma `ConfirmDialog`/inline-namnfält som tabellen har; resultat som toast, inte alert.
+**End user:** inga grå systemrutor mitt i appen.
+
+---
+id: lib-product-first
+status: todo
+priority: P2
+tags: [images, ui, direction]
+created: 2026-11-01
+---
+## Biblioteket öppnar med produkterna och deras bilder, inte med fyra tomma mallmappar
+Mätt: första vyn för en ny användare är "Templates (example folders)" med fyra tomma mappar
+(`useImageStore.js:115-148` seed). Täckningsvyn säger det rätta ("8/8 SKU") men som en
+utvecklarpanel. Tolv roller i en rullgardin.
+**Riktning (specen §4):** standardvyn är produkt-först: en rad per produkt med dess bilder,
+huvudbilden markerad, "lägg till" på raden; en bild hon släpper på produkten hamnar där. Mappar
+och roller blir "Avancerat". Rollen sätts av modellen/filnamnet och visas som en etikett hon kan
+ändra. Mallmapparna seedas inte alls för ett tomt bibliotek.
+**Vakter:** skyddsräcke 1 (additivt: mappvyn finns kvar), WOW-grinden på förstavyn, PLG-grinden.
+Bygg EFTER de fyra P1-korten; detta är ett formbeslut, inte en bugg.
+**End user:** Bilder-sidan handlar om hennes produkter, inte om mappar.
+
+---
+id: tbl-perf-memo-and-persist
+status: todo
+priority: P3
+tags: [table, perf]
+created: 2026-11-01
+---
+## Mät tabellen på 100+ rader innan "stora kataloger" lovas
+Ingen virtualisering; `TableRow` inte memo:ad, nya closures per render (en markering ritar om alla
+rader); inspektor/form/radredigering kör `updateCell` per tangent och varje store-anrop gör
+`JSON.stringify` av hela tabellen till localStorage; massradering = N persists; sök utan debounce;
+`indexOf`-loopar i kopiera/klistra (O(n²)). **Mät först** med 200 rader × 12 kolumner: tid för
+markering, tangent i inspektorn, Cmd+A/Cmd+C. Åtgärda bara det som mäts över 100 ms.
+**End user:** 200 produkter känns lika snabbt som 8.
+
+---
+id: lib-small-fixes
+status: todo
+priority: P3
+tags: [images, cleanup]
+created: 2026-11-01
+---
+## Småfel i biblioteket, en lista
+· `hasAiKey()` (`aiImageAnalyzer.js:229`) kollar bara Supabase-URL → utloggade erbjuds "AI" och
+  får filnamnsheuristik; fråga bara inloggade.
+· Kommentaren `aiImageAnalyzer.js:3` säger Haiku 4.5; edge-funktionen kör Sonnet 5.
+· Fem kopior av `collectAll` (se `lib-trash-leaks-into-catalog`).
+· Död `handleAddSubfolder` (`FolderView.jsx:677-681`).
+· `ImageLibraryCell` med `imageType '__all__'` anropar `addImage('__all__')` som inte matchar en
+  mapp (`useImageStore.js:462-486`): uppladdning i cellen landar kanske ingenstans. **Mät i Chrome.**
+· Studio-bakgrund: `brand/soft` och `portrait/landscape` finns men UI skickar alltid `white, square`;
+  kvoten kontrolleras en gång före batch. Antingen tänd valen eller stryk koden.
+· Bibliotekets `<img>` saknar `onError`: död länk = grå ruta utan ord. Återanvänd
+  `useImageFailures`.
+· Ingen urklipps-paste av bild (`onPaste` finns inte).
+· SKU-kolumnen hittas med tre olika regex (`TablePage.jsx:~416`, `DataTable.jsx:462`,
+  `ImageContextMenu.jsx:46`, `CoverageView.jsx:33`); kortet `datatable-sku-canonical` täcker det.
+
+---
+id: tbl-tests-store-and-grid
+status: todo
+priority: P3
+tags: [table, test]
+created: 2026-11-01
+---
+## Ingen enhetstest för useTableStore, ingen e2e för kopiera/klistra, kolumnmenyn, formulärvyn
+Finns: tangentbordsscope, CSV-menyns ordning, kategori-metadata. Saknas: `useTableStore`-actions
+(importData, updateHeaderType, removeColumns, groupColumns index-remap), `skuBuilder.js`,
+`langVariants.js`, DataTable kopiera/klistra/fyll/ångra, SKU-generatorn, massradering, tomvyn.
+Skriv testerna i samma kort som fixarna ovan (varje `tbl-*` bär sitt test), plus en
+store-svit som grund.
