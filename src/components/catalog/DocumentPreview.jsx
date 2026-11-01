@@ -297,8 +297,22 @@ export default function DocumentPreview({
   // Reserve vertical space for master header + footer so paginators don't overflow
   const hasMasterHeader = !!(documentStyles?.showHeader && (documentStyles.headerContent || documentStyles.headerLogoEnabled));
   const hasMasterFooter = !!(documentStyles?.showFooter && documentStyles.footerContent);
-  const headerReserve = hasMasterHeader ? (documentStyles.headerHeight || 24) + 8 : 0;
-  const footerReserve = hasMasterFooter ? (documentStyles.footerHeight || 24) + 8 : 0;
+  // 🔑 RESERVEN MÅSTE OCKSÅ FLYTTA INNEHÅLLET. Fram till 2026-11-01 drog
+  // pagineringen av headerns höjd men sidans padding var bara pageMargin, så
+  // med en smal marginal låg sidhuvudet (och dess linje) OVANPÅ produkt-
+  // bilderna (Calle, Galo-importen). `headerPush` är hur långt innehållet
+  // måste ned för att gå fritt från sidhuvudets underkant; 0 när huvudet
+  // redan ryms i marginalen, så kataloger som såg rätt ut står still.
+  // Reserven blir aldrig mindre än förut — pagineringen ändras inte där den
+  // redan fungerade.
+  const headerPush = hasMasterHeader
+    ? Math.max(0, (documentStyles.headerOffset ?? 4) + (documentStyles.headerHeight || 24) + 8 - pageMargin)
+    : 0;
+  const footerPush = hasMasterFooter
+    ? Math.max(0, (documentStyles.footerOffset ?? 4) + (documentStyles.footerHeight || 24) + 8 - pageMargin)
+    : 0;
+  const headerReserve = hasMasterHeader ? Math.max((documentStyles.headerHeight || 24) + 8, headerPush) : 0;
+  const footerReserve = hasMasterFooter ? Math.max((documentStyles.footerHeight || 24) + 8, footerPush) : 0;
 
   // Lifestyle band (miljöbild-zon) — opt-in. Uniform footprint on every data
   // page: a vertical band narrows the measured/rendered content WIDTH, a
@@ -719,9 +733,7 @@ export default function DocumentPreview({
             const bandImage = showBand
               ? resolveLifestyleImage({ cfg: band, rows: entry.rows, headers, imageLookup, brandFallback })
               : null;
-            const dataPad = showBand
-              ? `${pageMargin + (band.edge === 'top' ? bandPx : 0)}px ${pageMargin + (band.edge === 'right' ? bandPx : 0)}px ${pageMargin + (band.edge === 'bottom' ? bandPx : 0)}px ${pageMargin + (band.edge === 'left' ? bandPx : 0)}px`
-              : `${pageMargin}px`;
+            const dataPad = `${pageMargin + headerPush + (showBand && band.edge === 'top' ? bandPx : 0)}px ${pageMargin + (showBand && band.edge === 'right' ? bandPx : 0)}px ${pageMargin + footerPush + (showBand && band.edge === 'bottom' ? bandPx : 0)}px ${pageMargin + (showBand && band.edge === 'left' ? bandPx : 0)}px`;
 
             return (
               <div
@@ -1128,9 +1140,7 @@ export default function DocumentPreview({
             const bandImage = showBand
               ? resolveLifestyleImage({ cfg: band, rows: entry.rows, headers, imageLookup, brandFallback })
               : null;
-            const dataPad = showBand
-              ? `${pageMargin + (band.edge === 'top' ? bandPx : 0)}px ${pageMargin + (band.edge === 'right' ? bandPx : 0)}px ${pageMargin + (band.edge === 'bottom' ? bandPx : 0)}px ${pageMargin + (band.edge === 'left' ? bandPx : 0)}px`
-              : `${pageMargin}px`;
+            const dataPad = `${pageMargin + headerPush + (showBand && band.edge === 'top' ? bandPx : 0)}px ${pageMargin + (showBand && band.edge === 'right' ? bandPx : 0)}px ${pageMargin + footerPush + (showBand && band.edge === 'bottom' ? bandPx : 0)}px ${pageMargin + (showBand && band.edge === 'left' ? bandPx : 0)}px`;
             return (
               <div style={{ position: 'relative', width: '100%', height: '100%', padding: entry.type === 'special' ? 0 : dataPad, overflow: 'hidden', backgroundColor: (entry.type === 'special' && entry.page?.customBg) || documentStyles?.catalogBgColor || '#ffffff' }}>
                 {showBand && (
