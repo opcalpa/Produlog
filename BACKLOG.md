@@ -11065,7 +11065,7 @@ och taggningar tappas. **Mät först** vad som faktiskt saknas efter en registre
 
 ---
 id: tbl-health-strip
-status: todo
+status: done
 priority: P2
 tags: [table, kaisa, plg, ui]
 created: 2026-11-01
@@ -11081,6 +11081,14 @@ Diff att godkänna, ångra, som i dag.
 **Vakter:** WOW-grinden (en promotad handling på raden), PLG-grinden (yta · gest · tillstånd ·
 mätning i `capabilities.js`). Raden ersätter Kaisas "proaktiva tips" vid tom tråd, inte lägger till.
 **End user:** hon ser direkt vad som fattas för en snygg katalog, och ett klick föreslår lösningen.
+**✅ Klart 2026-11-01 (Opus):** `src/lib/tableHealth.js` (ren, enhetstestad) + `TableHealthStrip.jsx`.
+Tre delar: saknar pris · saknar bild · beskrivningar längre än produktkortet visar (240 tecken, mätt
+mot PreviewCards klipp på 1–3 rader). Klick = filtrera (nya vaktposter `__empty__`/`__long__` bredvid
+`__missing__`), "Visa alla rader" släpper. **Ärlighet:** "Låt Kaisa korta dem" är den enda framhävda
+handlingen och visas bara när det finns långa texter; priser och bilder kan Kaisa inte hitta på.
+Kaisa öppnas med frågan förifylld, inte skickad (ny händelse `produlog:kaisa-ask`). Ersätter Kaisas
+pristips i `proactive.js` (WOW: raden ersätter, lägger inte till). Mätning: `FUNNEL.TABLE_HEALTH`
+(shown/filter/kaisa). Kvar: Kaisas förkortning tappar tyst rader över 60 (`tbl-batch-cut-at-60-is-silent`).
 
 ---
 id: tbl-one-language-say-what-happens
@@ -11104,7 +11112,7 @@ produkt för att se allt om den". Samma lista för bibliotekets "Build catalog f
 
 ---
 id: tbl-undo-via-undobus
-status: todo
+status: done
 priority: P2
 tags: [table, undo, trust]
 created: 2026-11-01
@@ -11118,6 +11126,13 @@ registrerad. Kaisa har egen snapshot-ångra (`agentSnapshot.js`).
 action (en entry per handling, inte per tangent: debounce på `updateCell` i inspektor/form) och
 registrerar i undoBus. Cmd+Z i tabellen går dit när ingen cell-draft är öppen.
 **End user:** Cmd+Z fungerar i tabellen som överallt annars.
+**✅ Klart 2026-11-01 (Opus).** **Receptet föll:** undoBus finns bara medan katalogsidan är monterad,
+på tabellsidan är den en no-op. Historiken bor i stället i `useTableStore` och bokförs i `persist()`
+(enda chokepunkten, ~40 actions orörda); samma cell skriven tecken för tecken = ett steg; ett tabellbyte
+utan persist (seed, varumärke) tömmer historiken. Cmd+Z / Cmd+Shift+Z / Ctrl+Y. "Radera markerade"
+är ett steg och ersätter systemrutan med Ångra i flash-raden (inspektorn behåller sin bekräftelse men
+är också ett steg). Fynd på vägen: samtyckesraden täckte flash-radens Ångra för varje förstagångs-
+besökare; raden lyfter sig nu över den. E2E `tests/e2e/table-undo.spec.js`.
 
 ---
 id: tbl-header-type-change-keeps-meta
