@@ -1758,6 +1758,14 @@ export default function OnboardingWizard({ onComplete, demoMode = false }) {
       if (demoMode) {
         useProfileStore.getState().resetForGuest?.();
         useCatalogPageStore.getState().resetPagesForGuest?.();
+        // 🔑 OCH KATALOGENS STILAR. resetPagesForGuest nollar sidorna men inte
+        // documentStyles, och seedPageHeader/seedChapters hoppar medvetet över
+        // ett redan satt sidhuvud eller en gruppering ("hennes val vinner").
+        // En andra inläsning i samma gästutrymme ärvde därför förra butikens
+        // sidhuvud: Galo-katalogen sa "goatlane.com" (Calle 2026-11-01).
+        // Tomt objekt = defaultDocumentStyles, samma start som en förstagångs-
+        // besökare; generateCatalog lägger mallen ovanpå direkt efter.
+        useCatalogPageStore.getState().loadCatalogState({ documentStyles: {}, overrides: {} });
         // Fresh image library each run: re-running the demo generate would
         // otherwise ADD a second "product images" folder on top of the first,
         // so the verify dialog asked about the same files twice (cowork fynd 4:
