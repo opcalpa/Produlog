@@ -73,8 +73,8 @@ tjänst och styrs av §2 och intervjukitet, inte av den här modellen.
 
 | Grind | Var | I dag | Under adoptionsfasen |
 |---|---|---|---|
-| Gäst: en butik åt gången | `guestBrands.startOwnStoreBrand` | andra importen ersätter den första | eget varumärke per butik → kort `adopt-one-brand-per-shop` |
-| Gäst: arbetet lever 24 h | `guestBrands`, `guestClaim`, `ingestSnapshot` `MAX_AGE_MS` | 24 h | 30 dagar → kort `adopt-guest-work-30-days` |
+| Gäst: en butik åt gången | `guestBrands.startOwnStoreBrand` | eget varumärke per butik (9299b6d) | ✅ klart, `adopt-one-brand-per-shop` |
+| Gäst: arbetet lever 24 h | `guestBrands`, `guestClaim`, `ingestSnapshot` `MAX_AGE_MS` | 30 dagar från senaste arbetet (9299b6d) | ✅ klart, `adopt-guest-work-30-days` |
 | Gäst: butiksimport | `ingest-store` `GUEST_LIMITS` | 5/dygn/IP | oförändrat (kostnadsskydd) |
 | Gäst: feed-import | `ingest-feed` `GUEST_LIMITS` | 10/dygn/IP | oförändrat |
 | Gäst: PDF-export | `render-pdf` släpper /demo | öppen | öppen; den döda grind-texten bort → kort `adopt-dead-export-gate` |
