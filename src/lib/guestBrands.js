@@ -16,6 +16,8 @@
 import { setGuestWorkspaceId, getGuestWorkspaceId, GUEST_WORK_MAX_AGE_MS } from './workspaceKey';
 
 const REGISTRY_KEY = 'pl-guest-brands';
+/** Skickas när ett nytt eget varumärke blivit aktivt utan omladdning. */
+export const GUEST_BRANDS_EVENT = 'produlog-guest-brands';
 // Samma horisont som gäst-claimen (GUEST_WORK_MAX_AGE_MS, 30 dagar sedan
 // 2026-11-01). Åldern räknas från senaste arbetet (`touchGuestBrand`), inte
 // från första importen: en butik hon ändrade i går ska inte försvinna ur
@@ -90,6 +92,10 @@ export function startOwnStoreBrand(host) {
   const entry = { id: newGuestId(), host: clean, at: Date.now() };
   writeRegistry([...readRegistry(), entry]);
   setGuestWorkspaceId(entry.id);
+  // Väljaren i demoraden läser registret vid render och har ingen egen
+  // prenumeration. Utan signalen stod den kvar på "Maja" efter en inläsning
+  // som inte laddar om sidan (appens CSV-meny, Kaisa, klistra in).
+  try { window.dispatchEvent(new Event(GUEST_BRANDS_EVENT)); } catch { /* ingen DOM */ }
   return { ...entry, previousId: current || null };
 }
 

@@ -1,3 +1,4 @@
+import { useEffect, useReducer } from 'react';
 import { useT } from '../../i18n/useI18n';
 import { BRAND_INDEX } from '../../data/demoSeeds';
 import useGuestModal from '../../store/useGuestModal';
@@ -5,7 +6,7 @@ import IngestUndoBar from '../ingest/IngestUndoBar';
 import { clearIngestSnapshot } from '../../lib/ingestSnapshot';
 import { clearGuestClaim, hasClaimableGuestWork } from '../../lib/guestClaim';
 import { trackActivation, FUNNEL } from '../../lib/activation';
-import { listGuestBrands, activateGuestBrand, leaveGuestBrand, activeGuestBrand, guestBrandLabel } from '../../lib/guestBrands';
+import { listGuestBrands, activateGuestBrand, leaveGuestBrand, activeGuestBrand, guestBrandLabel, GUEST_BRANDS_EVENT } from '../../lib/guestBrands';
 
 // Sentinelvärde, inte ett brand-id: väljaren är den enda menyn en gäst har, och
 // "tillbaka till demot" hör hemma bredvid "byt demo" snarare än i en egen knapp
@@ -14,6 +15,15 @@ const RESTORE = '__restore__';
 
 export default function DemoBanner() {
   const t = useT();
+
+  // Väljaren läser registret och pekaren direkt vid render. En inläsning som
+  // skapar ett eget varumärke utan att ladda om sidan signalerar det här, så
+  // väljaren visar butiken i stället för att stå kvar på demot.
+  const [, rerender] = useReducer((n) => n + 1, 0);
+  useEffect(() => {
+    window.addEventListener(GUEST_BRANDS_EVENT, rerender);
+    return () => window.removeEventListener(GUEST_BRANDS_EVENT, rerender);
+  }, []);
 
   let current = '';
   try { current = sessionStorage.getItem('produlog-demo-brand') || ''; } catch { /* ignore */ }

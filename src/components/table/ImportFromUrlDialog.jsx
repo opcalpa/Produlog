@@ -84,7 +84,7 @@ export default function ImportFromUrlDialog({ onClose, initialUrl = '' }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [initialUrl]);
 
-  const confirm = (finalHeaders) => {
+  const confirm = async (finalHeaders) => {
     // 🔑 EN IMPORT SOM BARA FYLLER TABELLEN GER INGEN KATALOG.
     //
     // Fram till 2026-09-01 slutade den här dörren på raden ovanför: produkterna
@@ -98,7 +98,19 @@ export default function ImportFromUrlDialog({ onClose, initialUrl = '' }) {
     // TOM TABELL = FÄRSK KATALOG. Bara då tänds sidor och sätts kapitel: den
     // som medvetet släckt sitt omslag och importerar om ska inte få det tänt
     // igen bakom ryggen. Måste läsas FÖRE importData skriver.
-    const fresh = (useTableStore.getState().rows || []).length === 0;
+    //
+    // Samma förberedelse som startsidans dörr, FÖRE första skrivningen: en gäst
+    // får ett eget varumärke (demot skrivs inte över), en ångra-kopia tas och
+    // butik → annan butik börjar rent. Ett nytt varumärke ÄR en färsk katalog,
+    // även om förra varumärkets rader fortfarande ligger i minnet.
+    let brand = null;
+    // Dynamisk import av samma skäl som i afterImport: brandIngest drar in hela
+    // avläsnings-stacken, och tabellens bundle ska inte bära den.
+    try {
+      const { beginStoreIngest } = await import('../../lib/brandIngest');
+      brand = await beginStoreIngest({ kind: 'ingestProducts', url: pending.origin });
+    } catch { /* importen går före */ }
+    const fresh = !!brand || (useTableStore.getState().rows || []).length === 0;
     importData(finalHeaders, pending.rows);
     try { mirrorCsvImagesToLibrary(finalHeaders, pending.rows); } catch { /* ignore */ }
     try {

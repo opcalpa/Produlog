@@ -594,6 +594,59 @@ export function ingestReceipt(result) {
   }
 }
 
+/**
+ * Allt som ska hända INNAN en butiksinläsning skriver något, för varje dörr
+ * (Kaisa/paste via runIngestIntent, och appens CSV-meny via
+ * ImportFromUrlDialog). Fram till 2026-11-01 bodde det bara här inne, och
+ * appens "Från butik" skrev rakt över Majas demo: inget eget varumärke, ingen
+ * ångra, väljaren kvar på Maja (kort `tbl-in-app-store-import-own-brand`).
+ * Två dörrar ska ge EN sanning. Returnerar det skapade varumärket eller null.
+ */
+export async function beginStoreIngest({ kind, url } = {}) {
+  // 🔑 GÄSTEN FÅR ETT EGET VARUMÄRKE INNAN NÅGOT SKRIVS.
+  //
+  // Kortet `ingest-url-into-own-brand-not-over-demo`: den som klistrar in sin
+  // butik på Majas demo vill se SIN butik, inte Maja med fel data — och
+  // demot ska finnas kvar ett klick bort. Att flippa utrymmet HÄR, före
+  // importData och applyDesignSpec, är det som gör demot orört: dess
+  // basnycklar skrivs helt enkelt inte mer.
+  //
+  // Ordningen mot snapshotten spelar roll åt andra hållet än man tror:
+  // snapshotten läser stores i MINNET, så den är identisk oavsett utrymme.
+  // Men den ska VETA att ett varumärke skapades, för då är "ångra hela
+  // inläsningen" inte en återställning av slices — det är att lämna det egna
+  // varumärket och låta demot komma tillbaka av sig självt.
+  let createdBrand = null;
+  try {
+    if (useWorkspaceStore.getState().isGuest) {
+      const { startOwnStoreBrand } = await import('./guestBrands');
+      createdBrand = startOwnStoreBrand(hostOfUrl(url));
+    }
+  } catch { /* eget varumärke är en förbättring, aldrig ett villkor för import */ }
+  try {
+    captureIngestSnapshot({
+      kind, host: hostOfUrl(url),
+      guestBrandId: createdBrand?.id || null,
+      previousGuestBrandId: createdBrand?.previousId || null,
+    });
+  } catch { /* aldrig blockera en inläsning för en ångra-kopia */ }
+  // 🔑 BUTIK → ANNAN BUTIK: börja rent (kort `adopt-one-brand-per-shop`).
+  // Stores i minnet bär fortfarande förra butikens identitet, och
+  // efter-import-dörrarna skriver medvetet aldrig över ett satt värde
+  // (loggan, sidhuvudet, grupperingen). Utan nollställningen fick Galo
+  // Goatlanes logga och "goatlane.com" i sidhuvudet. Samma nollställning som
+  // demo-onboardingen gör; förra butiken ligger orörd under sitt eget prefix.
+  // Demo → första egna butik (ingen previousId) beter sig som förut.
+  if (createdBrand?.previousId) {
+    try {
+      useProfileStore.getState().resetForGuest?.();
+      useCatalogPageStore.getState().resetPagesForGuest?.();
+      useCatalogPageStore.getState().loadCatalogState({ documentStyles: {}, overrides: {} });
+    } catch { /* en ofullständig nollställning får aldrig stoppa inläsningen */ }
+  }
+  return createdBrand;
+}
+
 // ── the intent runner ────────────────────────────────────────────────────
 // runIngestIntent(token, cls, payload) → a result object the UI turns into a
 // receipt/toast. `cls` is the classifyDrop result; payload = { file, files, url }.
@@ -615,47 +668,7 @@ export async function runIngestIntent(token, cls, payload = {}) {
   // Filsläpp (replaceTable/applyDesign) ligger utanför det här kortet — de har
   // samma hål och får ett eget kort hellre än ett halvgjort försök här.
   if (token === 'ingestProducts' || token === 'ingestBoth' || token === 'captureUrl') {
-    // 🔑 GÄSTEN FÅR ETT EGET VARUMÄRKE INNAN NÅGOT SKRIVS.
-    //
-    // Kortet `ingest-url-into-own-brand-not-over-demo`: den som klistrar in sin
-    // butik på Majas demo vill se SIN butik, inte Maja med fel data — och
-    // demot ska finnas kvar ett klick bort. Att flippa utrymmet HÄR, före
-    // importData och applyDesignSpec, är det som gör demot orört: dess
-    // basnycklar skrivs helt enkelt inte mer.
-    //
-    // Ordningen mot snapshotten spelar roll åt andra hållet än man tror:
-    // snapshotten läser stores i MINNET, så den är identisk oavsett utrymme.
-    // Men den ska VETA att ett varumärke skapades, för då är "ångra hela
-    // inläsningen" inte en återställning av slices — det är att lämna det egna
-    // varumärket och låta demot komma tillbaka av sig självt.
-    let createdBrand = null;
-    try {
-      if (useWorkspaceStore.getState().isGuest) {
-        const { startOwnStoreBrand } = await import('./guestBrands');
-        createdBrand = startOwnStoreBrand(hostOfUrl(url));
-      }
-    } catch { /* eget varumärke är en förbättring, aldrig ett villkor för import */ }
-    try {
-      captureIngestSnapshot({
-        kind: token, host: hostOfUrl(url),
-        guestBrandId: createdBrand?.id || null,
-        previousGuestBrandId: createdBrand?.previousId || null,
-      });
-    } catch { /* aldrig blockera en inläsning för en ångra-kopia */ }
-    // 🔑 BUTIK → ANNAN BUTIK: börja rent (kort `adopt-one-brand-per-shop`).
-    // Stores i minnet bär fortfarande förra butikens identitet, och
-    // efter-import-dörrarna skriver medvetet aldrig över ett satt värde
-    // (loggan, sidhuvudet, grupperingen). Utan nollställningen fick Galo
-    // Goatlanes logga och "goatlane.com" i sidhuvudet. Samma nollställning som
-    // demo-onboardingen gör; förra butiken ligger orörd under sitt eget prefix.
-    // Demo → första egna butik (ingen previousId) beter sig som förut.
-    if (createdBrand?.previousId) {
-      try {
-        useProfileStore.getState().resetForGuest?.();
-        useCatalogPageStore.getState().resetPagesForGuest?.();
-        useCatalogPageStore.getState().loadCatalogState({ documentStyles: {}, overrides: {} });
-      } catch { /* en ofullständig nollställning får aldrig stoppa inläsningen */ }
-    }
+    await beginStoreIngest({ kind: token, url });
   }
 
   try {
