@@ -32,6 +32,9 @@ async function importShop(page) {
   await page.keyboard.press('Enter');
   await page.getByRole('button', { name: /^(Tillämpa|Apply)$/ }).click();
   await expect(page.locator('tbody tr').filter({ hasText: 'Produkt 1' }).first()).toBeVisible({ timeout: 20_000 });
+  // Raderna kan synas innan rubrikraden fått importens kolumner (CI är
+  // långsammare, mätningen fångade bildRight: null). Vänta in Bild-rubriken.
+  await expect.poll(async () => (await measure(page)).bildRight, { timeout: 10_000 }).not.toBeNull();
 }
 
 async function measure(page) {
