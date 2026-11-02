@@ -11136,7 +11136,7 @@ besökare; raden lyfter sig nu över den. E2E `tests/e2e/table-undo.spec.js`.
 
 ---
 id: tbl-header-type-change-keeps-meta
-status: todo
+status: done
 priority: P2
 tags: [table, bug, data-loss]
 created: 2026-11-01
@@ -11149,9 +11149,15 @@ meta och tappar `hidden`, `color`, `groupOf`, `variantOf`, `lang`, `role`, `imag
 typen. Enhetstest: valutabyte på kolumn med `groupOf` + `hidden` behåller båda.
 **End user:** byter hon valuta försvinner inte språkgruppen hon byggde.
 
+**Klart 2026-11-02.** `{ ...header, type }` och en tabell över formatnycklar per typ (`TYPE_META`):
+bara de nycklar den nya typen inte kan läsa släpps. Rollen släpps fortfarande alltid, eftersom
+menyns "Kategori" och "Tillbehör" är text + roll och typmenyn räknar med det. Fynd på vägen: även
+bildrollbytet tappade kolumnens bildmapp (`imageType`), så en mappavgränsad bildkolumn visade
+hela biblioteket efter ett rollbyte. Enhetstest `tests/unit/headerTypeKeepsMeta.test.js` (faller på gammal kod).
+
 ---
 id: tbl-batch-cut-at-60-is-silent
-status: todo
+status: done
 priority: P2
 tags: [kaisa, ai, honesty]
 created: 2026-11-01
@@ -11162,6 +11168,13 @@ inget. Goatlanes orderark har 78 rader: 18 tappas utan ord.
 **Fix:** klienten delar i batchar om 60 och visar "1 av 2" i Kaisa-meddelandet, ELLER säger
 "jag tar de första 60 nu, säg till så fortsätter jag". Aldrig tyst.
 **End user:** hon vet alltid hur många rader som behandlades.
+
+**Klart 2026-11-02.** Första alternativet: `batchRewrite` delar i omgångar om 60 (78 rader = 2
+anrop, två mätta anrop av 50/dygn), arbetsraden säger "(omgång 2 av 2)". Extrahera låser omgång 2+
+till omgång 1:s kolumner via instruktionen ("extract exactly these") och rättar värdenas ordning
+efter namn. Fallerar en senare omgång (t.ex. dagstaket) visas det som hanns med "Jag hann med 60
+av 78 rader, resten är orörda". Servern orörd. Enhetstest `tests/unit/batchRewriteRounds.test.js`.
+Ej verifierat live med en riktig 78-raderskörning (kräver inloggat konto och bränner AI-anrop).
 
 ---
 id: lib-upload-resize-and-cap
