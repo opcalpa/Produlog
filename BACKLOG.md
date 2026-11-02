@@ -372,6 +372,8 @@ CSS/canvas-kompositering (platta zoner + perspektivtransform per fotomockup) ell
 mockup-filer per produkt. (4) Färgsättningen: ur klubbens logga eller vald för hand? Trackman fick
 orange (loggans färg), Trump vitt/navy.
 
+**Skiss 2026-11-02:** `specs/goatlane-custom-design-2026-11-02.md` (tre produkter A→B→C, tre lager i motorn, var AI behövs och inte, sex frågor till Gustav/Fabian före bygge).
+
 **Produlog-formen:** en katalogmall med variabler {klubbnamn, logga, klubbfärg}: sida 1 zoner + MOQ/
 landed cost, sida 2–3 skor med logga på tunga/häl i två färgsättningar, sida 4 strumpor. Deterministiskt,
 0 credits (skyddsräcke 2). Ut: PDF + delningslänk per klubb, och en lista över alla däck (100 länkar
