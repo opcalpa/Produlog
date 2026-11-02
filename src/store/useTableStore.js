@@ -147,6 +147,16 @@ const withMetaKeyMigration = (config) => (set, get, api) => {
   return config(wrappedSet, get, api);
 };
 
+// Header keys that only mean something for one column type. A type change
+// drops the ones the new type can't read; every other key survives.
+const TYPE_META = {
+  'image-library': ['imageRole', 'imageType'],
+  price: ['currency', 'decimals'],
+  number: ['decimals'],
+  date: ['dateFormat'],
+};
+const TYPE_META_KEYS = [...new Set(Object.values(TYPE_META).flat())];
+
 const useTableStore = create(withMetaKeyMigration((set, get) => ({
   headers: stored?.headers ?? defaultHeaders,
   rows: stored?.rows ?? defaultRows,
@@ -662,9 +672,16 @@ const useTableStore = create(withMetaKeyMigration((set, get) => ({
   updateHeaderType(colIndex, type, meta) {
     const nextHeaders = get().headers.map((h, i) => {
       if (i !== colIndex) return h;
-      // Drop stale meta when switching type, but carry forward the meta the
-      // new type needs (formatting config the cell renderer + sorter read).
-      const next = { id: h.id, name: h.name, type };
+      // Keep everything that isn't about the type (hidden, color, groupOf,
+      // variantOf, lang, textDisplay …) and drop only the format meta the new
+      // type can't use. The role always goes: the menu's "Category" and
+      // "Accessory" are text + role, so picking any type here clears it.
+      const next = { ...h, type };
+      delete next.role;
+      delete next.categoryLevel;
+      for (const key of TYPE_META_KEYS) {
+        if (!(TYPE_META[type] || []).includes(key)) delete next[key];
+      }
       if (meta?.imageRole) next.imageRole = meta.imageRole;
       if (meta?.categoryLevel) next.categoryLevel = meta.categoryLevel;
       if (type === 'price') next.currency = meta?.currency || h.currency || 'kr';
