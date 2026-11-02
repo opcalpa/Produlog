@@ -645,16 +645,25 @@ export default function AssistantWidget() {
       : mode === 'translate' ? t('assistantTranslateWorking', usable.length, langLabel)
       : mode === 'extract' ? t('assistantExtractWorking', usable.length, colName)
       : t('assistantRewriteWorking', usable.length, colName);
-    addMessage({ role: 'assistant', text: workingMsg });
+    const workingId = addMessage({ role: 'assistant', text: workingMsg });
     try {
       // EXTRAHERA skickar med befintliga (icke-bild) kolumnnamn så modellen
       // föreslår GENUINT nya attribut, inte sådant som redan har en egen kolumn.
       const existingColumns = mode === 'extract'
         ? headers.filter((h) => h.type !== 'image' && !/bild|image|photo|foto|url|länk|link|logo|thumbnail/i.test(h.name || '')).map((h) => h.name).filter(Boolean)
         : undefined;
-      const res = await batchRewrite({ instruction, columnName: colName, items: usable, lang, mode, targetLang, existingColumns });
+      // Fler rader än en omgång rymmer → flera omgångar, och arbetsraden säger
+      // vilken som pågår ("omgång 2 av 2"), aldrig en tyst kapning.
+      const res = await batchRewrite(
+        { instruction, columnName: colName, items: usable, lang, mode, targetLang, existingColumns },
+        { onRound: (i, n) => updateMessage(workingId, { text: `${workingMsg} ${t('assistantBatchRound', i, n)}` }) },
+      );
       if (res.userError) { addMessage({ role: 'assistant', text: res.userError }); return; }
       if (res.error) { addMessage({ role: 'assistant', text: t(mode === 'extract' ? 'assistantExtractFailed' : 'assistantRewriteFailed') }); return; }
+      // En senare omgång fallerade: säg hur långt det kom innan granskningen visas.
+      if (res.partial) {
+        addMessage({ role: 'assistant', text: t('assistantBatchPartial', res.partial.done, res.partial.total) + (res.partial.userError ? ` ${res.partial.userError}` : '') });
+      }
       const textById = new Map(usable.map((it) => [it.rowId, it.text]));
       const nameById = new Map(usable.map((it) => [it.rowId, it.name]));
 
