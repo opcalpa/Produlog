@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { readOneImage } from '../../lib/imageUpload';
 import useTableStore from '../../store/useTableStore';
 import { useT } from '../../i18n/useI18n';
 import { deriveCollections } from '../../utils/deriveCollections';
@@ -173,9 +174,7 @@ function CollectionImageCell({ image, onImageChange, name, editing }) {
   function handleFileUpload(e) {
     const file = e.target.files?.[0];
     if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => { onImageChange(reader.result); setShowInput(false); };
-    reader.readAsDataURL(file);
+    readOneImage(file).then((src) => { if (src) { onImageChange(src); setShowInput(false); } });
     e.target.value = '';
   }
 

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { readImageFiles } from '../../lib/imageUpload';
 import { useShallow } from 'zustand/react/shallow';
 import useProfileStore from '../../store/useProfileStore';
 import useCatalogPageStore from '../../store/useCatalogPageStore';
@@ -130,18 +131,16 @@ export default function CanvasContextMenu({
     const input = document.createElement('input');
     input.type = 'file';
     input.accept = 'image/*';
-    input.onchange = (e) => {
+    input.onchange = async (e) => {
       const file = e.target.files?.[0];
       if (!file) return;
-      const reader = new FileReader();
-      reader.onload = (re) => {
-        const img = new Image();
-        img.onload = () => {
-          editor.setBackground(re.target.result, img.width, img.height);
-        };
-        img.src = re.target.result;
-      };
-      reader.readAsDataURL(file);
+      const [hit] = await readImageFiles([file], { maxSize: 2400 });
+      if (!hit) return;
+      const { dataUrl, width, height } = hit;
+      if (width) { editor.setBackground(dataUrl, width, height); return; }
+      const img = new Image();
+      img.onload = () => editor.setBackground(dataUrl, img.width, img.height);
+      img.src = dataUrl;
     };
     input.click();
     onClose();

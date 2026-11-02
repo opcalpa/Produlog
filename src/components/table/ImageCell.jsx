@@ -1,4 +1,5 @@
 import { useRef } from 'react';
+import { readOneImage } from '../../lib/imageUpload';
 
 export default function ImageCell({ value, editing, onChange }) {
   const fileRef = useRef(null);
@@ -6,9 +7,7 @@ export default function ImageCell({ value, editing, onChange }) {
   function handleFile(e) {
     const file = e.target.files?.[0];
     if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => onChange(reader.result);
-    reader.readAsDataURL(file);
+    readOneImage(file).then((src) => { if (src) onChange(src); });
   }
 
   if (!editing) {

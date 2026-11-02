@@ -15,6 +15,7 @@
 */
 
 import { supabase } from './supabase';
+import { readImageFiles } from './imageUpload';
 import { parseCSV } from '../utils/csv';
 import { inferColumnTypes } from '../utils/inferColumnTypes';
 import { mergeHeaderTypes } from '../agent/buildCatalogPlan';
@@ -284,8 +285,7 @@ export async function pdfToTable(file) {
 export async function addFilesToLibrary(files, folderName = 'Ingested') {
   const store = useImageStore.getState();
   const folderId = store.addFolder(null, folderName, {});
-  const imagesData = [];
-  for (const f of files) imagesData.push({ name: f.name, src: await fileToDataUrl(f) });
+  const imagesData = (await readImageFiles(files)).map(({ file, dataUrl }) => ({ name: file.name, src: dataUrl }));
   store.addImages(folderId, imagesData);
   return { count: imagesData.length };
 }

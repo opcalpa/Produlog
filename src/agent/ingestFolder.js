@@ -16,6 +16,7 @@
 // (aldrig egna mönster — "två-bilder-av-datat"-buggklassen).
 
 import { parseCSV, generateCSV } from '../utils/csv';
+import { readOneImage } from '../lib/imageUpload';
 import { analyzeImage, extractProductData } from '../utils/imageAnalyzer';
 import { collectSkus } from '../lib/autoLinkImages';
 
@@ -493,7 +494,10 @@ export async function readExcelAsCsv(file) {
 async function classify(file, pathSegs, manifest) {
   const name = file.name;
   if (isImageFile(name, file.type)) {
-    manifest.images.push({ name, path: pathSegs, dataUrl: await readFileAsDataURL(file) });
+    // Samma läsare som varje annan uppladdning: nedskalad, över taket nekad
+    // (och nämnd i en notis i stället för att tyst försvinna).
+    const dataUrl = await readOneImage(file);
+    if (dataUrl) manifest.images.push({ name, path: pathSegs, dataUrl });
   } else if (isExcelFile(name, file.type)) {
     const csv = await readExcelAsCsv(file);
     if (csv && csv.trim()) manifest.sheets.push({ name, path: pathSegs, text: csv, from: 'excel' });

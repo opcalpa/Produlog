@@ -1,4 +1,5 @@
 import { useState, useRef } from 'react';
+import { readOneImage } from '../../lib/imageUpload';
 import useTableStore from '../../store/useTableStore';
 import useImageStore from '../../store/useImageStore';
 import { useT } from '../../i18n/useI18n';
@@ -46,9 +47,7 @@ function ImageField({ header, value, onChange }) {
   function handleFileUpload(e) {
     const file = e.target.files?.[0];
     if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => onChange(reader.result);
-    reader.readAsDataURL(file);
+    readOneImage(file).then((src) => { if (src) onChange(src); });
     e.target.value = '';
   }
 

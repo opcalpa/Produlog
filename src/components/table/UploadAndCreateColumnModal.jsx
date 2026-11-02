@@ -1,4 +1,5 @@
 import { useState, useRef, useMemo, useEffect } from 'react';
+import { readImageFiles } from '../../lib/imageUpload';
 import useImageStore from '../../store/useImageStore';
 import useTableStore from '../../store/useTableStore';
 import { IMAGE_ROLES, IMAGE_ROLE_GROUPS } from '../../utils/imageAnalyzer';
@@ -13,20 +14,11 @@ function flattenFolders(folders, depth = 0, out = []) {
   return out;
 }
 
-function readFileAsDataURL(file) {
-  return new Promise((resolve, reject) => {
-    const r = new FileReader();
-    r.onload = () => resolve(r.result);
-    r.onerror = reject;
-    r.readAsDataURL(file);
-  });
-}
-
 export default function UploadAndCreateColumnModal({ onClose, initialFiles = null }) {
   const t = useT();
   const folders = useImageStore((s) => s.folders);
   const addFolder = useImageStore((s) => s.addFolder);
-  const addImage = useImageStore((s) => s.addImage);
+  const addImages = useImageStore((s) => s.addImages);
   const addTypedColumn = useTableStore((s) => s.addTypedColumn);
 
   const [files, setFiles] = useState(initialFiles ? Array.from(initialFiles) : []);
@@ -75,15 +67,13 @@ export default function UploadAndCreateColumnModal({ onClose, initialFiles = nul
       if (folderMode === 'new') {
         targetFolderId = addFolder(null, newFolderName.trim());
       }
-      // Read + add images sequentially (small UI; bulk-add could be added later).
-      for (const file of files) {
-        const src = await readFileAsDataURL(file);
-        addImage(targetFolderId, {
-          name: file.name,
-          src,
-          tags: { roles: [roleKey], skus: [], categories: [], tags: [], autoTagged: false },
-        });
-      }
+      // Shared reader (downscaled, over-cap refused with a notice), one persist.
+      const read = await readImageFiles(files);
+      if (read.length) addImages(targetFolderId, read.map(({ file, dataUrl }) => ({
+        name: file.name,
+        src: dataUrl,
+        tags: { roles: [roleKey], skus: [], categories: [], tags: [], autoTagged: false },
+      })));
       addTypedColumn(columnName.trim(), 'image-library', targetFolderId, roleKey);
       onClose();
     } catch (e) {

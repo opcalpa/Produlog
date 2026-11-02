@@ -1,4 +1,5 @@
 import { useState, useRef, useEffect, useMemo } from 'react';
+import { readImageFiles } from '../../lib/imageUpload';
 import useImageStore from '../../store/useImageStore';
 import { useT } from '../../i18n/useI18n';
 import { ASSET_CATEGORIES } from '../../lib/assetCategories';
@@ -143,6 +144,7 @@ export default function CatalogAssetsPanel({ onPlaceOnPage, onSetAsBackground })
   const folders = useImageStore((s) => s.folders);
   const addFolder = useImageStore((s) => s.addFolder);
   const addImage = useImageStore((s) => s.addImage);
+  const addImages = useImageStore((s) => s.addImages);
   const setFolderTypes = useImageStore((s) => s.setFolderTypes);
   const recentAssetIds = useImageStore((s) => s.recentAssetIds);
   const touchRecentAsset = useImageStore((s) => s.touchRecentAsset);
@@ -186,7 +188,7 @@ export default function CatalogAssetsPanel({ onPlaceOnPage, onSetAsBackground })
     else if (source === 'background') onSetAsBackground?.(image);
   }
 
-  function handleFileUpload(e) {
+  async function handleFileUpload(e) {
     const files = Array.from(e.target.files || []).filter((f) => f.type.startsWith('image/'));
     if (files.length === 0) return;
     const target = ensureFolder(folders, addFolder, 'Catalog Assets', { types: ['catalog'], setFolderTypes });
@@ -195,18 +197,13 @@ export default function CatalogAssetsPanel({ onPlaceOnPage, onSetAsBackground })
     // pre-tagged as 'logo' — matches their evident intent.
     const isRealCat = ASSET_CATEGORIES.some((c) => c.key === activeCategory);
     const cat = isRealCat ? activeCategory : 'mood';
-    for (const file of files) {
-      const reader = new FileReader();
-      reader.onload = (ev) => {
-        addImage(target, {
-          name: file.name,
-          src: ev.target.result,
-          tags: { roles: [], skus: [], categories: [], tags: [cat], autoTagged: false },
-        });
-      };
-      reader.readAsDataURL(file);
-    }
     e.target.value = '';
+    const read = await readImageFiles(files);
+    if (read.length) addImages(target, read.map(({ file, dataUrl }) => ({
+      name: file.name,
+      src: dataUrl,
+      tags: { roles: [], skus: [], categories: [], tags: [cat], autoTagged: false },
+    })));
   }
 
   const draggableData = (img) => ({

@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { readOneImage } from '../../lib/imageUpload';
 import { analyzeImageBatch } from '../../utils/aiImageAnalyzer';
 import { useT } from '../../i18n/useI18n';
 import RoleSelect from './RoleSelect';
@@ -40,8 +41,9 @@ export default function AiAnalysisDialog({ images, context, folderName, onApply,
         if (item.base64) {
           imageData.push({ base64: item.base64, fileName: item.fileName || item.name, imageId: item.imageId, folderId: item.folderId });
         } else {
-          const base64 = await readFileAsBase64(item);
-          imageData.push({ base64, fileName: item.name, file: item });
+          // Same reader as every other upload: downscaled, over-cap refused.
+          const base64 = await readOneImage(item);
+          if (base64) imageData.push({ base64, fileName: item.name, file: item });
         }
       }
 
@@ -323,12 +325,4 @@ export default function AiAnalysisDialog({ images, context, folderName, onApply,
       </div>
     </div>
   );
-}
-
-function readFileAsBase64(file) {
-  return new Promise((resolve) => {
-    const reader = new FileReader();
-    reader.onload = (e) => resolve(e.target.result);
-    reader.readAsDataURL(file);
-  });
 }

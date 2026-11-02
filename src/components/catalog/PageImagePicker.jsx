@@ -1,8 +1,11 @@
 import { useState, useRef, useEffect, useLayoutEffect } from 'react';
+import { readOneImage } from '../../lib/imageUpload';
 import LibraryPickerModal from '../images/LibraryPickerModal';
 import { resizeImage } from '../../lib/resizeImage';
 import { urlFromText } from '../../lib/classifyDrop';
 import { useT } from '../../i18n/useI18n';
+
+const PAGE_IMAGE_MAX_EDGE = 2400;
 
 // Compact image picker for cover / special-page hero images. A single swatch
 // button opens a menu: choose from the image library, upload from scratch, or
@@ -192,10 +195,11 @@ export default function PageImagePicker({
       // PROFILEN, som persisteras och moln-synkas, så en 4 MB PNG rakt in som
       // data-URL äter av lagringskvoten vid varje sparning. Utan prop läses
       // filen som förut (omslagsbilden ska inte tappa upplösning i smyg).
+      // Utan prop: 2400 px (en helsidesbild i PDF:en tappar inte skärpa),
+      // men aldrig en rå kamerafil i dokumentet, och över 25 MB nekas med en notis.
       if (maxSize) { onChange(await resizeImage(file, maxSize)); return; }
-      const reader = new FileReader();
-      reader.onload = () => onChange(reader.result);
-      reader.readAsDataURL(file);
+      const src = await readOneImage(file, PAGE_IMAGE_MAX_EDGE);
+      if (src) onChange(src);
     };
     input.click();
   }

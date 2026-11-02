@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { readOneImage } from '../../lib/imageUpload';
 import { useShallow } from 'zustand/react/shallow';
 import useProfileStore from '../../store/useProfileStore';
 import { socialIcons, socialFieldLabels } from '../icons/SocialIcons';
@@ -452,9 +453,7 @@ export default function ProfilePage() {
                     input.type = 'file'; input.accept = 'image/*';
                     input.onchange = (e) => {
                       const file = e.target.files?.[0]; if (!file) return;
-                      const reader = new FileReader();
-                      reader.onload = () => updateDraft('brandImage', reader.result);
-                      reader.readAsDataURL(file);
+                      readOneImage(file, 2400).then((src) => { if (src) updateDraft('brandImage', src); });
                     };
                     input.click();
                   }}
@@ -474,9 +473,7 @@ export default function ProfilePage() {
                 input.type = 'file'; input.accept = 'image/*';
                 input.onchange = (e) => {
                   const file = e.target.files?.[0]; if (!file) return;
-                  const reader = new FileReader();
-                  reader.onload = () => updateDraft('brandImage', reader.result);
-                  reader.readAsDataURL(file);
+                  readOneImage(file, 2400).then((src) => { if (src) updateDraft('brandImage', src); });
                 };
                 input.click();
               }}

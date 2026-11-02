@@ -1,4 +1,5 @@
 import { useMemo, useRef, useState, useEffect } from 'react';
+import { readOneImage } from '../../lib/imageUpload';
 import useTableStore from '../../store/useTableStore';
 import useImageStore from '../../store/useImageStore';
 import ImageLibraryCell from './ImageLibraryCell';
@@ -342,12 +343,11 @@ function CategoryImageCell({ image, onImageChange, catName, editing }) {
   function handleFileUpload(e) {
     const file = e.target.files?.[0];
     if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      onImageChange(reader.result);
+    readOneImage(file).then((src) => {
+      if (!src) return;
+      onImageChange(src);
       setShowInput(false);
-    };
-    reader.readAsDataURL(file);
+    });
     e.target.value = '';
   }
 

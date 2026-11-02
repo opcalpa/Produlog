@@ -1,4 +1,5 @@
 import { useState, useRef } from 'react';
+import { readImageFiles } from '../../lib/imageUpload';
 import { useNavigate } from 'react-router-dom';
 import useImageStore from '../../store/useImageStore';
 import useTableStore from '../../store/useTableStore';
@@ -449,31 +450,20 @@ export default function FolderView({ currentFolderId, onNavigate, onPreview, ima
     uploadFilesNormally(imageFiles, folderId);
   }
 
-  function uploadFilesNormally(imageFiles, folderId) {
+  // Every file goes through the shared reader (downscaled to 1600 px, 25 MB
+  // cap, refused files named in a notice) and the drop lands as ONE addImages,
+  // so the library is persisted once per drop instead of once per file.
+  async function uploadFilesNormally(imageFiles, folderId) {
     setImportProgress({ total: imageFiles.length, done: 0, tagged: 0 });
-    let done = 0;
-    let tagged = 0;
-
-    for (const file of imageFiles) {
-      const reader = new FileReader();
-      reader.onload = (e) => {
-        const tags = autoTag(file.name, folderId);
-        if ((tags.roles?.length || 0) > 0 || (tags.skus?.length || 0) > 0 || (tags.categories?.length || 0) > 0) {
-          tagged++;
-        }
-        addImage(folderId, {
-          name: file.name,
-          src: e.target.result,
-          tags,
-        });
-        done++;
-        setImportProgress({ total: imageFiles.length, done, tagged });
-        if (done === imageFiles.length) {
-          setTimeout(() => setImportProgress(null), 3000);
-        }
-      };
-      reader.readAsDataURL(file);
-    }
+    const read = await readImageFiles(imageFiles, {
+      onEach: (done) => setImportProgress((p) => ({ ...(p || {}), total: imageFiles.length, done })),
+    });
+    const imagesData = read.map(({ file, dataUrl }) => ({ name: file.name, src: dataUrl, tags: autoTag(file.name, folderId) }));
+    if (imagesData.length) addImages(folderId, imagesData);
+    const tagged = imagesData.filter(({ tags }) =>
+      (tags.roles?.length || 0) > 0 || (tags.skus?.length || 0) > 0 || (tags.categories?.length || 0) > 0).length;
+    setImportProgress({ total: imageFiles.length, done: imageFiles.length, tagged });
+    setTimeout(() => setImportProgress(null), 3000);
   }
 
   function handleAiPromptYes() {
@@ -617,13 +607,11 @@ export default function FolderView({ currentFolderId, onNavigate, onPreview, ima
       if (files.length > 0) {
         const productData = getProductData();
         const folderPath = getFolderPath(useImageStore.getState().folders, newFolder.id);
-        const imagesData = [];
-        for (const file of files) {
-          const src = await readFileAsDataURL(file);
-          const tags = analyzeImage(file.name, folderPath, productData);
-          imagesData.push({ name: file.name, src, tags });
-        }
-        addImages(newFolder.id, imagesData);
+        const read = await readImageFiles(files);
+        const imagesData = read.map(({ file, dataUrl }) => ({
+          name: file.name, src: dataUrl, tags: analyzeImage(file.name, folderPath, productData),
+        }));
+        if (imagesData.length) addImages(newFolder.id, imagesData);
         setImportProgress((prev) => ({
           total: (prev?.total || 0) + files.length,
           done: (prev?.done || 0) + files.length,
@@ -663,14 +651,6 @@ export default function FolderView({ currentFolderId, onNavigate, onPreview, ima
   function getFileFromEntry(fileEntry) {
     return new Promise((resolve) => {
       fileEntry.file(resolve, () => resolve(null));
-    });
-  }
-
-  function readFileAsDataURL(file) {
-    return new Promise((resolve) => {
-      const reader = new FileReader();
-      reader.onload = (e) => resolve(e.target.result);
-      reader.readAsDataURL(file);
     });
   }
 

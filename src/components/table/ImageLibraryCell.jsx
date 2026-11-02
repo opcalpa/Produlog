@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { readOneImage } from '../../lib/imageUpload';
 import useImageStore from '../../store/useImageStore';
 import { useT } from '../../i18n/useI18n';
 import LibraryPickerModal from '../images/LibraryPickerModal';
@@ -56,9 +57,7 @@ export default function ImageLibraryCell({ matchValue, folderId, matchField = 's
     setDropHover(false);
     const file = Array.from(e.dataTransfer.files).find((f) => f.type.startsWith('image/'));
     if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => addToLibrary(reader.result, file.name);
-    reader.readAsDataURL(file);
+    readOneImage(file).then((src) => { if (src) addToLibrary(src, file.name); });
   }
 
   function handleLibraryPick(img) {
@@ -97,9 +96,7 @@ export default function ImageLibraryCell({ matchValue, folderId, matchField = 's
   function handleFileUpload(e) {
     const file = e.target.files?.[0];
     if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => addToLibrary(reader.result, file.name);
-    reader.readAsDataURL(file);
+    readOneImage(file).then((src) => { if (src) addToLibrary(src, file.name); });
     e.target.value = '';
   }
 
