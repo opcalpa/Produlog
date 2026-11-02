@@ -11178,7 +11178,7 @@ Ej verifierat live med en riktig 78-raderskörning (kräver inloggat konto och b
 
 ---
 id: lib-upload-resize-and-cap
-status: todo
+status: done
 priority: P2
 tags: [images, perf, storage]
 created: 2026-11-01
@@ -11193,6 +11193,22 @@ storleksvakt. Bara `AddImageDialog` skalar (1200 px). Två `resizeImage`-moduler
 om den har alfa), anropad från alla fem; filtak 25 MB med vänlig rad; `addImages` i batch (en
 persist per släpp). Mät: 50 bilder à 4 MB → JSON-storlek före/efter.
 **End user:** hon kan släppa hela fotomappen utan att appen blir seg eller molnet säger nej.
+
+**Klart 2026-11-02.** EN läsare: `src/utils/resizeImage.js` (`resizeImage` + `readImageFile`), och
+`src/lib/resizeImage.js` är nu bara loggornas omslag runt den. Bild inom kanten behåller sina
+original-bytes (ingen onödig omkodning); större blir JPEG q0.85, PNG bara om bilden faktiskt har
+genomskinlighet (mätt i pixlarna, inte i filtypen). SVG och GIF läses rått (vektor och animation).
+En fil webbläsaren inte kan avkoda (HEIC i Chrome) faller tillbaka på rå läsning, så inget hänger.
+`src/lib/imageUpload.js` läser en fil i taget, och det som nekas (över 25 MB, oläsbart) nämns i
+EN notis i stället för att tyst försvinna. **Mätt** (e2e `library-upload-resize`): en 4032×3024
+JPEG (brus, värsta fall) gick från en data-URL på 16,5 MB till 1,08 MB och 1600×1200.
+Recepten som föll: kortet nämnde fem vägar, det var femton (bibliotekets uppladdning och mappsläpp,
+AI-dialogen, katalogens bibliotekspanel, bildcellen, kolumnmodalen, mappimporten, varumärkes-
+importen, sidbildsväljaren, katalogens bakgrund, profilens varumärkesbild, kategori-, kollektions-,
+formulär- och bildceller). Sidbilder, bakgrund och profilbild får 2400 px, eftersom en helsidesbild
+i PDF:en inte ska tappa skärpa i smyg (beslutet stod redan i PageImagePicker). Det fanns ingen
+gemensam toast; `notice()` + `NoticeHost` (i båda träden, App och DemoPage) är nu den, och den
+är det `lib-no-native-prompts` behöver. `addImages` i batch: en persist per släpp.
 
 ---
 id: lib-no-native-prompts
