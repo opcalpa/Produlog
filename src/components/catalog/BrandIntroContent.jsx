@@ -12,6 +12,7 @@ import { coverImageFilterFor } from '../../lib/coverTreatments';
 import { resolveDividerStyle } from '../../lib/dividerStyle';
 import CoverDivider, { dividerColorFor } from './CoverDivider';
 import { layoutOf } from '../../lib/pageLayouts';
+import { useT } from '../../i18n/useI18n';
 
 const EID = { brandName: 'brand-name', brandStory: 'brand-story' };
 // Field → universal semantic text-role (shared across all special pages).
@@ -28,6 +29,7 @@ export default function BrandIntroContent({ documentStyles, pageColors = {}, bar
   const companyName = useProfileStore((s) => s.companyName);
   const brandName = useProfileStore((s) => s.brandName);
   const brandStory = useProfileStore((s) => s.brandStory);
+  const t = useT();
   const brandImage = useProfileStore((s) => s.brandImage);
   const brandLogo = useProfileStore((s) => s.brandLogo);
   const setField = useProfileStore((s) => s.setField);
@@ -102,7 +104,7 @@ export default function BrandIntroContent({ documentStyles, pageColors = {}, bar
     return (
       <div style={{ width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 40 }}>
         <p style={{ color: '#94a3b8', fontSize: 14, fontFamily: bodyFont, textAlign: 'center' }}>
-          Add your brand story and image in the sidebar to populate this page.
+          {t('pageEmptyBrand')}
         </p>
       </div>
     );

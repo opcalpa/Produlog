@@ -12,6 +12,11 @@ import useAutoScrim from '../../hooks/useAutoScrim';
 import { coverImageFilterFor } from '../../lib/coverTreatments';
 import { resolveDividerStyle } from '../../lib/dividerStyle';
 import CoverDivider, { dividerColorFor } from './CoverDivider';
+import { vectorShadow } from '../../utils/vectorShadow';
+
+// Samma mjuka panelskugga som förr (0 22px 48px), som vektor: PDF:en rastrerar
+// annars den suddiga varianten (utils/vectorShadow.js).
+const COVER_PANEL_SHADOW = vectorShadow(22, 48, [0, 0, 0], 0.16);
 
 const EID = { frontEyebrow: 'front-eyebrow', frontTitle: 'front-title' };
 // Field (page-data key) → universal semantic text-role. Each text keeps a
@@ -512,7 +517,7 @@ export default function FrontCoverContent({ documentStyles, pageColors = {}, bar
         )}
 
         {/* Framed, treated photo panel — or an accent block when no image */}
-        <div style={{ flex: '1 1 auto', position: 'relative', overflow: 'hidden', margin: '26px 0', boxShadow: '0 22px 48px rgba(0,0,0,0.16)' }}>
+        <div style={{ flex: '1 1 auto', position: 'relative', overflow: 'hidden', margin: '26px 0', boxShadow: COVER_PANEL_SHADOW }}>
           {hasImage ? (
             <img src={pageColors.heroImage} alt="" data-style-target="image" data-style-label="Cover image" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', objectPosition: `${pageColors.heroPosX ?? 50}% ${pageColors.heroPosY ?? 50}%`, display: 'block', filter: treatFilter }} />
           ) : (

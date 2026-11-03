@@ -11776,3 +11776,30 @@ Ladda upp ditt kalkylark så fylls hela butiken →" där klicket öppnar tabell
 först när katalogen renderats, aldrig samtidigt med gästgrinden. Registreras i
 `src/lib/capabilities.js` (PLG-grinden). Mätning: andel `guest_import_floor` som följs av en
 CSV-import i samma session.
+
+---
+id: pdf-print-image-quality
+status: todo
+priority: P3
+tags: [pdf, export, quality]
+created: 2026-11-03
+---
+## PDF: skala bilder till tryckstorlek när källan är PNG eller för liten
+Calle 2026-11-03: "optimerad kompression utan att kvaliteten blir pixlig, standard produktkatalog i
+PDF-kvalitet som tillåter viss zoomning". **Läget efter 9365bb0 + vektorskuggorna (mätt lokalt på
+vanbruun):** 939 kB för omslag, innehåll, en produktsida med 6–12 kort och baksida. Produktbilder
+bäddas in som butikens egen JPEG (render-pdf ber om JPEG i stället för WebP), alltså ingen omkodning
+och ingen extra förlust; 1600 px på ett ~6 cm brett kort ≈ 650 dpi, gott om zoom.
+
+**Kvar, mätt:**
+1. **PNG-källor** (friläggningar, butiker som serverar PNG) bäddas in förlustfritt och blir 5–10×
+   större. Samma för bilder med CSS-filter (mallens fotobehandling, t.ex. svartvitt på omslaget):
+   Chrome rastrerar dem förlustfritt (2 × 2031×2372 Flate i vanbruun-PDF:en, ~150 kB styck).
+2. **Små källor** (golvet utan uppgradering, t.ex. vanbruuns `/362/` → 307 på 1600) ger ~150 dpi
+   på ett kort och ser mjuka ut vid zoom.
+3. **Friläggningars `drop-shadow`-filter** rastrerar hela bilden (samma klass som skuggfyndet).
+
+**Förslag:** slå på Cloudflare Image Resizing för getprodulog.com (`/cdn-cgi/image/` svarar 404 i dag)
+och låt render-pdf skriva om bildbegäranden till `width=<2,5 × visad bredd>,format=jpeg,quality=85`.
+Det löser 1 och ger en jämn storlek; 2 kräver i stället en varning i exportdialogen ("3 bilder är
+för små för tryck") med länk till Bilder. Kostnad/beslut: Image Resizing är en betald CF-funktion.

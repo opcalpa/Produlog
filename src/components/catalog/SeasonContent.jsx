@@ -11,6 +11,7 @@ import { coverImageFilterFor } from '../../lib/coverTreatments';
 import { resolveDividerStyle } from '../../lib/dividerStyle';
 import CoverDivider, { dividerColorFor } from './CoverDivider';
 import { layoutOf } from '../../lib/pageLayouts';
+import { useT } from '../../i18n/useI18n';
 
 // Stable element-ids for the three season text fields. One per field, since
 // there's only ever a single instance of each on the Collection page.
@@ -35,6 +36,7 @@ const ROLE = {
 export default function SeasonContent({ documentStyles, pageColors = {}, bareMode = false, editable = false, zoom = 1 }) {
   const ds = documentStyles || {};
   const seasonTitle = useProfileStore((s) => s.seasonTitle);
+  const t = useT();
   const seasonSubtitle = useProfileStore((s) => s.seasonSubtitle);
   const seasonImage = useProfileStore((s) => s.seasonImage);
   const seasonDescription = useProfileStore((s) => s.seasonDescription);
@@ -114,7 +116,7 @@ export default function SeasonContent({ documentStyles, pageColors = {}, bareMod
     return (
       <div style={{ width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 40 }}>
         <p style={{ color: '#94a3b8', fontSize: 14, fontFamily: bodyFont, textAlign: 'center' }}>
-          Add a collection title and image in the sidebar to populate this page.
+          {t('pageEmptySeason')}
         </p>
       </div>
     );

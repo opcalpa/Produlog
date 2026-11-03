@@ -586,11 +586,3 @@
   .pl-spinner { animation: none; }
 }
 
-/* PDF: inga oskarpa skuggor på katalogsidorna (Calle 2026-11-03, vanbruun-PDF:en:
-   "fula kantiga linjer runt produkterna"). Chrome kan inte skriva en suddig
-   box-shadow som vektor i en PDF; den rastreras till en bitmapp per kort med en
-   synlig skarp ytterkant (12 extra bilder i vanbruun-filen). På skärmen står
-   skuggan kvar; i tryck läses ett rent foto mot papperet som det avsedda. */
-@media print {
-  [data-page] [style*="box-shadow"] { box-shadow: none !important; }
-}

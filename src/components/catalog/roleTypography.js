@@ -3,6 +3,7 @@
 // globally via CSS on the catalog container (see index.css).
 
 import { imageColorFilter } from '../../lib/coverTreatments';
+import { vectorShadow } from '../../utils/vectorShadow';
 
 // ── Kortets texter som EN grupp ────────────────────────────────────────────
 //
@@ -186,10 +187,13 @@ const DROP_SHADOW = {
   lift: 'drop-shadow(0 16px 20px rgba(0,0,0,0.22))',
   glow: 'drop-shadow(0 12px 26px rgba(196,149,106,0.40))',
 };
+// Vektorskuggor: samma mjuka fall som `0 4px 14px` m.fl., men ritade utan
+// oskärpa så PDF:en inte rastrerar dem (se utils/vectorShadow.js). Skärmen och
+// exporten använder SAMMA sträng: förhandsvisningen är exporten.
 const BOX_SHADOW = {
-  soft: '0 4px 14px rgba(0,0,0,0.08)',
-  lift: '0 14px 28px rgba(0,0,0,0.14)',
-  glow: '0 0 30px rgba(196,149,106,0.22)',
+  soft: vectorShadow(4, 14, [0, 0, 0], 0.08),
+  lift: vectorShadow(14, 28, [0, 0, 0], 0.14),
+  glow: vectorShadow(0, 30, [196, 149, 106], 0.22),
 };
 
 // Premium image treatment. `transparent` bg-mode only engages once an image

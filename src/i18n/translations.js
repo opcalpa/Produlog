@@ -210,6 +210,9 @@ export const translations = {
     plgFetchLogoGesture: 'Fetch my logo',
     plgSaveTemplate: 'Keep this look as your own template and reuse it for the next catalog.',
     plgSaveTemplateGesture: 'Design ▸ Templates ▸ Save as template',
+    // Tomläget på valfria sidor säger vad exporten gör (specialPageHasContent).
+    pageEmptySeason: 'This page stays out of the PDF until it has a title or an image. Fill it in from the side menu.',
+    pageEmptyBrand: 'This page stays out of the PDF until it has your story or an image. Fill it in from the side menu.',
     plgFillShop: 'Your catalog shows {0} of your {1} products. Upload your spreadsheet and the rest comes in.',
     plgFillShopGesture: 'Upload spreadsheet',
     plgSiteImages: 'We picked up the images your own site leads with — add the ones you like to your library.',
@@ -2216,6 +2219,8 @@ export const translations = {
     plgFetchLogoGesture: 'Hämta min logotyp',
     plgSaveTemplate: 'Spara utseendet som en egen mall och återanvänd det till nästa katalog.',
     plgSaveTemplateGesture: 'Design ▸ Mallar ▸ Spara som mall',
+    pageEmptySeason: 'Den här sidan följer inte med i PDF:en förrän den har en titel eller en bild. Fyll i den i sidomenyn.',
+    pageEmptyBrand: 'Den här sidan följer inte med i PDF:en förrän den har din berättelse eller en bild. Fyll i den i sidomenyn.',
     plgFillShop: 'Katalogen visar {0} av dina {1} produkter. Ladda upp ditt kalkylark så kommer resten med.',
     plgFillShopGesture: 'Ladda upp kalkylark',
     plgSiteImages: 'Vi fick med bilderna din egen sajt möter besökare med — lägg de du gillar i biblioteket.',
