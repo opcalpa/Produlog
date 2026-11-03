@@ -4,6 +4,7 @@ import useUiPrefsStore from '../../store/useUiPrefsStore';
 import FolderView from './FolderView';
 import TableView from './TableView';
 import CoverageView from './CoverageView';
+import ProductImagesView from './ProductImagesView';
 import ImagePreviewModal from './ImagePreviewModal';
 import ImageLibraryGuide from './ImageLibraryGuide';
 import RoleManagerModal from './RoleManagerModal';
@@ -14,9 +15,13 @@ import { askText } from '../../lib/ask';
 export default function ImagesPage() {
   const t = useT();
   const viewMode = useUiPrefsStore((s) => s.imageViewMode);
+  // Sidans läge: Produkter (standard) | Mappar | täckning per roll (nås från Produkter).
   const imageFilter = useUiPrefsStore((s) => s.imageFilter);
   const setPref = useUiPrefsStore((s) => s.setPref);
   const setViewMode = (v) => setPref('imageViewMode', v);
+  const pageView = useUiPrefsStore((s) => s.imagesView);
+  const setPageView = (v) => setPref('imagesView', v);
+  const inFolders = pageView === 'folders';
   const setImageFilter = (updater) => {
     const next = typeof updater === 'function' ? updater(imageFilter) : updater;
     setPref('imageFilter', next);
@@ -47,6 +52,7 @@ export default function ImagesPage() {
           <ImageLibraryGuide />
         </div>
         <div className="flex items-center gap-2">
+          {inFolders && (<>
           <button
             onClick={() => setShowRoleManager(true)}
             className="pl-btn pl-btn-line pl-btn-caps"
@@ -77,7 +83,7 @@ export default function ImagesPage() {
             <button
               onClick={() => setViewMode('folders')}
               className={viewMode === 'folders' ? 'active' : ''}
-              title={t('folderView')}
+              title={t('libFolderGrid')}
             >
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                 <rect x="3" y="3" width="7" height="7" />
@@ -89,7 +95,7 @@ export default function ImagesPage() {
             <button
               onClick={() => setViewMode('table')}
               className={viewMode === 'table' ? 'active' : ''}
-              title={t('tableView')}
+              title={t('libFolderList')}
             >
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                 <line x1="8" y1="6" x2="21" y2="6" />
@@ -100,22 +106,23 @@ export default function ImagesPage() {
                 <line x1="3" y1="18" x2="3.01" y2="18" />
               </svg>
             </button>
-            <button
-              onClick={() => setViewMode('coverage')}
-              className={viewMode === 'coverage' ? 'active' : ''}
-              title={t('coverageView')}
-            >
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M9 11l3 3L22 4" />
-                <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11" />
-              </svg>
+          </div>
+          </>)}
+
+          {/* Produkter först; mappar, roller och lista är Avancerat (specen §3). */}
+          <div className="pl-segmented" data-images-view>
+            <button onClick={() => setPageView('products')} className={pageView !== 'folders' ? 'active' : ''}>
+              {t('libViewProducts')}
+            </button>
+            <button onClick={() => setPageView('folders')} className={inFolders ? 'active' : ''}>
+              {t('libViewFolders')}
             </button>
           </div>
         </div>
       </div>
 
       {/* Filter bar — folder view only */}
-      {viewMode === 'folders' && (
+      {inFolders && viewMode !== 'table' && (
         <div
           className="px-6 py-2 flex items-center gap-3 flex-shrink-0"
           style={{ background: 'var(--bg-2)', borderBottom: '1px solid var(--rule)' }}
@@ -189,17 +196,28 @@ export default function ImagesPage() {
 
       {/* Content */}
       <div className="flex-1 overflow-auto p-6" style={{ background: 'var(--bg)' }}>
-        {viewMode === 'folders' ? (
+        {pageView === 'coverage' ? (
+          <>
+            <button
+              type="button"
+              onClick={() => setPageView('products')}
+              style={{ padding: 0, border: 0, background: 'none', color: 'var(--fg-3)', fontSize: 12, cursor: 'pointer', marginBottom: 16 }}
+            >
+              {t('libBackToProducts')}
+            </button>
+            <CoverageView onPreview={setPreviewImage} />
+          </>
+        ) : !inFolders ? (
+          <ProductImagesView onPreview={setPreviewImage} onShowCoverage={() => setPageView('coverage')} />
+        ) : viewMode === 'table' ? (
+          <TableView onPreview={setPreviewImage} />
+        ) : (
           <FolderView
             currentFolderId={currentFolderId}
             onNavigate={setCurrentFolderId}
             onPreview={setPreviewImage}
             imageFilter={imageFilter}
           />
-        ) : viewMode === 'coverage' ? (
-          <CoverageView onPreview={setPreviewImage} />
-        ) : (
-          <TableView onPreview={setPreviewImage} />
         )}
       </div>
 

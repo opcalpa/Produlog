@@ -14,6 +14,7 @@ async function openLibrary(page) {
   await page.getByRole('button', { name: /Maja Linen Studio/ }).click();
   await expect(page.getByRole('combobox', { name: /Demo brand|Demo-brand/ })).toHaveValue('maja', { timeout: 20_000 });
   await page.goto('/demo/images');
+  await page.locator('[data-images-view]').getByRole('button', { name: /^(Folders|Mappar)$/i }).click();
   await expect(page.locator('input[type="file"]').first()).toBeAttached({ timeout: 20_000 });
 }
 

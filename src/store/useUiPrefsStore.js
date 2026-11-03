@@ -72,7 +72,12 @@ const useUiPrefsStore = create((set, get) => ({
   },
 
   // Image library preferences
-  imageViewMode: stored?.imageViewMode ?? 'folders', // 'folders' | 'table'
+  imageViewMode: stored?.imageViewMode ?? 'folders', // inom Mappar: 'folders' (kort) | 'table' (lista)
+  // Bilder-sidans läge (kort `lib-products-view`): 'products' | 'folders' | 'coverage'.
+  // En NY nyckel med avsikt: `imageViewMode` var sparad som 'folders' hos alla
+  // (hela prefs-objektet persisteras), så en ny default där hade aldrig syntes.
+  imagesView: stored?.imagesView ?? 'products',
+  imagesOnlyMissing: stored?.imagesOnlyMissing ?? false,
   imageFilter: { search: '', role: '', view: 'active', ...(stored?.imageFilter || {}) }, // view: 'active' | 'trash'
 
   // Actions

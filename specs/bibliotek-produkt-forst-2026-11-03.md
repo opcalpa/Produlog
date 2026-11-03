@@ -61,7 +61,7 @@ har ≥ 2 bildkolumner, annars säger den inget nytt).
 
 **Produktrad** (en per rad i tabellen, samma ordning, dolda rader dolda):
 - Vänster: namn (en rad, klipps), SKU i liten text under.
-- Mitten: bildremsa, 56 px rutor, i ordningen huvudbild först, sedan senast tillagda. Huvudbilden
+- Mitten: bildremsa, 72 px rutor, i ordningen huvudbild först, sedan senast tillagda. Huvudbilden
   har etiketten *Huvudbild* under sig (ord, inte en stjärna). Varje ruta bär en rollchip
   (*Detalj*, *Miljöbild* …) som är klickbar och öppnar dagens `RoleSelect`. Rollen kommer från
   modellen eller filnamnet; chipen är där hon RÄTTAR, aldrig där hon måste välja.

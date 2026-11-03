@@ -14,6 +14,8 @@ async function openLibrary(page) {
   await page.getByRole('button', { name: /Maja Linen Studio/ }).click();
   await expect(page.getByRole('combobox', { name: /Demo brand|Demo-brand/ })).toHaveValue('maja', { timeout: 20_000 });
   await page.goto('/demo/images');
+  // Bilder öppnar med Produkter sedan lib-products-view; mappar ligger under Mappar.
+  await page.locator('[data-images-view]').getByRole('button', { name: /^(Folders|Mappar)$/i }).click();
   await expect(page.getByRole('button', { name: /^(New folder|Ny mapp)$/i })).toBeVisible({ timeout: 20_000 });
 }
 
