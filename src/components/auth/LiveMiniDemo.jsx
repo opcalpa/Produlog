@@ -1,5 +1,7 @@
 import { useState, useEffect, useRef } from 'react'
 import useIsMobile from '../../hooks/useIsMobile'
+import { useLang } from '../../i18n/useI18n'
+import { landingCopy } from './landingCopy'
 
 /* =========================================================================
    LiveMiniDemo — the interactive "real editor" preview. Originally lived in
@@ -165,6 +167,7 @@ function MiniGrid({ rows, brand }) {
 }
 
 function MiniCatalog({ brand, rows, layout }) {
+  const c = landingCopy(useLang()).mini
   return (
     <div
       className="pl-paper"
@@ -176,8 +179,8 @@ function MiniCatalog({ brand, rows, layout }) {
       </div>
       <div style={{ padding: '46px 22px 26px', height: '100%', display: 'flex', flexDirection: 'column' }}>
         <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', marginBottom: 12 }}>
-          <div style={{ fontFamily: 'Fraunces, serif', fontSize: 20, fontStyle: 'italic', letterSpacing: '-0.02em' }}>The collection</div>
-          <div className="pl-mono pl-caps" style={{ fontSize: 7, color: brand.colors[3] }}>{rows.length} pieces</div>
+          <div style={{ fontFamily: 'Fraunces, serif', fontSize: 20, fontStyle: 'italic', letterSpacing: '-0.02em' }}>{c.collection}</div>
+          <div className="pl-mono pl-caps" style={{ fontSize: 7, color: brand.colors[3] }}>{c.pieces(rows.length)}</div>
         </div>
         {layout === 'cards' && <MiniCards rows={rows} brand={brand} />}
         {layout === 'editorial' && <MiniEditorial rows={rows} brand={brand} />}
@@ -189,6 +192,7 @@ function MiniCatalog({ brand, rows, layout }) {
 }
 
 export default function LiveMiniDemo({ onDemo }) {
+  const c = landingCopy(useLang()).mini
   const isMobile = useIsMobile()
   const [brandIdx, setBrandIdx] = useState(0)
   const brand = BRANDS[brandIdx]
@@ -228,18 +232,18 @@ export default function LiveMiniDemo({ onDemo }) {
         </div>
         <span style={{ color: 'var(--fg-4)' }}>·</span>
         <span style={{ color: 'var(--accent)' }}>●</span>
-        <span>sample data / {brand.id}</span>
+        <span>{c.sample} / {brand.id}</span>
         <span style={{ flex: 1 }} />
-        {generating ? <span className="pl-acid">rendering…</span> : ms != null ? <span>✓ {ms}ms</span> : null}
+        {generating ? <span className="pl-acid">{c.rendering}</span> : ms != null ? <span>✓ {ms}ms</span> : null}
         {!isMobile && <span style={{ color: 'var(--fg-4)' }}>·</span>}
-        {!isMobile && <span style={{ color: 'var(--fg-3)' }}>edit any cell ↓</span>}
+        {!isMobile && <span style={{ color: 'var(--fg-3)' }}>{c.editHint}</span>}
       </div>
 
       <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : '1fr 1.1fr', minHeight: isMobile ? 'auto' : 480 }}>
         <div style={{ borderRight: isMobile ? 0 : '1px solid var(--rule)', borderBottom: isMobile ? '1px solid var(--rule)' : 0, display: 'flex', flexDirection: 'column' }}>
           <div className="pl-mono pl-caps" style={{ padding: '10px 12px', borderBottom: '1px solid var(--rule)', fontSize: 9, color: 'var(--fg-3)', display: 'flex', justifyContent: 'space-between' }}>
-            <span>tables / products</span>
-            <span style={{ color: editingPrice != null ? 'var(--accent)' : 'var(--fg-4)' }}>{rows.length} rows</span>
+            <span>{c.crumbs}</span>
+            <span style={{ color: editingPrice != null ? 'var(--accent)' : 'var(--fg-4)' }}>{c.rows(rows.length)}</span>
           </div>
           <div style={{ flex: 1, fontSize: 11, fontFamily: 'var(--mono)', overflow: 'hidden' }}>
             {rows.slice(0, 6).map((r, i) => (
@@ -260,7 +264,7 @@ export default function LiveMiniDemo({ onDemo }) {
             ))}
           </div>
           <div style={{ padding: '12px 12px', borderTop: '1px solid var(--rule)', display: 'flex', flexDirection: 'column', gap: 8 }}>
-            <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--fg-3)' }}>layout</div>
+            <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--fg-3)' }}>{c.layout}</div>
             <div style={{ display: 'flex', gap: 4 }}>
               {['cards', 'editorial', 'grid'].map((l) => (
                 <button
@@ -269,7 +273,7 @@ export default function LiveMiniDemo({ onDemo }) {
                   className="pl-mono pl-caps"
                   style={{ flex: 1, padding: '8px 4px', fontSize: 9, fontWeight: 500, color: layout === l ? 'var(--bg)' : 'var(--fg-2)', background: layout === l ? 'var(--accent)' : 'transparent', border: '1px solid ' + (layout === l ? 'var(--accent)' : 'var(--rule-2)') }}
                 >
-                  {l}
+                  {c.layouts[l]}
                 </button>
               ))}
             </div>
@@ -285,10 +289,10 @@ export default function LiveMiniDemo({ onDemo }) {
       </div>
 
       <div className="pl-mono" style={{ borderTop: '1px solid var(--rule)', padding: '10px 14px', fontSize: 10, color: 'var(--fg-3)', display: 'flex', alignItems: 'center', flexWrap: 'wrap', rowGap: 6, gap: 12 }}>
-        <span style={{ color: 'var(--accent)' }}>↳ try it:</span>
-        <span>edit any price · switch layout · {BRANDS.length} sample brands cycle every 9s</span>
+        <span style={{ color: 'var(--accent)' }}>{c.tryIt}</span>
+        <span>{c.tryHint(BRANDS.length)}</span>
         <span style={{ flex: 1 }} />
-        <button onClick={onDemo} style={{ color: 'var(--accent)' }}>try the demo →</button>
+        <button onClick={onDemo} style={{ color: 'var(--accent)' }}>{c.demo}</button>
       </div>
     </div>
   )

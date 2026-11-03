@@ -1,4 +1,5 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
+import { useT } from '../../i18n/useI18n';
 
 // GDPR/ePrivacy consent gate. Analytics ship default-denied (see index.html:
 // gtag consent 'default' denied + PostHog opt_out_capturing_by_default). This
@@ -7,7 +8,9 @@ import { useState, useEffect } from 'react';
 const KEY = 'pl-analytics-consent';
 
 export default function ConsentBanner() {
+  const t = useT();
   const [visible, setVisible] = useState(false);
+  const rootRef = useRef(null);
 
   useEffect(() => {
     // Show only until the user has made a choice.
@@ -18,6 +21,23 @@ export default function ConsentBanner() {
       setVisible(true);
     }
   }, []);
+
+  // 🔑 BANNERNS HÖJD SOM CSS-VARIABEL (`--consent-h`). Tipsrutan och andra
+  // fasta saker i nederkanten lyfts med den (`bottom: calc(20px +
+  // var(--consent-h, 0px))`) i stället för att ligga under bannern. Mätt
+  // 2026-11-03: "Prova det här" i katalogens nedre vänstra hörn skymdes helt,
+  // på alla tips. Höjden mäts, den gissas inte: bannern bryts på tre rader
+  // på mobil och på en på bred skärm.
+  useEffect(() => {
+    const root = document.documentElement;
+    const el = rootRef.current;
+    if (!visible || !el) { root.style.setProperty('--consent-h', '0px'); return undefined; }
+    const set = () => root.style.setProperty('--consent-h', `${el.offsetHeight}px`);
+    set();
+    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(set) : null;
+    ro?.observe(el);
+    return () => { ro?.disconnect(); root.style.setProperty('--consent-h', '0px'); };
+  }, [visible]);
 
   if (!visible) return null;
 
@@ -43,6 +63,7 @@ export default function ConsentBanner() {
 
   return (
     <div
+      ref={rootRef}
       role="dialog"
       aria-label="Cookie consent"
       style={{
@@ -71,9 +92,9 @@ export default function ConsentBanner() {
         <p style={{ flex: '1 1 320px', margin: 0, fontSize: 13, lineHeight: 1.5, color: 'var(--fg-2, #c9c9cf)' }}>
           {/* Var tre rader på mobil, över hjältens andra knapprad (granskning
               2026-10-31). Vilka verktyg det gäller står i integritetspolicyn. */}
-          Analytics (PostHog, Google) stay off until you say yes.{' '}
+          {t('consentText')}{' '}
           <a href="/privacy-policy" style={{ color: 'var(--accent, #b6ff3a)', textDecoration: 'underline' }}>
-            Privacy Policy
+            {t('consentPolicy')}
           </a>
           .
         </p>
@@ -93,7 +114,7 @@ export default function ConsentBanner() {
               border: '1px solid var(--rule, #2a2a2e)',
             }}
           >
-            Decline
+            {t('consentDecline')}
           </button>
           <button
             type="button"
@@ -110,7 +131,7 @@ export default function ConsentBanner() {
               border: '1px solid var(--accent, #b6ff3a)',
             }}
           >
-            Accept
+            {t('consentAccept')}
           </button>
         </div>
       </div>
