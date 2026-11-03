@@ -18,12 +18,35 @@ TVÅ HÅRDA SKYDDSRÄCKEN (gäller alla agent-kort nedan):
 
 ---
 id: demo-pick-after-import-skips-the-seed
-status: todo
+status: done
 priority: P1
 tags: [bugfix, demo, ingest, wow, guest]
 created: 2026-11-03
+updated: 2026-11-03
 ---
 ## Demovarumärkena visar bokstavscirklar och fel produkter efter en butiksimport: gäst-claimen från importen stoppar demoseeden
+
+### ✅ KLART 2026-11-03, live 18a62c8, verifierat i prod med en riktig import
+
+**Två rötter, inte en.** Receptet nedan höll för den första (d3d80c9, `claimGuardsActiveSpace()` i
+`guestClaim.js`). Prodverifieringen efter deploy hittade den andra: Maja seedades med alla bilder,
+men sidhuvudet sa "byredo.com". Butiksimporten skriver sin design i demots OPREFIXADE utrymme innan
+den får eget prefix, och `buildSeedDocAndPages` byggde demots stilar ovanpå `cps.documentStyles`.
+Fix 18a62c8: gästens demoval startar från `defaultDocumentStyles` och nollar källboken
+(`brandSources`). Medlemsvägen `loadSampleIntoWorkspace` är orörd.
+
+**Test:** `tests/unit/demoPickAfterImport.test.js` kör riktiga stores mot hela diskläget efter en
+import. Fäller 4b5288f och halvfixen d3d80c9, grön på 18a62c8. Ett första utkast av testet var
+grönt även på halvfixen: diskdatat saknade `specialPages`/`pageOrder`, så storen läste aldrig
+disken. Bevisa alltid att testet fäller den gamla koden.
+
+**Prod, isolerad kontext:** byredo.com via gästdörren (24 produkter, claim skriven) → bannern →
+Maja 4 sidor 8/8 produktbilder · Nordbrenn 6 sidor 8/8 · Argile 3 sidor 8/8, ingen byredo-rest i
+text eller bild → tillbaka till "Din butik · byredo.com": 7 sidor, 25 bilder, inga demobilder.
+
+**Nytt fynd, separat:** 2 av byredos bilder är `https://www.byredo.com/cdn-cgi/image/format=auto`
+utan bildsökväg, alltså trasiga. Importens bildskörd tar Cloudflare-bildproxyns prefix utan själva
+filen. Inte demot. Värt ett eget `ingest-*`-kort när någon tittar på byredo nästa gång.
 
 **Symptom (Calle 2026-11-03, inkognito som gäst):** "mina demo projekt visar inga produktbilder" och
 följer inte sin mall. Han hade kört URL-importer i samma inkognitofönster först.
