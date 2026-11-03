@@ -11104,7 +11104,7 @@ pristips i `proactive.js` (WOW: raden ersätter, lägger inte till). Mätning: `
 
 ---
 id: tbl-one-language-say-what-happens
-status: todo
+status: done
 priority: P2
 tags: [copy, i18n, table, ui]
 created: 2026-11-01
@@ -11121,6 +11121,16 @@ igen"; "NORMAL/COMPACT" → ikon med titeln "Tätare rader"; "NOTHING SELECTED" 
 produkt för att se allt om den". Samma lista för bibliotekets "Build catalog from folder",
 "Search Pixabay · mood & bg", "Auto-link SKUs", "Linked from a URL", "Expand/Collapse all".
 **End user:** varje knapp säger vad som händer när hon klickar, på det språk hon valt.
+**Utfall 2026-11-03 (Opus):** 37 nycklar (`tbl*`, `lib*`) på en+sv i verktygsraden, inspektorn,
+bulkraderna, flashraden ("Kopierade 3 celler"), radgreppet, bibliotekets knappar och tabellvy.
+Etiketter: "Skriv i cellerna: på/av", "Läs in / spara" (CSV-menyn; tour-id `csv-menu` orört),
+"Ordna", "Gissa kolumntyper igen", "Bygg SKU:er av kolumner", "Luftiga/Täta rader" (behölls som
+text, inte bara ikon: en ikon utan ord är svårare att hitta), "Klicka på en produkt för att se allt
+om den", "Hitta gratis miljöbilder", "Koppla bilder till produkter via filnamnet". Tooltipparna
+som upprepade etiketten säger nu konsekvensen. Hjälppanelens CSV-svar pekade på "Data-läget" och
+"CSV", nu på Tabeller och "Läs in / spara". Fem e2e-tester letade efter "CSV"/"Normal" och följde
+med. Kvar utanför kortet: bildkolumnens meny i tabellhuvudet och ImportDialog-stegen (egna
+strängar, inte mätta här).
 
 ---
 id: tbl-undo-via-undobus
