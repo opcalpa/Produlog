@@ -58,6 +58,20 @@ export const CAPABILITIES = [
     act: null,
   },
   {
+    id: 'drop-images-on-products',
+    slot: SLOTS.AFTER_IMPORT,
+    priority: 20,
+    labelKey: 'plgDropImages',
+    gestureKey: 'plgDropImagesGesture',
+    // Kort `lib-products-view-add`: Bilder › Produkter tar emot bilder släppta
+    // på en produkt eller på ytan (filnamnet avgör). Ytan som bär den här
+    // raden är tabellen efter import, där "saknar bild" redan syns i
+    // hälsoraden. Predikatet kräver en SKU-kolumn (anroparen räknar bara då),
+    // annars finns inget att koppla till.
+    when: (s) => s.rows > 0 && s.productsWithoutImage > 0 && !s.milestones?.firstImageAddedAt,
+    act: () => window.dispatchEvent(new CustomEvent('produlog:open-images', { detail: { onlyMissing: true } })),
+  },
+  {
     id: 'drag-field',
     slot: SLOTS.CATALOG_IDLE,
     priority: 20,

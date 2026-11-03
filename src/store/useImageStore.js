@@ -370,6 +370,34 @@ const useImageStore = create((set, get) => ({
     return moved;
   },
 
+  // "Huvudbild" för en produkt, valt i Bilder › Produkter (kort
+  // `lib-products-view-add`). Mätt 2026-11-03: katalogen läser produktbilden
+  // ur rollen `main` (useImageLookup, getProductImage(sku, 'main')) och följer
+  // bara ett val BLAND bilder med den rollen. Ett val som bara skrev
+  // imageSelections hade ändrat Bilder men inte katalogen. Därför flyttar valet
+  // rollen: den valda bilden får `main`, produktens förra huvudbilder blir
+  // `detail` (behåller sina andra roller), och valet skrivs för både '' och
+  // 'main' så tabellcellen, Bilder och katalogen säger samma sak. En persist.
+  setProductMainImage(sku, imageId) {
+    const key = String(sku || '').trim();
+    if (!key || !imageId) return;
+    let folders = get().folders;
+    for (const img of collectAllImages(folders)) {
+      if (!(img.tags?.skus || []).map(String).includes(key)) continue;
+      const roles = img.tags?.roles || [];
+      if (img.id === imageId) {
+        if (roles.includes('main')) continue;
+        folders = updateImageInAll(folders, img.id, (im) => ({ ...im, tags: { ...im.tags, roles: ['main', ...roles] } }));
+      } else if (roles.includes('main')) {
+        const rest = roles.filter((r) => r !== 'main');
+        folders = updateImageInAll(folders, img.id, (im) => ({ ...im, tags: { ...im.tags, roles: rest.length ? rest : ['detail'] } }));
+      }
+    }
+    const imageSelections = { ...get().imageSelections, [`sku|${key}|`]: imageId, [`sku|${key}|main`]: imageId };
+    set({ folders, imageSelections });
+    persist(get);
+  },
+
   // Pin a specific library image as the hero for a (kind,value,role) cell.
   // Passing imageId = null clears the pin (falls back to most-recent default).
   setImageSelection(kind, value, role, imageId) {

@@ -4,6 +4,8 @@ import useCatalogPageStore from '../../store/useCatalogPageStore';
 import useProfileStore from '../../store/useProfileStore';
 import usePlgStore from '../../store/usePlgStore';
 import useUiPrefsStore from '../../store/useUiPrefsStore';
+import useImageStore from '../../store/useImageStore';
+import { groupImagesByProduct } from '../../lib/productImages';
 import { useT } from '../../i18n/useI18n';
 import { pickCapability } from '../../lib/capabilities';
 import { pickRenderer } from '../../lib/layoutNormalize';
@@ -31,6 +33,15 @@ const slotSpentThisSession = new Set();
 export default function TryThisCard({ slot, suppressed = false, style }) {
   const t = useT();
   const rows = useTableStore((s) => s.rows.length);
+  const tableHeaders = useTableStore((s) => s.headers);
+  const tableRows = useTableStore((s) => s.rows);
+  const folders = useImageStore((s) => s.folders);
+  // Produkter utan bild, bara när det finns en SKU-kolumn att koppla bilder
+  // till (kortet `drop-images-on-products`). Samma räkning som Bilder visar.
+  const productsWithoutImage = useMemo(() => {
+    const g = groupImagesByProduct(tableHeaders, tableRows, folders, {});
+    return g.skuColumnIndex >= 0 ? g.withoutImage : 0;
+  }, [tableHeaders, tableRows, folders]);
   const documentStyles = useCatalogPageStore((s) => s.documentStyles);
   const brandLogo = useProfileStore((s) => s.brandLogo);
   const websiteUrl = useProfileStore((s) => s.websiteUrl);
@@ -57,7 +68,8 @@ export default function TryThisCard({ slot, suppressed = false, style }) {
     namesUppercase: documentStyles?.productNameTransform === 'uppercase',
     // Obesvarade bildkandidater från sajtavläsningen (`mood-image-chooser`).
     siteImageCandidates: siteCandidates?.images?.length || 0,
-  }), [rows, documentStyles, brandLogo, websiteUrl, milestones, slot, siteCandidates]);
+    productsWithoutImage,
+  }), [rows, documentStyles, brandLogo, websiteUrl, milestones, slot, siteCandidates, productsWithoutImage]);
 
   // `cards` is in the dep list so the pick re-runs after a dismiss/try.
   const cap = useMemo(

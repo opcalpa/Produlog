@@ -1,5 +1,7 @@
 import { useEffect, useRef } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useT } from '../../i18n/useI18n';
+import { openProductImages } from '../../lib/openImages';
 
 // Hälsoraden ovanför tabellen (kort `tbl-health-strip`): vad som fattas för en
 // snygg katalog, i ord. Varje del filtrerar tabellen till just de raderna.
@@ -17,6 +19,7 @@ const LABEL = {
 
 export default function TableHealthStrip({ items, activeId, onFilter, onClear, onKaisa, onShown }) {
   const t = useT();
+  const navigate = useNavigate();
   const shownRef = useRef(false);
   useEffect(() => {
     if (items.length && !shownRef.current) { shownRef.current = true; onShown?.(items); }
@@ -48,6 +51,18 @@ export default function TableHealthStrip({ items, activeId, onFilter, onClear, o
           >
             {LABEL[x.id](t, x.count)}
           </button>
+          {/* Bilder läggs på i Bilder › Produkter, inte i tabellen (lib-products-view-add). */}
+          {x.id === 'missingImage' && (
+            <button
+              type="button"
+              data-health-add-images
+              onClick={() => openProductImages(navigate, { onlyMissing: true })}
+              className="hover:underline"
+              style={{ color: 'var(--fg-3)', background: 'transparent', border: 0, padding: 0, cursor: 'pointer' }}
+            >
+              {t('healthAddImages')}
+            </button>
+          )}
         </span>
       ))}
       {activeId && (

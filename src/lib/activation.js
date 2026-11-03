@@ -25,6 +25,10 @@ export const ACTIVATION = {
   // Was a raw string in useWorkspaceStore — moved in so the vocabulary is the
   // only source of event names (funnel-measure-the-middle, point 6).
   SAMPLE_LOADED: 'activation_sample_loaded',
+  // Första bilden hon själv lade på en produkt i Bilder › Produkter
+  // (kort `lib-products-view-add`). En gång per webbläsare/konto, via
+  // milstolpen `firstImageAddedAt` i usePlgStore.
+  IMAGE_ADDED: 'activation_image_added',
 };
 
 // Public Kaisa hero (landing) funnel — which scripted flow drives signups.

@@ -1,5 +1,6 @@
 import { useState, useRef, useEffect, Fragment } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useSearchParams, useNavigate } from 'react-router-dom';
+import { openProductImages } from '../../lib/openImages';
 import useTableStore from '../../store/useTableStore';
 import useUiPrefsStore from '../../store/useUiPrefsStore';
 import DataTable from './DataTable';
@@ -417,6 +418,14 @@ export default function TablePage() {
   } = useTableStore();
   const [searchQuery, setSearchQuery] = useState('');
   const [productsCollapsed, setProductsCollapsed] = useState(false);
+  const navigate = useNavigate();
+  // Tips-kortet `drop-images-on-products` (TryThisCard i after-import-sloten)
+  // skickar hit; navigeringen ägs av sidan, inte av registret.
+  useEffect(() => {
+    const go = (e) => openProductImages(navigate, { onlyMissing: !!e.detail?.onlyMissing });
+    window.addEventListener('produlog:open-images', go);
+    return () => window.removeEventListener('produlog:open-images', go);
+  }, [navigate]);
   const compact = useUiPrefsStore((s) => s.tableCompact);
   const viewMode = useUiPrefsStore((s) => s.tableViewMode);
   const editLock = useUiPrefsStore((s) => s.tableEditLock);

@@ -62,3 +62,58 @@ test('Mappar visar dagens mappar, och valet sitter kvar efter omladdning', async
   await page.reload();
   await expect(page.getByRole('button', { name: /^(New folder|Ny mapp)$/i })).toBeVisible({ timeout: 20_000 });
 });
+
+// ── Kort `lib-products-view-add`: lägga till, släppa, välja huvudbild ──
+
+async function dropFile(page, target, name) {
+  const dt = await page.evaluateHandle(async (fileName) => {
+    const c = document.createElement('canvas');
+    c.width = 80; c.height = 80;
+    const ctx = c.getContext('2d'); ctx.fillStyle = '#a63'; ctx.fillRect(0, 0, 80, 80);
+    const blob = await new Promise((r) => c.toBlob(r, 'image/jpeg', 0.9));
+    const d = new DataTransfer();
+    d.items.add(new File([blob], fileName, { type: 'image/jpeg' }));
+    return d;
+  }, name);
+  await target.dispatchEvent('dragover', { dataTransfer: dt });
+  await target.dispatchEvent('drop', { dataTransfer: dt });
+}
+
+test('en bild släppt på en produktrad hamnar på den produkten, utan AI-fråga', async ({ page }) => {
+  page.on('dialog', () => { throw new Error('ingen systemruta ska visas'); });
+  await openLibrary(page);
+  const row = page.locator('[data-product-row="ML-102"]');
+  await expect(row.locator('[data-product-image]')).toHaveCount(3);
+  await dropFile(page, row, 'helt-okant-namn.jpg');
+  await expect(row.locator('[data-product-image]')).toHaveCount(4);
+  await expect(row.locator('[data-role-chip]').filter({ hasText: /^(Detail|Detalj)$/ })).toHaveCount(2);
+  await expect(page.getByText(/Would you like AI|Vill du att AI/)).toHaveCount(0);
+});
+
+test('släppt på ytan avgör filnamnet produkten, och raden säger vad som hände', async ({ page }) => {
+  await openLibrary(page);
+  await dropFile(page, page.locator('[data-products-view]'), 'ML-105_closeup.jpg');
+  await expect(page.locator('[data-product-row="ML-105"] [data-product-image]')).toHaveCount(4);
+  await expect(page.locator('[data-notice]')).toContainText(/1 (image|bild).* 1 (product|produkt)/);
+});
+
+test('ett klick gör bilden till huvudbild, och den förra blir en detaljbild', async ({ page }) => {
+  await openLibrary(page);
+  const row = page.locator('[data-product-row="ML-101"]');
+  const second = row.locator('[data-product-image]').nth(1);
+  const secondId = await second.getAttribute('data-product-image');
+  await second.locator('button').first().click();
+  await expect(row.locator('[data-product-image]').first()).toHaveAttribute('data-product-image', secondId);
+  await expect(row.getByText(/^(Main image|Huvudbild)$/)).toHaveCount(1);
+  await expect(page.locator('[data-notice]')).toContainText(/Lina Bedlinen Set/);
+});
+
+test('+ Lägg till: en inklistrad bildadress hamnar på produkten', async ({ page }) => {
+  await openLibrary(page);
+  const row = page.locator('[data-product-row="ML-103"]');
+  await row.locator('[data-add-image]').click();
+  await row.locator('[data-add="url"]').click();
+  await page.locator('[data-dialog-field]').fill('https://example.com/hanna-apron-back.jpg');
+  await page.locator('[data-dialog-field]').press('Enter');
+  await expect(row.locator('[data-product-image]')).toHaveCount(4);
+});
