@@ -75,7 +75,7 @@ tjänst och styrs av §2 och intervjukitet, inte av den här modellen.
 |---|---|---|---|
 | Gäst: en butik åt gången | `guestBrands.startOwnStoreBrand` | eget varumärke per butik (9299b6d) | ✅ klart, `adopt-one-brand-per-shop` |
 | Gäst: arbetet lever 24 h | `guestBrands`, `guestClaim`, `ingestSnapshot` `MAX_AGE_MS` | 30 dagar från senaste arbetet (9299b6d) | ✅ klart, `adopt-guest-work-30-days` |
-| Gäst: butiksimport | `ingest-store` `GUEST_LIMITS` | 5/dygn/IP | oförändrat (kostnadsskydd) |
+| Gäst: butiksimport | `ingest-store` `GUEST_LIMITS` | 10/dygn/IP (5 → 10, Calle 2026-11-03) | oförändrat (kostnadsskydd), månadstak 1000 |
 | Gäst: feed-import | `ingest-feed` `GUEST_LIMITS` | 10/dygn/IP | oförändrat |
 | Gäst: PDF-export | `render-pdf` släpper /demo | öppen | öppen; den döda grind-texten bort → kort `adopt-dead-export-gate` |
 | Gäst: delningslänk | `SharePanel` | kräver konto | öppen med claim → kort `adopt-guest-share-link` |

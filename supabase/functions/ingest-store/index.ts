@@ -24,14 +24,16 @@ import { runStoreCascade, MAX_PRODUCTS } from "../_shared/storeCascade.js"
 // tak än feeden, en total tidsbudget, och ett hårt tak på antal produkter.
 // Det är en MOCKUP-dörr — "se vad du kan bygga" — inte en synk.
 
-const VERSION = 'ingest-store:v10-shared-cascade-cheap-readers';
+const VERSION = 'ingest-store:v11-guest-limit-10';
 // Taket, budgeten och kaskaden bor i `_shared/storeCascade.js` (EN kaskad,
 // tre körare: edge-funktionen, tools/ingest-doors-probe.mjs och
 // skalbutikspanelen). MAX_PRODUCTS importeras därifrån.
 //
 // Fältnamnen MÅSTE matcha UsageLimits (dailyPerUser/monthlyGlobal) — se ingest-feed.
 const LIMITS = { dailyPerUser: 30, monthlyGlobal: 3000 };
-const GUEST_LIMITS = { dailyPerUser: 5, monthlyGlobal: 500 };
+// Dubblat 2026-11-03 (Calle: "så jag kan testa fler gånger"). Samma nivå som
+// ingest-feed. Månadstaket dubblas med, så kostnadsskyddet följer per-IP-taket.
+const GUEST_LIMITS = { dailyPerUser: 10, monthlyGlobal: 1000 };
 
 type Platform = 'shopify' | 'woocommerce' | 'jsonld';
 
