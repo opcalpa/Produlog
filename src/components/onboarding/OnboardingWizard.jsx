@@ -1042,18 +1042,14 @@ function GenerateFlow({ onBack, onSkip, onGenerate, demoMode = false }) {
                       ? t('obStoreSuccessPartial', feedMeta.rows, feedMeta.total)
                       : t('obFeedSuccess', feedMeta.rows, feedMeta.cols)}
                 </div>
-                {/* Golvet tog ett kapitel. Nästa steg är en HANDLING, inte ett
-                    råd: kalkylarket fyller hela butiken. */}
+                {/* 🔑 INGEN kalkylarksknapp här (Calle 2026-11-03: "vilseledande
+                    när fokus ska vara Generera"). WOW-grinden: EN promotad
+                    handling före första resultatet. Kvittot säger ärligt att
+                    resten finns; uppmaningen kommer EFTER katalogen. */}
                 {feedMeta.listing && (
-                  <button
-                    type="button"
-                    data-listing-sheet
-                    onClick={() => setShowFiles(true)}
-                    className="pl-mono"
-                    style={{ background: 'none', border: 0, padding: 0, marginTop: 6, fontSize: 11, color: 'var(--fg)', textDecoration: 'underline', cursor: 'pointer' }}
-                  >
-                    {t('obListingFillAll')} →
-                  </button>
+                  <div className="pl-fg-3" data-listing-rest style={{ fontSize: 11, marginTop: 2 }}>
+                    {t('obListingRestLater')}
+                  </div>
                 )}
                 {/* LOGGANS KVITTO — i SUCCESS-rutan, inte i inmatningen.
                     Mätt på prod 2026-09-03: första placeringen renderades
@@ -1125,15 +1121,19 @@ function GenerateFlow({ onBack, onSkip, onGenerate, demoMode = false }) {
                       opacity: feedState.loading || !feedUrl.trim() ? 0.5 : 1,
                     }}
                   >
-                    {feedState.loading ? t('obFeedFetching') : t('obFeedFetch')}
+                    {feedState.loading ? <><span className="pl-spinner" aria-hidden="true" />{t('obFeedFetching')}</> : t('obFeedFetch')}
                   </button>
                 </div>
                 {/* Exempelfeeden bor numera i viskraden under rutan — här
                     stod den som en tredje knapp i själva inmatningen. */}
-                {feedState.loading && feedState.phase === 'render' && (
-                  <p className="pl-mono" role="status" data-listing-rendering style={{ fontSize: 11, color: 'var(--fg-2)', marginTop: 10, lineHeight: 1.5 }}>
-                    {t('obListingRendering')}
-                  </p>
+                {/* Arbetsindikatorn: rörelse i rutan + vad som pågår, hela väntan. */}
+                {feedState.loading && (
+                  <>
+                    <div className="pl-progress-track" data-import-progress aria-hidden="true"><span /></div>
+                    <p className="pl-mono" role="status" data-listing-rendering={feedState.phase === 'render' ? '' : undefined} style={{ fontSize: 11, color: 'var(--fg-2)', marginTop: 8, lineHeight: 1.5 }}>
+                      {feedState.phase === 'render' ? t('obListingRendering') : t('obImportReading')}
+                    </p>
+                  </>
                 )}
                 {feedState.error && (
                   <p className="pl-mono" role="alert" style={{ fontSize: 11, color: 'var(--bad)', marginTop: 10, lineHeight: 1.5 }}>

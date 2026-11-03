@@ -11751,3 +11751,24 @@ Två klasser av SSR-butiker faller i dag trots att server-HTML:en bär allt som 
    Körs i `worker()` efter JSON-LD och og, och på startsidan före `productLinksFromHtml`.
 **Verifiering:** panelens summa stiger för minst två butiker utan att goatlane/byredo ändras.
 Mät FÖRST vilka panelbutiker som är klass A; är det noll, parkera läsare 2.
+
+---
+id: floor-spreadsheet-nudge-in-catalog
+status: todo
+priority: P2
+tags: [growth, plg, onboarding, ui]
+created: 2026-11-03
+---
+## Efter golvets katalog: kalkylarket som nästa steg, i katalogen, inte före den
+Calle 2026-11-03 om kvittot "Upload your spreadsheet to fill the whole shop →" bredvid Generera:
+"är det vilseledande … när fokus ska vara Generate my catalog?" Ja: WOW-grinden, EN promotad
+handling före första resultatet. Länken togs bort ur kvittot samma dag; kvittot säger bara "Resten
+kommer med ditt kalkylark, när du sett katalogen." Det löftet måste nu hållas EFTER katalogen.
+
+**Form att bygga:** när katalogen kom ur golvet (`platform: 'listing'`, tratt-händelse
+`guest_import_floor`), visa EN gång i katalogvyn, i den befintliga "Prova det här"-rutan (PLG-ytan
+nere till vänster, inte en ny panel): "Vi visade 12 av 60 produkter från Alla Förlovningsringar.
+Ladda upp ditt kalkylark så fylls hela butiken →" där klicket öppnar tabellens importdörr. Visas
+först när katalogen renderats, aldrig samtidigt med gästgrinden. Registreras i
+`src/lib/capabilities.js` (PLG-grinden). Mätning: andel `guest_import_floor` som följs av en
+CSV-import i samma session.
