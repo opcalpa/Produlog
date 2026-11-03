@@ -14,6 +14,76 @@ TVÅ HÅRDA SKYDDSRÄCKEN (gäller alla agent-kort nedan):
 1. ADDITIVT, ALDRIG DESTRUKTIVT. Det manuella läget (dagens editor) lämnas 100% intakt. Dirigenten skriver BARA via befintliga publika store-actions (loadCatalogState/setDocumentStyle/setBrandColors osv) — ingen parallell renderare, ingen ny datamodell. "Börja tomt (manuellt)" finns kvar som likvärdigt val. Manuellt läge ÄR kurationsytan.
 2. DETERMINISTISK FÖRST, LLM VALFRI, SERVER-NYCKEL, MÄTT. Grundgenerering = ren kod = 0 credits (CSV-parse, infer, mall, paginering, auto-bildval, brand). Vibe→mall via nyckelords-regeltabell, ingen LLM i grundläget. AI = opt-in "Förfina med AI", EN liten bounded Haiku-call (inte agent-loop), server-side på Calles nyckel (betatestare matar aldrig nycklar), med cache + rate-limit + meter. Budget-skydd är ett krav, inte en eftertanke.
 
+## ▶ DEMOVARUMÄRKENA EFTER EN BUTIKSIMPORT 2026-11-03 — Calles fynd, Fable-dom, mätt i prod
+
+---
+id: demo-pick-after-import-skips-the-seed
+status: todo
+priority: P1
+tags: [bugfix, demo, ingest, wow, guest]
+created: 2026-11-03
+---
+## Demovarumärkena visar bokstavscirklar och fel produkter efter en butiksimport: gäst-claimen från importen stoppar demoseeden
+
+**Symptom (Calle 2026-11-03, inkognito som gäst):** "mina demo projekt visar inga produktbilder" och
+följer inte sin mall. Han hade kört URL-importer i samma inkognitofönster först.
+
+**Mätt i prod (4b5288f) 2026-11-03:**
+- Färsk isolerad kontext utan import: alla tre (Maja 4 sidor, Nordbrenn 6, Argile 3) renderar omslag,
+  kapitel och alla 8 produktbilder ur `/demo-assets/<brand>/`. Alla filer svarar 200 image/jpeg. Felet
+  finns alltså inte i seedarna, bilderna eller CDN:et.
+- Samma kontext med en gäst-claim på disk (`pl-guest-claim` med `workspaceId: guest-…` och rader under
+  `ws-guest-…-produlog-data`, exakt vad en butiksimport lämnar), sessionStorage `produlog-demo-brand=maja`,
+  ladda `/demo/catalog`: bannern säger "Maja Linen Studio" men katalogen är **8 sidor bokstavscirklar**
+  med "Green Pepper Hand Wash" m.fl. (det gamla `sampleData`-fallbacket ur `useTableStore.js:2`),
+  titeln "Namnge din katalog", ingen mall, inget omslag, 0 bilder. Rensa claimen och ladda om: Maja är
+  tillbaka med 4 sidor och 11 bilder.
+
+**Roten, fil:rad:**
+1. En butiksimport skriver claimen: `useTableStore.js:922` → `markGuestWork('import')`
+   (`guestClaim.js:68`) med `workspaceId` = det egna varumärkets prefix. Sedan 2026-11-01 lever den
+   **30 dagar** (var 24 h), så ett enda importförsök gör felet "permanent" i den webbläsaren.
+2. Att välja ett demovarumärke i bannern (`DemoBanner.jsx:73`) kör `leaveGuestBrand()` + sessionStorage
+   + reload. Claimen rensas BARA på "Återställ demodata" (`DemoBanner.jsx:64-65`), inte vid demobyte.
+3. Reloaden går via RESTORE-vägen `enterGuestMode(saved, { keepExistingWork: true })`
+   (`DemoPage.jsx:165`), och vakten `useWorkspaceStore.js:105`
+   `if (opts.keepExistingWork && (getGuestWorkspaceId() || hasClaimableGuestWork()))` returnerar tidigt:
+   `hasClaimableGuestWork()` (`guestClaim.js:116`) hittar claimen OCH raderna, fast under det EGNA
+   varumärkets prefix, medan vi nu står i demots oprefixade utrymme. Inget seedas: tabell, profil,
+   bilder och katalog blir vad modul-init hydrerade ur tomma basnycklar = sample-fallbacket.
+   Demons `/demo`-väljare (`DemoPage.jsx:307`) tar PICK-vägen utan flaggan och går därför bra; det är
+   bara bannerns dropdown efter en import som faller. Vakten skrevs när importer låg oprefixat
+   (`demo-save-loses-the-work`); sedan `ingest-url-into-own-brand-not-over-demo` skyddar den fel utrymme.
+
+**Fix (minsta steget, en rad + test):** claimen skyddar det utrymme den ligger i, inte alla.
+I `useWorkspaceStore.js:105`, byt villkoret till
+
+    const claim = readGuestClaim();
+    const claimGuardsThisSpace = hasClaimableGuestWork()
+      && (claim?.workspaceId || null) === (getGuestWorkspaceId() || null);
+    if (opts.keepExistingWork && (getGuestWorkspaceId() || claimGuardsThisSpace)) {
+
+(`readGuestClaim` finns redan, `guestClaim.js:96`; importen på rad 96 i storen är dynamisk, lägg till
+namnet där). Då: eget varumärke aktivt → oförändrat (id:t räcker). Demo efter import → claimen pekar på
+`guest-…`, vi står på `null` → ingen match → seed-vägen, som också kör `clearGuestClaim()`
+(`useWorkspaceStore.js:116`). ⚠️ Det sista betyder att en gäst som bytt till ett demo och SEDAN
+registrerar sig inte adopterar sin import. Det är dagens beteende också (claimen rensas vid varje
+PICK), så ingen regression, men säg det i kortets utfall. Legacy-claim utan `workspaceId`
+(CSV i demots eget utrymme) matchar `null === null` och skyddas som förut.
+
+**Test:** `tests/unit/guestClaim.test.js` / `guestClaimNamespace.test.js` får ett fall: claim med
+`workspaceId: 'guest-x'` + rader under prefixet, `getGuestWorkspaceId()` = null,
+`enterGuestMode('maja', { keepExistingWork: true })` → tabellen är Majas 8 rader, folders = seedens.
+
+**Verifiera i prod efter deploy:** inkognito → `/demo` → butiks-URL (gästkvoten räcker, 10/dygn) →
+bannerns dropdown → Maja → produktbilder + Warm Sand-mallen; sedan Nordbrenn, Argile. Sedan dropdown →
+det egna varumärket → importen står kvar med sina bilder.
+
+**Lindring för Calle nu, utan deploy:** dropdownen "Demovarumärke" → "↺ Återställ demodata" (rensar
+claimen). Eller ett nytt inkognitofönster utan import.
+
+**Grinden:** rör inte förstavyn, PLG ej tillämplig. Skyddsräcke 1: additivt, ingen ny mekanism.
+
 ## ▶ GÄSTENS KATALOG SKA TAPPA HAKAN 2026-09-07 natt — Calles beslut
 
 Calle: *"Jag visar hellre en uber snygg katalog från start även för guests, som får dom att tappa
