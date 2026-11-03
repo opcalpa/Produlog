@@ -11302,7 +11302,7 @@ produkterna. Fem byggkort nedan (`lib-products-view` … `lib-autolink-short-sku
 
 ---
 id: lib-products-view
-status: todo
+status: done
 priority: P2
 tags: [images, ui, direction]
 created: 2026-11-03
@@ -11328,6 +11328,22 @@ huvudbild = vald. E2E: /demo/images öppnar med 8 produktrader och "Huvudbild" �
 Mappar visar dagens mappkort; "Visa bara de som saknar bild" ger 0 rader på Maja.
 **WOW-grinden:** ersätter blocket "Bildbibliotek" + mappkorten på förstavyn (flyttar till Mappar).
 **End user:** Bilder-sidan visar hennes produkter med sina bilder, och säger vilka som saknar en.
+**Utfall 2026-11-03 (Opus):** byggt. `src/lib/productImages.js` (`groupImagesByProduct`, `productHero`,
+ren, 5 enhetstester) + `ProductImagesView.jsx`; Bilder öppnar med Produkter, växlaren heter
+Produkter | Mappar, ROLLER/NY MAPP/kort-lista-växeln visas bara i Mappar, täckning per roll bakom
+en textlänk (≥ 2 bildkolumner) med "← Produkter" tillbaka. **Receptet ändrat på två punkter:**
+(1) huvudbilden mättes 8/8 lika med `main` på alla tre demovarumärken, men bara för att demot
+lägger huvudbilden först; `productHero` tar därför valt → valt för `main` → senaste `main` →
+senaste, så en ny miljöbild aldrig blir "Huvudbild". (2) Standardvyn ligger i en NY prefs-nyckel
+`imagesView`: hela prefs-objektet persisteras, så `imageViewMode` var sparad som 'folders' hos
+alla och en ny default där hade aldrig syntes. Adresser som bara finns i en tabellcell visas på
+raden (märkta "Från tabellcellen"). "Bygg SKU:er" leder till Tabeller (byggaren bor under Ordna)
+i stället för att öppnas här. Rutor 72 px: "Main image" klipptes vid 56. Hjälprutan skriven om
+till "så hittar bilderna sin produkt". **WOW-grinden:** en sak syns först (produkterna och
+räknaren); ingen promotad knapp än, släppytan kommer i `-add`. Ersätter: blocket
+"Bildbibliotek" + mappkorten (flyttade till Mappar), ROLLER och NY MAPP (till Mappar),
+täckningsikonen (textlänk). Test: `tests/e2e/library-products-view.spec.js` (3); två
+bibliotekstester klickar nu Mappar först.
 
 ---
 id: lib-products-view-add
@@ -11659,6 +11675,8 @@ tags: [ingest, growth, wow, onboarding]
 created: 2026-11-03
 ---
 ## Golvgarantin: en varumärkesbok utan produkter i stället för en felrad
+**RIKTNING FRÅN CALLE 2026-11-03 (Fable):** "Vi ska alltid ge så tydligt och direkt nästa steg som möjligt, inte lämna användaren att klura ut själv vad den ska göra härnäst." Tillämpat här blir det STRÄNGARE än omdirigering: inte "säg till henne vilken undersida som funkar" (servern läser aldrig sökvägen, och undersidans server-HTML är lika tomt), utan **gå dit åt henne**: följ navigationens kapitel-länkar i den renderade sessionen och läs produktkorten. Felraden finns kvar bara när även det föll, och då med en handling i raden (kalkylark-länken finns sedan 96625b7). Tillägg när renderingen finns: en inklistrad undersida respekteras som avsikt ("Vi läste kapitlet Vigselringar, 51 produkter. Hela butiken?"), aldrig som ersättning för automatiken. Formen att bygga: (1) `capture-site` följer upp till 2 nav-länkar som inte matchar `nonProductPathRe`, läser kort = `<a>` med bild ≥150 px + pris inom förälderns förälder, nav-etiketten blir kategori, prisprefix ("FRÅN", "from") strippas ur namnet; (2) gästen får det, inom samma session, tak 2 sessioner per IP och dygn; (3) härdas mot panelen (vanbruun 51, bellroy 3 i dag) innan `done`.
+
 **⚠️ RECEPTET FÖLL VID MÄTNING 2026-11-03 (Opus). Inte byggt, behöver ett formbeslut.** Mätt i Chrome: vanbruuns startsida visar inga produktkort, men huvudnavigationen bär kapitlen (Solitärringar · Haloringar · Trestensringar · Sidostensringar …) och EN av dem, renderad, visar **51 produkter med namn, pris och bild** ("CELESTE FRÅN · 9 900 SEK · /img/product/304/celeste-wg.jpg"). Golvet behöver alltså inte tomma kapitel: samma renderade session som redan läser logga och färger kan följa 1–2 nav-länkar och läsa produktkorten, med nav-etiketten som kategori. Det är dörr 4 (`ingest-headless-storefronts`) i billigare form och gör golvet till en riktig katalog. **Men:** Bellroy gav bara 3 kort med samma enkla mönster (bild i `<a>` + pris i närheten), så kortläsaren måste härdas mot panelen, och den bor i `functions/api/capture-site.js` som bara kan verifieras i prod (dev har ingen `/api`). Beslut som behövs: (1) golvet som "nav-listning → produktkort" i capture-site i stället för tomma kapitel, (2) gästen får det (en extra renderad sida, inom samma session), (3) "FRÅN" och liknande prisprefix strippas ur namnet.
 I dag är utfallet binärt: produkter eller felrad. Men fem komponenter kräver inga produkter och
 finns i varje sajt som går att rendera: logotyp (finns), omslagsbild (delvis), färg/typsnitt
