@@ -8,8 +8,8 @@
 // tag-based lookup.
 
 import useImageStore from '../store/useImageStore';
+import { imageUrlsOf } from '../components/table/cellDisplay';
 
-const URL_RE = /^https?:\/\/\S+$/i;
 
 function findSkuColIndex(headers) {
   for (let i = 0; i < headers.length; i++) {
@@ -63,21 +63,30 @@ export function collectImageRecords(headers = [], rows = []) {
     const role = header.imageRole || 'main';
     const records = [];
     for (const row of rows) {
-      const cell = (row?.cells?.[index] ?? '').toString().trim();
-      if (!cell || !URL_RE.test(cell)) continue;
+      // 🔑 EN CELL KAN BÄRA EN LISTA (kort `lib-mirror-url-list`). Butikens
+      // "Fler bilder" är kommaseparerad. Förr testades hela cellen mot en
+      // adress-regex: utan mellanslag passerade listan som EN adress och blev
+      // en trasig bild i biblioteket, med mellanslag föll den bort helt.
+      // Samma delning som tabellen redan gör (`imageUrlsOf`), så biblioteket
+      // och tabellen ser samma bilder. Första adressen bär kolumnens roll,
+      // resten är detaljbilder av samma produkt.
+      const urls = imageUrlsOf(String(row?.cells?.[index] ?? ''));
+      if (!urls.length) continue;
       const sku = skuIdx >= 0 ? (row.cells?.[skuIdx] ?? '').toString().trim() : '';
       const category = catIdx >= 0 ? (row.cells?.[catIdx] ?? '').toString().trim() : '';
-      records.push({
-        name: fileNameFromUrl(cell),
-        src: cell,
-        source: 'url',
-        tags: {
-          roles: [role],
-          skus: sku ? [sku] : [],
-          categories: category ? [category] : [],
-          tags: [],
-          autoTagged: true,
-        },
+      urls.forEach((url, i) => {
+        records.push({
+          name: fileNameFromUrl(url),
+          src: url,
+          source: 'url',
+          tags: {
+            roles: [i === 0 ? role : 'detail'],
+            skus: sku ? [sku] : [],
+            categories: category ? [category] : [],
+            tags: [],
+            autoTagged: true,
+          },
+        });
       });
     }
     return { column: header.name || `Column ${index + 1}`, role, records };
