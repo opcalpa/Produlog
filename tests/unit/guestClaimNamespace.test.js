@@ -17,7 +17,7 @@ vi.mock('../../src/store/useTableStore.js', () => ({ default: { getState: () => 
 vi.mock('../../src/store/useCatalogPageStore.js', () => ({ default: { getState: () => page } }));
 vi.mock('../../src/store/useProfileStore.js', () => ({ default: { getState: () => profile } }));
 
-const { markGuestWork, hasClaimableGuestWork, claimGuestWorkspace, clearGuestClaim } =
+const { markGuestWork, hasClaimableGuestWork, claimGuestWorkspace, clearGuestClaim, claimGuardsActiveSpace } =
   await import('../../src/lib/guestClaim.js');
 const { setGuestWorkspaceId } = await import('../../src/lib/workspaceKey.js');
 
@@ -90,5 +90,33 @@ describe('registreringen adopterar rätt utrymme', () => {
     clearGuestClaim();
     expect(hasClaimableGuestWork()).toBe(false);
     expect((await claimGuestWorkspace())).toBeNull();
+  });
+});
+
+describe('claimen skyddar sitt eget utrymme, inte demots (demo-pick-after-import-skips-the-seed)', () => {
+  it('🔑 import i eget varumärke, sedan byte till ett demo: demot ska seedas', () => {
+    setGuestWorkspaceId('guestabc123');
+    localStorage.setItem('ws-guestabc123-produlog-data', JSON.stringify(OWN_TABLE));
+    markGuestWork('import');
+    // Bannerns demobyte: leaveGuestBrand() nollar pekaren, claimen ligger kvar.
+    setGuestWorkspaceId(null);
+    expect(hasClaimableGuestWork()).toBe(true);
+    expect(claimGuardsActiveSpace()).toBe(false);
+  });
+
+  it('står gästen kvar i sitt eget varumärke skyddas importen', () => {
+    setGuestWorkspaceId('guestabc123');
+    localStorage.setItem('ws-guestabc123-produlog-data', JSON.stringify(OWN_TABLE));
+    markGuestWork('import');
+    expect(claimGuardsActiveSpace()).toBe(true);
+  });
+
+  it('äldre claim utan eget utrymme (import i demots utrymme) skyddas som förut', () => {
+    markGuestWork('import');
+    expect(claimGuardsActiveSpace()).toBe(true);
+  });
+
+  it('ingen claim: inget skydd', () => {
+    expect(claimGuardsActiveSpace()).toBe(false);
   });
 });

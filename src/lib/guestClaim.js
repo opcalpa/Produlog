@@ -121,6 +121,24 @@ export function hasClaimableGuestWork() {
     && Array.isArray(table?.headers) && table.headers.length > 0;
 }
 
+/**
+ * Skyddar claimen det utrymme gästen STÅR i just nu?
+ *
+ * 🔑 En claim skyddar sitt eget utrymme, inte alla (kort
+ * `demo-pick-after-import-skips-the-seed`). Efter en butiksimport ligger
+ * claimen och raderna under `ws-guest<id>-`. Byter gästen sedan till ett
+ * demovarumärke står hon i demots oprefixade utrymme, och då ska demot seedas.
+ * Utan jämförelsen hoppade restore-vägen över seeden och visade det tomma
+ * sample-fallbacket: bokstavscirklar, ingen mall, mätt i prod 2026-11-03.
+ * En äldre claim utan workspaceId (import i demots eget utrymme) matchar
+ * null === null och skyddas som förut.
+ */
+export function claimGuardsActiveSpace() {
+  if (!hasClaimableGuestWork()) return false;
+  const claim = readGuestClaim();
+  return (claim?.workspaceId || null) === (getGuestWorkspaceId() || null);
+}
+
 /** Claimen som den ligger på disk (rå sträng), för ångra-kopian. */
 export function readRawGuestClaim() {
   try { return localStorage.getItem(KEY); } catch { return null; }

@@ -93,7 +93,7 @@ const useWorkspaceStore = create((set, get) => ({
       return;
     }
 
-    const { hasClaimableGuestWork, clearGuestClaim } = await import('../lib/guestClaim');
+    const { claimGuardsActiveSpace, clearGuestClaim } = await import('../lib/guestClaim');
     // 🔑 STÅR GÄSTEN PÅ SIN EGEN BUTIK ÄR SEEDEN ALLTID FEL SVAR.
     //
     // `hasClaimableGuestWork()` kräver både en färsk claim-markör OCH rader på
@@ -102,7 +102,9 @@ const useWorkspaceStore = create((set, get) => ({
     // butikens utrymme och skrivit över den. Att ett eget varumärke är aktivt
     // är i sig beskedet att det här utrymmet inte är ett demo.
     const { getGuestWorkspaceId } = await import('../lib/workspaceKey');
-    if (opts.keepExistingWork && (getGuestWorkspaceId() || hasClaimableGuestWork())) {
+    // Claimen räknas bara om den gäller DET HÄR utrymmet: efter en butiksimport
+    // och ett byte till ett demo ska demot seedas, inte importens rester.
+    if (opts.keepExistingWork && (getGuestWorkspaceId() || claimGuardsActiveSpace())) {
       // The stores already hydrated this work from localStorage at module
       // init. Flip the flags and leave it alone.
       set({ isGuest: true, activeId: `demo-${id}` });
