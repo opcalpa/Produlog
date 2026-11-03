@@ -145,7 +145,7 @@ export default function DataRowInspector({
     // Just the field list (or empty when nothing's selected).
     return cardRow && selCount <= 1
       ? formBody
-      : <div style={{ padding: '14px 18px', fontSize: 11, color: 'var(--fg-4)' }} className="pl-mono">Click a row or cell to inspect it.</div>;
+      : <div style={{ padding: '14px 18px', fontSize: 11, color: 'var(--fg-4)' }} className="pl-mono">{t('tblClickToInspect')}</div>;
   }
 
   return (
@@ -160,7 +160,7 @@ export default function DataRowInspector({
       <div style={{ ...sectionPad, display: 'flex', alignItems: 'flex-start', gap: 8 }}>
         <div style={{ flex: 1, minWidth: 0 }}>
           <div className="pl-mono pl-caps" style={{ ...L, marginBottom: 8 }}>
-            {selCount > 1 ? `${selCount} rows selected` : (cardRow ? 'Active row' : 'Nothing selected')}
+            {selCount > 1 ? t('tblRowsSelected', selCount) : (cardRow ? t('tblActiveRow') : t('tblNothingSelected'))}
           </div>
           {cardRow ? (
             <div className="pl-display" style={{ fontSize: 15, fontWeight: 600, letterSpacing: '-0.015em', color: 'var(--fg)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
@@ -168,7 +168,7 @@ export default function DataRowInspector({
             </div>
           ) : (
             <div className="pl-mono" style={{ fontSize: 11, color: 'var(--fg-4)' }}>
-              Click a row or cell to inspect it.
+              {t('tblClickToInspect')}
             </div>
           )}
         </div>
@@ -193,7 +193,7 @@ export default function DataRowInspector({
       {cardRow && !hideRowActions && (
         <div style={{ padding: '12px 18px', borderTop: '1px solid var(--rule)', display: 'flex', flexDirection: 'column', gap: 4 }}>
           <button className="pl-mono pl-caps" style={actBtn} onClick={() => duplicateRow(cardRow.id)}>
-            Duplicate row
+            {t('tblDuplicateRow')}
           </button>
           {selCount > 0 && (
             <button className="pl-mono pl-caps" style={actBtn} onClick={onClearSelection}>
@@ -215,7 +215,7 @@ export default function DataRowInspector({
               }
             }}
           >
-            {selCount > 1 ? 'Delete selected' : 'Delete row'}
+            {selCount > 1 ? t('tblDeleteSelected') : t('tblDeleteRowBtn')}
           </button>
         </div>
       )}

@@ -26,7 +26,7 @@ async function importShop(page) {
   await page.goto('/demo');
   await page.getByRole('button', { name: /Maja Linen Studio/ }).click();
   await expect(page.getByRole('combobox', { name: /Demo brand|Demo-brand/ })).toHaveValue('maja', { timeout: 20_000 });
-  await page.getByRole('button', { name: /^CSV/ }).click();
+  await page.getByRole('button', { name: /^Import \/ save$/i }).click();
   await page.getByText(/Från butik \/ feed-adress|From shop \/ feed URL/).click();
   await page.getByPlaceholder(/.+/).last().fill('teststore.example');
   await page.keyboard.press('Enter');
@@ -74,9 +74,9 @@ test('förstavyn efter import: texten klipps, bilden syns', async ({ page }) => 
 
 test('kompakt täthet klipper också', async ({ page }) => {
   await importShop(page);
-  // Täthetsknappen är en växel (Normal ⇄ Compact).
-  await page.getByRole('button', { name: /^Normal$/i }).click();
-  await expect(page.getByRole('button', { name: /^Compact$/i })).toBeVisible();
+  // Täthetsknappen är en växel (Luftiga ⇄ Täta rader; hette Normal ⇄ Compact).
+  await page.getByRole('button', { name: /^Roomy rows$/i }).click();
+  await expect(page.getByRole('button', { name: /^Dense rows$/i })).toBeVisible();
   const compact = await measure(page);
   console.log('compact', JSON.stringify(compact));
   expect(compact.rowHeight).toBeLessThan(80);

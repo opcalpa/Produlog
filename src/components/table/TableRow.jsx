@@ -211,7 +211,7 @@ export default function TableRow({ row, headers, skuColumnIndex, duplicateSkus, 
             draggable
             onDragStart={(e) => { e.dataTransfer.effectAllowed = 'move'; onDragStartRow?.(); }}
             className="cursor-grab active:cursor-grabbing opacity-0 group-hover/row:opacity-50 hover:!opacity-100 transition-opacity select-none"
-            title="Dra för att flytta"
+            title={t('tblDragToMove')}
             style={{ color: 'var(--fg-3)', fontSize: 12, lineHeight: 1 }}
           >
             ⠿

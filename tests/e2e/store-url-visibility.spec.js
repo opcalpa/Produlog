@@ -46,16 +46,17 @@ test('verktygets CSV-meny leder med butiks-adressen, inte med filen', async ({ p
   await expect(page.getByRole('combobox', { name: 'Demo brand' })).toHaveValue('maja', { timeout: 20_000 });
 
   await page.goto('/demo/');
-  await expect(page.getByRole('button', { name: 'CSV' })).toBeVisible({ timeout: 20_000 });
+  // Menyn hette "CSV" till 2026-11-03; nu säger den vad den gör (tbl-one-language-say-what-happens).
+  await expect(page.getByRole('button', { name: /^Import \/ save$/i })).toBeVisible({ timeout: 20_000 });
 
   const items = await page.evaluate(async () => {
-    const csv = [...document.querySelectorAll('button')].find((b) => b.innerText.trim() === 'CSV');
+    const csv = [...document.querySelectorAll('button')].find((b) => /^Import \/ save$/i.test(b.innerText.trim()));
     if (!csv) return null;
     csv.click();
     await new Promise((r) => setTimeout(r, 250));
     return [...document.querySelectorAll('button,[role=menuitem]')]
       .map((b) => b.innerText.trim())
-      .filter((t) => /shop \/ feed|butik \/ feed|Import CSV|Export CSV/i.test(t));
+      .filter((t) => /shop \/ feed|butik \/ feed|spreadsheet \(CSV\)/i.test(t));
   });
 
   expect(items).not.toBeNull();

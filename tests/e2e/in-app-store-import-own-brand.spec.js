@@ -40,7 +40,7 @@ test('appens butiksimport ger ett eget varumärke, och Maja står orörd', async
   });
   expect(majaFirst).not.toBe('');
 
-  await page.getByRole('button', { name: /^CSV/ }).click();
+  await page.getByRole('button', { name: /^Import \/ save$/i }).click();
   await page.getByText(/Från butik \/ feed-adress|From shop \/ feed URL/).click();
   await page.getByPlaceholder(/.+/).last().fill('teststore.example');
   await page.keyboard.press('Enter');
@@ -92,7 +92,7 @@ test('butikens bilder finns kvar i biblioteket efter en omladdning, utan Majas',
   await page.getByRole('button', { name: /Maja Linen Studio/ }).click();
   await expect(page.getByRole('combobox', { name: /Demo brand|Demo-brand/ })).toHaveValue('maja', { timeout: 20_000 });
 
-  await page.getByRole('button', { name: /^CSV/ }).click();
+  await page.getByRole('button', { name: /^Import \/ save$/i }).click();
   await page.getByText(/Från butik \/ feed-adress|From shop \/ feed URL/).click();
   await page.getByPlaceholder(/.+/).last().fill('teststore.example');
   await page.keyboard.press('Enter');

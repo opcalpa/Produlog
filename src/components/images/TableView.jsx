@@ -3,6 +3,7 @@ import useImageStore from '../../store/useImageStore';
 import { SkuBadge, CategoryBadge, RoleBadge } from './TagBadge';
 import FolderContextMenu from './FolderContextMenu';
 import ImageContextMenu from './ImageContextMenu';
+import { useT } from '../../i18n/useI18n';
 
 function flattenFolders(folders, depth = 0, parentPath = '') {
   let result = [];
@@ -17,6 +18,7 @@ function flattenFolders(folders, depth = 0, parentPath = '') {
 }
 
 function FolderRow({ folder, depth, expanded, onToggle, onPreview, onRemoveImage, onFolderContextMenu, onImageContextMenu }) {
+  const t = useT();
   // Trashed images live in Trash only, never in the folder rows.
   const images = folder.images.filter((img) => !img.deletedAt);
   const hasContent = images.length > 0 || folder.children.length > 0;
@@ -95,7 +97,7 @@ function FolderRow({ folder, depth, expanded, onToggle, onPreview, onRemoveImage
                   </button>
                   <span className="text-xs text-gray-700 truncate">{image.name}</span>
                   {image.linked && (
-                    <span className="text-[10px] flex-shrink-0" title="Linked from a URL">🔗</span>
+                    <span className="text-[10px] flex-shrink-0" title={t('libLinkedFromWeb')}>🔗</span>
                   )}
                 </div>
               </td>
@@ -132,6 +134,7 @@ function FolderRow({ folder, depth, expanded, onToggle, onPreview, onRemoveImage
 }
 
 export default function TableView({ onPreview }) {
+  const t = useT();
   const folders = useImageStore((s) => s.folders);
   const removeImage = useImageStore((s) => s.removeImage);
   const [folderCtx, setFolderCtx] = useState(null);
@@ -176,11 +179,11 @@ export default function TableView({ onPreview }) {
     <div>
       <div className="flex items-center gap-2 mb-3">
         <button onClick={expandAll} className="text-xs text-gray-900 hover:underline">
-          Expand all
+          {t('libExpandAll')}
         </button>
         <span className="text-gray-300">|</span>
         <button onClick={collapseAll} className="text-xs text-gray-900 hover:underline">
-          Collapse all
+          {t('libCollapseAll')}
         </button>
       </div>
       <div className="bg-white rounded-xl border border-gray-100 overflow-hidden">

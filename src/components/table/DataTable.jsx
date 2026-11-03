@@ -986,7 +986,7 @@ export default function DataTable({
       // Delete/Backspace clears the selected cells (Sheets behaviour).
       if ((e.key === 'Delete' || e.key === 'Backspace') && opSel.size) {
         e.preventDefault();
-        if (ctx.editLock) { flashCells('Edit lock on'); return; }
+        if (ctx.editLock) { flashCells(t('tblTypingIsOff')); return; }
         const updates = [];
         for (const key of opSel) {
           const [rowId, ci] = splitCellKey(key);
@@ -996,7 +996,7 @@ export default function DataTable({
         if (updates.length) {
           lastCellOpRef.current = captureUndo(opCtx, updates);
           setCells(updates);
-          flashCells(`Cleared ${updates.length} cell${updates.length > 1 ? 's' : ''}`, true);
+          flashCells(t('tblCleared', updates.length), true);
         }
         return;
       }
@@ -1043,21 +1043,21 @@ export default function DataTable({
         copyBufferRef.current = grid;
         const tsv = grid.map((r) => r.join('\t')).join('\n');
         try { navigator.clipboard?.writeText(tsv); } catch { /* internal buffer still works */ }
-        flashCells(`Copied ${opSel.size} cell${opSel.size > 1 ? 's' : ''}`);
+        flashCells(t('tblCopied', opSel.size));
         e.preventDefault();
         return;
       }
 
       if (meta && (e.key === 'v' || e.key === 'V') && opSel.size) {
         e.preventDefault();
-        if (ctx.editLock) { flashCells('Edit lock on'); return; }
+        if (ctx.editLock) { flashCells(t('tblTypingIsOff')); return; }
         const applyGrid = (grid) => {
           if (!grid || !grid.length) return;
           const updates = pasteGridIntoSelection(opCtx, grid, coerceForColumn, isPasteableCol);
           if (updates.length) {
             lastCellOpRef.current = captureUndo(opCtx, updates);
             setCells(updates);
-            flashCells(`Pasted ${updates.length} cell${updates.length > 1 ? 's' : ''}`, true);
+            flashCells(t('tblPasted', updates.length), true);
           }
         };
         // Internal buffer (a prior in-app Cmd+C) is the reliable, synchronous
@@ -1074,12 +1074,12 @@ export default function DataTable({
       // Fill-down (Cmd/Ctrl+D): each column's top selected value flows down.
       if (meta && (e.key === 'd' || e.key === 'D') && opSel.size) {
         e.preventDefault();
-        if (ctx.editLock) { flashCells('Edit lock on'); return; }
+        if (ctx.editLock) { flashCells(t('tblTypingIsOff')); return; }
         const updates = fillDownSelection(opCtx, coerceForColumn, isPasteableCol);
         if (updates.length) {
           lastCellOpRef.current = captureUndo(opCtx, updates);
           setCells(updates);
-          flashCells(`Filled ${updates.length} cell${updates.length > 1 ? 's' : ''}`, true);
+          flashCells(t('tblFilled', updates.length), true);
         }
         return;
       }
@@ -1087,7 +1087,7 @@ export default function DataTable({
       // Cut (Cmd/Ctrl+X): copy the selection, then clear it (undoable).
       if (meta && (e.key === 'x' || e.key === 'X') && opSel.size) {
         e.preventDefault();
-        if (ctx.editLock) { flashCells('Edit lock on'); return; }
+        if (ctx.editLock) { flashCells(t('tblTypingIsOff')); return; }
         const grid = selectionToGrid(opCtx);
         copyBufferRef.current = grid;
         try { navigator.clipboard?.writeText(grid.map((r) => r.join('\t')).join('\n')); } catch { /* noop */ }
@@ -1100,7 +1100,7 @@ export default function DataTable({
         if (updates.length) {
           lastCellOpRef.current = captureUndo(opCtx, updates);
           setCells(updates);
-          flashCells(`Cut ${updates.length} cell${updates.length > 1 ? 's' : ''}`, true);
+          flashCells(t('tblCutCells', updates.length), true);
         }
         return;
       }
@@ -1289,7 +1289,7 @@ export default function DataTable({
             className="transition-colors"
             style={{ color: 'var(--warn)' }}
           >
-            Delete selected
+            {t('tblDeleteSelected')}
           </button>
         </div>
       )}
@@ -1302,7 +1302,7 @@ export default function DataTable({
         >
           <span style={{ color: 'var(--accent)' }}>{t('columnsSelectedLabel', selectedColumns.size)}</span>
           <span style={{ color: 'var(--fg-3)' }}>{t('multiSelectHint')}</span>
-          <button onClick={clearColSelection} className="transition-colors" style={{ color: 'var(--fg-3)' }}>Clear</button>
+          <button onClick={clearColSelection} className="transition-colors" style={{ color: 'var(--fg-3)' }}>{t('tblClear')}</button>
           <div className="flex-1" />
           <button onClick={hideSelectedColumns} className="transition-colors" style={{ color: 'var(--fg-2)' }}>{t('hideSelected')}</button>
           <button onClick={() => setConfirmDeleteCols(true)} className="transition-colors" style={{ color: 'var(--warn)' }}>{t('deleteAction')}</button>
@@ -1661,7 +1661,7 @@ export default function DataTable({
                         type="text"
                         value={bulkValues[ci] ?? ''}
                         onChange={(e) => setBulkValues((prev) => ({ ...prev, [ci]: e.target.value }))}
-                        placeholder={`All ${header.name}...`}
+                        placeholder={t('tblAllOf', header.name)}
                         className="flex-1 px-1.5 py-0.5 text-xs outline-none min-w-0"
                       />
                       {bulkValues[ci] && (
@@ -1670,7 +1670,7 @@ export default function DataTable({
                           className="pl-mono text-[9px] uppercase tracking-wider px-2 py-0.5 font-medium shrink-0"
                           style={{ background: 'var(--accent)', color: 'var(--bg)' }}
                         >
-                          Apply
+                          {t('tblApply')}
                         </button>
                       )}
                     </div>

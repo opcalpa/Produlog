@@ -135,7 +135,7 @@ function ImageCard({ image, folderId, onPreview, onRemove, onRestore, isTrash, o
         {image.linked && (
           <span
             className="absolute top-2 right-2 w-5 h-5 rounded-full bg-white/85 flex items-center justify-center text-[10px] shadow-sm"
-            title="Linked from a URL"
+            title={t('libLinkedFromWeb')}
           >
             🔗
           </span>
@@ -964,18 +964,18 @@ export default function FolderView({ currentFolderId, onNavigate, onPreview, ima
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
               <rect x="3" y="3" width="7" height="7" /><rect x="14" y="3" width="7" height="7" /><rect x="14" y="14" width="7" height="7" /><rect x="3" y="14" width="7" height="7" />
             </svg>
-            Build catalog from folder
+            {t('libBuildFromFolder')}
           </button>
           <button
             onClick={() => setShowPixabay(true)}
             className="px-3 py-1.5 text-sm border border-gray-300 rounded-md hover:bg-gray-50 text-gray-700 flex items-center gap-1.5"
-            title="Search Pixabay — mood & background images"
+            title={t('libFindPhotosTitle')}
           >
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
               <circle cx="11" cy="11" r="8" />
               <line x1="21" y1="21" x2="16.65" y2="16.65" />
             </svg>
-            <span>Search Pixabay</span>
+            <span>{t('libFindPhotos')}</span>
             <span style={{ fontSize: 10, color: 'var(--fg-4)', marginLeft: 2 }}>· mood &amp; bg</span>
           </button>
           <button
@@ -1000,7 +1000,7 @@ export default function FolderView({ currentFolderId, onNavigate, onPreview, ima
                 <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
                 <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
               </svg>
-              Auto-link SKUs
+              {t('libAutoLink')}
             </button>
           )}
           {displayImages.length > 0 && !selectMode && (
@@ -1054,13 +1054,13 @@ export default function FolderView({ currentFolderId, onNavigate, onPreview, ima
             <button
               onClick={() => setShowPixabay(true)}
               className="px-3 py-1.5 text-sm border border-gray-300 rounded-md hover:bg-gray-50 text-gray-700 flex items-center gap-1.5"
-              title="Search Pixabay — mood & background images"
+              title={t('libFindPhotosTitle')}
             >
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                 <circle cx="11" cy="11" r="8" />
                 <line x1="21" y1="21" x2="16.65" y2="16.65" />
               </svg>
-              <span>Search Pixabay</span>
+              <span>{t('libFindPhotos')}</span>
               <span style={{ fontSize: 10, color: 'var(--fg-4)', marginLeft: 2 }}>· mood &amp; bg</span>
             </button>
           </div>

@@ -13,9 +13,9 @@ const FAQ = {
   en: [
     {
       q: 'Import products from Excel or CSV',
-      a: 'Switch to Data mode (top toggle), then open CSV in the table toolbar and choose Import. Columns are auto-detected, so your spreadsheet maps itself onto the catalog.',
+      a: 'Open Tables (top left), then "Import / save" in the table toolbar and choose "Import a spreadsheet (CSV)". Columns are recognized automatically, so your spreadsheet maps itself onto the catalog.',
       show: 'csv-menu',
-      chips: [{ label: 'CSV', target: 'csv-menu' }],
+      chips: [{ label: 'Import / save', target: 'csv-menu' }],
     },
     {
       q: 'Add or edit products',
@@ -51,9 +51,9 @@ const FAQ = {
   sv: [
     {
       q: 'Importera produkter från Excel eller CSV',
-      a: 'Gå till Data-läget (växeln uppe), öppna CSV i tabellens verktygsrad och välj Importera. Kolumnerna känns igen automatiskt, så ditt kalkylark mappas själv mot katalogen.',
+      a: 'Öppna Tabeller (uppe till vänster), sedan "Läs in / spara" i tabellens verktygsrad och välj "Läs in ett kalkylark (CSV)". Kolumnerna känns igen automatiskt, så ditt kalkylark mappas själv mot katalogen.',
       show: 'csv-menu',
-      chips: [{ label: 'CSV', target: 'csv-menu' }],
+      chips: [{ label: 'Läs in / spara', target: 'csv-menu' }],
     },
     {
       q: 'Lägga till eller ändra produkter',
