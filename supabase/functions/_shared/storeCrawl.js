@@ -373,3 +373,279 @@ export function detectStoreEngine(html, headers) {
   if (/centra\.com|centra-checkout|__CENTRA/.test(text)) return 'centra';
   return '';
 }
+
+// ── Billiga läsare: og-produkt och inbäddat sidtillstånd ───────────────────
+//
+// Kort `ingest-cheap-readers` (specs/universell-butiksdorr-2026-11-03.md §4,
+// steg 2b och 2c). Båda läser HTML vi redan hämtat: noll extra hämtningar,
+// ingen webbläsare. De levererar i JSON-LD-form ({name, image[], offers}) så
+// klientens normaliserare (`jsonLdRecord` i storeProducts.js) läser dem utan
+// en ny gren: en ny källa, inte en ny datamodell.
+
+const decodeEntities = (s) => String(s || '')
+  .replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#0?39;|&apos;/g, "'")
+  .replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&nbsp;/g, ' ').trim();
+
+/**
+ * En sida som säger "jag är en produkt" i Open Graph men saknar JSON-LD.
+ * Krav: `og:type=product` ELLER `product:price:amount`, plus en titel och
+ * minst bild eller pris. Annars null: og:title ensam är varje sidas rubrik.
+ */
+export function ogProductFromHtml(html) {
+  const text = String(html || '');
+  const type = firstMeta(text, 'og:type').toLowerCase();
+  const price = firstMeta(text, 'product:price:amount') || firstMeta(text, 'og:price:amount');
+  if (type !== 'product' && type !== 'og:product' && !price) return null;
+  const name = decodeEntities(firstMeta(text, 'og:title'));
+  const image = firstMeta(text, 'og:image');
+  if (!name || (!image && !price)) return null;
+  const currency = firstMeta(text, 'product:price:currency') || firstMeta(text, 'og:price:currency');
+  const out = { '@type': 'Product', name, image: image ? [image] : [] };
+  const desc = decodeEntities(firstMeta(text, 'og:description'));
+  if (desc) out.description = desc;
+  if (price) out.offers = { price: String(price).replace(',', '.'), priceCurrency: currency || '' };
+  return out;
+}
+
+
+// Skript som bär sidans tillstånd som JSON. __NEXT_DATA__ (Next.js) är
+// vanligast; generiska `type="application/json"`-block bär Nuxt 3, Remix,
+// Shopify-sektioner och många egna storefronts. `window.X = {…}` provas också
+// men bara när det som följer går att parsa som JSON (Nuxt 2 är en funktion
+// och går inte; det är priset för att aldrig köra butikens JavaScript).
+const jsonScriptRe = /<script\b[^>]*type\s*=\s*["']application\/(?:ld\+)?json["'][^>]*>([\s\S]*?)<\/script>/gi;
+const nextDataRe = /<script\b[^>]*id\s*=\s*["']__NEXT_DATA__["'][^>]*>([\s\S]*?)<\/script>/i;
+const windowStateRe = /window\.(?:__INITIAL_STATE__|__PRELOADED_STATE__|__APOLLO_STATE__|__STATE__|__INITIAL_DATA__)\s*=\s*/g;
+
+/**
+ * Ett JSON-värde som börjar vid `i`: objekt/lista avgränsas med en
+ * strängmedveten klammerräkning (fler satser kan följa i samma skript), en
+ * strängliteral avkodas och parsas EN gång till. Mätt på asket.com 2026-11-03:
+ * `window.__INITIAL_STATE__="{\"application\":…}"` är JSON i en JSON-sträng.
+ */
+function readJsonValueAt(text, i) {
+  let j = i;
+  if (text.startsWith('JSON.parse(', j)) j += 'JSON.parse('.length;
+  const open = text[j];
+  if (open === '"' || open === "'") {
+    let k = j + 1;
+    for (; k < text.length; k++) {
+      if (text[k] === '\\') { k++; continue; }
+      if (text[k] === open) break;
+    }
+    const literal = text.slice(j, k + 1);
+    try {
+      const inner = open === '"' ? JSON.parse(literal) : JSON.parse(`"${literal.slice(1, -1).replace(/"/g, '\\"')}"`);
+      return typeof inner === 'string' ? JSON.parse(inner) : inner;
+    } catch { return null; }
+  }
+  if (open !== '{' && open !== '[') return null;
+  let depth = 0;
+  let inStr = false;
+  for (let k = j; k < text.length; k++) {
+    const c = text[k];
+    if (inStr) {
+      if (c === '\\') k++;
+      else if (c === '"') inStr = false;
+      continue;
+    }
+    if (c === '"') inStr = true;
+    else if (c === '{' || c === '[') depth++;
+    else if (c === '}' || c === ']') {
+      depth--;
+      if (depth === 0) { try { return JSON.parse(text.slice(j, k + 1)); } catch { return null; } }
+    }
+  }
+  return null;
+}
+
+const NAME_KEYS = ['name', 'title', 'productName', 'displayName'];
+const PRICE_KEYS = ['price', 'priceAsNumber', 'salePrice', 'finalPrice', 'amount', 'priceRaw', 'currentPrice', 'prices', 'priceRange'];
+const IMAGE_KEYS = ['media', 'images', 'image', 'imageUrl', 'thumbnail', 'featuredImage', 'primaryImage', 'mainImage', 'gallery', 'pictures', 'assets'];
+const URL_KEYS = ['url', 'href', 'uri', 'slug', 'handle', 'path'];
+const CATEGORY_KEYS = ['category', 'categoryName', 'categories', 'productType', 'type'];
+const IMG_URL_RE = /^(https?:)?\/\/[^\s"'<>]+?(\.(jpe?g|png|webp|avif)(\?|$)|\/images?\/|\/image\/|\/media\/|imgix|cloudinary|centracdn|shopify\/files|sanity\.io\/images)/i;
+const CURRENCY_RE = /\b(SEK|EUR|USD|GBP|NOK|DKK|CHF|AUD|CAD|JPY)\b|(kr|€|\$|£)/i;
+const CURRENCY_SYMBOLS = { kr: 'SEK', '€': 'EUR', $: 'USD', '£': 'GBP' };
+
+const firstKey = (o, keys) => { for (const k of keys) if (o[k] !== undefined && o[k] !== null && o[k] !== '') return o[k]; return undefined; };
+
+/** Första bild-URL:en i ett värde (sträng, lista eller objekt), max djup 4. */
+function findImageUrls(v, depth = 0, out = []) {
+  if (out.length >= 6 || depth > 4 || v == null) return out;
+  if (typeof v === 'string') {
+    const s = v.trim();
+    if (IMG_URL_RE.test(s)) out.push(s.startsWith('//') ? `https:${s}` : s);
+    return out;
+  }
+  if (Array.isArray(v)) { for (const x of v.slice(0, 12)) findImageUrls(x, depth + 1, out); return out; }
+  if (typeof v === 'object') {
+    // De nycklar som brukar bära den STORA bilden först.
+    const order = ['full', 'standard', 'large', 'original', 'src', 'url', 'href', 'source', 'sources', 'uri'];
+    for (const k of order) if (k in v) findImageUrls(v[k], depth + 1, out);
+    if (!out.length) for (const x of Object.values(v).slice(0, 12)) findImageUrls(x, depth + 1, out);
+  }
+  return out;
+}
+
+/** Pris + valuta ur ett värde: 190, "190.00 EUR", "2 000,00 kr", {amount, currencyCode}. */
+function readPrice(v, depth = 0) {
+  if (v == null || depth > 3) return null;
+  if (typeof v === 'number' && Number.isFinite(v) && v > 0) return { price: String(v) };
+  if (typeof v === 'string') {
+    const cur = (v.match(CURRENCY_RE) || []);
+    const num = v.replace(/[\s\u00a0]/g, '').match(/\d+(?:[.,]\d{1,2})?(?=\D*$)|\d+(?:[.,]\d+)*/);
+    if (!num) return null;
+    let n = num[0];
+    // "2000,00" och "2.000,00" → punkt som decimal; "2,000.00" → ta bort tusental.
+    if (/,\d{1,2}$/.test(n)) n = n.replace(/\./g, '').replace(',', '.');
+    else n = n.replace(/,/g, '');
+    if (!(Number(n) > 0)) return null;
+    const currency = cur[1] ? cur[1].toUpperCase() : (cur[2] ? CURRENCY_SYMBOLS[cur[2].toLowerCase()] || CURRENCY_SYMBOLS[cur[2]] : '');
+    return { price: n, currency: currency || '' };
+  }
+  if (typeof v === 'object') {
+    if (Array.isArray(v)) return readPrice(v[0], depth + 1);
+    const direct = firstKey(v, ['priceAsNumber', 'amount', 'value', 'price', 'formattedValue', 'formatted', 'minVariantPrice', 'min']);
+    const got = readPrice(direct, depth + 1);
+    const code = firstKey(v, ['currencyCode', 'currency', 'priceCurrency']);
+    if (got && typeof code === 'string' && /^[A-Z]{3}$/.test(code)) got.currency = code;
+    if (got) return got;
+    // Centra: `prices: { "3": {...}, "6": {...} }` — ta första marknaden.
+    const first = Object.values(v).find((x) => x && typeof x === 'object');
+    return first ? readPrice(first, depth + 1) : null;
+  }
+  return null;
+}
+
+/**
+ * Kategorin som en sökväg "Men > Denim" — samma form som Shopifys
+ * product_type, så `splitProductType` delar den i nivåer. Centra bär trädet
+ * nästlat (`categories[].categories[]`) med `primary: true` på rätt gren.
+ */
+function categoryPath(cat, depth = 0) {
+  if (depth > 4 || cat == null) return '';
+  if (typeof cat === 'string') return cat;
+  if (Array.isArray(cat)) {
+    if (!cat.length) return '';
+    if (typeof cat[0] === 'string') return cat[0];
+    const primary = cat.find((c) => c && (c.primary || (Array.isArray(c.categories) && c.categories.some((x) => x?.primary))));
+    return categoryPath(primary || cat[0], depth + 1);
+  }
+  if (typeof cat === 'object') {
+    const name = typeof cat.name === 'string' ? cat.name : '';
+    const child = Array.isArray(cat.categories) && cat.categories.length ? categoryPath(cat.categories, depth + 1) : '';
+    return [name, child].filter(Boolean).join(' > ');
+  }
+  return '';
+}
+
+/** Ett objekt ur tillståndet → en produkt i JSON-LD-form, eller null. */
+function embeddedProduct(o, baseUrl) {
+  const rawName = firstKey(o, NAME_KEYS);
+  if (typeof rawName !== 'string') return null;
+  const name = decodeEntities(rawName.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' '));
+  if (name.length < 2 || name.length > 160) return null;
+  const images = findImageUrls(firstKey(o, IMAGE_KEYS));
+  if (!images.length) return null;
+  let priced = null;
+  for (const k of PRICE_KEYS) { if (o[k] != null) { priced = readPrice(o[k]); if (priced) break; } }
+  // 🔑 Namn + bild räcker INTE: en kategoriruta ("Outerwear" + bild) och
+  // sidans SEO-block (titel + bild + slug) har båda. Mätt på ourlegacy.com
+  // 2026-11-03: utan priskravet blev SEO-blocket "STÜSSY CRESCENT DOWN WORKS"
+  // en produkt. I tillståndet bär en riktig produkt nästan alltid sitt pris.
+  if (!priced) return null;
+
+  const out = { '@type': 'Product', name, image: [...new Set(images)] };
+  if (priced) {
+    const code = firstKey(o, ['currency', 'currencyCode', 'priceCurrency']);
+    out.offers = { price: priced.price, priceCurrency: priced.currency || (typeof code === 'string' && /^[A-Z]{3}$/.test(code) ? code : '') };
+  }
+  const variant = typeof o.variantName === 'string' ? o.variantName.trim() : '';
+  if (variant && !name.toLowerCase().includes(variant.toLowerCase())) out.color = variant;
+  const sku = firstKey(o, ['sku', 'productSku', 'productNumber', 'articleNumber']);
+  if (typeof sku === 'string' || typeof sku === 'number') out.sku = String(sku);
+  const desc = firstKey(o, ['description', 'shortDescription', 'excerpt', 'metaDescription']);
+  if (typeof desc === 'string') out.description = desc.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 1200);
+  const brand = firstKey(o, ['brand', 'brandName', 'vendor']);
+  if (typeof brand === 'string') out.brand = brand;
+  else if (brand && typeof brand.name === 'string') out.brand = brand.name;
+  const catName = categoryPath(firstKey(o, CATEGORY_KEYS));
+  if (catName && catName.length < 120 && !/^\d+$/.test(catName)) out.category = catName;
+  // Centra lägger produktens adress per språk: `localizations.en.uri`.
+  const loc = o.localizations && typeof o.localizations === 'object' ? Object.values(o.localizations)[0] : null;
+  const link = firstKey(o, URL_KEYS) ?? (loc && typeof loc.uri === 'string' ? loc.uri : undefined);
+  if (typeof link === 'string' && baseUrl) {
+    try {
+      out.url = /^https?:\/\//i.test(link) ? link : new URL(link.startsWith('/') ? link : `/${link}`, baseUrl).href;
+    } catch { /* trasig länk = ingen länk */ }
+  }
+  return out;
+}
+
+/**
+ * Produkter ur sidans INBÄDDADE TILLSTÅND (skalbutik A).
+ *
+ * 🔑 MÄTT 2026-11-03: Centra-butiker på Next.js (ourlegacy.com m.fl.) bär
+ * produkten i `__NEXT_DATA__` som `{name, price: "190.00 EUR", priceAsNumber,
+ * uri, media: {full: [...]}}` men har ingen JSON-LD alls. Formen är Centras
+ * standard-API, så samma läsare tar alla Centra-på-Next-butiker.
+ *
+ * Trädet gås igenom med tak (djup 40, 200 000 noder per block) och dubbletter (samma
+ * namn + första bild) slås ihop. Ordningen är dokumentets, så en listnings-
+ * sida ger produkterna i butikens egen ordning.
+ */
+export function extractEmbeddedProducts(html, baseUrl = '') {
+  const text = String(html || '');
+  const blobs = [];
+  const nd = text.match(nextDataRe);
+  if (nd) blobs.push(nd[1]);
+  let m;
+  jsonScriptRe.lastIndex = 0;
+  while ((m = jsonScriptRe.exec(text)) !== null) {
+    if (/ld\+json/i.test(m[0].slice(0, 200))) continue; // JSON-LD läses av extractJsonLdProducts
+    if (nd && m[1] === nd[1]) continue;
+    if (m[1].length > 50) blobs.push(m[1]);
+  }
+  const parsedBlobs = [];
+  windowStateRe.lastIndex = 0;
+  while ((m = windowStateRe.exec(text)) !== null) {
+    const v = readJsonValueAt(text, m.index + m[0].length);
+    if (v && typeof v === 'object') parsedBlobs.push(v);
+  }
+
+  const out = [];
+  const seen = new Set();
+  // Tak PER BLOCK, inte totalt: asket.com bär 1,3 MB butikskonfiguration före
+  // `ecommerce.products`, och ett delat tak på 20 000 noder tog slut innan
+  // produkterna nåddes (mätt 2026-11-03).
+  let budget = 0;
+  const walk = (o, depth) => {
+    if (budget-- <= 0 || depth > 40 || o == null || typeof o !== 'object') return;
+    if (Array.isArray(o)) { for (const x of o) walk(x, depth + 1); return; }
+    const p = embeddedProduct(o, baseUrl);
+    if (p) {
+      const key = `${p.name.toLowerCase()}|${p.image[0]}`;
+      if (!seen.has(key)) { seen.add(key); out.push(p); }
+      return; // en produkts egna barn (varianter, relaterade) är inte nya produkter här
+    }
+    for (const v of Object.values(o)) walk(v, depth + 1);
+  };
+  for (const b of blobs) {
+    let parsed;
+    try { parsed = JSON.parse(b.trim()); } catch { continue; }
+    budget = 200_000;
+    walk(parsed, 0);
+  }
+  for (const v of parsedBlobs) { budget = 200_000; walk(v, 0); }
+  // Centra lägger valutan på marknaden, inte på priset (asket.com: `price:
+  // {price: 1900}`). Sidans vanligaste `currency`/`currencyCode` fyller luckan,
+  // aldrig ett pris som redan bär en egen.
+  if (out.some((p) => p.offers && !p.offers.priceCurrency)) {
+    const counts = {};
+    for (const mm of text.matchAll(/\\?"(?:currency|currencyCode|priceCurrency)\\?"\s*:\s*\\?"([A-Z]{3})\\?"/g)) counts[mm[1]] = (counts[mm[1]] || 0) + 1;
+    const pageCurrency = Object.entries(counts).sort((x, y) => y[1] - x[1])[0]?.[0] || '';
+    if (pageCurrency) for (const p of out) if (p.offers && !p.offers.priceCurrency) p.offers.priceCurrency = pageCurrency;
+  }
+  return out;
+}

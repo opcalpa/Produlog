@@ -5,7 +5,7 @@ import { looksLikeMoodImage } from '../../src/agent/coverCandidates';
 // 🔑 EN MEDVETEN DUBBLETT, MED TÄNDER.
 //
 // `MOOD_HINT_RE` finns på TVÅ ställen: i src/agent/coverCandidates.js (klienten)
-// och i supabase/functions/ingest-store/index.ts (Deno kan inte importera ur
+// och i supabase/functions/_shared/storeCascade.js (Deno kan inte importera ur
 // src/). Det är den enda dubbletten i vägen, och den är farlig av exakt det
 // skäl projektet blöder av i övrigt: två kopior av samma regel avviker alltid,
 // och de gör det TYST.
@@ -16,7 +16,7 @@ import { looksLikeMoodImage } from '../../src/agent/coverCandidates';
 // är priset för den dubbletten: ändras den ena måste den andra ändras i samma
 // commit, annars faller sviten.
 
-const EDGE = 'supabase/functions/ingest-store/index.ts';
+const EDGE = 'supabase/functions/_shared/storeCascade.js';
 const CLIENT = 'src/agent/coverCandidates.js';
 
 /** Regex-litteralen som tilldelas MOOD_HINT_RE i en källfil. */

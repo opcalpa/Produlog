@@ -6,8 +6,8 @@
 // en förenklad harness med EN dörr. Vår import har tre. Att prioritera kärnan på
 // den siffran hade varit att bygga på sand.
 //
-// Därför importeras hjälparna RAKT UR `supabase/functions/_shared/storeCrawl.js`
-// och dörrarna körs i samma ordning som `ingest-store/index.ts`:
+// Därför körs kaskaden RAKT UR `supabase/functions/_shared/storeCascade.js`,
+// samma modul som `ingest-store/index.ts` kör:
 //   1. Shopify /products.json
 //   2. WooCommerce Store API
 //   3. sitemap → produktsidor → JSON-LD  (robots → sitemap → startsida)
@@ -16,14 +16,8 @@
 //
 //   node tools/ingest-doors-probe.mjs goatlane.com teklafabrics.com …
 
-import {
-  storeOriginFromUrl, shopifyProductsUrl, wooStoreProductsUrl,
-  looksLikeShopifyPayload, looksLikeWooPayload,
-  parseSitemap, pickProductSitemaps, sitemapsFromRobots,
-  productLinksFromHtml, pickProductUrls, extractJsonLdProducts,
-  pageFallbacks, detectStoreEngine,
-  groupCandidatesByPath, sampleUrlsPerGroup, keepGroups,
-} from '../supabase/functions/_shared/storeCrawl.js';
+import { storeOriginFromUrl } from '../supabase/functions/_shared/storeCrawl.js';
+import { runStoreCascade } from '../supabase/functions/_shared/storeCascade.js';
 
 const UA = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/151.0.0.0 Safari/537.36';
 const WANT = 24;                       // samma tak som MAX_PRODUCTS i ingest-store
@@ -52,124 +46,33 @@ function tally(products) {
     const list = imagesOf(p);
     imgs += list.length;
     for (const i of list) if (MOOD.test(srcOf(i))) mood++;
-    if (p?.variants?.[0]?.price || p?.prices?.price || p?.offers || p?.price) priced++;
+    // ProductGroup bär priset i varianterna (axelarigato); klientens
+    // flattenProductGroup lyfter det, så räkna det som prissatt här också.
+    if (p?.variants?.[0]?.price || p?.prices?.price || p?.offers || p?.price || (Array.isArray(p?.hasVariant) && p.hasVariant.some((v) => v?.offers))) priced++;
     if (p?.title || p?.name) named++;
   }
   return { images: imgs, mood, priced, named };
 }
 
-async function doorShopify(origin) {
-  const r = await grab(shopifyProductsUrl(origin, 250), { accept: 'application/json' });
-  if (!r.ok) return r.status ? { blocked: r.status } : null;
-  let json = null;
-  try { json = JSON.parse(r.text); } catch { return null; }
-  if (!looksLikeShopifyPayload(json)) return null;
-  const all = json.products;
-  return { door: 'shopify', total: all.length, products: all.slice(0, WANT) };
-}
-
-async function doorWoo(origin) {
-  const r = await grab(wooStoreProductsUrl(origin, 50), { accept: 'application/json' });
-  if (!r.ok) return null;
-  let json = null;
-  try { json = JSON.parse(r.text); } catch { return null; }
-  if (!looksLikeWooPayload(json)) return null;
-  return { door: 'woocommerce', total: json.length, products: json.slice(0, WANT) };
-}
-
-async function doorJsonLd(origin) {
-  const notes = [];
-  let urls = [], total = 0;
-
-  const robots = await grab(`${origin}/robots.txt`, { timeout: 8000, accept: 'text/plain' });
-  const fromRobots = robots.ok ? sitemapsFromRobots(robots.text) : [];
-  if (fromRobots.length) notes.push('robots-sitemap');
-
-  for (const sm of [...fromRobots, `${origin}/sitemap.xml`, `${origin}/sitemap_index.xml`, `${origin}/sitemap/products.xml`]) {
-    const r = await grab(sm, { accept: 'application/xml, text/xml' });
-    if (!r.ok) continue;
-    const { isIndex, urls: found } = parseSitemap(r.text);
-    if (!found.length) continue;
-    let pages = found;
-    if (isIndex) {
-      const subs = pickProductSitemaps(found, 3);
-      const got = await Promise.all(subs.map((u) => grab(u, { accept: 'application/xml, text/xml' })));
-      pages = got.filter((g) => g.ok).flatMap((g) => parseSitemap(g.text).urls);
-    }
-    const picked = pickProductUrls(pages, WANT);
-    if (!picked.urls.length) continue;
-    // Samma stickprov som ingest-store gör i det osäkra läget — annars mäter
-    // proben en annan produkt än den vi levererar.
-    if (!picked.matched) {
-      const groups = groupCandidatesByPath(pages);
-      if (groups.length > 1) {
-        const probes = sampleUrlsPerGroup(groups, 5, 2);
-        const verdicts = await Promise.all(probes.map(async (p) => {
-          const r = await grab(p.url);
-          return { key: p.key, hit: r.ok && extractJsonLdProducts(r.text).length > 0 };
-        }));
-        const good = [...new Set(verdicts.filter((v) => v.hit).map((v) => v.key))];
-        if (good.length) {
-          const learned = pickProductUrls(keepGroups(pages, good), WANT);
-          if (learned.urls.length) {
-            urls = learned.urls; total = learned.total;
-            notes.push('learned:' + good.join('+'));
-            break;
-          }
-        }
-        notes.push('learn:none');
-      }
-    }
-    urls = picked.urls; total = picked.total; notes.push('via:sitemap'); break;
-  }
-
-  if (!urls.length) {
-    const harvested = [];
-    for (const path of ['/', '/collections/all', '/shop', '/products']) {
-      if (harvested.length >= WANT) break;
-      const r = await grab(`${origin}${path}`);
-      if (r.ok) harvested.push(...productLinksFromHtml(r.text, origin));
-    }
-    if (harvested.length) {
-      const picked = pickProductUrls([...new Set(harvested)], WANT);
-      urls = picked.urls; total = picked.total; notes.push('via:homepage');
-    }
-  }
-
-  if (!urls.length) return { door: null, notes, pages: 0 };
-
-  const items = [];
-  let engine = '';
-  let cursor = 0;
-  const worker = async () => {
-    while (cursor < urls.length) {
-      const u = urls[cursor++];
-      const r = await grab(u);
-      if (!r.ok) continue;
-      if (!engine) engine = detectStoreEngine(r.text, null) || '';
-      const found = extractJsonLdProducts(r.text);
-      if (found.length) items.push({ ...found[0], url: found[0].url || r.finalUrl, __page: pageFallbacks(r.text) });
-    }
-  };
-  await Promise.all(Array.from({ length: Math.min(6, urls.length) }, worker));
-  return { door: items.length ? 'jsonld' : null, total: total || urls.length, products: items, notes, pages: urls.length, engine };
-}
+// 🔑 Sedan 2026-11-03 kör proben DEN DELADE KASKADEN (`_shared/storeCascade.js`)
+// i stället för sin egen avskrift av den. Avskriften mätte en annan produkt än
+// den vi levererar så fort index.ts ändrades. Bara `fetchText` skiljer: här
+// går den rakt mot butiken med node-fetch.
+const fetchText = (url, { timeoutMs = 15000, accept = 'text/html' } = {}) => grab(url, { timeout: timeoutMs, accept });
 
 async function probe(site) {
   const origin = storeOriginFromUrl(site) || `https://${site}`;
   const out = { site, origin };
   try {
-    let hit = await doorShopify(origin);
-    if (hit?.blocked) { out.shopify_blocked = hit.blocked; hit = null; }
-    if (!hit) hit = await doorWoo(origin);
-    if (!hit) hit = await doorJsonLd(origin);
-    if (!hit?.door) { out.door = null; out.notes = hit?.notes || []; out.pages = hit?.pages ?? 0; return out; }
-    out.door = hit.door;
-    out.total = hit.total;
-    out.got = hit.products.length;
-    out.notes = hit.notes || [];
-    if (hit.engine) out.engine = hit.engine;
-    Object.assign(out, tally(hit.products));
+    const r = await runStoreCascade({ origin, want: WANT, fetchText });
+    out.notes = r.notes || [];
+    if (r.engine) out.engine = r.engine;
+    if (!r.ok) { out.door = null; out.reason = r.reason; out.pages = r.pages ?? 0; return out; }
+    out.door = r.platform;
+    out.total = r.total;
+    out.got = r.items.length;
+    out.covers = r.coverCandidates.length;
+    Object.assign(out, tally(r.items));
   } catch (e) {
     out.error = `${e.name}: ${String(e.message).slice(0, 80)}`;
   }
@@ -182,6 +85,6 @@ for (const s of sites) {          // seriellt: snällt mot butikerna
   const r = await probe(s);
   results.push(r);
   const d = r.door || (r.error ? `FEL ${r.error}` : 'INGEN DÖRR');
-  console.error(`${s.padEnd(24)} ${String(d).padEnd(13)} ${r.got ?? 0}/${r.total ?? 0} produkter · ${r.images ?? 0} bilder · ${r.mood ?? 0} miljö`);
+  console.error(`${s.padEnd(24)} ${String(d).padEnd(13)} ${r.got ?? 0}/${r.total ?? 0} produkter · ${r.priced ?? 0} med pris · ${r.images ?? 0} bilder · ${r.mood ?? 0} miljö ${r.reason ? '· ' + r.reason : ''} ${(r.notes || []).join(' ')}`);
 }
 console.log(JSON.stringify(results, null, 1));
