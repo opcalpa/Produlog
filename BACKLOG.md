@@ -11121,7 +11121,7 @@ igen"; "NORMAL/COMPACT" → ikon med titeln "Tätare rader"; "NOTHING SELECTED" 
 produkt för att se allt om den". Samma lista för bibliotekets "Build catalog from folder",
 "Search Pixabay · mood & bg", "Auto-link SKUs", "Linked from a URL", "Expand/Collapse all".
 **End user:** varje knapp säger vad som händer när hon klickar, på det språk hon valt.
-**Utfall 2026-11-03 (Opus):** 37 nycklar (`tbl*`, `lib*`) på en+sv i verktygsraden, inspektorn,
+**Utfall 2026-11-03 (Opus):** 46 nycklar (`tbl*`, `lib*`, `cat*`) på en+sv i verktygsraden, kategori- och samlingstabellen, inspektorn,
 bulkraderna, flashraden ("Kopierade 3 celler"), radgreppet, bibliotekets knappar och tabellvy.
 Etiketter: "Skriv i cellerna: på/av", "Läs in / spara" (CSV-menyn; tour-id `csv-menu` orört),
 "Ordna", "Gissa kolumntyper igen", "Bygg SKU:er av kolumner", "Luftiga/Täta rader" (behölls som
