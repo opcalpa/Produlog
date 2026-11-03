@@ -11803,3 +11803,44 @@ och ingen extra förlust; 1600 px på ett ~6 cm brett kort ≈ 650 dpi, gott om 
 och låt render-pdf skriva om bildbegäranden till `width=<2,5 × visad bredd>,format=jpeg,quality=85`.
 Det löser 1 och ger en jämn storlek; 2 kräver i stället en varning i exportdialogen ("3 bilder är
 för små för tryck") med länk till Bilder. Kostnad/beslut: Image Resizing är en betald CF-funktion.
+
+---
+id: inspector-chapter-and-dividers
+status: todo
+priority: P2
+tags: [ui, inspector, chapter, design, fable]
+created: 2026-11-03
+---
+## Kapitlet och linjerna: vänster panel och inspektorn krockar, och det som syns går inte att välja bort
+**Calles fynd 2026-11-03** (vanbruun-katalogen, mall Aesop Clean, Layout Visual + Classic grid),
+ordagrant: "design-inställningarna/layout till vänster i panelen krockar lite med de högra
+inställningarna när jag klickar på All engagement rings, alltså Main Category-objektet. Dessa borde
+väl vara sammankopplade? Nu kan jag inte genom höger panel/inspector ändra hur jag visar upp Main
+Category, av någon anledning är det svårt att ändra på category." Och: "många av, kanske enbart
+denna templates, katalogobjekt såsom produktkorten, main category och header har alla någon form
+av divider-linje undertill, som inte alltid går att välja bort enkelt … det gick vid ett försök,
+men ser inte här för Product Card." Och: "man kanske snabbt ska kunna Hide hela category-indelningen,
+alltså hela Main Category eller Second category, men framförallt också kunna styra hur det ser ut."
+
+**Vad skärmbilderna visar (inte mätt än):**
+- Kapitelobjektet markerat: inspektorn visar PRESENTATION (Inline · Rule (vald) · Numbered ·
+  Editorial · Banner · Overlay · Full Page), titelns typsnitt/storlek/färg (#ffffff) och BG (#4a4a4a).
+  Canvasen visar ett mörkt band med vit titel, alltså inte det Rule ser ut som. Antingen skriver
+  inspektorns val inte det renderaren läser, eller så skriver vänsterpanelens Layout över det.
+  Misstänkt samma klass som `reference_disconnected_control` (kontrollen som ljög). MÄT FÖRST:
+  ändra Presentation och se om canvasen ändras; jämför vilken documentStyles-nyckel varje panel skriver.
+- Produktkortet markerat: inspektorn har FILL, BORDER (#e5e7eb), RADIUS, PADDING men ingen
+  kontroll för linjen under kortet; texten "Kicker and rule live in the grid layout — switch Layout
+  to a grid to use them" fast Layout redan ÄR Classic grid. Linjen under kort/kapitel/sidhuvud har
+  alltså ingen synlig av/på-kontroll på objektet (Handarbetsgrinden: en nyckel utan kontroll).
+- Det finns ingen gest för att dölja kapitelindelningen (huvud- eller underkategori) som helhet.
+
+**Frågor till omdömesmodellen (Fable), inte beslutade:**
+1. Vem äger kapitlets utseende: vänsterpanelens Layout eller inspektorn på objektet? Regeln i
+   `decision_layout_to_inspector` säger "scope = selektion"; här tycks två ytor skriva samma sak.
+2. Ska varje linje (under kort, under kapitelrubrik, under sidhuvud) vara ETT objekt med en
+   av/på + färg på objektet självt, som sidhuvudslinjen redan är (`headerRule`)?
+3. "Dölj kapitelindelningen": en kontroll på kapitelobjektet ("Visa kapitelrubriker: på/av") eller
+   grupperingen i LayoutPanel? Skyddsräcke: dölja ≠ radera grupperingen (den är dokumentdata,
+   `specs/kapitel-som-ankare-2026-08.md`).
+Läs `specs/mall-verktyg-paritet-2026-08-28.md` och `specs/kapitel-som-ankare-2026-08.md` först.
