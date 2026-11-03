@@ -63,6 +63,28 @@ export function isImagelessSection(value, { renderer } = {}) {
   return renderer === 'table' && IMAGELESS_IN_TABLE.includes(value);
 }
 
+// VILKA KARAKTÄRER MÅLAR BANDET (`groupHeaderBg`)? Renderar-beroende, precis som
+// bildlösheten: kortens CategoryHeader fyller bandet i fyra av dem, tabellen bara
+// i Banner. Övriga lägger titeln direkt på pappret, hur mörk BG:n än är satt.
+// 🔑 Mätt 2026-11-03 (Calle, Aesop Clean): inspektorn visade BG #4a4a4a och Färg
+// #ffffff under Regel, där ingen av dem når sidan — titeln ritades mörk av
+// kontrastvakten. Samma lista styr nu både renderaren och om panelen visar BG.
+// Underkategorins BG (`subGroupHeaderBg`) läses av ingen renderare alls.
+const BAND_PAINTING = {
+  cards: ['inline', 'editorial', 'overlay', 'full-page'],
+  table: ['banner'],
+};
+
+/**
+ * Målar karaktären ett band i `groupHeaderBg`? (Panelen visar BG bara då.)
+ * @param {string} value
+ * @param {{ renderer?: 'table'|'cards', isSub?: boolean }} [opts]
+ */
+export function sectionPaintsBand(value, { renderer, isSub } = {}) {
+  if (isSub) return false;
+  return BAND_PAINTING[renderer === 'table' ? 'table' : 'cards'].includes(value || 'inline');
+}
+
 // Underkategorin har BARA två verkliga behandlingar i renderaren
 // (CategoryHeader.jsx:108-112: allt utom 'inline' faller till samma
 // avdelar-gren). Att erbjuda fem hade varit en kontroll som ljuger — samma

@@ -82,3 +82,15 @@ describe('formPatchOf', () => {
     expect(formAxesOf({ rowGap: 30, columnGap: 26, sectionSpacing: 32 }).density).toBe('expansive');
   });
 });
+
+describe('bandet är ett eget objekt (Calle 2026-11-03)', () => {
+  it('ett upplägg skriver aldrig kapitelrubrikens presentation', () => {
+    // Mätt: Klassiskt rutnät bytte tyst Regel mot ett målat band i mallens mörka färg.
+    const patch = formPatchOf({ ...form('classic-grid'), categoryHeaderStyle: 'inline' });
+    expect(patch).not.toHaveProperty('categoryHeaderStyle');
+    expect(patch.layout).toBe('cards');
+  });
+  it('presentationen räknas inte som en skillnad en flip gör', () => {
+    expect(differingAxes({ categoryHeaderStyle: 'rule' }, { categoryHeaderStyle: 'banner' })).not.toContain('categoryHeader');
+  });
+});

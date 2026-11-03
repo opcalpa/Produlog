@@ -1,5 +1,6 @@
 import { categoryElementId, ROLE } from '../../lib/catalogOverrides';
 import { furnitureColor, ensureReadable } from '../../utils/contrast';
+import { sectionPaintsBand } from '../../lib/sectionStyles';
 
 /** Blanda en färg mot bakgrunden — dämpning som PIGMENT i stället för opacitet. */
 function fadeToward(hex, bgHex, amount) {
@@ -16,10 +17,8 @@ function fadeToward(hex, bgHex, amount) {
 }
 import useCatalogPageStore from '../../store/useCatalogPageStore';
 
-// Stilarna som faktiskt MÅLAR bandet (`backgroundColor: headerBg`). Övriga —
-// rule, numbered, banner och underkapitlets rader — lägger texten direkt på
-// pappret, hur mörkt `groupHeaderBg` än är satt.
-const BAND_PAINTING_STYLES = ['inline', 'editorial', 'overlay', 'full-page'];
+// Stilarna som faktiskt MÅLAR bandet bor i registret (`sectionPaintsBand`),
+// så inspektorn kan dölja BG där den inte når sidan — en lista, inte två.
 
 /**
  * Vad som FAKTISKT ligger bakom kapitelrubrikens text: bandet om stilen målar
@@ -35,7 +34,7 @@ const BAND_PAINTING_STYLES = ['inline', 'editorial', 'overlay', 'full-page'];
 export function categoryHeaderTextBg(ds = {}, isSubGroup = false) {
   const style = isSubGroup ? null : (ds.categoryHeaderStyle || 'inline');
   const band = isSubGroup ? null : ds.groupHeaderBg;
-  const paintsBand = BAND_PAINTING_STYLES.includes(style) && band && band !== 'transparent';
+  const paintsBand = sectionPaintsBand(style, { renderer: 'cards' }) && band && band !== 'transparent';
   return paintsBand ? band : (ds.catalogBgColor || ds.bgColor || '#ffffff');
 }
 

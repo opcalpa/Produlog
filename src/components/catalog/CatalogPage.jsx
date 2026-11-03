@@ -1279,7 +1279,7 @@ export default function CatalogPage({ forceBare = false } = {}) {
 
   // Build display rows — inject group headers when groupBy is active.
   // Sourced from flowRows so linked accessories stay out of the main flow.
-  const displayRows = useMemo(() => {
+  const groupedRows = useMemo(() => {
     if (!groupBy.enabled || groupBy.columnIndex === null) return flowRows;
 
     const colIdx = groupBy.columnIndex;
@@ -1380,11 +1380,28 @@ export default function CatalogPage({ forceBare = false } = {}) {
     return result;
   }, [flowRows, groupBy, headers, categoryImages, categoryDescriptions, activeLang, documentStyles?.chapterOrder]);
 
+  // DÖLJ KAPITELRUBRIKERNA (Calle 2026-11-03: "snabbt kunna Hide hela
+  // category-indelningen"). Dölja ≠ avgruppera: produkterna står kvar
+  // sorterade i sina kapitel och innehållsförteckningen (som läser
+  // `groupedRows`) listar dem fortfarande — bara rubrikraden lämnar sidan.
+  // Gallras HÄR, en gång, så alla renderare (kort, rutnät, tabell, mobil,
+  // PDF) får samma rader utan en vakt per renderare. Samma referens när
+  // inget är dolt → ingen ompaginering för befintliga kataloger.
+  const displayRows = useMemo(() => {
+    const hideMain = groupBy.showPrimaryHeader === false;
+    const hideSub = groupBy.showSecondaryHeader === false;
+    if (!hideMain && !hideSub) return groupedRows;
+    return groupedRows.filter((r) => {
+      if (!r._groupHeader) return true;
+      return (r._groupLevel ?? 0) === 0 ? !hideMain : !hideSub;
+    });
+  }, [groupedRows, groupBy.showPrimaryHeader, groupBy.showSecondaryHeader]);
+
   // Compute TOC categories from display rows group headers or first category column
   // Each entry is { name, level } where level 0 = primary, 1 = subcategory
   const tocCategories = useMemo(() => {
     if (groupBy.enabled && groupBy.columnIndex !== null) {
-      return displayRows
+      return groupedRows
         .filter((r) => r._groupHeader)
         .map((r) => ({ name: r.categoryName, level: r._groupLevel ?? 0 }));
     }
@@ -1407,7 +1424,7 @@ export default function CatalogPage({ forceBare = false } = {}) {
       return out.map(({ name }) => ({ name, level: 0 }));
     }
     return [];
-  }, [displayRows, groupBy, categoryColumns, filteredRows, headers, activeLang]);
+  }, [groupedRows, groupBy, categoryColumns, filteredRows, headers, activeLang]);
 
   // Pre-editor "New catalog" templates gallery (B5). Reached via ?new=1
   // so it layers on the existing /catalog mount without new App routing
@@ -1937,7 +1954,8 @@ export default function CatalogPage({ forceBare = false } = {}) {
           // vad PLG-grindens smakregel ("max EN ruta synlig åt gången") finns
           // för att förhindra.
           suppressed={!!fieldMenu || !!objMenu || !!editor.editingElementId || showSiteImages}
-          style={{ position: 'fixed', left: 20, bottom: 20, zIndex: 400 }}
+          // Lyfts över cookie-bannern medan den syns (--consent-h, ConsentBanner).
+          style={{ position: 'fixed', left: 20, bottom: 'calc(20px + var(--consent-h, 0px))', zIndex: 400 }}
         />
       )}
       {showSiteImages && <SiteImagePicker onClose={() => setShowSiteImages(false)} />}

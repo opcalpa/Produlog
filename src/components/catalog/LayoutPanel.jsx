@@ -219,7 +219,7 @@ export default function LayoutPanel({
       {/* Group by — rows grouped by category column(s). Presentation decision,
           so it lives under Layout. Tag category columns in Content → Info. */}
       {groupBy && onGroupByChange && (
-        <StyleGroup label={t("inspGroupBy")}>
+        <StyleGroup id="style-section-groupby" label={t("inspGroupBy")}>
           {categoryColumns.length === 0 ? (
             <p className="pl-mono" style={HINT}>{t("inspHintGroupByEmpty")}</p>
           ) : (
@@ -268,6 +268,12 @@ export default function LayoutPanel({
                       <button className="pl-mono pl-caps"
                         onClick={(e) => { e.preventDefault(); e.stopPropagation(); onGroupByChange({ ...groupBy, showPrimaryImage: !(groupBy.showPrimaryImage ?? true) }); }}
                         style={imgBtn(groupBy.showPrimaryImage ?? true)} title="Toggle category image">Img</button>
+                      {/* Rubriken på/av — HÄR, inte bara på rubriken: en dold
+                          rubrik går inte att klicka på, så vägen tillbaka
+                          måste bo någon annanstans (Calle 2026-11-03). */}
+                      <button className="pl-mono pl-caps" data-groupby-header="primary"
+                        onClick={(e) => { e.preventDefault(); e.stopPropagation(); onGroupByChange({ ...groupBy, showPrimaryHeader: !(groupBy.showPrimaryHeader ?? true) }); }}
+                        style={imgBtn(groupBy.showPrimaryHeader ?? true)} title={t('groupHeaderToggleTitle')}>{t('groupHeaderToggle')}</button>
                     </span>
                   )}
                   {isSecondary && (
@@ -276,6 +282,9 @@ export default function LayoutPanel({
                       <button className="pl-mono pl-caps"
                         onClick={(e) => { e.preventDefault(); e.stopPropagation(); onGroupByChange({ ...groupBy, showSecondaryImage: !(groupBy.showSecondaryImage ?? true) }); }}
                         style={imgBtn(groupBy.showSecondaryImage ?? true)} title="Toggle category image">Img</button>
+                      <button className="pl-mono pl-caps" data-groupby-header="secondary"
+                        onClick={(e) => { e.preventDefault(); e.stopPropagation(); onGroupByChange({ ...groupBy, showSecondaryHeader: !(groupBy.showSecondaryHeader ?? true) }); }}
+                        style={imgBtn(groupBy.showSecondaryHeader ?? true)} title={t('groupHeaderToggleTitle')}>{t('groupHeaderToggle')}</button>
                     </span>
                   )}
                 </label>

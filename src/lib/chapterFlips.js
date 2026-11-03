@@ -36,7 +36,10 @@ export function formAxesOf(styles = {}) {
   };
 }
 
-const AXIS_ORDER = ['layout', 'perRow', 'density', 'ratio', 'cardDensity', 'categoryHeader', 'featured', 'lifestyle'];
+// `categoryHeader` står UTANFÖR med flit (Calle 2026-11-03, se formPatchOf):
+// en flip byter inte bandet, så en axel den inte ändrar får inte räknas som
+// skillnad eller stå i chippets titel.
+const AXIS_ORDER = ['layout', 'perRow', 'density', 'ratio', 'cardDensity', 'featured', 'lifestyle'];
 
 /** Vilka axlar skiljer sig? Namnen, inte bara ett tal — chippet ska kunna
  *  säga VAD som ändras. */
@@ -55,6 +58,15 @@ export function formPatchOf(form = {}) {
     // dem är upplägget. En flip byter disposition och lämnar allt annat i fred,
     // så en miljöbild man lagt in i kapitlet överlever att kapitlet blir lookbook.
     if (k === 'catalogBgColor' || k === 'pageMargin' || k.startsWith('lifestyle')) continue;
+    // 🔑 BANDET ÄR ETT EGET OBJEKT MED EN EGEN ÄGARE (Calle 2026-11-03,
+    // vanbruun + Aesop Clean): "layout till vänster krockar med de högra
+    // inställningarna". Mätt: Klassiskt rutnät skrev `categoryHeaderStyle:
+    // 'inline'` och bytte tyst hennes Regel mot ett målat band i mallens
+    // mörka färg. Hur kapitelrubriken presenteras väljs på rubriken
+    // (inspektorns Presentation); ett upplägg byter produkternas disposition
+    // och lämnar bandet i fred. Allow-listan i chapters.js behåller nyckeln,
+    // så kapitelstilar som redan bär den renderar som förut.
+    if (k === 'categoryHeaderStyle') continue;
     if (form[k] !== undefined) patch[k] = form[k];
   }
   return patch;

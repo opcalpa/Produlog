@@ -114,7 +114,7 @@ test.describe('kortets delar (tpl-card-anatomy-toggles)', () => {
     // Antingen växlarna (rutnätsläge) eller raden som säger var de bor. Det som
     // ALDRIG får hända är tystnad: då finns förmågan inte.
     await expect(
-      panel.getByText(/CARD PARTS|Kicker and rule live in the grid layout/i).first(),
+      panel.getByText(/CARD PARTS|The kicker and the line under the name appear/i).first(),
       'kortets delar ska antingen gå att nå eller säga var de bor'
     ).toBeVisible({ timeout: 10_000 });
   });

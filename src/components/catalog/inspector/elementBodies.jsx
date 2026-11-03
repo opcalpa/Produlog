@@ -38,7 +38,10 @@ import { roleLabel, rowIdFromElementId, findFreeElement, cardIdOf } from './help
 import { CardFeaturedControl, SectionFormatControl, PageTextField } from './controls';
 import { PAGE_LAYOUTS } from '../../../lib/pageLayouts';
 import LayoutThumbPicker from '../LayoutThumbPicker';
-import { SECTION_STYLES, SUB_SECTION_STYLES, isImagelessSection } from '../../../lib/sectionStyles';
+import { SECTION_STYLES, SUB_SECTION_STYLES, isImagelessSection, sectionPaintsBand } from '../../../lib/sectionStyles';
+import { categoryHeaderTextBg } from '../CategoryHeader';
+import { ensureReadable } from '../../../utils/contrast';
+import { notice } from '../../../lib/notice';
 import { isRowAnchorPageId, rowIdFromAnchorPageId } from '../../../lib/rowAnchorPages';
 import { nameColumnIndex } from '../../../utils/cardColumns';
 import { nameStyle, priceStyle, metaStyle, descStyle, scopedCardStyles } from '../roleTypography';
@@ -687,9 +690,38 @@ export function SectionBody({ single, onSnapshot, onEditData }) {
   // Vilken renderare är aktiv? Behandlingarna betyder olika saker i tabell och
   // kort, och en av dem finns bara i kort-läget.
   const isTableRenderer = pickRenderer(documentStyles) === 'table';
+
+  // 🔑 KAPITLETS EGET VÄRDE FÖRST (Calle 2026-11-03: "Nu kan jag inte genom
+  // inspector ändra hur jag visar upp Main Category"). Renderaren läser
+  // kapitlets EFFEKTIVA stil (`effectiveChapterStyles`), så ett kapitel som fått
+  // en egen presentation via en äldre "Gör kapitlet mer" ritades med den — medan
+  // panelen visade och skrev dokumentets. Väljaren markerade Regel, sidan visade
+  // ett målat band, och klicken hamnade på en nivå kapitlet inte läste.
+  // Nu: äger kapitlet sin presentation läses och skrivs den där.
+  const tableHeaders = useTableStore((s) => s.headers);
+  const chapterKey = useMemo(() => {
+    if (isSub) return null;
+    const cols = categoryColumnsOf(tableHeaders || []);
+    return cols.length ? categoryMetaKey(cols[0].header, value) : null;
+  }, [isSub, tableHeaders, value]);
+  const ownChapterForm = chapterKey ? documentStyles?.chapterStyles?.[chapterKey] : null;
+  const ownBand = ownChapterForm?.categoryHeaderStyle;
   const activeBand = isSub
     ? (documentStyles?.subCategoryHeaderStyle ?? 'inline')
-    : (documentStyles?.categoryHeaderStyle ?? 'inline');
+    : (ownBand ?? documentStyles?.categoryHeaderStyle ?? 'inline');
+  const setBand = (raw) => {
+    onSnapshot?.();
+    if (isSub) { setDocumentStyle({ subCategoryHeaderStyle: raw }); return; }
+    if (ownBand !== undefined) {
+      setDocumentStyle({
+        chapterStyles: { ...(documentStyles.chapterStyles || {}), [chapterKey]: { ...ownChapterForm, categoryHeaderStyle: raw } },
+      });
+      return;
+    }
+    setDocumentStyle({ categoryHeaderStyle: raw });
+  };
+  // Når BG sidan med den här karaktären? Annars döljs fältet med skälet synligt.
+  const bandPaints = sectionPaintsBand(activeBand, { renderer: isTableRenderer ? 'table' : 'cards', isSub });
   const imagelessBand = !isSub && isImagelessSection(activeBand, { renderer: isTableRenderer ? 'table' : 'cards' });
   const grouping = documentStyles?.grouping || {};
   // 🔑 VÄXELN SA "ON" OCH BANDET VAR SVART (Calle 2026-09-11, goatlane +
@@ -733,6 +765,12 @@ export function SectionBody({ single, onSnapshot, onEditData }) {
   const descColorShown = descColorRaw || color;
 
   const setKey = (suffix, val) => { onSnapshot?.(); setDocumentStyle({ [`${prefix}${suffix}`]: val }); };
+  // Färgen sidan FAKTISKT ritar: kontrastvakten vänder en oläslig titel mot det
+  // som ligger bakom (bandet om det målas, annars pappret). Skiljer de sig säger
+  // panelen det, i stället för att visa #ffffff över en mörk titel.
+  const shownColor = isSub || !/^#[0-9a-f]{6}$/i.test(color)
+    ? color
+    : ensureReadable(color, categoryHeaderTextBg({ ...documentStyles, categoryHeaderStyle: activeBand }, false));
 
   return (
     <div style={{ flex: 1, overflow: 'auto', padding: 16 }}>
@@ -763,9 +801,7 @@ export function SectionBody({ single, onSnapshot, onEditData }) {
       <LayoutThumbPicker
         kind="section"
         testId={isSub ? 'sub-section-style' : 'section-style'}
-        value={isSub
-          ? `sub-${documentStyles?.subCategoryHeaderStyle ?? 'inline'}`
-          : (documentStyles?.categoryHeaderStyle ?? 'inline')}
+        value={isSub ? `sub-${activeBand}` : activeBand}
         options={(isSub ? SUB_SECTION_STYLES : SECTION_STYLES).map((o) => ({
           value: isSub ? `sub-${o.value}` : o.value,
           label: t(o.labelKey),
@@ -778,12 +814,13 @@ export function SectionBody({ single, onSnapshot, onEditData }) {
           disabled: isTableRenderer && o.value === 'full-page',
           title: isTableRenderer && o.value === 'full-page' ? t('elFullPageTableHint') : undefined,
         }))}
-        onChange={(v) => {
-          onSnapshot?.();
-          const raw = isSub ? v.replace(/^sub-/, '') : v;
-          setDocumentStyle({ [isSub ? 'subCategoryHeaderStyle' : 'categoryHeaderStyle']: raw });
-        }}
+        onChange={(v) => setBand(isSub ? v.replace(/^sub-/, '') : v)}
       />
+      {ownBand !== undefined && (
+        <div data-section-band-chapter-only className="pl-mono" style={{ fontSize: 9, color: 'var(--fg-4)', margin: '2px 0 10px', lineHeight: 1.5 }}>
+          {t('elBandChapterOnly')}
+        </div>
+      )}
 
       {/* VAD BANDET BÄR — bild och beskrivning på/av (Calle 2026-09-02:
           "ifall bild ska vara inkluderad? ifall Category beskrivning ska vara
@@ -823,6 +860,37 @@ export function SectionBody({ single, onSnapshot, onEditData }) {
         on={grouping.showDescription !== false}
         onChange={(v) => setGrouping({ showDescription: v })}
       />
+      {/* DÖLJ RUBRIKERNA (Calle 2026-11-03: "snabbt kunna Hide hela
+          category-indelningen"). En knapp, inte en växel: när rubriken försvinner
+          försvinner också objektet man står på, så en växel här hade aldrig gått
+          att slå på igen. Vägen tillbaka bor i Gruppera efter, och notisen
+          säger var. Dölja ≠ avgruppera — ordningen i kapitel står kvar. */}
+      <button
+        type="button"
+        data-section-hide-headers
+        onClick={() => {
+          setGrouping(isSub ? { showSecondaryHeader: false } : { showPrimaryHeader: false });
+          // Nästa steg ÅT henne, inte ett råd: objektet hon stod på finns inte
+          // längre, så markeringen flyttas till produktsidorna och Gruppera
+          // efter fälls upp — där Rubrik-knappen tar tillbaka dem. Utan det
+          // fälldes inspektorn ihop och vägen tillbaka var en text att minnas.
+          useCatalogSelectionStore.getState().select('page::page', 'page');
+          setTimeout(() => {
+            const g = document.getElementById('style-section-groupby');
+            if (g && !g.querySelector('[data-groupby-header]')) g.querySelector('button')?.click();
+            g?.scrollIntoView?.({ block: 'nearest' });
+          }, 80);
+          notice(t('elHideHeadersDone'));
+        }}
+        className="pl-mono"
+        style={{
+          display: 'block', width: '100%', textAlign: 'left', marginBottom: 10,
+          fontSize: 10, color: 'var(--fg-2)', background: 'transparent',
+          border: '1px solid var(--rule-2)', padding: '6px 8px', cursor: 'pointer',
+        }}
+      >
+        {isSub ? t('elHideSubHeaders') : t('elHideMainHeaders')}
+      </button>
 
       {/* VÄXELN SÄGER "VISA" — MEN VAR SKRIVS DET? (Calle 2026-09-02.)
           Bilden och beskrivningen går redan att byta och skriva: DATA-fliken en
@@ -876,15 +944,26 @@ export function SectionBody({ single, onSnapshot, onEditData }) {
             className="pl-mono" style={FIELD} />
         </div>
       </div>
-
-      <div style={ROW}>
-        <span className="pl-mono pl-caps" style={LABEL}>{t('elBg')}</span>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-          <ColorField value={/^#[0-9a-f]{6}$/i.test(bg) ? bg : '#ffffff'} onChange={(hex) => setKey('Bg', hex)} title={t('s3Background')} />
-          <input value={bg} onChange={(e) => setKey('Bg', e.target.value)}
-            className="pl-mono" style={FIELD} />
+      {shownColor !== color && (
+        <div data-section-color-flipped className="pl-mono" style={{ fontSize: 9, color: 'var(--fg-4)', margin: '-4px 0 10px', lineHeight: 1.5 }}>
+          {t('elColorFlipped', shownColor)}
         </div>
-      </div>
+      )}
+
+      {bandPaints ? (
+        <div style={ROW}>
+          <span className="pl-mono pl-caps" style={LABEL}>{t('elBg')}</span>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+            <ColorField value={/^#[0-9a-f]{6}$/i.test(bg) ? bg : '#ffffff'} onChange={(hex) => setKey('Bg', hex)} title={t('s3Background')} />
+            <input value={bg} onChange={(e) => setKey('Bg', e.target.value)}
+              className="pl-mono" style={FIELD} />
+          </div>
+        </div>
+      ) : (
+        <div data-section-no-band className="pl-mono" style={{ fontSize: 9, color: 'var(--fg-4)', margin: '0 0 10px', lineHeight: 1.5 }}>
+          {t('elBandNoBg')}
+        </div>
+      )}
 
       <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--fg-3)', marginBottom: 6, marginTop: 14 }}>{t('s3Description')}</div>
 
@@ -1720,6 +1799,29 @@ export function CardBody({ single, extraIds = [], scope, hasOverride, onSnapshot
         <CardPartsGroup ds={ds} setDs={setDs} />
 
         <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--fg-3)', marginBottom: 10 }}>{isOverride ? t('elCardStyleOverride') : t('elCardStyleAll')}</div>
+
+        {/* LINJEN KRING KORTEN, PÅ KORTET (Calle 2026-11-03: "produktkorten …
+            har någon form av divider-linje undertill, som inte alltid går att
+            välja bort"). Linjen ÄR `tableBorderStyle` — Aesop Clean och fyra
+            andra mallar sätter 'rows', som PreviewCards ritar som en linje under
+            varje kort. Kontrollen fanns bara under Produktsidor › Tabellfärger,
+            där ingen letar efter något på ett kort. Samma nyckel och samma tre
+            värden här, där man tar i kortet. Bara i kortläget: rutnätet och
+            uppslaget läser inte nyckeln (Handarbetsgrindens omvändning). */}
+        {!isOverride && pickRenderer(ds) === 'cards' && (
+          <div data-card-edge>
+            <ChromeSeg
+              label={t('cardEdge')}
+              value={ds.tableBorderStyle || 'cells'}
+              options={[
+                { value: 'cells', label: t('cardEdgeFrame') },
+                { value: 'rows', label: t('cardEdgeBelow') },
+                { value: 'none', label: t('cardEdgeNone') },
+              ]}
+              onChange={(v) => setDs({ tableBorderStyle: v })}
+            />
+          </div>
+        )}
 
         <div style={ROW}>
           <span className="pl-mono pl-caps" style={LABEL}>{t('s3Fill')}</span>

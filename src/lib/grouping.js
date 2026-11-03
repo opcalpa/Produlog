@@ -58,6 +58,7 @@ export function groupingToGroupBy(grouping, headers = []) {
   const off = {
     enabled: false, columnIndex: null, secondaryColumnIndex: null,
     showPrimaryImage: true, showSecondaryImage: true, showDescription: true,
+    showPrimaryHeader: true, showSecondaryHeader: true,
   };
   if (!grouping || !grouping.primary) return off;
 
@@ -75,6 +76,11 @@ export function groupingToGroupBy(grouping, headers = []) {
     // inte tappa dem för att nyckeln tillkom (nollregression, samma regel som
     // bildflaggorna följer).
     showDescription: grouping.showDescription !== false,
+    // "Dölj kapitelindelningen" (Calle 2026-11-03): rubriken per nivå. DÖLJA ≠
+    // AVGRUPPERA — sorteringen i kapitel och innehållsförteckningen står kvar,
+    // bara rubrikraden lämnar sidan. Default PÅ (nollregression).
+    showPrimaryHeader: grouping.showPrimaryHeader !== false,
+    showSecondaryHeader: grouping.showSecondaryHeader !== false,
   };
 }
 
@@ -96,6 +102,8 @@ export function groupByToGrouping(groupBy, headers = []) {
     showPrimaryImage: groupBy.showPrimaryImage !== false,
     showSecondaryImage: groupBy.showSecondaryImage !== false,
     showDescription: groupBy.showDescription !== false,
+    showPrimaryHeader: groupBy.showPrimaryHeader !== false,
+    showSecondaryHeader: groupBy.showSecondaryHeader !== false,
   };
 }
 

@@ -49,13 +49,24 @@ describe('grouping — sparad form ↔ panelens index', () => {
     // `showDescription` tillkom 2026-09-02 (kategoribandets innehållsväxlar) och
     // rider med i rundturen som bildflaggorna. Default PÅ — en katalog som redan
     // visar sina kategoribeskrivningar får inte tappa dem för att nyckeln kom.
-    const before = { enabled: true, columnIndex: 1, secondaryColumnIndex: 2, showPrimaryImage: false, showSecondaryImage: true, showDescription: true };
+    const before = { enabled: true, columnIndex: 1, secondaryColumnIndex: 2, showPrimaryImage: false, showSecondaryImage: true, showDescription: true, showPrimaryHeader: false, showSecondaryHeader: true };
     const after = groupingToGroupBy(groupByToGrouping(before, tagged), tagged);
     expect(after).toEqual(before);
   });
 
+  it('dolda kapitelrubriker överlever rundturen och är PÅ som default', () => {
+    // Calle 2026-11-03: "kunna Hide hela category-indelningen". Dölja är ett val
+    // på grupperingen, och en katalog utan nyckeln visar sina rubriker som förut.
+    const off = groupingToGroupBy(groupByToGrouping({ enabled: true, columnIndex: 1, secondaryColumnIndex: null }, tagged), tagged);
+    expect(off.showPrimaryHeader).toBe(true);
+    expect(off.showSecondaryHeader).toBe(true);
+    const hidden = groupingToGroupBy({ ...groupByToGrouping({ enabled: true, columnIndex: 1 }, tagged), showPrimaryHeader: false }, tagged);
+    expect(hidden.showPrimaryHeader).toBe(false);
+    expect(hidden.enabled).toBe(true);
+  });
+
   it('beskrivningsflaggan överlever rundturen även avstängd', () => {
-    const before = { enabled: true, columnIndex: 1, secondaryColumnIndex: null, showPrimaryImage: true, showSecondaryImage: true, showDescription: false };
+    const before = { enabled: true, columnIndex: 1, secondaryColumnIndex: null, showPrimaryImage: true, showSecondaryImage: true, showDescription: false, showPrimaryHeader: true, showSecondaryHeader: true };
     expect(groupingToGroupBy(groupByToGrouping(before, tagged), tagged)).toEqual(before);
   });
 
