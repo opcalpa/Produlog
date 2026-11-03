@@ -89,6 +89,15 @@ konto: "Skapa ett konto så hämtar vi alla dina produkter" är då en ärlig oc
 inte en grind. Tak: 2 webbläsarsessioner per IP och dygn, hårt, och `capture-site`:s 429-lärdom
 (få samtidiga) gäller.
 
+## 4b. Målet är intryck, inte täckning (Calle 2026-11-03)
+
+URL-importen är en WOW-skapare som ska motivera CSV-uppladdning och bildgalleri-koppling. Färre
+produkter, ett enda kapitel, är okej om resultatet imponerar visuellt. Det sänker kostnaden för
+steg 3 (en listningssida räcker, även för gäst) och flyttar tyngden till bildstorlek (uppgradera
+storleksparametern i bildadressen, mätt på vanbruun 304 → 1600 px) och kampanjbilder. Kvittot
+säger vad vi tog och gör nästa steg till handlingen: "12 av 51 produkter. Ladda upp ditt
+kalkylark så fylls hela butiken."
+
 ## 5. Panelen: tio skalbutiker, frusna, med WOW-poäng per komponent
 
 Utan panel är varje steg ovan en åsikt. Kortet `ingest-shell-store-panel` fryser tio butiker
