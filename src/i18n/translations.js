@@ -1770,6 +1770,12 @@ export const translations = {
     // Säger "din butik eller feed" — dörren tar båda, och besökaren skrev
     // oftast en butiksadress. "din egen feed" lät som ett annat verktyg än
     // det hon just använde.
+    // Butiksimportens orsakskoder (kort `ingest-store-shell-honest-answer`). Lugnande
+    // först: "We found product pages" fick handlaren att tro att länken var fel.
+    importWhyClientRendered: "Nothing wrong with your link. Your shop only shows its products once the page loads in a browser, and our reader can't get in there yet. Paste a product feed in the same field, or upload a spreadsheet.",
+    importWhyBlocked: "Your shop doesn't let automated visitors in, so we couldn't reach the products. Paste a product feed in the same field, or upload a spreadsheet.",
+    importWhyNoProducts: 'We found no products at that address. Check the spelling, or paste a product feed in the same field.',
+    importUploadSheetInstead: 'Upload a spreadsheet',
     obFeedSignupNeeded: 'Create a free account to import your own shop or feed — or try the sample above, no account needed.',
     // logo-race-wizard: säg vad som HÄNDE med loggan, aldrig tyst.
     obLogoReadLoading: 'Reading your logo and colours from the site…',
@@ -3693,6 +3699,10 @@ export const translations = {
     obStorePlaceholder: 'dinbutik.se',
     obStoreSuccessPartial: 'de första {0} av {1} produkterna — nog för att se hur din katalog blir',
     obFeedSuccess: '{0} produkter · {1} kolumner — direkt ur din feed',
+    importWhyClientRendered: 'Inget fel på länken. Din butik visar sina produkter först när sidan laddats i en webbläsare, och dit når vår läsare inte än. Klistra in en produktfeed i samma fält, eller ladda upp ett kalkylark.',
+    importWhyBlocked: 'Din butik släpper inte in automatiska besökare, så vi kom inte åt produkterna. Klistra in en produktfeed i samma fält, eller ladda upp ett kalkylark.',
+    importWhyNoProducts: 'Vi hittade inga produkter på den adressen. Kolla stavningen, eller klistra in en produktfeed i samma fält.',
+    importUploadSheetInstead: 'Ladda upp kalkylark',
     obFeedSignupNeeded: 'Skapa ett gratiskonto för att importera din egen butik eller feed — eller prova exemplet ovan, det kräver inget konto.',
     // logo-race-wizard: säg vad som HÄNDE med loggan, aldrig tyst.
     obLogoReadLoading: 'Läser av din logga och dina färger från sajten…',

@@ -260,3 +260,48 @@ describe('brandFromTable', () => {
     expect(brandFromTable([{ name: 'Produktnamn' }], [{ cells: ['A'] }])).toBe('');
   });
 });
+
+describe('butiksdörrens orsakskod och telemetri (kort ingest-store-shell-honest-answer, ingest-telemetry-host-on-failure)', () => {
+  it('serverns orsakskod följer med felet hela vägen ut', async () => {
+    mockDoors({
+      feed: FEED_NOT_A_FEED,
+      store: { status: 422, body: { error: 'Your shop builds its pages in the browser…', reason: 'client-rendered' } },
+    });
+    const { importProductsFromUrl } = await loadModule();
+    const out = await importProductsFromUrl('vanbruun.com');
+    expect(out.reason).toBe('client-rendered');
+  });
+
+  it('importErrorText översätter känd kod och faller tillbaka på serverns text', async () => {
+    const { importErrorText } = await loadModule();
+    const t = (k) => `[${k}]`;
+    expect(importErrorText({ error: 'x', reason: 'client-rendered' }, t)).toBe('[importWhyClientRendered]');
+    expect(importErrorText({ error: 'x', reason: 'blocked' }, t)).toBe('[importWhyBlocked]');
+    expect(importErrorText({ error: 'serverns rad', reason: 'okänd' }, t)).toBe('serverns rad');
+    expect(importErrorText({ error: 'serverns rad' }, t)).toBe('serverns rad');
+  });
+
+  it('hostFromInput läser värdnamnet ur det som klistrades in, med eller utan schema', async () => {
+    const { hostFromInput } = await loadModule();
+    expect(hostFromInput('https://vanbruun.com/sv-se/vigselringar')).toBe('vanbruun.com');
+    expect(hostFromInput('vanbruun.com')).toBe('vanbruun.com');
+    expect(hostFromInput('  ')).toBe(null);
+    expect(hostFromInput('http://[::1')).toBe(null);
+  });
+
+  it('en MISSLYCKAD import loggas med butikens värdnamn, inte null', async () => {
+    mockDoors({ feed: FEED_NOT_A_FEED, store: STORE_NO_PRODUCTS });
+    const captured = [];
+    globalThis.window = { posthog: { capture: (ev, props) => captured.push({ ev, props }) } };
+    try {
+      const { importProductsFromUrl } = await loadModule();
+      await importProductsFromUrl('https://vanbruun.com/');
+    } finally {
+      delete globalThis.window;
+    }
+    const ev = captured.find((c) => c.ev === 'guest_import');
+    expect(ev, 'guest_import ska skickas även vid fel').toBeTruthy();
+    expect(ev.props.ok).toBe(false);
+    expect(ev.props.host).toBe('vanbruun.com');
+  });
+});

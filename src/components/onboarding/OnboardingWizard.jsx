@@ -16,7 +16,7 @@ import {
 } from '../../data/sampleData';
 import { sampleImageFolders } from '../../data/sampleImages';
 import { parseCSV } from '../../utils/csv';
-import { importProductsForReview, importProductsFromUrl, parseFeedText, brandFromTable } from '../../lib/feedImport';
+import { importProductsForReview, importProductsFromUrl, parseFeedText, brandFromTable, importErrorText } from '../../lib/feedImport';
 import { captureSiteDesign } from '../../lib/brandIngest';
 import { adoptSiteLogo, seedPageHeader, adoptSiteCoverImage, rememberSiteImages, fetchSiteStory, adoptSiteStoryAndContact } from '../../lib/afterImport';
 import useGuestModal from '../../store/useGuestModal';
@@ -741,7 +741,10 @@ function GenerateFlow({ onBack, onSkip, onGenerate, demoMode = false }) {
         useGuestModal.getState().show({ reason: 'upload' });
         return;
       }
-      if (table.error) { setFeedState({ loading: false, error: table.error }); return; }
+      // Orsakskoden översätts på UI-språket; `sheet` tänder länken till
+      // kalkylarket när butiken inte går att läsa alls (kort
+      // `ingest-store-shell-honest-answer`).
+      if (table.error) { setFeedState({ loading: false, error: importErrorText(table, t), sheet: table.reason === 'client-rendered' || table.reason === 'blocked' }); return; }
       // `coverCandidates` = miljöbilder ur HELA sortimentet, inte bara de
       // importerade raderna (`ur-lifestyle-cut-by-product-cap`). Bärs vidare
       // så generate-vägen får samma omslag som verktygets importdörr.
@@ -1088,6 +1091,22 @@ function GenerateFlow({ onBack, onSkip, onGenerate, demoMode = false }) {
                 {feedState.error && (
                   <p className="pl-mono" role="alert" style={{ fontSize: 11, color: 'var(--bad)', marginTop: 10, lineHeight: 1.5 }}>
                     {feedState.error}
+                    {/* Nästa steg som en handling, inte som ett råd: samma
+                        filruta som viskradens "spreadsheet" fäller upp. */}
+                    {feedState.sheet && (
+                      <>
+                        {' '}
+                        <button
+                          type="button"
+                          data-import-sheet-instead
+                          onClick={() => setShowFiles(true)}
+                          className="pl-mono"
+                          style={{ background: 'none', border: 0, padding: 0, font: 'inherit', color: 'var(--fg)', textDecoration: 'underline', cursor: 'pointer' }}
+                        >
+                          {t('importUploadSheetInstead')} →
+                        </button>
+                      </>
+                    )}
                   </p>
                 )}
                 {/* Taket är inget FEL — därför accentfärg och inte röd. Och
@@ -1627,10 +1646,10 @@ export default function OnboardingWizard({ onComplete, demoMode = false }) {
       useGuestModal.getState().show({ reason: 'upload' });
       return;
     }
-    if (res.error) { setFeedState({ loading: false, error: res.error }); return; }
+    if (res.error) { setFeedState({ loading: false, error: importErrorText(res, t) }); return; }
     setFeedState({ loading: false, error: '' });
     setPendingImport({ headers: res.headers, rows: res.rows, suggestions: res.suggestions });
-  }, []);
+  }, [t]);
 
   const handleCsvFile = useCallback((e) => {
     readCsvFile(e.target.files?.[0]);

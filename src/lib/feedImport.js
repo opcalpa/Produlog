@@ -147,12 +147,13 @@ export async function importStoreAsTable(url) {
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
     if (data.signup || res.status === 401) return { needsSignup: true, error: data.error };
-    return { error: data.error || `Servern svarade ${res.status}.` };
+    // `reason` översätts av ytan (importErrorKey); `error` är reserven.
+    return { error: data.error || `Servern svarade ${res.status}.`, reason: data.reason || null };
   }
 
   const { headers, rows } = storeToTable(data.items || [], data.platform, data.origin, { currency: data.currency });
   if (!headers.length || !rows.length) {
-    return { error: 'Vi nådde butiken men kunde inte läsa några produkter. Prova att klistra in din produktfeed-adress i stället.' };
+    return { error: 'Vi nådde butiken men kunde inte läsa några produkter. Prova att klistra in din produktfeed-adress i stället.', reason: 'no-products' };
   }
   const typed = typeTable({ headers, rows });
   return {
@@ -239,6 +240,37 @@ function countMissingImages(out) {
 }
 
 /**
+ * Värdnamnet ur det användaren klistrade in, med samma schemaregel som servern
+ * (`storeOriginFromUrl`): saknas schema läggs https på. Oparsbart → null.
+ */
+/**
+ * Serverns orsakskod → i18n-nyckel. Okänd eller saknad kod → null, och ytan
+ * visar då serverns egen text som förr. EN tabell för alla ytor, så onboarding,
+ * tabelldialogen och Kaisa aldrig säger olika saker om samma butik.
+ */
+const REASON_KEYS = {
+  'client-rendered': 'importWhyClientRendered',
+  blocked: 'importWhyBlocked',
+  'no-products': 'importWhyNoProducts',
+};
+export function importErrorKey(res) {
+  return (res && REASON_KEYS[res.reason]) || null;
+}
+
+/** Felraden på UI-språket: orsakskoden om vi känner den, annars serverns text. */
+export function importErrorText(res, t) {
+  const key = importErrorKey(res);
+  return key ? t(key) : (res?.error || '');
+}
+
+export function hostFromInput(url) {
+  let s = String(url || '').trim();
+  if (!s) return null;
+  if (!/^[a-z][a-z0-9+.-]*:\/\//i.test(s)) s = `https://${s}`;
+  try { return new URL(s).host || null; } catch { return null; }
+}
+
+/**
  * Butiks- ELLER feed-adress → färdigtypad tabell, redo för dirigenten.
  * Formen är butiksdörrens (platform/origin/total/shopName saknas bara när
  * feeden svarade), så anroparen behöver aldrig veta vilken dörr som öppnades.
@@ -257,8 +289,13 @@ export async function importProductsFromUrl(url, meta = {}) {
     // igen från telemetrin — byredo-buggen 2026-08-26 kostade en halv session
     // enbart på att lista ut VILKEN butik det var. Butiksadressen är publik,
     // ingen PII, och den är skillnaden mellan ett fynd och ett rykte.
-    host: out.host || null,
+    // 🔑 HOST UR ADRESSEN, INTE UR SVARET (kort `ingest-telemetry-host-on-failure`).
+    // `out.host` finns bara när servern svarade med produkter. Mätt i PostHog
+    // 2026-11-03: VARJE misslyckad rad på 90 dagar bar `host: null`, alltså var
+    // just de butiker vi behöver spela upp de enda vi inte kunde se.
+    host: out.host || hostFromInput(url),
     engine: out.engine || null,
+    reason: out.reason || null,
     imagesMissing: out.rows?.length ? countMissingImages(out) : 0,
     // needsSignup is the quota/guest gate, not a broken store — keep them apart.
     failReason: out.needsSignup ? 'gated' : (out.error ? String(out.error).slice(0, 120) : null),

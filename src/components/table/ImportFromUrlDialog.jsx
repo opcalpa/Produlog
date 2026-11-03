@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import ColumnReviewStep from '../onboarding/ColumnReviewStep';
-import { importProductsForReview, brandFromTable } from '../../lib/feedImport';
+import { importProductsForReview, brandFromTable, importErrorText } from '../../lib/feedImport';
 import { mirrorCsvImagesToLibrary } from '../../utils/mirrorCsvImages';
 import { finishImport } from '../../lib/afterImport';
 import useTableStore from '../../store/useTableStore';
@@ -49,7 +49,7 @@ export default function ImportFromUrlDialog({ onClose, initialUrl = '' }) {
         useGuestModal.getState().show({ reason: 'upload' });
         return;
       }
-      if (res.error) { setError(res.error); return; }
+      if (res.error) { setError(importErrorText(res, t)); return; }
       setPending({
         headers: res.headers,
         rows: res.rows,

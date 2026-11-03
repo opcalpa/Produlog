@@ -29,7 +29,7 @@ import {
 // tak än feeden, en total tidsbudget, och ett hårt tak på antal produkter.
 // Det är en MOCKUP-dörr — "se vad du kan bygga" — inte en synk.
 
-const VERSION = 'ingest-store:v8-learned-product-path';
+const VERSION = 'ingest-store:v9-reason-codes';
 const MAX_PRODUCTS = 24;
 // Hur många miljöbildskandidater som följer med svaret. Omslaget behöver EN;
 // de övriga finns för att den första kan vara otillgänglig.
@@ -338,6 +338,9 @@ serve(async (req: Request) => {
   if (!productUrls.length) {
     logFailure('no-product-urls');
     return jsonResponse(req, {
+      // `reason` är det klienten översätter (kort `ingest-store-shell-honest-answer`);
+      // `error` står kvar som reserv för en klient som inte känner koden.
+      reason: notes.length ? 'blocked' : 'no-products',
       error: notes.length
         ? 'That shop blocks automated visitors. Paste your product feed URL instead (Google Merchant Center → Feeds).'
         : 'We could not find any products at that address. Try the shop\'s homepage, or paste a product feed URL — that door has a much higher limit.',
@@ -348,12 +351,19 @@ serve(async (req: Request) => {
   // Hämta sidorna med begränsad samtidighet: snällt mot butiken, och en
   // långsam sida får inte hålla de andra gisslan.
   const items: unknown[] = [];
+  // Hur hämtningarna gick, för att felet ska kunna säga VARFÖR det blev tomt.
+  // Sidor som svarade 200 men inte bar en produkt = butiken ritar sitt innehåll
+  // i webbläsaren (mätt på vanbruun.com 2026-11-03: 24 av 24 sidor var tomma
+  // skal). Sidor som nekades = botskydd. Det är helt olika besked till handlaren.
+  let pagesOk = 0;
+  let pagesFailed = 0;
   let cursor = 0;
   async function worker() {
     while (cursor < productUrls.length && timeLeft() > 3_000) {
       const u = productUrls[cursor++];
       const r = await safeFetchText(u, { timeoutMs: PAGE_TIMEOUT_MS, maxBytes: MAX_PAGE_BYTES, accept: 'text/html' });
-      if (!r.ok) continue;
+      if (!r.ok) { pagesFailed++; continue; }
+      pagesOk++;
       if (!engine) engine = detectStoreEngine(r.text, null);
       const found = extractJsonLdProducts(r.text);
       // 🔑 `__page` bär sidans EGNA uppgifter (og:image, og:title, h1) vidare
@@ -374,9 +384,17 @@ serve(async (req: Request) => {
 
   if (!items.length) {
     logFailure('no-product-data', productUrls.length);
+    // 🔑 "We found product pages" fick en ny användare att tro att LÄNKEN var
+    // nästan rätt och börja prova undersidor (Calle 2026-11-03, vanbruun.com).
+    // Servern läser alltid hela butiken från roten, så ingen undersida hade
+    // hjälpt. Koden säger vad som faktiskt hände.
+    const reason = pagesOk > 0 && pagesOk >= pagesFailed ? 'client-rendered' : 'blocked';
     return jsonResponse(req, {
-      error: 'We found product pages but could not read product data from them. Paste your product feed URL instead.',
-      notes: [...notes, `pages:${productUrls.length}`],
+      reason,
+      error: reason === 'client-rendered'
+        ? 'Your shop builds its pages in the browser, so our reader only sees an empty shell. There is nothing wrong with your link. Paste a product feed URL or upload a spreadsheet instead.'
+        : 'That shop blocks automated visitors. Paste your product feed URL instead (Google Merchant Center → Feeds).',
+      notes: [...notes, `pages:${productUrls.length}`, `ok:${pagesOk}`, `failed:${pagesFailed}`],
     }, 422);
   }
   // 🔑 MILJÖBILDER ÄVEN FÖR DÖRR 3 (Calle 2026-09-04: "tar vi med sannolikhet in
