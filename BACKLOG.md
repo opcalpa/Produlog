@@ -8912,6 +8912,13 @@ FÖRSLAG att pröva i ordning, billigast först:
    med HTML. Idén var min egen och är avfärdad; jaga den inte igen. Det som
    återstår är alltså faktiskt webbläsar-rendering (1 eller 2 ovan).
 
+**SPEC 2026-11-03:** `specs/universell-butiksdorr-2026-11-03.md` §4 placerar det här kortet som
+steg 3 + 3b + 3c: EN webbläsarsession per import (start + 1 produktsida + 1 kollektionssida)
+som ger golvet, klassdetektionen och nätverksinspelningen på en gång; 3b känner igen
+standard-API:er i inspelningen (Storefront GraphQL, Algolia, Centra), 3c renderar upp till 12
+produktsidor för INLOGGADE. Gästpolicyn ändras: gästen får sessionen (tak 2 per IP och dygn),
+inte produktrenderingen. Byggs efter `ingest-brand-book-floor` och mäts mot `ingest-shell-store-panel`.
+
 **MÄTT IGEN 2026-11-03 på vanbruun.com (Centra, egen headless):** även RENDERAD i Chrome bär
 produktsidan ingen Product-JSON-LD (bara Organization). Det som finns efter hydrering är `<h1>`,
 "10 800 SEK" i brödtexten och tre stora bilder under `__media-service/`. Dörr 4 kan alltså INTE
@@ -11466,3 +11473,120 @@ samma commit eller inte alls.
 
 Släkt: `ingest-headless-storefronts`, `ingest-store-shell-honest-answer`, `mcp-*` (samma
 "agent bygger" rörelse).
+
+## Universell butiksdörr (Fable 2026-11-03) — `specs/universell-butiksdorr-2026-11-03.md`
+Calles fråga: WOW för största möjliga andel gäster med valfri egen butikslänk. Domen: en
+golvgaranti (varumärkesbok ur den renderade sajten, utan produkter) plus en stege av läsare,
+mätt mot en frusen panel av tio skalbutiker med WOW-poäng per komponent. Klassen heter
+**skalbutik** (servern skickar ett skal, innehållet kommer med JavaScript), i tre underklasser
+A (inbäddat tillstånd), B (standard-API i nätverket), C (egen källa, vanbruun). Ordningen står i
+specen §6. Varje recept är en hypotes (Fable skrev, Opus mäter före första kodraden).
+
+---
+id: ingest-telemetry-host-on-failure
+status: todo
+priority: P1
+tags: [ingest, telemetry, bugfix]
+created: 2026-11-03
+---
+## Misslyckade importer loggas utan butik: `host` härleds ur svaret, inte ur adressen
+**Mätt i PostHog 2026-11-03:** `guest_import` på 90 dagar bär `host: null` på VARJE misslyckad
+rad (2 riktiga fall + 7 gated). `src/lib/feedImport.js:259` skickar `host: out.host`, och
+`out.host` sätts bara när servern svarade med produkter. Alltså: just de importer vi behöver spela
+upp (butiker som föll) är de enda vi inte kan identifiera. Hela panel-/stegarbetet i specen är
+omätbart i prod utan den här raden.
+
+**Exakt fix:** i `importProductsFromUrl` härled `host` ur inmatad URL med samma regel som servern
+(`new URL(withScheme(url)).host`, reserv `null` om oparsbar) och skicka `host: out.host || inputHost`.
+Lägg också `reason: out.reason || null` när kortet `ingest-store-shell-honest-answer` ger servern
+en orsakskod. Ingen PII: butiksadressen är publik. Test: enhetstest att en `{error}`-utgång ändå
+bär host. Verifiering: en avsiktligt misslyckad import i prod syns i PostHog med host.
+
+---
+id: ingest-shell-store-panel
+status: todo
+priority: P2
+tags: [ingest, eval, test, spike]
+created: 2026-11-03
+---
+## Panel av tio skalbutiker, frusna som fixturer, med WOW-poäng per komponent
+Utan panel är varje läsare i specen en åsikt. Frys för tio butiker: server-HTML för start,
+en produktsida och en kollektionssida, sitemap(er), robots, Shopify/Woo-svaren, och en
+nätverksinspelning ur en renderad session (alla JSON-svar, trunkerade till 64 kB var). Lägg
+under `tests/fixtures/shell-stores/<host>/` med ett `meta.json` (datum, klass A/B/C efter
+mätning, engine). Testet kör utan nät, som `tests/fixtures`-regeln för goatlane.
+
+**Kandidater (ICP-tunga, klass ska MÄTAS innan den skrivs in):** vanbruun.com (C, mätt) ·
+nudiejeans.com (Centra med JSON-LD, kontroll) · stutterheim.com · asket.com · ourlegacy.com ·
+toteme-studio.com · eytys.com · axelarigato.com · happysocks.com · bellroy.com · byredo.com
+(Magento, kontroll) · troubadourgoods.com.
+
+**WOW-poäng per butik, 0/1 per komponent, max 9:** logotyp · omslagsbild · färg/typsnitt ·
+kapitel ur nav · kollektion · berättelse · produkter med bild · pris · kategori per produkt.
+En tabell host × komponent är testets enda utdata, loggad till aidev-admin (`lab:produlog:shell-panel`).
+Varje senare läsar-kort ska höja SUMMAN över panelen, aldrig en butik. Startläge att mäta:
+vanbruun förväntas 1/9.
+
+**Exakt fix:** ett skript `scripts/freeze-shell-store.mjs <host>` (curl-delen + en
+Playwright-session lokalt mot Chrome :9003 för inspelningen) och ett test
+`tests/unit/shellStorePanel.test.js` som kör dagens kaskad (storeCrawl-funktionerna) och golv-/
+läsarfunktionerna mot fixturerna och skriver tabellen. Inga nya beroenden.
+
+---
+id: ingest-brand-book-floor
+status: todo
+priority: P1
+tags: [ingest, growth, wow, onboarding]
+created: 2026-11-03
+---
+## Golvgarantin: en varumärkesbok utan produkter i stället för en felrad
+I dag är utfallet binärt: produkter eller felrad. Men fem komponenter kräver inga produkter och
+finns i varje sajt som går att rendera: logotyp (finns), omslagsbild (delvis), färg/typsnitt
+(finns, `capture-site`), berättelse (finns, `site-story`), och TVÅ som aldrig skördats:
+**kapitel ur huvudnavigationen** ("Förlovningsringar · Vigselringar · Smycken") och
+**kollektionssidan** (`/collection/`, `/collections/`, `/lookbook/`: rubrik, ingress, bilder).
+
+**Exakt fix (additivt, bara via befintliga store-actions, skyddsräcke 1):**
+1. `capture-site` returnerar `nav: [{label, href}]` (första `<nav>` eller `header a` med
+   1–4 ord, max 12, utan konto/varukorg/sök enligt `nonProductPathRe`) och
+   `collections: [{title, intro, images[]}]` för upp till 2 länkar vars sökväg matchar
+   `/collection|lookbook|campaign|editorial/`. Allt ur samma renderade session, noll extra start.
+2. `afterImport` (src/lib/afterImport.js) får en gren `buildBrandBook(capture)`: omslag med
+   logotyp + bästa omslagsbild, innehållsförteckning med nav-etiketterna som kapitel, en
+   kollektionssida per hittad kollektion (befintlig sidtyp "vår värld"), berättelsesidan, och
+   ett tomt kapitel per nav-etikett med raden "Lägg in dina produkter här: kalkylark eller feed"
+   (copywriter-skillen, säg vad som händer).
+3. Felraden från `ingest-store-shell-honest-answer` visas ovanför katalogen, inte i stället för
+   den: "Vi byggde din varumärkesbok. Produkterna kunde vi inte läsa: lägg in dem så fylls
+   kapitlen." Tratt-händelse `guest_import` får `floor: true`.
+4. Gäst får golvet (en renderad session, tak 2 per IP och dygn, `capture-site`:s 429-regel).
+
+**WOW-grinden:** golvet lägger inget på en förstavy; det ersätter en felrad med en katalog.
+**PLG:** ytan är katalogen själv, gesten är kalkylarket/feeden som redan finns, mätning
+`floor: true` → andel som sedan importerar produkter.
+**Verifiering:** panelen (`ingest-shell-store-panel`): vanbruun från 1/9 till 6/9 utan en enda
+produkt; goatlane oförändrad (golvet får aldrig köras när produkter finns).
+
+---
+id: ingest-cheap-readers
+status: todo
+priority: P2
+tags: [ingest, integration]
+created: 2026-11-03
+---
+## Två billiga läsare utan webbläsare: og-only-produkter och inbäddat sidtillstånd
+Två klasser av SSR-butiker faller i dag trots att server-HTML:en bär allt som behövs:
+1. **og-only:** sidan har `og:type=product`, `og:title`, `og:image`, `product:price:amount`
+   men ingen JSON-LD. `pageFallbacks` läser redan og-fälten, men `worker()` i ingest-store
+   (`index.ts:364`) kastar sidan om `extractJsonLdProducts` gav noll. Fix: räkna sidan som
+   produkt när `og:type` är `product` ELLER `product:price:amount` finns; bygg en syntetisk
+   Product-nod `{name: ogTitle, image: ogImage, offers: {price, priceCurrency}}` och märk
+   `__source: 'og'`. Klassen `storeProducts.js` normaliserar redan formen.
+2. **Inbäddat tillstånd (skalbutik A):** sök i HTML:en efter `<script id="__NEXT_DATA__">`,
+   `window.__NUXT__=`, `window.__INITIAL_STATE__=`, `<script type="application/json">`; parsa;
+   gå igenom trädet och samla objekt som har (namn-nyckel) + (pris-nyckel) + (bild-nyckel) enligt
+   en liten synonymlista (`name|title`, `price|amount|priceAsNumber`, `image|images|media`).
+   Ren funktion `extractEmbeddedProducts(html)` i storeCrawl.js, med test mot panelens fixturer.
+   Körs i `worker()` efter JSON-LD och og, och på startsidan före `productLinksFromHtml`.
+**Verifiering:** panelens summa stiger för minst två butiker utan att goatlane/byredo ändras.
+Mät FÖRST vilka panelbutiker som är klass A; är det noll, parkera läsare 2.
