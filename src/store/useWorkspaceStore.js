@@ -18,6 +18,7 @@ import useProfileStore from './useProfileStore';
 import useImageStore from './useImageStore';
 import useUiPrefsStore from './useUiPrefsStore';
 import { buildSeedDocAndPages } from '../data/seedCatalog';
+import { defaultDocumentStyles } from '../data/catalogDefaults';
 import { withSeedSources } from '../lib/brandSources';
 import { trackActivation, ACTIVATION } from '../lib/activation';
 
@@ -126,6 +127,9 @@ const useWorkspaceStore = create((set, get) => ({
     if (seed.profile) {
       useProfileStore.setState({
         ...seed.profile,
+        // Källboken nollas: efter en butiksimport låg butikens källa kvar i
+        // demots utrymme och listades under demovarumärket.
+        brandSources: seed.profile.brandSources || [],
         brandFieldSources: withSeedSources(seed.profile, seed.profile.brandFieldSources),
       });
     }
@@ -182,8 +186,13 @@ const useWorkspaceStore = create((set, get) => ({
       const { CATALOG_TEMPLATES, mapTemplateToDocumentStyles } = await import('../data/catalogTemplates');
       const template = seed.templateId ? (CATALOG_TEMPLATES.find((t) => t.id === seed.templateId) || null) : null;
       const cps = useCatalogPageStore.getState();
+      // 🔑 Demovalet bygger från STANDARDSTILARNA, inte det som ligger i
+      // demots utrymme. En butiksimport skriver sin design (sidhuvudtexten
+      // "byredo.com", mätt i prod 2026-11-03) dit innan den får eget prefix,
+      // och förra demovarumärkets stilar låg kvar på samma sätt. Ett demo ska
+      // se ut som sin mall, oavsett vad gästen gjorde innan.
       const next = buildSeedDocAndPages(seed, {
-        baseDocumentStyles: cps.documentStyles,
+        baseDocumentStyles: { ...defaultDocumentStyles },
         baseSpecialPages: cps.specialPages,
         basePageOrder: cps.pageOrder,
         template,
