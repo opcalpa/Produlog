@@ -11276,7 +11276,7 @@ Enter); nu hoppar dokumentlyssnaren över knappar. Test: `tests/unit/ask.test.js
 
 ---
 id: lib-product-first
-status: todo
+status: done
 priority: P2
 tags: [images, ui, direction]
 created: 2026-11-01
@@ -11292,6 +11292,121 @@ och roller blir "Avancerat". Rollen sätts av modellen/filnamnet och visas som e
 **Vakter:** skyddsräcke 1 (additivt: mappvyn finns kvar), WOW-grinden på förstavyn, PLG-grinden.
 Bygg EFTER de fyra P1-korten; detta är ett formbeslut, inte en bugg.
 **End user:** Bilder-sidan handlar om hennes produkter, inte om mappar.
+**✅ Formbeslut 2026-11-03 (Fable):** `specs/bibliotek-produkt-forst-2026-11-03.md`. Mätt i prod:
+förstavyn visar inte en enda produkt; täckningsvyn är redan produkt-först men som procent utan
+bilder. Beslutet: vyn "Produkter" (en rad per produkt, bildremsa, huvudbild som ord, rollchip att
+rätta, varumärkets bilder sist) blir standard; växlaren Produkter | Mappar; ROLLER/NY MAPP flyttar
+till Mappar; täckning per roll bakom en textlänk. EN promotad handling: släpp bilderna på
+produkterna. Fem byggkort nedan (`lib-products-view` … `lib-autolink-short-sku`), Opus kör.
+
+---
+id: lib-products-view
+status: todo
+priority: P2
+tags: [images, ui, direction]
+created: 2026-11-03
+---
+## Bilder öppnar med vyn Produkter: en rad per produkt med dess bilder
+Specen `specs/bibliotek-produkt-forst-2026-11-03.md` §2–§4, läsdelen. Ny komponent
+`ProductImagesView` i `src/components/images/`, data ur `useTableStore` (rader, SKU via
+`SKU_PATTERNS`, namnkolumn som `CoverageView`) + `liveImagesOf(folders)` grupperat på `tags.skus`;
+huvudbild via `pickHero(candidates, imageSelections, 'sku', sku)` (ingen rollfilter), ordning
+huvudbild först, sedan `createdAt` fallande. Bilder utan SKU → sektionen "Bilder utan produkt".
+Huvudrad "{0} produkter · {1} saknar bild" + växel "Visa bara de som saknar bild" + textlänk
+"Täckning per bildroll" (öppnar `CoverageView`, bara när ≥ 2 `image-library`-kolumner).
+`useUiPrefsStore.imageViewMode` får värdet `'products'` som default (migrera lagrat `'folders'`
+→ oförändrat; lagrat `'coverage'` → `'products'`). Växlaren i `ImagesPage` blir Produkter | Mappar;
+ROLLER och NY MAPP renderas bara i Mappar. Tre tomma lägen enligt specen §2 (inga produkter ·
+ingen SKU-kolumn · inga bilder). `<img loading="lazy">` på remsan; mät en 78-radersimport.
+Skriv om `ImageLibraryGuide`-texten (`guideIntro`, tips) till produkt-först. Copy i specen §5.
+**Mät först:** att `pickHero` utan roll ger samma huvudbild som tabellens huvudbildskolumn för
+Maja (8/8), annars står vyn och tabellen och säger olika.
+**Test:** enhetstest på grupperingen (ren funktion `groupImagesByProduct(headers, rows, folders,
+selections)` i `src/lib/`): 3 bilder/SKU → 8 rader, 3 utan SKU → sektionen, papperskorg borta,
+huvudbild = vald. E2E: /demo/images öppnar med 8 produktrader och "Huvudbild" ×8; växlaren till
+Mappar visar dagens mappkort; "Visa bara de som saknar bild" ger 0 rader på Maja.
+**WOW-grinden:** ersätter blocket "Bildbibliotek" + mappkorten på förstavyn (flyttar till Mappar).
+**End user:** Bilder-sidan visar hennes produkter med sina bilder, och säger vilka som saknar en.
+
+---
+id: lib-products-view-add
+status: todo
+priority: P2
+tags: [images, ui, plg, ingest]
+created: 2026-11-03
+---
+## Släpp bilderna på produkterna: lägg till, huvudbild och roll direkt på raden
+Specen §2 "Släpp", §4 PLG. Kräver `lib-products-view`. Per rad: "+ Lägg till" med tabellcellens
+tre vägar (fil via `readImageFiles`, klistra in adress via `addLinkedImage`, välj ur biblioteket
+via `LibraryPickerModal`) — återanvänd `ImageLibraryCell`s handlers, bryt ut dem till en hook om
+de inte går att dela som de är. Släpp på rad: `addImages(folderId, [{name, src, tags:{skus:[sku],
+roles:[roll]}}])` där folderId = mappen för produktens befintliga bilder, annars
+`ensureFolder('Uploads')`; roll = `main` om produkten saknar bild, annars
+`analyzeImage(filnamn).roles[0] || 'detail'`. INGEN `AiAnalysisDialog` på den här vägen.
+Släpp på ytan: `readImageFiles` → `addImages('Uploads')` → `autoLinkImagesBySku(skus)` → kvitto
+via `notice()` ("{0} bilder hamnade på {1} produkter · {2} kunde inte kopplas…"). Enkelklick på
+bild = `setImageSelection('sku', sku, '', id)` + kvitto; dubbelklick = `ImagePreviewModal`.
+Rollchip → `RoleSelect` → `updateImageTags(id, {roles:[r]})`. Drag-över-rad-text.
+PLG: post `drop-images-on-products` i `capabilities.js` (slot AFTER_IMPORT, predikat
+`rows.length > 0 && missingImageCount > 0 && !milestones.firstImageAddedAt`), nytt
+`ACTIVATION.IMAGE_ADDED` i `activation.js` skjutet från `addImages`/`addLinkedImage` första
+gången per konto; `TableHealthStrip`s "saknar bild" leder till `/images` med filtret på.
+**Mät först:** att `setImageSelection` med tom roll faktiskt styr tabellens huvudbildskolumn när
+kolumnen har `imageRole` satt (nyckeln är `sku|värde|roll`): om inte, skriv valet för BÅDE '' och
+kolumnens roll, annars väljer hon huvudbild i Bilder och tabellen visar en annan.
+**Test:** e2e: släpp en canvas-JPEG på rad 1 → bilden syns i raden med chip "Detalj", ingen
+dialog; släpp "ML-105_front.jpg" på ytan → hamnar på Ebba Throw; klick på bild 2 → "Huvudbild"
+flyttar och tabellens cell visar samma bild efter navigering till /demo.
+**End user:** hon drar in sina bilder, de hamnar på rätt produkt, och ett klick väljer huvudbild.
+
+---
+id: lib-mirror-url-list
+status: todo
+priority: P2
+tags: [images, ingest, bug]
+created: 2026-11-03
+---
+## En butiks "Fler bilder"-lista blir EN trasig bild i biblioteket
+`mirrorCsvImages.js:12` `URL_RE = /^https?:\/\/\S+$/` testar hela cellen; en kommaseparerad lista
+utan mellanslag passerar som en adress och `collectImageRecords` skriver en bild med hela listan
+som `src`. Tabellen splittar med `imageUrlsOf` (`cellDisplay.js:23`), biblioteket inte.
+**Mät först i Chrome:** läs in en butik med "Fler bilder" (Goatlane-raden från granskningen) och
+titta i Bilder › Mappar › Auto-imported: en grå ruta med lång `src` = bekräftat.
+**Fix:** `collectImageRecords` kör `imageUrlsOf(cell)` och skriver en post per adress; första
+adressen behåller kolumnens roll, resten får `detail`. Dedupen på `src` i `addLinkedImage` tar
+redan dubbletter. Enhetstest på `collectImageRecords` med en kommalista.
+**End user:** butikens alla bilder finns i biblioteket, inte en trasig.
+
+---
+id: lib-no-template-seed
+status: todo
+priority: P3
+tags: [images, cleanup]
+created: 2026-11-03
+---
+## Mallmapparna seedas inte för ett tomt bibliotek
+`useImageStore.js:115-148` `defaultFolders` ("Templates (example folders)" med fyra tomma mappar)
+är första vyn för varje nytt konto. Mätt 2026-11-03: ingen kod beror på id:n `_templates`,
+`produktbilder`, `webshop`, `detaljbilder`, `kategoribilder`, `katalogmaterial`, `bakgrunder`,
+`logos`, `general` (träffarna i `imageAnalyzer.js` är filnamnsordlistor). Pixabay och uppladdning
+går via `ensureFolder` på namn. **Fix:** `folders: []` som default; `hydrate`/`adoptLibrary`
+oförändrade. Kolla `TypeAssignmentWizard` och `CatalogAssetsPanel` som kan anta att "Catalog
+Assets" finns (de ska `ensureFolder`). Efter `lib-products-view`, annars blir Mappar tom utan ord.
+**End user:** inga påhittade mappar i hennes bibliotek.
+
+---
+id: lib-autolink-short-sku
+status: todo
+priority: P3
+tags: [images, ingest]
+created: 2026-11-03
+---
+## Auto-länkning matchar inte SKU:er på två tecken mot allt
+`autoLinkImages.js:108` godtar `n.length >= 2` och matchar som delsträng; "AB" träffar varje
+filnamn med "ab". **Fix:** minst 3 tecken, och träff bara på tokengräns (`(^|[^a-z0-9])sku([^a-z0-9]|$)`
+efter normalisering). Enhetstest: "ML-105_front.jpg" ↔ ML-105 ja, "ML-1" nej mot ML-105,
+"AB" matchar inget. Används av ytsläppet i `lib-products-view-add`.
+**End user:** en bild hamnar på rätt produkt, inte på alla som liknar.
 
 ---
 id: tbl-perf-memo-and-persist
