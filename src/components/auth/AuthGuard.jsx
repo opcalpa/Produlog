@@ -5,6 +5,9 @@ import { trackActivation, ACTIVATION } from '../../lib/activation'
 import { captureAttribution, readAttribution } from '../../lib/attribution'
 import { claimGuestWorkspace, readGuestClaim } from '../../lib/guestClaim'
 import { getActiveWorkspaceId } from '../../lib/workspaceKey'
+import { notice } from '../../lib/notice'
+import useI18nStore from '../../i18n/useI18n'
+import { translations } from '../../i18n/translations'
 
 // Adopt the guest sandbox once the new account actually HAS a workspace.
 // Running it on SIGNED_IN alone would read the unprefixed guest keys and
@@ -14,12 +17,17 @@ import { getActiveWorkspaceId } from '../../lib/workspaceKey'
 function adoptGuestWorkAfterWorkspaceReady(timeoutMs = 8000) {
   if (!readGuestClaim()) return
   const startedAt = Date.now()
-  const tick = () => {
+  const tick = async () => {
     if (getActiveWorkspaceId()) {
       try {
-        const receipt = claimGuestWorkspace()
+        const receipt = await claimGuestWorkspace()
         // Say what HAPPENED, not what was attempted.
         if (receipt) {
+          // The receipt is what she sees: rows always, images when any moved.
+          const lang = useI18nStore.getState().lang
+          const key = receipt.images > 0 ? 'guestClaimedRowsImages' : 'guestClaimedRows'
+          notice((translations[lang]?.[key] ?? translations.en[key])
+            .replace('{0}', receipt.rows).replace('{1}', receipt.images))
           try {
             window.dispatchEvent(new CustomEvent('produlog:guest-claimed', { detail: receipt }))
             window.posthog?.capture?.('guest_claim', receipt)

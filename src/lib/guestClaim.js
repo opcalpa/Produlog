@@ -22,6 +22,8 @@
 import useTableStore from '../store/useTableStore';
 import useCatalogPageStore from '../store/useCatalogPageStore';
 import useProfileStore from '../store/useProfileStore';
+import useImageStore from '../store/useImageStore';
+import { read as idbRead } from './idbStorage';
 import { BASE_KEYS, getGuestWorkspaceId, GUEST_WORK_MAX_AGE_MS } from './workspaceKey';
 import { touchGuestBrand } from './guestBrands';
 
@@ -133,13 +135,13 @@ export function clearGuestClaim() {
  *
  * Writes ONLY through public store actions (guardrail 1: additive, no parallel
  * data path) — importData, loadCatalogState, setField/setBrandColors/
- * setBrandLogo — so the member's normal persist + cloud sync picks it up.
+ * setBrandLogo, adoptLibrary — so the member's normal persist + cloud sync picks it up.
  *
  * Returns a receipt describing what ACTUALLY moved, or null when there was
  * nothing to claim. The caller shows the receipt; it must never claim more
  * than happened (four receipt lies were found in one day on 2026-08-25).
  */
-export function claimGuestWorkspace() {
+export async function claimGuestWorkspace() {
   const claim = readGuestClaim();
   if (!claim) return null;
 
@@ -176,6 +178,18 @@ export function claimGuestWorkspace() {
     if (profile.brandLogo && !p.brandLogo) { p.setBrandLogo(profile.brandLogo); hadLogo = true; }
   }
 
+  // The library lives in IndexedDB, not localStorage, and only a guest with
+  // her OWN brand persists one (a demo brand's library is the seed). Until
+  // 2026-11-03 nothing read it here: every image she uploaded or imported
+  // from her shop was gone after signing up, while her rows came along.
+  let images = 0;
+  if (claim.workspaceId) {
+    try {
+      const lib = await idbRead(guestKey(claim, BASE_KEYS.images));
+      if (lib?.folders) images = useImageStore.getState().adoptLibrary(lib);
+    } catch { /* the rows are already in; a library read failure must not undo that */ }
+  }
+
   clearGuestClaim();
-  return { rows: rows.length, columns: headers.length, hadDesign, hadLogo, kind: claim.kind || 'unknown' };
+  return { rows: rows.length, columns: headers.length, images, hadDesign, hadLogo, kind: claim.kind || 'unknown' };
 }

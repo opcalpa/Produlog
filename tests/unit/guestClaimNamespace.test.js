@@ -36,29 +36,29 @@ beforeEach(() => {
 });
 
 describe('registreringen adopterar rätt utrymme', () => {
-  it('utan eget varumärke: basnycklarna, precis som förut', () => {
+  it('utan eget varumärke: basnycklarna, precis som förut', async () => {
     markGuestWork('ingestProducts');
     expect(hasClaimableGuestWork()).toBe(true);
-    const receipt = claimGuestWorkspace();
+    const receipt = (await claimGuestWorkspace());
     expect(receipt.rows).toBe(1);
     expect(table.importData).toHaveBeenCalledWith(DEMO_TABLE.headers, DEMO_TABLE.rows);
   });
 
-  it('🔑 med eget varumärke: KUNDENS butik, inte demots rader', () => {
+  it('🔑 med eget varumärke: KUNDENS butik, inte demots rader', async () => {
     globalThis.window = { location: { pathname: '/demo/catalog' } };
     setGuestWorkspaceId('guestabc123');
     localStorage.setItem('ws-guestabc123-produlog-data', JSON.stringify(OWN_TABLE));
     markGuestWork('ingestProducts');
 
     expect(hasClaimableGuestWork()).toBe(true);
-    const receipt = claimGuestWorkspace();
+    const receipt = (await claimGuestWorkspace());
     expect(receipt.rows).toBe(2);
     expect(table.importData).toHaveBeenCalledWith(OWN_TABLE.headers, OWN_TABLE.rows);
     // Demots rad får ALDRIG följa med.
     expect(JSON.stringify(table.importData.mock.calls)).not.toContain('Maja-rad');
   });
 
-  it('🔑 claimen läser utrymmet ur MARKÖREN, inte ur pekaren', () => {
+  it('🔑 claimen läser utrymmet ur MARKÖREN, inte ur pekaren', async () => {
     // Efter registreringen är sökvägen inte /demo längre och den aktiva
     // pekaren visar det nya kontot. Hade claimen frågat getGuestWorkspaceId()
     // just då hade den fått null och adopterat demot.
@@ -71,24 +71,24 @@ describe('registreringen adopterar rätt utrymme', () => {
     globalThis.window = { location: { pathname: '/catalog' } };
     localStorage.setItem('produlog-active-team-id', 'team-nytt');
 
-    const receipt = claimGuestWorkspace();
+    const receipt = (await claimGuestWorkspace());
     expect(receipt.rows).toBe(2);
     expect(table.importData).toHaveBeenCalledWith(OWN_TABLE.headers, OWN_TABLE.rows);
   });
 
-  it('tomt eget utrymme claimas inte — en tom import är ingen gåva', () => {
+  it('tomt eget utrymme claimas inte — en tom import är ingen gåva', async () => {
     globalThis.window = { location: { pathname: '/demo/catalog' } };
     setGuestWorkspaceId('guesttom');
     markGuestWork('ingestProducts');
     // Demots rader finns, men INTE i gästens utrymme → ingenting att adoptera.
     expect(hasClaimableGuestWork()).toBe(false);
-    expect(claimGuestWorkspace()).toBeNull();
+    expect((await claimGuestWorkspace())).toBeNull();
     expect(table.importData).not.toHaveBeenCalled();
   });
 
-  it('utan markör claimas ingenting alls', () => {
+  it('utan markör claimas ingenting alls', async () => {
     clearGuestClaim();
     expect(hasClaimableGuestWork()).toBe(false);
-    expect(claimGuestWorkspace()).toBeNull();
+    expect((await claimGuestWorkspace())).toBeNull();
   });
 });

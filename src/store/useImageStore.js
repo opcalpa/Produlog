@@ -177,6 +177,13 @@ function persist(get) {
 }
 
 // ─── Tree utilities ─────────────────────────────────────────────────
+function countLiveImages(folders) {
+  return (folders || []).reduce(
+    (n, f) => n + (f.images || []).filter((im) => !im.deletedAt).length + countLiveImages(f.children),
+    0,
+  );
+}
+
 function updateFolderById(folders, id, updater) {
   return folders.map((f) => {
     if (f.id === id) return updater(f);
@@ -330,6 +337,37 @@ const useImageStore = create((set, get) => ({
     if (!folders) return;
     set({ folders, guestMode: false, hydrated: true });
     persist(get);
+  },
+
+  // A guest's library comes with them when they sign up (kort
+  // `lib-claim-carries-library`). Called by claimGuestWorkspace with the
+  // guest's persisted IDB snapshot. Trashed images stay behind: the trash is
+  // the guest's own undo, not something a new account should start with.
+  // An account library that already holds images keeps them and gets the
+  // guest's folders appended; an empty one (the template folders) is replaced.
+  // Returns how many images actually moved, for the receipt.
+  adoptLibrary(snapshot) {
+    const migrated = migrateStoreState(snapshot);
+    const dropTrash = (f) => ({
+      ...f,
+      images: (f.images || []).filter((im) => !im.deletedAt),
+      children: (f.children || []).map(dropTrash),
+    });
+    const guestFolders = (migrated?.folders || []).map(dropTrash);
+    const moved = countLiveImages(guestFolders);
+    if (moved === 0) return 0;
+    const { folders, customRoles, imageSelections } = get();
+    const keep = countLiveImages(folders) > 0;
+    const known = new Set(customRoles.map((r) => r.id));
+    set({
+      folders: keep ? [...folders, ...guestFolders] : guestFolders,
+      customRoles: [...customRoles, ...(migrated.customRoles || []).filter((r) => !known.has(r.id))],
+      imageSelections: { ...(snapshot?.imageSelections || {}), ...imageSelections },
+      guestMode: false,
+      hydrated: true,
+    });
+    persist(get);
+    return moved;
   },
 
   // Pin a specific library image as the hero for a (kind,value,role) cell.

@@ -36,24 +36,24 @@ describe('guest claim', () => {
     profileState.brandLogo = '';
   });
 
-  it('claims nothing when the guest never brought their own data', () => {
+  it('claims nothing when the guest never brought their own data', async () => {
     localStorage.setItem('produlog-data', JSON.stringify(GUEST_TABLE));
     // No marker → this could be a returning member's stale local data.
-    expect(claimGuestWorkspace()).toBeNull();
+    expect((await claimGuestWorkspace())).toBeNull();
     expect(table.importData).not.toHaveBeenCalled();
   });
 
-  it('claims the table when the guest did import', () => {
+  it('claims the table when the guest did import', async () => {
     markGuestWork('import', { rows: 1 });
     localStorage.setItem('produlog-data', JSON.stringify(GUEST_TABLE));
 
-    const receipt = claimGuestWorkspace();
+    const receipt = (await claimGuestWorkspace());
 
     expect(table.importData).toHaveBeenCalledWith(GUEST_TABLE.headers, GUEST_TABLE.rows);
     expect(receipt).toMatchObject({ rows: 1, columns: 2, hadDesign: false, hadLogo: false });
   });
 
-  it('carries design and brand identity, and reports them honestly', () => {
+  it('carries design and brand identity, and reports them honestly', async () => {
     markGuestWork('import');
     localStorage.setItem('produlog-data', JSON.stringify(GUEST_TABLE));
     localStorage.setItem('produlog-catalog-pages', JSON.stringify({ documentStyles: { catalogBgColor: '#eee' } }));
@@ -61,7 +61,7 @@ describe('guest claim', () => {
       brandName: 'Nopong', brandColors: ['#111'], brandLogo: 'data:image/png;base64,x',
     }));
 
-    const receipt = claimGuestWorkspace();
+    const receipt = (await claimGuestWorkspace());
 
     expect(page.loadCatalogState).toHaveBeenCalled();
     expect(profileState.setField).toHaveBeenCalledWith('brandName', 'Nopong');
@@ -70,26 +70,26 @@ describe('guest claim', () => {
     expect(receipt).toMatchObject({ hadDesign: true, hadLogo: true });
   });
 
-  it('never overwrites a logo the new account already has', () => {
+  it('never overwrites a logo the new account already has', async () => {
     markGuestWork('import');
     profileState.brandLogo = 'data:image/png;base64,MINE';
     localStorage.setItem('produlog-data', JSON.stringify(GUEST_TABLE));
     localStorage.setItem('produlog-profile', JSON.stringify({ brandLogo: 'data:image/png;base64,GUEST' }));
 
-    const receipt = claimGuestWorkspace();
+    const receipt = (await claimGuestWorkspace());
 
     expect(profileState.setBrandLogo).not.toHaveBeenCalled();
     expect(receipt.hadLogo).toBe(false);
   });
 
-  it('does not carry demo-seed identity fields it was not told to carry', () => {
+  it('does not carry demo-seed identity fields it was not told to carry', async () => {
     markGuestWork('import');
     localStorage.setItem('produlog-data', JSON.stringify(GUEST_TABLE));
     localStorage.setItem('produlog-profile', JSON.stringify({
       brandName: 'Nordbrenn', contactEmail: 'demo@example.com', vatNumber: 'SE123',
     }));
 
-    claimGuestWorkspace();
+    (await claimGuestWorkspace());
 
     const fields = profileState.setField.mock.calls.map(([f]) => f);
     expect(fields).toContain('brandName');
@@ -97,43 +97,43 @@ describe('guest claim', () => {
     expect(fields).not.toContain('vatNumber');
   });
 
-  it('ignores an empty guest table rather than wiping the new account', () => {
+  it('ignores an empty guest table rather than wiping the new account', async () => {
     markGuestWork('import');
     localStorage.setItem('produlog-data', JSON.stringify({ headers: [], rows: [] }));
 
-    expect(claimGuestWorkspace()).toBeNull();
+    expect((await claimGuestWorkspace())).toBeNull();
     expect(table.importData).not.toHaveBeenCalled();
   });
 
   // Adoptionsbeslutet 2026-11-01 (kort `adopt-guest-work-30-days`): den som
   // provar på måndag och skapar konto på torsdag ska få med sitt arbete.
-  it('still claims a day-old sandbox — she came back on Thursday', () => {
+  it('still claims a day-old sandbox — she came back on Thursday', async () => {
     localStorage.setItem('pl-guest-claim', JSON.stringify({ at: Date.now() - 25 * 3600 * 1000, kind: 'import' }));
     localStorage.setItem('produlog-data', JSON.stringify(GUEST_TABLE));
 
     expect(readGuestClaim()).not.toBeNull();
   });
 
-  it('expires a month-old sandbox — that is not "my work" any more', () => {
+  it('expires a month-old sandbox — that is not "my work" any more', async () => {
     localStorage.setItem('pl-guest-claim', JSON.stringify({ at: Date.now() - 31 * 24 * 3600 * 1000, kind: 'import' }));
     localStorage.setItem('produlog-data', JSON.stringify(GUEST_TABLE));
 
     expect(readGuestClaim()).toBeNull();
-    expect(claimGuestWorkspace()).toBeNull();
+    expect((await claimGuestWorkspace())).toBeNull();
   });
 
-  it('claims once — a second signup on the same browser gets nothing', () => {
+  it('claims once — a second signup on the same browser gets nothing', async () => {
     markGuestWork('import');
     localStorage.setItem('produlog-data', JSON.stringify(GUEST_TABLE));
 
-    expect(claimGuestWorkspace()).not.toBeNull();
-    expect(claimGuestWorkspace()).toBeNull();
+    expect((await claimGuestWorkspace())).not.toBeNull();
+    expect((await claimGuestWorkspace())).toBeNull();
   });
 
-  it('survives corrupt storage without throwing', () => {
+  it('survives corrupt storage without throwing', async () => {
     localStorage.setItem('pl-guest-claim', '{broken');
     expect(readGuestClaim()).toBeNull();
-    expect(() => claimGuestWorkspace()).not.toThrow();
+    await expect(claimGuestWorkspace()).resolves.toBeNull();
     expect(() => clearGuestClaim()).not.toThrow();
   });
 });
@@ -147,18 +147,18 @@ describe('hasClaimableGuestWork', () => {
     vi.clearAllMocks();
   });
 
-  it('is false on a pristine demo seed (no marker)', () => {
+  it('is false on a pristine demo seed (no marker)', async () => {
     localStorage.setItem('produlog-data', JSON.stringify(GUEST_TABLE));
     expect(hasClaimableGuestWork()).toBe(false);
   });
 
-  it('is true once the guest imported their own products', () => {
+  it('is true once the guest imported their own products', async () => {
     localStorage.setItem('produlog-data', JSON.stringify(GUEST_TABLE));
     markGuestWork('import', { rows: 1 });
     expect(hasClaimableGuestWork()).toBe(true);
   });
 
-  it('is false when the marker outlived the data', () => {
+  it('is false when the marker outlived the data', async () => {
     // A stale flag must not protect an empty table from being seeded.
     markGuestWork('import', { rows: 24 });
     expect(hasClaimableGuestWork()).toBe(false);
@@ -166,7 +166,7 @@ describe('hasClaimableGuestWork', () => {
     expect(hasClaimableGuestWork()).toBe(false);
   });
 
-  it('is false again after the claim is cleared', () => {
+  it('is false again after the claim is cleared', async () => {
     localStorage.setItem('produlog-data', JSON.stringify(GUEST_TABLE));
     markGuestWork('import', { rows: 1 });
     clearGuestClaim();
@@ -178,14 +178,14 @@ describe('refreshGuestWork — ett återbesök förnyar 30-dagarshorisonten', ()
   const DAY = 24 * 3600 * 1000;
   beforeEach(() => localStorage.clear());
 
-  it('förnyar claimen för det utrymme hon står i', () => {
+  it('förnyar claimen för det utrymme hon står i', async () => {
     localStorage.setItem('produlog-guest-workspace-id', 'guestabc');
     localStorage.setItem('pl-guest-claim', JSON.stringify({ at: Date.now() - 29 * DAY, kind: 'import', workspaceId: 'guestabc' }));
     refreshGuestWork();
     expect(Date.now() - readGuestClaim().at).toBeLessThan(1000);
   });
 
-  it('väcker aldrig en claim som hör till ett ANNAT utrymme', () => {
+  it('väcker aldrig en claim som hör till ett ANNAT utrymme', async () => {
     localStorage.setItem('produlog-guest-workspace-id', 'guestnytt');
     const old = { at: Date.now() - 29 * DAY, kind: 'import', workspaceId: 'guestabc' };
     localStorage.setItem('pl-guest-claim', JSON.stringify(old));
@@ -193,7 +193,7 @@ describe('refreshGuestWork — ett återbesök förnyar 30-dagarshorisonten', ()
     expect(readGuestClaim().at).toBe(old.at);
   });
 
-  it('väcker aldrig en utgången claim', () => {
+  it('väcker aldrig en utgången claim', async () => {
     localStorage.setItem('produlog-guest-workspace-id', 'guestabc');
     localStorage.setItem('pl-guest-claim', JSON.stringify({ at: Date.now() - 31 * DAY, kind: 'import', workspaceId: 'guestabc' }));
     refreshGuestWork();
