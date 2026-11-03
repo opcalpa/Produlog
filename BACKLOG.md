@@ -8912,6 +8912,17 @@ FÖRSLAG att pröva i ordning, billigast först:
    med HTML. Idén var min egen och är avfärdad; jaga den inte igen. Det som
    återstår är alltså faktiskt webbläsar-rendering (1 eller 2 ovan).
 
+**MÄTT IGEN 2026-11-03 på vanbruun.com (Centra, egen headless):** även RENDERAD i Chrome bär
+produktsidan ingen Product-JSON-LD (bara Organization). Det som finns efter hydrering är `<h1>`,
+"10 800 SEK" i brödtexten och tre stora bilder under `__media-service/`. Dörr 4 kan alltså INTE
+vara "rendera och kör `extractJsonLdProducts`"; den måste läsa DOM:en: h1 → namn, första
+valuta-träff i synlig text nära h1 → pris, bilder > 400 px sorterade på yta → bild, `document.title`
+som reserv. Samma `pageFallbacks`-idé, fast mot den renderade sidan. Kostnadsdesign som står kvar:
+rendera ETT prov först (5 s), och bara om provet bär h1 + pris säg "din butik behöver en minut
+till" och rendera upp till 12 för INLOGGADE. Gästen får det ärliga svaret i kortet
+`ingest-store-shell-honest-answer`. ⛔ "Föreslå en undersida" är mätt falskt samma dag: servern
+kapar sökvägen, och ingen av vanbruuns sidor (start, kategori, produkt) bär läsbar data.
+
 75 % täckning utan webbläsare är redan högt nog för att dörren ska bära; det här
 kortet är för att komma från 75 % till ~90 %, inte för att laga något trasigt.
 
@@ -11326,3 +11337,78 @@ Finns: tangentbordsscope, CSV-menyns ordning, kategori-metadata. Saknas: `useTab
 `langVariants.js`, DataTable kopiera/klistra/fyll/ångra, SKU-generatorn, massradering, tomvyn.
 Skriv testerna i samma kort som fixarna ovan (varje `tbl-*` bär sitt test), plus en
 store-svit som grund.
+
+## Butiksdörren 2026-11-03 (Fable) — vanbruun.com mätt: länken är inte felet
+Calles fynd: `https://vanbruun.com/` ger "We found product pages but could not read product data
+from them". Hypotesen var att startsidelänken är fel och att en undersida (t.ex. Vigselringar)
+skulle fungera bättre, och att vi borde föreslå eller byta till den automatiskt. **Mätt i kod,
+curl och Chrome samma förmiddag: hypotesen faller på två oberoende ställen.** Kortet nedan säger
+vad som faktiskt hände och vad som är sant att bygga. Receptet är en hypotes (Fable skrev, Opus
+mäter före första kodraden).
+
+---
+id: ingest-store-shell-honest-answer
+status: todo
+priority: P2
+tags: [ingest, copy, ux, i18n]
+created: 2026-11-03
+---
+## Butiksdörren svarar ärligt när butiken bygger sina sidor i webbläsaren: "inget fel på din länk"
+**Mätt på vanbruun.com 2026-11-03 (Centra, egen headless-storefront):**
+- `storeOriginFromUrl` (`supabase/functions/_shared/storeCrawl.js:22`) **kapar bort sökvägen**. Vad
+  användaren än klistrar in, startsida eller `/sv-se/vigselringar/man/platina`, blir det
+  `https://vanbruun.com`. En "föreslå bättre undersida"-gest eller en auto-swap skulle alltså vara
+  en kontroll som ljuger (se `reference_disconnected_control`): den ändrar ingenting i servern.
+- Dörr 1 (`/products.json` → 302 till HTML) och dörr 2 (Woo Store API → 404) faller korrekt.
+- Dörr 3: robots.txt pekar ut 7 språksitemaps; `sv-se.xml` bär 595 adresser, alla under `/sv-se/`,
+  produkterna är toppslugs (`/sv-se/bianca`) blandade med `/sv-se/gdpr`. `productPathRe`
+  matchar inget → `matched: false` → stickprovet ger `learn:none:no-ldx10` → 24 blinda hämtningar.
+- Server-HTML:en för en produktsida (1,2 MB) bär **ingen** Product-JSON-LD (bara Organization),
+  inget `og:image`, ingen `<h1>`, inget pris. Kategorisidan `/sv-se/vigselringar/man/platina`:
+  samma tomma skal. **Det finns ingen undersida som hade fungerat.**
+- Renderad i Chrome bär sidan `<h1>BIANCA</h1>`, "10 800 SEK" i texten och tre produktbilder
+  (`__media-service/img/cms/...`), men fortfarande **ingen** Product-JSON-LD. Priset kommer från
+  `__static/current/prices/variants_sek.json`, produkten från `__repo-service/.../product/default.json`:
+  en egen, ostandardiserad struktur. En webbläsar-dörr måste alltså läsa DOM:en (h1 · prisregex ·
+  största bilder), inte JSON-LD. Det skärper kortet `ingest-headless-storefronts`.
+
+**Varför svaret känns fel för en ny användare:** "We found product pages" säger att vi hittade
+produktsidor, så hon drar slutsatsen att länken var nästan rätt och börjar prova undersidor. Vi
+hittade i själva verket 24 godtyckliga adresser ur en sitemap (inkl. `/gdpr`) och ingen av dem bar
+något läsbart. Servern vet redan skillnaden: `notes` bär `learn:none:no-ldx10` och `pages:24`,
+klienten visar bara den engelska raden (kort `ingest-server-errors-english`).
+
+**Exakt fix (fyra bitar, i ordning, inga nya paneler):**
+1. **Servern skickar en orsakskod, inte bara en mening.** I `supabase/functions/ingest-store/index.ts:375`
+   lägg `reason: 'client-rendered'` när `items.length === 0` och alla hämtade sidor svarade 200 utan
+   JSON-LD (härled ur `verdicts`/en ny räknare i `worker()`: `okNoLd` vs `httpFail`). Behåll
+   `error`-texten som fallback. `engine` skickas redan; vanbruun gav `''` trots att sajten är
+   Centra (signaturen på rad 373 i storeCrawl.js träffar inte deras egna `__repo-service`). Lägg
+   INTE till en gissad signatur: klienten säger "din butik" när `engine` är tomt.
+2. **Klienten översätter koden till vad som hände, på UI-språket.** I `src/lib/feedImport.js:150`
+   mappa `data.reason` → i18n-nyckel i `src/i18n/translations.js`. Svensk rad (copywriter-skillen,
+   testfrågan "skulle Calles mamma förstå"): *"Din butik ritar sina sidor i webbläsaren, så vår
+   läsare ser bara ett tomt skal. Det är inget fel på din länk. Lägg in en produktfeed (Google
+   Merchant Center → Feeds) eller ladda upp ett kalkylark, så blir katalogen lika bra."* Engelsk
+   motsvarighet. Raden som finns i dag blir fallback för `reason` vi inte känner.
+3. **Fältet säger att startsidan räcker, före felet.** Hjälpraden under fältet (LandingPage +
+   OnboardingWizard, samma nyckel) får "Startsidan räcker, vi hittar produkterna själva". Och
+   kvittot efter lyckad import säger vilken adress vi faktiskt läste (`data.origin`), så en
+   inklistrad undersida inte ser ut att ha styrt urvalet. Systerkategorier-oron Calle hade är
+   därmed besvarad av designen: vi läser alltid hela butiken, aldrig en gren, och `total` vs
+   `count` visas redan.
+4. **Erbjud nästa steg som en handling, inte som ett råd.** Felraden bär två länkar som redan
+   finns som dörrar: "lägg in feed" (byter fältets läge till feed-URL, samma fält) och "ladda upp
+   kalkylark" (öppnar spreadsheet-dörren). Inga nya ytor; WOW-grinden: raden visas bara EFTER ett
+   misslyckat försök, aldrig på tomvyn.
+
+**Vad som INTE ska byggas (mätt falskt):** förslag på undersida, auto-swap till undersida, "scanna
+länken" som gest. Det enda som faktiskt skulle rädda vanbruun är webbläsar-dörren, och den har
+sitt eget kort med sitt eget kostnadstak.
+
+**Verifiering:** e2e mot en frusen fixtur av vanbruuns svar (`learn:none`, 24 sidor, 0 items) →
+felraden på svenska med båda länkarna; curl mot prod `ingest-store` med `vanbruun.com` → `reason`
+i svaret; goatlane.com oförändrad (regel "förstör aldrig goatlane").
+
+Släkt: `ingest-headless-storefronts` (dörr 4), `ingest-server-errors-english` (löses av bit 2),
+`ingest-learn-product-path` (stickprovet som här gav `none`).
