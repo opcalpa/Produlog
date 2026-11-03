@@ -72,6 +72,24 @@ export const CAPABILITIES = [
     act: () => window.dispatchEvent(new CustomEvent('produlog:open-images', { detail: { onlyMissing: true } })),
   },
   {
+    id: 'fill-from-spreadsheet',
+    slot: SLOTS.CATALOG_IDLE,
+    // Högst i katalogen: golvets kvitto LOVADE "resten kommer med ditt
+    // kalkylark, när du sett katalogen" (Calle 2026-11-03). Ett löfte utan
+    // uppföljning är en lögn i förväg, så det här kortet går före varje tips.
+    priority: 5,
+    labelKey: 'plgFillShop',
+    gestureKey: 'plgFillShopGesture',
+    // Bara när katalogen kom ur golvet (`noteImportSource`) och tabellen
+    // fortfarande inte är större än det golvet tog. Laddar hon upp sitt
+    // kalkylark växer tabellen och kortet slutar vara valbart av sig självt.
+    when: (s) => s.onCatalog && !!s.floorImport && s.floorImport.total > s.floorImport.count && s.rows <= s.floorImport.count,
+    labelArgs: (s) => [s.floorImport.count, s.floorImport.total],
+    // Klicket MÅSTE öppna filväljaren i samma gest (webbläsaren tillåter den
+    // bara inom ett klick), så katalogsidan äger den, inte en navigering.
+    act: () => window.dispatchEvent(new CustomEvent('produlog:pick-spreadsheet')),
+  },
+  {
     id: 'drag-field',
     slot: SLOTS.CATALOG_IDLE,
     priority: 20,

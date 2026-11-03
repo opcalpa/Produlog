@@ -11694,6 +11694,8 @@ tags: [ingest, growth, wow, onboarding]
 created: 2026-11-03
 ---
 ## Golvgarantin: en varumärkesbok utan produkter i stället för en felrad
+**✅ PARITET 2026-11-03 (Opus).** Golvet bor nu EN gång, `importWithFloor` i brandIngest.js, och alla fyra importdörrar går igenom den: gästens startsida, inloggad onboarding (DataStep, med kolumndoktorn), tabellens "Från butik / feed-adress…" och Kaisa/klistra in (`pullProductsFromUrl`). Samma arbetsindikator (stapel + "Vi läser din butik" / "öppnar den i en riktig") i onboardingens båda steg och i tabelldialogen. Verifierat i Chrome: tabelldialogen ger "4 av 19 produkter importerade" för en inklistrad undersida. Kvar ur listan ovan: punkt 3 (bellroy-namn med märkningar) och 4 (panelen mäter inte golvet).
+
 **🟡 BYGGT 2026-11-03 (Opus, af6adaa), väntar på deploy + prodverifiering.** Gästflödet (GenerateFlow) provar golvet när butiksdörren svarar client-rendered/blocked/no-products: capture-site med `listing: true` läser produktkorten på inklistrad sida (undersida = avsikt, vinner alltid) eller bakom navigationen ("Alla X" först; startsida med < 8 kort följer navigationen). Bilder uppgraderas när adressen bär storleken. Kvitto: "Vi läste kapitlet X: 12 av 60 produkter" + "Ladda upp ditt kalkylark så fylls hela butiken →". Mätt lokalt med `tools/listing-probe.mjs` (samma `readListing` som prod, Playwright i stället för CF): vanbruun 12/60, bellroy 12/44, happysocks 12, stutterheim 8, troubadour 9, alla med pris. Klientflödet verifierat i Chrome med ersatta serversvar. Evals 30/30 + 13/13, enhet 1045 gröna, e2e (own-shop, table-import) gröna. **WOW-grinden:** inget nytt på förstavyn; väntetexten, kvittot och länken visas bara efter ett misslyckat försök och ersätter felraden. **Kvar:** (1) prodverifiering efter push (gästkvoten för Calles IP var slut 2026-11-03), (2) samma golv i den inloggade onboardingen, tabelldialogen och Kaisa-vägen (bara gästflödet i dag), (3) produktnamn på bellroy kan bära märkningar ("Hide & SeekRFID safe"), (4) panelen mäter ännu inte golvet (kräver webbläsare; `listing-probe` är dess manuella motsvarighet).
 **MÅLET ÄR INTRYCK, INTE TÄCKNING (Calle 2026-11-03, senare samma dag):** "URL-import är i första hand en WOW-skapare som ska motivera användaren att ladda upp riktig CSV och koppla bildgalleriet. Därför ok att vi i vissa fall bara levererar färre produkter, kanske bara en kategori. Viktigast att vi skapar något som visuellt imponerar." Konsekvenser för formen: (a) EN renderad listningssida räcker (ett kapitel, upp till 12 produkter), inte tolv produktsidor; billigare, snabbare, mindre 429-risk, och därmed okej för gäst; (b) **bildstorleken är WOW-spaken, inte antalet**: listningskort bär småbilder (vanbruun 304 px), men adressen bär ofta storleken som parameter. MÄTT: `__media-service/img/product/304/celeste-wg.jpg` → byt 304 mot 1600 = 200 OK, 80 kB (2000 ger 307). Samma mönster hos imgix (`w=`), Shopify (`_600x`), Centra CDN (`-big`). En liten ren funktion `upgradeImageUrl(url)` som provar den större varianten och faller tillbaka tyst; mäts mot panelen; (c) kampanjbilderna från startsidan (finns redan i `capture-site`) väger tyngre än produkt 13–24; (d) kvittot säger ärligt vad vi tog och gör nästa steg till handlingen: "Vi läste kapitlet Solitärringar, 12 av 51 produkter. Ladda upp ditt kalkylark så fylls hela butiken." Det är konverteringen, inte en tröst. Panelens produktpoäng ändras inte, men golvets WOW-poäng får en komponent "bild ≥ 800 px".
 
@@ -11754,12 +11756,14 @@ Mät FÖRST vilka panelbutiker som är klass A; är det noll, parkera läsare 2.
 
 ---
 id: floor-spreadsheet-nudge-in-catalog
-status: todo
+status: done
 priority: P2
 tags: [growth, plg, onboarding, ui]
 created: 2026-11-03
 ---
 ## Efter golvets katalog: kalkylarket som nästa steg, i katalogen, inte före den
+**✅ KLART 2026-11-03 (Opus).** Förmågan `fill-from-spreadsheet` (CATALOG_IDLE, prioritet 5) visas när katalogen kom ur golvet (`noteImportSource` → uiPrefs `floorImport`) och tabellen inte vuxit: "Katalogen visar 12 av dina 60 produkter. Ladda upp ditt kalkylark så kommer resten med." Klicket öppnar filväljaren i katalogen (måste ske i klickets gest), filen lämnas via routerns state till tabellsidan och går in i samma kolumngranskning som menyns CSV-import. Tystnar av sig själv när tabellen växer. Verifierat i Chrome: kortet → filväljare → `/demo` med "vanbruun-alla.csv · 4 rows · 3 columns". **Fynd på vägen:** tips-rutan (alla tips, inte bara den här) skyms delvis av cookie-bannern tills bannern besvarats; inte åtgärdat.
+
 Calle 2026-11-03 om kvittot "Upload your spreadsheet to fill the whole shop →" bredvid Generera:
 "är det vilseledande … när fokus ska vara Generate my catalog?" Ja: WOW-grinden, EN promotad
 handling före första resultatet. Länken togs bort ur kvittot samma dag; kvittot säger bara "Resten

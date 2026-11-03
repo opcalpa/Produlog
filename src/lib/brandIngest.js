@@ -29,7 +29,8 @@ import useProfileStore from '../store/useProfileStore';
 import useImageStore from '../store/useImageStore';
 import useUiPrefsStore from '../store/useUiPrefsStore';
 import useWorkspaceStore from '../store/useWorkspaceStore';
-import { importProductsFromUrl, brandFromTable } from './feedImport';
+import { importProductsFromUrl, brandFromTable, listingAsTable, FLOOR_REASONS, hostFromInput, suggestionsFromTypedHeaders } from './feedImport';
+import { trackActivation, FUNNEL } from './activation';
 import { captureIngestSnapshot } from './ingestSnapshot';
 import { INGEST_MODES } from './ingestTarget';
 import { mirrorCsvImagesToLibrary } from '../utils/mirrorCsvImages';
@@ -515,13 +516,61 @@ function adoptShopIdentityForGuest(table) {
   return name;
 }
 
+// ── GOLVET, EN gång för alla dörrar (kort `ingest-brand-book-floor`) ──────
+//
+// Calle 2026-11-03: "samma förbättrade import för inloggade i verktyget också
+// … viktigt att vi kör samma backend, eller åtminstone har paritet mellan alla
+// versioner". Golvet byggdes först inne i gästens onboarding; här bor det en
+// gång, och varje importdörr (gästens startsida, inloggad onboarding,
+// tabellens "Importera från URL", Kaisa/klistra in) går igenom det.
+//
+// `door(url)` är vilken av feedImports dörrar som helst. Föll den för att
+// butiken inte gick att LÄSA (inte för att den inte finns eller för att
+// gästtaket slog i) öppnas butiken i en riktig webbläsare och produktkorten
+// läses. Svaret har samma form som dörrens, plus `listing` (kvittot) och
+// `floorDesign` (avläsningen, så anroparen kan ta logga och färger ur den i
+// stället för att starta en andra webbläsare).
+export async function importWithFloor(url, door, { source = 'unknown', onPhase, review = false } = {}) {
+  const out = await door(url);
+  if (!out?.error || out.needsSignup || !FLOOR_REASONS.has(out.reason)) return out;
+  const cap = /^https?:\/\//i.test(String(url).trim()) ? String(url).trim() : `https://${String(url).trim()}`;
+  try { onPhase?.('render'); } catch { /* UI-återkoppling får aldrig fälla importen */ }
+  const design = await captureSiteDesign(cap, { skipVlm: true, listing: true }).catch(() => null);
+  const floor = listingAsTable(design?.listing, cap);
+  if (!floor) return out;
+  trackActivation(FUNNEL.GUEST_IMPORT_FLOOR, {
+    source, host: floor.host || hostFromInput(cap), products: floor.rows.length, total: floor.total,
+    from: floor.listing.from, chapter: floor.listing.chapter, images: floor.listing.images,
+  });
+  return {
+    ...floor,
+    ...(review ? { suggestions: suggestionsFromTypedHeaders(floor.headers) } : {}),
+    floorDesign: design,
+  };
+}
+
+/**
+ * Minns att katalogen kom ur golvet, så kalkylarksuppmaningen i katalogen
+ * (förmågan `fill-from-spreadsheet`) kan hålla kvittots löfte: "resten kommer
+ * med ditt kalkylark". Anropas av varje dörr EFTER att raderna landat, i det
+ * arbetsutrymme de landade i. En import som inte kom ur golvet nollar det.
+ */
+export function noteImportSource(table) {
+  const l = table?.listing;
+  try {
+    useUiPrefsStore.getState().setPref('floorImport', l
+      ? { count: l.count || (table.rows || []).length, total: l.total || 0, chapter: l.chapter || '', host: table.host || '' }
+      : null);
+  } catch { /* ett minne för ett tips får aldrig fälla en import */ }
+}
+
 const hostOfUrl = (url) => {
   try { return new URL(url).hostname.replace(/^www\./, ''); } catch { return String(url || ''); }
 };
 
 /** Butiks-/feed-adress → produkter i tabellen. Delad av ingestProducts och ingestBoth. */
 async function pullProductsFromUrl(url, source = 'ingest', mode = INGEST_MODES.REPLACE) {
-  const table = await importProductsFromUrl(url, { source });
+  const table = await importWithFloor(url, (u) => importProductsFromUrl(u, { source }), { source });
   if (table.needsSignup) return { needLogin: true };
   // Serverns fel är redan skrivna för en människa ("det där ser ut som en
   // webbsida, inte en feed") — visa dem ordagrant hellre än en kod.
@@ -543,8 +592,11 @@ async function pullProductsFromUrl(url, source = 'ingest', mode = INGEST_MODES.R
   // inte gjorde det, alltså exakt den Kaisa och paste använder.
   try { mirrorCsvImagesToLibrary(table.headers, table.rows); } catch { /* best-effort */ }
   adoptShopIdentityForGuest(table);
+  noteImportSource(mode === INGEST_MODES.APPEND ? null : table);
   return {
     ok: true,
+    // Golvets kvitto ("Vi läste kapitlet X: 12 av 60") för Kaisa och toasten.
+    listing: table.listing || null,
     rows: table.rows.length,
     columns: table.headers.length,
     platform: table.platform,

@@ -534,6 +534,30 @@ export default function CatalogPage({ forceBare = false } = {}) {
     window.addEventListener('produlog:open-site-images', handler);
     return () => window.removeEventListener('produlog:open-site-images', handler);
   }, []);
+  // Kalkylarksuppmaningen (capability `fill-from-spreadsheet`). Filväljaren
+  // öppnas HÄR, synkront i klickets gest: webbläsaren vägrar öppna den efter
+  // en navigering. Filen läses och lämnas till tabellsidan, som visar sin
+  // vanliga kolumngranskning, samma väg som tabellens egen CSV-import.
+  useEffect(() => {
+    const handler = () => {
+      const input = document.createElement('input');
+      input.type = 'file';
+      input.accept = '.csv';
+      input.onchange = () => {
+        const file = input.files?.[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          const root = window.location.pathname.startsWith('/demo') ? '/demo' : '/';
+          navigate(root, { state: { importCsv: String(reader.result || ''), importName: file.name } });
+        };
+        reader.readAsText(file);
+      };
+      input.click();
+    };
+    window.addEventListener('produlog:pick-spreadsheet', handler);
+    return () => window.removeEventListener('produlog:pick-spreadsheet', handler);
+  }, [navigate]);
   const [showGrid, setShowGrid] = useState(false);
   const [presentationMode, setPresentationMode] = useState(false);
   const [spacingMode, setSpacingMode] = useState(false);

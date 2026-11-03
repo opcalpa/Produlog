@@ -46,6 +46,7 @@ export default function TryThisCard({ slot, suppressed = false, style }) {
   const brandLogo = useProfileStore((s) => s.brandLogo);
   const websiteUrl = useProfileStore((s) => s.websiteUrl);
   const siteCandidates = useUiPrefsStore((s) => s.siteImageCandidates);
+  const floorImport = useUiPrefsStore((s) => s.floorImport);
   const milestones = usePlgStore((s) => s.milestones);
   const cards = usePlgStore((s) => s.cards);
   const { isQuiet, noteShown, noteTried, noteDismissed } = usePlgStore.getState();
@@ -69,7 +70,9 @@ export default function TryThisCard({ slot, suppressed = false, style }) {
     // Obesvarade bildkandidater från sajtavläsningen (`mood-image-chooser`).
     siteImageCandidates: siteCandidates?.images?.length || 0,
     productsWithoutImage,
-  }), [rows, documentStyles, brandLogo, websiteUrl, milestones, slot, siteCandidates, productsWithoutImage]);
+    // Katalogen kom ur golvet: { count, total, chapter, host } (noteImportSource).
+    floorImport: floorImport || null,
+  }), [rows, documentStyles, brandLogo, websiteUrl, milestones, slot, siteCandidates, productsWithoutImage, floorImport]);
 
   // `cards` is in the dep list so the pick re-runs after a dismiss/try.
   const cap = useMemo(
@@ -117,7 +120,7 @@ export default function TryThisCard({ slot, suppressed = false, style }) {
         <div className="pl-mono pl-caps" style={{ fontSize: 9, letterSpacing: '0.12em', color: 'var(--fg-3)', marginBottom: 4 }}>
           {t('plgTryThis')}
         </div>
-        <div style={{ fontSize: 12, lineHeight: 1.45, color: 'var(--fg)' }}>{t(cap.labelKey)}</div>
+        <div style={{ fontSize: 12, lineHeight: 1.45, color: 'var(--fg)' }}>{t(cap.labelKey, ...(cap.labelArgs ? cap.labelArgs(signals) : []))}</div>
         {cap.act && (
           <button
             type="button"

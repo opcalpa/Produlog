@@ -99,3 +99,23 @@ describe('capability register', () => {
     expect(capabilityById('nope')).toBeNull();
   });
 });
+
+describe('fill-from-spreadsheet — golvets löfte hålls i katalogen (Calle 2026-11-03)', () => {
+  const floor = { count: 12, total: 60, chapter: 'Alla Förlovningsringar', host: 'vanbruun.com' };
+  const onCat = { ...base, rows: 12, onCatalog: true, designTouched: true, floorImport: floor };
+
+  it('går före varje annat katalogtips när katalogen kom ur golvet', () => {
+    const cap = pickCapability(SLOTS.CATALOG_IDLE, onCat, never);
+    expect(cap.id).toBe('fill-from-spreadsheet');
+    expect(cap.labelArgs(onCat)).toEqual([12, 60]);
+  });
+
+  it('tystnar av sig själv när kalkylarket kommit in (tabellen växte)', () => {
+    expect(pickCapability(SLOTS.CATALOG_IDLE, { ...onCat, rows: 60 }, never)?.id).not.toBe('fill-from-spreadsheet');
+  });
+
+  it('visas aldrig för en import som inte kom ur golvet, eller när golvet tog allt', () => {
+    expect(pickCapability(SLOTS.CATALOG_IDLE, { ...onCat, floorImport: null }, never)?.id).not.toBe('fill-from-spreadsheet');
+    expect(pickCapability(SLOTS.CATALOG_IDLE, { ...onCat, floorImport: { ...floor, total: 12 } }, never)?.id).not.toBe('fill-from-spreadsheet');
+  });
+});

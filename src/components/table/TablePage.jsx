@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect, Fragment } from 'react';
-import { useSearchParams, useNavigate } from 'react-router-dom';
+import { useSearchParams, useNavigate, useLocation } from 'react-router-dom';
 import { openProductImages } from '../../lib/openImages';
 import useTableStore from '../../store/useTableStore';
 import useUiPrefsStore from '../../store/useUiPrefsStore';
@@ -438,6 +438,17 @@ export default function TablePage() {
   const nameColIndex = Math.max(0, headers.findIndex((h) => /name|namn|title|produkt/i.test(h.name)));
   const [importDialogCsv, setImportDialogCsv] = useState(null);
   const [importFileName, setImportFileName] = useState('');
+  // Ett kalkylark som valdes i KATALOGEN (kalkylarksuppmaningen) kommer hit i
+  // routerns state och går in i samma kolumngranskning som menyns CSV-import.
+  // Staten töms direkt, så en omladdning eller bakåtknapp inte öppnar den igen.
+  const location = useLocation();
+  useEffect(() => {
+    const csv = location.state?.importCsv;
+    if (!csv) return;
+    setImportFileName(location.state.importName || 'spreadsheet.csv');
+    setImportDialogCsv(csv);
+    window.history.replaceState({ ...(window.history.state || {}), usr: null }, '');
+  }, [location.state]);
   const [analyzing, setAnalyzing] = useState(null); // { suggestions } or null
   const [importUrlOpen, setImportUrlOpen] = useState(false);
   const [importUrlSeed, setImportUrlSeed] = useState('');

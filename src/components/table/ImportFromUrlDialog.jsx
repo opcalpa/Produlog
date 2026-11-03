@@ -28,6 +28,8 @@ export default function ImportFromUrlDialog({ onClose, initialUrl = '' }) {
   const importData = useTableStore((s) => s.importData);
   const [url, setUrl] = useState(initialUrl);
   const [busy, setBusy] = useState(false);
+  // '' | 'render' — golvet öppnar butiken i en riktig webbläsare (≈20 s).
+  const [phase, setPhase] = useState('');
   const [error, setError] = useState('');
   const [pending, setPending] = useState(null); // { headers, rows, suggestions }
 
@@ -37,9 +39,15 @@ export default function ImportFromUrlDialog({ onClose, initialUrl = '' }) {
     const value = (typeof override === 'string' ? override : url).trim();
     if (!value || busy) return;
     setBusy(true);
+    setPhase('');
     setError('');
     try {
-      const res = await importProductsForReview(value);
+      // Samma golv som gästens startsida (paritet, Calle 2026-11-03): kan
+      // butiken inte läsas öppnas den i en riktig webbläsare.
+      const { importWithFloor } = await import('../../lib/brandIngest');
+      const res = await importWithFloor(value, importProductsForReview, {
+        source: 'table-import', review: true, onPhase: setPhase,
+      });
       // Gästgrinden har ett svar (skapa konto), inte bara ett fel — men den
       // måste synas HÄR, i rutan blicken redan vilar på. En modal ensam räckte
       // inte i gästflödet (GenerateFlow ligger över den), och samma lärdom
@@ -65,6 +73,8 @@ export default function ImportFromUrlDialog({ onClose, initialUrl = '' }) {
         coverCandidates: res.coverCandidates || [],
         count: res.count ?? (res.rows || []).length,
         total: res.total ?? 0,
+        listing: res.listing || null,
+        host: res.host || '',
       });
     } catch {
       setError(t('importUrlFailed'));
@@ -113,6 +123,8 @@ export default function ImportFromUrlDialog({ onClose, initialUrl = '' }) {
     const fresh = !!brand || (useTableStore.getState().rows || []).length === 0;
     importData(finalHeaders, pending.rows);
     try { mirrorCsvImagesToLibrary(finalHeaders, pending.rows); } catch { /* ignore */ }
+    // Kom raderna ur golvet minns katalogen det (kalkylarksuppmaningen).
+    try { (await import('../../lib/brandIngest')).noteImportSource(pending); } catch { /* ignore */ }
     try {
       finishImport({
         headers: finalHeaders,
@@ -180,6 +192,15 @@ export default function ImportFromUrlDialog({ onClose, initialUrl = '' }) {
               }}
             />
 
+            {/* Samma arbetsindikator som startsidan (paritet). */}
+            {busy && (
+              <>
+                <div className="pl-progress-track" data-import-progress aria-hidden="true"><span /></div>
+                <div role="status" style={{ marginTop: 8, fontSize: 12, color: 'var(--fg-2)', lineHeight: 1.5 }}>
+                  {phase === 'render' ? t('obListingRendering') : t('obImportReading')}
+                </div>
+              </>
+            )}
             {error && (
               <div style={{ marginTop: 10, fontSize: 13, color: 'var(--warn, #d9a441)', lineHeight: 1.5 }}>
                 {error}
@@ -206,7 +227,7 @@ export default function ImportFromUrlDialog({ onClose, initialUrl = '' }) {
                   border: 'none', opacity: !url.trim() || busy ? 0.5 : 1,
                 }}
               >
-                {busy ? t('importUrlFetching') : t('importUrlFetch')}
+                {busy ? <><span className="pl-spinner" aria-hidden="true" />{t('importUrlFetching')}</> : t('importUrlFetch')}
               </button>
             </div>
           </>

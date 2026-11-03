@@ -16,8 +16,8 @@ import {
 } from '../../data/sampleData';
 import { sampleImageFolders } from '../../data/sampleImages';
 import { parseCSV } from '../../utils/csv';
-import { importProductsForReview, importProductsFromUrl, parseFeedText, brandFromTable, importErrorText, listingAsTable, FLOOR_REASONS, hostFromInput } from '../../lib/feedImport';
-import { captureSiteDesign } from '../../lib/brandIngest';
+import { importProductsForReview, importProductsFromUrl, parseFeedText, brandFromTable, importErrorText } from '../../lib/feedImport';
+import { captureSiteDesign, importWithFloor, noteImportSource } from '../../lib/brandIngest';
 import { adoptSiteLogo, seedPageHeader, adoptSiteCoverImage, rememberSiteImages, fetchSiteStory, adoptSiteStoryAndContact } from '../../lib/afterImport';
 import useGuestModal from '../../store/useGuestModal';
 import { startOwnStoreBrand } from '../../lib/guestBrands';
@@ -365,6 +365,15 @@ function DataStep({ choice, setChoice, industry, onBrowseCsv, onCsvFile, onFeedU
                 {feedState?.loading ? t('obFeedFetching') : t('obFeedFetch')}
               </button>
             </div>
+            {/* Samma arbetsindikator som gästens startsida (paritet). */}
+            {feedState?.loading && (
+              <>
+                <div className="pl-progress-track" data-import-progress aria-hidden="true"><span /></div>
+                <p className="pl-mono" role="status" style={{ fontSize: 11, color: 'var(--fg-2)', marginTop: 8, lineHeight: 1.5 }}>
+                  {feedState.phase === 'render' ? t('obListingRendering') : t('obImportReading')}
+                </p>
+              </>
+            )}
             {feedState?.error && (
               <p className="pl-mono" role="alert" style={{ fontSize: 11, color: 'var(--bad)', marginTop: 10, lineHeight: 1.5 }}>
                 {feedState.error}
@@ -725,30 +734,17 @@ function GenerateFlow({ onBack, onSkip, onGenerate, demoMode = false }) {
       } else {
         // Feed eller butik? Kaskaden avgör — användaren ska aldrig behöva veta
         // vilken sorts adress hon hade.
-        table = await importProductsFromUrl(value, {
-          source: demoMode ? 'demo-onboarding' : 'onboarding',
+        // Feed eller butik? Kaskaden avgör. Och kan butiken inte LÄSAS öppnas
+        // den i en riktig webbläsare (golvet, `importWithFloor`): samma
+        // funktion som varje annan importdörr går igenom.
+        const source = demoMode ? 'demo-onboarding' : 'onboarding';
+        table = await importWithFloor(value, (u) => importProductsFromUrl(u, { source }), {
+          source,
+          onPhase: (phase) => setFeedState({ loading: true, error: '', phase }),
         });
-        // 🔑 GOLVET (kort `ingest-brand-book-floor`, Calle 2026-11-03: "gör
-        // nästa steg åt henne", "WOW före täckning"). Produktdörrarna kunde
-        // inte läsa butiken, men den finns: öppna den i en riktig webbläsare
-        // och läs produktkorten, på hennes sida eller bakom navigationen.
-        // Samma avläsning ger logga och färger, så den återanvänds nedan i
+        // Golvets avläsning bär redan logga och färger: återanvänds nedan i
         // stället för att starta en andra webbläsare.
-        if (table.error && !table.needsSignup && FLOOR_REASONS.has(table.reason)) {
-          setFeedState({ loading: true, error: '', phase: 'render' });
-          const cap = /^https?:\/\//i.test(value) ? value : `https://${value}`;
-          const design = await captureSiteDesign(cap, { skipVlm: true, listing: true }).catch(() => null);
-          const floor = listingAsTable(design?.listing, cap);
-          if (floor) {
-            table = floor;
-            floorDesign = design;
-            trackActivation(FUNNEL.GUEST_IMPORT_FLOOR, {
-              source: demoMode ? 'demo-onboarding' : 'onboarding',
-              host: floor.host || hostFromInput(cap), products: floor.rows.length, total: floor.total,
-              from: floor.listing.from, chapter: floor.listing.chapter, images: floor.listing.images,
-            });
-          }
-        }
+        if (table.floorDesign) floorDesign = table.floorDesign;
       }
       if (table.needsSignup) {
         // 🔑 MODALEN ENSAM RÄCKER INTE HÄR. GuestSignupModal monteras i DemoPage,
@@ -773,7 +769,7 @@ function GenerateFlow({ onBack, onSkip, onGenerate, demoMode = false }) {
       // `coverCandidates` = miljöbilder ur HELA sortimentet, inte bara de
       // importerade raderna (`ur-lifestyle-cut-by-product-cap`). Bärs vidare
       // så generate-vägen får samma omslag som verktygets importdörr.
-      setFeedTable({ headers: table.headers, rows: table.rows, coverCandidates: table.coverCandidates || [] });
+      setFeedTable({ headers: table.headers, rows: table.rows, coverCandidates: table.coverCandidates || [], listing: table.listing || null, host: table.host || '' });
       setFeedMeta({
         rows: table.rows.length,
         cols: table.headers.length,
@@ -1700,7 +1696,11 @@ export default function OnboardingWizard({ onComplete, demoMode = false }) {
     // Butiks-adress ELLER feed — samma kaskad som gästvägen. Den inloggade
     // vägen behåller kolumndoktorn: hon har ett varumärke att skydda och ska
     // se vad som kommer in innan tabellen skrivs.
-    const res = await importProductsForReview(url);
+    // Samma golv som gästens startsida (paritet, Calle 2026-11-03).
+    const res = await importWithFloor(url, importProductsForReview, {
+      source: 'onboarding-member', review: true,
+      onPhase: (phase) => setFeedState({ loading: true, error: '', phase }),
+    });
     if (res.needsSignup) {
       // Samma regel som gästvägen: säg det servern sa. Utan detta stängdes
       // rutan tyst och modalen var den enda ledtråden om vad som hänt.
@@ -1710,7 +1710,7 @@ export default function OnboardingWizard({ onComplete, demoMode = false }) {
     }
     if (res.error) { setFeedState({ loading: false, error: importErrorText(res, t) }); return; }
     setFeedState({ loading: false, error: '' });
-    setPendingImport({ headers: res.headers, rows: res.rows, suggestions: res.suggestions });
+    setPendingImport({ headers: res.headers, rows: res.rows, suggestions: res.suggestions, listing: res.listing || null, host: res.host || '' });
   }, [t]);
 
   const handleCsvFile = useCallback((e) => {
@@ -1736,6 +1736,8 @@ export default function OnboardingWizard({ onComplete, demoMode = false }) {
     } catch (err) {
       console.warn('[mirrorCsvImages] failed:', err?.message);
     }
+    // Kom raderna ur golvet minns katalogen det (kalkylarksuppmaningen).
+    noteImportSource(pendingImport);
     csvImported.current = true;
     setPendingImport(null);
     setStep(3); // CSV handled → advance to Template
@@ -1932,6 +1934,9 @@ export default function OnboardingWizard({ onComplete, demoMode = false }) {
         } catch { /* formen är en förbättring, aldrig ett villkor */ }
       }
       const { decisions } = generateCatalog({ ...source, vibe: effVibe, brandProfile });
+      // I det arbetsutrymme raderna nu landat i: kom de ur golvet minns
+      // katalogen det, så kalkylarksuppmaningen kan hålla kvittots löfte.
+      noteImportSource(feedTable);
       // Skälet ska säga VARIFRÅN mallen kom. Utan den här raden står det
       // "Valde Editorial för 'bold editorial magazine, high contrast'" — ord
       // hon aldrig skrivit, alltså en gåta i stället för en förklaring.
