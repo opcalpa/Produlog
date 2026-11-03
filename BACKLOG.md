@@ -11412,3 +11412,57 @@ i svaret; goatlane.com oförändrad (regel "förstör aldrig goatlane").
 
 Släkt: `ingest-headless-storefronts` (dörr 4), `ingest-server-errors-english` (löses av bit 2),
 `ingest-learn-product-path` (stickprovet som här gav `none`).
+
+---
+id: ingest-network-door-vanbruun
+status: todo
+priority: P3
+tags: [ingest, integration, idea, spike]
+created: 2026-11-03
+---
+## Dörr 4b, nätverksdörren: läs de JSON-filer butikens egen sida hämtar (vanbruun mätt: 183 av 184)
+Calles fråga 2026-11-03: "så vi kan inte lösa vanbruun även om vi tänker hacker-kreativt?" Jo.
+Sidan ritar sig själv ur tre ÖPPNA JSON-filer som vilken curl som helst får hämta, och de räcker
+för en katalog. **Mätt samma förmiddag:**
+
+| Fil | Innehåll | Nyckel |
+|---|---|---|
+| `/__repo-service/repo/gen/entity/product/default.json` (gzip, 100 kB) | 3331 produkter: `name`, `itemCategory1..5` (Wedding ring · Women · Plain ring), `enabled` | `id` = modellkod (`MWA`) |
+| `/__static/current/prices/variants_sek.json` (1,5 MB) | 36 954 rader `{s: SKU, p: pris}` | SKU börjar med modellkoden: `MWA-D17-W20-M18YG` |
+| `/__static/current/data/images.json` (1 MB) | 2000 rader `{v: [SKU…], m: fil, h: hover, o: [övriga]}` | SKU i `v` |
+
+Kopplingen är `SKU.split('-')[0] === product.id`. Med den: **184 produkter har kategori (resten är
+komponenter som stenar och storlekar), 183 av dem får både pris och bild.** Pris = lägsta variant
+("från"), som på sajten. Bildens fulla adress hittas inte via images.json (fyra gissade baser gav
+404) men produktsidans SERVER-HTML bär filnamnen (`bianca-wg-2.jpg` × 2) och renderat laddar de
+som `/__media-service/img/cms/609/<fil>` där 609 ser ut att vara bredd. En adapter kan alltså ta
+bilden ur produktsidans HTML med en regex, utan webbläsare.
+
+**Vad det här är och inte är.** Det är ett bevis på att butiken GÅR att läsa (så "din butik kan
+inte läsas" är inte sant, bara "våra tre dörrar kan inte"). Det är INTE en generell dörr:
+strukturen är vanbruuns egen, ingen annan butik har de filerna. Tre nivåer att välja mellan, i
+stigande ambition:
+
+1. **Bespoke adapter för EN butik (≈1 dag).** `supabase/functions/_shared/storeAdapters/vanbruun.ts`
+   bakom en värdnamnsmatch i ingest-store, före dörr 3. Bara värt det om vanbruun är en
+   kandidat vi vill visa katalogen för (user-research-regeln: EN kund, EN produkt). Annars nej.
+2. **Nätverksdörren, generell (≈1 vecka, kräver Browser Rendering).** Rendera startsidan +
+   EN produktsida i `capture-site`-stilen, spela in alla JSON-svar sidan hämtar
+   (`page.on('response')`), och sök produktformade listor: objekt med namn + pris + bild, eller
+   rader med SKU + pris. Täcker headless-butiker vars data ligger i EN fil (vanligast: Next/Nuxt
+   `__NEXT_DATA__`, Algolia-index, Storyblok, egen API). Vanbruun täcks INTE automatiskt: dess
+   data ligger i tre filer som måste joinas på SKU-prefix, det hittar ingen heuristik.
+3. **Agentdörren (strategiriktningen "agent bygger, människa regisserar").** Samma inspelning
+   som 2, men i stället för en heuristik får Claude tre PROV (första 2 kB av varje JSON) och
+   skriver en join som körs i en sandlåda mot de hämtade filerna, med vår kolumnvokabulär som
+   mål. Det är exakt det jag gjorde för hand i dag på fem minuter, och det är den första idén i
+   projektet där en LLM löser något en regel inte kan. Dyr per butik (ett Sonnet-anrop + en
+   renderad sida), aldrig för gäst, kvitto "Vi lärde oss din butik" i tolkningspanelen.
+
+**Rekommendation (Fable):** bygg inte 1 om inte vanbruun blir ett riktigt samtal. Lägg 2 och 3
+som ETT spike-kort efter Håkan/Cathy, sekvenserat efter `ingest-headless-storefronts`: dörr 4
+(rendera och läs DOM) och 4b (spela in nätverket) delar samma webbläsarsession, så de byggs i
+samma commit eller inte alls.
+
+Släkt: `ingest-headless-storefronts`, `ingest-store-shell-honest-answer`, `mcp-*` (samma
+"agent bygger" rörelse).
