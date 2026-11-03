@@ -11347,7 +11347,7 @@ bibliotekstester klickar nu Mappar först.
 
 ---
 id: lib-products-view-add
-status: todo
+status: done
 priority: P2
 tags: [images, ui, plg, ingest]
 created: 2026-11-03
@@ -11375,6 +11375,25 @@ kolumnens roll, annars väljer hon huvudbild i Bilder och tabellen visar en anna
 dialog; släpp "ML-105_front.jpg" på ytan → hamnar på Ebba Throw; klick på bild 2 → "Huvudbild"
 flyttar och tabellens cell visar samma bild efter navigering till /demo.
 **End user:** hon drar in sina bilder, de hamnar på rätt produkt, och ett klick väljer huvudbild.
+**Utfall 2026-11-03 (Opus):** byggt. **Mät först föll receptet:** katalogen läser produktbilden ur
+ROLLEN `main` (`useImageLookup` → `getProductImage(sku,'main')`) och följer bara ett val bland bilder
+med den rollen; att skriva valet för både '' och `main` räckte inte när den valda bilden var en
+detalj. Ny store-action `setProductMainImage(sku, id)`: vald bild får `main`, produktens förra
+huvudbilder blir `detail` (andra roller behålls), valet skrivs för '' och `main`, en persist.
+`src/lib/productImageAdd.js`: `addFilesToProduct` (rad), `addFilesByFileName` (yta; matchar BARA de
+nya filerna, så varumärkets miljöbilder utan SKU rörs inte, vilket `autoLinkImagesBySku` hade
+gjort), `addUrlToProduct`, `attachLibraryImageToProduct`, `roleForNewImage` (första bilden på en
+produkt utan bild = huvudbild, aldrig en andra), `noteImageAdded` → `ACTIVATION.IMAGE_ADDED` +
+milstolpe `firstImageAddedAt`. Vyn: släpp på rad (rad lyser, "Släpp här: bilden hamnar på …"),
+släpp på ytan med kvitto, EN promotad släppyta bara när någon produkt saknar bild, "+ Lägg till"
+(filer · klistra in adress · välj ur biblioteket), klick = huvudbild + kvitto, dubbelklick =
+förstora, rollen under bilden klickbar (`RoleSelect`; väljs Huvudbild går det via bytet). PLG:
+`drop-images-on-products` i `capabilities.js` (after-import, predikat räknar bara med SKU-kolumn),
+TryThisCard får signalen `productsWithoutImage`, hälsoradens "saknar bild" fick länken "Lägg till
+dem i Bilder →" (`src/lib/openImages.js`, delas med kortets `produlog:open-images`). Test:
+`tests/unit/productMainImage.test.js` (4), e2e +4 i `library-products-view.spec.js` (släpp på rad
+utan AI-fråga, släpp på yta via filnamn + kvitto, klick byter huvudbild, inklistrad adress).
+Ej i kortet: ångra (bildstoret ligger utanför undoBus).
 
 ---
 id: lib-mirror-url-list
