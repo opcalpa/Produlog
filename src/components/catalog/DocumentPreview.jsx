@@ -24,6 +24,7 @@ import { categoryColumnsOf } from '../../lib/categoryColumns';
 import { furnitureColor } from '../../utils/contrast';
 import PageElementsOverlay from './PageElementsOverlay';
 import { rowAnchorPageId } from '../../lib/rowAnchorPages';
+import { chapterInk } from './CategoryHeader';
 
 const MM_TO_PX = 3.78;
 const PAGE_GAP = 32;
@@ -177,7 +178,9 @@ function MasterPageHeader({ ds, brandLogo, pageMargin, selectable = false }) {
         fontSize: ds.pageElementFontSize || 9,
         color: ds.pageHeaderColor || ds.pageElementColor || '#9ca3af',
         zIndex: 2,
-        borderBottom: ds.headerRule === false ? 'none' : `0.5px solid ${ds.headerRuleColor || '#e5e7eb'}`,
+        // Ingen egen färg → kapitelrubrikens bläck, så sidhuvudets linje och
+        // kapitlets linje är samma linje (var fast #e5e7eb: vitt mot beige).
+        borderBottom: ds.headerRule === false ? 'none' : `0.5px solid ${ds.headerRuleColor || chapterInk(ds)}`,
       }}
     >
       {logo}

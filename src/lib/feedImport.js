@@ -268,9 +268,18 @@ export function listingAsTable(listing, pageUrl) {
     count: rows.length,
     total,
     coverCandidates: [],
-    shopName: '',
+    // Butikens namn: sajtens eget (og:site_name/titel, läst av capture-site),
+    // annars värdnamnet. Utan det ärvde omslaget förra butikens namn.
+    shopName: listing.siteName || shopNameFromHost(origin),
     listing: { chapter: listing.chapter || '', from: listing.from || '', url: listing.url || '', images: listing.images || '', count: rows.length, total },
   };
+}
+
+/** "https://www.vanbruun.com" → "Vanbruun". Reserv när sajten inte säger sitt namn. */
+export function shopNameFromHost(url) {
+  const host = hostFromInput(url) || '';
+  const base = host.replace(/^www\./, '').split('.')[0] || '';
+  return base ? base.charAt(0).toUpperCase() + base.slice(1) : '';
 }
 
 /** Orsaker där golvet är värt att prova: butiken finns, vi kunde bara inte läsa den. */

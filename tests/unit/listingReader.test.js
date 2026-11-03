@@ -4,7 +4,7 @@
 import { describe, it, expect } from 'vitest';
 import {
   pickChapterLinks, cleanTileName, parsePriceText, imageUpgradeCandidates,
-  tilesToProducts, isRootPath,
+  tilesToProducts, isRootPath, cleanSiteName,
 } from '../../functions/api/capture-site.js';
 
 describe('pickChapterLinks — navigationens kapitel, bäst först', () => {
@@ -98,4 +98,13 @@ describe('isRootPath', () => {
     ['https://bellroy.com', true],
     ['https://vanbruun.com/sv-se/vigselringar/man/platina', false],
   ])('%s → %s', (u, want) => expect(isRootPath(u)).toBe(want));
+});
+
+describe('cleanSiteName', () => {
+  it.each([
+    ['VANBRUUN', 'Vanbruun'],
+    ['Bellroy', 'Bellroy'],
+    ['Köp exklusiva smycken och diamanter online', ''],
+    ['', ''],
+  ])('%s → %s', (raw, want) => expect(cleanSiteName(raw)).toBe(want));
 });

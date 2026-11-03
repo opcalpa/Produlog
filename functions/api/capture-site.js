@@ -847,12 +847,35 @@ async function scrollForTiles(page) {
   })()`).catch(() => {});
 }
 
+/** Körs I sidan: og:site_name, application-name, annars titelns varumärkesdel. */
+export const SITE_NAME_PROBE = `(() => {
+  const meta = (n) => document.querySelector('meta[property="' + n + '"], meta[name="' + n + '"]')?.getAttribute('content') || '';
+  const og = meta('og:site_name') || meta('application-name');
+  if (og) return og;
+  const parts = (document.title || '').split(/\\s+[|–—-]\\s+/).map((s) => s.trim()).filter(Boolean);
+  return parts.length > 1 ? parts[parts.length - 1] : '';
+})()`;
+
+/** "VANBRUUN" → "Vanbruun"; tomt, för långt eller en mening → ''. */
+export function cleanSiteName(raw) {
+  const s = String(raw || '').replace(/\s+/g, ' ').trim();
+  if (!s || s.length > 40 || s.split(' ').length > 4) return '';
+  return s.length > 3 && s === s.toUpperCase() && /\p{L}/u.test(s) ? titleCase(s) : s;
+}
+
 /**
  * Listningssteget. Läser den sida som redan är öppen; räcker inte korten
  * följs högst MAX_NAV_TRIES navigationslänkar. Svaret säger alltid VAR det
  * kom ifrån (`from`), så kvittot kan vara ärligt om vad vi tog.
  */
 export async function readListing(page, pageUrl) {
+  // Butikens namn läses på HENNES sida, före all navigering.
+  const siteName = await page.evaluate(SITE_NAME_PROBE).catch(() => '');
+  const result = await readListingInner(page, pageUrl);
+  return { ...result, siteName: cleanSiteName(siteName) };
+}
+
+async function readListingInner(page, pageUrl) {
   await scrollForTiles(page);
   const here = await page.evaluate(TILE_PROBE).catch(() => null);
   const hereCount = here?.tiles?.length || 0;

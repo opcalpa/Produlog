@@ -43,6 +43,17 @@ export function categoryHeaderTextBg(ds = {}, isSubGroup = false) {
  * Editorial-quality category header component.
  * Renders category breaks in four styles: inline, banner, editorial, overlay.
  */
+/**
+ * Kapitelrubrikens bläck (huvudnivå), exakt som rubriken räknar fram det:
+ * mallens färg, vänd bara om den är oläslig mot pappret/bandet. Sidhuvudets
+ * linje ärver den när ingen egen färg är satt (Calle 2026-11-03: vit
+ * sidhuvudslinje bredvid mörk kapitellinje på beige; de ska synka).
+ */
+export function chapterInk(ds = {}) {
+  const raw = ds.groupHeaderColor || ds.headerColor || '#1a1a1a';
+  return ensureReadable(raw, categoryHeaderTextBg(ds, false));
+}
+
 export default function CategoryHeader({ row, documentStyles, imageLookup, isSubGroup }) {
   const ds = documentStyles || {};
   // Phase 4.7b — make the category break selectable (additive data-* only,

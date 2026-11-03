@@ -334,3 +334,17 @@ describe('golvet: listingAsTable (kort ingest-brand-book-floor)', () => {
     expect(listingAsTable(null, 'https://vanbruun.com')).toBe(null);
   });
 });
+
+describe('golvets butiksnamn (Goatlane-läckan, Calle 2026-11-03)', () => {
+  const products = ['A', 'B', 'C'].map((n) => ({ '@type': 'Product', name: n, image: [`https://v.com/${n}.jpg`], offers: { price: '1', priceCurrency: 'SEK' } }));
+
+  it('sajtens eget namn vinner', async () => {
+    const { listingAsTable } = await loadModule();
+    expect(listingAsTable({ products, siteName: 'Vanbruun', url: 'https://vanbruun.com/sv-se/x' }, 'https://vanbruun.com').shopName).toBe('Vanbruun');
+  });
+
+  it('utan sajtnamn: värdnamnet, aldrig tomt (då ärvde omslaget förra butikens namn)', async () => {
+    const { listingAsTable } = await loadModule();
+    expect(listingAsTable({ products, url: 'https://www.bellroy.com/all' }, 'https://bellroy.com').shopName).toBe('Bellroy');
+  });
+});

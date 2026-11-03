@@ -597,6 +597,8 @@ function GenerateFlow({ onBack, onSkip, onGenerate, demoMode = false }) {
   const [csvMeta, setCsvMeta] = useState(null); // { name, rows, cols, error? }
   const [vibe, setVibe] = useState('');
   const [brandName, setBrandName] = useState('');
+  // Namnet VI förifyllde ur en källa (inte hennes). Se fetchFeed.
+  const autoBrandRef = useRef('');
   const [preset, setPreset] = useState(null); // onboarding-visual-style-presets
   const [dragOver, setDragOver] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -790,7 +792,16 @@ function GenerateFlow({ onBack, onSkip, onGenerate, demoMode = false }) {
       // raderna — den handlare som heter något annat än sina produkters
       // `vendor` ska se SITT namn på omslaget.
       const feedBrand = table.shopName || brandFromTable(table.headers, table.rows);
-      if (feedBrand && !brandName.trim()) setBrandName(feedBrand);
+      // 🔑 VÅRT EGET förifyllda namn är inte hennes (Calle 2026-11-03: omslaget
+      // sa "GOATLANE — The Collection" efter en vanbruun-import i samma flik).
+      // Regeln "skriv aldrig över ett namn hon skrivit" skyddade också namnet
+      // VI fyllt i från förra butiken. Nu: ett namn vi själva fyllt i byts när
+      // källan byts, och töms om den nya källan inte har något.
+      const typed = brandName.trim();
+      if (!typed || typed === autoBrandRef.current) {
+        setBrandName(feedBrand || '');
+        autoBrandRef.current = feedBrand || '';
+      }
       // En feed ersätter en tidigare uppladdad CSV som datakälla — att ha två
       // aktiva källor och tyst välja en är den sortens tvetydighet som gör att
       // användaren inte förstår vad hen fick.
@@ -1086,7 +1097,11 @@ function GenerateFlow({ onBack, onSkip, onGenerate, demoMode = false }) {
                 <div style={{ marginTop: 14 }}>{generateButton}</div>
                 <button
                   type="button"
-                  onClick={() => { setFeedTable(null); setFeedMeta(null); }}
+                  onClick={() => {
+                    setFeedTable(null); setFeedMeta(null);
+                    // Vårt förifyllda namn hörde till källan som just lämnades.
+                    if (brandName.trim() && brandName.trim() === autoBrandRef.current) { setBrandName(''); autoBrandRef.current = ''; }
+                  }}
                   className="pl-btn pl-btn-caps pl-fg-3"
                   style={{ fontSize: 10, marginTop: 8 }}
                 >

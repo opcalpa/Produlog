@@ -30,4 +30,4 @@ for (const site of process.argv.slice(2)) {
   }
 }
 await browser.close();
-console.log(JSON.stringify(results.map((r) => ({ site: r.site, from: r.from, n: r.products.length, total: r.total, chapter: r.chapter, url: r.url, images: r.images })), null, 1));
+console.log(JSON.stringify(results.map((r) => ({ site: r.site, siteName: r.siteName, from: r.from, n: r.products.length, total: r.total, chapter: r.chapter, url: r.url, images: r.images })), null, 1));
