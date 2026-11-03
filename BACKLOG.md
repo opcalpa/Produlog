@@ -11050,7 +11050,7 @@ slängda bilder!), täckningsfiltret, två heuristiker och autoPopulate. Alla fi
 
 ---
 id: lib-claim-carries-library
-status: todo
+status: done
 priority: P2
 tags: [images, guest, signup]
 created: 2026-11-01
@@ -11064,6 +11064,16 @@ och taggningar tappas. **Mät först** vad som faktiskt saknas efter en registre
 **Form (hypotes):** claimen blir async för biblioteket, läser IDB-nyckeln och skriver via
 `loadSeedFolders` efter `importData`; kvittot säger hur många bilder som följde med.
 **End user:** hon registrerar sig och bilderna hon jobbat med finns kvar i kontot.
+**Utfall 2026-11-03 (Opus):** mätningen var värre än hypotesen. ALLA gästens bilder föll bort,
+även butiksbilderna: speglingen URL→bibliotek (`autoImportUrlToLibrary`) körs bara vid
+cellredigering, aldrig vid `importData`, så inget återskapade dem. Nu läser `claimGuestWorkspace`
+(async) gästens IDB-nyckel `ws-<gäst>-produlog-images` och skriver via ny store-action
+`adoptLibrary`: papperskorgen stannar, tomt konto ersätts (mallmapparna), ett konto med bilder
+behåller dem och får gästens mappar efter; egna roller och bildval följer med. Kvittot fick
+`images`, och för första gången VISAS det: ingen lyssnade på `produlog:guest-claimed`, nu går en
+rad till `notice()` ("Ditt arbete följde med: 24 produkter och 31 bilder"). Test:
+`tests/unit/claimCarriesLibrary.test.js` (4), `tests/e2e/claim-carries-library.spec.js` (riktig
+IndexedDB). EJ provat med en riktig registrering (kräver nytt konto + mejlbekräftelse).
 
 ---
 id: tbl-health-strip
