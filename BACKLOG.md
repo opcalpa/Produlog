@@ -8877,6 +8877,7 @@ tags: [ingest, integration, limitation]
 created: 2026-08-25
 ---
 ## Headless/JS-renderade butiker går inte att läsa utan webbläsare
+**MÄTT 2026-11-03 (Opus):** nav-länk → renderad listningssida → produktkort ger vanbruun 51 produkter (namn, pris, bild) i Chrome, utan JSON-LD och utan att förstå deras tre JSON-filer. Det gör agentläsaren (`ingest-network-door-vanbruun` nivå 3) onödig för vanbruun. Se `ingest-brand-book-floor` för formbeslutet; de två korten byggs som ett.
 MÄTT UTFALL 2026-08-25 på 16 riktiga butiker: **12 lyckades, 4 föll — och alla
 fyra av samma skäl.**
 
@@ -11470,12 +11471,13 @@ mäter före första kodraden).
 
 ---
 id: ingest-store-shell-honest-answer
-status: todo
+status: done
 priority: P2
 tags: [ingest, copy, ux, i18n]
 created: 2026-11-03
 ---
 ## Butiksdörren svarar ärligt när butiken bygger sina sidor i webbläsaren: "inget fel på din länk"
+**✅ KLART 2026-11-03 (Opus, 96625b7 + a4869fd).** Servern skickar `reason` (client-rendered · blocked · no-products) och sidräknare i notes. Klienten översätter via `importErrorText` (en tabell för onboarding och tabelldialogen), copy genom copywriter-skillen: "Inget fel på länken. Din butik visar sina produkter först när sidan laddats i en webbläsare, och dit når vår läsare inte än." Gästflödet får "Ladda upp kalkylark →" som öppnar filrutan. **Avvikelse från receptet:** bit 3 (hjälpraden "startsidan räcker") byggdes inte: WOW-grinden, felraden säger det redan när det behövs, och kvittot visar redan värdnamnet. Kaisa-vägen (brandIngest `userError`) visar fortfarande serverns engelska text. **Kräver edge-deploy av ingest-store (v10).**
 **Mätt på vanbruun.com 2026-11-03 (Centra, egen headless-storefront):**
 - `storeOriginFromUrl` (`supabase/functions/_shared/storeCrawl.js:22`) **kapar bort sökvägen**. Vad
   användaren än klistrar in, startsida eller `/sv-se/vigselringar/man/platina`, blir det
@@ -11599,12 +11601,13 @@ specen §6. Varje recept är en hypotes (Fable skrev, Opus mäter före första 
 
 ---
 id: ingest-telemetry-host-on-failure
-status: todo
+status: done
 priority: P1
 tags: [ingest, telemetry, bugfix]
 created: 2026-11-03
 ---
 ## Misslyckade importer loggas utan butik: `host` härleds ur svaret, inte ur adressen
+**✅ KLART 2026-11-03 (Opus, 96625b7).** `hostFromInput` i feedImport.js, `host: out.host || hostFromInput(url)` och `reason` i `guest_import`. Enhetstest: en misslyckad import loggas med `vanbruun.com`. Live först när klienten pushats.
 **Mätt i PostHog 2026-11-03:** `guest_import` på 90 dagar bär `host: null` på VARJE misslyckad
 rad (2 riktiga fall + 7 gated). `src/lib/feedImport.js:259` skickar `host: out.host`, och
 `out.host` sätts bara när servern svarade med produkter. Alltså: just de importer vi behöver spela
@@ -11619,12 +11622,13 @@ bär host. Verifiering: en avsiktligt misslyckad import i prod syns i PostHog me
 
 ---
 id: ingest-shell-store-panel
-status: todo
+status: done
 priority: P2
 tags: [ingest, eval, test, spike]
 created: 2026-11-03
 ---
 ## Panel av tio skalbutiker, frusna som fixturer, med WOW-poäng per komponent
+**✅ KLART 2026-11-03 (Opus, a4869fd). Panelsumma 34 av 52 (produktdelen: produkter · bild · pris · kategori).** 13 butiker frusna av `tools/freeze-shell-store.mjs` (2,5 MB gz totalt; varje svar krympt till minsta prefix med samma läsarutfall, sitemaps till sina loc). `tests/unit/shellStorePanel.test.js` låser ett golv per butik och skriver tabellen. Noll: vanbruun, stutterheim (stickprovet nådde inga produktsidor i inspelningen, live 6/6 samma dag), happysocks, bellroy, troubadour (403). **Receptavvikelser:** ingen nätverksinspelning ur en webbläsare (det är dörr 4:s jobb), ingen aidev-admin-loggning (tabellen skrivs i testutskriften), och golvkomponenterna (logga, omslag, kapitel, kollektion, berättelse) mäts först när golvet byggs.
 Utan panel är varje läsare i specen en åsikt. Frys för tio butiker: server-HTML för start,
 en produktsida och en kollektionssida, sitemap(er), robots, Shopify/Woo-svaren, och en
 nätverksinspelning ur en renderad session (alla JSON-svar, trunkerade till 64 kB var). Lägg
@@ -11655,6 +11659,7 @@ tags: [ingest, growth, wow, onboarding]
 created: 2026-11-03
 ---
 ## Golvgarantin: en varumärkesbok utan produkter i stället för en felrad
+**⚠️ RECEPTET FÖLL VID MÄTNING 2026-11-03 (Opus). Inte byggt, behöver ett formbeslut.** Mätt i Chrome: vanbruuns startsida visar inga produktkort, men huvudnavigationen bär kapitlen (Solitärringar · Haloringar · Trestensringar · Sidostensringar …) och EN av dem, renderad, visar **51 produkter med namn, pris och bild** ("CELESTE FRÅN · 9 900 SEK · /img/product/304/celeste-wg.jpg"). Golvet behöver alltså inte tomma kapitel: samma renderade session som redan läser logga och färger kan följa 1–2 nav-länkar och läsa produktkorten, med nav-etiketten som kategori. Det är dörr 4 (`ingest-headless-storefronts`) i billigare form och gör golvet till en riktig katalog. **Men:** Bellroy gav bara 3 kort med samma enkla mönster (bild i `<a>` + pris i närheten), så kortläsaren måste härdas mot panelen, och den bor i `functions/api/capture-site.js` som bara kan verifieras i prod (dev har ingen `/api`). Beslut som behövs: (1) golvet som "nav-listning → produktkort" i capture-site i stället för tomma kapitel, (2) gästen får det (en extra renderad sida, inom samma session), (3) "FRÅN" och liknande prisprefix strippas ur namnet.
 I dag är utfallet binärt: produkter eller felrad. Men fem komponenter kräver inga produkter och
 finns i varje sajt som går att rendera: logotyp (finns), omslagsbild (delvis), färg/typsnitt
 (finns, `capture-site`), berättelse (finns, `site-story`), och TVÅ som aldrig skördats:
@@ -11684,12 +11689,13 @@ produkt; goatlane oförändrad (golvet får aldrig köras när produkter finns).
 
 ---
 id: ingest-cheap-readers
-status: todo
+status: done
 priority: P2
 tags: [ingest, integration]
 created: 2026-11-03
 ---
 ## Två billiga läsare utan webbläsare: og-only-produkter och inbäddat sidtillstånd
+**✅ KLART 2026-11-03 (Opus, a4869fd). Mätt live med den delade kaskaden: ourlegacy.com 0 → 24/222, asket.com 0 → 16 (med kategorisökväg "Men > Denim").** Läsarna: `ogProductFromHtml` och `extractEmbeddedProducts` i storeCrawl.js (`__NEXT_DATA__`, `application/json`-block, `window.__INITIAL_STATE__` även som JSON-i-JSON-sträng, balanserad avgränsning). Pris krävs för en inbäddad produkt: utan det blev ourlegacys SEO-block en produkt. Listningssidor med ≥4 produkter i tillståndet bidrar med hela listan (asket: 57 på en sida). **Receptavvikelse:** kaskaden lyftes ut ur index.ts till `_shared/storeCascade.js` med `fetchText` som parameter, så prod, proben och panelen kör samma kod (proben var en avskrift). Happy Socks (Nuxt 2, tillståndet är en funktion) går inte att läsa utan att köra butikens JS.
 Två klasser av SSR-butiker faller i dag trots att server-HTML:en bär allt som behövs:
 1. **og-only:** sidan har `og:type=product`, `og:title`, `og:image`, `product:price:amount`
    men ingen JSON-LD. `pageFallbacks` läser redan og-fälten, men `worker()` i ingest-store
