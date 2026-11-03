@@ -1640,7 +1640,7 @@ Kvar valfritt: sätt hemligheten `GUEST_ID_SALT` så en nyckelrotation inte noll
 
 ---
 id: wow-landing-language-split
-status: todo
+status: done
 priority: P1
 tags: [wow, i18n, landing, growth, user-research]
 created: 2026-09-04
@@ -1694,6 +1694,14 @@ och används fortfarande av /embed/kaisa?lang=sv. Väg B (översätt hela landni
 därför `todo`.
 **End user:** hon möts av två språk på samma skärm i sin första minut. Det läser som halvfärdigt —
 exakt fel signal från en produkt som säljer premium-känsla, och det enda hon hunnit bedöma oss på.
+
+**✅ VÄG B KLAR 2026-11-03.** Hela landningssidan följer `useLang()`: `src/components/auth/landingCopy.js`
+(en + sv, samma form som KaisaHero:s COPY), LandingPage + LiveMiniDemo + kontoformuläret, Kaisa-panelen
+får `lang={lang}` i stället för låst "en". Svenskan skriven med copywriter-skillen (du-tilltal, inga
+tankstreck, "kostnadsfritt"). Cookie-bannern översatt (den var engelsk i hela appen). Verifierat i Chrome:
+ingen engelsk text kvar på svensk sida; 19/19 landnings-e2e gröna på engelska.
+**Calle, läs den svenska copyn** — särskilt hjälten "Butiken in. / Katalogen ut." och CTA "Redo att släppa
+din nästa kollektion?". Ändringar skrivs i landingCopy.js.
 
 ---
 id: editor-i18n-slice-4
@@ -11397,7 +11405,7 @@ Ej i kortet: ångra (bildstoret ligger utanför undoBus).
 
 ---
 id: lib-mirror-url-list
-status: todo
+status: done
 priority: P2
 tags: [images, ingest, bug]
 created: 2026-11-03
@@ -11412,6 +11420,11 @@ titta i Bilder › Mappar › Auto-imported: en grå ruta med lång `src` = bekr
 adressen behåller kolumnens roll, resten får `detail`. Dedupen på `src` i `addLinkedImage` tar
 redan dubbletter. Enhetstest på `collectImageRecords` med en kommalista.
 **End user:** butikens alla bilder finns i biblioteket, inte en trasig.
+
+**✅ KLART 2026-11-03.** `collectImageRecords` delar cellen med `imageUrlsOf` (samma som tabellen): en post
+per adress, första bär kolumnens roll, resten `detail`. Fyndet var dubbelt: med mellanslag efter kommat
+föll listan bort HELT (klarade aldrig `URL_RE`). Test: `tests/unit/collectImageRecords.test.js`.
+Ej mätt i Chrome: gästkvoten var slut för dagen.
 
 ---
 id: lib-no-template-seed
@@ -11806,7 +11819,7 @@ för små för tryck") med länk till Bilder. Kostnad/beslut: Image Resizing är
 
 ---
 id: inspector-chapter-and-dividers
-status: todo
+status: done
 priority: P2
 tags: [ui, inspector, chapter, design, fable]
 created: 2026-11-03
@@ -11844,3 +11857,128 @@ alltså hela Main Category eller Second category, men framförallt också kunna 
    grupperingen i LayoutPanel? Skyddsräcke: dölja ≠ radera grupperingen (den är dokumentdata,
    `specs/kapitel-som-ankare-2026-08.md`).
 Läs `specs/mall-verktyg-paritet-2026-08-28.md` och `specs/kapitel-som-ankare-2026-08.md` först.
+
+**✅ KLART 2026-11-03 (Opus, Calle sa "kör med opus").** Mätt i Chrome först, två rötter:
+1. **Krocken vänster ↔ höger var upplägget.** Klassiskt rutnät (vänster Layout) skrev
+   `categoryHeaderStyle: 'inline'` via `formPatchOf` och bytte tyst Regel mot ett MÅLAT band i mallens
+   mörka `groupHeaderBg` (mätt: rgba(0,0,0,0) → rgb(26,26,26), vit titel). Beslut: bandet är ett eget
+   objekt, ett upplägg/en flip skriver aldrig dess presentation (`chapterFlips.js`, axeln borttagen).
+2. **Inspektorn läste dokumentets värde, renderaren kapitlets** (`effectiveChapterStyles`). Ett kapitel
+   med egen presentation visade Regel i panelen och ett band på sidan. Nu läser/skriver SectionBody
+   kapitlets värde när kapitlet äger det, med raden "ditt val ändrar bara det här kapitlet".
+3. **Kontrollerna som ljög:** BG visas bara när karaktären målar bandet (`sectionPaintsBand` i
+   registret, delad med CategoryHeader), annars en rad som säger varför. Färg säger "Visas som #1a1a1a"
+   när kontrastvakten vänder titeln.
+4. **Linjen under korten** = `tableBorderStyle` (Aesop Clean m.fl. 'rows'), kontrollen låg bara under
+   Produktsidor › Tabellfärger. Nu "Linje kring korten: Ram · Linje under · Ingen" på kortet (kortläget).
+   Hjälptexten "switch Layout to a grid" var fel (Klassiskt rutnät ÄR ett rutnät) → pekar på Etiketter NAME X.
+5. **Dölj kapitelrubrikerna:** knapp på rubriken + "Rubrik" bredvid Img i Gruppera efter
+   (`grouping.showPrimaryHeader/showSecondaryHeader`). Dölja ≠ avgruppera: ordningen och
+   innehållsförteckningen står kvar (CatalogPage `groupedRows` → `displayRows`). Efter klicket markeras
+   produktsidorna och Gruppera efter fälls upp, så vägen tillbaka syns.
+Verifierat i Chrome (vanbruun-demot). Tester: sectionPaintsBand, chapterFlips, grouping.
+Kvar: sidhuvudets linje hade redan av/på (`headerRule`); kapitellinjen i Regel är karaktärens egen.
+
+## Opus-passet 2026-11-03 eftermiddag
+
+---
+id: import-previous-shop-identity-leak
+status: done
+priority: P1
+tags: [ingest, cover, logo, bug]
+created: 2026-11-03
+---
+## Förra butikens logga och omslagsbild på nästa butiks katalog
+**Calle 2026-11-03:** "testade köra om några URL-importer direkt efter varandra och asket.com hade
+fortfarande morjas.com logo och front page-bild." Samma klass som namnet på omslaget samma morgon
+(e29e8c6), en nivå djupare: VARJE identitetsfält (logga, berättelse, kontakt, kollektionsbild,
+omslagsbild) var gardat med "bara om tomt", och `adoptSiteLogo` sa 'already-set' åt allt som inte var
+demo-seed. Första butiken vann över alla senare.
+**Fix:** källboken minns VAD en import skrev (`makeSource({ values })`). `staleImportValues(state, url)`
+= värden från en ANNAN butiks import som står orörda sedan dess. De räknas som tomma
+(`adoptSiteLogo`, `adoptSiteStoryAndContact`) och släpps när nya rader landar
+(`releasePreviousImport` i alla dörrar: finishImport, onboardingens båda vägar, Kaisa). Omslaget
+bär markören `heroImageAuto/heroImageAutoFrom` (dirigenten och planToSnapshot sätter den också).
+Har hon ändrat ett värde är det hennes och står kvar. Samma butik igen och kalkylark (ingen adress)
+släpper ingenting. Test: `tests/unit/previousImportRelease.test.js` (9).
+**Ej verifierat live:** gästkvoten (10/dygn/IP) var slut. Calle: kör morjas → asket igen.
+**End user:** varje ny butik får sin egen logga och bild på omslaget, inte förra butikens.
+
+---
+id: guest-quota-message-language
+status: todo
+priority: P2
+tags: [i18n, guest, copy]
+created: 2026-11-03
+---
+## Gästkvotens rad kommer på engelska på en svensk sida
+Mätt i Chrome 2026-11-03 (/demo/onboarding, svensk): "You have tried a few shops already. Create a free
+account to keep importing." Texten kommer ordagrant från `ingest-store` och visas som den är.
+**Fix:** servern skickar redan `needsSignup`; klienten ska översätta via `importErrorText` med en
+egen nyckel för kvoten i stället för att visa serverns text. Hör ihop med `guest-quota-modal-says-upload`.
+**End user:** hon får veta på sitt eget språk varför det tog stopp.
+
+---
+id: onboarding-ingress-jargon
+status: todo
+priority: P3
+tags: [copy, onboarding, wow]
+created: 2026-11-03
+---
+## Onboardingens ingress säger "Deterministiskt, inga credits" och har tankstreck
+`/demo/onboarding` (svensk): "…och bilderna — och läser din logga… Deterministiskt, inga credits." och
+rutan "…beskrivningar — plus dina typsnitt…". Jargong (UI-regeln: inga interna begrepp) och tankstreck.
+Kör copywriter-skillen; samma röst som landingCopy.js. Kolla engelska sidan också.
+**End user:** hon förstår vad som händer utan att tolka ord som "deterministiskt".
+
+---
+id: chapter-image-broken-vanbruun
+status: todo
+priority: P3
+tags: [ingest, images, bug]
+created: 2026-11-03
+---
+## Kapitelbilden i vanbruun-demot är trasig (alt-texten syns)
+Mätt i Chrome 2026-11-03: kapitelrubriken "Alla Förlovningsringar" i Inline visar en trasig bild med
+alt-text "Alla Förlovni". MÄT FÖRST: vilken `categoryImages`-adress, svarar den 404/CORS, kommer den
+ur golvets bilduppgradering (`/304/`→`/1600/`)? Tom = dölj, aldrig en trasig ruta.
+**End user:** inga trasiga bildrutor i katalogen.
+
+---
+id: e2e-flaky-under-load
+status: todo
+priority: P3
+tags: [tests, ci]
+created: 2026-11-03
+---
+## Lokala e2e fladdrar under last: 12 röda i helkörning, gröna ensamma
+2026-11-03: helkörningen (25 min) gav 13 röda, alla på 60 s-gränsen; baslinjen UTAN dagens ändringar gav
+lika många röda i panel-edge. `demo.spec.js` och `in-app-store-import-own-brand` gröna ensamma.
+Trolig orsak: en Vite-server delas av alla workers + Chrome-debug på samma maskin. Prova `workers: 2`
+lokalt, eller `vite preview` mot ett bygge i stället för dev-servern.
+**End user:** inget direkt, men röda tester som inte betyder något döljer de som gör det.
+
+---
+id: delete-test-account-plogtest0904
+status: todo
+priority: P3
+tags: [ops, prod]
+created: 2026-11-03
+---
+## Radera testkontot från 2026-09-04 (kräver Calles ok)
+`carl.palmquist+plogtest0904@gmail.com` (team `43a81c1e-26fe-4a28-b219-6eeb0e582184`) skapades för att
+prod-verifiera demo → spara → konto. Ligger kvar i prod. Radering är oåterkallelig. Flyttat hit ur
+.claude/NASTA-UPP.md.
+
+---
+id: pagination-discriminator-question
+status: todo
+priority: P3
+tags: [user-research, pagination]
+created: 2026-11-03
+---
+## Fråga Calle: vad stod det i sidräknaren i den trasiga katalogen? (från NASTA-UPP 2026-09-05)
+`pagination-stall-hides-products` är fixat och live men Calles tillstånd reproducerades aldrig.
+"Page 1 of …" = kapitel-låsningen (stäng). En siffra = barnantals-mismatchen i `measureItems`: gräv i vad
+som renderade ett annat antal barn än rader. Stäng om ingen minns och felet inte återkommit.
+
