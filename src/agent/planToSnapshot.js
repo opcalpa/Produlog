@@ -111,7 +111,7 @@ export function planToSnapshot({ plan, rootFolderName = 'Import' } = {}) {
   // 4. Omslagsbilden — planen har redan valt den (pickCoverImage, miljöbild
   //    före packshot). Skrivs bara när den finns; en tom hjältebild är inget val.
   if (plan.coverImage && specialPages.page_front) {
-    specialPages.page_front = { ...specialPages.page_front, heroImage: plan.coverImage };
+    specialPages.page_front = { ...specialPages.page_front, heroImage: plan.coverImage, heroImageAuto: plan.coverImage, heroImageAutoFrom: '' };
   }
 
   // 4b. Omslagets TEXT — samma färdiga rad som klientvägens `seedCoverText`

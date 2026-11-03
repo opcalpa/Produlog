@@ -33,7 +33,7 @@ import { categoryColumnsOf } from './categoryColumns';
 import { groupingFromHeaders } from './grouping';
 import { pickCoverImage, pickSiteCoverImage, pickChapterImages } from '../agent/coverCandidates';
 import useTableStore from '../store/useTableStore';
-import { canWrite, isSeedOwned, makeSource, USER, SEED } from './brandSources';
+import { canWrite, isSeedOwned, makeSource, staleImportValues, hostKey, USER, SEED } from './brandSources';
 import { dedupeSiteImages } from './siteImageCandidates';
 import { pickShopCollection } from './siteCollections';
 
@@ -116,15 +116,35 @@ export function seedCoverText(brandName = '') {
  * Skriver aldrig över ett omslag användaren redan valt: hennes bild är
  * identitet, vår är ett förslag.
  */
-export function seedCoverImage(headers = [], rows = [], siteImages = []) {
+// Omslagsbilden VI satte bär en markör: `heroImageAuto` = exakt den adress vi
+// skrev, `heroImageAutoFrom` = butiken den kom ur. Byter hon bilden skiljer sig
+// `heroImage` från markören och bilden är hennes. Samma idé som källbokens
+// `values` (brandSources.staleImportValues), på omslagets egen data.
+function autoCoverPatch(img, url) {
+  return { heroImage: img, heroImageAuto: img, heroImageAutoFrom: String(url || '') };
+}
+
+/** Står omslaget kvar med en bild en ANNAN butiks import satte? */
+export function coverFromOtherShop(front, url) {
+  const cur = String(front?.heroImage || '').trim();
+  if (!cur || cur !== String(front?.heroImageAuto || '').trim()) return false;
+  const was = hostKey(front.heroImageAutoFrom);
+  const now = hostKey(url);
+  // Utan adress (ett kalkylark) vet vi inte att butiken bytts — kalkylarket
+  // är ofta resten av SAMMA butik ("visar 12 av 60 … ladda upp kalkylark").
+  return !!now && was !== now;
+}
+
+export function seedCoverImage(headers = [], rows = [], siteImages = [], url = '') {
   const cps = useCatalogPageStore.getState();
   const front = cps.specialPages?.page_front;
-  if (!front || front.heroImage) return '';
+  if (!front) return '';
+  if (front.heroImage && !coverFromOtherShop(front, url)) return '';
   // Butikens egna miljöbilder går före tabellens packshots — de kommer med
   // butikssvaret direkt (ur HELA sortimentet, inte bara de importerade
   // raderna) och behöver därför ingen sen-bindning som sajtavläsningen.
   const img = pickSiteCoverImage(siteImages) || pickCoverImage(headers, rows);
-  if (img) cps.setPageColors('page_front', { heroImage: img });
+  if (img) cps.setPageColors('page_front', autoCoverPatch(img, url));
   return img;
 }
 
@@ -158,7 +178,7 @@ export function seedCoverImage(headers = [], rows = [], siteImages = []) {
  * @param {object[]} rows
  * @returns {boolean} skrevs omslaget?
  */
-export function adoptSiteCoverImage(siteImages, headers = [], rows = []) {
+export function adoptSiteCoverImage(siteImages, headers = [], rows = [], url = '') {
   const next = pickSiteCoverImage(siteImages);
   if (!next) return false;
   const cps = useCatalogPageStore.getState();
@@ -168,10 +188,12 @@ export function adoptSiteCoverImage(siteImages, headers = [], rows = []) {
   if (current) {
     // Hennes bild är identitet; vår är ett förslag. Bara vårt eget förslag
     // får bytas ut.
-    if (current !== pickCoverImage(headers, rows)) return false;
+    // Förra BUTIKENS bild (Calle 2026-11-03, morjas på asket-omslaget) är
+    // också vårt förslag, inte hennes val — den får bytas.
+    if (current !== pickCoverImage(headers, rows) && !coverFromOtherShop(front, url)) return false;
     if (current === next) return false;
   }
-  cps.setPageColors('page_front', { heroImage: next });
+  cps.setPageColors('page_front', autoCoverPatch(next, url));
   return true;
 }
 
@@ -241,7 +263,7 @@ export function rememberSiteImages(siteImages, url) {
     const src = collectionSiteImage(images);
     if (src && canWrite('collectionImage', profile.brandFieldSources, src)) {
       profile.setField('seasonImage', src);
-      profile.recordBrandSource?.(makeSource({ kind: 'url', ref: url || '', at: Date.now() }), ['collectionImage']);
+      profile.recordBrandSource?.(makeSource({ kind: 'url', ref: url || '', at: Date.now(), values: { seasonImage: src } }), ['collectionImage']);
     }
   }
   return images.length;
@@ -418,15 +440,18 @@ export function adoptSiteLogo(logo, ref) {
   const sources = profile.brandFieldSources;
   if (!canWrite('logo', sources, src)) return 'owned-by-user';
   const existing = String(profile.brandLogo || '').trim();
-  // Ett satt värde stoppar oss BARA om det är hennes. Vår egen seed är det inte.
-  if (existing && !isSeedOwned('logo', sources, existing)) return 'already-set';
+  // Ett satt värde stoppar oss BARA om det är hennes. Vår egen seed är det inte,
+  // och inte heller en ANNAN butiks logga som står orörd sedan dess import
+  // (Calle 2026-11-03: morjas logga på asket-omslaget).
+  const fromOtherShop = staleImportValues(profile, ref).some((v) => v.key === 'brandLogo');
+  if (existing && !isSeedOwned('logo', sources, existing) && !fromOtherShop) return 'already-set';
   const wrote = profile.setBrandLogo(src);
   // `persist()` kan falla på localStorage-kvoten (loggan är en 136 kB data-URL
   // som ligger i samma nyckel som resten av profilen). Föll den är loggan i
   // minnet men inte på disken, och nästa omladdning visar ett tomt omslag —
   // det MÅSTE gå att säga, inte tigas ihjäl.
   if (wrote && wrote.ok === false) return 'storage-failed';
-  profile.recordBrandSource?.(makeSource({ kind: 'url', ref: ref || '', at: Date.now() }), ['logo']);
+  profile.recordBrandSource?.(makeSource({ kind: 'url', ref: ref || '', at: Date.now(), values: { brandLogo: src } }), ['logo']);
   return 'written';
 }
 
@@ -476,11 +501,13 @@ export function adoptSiteStoryAndContact(data, ref, { fresh = false } = {}) {
   const profile = useProfileStore.getState();
   const sources = profile.brandFieldSources;
   const wrote = [];
+  // En annan butiks orörda värden räknas som tomma (se staleImportValues).
+  const staleKeys = new Set(staleImportValues(profile, ref).map((v) => v.key));
 
   const writeIfEmpty = (field, value) => {
     const v = String(value || '').trim();
     if (!v) return false;
-    if (String(profile[field] || '').trim()) return false;   // hennes värde vinner
+    if (String(profile[field] || '').trim() && !staleKeys.has(field)) return false;   // hennes värde vinner
     // Källboken talar en LÄSBAR vokabulär (`story`, inte `brandStory`) — samma
     // ord som tolkningspanelen och Kaisa använder. Kartan står här, på ett
     // ställe, i stället för att profilnycklar läcker in i brandSources.
@@ -533,7 +560,9 @@ export function adoptSiteStoryAndContact(data, ref, { fresh = false } = {}) {
 
   if (wrote.length) {
     const vocab = [...new Set(wrote.map((f) => STORY_VOCAB[f] || f))];
-    profile.recordBrandSource?.(makeSource({ kind: 'url', ref: ref || '', at: Date.now() }), vocab);
+    const now = useProfileStore.getState();
+    const values = Object.fromEntries(wrote.map((k) => [k, String(now[k] ?? '')]));
+    profile.recordBrandSource?.(makeSource({ kind: 'url', ref: ref || '', at: Date.now(), values }), vocab);
     out.contact = wrote.filter((f) => COVER_CONTACT_FIELDS.includes(f) || ADDRESS_FIELDS.includes(f));
   }
 
@@ -670,7 +699,7 @@ export async function adoptSiteIdentity(url, { headers = [], rows = [], fresh = 
 
   // Sajtens egen kampanj-/lookbook-bild slår packshoten `seedCoverImage` hann
   // sätta några sekunder tidigare. Gardad: bara VÅRT eget förslag byts ut.
-  out.cover = adoptSiteCoverImage(spec.images, headers, rows);
+  out.cover = adoptSiteCoverImage(spec.images, headers, rows, target);
 
   // Butikens egna ORD och UPPGIFTER — egen väg, egen budget, eget fel.
   // Medvetet SEKVENTIELLT efter designavläsningen och medvetet oberoende: den
@@ -792,6 +821,7 @@ export async function fetchSiteLogo(url) {
  */
 export function finishImport({ headers = [], rows = [], brandName = '', url = '', fresh = false, siteImages = [] } = {}) {
   const result = { brandName: false, cover: '', pages: [], chapters: false, header: false };
+  result.released = releasePreviousImport(url);
   result.brandName = seedBrandName(brandName);
   if (fresh) {
     result.chapters = seedChapters(headers);
@@ -801,7 +831,7 @@ export function finishImport({ headers = [], rows = [], brandName = '', url = ''
     // importen, så det är här de finns att sätta.
     result.header = seedPageHeader(url);
   }
-  result.cover = seedCoverImage(headers, rows, siteImages);
+  result.cover = seedCoverImage(headers, rows, siteImages, url);
   // Omslagets text seedas EFTER `seedBrandName` — den behöver namnet som just
   // skrevs för att kunna komponera "<Varumärke> — The Collection".
   result.coverText = seedCoverText(brandName);
@@ -810,6 +840,47 @@ export function finishImport({ headers = [], rows = [], brandName = '', url = ''
   // som redan sitter där är vårt eget förslag eller hennes val.
   if (url) adoptSiteIdentity(url, { headers, rows, fresh }).catch(() => { /* best-effort */ });
   return result;
+}
+
+/**
+ * En NY butik har landat: släpp det en tidigare butiks import skrev och som
+ * står orört sedan dess — loggan, berättelsen, kontaktraderna, kollektionens
+ * bild och omslagsbilden. Annars står förra butikens identitet kvar på den
+ * nya katalogen, för varje fält var gardat med "bara om tomt" (Calle
+ * 2026-11-03: "asket.com hade fortfarande morjas.com logo och front page bild").
+ *
+ * Släpper, raderar inget hon gjort: ett värde hon ändrat räknas som hennes och
+ * står kvar (se `staleImportValues`). Samma butik igen släpper ingenting.
+ * Anropas av varje dörr i samma ögonblick som raderna landar, FÖRE sådden, så
+ * den nya butikens värden fyller de tomma platserna.
+ *
+ * @param {string} url adressen raderna kom ifrån ('' = fil/kalkylark)
+ * @returns {string[]} profilnycklarna (+ 'cover') som släpptes
+ */
+export function releasePreviousImport(url = '') {
+  const released = [];
+  if (!hostKey(url)) return released; // se coverFromOtherShop: utan adress, inget byte
+  try {
+    const profile = useProfileStore.getState();
+    const stale = staleImportValues(profile, url);
+    const sourceIds = new Set();
+    for (const { key, sourceId } of stale) {
+      if (key === 'brandLogo') profile.setBrandLogo('');
+      else profile.setField(key, '');
+      released.push(key);
+      sourceIds.add(sourceId);
+    }
+    // Källan släpper sitt grepp om fälten, så panelen inte påstår att en
+    // borttagen logga kom från morjas.com.
+    for (const id of sourceIds) profile.forgetBrandSource?.(id);
+    const cps = useCatalogPageStore.getState();
+    const front = cps.specialPages?.page_front;
+    if (front && coverFromOtherShop(front, url)) {
+      cps.setPageColors('page_front', { heroImage: '', heroImageAuto: '', heroImageAutoFrom: '' });
+      released.push('cover');
+    }
+  } catch { /* ett städsteg får aldrig fälla en import */ }
+  return released;
 }
 
 export default finishImport;

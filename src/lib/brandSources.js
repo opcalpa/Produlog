@@ -85,14 +85,60 @@ export function withSeedSources(profileSeed = {}, existing = {}) {
   return next;
 }
 
-export function makeSource({ kind, ref = '', gave = [], at = 0, id }) {
+export function makeSource({ kind, ref = '', gave = [], at = 0, id, values }) {
   return {
     id: id || `src_${at || 0}_${Math.abs(hash(`${kind}:${ref}:${gave.join(',')}`))}`,
     kind: SOURCE_KINDS.includes(kind) ? kind : 'url',
     ref: String(ref || ''),
     at: at || 0,
     gave: (gave || []).filter((f) => BRAND_FIELDS.includes(f)),
+    // VAD källan skrev, nycklat på PROFILNYCKEL (brandLogo, brandStory, city…).
+    // Det är så vi senare vet att ett värde står ORÖRT sedan importen skrev
+    // det — se `staleImportValues`. Utelämnas när anroparen inte vet.
+    ...(values && typeof values === 'object' ? { values: { ...values } } : {}),
   };
+}
+
+/** En adress → värdnamnet utan www, för att jämföra "samma butik?". */
+export function hostKey(url) {
+  const raw = String(url || '').trim();
+  if (!raw) return '';
+  try {
+    return new URL(/^https?:\/\//i.test(raw) ? raw : `https://${raw}`).hostname.replace(/^www\./, '').toLowerCase();
+  } catch {
+    return '';
+  }
+}
+
+/**
+ * Profilvärden som en ANNAN butiks import skrev och som står orörda sedan dess.
+ *
+ * 🔑 Calle 2026-11-03: "testade köra om några URL-importer direkt efter varandra
+ * och asket.com hade fortfarande morjas.com logo och front page-bild". Varje
+ * identitetsfält var gardat med "bara om tomt", så den FÖRSTA butikens logga
+ * vann över alla senare — vakten skyddade vårt eget förslag som om det vore
+ * hennes val (samma fel som namnet på omslaget samma dag, en nivå djupare).
+ *
+ * Ett värde räknas bara som vårt om BÅDA gäller: källan är en adress-import
+ * från en annan butik än den som just läses in, OCH profilen bär fortfarande
+ * exakt det värde den importen skrev. Har hon rört det är det hennes, och
+ * det står kvar. Ingen claim behövs i varje redigeringsruta för det.
+ *
+ * @returns {Array<{ key: string, sourceId: string }>}
+ */
+export function staleImportValues(state = {}, ref = '') {
+  const host = hostKey(ref);
+  if (!host) return [];
+  const owners = new Set(Object.values(state.brandFieldSources || {}));
+  const out = [];
+  for (const src of state.brandSources || []) {
+    if (src?.kind !== 'url' || !src.values || !owners.has(src.id)) continue;
+    if (hostKey(src.ref) === host) continue;
+    for (const [key, val] of Object.entries(src.values)) {
+      if (val && String(state[key] ?? '') === String(val)) out.push({ key, sourceId: src.id });
+    }
+  }
+  return out;
 }
 
 // Liten deterministisk hash — id:t ska vara stabilt för samma källa i samma

@@ -126,7 +126,9 @@ export function applyCatalogPlan(plan) {
   // rå produktbild landar som art-directad och inte som ett klistermärke.
   if (plan.coverImage) {
     const front = useCatalogPageStore.getState().specialPages?.page_front;
-    if (front && !front.heroImage) catalog.setPageColors('page_front', { heroImage: plan.coverImage });
+    // Markören säger att bilden är dirigentens förslag, inte hennes val, så
+    // nästa butiks import får byta den (afterImport.coverFromOtherShop).
+    if (front && !front.heroImage) catalog.setPageColors('page_front', { heroImage: plan.coverImage, heroImageAuto: plan.coverImage, heroImageAutoFrom: '' });
   }
 
   // 5. SIDORNA KATALOGEN VISAR. Dirigenten satte omslagets bild, namn, färger

@@ -18,7 +18,7 @@ import { sampleImageFolders } from '../../data/sampleImages';
 import { parseCSV } from '../../utils/csv';
 import { importProductsForReview, importProductsFromUrl, parseFeedText, brandFromTable, importErrorText } from '../../lib/feedImport';
 import { captureSiteDesign, importWithFloor, noteImportSource } from '../../lib/brandIngest';
-import { adoptSiteLogo, seedPageHeader, adoptSiteCoverImage, rememberSiteImages, fetchSiteStory, adoptSiteStoryAndContact } from '../../lib/afterImport';
+import { adoptSiteLogo, seedPageHeader, adoptSiteCoverImage, rememberSiteImages, fetchSiteStory, adoptSiteStoryAndContact, releasePreviousImport } from '../../lib/afterImport';
 import useGuestModal from '../../store/useGuestModal';
 import { startOwnStoreBrand } from '../../lib/guestBrands';
 import { specialPageHasContent } from '../../lib/specialPageContent';
@@ -874,7 +874,7 @@ function GenerateFlow({ onBack, onSkip, onGenerate, demoMode = false }) {
             // lägena. Är tabellen tom är omslaget också tomt, och dörren
             // skriver då bara rakt av.
             const { headers: th, rows: tr } = useTableStore.getState();
-            adoptSiteCoverImage(design.spec.images, th || [], tr || []);
+            adoptSiteCoverImage(design.spec.images, th || [], tr || [], cap);
             // Och de övriga kandidaterna läggs undan — rutan i bildpanelen
             // öppnas ur dem, EFTER att katalogen finns (`mood-image-chooser`).
             rememberSiteImages(design.spec.images, cap);
@@ -1711,7 +1711,7 @@ export default function OnboardingWizard({ onComplete, demoMode = false }) {
     }
     if (res.error) { setFeedState({ loading: false, error: importErrorText(res, t) }); return; }
     setFeedState({ loading: false, error: '' });
-    setPendingImport({ headers: res.headers, rows: res.rows, suggestions: res.suggestions, listing: res.listing || null, host: res.host || '' });
+    setPendingImport({ headers: res.headers, rows: res.rows, suggestions: res.suggestions, listing: res.listing || null, host: res.host || '', url });
   }, [t]);
 
   const handleCsvFile = useCallback((e) => {
@@ -1731,6 +1731,7 @@ export default function OnboardingWizard({ onComplete, demoMode = false }) {
 
   const handleReviewConfirm = useCallback((finalHeaders) => {
     if (!pendingImport) return;
+    releasePreviousImport(pendingImport.url || pendingImport.host || '');
     useTableStore.getState().importData(finalHeaders, pendingImport.rows);
     try {
       mirrorCsvImagesToLibrary(finalHeaders, pendingImport.rows);
@@ -1934,6 +1935,11 @@ export default function OnboardingWizard({ onComplete, demoMode = false }) {
           }
         } catch { /* formen är en förbättring, aldrig ett villkor */ }
       }
+      // En ny butik: förra butikens orörda logga, berättelse och omslagsbild
+      // släpps FÖRE dirigenten, så den här butikens värden fyller platserna
+      // (Calle 2026-11-03: morjas logga och omslag på asket-katalogen).
+      const importUrl = siteIdentity?.url || ownHost || feedTable?.host || '';
+      releasePreviousImport(importUrl);
       const { decisions } = generateCatalog({ ...source, vibe: effVibe, brandProfile });
       // I det arbetsutrymme raderna nu landat i: kom de ur golvet minns
       // katalogen det, så kalkylarksuppmaningen kan hålla kvittots löfte.
@@ -1952,7 +1958,7 @@ export default function OnboardingWizard({ onComplete, demoMode = false }) {
       if (feedTable?.coverCandidates?.length) {
         try {
           const { headers: th, rows: tr } = useTableStore.getState();
-          adoptSiteCoverImage(feedTable.coverCandidates, th || [], tr || []);
+          adoptSiteCoverImage(feedTable.coverCandidates, th || [], tr || [], importUrl);
         } catch { /* omslaget är en förbättring, aldrig ett villkor */ }
       }
       // onboarding-visual-style-presets: a chosen preset applies its template +

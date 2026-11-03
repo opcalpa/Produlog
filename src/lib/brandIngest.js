@@ -34,6 +34,7 @@ import { trackActivation, FUNNEL } from './activation';
 import { captureIngestSnapshot } from './ingestSnapshot';
 import { INGEST_MODES } from './ingestTarget';
 import { mirrorCsvImagesToLibrary } from '../utils/mirrorCsvImages';
+import { releasePreviousImport } from './afterImport';
 import { FONT_LIST } from '../hooks/useGoogleFonts';
 
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL;
@@ -584,6 +585,8 @@ async function pullProductsFromUrl(url, source = 'ingest', mode = INGEST_MODES.R
   if (mode === INGEST_MODES.APPEND) {
     appended = useTableStore.getState().appendRows(table.headers, table.rows);
   } else {
+    // Ny butik ersätter: förra butikens orörda logga och omslag släpps först.
+    releasePreviousImport(url);
     useTableStore.getState().importData(table.headers, table.rows);
   }
   // Samma spegling som CSV-, onboarding- och dialogvägen gör: bild-URL:erna
