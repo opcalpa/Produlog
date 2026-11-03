@@ -1792,6 +1792,10 @@ export const translations = {
     // det hon just använde.
     // Butiksimportens orsakskoder (kort `ingest-store-shell-honest-answer`). Lugnande
     // först: "We found product pages" fick handlaren att tro att länken var fel.
+    obListingRendering: "Your shop draws its pages in the browser, so we're opening it in a real one. About 20 seconds.",
+    obListingReceipt: 'We read the chapter {0}: {1} of {2} products.',
+    obListingReceiptNoChapter: 'We read {0} of {1} products from your shop.',
+    obListingFillAll: 'Upload your spreadsheet to fill the whole shop',
     importWhyClientRendered: "Nothing wrong with your link. Your shop only shows its products once the page loads in a browser, and our reader can't get in there yet. Paste a product feed in the same field, or upload a spreadsheet.",
     importWhyBlocked: "Your shop doesn't let automated visitors in, so we couldn't reach the products. Paste a product feed in the same field, or upload a spreadsheet.",
     importWhyNoProducts: 'We found no products at that address. Check the spelling, or paste a product feed in the same field.',
@@ -3739,6 +3743,10 @@ export const translations = {
     obStorePlaceholder: 'dinbutik.se',
     obStoreSuccessPartial: 'de första {0} av {1} produkterna — nog för att se hur din katalog blir',
     obFeedSuccess: '{0} produkter · {1} kolumner — direkt ur din feed',
+    obListingRendering: 'Din butik ritar sina sidor i webbläsaren, så vi öppnar den i en riktig. Cirka 20 sekunder.',
+    obListingReceipt: 'Vi läste kapitlet {0}: {1} av {2} produkter.',
+    obListingReceiptNoChapter: 'Vi läste {0} av {1} produkter från din butik.',
+    obListingFillAll: 'Ladda upp ditt kalkylark så fylls hela butiken',
     importWhyClientRendered: 'Inget fel på länken. Din butik visar sina produkter först när sidan laddats i en webbläsare, och dit når vår läsare inte än. Klistra in en produktfeed i samma fält, eller ladda upp ett kalkylark.',
     importWhyBlocked: 'Din butik släpper inte in automatiska besökare, så vi kom inte åt produkterna. Klistra in en produktfeed i samma fält, eller ladda upp ett kalkylark.',
     importWhyNoProducts: 'Vi hittade inga produkter på den adressen. Kolla stavningen, eller klistra in en produktfeed i samma fält.',

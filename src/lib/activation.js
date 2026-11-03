@@ -46,6 +46,10 @@ export const FUNNEL = {
   // "ok:false" is a real failure and not an abandoned typing session.
   // { source, ok, products, failReason }
   GUEST_IMPORT: 'guest_import',
+  // Golvet bar: produktdörrarna föll men den RENDERADE butiken gav produkter
+  // (kort `ingest-brand-book-floor`). Följer alltid på ett guest_import ok:false.
+  // { source, host, products, total, from: 'page' | 'nav', chapter, images }
+  GUEST_IMPORT_FLOOR: 'guest_import_floor',
   // The hard signup gate. 'shown' is the one we have never been able to count.
   // { reason, action: 'shown' | 'signup' | 'dismiss' }
   GUEST_GATE: 'guest_gate',

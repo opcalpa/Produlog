@@ -16,7 +16,7 @@ import {
 } from '../../data/sampleData';
 import { sampleImageFolders } from '../../data/sampleImages';
 import { parseCSV } from '../../utils/csv';
-import { importProductsForReview, importProductsFromUrl, parseFeedText, brandFromTable, importErrorText } from '../../lib/feedImport';
+import { importProductsForReview, importProductsFromUrl, parseFeedText, brandFromTable, importErrorText, listingAsTable, FLOOR_REASONS, hostFromInput } from '../../lib/feedImport';
 import { captureSiteDesign } from '../../lib/brandIngest';
 import { adoptSiteLogo, seedPageHeader, adoptSiteCoverImage, rememberSiteImages, fetchSiteStory, adoptSiteStoryAndContact } from '../../lib/afterImport';
 import useGuestModal from '../../store/useGuestModal';
@@ -712,6 +712,8 @@ function GenerateFlow({ onBack, onSkip, onGenerate, demoMode = false }) {
     const value = String(raw || '').trim();
     if (!value) return;
     setFeedState({ loading: true, error: '' });
+    // Satt när golvet läste butiken: avläsningen återanvänds för logga/färger.
+    let floorDesign = null;
     try {
       let table;
       if (value === 'sample') {
@@ -724,6 +726,27 @@ function GenerateFlow({ onBack, onSkip, onGenerate, demoMode = false }) {
         table = await importProductsFromUrl(value, {
           source: demoMode ? 'demo-onboarding' : 'onboarding',
         });
+        // 🔑 GOLVET (kort `ingest-brand-book-floor`, Calle 2026-11-03: "gör
+        // nästa steg åt henne", "WOW före täckning"). Produktdörrarna kunde
+        // inte läsa butiken, men den finns: öppna den i en riktig webbläsare
+        // och läs produktkorten, på hennes sida eller bakom navigationen.
+        // Samma avläsning ger logga och färger, så den återanvänds nedan i
+        // stället för att starta en andra webbläsare.
+        if (table.error && !table.needsSignup && FLOOR_REASONS.has(table.reason)) {
+          setFeedState({ loading: true, error: '', phase: 'render' });
+          const cap = /^https?:\/\//i.test(value) ? value : `https://${value}`;
+          const design = await captureSiteDesign(cap, { skipVlm: true, listing: true }).catch(() => null);
+          const floor = listingAsTable(design?.listing, cap);
+          if (floor) {
+            table = floor;
+            floorDesign = design;
+            trackActivation(FUNNEL.GUEST_IMPORT_FLOOR, {
+              source: demoMode ? 'demo-onboarding' : 'onboarding',
+              host: floor.host || hostFromInput(cap), products: floor.rows.length, total: floor.total,
+              from: floor.listing.from, chapter: floor.listing.chapter, images: floor.listing.images,
+            });
+          }
+        }
       }
       if (table.needsSignup) {
         // 🔑 MODALEN ENSAM RÄCKER INTE HÄR. GuestSignupModal monteras i DemoPage,
@@ -757,6 +780,8 @@ function GenerateFlow({ onBack, onSkip, onGenerate, demoMode = false }) {
         // hade fått en 24-raders katalog att läsa som att resten av
         // sortimentet tappats bort.
         total: table.total && table.total > table.rows.length ? table.total : null,
+        // Golvets kvitto: vilket kapitel vi läste, så hon vet att resten finns.
+        listing: table.listing || null,
       });
       // Förifyll varumärket ur feeden — men bara om fältet är TOMT. Ett namn
       // användaren själv skrivit får aldrig skrivas över (samma regel som
@@ -804,7 +829,7 @@ function GenerateFlow({ onBack, onSkip, onGenerate, demoMode = false }) {
         // `skipVlm`: allt som konsumeras nedan (logo + de tre färgerna) är
         // DOM-burna fält. VLM-halvan kostade pengar och sekunder för ett svar
         // ingen läser — och sekunderna var själva buggen, se nedan.
-        captureSiteDesign(cap, { skipVlm: true }).then((design) => {
+        (floorDesign ? Promise.resolve(floorDesign) : captureSiteDesign(cap, { skipVlm: true })).then((design) => {
           if (!design?.spec) { setLogoRead(design?.busy ? 'busy' : 'none'); return; }
           // `url` bärs med: sidhuvudet på produktsidorna skriver butikens
           // adress, och den är känd HÄR och ingen annanstans i generate-vägen.
@@ -1009,10 +1034,27 @@ function GenerateFlow({ onBack, onSkip, onGenerate, demoMode = false }) {
                 {/* Egen sträng, inte obCsvSuccess: den slutar på "klicka för
                     att välja en annan FIL", och en feed är ingen fil. */}
                 <div className="pl-fg-3" style={{ fontSize: 11, marginTop: 4 }}>
-                  {feedMeta.total
-                    ? t('obStoreSuccessPartial', feedMeta.rows, feedMeta.total)
-                    : t('obFeedSuccess', feedMeta.rows, feedMeta.cols)}
+                  {feedMeta.listing
+                    ? (feedMeta.listing.chapter
+                      ? t('obListingReceipt', feedMeta.listing.chapter, feedMeta.rows, feedMeta.listing.total)
+                      : t('obListingReceiptNoChapter', feedMeta.rows, feedMeta.listing.total))
+                    : feedMeta.total
+                      ? t('obStoreSuccessPartial', feedMeta.rows, feedMeta.total)
+                      : t('obFeedSuccess', feedMeta.rows, feedMeta.cols)}
                 </div>
+                {/* Golvet tog ett kapitel. Nästa steg är en HANDLING, inte ett
+                    råd: kalkylarket fyller hela butiken. */}
+                {feedMeta.listing && (
+                  <button
+                    type="button"
+                    data-listing-sheet
+                    onClick={() => setShowFiles(true)}
+                    className="pl-mono"
+                    style={{ background: 'none', border: 0, padding: 0, marginTop: 6, fontSize: 11, color: 'var(--fg)', textDecoration: 'underline', cursor: 'pointer' }}
+                  >
+                    {t('obListingFillAll')} →
+                  </button>
+                )}
                 {/* LOGGANS KVITTO — i SUCCESS-rutan, inte i inmatningen.
                     Mätt på prod 2026-09-03: första placeringen renderades
                     ALDRIG. Avläsningen startar EFTER feed-svaret, och samma
@@ -1088,6 +1130,11 @@ function GenerateFlow({ onBack, onSkip, onGenerate, demoMode = false }) {
                 </div>
                 {/* Exempelfeeden bor numera i viskraden under rutan — här
                     stod den som en tredje knapp i själva inmatningen. */}
+                {feedState.loading && feedState.phase === 'render' && (
+                  <p className="pl-mono" role="status" data-listing-rendering style={{ fontSize: 11, color: 'var(--fg-2)', marginTop: 10, lineHeight: 1.5 }}>
+                    {t('obListingRendering')}
+                  </p>
+                )}
                 {feedState.error && (
                   <p className="pl-mono" role="alert" style={{ fontSize: 11, color: 'var(--bad)', marginTop: 10, lineHeight: 1.5 }}>
                     {feedState.error}

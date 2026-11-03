@@ -244,6 +244,39 @@ function countMissingImages(out) {
  * (`storeOriginFromUrl`): saknas schema läggs https på. Oparsbart → null.
  */
 /**
+ * Golvet (kort `ingest-brand-book-floor`): capture-sites LISTNING → samma
+ * färdigtypade tabell som butiksdörren ger. Korten kommer i JSON-LD-form, så
+ * normaliseringen är dörr 3:s, inte en ny gren. Under tre produkter är det
+ * inget golv utan en slump, och då är felraden ärligare.
+ */
+export function listingAsTable(listing, pageUrl) {
+  const products = listing?.products;
+  if (!Array.isArray(products) || products.length < 3) return null;
+  let origin = '';
+  try { origin = new URL(listing.url || pageUrl).origin; } catch { return null; }
+  const { headers, rows } = storeToTable(products, 'jsonld', origin, {});
+  if (!headers.length || !rows.length) return null;
+  const typed = typeTable({ headers, rows });
+  const total = Math.max(listing.total || 0, rows.length);
+  return {
+    headers: applyKnownTypes(typed.headers),
+    rows: typed.rows,
+    platform: 'listing',
+    engine: '',
+    host: hostFromInput(origin),
+    origin,
+    count: rows.length,
+    total,
+    coverCandidates: [],
+    shopName: '',
+    listing: { chapter: listing.chapter || '', from: listing.from || '', url: listing.url || '', images: listing.images || '', count: rows.length, total },
+  };
+}
+
+/** Orsaker där golvet är värt att prova: butiken finns, vi kunde bara inte läsa den. */
+export const FLOOR_REASONS = new Set(['client-rendered', 'blocked', 'no-products']);
+
+/**
  * Serverns orsakskod → i18n-nyckel. Okänd eller saknad kod → null, och ytan
  * visar då serverns egen text som förr. EN tabell för alla ytor, så onboarding,
  * tabelldialogen och Kaisa aldrig säger olika saker om samma butik.

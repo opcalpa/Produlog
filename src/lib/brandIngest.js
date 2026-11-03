@@ -385,12 +385,14 @@ export function resolveDesignFont(name) {
 // ge — loggan (se raden "Loggan finns bara i DOM-vägen" nedan). Att köra
 // modellen då kostar pengar och sekunder för ett svar den inte påverkar, och
 // det första någon vill ha av en logghämtning är att den går FORT.
-export async function captureSiteDesign(url, { skipVlm = false } = {}) {
+export async function captureSiteDesign(url, { skipVlm = false, listing = false } = {}) {
   let res;
   try {
     res = await fetch('/api/capture-site', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ url }),
+      // `listing` ber capture-site läsa produktkorten också (golvet); opt-in så
+      // ingen annan anropare betalar för steget.
+      body: JSON.stringify(listing ? { url, listing: true } : { url }),
     });
   } catch { return { error: 'OFFLINE' }; }
   // 503 = Cloudflares Browser Rendering är upptagen, inte "din sajt gick inte
@@ -405,6 +407,9 @@ export async function captureSiteDesign(url, { skipVlm = false } = {}) {
   const data = await res.json().catch(() => ({}));
   if (data.error) return { error: data.error, busy: !!data.busy };
   const d = data.domStyles || {};
+  // Listningen rider med i VARJE svar nedan, även när designen inte gick att
+  // läsa: produkterna är golvets huvudnummer, stilen en bonus.
+  const withListing = (out) => (data.listing ? { ...out, listing: data.listing } : out);
   // 🔑 RENDERBARHET OCH AVLÄSNING ÄR TVÅ OLIKA FRÅGOR. `cleanCapturedFont`
   // nedan kastar varje typsnitt vi inte kan RITA (goatlanes `minion-3-subhead`
   // är en riktig antikva men ingen laddbar familj hos oss) — helt rätt för
@@ -448,12 +453,12 @@ export async function captureSiteDesign(url, { skipVlm = false } = {}) {
       // fält för fält. Utan den här raden faller `presetForSite` alltid till
       // "osäker", och en URL-only-katalog får standardmallen oavsett butik.
       if (d.signals || rawFonts.headingFontRaw) s.signals = { ...(d.signals || {}), ...rawFonts };
-      return { spec: s, source: 'hybrid' };
+      return withListing({ spec: s, source: 'hybrid' });
     }
-    if (vlm.error === 'LOGIN_REQUIRED' && !(d.headingFont || d.bodyFont)) return { error: 'LOGIN_REQUIRED' };
+    if (vlm.error === 'LOGIN_REQUIRED' && !(d.headingFont || d.bodyFont)) return withListing({ error: 'LOGIN_REQUIRED' });
   }
   if (d.headingFont || d.bodyFont || d.accentColor || d.logo) {
-    return {
+    return withListing({
       spec: {
         bgColor: d.bgColor || '#ffffff', textColor: d.textColor || '#1a1a1a',
         accentColor: d.accentColor || '#333333', headingColor: d.headingColor || d.textColor || '#1a1a1a',
@@ -467,9 +472,9 @@ export async function captureSiteDesign(url, { skipVlm = false } = {}) {
         signals: (d.signals || rawFonts.headingFontRaw) ? { ...(d.signals || {}), ...rawFonts } : undefined,
       },
       source: 'dom',
-    };
+    });
   }
-  return { error: 'NO_DESIGN' };
+  return withListing({ error: 'NO_DESIGN' });
 }
 
 // 🔑 IDENTITETEN ÄR HENNES — utom i sandlådan.

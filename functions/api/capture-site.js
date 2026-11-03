@@ -459,7 +459,19 @@ export async function onRequestPost({ request, env }) {
 
     const shot = await page.screenshot({ type: 'jpeg', quality: 68, encoding: 'base64' }).catch(() => null);
 
+    // Listningssteget körs EFTER skärmdumpen och designmätningen: det kan
+    // navigera bort från sidan, och designen ska mätas på den sida hon gav oss.
+    let listing;
+    if (body?.listing === true) {
+      try {
+        listing = await readListing(page, target.toString());
+      } catch (err) {
+        listing = { products: [], total: 0, chapter: '', url: '', from: 'error', detail: String(err?.message || err).slice(0, 120) };
+      }
+    }
+
     await browser.close();
+    if (listing?.products?.length) listing.images = await upgradeImages(listing.products);
 
     // Loggan bäddas in som data-URL i stället för att lämnas som en adress hos
     // butiken. Tre skäl: (1) katalogen ska inte gå sönder för att handlaren
@@ -481,6 +493,7 @@ export async function onRequestPost({ request, env }) {
     return json({
       screenshotBase64: shot ? `data:image/jpeg;base64,${shot}` : null,
       domStyles: domStyles || {},
+      ...(listing ? { listing } : {}),
     });
   } catch (err) {
     try { await browser?.close(); } catch { /* ignore */ }
@@ -554,4 +567,318 @@ export async function embedLogo(url) {
 
 function json(obj, status = 200) {
   return new Response(JSON.stringify(obj), { status, headers: { 'Content-Type': 'application/json' } });
+}
+
+// ── Listningsläsaren: golvet för skalbutiker (kort `ingest-brand-book-floor`) ──
+//
+// 🔑 Calle 2026-11-03: "vi ska alltid ge så tydligt och direkt nästa steg som
+// möjligt" + "URL-importen är i första hand en WOW-skapare … ok med färre
+// produkter, kanske bara en kategori, viktigast att det imponerar visuellt".
+//
+// När produktdörrarna (ingest-store) inte kan läsa en butik för att den ritar
+// sina sidor i webbläsaren, läser vi den RENDERADE sidan i stället: samma
+// webbläsarsession som redan läser logga och färger. Först den sida hon
+// klistrade in (en undersida är en avsikt vi lyder), annars följer vi
+// navigationen till ett kapitel och läser produktkorten där. MÄTT 2026-11-03:
+// vanbruun.com/sv-se/förlovningsringar/solitärringar gav 51 kort med namn, pris
+// och bild, en butik vars server-HTML är ett tomt skal.
+//
+// Opt-in (`listing: true` i anropet): ingen annan anropare betalar för steget.
+
+// Minst så många kort för att en sida ska räknas som en listning.
+const MIN_TILES = 3;
+// Hur många vi lämnar tillbaka. Intryck, inte täckning: ett kapitel räcker.
+const MAX_TILES = 12;
+// En startsida med så många kort räcker; färre och vi provar navigationen.
+const RICH_PAGE = 8;
+// Hur många navigationslänkar vi högst provar.
+const MAX_NAV_TRIES = 2;
+
+/**
+ * Körs I sidan (page.evaluate). Pris först: hitta korta pristexter, klättra
+ * till närmaste element med EN produktlänk och en stor bild. Det klarar fler
+ * mallar än "bild inuti länk" (bellroy lägger bild och länk i syskon).
+ * Namnet tas ur produktlänkens egen text eller kortets rubrik, aldrig ur
+ * första textraden (bellroys första rad är knappen "SHOW INSIDE").
+ */
+export const TILE_PROBE = `(() => {
+  const PRICE = /^(?:fr(?:ån|om)?\\.?\\s*)?(?:[A-Z]{0,2}[$€£]\\s?\\d[\\d\\s.,\\u00a0]*|\\d[\\d\\s.,\\u00a0]*\\s?(?:kr|SEK|EUR|USD|GBP|NOK|DKK|AUD|CAD|CHF|€|\\$|£))(?:\\s*(?:SEK|EUR|USD|GBP))?$/i;
+  const BADGE = /^(new|nyhet|nytt|sale|rea|bestseller|best seller|-?\\d+\\s?%|sold out|slutsåld|online exclusive|show inside|quick ?(view|add)|add to (cart|bag)|köp|lägg i varukorgen)$/i;
+  const bigImgs = (el) => [...el.querySelectorAll('img')].filter((i) => i.getBoundingClientRect().width >= 120 || (i.naturalWidth || 0) >= 200);
+  const keyOf = (h) => h.split('#')[0].split('?')[0];
+  // Elementet självt räknas med: på vanbruun ÄR kortet länken.
+  const hrefs = (el) => new Set([...(el.matches('a[href]') ? [el] : []), ...el.querySelectorAll('a[href]')].map((a) => keyOf(a.href)).filter((h) => !/\\/(cart|account|login|wishlist|search)/i.test(h)));
+  const bestSrc = (img) => {
+    const set = img.getAttribute('srcset') || img.getAttribute('data-srcset') || '';
+    let best = img.currentSrc || img.src || '', bw = 0;
+    for (const part of set.split(',')) {
+      const [u, w] = part.trim().split(/\\s+/);
+      const n = parseInt(w, 10);
+      if (u && n > bw) { bw = n; best = u; }
+    }
+    try { return new URL(best, location.href).href; } catch { return best; }
+  };
+  const nameIn = (el, href) => {
+    for (const a of el.querySelectorAll('a[href]')) {
+      if (keyOf(a.href) !== href) continue;
+      const t = (a.innerText || '').replace(/\\s+/g, ' ').trim();
+      if (t && /[a-zåäöæøü]{2}/i.test(t) && !PRICE.test(t) && !BADGE.test(t) && t.length <= 90) return t;
+    }
+    const h = el.querySelector('h1,h2,h3,h4,h5,[class*="title" i],[class*="name" i]');
+    const ht = h ? (h.innerText || '').replace(/\\s+/g, ' ').trim() : '';
+    if (ht && !PRICE.test(ht) && !BADGE.test(ht) && ht.length <= 90) return ht;
+    const lines = (el.innerText || '').split('\\n').map((s) => s.trim()).filter(Boolean);
+    return lines.find((l) => /[a-zåäöæøü]{2}/i.test(l) && !PRICE.test(l) && !BADGE.test(l) && l.length <= 90) || '';
+  };
+  const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  const tiles = new Map();
+  let n;
+  const norm = (x) => (x || '').replace(/\\s+/g, ' ').trim();
+  while ((n = walker.nextNode())) {
+    let t = norm(n.textContent);
+    if (!t || t.length > 40) continue;
+    let el = n.parentElement;
+    // Belopp och valuta i olika noder ("9 900" + "SEK", vanbruun): pröva
+    // förälderns sammanlagda text, högst två nivåer upp.
+    if (!PRICE.test(t)) {
+      if (!/^(?:fr(?:ån|om)?\\.?\\s*)?\\d[\\d\\s.,\\u00a0]*$/i.test(t)) continue;
+      let found = '';
+      for (let k = 0, p = el; k < 2 && p; k++, p = p.parentElement) {
+        const pt = norm(p.textContent);
+        if (pt.length <= 40 && PRICE.test(pt)) { found = pt; el = p; break; }
+      }
+      if (!found) continue;
+      t = found;
+    }
+    for (let up = 0; el && up < 8; up++, el = el.parentElement) {
+      const imgs = bigImgs(el);
+      const hs = hrefs(el);
+      if (hs.size > 1 || imgs.length > 6) break;
+      if (imgs.length >= 1 && hs.size === 1) {
+        const href = [...hs][0];
+        if (tiles.has(href)) break;
+        const img = imgs[0];
+        tiles.set(href, { name: nameIn(el, href) || img.alt || '', price: t, image: bestSrc(img), href });
+        break;
+      }
+    }
+    if (tiles.size >= 60) break;
+  }
+  const h1 = document.querySelector('h1');
+  return { tiles: [...tiles.values()], heading: h1 ? h1.innerText.replace(/\\s+/g, ' ').trim().slice(0, 80) : '', title: document.title || '' };
+})()`;
+
+/** Körs I sidan: navigationens länkar, i dokumentordning. */
+export const NAV_PROBE = `(() => {
+  const out = [];
+  const seen = new Set();
+  for (const a of document.querySelectorAll('header a[href], nav a[href], [role="navigation"] a[href]')) {
+    const label = (a.innerText || a.textContent || '').split('\\n')[0].replace(/\\s+/g, ' ').trim();
+    const href = a.href.split('#')[0];
+    if (!label || seen.has(href)) continue;
+    seen.add(href);
+    out.push({ label, href });
+    if (out.length >= 80) break;
+  }
+  return out;
+})()`;
+
+const NOT_A_CHAPTER = /\b(account|konto|login|logga|sign ?in|register|cart|varukorg|bag|wishlist|search|sök|help|hjälp|support|kundtjänst|faq|contact|kontakt|about|om oss|story|journal|blog|news|press|stores?|butiker|stockists|återförsäljare|booking|boka|konsultation|consultation|offert|quote|gift ?card|presentkort|hur det fungerar|how it works|care|sustainab|hållbar|careers|jobb|newsletter|instagram|facebook|tiktok|youtube|pinterest|language|currency|country|terms|villkor|privacy|integritet|cookie|returns?|retur|shipping|frakt|size ?guide|storleksguide)\b/i;
+const ALL_PRODUCTS = /\b(all|alla|shop all|view all|se alla|visa alla)\b/i;
+
+/**
+ * Vilka navigationslänkar som är värda att prova som kapitel, bäst först.
+ * Samma värd, 1–4 ord, inte konto/hjälp/journal, inte startsidan. "Alla X"
+ * först (flest produkter), sedan dokumentordning: butikens egen prioritet.
+ */
+export function pickChapterLinks(links, pageUrl, max = MAX_NAV_TRIES) {
+  let base;
+  try { base = new URL(pageUrl); } catch { return []; }
+  const here = base.href.split('#')[0].replace(/\/$/, '');
+  const cands = [];
+  for (const l of links || []) {
+    const label = String(l?.label || '').trim();
+    const words = label.split(/\s+/).filter(Boolean);
+    if (!words.length || words.length > 4 || label.length > 40) continue;
+    if (NOT_A_CHAPTER.test(label)) continue;
+    let u;
+    try { u = new URL(l.href, base); } catch { continue; }
+    if (u.host.replace(/^www\./, '') !== base.host.replace(/^www\./, '')) continue;
+    if (!/^https?:$/.test(u.protocol)) continue;
+    const path = u.pathname.replace(/\/$/, '');
+    const segs = path.split('/').filter(Boolean).filter((s) => !/^[a-z]{2}(-[a-z]{2})?$/i.test(s));
+    if (!segs.length) continue;
+    if (NOT_A_CHAPTER.test(decodeURIComponent(path))) continue;
+    if (u.href.split('#')[0].replace(/\/$/, '') === here) continue;
+    cands.push({ label, href: u.href.split('#')[0], all: ALL_PRODUCTS.test(label) });
+  }
+  const seen = new Set();
+  const uniq = cands.filter((c) => (seen.has(c.href) ? false : (seen.add(c.href), true)));
+  return [...uniq.filter((c) => c.all), ...uniq.filter((c) => !c.all)].slice(0, max);
+}
+
+/** Startsida = ingen sökväg utöver ett språkprefix (/, /sv-se/, /en). */
+export function isRootPath(url) {
+  try {
+    return !new URL(url).pathname.split('/').filter(Boolean).filter((s) => !/^[a-z]{2}(-[a-z]{2})?$/i.test(s)).length;
+  } catch { return true; }
+}
+
+const titleCase = (s) => s.toLowerCase().replace(/(^|[\s\-–/(])(\p{L})/gu, (m, p, c) => p + c.toUpperCase());
+
+/**
+ * Kortets namn som en människa skrev det: utan "FRÅN"/"from", utan pris,
+ * och med VERSALER som rubrikform ("CELESTE FRÅN" → "Celeste"). Versaler är
+ * sajtens typografi, inte namnet; katalogen sätter sin egen.
+ */
+export function cleanTileName(raw) {
+  let s = String(raw || '').replace(/\s+/g, ' ').trim();
+  s = s.replace(/\s*(?:fr(?:ån|om)?\.?|starting at|ab)\s*$/i, '').replace(/^(?:fr(?:ån|om)?\.?|from)\s+/i, '');
+  // Upprepat: ett rea-kort bär två priser ("Raincoat 2 600 SEK 1 950 SEK", stutterheim).
+  for (let k = 0; k < 3; k++) {
+    const next = s.replace(/\s*[$€£]?\s?\d[\d\s.,]*\s?(?:kr|SEK|EUR|USD|GBP|NOK|DKK|€|\$|£)?\s*$/i, '').trim();
+    if (next === s) break;
+    s = next;
+  }
+  if (s.length > 3 && s === s.toUpperCase() && /\p{L}/u.test(s)) s = titleCase(s);
+  return s;
+}
+
+/** "9 900 SEK", "€59", "fr. 1 400 kr" → { price: '9900', currency: 'SEK' }. */
+export function parsePriceText(raw) {
+  const s = String(raw || '').replace(/\u00a0/g, ' ');
+  const sym = { '€': 'EUR', $: 'USD', '£': 'GBP', kr: 'SEK' };
+  const code = (s.match(/\b(SEK|EUR|USD|GBP|NOK|DKK|AUD|CAD|CHF)\b/i) || [])[1];
+  const symbol = (s.match(/(€|\$|£|\bkr\b)/i) || [])[1];
+  const m = s.match(/\d[\d\s.,]*/);
+  if (!m) return null;
+  let n = m[0].replace(/\s/g, '');
+  if (/,\d{1,2}$/.test(n)) n = n.replace(/\./g, '').replace(',', '.');
+  else if (/\.\d{1,2}$/.test(n)) n = n.replace(/,/g, '');
+  else n = n.replace(/[.,]/g, '');
+  if (!(Number(n) > 0)) return null;
+  return { price: n, currency: code ? code.toUpperCase() : (symbol ? sym[symbol.toLowerCase()] || sym[symbol] || '' : '') };
+}
+
+/**
+ * Större varianter av en bildadress, bäst först. Listningskort bär
+ * småbilder; ADRESSEN bär ofta storleken (mätt 2026-11-03: vanbruuns
+ * `/img/product/304/x.jpg` → `/1600/` = 200 OK). Varje kandidat är bara en
+ * gissning tills servern hämtat den (verifyUpgrade).
+ */
+export function imageUpgradeCandidates(raw) {
+  let u;
+  try { u = new URL(raw); } catch { return []; }
+  const out = [];
+  const add = (x) => { const s = x.toString(); if (s !== raw && !out.includes(s)) out.push(s); };
+  // 1) Storlek som eget sökvägssegment: /304/ → /1600/.
+  const segs = u.pathname.split('/');
+  const i = segs.findIndex((s, k) => k < segs.length - 1 && /^\d{2,4}$/.test(s) && +s >= 100 && +s < 1200);
+  if (i >= 0) { const v = new URL(u); const s2 = [...segs]; s2[i] = '1600'; v.pathname = s2.join('/'); add(v); }
+  // 2) Storlek som frågeparameter: w=, width= (imgix, Shopify CDN, Next/Image).
+  for (const k of ['w', 'width', 'imwidth']) {
+    const val = u.searchParams.get(k);
+    if (val && +val > 0 && +val < 1200) {
+      const v = new URL(u); v.searchParams.set(k, '1600');
+      for (const h of ['h', 'height']) v.searchParams.delete(h);
+      add(v);
+    }
+  }
+  // 3) Shopify-suffix: _600x.jpg, _300x300.jpg → originalet.
+  if (/_\d+x\d*(?=\.[a-z]+$)/i.test(u.pathname)) { const v = new URL(u); v.pathname = u.pathname.replace(/_\d+x\d*(?=\.[a-z]+$)/i, ''); add(v); }
+  return out;
+}
+
+/** Kort → produkter i JSON-LD-form (samma normaliserare som dörr 3). */
+export function tilesToProducts(tiles, chapter) {
+  const out = [];
+  const seen = new Set();
+  for (const t of tiles || []) {
+    const name = cleanTileName(t.name);
+    if (!name || !t.image || !/^https?:\/\//i.test(t.image)) continue;
+    const key = name.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    const p = { '@type': 'Product', name, image: [t.image], url: t.href };
+    const price = parsePriceText(t.price);
+    if (price) p.offers = { price: price.price, priceCurrency: price.currency };
+    if (chapter) p.category = chapter;
+    out.push(p);
+  }
+  return out;
+}
+
+async function verifyImage(url, timeoutMs = 4000) {
+  try {
+    // Omdirigeringar FÖLJS: vanbruun svarar 307 → /orig/ första gången en
+    // storlek begärs och 200 därefter (mätt 2026-11-03). Webbläsaren följer
+    // dem, så det gör kontrollen också; slutet måste vara en bild.
+    const res = await fetch(url, { method: 'GET', headers: { Range: 'bytes=0-1023', 'User-Agent': 'Mozilla/5.0 Produlog' }, signal: AbortSignal.timeout(timeoutMs), redirect: 'follow' });
+    return (res.status === 200 || res.status === 206) && /^image\//i.test(res.headers.get('content-type') || '');
+  } catch { return false; }
+}
+
+/**
+ * Prova uppgraderingen på FÖRSTA produkten. Fungerar en kandidat används
+ * samma omskrivning på alla (samma CDN, samma mönster). En hämtning per
+ * kandidat, högst tre, aldrig per produkt.
+ */
+export async function upgradeImages(products) {
+  const first = products[0]?.image?.[0];
+  if (!first) return 'none';
+  const cands = imageUpgradeCandidates(first);
+  for (let k = 0; k < cands.length; k++) {
+    if (!(await verifyImage(cands[k]))) continue;
+    for (const p of products) {
+      const c = imageUpgradeCandidates(p.image[0])[k];
+      // Bara den stora: småbilden hade annars hamnat i "Fler bilder" som dubblett.
+      if (c) p.image = [c];
+    }
+    return `upgraded:${k}`;
+  }
+  return cands.length ? 'kept' : 'none';
+}
+
+async function scrollForTiles(page) {
+  await page.evaluate(`(async () => {
+    const step = Math.round(window.innerHeight * 0.9);
+    for (let i = 1; i <= 8; i++) { window.scrollTo(0, step * i); await new Promise((r) => setTimeout(r, 180)); }
+    window.scrollTo(0, 0);
+  })()`).catch(() => {});
+}
+
+/**
+ * Listningssteget. Läser den sida som redan är öppen; räcker inte korten
+ * följs högst MAX_NAV_TRIES navigationslänkar. Svaret säger alltid VAR det
+ * kom ifrån (`from`), så kvittot kan vara ärligt om vad vi tog.
+ */
+export async function readListing(page, pageUrl) {
+  await scrollForTiles(page);
+  const here = await page.evaluate(TILE_PROBE).catch(() => null);
+  const hereCount = here?.tiles?.length || 0;
+  // 🔑 En inklistrad UNDERSIDA är en avsikt: räcker korten där vinner den
+  // alltid. En STARTSIDA bär ofta bara ett fåtal utvalda kort (bellroy: 3 på
+  // startsidan, 44 bakom "Shop All Products"), så där följs navigationen när
+  // startsidan har färre än RICH_PAGE kort, och den rikaste källan vinner.
+  if (hereCount >= MIN_TILES && (!isRootPath(pageUrl) || hereCount >= RICH_PAGE)) {
+    return finish(here.tiles, cleanTileName(here.heading) || '', pageUrl, 'page');
+  }
+  const links = await page.evaluate(NAV_PROBE).catch(() => []);
+  const tries = pickChapterLinks(links, pageUrl);
+  for (const link of tries) {
+    await page.goto(link.href, { waitUntil: 'networkidle0', timeout: 20000 })
+      .catch(() => page.goto(link.href, { waitUntil: 'domcontentloaded', timeout: 15000 }).catch(() => null));
+    await scrollForTiles(page);
+    const got = await page.evaluate(TILE_PROBE).catch(() => null);
+    if (got && got.tiles.length >= MIN_TILES && got.tiles.length >= hereCount) {
+      return finish(got.tiles, cleanTileName(link.label), link.href, 'nav');
+    }
+  }
+  if (hereCount >= MIN_TILES) return finish(here.tiles, cleanTileName(here.heading) || '', pageUrl, 'page');
+  return { products: [], total: 0, chapter: '', url: '', from: 'none', tried: tries.length };
+
+  function finish(tiles, chapter, url, from) {
+    const all = tilesToProducts(tiles, chapter);
+    return { products: all.slice(0, MAX_TILES), total: all.length, chapter, url, from };
+  }
 }

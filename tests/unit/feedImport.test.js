@@ -305,3 +305,32 @@ describe('butiksdörrens orsakskod och telemetri (kort ingest-store-shell-honest
     expect(ev.props.host).toBe('vanbruun.com');
   });
 });
+
+describe('golvet: listingAsTable (kort ingest-brand-book-floor)', () => {
+  const LISTING = {
+    chapter: 'Alla Förlovningsringar', from: 'nav', url: 'https://vanbruun.com/sv-se/f%C3%B6rlovningsringar', total: 60, images: 'upgraded:0',
+    products: ['Celeste', 'Celine', 'Angelica'].map((n) => ({
+      '@type': 'Product', name: n, image: [`https://vanbruun.com/__media-service/img/product/1600/${n.toLowerCase()}-wg.jpg`],
+      url: `https://vanbruun.com/sv-se/${n.toLowerCase()}`, offers: { price: '9900', priceCurrency: 'SEK' }, category: 'Alla Förlovningsringar',
+    })),
+  };
+
+  it('kort → samma färdigtypade tabell som butiksdörren, med kapitlet i kvittot', async () => {
+    const { listingAsTable } = await loadModule();
+    const t = listingAsTable(LISTING, 'https://vanbruun.com/sv-se/');
+    expect(t.rows).toHaveLength(3);
+    expect(t.platform).toBe('listing');
+    expect(t.origin).toBe('https://vanbruun.com');
+    expect(t.listing).toMatchObject({ chapter: 'Alla Förlovningsringar', from: 'nav', count: 3, total: 60 });
+    const names = t.headers.map((h) => h.name);
+    for (const col of ['Produktnamn', 'Pris', 'Bild']) expect(names).toContain(col);
+    const iImg = names.indexOf('Bild');
+    expect(String((t.rows[0].cells || t.rows[0])[iImg])).toContain('/1600/');
+  });
+
+  it('färre än tre produkter är inget golv: felraden är ärligare', async () => {
+    const { listingAsTable } = await loadModule();
+    expect(listingAsTable({ ...LISTING, products: LISTING.products.slice(0, 2) }, 'https://vanbruun.com')).toBe(null);
+    expect(listingAsTable(null, 'https://vanbruun.com')).toBe(null);
+  });
+});
