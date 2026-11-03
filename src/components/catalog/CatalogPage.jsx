@@ -66,6 +66,7 @@ import { findFreeElement, rowIdFromElementId } from './inspector/helpers';
 import { readCardFieldOrder } from '../../lib/cardFieldOrderBus';
 import { CATALOG_TEMPLATES } from '../../data/catalogTemplates';
 import { resolveTemplateCardFields } from '../../lib/templateCardFields';
+import { notice } from '../../lib/notice';
 
 const MM_TO_PX = 3.78;
 // Object roles the right-click context menu acts on.
@@ -1630,7 +1631,7 @@ export default function CatalogPage({ forceBare = false } = {}) {
         availableRoles={imageLookup.availableRoles}
         onScrollToPage={scrollToPageAndAnchor}
         onPlaceAssetOnPage={(image, folderId) => {
-          if (!editingPageId) return alert(t('openPageFirst'));
+          if (!editingPageId) return notice(t('openPageFirst'));
           const addElement = useCatalogPageStore.getState().addElement;
           addElement(editingPageId, {
             type: 'image',
@@ -1647,7 +1648,7 @@ export default function CatalogPage({ forceBare = false } = {}) {
           });
         }}
         onSetAssetAsBackground={(image) => {
-          if (!editingPageId) return alert(t('openPageFirst'));
+          if (!editingPageId) return notice(t('openPageFirst'));
           const setPageBackground = useCatalogPageStore.getState().setPageBackground;
           const img = new Image();
           img.onload = () => setPageBackground(editingPageId, image.src, img.naturalWidth, img.naturalHeight);

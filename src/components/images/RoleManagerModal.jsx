@@ -3,6 +3,7 @@ import useImageStore from '../../store/useImageStore';
 import { IMAGE_ROLES, IMAGE_ROLE_GROUPS } from '../../utils/imageAnalyzer';
 import CustomRoleDialog from './CustomRoleDialog';
 import { useT } from '../../i18n/useI18n';
+import { askConfirm } from '../../lib/ask';
 
 function formatImagesCount(t, count) {
   return count === 1 ? t('imagesCountOne', count) : t('imagesCountOther', count);
@@ -24,13 +25,12 @@ export default function RoleManagerModal({ onClose }) {
     return () => document.removeEventListener('keydown', onKey);
   }, [onClose]);
 
-  function handleDelete(role) {
+  async function handleDelete(role) {
     const count = countRoleUsage(role.id);
     const msg = count > 0
       ? t('confirmRemoveRoleUsed', role.label, formatImagesCount(t, count))
       : t('confirmRemoveRole', role.label);
-    // eslint-disable-next-line no-alert
-    if (confirm(msg)) removeCustomRole(role.id);
+    if (await askConfirm({ title: msg, confirmLabel: t('askDelete'), danger: true })) removeCustomRole(role.id);
   }
 
   return (

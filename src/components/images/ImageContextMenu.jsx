@@ -6,6 +6,7 @@ import { RoleMenuList } from './RoleSelect';
 import { useT } from '../../i18n/useI18n';
 import { cutoutImage } from '../../lib/removeBackground';
 import { useStudioEnhance } from '../../hooks/useStudioEnhance';
+import { notice } from '../../lib/notice';
 
 export default function ImageContextMenu({ image, folderId, position, onClose, onPreview }) {
   const t = useT();
@@ -81,7 +82,7 @@ export default function ImageContextMenu({ image, folderId, position, onClose, o
       onClose();
     } catch {
       setCutoutPct(null);
-      alert(t('removeBackgroundError'));
+      notice(t('removeBackgroundError'));
     }
   }
 
@@ -93,7 +94,7 @@ export default function ImageContextMenu({ image, folderId, position, onClose, o
   async function handleStudioBackdrop() {
     const status = await studioEnhance(image);
     if (status === 'ok' || status === 'quota') onClose(); // quota routes to /pricing
-    else alert(t('enhanceError'));
+    else notice(t('enhanceError'));
   }
 
   function handleRevertEnhancement() {

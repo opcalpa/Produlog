@@ -9,6 +9,7 @@ import ProfilePage from '../profile/ProfilePage';
 import ProfileDrawer from '../profile/ProfileDrawer';
 import SpotlightOverlay from '../layout/SpotlightOverlay';
 import NoticeHost from '../common/NoticeHost';
+import DialogHost from '../common/DialogHost';
 import AssistantWidget from '../assistant/AssistantWidget';
 import BrandIngestOverlay from '../ingest/BrandIngestOverlay';
 import useTableStore from '../../store/useTableStore';
@@ -350,6 +351,7 @@ export default function DemoPage() {
         {!bare && <PanelBoundary label="demo-brand-ingest" silent><BrandIngestOverlay /></PanelBoundary>}
         <SpotlightOverlay />
         <NoticeHost />
+        <DialogHost />
       </div>
     </DemoProvider>
   );

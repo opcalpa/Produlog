@@ -6,6 +6,7 @@ import ConfirmDialog from './ConfirmDialog';
 import useImageStore from '../../store/useImageStore';
 import { SKU_PATTERNS } from '../../utils/cardColumns';
 import { isCategoryRole, categoryColumnName, levelOfRole } from '../../lib/categoryLevels';
+import { notice } from '../../lib/notice';
 
 function ColTypeGlyph({ type, role }) {
   // A category role wins the glyph — category is a tag on a (text) column now,
@@ -68,11 +69,9 @@ export default function TableHeader({
     const entries = rows
       .map((r) => ({ url: r.cells?.[ci], sku: skuIdx >= 0 ? r.cells?.[skuIdx] : '' }))
       .filter((e) => typeof e.url === 'string' && /^https?:\/\//i.test(e.url.trim()));
-    if (entries.length === 0) { window.alert('No image URLs found in this column.'); return; }
+    if (entries.length === 0) { notice(t('importUrlsNone')); return; }
     const created = useImageStore.getState().importUrlsToLibrary(entries);
-    window.alert(created > 0
-      ? `Imported ${created} image${created === 1 ? '' : 's'} into your library.`
-      : 'These images are already in your library.');
+    notice(created > 0 ? t('importUrlsDone', created) : t('importUrlsAlready'));
   }
 
   // Image columns are library-backed: deleting one only drops the column view,

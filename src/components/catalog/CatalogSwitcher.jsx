@@ -1,6 +1,8 @@
 import { useState, useRef, useEffect } from 'react';
 import useCatalogsStore from '../../store/useCatalogsStore';
 import useProfileStore from '../../store/useProfileStore';
+import { useT } from '../../i18n/useI18n';
+import { askConfirm } from '../../lib/ask';
 
 // Catalog switcher for the editor app-bar — a chevron next to the catalog-name
 // input. Lets one brand hold several catalogs: switch, new, duplicate, delete.
@@ -9,6 +11,7 @@ import useProfileStore from '../../store/useProfileStore';
 // BrandSwitcher's dropdown chrome; switching reloads (same as the brand switch)
 // so every store re-hydrates from the new catalog key.
 export default function CatalogSwitcher() {
+  const t = useT();
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const ref = useRef(null);
@@ -117,9 +120,9 @@ export default function CatalogSwitcher() {
           </button>
 
           <button
-            onClick={() => {
+            onClick={async () => {
               if (!canDelete) return;
-              if (window.confirm(`Delete "${nameOf(active)}"? This can't be undone.`)) guard(() => deleteCatalog(activeId));
+              if (await askConfirm({ title: t('railDeleteCatalogConfirm', nameOf(active)), confirmLabel: t('railDeleteCatalog'), danger: true })) guard(() => deleteCatalog(activeId));
             }}
             disabled={!canDelete}
             style={{ ...rowBase, color: canDelete ? 'var(--fg-2)' : 'var(--fg-4)', cursor: canDelete ? 'pointer' : 'not-allowed' }}

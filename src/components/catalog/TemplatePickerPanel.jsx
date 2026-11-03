@@ -8,6 +8,8 @@ import SaveAsTemplateModal from './SaveAsTemplateModal';
 import TemplateDetailModal from './TemplateDetailModal';
 import { MiniCatalogPreview, dsToPreviewStyles, templatePreviewStyles, sampleProductsFromTable } from './templatePreview';
 import useTableStore from '../../store/useTableStore';
+import { useT } from '../../i18n/useI18n';
+import { askConfirm } from '../../lib/ask';
 
 /* Collect all unique Google Fonts used by templates and preload them */
 const SYSTEM_FONTS = new Set([
@@ -104,6 +106,7 @@ function TemplateCard({ tpl, isActive, previewStyles, badge, onApply, onDetails,
 }
 
 export default function TemplatePickerPanel({ onApply, onApplyFull, onOpenSaveTemplate, documentStyles }) {
+  const tr = useT(); // `t` is the template inside the handlers below
   const tableHeaders = useTableStore((s) => s.headers);
   const tableRows = useTableStore((s) => s.rows);
   // Real products so every thumbnail previews YOUR catalog (memo: rows are stable refs).
@@ -144,8 +147,8 @@ export default function TemplatePickerPanel({ onApply, onApplyFull, onOpenSaveTe
       onApply({ ...t.styles, templateId: t.id });
     }
   }
-  function handleDelete(t) {
-    if (typeof window !== 'undefined' && !window.confirm(`Delete template "${t.name}"?`)) return;
+  async function handleDelete(t) {
+    if (!(await askConfirm({ title: tr('deleteTemplateConfirm', t.name), confirmLabel: tr('askDelete'), danger: true }))) return;
     removeTemplate(t.id);
   }
   function openSave() {

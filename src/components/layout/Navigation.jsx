@@ -12,6 +12,7 @@ import BrandSwitcher from '../workspace/BrandSwitcher';
 import Logo from '../common/Logo';
 import FeedbackButton from './FeedbackButton';
 import SectionRail from './SectionRail';
+import { askConfirm } from '../../lib/ask';
 
 function LangToggle() {
   const lang = useLang();
@@ -89,8 +90,8 @@ function ThemeToggle() {
   const themes = getAppThemes();
 
   const t = useT();
-  function deleteCustomTheme(id) {
-    if (!confirm(t('deleteThemeConfirm') || 'Delete this custom theme?')) return;
+  async function deleteCustomTheme(id) {
+    if (!(await askConfirm({ title: t('deleteThemeConfirm'), confirmLabel: t('askDelete'), danger: true }))) return;
     const next = savedCustomThemes.filter((x) => x.id !== id);
     const patch = { savedCustomThemes: next };
     if (currentId === id) patch.appThemeId = '';

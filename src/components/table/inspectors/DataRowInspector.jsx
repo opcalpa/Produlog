@@ -4,6 +4,7 @@ import { useT } from '../../../i18n/useI18n';
 import useResizable from '../../../hooks/useResizable';
 import ImageLibraryCell from '../ImageLibraryCell';
 import ImagePreviewModal from '../../images/ImagePreviewModal';
+import { askConfirm } from '../../../lib/ask';
 
 // Right-rail inspector for the Products / Data table. Shows the active
 // row's fields as a vertical form. Lifted out of TablePage so Catalog
@@ -202,8 +203,8 @@ export default function DataRowInspector({
           <button
             className="pl-mono pl-caps"
             style={{ fontSize: 10, padding: '8px 10px', border: 0, color: 'var(--warn)', background: 'transparent', cursor: 'pointer' }}
-            onClick={() => {
-              if (confirm(t('deleteRow'))) {
+            onClick={async () => {
+              if (await askConfirm({ title: t('deleteRow'), confirmLabel: t('askDelete'), danger: true })) {
                 // En handling = ett ångra-steg i tabellens historik.
                 if (selCount > 0) {
                   const { rows, setRows } = useTableStore.getState();

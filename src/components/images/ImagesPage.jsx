@@ -9,6 +9,7 @@ import ImageLibraryGuide from './ImageLibraryGuide';
 import RoleManagerModal from './RoleManagerModal';
 import { useT } from '../../i18n/useI18n';
 import RoleSelect from './RoleSelect';
+import { askText } from '../../lib/ask';
 
 export default function ImagesPage() {
   const t = useT();
@@ -27,9 +28,9 @@ export default function ImagesPage() {
   const trashCount = useImageStore((s) => s.getTrashedImages().length);
   const isTrashView = imageFilter.view === 'trash';
 
-  function handleAddFolder() {
-    const name = prompt(t('newRootFolderPrompt'));
-    if (name?.trim()) addFolder(currentFolderId || null, name.trim());
+  async function handleAddFolder() {
+    const name = await askText({ title: t('newRootFolderPrompt'), confirmLabel: t('askCreateFolder') });
+    if (name) addFolder(currentFolderId || null, name);
   }
 
   return (

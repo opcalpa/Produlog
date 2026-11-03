@@ -19,6 +19,8 @@ import { studioBackdrop } from '../../lib/enhanceImage';
 import { hasStudioRunsLeft, recordStudioRuns } from '../../lib/studioQuota';
 import { ensureFolder } from '../../lib/imageFolders';
 import { useT } from '../../i18n/useI18n';
+import { notice } from '../../lib/notice';
+import { askConfirm, askText } from '../../lib/ask';
 
 function FolderCard({ folder, onClick, onContextMenu }) {
   const t = useT();
@@ -396,15 +398,12 @@ export default function FolderView({ currentFolderId, onNavigate, onPreview, ima
   // contains a product SKU; leftovers stay for a manual eye (0 credits).
   function handleAutoLinkSkus() {
     const skus = collectSkus(headers, rows);
-    if (skus.length === 0) { alert('No SKU column found in your table — add one first.'); return; }
+    if (skus.length === 0) { notice(t('autoLinkNoSku')); return; }
     const { linked, unmatched } = autoLinkImagesBySku(skus);
     if (linked > 0) {
-      alert(`Linked ${linked} image${linked === 1 ? '' : 's'} to products by filename.`
-        + (unmatched > 0 ? ` ${unmatched} still need a SKU — tag those by hand.` : ''));
+      notice(t('autoLinkDone', linked) + (unmatched > 0 ? ' ' + t('autoLinkLeft', unmatched) : ''));
     } else {
-      alert(unmatched > 0
-        ? `No filenames matched a SKU — ${unmatched} image${unmatched === 1 ? '' : 's'} need tagging by hand.`
-        : 'All images already carry a SKU.');
+      notice(unmatched > 0 ? t('autoLinkNone', unmatched) : t('autoLinkAllDone'));
     }
   }
 
@@ -422,8 +421,8 @@ export default function FolderView({ currentFolderId, onNavigate, onPreview, ima
       for (const c of f.children) walk(c, [...segs, c.name]);
     };
     walk(folder, base);
-    if (!imgs.length) { alert(t('folderNoImagesYet') || 'This folder has no images yet.'); return; }
-    if (!window.confirm(t('buildCatalogConfirm') || 'Build a catalog from this folder? Products are set up from these images.')) return;
+    if (!imgs.length) { notice(t('folderNoImagesYet')); return; }
+    if (!(await askConfirm({ title: t('buildCatalogConfirm'), confirmLabel: t('askBuildCatalog') }))) return;
     const plan = buildIngestPlan({ images: imgs, sheets: [], others: [] }, {});
     const result = await applyIngestPlan(plan, { skipImages: true, productFolderIds: [currentFolderId] });
     useGenerationStore.getState().setDecisions(result.decisions || [], '', result.gaps || []);
@@ -433,7 +432,7 @@ export default function FolderView({ currentFolderId, onNavigate, onPreview, ima
   function handleFileUpload(files, targetFolderId) {
     const folderId = targetFolderId || currentFolderId;
     if (!folderId) {
-      alert(t('selectFolderFirst'));
+      notice(t('selectFolderFirst'));
       return;
     }
 
@@ -655,22 +654,22 @@ export default function FolderView({ currentFolderId, onNavigate, onPreview, ima
   }
 
   // eslint-disable-next-line no-unused-vars -- kept for a planned "add subfolder" action; not wired yet
-  function handleAddSubfolder() {
-    const name = prompt(t('folderNamePrompt'));
-    if (name?.trim()) addFolder(currentFolderId, name.trim());
+  async function handleAddSubfolder() {
+    const name = await askText({ title: t('folderNamePrompt'), confirmLabel: t('askCreateFolder') });
+    if (name) addFolder(currentFolderId, name);
   }
 
-  function handleRenameFolder(folderId) {
+  async function handleRenameFolder(folderId) {
     const folder = findFolder(folders, folderId);
     if (!folder) return;
-    const name = prompt(t('newNamePrompt'), folder.name);
-    if (name?.trim() && name.trim() !== folder.name) {
-      renameFolder(folderId, name.trim());
+    const name = await askText({ title: t('newNamePrompt'), value: folder.name, confirmLabel: t('askRename') });
+    if (name && name !== folder.name) {
+      renameFolder(folderId, name);
     }
   }
 
-  function handleRemoveFolder(folderId) {
-    if (confirm(t('deleteConfirm'))) {
+  async function handleRemoveFolder(folderId) {
+    if (await askConfirm({ title: t('deleteConfirm'), confirmLabel: t('askDelete'), danger: true })) {
       removeFolder(folderId);
       if (currentFolderId === folderId) onNavigate(null);
     }
@@ -738,8 +737,8 @@ export default function FolderView({ currentFolderId, onNavigate, onPreview, ima
   function handleRestore(id) {
     restoreImage(id);
   }
-  function handlePermanentDelete(id) {
-    if (!window.confirm(t('deleteForeverConfirm'))) return;
+  async function handlePermanentDelete(id) {
+    if (!(await askConfirm({ title: t('deleteForeverConfirm'), confirmLabel: t('askDeleteForever'), danger: true }))) return;
     removeImage(id);
   }
 
@@ -1240,9 +1239,9 @@ export default function FolderView({ currentFolderId, onNavigate, onPreview, ima
           <h3 className="text-base font-semibold text-gray-700 mb-1">{t('noFoldersYet')}</h3>
           <p className="text-sm text-gray-400 mb-4 max-w-xs text-center">{t('noFoldersDesc')}</p>
           <button
-            onClick={() => {
-              const name = prompt(t('newRootFolderPrompt'));
-              if (name?.trim()) addFolder(null, name.trim());
+            onClick={async () => {
+              const name = await askText({ title: t('newRootFolderPrompt'), confirmLabel: t('askCreateFolder') });
+              if (name) addFolder(null, name);
             }}
             className="px-4 py-2 text-sm bg-gray-900 text-white rounded-lg hover:bg-gray-800 font-medium flex items-center gap-1.5"
           >

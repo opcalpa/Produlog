@@ -8,6 +8,7 @@ import ProfilePage from './components/profile/ProfilePage';
 import ProfileDrawer from './components/profile/ProfileDrawer';
 import SpotlightOverlay from './components/layout/SpotlightOverlay';
 import NoticeHost from './components/common/NoticeHost';
+import DialogHost from './components/common/DialogHost';
 import AssistantWidget from './components/assistant/AssistantWidget';
 import BrandIngestOverlay from './components/ingest/BrandIngestOverlay';
 import OnboardingWizard from './components/onboarding/OnboardingWizard';
@@ -346,6 +347,7 @@ export default function App() {
       {!bare && <PanelBoundary label="brand-ingest" silent><BrandIngestOverlay /></PanelBoundary>}
       <SpotlightOverlay />
       <NoticeHost />
+      <DialogHost />
     </div>
   );
 }

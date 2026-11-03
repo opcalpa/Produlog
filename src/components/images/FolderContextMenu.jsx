@@ -2,6 +2,8 @@ import { useState, useRef, useEffect } from 'react';
 import useImageStore from '../../store/useImageStore';
 import { IMAGE_ROLES, resolveRole } from '../../utils/imageAnalyzer';
 import { useT } from '../../i18n/useI18n';
+import { notice } from '../../lib/notice';
+import { askConfirm, askText } from '../../lib/ask';
 
 export default function FolderContextMenu({ folderId, position, onClose, onNavigate }) {
   const t = useT();
@@ -43,8 +45,8 @@ export default function FolderContextMenu({ folderId, position, onClose, onNavig
     }
   }
 
-  function handleDelete() {
-    if (confirm(t('deleteFolderConfirm', folder?.name))) {
+  async function handleDelete() {
+    if (await askConfirm({ title: t('deleteFolderConfirm', folder?.name), confirmLabel: t('askDelete'), danger: true })) {
       removeFolder(folderId);
       onClose();
     }
@@ -61,15 +63,14 @@ export default function FolderContextMenu({ folderId, position, onClose, onNavig
     const n = applyFolderDefaults(folderId, mode);
     onClose();
     if (n > 0) {
-      // eslint-disable-next-line no-alert
-      alert(mode === 'overwrite' ? t('appliedOverwrite', n) : t('appliedFill', n));
+      notice(mode === 'overwrite' ? t('appliedOverwrite', n) : t('appliedFill', n));
     }
   }
 
-  function handleNewSubfolder() {
-    const name = prompt(t('subfolderNamePrompt'));
-    if (name?.trim()) {
-      addFolder(folderId, name.trim());
+  async function handleNewSubfolder() {
+    const name = await askText({ title: t('subfolderNamePrompt'), confirmLabel: t('askCreateFolder') });
+    if (name) {
+      addFolder(folderId, name);
       onClose();
     }
   }

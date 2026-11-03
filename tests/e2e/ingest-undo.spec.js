@@ -81,8 +81,9 @@ test('gäst: "Återställ demodata" fungerar UTAN snapshot — golvet för att k
   // att byta till ett annat demo-brand och tillbaka — vilket ingen hittar.
   await expect(page.getByRole('button', { name: /Ångra inläsningen|Undo import/ })).toHaveCount(0);
 
-  page.once('dialog', (d) => d.accept());
+  page.on('dialog', () => { throw new Error('ingen systemruta ska visas'); });
   await page.getByRole('combobox', { name: /Demo brand|Demo-brand/ }).selectOption('__restore__');
+  await page.locator('[data-dialog-confirm]').click();
 
   await expect(page.locator(NAME).filter({ hasText: MAJA }).first()).toBeVisible({ timeout: 45_000 });
   await expect(page.locator(NAME).filter({ hasText: 'ZZIMPORT900' })).toHaveCount(0);

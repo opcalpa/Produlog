@@ -7,6 +7,7 @@ import { clearIngestSnapshot } from '../../lib/ingestSnapshot';
 import { clearGuestClaim, hasClaimableGuestWork } from '../../lib/guestClaim';
 import { trackActivation, FUNNEL } from '../../lib/activation';
 import { listGuestBrands, activateGuestBrand, leaveGuestBrand, activeGuestBrand, guestBrandLabel, GUEST_BRANDS_EVENT } from '../../lib/guestBrands';
+import { askConfirm } from '../../lib/ask';
 
 // Sentinelvärde, inte ett brand-id: väljaren är den enda menyn en gäst har, och
 // "tillbaka till demot" hör hemma bredvid "byt demo" snarare än i en egen knapp
@@ -41,7 +42,7 @@ export default function DemoBanner() {
   // att byta till Nordbrenn och tillbaka — vilket ingen hittar. Mätt live i en
   // investerardemo 2026-08-26. Reseeden ligger nu som ett EGET val i samma meny,
   // med en bekräftelse eftersom den kastar det gästen läst in.
-  function switchBrand(id) {
+  async function switchBrand(id) {
     if (!id) return;
     if (id === selected) return;
 
@@ -55,7 +56,7 @@ export default function DemoBanner() {
     if (id === RESTORE) {
       // Bekräftelsen FÖRST. Ett tidigt `leaveGuestBrand()` här hade kastat
       // gästen ur sin egen butik även när hon svarade Avbryt.
-      if (!window.confirm(t('demoRestoreConfirm'))) return;
+      if (!(await askConfirm({ title: t('demoRestoreConfirm'), confirmLabel: t('askRestoreDemo'), danger: true }))) return;
       trackActivation(FUNNEL.DEMO_RESTORE, { brand: current || null });
       // Reload ÄR reseeden: DemoPage:s bootstrap kör enterGuestMode, och utan
       // gäst-claimen tar den seed-vägen i stället för keepExistingWork-vägen.

@@ -5,6 +5,7 @@ import { flushPendingSaves } from '../../lib/cloudStorage';
 import { useT } from '../../i18n/useI18n';
 import { getBrandColor, getBrandInitial } from './brandColor';
 import { brandName as resolveBrandName, brandLogo as resolveBrandLogo } from './brandDisplay';
+import { askConfirm } from '../../lib/ask';
 
 export default function ManageBrandsModal({ onClose }) {
   const t = useT();
@@ -33,7 +34,7 @@ export default function ManageBrandsModal({ onClose }) {
 
   async function handleRemove(team) {
     if (!canRemove) return;
-    const ok = window.confirm(t('brandSwitcherRemoveConfirm', nameOf(team)));
+    const ok = await askConfirm({ title: t('brandSwitcherRemoveConfirm', nameOf(team)), confirmLabel: t('askDeleteForever'), danger: true });
     if (!ok) return;
     const wasActive = team.id === activeId;
     await flushPendingSaves();
