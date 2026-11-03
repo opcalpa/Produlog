@@ -177,6 +177,24 @@ export async function onRequestPost({ request, env }) {
       })));
     }
 
+    // 🔑 BE OM JPEG FÖR BILDER (Calle 2026-11-03: vanbruun-PDF:en vägde 4,8 MB
+    // för fem sidor). Chrome annonserar `image/avif,image/webp` och moderna
+    // bildservrar (vanbruun, Shopify CDN, imgix `auto=format`) svarar då med
+    // WebP. En PDF kan inte bära WebP, så Chrome avkodade varje bild och
+    // bäddade in den FÖRLUSTFRITT: 300–700 kB per produktbild i stället för
+    // ~80 kB. Mätt: samma vanbruun-adress ger image/webp 39 kB med Chromes
+    // Accept och image/jpeg 80 kB med `image/jpeg`. En JPEG bäddas in som den är.
+    // Bara bildbegäranden rörs; dokument, skript och typsnitt går orörda.
+    await page.setRequestInterception(true);
+    page.on('request', (req) => {
+      if (req.isInterceptResolutionHandled?.()) return;
+      if (req.resourceType() === 'image') {
+        req.continue({ headers: { ...req.headers(), accept: 'image/jpeg,image/png;q=0.9,image/*;q=0.5,*/*;q=0.1' } }).catch(() => {});
+      } else {
+        req.continue().catch(() => {});
+      }
+    });
+
     // Viewport at A4 96dpi — keeps measured layout consistent with the on-screen preview.
     await page.setViewport({ width: 794, height: 1123, deviceScaleFactor: 2 });
 

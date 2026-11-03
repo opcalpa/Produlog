@@ -25,6 +25,7 @@ import { furnitureColor } from '../../utils/contrast';
 import PageElementsOverlay from './PageElementsOverlay';
 import { rowAnchorPageId } from '../../lib/rowAnchorPages';
 import { chapterInk } from './CategoryHeader';
+import { specialPageHasContent } from '../../lib/specialPageContent';
 
 const MM_TO_PX = 3.78;
 const PAGE_GAP = 32;
@@ -242,6 +243,16 @@ export default function DocumentPreview({
 }) {
   const t = useT();
   const brandLogo = useProfileStore((s) => s.brandLogo);
+  // Det specialsidornas innehåll avgörs av (specialPageHasContent).
+  const seasonTitle = useProfileStore((s) => s.seasonTitle);
+  const seasonSubtitle = useProfileStore((s) => s.seasonSubtitle);
+  const seasonImage = useProfileStore((s) => s.seasonImage);
+  const brandStoryText = useProfileStore((s) => s.brandStory);
+  const brandImageSrc = useProfileStore((s) => s.brandImage);
+  const brandNameText = useProfileStore((s) => s.brandName);
+  const pageProfile = useMemo(() => ({
+    seasonTitle, seasonSubtitle, seasonImage, brandStory: brandStoryText, brandImage: brandImageSrc, brandName: brandNameText,
+  }), [seasonTitle, seasonSubtitle, seasonImage, brandStoryText, brandImageSrc, brandNameText]);
   const widthPx = size.width * MM_TO_PX;
   const heightPx = size.height * MM_TO_PX;
   // Clamp the page margin so it can never crush the printable area below a
@@ -439,13 +450,16 @@ export default function DocumentPreview({
         }
       } else if (entry.type === 'special') {
         const page = specialPages[entry.id];
-        if (page && page.enabled) {
+        // I export (PDF, delningslänk, presentation) skrivs en tänd men TOM
+        // kollektions-/berättelsesida aldrig ut: i redigeraren bär den en
+        // uppmaning att fyllas i, i ett utskick vore den en blank sida.
+        if (page && page.enabled && (!bareMode || specialPageHasContent(page, pageProfile))) {
           result.push({ type: 'special', page });
         }
       }
     }
     return result;
-  }, [pageOrder, specialPages, pages, oversizedPages]);
+  }, [pageOrder, specialPages, pages, oversizedPages, bareMode, pageProfile]);
 
   // Build category → page number map for TOC (both primary and subcategory)
   const categoryPageMap = useMemo(() => {

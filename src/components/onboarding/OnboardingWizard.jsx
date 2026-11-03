@@ -21,6 +21,7 @@ import { captureSiteDesign, importWithFloor, noteImportSource } from '../../lib/
 import { adoptSiteLogo, seedPageHeader, adoptSiteCoverImage, rememberSiteImages, fetchSiteStory, adoptSiteStoryAndContact } from '../../lib/afterImport';
 import useGuestModal from '../../store/useGuestModal';
 import { startOwnStoreBrand } from '../../lib/guestBrands';
+import { specialPageHasContent } from '../../lib/specialPageContent';
 import { inferColumnTypes } from '../../utils/inferColumnTypes';
 import { mirrorCsvImagesToLibrary } from '../../utils/mirrorCsvImages';
 import { resolveVibe } from '../../agent/vibeRules';
@@ -1990,16 +1991,8 @@ export default function OnboardingWizard({ onComplete, demoMode = false }) {
       // profil, och det är profilen sidorna hämtar sitt innehåll ur. Frågar
       // sidan om innehåll, aldrig var datat kom ifrån — en butiksimport,
       // en CSV och en framtida Drive-mapp gallras likadant.
-      useCatalogPageStore.getState().pruneEmptySpecialPages((page) => {
-        const p = useProfileStore.getState();
-        // Bara de två sidtyper vars renderare faktiskt visar en tomrums-text
-        // (SeasonContent:113, BrandIntroContent). Övriga bär alltid något:
-        // innehållsförteckningen genereras ur kategorierna, baksidan ur
-        // kontaktuppgifterna.
-        if (page.type === 'season') return !!(p.seasonTitle || p.seasonSubtitle || p.seasonImage);
-        if (page.type === 'brand') return !!(p.brandStory || p.brandImage);
-        return true;
-      });
+      // Samma regel som exporten använder (specialPageContent.js).
+      useCatalogPageStore.getState().pruneEmptySpecialPages((page) => specialPageHasContent(page, useProfileStore.getState()));
       // Hand the conductor's decisions + the vibe to the catalog review rail
       // (the vibe feeds the optional "Refine with AI" action there).
       useGenerationStore.getState().setDecisions(decisions || [], effVibe || '');
