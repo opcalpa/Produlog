@@ -11214,7 +11214,7 @@ gemensam toast; `notice()` + `NoticeHost` (i båda träden, App och DemoPage) ä
 
 ---
 id: lib-no-native-prompts
-status: todo
+status: done
 priority: P2
 tags: [images, ui, copy]
 created: 2026-11-01
@@ -11225,6 +11225,16 @@ först"), `:679-697` (byt namn, ta bort), `:1264`, `FolderContextMenu.jsx:47-70`
 `ImageContextMenu.jsx:84-96` (bakgrundsfel). Engelska texter i flera.
 **Fix:** samma `ConfirmDialog`/inline-namnfält som tabellen har; resultat som toast, inte alert.
 **End user:** inga grå systemrutor mitt i appen.
+**Utfall 2026-11-03 (Opus):** receptet föll på antalet: 21 systemrutor i appen, inte tio (13 i
+Bilder, resten i tabell, katalog, mallar, varumärken och demots "Återställ demodata"). Alla bytta.
+Frågor går via `askConfirm`/`askText` i `src/lib/ask.js` (promise; utan värd = avbrutet, aldrig
+hängande) och ritas av `DialogHost` i BÅDA träden med tabellens `ConfirmDialog`, som fått ett
+namnfält (`field`). Resultat går till `notice()`. Engelska hårdkodade rader (auto-länkning,
+URL-import, mallradering, katalogradering) fick nycklar på en+sv. Fynd på vägen: `ConfirmDialog`
+körde handlingen TVÅ gånger när Enter trycktes på en fokuserad knapp (knappens klick + dokumentets
+Enter); nu hoppar dokumentlyssnaren över knappar. Test: `tests/unit/ask.test.js` (3),
+`tests/e2e/library-no-native-prompts.spec.js` (2, faller på varje systemruta);
+`ingest-undo` klickar nu appens dialog i stället för att acceptera en systemruta.
 
 ---
 id: lib-product-first
