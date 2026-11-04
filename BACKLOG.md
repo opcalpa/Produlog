@@ -11026,12 +11026,14 @@ gästlänk (följer gästarbetets 30 dagar?), och att claimen tar med länken ti
 
 ---
 id: adopt-pricing-page-truth
-status: todo
+status: done
 priority: P2
 tags: [growth, copy, trust]
 created: 2026-11-01
 ---
 ## Prissidan säger "gratis under betan", inte nivåer koden inte har
+**✅ KLART 2026-11-04 (Opus).** Nivåkorten borta. Sidan säger "Kostnadsfritt under betan", två listor (utan konto / med konto) skrivna ur grindtabellen i kommersiell-modell §6, ett stycke "Efter betan" (vi frågar innan något ändras, ingenting dras utan ja) och mejlfältet "Skulle du betala för det här?" som enda promotade handling. En + sv via `useLang()`, copy i komponenten som landingCopy. Botten lyfts med `--consent-h`. PostHog `pricing_intent` bär `lang` i stället för nivå; `pricing_tier_click` finns inte längre. **Obs:** byggs `adopt-guest-share-link` ska raden "Dela katalogen med en länk" flyttas till utan konto.
+
 `src/components/auth/PricingPage.jsx` lovar Studio €15 "ett varumärke" och Team €49 "flera
 varumärken". Koden ger alla två varumärken och obegränsat med kataloger, och affärsplanen säger
 169/549/2 190 kr. Tre sanningar.
