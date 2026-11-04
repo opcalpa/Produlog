@@ -121,11 +121,15 @@ export function buildCatalogSnapshot() {
 // link renders wholesale prices / an order column while the editor state
 // stays untouched. Per-link, reversible, additive.
 function applyLinesheetPatch(snapshot, settings) {
-  if (!snapshot?.catalog || (!settings.wholesalePrices && !settings.orderColumn)) return snapshot;
+  const hasLink = typeof settings.linkProducts === 'boolean';
+  if (!snapshot?.catalog || (!settings.wholesalePrices && !settings.orderColumn && !hasLink)) return snapshot;
   snapshot.catalog.documentStyles = {
     ...snapshot.catalog.documentStyles,
     ...(settings.wholesalePrices ? { priceMode: 'wholesale' } : {}),
     ...(settings.orderColumn ? { showOrderColumn: true, orderColumnLabel: settings.orderColumnLabel || 'Qty' } : {}),
+    // Ägarens val "varje produkt leder till din butik" (share-product-links-to-shop).
+    // Bor i länkens ögonblicksbild som grossistflaggorna: per länk, editorn orörd.
+    ...(hasLink ? { shareLinkProducts: settings.linkProducts } : {}),
   };
   return snapshot;
 }
@@ -201,10 +205,15 @@ export async function listMyShares() {
 // Viewer analytics — per-LINK, never per-person (privacy decision 2026-07-23):
 // no cookies/fingerprinting; session is a random per-tab key so the owner can
 // count unique visits without identifying anyone. Fire-and-forget.
-export function logShareEvent(id, kind, page = null, session = null) {
+export function logShareEvent(id, kind, page = null, session = null, target = null) {
+  // Felet sväljs i prod (en mätning får aldrig störa läsaren), men syns i dev:
+  // `badge_click` föll tyst i två månader (kort `share-badge-click-never-recorded`).
+  const onError = (e) => { if (import.meta.env?.DEV) console.warn('[share] log_share_event', kind, e); };
   supabase
-    .rpc('log_share_event', { p_id: id, p_kind: kind, p_page: page, p_session: session })
-    .then(() => {}, () => {});
+    // p_target skickas bara när det finns: då träffar open/page_view även en
+    // äldre fyrargumentsversion av funktionen (deploy-ordningen kan inte fälla dem).
+    .rpc('log_share_event', { p_id: id, p_kind: kind, p_page: page, p_session: session, ...(target ? { p_target: target } : {}) })
+    .then(({ error } = {}) => { if (error) onError(error); }, onError);
 }
 
 // Owner-only aggregates for one link:
