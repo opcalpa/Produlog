@@ -12007,6 +12007,17 @@ släpper ingenting. Test: `tests/unit/previousImportRelease.test.js` (9).
 **End user:** varje ny butik får sin egen logga och bild på omslaget, inte förra butikens.
 
 ---
+id: demo-picker-language
+status: done
+priority: P2
+tags: [i18n, wow, copy]
+created: 2026-11-04
+---
+## /demo-väljaren var hårdkodad engelska under en svensk cookie-banner
+**✅ KLART 2026-11-04 (Opus), hittat i förbifarten.** Samma klass som landningssidan (`wow-landing-language-split`): DemoBrandPicker hade ingen i18n. Nu en COPY-tabell en+sv via `useLang()`, som landingCopy. Ingressens "Nothing is saved" stod inte längre (gästarbetet sparas i 30 dagar sedan `adopt-guest-work-30-days`) och ersattes med det som är sant: "Vi läser bara din butik, ingenting i den ändras." Varumärkenas egna beskrivningar (`BRAND_INDEX.blurb`) står kvar på engelska som innehåll. Verifierat med Playwright i sv-SE och en-US. **WOW-grinden:** inget nytt element, samma ordning, bara språket.
+**End user:** en svensk besökare möter svenska från landningssidan hela vägen in i demot.
+
+---
 id: guest-quota-message-language
 status: done
 priority: P2
