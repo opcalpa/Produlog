@@ -20,6 +20,9 @@ export { userIdFromAuth } from "./guards.js";
 export interface UsageLimits {
   dailyPerUser: number;
   monthlyGlobal: number;
+  /** Fönstret för `dailyPerUser` i ms. Utelämnat = ett dygn (alla befintliga
+   *  funktioner). Gästens delningslänk: 7 dygn, 1 länk (Calle 2026-11-04). */
+  windowMs?: number;
 }
 
 /**
@@ -122,7 +125,7 @@ export async function checkGuestUsage(
   guestKey: string,
   limits: UsageLimits,
 ): Promise<{ error: string; status: number } | null> {
-  const dayAgo = new Date(Date.now() - 24 * 3600 * 1000).toISOString();
+  const dayAgo = new Date(Date.now() - (limits.windowMs ?? 24 * 3600 * 1000)).toISOString();
   const monthAgo = new Date(Date.now() - 30 * 24 * 3600 * 1000).toISOString();
 
   const [guestRes, globalRes] = await Promise.all([
