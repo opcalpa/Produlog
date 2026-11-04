@@ -11016,6 +11016,11 @@ tags: [growth, guest, share, loop]
 created: 2026-11-01
 ---
 ## Gästen kan skapa en delningslänk
+**⏸ MÄTT 2026-11-04 (Opus), väntar på formbeslut. Inte byggt.** `shared_catalogs.owner_id` är `uuid not null references auth.users`, RLS är ägarbunden (`auth.uid() = owner_id`) och skapandet går via en RPC som läser `auth.uid()`. Gästen har ingen auth-identitet alls (ingen `signInAnonymously` i kodbasen). Två vägar:
+- **A. Anonym Supabase-inloggning för gästen** (aktiveras i Auth-inställningarna). Gästen får en riktig `auth.uid()`, tabellen och RLS är oförändrade, och claimen blir `updateUser({ email })` som behåller samma uid: länken följer med av sig själv. Kostnad: varje gäst blir en rad i auth.users (städjobb för anonyma konton äldre än 30 dagar), och captcha/IP-tak krävs mot massregistrering. Rör ALLA gästytor, inte bara delningen, så det är ett arkitekturbeslut.
+- **B. Edge-funktion `create-guest-share`** med service role: `owner_id` blir nullbar + kolumn `guest_key` (samma id som `pl-guest-claim`), IP-tak som importerna (`edge_fn_usage`), utgång 30 dagar, och claimen flyttar raderna till kontot. Smalare, men en andra skrivväg in i tabellen och en ny claim-gren.
+Rekommendation: B för testet (kortet är en hypotes med läsdatum, och A är för stort för ett test). Beslutet hör till omdömesmodellen eller Calle. Supabase-MCP:n för produlog var nere 2026-11-04, så prod-schemat är läst ur repots SQL, inte ur databasen.
+
 I dag kräver länken konto (`SharePanel.jsx:276`). Länken är den enda yta där en användare blir en
 kanal (bibeln kap 6): mottagaren ser "gjord med Produlog".
 **Hypotes, inte bevis:** länken är mätt som vitamin (4 länkar totalt, intervjukit §6). Bygg den
