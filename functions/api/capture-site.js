@@ -618,10 +618,26 @@ export const TILE_PROBE = `(() => {
     }
     try { return new URL(best, location.href).href; } catch { return best; }
   };
+  // Länkens text bit för bit: innerText limmar ihop syskon utan mellanrum
+  // ("Hide & Seek" + "RFID safe" → "Hide & SeekRFID safe", bellroy 2026-11-04).
+  // Märkningar (NEW, SALE, -20 %) som egna bitar sållas bort.
+  const textOf = (a) => {
+    const parts = [];
+    const w = document.createTreeWalker(a, NodeFilter.SHOW_TEXT);
+    let x;
+    while ((x = w.nextNode())) {
+      const s = (x.textContent || '').replace(/\\s+/g, ' ').trim();
+      const pe = x.parentElement;
+      if (!s || BADGE.test(s) || PRICE.test(s)) continue;
+      if (pe && pe.closest('[hidden],[aria-hidden="true"]')) continue;
+      parts.push(s);
+    }
+    return parts.join(' ').replace(/\\s+/g, ' ').trim();
+  };
   const nameIn = (el, href) => {
     for (const a of el.querySelectorAll('a[href]')) {
       if (keyOf(a.href) !== href) continue;
-      const t = (a.innerText || '').replace(/\\s+/g, ' ').trim();
+      const t = textOf(a);
       if (t && /[a-zåäöæøü]{2}/i.test(t) && !PRICE.test(t) && !BADGE.test(t) && t.length <= 90) return t;
     }
     const h = el.querySelector('h1,h2,h3,h4,h5,[class*="title" i],[class*="name" i]');

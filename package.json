@@ -23,7 +23,8 @@
     "test:e2e": "playwright test",
     "test:guards": "node --test tests/edge-guards.test.mjs tests/auto-tagged.test.mjs tests/deletion-plan.test.mjs",
     "test:unit": "vitest run",
-    "eval:image-analysis": "node evals/image-analysis/run.mjs"
+    "eval:image-analysis": "node evals/image-analysis/run.mjs",
+    "probe:floor": "node tools/listing-probe.mjs --check"
   },
   "lint-staged": {
     "{src,tools,functions,tests}/**/*.{js,jsx,mjs}": "eslint --max-warnings 0 --no-warn-ignored"
