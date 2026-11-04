@@ -2402,6 +2402,32 @@ created: 2026-11-04
 **CTO:** utan den raden finns ingen siffra på loopen alls; allt annat i delningen vilar på en förhoppning.
 
 ---
+id: share-product-links-to-shop
+status: todo
+priority: P2
+tags: [growth, share, plg, ingest]
+created: 2026-11-04
+---
+## Delad katalog: varje produkt leder till sin sida i varumärkets butik
+**Fable-dom 2026-11-04, svaret på "ska man kunna shoppa direkt i länkkatalogen?":** ingen kassa (varje varumärke vi mött har en, och en andra kassa konkurrerar med deras egen om ordern), ingen B2B-order (parkerad i `share-review-loop` tills ett samtal ber om det), men **ja till att katalogen leder till kassan som redan finns**.
+**Mätt i koden (Explore 2026-11-04):** kolumnen `Produktlänk` fylls av ALLA importvägar: Shopify `${origin}/products/${handle}` (`src/agent/sourceAdapters/storeProducts.js:48`), WooCommerce `permalink` (`:69`), JSON-LD `url`/`offers.url` med sidans adress som reserv (`:181`, `storeCascade.js:380-391`), feed `link` (`googleFeed.js:31`). Typen tvingas till `text` (`googleFeed.js:73-77`). Ingen renderare i `src/components/catalog/` har ett enda `<a href>`; den enda länken i delningsvyn är badgen (`ShareViewer.jsx:261`). Kolumntyperna (`ColumnHeaderMenu.jsx:108-117`) saknar `url`/`link`. Så: datan finns i varje importerad katalog, och ingen kan klicka på den.
+**Exakt fix (additivt, bara i delningsvyn):**
+1. `CatalogPage` får en prop `productHref(row) → string|null` (default null = inget ändras). Bara `ShareViewer` skickar den: `(row) => validHttp(row.cells[produktlänkIdx])`. Redigeringen, PDF:en och `forceBare` utan prop renderas exakt som i dag. MÄT FÖRST att PDF-rendreringen (`render-pdf`) inte går via ShareViewer; om den gör det måste propen stängas på print-vägen.
+2. De tre renderarna (PreviewGrid, PreviewCards, PreviewEditorial) sveper produktbilden + namnet i `<a href target="_blank" rel="noopener noreferrer" data-product-link>` när `productHref(row)` finns. Ingen ny stil utom `cursor: pointer`; inga understrykningar, inga ikoner. Hela kortet är länken, som i en webbutik.
+3. Mätning i `share_events`: ny kind `product_click` i samma migrering som `badge_click` (`share-badge-click-never-recorded`), plus kolumn `target text` (länkens host+path, max 200 tecken; per LÄNK, aldrig per person). `get_share_stats` får `top_products: [{target, clicks}]` (topp 5). SharePanel visar "{n} klick vidare till butiken" och de fem mest klickade.
+4. Ägarens val i SharePanel: en rad "Varje produkt leder till din butik (öppnas i ny flik)", på som standard när katalogen visar konsumentpriser, **av som standard i grossistläget** (`wholesalePriceColumnIndex`: en återförsäljare ska inte landa på konsumentpriset). Sparas som `link_products boolean` på `shared_catalogs` (migrering), läses av `get_share`. Raden visas bara när minst en rad bär en giltig Produktlänk; gäst ser raden låst med kontokroken från `adopt-guest-share-link`.
+5. Kolumndoktorn: `Produktlänk` förblir `text`; ingen ny kolumntyp byggs för detta (den skulle kräva kontroller i inspektorn enligt handarbetsgrinden utan att någon bett om dem). Härledningen sker på kolumnNAMNET + giltig http-adress i cellen, samma regel som `imageUrlsOf`.
+**Upptäckt (plg-grind):**
+- Yta: SharePanels inställningar när länken skapas, och statistikraden efteråt.
+- Gest: "Varje produkt leder till din butik (öppnas i ny flik)".
+- Tänds när: `rows.some(r => isHttp(r.cells[produktlänkIdx]))`.
+- Mäts: `share_events {kind:'product_click', target}` → `top_products` i get_share_stats; `plg_card` behövs inte, raden ÄR ytan.
+**WOW-grinden:** inget på en förstavy; delningsvyn får ett beteende (klick), inget nytt element.
+**End user (mottagaren):** "fin tröja" → klick → varumärkets vanliga butik, där kassan redan finns.
+**End user (ägaren):** ser vilka produkter mottagarna klickade på: första siffran som säger om katalogen säljer.
+**CTO:** noll ny infrastruktur, ingen betalning, inga returer; mätningen bygger på samma migrering som den döda badge-räknaren. Ordning: efter `share-badge-click-never-recorded`, oberoende av gästlänksbeslutet.
+
+---
 id: share-review-loop
 status: todo
 priority: P3
