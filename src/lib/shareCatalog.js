@@ -243,3 +243,91 @@ export async function getSharedCatalog(id, password) {
   const row = Array.isArray(data) ? data[0] : data;
   return row; // { snapshot, title, recipient_name, show_powered_by } | null on bad password
 }
+
+// ── Gästens delningslänk (kort `adopt-guest-share-link`) ──────────────────
+//
+// Calles beslut 2026-11-04: gästlänk utan konto · badgen alltid på · 1 länk
+// per vecka. Gästen har ingen auth-identitet, så länken skrivs av edge-
+// funktionen create-guest-share och knyts till en slumpad nyckel som bara den
+// här webbläsaren känner. Nyckeln är beviset vid claimen (claim_guest_shares)
+// och vid gästens enda statistik (öppningarna).
+//
+// Lagras i en egen nyckel, inte i `pl-guest-claim`: claimen skrivs om vid
+// varje import (markGuestWork) och rensas när arbetet adopteras, medan länken
+// ska kunna tas över även om gästen aldrig importerat något eget.
+
+const GUEST_SHARE_KEY = 'pl-guest-share';
+const FN_URL = import.meta.env.VITE_SUPABASE_URL;
+const FN_ANON = import.meta.env.VITE_SUPABASE_ANON_KEY;
+
+/** { key, links: [{ id, url, expiresAt, at }] } — skapas vid första läsning. */
+export function readGuestShare() {
+  let state = null;
+  try { state = JSON.parse(localStorage.getItem(GUEST_SHARE_KEY) || 'null'); } catch { state = null; }
+  if (!state || typeof state.key !== 'string' || state.key.length < 16) {
+    let key = '';
+    try { key = crypto.randomUUID(); } catch { key = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}-g`; }
+    state = { key, links: [] };
+    try { localStorage.setItem(GUEST_SHARE_KEY, JSON.stringify(state)); } catch { /* blockerad lagring */ }
+  }
+  if (!Array.isArray(state.links)) state.links = [];
+  // Utgångna länkar visas inte (de lever 30 dagar).
+  state.links = state.links.filter((l) => !l.expiresAt || Date.parse(l.expiresAt) > Date.now());
+  return state;
+}
+
+function writeGuestShare(state) {
+  try { localStorage.setItem(GUEST_SHARE_KEY, JSON.stringify(state)); } catch { /* blockerad lagring */ }
+}
+
+/**
+ * Gästen publicerar. Returnerar { id, url, expiresAt } eller { error, reason }.
+ * `reason: 'guest-share-quota'` = veckans länk är redan gjord.
+ */
+export async function publishGuestCatalog(settings = {}) {
+  const state = readGuestShare();
+  let res;
+  try {
+    res = await fetch(`${FN_URL}/functions/v1/create-guest-share`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${FN_ANON}`, apikey: FN_ANON },
+      body: JSON.stringify({
+        guestKey: state.key,
+        title: settings.title || 'Catalog',
+        ogTitle: settings.ogTitle || null,
+        snapshot: buildCatalogSnapshot(),
+      }),
+    });
+  } catch {
+    return { error: 'offline', reason: 'offline' };
+  }
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok || !data.id) {
+    return { error: data.error || `Servern svarade ${res.status}.`, reason: data.reason || (res.status === 429 ? 'guest-share-quota' : 'unavailable') };
+  }
+  const link = { id: data.id, url: `${window.location.origin}/share/${data.id}`, expiresAt: data.expiresAt || null, at: Date.now() };
+  writeGuestShare({ ...state, links: [link, ...state.links] });
+  return link;
+}
+
+/** Öppningarna för gästens länk (null om nyckeln inte stämmer). */
+export async function getGuestShareOpens(id) {
+  const { key } = readGuestShare();
+  const { data, error } = await supabase.rpc('get_guest_share_opens', { p_id: id, p_guest_key: key });
+  if (error) throw error;
+  return typeof data === 'number' ? data : (data == null ? null : Number(data));
+}
+
+/**
+ * Efter registreringen: kontot tar över gästens länkar. Adressen ändras inte.
+ * Returnerar antalet övertagna länkar. Rör ingenting om gästen aldrig delat.
+ */
+export async function claimGuestShares() {
+  let state = null;
+  try { state = JSON.parse(localStorage.getItem(GUEST_SHARE_KEY) || 'null'); } catch { state = null; }
+  if (!state?.key || !Array.isArray(state.links) || state.links.length === 0) return 0;
+  const { data, error } = await supabase.rpc('claim_guest_shares', { p_guest_key: state.key });
+  if (error) return 0;
+  try { localStorage.removeItem(GUEST_SHARE_KEY); } catch { /* ignore */ }
+  return Number(data) || 0;
+}

@@ -26,12 +26,13 @@ const COPY = {
     guest: [
       'Paste your shop address and get a catalog',
       'Download it as a PDF',
+      'Send it as a link, one a week, valid for 30 days',
       'Your work stays in this browser for 30 days',
     ],
     memberTitle: 'With a free account',
     member: [
       'Your work is saved to your account, on every device',
-      'Share the catalog with a link',
+      'Share as many links as you like, with password and no end date',
       'Upload your own images and match the design to your site',
       'Two brands, as many catalogs as you like',
       'Kaisa and the image tools have a daily limit per account',
@@ -56,12 +57,13 @@ const COPY = {
     guest: [
       'Klistra in din butiksadress och få en katalog',
       'Ladda ner den som PDF',
+      'Skicka den som en länk, en i veckan, som gäller i 30 dagar',
       'Arbetet ligger kvar i den här webbläsaren i 30 dagar',
     ],
     memberTitle: 'Med ett kostnadsfritt konto',
     member: [
       'Arbetet sparas i ditt konto, på alla dina enheter',
-      'Dela katalogen med en länk',
+      'Dela hur många länkar du vill, med lösenord och utan slutdatum',
       'Ladda upp egna bilder och matcha designen mot din sajt',
       'Två varumärken, hur många kataloger som helst',
       'Kaisa och bildverktygen har ett dagligt tak per konto',

@@ -4,6 +4,7 @@ import LandingPage from './LandingPage'
 import { trackActivation, ACTIVATION } from '../../lib/activation'
 import { captureAttribution, readAttribution } from '../../lib/attribution'
 import { claimGuestWorkspace, readGuestClaim } from '../../lib/guestClaim'
+import { claimGuestShares } from '../../lib/shareCatalog'
 import { getActiveWorkspaceId } from '../../lib/workspaceKey'
 import { notice } from '../../lib/notice'
 import useI18nStore from '../../i18n/useI18n'
@@ -75,6 +76,12 @@ export default function AuthGuard({ children }) {
             // workspace id exists, otherwise the claim would persist straight
             // back into the unprefixed guest keys it just read from.
             adoptGuestWorkAfterWorkspaceReady()
+            // Gästens delningslänkar följer med till kontot (adopt-guest-share-link).
+            // Oberoende av arbetsclaimen: en gäst kan ha delat en demokatalog utan
+            // att ha importerat något eget. Adressen ändras inte.
+            claimGuestShares().then((n) => {
+              if (n > 0) { try { window.posthog?.capture?.('guest_share_claimed', { links: n }) } catch { /* consent off */ } }
+            }).catch(() => {})
           }
         }
       }

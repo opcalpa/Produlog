@@ -29,6 +29,16 @@ export function buildAttribution({ search = '', referrer = '', pathname = '/', n
     const v = params.get(k);
     if (v) snap[k] = v.slice(0, 120);
   });
+  // Vägen in via en delad katalog (badgen: ?ref=share&sid=<delnings-id>).
+  // Bärs till activation_signup som `via`/`share_id`, så det går att svara på
+  // "hur många konton kom ur en länk" (kort adopt-guest-share-link).
+  // sid är länkens id, inte något om personen.
+  const ref = params.get('ref');
+  if (ref === 'share' || ref === 'owner') {
+    snap.via = ref;
+    const sid = (params.get('sid') || '').toLowerCase().replace(/[^a-z0-9-]/g, '').slice(0, 64);
+    if (sid) snap.share_id = sid;
+  }
   // Host only, never the full URL: the referring path can carry personal
   // context (a private group, a search query) that we have no business storing.
   if (referrer) {

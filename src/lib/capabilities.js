@@ -113,7 +113,10 @@ export const CAPABILITIES = [
     gestureKey: 'plgShareLinkGesture',
     // Free, instant, works on a phone, and the only viral loop we have —
     // so it outranks the PDF, which costs a render and has a confirm gate.
-    when: (s) => s.designTouched && !s.milestones.firstShareAt,
+    // `designTouched` ströks 2026-11-04: en gäst som just importerat sin butik
+    // har inte rört designen, så rutan tändes aldrig i WOW-ögonblicket, när
+    // länken är som mest relevant (kort adopt-guest-share-link).
+    when: (s) => s.rows > 0 && !s.milestones.firstShareAt,
     // SharePanel lives inside the export dialog, so this reuses the ONE event
     // that already has a listener rather than adding a parallel path.
     act: () => window.dispatchEvent(new CustomEvent('produlog:open-export')),

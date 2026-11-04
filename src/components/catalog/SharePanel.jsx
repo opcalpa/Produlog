@@ -2,9 +2,10 @@ import { useEffect, useState } from 'react';
 import { useT } from '../../i18n/useI18n';
 import { supabase } from '../../lib/supabase';
 import useTableStore from '../../store/useTableStore';
+import useProfileStore from '../../store/useProfileStore';
 import { wholesalePriceColumnIndex } from '../../utils/cardColumns';
 import { buildProductLinkMap } from '../../lib/productLinks';
-import { publishCatalog, updateShareSettings, revokeShare, listMyShares, getShareStats } from '../../lib/shareCatalog';
+import { publishCatalog, updateShareSettings, revokeShare, listMyShares, getShareStats, readGuestShare, publishGuestCatalog, getGuestShareOpens } from '../../lib/shareCatalog';
 import { trackActivation, ACTIVATION } from '../../lib/activation';
 import usePlgStore from '../../store/usePlgStore';
 import useGuestModal from '../../store/useGuestModal';
@@ -140,6 +141,109 @@ function MyLinks({ t, refreshKey, onRevoked }) {
           )}
         </div>
       ))}
+    </div>
+  );
+}
+
+// 🔑 GÄSTEN DELAR, KONTOT FÖLJER UPP (kort `adopt-guest-share-link`, Calles
+// beslut 2026-11-04: gästlänk utan konto · badgen alltid på · 1 länk per vecka).
+//
+// Förut stod grinden "Logga in för att publicera" exakt i WOW-ögonblicket. Nu
+// får gästen länken direkt, och kontot erbjuds där det har ett svar som gästen
+// inte har: VEM som öppnade, vilka sidor, fler länkar, länk utan utgång.
+// Belöningen vid toppvärdet är information, inte en grind (GTM-bibeln kap 6).
+function GuestShare({ t, headerRow }) {
+  const [links, setLinks] = useState(() => readGuestShare().links);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const [quota, setQuota] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const [opens, setOpens] = useState(null);
+  const link = links[0] || null;
+
+  useEffect(() => {
+    if (!link) return undefined;
+    let on = true;
+    getGuestShareOpens(link.id).then((n) => on && setOpens(n)).catch(() => {});
+    return () => { on = false; };
+  }, [link]);
+
+  const signup = () => useGuestModal.getState().show({ reason: 'createShare' });
+
+  async function create() {
+    setBusy(true);
+    setError('');
+    const res = await publishGuestCatalog({ title: useProfileStore.getState().brandName || 'Catalog' });
+    setBusy(false);
+    if (res.error) {
+      if (res.reason === 'guest-share-quota') { setQuota(true); return; }
+      setError(t('guestShareFailed'));
+      return;
+    }
+    setLinks((l) => [res, ...l]);
+    trackActivation(ACTIVATION.FIRST_SHARE, { guest: true });
+    usePlgStore.getState().markMilestone('firstShareAt');
+  }
+
+  async function copy() {
+    try { await navigator.clipboard.writeText(link.url); setCopied(true); setTimeout(() => setCopied(false), 1600); } catch { /* markera själv */ }
+  }
+
+  return (
+    <div className="space-y-3" data-guest-share>
+      {headerRow}
+      {!link ? (
+        <>
+          <p className="text-[11px] text-gray-500 leading-relaxed">{t('guestShareLead')}</p>
+          {quota ? (
+            <div className="space-y-1.5" data-guest-share-quota>
+              <p className="text-[11px] text-gray-600">{t('guestShareQuota')}</p>
+              <button type="button" onClick={signup} className="text-[11px] underline" style={{ color: 'var(--accent, #4a4a52)' }}>
+                {t('guestShareUnlock')}
+              </button>
+            </div>
+          ) : (
+            <button
+              type="button"
+              onClick={create}
+              disabled={busy}
+              data-guest-share-create
+              className="pl-btn pl-btn-acid pl-btn-caps w-full disabled:opacity-50"
+              style={{ fontSize: 11, padding: '12px 16px', justifyContent: 'center' }}
+            >
+              {busy ? t('sharePublishing') : t('guestShareCreate')}
+            </button>
+          )}
+          {error && <p className="text-[11px] text-red-600">{error}</p>}
+        </>
+      ) : (
+        <div className="space-y-2">
+          <div className="flex gap-1.5">
+            <input
+              type="text" readOnly value={link.url} data-guest-share-url
+              onClick={(e) => e.target.select()}
+              className="flex-1 text-xs bg-gray-50 border border-gray-200 rounded-lg px-3 py-2.5 text-gray-700 select-all focus:outline-none"
+            />
+            <button
+              onClick={copy}
+              className="pl-btn pl-btn-caps shrink-0"
+              style={{ fontSize: 11, padding: '10px 12px', background: 'var(--accent)', color: 'var(--bg)', fontWeight: 600 }}
+            >
+              {copied ? t('copied') : t('copyLink')}
+            </button>
+          </div>
+          {link.expiresAt && (
+            <p className="text-[10px] text-gray-400">{t('guestShareValidUntil', new Date(link.expiresAt).toLocaleDateString())}</p>
+          )}
+          {/* Kroken: det gästen inte kan se utan konto. */}
+          <p className="text-[11px] text-gray-600 leading-relaxed" data-guest-share-hook>
+            {opens > 1 ? t('guestShareOpened', opens) : opens === 1 ? t('guestShareOpenedOnce') : t('guestShareNotOpened')}
+          </p>
+          <button type="button" onClick={signup} data-share-guest-cta className="text-[11px] underline" style={{ color: 'var(--accent, #4a4a52)' }}>
+            {t('guestShareUnlock')}
+          </button>
+        </div>
+      )}
     </div>
   );
 }
@@ -281,35 +385,10 @@ export default function SharePanel() {
     return <div className="space-y-3">{headerRow}<div className="h-6 animate-pulse bg-gray-100 rounded" /></div>;
   }
 
-  // 🔑 GÄSTENS WOW-ÖGONBLICK FICK EN MENING, INTE EN DÖRR (mätt 2026-09-04).
-  //
-  // Grinden här är rätt — `createShareLink` kräver ett konto — men den var en
-  // återvändsgränd: en rad text utan handling, i exakt det ögonblick hon är mest
-  // imponerad och vill visa någon. Och delningen är vår ENDA virala loop.
-  //
-  // Dörren fanns HELA TIDEN och var bara aldrig inkopplad: `useGuestModal`
-  // dokumenterar `'createShare'` som en av sina anledningar, `GuestSignupModal`
-  // har uppslaget (`guestGateTitleCreateShare`) och copyn finns på båda språken
-  // — men INGEN rad i kodbasen anropade `show({ reason: 'createShare' })`.
-  // Samma klass som [reference_disconnected_control]: byggd, korrekt, urkopplad.
-  // Att uppfinna en ny knapp här hade varit att bygga dörren en andra gång.
-  if (!authed) {
-    return (
-      <div className="space-y-3">
-        {headerRow}
-        <p className="text-[11px] text-gray-500">{t('shareLoginNeeded')}</p>
-        <button
-          type="button"
-          data-share-guest-cta
-          onClick={() => useGuestModal.getState().show({ reason: 'createShare' })}
-          className="text-[11px] underline"
-          style={{ color: 'var(--accent, #4a4a52)' }}
-        >
-          {t('signUpToSave')}
-        </button>
-      </div>
-    );
-  }
+  // Gästen får länken direkt (2026-11-04). Förut stod här en kontogrind;
+  // dörren till kontot (`show({ reason: 'createShare' })`) lever kvar i
+  // GuestShare, men som uppföljning efter länken, inte som grind före den.
+  if (!authed) return <GuestShare t={t} headerRow={headerRow} />;
 
   const settingsForm = (
     <div className="space-y-2 border border-gray-100 rounded-lg p-2.5 bg-gray-50/60">

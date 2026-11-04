@@ -45,6 +45,18 @@ describe('buildAttribution (pure)', () => {
   });
 });
 
+describe('vägen in via en delad katalog (adopt-guest-share-link)', () => {
+  it('badgens ?ref=share&sid= blir via + share_id', () => {
+    const snap = buildAttribution({ search: '?ref=share&sid=Goatlane-x7k2m9q4bn3r', now: 'T' });
+    expect(snap.via).toBe('share');
+    expect(snap.share_id).toBe('goatlane-x7k2m9q4bn3r');
+  });
+  it('okänd ref och farliga tecken bärs inte med', () => {
+    expect(buildAttribution({ search: '?ref=evil&sid=x', now: 'T' }).via).toBeUndefined();
+    expect(buildAttribution({ search: '?ref=owner&sid=<script>a', now: 'T' }).share_id).toBe('scripta');
+  });
+});
+
 describe('readAttribution', () => {
   beforeEach(() => { localStorage.clear(); });
 
