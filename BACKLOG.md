@@ -12024,12 +12024,14 @@ egen nyckel för kvoten i stället för att visa serverns text. Hör ihop med `g
 
 ---
 id: onboarding-ingress-jargon
-status: todo
+status: done
 priority: P3
 tags: [copy, onboarding, wow]
 created: 2026-11-03
 ---
 ## Onboardingens ingress säger "Deterministiskt, inga credits" och har tankstreck
+**✅ KLART 2026-11-04 (Opus).** Åtta strängar (en+sv): obFeedHint, obGenerateBody, obFolderBody, obUnifiedBody + syskonen obForkFolderBody, obForkGenerateBody, och EmbedKaisa-ingressen. "Deterministiskt, inga credits" → det läsaren får: "Det tar ungefär en minut och är kostnadsfritt" / "Kostnadsfritt" (copywriterns logg: kostnadsfritt, inte gratis). Tankstrecken borta, "länkar bilder" → "kopplar varje bild till rätt produkt". Verifierat i Chrome på /demo/onboarding: inga credits, noll tankstreck. Kvar utanför kortet: tankstreck i andra strängar i translations.js (assistant*, m.fl.), inget eget kort.
+
 `/demo/onboarding` (svensk): "…och bilderna — och läser din logga… Deterministiskt, inga credits." och
 rutan "…beskrivningar — plus dina typsnitt…". Jargong (UI-regeln: inga interna begrepp) och tankstreck.
 Kör copywriter-skillen; samma röst som landingCopy.js. Kolla engelska sidan också.

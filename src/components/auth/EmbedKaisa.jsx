@@ -83,7 +83,7 @@ export default function EmbedKaisa() {
             <span className="pl-acid">Catalog out.</span>
           </h1>
           <p style={{ fontSize: narrow ? 13.5 : 15, lineHeight: 1.5, color: 'var(--fg-2)', maxWidth: 400, margin: '0 0 18px', fontWeight: 300 }}>
-            Paste your shop URL and watch a catalog build itself — your products, prices and images, plus your fonts, colours and logo.
+            Paste your shop URL and watch a catalog build itself from your products, prices and images, plus your fonts, colours and logo.
           </p>
           <a href={SITE} target="_blank" rel="noopener noreferrer" className="pl-mono pl-caps" style={{ fontSize: 11, color: 'var(--accent)', textDecoration: 'none' }}>
             getprodulog.com →
