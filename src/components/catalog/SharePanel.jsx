@@ -3,6 +3,7 @@ import { useT } from '../../i18n/useI18n';
 import { supabase } from '../../lib/supabase';
 import useTableStore from '../../store/useTableStore';
 import { wholesalePriceColumnIndex } from '../../utils/cardColumns';
+import { buildProductLinkMap } from '../../lib/productLinks';
 import { publishCatalog, updateShareSettings, revokeShare, listMyShares, getShareStats } from '../../lib/shareCatalog';
 import { trackActivation, ACTIVATION } from '../../lib/activation';
 import usePlgStore from '../../store/usePlgStore';
@@ -33,6 +34,26 @@ function LinkStats({ id, t }) {
       <p className="text-[10px] text-gray-400">
         {stats.last_open ? t('shareLastOpened', new Date(stats.last_open).toLocaleString()) : t('shareNeverOpened')}
       </p>
+      {/* Klicken vidare (share-badge-click-never-recorded, share-product-links-to-shop):
+          visas bara när de finns, så en tyst länk inte får två nollrader till. */}
+      {Number(stats.product_clicks) > 0 && (
+        <div data-share-product-clicks>
+          <p className="text-[10px] text-gray-600 font-medium">{t('shareProductClicks', stats.product_clicks)}</p>
+          {Array.isArray(stats.top_products) && stats.top_products.length > 0 && (
+            <ul className="mt-0.5 space-y-0.5">
+              {stats.top_products.map((p) => (
+                <li key={p.target} className="flex gap-2 text-[10px] text-gray-500">
+                  <span className="flex-1 truncate" title={p.target}>{p.target.replace(/^[^/]+/, '') || p.target}</span>
+                  <span className="w-6 text-right">{p.clicks}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      )}
+      {Number(stats.badge_clicks) > 0 && (
+        <p className="text-[10px] text-gray-500" data-share-badge-clicks>{t('shareBadgeClicks', stats.badge_clicks)}</p>
+      )}
       {pages.length > 0 && (
         <div>
           <p className="text-[10px] text-gray-500 mb-1">{t('sharePageViews')}</p>
@@ -132,6 +153,7 @@ const emptySettings = {
   ogTitle: '',
   wholesalePrices: false,
   orderColumn: false,
+  linkProducts: null, // null = på, utom i grossistläget (shouldLinkProducts)
 };
 
 export default function SharePanel() {
@@ -153,6 +175,10 @@ export default function SharePanel() {
   // Linesheet: the wholesale toggle only makes sense when the table actually
   // has a wholesale-price column (Inpris/Grossistpris/Wholesale …).
   const hasWholesale = useTableStore((s) => wholesalePriceColumnIndex(s.headers) >= 0);
+  // Raden "varje produkt leder till din butik" finns bara när minst en rad bär
+  // en giltig produktlänk (alla importvägar skriver kolumnen Produktlänk).
+  const hasProductLinks = useTableStore((s) => buildProductLinkMap(s.headers, s.rows).size > 0);
+  const linkProducts = settings.linkProducts ?? !settings.wholesalePrices;
 
   function set(key, val) {
     setSettings((s) => ({ ...s, [key]: val }));
@@ -170,6 +196,7 @@ export default function SharePanel() {
       wholesalePrices: settings.wholesalePrices === true,
       orderColumn: settings.orderColumn === true,
       orderColumnLabel: t('orderColumnWord'),
+      ...(hasProductLinks ? { linkProducts } : {}),
     };
   }
 
@@ -206,6 +233,7 @@ export default function SharePanel() {
         wholesalePrices: a.wholesalePrices,
         orderColumn: a.orderColumn,
         orderColumnLabel: a.orderColumnLabel,
+        ...(typeof a.linkProducts === 'boolean' ? { linkProducts: a.linkProducts } : {}),
       }, true);
     } catch (e) {
       setError(e?.message || 'Update failed');
@@ -310,6 +338,13 @@ export default function SharePanel() {
           className="rounded w-3.5 h-3.5" />
         {t('sharePoweredBy')}
       </label>
+      {hasProductLinks && (
+        <label className="flex items-center gap-2 text-[11px] text-gray-600" data-share-link-products>
+          <input type="checkbox" checked={linkProducts} onChange={(ev) => set('linkProducts', ev.target.checked)}
+            className="rounded w-3.5 h-3.5" />
+          {t('shareLinkProducts')}
+        </label>
+      )}
 
       <p className="text-[10px] uppercase tracking-wider text-gray-400 pt-2">{t('shareLinesheetLabel')}</p>
       <label className={`flex items-center gap-2 text-[11px] pt-0.5 ${hasWholesale ? 'text-gray-600' : 'text-gray-300'}`}>

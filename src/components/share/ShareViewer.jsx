@@ -13,6 +13,7 @@ import useImageStore from '../../store/useImageStore';
 import useUiPrefsStore from '../../store/useUiPrefsStore';
 import { getShareMeta, getSharedCatalog, logShareEvent } from '../../lib/shareCatalog';
 import { migrateStoredMetaKeys } from '../../lib/categoryMetaKeys';
+import { buildProductLinkMap, rowIdFromElementId, shouldLinkProducts, clickTarget } from '../../lib/productLinks';
 
 // Random per-tab session key (sessionStorage) — lets the owner count unique
 // visits without any cookie/fingerprint of the viewer.
@@ -60,6 +61,54 @@ function useShareAnalytics(id, active) {
     mo.observe(document.body, { childList: true, subtree: true });
 
     return () => { io.disconnect(); mo.disconnect(); };
+  }, [id, active]);
+}
+
+// 🔑 KATALOGEN LEDER TILL BUTIKEN, INTE TILL EN EGEN KASSA (kort
+// `share-product-links-to-shop`, Fable-dom 2026-11-04). Varje varumärke vi
+// mött har en kassa; vi lägger ingen andra bredvid den.
+//
+// Inga renderare rörs. Alla mallar ger sina element id:t `row-<radens id>::…`
+// (kort, namn, bild, cell), så EN delegerad lyssnare räcker för alla mallar.
+// Markören sätts med en genererad stilregel för exakt de rader som har en
+// giltig adress, så ett kort utan länk ser aldrig klickbart ut.
+// Bara här, i delningsvyn: editorn och PDF:en (render-pdf går via /…?bare=1,
+// aldrig via /share) ser ingen skillnad.
+function useProductLinks(id, active) {
+  useEffect(() => {
+    if (!active || !id) return undefined;
+    const ds = useCatalogPageStore.getState().documentStyles || {};
+    if (!shouldLinkProducts(ds)) return undefined;
+    const { headers, rows } = useTableStore.getState();
+    const links = buildProductLinkMap(headers, rows);
+    if (!links.size) return undefined;
+
+    const style = document.createElement('style');
+    style.setAttribute('data-share-product-links', '');
+    style.textContent = [...links.keys()]
+      .map((rid) => `[data-element-id^="row-${CSS.escape(rid)}::"]`)
+      .join(',\n') + ' { cursor: pointer; }';
+    document.head.appendChild(style);
+
+    const session = shareSessionKey(id);
+    const open = (e) => {
+      if (e.type === 'auxclick' && e.button !== 1) return;
+      if (e.target.closest('a[href]')) return; // badgen och andra riktiga länkar
+      const el = e.target.closest('[data-element-id^="row-"]');
+      const rid = el && rowIdFromElementId(el.getAttribute('data-element-id'));
+      const href = rid && links.get(rid);
+      if (!href) return;
+      e.preventDefault();
+      logShareEvent(id, 'product_click', null, session, clickTarget(href));
+      window.open(href, '_blank', 'noopener,noreferrer');
+    };
+    document.addEventListener('click', open);
+    document.addEventListener('auxclick', open);
+    return () => {
+      document.removeEventListener('click', open);
+      document.removeEventListener('auxclick', open);
+      style.remove();
+    };
   }, [id, active]);
 }
 
@@ -114,6 +163,7 @@ export default function ShareViewer() {
   const seeded = useRef(false);
 
   useShareAnalytics(id, phase === 'ready');
+  useProductLinks(id, phase === 'ready');
 
   useEffect(() => {
     let cancelled = false;
