@@ -281,6 +281,18 @@ describe('butiksdörrens orsakskod och telemetri (kort ingest-store-shell-honest
     expect(importErrorText({ error: 'serverns rad' }, t)).toBe('serverns rad');
   });
 
+  it('gästtaket (429) blir en egen orsak som ytan översätter, inte serverns engelska (kort guest-quota-message-language)', async () => {
+    mockDoors({
+      feed: FEED_NOT_A_FEED,
+      store: { status: 429, body: { error: 'You have tried a few shops already. Create a free account to keep importing.', guest: true, signup: true } },
+    });
+    const { importProductsFromUrl, importErrorText } = await loadModule();
+    const out = await importProductsFromUrl('vanbruun.com');
+    expect(out.needsSignup).toBe(true);
+    expect(out.reason).toBe('guest-quota');
+    expect(importErrorText(out, (k) => `[${k}]`)).toBe('[importWhyGuestQuota]');
+  });
+
   it('hostFromInput läser värdnamnet ur det som klistrades in, med eller utan schema', async () => {
     const { hostFromInput } = await loadModule();
     expect(hostFromInput('https://vanbruun.com/sv-se/vigselringar')).toBe('vanbruun.com');

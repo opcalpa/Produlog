@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import ColumnReviewStep from '../onboarding/ColumnReviewStep';
-import { importProductsForReview, brandFromTable, importErrorText } from '../../lib/feedImport';
+import { importProductsForReview, brandFromTable, importErrorText, importErrorKey } from '../../lib/feedImport';
 import { mirrorCsvImagesToLibrary } from '../../utils/mirrorCsvImages';
 import { finishImport } from '../../lib/afterImport';
 import useTableStore from '../../store/useTableStore';
@@ -53,7 +53,7 @@ export default function ImportFromUrlDialog({ onClose, initialUrl = '' }) {
       // inte i gästflödet (GenerateFlow ligger över den), och samma lärdom
       // gäller varje ruta som kan möta grinden.
       if (res.needsSignup) {
-        setError(res.error || t('importUrlNeedAccount'));
+        setError(importErrorKey(res) ? importErrorText(res, t) : (res.error || t('importUrlNeedAccount')));
         useGuestModal.getState().show({ reason: 'upload' });
         return;
       }

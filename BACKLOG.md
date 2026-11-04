@@ -12001,12 +12001,14 @@ släpper ingenting. Test: `tests/unit/previousImportRelease.test.js` (9).
 
 ---
 id: guest-quota-message-language
-status: todo
+status: done
 priority: P2
 tags: [i18n, guest, copy]
 created: 2026-11-03
 ---
 ## Gästkvotens rad kommer på engelska på en svensk sida
+**✅ KLART 2026-11-04 (Opus).** Avvikelse från receptet: servern skickar `signup`, men ingen orsakskod, så klienten härleder den ur statusen (`signupReason`: 429 → `guest-quota`, 401 → `need-account`) i båda dörrarna. Ingen edge-deploy behövs, och gamla funktionsversioner översätts också. Alla tre ytorna (gästens startsida, inloggad onboarding, tabelldialogen) visar `importErrorText`. Kaisa-vägen visade redan `ingestNeedLogin`. Ny nyckel `importWhyGuestQuota` (en+sv): "Du har provat några butiker i dag. Skapa ett gratiskonto så kan du fortsätta läsa in butiker." Test i feedImport.test.js.
+
 Mätt i Chrome 2026-11-03 (/demo/onboarding, svensk): "You have tried a few shops already. Create a free
 account to keep importing." Texten kommer ordagrant från `ingest-store` och visas som den är.
 **Fix:** servern skickar redan `needsSignup`; klienten ska översätta via `importErrorText` med en

@@ -78,7 +78,7 @@ async function fetchFeedText(url) {
     // möter den GAMLA funktionen som fortfarande svarar "Sign in required" —
     // en gäst ska då se registreringsgrinden, inte ett rått engelskt felmeddelande
     // i rött; (2) en utloggad session mitt i ett pass ger samma svar.
-    if (data.signup || res.status === 401) return { needsSignup: true, error: data.error };
+    if (data.signup || res.status === 401) return { needsSignup: true, error: data.error, reason: signupReason(res.status) };
     return { error: data.error || `Servern svarade ${res.status}.` };
   }
   return { text: data.text || '', bytes: data.bytes, finalUrl: data.finalUrl, guest: !!data.guest };
@@ -146,7 +146,7 @@ export async function importStoreAsTable(url) {
 
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
-    if (data.signup || res.status === 401) return { needsSignup: true, error: data.error };
+    if (data.signup || res.status === 401) return { needsSignup: true, error: data.error, reason: signupReason(res.status) };
     // `reason` översätts av ytan (importErrorKey); `error` är reserven.
     return { error: data.error || `Servern svarade ${res.status}.`, reason: data.reason || null };
   }
@@ -291,12 +291,26 @@ export const FLOOR_REASONS = new Set(['client-rendered', 'blocked', 'no-products
  * tabelldialogen och Kaisa aldrig säger olika saker om samma butik.
  */
 const REASON_KEYS = {
+  'guest-quota': 'importWhyGuestQuota',
+  'need-account': 'importUrlNeedAccount',
   'client-rendered': 'importWhyClientRendered',
   blocked: 'importWhyBlocked',
   'no-products': 'importWhyNoProducts',
 };
 export function importErrorKey(res) {
   return (res && REASON_KEYS[res.reason]) || null;
+}
+
+/**
+ * Grindens orsak ur statuskoden, så klienten säger det på UI-språket i stället
+ * för att visa serverns engelska text (kort `guest-quota-message-language`).
+ * 429 = gästtaket för dygnet, 401 = konto krävs. Härleds i klienten: då
+ * behövs ingen ny edge-deploy och gamla funktionsversioner översätts också.
+ */
+export function signupReason(status) {
+  if (status === 429) return 'guest-quota';
+  if (status === 401) return 'need-account';
+  return null;
 }
 
 /** Felraden på UI-språket: orsakskoden om vi känner den, annars serverns text. */
