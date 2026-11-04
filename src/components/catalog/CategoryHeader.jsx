@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { categoryElementId, ROLE } from '../../lib/catalogOverrides';
 import { furnitureColor, ensureReadable } from '../../utils/contrast';
 import { sectionPaintsBand } from '../../lib/sectionStyles';
@@ -69,7 +70,13 @@ export default function CategoryHeader({ row, documentStyles, imageLookup, isSub
 
   const libraryCategoryImage = imageLookup?.getCategoryImage(row.categoryName);
   // `categoryImageHidden` är ett VAL, inte frånvaro av data — se CatalogPage.
-  const categoryImage = row.categoryImageHidden ? '' : (libraryCategoryImage || row.categoryImage);
+  const wantedImage = row.categoryImageHidden ? '' : (libraryCategoryImage || row.categoryImage);
+  // En bild som inte laddar räknas som tom: rubriken ritas då som utan bild,
+  // aldrig som en trasig ruta med alt-texten (kort `chapter-image-broken-vanbruun`,
+  // "Alla Förlovni" i Inline). Samma rendering på skärm och i PDF.
+  const [failedImage, setFailedImage] = useState('');
+  const categoryImage = wantedImage && wantedImage !== failedImage ? wantedImage : '';
+  const onImageError = () => setFailedImage(wantedImage);
 
   // Category header gets its own typography keys (groupHeader*) with
   // fallback to the generic header* set. Lets Vanessa restyle a section
@@ -219,6 +226,7 @@ export default function CategoryHeader({ row, documentStyles, imageLookup, isSub
         {categoryImage && (
           <img
             src={categoryImage}
+            onError={onImageError}
             alt={row.categoryName}
             style={{
               width: Math.round(categoryImgSize * 0.75),
@@ -381,6 +389,7 @@ export default function CategoryHeader({ row, documentStyles, imageLookup, isSub
         {categoryImage && (
           <img
             src={categoryImage}
+            onError={onImageError}
             alt={row.categoryName}
             style={{
               width: categoryImgSize,
@@ -434,6 +443,7 @@ export default function CategoryHeader({ row, documentStyles, imageLookup, isSub
           <div style={{ width: '100%', overflow: 'hidden', borderRadius: '4px' }}>
             <img
               src={categoryImage}
+            onError={onImageError}
               alt={row.categoryName}
               style={{
                 width: '100%',
@@ -516,6 +526,7 @@ export default function CategoryHeader({ row, documentStyles, imageLookup, isSub
           <div style={{ flex: '0 0 55%', overflow: 'hidden' }}>
             <img
               src={categoryImage}
+            onError={onImageError}
               alt={row.categoryName}
               style={{
                 width: '100%',
@@ -590,6 +601,7 @@ export default function CategoryHeader({ row, documentStyles, imageLookup, isSub
         {categoryImage && (
           <img
             src={categoryImage}
+            onError={onImageError}
             alt={row.categoryName}
             style={{
               position: 'absolute',
@@ -673,6 +685,7 @@ export default function CategoryHeader({ row, documentStyles, imageLookup, isSub
         {categoryImage && (
           <img
             src={categoryImage}
+            onError={onImageError}
             alt={row.categoryName}
             style={{
               position: 'absolute',

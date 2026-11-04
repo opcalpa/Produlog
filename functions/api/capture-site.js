@@ -186,7 +186,7 @@ export async function onRequestPost({ request, env }) {
       const abs = (u) => { try { return new URL(u, location.href).href; } catch (e) { return null; } };
       const imgSrc = (el) => {
         if (!el) return null;
-        const raw = el.currentSrc || el.getAttribute('src') || (el.getAttribute('srcset') || '').split(',')[0].trim().split(' ')[0];
+        const raw = el.currentSrc || el.getAttribute('src') || (el.getAttribute('srcset') || '').split(/,\\s+|(?<=\\s\\d+(?:\\.\\d+)?[wx])\\s*,/)[0].trim().split(' ')[0];
         return raw ? abs(raw) : null;
       };
 
@@ -348,7 +348,10 @@ export async function onRequestPost({ request, env }) {
       const widestOf = (set) => {
         if (!set) return '';
         let best = '', bw = -1;
-        const parts = String(set).split(',');
+        // Dela vid kommat EFTER en deskriptor eller före mellanslag, aldrig vid
+        // varje komma: Cloudflares bildadresser bär komman i sökvägen
+        // (/cdn-cgi/image/format=auto,width=800/…), byredo 2026-11-04.
+        const parts = String(set).split(/,\\s+|(?<=\\s\\d+(?:\\.\\d+)?[wx])\\s*,/);
         for (let i = 0; i < parts.length; i++) {
           const bits = parts[i].trim().split(/\\s+/);
           if (!bits[0]) continue;
@@ -611,7 +614,7 @@ export const TILE_PROBE = `(() => {
   const bestSrc = (img) => {
     const set = img.getAttribute('srcset') || img.getAttribute('data-srcset') || '';
     let best = img.currentSrc || img.src || '', bw = 0;
-    for (const part of set.split(',')) {
+    for (const part of set.split(/,\\s+|(?<=\\s\\d+(?:\\.\\d+)?[wx])\\s*,/)) {
       const [u, w] = part.trim().split(/\\s+/);
       const n = parseInt(w, 10);
       if (u && n > bw) { bw = n; best = u; }

@@ -46,7 +46,7 @@ text eller bild → tillbaka till "Din butik · byredo.com": 7 sidor, 25 bilder,
 
 **Nytt fynd, separat:** 2 av byredos bilder är `https://www.byredo.com/cdn-cgi/image/format=auto`
 utan bildsökväg, alltså trasiga. Importens bildskörd tar Cloudflare-bildproxyns prefix utan själva
-filen. Inte demot. Värt ett eget `ingest-*`-kort när någon tittar på byredo nästa gång.
+filen. Inte demot. Värt ett eget `ingest-*`-kort när någon tittar på byredo nästa gång. **→ Fixat 2026-11-04 under `chapter-image-broken-vanbruun` (`splitUrlList`).**
 
 **Symptom (Calle 2026-11-03, inkognito som gäst):** "mina demo projekt visar inga produktbilder" och
 följer inte sin mall. Han hade kört URL-importer i samma inkognitofönster först.
@@ -12039,12 +12039,14 @@ Kör copywriter-skillen; samma röst som landingCopy.js. Kolla engelska sidan oc
 
 ---
 id: chapter-image-broken-vanbruun
-status: todo
+status: done
 priority: P3
 tags: [ingest, images, bug]
 created: 2026-11-03
 ---
 ## Kapitelbilden i vanbruun-demot är trasig (alt-texten syns)
+**✅ KLART 2026-11-04 (Opus), två rötter.** (1) MÄTT: byredos `…/cdn-cgi/image/format=auto` föddes i `imageUrlsOf` (cellDisplay.js), som delade bildcellen vid VARJE komma; Cloudflares bildproxy bär komman i sökvägen (`format=auto,width=800/…`). Samma delning fanns i `coverCandidates.js` (två ställen, som dessutom klippte data-URI:er). Nu EN regel, `src/lib/urlList.js` `splitUrlList`: dela vid mellanslag eller vid ett komma som följs av en ny adress. Test `tests/unit/urlList.test.js`. Samma klass fanns i capture-sites tre srcset-läsare (`split(',')`), nu delade efter deskriptorn. (2) vanbruun: alla tolv golvbilder svarar 200 (även med vår Referer, både /362/ och /1600/), sajten har ingen srcset, felet gick inte att återskapa ur datan. Därför gjordes rubriken tålig: `CategoryHeader` räknar en bild som inte laddar som tom (`onError` → ritas utan bild, alla sex renderare), aldrig en trasig ruta med alt-text. **Inte verifierat i Chrome:** /__preview/catalog ritade inga kapitelbilder alls (inte ens en fungerande), så testet sa inget. Verifiera vid nästa riktiga import.
+
 Mätt i Chrome 2026-11-03: kapitelrubriken "Alla Förlovningsringar" i Inline visar en trasig bild med
 alt-text "Alla Förlovni". MÄT FÖRST: vilken `categoryImages`-adress, svarar den 404/CORS, kommer den
 ur golvets bilduppgradering (`/304/`→`/1600/`)? Tom = dölj, aldrig en trasig ruta.

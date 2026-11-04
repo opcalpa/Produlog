@@ -18,6 +18,7 @@
 // själv visar först" det ärligaste valet — och det är hennes att byta.
 
 import { categoryColumnsOf } from '../lib/categoryColumns';
+import { splitUrlList } from '../lib/urlList';
 import { categoryMetaKey } from '../lib/categoryMetaKeys';
 
 /** Första bildkolumnen i en typad tabell, eller -1. */
@@ -85,7 +86,7 @@ export function coverCandidates(headers = [], rows = [], limit = 5) {
       // En tom cell hoppas över utan att avbryta: den första produkten kan
       // sakna bild i en butik där resten har det (byredo-roten 2026-08-27).
       if (typeof raw !== 'string' || !raw.trim()) continue;
-      for (const part of raw.split(/\s*,\s*/)) take(part.trim());
+      for (const part of splitUrlList(raw, { allowData: true })) take(part);
     }
   }
   // Miljöbilderna först (i källans ordning), sedan packshots (i källans
@@ -158,8 +159,7 @@ export function pickSiteCoverImage(siteImages = []) {
 // än stå svart.
 
 function imageUrlsIn(cell) {
-  if (typeof cell !== 'string' || !cell.trim()) return [];
-  return cell.split(/\s*,\s*/).map((s) => s.trim()).filter((s) => /^(https?:\/\/|data:image\/)/i.test(s));
+  return splitUrlList(cell, { allowData: true });
 }
 
 /**

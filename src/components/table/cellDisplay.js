@@ -1,3 +1,4 @@
+import { splitUrlList } from '../../lib/urlList';
 // Hur en cell VISAS i tabellen, skilt från vad den innehåller.
 //
 // Kort `tbl-import-first-view` (mätt 2026-11-01, goatlane.com): en butiksimport
@@ -21,6 +22,5 @@ export function isClamped(header, hasWidth) {
 // En bildcell kan bära en kommaseparerad lista ("Fler bilder" ur en butik).
 // Första adressen visas, resten räknas.
 export function imageUrlsOf(value) {
-  if (typeof value !== 'string') return [];
-  return value.split(/[\s,]+/).filter((u) => /^https?:\/\//i.test(u));
+  return splitUrlList(value);
 }
