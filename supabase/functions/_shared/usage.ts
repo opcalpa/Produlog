@@ -16,6 +16,7 @@ import type { SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2";
 // Grindarna bor i guards.js så ett Node-test kan nå dem utan Deno-runtime.
 // Re-exporteras här så anropande funktioner har EN import-punkt.
 export { userIdFromAuth } from "./guards.js";
+import { isExemptGuest } from "./guards.js";
 
 export interface UsageLimits {
   dailyPerUser: number;
@@ -125,6 +126,8 @@ export async function checkGuestUsage(
   guestKey: string,
   limits: UsageLimits,
 ): Promise<{ error: string; status: number } | null> {
+  // Calles egna tester räknas inte (GUEST_QUOTA_EXEMPT, se isExemptGuest).
+  if (isExemptGuest(guestKey, Deno.env.get('GUEST_QUOTA_EXEMPT'))) return null;
   const dayAgo = new Date(Date.now() - (limits.windowMs ?? 24 * 3600 * 1000)).toISOString();
   const monthAgo = new Date(Date.now() - 30 * 24 * 3600 * 1000).toISOString();
 
@@ -170,6 +173,9 @@ export async function recordGuestUsage(
   fn: string,
   guestKey: string,
 ): Promise<void> {
+  // Undantagna bokförs inte heller: deras tester ska varken äta det globala
+  // månadstaket eller synas som gästtrafik i edge_fn_usage.
+  if (isExemptGuest(guestKey, Deno.env.get('GUEST_QUOTA_EXEMPT'))) return;
   const { error } = await admin.from('edge_fn_usage').insert({ fn, guest_key: guestKey });
   if (error) console.error(`[usage] GÄSTTAKET BOKFÖRDES INTE — taket är öppet. fn=${fn}`, error);
 }

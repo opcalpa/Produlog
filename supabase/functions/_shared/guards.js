@@ -75,6 +75,21 @@ export async function guestIdFromRequest(req, salt) {
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20, 32)}`;
 }
 
+/**
+ * Undantag från gästkvoterna (Calle 2026-11-04: "filtrera bort mitt IP").
+ *
+ * Listan är HASHAR (guestIdFromRequest), aldrig råa IP-adresser: samma
+ * pseudonym som kvoten redan räknar på, så ingen IP lagras någonstans.
+ * Kommaseparerad i hemligheten GUEST_QUOTA_EXEMPT. En exakt träff krävs;
+ * den delade bucketen (SHARED_GUEST_ID) kan aldrig undantas, annars öppnas
+ * taket för alla gäster vi inte kan skilja åt.
+ */
+export function isExemptGuest(guestKey, list) {
+  if (!guestKey || guestKey === SHARED_GUEST_ID) return false;
+  const keys = String(list || '').split(',').map((k) => k.trim().toLowerCase()).filter(Boolean);
+  return keys.includes(String(guestKey).toLowerCase());
+}
+
 // Anthropics tak för bildinput.
 export const MAX_IMAGE_BYTES = 8 * 1024 * 1024;
 

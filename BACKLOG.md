@@ -2436,6 +2436,16 @@ created: 2026-11-04
 **CTO:** noll ny infrastruktur, ingen betalning, inga returer; mätningen bygger på samma migrering som den döda badge-räknaren. Ordning: efter `share-badge-click-never-recorded`, oberoende av gästlänksbeslutet.
 
 ---
+id: guest-quota-exempt-calle
+status: done
+priority: P2
+tags: [ops, guest, supabase]
+created: 2026-11-04
+---
+## Calles IP räknas inte mot gästkvoterna
+Calle 2026-11-04: "kan vi inte filtrera bort mitt IP från både delningsbara URL samt URL import funktionerna". Hemligheten `GUEST_QUOTA_EXEMPT` (kommaseparerade HASHAR från `guestIdFromRequest`, aldrig råa IP:n) läses i `checkGuestUsage` och `recordGuestUsage` (`_shared/usage.ts`): undantagen nyckel = inget tak och ingen bokföring, så testerna varken äter månadstaket eller syns som gästtrafik. Gäller alla funktioner med gästkvot: ingest-store, ingest-feed, create-guest-share. Den delade bucketen kan aldrig undantas. Test i `tests/edge-guards.test.mjs`. Calles hash 2026-11-04: `5ebadc0f-9b4f-e5c6-d994-51751a5a6458` (läst ur edge_fn_usage: samma nyckel på gårdagens butiksimporter och dagens gästlänk). **Byter Calles IP** (ny router, mobilt nät) blir hashen en annan: läs den nya ur `select guest_key, max(created_at) from edge_fn_usage where guest_key is not null group by 1 order by 2 desc limit 3` och lägg till den i listan. Capture-sites minutspärr (8/min per IP, i minnet) rörs inte: den stoppar bara rusningar.
+
+---
 id: share-review-loop
 status: todo
 priority: P3

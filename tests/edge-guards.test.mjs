@@ -10,7 +10,7 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { userIdFromAuth, validateImage, isSafeRemoteImageURL, isSafeFeedURL, nextHopIsSafe, looksLikeHtmlPage, clientIpFromRequest, guestIdFromRequest, SHARED_GUEST_ID } from '../supabase/functions/_shared/guards.js';
+import { userIdFromAuth, validateImage, isSafeRemoteImageURL, isSafeFeedURL, nextHopIsSafe, looksLikeHtmlPage, clientIpFromRequest, guestIdFromRequest, SHARED_GUEST_ID, isExemptGuest } from '../supabase/functions/_shared/guards.js';
 
 // Minimal Request-stand-in — guards.js rör bara headers.get().
 const reqWith = (auth) => ({
@@ -247,4 +247,13 @@ test('guestIdFromRequest: saltet gör bucketen omöjlig att räkna ut utifrån',
 test('guestIdFromRequest: saknad IP eller saknat salt → DELAD bucket, aldrig fri lejd', async () => {
   assert.equal(await guestIdFromRequest(ipReq({}), 'salt'), SHARED_GUEST_ID);
   assert.equal(await guestIdFromRequest(ipReq({ 'x-forwarded-for': '203.0.113.7' }), ''), SHARED_GUEST_ID);
+});
+
+test('isExemptGuest: bara exakt hash i listan, aldrig den delade bucketen', () => {
+  const me = '5ebadc0f-9b4f-e5c6-d994-51751a5a6458';
+  assert.equal(isExemptGuest(me, ` ${me.toUpperCase()} , abc`), true);
+  assert.equal(isExemptGuest(me, ''), false);
+  assert.equal(isExemptGuest(me, undefined), false);
+  assert.equal(isExemptGuest('5ebadc0f', me), false);
+  assert.equal(isExemptGuest(SHARED_GUEST_ID, SHARED_GUEST_ID), false);
 });
