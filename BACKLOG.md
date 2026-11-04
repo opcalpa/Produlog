@@ -2382,6 +2382,25 @@ landningen är generiska startsidan.
 **End user (mottagaren):** en stilla rad längst ned som säger var katalogen är gjord —
 klickar hon är hon ett URL-fält från sin egen.
 
+**⚠️ RÄTTELSE 2026-11-04 (Fable, mätt i prod):** mätningen i punkt 1 har aldrig registrerats. Prod-tabellen `share_events` har `CHECK (kind IN ('open','page_view'))` (läst med `supabase db query --linked`), så varje `badge_click` faller på villkoret inne i `log_share_event`, och klienten sväljer felet (`.then(() => {}, () => {})`). Prod har 8 `open` + 7 `page_view`, senaste 2026-07-24, noll `badge_click`. Kortet stängdes med en mätning som inte fanns: samma klass som [reference_disconnected_control]. Fixen är kortet `share-badge-click-never-recorded`.
+
+---
+id: share-badge-click-never-recorded
+status: todo
+priority: P1
+tags: [growth, share, plg, bug, supabase]
+created: 2026-11-04
+---
+## Loopens enda mätning är död: `badge_click` faller på tabellens CHECK-villkor
+**Mätt i prod 2026-11-04 (Fable):** `share_events.kind` har `CHECK (kind IN ('open','page_view'))`. `ShareViewer` loggar `badge_click` sedan 2026-09-03 (kortet `share-powered-by-loop`); varje anrop faller i `log_share_event`, och `logShareEvent` sväljer felet tyst. Resultat: noll rader av den enda händelse som visar att loopen leder någonstans.
+**Exakt fix (en migrering + ett bevis):**
+1. Migrering `supabase/migrations/2026110400_share_events_badge_click.sql`: `alter table public.share_events drop constraint share_events_kind_check; alter table public.share_events add constraint share_events_kind_check check (kind in ('open','page_view','badge_click'));` (namnet på villkoret läses först: `select conname from pg_constraint where conrelid='public.share_events'::regclass and contype='c'`). `log_share_event` validerar inte `kind` själv, så den rörs inte.
+2. `get_share_stats` får en fjärde kolumn `badge_clicks` (count där kind='badge_click'), och SharePanels statistikrad visar den som "{n} klickade vidare till Produlog" bara när n > 0. Det är ägarens bevis på att hens länk drog in någon, och det är steget som gör länkens statistik värd ett konto (se `adopt-guest-share-link`).
+3. **Beviset:** efter deploy, öppna en delad katalog, klicka badgen, och kör `select kind, count(*) from share_events group by kind` i prod. Ett testsvit kan inte se ett CHECK-villkor i prod; `reference_tests_prove_parts` gäller.
+4. Klienten slutar svälja: `logShareEvent` loggar felet till konsolen i dev (`import.meta.env.DEV`), aldrig i prod, så nästa döda mätning syns lokalt.
+**End user (ägaren):** hen ser inte bara att katalogen öppnades, utan att någon gick vidare för att göra en egen.
+**CTO:** utan den raden finns ingen siffra på loopen alls; allt annat i delningen vilar på en förhoppning.
+
 ---
 id: share-review-loop
 status: todo
@@ -11020,6 +11039,33 @@ created: 2026-11-01
 - **A. Anonym Supabase-inloggning för gästen** (aktiveras i Auth-inställningarna). Gästen får en riktig `auth.uid()`, tabellen och RLS är oförändrade, och claimen blir `updateUser({ email })` som behåller samma uid: länken följer med av sig själv. Kostnad: varje gäst blir en rad i auth.users (städjobb för anonyma konton äldre än 30 dagar), och captcha/IP-tak krävs mot massregistrering. Rör ALLA gästytor, inte bara delningen, så det är ett arkitekturbeslut.
 - **B. Edge-funktion `create-guest-share`** med service role: `owner_id` blir nullbar + kolumn `guest_key` (samma id som `pl-guest-claim`), IP-tak som importerna (`edge_fn_usage`), utgång 30 dagar, och claimen flyttar raderna till kontot. Smalare, men en andra skrivväg in i tabellen och en ny claim-gren.
 Rekommendation: B för testet (kortet är en hypotes med läsdatum, och A är för stort för ett test). Beslutet hör till omdömesmodellen eller Calle. Supabase-MCP:n för produlog var nere 2026-11-04, så prod-schemat är läst ur repots SQL, inte ur databasen.
+
+**🧭 FABLE-DOM 2026-11-04: väg B, och PLG-formen bestämd.** Prod läst med `supabase db query --linked`: 4 länkar totalt, 0 skapade senaste 60 dagarna, senaste händelse 2026-07-24. Länken har alltså ingen trafik att optimera; det som byggs är ett TEST med läsdatum, inte en kanal. Väg B vinner av tre skäl: gästens länk får ett eget `guest_key` att mäta på, claimen är en radflytt i stället för en identitetsmodell, och A rör alla gästytor för en yta ingen använder än. Delningslänken har TVÅ människor, och PLG-grinden ställs för var och en:
+
+**Avsändaren (gästen som just fick sin katalog)**
+- Yta: kvittot efter importen och exportdialogen. I dag säger SharePanel "Logga in för att publicera" (`shareLoginNeeded`): grinden står exakt i WOW-ögonblicket. Registerposten `share-link` finns men tänds på `designTouched && !firstShareAt`, och en gäst som just importerat har inte rört designen, så rutan visas aldrig för gästen när den är som mest relevant.
+- Gest: "Skicka katalogen som en länk" (`plgShareLinkGesture`, finns).
+- Tänds när: `rows > 0 && !milestones.firstShareAt` (gäst och medlem lika; `designTouched` stryks ur villkoret, det mätte fel sak).
+- Mäts: `activation_first_share {guest: true|false}` + `plg_card {capability:'share-link', action}`.
+- **Det gästen får tillbaka är kroken till kontot, inte grinden före länken.** Länken skapas gratis och lever 30 dagar som allt annat gästarbete. Statistiken (öppningar, sidor, klick vidare) kräver kontot: SharePanel visar för gästen "Katalogen har öppnats 3 gånger. Skapa ett konto så ser du vilka sidor de tittade på och kan förlänga länken." Det är bibelns regel (kap 6: belöningen vid toppvärdet, med tak), där belöningen är information i stället för gratismånader, och det följer spec §3 ordagrant: smakprovet är att katalogen går att skicka, magin är att den lever vidare och går att följa. Taket: 3 länkar per gäst-key och IP-takets dygnsgräns som importerna (`edge_fn_usage`).
+- **Badgen är inte valbar för en gästlänk.** "Made with Produlog, create yours" är priset för gratis; opt-out är kontots förmån. Det ÄR det klassiska PLG-mönstret och det svar kortet `share-powered-by-loop` punkt 4 lämnade till Calle. Rekommendation: ja. Beslut: Calle.
+
+**Mottagaren (den som öppnar länken)**
+- Yta och gest finns redan: badgen + landningen `?ref=share` ("Gillade du katalogen? Gör din egen.") med butiksfältet.
+- Saknas: attributionen hela vägen. `ref=share&sid=` läses på landningen och försvinner sedan. Fixen är en rad: `markGuestWork` sparar `{via:'share', sid}` i `pl-guest-claim`, och claimen/signupen skickar `via` som property på `activation_signup`. Då går det att svara på den enda PLG-frågan som betyder något här: hur många konton kom ur en länk.
+- Mäts: `badge_click` (död i dag, kortet `share-badge-click-never-recorded` FÖRST) → `guest_import {via:'share'}` → `activation_signup {via:'share'}`.
+
+**Exakt fix (ordning):**
+1. `share-badge-click-never-recorded` (mätningen måste leva innan testet startar).
+2. Migrering: `shared_catalogs.owner_id` nullbar, ny kolumn `guest_key text`, `expires_at` sätts 30 dagar för gästrader, index på `guest_key`. RLS oförändrad (ägarpolicyerna matchar aldrig en gästrad, och gästen läser sin länk via samma publika `get_share`-väg som mottagaren).
+3. Edge-funktion `create-guest-share` (service role): tar snapshot + `guest_key`, IP-tak via `edge_fn_usage` (`fn='create-guest-share'`, 3/dygn), returnerar id med varumärkets slug som i dag.
+4. `SharePanel`: gästen får skapa (ingen `authed`-grind på knappen), inställningarna (lösenord, mottagare, utgång, badge av) visas som låsta rader med EN gest: "Skapa konto så kan du låsa, förlänga och ta bort raden längst ned". Statistikraden för gäst = kroken ovan.
+5. `claimGuestWork` → RPC `claim_guest_shares(guest_key)`: sätter `owner_id = auth.uid()`, nollar `guest_key`, förlänger `expires_at`. Körs i samma claim som bilderna (`claim-carries-library`).
+6. Registret: `share-link.when` ändras enligt ovan; `markGuestWork` bär `via/sid`.
+**WOW-grinden:** inget nytt på en förstavy; grinden "Logga in" ERSÄTTS av länken, så förstavyn efter import blir en handling kortare, inte längre.
+**Mål och läsdatum (samma som retention-grinden, 2026-12-27):** antal gästlänkar, öppningar per länk, `badge_click` per länk, konton med `via:'share'`. Är gästlänkarna fortfarande ≈0 när grinden är borta är det inte grinden som stoppar delningen; då är PDF:en leverabeln (H6) och kortet stängs utan steg 2.
+**Räcke:** en gäst kan dela en katalog byggd av NÅGON ANNANS butik (importen är öppen). 30 dagars livslängd, IP-tak och en "Rapportera"-rad på delningssidan (mejl till hello@) räcker för testet; ingen moderering byggs.
+**Kräver av Calle:** (a) ja/nej till gästlänk utan konto, (b) badgen ej valbar för gäst, (c) taket 3 länkar per gäst och dygn.
 
 I dag kräver länken konto (`SharePanel.jsx:276`). Länken är den enda yta där en användare blir en
 kanal (bibeln kap 6): mottagaren ser "gjord med Produlog".
