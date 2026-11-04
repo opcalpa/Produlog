@@ -2386,13 +2386,15 @@ klickar hon är hon ett URL-fält från sin egen.
 
 ---
 id: share-badge-click-never-recorded
-status: todo
+status: done
 priority: P1
 tags: [growth, share, plg, bug, supabase]
 created: 2026-11-04
 ---
 ## Loopens enda mätning är död: `badge_click` faller på tabellens CHECK-villkor
-**🟡 BYGGT 2026-11-04 (Opus), väntar på att Calle kör migreringen i prod.** Mätningen föll på TVÅ spärrar, inte en: prod-funktionen `log_share_event` returnerar själv tyst för allt utom open/page_view (`if p_kind not in ('open','page_view') then return;`, läst ur prod med `pg_get_functiondef`), så kortets "rörs inte" var fel. Migrering `supabase/migrations/20261104120000_share_events_clicks.sql`: villkoret + funktionen släpper badge_click och product_click, kolumn `target`, `log_share_event` med femte argumentet `p_target` (gamla fyrargumentsversionen borttagen), `get_share_stats` + `badge_clicks`, `product_clicks`, `top_products`. Klienten: `logShareEvent` varnar i dev, skickar `p_target` bara när det finns (open/page_view fungerar mot båda funktionsversionerna, deploy-ordningen kan inte fälla dem). SharePanel visar klicken bara när de är > 0. Agentens prod-skrivning stoppades av behörighetsgrinden: Calle kör `! supabase db query --linked --yes < supabase/migrations/20261104120000_share_events_clicks.sql`. **Kvar efter det:** beviset i punkt 3 (öppna en delad katalog, klicka badgen, räkna raderna i prod).
+**✅ LIVE OCH PRODVERIFIERAT 2026-11-04:** migreringen körd, prod läst (villkoret + femargumentsfunktionen + tre nya statistikkolumner), och den första `badge_click` någonsin registrerades från gästlänken ovan.
+
+**Byggt 2026-11-04 (Opus).** Mätningen föll på TVÅ spärrar, inte en: prod-funktionen `log_share_event` returnerar själv tyst för allt utom open/page_view (`if p_kind not in ('open','page_view') then return;`, läst ur prod med `pg_get_functiondef`), så kortets "rörs inte" var fel. Migrering `supabase/migrations/20261104120000_share_events_clicks.sql`: villkoret + funktionen släpper badge_click och product_click, kolumn `target`, `log_share_event` med femte argumentet `p_target` (gamla fyrargumentsversionen borttagen), `get_share_stats` + `badge_clicks`, `product_clicks`, `top_products`. Klienten: `logShareEvent` varnar i dev, skickar `p_target` bara när det finns (open/page_view fungerar mot båda funktionsversionerna, deploy-ordningen kan inte fälla dem). SharePanel visar klicken bara när de är > 0. Agentens prod-skrivning stoppades av behörighetsgrinden: Calle kör `! supabase db query --linked --yes < supabase/migrations/20261104120000_share_events_clicks.sql`. **Kvar efter det:** beviset i punkt 3 (öppna en delad katalog, klicka badgen, räkna raderna i prod).
 
 **Mätt i prod 2026-11-04 (Fable):** `share_events.kind` har `CHECK (kind IN ('open','page_view'))`. `ShareViewer` loggar `badge_click` sedan 2026-09-03 (kortet `share-powered-by-loop`); varje anrop faller i `log_share_event`, och `logShareEvent` sväljer felet tyst. Resultat: noll rader av den enda händelse som visar att loopen leder någonstans.
 **Exakt fix (en migrering + ett bevis):**
@@ -2405,13 +2407,15 @@ created: 2026-11-04
 
 ---
 id: share-product-links-to-shop
-status: todo
+status: done
 priority: P2
 tags: [growth, share, plg, ingest]
 created: 2026-11-04
 ---
 ## Delad katalog: varje produkt leder till sin sida i varumärkets butik
-**🟡 BYGGT 2026-11-04 (Opus), räknaren väntar på samma migrering.** Receptavvikelse som gör det mindre: INGEN renderare rörs och ingen prop trådas. Alla mallar ger sina element id:t `row-<radens id>::…`, så `useProductLinks` i ShareViewer är EN delegerad lyssnare (click + mittenklick) som slår upp raden i `src/lib/productLinks.js` (`buildProductLinkMap`, `rowIdFromElementId`, `shouldLinkProducts`, `clickTarget`). Markören sätts med en genererad stilregel för exakt de rader som har giltig adress. Ägarens val bor i länkens ögonblicksbild (`documentStyles.shareLinkProducts`, via `applyLinesheetPatch` som grossistflaggorna), så `shared_catalogs` och `get_shared_catalog` rörs inte. Standard: på, av i grossistläget. Raden i SharePanel ("Varje produkt öppnar sin sida i din butik (ny flik)") visas bara när tabellen har minst en giltig Produktlänk. Statistiken sparar host + sökväg, aldrig frågesträngen. PDF:en påverkas inte: exportdialogen finns inte i /share. Tester: `tests/unit/productLinks.test.js`, `tests/e2e/share-product-links.spec.js` (riktig Maja-ögonblicksbild, ersatta RPC:er: klick öppnar butikssidan, product_click loggas med rätt mål, grossistläget länkar inte). Tangentbordsnavigering till produkten finns inte (inga riktiga `<a>`), medvetet för v1.
+**✅ LIVE 2026-11-04** (räknaren live med migreringen). Klicket mot en riktig butik är bara e2e-provat: demovarumärkena saknar Produktlänk, så prod-provet öppnade inget, som det ska.
+
+**Byggt (Opus).** Receptavvikelse som gör det mindre: INGEN renderare rörs och ingen prop trådas. Alla mallar ger sina element id:t `row-<radens id>::…`, så `useProductLinks` i ShareViewer är EN delegerad lyssnare (click + mittenklick) som slår upp raden i `src/lib/productLinks.js` (`buildProductLinkMap`, `rowIdFromElementId`, `shouldLinkProducts`, `clickTarget`). Markören sätts med en genererad stilregel för exakt de rader som har giltig adress. Ägarens val bor i länkens ögonblicksbild (`documentStyles.shareLinkProducts`, via `applyLinesheetPatch` som grossistflaggorna), så `shared_catalogs` och `get_shared_catalog` rörs inte. Standard: på, av i grossistläget. Raden i SharePanel ("Varje produkt öppnar sin sida i din butik (ny flik)") visas bara när tabellen har minst en giltig Produktlänk. Statistiken sparar host + sökväg, aldrig frågesträngen. PDF:en påverkas inte: exportdialogen finns inte i /share. Tester: `tests/unit/productLinks.test.js`, `tests/e2e/share-product-links.spec.js` (riktig Maja-ögonblicksbild, ersatta RPC:er: klick öppnar butikssidan, product_click loggas med rätt mål, grossistläget länkar inte). Tangentbordsnavigering till produkten finns inte (inga riktiga `<a>`), medvetet för v1.
 
 **Fable-dom 2026-11-04, svaret på "ska man kunna shoppa direkt i länkkatalogen?":** ingen kassa (varje varumärke vi mött har en, och en andra kassa konkurrerar med deras egen om ordern), ingen B2B-order (parkerad i `share-review-loop` tills ett samtal ber om det), men **ja till att katalogen leder till kassan som redan finns**.
 **Mätt i koden (Explore 2026-11-04):** kolumnen `Produktlänk` fylls av ALLA importvägar: Shopify `${origin}/products/${handle}` (`src/agent/sourceAdapters/storeProducts.js:48`), WooCommerce `permalink` (`:69`), JSON-LD `url`/`offers.url` med sidans adress som reserv (`:181`, `storeCascade.js:380-391`), feed `link` (`googleFeed.js:31`). Typen tvingas till `text` (`googleFeed.js:73-77`). Ingen renderare i `src/components/catalog/` har ett enda `<a href>`; den enda länken i delningsvyn är badgen (`ShareViewer.jsx:261`). Kolumntyperna (`ColumnHeaderMenu.jsx:108-117`) saknar `url`/`link`. Så: datan finns i varje importerad katalog, och ingen kan klicka på den.
@@ -11059,13 +11063,15 @@ någonsin ha administrerat något. Lek är adoption.
 
 ---
 id: adopt-guest-share-link
-status: todo
+status: done
 priority: P2
 tags: [growth, guest, share, loop]
 created: 2026-11-01
 ---
 ## Gästen kan skapa en delningslänk
-**🟡 BYGGT 2026-11-04 (Opus) efter Calles beslut (1) gästlänk utan konto: ja, (2) badgen alltid på för gäst: ja, (3) tak: 1 länk per vecka. Väntar på att Calle deployar edge-funktionen och kör migreringen.**
+**✅ LIVE OCH PRODVERIFIERAT 2026-11-04 (Opus):** Calle körde båda migreringarna och deployade create-guest-share. I prod via Chrome: gästen skapade `maja-linen-studio-zw4avefgxa3b` (owner_id null, guest_key satt, badge på, utgång 2026-12-04), mottagaren öppnade den (open + page_view + badge_click i share_events), gästens kroke visade "Öppnad en gång…", och ett andra försök från samma IP gav veckotaket. Kontoövertagandet (claim_guest_shares) är enhets-/e2e-testat men inte provat i prod: det kräver ett nytt konto. Testlänken ligger kvar (går ut 2026-12-04) och IP:ns veckokvot är förbrukad.
+
+**Byggt efter Calles beslut (1) gästlänk utan konto: ja, (2) badgen alltid på för gäst: ja, (3) tak: 1 länk per vecka. Väntar på att Calle deployar edge-funktionen och kör migreringen.**
 - Server: migrering `20261104130000_guest_shares.sql` (`owner_id` nullbar, `guest_key`, villkor owner-eller-gäst, `get_guest_share_opens` för gästens kroke, `claim_guest_shares` som flyttar raderna till kontot och tar bort utgången). Edge-funktion `create-guest-share`: nekar inloggade (de går via RPC:n), IP-tak 1 per 7 dygn via `edge_fn_usage` (`checkGuestUsage` fick valfritt `windowMs`, övriga funktioner oförändrade), globalt 500/månad, bokför före skrivningen, badgen tvingas på, 30 dagars utgång. Ren validering i `_shared/guestShare.js` (Node-testad: tak, badge, storleksgränser, samma id-form som kontots länkar).
 - Klient: `GuestShare` i SharePanel ersätter grinden "Logga in för att publicera": EN handling "Skapa länk", sedan länken + "Gäller till …" + kroken ("Öppnad 3 gånger. Skapa ett konto så ser du vilka sidor de tittade på.") + kontodörren (`createShare`-grenen, ny rubrik "Skapa ett konto och se vem som öppnar länken"). Veckotaket: "Du har redan gjort veckans gratislänk…". Nyckeln bor i `pl-guest-share` (inte i claimen: den skrivs om vid varje import och rensas vid adoption). `AuthGuard` kör `claimGuestShares()` för nya konton, oberoende av arbetsclaimen. Attributionen bär `via`/`share_id` från badgens `?ref=share&sid=` till `activation_signup`. Registret: `share-link.when` = `rows > 0 && !firstShareAt` (designTouched struket). Prissidan: länken flyttad till "utan konto" (en i veckan, 30 dagar), kontot = obegränsat med lösenord och utan slutdatum.
 - Tester: `tests/unit/guestShare.test.js`, attribution (+2), `tests/e2e/share-guest-door.spec.js` omskrivet (länk direkt, kroken, kontodörren, veckotaket, ingen intern felkod), ersatta serversvar.
