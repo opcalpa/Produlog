@@ -49,6 +49,22 @@ export function buildAttribution({ search = '', referrer = '', pathname = '/', n
 }
 
 /**
+ * Pure: (stored, fresh) → what to keep. First touch wins for everything EXCEPT
+ * the way in via a shared catalog: a visitor who came from Facebook last week
+ * and clicks a badge today came "via share" for the question that matters
+ * ("how many accounts came from a link"). Without this, every returning
+ * visitor's badge click was invisible. The FIRST share wins too, so one
+ * person's later visits never rewrite which link brought them.
+ */
+export function mergeAttribution(stored, fresh) {
+  if (!stored || typeof stored !== 'object') return fresh;
+  if (stored.via || !fresh?.via) return stored;
+  const out = { ...stored, via: fresh.via, viaAt: fresh.landedAt };
+  if (fresh.share_id) out.share_id = fresh.share_id;
+  return out;
+}
+
+/**
  * Capture first-touch attribution once per browser. Safe to call on every load.
  * Returns the stored snapshot (existing or newly written), or null when there
  * is no browser / storage is blocked.
@@ -56,14 +72,15 @@ export function buildAttribution({ search = '', referrer = '', pathname = '/', n
 export function captureAttribution() {
   if (typeof window === 'undefined') return null;
   try {
-    const existing = localStorage.getItem(KEY);
-    if (existing) return JSON.parse(existing);
-    const snap = buildAttribution({
+    const fresh = buildAttribution({
       search: window.location.search,
       referrer: typeof document !== 'undefined' ? document.referrer : '',
       pathname: window.location.pathname,
     });
-    localStorage.setItem(KEY, JSON.stringify(snap));
+    const raw = localStorage.getItem(KEY);
+    const stored = raw ? JSON.parse(raw) : null;
+    const snap = stored ? mergeAttribution(stored, fresh) : fresh;
+    if (snap !== stored) localStorage.setItem(KEY, JSON.stringify(snap));
     return snap;
   } catch {
     return null; // storage blocked / private mode — attribution is best-effort

@@ -74,3 +74,24 @@ describe('readAttribution', () => {
     expect(readAttribution()).toEqual({});
   });
 });
+
+describe('mergeAttribution: delningsvägen vinner även för en återkommande besökare', () => {
+  it('en tidigare Facebook-besökare som klickar badgen räknas via share', async () => {
+    const { mergeAttribution } = await import('../../src/lib/attribution');
+    const stored = buildAttribution({ search: '?utm_source=facebook', now: 'A' });
+    const fresh = buildAttribution({ search: '?ref=share&sid=maja-abc', now: 'B' });
+    const out = mergeAttribution(stored, fresh);
+    expect(out.utm_source).toBe('facebook');
+    expect(out.landedAt).toBe('A');
+    expect(out.via).toBe('share');
+    expect(out.share_id).toBe('maja-abc');
+    expect(out.viaAt).toBe('B');
+  });
+  it('första länken vinner, och ett vanligt besök ändrar ingenting', async () => {
+    const { mergeAttribution } = await import('../../src/lib/attribution');
+    const first = buildAttribution({ search: '?ref=share&sid=one', now: 'A' });
+    expect(mergeAttribution(first, buildAttribution({ search: '?ref=share&sid=two', now: 'B' }))).toBe(first);
+    const plain = buildAttribution({ now: 'A' });
+    expect(mergeAttribution(plain, buildAttribution({ now: 'B' }))).toBe(plain);
+  });
+});

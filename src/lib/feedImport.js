@@ -4,6 +4,7 @@ import { storeToTable } from '../agent/sourceAdapters/storeProducts';
 import { typeTable } from '../agent/buildCatalogPlan';
 import { inferColumnTypes } from '../utils/inferColumnTypes';
 import { trackActivation, FUNNEL } from './activation';
+import { readAttribution } from './attribution';
 
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL;
 const ANON_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY;
@@ -338,6 +339,9 @@ export async function importProductsFromUrl(url, meta = {}) {
   // Fires on the RESULT, never on intent: a half-typed URL is not a failure.
   trackActivation(FUNNEL.GUEST_IMPORT, {
     source: meta.source || 'unknown',
+    // Ledet i tratten badge_click → guest_import → activation_signup: utan
+    // `via` gick det inte att se om en mottagare ens försökte göra en egen.
+    via: readAttribution().via || null,
     ok: !out.error && !out.needsSignup,
     products: out.rows?.length || 0,
     platform: out.platform || null,
