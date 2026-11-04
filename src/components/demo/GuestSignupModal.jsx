@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import useGuestModal from '../../store/useGuestModal';
 import { useT } from '../../i18n/useI18n';
 import { trackActivation, FUNNEL } from '../../lib/activation';
-import { hasClaimableGuestWork } from '../../lib/guestClaim';
+import { hasClaimableGuestWork, claimGuardsActiveSpace } from '../../lib/guestClaim';
 
 // The contextual signup gate. `usePersist` (and guest-gated UI actions like
 // table edits) call useGuestModal.show({ reason }) — this renders the modal.
@@ -51,6 +51,10 @@ export default function GuestSignupModal() {
   // bära över. Att lova och sedan inte hålla är sämre än att tiga: samma regel
   // som `reference_harvest_needs_three_steps` baksida — finns inget, sägs inget.
   const claim = hasClaimableGuestWork();
+  // Vilket utrymme står gästen i? Mätt i prod 2026-11-04: en ändring i ett
+  // demovarumärke försvinner vid omladdning (demot seedas om), medan den egna
+  // butiken ligger kvar 30 dagar. En text för båda lovade fel i demot.
+  const ownSpace = claimGuardsActiveSpace();
 
   const title = t(TITLE_KEY[reason] || 'guestGateTitleSave');
 
@@ -88,7 +92,7 @@ export default function GuestSignupModal() {
             {title}
           </h2>
           <p style={{ fontSize: 13, fontWeight: 300, lineHeight: 1.55, color: 'var(--fg-2)', margin: '0 0 12px' }}>
-            {t('guestGateBody')}
+            {t(ownSpace ? 'guestGateBodyOwn' : 'guestGateBody')}
           </p>
           {/* Only shown when there IS something to carry over — a promise we
               can keep, never a generic reassurance (guest-claim-on-signup). */}

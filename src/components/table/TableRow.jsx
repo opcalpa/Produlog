@@ -1,7 +1,5 @@
 import { useState, useRef, useEffect } from 'react';
 import useTableStore from '../../store/useTableStore';
-import useWorkspaceStore from '../../store/useWorkspaceStore';
-import useGuestModal from '../../store/useGuestModal';
 import ImageCell from './ImageCell';
 import ImageLibraryCell from './ImageLibraryCell';
 import { isClamped, imageUrlsOf } from './cellDisplay';
@@ -30,8 +28,6 @@ function toDateInputValue(v) {
 // local draft: Enter/Tab/blur commits, Escape discards. That makes "did my
 // value stick?" unambiguous and lets Esc back out of a mistake.
 function CellDraftInput({ header, compact, initial, seed, onCommit, onCancel }) {
-  const isGuest = useWorkspaceStore((s) => s.isGuest);
-  const showSignup = useGuestModal((s) => s.show);
   const isDate = header.type === 'date';
   const numeric = isNumericType(header.type);
   const [val, setVal] = useState(() => {
@@ -68,7 +64,8 @@ function CellDraftInput({ header, compact, initial, seed, onCommit, onCancel }) 
   function onKeyDown(e) {
     if (e.key === 'Enter') {
       e.preventDefault();
-      if (isGuest) { showSignup({ reason: 'save' }); return; }
+      // Enter sparar för alla, gäst eller inte. Gästgrinden här kastade
+      // ändringen medan Tab och klick utanför behöll den (mätt 2026-11-04).
       finish(true, { dRow: 1, dCol: 0 });
     } else if (e.key === 'Tab') {
       e.preventDefault();
@@ -96,18 +93,15 @@ function CellDraftInput({ header, compact, initial, seed, onCommit, onCancel }) 
 export default function TableRow({ row, headers, skuColumnIndex, duplicateSkus, compact, columnWidths, pinnedColumn, selectedColumns, colAbsorbed, onPreviewImage, selected, onToggleSelect, onHide, hideCount = 1, activeCell, onCellActivate, onModifierSelect, selectedCells, onCellMouseDown, onCellMouseEnter, editLock = false, cellEdit = null, onCellEditStart, onCellEditClose, onDragStartRow, onDragOverRow, onDropRow, onDragEndRow, isDragOverRow }) {
   const t = useT();
   const { updateCell, removeRow, duplicateRow, toggleRowHidden } = useTableStore();
-  const isGuest = useWorkspaceStore((s) => s.isGuest);
-  const showSignup = useGuestModal((s) => s.show);
   const [editing, setEditing] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
 
-  // Enter = the save gesture. Guests can edit live but persistence is gated —
-  // so Enter surfaces the signup modal instead of silently dropping the write.
-  // Members already auto-save on change, so Enter just exits edit mode.
+  // Enter avslutar redigeringen för alla. Ändringen är redan skriven (onChange),
+  // så gästgrinden här sparade ingenting: den stängde bara inte raden och
+  // visade en ruta som lovade fel (mätt 2026-11-04).
   function handleEditKeyDown(e) {
     if (e.key !== 'Enter') return;
     e.preventDefault();
-    if (isGuest) { showSignup({ reason: 'save' }); return; }
     setEditing(false);
   }
   const [contextMenu, setContextMenu] = useState(null); // { x, y }

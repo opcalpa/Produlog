@@ -6,6 +6,7 @@ import useAssistantStore from '../../store/useAssistantStore';
 import useWorkspaceStore from '../../store/useWorkspaceStore';
 import { refineVibeDesign, specToDocumentStyles, columnSummary } from '../../lib/vibeRefine';
 import { useT } from '../../i18n/useI18n';
+import { claimGuardsActiveSpace } from '../../lib/guestClaim';
 
 // Turn folder-ingest gaps into concrete, CLICKABLE Kaisa follow-ups ("request
 // afterward"): one message per gap, each with a "Show me" target that jumps to
@@ -120,11 +121,14 @@ export default function GenerationSummaryRail() {
         ))}
       </div>
 
-      {/* Demo catalogs live only in memory — a hard reload drops them back to
-          the sample brand. Say so, so the loss isn't silent (cowork fynd 9). */}
+      {/* Vad som händer vid omladdning, mätt i prod 2026-11-04: ett
+          demovarumärke seedas om (ändringen försvinner), gästens EGEN butik
+          ligger kvar 30 dagar. Raden sa "sparas inte" även för den egna
+          butiken, och det var där den oftast syntes (raden kräver beslut,
+          alltså en import). */}
       {isGuest && (
         <span className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--fg-4)', whiteSpace: 'nowrap', flexShrink: 0 }}>
-          {t('summaryDemoNotSaved')}
+          {t(claimGuardsActiveSpace() ? 'summaryGuestKeptLocal' : 'summaryDemoNotSaved')}
         </span>
       )}
 
