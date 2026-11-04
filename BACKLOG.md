@@ -12065,12 +12065,14 @@ ur golvets bilduppgradering (`/304/`→`/1600/`)? Tom = dölj, aldrig en trasig 
 
 ---
 id: e2e-flaky-under-load
-status: todo
+status: done
 priority: P3
 tags: [tests, ci]
 created: 2026-11-03
 ---
 ## Lokala e2e fladdrar under last: 12 röda i helkörning, gröna ensamma
+**✅ KLART 2026-11-04 (Opus).** `workers: process.env.CI ? undefined : 2` i playwright.config.js. Helkörning lokalt: **144/144 gröna på 9,1 min** (i går 13 röda på 25 min med standardvärdet). Kvar: tre "worker did not exit within 300000ms"-rader efter sista testet. De är städbrus, inte testfel (exit 0), men de lägger 5 min på körningen; nästa steg om någon stör sig är att leta efter ett öppet handtag (troligen en Chrome-debugsession eller Vite-HMR-socket).
+
 2026-11-03: helkörningen (25 min) gav 13 röda, alla på 60 s-gränsen; baslinjen UTAN dagens ändringar gav
 lika många röda i panel-edge. `demo.spec.js` och `in-app-store-import-own-brand` gröna ensamma.
 Trolig orsak: en Vite-server delas av alla workers + Chrome-debug på samma maskin. Prova `workers: 2`

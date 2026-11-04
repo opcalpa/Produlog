@@ -7,6 +7,11 @@ export default defineConfig({
   timeout: 60_000,
   expect: { timeout: 15_000 },
   fullyParallel: true,
+  // Lokalt delar alla workers EN Vite-dev-server med Chrome-debuginstanserna;
+  // med standardvärdet (halva kärnorna) gav helkörningen 13 röda på 60 s-gränsen
+  // som var gröna ensamma (kort `e2e-flaky-under-load`, 2026-11-03). CI har
+  // sitt eget värde (runnerns kärnor).
+  workers: process.env.CI ? undefined : 2,
   retries: process.env.CI ? 1 : 0,
   reporter: [['list']],
   use: {
