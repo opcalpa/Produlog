@@ -80,6 +80,11 @@ const useUiPrefsStore = create((set, get) => ({
   imagesOnlyMissing: stored?.imagesOnlyMissing ?? false,
   imageFilter: { search: '', role: '', view: 'active', ...(stored?.imageFilter || {}) }, // view: 'active' | 'trash'
 
+  // Inspektorns hopfällda sektioner som användaren fällt UPP (kort
+  // `insp-text-body-declutter`): öppet läge minns över omladdning, annars hade
+  // den som ofta använder "Kortets texter" fått öppna den varje gång.
+  inspectorOpenSections: stored?.inspectorOpenSections ?? {},
+
   // Actions
   setPref(key, value) {
     set({ [key]: value });

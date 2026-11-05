@@ -113,10 +113,17 @@ test.describe('kortets delar (tpl-card-anatomy-toggles)', () => {
     const panel = page;
     // Antingen växlarna (rutnätsläge) eller raden som säger var de bor. Det som
     // ALDRIG får hända är tystnad: då finns förmågan inte.
-    await expect(
-      panel.getByText(/CARD PARTS|The kicker and the line under the name appear/i).first(),
-      'kortets delar ska antingen gå att nå eller säga var de bor'
-    ).toBeVisible({ timeout: 10_000 });
+    //
+    // Sedan 2026-11-05 (kort `insp-text-body-declutter`) är "säga var de bor"
+    // en title på "Kortets texter" i stället för ett synligt stycke i varje
+    // textval (ui-proffs regel 16: mekanik bakom ⓘ). Fortfarande aldrig tyst.
+    const parts = panel.getByText(/CARD PARTS|KORTETS DELAR/i).first();
+    const where = panel.locator('[data-insp-card-text] > summary[title]');
+    await expect(parts.or(where), 'kortets delar ska antingen gå att nå eller säga var de bor')
+      .toBeVisible({ timeout: 10_000 });
+    if (await where.isVisible()) {
+      await expect(where).toHaveAttribute('title', /(kicker|överraden)/i);
+    }
   });
 });
 

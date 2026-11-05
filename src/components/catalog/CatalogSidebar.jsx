@@ -305,6 +305,8 @@ export default forwardRef(function CatalogSidebar({
                 availableRoles={availableRoles}
                 showImageColumnTitles={!!documentStyles?.showImageColumnTitles}
                 onShowImageColumnTitlesChange={(v) => onDocumentStyleChange({ showImageColumnTitles: v })}
+                fieldLabelDs={documentStyles || null}
+                onFieldLabelStyleChange={onDocumentStyleChange}
               />
             </CollapsibleSection>
           </div>

@@ -29,6 +29,15 @@ async function openDemoCatalog(page) {
   await expect.poll(() => page.locator(VISIBLE_CARD).count(), { timeout: 45_000 }).toBeGreaterThan(1);
 }
 
+/** "Kortets texter" är hopfälld sedan 2026-11-05 (kort `insp-text-body-declutter`):
+ *  markera ett namn och fäll upp gruppen, precis som en användare gör. */
+async function openCardText(page) {
+  await page.locator(NAME).first().click();
+  const details = page.locator('[data-insp-card-text]');
+  await expect(details, 'Kortets texter ska finnas när en kort-text är markerad').toBeVisible({ timeout: 10_000 });
+  if (!(await details.evaluate((d) => d.open))) await details.locator('summary').click();
+}
+
 /** Namnens renderade fontSize i px, i DOM-ordning. */
 function nameSizes(page) {
   return page.$$eval(NAME, (nodes) => nodes.map((n) => parseFloat(getComputedStyle(n).fontSize)));
@@ -36,7 +45,7 @@ function nameSizes(page) {
 
 test('kortets Text-grupp finns där texterna markeras, med Alla som förval', async ({ page }) => {
   await openDemoCatalog(page);
-  await page.locator(NAME).first().click();
+  await openCardText(page);
 
   const textGroup = page.locator('[data-card-text-scale]');
   await expect(textGroup, 'Text-gruppen ska finnas när en kort-text är markerad').toBeVisible({ timeout: 10_000 });
@@ -48,7 +57,7 @@ test('A+ växer ALLA kortens texter, och Återställ tar tillbaka dem', async ({
   const before = await nameSizes(page);
   expect(before.length, 'flera produktnamn ska renderas').toBeGreaterThan(1);
 
-  await page.locator(NAME).first().click();
+  await openCardText(page);
   await page.locator('[data-card-text="larger"]').click();
 
   await expect.poll(async () => (await nameSizes(page))[0], { timeout: 10_000 })
@@ -69,7 +78,7 @@ test('A+ växer ALLA kortens texter, och Återställ tar tillbaka dem', async ({
 
 test('Samma storlek gör alla kortets texter lika stora', async ({ page }) => {
   await openDemoCatalog(page);
-  await page.locator(NAME).first().click();
+  await openCardText(page);
 
   const card = page.locator(VISIBLE_CARD).first();
   const sizesBefore = await card.evaluate((el) => [...el.querySelectorAll('[data-role]')]

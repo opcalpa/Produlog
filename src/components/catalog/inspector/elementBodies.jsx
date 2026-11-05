@@ -21,7 +21,7 @@ import useImageLookup from '../../../hooks/useImageLookup';
 import { effectiveChapterStyles } from '../../../lib/chapters';
 import { flipCandidates } from '../../../lib/chapterFlips';
 import {
-  ROW, LABEL, FIELD, FONT_TRIGGER, CHROME_HEAD, ChromeToggle, ChromeSeg, ChromeSlider, ChromeColor,
+  ROW, LABEL, FIELD, FONT_TRIGGER, CHROME_HEAD, ChromeToggle, ChromeSeg,
 } from '../panelControls';
 import { FONT_WEIGHTS, preloadAllFonts } from '../../../hooks/useGoogleFonts';
 import {
@@ -1022,9 +1022,6 @@ export function SectionBody({ single, onSnapshot, onEditData }) {
   );
 }
 
-// Rollerna vars fält ritas med en etikett framför värdet i kortläget.
-const LABELLED_ROLES = ['productName', 'productMeta', 'productPrice'];
-
 export function TextBody({ single, extraIds = [], scope, hasOverride, onSnapshot }) {
   const t = useT();
   const documentStyles = useCatalogPageStore((s) => s.documentStyles);
@@ -1243,7 +1240,9 @@ export function TextBody({ single, extraIds = [], scope, hasOverride, onSnapshot
                   <button key={v} onClick={() => apply('transform', v)} className="pl-mono"
                     title={label}
                     style={{
-                      flex: 1, padding: '6px 0', fontSize: 10, cursor: 'pointer',
+                      // nowrap: "Som skrivet" bröts på två rader och gjorde
+                      // knapparna 44 px höga (mätt 2026-11-05).
+                      flex: 1, padding: '5px 2px', fontSize: 9, cursor: 'pointer', whiteSpace: 'nowrap', overflow: 'hidden',
                       background: on ? accent : 'transparent',
                       color: on ? 'var(--bg)' : 'var(--fg-3)',
                       border: '1px solid ' + (on ? accent : 'var(--rule-2)'),
@@ -1280,72 +1279,10 @@ export function TextBody({ single, extraIds = [], scope, hasOverride, onSnapshot
             </div>
           </div>
         )}
-        {/* ── Fältets ETIKETT ("NAME:", "SKU:") ─────────────────────────────
-            Calle 2026-08-27: klick på "Name:" ändrade bara VÄRDET. Etiketten
-            styrdes av dokumentets rubrikstil och gick inte att nå härifrån.
-            Bara i katalogbredd (etiketten är dokumentets, inte kortets), och
-            bara när etiketterna faktiskt visas.
-
-            🔑 OCH BARA I DEN RENDERARE SOM LÄSER DEM (2026-09-03). Mätt:
-            `fieldLabelStyle` importeras av EN fil — PreviewCards. Grid och
-            Editorial skriver etiketten som vanlig text i `metaStyle`, alltså
-            utan egen styleable nod. Hela blocket nedan (läge, storlek, vikt,
-            färg, skiftläge) var därför redan dött i två av tre renderare — en
-            latent "kontroll som ljuger", samma familj som de sex som hittades
-            2026-09-02. Den blev akut samma dag lookbook (grid) blev DEFAULT:
-            en latent lögn på en yta ingen såg är en sak, samma lögn på den yta
-            varje ny katalog öppnar i är en annan.
-            Regeln är husets egen (mallparitet, grind 3): en kontroll får bara
-            visas när den valda renderaren läser det den skriver — precis som
-            `cardEyebrow` bara visas i grid. Att BYGGA grenen (styleable
-            etikettnod i grid) är ett eget kort; att tiga var aldrig ett val. */}
-        {!isOverride && LABELLED_ROLES.includes(role) && !documentStyles.hideColumnHeaders
-          && pickRenderer(documentStyles) === 'cards' && (() => {
-          const mode = documentStyles.fieldLabelMode || 'header';
-          const setDs = (patch) => { onSnapshot?.(); setDocumentStyle(patch); };
-          return (
-            <>
-              <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--fg-3)', margin: '18px 0 10px' }}>{t('elFieldLabel')}</div>
-              <ChromeSeg
-                label={t('elFieldLabelMode')}
-                value={mode}
-                options={[
-                  { value: 'header', label: t('elFieldLabelHeader'), title: t('elFieldLabelHeaderHint') },
-                  { value: 'match', label: t('elFieldLabelMatch'), title: t('elFieldLabelMatchHint') },
-                  { value: 'custom', label: t('elFieldLabelCustom'), title: t('elFieldLabelCustomHint') },
-                ]}
-                onChange={(v) => setDs({ fieldLabelMode: v })}
-              />
-              {mode === 'custom' && (
-                <>
-                  <ChromeSlider
-                    label={t('s3Size')}
-                    value={documentStyles.fieldLabelFontSize || documentStyles.headerFontSize || documentStyles.fontSize || 11}
-                    min={6}
-                    max={48}
-                    onChange={(v) => setDs({ fieldLabelFontSize: v })}
-                  />
-                  <ChromeToggle label={t('elFieldLabelBold')} on={documentStyles.fieldLabelBold !== false} onChange={(v) => setDs({ fieldLabelBold: v })} />
-                  <ChromeColor label={t('s3Color')} value={documentStyles.fieldLabelColor || documentStyles.headerColor || '#000000'} onChange={(hex) => setDs({ fieldLabelColor: hex })} />
-                </>
-              )}
-              <ChromeSeg
-                label={t('elFieldLabelCase')}
-                value={documentStyles.fieldLabelTransform || 'none'}
-                options={[
-                  { value: 'none', label: t('elCaseAsWritten') },
-                  { value: 'uppercase', label: t('elCaseUpper') },
-                  { value: 'lowercase', label: t('elCaseLower') },
-                  { value: 'capitalize', label: t('elCaseTitle') },
-                ]}
-                onChange={(v) => setDs({ fieldLabelTransform: v })}
-              />
-              <p className="pl-mono" style={{ fontSize: 9, color: 'var(--fg-4)', lineHeight: 1.5, margin: '-2px 0 0' }}>
-                {t('elFieldLabelHint')}
-              </p>
-            </>
-          );
-        })()}
+        {/* Fältets ETIKETT ("NAMN:", "SKU:") bodde här till 2026-11-05. Den är
+            dokumentets, inte rollens, och flyttade till Innehåll → Produktinfo,
+            bredvid knappen som slår på den (FieldLabelStyle.jsx, kort
+            `insp-field-label-next-to-labels`). */}
       </div>
 
       {isOverride && hasOverride && (
@@ -1358,13 +1295,9 @@ export function TextBody({ single, extraIds = [], scope, hasOverride, onSnapshot
         </div>
       )}
 
-      {!isOverride && (
-        <div style={{ padding: '12px 16px', borderTop: '1px solid var(--rule)' }}>
-          <div className="pl-mono" style={{ fontSize: 9, color: 'var(--fg-4)', lineHeight: 1.5 }}>
-            {t('elEditingCatalogWidePre', roleLabel(t, role).toLowerCase())} <span style={{ color: 'var(--warn)' }}>{t('elJustThis')}</span> {t('elOverrideOnlyElement')}
-          </div>
-        </div>
-      )}
+      {/* Stycket "Redigerar den katalogövergripande stilen … växla till Bara detta"
+          upprepade räckviddsväljaren och bor nu som title på segmentet på
+          domraden (kort `insp-text-body-declutter`). */}
     </div>
   );
 }
@@ -1554,13 +1487,9 @@ export function ImageBody({ single, extraIds = [], scope, hasOverride, onSnapsho
         </div>
       )}
 
-      {!isOverride && (
-        <div style={{ padding: '12px 16px', borderTop: '1px solid var(--rule)' }}>
-          <div className="pl-mono" style={{ fontSize: 9, color: 'var(--fg-4)', lineHeight: 1.5 }}>
-            {t('elEditingImagePre')} <span style={{ color: 'var(--warn)' }}>{t('elJustThis')}</span> {t('elOverrideOnlyImage')}
-          </div>
-        </div>
-      )}
+      {/* Stycket "Redigerar den katalogövergripande stilen … växla till Bara detta"
+          upprepade räckviddsväljaren och bor nu som title på segmentet på
+          domraden (kort `insp-text-body-declutter`). */}
     </div>
   );
 }
@@ -1629,6 +1558,9 @@ export function LogoBody({ single, hasOverride, onSnapshot, onReplaceImage }) {
 // härledda här (reference_measure_dont_derive).
 function CardTextGroup({ scope, ds, ov, setDs, setOv, onSnapshot, clearBoth }) {
   const t = useT();
+  const openMap = useUiPrefsStore((st) => st.inspectorOpenSections);
+  const setOpenPref = useUiPrefsStore((st) => st.setPref);
+  const openCardText = !!openMap?.cardText;
   const isOverride = scope === 'override';
   const docScale = ds.cardTextScale == null ? 1 : ds.cardTextScale;
   const ownScale = isOverride ? (ov.cardTextScale == null ? 1 : ov.cardTextScale) : docScale;
@@ -1652,9 +1584,26 @@ function CardTextGroup({ scope, ds, ov, setDs, setOv, onSnapshot, clearBoth }) {
     [t('roleDescription'), px(descStyle(eff))],
   ];
 
+  // 🔑 HOPFÄLLD MED LÄGET I RUBRIKEN (kort `insp-text-body-declutter`). Gruppen
+  // används ibland, inte vid varje val, och tog fem rader + en storlekslista i
+  // varje textval. Stängd säger summaryn ändå hur det ligger till ("100 %" eller
+  // "samma storlek 12 px"), så man vet om den är rörd utan att öppna den. Öppet läge
+  // minns (useUiPrefsStore.inspectorOpenSections.cardText).
+  const summaryState = uniform != null
+    ? t('cardTextSameN', uniform)
+    : `${Math.round(ownScale * 100)} %`;
   return (
-    <>
-      <div className="pl-mono pl-caps" style={CHROME_HEAD}>{t('cardTextGroup')}</div>
+    <details
+      data-insp-card-text
+      open={openCardText}
+      onToggle={(e) => { const v = e.currentTarget.open; if (v !== openCardText) setOpenPref('inspectorOpenSections', { ...(openMap || {}), cardText: v }); }}
+      style={{ margin: '0 0 14px' }}
+    >
+      <summary className="pl-mono pl-caps" title={pickRenderer(ds) !== 'grid' ? t('elCardPartsGridOnly') : undefined}
+        style={{ ...CHROME_HEAD, cursor: 'pointer', listStyle: 'revert', marginBottom: 0 }}>
+        {t('cardTextGroupTitle')} <span style={{ color: 'var(--fg-4)', textTransform: 'none' }}>· {summaryState}</span>
+      </summary>
+      <div style={{ paddingTop: 10 }}>
       <div style={ROW} data-card-text-scale={String(ownScale)}>
         <span className="pl-mono pl-caps" style={LABEL}>{t('cardTextSize')}</span>
         <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
@@ -1698,7 +1647,8 @@ function CardTextGroup({ scope, ds, ov, setDs, setOv, onSnapshot, clearBoth }) {
           {t('cardTextReset')}
         </button>
       )}
-    </>
+      </div>
+    </details>
   );
 }
 
@@ -1722,13 +1672,10 @@ function CardTextGroup({ scope, ds, ov, setDs, setOv, onSnapshot, clearBoth }) {
  */
 function CardPartsGroup({ ds, setDs }) {
   const t = useT();
-  if (pickRenderer(ds) !== 'grid') {
-    return (
-      <div className="pl-mono" style={{ fontSize: 9, color: 'var(--fg-4)', margin: '0 0 16px', lineHeight: 1.5 }}>
-        {t('elCardPartsGridOnly')}
-      </div>
-    );
-  }
+  // Utanför rutnätet finns inga delar att styra. Förklaringen (när överraden
+  // och linjen syns) var ett synligt stycke i varje textval; den bor nu som
+  // title på "Kortets texter" (ui-proffs regel 16: mekanik bakom ⓘ).
+  if (pickRenderer(ds) !== 'grid') return null;
   return (
     <>
       <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--fg-3)', marginBottom: 10 }}>{t('elCardParts')}</div>

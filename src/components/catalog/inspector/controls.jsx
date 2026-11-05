@@ -11,55 +11,68 @@ import { pickRenderer } from '../../../lib/layoutNormalize';
 import { roleLabel, rowIdFromElementId, categoryRowIds, cardIdOf, findFreeElement } from './helpers';
 import { useT } from '../../../i18n/useI18n';
 
-export function ScopeToggle({ scope, setScope, role, roleCount, multiCount = 0, roleOverrideCount = 0, onResetRole }) {
+// Räckvidden som ETT segment på domraden (kort `insp-scope-one-line`, Calle
+// 2026-11-05: "Apply changes to tar upp ännu större yta"). Samma två val och
+// samma tillstånd som förr; rubriken blev aria-label och förklaringsstycket
+// blev title, så inget gick förlorat (ui-proffs regel 2 + 16). Bredare val än
+// förut vore fel: "Alla" är standard och rätt i 90 % av fallen.
+export function ScopeToggle({ scope, setScope, role, roleCount, multiCount = 0 }) {
   const t = useT();
   const label = roleLabel(t, role);
   const justN = multiCount > 1 ? multiCount : 1;
+  const opts = [
+    {
+      k: 'global',
+      l: t('ctlScopeAll', roleCount),
+      title: t('ctlChangesGlobal', label.toLowerCase()),
+      on: 'var(--accent)',
+    },
+    {
+      k: 'override',
+      l: multiCount > 1 ? t('ctlScopeTheseN', justN) : t('ctlScopeJustThis'),
+      title: multiCount > 1 ? t('ctlChangesOverrideN', justN) : t('ctlChangesOverride1'),
+      on: 'var(--warn)',
+    },
+  ];
   return (
-    <div style={{ marginTop: 12, padding: 8, background: 'var(--bg)', border: '1px solid var(--rule-2)' }}>
-      <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--fg-3)', marginBottom: 6 }}>{t('ctlApplyChangesTo')}</div>
-      <div style={{ display: 'flex', gap: 4 }}>
-        <button
-          onClick={() => setScope('global')}
-          className="pl-mono pl-caps"
-          style={{
-            flex: 1, padding: '6px 8px', fontSize: 9, cursor: 'pointer',
-            background: scope === 'global' ? 'var(--accent)' : 'transparent',
-            color: scope === 'global' ? 'var(--bg)' : 'var(--fg-3)',
-            border: '1px solid ' + (scope === 'global' ? 'var(--accent)' : 'var(--rule-2)'),
-            fontWeight: scope === 'global' ? 600 : 400,
-          }}
-        >
-          {t('ctlAllRoleCount', label, roleCount)}
-        </button>
-        <button
-          onClick={() => setScope('override')}
-          className="pl-mono pl-caps"
-          style={{
-            flex: 1, padding: '6px 8px', fontSize: 9, cursor: 'pointer',
-            background: scope === 'override' ? 'var(--warn)' : 'transparent',
-            color: scope === 'override' ? 'var(--bg)' : 'var(--fg-3)',
-            border: '1px solid ' + (scope === 'override' ? 'var(--warn)' : 'var(--rule-2)'),
-            fontWeight: scope === 'override' ? 600 : 400,
-          }}
-        >
-          {multiCount > 1 ? t('ctlJustTheseN', justN) : t('ctlJustThis1')}
-        </button>
-      </div>
-      <div className="pl-mono" style={{ fontSize: 9, color: 'var(--fg-4)', marginTop: 6, lineHeight: 1.5 }}>
-        {scope === 'global'
-          ? t('ctlChangesGlobal', label.toLowerCase())
-          : multiCount > 1
-            ? t('ctlChangesOverrideN', justN)
-            : t('ctlChangesOverride1')}
-      </div>
-      {scope === 'override' && roleOverrideCount > 0 && (
-        <button onClick={onResetRole} className="pl-mono pl-caps"
-          style={{ marginTop: 8, width: '100%', padding: '6px 8px', fontSize: 9, cursor: 'pointer', background: 'transparent', color: 'var(--warn)', border: '1px solid var(--rule-2)' }}>
-          {t('ctlResetRoleOverrides', label.toLowerCase(), roleOverrideCount)}
-        </button>
-      )}
+    <div role="group" aria-label={t('ctlApplyChangesTo')} data-insp-scope={scope}
+      style={{ display: 'inline-flex', flexShrink: 0, border: '1px solid var(--rule-2)' }}>
+      {opts.map((o) => {
+        const active = scope === o.k;
+        return (
+          <button
+            key={o.k}
+            type="button"
+            onClick={() => setScope(o.k)}
+            title={o.title}
+            aria-pressed={active}
+            data-scope-value={o.k}
+            className="pl-mono pl-caps"
+            style={{
+              padding: '4px 8px', fontSize: 9, cursor: 'pointer', whiteSpace: 'nowrap',
+              background: active ? o.on : 'transparent',
+              color: active ? 'var(--bg)' : 'var(--fg-3)',
+              border: 0, fontWeight: active ? 600 : 400, letterSpacing: '0.06em',
+            }}
+          >
+            {o.l}
+          </button>
+        );
+      })}
     </div>
+  );
+}
+
+// "Återställ alla N egna" — bara när Bara detta är valt OCH det finns något att
+// återställa. Samma knapp som satt längst ned i den gamla rutan.
+export function ScopeResetRow({ role, roleOverrideCount, onResetRole }) {
+  const t = useT();
+  const label = roleLabel(t, role);
+  return (
+    <button onClick={onResetRole} className="pl-mono pl-caps" data-scope-reset
+      style={{ marginTop: 8, width: '100%', padding: '6px 8px', fontSize: 9, cursor: 'pointer', background: 'transparent', color: 'var(--warn)', border: '1px solid var(--rule-2)' }}>
+      {t('ctlResetRoleOverrides', label.toLowerCase(), roleOverrideCount)}
+    </button>
   );
 }
 
@@ -148,7 +161,7 @@ export function PositionControl({ single, onSnapshot }) {
 // can mix both. Stored in documentStyles.productFormats keyed by row id; a
 // value equal to the baseline default is removed (so the product simply
 // follows the catalog again).
-export function ProductFormatControl({ ids, onSnapshot }) {
+export function ProductFormatControl({ ids, onSnapshot, onlyWhenException = false }) {
   const t = useT();
   const documentStyles = useCatalogPageStore((s) => s.documentStyles);
   const setDocumentStyle = useCatalogPageStore((s) => s.setDocumentStyle);
@@ -166,26 +179,30 @@ export function ProductFormatControl({ ids, onSnapshot }) {
     });
     setDocumentStyle({ productFormats: next });
   };
+  // 🔑 ETT UNDANTAG ÄR ETT ORD, INTE EN SEKTION (kort `insp-scope-one-line`,
+  // Calle 2026-11-05). Kort/Rad bryter mönstret för EN produkt och används
+  // sällan; förut rubrik + två knappar + stycke (≈75 px) i varje produktval,
+  // även när "Alla" var valt. Nu en rad som säger vad klicket gör, och den
+  // ritas bara under Bara detta (EditorInspector). Samma `apply`, samma nyckel.
+  // Under "Alla" syns raden bara när produkten redan ÄR ett undantag, så den
+  // alltid går att föra tillbaka till mönstret.
+  if (onlyWhenException && cur === baseFormat) return null;
+  const next = cur === 'row' ? 'card' : 'row';
+  const n = rowIds.length;
   return (
-    <div style={{ padding: '12px 16px', borderBottom: '1px solid var(--rule)' }}>
-      <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--fg-3)', marginBottom: 8 }}>
-        {t('ctlDisplayAs')}{ids.length > 1 ? ` · ${rowIds.length}` : ''}
-      </div>
-      <div style={{ display: 'flex', gap: 4 }}>
-        {[{ k: 'card', l: t('s3Card') }, { k: 'row', l: t('s3Row') }].map((o) => (
-          <button key={o.k} onClick={() => apply(o.k)} className="pl-mono pl-caps"
-            style={{
-              flex: 1, padding: '7px 0', fontSize: 10, cursor: 'pointer',
-              background: cur === o.k ? 'var(--accent)' : 'transparent',
-              color: cur === o.k ? 'var(--bg)' : 'var(--fg-3)',
-              border: '1px solid ' + (cur === o.k ? 'var(--accent)' : 'var(--rule-2)'),
-              fontWeight: cur === o.k ? 600 : 400,
-            }}>{o.l}</button>
-        ))}
-      </div>
-      <div className="pl-mono" style={{ fontSize: 9, color: 'var(--fg-4)', marginTop: 6, lineHeight: 1.5 }}>
-        {cur === baseFormat ? t('ctlFollowsLayout') : t('ctlOverridesLayout')}
-      </div>
+    <div style={{ padding: '10px 16px 14px', borderTop: '1px solid var(--rule)' }}>
+      <button
+        type="button"
+        onClick={() => apply(next)}
+        data-product-format={cur}
+        title={cur === baseFormat ? t('ctlFollowsLayout') : t('ctlOverridesLayout')}
+        className="pl-mono"
+        style={{ background: 'transparent', border: 0, padding: 0, cursor: 'pointer', fontSize: 11, color: 'var(--fg-2)', textAlign: 'left', textDecoration: 'underline', textUnderlineOffset: 3, textDecorationColor: 'var(--rule-2)' }}
+      >
+        {next === 'row'
+          ? (n > 1 ? t('ctlShowTheseAsRows', n) : t('ctlShowThisAsRow'))
+          : (n > 1 ? t('ctlShowTheseAsCards', n) : t('ctlShowThisAsCard'))}
+      </button>
     </div>
   );
 }

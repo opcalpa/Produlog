@@ -22,7 +22,7 @@ import { PANEL_TITLE_STYLE } from './PanelEdge';
 import AccessoryDisplayPanel from './AccessoryDisplayPanel';
 import ColorVariantsPanel from './ColorVariantsPanel';
 import { roleLabel, pageLocator, FREE_ROLES } from './inspector/helpers';
-import { ScopeToggle, ProductFormatControl } from './inspector/controls';
+import { ScopeToggle, ScopeResetRow, ProductFormatControl } from './inspector/controls';
 import { SelectedBody, DataModeBody, MultiBody, DocumentInspector } from './inspector/selectionBodies';
 
 // Page-chrome roles are document-wide: they have no per-element override scope
@@ -115,6 +115,8 @@ export default function EditorInspector({ onSnapshot, onReplaceImage, width = 28
     if (!dataModeAvailable) setMode('style');
   }, [dataModeAvailable]);
 
+  const showScope = !!(primary && primary.role !== 'sectionTitle' && primary.role !== 'pageLogo' && primary.role !== 'cover' && primary.role !== 'accessoryBlock' && primary.role !== 'colorVariants' && !FREE_ROLES.includes(primary.role) && !PAGE_CHROME_ROLES.includes(primary.role) && mode === 'style');
+
   return (
     <div
       className="pl-root"
@@ -152,7 +154,14 @@ export default function EditorInspector({ onSnapshot, onReplaceImage, width = 28
       {/* Markeringens ton ligger HÄR, under rubrikraden — inte på den. */}
       <div style={{ padding: '10px 16px 14px', borderBottom: '1px solid var(--rule)', background: single || multi ? 'var(--bg-3)' : 'transparent' }}>
         {primary ? (
-          <div className="pl-mono" title={primary.id} style={{ fontSize: 15, fontWeight: 600, color: 'var(--accent)', marginTop: 2, wordBreak: 'break-all' }}>
+          // 🔑 RÄCKVIDDEN STÅR PÅ DOMRADEN (kort `insp-scope-one-line`, Calle
+          // 2026-11-05). Förut en egen ruta med rubrik, två 41 px-knappar och ett
+          // stycke (≈120 px) överst i varje val, fast "Alla" är rätt i 90 % av
+          // fallen. Nu ett litet segment efter namnet; konsekvensen bor i title.
+          // flexWrap: ett långt namn trycker segmentet till nästa rad i stället
+          // för att klippas.
+          <div data-insp-domrow style={{ display: 'flex', alignItems: 'baseline', flexWrap: 'wrap', columnGap: 10, rowGap: 6, marginTop: 2 }}>
+          <div className="pl-mono" title={primary.id} style={{ fontSize: 15, fontWeight: 600, color: 'var(--accent)', wordBreak: 'break-all', flex: '1 1 auto', minWidth: 0 }}>
             {(() => {
               // Category header → show the friendly value name, not the
               // technical `cat-(cat|sub)::Value` id.
@@ -199,6 +208,10 @@ export default function EditorInspector({ onSnapshot, onReplaceImage, width = 28
               <span className="pl-mono pl-caps" style={{ marginLeft: 8, fontSize: 9, color: 'var(--warn)', whiteSpace: 'nowrap' }}>{t('hdrOverride')}</span>
             )}
           </div>
+          {showScope && (
+            <ScopeToggle scope={scope} setScope={setScope} role={primary.role} roleCount={roleCount} multiCount={sameRole ? selected.length : 0} roleOverrideCount={roleOverrideCount} onResetRole={resetRole} />
+          )}
+          </div>
         ) : multi ? (
           <div className="pl-mono" style={{ fontSize: 15, fontWeight: 600, color: 'var(--accent)', marginTop: 2 }}>
             {t('hdrNElements', selected.length)}
@@ -214,8 +227,10 @@ export default function EditorInspector({ onSnapshot, onReplaceImage, width = 28
             per-kort-override. Nu är kortet med, med Alla som förval, precis som
             smakräcket i `product-object-position-offset` kräver: en ändring
             betyder normalt att man designar om mallen, inte pillar på ett kort. */}
-        {primary && primary.role !== 'sectionTitle' && primary.role !== 'pageLogo' && primary.role !== 'cover' && primary.role !== 'accessoryBlock' && primary.role !== 'colorVariants' && !FREE_ROLES.includes(primary.role) && !PAGE_CHROME_ROLES.includes(primary.role) && mode === 'style' && (
-          <ScopeToggle scope={scope} setScope={setScope} role={primary.role} roleCount={roleCount} multiCount={sameRole ? selected.length : 0} roleOverrideCount={roleOverrideCount} onResetRole={resetRole} />
+        {/* Återställ-raden hör till räckvidden men tar plats bara när det finns
+            något att återställa: den ritas under domraden, inte i den. */}
+        {showScope && scope === 'override' && roleOverrideCount > 0 && (
+          <ScopeResetRow role={primary.role} roleOverrideCount={roleOverrideCount} onResetRole={resetRole} />
         )}
 
         {dataModeAvailable && (
@@ -249,9 +264,7 @@ export default function EditorInspector({ onSnapshot, onReplaceImage, width = 28
           card presentation on the same page. Sits at the very top of the body,
           above the role-specific style controls, since it changes WHAT kind of
           object this is rather than its styling. */}
-      {isProductSelection && mode === 'style' && (
-        <ProductFormatControl ids={selected.map((s) => s.id)} onSnapshot={onSnapshot} />
-      )}
+
 
       {/* Whole-table surfaces + theme presets — the primary editing level when
           the user clicks anywhere in a Table-layout catalog. Document-wide by
@@ -274,6 +287,11 @@ export default function EditorInspector({ onSnapshot, onReplaceImage, width = 28
         <MultiBody count={selected.length} />
       ) : (
         <DocumentInspector overrides={overrides} />
+      )}
+      {/* Kort ↔ Rad för just den här produkten: bara under Bara detta, längst
+          ned som en rad (kort `insp-scope-one-line`). */}
+      {isProductSelection && mode === 'style' && (
+        <ProductFormatControl ids={selected.map((s) => s.id)} onSnapshot={onSnapshot} onlyWhenException={scope !== 'override'} />
       )}
     </div>
   );

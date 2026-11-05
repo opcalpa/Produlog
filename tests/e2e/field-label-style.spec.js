@@ -6,7 +6,8 @@ import { test, expect } from './fixtures';
 //
 // Mätt och sant: etiketten ("NAME:", "SKU:") läste dokumentets rubrikstil,
 // värdet läste rollens. Inspektorn skrev rollen. Nu har fältets etikett ett
-// eget val i Inspektorn — Rubrik (som förut) · Som värdet · Egen.
+// eget val — Rubrik (som förut) · Som värdet · Egen — som sedan 2026-11-05 bor
+// bredvid knappen som slår på etiketterna (Innehåll → Produktinfo).
 
 const CARD = '[data-page] [data-role="productCard"]';
 
@@ -48,13 +49,15 @@ test('"Som värdet" gör etiketten identisk med värdet — storlek, vikt och ty
   // Det här ÄR Calles skärmbild: rubriken större än värdet.
   expect(before.labelSize, 'utgångsläget ska vara det Calle såg — olika').not.toBe(before.valueSize);
 
-  // Markera SKU-fältet (ett meta-fält med etikett) → Inspektorn.
-  const field = page.locator(`${CARD} [data-field-label="meta"]`).first().locator('xpath=..');
-  await field.scrollIntoViewIfNeeded();
-  await field.click();
+  // Sedan 2026-11-05 (kort `insp-field-label-next-to-labels`) bor etikettens
+  // stil i Innehåll → Produktinfo, bredvid knappen som slår på etiketterna,
+  // hopfälld. Produktinfo är redan öppen (openCatalog slog på etiketterna där).
+  const style = page.locator('[data-field-label-style]');
+  await expect(style, 'etikettens stil ska ligga bredvid på/av-knappen').toBeVisible({ timeout: 10_000 });
+  if (!(await style.evaluate((d) => d.open))) await style.locator('summary').click();
 
-  const match = page.getByRole('button', { name: /^(Same as value|Som värdet)$/ });
-  await expect(match, 'etikettvalet ska finnas i Inspektorn för ett fält med etikett').toBeVisible({ timeout: 10_000 });
+  const match = style.getByRole('button', { name: /^(Same as value|Som värdet)$/ });
+  await expect(match).toBeVisible({ timeout: 10_000 });
   await match.click();
 
   await expect.poll(async () => (await measure(page)).labelSize, { timeout: 10_000 }).toBe(before.valueSize);
@@ -63,22 +66,19 @@ test('"Som värdet" gör etiketten identisk med värdet — storlek, vikt och ty
   expect(after.labelFamily).toBe(after.valueFamily);
 
   // Och tillbaka till Rubrik = exakt som förut.
-  await page.getByRole('button', { name: /^(Header|Rubrik)$/ }).first().click();
+  await style.getByRole('button', { name: /^(Header|Rubrik)$/ }).first().click();
   await expect.poll(async () => (await measure(page)).labelSize, { timeout: 10_000 }).toBe(before.labelSize);
 });
 
-test('etikettvalet visas inte för "Bara det här" — etiketten är katalogens, inte kortets', async ({ page }) => {
+test('etikettens stil står inte längre i Inspektorn: den är katalogens, inte fältets', async ({ page }) => {
   await openCatalog(page);
   const has = await measure(page);
   test.skip(!has, 'mallen ritar inga fältetiketter');
   const field = page.locator(`${CARD} [data-field-label="meta"]`).first().locator('xpath=..');
   await field.scrollIntoViewIfNeeded();
   await field.click();
-  await expect(page.getByRole('button', { name: /^(Same as value|Som värdet)$/ })).toBeVisible({ timeout: 10_000 });
-  // Byt scope till "Just this"
-  const justThis = page.getByRole('button', { name: /Just this|Bara det här/ }).first();
-  if (await justThis.count()) {
-    await justThis.click();
-    await expect(page.getByRole('button', { name: /^(Same as value|Som värdet)$/ })).toHaveCount(0);
-  }
+  await expect(page.locator('[data-panel-title="selection"]')).toBeVisible({ timeout: 10_000 });
+  const inspector = page.locator('[data-panel-title="selection"]').locator('xpath=..');
+  await expect(inspector.getByRole('button', { name: /^(Same as value|Som värdet)$/ })).toHaveCount(0);
+  await expect(page.locator('[data-field-label-style]')).toHaveCount(1);
 });

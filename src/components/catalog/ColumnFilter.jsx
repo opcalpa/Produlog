@@ -11,6 +11,7 @@ import useCatalogPageStore from '../../store/useCatalogPageStore';
 import useUiPrefsStore from '../../store/useUiPrefsStore';
 import { rememberOrder, reinsertAt } from '../../lib/columnOrderMemory';
 import { pickRenderer } from '../../lib/layoutNormalize';
+import FieldLabelStyle from './FieldLabelStyle';
 
 // Roles surfaced in the "+ Add image column" dropdown when the user's library
 // hasn't tagged any images with explicit roles yet. Once availableRoles has
@@ -74,6 +75,7 @@ export default function ColumnFilter({
   // because role labels usually duplicate what the thumbnail already says;
   // opt-in for users who want a labeled axis for their image columns.
   showImageColumnTitles = false, onShowImageColumnTitlesChange,
+  fieldLabelDs = null, onFieldLabelStyleChange,
 }) {
   const t = useT();
   const folders = useImageStore((s) => s.folders);
@@ -671,6 +673,13 @@ export default function ColumnFilter({
           />
           {t('colHideFieldLabels')}
         </label>
+      )}
+      {/* Etikettens stil bor bredvid knappen som slår på den (kort
+          `insp-field-label-next-to-labels`). Bara när etiketterna syns och bara
+          i kortmallen, den enda renderaren som läser stilen. */}
+      {!isTableLayout && !hideColumnHeaders && fieldLabelDs && onFieldLabelStyleChange
+        && pickRenderer(fieldLabelDs) === 'cards' && (
+        <FieldLabelStyle ds={fieldLabelDs} onChange={onFieldLabelStyleChange} />
       )}
       {/* Image-column titles only exist in the Table layout (cards render no
           per-column headers), so the toggle hides outside it. Needs an image
