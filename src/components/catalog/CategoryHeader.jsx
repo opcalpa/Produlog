@@ -49,6 +49,15 @@ export function categoryHeaderTextBg(ds = {}, isSubGroup = false) {
  * linje ärver den när ingen egen färg är satt (Calle 2026-11-03: vit
  * sidhuvudslinje bredvid mörk kapitellinje på beige; de ska synka).
  */
+/**
+ * Sidhuvudets linjefärg när ingen egen är vald: neutralt mörkt bläck
+ * (Calle 2026-11-05: "svart eller mörkgrå, det som är universellt snyggast").
+ * Var kapitelbläcket, vars default är indigo #3730a3 (catalogDefaults).
+ */
+export function headerRuleInk(ds = {}) {
+  return ds.headerRuleColor || '#1a1a1a';
+}
+
 export function chapterInk(ds = {}) {
   const raw = ds.groupHeaderColor || ds.headerColor || '#1a1a1a';
   return ensureReadable(raw, categoryHeaderTextBg(ds, false));

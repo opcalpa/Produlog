@@ -24,7 +24,7 @@ import { categoryColumnsOf } from '../../lib/categoryColumns';
 import { furnitureColor } from '../../utils/contrast';
 import PageElementsOverlay from './PageElementsOverlay';
 import { rowAnchorPageId } from '../../lib/rowAnchorPages';
-import { chapterInk } from './CategoryHeader';
+import { headerRuleInk } from './CategoryHeader';
 import { specialPageHasContent } from '../../lib/specialPageContent';
 
 const MM_TO_PX = 3.78;
@@ -179,9 +179,10 @@ function MasterPageHeader({ ds, brandLogo, pageMargin, selectable = false }) {
         fontSize: ds.pageElementFontSize || 9,
         color: ds.pageHeaderColor || ds.pageElementColor || '#9ca3af',
         zIndex: 2,
-        // Ingen egen färg → kapitelrubrikens bläck, så sidhuvudets linje och
-        // kapitlets linje är samma linje (var fast #e5e7eb: vitt mot beige).
-        borderBottom: ds.headerRule === false ? 'none' : `0.5px solid ${ds.headerRuleColor || chapterInk(ds)}`,
+        // Ingen egen färg → neutralt mörkt bläck (`headerRuleInk`). Kapitlets
+        // bläck var defaulten fram till 2026-11-05 och gav indigo i varje
+        // katalog utan mall-override.
+        borderBottom: ds.headerRule === false ? 'none' : `0.5px solid ${headerRuleInk(ds)}`,
       }}
     >
       {logo}

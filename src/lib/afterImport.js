@@ -324,6 +324,11 @@ export function seedPageHeader(url) {
     // sidhuvud, och ett klick från att bli något annat.
     headerLayout: 'space-between',
     headerLogoPosition: 'left',
+    // Tyst från start (Calle 2026-11-05, kort `page-header-default-quiet`):
+    // ingen linje under sidhuvudet, den är ett val i sidinspektorn. Bandet
+    // flyttas ned från papperskanten (var 4 px: loggan nuddade kanten).
+    headerRule: false,
+    headerOffset: 12,
   });
   return true;
 }

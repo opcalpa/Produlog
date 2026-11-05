@@ -11,7 +11,7 @@ import {
   ROW, LABEL, FIELD, CHROME_HEAD,
   ChromeSlider, ChromeToggle, ChromeSeg, ChromeColor, ChromeText,
 } from '../panelControls';
-import { chapterInk } from '../CategoryHeader';
+import { headerRuleInk } from '../CategoryHeader';
 
 // "Page" object — clicking empty page area. One home for every page-wide
 // spacing field: edge margin + the gaps between products + category spacing.
@@ -91,7 +91,7 @@ export function PageHeaderBody({ onSnapshot }) {
         <div className="pl-mono pl-caps" style={CHROME_HEAD}>{t('s3Rule')}</div>
         <ChromeToggle label={t('s3Line')} on={ds.headerRule !== false} onChange={(v) => set({ headerRule: v })} />
         {ds.headerRule !== false && (
-          <ChromeColor label={t('pgLineColor')} value={ds.headerRuleColor || chapterInk(ds)}
+          <ChromeColor label={t('pgLineColor')} value={headerRuleInk(ds)}
             onChange={(v) => set({ headerRuleColor: v })} />
         )}
         <div className="pl-mono pl-caps" style={CHROME_HEAD}>{t('s3Box')}</div>

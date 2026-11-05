@@ -154,6 +154,13 @@ describe('seedPageHeader', () => {
     expect(ds.headerLayout).toBe('space-between');
   });
 
+  it('tyst från start: ingen linje, och bandet en bit från papperskanten (Calle 2026-11-05)', () => {
+    seedPageHeader('https://bjorkandberries.com');
+    const ds = useCatalogPageStore.getState().documentStyles;
+    expect(ds.headerRule).toBe(false);
+    expect(ds.headerOffset).toBe(12);
+  });
+
   it('www strippas — adressen ska läsas, inte kopieras', () => {
     seedPageHeader('www.goatlane.com');
     expect(useCatalogPageStore.getState().documentStyles.headerContent).toBe('goatlane.com');
@@ -449,5 +456,13 @@ describe('adoptSiteStoryAndContact — skriver, tänder rutan OCH sidan', () => 
     const out = adoptSiteStoryAndContact(DATA, 'https://goatlane.com', { fresh: false });
     expect(out.story).toBe(true);
     expect(out.pages).toEqual([]);
+  });
+});
+
+describe('headerRuleInk', () => {
+  it('neutralt mörkt bläck när ingen egen färg är vald, aldrig kapitlets indigo', async () => {
+    const { headerRuleInk } = await import('../../src/components/catalog/CategoryHeader.jsx');
+    expect(headerRuleInk({ groupHeaderColor: '#3730a3' })).toBe('#1a1a1a');
+    expect(headerRuleInk({ headerRuleColor: '#c00' })).toBe('#c00');
   });
 });
