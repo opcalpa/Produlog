@@ -98,7 +98,7 @@ export function planToSnapshot({ plan, rootFolderName = 'Import' } = {}) {
   //     planen faktiskt hittade kategorikolumner.
   if (Array.isArray(plan.groupBy) && plan.groupBy.length && headers.length) {
     const grouping = groupingFromHeaders(headers);
-    if (grouping) documentStyles = { ...documentStyles, grouping, chapterOrder: 'source' };
+    if (grouping) documentStyles = { ...documentStyles, grouping, chapterOrder: 'source', thinChapterHeader: 'inline' };
   }
 
   // 5. Sidorna. Samma regel som alla andra dörrar (afterImport): framsidan

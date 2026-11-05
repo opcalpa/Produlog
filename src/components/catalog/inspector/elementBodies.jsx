@@ -816,6 +816,16 @@ export function SectionBody({ single, onSnapshot, onEditData }) {
         }))}
         onChange={(v) => setBand(isSub ? v.replace(/^sub-/, '') : v)}
       />
+      {/* Tunna kapitel (kort `chapters-thin-pack-rules`, R1): ett bildband är
+          förtjänat av volym. Avgörs när sidan ritas, mot kapitlets egna kort per
+          rad, så den följer varje layoutbyte. Bara där den gör något: ett
+          huvudkapitel med ett bildband, i kort-renderarna. */}
+      {!isSub && !isTableRenderer && ['overlay', 'banner', 'editorial'].includes(activeBand) && (
+        <div data-thin-chapters style={{ margin: '4px 0 8px' }}>
+          <ChromeToggle label={t('elThinChapters')} on={documentStyles?.thinChapterHeader === 'inline'}
+            onChange={(v) => { onSnapshot?.(); setDocumentStyle({ thinChapterHeader: v ? 'inline' : 'band' }); }} />
+        </div>
+      )}
       {ownBand !== undefined && (
         <div data-section-band-chapter-only className="pl-mono" style={{ fontSize: 9, color: 'var(--fg-4)', margin: '2px 0 10px', lineHeight: 1.5 }}>
           {t('elBandChapterOnly')}

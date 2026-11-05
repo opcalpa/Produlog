@@ -158,3 +158,43 @@ export function buildFormRuns(rows = [], documentStyles = {}) {
   }
   return runs;
 }
+
+// ── Tunna kapitel (kort `chapters-thin-pack-rules`, R1) ──────────────────────
+//
+// Calle 2026-11-05 (Björk): "väldigt många kategorier har bara 1 produkt … 1 hel
+// egen sida per kategori känns inte optimalt." Mätt: ingen regel bryter sidan
+// per kapitel; det är bandets höjd. Ett bildband (overlay/banner/editorial) är
+// förtjänat av VOLYM: ett kapitel som ryms på en rad får den tunna rubriken, så
+// två–tre tunna kapitel delar sida.
+//
+// 🔑 AVGÖRS NÄR SIDAN RITAS, INTE VID IMPORTEN (Calles villkor: "olika
+// layout-options gör att bilderna tar olika storlek"). Ett kapitel med 3
+// produkter är tunt med 4 per rad och fyllt med 2 per rad; ett sparat val per
+// kapitel hade blivit fel vid första layoutbytet. Höjderna mäts som alltid i
+// DOM:en av pagineraren, så regeln behöver inga px.
+//
+// Storleken är HELA kapitlets (`_chapterSize`, satt där rubrikraden byggs), inte
+// sidans del av det: annars byter rubriken stil när sidan bryts, och
+// pagineringen kan pendla.
+
+const BAND_STYLES = new Set(['overlay', 'banner', 'editorial']);
+
+/**
+ * Kapitelrubrikens stil för den här raden.
+ * @param {object} row  rubrikraden (`_groupHeader`, `_chapterKey`, `_chapterSize`)
+ * @param {object} ds   dokumentets stilar
+ * @returns {string}    'inline' | 'overlay' | …
+ */
+export function chapterHeaderStyle(row = {}, ds = {}) {
+  const own = row._chapterKey ? ds.chapterStyles?.[row._chapterKey]?.categoryHeaderStyle : undefined;
+  if (own) return own; // hennes val för just det här kapitlet vinner alltid
+  const base = ds.categoryHeaderStyle || 'inline';
+  if (ds.thinChapterHeader !== 'inline' || !BAND_STYLES.has(base)) return base;
+  const size = Number(row._chapterSize) || 0;
+  if (!size) return base;
+  const eff = effectiveChapterStyles(ds, row._chapterKey);
+  const perRow = Number(eff.cardsPerRow ?? ds.cardsPerRow ?? 3) || 3;
+  // Hjältekortet tar två spalter av första raden.
+  const fits = eff.featuredMode === 'first-in-category' ? perRow - 1 : perRow;
+  return size <= Math.max(1, fits) ? 'inline' : base;
+}

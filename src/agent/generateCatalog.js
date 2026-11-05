@@ -93,7 +93,10 @@ export function applyCatalogPlan(plan) {
     // kuratering (`ur-goatlane-chapter-order`). Sätts bara HÄR, på en färsk
     // generering: en befintlig katalog utan nyckeln renderar alfabetiskt som
     // förut, så ingens kapitel kastas om under fötterna på dem.
-    if (grouping) catalog.setDocumentStyle({ grouping, chapterOrder: 'source' });
+    // `thinChapterHeader`: kapitel som ryms på en rad får en tunn rubrik i stället
+    // för bildbandet (kort `chapters-thin-pack-rules`, R1). Synlig växel i
+    // kapitelinspektorn; avgörs när sidan ritas, så den följer layoutbyten.
+    if (grouping) catalog.setDocumentStyle({ grouping, chapterOrder: 'source', thinChapterHeader: 'inline' });
   }
 
   // 2c. KAPITELBILDERNA (`chapter-image-from-chapter-products`). Via befintlig

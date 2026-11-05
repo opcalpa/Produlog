@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { chapterHeaderStyle } from '../../lib/chapters';
 import { categoryElementId, ROLE } from '../../lib/catalogOverrides';
 import { furnitureColor, ensureReadable } from '../../utils/contrast';
 import { sectionPaintsBand } from '../../lib/sectionStyles';
@@ -74,7 +75,7 @@ export default function CategoryHeader({ row, documentStyles, imageLookup, isSub
   // re-renders narrow (component only re-renders when THIS catEid's text changes).
   const descOverride = useCatalogPageStore((s) => s.overrides[catEid]?.text);
   const effectiveDescription = descOverride ?? row.categoryDescription;
-  const style = isSubGroup ? 'inline' : (ds.categoryHeaderStyle || 'inline');
+  const style = isSubGroup ? 'inline' : chapterHeaderStyle(row, ds);
   const categoryImgSize = ds.categoryImageSize ?? 32;
 
   const libraryCategoryImage = imageLookup?.getCategoryImage(row.categoryName);
@@ -129,7 +130,9 @@ export default function CategoryHeader({ row, documentStyles, imageLookup, isSub
   // en medvetet dämpad rubrik på ljust papper rörs fortfarande inte.
   //
   // Och ett band i DATAN är inte ett band på SIDAN — se `categoryHeaderTextBg`.
-  const grpBgEffective = categoryHeaderTextBg(ds, isSubGroup);
+  // Mot den stil som RITAS: ett tunt kapitel (R1) är inline fast dokumentet
+  // säger overlay, och dess text läses mot pappret, inte mot ett band.
+  const grpBgEffective = categoryHeaderTextBg(isSubGroup ? ds : { ...ds, categoryHeaderStyle: style }, isSubGroup);
   const grpColor = ensureReadable(grpColorRaw, grpBgEffective);
 
   const headerFont = grpFontFamily;

@@ -1408,6 +1408,14 @@ export default function CatalogPage({ forceBare = false } = {}) {
       }
       result.push(row);
     }
+    // Kapitlets storlek på rubrikraden (kort `chapters-thin-pack-rules`): hela
+    // kapitlets produkter, inte sidans del av dem, så rubrikens form inte
+    // ändras när sidan bryts.
+    let head = null;
+    for (const r of result) {
+      if (r._groupHeader && r._groupLevel === 0) { head = r; head._chapterSize = 0; }
+      else if (!r._groupHeader && head) head._chapterSize += 1;
+    }
     return result;
   }, [flowRows, groupBy, headers, categoryImages, categoryDescriptions, activeLang, documentStyles?.chapterOrder]);
 

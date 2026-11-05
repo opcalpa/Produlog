@@ -345,7 +345,8 @@ export function seedChapters(headers = []) {
   if (!grouping) return false;
   // `chapterOrder: 'source'` — radernas ordning i källan är handlarens egen
   // kuratering (`ur-goatlane-chapter-order`), samma val dirigenten gör.
-  cps.setDocumentStyle({ grouping, chapterOrder: 'source' });
+  // Samma som generate-vägen: tunna kapitel får en tunn rubrik (R1).
+  cps.setDocumentStyle({ grouping, chapterOrder: 'source', thinChapterHeader: 'inline' });
   return true;
 }
 
