@@ -34,7 +34,7 @@ created: 2026-11-05
 
 ---
 id: ingest-pasted-path-all-doors
-status: todo
+status: done
 priority: P1
 tags: [ingest, parity, test]
 created: 2026-11-05
@@ -50,7 +50,8 @@ created: 2026-11-05
 **End user:** oavsett butiksplattform ger den sida hon klistrar in just den sidans produkter, och katalogen säger vad den läste.
 **CTO:** Shopify är den vanligaste måltavlan men inte den enda (vanbruun, asket, ourlegacy läses redan via golvet). En regel som bara en dörr följer är en bugg som dyker upp i första samtalet med en Woo-butik.
 **Byggt 2026-11-05 (Opus):** `storeScopeFromUrl` (root · collection · category · product · page) i storeCrawl.js, en tolkning för alla dörrar; `storeCollectionFromUrl` är nu en tunn wrapper. Kaskaden: Shopify-kollektion som förut; Woo slår upp sluggen i `/products/categories` och hämtar `?category=<id>`; ny dörr 2a läser den inklistrade sidan (inbäddat tillstånd, sedan produktlänkar ≥ 3) FÖRE startsidan och sitemapen. Svaret bär `scope: {kind, handle, applied}`, granskningssteget visar "Från eau de parfums" / "Inga produkter på sidan du klistrade in, så vi läste hela butiken" / "Det var en enskild produkts sida …" (`src/lib/importScope.js`). `tests/unit/urlShapes.test.js`: 21 adressformer + Woo-kategori + sidan-före-sitemapen + kvittoraden (36). Skalbutikspanelen oförändrad. Lokalt mot riktiga butiker: Björks kollektion 21/21, Björks produktsida → hela butiken + not, asket `/en/women/knitwear` → sidan är klientrenderad (inga länkar i HTML) → hela butiken, ärligt sagt.
-**Kvar:** (1) edge-deploy av ingest-store v13 (Calle). (2) En sida som inte lyddes (`kind: page`, `applied: false`) borde gå till GOLVET (riktig webbläsare, lyder undersidor sedan 11-03) i stället för att nöja sig med hela butiken: `importWithFloor` i brandIngest.js kör golvet bara på FLOOR_REASONS-fel; lägg till "scope ej lytt" som skäl. Kostar en rendering, bara när hon pekat på en undersida. (3) Shopify-butikens `/pages/…` med produkter lyds inte (Shopify-dörren svarar med hela butiken innan 2a); ovanligt, mät först.
+**✅ LIVE 2026-11-05 (edge `ingest-store:v13-scope-all-doors`, deployad av Calle), prodprov:** Björks kollektion → `{collection, eau-de-parfums, applied:true}` 21 st; Björks produktsida → `{product, applied:false}` + `scope:product-page`, hela butiken; asket `/en/women/knitwear` → `{page, applied:false}` + `scope:empty:page`, hela butiken (16 via inbäddat). Woo-kategorin är bara bevisad mot låtsasbutik (ingen Woo-butik i panelen).
+**Kvar (eget kort vid behov):** (2) En sida som inte lyddes (`kind: page`, `applied: false`) borde gå till GOLVET (riktig webbläsare, lyder undersidor sedan 11-03) i stället för att nöja sig med hela butiken: `importWithFloor` i brandIngest.js kör golvet bara på FLOOR_REASONS-fel; lägg till "scope ej lytt" som skäl. Kostar en rendering, bara när hon pekat på en undersida. (3) Shopify-butikens `/pages/…` med produkter lyds inte (Shopify-dörren svarar med hela butiken innan 2a); ovanligt, mät först.
 
 ## ▶ BJÖRK-PDF:EN I PREVIEW 2026-11-05 — Calles fyra fynd, mätta på Fable, Opus kör korten
 
