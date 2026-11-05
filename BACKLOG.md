@@ -12475,15 +12475,12 @@ som renderade ett annat antal barn än rader. Stäng om ingen minns och felet in
 
 ---
 id: share-viewer-reads-like-a-catalog
-status: doing
+status: done
 priority: P1
 tags: [bugfix, share, ui]
 created: 2026-11-05
-owner: produlog-4c [399bee]
-claimed: 2026-11-05 15:02
 ---
 ## Delningslänken ska se ut som en katalog, inte som editorn: sidorna centrerade, inga lila redigeringsramar
-Rör: src/components/share/ShareViewer.jsx, src/index.css, src/components/catalog/CatalogPage.jsx (bare-wrapper), src/components/catalog/DocumentPreview.jsx (bare-container)
 
 **Calle 2026-11-05 (skärmbilder, Björk-länken med `?owner=1`):** den delade katalogen ligger klämd mot vänsterkanten med resten av fönstret vitt, och varje namngivet objekt får editorns streckade lila ram + etikett ("Cover title", "Page margins") vid hovring. Länken går i outreach-mejlen bredvid PDF:en, till inköpare och partner.
 
@@ -12534,6 +12531,10 @@ created: 2026-11-05
 
 **Varför demo-länken och inte editorn:** `/demo/onboarding?feed=` är mätt 2026-11-05 lokalt: den landar med butiken redan inläst ("bjorkandberries.com, de första 24 av 50 produkterna") och EN knapp, "Generera min katalog". Det är verktyget med deras data, ett klick bort. Tre hål att känna till innan den används i mejl: taket 24 produkter (`MAX_PRODUCTS` i feedImport.js) säger "24 av 50" till ett varumärke som vet att det har 50; katalogen de får är dirigentens standardsmak, inte Calles kurerade Björk-katalog; och öppningen förbrukar mottagarens IP-kvot (5 butiksimporter/dygn). Inget av det är blockerande för ett test.
 
+### Läge 2026-11-05
+Byggt och live 63663ec (rad överst på ?owner=1 → /demo/onboarding?feed=…&ref=owner&sid=…). KVAR: Calle kör migreringen 20261105220000_share_events_door_pdf.sql, annars sväljs door_click/pdf_download tyst. Sedan: läs door_click när tio outreach-mejl gått ut.
+
+
 ---
 id: outreach-link-which-one
 status: todo
@@ -12572,3 +12573,34 @@ created: 2026-11-05
 ## Delningsvyn: hovring på en produktbild visar nästa bild (som sajtens förpackningsbild)
 
 Calle 2026-11-05: Björk & Berries visar förpackningen vid hovring. Går inte i PDF, går i delningsvyn. Förutsätter att importen sparar produktens andra bild (omätt: kolla om galleriet följer med i `useImageStore` vid butiksimport). Bara när produkten har två bilder; inget annars. Parkerad tills delningsvyn har sin form (steg 2) och ett samtal frågat efter det.
+
+---
+id: inspector-layer-ladder
+status: todo
+priority: P2
+tags: [ui, inspector, reflektion]
+created: 2026-11-05
+---
+## Var i trappan står jag? Lagerstege i inspektorn (sida › kort › bild/namn/pris)
+
+**Calle 2026-11-05 (skärmbilder, vanbruun):** det är svårt att veta vilka objekt i katalogen som går att klicka på, och svårast att växla mellan Product image och Product card: kortet är nästan omöjligt att nå med klick, eftersom bilden, namnet och priset täcker det. Två förslag från Calle:
+1. En expanderbar lagerstege överst i inspektorn: Product page › Product card › Product image / Product name / Meta …
+2. Pilar upp/ned vid "Selection · Product card" som går ett steg upp eller ned i trappan och visar alla objekt som går att redigera.
+
+**Läst i koden (Opus, inte mätt):** rubriken "Selection · X" byggs i `src/components/catalog/EditorInspector.jsx` (kommentaren vid rad 124). Escape i `DocumentPreview.jsx:671` avmarkerar, går inte ett steg upp. Ingen gest för "välj förälder" hittad.
+
+**🧭 Fable-dom 2026-11-05, mätt i DOM:en (Björk, kortmall, prod):**
+- Trappan är tre steg och likadan överallt: `page › productCard › productImage | productName | productPrice`, `page › pageHeader | pageNumber | sectionTitle`, `cover › pageLogo | pageTitle | pageDescription | pageContact | coverDivider | pageNumber`. Inget objekt ligger djupare än tre.
+- **Kortets fria klickyta är 5 %** (40×40-raster över 12 kort: bild + namn + pris täcker 95 %). Calles smärta är ett tal, inte en känsla.
+- Klicket väljer alltid det INNERSTA objektet (`e.target.closest('[data-element-id]')`, CatalogPage.jsx:976). Ingen gest går uppåt: Escape stänger bara snabbmenyn (CatalogPage.jsx:1118) och avmarkerar på specialsidor (DocumentPreview.jsx:671).
+- Kortet saknar `data-style-target`, så det får ingen hovringsram eller etikett: det är osynligt som objekt tills man råkar träffa de 5 procenten.
+- Föräldern finns redan: samma DOM som klicket använder (`node.parentElement.closest('[data-element-id]')`). Ingen ny datamodell.
+
+**Domen: ingen Figma-lagerpanel.** 14 kort × 3 barn blir en lista på 50 rader som säger samma sak 14 gånger, och trappan är bara tre steg. Calles två förslag får var sitt tillstånd i inspektorn, och ingen ny panel byggs:
+1. **Valt läge: brödsmulor + nästa steg, i rubrikraden som redan finns.** "Selection · Product card" blir `Product pages › Product card › Product image` där varje led bakom det valda är en knapp (klick = välj det objektet). Under raden, bara när objektet har barn: raden "Inside: Image · Name · Price" med små chips (klick = välj det barnet i samma kort; Alla/Bara detta-väljaren fungerar som vanligt). Det ersätter rubriktexten, lägger inget nytt element till.
+2. **Tomt läge: hela trappan.** "Nothing selected" (död text) ersätts av katalogens objektstege, härledd ur DOM:en så den alltid stämmer med mallen: Cover › …, Product pages › Page header / Section title / Product card › Image / Name / Price. Klick = välj första förekomsten. Det är svaret på "vad kan jag klicka på?", och frågan ställs exakt när inget är valt.
+3. **Escape = ett steg ut.** Bild → kort → produktsidorna → inget valt. Aldrig när ett textfält eller contentEditable har fokus (samma vakter som i dag). Det är gesten som löser 5-procentsproblemet med tangentbordet.
+4. Flerval: brödsmulorna döljs, "3 elements" står kvar. Specialnamnen behålls (Product pages, Page, Main/Sub category) genom att dagens IIFE i rubriken bryts ut till `labelFor(item)` och återanvänds för varje led.
+
+**Exakt fix (Opus):** `ancestryOf(id)` och `childRolesOf(id)` i `src/components/catalog/inspector/helpers.js` (DOM-läsning, inga nya props); rubrikraden + chips i `EditorInspector.jsx`; Escape i CatalogPage:s keydown. Fästen: `data-crumb="<role>"`, `data-rung="<role>"`, `data-ladder`. Mäts: `inspector_step {from, to, via: crumb|rung|ladder|escape}`. Tester: enhetstest på ancestryOf mot en jsdom-fixtur; e2e: klick på namnet → smulan "Product card" syns → klick → rubriken "Product card"; Escape ×3 från bilden ger kort, produktsidor, inget. Copy enligt UI-regeln: ledens namn är de som redan används, chipsraden heter "Inside:" (sv "Inuti:"). Ingen hovringsram på kortet: raden ovan gör jobbet utan att 14 kort tänds vid varje musrörelse.
+
