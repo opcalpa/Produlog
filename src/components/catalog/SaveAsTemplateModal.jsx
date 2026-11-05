@@ -80,6 +80,9 @@ export default function SaveAsTemplateModal({ documentStyles, size, onClose, onS
       // Whole-catalog snapshot: design + structure (never product data). `styles`
       // mirrors documentStyles so the gallery preview/TemplateCard still works.
       const snap = useCatalogPageStore.getState().getCatalogSnapshot();
+      // En mall är design, inte urval: ett varumärkes produktfilter (rad-id:n,
+      // kategorivärden) betyder inget i ett annat varumärke.
+      if (snap?.documentStyles) delete snap.documentStyles.productFilter;
       const catalog = { ...snap, size };
       tpl = addTemplate({ ...common, kind: 'full', catalog, styles: snap.documentStyles, include: null });
     } else {

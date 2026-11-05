@@ -460,7 +460,14 @@ const useCatalogPageStore = create((set, get) => ({
     if (!payload) return;
     const p = JSON.parse(JSON.stringify(payload));
     const patch = {};
-    if (p.documentStyles) patch.documentStyles = { ...defaultDocumentStyles, ...p.documentStyles };
+    if (p.documentStyles) {
+      patch.documentStyles = { ...defaultDocumentStyles, ...p.documentStyles };
+      // Produktfiltret hör till VARUMÄRKETS produkter, inte till designen: en
+      // mall (eller annan design-payload) utan filter får inte nollställa det.
+      if (!('productFilter' in p.documentStyles) && get().documentStyles?.productFilter) {
+        patch.documentStyles.productFilter = get().documentStyles.productFilter;
+      }
+    }
     if (p.specialPages) patch.specialPages = p.specialPages;
     if (p.pageOrder) patch.pageOrder = p.pageOrder;
     if (p.overrides !== undefined) patch.overrides = p.overrides || {};
@@ -487,7 +494,14 @@ const useCatalogPageStore = create((set, get) => ({
     if (!payload) return;
     const p = JSON.parse(JSON.stringify(payload));
     const patch = { guestSeedId: seedId ?? null };
-    if (p.documentStyles) patch.documentStyles = { ...defaultDocumentStyles, ...p.documentStyles };
+    if (p.documentStyles) {
+      patch.documentStyles = { ...defaultDocumentStyles, ...p.documentStyles };
+      // Produktfiltret hör till VARUMÄRKETS produkter, inte till designen: en
+      // mall (eller annan design-payload) utan filter får inte nollställa det.
+      if (!('productFilter' in p.documentStyles) && get().documentStyles?.productFilter) {
+        patch.documentStyles.productFilter = get().documentStyles.productFilter;
+      }
+    }
     if (p.specialPages) patch.specialPages = p.specialPages;
     if (p.pageOrder) patch.pageOrder = p.pageOrder;
     if (p.overrides !== undefined) patch.overrides = p.overrides || {};

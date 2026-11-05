@@ -265,13 +265,36 @@ export default function CatalogPage({ forceBare = false } = {}) {
     setPref('catalogSelectedColumns', next);
   }, [selectedColumns, setPref]);
 
-  const [categoryFilters, setCategoryFilters] = useState({});
-  // Multi-Collection Fas 1 — selected collection names to preview. `null` =
-  // untouched (no collection filtering, all products pass). Once the user
-  // toggles, it becomes an explicit array (mirrors categoryFilters semantics:
-  // an empty array then means "show none"). See [[decision_multi_collection]].
-  const [collectionFilter, setCollectionFilter] = useState(null);
-  const [excludedProductIds, setExcludedProductIds] = useState(() => new Set());
+  // 🔑 VAD SOM ÄR MED I KATALOGEN ÄR DOKUMENTDATA (kort
+  // `catalog-exclude-product-is-document-data`, 2026-11-05). Filtren i
+  // Design → Produkter (kategori, kollektion, enskild produkt) låg i useState:
+  // förhandsvisningen lydde, men en omladdning glömde dem och PDF-renderaren
+  // (en färsk webbläsare) såg dem aldrig — de tio produkter Calle valde bort ur
+  // Björk & Berries låg kvar i PDF:en. Nu bor valet i documentStyles.productFilter
+  // via setDocumentStyle, samma väg som grupperingen (grouping-is-document-data):
+  // editorn, delningslänken, PDF:en och ångra läser EN sanning.
+  //
+  // Form: { categories: { [headerId]: string[] }, collections: string[] | null,
+  // excluded: rowId[] }. `collections: null` = orört (allt passerar), en tom
+  // lista = visa inget — samma semantik som förut ([[decision_multi_collection]]).
+  const productFilter = documentStyles?.productFilter || null;
+  const categoryFilters = useMemo(() => productFilter?.categories || {}, [productFilter]);
+  const collectionFilter = productFilter?.collections ?? null;
+  const excludedProductIds = useMemo(() => new Set(productFilter?.excluded || []), [productFilter]);
+  const writeProductFilter = useCallback((patch) => {
+    const cur = useCatalogPageStore.getState().documentStyles?.productFilter || {};
+    setDocumentStyle({ productFilter: { categories: {}, collections: null, excluded: [], ...cur, ...patch } });
+  }, [setDocumentStyle]);
+  const setCategoryFilters = useCallback((next) => {
+    const cur = useCatalogPageStore.getState().documentStyles?.productFilter?.categories || {};
+    writeProductFilter({ categories: typeof next === 'function' ? next(cur) : next });
+  }, [writeProductFilter]);
+  const setCollectionFilter = useCallback((values) => {
+    writeProductFilter({ collections: values == null ? null : [...values] });
+  }, [writeProductFilter]);
+  const setExcludedProductIds = useCallback((next) => {
+    writeProductFilter({ excluded: [...(next || [])] });
+  }, [writeProductFilter]);
 
   const [size, setSize] = useState({
     width: 210,
@@ -1201,6 +1224,10 @@ export default function CatalogPage({ forceBare = false } = {}) {
   const collectionFilteredRows = useMemo(() => {
     if (collectionColIdx < 0 || collectionFilter === null) return rows;
     const allow = new Set(collectionFilter);
+    // Ett filter vars värden INTE finns i tabellen är kvar från en tidigare
+    // import, inte ett val om den här: ignorera det hellre än att tömma
+    // katalogen. Ett medvetet "visa inget" (tom lista) gäller fortfarande.
+    if (allow.size > 0 && !rows.some((row) => parseCollections(row.cells[collectionColIdx]).some((c) => allow.has(c)))) return rows;
     return rows.filter((row) =>
       parseCollections(row.cells[collectionColIdx]).some((c) => allow.has(c))
     );
@@ -1222,7 +1249,11 @@ export default function CatalogPage({ forceBare = false } = {}) {
       // Kolumnen kan ha tagits bort medan filtret låg kvar — hoppa över den
       // hellre än att filtrera bort allt.
       if (index < 0) continue;
-      active.push({ index, allow: new Set(allowed) });
+      const allow = new Set(allowed);
+      // Samma vakt som kollektionen: inga av filtrets värden finns kvar i
+      // kolumnen = ett filter från en tidigare import. Hoppa över det.
+      if (allow.size > 0 && !collectionFilteredRows.some((row) => allow.has(row.cells[index]))) continue;
+      active.push({ index, allow });
     }
     if (!active.length) return collectionFilteredRows;
     return collectionFilteredRows.filter((row) =>
