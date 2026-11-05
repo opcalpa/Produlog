@@ -12607,7 +12607,7 @@ created: 2026-11-05
 
 ---
 id: insp-text-body-declutter
-status: todo
+status: done
 priority: P1
 tags: [ui, inspector, ui-proffs]
 created: 2026-11-05
@@ -12637,7 +12637,7 @@ created: 2026-11-05
 
 ---
 id: insp-scope-one-line
-status: todo
+status: done
 priority: P1
 tags: [ui, inspector, ui-proffs]
 created: 2026-11-05
@@ -12655,7 +12655,7 @@ created: 2026-11-05
 
 ---
 id: insp-field-label-next-to-labels
-status: todo
+status: done
 priority: P2
 tags: [ui, inspector, ui-proffs, copy]
 created: 2026-11-05
@@ -12679,4 +12679,132 @@ created: 2026-11-05
 
 **Calle 2026-11-05:** "skulle vilja köra bredare körning och se hur vi kan förbättra och slipa till dagens inspector … kanske borde våra UI skills gå igenom allt detta?"
 
-**Metod (ui-proffs steg 3, med måttet från loggen 2026-11-03):** för varje kropp i `inspector/elementBodies.jsx` och `pageBodies.jsx` (Cover, Section, Text, Image, Logo, Card, Free, Accessories, Colours, Page chrome) och Data-läget: välj objektet i /demo/catalog i alla tre renderare (kort, lookbook, tabell), kör räkneskriptet (textrader, reglage, hjälpstycken, dubblerade ord), skriv inventeringstabellen, och sätt nivå per rad. Mål per kropp: ≤ 3 synliga block före första hopfällda, 0 hjälpstycken synliga, en summary per hopfälld sektion som bär sitt läge. Första mätningen: Produktnamn 36/20/5 (kortet `insp-text-body-declutter`). Resultatet blir ett kort per kropp med exakt fix, inte en refaktor. Känslan (grepp, hitta, smidigt) verifieras av Cowork efteråt, inte av DOM-mätningen. Körs på omdömesmodellen; byggena på arbetshästen.
+**🧭 Mätt 2026-11-05 (Fable, /demo/catalog Maja, tre mallfamiljer, räkneskriptet ur `tests/e2e/inspector-text-body.spec.js`: synliga textrader / reglage / hjälpstycken):**
+
+| Kropp | Lookbook | Klassiskt rutnät | Tabell | Dom |
+|---|---|---|---|---|
+| Inget valt / Produktsidor | 11 / 8 / 1 | 11 / 8 / 1 | 11 / 8 / 1 | **Förebilden.** Åtta hopfällda grupper med rubrik. Fel: öppet läge minns inte (`StyleGroup` = useState) |
+| Produktnamn | 28 / 19 / 1 | 28 / 19 / 1 | **52 / 36 / 2** | Tabell: hela tabellpanelen (13 presetchips + 5 färger, på engelska) + Kortets texter som tabellen inte läser |
+| Meta | 22 / 15 / 1 | 22 / 15 / 1 | **46 / 32 / 2** | samma som namnet |
+| Produktbild | 23 / 12 / 1 | 23 / 12 / 1 | saknas | ett stycke ("Katalogövergripande rutnät …") → title |
+| Produktkort | 35 / 21 / 2 | 35 / 21 / 2 | saknas | Lyft fram + Kortets texter + Kortets stil: tre grupper, två stycken → de två sista hopfällda |
+| Huvudkategori | **49 / 29 / 3** | **49 / 29 / 3** | **70 / 46 / 4** | störst av alla; se eget kort |
+| Kolumnrubrik | saknas | saknas | 10 / 8 / 0 | ren |
+| Sidnummer | 18 / 9 / 0 | | | ren |
+| Omslag (Sida) | **44 / 32 / 2** | | | arketyperna är hjälten (8 knappar) och får stå; Färger + Element kan fällas |
+| Titel / Överrad / Beskrivning | 19–21 / 14–15 / 1 | | | samma stycke ("Dra objektet …") på alla sex positionskroppar |
+| Logotyp | 17 / 8 / 1 | | | "Visar din varumärkeslogga från Profil" → title |
+| Kontakt | **53 / 26 / 2** | | | tolv fältrader med "· tom · Av" |
+| Avdelare | 21 / 19 / 2 | | | FORM/FÄRG i versaler avviker från resten; ett stycke → title |
+| Färger | 30 / 16 / 0 | | | tät men utan stycken; "Visar alla färger." är status, OK |
+| Uppgifter-läget | 19 / 9 / 0 | | | ren |
+
+**Två fel, inte bara plotter:** (a) **Kortets texter visas i tabellmallen** fast `PreviewTable.jsx` varken läser `cardTextScale` eller `scopedCardStyles` (0 träffar): en kontroll som ljuger (reference_disconnected_control), samma klass som kortdelarna 2026-09-03. (b) **Tabellpanelen är hårdkodad engelska** ("Table · whole table", "Applies to the whole table…", `TableSurfacePanel.jsx:71,97`) i en annars svensk inspektor.
+
+**Korten (ett per kropp, exakt fix i vart och ett):** `insp-card-text-lies-in-table` (P1), `insp-table-surface-is-a-wall` (P1), `insp-section-body-declutter` (P2), `insp-contact-fields-fold` (P2), `insp-helpers-to-title-sweep` (P2), `insp-page-groups-remember-open` (P3). Omslaget lämnas: arketyperna ÄR hjälten och 32 reglage är åtta val + deras följdval. Känslan verifieras av Cowork efter byggena.
+
+---
+id: insp-format-right-click
+status: todo
+priority: P4
+tags: [ui, inspector, idea]
+created: 2026-11-05
+---
+## Högerklick på ett kort: "Visa som rad" (rest från `insp-scope-one-line`)
+
+Raden under Bara detta är byggd och live (ee9437d). Högerklicksvalet byggdes inte: kortets recept sa "mät först hur ofta undantaget används". Räkna `documentStyles.productFormats`-nycklar i sparade kataloger i prod en gång; är svaret noll räcker raden.
+
+---
+id: sidebar-group-by-back
+status: todo
+priority: P2
+tags: [ui, sidebar, grouping, reflektion]
+created: 2026-11-05
+---
+## Gruppera efter tillbaka i vänstermenyn (Calle saknar den)
+
+**Calle 2026-11-05 (Goatlane, Visual/Lookbook):** "tycker ändå det ska finnas en Group by i vänstra menyn … antingen under Product info vid Hide field labels, eller under Layout bredvid Show column titles, men även i Visual-läget på samma ställe."
+
+**Läst (Opus):** gruppering bodde i vänstermenyn till `ae1e3c9` (flyttad till Layout) och `7d3be1c` (Layout + Typografi → Inspektorn, "scope = selektion", minnet decision_layout_to_inspector). I dag nås den bara genom att markera produktsidorna och öppna LayoutPanel i inspektorn (`LayoutPanel.jsx:221`, `groupBy`/`onGroupByChange` från CatalogPage). CatalogPage skickar redan `groupBy` + `onGroupByChange` + `categoryColumns` till CatalogSidebar (CatalogPage.jsx:1676-1678), men sidomenyn ritar ingen kontroll. Grupperingen är dokumentdata (spec `kapitel-som-ankare-2026-08.md`), och Produktinfo är densamma i Tabell och Visual, så en plats där räcker för båda lägena.
+
+**🧭 Fable-dom 2026-11-05: Produktinfo, under "Dölj fältetiketter", i båda lägena.** Tre skäl, alla mätta: (1) grupperingen är dokumentdata som pekar ut EN kolumn (spec kapitel-som-ankare), och kolumnerna bockas i Produktinfo, så det som grupperar bor hos det som grupperas; (2) Produktinfo är öppen från start och identisk i Tabell och Visual, medan Design-sektionen är hopfälld från start (mätt: jag fick fälla upp den för att hitta mallvalen), så "bredvid Show column titles" hade gömt den igen; (3) inspektorns "Gruppera efter" är en hopfälld grupp på produktsidorna som man bara når genom att markera en sida, det är därför den saknas. Inspektorns grupp står kvar oförändrad: samma state, en lins till, ingen andra mekanism (husregel 8).
+
+**Exakt fix (Opus):** i `ColumnFilter.jsx` under etikettraden, en rad `Gruppera efter [select]` med alternativen Ingen · varje kategorikolumn (`categoryRoleLabel`) · "Huvud › Under" när två finns; skriver `onGroupByChange({ enabled, columnIndex, secondaryColumnIndex })` exakt som LayoutPanel.jsx:251-262 (bildvalen per nivå stannar i inspektorn). Props finns redan på CatalogSidebar (`groupBy`, `onGroupByChange`, `categoryColumns`, CatalogPage.jsx:1676-1678); trådas till ColumnFilter. Raden visas bara när minst en kategorikolumn finns; annars inget (tomt = hoppa tyst över). Fäste `data-group-by-select`. PLG: yta Produktinfo · gest select · tänds när `categoryColumns.length > 0` · mäts `group_by_changed {via:'sidebar'|'inspector', levels}`. e2e: välj Huvudkategori i menyn → `[data-role="sectionTitle"]` dyker upp och inspektorns kryssruta för samma kolumn är ibockad.
+
+---
+id: insp-card-text-lies-in-table
+status: todo
+priority: P1
+tags: [bugfix, inspector, ui-proffs]
+created: 2026-11-05
+---
+## "Kortets texter" visas i tabellmallen, där ingen läser den
+
+**Mätt 2026-11-05 (Fable):** med tabellmallen vald och ett produktnamn markerat visar inspektorn gruppen Kortets texter (A−/A+, Samma storlek, storlekslistan). `PreviewTable.jsx` har noll träffar på `cardTextScale` och `scopedCardStyles`: reglaget skriver en nyckel tabellen aldrig läser. En kontroll som ljuger (reference_disconnected_control), samma klass som kortdelarna 2026-09-03.
+
+**Exakt fix (Opus):** villkoret vid `elementBodies.jsx:1083` och `:1116` (`CARD_TEXT_ROLES.includes(role)`) får `&& pickRenderer(documentStyles) !== 'table'`, precis som `CardPartsGroup` redan gör för rutnätet. Tomt = hoppa tyst över, ingen förklaringsrad. Vakt: `inspector-text-body.spec.js` får ett fall som växlar till tabell (`[data-layout-option="table"]` i sidomenyns Design) och kräver `[data-insp-card-text]` = 0.
+
+---
+id: insp-table-surface-is-a-wall
+status: todo
+priority: P1
+tags: [ui, inspector, ui-proffs, i18n]
+created: 2026-11-05
+---
+## Tabellpanelen: 13 presetchips + 5 färger på engelska överst i VARJE textval i tabellmallen
+
+**Mätt 2026-11-05 (Fable):** i tabellmallen är ett produktnamn 52 rader / 36 reglage (28 / 19 i rutnätet). Skillnaden är `TableSurfacePanel` (13 chips Nordic…Warm, Cell bg/Cell text/Header bg/Header text/Border, ett stycke), som ritas ovanför rollens egna reglage för varje text- och kategorival (`EditorInspector.jsx`: `pickRenderer === 'table'`). Rubrik och stycke är hårdkodad engelska (`TableSurfacePanel.jsx:71,97`). Panelen är dokumentets ("whole table"), inte produktnamnets.
+
+**Exakt fix (Opus):** (1) panelen blir en hopfälld grupp **på produktsidornas kropp** (`pageBodies`/DocumentStylePanel, bredvid "Tabellfärger" som redan finns där: mät först om de två skriver samma nycklar, i så fall ÄR det samma grupp och chipsen flyttar in i den) med summary "Tabellens utseende · Nordic"; (2) i text- och kategorikropparna ersätts den av EN rad längst ned, "Hela tabellens utseende →" (klick = markera produktsidorna och fäll upp gruppen); (3) alla strängar i i18n (`inspTableSurface*`), chipsens namn får stå som egennamn. Vakt: räkna produktnamn i tabellmallen ≤ 26 rader; `TableSurfacePanel` har ingen hårdkodad engelska (grep i CI: `tools/check-hardcoded-strings` om den finns, annars ett enhetstest som läser filen).
+
+---
+id: insp-section-body-declutter
+status: todo
+priority: P2
+tags: [ui, inspector, ui-proffs]
+created: 2026-11-05
+---
+## Kategorirubrikens kropp: 49–70 rader, 3–4 stycken, fyra beskrivningstexter under "Gör kapitlet mer"
+
+**Mätt 2026-11-05 (Fable, Huvudkategori markerad):** 49 / 29 / 3 i rutnätet, 70 / 46 / 4 i tabellen (där tabellpanelen läggs ovanpå). Innehåll i ordning: namnfält · Presentation (7 miniatyrer) · "Kapitel som ryms på en rad …" (Off) · Visa bild · Visa beskrivning · knappen "Dölj alla huvudkategorirubriker" · länken "Redigera bild och beskrivning i Data" · Titel (familj/storlek/färg + stycke "Visas som #1a1a1a …" + stycke "Den här stilen lägger titeln direkt …") · Beskrivning (familj/storlek/färg) · Produkterna i sektionen (Kort/Rader + stycke) · Gör kapitlet mer → (3 flips, var och en med ett 9 px-stycke) · stycket "Ändringar gäller varje kategorirubrik".
+
+**Inventering → nivå:** Domen = namnet + Presentation (hjälten, står). Reglagen = Visa bild / Visa beskrivning / en-rads-regeln (tre toggles, står, men etiketten "Kapitel som ryms på en rad får en enkel rubrik (sparar sidor)" är fem rader i 9 px: blir "Tunna kapitel: enkel rubrik" med resten i title). Hopfällt = ▸ Titel · Lora 22 · ▸ Beskrivning · Outfit 11 (summaryn bär familj + storlek) · ▸ Produkterna i sektionen · kort · ▸ Gör kapitlet mer (flipsens stycken blir title på miniatyren). Styckena "Visas som #1a1a1a …" (kontrastvakten) blir en liten ⓘ efter färgfältet; "Ändringar gäller varje kategorirubrik" → title på räckvidden när `insp-scope-one-line`-mönstret införs här (kategorin har ingen Alla/Bara detta i dag, raden ersätter stycket). "Dölj alla huvudkategorirubriker" är en destruktiv handling bredvid hjälten (metod 3: farligt längst bort): flyttar sist, som textrad.
+
+**Mål:** ≤ 26 rader, ≤ 16 reglage, 0 stycken i rutnätet. Exakt fix i `SectionBody` (`elementBodies.jsx:676`), fästen `data-insp-section="<namn>"`, samma `inspectorOpenSections`-minne som Kortets texter. Vakt: fall i `inspector-text-body.spec.js` för Huvudkategori.
+
+---
+id: insp-contact-fields-fold
+status: todo
+priority: P2
+tags: [ui, inspector, ui-proffs]
+created: 2026-11-05
+---
+## Kontaktblocket: tolv fältrader med "· tom · Av" i stället för de tre som är på
+
+**Mätt 2026-11-05 (Fable):** 53 rader / 26 reglage. Företagsuppgifter (3) + Socialt (9) listas alla, varje rad med egen Av/På, åtta av dem märkta "· tom". Sedan stycket "Värden sparas i din Profil …", typografi och position.
+
+**Exakt fix (Opus):** visa bara fält som är PÅ som rader (namn · värde · ×), och en rad "Lägg till uppgift ▾" med en meny över resten, där tomma fält säger "(fyll i under Varumärke)". Stycket blir title på "Lägg till". Position och typografi oförändrade. `CoverContactBlock`-kroppen i `elementBodies`/`selectionBodies` (mät vilken). Mål ≤ 24 rader. Nollregression: varje fält går fortfarande att slå på/av, inom ett klick.
+
+---
+id: insp-helpers-to-title-sweep
+status: todo
+priority: P2
+tags: [ui, inspector, ui-proffs]
+created: 2026-11-05
+---
+## Svepet: de åtta hjälpstycken som står kvar i inspektorn blir title/ⓘ
+
+**Mätt 2026-11-05 (Fable), ett stycke per kropp om inget annat sägs:** "Dra objektet på sidan eller nudga med piltangenter (Shift = 10px)" på alla sex positionskroppar (Titel, Överrad, Beskrivning, Logotyp, Kontakt, Avdelare; `ctlDragHint`) · Produktbild: "Katalogövergripande rutnät. Växla till Bara detta för att lyfta fram ett kort" · Produktkort: "Lyft fram det här kortet. Stor = 2×2, Full = hela raden" + stycket under Kortets stil · Logotyp: "Visar din varumärkeslogga från Profil." · Avdelare: "En avdelarform och stil för hela katalogen" (och rubrikerna FORM/FÄRG/TJOCKLEK/LÄNGD i versaler där alla andra kroppar har gemener i pl-caps: ett avvikande komponentval) · Produktsidor: "Katalogövergripande produktsidor. Bastyp …".
+
+**Regeln (ui-proffs 16):** hjälptext flyttas, raderas aldrig. Varje stycke blir `title` på det reglage det förklarar (pilarna, Storlek-segmentet, Källa-knappen, Form-raden), eller en ⓘ efter rubriken när det inte finns ett naturligt reglage. Avdelarens rubriker får samma `LABEL`-stil som resten. Vakt: räkneskriptets `helpers` = 0 för var och en av kropparna ovan (ett fall per kropp i `inspector-text-body.spec.js`, parametriserat).
+
+---
+id: insp-page-groups-remember-open
+status: todo
+priority: P3
+tags: [ui, inspector, ui-proffs]
+created: 2026-11-05
+---
+## Produktsidornas åtta grupper minns inte vad man fällt upp
+
+**Läst (Fable):** `StyleGroup` i `panelControls.jsx:196` håller öppet läge i `useState(defaultOpen)`: byter man markering eller laddar om är allt hopfällt igen utom "Dokumentets standard". Ui-proffs: öppet läge minns. **Exakt fix:** läs/skriv `useUiPrefsStore.inspectorOpenSections[id]` (nyckeln `id` finns redan på varje StyleGroup), samma mönster som Kortets texter och Etiketten före värdet. Ingen UI-ändring i övrigt.
