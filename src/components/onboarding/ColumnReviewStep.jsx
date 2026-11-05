@@ -1,4 +1,5 @@
 import { useState, useMemo } from 'react';
+import { scopeText } from '../../lib/importScope';
 import { useT } from '../../i18n/useI18n';
 import { IMAGE_ROLES, IMAGE_ROLE_GROUPS } from '../../utils/imageAnalyzer';
 // Valutavalen bor bredvid detekteringen så de två inte kan glida isär.
@@ -67,8 +68,13 @@ export default function ColumnReviewStep({
   // hämtar en sida PER produkt) — TYSTNADEN var defekten.
   // Kortet `ur-product-cap-is-silent`. 0 = okänt (CSV/fil har inget tak).
   storeTotal = 0,
+  // { kind, handle, applied } ur importen: vad den inklistrade adressen lästes
+  // som. Ett tyst "läste hela butiken" när hon pekade på en kollektion är samma
+  // defekt som det tysta taket ovan (kort `ingest-pasted-path-all-doors`).
+  storeScope = null,
 }) {
   const t = useT();
+  const scopeLine = scopeText(storeScope, t);
   const [decisions, setDecisions] = useState(() => suggestions.map((s) => ({ ...s })));
 
   const counts = useMemo(() => {
@@ -116,6 +122,12 @@ export default function ColumnReviewStep({
             <span data-import-cap-notice style={{ color: 'var(--warn)' }}>
               {rows.length} {t('reviewOfProducts')} {storeTotal} {t('reviewProducts')}
             </span>
+          </>
+        )}
+        {scopeLine && (
+          <>
+            <span style={{ color: 'var(--fg-4)' }}>·</span>
+            <span data-import-scope={storeScope.kind} style={{ color: storeScope.applied ? undefined : 'var(--warn)' }}>{scopeLine}</span>
           </>
         )}
         <span style={{ color: 'var(--fg-4)' }}>·</span>

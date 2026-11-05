@@ -75,34 +75,69 @@ export function cartCurrency(text) {
 }
 
 /**
- * Shopify-kollektionen ur det användaren klistrade in, eller ''.
+ * VAD hon klistrade in, tolkat EN gång för alla dörrar (kort
+ * `ingest-pasted-path-all-doors`, Calle 2026-11-05: "så vi inte skräddarsyr
+ * hela produkten efter Björks URL").
  *
- * Kort `ingest-collection-url-scope` (mätt 2026-11-05 på bjorkandberries.com):
- * `/collections/eau-de-parfums` gav samma 24 senast publicerade produkter som
- * startsidan, för origin var allt som lästes. Den som klistrar in en
- * kollektion har redan kurerat urvalet; den ska ge kollektionen, i dess egen
- * ordning. Språkprefix (`/sv/`, `/en-us/`) tas bort: `/sv/collections/x/
- * products.json` svarar 404, `/collections/x/products.json` svarar. `all` är
- * hela butiken, alltså ingen avgränsning.
+ * Fram till i dag lydde Shopify-dörren `/collections/<h>` och golvet varje
+ * undersida, medan Woo- och sitemap-dörren bara läste origin. En regel som en
+ * dörr följer och tre inte gör är en bugg som väntar på första Woo-butiken.
+ *
+ *   root        startsidan, ett språkprefix, `/collections/all`, `/shop`
+ *   collection  Shopify `/collections/<h>` (även `/collections/<h>/products/x`)
+ *   category    WooCommerce `/product-category/[…/]<slug>`
+ *   product     en enskild produktsida (`/products/x`, `/product/x`, `/p/x`):
+ *               hon menar butiken, inte EN produkt
+ *   page        allt annat (`/women/shoes`, `/c/lampor`): sidans egna produkter
+ *
+ * Språkprefix (`/sv/`, `/en-us/`) tas bort ur handtaget: `/sv/collections/x/
+ * products.json` svarar 404, `/collections/x/products.json` svarar.
+ *
+ * @returns {{ kind: string, handle: string, path: string }}
  */
-export function storeCollectionFromUrl(raw) {
+export function storeScopeFromUrl(raw) {
+  const root = { kind: 'root', handle: '', path: '/' };
   let s = String(raw || '').trim();
-  if (!s) return '';
+  if (!s) return root;
   if (!/^[a-z][a-z0-9+.-]*:\/\//i.test(s)) s = `https://${s}`;
   let path;
-  try { path = new URL(s).pathname; } catch { return ''; }
-  const m = path.match(/^(?:\/[a-z]{2}(?:[-_][a-z]{2})?)?\/collections\/([^/?#]+)/i);
-  if (!m) return '';
-  let handle;
-  try { handle = decodeURIComponent(m[1]).toLowerCase(); } catch { return ''; }
-  if (!/^[a-z0-9][a-z0-9_-]*$/.test(handle) || handle === 'all') return '';
-  return handle;
+  let rawPath;
+  try { rawPath = new URL(s).pathname; } catch { return root; }
+  try { path = decodeURIComponent(rawPath); } catch { return root; }
+  path = path.toLowerCase().replace(/\/+$/, '') || '/';
+  const bare = path.replace(/^\/[a-z]{2}(?:[-_][a-z]{2})?(?=\/|$)/, '') || '/';
+  const okHandle = (h) => /^[a-z0-9][a-z0-9_-]*$/.test(h);
+
+  if (bare === '/' || /^\/(shop|store|butik|products|collections|collections\/all|shop\/all|all)$/.test(bare)) return root;
+  let m = bare.match(/^\/collections\/([^/]+)/);
+  if (m) return m[1] === 'all' || !okHandle(m[1]) ? root : { kind: 'collection', handle: m[1], path: bare };
+  m = bare.match(/^\/product-category\/(?:[^/]+\/)*([^/]+)$/);
+  if (m) return okHandle(m[1]) ? { kind: 'category', handle: m[1], path: bare } : root;
+  if (/^\/(products?|p|produkt|produkter)\/[^/]+$/.test(bare)) return { kind: 'product', handle: '', path: bare };
+  // Sidan hämtas som den skrevs: sökvägar kan vara skiftlägeskänsliga.
+  return { kind: 'page', handle: '', path: rawPath.replace(/\/+$/, '') || '/' };
+}
+
+/** Shopify-kollektionens handtag, eller '' (bakåtkompatibel med 11-05:s första version). */
+export function storeCollectionFromUrl(raw) {
+  const sc = storeScopeFromUrl(raw);
+  return sc.kind === 'collection' ? sc.handle : '';
 }
 
 export const shopifyProductsUrl = (origin, limit = 50, collection = '') => (collection
   ? `${origin}/collections/${encodeURIComponent(collection)}/products.json?limit=${limit}`
   : `${origin}/products.json?limit=${limit}`);
-export const wooStoreProductsUrl = (origin, limit = 50) => `${origin}/wp-json/wc/store/v1/products?per_page=${limit}`;
+export const wooStoreProductsUrl = (origin, limit = 50, categoryId = 0) => (categoryId
+  ? `${origin}/wp-json/wc/store/v1/products?per_page=${limit}&category=${encodeURIComponent(categoryId)}`
+  : `${origin}/wp-json/wc/store/v1/products?per_page=${limit}`);
+export const wooCategoriesUrl = (origin) => `${origin}/wp-json/wc/store/v1/products/categories?per_page=100`;
+
+/** Woo-kategorins id för en slug ur Store API:ts kategorilista, eller 0. */
+export function wooCategoryId(json, slug) {
+  if (!Array.isArray(json) || !slug) return 0;
+  const hit = json.find((c) => c && String(c.slug || '').toLowerCase() === slug);
+  return hit && Number.isFinite(Number(hit.id)) ? Number(hit.id) : 0;
+}
 
 /** Ser JSON:en ut som Shopifys products.json? */
 export function looksLikeShopifyPayload(json) {

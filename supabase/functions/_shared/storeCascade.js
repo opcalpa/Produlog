@@ -15,7 +15,7 @@
 // både Deno och node (vitest) kan importera den, som storeCrawl.js.
 
 import {
-  shopifyProductsUrl, shopifyMetaUrl, shopifyCartUrl, shopifyLocalizationCookie, cartCurrency, wooStoreProductsUrl,
+  shopifyProductsUrl, shopifyMetaUrl, shopifyCartUrl, shopifyLocalizationCookie, cartCurrency, wooStoreProductsUrl, wooCategoriesUrl, wooCategoryId,
   looksLikeShopifyPayload, looksLikeWooPayload,
   parseSitemap, pickProductSitemaps, pickProductUrls, extractJsonLdProducts,
   sitemapsFromRobots, productLinksFromHtml, pageFallbacks, detectStoreEngine,
@@ -59,6 +59,9 @@ const MAX_STATE_PAGE_BYTES = 4 * 1024 * 1024;
 // Minst så många produkter i ett inbäddat tillstånd för att lita på det som
 // KATALOG. Färre är oftare "utvalda produkter" i en karusell än sortimentet.
 const MIN_EMBEDDED_CATALOG = 4;
+// Så många produktlänkar måste en inklistrad undersida bära för att den ska
+// gälla som urvalet. Färre är oftare en "du kanske gillar"-rad än sidans innehåll.
+const MIN_SCOPED_LINKS = 3;
 
 /**
  * Miljöbildskandidater ur HELA butikssvaret — inte bara de produkter som ryms.
@@ -117,10 +120,15 @@ function moodFromLdItems(items) {
  * failure, pages, engine, notes, error }`, där `reason` är koden klienten
  * översätter och `failure` är loggens etikett.
  */
-export async function runStoreCascade({ origin, want = MAX_PRODUCTS, fetchText, budgetMs = TOTAL_BUDGET_MS, now = () => Date.now(), collection = '' }) {
+export async function runStoreCascade({ origin, want = MAX_PRODUCTS, fetchText, budgetMs = TOTAL_BUDGET_MS, now = () => Date.now(), collection = '', scope = null }) {
+  // VAD hon klistrade in (storeScopeFromUrl), lytt av VARJE dörr (kort
+  // `ingest-pasted-path-all-doors`). `collection` är 11-05:s första form.
+  const sc = scope || (collection ? { kind: 'collection', handle: collection, path: `/collections/${collection}` } : { kind: 'root', handle: '', path: '/' });
+  const scopeOut = { kind: sc.kind, handle: sc.handle || '', applied: false };
   const startedAt = now();
   const timeLeft = () => budgetMs - (now() - startedAt);
   const notes = [];
+  if (sc.kind === 'product') notes.push('scope:product-page');
   // Butiksmotorn är en ETIKETT (tolkningspanelen + telemetri), skild från
   // `platform` som styr vilken normaliserare som körs. Se detectStoreEngine.
   let engine = '';
@@ -130,6 +138,7 @@ export async function runStoreCascade({ origin, want = MAX_PRODUCTS, fetchText, 
     currency: extra.currency || '', shopName: extra.shopName || '',
     coverCandidates: extra.coverCandidates || [],
     collection: extra.collection || '',
+    scope: scopeOut,
     engine: engine || (platform === 'shopify' ? 'shopify' : platform === 'woocommerce' ? 'woocommerce' : ''),
     notes,
   });
@@ -144,7 +153,7 @@ export async function runStoreCascade({ origin, want = MAX_PRODUCTS, fetchText, 
     // Kollektionens products.json kommer i handlarens egen ordning; butikens
     // kommer i publiceringsordning. Tom eller okänd kollektion (Shopify svarar
     // 200 med en tom lista) → hela butiken, med en not, hellre än ingenting.
-    let scope = collection || '';
+    let scope = sc.kind === 'collection' ? sc.handle : '';
     let [r, meta, cart] = await Promise.all([
       fetchText(shopifyProductsUrl(origin, 50, scope), jsonOpts),
       fetchText(shopifyMetaUrl(origin), smallOpts),
@@ -155,6 +164,7 @@ export async function runStoreCascade({ origin, want = MAX_PRODUCTS, fetchText, 
       try { scoped = r.ok ? JSON.parse(r.text) : null; } catch { /* ignore */ }
       if (looksLikeShopifyPayload(scoped)) {
         notes.push(`collection:${scope}`);
+        scopeOut.applied = true;
       } else {
         notes.push(`collection:empty:${scope}`);
         scope = '';
@@ -216,6 +226,26 @@ export async function runStoreCascade({ origin, want = MAX_PRODUCTS, fetchText, 
 
   // ── Dörr 2: WooCommerce Store API ────────────────────────────────────────
   if (timeLeft() > 10_000) {
+    // En inklistrad Woo-kategori (`/product-category/<slug>/`) ger kategorin.
+    // Store API:t filtrerar på id, så sluggen slås upp i kategorilistan först.
+    // Okänd slug → hela butiken, med en not.
+    if (sc.kind === 'category') {
+      const cats = await fetchText(wooCategoriesUrl(origin), { timeoutMs: PAGE_TIMEOUT_MS, maxBytes: MAX_JSON_BYTES, accept: 'application/json' });
+      let list = null;
+      try { list = cats.ok ? JSON.parse(cats.text) : null; } catch { /* inte Woo */ }
+      const id = wooCategoryId(list, sc.handle);
+      if (id) {
+        const rc = await fetchText(wooStoreProductsUrl(origin, 50, id), { timeoutMs: PAGE_TIMEOUT_MS, maxBytes: MAX_JSON_BYTES, accept: 'application/json' });
+        let jc = null;
+        try { jc = rc.ok ? JSON.parse(rc.text) : null; } catch { /* ignore */ }
+        if (looksLikeWooPayload(jc)) {
+          notes.push(`scope:category:${sc.handle}`);
+          scopeOut.applied = true;
+          return ok('woocommerce', jc.slice(0, want), jc.length, { coverCandidates: moodImageCandidates(jc) });
+        }
+      }
+      if (Array.isArray(list)) notes.push(`scope:empty:${sc.handle}`);
+    }
     const r = await fetchText(wooStoreProductsUrl(origin), { timeoutMs: PAGE_TIMEOUT_MS, maxBytes: MAX_JSON_BYTES, accept: 'application/json' });
     if (r.ok) {
       let json = null;
@@ -226,6 +256,34 @@ export async function runStoreCascade({ origin, want = MAX_PRODUCTS, fetchText, 
     }
   }
 
+  // ── Dörr 2a: den inklistrade SIDAN (kort `ingest-pasted-path-all-doors`) ──
+  // En undersida är en avsikt: dess egna produkter går före sitemapen. Samma
+  // två billiga läsare som startsidan får (inbäddat tillstånd, produktlänkar).
+  // Bär sidan för få produkter läses butiken som förut, med en not.
+  let scopedUrls = null;
+  if (!scopeOut.applied && sc.kind !== 'root' && sc.kind !== 'product' && sc.path && sc.path !== '/' && timeLeft() > 15_000) {
+    const pr = await fetchText(`${origin}${sc.path}`, { timeoutMs: PAGE_TIMEOUT_MS, maxBytes: MAX_STATE_PAGE_BYTES, accept: 'text/html' });
+    if (pr.ok) {
+      engine = detectStoreEngine(pr.text, null) || engine;
+      const embedded = extractEmbeddedProducts(pr.text, origin);
+      if (embedded.length >= MIN_EMBEDDED_CATALOG) {
+        notes.push(`scope:page:embedded:${embedded.length}`);
+        scopeOut.applied = true;
+        const items = embedded.slice(0, want);
+        return ok('jsonld', items, embedded.length, { coverCandidates: moodFromLdItems(items) });
+      }
+      const links = [...new Set(productLinksFromHtml(pr.text, origin))];
+      if (links.length >= MIN_SCOPED_LINKS) {
+        scopedUrls = pickProductUrls(links, want);
+        if (scopedUrls.urls.length) {
+          notes.push(`scope:page:${links.length}`);
+          scopeOut.applied = true;
+        } else scopedUrls = null;
+      }
+    }
+    if (!scopeOut.applied) notes.push(`scope:empty:${sc.kind}`);
+  }
+
   // ── Dörr 2b: startsidans inbäddade tillstånd (skalbutik A) ────────────────
   // 🔑 Kort `ingest-cheap-readers`, läsare 2. Next/Nuxt-butiker serverar ofta
   // hela listningen som JSON i `__NEXT_DATA__` redan i första svaret: EN
@@ -233,7 +291,7 @@ export async function runStoreCascade({ origin, want = MAX_PRODUCTS, fetchText, 
   // ändå längre ned (skörden), så kostnaden är en hämtning tidigare, inte en
   // extra. Under MIN_EMBEDDED_CATALOG litar vi inte på det som katalog.
   let homeHtml = null;
-  if (timeLeft() > 20_000) {
+  if (!scopedUrls && timeLeft() > 20_000) {
     const r = await fetchText(`${origin}/`, { timeoutMs: PAGE_TIMEOUT_MS, maxBytes: MAX_STATE_PAGE_BYTES, accept: 'text/html' });
     if (r.ok) {
       homeHtml = r.text;
@@ -248,17 +306,17 @@ export async function runStoreCascade({ origin, want = MAX_PRODUCTS, fetchText, 
   }
 
   // ── Dörr 3: sitemap → produktsidor → JSON-LD ──────────────────────────────
-  let productUrls = [];
-  let total = 0;
+  let productUrls = scopedUrls ? scopedUrls.urls : [];
+  let total = scopedUrls ? scopedUrls.total : 0;
 
   // Butikens EGEN utpekning först: robots.txt är den standardiserade vägen att
   // hitta en sitemap (tekla.com har ingen /sitemap.xml men pekar ut
   // /assets/sitemap.xml i robots).
-  const robots = await fetchText(`${origin}/robots.txt`, { timeoutMs: 5_000, maxBytes: 256 * 1024, accept: 'text/plain' });
+  const robots = scopedUrls ? { ok: false } : await fetchText(`${origin}/robots.txt`, { timeoutMs: 5_000, maxBytes: 256 * 1024, accept: 'text/plain' });
   const robotsSitemaps = robots.ok ? sitemapsFromRobots(robots.text) : [];
 
   for (const smUrl of [...robotsSitemaps, `${origin}/sitemap.xml`, `${origin}/sitemap_index.xml`, `${origin}/sitemap/products.xml`]) {
-    if (timeLeft() < 12_000) break;
+    if (scopedUrls || timeLeft() < 12_000) break;
     const r = await fetchText(smUrl, { timeoutMs: PAGE_TIMEOUT_MS, maxBytes: MAX_SITEMAP_BYTES, accept: 'application/xml, text/xml' });
     if (!r.ok) continue;
     const { isIndex, urls } = parseSitemap(r.text);

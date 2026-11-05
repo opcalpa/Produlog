@@ -84,6 +84,7 @@ export default function ImportFromUrlDialog({ onClose, initialUrl = '' }) {
         listing: res.listing || null,
         host: res.host || '',
         collection: res.collection || '',
+        scope: res.scope || null,
       });
     } catch {
       setError(t('importUrlFailed'));
@@ -235,6 +236,7 @@ export default function ImportFromUrlDialog({ onClose, initialUrl = '' }) {
             rows={pending.rows}
             suggestions={pending.suggestions}
             storeTotal={pending.total || 0}
+            storeScope={pending.scope || null}
             onConfirm={confirm}
             onCancel={() => setPending(null)}
           />

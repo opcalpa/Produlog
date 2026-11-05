@@ -181,6 +181,8 @@ export async function importStoreAsTable(url) {
     shopName: data.shopName || '',
     // Kollektionen produkterna kom ur ('' = hela butiken), kort `ingest-collection-url-scope`.
     collection: typeof data.collection === 'string' ? data.collection : '',
+    // { kind, handle, applied } — vad hon klistrade in och om dörren lydde det.
+    scope: data.scope && typeof data.scope === 'object' ? data.scope : null,
     guest: data.guest,
   };
 }

@@ -366,6 +366,11 @@ export const translations = {
     reviewColumnsDesc: "We've auto-detected column types. Review and adjust before importing.",
     reviewColumnsTotal: 'columns',
     reviewOfProducts: 'of',
+    // What the pasted address was read as (card `ingest-pasted-path-all-doors`).
+    reviewScopeFrom: 'From {0}',
+    reviewScopePage: 'From the page you pasted',
+    reviewScopeMissed: 'No products on the page you pasted, so we read the whole shop',
+    reviewScopeProduct: 'That was one product\'s page, so we read the whole shop',
     reviewProducts: 'products imported',
     reviewColumnsImages: 'images',
     reviewColumnsCategories: 'categories',
@@ -2405,6 +2410,11 @@ export const translations = {
     reviewColumnsDesc: 'Vi har gissat kolumntyper åt dig. Granska och justera innan du importerar.',
     reviewColumnsTotal: 'kolumner',
     reviewOfProducts: 'av',
+    // Vad den inklistrade adressen lästes som (kort `ingest-pasted-path-all-doors`).
+    reviewScopeFrom: 'Från {0}',
+    reviewScopePage: 'Från sidan du klistrade in',
+    reviewScopeMissed: 'Inga produkter på sidan du klistrade in, så vi läste hela butiken',
+    reviewScopeProduct: 'Det var en enskild produkts sida, så vi läste hela butiken',
     reviewProducts: 'produkter importerade',
     reviewColumnsImages: 'bilder',
     reviewColumnsCategories: 'kategorier',
