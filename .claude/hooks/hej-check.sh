@@ -8,6 +8,12 @@ DIR="$(dirname "$0")"
 input=$(cat)
 prompt=$(echo "$input" | jq -r '.prompt // .user_prompt // .message // empty' 2>/dev/null)
 
+if echo "$prompt" | grep -qiE '^(inkorg|inkorgen)[!. ]*$'; then
+  ROUTINE=$(cat "$DIR/inkorg-routine.txt")
+  jq -n --arg ctx "$ROUTINE" '{hookSpecificOutput:{hookEventName:"UserPromptSubmit",additionalContext:$ctx}}'
+  exit 0
+fi
+
 if echo "$prompt" | grep -qiE '^(hej|hello)[!. ]*$'; then
   ROUTINE=$(cat "$DIR/hej-routine.txt")
   if [ -f ".claude/NASTA-UPP.md" ]; then
