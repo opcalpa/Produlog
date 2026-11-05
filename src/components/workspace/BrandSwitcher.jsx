@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect } from 'react';
-import useWorkspaceStore, { MAX_TEAMS } from '../../store/useWorkspaceStore';
+import useWorkspaceStore from '../../store/useWorkspaceStore';
 import useUiPrefsStore from '../../store/useUiPrefsStore';
 import useProfileStore from '../../store/useProfileStore';
 import { flushPendingSaves } from '../../lib/cloudStorage';
@@ -68,7 +68,8 @@ export default function BrandSwitcher({ compact = false }) {
   const liveBrandName = useProfileStore((s) => s.brandName);
 
   const active = teams.find((x) => x.id === activeId);
-  const canAdd = teams.length < MAX_TEAMS;
+  const maxTeams = useWorkspaceStore((s) => s.maxTeams);
+  const canAdd = teams.length < maxTeams;
 
   // Upplösningen bor i brandDisplay.js — delad med MANAGE BRANDS, som sa ett
   // annat namn än den här menyn för samma varumärke (Calle 2026-09-07).
@@ -225,7 +226,7 @@ export default function BrandSwitcher({ compact = false }) {
                 }}
                 onMouseEnter={(e) => { if (canAdd) e.currentTarget.style.background = 'var(--bg-3)'; }}
                 onMouseLeave={(e) => (e.currentTarget.style.background = 'transparent')}
-                title={canAdd ? '' : t('brandSwitcherLimitReached', MAX_TEAMS)}
+                title={canAdd ? '' : t('brandSwitcherLimitReached', maxTeams)}
               >
                 <span style={{ width: 22, height: 22, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', borderRadius: '50%', border: '1px dashed currentColor' }}>
                   <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
@@ -234,7 +235,7 @@ export default function BrandSwitcher({ compact = false }) {
                   </svg>
                 </span>
                 <span style={{ flex: 1 }}>{t('brandSwitcherCreate')}</span>
-                {!canAdd && <span style={{ fontSize: 10, color: 'var(--fg-4)' }}>{teams.length}/{MAX_TEAMS}</span>}
+                {!canAdd && <span style={{ fontSize: 10, color: 'var(--fg-4)' }}>{teams.length}/{maxTeams}</span>}
               </button>
             )}
 

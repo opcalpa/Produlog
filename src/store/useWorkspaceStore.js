@@ -24,6 +24,16 @@ import { trackActivation, ACTIVATION } from '../lib/activation';
 
 export const MAX_TEAMS = 2;
 
+// Taket per konto. Standard är MAX_TEAMS; ett konto kan få ett högre tak via
+// `app_metadata.max_teams`, som bara servern kan skriva (sätts med SQL, aldrig
+// från klienten). Finns för Calles eget konto: utskicken byggs som ett
+// varumärke per butik (2026-11-05). Kommersiellt är taket oförändrat (spec
+// kommersiell-modell §6), det här är ett undantag per konto, inte en nivå.
+export function maxTeamsForUser(user) {
+  const n = Number(user?.app_metadata?.max_teams);
+  return Number.isInteger(n) && n > MAX_TEAMS ? Math.min(n, 500) : MAX_TEAMS;
+}
+
 // Placeholder brand names auto-assigned to a brand the user has NOT named
 // (signup default + createTeam fallback). Treated as "no real identity" so
 // "start from an example" may fill a polished seed name over them, but a name
@@ -65,6 +75,7 @@ const useWorkspaceStore = create((set, get) => ({
   teams: [],
   activeId: readActiveIdFromStorage(),
   loaded: false,
+  maxTeams: MAX_TEAMS,
 
   // Guest mode (Direction B / spec 02): /demo runs the same app a paying
   // user sees. Guests hydrate from a demo seed and edit with full fidelity;
@@ -275,6 +286,10 @@ const useWorkspaceStore = create((set, get) => ({
   // (pulled from their profile cloud row) so the brand switcher can show a
   // real identity per brand. Returns the resolved active team id.
   async loadTeams() {
+    try {
+      const { data: s } = await supabase.auth.getSession();
+      set({ maxTeams: maxTeamsForUser(s?.session?.user) });
+    } catch { /* taket faller tillbaka på MAX_TEAMS */ }
     const { data, error } = await supabase
       .from('teams')
       .select('id, name, owner_id, created_at')
@@ -328,7 +343,7 @@ const useWorkspaceStore = create((set, get) => ({
   // opts.seedTheme — if set, writes `{ appThemeId }` to the new team's
   // ui-prefs cloud row so the new brand inherits the current theme.
   async createTeam(name, opts = {}) {
-    if (get().teams.length >= MAX_TEAMS) return null;
+    if (get().teams.length >= get().maxTeams) return null;
 
     const { data: userRes } = await supabase.auth.getUser();
     const user = userRes?.user;
