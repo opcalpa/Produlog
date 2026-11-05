@@ -62,7 +62,7 @@ import ExportDialog from './ExportDialog';
 import SaveAsTemplateModal from './SaveAsTemplateModal';
 import { categoryMetaKey } from '../../lib/categoryMetaKeys';
 import { rowAnchorPageId, isRowAnchorPageId } from '../../lib/rowAnchorPages';
-import { findFreeElement, rowIdFromElementId } from './inspector/helpers';
+import { findFreeElement, rowIdFromElementId, parentOf } from './inspector/helpers';
 import { readCardFieldOrder } from '../../lib/cardFieldOrderBus';
 import { CATALOG_TEMPLATES } from '../../data/catalogTemplates';
 import { resolveTemplateCardFields } from '../../lib/templateCardFields';
@@ -1122,12 +1122,26 @@ export default function CatalogPage({ forceBare = false } = {}) {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- specific editor fields intentionally.
   }, [editor.contextMenu, editor.setContextMenu]);
 
-  // Esc clears the live data-page element selection (Phase 4).
+  // Esc = ETT STEG UT i trappan (kort `inspector-layer-ladder`): bild → kort →
+  // produktsidorna → inget valt. Gesten som löser att kortets fria klickyta är
+  // 5 %. Aldrig när ett textfält eller contentEditable har fokus.
   useEffect(() => {
     function onKey(e) {
       if (e.key !== 'Escape') return;
+      const a = document.activeElement;
+      if (a && (a.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))) return;
       const sel = useCatalogSelectionStore.getState();
-      if (sel.selected.length) sel.clear();
+      if (!sel.selected.length) return;
+      if (sel.selected.length === 1) {
+        const cur = sel.selected[0];
+        const up = parentOf(cur.id);
+        if (up) {
+          trackActivation('inspector_step', { from: cur.role, to: up.role, via: 'escape' });
+          sel.select(up.id, up.role);
+          return;
+        }
+      }
+      sel.clear();
     }
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);

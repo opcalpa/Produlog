@@ -157,3 +157,113 @@ export function pickFirst(s, keys) {
   }
   return undefined;
 }
+
+
+// ── LAGERSTEGEN (kort `inspector-layer-ladder`, Fable-dom 2026-11-05) ──────────
+//
+// Trappan är tre steg och likadan överallt: produktsidorna › kort › bild/namn/
+// pris, en specialsida › dess objekt. Den härleds ur SAMMA DOM som klicket
+// använder (`closest('[data-element-id]')`), så den stämmer alltid med mallen —
+// ingen ny datamodell. Produktsidorna är en pseudo-markering (`page::page`)
+// utan eget element: varje objekt inne i en [data-page] som inte är en
+// specialsida har den som rot.
+export const PRODUCT_PAGES = { id: 'page::page', role: 'page' };
+
+function canvasRoot(doc) {
+  return doc.querySelector('.pl-design-canvas') || doc;
+}
+
+function cssEsc(v) {
+  try { return CSS.escape(v); } catch { return String(v).replace(/["\\]/g, '\\$&'); }
+}
+
+export function nodeOf(id, doc = typeof document !== 'undefined' ? document : null) {
+  if (!doc || !id) return null;
+  return canvasRoot(doc).querySelector(`[data-element-id="${cssEsc(id)}"]`);
+}
+
+function asItem(el) {
+  return { id: el.getAttribute('data-element-id'), role: el.getAttribute('data-role') || '' };
+}
+
+function onProductPage(el) {
+  const pageEl = el.closest('[data-page]');
+  return !!pageEl && !el.closest('[data-special-page-id]') && !pageEl.hasAttribute('data-special-page-id');
+}
+
+/** Föräldrarna, ytterst först: [{id, role}, …] (utan objektet självt). */
+export function ancestryOf(id, doc = typeof document !== 'undefined' ? document : null) {
+  if (!id || id === PRODUCT_PAGES.id) return [];
+  const node = nodeOf(id, doc);
+  if (!node) return [];
+  const chain = [];
+  let cur = node.parentElement && node.parentElement.closest('[data-element-id]');
+  while (cur) {
+    chain.unshift(asItem(cur));
+    cur = cur.parentElement && cur.parentElement.closest('[data-element-id]');
+  }
+  // Produktsidornas rot bär ibland ett eget element (`page::page`); finns det
+  // redan i kedjan läggs det inte till en gång till.
+  if (onProductPage(node) && !chain.some((c) => c.id === PRODUCT_PAGES.id)) chain.unshift(PRODUCT_PAGES);
+  return chain;
+}
+
+function directChildren(scope, rootEl) {
+  return [...scope.querySelectorAll('[data-element-id]')].filter((el) => {
+    const up = el.parentElement && el.parentElement.closest('[data-element-id]');
+    if (rootEl) return up === rootEl;
+    // Produktsidan: närmaste objekt-förälder är sidan själv (som kan bära
+    // `page::page`) eller något utanför den.
+    return !up || up === scope || !scope.contains(up) || up.getAttribute('data-element-id') === PRODUCT_PAGES.id;
+  });
+}
+
+/** Barnen, en per roll (första förekomsten), i DOM-ordning. */
+export function childrenOf(id, doc = typeof document !== 'undefined' ? document : null) {
+  if (!doc || !id) return [];
+  let kids = [];
+  if (id === PRODUCT_PAGES.id) {
+    const pages = [...canvasRoot(doc).querySelectorAll('[data-page]')].filter((p) => !p.hasAttribute('data-special-page-id') && !p.closest('[data-special-page-id]'));
+    pages.forEach((p) => { kids = kids.concat(directChildren(p, null)); });
+  } else {
+    const node = nodeOf(id, doc);
+    if (!node) return [];
+    kids = directChildren(node, node);
+  }
+  const seen = new Set();
+  const out = [];
+  kids.forEach((el) => {
+    const it = asItem(el);
+    if (!it.role || seen.has(it.role)) return;
+    seen.add(it.role);
+    out.push(it);
+  });
+  return out;
+}
+
+/** Hela trappan för tomt läge: [{item, depth}], härledd ur DOM:en. */
+export function ladderOf(doc = typeof document !== 'undefined' ? document : null) {
+  if (!doc) return [];
+  const out = [];
+  const covers = [...canvasRoot(doc).querySelectorAll('[data-role="cover"][data-element-id]')];
+  covers.forEach((c) => {
+    const it = asItem(c);
+    out.push({ item: it, depth: 0 });
+    childrenOf(it.id, doc).forEach((k) => out.push({ item: k, depth: 1 }));
+  });
+  const pageKids = childrenOf(PRODUCT_PAGES.id, doc);
+  if (pageKids.length) {
+    out.push({ item: PRODUCT_PAGES, depth: 0 });
+    pageKids.forEach((k) => {
+      out.push({ item: k, depth: 1 });
+      childrenOf(k.id, doc).forEach((g) => out.push({ item: g, depth: 2 }));
+    });
+  }
+  return out;
+}
+
+/** Ett steg ut: föräldern, eller produktsidorna, eller null (= avmarkera). */
+export function parentOf(id, doc = typeof document !== 'undefined' ? document : null) {
+  const chain = ancestryOf(id, doc);
+  return chain.length ? chain[chain.length - 1] : null;
+}

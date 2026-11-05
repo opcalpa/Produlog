@@ -18,10 +18,11 @@ import useCatalogPageStore from '../../store/useCatalogPageStore';
 import { hasAnyOverride } from '../../lib/catalogOverrides';
 import { pickRenderer } from '../../lib/layoutNormalize';
 import TableSurfacePanel from './TableSurfacePanel';
+import { trackActivation } from '../../lib/activation';
 import { PANEL_TITLE_STYLE } from './PanelEdge';
 import AccessoryDisplayPanel from './AccessoryDisplayPanel';
 import ColorVariantsPanel from './ColorVariantsPanel';
-import { roleLabel, pageLocator, FREE_ROLES } from './inspector/helpers';
+import { roleLabel, pageLocator, FREE_ROLES, ancestryOf, childrenOf, ladderOf, nodeOf } from './inspector/helpers';
 import { ScopeToggle, ScopeResetRow, ProductFormatControl } from './inspector/controls';
 import { SelectedBody, DataModeBody, MultiBody, DocumentInspector } from './inspector/selectionBodies';
 
@@ -115,6 +116,37 @@ export default function EditorInspector({ onSnapshot, onReplaceImage, width = 28
     if (!dataModeAvailable) setMode('style');
   }, [dataModeAvailable]);
 
+  // ── Lagerstegen: härledd ur DOM:en vid varje markering. Kanvasen ritas om
+  // efter selektionen, så läsningen görs efter en frame (tick) också.
+  const [tick, setTick] = useState(0);
+  useEffect(() => {
+    const r = requestAnimationFrame(() => setTick((n) => n + 1));
+    return () => cancelAnimationFrame(r);
+  }, [selected]);
+  const onlyId = selected.length === 1 ? selected[0].id : null;
+  const crumbs = useMemo(() => (onlyId ? ancestryOf(onlyId) : []),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- tick = läs om DOM:en efter ritning
+    [onlyId, tick]);
+  const insideKids = useMemo(() => (onlyId ? childrenOf(onlyId) : []),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- tick = läs om DOM:en efter ritning
+    [onlyId, tick]);
+  const ladder = useMemo(() => (selected.length === 0 ? ladderOf() : []),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- tick = läs om DOM:en efter ritning
+    [selected.length, tick]);
+  // Ledens namn är de som redan används i rubriken (specialnamnen behålls).
+  const labelFor = (it) => {
+    if (!it) return '';
+    if (it.role === 'page') return t('hdrProductPages');
+    if (it.role === 'cover') return SPECIAL_PAGE_NAME[String(it.id).replace(/::cover$/, '')] || t('hdrPage');
+    if (it.role === 'sectionTitle') return /^cat-sub::/.test(it.id || '') ? t('hdrSubCategory') : t('hdrMainCategory');
+    return roleLabel(t, it.role);
+  };
+  const step = (to, via) => {
+    trackActivation('inspector_step', { from: primary?.role || null, to: to.role, via });
+    useCatalogSelectionStore.getState().select(to.id, to.role);
+    try { nodeOf(to.id)?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' }); } catch { /* ok */ }
+  };
+
   const showScope = !!(primary && primary.role !== 'sectionTitle' && primary.role !== 'pageLogo' && primary.role !== 'cover' && primary.role !== 'accessoryBlock' && primary.role !== 'colorVariants' && !FREE_ROLES.includes(primary.role) && !PAGE_CHROME_ROLES.includes(primary.role) && mode === 'style');
 
   return (
@@ -135,7 +167,27 @@ export default function EditorInspector({ onSnapshot, onReplaceImage, width = 28
           pixlar ned. Nu bär raden sin egen delade stil (PANEL_TITLE_STYLE) och
           markeringens ton färgar bara innehållet UNDER den. */}
       <div className="pl-mono pl-caps" data-panel-title="selection" style={PANEL_TITLE_STYLE}>
-          {multi && !sameRole ? t('hdrSelectionPrefix', t('hdrMultiSelection'))
+          {/* 🔑 BRÖDSMULOR I RUBRIKRADEN (kort `inspector-layer-ladder`). Kortets
+              fria klickyta är 5 % (bild + namn + pris täcker resten), så vägen
+              upp i trappan måste bo här: varje led bakom det valda är en knapp.
+              Flerval: smulorna döljs, "N element" står kvar. */}
+          {selected.length === 1 && crumbs.length > 0 && (
+            <span data-crumbs style={{ textTransform: 'none' }}>
+              {t('hdrSelectionPrefix', '')}
+              {crumbs.map((c) => (
+                <span key={c.id}>
+                  <button type="button" data-crumb={c.role} onClick={() => step(c, 'crumb')}
+                    className="pl-mono"
+                    style={{ background: 'transparent', border: 0, padding: 0, cursor: 'pointer', color: 'var(--fg-3)', font: 'inherit', textDecoration: 'underline', textUnderlineOffset: 2, textDecorationColor: 'var(--rule-2)' }}>
+                    {labelFor(c)}
+                  </button>{' › '}
+                </span>
+              ))}
+              <span style={{ color: 'var(--fg-2)' }}>{labelFor(primary)}</span>
+            </span>
+          )}
+          {selected.length === 1 && crumbs.length > 0 ? null
+            : multi && !sameRole ? t('hdrSelectionPrefix', t('hdrMultiSelection'))
             : primary ? (() => {
                 // For category headers, label the level (Main / Sub) instead
                 // of the technical role "sectionTitle".
@@ -217,8 +269,38 @@ export default function EditorInspector({ onSnapshot, onReplaceImage, width = 28
             {t('hdrNElements', selected.length)}
           </div>
         ) : (
-          <div className="pl-mono" style={{ fontSize: 14, fontWeight: 600, color: 'var(--fg)', marginTop: 2 }}>
-            {t('inspNothingSelected')}
+          // TOMT LÄGE = HELA TRAPPAN. "Inget valt" var död text precis när
+          // frågan "vad kan jag klicka på?" ställs. Härledd ur DOM:en, så den
+          // alltid stämmer med mallen. Klick = välj första förekomsten.
+          <div data-ladder>
+            <div className="pl-mono" style={{ fontSize: 14, fontWeight: 600, color: 'var(--fg)', marginTop: 2, marginBottom: ladder.length ? 8 : 0 }}>
+              {t('inspNothingSelected')}
+            </div>
+            {ladder.length > 0 && (
+              <div className="pl-mono" style={{ fontSize: 9, color: 'var(--fg-3)', marginBottom: 6 }}>{t('inspLadderIntro')}</div>
+            )}
+            {ladder.map(({ item, depth }) => (
+              <button key={`${item.id}-${depth}`} type="button" data-rung={item.role} onClick={() => step(item, 'ladder')}
+                className="pl-mono"
+                style={{ display: 'block', width: '100%', textAlign: 'left', background: 'transparent', border: 0, cursor: 'pointer', padding: '3px 0', paddingLeft: depth * 14, fontSize: 11, color: depth === 0 ? 'var(--fg)' : 'var(--fg-2)' }}>
+                {depth > 0 && <span style={{ color: 'var(--fg-4)' }}>└ </span>}{labelFor(item)}
+              </button>
+            ))}
+          </div>
+        )}
+
+        {/* Inuti: barnen till det valda (bara när det har några). Klick =
+            välj barnet i samma objekt; Alla/Bara detta fungerar som vanligt. */}
+        {selected.length === 1 && insideKids.length > 0 && mode === 'style' && (
+          <div data-inside style={{ marginTop: 10, display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 4 }}>
+            <span className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--fg-4)', marginRight: 2 }}>{t('inspInside')}</span>
+            {insideKids.map((k) => (
+              <button key={k.id} type="button" data-rung={k.role} onClick={() => step(k, 'rung')}
+                className="pl-mono"
+                style={{ fontSize: 10, padding: '2px 7px', cursor: 'pointer', background: 'var(--bg)', color: 'var(--fg-2)', border: '1px solid var(--rule-2)', borderRadius: 10 }}>
+                {labelFor(k)}
+              </button>
+            ))}
           </div>
         )}
 
