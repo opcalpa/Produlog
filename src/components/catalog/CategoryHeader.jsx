@@ -80,7 +80,12 @@ export default function CategoryHeader({ row, documentStyles, imageLookup, isSub
 
   const libraryCategoryImage = imageLookup?.getCategoryImage(row.categoryName);
   // `categoryImageHidden` är ett VAL, inte frånvaro av data — se CatalogPage.
-  const wantedImage = row.categoryImageHidden ? '' : (libraryCategoryImage || row.categoryImage);
+  // Ett kapitel som regeln gjort tunt (R1, `chapterHeaderStyle`) är en ENKEL
+  // rubrik: bara text. Bilden hör till bandet. Mätt 2026-11-05 på Björk: den
+  // tunna rubrikens 32 px-miniatyr bäddade in källans 1600×2133-PNG förlustfritt,
+  // 2,9 MB för en ikon. Har hon själv valt den tunna stilen står bilden kvar.
+  const thinnedByRule = !isSubGroup && style === 'inline' && (ds.categoryHeaderStyle || 'inline') !== 'inline';
+  const wantedImage = row.categoryImageHidden || thinnedByRule ? '' : (libraryCategoryImage || row.categoryImage);
   // En bild som inte laddar räknas som tom: rubriken ritas då som utan bild,
   // aldrig som en trasig ruta med alt-texten (kort `chapter-image-broken-vanbruun`,
   // "Alla Förlovni" i Inline). Samma rendering på skärm och i PDF.

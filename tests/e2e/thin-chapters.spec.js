@@ -56,6 +56,10 @@ test('tunna kapitel delar sida när växeln slås på, och layouten avgör vad s
   // Med 4 per rad är alla kapitel tunna (H har 3) → inga band kvar.
   await expect.poll(() => page.evaluate(BANDS), { timeout: 30_000 }).toBe(0);
   await expect.poll(() => page.evaluate(PAGES), { timeout: 30_000 }).toBeLessThan(before);
+  // En tunn rubrik är bara text: ingen kapitelbild i miniatyr (den bäddade in
+  // en hel PNG på 2,9 MB för en 32 px-ikon i Björks PDF).
+  const thumbs = await page.evaluate(() => document.querySelectorAll('[data-page] [data-style-target="group"] img').length);
+  expect(thumbs).toBe(0);
 
   // 2 per rad: H (3 produkter) fyller mer än en rad → bandet tillbaka, bara där.
   await page.evaluate(() => window.__produlogDev.useCatalogPageStore.getState().setDocumentStyle({ cardsPerRow: 2 }));
