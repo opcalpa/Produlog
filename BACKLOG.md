@@ -36,6 +36,21 @@ Kod live (305b2b6). Kvar: edge-deploy av ingest-store (Calle), sedan prodprov me
 
 
 ---
+id: design-pdf-export-quality-choice
+status: todo
+priority: P2
+tags: [design-question, pdf, export, fable]
+created: 2026-11-05
+---
+## Kvalitetsval vid export: Hög (standard, = förhandsvisningen) · Mellan · Liten fil
+**Calle 2026-11-05:** "en fråga vid Export-läget som i sig kan komprimera bilderna, eller ge en quality L M eller H … erbjuda komprimering men utan att bilderna hamnar på konstigt sätt." Står på beslutet i `pdf-export-size-regressed`: STANDARDEN tummar aldrig på kvaliteten. Komprimering är hennes val, aldrig vårt.
+**Mätt 2026-11-05 (Björk, 11 s, 4,42 MB, prod):**
+- Upplösning är INTE vikten: i molnrenderingen var 17 av 32 bilder redan under 3 × visad bredd, 10 är redan JPEG (data:). Nedskalning till ~290 ppi gav bara −6 % (4,17 MB). Kod finns i git: f6519d7 + 416e4a3 + d710934 (`shopifySizedUrl` via CDN:ens `width=`, `__name`-shim för page.evaluate, lata bilder).
+- Vikten är FÖRLUSTFRIA PNG med alfa (Shopify-packshots): 1,8 MB av 4,2 MB bilddata. Shopify CDN gör inte om PNG→JPEG (`format=` ignoreras).
+- Uppskattat för "Liten fil": PNG→JPEG + ~200 ppi ≈ −1,5–2 MB (mät innan löfte).
+**Frågor till Fable:** (1) Nivåer och namn: tre nivåer, två, eller en kryssruta "Mindre fil för mejl"? Säg utfallet: "Hög · ~4 MB · exakt som förhandsvisningen" / "Mejl · ~2 MB · bilderna något mjukare i tryck". (2) "Inte konstigt": platta ut en PNG bara när det som ligger bakom är EN enfärgad yta (läs närmaste förälders bakgrundsfärg); gradient, bild eller skugga bakom → PNG står kvar. Räcker det som garanti? (3) Ska förhandsvisningen kunna visa den valda nivån, så pariteten gäller även Liten fil? (4) Var: i Exportera-dialogen intill LADDA NER PDF, förvalt Hög. WOW-grinden: ersätter ingenting; är det ett andra steg eller en rad under knappen? (5) Mätning: vilken nivå väljs, och storlek per nivå.
+**End user:** den som ska mejla katalogen kan få en lättare fil med ett klick och vet vad hon byter bort; den som ska trycka får alltid full kvalitet.
+---
 id: design-multi-currency-prices
 status: todo
 priority: P1
@@ -91,7 +106,7 @@ created: 2026-11-05
 
 ---
 id: pdf-export-size-regressed
-status: todo
+status: done
 priority: P2
 tags: [pdf, export]
 created: 2026-11-05
@@ -103,7 +118,7 @@ created: 2026-11-05
 ### Läge 2026-11-05 (prodmätt, 9d832cd)
 Nedskalningen är live men gav bara **4,42 → 4,17 MB**. `X-Produlog-Shrunk` på Björk: `5 {small:17, host:10 (data:-JPEG), hidden:0}`. I molnrenderingen är korten bredare än i editorn, så 768 px-PNG:erna ligger UNDER taket (3 × visad bredd); de är inte överstora, de är FÖRLUSTFRIA. Min ppi-läsning ur `pdfimages` överskattade.
 **🔑 Fällor på vägen:** (1) wranglers keepNames lägger in `__name(...)` i källtext som skickas till `page.evaluate` → ReferenceError i sidan, tyst svald; shim i uttrycket. (2) eslint IGNORERAR `functions/`, så en nästlad template literal gick genom pre-commit och fällde Pages-bygget (1d1d514, prod stod kvar). Kör `node --check` + `npx wrangler pages functions build` före push av functions/.
-**Nästa hävstång (ej byggd, beslut):** platta ut Shopify-PNG till JPEG i sidan före utskrift (canvas med `crossOrigin`, bakgrund = närmaste icke-transparenta förälders färg, q≈0,85). Uppskattat −1,5 MB. Risk: WYSIWYG där bilden ligger på gradient/bild eller har skugga bakom. Alternativ: acceptera ~4 MB (Gmail-gräns 25 MB).
+**⛔ BESLUT Calle 2026-11-05: kvaliteten tummas inte på, och exporten ska vara i paritet med förhandsvisningen.** Ingen nedskalning, ingen PNG→JPEG-utplattning, ingen omkodning som ger PDF:en färre pixlar eller annan bild än /preview. Nedskalningen (f6519d7…9d832cd) är REVERTERAD. ~4 MB för en bildtung katalog accepteras (Gmail-gräns 25 MB). Storleksarbete framåt får bara vara FÖRLUSTFRITT (t.ex. samma bild inbäddad en gång, inte en gång per sida). JPEG-Accept från 11-03 står kvar: den ger källans egen JPEG i stället för WebP, alltså samma bild.
 
 ---
 id: pdf-filename-strips-nordic-letters
