@@ -3,7 +3,7 @@
 // snapshot via SECURITY DEFINER RPCs, seeds the catalog stores, and
 // reuses the existing bare CatalogPage render — no duplicated render code.
 
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import CatalogPage from '../catalog/CatalogPage';
 import useTableStore from '../../store/useTableStore';
@@ -145,6 +145,91 @@ function seedStores(snapshot) {
   if (snapshot.uiPrefs) useUiPrefsStore.setState(snapshot.uiPrefs);
 }
 
+// `?bare=1` = render-pdf:s huvudlösa webbläsare. Då ritas bara sidorna: ingen
+// läsarram, ingen mätning (en PDF är ingen öppning) och inga knappar.
+function isBareRender() {
+  return typeof window !== 'undefined'
+    && new URLSearchParams(window.location.search).get('bare') === '1';
+}
+
+// Butikens adress som värdnamn ("bjorkandberries.com"), eller '' om den saknas.
+function shopHost(url) {
+  if (!url || typeof url !== 'string') return '';
+  try {
+    const u = new URL(/^https?:\/\//i.test(url) ? url : `https://${url}`);
+    return u.hostname.replace(/^www\./, '');
+  } catch {
+    return '';
+  }
+}
+
+// 🔑 SIDAN RYMS PÅ TELEFONEN (kort `share-viewer-reads-like-a-catalog`, mätt
+// 2026-11-05: 794 px sida i ett 390 px fönster = sidledsscroll). Skalan läggs
+// som transform på en EGEN behållare runt katalogen, aldrig som CSS-zoom: en
+// transform påverkar inte offsetHeight/offsetWidth, så pagineringsmotorns
+// mätningar är exakt desamma som i editorn och PDF:en. Ytterbehållaren får den
+// skalade höjden, annars hade sidan haft en tom svans lika lång som skillnaden.
+const STAGE_GUTTER = 12;
+function useFitToWidth(active) {
+  const stageRef = useRef(null);
+  const [fit, setFit] = useState({ scale: 1, width: 0, height: 0 });
+  const measure = useCallback(() => {
+    const stage = stageRef.current;
+    const area = document.getElementById('print-area');
+    if (!stage || !area) return;
+    const w = area.offsetWidth;
+    if (!w) return;
+    const scale = Math.min(1, (window.innerWidth - STAGE_GUTTER * 2) / w);
+    const height = stage.offsetHeight;
+    setFit((f) => (f.scale === scale && f.width === w && f.height === height ? f : { scale, width: w, height }));
+  }, []);
+  useLayoutEffect(() => {
+    if (!active) return undefined;
+    measure();
+    const ro = new ResizeObserver(measure);
+    if (stageRef.current) ro.observe(stageRef.current);
+    const mo = new MutationObserver(measure);
+    if (stageRef.current) mo.observe(stageRef.current, { childList: true, subtree: true });
+    window.addEventListener('resize', measure);
+    return () => { ro.disconnect(); mo.disconnect(); window.removeEventListener('resize', measure); };
+  }, [active, measure]);
+  return { stageRef, fit };
+}
+
+// "Download PDF": samma render-pdf som exportdialogen, med delningens egen
+// adress (publik, se isPublicPath i functions/api/render-pdf.js). Tar ~30 s,
+// så knappen säger att den jobbar och vad som gick fel om det gick fel.
+function useSharePdf(id, filename) {
+  const [state, setState] = useState('idle'); // idle | working | error | busy
+  const download = useCallback(async () => {
+    if (state === 'working') return;
+    setState('working');
+    try {
+      const res = await fetch('/api/render-pdf', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ path: `/share/${id}`, filename, format: 'A4' }),
+      });
+      if (res.status === 503) { setState('busy'); return; }
+      if (!res.ok) throw new Error(String(res.status));
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 10_000);
+      try { logShareEvent(id, 'pdf_download', null, shareSessionKey(id)); } catch { /* mätning blockerar aldrig */ }
+      setState('idle');
+    } catch {
+      setState('error');
+    }
+  }, [id, filename, state]);
+  return { state, download };
+}
+
 export default function ShareViewer() {
   const { id } = useParams();
   // `?owner=1` — länken vi skickar till någon vars EGEN butik katalogen är
@@ -162,8 +247,15 @@ export default function ShareViewer() {
   const [submitting, setSubmitting] = useState(false);
   const seeded = useRef(false);
 
-  useShareAnalytics(id, phase === 'ready');
-  useProductLinks(id, phase === 'ready');
+  const bare = isBareRender();
+  useShareAnalytics(id, phase === 'ready' && !bare);
+  useProductLinks(id, phase === 'ready' && !bare);
+  const { stageRef, fit } = useFitToWidth(phase === 'ready' && !bare);
+  const profileForBar = phase === 'ready' ? useProfileStore.getState() : null;
+  const brandLabel = (profileForBar?.brandName || profileForBar?.companyName || meta?.title || '').trim();
+  const host = shopHost(profileForBar?.websiteUrl);
+  const pdfName = `${(brandLabel || 'catalog').replace(/[^A-Za-z0-9._-]+/g, '-').replace(/^-+|-+$/g, '') || 'catalog'}.pdf`;
+  const pdf = useSharePdf(id, pdfName);
 
   useEffect(() => {
     let cancelled = false;
@@ -185,6 +277,8 @@ export default function ShareViewer() {
         if (!row || !row.snapshot) { setPhase('error'); return; }
         seedStores(row.snapshot);
         seeded.current = true;
+        // render-pdf väntar på den här signalen innan den räknar sidorna klara.
+        try { window.__produlog_data_synced = true; } catch { /* ignore */ }
         setDisplay({ recipient_name: row.recipient_name, show_powered_by: row.show_powered_by });
         setPhase('ready');
       } catch {
@@ -269,19 +363,83 @@ export default function ShareViewer() {
   }
 
   // ready — stores seeded; reuse the bare catalog render.
+  // render-pdf (?bare=1): bara sidorna, exakt som PDF-vägen alltid sett dem.
+  if (bare) {
+    return seeded.current ? <CatalogPage forceBare /> : null;
+  }
+
+  // Ägardörren: bara på `?owner=1` och bara när butikens adress är känd. Den
+  // leder till Produlogs onboarding med butiken redan inläst (mätt 2026-11-05:
+  // landar på "bjorkandberries.com, de första 24 av 50 produkterna" + EN knapp).
+  const doorHref = isOwnerLink && host
+    ? `/demo/onboarding?feed=${encodeURIComponent(`https://${host}`)}&ref=owner&sid=${encodeURIComponent(id)}`
+    : null;
+  const canDownload = !meta?.has_password;
+  const pdfLabel = pdf.state === 'working'
+    ? 'Preparing PDF… (about 30 s)'
+    : pdf.state === 'busy'
+      ? 'Busy right now, try again'
+      : pdf.state === 'error'
+        ? 'Could not make the PDF, try again'
+        : 'Download PDF';
+  const scaled = fit.scale < 1;
+
   return (
-    // `pl-share-view`: läsarens ram runt PDF-vägens bare-rendering (kort
-    // `share-viewer-reads-like-a-catalog`). Bare är byggt för en skrivare —
-    // vänsterställt, vitt, editorns hovringsramar kvar — så delningsvyn lägger
-    // sin egen ram ovanpå med CSS i index.css. PDF:en (/…?bare=1) ser ingen skillnad.
+    // `pl-share-view`: läsrummet runt PDF-vägens bare-rendering (kort
+    // `share-viewer-reads-like-a-catalog`, Fable-dom 2026-11-05): mörk neutral
+    // bakgrund som en delad PDF i Drive/Canva, katalogen är det enda som syns,
+    // allt annat viskar. CSS i index.css. PDF:en (?bare=1) går grenen ovan.
     <div className="min-h-screen flex flex-col pl-share-view">
+      <header className="pl-share-bar" data-share-bar>
+        <span className="pl-share-bar-brand">{brandLabel}</span>
+        {canDownload && (
+          <button
+            type="button"
+            className="pl-share-bar-btn"
+            data-share-pdf
+            onClick={pdf.download}
+            disabled={pdf.state === 'working'}
+            aria-busy={pdf.state === 'working'}
+          >
+            <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+              <path d="M8 2v8m0 0L4.5 6.5M8 10l3.5-3.5M3 13h10" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+            {pdfLabel}
+          </button>
+        )}
+      </header>
+      {doorHref && (
+        <a
+          href={doorHref}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="pl-share-door"
+          data-share-owner-door
+          onClick={() => { try { logShareEvent(id, 'door_click', null, shareSessionKey(id)); } catch { /* aldrig blockera länken */ } }}
+        >
+          This catalog was made from {host}. <span>Make your own version: Produlog opens with your shop already loaded →</span>
+        </a>
+      )}
       {display?.recipient_name && (
-        <div className="w-full text-center text-[11px] tracking-wide uppercase py-2" style={{ color: 'var(--fg-3)', borderBottom: '1px solid var(--rule)' }}>
+        <div className="pl-share-recipient">
           Prepared for {display.recipient_name}
         </div>
       )}
-      <div className="flex-1 min-w-0">
-        {seeded.current && <CatalogPage forceBare />}
+      <div
+        // Skalad: fast höjd = den skalade katalogens. `flex-1` (basis 0 i en
+        // kolumn) hade skrivit över höjden och lämnat 5 000 px tom svans (mätt).
+        className={scaled ? 'min-w-0' : 'flex-1 min-w-0'}
+        style={scaled ? { height: fit.height * fit.scale, overflow: 'hidden', flex: 'none' } : undefined}
+      >
+        <div
+          ref={stageRef}
+          data-share-stage
+          style={scaled
+            ? { width: fit.width, transform: `scale(${fit.scale})`, transformOrigin: 'top left', marginLeft: STAGE_GUTTER }
+            : undefined}
+        >
+          {seeded.current && <CatalogPage forceBare />}
+        </div>
       </div>
       {/* 🔑 BADGEN ÄR LOOPEN, INTE EN ARTIGHET (kort `share-powered-by-loop`).
           Raden fanns redan och är medvetet stillsam — Calles regel: känns en
@@ -310,7 +468,7 @@ export default function ShareViewer() {
           skickar, inte i databasen, så gesten kostar ingen migrering och Calle
           styr den genom hur han klistrar adressen. */}
       {display?.show_powered_by !== false && (
-        <div className="w-full text-center text-[11px] text-gray-400 py-3 border-t border-gray-100">
+        <div className="pl-share-badge">
           Made with{' '}
           <a
             href={`https://getprodulog.com/?ref=${isOwnerLink ? 'owner' : 'share'}&sid=${encodeURIComponent(id)}`}
@@ -321,7 +479,7 @@ export default function ShareViewer() {
             rel="noopener noreferrer"
             data-share-badge
             onClick={() => { try { logShareEvent(id, 'badge_click', null, shareSessionKey(id)); } catch { /* aldrig blockera länken */ } }}
-            className="text-gray-600 hover:text-gray-900 underline underline-offset-2"
+            className="underline underline-offset-2"
           >
             Produlog
           </a>{' '}

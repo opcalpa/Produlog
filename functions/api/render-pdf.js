@@ -28,8 +28,14 @@ const SUPABASE_KEY_FALLBACK = 'sb_publishable_TpSTv5pcE04Hy1DPybXwkQ_2dKVA8xD';
 // Paths that may be rendered WITHOUT a session. /demo/* is public marketing
 // data — a visitor exporting the demo catalog is a funnel step, not an abuse
 // case — so gating it behind auth would break the guest flow by design.
+// /share/<id> is public by construction: anyone holding the link can already
+// read every page in the browser, so rendering it to PDF reveals nothing new.
+// The share viewer's "Download PDF" button depends on this. A password-protected
+// share renders as its password form (the headless browser has no password),
+// and the viewer hides the button for those, so no catalog leaks either way.
 function isPublicPath(pathname) {
-  return pathname === '/demo' || pathname.startsWith('/demo/');
+  return pathname === '/demo' || pathname.startsWith('/demo/')
+    || /^\/share\/[A-Za-z0-9_-]+\/?$/.test(pathname);
 }
 
 // Best-effort burst brake. NOT a global rate limiter: Workers isolates are
