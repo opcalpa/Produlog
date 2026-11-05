@@ -1,4 +1,5 @@
 import { normalizeLayout } from '../../lib/layoutNormalize';
+import { ACTIVATION, trackActivation } from '../../lib/activation';
 import { useT } from '../../i18n/useI18n';
 import { categoryRoleLabel } from '../../lib/categoryLevels';
 import LayoutModeToggle from './LayoutModeToggle';
@@ -246,6 +247,7 @@ export default function LayoutPanel({
                     data-groupby-col={index}
                     style={{ accentColor: 'var(--accent)' }}
                     onChange={() => {
+                      trackActivation(ACTIVATION.GROUP_BY_CHANGED, { via: 'inspector' });
                       if (isPrimary) {
                         if (groupBy.secondaryColumnIndex !== null && groupBy.secondaryColumnIndex !== undefined) {
                           onGroupByChange({ ...groupBy, enabled: true, columnIndex: groupBy.secondaryColumnIndex, secondaryColumnIndex: null });

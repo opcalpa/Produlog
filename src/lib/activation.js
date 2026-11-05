@@ -75,6 +75,9 @@ export const FUNNEL = {
   // klickad (= filtrera), eller "Låt Kaisa korta dem".
   // { action: 'shown' | 'filter' | 'kaisa', id?, count? }
   TABLE_HEALTH: 'produlog_table_health',
+  // Grupperingen ändrad (kort `sidebar-group-by-back`): från vänstermenyn
+  // eller inspektorn. { via: 'sidebar' | 'inspector', levels: 0 | 1 | 2 }
+  GROUP_BY_CHANGED: 'produlog_group_by_changed',
 };
 
 export function trackActivation(event, props = {}) {

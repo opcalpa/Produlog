@@ -49,6 +49,9 @@ export default forwardRef(function CatalogSidebar({
   onDragHandle,
   edge,
   reveal,
+  groupBy = null,
+  onGroupByChange,
+  categoryColumns = [],
   onEditPage,
   documentStyles,
   onDocumentStyleChange,
@@ -307,6 +310,9 @@ export default forwardRef(function CatalogSidebar({
                 onShowImageColumnTitlesChange={(v) => onDocumentStyleChange({ showImageColumnTitles: v })}
                 fieldLabelDs={documentStyles || null}
                 onFieldLabelStyleChange={onDocumentStyleChange}
+                groupBy={groupBy}
+                onGroupByChange={onGroupByChange}
+                categoryColumns={categoryColumns}
               />
             </CollapsibleSection>
           </div>
