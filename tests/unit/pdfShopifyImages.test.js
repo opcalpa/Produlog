@@ -57,17 +57,6 @@ describe('shrinkShopifyImages', () => {
     delete globalThis.document;
   });
 
-  it('en lat bild som inte laddats än får taket och laddas direkt', async () => {
-    const lazy = fakeImg({ src: 'https://cdn.shopify.com/s/files/a.png', natural: 0, shown: 171 });
-    globalThis.document = { querySelectorAll: () => [lazy] };
-    const p = shrinkShopifyImages(shopifySizedUrl);
-    expect(lazy.src).toContain('width=600');
-    expect(lazy.loading).toBe('eager');
-    lazy.fire('load');
-    expect(await p).toBe(1);
-    delete globalThis.document;
-  });
-
   it('misslyckad omhämtning ger originalet tillbaka', async () => {
     const big = fakeImg({ src: 'https://cdn.shopify.com/s/files/a.png', natural: 1536, shown: 171 });
     globalThis.document = { querySelectorAll: () => [big] };

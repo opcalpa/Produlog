@@ -317,12 +317,9 @@ export async function shrinkShopifyImages(sizedUrl) {
   for (const img of Array.from(document.querySelectorAll('img'))) {
     const src = img.currentSrc || img.src;
     const shown = img.offsetWidth;
-    if (!src || !shown) continue;
+    if (!src || !shown || !img.naturalWidth) continue;
     const target = Math.max(400, Math.ceil((shown * 3) / 100) * 100);
-    // naturalWidth 0 = inte laddad än (lata bilder utanför skärmen, mätt
-    // 2026-11-05: bara 5 av 16 skalades). Shopify förstorar aldrig, så ett tak
-    // på en bild vi inte vet storleken på är ofarligt.
-    if (img.naturalWidth && img.naturalWidth <= target * 1.25) continue;
+    if (img.naturalWidth <= target * 1.25) continue;
     const next = sizedUrl(src, target);
     if (!next || next === src) continue;
     jobs.push(new Promise((resolve) => {
@@ -330,7 +327,6 @@ export async function shrinkShopifyImages(sizedUrl) {
       img.addEventListener('load', () => { clearTimeout(timer); resolve(); }, { once: true });
       img.addEventListener('error', () => { clearTimeout(timer); img.removeAttribute('srcset'); img.src = src; resolve(); }, { once: true });
       img.removeAttribute('srcset');
-      img.loading = 'eager';
       img.src = next;
     }));
   }
