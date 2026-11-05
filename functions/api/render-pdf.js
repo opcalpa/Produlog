@@ -238,9 +238,16 @@ export async function onRequestPost({ request, env }) {
     // förlustfritt (1,8 MB av 4,2). Shopifys CDN skalar efter `width=`, så varje
     // Shopify-bild hämtas om i tre gånger sin visade bredd (~290 ppi i tryck).
     // Misslyckas en omhämtning står originalet kvar.
+    // Utfallet följer med i svaret (`X-Produlog-Shrunk`): antal omhämtade
+    // bilder eller felet. Ett tyst try/catch gjorde första versionen omätbar.
+    let shrunk = 'skipped';
     try {
-      await page.evaluate(`(${shrinkShopifyImages.toString()})(${shopifySizedUrl.toString()})`);
-    } catch { /* storleken är en förbättring, aldrig ett villkor */ }
+      // 🔑 `__name`-shimmen: wranglers bundler (keepNames) lägger in
+      // `__name(fn, "x")` i funktioner som tilldelas variabler, och den
+      // hjälparen finns inte i sidan. Mätt 2026-11-05: första deployen gav
+      // byte-identisk PDF för att evaluate kastade ReferenceError.
+      shrunk = String(await page.evaluate(`(() => { var __name = (f) => f; return (${shrinkShopifyImages.toString()})(${shopifySizedUrl.toString()}); })()`));
+    } catch (e) { shrunk = `error:${String(e?.message || e).slice(0, 120)}`; }
 
     const pdf = await page.pdf({
       format,
@@ -258,6 +265,7 @@ export async function onRequestPost({ request, env }) {
         'Content-Type': 'application/pdf',
         'Content-Disposition': `attachment; filename="${sanitizeFilename(filename)}"`,
         'Cache-Control': 'no-store',
+        'X-Produlog-Shrunk': shrunk.replace(/[^\x20-\x7e]/g, '?'),
       },
     });
   } catch (err) {
@@ -315,10 +323,9 @@ export async function shrinkShopifyImages(sizedUrl) {
     const next = sizedUrl(src, target);
     if (!next || next === src) continue;
     jobs.push(new Promise((resolve) => {
-      const done = () => resolve();
-      const timer = setTimeout(done, 15000);
-      img.addEventListener('load', () => { clearTimeout(timer); done(); }, { once: true });
-      img.addEventListener('error', () => { clearTimeout(timer); img.removeAttribute('srcset'); img.src = src; done(); }, { once: true });
+      const timer = setTimeout(resolve, 15000);
+      img.addEventListener('load', () => { clearTimeout(timer); resolve(); }, { once: true });
+      img.addEventListener('error', () => { clearTimeout(timer); img.removeAttribute('srcset'); img.src = src; resolve(); }, { once: true });
       img.removeAttribute('srcset');
       img.src = next;
     }));
