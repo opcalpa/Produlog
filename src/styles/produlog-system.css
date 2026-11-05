@@ -22,11 +22,16 @@
   --bg-4:  #25252d;
   --bg-5:  #2d2d36;
 
-  /* Foreground tiers */
+  /* Foreground tiers.
+     🔑 LÄSBARA MOT PANELERNA (Calle 2026-11-05: "mycket av texten i
+     Inspectorn är nästan mörkgrå, väldigt svår att läsa"). Mätt mot --bg-2
+     (inspektorn, vänstermenyn): fg-3 var 3,25:1 och fg-4 1,64:1, i 9 px mono.
+     Nu: fg-2 10,4:1 · fg-3 6,8:1 · fg-4 4,6:1 — alla över WCAG AA (4,5:1)
+     för liten text, och trappan fg > fg-2 > fg-3 > fg-4 står kvar. */
   --fg:    #ededec;
-  --fg-2:  #a8a8ac;
-  --fg-3:  #66666c;
-  --fg-4:  #3a3a40;
+  --fg-2:  #c2c2c6;
+  --fg-3:  #9c9ca2;
+  --fg-4:  #7e7e85;
 
   /* Rules */
   --rule:    #26262d;
@@ -80,10 +85,12 @@
   --bg-4:  #d8d8d2;
   --bg-5:  #c8c8c2;
 
+  /* Samma regel i ljust läge, mätt mot --bg-2: fg-3 var 4,39:1 och fg-4
+     2,29:1. Nu fg-2 9,4 · fg-3 5,9 · fg-4 4,4. */
   --fg:    #18181b;
-  --fg-2:  #4a4a52;
-  --fg-3:  #6f6f78;
-  --fg-4:  #a0a0a8;
+  --fg-2:  #3e3e46;
+  --fg-3:  #5c5c64;
+  --fg-4:  #6f6f76;
 
   --rule:    #dcdcd6;
   --rule-2:  #c6c6c0;
