@@ -246,7 +246,7 @@ export async function onRequestPost({ request, env }) {
       // `__name(fn, "x")` i funktioner som tilldelas variabler, och den
       // hjälparen finns inte i sidan. Mätt 2026-11-05: första deployen gav
       // byte-identisk PDF för att evaluate kastade ReferenceError.
-      shrunk = String(await page.evaluate(`(() => { var __name = (f) => f; return (${shrinkShopifyImages.toString()})(${shopifySizedUrl.toString()}).then((n) => n + ' ' + JSON.stringify(globalThis.__produlogShrink || {})); })()`));
+      shrunk = String(await page.evaluate(`(() => { var __name = (f) => f; return (${shrinkShopifyImages.toString()})(${shopifySizedUrl.toString()}).then((n) => `${n} ${JSON.stringify(globalThis.__produlogShrink || {})}`); })()`));
     } catch (e) { shrunk = `error:${String(e?.message || e).slice(0, 120)}`; }
 
     const pdf = await page.pdf({
