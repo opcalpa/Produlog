@@ -14,6 +14,61 @@ TVÅ HÅRDA SKYDDSRÄCKEN (gäller alla agent-kort nedan):
 1. ADDITIVT, ALDRIG DESTRUKTIVT. Det manuella läget (dagens editor) lämnas 100% intakt. Dirigenten skriver BARA via befintliga publika store-actions (loadCatalogState/setDocumentStyle/setBrandColors osv) — ingen parallell renderare, ingen ny datamodell. "Börja tomt (manuellt)" finns kvar som likvärdigt val. Manuellt läge ÄR kurationsytan.
 2. DETERMINISTISK FÖRST, LLM VALFRI, SERVER-NYCKEL, MÄTT. Grundgenerering = ren kod = 0 credits (CSV-parse, infer, mall, paginering, auto-bildval, brand). Vibe→mall via nyckelords-regeltabell, ingen LLM i grundläget. AI = opt-in "Förfina med AI", EN liten bounded Haiku-call (inte agent-loop), server-side på Calles nyckel (betatestare matar aldrig nycklar), med cache + rate-limit + meter. Budget-skydd är ett krav, inte en eftertanke.
 
+## ▶ OUTREACH-PILOTEN 2026-11-05 — fynd när Opus byggde Björk & Berries katalog åt Calle (mätt i prod)
+
+---
+id: ingest-price-currency-presentment
+status: todo
+priority: P1
+tags: [bugfix, ingest, prices, trust]
+created: 2026-11-05
+---
+## Priserna i en importerad katalog är euro märkta som kronor — fel med en faktor tio
+**Mätt 2026-11-05:** bjorkandberries.com (Shopify, `meta.json` currency SEK). Katalogen: Nomad Eau de Parfum 140 kr, Nostalgi-ljuset 69,98 kr, Candle Snuffer 165 kr. Butiken hämtad härifrån (Sverige): 1400, 750, 1600 SEK. Kvoten ≈ 1:9,7 på varje produkt = EUR. Hypotes: edge-funktionen `ingest-store` hämtar `/products.json` från en EU-region, Shopify Markets svarar med presentationsvalutan för besökarens land (EUR), medan valutaetiketten tas ur `meta.json` (butikens basvaluta). Två källor, två sanningar.
+**Exakt fix (hypotes, mät först):** (1) mät vad edge-funktionen faktiskt får (logga en variants pris + ev. `Content-Language`/cookies) för en SEK-butik; (2) begär basvalutan explicit (Shopify: `?currency=SEK` eller cookie `cart_currency`/`localization`, alternativt `/products/<handle>.js` med `?country=SE`), eller (3) om priset inte går att få i basvalutan: märk med den valuta svaret är i, aldrig med meta.json:s. Paritetstest: frusen fixtur med EUR-svar + SEK-meta → katalogen säger EUR eller räknar inte om tyst.
+**End user:** en grundare som ser sin egen katalog med 140 kr på en parfym för 1400 kr slutar lita på verktyget på första sidan.
+**CTO:** blockerar varje utskick till nordiska Shopify-butiker; gäller sannolikt alla tidigare importer från Markets-butiker.
+
+---
+id: catalog-exclude-product-is-document-data
+status: todo
+priority: P1
+tags: [bugfix, catalog, pdf, curation]
+created: 2026-11-05
+---
+## Det finns inget sätt att varaktigt ta bort en produkt ur katalogen utan att radera raden
+**Mätt 2026-11-05:** tabellens "Dölj markerade" (setRowsHidden, byggd 2026-06-03 för att städa TABELLvyn) påverkar inte katalogen alls: de tio dolda Björk-produkterna låg kvar i editorn och i PDF:en (sida 4 "COLLAB"). Katalogens eget filter "All Products" (`CatalogSidebar.jsx:713`) finns men är `useState` i `CatalogPage.jsx:274` (samma för kategorifiltren, rad 268): det överlever ingen omladdning och PDF-renderaren (färsk webbläsare) ser det aldrig. Samma klass som `grouping-is-document-data`: ett val som ser ut att gälla katalogen men bara lever i skärmen.
+**Calles ord:** "du kan ju enkelt filtrera bort enstaka produkter vilket är hela syftet med verktyget också, det är ett sorts ICP use case."
+**Fix (form = Fable-fråga, mekanik = Opus):** uteslutningen blir dokumentdata i katalogens state (catalogKey), skriven via befintliga store-actions, så editor, delningslänk och PDF läser samma sak. Öppen formfråga till Fable: ska tabellens "Dölj" BETYDA "inte i katalogen" (en mekanism per betydelse), eller ska tabellen bara visa katalogens uteslutning?
+**End user:** den som rensar bort julhängen och presentpåsar ur sin katalog ser dem inte dyka upp igen i PDF:en hon skickar.
+
+---
+id: pdf-export-size-regressed
+status: todo
+priority: P2
+tags: [pdf, export]
+created: 2026-11-05
+---
+## PDF:en blev 5,0 MB för 12 sidor (var 0,9 MB efter 2026-11-03)
+**Mätt:** Björk & Berries, 12 sidor A4, 5 046 005 byte, Shopify-bilder i full upplösning. Som bilaga i ett kallt mejl är det tungt. Mät om kompressionen från 11-03 gäller alla bildvägar (omslag, kapitelbilder) eller bara produktkort.
+
+---
+id: pdf-filename-strips-nordic-letters
+status: todo
+priority: P3
+tags: [pdf, i18n]
+created: 2026-11-05
+---
+## Filnamnet blir "bj-rk-and-berries-….pdf"
+`buildFilename` i `ExportDialog.jsx` ersätter allt utanför a-z0-9 med bindestreck. Translitterera å/ä/ö/ø/æ (→ a/a/o/o/ae) före. En nordisk grundare ser sitt namn stympat i filen hon vidarebefordrar.
+
+---
+
+**Övriga observationer (inga egna kort, hör till befintliga):**
+- Importen tar butikens 24 NYASTE produkter (julhängen, presentpåse) och ignorerar sökvägen: `bjorkandberries.com/collections/eau-de-parfums` ger samma 24 som startsidan (`storeOriginFromUrl` behåller bara origin). Hör till kortet "Katalogen öppnar med butikens NYASTE produkt". Butiken har 21 Eau de Parfums; katalogen fick en.
+- Kapitel per produkttyp med 14 produkter gav 8 kapitelsidor, flera med EN produkt på en hel sida (Eau de Parfums). Tunn data borde landa i en form som smickrar den (kortet "Formen väljs av skörden").
+- Kontaktraden på omslaget upprepar samma handtag tre gånger (@bjorkandberries på instagram, tiktok, pinterest).
+
 ## ▶ MEDLEMMENS BUTIKSIMPORT SKRIVER ÖVER UTAN ATT FRÅGA 2026-11-05 — hände på Calles konto
 
 ---
