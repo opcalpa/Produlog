@@ -90,13 +90,15 @@ created: 2026-11-05
 
 ---
 id: pdf-export-size-regressed
-status: todo
+status: doing
 priority: P2
 tags: [pdf, export]
 created: 2026-11-05
 ---
 ## PDF:en blev 5,0 MB för 12 sidor (var 0,9 MB efter 2026-11-03)
 **Mätt:** Björk & Berries, 12 sidor A4, 5 046 005 byte, Shopify-bilder i full upplösning. Som bilaga i ett kallt mejl är det tungt. Mät om kompressionen från 11-03 gäller alla bildvägar (omslag, kapitelbilder) eller bara produktkort.
+**Mätt 2026-11-05 (Opus, katalog.pdf 4,4 MB, `pdfimages -list`):** JPEG-vägen från 11-03 håller (JPEG bäddas in som den är), men 1,8 MB av 4,2 MB bilddata är FÖRLUSTFRIA PNG:er (Shopify-packshots med alfa: 768–1 600 px, 382 ppi i ett kort som visas 171 px brett), och JPEG:er bäddas in i källstorlek (omslaget 4 000 px, Smudge 2 250 px). Shopifys CDN gör inte om PNG till JPEG (`format=` ignoreras) men skalar efter `width=` både på cdn.shopify.com och butikens /cdn/shop/ (2 250 → 600 px: 221 → 35 kB).
+**Byggt:** `render-pdf` kör `shrinkShopifyImages` före utskrift: varje Shopify-bild > 1,25 × (3 × visad bredd) hämtas om i 3 × visad bredd (~290 ppi), original kvar vid fel. Provat i Björk-katalogen i debug-Chrome: 16 bilder omhämtade, 0 trasiga. Enhetstester `pdfShopifyImages.test.js`. Andra bildvärdar än Shopify är orörda (ingen generell resizer utan CF Image Resizing, se `pdf-print-image-quality`).
 
 ---
 id: pdf-filename-strips-nordic-letters
