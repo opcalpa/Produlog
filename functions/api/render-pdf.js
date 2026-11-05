@@ -14,6 +14,7 @@
 // Response: application/pdf, Content-Disposition: attachment; filename="catalog.pdf"
 
 import puppeteer from '@cloudflare/puppeteer';
+import { withFitPageOpenAction } from '../../src/lib/pdfInitialView.js';
 
 // PUBLIC Supabase coordinates — deliberately not secrets: both values ship in
 // the client bundle. They are pinned HERE (rather than derived from the token's
@@ -248,7 +249,9 @@ export async function onRequestPost({ request, env }) {
 
     await browser.close();
 
-    return new Response(pdf, {
+    // Hela första sidan syns när filen öppnas, som en InDesign-katalog
+    // ("Initial view: Fit page"). Förlustfritt tillägg sist i filen.
+    return new Response(withFitPageOpenAction(pdf), {
       status: 200,
       headers: {
         'Content-Type': 'application/pdf',
