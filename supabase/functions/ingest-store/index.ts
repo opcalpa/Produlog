@@ -120,7 +120,7 @@ serve(async (req: Request) => {
   // det safeFetchText (SSRF-grind per hopp, byte-budget, timeout).
   const result = await runStoreCascade({
     origin, want,
-    fetchText: (url: string, opts: { timeoutMs: number; maxBytes: number; accept?: string }) => safeFetchText(url, opts),
+    fetchText: (url: string, opts: { timeoutMs: number; maxBytes: number; accept?: string; cookie?: string }) => safeFetchText(url, opts),
   }) as CascadeOk | CascadeFail;
   const notes: string[] = result.notes;
   let engine = result.engine || '';

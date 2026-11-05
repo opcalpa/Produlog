@@ -49,6 +49,31 @@ export function storeOriginFromUrl(raw) {
  */
 export const shopifyMetaUrl = (origin) => `${origin}/meta.json`;
 
+/** Shopifys kundvagn svarar med den valuta butiken just nu VISAR priserna i. */
+export const shopifyCartUrl = (origin) => `${origin}/cart.js`;
+
+/**
+ * Shopify Markets väljer marknad (och därmed prisvaluta) efter besökarens land,
+ * och cookien `localization=<land>` vinner över IP:n (mätt 2026-11-05 på
+ * bjorkandberries.com: utan cookie från Sverige 500/400/300 SEK, med
+ * `localization=DE` 55/45/35 och cart.js = EUR). Vår edge-funktion står i EU,
+ * så en svensk butik gav euro som märktes kronor ur meta.json.
+ */
+export function shopifyLocalizationCookie(country) {
+  const c = String(country || '').trim().toUpperCase();
+  return /^[A-Z]{2}$/.test(c) ? `localization=${c}` : '';
+}
+
+/** Valutakoden i ett cart.js-svar, eller ''. */
+export function cartCurrency(text) {
+  try {
+    const c = JSON.parse(text)?.currency;
+    return typeof c === 'string' && /^[A-Z]{3}$/.test(c) ? c : '';
+  } catch {
+    return '';
+  }
+}
+
 export const shopifyProductsUrl = (origin, limit = 50) => `${origin}/products.json?limit=${limit}`;
 export const wooStoreProductsUrl = (origin, limit = 50) => `${origin}/wp-json/wc/store/v1/products?per_page=${limit}`;
 

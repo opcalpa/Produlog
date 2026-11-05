@@ -20,7 +20,7 @@ const MAX_REDIRECTS = 3;
 
 export async function safeFetchText(
   url: string,
-  opts: { timeoutMs: number; maxBytes: number; accept?: string },
+  opts: { timeoutMs: number; maxBytes: number; accept?: string; cookie?: string },
 ): Promise<SafeFetchResult> {
   if (!isSafeFeedURL(url)) return { ok: false, status: 0, text: '', finalUrl: url, error: 'unsafe url' };
 
@@ -40,6 +40,9 @@ export async function safeFetchText(
           'user-agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/151.0 Safari/537.36 Produlog-store-import/1',
           accept: opts.accept || 'application/json, application/xml, text/html, */*',
           'accept-language': 'sv-SE,sv;q=0.9,en;q=0.8',
+          // Shopify Markets: marknaden (prisvalutan) väljs av cookien, se
+          // shopifyLocalizationCookie. Bara den, aldrig något om besökaren.
+          ...(opts.cookie ? { cookie: opts.cookie } : {}),
         },
       });
       if (res.status < 300 || res.status >= 400) break;

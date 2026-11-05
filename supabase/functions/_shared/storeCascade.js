@@ -15,7 +15,7 @@
 // både Deno och node (vitest) kan importera den, som storeCrawl.js.
 
 import {
-  shopifyProductsUrl, shopifyMetaUrl, wooStoreProductsUrl,
+  shopifyProductsUrl, shopifyMetaUrl, shopifyCartUrl, shopifyLocalizationCookie, cartCurrency, wooStoreProductsUrl,
   looksLikeShopifyPayload, looksLikeWooPayload,
   parseSitemap, pickProductSitemaps, pickProductUrls, extractJsonLdProducts,
   sitemapsFromRobots, productLinksFromHtml, pageFallbacks, detectStoreEngine,
@@ -135,25 +135,60 @@ export async function runStoreCascade({ origin, want = MAX_PRODUCTS, fetchText, 
 
   // ── Dörr 1: Shopify ──────────────────────────────────────────────────────
   {
-    // products.json och meta.json hämtas parallellt: metan kostar inget extra i
-    // väntetid och bär valutan som produktlistan saknar.
-    const [r, meta] = await Promise.all([
-      fetchText(shopifyProductsUrl(origin), { timeoutMs: PAGE_TIMEOUT_MS, maxBytes: MAX_JSON_BYTES, accept: 'application/json' }),
-      fetchText(shopifyMetaUrl(origin), { timeoutMs: 5_000, maxBytes: 64 * 1024, accept: 'application/json' }),
+    // products.json, meta.json och cart.js hämtas parallellt: metan bär
+    // butikens valuta och land, kundvagnen den valuta priserna faktiskt KOM i.
+    const jsonOpts = { timeoutMs: PAGE_TIMEOUT_MS, maxBytes: MAX_JSON_BYTES, accept: 'application/json' };
+    const smallOpts = { timeoutMs: 5_000, maxBytes: 64 * 1024, accept: 'application/json' };
+    const [r, meta, cart] = await Promise.all([
+      fetchText(shopifyProductsUrl(origin), jsonOpts),
+      fetchText(shopifyMetaUrl(origin), smallOpts),
+      fetchText(shopifyCartUrl(origin), smallOpts),
     ]);
     if (r.ok) {
       let json = null;
       try { json = JSON.parse(r.text); } catch { /* HTML-sida med 200 = inte Shopify */ }
       if (looksLikeShopifyPayload(json)) {
-        const all = json.products;
+        let all = json.products;
         let currency = '';
         let shopName = '';
+        let country = '';
         if (meta.ok) {
           try {
             const m = JSON.parse(meta.text);
             currency = typeof m?.currency === 'string' ? m.currency : '';
             shopName = typeof m?.name === 'string' ? m.name : '';
+            country = typeof m?.country === 'string' ? m.country : '';
           } catch { /* metan är en bonus, inte ett krav */ }
+        }
+        // 🔑 PRISERNA ÄR I DEN VALUTA SVARET ÄR I, INTE I METANS (kort
+        // `ingest-price-currency-presentment`). Säger kundvagnen en annan
+        // valuta än butikens egen: hämta om i butikens land. Hjälper inte det
+        // heller märks priserna med den valuta de faktiskt är i — aldrig med
+        // butikens på chans (det gav 140 kr för en parfym för 1 400 kr).
+        const shown = cart?.ok ? cartCurrency(cart.text) : '';
+        if (shown && currency && shown !== currency) {
+          const cookie = shopifyLocalizationCookie(country);
+          let fixed = false;
+          if (cookie && timeLeft() > 10_000) {
+            const [r2, cart2] = await Promise.all([
+              fetchText(shopifyProductsUrl(origin), { ...jsonOpts, cookie }),
+              fetchText(shopifyCartUrl(origin), { ...smallOpts, cookie }),
+            ]);
+            let json2 = null;
+            try { json2 = r2.ok ? JSON.parse(r2.text) : null; } catch { /* ignore */ }
+            const shown2 = cart2?.ok ? cartCurrency(cart2.text) : '';
+            if (looksLikeShopifyPayload(json2) && shown2 === currency) {
+              all = json2.products;
+              fixed = true;
+              notes.push(`currency:refetched:${country}`);
+            }
+          }
+          if (!fixed) {
+            notes.push(`currency:presentment:${shown}`);
+            currency = shown;
+          }
+        } else if (shown && !currency) {
+          currency = shown;
         }
         return ok('shopify', all.slice(0, want), all.length, { currency, shopName, coverCandidates: moodImageCandidates(all) });
       }

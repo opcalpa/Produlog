@@ -18,7 +18,7 @@ TVÅ HÅRDA SKYDDSRÄCKEN (gäller alla agent-kort nedan):
 
 ---
 id: ingest-price-currency-presentment
-status: todo
+status: doing
 priority: P1
 tags: [bugfix, ingest, prices, trust]
 created: 2026-11-05
