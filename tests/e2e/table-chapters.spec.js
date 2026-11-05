@@ -1,0 +1,88 @@
+import { test, expect } from './fixtures';
+
+// Kapitlen i TABELLMALLEN (korten `table-section-air-is-painted`,
+// `table-chapter-above-headers`, `insp-card-text-lies-in-table`, 2026-11-05).
+//
+// Calle (Goatlane, tabell + Banner): "en grå bar ovanför kapitelbandet …
+// Varför?!" och "dom hamnar alltid under [kolumnrubrikerna] nu". Mätt: kapitel-
+// cellen bar tabellens kantklass och kategorifärgen, så luften före bandet
+// målades som en tabellcell. Och ett kapitel som börjar en sida ritades efter
+// <thead>, fast rubrikerna hör till raderna och bandet till kapitlet.
+
+const BAND = '[data-page] [data-role="sectionTitle"]';
+
+async function openTableCatalog(page) {
+  await page.addInitScript(() => {
+    try { localStorage.setItem('pl-analytics-consent', 'denied'); } catch { /* storage blocked */ }
+  });
+  await page.goto('/demo');
+  await page.getByRole('button', { name: /Maja Linen Studio/ }).click();
+  await expect(page.getByRole('combobox', { name: 'Demo brand' })).toHaveValue('maja', { timeout: 20_000 });
+  await page.goto('/demo/catalog');
+  await expect.poll(() => page.locator('[data-page]').count(), { timeout: 45_000 }).toBeGreaterThan(0);
+
+  await page.getByRole('button', { name: /^Design$/i }).first().click();
+  await page.getByRole('button', { name: /^Layout$/i }).first().click();
+  await page.locator('[data-layout-picker="mode"] [data-layout-option="table"]').click();
+  await expect.poll(() => page.locator('[data-page] th[data-role="tableColumnHeader"]').count(), { timeout: 30_000 }).toBeGreaterThan(1);
+
+  await page.getByRole('button', { name: /^(Gruppera efter|Group by)$/i }).first().click();
+  await page.locator('[data-groupby-col]').first().click({ force: true });
+  await expect.poll(() => page.locator(BAND).count(), { timeout: 30_000 }).toBeGreaterThan(0);
+}
+
+test('kapitelcellen målas inte som en tabellcell: ingen kant, ingen fyllning', async ({ page }) => {
+  await openTableCatalog(page);
+  const bands = await page.locator(BAND).evaluateAll((els) => els.map((el) => {
+    const cs = getComputedStyle(el);
+    return {
+      bg: cs.backgroundColor,
+      bt: cs.borderTopWidth,
+      bb: cs.borderBottomWidth,
+    };
+  }));
+  expect(bands.length).toBeGreaterThan(0);
+  for (const b of bands) {
+    expect(b.bg, 'luften före bandet är sidan, inte cellfärgen').toBe('rgba(0, 0, 0, 0)');
+    expect(b.bt).toBe('0px');
+    expect(b.bb).toBe('0px');
+  }
+});
+
+test('ett kapitel som börjar sidan står ÖVER kolumnrubrikerna, utan luft ovanför', async ({ page }) => {
+  await openTableCatalog(page);
+  const first = await page.evaluate(() => {
+    const pageEl = [...document.querySelectorAll('[data-page]')].find((p) => p.querySelector('table [data-role="sectionTitle"]'));
+    const table = pageEl?.querySelector('table');
+    const band = table?.querySelector('[data-role="sectionTitle"]');
+    const thead = table?.querySelector('thead');
+    if (!band || !thead) return null;
+    return {
+      beforeHead: !!(band.compareDocumentPosition(thead) & Node.DOCUMENT_POSITION_FOLLOWING),
+      inCaption: !!band.closest('caption'),
+      padTop: getComputedStyle(band).paddingTop,
+    };
+  });
+  expect(first, 'en sida med kapitel i tabellen').not.toBeNull();
+  expect(first.beforeHead, 'bandet ligger före <thead> i DOM-ordning').toBe(true);
+  expect(first.inCaption).toBe(true);
+  expect(first.padTop).toBe('0px');
+
+  // Ett kapitel mitt på en sida står kvar mellan raderna, efter en produktrad.
+  const mid = await page.evaluate(() => {
+    const b = [...document.querySelectorAll('[data-page] tbody [data-role="sectionTitle"]')][0];
+    if (!b) return null;
+    const tr = b.closest('tr');
+    return { prevIsRow: !!tr?.previousElementSibling };
+  });
+  if (mid) expect(mid.prevIsRow).toBe(true);
+});
+
+test('i tabellmallen visas inte "Kortets texter" (tabellen läser den inte)', async ({ page }) => {
+  await openTableCatalog(page);
+  const name = page.locator('[data-page] [data-role="productName"]').first();
+  await name.scrollIntoViewIfNeeded();
+  await name.click({ force: true });
+  await expect(page.locator('[data-panel-title="selection"]')).toBeVisible({ timeout: 10_000 });
+  await expect(page.locator('[data-insp-card-text]')).toHaveCount(0);
+});

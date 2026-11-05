@@ -110,7 +110,7 @@ function FallbackThumbnail({ src, size, bgColor, productName, sku, categoryName,
 }
 
 const PreviewTable = forwardRef(function PreviewTable(
-  { headers, rows, selectedColumns, documentStyles, imageLookup, skuColumnIndex, accessories, onReorderColumn, fieldLabels },
+  { headers, rows, selectedColumns, documentStyles, imageLookup, skuColumnIndex, accessories, onReorderColumn, fieldLabels, liftLeadingChapters = true },
   ref
 ) {
   const visibleHeaders = selectedColumns.map((i) => headers[i]).filter(Boolean);
@@ -241,71 +241,18 @@ const PreviewTable = forwardRef(function PreviewTable(
   const tableBorderClass = bs === 'cells' ? 'border' : '';
   const cellBorderClass = bs === 'cells' ? 'border' : bs === 'rows' ? 'border-b' : '';
 
-  return (
-    <table
-      ref={ref}
-      className={`border-collapse ${tableBorderClass} w-full text-sm`}
-      style={tableStyle}
-      data-style-target="border" data-style-label="Border style & color"
-    >
-      {!ds.tableHeaderHidden && (
-        <thead>
-          <tr>
-            {columns.map((col) => {
-              if (col.type === 'image') {
-                return (
-                  <th
-                    key={`__img_${col.role}`}
-                    className={`${cellBorderClass} px-2 py-2 text-left`}
-                    style={{ ...thStyle, width: productImgSize + 16 }}
-                    data-style-target="image" data-style-label="Image size & style"
-                  >
-                    {showImageColTitle ? capitalise(col.role) : ''}
-                  </th>
-                );
-              }
-              if (col.type === 'order') {
-                return (
-                  <th
-                    key="__order"
-                    className={`${cellBorderClass} px-3 py-2 text-left`}
-                    style={{ ...thStyle, width: 64 }}
-                  >
-                    {ds.orderColumnLabel || 'Qty'}
-                  </th>
-                );
-              }
-              const titleHidden = (ds.hiddenColumnTitles || []).includes(col.realIndex);
-              const swappedTitle = priceSwap && col.realIndex === priceSwap.from
-                ? headers[priceSwap.to]?.name
-                : null;
-              // Column titles are objects too: click one to restyle every
-              // column header at once, or just that column ("Just this").
-              const thEid = columnHeaderElementId(col.header.id);
-              return (
-                <th
-                  key={col.header.id}
-                  className={`${cellBorderClass} px-3 py-2 text-left`}
-                  // fieldStyle sist: position:relative för greppet, user-select
-                  // none, och lyft klippning vid hover — samma som på korten.
-                  style={Object.assign(applyStyle({ ...thStyle, ...columnHeaderStyle(ds) }, overrideStyle(overrides, thEid)), columnDrag.fieldStyle(TH_ROW, col.realIndex))}
-                  data-style-target="header-bg" data-style-label="Header bg & color"
-                  data-element-id={thEid}
-                  data-role={ROLE.columnHeader}
-                  {...columnDrag.fieldProps(TH_ROW, col.realIndex)}
-                >
-                  {columnDrag.handle(TH_ROW, col.realIndex)}
-                  {titleHidden ? '' : ((ds.columnTitleOverrides || {})[col.realIndex] || swappedTitle || col.header.name)}
-                </th>
-              );
-            })}
-          </tr>
-        </thead>
-      )}
-      <tbody>
-        {rows.map((row) => {
-          // Group header row
-          if (row._groupHeader) {
+  // 🔑 KAPITEL SOM BÖRJAR SIDAN STÅR ÖVER KOLUMNRUBRIKERNA (Calle 2026-11-05:
+  // "dom hamnar alltid under nu"). Rubrikerna hör till raderna, bandet till
+  // kapitlet: ordningen på en sida är kapitel → rubriker → rader, som i en
+  // tryckt prislista. Mitt på sidan står bandet kvar mellan raderna (där
+  // upprepas inga rubriker). Samma element-id, så selektion och stilar följer.
+  // Höjden är densamma var bandet än ritas, så pagineringen påverkas inte.
+  let leadingBands = 0;
+  // Mättabellen (usePagination) räknar EN <tr> per rad, så där lyfts inget.
+  if (liftLeadingChapters && !ds.tableHeaderHidden) {
+    while (leadingBands < rows.length && rows[leadingBands]._groupHeader) leadingBands += 1;
+  }
+  function renderGroupRow(row, rowIndex, asBlock) {
             const isSubGroup = row._groupLevel === 1;
             // Try to get category image from image library
             const libraryCategoryImage = imageLookup?.getCategoryImage(row.categoryName);
@@ -371,13 +318,22 @@ const PreviewTable = forwardRef(function PreviewTable(
                   : null;
             const bandInk = bandFill ? pickTextColor(bandFill) : null;
 
-            return (
-              <tr key={row.id}>
-                <td
-                  colSpan={colCount}
-                  className={cellBorderClass}
+            const Cell = asBlock ? 'div' : 'td';
+            const cell = (
+                <Cell
+                  key={asBlock ? row.id : undefined}
+                  colSpan={asBlock ? undefined : colCount}
+                  // 🔑 KAPITELCELLEN ÄR INGEN TABELLCELL (Calle 2026-11-05,
+                  // Goatlane: "en grå bar ovanför kapitelbandet … Varför?!").
+                  // Cellen bar tabellens kantklass OCH kategorifärgen, så
+                  // luften före bandet (sectionSpacing) målades grå med
+                  // tabellkanten runt, och kanten under skar genom kapitlet.
+                  // Nu: ingen kant, ingen fyllning — luften är sidan, som i
+                  // korten. Fyllningen flyttar till bandet nedan.
                   style={{
                     ...subGroupStyle,
+                    backgroundColor: 'transparent',
+                    border: 0,
                     // 🔑 LUFTEN FÖRE KAPITLET LIGGER UTANFÖR BANDET, INTE I DET.
                     // Calle 2026-09-02: överlägget "täcker inte bakbilden fullt
                     // till översta delen". Roten: `sectionSpacing` låg som
@@ -388,7 +344,10 @@ const PreviewTable = forwardRef(function PreviewTable(
                     // ingenting; bandet är en egen yta som målas och padd:as i
                     // ETT stycke, så slöjan täcker exakt det bilden täcker.
                     padding: 0,
-                    paddingTop: isSubGroup ? undefined : `${ds.sectionSpacing ?? 16}px`,
+                    // Första raden på sidan har kolumnrubrikerna (eller
+                    // sidans överkant) ovanför sig: där finns inget att skilja
+                    // kapitlet från, så luften blir bara en tom remsa.
+                    paddingTop: isSubGroup || rowIndex === 0 ? 0 : `${ds.sectionSpacing ?? 16}px`,
                   }}
                   data-style-target="group" data-style-label="Category header"
                   // 🔑 BANDET VAR OSYNLIGT FÖR SELEKTIONEN (Calle 2026-09-02:
@@ -409,7 +368,7 @@ const PreviewTable = forwardRef(function PreviewTable(
                   <div
                     style={{
                       padding: isSubGroup ? `8px 12px 8px ${subGroupStyle?.paddingLeft || '1.5rem'}` : bandPad,
-                      ...(bandFill ? { background: bandFill, color: bandInk } : null),
+                      ...(bandFill ? { background: bandFill, color: bandInk } : (subGroupStyle?.backgroundColor ? { background: subGroupStyle.backgroundColor } : null)),
                       ...(bandBg || {}),
                       // Regeln BÄR sin hårlinje — det är hela karaktären.
                       ...(bandStyle === 'rule' ? { borderTop: `1px solid ${subGroupStyle?.color || ds.groupHeaderColor || 'currentColor'}` } : null),
@@ -473,10 +432,82 @@ const PreviewTable = forwardRef(function PreviewTable(
                     </div>
                   </div>
                   </div>
-                </td>
-              </tr>
+                </Cell>
             );
-          }
+            return asBlock ? cell : <tr key={row.id}>{cell}</tr>;
+  }
+
+  return (
+    <table
+      ref={ref}
+      className={`border-collapse ${tableBorderClass} w-full text-sm`}
+      style={tableStyle}
+      data-style-target="border" data-style-label="Border style & color"
+    >
+      {leadingBands > 0 && (
+        <caption style={{ captionSide: 'top', textAlign: 'left', padding: 0 }} data-leading-chapter="true">
+          {rows.slice(0, leadingBands).map((row, i) => renderGroupRow(row, i, true))}
+        </caption>
+      )}
+      {!ds.tableHeaderHidden && (
+        <thead>
+          <tr>
+            {columns.map((col) => {
+              if (col.type === 'image') {
+                return (
+                  <th
+                    key={`__img_${col.role}`}
+                    className={`${cellBorderClass} px-2 py-2 text-left`}
+                    style={{ ...thStyle, width: productImgSize + 16 }}
+                    data-style-target="image" data-style-label="Image size & style"
+                  >
+                    {showImageColTitle ? capitalise(col.role) : ''}
+                  </th>
+                );
+              }
+              if (col.type === 'order') {
+                return (
+                  <th
+                    key="__order"
+                    className={`${cellBorderClass} px-3 py-2 text-left`}
+                    style={{ ...thStyle, width: 64 }}
+                  >
+                    {ds.orderColumnLabel || 'Qty'}
+                  </th>
+                );
+              }
+              const titleHidden = (ds.hiddenColumnTitles || []).includes(col.realIndex);
+              const swappedTitle = priceSwap && col.realIndex === priceSwap.from
+                ? headers[priceSwap.to]?.name
+                : null;
+              // Column titles are objects too: click one to restyle every
+              // column header at once, or just that column ("Just this").
+              const thEid = columnHeaderElementId(col.header.id);
+              return (
+                <th
+                  key={col.header.id}
+                  className={`${cellBorderClass} px-3 py-2 text-left`}
+                  // fieldStyle sist: position:relative för greppet, user-select
+                  // none, och lyft klippning vid hover — samma som på korten.
+                  style={Object.assign(applyStyle({ ...thStyle, ...columnHeaderStyle(ds) }, overrideStyle(overrides, thEid)), columnDrag.fieldStyle(TH_ROW, col.realIndex))}
+                  data-style-target="header-bg" data-style-label="Header bg & color"
+                  data-element-id={thEid}
+                  data-role={ROLE.columnHeader}
+                  {...columnDrag.fieldProps(TH_ROW, col.realIndex)}
+                >
+                  {columnDrag.handle(TH_ROW, col.realIndex)}
+                  {titleHidden ? '' : ((ds.columnTitleOverrides || {})[col.realIndex] || swappedTitle || col.header.name)}
+                </th>
+              );
+            })}
+          </tr>
+        </thead>
+      )}
+      <tbody>
+        {rows.map((row, rowIndex) => {
+          if (rowIndex < leadingBands) return null;
+          // Group header row
+          if (row._groupHeader) return renderGroupRow(row, rowIndex, false);
 
           // Get product image from library via SKU. Per-role lookup happens
           // inside the column loop below so each image column resolves its

@@ -1080,7 +1080,10 @@ export function TextBody({ single, extraIds = [], scope, hasOverride, onSnapshot
             CardFeaturedControl redan tar: kortets sak nås genom kortets text.
             Scope-växeln ovanför styr vart det skrivs — Alla = katalogen,
             Bara detta = det här kortet. */}
-        {CARD_TEXT_ROLES.includes(role) && (
+        {/* Tabellen läser varken cardTextScale eller cardTextUniform (mätt
+            2026-11-05: noll träffar i PreviewTable) — gruppen hade varit en
+            kontroll som ljuger. Tomt = hoppa tyst över. */}
+        {CARD_TEXT_ROLES.includes(role) && pickRenderer(documentStyles) !== 'table' && (
           <CardTextGroup
             scope={scope}
             ds={documentStyles}
@@ -1113,7 +1116,7 @@ export function TextBody({ single, extraIds = [], scope, hasOverride, onSnapshot
             kortnoden är täckt av sina barn och går knappt att markera. Bara i
             "Alla"-läget — nycklarna är katalogbreda, och en katalogbred växel i
             "Bara detta" hade varit en lögn genom placering. */}
-        {CARD_TEXT_ROLES.includes(role) && !isOverride && (
+        {CARD_TEXT_ROLES.includes(role) && !isOverride && pickRenderer(documentStyles) !== 'table' && (
           <CardPartsGroup ds={documentStyles} setDs={(patch) => { onSnapshot?.(); setDocumentStyle(patch); }} />
         )}
 
