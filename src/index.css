@@ -71,13 +71,13 @@ html, body {
 /* Don't show hover outline on large container targets (page, table)
    — they'd highlight the entire element, which is distracting. The click
    still works; the label still shows via ::after. */
-[data-style-target]:not(table):not([data-page]):hover {
+[data-style-target]:not(table):not([data-page]):where(:not(.pl-share-view *)):hover {
   outline-color: rgb(99, 102, 241);
   background-color: rgba(99, 102, 241, 0.06);
 }
-table[data-style-target]:hover,
-[data-page][data-style-target]:hover,
-[data-style-target^="page-"]:hover {
+table[data-style-target]:where(:not(.pl-share-view *)):hover,
+[data-page][data-style-target]:where(:not(.pl-share-view *)):hover,
+[data-style-target^="page-"]:where(:not(.pl-share-view *)):hover {
   outline-color: rgba(99, 102, 241, 0.25);
 }
 [data-style-target]::after {
@@ -330,11 +330,11 @@ table[data-style-target]::before,
 .pl-share-view [data-page] {
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06), 0 18px 40px -18px rgba(0, 0, 0, 0.28) !important;
 }
-/* Editorns hovringsramar och etiketter finns inte för en läsare. */
-.pl-share-view [data-style-target]:hover {
-  outline-color: transparent !important;
-  background-color: transparent !important;
-}
+/* Editorns hovringsramar och etiketter finns inte för en läsare. Ramen och
+   tonen stängs av i själva hover-reglerna ovan (:where(:not(.pl-share-view *))),
+   INTE med en motregel här: en motregel som satte background-color: transparent
+   gjorde sidans vita botten genomskinlig vid hovring, så hela sidan blev
+   bakgrundens beigegrå (Calle 2026-11-05). */
 .pl-share-view [data-style-target]::before,
 .pl-share-view [data-style-target]::after {
   display: none !important;
