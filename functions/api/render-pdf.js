@@ -246,7 +246,7 @@ export async function onRequestPost({ request, env }) {
       // `__name(fn, "x")` i funktioner som tilldelas variabler, och den
       // hjälparen finns inte i sidan. Mätt 2026-11-05: första deployen gav
       // byte-identisk PDF för att evaluate kastade ReferenceError.
-      shrunk = String(await page.evaluate(`(() => { var __name = (f) => f; return (${shrinkShopifyImages.toString()})(${shopifySizedUrl.toString()}).then((n) => `${n} ${JSON.stringify(globalThis.__produlogShrink || {})}`); })()`));
+      shrunk = String(await page.evaluate(`(() => { var __name = (f) => f; return (${shrinkShopifyImages.toString()})(${shopifySizedUrl.toString()}); })()`));
     } catch (e) { shrunk = `error:${String(e?.message || e).slice(0, 120)}`; }
 
     const pdf = await page.pdf({
@@ -314,25 +314,17 @@ export function shopifySizedUrl(src, width) {
  */
 export async function shrinkShopifyImages(sizedUrl) {
   const jobs = [];
-  // Varför varje bild hoppades över, för `X-Produlog-Shrunk`.
-  const why = { small: 0, host: 0, hidden: 0, hosts: {} };
-  globalThis.__produlogShrink = why;
   for (const img of Array.from(document.querySelectorAll('img'))) {
     const src = img.currentSrc || img.src;
     const shown = img.offsetWidth;
-    if (!src || !shown) { why.hidden += 1; continue; }
+    if (!src || !shown) continue;
     const target = Math.max(400, Math.ceil((shown * 3) / 100) * 100);
     // naturalWidth 0 = inte laddad än (lata bilder utanför skärmen, mätt
     // 2026-11-05: bara 5 av 16 skalades). Shopify förstorar aldrig, så ett tak
     // på en bild vi inte vet storleken på är ofarligt.
-    if (img.naturalWidth && img.naturalWidth <= target * 1.25) { why.small += 1; continue; }
+    if (img.naturalWidth && img.naturalWidth <= target * 1.25) continue;
     const next = sizedUrl(src, target);
-    if (!next || next === src) {
-      why.host += 1;
-      const h = String(src).slice(0, String(src).indexOf(':') + 1) + (String(src).split('/')[2] || '');
-      why.hosts[h] = (why.hosts[h] || 0) + 1;
-      continue;
-    }
+    if (!next || next === src) continue;
     jobs.push(new Promise((resolve) => {
       const timer = setTimeout(resolve, 15000);
       img.addEventListener('load', () => { clearTimeout(timer); resolve(); }, { once: true });
