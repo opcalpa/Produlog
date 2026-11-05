@@ -30,6 +30,26 @@ created: 2026-11-05
 **End user:** klistrar man in länken till en kollektion får man den kollektionen, i butikens egen ordning, i stället för det som råkar vara nyast.
 **✅ KLART 2026-11-05 (Opus, 305b2b6 + edge `ingest-store:v12-collection-scope`, deployad av Calle).** Prodprov som Calle: `bjorkandberries.com/collections/eau-de-parfums` → 200, `collection: eau-de-parfums`, 21 av 21, SEK (Nomad 1 400 kr), notes `collection:eau-de-parfums, currency:refetched:SE`. Lokalt mot riktiga butiker: okänd kollektion och Drakenbergs tomma `core-collection` (0 produkter hos dem) → hela butiken med not. Ej provat i prod: att Collection-sidan väljer den importerade kollektionen (kräver en riktig import till ett nytt varumärke; enhetstestat). Edge-deploy i agentläge kräver `--remote=<ref> --yes`.
 
+## ▶ URL-FORMER 2026-11-05 — Calles fråga: bygger vi för fler sorters adresser än Björks?
+
+---
+id: ingest-pasted-path-all-doors
+status: todo
+priority: P1
+tags: [ingest, parity, test]
+created: 2026-11-05
+---
+## En inklistrad undersida lyds av två dörrar av fyra: Woo och sitemap-dörren kastar sökvägen tyst
+**Calle 2026-11-05:** "säkerställer vi att vi gör ett flexibelt verktyg som funkar för fler olika sorters URL-inputs, så vi inte skräddarsyr hela produkten efter Björks URL?"
+**Mätt:** Shopify-dörren lyder `/collections/<handle>` (`storeCollectionFromUrl`, i dag), golvet lyder varje inklistrad undersida (`capture-site.js:901`, 11-03). WooCommerce-dörren (`wooStoreProductsUrl(origin)`) och sitemap/JSON-LD-dörren (`sitemapsFromRobots(origin)`, startsidan) läser bara origin: en Woo-butik som klistrar in `/product-category/lampor/` får hela sortimentet, utan ett ord om varför. Centra/Magento-butiker går via dörr 3 eller golvet; dörr 3 tappar sökvägen, golvet tar den.
+**Exakt fix:**
+1. **En regel, alla dörrar:** `storeScopeFromUrl(raw)` i storeCrawl.js ersätter `storeCollectionFromUrl` och ger `{ origin, path, kind: 'collection'|'page'|'root', handle }`. Shopify: handle som i dag. Woo: `/product-category/<slug>/` → slå upp id i `/wp-json/wc/store/v1/products/categories?slug=<slug>` → `products?category=<id>`; okänd slug → hela butiken + not `scope:unknown:<slug>`. Dörr 3: är `kind !== 'root'` skördas den inklistrade sidans produktlänkar FÖRST (`productLinksFromHtml(pageHtml)`), sitemapen bara som påfyllning; räcker sidan (≥ MIN) tas bara den.
+2. **Svaret säger vad som lyddes:** `scope` i svaret ('' = hela butiken), och tolkningspanelen visar "Läste kollektionen Eau de Parfums (21)" / "Hittade ingen kollektion lampor, läste hela butiken" (kort `ingest-store-shell-honest-answer`-mönstret). Tyst fallback är förbjuden.
+3. **URL-FORMTESTET** (`tests/unit/urlShapes.test.js`): en tabell av adressformer × dörrar som måste ge samma tolkning: startsida, `www`/utan, trailing slash, språkprefix (`/sv/`, `/en-us/`), kollektion/kategori, `all`, enskild produktsida (`/products/x`, `/product/x`, `/p/x` → origin, not `scope:product-page`), query-strängar (`?page=2`, `?sort=`), hash, `http://`, procentkodade handtag. Varje ny dörr eller läsare lägger en rad; en form som bara en dörr förstår är röd.
+4. Skalbutikspanelen får ett scope-fall per butik där fixturen har en kollektionssida (goatlane `/collections/the-contour-collection`, asket, vanbruun).
+**End user:** oavsett butiksplattform ger den sida hon klistrar in just den sidans produkter, och katalogen säger vad den läste.
+**CTO:** Shopify är den vanligaste måltavlan men inte den enda (vanbruun, asket, ourlegacy läses redan via golvet). En regel som bara en dörr följer är en bugg som dyker upp i första samtalet med en Woo-butik.
+
 ## ▶ BJÖRK-PDF:EN I PREVIEW 2026-11-05 — Calles fyra fynd, mätta på Fable, Opus kör korten
 
 ---
