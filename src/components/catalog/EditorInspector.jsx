@@ -172,17 +172,26 @@ export default function EditorInspector({ onSnapshot, onReplaceImage, width = 28
               upp i trappan måste bo här: varje led bakom det valda är en knapp.
               Flerval: smulorna döljs, "N element" står kvar. */}
           {selected.length === 1 && crumbs.length > 0 && (
-            <span data-crumbs style={{ textTransform: 'none' }}>
+            // Raden är 280 px och en rad hög (samma höjd som de andra
+            // panelernas rubriker). Med tre led klipptes det VALDA bort i prod
+            // (2026-11-06), så de yttre leden blir "…" (namnet i title) och
+            // bara närmaste föräldern skrivs ut. Varje led går fortfarande att
+            // klicka.
+            <span data-crumbs style={{ textTransform: 'none', letterSpacing: '0.04em', minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis' }}>
               {t('hdrSelectionPrefix', '')}
-              {crumbs.map((c) => (
-                <span key={c.id}>
-                  <button type="button" data-crumb={c.role} onClick={() => step(c, 'crumb')}
-                    className="pl-mono"
-                    style={{ background: 'transparent', border: 0, padding: 0, cursor: 'pointer', color: 'var(--fg-3)', font: 'inherit', textDecoration: 'underline', textUnderlineOffset: 2, textDecorationColor: 'var(--rule-2)' }}>
-                    {labelFor(c)}
-                  </button>{' › '}
-                </span>
-              ))}
+              {crumbs.map((c, i) => {
+                const short = crumbs.length > 1 && i < crumbs.length - 1;
+                return (
+                  <span key={c.id}>
+                    <button type="button" data-crumb={c.role} onClick={() => step(c, 'crumb')}
+                      title={labelFor(c)} aria-label={labelFor(c)}
+                      className="pl-mono"
+                      style={{ background: 'transparent', border: 0, padding: 0, cursor: 'pointer', color: 'var(--fg-3)', font: 'inherit', letterSpacing: 'inherit', textDecoration: 'underline', textUnderlineOffset: 2, textDecorationColor: 'var(--rule-2)' }}>
+                      {short ? '…' : labelFor(c)}
+                    </button>{' › '}
+                  </span>
+                );
+              })}
               <span style={{ color: 'var(--fg-2)' }}>{labelFor(primary)}</span>
             </span>
           )}
