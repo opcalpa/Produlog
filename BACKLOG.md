@@ -104,12 +104,15 @@ created: 2026-11-05
 
 ---
 id: chapters-thin-pack-rules
-status: todo
+status: doing
 priority: P1
 tags: [design-decision, grouping, pagination, import, wow]
 created: 2026-11-05
+owner: produlog-a1 [d31dd5]
+claimed: 2026-11-05 14:42
 ---
 ## Kapitel med en produkt får en hel sida var: regler för hur tunna kapitel packas
+Rör: src/lib/afterImport.js, src/lib/chapters.js, tests/unit/*chapter*
 **Calle 2026-11-05:** "väldigt många Product Categories som bara har 1 produkt under sig … 1 hel egen sida per kategori känns inte optimalt. Ifall vi tillåter fler kategorier per sida vill jag fortfarande ha några slags regler som säkerställer att det pagineras bra även när det finns kanske 4–6 produkter under varje."
 **Mätt (Björk, grid, 4 per rad, overlay-band):** det finns INGEN regel "en sida per kapitel". `buildFormRuns` ger EN körning (ingen `chapterStyles`), och `chunkByVisualRows` packar. Det är aritmetik: band 16+180+8 + mellanrum 24 + kort 304 = **532 px per enproduktskapitel**, och två (1 088) ryms inte på 1 063 px innehåll. Resultat: 7 kapitel med 14 produkter → 7 sidor, fyra av dem med ett kort. Ett kapitel med 4–6 produkter = 204 + 304 + 24 + 304 = 836 px → ett per sida, vilket är rätt.
 **Rot i två lager:** (a) dispositionen: 14 produkter på 7 typer är inte ett kapitelsortiment, det är ett grid med etiketter (kortet `import-disposition-by-data-shape`, "formen väljs av skörden"); (b) bandet: overlay-bandet (180 px) är förtjänat av volym, inte av en rubrik.
@@ -136,6 +139,16 @@ Kod live (305b2b6). Kvar: edge-deploy av ingest-store (Calle), sedan prodprov me
 
 ### Läge 2026-11-05
 R1+R2+R4 live och prodverifierade (Björk 11 sidor → 8). Kvar: R0 (ingen gruppering alls när kapitlen är tunna), tröskeln mäts på fixturbutikerna först, WOW-grinden.
+
+**R0 byggd 2026-11-05 (Opus, f9a8042 + d62eb05):** `chaptersCarry(headers, rows, { perRow, layout })` i grouping.js: kapitel bara när minst 50 % av produkterna står i kapitel som fyller en rad i katalogens egen layout (tabell undantagen). EN regel för tre vägar: `seedChapters` (butiksdörren, returnerar `'thin'`), `buildCatalogPlan` (groupBy tom + `thinChapters` + skälet i `decisions[]`), och därmed generate + planToSnapshot. Utan kapitel tänds ingen innehållsförteckning och inga kapitelbilder seedas. Hennes gruppering rörs aldrig; Gruppera efter är kvar.
+**Mätt på de frusna butikerna (4 per rad):** asket 8,8 → 100 %; eytys 1,1,9,13 → 92 %; goatlane 1,2,3,4,6,8 → 75 %; toteme 11 kapitel på 24 → 17 %; Björk 7 på 14 → under. Glappet 17→75 gav tröskeln 50 %. 🔑 Kortets startgissning (median per kapitel) föll: eytys har median 1 men 22 av 24 produkter i två fylliga kapitel. Låst i `tests/unit/chaptersCarry.test.js` (matris perRow 2–6 × {1,3,5,perRow+1} + de fyra butikerna). Eval: `plan/thin-chapters-are-a-flat-grid` nytt; `single-category-groups-one-level` fick 5+5 rader.
+**Förstavy (wow-grind):** Yta: första katalogvyn efter en färsk import. Promotad handling: oförändrad. Viskar: oförändrat. Ersätter: kapitelbanden och innehållsförteckningen, när kapitlen inte bär sig (bara borttag, inget nytt element). Mätt: se prodprovet nedan.
+**Prodprov 2026-11-05 (startsidans dörr → GENERERA, Nordic Minimal = cards, 3 per rad):**
+- Björk-roten (24 av 50): Collab 10 + Artefacts 7 = 71 % → kapitel behålls (rätt enligt regeln), 7 produktsidor.
+- toteme LIVE: 2,4,3,4,1,1,4,1,1,2,1 → 62,5 % vid 3 per rad → kapitel behålls, **10 produktsidor för 24 produkter** (Jacket 1 st och Coat 2 st på varsin sida). Den frusna toteme-kopian gav 54 % och fällde 50 %-tröskeln (→ 60 %, 23da4d2); live-datan går över 60 % också.
+- 🔑 **Andelsregeln räcker inte.** Roten är RADER PER SIDA: Nordic Minimal ryms 2 rader på en sida, så varje kapitel med ≥ 1 rad äter i praktiken en halv till hel sida, och flat hade gett 8 rader = 4 sidor. toteme (62 %) och Björk-roten (71 %) går inte att skilja stabilt med en andel. 
+- **Fråga till Fable/Calle (inte gissa vidare):** ska R0 mäta SIDOR i stället, dvs. gruppera bara när de grupperade sidorna ≤ k × de platta (t.ex. 1,25)? Det kräver rader per sida ur pagineringens DOM (reference_measure_dont_derive), alltså ett beslut EFTER första renderingen i stället för i planen. Alternativ: dirigenten väljer en tätare form (4 per rad / grid) när kapitlen är tunna, i stället för att ta bort kapitlen. Och: är 7 sidor för Björk-roten okej (två fylliga kapitel + sex småkapitel)?
+**Inte byggt:** "kategorin som meta-rad på kortet" när grupperingen uteblir. Kategorin står kvar i tabellen; om kortet ska visa den är ett eget beslut.
 
 
 ---
@@ -12451,3 +12464,23 @@ created: 2026-11-03
 "Page 1 of …" = kapitel-låsningen (stäng). En siffra = barnantals-mismatchen i `measureItems`: gräv i vad
 som renderade ett annat antal barn än rader. Stäng om ingen minns och felet inte återkommit.
 
+
+---
+id: share-viewer-reads-like-a-catalog
+status: doing
+priority: P1
+tags: [bugfix, share, ui]
+created: 2026-11-05
+owner: produlog-4c [399bee]
+claimed: 2026-11-05 15:02
+---
+## Delningslänken ska se ut som en katalog, inte som editorn: sidorna centrerade, inga lila redigeringsramar
+Rör: src/components/share/ShareViewer.jsx, src/index.css, src/components/catalog/CatalogPage.jsx (bare-wrapper), src/components/catalog/DocumentPreview.jsx (bare-container)
+
+**Calle 2026-11-05 (skärmbilder, Björk-länken med `?owner=1`):** den delade katalogen ligger klämd mot vänsterkanten med resten av fönstret vitt, och varje namngivet objekt får editorns streckade lila ram + etikett ("Cover title", "Page margins") vid hovring. Länken går i outreach-mejlen bredvid PDF:en, till inköpare och partner.
+
+**Orsak (läst):** `/share` återanvänder PDF-vägens `bareMode` (`CatalogPage forceBare` → `DocumentPreview bareMode`). Bare-behållaren är `items-stretch` på vit botten (rätt för PDF, fel för en läsare), och hovringsramarna är global CSS på `[data-style-target]` i `src/index.css` som ingen stängde av utanför editorn.
+
+**Fix (bara delningsvyn, PDF:en orörd):** ShareViewer får klassen `pl-share-view`; CSS under den centrerar sidorna på en lugn bakgrund med luft och skugga mellan sidorna, och stänger av `[data-style-target]`-ramar/etiketter. Bare-behållarna får `data-bare-root`/`data-bare-canvas` som fästen.
+
+**Parkerat för omdömesmodellen (Calles fråga):** vad är syftet med en delad katalog-URL för en inköpare, och vad ska den ha som PDF:en inte har? (läsläge, sidbläddring, mobil, ladda ner PDF, kontakt/beställ, varumärkets egen ram)
