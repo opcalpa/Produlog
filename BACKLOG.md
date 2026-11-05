@@ -18,7 +18,7 @@ TVÅ HÅRDA SKYDDSRÄCKEN (gäller alla agent-kort nedan):
 
 ---
 id: ingest-price-currency-presentment
-status: doing
+status: done
 priority: P1
 tags: [bugfix, ingest, prices, trust]
 created: 2026-11-05
@@ -28,6 +28,7 @@ created: 2026-11-05
 **Exakt fix (hypotes, mät först):** (1) mät vad edge-funktionen faktiskt får (logga en variants pris + ev. `Content-Language`/cookies) för en SEK-butik; (2) begär basvalutan explicit (Shopify: `?currency=SEK` eller cookie `cart_currency`/`localization`, alternativt `/products/<handle>.js` med `?country=SE`), eller (3) om priset inte går att få i basvalutan: märk med den valuta svaret är i, aldrig med meta.json:s. Paritetstest: frusen fixtur med EUR-svar + SEK-meta → katalogen säger EUR eller räknar inte om tyst.
 **End user:** en grundare som ser sin egen katalog med 140 kr på en parfym för 1400 kr slutar lita på verktyget på första sidan.
 **CTO:** blockerar varje utskick till nordiska Shopify-butiker; gäller sannolikt alla tidigare importer från Markets-butiker.
+**✅ KLART OCH PRODVERIFIERAT 2026-11-05 (Opus, a56c4e6, edge deployad av Calle):** kaskaden hämtar `cart.js` parallellt med products/meta; säger kundvagnen en annan valuta än `meta.json` hämtas produkterna om med cookien `localization=<land>` (bara en landskod, valideras). Hjälper det inte märks priserna med den valuta de faktiskt är i. Prod: ingest-store på bjorkandberries.com gav `currency: SEK`, `notes: ["currency:refetched:SE"]`, Nomad 1400.00 (var 140). Omläst i Björk-varumärket med Ersätt: tabellen 1 400 kr, PDF:en 1 400 kr, och katalogens urval överlevde (radernas id:n behölls). Enhetstester `storeCurrency.test.js`. Kvar: gamla importer från Markets-butiker rättas först när butiken läses in igen.
 
 ---
 id: catalog-exclude-product-is-document-data
