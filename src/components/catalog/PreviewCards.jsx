@@ -15,7 +15,6 @@ import ColorVariants, { colorVariantsEnabled } from './ColorVariants';
 import AccessoryStrip from './AccessoryStrip';
 import { isAccessoryRole } from '../../lib/accessoryColumns';
 import { NAME_PATTERNS, fallbackNameIndex, isPriceHeader, isDescriptionHeader, placeholderInitial, isWholesaleName, priceCellSourceIndex, resolveCardFieldOrder, reorderCardFields, resolveMinimalFieldSlots } from '../../utils/cardColumns';
-import { orphanColumnStart } from '../../lib/pageBalance';
 import useImageFailures from '../../store/useImageFailures';
 
 function HeroImage({ src, aspectRatio, focalX, focalY, bgColor, productName, sku, categoryName, accentColor, font, elementId, styleOverride, treatment }) {
@@ -215,11 +214,9 @@ const PreviewCards = forwardRef(function PreviewCards(
   // draws, so a drag here writes the same cardFieldOrder as a drag there.
   const minimalSlots = resolveMinimalFieldSlots(cardTextOrder, { nameColIndex, priceColIndex });
 
-  // Sista sidan med färre kort än en full rad: centrera dem horisontellt i
-  // stället för att lämna ett ensamt kort uppe till vänster. Delad regel med
-  // PreviewGrid — se lib/pageBalance.
-  const orphanStart = orphanColumnStart(rows.filter((r) => !r._groupHeader).length, cardsPerRow);
-  let firstCardSeen = false;
+  // Kortens flöde är vänster-upp, som i tryck: även ett ensamt kort står
+  // först uppe till vänster (Calle 2026-11-05, kort `grid-partial-row-top-left`).
+  // Centreringen av underfulla rader (lib/pageBalance, 2026-08) är borttagen.
 
   const gridStyle = {
     display: 'grid',
@@ -435,9 +432,6 @@ const PreviewCards = forwardRef(function PreviewCards(
           );
         }
 
-        const shiftThisCard = orphanStart > 0 && !firstCardSeen && !isFeatured;
-        if (!firstCardSeen) firstCardSeen = true;
-
         return (
           <div
             key={row.id}
@@ -449,7 +443,6 @@ const PreviewCards = forwardRef(function PreviewCards(
               // returnerar cardBoxStyle {} → mallens utseende är orört.
               ...cardBoxStyle(ds),
               ...(isFeatured ? { gridColumn: 'span 2', gridRow: 'span 2' } : {}),
-              ...(shiftThisCard ? { gridColumnStart: orphanStart } : {}),
             }, cardBoxOverride(overrides, cardEid))}
           >
             <HeroImage

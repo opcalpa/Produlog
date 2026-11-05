@@ -14,7 +14,6 @@ import { parseColors } from './ColorChips';
 import ColorVariants, { colorVariantsEnabled } from './ColorVariants';
 import AccessoryStrip from './AccessoryStrip';
 import { isAccessoryRole } from '../../lib/accessoryColumns';
-import { orphanColumnStart } from '../../lib/pageBalance';
 import useImageFailures from '../../store/useImageFailures';
 import { NAME_PATTERNS, isPriceHeader, fallbackNameIndex, placeholderInitial, isWholesaleName, priceCellSourceIndex, resolveCardFieldOrder, reorderCardFields, resolveMinimalFieldSlots } from '../../utils/cardColumns';
 
@@ -166,15 +165,9 @@ const PreviewGrid = forwardRef(function PreviewGrid(
     { nameColIndex, priceColIndex },
   );
 
-  // Sista sidan med FÄRRE kort än en full rad: ett ensamt kort uppe till vänster
-  // med resten av sidan tomt läser inte som ett designval, det läser som att
-  // något gick fel i sista steget — och det är det sista intrycket katalogen
-  // ger. Centrera resten HORISONTELLT i stället. (Vertikal centrering är redan
-  // prövad och REVERTERAD — se alignContent-noteringen nedan; den läste som
-  // trasig, inte som luft. Korten behåller sin bredd: bara startspalten
-  // flyttas, så inget annat i layouten ändras.)
-  const orphanStart = orphanColumnStart(rows.filter((r) => !r._groupHeader).length, cardsPerRow);
-  let firstCardSeen = false;
+  // Kortens flöde är vänster-upp, som i tryck: även ett ensamt kort står
+  // först uppe till vänster (Calle 2026-11-05, kort `grid-partial-row-top-left`).
+  // Centreringen av underfulla rader (lib/pageBalance, 2026-08) är borttagen.
 
   const gridStyle = {
     display: 'grid',
@@ -361,9 +354,6 @@ const PreviewGrid = forwardRef(function PreviewGrid(
           );
         }
 
-        const shiftThisCard = orphanStart > 0 && !firstCardSeen && !isFeatured;
-        if (!firstCardSeen) firstCardSeen = true;
-
         return (
           <div
             key={row.id}
@@ -374,7 +364,6 @@ const PreviewGrid = forwardRef(function PreviewGrid(
               flexDirection: 'column',
               ...cardBoxStyle(ds),
               ...(isFeatured ? { gridColumn: 'span 2', gridRow: 'span 2' } : {}),
-              ...(shiftThisCard ? { gridColumnStart: orphanStart } : {}),
             }, cardBoxOverride(overrides, gCardEid))}
           >
             <HeroImage

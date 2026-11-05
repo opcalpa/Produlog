@@ -1,29 +1,14 @@
 import { test, expect } from './fixtures';
 
-// Sista sidan: ett ensamt kvarlöpar-kort uppe till vänster läser som att något
-// gick sönder i sista steget — och det är det sista intrycket katalogen ger.
-// Regeln flyttar bara STARTSPALTEN för sidans första kort. Pagineringsmotorn
-// rörs inte (den är appens känsligaste del), och fulla sidor måste förbli
-// exakt som de var — det är den halvan som lätt går sönder tyst.
-test('underfull sista sida centreras, full sida rörs inte', async ({ page }) => {
+// Kortens flöde är vänster-upp, som i tryck (Calle 2026-11-05, kort
+// `grid-partial-row-top-left`): "när det bara är 1 produkt, ska inte den visas
+// längst upp till vänster?" Centreringen av underfulla rader (lib/pageBalance)
+// är borttagen. Testet bevisar att INGEN sida förskjuter sitt första kort, inte
+// heller en underfull sista sida.
+test('inget kort förskjuts: även ett ensamt kort står först uppe till vänster', async ({ page }) => {
   await page.goto('/__preview/catalog?seed=maja&template=warm-sand');
   await page.waitForFunction(() => window.__produlog_ready === true, null, { timeout: 60_000 });
 
-  const math = await page.evaluate(async () => {
-    const { orphanColumnStart } = await import('/src/lib/pageBalance.js');
-    return {
-      full: orphanColumnStart(3, 3),      // full rad → ingen förskjutning
-      over: orphanColumnStart(9, 3),      // flera fulla rader → ingen
-      one3: orphanColumnStart(1, 3),      // 1 av 3 → mittspalten
-      two3: orphanColumnStart(2, 3),      // 2 av 3 → börja i spalt 1 (kan ej centreras jämnt)
-      one4: orphanColumnStart(1, 4),      // 1 av 4 → spalt 2
-      two4: orphanColumnStart(2, 4),      // 2 av 4 → spalt 2
-      one2: orphanColumnStart(1, 2),      // 1 av 2 → spalt 1
-      zero: orphanColumnStart(0, 3),      // tom sida → ingen
-      guard: orphanColumnStart(1, 1),     // en-spaltslayout → ingen
-    };
-  });
-  expect(math).toEqual({ full: 0, over: 0, one3: 2, two3: 1, one4: 2, two4: 2, one2: 1, zero: 0, guard: 0 });
 
   // 🔑 TVÅ ANTAGANDEN SOM FÖLL 2026-08-26, båda om FIXTUREN och inte om regeln:
   //
@@ -64,14 +49,13 @@ test('underfull sista sida centreras, full sida rörs inte', async ({ page }) =>
   const pages = await page.evaluate(`(${SNAP})()`);
   expect(pages.length, 'fixturen måste ge mer än en sida').toBeGreaterThan(1);
   for (const p of pages.slice(0, -1)) {
-    expect(p.shifted, `sida med ${p.count} kort i ${p.cols} spalter ska vara orörd`).toBe(0);
+    expect(p.shifted, `sida med ${p.count} kort i ${p.cols} spalter ska börja i spalt 1`).toBe(0);
   }
 
   // UNDERFULL sida: framkalla EXAKT ett ensamt kort sist. Hur många kort som
   // ryms per sida mäts först i stället för att gissas, så testet överlever varje
   // framtida ändring av korthöjden.
   const perPage = Math.max(...pages.map((p) => p.count));
-  const cols = pages[0].cols;
   const shifted = await page.evaluate(async ({ n, snap }) => {
     const useTableStore = window.__produlogDev.useTableStore;
     const src = useTableStore.getState().rows.filter((r) => !r._groupHeader);
@@ -87,6 +71,7 @@ test('underfull sista sida centreras, full sida rörs inte', async ({ page }) =>
   }, { n: perPage + 1, snap: SNAP });
 
   expect(shifted.count, `${perPage} kort/sida + 1 ska ge ett ensamt kort sist`).toBe(1);
-  // 1 kort av N spalter → mitten (samma tal som den rena funktionen ovan ger).
-  expect(shifted.firstStart).toBe(String(Math.floor((cols - 1) / 2) + 1));
+  // Det ensamma kortet står i spalt 1, som i tryck.
+  expect(shifted.shifted).toBe(0);
+  expect(shifted.firstStart).toBe('auto');
 });
