@@ -12604,3 +12604,79 @@ created: 2026-11-05
 
 **Exakt fix (Opus):** `ancestryOf(id)` och `childRolesOf(id)` i `src/components/catalog/inspector/helpers.js` (DOM-läsning, inga nya props); rubrikraden + chips i `EditorInspector.jsx`; Escape i CatalogPage:s keydown. Fästen: `data-crumb="<role>"`, `data-rung="<role>"`, `data-ladder`. Mäts: `inspector_step {from, to, via: crumb|rung|ladder|escape}`. Tester: enhetstest på ancestryOf mot en jsdom-fixtur; e2e: klick på namnet → smulan "Product card" syns → klick → rubriken "Product card"; Escape ×3 från bilden ger kort, produktsidor, inget. Copy enligt UI-regeln: ledens namn är de som redan används, chipsraden heter "Inside:" (sv "Inuti:"). Ingen hovringsram på kortet: raden ovan gör jobbet utan att 14 kort tänds vid varje musrörelse.
 
+
+---
+id: insp-text-body-declutter
+status: todo
+priority: P1
+tags: [ui, inspector, ui-proffs]
+created: 2026-11-05
+---
+## Inspektorn för en text (Produktnamn/Pris/Meta): 36 rader och 20 reglage blir en panel man ser på en gång
+
+**Calle 2026-11-05:** "inspektorn har såå mycket detaljer och info nu … städa upp utan att tappa bra funktioner, mindre viktigt bakom parents/enskilda ord."
+
+**Mätt 2026-11-05 (Fable, /demo/catalog Maja, produktnamn valt, DOM-räkning):** 36 textrader, 20 reglage, 5 hjälpstycken (9 px, 14–54 px höga var), två rubriker som säger samma sak ("Markering · Produktnamn" + "Produktnamn" 15 px), och två reglage som heter "Storlek" på samma panel (kortets textskala A−/A+ och typografins storlek, olika betydelse, samma ord). Sista stycket ("Redigerar den katalogövergripande stilen … växla till Bara detta") upprepar det "Tillämpa ändringar på"-rutan redan sagt 600 px högre upp.
+
+**Inventering (nivå enligt ui-proffs; kolumnen "tas bort" finns inte):**
+| Element | Fråga den svarar på | Hur ofta | Nivå → |
+|---|---|---|---|
+| Rubrik + namn (2 st) | vad har jag valt | alltid | **Domen**, EN rad (brödsmulorna, `inspector-layer-ladder`) |
+| Tillämpa ändringar på (ruta, 2 knappar, stycke) | alla eller bara den här | varje ändring, men standard rätt 90 % | **Reglage på domraden**: `· Alla 8 ▾` (kort `insp-scope-one-line`) |
+| Stil / Data | stil eller innehåll | ofta | Reglage, kvar; "Data" → "Innehåll" (mamma-testet) |
+| Visa som Kort/Rad + stycke | bryt mönstret för den här produkten | sällan (undantag) | **Bakom ett ord** längst ned + högerklick på kortet (`insp-scope-one-line`) |
+| Text: A−/A+, Samma storlek, storlekslistan, Återställ | alla kortets texter tillsammans | ibland | **Hopfällt** `<details>` "Kortets texter · 100 % · olika storlekar" (summaryn bär läget) |
+| Stycket om överraden/linjen (NAME X) | mekanik | aldrig dag 50 | ⓘ på "Kortets texter" |
+| Typografi: Familj, Storlek, Vikt, Färg, Skiftläge, Tecken | hur ser texten ut | alltid | **Reglagen**, synliga; Skiftläge 44 px-knappar → samma kompakta segment som Stil (28 px) |
+| Fältetikett (bara kortmallen) | hur ser "NAMN:" ut | sällan | flyttar (`insp-field-label-next-to-labels`) |
+| Sista stycket (katalogövergripande …) | upprepar scope-rutan | aldrig | tooltip på scope-väljaren |
+
+**Hierarkin efter (uppifrån):** 1. `Produktsidor › Kort › Produktnamn · Alla 8 ▾` 2. Stil | Innehåll 3. Typografi (6 reglage) 4. ▸ Kortets texter · 100 % · olika storlekar 5. ▸ Etiketten före värdet (bara när etiketter är på) 6. "Visa den här produkten som rad" (en textrad, bara när Bara detta). Mål: ≤ 20 textrader, ≤ 12 synliga reglage, 0 synliga hjälpstycken, varje funktion kvar inom ett klick.
+
+**Exakt fix (Opus):** `TextBody` i `inspector/elementBodies.jsx`: CardTextGroup i `<details data-insp-card-text>` med summary som läser skalan och Samma storlek ur resolvern (öppet läge minns i `useUiPrefsStore`); `elCardPartsGridOnly` → ⓘ-tooltip (`title`) på summaryn; `elEditingCatalogWidePre/Post` stryks ur bodyn och blir `title` på scope-väljaren; ChromeSeg för Skiftläge får samma höjd som Stil-tabbarna; i18n "Data" → "Innehåll"/"Content". Fästen: `data-insp-section="<namn>"`. Vakt: `tests/e2e/inspector-text-body.spec.js` räknar textrader och reglage med samma skript som mätningen (gräns 20/12) och verifierar att varje borttaget stycke finns som `title`. Cowork får känslan efteråt (`feedback_cowork_for_ux_feel`).
+
+---
+id: insp-scope-one-line
+status: todo
+priority: P1
+tags: [ui, inspector, ui-proffs]
+created: 2026-11-05
+---
+## "Tillämpa ändringar på" blir en rad på domraden, och "Visa som" blir ett ord bakom Bara detta
+
+**Calle 2026-11-05:** Visa som Kort/Rad är ett riktigt undantag ("bryta mönstret från resten av produkterna") och ska inte ta en hel sektion; Tillämpa ändringar på tar ännu större yta och kan göras effektivare.
+
+**Mätt:** scope-rutan = rubrik + två 41 px-knappar + stycke ≈ 120 px, överst i varje produktval. Visa som = rubrik + två 31 px-knappar + stycke ≈ 75 px, och den visas ÄVEN när "Alla" är valt fast den bara någonsin påverkar den valda produkten (`ProductFormatControl ids={selected}` utan scope-villkor, EditorInspector.jsx). Standard för scope är "Alla", och kortets egen kommentar säger att en ändring normalt är en malländring, inte ett kort-pill: valet är rätt för 90 % (ui-proffs metod 5).
+
+**Exakt fix (Opus):**
+1. Scope-väljaren blir ett segment på domraden efter namnet: `Produktnamn · [Alla 8] [Bara detta]`, 9 px mono som tabbarna, ingen ruta, ingen rubrik. Konsekvensen ("ändrar varje produktnamn på alla sidor" / "bara det här") blir `title` på segmentet. "Återställ N egna" står kvar som rad, bara när override finns (som i dag). Rutan `ScopeToggle` i `inspector/controls.jsx` byggs om, anropet i `EditorInspector.jsx:218` flyttar in i rubrikblocket.
+2. Visa som: visas bara när scope = Bara detta, som EN rad längst ned i bodyn: "Visa den här produkten som rad →" (eller "… som kort →" när den är rad), och som val i högerklicksmenyn på kortet (`onCtx` i CatalogPage.jsx tar redan FREE/COVER-roller; productCard läggs till med det enda valet). Stycket "Följer katalogens layout" stryks: raden säger själv vad som händer.
+3. Mäts: `plg_card`-strömmen behöver inget; räkna `productFormats`-nycklar i sparade kataloger i prod en gång (hur ofta används undantaget?) innan högerklicket byggs. Är svaret noll räcker raden.
+
+---
+id: insp-field-label-next-to-labels
+status: todo
+priority: P2
+tags: [ui, inspector, ui-proffs, copy]
+created: 2026-11-05
+---
+## "Fältetikett": ingen vet vad det är, och den bor på fel ställe
+
+**Calle 2026-11-05:** "vad ändrar Field labels by the way!?"
+
+**Läst:** det är etiketten FÖRE värdet i kortmallen ("NAMN:", "SKU:"), katalogövergripande, med Stil (Header/Samma som värdet/Egen) och Skiftläge, och den visas bara i kortmallen när etiketter är på (`hideColumnHeaders` falsk). Hjälptexten säger det, men ingen läser hjälptexter (metod 4: en etikett som behöver en mening efter sig är fel etikett). Och den ligger under varje textroll fast den varken är produktnamnets eller prisets: knappen som slår PÅ etiketterna bor i Layout.
+
+**Exakt fix (Opus):** (1) namnet: "Etiketten före värdet („NAMN:“)" / "Label before the value (“NAME:”)". (2) platsen: samma panel som etikett-på/av i Layout (koppla före skapa, husregel 8), som en hopfälld rad under den knappen; ur TextBody försvinner blocket. (3) Handarbetsgrinden passeras ändå: `fieldLabelMode/FontSize/Bold/Color/Transform` skrivs fortfarande av synliga kontroller, nu på rätt objekt. Uppdatera `templateKeyRegistry.js` `where`.
+
+---
+id: insp-audit-all-bodies
+status: todo
+priority: P2
+tags: [ui, inspector, ui-proffs, reflektion]
+created: 2026-11-05
+---
+## Bredare körning: samma inventering på varje inspektorkropp, med tal före och efter
+
+**Calle 2026-11-05:** "skulle vilja köra bredare körning och se hur vi kan förbättra och slipa till dagens inspector … kanske borde våra UI skills gå igenom allt detta?"
+
+**Metod (ui-proffs steg 3, med måttet från loggen 2026-11-03):** för varje kropp i `inspector/elementBodies.jsx` och `pageBodies.jsx` (Cover, Section, Text, Image, Logo, Card, Free, Accessories, Colours, Page chrome) och Data-läget: välj objektet i /demo/catalog i alla tre renderare (kort, lookbook, tabell), kör räkneskriptet (textrader, reglage, hjälpstycken, dubblerade ord), skriv inventeringstabellen, och sätt nivå per rad. Mål per kropp: ≤ 3 synliga block före första hopfällda, 0 hjälpstycken synliga, en summary per hopfälld sektion som bär sitt läge. Första mätningen: Produktnamn 36/20/5 (kortet `insp-text-body-declutter`). Resultatet blir ett kort per kropp med exakt fix, inte en refaktor. Känslan (grepp, hitta, smidigt) verifieras av Cowork efteråt, inte av DOM-mätningen. Körs på omdömesmodellen; byggena på arbetshästen.
