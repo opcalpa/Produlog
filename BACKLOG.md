@@ -12808,3 +12808,33 @@ created: 2026-11-05
 ## Produktsidornas åtta grupper minns inte vad man fällt upp
 
 **Läst (Fable):** `StyleGroup` i `panelControls.jsx:196` håller öppet läge i `useState(defaultOpen)`: byter man markering eller laddar om är allt hopfällt igen utom "Dokumentets standard". Ui-proffs: öppet läge minns. **Exakt fix:** läs/skriv `useUiPrefsStore.inspectorOpenSections[id]` (nyckeln `id` finns redan på varje StyleGroup), samma mönster som Kortets texter och Etiketten före värdet. Ingen UI-ändring i övrigt.
+
+---
+id: table-section-air-is-painted
+status: todo
+priority: P1
+tags: [bugfix, catalog, table, grouping]
+created: 2026-11-05
+---
+## Tabellmallen: luften före ett kapitel målas som en tabellcell (grå bar + linje mellan kolumnrubrikerna och bandet)
+
+**Calle 2026-11-05 (Goatlane, tabell + Banner/Överlägg):** en grå bar ovanför kapitelbandet, under kolumnrubrikerna, och en linje som delar kapitelytan. "Varför?!"
+
+**Mätt (Fable, PreviewTable.jsx):** kapitlet är en `<tr><td colSpan>` i tabellen. Cellen bär `paddingTop: sectionSpacing` (luften före kapitlet, 16–30 px) OCH `className={cellBorderClass}` (`border`/`border-b` från tabellens kantstil) OCH tabellens cellfärg (`tableStyle` bakgrund, Goatlane: ljusgrå). Bandet (`data-element-id="cat-cat::…"`) målas som en egen yta INUTI cellen med sin egen padding och fyllning. Resultat: de 16–30 px luft ovanför bandet ritas i tabellens grå med tabellens kantlinje runt: det är "baren". Linjen i kapitelytan är tabellkantens `border-b` på cellen + stilen Regels egen `borderTop` (rad 416), som nu ligger under den grå remsan i stället för överst i kapitlet. I kortmallen är samma luft genomskinlig sida, därför syns den aldrig där. Mätt i Maja: första kapitlet är `tbody`:s första rad direkt under `thead`, så luften där har inget att skilja från: kolumnrubrikerna gör redan jobbet.
+
+**Exakt fix (Opus):** (1) kapitelcellen får ALDRIG `cellBorderClass` och ALDRIG tabellens cellbakgrund: `background: 'transparent'`, `border: 0`, så luften är sidan, som i korten; (2) `paddingTop` = 0 när kapitelraden är första raden i `tbody` (sidans början, `thead` ovanför) eller när `ds.tableHeaderHidden` och raden är först; annars `sectionSpacing` som i dag; (3) Regels linje stannar som bandets egen överkant, nu högst upp i kapitlet. Vakt: e2e i tabellmallen med Banner: `getComputedStyle(td).borderBottomWidth === '0px'`, cellens bakgrund transparent, och avståndet thead-botten → band-topp = 0 på sidans första kapitel, = sectionSpacing mitt på sidan. Nollregression: korten rörs inte (de går inte via PreviewTable).
+
+---
+id: table-chapter-above-headers
+status: todo
+priority: P2
+tags: [catalog, table, grouping, reflektion]
+created: 2026-11-05
+---
+## Kapitel som börjar en sida i tabellmallen: bandet ÖVER kolumnrubrikerna, inte under
+
+**Calle 2026-11-05:** "ska det kunna gå att lägga category sections ovanför tabell view column headers? dom hamnar alltid under nu."
+
+**Fable-dom:** ja, och inte som ett val utan som regeln för kapitel som BÖRJAR en sida. Kolumnrubrikerna hör till raderna (de säger vad kolumnerna betyder), bandet hör till kapitlet (det säger vilket kapitel raderna tillhör). Ordningen på en sida ska vara kapitel → rubriker → rader, som i varje tryckt prislista. Mitt på en sida (kapitlet byter efter några rader) står bandet mellan raderna och rubrikerna upprepas inte: där är dagens placering rätt. Så ingen ny kontroll (Handarbetsgrinden), bara rätt ordning: det är samma dom som spec kapitel-som-ankare (kapitlet är ankaret, sidan är dess utrymme).
+
+**Exakt fix (Opus, efter `table-section-air-is-painted`):** i PreviewTable, när `rows[0]` är en kapitelrad: rita bandet som en egen `<caption>`-liknande yta FÖRE `<thead>` (en `<div>` ovanför tabellen i samma sidbehållare, eller `<caption style="caption-side:top">` med samma `data-element-id`), och hoppa över raden i `tbody`. Mätningen i `usePagination` påverkas: bandets höjd räknas redan som en rad i chunkByVisualRows, så höjden är densamma oavsett var den ritas; verifiera med sidantal före/efter på Björk och Goatlane (ska vara lika). Selektion, Alla/Bara detta och kapitelstilar oförändrade (samma element-id). e2e: första sidan med kapitel: `[data-element-id^="cat-cat::"]` ligger före `thead` i DOM-ordning; ett kapitel mitt på sidan ligger efter en produktrad.
