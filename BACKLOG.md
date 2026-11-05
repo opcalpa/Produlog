@@ -14,6 +14,26 @@ TVÅ HÅRDA SKYDDSRÄCKEN (gäller alla agent-kort nedan):
 1. ADDITIVT, ALDRIG DESTRUKTIVT. Det manuella läget (dagens editor) lämnas 100% intakt. Dirigenten skriver BARA via befintliga publika store-actions (loadCatalogState/setDocumentStyle/setBrandColors osv) — ingen parallell renderare, ingen ny datamodell. "Börja tomt (manuellt)" finns kvar som likvärdigt val. Manuellt läge ÄR kurationsytan.
 2. DETERMINISTISK FÖRST, LLM VALFRI, SERVER-NYCKEL, MÄTT. Grundgenerering = ren kod = 0 credits (CSV-parse, infer, mall, paginering, auto-bildval, brand). Vibe→mall via nyckelords-regeltabell, ingen LLM i grundläget. AI = opt-in "Förfina med AI", EN liten bounded Haiku-call (inte agent-loop), server-side på Calles nyckel (betatestare matar aldrig nycklar), med cache + rate-limit + meter. Budget-skydd är ett krav, inte en eftertanke.
 
+## ▶ MEDLEMMENS BUTIKSIMPORT SKRIVER ÖVER UTAN ATT FRÅGA 2026-11-05 — hände på Calles konto
+
+---
+id: tbl-member-url-import-asks-target
+status: todo
+priority: P1
+tags: [bugfix, ingest, dataloss, member]
+created: 2026-11-05
+updated: 2026-11-05
+---
+## Tabellmenyns butiksimport ersatte Goatlanes 24 rader utan fråga, och medlemmen har ingen ångra-knapp
+**Hände i prod 2026-11-05 (Opus, outreach-piloten):** inloggad som Calle, aktivt varumärke GOATLANE (24 rader). LÄS IN / SPARA → "Från butik / feed-adress…" → bjorkandberries.com → Tillämpa. Ingen fråga om var importen skulle landa: `ImportFromUrlDialog.jsx:124` kör `importData` rakt i det aktiva varumärket och cloud-synken sparade det. Valrutan `ingestTarget.needsTargetChoice/targetOptions` (Lägg till · Ersätt · Nytt varumärke) är bara inkopplad i `BrandIngestOverlay` — samma "två dörrar, två sanningar" som `tbl-in-app-store-import-own-brand`, som bara stängdes för gästen.
+**Andra hålet:** `IngestUndoBar` monteras bara i `DemoBanner`. En medlem har ångra-kopian på disk (`pl-ingest-undo`) men ingen knapp.
+**Räddat:** ångra-kopian kördes med `restoreIngestSnapshot` från lokala dev-servern (samma Supabase), efter att appen laddat klart (första försöket skrevs över av molnets hydrering). `user_data` för teamet bär åter "Tour Edition Navy" (08:12 UTC), prod-fliken verifierad efter att dess lokala ws-nycklar rensats.
+**Exakt fix (hypotes, mät först):** (1) ImportFromUrlDialog: `needsTargetChoice({token:'ingestProducts', rowCount: rows.length, isGuest})` före `importData`, samma val och samma `NEW_BRAND`-väg som overlayn; förval Lägg till. (2) Montera `IngestUndoBar` i appens verktygsrad för medlemmar. (3) e2e: medlem med rader → importen frågar, Ersätt kräver radantalet, Nytt varumärke lämnar källvarumärket orört.
+**End user:** den som läser in en ny butik på sitt konto förlorar inte längre sin befintliga katalog utan förvarning, och kan ångra.
+**CTO:** dataförlust på den yta som betalar, och den är tyst. Blockerar outreach-pilotens import från Calles konto.
+
+---
+
 ## ▶ DEMOVARUMÄRKENA EFTER EN BUTIKSIMPORT 2026-11-03 — Calles fynd, Fable-dom, mätt i prod
 
 ---
