@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect } from 'react';
+import { useState, useRef, useEffect, useLayoutEffect } from 'react';
 import { COVER_COLOR_PRESETS, PRESET_TO_TREATMENT, CATALOG_PRESET_KEYS, templatePresetKey } from '../../lib/coverTreatments';
 
 // A compact "Color" button that opens a popover to recolour ONE image (a cover
@@ -45,6 +45,18 @@ export default function ImageColorControl({ value, onChange, templatePreset = 't
     if (r) setPos({ top: r.bottom + 6, left: Math.max(8, Math.min(r.right - W, window.innerWidth - W - 8)) });
     setOpen(true);
   };
+  // Rutan får inte hamna under skärmkanten: står knappen långt ned i
+  // Inspektorn (smulorna och Inuti-raden kan skjuta den dit) vänds rutan upp
+  // över knappen, och blir den ändå för hög går den att rulla. Förut gick
+  // nedre halvan av rutan inte att nå (2026-11-06).
+  useLayoutEffect(() => {
+    if (!open || !popRef.current || !btnRef.current) return;
+    const h = popRef.current.offsetHeight;
+    const r = btnRef.current.getBoundingClientRect();
+    if (pos.top + h <= window.innerHeight - 8) return;
+    const up = Math.max(8, r.top - h - 6);
+    if (up !== pos.top) setPos((p) => ({ ...p, top: up }));
+  }, [open, pos]);
   useEffect(() => {
     if (!open) return undefined;
     const onDown = (e) => { if (btnRef.current?.contains(e.target) || popRef.current?.contains(e.target)) return; setOpen(false); };
@@ -78,7 +90,7 @@ export default function ImageColorControl({ value, onChange, templatePreset = 't
       </button>
       {open && (
         <div ref={popRef} className="pl-panel-dark"
-          style={{ position: 'fixed', top: pos.top, left: pos.left, width: W, zIndex: 9999, background: 'var(--bg-2)', border: '1px solid var(--rule-2)', boxShadow: '0 20px 44px rgba(0,0,0,0.45)', padding: 12 }}>
+          style={{ position: 'fixed', top: pos.top, left: pos.left, width: W, maxHeight: 'calc(100vh - 16px)', overflowY: 'auto', zIndex: 9999, background: 'var(--bg-2)', border: '1px solid var(--rule-2)', boxShadow: '0 20px 44px rgba(0,0,0,0.45)', padding: 12 }}>
           {/* Scope-växeln, samma Alla/Bara detta-mönster som textinspektorn.
               "All pages" skriver katalogens `coverImageTreatment` — alla
               omslags- och specialsidor på en gång i stället för en i taget. */}
