@@ -102,12 +102,15 @@ created: 2026-11-05
 
 ---
 id: chapters-thin-pack-rules
-status: todo
+status: doing
 priority: P1
 tags: [design-decision, grouping, pagination, import, wow]
 created: 2026-11-05
+owner: produlog-a1 [d31dd5]
+claimed: 2026-11-05 13:32
 ---
 ## Kapitel med en produkt får en hel sida var: regler för hur tunna kapitel packas
+Rör: src/lib/chapters.js src/components/catalog/CategoryHeader.jsx src/lib/afterImport.js src/lib/chunkByVisualRows.js src/components/catalog/inspector
 **Calle 2026-11-05:** "väldigt många Product Categories som bara har 1 produkt under sig … 1 hel egen sida per kategori känns inte optimalt. Ifall vi tillåter fler kategorier per sida vill jag fortfarande ha några slags regler som säkerställer att det pagineras bra även när det finns kanske 4–6 produkter under varje."
 **Mätt (Björk, grid, 4 per rad, overlay-band):** det finns INGEN regel "en sida per kapitel". `buildFormRuns` ger EN körning (ingen `chapterStyles`), och `chunkByVisualRows` packar. Det är aritmetik: band 16+180+8 + mellanrum 24 + kort 304 = **532 px per enproduktskapitel**, och två (1 088) ryms inte på 1 063 px innehåll. Resultat: 7 kapitel med 14 produkter → 7 sidor, fyra av dem med ett kort. Ett kapitel med 4–6 produkter = 204 + 304 + 24 + 304 = 836 px → ett per sida, vilket är rätt.
 **Rot i två lager:** (a) dispositionen: 14 produkter på 7 typer är inte ett kapitelsortiment, det är ett grid med etiketter (kortet `import-disposition-by-data-shape`, "formen väljs av skörden"); (b) bandet: overlay-bandet (180 px) är förtjänat av volym, inte av en rubrik.
@@ -121,6 +124,9 @@ created: 2026-11-05
 **Bevis innan done:** Björk (14/7) → ≤ 3 produktsidor i stället för 7; goatlane (24 produkter, kapitel 1–6) → inga enproduktssidor; en katalog med 4–6 per kapitel paginerar oförändrat (golden-snapshot på `pages[]`, se reference_pagination_engine). WOW-grinden för R0 (förstavyn efter import ändras).
 **Utanför:** vad som ska ÖPPNA katalogen (`ur-chapter-order-is-publish-date`) står kvar som egen fråga. Kollektionsimporten (`ingest-collection-url-scope`, live) tar bort det värsta fallet för outreachen: 21 parfymer i ett kapitel.
 **End user:** en butik med få produkter per kategori får en tät, läsbar katalog på några sidor i stället för en sida per produkt, och en butik med fylliga kategorier får sina kapitel som förut.
+**Byggt 2026-11-05 (Opus, 09acc09 + remeasure-fix):** R1 live som `chapterHeaderStyle(row, ds)` i chapters.js, avgjord när sidan ritas mot kapitlets EGNA kort per rad (chapterStyles vinner, hjältekortet `first-in-category` räknas), med hela kapitlets storlek (`_chapterSize`, satt i CatalogPage där rubrikraden byggs). Hennes egen rubrikstil för ett kapitel vinner alltid. Textfärgen räknas mot den stil som ritas. Växel i kapitelinspektorn ("Kapitel som ryms på en rad får en enkel rubrik (sparar sidor)"), på för nya importer + generate (klient och planToSnapshot i paritet), av för befintliga kataloger. R2 fanns redan (`chunkByVisualRows` keep-with-next). R4 = `grid-partial-row-top-left` (klar).
+**Prodmätt på Björk:** växeln på → **7 produktsidor blev 4** (Scented Candles + Artefacts, Eau de Parfums, Body Treatments + Perfume Oils, Discovery set + Collab). 🔑 Första prodprovet stod kvar på 7 tills omladdning: `thinChapterHeader` saknades i pagineringens omätningssignatur (`formatSig` i DocumentPreview). Fixat; e2e `thin-chapters.spec.js` röd utan fixen (6 sidor kvar), grön med. Testet bevisar också Calles villkor: samma kapitel med 3 produkter får bandet tillbaka vid 2 per rad.
+**Kvar:** R0 (gruppera inte alls när kapitlen är tunna) är INTE byggd: tröskeln ska mätas på fixturbutikerna och den ändrar förstavyn efter import (WOW-grinden). Med R1 är behovet mindre (Björk 4 sidor); mät om R0 behövs. Känd lucka utanför kortet: en kapitelegen rubrikstil (`chapterStyles[k].categoryHeaderStyle`) är inte heller i omätningssignaturen i icke-kapitel-läget; mät före fix.
 
 ## ▶ PARKERAT TILL FABLE 2026-11-05 — två grundfrågor från Calle (tas i nästa session, på omdömesmodellen)
 

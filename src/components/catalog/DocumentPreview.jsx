@@ -348,7 +348,12 @@ export default function DocumentPreview({
   const reserveBottom = footerReserve + (band && band.edge === 'bottom' ? bandPx : 0);
   // Per-product Card↔Row format overrides change item heights, so the
   // paginators must re-measure when the map changes.
-  const formatSig = JSON.stringify(documentStyles?.productFormats || {});
+  // Allt som ändrar en rads HÖJD utan att vara en egen hook-parameter måste in
+  // här, annars mäts sidorna inte om. `thinChapterHeader` (R1) byter
+  // kapitelrubrikens stil; mätt i prod 2026-11-05: växeln slog om rubrikerna men
+  // sidorna stod kvar på 7 tills omladdning (sedan 4).
+  const formatSig = JSON.stringify(documentStyles?.productFormats || {})
+    + `|thin:${documentStyles?.thinChapterHeader || ''}`;
 
   // Always call all hooks (React rules of hooks)
   const tablePagination = usePagination({
