@@ -32,11 +32,17 @@ function countInspector(page) {
     if (!panel) return null;
     const vis = (e) => e.checkVisibility({ contentVisibilityAuto: true, visibilityProperty: true })
       && e.getBoundingClientRect().height > 0;
-    const controls = [...panel.querySelectorAll('button,select,input,[role=slider],summary')].filter(vis).length;
+    // Smulorna i rubrikraden är vägar, inte reglage: de räknas inte.
+    const controls = [...panel.querySelectorAll('button,select,input,[role=slider],summary')].filter((e) => vis(e) && !e.closest('[data-crumbs]')).length;
     let rows = 0;
     const w = document.createTreeWalker(panel, NodeFilter.SHOW_ELEMENT);
     let n;
+    // Rubrikraden är EN rad, också när den bär brödsmulor (kort
+    // `inspector-layer-ladder`): varje led är en egen knapp men raden är en.
+    const crumbs = panel.querySelector('[data-crumbs]');
+    if (crumbs && vis(crumbs)) rows += 1;
     while ((n = w.nextNode())) {
+      if (crumbs && crumbs.contains(n)) continue;
       const txt = [...n.childNodes].filter((c) => c.nodeType === 3).map((c) => c.textContent.trim()).join('').trim();
       if (txt && vis(n)) rows += 1;
     }
@@ -105,4 +111,45 @@ test('Kortets texter är hopfälld, summaryn säger läget, och allt finns kvar 
   await group.locator('summary').click();
   await expect(page.locator('[data-card-text="larger"]')).toBeVisible();
   await expect(page.locator('[data-seg="card-text-uniform"]')).toBeVisible();
+});
+
+// Kort `insp-section-body-declutter`: kategorirubrikens kropp var 49 rader /
+// 29 reglage / 3 stycken i rutnätet. Titel, Beskrivning, Produkterna och Gör
+// kapitlet mer är nu hopfällda grupper som bär läget i rubriken.
+test('en vald kategorirubrik ger en kort kropp: hopfällda grupper, inga stycken', async ({ page }) => {
+  await openDemoCatalog(page);
+  const select = page.locator('[data-group-by-select]');
+  await expect(select).toBeVisible({ timeout: 15_000 });
+  await select.selectOption(await select.locator('option').nth(1).getAttribute('value'));
+  const band = page.locator('[data-page] [data-role="sectionTitle"]').first();
+  await expect(band).toBeVisible({ timeout: 30_000 });
+  await band.scrollIntoViewIfNeeded();
+  await band.click({ force: true });
+  await expect(page.locator('[data-insp-section="sectionTitle"]')).toBeVisible({ timeout: 10_000 });
+
+  const c = await countInspector(page);
+  expect(c.rows, 'synliga textrader (före: 49)').toBeLessThanOrEqual(26);
+  // Fables mål var ≤ 16; mätt efter svepet: 18 = sju miniatyrer (hjälten),
+  // Stil/Uppgifter, tre växlar, Data-länken, fyra hopfällda grupper och
+  // Dölj-raden. Varje kvarvarande reglage är en egen handling; att nå 16
+  // kräver att en av dem flyttar (t.ex. Tunna kapitel in i Presentation).
+  expect(c.controls, 'synliga reglage (före: 29)').toBeLessThanOrEqual(18);
+  expect(c.helpers, 'inga synliga hjälpstycken (före: 3)').toEqual([]);
+
+  // Inget försvann: Titel fälls upp och bär sina reglage.
+  const title = page.locator('[data-insp-section="sectionTitle"]');
+  await expect(title.locator('summary')).toHaveText(/\d/);
+  await title.locator('summary').click();
+  await expect(title.locator('input[type="range"]')).toBeVisible();
+});
+
+// Kort `insp-helpers-to-title-sweep`: hjälpstyckena blev ⓘ/title — flyttade,
+// inte raderade.
+test('en vald produktbild visar inga hjälpstycken, förklaringen finns som title', async ({ page }) => {
+  await openDemoCatalog(page);
+  await page.locator('[data-page] [data-role="productImage"]').first().click({ force: true });
+  await expect(page.locator('[data-panel-title="selection"]')).toContainText(/·/, { timeout: 10_000 });
+  const c = await countInspector(page);
+  expect(c.helpers).toEqual([]);
+  await expect(page.locator('[data-hint-mark]').first()).toHaveAttribute('title', /.{20,}/);
 });

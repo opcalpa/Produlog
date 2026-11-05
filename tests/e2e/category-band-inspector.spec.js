@@ -236,5 +236,9 @@ test('en bildlös karaktär visar SKÄLET, inte en växel som inte gör något',
   // ignoreras tyst är kryssrutan som ljög (2026-08-28).
   await page.locator('[data-layout-picker="section-style"] [data-layout-option="rule"]').click();
   await expect(page.locator('[data-toggle="section-show-image"]')).toHaveCount(0, { timeout: 15_000 });
-  await expect(page.getByText(/bär ingen bild med avsikt|carries no image on purpose/i)).toBeVisible();
+  // Skälet står kvar, nu som en rad med ⓘ och hela förklaringen som title
+  // (kort `insp-section-body-declutter`: inga stycken i kroppen).
+  const why = page.locator('[data-section-imageless]');
+  await expect(why).toBeVisible();
+  await expect(why).toHaveAttribute('title', /bär ingen bild med avsikt|carries no image on purpose/i);
 });

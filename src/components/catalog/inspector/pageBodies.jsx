@@ -9,7 +9,7 @@ import LayoutPanel from '../LayoutPanel';
 import DocumentStylePanel from '../DocumentStylePanel';
 import {
   ROW, LABEL, FIELD, CHROME_HEAD,
-  ChromeSlider, ChromeToggle, ChromeSeg, ChromeColor, ChromeText,
+  ChromeSlider, ChromeToggle, ChromeSeg, ChromeColor, ChromeText, HintMark,
 } from '../panelControls';
 import { headerRuleInk } from '../CategoryHeader';
 
@@ -44,8 +44,8 @@ export function PageBody({ onSnapshot, layoutProps }) {
           <DocumentStylePanel scope="product" documentStyles={ds} onDocumentStyleChange={set} />
         </div>
 
-        <div className="pl-mono" style={{ fontSize: 9, color: 'var(--fg-4)', marginTop: 12, lineHeight: 1.5 }}>
-          {t("inspHelpProductPages")}
+        <div style={{ textAlign: 'right', marginTop: 10 }}>
+          <HintMark text={t('inspHelpProductPages')} />
         </div>
       </div>
     </div>
@@ -242,30 +242,28 @@ export function DividerBody({ single, scope, onSnapshot }) {
         </div>
       </div>
       <div style={ROW}>
-        <span style={LABEL}>{t('pgColorCaps')}</span>
+        <span className="pl-mono pl-caps" style={LABEL}>{t('pgColorCaps')}</span>
         <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
           <ColorField value={color} onChange={(hex) => set({ dividerColor: hex })} title={t('pgDividerColor')} />
           <input type="text" value={color} onChange={(e) => set({ dividerColor: e.target.value })} style={FIELD} />
         </div>
       </div>
       <div style={ROW}>
-        <span style={LABEL}>{t('pgThicknessCaps')}</span>
+        <span className="pl-mono pl-caps" style={LABEL}>{t('pgThicknessCaps')}</span>
         <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
           <input type="range" min={1} max={8} value={thickness} onChange={(e) => set({ dividerThickness: Number(e.target.value) })} style={{ flex: 1 }} />
           <span className="pl-mono" style={{ fontSize: 10, color: 'var(--fg-3)', width: 28, textAlign: 'right' }}>{thickness}px</span>
         </div>
       </div>
       <div style={ROW}>
-        <span style={LABEL}>{t('pgLengthCaps')}</span>
+        <span className="pl-mono pl-caps" style={LABEL}>{t('pgLengthCaps')}</span>
         <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
           <input type="range" min={16} max={800} value={Math.min(length, 800)} onChange={(e) => set({ dividerLength: Number(e.target.value) })} style={{ flex: 1 }} />
           <span className="pl-mono" style={{ fontSize: 10, color: 'var(--fg-3)', width: 32, textAlign: 'right' }}>{length}px</span>
         </div>
       </div>
-      <div className="pl-mono" style={{ fontSize: 9, color: 'var(--fg-4)', marginTop: 4, lineHeight: 1.5 }}>
-        {isOverride
-          ? t('pgDividerOverrideHint')
-          : t('pgDividerGlobalHint')}
+      <div style={{ textAlign: 'right', marginTop: 2 }}>
+        <HintMark text={isOverride ? t('pgDividerOverrideHint') : t('pgDividerGlobalHint')} />
       </div>
     </div>
   );
@@ -305,37 +303,35 @@ export function CardRuleBody({ single, scope, onSnapshot }) {
     <div style={{ padding: '14px 16px' }}>
       <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--fg-3)', marginBottom: 10 }}>{t('roleDivider')}</div>
       <div style={ROW}>
-        <span style={LABEL}>{t('pgColorCaps')}</span>
+        <span className="pl-mono pl-caps" style={LABEL}>{t('pgColorCaps')}</span>
         <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
           <ColorField value={color} onChange={(hex) => set({ cardRuleColor: hex }, { background: hex })} title={t('pgDividerColor')} />
           <input type="text" value={color} onChange={(e) => set({ cardRuleColor: e.target.value }, { background: e.target.value })} style={FIELD} />
         </div>
       </div>
       <div style={ROW}>
-        <span style={LABEL}>{t('pgThicknessCaps')}</span>
+        <span className="pl-mono pl-caps" style={LABEL}>{t('pgThicknessCaps')}</span>
         <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
           <input type="range" min={1} max={8} value={thickness} onChange={(e) => set({ cardRuleThickness: Number(e.target.value) }, { height: Number(e.target.value) })} style={{ flex: 1 }} />
           <span className="pl-mono" style={{ fontSize: 10, color: 'var(--fg-3)', width: 28, textAlign: 'right' }}>{thickness}px</span>
         </div>
       </div>
       <div style={ROW}>
-        <span style={LABEL}>{t('pgLengthCaps')}</span>
+        <span className="pl-mono pl-caps" style={LABEL}>{t('pgLengthCaps')}</span>
         <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
           <input type="range" min={8} max={200} value={Math.min(length, 200)} onChange={(e) => set({ cardRuleLength: Number(e.target.value) }, { width: Number(e.target.value) })} style={{ flex: 1 }} />
           <span className="pl-mono" style={{ fontSize: 10, color: 'var(--fg-3)', width: 32, textAlign: 'right' }}>{length}px</span>
         </div>
       </div>
       <div style={ROW}>
-        <span style={LABEL}>{t('s3Opacity')}</span>
+        <span className="pl-mono pl-caps" style={LABEL}>{t('s3Opacity')}</span>
         <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
           <input type="range" min={10} max={100} value={Math.round(opacity * 100)} onChange={(e) => set({ cardRuleOpacity: Number(e.target.value) / 100 }, { opacity: Number(e.target.value) / 100 })} style={{ flex: 1 }} />
           <span className="pl-mono" style={{ fontSize: 10, color: 'var(--fg-3)', width: 32, textAlign: 'right' }}>{Math.round(opacity * 100)}%</span>
         </div>
       </div>
-      <div className="pl-mono" style={{ fontSize: 9, color: 'var(--fg-4)', marginTop: 4, lineHeight: 1.5 }}>
-        {isOverride
-          ? t('pgDividerOverrideHint')
-          : t('pgDividerGlobalHint')}
+      <div style={{ textAlign: 'right', marginTop: 2 }}>
+        <HintMark text={isOverride ? t('pgDividerOverrideHint') : t('pgDividerGlobalHint')} />
       </div>
     </div>
   );

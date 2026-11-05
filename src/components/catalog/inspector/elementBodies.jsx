@@ -21,7 +21,7 @@ import useImageLookup from '../../../hooks/useImageLookup';
 import { effectiveChapterStyles } from '../../../lib/chapters';
 import { flipCandidates } from '../../../lib/chapterFlips';
 import {
-  ROW, LABEL, FIELD, FONT_TRIGGER, CHROME_HEAD, ChromeToggle, ChromeSeg,
+  ROW, LABEL, FIELD, FONT_TRIGGER, CHROME_HEAD, ChromeToggle, ChromeSeg, HintMark,
 } from '../panelControls';
 import { FONT_WEIGHTS, preloadAllFonts } from '../../../hooks/useGoogleFonts';
 import {
@@ -541,7 +541,7 @@ export function FreeElementBody({ single, onSnapshot }) {
 // papper), men det bär igenkänningen från galleriet. Beslutsunderlaget med tre
 // namngivningar ligger i Design/chapter-flip-decisions.html — byt rad 1/2 här
 // om Calle väljer annat.
-function ChapterFlips({ value, onSnapshot }) {
+function ChapterFlips({ value, onSnapshot, folded = false }) {
   const t = useT();
   const headers = useTableStore((s) => s.headers);
   const documentStyles = useCatalogPageStore((s) => s.documentStyles);
@@ -578,11 +578,13 @@ function ChapterFlips({ value, onSnapshot }) {
     setDocumentStyle({ chapterStyles: next });
   }
 
-  return (
-    <div style={{ marginTop: 14, marginBottom: 4 }}>
-      <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--fg-3)', marginBottom: 8 }}>
-        {t('inspChapterFlip')}
-      </div>
+  const body = (
+    <div style={{ marginTop: folded ? 4 : 14, marginBottom: 4 }}>
+      {!folded && (
+        <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--fg-3)', marginBottom: 8 }}>
+          {t('inspChapterFlip')}
+        </div>
+      )}
       <div style={{ display: 'flex', flexDirection: 'column', gap: 7 }}>
         {candidates.map((c) => (
           <button
@@ -593,7 +595,7 @@ function ChapterFlips({ value, onSnapshot }) {
               background: 'transparent', border: '1px solid var(--rule-2)', borderRadius: 8,
               padding: '8px 9px', color: 'var(--fg)', cursor: 'pointer', font: 'inherit',
             }}
-            title={c.axes.join(' · ')}
+            title={folded ? `${t(c.descKey)} (${c.axes.join(' · ')})` : c.axes.join(' · ')}
           >
             <FlipThumb patch={c.patch} />
             <span style={{ minWidth: 0 }}>
@@ -601,7 +603,7 @@ function ChapterFlips({ value, onSnapshot }) {
                   den gör under — inte "3 per rad · 1:1". Namnet är det man
                   känner igen från tryck; siffrorna är Inspektorns sak. */}
               <span style={{ fontSize: 12, lineHeight: 1.3, display: 'block' }}>{t(c.labelKey)}</span>
-              <span style={{ fontSize: 10.5, color: 'var(--fg-2)', lineHeight: 1.35, display: 'block' }}>{t(c.descKey)}</span>
+              {!folded && <span style={{ fontSize: 10.5, color: 'var(--fg-2)', lineHeight: 1.35, display: 'block' }}>{t(c.descKey)}</span>}
             </span>
           </button>
         ))}
@@ -620,6 +622,8 @@ function ChapterFlips({ value, onSnapshot }) {
       )}
     </div>
   );
+  if (!folded) return body;
+  return <InspFold id="chapterFlip" label={t('inspChapterFlip')}>{body}</InspFold>;
 }
 
 // Miniatyr av formen — visar dispositionen innan man klickar. Kostar 42 px av
@@ -774,10 +778,8 @@ export function SectionBody({ single, onSnapshot, onEditData }) {
 
   return (
     <div style={{ flex: 1, overflow: 'auto', padding: 16 }}>
-      <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--fg-3)', marginBottom: 6 }}>{isSub ? t('elSubCategory') : t('elMainCategory')}</div>
-      <div style={{ padding: '8px 10px', background: 'var(--bg-3)', border: '1px solid var(--rule-2)', fontSize: 13, color: 'var(--fg)', marginBottom: 16, wordBreak: 'break-word' }}>
-        {value}
-      </div>
+      {/* Namnet står redan på domraden ovanför (och nivån i rubrikraden), så
+          kroppen upprepar det inte (kort `insp-section-body-declutter`). */}
 
       {/* ORDNINGEN ÄR OMKASTAD MED FLIT (Calles goatlane-test 2026-09-01).
           Panelen ledde med sektionens PRODUKT-kontroller (Cards/Rows, "Gör
@@ -821,8 +823,8 @@ export function SectionBody({ single, onSnapshot, onEditData }) {
           rad, så den följer varje layoutbyte. Bara där den gör något: ett
           huvudkapitel med ett bildband, i kort-renderarna. */}
       {!isSub && !isTableRenderer && ['overlay', 'banner', 'editorial'].includes(activeBand) && (
-        <div data-thin-chapters style={{ margin: '4px 0 8px' }}>
-          <ChromeToggle label={t('elThinChapters')} on={documentStyles?.thinChapterHeader === 'inline'}
+        <div data-thin-chapters style={{ margin: '4px 0 8px' }} title={t('elThinChapters')}>
+          <ChromeToggle label={t('elThinChaptersShort')} on={documentStyles?.thinChapterHeader === 'inline'}
             onChange={(v) => { onSnapshot?.(); setDocumentStyle({ thinChapterHeader: v ? 'inline' : 'band' }); }} />
         </div>
       )}
@@ -848,8 +850,9 @@ export function SectionBody({ single, onSnapshot, onEditData }) {
           behandlingarna omöjliga att skilja åt. Alltså blockeras växeln, med
           skälet synligt — samma prejudikat som `full-page` i tabell-läget. */}
       {imagelessBand ? (
-        <div className="pl-mono" style={{ fontSize: 9, color: 'var(--fg-4)', margin: '2px 0 10px', lineHeight: 1.5 }}>
-          {t('elImagelessHint')}
+        <div style={ROW} title={t('elImagelessHint')} data-section-imageless>
+          <span className="pl-mono pl-caps" style={LABEL}>{t('elShowImage')}</span>
+          <span className="pl-mono" style={{ fontSize: 10, color: 'var(--fg-4)' }}>{t('elImagelessShort')} ⓘ</span>
         </div>
       ) : (
         <ChromeToggle
@@ -870,38 +873,6 @@ export function SectionBody({ single, onSnapshot, onEditData }) {
         on={grouping.showDescription !== false}
         onChange={(v) => setGrouping({ showDescription: v })}
       />
-      {/* DÖLJ RUBRIKERNA (Calle 2026-11-03: "snabbt kunna Hide hela
-          category-indelningen"). En knapp, inte en växel: när rubriken försvinner
-          försvinner också objektet man står på, så en växel här hade aldrig gått
-          att slå på igen. Vägen tillbaka bor i Gruppera efter, och notisen
-          säger var. Dölja ≠ avgruppera — ordningen i kapitel står kvar. */}
-      <button
-        type="button"
-        data-section-hide-headers
-        onClick={() => {
-          setGrouping(isSub ? { showSecondaryHeader: false } : { showPrimaryHeader: false });
-          // Nästa steg ÅT henne, inte ett råd: objektet hon stod på finns inte
-          // längre, så markeringen flyttas till produktsidorna och Gruppera
-          // efter fälls upp — där Rubrik-knappen tar tillbaka dem. Utan det
-          // fälldes inspektorn ihop och vägen tillbaka var en text att minnas.
-          useCatalogSelectionStore.getState().select('page::page', 'page');
-          setTimeout(() => {
-            const g = document.getElementById('style-section-groupby');
-            if (g && !g.querySelector('[data-groupby-header]')) g.querySelector('button')?.click();
-            g?.scrollIntoView?.({ block: 'nearest' });
-          }, 80);
-          notice(t('elHideHeadersDone'));
-        }}
-        className="pl-mono"
-        style={{
-          display: 'block', width: '100%', textAlign: 'left', marginBottom: 10,
-          fontSize: 10, color: 'var(--fg-2)', background: 'transparent',
-          border: '1px solid var(--rule-2)', padding: '6px 8px', cursor: 'pointer',
-        }}
-      >
-        {isSub ? t('elHideSubHeaders') : t('elHideMainHeaders')}
-      </button>
-
       {/* VÄXELN SÄGER "VISA" — MEN VAR SKRIVS DET? (Calle 2026-09-02.)
           Bilden och beskrivningen går redan att byta och skriva: DATA-fliken en
           rad ovanför bär hela CategoryRowInspector (bild, beskrivning, namn).
@@ -915,6 +886,7 @@ export function SectionBody({ single, onSnapshot, onEditData }) {
           type="button"
           onClick={onEditData}
           data-section-edit-data
+          title={`${t('elSectionEditsPre', isSub ? t('elCatHeaderSub') : t('elCatHeaderMain'))} ${t('navTables')} ${t('elSectionEditsPost')}`}
           className="pl-mono"
           style={{
             display: 'block', width: '100%', textAlign: 'left', marginBottom: 10,
@@ -926,7 +898,7 @@ export function SectionBody({ single, onSnapshot, onEditData }) {
         </button>
       )}
 
-      <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--fg-3)', marginBottom: 6, marginTop: 14 }}>{t('s3Title')}</div>
+      <InspFold id="sectionTitle" label={t('s3Title')} state={`${String(family).split(',')[0].replace(/["']/g, '')} ${size}`}>
 
       <div style={ROW}>
         <span className="pl-mono pl-caps" style={LABEL}>{t('s3Family')}</span>
@@ -952,13 +924,13 @@ export function SectionBody({ single, onSnapshot, onEditData }) {
           <ColorField value={/^#[0-9a-f]{6}$/i.test(color) ? color : '#1a1a1a'} onChange={(hex) => setKey('Color', hex)} title={t('s3TextColor')} />
           <input value={color} onChange={(e) => setKey('Color', e.target.value)}
             className="pl-mono" style={FIELD} />
+          {/* Kontrastvakten vände färgen: en ⓘ, inte ett stycke. */}
+          {shownColor !== color && (
+            <span data-section-color-flipped title={t('elColorFlipped', shownColor)}
+              className="pl-mono" style={{ fontSize: 11, color: 'var(--fg-3)', cursor: 'help', flexShrink: 0 }}>ⓘ</span>
+          )}
         </div>
       </div>
-      {shownColor !== color && (
-        <div data-section-color-flipped className="pl-mono" style={{ fontSize: 9, color: 'var(--fg-4)', margin: '-4px 0 10px', lineHeight: 1.5 }}>
-          {t('elColorFlipped', shownColor)}
-        </div>
-      )}
 
       {bandPaints ? (
         <div style={ROW}>
@@ -970,12 +942,14 @@ export function SectionBody({ single, onSnapshot, onEditData }) {
           </div>
         </div>
       ) : (
-        <div data-section-no-band className="pl-mono" style={{ fontSize: 9, color: 'var(--fg-4)', margin: '0 0 10px', lineHeight: 1.5 }}>
-          {t('elBandNoBg')}
+        <div data-section-no-band style={ROW} title={t('elBandNoBg')}>
+          <span className="pl-mono pl-caps" style={LABEL}>{t('elBg')}</span>
+          <span className="pl-mono" style={{ fontSize: 10, color: 'var(--fg-4)' }}>{t('elBandNoBgShort')} ⓘ</span>
         </div>
       )}
+      </InspFold>
 
-      <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--fg-3)', marginBottom: 6, marginTop: 14 }}>{t('s3Description')}</div>
+      <InspFold id="sectionDesc" label={t('s3Description')} state={`${String(descFamily).split(',')[0].replace(/["']/g, '')} ${descSize}`}>
 
       <div style={ROW}>
         <span className="pl-mono pl-caps" style={LABEL}>{t('s3Family')}</span>
@@ -1004,21 +978,73 @@ export function SectionBody({ single, onSnapshot, onEditData }) {
             className="pl-mono" style={FIELD} />
         </div>
       </div>
+      </InspFold>
 
       {/* Sektionens PRODUKTER — allt nedanför gäller det som visas UNDER
           bandet, inte bandet självt. Rubriken säger det, så gränsen syns. */}
-      <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--fg-3)', marginBottom: 6, marginTop: 18 }}>{t('elSectionProducts')}</div>
-      <SectionFormatControl value={value} onSnapshot={onSnapshot} />
+      <InspFold id="sectionProducts" label={t('elSectionProducts')}>
+        <SectionFormatControl value={value} onSnapshot={onSnapshot} />
+      </InspFold>
 
       {/* "Gör kapitlet mer →" — kapitlets FORM byts, identiteten rörs aldrig.
           Bara på primära kapitel: underkategorier ärver sitt kapitels form
           (beslut (d), Calle 2026-08-26). */}
-      {!isSub && <ChapterFlips value={value} onSnapshot={onSnapshot} />}
+      {!isSub && <ChapterFlips value={value} onSnapshot={onSnapshot} folded />}
 
-      <div className="pl-mono" style={{ fontSize: 10, color: 'var(--fg-4)', marginTop: 14, lineHeight: 1.55 }}>
-        {t('elSectionEditsPre', isSub ? t('elCatHeaderSub') : t('elCatHeaderMain'))} <strong>{t('navTables')}</strong> {t('elSectionEditsPost')}
-      </div>
+      {/* DÖLJ RUBRIKERNA (Calle 2026-11-03: "snabbt kunna Hide hela
+          category-indelningen"). En knapp, inte en växel: när rubriken försvinner
+          försvinner också objektet man står på, så en växel här hade aldrig gått
+          att slå på igen. Vägen tillbaka bor i Gruppera efter, och notisen
+          säger var. Dölja ≠ avgruppera — ordningen i kapitel står kvar. */}
+      <button
+        type="button"
+        data-section-hide-headers
+        onClick={() => {
+          setGrouping(isSub ? { showSecondaryHeader: false } : { showPrimaryHeader: false });
+          // Nästa steg ÅT henne, inte ett råd: objektet hon stod på finns inte
+          // längre, så markeringen flyttas till produktsidorna och Gruppera
+          // efter fälls upp — där Rubrik-knappen tar tillbaka dem. Utan det
+          // fälldes inspektorn ihop och vägen tillbaka var en text att minnas.
+          useCatalogSelectionStore.getState().select('page::page', 'page');
+          setTimeout(() => {
+            const g = document.getElementById('style-section-groupby');
+            if (g && !g.querySelector('[data-groupby-header]')) g.querySelector('button')?.click();
+            g?.scrollIntoView?.({ block: 'nearest' });
+          }, 80);
+          notice(t('elHideHeadersDone'));
+        }}
+        className="pl-mono"
+        style={{
+          display: 'block', width: '100%', textAlign: 'left', marginTop: 14,
+          fontSize: 10, color: 'var(--fg-3)', background: 'transparent',
+          border: 0, padding: '2px 0', cursor: 'pointer',
+        }}
+      >
+        {isSub ? t('elHideSubHeaders') : t('elHideMainHeaders')}
+      </button>
     </div>
+  );
+}
+
+// 🔑 HOPFÄLLD GRUPP SOM MINNS (kort `insp-section-body-declutter`): summaryn
+// bär läget ("Lora 22"), så man ser om den är rörd utan att öppna den. Öppet
+// läge i useUiPrefsStore.inspectorOpenSections — samma minne som Kortets texter.
+function InspFold({ id, label, state, children }) {
+  const openMap = useUiPrefsStore((st) => st.inspectorOpenSections);
+  const setPref = useUiPrefsStore((st) => st.setPref);
+  const open = !!openMap?.[id];
+  return (
+    <details
+      data-insp-section={id}
+      open={open}
+      onToggle={(e) => { const v = e.currentTarget.open; if (v !== open) setPref('inspectorOpenSections', { ...(openMap || {}), [id]: v }); }}
+      style={{ margin: '6px 0 0', borderTop: '1px solid var(--rule)' }}
+    >
+      <summary className="pl-mono pl-caps" style={{ ...CHROME_HEAD, cursor: 'pointer', listStyle: 'revert', margin: 0, padding: '9px 0' }}>
+        {state ? `${label} · ${state}` : label}
+      </summary>
+      <div style={{ paddingBottom: 8 }}>{children}</div>
+    </details>
   );
 }
 
@@ -1105,9 +1131,8 @@ export function TextBody({ single, extraIds = [], scope, hasOverride, onSnapshot
         {role === 'productName' && isOverride && (
           <>
             <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--fg-3)', marginBottom: 10 }}>{t('elCardSize')}</div>
-            <CardFeaturedControl ids={ids} onSnapshot={onSnapshot} />
-            <div className="pl-mono" style={{ fontSize: 9, color: 'var(--fg-4)', margin: '0 0 16px', lineHeight: 1.5 }}>
-              {t('elFeatureCard', ids.length > 1 ? t('elNSelected', ids.length) : '')}
+            <div title={t('elFeatureCard', ids.length > 1 ? t('elNSelected', ids.length) : '')} style={{ marginBottom: 12 }}>
+              <CardFeaturedControl ids={ids} onSnapshot={onSnapshot} />
             </div>
           </>
         )}
@@ -1393,15 +1418,14 @@ export function ImageBody({ single, extraIds = [], scope, hasOverride, onSnapsho
           // "Just this" in the visual grid = make THIS card bigger (featured).
           // A single image can't have its own width without spanning cells.
           <>
-            <CardFeaturedControl ids={ids} onSnapshot={onSnapshot} />
-            <div className="pl-mono" style={{ fontSize: 9, color: 'var(--fg-4)', marginTop: -2, lineHeight: 1.5 }}>
-              {t('elFeatureCard', ids.length > 1 ? t('elNSelected', ids.length) : '')}
+            <div title={t('elFeatureCard', ids.length > 1 ? t('elNSelected', ids.length) : '')} style={{ marginBottom: 12 }}>
+              <CardFeaturedControl ids={ids} onSnapshot={onSnapshot} />
             </div>
           </>
         ) : (
           <>
-            <div style={ROW}>
-              <span className="pl-mono pl-caps" style={LABEL}>{t('s3Size')}</span>
+            <div style={ROW} title={`${t('elCatalogWideGridPre')} ${t('elJustThis')} ${t('elFeatureOneCard')}`}>
+              <span className="pl-mono pl-caps" style={LABEL}>{t('s3Size')}<HintMark text={`${t('elCatalogWideGridPre')} ${t('elJustThis')} ${t('elFeatureOneCard')}`} /></span>
               <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                 {/* Higher slider = bigger image = fewer columns (value = 7 − cardsPerRow). */}
                 <input type="range" min={1} max={6} step={1} value={7 - cpr}
@@ -1409,9 +1433,6 @@ export function ImageBody({ single, extraIds = [], scope, hasOverride, onSnapsho
                   style={{ flex: 1, accentColor: 'var(--accent)' }} />
                 <span className="pl-mono" style={{ fontSize: 11, width: 42, textAlign: 'right' }}>{cpr}/row</span>
               </div>
-            </div>
-            <div className="pl-mono" style={{ fontSize: 9, color: 'var(--fg-4)', marginTop: -2, lineHeight: 1.5 }}>
-              {t('elCatalogWideGridPre')} <span style={{ color: 'var(--warn)' }}>{t('elJustThis')}</span> {t('elFeatureOneCard')}
             </div>
           </>
         )}
@@ -1515,14 +1536,11 @@ export function LogoBody({ single, hasOverride, onSnapshot, onReplaceImage }) {
   return (
     <div style={{ flex: 1, overflow: 'auto' }}>
       <div style={{ padding: 16 }}>
-        <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--fg-3)', marginBottom: 10 }}>{t('s3Source')}</div>
-        <button onClick={() => onReplaceImage?.(single.id, 'pageLogo')} className="pl-mono pl-caps"
+        <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--fg-3)', marginBottom: 10 }}>{t('s3Source')}<HintMark text={swapped ? t('elCustomLogoSet') : t('elShowingBrandLogo')} /></div>
+        <button onClick={() => onReplaceImage?.(single.id, 'pageLogo')} title={swapped ? t('elCustomLogoSet') : t('elShowingBrandLogo')} className="pl-mono pl-caps"
           style={{ fontSize: 10, width: '100%', padding: 9, cursor: 'pointer', background: 'transparent', color: 'var(--fg)', border: '1px solid var(--rule-2)' }}>
           {swapped ? t('elReplaceLogo') : t('elUseDifferentLogo')}
         </button>
-        <div className="pl-mono" style={{ fontSize: 9, color: 'var(--fg-4)', marginTop: 8, lineHeight: 1.5 }}>
-          {swapped ? t('elCustomLogoSet') : t('elShowingBrandLogo')}
-        </div>
 
         <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--fg-3)', margin: '16px 0 10px' }}>{t('s3Size')}</div>
         <div style={ROW}>
@@ -1749,9 +1767,8 @@ export function CardBody({ single, extraIds = [], scope, hasOverride, onSnapshot
         </div>
 
         <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--fg-3)', marginBottom: 10 }}>{t('s3Size')}</div>
-        <CardFeaturedControl ids={ids} onSnapshot={onSnapshot} />
-        <div className="pl-mono" style={{ fontSize: 9, color: 'var(--fg-4)', margin: '0 0 16px', lineHeight: 1.5 }}>
-          {t('elFeatureCard', ids.length > 1 ? t('elNSelected', ids.length) : '')}
+        <div title={t('elFeatureCard', ids.length > 1 ? t('elNSelected', ids.length) : '')} style={{ marginBottom: 12 }}>
+          <CardFeaturedControl ids={ids} onSnapshot={onSnapshot} />
         </div>
 
         <CardTextGroup scope={scope} ds={ds} ov={ov} setDs={setDs} setOv={setOv} onSnapshot={onSnapshot} clearBoth={clearText} />

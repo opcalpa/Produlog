@@ -5,7 +5,7 @@ import useCatalogPageStore from '../../../store/useCatalogPageStore';
 import useTableStore from '../../../store/useTableStore';
 import useProfileStore from '../../../store/useProfileStore';
 import useProfileDrawer from '../../../store/useProfileDrawer';
-import { ROW, LABEL, FIELD, CHROME_HEAD } from '../panelControls';
+import { ROW, LABEL, FIELD, HintMark } from '../panelControls';
 import { COVER_COMPANY_OBJECTS, COVER_SOCIAL_OBJECTS } from '../../../lib/coverObjects';
 import { pickRenderer } from '../../../lib/layoutNormalize';
 import { roleLabel, rowIdFromElementId, categoryRowIds, cardIdOf, findFreeElement } from './helpers';
@@ -127,9 +127,9 @@ export function PositionControl({ single, onSnapshot }) {
   );
   return (
     <div style={{ padding: '14px 16px', borderTop: '1px solid var(--rule)' }}>
-      <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--fg-3)', marginBottom: 8 }}>{t('s3Position')}</div>
+      <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--fg-3)', marginBottom: 8 }}>{t('s3Position')}<HintMark text={t('ctlDragHint')} /></div>
       <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 8 }}>
-        <div style={{ display: 'flex', gap: 4 }}>
+        <div style={{ display: 'flex', gap: 4 }} title={t('ctlDragHint')}>
           <NudgeBtn label="←" onClick={() => nudge(-1, 0)} title={t('alignLeft')} />
           <NudgeBtn label="→" onClick={() => nudge(1, 0)} title={t('alignRight')} />
           <NudgeBtn label="↑" onClick={() => nudge(0, -1)} title={t('alignTop')} />
@@ -142,9 +142,6 @@ export function PositionControl({ single, onSnapshot }) {
           style={{ flex: 1, height: 24, cursor: 'pointer', background: 'var(--bg-3)', color: 'var(--fg)', border: '1px solid var(--rule-2)', fontSize: 9 }}>{t('ctlCenterH')}</button>
         <button onClick={() => centerOn('y')} title={t('ctlCenterVTitle')} className="pl-mono pl-caps"
           style={{ flex: 1, height: 24, cursor: 'pointer', background: 'var(--bg-3)', color: 'var(--fg)', border: '1px solid var(--rule-2)', fontSize: 9 }}>{t('ctlCenterV')}</button>
-      </div>
-      <div className="pl-mono" style={{ fontSize: 9, color: 'var(--fg-4)', marginBottom: moved ? 8 : 0, lineHeight: 1.5 }}>
-        {t('ctlDragHint')}
       </div>
       {moved && (
         <button onClick={reset} className="pl-mono pl-caps"
@@ -336,45 +333,67 @@ export function ContactFieldsControl({ single, onSnapshot }) {
   // big for inline, so it links out to the Profile drawer.
   // Plain function (not a nested component) so the inline input keeps focus
   // across re-renders — a `<Row/>` element would remount on every keystroke.
+  // 🔑 BARA DET SOM ÄR PÅ SOM RADER (kort `insp-contact-fields-fold`). Förut
+  // listades alla tolv fält med egen Av/På, åtta av dem "· tom": 53 rader för
+  // ett block som visar tre saker. Nu: de påslagna som rader (namn · värde · ×)
+  // och en meny för resten. Varje fält går fortfarande att slå på/av, inom ett
+  // klick.
   const row = (source, label) => {
-    const on = !!coverFields[source];
-    const hasValue = !!profile[source];
     const isAddress = source === 'companyAddress';
     return (
-      <div key={source} style={{ marginBottom: 6 }}>
-        <button onClick={() => toggle(source, !on)} className="pl-mono"
-          style={{
-            display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8,
-            width: '100%', padding: '6px 8px', fontSize: 11, cursor: 'pointer', textAlign: 'left',
-            background: on ? 'var(--bg-3)' : 'transparent', color: on ? 'var(--fg)' : 'var(--fg-3)',
-            border: '1px solid ' + (on ? 'var(--accent)' : 'var(--rule-2)'),
-          }}>
-          <span>{label}{!hasValue && <span style={{ color: 'var(--fg-4)', marginLeft: 6 }}>{t('ctlEmpty')}</span>}</span>
-          <span className="pl-caps" style={{ fontSize: 9, color: on ? 'var(--accent)' : 'var(--fg-4)' }}>{on ? t('ctlOn') : t('ctlOff')}</span>
-        </button>
-        {on && (isAddress ? (
+      <div key={source} data-contact-field={source} style={{ marginBottom: 8 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+          <span className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--fg-3)', flex: 1 }}>{label}</span>
+          <button onClick={() => toggle(source, false)} title={t('ctlContactRemove', label)} aria-label={t('ctlContactRemove', label)}
+            data-contact-remove={source} className="pl-mono"
+            style={{ width: 20, height: 20, fontSize: 12, lineHeight: 1, cursor: 'pointer', background: 'transparent', color: 'var(--fg-3)', border: 0 }}>×</button>
+        </div>
+        {isAddress ? (
           <button onClick={openProfile} className="pl-mono"
-            style={{ marginTop: 4, fontSize: 9, color: 'var(--accent)', background: 'transparent', border: 0, cursor: 'pointer', padding: '0 2px' }}>
+            style={{ marginTop: 2, fontSize: 9, color: 'var(--accent)', background: 'transparent', border: 0, cursor: 'pointer', padding: '0 2px' }}>
             {t('ctlEditAddress')}
           </button>
         ) : (
           <input type="text" value={profile[source] || ''} placeholder={t('ctlYourField', label.toLowerCase())}
             onChange={(e) => { onSnapshot?.(); setField(source, e.target.value); }}
-            style={{ ...FIELD, marginTop: 4 }} />
-        ))}
+            style={{ ...FIELD, marginTop: 2 }} />
+        )}
       </div>
     );
   };
 
+  const all = [...COVER_COMPANY_OBJECTS, ...COVER_SOCIAL_OBJECTS];
+  const onFields = all.filter((o) => !!coverFields[o.source]);
+  const offCompany = COVER_COMPANY_OBJECTS.filter((o) => !coverFields[o.source]);
+  const offSocial = COVER_SOCIAL_OBJECTS.filter((o) => !coverFields[o.source]);
+  const optLabel = (o) => (profile[o.source] ? o.label : `${o.label} ${t('ctlContactFillInBrand')}`);
+
   return (
     <div style={{ padding: '14px 16px', borderBottom: '1px solid var(--rule)' }}>
-      <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--fg-3)', marginBottom: 8 }}>{t('ctlCompanyDetails')}</div>
-      {COVER_COMPANY_OBJECTS.map((o) => row(o.source, o.label))}
-      <div className="pl-mono pl-caps" style={{ ...CHROME_HEAD, marginTop: 12 }}>{t('ctlSocial')}</div>
-      {COVER_SOCIAL_OBJECTS.map((o) => row(o.source, o.label))}
-      <div className="pl-mono" style={{ fontSize: 9, color: 'var(--fg-4)', marginTop: 8, lineHeight: 1.5 }}>
-        {t('ctlContactHint')}
-      </div>
+      <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--fg-3)', marginBottom: 8 }}>{t('ctlContactShown')}</div>
+      {onFields.map((o) => row(o.source, o.label))}
+      {(offCompany.length > 0 || offSocial.length > 0) && (
+        <select
+          data-contact-add
+          value=""
+          title={t('ctlContactHint')}
+          onChange={(e) => { if (e.target.value) toggle(e.target.value, true); }}
+          className="pl-mono"
+          style={{ ...FIELD, marginTop: onFields.length ? 4 : 0, cursor: 'pointer' }}
+        >
+          <option value="">{t('ctlContactAdd')}</option>
+          {offCompany.length > 0 && (
+            <optgroup label={t('ctlCompanyDetails')}>
+              {offCompany.map((o) => <option key={o.source} value={o.source}>{optLabel(o)}</option>)}
+            </optgroup>
+          )}
+          {offSocial.length > 0 && (
+            <optgroup label={t('ctlSocial')}>
+              {offSocial.map((o) => <option key={o.source} value={o.source}>{optLabel(o)}</option>)}
+            </optgroup>
+          )}
+        </select>
+      )}
     </div>
   );
 }
@@ -419,9 +438,9 @@ export function FreeElementPosition({ single, onSnapshot }) {
   );
   return (
     <div style={{ padding: '14px 16px', borderTop: '1px solid var(--rule)' }}>
-      <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--fg-3)', marginBottom: 8 }}>{t('s3Position')}</div>
+      <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--fg-3)', marginBottom: 8 }}>{t('s3Position')}<HintMark text={t('ctlDragHint')} /></div>
       <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 8 }}>
-        <div style={{ display: 'flex', gap: 4 }}>
+        <div style={{ display: 'flex', gap: 4 }} title={t('ctlDragHint')}>
           <NudgeBtn label="←" onClick={() => nudge(-1, 0)} title={t('alignLeft')} />
           <NudgeBtn label="→" onClick={() => nudge(1, 0)} title={t('alignRight')} />
           <NudgeBtn label="↑" onClick={() => nudge(0, -1)} title={t('alignTop')} />
@@ -434,9 +453,6 @@ export function FreeElementPosition({ single, onSnapshot }) {
           style={{ flex: 1, height: 24, cursor: 'pointer', background: 'var(--bg-3)', color: 'var(--fg)', border: '1px solid var(--rule-2)', fontSize: 9 }}>{t('ctlCenterH')}</button>
         <button onClick={() => center('y')} title={t('ctlCenterVTitle')} className="pl-mono pl-caps"
           style={{ flex: 1, height: 24, cursor: 'pointer', background: 'var(--bg-3)', color: 'var(--fg)', border: '1px solid var(--rule-2)', fontSize: 9 }}>{t('ctlCenterV')}</button>
-      </div>
-      <div className="pl-mono" style={{ fontSize: 9, color: 'var(--fg-4)', marginTop: 8, lineHeight: 1.5 }}>
-        {t('ctlDragHint')}
       </div>
     </div>
   );

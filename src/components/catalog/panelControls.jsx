@@ -13,6 +13,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import ColorField from './ColorField';
+import useUiPrefsStore from '../../store/useUiPrefsStore';
 
 // Panel popover — dropdown menus opened from inside the (often narrow) left
 // panel or Inspector. Portals to <body> at a fixed position clamped to the
@@ -102,6 +103,18 @@ export function ChromeSlider({ label, value, min, max, step = 1, suffix = 'px', 
 // knappens egen text är bara "On"/"Off", och etiketten är ett SYSKON — alltså
 // har växeln inget tillgängligt namn att söka på. Smoke blev röd 2026-08-27 på
 // just textfästen.
+// Hjälptext flyttas, raderas aldrig (ui-proffs 16, kort
+// `insp-helpers-to-title-sweep`): ett stycke som förklarar ett reglage blir en ⓘ
+// med texten som title, så panelen läses på en gång och förklaringen finns kvar
+// en hovring bort.
+export function HintMark({ text, style }) {
+  if (!text) return null;
+  return (
+    <span data-hint-mark title={text} aria-label={text} role="img" className="pl-mono"
+      style={{ cursor: 'help', color: 'var(--fg-4)', marginLeft: 6, textTransform: 'none', fontSize: 11, ...style }}>ⓘ</span>
+  );
+}
+
 export function ChromeToggle({ label, on, onChange, testId }) {
   return (
     <div style={ROW}>
@@ -202,16 +215,30 @@ export function requestOpenStyleGroup(id) {
 }
 
 export function StyleGroup({ id, label, defaultOpen = false, children, ...rest }) {
-  const [open, setOpen] = useState(() => {
+  // Öppet läge MINNS (kort `insp-page-groups-remember-open`): byter man
+  // markering eller laddar om ska det man fällt upp stå kvar uppfällt. Samma
+  // minne som Kortets texter (useUiPrefsStore.inspectorOpenSections), nyckel = id.
+  const openMap = useUiPrefsStore((st) => st.inspectorOpenSections);
+  const setPref = useUiPrefsStore((st) => st.setPref);
+  const remembered = id ? openMap?.[id] : undefined;
+  const [localOpen, setLocalOpen] = useState(() => {
     if (id && pendingOpenGroup === id) return true;
-    return defaultOpen;
+    return remembered ?? defaultOpen;
   });
+  const open = id && remembered !== undefined ? remembered : localOpen;
+  const setOpen = (v) => {
+    const next = typeof v === 'function' ? v(open) : v;
+    setLocalOpen(next);
+    if (id) setPref('inspectorOpenSections', { ...(useUiPrefsStore.getState().inspectorOpenSections || {}), [id]: next });
+  };
   const rootRef = useRef(null);
   useEffect(() => {
     if (!id) return undefined;
     const reveal = () => {
       pendingOpenGroup = null;
-      setOpen(true);
+      setLocalOpen(true);
+      const st = useUiPrefsStore.getState();
+      st.setPref('inspectorOpenSections', { ...(st.inspectorOpenSections || {}), [id]: true });
       requestAnimationFrame(() => rootRef.current?.scrollIntoView?.({ block: 'nearest' }));
     };
     if (pendingOpenGroup === id) reveal();
