@@ -31,7 +31,7 @@ created: 2026-11-05
 
 ---
 id: catalog-exclude-product-is-document-data
-status: doing
+status: done
 priority: P1
 tags: [bugfix, catalog, pdf, curation]
 created: 2026-11-05
@@ -40,6 +40,7 @@ created: 2026-11-05
 **Mätt 2026-11-05:** tabellens "Dölj markerade" (setRowsHidden, byggd 2026-06-03 för att städa TABELLvyn) påverkar inte katalogen alls: de tio dolda Björk-produkterna låg kvar i editorn och i PDF:en (sida 4 "COLLAB"). Katalogens eget filter "All Products" (`CatalogSidebar.jsx:713`) finns men är `useState` i `CatalogPage.jsx:274` (samma för kategorifiltren, rad 268): det överlever ingen omladdning och PDF-renderaren (färsk webbläsare) ser det aldrig. Samma klass som `grouping-is-document-data`: ett val som ser ut att gälla katalogen men bara lever i skärmen.
 **Calles ord:** "du kan ju enkelt filtrera bort enstaka produkter vilket är hela syftet med verktyget också, det är ett sorts ICP use case."
 **Formen avgjord av Calle 2026-11-05:** tabellen ska innehålla ALLT; vad som är med i katalogen väljs i Design → vänsterpanelen → Produkter (kategori eller enskild produkt). Tabellens "Dölj" är och förblir en tabellvy-funktion. Fixen: `documentStyles.productFilter` ({categories, collections, excluded}) via setDocumentStyle i CatalogPage, så editorn, delningslänken, PDF:en och ångra läser samma sak. Mallar sparar inte filtret och nollställer det inte. Ett filter vars värden inte finns i tabellen (rest från en tidigare import) ignoreras hellre än att tömma katalogen. e2e `catalog-exclude-persists.spec.js` (röd på gammal kod).
+**✅ PRODVERIFIERAT 2026-11-05 (c7679a3):** Björk & Berries på Calles konto, tio produkter bortvalda i Design → Produkter → All Products: borta ur förhandsvisningen direkt, borta efter omladdning, och PDF:en (11 sidor, 4,4 MB) har 0 träffar på Formbart/Ornament/Gift Bag. **Kvar (nytt fynd):** filterlistans text är engelska i en svensk app ("All Products", "Select All", "Search...", "No matches" i FilterDropdown.jsx).
 **End user:** den som rensar bort julhängen och presentpåsar ur sin katalog ser dem inte dyka upp igen i PDF:en hon skickar.
 
 ---
