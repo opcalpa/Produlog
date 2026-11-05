@@ -54,24 +54,22 @@ created: 2026-11-05
 
 ---
 id: pdf-text-shadow-rasters-as-plate
-status: doing
+status: done
 priority: P1
 tags: [bugfix, pdf, cover, parity]
 created: 2026-11-05
-owner: produlog-a1 [d31dd5]
-claimed: 2026-11-05 13:18
 ---
 ## Omslagets titel och kontaktrad får en mörk kantig platta bakom sig i PDF:en: textskuggan rastreras
-Rör: src/components/catalog/FrontCoverContent.jsx BackCoverContent.jsx BrandIntroContent.jsx SeasonContent.jsx CategoryHeader.jsx CoverContactBlock.jsx
 **Calle 2026-11-05 (macOS Preview):** "varför har titeln och contact handles mörk transparent kantig bakgrund runt texterna?"
 **Mätt:** `pdfimages -list` på Björks katalog.pdf, sidan 1: gråskaliga JPEG-bitmappar i exakt textradernas storlek (1752×185 och 1317×165 = titelns två rader, 371×95 = överraden, 366×97/536×97/327×97/517×97 = kontaktradens poster). Samma på Collection-sidan (1046×165, 1224×64) och kapitelbanden (806×88 …). DOM: titeln har `text-shadow: 0 2px 8px rgba(0,0,0,.35)`. Chrome kan inte skriva en suddig textskugga som vektor; den rastreras per textrad, och Preview ritar bitmappens ruta. Samma defektklass som box-shadow 2026-11-03 (`utils/vectorShadow.js`), som bara täckte BOX-skuggan.
 **Källor (alla med blur):** `FrontCoverContent.jsx:132` (eyebrow, titel, och `shadow`-propen till `CoverContactBlock.jsx:98`), `BackCoverContent.jsx:71`, `BrandIntroContent.jsx:123`, `SeasonContent.jsx:206/232/280`, `CategoryHeader.jsx:641/656/734/748`.
 **Exakt fix (parity-regeln: PDF = förhandsvisning, så skärmen ändras lika):** (1) ta bort alla text-shadow med blur på `[data-page]`; läsbarheten bär scrimmen redan (`autoScrim` mäts ur fotot, `scrimDefault` per layout). Blir kontrasten mätbart sämre på någon fixture: höj `scrimDefault` 0,05, aldrig skugga tillbaka. (2) Design-lint-regel: ingen `text-shadow` med blur > 0 på en katalogsida (så ingen mall tar den tillbaka). (3) Bevis: `pdfimages -list` på Björk-omslaget ger 0 gråskaliga bitmappar; Calle öppnar i Preview.
 **End user:** omslaget i PDF:en ser ut som på skärmen, utan plattor bakom texten, oavsett vilken läsare mottagaren öppnar den i.
+**✅ KLART 2026-11-05 (Opus, f234ff3), prodverifierat:** Björks PDF från prod: 0 gråskaliga text-bitmappar (var 19), 47 bilder (var 66), 4,35 MB (var 4,42). Omslaget renderat ur PDF:en: titel och kontaktrad utan platta. Design-lint-regel 7 `blurTextShadows` röd 13/13 före, grön 13/13 efter.
 
 ---
 id: grid-partial-row-top-left
-status: todo
+status: done
 priority: P2
 tags: [bugfix, catalog, layout]
 created: 2026-11-05
@@ -81,10 +79,11 @@ created: 2026-11-05
 **Mätt:** `orphanColumnStart` (`src/lib/pageBalance.js:25`, används i `PreviewGrid.jsx:176` och `PreviewCards.jsx:221`) flyttar startspalten när sidan har färre kort än en rad: 1 kort av 4 per rad → `grid-column-start: 2`, mätt i DOM:en (kolumn 2 på Scented Candles och Eau de Parfums). Regeln skrevs för KATALOGENS sista sida, men den slår på varje sida med en underfull rad, alltså varje tunt kapitel. Ingen användare har bett om centreringen; Calle har nu sagt emot den.
 **Exakt fix:** ta bort `orphanColumnStart` ur båda renderarna och `pageBalance.js` (kortens flöde är vänster-upp, som tryck). Det ensamma kortets rot (ett kapitel med en produkt på en egen sida) löses av `chapters-thin-pack-rules`, inte av centrering. Uppdatera testet för pageBalance till att bevisa vänsterstart. Vill Calle behålla balansen på just katalogens SISTA sida utan kapitelrubrik: det är ett eget beslut, säg till.
 **End user:** katalogen läser som tryck: första produkten står uppe till vänster, aldrig svävande mitt på sidan.
+**✅ KLART 2026-11-05 (Opus, a50f71f), prodverifierat:** Scented Candles och Eau de Parfums har första kortet i `grid-column-start: auto` (var 2), både i editorn och i PDF:en. `lib/pageBalance.js` borttagen; e2e `page-balance.spec.js` bevisar nu vänsterstart även på underfull sista sida (hade fallit på gammal kod).
 
 ---
 id: page-header-default-quiet
-status: todo
+status: done
 priority: P2
 tags: [bugfix, catalog, pageheader, import]
 created: 2026-11-05
@@ -94,6 +93,7 @@ created: 2026-11-05
 **Mätt (Björk, DOM + PDF):** `MasterPageHeader` (`DocumentPreview.jsx:184`) ritar linjen när `headerRule !== false`, i `headerRuleColor || chapterInk(ds)`; `chapterInk` = `groupHeaderColor || headerColor` och `catalogDefaults.js:45` sätter `groupHeaderColor: '#3730a3'` (indigo) för varje katalog utan mall-override. Linjen mätt: `1px solid rgb(55,48,163)`. Bandet: `headerOffset` 4 px, höjd 24, loggan 20 px (2 px över, 3 under) 4 px från papperskanten. `seedPageHeader` (`afterImport.js:302`) tänder sidhuvudet för färska importer med logga + adress men sätter varken linje, offset eller loggstorlek.
 **Exakt fix:** (1) `seedPageHeader` sätter `headerRule: false` (linjen är ett val i sidinspektorn, redan byggt: på/av + färg). (2) När linjen ÄR på och ingen `headerRuleColor` valts: neutralt bläck, `ds.pageHeaderColor || '#1a1a1a'`, aldrig `groupHeaderColor` (09-03-tanken "samma linje som kapitlet" faller: kapitelbläcket är en mallfärg, indigo som default). (3) `seedPageHeader` sätter `headerOffset: 12` (hälften av pageMargin 24) och loggan tar högst `headerHeight - 8` = 16 px; `headerReserve` (`DocumentPreview.jsx:323-328`) räknar redan in offset, verifiera att produktsidans innehåll flyttar ner lika mycket. (4) Befintliga kataloger rörs inte (ingen default-flip): bara nya importer och defaulten för linjens färg. (5) Chrome-verifiera Björk: ingen linje, loggan 12 px från kanten och vertikalt mitt i bandet, i editor och i `?bare=1`.
 **End user:** sidhuvudet med logga och webbadress är tyst och snyggt från start; linjen är ett klick bort för den som vill ha den, i en färg som passar allt.
+**✅ KLART 2026-11-05 (Opus, d900354), prodverifierat:** inspektorn visar linjefärg #1a1a1a (var kapitelbläckets indigo). Björk ställd via inspektorn (linje av, förskjutning 12): bandet 12 px från kanten, loggan 0 px från bandets mitt, ingen linje i PDF:en. `seedPageHeader` sätter `headerRule:false, headerOffset:12` för nya importer (enhetstest). Loggan behölls 20 px (Calle bad om luft, inte mindre logga).
 
 ---
 id: chapters-thin-pack-rules
