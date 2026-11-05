@@ -185,6 +185,12 @@ export async function onRequestPost({ request, env }) {
     // ~80 kB. Mätt: samma vanbruun-adress ger image/webp 39 kB med Chromes
     // Accept och image/jpeg 80 kB med `image/jpeg`. En JPEG bäddas in som den är.
     // Bara bildbegäranden rörs; dokument, skript och typsnitt går orörda.
+    //
+    // ⛔ CALLES BESLUT 2026-11-05: exporten tummar aldrig på kvaliteten och är
+    // i paritet med förhandsvisningen. Ingen nedskalning, ingen PNG→JPEG, ingen
+    // omkodning (provat och reverterat, kort `pdf-export-size-regressed`). Det
+    // här Accept-huvudet är tillåtet för att det ger källans EGEN JPEG, samma
+    // bild som skärmen visar. Storleksarbete får bara vara förlustfritt.
     await page.setRequestInterception(true);
     page.on('request', (req) => {
       if (req.isInterceptResolutionHandled?.()) return;
