@@ -270,7 +270,11 @@ export default function ShareViewer() {
 
   // ready — stores seeded; reuse the bare catalog render.
   return (
-    <div className="min-h-screen flex flex-col pl-themed-screen">
+    // `pl-share-view`: läsarens ram runt PDF-vägens bare-rendering (kort
+    // `share-viewer-reads-like-a-catalog`). Bare är byggt för en skrivare —
+    // vänsterställt, vitt, editorns hovringsramar kvar — så delningsvyn lägger
+    // sin egen ram ovanpå med CSS i index.css. PDF:en (/…?bare=1) ser ingen skillnad.
+    <div className="min-h-screen flex flex-col pl-share-view">
       {display?.recipient_name && (
         <div className="w-full text-center text-[11px] tracking-wide uppercase py-2" style={{ color: 'var(--fg-3)', borderBottom: '1px solid var(--rule)' }}>
           Prepared for {display.recipient_name}

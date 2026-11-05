@@ -308,3 +308,39 @@ table[data-style-target]::before,
   max-width: 22rem;
   overflow-wrap: anywhere;
 }
+
+/* ── Delningsvyn (/share/:id) — kort `share-viewer-reads-like-a-catalog` ──
+   /share återanvänder PDF-vägens bare-rendering. Bare är rätt för en
+   skrivare (vänsterställt, vitt, inga mellanrum) men fel för en läsare: en
+   inköpare såg katalogen klämd mot vänsterkanten och editorns lila
+   hovringsramar ("Cover title", "Page margins"). Allt här är scopat till
+   .pl-share-view, så PDF:en och editorn ser ingen skillnad. */
+.pl-share-view {
+  background: #ecebe8;
+}
+.pl-share-view [data-bare-root],
+.pl-share-view [data-bare-canvas] {
+  background: transparent;
+  align-items: safe center;
+}
+.pl-share-view #print-area {
+  gap: 40px !important;
+  padding: 40px 0 56px;
+}
+.pl-share-view [data-page] {
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06), 0 18px 40px -18px rgba(0, 0, 0, 0.28) !important;
+}
+/* Editorns hovringsramar och etiketter finns inte för en läsare. */
+.pl-share-view [data-style-target]:hover {
+  outline-color: transparent !important;
+  background-color: transparent !important;
+}
+.pl-share-view [data-style-target]::before,
+.pl-share-view [data-style-target]::after {
+  display: none !important;
+}
+/* Låg specificitet (:where) så produktlänkarnas markör (genererad regel i
+   ShareViewer) fortfarande vinner på klickbara rader. */
+:where(.pl-share-view) [data-style-target] {
+  cursor: inherit;
+}

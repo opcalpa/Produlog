@@ -1530,7 +1530,7 @@ export default function CatalogPage({ forceBare = false } = {}) {
 
   if (bare) {
     return (
-      <div className="flex flex-1 bg-white">
+      <div className="flex flex-1 bg-white" data-bare-root>
         <DocumentPreview
           headers={headers}
           rows={displayRows}
