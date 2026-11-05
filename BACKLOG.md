@@ -34,15 +34,12 @@ created: 2026-11-05
 
 ---
 id: ingest-pasted-path-all-doors
-status: doing
+status: todo
 priority: P1
 tags: [ingest, parity, test]
 created: 2026-11-05
-owner: produlog-a1 [d31dd5]
-claimed: 2026-11-05 13:27
 ---
 ## En inklistrad undersida lyds av två dörrar av fyra: Woo och sitemap-dörren kastar sökvägen tyst
-Rör: supabase/functions/_shared/storeCrawl.js storeCascade.js ingest-store/index.ts src/lib/feedImport.js src/lib/afterImport.js functions/api/site-story.js tests/unit
 **Calle 2026-11-05:** "säkerställer vi att vi gör ett flexibelt verktyg som funkar för fler olika sorters URL-inputs, så vi inte skräddarsyr hela produkten efter Björks URL?"
 **Mätt:** Shopify-dörren lyder `/collections/<handle>` (`storeCollectionFromUrl`, i dag), golvet lyder varje inklistrad undersida (`capture-site.js:901`, 11-03). WooCommerce-dörren (`wooStoreProductsUrl(origin)`) och sitemap/JSON-LD-dörren (`sitemapsFromRobots(origin)`, startsidan) läser bara origin: en Woo-butik som klistrar in `/product-category/lampor/` får hela sortimentet, utan ett ord om varför. Centra/Magento-butiker går via dörr 3 eller golvet; dörr 3 tappar sökvägen, golvet tar den.
 **Exakt fix:**
@@ -56,6 +53,10 @@ Rör: supabase/functions/_shared/storeCrawl.js storeCascade.js ingest-store/inde
 **Kvar:** (1) edge-deploy av ingest-store v13 (Calle). (2) En sida som inte lyddes (`kind: page`, `applied: false`) borde gå till GOLVET (riktig webbläsare, lyder undersidor sedan 11-03) i stället för att nöja sig med hela butiken: `importWithFloor` i brandIngest.js kör golvet bara på FLOOR_REASONS-fel; lägg till "scope ej lytt" som skäl. Kostar en rendering, bara när hon pekat på en undersida. (3) Shopify-butikens `/pages/…` med produkter lyds inte (Shopify-dörren svarar med hela butiken innan 2a); ovanligt, mät först.
 
 ## ▶ BJÖRK-PDF:EN I PREVIEW 2026-11-05 — Calles fyra fynd, mätta på Fable, Opus kör korten
+
+### Läge 2026-11-05
+Kod live 1f0f17c. Kvar: edge-deploy ingest-store v13 (Calle), prodprov, golvet för en undersida som inte lyddes.
+
 
 ---
 id: pdf-text-shadow-rasters-as-plate
@@ -102,15 +103,12 @@ created: 2026-11-05
 
 ---
 id: chapters-thin-pack-rules
-status: doing
+status: todo
 priority: P1
 tags: [design-decision, grouping, pagination, import, wow]
 created: 2026-11-05
-owner: produlog-a1 [d31dd5]
-claimed: 2026-11-05 13:32
 ---
 ## Kapitel med en produkt får en hel sida var: regler för hur tunna kapitel packas
-Rör: src/lib/chapters.js src/components/catalog/CategoryHeader.jsx src/lib/afterImport.js src/lib/chunkByVisualRows.js src/components/catalog/inspector
 **Calle 2026-11-05:** "väldigt många Product Categories som bara har 1 produkt under sig … 1 hel egen sida per kategori känns inte optimalt. Ifall vi tillåter fler kategorier per sida vill jag fortfarande ha några slags regler som säkerställer att det pagineras bra även när det finns kanske 4–6 produkter under varje."
 **Mätt (Björk, grid, 4 per rad, overlay-band):** det finns INGEN regel "en sida per kapitel". `buildFormRuns` ger EN körning (ingen `chapterStyles`), och `chunkByVisualRows` packar. Det är aritmetik: band 16+180+8 + mellanrum 24 + kort 304 = **532 px per enproduktskapitel**, och två (1 088) ryms inte på 1 063 px innehåll. Resultat: 7 kapitel med 14 produkter → 7 sidor, fyra av dem med ett kort. Ett kapitel med 4–6 produkter = 204 + 304 + 24 + 304 = 836 px → ett per sida, vilket är rätt.
 **Rot i två lager:** (a) dispositionen: 14 produkter på 7 typer är inte ett kapitelsortiment, det är ett grid med etiketter (kortet `import-disposition-by-data-shape`, "formen väljs av skörden"); (b) bandet: overlay-bandet (180 px) är förtjänat av volym, inte av en rubrik.
@@ -126,12 +124,17 @@ Rör: src/lib/chapters.js src/components/catalog/CategoryHeader.jsx src/lib/afte
 **End user:** en butik med få produkter per kategori får en tät, läsbar katalog på några sidor i stället för en sida per produkt, och en butik med fylliga kategorier får sina kapitel som förut.
 **Byggt 2026-11-05 (Opus, 09acc09 + remeasure-fix):** R1 live som `chapterHeaderStyle(row, ds)` i chapters.js, avgjord när sidan ritas mot kapitlets EGNA kort per rad (chapterStyles vinner, hjältekortet `first-in-category` räknas), med hela kapitlets storlek (`_chapterSize`, satt i CatalogPage där rubrikraden byggs). Hennes egen rubrikstil för ett kapitel vinner alltid. Textfärgen räknas mot den stil som ritas. Växel i kapitelinspektorn ("Kapitel som ryms på en rad får en enkel rubrik (sparar sidor)"), på för nya importer + generate (klient och planToSnapshot i paritet), av för befintliga kataloger. R2 fanns redan (`chunkByVisualRows` keep-with-next). R4 = `grid-partial-row-top-left` (klar).
 **Prodmätt på Björk:** växeln på → **7 produktsidor blev 4** (Scented Candles + Artefacts, Eau de Parfums, Body Treatments + Perfume Oils, Discovery set + Collab). 🔑 Första prodprovet stod kvar på 7 tills omladdning: `thinChapterHeader` saknades i pagineringens omätningssignatur (`formatSig` i DocumentPreview). Fixat; e2e `thin-chapters.spec.js` röd utan fixen (6 sidor kvar), grön med. Testet bevisar också Calles villkor: samma kapitel med 3 produkter får bandet tillbaka vid 2 per rad.
+**Efter prodprovet (fyra varv, 2026-11-05):** (a) den tunna rubrikens 32 px-miniatyr bäddade in källans PNG (2,9 MB, PDF:en växte till 7,0 MB) → en tunn rubrik är bara text (4b08371); (b) `inline` målade catalogDefaults ljusindigo band + indigo text → den tunna formen är `rule` med #1a1a1a (872269b); (c) hårlinjen överst på en sida läste som sidhuvudslinje → ingen linje när ett tunt kapitel börjar sidan (fb4fa16). Björks PDF: **11 sidor/4,42 MB → 8 sidor/2,64 MB**, 0 plattor, utan att en enda bild skalats ner.
 **Kvar:** R0 (gruppera inte alls när kapitlen är tunna) är INTE byggd: tröskeln ska mätas på fixturbutikerna och den ändrar förstavyn efter import (WOW-grinden). Med R1 är behovet mindre (Björk 4 sidor); mät om R0 behövs. Känd lucka utanför kortet: en kapitelegen rubrikstil (`chapterStyles[k].categoryHeaderStyle`) är inte heller i omätningssignaturen i icke-kapitel-läget; mät före fix.
 
 ## ▶ PARKERAT TILL FABLE 2026-11-05 — två grundfrågor från Calle (tas i nästa session, på omdömesmodellen)
 
 ### Läge 2026-11-05
 Kod live (305b2b6). Kvar: edge-deploy av ingest-store (Calle), sedan prodprov med bjorkandberries.com/collections/eau-de-parfums
+
+
+### Läge 2026-11-05
+R1+R2+R4 live och prodverifierade (Björk 11 sidor → 8). Kvar: R0 (ingen gruppering alls när kapitlen är tunna), tröskeln mäts på fixturbutikerna först, WOW-grinden.
 
 
 ---
