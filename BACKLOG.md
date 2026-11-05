@@ -14,6 +14,27 @@ TVÅ HÅRDA SKYDDSRÄCKEN (gäller alla agent-kort nedan):
 1. ADDITIVT, ALDRIG DESTRUKTIVT. Det manuella läget (dagens editor) lämnas 100% intakt. Dirigenten skriver BARA via befintliga publika store-actions (loadCatalogState/setDocumentStyle/setBrandColors osv) — ingen parallell renderare, ingen ny datamodell. "Börja tomt (manuellt)" finns kvar som likvärdigt val. Manuellt läge ÄR kurationsytan.
 2. DETERMINISTISK FÖRST, LLM VALFRI, SERVER-NYCKEL, MÄTT. Grundgenerering = ren kod = 0 credits (CSV-parse, infer, mall, paginering, auto-bildval, brand). Vibe→mall via nyckelords-regeltabell, ingen LLM i grundläget. AI = opt-in "Förfina med AI", EN liten bounded Haiku-call (inte agent-loop), server-side på Calles nyckel (betatestare matar aldrig nycklar), med cache + rate-limit + meter. Budget-skydd är ett krav, inte en eftertanke.
 
+## ▶ OPUS-SVEPET — beslutat på Fable 2026-11-05 kväll, byggs i ett svep i nästa session (arbetshästen)
+
+Allt nedan är DÖMT: varje kort har mätning + exakt fix i sin body. Läs kortet, inte den här listan, innan första kodraden (korten är hypoteser, mät först: reference_cards_are_hypotheses). Paxa varje kort med `paxning.mjs paxa` innan du börjar på det. Ordningen är beslutsordning: buggar som syns i katalogen först, sedan det Calle saknar, sedan städningen.
+
+1. `table-section-air-is-painted` (P1, bugg) — grå bar + linje ovanför kapitelbandet i tabellmallen. PreviewTable.jsx.
+2. `insp-card-text-lies-in-table` (P1, bugg) — "Kortets texter" visas i tabellmallen där inget läser den. En villkorsrad ×2.
+3. `sidebar-group-by-back` (P2, Calle saknar den) — "Gruppera efter" i Produktinfo under "Dölj fältetiketter", samma state som inspektorn.
+4. `insp-table-surface-is-a-wall` (P1) — tabellpanelen (13 chips + 5 färger, hårdkodad engelska) ur varje textval → hopfälld grupp på produktsidorna.
+5. `table-chapter-above-headers` (P2) — kapitel som börjar en sida ritas FÖRE kolumnrubrikerna. Efter 1.
+6. `insp-section-body-declutter` (P2) — kategorirubrikens kropp 49–70 rader → ≤ 26.
+7. `insp-helpers-to-title-sweep` (P2) — de åtta hjälpstycken som står kvar → title/ⓘ.
+8. `insp-contact-fields-fold` (P2) — kontaktblockets tolv "· tom · Av"-rader → bara de som är på + "Lägg till uppgift ▾".
+9. `insp-page-groups-remember-open` (P3) — StyleGroup minns öppet läge.
+10. `inspector-layer-ladder` (P2) — brödsmulor i rubrikraden, hela trappan i tomt läge, Escape = ett steg ut.
+
+**Gemensamt för 2, 4, 6–9:** vakten är `tests/e2e/inspector-text-body.spec.js` (räkneskriptet med `checkVisibility()`; Chrome ger innehåll i en STÄNGD details höjd). Lägg ett fall per kropp. Öppet läge minns i `useUiPrefsStore.inspectorOpenSections`. UI-ändring av en kontroll → HELA e2e-sviten före push (feedback_full_e2e_before_push), sedan prodverifiering i Chrome :9003.
+
+**Väntar på Calle, inte på Opus:** migreringen `supabase/migrations/20261105220000_share_events_door_pdf.sql` (pdf_download + door_click i share_events). Tills den körts sväljs delningsvyns två nya händelser tyst. Kör: `supabase db push --linked` i Produlog-roten.
+
+**Inte i svepet:** `insp-format-right-click` (P4, mät först), `catalog-bg-follows-product-images` (P2, kräver serversampling), `share-hover-second-image` (P4), `outreach-link-which-one` (läsdatum: tio mejl).
+
 ## ▶ OUTREACHENS IMPORT 2026-11-05 — en kollektionslänk ska ge kollektionen
 
 ---
