@@ -207,6 +207,7 @@ const PreviewGrid = forwardRef(function PreviewGrid(
               documentStyles={ds}
               imageLookup={imageLookup}
               isSubGroup={row._groupLevel === 1}
+              atPageTop={_rowIdx === 0}
             />
           );
         }

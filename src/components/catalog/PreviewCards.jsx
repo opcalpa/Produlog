@@ -260,7 +260,7 @@ const PreviewCards = forwardRef(function PreviewCards(
 
   return (
     <div ref={ref} style={gridStyle}>
-      {rows.map((row) => {
+      {rows.map((row, rowIdx) => {
         if (row._groupHeader) {
           return (
             <CategoryHeader
@@ -269,6 +269,7 @@ const PreviewCards = forwardRef(function PreviewCards(
               documentStyles={ds}
               imageLookup={imageLookup}
               isSubGroup={row._groupLevel === 1}
+              atPageTop={rowIdx === 0}
             />
           );
         }

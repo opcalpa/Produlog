@@ -64,7 +64,7 @@ export function chapterInk(ds = {}) {
   return ensureReadable(raw, categoryHeaderTextBg(ds, false));
 }
 
-export default function CategoryHeader({ row, documentStyles, imageLookup, isSubGroup }) {
+export default function CategoryHeader({ row, documentStyles, imageLookup, isSubGroup, atPageTop = false }) {
   const ds = documentStyles || {};
   // Phase 4.7b — make the category break selectable (additive data-* only,
   // like 4.2 text cells: zero layout/paint change, never reaches bare/PDF
@@ -297,10 +297,14 @@ export default function CategoryHeader({ row, documentStyles, imageLookup, isSub
         data-element-id={catEid} data-role={ROLE.section}
         style={{
           gridColumn: '1 / -1',
-          marginTop: '34px',
+          // En TUNN rubrik (R1) överst på en sida får ingen linje: den läste som en sidhuvudslinje
+          // direkt under sidhuvudet (Björk-PDF:en 2026-11-05, Calle hade just
+          // bett om att sidhuvudet INTE ska ha någon). Lägre än mätt = aldrig
+          // överflöd.
+          marginTop: atPageTop && thinnedByRule ? 0 : '34px',
           marginBottom: '14px',
-          paddingTop: '10px',
-          borderTop: `1px solid ${headerColor}`,
+          paddingTop: atPageTop && thinnedByRule ? 0 : '10px',
+          borderTop: atPageTop && thinnedByRule ? 'none' : `1px solid ${headerColor}`,
           color: headerColor,
         }}
       >

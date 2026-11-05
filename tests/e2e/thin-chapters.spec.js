@@ -60,6 +60,13 @@ test('tunna kapitel delar sida när växeln slås på, och layouten avgör vad s
   // en hel PNG på 2,9 MB för en 32 px-ikon i Björks PDF).
   const thumbs = await page.evaluate(() => document.querySelectorAll('[data-page] [data-style-target="group"] img').length);
   expect(thumbs).toBe(0);
+  // Ett tunt kapitel som börjar en sida bär ingen hårlinje: den läste som en
+  // sidhuvudslinje direkt under sidhuvudet.
+  const topLines = await page.evaluate(() => [...document.querySelectorAll('[data-page]')]
+    .map((p) => p.querySelector('[data-style-target="group"]'))
+    .filter((h) => h && h.parentElement.firstElementChild === h)
+    .filter((h) => getComputedStyle(h).borderTopStyle !== 'none').length);
+  expect(topLines).toBe(0);
 
   // 2 per rad: H (3 produkter) fyller mer än en rad → bandet tillbaka, bara där.
   await page.evaluate(() => window.__produlogDev.useCatalogPageStore.getState().setDocumentStyle({ cardsPerRow: 2 }));
