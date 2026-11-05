@@ -1,5 +1,5 @@
 import { useState, useLayoutEffect, useCallback, useRef } from 'react';
-import { chunkByVisualRows, measureItems } from '../../lib/chunkByVisualRows';
+import { chunkByVisualRows, measureItems, productRowsPerPage } from '../../lib/chunkByVisualRows';
 
 /**
  * Grid (Lookbook) layout pagination using real DOM measurement.
@@ -26,6 +26,8 @@ export default function useGridPagination({
   const [pages, setPages] = useState(rows.length ? [rows] : [[]]);
   const [oversizedPages, setOversizedPages] = useState([]);
   const [measuring, setMeasuring] = useState(true);
+  // Produktrader per sida, MÄTT (kort `fit-three-rows`). null = inte mätt.
+  const [rowsPerPage, setRowsPerPage] = useState(null);
   const gridRef = useRef(null);
 
   const measureRef = useCallback((node) => {
@@ -78,11 +80,12 @@ export default function useGridPagination({
 
       setOversizedPages(oversized);
       setPages(chunks.length ? chunks : [[]]);
+      setRowsPerPage(productRowsPerPage(items, contentHeight));
       setMeasuring(false);
     });
 
     return () => cancelAnimationFrame(raf);
   }, [measuring, rows, pageHeightPx, pagePadding, reserveTop, reserveBottom, formatSig]);
 
-  return { pages, oversizedPages, measuring, measureRef };
+  return { pages, oversizedPages, measuring, measureRef, rowsPerPage };
 }

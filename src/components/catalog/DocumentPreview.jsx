@@ -26,6 +26,7 @@ import PageElementsOverlay from './PageElementsOverlay';
 import { rowAnchorPageId } from '../../lib/rowAnchorPages';
 import { headerRuleInk } from './CategoryHeader';
 import { specialPageHasContent } from '../../lib/specialPageContent';
+import { nextFitStep } from '../../lib/fitRows';
 
 const MM_TO_PX = 3.78;
 const PAGE_GAP = 32;
@@ -352,8 +353,12 @@ export default function DocumentPreview({
   // här, annars mäts sidorna inte om. `thinChapterHeader` (R1) byter
   // kapitelrubrikens stil; mätt i prod 2026-11-05: växeln slog om rubrikerna men
   // sidorna stod kvar på 7 tills omladdning (sedan 4).
+  // Bildformatet likaså: det byter radhöjden men var ingen hook-parameter, så
+  // ett formatbyte i Design lämnade sidorna omätta (hittat 2026-11-05 när
+  // `fit-three-rows` skulle byta format och mäta om).
   const formatSig = JSON.stringify(documentStyles?.productFormats || {})
-    + `|thin:${documentStyles?.thinChapterHeader || ''}`;
+    + `|thin:${documentStyles?.thinChapterHeader || ''}`
+    + `|ratio:${documentStyles?.productImageRatio || ''}`;
 
   // Always call all hooks (React rules of hooks)
   const tablePagination = usePagination({
@@ -439,6 +444,33 @@ export default function DocumentPreview({
         ? cardPagination
         : tablePagination;
   const { pages, oversizedPages, measuring, measureRef } = chapterMode ? chapterPagination : basePagination;
+
+  // TRE PRODUKTRADER PER SIDA (kort `fit-three-rows`, Calle 2026-11-05). En färsk
+  // import bär `fitRows: 'pending'`; här mäts hur många produktrader sidan rymmer,
+  // och är det färre än tre tas minsta möjliga steg (bildformat, sedan kort per
+  // rad) via samma setDocumentStyle som Design-kontrollerna. Ett steg i taget,
+  // och nästa beslut väntar tills sidorna mätts om med det förra.
+  // Bara i redigeraren: export och delning ritar det som redan är bestämt.
+  const fitEnabled = !bareMode && !!onEditPage;
+  const fitAwaiting = useRef(false);
+  const rowsPerPage = chapterMode ? null : isGrid ? gridPagination.rowsPerPage : isCards ? cardPagination.rowsPerPage : null;
+  useEffect(() => {
+    if (!fitEnabled || documentStyles?.fitRows !== 'pending') return;
+    if (measuring) { fitAwaiting.current = false; return; }
+    if (fitAwaiting.current) return;
+    const set = useCatalogPageStore.getState().setDocumentStyle;
+    // Kapitel med egen form mäts per körning; regeln gäller dem inte i v1.
+    if (chapterMode) { set({ fitRows: 'done' }); return; }
+    const patch = nextFitStep(documentStyles, rowsPerPage);
+    if (!patch) return;
+    if ((patch.productImageRatio && patch.productImageRatio !== documentStyles.productImageRatio)
+      || (patch.cardsPerRow && patch.cardsPerRow !== documentStyles.cardsPerRow)) {
+      fitAwaiting.current = true;
+    }
+    set(patch);
+  }, [fitEnabled, measuring, rowsPerPage, documentStyles, chapterMode]);
+  // Diagnostik för e2e och felsökning, aldrig ett villkor.
+  try { if (fitEnabled) window.__produlogRows = { rowsPerPage, fit: documentStyles?.fitRows || null, step: documentStyles?.fitRowsStep ?? null }; } catch { /* ignore */ }
   // Vilken körnings stil varje datasida ska renderas med (kapitel-läget).
   const runOfPage = chapterMode ? chapterPagination.pageRuns : null;
   const stylesForDataPage = (dataIndex) => {

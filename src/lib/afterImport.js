@@ -842,6 +842,9 @@ export function finishImport({ headers = [], rows = [], brandName = '', url = ''
   result.released = releasePreviousImport(url);
   result.brandName = seedBrandName(brandName);
   if (fresh) {
+    // Tre produktrader per sida (kort `fit-three-rows`): redigeraren mäter och
+    // tar minsta förminskning som behövs. Bara på en färsk katalog.
+    useCatalogPageStore.getState().setDocumentStyle({ fitRows: 'pending', fitRowsFrom: undefined, fitRowsStep: undefined });
     result.chapters = seedChapters(headers, rows);
     result.chapterImages = result.chapters === 'thin' ? 0 : seedChapterImages(headers, rows);
     result.pages = enableImportedSpecialPages(headers, { chapters: result.chapters !== 'thin' });

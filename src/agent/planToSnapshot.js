@@ -92,7 +92,7 @@ export function planToSnapshot({ plan, rootFolderName = 'Import' } = {}) {
 
   // 2. Mallens stilar ovanpå nolltillståndet — samma shallow-merge som
   //    storens setDocumentStyle gör.
-  let documentStyles = { ...defaultDocumentStyles, ...(plan.documentStyles || {}) };
+  let documentStyles = { ...defaultDocumentStyles, ...(plan.documentStyles || {}), fitRows: 'pending' };
 
   // 2b. Grupperingen. Villkoret är applyCatalogPlan:s, ordagrant: bara när
   //     planen faktiskt hittade kategorikolumner.

@@ -81,6 +81,9 @@ export function applyCatalogPlan(plan) {
   if (plan.documentStyles) {
     catalog.setDocumentStyle(plan.documentStyles);
   }
+  // Tre produktrader per sida (kort `fit-three-rows`): redigeraren mäter mallens
+  // sidor och tar minsta förminskning som behövs. Samma nyckel i planToSnapshot.
+  catalog.setDocumentStyle({ fitRows: 'pending', fitRowsFrom: undefined, fitRowsStep: undefined });
 
   // 2b. GRUPPERINGEN — planen räknade ut den, ingenting applicerade den.
   // Cowork-fyndet: erbjudandet lovar "jag väljer gruppering från din data",

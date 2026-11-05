@@ -156,3 +156,48 @@ export function measureItems(container, rows) {
     row: rows[i],
   }));
 }
+
+/**
+ * Hur många PRODUKTRADER ryms på en sida? (kort `fit-three-rows`, Calle 2026-11-05)
+ *
+ * Mätt, aldrig härlett (reference_measure_dont_derive): radhöjden och avståndet
+ * mellan rader läses ur samma `items` som sidbrytningen använder. Kapitelrubriker
+ * räknas inte, för frågan är hur tätt PRODUKTERNA står.
+ *
+ * @param items [{ top, bottom, row }] som för chunkByVisualRows
+ * @param contentHeight användbar höjd per sida i px
+ * @returns {number|null} antal hela produktrader per sida, null om inget att mäta
+ */
+export function productRowsPerPage(items, contentHeight) {
+  if (!items?.length || !(contentHeight > 0)) return null;
+  const rows = [];
+  for (let i = 0; i < items.length; ) {
+    const top = items[i].top;
+    let bottom = items[i].bottom;
+    let header = !!items[i].row?._groupHeader;
+    let j = i + 1;
+    while (j < items.length && Math.abs(items[j].top - top) < 1) {
+      bottom = Math.max(bottom, items[j].bottom);
+      header = header || !!items[j].row?._groupHeader;
+      j += 1;
+    }
+    rows.push({ top, bottom, header });
+    i = j;
+  }
+  const median = (xs) => {
+    if (!xs.length) return 0;
+    const s = [...xs].sort((a, b) => a - b);
+    return s[Math.floor((s.length - 1) / 2)];
+  };
+  const heights = rows.filter((r) => !r.header).map((r) => r.bottom - r.top);
+  const rowH = median(heights);
+  if (!(rowH > 0)) return null;
+  // Avståndet mellan två produktrader i följd (utan rubrik emellan).
+  const pitches = [];
+  for (let k = 1; k < rows.length; k += 1) {
+    if (!rows[k].header && !rows[k - 1].header) pitches.push(rows[k].top - rows[k - 1].top);
+  }
+  const pitch = median(pitches);
+  if (!(pitch > 0)) return Math.max(1, Math.floor(contentHeight / rowH));
+  return Math.max(1, Math.floor((contentHeight - rowH) / pitch) + 1);
+}
