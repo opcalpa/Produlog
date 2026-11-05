@@ -117,7 +117,7 @@ function moodFromLdItems(items) {
  * failure, pages, engine, notes, error }`, där `reason` är koden klienten
  * översätter och `failure` är loggens etikett.
  */
-export async function runStoreCascade({ origin, want = MAX_PRODUCTS, fetchText, budgetMs = TOTAL_BUDGET_MS, now = () => Date.now() }) {
+export async function runStoreCascade({ origin, want = MAX_PRODUCTS, fetchText, budgetMs = TOTAL_BUDGET_MS, now = () => Date.now(), collection = '' }) {
   const startedAt = now();
   const timeLeft = () => budgetMs - (now() - startedAt);
   const notes = [];
@@ -129,6 +129,7 @@ export async function runStoreCascade({ origin, want = MAX_PRODUCTS, fetchText, 
     ok: true, platform, items, total,
     currency: extra.currency || '', shopName: extra.shopName || '',
     coverCandidates: extra.coverCandidates || [],
+    collection: extra.collection || '',
     engine: engine || (platform === 'shopify' ? 'shopify' : platform === 'woocommerce' ? 'woocommerce' : ''),
     notes,
   });
@@ -139,11 +140,27 @@ export async function runStoreCascade({ origin, want = MAX_PRODUCTS, fetchText, 
     // butikens valuta och land, kundvagnen den valuta priserna faktiskt KOM i.
     const jsonOpts = { timeoutMs: PAGE_TIMEOUT_MS, maxBytes: MAX_JSON_BYTES, accept: 'application/json' };
     const smallOpts = { timeoutMs: 5_000, maxBytes: 64 * 1024, accept: 'application/json' };
-    const [r, meta, cart] = await Promise.all([
-      fetchText(shopifyProductsUrl(origin), jsonOpts),
+    // 🔑 EN KOLLEKTIONSLÄNK GER KOLLEKTIONEN (kort `ingest-collection-url-scope`).
+    // Kollektionens products.json kommer i handlarens egen ordning; butikens
+    // kommer i publiceringsordning. Tom eller okänd kollektion (Shopify svarar
+    // 200 med en tom lista) → hela butiken, med en not, hellre än ingenting.
+    let scope = collection || '';
+    let [r, meta, cart] = await Promise.all([
+      fetchText(shopifyProductsUrl(origin, 50, scope), jsonOpts),
       fetchText(shopifyMetaUrl(origin), smallOpts),
       fetchText(shopifyCartUrl(origin), smallOpts),
     ]);
+    if (scope) {
+      let scoped = null;
+      try { scoped = r.ok ? JSON.parse(r.text) : null; } catch { /* ignore */ }
+      if (looksLikeShopifyPayload(scoped)) {
+        notes.push(`collection:${scope}`);
+      } else {
+        notes.push(`collection:empty:${scope}`);
+        scope = '';
+        r = await fetchText(shopifyProductsUrl(origin), jsonOpts);
+      }
+    }
     if (r.ok) {
       let json = null;
       try { json = JSON.parse(r.text); } catch { /* HTML-sida med 200 = inte Shopify */ }
@@ -171,7 +188,7 @@ export async function runStoreCascade({ origin, want = MAX_PRODUCTS, fetchText, 
           let fixed = false;
           if (cookie && timeLeft() > 10_000) {
             const [r2, cart2] = await Promise.all([
-              fetchText(shopifyProductsUrl(origin), { ...jsonOpts, cookie }),
+              fetchText(shopifyProductsUrl(origin, 50, scope), { ...jsonOpts, cookie }),
               fetchText(shopifyCartUrl(origin), { ...smallOpts, cookie }),
             ]);
             let json2 = null;
@@ -190,7 +207,7 @@ export async function runStoreCascade({ origin, want = MAX_PRODUCTS, fetchText, 
         } else if (shown && !currency) {
           currency = shown;
         }
-        return ok('shopify', all.slice(0, want), all.length, { currency, shopName, coverCandidates: moodImageCandidates(all) });
+        return ok('shopify', all.slice(0, want), all.length, { currency, shopName, coverCandidates: moodImageCandidates(all), collection: scope });
       }
     } else if (r.status === 403 || r.status === 429) {
       notes.push(`shopify:${r.status}`);

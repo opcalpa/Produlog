@@ -231,10 +231,10 @@ export function collectionDescriptionText(html) {
  * Shopifys `collections.json` + startsidans länkar → råa kandidater.
  * @returns {{handle:string,title:string,description:string,productsCount:number|null,navCount:number,image:string}[]}
  */
-export function shopCollections(json, homeHtml) {
+export function shopCollections(json, homeHtml, keep = '') {
   const list = Array.isArray(json?.collections) ? json.collections : [];
   const nav = collectionNavCounts(homeHtml);
-  return list
+  const all = list
     .filter((c) => c && typeof c.handle === 'string' && typeof c.title === 'string')
     .map((c) => ({
       handle: c.handle.toLowerCase(),
@@ -244,14 +244,31 @@ export function shopCollections(json, homeHtml) {
       navCount: nav.get(c.handle.toLowerCase()) || 0,
       image: typeof c.image?.src === 'string' && /^https?:\/\//i.test(c.image.src) ? c.image.src : '',
     }))
-    .sort((a, b) => b.navCount - a.navCount)
-    .slice(0, 40);
+    .sort((a, b) => b.navCount - a.navCount);
+  const top = all.slice(0, 40);
+  // Kollektionen hon importerade följer alltid med, även om startsidan aldrig
+  // länkar den (kort `ingest-collection-url-scope`): klienten väljer den för
+  // Collection-sidan, och drakenbergsjolin.com har 111 kollektioner.
+  const own = keep && all.find((c) => c.handle === keep);
+  return own && !top.includes(own) ? [...top, own] : top;
 }
 
-async function fetchCollections(origin, homeHtml) {
+// Kollektionens handtag ur den inklistrade adressen. Samma regel som
+// `storeCollectionFromUrl` i supabase/functions/_shared/storeCrawl.js; Pages-
+// funktionerna importerar inget utanför functions/, därav kopian.
+// Paritetstestet i tests/unit/collectionUrlScope.test.js håller ihop dem.
+export function collectionHandleFromPath(pathname) {
+  const m = String(pathname || '').match(/^(?:\/[a-z]{2}(?:[-_][a-z]{2})?)?\/collections\/([^/?#]+)/i);
+  if (!m) return '';
+  let h;
+  try { h = decodeURIComponent(m[1]).toLowerCase(); } catch { return ''; }
+  return /^[a-z0-9][a-z0-9_-]*$/.test(h) && h !== 'all' ? h : '';
+}
+
+async function fetchCollections(origin, homeHtml, keep = '') {
   const res = await grab(`${origin}/collections.json?limit=250`, 'application/json');
   if (!res.ok) return [];
-  try { return shopCollections(JSON.parse(res.text), homeHtml); } catch { return []; }
+  try { return shopCollections(JSON.parse(res.text), homeHtml, keep); } catch { return []; }
 }
 
 // ── E-posten ─────────────────────────────────────────────────────────────────
@@ -383,7 +400,7 @@ export async function onRequestPost({ request }) {
   }
 
   // Kollektionerna hämtas parallellt med om-sidorna: egen budget, eget fel.
-  const collectionsP = fetchCollections(base.origin, home.text).catch(() => []);
+  const collectionsP = fetchCollections(base.origin, home.text, collectionHandleFromPath(base.pathname)).catch(() => []);
   const candidates = aboutCandidates(home.text, base.origin);
   let best = null;
   let bestUrl = '';

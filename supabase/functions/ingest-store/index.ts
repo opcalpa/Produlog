@@ -4,7 +4,7 @@ import { getCorsHeaders, jsonResponse } from "../_shared/cors.ts"
 import { userIdFromAuth, checkUsage, recordUsage, checkGuestUsage, recordGuestUsage } from "../_shared/usage.ts"
 import { guestIdFromRequest } from "../_shared/guards.js"
 import { safeFetchText } from "../_shared/safeFetch.ts"
-import { storeOriginFromUrl } from "../_shared/storeCrawl.js"
+import { storeOriginFromUrl, storeCollectionFromUrl } from "../_shared/storeCrawl.js"
 import { runStoreCascade, MAX_PRODUCTS } from "../_shared/storeCascade.js"
 
 // ingest-store — "klistra in din BUTIKS-URL" → produkter.
@@ -24,7 +24,7 @@ import { runStoreCascade, MAX_PRODUCTS } from "../_shared/storeCascade.js"
 // tak än feeden, en total tidsbudget, och ett hårt tak på antal produkter.
 // Det är en MOCKUP-dörr — "se vad du kan bygga" — inte en synk.
 
-const VERSION = 'ingest-store:v11-guest-limit-10';
+const VERSION = 'ingest-store:v12-collection-scope';
 // Taket, budgeten och kaskaden bor i `_shared/storeCascade.js` (EN kaskad,
 // tre körare: edge-funktionen, tools/ingest-doors-probe.mjs och
 // skalbutikspanelen). MAX_PRODUCTS importeras därifrån.
@@ -40,7 +40,7 @@ type Platform = 'shopify' | 'woocommerce' | 'jsonld';
 // Kaskadens två svar (storeCascade.js är ren JS och kan inte säga det själv).
 type CascadeOk = {
   ok: true; platform: string; items: unknown[]; total: number; currency: string;
-  shopName: string; coverCandidates: string[]; engine: string; notes: string[];
+  shopName: string; coverCandidates: string[]; collection: string; engine: string; notes: string[];
 };
 type CascadeFail = {
   ok: false; failure: string; reason: string; pages: number; engine: string; notes: string[]; error: string;
@@ -119,7 +119,7 @@ serve(async (req: Request) => {
   // proben och skalbutikspanelen kör samma kod med en annan `fetchText`; här är
   // det safeFetchText (SSRF-grind per hopp, byte-budget, timeout).
   const result = await runStoreCascade({
-    origin, want,
+    origin, want, collection: storeCollectionFromUrl(raw),
     fetchText: (url: string, opts: { timeoutMs: number; maxBytes: number; accept?: string; cookie?: string }) => safeFetchText(url, opts),
   }) as CascadeOk | CascadeFail;
   const notes: string[] = result.notes;
@@ -137,6 +137,7 @@ serve(async (req: Request) => {
   }
   return done(result.platform as Platform, result.items, result.total, {
     currency: result.currency, shopName: result.shopName, coverCandidates: result.coverCandidates,
+    collection: result.collection,
   });
 
   // Ett misslyckande utan spår är ett rykte. Samma rad som done() loggar, så
@@ -149,7 +150,7 @@ serve(async (req: Request) => {
     }));
   }
 
-  function done(platform: Platform, items: unknown[], total: number, extra: { currency?: string; shopName?: string; coverCandidates?: string[] } = {}) {
+  function done(platform: Platform, items: unknown[], total: number, extra: { currency?: string; shopName?: string; coverCandidates?: string[]; collection?: string } = {}) {
     if (!engine) engine = platform === 'shopify' ? 'shopify' : platform === 'woocommerce' ? 'woocommerce' : '';
     const host = (() => { try { return new URL(origin).host; } catch { return ''; } })();
 
@@ -181,6 +182,8 @@ serve(async (req: Request) => {
       // Miljöbildskandidater ur HELA sortimentet, inte bara de importerade
       // raderna — se moodImageCandidates. Tom lista är ett giltigt svar.
       coverCandidates: extra.coverCandidates || [],
+      // Kollektionen produkterna kom ur ('' = hela butiken).
+      collection: extra.collection || '',
       elapsedMs: Date.now() - startedAt, guest: isGuest, notes, version: VERSION,
     });
   }

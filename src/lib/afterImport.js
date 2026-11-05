@@ -36,6 +36,7 @@ import useTableStore from '../store/useTableStore';
 import { canWrite, isSeedOwned, makeSource, staleImportValues, hostKey, USER, SEED } from './brandSources';
 import { dedupeSiteImages } from './siteImageCandidates';
 import { pickShopCollection } from './siteCollections';
+import { storeCollectionFromUrl } from '../../supabase/functions/_shared/storeCrawl.js';
 
 /**
  * Vilka specialsidor en FÄRDIG katalog ska visa direkt efter en import.
@@ -495,7 +496,7 @@ const COVER_CONTACT_FIELDS = ['websiteUrl', 'email', ...SOCIAL_PROFILE_FIELDS];
  *
  * @returns {{story: boolean, contact: string[], pages: string[], collection: string}}
  */
-export function adoptSiteStoryAndContact(data, ref, { fresh = false } = {}) {
+export function adoptSiteStoryAndContact(data, ref, { fresh = false, collection: imported = '' } = {}) {
   const out = { story: false, contact: [], pages: [], collection: '' };
   if (!data || typeof data !== 'object') return out;
   const profile = useProfileStore.getState();
@@ -551,7 +552,7 @@ export function adoptSiteStoryAndContact(data, ref, { fresh = false } = {}) {
   // siteCollections.js. Beskrivning och bild skrivs BARA tillsammans med en
   // titel vi själva skrev: en ingress från Contour under hennes egen rubrik
   // vore två röster på samma sida.
-  const collection = pickShopCollection(data.collections);
+  const collection = pickShopCollection(data.collections, { prefer: imported || storeCollectionFromUrl(ref) });
   if (collection && writeIfEmpty('seasonTitle', collection.title)) {
     out.collection = collection.handle;
     writeIfEmpty('seasonDescription', collection.description);
@@ -645,7 +646,7 @@ export async function fetchSiteStory(url) {
   }
 }
 
-export async function adoptSiteIdentity(url, { headers = [], rows = [], fresh = false } = {}) {
+export async function adoptSiteIdentity(url, { headers = [], rows = [], fresh = false, collection = '' } = {}) {
   // `reason` finns för att den här funktionen är FIRE-AND-FORGET: ingen väntar
   // på svaret, så ett tyst `return out` är en händelse som aldrig kan
   // undersökas i efterhand. Se `recordLogoRead` nedan.
@@ -706,9 +707,12 @@ export async function adoptSiteIdentity(url, { headers = [], rows = [], fresh = 
   // här hämtningen använder ingen browser-rendering och kan därför inte drabbas
   // av kön som tog logotypen i morse. Faller den är katalogen ändå hel.
   try {
-    const data = await fetchSiteStory(target);
+    // Kollektionens adress följer med så site-story behåller den i listan
+    // (kort `ingest-collection-url-scope`); hemsidan läses ur origin ändå.
+    const storyTarget = collection ? `${target.replace(/\/+$/, '')}/collections/${encodeURIComponent(collection)}` : target;
+    const data = await fetchSiteStory(storyTarget);
     if (data) {
-      const got = adoptSiteStoryAndContact(data, target, { fresh });
+      const got = adoptSiteStoryAndContact(data, target, { fresh, collection });
       out.story = got.story;
       out.contactFields = got.contact;
       out.pagesLit = got.pages;
@@ -819,7 +823,7 @@ export async function fetchSiteLogo(url) {
  * @param {string}  [p.url]      adressen importen kom från (identitetsavläsning)
  * @param {boolean} [p.fresh]    tabellen var tom före importen
  */
-export function finishImport({ headers = [], rows = [], brandName = '', url = '', fresh = false, siteImages = [] } = {}) {
+export function finishImport({ headers = [], rows = [], brandName = '', url = '', fresh = false, siteImages = [], collection = '' } = {}) {
   const result = { brandName: false, cover: '', pages: [], chapters: false, header: false };
   result.released = releasePreviousImport(url);
   result.brandName = seedBrandName(brandName);
@@ -838,7 +842,7 @@ export function finishImport({ headers = [], rows = [], brandName = '', url = ''
   // Fire-and-forget: loggan får aldrig fördröja att produkterna syns.
   // `headers`/`rows` följer med så omslagsdörren kan avgöra om den packshot
   // som redan sitter där är vårt eget förslag eller hennes val.
-  if (url) adoptSiteIdentity(url, { headers, rows, fresh }).catch(() => { /* best-effort */ });
+  if (url) adoptSiteIdentity(url, { headers, rows, fresh, collection }).catch(() => { /* best-effort */ });
   return result;
 }
 

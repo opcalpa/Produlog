@@ -35,7 +35,24 @@ export function leadSentences(text, max = 2) {
  * @param {object[]} collections  `shopCollections` ur site-story
  * @returns {{handle:string,title:string,description:string,image:string}|null}
  */
-export function pickShopCollection(collections = []) {
+export function pickShopCollection(collections = [], { prefer = '' } = {}) {
+  // 🔑 DEN IMPORTERADE KOLLEKTIONEN VINNER (kort `ingest-collection-url-scope`).
+  // Klistrade hon in `/collections/eau-de-parfums` är produkterna den
+  // kollektionen; en Collection-sida om julkampanjen vore en annan katalog.
+  // Bara titeln krävs: urvalet är hennes, inte vår gissning, så navräkning och
+  // beskrivningslängd är inte bevisen som behövs här.
+  if (prefer) {
+    const own = (Array.isArray(collections) ? collections : [])
+      .find((c) => c && String(c.handle || '').toLowerCase() === String(prefer).toLowerCase() && String(c.title || '').trim());
+    if (own) {
+      return {
+        handle: own.handle,
+        title: String(own.title).trim(),
+        description: leadSentences(own.description),
+        image: String(own.image || ''),
+      };
+    }
+  }
   const candidates = (Array.isArray(collections) ? collections : [])
     .filter((c) => c && typeof c.handle === 'string' && String(c.title || '').trim())
     .filter((c) => !GENERIC_HANDLE_RE.test(c.handle))

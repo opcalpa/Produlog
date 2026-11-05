@@ -83,6 +83,7 @@ export default function ImportFromUrlDialog({ onClose, initialUrl = '' }) {
         total: res.total ?? 0,
         listing: res.listing || null,
         host: res.host || '',
+        collection: res.collection || '',
       });
     } catch {
       setError(t('importUrlFailed'));

@@ -56,6 +56,7 @@ export async function applyStoreImport({ finalHeaders, pending, mode = INGEST_MO
       brandName: pending.shopName || brandFromTable(finalHeaders, pending.rows),
       url: pending.origin,
       siteImages: pending.coverCandidates,
+      collection: pending.collection || '',
       fresh,
     });
   } catch { /* katalogens dressing får aldrig fälla en lyckad import */ }

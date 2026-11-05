@@ -74,7 +74,34 @@ export function cartCurrency(text) {
   }
 }
 
-export const shopifyProductsUrl = (origin, limit = 50) => `${origin}/products.json?limit=${limit}`;
+/**
+ * Shopify-kollektionen ur det användaren klistrade in, eller ''.
+ *
+ * Kort `ingest-collection-url-scope` (mätt 2026-11-05 på bjorkandberries.com):
+ * `/collections/eau-de-parfums` gav samma 24 senast publicerade produkter som
+ * startsidan, för origin var allt som lästes. Den som klistrar in en
+ * kollektion har redan kurerat urvalet; den ska ge kollektionen, i dess egen
+ * ordning. Språkprefix (`/sv/`, `/en-us/`) tas bort: `/sv/collections/x/
+ * products.json` svarar 404, `/collections/x/products.json` svarar. `all` är
+ * hela butiken, alltså ingen avgränsning.
+ */
+export function storeCollectionFromUrl(raw) {
+  let s = String(raw || '').trim();
+  if (!s) return '';
+  if (!/^[a-z][a-z0-9+.-]*:\/\//i.test(s)) s = `https://${s}`;
+  let path;
+  try { path = new URL(s).pathname; } catch { return ''; }
+  const m = path.match(/^(?:\/[a-z]{2}(?:[-_][a-z]{2})?)?\/collections\/([^/?#]+)/i);
+  if (!m) return '';
+  let handle;
+  try { handle = decodeURIComponent(m[1]).toLowerCase(); } catch { return ''; }
+  if (!/^[a-z0-9][a-z0-9_-]*$/.test(handle) || handle === 'all') return '';
+  return handle;
+}
+
+export const shopifyProductsUrl = (origin, limit = 50, collection = '') => (collection
+  ? `${origin}/collections/${encodeURIComponent(collection)}/products.json?limit=${limit}`
+  : `${origin}/products.json?limit=${limit}`);
 export const wooStoreProductsUrl = (origin, limit = 50) => `${origin}/wp-json/wc/store/v1/products?per_page=${limit}`;
 
 /** Ser JSON:en ut som Shopifys products.json? */

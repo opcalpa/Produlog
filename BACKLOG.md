@@ -14,6 +14,24 @@ TVÅ HÅRDA SKYDDSRÄCKEN (gäller alla agent-kort nedan):
 1. ADDITIVT, ALDRIG DESTRUKTIVT. Det manuella läget (dagens editor) lämnas 100% intakt. Dirigenten skriver BARA via befintliga publika store-actions (loadCatalogState/setDocumentStyle/setBrandColors osv) — ingen parallell renderare, ingen ny datamodell. "Börja tomt (manuellt)" finns kvar som likvärdigt val. Manuellt läge ÄR kurationsytan.
 2. DETERMINISTISK FÖRST, LLM VALFRI, SERVER-NYCKEL, MÄTT. Grundgenerering = ren kod = 0 credits (CSV-parse, infer, mall, paginering, auto-bildval, brand). Vibe→mall via nyckelords-regeltabell, ingen LLM i grundläget. AI = opt-in "Förfina med AI", EN liten bounded Haiku-call (inte agent-loop), server-side på Calles nyckel (betatestare matar aldrig nycklar), med cache + rate-limit + meter. Budget-skydd är ett krav, inte en eftertanke.
 
+## ▶ OUTREACHENS IMPORT 2026-11-05 — en kollektionslänk ska ge kollektionen
+
+---
+id: ingest-collection-url-scope
+status: doing
+priority: P2
+tags: [ingest, outreach, wow]
+created: 2026-11-05
+owner: produlog-a1 [d31dd5]
+claimed: 2026-11-05 12:17
+---
+## Butiksimporten ignorerar /collections-adressen och tar de 24 senast publicerade
+Rör: supabase/functions/_shared/storeCrawl.js supabase/functions/_shared/storeCascade.js supabase/functions/ingest-store/index.ts src/lib/siteCollections.js src/lib/afterImport.js tests/unit
+**Mätt 2026-11-05 (Björk-piloten):** `storeOriginFromUrl` behåller bara origin, så `bjorkandberries.com/collections/eau-de-parfums` gav samma 24 som startsidan (julhängen, presentpåse), och 10 av 24 fick väljas bort för hand. Shopify svarar på `<origin>/collections/<handle>/products.json`: Eau de Parfums gav 21 av 21, i kollektionens egen ordning (handlarens kuratering, inte publiceringsdatum). Okänd kollektion → 200 med tom lista. Språkprefix (`/sv/collections/…`) → 404, så handtaget hämtas alltid utan prefix.
+**Fix:** (1) `storeCollectionFromUrl` i storeCrawl.js (rent, testat; `all` = hela butiken). (2) Kaskadens Shopify-dörr hämtar kollektionen först, också vid valuta-omhämtningen; tom → hela butiken + not `collection:empty:<h>`. Svaret bär `collection`. (3) Collection-sidan väljer den importerade kollektionen om butiken har den (`pickShopCollection(…, { prefer })`).
+**Utanför:** vad som ska öppna katalogen utan kollektionslänk är den öppna designfrågan i `ur-chapter-order-is-publish-date` (Fable).
+**End user:** klistrar man in länken till en kollektion får man den kollektionen, i butikens egen ordning, i stället för det som råkar vara nyast.
+
 ## ▶ PARKERAT TILL FABLE 2026-11-05 — två grundfrågor från Calle (tas i nästa session, på omdömesmodellen)
 
 ---

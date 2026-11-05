@@ -179,6 +179,8 @@ export async function importStoreAsTable(url) {
     // Kortet `ur-lifestyle-cut-by-product-cap`.
     coverCandidates: Array.isArray(data.coverCandidates) ? data.coverCandidates : [],
     shopName: data.shopName || '',
+    // Kollektionen produkterna kom ur ('' = hela butiken), kort `ingest-collection-url-scope`.
+    collection: typeof data.collection === 'string' ? data.collection : '',
     guest: data.guest,
   };
 }
