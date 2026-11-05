@@ -18,21 +18,22 @@ TVÅ HÅRDA SKYDDSRÄCKEN (gäller alla agent-kort nedan):
 
 ---
 id: ingest-collection-url-scope
-status: doing
+status: todo
 priority: P2
 tags: [ingest, outreach, wow]
 created: 2026-11-05
-owner: produlog-a1 [d31dd5]
-claimed: 2026-11-05 12:17
 ---
 ## Butiksimporten ignorerar /collections-adressen och tar de 24 senast publicerade
-Rör: supabase/functions/_shared/storeCrawl.js supabase/functions/_shared/storeCascade.js supabase/functions/ingest-store/index.ts src/lib/siteCollections.js src/lib/afterImport.js tests/unit
 **Mätt 2026-11-05 (Björk-piloten):** `storeOriginFromUrl` behåller bara origin, så `bjorkandberries.com/collections/eau-de-parfums` gav samma 24 som startsidan (julhängen, presentpåse), och 10 av 24 fick väljas bort för hand. Shopify svarar på `<origin>/collections/<handle>/products.json`: Eau de Parfums gav 21 av 21, i kollektionens egen ordning (handlarens kuratering, inte publiceringsdatum). Okänd kollektion → 200 med tom lista. Språkprefix (`/sv/collections/…`) → 404, så handtaget hämtas alltid utan prefix.
 **Fix:** (1) `storeCollectionFromUrl` i storeCrawl.js (rent, testat; `all` = hela butiken). (2) Kaskadens Shopify-dörr hämtar kollektionen först, också vid valuta-omhämtningen; tom → hela butiken + not `collection:empty:<h>`. Svaret bär `collection`. (3) Collection-sidan väljer den importerade kollektionen om butiken har den (`pickShopCollection(…, { prefer })`).
 **Utanför:** vad som ska öppna katalogen utan kollektionslänk är den öppna designfrågan i `ur-chapter-order-is-publish-date` (Fable).
 **End user:** klistrar man in länken till en kollektion får man den kollektionen, i butikens egen ordning, i stället för det som råkar vara nyast.
 
 ## ▶ PARKERAT TILL FABLE 2026-11-05 — två grundfrågor från Calle (tas i nästa session, på omdömesmodellen)
+
+### Läge 2026-11-05
+Kod live (305b2b6). Kvar: edge-deploy av ingest-store (Calle), sedan prodprov med bjorkandberries.com/collections/eau-de-parfums
+
 
 ---
 id: design-multi-currency-prices
@@ -90,7 +91,7 @@ created: 2026-11-05
 
 ---
 id: pdf-export-size-regressed
-status: doing
+status: todo
 priority: P2
 tags: [pdf, export]
 created: 2026-11-05
@@ -99,6 +100,10 @@ created: 2026-11-05
 **Mätt:** Björk & Berries, 12 sidor A4, 5 046 005 byte, Shopify-bilder i full upplösning. Som bilaga i ett kallt mejl är det tungt. Mät om kompressionen från 11-03 gäller alla bildvägar (omslag, kapitelbilder) eller bara produktkort.
 **Mätt 2026-11-05 (Opus, katalog.pdf 4,4 MB, `pdfimages -list`):** JPEG-vägen från 11-03 håller (JPEG bäddas in som den är), men 1,8 MB av 4,2 MB bilddata är FÖRLUSTFRIA PNG:er (Shopify-packshots med alfa: 768–1 600 px, 382 ppi i ett kort som visas 171 px brett), och JPEG:er bäddas in i källstorlek (omslaget 4 000 px, Smudge 2 250 px). Shopifys CDN gör inte om PNG till JPEG (`format=` ignoreras) men skalar efter `width=` både på cdn.shopify.com och butikens /cdn/shop/ (2 250 → 600 px: 221 → 35 kB).
 **Byggt:** `render-pdf` kör `shrinkShopifyImages` före utskrift: varje Shopify-bild > 1,25 × (3 × visad bredd) hämtas om i 3 × visad bredd (~290 ppi), original kvar vid fel. Provat i Björk-katalogen i debug-Chrome: 16 bilder omhämtade, 0 trasiga. Enhetstester `pdfShopifyImages.test.js`. Andra bildvärdar än Shopify är orörda (ingen generell resizer utan CF Image Resizing, se `pdf-print-image-quality`).
+### Läge 2026-11-05 (prodmätt, 9d832cd)
+Nedskalningen är live men gav bara **4,42 → 4,17 MB**. `X-Produlog-Shrunk` på Björk: `5 {small:17, host:10 (data:-JPEG), hidden:0}`. I molnrenderingen är korten bredare än i editorn, så 768 px-PNG:erna ligger UNDER taket (3 × visad bredd); de är inte överstora, de är FÖRLUSTFRIA. Min ppi-läsning ur `pdfimages` överskattade.
+**🔑 Fällor på vägen:** (1) wranglers keepNames lägger in `__name(...)` i källtext som skickas till `page.evaluate` → ReferenceError i sidan, tyst svald; shim i uttrycket. (2) eslint IGNORERAR `functions/`, så en nästlad template literal gick genom pre-commit och fällde Pages-bygget (1d1d514, prod stod kvar). Kör `node --check` + `npx wrangler pages functions build` före push av functions/.
+**Nästa hävstång (ej byggd, beslut):** platta ut Shopify-PNG till JPEG i sidan före utskrift (canvas med `crossOrigin`, bakgrund = närmaste icke-transparenta förälders färg, q≈0,85). Uppskattat −1,5 MB. Risk: WYSIWYG där bilden ligger på gradient/bild eller har skugga bakom. Alternativ: acceptera ~4 MB (Gmail-gräns 25 MB).
 
 ---
 id: pdf-filename-strips-nordic-letters
