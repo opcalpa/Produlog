@@ -104,15 +104,12 @@ created: 2026-11-05
 
 ---
 id: chapters-thin-pack-rules
-status: doing
+status: todo
 priority: P1
 tags: [design-decision, grouping, pagination, import, wow]
 created: 2026-11-05
-owner: produlog-a1 [d31dd5]
-claimed: 2026-11-05 15:15
 ---
 ## Kapitel med en produkt får en hel sida var: regler för hur tunna kapitel packas
-Rör: src/components/catalog/DocumentPreview.jsx, src/lib/fitRows*.js, src/agent/generateCatalog.js, src/lib/afterImport.js
 **Calle 2026-11-05:** "väldigt många Product Categories som bara har 1 produkt under sig … 1 hel egen sida per kategori känns inte optimalt. Ifall vi tillåter fler kategorier per sida vill jag fortfarande ha några slags regler som säkerställer att det pagineras bra även när det finns kanske 4–6 produkter under varje."
 **Mätt (Björk, grid, 4 per rad, overlay-band):** det finns INGEN regel "en sida per kapitel". `buildFormRuns` ger EN körning (ingen `chapterStyles`), och `chunkByVisualRows` packar. Det är aritmetik: band 16+180+8 + mellanrum 24 + kort 304 = **532 px per enproduktskapitel**, och två (1 088) ryms inte på 1 063 px innehåll. Resultat: 7 kapitel med 14 produkter → 7 sidor, fyra av dem med ett kort. Ett kapitel med 4–6 produkter = 204 + 304 + 24 + 304 = 836 px → ett per sida, vilket är rätt.
 **Rot i två lager:** (a) dispositionen: 14 produkter på 7 typer är inte ett kapitelsortiment, det är ett grid med etiketter (kortet `import-disposition-by-data-shape`, "formen väljs av skörden"); (b) bandet: overlay-bandet (180 px) är förtjänat av volym, inte av en rubrik.
@@ -156,6 +153,10 @@ R1+R2+R4 live och prodverifierade (Björk 11 sidor → 8). Kvar: R0 (ingen grupp
 
 ### Läge 2026-11-05
 R0 live som andelsregel (60 %). Prodprov: toteme live 62,5 % vid 3/rad → 10 sidor för 24. Roten = rader per sida (Nordic Minimal 2). Beslut för Fable: mät sidor i stället, eller tätare form vid tunna kapitel.
+
+
+### Läge 2026-11-05
+Tre rader per sida live (93bbd65), Björk 7→6 produktsidor. Kvar för Calle: ensam sista produkt i ett kapitel (Collabs 10:e) + tomrum före kapitelbyte. R0-frågan (andel vs sidor) står kvar.
 
 
 ---
@@ -12501,6 +12502,10 @@ Rör: src/components/share/ShareViewer.jsx, src/index.css, src/components/catalo
 - Mobil: sidan är 794 px och scrollar i sidled på en 390 px telefon (mätt). Ska skalas till skärmbredden.
 - Senare, reflektion (`share-review-loop`): mottagaren markerar en produkt/ett pris på sidan → "Beställ / antal" eller "Ställ en fråga".
 
+**Hovringsfelet 2026-11-05 kväll (Calle: sidan blev beigegrå vid mushover):** mitt eget fel från steg 1. Motregeln `.pl-share-view [data-style-target]:hover { background-color: transparent }` träffade även SIDAN (den är ett style-target), så sidans vita botten försvann under musen. Lagat i 6861dc4: editorns hover-regler exkluderar `.pl-share-view *` i stället för att en motregel nollar dem.
+
+**🧭 Fable-dom 2026-11-05, syftet med en delad URL:** den finns för tre saker PDF:en inte kan: (1) öppnas på en telefon utan nedladdning, (2) leder till butiken per produkt (`share-product-links-to-shop`), (3) mäts (öppningar, sidor, klick). Den ska se ut som ett dokument i ett läsrum (Canva/Drive-känslan Calle beskriver), inte som en webbsida. Form för steg 2: mörk neutral bakgrund (inte tonad efter katalogen: en varm katalog på en varm bakgrund tappar kanten, och mätbarheten av "är det här sidan eller bakgrunden" försvinner), sidorna skalas till skärmbredden på mobil (`transform: scale(min(1, vw/794))` på `#print-area`, höjd räknas om), en tunn stilla rad överst med varumärkets namn + "Ladda ner PDF" (render-pdf finns redan server-side, kräver att delningen får en PDF-knapp som anropar den med delnings-id i stället för auth). Knappar och rad viskar; katalogen är det enda som får synas. Exekveras på arbetshästen.
+
 ---
 id: ci-smoke-is-the-full-suite
 status: todo
@@ -12513,3 +12518,57 @@ created: 2026-11-05
 **Mätt 2026-11-05 (gh run list, 15 senaste):** lyckade körningar tar 11–17 min. `.github/workflows/smoke.yml` kör `npm run test:e2e` (hela sviten) med `timeout-minutes: 20`. Två körningar samma dag avbröts (13:20 → 13:41 = gränsen), en tredje efter ~6,5 min. Varje push väntar alltså en kvart på en grön bock, och en avbruten körning säger ingenting om koden.
 
 **Förslag:** dela i två: en riktig smoke (några få flöden: landning, /demo, delningslänk, import, under 3 min) på varje push, och hela sviten på schema/nattligt eller före release. Mät först vilka spec-filer som äter tiden (`--reporter=json`).
+
+---
+id: share-owner-link-top-door
+status: todo
+priority: P1
+tags: [growth, plg, share, outreach]
+created: 2026-11-05
+---
+## Ägarlänken (?owner=1) har sin enda dörr längst ned efter elva sidor: ingen når den
+
+**Calle 2026-11-05:** "om dom ser en delad PDF-URL som dom måste scrolla allra längst ned för att få fram en liten Made with Produlog, väldigt väldigt liten chans att dom hittar till verktyget." Mätt: Björk-länken är 11 sidor, badgen är 11 px text under sista sidan. Prod-data (2026-11-04): noll `badge_click` någonsin.
+
+**Fable-dom:** `?owner=1` finns redan och vet att mottagaren tittar på SIN egen butik (`share-url-carries-the-brand`). Den markören ska tända en dörr ÖVERST, inte bara byta text på badgen. Exakt fix (ShareViewer, bara när `isOwnerLink`): en tunn stilla rad över katalogen, "Det här är din katalog, byggd av bjorkandberries.com. Öppna den i Produlog och ändra vad du vill →", länk = `/demo/onboarding?feed=<butikens adress>&ref=owner&sid=<id>`. Butiksadressen finns i ögonblicksbilden (`profile.website` eller importkällan; mät vilken). Raden är EN mening + EN länk, samma ton som "Prepared for"-raden, aldrig en banner. Mäts som `badge_click` med `target:'top'` (samma migrering som `share-badge-click-never-recorded`). Mottagarlänken (utan owner) rörs inte: den får behålla badgen längst ned, för där är mottagaren inte ägaren.
+
+**Varför demo-länken och inte editorn:** `/demo/onboarding?feed=` är mätt 2026-11-05 lokalt: den landar med butiken redan inläst ("bjorkandberries.com, de första 24 av 50 produkterna") och EN knapp, "Generera min katalog". Det är verktyget med deras data, ett klick bort. Tre hål att känna till innan den används i mejl: taket 24 produkter (`MAX_PRODUCTS` i feedImport.js) säger "24 av 50" till ett varumärke som vet att det har 50; katalogen de får är dirigentens standardsmak, inte Calles kurerade Björk-katalog; och öppningen förbrukar mottagarens IP-kvot (5 butiksimporter/dygn). Inget av det är blockerande för ett test.
+
+---
+id: outreach-link-which-one
+status: todo
+priority: P1
+tags: [outreach, growth, reflektion]
+created: 2026-11-05
+---
+## Vilken länk ska outreach-mejlet bära: den delade katalogen eller demo-länken med deras butik?
+
+**Calles fråga 2026-11-05:** är det inte mer PLG att dela en gäst-URL till editorn med deras data inlagd, i stället för PDF + delningslänk?
+
+**Fable-dom:** båda, i den ordningen, och de gör olika jobb. Delningslänken är BEVISET ("så här ser er katalog ut", kurerad av Calle, fryst, vacker, fungerar på telefonen i mötet) och går först i mejlet med PDF:en bifogad. Demo-länken är HANDLINGEN ("vill ni ändra något? öppna den själv") och går som andra rad, eller tänds överst i ägarlänken (`share-owner-link-top-door`), så mejlet inte behöver två länkar. Att skicka BARA demo-länken är fel: mottagaren får en standardkatalog av 24 produkter i en mörk onboarding-yta i stället för det Calle lagt en kväll på, och första intrycket är produkten vi vill visa. Mäts: `badge_click {target:'top'}` → `guest_import {via:'owner'}` → `activation_signup`. Läsdatum: när tio mejl gått ut.
+
+---
+id: catalog-bg-follows-product-images
+status: todo
+priority: P2
+tags: [design, ingest, catalog]
+created: 2026-11-05
+---
+## Produktbildernas vita ska flyta ihop med sidans vita, som på varumärkets egen sajt
+
+**Calle 2026-11-05, Björk & Berries:** sajten är #FAFAFA mot produktbilder med samma botten, så vitheten flyter mellan produkterna. I vår katalog står varje bild som en ljus rektangel på en rent vit sida.
+
+**Mätt i delningsvyn:** sidan är `rgb(255,255,255)`, bildrutan och `<img>` är transparenta, `object-fit: contain`. Rektangeln kommer alltså ur BILDFILEN (Shopifys produktfoton har sin egen ljusgrå botten), inte ur någon ram hos oss. `imageBgMode: transparent` hjälper inte: den gäller bara friställda bilder (`roleTypography.js:216`). Pixlarna går inte att läsa i klienten: `getImageData` ger SecurityError på cdn.shopify.com (mätt).
+
+**Exakt fix (hypotes, mät först):** vid butiksimport sampla hörnen på de första ~12 produktbilderna SERVER-SIDE (ingest-funktionen har redan bytes, eller capture-site-proxyn med CORS), och om ≥70 % delar samma ljusa ton inom ett litet ΔE: sätt `catalogBgColor` (sidbotten i kort- och rutnätsmallarna) till den tonen. Då försvinner kanten utan att röra bilderna, och PDF:en får samma botten. Kontrollen finns redan (Sida ▸ Färger ▸ Katalogbakgrund), så Handarbetsgrinden passeras. Säg i tolkningspanelen: "Sidans vita matchar era produktfoton (#FAFAFA)". Inte för mörka eller fotograferade bilder: ingen sampling när tonen inte är ljus.
+
+---
+id: share-hover-second-image
+status: todo
+priority: P4
+tags: [idea, share]
+created: 2026-11-05
+---
+## Delningsvyn: hovring på en produktbild visar nästa bild (som sajtens förpackningsbild)
+
+Calle 2026-11-05: Björk & Berries visar förpackningen vid hovring. Går inte i PDF, går i delningsvyn. Förutsätter att importen sparar produktens andra bild (omätt: kolla om galleriet följer med i `useImageStore` vid butiksimport). Bara när produkten har två bilder; inget annars. Parkerad tills delningsvyn har sin form (steg 2) och ett samtal frågat efter det.
