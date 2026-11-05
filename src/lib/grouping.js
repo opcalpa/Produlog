@@ -194,7 +194,7 @@ export function groupingFromHeaders(headers = []) {
 }
 
 /** Andelen produkter som måste stå i kapitel som fyller en rad (R0). */
-export const CHAPTERS_CARRY_SHARE = 0.5;
+export const CHAPTERS_CARRY_SHARE = 0.6;
 
 /**
  * BÄR KAPITLEN SIG? (kort `chapters-thin-pack-rules`, R0)
@@ -203,7 +203,12 @@ export const CHAPTERS_CARRY_SHARE = 0.5;
  * frusna butikerna (tests/fixtures/shell-stores, 4 per rad): asket 100 %,
  * eytys 92 %, goatlane 75 % av produkterna står i kapitel som fyller minst
  * en rad. toteme 17 % (11 kapitel på 24 produkter) gör det inte, och inte
- * heller Björk (7 kapitel på 14 produkter, alla tunna i prod). Tröskeln 50 % ligger i glappet. Startgissningen i kortet
+ * heller Björk (7 kapitel på 14 produkter, alla tunna i prod).
+ * 🔑 Prodprovet samma dag flyttade tröskeln 50 % → 60 %: Nordic Minimal har 3
+ * per rad, och där når toteme 54 % (kapitel om 3–4 fyller raden). Med 50 %
+ * behölls 11 kapitel, och 24 produkter blev 10 sidor. Vid 3 per rad: asket
+ * 100, eytys 92, goatlane 88, Björk-roten (24 st) 71, toteme 54. Vid 4 per
+ * rad: 100, 92, 75, 71, 17. 60 % skiljer dem i båda. Startgissningen i kortet
  * (median per kapitel) föll på eytys: median 1, men 22 av 24 produkter står
  * i två fylliga kapitel. Det är PRODUKTERNA som ska bäras, inte kapitlen.
  *

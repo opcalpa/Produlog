@@ -35,10 +35,10 @@ describe('chaptersCarry: regeln', () => {
     }
   });
 
-  it('tröskeln: exakt hälften av produkterna i fyllda kapitel bär', () => {
-    expect(CHAPTERS_CARRY_SHARE).toBe(0.5);
-    expect(chaptersCarry(HEADERS, rowsOf([4, 1, 1, 1, 1]), { perRow: 4 }).carry).toBe(true);
-    expect(chaptersCarry(HEADERS, rowsOf([4, 1, 1, 1, 1, 1]), { perRow: 4 }).carry).toBe(false);
+  it('tröskeln: 60 % av produkterna i fyllda kapitel bär', () => {
+    expect(CHAPTERS_CARRY_SHARE).toBe(0.6);
+    expect(chaptersCarry(HEADERS, rowsOf([6, 1, 1, 1, 1]), { perRow: 4 }).carry).toBe(true); // 6/10
+    expect(chaptersCarry(HEADERS, rowsOf([6, 1, 1, 1, 1, 1]), { perRow: 4 }).carry).toBe(false); // 6/11
   });
 
   it('tabell-layouten undantas: en produkt är redan en rad', () => {
@@ -53,15 +53,21 @@ describe('chaptersCarry: regeln', () => {
 
 // Mätningen som satte tröskeln, låst på de frusna butikerna (4 per rad =
 // startläget). En ny läsare som ändrar en butiks kategorier ska synas här.
-const STORES = {
-  'asket.com': true,     // 8, 8
-  'eytys.com': true,     // 1, 1, 9, 13
-  'goatlane.com': true,  // 1, 2, 3, 4, 6, 8
-  'toteme.com': false,   // 11 kapitel på 24, bara ett fyller en rad
-};
+// [butik, kort per rad, bär?]. 3 per rad = Nordic Minimal, där prodprovet
+// 2026-11-05 fällde 50 %-tröskeln på toteme (54 %).
+const STORES = [
+  ['asket.com', 4, true],     // 8, 8
+  ['eytys.com', 4, true],     // 1, 1, 9, 13
+  ['goatlane.com', 4, true],  // 1, 2, 3, 4, 6, 8
+  ['toteme.com', 4, false],   // 11 kapitel på 24, bara ett fyller en rad
+  ['asket.com', 3, true],
+  ['eytys.com', 3, true],
+  ['goatlane.com', 3, true],  // 88 %
+  ['toteme.com', 3, false],   // 54 %: tio sidor för 24 produkter i prod
+];
 
 describe('chaptersCarry: de frusna butikerna', () => {
-  it.each(Object.entries(STORES))('%s → bär %s', async (host, want) => {
+  it.each(STORES)('%s vid %i per rad → bär %s', async (host, perRow, want) => {
     const fx = JSON.parse(gunzipSync(readFileSync(`tests/fixtures/shell-stores/${host}.json.gz`)).toString('utf8'));
     const fetchText = async (url) => {
       const r = fx.recording[url];
@@ -69,6 +75,6 @@ describe('chaptersCarry: de frusna butikerna', () => {
     };
     const res = await runStoreCascade({ origin: fx.origin, want: 24, fetchText, now: () => 0 });
     const { headers, rows } = storeToTable(res.items, res.platform, fx.origin, { currency: res.currency });
-    expect(chaptersCarry(headers, rows, { perRow: 4 }).carry).toBe(want);
+    expect(chaptersCarry(headers, rows, { perRow }).carry).toBe(want);
   });
 });
