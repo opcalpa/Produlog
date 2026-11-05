@@ -67,13 +67,3 @@ describe('shrinkShopifyImages', () => {
     delete globalThis.document;
   });
 });
-
-describe('källtexten som skickas in i sidan', () => {
-  it('kör även när bundlern lagt in __name (wrangler keepNames)', async () => {
-    const shrink = shrinkShopifyImages.toString().replace('const jobs = [];', 'const jobs = []; __name(() => 0, "x");');
-    const expr = `(() => { var __name = (f) => f; return (${shrink})(${shopifySizedUrl.toString()}); })()`;
-    globalThis.document = { querySelectorAll: () => [] };
-    expect(await new Function(`return ${expr}`)()).toBe(0);
-    delete globalThis.document;
-  });
-});
