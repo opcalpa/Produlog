@@ -6,8 +6,8 @@ import { test, expect } from './fixtures';
 // storlek". Bevisas i den RIKTIGA pagineringen (mätt DOM), inte i en formel:
 //   1. tunna kapitel med bildband → växeln på → färre sidor, UTAN omladdning
 //      (mätt i prod: växeln slog om rubrikerna men sidorna stod kvar tills reload)
-//   2. samma kapitel med 2 kort per rad: ett kapitel med 3 produkter fyller mer
-//      än en rad och får tillbaka sitt band.
+//   2. samma kapitel med 2 kort per rad: ett kapitel med 5 produkter blir tre
+//      rader och får tillbaka sitt band (R1′: band först vid tre rader).
 
 const PAGES = () => [...document.querySelectorAll('[data-page]')]
   .filter((p) => p.querySelector('[data-role="productCard"]')).length;
@@ -20,15 +20,15 @@ test('tunna kapitel delar sida när växeln slås på, och layouten avgör vad s
   await page.goto('/__preview/catalog?seed=nordbrenn&template=luxury-noir');
   await page.waitForFunction(() => window.__produlog_ready === true, null, { timeout: 60_000 });
 
-  // Ett kapitel per produkt, utom de tre sista som delar kapitel H. Kategorin skrivs i
+  // Ett kapitel per produkt, utom de fem sista som delar kapitel H. Kategorin skrivs i
   // tabellens första kategorikolumn, precis som en import hade gjort.
   const chapters = await page.evaluate(async () => {
     const { useTableStore, useCatalogPageStore } = window.__produlogDev;
     const t = useTableStore.getState();
     const ci = t.headers.findIndex((h) => h.role === 'category-1' || h.type === 'category');
     const src = t.rows.filter((r) => !r._groupHeader);
-    // De tre sista produkterna blir kapitel H, alla andra ett kapitel var.
-    const names = src.map((_, i) => (i >= src.length - 3 ? 'H' : String.fromCharCode(65 + i)));
+    // De fem sista produkterna blir kapitel H, alla andra ett kapitel var.
+    const names = src.map((_, i) => (i >= src.length - 5 ? 'H' : String.fromCharCode(65 + i)));
     const rows = src.map((r, i) => {
       const cells = [...r.cells];
       cells[ci] = `Kapitel ${names[i]}`;
@@ -53,7 +53,7 @@ test('tunna kapitel delar sida när växeln slås på, och layouten avgör vad s
 
   // Växeln PÅ, ingen omladdning.
   await page.evaluate(() => window.__produlogDev.useCatalogPageStore.getState().setDocumentStyle({ thinChapterHeader: 'inline' }));
-  // Med 4 per rad är alla kapitel tunna (H har 3) → inga band kvar.
+  // Med 4 per rad är alla kapitel tunna (H har 5 = två rader) → inga band kvar.
   await expect.poll(() => page.evaluate(BANDS), { timeout: 30_000 }).toBe(0);
   await expect.poll(() => page.evaluate(PAGES), { timeout: 30_000 }).toBeLessThan(before);
   // En tunn rubrik är bara text: ingen kapitelbild i miniatyr (den bäddade in
@@ -68,7 +68,7 @@ test('tunna kapitel delar sida när växeln slås på, och layouten avgör vad s
     .filter((h) => getComputedStyle(h).borderTopStyle !== 'none').length);
   expect(topLines).toBe(0);
 
-  // 2 per rad: H (3 produkter) fyller mer än en rad → bandet tillbaka, bara där.
+  // 2 per rad: H (5 produkter) blir tre rader → bandet tillbaka, bara där.
   await page.evaluate(() => window.__produlogDev.useCatalogPageStore.getState().setDocumentStyle({ cardsPerRow: 2 }));
   await expect.poll(() => page.evaluate(BANDS), { timeout: 30_000 }).toBe(1);
 });

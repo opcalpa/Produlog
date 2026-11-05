@@ -180,6 +180,8 @@ export function buildFormRuns(rows = [], documentStyles = {}) {
 // pagineringen kan pendla.
 
 const BAND_STYLES = new Set(['overlay', 'banner', 'editorial']);
+/** Ett kapitel på högst så här många produktrader får den tunna rubriken. */
+export const THIN_MAX_ROWS = 2;
 
 /**
  * Kapitelrubrikens stil för den här raden.
@@ -196,9 +198,15 @@ export function chapterHeaderStyle(row = {}, ds = {}) {
   if (!size) return base;
   const eff = effectiveChapterStyles(ds, row._chapterKey);
   const perRow = Number(eff.cardsPerRow ?? ds.cardsPerRow ?? 3) || 3;
-  // Hjältekortet tar två spalter av första raden.
-  const fits = eff.featuredMode === 'first-in-category' ? perRow - 1 : perRow;
-  return size <= Math.max(1, fits) ? 'rule' : base;
+  // Hjältekortet tar två spalter av första raden: en extra plats.
+  const slots = size + (eff.featuredMode === 'first-in-category' ? 1 : 0);
+  // R1′ (Fable 2026-11-05, specs/tunna-kapitel-dom-2026-11-05.md): bandet är en
+  // kapitelÖPPNARE och förtjänar sin höjd bara när kapitlet fyller en sida, dvs.
+  // minst tre rader (3-rader-regeln, `fit-three-rows`). Ett kapitel på en eller
+  // två rader får den tunna rubriken. Mätt på Drakenberg (6 · 7 · 4 vid 4 per
+  // rad): med gränsen en rad fick alla band, och band + två rader fyller exakt
+  // en sida, så tre halvtomma sidor.
+  return Math.ceil(slots / perRow) <= THIN_MAX_ROWS ? 'rule' : base;
 }
 
 /** Har regeln gjort just den här rubriken tunn (och inte hon själv)? */
