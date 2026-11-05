@@ -192,3 +192,47 @@ export function groupingFromHeaders(headers = []) {
     showDescription: true,
   };
 }
+
+/** Andelen produkter som måste stå i kapitel som fyller en rad (R0). */
+export const CHAPTERS_CARRY_SHARE = 0.5;
+
+/**
+ * BÄR KAPITLEN SIG? (kort `chapters-thin-pack-rules`, R0)
+ *
+ * En färsk import grupperar bara när kapitlen bär det. Mätt 2026-11-05 på de
+ * frusna butikerna (tests/fixtures/shell-stores, 4 per rad): asket 100 %,
+ * eytys 92 %, goatlane 75 % av produkterna står i kapitel som fyller minst
+ * en rad. toteme 17 % (11 kapitel på 24 produkter) gör det inte, och inte
+ * heller Björk (7 kapitel på 14 produkter, alla tunna i prod). Tröskeln 50 % ligger i glappet. Startgissningen i kortet
+ * (median per kapitel) föll på eytys: median 1, men 22 av 24 produkter står
+ * i två fylliga kapitel. Det är PRODUKTERNA som ska bäras, inte kapitlen.
+ *
+ * Uttryckt i RADER, inte px eller produkter (Calles villkor): "fyller en rad"
+ * = minst `perRow` produkter, och perRow är den layout katalogen faktiskt har.
+ * Tabell-layouten undantas: en produkt är redan en rad, rubriken redan tunn.
+ *
+ * @param {object[]} headers
+ * @param {object[]} rows      `{ cells }`-rader
+ * @param {object}  [opts]
+ * @param {number}  [opts.perRow]   kort per rad i katalogens layout
+ * @param {string}  [opts.layout]
+ * @returns {{ carry: boolean, chapters: number, products: number, share: number }}
+ */
+export function chaptersCarry(headers = [], rows = [], { perRow = 4, layout = '' } = {}) {
+  const col = categoryColumnsOf(headers)[0];
+  const none = { carry: true, chapters: 0, products: 0, share: 1 };
+  if (!col || layout === 'table') return none;
+  const sizes = new Map();
+  for (const row of rows) {
+    const cells = Array.isArray(row) ? row : row?.cells;
+    const key = String(cells?.[col.index] ?? '').trim();
+    sizes.set(key, (sizes.get(key) || 0) + 1);
+  }
+  const products = rows.length;
+  if (!products) return none;
+  const n = Math.max(1, Number(perRow) || 1);
+  let carried = 0;
+  for (const size of sizes.values()) if (size >= n) carried += size;
+  const share = carried / products;
+  return { carry: share >= CHAPTERS_CARRY_SHARE, chapters: sizes.size, products, share };
+}

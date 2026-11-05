@@ -28,6 +28,15 @@ const CSV = [
   'Silk Scarf,ML-3,Tops,490,https://cdn.example.com/c.jpg',
 ].join('\n');
 
+// Samma butik med kapitel som BÄR sig (R0, kort `chapters-thin-pack-rules`):
+// sex produkter per kategori fyller en rad i varje layout mallarna använder.
+// Med CSV ovan (2 + 1 produkter) avstår importen numera från kapitel.
+const CSV_CHAPTERS = [
+  CSV,
+  ...[4, 5, 6, 7].map((n) => `Linen Tee ${n},ML-T${n},Tops,${n}90,https://cdn.example.com/t${n}.jpg`),
+  ...[3, 4, 5, 6, 7].map((n) => `Linen Shorts ${n},ML-B${n},Bottoms,${n}90,https://cdn.example.com/b${n}.jpg`),
+].join('\n');
+
 /** Nollställ de fyra katalogstorarna så klientvägen börjar från nolltillståndet. */
 function resetStores() {
   useTableStore.setState({ headers: [], rows: [], categoryImages: {}, categoryDescriptions: {} });
@@ -62,8 +71,8 @@ function normalise(snap) {
 beforeEach(resetStores);
 
 describe('planToSnapshot ⟷ klientvägen: samma plan, samma katalog', () => {
-  const plan = () => buildCatalogPlan({
-    csv: CSV,
+  const plan = (csv = CSV) => buildCatalogPlan({
+    csv,
     vibe: 'calm nordic linen',
     brandProfile: { brandName: 'Maja Linen Studio', logo: 'https://cdn.example.com/logo.svg' },
   });
@@ -80,7 +89,7 @@ describe('planToSnapshot ⟷ klientvägen: samma plan, samma katalog', () => {
   // bildkolumn, så båda vägarna MÅSTE ha skrivit kapitelbilder
   // (`chapter-image-from-chapter-products`).
   it('kapitelbilderna följer med i båda vägarna — inte bara tomma kartor', () => {
-    const p = plan();
+    const p = plan(CSV_CHAPTERS);
     applyCatalogPlan(p);
     const fromClient = buildCatalogSnapshot().table.categoryImages;
     const fromServer = planToSnapshot({ plan: p }).table.categoryImages;
@@ -91,13 +100,33 @@ describe('planToSnapshot ⟷ klientvägen: samma plan, samma katalog', () => {
   });
 
   it('tänder samma sidor — framsidan alltid, TOC när datat bär kategorier', () => {
-    const p = plan();
+    const p = plan(CSV_CHAPTERS);
     const s = planToSnapshot({ plan: p });
     expect(s.catalog.specialPages.page_front.enabled).toBe(true);
     expect(s.catalog.specialPages.page_toc.enabled).toBe(true);
     // Baksidan tänds ALDRIG av en import: den renderar kontaktuppgifter, och en
     // färsk profil har inga. Tomt är ärligare än en tänd tom sida.
     expect(s.catalog.specialPages.page_back.enabled).toBe(false);
+  });
+
+  it('tunna kapitel (R0): ingen gruppering, ingen TOC, och beslutet säger varför — i båda vägarna', () => {
+    const p = plan(); // 3 produkter på 2 kategorier
+    expect(p.groupBy).toEqual([]);
+    expect(p.thinChapters).toBe(true);
+    expect(p.decisions.find((d) => d.key === 'group').reason).toMatch(/2 kategorier på 3 produkter/);
+    applyCatalogPlan(p);
+    const fromClient = buildCatalogSnapshot().catalog;
+    const s = planToSnapshot({ plan: p });
+    expect(s.catalog.documentStyles.grouping).toBeUndefined();
+    expect(fromClient.documentStyles.grouping).toBeUndefined();
+    expect(s.catalog.specialPages.page_toc.enabled).toBe(false);
+    expect(fromClient.specialPages.page_toc.enabled).toBe(false);
+  });
+
+  it('kapitel som bär sig grupperas som förut', () => {
+    const p = plan(CSV_CHAPTERS);
+    expect(p.thinChapters).toBe(false);
+    expect(planToSnapshot({ plan: p }).catalog.documentStyles.grouping?.primary).toBeTruthy();
   });
 
   it('utan kategorikolumn tänds ingen innehållsförteckning', () => {

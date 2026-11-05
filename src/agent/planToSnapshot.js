@@ -104,7 +104,7 @@ export function planToSnapshot({ plan, rootFolderName = 'Import' } = {}) {
   // 5. Sidorna. Samma regel som alla andra dörrar (afterImport): framsidan
   //    alltid, innehållsförteckningen bara när datat bär kategorier.
   const specialPages = defaultSpecialPages();
-  for (const id of specialPagesForImport(headers)) {
+  for (const id of specialPagesForImport(headers, { chapters: !plan.thinChapters })) {
     if (specialPages[id]) specialPages[id] = { ...specialPages[id], enabled: true };
   }
 

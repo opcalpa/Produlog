@@ -30,7 +30,7 @@ import useProfileStore from '../store/useProfileStore';
 import { DEFAULT_COVER_EYEBROW, defaultCoverTitle } from './coverDefaults';
 import useUiPrefsStore from '../store/useUiPrefsStore';
 import { categoryColumnsOf } from './categoryColumns';
-import { groupingFromHeaders } from './grouping';
+import { groupingFromHeaders, chaptersCarry } from './grouping';
 import { pickCoverImage, pickSiteCoverImage, pickChapterImages } from '../agent/coverCandidates';
 import useTableStore from '../store/useTableStore';
 import { canWrite, isSeedOwned, makeSource, staleImportValues, hostKey, USER, SEED } from './brandSources';
@@ -56,9 +56,12 @@ import { storeCollectionFromUrl } from '../../supabase/functions/_shared/storeCr
  * har inga. Tomt är ärligare än en tänd tom sida. Den tänds i stället av
  * `adoptSiteStoryAndContact` i samma ögonblick som sajtens uppgifter skrivs.
  */
-export function specialPagesForImport(headers = []) {
+export function specialPagesForImport(headers = [], { chapters = true } = {}) {
   const ids = ['page_front'];
-  if (categoryColumnsOf(headers).length) ids.push('page_toc');
+  // Innehållsförteckningen listar kapitlen. När R0 avstått från kapitel (de
+  // flesta produkterna stod ensamma i sin kategori) är katalogen några sidor
+  // tät produktyta, och en sida som räknar upp kategorierna är bara en sida till.
+  if (chapters && categoryColumnsOf(headers).length) ids.push('page_toc');
   return ids;
 }
 
@@ -68,9 +71,9 @@ export function specialPagesForImport(headers = []) {
  *
  * @returns {string[]} sid-id:n som faktiskt tändes
  */
-export function enableImportedSpecialPages(headers = []) {
+export function enableImportedSpecialPages(headers = [], opts = {}) {
   const lit = [];
-  for (const id of specialPagesForImport(headers)) {
+  for (const id of specialPagesForImport(headers, opts)) {
     const cps = useCatalogPageStore.getState();
     const page = cps.specialPages?.[id];
     if (!page || page.enabled) continue;
@@ -338,11 +341,16 @@ export function seedPageHeader(url) {
  * följer, så butiksdörren inne i verktyget ger samma kapitel som generate-vägen.
  * Rör aldrig en katalog som redan har en gruppering (hennes val vinner).
  */
-export function seedChapters(headers = []) {
+export function seedChapters(headers = [], rows = []) {
   const cps = useCatalogPageStore.getState();
   if (cps.documentStyles?.grouping) return false;
   const grouping = groupingFromHeaders(headers);
   if (!grouping) return false;
+  // R0 (kort `chapters-thin-pack-rules`): bär kapitlen sig i den layout
+  // katalogen har? Annars inga kapitel, produkterna står tätt. Samma regel som
+  // buildCatalogPlan, så butiksdörren och generate-vägen svarar likadant.
+  const ds = cps.documentStyles || {};
+  if (!chaptersCarry(headers, rows, { perRow: ds.cardsPerRow, layout: ds.layout }).carry) return 'thin';
   // `chapterOrder: 'source'` — radernas ordning i källan är handlarens egen
   // kuratering (`ur-goatlane-chapter-order`), samma val dirigenten gör.
   // Samma som generate-vägen: tunna kapitel får en tunn rubrik (R1).
@@ -834,9 +842,9 @@ export function finishImport({ headers = [], rows = [], brandName = '', url = ''
   result.released = releasePreviousImport(url);
   result.brandName = seedBrandName(brandName);
   if (fresh) {
-    result.chapters = seedChapters(headers);
-    result.chapterImages = seedChapterImages(headers, rows);
-    result.pages = enableImportedSpecialPages(headers);
+    result.chapters = seedChapters(headers, rows);
+    result.chapterImages = result.chapters === 'thin' ? 0 : seedChapterImages(headers, rows);
+    result.pages = enableImportedSpecialPages(headers, { chapters: result.chapters !== 'thin' });
     // Sidhuvudet bär loggan och adressen — båda kommer ur just den här
     // importen, så det är här de finns att sätta.
     result.header = seedPageHeader(url);

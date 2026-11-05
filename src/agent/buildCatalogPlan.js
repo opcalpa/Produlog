@@ -14,6 +14,8 @@ import { inferColumnTypes } from '../utils/inferColumnTypes';
 import { pickCoverImage, pickChapterImages } from './coverCandidates';
 import { mapTemplateToDocumentStyles } from '../data/catalogTemplates';
 import { resolveVibe } from './vibeRules';
+import { defaultDocumentStyles } from '../data/catalogDefaults';
+import { chaptersCarry } from '../lib/grouping';
 
 // Slå ihop parsade headers + inferens-förslag till FÄRDIGA headers.
 // Speglar exakt ColumnReviewStep.jsx (rad 81–89) så agent-läget och det
@@ -118,10 +120,23 @@ export function buildCatalogPlan({ csv, headers: preHeaders, rows: preRows, vibe
   const brand = normalizeBrand(brandProfile);
 
   // 5. Härled grupperingsstrategi ur kategorikolumnerna (implicit i appen).
-  const groupBy = finalHeaders
+  let groupBy = finalHeaders
     .filter((h) => h.type === 'category')
     .map((h) => ({ name: h.name, level: h.categoryLevel || 1 }))
     .sort((a, b) => a.level - b.level);
+
+  // 5b. R0: bär kapitlen sig? Mätt mot den layout katalogen faktiskt får
+  //     (mallens kort per rad, annars startläget). Ett sortiment där de flesta
+  //     produkterna står ensamma i sin kategori blir ett grid utan kapitel;
+  //     kategorin står kvar i tabellen och grupperingen är ett klick bort.
+  const carry = groupBy.length
+    ? chaptersCarry(finalHeaders, rows, {
+      perRow: documentStyles.cardsPerRow ?? defaultDocumentStyles.cardsPerRow,
+      layout: documentStyles.layout ?? defaultDocumentStyles.layout,
+    })
+    : null;
+  const thinChapters = !!carry && !carry.carry;
+  if (thinChapters) groupBy = [];
 
   const imageRoles = finalHeaders
     .filter((h) => h.type === 'image-library')
@@ -136,7 +151,9 @@ export function buildCatalogPlan({ csv, headers: preHeaders, rows: preRows, vibe
       value: groupBy.length ? groupBy.map((g) => g.name).join(' › ') : 'Ingen (platt lista)',
       reason: groupBy.length
         ? `Hittade ${groupBy.length} kategorikolumn(er) och grupperade på dem`
-        : 'Inga kategorikolumner hittades',
+        : thinChapters
+          ? `${carry.chapters} kategorier på ${carry.products} produkter: de flesta skulle stå ensamma under sin rubrik, så produkterna står tätt utan kapitel`
+          : 'Inga kategorikolumner hittades',
     },
     {
       key: 'images',
@@ -200,6 +217,7 @@ export function buildCatalogPlan({ csv, headers: preHeaders, rows: preRows, vibe
     documentStyles,
     brand,
     groupBy,
+    thinChapters,
     coverImage,
     chapterImages,
     decisions,

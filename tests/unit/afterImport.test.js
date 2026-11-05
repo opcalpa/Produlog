@@ -109,6 +109,22 @@ describe('seedChapters', () => {
     expect(useCatalogPageStore.getState().documentStyles.grouping).toBeFalsy();
   });
 
+  it('R0: kapitel som inte bär sig i layouten blir ingen gruppering', () => {
+    useCatalogPageStore.getState().setDocumentStyle({ cardsPerRow: 4, layout: 'grid' });
+    const headers = [H('Name'), H('Category Main', { role: 'category-1' })];
+    const rows = ['Ljus', 'Ljus', 'Olja', 'Tvål', 'Set'].map((c, i) => ({ cells: [`P${i}`, c] }));
+    expect(seedChapters(headers, rows)).toBe('thin');
+    expect(useCatalogPageStore.getState().documentStyles.grouping).toBeFalsy();
+    // Samma rader i en per rad: varje kapitel fyller sin rad.
+    useCatalogPageStore.getState().setDocumentStyle({ cardsPerRow: 1 });
+    expect(seedChapters(headers, rows)).toBe(true);
+  });
+
+  it('R0: utan kapitel tänds ingen innehållsförteckning', () => {
+    const headers = [H('Name'), H('Category Main', { role: 'category-1' })];
+    expect(specialPagesForImport(headers, { chapters: false })).toEqual(['page_front']);
+  });
+
   it('rör aldrig en gruppering användaren redan har', () => {
     useCatalogPageStore.getState().setDocumentStyle({ grouping: { primary: { name: 'Serie' } } });
     expect(seedChapters([H('Name'), H('Category Main', { role: 'category-1' })])).toBe(false);

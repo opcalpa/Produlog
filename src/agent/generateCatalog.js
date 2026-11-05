@@ -143,7 +143,7 @@ export function applyCatalogPlan(plan) {
   //
   // Regeln är delad (afterImport) och tänder via befintlig `togglePage`.
   // Idempotent: en omgenerering släcker aldrig det den nyss tände.
-  enableImportedSpecialPages(plan.headers);
+  enableImportedSpecialPages(plan.headers, { chapters: !plan.thinChapters });
 
   // 6. SIDHUVUDET på produktsidorna — loggan och butikens adress, upprepat på
   // varje uppslag. Samma delade regel som verktygets URL-dörr kör, så båda
