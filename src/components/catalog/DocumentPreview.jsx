@@ -107,6 +107,10 @@ async function compressOne(img) {
     canvas.height = targetH;
     const ctx = canvas.getContext('2d');
     ctx.drawImage(fresh, 0, 0, targetW, targetH);
+    // Genomskinlighet blir SVART i en JPEG (Garbo&Friends PDF, 2026-11-05):
+    // en bild med genomskinliga pixlar lämnas orörd, källan bäddas in.
+    // Var 4:e pixel räcker — en genomskinlig bakgrund är tusentals pixlar.
+    try { const d = ctx.getImageData(0, 0, targetW, targetH).data; for (let i = 3; i < d.length; i += 16) if (d[i] < 255) return; } catch { return; }
     let dataUrl;
     try { dataUrl = canvas.toDataURL('image/jpeg', 0.85); } catch { return; }
     // Always swap — the original src is a URL/data-URL that headless Chrome
@@ -700,7 +704,7 @@ export default function DocumentPreview({
     >
       {!isCards && !isGrid && !isEditorial && measuring && (
         <div style={{ position: 'absolute', left: '-9999px', top: 0, width: `${contentWidthPx}px`, visibility: "hidden", overflow: "visible" }}>
-          <PreviewTable ref={measureRef} headers={headers} rows={rows} selectedColumns={selectedColumns} documentStyles={documentStyles} imageLookup={imageLookup} skuColumnIndex={skuColumnIndex} accessories={accessories} />
+          <PreviewTable ref={measureRef} liftLeadingChapters={false} headers={headers} rows={rows} selectedColumns={selectedColumns} documentStyles={documentStyles} imageLookup={imageLookup} skuColumnIndex={skuColumnIndex} accessories={accessories} />
         </div>
       )}
 
