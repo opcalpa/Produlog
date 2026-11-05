@@ -165,7 +165,9 @@ export function buildFormRuns(rows = [], documentStyles = {}) {
 // egen sida per kategori känns inte optimalt." Mätt: ingen regel bryter sidan
 // per kapitel; det är bandets höjd. Ett bildband (overlay/banner/editorial) är
 // förtjänat av VOLYM: ett kapitel som ryms på en rad får den tunna rubriken, så
-// två–tre tunna kapitel delar sida.
+// två–tre tunna kapitel delar sida. Den tunna formen är `rule` (hårlinje + text,
+// målar aldrig ett band): `inline` målar `groupHeaderBg`, som i en importerad
+// katalog utan mallfärg är catalogDefaults ljusindigo (mätt på Björk-PDF:en).
 //
 // 🔑 AVGÖRS NÄR SIDAN RITAS, INTE VID IMPORTEN (Calles villkor: "olika
 // layout-options gör att bilderna tar olika storlek"). Ett kapitel med 3
@@ -183,7 +185,7 @@ const BAND_STYLES = new Set(['overlay', 'banner', 'editorial']);
  * Kapitelrubrikens stil för den här raden.
  * @param {object} row  rubrikraden (`_groupHeader`, `_chapterKey`, `_chapterSize`)
  * @param {object} ds   dokumentets stilar
- * @returns {string}    'inline' | 'overlay' | …
+ * @returns {string}    'rule' (tunt) | 'overlay' | …
  */
 export function chapterHeaderStyle(row = {}, ds = {}) {
   const own = row._chapterKey ? ds.chapterStyles?.[row._chapterKey]?.categoryHeaderStyle : undefined;
@@ -196,5 +198,12 @@ export function chapterHeaderStyle(row = {}, ds = {}) {
   const perRow = Number(eff.cardsPerRow ?? ds.cardsPerRow ?? 3) || 3;
   // Hjältekortet tar två spalter av första raden.
   const fits = eff.featuredMode === 'first-in-category' ? perRow - 1 : perRow;
-  return size <= Math.max(1, fits) ? 'inline' : base;
+  return size <= Math.max(1, fits) ? 'rule' : base;
+}
+
+/** Har regeln gjort just den här rubriken tunn (och inte hon själv)? */
+export function chapterHeaderThinned(row = {}, ds = {}) {
+  const own = row._chapterKey ? ds.chapterStyles?.[row._chapterKey]?.categoryHeaderStyle : undefined;
+  if (own) return false;
+  return chapterHeaderStyle(row, ds) !== (ds.categoryHeaderStyle || 'inline');
 }

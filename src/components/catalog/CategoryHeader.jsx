@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { chapterHeaderStyle } from '../../lib/chapters';
+import { chapterHeaderStyle, chapterHeaderThinned } from '../../lib/chapters';
 import { categoryElementId, ROLE } from '../../lib/catalogOverrides';
 import { furnitureColor, ensureReadable } from '../../utils/contrast';
 import { sectionPaintsBand } from '../../lib/sectionStyles';
@@ -84,7 +84,7 @@ export default function CategoryHeader({ row, documentStyles, imageLookup, isSub
   // rubrik: bara text. Bilden hör till bandet. Mätt 2026-11-05 på Björk: den
   // tunna rubrikens 32 px-miniatyr bäddade in källans 1600×2133-PNG förlustfritt,
   // 2,9 MB för en ikon. Har hon själv valt den tunna stilen står bilden kvar.
-  const thinnedByRule = !isSubGroup && style === 'inline' && (ds.categoryHeaderStyle || 'inline') !== 'inline';
+  const thinnedByRule = !isSubGroup && chapterHeaderThinned(row, ds);
   const wantedImage = row.categoryImageHidden || thinnedByRule ? '' : (libraryCategoryImage || row.categoryImage);
   // En bild som inte laddar räknas som tom: rubriken ritas då som utan bild,
   // aldrig som en trasig ruta med alt-texten (kort `chapter-image-broken-vanbruun`,
@@ -118,9 +118,11 @@ export default function CategoryHeader({ row, documentStyles, imageLookup, isSub
   // här paret hela tiden; CategoryHeader (kort/rutnät) glömdes. Vakten vänder
   // bara text som är OLÄSLIG (< 2.5:1) mot sitt band — en medvetet dämpad
   // rubrik på ljus botten rörs inte, och transparent band lämnas åt sidfärgen.
+  // Ett kapitel regeln gjort tunt får neutralt mörkt bläck, inte kapitelfärgen:
+  // den var kalibrerad mot bandet (vit på bild) eller är catalogDefaults indigo.
   const grpColorRaw = isSubGroup
     ? (ds.subGroupHeaderColor || ds.groupHeaderColor || ds.headerColor || '#1a1a1a')
-    : (ds.groupHeaderColor || ds.headerColor || '#1a1a1a');
+    : thinnedByRule ? '#1a1a1a' : (ds.groupHeaderColor || ds.headerColor || '#1a1a1a');
   // 🔑 OCH SAMMA VAKT NÄR BANDET ÄR GENOMSKINLIGT — spegelbilden av buggen
   // ovan, lämnad öppen av samma `if`. Mätt 2026-09-07 (Calles goatlane-import
   // från gästens startsida): kapitelrubriken renderades VIT PÅ VITT och

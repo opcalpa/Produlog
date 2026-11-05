@@ -12,7 +12,7 @@ const on = (extra = {}) => ({ categoryHeaderStyle: 'overlay', thinChapterHeader:
 describe('chapterHeaderStyle: matrisen kort per rad × kapitelstorlek', () => {
   const cases = [];
   for (const perRow of [2, 3, 4, 5, 6]) {
-    for (const size of [1, 3, 5, perRow, perRow + 1]) cases.push([perRow, size, size <= perRow ? 'inline' : 'overlay']);
+    for (const size of [1, 3, 5, perRow, perRow + 1]) cases.push([perRow, size, size <= perRow ? 'rule' : 'overlay']);
   }
   it.each(cases)('%i per rad, %i produkter → %s', (perRow, size, want) => {
     expect(chapterHeaderStyle(head(size), on({ cardsPerRow: perRow }))).toBe(want);
@@ -28,7 +28,7 @@ describe('chapterHeaderStyle: vad som vinner', () => {
   it('kapitlets egna kort per rad gäller, inte dokumentets', () => {
     const ds = on({ cardsPerRow: 4, chapterStyles: { 'cat::Lampor': { cardsPerRow: 2 } } });
     expect(chapterHeaderStyle(head(3), ds)).toBe('overlay'); // 3 > 2 i det här kapitlet
-    expect(chapterHeaderStyle(head(3, 'cat::Annat'), ds)).toBe('inline');
+    expect(chapterHeaderStyle(head(3, 'cat::Annat'), ds)).toBe('rule');
   });
 
   it('hennes egen rubrikstil för kapitlet vinner alltid', () => {
@@ -38,11 +38,11 @@ describe('chapterHeaderStyle: vad som vinner', () => {
 
   it('hjältekortet tar två spalter av första raden', () => {
     expect(chapterHeaderStyle(head(4), on({ cardsPerRow: 4, featuredMode: 'first-in-category' }))).toBe('overlay');
-    expect(chapterHeaderStyle(head(3), on({ cardsPerRow: 4, featuredMode: 'first-in-category' }))).toBe('inline');
+    expect(chapterHeaderStyle(head(3), on({ cardsPerRow: 4, featuredMode: 'first-in-category' }))).toBe('rule');
   });
 
   it('en redan tunn stil rörs inte, och okänd storlek ger dokumentets stil', () => {
-    expect(chapterHeaderStyle(head(1), on({ categoryHeaderStyle: 'rule', cardsPerRow: 4 }))).toBe('rule');
+    expect(chapterHeaderStyle(head(1), on({ categoryHeaderStyle: 'inline', cardsPerRow: 4 }))).toBe('inline');
     expect(chapterHeaderStyle(head(0), on({ cardsPerRow: 4 }))).toBe('overlay');
   });
 });
