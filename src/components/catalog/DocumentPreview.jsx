@@ -452,21 +452,33 @@ export default function DocumentPreview({
   // och nästa beslut väntar tills sidorna mätts om med det förra.
   // Bara i redigeraren: export och delning ritar det som redan är bestämt.
   const fitEnabled = !bareMode && !!onEditPage;
-  const fitAwaiting = useRef(false);
+  // 🔑 VÄNTAN BÄR SITT MÅL (prodprov Björk 2026-11-05). Första versionen väntade
+  // på en boolesk "ommätning kommer". Skrevs stilarna över innan ommätningen
+  // (redigeraren laddar den sparade katalogen efter GENERERA) fick formatet
+  // tillbaka sitt gamla värde, ingen ommätning kom, och regeln stod på
+  // 'pending' för alltid. Nu minns väntan VILKET format den väntar på: är
+  // formatet ett annat än det vi skrev har någon skrivit över oss, och vi
+  // börjar om från det som står.
+  const fitWait = useRef(null); // { sig, seen }
   const rowsPerPage = chapterMode ? null : isGrid ? gridPagination.rowsPerPage : isCards ? cardPagination.rowsPerPage : null;
   useEffect(() => {
-    if (!fitEnabled || documentStyles?.fitRows !== 'pending') return;
-    if (measuring) { fitAwaiting.current = false; return; }
-    if (fitAwaiting.current) return;
+    if (!fitEnabled || documentStyles?.fitRows !== 'pending') { fitWait.current = null; return; }
+    if (measuring) { if (fitWait.current) fitWait.current.seen = true; return; }
+    const sigNow = `${documentStyles.productImageRatio || ''}|${documentStyles.cardsPerRow ?? ''}`;
+    if (fitWait.current) {
+      if (fitWait.current.sig !== sigNow) fitWait.current = null; // överskrivet: börja om
+      else if (!fitWait.current.seen) return; // inte ommätt än
+      else fitWait.current = null;
+    }
     const set = useCatalogPageStore.getState().setDocumentStyle;
     // Kapitel med egen form mäts per körning; regeln gäller dem inte i v1.
     if (chapterMode) { set({ fitRows: 'done' }); return; }
     const patch = nextFitStep(documentStyles, rowsPerPage);
     if (!patch) return;
-    if ((patch.productImageRatio && patch.productImageRatio !== documentStyles.productImageRatio)
-      || (patch.cardsPerRow && patch.cardsPerRow !== documentStyles.cardsPerRow)) {
-      fitAwaiting.current = true;
-    }
+    const ratio = patch.productImageRatio ?? documentStyles.productImageRatio;
+    const perRow = patch.cardsPerRow ?? documentStyles.cardsPerRow;
+    const sigNext = `${ratio || ''}|${perRow ?? ''}`;
+    if (sigNext !== sigNow) fitWait.current = { sig: sigNext, seen: false };
     set(patch);
   }, [fitEnabled, measuring, rowsPerPage, documentStyles, chapterMode]);
   // Diagnostik för e2e och felsökning, aldrig ett villkor.

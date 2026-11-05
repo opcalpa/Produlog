@@ -73,3 +73,24 @@ test('tre rader redan: ingenting ändras', async ({ page }) => {
   await expect.poll(async () => (await styles(page)).fit, { timeout: 30_000 }).toBe('done');
   expect(await styles(page)).toMatchObject({ ratio: '1:1', perRow: 4 });
 });
+
+test('överskriven mitt i: en äldre kopia av stilarna fäller inte regeln (prodprov Björk)', async ({ page }) => {
+  await openDemoCatalog(page);
+  await setStyle(page, START('2:3', 4));
+  await expect.poll(() => rows(page), { timeout: 30_000 }).toBe(2);
+  // Som när redigeraren laddar den sparade katalogen efter GENERERA: dirigentens
+  // första steg skrivs över med kopian från före steget, innan sidorna mätts om.
+  await page.evaluate(async () => {
+    const { default: store } = await import('/src/store/useCatalogPageStore.js');
+    let done = false;
+    const unsub = store.subscribe((s) => {
+      if (done || s.documentStyles.fitRowsStep !== 0) return;
+      done = true;
+      unsub();
+      store.getState().setDocumentStyle({ productImageRatio: '2:3', cardsPerRow: 4, fitRowsStep: undefined, fitRowsFrom: undefined, fitRows: 'pending' });
+    });
+    store.getState().setDocumentStyle({ fitRows: 'pending' });
+  });
+  await expect.poll(async () => (await styles(page)).fit, { timeout: 30_000 }).toBe('done');
+  expect(await styles(page)).toMatchObject({ ratio: '1:1', perRow: 4 });
+});
