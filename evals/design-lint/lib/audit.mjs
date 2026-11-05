@@ -299,7 +299,27 @@ export function auditInPage(thresholds) {
     }
   }
 
+  // — 7. suddig text-skugga (kort `pdf-text-shadow-rasters-as-plate`) —
+  // Chrome kan inte skriva en text-shadow med blur som vektor: den rastreras
+  // per textrad och syns i PDF-läsare som en mörk kantig platta bakom texten
+  // (mätt 2026-11-05 på Björks omslag i macOS Preview). Blur 0 är vektor och tillåten.
+  const blurTextShadows = [];
+  for (const el of document.querySelectorAll('[data-page] *')) {
+    const ts = getComputedStyle(el).textShadow;
+    if (!ts || ts === 'none') continue;
+    // "rgba(0, 0, 0, 0.35) 0px 2px 8px" — blur är tredje längden i varje lager.
+    const blurred = ts.split(/,(?![^(]*\))/).some((layer) => {
+      const lens = layer.replace(/rgba?\([^)]*\)/, '').trim().split(/\s+/).map(parseFloat);
+      return (lens[2] || 0) > 0;
+    });
+    if (blurred && (el.textContent || '').trim()) {
+      blurTextShadows.push({ page: el.closest('[data-page]')?.getAttribute('data-page'), text: el.textContent.trim().slice(0, 30) });
+      if (blurTextShadows.length >= 10) break;
+    }
+  }
+
   return {
+    blurTextShadows,
     contrastViolations,
     unjudgeable,
     overflowPages,

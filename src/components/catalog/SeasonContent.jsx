@@ -203,7 +203,6 @@ export default function SeasonContent({ documentStyles, pageColors = {}, bareMod
                 fallbackColor: (hasImage || isDarkBg) ? 'rgba(255,255,255,0.8)' : bodyColor,
               }),
               marginBottom: 12,
-              textShadow: (hasImage || isDarkBg) ? '0 1px 4px rgba(0,0,0,0.3)' : undefined,
               textAlign: align,
               ...offOf(SEASON_EID.seasonSubtitle),
             }}
@@ -229,7 +228,6 @@ export default function SeasonContent({ documentStyles, pageColors = {}, bareMod
                 defaultVariant: 'L',
                 fallbackColor: (hasImage || isDarkBg) ? '#ffffff' : headingColor,
               }),
-              textShadow: (hasImage || isDarkBg) ? '0 2px 8px rgba(0,0,0,0.3)' : undefined,
               textAlign: align,
               ...offOf(SEASON_EID.seasonTitle),
             }}
@@ -277,7 +275,6 @@ export default function SeasonContent({ documentStyles, pageColors = {}, bareMod
               }),
               maxWidth: 400,
               margin: '0 auto',
-              textShadow: (hasImage || isDarkBg) ? '0 1px 3px rgba(0,0,0,0.3)' : undefined,
               textAlign: align,
               ...offOf(SEASON_EID.seasonDescription),
             }}

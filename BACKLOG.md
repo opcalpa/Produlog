@@ -54,12 +54,15 @@ created: 2026-11-05
 
 ---
 id: pdf-text-shadow-rasters-as-plate
-status: todo
+status: doing
 priority: P1
 tags: [bugfix, pdf, cover, parity]
 created: 2026-11-05
+owner: produlog-a1 [d31dd5]
+claimed: 2026-11-05 13:18
 ---
 ## Omslagets titel och kontaktrad får en mörk kantig platta bakom sig i PDF:en: textskuggan rastreras
+Rör: src/components/catalog/FrontCoverContent.jsx BackCoverContent.jsx BrandIntroContent.jsx SeasonContent.jsx CategoryHeader.jsx CoverContactBlock.jsx
 **Calle 2026-11-05 (macOS Preview):** "varför har titeln och contact handles mörk transparent kantig bakgrund runt texterna?"
 **Mätt:** `pdfimages -list` på Björks katalog.pdf, sidan 1: gråskaliga JPEG-bitmappar i exakt textradernas storlek (1752×185 och 1317×165 = titelns två rader, 371×95 = överraden, 366×97/536×97/327×97/517×97 = kontaktradens poster). Samma på Collection-sidan (1046×165, 1224×64) och kapitelbanden (806×88 …). DOM: titeln har `text-shadow: 0 2px 8px rgba(0,0,0,.35)`. Chrome kan inte skriva en suddig textskugga som vektor; den rastreras per textrad, och Preview ritar bitmappens ruta. Samma defektklass som box-shadow 2026-11-03 (`utils/vectorShadow.js`), som bara täckte BOX-skuggan.
 **Källor (alla med blur):** `FrontCoverContent.jsx:132` (eyebrow, titel, och `shadow`-propen till `CoverContactBlock.jsx:98`), `BackCoverContent.jsx:71`, `BrandIntroContent.jsx:123`, `SeasonContent.jsx:206/232/280`, `CategoryHeader.jsx:641/656/734/748`.
@@ -109,6 +112,7 @@ created: 2026-11-05
 - **R2 Rubriken sitter ihop med sin första rad:** keep-with-next finns (`chunkByVisualRows.js:54`) för rubriken; utöka till rubrik + första visuella rad, så ett band aldrig står ensamt nederst.
 - **R3 Fulla kapitel bryter som i dag:** ett kapitel med ≥ två rader börjar där flödet står; bandet behålls. Ingen tvingad sidbrytning per kapitel (spec `kapitel-som-ankare`: brytning bara mellan form-körningar).
 - **R4 Sista raden vänster** (kortet `grid-partial-row-top-left`).
+**✅ Calle ok 2026-11-05 på R0–R4 och att orphan-centreringen tas bort helt — med villkoret: "så länge vi också tar hänsyn till att olika layout-options gör att bilderna tar olika storlek".** Alltså: inga px i reglerna. "Ryms på en rad" = antal produkter ≤ kapitlets EFFEKTIVA `cardsPerRow` (per layout: grid/cards/visual/lookbook/table har olika, och `chapterStyles` kan sätta eget); bandets och kortets höjd MÄTS i pagineringens DOM (reference_measure_dont_derive), aldrig ur `getCategoryHeaderHeight`-tabellen. R0:s tröskel uttrycks i rader, inte produkter. Tabell-layouten (en produkt = en rad) undantas från R1 (rubriken är redan tunn). Testmatris: varje layout × {1, 3, 5, cardsPerRow+1} produkter per kapitel.
 **Bevis innan done:** Björk (14/7) → ≤ 3 produktsidor i stället för 7; goatlane (24 produkter, kapitel 1–6) → inga enproduktssidor; en katalog med 4–6 per kapitel paginerar oförändrat (golden-snapshot på `pages[]`, se reference_pagination_engine). WOW-grinden för R0 (förstavyn efter import ändras).
 **Utanför:** vad som ska ÖPPNA katalogen (`ur-chapter-order-is-publish-date`) står kvar som egen fråga. Kollektionsimporten (`ingest-collection-url-scope`, live) tar bort det värsta fallet för outreachen: 21 parfymer i ett kapitel.
 **End user:** en butik med få produkter per kategori får en tät, läsbar katalog på några sidor i stället för en sida per produkt, och en butik med fylliga kategorier får sina kapitel som förut.

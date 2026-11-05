@@ -129,7 +129,9 @@ export default function FrontCoverContent({ documentStyles, pageColors = {}, bar
   // Editorial red) so the mark reads as intentional — the muted rule tone would
   // wash it out. Over an image / dark page they go light for legibility.
   const motifColor = onDark ? 'rgba(255,255,255,0.85)' : (ds.accentColor || ds.borderColor || '#cbd5e1');
-  const shadow = onDark ? '0 2px 8px rgba(0,0,0,0.35)' : undefined;
+  // Ingen text-skugga: en suddig skugga rastreras till en platta i PDF:en
+  // (kort `pdf-text-shadow-rasters-as-plate`). Läsbarheten bär scrimmen.
+  const shadow = undefined;
 
   // Contact block colour mirrors the eyebrow/sub logic (white over an image).
   const bodyColor = onDark ? 'rgba(255,255,255,0.85)'

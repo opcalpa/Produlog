@@ -53,6 +53,9 @@ function scoreLint(fixture, report) {
     errors.push(`overflow/trunkering på sida ${o.page} (+${o.overflowPx}px, overflow:hidden)`);
   }
 
+  for (const b of report.blurTextShadows || []) {
+    errors.push(`suddig text-skugga på sida ${b.page} ("${b.text}") rastreras till en platta i PDF:en`);
+  }
   if (report.orphan && !allow.orphanOk) {
     errors.push(`orphan: sista datasidan (${report.orphan.page}) har 1 ensamt kort av ${report.orphan.totalCards}`);
   }

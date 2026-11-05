@@ -68,7 +68,9 @@ export default function BackCoverContent({ documentStyles, pageColors = {}, bare
   const ruleThickness = dv.thickness;
   const ruleWidth = dv.length;
   const showRule = pageColors.showRule !== false;
-  const shadow = onDark ? '0 2px 8px rgba(0,0,0,0.35)' : undefined;
+  // Ingen text-skugga: en suddig skugga rastreras till en platta i PDF:en
+  // (kort `pdf-text-shadow-rasters-as-plate`). Läsbarheten bär scrimmen.
+  const shadow = undefined;
   // Dot / asterisk motifs lean on the template accent; light over dark/image.
   const motifColor = onDark ? 'rgba(255,255,255,0.85)' : (ds.accentColor || ds.borderColor || '#cbd5e1');
 

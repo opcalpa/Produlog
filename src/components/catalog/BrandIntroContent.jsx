@@ -120,7 +120,9 @@ export default function BrandIntroContent({ documentStyles, pageColors = {}, bar
   });
   const ruleColor = dv.color;
   const showRule = pageColors.showRule !== false;
-  const shadow = fullBleed ? '0 2px 8px rgba(0,0,0,0.35)' : undefined;
+  // Ingen text-skugga: en suddig skugga rastreras till en platta i PDF:en
+  // (kort `pdf-text-shadow-rasters-as-plate`). Läsbarheten bär scrimmen.
+  const shadow = undefined;
   const ta = (center && !isPortrait) ? 'center' : 'left';
   const showLogo = brandLogo && (layout !== 'image-top');
   // The compact image-top layout keeps a smaller title (S); the roomier

@@ -638,7 +638,6 @@ export default function CategoryHeader({ row, documentStyles, imageLookup, isSub
               letterSpacing: '0.06em',
               textTransform: 'uppercase',
               lineHeight: 1.2,
-              textShadow: categoryImage ? '0 1px 4px rgba(0,0,0,0.3)' : undefined,
             }}
           >
             {row.categoryName}
@@ -653,7 +652,6 @@ export default function CategoryHeader({ row, documentStyles, imageLookup, isSub
                 lineHeight: 1.6,
                 marginTop: '6px',
                 maxWidth: '70%',
-                textShadow: categoryImage ? '0 1px 3px rgba(0,0,0,0.3)' : undefined,
               }}
             >
               {effectiveDescription}
@@ -731,7 +729,6 @@ export default function CategoryHeader({ row, documentStyles, imageLookup, isSub
               letterSpacing: '0.06em',
               textTransform: 'uppercase',
               lineHeight: 1.1,
-              textShadow: categoryImage ? '0 2px 8px rgba(0,0,0,0.3)' : undefined,
             }}
           >
             {row.categoryName}
@@ -745,7 +742,6 @@ export default function CategoryHeader({ row, documentStyles, imageLookup, isSub
                 lineHeight: 1.7,
                 marginTop: '16px',
                 maxWidth: '60%',
-                textShadow: categoryImage ? '0 1px 4px rgba(0,0,0,0.3)' : undefined,
               }}
             >
               {effectiveDescription}
