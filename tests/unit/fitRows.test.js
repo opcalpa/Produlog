@@ -27,8 +27,15 @@ describe('productRowsPerPage: mätt ur sidbrytningens egna mått', () => {
     expect(productRowsPerPage(it, 947)).toBe(2);
   });
 
-  it('kapitelrubriker räknas inte som rader, och avståndet tas bara mellan produktrader', () => {
+  it('kapitlet börjar med sin rubrik: sidan ska rymma rubrik + tre rader (prodprov Björk)', () => {
+    // rubrik 40 px + 20 px luft, rader 300 px, 24 px mellanrum
     const it = items([{ top: 0, h: 40, header: true }, { top: 60, h: 300 }, { top: 384, h: 300 }, { top: 708, h: 40, header: true }]);
+    expect(productRowsPerPage(it, 1000)).toBe(2);  // 60 + 300 + 324 × 2 = 1 008 > 1 000
+    expect(productRowsPerPage(it, 1008)).toBe(3);
+  });
+
+  it('utan rubriker mäts bara raderna', () => {
+    const it = items([{ top: 0, h: 300 }, { top: 324, h: 300 }]);
     expect(productRowsPerPage(it, 1000)).toBe(3);
   });
 

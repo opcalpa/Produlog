@@ -198,6 +198,17 @@ export function productRowsPerPage(items, contentHeight) {
     if (!rows[k].header && !rows[k - 1].header) pitches.push(rows[k].top - rows[k - 1].top);
   }
   const pitch = median(pitches);
-  if (!(pitch > 0)) return Math.max(1, Math.floor(contentHeight / rowH));
-  return Math.max(1, Math.floor((contentHeight - rowH) / pitch) + 1);
+  // 🔑 RUBRIKEN RÄKNAS MED (prodprov Björk 2026-11-05): utan den mättes "3
+  // rader" på en sida som saknar kapitelrubrik, men ett kapitel BÖRJAR med en.
+  // COLLAB-sidan rymde rubrik + 2 rader och knuffade kapitlets två sista
+  // produkter vidare — exakt tomrummet regeln finns för. Finns rubriker mäts
+  // sidan som rubrik + rader: från rubrikens top till nästa produktrads top.
+  const leads = [];
+  for (let k = 1; k < rows.length; k += 1) {
+    if (rows[k - 1].header && !rows[k].header) leads.push(rows[k].top - rows[k - 1].top);
+  }
+  const lead = median(leads);
+  const room = contentHeight - lead;
+  if (!(pitch > 0)) return Math.max(1, Math.floor(room / rowH));
+  return Math.max(1, Math.floor((room - rowH) / pitch) + 1);
 }
