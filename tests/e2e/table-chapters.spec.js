@@ -86,3 +86,38 @@ test('i tabellmallen visas inte "Kortets texter" (tabellen läser den inte)', as
   await expect(page.locator('[data-panel-title="selection"]')).toBeVisible({ timeout: 10_000 });
   await expect(page.locator('[data-insp-card-text]')).toHaveCount(0);
 });
+
+// Kort `insp-table-surface-is-a-wall`: tabellpanelen (13 chips + 5 färger) låg
+// överst i VARJE textval i tabellmallen — 52 rader för ett produktnamn. Nu bor
+// den på produktsidorna, och textvalet har en rad dit.
+test('ett produktnamn i tabellen visar ingen tabellpanel, bara vägen till den', async ({ page }) => {
+  await openTableCatalog(page);
+  const name = page.locator('[data-page] [data-role="productName"]').first();
+  await name.scrollIntoViewIfNeeded();
+  await name.click({ force: true });
+  await expect(page.locator('[data-panel-title="selection"]')).toBeVisible({ timeout: 10_000 });
+
+  await expect(page.locator('[data-table-presets]'), 'chipsen står inte i textvalet').toHaveCount(0);
+  const rows = await page.evaluate(() => {
+    const panel = document.querySelector('[data-panel-title="selection"]')?.parentElement;
+    const vis = (e) => e.checkVisibility({ contentVisibilityAuto: true, visibilityProperty: true })
+      && e.getBoundingClientRect().height > 0;
+    let n = 0;
+    const w = document.createTreeWalker(panel, NodeFilter.SHOW_ELEMENT);
+    let el;
+    while ((el = w.nextNode())) {
+      const txt = [...el.childNodes].filter((c) => c.nodeType === 3).map((c) => c.textContent.trim()).join('').trim();
+      if (txt && vis(el)) n += 1;
+    }
+    return n;
+  });
+  expect(rows, 'synliga textrader (före: 52)').toBeLessThanOrEqual(26);
+
+  const link = page.locator('[data-table-look-link]');
+  await expect(link).toBeVisible();
+  await link.click();
+  const group = page.locator('[data-table-look]');
+  await expect(group).toHaveAttribute('data-style-group-open', 'true', { timeout: 10_000 });
+  await expect(group.locator('[data-table-presets]')).toBeVisible();
+  await expect(group).toContainText(/(Tabellens utseende|Table look)/);
+});

@@ -269,9 +269,6 @@ export default function EditorInspector({ onSnapshot, onReplaceImage, width = 28
       {/* Whole-table surfaces + theme presets — the primary editing level when
           the user clicks anywhere in a Table-layout catalog. Document-wide by
           design; the per-role controls below stay the granular escape hatch. */}
-      {(isProductSelection || isCategorySelection) && mode === 'style' && pickRenderer(documentStyles) === 'table' && (
-        <TableSurfacePanel onSnapshot={onSnapshot} />
-      )}
 
       {arrangeFree && <ArrangePanel selectedIds={selected.map((s) => s.id)} onSnapshot={onSnapshot} />}
 
@@ -292,6 +289,11 @@ export default function EditorInspector({ onSnapshot, onReplaceImage, width = 28
           ned som en rad (kort `insp-scope-one-line`). */}
       {isProductSelection && mode === 'style' && (
         <ProductFormatControl ids={selected.map((s) => s.id)} onSnapshot={onSnapshot} onlyWhenException={scope !== 'override'} />
+      )}
+      {/* Hela tabellens utseende bor på produktsidorna (kort
+          `insp-table-surface-is-a-wall`); här en väg dit, inte panelen själv. */}
+      {(isProductSelection || isCategorySelection) && mode === 'style' && pickRenderer(documentStyles) === 'table' && (
+        <TableSurfacePanel />
       )}
     </div>
   );

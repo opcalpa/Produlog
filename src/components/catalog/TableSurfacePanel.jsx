@@ -1,16 +1,17 @@
-// Inspector section: the TABLE as one object ("hela tabellen"). The primary
-// editing level for the broad user — quick theme presets plus the five surface
-// controls (cell bg/text, header bg/text, border) that write documentStyles,
-// i.e. the whole table at once. Granular per-role/per-cell styling stays
-// available below via the existing role controls; this is the front door.
+// TABELLENS UTSEENDE (kort `insp-table-surface-is-a-wall`, 2026-11-05).
 //
-// Rendered by EditorInspector when the selection sits inside the product
-// table and the catalog layout is Table.
+// Fram till 2026-11-05 ritades en hel panel här (13 temachips + 5 färger, på
+// hårdkodad engelska) ÖVERST i varje text- och kategorival i tabellmallen:
+// ett produktnamn blev 52 rader i stället för 28. Panelen är dokumentets, inte
+// produktnamnets, och färgerna skrev samma nycklar som "Tabellfärger" på
+// produktsidorna — alltså var det samma grupp två gånger. Nu bor chipsen i den
+// gruppen (DocumentStylePanel, scope product), och textvalen får EN rad längst
+// ned som tar en dit.
 
-import useCatalogPageStore from '../../store/useCatalogPageStore';
-import { CHROME_HEAD, ChromeColor } from './panelControls';
 import { PRESETS } from './TableStylePresets';
-import { pickTextColor } from '../../utils/contrast';
+import { requestOpenStyleGroup } from './panelControls';
+import useCatalogSelectionStore from '../../hooks/useCatalogSelection';
+import { useT } from '../../i18n/useI18n';
 
 function PresetSwatch({ preset, isActive, onClick }) {
   const p = preset.preview;
@@ -40,62 +41,55 @@ function PresetSwatch({ preset, isActive, onClick }) {
   );
 }
 
-export default function TableSurfacePanel({ onSnapshot }) {
-  const ds = useCatalogPageStore((s) => s.documentStyles);
-  const setDocumentStyle = useCatalogPageStore((s) => s.setDocumentStyle);
+export const TABLE_LOOK_GROUP_ID = 'style-section-colors';
 
-  const pageBg = ds.catalogBgColor || '#ffffff';
-  const cellBg = ds.cellBg || pageBg;
-  const headerBg = ds.headerBg || '#f3f4f6';
-
-  const activePreset = PRESETS.find((p) =>
+export function activeTablePreset(ds) {
+  return PRESETS.find((p) =>
     p.styles.headerBg === ds.headerBg &&
     p.styles.borderColor === ds.borderColor &&
     p.styles.fontFamily === ds.fontFamily
-  );
+  ) || null;
+}
 
-  function applyPreset(preset) {
-    onSnapshot?.();
-    // cellBg first: most presets are light and leave it unset — a stale dark
-    // cell fill must never survive into a light theme.
-    setDocumentStyle({ cellBg: null, ...preset.styles });
-  }
-
-  function set(key, value) {
-    onSnapshot?.();
-    setDocumentStyle({ [key]: value });
-  }
-
+// Temachipsen. Ett klick = hela tabellen byter utseende. cellBg nollas först:
+// de flesta teman är ljusa och lämnar den osatt — en gammal mörk cellfyllning
+// får aldrig överleva in i ett ljust tema.
+export function TablePresetGrid({ ds, onChange }) {
+  const active = activeTablePreset(ds);
   return (
-    <div style={{ padding: '14px 16px', borderBottom: '1px solid var(--rule)' }}>
-      <div className="pl-mono pl-caps" style={{ ...CHROME_HEAD, margin: '0 0 8px' }}>Table · whole table</div>
-
-      {/* Theme presets — one click restyles every table surface coherently */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 5, marginBottom: 12 }}>
-        {PRESETS.map((preset) => (
-          <PresetSwatch
-            key={preset.id}
-            preset={preset}
-            isActive={activePreset?.id === preset.id}
-            onClick={() => applyPreset(preset)}
-          />
-        ))}
-      </div>
-
-      <ChromeColor label="Cell bg" value={cellBg}
-        onChange={(v) => set('cellBg', v)} />
-      <ChromeColor label="Cell text" value={ds.cellColor || pickTextColor(cellBg)}
-        onChange={(v) => set('cellColor', v)} />
-      <ChromeColor label="Header bg" value={headerBg === 'transparent' ? pageBg : headerBg}
-        onChange={(v) => set('headerBg', v)} />
-      <ChromeColor label="Header text" value={ds.headerColor || pickTextColor(headerBg)}
-        onChange={(v) => set('headerColor', v)} />
-      <ChromeColor label="Border" value={ds.borderColor || '#d1d5db'}
-        onChange={(v) => set('borderColor', v)} />
-
-      <p className="pl-mono" style={{ fontSize: 9, color: 'var(--fg-3)', lineHeight: 1.5, margin: '8px 0 0' }}>
-        Applies to the whole table. Fine-tune a single role below.
-      </p>
+    <div data-table-presets style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 5, marginBottom: 12 }}>
+      {PRESETS.map((preset) => (
+        <PresetSwatch
+          key={preset.id}
+          preset={preset}
+          isActive={active?.id === preset.id}
+          onClick={() => onChange({ cellBg: null, ...preset.styles })}
+        />
+      ))}
     </div>
+  );
+}
+
+// En rad längst ned i text- och kategorivalen: markerar produktsidorna och
+// fäller upp gruppen där tabellens utseende bor.
+export default function TableLookLink() {
+  const t = useT();
+  return (
+    <button
+      type="button"
+      data-table-look-link
+      className="pl-mono"
+      onClick={() => {
+        requestOpenStyleGroup(TABLE_LOOK_GROUP_ID);
+        useCatalogSelectionStore.getState().select('page::page', 'page');
+      }}
+      style={{
+        display: 'block', width: '100%', textAlign: 'left', padding: '10px 16px',
+        fontSize: 10, color: 'var(--fg-3)', background: 'transparent', border: 0,
+        borderTop: '1px solid var(--rule)', cursor: 'pointer',
+      }}
+    >
+      {t('inspTableLookLink')}
+    </button>
   );
 }

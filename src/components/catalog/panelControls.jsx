@@ -10,7 +10,7 @@
    panel needs but the Inspector lacked — ChromeSelect, PanelGroup — are
    added here too (the Inspector can adopt them later). */
 
-import { useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import ColorField from './ColorField';
 
@@ -192,10 +192,35 @@ export function PanelGroup({ title, children }) {
 // Layout/Lifestyle/Swatches/Accessories/Group-by in LayoutPanel) all collapse
 // identically and default collapsed. Keeps the `.pb-3` content class —
 // focusStyleSection() (CatalogSidebar) detects an open group by querying it.
-export function StyleGroup({ id, label, defaultOpen = false, children }) {
-  const [open, setOpen] = useState(defaultOpen);
+// En länk på ett annat objekt ("Hela tabellens utseende →") byter selektion
+// och vill att gruppen står öppen när den nya kroppen monteras. Begäran
+// överlever ommonteringen här; en redan monterad grupp hör eventet.
+let pendingOpenGroup = null;
+export function requestOpenStyleGroup(id) {
+  pendingOpenGroup = id;
+  try { window.dispatchEvent(new CustomEvent('pl-open-style-group', { detail: id })); } catch { /* no window */ }
+}
+
+export function StyleGroup({ id, label, defaultOpen = false, children, ...rest }) {
+  const [open, setOpen] = useState(() => {
+    if (id && pendingOpenGroup === id) return true;
+    return defaultOpen;
+  });
+  const rootRef = useRef(null);
+  useEffect(() => {
+    if (!id) return undefined;
+    const reveal = () => {
+      pendingOpenGroup = null;
+      setOpen(true);
+      requestAnimationFrame(() => rootRef.current?.scrollIntoView?.({ block: 'nearest' }));
+    };
+    if (pendingOpenGroup === id) reveal();
+    const onReq = (e) => { if (e.detail === id) reveal(); };
+    window.addEventListener('pl-open-style-group', onReq);
+    return () => window.removeEventListener('pl-open-style-group', onReq);
+  }, [id]);
   return (
-    <div id={id} style={{ borderBottom: '1px solid var(--rule)' }}>
+    <div id={id} ref={rootRef} data-style-group-open={open ? 'true' : 'false'} {...rest} style={{ borderBottom: '1px solid var(--rule)' }}>
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}

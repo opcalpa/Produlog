@@ -1,4 +1,5 @@
 import FontPicker from './FontPicker';
+import { TABLE_LOOK_GROUP_ID, TablePresetGrid, activeTablePreset } from './TableSurfacePanel';
 import { useT } from '../../i18n/useI18n';
 import { pickRenderer as pickRendererImported } from '../../lib/layoutNormalize';
 import {
@@ -208,7 +209,12 @@ $1{t("inspBgRemove")}
 
       {/* Table colors — only relevant in table-layout mode */}
       {isProduct && (
-      <StyleGroup id="style-section-colors" label={t("inspTableColors")}>
+      <StyleGroup id={TABLE_LOOK_GROUP_ID} data-table-look label={_kind === 'table'
+        ? `${t('inspTableLook')} · ${activeTablePreset(s)?.name || t('inspTableLookCustom')}`
+        : t('inspTableColors')}>
+        {_kind === 'table' && (
+          <TablePresetGrid ds={s} onChange={(patch) => onDocumentStyleChange(patch)} />
+        )}
         <ChromeColor label={t("inspBodyText")} value={s.cellColor} onChange={(v) => set('cellColor', v)} />
         <ChromeColor label={t("inspHeaderText")} value={s.headerColor} onChange={(v) => set('headerColor', v)} />
         <ChromeColor label={t("inspHeaderBg")} value={s.headerBg && s.headerBg !== 'transparent' ? s.headerBg : '#f3f4f6'} onChange={(v) => set('headerBg', v)} />
