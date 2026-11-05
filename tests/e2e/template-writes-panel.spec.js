@@ -14,8 +14,19 @@ const CARD = '[data-page] [data-role="productCard"]';
 const MATERIAL = '[data-page] [data-element-id$="::col-h4"]';   // Material
 
 async function openNordbrennCatalog(page) {
+  // "Try this"-rutan flyter över sidomenyn och fångar klick på Produktinfo
+  // (Gruppera efter-raden sköt ned raderna under rutan, 2026-11-06). Tystas
+  // som en användare tystar den, samma som tpl-controls.spec.
   await page.addInitScript(() => {
-    try { localStorage.setItem('pl-analytics-consent', 'denied'); } catch { /* storage blocked */ }
+    try {
+      localStorage.setItem('pl-analytics-consent', 'denied');
+      const quiet = { dismissedAt: Date.now(), shown: 3, tried: false };
+      localStorage.setItem('pl-plg', JSON.stringify({
+        milestones: {},
+        cards: { 'share-link': quiet, 'drag-field': quiet, 'save-template': quiet,
+                 'add-object-to-page': quiet, 'card-text-scale': quiet, 'name-case': quiet },
+      }));
+    } catch { /* storage blocked */ }
   });
   await page.goto('/demo');
   await page.getByRole('button', { name: /Nordbrenn/ }).click();
