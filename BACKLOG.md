@@ -30,6 +30,69 @@ created: 2026-11-05
 **End user:** klistrar man in länken till en kollektion får man den kollektionen, i butikens egen ordning, i stället för det som råkar vara nyast.
 **✅ KLART 2026-11-05 (Opus, 305b2b6 + edge `ingest-store:v12-collection-scope`, deployad av Calle).** Prodprov som Calle: `bjorkandberries.com/collections/eau-de-parfums` → 200, `collection: eau-de-parfums`, 21 av 21, SEK (Nomad 1 400 kr), notes `collection:eau-de-parfums, currency:refetched:SE`. Lokalt mot riktiga butiker: okänd kollektion och Drakenbergs tomma `core-collection` (0 produkter hos dem) → hela butiken med not. Ej provat i prod: att Collection-sidan väljer den importerade kollektionen (kräver en riktig import till ett nytt varumärke; enhetstestat). Edge-deploy i agentläge kräver `--remote=<ref> --yes`.
 
+## ▶ BJÖRK-PDF:EN I PREVIEW 2026-11-05 — Calles fyra fynd, mätta på Fable, Opus kör korten
+
+---
+id: pdf-text-shadow-rasters-as-plate
+status: todo
+priority: P1
+tags: [bugfix, pdf, cover, parity]
+created: 2026-11-05
+---
+## Omslagets titel och kontaktrad får en mörk kantig platta bakom sig i PDF:en: textskuggan rastreras
+**Calle 2026-11-05 (macOS Preview):** "varför har titeln och contact handles mörk transparent kantig bakgrund runt texterna?"
+**Mätt:** `pdfimages -list` på Björks katalog.pdf, sidan 1: gråskaliga JPEG-bitmappar i exakt textradernas storlek (1752×185 och 1317×165 = titelns två rader, 371×95 = överraden, 366×97/536×97/327×97/517×97 = kontaktradens poster). Samma på Collection-sidan (1046×165, 1224×64) och kapitelbanden (806×88 …). DOM: titeln har `text-shadow: 0 2px 8px rgba(0,0,0,.35)`. Chrome kan inte skriva en suddig textskugga som vektor; den rastreras per textrad, och Preview ritar bitmappens ruta. Samma defektklass som box-shadow 2026-11-03 (`utils/vectorShadow.js`), som bara täckte BOX-skuggan.
+**Källor (alla med blur):** `FrontCoverContent.jsx:132` (eyebrow, titel, och `shadow`-propen till `CoverContactBlock.jsx:98`), `BackCoverContent.jsx:71`, `BrandIntroContent.jsx:123`, `SeasonContent.jsx:206/232/280`, `CategoryHeader.jsx:641/656/734/748`.
+**Exakt fix (parity-regeln: PDF = förhandsvisning, så skärmen ändras lika):** (1) ta bort alla text-shadow med blur på `[data-page]`; läsbarheten bär scrimmen redan (`autoScrim` mäts ur fotot, `scrimDefault` per layout). Blir kontrasten mätbart sämre på någon fixture: höj `scrimDefault` 0,05, aldrig skugga tillbaka. (2) Design-lint-regel: ingen `text-shadow` med blur > 0 på en katalogsida (så ingen mall tar den tillbaka). (3) Bevis: `pdfimages -list` på Björk-omslaget ger 0 gråskaliga bitmappar; Calle öppnar i Preview.
+**End user:** omslaget i PDF:en ser ut som på skärmen, utan plattor bakom texten, oavsett vilken läsare mottagaren öppnar den i.
+
+---
+id: grid-partial-row-top-left
+status: todo
+priority: P2
+tags: [bugfix, catalog, layout]
+created: 2026-11-05
+---
+## Ett ensamt produktkort hamnar mitt på sidan: den "balanserade sista sidan" centrerar
+**Calle 2026-11-05:** "när det bara är 1 produkt, ska inte den visas längst upp till vänster då? som första utskriven text på ett A4?"
+**Mätt:** `orphanColumnStart` (`src/lib/pageBalance.js:25`, används i `PreviewGrid.jsx:176` och `PreviewCards.jsx:221`) flyttar startspalten när sidan har färre kort än en rad: 1 kort av 4 per rad → `grid-column-start: 2`, mätt i DOM:en (kolumn 2 på Scented Candles och Eau de Parfums). Regeln skrevs för KATALOGENS sista sida, men den slår på varje sida med en underfull rad, alltså varje tunt kapitel. Ingen användare har bett om centreringen; Calle har nu sagt emot den.
+**Exakt fix:** ta bort `orphanColumnStart` ur båda renderarna och `pageBalance.js` (kortens flöde är vänster-upp, som tryck). Det ensamma kortets rot (ett kapitel med en produkt på en egen sida) löses av `chapters-thin-pack-rules`, inte av centrering. Uppdatera testet för pageBalance till att bevisa vänsterstart. Vill Calle behålla balansen på just katalogens SISTA sida utan kapitelrubrik: det är ett eget beslut, säg till.
+**End user:** katalogen läser som tryck: första produkten står uppe till vänster, aldrig svävande mitt på sidan.
+
+---
+id: page-header-default-quiet
+status: todo
+priority: P2
+tags: [bugfix, catalog, pageheader, import]
+created: 2026-11-05
+---
+## Sidhuvudet efter import: indigo linje och en logga som nuddar sidkanten
+**Calle 2026-11-05:** "tror vi som default inte ska ha en nedre header-linje. Den är blå här dessutom, och ifall den ens ska synas ska den vara svart eller mörkgrå … marginalen till loggan måste vara centrerad mot övertill, lite större … ta bort hela linjen som default, snarare ett edit-val användaren får göra själv."
+**Mätt (Björk, DOM + PDF):** `MasterPageHeader` (`DocumentPreview.jsx:184`) ritar linjen när `headerRule !== false`, i `headerRuleColor || chapterInk(ds)`; `chapterInk` = `groupHeaderColor || headerColor` och `catalogDefaults.js:45` sätter `groupHeaderColor: '#3730a3'` (indigo) för varje katalog utan mall-override. Linjen mätt: `1px solid rgb(55,48,163)`. Bandet: `headerOffset` 4 px, höjd 24, loggan 20 px (2 px över, 3 under) 4 px från papperskanten. `seedPageHeader` (`afterImport.js:302`) tänder sidhuvudet för färska importer med logga + adress men sätter varken linje, offset eller loggstorlek.
+**Exakt fix:** (1) `seedPageHeader` sätter `headerRule: false` (linjen är ett val i sidinspektorn, redan byggt: på/av + färg). (2) När linjen ÄR på och ingen `headerRuleColor` valts: neutralt bläck, `ds.pageHeaderColor || '#1a1a1a'`, aldrig `groupHeaderColor` (09-03-tanken "samma linje som kapitlet" faller: kapitelbläcket är en mallfärg, indigo som default). (3) `seedPageHeader` sätter `headerOffset: 12` (hälften av pageMargin 24) och loggan tar högst `headerHeight - 8` = 16 px; `headerReserve` (`DocumentPreview.jsx:323-328`) räknar redan in offset, verifiera att produktsidans innehåll flyttar ner lika mycket. (4) Befintliga kataloger rörs inte (ingen default-flip): bara nya importer och defaulten för linjens färg. (5) Chrome-verifiera Björk: ingen linje, loggan 12 px från kanten och vertikalt mitt i bandet, i editor och i `?bare=1`.
+**End user:** sidhuvudet med logga och webbadress är tyst och snyggt från start; linjen är ett klick bort för den som vill ha den, i en färg som passar allt.
+
+---
+id: chapters-thin-pack-rules
+status: todo
+priority: P1
+tags: [design-decision, grouping, pagination, import, wow]
+created: 2026-11-05
+---
+## Kapitel med en produkt får en hel sida var: regler för hur tunna kapitel packas
+**Calle 2026-11-05:** "väldigt många Product Categories som bara har 1 produkt under sig … 1 hel egen sida per kategori känns inte optimalt. Ifall vi tillåter fler kategorier per sida vill jag fortfarande ha några slags regler som säkerställer att det pagineras bra även när det finns kanske 4–6 produkter under varje."
+**Mätt (Björk, grid, 4 per rad, overlay-band):** det finns INGEN regel "en sida per kapitel". `buildFormRuns` ger EN körning (ingen `chapterStyles`), och `chunkByVisualRows` packar. Det är aritmetik: band 16+180+8 + mellanrum 24 + kort 304 = **532 px per enproduktskapitel**, och två (1 088) ryms inte på 1 063 px innehåll. Resultat: 7 kapitel med 14 produkter → 7 sidor, fyra av dem med ett kort. Ett kapitel med 4–6 produkter = 204 + 304 + 24 + 304 = 836 px → ett per sida, vilket är rätt.
+**Rot i två lager:** (a) dispositionen: 14 produkter på 7 typer är inte ett kapitelsortiment, det är ett grid med etiketter (kortet `import-disposition-by-data-shape`, "formen väljs av skörden"); (b) bandet: overlay-bandet (180 px) är förtjänat av volym, inte av en rubrik.
+**Beslut (Fable 2026-11-05, Calle bekräftar):**
+- **R0 Disposition vid färsk import** (`seedChapters`, bara när tabellen var tom): kapitel bara om kapitlen bär dem. Tröskel som mäts fram på fixturbutikerna (`tests/unit/shellStorePanel`, goatlane, björk, vanbruun) innan den sätts, startgissning: median produkter per kapitel ≥ `cardsPerRow` ELLER ≥ 60 % av kapitlen fyller en rad → gruppera; annars ingen gruppering, kategorin visas som meta-rad på kortet. Skrivs i `decisions[]` med skälet ("7 kapitel, median 1 produkt → grid utan kapitel"). Hennes egen gruppering rörs aldrig (grinden finns: `documentStyles.grouping`).
+- **R1 Tunt kapitel = tunn rubrik:** ett kapitel vars produkter ryms på EN rad får `inline`-rubriken (44 px) i stället för bandet, så två–tre tunna kapitel delar sida (44+24+304 = 372 px → 2 per sida på 4 per rad). `categoryHeaderStyle` är inte en geometrinyckel (`chapters.js:106`), så det bryter ingen form-körning. Handarbetsgrinden: värdet skrivs som `chapterStyles[kapitel].categoryHeaderStyle` av dirigenten vid färsk import och är ändringsbart i kapitelinspektorn (`inspector-chapter-and-dividers`); mät först att CategoryHeader läser nyckeln per kapitel, annars byggs den läsningen först.
+- **R2 Rubriken sitter ihop med sin första rad:** keep-with-next finns (`chunkByVisualRows.js:54`) för rubriken; utöka till rubrik + första visuella rad, så ett band aldrig står ensamt nederst.
+- **R3 Fulla kapitel bryter som i dag:** ett kapitel med ≥ två rader börjar där flödet står; bandet behålls. Ingen tvingad sidbrytning per kapitel (spec `kapitel-som-ankare`: brytning bara mellan form-körningar).
+- **R4 Sista raden vänster** (kortet `grid-partial-row-top-left`).
+**Bevis innan done:** Björk (14/7) → ≤ 3 produktsidor i stället för 7; goatlane (24 produkter, kapitel 1–6) → inga enproduktssidor; en katalog med 4–6 per kapitel paginerar oförändrat (golden-snapshot på `pages[]`, se reference_pagination_engine). WOW-grinden för R0 (förstavyn efter import ändras).
+**Utanför:** vad som ska ÖPPNA katalogen (`ur-chapter-order-is-publish-date`) står kvar som egen fråga. Kollektionsimporten (`ingest-collection-url-scope`, live) tar bort det värsta fallet för outreachen: 21 parfymer i ett kapitel.
+**End user:** en butik med få produkter per kategori får en tät, läsbar katalog på några sidor i stället för en sida per produkt, och en butik med fylliga kategorier får sina kapitel som förut.
+
 ## ▶ PARKERAT TILL FABLE 2026-11-05 — två grundfrågor från Calle (tas i nästa session, på omdömesmodellen)
 
 ### Läge 2026-11-05
