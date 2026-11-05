@@ -232,16 +232,6 @@ export async function onRequestPost({ request, env }) {
     // Wait until DocumentPreview signals ready (cloud-sync hydrated + fonts loaded + images decoded + pagination settled).
     await page.waitForFunction(() => window.__produlog_ready === true, { timeout: 45000 });
 
-    // 🔑 SHOPIFY-BILDER I TRYCKSTORLEK (kort `pdf-export-size-regressed`, mätt
-    // 2026-11-05 på Björk & Berries: 4,4 MB för 11 sidor). Produktkortens bilder
-    // visas 171 px breda men hämtas i 768–2 250 px, och PNG:er bäddas in
-    // förlustfritt (1,8 MB av 4,2). Shopifys CDN skalar efter `width=`, så varje
-    // Shopify-bild hämtas om i tre gånger sin visade bredd (~290 ppi i tryck).
-    // Misslyckas en omhämtning står originalet kvar.
-    try {
-      await page.evaluate(`(${shrinkShopifyImages.toString()})(${shopifySizedUrl.toString()})`);
-    } catch { /* storleken är en förbättring, aldrig ett villkor */ }
-
     const pdf = await page.pdf({
       format,
       landscape,
@@ -279,50 +269,4 @@ function json(obj, status = 200) {
 
 function sanitizeFilename(name) {
   return String(name).replace(/[^a-zA-Z0-9._-]/g, '_').slice(0, 120) || 'catalog.pdf';
-}
-
-/**
- * Shopify-bildens adress i en given bredd, eller '' om adressen inte är en
- * Shopify-bild. Både cdn.shopify.com och butikens egen /cdn/shop/ tar `width=`
- * (mätt 2026-11-05: 2 250 px JPEG → 600 px, 221 kB → 35 kB; PNG 768 → 600 px).
- * Måste vara fristående: den skickas som källtext in i sidan.
- */
-export function shopifySizedUrl(src, width) {
-  let u;
-  try { u = new URL(src); } catch { return ''; }
-  if (u.protocol !== 'https:') return '';
-  const isShopify = u.hostname === 'cdn.shopify.com' || u.pathname.startsWith('/cdn/shop/');
-  if (!isShopify || !/\.(jpe?g|png|webp|gif)$/i.test(u.pathname)) return '';
-  const w = Math.round(Number(width));
-  if (!Number.isFinite(w) || w < 1) return '';
-  u.searchParams.set('width', String(w));
-  return u.toString();
-}
-
-/**
- * Körs I SIDAN före utskrift. Varje Shopify-bild som är mer än 25 % större än
- * tre gånger sin visade bredd hämtas om i den bredden. offsetWidth, inte
- * getBoundingClientRect: förhandsvisningen kan vara zoomad.
- */
-export async function shrinkShopifyImages(sizedUrl) {
-  const jobs = [];
-  for (const img of Array.from(document.querySelectorAll('img'))) {
-    const src = img.currentSrc || img.src;
-    const shown = img.offsetWidth;
-    if (!src || !shown || !img.naturalWidth) continue;
-    const target = Math.max(400, Math.ceil((shown * 3) / 100) * 100);
-    if (img.naturalWidth <= target * 1.25) continue;
-    const next = sizedUrl(src, target);
-    if (!next || next === src) continue;
-    jobs.push(new Promise((resolve) => {
-      const done = () => resolve();
-      const timer = setTimeout(done, 15000);
-      img.addEventListener('load', () => { clearTimeout(timer); done(); }, { once: true });
-      img.addEventListener('error', () => { clearTimeout(timer); img.removeAttribute('srcset'); img.src = src; done(); }, { once: true });
-      img.removeAttribute('srcset');
-      img.src = next;
-    }));
-  }
-  await Promise.all(jobs);
-  return jobs.length;
 }
