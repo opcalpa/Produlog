@@ -1,9 +1,13 @@
 import { useState, useEffect, useRef } from 'react';
 import ColumnReviewStep from '../onboarding/ColumnReviewStep';
-import { importProductsForReview, brandFromTable, importErrorText, importErrorKey } from '../../lib/feedImport';
-import { mirrorCsvImagesToLibrary } from '../../utils/mirrorCsvImages';
-import { finishImport } from '../../lib/afterImport';
+import { importProductsForReview, importErrorText, importErrorKey } from '../../lib/feedImport';
+import { applyStoreImport, stashPendingImport, brandNameForImport, isOtherShop } from '../../lib/applyStoreImport';
+import { needsTargetChoice, targetOptions, INGEST_MODES } from '../../lib/ingestTarget';
+import { flushPendingSaves } from '../../lib/cloudStorage';
+import { seedEmptyWorkspace } from '../workspace/emptyWorkspaceSeed';
 import useTableStore from '../../store/useTableStore';
+import useWorkspaceStore from '../../store/useWorkspaceStore';
+import useProfileStore from '../../store/useProfileStore';
 import useGuestModal from '../../store/useGuestModal';
 import { useT } from '../../i18n/useI18n';
 
@@ -25,13 +29,17 @@ import { useT } from '../../i18n/useI18n';
 // bara gesten, aldrig importen (skyddsräcke 1).
 export default function ImportFromUrlDialog({ onClose, initialUrl = '' }) {
   const t = useT();
-  const importData = useTableStore((s) => s.importData);
   const [url, setUrl] = useState(initialUrl);
   const [busy, setBusy] = useState(false);
   // '' | 'render' — golvet öppnar butiken i en riktig webbläsare (≈20 s).
   const [phase, setPhase] = useState('');
   const [error, setError] = useState('');
   const [pending, setPending] = useState(null); // { headers, rows, suggestions }
+  // Medlem med produkter: VAR ska importen landa? { finalHeaders } medan frågan
+  // står öppen (kort `tbl-member-url-import-asks-target`).
+  const [choice, setChoice] = useState(null);
+  const [confirmReplace, setConfirmReplace] = useState(false);
+  const [applying, setApplying] = useState(false);
 
   const fetchIt = async (override) => {
     // override är ALLTID en sträng när den ges (auto-hämtningen nedan). Vakten
@@ -94,50 +102,71 @@ export default function ImportFromUrlDialog({ onClose, initialUrl = '' }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [initialUrl]);
 
+  // 🔑 FRÅGA FÖRE SKRIVNINGEN (kort `tbl-member-url-import-asks-target`).
+  // Hände på Calles konto 2026-11-05: en inloggad med 24 rader läste in en
+  // annan butik härifrån och tabellen ersattes utan fråga. Samma regel som
+  // BrandIngestOverlay: finns det något att förlora, välj var det landar. En
+  // gäst får redan ett eget varumärke i beginStoreIngest, och en tom tabell
+  // har inget att skydda.
   const confirm = async (finalHeaders) => {
-    // 🔑 EN IMPORT SOM BARA FYLLER TABELLEN GER INGEN KATALOG.
-    //
-    // Fram till 2026-09-01 slutade den här dörren på raden ovanför: produkterna
-    // landade, och katalogen visade produktsidor och ingenting annat — ingen
-    // framsida, ingen innehållsförteckning, och tändes framsidan för hand var
-    // den tom (varken namn eller logga hade lästs av). Onboardingens
-    // generate-väg gjorde allt det; den här dörren var samma butik, halva
-    // resultatet. Regeln bor nu i `afterImport` så alla dörrar ger samma
-    // katalog.
-    //
-    // TOM TABELL = FÄRSK KATALOG. Bara då tänds sidor och sätts kapitel: den
-    // som medvetet släckt sitt omslag och importerar om ska inte få det tänt
-    // igen bakom ryggen. Måste läsas FÖRE importData skriver.
-    //
-    // Samma förberedelse som startsidans dörr, FÖRE första skrivningen: en gäst
-    // får ett eget varumärke (demot skrivs inte över), en ångra-kopia tas och
-    // butik → annan butik börjar rent. Ett nytt varumärke ÄR en färsk katalog,
-    // även om förra varumärkets rader fortfarande ligger i minnet.
-    let brand = null;
-    // Dynamisk import av samma skäl som i afterImport: brandIngest drar in hela
-    // avläsnings-stacken, och tabellens bundle ska inte bära den.
-    try {
-      const { beginStoreIngest } = await import('../../lib/brandIngest');
-      brand = await beginStoreIngest({ kind: 'ingestProducts', url: pending.origin });
-    } catch { /* importen går före */ }
-    const fresh = !!brand || (useTableStore.getState().rows || []).length === 0;
-    importData(finalHeaders, pending.rows);
-    try { mirrorCsvImagesToLibrary(finalHeaders, pending.rows); } catch { /* ignore */ }
-    // Kom raderna ur golvet minns katalogen det (kalkylarksuppmaningen).
-    try { (await import('../../lib/brandIngest')).noteImportSource(pending); } catch { /* ignore */ }
-    try {
-      finishImport({
-        headers: finalHeaders,
-        rows: pending.rows,
-        brandName: pending.shopName || brandFromTable(finalHeaders, pending.rows),
-        url: pending.origin,
-        // Miljöbilder ur HELA sortimentet — de klipps annars bort av produkttaket.
-        siteImages: pending.coverCandidates,
-        fresh,
-      });
-    } catch { /* katalogens dressing får aldrig fälla en lyckad import */ }
+    const rowCount = (useTableStore.getState().rows || []).length;
+    const isGuest = useWorkspaceStore.getState().isGuest;
+    if (needsTargetChoice({ token: 'ingestProducts', rowCount, isGuest })) {
+      setChoice({ finalHeaders });
+      return;
+    }
+    await applyStoreImport({ finalHeaders, pending, mode: INGEST_MODES.REPLACE });
     onClose?.();
   };
+
+  const runChoice = async (mode) => {
+    if (applying || !choice) return;
+    const { finalHeaders } = choice;
+    if (mode === INGEST_MODES.NEW_BRAND) {
+      setApplying(true);
+      try {
+        // Samma väg som BrandSwitcher: spara det som väntar, skapa, så ett tomt
+        // utrymme, byt, ladda om. Importen slutförs efter omladdningen av
+        // PendingImportRunner, med samma applyStoreImport.
+        await flushPendingSaves();
+        const ws = useWorkspaceStore.getState();
+        const newId = await ws.createTeam(brandNameForImport(pending, finalHeaders));
+        if (!newId) { setError(t('importUrlFailed')); setApplying(false); return; }
+        if (!stashPendingImport({ teamId: newId, finalHeaders, pending })) {
+          setError(t('importUrlFailed')); setApplying(false); return;
+        }
+        seedEmptyWorkspace(newId);
+        ws.setActive(newId);
+        window.location.reload();
+      } catch {
+        setError(t('importUrlFailed'));
+        setApplying(false);
+      }
+      return;
+    }
+    setApplying(true);
+    try {
+      await applyStoreImport({ finalHeaders, pending, mode });
+    } finally {
+      setApplying(false);
+    }
+    onClose?.();
+  };
+
+  // Valen i ordning. En ANNAN butik än den varumärket bär → Nytt varumärke
+  // först (byrån, en butik per kund). Samma butik → Lägg till först, som i
+  // overlayn (grundaren som uppdaterar inför säsongen).
+  const choiceOptions = (() => {
+    if (!choice) return [];
+    const ws = useWorkspaceStore.getState();
+    const canCreateBrand = (ws.teams || []).length < (ws.maxTeams || 0);
+    const opts = targetOptions({ rowCount: (useTableStore.getState().rows || []).length, canCreateBrand });
+    const other = isOtherShop(pending?.host || pending?.origin, useProfileStore.getState().websiteUrl);
+    if (!other) return opts;
+    const nb = opts.find((o) => o.mode === INGEST_MODES.NEW_BRAND);
+    if (!nb) return opts;
+    return [{ ...nb, primary: true }, ...opts.filter((o) => o !== nb).map((o) => ({ ...o, primary: false }))];
+  })();
 
   return (
     <div
@@ -148,13 +177,58 @@ export default function ImportFromUrlDialog({ onClose, initialUrl = '' }) {
       <div
         className="w-full my-8 p-6"
         style={{
-          maxWidth: pending ? 896 : 520,
+          maxWidth: choice ? 520 : pending ? 896 : 520,
           background: 'var(--bg)',
           border: '1px solid var(--rule-2)',
           boxShadow: '0 40px 80px rgba(0,0,0,0.5)',
         }}
       >
-        {pending ? (
+        {choice ? (
+          <div data-ingest-target style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+            <div className="pl-display" style={{ fontSize: 18, fontWeight: 700, color: 'var(--fg)', marginBottom: 4 }}>
+              {t('ingestModeQuestion', (useTableStore.getState().rows || []).length)}
+            </div>
+            {choiceOptions.map((o) => {
+              const armed = o.mode === INGEST_MODES.REPLACE && confirmReplace;
+              return (
+                <button
+                  key={o.mode}
+                  data-ingest-mode={o.mode}
+                  disabled={applying}
+                  onClick={() => {
+                    // Ersätt frågar en gång till och säger hur många rader som försvinner.
+                    if (o.mode === INGEST_MODES.REPLACE && !confirmReplace) { setConfirmReplace(true); return; }
+                    runChoice(o.mode);
+                  }}
+                  style={{
+                    textAlign: 'left', padding: '11px 13px', cursor: applying ? 'wait' : 'pointer',
+                    background: o.primary ? 'var(--accent)' : 'transparent',
+                    color: o.primary ? 'var(--accent-fg, #0b0b0c)' : (armed ? 'var(--bad, #c0392b)' : 'var(--fg)'),
+                    border: '1px solid ' + (o.primary ? 'var(--accent)' : (armed ? 'var(--bad, #c0392b)' : 'var(--rule-2)')),
+                    opacity: applying ? 0.6 : 1,
+                  }}
+                >
+                  <div style={{ fontWeight: 600, fontSize: 14 }}>{armed ? t('ingestModeReplaceArmed') : t(o.labelKey)}</div>
+                  <div style={{ fontSize: 12, opacity: 0.8, marginTop: 2 }}>
+                    {armed ? t(o.confirmKey, ...(o.confirmArgs || [])) : t(o.descKey)}
+                  </div>
+                </button>
+              );
+            })}
+            {error && (
+              <div style={{ marginTop: 6, fontSize: 13, color: 'var(--warn, #d9a441)', lineHeight: 1.5 }}>{error}</div>
+            )}
+            <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 10 }}>
+              <button
+                onClick={() => { setChoice(null); setConfirmReplace(false); }}
+                disabled={applying}
+                style={{ height: 34, padding: '0 16px', fontSize: 13, cursor: 'pointer', background: 'var(--bg-3)', color: 'var(--fg)', border: '1px solid var(--rule-2)' }}
+              >
+                {t('cancel')}
+              </button>
+            </div>
+          </div>
+        ) : pending ? (
           <ColumnReviewStep
             headers={pending.headers}
             rows={pending.rows}

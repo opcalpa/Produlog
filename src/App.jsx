@@ -24,6 +24,7 @@ import useWorkspaceStore from './store/useWorkspaceStore';
 import useSyncStore from './store/useSyncStore';
 import useAppTheme from './hooks/useAppTheme';
 import PanelBoundary from './components/common/PanelBoundary';
+import PendingImportRunner from './components/ingest/PendingImportRunner';
 import { ACTIVE_TEAM_KEY, ACTIVE_CATALOG_KEY, BASE_KEYS, catalogKeyForTeam } from './lib/workspaceKey';
 
 // Rename every `ws-<oldId>-*` localStorage cache key to `ws-<newId>-*`
@@ -327,6 +328,7 @@ export default function App() {
   return (
     <div className={bare ? "min-h-screen bg-white flex flex-col" : "h-screen flex flex-col overflow-hidden"} style={bare ? undefined : { background: 'var(--bg)' }}>
       {!bare && !onCatalog && <Navigation />}
+      {!bare && <PendingImportRunner />}
       <main className={bare ? "flex-1 min-w-0" : "flex-1 min-h-0 min-w-0 overflow-x-hidden pb-14 md:pb-0"}>
         <Routes>
           <Route path="/" element={<PanelBoundary label="table"><TablePage /></PanelBoundary>} />

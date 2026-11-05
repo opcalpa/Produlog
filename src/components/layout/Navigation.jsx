@@ -12,6 +12,7 @@ import BrandSwitcher from '../workspace/BrandSwitcher';
 import Logo from '../common/Logo';
 import FeedbackButton from './FeedbackButton';
 import SectionRail from './SectionRail';
+import IngestUndoBar from '../ingest/IngestUndoBar';
 import { askConfirm } from '../../lib/ask';
 
 function LangToggle() {
@@ -315,7 +316,13 @@ export default function Navigation() {
             <div style={{ color: 'var(--fg)' }}>Demo</div>
           </div>
         ) : (
-          <BrandSwitcher />
+          <>
+            <BrandSwitcher />
+            {/* Ångra en butiksimport — fanns bara i gästens demobanner, så en
+                inloggad hade kopian på disk men ingen knapp
+                (tbl-member-url-import-asks-target). */}
+            <IngestUndoBar />
+          </>
         )}
       </div>
 

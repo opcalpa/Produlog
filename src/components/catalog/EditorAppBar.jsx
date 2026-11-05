@@ -18,6 +18,7 @@ import { COLOR_MODE_CYCLE, COLOR_MODE_NEXT_LABEL, COLOR_MODE_ICONS } from '../la
 import FeedbackButton from '../layout/FeedbackButton';
 import useProfileDrawer from '../../store/useProfileDrawer';
 import BrandSwitcher from '../workspace/BrandSwitcher';
+import IngestUndoBar from '../ingest/IngestUndoBar';
 import SectionRail from '../layout/SectionRail';
 
 const NI = {
@@ -169,7 +170,13 @@ export default function EditorAppBar({
             <div style={{ color: 'var(--fg)' }}>Demo</div>
           </div>
         ) : (
-          <BrandSwitcher />
+          <>
+            <BrandSwitcher />
+            {/* Ångra en butiksimport — fanns bara i gästens demobanner, så en
+                inloggad hade kopian på disk men ingen knapp
+                (tbl-member-url-import-asks-target). */}
+            <IngestUndoBar />
+          </>
         )}
       </div>
 

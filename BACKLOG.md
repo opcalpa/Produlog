@@ -18,7 +18,7 @@ TVÅ HÅRDA SKYDDSRÄCKEN (gäller alla agent-kort nedan):
 
 ---
 id: tbl-member-url-import-asks-target
-status: todo
+status: doing
 priority: P1
 tags: [bugfix, ingest, dataloss, member]
 created: 2026-11-05
