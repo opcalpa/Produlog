@@ -384,11 +384,21 @@
   "planCases": [
     {
       "name": "single-category-groups-one-level",
-      "csv": "Namn,Kategori,Pris\nEkstol,Möbler,1299\nGolvlampa,Belysning,899\nSoffbord,Möbler,2490\n",
+      "csv": "Namn,Kategori,Pris\nStol 1,Möbler,1199\nStol 2,Möbler,1299\nStol 3,Möbler,1399\nStol 4,Möbler,1499\nStol 5,Möbler,1599\nLampa 1,Belysning,199\nLampa 2,Belysning,299\nLampa 3,Belysning,399\nLampa 4,Belysning,499\nLampa 5,Belysning,599\n",
       "vibe": "nordisk",
       "expect": {
         "templateId": "nordic-minimal",
         "groupByLevel": 1,
+        "rowCount": 10
+      }
+    },
+    {
+      "name": "thin-chapters-are-a-flat-grid",
+      "csv": "Namn,Kategori,Pris\nEkstol,Möbler,1299\nGolvlampa,Belysning,899\nSoffbord,Möbler,2490\n",
+      "vibe": "nordisk",
+      "expect": {
+        "templateId": "nordic-minimal",
+        "groupByLevel": 0,
         "rowCount": 3
       }
     },
