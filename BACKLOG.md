@@ -18,7 +18,7 @@ TVÅ HÅRDA SKYDDSRÄCKEN (gäller alla agent-kort nedan):
 
 ---
 id: tbl-member-url-import-asks-target
-status: doing
+status: done
 priority: P1
 tags: [bugfix, ingest, dataloss, member]
 created: 2026-11-05
@@ -31,6 +31,7 @@ updated: 2026-11-05
 **Exakt fix (hypotes, mät först):** (1) ImportFromUrlDialog: `needsTargetChoice({token:'ingestProducts', rowCount: rows.length, isGuest})` före `importData`, samma val och samma `NEW_BRAND`-väg som overlayn; förval Lägg till. (2) Montera `IngestUndoBar` i appens verktygsrad för medlemmar. (3) e2e: medlem med rader → importen frågar, Ersätt kräver radantalet, Nytt varumärke lämnar källvarumärket orört.
 **End user:** den som läser in en ny butik på sitt konto förlorar inte längre sin befintliga katalog utan förvarning, och kan ångra.
 **CTO:** dataförlust på den yta som betalar, och den är tyst. Blockerar outreach-pilotens import från Calles konto.
+**✅ KLART 2026-11-05 (Opus, afd2c99), prodverifierat på Calles konto:** samma gest (Goatlane aktivt, 24 rader, bjorkandberries.com) gav nu frågan med "Ett nytt varumärke" förvalt (annan butik än varumärkets sajt), bytet laddade om, `PendingImportRunner` körde importen efter `synced`, ångra-raden syntes. `user_data`: "Björk and Berries" 24 rader, Goatlane-teamet orört (08:12). Utbrutet: `src/lib/applyStoreImport.js` (en skrivväg för dialogen och efter-omladdningen). Enhetstester `applyStoreImport.test.js`; e2e saknar medlemsinloggning, därav prodprovet. Kvar, ej gjort: overlayn har fortfarande `canCreateBrand: false`.
 
 ---
 
