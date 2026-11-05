@@ -18,7 +18,7 @@ TVÅ HÅRDA SKYDDSRÄCKEN (gäller alla agent-kort nedan):
 
 ---
 id: ingest-collection-url-scope
-status: todo
+status: done
 priority: P2
 tags: [ingest, outreach, wow]
 created: 2026-11-05
@@ -28,6 +28,7 @@ created: 2026-11-05
 **Fix:** (1) `storeCollectionFromUrl` i storeCrawl.js (rent, testat; `all` = hela butiken). (2) Kaskadens Shopify-dörr hämtar kollektionen först, också vid valuta-omhämtningen; tom → hela butiken + not `collection:empty:<h>`. Svaret bär `collection`. (3) Collection-sidan väljer den importerade kollektionen om butiken har den (`pickShopCollection(…, { prefer })`).
 **Utanför:** vad som ska öppna katalogen utan kollektionslänk är den öppna designfrågan i `ur-chapter-order-is-publish-date` (Fable).
 **End user:** klistrar man in länken till en kollektion får man den kollektionen, i butikens egen ordning, i stället för det som råkar vara nyast.
+**✅ KLART 2026-11-05 (Opus, 305b2b6 + edge `ingest-store:v12-collection-scope`, deployad av Calle).** Prodprov som Calle: `bjorkandberries.com/collections/eau-de-parfums` → 200, `collection: eau-de-parfums`, 21 av 21, SEK (Nomad 1 400 kr), notes `collection:eau-de-parfums, currency:refetched:SE`. Lokalt mot riktiga butiker: okänd kollektion och Drakenbergs tomma `core-collection` (0 produkter hos dem) → hela butiken med not. Ej provat i prod: att Collection-sidan väljer den importerade kollektionen (kräver en riktig import till ett nytt varumärke; enhetstestat). Edge-deploy i agentläge kräver `--remote=<ref> --yes`.
 
 ## ▶ PARKERAT TILL FABLE 2026-11-05 — två grundfrågor från Calle (tas i nästa session, på omdömesmodellen)
 
