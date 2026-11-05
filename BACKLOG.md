@@ -14,6 +14,32 @@ TVÅ HÅRDA SKYDDSRÄCKEN (gäller alla agent-kort nedan):
 1. ADDITIVT, ALDRIG DESTRUKTIVT. Det manuella läget (dagens editor) lämnas 100% intakt. Dirigenten skriver BARA via befintliga publika store-actions (loadCatalogState/setDocumentStyle/setBrandColors osv) — ingen parallell renderare, ingen ny datamodell. "Börja tomt (manuellt)" finns kvar som likvärdigt val. Manuellt läge ÄR kurationsytan.
 2. DETERMINISTISK FÖRST, LLM VALFRI, SERVER-NYCKEL, MÄTT. Grundgenerering = ren kod = 0 credits (CSV-parse, infer, mall, paginering, auto-bildval, brand). Vibe→mall via nyckelords-regeltabell, ingen LLM i grundläget. AI = opt-in "Förfina med AI", EN liten bounded Haiku-call (inte agent-loop), server-side på Calles nyckel (betatestare matar aldrig nycklar), med cache + rate-limit + meter. Budget-skydd är ett krav, inte en eftertanke.
 
+## ▶ PARKERAT TILL FABLE 2026-11-05 — två grundfrågor från Calle (tas i nästa session, på omdömesmodellen)
+
+---
+id: design-multi-currency-prices
+status: todo
+priority: P1
+tags: [design-question, table, prices, ingest, fable]
+created: 2026-11-05
+---
+## Priser i flera valutor: grundmodellen för tabellen, sedan importen
+**Calles ord (2026-11-05):** "för en ny produlog användare som skapar allt från scratch i produlog, så vill vi kanske att denne skapar en priskolumn per valuta dom har? och börjar vi tillåta Parent kolumn nivåer, alltså grupperade kolumner (vilket diskuterats tidigare) så kan man ju enkelt Dölja låt säga en större grupp valuta kolumner? eller har vi smartare sätt att växla ifall det bara ska skrivas in växelkurser och avrundningsregler? det måste vara lika smidigt som för en erfaren excel användare som snabbt skapar olika priser i olika valutor, men samtidigt kunna både styras av växlings + avrundningsregler + manuella styrningar på cell nivå? ... när det är löst så låter vi detta även styra hur vår URL import hanteras med denna pris i olika valutor sparas i tabellen? ... ifall brands har egna excel/csv filer som dom laddar upp, så ska ju vårt system skapa identisk kopia, och kunna identifiera på smart sätt vad varje kolumn är för Typ osv"
+**Underlag:** Goatlane-specen (tre handunderhållna valutaeditioner som glidit isär, "EURO" på SEK-omslaget; korten `ur-goatlane-*`), kolumngrupper (session 2026-08-18), kolumntyper/kolumndoktorn, och mätningen 2026-11-05 att Shopify Markets ger priserna per land via cookien `localization=<land>` (`ingest-price-currency-presentment`) — importen KAN alltså skörda flera valutor ur samma butik.
+**Frågan till Fable:** kolumn per valuta vs baspris + regler (kurs, avrundning, manuella undantag per cell); grupperade kolumner; hur importen och CSV/Excel-uppladdning fyller modellen; Excel-paritet. Leverera en dom + kort, inget bygge.
+
+---
+id: design-name-products-vs-items
+status: todo
+priority: P3
+tags: [design-question, copy, catalog, fable]
+created: 2026-11-05
+---
+## Design → "Produkter / Produktinfo" eller "Items / Item info"?
+**Calles ord:** "borde vi döpa om detta till Items istället? är det bredare universellt ... där produkter ju är vilka rader man vill inkludera i katalogen och Info är vilka kolumner man vill inkludera.. men detta är kanske för Nördigt och då är Items bättre, och Item info, eller Products som nu är?" Kör copywriter-skillen. Relaterat: filterlistan i samma panel är på engelska ("All Products", "Select All", "Search...") i en svensk app.
+
+---
+
 ## ▶ OUTREACH-PILOTEN 2026-11-05 — fynd när Opus byggde Björk & Berries katalog åt Calle (mätt i prod)
 
 ---
