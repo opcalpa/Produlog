@@ -109,10 +109,10 @@ priority: P1
 tags: [design-decision, grouping, pagination, import, wow]
 created: 2026-11-05
 owner: produlog-a1 [d31dd5]
-claimed: 2026-11-05 14:42
+claimed: 2026-11-05 15:15
 ---
 ## Kapitel med en produkt får en hel sida var: regler för hur tunna kapitel packas
-Rör: src/lib/afterImport.js, src/lib/chapters.js, tests/unit/*chapter*
+Rör: src/components/catalog/DocumentPreview.jsx, src/lib/fitRows*.js, src/agent/generateCatalog.js, src/lib/afterImport.js
 **Calle 2026-11-05:** "väldigt många Product Categories som bara har 1 produkt under sig … 1 hel egen sida per kategori känns inte optimalt. Ifall vi tillåter fler kategorier per sida vill jag fortfarande ha några slags regler som säkerställer att det pagineras bra även när det finns kanske 4–6 produkter under varje."
 **Mätt (Björk, grid, 4 per rad, overlay-band):** det finns INGEN regel "en sida per kapitel". `buildFormRuns` ger EN körning (ingen `chapterStyles`), och `chunkByVisualRows` packar. Det är aritmetik: band 16+180+8 + mellanrum 24 + kort 304 = **532 px per enproduktskapitel**, och två (1 088) ryms inte på 1 063 px innehåll. Resultat: 7 kapitel med 14 produkter → 7 sidor, fyra av dem med ett kort. Ett kapitel med 4–6 produkter = 204 + 304 + 24 + 304 = 836 px → ett per sida, vilket är rätt.
 **Rot i två lager:** (a) dispositionen: 14 produkter på 7 typer är inte ett kapitelsortiment, det är ett grid med etiketter (kortet `import-disposition-by-data-shape`, "formen väljs av skörden"); (b) bandet: overlay-bandet (180 px) är förtjänat av volym, inte av en rubrik.
@@ -148,7 +148,14 @@ R1+R2+R4 live och prodverifierade (Björk 11 sidor → 8). Kvar: R0 (ingen grupp
 - toteme LIVE: 2,4,3,4,1,1,4,1,1,2,1 → 62,5 % vid 3 per rad → kapitel behålls, **10 produktsidor för 24 produkter** (Jacket 1 st och Coat 2 st på varsin sida). Den frusna toteme-kopian gav 54 % och fällde 50 %-tröskeln (→ 60 %, 23da4d2); live-datan går över 60 % också.
 - 🔑 **Andelsregeln räcker inte.** Roten är RADER PER SIDA: Nordic Minimal ryms 2 rader på en sida, så varje kapitel med ≥ 1 rad äter i praktiken en halv till hel sida, och flat hade gett 8 rader = 4 sidor. toteme (62 %) och Björk-roten (71 %) går inte att skilja stabilt med en andel. 
 - **Fråga till Fable/Calle (inte gissa vidare):** ska R0 mäta SIDOR i stället, dvs. gruppera bara när de grupperade sidorna ≤ k × de platta (t.ex. 1,25)? Det kräver rader per sida ur pagineringens DOM (reference_measure_dont_derive), alltså ett beslut EFTER första renderingen i stället för i planen. Alternativ: dirigenten väljer en tätare form (4 per rad / grid) när kapitlen är tunna, i stället för att ta bort kapitlen. Och: är 7 sidor för Björk-roten okej (två fylliga kapitel + sex småkapitel)?
+**Calle 2026-11-05: alternativ 2, tätare layout, "så länge det inte blir för litet".** Regeln: minsta förminskning som ger minst 3 produktrader per sida; tomrum ok bara vid kapitel-/kollektionsbyte.
+**Byggt (Opus, e57a835 + b7bb97d + 93bbd65), prodverifierat:** `productRowsPerPage` (chunkByVisualRows.js) mäter produktrader per sida UR sidbrytningens egna mått, med kapitelrubriken inräknad (ett kapitel börjar med en). `fitRows.js`: `fitLadder` (bildformat × kort per rad, minsta förminskning först, golv ≤ 4 per rad och bild ≥ 60 % av mallens höjd) + `nextFitStep`. Färsk import/generate/planToSnapshot sätter `fitRows: 'pending'`; DocumentPreview (bara redigeraren) tar ett steg i taget och mäter om. Når inget steg 3 rader: mallens layout tillbaka. Fynd: `productImageRatio` saknades i `formatSig` (formatbyte mättes inte om). 🔑 Väntan på ommätning måste bära sitt MÅL: en boolesk flagga fastnade på 'pending' i prod när redigeraren skrev tillbaka den sparade katalogen före ommätningen (e2e `överskriven mitt i`: röd utan fixen).
+**Prodmätt Björk-roten (24 st, Nordic Minimal):** 2:3 @ 3 → 1:1 @ 3 (bild 343 → 229 px, 67 %), 2 → 3 rader per sida, **7 → 6 produktsidor**, COLLAB-sidan = rubrik + 9 produkter. Kvar att döma (Calle): Collabs 10:e produkt står ensam överst på nästa sida, följd av POSMA och ett tomrum till sidslut (vid kapitelbyte = tillåtet). Möjligt nästa kort: "ensam sista produkt" (änka) — dra med en rad till eller håll ihop kapitlets sista rad.
 **Inte byggt:** "kategorin som meta-rad på kortet" när grupperingen uteblir. Kategorin står kvar i tabellen; om kortet ska visa den är ett eget beslut.
+
+
+### Läge 2026-11-05
+R0 live som andelsregel (60 %). Prodprov: toteme live 62,5 % vid 3/rad → 10 sidor för 24. Roten = rader per sida (Nordic Minimal 2). Beslut för Fable: mät sidor i stället, eller tätare form vid tunna kapitel.
 
 
 ---
@@ -12484,3 +12491,25 @@ Rör: src/components/share/ShareViewer.jsx, src/index.css, src/components/catalo
 **Fix (bara delningsvyn, PDF:en orörd):** ShareViewer får klassen `pl-share-view`; CSS under den centrerar sidorna på en lugn bakgrund med luft och skugga mellan sidorna, och stänger av `[data-style-target]`-ramar/etiketter. Bare-behållarna får `data-bare-root`/`data-bare-canvas` som fästen.
 
 **Parkerat för omdömesmodellen (Calles fråga):** vad är syftet med en delad katalog-URL för en inköpare, och vad ska den ha som PDF:en inte har? (läsläge, sidbläddring, mobil, ladda ner PDF, kontakt/beställ, varumärkets egen ram)
+
+### Läge 2026-11-05 (produlog-4c)
+**Steg 1 byggt:** sidorna centrerade på lugn grå bakgrund med luft och skugga, editorns ramar/etiketter borta (bara i /share, PDF:en orörd). Verifierat lokalt på Björk: 303 px marginal på båda sidor i 1400 px fönster, etikettens `::after` = `display:none`. Share-e2e 6/6.
+
+**Calle 2026-11-05, riktning för steg 2 (ser snyggt ut, alla enheter):**
+- Bakgrund som Canva/Drive-delad PDF (mörk/skuggad) ELLER tonad efter katalogens känsla (som en Instagram-story). Smakbeslut, tas på omdömesmodellen.
+- Snygga knappar, t.ex. Ladda ner PDF (kolla först om delningen har en färdig PDF eller måste rendera via render-pdf).
+- Mobil: sidan är 794 px och scrollar i sidled på en 390 px telefon (mätt). Ska skalas till skärmbredden.
+- Senare, reflektion (`share-review-loop`): mottagaren markerar en produkt/ett pris på sidan → "Beställ / antal" eller "Ställ en fråga".
+
+---
+id: ci-smoke-is-the-full-suite
+status: todo
+priority: P2
+tags: [ci, cleanup]
+created: 2026-11-05
+---
+## "Smoke" i CI kör hela e2e-sviten: 12–17 min mot en gräns på 20, och den börjar slå i taket
+
+**Mätt 2026-11-05 (gh run list, 15 senaste):** lyckade körningar tar 11–17 min. `.github/workflows/smoke.yml` kör `npm run test:e2e` (hela sviten) med `timeout-minutes: 20`. Två körningar samma dag avbröts (13:20 → 13:41 = gränsen), en tredje efter ~6,5 min. Varje push väntar alltså en kvart på en grön bock, och en avbruten körning säger ingenting om koden.
+
+**Förslag:** dela i två: en riktig smoke (några få flöden: landning, /demo, delningslänk, import, under 3 min) på varje push, och hela sviten på schema/nattligt eller före release. Mät först vilka spec-filer som äter tiden (`--reporter=json`).
