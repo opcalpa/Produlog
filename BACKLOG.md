@@ -194,6 +194,22 @@ created: 2026-11-06
 **End user:** till vänster bara sidorna, i mitten katalogen, till höger inställningarna för det du klickat på. Vill du lägga in en bild trycker du på + och väljer den ur ditt bibliotek, precis som i Slides.
 
 ---
+id: story-cut-midword-and-contact-all
+status: todo
+priority: P2
+tags: [ingest, brand, cover, bug, outreach]
+created: 2026-11-06
+---
+## Varumärkestexten klipps mitt i ett ord, och "Alla 2" på kontaktraden ändrar bara framsidan
+
+**Mätt 2026-11-06 i Drakenberg-katalogen (outreach, Calles konto):**
+1. **Klippt mitt i ordet.** Brand page-texten slutade "…we want to capture these moments and ma" = exakt 1200 tecken. Källan: `functions/api/site-story.js:163` `text.slice(0, 1200)` (samma tak i `supabase/functions/_shared/storeCrawl.js:656` för produktbeskrivningar). Fix: klipp vid sista hela meningen inom taket (fallback: sista hela ordet + "…"). Test med en text på 1300 tecken.
+2. **"ALL 2" gäller inte baksidan.** Kontakt · Framsida, scope ALL 2, ta bort Facebook/LinkedIn/TikTok/Pinterest → framsidan ändrad, baksidan behöll alla sju. Fick göras om på baksidan. Mät var scope "alla" skrivs för `front-contact` mot `back-contact`.
+3. Smått: LinkedIn-slugen blev "drakenberg-sj" (avklippt visningsnamn) och fyra kanaler visar samma "@drakenbergsjolin" = rörig rad. Överväg att visa högst tre kanaler som standard.
+
+**End user:** varumärkets berättelse slutar på en hel mening, och kontaktraden ändras på både framsida och baksida när man säger "alla".
+
+---
 id: brand-favicon-one-mark
 status: done
 priority: P3
@@ -1249,12 +1265,15 @@ Dom skriven (första skivan = plg-try-link); hela grammatiken väntar på utfall
 
 ---
 id: plg-try-link
-status: todo
+status: doing
 priority: P1
 tags: [plg, growth, guest, share, custom, goatlane]
 created: 2026-11-06
+owner: produlog-4c [399bee]
+claimed: 2026-11-06 13:42
 ---
 ## Provlänken: en delningslänk som öppnar en EGEN kopia hos mottagaren, rakt in i studion med hens produkt och vår design förifylld (`/try/<id>`)
+Rör: src/components/share/TryInvite.jsx (ny), src/main.jsx, src/components/demo/DemoPage.jsx, src/lib/ingestSnapshot.js, src/lib/shareCatalog.js, delningsdialogen, CustomStudioPage.jsx, tests
 **Fable-dom 2026-11-06 (`plg-invite-urls`):** återanvänd `shared_catalogs` + snapshot-hydrering + gästens eget varumärke. Bara medlemmar kan skapa (RLS på `publishCatalog` finns); mottagaren behöver inget.
 **Skiva 1, dörren (`src/components/share/TryInvite.jsx`, route `/try/:id` i main.jsx före `/*`):** (1) hämta `getSharedCatalog(id, password)` (samma RPC, samma lösenordsvy som ShareViewer, samma notfound/expired); (2) om webbläsaren redan har ett gästvarumärke med `sid === id` (i `pl-guest-claim` meta): aktivera det och gå vidare UTAN att hydrera om (mottagarens ändringar vinner, avbrottsregeln); annars `startOwnStoreBrand(host ur snapshot.profile.websiteUrl, annars brandSlug(title))`, skriv ögonblicksbilden med SAMMA actions som `restoreIngestSnapshot` (bryt ut `applySnapshotToStores(snapshot)` ur ingestSnapshot.js, ren återanvändning, ingen ny laddare); (3) `snapshot.custom?.byOrigin` → `useCustomStore` (`rememberForOrigin` per rad); (4) `markGuestWork('try', { sid: id })`; (5) `navigate('/demo' + (snapshot.try?.next || '/'))`, där `next` vitlistas till `/`, `/catalog`, `/images`, `/custom` (+ querystring med `row=`/`via=try`). Mätning: öppningen loggas som i dag (`logShareEvent(id, 'open')`) och studion får `produlog_custom_opened {via:'try'}` gratis via `?via=try`. `/share/<id>` fortsätter vara läsrummet för samma rad.
 **Skiva 2, skapandet:** i delningsdialogen (medlem) en kryssruta "Mottagaren får prova själv i en egen kopia (inget konto behövs)" → `publishCatalog({ ..., try: { next } })` och adressen som visas blir `/try/<id>`; ögonblicksbilden får `custom: { byOrigin }` ur `useCustomStore` (bara recepten, fotot kommer från raden, loggor som data-URL följer med i receptet). I studions Spara-sektion, bara för medlemmar, en rad "Skicka som provlänk →" som öppnar dialogen med kryssrutan på och `next = /custom?row=<öppen rad>&via=try`. Gäster ser ingen av raderna (gästens egen delning är `create-guest-share`, rörs inte).
