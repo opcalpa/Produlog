@@ -535,3 +535,24 @@ describe('the whole product is an area (kort custom-product-is-default-area)', (
     expect(r.zones).toHaveLength(1);
   });
 });
+
+import { snapPrompt } from '../../src/lib/customizer/mask.js';
+describe('snapPrompt: a rough painting becomes a SAM prompt that can only refine', () => {
+  it('yes inside the painting, no outside it on the product, limit a little wider', () => {
+    const w = 200; const h = 200; const brush = new Uint8Array(w * h);
+    for (let y = 60; y < 140; y++) for (let x = 60; x < 140; x++) brush[y * w + x] = 255;
+    const product = new Uint8Array(w * h).fill(255);
+    const { pos, neg, limit } = snapPrompt(brush, w, h, product);
+    expect(pos.length).toBeGreaterThan(0);
+    for (const [x, y] of pos) expect(brush[y * w + x]).toBe(255);
+    expect(neg.length).toBeGreaterThan(0);
+    for (const [x, y] of neg) { expect(brush[y * w + x]).toBe(0); expect(limit[y * w + x]).toBe(0); }
+    expect(limit[100 * w + 55]).toBe(255); // grown a few px past the painting
+    expect(limit[100 * w + 10]).toBe(0);
+  });
+  it('no "no" points on the background', () => {
+    const w = 200; const h = 200; const brush = new Uint8Array(w * h);
+    for (let y = 60; y < 140; y++) for (let x = 60; x < 140; x++) brush[y * w + x] = 255;
+    expect(snapPrompt(brush, w, h, new Uint8Array(w * h)).neg).toEqual([]);
+  });
+});

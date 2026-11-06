@@ -13749,32 +13749,36 @@ Klart (Opus). `PRODUCT_ZONE` (compose.js) finns i varje recept utan att lagras; 
 
 ---
 id: custom-area-brush-first
-status: doing
+status: done
 priority: P1
 tags: [custom, ux, onboarding]
 created: 2026-11-06
-owner: produlog-4c [399bee]
-claimed: 2026-11-06 16:51
 ---
 ## Ny yta börjar med penseln, inte trollstaven: grov markering som inte kan bli fel
-Rör: src/components/customizer/*, src/lib/customizer/*, tests/unit/customizer.test.js, tests/e2e/custom-studio.spec.js
 **Mätt 2026-11-06 (Fable):** `addZone` skapar `kind: 'wand'` (tolerans 22). På Goatlanes vita Tour (mocka L≈205, läder L≈225) tar staven hela skon; Calle såg det på första försöket. Penseln (`paint`, 4–400 px) är Calles "rita ut med justerbar rund cirkel", den finns redan men ligger som tredje knapp.
 **Dom:** förstahandsval = pensel (kan inte bli fel, kräver ingen precision, är rätt indata till `custom-ai-snap-edge`). Kontur = andra (exakt). Stav = tredje (funkar på flerfärgade skor, t.ex. den marinblå hälen). Ingen ny form (cirkel/rektangel) behövs.
 **Exakt fix:** `addZone` → `kind: 'paint', strokes: []`, penseln öppen direkt med en lagom storlek relativt fotot (≈4 % av kortsidan), knappradens ordning pensel · kontur · stav, hjälpraden "Måla grovt över delen som får ändras. Kanten rättas i nästa steg." e2e `custom-studio.spec.js` som förutsätter stav som default uppdateras (mät vilka).
 **End user:** du målar grovt över hälfliken med fingret eller musen, klart.
 
+### Läge 2026-11-06
+Klart (Opus). `addZone` → `kind: 'paint'`, knappraden Måla grovt · Rita konturen · Klicka på ytan, hjälpraden "Måla grovt över delen som får ändras". e2e oförändrade gröna (ett klick = en penselprick).
+
 ---
 id: custom-ai-snap-edge
-status: doing
+status: todo
 priority: P1
 tags: [custom, ai, ux, goatlane]
 created: 2026-11-06
-owner: produlog-4c [399bee]
-claimed: 2026-11-06 16:51
 ---
 ## "Låt AI dra kanten exakt längs sömmen": din grova målning är ledtråden, AI:n får bara finjustera
-Rör: src/components/customizer/*, src/lib/customizer/*, tests/unit/customizer.test.js, tests/e2e/custom-studio.spec.js
 **Mätt 2026-11-06 (Fable):** `aiZone` ger SlimSAM EN punkt (konturens mittpunkt eller stavens klick) och ingen gräns; på en enfärgad sko sväller masken över hela skon (IoU 0,75 på hälfliken mätt tidigare, och "täcker hela skon" i Calles test). SAM är byggd för en ruta plus punkter.
 **Dom (Calles idé, bekräftad):** rita grovt → en knapp på ytan, direkt under penseln: "Låt AI dra kanten exakt längs sömmen (≈1 s)". Ledtråd = rutan runt målningen + 3–5 positiva punkter inuti (masken eroderad) + 4 negativa punkter strax utanför rutan; resultat = SAM-mask ∩ målningen vuxen ~3 % av kortsidan (`growMask`). Då kan AI:n bara finjustera, aldrig rymma. Löser enfärgade skor på köpet. "Putsa hela skon" (alla ytor på en gång + varje pixel till EN yta) = steg två, eget kort när detta är mätt.
 **Exakt fix (hypotes, mät först):** (1) `segment.js`: `segmentAt(image, key, points, onProgress, { box, negatives })`; verifiera att transformers.js 4.3.2 SamProcessor tar `input_boxes` och `input_labels` (0 = negativ). (2) `aiZone`: om `selZone.kind === 'paint'` → ledtråd ur `cache.zone(z).mask` enligt ovan, resultat ∩ grown mask → `maskToPolygon` → poly-zon (som i dag, så den går att rätta punkt för punkt). (3) Mät IoU mot den handritade hälfliken (Tour vit) före/efter; målet ≥ 0,9. (4) Knapptexten säger vad som händer och tiden; mätning `produlog_custom_ai_zone` får `prompt: 'brush'|'point'`.
 **End user:** du målar slarvigt över hälfliken, trycker på knappen och kanten lägger sig längs sömmen.
+
+### Läge 2026-11-06
+Byggt och live (Opus): knappen "✨ Låt AI dra kanten exakt längs sömmen" på målade ytor. `snapPrompt` (mask.js) = 5 ja-punkter i den krympta målningen, ≤6 nej-punkter på produkten utanför, gräns = målningen +3,5 %. `segmentAt` tar `labels` och `prefer` (väljer SAM-kandidaten närmast målningen). Svaret ∩ gränsen, öppnas 0,5 % (smala utskott bort), blir en kontur; < 40 % av målningen kvar = målningen står kvar. **Mätt på exempelskon (slarvig ruta över hälfliken + kragen):** IoU mot den handritade 0,46 (målningen) → 0,73 (AI), ~1 s efter första laddningen. Visuellt följer AI:ns vänsterkant hälfliken BÄTTRE än den handritade; det som fattas är en stump av kragens vaddering uppe till höger, som sitter ihop med fliken i fotot. **Kvar för 0,9:** prova SAM med en ruta (`input_boxes`, osäkert om transformers.js 4.3.2 SlimSAM tar den) och mät på Calles navy-sidopanel (hans test 16.48).
+
+### Läge 2026-11-06
+IoU 0,73 mot handritade hälfliken (mål 0,9): en stump av kragens vaddering följer med
+

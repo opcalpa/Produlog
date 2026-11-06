@@ -47,10 +47,14 @@ function load(onProgress) {
  * Segment the area the points sit in.
  * @param {ImageData} image  the photo as the studio renders it
  * @param {string} key       identifies the photo (embeddings are reused per key)
- * @param {number[][]} points [[x, y], ...] in photo pixels, all "inside"
+ * @param {number[][]} points [[x, y], ...] in photo pixels
+ * @param {number[]} [labels]  1 = inside, 0 = outside, one per point (default all 1)
+ * @param {Uint8Array} [prefer] a w*h mask of what the person meant (their rough
+ *   painting): of SAM's three candidates, the one closest to it wins instead of
+ *   SAM's own favourite (kort custom-ai-snap-edge).
  * @returns {Promise<Uint8Array>} a w*h 0/255 mask
  */
-export async function segmentAt(image, key, points, onProgress) {
+export async function segmentAt(image, key, points, onProgress, labels = null, prefer = null) {
   const { model, processor, RawImage } = await load(onProgress);
   if (!cached || cached.key !== key) {
     onProgress?.({ phase: 'encode' });
@@ -64,14 +68,25 @@ export async function segmentAt(image, key, points, onProgress) {
   // The point helpers live on the image processor (the processor only forwards some).
   const ip = processor.image_processor || processor;
   const input_points = ip.reshape_input_points([points], inputs.original_sizes, inputs.reshaped_input_sizes);
-  const input_labels = ip.add_input_labels([points.map(() => 1)], input_points);
+  const input_labels = ip.add_input_labels([labels || points.map(() => 1)], input_points);
   const out = await model({ ...emb, input_points, input_labels });
   const masks = await processor.post_process_masks(out.pred_masks, inputs.original_sizes, inputs.reshaped_input_sizes);
   const m = masks[0]; // [1, 3, H, W], three candidate masks
   const [, n, H, W] = m.dims;
   const scores = out.iou_scores.data;
   let best = 0;
-  for (let i = 1; i < n; i++) if (scores[i] > scores[best]) best = i;
+  if (prefer && prefer.length === H * W) {
+    let bestIou = -1;
+    for (let c = 0; c < n; c++) {
+      const pl = m.data.subarray(c * H * W, (c + 1) * H * W);
+      let inter = 0; let uni = 0;
+      for (let i = 0; i < pl.length; i++) { const a = !!pl[i]; const b = prefer[i] > 127; if (a && b) inter++; if (a || b) uni++; }
+      const iou = uni ? inter / uni : 0;
+      if (iou > bestIou) { bestIou = iou; best = c; }
+    }
+  } else {
+    for (let i = 1; i < n; i++) if (scores[i] > scores[best]) best = i;
+  }
   const plane = m.data.subarray(best * H * W, (best + 1) * H * W);
   const mask = new Uint8Array(W * H);
   for (let i = 0; i < mask.length; i++) mask[i] = plane[i] ? 255 : 0;

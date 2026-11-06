@@ -27,7 +27,7 @@ import useWorkspaceStore from '../../store/useWorkspaceStore';
 import { getActiveWorkspaceId } from '../../lib/workspaceKey';
 import { applyCustomEdition, skuIndexOf, nameIndexOf } from '../../lib/customizer/edition';
 import { emptyHistory, record, undo as undoStep, redo as redoStep } from '../../lib/customizer/history';
-import { hitNodes, zoneAtPoint, growMask, featherMask } from '../../lib/customizer/mask';
+import { hitNodes, zoneAtPoint, growMask, featherMask, snapPrompt } from '../../lib/customizer/mask';
 import { maskToPolygon } from '../../lib/customizer/contour';
 import { depthFromGray, normalsFromDepth } from '../../lib/customizer/surface';
 import { requestPolish, logoDrift, DRIFT_LIMIT, inkAlpha, pasteBack, inventedMarks, keepColour } from '../../lib/customizer/polish';
@@ -846,7 +846,9 @@ export default function CustomStudioPage() {
   };
 
   const addZone = () => {
-    const z = { id: newId('zone'), name: `${s.zone} ${recipe.zones.length + 1}`, kind: 'wand', seeds: [], tolerance: 22, feather: 1, edge: 'print' };
+    // Kort custom-area-brush-first: a rough brush cannot go wrong; the wand took the
+    // whole white Tour shoe (mocka L≈205 vs läder L≈225, Calle 2026-11-06).
+    const z = { id: newId('zone'), name: `${s.zone} ${recipe.zones.length + 1}`, kind: 'paint', strokes: [], tolerance: 22, feather: 1, edge: 'print' };
     patch((r) => { r.zones.push(z); return r; });
     setSelected({ type: 'zone', id: z.id });
   };
@@ -878,9 +880,54 @@ export default function CustomStudioPage() {
   const setLayer = (id, fields) => patch((r) => { Object.assign(r.layers.find((l) => l.id === id), fields); return r; }, { key: `layer:${id}:${Object.keys(fields).join(',')}` });
   const setZone = (id, fields) => patch((r) => { Object.assign(r.zones.find((z) => z.id === id), fields); return r; }, { key: `zone:${id}:${Object.keys(fields).join(',')}` });
   /** Kort custom-auto-zones: the clicks → SAM in the browser → an editable outline. */
+  /**
+   * Kort custom-ai-snap-edge: the rough painting is the prompt, and the answer is
+   * cut to the painting grown a little, so the AI can refine but never run off
+   * over the whole (one-coloured) shoe.
+   */
+  const snapEdge = async (z) => {
+    const cache = cacheRef.current; const { width: W, height: H } = cache.base;
+    const brushMask = cache.zone(z).mask;
+    const product = cache.zone(PRODUCT_ZONE).mask;
+    const { pos, neg, limit } = snapPrompt(brushMask, W, H, product);
+    if (!pos.length) { setStatus(s.aiNeedPaint); return; }
+    setAiBusy(true);
+    const t0 = performance.now();
+    try {
+      const { segmentAt } = await import('../../lib/customizer/segment');
+      const photo = recipe.photo || '';
+      const key = `${photo.length}:${photo.slice(0, 120)}:${photo.slice(-60)}`;
+      const { mask, width, height } = await segmentAt(cache.base, key, [...pos, ...neg], (p) => setStatus(
+        p.phase === 'download' ? s.aiDownloading.replace('{0}', Math.round(p.fraction * 100))
+          : p.phase === 'encode' ? s.aiEncoding : s.aiFinding,
+      ), [...pos.map(() => 1), ...neg.map(() => 0)], brushMask);
+      for (let p = 0; p < mask.length; p++) if (!(limit[p] > 127)) mask[p] = 0;
+      // Thin spurs (the padded collar strip next to the heel tab, mätt 2026-11-06)
+      // go: shrink and grow back by ~0.5 % of the short side.
+      const r = Math.max(2, Math.round(Math.min(W, H) * 0.005));
+      const inv = new Uint8Array(mask.length); for (let p = 0; p < mask.length; p++) inv[p] = mask[p] ? 0 : 255;
+      const eroded = growMask(inv, W, H, r); for (let p = 0; p < eroded.length; p++) eroded[p] = eroded[p] ? 0 : 255;
+      const opened = growMask(eroded, W, H, r);
+      for (let p = 0; p < mask.length; p++) mask[p] = mask[p] && opened[p] ? 255 : 0;
+      // Too little left of what was painted = the AI disagreed; keep the painting.
+      let got = 0; let painted = 0;
+      for (let p = 0; p < mask.length; p++) { if (mask[p]) got++; if (brushMask[p] > 127) painted++; }
+      const poly = got > painted * 0.4 ? maskToPolygon(mask, width, height, pos) : [];
+      trackActivation(FUNNEL.CUSTOM_AI_ZONE, { ok: poly.length >= 3, prompt: 'brush', points: poly.length, ratio: painted ? +(got / painted).toFixed(2) : 0, ms: Math.round(performance.now() - t0) });
+      if (poly.length < 3) { setStatus(s.aiKeptPaint); return; }
+      patch((r) => { const q = r.zones.find((x) => x.id === z.id); if (q) { q.kind = 'poly'; q.pts = poly; q.strokes = []; q.aiFrom = 'brush'; } return r; });
+      setStatus(s.aiDone);
+    } catch (e) {
+      console.warn('[custom] AI snap failed', e);
+      trackActivation(FUNNEL.CUSTOM_AI_ZONE, { ok: false, prompt: 'brush', error: String(e?.message || e).slice(0, 80) });
+      setStatus(s.aiFailed);
+    } finally { setAiBusy(false); }
+  };
+
   const aiZone = async () => {
     const z = selZone; const cache = cacheRef.current;
     if (!z || !cache || aiBusy) return;
+    if (z.kind === 'paint') { snapEdge(z); return; }
     const pts = z.kind === 'poly'
       ? (z.pts?.length ? [[z.pts.reduce((a, p) => a + p[0], 0) / z.pts.length, z.pts.reduce((a, p) => a + p[1], 0) / z.pts.length]] : [])
       : (z.seeds || []);
@@ -1321,20 +1368,18 @@ export default function CustomStudioPage() {
                   <div className="mt-2 p-2 rounded bg-[var(--bg-2)]">
                     <input value={selZone.name} onChange={(e) => setZone(selZone.id, { name: e.target.value })} className="w-full text-[12px] mb-2 px-2 py-1 rounded border border-[var(--line)] bg-[var(--bg)] text-[var(--fg)]" />
                     <div className="pl-segmented mb-2 w-full" data-custom-zone-kind>
-                      <button type="button" className={selZone.kind === 'wand' || !selZone.kind ? 'active' : ''} onClick={() => setZone(selZone.id, { kind: 'wand' })}>{s.wandMode}</button>
-                      <button type="button" className={selZone.kind === 'poly' ? 'active' : ''} onClick={() => setZone(selZone.id, { kind: 'poly' })}>{s.polyMode}</button>
                       <button type="button" className={selZone.kind === 'paint' ? 'active' : ''} onClick={() => setZone(selZone.id, { kind: 'paint' })} data-custom-zone-paint>{s.paintMode}</button>
+                      <button type="button" className={selZone.kind === 'poly' ? 'active' : ''} onClick={() => setZone(selZone.id, { kind: 'poly' })}>{s.polyMode}</button>
+                      <button type="button" className={selZone.kind === 'wand' || !selZone.kind ? 'active' : ''} onClick={() => setZone(selZone.id, { kind: 'wand' })}>{s.wandMode}</button>
                     </div>
                     <p className="text-[11px] text-[var(--fg-3)] mb-2 leading-snug">{selZone.kind === 'paint' ? s.paintHint : selZone.kind === 'poly' ? s.polyHint : s.wandHint}</p>
                     {selZone.kind === 'wand' && <Slider label={s.tolerance} value={selZone.tolerance ?? 22} min={4} max={80} onChange={(v) => setZone(selZone.id, { tolerance: v })} />}
-                    {selZone.kind !== 'paint' && (
-                      <div className="mb-2" data-custom-ai-zone>
-                        <button type="button" className="pl-btn pl-btn-sm pl-btn-line w-full" disabled={aiBusy || !((selZone.kind === 'poly' ? selZone.pts : selZone.seeds) || []).length} onClick={aiZone}>
-                          {aiBusy ? <Working label={s.aiFinding} /> : s.aiFind}
-                        </button>
-                        <p className="text-[10px] text-[var(--fg-3)] mt-1 leading-snug">{s.aiFindHint}</p>
-                      </div>
-                    )}
+                    <div className="mb-2" data-custom-ai-zone>
+                      <button type="button" className="pl-btn pl-btn-sm pl-btn-line w-full" disabled={aiBusy || !(selZone.kind === 'paint' ? selZone.strokes : selZone.kind === 'poly' ? selZone.pts : selZone.seeds)?.length} onClick={aiZone} data-custom-ai-snap={selZone.kind === 'paint' ? '' : undefined}>
+                        {aiBusy ? <Working label={s.aiFinding} /> : selZone.kind === 'paint' ? s.aiSnap : s.aiFind}
+                      </button>
+                      <p className="text-[10px] text-[var(--fg-3)] mt-1 leading-snug">{selZone.kind === 'paint' ? s.aiSnapHint : s.aiFindHint}</p>
+                    </div>
                     {selZone.kind !== 'paint' && (
                       <label className="flex items-center gap-2 text-[11px] text-[var(--fg-2)] mb-1.5" title={s.brushFixHint}>
                         <input type="checkbox" checked={brushFix} onChange={(e) => setBrushFix(e.target.checked)} data-custom-brush-fix />{s.brushFix}

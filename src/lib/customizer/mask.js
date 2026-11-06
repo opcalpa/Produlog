@@ -375,3 +375,50 @@ export function hitNodes(pts, x, y, r, closed = true) {
   }
   return best;
 }
+
+/**
+ * Kort custom-ai-snap-edge: a rough brush mask becomes a prompt for SAM that can
+ * only refine. "Yes" points well inside the painting, "no" points on the product
+ * just outside it, and the `limit` the answer is cut to (the painting grown a
+ * little). Returns { pos, neg, limit } in photo px; pos is empty when the
+ * painting is too thin to say anything.
+ */
+export function snapPrompt(brush, w, h, product = null, { inset = 0.02, margin = 0.035, maxPos = 5, maxNeg = 6 } = {}) {
+  const short = Math.min(w, h);
+  // Inside: the painting shrunk (grow the outside, invert).
+  const outside = new Uint8Array(brush.length);
+  for (let p = 0; p < brush.length; p++) outside[p] = brush[p] > 127 ? 0 : 255;
+  const shrunk = growMask(outside, w, h, Math.max(1, Math.round(short * inset)));
+  const limit = growMask(brush.map((v) => (v > 127 ? 255 : 0)), w, h, Math.max(2, Math.round(short * margin)));
+  const b = maskBounds(brush, w, h);
+  if (!b) return { pos: [], neg: [], limit };
+  const pos = [];
+  const grid = 5;
+  for (let j = 0; j < grid && pos.length < maxPos * 3; j++) {
+    for (let i = 0; i < grid; i++) {
+      const x = Math.round(b.x + ((i + 0.5) / grid) * b.w); const y = Math.round(b.y + ((j + 0.5) / grid) * b.h);
+      if (x >= 0 && y >= 0 && x < w && y < h && !shrunk[y * w + x]) pos.push([x, y]);
+    }
+  }
+  // Spread: keep every k-th so the points cover the painting, not one corner.
+  const step = Math.max(1, Math.ceil(pos.length / maxPos));
+  const keepPos = pos.filter((_, i) => i % step === 0).slice(0, maxPos);
+  // Outside: around the grown painting's box, on the product, not in the limit.
+  const pad = Math.round(short * margin * 1.6);
+  const bx0 = b.x - pad; const by0 = b.y - pad; const bx1 = b.x + b.w + pad; const by1 = b.y + b.h + pad;
+  const cand = [];
+  for (let t = 0; t < 1; t += 1 / 12) {
+    cand.push([bx0 + t * (bx1 - bx0), by0], [bx0 + t * (bx1 - bx0), by1], [bx0, by0 + t * (by1 - by0)], [bx1, by0 + t * (by1 - by0)]);
+  }
+  const neg = [];
+  for (const [fx, fy] of cand) {
+    const x = Math.round(fx); const y = Math.round(fy);
+    if (x < 0 || y < 0 || x >= w || y >= h) continue;
+    const p = y * w + x;
+    if (limit[p] > 127) continue;
+    if (product && !(product[p] > 127)) continue;
+    neg.push([x, y]);
+  }
+  const nstep = Math.max(1, Math.ceil(neg.length / maxNeg));
+  return { pos: keepPos, neg: neg.filter((_, i) => i % nstep === 0).slice(0, maxNeg), limit };
+}
