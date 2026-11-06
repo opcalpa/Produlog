@@ -95,6 +95,7 @@ export default function TableRow({ row, headers, skuColumnIndex, duplicateSkus, 
   const { updateCell, removeRow, duplicateRow, toggleRowHidden } = useTableStore();
   const [editing, setEditing] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const rowRef = useRef(null);
 
   // Enter avslutar redigeringen för alla. Ändringen är redan skriven (onChange),
   // så gästgrinden här sparade ingenting: den stängde bara inte raden och
@@ -104,13 +105,29 @@ export default function TableRow({ row, headers, skuColumnIndex, duplicateSkus, 
     e.preventDefault();
     setEditing(false);
   }
+  // Escape stänger radläget, alltid (Calle 2026-11-06). Inget går förlorat:
+  // varje tecken är redan skrivet, och Cmd+Z ångrar. Lyssnar på dokumentet
+  // (capture) och inte på fälten, för radläget öppnas också på bildkolumner
+  // som saknar textfält, och DataTables egen Escape (töm markeringen) ska inte
+  // köra på samma tryck.
+  useEffect(() => {
+    if (!editing) return undefined;
+    function onEsc(e) {
+      if (e.key !== 'Escape') return;
+      e.stopPropagation();
+      e.preventDefault();
+      if (document.activeElement && rowRef.current?.contains(document.activeElement)) document.activeElement.blur();
+      setEditing(false);
+    }
+    document.addEventListener('keydown', onEsc, true);
+    return () => document.removeEventListener('keydown', onEsc, true);
+  }, [editing]);
   const [contextMenu, setContextMenu] = useState(null); // { x, y }
   // Accessory cell picker — { ci, rect } while open. Opens on double-click
   // instead of the text editor (the raw comma-list stays editable via
   // row-edit mode for power users).
   const [accessoryPicker, setAccessoryPicker] = useState(null);
   const menuRef = useRef(null);
-  const rowRef = useRef(null);
 
   const sku = skuColumnIndex >= 0 ? row.cells[skuColumnIndex] : null;
 
