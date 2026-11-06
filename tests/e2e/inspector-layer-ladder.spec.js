@@ -34,7 +34,7 @@ test('smulan tar en upp till kortet, och Inuti tar en ner till namnet', async ({
   await expect(title.locator('[data-crumb="productCard"]')).toBeVisible();
 });
 
-test('Escape går ett steg ut: bild → kort → produktsidorna → inget valt, och då syns trappan', async ({ page }) => {
+test('Escape går ett steg ut: bild → kort → produktsidorna → hela katalogen, och då syns trappan', async ({ page }) => {
   await openDemoCatalog(page);
   await page.locator('[data-page] [data-role="productImage"]').first().click({ force: true });
   const title = page.locator('[data-panel-title="selection"]');
@@ -46,13 +46,10 @@ test('Escape går ett steg ut: bild → kort → produktsidorna → inget valt, 
   await expect(title).toContainText(/(Product pages|Produktsidor)/i);
   await page.locator('body').press('Escape');
 
-  // Utan markering fäller Inspektorn ihop sig (auto-läget följer selektionen).
-  // Öppnar man den då själv står trappan där "Inget valt" stod.
-  await expect(page.locator('[data-panel-edge="inspector"]')).toHaveAttribute('aria-expanded', 'false');
-  const box = await page.locator('[data-panel-edge="inspector"]').boundingBox();
-  await page.mouse.move(box.x + box.width / 2, box.y + 200);
-  await page.mouse.down();
-  await page.mouse.up();
+  // Utan markering står Inspektorn KVAR öppen (kort `insp-root-design`): den
+  // visar katalogens rot och, under den, trappan.
+  await expect(page.locator('[data-panel-edge="inspector"]')).toHaveAttribute('aria-expanded', 'true');
+  await expect(title).toHaveText(/^(Whole catalog|Hela katalogen)$/i);
 
   const ladder = page.locator('[data-ladder]');
   await expect(ladder).toBeVisible();

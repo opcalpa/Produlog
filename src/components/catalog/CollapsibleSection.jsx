@@ -1,6 +1,8 @@
 import { useState, useEffect } from 'react';
 
-export default function CollapsibleSection({ id, title, icon, defaultOpen = false, tour, openNonce = 0, children }) {
+// accent: den ENDA promotade raden i en yta (WOW-grinden) — titel och ikon i
+// accentfärg, allt annat oförändrat.
+export default function CollapsibleSection({ id, title, icon, defaultOpen = false, tour, openNonce = 0, accent = false, children }) {
   const [open, setOpen] = useState(defaultOpen);
 
   // 🔑 ÖPPNAR, STÄNGER ALDRIG. En markering i katalogen ska kunna visa VAR
@@ -24,11 +26,11 @@ export default function CollapsibleSection({ id, title, icon, defaultOpen = fals
         style={{ background: hover ? 'var(--bg-3)' : 'transparent' }}
       >
         {icon && (
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" className="flex-shrink-0" style={{ color: 'var(--fg-3)' }}>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" className="flex-shrink-0" style={{ color: accent ? 'var(--accent)' : 'var(--fg-3)' }}>
             <path d={icon} />
           </svg>
         )}
-        <span className="flex-1 text-left text-[13px] font-medium tracking-tight" style={{ color: 'var(--fg)' }}>{title}</span>
+        <span className="flex-1 text-left text-[13px] font-medium tracking-tight" style={{ color: accent ? 'var(--accent)' : 'var(--fg)' }}>{title}</span>
         <svg
           width="14"
           height="14"

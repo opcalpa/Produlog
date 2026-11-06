@@ -117,10 +117,10 @@ test('ett mallbyte skriver Product info — och Ångra tar tillbaka både panele
   expect(await checkedInPanel(page, 'Material')).toBe(true);
 
   // Byt till Luxury Noir, vars designval är namn + pris. Mallsektionen ligger
-  // under DESIGN, som är hopfälld — fästet är data-tour, inte etiketttexten.
-  const design = page.locator('[data-sidebar-section="design"]');
-  if ((await design.getAttribute('data-sidebar-open')) !== 'true') await design.click();
-  await expect(design).toHaveAttribute('data-sidebar-open', 'true', { timeout: 10_000 });
+  // i inspektorns rot (kort `insp-root-design`): första brödsmulan tar dit.
+  // Fästet är data-tour, inte etiketttexten.
+  const rootCrumb = page.locator('[data-panel-title="selection"] [data-crumb="catalog"]');
+  if (await rootCrumb.count()) await rootCrumb.click();
 
   const section = page.locator('[data-tour="section-template"]');
   await expect(section).toBeVisible({ timeout: 10_000 });

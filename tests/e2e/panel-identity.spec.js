@@ -101,23 +101,27 @@ test('de tre panelrubrikerna ligger på samma höjd och i samma stil', async ({ 
   // efter prefixet — en produktsida auto-markerar sig vid montering, så den är
   // sällan bara "Markering".
   expect(rows[1].text).toMatch(/^(Catalog|Katalog)$/i);
-  expect(rows[2].text).toMatch(/^(Selection|Markering)(\s·|$)/i);
+  expect(rows[2].text).toMatch(/^(Whole catalog|Hela katalogen)(\s›|$)/i);
 });
 
-test('rubriken säger alltid Markering — tom som fylld', async ({ page }) => {
+test('rubriken börjar alltid med Hela katalogen — tom som fylld, och ledet tar en dit', async ({ page }) => {
   await openCatalog(page);
   const sel = page.locator('[data-panel-title="selection"]');
 
-  // 🔑 MÄTT: en produktsida AUTO-MARKERAR sig vid montering, så panelen är
-  // aldrig tom här. Ett första utkast av testet antog "Nothing selected" som
-  // startläge och föll. Det som ska hålla är att prefixet ALLTID är detsamma —
-  // förut hette tom panel "Inspector" och fylld "Selection · X": samma yta,
-  // två namn, och det var det som gjorde panelerna svåra att skilja åt.
-  await expect(sel).toHaveText(/^(Selection|Markering)(\s·|$)/i);
+  // En produktsida AUTO-MARKERAR sig vid montering, så panelen är sällan tom
+  // här. Roten (kort `insp-root-design`) är första ledet i båda lägena: tom
+  // panel = roten själv, markerat = "Hela katalogen › det valda".
+  await expect(sel).toHaveText(/^(Whole catalog|Hela katalogen)(\s›|$)/i);
 
   await page.locator('[data-page] [data-role="productName"]').first().click();
-  await expect(sel, 'markerat ska rubriken namnge vad som är markerat').toHaveText(/·/, { timeout: 10_000 });
-  await expect(sel).toHaveText(/^(Selection|Markering)\s·/i);
+  await expect(sel, 'markerat ska rubriken namnge vad som är markerat').toHaveText(/›/, { timeout: 10_000 });
+
+  // Ledet är en knapp: klick avmarkerar, och då visar panelen katalogens egna
+  // inställningar med Mall som enda promotade rad.
+  await sel.locator('[data-crumb="catalog"]').click();
+  await expect(sel).toHaveText(/^(Whole catalog|Hela katalogen)$/i);
+  await expect(page.locator('[data-catalog-root] [data-tour="section-template"]')).toBeVisible();
+  await expect(page.locator('[data-catalog-root] [data-collapsible="open"]')).toHaveCount(0);
 
   // Och ordet "Inspector" ska inte finnas kvar som panelnamn någonstans.
   expect(await page.locator('body').innerText()).not.toMatch(/^\s*Inspector\s*$/im);

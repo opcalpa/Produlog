@@ -46,7 +46,7 @@ const SPECIAL_PAGE_NAME = {
 // page-specific object. Keep in sync with the universal page text roles.
 const SEMANTIC_PAGE_ROLES = ['pageTitle', 'pageEyebrow', 'pageDescription', 'pageContact', 'coverDivider', 'pageLogo'];
 
-export default function EditorInspector({ onSnapshot, onReplaceImage, width = 280, imageLookup = null, groupBy, categoryColumns, onGroupByChange }) {
+export default function EditorInspector({ onSnapshot, onReplaceImage, width = 280, imageLookup = null, groupBy, categoryColumns, onGroupByChange, root = null }) {
   const t = useT();
   const selected = useCatalogSelectionStore((s) => s.selected);
   const overrides = useCatalogPageStore((s) => s.overrides);
@@ -141,6 +141,11 @@ export default function EditorInspector({ onSnapshot, onReplaceImage, width = 28
     if (it.role === 'sectionTitle') return /^cat-sub::/.test(it.id || '') ? t('hdrSubCategory') : t('hdrMainCategory');
     return roleLabel(t, it.role);
   };
+  const crumbBtnStyle = { background: 'transparent', border: 0, padding: 0, cursor: 'pointer', color: 'var(--fg-3)', font: 'inherit', letterSpacing: 'inherit', textDecoration: 'underline', textUnderlineOffset: 2, textDecorationColor: 'var(--rule-2)' };
+  const toRoot = () => {
+    trackActivation('inspector_step', { from: primary?.role || null, to: 'catalog', via: 'crumb' });
+    useCatalogSelectionStore.getState().clear();
+  };
   const step = (to, via) => {
     trackActivation('inspector_step', { from: primary?.role || null, to: to.role, via });
     useCatalogSelectionStore.getState().select(to.id, to.role);
@@ -170,47 +175,57 @@ export default function EditorInspector({ onSnapshot, onReplaceImage, width = 28
           {/* 🔑 BRÖDSMULOR I RUBRIKRADEN (kort `inspector-layer-ladder`). Kortets
               fria klickyta är 5 % (bild + namn + pris täcker resten), så vägen
               upp i trappan måste bo här: varje led bakom det valda är en knapp.
-              Flerval: smulorna döljs, "N element" står kvar. */}
-          {selected.length === 1 && crumbs.length > 0 && (
+              Flerval: smulorna döljs, "N element" står kvar.
+
+              🔑 ROTEN (kort `insp-root-design`, 2026-11-06): första ledet är
+              alltid "Hela katalogen" och tar en dit (avmarkerar). Tom panel =
+              roten själv. Förut stod "Markering ·" här, ett prefix som inte
+              gick att klicka på och inte sa vart man kunde gå. */}
+          {selected.length === 0 ? (
+            <span data-root-title>{t('hdrWholeCatalog')}</span>
+          ) : (
             // Raden är 280 px och en rad hög (samma höjd som de andra
             // panelernas rubriker). Med tre led klipptes det VALDA bort i prod
-            // (2026-11-06), så de yttre leden blir "…" (namnet i title) och
-            // bara närmaste föräldern skrivs ut. Varje led går fortfarande att
-            // klicka.
-            <span data-crumbs style={{ textTransform: 'none', letterSpacing: '0.04em', minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis' }}>
-              {t('hdrSelectionPrefix', '')}
-              {crumbs.map((c, i) => {
-                const short = crumbs.length > 1 && i < crumbs.length - 1;
-                return (
-                  <span key={c.id}>
-                    <button type="button" data-crumb={c.role} onClick={() => step(c, 'crumb')}
-                      title={labelFor(c)} aria-label={labelFor(c)}
-                      className="pl-mono"
-                      style={{ background: 'transparent', border: 0, padding: 0, cursor: 'pointer', color: 'var(--fg-3)', font: 'inherit', letterSpacing: 'inherit', textDecoration: 'underline', textUnderlineOffset: 2, textDecorationColor: 'var(--rule-2)' }}>
-                      {short ? '…' : labelFor(c)}
-                    </button>{' › '}
-                  </span>
-                );
-              })}
-              <span style={{ color: 'var(--fg-2)' }}>{labelFor(primary)}</span>
+            // (2026-11-06). Med roten först räcker inte ens närmaste föräldern
+            // (mätt: 265 px innehåll i 247), så vid två led eller fler blir alla
+            // mellanled "…" (namnet i title). Roten och det valda skrivs alltid
+            // ut. Varje led går att klicka.
+            <span data-crumbs style={{ textTransform: 'none', letterSpacing: '0.04em', minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+              <button type="button" data-crumb="catalog" onClick={toRoot}
+                title={t('crumbToRootTitle')} aria-label={t('crumbToRootTitle')}
+                className="pl-mono"
+                style={crumbBtnStyle}>
+                {t('hdrWholeCatalog')}
+              </button>{' › '}
+              {selected.length === 1 && crumbs.length > 0 && crumbs.map((c) => (
+                <span key={c.id}>
+                  <button type="button" data-crumb={c.role} onClick={() => step(c, 'crumb')}
+                    title={labelFor(c)} aria-label={labelFor(c)}
+                    className="pl-mono"
+                    style={crumbBtnStyle}>
+                    {crumbs.length > 1 ? '…' : labelFor(c)}
+                  </button>{' › '}
+                </span>
+              ))}
+              <span style={{ color: 'var(--fg-2)' }}>
+                {selected.length === 1 && crumbs.length > 0 ? labelFor(primary)
+                  : multi && !sameRole ? t('hdrMultiSelection')
+                  : (() => {
+                    // For category headers, label the level (Main / Sub) instead
+                    // of the technical role "sectionTitle".
+                    if (primary.role === 'sectionTitle') {
+                      const cm = /^cat-(cat|sub)::/.exec(primary.id || '');
+                      return cm && cm[1] === 'sub' ? t('hdrSubCategory') : t('hdrMainCategory');
+                    }
+                    // The composed special pages select as one "Page".
+                    if (primary.role === 'cover') return t('hdrPage');
+                    // Data/product spread → framed as the catalog-wide product pages.
+                    if (primary.role === 'page') return t('hdrProductPages');
+                    return roleLabel(t, primary.role) + (sameRole ? ` · ${selected.length}` : '');
+                  })()}
+              </span>
             </span>
           )}
-          {selected.length === 1 && crumbs.length > 0 ? null
-            : multi && !sameRole ? t('hdrSelectionPrefix', t('hdrMultiSelection'))
-            : primary ? (() => {
-                // For category headers, label the level (Main / Sub) instead
-                // of the technical role "sectionTitle".
-                if (primary.role === 'sectionTitle') {
-                  const cm = /^cat-(cat|sub)::/.exec(primary.id || '');
-                  return t('hdrSelectionPrefix', cm && cm[1] === 'sub' ? t('hdrSubCategory') : t('hdrMainCategory'));
-                }
-                // The composed special pages select as one "Page".
-                if (primary.role === 'cover') return t('hdrSelectionPrefix', t('hdrPage'));
-                // Data/product spread → framed as the catalog-wide product pages.
-                if (primary.role === 'page') return t('hdrSelectionPrefix', t('hdrProductPages'));
-                return t('hdrSelectionPrefix', roleLabel(t, primary.role)) + (sameRole ? ` · ${selected.length}` : '');
-              })()
-            : t('hdrSelection')}
       </div>
       {/* Markeringens ton ligger HÄR, under rubrikraden — inte på den. */}
       <div style={{ padding: '10px 16px 14px', borderBottom: '1px solid var(--rule)', background: single || multi ? 'var(--bg-3)' : 'transparent' }}>
@@ -278,24 +293,25 @@ export default function EditorInspector({ onSnapshot, onReplaceImage, width = 28
             {t('hdrNElements', selected.length)}
           </div>
         ) : (
-          // TOMT LÄGE = HELA TRAPPAN. "Inget valt" var död text precis när
-          // frågan "vad kan jag klicka på?" ställs. Härledd ur DOM:en, så den
+          // TOMT LÄGE = KATALOGENS ROT + TRAPPAN. Överst det som gäller hela
+          // katalogen (Mall/Varumärke/Format, kort `insp-root-design`), under
+          // det trappan: vad man kan klicka på. Härledd ur DOM:en, så den
           // alltid stämmer med mallen. Klick = välj första förekomsten.
-          <div data-ladder>
-            <div className="pl-mono" style={{ fontSize: 14, fontWeight: 600, color: 'var(--fg)', marginTop: 2, marginBottom: ladder.length ? 8 : 0 }}>
-              {t('inspNothingSelected')}
+          <>
+            {root}
+            <div data-ladder style={{ marginTop: root ? 18 : 2 }}>
+              {ladder.length > 0 && (
+                <div className="pl-mono" style={{ fontSize: 9, color: 'var(--fg-3)', marginBottom: 6 }}>{t('inspLadderIntro')}</div>
+              )}
+              {ladder.map(({ item, depth }) => (
+                <button key={`${item.id}-${depth}`} type="button" data-rung={item.role} onClick={() => step(item, 'ladder')}
+                  className="pl-mono"
+                  style={{ display: 'block', width: '100%', textAlign: 'left', background: 'transparent', border: 0, cursor: 'pointer', padding: '3px 0', paddingLeft: depth * 14, fontSize: 11, color: depth === 0 ? 'var(--fg)' : 'var(--fg-2)' }}>
+                  {depth > 0 && <span style={{ color: 'var(--fg-4)' }}>└ </span>}{labelFor(item)}
+                </button>
+              ))}
             </div>
-            {ladder.length > 0 && (
-              <div className="pl-mono" style={{ fontSize: 9, color: 'var(--fg-3)', marginBottom: 6 }}>{t('inspLadderIntro')}</div>
-            )}
-            {ladder.map(({ item, depth }) => (
-              <button key={`${item.id}-${depth}`} type="button" data-rung={item.role} onClick={() => step(item, 'ladder')}
-                className="pl-mono"
-                style={{ display: 'block', width: '100%', textAlign: 'left', background: 'transparent', border: 0, cursor: 'pointer', padding: '3px 0', paddingLeft: depth * 14, fontSize: 11, color: depth === 0 ? 'var(--fg)' : 'var(--fg-2)' }}>
-                {depth > 0 && <span style={{ color: 'var(--fg-4)' }}>└ </span>}{labelFor(item)}
-              </button>
-            ))}
-          </div>
+          </>
         )}
 
         {/* Inuti: barnen till det valda (bara när det har några). Klick =

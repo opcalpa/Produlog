@@ -1,20 +1,10 @@
-import { useState, useEffect, useMemo, useCallback, useImperativeHandle, forwardRef } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import ColumnFilter from './ColumnFilter';
 import { FilterDropdown } from './FilterDropdown';
 import { FIELD } from './panelControls';
 import { PANEL_TITLE_STYLE } from './PanelEdge';
-import SizeControls from './SizeControls';
-import DocumentStylePanel from './DocumentStylePanel';
 import CollapsibleSection from './CollapsibleSection';
-import MasterElementsPanel from './MasterElementsPanel';
-import BrandKit from './BrandKit';
-import PaletteLibrary from './PaletteLibrary';
 import CatalogAssetsPanel from './CatalogAssetsPanel';
-import TemplatePickerPanel from './TemplatePickerPanel';
-import LayoutModeToggle from './LayoutModeToggle';
-import BrandColorsPanel from './BrandColorsPanel';
-import BrandLogoPanel from './BrandLogoPanel';
-import DesignInspector from './DesignInspector';
 import { useT } from '../../i18n/useI18n';
 import { categoryRoleLabel } from '../../lib/categoryLevels';
 import { isCollectionRole, parseCollections } from '../../lib/collectionColumns';
@@ -25,15 +15,14 @@ import {
   resolveImageRoleColumnPositions,
 } from '../../lib/imageRoleColumns';
 
-// Direction B 6-tab rail. Existing panels are re-bucketed (not rewritten);
-// focusStyleSection's tab targets are kept in sync below.
+// Direction B rail. DESIGN flyttade 2026-11-06 till inspektorns rot
+// (inspector/CatalogRoot.jsx, kort `insp-root-design`); kvar här: Innehåll, Resurser.
 const TABS = [
   { id: 'content', labelKey: 'editorSideContent', icon: 'M4 6h16M4 12h16M4 18h16' },
-  { id: 'design', labelKey: 'editorSideDesign', icon: 'M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5' },
   { id: 'assets', labelKey: 'editorSideAssets', icon: 'M4 16l4.586-4.586a2 2 0 0 1 2.828 0L16 16m-2-2l1.586-1.586a2 2 0 0 1 2.828 0L20 14m-6-6h.01M6 20h12a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2z' },
 ];
 
-export default forwardRef(function CatalogSidebar({
+export default function CatalogSidebar({
   headers,
   rows,
   selectedColumns,
@@ -43,8 +32,6 @@ export default forwardRef(function CatalogSidebar({
   collectionValues,
   collectionFilter,
   onCollectionToggle,
-  size,
-  onSizeChange,
   width,
   onDragHandle,
   edge,
@@ -52,12 +39,8 @@ export default forwardRef(function CatalogSidebar({
   groupBy = null,
   onGroupByChange,
   categoryColumns = [],
-  onEditPage,
   documentStyles,
   onDocumentStyleChange,
-  onApplyTemplate,
-  onApplyFull,
-  onOpenSaveTemplate,
   filteredByCategory,
   excludedProductIds,
   onExcludedProductsChange,
@@ -72,7 +55,7 @@ export default forwardRef(function CatalogSidebar({
   availableRoles = [],
   onPlaceAssetOnPage,
   onSetAssetAsBackground,
-}, ref) {
+}) {
   // P1a images-as-roles-pipeline: derive role-column state from documentStyles,
   // honouring the legacy singular fields for BC. See src/lib/imageRoleColumns.js.
   const hasActiveImages = hasActiveImageLibrary(productImageType, categoryImageType);
@@ -93,8 +76,6 @@ export default forwardRef(function CatalogSidebar({
     setOpenTabs((prev) => (prev.has('content') ? prev : new Set([...prev, 'content'])));
   }, [reveal?.nonce]);
   const isTabOpen = (id) => openTabs.has(id);
-  const openTab = (id) => setOpenTabs((cur) => (cur.has(id) ? cur : new Set([...cur, id])));
-  const [showInspector, setShowInspector] = useState(false);
   const t = useT();
 
   // The guided helper opens a given section before its spotlight can find a
@@ -152,76 +133,6 @@ export default forwardRef(function CatalogSidebar({
     );
   }
 
-  const focusStyleSection = useCallback((target) => {
-    // Page-type targets (the special/template pages) are now edited via the
-    // Inspector — the PAGES on/off cards moved into the SIDOR rail. Opening the
-    // page for editing is the equivalent of the old "scroll to its card".
-    const pageEditTargets = {
-      'page-front': 'page_front',
-      'page-toc': 'page_toc',
-      'page-brand': 'page_brand',
-      'page-season': 'page_season',
-      'page-back': 'page_back',
-    };
-
-    if (pageEditTargets[target]) {
-      onEditPage?.(pageEditTargets[target]);
-      return;
-    }
-
-    openTab('design');
-    requestAnimationFrame(() => {
-      setTimeout(() => {
-        const targetMap = {
-          header: 'style-section-document-defaults',
-          body: 'style-section-document-defaults',
-          image: 'style-section-images',
-          group: 'style-section-group',
-          'header-bg': 'style-section-colors',
-          margin: 'style-section-page',
-          border: 'style-section-colors',
-          'page-header': 'style-section-page-elements',
-          'page-footer': 'style-section-page-elements',
-          'page-number': 'style-section-page-elements',
-        };
-        const sectionId = targetMap[target] || 'style-section-colors';
-        const el = document.getElementById(sectionId);
-
-        // Open any ancestor CollapsibleSections that are closed
-        let ancestor = el;
-        while (ancestor) {
-          if (ancestor.dataset?.collapsible === 'closed') {
-            const btn = ancestor.querySelector('button');
-            if (btn) btn.click();
-          }
-          ancestor = ancestor.parentElement;
-        }
-
-        setTimeout(() => {
-          // If this is a StyleGroup (inside Typography & Colors), expand it.
-          // Skip if the element is a CollapsibleSection itself — the ancestor
-          // loop above already opened it, and clicking the button again would
-          // toggle it closed.
-          if (el && el.dataset.collapsible === undefined) {
-            const content = el.querySelector('.pb-3');
-            if (!content) {
-              const btn = el.querySelector('button');
-              if (btn) btn.click();
-            }
-          }
-          setTimeout(() => {
-            if (el) {
-              el.scrollIntoView({ behavior: 'smooth', block: 'center' });
-              el.classList.add('style-highlight');
-              setTimeout(() => el.classList.remove('style-highlight'), 2000);
-            }
-          }, 100);
-        }, 150);
-      }, 100);
-    });
-  }, [onEditPage]);
-
-  useImperativeHandle(ref, () => ({ focusStyleSection }), [focusStyleSection]);
 
   // Image-library columns are now first-class column selections — their
   // cell value (typically a URL) becomes the product's hero image when
@@ -318,118 +229,6 @@ export default forwardRef(function CatalogSidebar({
           </div>
         )}
 
-        {renderSectionHeader('design')}
-        {isTabOpen('design') && (
-          <div className="pl-panel-dark p-5 flex flex-col gap-5">
-            {/* Primary Table/Visual switch surfaced here too — it's a
-                catalog-wide presentation decision, so it belongs with the
-                main settings, not buried behind a product-page click. Same
-                documentStyles.layout + shared component as the Inspector's
-                LayoutPanel → the two entry points never drift. Fine-tuning
-                (per row, density, swatches, hero…) stays in the Inspector. */}
-            <div>
-              <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--fg-3)', marginBottom: 10 }}>{t('designSecLayout')}</div>
-              <LayoutModeToggle
-                documentStyles={documentStyles}
-                onDocumentStyleChange={onDocumentStyleChange}
-              />
-              <p className="pl-mono" style={{ fontSize: 9, color: 'var(--fg-4)', lineHeight: 1.5, marginTop: 8 }}>
-                {t('layoutInspectorHint')}
-              </p>
-            </div>
-
-            <CollapsibleSection tour="section-template" title={t('designSecTemplate')} icon="M15 4V2M15 16v-2M8 9h2M20 9h2M17.8 11.8L19 13M17.8 6.2L19 5M3 21l9-9M12.2 6.2L11 5">
-              <TemplatePickerPanel
-                documentStyles={documentStyles}
-                onApply={onApplyTemplate || onDocumentStyleChange}
-                onApplyFull={onApplyFull}
-                onOpenSaveTemplate={onOpenSaveTemplate}
-              />
-              <button
-                onClick={() => setShowInspector(true)}
-                className="pl-btn pl-btn-line pl-mono w-full mt-2"
-                style={{ justifyContent: 'flex-start', gap: 8, fontSize: 11, background: 'rgba(212,237,31,0.06)', borderColor: 'var(--accent)', color: 'var(--accent)' }}
-              >
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0 }}>
-                  <path d="M15 4V2M15 16v-2M8 9h2M20 9h2M17.8 11.8L19 13M17.8 6.2L19 5M3 21l9-9M12.2 6.2L11 5" />
-                </svg>
-                <span>{t('inspiredBy')}</span>
-                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ marginLeft: 'auto', opacity: 0.6 }}>
-                  <path d="M9 18l6-6-6-6" />
-                </svg>
-              </button>
-            </CollapsibleSection>
-
-            {/* Brand — the brand-identity hub: logo + colors + typography +
-                saved style presets. Logo and colors are workspace-level
-                (useProfileStore), surfaced here so a user sets identity in one
-                place; fonts moved here from Format because typeface is brand,
-                not document setup. Apply/presets (BrandKit) sit at the bottom
-                as consumers of the identity above. */}
-            <CollapsibleSection tour="section-brand" title={t('designSecBrand')} icon="M7 21a4 4 0 0 1-4-4V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v12a4 4 0 0 1-4 4zM5 19a2 2 0 1 0 4 0 2 2 0 0 0-4 0zM21 12.5L17.5 9 14 12.5l3.5 3.5L21 12.5zM17 16l-1.5-1.5">
-              <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--fg-3)', marginBottom: 8 }}>{t('brandLogo')}</div>
-              <BrandLogoPanel />
-              <div className="mt-3 pt-3 border-t border-gray-100">
-                <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--fg-3)', marginBottom: 8 }}>{t('colors')}</div>
-                <BrandColorsPanel />
-              </div>
-              <div className="mt-3 pt-3 border-t border-gray-100">
-                <div className="pl-mono pl-caps" style={{ fontSize: 9, color: 'var(--fg-3)', marginBottom: 8 }}>{t('brandSecFonts')}</div>
-                <DocumentStylePanel
-                  scope="fonts"
-                  documentStyles={documentStyles}
-                  onDocumentStyleChange={onDocumentStyleChange}
-                />
-              </div>
-              <div className="mt-3 pt-3 border-t border-gray-100">
-                <BrandKit
-                  documentStyles={documentStyles}
-                  onDocumentStyleChange={onDocumentStyleChange}
-                />
-              </div>
-              <div className="mt-3 pt-3 border-t border-gray-100">
-                <PaletteLibrary
-                  documentStyles={documentStyles}
-                  onDocumentStyleChange={onDocumentStyleChange}
-                />
-              </div>
-            </CollapsibleSection>
-
-            {/* Layout moved to the Inspector — click a product page to set
-                catalog-wide grid / lifestyle / colour-swatch / grouping. One
-                home for product presentation (decision_layout_to_inspector). */}
-
-            {/* Format — the catalog-wide document setup: page background
-                (cascades to EVERY page) + paper size/orientation + page-chrome
-                toggles. Base fonts moved to the Brand section (typeface is
-                brand identity). The home for non-template users who want to set
-                the document's frame once; product-specific styling lives in the
-                Inspector on the product page (decision_layout_to_inspector).
-                Keeps id="style-section-page-elements" so the canvas page-chrome
-                pills still scroll here. */}
-            <CollapsibleSection id="collapsible-typography" title={t('designSecFormat')} icon="M4 7V4h16v3M9 20h6M12 4v16">
-              <DocumentStylePanel
-                scope="page"
-                documentStyles={documentStyles}
-                onDocumentStyleChange={onDocumentStyleChange}
-              />
-              <div id="style-section-page-elements">
-                <div style={{ height: 1, background: 'var(--rule)', margin: '14px 0' }} />
-                <SizeControls size={size} onSizeChange={onSizeChange} />
-                <div style={{ height: 1, background: 'var(--rule)', margin: '14px 0' }} />
-                <MasterElementsPanel
-                  documentStyles={documentStyles}
-                  onDocumentStyleChange={onDocumentStyleChange}
-                />
-              </div>
-            </CollapsibleSection>
-
-            {/* Brand Kit section was here — folded into the top "Brand"
-                section above so swatches + Apply button + presets all live
-                together. */}
-          </div>
-        )}
-
         {renderSectionHeader('assets')}
         {isTabOpen('assets') && (
           // Single-section panel — the assets library (place on page / set as bg).
@@ -447,16 +246,9 @@ export default forwardRef(function CatalogSidebar({
         />
       )}
 
-      {/* Design Inspector modal */}
-      {showInspector && (
-        <DesignInspector
-          onApply={onApplyTemplate || onDocumentStyleChange}
-          onClose={() => setShowInspector(false)}
-        />
-      )}
     </aside>
   );
-});
+}
 
 // Renders top-level CollapsibleSections — one per category column, plus
 // one for Products. The outer "Filters" wrapper and the per-category

@@ -148,7 +148,7 @@ test('en vald kategorirubrik ger en kort kropp: hopfällda grupper, inga stycken
 test('en vald produktbild visar inga hjälpstycken, förklaringen finns som title', async ({ page }) => {
   await openDemoCatalog(page);
   await page.locator('[data-page] [data-role="productImage"]').first().click({ force: true });
-  await expect(page.locator('[data-panel-title="selection"]')).toContainText(/·/, { timeout: 10_000 });
+  await expect(page.locator('[data-panel-title="selection"]')).toContainText(/›/, { timeout: 10_000 });
   const c = await countInspector(page);
   expect(c.helpers).toEqual([]);
   await expect(page.locator('[data-hint-mark]').first()).toHaveAttribute('title', /.{20,}/);

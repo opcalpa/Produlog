@@ -44,7 +44,15 @@ async function openCatalog(page) {
   await page.waitForTimeout(1200);
 }
 
-test('byte av layout i vänstermenyn tar vyn till första produktsidan', async ({ page }) => {
+/** Tabell/Visuell-växeln bor i inspektorns rot (kort `insp-root-design`):
+ *  första brödsmulan tar dit, sedan fälls Layout ut. */
+async function openRootLayout(page) {
+  const rootCrumb = page.locator('[data-panel-title="selection"] [data-crumb="catalog"]');
+  if (await rootCrumb.count()) await rootCrumb.click();
+  await page.locator('[data-catalog-root]').getByRole('button', { name: /^Layout$/ }).click();
+}
+
+test('byte av layout i katalogens rot tar vyn till första produktsidan', async ({ page }) => {
   await openCatalog(page);
 
   // Vi står på framsidan — alltså INTE på något som layoutvalet formar.
@@ -59,7 +67,7 @@ test('byte av layout i vänstermenyn tar vyn till första produktsidan', async (
   // 🔑 Väljaren är en miniatyrväljare sedan 2026-08-27: beskrivningen
   // ("Data-first rows") är en hover-titel, inte text — ett test som klickade
   // på texten föll i smoke utan att någon lokal körning hann fånga det.
-  await page.getByRole('button', { name: 'Design', exact: true }).last().click();
+  await openRootLayout(page);
   await page.locator('[data-layout-picker="mode"] [data-layout-option="table"]').click();
 
   await expect.poll(() => currentPage(page), { timeout: 15_000 }).toBe(product);
@@ -67,7 +75,7 @@ test('byte av layout i vänstermenyn tar vyn till första produktsidan', async (
 
 test('ändrar man något man REDAN ser står vyn stilla', async ({ page }) => {
   await openCatalog(page);
-  await page.getByRole('button', { name: 'Design', exact: true }).last().click();
+  await openRootLayout(page);
   await page.locator('[data-layout-picker="mode"] [data-layout-option="table"]').click();
   await page.waitForTimeout(1200);
 

@@ -128,14 +128,14 @@ test.describe('kortets delar (tpl-card-anatomy-toggles)', () => {
 });
 
 test.describe('accentfärgen (tpl-accent-swatch)', () => {
-  test('har en egen ruta i DESIGN ▸ Format, inte bara en paketerad palett', async ({ page }) => {
+  test('har en egen ruta i Hela katalogen ▸ Format, inte bara en paketerad palett', async ({ page }) => {
     await openDemoCatalog(page);
 
-    // Katalogpanelens DESIGN-flik (den SISTA träffen — den första är
-    // toppnavigeringens), sedan sektionen Format.
-    await page.getByRole('button', { name: /^design$/i }).last().click();
-
-    await page.getByRole('button', { name: /^format$/i }).first().click();
+    // Format bor i inspektorns rot (kort `insp-root-design`): första
+    // brödsmulan "Hela katalogen" tar dit, sedan sektionen Format.
+    const rootCrumb = page.locator('[data-panel-title="selection"] [data-crumb="catalog"]');
+    if (await rootCrumb.count()) await rootCrumb.click();
+    await page.locator('[data-catalog-root]').getByRole('button', { name: /^format$/i }).click();
     // Grupperna är ett dragspel: rubriken syns, raderna inte förrän den fälls
     // ut ([[reference_e2e_panel_traps]], "en sektion öppen i taget"). Accenten
     // ligger under Sidbakgrund, precis där kortet placerade den.

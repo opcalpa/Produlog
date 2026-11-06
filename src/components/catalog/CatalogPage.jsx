@@ -39,6 +39,7 @@ import useCatalogsStore from '../../store/useCatalogsStore';
 import CatalogSidebar from './CatalogSidebar';
 import EditorAppBar from './EditorAppBar';
 import EditorInspector from './EditorInspector';
+import CatalogRoot from './inspector/CatalogRoot';
 import ShapeInspector from './ShapeInspector';
 import CatalogSelectionStyles from './CatalogSelectionStyles';
 import useCatalogSelectionStore from '../../hooks/useCatalogSelection';
@@ -447,7 +448,6 @@ export default function CatalogPage({ forceBare = false } = {}) {
   // hosts a slim vertical page filmstrip instead (deliberate handoff
   // deviation — see memory). 'auto' follows selection; 'open'/'closed'
   // are manual overrides that reset to 'auto' on the next selection change.
-  const selCount = useCatalogSelectionStore((s) => s.selected.length);
   // Vad som är markerat i KATALOGEN (inte i sidredigeraren). Används för att
   // peka ut var saken styrs i vänstermenyn — se src/lib/selectionToMenu.js.
   const primarySel = useCatalogSelectionStore((s) => s.selected[0] || null);
@@ -745,7 +745,78 @@ export default function CatalogPage({ forceBare = false } = {}) {
     el.addEventListener('wheel', mark, { passive: true });
     return () => el.removeEventListener('wheel', mark);
   }, []);
-  const sidebarRef = useRef(null);
+  const focusStyleSection = useCallback((target) => {
+    // Page-type targets (the special/template pages) are now edited via the
+    // Inspector — the PAGES on/off cards moved into the SIDOR rail. Opening the
+    // page for editing is the equivalent of the old "scroll to its card".
+    const pageEditTargets = {
+      'page-front': 'page_front',
+      'page-toc': 'page_toc',
+      'page-brand': 'page_brand',
+      'page-season': 'page_season',
+      'page-back': 'page_back',
+    };
+
+    if (pageEditTargets[target]) {
+      setEditingPageId(pageEditTargets[target]);
+      return;
+    }
+
+    // Katalogens inställningar bor i inspektorns ROT (kort `insp-root-design`):
+    // avmarkera så roten visas, och fäll ut inspektorn om den var hopfälld.
+    useCatalogSelectionStore.getState().clear();
+    if (!inspectorPanel.open) inspectorPanel.setOpen(true);
+    requestAnimationFrame(() => {
+      setTimeout(() => {
+        const targetMap = {
+          header: 'style-section-document-defaults',
+          body: 'style-section-document-defaults',
+          image: 'style-section-images',
+          group: 'style-section-group',
+          'header-bg': 'style-section-colors',
+          margin: 'style-section-page',
+          border: 'style-section-colors',
+          'page-header': 'style-section-page-elements',
+          'page-footer': 'style-section-page-elements',
+          'page-number': 'style-section-page-elements',
+        };
+        const sectionId = targetMap[target] || 'style-section-colors';
+        const el = document.getElementById(sectionId);
+
+        // Open any ancestor CollapsibleSections that are closed
+        let ancestor = el;
+        while (ancestor) {
+          if (ancestor.dataset?.collapsible === 'closed') {
+            const btn = ancestor.querySelector('button');
+            if (btn) btn.click();
+          }
+          ancestor = ancestor.parentElement;
+        }
+
+        setTimeout(() => {
+          // If this is a StyleGroup (inside Typography & Colors), expand it.
+          // Skip if the element is a CollapsibleSection itself — the ancestor
+          // loop above already opened it, and clicking the button again would
+          // toggle it closed.
+          if (el && el.dataset.collapsible === undefined) {
+            const content = el.querySelector('.pb-3');
+            if (!content) {
+              const btn = el.querySelector('button');
+              if (btn) btn.click();
+            }
+          }
+          setTimeout(() => {
+            if (el) {
+              el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+              el.classList.add('style-highlight');
+              setTimeout(() => el.classList.remove('style-highlight'), 2000);
+            }
+          }, 100);
+        }, 150);
+      }, 100);
+    });
+  }, [inspectorPanel]);
+
 
   // Modeless insert — add a free object (text/shape/line/image) onto the page
   // the user is working on. The object lands selected (Inspector opens for it)
@@ -1039,10 +1110,8 @@ export default function CatalogPage({ forceBare = false } = {}) {
     // element selection so a stale selected outline doesn't linger.
     useCatalogSelectionStore.getState().clear();
     const styleTarget = target.dataset.styleTarget;
-    if (sidebarRef.current?.focusStyleSection) {
-      sidebarRef.current.focusStyleSection(styleTarget);
-    }
-  }, [editingPageId]);
+    focusStyleSection(styleTarget);
+  }, [editingPageId, focusStyleSection]);
 
   // Bind pinch-to-zoom on the preview container
   useEffect(() => {
@@ -1065,6 +1134,38 @@ export default function CatalogPage({ forceBare = false } = {}) {
   // Drag-a-box selection over empty page surface (disabled in presentation).
   const marqueeRect = useMarqueeSelect(previewContainerRef, !presentationMode);
 
+  // Mallbyte från inspektorns rot (CatalogRoot). Var en inline-callback på
+  // vänstermenyn tills DESIGN flyttade (kort `insp-root-design`).
+  const handleApplyTemplate = (partial) => {
+    fullApplyPriorRef.current = null; // style apply → toast Undo uses useUndoRedo
+    snapshot();
+    setDocumentStyle(partial);
+    // Mallen skriver sitt eget fältval in i Product info-kryssrutorna, så
+    // panelen alltid förklarar det man ser (kort `card-fields-checkbox-truth`
+    // skiva 2). ETT snapshot() ovan täcker båda: `catalogSelectedColumns`
+    // ligger med i undo-skivan trots att den bor i en annan store — se
+    // registerUndoImpl-blocket överst i filen. Ett uttryckligt mallbyte är
+    // också enda vägen hit; omladdning och seed-återställning passerar
+    // aldrig den här callbacken, så ingen förlorar sitt val av misstag.
+    const tpl = CATALOG_TEMPLATES.find((t) => t.id === partial?.templateId);
+    const nextCols = resolveTemplateCardFields(tpl, headers, selectedColumns);
+    if (nextCols) setSelectedColumns(nextCols);
+    setShowApplyToast(true);
+    clearTimeout(applyToastTimerRef.current);
+    applyToastTimerRef.current = setTimeout(() => setShowApplyToast(false), 6000);
+  };
+
+  // Rundturen (tourTargets: section-template/-brand) ber om katalogens rot.
+  // Avmarkera + fäll ut, precis som ett klick på "Hela katalogen".
+  useEffect(() => {
+    function onRoot() {
+      useCatalogSelectionStore.getState().clear();
+      if (!inspectorPanel.open) inspectorPanel.setOpen(true);
+    }
+    window.addEventListener('produlog:inspector-root', onRoot);
+    return () => window.removeEventListener('produlog:inspector-root', onRoot);
+  }, [inspectorPanel]);
+
   // Whether the right inspector is expanded. Single source of truth so the
   // canvas can RESERVE its width even when collapsed (no page-jump on select)
   // and the JSX below renders the matching column.
@@ -1077,7 +1178,10 @@ export default function CatalogPage({ forceBare = false } = {}) {
   // Auto-läget: Inspektorn följer selektionen tills användaren rör kanten.
   // Efter det är hennes val explicit och överlever nästa klick i katalogen —
   // annars hade en hopfälld panel poppat upp igen direkt.
-  const wantOpen = selCount > 0 || !!editor.primarySelected;
+  // 🔑 2026-11-06 (kort `insp-root-design`): auto = ÖPPEN, också tom. Utan
+  // markering visar inspektorn katalogens rot (Mall/Varumärke/Format), så att
+  // fälla ihop den då gömde hela DESIGN. Det uttryckliga hopfällda läget lever.
+  const wantOpen = true;
   useEffect(() => {
     if (drawer !== 'auto') return;
     if (inspectorPanel.open !== wantOpen) inspectorPanel.setOpen(wantOpen, { silent: true });
@@ -1670,7 +1774,6 @@ export default function CatalogPage({ forceBare = false } = {}) {
       />
       {/* Section menu — accordion of Pages/Content/Design/Assets. */}
       <CatalogSidebar
-        ref={sidebarRef}
         headers={headers}
         rows={rows}
         selectedColumns={selectedColumns}
@@ -1680,8 +1783,6 @@ export default function CatalogPage({ forceBare = false } = {}) {
         collectionValues={collectionValues}
         collectionFilter={collectionFilter}
         onCollectionToggle={handleCollectionToggle}
-        size={size}
-        onSizeChange={setSize}
         onPrint={() => window.print()}
         width={sidebarWidth}
         onDragHandle={onSidebarDrag}
@@ -1690,30 +1791,9 @@ export default function CatalogPage({ forceBare = false } = {}) {
         groupBy={groupBy}
         onGroupByChange={setGroupBy}
         categoryColumns={categoryColumns}
-        onEditPage={setEditingPageId}
         tocCategories={tocCategories}
         documentStyles={documentStyles}
         onDocumentStyleChange={setDocumentStyleFromMenu}
-        onApplyTemplate={(partial) => {
-          fullApplyPriorRef.current = null; // style apply → toast Undo uses useUndoRedo
-          snapshot();
-          setDocumentStyle(partial);
-          // Mallen skriver sitt eget fältval in i Product info-kryssrutorna, så
-          // panelen alltid förklarar det man ser (kort `card-fields-checkbox-truth`
-          // skiva 2). ETT snapshot() ovan täcker båda: `catalogSelectedColumns`
-          // ligger med i undo-skivan trots att den bor i en annan store — se
-          // registerUndoImpl-blocket överst i filen. Ett uttryckligt mallbyte är
-          // också enda vägen hit; omladdning och seed-återställning passerar
-          // aldrig den här callbacken, så ingen förlorar sitt val av misstag.
-          const tpl = CATALOG_TEMPLATES.find((t) => t.id === partial?.templateId);
-          const nextCols = resolveTemplateCardFields(tpl, headers, selectedColumns);
-          if (nextCols) setSelectedColumns(nextCols);
-          setShowApplyToast(true);
-          clearTimeout(applyToastTimerRef.current);
-          applyToastTimerRef.current = setTimeout(() => setShowApplyToast(false), 6000);
-        }}
-        onApplyFull={applyFullTemplate}
-        onOpenSaveTemplate={() => setShowSaveTemplate(true)}
         filteredByCategory={categoryFilteredRows}
         excludedProductIds={excludedProductIds}
         onExcludedProductsChange={setExcludedProductIds}
@@ -1773,7 +1853,7 @@ export default function CatalogPage({ forceBare = false } = {}) {
           canRedo={canRedo}
           selectedElement={editor.primarySelected}
           selectedCount={editor.selectedIds.length}
-          onEditSource={() => sidebarRef.current?.focusStyleSection(
+          onEditSource={() => focusStyleSection(
             editor.page?.type === 'back' ? 'page-back' : 'page-front'
           )}
           onEditText={() => editor.startTextEdit(editor.primarySelected?.id)}
@@ -1947,7 +2027,19 @@ export default function CatalogPage({ forceBare = false } = {}) {
               width={inspectorWidth}
             />
           ) : (
-            <EditorInspector onSnapshot={snapshot} onReplaceImage={setInspectorImageTarget} width={inspectorWidth} imageLookup={imageLookup} groupBy={groupBy} categoryColumns={categoryColumns} onGroupByChange={setGroupBy} />
+            <EditorInspector onSnapshot={snapshot} onReplaceImage={setInspectorImageTarget} width={inspectorWidth} imageLookup={imageLookup} groupBy={groupBy} categoryColumns={categoryColumns} onGroupByChange={setGroupBy}
+              root={(
+                <CatalogRoot
+                  documentStyles={documentStyles}
+                  onDocumentStyleChange={setDocumentStyleFromMenu}
+                  onApplyTemplate={handleApplyTemplate}
+                  onApplyFull={applyFullTemplate}
+                  onOpenSaveTemplate={() => setShowSaveTemplate(true)}
+                  size={size}
+                  onSizeChange={setSize}
+                />
+              )}
+            />
           )}
         </div>
       ) : (
