@@ -123,3 +123,43 @@ describe('pattern', () => {
     }
   });
 });
+
+import { planCustomEdition, skuSuffix } from '../../src/lib/customizer/edition.js';
+
+describe('custom edition = a product row', () => {
+  const headers = [
+    { name: 'SKU', type: 'text' }, { name: 'Name', type: 'text' },
+    { name: 'Image', type: 'image' }, { name: 'Price', type: 'number' },
+  ];
+  const rows = [
+    { id: 'r1', cells: ['TOUR-W', 'Tour Classic White', 'https://cdn/x.jpg', '1200'] },
+    { id: 'r2', cells: ['TOUR-W-PINE-HOLLOW-GC', 'taken', '', ''] },
+  ];
+  it('copies the origin, names it after the customer, empties the image cell', () => {
+    const p = planCustomEdition({ headers, rows, originRowId: 'r1', customerName: 'Trackman' });
+    expect(p.cells).toEqual(['TOUR-W-TRACKMAN', 'Tour Classic White · Trackman', '', '1200']);
+    expect(p.insertAfter).toBe(0);
+  });
+  it('keeps SKUs unique', () => {
+    const p = planCustomEdition({ headers, rows, originRowId: 'r1', customerName: 'Pine Hollow GC' });
+    expect(p.sku).toBe('TOUR-W-PINE-HOLLOW-GC-2');
+  });
+  it('without an origin: an empty row named after the customer', () => {
+    const p = planCustomEdition({ headers, rows, customerName: 'Åre GK' });
+    expect(p.cells).toEqual(['CUSTOM-ARE-GK', 'Åre GK', '', '']);
+    expect(p.insertAfter).toBe(-1);
+  });
+  it('sku suffix is plain A–Z0–9', () => {
+    expect(skuSuffix('Trump International Scotland')).toBe('TRUMP-INTERNATIO');
+    expect(skuSuffix('')).toBe('CUSTOM');
+  });
+});
+
+import { FUNNEL } from '../../src/lib/activation.js';
+describe('mätningarna finns i kartan de anropas ur', () => {
+  it('custom- och grupperingshändelserna har namn (undefined skickades tyst)', () => {
+    expect(FUNNEL.CUSTOM_OPENED).toBe('produlog_custom_opened');
+    expect(FUNNEL.CUSTOM_EDITION_SAVED).toBe('produlog_custom_edition_saved');
+    expect(FUNNEL.GROUP_BY_CHANGED).toBe('produlog_group_by_changed');
+  });
+});

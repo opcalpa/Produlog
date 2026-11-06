@@ -19,8 +19,9 @@ import ConfirmDialog from '../table/ConfirmDialog';
      surface, i.e. the old Data tab; Design = the catalog editor).
    · Hovering a word auto-opens its dropdown: Tabeller lists the table views,
      Design lists the brand's catalogs (+ new/duplicate/delete — the full
-     CatalogSwitcher menu, now localized). Demo mode has no catalog
-     persistence, so the Design word is click-only there.
+     CatalogSwitcher menu, now localized) and, last, Custom editions. Demo
+     mode has no catalog persistence, so its Design menu is just Katalogen +
+     Custom editions.
    · The entity slot after the pair shows the ACTIVE section's object:
      Data → current table view (click = same dropdown as the word);
      Design → the catalog title as an inline rename input (same wiring as the
@@ -180,6 +181,26 @@ export default function SectionRail({ active, sectionLabel, docName, onDocNameCh
     setAskDelete(true);    // app-themed dialog instead of native confirm() (which froze the app for ~45s)
   }
 
+  // Custom editions (Calle 2026-11-06): the studio lives under Design, as the
+  // last row of its menu. In demo (no catalog list) the menu is just the two
+  // destinations, so the studio is findable there too.
+  const customRow = (
+    <button
+      onClick={() => { setOpen(null); navigate(`${base}/custom?via=menu`); }}
+      data-rail-custom-editions
+      style={{ ...rowBase, alignItems: 'flex-start' }}
+      {...hover}
+    >
+      <span style={{ width: 18, display: 'flex', justifyContent: 'center', color: 'var(--fg-3)', paddingTop: 2 }}>
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 3l2.5 5 5.5.8-4 3.9.9 5.5L12 15.6 7.1 18.2l.9-5.5-4-3.9 5.5-.8z" /></svg>
+      </span>
+      <span style={{ flex: 1 }}>
+        <span style={{ display: 'block', color: 'var(--fg)' }}>{t('railCustomEditions')}</span>
+        <span style={{ display: 'block', fontSize: 11, color: 'var(--fg-3)', marginTop: 2 }}>{t('railCustomEditionsHint')}</span>
+      </span>
+    </button>
+  );
+
   const catalogsMenu = (
     <div className="pl-grid-menu pl-mono" style={{ ...menuStyle, minWidth: 260 }} onMouseEnter={pin} onMouseLeave={disarm}>
       <div className="pl-caps" style={{ padding: '7px 14px 5px', fontSize: 9, color: 'var(--fg-3)', letterSpacing: '0.18em' }}>
@@ -223,11 +244,25 @@ export default function SectionRail({ active, sectionLabel, docName, onDocNameCh
         </span>
         <span style={{ flex: 1 }}>{t('railDeleteCatalog')}</span>
       </button>
+      <div style={{ borderTop: '1px solid var(--rule)', margin: '4px 0' }} />
+      {customRow}
     </div>
   );
 
-  // Design word: hover menu only where catalogs persist (not in demo).
-  const designHover = isDemo ? {} : { onMouseEnter: () => arm('catalogs'), onMouseLeave: disarm };
+  const demoDesignMenu = (
+    <div className="pl-grid-menu pl-mono" style={{ ...menuStyle, minWidth: 260 }} onMouseEnter={pin} onMouseLeave={disarm}>
+      <button onClick={goDesign} style={rowBase} {...hover}>
+        <span style={{ width: 18, display: 'flex', justifyContent: 'center', color: 'var(--fg-3)' }}>
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M4 4h11l5 5v11a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1z" /></svg>
+        </span>
+        <span style={{ flex: 1 }}>{t('railOpenCatalog')}</span>
+      </button>
+      <div style={{ borderTop: '1px solid var(--rule)', margin: '4px 0' }} />
+      {customRow}
+    </div>
+  );
+
+  const designHover = { onMouseEnter: () => arm('catalogs'), onMouseLeave: disarm };
 
   return (
     <div ref={rootRef} style={{ display: 'flex', alignItems: 'stretch', gap: 0, padding: '0 16px', flex: 1, minWidth: 0, position: 'relative' }}>
@@ -241,7 +276,7 @@ export default function SectionRail({ active, sectionLabel, docName, onDocNameCh
         </div>
         <div style={{ display: 'inline-flex', alignItems: 'stretch', position: 'relative' }} {...designHover}>
           {word(t('editorTabDesign'), active === 'design', { onClick: goDesign })}
-          {open === 'catalogs' && !isDemo && catalogsMenu}
+          {open === 'catalogs' && (isDemo ? demoDesignMenu : catalogsMenu)}
         </div>
       </div>
 

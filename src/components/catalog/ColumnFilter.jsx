@@ -12,7 +12,7 @@ import useUiPrefsStore from '../../store/useUiPrefsStore';
 import { rememberOrder, reinsertAt } from '../../lib/columnOrderMemory';
 import { pickRenderer } from '../../lib/layoutNormalize';
 import FieldLabelStyle from './FieldLabelStyle';
-import { ACTIVATION, trackActivation } from '../../lib/activation';
+import { FUNNEL, trackActivation } from '../../lib/activation';
 
 // Roles surfaced in the "+ Add image column" dropdown when the user's library
 // hasn't tagged any images with explicit roles yet. Once availableRoles has
@@ -707,13 +707,13 @@ export default function ColumnFilter({
                 const v = e.target.value;
                 if (!v) {
                   onGroupByChange({ ...groupBy, enabled: false, columnIndex: null, secondaryColumnIndex: null });
-                  trackActivation(ACTIVATION.GROUP_BY_CHANGED, { via: 'sidebar', levels: 0 });
+                  trackActivation(FUNNEL.GROUP_BY_CHANGED, { via: 'sidebar', levels: 0 });
                   return;
                 }
                 const [p1, p2] = v.split('>').map(Number);
                 const secondaryColumnIndex = Number.isFinite(p2) ? p2 : null;
                 onGroupByChange({ ...groupBy, enabled: true, columnIndex: p1, secondaryColumnIndex });
-                trackActivation(ACTIVATION.GROUP_BY_CHANGED, { via: 'sidebar', levels: secondaryColumnIndex === null ? 1 : 2 });
+                trackActivation(FUNNEL.GROUP_BY_CHANGED, { via: 'sidebar', levels: secondaryColumnIndex === null ? 1 : 2 });
               }}
               style={{ ...FIELD, flex: 1, minWidth: 0, fontSize: 11 }}
             >

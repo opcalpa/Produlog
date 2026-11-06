@@ -209,6 +209,7 @@ export default function Navigation() {
   const isCatalog = pathname === '/catalog';
   const isImages = pathname === '/images';
   const isProfile = pathname === '/profile';
+  const isCustom = pathname === '/custom';
 
   // Prefix for links — in demo mode all app routes live under /demo
   const base = isDemo ? '/demo' : '';
@@ -302,7 +303,7 @@ export default function Navigation() {
   // ── DESKTOP: Top nav ──
   // Route-adaptive label for sibling routes (Images/Profile) — the SectionRail
   // shows it as static entity text when neither section is active.
-  const sectionLabel = isImages ? t('navImages') : isProfile ? t('navProfile') : t('navTables');
+  const sectionLabel = isImages ? t('navImages') : isProfile ? t('navProfile') : isCustom ? t('railCustomEditions') : t('navTables');
   const iconBtn = { display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 30, height: 30, color: 'var(--fg-3)', background: 'transparent', border: 0, cursor: 'pointer' };
 
   return (

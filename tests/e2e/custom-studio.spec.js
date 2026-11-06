@@ -51,3 +51,45 @@ test('exempelskon: hälfliken blir klubbens färg och loggan hamnar på sidan', 
   await expect.poll(() => canvas.evaluate((c) => Array.from(c.getContext('2d').getImageData(330, 880, 1, 1).data.slice(0, 3)))).toEqual([210, 206, 202]);
   await hold.dispatchEvent('pointerup');
 });
+
+// Kort custom-editions-menu + custom-into-catalog: från en rad i tabellen,
+// genom studion, till ett nytt kort i katalogen med den anpassade bilden.
+test('högerklick på en produkt → custom edition → ny produkt i tabellen och katalogen', async ({ page }) => {
+  await page.addInitScript(() => {
+    try { localStorage.setItem('pl-analytics-consent', 'denied'); localStorage.removeItem('pl-custom-studio-v1'); } catch { /* blocked */ }
+  });
+  await page.goto('/demo');
+  await page.getByRole('button', { name: /Maja Linen Studio/ }).click();
+  await expect(page.getByRole('combobox', { name: 'Demo brand' })).toHaveValue('maja', { timeout: 20_000 });
+
+  // Design-menyn leder till studion.
+  await page.goto('/demo');
+  await page.getByRole('button', { name: /^DESIGN$/i }).hover();
+  await expect(page.locator('[data-rail-custom-editions]')).toBeVisible();
+
+  const row = page.locator('tbody tr:has(td[data-row-handle])').first();
+  await expect(row).toBeVisible({ timeout: 20_000 });
+  const originName = (await row.locator('td').nth(1).innerText()).trim();
+  await row.locator('td').nth(2).click({ button: 'right' });
+  await page.locator('[data-row-custom-edition]').click();
+  await expect(page).toHaveURL(/\/demo\/custom\?row=/);
+
+  const canvas = page.locator('[data-custom-canvas]');
+  await expect.poll(() => canvas.evaluate((c) => c.width), { timeout: 20_000 }).toBeGreaterThan(100);
+
+  const panel = page.locator('[data-custom-panel]');
+  await panel.getByRole('button', { name: /^\+ (Ny zon|New zone)$/ }).click();
+  const box = await canvas.boundingBox();
+  await canvas.click({ position: { x: box.width / 2, y: box.height * 0.75 } });
+  await panel.getByRole('button', { name: /^\+ (Färg|Colour)$/ }).click();
+
+  await page.locator('[data-custom-save-product] input').fill('Hotel Lilla');
+  await page.locator('[data-custom-save-product] button').click();
+  await expect(page.locator('[data-custom-saved]')).toContainText('Hotel Lilla');
+
+  await page.locator('[data-custom-saved]').getByRole('button', { name: /katalogen|catalog/ }).click();
+  const card = page.locator('[data-page] [data-role="productCard"]', { hasText: /Hotel Lilla/i });
+  await expect(card).toHaveCount(1, { timeout: 30_000 });
+  await expect(card).toContainText(new RegExp(originName.split(' ')[0], 'i'));
+  await expect.poll(() => card.locator('img').first().getAttribute('src')).toMatch(/^data:image\/jpeg/);
+});

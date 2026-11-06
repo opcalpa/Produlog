@@ -78,6 +78,11 @@ export const FUNNEL = {
   // Grupperingen ändrad (kort `sidebar-group-by-back`): från vänstermenyn
   // eller inspektorn. { via: 'sidebar' | 'inspector', levels: 0 | 1 | 2 }
   GROUP_BY_CHANGED: 'produlog_group_by_changed',
+  // Custom-studion (kort custom-editions-menu / custom-into-catalog): öppnad,
+  // och en edition sparad som produkt. { via: 'menu' | 'row' | 'direct' } och
+  // { fromRow: bool, layers: n }.
+  CUSTOM_OPENED: 'produlog_custom_opened',
+  CUSTOM_EDITION_SAVED: 'produlog_custom_edition_saved',
 };
 
 export function trackActivation(event, props = {}) {

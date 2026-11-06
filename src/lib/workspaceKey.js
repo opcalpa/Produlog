@@ -99,6 +99,7 @@ export const BASE_KEYS = {
   categoryExtraColumns: 'produlog-category-extra-columns',
   categoryExtraData: 'produlog-category-extra-data',
   review: 'produlog-review',
+  customEditions: 'produlog-custom-editions', // Custom-studions recept: zoner per ursprungsprodukt + recept per sparad edition
   userTemplates: 'produlog-user-templates',
   catalogs: 'produlog-catalogs', // per-brand catalog registry (list + names + active id)
   assistant: 'produlog-assistant', // Kaisa chat thread (sessionStorage, snapshot-stripped)

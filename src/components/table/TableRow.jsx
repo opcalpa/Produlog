@@ -1,4 +1,6 @@
 import { useState, useRef, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { useDemoMode } from '../demo/DemoContext';
 import useTableStore from '../../store/useTableStore';
 import ImageCell from './ImageCell';
 import ImageLibraryCell from './ImageLibraryCell';
@@ -92,6 +94,8 @@ function CellDraftInput({ header, compact, initial, seed, onCommit, onCancel }) 
 
 export default function TableRow({ row, headers, skuColumnIndex, duplicateSkus, compact, columnWidths, pinnedColumn, selectedColumns, colAbsorbed, onPreviewImage, selected, onToggleSelect, onHide, hideCount = 1, activeCell, onCellActivate, onModifierSelect, selectedCells, onCellMouseDown, onCellMouseEnter, editLock = false, cellEdit = null, onCellEditStart, onCellEditClose, onDragStartRow, onDragOverRow, onDropRow, onDragEndRow, isDragOverRow }) {
   const t = useT();
+  const navigate = useNavigate();
+  const isDemo = useDemoMode();
   const { updateCell, removeRow, duplicateRow, toggleRowHidden } = useTableStore();
   const [editing, setEditing] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -175,6 +179,14 @@ export default function TableRow({ row, headers, skuColumnIndex, duplicateSkus, 
       >
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5"><rect x="9" y="9" width="13" height="13" rx="2" /><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" /></svg>
         {t('duplicateRow')}
+      </button>
+      <button
+        data-row-custom-edition
+        onClick={() => { setContextMenu(null); navigate(`${isDemo ? '/demo' : ''}/custom?row=${encodeURIComponent(row.id)}&via=row`); }}
+        className="w-full text-left px-3 py-1.5 hover:bg-gray-50 flex items-center gap-2 text-gray-700"
+      >
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round"><path d="M12 3l2.5 5 5.5.8-4 3.9.9 5.5L12 15.6 7.1 18.2l.9-5.5-4-3.9 5.5-.8z" /></svg>
+        {t('rowMakeCustomEdition')}
       </button>
       <button
         onClick={() => { (onHide ? onHide(row.id) : toggleRowHidden(row.id)); setContextMenu(null); }}

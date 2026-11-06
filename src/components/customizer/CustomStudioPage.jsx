@@ -16,6 +16,32 @@ import {
 import { keyOutBackground, trimTransparent, logoPalette } from '../../lib/customizer/logo';
 import { LAYOUTS, GENERIC_TILES } from '../../lib/customizer/pattern';
 import { EXAMPLE_RECIPE } from './example';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useDemoMode } from '../demo/DemoContext';
+import useTableStore from '../../store/useTableStore';
+import useImageStore from '../../store/useImageStore';
+import useUiPrefsStore from '../../store/useUiPrefsStore';
+import useCustomStore from '../../store/useCustomStore';
+import { applyCustomEdition, skuIndexOf, nameIndexOf } from '../../lib/customizer/edition';
+import { liveImagesOf } from '../../lib/imageResolve';
+import { trackActivation, FUNNEL } from '../../lib/activation';
+import { imageUrlsOf } from '../table/cellDisplay';
+
+/** The row's product photo: first image cell URL, else its library main image. */
+function rowPhoto(headers, row, folders) {
+  for (let i = 0; i < headers.length; i++) {
+    const h = headers[i];
+    if (h?.type !== 'image' && h?.type !== 'image-library') continue;
+    const url = imageUrlsOf(row.cells[i] ?? '')[0];
+    if (url) return url;
+  }
+  const skuIdx = skuIndexOf(headers);
+  const sku = skuIdx >= 0 ? String(row.cells[skuIdx] || '').trim() : '';
+  if (!sku) return '';
+  const imgs = liveImagesOf(folders).filter((im) => (im.tags?.skus || []).includes(sku));
+  const main = imgs.find((im) => (im.tags?.roles || []).includes('main')) || imgs[0];
+  return main?.src || '';
+}
 
 const STORE_KEY = 'pl-custom-studio-v1';
 const MAX_PHOTO = 2048;
@@ -103,6 +129,45 @@ export default function CustomStudioPage() {
   const dragRef = useRef(null);
 
   useEffect(() => { writeStored(recipe); }, [recipe]);
+
+  // ── Opened from a product (?row=<id>): its photo + the zones last drawn on it ──
+  const navigate = useNavigate();
+  const isDemo = useDemoMode();
+  const base = isDemo ? '/demo' : '';
+  const [searchParams] = useSearchParams();
+  const rowParam = searchParams.get('row');
+  const viaParam = searchParams.get('via') || 'direct';
+  useEffect(() => { trackActivation(FUNNEL.CUSTOM_OPENED, { via: viaParam }); }, [viaParam]);
+  const [saved, setSaved] = useState(null); // { name, sku }
+  const [customerName, setCustomerName] = useState('');
+  useEffect(() => {
+    if (!rowParam) return;
+    const { headers, rows } = useTableStore.getState();
+    const row = rows.find((r) => r.id === rowParam);
+    if (!row) { setStatus(s.rowMissing); return; }
+    const photo = rowPhoto(headers, row, useImageStore.getState().folders);
+    if (!photo) { setStatus(s.rowNoPhoto); return; }
+    const nameIdx = nameIndexOf(headers);
+    const remembered = useCustomStore.getState().byOrigin[row.id]?.recipe;
+    logoCanvases.current = {};
+    setRecipe((r) => ({
+      zones: [], layers: [],
+      ...(remembered || {}),
+      logos: { ...(remembered?.logos || {}), ...(r.logos || {}) },
+      photo,
+      origin: { rowId: row.id, name: nameIdx >= 0 ? String(row.cells[nameIdx] || '') : '' },
+    }));
+    setSelected(null);
+    setSaved(null);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [rowParam]);
+
+  // Remember the zones per origin product, so the next customer starts with them.
+  useEffect(() => {
+    if (!recipe.origin?.rowId || !recipe.zones?.length) return undefined;
+    const tm = setTimeout(() => useCustomStore.getState().rememberForOrigin(recipe.origin.rowId, recipe), 800);
+    return () => clearTimeout(tm);
+  }, [recipe]);
 
   const patch = useCallback((fn) => setRecipe((r) => fn(structuredClone(r))), []);
 
@@ -225,7 +290,7 @@ export default function CustomStudioPage() {
     const blob = c.convertToBlob ? await c.convertToBlob({ type: 'image/jpeg', quality: 0.92 }) : null;
     const dataUrl = blob ? await new Promise((r) => { const fr = new FileReader(); fr.onload = () => r(fr.result); fr.readAsDataURL(blob); }) : c.toDataURL('image/jpeg', 0.92);
     URL.revokeObjectURL(url);
-    patch((r) => ({ ...r, photo: dataUrl, zones: [], layers: r.layers.filter(() => false) }));
+    patch((r) => ({ ...r, photo: dataUrl, zones: [], layers: [], origin: null }));
     setSelected(null);
   };
 
@@ -235,6 +300,7 @@ export default function CustomStudioPage() {
       const logo = await processLogoFile(file);
       const id = newId('logo');
       const cache = cacheRef.current;
+      if (!customerName.trim()) setCustomerName(file.name.replace(/\.[^.]+$/, '').replace(/[-_]+/g, ' ').replace(/\b(logo|logga)\b/ig, '').trim());
       patch((r) => {
         r.logos = { ...(r.logos || {}), [id]: { name: file.name, ...logo } };
         const zone = r.zones[0];
@@ -281,6 +347,28 @@ export default function CustomStudioPage() {
   const removeLayer = (id) => { patch((r) => { r.layers = r.layers.filter((l) => l.id !== id); return r; }); setSelected(null); };
   const removeZone = (id) => { patch((r) => { r.zones = r.zones.filter((z) => z.id !== id); r.layers = r.layers.filter((l) => l.zone !== id); return r; }); setSelected(null); };
   const moveLayer = (id, d) => patch((r) => { const i = r.layers.findIndex((l) => l.id === id); const j = i + d; if (j < 0 || j >= r.layers.length) return r; [r.layers[i], r.layers[j]] = [r.layers[j], r.layers[i]]; return r; });
+
+  const saveAsProduct = async () => {
+    const c = viewRef.current;
+    if (!c || !recipe.photo) return;
+    const name = customerName.trim();
+    if (!name) { setStatus(s.needCustomerName); return; }
+    // Library images are stored as data URLs: keep it a sensible size.
+    const k = Math.min(1, 1600 / Math.max(c.width, c.height));
+    const small = document.createElement('canvas');
+    small.width = Math.round(c.width * k); small.height = Math.round(c.height * k);
+    small.getContext('2d').drawImage(c, 0, 0, small.width, small.height);
+    const imageDataUrl = small.toDataURL('image/jpeg', 0.9);
+    try {
+      const res = applyCustomEdition(
+        { table: useTableStore, images: useImageStore, prefs: useUiPrefsStore, custom: useCustomStore },
+        { originRowId: recipe.origin?.rowId || null, customerName: name, imageDataUrl, recipe },
+      );
+      setSaved(res);
+      trackActivation(FUNNEL.CUSTOM_EDITION_SAVED, { fromRow: !!recipe.origin?.rowId, layers: recipe.layers.length });
+      setStatus('');
+    } catch { setStatus(s.saveFailed); }
+  };
 
   const download = () => {
     const c = viewRef.current; if (!c) return;
@@ -486,6 +574,28 @@ export default function CustomStudioPage() {
               <div className="flex text-[11px] mt-1"><button type="button" className="underline text-red-500 ml-auto" onClick={() => removeLayer(selLayer.id)}>{s.remove}</button></div>
             </div>
           )}
+        </Section>
+
+        <Section title={s.secProduct} hint={recipe.origin?.name ? s.productHintFrom.replace('{0}', recipe.origin.name) : s.productHint}>
+          <div data-custom-save-product>
+            <input
+              value={customerName}
+              onChange={(e) => { setCustomerName(e.target.value); setSaved(null); }}
+              placeholder={s.customerNamePh}
+              aria-label={s.customerName}
+              className="w-full text-[12px] mb-2 px-2 py-1.5 rounded border border-[var(--line)] bg-[var(--bg)]"
+            />
+            <button type="button" className="pl-btn pl-btn-sm pl-btn-acid" disabled={!recipe.photo || !customerName.trim()} onClick={saveAsProduct}>{s.saveAsProduct}</button>
+            {saved && (
+              <div className="mt-2 text-[11px] text-[var(--fg-2)] leading-snug" data-custom-saved>
+                <p className="mb-1">{s.savedAs.replace('{0}', saved.name).replace('{1}', saved.sku)}</p>
+                <div className="flex gap-3">
+                  <button type="button" className="underline" onClick={() => navigate(`${base}/`)}>{s.showInTable}</button>
+                  <button type="button" className="underline" onClick={() => navigate(`${base}/catalog`)}>{s.showInCatalog}</button>
+                </div>
+              </div>
+            )}
+          </div>
         </Section>
 
         <Section title={s.secSave} hint={s.saveHint}>
