@@ -8,7 +8,8 @@
 //     { id, kind: 'logo',    zone, logo, x, y, width, rotation?, tint?, opacity?, contrast? },
 //     { id, kind: 'pattern', zone, tile: 'logo'|'stripes'|'checks'|'dots'|'diamonds',
 //       logo?, size, gap, layout, angle, alternate?, colorA?, colorB?, tint?, opacity? },
-//   ],
+//   ],                                      (logo/pattern: bend? 0..1, needs `surface`)
+//   surface?: { depth: <grey PNG data URL> }  — the product's shape, read once per photo
 // }
 // Layers paint in order. Everything is data: the same recipe on the same
 // photo gives the same pixels, so a club's design can be saved, re-opened,
@@ -17,6 +18,7 @@
 import { zoneMask, maskBounds } from './mask.js';
 import { luminance, zoneShading, paintLayer } from './paint.js';
 import { tileCenters, genericTileSvg } from './pattern.js';
+import { warpAlbedo, shadeBySurface, bendPixels } from './surface.js';
 
 export function makeCanvas(w, h) {
   if (typeof OffscreenCanvas !== 'undefined') return new OffscreenCanvas(w, h);
@@ -150,7 +152,7 @@ async function albedoFor(layer, zoneHit, W, H, logos) {
  * Render the recipe. Returns a fresh ImageData (the cache's base is never
  * mutated). `logos` maps a logo id to a drawable (canvas/img).
  */
-export async function renderDesign(cache, recipe, logos = {}) {
+export async function renderDesign(cache, recipe, logos = {}, surface = null) {
   const { base } = cache;
   const W = base.width; const H = base.height;
   const out = { width: W, height: H, data: new Uint8ClampedArray(base.data) };
@@ -160,9 +162,16 @@ export async function renderDesign(cache, recipe, logos = {}) {
     const z = zonesById[layer.zone];
     if (!z) continue;
     const hit = cache.zone(z);
-    const albedo = await albedoFor(layer, hit, W, H, logos);
+    let albedo = await albedoFor(layer, hit, W, H, logos);
     if (!albedo) continue;
-    paintLayer(out, albedo, hit.mask, cache.shading(z, layer.contrast ?? 1), {
+    let shading = cache.shading(z, layer.contrast ?? 1);
+    // Kort custom-surface-maps: a logo/pattern follows the product's shape.
+    const bend = layer.kind !== 'color' && surface?.normals ? (layer.bend || 0) : 0;
+    if (bend > 0) {
+      albedo = warpAlbedo(albedo, surface.normals, bendPixels(bend, W, H), hit.mask);
+      shading = shadeBySurface(shading, surface.normals, hit.mask, bend * 0.6);
+    }
+    paintLayer(out, albedo, hit.mask, shading, {
       opacity: layer.opacity ?? 1,
       gloss: layer.gloss ?? (layer.kind === 'color' ? 0.6 : 0.25),
     });

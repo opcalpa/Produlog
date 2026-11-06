@@ -290,3 +290,40 @@ describe('AI-zoner: masken blir en redigerbar kontur', () => {
     expect(maskToPolygon(m, W, H, [[30, 20]], { maxPts: 10 }).length).toBeLessThanOrEqual(10);
   });
 });
+
+import { depthFromGray, normalsFromDepth, warpAlbedo, shadeBySurface } from '../../src/lib/customizer/surface.js';
+
+describe('formen: mönstret böjer sig efter djupkartan', () => {
+  const W = 40; const H = 20;
+  // A horizontal cylinder bulging towards the viewer: nearest along x = 20.
+  const cyl = () => { const g = { width: W, height: H, data: new Uint8ClampedArray(W * H * 4) };
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const v = Math.round(255 * Math.sqrt(Math.max(0, 1 - ((x - 20) / 20) ** 2))); g.data.set([v, v, v, 255], (y * W + x) * 4); }
+    return g; };
+  it('normals point out to the sides of a bulge and straight at the middle', () => {
+    const N = normalsFromDepth(depthFromGray(cyl()), W, H, { blur: 1 });
+    const nx = (x) => N[(10 * W + x) * 3];
+    expect(nx(30)).toBeGreaterThan(0.2);   // right flank faces right
+    expect(nx(8)).toBeLessThan(-0.2);      // left flank faces left
+    expect(Math.abs(nx(20))).toBeLessThan(0.1);
+  });
+  it('warp compresses a stripe pattern towards the flanks', () => {
+    const N = normalsFromDepth(depthFromGray(cyl()), W, H, { blur: 1 });
+    const stripes = { width: W, height: H, data: new Uint8ClampedArray(W * H * 4) };
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) stripes.data.set(x % 4 < 2 ? [0, 0, 0, 255] : [255, 255, 255, 255], (y * W + x) * 4);
+    const flat = warpAlbedo(stripes, N, 0);
+    expect(Array.from(flat.data)).toEqual(Array.from(stripes.data));
+    const bent = warpAlbedo(stripes, N, 4);
+    // Same pixels in the middle, moved on the flank.
+    const px = (img, x) => img.data[(10 * W + x) * 4];
+    expect(px(bent, 20)).toBe(px(stripes, 20));
+    let moved = 0; for (let x = 26; x < 36; x++) if (px(bent, x) !== px(stripes, x)) moved++;
+    expect(moved).toBeGreaterThan(2);
+  });
+  it('shading darkens the side facing away from the light (light from upper left)', () => {
+    const N = normalsFromDepth(depthFromGray(cyl()), W, H, { blur: 1 });
+    const mask = new Uint8Array(W * H).fill(255);
+    const S = shadeBySurface(new Float32Array(W * H).fill(1), N, mask, 0.6);
+    expect(S[10 * W + 32]).toBeLessThan(S[10 * W + 8]);
+    expect(Array.from(shadeBySurface(new Float32Array(4).fill(1), N, mask, 0))).toEqual([1, 1, 1, 1]);
+  });
+});

@@ -77,3 +77,41 @@ export async function segmentAt(image, key, points, onProgress) {
   for (let i = 0; i < mask.length; i++) mask[i] = plane[i] ? 255 : 0;
   return { mask, width: W, height: H, score: scores[best] };
 }
+
+// ── The product's shape (kort custom-surface-maps) ─────────────────────────
+// Depth Anything V2 small, q8 ≈ 27 MB once, in the browser like SAM. The
+// answer is stored in the recipe as a small grey PNG (max 512 px), so the
+// render after that is deterministic and needs no model.
+const DEPTH_ID = 'onnx-community/depth-anything-v2-small';
+let depthLoading = null;
+
+export async function estimateDepth(image, onProgress, maxSide = 512) {
+  if (!depthLoading) {
+    depthLoading = (async () => {
+      const { pipeline, RawImage } = await import(/* @vite-ignore */ LIB_URL);
+      const files = {};
+      const progress_callback = (p) => {
+        if (!onProgress || p.status !== 'progress' || !p.total) return;
+        files[p.file] = [p.loaded, p.total];
+        const vals = Object.values(files);
+        const done = vals.reduce((s, [l]) => s + l, 0); const total = vals.reduce((s, [, t]) => s + t, 0);
+        onProgress({ phase: 'download', fraction: total ? done / total : 0 });
+      };
+      const depth = await pipeline('depth-estimation', DEPTH_ID, { dtype: 'q8', progress_callback });
+      return { depth, RawImage };
+    })();
+    depthLoading.catch(() => { depthLoading = null; });
+  }
+  const { depth, RawImage } = await depthLoading;
+  onProgress?.({ phase: 'encode' });
+  const k = Math.min(1, maxSide / Math.max(image.width, image.height));
+  const raw = new RawImage(new Uint8ClampedArray(image.data), image.width, image.height, 4).rgb();
+  const small = k < 1 ? await raw.resize(Math.round(image.width * k), Math.round(image.height * k)) : raw;
+  const { depth: grey } = await depth(small);
+  const canvas = grey.toCanvas();
+  if (canvas.convertToBlob) {
+    const blob = await canvas.convertToBlob({ type: 'image/png' });
+    return await new Promise((r) => { const fr = new FileReader(); fr.onload = () => r(fr.result); fr.readAsDataURL(blob); });
+  }
+  return canvas.toDataURL('image/png');
+}

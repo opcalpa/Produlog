@@ -26,6 +26,7 @@ import { applyCustomEdition, skuIndexOf, nameIndexOf } from '../../lib/customize
 import { emptyHistory, record, undo as undoStep, redo as redoStep } from '../../lib/customizer/history';
 import { hitNodes } from '../../lib/customizer/mask';
 import { maskToPolygon } from '../../lib/customizer/contour';
+import { depthFromGray, normalsFromDepth } from '../../lib/customizer/surface';
 import { importStoreAsTable } from '../../lib/feedImport';
 import { liveImagesOf } from '../../lib/imageResolve';
 import { trackActivation, FUNNEL } from '../../lib/activation';
@@ -199,6 +200,9 @@ export default function CustomStudioPage() {
   const [spaceHeld, setSpaceHeld] = useState(false);
   const [picking, setPicking] = useState(false);
   const [aiBusy, setAiBusy] = useState(false);
+  const [shapeBusy, setShapeBusy] = useState(false);
+  const surfaceRef = useRef(null);
+  const [surfaceReady, setSurfaceReady] = useState(0);
   const [urlOpen, setUrlOpen] = useState(false);
   const [url, setUrl] = useState('');
   const stageRef = useRef(null);
@@ -326,8 +330,25 @@ export default function CustomStudioPage() {
     return () => { alive = false; };
   }, [recipe.logos]);
 
+  // ── The product's shape → normals at photo size (kort custom-surface-maps) ──
+  useEffect(() => {
+    let alive = true;
+    surfaceRef.current = null;
+    const depth = recipe.surface?.depth;
+    const cache = cacheRef.current;
+    if (!depth || !cache) { setSurfaceReady((n) => n + 1); return undefined; }
+    loadImage(depth).then((img) => {
+      if (!alive) return;
+      const { width: W, height: H } = cache.base;
+      const D = depthFromGray(imageDataOf(img, W, H));
+      surfaceRef.current = { normals: normalsFromDepth(D, W, H) };
+      setSurfaceReady((n) => n + 1);
+    }).catch(() => { if (alive) setSurfaceReady((n) => n + 1); });
+    return () => { alive = false; };
+  }, [recipe.surface?.depth, photoReady]);
+
   // ── Render ──
-  const renderKey = JSON.stringify([recipe.zones, recipe.layers, photoReady, logosReady, compare]);
+  const renderKey = JSON.stringify([recipe.zones, recipe.layers, photoReady, logosReady, compare, surfaceReady]);
   useEffect(() => {
     const cache = cacheRef.current;
     const canvas = viewRef.current;
@@ -335,7 +356,7 @@ export default function CustomStudioPage() {
     let alive = true;
     const t = setTimeout(async () => {
       setBusy(true);
-      const out = compare ? cache.base : await renderDesign(cache, recipe, logoCanvases.current);
+      const out = compare ? cache.base : await renderDesign(cache, recipe, logoCanvases.current, surfaceRef.current);
       if (!alive) return;
       canvas.width = out.width; canvas.height = out.height;
       const ctx = canvas.getContext('2d');
@@ -701,6 +722,26 @@ export default function CustomStudioPage() {
       setStatus(s.aiFailed);
     } finally { setAiBusy(false); }
   };
+  const readShape = async () => {
+    const cache = cacheRef.current;
+    if (!cache || shapeBusy) return;
+    setShapeBusy(true);
+    const t0 = performance.now();
+    try {
+      const { estimateDepth } = await import('../../lib/customizer/segment');
+      const depth = await estimateDepth(cache.base, (p) => setStatus(
+        p.phase === 'download' ? s.aiDownloading.replace('{0}', Math.round(p.fraction * 100)) : s.shapeBusy,
+      ));
+      patch((r) => ({ ...r, surface: { depth } }));
+      trackActivation(FUNNEL.CUSTOM_AI_ZONE, { ok: true, kind: 'shape', ms: Math.round(performance.now() - t0) });
+      setStatus(s.shapeDone);
+    } catch (e) {
+      console.warn('[custom] shape failed', e);
+      trackActivation(FUNNEL.CUSTOM_AI_ZONE, { ok: false, kind: 'shape', error: String(e?.message || e).slice(0, 80) });
+      setStatus(s.shapeFailed);
+    } finally { setShapeBusy(false); }
+  };
+
   const loadExample = () => { logoCanvases.current = {}; patch(() => structuredClone(EXAMPLE_RECIPE)); setSelected(null); setPicking(false); };
   const pickRow = (rowId) => { setPicking(false); navigate(`${base}/custom?row=${encodeURIComponent(rowId)}&via=picker`); };
 
@@ -880,6 +921,15 @@ export default function CustomStudioPage() {
             </label>
             <button type="button" className="pl-btn pl-btn-sm pl-btn-line" onClick={loadExample}>{s.example}</button>
           </div>
+          {recipe.photo && (
+            <div className="mt-2" data-custom-shape>
+              {recipe.surface?.depth && <p className="text-[11px] text-[var(--fg-2)] mb-1">{s.shapeKnown}</p>}
+              <button type="button" className="pl-btn pl-btn-sm pl-btn-line w-full" disabled={shapeBusy} onClick={readShape}>
+                {shapeBusy ? s.shapeBusy : recipe.surface?.depth ? s.shapeAgain : s.shapeRead}
+              </button>
+              {!recipe.surface?.depth && <p className="text-[10px] text-[var(--fg-3)] mt-1 leading-snug">{s.shapeReadHint}</p>}
+            </div>
+          )}
         </Section>
 
         <Section title={s.secLogo} hint={s.logoHint}>
@@ -1001,6 +1051,9 @@ export default function CustomStudioPage() {
                   )}
                   <Slider label={s.size} value={selLayer.width} min={10} max={1600} onChange={(v) => setLayer(selLayer.id, { width: v })} suffix=" px" />
                   <Slider label={s.rotation} value={selLayer.rotation || 0} min={-180} max={180} onChange={(v) => setLayer(selLayer.id, { rotation: v })} suffix="°" />
+                  {recipe.surface?.depth
+                    ? <Slider label={s.bend} value={selLayer.bend || 0} min={0} max={1} step={0.05} onChange={(v) => setLayer(selLayer.id, { bend: v })} />
+                    : <p className="text-[10px] text-[var(--fg-3)] mb-1.5">{s.bendNeedsShape}</p>}
                   <ColorPick label={s.oneColor} value={selLayer.tint || '#ffffff'} onChange={(v) => setLayer(selLayer.id, { tint: v })} palette={['#ffffff', '#1d1d1f', ...palette]} />
                   {selLayer.tint && <button type="button" className="text-[11px] underline text-[var(--fg-3)] mb-1.5" onClick={() => setLayer(selLayer.id, { tint: '' })}>{s.ownColors}</button>}
                   <Slider label={s.texture} value={selLayer.contrast ?? 1} min={0} max={3} step={0.05} onChange={(v) => setLayer(selLayer.id, { contrast: v })} />
@@ -1025,6 +1078,9 @@ export default function CustomStudioPage() {
                   <Slider label={s.spacing} value={selLayer.gap} min={0} max={300} onChange={(v) => setLayer(selLayer.id, { gap: v })} suffix=" px" />
                   <Slider label={s.rotation} value={selLayer.angle || 0} min={-90} max={90} onChange={(v) => setLayer(selLayer.id, { angle: v })} suffix="°" />
                   <Slider label={s.alternate} value={selLayer.alternate || 0} min={0} max={180} step={15} onChange={(v) => setLayer(selLayer.id, { alternate: v })} suffix="°" />
+                  {recipe.surface?.depth
+                    ? <Slider label={s.bend} value={selLayer.bend || 0} min={0} max={1} step={0.05} onChange={(v) => setLayer(selLayer.id, { bend: v })} />
+                    : <p className="text-[10px] text-[var(--fg-3)] mb-1.5">{s.bendNeedsShape}</p>}
                   {selLayer.tile === 'logo'
                     ? <ColorPick label={s.oneColor} value={selLayer.tint || '#ffffff'} onChange={(v) => setLayer(selLayer.id, { tint: v })} palette={['#ffffff', '#1d1d1f', ...palette]} />
                     : <ColorPick label={s.color} value={selLayer.colorA} onChange={(v) => setLayer(selLayer.id, { colorA: v })} palette={palette} />}
