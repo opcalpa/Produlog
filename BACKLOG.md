@@ -1046,13 +1046,72 @@ created: 2026-11-06
 **Ordning:** `custom-edge-treatment` (P1) → `custom-polish-paste-back` (P1) → `custom-pattern-follow-panel` (P2) → `custom-polish-cache` (P2) → `custom-whole-default-by-density` (P3) → `custom-recipe-per-angle` (P2, efter Fabian). Allt är arbetshäst-jobb. Spec: `specs/goatlane-custom-design-2026-11-02.md` §10.
 
 ---
-id: custom-edge-treatment
+id: custom-logo-follows-drop
+status: done
+priority: P1
+tags: [custom, bug, logo]
+created: 2026-11-06
+---
+## [P1] Egen logga försvinner när man flyttar den: den hamnar alltid i första zonen (hälfliken) och klipps bort utanför den
+**Calle 2026-11-06:** "I tried adding my own SVG logo and once I moved it around it disappeared!?" **Mätt i koden:** `addLogo` lägger den nya loggan i `r.zones[0]` (på exempelskon = Hälflik, den minsta zonen), och en logga ritas bara inom sin zon (`paintLayer` × mask). Dras den ut ur hälfliken klipps den bort helt; inget på canvasen visar var den är. Inget SVG-fel.
+**Fix:** (1) ny logga läggs i markerad zon, annars den STÖRSTA zonen (inte den första); (2) när en logga dras byter lagret zon till den zon loggans mitt släpps i (minsta zonen som innehåller punkten = den mest specifika), samma ångra-steg som draget; (3) markerad logga får alltid en streckad ram på överlägget (den vridna rektangeln), så den syns även när den är klippt; (4) statusraden säger "Loggan syns bara inom sin zon (X). Dra den in på produkten." när mitten ligger utanför alla zoner.
+**End user:** loggan följer med dit hon drar den, och hon tappar den aldrig ur sikte.
+
+### Läge 2026-11-06 (Opus, produlog-4c)
+Klart, verifierat i Chrome med en SVG-logga (bara viewBox): landar i Sidan (största zonen), dras till hälfliken → byter zon, dras utanför produkten → raden "Loggan syns bara på produkten. Dra in den på en zon (nu: Sidan)." Släpp-punkten (inte senaste renderingen) avgör, annars gav ett snabbt drag fel zon. `zoneAtPoint` i mask.js (minsta zonen = mest specifik), testad. **Med på köpet:** överläggen (zonmasken, ramen) sträcktes när fönstret var lägre än 100vh − 140 px (demoremsan), canvasen klipptes under kanten; nu följer bilden scenens höjd (ResizeObserver) och överläggen ligger exakt på fotot. E2e "loggan följer draget".
+
+---
+id: custom-panel-collapse
+status: done
+priority: P2
+tags: [custom, ui]
+created: 2026-11-06
+---
+## Högerpanelens sektioner fälls ihop (stängda som standard) och det markerade lagrets inställningar fälls ihop med ett klick på dess rad
+**Calle 2026-11-06:** "Let all sections in this right panel be minimised (default) and expandable", och klick på titeln (lagrets rad, "Logo · Hälflik") ska fälla ihop inställningarna, i både "Det som läggs på" och "Ytor som får ändras".
+**Fix:** `Section` blir en knapp-rubrik med ▸/▾ och en sammanfattning i rubriken när den är stängd ("3 zoner", "4 lager"); alla stängda som standard, med undantag som följer arbetet: utan produktfoto är Produktfoto öppen (annars finns ingen handling på tomvyn, WOW-grinden), och markerar man en zon/ett lager (också på canvasen) öppnas dess sektion. Klick på en redan markerad zon- eller lagerrad fäller ihop/upp dess inställningar. Rubrikens handlingsknapp (+ Ny zon) syns även stängd.
+**End user:** panelen visar bara det hon jobbar med, och hon kan fälla undan resten med ett klick.
+
+### Läge 2026-11-06 (Opus, produlog-4c)
+Klart. Alla sju sektioner stängda med antal i rubriken (`data-custom-section`, `data-open`); sektionen med NÄSTA steg öppnas av sig själv (inget foto → Produktfoto, inga zoner → Ytor, inga lager → Det som läggs på, öppnad från en tabellrad → Spara som produkt), annars vinner Calles klick. Markerad zon/lager öppnar sin sektion; klick på den markerade raden fäller ihop/upp dess inställningar (chevron på raden). Hittat av e2e: utan nästa-steg-regeln gömdes "+ Färg" direkt efter första zonen.
+
+---
+id: custom-layer-copy
+status: done
+priority: P2
+tags: [custom, logo, layer]
+created: 2026-11-06
+---
+## Kopiera ett lager: ⌘D / ⌘C + ⌘V och en knapp på raden, så samma logga kan sitta på flera ställen
+**Calle 2026-11-06:** "copy paste them into several?" I dag går det bara via + Logga och samma inställningar för hand.
+**Fix:** `duplicateLayer(id)` = klon med nytt id direkt ovanför, logga förskjuten 4 % av bildens bredd; ⌘D, ⌘C/⌘V (lagret i ett ref, inte systemurklippet), och en ⧉-knapp på lagerraden ("Kopiera lagret"). Ett ångra-steg.
+**End user:** klubbens logga på hälen och på tungan tar två sekunder, inte två omgångar inställningar.
+
+### Läge 2026-11-06 (Opus, produlog-4c)
+Klart: ⧉ på raden, ⌘D, ⌘C/⌘V (lagret i ett ref; ⌘C lämnas åt markerad text). Kopian hamnar direkt efter originalet, en logga 4 % åt sidan, markerad. Samtidigt: ●/○ blev orden "Dölj"/"Visa" (Calle frågade om man kan dölja loggan — knappen fanns men sa inget).
+
+---
+id: custom-multiselect-align
 status: todo
+priority: P3
+tags: [custom, logo, layer, later]
+created: 2026-11-06
+---
+## Senare: markera flera lager (⇧-klick) och ge dem samma storlek / rikta dem
+**Calle 2026-11-06:** "multiselect and chose/align size (for later maybe)". Parkerat tills `custom-layer-copy` används: med kopior blir "samma storlek" oftast redan sant. Form när det tas: ⇧-klick på lagerrader, en rad "Samma storlek · Rikta mitt · Rikta topp" i panelen när ≥ 2 är markerade, ett ångra-steg.
+**End user:** fyra loggor på fyra ställen blir lika stora med ett klick.
+
+---
+id: custom-edge-treatment
+status: doing
 priority: P1
 tags: [custom, goatlane, render, edge]
 created: 2026-11-06
+owner: produlog-4c [399bee]
+claimed: 2026-11-06 12:03
 ---
 ## Kanten på en zon: "Tryckt" (hård), "Under söm" (skugga innanför kanten) eller "Mjuk" — så mönstret slutar som ett riktigt tryck, inte som färg som målats dit
+Rör: src/components/customizer/*, src/lib/customizer/*, tests (custom)
 **Fable-dom 2026-11-06 (strategikortet §1b):** det som ser "målat" ut är kanten, inte ljuset. Riktiga tryck (Trump-crest, Contour Monogram -10-1, blom-Contour) slutar hårt eller försvinner under en sydd läderkant; vår zon har feather 1–4 px och ingen söm.
 **Steg 0 (mät, en bild):** zooma 2× på Tour-fotot där en SAM-zon möter den sydda panelkanten; ligger SAM-kanten PÅ sömmen eller 2–3 px in/ut? Styr om "Under söm" behöver en liten dilation.
 **Fix:** per zon ett val `edge: 'print' | 'seam' | 'soft'` (default `print` för nya zoner; gamla recept utan nyckeln = `soft` = dagens). I `mask.js`: `print` → feather 0,5 px. `seam` → feather 0,5 px + ren funktion `seamShade(mask, w, h, px = 3)` som ger en 0..1-karta med mörkning som faller från kanten inåt (erosion i `px` steg, avstånd → 1 − 0,35·falloff), multiplicerad in i zonens shading i `compose.js` (samma väg som `shadeBySurface`), så sömmens ambient occlusion syns där trycket slutar. `soft` = dagens feather-reglage. UI: i zonens kropp, raden "Kanten" med tre ord, ersätter reglaget "Mjuk kant" som bara visas vid `soft` (Handarbetsgrinden: kontrollen på objektet, bland syskonen). Test: pixlar 0–2 px innanför konturen mörkare än zonens inre med ≥ 8 % vid `seam`; ingen skillnad vid `print`; recept utan nyckeln ger samma pixlar som i dag.
@@ -1061,12 +1120,15 @@ created: 2026-11-06
 
 ---
 id: custom-polish-paste-back
-status: todo
+status: doing
 priority: P1
 tags: [custom, ai, polish, guard]
 created: 2026-11-06
+owner: produlog-4c [399bee]
+claimed: 2026-11-06 12:03
 ---
 ## AI-finishen kan inte längre ändra kundens logga eller mönster: zonerna klistras tillbaka ur vår bild efteråt
+Rör: src/components/customizer/*, src/lib/customizer/*, tests (custom)
 **Fable-dom 2026-11-06 (strategikortet §2):** mätt att Gemini ritar om designen (hela loggor av vår klippta rad) och att `logoDrift` bara ser färg. Klistra tillbaka i stället för att kontrollera.
 **Fix:** i `polish.js` efter svaret (redan utfyllt och tillbakaklippt till vår storlek): för varje lager av slag `logo`/`pattern`, ta zonens mask (`cache.zone(z).mask`, eventuellt dilaterad 1 px) och kopiera vår renderade bilds pixlar in i AI-bilden där mask > 0, med maskens kant som alfa. Ren funktion `pasteBack(ours, theirs, masks)` → ny ImageData, testad (pixlar i masken = våra, utanför = deras). `logoDrift` blir en mätning (`produlog_custom_polish_drift`, ej grind). **Copy:** sektionens rubrik "Fotoverklig finish (AI)" → "Putsa ljus och material med AI (tillval)" och förklaringen till "Loggan och mönstret är alltid dina; bara ljuset runt dem ändras. ≈15 s, bara den här bilden skickas." (copywriter-skillen före leverans). Lägg knappen "Prova igen" (nytt svar, en kvotenhet) bredvid "Håll in = före".
 **End user:** hon kan trycka på AI-knappen utan att oroa sig: kundens logga är exakt den hon la dit, vad AI:n än hittar på.

@@ -387,3 +387,21 @@ describe('AI-finishen: bilden skickas i modellens format och klipps tillbaka', (
     expect(padToAspect(200, 100, '1:1')).toMatchObject({ W: 200, H: 200, x: 0, y: 50 });
   });
 });
+
+import { zoneAtPoint } from '../../src/lib/customizer/mask.js';
+
+describe('loggan följer draget (custom-logo-follows-drop)', () => {
+  const W = 20; const H = 10;
+  const side = new Uint8Array(W * H).fill(255); // the whole side
+  const heel = new Uint8Array(W * H);
+  for (let y = 0; y < 4; y++) for (let x = 0; x < 4; x++) heel[y * W + x] = 255; // small tab inside it
+  const entries = [{ id: 'side', mask: side }, { id: 'heel', mask: heel }];
+  it('picks the most specific (smallest) zone under the point', () => {
+    expect(zoneAtPoint(entries, W, H, 2, 2)).toBe('heel');
+    expect(zoneAtPoint(entries, W, H, 15, 8)).toBe('side');
+  });
+  it('is null outside every zone and outside the photo', () => {
+    expect(zoneAtPoint([{ id: 'heel', mask: heel }], W, H, 15, 8)).toBe(null);
+    expect(zoneAtPoint(entries, W, H, -5, 2)).toBe(null);
+  });
+});

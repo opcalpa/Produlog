@@ -24,7 +24,7 @@ import useUiPrefsStore from '../../store/useUiPrefsStore';
 import useCustomStore from '../../store/useCustomStore';
 import { applyCustomEdition, skuIndexOf, nameIndexOf } from '../../lib/customizer/edition';
 import { emptyHistory, record, undo as undoStep, redo as redoStep } from '../../lib/customizer/history';
-import { hitNodes } from '../../lib/customizer/mask';
+import { hitNodes, zoneAtPoint, maskArea } from '../../lib/customizer/mask';
 import { maskToPolygon } from '../../lib/customizer/contour';
 import { depthFromGray, normalsFromDepth } from '../../lib/customizer/surface';
 import { requestPolish, logoDrift, DRIFT_LIMIT } from '../../lib/customizer/polish';
@@ -82,15 +82,28 @@ async function processLogoFile(file) {
   } finally { URL.revokeObjectURL(url); }
 }
 
-function Section({ title, hint, children, right }) {
+function Chevron({ open }) {
   return (
-    <section className="border-b border-[var(--line)] py-3">
-      <div className="flex items-center justify-between mb-2">
-        <h3 className="text-[11px] font-semibold uppercase tracking-wide text-[var(--fg-2)]">{title}</h3>
+    <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden className="shrink-0 text-[var(--fg-3)] transition-transform" style={{ transform: open ? 'rotate(90deg)' : 'none' }}>
+      <path d="M3.5 1.5 L7 5 L3.5 8.5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+// Kort custom-panel-collapse: every section folds; the title is the button.
+function Section({ id, title, hint, children, right, open = true, onToggle, summary }) {
+  return (
+    <section className="border-b border-[var(--line)] py-3" data-custom-section={id} data-open={open ? 'true' : 'false'}>
+      <div className={`flex items-center justify-between ${open ? 'mb-2' : ''}`}>
+        <button type="button" onClick={onToggle} aria-expanded={open} className="flex items-center gap-1.5 text-left min-w-0">
+          <Chevron open={open} />
+          <h3 className="text-[11px] font-semibold uppercase tracking-wide text-[var(--fg-2)]">{title}</h3>
+          {!open && summary ? <span className="text-[11px] text-[var(--fg-3)] truncate">· {summary}</span> : null}
+        </button>
         {right}
       </div>
-      {hint && <p className="text-[11px] text-[var(--fg-3)] mb-2 leading-snug">{hint}</p>}
-      {children}
+      {open && hint && <p className="text-[11px] text-[var(--fg-3)] mb-2 leading-snug">{hint}</p>}
+      {open && children}
     </section>
   );
 }
@@ -381,6 +394,33 @@ export default function CustomStudioPage() {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [renderKey]);
 
+  // Sections start folded; the one the work is in opens (no photo → Produktfoto;
+  // a selected zone or layer → its section). A click on the title wins.
+  // The picture fits the stage it is in (100vh − a guess cut it off under the
+  // demo banner and stretched the overlays, which follow the box, not the photo).
+  const [stageH, setStageH] = useState(0);
+  useEffect(() => {
+    const el = stageRef.current; if (!el || typeof ResizeObserver === 'undefined') return undefined;
+    const ro = new ResizeObserver(([e]) => setStageH(Math.floor(e.contentRect.height)));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  const [openSecs, setOpenSecs] = useState({});
+  const [bodyOpen, setBodyOpen] = useState(true);
+  const nextStep = !recipe.photo ? 'photo' : !recipe.zones.length ? 'zones' : !recipe.layers.length ? 'layers' : null;
+  const secOpen = (id) => openSecs[id] ?? (id === nextStep || (id === 'product' && !!recipe.origin?.rowId));
+  const sec = (id) => ({ id, open: secOpen(id), onToggle: () => setOpenSecs((o) => ({ ...o, [id]: !secOpen(id) })) });
+  useEffect(() => {
+    if (!selected) return;
+    setBodyOpen(true);
+    const id = selected.type === 'zone' ? 'zones' : 'layers';
+    setOpenSecs((o) => (o[id] ? o : { ...o, [id]: true }));
+  }, [selected?.type, selected?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  /** A click on the selected row folds its settings; on another row it selects. */
+  const pickListRow = (type, id) => {
+    if (selected?.type === type && selected.id === id) setBodyOpen((v) => !v);
+    else setSelected({ type, id });
+  };
   const selLayer = selected?.type === 'layer' ? recipe.layers.find((l) => l.id === selected.id) : null;
   const selZone = selected?.type === 'zone' ? recipe.zones.find((z) => z.id === selected.id) : null;
   const brushOn = !!selZone && (selZone.kind === 'paint' || brushFix);
@@ -401,6 +441,17 @@ export default function CustomStudioPage() {
     ov.width = W; ov.height = H;
     const ctx = ov.getContext('2d');
     ctx.clearRect(0, 0, W, H);
+    // A selected logo always shows its frame, also where its zone clips it away.
+    const lg = selLayer?.kind === 'logo' ? logoCanvases.current[selLayer.logo] : null;
+    if (lg && !selLayer.hidden) {
+      const k = photoPerScreen();
+      const lw = selLayer.width; const lh = (lw * (lg.naturalHeight || lg.height)) / (lg.naturalWidth || lg.width);
+      ctx.save();
+      ctx.translate(selLayer.x, selLayer.y); ctx.rotate(((selLayer.rotation || 0) * Math.PI) / 180);
+      ctx.setLineDash([6 * k, 4 * k]); ctx.lineWidth = 1.5 * k; ctx.strokeStyle = '#2563eb';
+      ctx.strokeRect(-lw / 2, -lh / 2, lw, lh);
+      ctx.restore();
+    }
     const zone = selZone;
     if (!showZones || !zone) return;
     const { mask } = cache.zone(zone);
@@ -429,7 +480,7 @@ export default function CustomStudioPage() {
       ctx.fillStyle = active ? '#ffffff' : '#2563eb'; ctx.fill();
       ctx.lineWidth = 2 * k; ctx.strokeStyle = active ? '#2563eb' : '#ffffff'; ctx.stroke();
     });
-  }, [selZone, showZones, photoReady, node, view]);
+  }, [selZone, selLayer, showZones, photoReady, node, view, logosReady]);
 
   const toPhoto = (e) => {
     const c = viewRef.current; const r = c.getBoundingClientRect();
@@ -466,12 +517,37 @@ export default function CustomStudioPage() {
     el.style.borderColor = erase ? '#ef4444' : '#2563eb';
   };
 
+  // Kort custom-layer-copy: a copy sits right above the original, a logo a step aside.
+  const clipLayerRef = useRef(null);
+  const insertCopy = (src, afterId) => {
+    const cache = cacheRef.current;
+    const step = Math.round((cache?.base.width || 1000) * 0.04);
+    const copy = { ...JSON.parse(JSON.stringify(src)), id: newId('layer'), hidden: false };
+    if (copy.kind === 'logo') { copy.x += step; copy.y += step; }
+    patch((r) => {
+      const i = r.layers.findIndex((l) => l.id === afterId);
+      r.layers.splice(i < 0 ? r.layers.length : i + 1, 0, copy);
+      return r;
+    });
+    setSelected({ type: 'layer', id: copy.id });
+  };
+  const duplicateLayer = (id) => { const l = recipe.layers.find((q) => q.id === id); if (l) insertCopy(l, id); };
   const removeLayer = (id) => { patch((r) => { r.layers = r.layers.filter((l) => l.id !== id); return r; }); setSelected(null); };
   const removeNode = (zoneId, key, index) => {
     patch((r) => { const z = r.zones.find((q) => q.id === zoneId); if (z) z[key] = (z[key] || []).filter((_, i) => i !== index); return r; });
     setNode(null);
   };
 
+  /** Kort custom-logo-follows-drop: the logo moves to the zone its centre is dropped in. */
+  const dropLogo = (layerId, zoneId, x, y, session) => {
+    const cache = cacheRef.current; if (!cache) return;
+    const { width: W, height: H } = cache.base;
+    const at = zoneAtPoint(recipe.zones.map((z) => ({ id: z.id, mask: cache.zone(z).mask })), W, H, x, y);
+    if (!at) { setStatus(s.logoOutside.replace('{0}', recipe.zones.find((z) => z.id === zoneId)?.name || '?')); return; }
+    setStatus('');
+    // The release point is the truth (the last render may lag a fast drag).
+    patch((r) => { const l = r.layers.find((q) => q.id === layerId); if (l) { l.x = x; l.y = y; l.zone = at; } return r; }, { key: session, windowMs: Infinity });
+  };
   const onPointerDown = (e) => {
     if (!cacheRef.current || e.button !== 0) return;
     const [x, y] = toPhoto(e);
@@ -535,7 +611,7 @@ export default function CustomStudioPage() {
       setHover(hit && (hit.type === 'node' || selZone.kind === 'poly') ? hit.type : null);
     } else if (hover) setHover(null);
   };
-  const onPointerUp = () => {
+  const onPointerUp = (e) => {
     const st = strokeRef.current; strokeRef.current = null;
     if (st) {
       patch((r) => { const z = r.zones.find((q) => q.id === st.zoneId); if (z) z.strokes = [...(z.strokes || []), st.stroke]; return r; });
@@ -545,7 +621,11 @@ export default function CustomStudioPage() {
     }
     const nd = nodeDragRef.current; nodeDragRef.current = null;
     if (nd && nd.existed && !nd.moved) removeNode(nd.zoneId, nd.key, nd.index);
-    dragRef.current = null;
+    const d = dragRef.current; dragRef.current = null;
+    if (d && selLayer?.kind === 'logo' && e) {
+      const [x, y] = toPhoto(e);
+      dropLogo(selLayer.id, selLayer.zone, Math.round(x - d.dx), Math.round(y - d.dy), d.session);
+    }
   };
   const onPointerLeave = () => { moveBrushCursor(null); setHover(null); };
 
@@ -605,6 +685,9 @@ export default function CustomStudioPage() {
     if (mod && k === '0') { e.preventDefault(); zoomFit(); return; }
     if (mod && (k === '=' || k === '+')) { e.preventDefault(); zoomCenter(1.25); return; }
     if (mod && k === '-') { e.preventDefault(); zoomCenter(0.8); return; }
+    if (mod && k === 'd' && selLayer) { e.preventDefault(); duplicateLayer(selLayer.id); return; }
+    if (mod && k === 'c' && selLayer && !window.getSelection()?.toString()) { clipLayerRef.current = JSON.parse(JSON.stringify(selLayer)); setStatus(s.layerCopied); return; }
+    if (mod && k === 'v' && clipLayerRef.current) { e.preventDefault(); insertCopy(clipLayerRef.current, selLayer?.id); return; }
     if (mod) return;
     if (k === ' ' && recipe.photo) { e.preventDefault(); if (!spaceRef.current) { spaceRef.current = true; setSpaceHeld(true); } return; }
     if (k === 'Escape') {
@@ -663,7 +746,10 @@ export default function CustomStudioPage() {
       if (!customerName.trim()) setCustomerName(file.name.replace(/\.[^.]+$/, '').replace(/[-_]+/g, ' ').replace(/\b(logo|logga)\b/ig, '').trim());
       patch((r) => {
         r.logos = { ...(r.logos || {}), [id]: { name: file.name, ...logo } };
-        const zone = r.zones[0];
+        // Kort custom-logo-follows-drop: the selected zone, else the LARGEST one
+        // (the first was the tiny heel tab, and a logo dragged out of it vanished).
+        const zone = (selZone && r.zones.find((z) => z.id === selZone.id))
+          || (cache ? [...r.zones].sort((a, b) => maskArea(cache.zone(b).mask) - maskArea(cache.zone(a).mask))[0] : r.zones[0]);
         if (zone && cache) {
           const b = cache.zone(zone).bounds || { x: 0, y: 0, w: cache.base.width, h: cache.base.height };
           const layer = { id: newId('layer'), kind: 'logo', zone: zone.id, logo: id, x: Math.round(b.x + b.w / 2), y: Math.round(b.y + b.h / 2), width: Math.round(Math.min(b.w, b.h) * 0.6), rotation: 0, opacity: 1, contrast: 1.8 };
@@ -929,7 +1015,7 @@ export default function CustomStudioPage() {
           {recipe.photo && !picking ? (
             <div
               ref={wrapRef}
-              className="relative max-w-full max-h-full"
+              className="relative max-w-full"
               style={{ lineHeight: 0, transform: `translate(${view.x}px, ${view.y}px) scale(${view.z})`, transformOrigin: '0 0' }}
               data-custom-zoom-box
             >
@@ -941,7 +1027,7 @@ export default function CustomStudioPage() {
                 onPointerUp={onPointerUp}
                 onPointerLeave={onPointerLeave}
                 className="max-w-full max-h-[calc(100vh-140px)] w-auto h-auto bg-white shadow"
-                style={{ cursor: stageCursor, touchAction: 'none' }}
+                style={{ cursor: stageCursor, touchAction: 'none', ...(stageH ? { maxHeight: stageH } : {}) }}
               />
               <canvas ref={overlayRef} className="absolute inset-0 w-full h-full pointer-events-none" />
               <canvas ref={liveRef} className="absolute inset-0 w-full h-full pointer-events-none" />
@@ -977,7 +1063,7 @@ export default function CustomStudioPage() {
 
       {/* Panel */}
       <aside className="w-full md:w-[320px] shrink-0 border-l border-[var(--line)] overflow-y-auto px-4 bg-[var(--bg)]" data-custom-panel>
-        <Section title={s.secPhoto} hint={recipe.origin?.name || null}>
+        <Section {...sec('photo')} summary={recipe.photo ? (recipe.origin?.name || '✓') : null} title={s.secPhoto} hint={recipe.origin?.name || null}>
           <div className="flex gap-2 flex-wrap">
             {recipe.photo && <button type="button" className="pl-btn pl-btn-sm pl-btn-line" onClick={() => setPicking((v) => !v)} data-custom-open-picker>{s.pickProduct}</button>}
             <label className="pl-btn pl-btn-sm pl-btn-line cursor-pointer">
@@ -997,7 +1083,7 @@ export default function CustomStudioPage() {
           )}
         </Section>
 
-        <Section title={s.secLogo} hint={s.logoHint}>
+        <Section {...sec('logo')} summary={logoIds.length ? String(logoIds.length) : null} title={s.secLogo} hint={s.logoHint}>
           <label className="pl-btn pl-btn-sm pl-btn-line cursor-pointer" data-custom-logo-input>
             {s.uploadLogo}
             <input type="file" accept="image/png,image/svg+xml,image/jpeg,image/webp" className="hidden" onChange={(e) => e.target.files[0] && addLogo(e.target.files[0])} />
@@ -1015,16 +1101,17 @@ export default function CustomStudioPage() {
           )}
         </Section>
 
-        <Section title={s.secZones} hint={s.zonesHint} right={<button type="button" className="text-[11px] underline text-[var(--fg-2)]" onClick={addZone} disabled={!recipe.photo}>{s.addZone}</button>}>
+        <Section {...sec('zones')} summary={recipe.zones.length ? String(recipe.zones.length) : null} title={s.secZones} hint={s.zonesHint} right={<button type="button" className="text-[11px] underline text-[var(--fg-2)]" onClick={addZone} disabled={!recipe.photo}>{s.addZone}</button>}>
           <div className="flex flex-col gap-1">
             {recipe.zones.map((z) => (
-              <button key={z.id} type="button" onClick={() => setSelected({ type: 'zone', id: z.id })}
+              <button key={z.id} type="button" onClick={() => pickListRow('zone', z.id)} aria-expanded={selZone?.id === z.id ? bodyOpen : undefined}
                 className={`text-left text-[12px] px-2 py-1.5 rounded ${selZone?.id === z.id ? 'bg-[var(--bg-3)] text-[var(--fg)]' : 'text-[var(--fg-2)] hover:bg-[var(--bg-2)]'}`}>
                 {z.name} <span className="text-[var(--fg-4)]">· {z.kind === 'paint' ? `${s.painted} · ${(z.strokes || []).length} ${s.strokes}` : `${z.kind === 'poly' ? s.outline : s.wandShort} · ${((z.kind === 'poly' ? z.pts : z.seeds) || []).length} ${s.clicks}`}{z.kind !== 'paint' && z.strokes?.length ? ` + ${z.strokes.length} ${s.strokes}` : ''}</span>
+                {selZone?.id === z.id && <span className="ml-1.5 inline-block align-middle"><Chevron open={bodyOpen} /></span>}
               </button>
             ))}
           </div>
-          {selZone && (
+          {selZone && bodyOpen && (
             <div className="mt-2 p-2 rounded bg-[var(--bg-2)]">
               <input value={selZone.name} onChange={(e) => setZone(selZone.id, { name: e.target.value })} className="w-full text-[12px] mb-2 px-2 py-1 rounded border border-[var(--line)] bg-[var(--bg)] text-[var(--fg)]" />
               <div className="pl-segmented mb-2 w-full" data-custom-zone-kind>
@@ -1068,7 +1155,7 @@ export default function CustomStudioPage() {
           )}
         </Section>
 
-        <Section title={s.secLayers} hint={recipe.zones.length ? s.layersHint : s.needZoneFirst}>
+        <Section {...sec('layers')} summary={recipe.layers.length ? String(recipe.layers.length) : null} title={s.secLayers} hint={recipe.zones.length ? s.layersHint : s.needZoneFirst}>
           <div className="flex gap-1.5 flex-wrap mb-2">
             <button type="button" className="pl-btn pl-btn-sm pl-btn-line" disabled={!recipe.zones.length} onClick={() => addLayer('color')}>{s.addColor}</button>
             <button type="button" className="pl-btn pl-btn-sm pl-btn-line" disabled={!recipe.zones.length || !logoIds.length} onClick={() => addLayer('logo')}>{s.addLogo}</button>
@@ -1077,18 +1164,20 @@ export default function CustomStudioPage() {
           <div className="flex flex-col gap-1">
             {recipe.layers.map((l, i) => (
               <div key={l.id} className={`flex items-center gap-1 rounded ${selLayer?.id === l.id ? 'bg-[var(--bg-3)]' : ''}`}>
-                <button type="button" onClick={() => setSelected({ type: 'layer', id: l.id })} className="flex-1 text-left text-[12px] px-2 py-1.5 text-[var(--fg-2)]">
+                <button type="button" onClick={() => pickListRow('layer', l.id)} aria-expanded={selLayer?.id === l.id ? bodyOpen : undefined} className="flex-1 text-left text-[12px] px-2 py-1.5 text-[var(--fg-2)]">
                   {l.kind === 'color' && <span className="inline-block w-3 h-3 rounded-full mr-1.5 align-middle border border-[var(--line)]" style={{ background: l.color }} />}
                   {layerLabel(l)}
+                  {selLayer?.id === l.id && <span className="ml-1.5 inline-block align-middle"><Chevron open={bodyOpen} /></span>}
                 </button>
                 <button type="button" title={s.up} className="text-[11px] px-1 text-[var(--fg-3)]" disabled={i === 0} onClick={() => moveLayer(l.id, -1)}>↑</button>
                 <button type="button" title={s.down} className="text-[11px] px-1 text-[var(--fg-3)]" disabled={i === recipe.layers.length - 1} onClick={() => moveLayer(l.id, 1)}>↓</button>
-                <button type="button" title={s.hide} className="text-[11px] px-1 text-[var(--fg-3)]" onClick={() => setLayer(l.id, { hidden: !l.hidden })}>{l.hidden ? '○' : '●'}</button>
+                <button type="button" title={s.copyLayer} aria-label={s.copyLayer} className="text-[11px] px-1 text-[var(--fg-3)]" onClick={() => duplicateLayer(l.id)} data-custom-layer-copy>⧉</button>
+                <button type="button" title={l.hidden ? s.showLayer : s.hideLayer} className="text-[11px] px-1 text-[var(--fg-3)] w-9 text-right" onClick={() => setLayer(l.id, { hidden: !l.hidden })}>{l.hidden ? s.showWord : s.hideWord}</button>
               </div>
             ))}
           </div>
 
-          {selLayer && (
+          {selLayer && bodyOpen && (
             <div className="mt-2 p-2 rounded bg-[var(--bg-2)]" data-custom-layer-editor>
               <label className="flex items-center gap-2 text-[11px] text-[var(--fg-2)] mb-1.5">
                 <span className="w-24 shrink-0">{s.zone}</span>
@@ -1160,7 +1249,7 @@ export default function CustomStudioPage() {
         </Section>
 
         {recipe.photo && (
-          <Section title={s.secPolish} hint={s.polishHint}>
+          <Section {...sec('polish')} title={s.secPolish} hint={s.polishHint}>
             <div data-custom-polish data-custom-polish-distance={polish?.distance ?? ''} data-custom-polish-size={polish?.size || ''}>
               <label className="flex items-center gap-2 text-[11px] text-[var(--fg-2)] mb-1.5">
                 <span className="w-24 shrink-0">{s.polishMaterial}</span>
@@ -1188,7 +1277,7 @@ export default function CustomStudioPage() {
           </Section>
         )}
 
-        <Section title={s.secProduct} hint={recipe.origin?.rowId && recipe.origin?.name ? s.productHintFrom.replace('{0}', recipe.origin.name)
+        <Section {...sec('product')} title={s.secProduct} hint={recipe.origin?.rowId && recipe.origin?.name ? s.productHintFrom.replace('{0}', recipe.origin.name)
           : recipe.origin?.name ? s.productHintPage.replace('{0}', [recipe.origin.name, recipe.origin.sku].filter(Boolean).join(' · ')) : s.productHint}>
           <div data-custom-save-product>
             <input
@@ -1211,7 +1300,7 @@ export default function CustomStudioPage() {
           </div>
         </Section>
 
-        <Section title={s.secSave} hint={s.saveHint}>
+        <Section {...sec('save')} title={s.secSave} hint={s.saveHint}>
           <div className="flex gap-2 flex-wrap pb-4">
             <button type="button" className="pl-btn pl-btn-sm pl-btn-line" onClick={saveRecipe} disabled={!recipe.photo}>{s.saveRecipe}</button>
             <label className="pl-btn pl-btn-sm pl-btn-line cursor-pointer">{s.openRecipe}<input type="file" accept="application/json" className="hidden" onChange={(e) => e.target.files[0] && openRecipe(e.target.files[0])} /></label>

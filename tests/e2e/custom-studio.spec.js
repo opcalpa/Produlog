@@ -162,3 +162,60 @@ test('välj produkt, rätta konturen, ångra, måla, zooma — och högerklick p
   await page.locator('[data-card-custom-menu] button').click();
   await expect(page).toHaveURL(/\/demo\/custom\?row=.*via=canvas/);
 });
+
+// Kort custom-logo-follows-drop + custom-panel-collapse + custom-layer-copy:
+// panelen är hopfälld, raden fäller ihop sina inställningar, ⌘D kopierar, och
+// en logga som släpps på en annan zon följer med dit (Calle tappade sin SVG-logga).
+test('loggan följer draget, panelen fälls ihop, ⌘D kopierar', async ({ page }) => {
+  await page.addInitScript(() => {
+    try { localStorage.setItem('pl-analytics-consent', 'denied'); localStorage.removeItem('pl-custom-studio-v1'); } catch { /* blocked */ }
+  });
+  await page.route(/cdn\.shopify\.com\/.*TheTourClassicwhite/, (route) => route.fulfill({
+    status: 200, contentType: 'image/svg+xml', headers: { 'access-control-allow-origin': '*' }, body: FAKE_PHOTO,
+  }));
+  await page.goto('/demo');
+  await page.getByRole('button', { name: /Maja Linen Studio/ }).click();
+  await expect(page.getByRole('combobox', { name: 'Demo brand' })).toHaveValue('maja', { timeout: 20_000 });
+  await page.goto('/demo/custom');
+  const panel = page.locator('[data-custom-panel]');
+  await panel.getByRole('button', { name: /Exempelsko|Example shoe/ }).click();
+  const canvas = page.locator('[data-custom-canvas]');
+  await expect.poll(() => canvas.evaluate((c) => c.width), { timeout: 20_000 }).toBe(1638);
+
+  // Allt är på plats → alla sektioner hopfällda, med antal i rubriken.
+  const layers = panel.locator('[data-custom-section="layers"]');
+  await expect(layers).toHaveAttribute('data-open', 'false');
+  await expect(panel.locator('[data-custom-section="zones"]')).toHaveAttribute('data-open', 'false');
+  await layers.getByRole('button', { name: /Det som läggs på|What goes on top/i }).click();
+  await expect(layers).toHaveAttribute('data-open', 'true');
+
+  // Klick på raden väljer; klick igen fäller ihop inställningarna; igen fäller upp.
+  const logoRow = layers.getByRole('button', { name: /^(Logga|Logo) · Sidan|^(Logga|Logo) · Side/ }).first();
+  await logoRow.click();
+  const editor = page.locator('[data-custom-layer-editor]');
+  await expect(editor).toBeVisible();
+  await logoRow.click();
+  await expect(editor).toHaveCount(0);
+  await logoRow.click();
+  await expect(editor).toBeVisible();
+
+  const stored = () => page.evaluate(() => JSON.parse(localStorage.getItem('pl-custom-studio-v1')));
+  const toScreen = async (x, y) => canvas.evaluate((c, [px, py]) => {
+    const r = c.getBoundingClientRect();
+    return [r.left + (px / c.width) * r.width, r.top + (py / c.height) * r.height];
+  }, [x, y]);
+
+  // Dra loggan från sidan (430, 1030) till hälfliken (330, 880): den byter zon.
+  const [ax, ay] = await toScreen(430, 1030); const [bx, by] = await toScreen(330, 870);
+  await page.mouse.move(ax, ay); await page.mouse.down(); await page.mouse.move(bx, by, { steps: 8 }); await page.mouse.up();
+  await expect.poll(async () => (await stored()).layers.find((l) => l.id === 'layer-logo').zone).toBe('zone-heel');
+
+  // ⌘D = en kopia direkt efter originalet.
+  const before = (await stored()).layers.length;
+  await page.keyboard.press('ControlOrMeta+d');
+  await expect.poll(async () => (await stored()).layers.length).toBe(before + 1);
+  const after = await stored();
+  const i = after.layers.findIndex((l) => l.id === 'layer-logo');
+  expect(after.layers[i + 1].kind).toBe('logo');
+  expect(after.layers[i + 1].logo).toBe(after.layers[i].logo);
+});

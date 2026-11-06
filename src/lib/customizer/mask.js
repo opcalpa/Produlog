@@ -136,6 +136,23 @@ export function maskBounds(mask, w, h) {
   return x1 < 0 ? null : { x: x0, y: y0, w: x1 - x0 + 1, h: y1 - y0 + 1 };
 }
 
+/**
+ * The zone a point lies in (kort custom-logo-follows-drop): of all masks that
+ * cover (x, y), the one with the smallest area, i.e. the most specific panel.
+ * entries: [{ id, mask }] · returns the id, or null outside every zone.
+ */
+export function zoneAtPoint(entries, w, h, x, y) {
+  const xi = Math.round(x); const yi = Math.round(y);
+  if (xi < 0 || yi < 0 || xi >= w || yi >= h) return null;
+  let best = null; let bestArea = Infinity;
+  for (const { id, mask } of entries) {
+    if (!(mask[yi * w + xi] > 127)) continue;
+    const a = maskArea(mask);
+    if (a < bestArea) { best = id; bestArea = a; }
+  }
+  return best;
+}
+
 /** Number of pixels with alpha > 0. */
 export function maskArea(mask) {
   let n = 0;
