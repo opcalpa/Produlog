@@ -1023,6 +1023,30 @@ Byggt och live-testat (d462d31) med GEMINI_API_KEY (Calle laddade 200 kr samma d
 **Blockerat på Calle:** det finns ingen nyckel till en bildmodell i projektet (bara Anthropic, som inte ritar bilder). Skapa konto + nyckel på fal.ai (rekommenderas: både Kontext och Gemini-bild bakom samma nyckel) och lägg den som `FAL_KEY` i Supabase-secrets. Mät först om finputsen syns i Fabians ögon; Goatlanes egna däck är platta i dag.
 
 ---
+id: custom-strategy-ai-finish-loop
+status: todo
+priority: P1
+tags: [custom, reflektion, strategi, ai, credits]
+created: 2026-11-06
+---
+## Strategi för custom-verktyget: strukturen deterministiskt, EN AI-knapp gör den verklig — och när AI:n gör fel? (reflektion, tas på omdömesmodellen)
+**Calle 2026-11-06, ordagrant i sak:** användarna lägger ut loggor och mönster (var för sig eller kombinerat) med våra verktyg; det ser inte superfint ut men strukturen och placeringen är lätt att förstå. När de är nöjda gör EN AI-knapp att det ser fantastiskt ut och som en riktig produkt. Senare: 3D-vinklar ("produkter ska digitalt gå att klicka och se från olika vinklar"), men att det ser bra ut från originalvinkeln är första basen. Är det här ett hållbart sätt att se funktionen? Om AI:n gör fel, vad då: justeringssteg med kommentarer? Kryssrutor/val som styr resultatet? Hur skalar det med tokenkostnad?
+**Underlag från mätningen samma dag (Opus):** finish = gemini-2.5-flash-image ≈ $0,04/bild, ~12 s, 1 MP ut (Pro/2K ≈ 3× pris). Kontrollen `logoDrift` ser färgdrift men INTE att AI:n flyttar/lägger till motiv (den gjorde hela loggor av vår klippta rad). Segmentering och form körs gratis i webbläsaren. Vår deterministiska bild är alltid grunden (skyddsräcke 2).
+**Frågor att döma:** (1) är "struktur först, finish sist" rätt mental modell att sälja och bygga UI kring? (2) Felhantering: regenerera med samma/annan seed, maskad finish (bara ljus utanför loggan, loggan klistras tillbaka från vår bild), kommentar-iterering ("gör hälfliken mattare") som redigeringssteg på AI-bilden, eller styr-val (material, ljus, glans, "behåll exakt"/"fri tolkning")? (3) Kostnadsmodell: krediter per finish, kvot per plan, cache per recept-hash så samma design aldrig betalas två gånger. (4) 3D/vinklar: fler foton per modell med samma recept (zoner per vinkel) vs genererade vinklar — vad är första steget? Läs `specs/kommersiell-modell-2026-11-01.md` (adoption före monetarisering) först.
+**End user:** hon förstår vad hon gör medan hon designar, och får en säljbar produktbild med ett klick, utan att oroa sig för att AI:n förstör kundens logga.
+
+---
+id: custom-match-real-goatlane-custom
+status: todo
+priority: P1
+tags: [custom, goatlane, eval]
+created: 2026-11-06
+---
+## Jämför med en riktig custom-sko från goatlane.com och iterera tills vår bild håller (logga + mönster, kanter, halva motiv)
+**Calle 2026-11-06:** hitta en riktig custom-bild med logga och mönster på goatlane.com (bör vara lätt att hitta), återskapa den i studion ur deras vita grundfoto + klubbens logga, lägg sida vid sida och jobba tills vi är nöjda. Särskilt: halva motiv och mönster som klipps mot kanter (kort `custom-whole-motifs`), hur mönstret möter sömmar och kanter, och vad AI-finishen gör med det. Mät som Trackman-jämförelsen i morse (`Goatlane Assets/custom-studio-2026-11-06/`), spara bilderna där.
+**End user:** Goatlanes säljare ser att studion når samma nivå som deras egna custom-bilder.
+
+---
 id: custom-whole-motifs
 status: todo
 priority: P1
