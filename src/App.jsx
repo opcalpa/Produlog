@@ -5,6 +5,7 @@ import TablePage from './components/table/TablePage';
 import CatalogPage from './components/catalog/CatalogPage';
 import ImagesPage from './components/images/ImagesPage';
 import ProfilePage from './components/profile/ProfilePage';
+import CustomStudioPage from './components/customizer/CustomStudioPage';
 import ProfileDrawer from './components/profile/ProfileDrawer';
 import SpotlightOverlay from './components/layout/SpotlightOverlay';
 import NoticeHost from './components/common/NoticeHost';
@@ -335,6 +336,9 @@ export default function App() {
           <Route path="/catalog" element={<PanelBoundary label="catalog-editor"><CatalogPage /></PanelBoundary>} />
           <Route path="/images" element={<PanelBoundary label="images"><ImagesPage /></PanelBoundary>} />
           <Route path="/profile" element={<PanelBoundary label="profile"><ProfilePage /></PanelBoundary>} />
+          {/* Custom-studio (logga/färg/mönster på produktfoto). Ingen menyrad än: nås via
+              /custom tills Goatlane-piloten sagt ja (kort ur-goatlane-custom-proposal-deck). */}
+          <Route path="/custom" element={<PanelBoundary label="custom-studio"><CustomStudioPage /></PanelBoundary>} />
           {/* The table view is called TABLES everywhere in the UI, so people
               type and bookmark /tables. It had no route: React Router matched
               nothing and <main> rendered empty — a blank app, no error, no

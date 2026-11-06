@@ -6,6 +6,7 @@ import TablePage from '../table/TablePage';
 import CatalogPage from '../catalog/CatalogPage';
 import ImagesPage from '../images/ImagesPage';
 import ProfilePage from '../profile/ProfilePage';
+import CustomStudioPage from '../customizer/CustomStudioPage';
 import ProfileDrawer from '../profile/ProfileDrawer';
 import SpotlightOverlay from '../layout/SpotlightOverlay';
 import NoticeHost from '../common/NoticeHost';
@@ -332,6 +333,7 @@ export default function DemoPage() {
           <Routes>
             <Route path="/" element={<PanelBoundary label="demo-table"><TablePage /></PanelBoundary>} />
             <Route path="/catalog" element={<PanelBoundary label="demo-catalog-editor"><CatalogPage /></PanelBoundary>} />
+            <Route path="/custom" element={<PanelBoundary label="demo-custom-studio"><CustomStudioPage /></PanelBoundary>} />
             {/* Demo shortcut into the onboarding generate flow (Fas 4a/4b),
                 testable without an account — see cowork-loop-auth-wall. */}
             <Route path="/onboarding" element={<PanelBoundary label="demo-onboarding"><OnboardingWizard demoMode onComplete={() => navigate('/demo/catalog')} /></PanelBoundary>} />

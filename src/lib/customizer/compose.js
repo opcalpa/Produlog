@@ -1,0 +1,170 @@
+// Render a design recipe onto a product photo (browser: needs a canvas).
+//
+// recipe = {
+//   zones:  [{ id, name, kind: 'wand'|'poly', seeds?, tolerance?, pts?, subtract?, feather? }],
+//   layers: [
+//     { id, kind: 'color',   zone, color, opacity?, gloss? },
+//     { id, kind: 'logo',    zone, logo, x, y, width, rotation?, tint?, opacity?, contrast? },
+//     { id, kind: 'pattern', zone, tile: 'logo'|'stripes'|'checks'|'dots'|'diamonds',
+//       logo?, size, gap, layout, angle, alternate?, colorA?, colorB?, tint?, opacity? },
+//   ],
+// }
+// Layers paint in order. Everything is data: the same recipe on the same
+// photo gives the same pixels, so a club's design can be saved, re-opened,
+// copied to the next shoe model and rendered again for the PDF.
+
+import { zoneMask, maskBounds } from './mask.js';
+import { luminance, zoneShading, paintLayer } from './paint.js';
+import { tileCenters, genericTileSvg } from './pattern.js';
+
+export function makeCanvas(w, h) {
+  if (typeof OffscreenCanvas !== 'undefined') return new OffscreenCanvas(w, h);
+  const c = document.createElement('canvas'); c.width = w; c.height = h; return c;
+}
+
+export function loadImage(src) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.onload = () => resolve(img);
+    img.onerror = () => reject(new Error(`Kunde inte läsa bilden: ${String(src).slice(0, 80)}`));
+    img.src = src;
+  });
+}
+
+/** Pixels of any drawable (img, canvas, bitmap), at its natural size or w×h. */
+export function imageDataOf(source, w, h) {
+  const W = w || source.naturalWidth || source.width;
+  const H = h || source.naturalHeight || source.height;
+  const c = makeCanvas(W, H);
+  const ctx = c.getContext('2d', { willReadFrequently: true });
+  ctx.drawImage(source, 0, 0, W, H);
+  return ctx.getImageData(0, 0, W, H);
+}
+
+/** ImageData-like → canvas (for drawing a processed logo). */
+export function canvasOf(img) {
+  const c = makeCanvas(img.width, img.height);
+  const ctx = c.getContext('2d');
+  const id = ctx.createImageData(img.width, img.height);
+  id.data.set(img.data);
+  ctx.putImageData(id, 0, 0);
+  return c;
+}
+
+/** A single-colour version of a drawable (a white logo on a navy panel). */
+function tinted(source, color) {
+  const w = source.width; const h = source.height;
+  const c = makeCanvas(w, h);
+  const ctx = c.getContext('2d');
+  ctx.drawImage(source, 0, 0);
+  ctx.globalCompositeOperation = 'source-in';
+  ctx.fillStyle = color;
+  ctx.fillRect(0, 0, w, h);
+  return c;
+}
+
+const svgCache = new Map();
+async function genericTile(kind, size, a, b) {
+  const key = `${kind}|${size}|${a}|${b}`;
+  if (!svgCache.has(key)) {
+    const svg = genericTileSvg(kind, size, a, b);
+    svgCache.set(key, loadImage(`data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`));
+  }
+  return svgCache.get(key);
+}
+
+/**
+ * A cache for one photo: luminance once, a mask + shading per zone recipe.
+ * Re-rendering after a colour change then costs only the paint pass.
+ */
+export function createPhotoCache(base) {
+  const L = luminance(base);
+  const zones = new Map();
+  return {
+    base, L,
+    zone(z) {
+      const key = JSON.stringify([z.kind, z.seeds, z.tolerance, z.pts, z.subtract, z.feather]);
+      let hit = zones.get(z.id);
+      if (!hit || hit.key !== key) {
+        const mask = zoneMask(base, z);
+        hit = { key, mask, bounds: maskBounds(mask, base.width, base.height), shading: new Map() };
+        zones.set(z.id, hit);
+      }
+      return hit;
+    },
+    shading(z, contrast = 1) {
+      const hit = this.zone(z);
+      if (!hit.shading.has(contrast)) hit.shading.set(contrast, zoneShading(L, hit.mask, { contrast }));
+      return hit.shading.get(contrast);
+    },
+  };
+}
+
+/** Draw one layer's albedo (colour + coverage) on a photo-sized canvas. */
+async function albedoFor(layer, zoneHit, W, H, logos) {
+  const c = makeCanvas(W, H);
+  const ctx = c.getContext('2d', { willReadFrequently: true });
+  if (layer.kind === 'color') {
+    ctx.fillStyle = layer.color || '#000000';
+    ctx.fillRect(0, 0, W, H);
+  } else if (layer.kind === 'logo') {
+    let src = logos[layer.logo];
+    if (!src) return null;
+    if (layer.tint) src = tinted(src, layer.tint);
+    const w = layer.width; const h = (w * src.height) / src.width;
+    ctx.translate(layer.x, layer.y);
+    ctx.rotate(((layer.rotation || 0) * Math.PI) / 180);
+    ctx.drawImage(src, -w / 2, -h / 2, w, h);
+  } else if (layer.kind === 'pattern') {
+    if (!zoneHit.bounds) return null;
+    if (layer.colorB && layer.tile !== 'logo') {
+      // Two-colour generic patterns: colour B is the ground under the tiles.
+      ctx.fillStyle = layer.colorB; ctx.fillRect(0, 0, W, H);
+    }
+    let src;
+    if (layer.tile === 'logo') {
+      src = logos[layer.logo];
+      if (!src) return null;
+      if (layer.tint) src = tinted(src, layer.tint);
+    } else {
+      src = await genericTile(layer.tile, Math.max(4, Math.round(layer.size)), layer.colorA || '#1d1d1f', 'none');
+    }
+    const size = layer.size || 40;
+    const sw = src.naturalWidth || src.width; const sh = src.naturalHeight || src.height;
+    const tw = sw >= sh ? size : (size * sw) / sh;
+    const th = sw >= sh ? (size * sh) / sw : size;
+    for (const t of tileCenters(zoneHit.bounds, layer)) {
+      ctx.save();
+      ctx.translate(t.x, t.y);
+      ctx.rotate((t.rot * Math.PI) / 180);
+      ctx.drawImage(src, -tw / 2, -th / 2, tw, th);
+      ctx.restore();
+    }
+  }
+  return ctx.getImageData(0, 0, W, H);
+}
+
+/**
+ * Render the recipe. Returns a fresh ImageData (the cache's base is never
+ * mutated). `logos` maps a logo id to a drawable (canvas/img).
+ */
+export async function renderDesign(cache, recipe, logos = {}) {
+  const { base } = cache;
+  const W = base.width; const H = base.height;
+  const out = { width: W, height: H, data: new Uint8ClampedArray(base.data) };
+  const zonesById = Object.fromEntries((recipe.zones || []).map((z) => [z.id, z]));
+  for (const layer of recipe.layers || []) {
+    if (layer.hidden) continue;
+    const z = zonesById[layer.zone];
+    if (!z) continue;
+    const hit = cache.zone(z);
+    const albedo = await albedoFor(layer, hit, W, H, logos);
+    if (!albedo) continue;
+    paintLayer(out, albedo, hit.mask, cache.shading(z, layer.contrast ?? 1), {
+      opacity: layer.opacity ?? 1,
+      gloss: layer.gloss ?? (layer.kind === 'color' ? 0.6 : 0.25),
+    });
+  }
+  return out;
+}

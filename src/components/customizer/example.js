@@ -1,0 +1,35 @@
+// The example the empty studio offers: a white golf sneaker (Goatlane's Tour
+// Classic, our pilot customer's own product photo) with a made-up club mark.
+// Seeds are measured on the 1638×2048 photo.
+
+const CLUB_MARK = `<svg xmlns="http://www.w3.org/2000/svg" width="600" height="600" viewBox="0 0 600 600">
+<circle cx="300" cy="300" r="290" fill="#1f3a5f"/>
+<circle cx="300" cy="300" r="250" fill="none" stroke="#c9a227" stroke-width="16"/>
+<path d="M270 150 L270 460" stroke="#c9a227" stroke-width="22" stroke-linecap="round"/>
+<path d="M281 150 L420 205 L281 260 Z" fill="#c9a227"/>
+<ellipse cx="300" cy="462" rx="90" ry="20" fill="#c9a227"/>
+</svg>`;
+
+export const EXAMPLE_LOGO_ID = 'logo-example-club';
+
+export const EXAMPLE_RECIPE = {
+  photo: 'https://cdn.shopify.com/s/files/1/0399/2194/2683/files/20250314-TheTourClassicwhite-20069_070-Golfsneakers-1_a0dfef64-f9eb-4a00-8215-b58f0cec7da7.jpg?v=1753809477',
+  logos: {
+    [EXAMPLE_LOGO_ID]: {
+      name: 'Pine Hollow GC (exempel)',
+      dataUrl: `data:image/svg+xml;charset=utf-8,${encodeURIComponent(CLUB_MARK)}`,
+      palette: ['#1f3a5f', '#c9a227'],
+      w: 600, h: 600,
+    },
+  },
+  zones: [
+    { id: 'zone-heel', name: 'Hälflik', kind: 'poly', pts: [[316, 805], [337, 808], [353, 819], [369, 835], [375, 849], [384, 870], [389, 886], [388, 900], [360, 913], [337, 925], [328, 939], [309, 939], [286, 937], [265, 928], [262, 923], [272, 895], [282, 872], [293, 849], [302, 826], [308, 815]], feather: 2 },
+    { id: 'zone-back', name: 'Hälkappa bak', kind: 'poly', pts: [[262, 918], [274, 922], [270, 960], [266, 1000], [260, 1080], [257, 1132], [245, 1132], [247, 1080], [251, 1000]], feather: 1 },
+    { id: 'zone-side', name: 'Sidan', kind: 'poly', pts: [[300, 940], [560, 930], [900, 940], [1150, 990], [1150, 1110], [300, 1115]], feather: 2 },
+  ],
+  layers: [
+    { id: 'layer-heel', kind: 'color', zone: 'zone-heel', color: '#1f3a5f', opacity: 1, gloss: 0.6, contrast: 1.6 },
+    { id: 'layer-back', kind: 'color', zone: 'zone-back', color: '#1f3a5f', opacity: 1, gloss: 0.6, contrast: 1.4 },
+    { id: 'layer-logo', kind: 'logo', zone: 'zone-side', logo: EXAMPLE_LOGO_ID, x: 430, y: 1030, width: 120, rotation: 0, opacity: 1, contrast: 1.8 },
+  ],
+};
