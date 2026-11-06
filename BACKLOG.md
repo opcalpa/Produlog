@@ -1034,20 +1034,28 @@ created: 2026-11-06
 **Underlag från mätningen samma dag (Opus):** finish = gemini-2.5-flash-image ≈ $0,04/bild, ~12 s, 1 MP ut (Pro/2K ≈ 3× pris). Kontrollen `logoDrift` ser färgdrift men INTE att AI:n flyttar/lägger till motiv (den gjorde hela loggor av vår klippta rad). Segmentering och form körs gratis i webbläsaren. Vår deterministiska bild är alltid grunden (skyddsräcke 2).
 **Frågor att döma:** (1) är "struktur först, finish sist" rätt mental modell att sälja och bygga UI kring? (2) Felhantering: regenerera med samma/annan seed, maskad finish (bara ljus utanför loggan, loggan klistras tillbaka från vår bild), kommentar-iterering ("gör hälfliken mattare") som redigeringssteg på AI-bilden, eller styr-val (material, ljus, glans, "behåll exakt"/"fri tolkning")? (3) Kostnadsmodell: krediter per finish, kvot per plan, cache per recept-hash så samma design aldrig betalas två gånger. (4) 3D/vinklar: fler foton per modell med samma recept (zoner per vinkel) vs genererade vinklar — vad är första steget? Läs `specs/kommersiell-modell-2026-11-01.md` (adoption före monetarisering) först.
 **End user:** hon förstår vad hon gör medan hon designar, och får en säljbar produktbild med ett klick, utan att oroa sig för att AI:n förstör kundens logga.
+**Underlag 2026-11-06 (Opus):** läs "Mätt 2026-11-06" på `custom-match-real-goatlane-custom` först — Goatlanes riktiga club-customs är färg per panel + EN crest + tillbehör (innersula, silkespapper, påse, snörbricka), och vår deterministiska bild träffar redan Trump-upplägget utan AI (`jamforelse-trump-tour.png`). Frågan "behövs AI-knappen alls för första säljbara bilden?" bör ställas före frågan om hur den ska felhanteras.
 
 ---
 id: custom-match-real-goatlane-custom
-status: doing
+status: todo
 priority: P1
 tags: [custom, goatlane, eval]
 created: 2026-11-06
-owner: produlog-4c [399bee]
-claimed: 2026-11-06 11:39
 ---
 ## Jämför med en riktig custom-sko från goatlane.com och iterera tills vår bild håller (logga + mönster, kanter, halva motiv)
-Rör: Goatlane Assets/custom-studio-2026-11-06/ (bara bilder)
 **Calle 2026-11-06:** hitta en riktig custom-bild med logga och mönster på goatlane.com (bör vara lätt att hitta), återskapa den i studion ur deras vita grundfoto + klubbens logga, lägg sida vid sida och jobba tills vi är nöjda. Särskilt: halva motiv och mönster som klipps mot kanter (kort `custom-whole-motifs`), hur mönstret möter sömmar och kanter, och vad AI-finishen gör med det. Mät som Trackman-jämförelsen i morse (`Goatlane Assets/custom-studio-2026-11-06/`), spara bilderna där.
 **End user:** Goatlanes säljare ser att studion når samma nivå som deras egna custom-bilder.
+
+### Mätt 2026-11-06 (Opus, produlog-4c)
+**Kortets antagande föll:** goatlane.com visar inga klubb-customs (alla sitemaps genomsökta: inga custom/club/corporate-sidor). De riktiga club-customs finns i Goatlanes förslagsdäck: `Goatlane Assets/TRUMP INTERNATIONAL SCOTLAND ARTWORK.pdf` och Trackman-PDF:en. Plus Calles nya mapp `custom-studio-2026-11-06/Custom Design Patterns/` (Contour Monogram orange/beige, blom-Contour, flaggbrickan i snörningen).
+**Vad en riktig Goatlane-custom ÄR (mätt i däcken + mappen):** (1) färgställning på paneler (navy mocka / grå hälflik), (2) EN crest på ETT ställe (hälsidan på Tour, plösen på Contour), (3) mönstret på innersula, silkespapper, dammpåse, (4) brickor i snörningen. Heltäckande mönster på ovandelen finns bara som (5) tät monogram-panel och (6) stor linjeillustration, och BÅDA klipps mot panelkanten — kanten göms under en söm/överlagd panel. Halva motiv är alltså normalt i riktigt tryck; det som såg billigt ut hos oss var stora glesa loggor i rutnät mot en mjuk maskkant utan söm.
+**Återskapat:** Trump "Tour Classic Design 1" (vit Tour, crest på hälsidan, grå hälflik) i studion ur vårt vita Tour-foto + crest urklippt ur PDF:en: `jamforelse-trump-tour.png` (vänster Goatlane, höger vi). Placering och upplägg träffar. **Glapp, rangordnade:** (a) crestens svarta blir grå och lite mjuk hos oss (loggskiktets skuggning lyfter mörkt bläck; deras är skarpt svart tryck) — verktygsglapp, värt ett kort; (b) hälflikens grå: min färg för kall/mörk mot deras ljusa varma mocka — färgval, inte verktyg; (c) ingen mocka-struktur på hälfliken. Monogrammet går inte att återskapa förrän vi har Goatlanes monogramruta som fil (Custom Goat logo.png är ett foto, ingen ruta) och ett vitt Contour-grundfoto.
+**Påverkar:** `custom-whole-motifs` (byggt som val, rätt för glesa klubbloggor, FEL för tät monogram — standard "på" bara för nya loggmönster, kan behöva bero på täthet) och `custom-strategy-ai-finish-loop` (verktyget bör börja i det Goatlane faktiskt säljer: färg per panel + en crest + tillbehör, inte heltäckande mönster).
+
+### Läge 2026-11-06
+Calles/Fabians dom på jamforelse-trump-tour.png; monogrammet (Contour) kräver Goatlanes monogramruta som fil + ett vitt Contour-grundfoto
+
 
 ---
 id: custom-whole-motifs
