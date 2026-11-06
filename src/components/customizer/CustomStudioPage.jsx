@@ -25,6 +25,7 @@ import useCustomStore from '../../store/useCustomStore';
 import { applyCustomEdition, skuIndexOf, nameIndexOf } from '../../lib/customizer/edition';
 import { emptyHistory, record, undo as undoStep, redo as redoStep } from '../../lib/customizer/history';
 import { hitNodes } from '../../lib/customizer/mask';
+import { maskToPolygon } from '../../lib/customizer/contour';
 import { importStoreAsTable } from '../../lib/feedImport';
 import { liveImagesOf } from '../../lib/imageResolve';
 import { trackActivation, FUNNEL } from '../../lib/activation';
@@ -197,6 +198,7 @@ export default function CustomStudioPage() {
   const viewRendered = useRef(view); viewRendered.current = view;
   const [spaceHeld, setSpaceHeld] = useState(false);
   const [picking, setPicking] = useState(false);
+  const [aiBusy, setAiBusy] = useState(false);
   const [urlOpen, setUrlOpen] = useState(false);
   const [url, setUrl] = useState('');
   const stageRef = useRef(null);
@@ -670,6 +672,35 @@ export default function CustomStudioPage() {
   // A slider drag sends many changes: one undo step per control (same key).
   const setLayer = (id, fields) => patch((r) => { Object.assign(r.layers.find((l) => l.id === id), fields); return r; }, { key: `layer:${id}:${Object.keys(fields).join(',')}` });
   const setZone = (id, fields) => patch((r) => { Object.assign(r.zones.find((z) => z.id === id), fields); return r; }, { key: `zone:${id}:${Object.keys(fields).join(',')}` });
+  /** Kort custom-auto-zones: the clicks → SAM in the browser → an editable outline. */
+  const aiZone = async () => {
+    const z = selZone; const cache = cacheRef.current;
+    if (!z || !cache || aiBusy) return;
+    const pts = z.kind === 'poly'
+      ? (z.pts?.length ? [[z.pts.reduce((a, p) => a + p[0], 0) / z.pts.length, z.pts.reduce((a, p) => a + p[1], 0) / z.pts.length]] : [])
+      : (z.seeds || []);
+    if (!pts.length) { setStatus(s.aiNeedClick); return; }
+    setAiBusy(true);
+    const t0 = performance.now();
+    try {
+      const { segmentAt } = await import('../../lib/customizer/segment');
+      const photo = recipe.photo || '';
+      const key = `${photo.length}:${photo.slice(0, 120)}:${photo.slice(-60)}`;
+      const { mask, width, height } = await segmentAt(cache.base, key, pts, (p) => setStatus(
+        p.phase === 'download' ? s.aiDownloading.replace('{0}', Math.round(p.fraction * 100))
+          : p.phase === 'encode' ? s.aiEncoding : s.aiFinding,
+      ));
+      const poly = maskToPolygon(mask, width, height, pts);
+      trackActivation(FUNNEL.CUSTOM_AI_ZONE, { ok: poly.length >= 3, points: poly.length, ms: Math.round(performance.now() - t0) });
+      if (poly.length < 3) { setStatus(s.aiNothing); return; }
+      patch((r) => { const q = r.zones.find((x) => x.id === z.id); if (q) { q.kind = 'poly'; q.pts = poly; q.aiSeeds = pts.map(([x, y]) => [Math.round(x), Math.round(y)]); } return r; });
+      setStatus(s.aiDone);
+    } catch (e) {
+      console.warn('[custom] AI zone failed', e);
+      trackActivation(FUNNEL.CUSTOM_AI_ZONE, { ok: false, error: String(e?.message || e).slice(0, 80) });
+      setStatus(s.aiFailed);
+    } finally { setAiBusy(false); }
+  };
   const loadExample = () => { logoCanvases.current = {}; patch(() => structuredClone(EXAMPLE_RECIPE)); setSelected(null); setPicking(false); };
   const pickRow = (rowId) => { setPicking(false); navigate(`${base}/custom?row=${encodeURIComponent(rowId)}&via=picker`); };
 
@@ -888,6 +919,14 @@ export default function CustomStudioPage() {
               </div>
               <p className="text-[11px] text-[var(--fg-3)] mb-2 leading-snug">{selZone.kind === 'paint' ? s.paintHint : selZone.kind === 'poly' ? s.polyHint : s.wandHint}</p>
               {selZone.kind === 'wand' && <Slider label={s.tolerance} value={selZone.tolerance ?? 22} min={4} max={80} onChange={(v) => setZone(selZone.id, { tolerance: v })} />}
+              {selZone.kind !== 'paint' && (
+                <div className="mb-2" data-custom-ai-zone>
+                  <button type="button" className="pl-btn pl-btn-sm pl-btn-line w-full" disabled={aiBusy || !((selZone.kind === 'poly' ? selZone.pts : selZone.seeds) || []).length} onClick={aiZone}>
+                    {aiBusy ? s.aiFinding : s.aiFind}
+                  </button>
+                  <p className="text-[10px] text-[var(--fg-3)] mt-1 leading-snug">{s.aiFindHint}</p>
+                </div>
+              )}
               {selZone.kind !== 'paint' && (
                 <label className="flex items-center gap-2 text-[11px] text-[var(--fg-2)] mb-1.5" title={s.brushFixHint}>
                   <input type="checkbox" checked={brushFix} onChange={(e) => setBrushFix(e.target.checked)} data-custom-brush-fix />{s.brushFix}

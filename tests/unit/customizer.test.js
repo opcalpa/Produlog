@@ -253,3 +253,40 @@ describe('ångra/gör om', () => {
     expect(h.past[0]).toEqual({ v: 10 });
   });
 });
+
+import { componentAt, traceOutline, simplifyClosed, maskToPolygon } from '../../src/lib/customizer/contour.js';
+import { polygonMask as polyMask2, maskArea as area2 } from '../../src/lib/customizer/mask.js';
+
+describe('AI-zoner: masken blir en redigerbar kontur', () => {
+  const W = 60; const H = 40;
+  const blob = (x0, y0, x1, y1, m = new Uint8Array(W * H)) => { for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) m[y * W + x] = 255; return m; };
+  it('picks the component the click sits in, else the largest', () => {
+    const m = blob(2, 2, 10, 10); blob(30, 5, 55, 35, m);
+    expect(area2(componentAt(m, W, H, [[5, 5]]))).toBe(81);
+    expect(area2(componentAt(m, W, H, [[20, 20]]))).toBe(26 * 31);
+    expect(componentAt(new Uint8Array(W * H), W, H, [])).toBeNull();
+  });
+  it('traces a rectangle all the way round', () => {
+    const ring = traceOutline(blob(10, 10, 19, 14), W, H);
+    expect(ring.length).toBe(2 * 10 + 2 * 5 - 4);
+    expect(ring[0]).toEqual([10, 10]);
+  });
+  it('simplifies a rectangle to its four corners', () => {
+    const ring = traceOutline(blob(10, 10, 19, 14), W, H);
+    expect(simplifyClosed(ring, 0.5).length).toBe(4);
+  });
+  it('the polygon covers what the AI found (same area, give or take the edge)', () => {
+    // An L-shape: the hard case for a tracer.
+    const m = blob(5, 5, 40, 12); blob(5, 13, 14, 35, m);
+    const poly = maskToPolygon(m, W, H, [[8, 8]]);
+    const back = polyMask2(W, H, poly);
+    const a = area2(m); const b = area2(back);
+    expect(Math.abs(a - b) / a).toBeLessThan(0.12);
+    expect(poly.length).toBeLessThanOrEqual(12);
+  });
+  it('caps the number of points', () => {
+    const m = new Uint8Array(W * H);
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (Math.hypot(x - 30, y - 20) < 17 + 2 * Math.sin(x)) m[y * W + x] = 255;
+    expect(maskToPolygon(m, W, H, [[30, 20]], { maxPts: 10 }).length).toBeLessThanOrEqual(10);
+  });
+});

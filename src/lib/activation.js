@@ -83,6 +83,7 @@ export const FUNNEL = {
   // { fromRow: bool, layers: n }.
   CUSTOM_OPENED: 'produlog_custom_opened',
   CUSTOM_EDITION_SAVED: 'produlog_custom_edition_saved',
+  CUSTOM_AI_ZONE: 'produlog_custom_ai_zone', // "Låt AI hitta hela ytan" {ok, points, ms}
 };
 
 export function trackActivation(event, props = {}) {

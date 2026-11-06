@@ -1,0 +1,79 @@
+// "Låt AI hitta hela ytan" (korten custom-auto-zones + custom-ai-select).
+//
+// SlimSAM (Segment Anything, 77 % pruned) runs IN THE BROWSER via
+// transformers.js: ~14 MB downloaded once (the browser caches it), then 0 kr
+// per click and no key (mätt 2026-11-06: vision encoder q8 8.9 MB + prompt
+// decoder 4.9 MB). The image is encoded once per photo (a second or two), and
+// every set of clicks after that is a fast decode.
+//
+// The library is imported lazily from the CDN, so nobody who never presses
+// the button downloads a byte of it. The answer is a pixel mask; contour.js turns it into
+// an editable outline so the recipe still stores a gesture, not pixels.
+
+const MODEL_ID = 'Xenova/slimsam-77-uniform';
+// Loaded from the CDN at the click, never bundled: the npm build drags a
+// 26.9 MB wasm into dist/, over Cloudflare Pages' 25 MiB per-file limit
+// (mätt 2026-11-06). This self-contained build fetches its wasm from jsDelivr
+// itself. Pinned version: same code every time.
+const LIB_URL = 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.3.2/dist/transformers.min.js';
+
+let loading = null;
+let cached = null; // { key, raw, inputs, emb }
+
+function load(onProgress) {
+  if (!loading) {
+    loading = (async () => {
+      const { SamModel, AutoProcessor, RawImage } = await import(/* @vite-ignore */ LIB_URL);
+      const files = {};
+      const progress_callback = (p) => {
+        if (!onProgress || p.status !== 'progress' || !p.total) return;
+        files[p.file] = [p.loaded, p.total];
+        const vals = Object.values(files);
+        const done = vals.reduce((s, [l]) => s + l, 0); const total = vals.reduce((s, [, t]) => s + t, 0);
+        onProgress({ phase: 'download', fraction: total ? done / total : 0 });
+      };
+      const [model, processor] = await Promise.all([
+        SamModel.from_pretrained(MODEL_ID, { dtype: 'q8', progress_callback }),
+        AutoProcessor.from_pretrained(MODEL_ID),
+      ]);
+      return { model, processor, RawImage };
+    })();
+    loading.catch(() => { loading = null; });
+  }
+  return loading;
+}
+
+/**
+ * Segment the area the points sit in.
+ * @param {ImageData} image  the photo as the studio renders it
+ * @param {string} key       identifies the photo (embeddings are reused per key)
+ * @param {number[][]} points [[x, y], ...] in photo pixels, all "inside"
+ * @returns {Promise<Uint8Array>} a w*h 0/255 mask
+ */
+export async function segmentAt(image, key, points, onProgress) {
+  const { model, processor, RawImage } = await load(onProgress);
+  if (!cached || cached.key !== key) {
+    onProgress?.({ phase: 'encode' });
+    const raw = new RawImage(new Uint8ClampedArray(image.data), image.width, image.height, 4).rgb();
+    const inputs = await processor(raw);
+    const emb = await model.get_image_embeddings(inputs);
+    cached = { key, raw, inputs, emb };
+  }
+  onProgress?.({ phase: 'decode' });
+  const { inputs, emb } = cached;
+  // The point helpers live on the image processor (the processor only forwards some).
+  const ip = processor.image_processor || processor;
+  const input_points = ip.reshape_input_points([points], inputs.original_sizes, inputs.reshaped_input_sizes);
+  const input_labels = ip.add_input_labels([points.map(() => 1)], input_points);
+  const out = await model({ ...emb, input_points, input_labels });
+  const masks = await processor.post_process_masks(out.pred_masks, inputs.original_sizes, inputs.reshaped_input_sizes);
+  const m = masks[0]; // [1, 3, H, W], three candidate masks
+  const [, n, H, W] = m.dims;
+  const scores = out.iou_scores.data;
+  let best = 0;
+  for (let i = 1; i < n; i++) if (scores[i] > scores[best]) best = i;
+  const plane = m.data.subarray(best * H * W, (best + 1) * H * W);
+  const mask = new Uint8Array(W * H);
+  for (let i = 0; i < mask.length; i++) mask[i] = plane[i] ? 255 : 0;
+  return { mask, width: W, height: H, score: scores[best] };
+}
