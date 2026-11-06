@@ -49,8 +49,11 @@ export function storeOriginFromUrl(raw) {
  */
 export const shopifyMetaUrl = (origin) => `${origin}/meta.json`;
 
+/** `&currency=SEK` / `?currency=SEK` när en giltig valutakod ges, annars ''. */
+const currencyParam = (currency, sep) => (/^[A-Z]{3}$/.test(String(currency || '')) ? `${sep}currency=${currency}` : '');
+
 /** Shopifys kundvagn svarar med den valuta butiken just nu VISAR priserna i. */
-export const shopifyCartUrl = (origin) => `${origin}/cart.js`;
+export const shopifyCartUrl = (origin, currency = '') => `${origin}/cart.js${currencyParam(currency, '?')}`;
 
 /**
  * Shopify Markets väljer marknad (och därmed prisvaluta) efter besökarens land,
@@ -124,9 +127,9 @@ export function storeCollectionFromUrl(raw) {
   return sc.kind === 'collection' ? sc.handle : '';
 }
 
-export const shopifyProductsUrl = (origin, limit = 50, collection = '') => (collection
+export const shopifyProductsUrl = (origin, limit = 50, collection = '', currency = '') => (collection
   ? `${origin}/collections/${encodeURIComponent(collection)}/products.json?limit=${limit}`
-  : `${origin}/products.json?limit=${limit}`);
+  : `${origin}/products.json?limit=${limit}`) + currencyParam(currency, '&');
 export const wooStoreProductsUrl = (origin, limit = 50, categoryId = 0) => (categoryId
   ? `${origin}/wp-json/wc/store/v1/products?per_page=${limit}&category=${encodeURIComponent(categoryId)}`
   : `${origin}/wp-json/wc/store/v1/products?per_page=${limit}`);

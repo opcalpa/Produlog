@@ -210,6 +210,23 @@ export async function runStoreCascade({ origin, want = MAX_PRODUCTS, fetchText, 
               notes.push(`currency:refetched:${country}`);
             }
           }
+          // Steg tre (kort `ingest-currency-param-fallback`, mätt 2026-11-06 på
+          // finelittleday.com): cookien gav fortfarande USD, men Shopifys
+          // `?currency=SEK` gav kronpriserna och cart.js bekräftade dem.
+          if (!fixed && timeLeft() > 10_000) {
+            const [r3, cart3] = await Promise.all([
+              fetchText(shopifyProductsUrl(origin, 50, scope, currency), jsonOpts),
+              fetchText(shopifyCartUrl(origin, currency), smallOpts),
+            ]);
+            let json3 = null;
+            try { json3 = r3.ok ? JSON.parse(r3.text) : null; } catch { /* ignore */ }
+            const shown3 = cart3?.ok ? cartCurrency(cart3.text) : '';
+            if (looksLikeShopifyPayload(json3) && shown3 === currency) {
+              all = json3.products;
+              fixed = true;
+              notes.push(`currency:param:${currency}`);
+            }
+          }
           if (!fixed) {
             notes.push(`currency:presentment:${shown}`);
             currency = shown;
