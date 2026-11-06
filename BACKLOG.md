@@ -1179,18 +1179,18 @@ Klart. Zonens kropp har raden "Kanten: Tryckt · Under söm · Mjuk" (förklarin
 
 ---
 id: custom-polish-paste-back
-status: doing
+status: done
 priority: P1
 tags: [custom, ai, polish, guard]
 created: 2026-11-06
-owner: produlog-4c [399bee]
-claimed: 2026-11-06 12:03
 ---
 ## AI-finishen kan inte längre ändra kundens logga eller mönster: zonerna klistras tillbaka ur vår bild efteråt
-Rör: src/components/customizer/*, src/lib/customizer/*, tests (custom)
 **Fable-dom 2026-11-06 (strategikortet §2):** mätt att Gemini ritar om designen (hela loggor av vår klippta rad) och att `logoDrift` bara ser färg. Klistra tillbaka i stället för att kontrollera.
 **Fix:** i `polish.js` efter svaret (redan utfyllt och tillbakaklippt till vår storlek): för varje lager av slag `logo`/`pattern`, ta zonens mask (`cache.zone(z).mask`, eventuellt dilaterad 1 px) och kopiera vår renderade bilds pixlar in i AI-bilden där mask > 0, med maskens kant som alfa. Ren funktion `pasteBack(ours, theirs, masks)` → ny ImageData, testad (pixlar i masken = våra, utanför = deras). `logoDrift` blir en mätning (`produlog_custom_polish_drift`, ej grind). **Copy:** sektionens rubrik "Fotoverklig finish (AI)" → "Putsa ljus och material med AI (tillval)" och förklaringen till "Loggan och mönstret är alltid dina; bara ljuset runt dem ändras. ≈15 s, bara den här bilden skickas." (copywriter-skillen före leverans). Lägg knappen "Prova igen" (nytt svar, en kvotenhet) bredvid "Håll in = före".
 **End user:** hon kan trycka på AI-knappen utan att oroa sig: kundens logga är exakt den hon la dit, vad AI:n än hittar på.
+
+### Läge 2026-11-06 (Opus, produlog-4c)
+Klart och provkört mot Gemini tre gånger på Tour-skon med Pine Hollow-mönstret (bilder `custom-studio-2026-11-06/finish-3…5-*`). **Kortets hypotes räckte inte, mätt:** (1) att klistra tillbaka bara loggans bläck/zonen lämnade AI:ns "kompletterade" översta rad som hela loggor OVANFÖR zonen → dubbelrad (finish-3); (2) AI:n hittade på nya loggor långt bort (hälfliken, kragen) och bytte sulans material till spräckligt (finish-4). **Byggt:** `inkAlpha` (vår bild med/utan logg- och mönsterlager = exakt bläcket), `growMask` (band: mönster 0,6 × motivstorlek runt zonen, logga 12 % av bredden), `inventedMarks` (pixlar utanför märket som AI:n målat i loggans färger där vi hade annat) och `pasteBack`; allt rent och testat i customizer.test.js. `logoDrift` är nu en mätning (`drift`, `invented` i eventet), inte en grind. Copy: "Putsa ljus och material med AI (tillval)", förklaringen säger att loggan och mönstret alltid är hennes, knappen "✨ Putsa ljuset med AI (≈15 s)", omkörning "Prova igen (ett nytt förslag, ≈15 s)", statusraden säger när vi la tillbaka något. **Kvar, ärligt (finish-5):** AI:n hittar fortfarande på detaljer i panelernas EGEN färg (perforering på den navy hälfliken) och ibland material (sulan); de går inte att fånga med färgregeln. Det stöder domen på strategikortet: AI är tillval på hjältebilden, aldrig grunden. Nästa steg om finishen ska leva: skärp prompten i edge `custom-polish` ("ändra ingen del av produktens design, material eller färg; bara ljus och skärpa") och mät igen, eller lägg tillbaka också färglagrens zoner (då återstår nästan bara ljuset på oberörda ytor).
 
 ---
 id: custom-pattern-follow-panel

@@ -24,11 +24,11 @@ import useUiPrefsStore from '../../store/useUiPrefsStore';
 import useCustomStore from '../../store/useCustomStore';
 import { applyCustomEdition, skuIndexOf, nameIndexOf } from '../../lib/customizer/edition';
 import { emptyHistory, record, undo as undoStep, redo as redoStep } from '../../lib/customizer/history';
-import { hitNodes, zoneAtPoint, maskArea } from '../../lib/customizer/mask';
+import { hitNodes, zoneAtPoint, maskArea, growMask, featherMask } from '../../lib/customizer/mask';
 import { maskToPolygon } from '../../lib/customizer/contour';
 import { depthFromGray, normalsFromDepth } from '../../lib/customizer/surface';
-import { requestPolish, logoDrift, DRIFT_LIMIT } from '../../lib/customizer/polish';
-import { nearestAspect, padToAspect } from '../../lib/customizer/paint';
+import { requestPolish, logoDrift, DRIFT_LIMIT, inkAlpha, pasteBack, inventedMarks } from '../../lib/customizer/polish';
+import { nearestAspect, padToAspect, hexToRgb } from '../../lib/customizer/paint';
 import { importStoreAsTable } from '../../lib/feedImport';
 import { liveImagesOf } from '../../lib/imageResolve';
 import { trackActivation, FUNNEL } from '../../lib/activation';
@@ -875,18 +875,42 @@ export default function CustomStudioPage() {
       const sx = answer.naturalWidth / pad.W; const sy = answer.naturalHeight / pad.H;
       const crop = document.createElement('canvas'); crop.width = W; crop.height = H;
       crop.getContext('2d').drawImage(answer, pad.x * sx, pad.y * sy, W * sx, H * sy, 0, 0, W, H);
-      const img = crop;
       const theirs = crop.getContext('2d').getImageData(0, 0, W, H);
       const marked = recipe.layers.filter((l) => !l.hidden && l.kind !== 'color');
       const zonesToCheck = (marked.length ? marked : recipe.layers.filter((l) => !l.hidden)).map((l) => recipe.zones.find((z) => z.id === l.zone)).filter(Boolean);
       const mask = new Uint8Array(W * H);
       for (const z of zonesToCheck) { const m = cache.zone(z).mask; for (let p = 0; p < m.length; p++) if (m[p] > mask[p]) mask[p] = m[p]; }
+      // Measured, no longer a gate: how far the AI moved the mark before we put it back.
       const distance = logoDrift(ours, theirs, mask);
       const drift = distance > DRIFT_LIMIT;
-      setPolish({ key, img, drift, frame, distance: Math.round(distance), forced: false, size: `${answer.naturalWidth}x${answer.naturalHeight}`, model: res.model });
+      // Kort custom-polish-paste-back: the customer's mark is ours, always. Logos come
+      // back where their ink is (with vs. without them); a pattern panel comes back whole,
+      // since the AI "completes" cut motifs past the ink.
+      const bare = await renderDesign(cache, { ...recipe, layers: recipe.layers.filter((l) => l.kind === 'color') }, logoCanvases.current, surfaceRef.current);
+      // Mätt 2026-11-06: the AI drew the cut top row as whole logos ABOVE the zone,
+      // so a band one motif wide around the mark goes back too (soft at its rim).
+      let alpha = inkAlpha(ours, bare);
+      const logoW = Math.max(0, ...recipe.layers.filter((l) => !l.hidden && l.kind === 'logo').map((l) => l.width || 0));
+      if (logoW) alpha = featherMask(growMask(alpha, W, H, Math.round(logoW * 0.12)), W, H, 2);
+      for (const l of recipe.layers) {
+        if (l.hidden || l.kind !== 'pattern') continue;
+        const z = recipe.zones.find((q) => q.id === l.zone); if (!z) continue;
+        const m = featherMask(growMask(cache.zone(z).mask, W, H, Math.round((l.size || 40) * 0.6)), W, H, 2);
+        for (let p = 0; p < m.length; p++) if (m[p] > alpha[p]) alpha[p] = m[p];
+      }
+      // Logos the AI invented elsewhere (in the customer's colours) go too.
+      const pal = [...new Set(Object.values(recipe.logos || {}).flatMap((lg) => lg.palette || []))].map(hexToRgb);
+      const invented = inventedMarks(ours, theirs, alpha, pal);
+      const inventedPx = invented.reduce((n, v) => n + (v ? 1 : 0), 0);
+      if (inventedPx) {
+        const m = featherMask(growMask(invented, W, H, Math.max(6, Math.round(W / 120))), W, H, 2);
+        for (let p = 0; p < m.length; p++) if (m[p] > alpha[p]) alpha[p] = m[p];
+      }
+      const img = canvasOf(pasteBack(ours, theirs, alpha));
+      setPolish({ key, img, drift: false, moved: drift || inventedPx > W * H * 0.0005, invented: inventedPx, frame, distance: Math.round(distance), forced: false, size: `${answer.naturalWidth}x${answer.naturalHeight}`, model: res.model });
       setShowAi(true);
-      trackActivation(FUNNEL.CUSTOM_AI_ZONE, { ok: true, kind: 'polish', drift, frame, distance: Math.round(distance), model: res.model, ms: Math.round(performance.now() - t0) });
-      setStatus(frame ? s.polishFrame : drift ? s.polishDrift : '');
+      trackActivation(FUNNEL.CUSTOM_AI_ZONE, { ok: true, kind: 'polish', drift, invented: inventedPx, frame, distance: Math.round(distance), model: res.model, ms: Math.round(performance.now() - t0) });
+      setStatus(frame ? s.polishFrame : (drift || inventedPx > W * H * 0.0005) ? s.polishPutBack : '');
     } catch (e) {
       console.warn('[custom] polish failed', e);
       setStatus(s.polishFailed);

@@ -96,6 +96,74 @@ export function logoDrift(ours, theirs, mask) {
   return n ? sum / n : 0;
 }
 
+// Kort custom-polish-paste-back: the AI may re-light the product, never redraw
+// the customer's mark. Where our logo/pattern ink sits, our pixels go back on top.
+
+/**
+ * Where the ink is: our render with the logo/pattern layers vs. without them.
+ * Alpha 0..255 rises from `lo` to `hi` (mean channel difference) and is grown
+ * by `grow` px so the antialiased rim of the mark comes back too.
+ */
+export function inkAlpha(withInk, without, { lo = 4, hi = 24, grow = 2 } = {}) {
+  const { width: w, height: h } = withInk;
+  const a = withInk.data; const b = without.data;
+  let out = new Uint8Array(w * h);
+  for (let p = 0, i = 0; p < out.length; p++, i += 4) {
+    const d = (Math.abs(a[i] - b[i]) + Math.abs(a[i + 1] - b[i + 1]) + Math.abs(a[i + 2] - b[i + 2])) / 3;
+    out[p] = d <= lo ? 0 : d >= hi ? 255 : Math.round(((d - lo) / (hi - lo)) * 255);
+  }
+  for (let g = 0; g < grow; g++) {
+    const nx = new Uint8Array(out);
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        const p = y * w + x;
+        let m = out[p];
+        if (x > 0 && out[p - 1] > m) m = out[p - 1];
+        if (x < w - 1 && out[p + 1] > m) m = out[p + 1];
+        if (y > 0 && out[p - w] > m) m = out[p - w];
+        if (y < h - 1 && out[p + w] > m) m = out[p + w];
+        nx[p] = m;
+      }
+    }
+    out = nx;
+  }
+  return out;
+}
+
+/** The AI picture with our pixels put back where alpha says (same size). */
+export function pasteBack(ours, theirs, alpha) {
+  const out = { width: theirs.width, height: theirs.height, data: new Uint8ClampedArray(theirs.data) };
+  const o = ours.data; const d = out.data;
+  for (let p = 0, i = 0; p < alpha.length; p++, i += 4) {
+    const k = alpha[p] / 255;
+    if (!k) continue;
+    d[i] += (o[i] - d[i]) * k; d[i + 1] += (o[i + 1] - d[i + 1]) * k; d[i + 2] += (o[i + 2] - d[i + 2]) * k;
+  }
+  return out;
+}
+
+/**
+ * Marks the AI invented (mätt 2026-11-06: a ghost logo on the heel tab, one on
+ * the collar): pixels outside `alpha` that the AI painted in one of the logo's
+ * colours where our picture had something else. Returns a 0/255 mask to grow
+ * and paste back. `palette` = [[r,g,b], …] from the customer's logos.
+ */
+export function inventedMarks(ours, theirs, alpha, palette, { near = 45, changed = 70 } = {}) {
+  const out = new Uint8Array(alpha.length);
+  if (!palette.length) return out;
+  const o = ours.data; const t = theirs.data;
+  for (let p = 0, i = 0; p < alpha.length; p++, i += 4) {
+    if (alpha[p] > 127) continue;
+    const dr = t[i] - o[i]; const dg = t[i + 1] - o[i + 1]; const db = t[i + 2] - o[i + 2];
+    if (Math.sqrt(dr * dr + dg * dg + db * db) < changed) continue;
+    for (const [r, g, b] of palette) {
+      const er = t[i] - r; const eg = t[i + 1] - g; const eb = t[i + 2] - b;
+      if (Math.sqrt(er * er + eg * eg + eb * eb) < near) { out[p] = 255; break; }
+    }
+  }
+  return out;
+}
+
 /** Above this mean distance in the logo zones the AI changed the customer's mark. */
 export const DRIFT_LIMIT = 38;
 

@@ -432,3 +432,51 @@ describe('kanten: tryckt, under söm, mjuk (custom-edge-treatment)', () => {
   });
 });
 
+import { inkAlpha, pasteBack } from '../../src/lib/customizer/paint.js';
+
+describe('AI-finishen: loggan läggs tillbaka (custom-polish-paste-back)', () => {
+  const W = 10; const H = 4;
+  const img = (fn) => { const d = new Uint8ClampedArray(W * H * 4); for (let p = 0; p < W * H; p++) { const [r, g, b] = fn(p % W, Math.floor(p / W)); d.set([r, g, b, 255], p * 4); } return { width: W, height: H, data: d }; };
+  const bare = img(() => [240, 240, 240]);                              // the panel without the logo
+  const ours = img((x) => (x >= 4 && x <= 5 ? [20, 40, 120] : [240, 240, 240])); // logo in columns 4–5
+  const theirs = img((x) => (x >= 3 && x <= 6 ? [200, 30, 30] : [230, 225, 220])); // AI: re-lit, logo redrawn wider and red
+  it('finds the ink and grows it by a pixel ring', () => {
+    const a = inkAlpha(ours, bare, { grow: 1 });
+    expect(a[1 * W + 4]).toBe(255);
+    expect(a[1 * W + 3]).toBe(255); // grown
+    expect(a[1 * W + 1]).toBe(0);
+  });
+  it('the mark is ours, the light around it is the AI\'s', () => {
+    const out = pasteBack(ours, theirs, inkAlpha(ours, bare, { grow: 0 }));
+    const px = (x) => Array.from(out.data.slice((1 * W + x) * 4, (1 * W + x) * 4 + 3));
+    expect(px(4)).toEqual([20, 40, 120]);  // our logo
+    expect(px(0)).toEqual([230, 225, 220]); // AI light outside
+  });
+});
+
+import { growMask } from '../../src/lib/customizer/mask.js';
+
+describe('AI-finishen: bandet utanför zonen läggs också tillbaka', () => {
+  it('grows a mask by r px in every direction, not further', () => {
+    const W = 12; const H = 12; const m = new Uint8Array(W * H);
+    m[6 * W + 6] = 255;
+    const g = growMask(m, W, H, 2);
+    expect(g[6 * W + 8]).toBe(255); expect(g[4 * W + 6]).toBe(255); expect(g[8 * W + 8]).toBe(255);
+    expect(g[6 * W + 9]).toBe(0); expect(g[3 * W + 6]).toBe(0);
+  });
+});
+
+import { inventedMarks } from '../../src/lib/customizer/paint.js';
+
+describe('AI-finishen: påhittade loggor tas bort', () => {
+  it('flags pixels the AI painted in the logo colours outside our mark, not the re-lit leather', () => {
+    const W = 6; const H = 1;
+    const mk = (cols) => ({ width: W, height: H, data: new Uint8ClampedArray(cols.flatMap((c) => [...c, 255])) });
+    const ours = mk([[240, 240, 240], [240, 240, 240], [31, 58, 95], [240, 240, 240], [240, 240, 240], [240, 240, 240]]);
+    const theirs = mk([[232, 230, 226], [33, 60, 97], [31, 58, 95], [240, 240, 240], [201, 162, 39], [120, 120, 120]]);
+    const alpha = new Uint8Array([0, 0, 255, 0, 0, 0]); // our mark sits at x = 2
+    const out = inventedMarks(ours, theirs, alpha, [[31, 58, 95], [201, 162, 39]]);
+    expect(Array.from(out)).toEqual([0, 255, 0, 0, 255, 0]); // navy ghost + gold ghost; grey change is not a logo colour
+  });
+});
+

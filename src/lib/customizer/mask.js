@@ -153,6 +153,33 @@ export function zoneAtPoint(entries, w, h, x, y) {
   return best;
 }
 
+/**
+ * The mask grown by `r` px (a separable max filter: rows, then columns).
+ * Kort custom-polish-paste-back: the AI "completes" a cut motif past the zone,
+ * so what goes back from our picture is the zone plus a band one motif wide.
+ */
+export function growMask(mask, w, h, r) {
+  if (r <= 0) return mask.slice();
+  const tmp = new Uint8Array(w * h);
+  const out = new Uint8Array(w * h);
+  for (let y = 0; y < h; y++) {
+    const row = y * w;
+    let last = -Infinity; // x of the last pixel ≥ 128 seen
+    const fw = new Int32Array(w).fill(-1);
+    for (let x = 0; x < w; x++) { if (mask[row + x] > 127) last = x; fw[x] = x - last <= r ? 1 : 0; }
+    last = Infinity;
+    for (let x = w - 1; x >= 0; x--) { if (mask[row + x] > 127) last = x; tmp[row + x] = fw[x] || last - x <= r ? 255 : 0; }
+  }
+  for (let x = 0; x < w; x++) {
+    let last = -Infinity;
+    const fw = new Uint8Array(h);
+    for (let y = 0; y < h; y++) { if (tmp[y * w + x]) last = y; fw[y] = y - last <= r ? 1 : 0; }
+    last = Infinity;
+    for (let y = h - 1; y >= 0; y--) { if (tmp[y * w + x]) last = y; out[y * w + x] = fw[y] || last - y <= r ? 255 : 0; }
+  }
+  return out;
+}
+
 /** Number of pixels with alpha > 0. */
 export function maskArea(mask) {
   let n = 0;
