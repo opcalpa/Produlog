@@ -26,7 +26,7 @@ import useSyncStore from './store/useSyncStore';
 import useAppTheme from './hooks/useAppTheme';
 import PanelBoundary from './components/common/PanelBoundary';
 import PendingImportRunner from './components/ingest/PendingImportRunner';
-import { ACTIVE_TEAM_KEY, ACTIVE_CATALOG_KEY, BASE_KEYS, catalogKeyForTeam } from './lib/workspaceKey';
+import { ACTIVE_CATALOG_KEY, BASE_KEYS, catalogKeyForTeam, setActiveTeamId, getTabTeamId } from './lib/workspaceKey';
 
 // Rename every `ws-<oldId>-*` localStorage cache key to `ws-<newId>-*`
 // so stores that already hydrated with the old prefix still find their
@@ -50,18 +50,9 @@ function renameLocalCachePrefix(oldId, newId) {
 // legacy 'default' id from `produlog-workspaces`, or nothing at all, when
 // stores first hydrated. Read whatever it landed on so we can migrate from.
 function resolvePreBootActiveId() {
-  try {
-    const direct = localStorage.getItem(ACTIVE_TEAM_KEY);
-    if (direct) return direct;
-    const legacy = localStorage.getItem('produlog-workspaces');
-    if (legacy) {
-      const parsed = JSON.parse(legacy);
-      return parsed?.activeId || null;
-    }
-  } catch {
-    // ignore
-  }
-  return null;
+  // Flikens låsta varumärke (kort brand-switch-other-tabs): ett byte i en
+  // annan flik får inte peka om den här flikens boot.
+  return getTabTeamId();
 }
 
 const ONBOARDING_DONE_KEY = 'produlog-onboarding-done';
@@ -136,7 +127,7 @@ export default function App() {
             localStorage.removeItem('produlog-workspaces');
             localStorage.removeItem(ONBOARDING_DONE_KEY);
           } catch { /* ignore */ }
-          localStorage.setItem(ACTIVE_TEAM_KEY, activeId);
+          setActiveTeamId(activeId);
           window.location.reload();
           return;
         }
@@ -151,14 +142,14 @@ export default function App() {
           if (preBootId === 'default') {
             renameLocalCachePrefix(preBootId, activeId);
           }
-          localStorage.setItem(ACTIVE_TEAM_KEY, activeId);
+          setActiveTeamId(activeId);
           // Clean up legacy registry key — no longer used.
           localStorage.removeItem('produlog-workspaces');
           window.location.reload();
           return;
         }
         if (!preBootId) {
-          localStorage.setItem(ACTIVE_TEAM_KEY, activeId);
+          setActiveTeamId(activeId);
         }
 
         // Cloud sync — fetch each store_key for the active team. Pass the FULL

@@ -63,10 +63,19 @@ export function setGuestWorkspaceId(id) {
   }
 }
 
-export function getActiveWorkspaceId() {
-  // Demo utan eget varumärke = oprefixat, som alltid. Med ett eget varumärke
-  // bär samma prefix-mekanism gästens brand.
-  if (isDemoContext()) return getGuestWorkspaceId();
+// ── Varumärket hör till fliken ─────────────────────────────────────────────
+//
+// Kort `brand-switch-other-tabs`: ACTIVE_TEAM_KEY delas av alla flikar, men
+// varje flik har sitt varumärkes data i minnet. Lästes nyckeln om vid varje
+// sparning skrev flik A (Fine Little Day) sin tabell in under Goatlanes nyckel
+// så fort flik B bytte till Goatlane — lokalt och till molnet. Därför låser
+// fliken det varumärke den startade med (första lästa värdet) och följer bara
+// sina EGNA byten (setActiveTeamId). Ett byte i en annan flik gäller först när
+// den här fliken laddas om. Inget varumärke ännu (null) låses inte: då finns
+// inget att skydda och bootens första skrivning ska slå igenom.
+let tabTeamId = null;
+
+function readStoredTeamId() {
   try {
     const direct = localStorage.getItem(ACTIVE_TEAM_KEY);
     if (direct) return direct;
@@ -81,6 +90,36 @@ export function getActiveWorkspaceId() {
     // ignore
   }
   return null;
+}
+
+export function getActiveWorkspaceId() {
+  // Demo utan eget varumärke = oprefixat, som alltid. Med ett eget varumärke
+  // bär samma prefix-mekanism gästens brand.
+  if (isDemoContext()) return getGuestWorkspaceId();
+  return getTabTeamId();
+}
+
+// Flikens varumärke (inloggad), oavsett rutt. Låses vid första icke-tomma läsning.
+export function getTabTeamId() {
+  if (!tabTeamId) tabTeamId = readStoredTeamId();
+  return tabTeamId;
+}
+
+// Den här flikens eget byte: skriv den delade nyckeln (nästa omladdning, i
+// vilken flik som helst, startar här) OCH flikens lås.
+export function setActiveTeamId(id) {
+  tabTeamId = id || null;
+  try {
+    if (id) localStorage.setItem(ACTIVE_TEAM_KEY, id);
+    else localStorage.removeItem(ACTIVE_TEAM_KEY);
+  } catch {
+    // storage blockerad — fliken behåller ändå sitt lås
+  }
+}
+
+// Bara för tester: glöm flikens lås (motsvarar en omladdning).
+export function __resetTabTeamIdForTests() {
+  tabTeamId = null;
 }
 
 export function wsKey(baseKey) {

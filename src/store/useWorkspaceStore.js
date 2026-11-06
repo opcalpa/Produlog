@@ -11,7 +11,7 @@
 
 import { create } from 'zustand';
 import { supabase } from '../lib/supabase';
-import { ACTIVE_TEAM_KEY } from '../lib/workspaceKey';
+import { getTabTeamId, setActiveTeamId } from '../lib/workspaceKey';
 import useTableStore from './useTableStore';
 import useCatalogPageStore from './useCatalogPageStore';
 import useProfileStore from './useProfileStore';
@@ -42,20 +42,12 @@ export function maxTeamsForUser(user) {
 const DEFAULT_TEAM_NAMES = new Set(['Min brand', 'Ny brand', 'My brand', 'My Brand', 'My first brand']);
 
 function readActiveIdFromStorage() {
-  try {
-    return localStorage.getItem(ACTIVE_TEAM_KEY) || null;
-  } catch {
-    return null;
-  }
+  // Flikens låsta varumärke, inte den delade nyckeln (kort brand-switch-other-tabs).
+  return getTabTeamId();
 }
 
 function writeActiveIdToStorage(id) {
-  try {
-    if (id) localStorage.setItem(ACTIVE_TEAM_KEY, id);
-    else localStorage.removeItem(ACTIVE_TEAM_KEY);
-  } catch {
-    // ignore
-  }
+  setActiveTeamId(id); // delad nyckel + flikens lås (kort brand-switch-other-tabs)
 }
 
 // The image library lives in IndexedDB, and App's boot hydrate skips /demo

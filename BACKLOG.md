@@ -13721,7 +13721,7 @@ created: 2026-11-05
 
 ---
 id: brand-switch-other-tabs
-status: todo
+status: done
 priority: P1
 tags: [bugfix, dataloss, member, brand]
 created: 2026-11-06
@@ -13730,6 +13730,9 @@ created: 2026-11-06
 **Läst i koden 2026-11-06 (Opus, inför provlänken med Goatlanes logga):** aktivt varumärke ligger i `localStorage['produlog-active-team-id']`, som alla flikar delar. Nycklarna räknas fram vid VARJE sparning (`src/store/useTableStore.js:90` `wsKey(...)` i `persist`), men innehållet ligger kvar i flikens minne. Flik A visar Fine Little Day, flik B byter till Goatlane: nästa ändring i flik A skriver Fine Little Days tabell in under Goatlanes nyckel, lokalt och via `saveStore` till molnet. Ingen `storage`-lyssnare på nyckeln i dag (bara `IngestUndoBar`). Kan vara samma mekanism som Goatlane-överskrivningen 2026-11-05 (kort ovan), inte mätt.
 **Exakt fix (hypotes, mät först):** en `storage`-lyssnare i appskalet: ändras `produlog-active-team-id` i en annan flik → frys sparningen i den här fliken och visa "Du bytte till <varumärke> i en annan flik. Ladda om för att fortsätta här." med en knapp. e2e med två sidor i samma kontext.
 **End user:** den som har två varumärken öppna i två flikar blandar aldrig ihop dem.
+
+### Läge 2026-11-06
+Klart (Opus). Mätt: alla stores räknar nyckeln via `wsKey()` → `getActiveWorkspaceId()`, som läste den delade `localStorage`-nyckeln vid varje anrop; molnet (`cloudStorage.js:38`) tog team-id samma väg. I stället för kortets frys + banner: **varumärket hör till fliken** (`workspaceKey.js` `getTabTeamId`, låses vid första icke-tomma läsning; `setActiveTeamId` = flikens eget byte, skriver den delade nyckeln OCH låset). `useWorkspaceStore` och App-booten läser låset, alla tre bootskrivningarna går via `setActiveTeamId`. Två flikar kan alltså jobba vidare i var sitt varumärke; en omladdning startar i det senast valda. Test `tests/unit/tabTeamId.test.js`. Inte e2e: medlemsflödet kräver inloggning, gästens eget utrymme (`GUEST_WORKSPACE_KEY`) läses fortfarande live (samma risk, bara gäst med två flikar, inte mätt).
 
 ---
 id: custom-product-is-default-area
