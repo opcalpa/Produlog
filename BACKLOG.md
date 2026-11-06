@@ -890,16 +890,22 @@ mockup-zonerna är bildobjekt på specialsidor. PLG: dörren är "Custom-däck" 
 varumärke som har mallen; WOW-grinden gäller inte (inte en förstavy för gästen).
 
 
+### Riktning 2026-11-06 (Calle)
+Bygg ett riktigt bra custom-verktyg: behaga Goatlane FÖRST (vår första ICP-vän), men målet på sikt är ett mångsidigt, universellt verktyg för custom-linjer för alla Produlog-användare (t-shirts, beauty, förpackningar …), och det ska kännas som ett välbyggt SaaS-verktyg. Konsekvens för korten: ingenting i motorn får vara sko-specifikt (zoner, recept, AI-zoner, form och finish är redan generella; bara exemplet och mätningarna är Goatlanes).
+
 ### Läge 2026-11-06
 Studion + custom edition live (f2d362b, 4116a83). Nästa: korten custom-pick-product-first, custom-undo-redo-keys, custom-canvas-zoom, custom-zone-node-edit, custom-zone-brush, custom-ai-select, custom-surface-maps. Jämförelsen till Gustav ej skickad (Calle).
 
 
 ---
 id: custom-auto-zones
-status: todo
+status: done
 priority: P1
 tags: [custom, goatlane, ai]
 created: 2026-11-06
+
+### Läge 2026-11-06 (Opus, produlog-4c)
+Klart (25d17f4), sammanslaget med custom-ai-select. '✨ Låt AI hitta hela ytan runt klicken': zonens klick (eller konturens mittpunkt) → SlimSAM i webbläsaren via transformers.js från jsDelivr (låst 4.3.2) → masken → kontur (`contour.js`: komponenten klicket sitter i, Moore-spårning, Douglas-Peucker, max 60 punkter) → vanlig kontur-zon att rätta punkt för punkt. **Mätt:** modell 14 MB en gång, första klicket ~14 s (laddning + kodning), sedan 0,5 s; 0 kr, ingen nyckel, bilden lämnar aldrig datorn. Goatlanes vita Tour: ETT klick på hälfliken → 13 punkter, IoU 0,75 mot den handritade (sticker ut mot kragen, missar nedtill) = en start att rätta, inte en ersättare. **🔑 npm-paketet drar in en 26,9 MB wasm i dist/ (över CF Pages 25 MiB/fil) → laddas från CDN vid klicket i stället.** Mätning `produlog_custom_ai_zone`. Kvar: ord-varianten ('markera hälfliken') = steg två enligt custom-ai-select.
 ---
 ## Zonerna hittar sig själva: klicka på hälfliken, få hela hälfliken (segmentering i stället för kontur)
 **Mätt 2026-11-06:** på Goatlanes vita Tour skiljer sig mocka (L≈205) och läder (L≈225) för lite för trollstaven; hälfliken fick ritas som en kontur med 20 punkter för hand. Det är engångsjobbet per skofoto, men det är det som avgör om en säljare (inte Fabian) klarar att lägga in en ny modell.
@@ -908,15 +914,29 @@ created: 2026-11-06
 
 ---
 id: custom-ai-polish
-status: todo
+status: done
 priority: P2
 tags: [custom, ai, credits]
 created: 2026-11-06
+
+### Läge 2026-11-06 (Opus, produlog-4c)
+Byggt och live-testat (d462d31) med GEMINI_API_KEY (Calle laddade 200 kr samma dag; gratisnivån har kvot 0 för bildmodeller). Edge `custom-polish` + sektionen 'Fotoverklig finish (AI)' i studion, medlem 40/dygn, gäst 3/dygn. Loggkontroll `logoDrift` (gräns 38) + formatkontroll; Gemini svarar i egna storlekar (896×1152 för '4:5'), vi fyller ut till exakt den och klipper tillbaka (avstånd 43 → 20). **Mätt på Goatlanes Tour med loggmönster:** renare hälflik, tryckt känsla, MEN den gör hela loggor av vår klippta översta rad (designändring som kontrollen inte ser, färgerna stämmer) och tappar upplösning (1 MP) och narv. Bilder: `Goatlane Assets/custom-studio-2026-11-06/finish-*`. Kvar: Fabians dom; prova `gemini-3-pro-image` med imageSize 2K (CUSTOM_POLISH_MODELS) om upplösningen stör; kontrollen bör också jämföra var motiven sitter, inte bara färg.
 ---
 ## Valfri AI-finputs på custom-bilden ("gör den fotoverklig"), med loggkontroll och ångra
 **Calle 2026-11-06:** ok att använda API-krediter för användarna om det blir snyggt. **Research (samma dag):** ingen bildmodell håller en logga pixelexakt (Flux Kontext ≈ 0,04–0,08 USD/bild, Gemini-bild "Nano Banana" ≈ 0,08–0,15 USD, gpt-image/Ideogram samma problem). Därför: den deterministiska bilden är alltid grunden, AI är ett tillval EFTER.
 **Fix:** knapp "Låt AI finputsa ljuset (≈10 s, kostar en kredit)" → edge-funktion `custom-polish` med vår bild + en instruktion att behålla loggans form och färger exakt och bara förbättra ljus/material. Efteråt jämförs loggans område (SSIM eller färgavstånd) mot vår bild; driver loggan visas vår bild med en rad om varför. Alltid "Håll in = före". Kvot per konto (samma mönster som gästkvoten).
 **Blockerat på Calle:** det finns ingen nyckel till en bildmodell i projektet (bara Anthropic, som inte ritar bilder). Skapa konto + nyckel på fal.ai (rekommenderas: både Kontext och Gemini-bild bakom samma nyckel) och lägg den som `FAL_KEY` i Supabase-secrets. Mät först om finputsen syns i Fabians ögon; Goatlanes egna däck är platta i dag.
+
+---
+id: custom-whole-motifs
+status: todo
+priority: P1
+tags: [custom, goatlane, pattern]
+created: 2026-11-06
+---
+## Mönstret visar bara hela motiv: inga halva loggor vid zonens kant (val: "Bara hela motiv")
+**Mätt 2026-11-06 (jämförelse med Gemini-finishen):** vår mönsterlogik klipper loggor mitt itu vid zonens kant (översta och nedersta raden på Tour-sidan), och det är det AI:n "rättade" först av allt. Det ser billigt ut och är deterministiskt fixbart. **Fix:** i `tileCenters` (pattern.js) ett läge `whole: true` som bara behåller rutor vars hela motiv (cirkel med radie size/2) ligger inom zonens mask till ≥ 95 %, plus valfritt att centrera rutnätet i zonen så kanterna blir lika. Reglage i mönsterlagret: "Bara hela motiv" (på som standard för loggmönster). Test: inget motiv skär masken.
+**End user:** klubbens loggmönster ser ut som ett riktigt tryck, inte som en tapet som klipptes vid sömmen.
 
 ---
 id: custom-into-catalog
@@ -941,6 +961,9 @@ created: 2026-11-06
 
 ### Läge 2026-11-06 (Opus)
 Klart, dörr 1 och 2. DESIGN-menyn har *Custom editions* sist (inloggad: under katalogerna; demo: ny liten meny Katalogen + Custom editions, där DESIGN förut bara var klickbar). Radens högerklicksmeny: "Gör en custom edition av den här…" → `/custom?row=<id>&via=row`. Rubriken visar "Custom editions" på /custom. Mätning `produlog_custom_opened {via}`. **Dörr 3 (högerklick på produktkortet i katalogen) är INTE byggd** — kvar som rest; CanvasContextMenu vet i dag inte vilken rad ett kort är. PLG: yta = DESIGN-menyn · gest = högerklick på raden · tillstånd = useCustomStore · mätning = custom_opened. WOW: ingen förstavy fick ett nytt element (en rad i en hovringsmeny + en rad i en högerklicksmeny).
+
+### Läge 2026-11-06 (Opus, produlog-4c)
+Dörr 3 klar (5bb5482): högerklick på produktkortet i katalogeditorn → 'Gör en custom edition av den här…' → `/custom?row=…&via=canvas`. Sitter på kortet i PreviewCards (bara när editorns `onFieldContextMenu` finns, så delningsvyn och PDF:en rörs inte); högerklick på ett FÄLT ger fortfarande fältmenyn, där raden inte finns än (den menyn byggs i CatalogPage.jsx, som produlog-a1 ägde i dag).
 ---
 ## Custom editions hittas: rullgardin under DESIGN, högerklick på raden, högerklick på produktkortet
 **Calle 2026-11-06:** "Custom Editions som dropdown under Design", och högerklick i katalogen på en befintlig produkt → "Add Custom Design". **Fable-dom + mätning:** DESIGN är i dag en knapp rakt till /catalog (`Navigation.jsx:263`). Den blir en rullgardin med två rader, *Katalogen* och *Custom editions* (→ /custom). Knappen själv ändras inte, så ingen förstavy får ett nytt element, bara en andra rad i en meny (WOW-grinden: ersätter inget, viskar). Dörr 2: radens högerklicksmeny i tabellen (`TableRow.jsx`, `contextMenu`) får "Gör en custom edition av den här →" som öppnar /custom med radens huvudbild inläst och ursprungsraden satt (så `custom-into-catalog` vet var den kom ifrån). Dörr 3: samma rad i `CanvasContextMenu` när högerklicket träffar ett produktkort. Ordning: 1 → 2 → 3; tabellen före katalogen, det är där produkterna bor. PLG: yta = DESIGN-menyn · gest = högerklick på produkt · tillstånd = receptstoren · mätning = `custom_opened {via: menu|row|canvas}`.
@@ -961,12 +984,19 @@ created: 2026-11-06
 **End user:** klubbens mönster följer skons rundning i stället för att ligga som ett klistermärke.
 
 
+### Läge 2026-11-06
+Byggt utan FAL_KEY (9eb842a): djupet läses i webbläsaren, reglaget Böj efter formen. Kvar: Fabians/Gustavs dom på bilderna Goatlane Assets/custom-studio-2026-11-06/bojning-*; syns det inte → stryk reglaget, behåll djupet för custom-ai-polish.
+
+
 ---
 id: custom-pick-product-first
-status: todo
+status: done
 priority: P1
 tags: [custom, ui, table, ingest]
 created: 2026-11-06
+
+### Läge 2026-11-06 (Opus, produlog-4c)
+Klart (5bb5482). Tomvyn = sökning i sortimentet (namn/SKU, miniatyr, klick = `?row=…&via=picker`), under den viskar 'eller ladda upp ett foto', 'eller klistra in en produktsida', 'eller prova med en exempelsko'. Panelen: 'Välj ur sortimentet' öppnar samma väljare. **Mätt:** ingest-store lyder INTE produktsidor (`scope:product-page` noteras bara, hela butiken läses) → raden plockas ut på Produktlänkens handtag; finns produkten inte bland de 24 → raden 'Vi hittade inte just den produkten'. Verifierat: goatlane.com/products/the-contour-sand → foto + namn + SKU, Spara som produkt → 'The Contour Sand · Trackman'. Kvar som idé: låt servern lyda produktsidor (Shopify `<url>.js`) så sidan alltid träffar.
 ---
 ## Studion börjar i sortimentet: välj produkt (sök + lista) först, sedan "ladda upp foto" eller "klistra in en produktlänk"
 **Calle 2026-11-06:** custom-produkter ska i första hand utgå från produkter som redan ligger i tabellen. Första valet = dropdown + sök bland Produlogs produkter; sedan Upload photo; sedan URL "precis som katalogimport fast för en enskild produkt".
@@ -975,10 +1005,13 @@ created: 2026-11-06
 
 ---
 id: custom-undo-redo-keys
-status: todo
+status: done
 priority: P1
 tags: [custom, ux, keyboard]
 created: 2026-11-06
+
+### Läge 2026-11-06 (Opus, produlog-4c)
+Klart (5bb5482). `src/lib/customizer/history.js` (ren, testad): hela recept, max 50, samma nyckel inom 600 ms = ett steg (ett reglagesvep, ett drag). Cmd/Ctrl+Z, Cmd+Shift+Z, Ctrl+Y, Delete/Backspace (vald punkt, annars valt lager), Escape (avbryt penseldrag → avmarkera punkt → avmarkera), pilar 1 px / Shift 10 px på logga eller vald punkt. ↶ ↷ i rubriken. Fångar inte i textfält. Cmd+X/C/V på lager ej byggt (bonus enligt kortet; 'Cmd+X' obekräftat med Calle).
 ---
 ## Ångra/gör om och tangenterna i studion: Cmd+Z, Cmd+Shift+Z, Delete, Escape, piltangenter
 **Calle 2026-11-06:** tangentkommandon måste fungera i editorytan, ångra/gör om (Cmd+Z / Cmd+X nämndes).
@@ -987,10 +1020,13 @@ created: 2026-11-06
 
 ---
 id: custom-zone-node-edit
-status: todo
+status: done
 priority: P1
 tags: [custom, ux]
 created: 2026-11-06
+
+### Läge 2026-11-06 (Opus, produlog-4c)
+Klart (5bb5482). Logic-gesten: klick på en punkt = bort (på pointerup, om den inte drogs), drag = flytta, klick på en kant = ny punkt där. Samma för trollstavens klickpunkter (utom kanter). Träffyta 9 skärm-px omräknad per zoom (`hitNodes` i mask.js, testad). Pekaren: pekfinger över punkt, + över kant, och rubrikraden säger vad klicket gör. Verifierat efter zoom 270 %: klicket träffar rätt punkt.
 ---
 ## Konturens punkter går att klicka bort, flytta och lägga till (som automationspunkter i Logic)
 **Calle 2026-11-06:** i klickläget ska man kunna klicka på en redan utritad nod för att sudda ut den, som när han redigerar automation i Logic.
@@ -999,10 +1035,13 @@ created: 2026-11-06
 
 ---
 id: custom-zone-brush
-status: todo
+status: done
 priority: P1
 tags: [custom, ux]
 created: 2026-11-06
+
+### Läge 2026-11-06 (Opus, produlog-4c)
+Klart (5bb5482). Zonslag `paint` ('Måla ytan') + 'Rätta kanten med pensel' ovanpå klick/kontur. Receptet är dragen (`strokes: [{mode, size, softness, pts}]`, `applyStrokes` i mask.js, testad, deterministisk). Lägg till/Sudda + Alt suddar, storlek 4–400 px, mjukhet; cirkeln under pekaren i rätt storlek vid varje zoom; strecket ritas på en egen canvas och rastreras vid pointerup.
 ---
 ## Tredje sättet att göra en zon: måla den med en pensel (storlek + mjuk kant), och sudda med samma pensel
 **Calle 2026-11-06:** ett tredje alternativ till "Klicka på ytan"/"Rita konturen": måla markeringen som i Photoshop, med penselstorlek och mjuk kant, både lägga till och sudda.
@@ -1015,6 +1054,9 @@ status: done
 priority: P2
 tags: [custom, ai]
 created: 2026-11-06
+
+### Läge 2026-11-06 (Opus, produlog-4c)
+Klart som en del av custom-auto-zones (25d17f4), se det kortets Läge. Ord-varianten ('markera hälfliken' i text) är inte byggd.
 ---
 ## AI-hjälp att förstå vad man vill fånga: klicka på hälfliken → hela hälfliken (och "markera hälfliken" i ord)
 **Calle 2026-11-06:** kanske en AI-hjälp för att tolka vad man vill fånga, både i klick- och konturläget.
@@ -1027,6 +1069,9 @@ status: done
 priority: P1
 tags: [custom, ux]
 created: 2026-11-06
+
+### Läge 2026-11-06 (Opus, produlog-4c)
+Klart (5bb5482). Transform på bildens egen ruta (inte sidan): nyp/Cmd+scroll kring pekaren (punkten under pekaren flyttar sig 0 px, mätt), scroll panorerar när inzoomat, mellanslag+dra och mittenknapp panorerar, Cmd+0 = hela bilden, Cmd+/−, och − 100 % + i rubriken (procent av verkliga pixlar, klick = hela bilden). Punkter och penselcirkel behåller skärmstorlek.
 ---
 ## Zooma och panorera bara produktbilden i studion (pinch/Cmd+scroll, mellanslag+drag), inte hela sidan
 **Calle 2026-11-06:** man ska kunna zooma på produktbilden för att rita exakt; i dag zoomar webbläsaren hela sidan. Ska fungera som i katalogen.
@@ -1039,9 +1084,6 @@ priority: P2
 tags: [table, ux, bug]
 created: 2026-11-06
 
-### Läge 2026-11-06 (Opus, produlog-4c)
-Klart (25d17f4), sammanslaget med custom-ai-select. '✨ Låt AI hitta hela ytan runt klicken': zonens klick (eller konturens mittpunkt) → SlimSAM i webbläsaren via transformers.js från jsDelivr (låst 4.3.2) → masken → kontur (`contour.js`: komponenten klicket sitter i, Moore-spårning, Douglas-Peucker, max 60 punkter) → vanlig kontur-zon att rätta punkt för punkt. **Mätt:** modell 14 MB en gång, första klicket ~14 s (laddning + kodning), sedan 0,5 s; 0 kr, ingen nyckel, bilden lämnar aldrig datorn. Goatlanes vita Tour: ETT klick på hälfliken → 13 punkter, IoU 0,75 mot den handritade (sticker ut mot kragen, missar nedtill) = en start att rätta, inte en ersättare. **🔑 npm-paketet drar in en 26,9 MB wasm i dist/ (över CF Pages 25 MiB/fil) → laddas från CDN vid klicket i stället.** Mätning `produlog_custom_ai_zone`. Kvar: ord-varianten ('markera hälfliken') = steg två enligt custom-ai-select.
-
 ### Läge 2026-11-06 (Opus, 2414c52)
 Klart. Escape lyssnas på dokumentet (capture) medan radläget är öppet, så det fungerar även i bildkolumner utan textfält, och DataTables egen Escape (töm markeringen) kör inte på samma tryck. E2e `table-row-edit-esc.spec.js`.
 ---
@@ -1050,12 +1092,9 @@ Klart. Escape lyssnas på dokumentet (capture) medan radläget är öppet, så d
 **End user:** Escape tar henne ur raden direkt, som i Sheets, och det hon skrev finns kvar.
 ---
 id: ur-goatlane-order-form-excel
-status: done
+status: todo
 priority: P3
 tags: [user-research, wholesale, export]
-
-### Läge 2026-11-06 (Opus, produlog-4c)
-Inte byggt, avsiktligt. Kvar blockerat på två saker: en bildmodellnyckel (`FAL_KEY`; segmentering och djup behövde den INTE, de kör i webbläsaren sedan 25d17f4/9eb842a) och kortets mätning (syns finputsen i Fabians ögon?). Djupkartan finns nu i receptet och kan ges till modellen som styrning.
 created: 2026-09-11
 ---
 ## Excelen som följer linesheeten: ÅF fyller i, skickas till fabrik (be om filen)
@@ -1083,11 +1122,8 @@ kategori ur en "Storlekar"-kolumn, summering per flik, köparinfo + villkor ur p
 
 ---
 id: ur-chapter-order-is-publish-date
-status: done
+status: todo
 priority: P2
-
-### Läge 2026-11-06 (Opus, produlog-4c)
-Dörr 3 klar (5bb5482): högerklick på produktkortet i katalogeditorn → 'Gör en custom edition av den här…' → `/custom?row=…&via=canvas`. Sitter på kortet i PreviewCards (bara när editorns `onFieldContextMenu` finns, så delningsvyn och PDF:en rörs inte); högerklick på ett FÄLT ger fortfarande fältmenyn, där raden inte finns än (den menyn byggs i CatalogPage.jsx, som produlog-a1 ägde i dag).
 tags: [user-research, ingest, grouping, wow]
 created: 2026-09-11
 ---
@@ -1108,19 +1144,12 @@ KOLLEKTIONERNA (Tour Classics, Contour, Suede…), inte produkttypen, och katalo
 kollektion butiken lyfter. Navräkningen i `collection-page-from-shop-collection` bär redan signalen.
 
 **Öppen designfråga (inte beslutad):** vad ska öppna katalogen? Kandidatsignaler: kapitlets
-### Läge 2026-11-06
-Byggt utan FAL_KEY (9eb842a): djupet läses i webbläsaren, reglaget Böj efter formen. Kvar: Fabians/Gustavs dom på bilderna Goatlane Assets/custom-studio-2026-11-06/bojning-*; syns det inte → stryk reglaget, behåll djupet för custom-ai-polish.
-
-
 storlek (Sneakers 6 av 24), butikens egen kollektions-/menyordning (finns i sajten, läses inte i dag),
 och ett golv för enprodukts-kapitel (slås ihop, läggs sist, eller får ingen egen sida). Mät innan
 något byggs; `grouping.js#chapterComparator` är platsen.
 
 **I samma import, fixat 2026-09-11:** kapitelrubrikerna var VITT PÅ VITT. nordic-minimal sätter
 `groupHeaderBg #1a1a1a` och härleder vit rubrik ur den, men stilen `rule` målar aldrig bandet.
-
-### Läge 2026-11-06 (Opus, produlog-4c)
-Klart (5bb5482). Tomvyn = sökning i sortimentet (namn/SKU, miniatyr, klick = `?row=…&via=picker`), under den viskar 'eller ladda upp ett foto', 'eller klistra in en produktsida', 'eller prova med en exempelsko'. Panelen: 'Välj ur sortimentet' öppnar samma väljare. **Mätt:** ingest-store lyder INTE produktsidor (`scope:product-page` noteras bara, hela butiken läses) → raden plockas ut på Produktlänkens handtag; finns produkten inte bland de 24 → raden 'Vi hittade inte just den produkten'. Verifierat: goatlane.com/products/the-contour-sand → foto + namn + SKU, Spara som produkt → 'The Contour Sand · Trackman'. Kvar som idé: låt servern lyda produktsidor (Shopify `<url>.js`) så sidan alltid träffar.
 `categoryHeaderTextBg` i CategoryHeader.jsx mäter nu mot det som faktiskt ligger bakom texten;
 ny design-lint-fixture `nordbrenn-nordic-minimal-chapters` (röd utan fixen: kontrast 1:1).
 
@@ -1133,9 +1162,6 @@ created: 2026-09-07
 ---
 ## Gästens dörr skördar nu butikens ord och uppgifter — samma katalog som den inloggade får
 **Roten (mätt 2026-09-07):** `adoptSiteIdentity` — den som skriver brand story, kontaktuppgifter
-
-### Läge 2026-11-06 (Opus, produlog-4c)
-Klart (5bb5482). `src/lib/customizer/history.js` (ren, testad): hela recept, max 50, samma nyckel inom 600 ms = ett steg (ett reglagesvep, ett drag). Cmd/Ctrl+Z, Cmd+Shift+Z, Ctrl+Y, Delete/Backspace (vald punkt, annars valt lager), Escape (avbryt penseldrag → avmarkera punkt → avmarkera), pilar 1 px / Shift 10 px på logga eller vald punkt. ↶ ↷ i rubriken. Fångar inte i textfält. Cmd+X/C/V på lager ej byggt (bonus enligt kortet; 'Cmd+X' obekräftat med Calle).
 och TÄNDER sidorna — hade exakt EN anropare i hela repot: `finishImport`, bara från
 `ImportFromUrlDialog`. Generate-dörren (gästens startsida, /demo, onboardingen) hämtade logga och
 färger själv men aldrig det här. Tre symptom, en rot: ingen story → Brand story-sidan släcktes som
@@ -1148,9 +1174,6 @@ tom av `pruneEmptySpecialPages`, inga kontaktfält → inget kontaktblock på om
    browser-rendering, kan därför aldrig fastna i kön som tar logotypen.
 3. **🔑 Barnet HÅLLER svaret, föräldern SKRIVER det.** Skrivningen sker i `runGenerate`, EFTER
    `generateCatalog` och FÖRE `pruneEmptySpecialPages`. Båda gränserna är fällor, och båda är
-
-### Läge 2026-11-06 (Opus, produlog-4c)
-Klart (5bb5482). Logic-gesten: klick på en punkt = bort (på pointerup, om den inte drogs), drag = flytta, klick på en kant = ny punkt där. Samma för trollstavens klickpunkter (utom kanter). Träffyta 9 skärm-px omräknad per zoom (`hitNodes` i mask.js, testad). Pekaren: pekfinger över punkt, + över kant, och rubrikraden säger vad klicket gör. Verifierat efter zoom 270 %: klicket träffar rätt punkt.
    mätta: `resetForGuest()` nollar profilen mitt i genereringen (allt skrivet före är borta), och
    prune släcker Brand story-sidan som "tom" tills texten finns. Hann klicket före hämtningen
    hämtar föräldern själv, efter genereringen — så en snabb besökare aldrig förlorar berättelsen.
@@ -1163,9 +1186,6 @@ prune redan släckt den. Hela sviten grön (882), e2e på generate-ytan grön.
 
 ⚠️ **Verifieras i prod efter deploy** — dev-servern har ingen `/api`.
 
-
-### Läge 2026-11-06 (Opus, produlog-4c)
-Klart (5bb5482). Zonslag `paint` ('Måla ytan') + 'Rätta kanten med pensel' ovanpå klick/kontur. Receptet är dragen (`strokes: [{mode, size, softness, pts}]`, `applyStrokes` i mask.js, testad, deterministisk). Lägg till/Sudda + Alt suddar, storlek 4–400 px, mjukhet; cirkeln under pekaren i rätt storlek vid varje zoom; strecket ritas på en egen canvas och rastreras vid pointerup.
 ---
 id: wrong-image-column-active-after-import
 status: done
@@ -1178,9 +1198,6 @@ created: 2026-09-07
 URL-importen, behövde aktivera en annan bildkolumn och då funkade bilderna i katalogen, vi måste ju
 kunna ha rätt kolumner aktiverade direkt efter URL import väl."*
 
-
-### Läge 2026-11-06 (Opus, produlog-4c)
-Klart som en del av custom-auto-zones (25d17f4), se det kortets Läge. Ord-varianten ('markera hälfliken' i text) är inte byggd.
 Kortets hjältebild tas ur den FÖRSTA VALDA bildkolumnen (`PreviewCards:113`, hård regel: en
 hjälte per kort). Renderaren gjorde alltså rätt på fel indata. Felet låg i vad som VALDES, och det
 var två oberoende saker:
@@ -1193,9 +1210,6 @@ blev hjälten en cell som ofta bär FLERA URL:er eller är tom — alltså en tr
 bokstavscirkel. Svaret fanns i datat; ingen läste det. **Fixat:** kolumnen med rollen `main` vinner,
 med första bildkolumnen som fallback (hellre en bild än ingen).
 
-
-### Läge 2026-11-06 (Opus, produlog-4c)
-Klart (5bb5482). Transform på bildens egen ruta (inte sidan): nyp/Cmd+scroll kring pekaren (punkten under pekaren flyttar sig 0 px, mätt), scroll panorerar när inzoomat, mellanslag+dra och mittenknapp panorerar, Cmd+0 = hela bilden, Cmd+/−, och − 100 % + i rubriken (procent av verkliga pixlar, klick = hela bilden). Punkter och penselcirkel behåller skärmstorlek.
 **2. Kolumnvalet överlevde från förra varumärket — som INDEX.** `catalogSelectedColumns` är en
 lista med kolumnindex och nollställs ingenstans: inte vid varumärkesbyte, inte vid gästens
 generering. Index 5 i Majas tabell är en helt annan kolumn än index 5 i goatlanes, så valet pekade
@@ -1215,7 +1229,7 @@ som byter ut hela tabellen är stale-men-giltiga index samma fälla. Sync-effekt
 
 ---
 id: collection-page-has-no-harvest
-status: done
+status: todo
 priority: P2
 tags: [ingest, wow]
 created: 2026-09-07
@@ -1241,7 +1255,7 @@ sortimentet under sig är värre än ingen rubrik (samma lärdom som `GUEST_COPY
 
 ---
 id: column-text-display-settings
-status: done
+status: todo
 priority: P2
 tags: [ui, table, ingest]
 created: 2026-09-07
@@ -1339,7 +1353,7 @@ ska bära foton, inte bokstavscirklar.
 
 ---
 id: guest-catalog-missing-story-contact-collection
-status: done
+status: todo
 priority: P1
 tags: [ingest, wow, onboarding]
 created: 2026-09-07
