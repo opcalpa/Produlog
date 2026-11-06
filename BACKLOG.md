@@ -1151,7 +1151,7 @@ Klart: ⧉ på raden, ⌘D, ⌘C/⌘V (lagret i ett ref; ⌘C lämnas åt marker
 
 ---
 id: custom-panel-ia-assets-areas
-status: todo
+status: done
 priority: P1
 tags: [custom, ui, ia, reflektion]
 created: 2026-11-06
@@ -1160,6 +1160,44 @@ created: 2026-11-06
 **Calle 2026-11-06, i sak:** (1) Produktfoto och Kundens logga samlas under EN sektion "Assets": först produktbilden (kanske flera varianter av samma produkt), sedan loggan som ett exempel på nästa asset, och tillåt andra valfria bilder och mönster där. (2) "Ytor som får ändras"/"Areas that may change" låter AI-aktigt; kanske bara "Custom Areas". (3) "Det som läggs på"/"What goes on top" kanske också flyttas: första delen heter Custom Areas, andra "Area Fillings"/"Area Design" eller liknande. (4) Kanske ska fyllningen inte vara en separat sektion alls utan en undernivå under varje Custom Area: först ritar/väljer man ytan, sedan i undernivån vad som ska vara där. Det är bättre än i dag, där man ritar ut och sedan måste hitta sektionen igen längre ned. (5) Vid en sådan flytt behöver grupperade funktioner samlas och döljas mer: "Rita ut / Markera" som ett steg, sedan "Välj mönster" (eller liknande).
 **Att döma (omdömesmodellen):** IA:n (Assets · Areas med fyllning inuti · Spara/AI), namnen på svenska och engelska (copywriter + ui-proffs), vad som händer med lager som ligger över flera zoner och ordningen mellan zoner (lagerordningen är i dag global: "översta raden ritas först"), flera produktbilder per produkt (kopplar till `custom-recipe-per-angle`), och om mönster/valfria bilder är assets (en tile-fil) eller fyllningar. WOW-grinden: tomvyns EN handling. Handarbetsgrinden: inga kontroller försvinner, de flyttar.
 **End user:** hon ritar en yta och väljer direkt vad som ska vara där, på samma ställe, och hittar alla sina bilder på ett ställe.
+
+### Dom 2026-11-06 (Fable 5.1, produlog-4c)
+**Börja i ögonblicket:** Fabian har ett foto och klubbens logga. Hans tanke är "hälfliken navy, loggan på sidan": YTAN är enheten, fyllningen är dess egenskap. Dagens panel delar den tanken i två sektioner långt isär (rita överst, "+ Färg" i en annan sektion, leta igen). Calles punkt 4 är rätt och är samma princip som inspektorn i katalogeditorn (markera objektet → dess inställningar) och husregel 8 (en mekanism per betydelse): **fyllningen bor i ytan.** "Det som läggs på" försvinner som sektion.
+**Panelen, uppifrån (7 → 5 sektioner, alla hopfällda med sammanfattning):**
+1. **Produkten** (EN *Product*): fotot, byt foto, "Läs formen". Sammanfattning: produktens namn ✓. Blir en lista när `custom-recipe-per-angle` ger flera vinklar.
+2. **Bilder** (EN *Images*): allt kunden tar med: logga, mönsterruta, andra bilder. Sammanfattning: antal. Det här är Calles "Assets", men **fotot hör inte hit**: fotot är scenen, inte en ingrediens; att byta det nollställer ytor och lager (`pickPhoto`), och en förstörande handling ska inte stå som rad ett i samma lista som "ladda upp logga". På tomvyn är fotot dessutom den ENDA promotade handlingen (WOW-grinden), och den drunknar som första punkt i "Assets". Vill Calle ändå ha en sektion: fotot som egen rad överst med annan form (stor ruta), loggor/mönster som lista under. Ordet "Assets" faller på mamma-testet på svenska; produktens ord är redan "Bilder" (biblioteket heter så).
+3. **Ytor** (EN *Areas*), "+ Ny yta". Varje rad = en yta, sammanfattningen säger vad som är på den ("Hälflik · navy", "Sidan · logga + mönster"). Markerad yta öppnar sin kropp med två block i beslutsordning: **Ytan** (hur den är ritad: Markera · Rita kontur · Måla, dess 1–2 reglage, "Låt AI hitta hela ytan", Kanten) och **På ytan** (fyllningarna som staplade rader: Färg, Logga, Mönster, "+ Lägg till ▾"). När ytan är ritad fälls Ytan ihop till EN rad ("Kontur · 20 punkter · Tryckt kant") och På ytan är öppen: coach-grammatiken, en nästa sak. Namnen: "Ytor", inte "Custom areas": i studion är varje yta en custom-yta, så ordet tillför inget (tyst varianten vinner), och "Custom-ytor" låter inte svenskt. "Ytor som får ändras"/"Areas that may change" faller för att det beskriver en tillåtelse (systemet pratar), inte tinget. Dagens två ord för samma sak ("zon" i raderna, "ytor" i rubriken) blir ETT: yta/area överallt. Alternativ om Calle vill ha featureordet synligt på engelska: "Custom areas", aldrig på svenska.
+4. **Putsa ljus och material med AI (tillval)**: oförändrad.
+5. **Spara**: "Spara som produkt" + receptet i samma sektion (två handlingar, en rubrik).
+**Data och rendering:** receptet ändras INTE (skyddsräcke 1): lagren är fortfarande en platt lista med `zone`; UI:t grupperar per yta. Ritordningen blir yta-ordning, sedan lagerordning inom ytan; dagens recept får en stabil sortering per yta vid inläsning, och eftersom ytor i praktiken inte överlappar ger det samma pixlar (test: exempelskon före/efter, pixel för pixel). Inom ytan vänds listan till konventionen (översta raden ligger ÖVERST, som i Photoshop/Figma); i dag står "Översta raden ritas först", tvärtom. En logga på två ytor = kopiera (⌘D) + släpp på den andra, finns. Mönster/andra bilder som assets: nyckeln `recipe.logos` behålls (15 referenser, inget värde i att döpa om), varje post får `kind: 'logo'|'tile'|'image'` (saknas = logo); mönsterlagrets motivlista visar alla bilder, inte bara loggan.
+**Hjälptexterna** ("En zon är en del av produkten…", "Översta raden ritas först…") är möbler (dag 50): tomvyn för Ytor säger "Rita första ytan: markera, rita konturen eller måla", resten bakom ⓘ på rubriken. Inget försvinner, allt flyttar (husregel 2, Handarbetsgrinden).
+**Mått före/efter:** sektioner 7 → 5; rubriker + knappar synliga hopfällt 8 → 6; en öppen ytas kropp i dag ≈ 9 reglage + fyllningarna i en annan sektion, efter: 1 rad (Ytan ihopfälld) + fyllningarna på plats. Korten: `custom-panel-areas-with-fills` (P1, bär namnen) och `custom-images-as-assets` (P2). Allt arbetshäst-jobb.
+
+
+---
+id: custom-panel-areas-with-fills
+status: todo
+priority: P1
+tags: [custom, ui, ia]
+created: 2026-11-06
+---
+## Studions panel: Produkten · Bilder · Ytor · Putsa · Spara, och varje yta bär sin fyllning (Ytan + På ytan)
+**Fable-dom 2026-11-06 (`custom-panel-ia-assets-areas`):** fyllningen bor i ytan; "Det som läggs på" försvinner som sektion; ett ord (yta/area) överallt; hjälptexter till tomvy/ⓘ.
+**Fix (CustomStudioPage.jsx, strings.js, example.js, e2e):** (1) sektioner i ordningen Produkten (`secPhoto` → "Produkten"/"Product") · Bilder (`secLogo` → "Bilder"/"Images") · Ytor (`secZones` → "Ytor"/"Areas", `addZone` → "+ Ny yta"/"+ New area") · Putsa (oförändrad) · Spara (produkt + recept i en sektion); "zon" → "yta" i alla strängar (`zone`, `kind`-etiketter, statusrader, `layerLabel`). (2) Ytans rad: namn + sammanfattning av fyllningarna ("Hälflik · navy", "Sidan · logga + mönster"), chevron, `data-custom-area`. (3) Ytans kropp = två `<details>`-block: **Ytan** (`data-custom-area-shape`: namnfält, Markera/Rita kontur/Måla, tolerans/pensel, "Låt AI hitta hela ytan", Kanten) som fälls ihop automatiskt till en rad när ytan har ≥ 3 punkter/ett drag, och **På ytan** (`data-custom-area-fills`: lagerraderna som hör till ytan, varje rad med sin kropp under sig när den är vald, "+ Lägg till ▾" med Färg · Logga · Mönster). Lagrets "Zon"-select finns kvar inne i lagerkroppen (flytta till annan yta). (4) Ordning: `renderDesign` ritar i yta-ordning, sedan lagerordning inom ytan; `normalizeRecipe()` (ren, i compose.js) sorterar befintliga lager stabilt per yta vid inläsning; listan inom ytan visas med översta raden överst (↑/↓ byter plats i samma riktning). Test: exempelskons pixlar identiska före/efter normalisering. (5) Tomvyer: Ytor utan ytor → "Rita första ytan: markera, rita konturen eller måla." som enda text; `zonesHint`/`layersHint` → ⓘ på rubriken. (6) E2e: byt selektorer till `data-custom-area*`, behåll flödena. Räkna synliga element före/efter i kortets Läge.
+**PLG:** ytan = Ytor; gesten = "+ Lägg till ▾" inne i ytan; tillstånd = receptet; mätning = `produlog_custom_fill_added` {kind}.
+**End user:** hon ritar en yta och lägger färg, logga eller mönster på den på samma ställe, utan att leta längre ned i panelen.
+
+---
+id: custom-images-as-assets
+status: todo
+priority: P2
+tags: [custom, assets, pattern]
+created: 2026-11-06
+---
+## Bilder: logga, mönsterruta och andra bilder på ett ställe, och mönstret kan vara vilken bild som helst
+**Fable-dom 2026-11-06 (`custom-panel-ia-assets-areas`):** Calles "Assets" minus fotot. Nyckeln `recipe.logos` behålls.
+**Fix:** varje post i `recipe.logos` får `kind: 'logo'|'tile'|'image'` (saknas = `logo`); "Ladda upp" i Bilder frågar inte om sort, den gissar (kvadratisk + liten = tile, annars logo) och sorten går att byta på raden (ett ord, klick = byt). Loggtvätten (`keyOutBackground`, `trimTransparent`) körs bara för `logo`. Mönsterlagrets motivlista: alla bilder i Bilder + de generiska (ränder, rutor…), inte bara "Loggan". Ett "+ Logga" i en yta utan bilder öppnar uppladdningen direkt (koppla före skapa). Palettförslagen hämtas från alla bilder.
+**End user:** klubbens tartan eller Goatlanes egen monogramruta laddas upp en gång och läggs som mönster på vilken yta som helst.
 
 ---
 id: custom-multiselect-align
