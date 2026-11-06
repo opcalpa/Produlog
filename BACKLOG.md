@@ -13768,7 +13768,7 @@ Klart (Opus). `addZone` → `kind: 'paint'`, knappraden Måla grovt · Rita kont
 
 ---
 id: custom-ai-snap-edge
-status: todo
+status: done
 priority: P1
 tags: [custom, ai, ux, goatlane]
 created: 2026-11-06
@@ -13785,3 +13785,6 @@ Byggt och live (Opus): knappen "✨ Låt AI dra kanten exakt längs sömmen" på
 ### Läge 2026-11-06
 IoU 0,73 mot handritade hälfliken (mål 0,9): en stump av kragens vaddering följer med
 
+
+### Läge 2026-11-07
+Klart (Opus), mätt i studion på exempelskon. (1) **`input_boxes` gör ingenting** i transformers.js 4.3.2 SlimSAM: identiska masker med och utan ruta, ruta utan punkter kraschar. Spåret dött. (2) Kragremsan var SAM som ser kanter, inte material: `colourAgreement` (mask.js) behåller bara pixlar inom Lab-avstånd 6 (ljushet halv vikt) från målningens mediankärna; tar det bort > 25 % är målningen flerfärgad och svaret lämnas orört (sidopanelen: 100 % behållet). IoU mot handritade hälfliken klippt till skons kontur: 0,78 → 0,87 (mask), 0,76 → 0,85 (kontur), tre olika slarvmålningar. (3) **Bugg hittad på vägen:** spärren "< 40 % av målningen kvar = behåll målningen" slog till på varje realistisk slarvmålning (standardpenseln: 34k px målat över en flik på 10,5k = 31 %), så knappen svarade "ingen tydlig kant" just när den behövdes. Sänkt till 10 %. Hela flödet i studion (6 penseldrag → knappen): kontur med 17 punkter, IoU 0,83 mot den handritade, kragen ute. Kvar till 0,9 är 2–4 px band längs skons silhuett (vänster) och en hack vid en fläck i mockan; den handritade referensen går själv utanför skon där. **Inte mätt:** Calles navy-sidopanel (inget sådant foto i repot). Mätningen får `colourKept`/`colourCut`.

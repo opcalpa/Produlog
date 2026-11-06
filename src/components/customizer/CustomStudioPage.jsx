@@ -27,7 +27,7 @@ import useWorkspaceStore from '../../store/useWorkspaceStore';
 import { getActiveWorkspaceId } from '../../lib/workspaceKey';
 import { applyCustomEdition, skuIndexOf, nameIndexOf } from '../../lib/customizer/edition';
 import { emptyHistory, record, undo as undoStep, redo as redoStep } from '../../lib/customizer/history';
-import { hitNodes, zoneAtPoint, growMask, featherMask, snapPrompt } from '../../lib/customizer/mask';
+import { hitNodes, zoneAtPoint, growMask, featherMask, snapPrompt, colourAgreement } from '../../lib/customizer/mask';
 import { maskToPolygon } from '../../lib/customizer/contour';
 import { depthFromGray, normalsFromDepth } from '../../lib/customizer/surface';
 import { requestPolish, logoDrift, DRIFT_LIMIT, inkAlpha, pasteBack, inventedMarks, keepColour } from '../../lib/customizer/polish';
@@ -902,6 +902,11 @@ export default function CustomStudioPage() {
           : p.phase === 'encode' ? s.aiEncoding : s.aiFinding,
       ), [...pos.map(() => 1), ...neg.map(() => 0)], brushMask);
       for (let p = 0; p < mask.length; p++) if (!(limit[p] > 127)) mask[p] = 0;
+      // Same material only: a neighbouring part in another colour (the beige
+      // collar next to the white heel tab) goes, unless the painting itself is
+      // several colours (then the cut is called off).
+      const agree = colourAgreement(cache.base, mask, brushMask);
+      if (agree.applied) mask.set(agree.mask);
       // Thin spurs (the padded collar strip next to the heel tab, mätt 2026-11-06)
       // go: shrink and grow back by ~0.5 % of the short side.
       const r = Math.max(2, Math.round(Math.min(W, H) * 0.005));
@@ -909,11 +914,14 @@ export default function CustomStudioPage() {
       const eroded = growMask(inv, W, H, r); for (let p = 0; p < eroded.length; p++) eroded[p] = eroded[p] ? 0 : 255;
       const opened = growMask(eroded, W, H, r);
       for (let p = 0; p < mask.length; p++) mask[p] = mask[p] && opened[p] ? 255 : 0;
-      // Too little left of what was painted = the AI disagreed; keep the painting.
+      // Almost nothing left of what was painted = the AI found no part there;
+      // keep the painting. 10 %, not 40 %: a rough painting with the default
+      // brush is ~3× the part it covers (heel tab 10.5k px under 34k painted,
+      // mätt 2026-11-07), and 40 % threw away exactly that case.
       let got = 0; let painted = 0;
       for (let p = 0; p < mask.length; p++) { if (mask[p]) got++; if (brushMask[p] > 127) painted++; }
-      const poly = got > painted * 0.4 ? maskToPolygon(mask, width, height, pos) : [];
-      trackActivation(FUNNEL.CUSTOM_AI_ZONE, { ok: poly.length >= 3, prompt: 'brush', points: poly.length, ratio: painted ? +(got / painted).toFixed(2) : 0, ms: Math.round(performance.now() - t0) });
+      const poly = got > painted * 0.1 ? maskToPolygon(mask, width, height, pos) : [];
+      trackActivation(FUNNEL.CUSTOM_AI_ZONE, { ok: poly.length >= 3, prompt: 'brush', colourKept: +agree.kept.toFixed(2), colourCut: agree.applied, points: poly.length, ratio: painted ? +(got / painted).toFixed(2) : 0, ms: Math.round(performance.now() - t0) });
       if (poly.length < 3) { setStatus(s.aiKeptPaint); return; }
       patch((r) => { const q = r.zones.find((x) => x.id === z.id); if (q) { q.kind = 'poly'; q.pts = poly; q.strokes = []; q.aiFrom = 'brush'; } return r; });
       setStatus(s.aiDone);

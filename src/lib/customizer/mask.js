@@ -422,3 +422,65 @@ export function snapPrompt(brush, w, h, product = null, { inset = 0.02, margin =
   const nstep = Math.max(1, Math.ceil(neg.length / maxNeg));
   return { pos: keepPos, neg: neg.filter((_, i) => i % nstep === 0).slice(0, maxNeg), limit };
 }
+
+// ── Colour agreement (kort custom-ai-snap-edge) ────────────────────────────
+// SAM sees edges, not "the same material". On Goatlane's white Tour it let a
+// strip of the beige padded collar ride along with the heel tab (mätt
+// 2026-11-06: IoU 0,77 → 0,87 against the hand-drawn tab when the strip goes,
+// collar visibly gone). So after SAM: keep only pixels whose colour lies close
+// to the median colour of the painted interior. If that removes much of the
+// answer, the painted part is several colours (a print, a two-tone panel) and
+// the answer is returned untouched.
+
+function srgbToLab(r, g, b) {
+  const f = (c) => { c /= 255; return c > 0.04045 ? ((c + 0.055) / 1.055) ** 2.4 : c / 12.92; };
+  const R = f(r); const G = f(g); const B = f(b);
+  const k = (t) => (t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116);
+  const x = k((R * 0.4124 + G * 0.3576 + B * 0.1805) / 0.95047);
+  const y = k(R * 0.2126 + G * 0.7152 + B * 0.0722);
+  const z = k((R * 0.0193 + G * 0.1192 + B * 0.9505) / 1.08883);
+  return [116 * y - 16, 500 * (x - y), 200 * (y - z)];
+}
+
+/**
+ * @param {{width:number,height:number,data:Uint8ClampedArray}} img the photo
+ * @param {Uint8Array} mask  the AI's answer (0/255)
+ * @param {Uint8Array} brush the rough painting (its shrunk interior gives the colour)
+ * @param {{ maxDelta?: number, minKeep?: number, inset?: number }} [opts]
+ *   maxDelta: Lab distance with lightness at half weight (shading on one
+ *   material varies more in L than in hue); minKeep: below this share kept,
+ *   the cut is called off.
+ * @returns {{ mask: Uint8Array, kept: number, applied: boolean }}
+ */
+export function colourAgreement(img, mask, brush, { maxDelta = 6, minKeep = 0.75, inset = 0.02 } = {}) {
+  const { width: w, height: h, data } = img;
+  const outside = new Uint8Array(brush.length);
+  for (let p = 0; p < brush.length; p++) outside[p] = brush[p] > 127 ? 0 : 255;
+  const shrunk = growMask(outside, w, h, Math.max(1, Math.round(Math.min(w, h) * inset)));
+  const labs = new Float32Array(mask.length * 3);
+  const Ls = []; const As = []; const Bs = [];
+  let total = 0;
+  for (let p = 0; p < mask.length; p++) {
+    if (!mask[p]) continue;
+    total++;
+    const c = srgbToLab(data[p * 4], data[p * 4 + 1], data[p * 4 + 2]);
+    labs[p * 3] = c[0]; labs[p * 3 + 1] = c[1]; labs[p * 3 + 2] = c[2];
+    if (!shrunk[p]) { Ls.push(c[0]); As.push(c[1]); Bs.push(c[2]); }
+  }
+  if (!total) return { mask, kept: 0, applied: false };
+  if (!Ls.length) { // thin painting: the whole answer gives the colour
+    for (let p = 0; p < mask.length; p++) if (mask[p]) { Ls.push(labs[p * 3]); As.push(labs[p * 3 + 1]); Bs.push(labs[p * 3 + 2]); }
+  }
+  const med = (a) => { a.sort((x, y) => x - y); return a[a.length >> 1]; };
+  const mL = med(Ls); const mA = med(As); const mB = med(Bs);
+  const out = new Uint8Array(mask.length);
+  let kept = 0;
+  for (let p = 0; p < mask.length; p++) {
+    if (!mask[p]) continue;
+    const d = Math.hypot((labs[p * 3] - mL) * 0.5, labs[p * 3 + 1] - mA, labs[p * 3 + 2] - mB);
+    if (d <= maxDelta) { out[p] = 255; kept++; }
+  }
+  const share = kept / total;
+  if (share < minKeep) return { mask, kept: share, applied: false };
+  return { mask: out, kept: share, applied: true };
+}

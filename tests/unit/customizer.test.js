@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { magicWand, polygonMask, featherMask, maskBounds, maskArea, zoneMask, applyStrokes, brushCoverage, hitNodes } from '../../src/lib/customizer/mask.js';
+import { magicWand, polygonMask, featherMask, maskBounds, maskArea, zoneMask, applyStrokes, brushCoverage, hitNodes, colourAgreement } from '../../src/lib/customizer/mask.js';
 import { emptyHistory, record, undo, redo, HISTORY_LIMIT } from '../../src/lib/customizer/history.js';
 import { luminance, zoneShading, paintLayer, hexToRgb, rgbToHex } from '../../src/lib/customizer/paint.js';
 import { keyOutBackground, trimTransparent, logoPalette } from '../../src/lib/customizer/logo.js';
@@ -554,5 +554,33 @@ describe('snapPrompt: a rough painting becomes a SAM prompt that can only refine
     const w = 200; const h = 200; const brush = new Uint8Array(w * h);
     for (let y = 60; y < 140; y++) for (let x = 60; x < 140; x++) brush[y * w + x] = 255;
     expect(snapPrompt(brush, w, h, new Uint8Array(w * h)).neg).toEqual([]);
+  });
+});
+
+describe('colourAgreement (kort custom-ai-snap-edge)', () => {
+  // 40×20: left half white "suede", right half beige "collar".
+  const W = 40; const H = 20;
+  const img = { width: W, height: H, data: new Uint8ClampedArray(W * H * 4) };
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const i = (y * W + x) * 4; const beige = x >= 20;
+    img.data[i] = beige ? 205 : 222; img.data[i + 1] = beige ? 190 : 220; img.data[i + 2] = beige ? 160 : 216; img.data[i + 3] = 255;
+  }
+  const rect = (x0, x1) => { const m = new Uint8Array(W * H); for (let y = 0; y < H; y++) for (let x = x0; x < x1; x++) m[y * W + x] = 255; return m; };
+
+  it('drops a strip of another colour that rode along', () => {
+    const answer = rect(0, 26); // white tab + 6 px of beige collar
+    const brush = rect(0, 18);
+    const { mask, applied } = colourAgreement(img, answer, brush, { inset: 0.05 });
+    expect(applied).toBe(true);
+    expect(mask[5 * W + 10]).toBe(255);
+    expect(mask[5 * W + 23]).toBe(0);
+  });
+
+  it('leaves a painted two-colour part alone', () => {
+    const answer = rect(0, 40);
+    const brush = rect(0, 40);
+    const { mask, applied } = colourAgreement(img, answer, brush, { inset: 0.05 });
+    expect(applied).toBe(false);
+    expect(mask).toBe(answer);
   });
 });
