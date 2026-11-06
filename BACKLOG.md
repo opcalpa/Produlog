@@ -16,6 +16,8 @@ TVÅ HÅRDA SKYDDSRÄCKEN (gäller alla agent-kort nedan):
 
 ## ▶ OPUS-SVEPET — beslutat på Fable 2026-11-05 kväll, byggs i ett svep i nästa session (arbetshästen)
 
+**✅ KLART 2026-11-06 natt (Opus, produlog-4c): alla tio live och prodverifierade** (a944e7f, d14f3af, da14ee5, 925aa11, e6e3d1b, 2a591ad, 8c9ad39; hela e2e-sviten 166/167 grön, den sista lagad i 2a591ad; design-lint 13/13; conductor 31/31). Avvikelser från recepten: kategorirubrikens kropp har 18 reglage mot Fables mål på 16 (de sju miniatyrerna, tre växlar, fyra grupper och Dölj räknas, se testet). För att nå 16 måste Tunna kapitel flytta in i Presentation. Smulorna visar de yttre leden som "…" för att det valda inte ska klippas i 280 px. Tomläget med trappan syns bara när man själv öppnar Inspektorn, eftersom auto-läget fäller ihop den utan markering. Om den ska stå öppen tomt är det en egen fråga (Fable). Fynd på vägen: Try this-rutan flyter över Produktinfo i sidomenyn och fångar klick (e2e tystar den, men riktiga användare möter den).
+
 Allt nedan är DÖMT: varje kort har mätning + exakt fix i sin body. Läs kortet, inte den här listan, innan första kodraden (korten är hypoteser, mät först: reference_cards_are_hypotheses). Paxa varje kort med `paxning.mjs paxa` innan du börjar på det. Ordningen är beslutsordning: buggar som syns i katalogen först, sedan det Calle saknar, sedan städningen.
 
 1. `table-section-air-is-painted` (P1, bugg) — grå bar + linje ovanför kapitelbandet i tabellmallen. PreviewTable.jsx.
@@ -31,9 +33,35 @@ Allt nedan är DÖMT: varje kort har mätning + exakt fix i sin body. Läs korte
 
 **Gemensamt för 2, 4, 6–9:** vakten är `tests/e2e/inspector-text-body.spec.js` (räkneskriptet med `checkVisibility()`; Chrome ger innehåll i en STÄNGD details höjd). Lägg ett fall per kropp. Öppet läge minns i `useUiPrefsStore.inspectorOpenSections`. UI-ändring av en kontroll → HELA e2e-sviten före push (feedback_full_e2e_before_push), sedan prodverifiering i Chrome :9003.
 
-**Väntar på Calle, inte på Opus:** migreringen `supabase/migrations/20261105220000_share_events_door_pdf.sql` (pdf_download + door_click i share_events). Tills den körts sväljs delningsvyns två nya händelser tyst. Kör: `supabase db push --linked` i Produlog-roten.
+**Migreringen `20261105220000_share_events_door_pdf.sql` är körd i prod** (Calle 2026-11-05 kväll, verifierad av produlog-45: CHECK-villkoret har pdf_download + door_click). Men `supabase db push` fungerar inte förrän historiken lagats, se kort `db-migration-history-repair`.
 
 **Inte i svepet:** `insp-format-right-click` (P4, mät först), `catalog-bg-follows-product-images` (P2, kräver serversampling), `share-hover-second-image` (P4), `outreach-link-which-one` (läsdatum: tio mejl).
+
+## ▶ FYND FRÅN produlog-45 2026-11-05
+
+---
+id: db-migration-history-repair
+status: todo
+priority: P2
+tags: [infra, supabase]
+created: 2026-11-05
+---
+## Migreringshistoriken i prod och mappen har glidit isär åt två håll
+**Mätt av produlog-45 2026-11-05:** två versioner (`20260824195658`, `20260825062253`) finns bara i prods historik, och fem lokala filer (augusti + november) är körda via `db query` men aldrig bokförda som applied. Därför vägrar `supabase db push`.
+**Fix:** `supabase migration repair --status applied <de fem>` och bestäm om de två prod-versionerna ska hämtas hem (`db pull`) eller märkas `reverted`. Kontrollera med `supabase migration list --linked` att lokalt och prod står i takt. Kräver Calle (skrivning mot prod).
+**End user:** inget syns. Men nästa databasändring kan inte skickas ut med ett kommando förrän det här är lagat, och då slinker en ändring lätt förbi.
+
+---
+id: share-link-is-frozen-snapshot
+status: todo
+priority: P2
+tags: [share, ui, honesty]
+created: 2026-11-05
+---
+## Varje Publicera skapar en ny länk, men texten säger att länken visar senaste data
+**Mätt 2026-11-05:** `publishCatalog` gör alltid insert, så den länk som redan skickats ut står kvar på det gamla läget. UI-texten "Länken visar din senast publicerade data" stämmer inte. Björk-länken i outreachmejlet visade 11 sidor medan PDF:en visade 8. Se sista stycket i `specs/tunna-kapitel-dom-2026-11-05.md`.
+**Fix (välj en):** (a) uppdatera senaste länken för samma katalog (`updateShareSettings(id, …, true)` finns redan, men bara `published` i sessionen når den, så id:t måste kunna hittas per katalog), eller (b) skriv texten som det är: "Varje publicering ger en ny länk. Gamla länkar visar det som gällde då."
+**End user:** en länk hon redan mejlat till en kund ska visa det hon menar, eller så ska hon veta att hon måste skicka den nya.
 
 ## ▶ OUTREACHENS IMPORT 2026-11-05 — en kollektionslänk ska ge kollektionen
 
@@ -178,6 +206,10 @@ R0 live som andelsregel (60 %). Prodprov: toteme live 62,5 % vid 3/rad → 10 si
 
 ### Läge 2026-11-05
 Tre rader per sida live (93bbd65), Björk 7→6 produktsidor. Kvar för Calle: ensam sista produkt i ett kapitel (Collabs 10:e) + tomrum före kapitelbyte. R0-frågan (andel vs sidor) står kvar.
+
+
+### Läge 2026-11-06
+R1′ (band först vid tre rader) byggd och live i 6e659f1, prodprovad på Drakenberg: med bildformat 1:1 blev 3 halvtomma produktsidor 2 fyllda (17 produkter: 10 + 7), Björk oförändrad 4. Kvar ur domen i specs/tunna-kapitel-dom-2026-11-05.md: (a) ingen innehållsförteckning när produktsidorna är högst två (kräver sidantalet efter första renderingen, inte vid seed); (b) Drakenberg fick aldrig 3-rader-regeln (fitRows) eftersom den importerades före den: befintliga kataloger behöver ett sätt att få den, t.ex. en knapp 'Gör katalogen tätare'. För in domen i kortets text och ta bort spec-filen när kortet stängs.
 
 
 ---
@@ -12597,7 +12629,7 @@ Calle 2026-11-05: Björk & Berries visar förpackningen vid hovring. Går inte i
 
 ---
 id: inspector-layer-ladder
-status: todo
+status: done
 priority: P2
 tags: [ui, inspector, reflektion]
 created: 2026-11-05
@@ -12737,7 +12769,7 @@ Raden under Bara detta är byggd och live (ee9437d). Högerklicksvalet byggdes i
 
 ---
 id: sidebar-group-by-back
-status: todo
+status: done
 priority: P2
 tags: [ui, sidebar, grouping, reflektion]
 created: 2026-11-05
@@ -12754,7 +12786,7 @@ created: 2026-11-05
 
 ---
 id: insp-card-text-lies-in-table
-status: todo
+status: done
 priority: P1
 tags: [bugfix, inspector, ui-proffs]
 created: 2026-11-05
@@ -12767,7 +12799,7 @@ created: 2026-11-05
 
 ---
 id: insp-table-surface-is-a-wall
-status: todo
+status: done
 priority: P1
 tags: [ui, inspector, ui-proffs, i18n]
 created: 2026-11-05
@@ -12780,7 +12812,7 @@ created: 2026-11-05
 
 ---
 id: insp-section-body-declutter
-status: todo
+status: done
 priority: P2
 tags: [ui, inspector, ui-proffs]
 created: 2026-11-05
@@ -12795,7 +12827,7 @@ created: 2026-11-05
 
 ---
 id: insp-contact-fields-fold
-status: todo
+status: done
 priority: P2
 tags: [ui, inspector, ui-proffs]
 created: 2026-11-05
@@ -12808,7 +12840,7 @@ created: 2026-11-05
 
 ---
 id: insp-helpers-to-title-sweep
-status: todo
+status: done
 priority: P2
 tags: [ui, inspector, ui-proffs]
 created: 2026-11-05
@@ -12821,7 +12853,7 @@ created: 2026-11-05
 
 ---
 id: insp-page-groups-remember-open
-status: todo
+status: done
 priority: P3
 tags: [ui, inspector, ui-proffs]
 created: 2026-11-05
@@ -12832,7 +12864,7 @@ created: 2026-11-05
 
 ---
 id: table-section-air-is-painted
-status: todo
+status: done
 priority: P1
 tags: [bugfix, catalog, table, grouping]
 created: 2026-11-05
@@ -12847,7 +12879,7 @@ created: 2026-11-05
 
 ---
 id: table-chapter-above-headers
-status: todo
+status: done
 priority: P2
 tags: [catalog, table, grouping, reflektion]
 created: 2026-11-05
