@@ -1024,7 +1024,7 @@ Byggt och live-testat (d462d31) med GEMINI_API_KEY (Calle laddade 200 kr samma d
 
 ---
 id: custom-strategy-ai-finish-loop
-status: todo
+status: done
 priority: P1
 tags: [custom, reflektion, strategi, ai, credits]
 created: 2026-11-06
@@ -1037,6 +1037,89 @@ created: 2026-11-06
 **Underlag 2026-11-06 (Opus):** läs "Mätt 2026-11-06" på `custom-match-real-goatlane-custom` först — Goatlanes riktiga club-customs är färg per panel + EN crest + tillbehör (innersula, silkespapper, påse, snörbricka), och vår deterministiska bild träffar redan Trump-upplägget utan AI (`jamforelse-trump-tour.png`). Frågan "behövs AI-knappen alls för första säljbara bilden?" bör ställas före frågan om hur den ska felhanteras.
 **Underlag 2026-11-06 (Calles mapp `Goatlane Assets/custom-studio-2026-11-06/Custom Design Patterns/`, från Goatlanes sajt + Instagram):** blom-Contour (1_, 2_, 7_) = stor linjeillustration klippt HÅRT mot panelkanterna + matchande tryck i kragen + färgade snören + röd plösflik — en custom är en UPPSÄTTNING val, inte ett mönster. Contour Monogram orange (-10-1 närbild) = tätt monogram på EGEN panel, kanten gömd under sydd läderkant. Flaggbrickan i snörningen ("Custom Goat logo.png", ett foto) = tillbehör studion inte kan göra i dag. Strumpor/beige livsstil = varumärkesvärld, inget att mäta. -6 och -6 (1) är samma fil. Saknas för att återskapa monogrammet: monogramrutan som fil + ett vitt Contour-grundfoto i samma sidvinkel (helst från Fabian).
 **Calles följdfråga 2026-11-06 (reflektion):** kan AI:n hjälpa placeringen av loggor och mönster att sluta skarpt mot VERKLIGA materialkanter (sömmar, paneler, överlägg)? Tidigare såg klippta loggor "målade" ut; med AI-hjälp borde de linjera realistiskt mot riktiga kanter. **Fakta att döma med (Opus, ej dom):** zonerna kan redan komma från SAM i webbläsaren (AI-zoner, gratis), så kanten KAN följa en verklig panel; det som ser målat ut är (a) mjuk kant (`feather`) där ett riktigt tryck slutar hårt eller under en söm, (b) ingen söm/skugga/upphöjd kant ritas där mönstret tar slut, (c) mönstret följer inte panelens riktning. Varianter att väga: deterministiskt (hård kant + sömskugga längs zonkonturen, mönster riktat efter panelens huvudaxel) vs AI-finish maskad till kantbandet vs AI som föreslår zonen per panel (SAM per klick finns).
+### Dom 2026-11-06 (Fable 5.1, produlog-4c)
+**(1) Mentala modellen: halvrätt.** "Struktur först" är rätt och är redan hela arkitekturen (receptet är data, rendern deterministisk, skyddsräcke 2). "EN AI-knapp gör den verklig" är fel som LÖFTE, av tre mätta skäl: (a) det som får en custom att se äkta ut är kanter och placering, inte ljus och material, och kanter är struktur som bildmodellen aktivt ritar om (den gjorde hela loggor av vår klippta rad, tappade narv och upplösning); (b) ribban Goatlane säljer mot är PLATT (Trackman-däcket, Trump-däcket, Calles mapp): färg per panel + EN crest + rätt tryck på rätt panel + tillbehör, och vår deterministiska bild träffar redan Trump-upplägget utan AI; (c) smärtan i januari är 100 däck med logga + klubbfärg på kort varsel, alltså fart och rätt, inte fotorealism. **Hållbar modell: strukturen GÖR den verklig, AI gör den ibland vackrare.** AI:n som faktiskt hjälper i loopen är perception (SAM hittar panelen, djupkartan ger böjningen), gratis och lokal; generering hör hemma sist, som tillval på hjältebilden, aldrig i loopen. Rubriken "Fotoverklig finish (AI)" lovar för mycket: skriv om till det den är (`custom-polish-paste-back` bär raden).
+**(1b) Calles följdfråga, kanterna: ja, men fel AI.** Kanten KAN redan vara verklig (AI-zon från SAM → redigerbar kontur, byggt). Det som ser målat ut är tre deterministiska hål: mjuk kant (feather 1–4 px) där ett tryck slutar hårt eller under en söm; ingen sömskugga där mönstret tar slut; mönstret ligger rakt när panelen lutar. Alla tre är vår egen rendering, 0 kr, och får varsitt kort (`custom-edge-treatment`, `custom-pattern-follow-panel`). Generativ finish är det SÄMSTA verktyget för kanter: den ritar om dem (mätt).
+**(2) Felhantering, rangordnad:** 1. **Klistra tillbaka** logg- och mönsterzonerna ur vår bild på AI-svaret (vi har maskerna och båda bilderna i samma storlek, ~30 rader): då kan AI:n per konstruktion inte förstöra kundens märke, `logoDrift` blir överflödig som grind och får bli en mätning av "flyttade den panelkanterna". Först och billigast. 2. "Prova igen" (samma indata, nytt svar, en kvotenhet) efter 1. 3. Styrval: materiallistan som finns räcker; lägg inget. 4. **Kommentar-iterering: nej.** Öppen prompt in i en modell som inte kan bevara designen, obegränsad tokenkostnad, och materialvalet ÄR den begränsade formen av samma sak. Bygg först om en användare ber om det. 5. 2K/Pro (3× pris) bara om Fabian säger att upplösningen stör.
+**(3) Kostnad:** inga krediter, inga mätare, inga nivåer (`specs/kommersiell-modell-2026-11-01.md` §3 och §5: adoption före monetarisering; dygnstak finns redan: medlem 40, gäst 3). Goatlanes januari = 100 däck × 1 finish ≈ 4 USD; kostnaden är inte risken. Det enda kostnadsbygget värt något nu är **cache per recept-hash + material** så samma design aldrig betalas eller väntas på två gånger (`custom-polish-cache`), och det är lika mycket UX som ekonomi.
+**(4) 3D/vinklar:** första steget är **fler foton per modell med samma recept** (zoner per foto, lagren nyckelade på zonens ROLL så "hälflik" följer med mellan sidovy och ovanvy), inte genererade vinklar. Goatlane fotar redan 2–3 vinklar per sko (12 bilder på Monogram-produkten, däcken visar sida + ovan + detalj), och en genererad vinkel ritar om designen på samma sätt som finishen. Klickbar vridbar sko är senare och går via Goatlanes eget turntable-foto, inte AI (`custom-recipe-per-angle`, efter Fabians svar på om de har neutrala foton i alla vinklar).
+**Ordning:** `custom-edge-treatment` (P1) → `custom-polish-paste-back` (P1) → `custom-pattern-follow-panel` (P2) → `custom-polish-cache` (P2) → `custom-whole-default-by-density` (P3) → `custom-recipe-per-angle` (P2, efter Fabian). Allt är arbetshäst-jobb. Spec: `specs/goatlane-custom-design-2026-11-02.md` §10.
+
+---
+id: custom-edge-treatment
+status: todo
+priority: P1
+tags: [custom, goatlane, render, edge]
+created: 2026-11-06
+---
+## Kanten på en zon: "Tryckt" (hård), "Under söm" (skugga innanför kanten) eller "Mjuk" — så mönstret slutar som ett riktigt tryck, inte som färg som målats dit
+**Fable-dom 2026-11-06 (strategikortet §1b):** det som ser "målat" ut är kanten, inte ljuset. Riktiga tryck (Trump-crest, Contour Monogram -10-1, blom-Contour) slutar hårt eller försvinner under en sydd läderkant; vår zon har feather 1–4 px och ingen söm.
+**Steg 0 (mät, en bild):** zooma 2× på Tour-fotot där en SAM-zon möter den sydda panelkanten; ligger SAM-kanten PÅ sömmen eller 2–3 px in/ut? Styr om "Under söm" behöver en liten dilation.
+**Fix:** per zon ett val `edge: 'print' | 'seam' | 'soft'` (default `print` för nya zoner; gamla recept utan nyckeln = `soft` = dagens). I `mask.js`: `print` → feather 0,5 px. `seam` → feather 0,5 px + ren funktion `seamShade(mask, w, h, px = 3)` som ger en 0..1-karta med mörkning som faller från kanten inåt (erosion i `px` steg, avstånd → 1 − 0,35·falloff), multiplicerad in i zonens shading i `compose.js` (samma väg som `shadeBySurface`), så sömmens ambient occlusion syns där trycket slutar. `soft` = dagens feather-reglage. UI: i zonens kropp, raden "Kanten" med tre ord, ersätter reglaget "Mjuk kant" som bara visas vid `soft` (Handarbetsgrinden: kontrollen på objektet, bland syskonen). Test: pixlar 0–2 px innanför konturen mörkare än zonens inre med ≥ 8 % vid `seam`; ingen skillnad vid `print`; recept utan nyckeln ger samma pixlar som i dag.
+**PLG:** ytan = zonens kropp; gesten = välj ett ord; tillstånd = receptet; mätning = `produlog_custom_edge_set`.
+**End user:** klubbens mönster ser ut att vara tryckt på panelen och sluta vid sömmen, inte som färg som spillt över kanten.
+
+---
+id: custom-polish-paste-back
+status: todo
+priority: P1
+tags: [custom, ai, polish, guard]
+created: 2026-11-06
+---
+## AI-finishen kan inte längre ändra kundens logga eller mönster: zonerna klistras tillbaka ur vår bild efteråt
+**Fable-dom 2026-11-06 (strategikortet §2):** mätt att Gemini ritar om designen (hela loggor av vår klippta rad) och att `logoDrift` bara ser färg. Klistra tillbaka i stället för att kontrollera.
+**Fix:** i `polish.js` efter svaret (redan utfyllt och tillbakaklippt till vår storlek): för varje lager av slag `logo`/`pattern`, ta zonens mask (`cache.zone(z).mask`, eventuellt dilaterad 1 px) och kopiera vår renderade bilds pixlar in i AI-bilden där mask > 0, med maskens kant som alfa. Ren funktion `pasteBack(ours, theirs, masks)` → ny ImageData, testad (pixlar i masken = våra, utanför = deras). `logoDrift` blir en mätning (`produlog_custom_polish_drift`, ej grind). **Copy:** sektionens rubrik "Fotoverklig finish (AI)" → "Putsa ljus och material med AI (tillval)" och förklaringen till "Loggan och mönstret är alltid dina; bara ljuset runt dem ändras. ≈15 s, bara den här bilden skickas." (copywriter-skillen före leverans). Lägg knappen "Prova igen" (nytt svar, en kvotenhet) bredvid "Håll in = före".
+**End user:** hon kan trycka på AI-knappen utan att oroa sig: kundens logga är exakt den hon la dit, vad AI:n än hittar på.
+
+---
+id: custom-pattern-follow-panel
+status: todo
+priority: P2
+tags: [custom, pattern, render]
+created: 2026-11-06
+---
+## Mönstret följer panelens riktning: "Följ panelen" sätter vinkeln efter zonens huvudaxel
+**Fable-dom 2026-11-06 (strategikortet §1b, hål c):** ett rakt rutnät på en lutande sidopanel ser dit-målat ut; riktiga monogram ligger längs panelen.
+**Fix:** ren funktion `maskAxis(mask, w, h)` i `mask.js` (andra ordningens moment → vinkel i grader, −90..90), testad på en lutad rektangel (±2°). I mönsterlagret en knapp "Följ panelen" bredvid rotationsreglaget som sätter `angle = maskAxis(...)` (ett ångra-steg), och nya loggmönster får den som startvärde. Ingen ny nyckel i receptet: det är fortfarande `angle`.
+**End user:** klubbens monogram ligger längs skons panel från början, som ett riktigt tryck, utan att hon letar efter rätt gradtal.
+
+---
+id: custom-polish-cache
+status: todo
+priority: P2
+tags: [custom, ai, polish, cost]
+created: 2026-11-06
+---
+## Samma design putsas aldrig två gånger: AI-svaret sparas per recept-hash + material på editionen
+**Fable-dom 2026-11-06 (strategikortet §3):** inga krediter eller mätare (adoption före monetarisering); det enda kostnadsbygget värt något är att inte betala eller vänta 15 s två gånger för samma bild.
+**Fix:** hash av `{ photo, zones, layers, surface, material }` (stabil JSON, samma som historikens nyckel-koalescering) → i `useCustomStore` på editionen `polish: { hash, dataUrl, model, at }`. Vid klick: hash lika → visa sparat svar direkt, ingen edge-förfrågan; "Prova igen" går alltid till edge och skriver över. "Spara som produkt" tar den putsade bilden som huvudbild om den finns och är vald (knappen "Använd den putsade" på editionen). Mätning: `produlog_custom_polish_cache_hit`.
+**End user:** öppnar hon klubbens sko igen är den putsade bilden där på en gång, utan att vänta eller använda dagens tak.
+
+---
+id: custom-whole-default-by-density
+status: todo
+priority: P3
+tags: [custom, pattern]
+created: 2026-11-06
+---
+## "Bara hela motiv" är på för glesa klubbloggor, av för täta monogram
+**Fable-dom 2026-11-06:** `custom-whole-motifs` byggdes rätt som val, men mätningen mot Goatlanes Contour Monogram visar att täta monogram klipps hårt mot panelkanten i verkligheten (kanten göms under sömmen). Default "på" för ALLA nya loggmönster blir fel för monogram.
+**Fix:** i `addLayer('pattern')` och vid motivbyte till loggan: `whole = (size + gap) > min(bounds.w, bounds.h) / 8` (glest → på; tätt → av). Kryssrutan finns kvar. Test i customizer.test.js på två bounds.
+**End user:** ett tätt monogram fyller panelen ända ut som på Goatlanes egna skor; en gles klubblogga visar bara hela loggor. Hon behöver inte veta skillnaden.
+
+---
+id: custom-recipe-per-angle
+status: todo
+priority: P2
+tags: [custom, goatlane, 3d, recipe]
+created: 2026-11-06
+---
+## Samma recept på flera foton av samma modell (sida, ovan, detalj): zoner per foto, lager per ROLL
+**Fable-dom 2026-11-06 (strategikortet §4):** första steget mot "se skon från flera vinklar" är Goatlanes egna foton i fler vinklar med samma design, inte genererade vinklar (de ritar om designen). Goatlane fotar redan 2–3 vinklar per sko.
+**Blockerat på Fabian:** har de neutrala (vita) foton av Tour och Contour i sida + ovan + detalj? Fråga i nästa mejl.
+**Fix (när svaret är ja):** receptet får `photos: [{ id, src, zones }]` i stället för ett `photo` + `zones` (migration: dagens recept = ett foto); zoner får `role` ("hälflik", "sidan", "tunga") och lager pekar på roll, inte zon-id, så ett färglager på "hälflik" renderas i varje foto som har en zon med den rollen. Studion får en fotoväljare överst på canvasen (flikar per vinkel), zonerna ritas per foto EN gång per modell (Fabian), designen görs en gång per klubb. "Spara som produkt" ger alla vinklar som bilder på raden (huvudbild = sidan). Ingen 3D-vy: klickbar vridning går via turntable-foton senare, om alls.
+**End user:** Fabian ritar zonerna en gång per sko; varje klubb får sedan sin design i alla vinklar på en gång, och däcket har sida + ovan + detalj utan ett extra handgrepp.
+
 
 ---
 id: custom-match-real-goatlane-custom

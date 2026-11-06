@@ -187,3 +187,18 @@ Varför inte bygga C först (det är "beställningen" Calle frågade om)? För a
 ## 9. Byggt 2026-11-06 (skiva 1): Custom-studion
 
 `/custom` och `/demo/custom`. Motorn (`src/lib/customizer/`) följer §3 men en nivå enklare än planerat: lager 1 och 2 är SAMMA operation (albedo × fotots ljus per zon), så omfärgning, logga och mönster delar en blandfunktion och en zonmask. Zoner är recept (klick + tolerans, eller kontur), inte pixlar. Mätt mot Fabians Trackman-Tour: `Goatlane Assets/custom-studio-2026-11-06/jamforelse-trackman-tour.png`. Lärdom: trollstaven räcker inte på vit sko med ljusgrå mocka (för lika i ljus), därav konturen och kortet `custom-auto-zones`. Ingen generativ AI behövdes för att nå Fabians nivå; finputsen är kort `custom-ai-polish`.
+
+## 10. Domen om AI-knappen (2026-11-06, omdömesmodellen)
+
+Mätt mot Trump-däcket, Trackman-däcket och Calles mapp med riktiga Goatlane-customs
+(`Goatlane Assets/custom-studio-2026-11-06/`): **strukturen gör bilden verklig, AI gör den ibland
+vackrare.** Det som får ett tryck att se äkta ut är kanten och placeringen (hård kant, under söm,
+längs panelen), och det är vår egen rendering, 0 kr. Bildmodellen ritar om just kanterna (mätt:
+hela loggor av vår klippta rad), så generering hör hemma sist, som tillval på hjältebilden med
+logg- och mönsterzonerna tillbakaklistrade ur vår bild, aldrig i loopen. AI i loopen = perception
+(SAM-zoner, djupkarta), gratis och lokal. Inga krediter eller mätare (kommersiell modell §3, §5);
+cache per recept-hash. Vinklar = fler foton per modell med samma recept, inte genererade vinklar.
+Korten: `custom-edge-treatment`, `custom-polish-paste-back`, `custom-pattern-follow-panel`,
+`custom-polish-cache`, `custom-whole-default-by-density`, `custom-recipe-per-angle`; hela domen
+står på `custom-strategy-ai-finish-loop`. Det ändrar inte §1–§4: A (däcket på en minut) vinner
+januari utan en enda generativ bild.
