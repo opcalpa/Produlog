@@ -1037,18 +1037,21 @@ created: 2026-11-06
 
 ---
 id: custom-match-real-goatlane-custom
-status: todo
+status: doing
 priority: P1
 tags: [custom, goatlane, eval]
 created: 2026-11-06
+owner: produlog-4c [399bee]
+claimed: 2026-11-06 11:39
 ---
 ## Jämför med en riktig custom-sko från goatlane.com och iterera tills vår bild håller (logga + mönster, kanter, halva motiv)
+Rör: Goatlane Assets/custom-studio-2026-11-06/ (bara bilder)
 **Calle 2026-11-06:** hitta en riktig custom-bild med logga och mönster på goatlane.com (bör vara lätt att hitta), återskapa den i studion ur deras vita grundfoto + klubbens logga, lägg sida vid sida och jobba tills vi är nöjda. Särskilt: halva motiv och mönster som klipps mot kanter (kort `custom-whole-motifs`), hur mönstret möter sömmar och kanter, och vad AI-finishen gör med det. Mät som Trackman-jämförelsen i morse (`Goatlane Assets/custom-studio-2026-11-06/`), spara bilderna där.
 **End user:** Goatlanes säljare ser att studion når samma nivå som deras egna custom-bilder.
 
 ---
 id: custom-whole-motifs
-status: todo
+status: done
 priority: P1
 tags: [custom, goatlane, pattern]
 created: 2026-11-06
@@ -1056,6 +1059,9 @@ created: 2026-11-06
 ## Mönstret visar bara hela motiv: inga halva loggor vid zonens kant (val: "Bara hela motiv")
 **Mätt 2026-11-06 (jämförelse med Gemini-finishen):** vår mönsterlogik klipper loggor mitt itu vid zonens kant (översta och nedersta raden på Tour-sidan), och det är det AI:n "rättade" först av allt. Det ser billigt ut och är deterministiskt fixbart. **Fix:** i `tileCenters` (pattern.js) ett läge `whole: true` som bara behåller rutor vars hela motiv (cirkel med radie size/2) ligger inom zonens mask till ≥ 95 %, plus valfritt att centrera rutnätet i zonen så kanterna blir lika. Reglage i mönsterlagret: "Bara hela motiv" (på som standard för loggmönster). Test: inget motiv skär masken.
 **End user:** klubbens loggmönster ser ut som ett riktigt tryck, inte som en tapet som klipptes vid sömmen.
+
+### Läge 2026-11-06 (Opus, produlog-4c)
+Klart och verifierat i Chrome på Tour-skon med Pine Hollow-mönstret: tre rader med halvklippta loggor (översta + nedersta) → två rader hela (`Goatlane Assets/custom-studio-2026-11-06/hela-motiv-1-fore.jpg` / `-2-efter.jpg`). **Avvikelse från kortets hypotes:** motivet bedöms inte som en cirkel utan som den ritade rektangeln (tw × th, vriden med rutan, 7 × 7 punkter mot masken, ≥ 95 %), så en bred ordlogga inte får sticka ut i ändarna; loggorna är redan trimmade (`trimTransparent`), så rektangeln är loggan. Centrering ersatt av fasglidning: rutnätet prövas i 4 × 4 lägen inom ett steg, flest hela motiv vinner, lika → mest centrerat (deterministiskt). `wholeTiles`/`tileInside` i pattern.js, `whole` i receptet, kryssruta "Bara hela motiv" i mönsterlagret; på som standard för NYA loggmönster och när motivet byts till loggan, gamla recept utan nyckeln renderas som förut (samma recept = samma pixlar). Tester i customizer.test.js.
 
 ---
 id: custom-into-catalog

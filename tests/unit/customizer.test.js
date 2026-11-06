@@ -3,7 +3,7 @@ import { magicWand, polygonMask, featherMask, maskBounds, maskArea, zoneMask, ap
 import { emptyHistory, record, undo, redo, HISTORY_LIMIT } from '../../src/lib/customizer/history.js';
 import { luminance, zoneShading, paintLayer, hexToRgb, rgbToHex } from '../../src/lib/customizer/paint.js';
 import { keyOutBackground, trimTransparent, logoPalette } from '../../src/lib/customizer/logo.js';
-import { tileCenters, genericTileSvg } from '../../src/lib/customizer/pattern.js';
+import { tileCenters, genericTileSvg, tileInside, wholeTiles } from '../../src/lib/customizer/pattern.js';
 
 // A tiny "photo": white background, a 4×4 grey square at (3,3).
 function photo(w = 10, h = 10, fill = [255, 255, 255, 255]) {
@@ -115,6 +115,33 @@ describe('pattern', () => {
   it('alternate turns every other tile', () => {
     const t = tileCenters(box, { size: 20, gap: 0, alternate: 180 });
     expect(new Set(t.map((c) => c.rot))).toEqual(new Set([0, 180]));
+  });
+  // Kort custom-whole-motifs: a club's logo pattern never shows half a logo.
+  it('"Bara hela motiv": no kept tile crosses the zone edge, even a wide logo', () => {
+    const W = 200; const H = 200;
+    const mask = new Uint8Array(W * H);
+    // An odd zone: a slanted band, like the side panel of a shoe.
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (y > 30 + x * 0.3 && y < 140 + x * 0.1) mask[y * W + x] = 255;
+    const bounds = { x: 0, y: 30, w: 200, h: 130 };
+    const layer = { size: 30, gap: 8, layout: 'grid', angle: 0, alternate: 0 };
+    const tw = 30; const th = 12; // a wide wordmark
+    const all = tileCenters(bounds, layer);
+    const cut = all.filter((t) => { const f = tileInside(t, tw, th, mask, W, H); return f > 0 && f < 0.95; });
+    expect(cut.length).toBeGreaterThan(0); // the plain lattice does cut logos
+    const whole = wholeTiles(bounds, layer, { tw, th, mask, w: W, h: H });
+    expect(whole.length).toBeGreaterThan(5);
+    for (const t of whole) expect(tileInside(t, tw, th, mask, W, H)).toBeGreaterThanOrEqual(0.95);
+    // Same recipe, same tiles.
+    expect(wholeTiles(bounds, layer, { tw, th, mask, w: W, h: H })).toEqual(whole);
+  });
+  it('"Bara hela motiv" slides the lattice to fit at least as many as the fixed one', () => {
+    const W = 100; const H = 100;
+    const mask = new Uint8Array(W * H);
+    for (let y = 20; y < 75; y++) for (let x = 10; x < 95; x++) mask[y * W + x] = 255;
+    const bounds = { x: 10, y: 20, w: 85, h: 55 };
+    const layer = { size: 20, gap: 6, layout: 'brick', angle: 15, alternate: 0 };
+    const fixed = tileCenters(bounds, layer).filter((t) => tileInside(t, 20, 20, mask, W, H) >= 0.95);
+    expect(wholeTiles(bounds, layer, { tw: 20, th: 20, mask, w: W, h: H }).length).toBeGreaterThanOrEqual(fixed.length);
   });
   it('generic tiles are valid two-colour svg', () => {
     for (const k of ['stripes', 'checks', 'dots', 'diamonds']) {

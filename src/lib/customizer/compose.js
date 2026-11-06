@@ -7,7 +7,8 @@
 //     { id, kind: 'color',   zone, color, opacity?, gloss? },
 //     { id, kind: 'logo',    zone, logo, x, y, width, rotation?, tint?, opacity?, contrast? },
 //     { id, kind: 'pattern', zone, tile: 'logo'|'stripes'|'checks'|'dots'|'diamonds',
-//       logo?, size, gap, layout, angle, alternate?, colorA?, colorB?, tint?, opacity? },
+//       logo?, size, gap, layout, angle, alternate?, whole?, colorA?, colorB?, tint?, opacity? },
+//       (whole: true = only motifs that fit the zone whole; the lattice slides to fit most)
 //   ],                                      (logo/pattern: bend? 0..1, needs `surface`)
 //   surface?: { depth: <grey PNG data URL> }  — the product's shape, read once per photo
 // }
@@ -17,7 +18,7 @@
 
 import { zoneMask, maskBounds } from './mask.js';
 import { luminance, zoneShading, paintLayer } from './paint.js';
-import { tileCenters, genericTileSvg } from './pattern.js';
+import { tileCenters, wholeTiles, genericTileSvg } from './pattern.js';
 import { warpAlbedo, shadeBySurface, bendPixels } from './surface.js';
 
 export function makeCanvas(w, h) {
@@ -137,7 +138,10 @@ async function albedoFor(layer, zoneHit, W, H, logos) {
     const sw = src.naturalWidth || src.width; const sh = src.naturalHeight || src.height;
     const tw = sw >= sh ? size : (size * sw) / sh;
     const th = sw >= sh ? (size * sh) / sw : size;
-    for (const t of tileCenters(zoneHit.bounds, layer)) {
+    const tiles = layer.whole
+      ? wholeTiles(zoneHit.bounds, layer, { tw, th, mask: zoneHit.mask, w: W, h: H })
+      : tileCenters(zoneHit.bounds, layer);
+    for (const t of tiles) {
       ctx.save();
       ctx.translate(t.x, t.y);
       ctx.rotate((t.rot * Math.PI) / 180);

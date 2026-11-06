@@ -696,7 +696,7 @@ export default function CustomStudioPage() {
       if (!firstLogo) { setStatus(s.needLogoFirst); return; }
       layer = { ...base, kind, logo: firstLogo, x: Math.round(b.x + b.w / 2), y: Math.round(b.y + b.h / 2), width: Math.round(Math.min(b.w, b.h) * 0.6), rotation: 0, contrast: 1.8 };
     } else {
-      layer = { ...base, kind: 'pattern', tile: firstLogo ? 'logo' : 'stripes', logo: firstLogo, size: Math.max(16, Math.round(Math.min(b.w, b.h) / 6)), gap: firstLogo ? Math.round(Math.min(b.w, b.h) / 14) : 0, layout: 'grid', angle: 0, alternate: 0, colorA: pal[0] || '#1f3a5f', colorB: '', contrast: 1.6 };
+      layer = { ...base, kind: 'pattern', tile: firstLogo ? 'logo' : 'stripes', logo: firstLogo, size: Math.max(16, Math.round(Math.min(b.w, b.h) / 6)), gap: firstLogo ? Math.round(Math.min(b.w, b.h) / 14) : 0, layout: 'grid', angle: 0, alternate: 0, whole: !!firstLogo, colorA: pal[0] || '#1f3a5f', colorB: '', contrast: 1.6 };
     }
     patch((r) => { r.layers.push(layer); return r; });
     setSelected({ type: 'layer', id: layer.id });
@@ -1129,7 +1129,7 @@ export default function CustomStudioPage() {
               {selLayer.kind === 'pattern' && (
                 <>
                   <label className="flex items-center gap-2 text-[11px] text-[var(--fg-2)] mb-1.5"><span className="w-24 shrink-0">{s.motif}</span>
-                    <select value={selLayer.tile} onChange={(e) => setLayer(selLayer.id, { tile: e.target.value, gap: e.target.value === 'logo' ? (selLayer.gap || 10) : 0 })} className="flex-1 text-[11px] px-1 py-0.5 rounded border border-[var(--line)] bg-[var(--bg)]">
+                    <select value={selLayer.tile} onChange={(e) => setLayer(selLayer.id, { tile: e.target.value, gap: e.target.value === 'logo' ? (selLayer.gap || 10) : 0, ...(e.target.value === 'logo' ? { whole: true } : {}) })} className="flex-1 text-[11px] px-1 py-0.5 rounded border border-[var(--line)] bg-[var(--bg)]">
                       {logoIds.map((id) => <option key={id} value="logo">{s.tileLogo}</option>).slice(0, 1)}
                       {GENERIC_TILES.map((k) => <option key={k} value={k}>{s.tiles[k]}</option>)}
                     </select>
@@ -1143,6 +1143,7 @@ export default function CustomStudioPage() {
                   <Slider label={s.spacing} value={selLayer.gap} min={0} max={300} onChange={(v) => setLayer(selLayer.id, { gap: v })} suffix=" px" />
                   <Slider label={s.rotation} value={selLayer.angle || 0} min={-90} max={90} onChange={(v) => setLayer(selLayer.id, { angle: v })} suffix="°" />
                   <Slider label={s.alternate} value={selLayer.alternate || 0} min={0} max={180} step={15} onChange={(v) => setLayer(selLayer.id, { alternate: v })} suffix="°" />
+                  <label className="flex items-center gap-2 text-[11px] text-[var(--fg-2)] mb-1.5"><input type="checkbox" checked={!!selLayer.whole} onChange={(e) => setLayer(selLayer.id, { whole: e.target.checked })} data-custom-whole />{s.wholeOnly}</label>
                   {recipe.surface?.depth
                     ? <Slider label={s.bend} value={selLayer.bend || 0} min={0} max={1} step={0.05} onChange={(v) => setLayer(selLayer.id, { bend: v })} />
                     : <p className="text-[10px] text-[var(--fg-3)] mb-1.5">{s.bendNeedsShape}</p>}

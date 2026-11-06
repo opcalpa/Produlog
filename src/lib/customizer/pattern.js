@@ -19,9 +19,11 @@ export const GENERIC_TILES = ['stripes', 'checks', 'dots', 'diamonds'];
  *  alternate: degrees added to every other tile (0 = none, 180 = tête-bêche)
  * Returns [{ x, y, rot }] with rot in degrees.
  */
-export function tileCenters(bounds, { size = 40, gap = 10, layout = 'grid', angle = 0, alternate = 0 } = {}) {
+export function tileCenters(bounds, { size = 40, gap = 10, layout = 'grid', angle = 0, alternate = 0, phase = null } = {}) {
   const step = Math.max(2, size + gap);
-  const cx = bounds.x + bounds.w / 2; const cy = bounds.y + bounds.h / 2;
+  // phase: { u, v } shifts the lattice inside its own axes (wholeTiles picks it).
+  const cx = bounds.x + bounds.w / 2 + (phase ? phase.u * Math.cos((angle * Math.PI) / 180) - phase.v * Math.sin((angle * Math.PI) / 180) : 0);
+  const cy = bounds.y + bounds.h / 2 + (phase ? phase.u * Math.sin((angle * Math.PI) / 180) + phase.v * Math.cos((angle * Math.PI) / 180) : 0);
   // Cover the rotated box: iterate over the bounding circle.
   const R = Math.hypot(bounds.w, bounds.h) / 2 + step;
   const n = Math.ceil(R / step) + 1;
@@ -42,6 +44,46 @@ export function tileCenters(bounds, { size = 40, gap = 10, layout = 'grid', angl
     }
   }
   return out;
+}
+
+/**
+ * Share (0..1) of a tile's footprint that lies inside the mask. The footprint
+ * is the drawn rectangle tw × th turned by `rot`, sampled on a 7 × 7 grid
+ * (edges included), so a wide logo is judged by its real ends, not a circle.
+ */
+export function tileInside(t, tw, th, mask, w, h) {
+  const r = (t.rot * Math.PI) / 180; const c = Math.cos(r); const s = Math.sin(r);
+  const N = 7; let inside = 0;
+  for (let j = 0; j < N; j++) {
+    for (let i = 0; i < N; i++) {
+      const u = (i / (N - 1) - 0.5) * tw; const v = (j / (N - 1) - 0.5) * th;
+      const x = Math.round(t.x + u * c - v * s); const y = Math.round(t.y + u * s + v * c);
+      if (x >= 0 && y >= 0 && x < w && y < h && mask[y * w + x] > 127) inside++;
+    }
+  }
+  return inside / (N * N);
+}
+
+/**
+ * "Bara hela motiv": only tiles whose whole footprint sits in the zone, with
+ * the lattice slid (phase) so as many whole motifs as possible fit. Phases are
+ * tried on a fixed 4 × 4 grid of the step; ties go to the most centred, so the
+ * same recipe always gives the same tiles. A real print never shows half a
+ * logo at the seam, and that was the first thing the AI finish "fixed".
+ */
+export function wholeTiles(bounds, layer, { tw, th, mask, w, h, minInside = 0.95 }) {
+  const step = Math.max(2, (layer.size || 40) + (layer.gap ?? 10));
+  let best = null;
+  const K = 4;
+  for (let b = 0; b < K; b++) {
+    for (let a = 0; a < K; a++) {
+      const phase = { u: ((a / K + 0.5) % 1 - 0.5) * step, v: ((b / K + 0.5) % 1 - 0.5) * step };
+      const kept = tileCenters(bounds, { ...layer, phase }).filter((t) => tileInside(t, tw, th, mask, w, h) >= minInside);
+      const off = Math.abs(phase.u) + Math.abs(phase.v);
+      if (!best || kept.length > best.kept.length || (kept.length === best.kept.length && off < best.off)) best = { kept, off };
+    }
+  }
+  return best.kept;
 }
 
 /**
