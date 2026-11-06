@@ -1132,10 +1132,12 @@ export default function CustomStudioPage() {
     <div className="h-full flex flex-col md:flex-row min-h-0" data-custom-studio>
       {/* Stage */}
       <div className="flex-1 min-w-0 min-h-0 flex flex-col bg-[var(--bg-2)]">
-        <div className="flex items-center gap-2 px-4 py-2 border-b border-[var(--line)] text-[12px]">
-          <span className="font-semibold text-[var(--fg)]">{s.title}</span>
-          <span className="text-[var(--fg-3)] truncate">{status || (busy ? s.rendering : canvasHint)}</span>
-          <div className="ml-auto flex items-center gap-2">
+        {/* Fast höjd + nowrap: hjälptexten byts medan man ritar, och fick knapparna
+            att bryta rad → raden växte → ritytan krympte → ny hjälptext → flimmer. */}
+        <div className="h-11 shrink-0 flex items-center gap-2 px-4 border-b border-[var(--line)] text-[12px] whitespace-nowrap overflow-hidden" data-custom-topbar>
+          <span className="font-semibold text-[var(--fg)] shrink-0">{s.title}</span>
+          <span className="text-[var(--fg-3)] truncate min-w-0 flex-1" title={status || (busy ? s.rendering : canvasHint)}>{status || (busy ? s.rendering : canvasHint)}</span>
+          <div className="ml-auto shrink-0 flex items-center gap-2">
             <div className="flex items-center gap-0.5" data-custom-history>
               <button type="button" className="pl-btn pl-btn-sm pl-btn-line px-2" title={s.undo} aria-label={s.undo} disabled={!canUndo} onClick={() => stepHistory(-1)} data-custom-undo>↶</button>
               <button type="button" className="pl-btn pl-btn-sm pl-btn-line px-2" title={s.redo} aria-label={s.redo} disabled={!canRedo} onClick={() => stepHistory(1)} data-custom-redo>↷</button>

@@ -13718,3 +13718,15 @@ created: 2026-11-05
 **Fable-dom:** ja, och inte som ett val utan som regeln för kapitel som BÖRJAR en sida. Kolumnrubrikerna hör till raderna (de säger vad kolumnerna betyder), bandet hör till kapitlet (det säger vilket kapitel raderna tillhör). Ordningen på en sida ska vara kapitel → rubriker → rader, som i varje tryckt prislista. Mitt på en sida (kapitlet byter efter några rader) står bandet mellan raderna och rubrikerna upprepas inte: där är dagens placering rätt. Så ingen ny kontroll (Handarbetsgrinden), bara rätt ordning: det är samma dom som spec kapitel-som-ankare (kapitlet är ankaret, sidan är dess utrymme).
 
 **Exakt fix (Opus, efter `table-section-air-is-painted`):** i PreviewTable, när `rows[0]` är en kapitelrad: rita bandet som en egen `<caption>`-liknande yta FÖRE `<thead>` (en `<div>` ovanför tabellen i samma sidbehållare, eller `<caption style="caption-side:top">` med samma `data-element-id`), och hoppa över raden i `tbody`. Mätningen i `usePagination` påverkas: bandets höjd räknas redan som en rad i chunkByVisualRows, så höjden är densamma oavsett var den ritas; verifiera med sidantal före/efter på Björk och Goatlane (ska vara lika). Selektion, Alla/Bara detta och kapitelstilar oförändrade (samma element-id). e2e: första sidan med kapitel: `[data-element-id^="cat-cat::"]` ligger före `thead` i DOM-ordning; ett kapitel mitt på sidan ligger efter en produktrad.
+
+---
+id: brand-switch-other-tabs
+status: todo
+priority: P1
+tags: [bugfix, dataloss, member, brand]
+created: 2026-11-06
+---
+## Byter man varumärke i en flik sparar de andra flikarna sitt gamla varumärke in i det nya
+**Läst i koden 2026-11-06 (Opus, inför provlänken med Goatlanes logga):** aktivt varumärke ligger i `localStorage['produlog-active-team-id']`, som alla flikar delar. Nycklarna räknas fram vid VARJE sparning (`src/store/useTableStore.js:90` `wsKey(...)` i `persist`), men innehållet ligger kvar i flikens minne. Flik A visar Fine Little Day, flik B byter till Goatlane: nästa ändring i flik A skriver Fine Little Days tabell in under Goatlanes nyckel, lokalt och via `saveStore` till molnet. Ingen `storage`-lyssnare på nyckeln i dag (bara `IngestUndoBar`). Kan vara samma mekanism som Goatlane-överskrivningen 2026-11-05 (kort ovan), inte mätt.
+**Exakt fix (hypotes, mät först):** en `storage`-lyssnare i appskalet: ändras `produlog-active-team-id` i en annan flik → frys sparningen i den här fliken och visa "Du bytte till <varumärke> i en annan flik. Ladda om för att fortsätta här." med en knapp. e2e med två sidor i samma kontext.
+**End user:** den som har två varumärken öppna i två flikar blandar aldrig ihop dem.
