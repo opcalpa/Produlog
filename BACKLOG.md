@@ -785,15 +785,12 @@ välja dem själv (troligen ja, med förslag)?
 
 ---
 id: ur-goatlane-custom-proposal-deck
-status: doing
+status: todo
 priority: P1
 tags: [user-research, custom, strategy]
 created: 2026-09-11
-owner: produlog-4c [399bee]
-claimed: 2026-11-06 08:37
 ---
 ## Första mätta smärtstillaren: 100 custom-däck efter mässan i januari, ur logga + klubbfärg
-Rör: src/lib/customizer/*, src/components/customizer/*, specs/goatlane-custom-design-2026-11-02.md, BACKLOG.md
 **Gustav 2026-09-11:** *"Custom skor, skulle vilja bygga så slutkund direkt kan gå in på sida och
 skicka in sin logo så får dem snabbt hur det kan se ut. I USA älskar man custom delen."*
 
@@ -843,6 +840,10 @@ mockup-zonerna är bildobjekt på specialsidor. PLG: dörren är "Custom-däck" 
 varumärke som har mallen; WOW-grinden gäller inte (inte en förstavy för gästen).
 
 
+### Läge 2026-11-06
+Studion + custom edition live (f2d362b, 4116a83). Nästa: korten custom-pick-product-first, custom-undo-redo-keys, custom-canvas-zoom, custom-zone-node-edit, custom-zone-brush, custom-ai-select, custom-surface-maps. Jämförelsen till Gustav ej skickad (Calle).
+
+
 ---
 id: custom-auto-zones
 status: todo
@@ -869,13 +870,131 @@ created: 2026-11-06
 
 ---
 id: custom-into-catalog
+status: done
+priority: P1
+tags: [custom, goatlane, catalog, table]
+created: 2026-11-06
+
+### Läge 2026-11-06 (Opus)
+Klart och verifierat i Chrome (demo, Maja): högerklick på Lina Bedlinen Set → studion med radens bild → zon + färg/logga → kundnamn "Hotel Lilla" → "Spara som ny produkt" → raden "Lina Bedlinen Set · Hotel Lilla" (ML-101-HOTEL-LILLA) står direkt under originalet, och katalogen har ett kort till med den anpassade bilden (data:image/jpeg ur mappen "Custom editions"). `src/lib/customizer/edition.js` (planCustomEdition ren + testad; applyCustomEdition skriver bara via setRows/addFolder/addImage/setPref), `src/store/useCustomStore.js` (localStorage + saveStore, som review-storen): zonerna minns per ursprungsprodukt (öppnas samma sko igen kommer zonerna tillbaka, verifierat) och receptet per sparad edition. Mätning `produlog_custom_edition_saved`. E2e i `custom-studio.spec.js`. **Medvetet utanför:** ingen "Klubb"-kolumn (kundnamnet står i produktnamnet; filtrera på det tills vidare); öppna en sparad edition igen för att ändra den (receptet finns i storen, dörren saknas); tabell utan SKU-kolumn får ingen bild (biblioteket matchar på SKU). Demot läser in exempeldata på nytt vid helsidesladdning, så en edition i demot försvinner då — avsiktligt (registrera för att spara).
+---
+## En custom edition ÄR en produkt: "Spara som produkt" ger en rad i tabellen, bilden som huvudbild, receptet i varumärket
+**Calle 2026-11-06:** produkter från studion ska kunna sparas till tabellen, alltså till sortimentet, och då synas i katalogen. **Fable-dom:** exakt så, och det följer skyddsräcke 1 rakt av. "Spara som produkt" = `duplicateRow(ursprungsrad)` → namnet får klubbens namn som suffix ("Tour Classic · Pine Hollow GC"), den renderade PNG:n går in via `addImage` som radens huvudbild (bibliotekets vanliga väg, `specs/bibliotek-produkt-forst-2026-11-03.md`), och receptet (foto-id, zoner, lager, klubbens färger) sparas i en NY molnsynkad store per varumärke (`useCustomStore`, samma kontrakt som `useReviewStore`: moln för medlem, lokalt för gäst), nycklad på rad-id + ursprungsrad. Tabellen får ingen ny kolumntyp och ingen JSON i cellerna. Ett däck per klubb = katalogfilter på klubbnamnet (kolumn "Klubb" sätts vid sparandet; se P1-buggen om katalogfilter bara i skärmen innan det lovas i PDF). Öppna raden igen i studion = receptet laddas, fotot renderas om. Gäst: sparas lokalt, claim-gesten tar med det (`guest-claim-on-signup`).
+**End user:** Fabian gör Pine Hollows sko en gång och den ligger i sortimentet som en egen produkt, med i katalogen och PDF:en utan ett enda extra steg.
+
+---
+id: custom-editions-menu
+status: done
+priority: P1
+tags: [custom, plg, ui, table, catalog]
+created: 2026-11-06
+
+### Läge 2026-11-06 (Opus)
+Klart, dörr 1 och 2. DESIGN-menyn har *Custom editions* sist (inloggad: under katalogerna; demo: ny liten meny Katalogen + Custom editions, där DESIGN förut bara var klickbar). Radens högerklicksmeny: "Gör en custom edition av den här…" → `/custom?row=<id>&via=row`. Rubriken visar "Custom editions" på /custom. Mätning `produlog_custom_opened {via}`. **Dörr 3 (högerklick på produktkortet i katalogen) är INTE byggd** — kvar som rest; CanvasContextMenu vet i dag inte vilken rad ett kort är. PLG: yta = DESIGN-menyn · gest = högerklick på raden · tillstånd = useCustomStore · mätning = custom_opened. WOW: ingen förstavy fick ett nytt element (en rad i en hovringsmeny + en rad i en högerklicksmeny).
+---
+## Custom editions hittas: rullgardin under DESIGN, högerklick på raden, högerklick på produktkortet
+**Calle 2026-11-06:** "Custom Editions som dropdown under Design", och högerklick i katalogen på en befintlig produkt → "Add Custom Design". **Fable-dom + mätning:** DESIGN är i dag en knapp rakt till /catalog (`Navigation.jsx:263`). Den blir en rullgardin med två rader, *Katalogen* och *Custom editions* (→ /custom). Knappen själv ändras inte, så ingen förstavy får ett nytt element, bara en andra rad i en meny (WOW-grinden: ersätter inget, viskar). Dörr 2: radens högerklicksmeny i tabellen (`TableRow.jsx`, `contextMenu`) får "Gör en custom edition av den här →" som öppnar /custom med radens huvudbild inläst och ursprungsraden satt (så `custom-into-catalog` vet var den kom ifrån). Dörr 3: samma rad i `CanvasContextMenu` när högerklicket träffar ett produktkort. Ordning: 1 → 2 → 3; tabellen före katalogen, det är där produkterna bor. PLG: yta = DESIGN-menyn · gest = högerklick på produkt · tillstånd = receptstoren · mätning = `custom_opened {via: menu|row|canvas}`.
+**End user:** Gustav öppnar Design, ser "Custom editions", och Fabian högerklickar en sko och är i studion med rätt bild.
+
+---
+id: custom-surface-maps
 status: todo
 priority: P1
-tags: [custom, goatlane, catalog]
+tags: [custom, ai, credits, goatlane]
 created: 2026-11-06
 ---
-## Custom-bilden ska in i katalogen utan nedladdning: "Lägg i Bilder" + receptet sparat per varumärke
-I dag slutar studion i en PNG-nedladdning och ett JSON-recept i localStorage. För däcket (skissens §5) behöver bilden landa i bildbiblioteket (och kunna kopplas till produkten), och recepten (zoner per skofoto) behöver sparas i varumärket så Goatlanes 100 klubbar återanvänder samma zoner. Skyddsräcke 1: bilden går in via befintlig bild-store-action, ingen ny bildväg. Läs `specs/bibliotek-produkt-forst-2026-11-03.md` först.
+## Mönstret böjer sig efter skon: AI förbereder fotot EN gång (djup/normaler + zoner), sedan är varje klubb deterministisk
+**Calle 2026-11-06:** vill ha ett AI-lager som får en logga att sitta i lädret och ett helt mönster att böja sig och skuggas med konturer efter skons form och material. Ok med API-krediter.
+**Fable-dom:** det är två olika AI-lager, och det här är det som ger böjningen. Dagens motor tar fotots LJUS (albedo × luminans), men mönstret ligger platt i bildplanet. Det som saknas är ytans KRÖKNING. Den fås ur en djup-/normalkarta beräknad en gång per foto (Depth Anything V2 eller en normal-estimator via fal.ai, centnivå per bild, verifiera priset), sparad i receptet som en liten gråskalebild. Rendering: mönstrets/loggans koordinater förskjuts längs normalerna (displacement, `uv' = uv + (n.xy) × styrka`) och en extra skuggning ur normalens vinkel mot ljuset läggs ovanpå vår vanliga blandning. Det är exakt Placeit/Smartmockups-receptet, fast kartan kommer från en modell i stället för Photoshop. Samma förberedelsesteg kör SAM 2 för zonerna (`custom-auto-zones`), så "Förbered fotot" blir EN knapp: ~5–10 s, en kredit, en gång per foto, sedan 0 kr per klubb. Deterministiskt efteråt: samma recept = samma bild (skyddsräcke 2 håller för själva renderingen). Lager i `src/lib/customizer/`: `warp.js` (displacement ur normalkarta) + `surfaceShade` i paint.js; edge-funktion `custom-prepare` (foto in → masker + normalkarta ut, lagras i Supabase storage under varumärket).
+**Blockerat på Calle:** `FAL_KEY` i Supabase-secrets (konto på fal.ai; Kontext, Gemini-bild, SAM 2 och Depth Anything ligger bakom samma nyckel). Utan nyckeln byggs bara `warp.js` mot en handgjord karta som bevis.
+**Mät först:** gör normalkartan för Tour-fotot en gång (fal.ai playground räcker), kör loggmönstret genom displacement, lägg bredvid dagens platta: syns böjningen i Fabians ögon? Om nej, stryk kortet.
+**End user:** klubbens mönster följer skons rundning i stället för att ligga som ett klistermärke.
+
+
+---
+id: custom-pick-product-first
+status: todo
+priority: P1
+tags: [custom, ui, table, ingest]
+created: 2026-11-06
+---
+## Studion börjar i sortimentet: välj produkt (sök + lista) först, sedan "ladda upp foto" eller "klistra in en produktlänk"
+**Calle 2026-11-06:** custom-produkter ska i första hand utgå från produkter som redan ligger i tabellen. Första valet = dropdown + sök bland Produlogs produkter; sedan Upload photo; sedan URL "precis som katalogimport fast för en enskild produkt".
+**Första behandling (Opus):** tomvyn i `CustomStudioPage` har i dag "Välj produktfoto" + "prova med en exempelsko". Ny ordning, EN promotad handling (WOW-grinden): ett sökfält "Välj en produkt ur sortimentet" som filtrerar tabellens rader på namn/SKU och visar miniatyr (samma `rowPhoto()` som `?row=` använder redan) → val = exakt samma väg som högerklicket (`navigate(?row=…)`), så ingen ny logik. Under, viskande: "eller ladda upp ett foto" och "eller klistra in en produktsida". URL-vägen: återanvänd butiksimportens enskilda produktläsning (JSON-LD/Shopify `.json` på en produktsida finns i ingest-store, `ingest-pasted-path-all-doors`) → plocka huvudbilden + namn + SKU; spara skapar då en NY rad (planCustomEdition utan origin, men med namn/SKU ur sidan). Mät först om ingest-store redan returnerar en enskild produkt för en produkt-URL. Exempelskon flyttas sist ("prova med ett exempel"). Panelens "Byt produktfoto" blir samma väljare.
+**End user:** Fabian öppnar Custom editions och skriver "tour" i stället för att leta upp en bildfil.
+
+---
+id: custom-undo-redo-keys
+status: todo
+priority: P1
+tags: [custom, ux, keyboard]
+created: 2026-11-06
+---
+## Ångra/gör om och tangenterna i studion: Cmd+Z, Cmd+Shift+Z, Delete, Escape, piltangenter
+**Calle 2026-11-06:** tangentkommandon måste fungera i editorytan, ångra/gör om (Cmd+Z / Cmd+X nämndes).
+**Första behandling (Opus):** receptet är redan ETT objekt i state (`recipe`), så historiken är billig: en ringbuffert av recept (max ~50) i studion, push vid varje `patch()` utom under drag (en drag = ett steg: push på pointerdown, inte per move), Cmd+Z/Cmd+Shift+Z (och Ctrl på Windows) poppar/återställer. Delete/Backspace tar bort valt lager eller vald nod; Escape avmarkerar (och avslutar zonritning); pilar flyttar vald logga 1 px (Shift = 10 px). Cmd+X/C/V på lager (kopiera ett lager till en annan zon) är en bonus, inte kärnan; "Cmd+X" i Calles text tolkas som klipp ut, bekräfta med honom. Tangenterna ska INTE fånga när fokus står i ett textfält (kundnamnet). Mönster finns i katalogeditorn (Sheets-tangentbordet i DataTable, ångra i useCatalogPageStore) — läs dem, men studions historik hålls lokal, den rör inte katalogens undo-stack.
+**End user:** ett felklick på skon är ett Cmd+Z bort, som i alla andra program.
+
+---
+id: custom-zone-node-edit
+status: todo
+priority: P1
+tags: [custom, ux]
+created: 2026-11-06
+---
+## Konturens punkter går att klicka bort, flytta och lägga till (som automationspunkter i Logic)
+**Calle 2026-11-06:** i klickläget ska man kunna klicka på en redan utritad nod för att sudda ut den, som när han redigerar automation i Logic.
+**Första behandling (Opus):** i `poly`-läget: träff inom ~8 skärm-px på en befintlig punkt → klick tar bort den (Logic-gesten), drag flyttar den; klick på en kant mellan två punkter infogar en ny punkt där (inte sist i listan, som i dag). I trollstavsläget gäller samma sak för klickpunkterna (seeds). Pekaren visar vad som händer: ⊖ över en punkt, + över en kant. Allt via samma `patch()` så Cmd+Z ångrar (`custom-undo-redo-keys` först, annars blir ett feltryck permanent). Träffytan räknas i skärm-px och omvandlas till foto-px med canvasens skala, annars blir den 8 px på en 2048-px-bild = omöjlig att träffa.
+**End user:** en snett placerad punkt rättas med ett klick i stället för att börja om.
+
+---
+id: custom-zone-brush
+status: todo
+priority: P1
+tags: [custom, ux]
+created: 2026-11-06
+---
+## Tredje sättet att göra en zon: måla den med en pensel (storlek + mjuk kant), och sudda med samma pensel
+**Calle 2026-11-06:** ett tredje alternativ till "Klicka på ytan"/"Rita konturen": måla markeringen som i Photoshop, med penselstorlek och mjuk kant, både lägga till och sudda.
+**Första behandling (Opus):** nytt zonslag `kind: 'paint'` vars recept är DRAGEN, inte pixlarna: `strokes: [{ mode: 'add'|'erase', size, softness, pts: [[x,y],…] }]`, rastreras i `zoneMask()` (rundad linje per stroke, mjuk kant = featherMask med stroke-radie × softness). Då håller receptprincipen (litet, deterministiskt, samma på alla enheter). Penseln kan också läggas OVANPÅ en trollstavs-/konturzon som korrigering (add/erase-strokes efter basmasken) — det är den kombinationen som löser hälflikens kant på Goatlanes vita sko. UI: tredje segmentknappen "Måla", reglage Storlek + Mjuk kant, Alt (eller en växel) = sudda, cirkeln visas under pekaren i rätt storlek. Prestanda: rastrera om bara vid pointerup (under draget ritas strecket som overlay).
+**End user:** hon målar över hälfliken som i ett ritprogram och suddar där det gick utanför.
+
+---
+id: custom-ai-select
+status: todo
+priority: P2
+tags: [custom, ai]
+created: 2026-11-06
+---
+## AI-hjälp att förstå vad man vill fånga: klicka på hälfliken → hela hälfliken (och "markera hälfliken" i ord)
+**Calle 2026-11-06:** kanske en AI-hjälp för att tolka vad man vill fånga, både i klick- och konturläget.
+**Första behandling (Opus):** samma sak som `custom-auto-zones` (slå ihop dem vid start): SAM-klassens segmentering som tar klickpunkten(erna) och ger en mask som följer materialkanten i stället för färglikhet. Nyckelval från samma dag: förberedelsen kan troligen köras i webbläsaren (onnxruntime/WebGPU finns redan i bygget för cutouten; SAM 2 tiny / SlimSAM via transformers.js) = 0 kr och ingen nyckel; mät modellstorlek och laddtid först. Resultatet sparas som `poly` (förenklad kontur) så receptet förblir litet och redigerbart med `custom-zone-node-edit`. Ord-varianten ("markera hälfliken") kräver en modell som förstår text (Grounding-DINO + SAM, eller Gemini-bild med segmenteringsmask): steg två, efter klickvarianten.
+**End user:** ett klick på hälfliken ger hela hälfliken, även när den är nästan samma färg som lädret.
+
+---
+id: custom-canvas-zoom
+status: todo
+priority: P1
+tags: [custom, ux]
+created: 2026-11-06
+---
+## Zooma och panorera bara produktbilden i studion (pinch/Cmd+scroll, mellanslag+drag), inte hela sidan
+**Calle 2026-11-06:** man ska kunna zooma på produktbilden för att rita exakt; i dag zoomar webbläsaren hela sidan. Ska fungera som i katalogen.
+**Första behandling (Opus):** katalogeditorn har redan zoom (PreviewToolbar "100 %" + pinch/ctrl-wheel i DocumentPreview) — läs hur den fångar `wheel` med ctrlKey (pinch på Mac kommer som ctrl+wheel) och `preventDefault` så webbläsaren inte zoomar sidan; samma i studion på scenens behållare. Transform på en wrapper (scale + translate), INTE CSS-zoom (lärdom 2026-11-05: transform på egen behållare). `toPhoto()` räknar redan från getBoundingClientRect, så klick och drag förblir rätt vid alla zoomnivåer utan ändring — verifiera. Mellanslag+drag (eller två fingrar) panorerar; "Anpassa" (Cmd+0) och 100 % i scenens rubrikrad. Penselns cirkel och punkternas träffyta skalas med zoomen.
+**End user:** hon zoomar in på hälfliken och sätter punkterna exakt, utan att panelen blir enorm.
+---
+id: tbl-row-edit-esc
+status: done
+priority: P2
+tags: [table, ux, bug]
+created: 2026-11-06
+
+### Läge 2026-11-06 (Opus, 2414c52)
+Klart. Escape lyssnas på dokumentet (capture) medan radläget är öppet, så det fungerar även i bildkolumner utan textfält, och DataTables egen Escape (töm markeringen) kör inte på samma tryck. E2e `table-row-edit-esc.spec.js`.
+---
+## Escape stänger radläget i tabellen (dubbelklick med låset på öppnar hela raden, och bara Enter stängde)
+**Calle 2026-11-06:** dubbelklick på en rad aktiverar redigering av hela raden, och han vill snabbt ur med Escape; kanske Enter om man faktiskt ändrat. **Mätt:** `TableRow.jsx:270` sätter `editing` för hela raden vid dubbelklick när Redigeringslåset är PÅ eller kolumnen är bild. `handleEditKeyDown` (rad 101) returnerar på allt utom Enter, så Escape gör ingenting. Varje ändring skrivs redan direkt (`updateCell` i onChange), alltså finns inget "osparat" att skydda med Enter. **Fix:** i `handleEditKeyDown`: `if (e.key === 'Escape') { e.stopPropagation(); setEditing(false); return; }` (stopPropagation så DataTables Escape-hanterare, rad 980, inte också tömmer markeringen). Inget villkor på "ändrat": Escape stänger alltid, Cmd+Z ångrar. E2e: lås PÅ, dubbelklick, skriv i en cell, Escape → raden visar värdet och inga inputs finns kvar.
+**End user:** Escape tar henne ur raden direkt, som i Sheets, och det hon skrev finns kvar.
 ---
 id: ur-goatlane-order-form-excel
 status: todo
