@@ -98,6 +98,101 @@ created: 2026-11-06
 
 **End user:** Vanessa skickar en länk till sina återförsäljare och får tillbaka "vi vill ha 24 av den här" i stället för ett tomt "snyggt!". Återförsäljaren slipper leta upp artikelnumret och skriva ett mejl.
 
+## ▶ INSPEKTORN ÄR HELA HÖGERSIDAN, VÄNSTERMENYN FÖRSVINNER — Fable-dom 2026-11-06, tre kort på arbetshästen
+
+**Calle 2026-11-06:** två parallella vänsterkolumner (SIDOR-remsan + KATALOG-menyn) känns tunga. Två alternativ på bordet: (A) sidremsan som fjärde sektion under Resurser, (B) Google Slides-menyer högst upp.
+
+**Dom:** ingen av dem. A valdes bort redan 2026-08-10 (`consolidate-pagerail-pagelist`: sidlistan är navigation och kläms eller försvinner när en inställningssektion är öppen) och argumentet håller. B missförstår Slides: det lätta i Slides är inte rullgardinerna utan att **vänsterkanten bara är sidremsan** och att **raden byter innehåll efter markering** (inget markerat → Bakgrund/Layout/Tema; text markerad → Arial/52/fet). Produlog har redan det andra: inspektorn (`Markering · Produktsidor`, brödsmulorna). Det som saknas är roten: **när inget är markerat visar inspektorn Katalogen.** Då är vänstermenyn överflödig. Växlingen är markeringen (klick på tom canvas, Esc, brödsmulans första led), aldrig en layoutinställning: två layouter att aldrig låta gå sönder var det kortet i augusti sa nej till.
+
+**Slutbild:** sidremsa · canvas · inspektor. Tre kolumner, tre jobb: navigera, se, ställa in. Bildbiblioteket är ingen inställning utan en Infoga-handling: det flyttar in under "+ Add → Bild" (Calle 2026-11-06, kort `insp-insert-from-library`), ingen ny panel.
+
+**Mätt före domen:** `DocumentInspector` (selectionBodies.jsx:206) är redan tom-markering-vyn: produkträkning, antal avvikelser, snabbhopp per roll. Det är roten, den saknar bara innehållet. Design-sektionen i CatalogSidebar säger redan själv "styrs i inspektorn" (`layoutInspectorHint`), beslutet från i somras att layout och typografi bor i inspektorn med scope = markering. Korten fullföljer det beslutet, de uppfinner inte ett nytt.
+
+**Ordning:** steg 1 ger störst effekt och är reversibelt. Varje steg shippas helt, ingen flagga, inget dubbelt visat. Thor-domen gäller: P2, tas efter nästa användarsamtal, inte före. Timing mot `share-partner-requests` avgör Calle.
+
+---
+id: insp-root-design
+status: done
+priority: P2
+tags: [ux, inspector, ia, refactor]
+created: 2026-11-06
+---
+**KLART 2026-11-06 (Opus, produlog-a1):** live i 8677465. Roten = inspector/CatalogRoot.jsx (Mall · Layout · Varumärke · Format, Mall enda promotade), brödsmulan börjar med "Hela katalogen ›" (klick = avmarkera), auto-läget håller inspektorn öppen också tom, rundturen/Kaisa via eventet `produlog:inspector-root`. Avvikelse från kortet: Tabell/Visuell-växeln blev en egen hopfälld rad Layout (den tog halva panelen öppen, bröt WOW-grinden). Kvar som produkten ser: editorn öppnar fortfarande med Produktsidor auto-markerad, så roten syns först efter ett klick på "Hela katalogen" eller Esc; om roten ska vara startläget är det en egen fråga.
+
+## Steg 1: inget markerat → inspektorn visar Katalogen med Mall, Varumärke, Format; Design-sektionen lämnar vänstermenyn
+
+**Mät först (reference_cards_are_hypotheses):** (a) hur inspektorn beter sig utan markering i dag: Opus-svepet noterade att "auto-läget fäller ihop den utan markering", så roten syns bara om man själv öppnar den. Läs `showInspector`/auto-logiken i CatalogPage.jsx och avgör om roten ska stå öppen tomt (Fable-fråga som stod öppen efter svepet; svaret här är JA, annars finns Katalogen inte). (b) Vilka komponenter Design-sektionen monterar (CatalogSidebar.jsx ~rad 321–430: Mall-kortet med `tour="section-template"`, Varumärke `tour="section-brand"` med logga/färger/typsnitt, Format `id="collapsible-typography"`) och vilka props de får från sidomenyn.
+
+**Fix:**
+1. `DocumentInspector` får rubriken **Katalogen** (brödsmulans rot, samma typografi som `Markering · …`) och under den tre `CollapsibleSection`: Mall, Varumärke, Format. Samma komponenter som i sidomenyn, flyttade, inte kopierade (reference_tests_prove_parts: klipp, skriv aldrig av). Dagens produkträkning och snabbhopp ligger kvar under dem, hopfällda.
+2. Design-sektionen tas bort ur CatalogSidebar i samma commit. Kvar i vänstermenyn: Innehåll, Resurser.
+3. `focusStyleSection('template'|'brand'|'typography')` och `produlog:sidebar-tab` (CatalogSidebar.jsx, CatalogPage.jsx, panelControls.jsx, tourTargets.js) pekas om: avmarkera (`useCatalogSelectionStore.clear`), öppna inspektorn, fäll upp rätt sektion. Rundturens mål `section-template`/`section-brand` följer med elementen.
+4. Brödsmulan börjar alltid med Katalogen, även när något är markerat; ledet är en knapp som avmarkerar. Esc i canvasen avmarkerar (verifiera att det redan gäller).
+5. Mobil (`CatalogMobile`) rörs inte: den har egna ark.
+
+**WOW-grinden (editorn är en förstavy efter import):** när editorn öppnas och inget är markerat är roten synlig med alla tre hopfällda; EN promotad handling = Mall (den som byter mest på ett klick), Varumärke och Format viskar. Produkträkningen och snabbhoppen ersätter inget, de flyttar ner. Inspektorns 20-radersgräns gäller per scope, roten räknas för sig.
+
+**Verifiering:** e2e mot sidomenyn (reference_e2e_panel_traps: samma komponent på två ställen är fällan, här finns den bara på ett efter flytten) + Kaisa "öppna varumärket" landar i inspektorn + rundturen går igenom. Hela e2e-sviten före push.
+
+**Skyddsräcke 1:** bara monteringsplats byter. Inga nya store-actions, ingen ny datamodell.
+
+**End user:** klickar du på ingenting ser du katalogens egna inställningar till höger. Klickar du på en sida eller ett fält ser du dess inställningar på samma plats. Vänstermenyn blir kortare.
+
+---
+id: insp-root-content
+status: todo
+priority: P2
+tags: [ux, inspector, ia, refactor]
+created: 2026-11-06
+---
+## Steg 2: Produkter och Produktinfo flyttar in under scope Produktsidor; vänstermenyn har bara Bilder kvar
+
+**Beror på:** `insp-root-design`.
+
+**Mät först:** Innehåll-sektionen (CatalogSidebar.jsx ~rad 262–320) = per kategori en `CollapsibleSection` (vilka produkter är med) + Produktinfo (vilka fält syns, Dölj fältetiketter, Gruppera efter som redan speglar inspektorn via `sidebar-group-by-back`). Räkna raderna: Produktsidor-scopet har redan Layout, Miljöbild, Färgprickar, Tillbehör, Gruppera efter, Bilder, Avstånd, Tabellfärger (8 rubriker). Innehåll tillför två: Produkter, Produktinfo.
+
+**Fix:**
+1. Under `Markering · Produktsidor` läggs Produkter (kategorilistan) och Produktinfo som två hopfällda rubriker överst, före Layout: vad som är med kommer före hur det ser ut. Gruppera efter som i dag ligger både i Produktinfo och i scopet blir EN rad (ta bort dubbletten, behåll den i Produktinfo).
+2. Innehåll-sektionen tas bort ur CatalogSidebar i samma commit. Kvar: Resurser.
+3. Try this-rutan som flöt över Produktinfo i sidomenyn (fynd i Opus-svepet) följer inte med; dess ankare pekas om till inspektorn eller tas bort, mät vilket.
+4. Från roten Katalogen når man Produktsidor via snabbhoppet (finns redan: `QUICK_JUMP_ROLES`), så Produkter är två klick från tomt läge. Om det är för långt: en rad "Produkter · N" i roten som hoppar dit.
+
+**Handarbetsgrinden:** ingen mallnyckel berörs. **PLG:** yta = inspektorn vid klick på en produktsida · gest = fäll upp Produkter · tillstånd = oförändrat · mätning = befintlig `activation`-spårning på inspektorn.
+
+**End user:** klickar du på en produktsida ser du först vilka produkter och fält som är med, sedan hur de ser ut. Allt om produktsidorna på ett ställe.
+
+---
+id: insp-insert-from-library
+status: todo
+priority: P2
+tags: [ux, inspector, ia, images, insert, refactor]
+created: 2026-11-06
+---
+## Steg 3: "+ Add → Bild" hämtar ur biblioteket; Resurser lämnar vänstermenyn; sidremsan ensam till vänster
+
+**Ersätter `insp-root-assets-flyout` (Calle 2026-11-06):** ingen ny flytande panel. Principen: **högerpanelen = inställningar för det markerade (Hela katalogen när inget är markerat); toppraden = handlingar som inte är inställningar** (Infoga, Granska, Exportera), som Slides Infoga-meny. Bildbiblioteket i editorn är en INFOGA-handling, alltså hör det till +-knappen.
+
+**Beror på:** `insp-root-content`.
+
+**Mätt 2026-11-06:** "+ Add → Image" (`PreviewToolbar.jsx:287` `handleAddImage`) öppnar i dag BARA datorns filväljare. Biblioteket går inte att nå från Add, så Resurser (`CatalogAssetsPanel`) är enda vägen i editorn. Panelens bildmeny (`CatalogAssetsPanel.jsx:21` `ImageActionMenu`) gör tre saker: Lägg på sidan (`onPlaceOnPage`, kräver öppen sida: `openPageFirst`), Gör till bakgrund (`onSetAsBackground`), Studio-putsning (`useStudioEnhance`).
+
+**Mät först:** PostHog: hur ofta används de tre (lägg på sidan / bakgrund / studio) från Resurser i editorn, och hur ofta öppnas sektionen alls, senaste 30 dagarna. Noll användning = de två sista flyttas inte, de stryks ur editorn (finns kvar på Bilder-sidan).
+
+**Fix:**
+1. "+ Add → Bild" får två val: **Från biblioteket** · **Från datorn** (dagens väg). Från biblioteket = en ruta med bildrutnätet som hänger under +-knappen (popover, inte panel): sök överst, klick på en bild = den läggs på sidan i vyn och rutan stängs. Samma placering som `onPlaceOnPage`; saknas öppen sida väljs sidan i vyn i stället för felraden `openPageFirst`.
+2. **Gör till bakgrund** flyttar till bildens egen meny på sidan (högerklick på en placerad bild, `CanvasContextMenu`) och till ett sekundärt val på bilden i Add-rutan. **Studio-putsning** flyttar till inspektorn när en bild är markerad. Båda bara om mätningen visar att de används.
+3. Resurser tas bort ur CatalogSidebar, och därmed hela vänsterkolumnen: `PageRail sideRail` blir ensam till vänster. CatalogSidebar.jsx raderas; `TABS`, `renderSectionHeader`, `openTabs` dör med den. Innehåll har redan flyttat i steg 2. Hopfäll-strimlan `produlog-pagerail-collapsed` lever kvar.
+4. Kaisas/rundturens `section-assets` pekas om till +-knappen (öppna Add-menyn).
+5. Bilder-sidan i toppmenyn rörs inte: där sköts hela biblioteket (uppladdning, koppling till produkter, roller).
+
+**Ord (UI-regeln):** "Bild från biblioteket" / "Bild från datorn". Inget "Resurser", inget "Assets".
+
+**WOW-grinden:** förstavyn tappar en hel kolumn och vinner ~250 px canvas; ingen ny yta tillkommer, Add finns redan. **PLG:** yta = +-knappen · gest = klick → Bild → Från biblioteket · tillstånd = inget nytt · mätning = `insert_image` med `source: library|computer` i befintlig activation-spårning.
+
+**Skyddsräcke 1:** biblioteket och placeringen rörs inte invändigt, bara var gesten börjar. `reference_e2e_panel_traps` uppdateras.
+
+**End user:** till vänster bara sidorna, i mitten katalogen, till höger inställningarna för det du klickat på. Vill du lägga in en bild trycker du på + och väljer den ur ditt bibliotek, precis som i Slides.
+
 ---
 ## ▶ OPUS-SVEPET — beslutat på Fable 2026-11-05 kväll, byggs i ett svep i nästa session (arbetshästen)
 
@@ -7666,12 +7761,13 @@ BYGGT 2026-08-10 (verifierat inloggat på Swedign, ej än prod-verifierat): cata
 
 ---
 id: consolidate-pagerail-pagelist
-status: doing
+status: done
 priority: P3
 tags: [ux, refactor, cleanup, idea]
 created: 2026-08-10
-updated: 2026-08-10
+updated: 2026-11-06
 ---
+STÄNGT 2026-11-06 (Fable): byggt och live sedan 2026-08-10, stod kvar som doing. Fortsättningen (vänstermenyn in i inspektorn) är de tre `insp-root-*`-korten.
 BYGGT 2026-08-10 (verifierat i demo-läget): PageListPanel.jsx raderad, PAGES-sektionen ur CatalogSidebar (meny=CONTENT/DESIGN/ASSETS), PageRail fick "+ Lägg till sida"-popover (avslagna specials + Tom sida via togglePage/addFreePage) + per-miniatyr dölj-kontroll (togglePage). Mönster A valt. focusStyleSection page-* repointat till onEditPage (Inspector).
 
 ## Sido-struktur på ETT ställe: slå ihop SIDOR-railen + PAGES-sektionen
