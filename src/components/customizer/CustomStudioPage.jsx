@@ -276,7 +276,9 @@ export default function CustomStudioPage() {
     logoCanvases.current = {};
     historyRef.current = emptyHistory();
     setSelected(null);
-    setRecipeState(readStored(key) || { photo: '', zones: [], layers: [], logos: {} });
+    const fresh = readStored(key) || { photo: '', zones: [], layers: [], logos: {} };
+    recipeRef.current = fresh; // the next change builds on THIS brand's design
+    setRecipeState(fresh);
   }, [activeWorkspace]);
 
   /** Replace the recipe outside the history (or as a fresh start). */
@@ -584,6 +586,22 @@ export default function CustomStudioPage() {
     // The release point is the truth (the last render may lag a fast drag).
     patch((r) => { const l = r.layers.find((q) => q.id === layerId); if (l) { l.x = x; l.y = y; l.zone = at; } return r; }, { key: session, windowMs: Infinity });
   };
+  /** The visible logo under (x, y) in photo px, topmost first (Calle 2026-11-06:
+   *  "varför kan jag inte klicka på loggan och flytta runt den?!"). */
+  const logoAt = (x, y) => {
+    const order = layersInDrawOrder(recipeRef.current);
+    for (let i = order.length - 1; i >= 0; i--) {
+      const l = order[i];
+      if (l.kind !== 'logo' || l.hidden) continue;
+      const lg = logoCanvases.current[l.logo]; if (!lg) continue;
+      const w = l.width; const h = (w * (lg.naturalHeight || lg.height)) / (lg.naturalWidth || lg.width);
+      const r = (-(l.rotation || 0) * Math.PI) / 180;
+      const dx = x - l.x; const dy = y - l.y;
+      const u = dx * Math.cos(r) - dy * Math.sin(r); const v = dx * Math.sin(r) + dy * Math.cos(r);
+      if (Math.abs(u) <= w / 2 && Math.abs(v) <= h / 2) return l;
+    }
+    return null;
+  };
   const onPointerDown = (e) => {
     if (!cacheRef.current || e.button !== 0) return;
     const [x, y] = toPhoto(e);
@@ -615,8 +633,11 @@ export default function CustomStudioPage() {
       setNode({ zoneId: selZone.id, index });
       return;
     }
-    if (selLayer?.kind === 'logo') {
-      dragRef.current = { dx: x - selLayer.x, dy: y - selLayer.y, session: `drag:${selLayer.id}:${e.timeStamp}` };
+    // A logo under the pointer is grabbed directly: click selects it, drag moves it.
+    const grab = logoAt(x, y) || (selLayer?.kind === 'logo' ? selLayer : null);
+    if (grab) {
+      if (selLayer?.id !== grab.id) setSelected({ type: 'layer', id: grab.id });
+      dragRef.current = { layerId: grab.id, dx: x - grab.x, dy: y - grab.y, session: `drag:${grab.id}:${e.timeStamp}` };
       e.currentTarget.setPointerCapture(e.pointerId);
     }
   };
@@ -637,15 +658,18 @@ export default function CustomStudioPage() {
       patch((r) => { const z = r.zones.find((q) => q.id === nd.zoneId); const arr = [...(z[nd.key] || [])]; arr[nd.index] = [Math.round(x), Math.round(y)]; z[nd.key] = arr; return r; }, { key: nd.session, windowMs: Infinity });
       return;
     }
-    if (dragRef.current && selLayer?.kind === 'logo') {
+    if (dragRef.current) {
       const d = dragRef.current;
-      patch((r) => { const l = r.layers.find((q) => q.id === selLayer.id); l.x = Math.round(x - d.dx); l.y = Math.round(y - d.dy); return r; }, { key: d.session, windowMs: Infinity });
+      patch((r) => { const l = r.layers.find((q) => q.id === d.layerId); if (l) { l.x = Math.round(x - d.dx); l.y = Math.round(y - d.dy); } return r; }, { key: d.session, windowMs: Infinity });
       return;
     }
     if (selZone && !brushOn) {
       const hit = hitNodes(selZone[nodeKey(selZone)] || [], x, y, HIT_PX * photoPerScreen(), selZone.kind === 'poly');
       setHover(hit && (hit.type === 'node' || selZone.kind === 'poly') ? hit.type : null);
-    } else if (hover) setHover(null);
+    } else {
+      const over = logoAt(x, y) ? 'logo' : null;
+      if (over !== hover) setHover(over);
+    }
   };
   const onPointerUp = (e) => {
     const st = strokeRef.current; strokeRef.current = null;
@@ -658,9 +682,10 @@ export default function CustomStudioPage() {
     const nd = nodeDragRef.current; nodeDragRef.current = null;
     if (nd && nd.existed && !nd.moved) removeNode(nd.zoneId, nd.key, nd.index);
     const d = dragRef.current; dragRef.current = null;
-    if (d && selLayer?.kind === 'logo' && e) {
+    const dragged = d && recipeRef.current.layers.find((l) => l.id === d.layerId);
+    if (dragged && e) {
       const [x, y] = toPhoto(e);
-      dropLogo(selLayer.id, selLayer.zone, Math.round(x - d.dx), Math.round(y - d.dy), d.session);
+      dropLogo(dragged.id, dragged.zone, Math.round(x - d.dx), Math.round(y - d.dy), d.session);
     }
   };
   const onPointerLeave = () => { moveBrushCursor(null); setHover(null); };
@@ -1091,11 +1116,11 @@ export default function CustomStudioPage() {
   };
   const canvasHint = hover === 'node' ? s.nodeHover : hover === 'edge' ? s.edgeHover
     : selZone ? (brushOn ? s.paintHint : selZone.kind === 'poly' ? s.polyHint : s.hintZone)
-      : selLayer?.kind === 'logo' ? s.hintDrag : s.hintIdle;
+      : (selLayer?.kind === 'logo' || hover === 'logo') ? s.hintDrag : s.hintIdle;
   const stageCursor = spaceHeld ? (panRef.current ? 'grabbing' : 'grab')
     : brushOn ? 'none'
       : hover === 'node' ? 'pointer' : hover === 'edge' ? 'copy'
-        : selZone ? 'crosshair' : selLayer?.kind === 'logo' ? 'move' : 'default';
+        : selZone ? 'crosshair' : (hover === 'logo' || dragRef.current) ? 'move' : 'default';
   const zoomPct = (() => {
     // offsetWidth is the layout size, untouched by our zoom transform, so the
     // number follows `view` in the same render (a rect would lag one step).

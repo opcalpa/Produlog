@@ -252,3 +252,34 @@ test('designen hör till varumärket: Majas sko syns inte i Nordbrenn', async ({
   expect(maja.layers.length).toBeGreaterThan(0); // Majas design finns kvar, i Majas utrymme
 });
 
+// Calle 2026-11-06: "varför kan jag inte klicka på default loggan och flytta runt den?!"
+// En logga ska gå att ta direkt i bilden, utan att först välja dess rad i panelen.
+test('klicka på loggan i bilden och dra: den flyttas utan att raden valts först', async ({ page }) => {
+  await page.addInitScript(() => {
+    try { localStorage.setItem('pl-analytics-consent', 'denied'); Object.keys(localStorage).filter((k) => k.includes('pl-custom-studio-v1')).forEach((k) => localStorage.removeItem(k)); } catch { /* blocked */ }
+  });
+  await page.route(/cdn\.shopify\.com\/.*TheTourClassicwhite/, (route) => route.fulfill({
+    status: 200, contentType: 'image/svg+xml', headers: { 'access-control-allow-origin': '*' }, body: FAKE_PHOTO,
+  }));
+  await page.goto('/demo');
+  await page.getByRole('button', { name: /Maja Linen Studio/ }).click();
+  await expect(page.getByRole('combobox', { name: 'Demo brand' })).toHaveValue('maja', { timeout: 20_000 });
+  await page.goto('/demo/custom');
+  await page.locator('[data-custom-panel]').getByRole('button', { name: /Exempelsko|Example shoe/ }).click();
+  const canvas = page.locator('[data-custom-canvas]');
+  await expect.poll(() => canvas.evaluate((c) => c.width), { timeout: 20_000 }).toBe(1638);
+  await expect(page.locator('[data-custom-layer-editor]')).toHaveCount(0); // inget valt
+
+  const toScreen = async (x, y) => canvas.evaluate((c, [px, py]) => {
+    const r = c.getBoundingClientRect();
+    return [r.left + (px / c.width) * r.width, r.top + (py / c.height) * r.height];
+  }, [x, y]);
+  const stored = () => page.evaluate(() => JSON.parse(localStorage.getItem(Object.keys(localStorage).find((k) => k.endsWith('pl-custom-studio-v1')))));
+  // Exempelloggan sitter på (430, 1030) i Sidan; dra den 200 px åt höger, kvar i Sidan.
+  const [ax, ay] = await toScreen(430, 1030); const [bx, by] = await toScreen(630, 1030);
+  await page.mouse.move(ax, ay); await page.mouse.down(); await page.mouse.move(bx, by, { steps: 8 }); await page.mouse.up();
+  await expect.poll(async () => (await stored()).layers.find((l) => l.id === 'layer-logo').x).toBeGreaterThan(600);
+  expect((await stored()).layers.find((l) => l.id === 'layer-logo').zone).toBe('zone-side');
+  await expect(page.locator('[data-custom-layer-editor]')).toBeVisible(); // och den blev vald
+});
+
