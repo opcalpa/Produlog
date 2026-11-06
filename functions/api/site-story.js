@@ -127,6 +127,26 @@ function aboutCandidates(html, base) {
   return [...exact, ...loose].slice(0, 2);
 }
 
+/**
+ * Klipper en text till högst `max` tecken vid sista HELA meningen (kort
+ * `story-cut-midword-and-contact-all`). MÄTT 2026-11-06: Drakenberg slutade
+ * "…capture these moments and ma" = exakt 1200 tecken, och L:a Bruket likaså.
+ * Ingen meningsgräns i andra halvan av taket → sista hela ordet + "…".
+ * Samma funktion finns i supabase/functions/_shared/storeCrawl.js (två körmiljöer).
+ */
+export function clipAtSentence(text, max = 1200) {
+  const s = String(text || '').trim();
+  if (s.length <= max) return s;
+  const head = s.slice(0, max + 1);
+  let end = -1;
+  const re = /[.!?…]["'”’)\]]*(?=\s)/g;
+  let m;
+  while ((m = re.exec(head)) !== null) end = m.index + m[0].length;
+  if (end >= max * 0.5) return s.slice(0, end).trim();
+  const sp = s.slice(0, max).lastIndexOf(' ');
+  return `${s.slice(0, sp > 0 ? sp : max).replace(/[\s,;:–—-]+$/, '')}…`;
+}
+
 /** Varumärkesberättelsen: rubrik + de längsta sammanhängande styckena. */
 function extractStory(html) {
   const body = stripChrome(html).replace(/<br\s*\/?>/gi, ' ');
@@ -160,7 +180,7 @@ function extractStory(html) {
   }
   const text = chunks.slice(0, 3).join('\n\n');
   // Närmast texten = sist i listan över det som stod före den.
-  return { heading: heads[heads.length - 1] || '', text: text.slice(0, 1200) };
+  return { heading: heads[heads.length - 1] || '', text: clipAtSentence(text, 1200) };
 }
 
 /** Bilder på om-sidan — kandidater till Brand story-bilden. */

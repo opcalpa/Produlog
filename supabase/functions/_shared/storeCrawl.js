@@ -14,6 +14,20 @@
 
 import { isSafeFeedURL } from './guards.js';
 
+/** Klipp vid sista hela meningen inom `max` (tvilling i functions/api/site-story.js). */
+export function clipAtSentence(text, max = 1200) {
+  const s = String(text || '').trim();
+  if (s.length <= max) return s;
+  const head = s.slice(0, max + 1);
+  let end = -1;
+  const re = /[.!?…]["'”’)\]]*(?=\s)/g;
+  let m;
+  while ((m = re.exec(head)) !== null) end = m.index + m[0].length;
+  if (end >= max * 0.5) return s.slice(0, end).trim();
+  const sp = s.slice(0, max).lastIndexOf(' ');
+  return `${s.slice(0, sp > 0 ? sp : max).replace(/[\s,;:–—-]+$/, '')}…`;
+}
+
 /**
  * Butikens origin ur vad användaren klistrade in — "minbutik.se",
  * "https://minbutik.se/collections/all", vad som helst. Null om adressen inte
@@ -656,7 +670,7 @@ function embeddedProduct(o, baseUrl) {
   const sku = firstKey(o, ['sku', 'productSku', 'productNumber', 'articleNumber']);
   if (typeof sku === 'string' || typeof sku === 'number') out.sku = String(sku);
   const desc = firstKey(o, ['description', 'shortDescription', 'excerpt', 'metaDescription']);
-  if (typeof desc === 'string') out.description = desc.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 1200);
+  if (typeof desc === 'string') out.description = clipAtSentence(desc.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim(), 1200);
   const brand = firstKey(o, ['brand', 'brandName', 'vendor']);
   if (typeof brand === 'string') out.brand = brand;
   else if (brand && typeof brand.name === 'string') out.brand = brand.name;
