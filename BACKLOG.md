@@ -14,6 +14,56 @@ TVÅ HÅRDA SKYDDSRÄCKEN (gäller alla agent-kort nedan):
 1. ADDITIVT, ALDRIG DESTRUKTIVT. Det manuella läget (dagens editor) lämnas 100% intakt. Dirigenten skriver BARA via befintliga publika store-actions (loadCatalogState/setDocumentStyle/setBrandColors osv) — ingen parallell renderare, ingen ny datamodell. "Börja tomt (manuellt)" finns kvar som likvärdigt val. Manuellt läge ÄR kurationsytan.
 2. DETERMINISTISK FÖRST, LLM VALFRI, SERVER-NYCKEL, MÄTT. Grundgenerering = ren kod = 0 credits (CSV-parse, infer, mall, paginering, auto-bildval, brand). Vibe→mall via nyckelords-regeltabell, ingen LLM i grundläget. AI = opt-in "Förfina med AI", EN liten bounded Haiku-call (inte agent-loop), server-side på Calles nyckel (betatestare matar aldrig nycklar), med cache + rate-limit + meter. Budget-skydd är ett krav, inte en eftertanke.
 
+## ▶ FONTEN I HELA KATALOGEN 2026-11-06 — Calles reflektion över inspektorn, Fable-dom, två kort på arbetshästen
+
+**Calle 2026-11-06 (skärmbild, tabellmallen, goatlane):** "default use case är att styra hela katalogen via jätteenkla ändringar eller enbart ett val av mall. Klickar man på ett produktnamn får man ändra bara produktnamn, men hur ska en ny användare förstå hur man får fonten i hela katalogen?" Plus förslaget: ska en fontändring på Produktnamn (alla) alltid ge en popup med valen alla produktnamn / all produktinfo / hela katalogen? Och fyndet: byte av font på Meta ändrar ingenting.
+
+**Dom (Fable):** popupen är fel form. Den frågar EFTER handlingen om det UI:t borde sagt FÖRE (säg vad som händer), den slår på det vanligaste fallet så Vanessa trycker förvalet varje gång, och mekanismen finns redan i koden men syns inte: `nameStyle` faller tillbaka på `headerFontFamily` som faller tillbaka på `fontFamily` (roleTypography.js), och de två katalogvida fonterna ligger under Varumärke i roten (a1:s `inspector/CatalogRoot.jsx`, steg 1). Scope ska vara en PLATS I STEGEN (brödsmulan uppåt, INSIDE-chipsen nedåt), aldrig en dialog. Det som saknas är att rollens fontval visar vad det ärver och erbjuder lyftet inline, efter, med ett klick (Canvas "Apply to all pages", inte en ruta). Meta-fyndet är en kontroll som ljuger i tabellmallen (mätt nedan), inte en del av scope-frågan.
+
+---
+id: tbl-meta-font-not-read
+status: done
+priority: P1
+tags: [bugfix, inspector, table, ui-proffs]
+created: 2026-11-06
+---
+## Meta-fonten (och Pris-fonten) gör ingenting i tabellmallen: cellerna läser aldrig rollens stil
+
+**Mätt 2026-11-06 (Fable, kod):** `src/components/catalog/PreviewTable.jsx:655-658`: bara namnkolumnen får sin rollstil (`nameStyle(ds)`); varje annan cell får `tdStyle` (rad 226: färg, kant, bakgrund) och ärver tabellens `ds.fontFamily` (rad 209). `metaStyle(ds)` importeras (rad 7) men läses bara av varianttexten på rad 536, aldrig av bodycellerna. Samtidigt bär cellen `data-role=productMeta` (rad 667), så inspektorn visar Meta med font, storlek, vikt och färg (`inspectorTextStyle.js:45` lovar att "aktiva renderaren läser dess nyckel, annars ljuger panelen"). Den ljuger i tabellmallen. Samma klass som `insp-card-text-lies-in-table` (stängt 2026-11-05) och reference_disconnected_control. Bifynd: priskolumnen bär också rollen Meta i tabellen (rad 667 känner bara namn/meta), så snabbhoppet "Prices" hittar inget och `priceFontFamily` styr inte priset där; i kort- och listmallarna har priset egen roll.
+
+**Exakt fix (Opus, hypotes, mät först):** (1) `cellBase` för icke-namnceller = `{ ...tdStyle, ...metaStyle(ds), color: ensureReadable(metaStyle(ds).color ?? ds.cellColor, cellBg) }`, samma läsbarhetsvakt som namnkolumnen; bildkolumnen och färgchips rörs inte. (2) Priskolumnen (hitta den med samma kolumnupptäckt som PreviewCards `priceSrc`/`priceCellSourceIndex`) får `data-role=productPrice` och `priceStyle(ds)`. (3) Vakt: nytt fall i `tests/e2e/inspector-text-body.spec.js`: välj tabellmallen (`[data-layout-option="table"]`), markera en meta-cell, byt font i inspektorn, läs cellens `font-family` i DOM:en; samma för pris. Hela e2e-sviten före push. Rör: `src/components/catalog/PreviewTable.jsx`, `tests/e2e/inspector-text-body.spec.js`. Ingen krock med a1 (inspektorn) eller 4c (PreviewCards).
+
+**End user:** byter du font på Meta eller Pris i tabellmallen ser du det direkt. I dag händer ingenting, och du tror att du gjort fel.
+
+### Läge 2026-11-06 (produlog-0b, Opus)
+Klart. `PreviewTable.jsx`: varje textcell får sin rolls stil (namn → `nameStyle`, prisrubrik → `priceStyle` + roll `productPrice`, övriga → `metaStyle`), samma `ensureReadable`-vakt; bild- och färgceller orörda. Nollregression mätt: ingen mall sätter meta-nycklar; de två tabellmallarna (tokyo-precision, rayon-pro) sätter pris = brödtextens font/storlek, bara färgen skiljer. Vakt `tests/e2e/table-meta-font.spec.js` (röd utan fixen, grön med). Hela sviten 172/172. **Kvar, eget kort vid behov:** kort-/listmallen (`PreviewCards.jsx:549`) märker också priset som Meta; rutnätet och editorial gör rätt.
+
+---
+id: insp-font-inherit-and-promote
+status: todo
+priority: P1
+tags: [ux, inspector, ui-proffs, plg]
+created: 2026-11-06
+---
+## Rollens fontval visar vad det ärver och lyfter till hela katalogen med ett klick, aldrig en popup
+
+Körs EFTER `insp-root-design` (a1): bygger på roten Katalogen och att typsnitten ligger under Varumärke där.
+
+**Mät först (reference_cards_are_hypotheses):** (a) `effectiveControls`/`globalControls` i `src/lib/inspectorTextStyle.js` ger det RENDERADE värdet, inte om rollen har egen nyckel; läs `ds[GLOBAL_KEYS[role].family]` rått för ärvläget. (b) Vilken nyckel rollen ärver från: produktnamn, kategorirubrik, sidtitel → `headerFontFamily`; pris, beskrivning, meta, eyebrow, kolumnrubrik, sidtext → `fontFamily` (roleTypography.js, en rad per roll, skriv tabellen i inspectorTextStyle.js bredvid GLOBAL_KEYS så den inte blir en andra beskrivning). (c) Vad a1 döpt de två fonterna till under Varumärke (`brandSecFonts`, scope="fonts"): samma ord ska stå i ärvraden.
+
+**Fix:**
+1. **Ärvläget syns.** Fontväljaren i `TextBody` (`elementBodies.jsx`, scope global) visar under sig EN rad när rollens egen nyckel är tom: "Följer varumärkets rubrikfont · Playfair" (resp. textfont). Mono, viskande, inte klickbar. Det är stegen uppåt uttalad.
+2. **Lyftraden, inte popupen.** När rollens egen nyckel är satt och skiljer sig från den ärvda: EN rad "Bara produktnamn. Gör det till varumärkets rubrikfont →". Klick = `setDocumentStyle(headerFontFamily, v)` + `setDocumentStyle(nameFontFamily, null)` i en Ångra-post (samma snapshot-rutin som `onSnapshot`). Efter klicket står rad 1 där igen. Samma två rader för storlek är INTE med: storlek per roll är ett medvetet val, font är det sällan.
+3. **Samma rad på sidrollerna** (sidtitel, sidtext, kontakt) med samma tabell, ingen särkod.
+4. **Första gången i en katalog** (capabilities-registret, `src/lib/capabilities.js`, nyckel `font-scope-ladder`): lyftraden får en varm ton i tre sekunder, ingen notis, ingen ruta. Det är hela lektionen.
+5. i18n: `inspFontFollows`, `inspFontPromote`, sv + en.
+
+**Grindar:** PLG (yta = rollens fontval · gest = ett klick · tillstånd = registret · mätning = `FUNNEL`-event `font_promoted` med `role`). Inspektorns 20-radersgräns: raden är en, inget annat läggs till. ui-proffs: säg vad som händer ("Gör det till varumärkets rubrikfont"), inte "tillämpa globalt".
+
+**Verifiering:** e2e i `inspector-text-body.spec.js`: markera produktnamn → raden säger Följer; byt font → raden säger Bara produktnamn; klick → `documentStyles.headerFontFamily` = valet, `nameFontFamily` tom, kategorirubriken på canvasen bytte font. Ångra tar tillbaka båda nycklarna. Hela sviten före push.
+
+**End user:** klickar du på ett produktnamn och byter font ser du direkt att det bara gällde produktnamnen, och har ett klick till att göra det för hela katalogen. Vill du styra allt från början går du till Varumärke. Du behöver aldrig gissa.
+
 ## ▶ PARTNERLÄNKEN TAR EMOT FÖRFRÅGNINGAR 2026-11-06 — Calles idé, Fable-dom, inte byggt
 
 **Calle 2026-11-06:** två länkar är två produkter. *Ägarlänken* (`?owner=1`) är Calles outreach-verktyg: prospektet ska ta över katalogen. *Partnerlänken* (utan owner) är ICP:ns produkt: Vanessa skickar katalogen till en inköpare som ska läsa, inte redigera. Idén: låt partnern klicka på en produkt i partnerlänken och välja **Fråga** eller **Beställ**, som en extern version av editorns Review-läge, så att ordrar från partners som inte köper via B2C-butiken landar i en **Inkorg** hos varumärket.

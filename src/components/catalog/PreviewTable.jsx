@@ -4,7 +4,7 @@ import { isAccessoryRole } from '../../lib/accessoryColumns';
 import { pickTextColor, luminance, ensureReadable } from '../../utils/contrast';
 import useCatalogPageStore from '../../store/useCatalogPageStore';
 import { applyStyle, overrideStyle, cellElementId, cardElementId, nameElementId, columnHeaderElementId, categoryElementId, ROLE } from '../../lib/catalogOverrides';
-import { nameStyle, metaStyle, columnHeaderStyle } from './roleTypography';
+import { nameStyle, metaStyle, priceStyle, columnHeaderStyle } from './roleTypography';
 import ColorChips, { parseColors } from './ColorChips';
 import { resolveImageRoleColumns, resolveImageRoleColumnPositions } from '../../lib/imageRoleColumns';
 import useFieldDrag from './useFieldDrag';
@@ -652,9 +652,19 @@ const PreviewTable = forwardRef(function PreviewTable(
                 // Cards/Grid/Editorial). The name column adopts the product-name
                 // role style; overrides still merge on top via applyStyle. Its
                 // role color passes the same readability guard as the cell base.
-                const nameRole = isNameCol ? nameStyle(ds) : null;
-                const cellBase = isNameCol
-                  ? { ...tdStyle, ...nameRole, ...(nameRole.color ? { color: ensureReadable(nameRole.color, cellBg) } : {}) }
+                //
+                // 🔑 tbl-meta-font-not-read (2026-11-06): övriga textceller bar
+                // data-role productMeta men renderades med bara `tdStyle`, så
+                // inspektorns Meta- och Pris-reglage skrev nycklar tabellen
+                // aldrig läste. Nu får varje textcell sin rolls stil, med
+                // samma läsbarhetsvakt. Bild- och färgceller rörs inte.
+                const isPriceCol = !isNameCol && isPriceHeader(header);
+                const cellRole = isNameCol ? ROLE.name : isPriceCol ? ROLE.price : ROLE.meta;
+                const roleStyle = isImageCol || header.type === 'colors'
+                  ? null
+                  : isNameCol ? nameStyle(ds) : isPriceCol ? priceStyle(ds) : metaStyle(ds);
+                const cellBase = roleStyle
+                  ? { ...tdStyle, ...roleStyle, color: ensureReadable(roleStyle.color || ds.cellColor, cellBg) }
                   : tdStyle;
                 return (
                   <td
@@ -664,7 +674,7 @@ const PreviewTable = forwardRef(function PreviewTable(
                     data-style-target="body"
                     data-style-label="Body text"
                     data-element-id={cellEid}
-                    data-role={col.realIndex === nameColRealIndex ? ROLE.name : ROLE.meta}
+                    data-role={cellRole}
                   >
                     {isImageCol ? (
                       <FallbackThumbnail
